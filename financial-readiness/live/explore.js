@@ -197,21 +197,27 @@
       <div class="xwbar"><i style="width:${pc(L.TAX)};background:#d9606e"></i><i style="width:${pc(L.BUDGET)};background:#d4a94e"></i><span class="xwp" style="width:${pc(E.X)}"></span></div>
       <div class="xwk"><span><i style="background:#d9606e"></i>Taxes ${fmt(L.TAX)}</span><span><i style="background:#d4a94e"></i>Budget $3,000</span></div>
       <p class="xwq">What step are you on?</p><div class="xws">${E.STEPS.map((t, i) => `<button type="button" data-s="${i}" aria-pressed="false">${t.name}</button>`).join('')}</div>
-      <div class="xwsub"></div><div class="xwlab"></div><p class="xwn"></p></div>`;
-    const P = el.querySelector('.xwp'), sub = el.querySelector('.xwsub'), lab = el.querySelector('.xwlab'), note = el.querySelector('.xwn');
+      <div class="xwsub"></div><div class="xwr"></div><div class="xwlab"></div><p class="xwn"></p></div>`;
+    const P0 = el.querySelector('.xwp'), rate = el.querySelector('.xwr'), sub = el.querySelector('.xwsub'), lab = el.querySelector('.xwlab'), note = el.querySelector('.xwn');
     const ic = (src) => (src ? `<img src="../assets/${src}" alt="">` : '<svg viewBox="0 0 24 24" fill="none" stroke="#0a1428" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/><path d="M15 13l4 4M19 13l-4 4"/></svg>');
-    const clear = () => { P.innerHTML = ''; P.classList.remove('on'); lab.innerHTML = ''; note.innerHTML = ''; };
+    const clear = () => { P0.innerHTML = ''; P0.classList.remove('on'); rate.innerHTML = ''; lab.innerHTML = ''; note.innerHTML = ''; };
+    const draw = (P) => {
+      P0.innerHTML = P.parts.map(([, v, c]) => `<i style="width:${(v / E.X * 100).toFixed(2)}%;background:${E.COL[c]}"></i>`).join(''); P0.classList.add('on');
+      lab.innerHTML = P.parts.map(([t, v, c, src]) => `<div><span class="xi">${ic(src)}</span><span style="color:${E.COL[c]}">${t}</span><b>${amt(v)}</b></div>`).join('');
+      note.innerHTML = P.note;
+    };
+    // a debt gets an interest rate slider (Captain Russell, 29 Nov 2026)
     const opt = (s, o) => {
-      const { parts, note: n } = E.STEPS[s].opts[o];
-      P.innerHTML = parts.map(([, v, c]) => `<i style="width:${(v / E.X * 100).toFixed(2)}%;background:${E.COL[c]}"></i>`).join(''); P.classList.add('on');
-      lab.innerHTML = parts.map(([t, v, c, src]) => `<div><span class="xi">${ic(src)}</span><span style="color:${E.COL[c]}">${t}</span><b>${amt(v)}</b></div>`).join('');
-      note.innerHTML = n;
+      const O = E.STEPS[s].opts[o], d = O.debt;
       sub.querySelectorAll('button').forEach((b) => { const on = +b.dataset.o === o; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      rate.innerHTML = '';
+      if (d) range(rate, { label: 'Interest rate ', min: d.lo, max: d.hi, step: 0.5, value: d.def, ends: [d.lo + '%', d.hi + '%'], show: (v) => v + '%', on: (v) => draw(E.plan(O, v)) }).paint();
+      else draw(E.plan(O));
     };
     const step = (s) => {
       el.querySelectorAll('.xws button').forEach((b) => { const on = +b.dataset.s === s; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       const t = E.STEPS[s];
-      sub.innerHTML = `<p class="xwq">${t.ask}</p>` + (t.opts.length > 1 ? `<div class="xws xwo">${t.opts.map((o, j) => `<button type="button" data-o="${j}" aria-pressed="false">${o.name}</button>`).join('')}</div>` : '');
+      rate.innerHTML = ''; sub.innerHTML = `<p class="xwq">${t.ask}</p>` + (t.opts.length > 1 ? `<div class="xws xwo">${t.opts.map((o, j) => `<button type="button" data-o="${j}" aria-pressed="false">${o.name}</button>`).join('')}</div>` : '');
       sub.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => opt(s, +b.dataset.o)));
       if (t.opts.length === 1) opt(s, 0); else clear();
     };
