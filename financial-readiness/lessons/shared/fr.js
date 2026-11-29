@@ -112,8 +112,8 @@
       { name: 'Step 4: emergency fund', ask: 'Keep the 5% for the match. How big a cushion?', opts: [
         { name: '3 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Three months of a $3,000 budget is <b>$9,000</b>. You have it in <b>${Math.ceil(9000 / R)} months</b>: ${Math.floor(9000 / R)} deposits of ${fmt(R, { cents: true })} and a last one of ${fmt(9000 - Math.floor(9000 / R) * R, { cents: true })}.` },
         { name: '6 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Six months of a $3,000 budget is <b>$18,000</b>. You have it in <b>${Math.ceil(18000 / R)} months</b>: ${Math.floor(18000 / R)} deposits of ${fmt(R, { cents: true })} and a last one of ${fmt(18000 - Math.floor(18000 / R) * R, { cents: true })}.` }] },
-      { name: 'Steps 5 to 7: invest', ask: 'No high-interest debt and a cushion started.', opts: [
-        { name: 'The LES I\'d set up', parts: [['Roth TSP 25%', 1037.55, 'tsp', TSP], ['Roth IRA', 625, 'ira', IRA], ['Emergency fund', X - 1662.55, 'ef', EF]], note: '<b>$1,662.55 a month invested</b>, 27.4% of your pay, and the cushion keeps growing.' }] },
+      { name: 'Steps 5 to 7: invest', ask: 'No high-interest debt and the emergency fund is full.', opts: [
+        { name: 'The LES I\'d set up', parts: [['Roth TSP 25%', 1037.55, 'tsp', TSP], ['Roth IRA', 625, 'ira', IRA], ['Taxable brokerage', X - 1662.55, 'brk', IRA]], note: `The rest goes to a <b>taxable brokerage account</b>: <b>${fmt(X, { cents: true })} a month invested</b>, ${(X / LIFE.PAY * 100).toFixed(1)}% of your pay.` }] },
     ];
     // a debt at a rate: over 8% attack it, 6 to 8% your call, 6% or less pay the minimum and move on
     // (a debt crusader can still attack it: not terrible, just less effective than investing the difference; Captain Russell, 29 Nov 2026)
@@ -130,7 +130,7 @@
       return { tier: 'lo', parts: [T5, ['Minimum', min, 'min', null], ['Emergency fund', R - min, 'ef', EF]], note: `Not high interest: <b>pay the ${plain(min)} minimum</b> and go to step 4. Attacked anyway, it is ${mo.replace(/<\/?b>/g, '')}. Fine if you hate debt, but <b>investing the difference</b> usually ends up ahead.` };
     };
     const plan = (o, pct) => (o.debt ? debt(o.debt, pct == null ? o.debt.def : pct) : o);
-    const COL = { tsp: 'hsl(152 62% 52%)', ira: 'hsl(205 75% 62%)', ef: 'hsl(262 60% 72%)', debt: 'hsl(355 72% 64%)', min: 'hsl(30 70% 62%)' };
+    const COL = { tsp: 'hsl(152 62% 52%)', ira: 'hsl(205 75% 62%)', ef: 'hsl(262 60% 72%)', brk: 'hsl(180 55% 55%)', debt: 'hsl(355 72% 64%)', min: 'hsl(30 70% 62%)' };
     return { X, STEPS, COL, plan };
   })();
   root.FR = { CHAPTERS, next, fmt, fmtR, ASSET, INSIGNIA, RANK, LIFE, COLLEGE, EXTRA };
