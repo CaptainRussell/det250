@@ -184,6 +184,15 @@ input.big-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 12px rgb
 @media (max-width: 900px) { #roomBadge { display: none; } }
 .pxf { border-radius: 8px; display: block; object-fit: cover; }
 .pxf[src^="data:"] { image-rendering: pixelated; image-rendering: crisp-edges; }
+.pxm[src^="data:"] { image-rendering: pixelated; image-rendering: crisp-edges; }
+/* a team face (Captain Russell, 29 Nov 2026: teams of 2 or 3): the members' pictures overlap inside one face-sized square */
+.pxf.pxt { position: relative; flex: none; border-radius: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; overflow: visible; }
+.pxt .pxm { position: absolute; display: block; object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 2px #0a1428; background: #152a4d; }
+.mate .pxt { margin: 0 auto 6px; }
+.mate .pxt .pxm { box-shadow: 0 0 0 2px #0a1428, 0 0 0 4px var(--line); }
+.spinwho .pxt .pxm, .spk .pxt .pxm { box-shadow: 0 0 0 2px #0a1428, 0 0 0 4px var(--gold); }
+.uspin .pxt .pxm, .pin .pxt .pxm { box-shadow: 0 0 0 2px #0a1428, 0 0 0 4px var(--amber); }
+.answered .faces .pxt { animation: faceIn .35s ease-out both; }
 .ins { display: inline-block; background: center / contain no-repeat; flex: 0 0 auto; }
 .qrbox { width: 440px; height: 440px; background: #f4efe3; border-radius: 22px; padding: 14px; box-shadow: 0 0 0 4px var(--gold); }
 .qrbox svg { width: 100%; height: 100%; }

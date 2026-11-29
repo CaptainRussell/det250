@@ -35,8 +35,19 @@ input.name { width: 100%; background: var(--panel); border: 2px solid var(--line
 .ch span { font-size: 12.5px; font-weight: 700; line-height: 1.2; display: block; }
 .ch.on { border-color: var(--gold); background: #2a2310; }
 .ch:disabled { opacity: .3; }
-.pickgo.ingrid { grid-column: 1 / -1; margin: 2px 0 6px; }
-.pickgo .name { margin-top: 0; }
+.ch:not(.on):disabled.full { opacity: .45; }
+/* the team bar (Captain Russell, 29 Nov 2026: teams of 2, or one of 3): who you've tapped and the button, held at the bottom */
+.teambar { position: sticky; bottom: 0; margin: 6px -4px 0; padding: 10px 4px max(8px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 22%); }
+.teambar .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.teambar .slot { height: 50px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 2px dashed var(--line); border-radius: 12px; color: var(--faint); font-size: 13px; font-weight: 700; min-width: 0; }
+.teambar .slot.on { border-style: solid; border-color: var(--gold); background: #2a2310; color: var(--ink); }
+.teambar .slot img { width: 34px; height: 34px; flex: none; }
+.teambar .slot span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teambar .name { margin: 0 0 8px; }
+/* a team's faces, overlapping in one square */
+.tf { position: relative; flex: none; display: block; }
+.tf img { position: absolute; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--gold); background: var(--panel2); }
+.tf img[src^="data:"] { image-rendering: pixelated; image-rendering: crisp-edges; }
 .lab { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin: 14px 0 8px; }
 .me { display: flex; align-items: center; gap: 14px; background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 14px; }
 .me img.px { width: 72px; height: 72px; }
@@ -136,7 +147,7 @@ const deckOpen = () => { try { return ['d250-fr-pass', 'd250-admin-pass', 'd250-
   // one id per phone, kept so a reload keeps your character and score (?cid= lets a test run several in one browser)
   let cid = params.get('cid') || store.get('d250-fr-cid'); if (!cid) { cid = 'c' + Math.random().toString(36).slice(2, 12); store.set('d250-fr-cid', cid); }
   let code = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-  let net = null, S = null, status = 'off', pick = null, draft = {}, lastRes = null, prevRank = null, mountedEx = null, fullPick = null;
+  let net = null, S = null, status = 'off', team = [], gnames = {}, draft = {}, lastRes = null, prevRank = null, mountedEx = null, fullPick = null;
   const wideScreen = () => matchMedia('(min-width: 900px) and (min-height: 560px)').matches;
 
   function connect() {
@@ -151,10 +162,18 @@ const deckOpen = () => { try { return ['d250-fr-pass', 'd250-admin-pass', 'd250-
   }
 
   const insig = (r, h) => `<i style="height:${h}px;width:${h * r.ar}px;background-image:url('${r.file}')"></i>`;
+  // the team's pictures in one 72 px square (two on a diagonal, three in a triangle), like the big screen
+  const TEAM_AT = { 2: [66, [0, 0], [34, 34]], 3: [58, [21, 0], [0, 42], [42, 42]] };
+  function teamFace(ids, px) {
+    if (ids.length < 2) return `<img class="px" src="${FRChars.src(ids[0])}" alt="" style="width:${px}px;height:${px}px">`;
+    const [sz, ...at] = TEAM_AT[ids.length] || TEAM_AT[3];
+    return `<i class="tf" style="width:${px}px;height:${px}px">${ids.slice(0, 3).map((id, i) => `<img src="${FRChars.src(id)}" alt="" style="width:${sz}%;height:${sz}%;left:${at[i][0]}%;top:${at[i][1]}%">`).join('')}</i>`;
+  }
   function meCard() {
     const me = S.me, c = FRChars.get(me.char), r = FRChars.rankOf(me.score);
     const promo = prevRank && prevRank !== r.rank ? ' promo' : ''; prevRank = r.rank;
-    return `<div class="me${promo}"><img class="px" src="${FRChars.src(me.char)}" alt=""><div><div class="n">${esc(me.name || c.name)}</div>
+    const ids = me.team && me.team.length ? me.team : [me.char];
+    return `<div class="me${promo}">${teamFace(ids, 72)}<div><div class="n">${esc(me.name || c.name)}</div>
       <div class="r">${insig(r, 22)}${esc(r.rank)}</div></div><div class="s">${me.score.toLocaleString()}<small>POINTS</small></div></div>`;
   }
 
@@ -198,32 +217,45 @@ const deckOpen = () => { try { return ['d250-fr-pass', 'd250-admin-pass', 'd250-
       const r = S.res;
       h += r.poll ? `<div class="res ok"><div class="p">Thanks</div><div class="a">${esc(r.mine || '')}</div><div class="a">${md(r.text || '')}</div></div>`
         : `<div class="res ${r.pts > 0 && r.ok !== false ? 'ok' : 'no'}"><div class="p">+${r.pts.toLocaleString()}</div><div class="a">${md(r.text || '')}</div></div>`;
-    } else h += `<div class="wait"><div class="big">Watch the screen</div><p>Questions show up here as we go. Faster right answers score more.</p></div>`;
+    } else h += `<div class="wait"><div class="big">Watch the screen</div><p>Questions show up here as we go. Talk it over with your team: faster right answers score more.</p></div>`;
     app.innerHTML = h + '<div class="mebot">' + meCard() + '</div>';
     wireQ(q);
   }
 
+  // one phone per team: tap everyone on your team, 2 people or 3 (Captain Russell, 29 Nov 2026)
   function renderPick(app) {
     const taken = new Set(S.taken || []);
-    const grp = (kind) => FRChars.list.filter((c) => c.kind === kind || (kind === 'cadet' && c.kind === 'cadre'));
-    const cell = (c) => `<button class="ch ${pick === c.id ? 'on' : ''}" data-id="${c.id}" ${taken.has(c.id) ? 'disabled' : ''}><img class="px" src="${FRChars.src(c.id)}" alt=""><span>${esc(c.name)}</span></button>`;
-    const sel = pick && FRChars.get(pick);
-    app.innerHTML = `<h1>Pick your character</h1><p>Find yourself. Not listed? Pick a student and type your name.</p>
-      <div class="lab">Class</div><div class="grid">${grp('cadet').map(cell).join('')}</div>
-      <div class="lab">Students</div><div class="grid">${grp('guest').map(cell).join('')}</div>
-      <div class="pickgo" id="pickBox">${sel && sel.kind === 'guest' ? '<input class="name" id="gname" maxlength="24" placeholder="Your name">' : ''}
-      <button class="big-btn" id="pickGo" ${pick ? '' : 'disabled'}>${sel ? 'I\'m ' + esc(sel.kind === 'guest' ? 'a student' : sel.name) : 'Pick one'}</button></div>`;
-    // the confirm button goes right under the row of the one you picked (Captain Russell, 25 Nov 2026), not at the very bottom
-    const on = app.querySelector('.ch.on'), box = $('#pickBox');
-    if (on) {
-      const grid = on.parentNode, cells = Array.from(grid.children).filter((c) => c.classList.contains('ch'));
-      const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length, i = cells.indexOf(on);
-      const last = cells[Math.min(cells.length - 1, Math.floor(i / cols) * cols + cols - 1)];
-      last.after(box); box.classList.add('ingrid');
-      box.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    }
-    app.querySelectorAll('.ch').forEach((b) => { b.onclick = () => { pick = b.dataset.id; renderPick(app); const g = $('#gname'); if (g) g.focus(); }; });
-    $('#pickGo').onclick = () => { const g = $('#gname'); const name = g ? g.value.trim() : ''; if (g && !name) { g.focus(); return; } net.send({ t: 'pick', char: pick, name }); };
+    team = team.filter((id) => !taken.has(id));
+    const full = team.length >= 3;
+    const cell = (c) => { const on = team.includes(c.id), off = taken.has(c.id) || (full && !on);
+      return `<button class="ch ${on ? 'on' : ''}${off && !taken.has(c.id) ? ' full' : ''}" data-id="${c.id}" aria-pressed="${on}" ${off ? 'disabled' : ''}><img class="px" src="${FRChars.src(c.id)}" alt=""><span>${esc(c.name)}</span></button>`; };
+    app.innerHTML = `<h1>Pick your team</h1><p>One phone per team. Tap everyone on your team: 2 people, or 3 if your team has 3. Not listed? Tap a student and type your name.</p>
+      <div class="lab">Class</div><div class="grid">${FRChars.list.filter((c) => c.kind !== 'guest').map(cell).join('')}</div>
+      <div class="lab">Students</div><div class="grid">${FRChars.list.filter((c) => c.kind === 'guest').map(cell).join('')}</div>
+      <div class="teambar"><div class="slots">${[0, 1, 2].map((i) => { const id = team[i];
+        return id ? `<div class="slot on"><img class="px" src="${FRChars.src(id)}" alt=""><span data-s="${id}">${esc(FRChars.get(id).kind === 'guest' ? (gnames[id] || '').trim() || FRChars.short(id) : FRChars.short(id))}</span></div>` : `<div class="slot">${i < 2 ? 'Teammate ' + (i + 1) : 'Optional 3rd'}</div>`; }).join('')}</div>
+      ${team.filter((id) => FRChars.get(id).kind === 'guest').map((id) => `<input class="name" data-g="${id}" maxlength="24" placeholder="${esc(FRChars.get(id).name)}: type your name" value="${esc(gnames[id] || '')}">`).join('')}
+      <button class="big-btn" id="pickGo"></button></div>`;
+    const go = $('#pickGo');
+    const label = () => {
+      const ok = team.length >= 2;
+      go.disabled = !ok;
+      go.textContent = !team.length ? 'Tap your team' : !ok ? 'Tap your teammate' : 'We\'re ' + names().join(team.length > 2 ? ', ' : ' & ').replace(/, ([^,]*)$/, ' & $1');
+    };
+    const names = () => team.map((id) => FRChars.get(id).kind === 'guest' ? (gnames[id] || '').trim() || FRChars.get(id).name : FRChars.short(id));
+    label();
+    app.querySelectorAll('.ch').forEach((b) => { b.onclick = () => {
+      const id = b.dataset.id, y = window.scrollY;
+      team = team.includes(id) ? team.filter((x) => x !== id) : team.length < 3 ? team.concat(id) : team;
+      renderPick(app); window.scrollTo(0, y);
+      const g = FRChars.get(id).kind === 'guest' && team.includes(id) && app.querySelector(`input[data-g="${id}"]`); if (g) g.focus({ preventScroll: true });
+    }; });
+    app.querySelectorAll('input[data-g]').forEach((inp) => { inp.oninput = () => { gnames[inp.dataset.g] = inp.value; const sl = app.querySelector(`[data-s="${inp.dataset.g}"]`); if (sl) sl.textContent = inp.value.trim() || FRChars.short(inp.dataset.g); label(); }; });
+    go.onclick = () => {
+      const miss = app.querySelector('input[data-g]:placeholder-shown'); if (miss && !miss.value.trim()) { miss.focus(); return; }
+      if (team.length < 2) return;
+      net.send({ t: 'pick', team: team.slice(), names: team.map((id) => (gnames[id] || '').trim()) });
+    };
   }
 
   function renderQ(q) {
