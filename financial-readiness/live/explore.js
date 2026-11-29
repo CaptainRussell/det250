@@ -211,7 +211,13 @@
       const O = E.STEPS[s].opts[o], d = O.debt;
       sub.querySelectorAll('button').forEach((b) => { const on = +b.dataset.o === o; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       rate.innerHTML = '';
-      if (d) range(rate, { label: 'Interest rate ', min: d.lo, max: d.hi, step: 0.5, value: d.def, ends: [d.lo + '%', d.hi + '%'], show: (v) => v + '%', on: (v) => draw(E.plan(O, v)) }).paint();
+      if (d) {
+        // the balance and the interest rate (Captain Russell, 29 Nov 2026)
+        let bal = d.bal, pct = d.def; const go = () => draw(E.plan(O, pct, bal)), k$ = (v) => '$' + (v / 1000).toLocaleString('en-US') + 'K';
+        const b = range(rate, { label: 'Balance ', min: d.blo, max: d.bhi, step: d.bstep, value: d.bal, ends: [k$(d.blo), k$(d.bhi)], show: (v) => money(v), on: (v) => { bal = v; go(); } });
+        const p = range(rate, { label: 'Interest rate ', min: d.lo, max: d.hi, step: 0.5, value: d.def, ends: [d.lo + '%', d.hi + '%'], show: (v) => v + '%', on: (v) => { pct = v; go(); } });
+        b.paint(); p.paint();
+      }
       else draw(E.plan(O));
     };
     const step = (s) => {
