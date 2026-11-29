@@ -188,6 +188,37 @@
     },
   };
 
+  // ---- The easiest way to win (Captain Russell, 29 Nov 2026): pick your step of the order of operations and what the
+  // extra money attacks, and see your month split. FR.EXTRA (lessons/shared/fr.js), the same plans as the big screen.
+  CHARTS.extra = function (el) {
+    const L = root.FR.LIFE, E = root.FR.EXTRA, fmt = root.FR.fmt, pc = (v) => (v / L.PAY * 100).toFixed(2) + '%';
+    const amt = (v) => fmt(v, { cents: v % 1 !== 0 });
+    el.innerHTML = `<div class="ex xw"><h2>The easiest way to win</h2><p class="hint">Your first month as a 2d Lt is <b>${amt(L.PAY)}</b>. Keep the $3,000 college budget. Where does the other <b>${amt(E.X)}</b> go?</p>
+      <div class="xwbar"><i style="width:${pc(L.TAX)};background:#d9606e"></i><i style="width:${pc(L.BUDGET)};background:#d4a94e"></i><span class="xwp" style="width:${pc(E.X)}"></span></div>
+      <div class="xwk"><span><i style="background:#d9606e"></i>Taxes ${fmt(L.TAX)}</span><span><i style="background:#d4a94e"></i>Budget $3,000</span></div>
+      <p class="xwq">What step are you on?</p><div class="xws">${E.STEPS.map((t, i) => `<button type="button" data-s="${i}" aria-pressed="false">${t.name}</button>`).join('')}</div>
+      <div class="xwsub"></div><div class="xwlab"></div><p class="xwn"></p></div>`;
+    const P = el.querySelector('.xwp'), sub = el.querySelector('.xwsub'), lab = el.querySelector('.xwlab'), note = el.querySelector('.xwn');
+    const ic = (src) => (src ? `<img src="../assets/${src}" alt="">` : '<svg viewBox="0 0 24 24" fill="none" stroke="#0a1428" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/><path d="M15 13l4 4M19 13l-4 4"/></svg>');
+    const clear = () => { P.innerHTML = ''; P.classList.remove('on'); lab.innerHTML = ''; note.innerHTML = ''; };
+    const opt = (s, o) => {
+      const { parts, note: n } = E.STEPS[s].opts[o];
+      P.innerHTML = parts.map(([, v, c]) => `<i style="width:${(v / E.X * 100).toFixed(2)}%;background:${E.COL[c]}"></i>`).join(''); P.classList.add('on');
+      lab.innerHTML = parts.map(([t, v, c, src]) => `<div><span class="xi">${ic(src)}</span><span style="color:${E.COL[c]}">${t}</span><b>${amt(v)}</b></div>`).join('');
+      note.innerHTML = n;
+      sub.querySelectorAll('button').forEach((b) => { const on = +b.dataset.o === o; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    };
+    const step = (s) => {
+      el.querySelectorAll('.xws button').forEach((b) => { const on = +b.dataset.s === s; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      const t = E.STEPS[s];
+      sub.innerHTML = `<p class="xwq">${t.ask}</p>` + (t.opts.length > 1 ? `<div class="xws xwo">${t.opts.map((o, j) => `<button type="button" data-o="${j}" aria-pressed="false">${o.name}</button>`).join('')}</div>` : '');
+      sub.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => opt(s, +b.dataset.o)));
+      if (t.opts.length === 1) opt(s, 0); else clear();
+    };
+    el.querySelectorAll('.xws button').forEach((b) => b.addEventListener('click', () => step(+b.dataset.s)));
+    return {};
+  };
+
   // ---- your Day 1 plan (Captain Russell, 25 Nov 2026: something to take home). Uses the numbers this phone picked on
   // the sliders and the TSP poll, then the order of operations as a checklist. Kept on this phone only.
   CHARTS.plan = function (el) {

@@ -95,5 +95,27 @@
     ['Entertainment', 200], ['Car insurance', 150], ['Gas', 120], ['Books + supplies', 90], ['Phone', 60], ['Subscriptions', 40]];
   // big round numbers (Captain Russell, 25 Nov 2026): the nearest $10K, or the nearest tenth of a million from $1M up
   const fmtR = (v) => { const a = Math.abs(v), sg = v < -0.5 ? '−' : ''; return a >= 1e6 ? sg + '$' + (a / 1e6).toFixed(1) + 'M' : a < 5000 ? '$0' : sg + '$' + Math.round(a / 1e4) * 10 + 'K'; };
-  root.FR = { CHAPTERS, next, fmt, fmtR, ASSET, INSIGNIA, RANK, LIFE, COLLEGE };
+  // The easiest way to win (Captain Russell, 29 Nov 2026): where the extra money goes, by order of operations step.
+  // The big screen (LIVE.extra in the deck) and the phones (CHARTS.extra in live/explore.js) both draw from this.
+  // Each part is [label, $ a month, color key, icon under assets/ or null]; the 5% Roth TSP for the match stays in every plan.
+  const EXTRA = (function () {
+    const X = LIFE.BANK, M5 = Math.round(LIFE.BASE * 0.05 * 100) / 100, R = X - M5;
+    const payoff = (P, r, A) => Math.ceil(-Math.log(1 - r / 12 * P / A) / Math.log(1 + r / 12));
+    const SLM = Math.round(25000 * (0.05 / 12) / (1 - Math.pow(1 + 0.05 / 12, -120)) * 100) / 100;
+    const TSP = 'logos/tsp-logo.webp', IRA = 'brokers/fidelity.webp', EF = 'logos/wealthfront.webp', T5 = ['Roth TSP 5%', M5, 'tsp', TSP];
+    const STEPS = [
+      { name: 'Step 3: high-interest debt', ask: 'Keep the 5% for the match. What are you attacking?', opts: [
+        { name: 'Credit card, 22%', parts: [T5, ['Extra to the card', R, 'debt', null]], note: `A <b>$6,000 credit card at 22%</b> is gone in about <b>${payoff(6000, 0.22, R)} months</b>. Then move to step 4.` },
+        { name: 'Car loan, 9%', parts: [T5, ['Extra to the car', R, 'debt', null]], note: `A <b>$20,000 car loan at 9%</b> is gone in about <b>${payoff(20000, 0.09, R)} months</b>. Then move to step 4.` },
+        { name: 'Student loans, 5%', parts: [T5, ['Minimum', SLM, 'min', null], ['Emergency fund', R - SLM, 'ef', EF]], note: `5% is not high interest. <b>Pay the minimum</b>, about ${fmt(Math.round(SLM))} a month on $25,000, and go to step 4.` }] },
+      { name: 'Step 4: emergency fund', ask: 'Keep the 5% for the match. How big a cushion?', opts: [
+        { name: '3 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Three months of a $3,000 budget is <b>$9,000</b>. You have it in about <b>${Math.ceil(9000 / R)} months</b>.` },
+        { name: '6 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Six months of a $3,000 budget is <b>$18,000</b>. You have it in about <b>${Math.ceil(18000 / R)} months</b>.` }] },
+      { name: 'Steps 5 to 7: invest', ask: 'No high-interest debt and a cushion started.', opts: [
+        { name: 'The LES I\'d set up', parts: [['Roth TSP 25%', 1037.55, 'tsp', TSP], ['Roth IRA', 625, 'ira', IRA], ['Emergency fund', X - 1662.55, 'ef', EF]], note: '<b>$1,662.55 a month invested</b>, about 27% of your pay, and the cushion keeps growing.' }] },
+    ];
+    const COL = { tsp: 'hsl(152 62% 52%)', ira: 'hsl(205 75% 62%)', ef: 'hsl(262 60% 72%)', debt: 'hsl(355 72% 64%)', min: 'hsl(30 70% 62%)' };
+    return { X, STEPS, COL };
+  })();
+  root.FR = { CHAPTERS, next, fmt, fmtR, ASSET, INSIGNIA, RANK, LIFE, COLLEGE, EXTRA };
 })(this);
