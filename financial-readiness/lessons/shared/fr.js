@@ -101,21 +101,32 @@
   const EXTRA = (function () {
     const X = LIFE.BANK, M5 = Math.round(LIFE.BASE * 0.05 * 100) / 100, R = X - M5;
     const payoff = (P, r, A) => Math.ceil(-Math.log(1 - r / 12 * P / A) / Math.log(1 + r / 12));
-    const SLM = Math.round(25000 * (0.05 / 12) / (1 - Math.pow(1 + 0.05 / 12, -120)) * 100) / 100;
+    const pmt = (P, r, n) => Math.round(P * (r / 12) / (1 - Math.pow(1 + r / 12, -n)) * 100) / 100;
     const TSP = 'logos/tsp-logo.webp', IRA = 'brokers/fidelity.webp', EF = 'logos/wealthfront.webp', T5 = ['Roth TSP 5%', M5, 'tsp', TSP];
     const STEPS = [
       { name: 'Step 3: high-interest debt', ask: 'Keep the 5% for the match. What are you attacking?', opts: [
-        { name: 'Credit card, 22%', parts: [T5, ['Extra to the card', R, 'debt', null]], note: `A <b>$6,000 credit card at 22%</b> is gone in about <b>${payoff(6000, 0.22, R)} months</b>. Then move to step 4.` },
-        { name: 'Car loan, 9%', parts: [T5, ['Extra to the car', R, 'debt', null]], note: `A <b>$20,000 car loan at 9%</b> is gone in about <b>${payoff(20000, 0.09, R)} months</b>. Then move to step 4.` },
-        { name: 'Student loans, 5%', parts: [T5, ['Minimum', SLM, 'min', null], ['Emergency fund', R - SLM, 'ef', EF]], note: `5% is not high interest. <b>Pay the minimum</b>, about ${fmt(Math.round(SLM))} a month on $25,000, and go to step 4.` }] },
+        // pick the debt, then slide its interest rate (Captain Russell, 29 Nov 2026); the advice follows the Debt slide's lines
+        { name: 'Credit card', debt: { what: 'credit card', bal: 6000, lo: 12, hi: 30, def: 22, n: 36 } },
+        { name: 'Car loan', debt: { what: 'car loan', bal: 20000, lo: 2, hi: 15, def: 9, n: 60 } },
+        { name: 'Student loans', debt: { what: 'student loans', bal: 25000, lo: 2, hi: 10, def: 5, n: 120 } }] },
       { name: 'Step 4: emergency fund', ask: 'Keep the 5% for the match. How big a cushion?', opts: [
         { name: '3 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Three months of a $3,000 budget is <b>$9,000</b>. You have it in about <b>${Math.ceil(9000 / R)} months</b>.` },
         { name: '6 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Six months of a $3,000 budget is <b>$18,000</b>. You have it in about <b>${Math.ceil(18000 / R)} months</b>.` }] },
       { name: 'Steps 5 to 7: invest', ask: 'No high-interest debt and a cushion started.', opts: [
         { name: 'The LES I\'d set up', parts: [['Roth TSP 25%', 1037.55, 'tsp', TSP], ['Roth IRA', 625, 'ira', IRA], ['Emergency fund', X - 1662.55, 'ef', EF]], note: '<b>$1,662.55 a month invested</b>, about 27% of your pay, and the cushion keeps growing.' }] },
     ];
+    // a debt at a rate: over 8% attack it, 6 to 8% your call, 6% or less pay the minimum and move on
+    // (a debt crusader can still attack it: not terrible, just less effective than investing the difference; Captain Russell, 29 Nov 2026)
+    const debt = (d, pct) => {
+      const r = pct / 100, mo = payoff(d.bal, r, R), min = pmt(d.bal, r, d.n), lab = 'Extra to the ' + d.what.replace('student loans', 'loans');
+      const at = `<b>${fmt(d.bal)} ${d.what}</b> at <b>${pct}%</b>`;
+      if (pct > 8) return { tier: 'hi', parts: [T5, [lab, R, 'debt', null]], note: `High interest: attack it. ${at} is gone in about <b>${mo} months</b>. Then move to step 4.` };
+      if (pct > 6) return { tier: 'mid', parts: [T5, [lab, R, 'debt', null]], note: `6 to 8% is your call. Attacking ${at} clears it in about <b>${mo} months</b>, or pay the ${fmt(Math.round(min))} minimum and invest the rest.` };
+      return { tier: 'lo', parts: [T5, ['Minimum', min, 'min', null], ['Emergency fund', R - min, 'ef', EF]], note: `Not high interest: <b>pay the ${fmt(Math.round(min))} minimum</b> and go to step 4. Attacking it anyway (gone in about ${mo} months) is fine if you hate debt, but <b>investing the difference</b> usually ends up ahead.` };
+    };
+    const plan = (o, pct) => (o.debt ? debt(o.debt, pct == null ? o.debt.def : pct) : o);
     const COL = { tsp: 'hsl(152 62% 52%)', ira: 'hsl(205 75% 62%)', ef: 'hsl(262 60% 72%)', debt: 'hsl(355 72% 64%)', min: 'hsl(30 70% 62%)' };
-    return { X, STEPS, COL };
+    return { X, STEPS, COL, plan };
   })();
   root.FR = { CHAPTERS, next, fmt, fmtR, ASSET, INSIGNIA, RANK, LIFE, COLLEGE, EXTRA };
 })(this);
