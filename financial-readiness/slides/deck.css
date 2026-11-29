@@ -793,3 +793,13 @@ html:not(.solo):not(.notes) #prog { position: fixed; top: auto; bottom: 34px; }
 .live .xt-rate label { display: flex; align-items: center; gap: 12px; }
 .live .xt-rate input { width: 260px; height: 10px; accent-color: var(--gold); cursor: pointer; }
 .live .xt-rate.on ~ .xt-note { top: 756px !important; font-size: 27px; }
+
+/* join slide: how to pair up, one picture per step (Captain Russell, 29 Nov 2026) */
+.jsteps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.jsteps li { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 18px 16px 16px; border-radius: 20px; background: var(--panel2, #16233f); border: 3px solid var(--gold); }
+.jsteps li + li::before { content: ''; position: absolute; left: -16px; top: 50%; width: 14px; height: 14px; border: solid var(--gold); border-width: 4px 4px 0 0; transform: translate(-2px, -50%) rotate(45deg); }
+.jsteps i { position: absolute; left: 14px; top: 14px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 900 22px var(--mono); font-style: normal; color: #1a1203; background: var(--gold); }
+.jsteps svg { color: var(--gold); }
+.jsteps b { font: 800 26px/1.15 var(--font); color: var(--ink); }
+.jsteps span { font: 600 20px/1.3 var(--font); color: var(--soft); text-wrap: balance; }
+.jsteps span b { font: inherit; font-weight: 800; color: var(--ink); }
