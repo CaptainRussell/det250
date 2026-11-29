@@ -36,7 +36,7 @@
       peer.on('disconnected', () => { st('reconnecting'); try { peer.reconnect(); } catch (e) {} });
       peer.on('error', (e) => {
         if (e.type === 'unavailable-id') { st('reconnecting'); try { peer.destroy(); } catch (x) {} setTimeout(start, 4000); }
-        else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) st('error');
+        else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { st('error'); try { peer.destroy(); } catch (x) {} setTimeout(start, 4000); }
       });
     };
     start();
@@ -55,23 +55,38 @@
       setTimeout(() => st('live'), 0);
       return api;
     }
-    let peer = null, conn = null, timer = 0;
+    // Reliability (Captain Russell, 29 Nov 2026): a connect that never opens is retried after 12 s,
+    // a silent link (no reply for 25 s) is rebuilt, and a phone coming back from sleep, a locked screen
+    // or a network switch reconnects at once. The host answers every message, so pings get replies.
+    let peer = null, conn = null, timer = 0, wait = 0, lastRx = 0;
+    const fresh = () => { try { if (conn) conn.close(); } catch (e) {} conn = null; try { if (peer) peer.destroy(); } catch (e) {} peer = null; };
+    const retry = (ms) => { clearTimeout(timer); clearTimeout(wait); st('reconnecting'); timer = setTimeout(connect, ms); };
     const connect = () => {
-      clearTimeout(timer);
+      clearTimeout(timer); clearTimeout(wait);
       st('connecting');
       if (!peer || peer.destroyed) {
         peer = new root.Peer({ debug: 0 });
         peer.on('open', open);
-        peer.on('error', () => { st('error'); timer = setTimeout(connect, 3000); });
+        peer.on('error', (e) => { st('error'); if (!e || e.type !== 'peer-unavailable') fresh(); retry(3000); });
         peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
-      } else open();
+      } else if (peer.open) open();
+      else { fresh(); connect(); }
     };
     const open = () => {
-      conn = peer.connect(PREFIX + code.toLowerCase(), { reliable: true });
-      conn.on('open', () => { st('live'); h.onOpen && h.onOpen(); });
-      conn.on('data', (d) => { if (d && d.m) h.onMsg(d.m); });
-      conn.on('close', () => { st('reconnecting'); timer = setTimeout(connect, 2000); });
+      try { if (conn) conn.close(); } catch (e) {}
+      const c = conn = peer.connect(PREFIX + code.toLowerCase(), { reliable: true, serialization: 'json' });
+      wait = setTimeout(() => { if (c === conn && !c.open) { fresh(); retry(500); } }, 12000);
+      c.on('open', () => { if (c !== conn) return; clearTimeout(wait); lastRx = Date.now(); st('live'); h.onOpen && h.onOpen(); });
+      c.on('data', (d) => { if (c !== conn) return; lastRx = Date.now(); if (d && d.m) h.onMsg(d.m); });
+      c.on('close', () => { if (c === conn) retry(2000); });
+      c.on('error', () => { if (c === conn) { fresh(); retry(2000); } });
     };
+    const ping = () => { if (conn && conn.open) try { conn.send({ cid, m: { t: 'hi' } }); } catch (e) {} };
+    setInterval(() => { if (!conn || !conn.open) return; if (Date.now() - lastRx > 25000) { fresh(); retry(200); } else ping(); }, 10000);
+    const back = () => { if (document.visibilityState === 'hidden') return; if (conn && conn.open) ping(); else { fresh(); retry(100); } };
+    document.addEventListener('visibilitychange', back);
+    root.addEventListener('online', back);
+    root.addEventListener('pageshow', (e) => { if (e.persisted) back(); });
     connect();
     api.send = (m) => { if (conn && conn.open) try { conn.send({ cid, m }); } catch (e) {} };
     return api;

@@ -171,19 +171,29 @@ const deckOpen = () => { try { return ['d250-fr-pass', 'd250-admin-pass', 'd250-
   // one id per phone, kept so a reload keeps your character and score (?cid= lets a test run several in one browser)
   let cid = params.get('cid') || store.get('d250-fr-cid'); if (!cid) { cid = 'c' + Math.random().toString(36).slice(2, 12); store.set('d250-fr-cid', cid); }
   let code = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-  let net = null, S = null, status = 'off', team = [], gnames = {}, draft = {}, lastRes = null, prevRank = null, mountedEx = null, fullPick = null;
+  let net = null, S = null, status = 'off', team = [], gnames = {}, draft = {}, lastRes = null, prevRank = null, mountedEx = null, fullPick = null, lock = null, lastJs = '';
   const wideScreen = () => matchMedia('(min-width: 900px) and (min-height: 560px)').matches;
 
+  let since = Date.now();
   function connect() {
+    since = Date.now(); setTimeout(() => { if (!S) render(); }, 15500);
     $('#roomLab').textContent = 'Room ' + code;
     net = FRNet.join(code, cid, {
       onStatus(s) { status = s; $('#dot').className = 'dot ' + s; if (s === 'live') net.send({ t: 'hi' }); render(); },
       onOpen() { net.send({ t: 'hi' }); },
-      onMsg(m) { if (m.t === 'state') { const q0 = S && S.q && S.q.qid; S = m; if (!S.q || S.q.qid !== q0) draft = {}; render(); } },
+      // the same state again (the keep-alive ping's reply) changes nothing, so the page isn't redrawn mid-tap
+      onMsg(m) { if (m.t === 'state') { const js = JSON.stringify(m); if (js === lastJs) return; lastJs = js; const q0 = S && S.q && S.q.qid; S = m; if (!S.q || S.q.qid !== q0) draft = {}; render(); } },
     });
     // the deck may have restarted: say hello again now and then until it answers
     setInterval(() => { if (!S && net) net.send({ t: 'hi' }); }, 2500);
+    awake();
   }
+  // keep the phone's screen on during the lesson where the browser allows it, so it doesn't sleep and drop the room
+  function awake() {
+    if (!('wakeLock' in navigator) || (lock && !lock.released) || document.visibilityState !== 'visible') return;
+    navigator.wakeLock.request('screen').then((l) => { lock = l; }).catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => { if (net) awake(); });
 
   const insig = (r, h) => `<i style="height:${h}px;width:${h * r.ar}px;background-image:url('${r.file}')"></i>`;
   // the team's pictures in one 72 px square (two on a diagonal, three in a triangle), like the big screen
@@ -211,7 +221,8 @@ const deckOpen = () => { try { return ['d250-fr-pass', 'd250-admin-pass', 'd250-
       $('#go').onclick = go; inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
       return;
     }
-    if (!S) { app.innerHTML = `<div class="wait"><div class="big">${status === 'error' ? 'Can\'t reach the room' : 'Connecting…'}</div><p>${status === 'error' ? 'Check the code and your Wi-Fi. It keeps trying.' : 'Room ' + esc(code)}</p></div>
+    if (!S) { const slow = Date.now() - since > 15000;
+      app.innerHTML = `<div class="wait"><div class="big">${slow || status === 'error' ? 'Can\'t reach the room yet' : 'Connecting…'}</div><p>${slow ? 'It keeps trying. Check the room code, then turn Wi-Fi off and use cellular data. You can also play on a teammate\'s phone.' : 'Room ' + esc(code)}</p></div>
       <p class="small"><button id="other">Use a different code</button></p>`; $('#other').onclick = () => { location.search = ''; }; return; }
     if (!S.me || !S.me.char) { mountedEx = null; return renderPick(app); }
     const q = S.q;
