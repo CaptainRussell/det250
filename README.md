@@ -16,10 +16,9 @@ One site for AFROTC Detachment 250 tools, built by Captain Scott Russell (Operat
 
 ## Instructor Tools
 - **Spin the Wheel** (`spin-the-wheel/`): seating chart and name wheel for cold calls, with a pop-out wheel.
-- **Class Activities** (`activities/`): one card that opens the classroom games:
+- **Class Activities** (`activities/`): one card that opens the classroom lessons:
   - **Practicum Adventure** (`practicum-adventure/`): a video game style practicum cadets join and play from their phones. Tests objectives from the AFAS 3410 and 3420 series.
-  - **Make the Call** (`make-the-call/`): team debate game where cadets agree, stay neutral or disagree with leadership statements.
-  - **Battle Buddy Recon** (`battle-buddy-recon/`): OPSEC exercise that pairs cadets, runs an open-source recon clock, then a brief-out.
+  - **Financial Readiness** (`financial-readiness/`): presenter deck on military pay, the BRS and investing, with live phone questions and a scoreboard.
 
 ## Cadre only
 - **Sign-in:** the home page asks for the cadet or cadre password once per tab (or Skip). Cadet opens the locked documents and ODT Tool; cadre also shows the Admin card.

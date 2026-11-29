@@ -150,7 +150,7 @@
 
 
   /* ------------------------------------------------------------ wheel
-     One wheel for every instructor tool (the Make the Call look): colored
+     One wheel for every instructor tool (the look first built for Make the Call, since removed): colored
      slices, dark bold names, a plain hub, and the gold needle at 12 o'clock
      (markup: <div class="d250-wheelstage"><div class="d250-needle"></div>
      <canvas width="840" height="840"></canvas></div>).

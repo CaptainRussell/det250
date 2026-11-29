@@ -39,7 +39,7 @@ Fill in the parts in [brackets]. The Admin page has these with Copy buttons.
 | Documents and Policy | Each semester | "Replace the OPLAN and Policy Packet with the attached [Spring 2027] versions, locked with the cadet password [password]." / "Add OPORD Week [n] (attached)." |
 | Hub cards and passwords | As needed | "Hide the [tool] card for now." / "Change the cadet password to [new] everywhere it is used. The current one is [old]." |
 | PFRA Calculator, Ribbon Rack Builder | Rarely, when the regulation changes | "DAFMAN 36-2905 has a new edition (attached). Update the PFRA Calculator." |
-| Instructor tools | Rarely | "In [Make the Call], [describe the change]." |
+| Instructor tools | Rarely | "In [Spin the Wheel or Practicum Adventure], [describe the change]." |
 
 ## Start of each semester (August and January)
 
