@@ -110,19 +110,24 @@
         { name: 'Car loan', debt: { what: 'car loan', bal: 20000, lo: 2, hi: 15, def: 9, n: 60 } },
         { name: 'Student loans', debt: { what: 'student loans', bal: 25000, lo: 2, hi: 10, def: 5, n: 120 } }] },
       { name: 'Step 4: emergency fund', ask: 'Keep the 5% for the match. How big a cushion?', opts: [
-        { name: '3 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Three months of a $3,000 budget is <b>$9,000</b>. You have it in about <b>${Math.ceil(9000 / R)} months</b>.` },
-        { name: '6 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Six months of a $3,000 budget is <b>$18,000</b>. You have it in about <b>${Math.ceil(18000 / R)} months</b>.` }] },
+        { name: '3 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Three months of a $3,000 budget is <b>$9,000</b>. You have it in <b>${Math.ceil(9000 / R)} months</b>: ${Math.floor(9000 / R)} deposits of ${fmt(R, { cents: true })} and a last one of ${fmt(9000 - Math.floor(9000 / R) * R, { cents: true })}.` },
+        { name: '6 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Six months of a $3,000 budget is <b>$18,000</b>. You have it in <b>${Math.ceil(18000 / R)} months</b>: ${Math.floor(18000 / R)} deposits of ${fmt(R, { cents: true })} and a last one of ${fmt(18000 - Math.floor(18000 / R) * R, { cents: true })}.` }] },
       { name: 'Steps 5 to 7: invest', ask: 'No high-interest debt and a cushion started.', opts: [
-        { name: 'The LES I\'d set up', parts: [['Roth TSP 25%', 1037.55, 'tsp', TSP], ['Roth IRA', 625, 'ira', IRA], ['Emergency fund', X - 1662.55, 'ef', EF]], note: '<b>$1,662.55 a month invested</b>, about 27% of your pay, and the cushion keeps growing.' }] },
+        { name: 'The LES I\'d set up', parts: [['Roth TSP 25%', 1037.55, 'tsp', TSP], ['Roth IRA', 625, 'ira', IRA], ['Emergency fund', X - 1662.55, 'ef', EF]], note: '<b>$1,662.55 a month invested</b>, 27.4% of your pay, and the cushion keeps growing.' }] },
     ];
     // a debt at a rate: over 8% attack it, 6 to 8% your call, 6% or less pay the minimum and move on
     // (a debt crusader can still attack it: not terrible, just less effective than investing the difference; Captain Russell, 29 Nov 2026)
+    // pay A a month, month by month, until the balance is gone: the exact months, the last payment and the interest
+    const run = (P, r, A) => { let b = P, n = 0, int = 0, last = 0; while (b > 0.005 && n < 600) { const i = Math.round(b * r / 12 * 100) / 100; int += i; b += i; last = Math.min(A, b); b -= last; n++; } return { n, last, int }; };
+    const plain = (x) => fmt(x, { cents: true });
+    const exact = (d, r) => { const x = run(d.bal, r, R); return x.n === 1 ? `paid off in <b>1 month</b> with ${plain(x.int)} in interest` :
+      `paid off in <b>${x.n} months</b> (${x.n - 1} payment${x.n > 2 ? 's' : ''} of ${plain(R)} and a last one of ${plain(x.last)}) with <b>${plain(x.int)}</b> in interest`; };
     const debt = (d, pct) => {
-      const r = pct / 100, mo = payoff(d.bal, r, R), min = pmt(d.bal, r, d.n), lab = 'Extra to the ' + d.what.replace('student loans', 'loans');
+      const r = pct / 100, mo = exact(d, r), min = pmt(d.bal, r, d.n), lab = 'Extra to the ' + d.what.replace('student loans', 'loans');
       const at = `<b>${fmt(d.bal)} ${d.what}</b> at <b>${pct}%</b>`;
-      if (pct > 8) return { tier: 'hi', parts: [T5, [lab, R, 'debt', null]], note: `High interest: attack it. ${at} is gone in about <b>${mo} months</b>. Then move to step 4.` };
-      if (pct > 6) return { tier: 'mid', parts: [T5, [lab, R, 'debt', null]], note: `6 to 8% is your call. Attacking ${at} clears it in about <b>${mo} months</b>, or pay the ${fmt(Math.round(min))} minimum and invest the rest.` };
-      return { tier: 'lo', parts: [T5, ['Minimum', min, 'min', null], ['Emergency fund', R - min, 'ef', EF]], note: `Not high interest: <b>pay the ${fmt(Math.round(min))} minimum</b> and go to step 4. Attacking it anyway (gone in about ${mo} months) is fine if you hate debt, but <b>investing the difference</b> usually ends up ahead.` };
+      if (pct > 8) return { tier: 'hi', parts: [T5, [lab, R, 'debt', null]], note: `High interest: attack it. ${at} is ${mo}. Then move to step 4.` };
+      if (pct > 6) return { tier: 'mid', parts: [T5, [lab, R, 'debt', null]], note: `6 to 8% is your call. Attacked, ${at} is ${mo}. Or pay the ${plain(min)} minimum and invest the rest.` };
+      return { tier: 'lo', parts: [T5, ['Minimum', min, 'min', null], ['Emergency fund', R - min, 'ef', EF]], note: `Not high interest: <b>pay the ${plain(min)} minimum</b> and go to step 4. Attacked anyway, it is ${mo.replace(/<\/?b>/g, '')}. Fine if you hate debt, but <b>investing the difference</b> usually ends up ahead.` };
     };
     const plan = (o, pct) => (o.debt ? debt(o.debt, pct == null ? o.debt.def : pct) : o);
     const COL = { tsp: 'hsl(152 62% 52%)', ira: 'hsl(205 75% 62%)', ef: 'hsl(262 60% 72%)', debt: 'hsl(355 72% 64%)', min: 'hsl(30 70% 62%)' };
