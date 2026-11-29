@@ -113,7 +113,7 @@
         { name: '3 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Three months of a $3,000 budget is <b>$9,000</b>. You have it in <b>${Math.ceil(9000 / R)} months</b>: ${Math.floor(9000 / R)} deposits of ${fmt(R, { cents: true })} and a last one of ${fmt(9000 - Math.floor(9000 / R) * R, { cents: true })}.` },
         { name: '6 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Six months of a $3,000 budget is <b>$18,000</b>. You have it in <b>${Math.ceil(18000 / R)} months</b>: ${Math.floor(18000 / R)} deposits of ${fmt(R, { cents: true })} and a last one of ${fmt(18000 - Math.floor(18000 / R) * R, { cents: true })}.` }] },
       { name: 'Steps 5 to 7: invest', ask: 'No high-interest debt and the emergency fund is full.', opts: [
-        { name: 'The LES I\'d set up', parts: [['Roth TSP 25%', 1037.55, 'tsp', TSP], ['Roth IRA', 625, 'ira', IRA], ['Taxable brokerage', X - 1662.55, 'brk', IRA]], note: `The rest goes to a <b>taxable brokerage account</b>: <b>${fmt(X, { cents: true })} a month invested</b>, ${(X / LIFE.PAY * 100).toFixed(1)}% of your pay.` }] },
+        { name: 'The LES I\'d set up', parts: [['Roth TSP 25%', 1037.55, 'tsp', TSP], ['Roth IRA', 625, 'ira', IRA], ['Taxable brokerage', X - 1662.55, 'brk', IRA]], note: `The rest goes to a <b>taxable brokerage account</b>: <b>${fmt(X, { cents: true })} a month invested</b>, ${(X / LIFE.PAY * 100).toFixed(1)}% of your gross pay.` }] },
     ];
     // a debt at a rate: over 8% attack it, 6 to 8% your call, 6% or less pay the minimum and move on
     // (a debt crusader can still attack it: not terrible, just less effective than investing the difference; Captain Russell, 29 Nov 2026)
