@@ -743,3 +743,45 @@ html:not(.solo):not(.notes) #prog { position: fixed; top: auto; bottom: 34px; }
 .tebrow p b.a { color: var(--gold); } .tebrow p b.g { color: var(--green); } .tebrow p b.r { color: var(--red); }
 .tebsnap { justify-self: start; background: #fff; border-radius: 12px; padding: 8px 14px; box-shadow: 0 10px 28px rgba(0,0,0,.45), 0 0 0 3px rgba(241,190,72,.55); }
 .tebsnap img { display: block; height: auto; -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
+
+/* The easiest way to win, three plans (Captain Russell, 29 Nov 2026): Maxing Retirement / Attacking Debt / the emergency fund */
+.live .xt-l { font: 700 28px var(--font); color: var(--soft); }
+.live .xt-row { display: flex; gap: 0; height: 90px; }
+.live .xt-bar { height: 90px; border-radius: 8px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.live .xt-bar b { font: 850 30px var(--mono); color: #06101c; white-space: nowrap; }
+.live .xt-a { background: hsl(40 60% 58%); }
+.live > .xt-a { justify-content: flex-end; padding-right: 20px; }
+.live > .xt-a b { font-size: 34px; }
+.live .xt-t { background: hsl(355 55% 60%); }
+.live .xt-tl { text-align: center; font: 850 22px var(--font); color: hsl(355 72% 66%); }
+.live .xt-plan { display: flex; }
+.live .xt-p { border: 2px solid rgba(10,20,40,.35); }
+.live .xt-lab { display: flex; justify-content: flex-end; gap: 28px; }
+.live .xt-lab > div { font: 850 22px var(--font); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.live .xt-v { font: 800 22px var(--mono); }
+.live .xt-ic { width: 44px; height: 44px; border-radius: 10px; background: #fff; display: grid; place-items: center; padding: 4px; box-sizing: border-box; }
+.live .xt-ic img, .live .xt-ic svg { width: 100%; height: 100%; object-fit: contain; }
+.live .xt-step { font: 800 20px var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.live .xt-tabs { display: flex; flex-direction: column; gap: 10px; }
+.live .xt-ask { font: 800 24px var(--font); color: var(--gold); }
+.live .xt-sub { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.live .xt-opts { display: flex; justify-content: center; gap: 14px; }
+.live .xt-q { border: 3px dashed var(--line); background: transparent; }
+.live .xt-q b { color: var(--soft); }
+.live .xt-tabs button, .live .xt-opts button { text-align: left; }
+.live .xt-opts button { text-align: center; font-size: 24px; padding: 10px 26px; }
+.live .xt-tabs button:hover, .live .xt-opts button:hover { border-color: var(--gold); color: var(--ink); }
+.live .xt-tabs button, .live .xt-opts button { font: 800 20px var(--font); color: var(--soft); background: var(--panel); border: 2px solid var(--line); border-radius: 999px; padding: 8px 20px; cursor: pointer; }
+.live .xt-tabs button.on, .live .xt-opts button.on { color: #06101c; background: var(--gold); border-color: var(--gold); }
+.live .xt-note { text-align: center; font: 600 30px/1.35 var(--font); color: var(--ink); }
+.live .xt-note b { color: var(--green); }
+.live .xt-big { text-align: center; font: 850 46px var(--font); color: var(--green); }
+.live .xt-l, .live > .xt-a { opacity: 0; transition: opacity .5s; }
+.live.k1 .xt-l, .live.k1 > .xt-a { opacity: 1; }
+.live .xt-2 { opacity: 0; transition: opacity .6s .5s; }
+.live.k2 .xt-2 { opacity: 1; }
+.live .xt-3 { opacity: 0; transition: opacity .5s; }
+.live.k3 .xt-3 { opacity: 1; }
+.live .pop { animation: xtpop .45s cubic-bezier(.2,.8,.2,1); }
+@keyframes xtpop { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .live .pop { animation: none; } }
