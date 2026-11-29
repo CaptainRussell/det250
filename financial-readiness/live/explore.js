@@ -54,7 +54,7 @@
     // ---- invest the difference for 4 years, then leave it alone
     life(el) {
       const L = root.FR.LIFE, MAXB = Math.round(L.TAKE - 2000), HI = 2.4e6;
-      const f = frame(el, 'How much do you invest?', `Your first month: ${money(L.PAY)}. About ${money(L.TAX)} goes to taxes. Slide right to invest more.`);
+      const f = frame(el, 'How much do you invest?', `Your first month's gross pay: ${money(L.PAY)}. About ${money(L.TAX)} goes to taxes. Slide right to invest more.`);
       // the paycheck bar above the chart, like the big screen: taxes, what you spend, what you invest
       const bar = document.createElementNS(NS, 'svg'); bar.setAttribute('viewBox', `0 0 ${W} 44`); bar.setAttribute('class', 'exc exbar'); f.svg.before(bar);
       const bx = (v) => (W - 4) * v / L.PAY;
@@ -193,7 +193,7 @@
   CHARTS.extra = function (el) {
     const L = root.FR.LIFE, E = root.FR.EXTRA, fmt = root.FR.fmt, pc = (v) => (v / L.PAY * 100).toFixed(2) + '%';
     const amt = (v) => fmt(v, { cents: v % 1 !== 0 });
-    el.innerHTML = `<div class="ex xw"><h2>The easiest way to win</h2><p class="hint">Your first month as a 2d Lt is <b>${amt(L.PAY)}</b>. Keep the $3,000 college budget. Where does the other <b>${amt(E.X)}</b> go?</p>
+    el.innerHTML = `<div class="ex xw"><h2>The easiest way to win</h2><p class="hint">Your first month's gross pay as a 2d Lt is <b>${amt(L.PAY)}</b>. Keep the $3,000 college budget. Where does the other <b>${amt(E.X)}</b> go?</p>
       <div class="xwbar"><i style="width:${pc(L.TAX)};background:#d9606e"></i><i style="width:${pc(L.BUDGET)};background:#d4a94e"></i><span class="xwp" style="width:${pc(E.X)}"></span></div>
       <div class="xwk"><span><i style="background:#d9606e"></i>Taxes ${fmt(L.TAX)}</span><span><i style="background:#d4a94e"></i>Budget $3,000</span></div>
       <p class="xwq">What step are you on?</p><div class="xws">${E.STEPS.map((t, i) => `<button type="button" data-s="${i}" aria-pressed="false">${t.name}</button>`).join('')}</div>
@@ -211,7 +211,13 @@
       const O = E.STEPS[s].opts[o], d = O.debt;
       sub.querySelectorAll('button').forEach((b) => { const on = +b.dataset.o === o; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       rate.innerHTML = '';
-      if (d) range(rate, { label: 'Interest rate ', min: d.lo, max: d.hi, step: 0.5, value: d.def, ends: [d.lo + '%', d.hi + '%'], show: (v) => v + '%', on: (v) => draw(E.plan(O, v)) }).paint();
+      if (d) {
+        // the balance and the interest rate (Captain Russell, 29 Nov 2026)
+        let bal = d.bal, pct = d.def; const go = () => draw(E.plan(O, pct, bal)), k$ = (v) => '$' + (v / 1000).toLocaleString('en-US') + 'K';
+        const b = range(rate, { label: 'Balance ', min: d.blo, max: d.bhi, step: d.bstep, value: d.bal, ends: [k$(d.blo), k$(d.bhi)], show: (v) => money(v), on: (v) => { bal = v; go(); } });
+        const p = range(rate, { label: 'Interest rate ', min: d.lo, max: d.hi, step: 0.5, value: d.def, ends: [d.lo + '%', d.hi + '%'], show: (v) => v + '%', on: (v) => { pct = v; go(); } });
+        b.paint(); p.paint();
+      }
       else draw(E.plan(O));
     };
     const step = (s) => {

@@ -36,6 +36,9 @@ input.name { width: 100%; background: var(--panel); border: 2px solid var(--line
 .ch.on { border-color: var(--gold); background: #2a2310; }
 .ch:disabled { opacity: .3; }
 .ch:not(.on):disabled.full { opacity: .45; }
+.ch.tm { opacity: .8; border-style: dashed; }
+.ch.tm.on { opacity: 1; border-style: solid; }
+.ch i { display: block; font-style: normal; font-size: 10.5px; font-weight: 800; color: var(--gold); margin-top: 2px; letter-spacing: .03em; }
 /* the team bar (Captain Russell, 29 Nov 2026: teams of 2, or one of 3): who you've tapped and the button, held at the bottom */
 .teambar { position: sticky; bottom: 0; margin: 6px -4px 0; padding: 10px 4px max(8px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 22%); }
 .teambar .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
@@ -168,19 +171,29 @@ const deckOpen = () => { try { return ['d250-fr-pass', 'd250-admin-pass', 'd250-
   // one id per phone, kept so a reload keeps your character and score (?cid= lets a test run several in one browser)
   let cid = params.get('cid') || store.get('d250-fr-cid'); if (!cid) { cid = 'c' + Math.random().toString(36).slice(2, 12); store.set('d250-fr-cid', cid); }
   let code = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-  let net = null, S = null, status = 'off', team = [], gnames = {}, draft = {}, lastRes = null, prevRank = null, mountedEx = null, fullPick = null;
+  let net = null, S = null, status = 'off', team = [], gnames = {}, draft = {}, lastRes = null, prevRank = null, mountedEx = null, fullPick = null, lock = null, lastJs = '';
   const wideScreen = () => matchMedia('(min-width: 900px) and (min-height: 560px)').matches;
 
+  let since = Date.now();
   function connect() {
+    since = Date.now(); setTimeout(() => { if (!S) render(); }, 15500);
     $('#roomLab').textContent = 'Room ' + code;
     net = FRNet.join(code, cid, {
       onStatus(s) { status = s; $('#dot').className = 'dot ' + s; if (s === 'live') net.send({ t: 'hi' }); render(); },
       onOpen() { net.send({ t: 'hi' }); },
-      onMsg(m) { if (m.t === 'state') { const q0 = S && S.q && S.q.qid; S = m; if (!S.q || S.q.qid !== q0) draft = {}; render(); } },
+      // the same state again (the keep-alive ping's reply) changes nothing, so the page isn't redrawn mid-tap
+      onMsg(m) { if (m.t === 'state') { const js = JSON.stringify(m); if (js === lastJs) return; lastJs = js; const q0 = S && S.q && S.q.qid; S = m; if (!S.q || S.q.qid !== q0) draft = {}; render(); } },
     });
     // the deck may have restarted: say hello again now and then until it answers
     setInterval(() => { if (!S && net) net.send({ t: 'hi' }); }, 2500);
+    awake();
   }
+  // keep the phone's screen on during the lesson where the browser allows it, so it doesn't sleep and drop the room
+  function awake() {
+    if (!('wakeLock' in navigator) || (lock && !lock.released) || document.visibilityState !== 'visible') return;
+    navigator.wakeLock.request('screen').then((l) => { lock = l; }).catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => { if (net) awake(); });
 
   const insig = (r, h) => `<i style="height:${h}px;width:${h * r.ar}px;background-image:url('${r.file}')"></i>`;
   // the team's pictures in one 72 px square (two on a diagonal, three in a triangle), like the big screen
@@ -208,7 +221,8 @@ const deckOpen = () => { try { return ['d250-fr-pass', 'd250-admin-pass', 'd250-
       $('#go').onclick = go; inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
       return;
     }
-    if (!S) { app.innerHTML = `<div class="wait"><div class="big">${status === 'error' ? 'Can\'t reach the room' : 'Connecting…'}</div><p>${status === 'error' ? 'Check the code and your Wi-Fi. It keeps trying.' : 'Room ' + esc(code)}</p></div>
+    if (!S) { const slow = Date.now() - since > 15000;
+      app.innerHTML = `<div class="wait"><div class="big">${slow || status === 'error' ? 'Can\'t reach the room yet' : 'Connecting…'}</div><p>${slow ? 'It keeps trying. Check the room code, then turn Wi-Fi off and use cellular data. You can also play on a teammate\'s phone.' : 'Room ' + esc(code)}</p></div>
       <p class="small"><button id="other">Use a different code</button></p>`; $('#other').onclick = () => { location.search = ''; }; return; }
     if (!S.me || !S.me.char) { mountedEx = null; return renderPick(app); }
     const q = S.q;
@@ -232,25 +246,28 @@ const deckOpen = () => { try { return ['d250-fr-pass', 'd250-admin-pass', 'd250-
     mountedEx = null; app.classList.remove('wide');
     let h = '';
     if (q && S.phase === 'open' && S.mine == null) h += renderQ(q);
-    else if (q && S.phase === 'open') h += `<div class="wait"><div class="big">Locked in</div><p>${esc(S.mineText || '')}</p><p>Eyes up front for the answer.</p></div>`;
+    else if (q && S.phase === 'open') h += `<div class="wait"><div class="big">Locked in</div><p>Your team's first answer counts.</p><p>${esc(S.mineText || '')}</p><p>Eyes up front for the answer.</p></div>`;
     else if (q && S.phase === 'locked') h += `<div class="wait"><div class="big">Guesses are locked</div><p>${esc(S.mineText || 'You didn\'t get a guess in.')}</p><p>Eyes up front for the answer.</p></div>`;
     else if (q && S.phase === 'reveal' && S.res) {
       const r = S.res;
       h += r.poll ? `<div class="res ok"><div class="p">Thanks</div><div class="a">${esc(r.mine || '')}</div><div class="a">${md(r.text || '')}</div></div>`
         : `<div class="res ${r.pts > 0 && r.ok !== false ? 'ok' : 'no'}"><div class="p">+${r.pts.toLocaleString()}</div><div class="a">${md(r.text || '')}</div></div>`;
-    } else h += `<div class="wait"><div class="big">Watch the screen</div><p>Questions show up here as we go. Talk it over with your team: faster right answers score more.</p></div>`;
+    } else h += `<div class="wait"><div class="big">Watch the screen</div><p>Questions show up here as we go. Talk it over with your team: the first answer from anyone on your team counts, and faster right answers score more.</p></div>`;
     app.innerHTML = h + '<div class="mebot">' + meCard() + '</div>';
     wireQ(q);
   }
 
   // one phone per team: tap everyone on your team, 2 people or 3 (Captain Russell, 29 Nov 2026)
+  // a teammate's phone can join a team that is already in: tap anyone on it (Captain Russell, 29 Nov 2026)
+  let joinTo = null;
   function renderPick(app) {
-    const taken = new Set(S.taken || []);
+    const taken = new Set(S.taken || []), teams = S.teams || [];
     team = team.filter((id) => !taken.has(id));
-    const full = team.length >= 3;
-    const cell = (c) => { const on = team.includes(c.id), off = taken.has(c.id) || (full && !on);
-      return `<button class="ch ${on ? 'on' : ''}${off && !taken.has(c.id) ? ' full' : ''}" data-id="${c.id}" aria-pressed="${on}" ${off ? 'disabled' : ''}><img class="px" src="${FRChars.src(c.id)}" alt=""><span>${esc(c.name)}</span></button>`; };
-    app.innerHTML = `<h1>Pick your team</h1><p>One phone per team. Tap everyone on your team: 2 people, or 3 if your team has 3. Not listed? Tap a student and type your name.</p>
+    const full = team.length >= 3, teamFor = (id) => teams.find((t) => t.ids.includes(id));
+    if (joinTo && !teams.some((t) => t.name === joinTo.name)) joinTo = null;
+    const cell = (c) => { const tk = taken.has(c.id), jt = tk && teamFor(c.id), on = team.includes(c.id) || (joinTo && jt && jt.name === joinTo.name), off = (tk && !jt) || (!tk && full && !on);
+      return `<button class="ch ${on ? 'on' : ''}${off && !tk ? ' full' : ''}${jt ? ' tm' : ''}" data-id="${c.id}" aria-pressed="${on}" ${off ? 'disabled' : ''}><img class="px" src="${FRChars.src(c.id)}" alt=""><span>${esc(c.name)}</span>${jt ? '<i>On a team</i>' : ''}</button>`; };
+    app.innerHTML = `<h1>Pick your team</h1><p>Tap everyone on your team: 2 people, or 3 if your team has 3. Teammate already in? Tap them to join on your own phone. Not listed? Tap a student and type your name.</p>
       <div class="lab">Class</div><div class="grid">${FRChars.list.filter((c) => c.kind !== 'guest').map(cell).join('')}</div>
       <div class="lab">Students</div><div class="grid">${FRChars.list.filter((c) => c.kind === 'guest').map(cell).join('')}</div>
       <div class="teambar"><div class="slots">${[0, 1, 2].map((i) => { const id = team[i];
@@ -259,6 +276,7 @@ const deckOpen = () => { try { return ['d250-fr-pass', 'd250-admin-pass', 'd250-
       <button class="big-btn" id="pickGo"></button></div>`;
     const go = $('#pickGo');
     const label = () => {
+      if (joinTo) { go.disabled = false; go.textContent = 'Join ' + joinTo.name; return; }
       const ok = team.length >= 2;
       go.disabled = !ok;
       go.textContent = !team.length ? 'Tap your team' : !ok ? 'Tap your teammate' : 'We\'re ' + names().join(team.length > 2 ? ', ' : ' & ').replace(/, ([^,]*)$/, ' & $1');
@@ -266,13 +284,15 @@ const deckOpen = () => { try { return ['d250-fr-pass', 'd250-admin-pass', 'd250-
     const names = () => team.map((id) => FRChars.get(id).kind === 'guest' ? (gnames[id] || '').trim() || FRChars.get(id).name : FRChars.short(id));
     label();
     app.querySelectorAll('.ch').forEach((b) => { b.onclick = () => {
-      const id = b.dataset.id, y = window.scrollY;
-      team = team.includes(id) ? team.filter((x) => x !== id) : team.length < 3 ? team.concat(id) : team;
+      const id = b.dataset.id, y = window.scrollY, jt = taken.has(id) && teamFor(id);
+      if (jt) { joinTo = joinTo && joinTo.name === jt.name ? null : { name: jt.name, id }; team = []; }
+      else { joinTo = null; team = team.includes(id) ? team.filter((x) => x !== id) : team.length < 3 ? team.concat(id) : team; }
       renderPick(app); window.scrollTo(0, y);
       const g = FRChars.get(id).kind === 'guest' && team.includes(id) && app.querySelector(`input[data-g="${id}"]`); if (g) g.focus({ preventScroll: true });
     }; });
     app.querySelectorAll('input[data-g]').forEach((inp) => { inp.oninput = () => { gnames[inp.dataset.g] = inp.value; const sl = app.querySelector(`[data-s="${inp.dataset.g}"]`); if (sl) sl.textContent = inp.value.trim() || FRChars.short(inp.dataset.g); label(); }; });
     go.onclick = () => {
+      if (joinTo) { net.send({ t: 'join', char: joinTo.id }); return; }
       const miss = app.querySelector('input[data-g]:placeholder-shown'); if (miss && !miss.value.trim()) { miss.focus(); return; }
       if (team.length < 2) return;
       net.send({ t: 'pick', team: team.slice(), names: team.map((id) => (gnames[id] || '').trim()) });

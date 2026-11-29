@@ -786,9 +786,10 @@ html:not(.solo):not(.notes) #prog { position: fixed; top: auto; bottom: 34px; }
 @keyframes xtpop { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .live .pop { animation: none; } }
 /* the interest rate slider for a debt (Captain Russell, 29 Nov 2026) */
-.live .xt-rate { display: none; align-items: center; justify-content: center; gap: 14px; font: 800 24px var(--font); color: var(--ink); }
+.live .xt-rate { display: none; align-items: center; justify-content: center; gap: 56px; font: 800 24px var(--font); color: var(--ink); }
 .live .xt-rate.on { display: flex; }
-.live .xt-rate b { color: var(--gold); display: inline-block; min-width: 3.4em; }
+.live .xt-rate b { color: var(--gold); display: inline-block; min-width: 4.6em; }
 .live .xt-rate em { font: 700 18px var(--font); font-style: normal; color: var(--soft); }
-.live .xt-rate input { width: 360px; height: 10px; accent-color: var(--gold); cursor: pointer; }
+.live .xt-rate label { display: flex; align-items: center; gap: 12px; }
+.live .xt-rate input { width: 260px; height: 10px; accent-color: var(--gold); cursor: pointer; }
 .live .xt-rate.on ~ .xt-note { top: 756px !important; font-size: 27px; }
