@@ -1,10 +1,11 @@
 /* chars.js: the characters cadets pick on their phones, in the Practicum Adventure 8-bit style.
- * The AFAS 3410 class (the AS300s, Condon-Matzke, Estes and Martinez, and civilian students Graybill, Gulino and Nordstrom, whose photos he supplied) and Lt Col Cacic use their Storm HQ org chart photos (assets/people/<key>.jpg, 160 px;
+ * The AFAS 3410 class (the AS300s, Condon-Matzke, Estes and Martinez, and civilian students Graybill, Gulino and Nordstrom, whose photos he supplied) use their Storm HQ org chart photos (assets/people/<key>.jpg, 160 px;
  * Captain Russell, 25 Nov 2026: their normal pictures). The six Students (numbered, for anyone not listed) get a drawn 12 x 12 8-bit avatar in the
  * Practicum Adventure style (all men, light skin, per Captain Russell) and type their own name.
  * FRChars.list        [{id, name, img, kind: 'cadet' | 'cadre' | 'guest'}]
  * FRChars.get(id)     one of them
  * FRChars.src(id)     the picture's URL (a data: URL for guests)
+ * FRChars.short(id)   the short name a team shows: the last name for the class, the label for a student
  * FRChars.RANKS       the promotion ladder for the scoreboard: [{rank, at, file, ar}]
  * FRChars.rankOf(pts) the rank a score has earned
  * Code organized with help from Claude (Anthropic), Nov 2026.
@@ -49,7 +50,7 @@
     return c.toDataURL();
   }
   const list = CADETS.map(([id, name]) => ({ id, name, kind: 'cadet', img: BASE + 'people/' + id + '.jpg' }));
-  list.push({ id: 'CacicJohn', name: 'Lt Col Cacic', kind: 'cadre', img: BASE + 'people/CacicJohn.jpg' });
+  // Lt Col Cacic observes and doesn't play (Captain Russell, 29 Nov 2026), so he is not on the list
   let guestImgs = null;
   GUESTS.forEach((g) => list.push({ id: g.id, name: g.name, kind: 'guest', spec: g }));
   const byId = {}; list.forEach((c) => { byId[c.id] = c; });
@@ -64,5 +65,6 @@
   const RANKS = [['2d Lt', 0, '2dLt', 0.4], ['1st Lt', 3000, '1stLt', 0.4], ['Capt', 6000, 'Capt', 1.069], ['Maj', 9000, 'Maj', 0.953], ['Lt Col', 12500, 'LtCol', 0.953], ['Col', 15000, 'Col', 2.0]]
     .map(([rank, at, file, ar]) => ({ rank, at, file: BASE + 'insignia/' + file + '.svg', ar }));
   const rankOf = (pts) => RANKS.filter((r) => pts >= r.at).pop();
-  root.FRChars = { list, get: (id) => byId[id], src, RANKS, rankOf, BASE };
+  const short = (id) => { const c = byId[id]; if (!c) return ''; return c.kind === 'guest' ? c.name : c.name.slice(c.name.indexOf(' ') + 1); };
+  root.FRChars = { list, get: (id) => byId[id], src, short, RANKS, rankOf, BASE };
 })(this);
