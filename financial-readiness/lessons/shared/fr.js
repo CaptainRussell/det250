@@ -107,7 +107,9 @@
       { name: 'Step 3: high-interest debt', ask: 'Keep the 5% for the match. What are you attacking?', opts: [
         { name: 'Credit card, 22%', parts: [T5, ['Extra to the card', R, 'debt', null]], note: `A <b>$6,000 credit card at 22%</b> is gone in about <b>${payoff(6000, 0.22, R)} months</b>. Then move to step 4.` },
         { name: 'Car loan, 9%', parts: [T5, ['Extra to the car', R, 'debt', null]], note: `A <b>$20,000 car loan at 9%</b> is gone in about <b>${payoff(20000, 0.09, R)} months</b>. Then move to step 4.` },
-        { name: 'Student loans, 5%', parts: [T5, ['Minimum', SLM, 'min', null], ['Emergency fund', R - SLM, 'ef', EF]], note: `5% is not high interest. <b>Pay the minimum</b>, about ${fmt(Math.round(SLM))} a month on $25,000, and go to step 4.` }] },
+        { name: 'Student loans 5%: minimum', parts: [T5, ['Minimum', SLM, 'min', null], ['Emergency fund', R - SLM, 'ef', EF]], note: `5% is not high interest. <b>Pay the minimum</b>, about ${fmt(Math.round(SLM))} a month on $25,000, and go to step 4.` },
+        // a debt crusader can still attack them: not a terrible choice, just less effective than investing the difference (Captain Russell, 29 Nov 2026)
+        { name: 'Student loans 5%: attack', parts: [T5, ['Extra to the loans', R, 'debt', null]], note: `<b>$25,000 at 5%</b> is gone in about <b>${payoff(25000, 0.05, R)} months</b>. Not a bad choice if you hate debt, but <b>investing the difference</b> usually ends up ahead.` }] },
       { name: 'Step 4: emergency fund', ask: 'Keep the 5% for the match. How big a cushion?', opts: [
         { name: '3 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Three months of a $3,000 budget is <b>$9,000</b>. You have it in about <b>${Math.ceil(9000 / R)} months</b>.` },
         { name: '6 months', parts: [T5, ['Emergency fund', R, 'ef', EF]], note: `Six months of a $3,000 budget is <b>$18,000</b>. You have it in about <b>${Math.ceil(18000 / R)} months</b>.` }] },
