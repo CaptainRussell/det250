@@ -64,6 +64,26 @@ input.name { width: 100%; background: var(--panel); border: 2px solid var(--line
 .opts button { display: flex; align-items: center; gap: 12px; }
 .opts .oi { flex: none; height: auto; max-height: 40px; object-fit: contain; }
 /* the deck's slider charts, on the phone (live/explore.js) */
+.xw .hint b { color: var(--ink); }
+.xwbar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; margin: 6px 0; }
+.xwbar > i, .xwp > i { display: block; height: 100%; }
+.xwp { display: flex; height: 100%; box-sizing: border-box; border: 2px dashed var(--line); border-left: 0; border-radius: 0 8px 8px 0; }
+.xwp.on { border: 0; }
+.xwk { display: flex; gap: 14px; font-size: 13px; font-weight: 700; color: var(--soft); }
+.xwk i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+.xwq { margin: 14px 0 8px; font-weight: 800; color: var(--gold); font-size: 15px; }
+.xws { display: grid; gap: 8px; }
+.xwo { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.xws button { text-align: left; border: 2px solid var(--line); background: var(--panel2); color: var(--ink); border-radius: 12px; padding: 11px 12px; font: 750 15px var(--font); cursor: pointer; }
+.xwo button { text-align: center; }
+.xws button.on { border-color: var(--gold); background: var(--gold); color: #1a1405; }
+.xwlab { display: grid; gap: 6px; margin-top: 12px; }
+.xwlab div { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
+.xwlab b { margin-left: auto; font-family: ui-monospace, Menlo, monospace; }
+.xi { width: 28px; height: 28px; border-radius: 7px; background: #fff; display: grid; place-items: center; padding: 3px; box-sizing: border-box; flex: none; }
+.xi img, .xi svg { width: 100%; height: 100%; object-fit: contain; }
+.xwn { margin: 12px 0 0; font-size: 16px; line-height: 1.4; }
+.xwn b { color: var(--green); }
 .ex { margin-top: 16px; background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 14px; }
 .ex h2 { font: 700 21px var(--serif); margin: 0 0 4px; }
 .ex .hint { font-size: 14px; margin-bottom: 8px; }
