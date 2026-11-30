@@ -267,9 +267,9 @@ const deckOpen = () => { try { return ['d250-fr-pass', 'd250-admin-pass', 'd250-
     if (joinTo && !teams.some((t) => t.name === joinTo.name)) joinTo = null;
     const cell = (c) => { const tk = taken.has(c.id), jt = tk && teamFor(c.id), on = team.includes(c.id) || (joinTo && jt && jt.name === joinTo.name), off = (tk && !jt) || (!tk && full && !on);
       return `<button class="ch ${on ? 'on' : ''}${off && !tk ? ' full' : ''}${jt ? ' tm' : ''}" data-id="${c.id}" aria-pressed="${on}" ${off ? 'disabled' : ''}><img class="px" src="${FRChars.src(c.id)}" alt=""><span>${esc(c.name)}</span>${jt ? '<i>On a team</i>' : ''}</button>`; };
-    app.innerHTML = `<h1>Pick your team</h1><p>Tap everyone on your team: 2 people, or 3 if your team has 3. Teammate already in? Tap them to join on your own phone. Not listed? Tap a student and type your name.</p>
+    app.innerHTML = `<h1>Pick your team</h1><p>Tap everyone on your team: 2 people, or 3 if your team has 3. Teammate already in? Tap them to join on your own phone. Not listed? Tap a guest and type your name.</p>
       <div class="lab">Class</div><div class="grid">${FRChars.list.filter((c) => c.kind !== 'guest').map(cell).join('')}</div>
-      <div class="lab">Students</div><div class="grid">${FRChars.list.filter((c) => c.kind === 'guest').map(cell).join('')}</div>
+      <div class="lab">Guests</div><div class="grid">${FRChars.list.filter((c) => c.kind === 'guest').map(cell).join('')}</div>
       <div class="teambar"><div class="slots">${[0, 1, 2].map((i) => { const id = team[i];
         return id ? `<div class="slot on"><img class="px" src="${FRChars.src(id)}" alt=""><span data-s="${id}">${esc(FRChars.get(id).kind === 'guest' ? (gnames[id] || '').trim() || FRChars.short(id) : FRChars.short(id))}</span></div>` : `<div class="slot">${i < 2 ? 'Teammate ' + (i + 1) : 'Optional 3rd'}</div>`; }).join('')}</div>
       ${team.filter((id) => FRChars.get(id).kind === 'guest').map((id) => `<input class="name" data-g="${id}" maxlength="24" placeholder="${esc(FRChars.get(id).name)}: type your name" value="${esc(gnames[id] || '')}">`).join('')}
