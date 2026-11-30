@@ -938,6 +938,9 @@ function docDialog(i, sec){
    seals it again on Publish. See odt/app.js for the data layout.
    ===================================================================== */
 const ODT_PATH = "odt/vault.json";
+// Financial Readiness (30 Nov 2026): the deck and its pushed text edits use the cadet password, the LES picture and TEB strips the cadre password
+const FR_CADET = ["financial-readiness/slides/deck.lock.json", "financial-readiness/slides/edits.lock.json"];
+const FR_CADRE = ["financial-readiness/slides/shots.lock.json"];
 let OD = {exists:false, sha:null, pw:"", savedPw:"", orig:"", data:null, seed:null, files:{}};
 const odtFile = id => `odt/files/${id}.json`;      // one locked file per supporting document
 const docIds = data => new Set((data ? data.events : []).flatMap(e => [...(e.docs || []), ...(e.itin ? [e.itin] : [])].map(d => d.id)));
@@ -1623,7 +1626,7 @@ function vaultDialog(newKey){
 
 /* ---------- site passwords (re-lock the encrypted files with a new password) ---------- */
 const LOCKS = {
-  docs:  {label:"Documents and Policy (cadet password)", what:"Opens the OPLAN, Policy Packet, cadre duties roster, weekly OPORDs and the ODT Tool."},
+  docs:  {label:"Documents and Policy (cadet password)", what:"Opens the OPLAN, Policy Packet, cadre duties roster, weekly OPORDs, the ODT Tool and the Financial Readiness lesson."},
   fse:   {label:"Flight Staff Evaluation", what:"Opens the Flight Staff Evaluation page."},
   cadre: {label:"Cadre Dashboard", what:"Opens the Peer Feedback and Flight Staff Evaluation results, and the cadre-only Org Chart semesters."},
 };
@@ -1651,6 +1654,11 @@ const REKEY = {
       const o = await gh.readText(orgLockPath(t)); if (!o) continue;
       let p; try{ p = await openRaw(oldPw, JSON.parse(o.text)); }catch(_){ throw new Error(`The ${t.name} org chart doesn't open with the current cadre password. Ask a technical person to check ${orgLockPath(t)}.`); }
       out.push({path:orgLockPath(t), text:JSON.stringify(await sealRaw(newPw, p), null, 1) + "\n"});
+    }
+    for (const path of FR_CADRE){                              // Financial Readiness: the LES picture and TEB strips stay cadre-only
+      const o = await gh.readText(path); if (!o) continue;
+      let p; try{ p = await openRaw(oldPw, JSON.parse(o.text)); }catch(_){ throw new Error(`${path} doesn't open with the current cadre password. Ask a technical person to check it.`); }
+      out.push({path, text:JSON.stringify(await sealRaw(newPw, p)) + "\n"});
     }
     return out;
   },
@@ -1689,6 +1697,12 @@ const REKEY = {
         progress(`Re-locking ODT document ${id}…`);
         out.push({path:odtFile(id), text:JSON.stringify(await sealRaw(newPw, await openRaw(oldPw, JSON.parse(f.text)))) + "\n"});
       }
+    }
+    for (const path of FR_CADET){                    // the Financial Readiness lesson uses the cadet password too (30 Nov 2026)
+      const f = await GH.readText(path); if (!f) continue;
+      progress("Re-locking the Financial Readiness lesson…");
+      let p; try{ p = await openRaw(oldPw, JSON.parse(f.text)); }catch(_){ throw new Error(`${path} doesn't open with this password. Ask a technical person to check it.`); }
+      out.push({path, text:JSON.stringify(await sealRaw(newPw, p)) + "\n"});
     }
     return out;
   },
