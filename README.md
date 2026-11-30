@@ -19,6 +19,7 @@ One site for AFROTC Detachment 250 tools, built by Captain Scott Russell (Operat
 - **Class Activities** (`activities/`): one card that opens the classroom lessons:
   - **Practicum Adventure** (`practicum-adventure/`): a video game style practicum cadets join and play from their phones. Tests objectives from the AFAS 3410 and 3420 series.
   - **Financial Readiness** (`financial-readiness/`): presenter deck on military pay, the BRS and investing, with live phone questions and a scoreboard.
+  - **Cyberwarfare** (`cyberwarfare/`): presenter deck for the AS 400 class on the 17X career field and Captain Russell's path through it, with a Sorting Hat and live phone questions.
 
 ## Cadre only
 - **Sign-in:** the home page asks for the cadet or cadre password once per tab (or Skip). Cadet opens the locked documents and ODT Tool; cadre also shows the Admin card.

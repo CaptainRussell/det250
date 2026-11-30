@@ -6,9 +6,39 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Join · Storm HQ</title>
 <!-- Short join address for the live class activities (Captain Russell, 29 Nov 2026): captainrussell.github.io/det250/join/
-     forwards to the Financial Readiness join page, keeping any ?room= code. -->
-<script>location.replace('../financial-readiness/join/' + location.search + location.hash);</script>
-<style>body{margin:0;background:#16161a;color:#ececee;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}a{color:#f1be48}</style>
+     forwards to the lesson that owns the room code, keeping ?room=. Cyberwarfare room codes start with a digit
+     (Captain Russell, 30 Nov 2026); Financial Readiness codes are all letters. With no code, it asks for one. -->
+<script>
+(function () {
+  var where = function (code) { return /^[2-9]/.test(code) ? '../cyberwarfare/join/' : '../financial-readiness/join/'; };
+  var m = location.search.match(/[?&]room=([A-Za-z0-9]{4})/);
+  if (m) location.replace(where(m[1].toUpperCase()) + location.search + location.hash);
+  window.D250JoinWhere = where;
+})();
+</script>
+<style>
+body{margin:0;background:#16161a;color:#ececee;font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box}
+form{width:100%;max-width:420px;text-align:center}
+h1{font-size:26px;margin:0 0 8px}
+p{color:#b2b3b8;margin:0 0 16px}
+input{width:100%;box-sizing:border-box;text-align:center;font:800 38px ui-monospace,Menlo,monospace;letter-spacing:.3em;text-transform:uppercase;background:#1f1f25;color:#ececee;border:2px solid #34343c;border-radius:14px;padding:12px;margin-bottom:12px}
+input:focus{outline:none;border-color:#f1be48}
+button{width:100%;border:2px solid #f1be48;background:#f1be48;color:#16161a;border-radius:14px;padding:15px;font:850 18px system-ui,sans-serif;cursor:pointer}
+</style>
 </head>
-<body><p><a href="../financial-readiness/join/">Tap here to join</a></p></body>
+<body>
+<form id="f" autocomplete="off">
+  <h1>Join the lesson</h1>
+  <p>Type the 4-character room code on the screen.</p>
+  <input id="code" maxlength="4" autocapitalize="characters" spellcheck="false" aria-label="Room code" autofocus>
+  <button type="submit">Join</button>
+</form>
+<script>
+document.getElementById('f').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var v = document.getElementById('code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (v.length === 4) location.href = window.D250JoinWhere(v) + '?room=' + v;
+});
+</script>
+</body>
 </html>
