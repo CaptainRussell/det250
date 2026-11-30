@@ -836,7 +836,7 @@ html:not(.solo):not(.notes) #prog { position: fixed; top: auto; bottom: 34px; }
 .pstop .dot { display: block; width: 30px; height: 30px; margin: 18px auto 0; border-radius: 50%; background: var(--stage); border: 6px solid var(--gold); box-shadow: 0 0 0 8px rgba(60,224,160,.15); }
 .pstop em { position: absolute; left: 50%; top: -38px; transform: translateX(-50%); font: 900 34px var(--mono); font-style: normal; color: var(--gold); }
 .pcard { box-sizing: border-box; padding: 18px; border-radius: 20px; background: var(--panel); border: 2px solid var(--line); text-align: center; }
-.pcard img { width: 90px; height: 90px; object-fit: contain; display: block; margin: 0 auto 12px; }
+.pcard img { width: 130px; height: 130px; object-fit: contain; display: block; margin: 0 auto 12px; }
 .pcard .pic svg { width: 90px; height: 90px; display: block; margin: 0 auto 12px; fill: none; stroke: var(--cyan); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .pcard b { display: block; font: 800 25px/1.2 var(--font); margin-bottom: 8px; }
 .pcard > span { display: block; font: 600 20px/1.35 var(--font); color: var(--soft); }
@@ -1258,3 +1258,5 @@ canvas.rain { position: absolute; inset: 0; width: 1600px; height: 900px; opacit
 .bkey { display: flex; justify-content: center; gap: 60px; }
 .bkey span { display: flex; align-items: center; gap: 14px; font: 750 24px var(--font); color: var(--soft); }
 .bkey img { height: 40px; width: auto; }
+.pcard { min-height: 330px; }
+.pcard b { white-space: nowrap; }
