@@ -1260,3 +1260,9 @@ canvas.rain { position: absolute; inset: 0; width: 1600px; height: 900px; opacit
 .bkey img { height: 40px; width: auto; }
 .pcard { min-height: 330px; }
 .pcard b { white-space: nowrap; }
+.plab em { display: inline-block; margin-bottom: 6px; padding: 3px 12px; border-radius: 999px; font: 800 16px var(--font); font-style: normal; letter-spacing: .1em; text-transform: uppercase; background: var(--gold); color: #04110c; }
+.plab.ctx em { background: transparent; color: var(--faint); border: 2px dashed var(--line); }
+.plab.ctx b { color: var(--soft); }
+.live .pbar.ctx { filter: saturate(.3) brightness(.75); }
+.live .plegend.ctx { filter: saturate(.4); opacity: .75; }
+.live .plegend.ctx:not(.on) { opacity: 0; }
