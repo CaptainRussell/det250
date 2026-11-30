@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Join · Cyberwarfare · Storm HQ</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="../../shared/det250-patch-icon.png" type="image/png">
+<style>
+:root { --bg: #050b0d; --panel: #0b1a1e; --panel2: #10262b; --line: #1d3c42; --ink: #e6f4f1; --soft: #a3c2bd; --faint: #5e7f7b;
+  --green: #3fd69a; --red: #ff6f7d; --gold: #3ce0a0; --amber: #e8b54a; --cyan: #4ea8ff;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; --serif: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: radial-gradient(120% 70% at 50% 0%, #0b2226, var(--bg) 60%) fixed, var(--bg); color: var(--ink); font-family: var(--font); min-height: 100%; }
+body { padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+button, input { font: inherit; color: inherit; }
+header { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #1d3c42; margin-bottom: 16px; }
+header .t { font: 700 18px var(--serif); flex: 1; }
+header .room { font: 700 13px ui-monospace, Menlo, monospace; color: var(--soft); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--faint); display: inline-block; margin-right: 6px; }
+.dot.live { background: var(--green); box-shadow: 0 0 0 4px rgba(63,214,154,.2); } .dot.error { background: var(--red); }
+h1 { font: 700 26px/1.15 var(--serif); margin: 4px 0 8px; }
+p { color: var(--soft); line-height: 1.45; margin: 0 0 14px; }
+.px { border-radius: 6px; object-fit: cover; }
+.px[src^="data:"] { image-rendering: pixelated; image-rendering: crisp-edges; }
+.big-btn { width: 100%; border: 2px solid #2a8a68; background: #0b2a22; color: #c8f7e6; border-radius: 14px; padding: 15px; font-weight: 850; font-size: 18px; }
+.big-btn:disabled { opacity: .4; }
+input.code { width: 100%; text-align: center; font: 800 38px ui-monospace, Menlo, monospace; letter-spacing: .3em; text-transform: uppercase; background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+input.name { width: 100%; background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 12px; font-size: 17px; margin: 10px 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.ch { border: 2px solid var(--line); background: var(--panel); border-radius: 14px; padding: 8px 6px; text-align: center; }
+.ch img { width: 64px; height: 64px; display: block; margin: 0 auto 6px; }
+.ch span { font-size: 12.5px; font-weight: 700; line-height: 1.2; display: block; }
+.ch.on { border-color: var(--gold); background: #0b2a22; }
+.ch:disabled { opacity: .3; }
+.ch:not(.on):disabled.full { opacity: .45; }
+.ch.tm { opacity: .8; border-style: dashed; }
+.ch.tm.on { opacity: 1; border-style: solid; }
+.ch i { display: block; font-style: normal; font-size: 10.5px; font-weight: 800; color: var(--gold); margin-top: 2px; letter-spacing: .03em; }
+/* the team bar (Captain Russell, 29 Nov 2026: teams of 2, or one of 3): who you've tapped and the button, held at the bottom */
+.teambar { position: sticky; bottom: 0; margin: 6px -4px 0; padding: 10px 4px max(8px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 22%); }
+.teambar .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.teambar .slot { height: 50px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 2px dashed var(--line); border-radius: 12px; color: var(--faint); font-size: 13px; font-weight: 700; min-width: 0; }
+.teambar .slot.on { border-style: solid; border-color: var(--gold); background: #0b2a22; color: var(--ink); }
+.teambar .slot img { width: 34px; height: 34px; flex: none; }
+.teambar .slot span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teambar .name { margin: 0 0 8px; }
+/* a team's faces, overlapping in one square */
+.tf { position: relative; flex: none; display: block; }
+.tf img { position: absolute; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--gold); background: var(--panel2); }
+.tf img[src^="data:"] { image-rendering: pixelated; image-rendering: crisp-edges; }
+.lab { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin: 14px 0 8px; }
+.me { display: flex; align-items: center; gap: 14px; background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 14px; }
+.me img.px { width: 72px; height: 72px; }
+.me .n { font-weight: 850; font-size: 19px; }
+.me .r { display: flex; align-items: center; gap: 8px; color: var(--soft); font-weight: 700; margin-top: 4px; }
+.me .r i { display: inline-block; height: 22px; background: center/contain no-repeat; }
+.me .s { margin-left: auto; text-align: right; font: 850 26px var(--font); color: var(--green); }
+.me .s small { display: block; font-size: 11px; color: var(--faint); letter-spacing: .1em; }
+.q { margin-top: 16px; }
+.q .info { background: var(--panel); border-left: 3px solid var(--gold); border-radius: 8px; padding: 10px 12px; color: var(--soft); margin-bottom: 14px; font-size: 15px; }
+.opts { display: grid; gap: 10px; margin-bottom: 14px; }
+.opts button { text-align: left; border: 2px solid var(--line); background: var(--panel); border-radius: 14px; padding: 15px 16px; font-weight: 750; font-size: 17px; }
+.opts button.on { border-color: var(--gold); background: #0b2a22; }
+.opts button { display: flex; align-items: center; gap: 12px; }
+.opts .oi { flex: none; height: auto; max-height: 40px; object-fit: contain; }
+/* the deck's slider charts, on the phone (live/explore.js) */
+.xw .hint b { color: var(--ink); }
+.xwbar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; margin: 6px 0; }
+.xwbar > i, .xwp > i { display: block; height: 100%; }
+.xwp { display: flex; height: 100%; box-sizing: border-box; border: 2px dashed var(--line); border-left: 0; border-radius: 0 8px 8px 0; }
+.xwp.on { border: 0; }
+.xwk { display: flex; gap: 14px; font-size: 13px; font-weight: 700; color: var(--soft); }
+.xwk i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+.xwq { margin: 14px 0 8px; font-weight: 800; color: var(--gold); font-size: 15px; }
+.xws { display: grid; gap: 8px; }
+.xwo { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.xws button { text-align: left; border: 2px solid var(--line); background: var(--panel2); color: var(--ink); border-radius: 12px; padding: 11px 12px; font: 750 15px var(--font); cursor: pointer; }
+.xwo button { text-align: center; }
+.xws button.on { border-color: var(--gold); background: var(--gold); color: #1a1405; }
+.xwlab { display: grid; gap: 6px; margin-top: 12px; }
+.xwlab div { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
+.xwlab b { margin-left: auto; font-family: ui-monospace, Menlo, monospace; }
+.xi { width: 28px; height: 28px; border-radius: 7px; background: #fff; display: grid; place-items: center; padding: 3px; box-sizing: border-box; flex: none; }
+.xi img, .xi svg { width: 100%; height: 100%; object-fit: contain; }
+.xwr .rg { margin-top: 12px; }
+.xwn { margin: 12px 0 0; font-size: 16px; line-height: 1.4; }
+.xwn b { color: var(--green); }
+.ex { margin-top: 16px; background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 14px; }
+.ex h2 { font: 700 21px var(--serif); margin: 0 0 4px; }
+.ex .hint { font-size: 14px; margin-bottom: 8px; }
+.plan ol { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.plan li button { width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; border: 2px solid var(--line); background: var(--panel2); color: var(--ink); border-radius: 12px; padding: 11px 12px; font: 600 15px/1.35 var(--font); cursor: pointer; }
+.plan li button i { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--faint); margin-top: 1px; display: grid; place-items: center; }
+.plan li button.on { border-color: var(--green); }
+.plan li button.on i { background: var(--green); border-color: var(--green); }
+.plan li button.on i::after { content: ""; width: 6px; height: 11px; border: solid #04140e; border-width: 0 3px 3px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.plan li button b { color: var(--gold); }
+.ex .exc { width: 100%; height: auto; display: block; font-family: var(--font); }
+.exr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.exr .st { background: var(--panel2); border-radius: 10px; padding: 8px; text-align: center; min-width: 0; }
+.exr .st span { display: block; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.exr .st b { font: 850 18px var(--font); color: var(--ink); }
+.exr b.g { color: var(--green); } .exr b.r { color: var(--red); } .exr b.a { color: var(--amber); } .exr b.c { color: var(--cyan); }
+.rg { display: block; margin-top: 6px; }
+.rg .rl { font-weight: 800; font-size: 15px; } .rg .rl b { color: var(--gold); }
+.rg .re { display: flex; justify-content: space-between; font-size: 12px; color: var(--faint); font-weight: 700; }
+.rg .re i { font-style: normal; }
+.exseg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
+.exseg button { border: 2px solid var(--line); background: var(--panel2, #1b335c); color: var(--soft); border-radius: 10px; padding: 9px 2px; font: 800 12.5px/1.15 var(--font); cursor: pointer; }
+.exseg button.on { background: var(--green); border-color: var(--green); color: #04140e; }
+.slider { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+.slider .v { font: 850 40px var(--font); text-align: center; color: var(--amber); margin-bottom: 6px; }
+.slider .vs { text-align: center; color: var(--soft); font-weight: 700; margin: -4px 0 8px; }
+input[type=range] { width: 100%; height: 44px; accent-color: var(--gold); }
+.calls { display: grid; gap: 12px; margin-bottom: 14px; }
+.call { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 12px; }
+.call .t { font-weight: 800; margin-bottom: 8px; font-size: 15px; }
+.call .t small { color: var(--faint); margin-right: 6px; }
+.seg { display: flex; gap: 6px; }
+.seg button { flex: 1; border: 2px solid var(--line); background: var(--panel2); border-radius: 10px; padding: 10px 4px; font-weight: 800; font-size: 14px; color: var(--soft); }
+.seg button.on { background: var(--gold); border-color: var(--gold); color: #1a1203; }
+.wait { text-align: center; padding: 26px 8px; }
+.wait .big { font: 700 22px var(--serif); color: var(--ink); margin-bottom: 6px; }
+.res { border-radius: 16px; padding: 16px; margin-top: 16px; text-align: center; border: 2px solid var(--line); background: var(--panel); }
+.res.ok { border-color: var(--green); } .res.no { border-color: var(--red); }
+.res .p { font: 850 40px var(--font); }
+.res.ok .p { color: var(--green); } .res.no .p { color: var(--red); }
+.res .a { color: var(--soft); margin-top: 6px; }
+.promo { animation: pop .8s cubic-bezier(.2,1.6,.4,1); }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+/* name and points go under the question or chart, so what you tap is on top (Captain Russell, 25 Nov 2026) */
+#app { max-width: 620px; margin: 0 auto; }
+#app.wide { max-width: 1500px; }
+.mebot { position: sticky; bottom: 0; margin-top: 16px; padding-bottom: max(6px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); padding-top: 10px; }
+.mebot .me { padding: 10px 14px; }
+/* a laptop gets the whole slide, as on the big screen; phones the smaller chart (switch either way) */
+.solo { position: relative; width: 100%; aspect-ratio: 16 / 10.4; max-height: calc(100vh - 210px); border: 2px solid var(--line); border-radius: 18px; overflow: hidden; background: #040a0c; }
+.solo iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.vt { display: block; margin: 10px auto 0; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 7px 16px; color: var(--soft); font-weight: 750; font-size: 14px; }
+.vt:hover { border-color: var(--gold); color: var(--ink); }
+.small { font-size: 13px; color: var(--faint); text-align: center; margin-top: 18px; }
+.small button { background: none; border: 0; color: var(--soft); text-decoration: underline; }
+</style>
+</head>
+<body>
+<header><span class="dot" id="dot"></span><span class="t">Cyberwarfare</span><span class="room" id="roomLab"></span></header>
+<main id="app"></main>
+
+<script src="../../financial-readiness/live/vendor/peerjs.min.js"></script>
+<script src="../live/net.js"></script>
+<script src="../live/chars.js"></script>
+<script>
+// the full slide needs the locked deck (slides/lock.js), so only a tab that has opened it gets the full-slide view
+const deckOpen = () => { try { return ['d250-cy-pass', 'd250-admin-pass', 'd250-cadre-pass'].some((k) => sessionStorage.getItem(k)); } catch (e) { return false; } };
+/* Cyberwarfare: a copy of financial-readiness/join/ with its own room, characters and colors.
+   The phone side of the live lesson. The deck sends {t:'state', ...}; this page only shows what it is sent and
+   sends back a character pick and answers. Code organized with help from Claude (Anthropic), Nov 2026. */
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const params = new URLSearchParams(location.search);
+  // one id per phone, kept so a reload keeps your character and score (?cid= lets a test run several in one browser)
+  let cid = params.get('cid') || store.get('d250-cy-cid'); if (!cid) { cid = 'c' + Math.random().toString(36).slice(2, 12); store.set('d250-cy-cid', cid); }
+  let code = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  let net = null, S = null, status = 'off', team = [], gnames = {}, draft = {}, lastRes = null, prevRank = null, mountedEx = null, fullPick = null, lock = null, lastJs = '';
+  const wideScreen = () => matchMedia('(min-width: 900px) and (min-height: 560px)').matches;
+
+  let since = Date.now();
+  function connect() {
+    since = Date.now(); setTimeout(() => { if (!S) render(); }, 15500);
+    $('#roomLab').textContent = 'Room ' + code;
+    net = CYNet.join(code, cid, {
+      onStatus(s) { status = s; $('#dot').className = 'dot ' + s; if (s === 'live') net.send({ t: 'hi' }); render(); },
+      onOpen() { net.send({ t: 'hi' }); },
+      // the same state again (the keep-alive ping's reply) changes nothing, so the page isn't redrawn mid-tap
+      onMsg(m) { if (m.t === 'state') { const js = JSON.stringify(m); if (js === lastJs) return; lastJs = js; const q0 = S && S.q && S.q.qid; S = m; if (!S.q || S.q.qid !== q0) draft = {}; render(); } },
+    });
+    // the deck may have restarted: say hello again now and then until it answers
+    setInterval(() => { if (!S && net) net.send({ t: 'hi' }); }, 2500);
+    awake();
+  }
+  // keep the phone's screen on during the lesson where the browser allows it, so it doesn't sleep and drop the room
+  function awake() {
+    if (!('wakeLock' in navigator) || (lock && !lock.released) || document.visibilityState !== 'visible') return;
+    navigator.wakeLock.request('screen').then((l) => { lock = l; }).catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => { if (net) awake(); });
+
+  const insig = (r, h) => `<i style="height:${h}px;width:${h * r.ar}px;background-image:url('${r.file}')"></i>`;
+  // the team's pictures in one 72 px square (two on a diagonal, three in a triangle), like the big screen
+  const TEAM_AT = { 2: [66, [0, 0], [34, 34]], 3: [58, [21, 0], [0, 42], [42, 42]] };
+  function teamFace(ids, px) {
+    if (ids.length < 2) return `<img class="px" src="${CYChars.src(ids[0])}" alt="" style="width:${px}px;height:${px}px">`;
+    const [sz, ...at] = TEAM_AT[ids.length] || TEAM_AT[3];
+    return `<i class="tf" style="width:${px}px;height:${px}px">${ids.slice(0, 3).map((id, i) => `<img src="${CYChars.src(id)}" alt="" style="width:${sz}%;height:${sz}%;left:${at[i][0]}%;top:${at[i][1]}%">`).join('')}</i>`;
+  }
+  function meCard() {
+    const me = S.me, c = CYChars.get(me.char), r = CYChars.rankOf(me.score);
+    const promo = prevRank && prevRank !== r.rank ? ' promo' : ''; prevRank = r.rank;
+    const ids = me.team && me.team.length ? me.team : [me.char];
+    return `<div class="me${promo}">${teamFace(ids, 72)}<div><div class="n">${esc(me.name || c.name)}</div>
+      <div class="r">${insig(r, 22)}${esc(r.rank)}</div></div><div class="s">${me.score.toLocaleString()}<small>POINTS</small></div></div>`;
+  }
+
+  function render() {
+    const app = $('#app');
+    if (!code || code.length < 4) {
+      app.innerHTML = `<h1>Join the lesson</h1><p>Type the 4-character room code on the screen.</p>
+        <input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="big-btn" id="go">Join</button>`;
+      const inp = $('#code'); inp.focus();
+      const go = () => { const v = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length === 4) { code = v; history.replaceState(null, '', '?room=' + v + (CYNet.local() && /local=1/.test(location.search) ? '&local=1' : '')); connect(); render(); } };
+      $('#go').onclick = go; inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+      return;
+    }
+    if (!S) { const slow = Date.now() - since > 15000;
+      app.innerHTML = `<div class="wait"><div class="big">${slow || status === 'error' ? 'Can\'t reach the room yet' : 'Connecting…'}</div><p>${slow ? 'It keeps trying. Check the room code, then turn Wi-Fi off and use cellular data. You can also play on a teammate\'s phone.' : 'Room ' + esc(code)}</p></div>
+      <p class="small"><button id="other">Use a different code</button></p>`; $('#other').onclick = () => { location.search = ''; }; return; }
+    if (!S.me || !S.me.char) { mountedEx = null; return renderPick(app); }
+    const q = S.q;
+    // the chart on the screen has a phone version: play with it here (kept while the state updates)
+    const ex = !q && S.explore && window.FRExplore && FRExplore.has(S.explore) ? S.explore : null;
+    if (ex) {
+      // the Day 1 plan is the phone's own, so it never swaps for the slide
+      const own = ex === 'plan' || !deckOpen(), full = own ? false : fullPick != null ? fullPick : wideScreen(), key = ex + (full ? ':full' : '');
+      if (mountedEx !== key || !$('#exHost')) {
+        app.innerHTML = '<div id="exHost"></div><button type="button" class="vt" id="vt"></button><div class="mebot" id="meBox"></div>';
+        app.classList.toggle('wide', full);
+        if (full) $('#exHost').innerHTML = `<div class="solo"><iframe src="../slides/?solo=${encodeURIComponent(ex)}" title="The slide on the screen"></iframe></div>`;
+        else FRExplore.mount($('#exHost'), ex);
+        $('#vt').textContent = full ? 'Show the simple version' : 'Show the full slide'; $('#vt').hidden = own;
+        $('#vt').onclick = () => { fullPick = !full; render(); };
+        mountedEx = key;
+      }
+      $('#meBox').innerHTML = meCard();
+      return;
+    }
+    mountedEx = null; app.classList.remove('wide');
+    let h = '';
+    if (q && S.phase === 'open' && S.mine == null) h += renderQ(q);
+    else if (q && S.phase === 'open') h += `<div class="wait"><div class="big">Locked in</div><p>Your team's first answer counts.</p><p>${esc(S.mineText || '')}</p><p>Eyes up front for the answer.</p></div>`;
+    else if (q && S.phase === 'locked') h += `<div class="wait"><div class="big">Guesses are locked</div><p>${esc(S.mineText || 'You didn\'t get a guess in.')}</p><p>Eyes up front for the answer.</p></div>`;
+    else if (q && S.phase === 'reveal' && S.res) {
+      const r = S.res;
+      h += r.poll ? `<div class="res ok"><div class="p">Thanks</div><div class="a">${esc(r.mine || '')}</div><div class="a">${md(r.text || '')}</div></div>`
+        : `<div class="res ${r.pts > 0 && r.ok !== false ? 'ok' : 'no'}"><div class="p">+${r.pts.toLocaleString()}</div><div class="a">${md(r.text || '')}</div></div>`;
+    } else h += `<div class="wait"><div class="big">Watch the screen</div><p>Questions show up here as we go. Talk it over with your team: the first answer from anyone on your team counts, and faster right answers score more.</p></div>`;
+    app.innerHTML = h + '<div class="mebot">' + meCard() + '</div>';
+    wireQ(q);
+  }
+
+  // one phone per team: tap everyone on your team, 2 people or 3 (Captain Russell, 29 Nov 2026)
+  // a teammate's phone can join a team that is already in: tap anyone on it (Captain Russell, 29 Nov 2026)
+  let joinTo = null;
+  function renderPick(app) {
+    const taken = new Set(S.taken || []), teams = S.teams || [];
+    team = team.filter((id) => !taken.has(id));
+    const full = team.length >= 3, teamFor = (id) => teams.find((t) => t.ids.includes(id));
+    if (joinTo && !teams.some((t) => t.name === joinTo.name)) joinTo = null;
+    const cell = (c) => { const tk = taken.has(c.id), jt = tk && teamFor(c.id), on = team.includes(c.id) || (joinTo && jt && jt.name === joinTo.name), off = (tk && !jt) || (!tk && full && !on);
+      return `<button class="ch ${on ? 'on' : ''}${off && !tk ? ' full' : ''}${jt ? ' tm' : ''}" data-id="${c.id}" aria-pressed="${on}" ${off ? 'disabled' : ''}><img class="px" src="${CYChars.src(c.id)}" alt=""><span>${esc(c.name)}</span>${jt ? '<i>On a team</i>' : ''}</button>`; };
+    app.innerHTML = `<h1>Pick your team</h1><p>Tap everyone on your team: 2 people, or 3 if your team has 3. Teammate already in? Tap them to join on your own phone. Not listed? Tap a guest and type your name.</p>
+      <div class="lab">Class</div><div class="grid">${CYChars.list.filter((c) => c.kind !== 'guest').map(cell).join('')}</div>
+      <div class="lab">Guests</div><div class="grid">${CYChars.list.filter((c) => c.kind === 'guest').map(cell).join('')}</div>
+      <div class="teambar"><div class="slots">${[0, 1, 2].map((i) => { const id = team[i];
+        return id ? `<div class="slot on"><img class="px" src="${CYChars.src(id)}" alt=""><span data-s="${id}">${esc(CYChars.get(id).kind === 'guest' ? (gnames[id] || '').trim() || CYChars.short(id) : CYChars.short(id))}</span></div>` : `<div class="slot">${i < 2 ? 'Teammate ' + (i + 1) : 'Optional 3rd'}</div>`; }).join('')}</div>
+      ${team.filter((id) => CYChars.get(id).kind === 'guest').map((id) => `<input class="name" data-g="${id}" maxlength="24" placeholder="${esc(CYChars.get(id).name)}: type your name" value="${esc(gnames[id] || '')}">`).join('')}
+      <button class="big-btn" id="pickGo"></button></div>`;
+    const go = $('#pickGo');
+    const label = () => {
+      if (joinTo) { go.disabled = false; go.textContent = 'Join ' + joinTo.name; return; }
+      const ok = team.length >= 2;
+      go.disabled = !ok;
+      go.textContent = !team.length ? 'Tap your team' : !ok ? 'Tap your teammate' : 'We\'re ' + names().join(team.length > 2 ? ', ' : ' & ').replace(/, ([^,]*)$/, ' & $1');
+    };
+    const names = () => team.map((id) => CYChars.get(id).kind === 'guest' ? (gnames[id] || '').trim() || CYChars.get(id).name : CYChars.short(id));
+    label();
+    app.querySelectorAll('.ch').forEach((b) => { b.onclick = () => {
+      const id = b.dataset.id, y = window.scrollY, jt = taken.has(id) && teamFor(id);
+      if (jt) { joinTo = joinTo && joinTo.name === jt.name ? null : { name: jt.name, id }; team = []; }
+      else { joinTo = null; team = team.includes(id) ? team.filter((x) => x !== id) : team.length < 3 ? team.concat(id) : team; }
+      renderPick(app); window.scrollTo(0, y);
+      const g = CYChars.get(id).kind === 'guest' && team.includes(id) && app.querySelector(`input[data-g="${id}"]`); if (g) g.focus({ preventScroll: true });
+    }; });
+    app.querySelectorAll('input[data-g]').forEach((inp) => { inp.oninput = () => { gnames[inp.dataset.g] = inp.value; const sl = app.querySelector(`[data-s="${inp.dataset.g}"]`); if (sl) sl.textContent = inp.value.trim() || CYChars.short(inp.dataset.g); label(); }; });
+    go.onclick = () => {
+      if (joinTo) { net.send({ t: 'join', char: joinTo.id }); return; }
+      const miss = app.querySelector('input[data-g]:placeholder-shown'); if (miss && !miss.value.trim()) { miss.focus(); return; }
+      if (team.length < 2) return;
+      net.send({ t: 'pick', team: team.slice(), names: team.map((id) => (gnames[id] || '').trim()) });
+    };
+  }
+
+  function renderQ(q) {
+    let h = `<div class="q"><h1>${md(q.prompt)}</h1>${q.info ? `<div class="info">${md(q.info)}</div>` : ''}`;
+    // tap picks, Lock it in sends (Captain Russell, 25 Nov 2026: a tap shouldn't lock the answer right away)
+    if (q.type === 'choice') h += `<div class="opts">${q.opts.map((o, i) => { const g = q.ins && q.ins[i]; return `<button data-i="${i}" class="${draft.i === i ? 'on' : ''}" aria-pressed="${draft.i === i}">${g ? `<img class="oi" src="${esc(g[0])}" alt="" style="width:${Math.min(40, 30 * g[1])}px">` : ''}<span>${esc(o)}</span></button>`; }).join('')}</div><button class="big-btn" id="oGo" ${draft.i == null ? 'disabled' : ''}>${draft.i == null ? 'Pick an answer' : 'Lock it in'}</button>`;
+    if (q.type === 'slider') {
+      const v = draft.v != null ? draft.v : q.start != null ? q.start : q.min;
+      h += `<div class="slider"><div class="v" id="sv">${fmtV(q, v)}</div>${q.unit === 'pct' ? '<div class="vs">make less than a new 2d Lt</div>' : ''}<input type="range" id="sr" min="${q.min}" max="${q.max}" step="${q.step}" value="${v}"></div><button class="big-btn" id="sGo">Lock it in</button>`;
+    }
+    if (q.type === 'calls') {
+      h += `<div class="calls">${q.calls.map((c) => `<div class="call"><div class="t"><small>${esc(c.when)}</small>${esc(c.ask)}</div><div class="seg">${c.opts.map((o) => `<button data-k="${c.key}" data-v="${esc(o[0])}" class="${draft[c.key] === String(o[0]) ? 'on' : ''}">${esc(o[1])}</button>`).join('')}</div></div>`).join('')}</div>
+        <button class="big-btn" id="cGo" ${q.calls.every((c) => draft[c.key] != null) ? '' : 'disabled'}>Lock it in</button>`;
+    }
+    return h + '</div>';
+  }
+  const fmtV = (q, v) => (q.unit === '$' ? '$' + Number(v).toLocaleString() : q.unit === '$M' ? (!v ? '$0' : v < 1e6 ? '$' + Math.round(v / 1000) + 'K' : '$' + +(v / 1e6).toFixed(1) + ' million') : q.unit === 'pct' ? v + ' of 100' : v + (q.unit || ''));
+  function wireQ(q) {
+    if (!q || S.phase !== 'open' || S.mine != null) return;
+    document.querySelectorAll('.opts button').forEach((b) => { b.onclick = () => { draft.i = +b.dataset.i; render(); }; });
+    const og = $('#oGo'); if (og) og.onclick = () => { if (draft.i != null) net.send({ t: 'ans', qid: q.qid, v: draft.i }); };
+    const sr = $('#sr');
+    if (sr) { sr.oninput = () => { draft.v = +sr.value; $('#sv').textContent = fmtV(q, +sr.value); }; $('#sGo').onclick = () => { if (q.qid === 'commit' && window.FRPlan) FRPlan.set({ tsp: +sr.value }); net.send({ t: 'ans', qid: q.qid, v: +sr.value }); }; }
+    document.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => { draft[b.dataset.k] = b.dataset.v; render(); }; });
+    const cg = $('#cGo'); if (cg) cg.onclick = () => net.send({ t: 'ans', qid: q.qid, v: Object.assign({}, draft) });
+  }
+
+  if (code.length === 4) connect();
+  render();
+})();
+</script>
+</body>
+</html>

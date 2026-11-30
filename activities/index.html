@@ -46,7 +46,7 @@
     <div class="d250-head-text">
       <p class="d250-eyebrow">Det 250 &middot; Instructor tool</p>
       <h1>Class Activities</h1>
-      <p class="d250-head-sub">Classroom lessons: Practicum Adventure and Financial Readiness.</p>
+      <p class="d250-head-sub">Classroom lessons: Practicum Adventure, Financial Readiness and Cyberwarfare.</p>
     </div>
   </div>
 </header>
@@ -66,11 +66,13 @@
 
 <script>
 /* Class Activities (Captain Russell, 22 Nov 2026): one Instructor tools card on the hub
-   that holds the classroom games. Spin the Wheel keeps its own hub card. */
+   that holds the classroom games. Spin the Wheel keeps its own hub card.
+   Cyberwarfare added 30 Nov 2026 (Captain Russell). */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const CARDS = [
   {href:"../practicum-adventure/", art:"practicum-adventure", tone:"#6d28d9", name:"Practicum Adventure", blurb:"Leadership RPG on the projector, played by cadets on their phones."},
-  {href:"../financial-readiness/slides/", art:"financial-readiness", tone:"#c9a24a", name:"Financial Readiness", blurb:"Military pay, the BRS, investing and money calls, with live phone questions and a scoreboard."}
+  {href:"../financial-readiness/slides/", art:"financial-readiness", tone:"#c9a24a", name:"Financial Readiness", blurb:"Military pay, the BRS, investing and money calls, with live phone questions and a scoreboard."},
+  {href:"../cyberwarfare/slides/", art:"cyberwarfare", tone:"#3ce0a0", name:"Cyberwarfare", blurb:"The 17X career field and Captain Russell's path through it, with a Sorting Hat and live phone questions."}
 ];
 document.getElementById("cards").innerHTML = CARDS.map((c, i) => `<a class="tool" href="${esc(c.href)}" style="--tone:${c.tone};--i:${i}"><span class="icon art" aria-hidden="true"><img src="../shared/card-art/${c.art}.webp" alt="" width="56" height="56"></span>
     <span class="body"><span class="name">${esc(c.name)}</span><p class="blurb">${esc(c.blurb)}</p></span></a>`).join("");
