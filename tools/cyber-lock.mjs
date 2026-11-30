@@ -1,5 +1,6 @@
 // Cyberwarfare lock (Captain Russell, 30 Nov 2026: locked behind the cadre password, like Financial Readiness).
-// The presenter deck (slides/deck.js) is sealed into ONE file,
+// The presenter deck (slides/deck.js) and its pictures (slides/art.js: the house pictures and lesson visual aids,
+// as data URLs) are sealed into ONE file,
 // cyberwarfare/slides/deck.lock.json, with PBKDF2-SHA256 (310k) + AES-256-GCM, the same
 // layout as tools/encrypt.mjs. slides/lock.js opens it in the browser.
 //
@@ -10,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const FILES = ["deck.js"];
+const FILES = ["art.js", "deck.js"];
 const OUT = new URL("../cyberwarfare/slides/deck.lock.json", import.meta.url);
 const MARK = (name) => `\n//@@file ${name}\n`;
 const [,, mode, password, dir] = process.argv;
