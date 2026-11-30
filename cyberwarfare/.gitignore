@@ -1,2 +1,3 @@
 # the plain deck never goes in the repo; only slides/deck.lock.json (tools/cyber-lock.mjs)
 slides/deck.js
+slides/art.js

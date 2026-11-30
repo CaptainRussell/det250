@@ -997,3 +997,136 @@ html:not(.solo):not(.notes) #prog { position: fixed; top: auto; bottom: 34px; }
   .live [data-c], .cm i, .srcbars .sb > i, .cdot, .pathline b { transition: none; }
   .layer.on .ttlicon, .layer.on .ttlicon .cyChev, .layer.on .ttlicon .cyCur, .shout { animation: none; opacity: 1; transform: none; stroke-dashoffset: 0; }
 }
+/* ---- feedback round (Captain Russell, 30 Nov 2026) ---- */
+/* the enlisted side under each functional area */
+.tnode.enl { padding: 12px 14px; border-style: dashed; }
+.tnode.enl em { display: block; font: 800 15px var(--font); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+.tnode.enl b { font-size: 32px; }
+/* the house pictures from his briefing */
+img.crest.pic { display: block; margin: 0 auto 10px; object-fit: cover; border-radius: 14px; border: 3px solid var(--c2, var(--line)); box-shadow: 0 10px 24px rgba(0,0,0,.5); }
+.cr.hd img.crest.pic { margin-bottom: 4px; border-width: 2px; border-radius: 8px; }
+/* thin pipeline pieces (IQT): centered, no clipping */
+.pbar.thin { padding: 10px 2px; text-align: center; }
+.pbar.thin b { font-size: 17px; }
+.pbar.thin span { font-size: 15px; }
+/* Cyber 200 / 300 badges */
+.stile .bdg { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+.stile .bdg img { height: 54px; width: auto; filter: drop-shadow(0 0 10px rgba(60,224,160,.3)); }
+.stile .bdg em { font: 700 18px/1.25 var(--font); font-style: normal; color: var(--ink); }
+/* promotion timeline */
+.pline { position: relative; height: 6px; margin: 0 70px; background: var(--line); border-radius: 3px; }
+.pline > i { position: absolute; inset: 0; background: var(--gold); border-radius: 3px; transform-origin: left; transform: scaleX(0); transition: transform 1.2s ease .2s; }
+.pline.on > i { transform: scaleX(1); }
+.pstep { position: absolute; top: -40px; width: 220px; margin-left: -110px; text-align: center; opacity: 0; transition: opacity .5s; }
+.pline.on .pstep { opacity: 1; }
+.pstep img { height: 70px; width: auto; display: block; margin: 0 auto 6px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
+.pstep b { display: block; font: 900 28px var(--font); }
+.pstep em { display: block; font: 800 17px var(--mono); font-style: normal; color: var(--faint); }
+.pstep span { display: block; font: 650 19px/1.25 var(--font); color: var(--soft); margin-top: 4px; }
+/* cyberspace defined */
+.defbox { box-sizing: border-box; padding: 26px 32px; border-radius: 22px; background: var(--panel); border: 3px solid var(--gold); min-height: 400px; }
+.defbox.exec { border-color: var(--line); }
+.defbox em { display: block; font: 800 19px var(--font); font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin-bottom: 14px; }
+.defbox.exec em { color: var(--soft); }
+.defbox p { font: 650 28px/1.4 var(--font); color: var(--ink); margin: 0 0 16px; }
+.defbox p b { color: var(--gold); }
+.defbox span { display: block; font: 700 21px var(--font); color: var(--soft); }
+.domainrow .doms { display: flex; gap: 14px; margin-bottom: 18px; }
+.domainrow .doms span { flex: 1; text-align: center; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel); font: 800 24px var(--font); color: var(--soft); }
+.domainrow .doms span.cy { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 24px rgba(60,224,160,.25); }
+.domainrow p { font: 600 26px/1.4 var(--font); color: var(--soft); margin: 0; }
+.domainrow p b { color: var(--ink); }
+/* challenges and threats */
+.tlist > div { padding: 10px 0; border-top: 1px solid var(--line); }
+.tlist > div:first-child { border-top: 0; padding-top: 0; }
+.tlist b { display: block; font: 800 25px var(--font); color: var(--ink); }
+.tlist span { display: block; font: 600 20px/1.35 var(--font); color: var(--soft); margin-top: 2px; }
+/* threat events */
+.events { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.events > div { box-sizing: border-box; border-radius: 20px; background: var(--panel); border: 2px solid var(--line); overflow: hidden; min-height: 560px; }
+.events img, .events .opm { display: block; width: 100%; height: 200px; object-fit: cover; }
+.events .opm { display: grid; place-content: center; text-align: center; background: repeating-linear-gradient(135deg, #0f2a30 0 14px, #0b1f24 14px 28px); font: 900 30px var(--mono); font-style: normal; color: var(--soft); }
+.events .opm b { display: block; font: 900 58px var(--font); color: var(--red); }
+.events em, .events > div > b, .events > div > span { display: block; padding: 0 22px; }
+.events em { margin-top: 16px; font: 800 16px var(--font); font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: var(--red); }
+.events > div > b { font: 850 30px var(--font); margin: 6px 0 8px; }
+.events > div > span { font: 600 20px/1.38 var(--font); color: var(--soft); padding-bottom: 20px; }
+/* the three mission areas */
+.ops3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.ops3 > div { box-sizing: border-box; padding: 28px 28px 24px; border-radius: 22px; background: var(--panel); border: 3px solid var(--c); min-height: 520px; display: flex; flex-direction: column; --c: var(--line); }
+.ops3 .oco { --c: rgba(255,111,125,.7); } .ops3 .dco { --c: rgba(56,214,245,.7); } .ops3 .dod { --c: rgba(232,181,74,.7); }
+.ops3 strong { font: 900 64px var(--mono); color: var(--c); filter: brightness(1.3); }
+.ops3 b { font: 800 26px var(--font); margin: 6px 0 14px; }
+.ops3 span { font: 600 22px/1.4 var(--font); color: var(--soft); flex: 1; }
+.ops3 em { margin-top: 16px; font: 800 20px var(--mono); font-style: normal; color: var(--ink); padding: 10px 14px; border-radius: 12px; background: var(--panel2); align-self: flex-start; }
+/* DAF initiatives */
+.init { box-sizing: border-box; padding: 24px 30px; border-radius: 22px; background: var(--panel); border: 3px solid var(--line); min-height: 600px; }
+.init img { display: block; width: 100%; height: 200px; object-fit: contain; border-radius: 14px; background: #000; margin-bottom: 16px; }
+.init b { display: block; font: 850 30px var(--font); color: var(--gold); margin-bottom: 8px; }
+.init ul { margin: 0; padding-left: 26px; }
+.init li { font: 600 22px/1.38 var(--font); color: var(--soft); margin: 4px 0; }
+.init p { margin: 14px 0 0; font: 700 22px var(--font); color: var(--ink); }
+/* attention video */
+.vidbtn { display: flex; align-items: center; gap: 26px; padding: 26px 40px 26px 28px; border-radius: 26px; background: var(--panel); border: 3px solid var(--gold); color: var(--ink); text-decoration: none; box-shadow: 0 0 40px rgba(60,224,160,.2); }
+.vidbtn svg { width: 96px; height: 96px; fill: var(--gold); }
+.vidbtn span { font: 850 52px var(--font); }
+.vidbtn em { display: block; font: 700 22px var(--mono); font-style: normal; color: var(--soft); margin-top: 4px; }
+/* OCO, step by step */
+.ocos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.ocos > div { position: relative; box-sizing: border-box; padding: 28px; border-radius: 22px; background: var(--panel); border: 3px solid rgba(255,111,125,.5); min-height: 330px; }
+.ocos i { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--red); color: #160608; font: 900 30px var(--mono); font-style: normal; margin-bottom: 16px; }
+.ocos b { display: block; font: 850 30px/1.2 var(--font); margin-bottom: 10px; }
+.ocos span { display: block; font: 600 23px/1.38 var(--font); color: var(--soft); }
+/* the declassified decoration */
+.cite { box-sizing: border-box; padding: 26px 32px; border-radius: 16px; background: #f4f1e6; color: #1b1b1b; box-shadow: 0 30px 60px rgba(0,0,0,.5); }
+.cite .ch { text-align: center; font: 700 22px Georgia, "Times New Roman", serif; letter-spacing: .06em; margin-bottom: 12px; }
+.cite p { margin: 0; font: 500 19px/1.55 "Courier New", Courier, monospace; text-align: justify; }
+.cite .cf { text-align: center; margin-top: 12px; font: 700 18px Georgia, serif; }
+.cstats > div { padding: 14px 22px; margin-bottom: 14px; border-radius: 18px; background: var(--panel); border: 2px solid var(--gold); }
+.cstats b { display: block; font: 900 56px/1 var(--mono); color: var(--gold); }
+.cstats span { display: block; font: 650 20px/1.3 var(--font); color: var(--soft); margin-top: 4px; }
+/* ---- cyber effects (Captain Russell, 30 Nov 2026) ---- */
+/* packets running along the backdrop network */
+.pkts circle { fill: #9dffd6; opacity: 0; offset-distance: 0%; animation: pkt 3s linear infinite; filter: drop-shadow(0 0 4px #3ce0a0); }
+@keyframes pkt { 0% { offset-distance: 0%; opacity: 0; } 12% { opacity: .9; } 88% { opacity: .9; } 100% { offset-distance: 100%; opacity: 0; } }
+/* a slow scan line down the screen */
+.scanline { position: absolute; left: 0; right: 0; top: 0; height: 140px; pointer-events: none; z-index: 1;
+  background: linear-gradient(180deg, transparent, rgba(60,224,160,.05) 70%, rgba(60,224,160,.12) 98%, transparent);
+  animation: scan 7s linear infinite; }
+@keyframes scan { from { transform: translateY(-160px); } to { transform: translateY(920px); } }
+/* binary rain */
+canvas.rain { position: absolute; inset: 0; width: 1600px; height: 900px; opacity: .3; pointer-events: none; }
+/* 17X tree: data flows down the lines once they show */
+.tlines path.on { stroke: #1f6b55; stroke-dasharray: 10 12; animation: flow 1.2s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -44; } }
+/* my path: a pulse runs along the line */
+.pathline b::after { content: ""; position: absolute; top: -4px; width: 60px; height: 14px; border-radius: 7px; background: radial-gradient(closest-side, #c9ffe9, transparent); animation: run 2.4s linear infinite; }
+@keyframes run { from { left: 0; } to { left: calc(100% - 60px); } }
+/* the section sweep glitches in */
+.sweep b span { animation: glitch 1.1s steps(2) 1; }
+@keyframes glitch { 0% { text-shadow: 4px 0 #ff2f6d, -4px 0 #22d3ee; clip-path: inset(10% 0 55% 0); } 20% { text-shadow: -5px 0 #ff2f6d, 5px 0 #22d3ee; clip-path: inset(60% 0 5% 0); }
+  40% { text-shadow: 3px 0 #ff2f6d, -3px 0 #22d3ee; clip-path: inset(30% 0 30% 0); } 60% { text-shadow: none; clip-path: none; } 100% { text-shadow: none; clip-path: none; } }
+/* a right answer flashes like access granted */
+.opt.right { animation: granted .9s ease 1; }
+@keyframes granted { 0% { box-shadow: 0 0 0 0 rgba(60,224,160,.8); } 60% { box-shadow: 0 0 0 18px rgba(60,224,160,0); } 100% { box-shadow: 0 0 0 6px rgba(63,214,154,.18); } }
+/* threat event pictures glitch in */
+.events > div.on img { animation: imgGlitch .7s steps(3) 1; }
+@keyframes imgGlitch { 0% { filter: hue-rotate(90deg) contrast(2); transform: translateX(-8px); clip-path: inset(0 0 60% 0); } 33% { filter: hue-rotate(-60deg); transform: translateX(6px); clip-path: inset(40% 0 0 0); } 66% { filter: none; transform: translateX(-2px); clip-path: inset(10% 0 20% 0); } 100% { filter: none; transform: none; clip-path: none; } }
+/* the decoration: each highlight starts redacted, and the bar wipes away to show it */
+.live .cite mark[data-c] { opacity: 1; transform: none; border-radius: 4px; background: linear-gradient(#111, #111) no-repeat right / 100% 100%; color: transparent; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size .9s ease, color .3s .6s, background-color .4s .6s, box-shadow .4s .6s; }
+.live .cite mark[data-c].on { background-size: 0% 100%; background-color: #ffe86a; color: #1b1b1b; box-shadow: 0 0 0 3px #ffe86a; }
+.cite { position: relative; }
+.live .cite .stamp[data-c] { position: absolute; right: -18px; top: -30px; background: #f4f1e6; padding: 6px 16px; border: 4px solid #c0392b; border-radius: 8px; color: #c0392b; font: 900 30px var(--mono); letter-spacing: .12em; text-transform: uppercase; transform: rotate(-8deg) scale(2.2); opacity: 0; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .2s; }
+.live .cite .stamp[data-c].on { transform: rotate(-8deg) scale(1); opacity: .9; }
+/* cards that build on a click get a quick scan sweep */
+.live :is(.ops3 > div, .ocos > div, .init, .defbox, .events > div, .side, .tnode)[data-c] { background-image: linear-gradient(100deg, transparent 40%, rgba(60,224,160,.16) 50%, transparent 60%); background-size: 300% 100%; background-position: 100% 0; background-repeat: no-repeat; }
+.live :is(.ops3 > div, .ocos > div, .init, .defbox, .events > div, .side, .tnode)[data-c].on { animation: sheen 1.1s ease .2s 1; }
+@keyframes sheen { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pkts, .scanline, canvas.rain { display: none; }
+  .tlines path.on, .pathline b::after, .sweep b span, .opt.right, .events > div.on img, .live [data-c].on { animation: none !important; }
+  .live .cite mark[data-c] { transition: none; }
+}
+.plegend { display: flex; flex-wrap: wrap; gap: 6px 22px; font: 600 19px/1.3 var(--font); color: var(--soft); }
+.plegend b { color: var(--c); font-weight: 850; }
+.cite p { font-size: 18px; }
