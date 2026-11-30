@@ -288,7 +288,37 @@ input[type="password"],input.d250-pw,input[type="search"]{font:inherit}
 .docdlg .dn:empty,.docdlg .derr:empty{display:none}
 .docdlg .derr{margin:0;padding:6px 16px 0;color:var(--d250-cardinal-2,#ef4054);font-size:13px}
 .docdlg .pdfpages{overflow:auto;padding:12px 16px 16px;margin:0;flex:1;min-height:200px}
-@media print{ .docdlg,.fold,.doclinks{display:none!important} .vangrid{grid-template-columns:1fr 1fr} .roomgrid{grid-template-columns:repeat(3,1fr)} .van h2{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
+.van .vev{display:none}
+@media print{ .docdlg,.fold,.doclinks{display:none!important} .van h2{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
+/* Print (Captain Russell, 30 Nov 2026): Vans print one van per page, sized to read at arm's length;
+   Rooms print every room on one page */
+@media print{
+  body[data-tab="vans"] .d250-head,body[data-tab="vans"] .ev,body[data-tab="vans"] .d250-foot,
+  body[data-tab="rooms"] .d250-head,body[data-tab="rooms"] .d250-foot{display:none!important}
+  .vangrid{display:block}
+  .van{break-after:page;page-break-after:always;border:0;border-radius:0;padding:0;background:none}
+  .van:last-child{break-after:auto;page-break-after:auto}
+  .van.mine{box-shadow:none}
+  .van .vev{display:block;margin:0 0 6px;font-size:13px;font-weight:700;color:var(--d250-soft)}
+  .van h2{font-size:30px;padding:12px 16px;border-radius:12px;margin:0 0 10px;border-bottom-width:3px}
+  .van h2 span{font-size:15px}
+  .van .p{gap:14px;padding:6px 12px;border:0}
+  .van .p+.p{border-top:1px solid var(--d250-line)}
+  .van .p .d250-face{--sz:44px!important}
+  .van .p .nm{font-size:19px}
+  .van .role{font-size:13px}
+  .p.me-row .nm{color:inherit}
+  .roomgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .roomgrid .gh{font-size:10px;margin:4px 2px 0}
+  .roomgrid .room{break-inside:avoid;border-radius:8px}
+  .roomgrid .room.mine{box-shadow:none;border-color:var(--d250-line)}
+  .roomgrid .rn{flex-basis:30px;padding:2px}
+  .roomgrid .rn b{font-size:15px}
+  .roomgrid .p{padding:2px 6px;gap:6px}
+  .roomgrid .p .d250-face{--sz:28px!important}
+  .roomgrid .p .nm{font-size:12px;white-space:normal;overflow:visible;line-height:1.15}
+  .roomgrid .bonus .star{width:24px;height:24px;font-size:11px}
+}
 </style>
 <script src="../shared/pw.js" defer></script>
 </head>

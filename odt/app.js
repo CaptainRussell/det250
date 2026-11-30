@@ -221,7 +221,7 @@ function vans(e){
   return printBar(L.flatMap(ridersOf)) + `<div class="vangrid" style="--n:${L.length}">` + L.map(v => {
     const riders = (v.riders || []).slice().sort((a, b) => { const x = who(a), y = who(b); return (CLASS_ORDER.indexOf(x.cls) - CLASS_ORDER.indexOf(y.cls)) || (x.last + x.first).localeCompare(y.last + y.first); });
     const mine = ridersOf(v).includes(ME);
-    return `<section class="van${mine ? " mine" : ""}"><h2>${esc(v.name)}<span>${esc(KIND[v.kind] || "Vehicle")} · ${ridersOf(v).length}</span></h2>
+    return `<section class="van${mine ? " mine" : ""}"><p class="vev">${esc([e.name, dates(e)].filter(Boolean).join(" · "))}</p><h2>${esc(v.name)}<span>${esc(KIND[v.kind] || "Vehicle")} · ${ridersOf(v).length}</span></h2>
       ${v.driver ? row(who(v.driver), role("Driver")) : ""}${v.relief ? row(who(v.relief), role("Relief")) : ""}${riders.map(k => row(who(k))).join("")}</section>`;
   }).join("") + `</div>`;
 }
@@ -277,6 +277,7 @@ function barBack(toAll){                             // on an ODT the bar's back
 function render(){
   const all = TAB === "all", e = EVENTS.find(x => x.id === EV);
   barBack(!all && !!e);
+  document.body.dataset.tab = all || !e ? "all" : TAB;   // print: one van per page, or every room on one page
   $("#modbar").hidden = all || !e;
   $("#tabs").innerHTML = TABS.map(([id, label]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${!all && TAB === id}" tabindex="${!all && TAB === id ? 0 : -1}">${label}</button>`).join("");
   if (all || !e){
