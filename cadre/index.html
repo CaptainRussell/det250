@@ -129,6 +129,11 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .notes li{background:var(--d250-surface-2);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.5}
 .notes p{white-space:pre-wrap;overflow-wrap:anywhere}
 .notes small{display:flex;align-items:center;gap:6px;margin-top:6px;color:var(--d250-soft);font-weight:600;font-size:12px}
+/* Peer comment writers are hidden until Reveal; both versions share one grid cell so revealing never resizes anything */
+.cm-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+.anon,.rvb{display:inline-grid}.anon>span,.rvb>span{grid-area:1/1;display:inline-flex;align-items:center;gap:6px}
+.anon .real,.rv .anon .mask,.rvb .on,.rv .rvb .off{visibility:hidden}.anon-x{visibility:hidden}.rv .anon .real,.rv .rvb .on,.rv .anon-x{visibility:visible}
+.anon .dot{width:20px;height:20px;border-radius:50%;background:var(--d250-line-strong);flex:none}
 .stack i{display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;font-style:normal;background:var(--sc)}
 :root{--s1:#c8372d;--s2:#d9822b;--s3:#8a8b92;--s4:#3a8f5c;--s5:#1f7a8c}
 
@@ -414,7 +419,11 @@ async function copyLeft(g){
   try{ await navigator.clipboard.writeText(names.join('\n')); toast(`Copied ${names.length} names`); }
   catch(_){ prompt('Copy these names:', names.join('; ')); }
 }
-$('#dlg').addEventListener('click', e => { if(e.target.closest('[data-close]') || e.target === e.currentTarget) e.currentTarget.close(); });
+$('#dlg').addEventListener('click', e => {
+  const d = e.currentTarget, r = e.target.closest('[data-reveal]');
+  if(r){ REVEAL = !REVEAL; d.classList.toggle('rv', REVEAL); r.setAttribute('aria-pressed', REVEAL);
+    d.querySelectorAll('.anon .mask').forEach(m => m.setAttribute('aria-hidden', REVEAL)); d.querySelectorAll('.anon .real').forEach(m => m.setAttribute('aria-hidden', !REVEAL)); return; }
+  if(e.target.closest('[data-close]') || e.target === d) d.close(); });
 
 /* =====================================================================
    FLIGHT STAFF EVALUATION (read from its own sheet with the admin key)
@@ -502,7 +511,8 @@ function masterList(){
   list.forEach((x, i) => x.r = isNum(val(x)) ? i + 1 : null);
   return {G, list, n, gn};
 }
-const mNotes = x => x.p.notes.map(n => ({text:n.text, who:n.by.name, what:'Peer, ' + CLS_LABEL(n.by.cls), late:n.by.late}))
+let REVEAL = false; // peer comment writers stay hidden until Reveal (this page visit only, never saved)
+const mNotes = x => x.p.notes.map(n => ({text:n.text, who:n.by.name, what:'Peer, ' + CLS_LABEL(n.by.cls), late:n.by.late, peer:true}))
   .concat(x.f ? x.f.notes.map(m => ({text:m.text, who:fseEvaluator(m.role), what:m.role.label})) : []);
 const dash = '<span class="muted-n">–</span>';
 const mNum = v => !isNum(v) ? '–' : UI.measure === 'avg' ? f2(v) : String(Math.round(v));
@@ -605,11 +615,12 @@ function detail(key){
         <div class="stack" style="margin-top:8px">${[1,2,3,4,5].map(v => p.dist[v] ? `<i style="--sc:var(--s${v});width:${p.dist[v] / total * 100}%" title="${p.dist[v]} rating${p.dist[v] === 1 ? '' : 's'} of ${v}">${p.dist[v] / total >= .06 ? v : ''}</i>` : '').join('')}</div>
         <div class="legend">${[1,2,3,4,5].map(v => `<span><i style="--c:var(--s${v})"></i>${v}: ${p.dist[v]}</span>`).join('')}</div></div>` : `<p class="muted" style="margin:0;font-size:13px">No peer ratings yet.</p>`}
       ${x.f ? `<div><span class="label">Flight Staff Evaluation by area (average of the evaluators)</span>${bars(FACTORS, x.f.avg)}</div>` : ''}
-      <div><span class="label">Comments (${notes.length})</span>${notes.length
-        ? `<ul class="notes">${notes.map(m => `<li><p>${esc(m.text)}</p><small>${face(m.who, 20)}${esc(m.who)} &middot; ${esc(m.what)}${m.late ? ' <span class="late">Late</span>' : ''}</small></li>`).join('')}</ul>`
+      <div><div class="cm-hd"><span class="label">Comments (${notes.length})</span>${notes.some(m => m.peer) ? `<button class="btn small quiet rvb" type="button" data-reveal aria-pressed="${REVEAL}"><span class="off">Reveal peer names</span><span class="on">Hide peer names</span></button>` : ''}</div>${notes.length
+        ? `<ul class="notes">${notes.map(m => `<li><p>${esc(m.text)}</p><small>${m.peer ? `<span class="anon"><span class="mask" aria-hidden="${REVEAL}"><i class="dot"></i>Cadet</span><span class="real" aria-hidden="${!REVEAL}">${face(m.who, 20)}${esc(m.who)}</span></span>` : face(m.who, 20) + esc(m.who)} &middot; ${esc(m.what)}${m.late ? ` <span class="late${m.peer ? ' anon-x' : ''}">Late</span>` : ''}</small></li>`).join('')}</ul>`
         : '<p class="muted" style="margin-top:6px;font-size:13px">No comments.</p>'}</div>
       <p class="hint" style="margin:0">${p.got.length ? `Peer raw overall ${f2(p.rawO)} (rank ${p.rawRank}), adjusted ${f2(p.adjO)} (rank ${p.adjRank}). ` : ''}${p.submittedAt ? `Submitted their own peer ratings ${esc(fmtWhen(p.submittedAt))}${p.late ? ' <span class="late">Late</span>' : ''}.` : 'Has not submitted their own peer ratings.'}</p>
     </div>`;
+  dlg.classList.toggle('rv', REVEAL);
   dlg.showModal();
 }
 function csv(){
@@ -620,7 +631,7 @@ function csv(){
   const lines = list.map(x => { const p = x.p, f = x.f;
     return [x.r || '', x.gr || '', p.name, p.cls, ORG.flight[p.key] || '', (ORG.pos[p.key] || []).join(', '), fyOf(p.key), UI.measure === 'avg' ? r2(x.m) : rd(x.m), p.got.length ? rd(pPct(p)) : '', r2(pO(p))]
       .concat(PF.map((_, i) => r2(pv(p, i)))).concat(G.fse ? [f && f.pct != null ? rd(f.pct * 100) : '', f ? r2(f.ovg) : ''].concat(FACTORS.map((_, i) => f ? fVal(f.avg[i]).replace('–', '') : '')).concat([f ? fRank(f.flt) : '', f ? fRank(f.sq) : '']) : [])
-      .concat([UI.mode === 'adj' ? 'Adjusted' : 'Raw', p.got.length, p.possible, p.late ? 'Late' : p.submittedAt ? 'Yes' : 'No', p.submittedAt ? fmtWhen(p.submittedAt) : '', x.only, mNotes(x).map(m => m.who + ' (' + m.what + '): ' + m.text).join(' | ')]).map(q).join(','); });
+      .concat([UI.mode === 'adj' ? 'Adjusted' : 'Raw', p.got.length, p.possible, p.late ? 'Late' : p.submittedAt ? 'Yes' : 'No', p.submittedAt ? fmtWhen(p.submittedAt) : '', x.only, mNotes(x).map(m => (m.peer && !REVEAL ? 'Peer' : m.who) + ' (' + m.what + '): ' + m.text).join(' | ')]).map(q).join(','); });
   const blob = new Blob([[head.map(q).join(',')].concat(lines).join('\n')], {type:'text/csv'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = `Cadet_Evaluations_${G.g}${UI.cls === 'all' ? '' : '_' + UI.cls}${fyOn() ? '_' + UI.fy : ''}_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
