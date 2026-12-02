@@ -436,7 +436,7 @@ html.solo #stage.go { cursor: default; }
 #lockbox a { color: var(--gold, #f1be48); font: 700 16px var(--font); }
 #lockbox .d250-pw-wrap { position: relative; display: flex; }
 #lockbox .d250-pw-wrap input { padding-right: 64px; }
-#lockbox .d250-pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--soft, #8fb3ad); font: 700 13px var(--font); padding: 8px; cursor: pointer; }
+#lockbox .d250-pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--soft, #8fb3ad); font: 700 13px var(--font); padding: 8px 0; width: 48px; text-align: center; cursor: pointer; }
 
 /* engagement indicator (25 Nov 2026): tells the class when to use their phones */
 #engage { position: absolute; top: 14px; right: 18px; z-index: 6; display: flex; align-items: center; gap: 10px; padding: 10px 18px 10px 14px; border-radius: 999px;
