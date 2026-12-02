@@ -894,3 +894,9 @@ html:not(.solo):not(.notes) #prog { position: fixed; top: auto; bottom: 34px; }
 .hsq b { font: 750 38px/1.2 var(--font); }
 .hsclk b { font-size: 24px !important; }
 @media (prefers-reduced-motion: reduce) { .chip.live, .chip.arrive { animation: none; } .ccard { transition: none; } }
+/* the 2 minute debate clock (Captain Russell, 2 Dec 2026) */
+.qclock.talk { width: 120px; height: 120px; }
+.qclock.talk b { font-size: 30px; }
+.qclock.talk .arc { stroke: var(--green); }
+.qclock.talk.low .arc { stroke: var(--gold); }
+.qclock.talk.low b { color: var(--gold); }
