@@ -7,10 +7,10 @@
 <title>Join · Storm HQ</title>
 <!-- Short join address for the live class activities (Captain Russell, 29 Nov 2026): captainrussell.github.io/det250/join/
      forwards to the lesson that owns the room code, keeping ?room=. Cyberwarfare room codes start with a digit
-     (Captain Russell, 30 Nov 2026); Financial Readiness codes are all letters. With no code, it asks for one. -->
+     (Captain Russell, 30 Nov 2026), Cadet Hotseat Bracket codes are a letter then a digit (2 Dec 2026); Financial Readiness codes are all letters. With no code, it asks for one. -->
 <script>
 (function () {
-  var where = function (code) { return /^[2-9]/.test(code) ? '../cyberwarfare/join/' : '../financial-readiness/join/'; };
+  var where = function (code) { return /^[2-9]/.test(code) ? '../cyberwarfare/join/' : /^[A-Z][2-9]/.test(code) ? '../hotseat-bracket/join/' : '../financial-readiness/join/'; };
   var m = location.search.match(/[?&]room=([A-Za-z0-9]{4})/);
   if (m) location.replace(where(m[1].toUpperCase()) + location.search + location.hash);
   window.D250JoinWhere = where;
