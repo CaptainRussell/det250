@@ -1,12 +1,12 @@
-/* Storm HQ (Det 250): password boxes show what you type, with a Hide button
-   (Captain Russell, 22 Nov 2026: dots were hard to read). Every password input on a page
-   becomes a plain text box inside .d250-pw-wrap, plus a Show/Hide toggle. Styles are in
-   shared/det250.css. Add data-pw-keep to an input that should stay hidden (the GitHub key).
+/* Storm HQ (Det 250): password boxes start hidden (dots) with a Show button that reveals
+   what was typed (Captain Russell, 2 Dec 2026; from 22 Nov 2026 they started shown). Every
+   password input on a page goes inside .d250-pw-wrap with a Show/Hide toggle, in high-contrast
+   colors from shared/det250.css. The button keeps one width, so toggling never moves anything.
+   Add data-pw-keep to an input that should get no toggle at all (the GitHub key).
    Load with <script src="../shared/pw.js" defer></script>; boxes added later are caught too. */
 (function () {
   function wire(inp) {
     inp.setAttribute("data-pw", "");
-    inp.type = "text";
     inp.spellcheck = false;
     inp.setAttribute("autocapitalize", "off");
     inp.setAttribute("autocorrect", "off");
@@ -18,13 +18,15 @@
     var b = document.createElement("button");
     b.type = "button";
     b.className = "d250-pw-eye";
-    b.textContent = "Hide";
-    b.setAttribute("aria-label", "Hide password");
+    b.textContent = "Show";
+    b.setAttribute("aria-label", "Show password");
+    b.setAttribute("aria-pressed", "false");
     b.addEventListener("click", function () {
       var hide = inp.type === "text";
       inp.type = hide ? "password" : "text";
       b.textContent = hide ? "Show" : "Hide";
       b.setAttribute("aria-label", hide ? "Show password" : "Hide password");
+      b.setAttribute("aria-pressed", hide ? "false" : "true");
       inp.focus();
     });
     wrap.appendChild(b);
