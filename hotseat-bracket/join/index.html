@@ -253,6 +253,7 @@ const deckOpen = () => { try { return ['d250-hs-pass', 'd250-admin-pass', 'd250-
     let h = '';
     // the two cadets in a matchup don't vote on it (Captain Russell, 2 Dec 2026)
     if (q && q.type === 'vote' && S.sit && S.phase !== 'reveal') h += `<div class="wait sit"><div class="big">You're up!</div><p>You're in this matchup, so sit this one out. Your classmates are voting.</p><div class="vs">${q.opts.map((o) => `<img class="px" src="${esc(o.img)}" alt="">`).join('<b>VS</b>')}</div></div>`;
+    else if (q && S.phase === 'talk') h += `<div class="wait sit"><div class="big">Debate time</div><p>${esc(q.prompt)}</p><div class="vs">${q.opts.map((o) => `<img class="px" src="${esc(o.img)}" alt="">`).join('<b>VS</b>')}</div><p style="margin-top:14px">Make your case out loud. Voting opens on your phone in 2 minutes.</p></div>`;
     else if (q && S.phase === 'open' && S.mine == null) h += renderQ(q);
     else if (q && S.phase === 'open') h += `<div class="wait"><div class="big">${q.type === 'vote' ? 'Vote in' : 'Locked in'}</div><p>${esc(S.mineText || '')}</p><p>${q.type === 'vote' ? 'Nobody sees who you picked. Eyes up front.' : 'Eyes up front for the answer.'}</p></div>`;
     else if (q && S.phase === 'locked') h += `<div class="wait"><div class="big">${q.type === 'vote' ? 'Voting is closed' : 'Guesses are locked'}</div><p>${esc(S.mineText || (q.type === 'vote' ? 'You didn\'t get a vote in.' : 'You didn\'t get a guess in.'))}</p><p>Eyes up front.</p></div>`;
