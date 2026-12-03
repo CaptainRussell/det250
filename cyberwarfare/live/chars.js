@@ -59,7 +59,7 @@
   // the scoreboard ladder is the Cyberspace Operator badge (Captain Russell, 30 Nov 2026: a cyber theme). Out of 13,000
   // possible points (13 scored questions, up to 1,000 each), so Master takes nearly every answer right and fast
   // three levels only (Captain Russell, 30 Nov 2026): Basic, Senior and Master Cyberspace Operator, out of 13,000
-  const RANKS = [['Basic', 0, 'basic', 360 / 107], ['Senior', 4000, 'senior', 360 / 151], ['Master', 7000, 'master', 360 / 151]]
+  const RANKS = [['Basic', 0, 'basic', 360 / 107], ['Senior', 5500, 'senior', 360 / 151], ['Master', 10000, 'master', 360 / 151]]
     .map(([rank, at, file, ar]) => ({ rank, at, file: BASE + 'badges/' + file + '.png', ar }));
   const rankOf = (pts) => RANKS.filter((r) => pts >= r.at).pop();
   const short = (id) => { const c = byId[id]; if (!c) return ''; return c.kind === 'guest' ? c.name : c.name.slice(c.name.indexOf(' ') + 1); };
