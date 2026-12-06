@@ -207,7 +207,7 @@ table.ct tbody th{color:var(--faint);font-size:11.5px;letter-spacing:.08em;text-
       <div>
         <h2>Show</h2>
         <div class="seg" id="scope" role="group" aria-label="Which jobs">
-          <button type="button" data-v="rotc" aria-pressed="false">From AFROTC</button>
+          <button type="button" data-v="rotc" aria-pressed="false">Main path</button>
           <button type="button" data-v="" aria-pressed="true">Everything</button>
         </div>
       </div>
@@ -355,7 +355,7 @@ function syncRail(){
 function rotcTag(j){
   if (j.rotc==="nurse") return '<span class="tag">AFROTC nursing</span>';
   if (j.rotc==="later") return '<span class="tag">Later in a career</span>';
-  if (j.rotc==="no") return '<span class="tag">Not from AFROTC</span>';
+  if (j.rotc==="no") return '<span class="tag">Special board or track</span>';
   return "";
 }
 function matches(j){
@@ -435,7 +435,7 @@ function openJob(id, push){
   var picked = S.picks.indexOf(j.id)>=0;
   var sub = [j.code, AREA[j.area].name, j.force==="USSF"?"Space Force":j.force==="Both"?"Air Force and Space Force":"Air Force"].join(" · ");
   var h = '<div class="dh">'+tile(j)+'<div><h2 id="dlgTitle">'+esc(j.name)+'</h2><p class="sub">'+esc(sub)+'</p></div><button type="button" class="x" data-close aria-label="Close">&times;</button></div><div class="db">';
-  if (j.rotc!=="yes") h += '<p class="mine">'+(j.rotc==="nurse"?"Open to AFROTC cadets through the nursing program (BSN).":j.rotc==="later"?"Not a commissioning job: officers are selected for it later in a career.":"Not a job AFROTC cadets commission into. Officers come in through a professional program or direct commission.")+'</p>';
+  if (j.rotc!=="yes") h += '<p class="mine">'+(j.rotc==="nurse"?"Open to AFROTC cadets through the nursing program (BSN).":j.rotc==="later"?"Not a commissioning job: officers are selected for it later in a career.":"You can get here from AFROTC, but it takes a special board or track: usually an educational delay for law, medical, dental or graduate school, then a commission into the career field. Ask cadre early if you are interested.")+'</p>';
   h += '<p class="plain">'+esc(j.plain)+'</p>';
   h += '<div class="facts">'+fact("grad","Degree",degText(j))+fact("shield","Clearance",facts.clearance)+fact("med","Medical",facts.medical)+fact("book","First training",facts.training)+'</div>';
   if (j.tracks && j.tracks.length && j.deg!=="tracks") {
@@ -520,7 +520,7 @@ function openCompare(){
     ["Clearance", function(j){ return (j.facts||{}).clearance || "Not listed"; }],
     ["Medical", function(j){ return (j.facts||{}).medical || "Not listed"; }],
     ["First training", function(j){ return (j.facts||{}).training || "Not listed"; }],
-    ["From AFROTC", function(j){ return {yes:"Yes", nurse:"Through the nursing program", later:"Later in a career", no:"No"}[j.rotc]; }]
+    ["From AFROTC", function(j){ return {yes:"Yes", nurse:"Through the nursing program", later:"Later in a career", no:"Special board or track"}[j.rotc]; }]
   ];
   var h = '<div class="dh"><div><h2 id="cmpTitle">My picks</h2><p class="sub">'+(S.major?"Major: "+esc(majorName(S.major))+" · ":"")+'from the AFOCD, 31 Oct 2026</p></div><button type="button" class="x" data-close aria-label="Close">&times;</button></div>';
   h += '<div class="cmpwrap"><table class="ct"><thead><tr><th></th>'+js.map(function(j){

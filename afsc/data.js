@@ -10,7 +10,7 @@
      rotc    "yes" = a job AFROTC cadets compete for at classification
              "nurse" = through the AFROTC nursing program (BSN)
              "later" = earned later in a career, not at commissioning
-             "no" = not from AFROTC (direct commission, HPSP, law school ...)
+             "no" = from AFROTC only through a special board or track (educational delay for law, medical or graduate school)
      badge   file in documents/storm-standard/art/ (badge-<name>.webp), or
      icon    a drawn icon (ICONS in index.html) when there is no badge
      blurb   one line on the card (44 characters or fewer)
@@ -288,7 +288,7 @@ var JOBS = [
  afocd:["13A"], deg:NONE,
  degNote:"A degree in engineering, physical science, life science or math is mandatory."},
 
-/* ---------------- Medical (mostly not from AFROTC) ---------------- */
+/* ---------------- Medical (mostly special boards or tracks) ---------------- */
 {id:"nurse", code:"46X", name:"Nurse", area:"med", force:"USAF", rotc:"nurse", badge:"badges/nurse.webp",
  blurb:"Care for patients in clinics and in flight.",
  plain:"Nurse Corps officers provide nursing care in Air Force medical facilities and in flight. AFROTC nursing cadets earn a BSN and commission as clinical nurses (46N).",
