@@ -213,10 +213,6 @@ table.ct tbody th{color:var(--faint);font-size:11.5px;letter-spacing:.08em;text-
         <h2>Career field size</h2>
         <div class="chips" id="f-size"></div>
       </div>
-      <div>
-        <h2>AFROTC slots a year</h2>
-        <div class="chips" id="f-slots"></div>
-      </div>
       </div>
       <div>
         <h2>My picks</h2>
@@ -254,12 +250,10 @@ var BASES = window.AFSC_BASES || {}, SIZE = window.AFSC_SIZE || {}, ADSC = windo
 /* extra filters: clearance, commitment, career field size */
 function clrB(j){ return /Top Secret/.test(clr(j)) ? "ts" : "s"; }
 function adsc(j){ return ADSC[j.id] || ["4","4 years after you commission"]; }
-function slotB(j){ var z = SLOTS[j.id]; if (!z) return ""; return !z[0] ? "board" : z[0]>=100 ? "many" : z[0]>=30 ? "some" : "few"; }
 function sizeB(j){ var z = SIZE[j.id]; if (!z) return ""; if (z[2]) return z[2]; return z[0]>=1500 ? "large" : z[0]>=500 ? "medium" : "small"; }
 var XF = [
   {id:"clr", el:"f-clr", of:clrB, opts:[["ts","Top Secret (T5)"],["s","Secret (T3)"]]},
   {id:"adsc", el:"f-adsc", of:function(j){ return adsc(j)[0]; }, opts:[["4","4 years"],["6","6 years"],["10","10 years"],["var","Varies"]]},
-  {id:"slots", el:"f-slots", of:slotB, opts:[["many","Many (100+)"],["some","Some (30 to 99)"],["few","Few (under 30)"],["board","Separate board"]]},
   {id:"size", el:"f-size", of:sizeB, opts:[["large","Large (1,500+)"],["medium","Medium (500 to 1,499)"],["small","Small (under 500)"]]}
 ];
 var KEY = "d250-afsc-explorer-v1";
@@ -296,10 +290,10 @@ function tile(j){
 }
 
 /* ---------- state ---------- */
-var S = {q:"", major:"", areas:[], clr:[], adsc:[], size:[], slots:[], picks:[]};
-try { var sv = JSON.parse(localStorage.getItem(KEY)||"{}"); ["major","areas","clr","adsc","size","slots","picks"].forEach(function(k){ if (sv[k]!=null) S[k]=sv[k]; }); } catch(e){}
+var S = {q:"", major:"", areas:[], clr:[], adsc:[], size:[], picks:[]};
+try { var sv = JSON.parse(localStorage.getItem(KEY)||"{}"); ["major","areas","clr","adsc","size","picks"].forEach(function(k){ if (sv[k]!=null) S[k]=sv[k]; }); } catch(e){}
 S.picks = S.picks.filter(function(id){ return JOBS.some(function(j){return j.id===id;}); });
-function save(){ try { localStorage.setItem(KEY, JSON.stringify({major:S.major, areas:S.areas, clr:S.clr, adsc:S.adsc, size:S.size, slots:S.slots, picks:S.picks})); } catch(e){} }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({major:S.major, areas:S.areas, clr:S.clr, adsc:S.adsc, size:S.size, picks:S.picks})); } catch(e){} }
 
 /* ---------- degree matching ---------- */
 function norm(c){ // "14.0201" -> "140201", "9.01" -> "0901", "14" -> "14"
@@ -618,7 +612,7 @@ resetBtn.addEventListener("click", function(){
     return;
   }
   clearTimeout(armT); resetBtn.classList.remove("armed"); resetBtn.textContent = "Reset Everything";
-  S = {q:"", major:"", areas:[], clr:[], adsc:[], size:[], slots:[], picks:[]}; save(); render();
+  S = {q:"", major:"", areas:[], clr:[], adsc:[], size:[], picks:[]}; save(); render();
 });
 window.addEventListener("hashchange", function(){ var id = location.hash.slice(1); if (id) openJob(id, false); });
 
