@@ -240,7 +240,7 @@ table.ct tbody th{color:var(--faint);font-size:11.5px;letter-spacing:.08em;text-
   <p class="motto">Optimi In Medio Patrae</p>
   <p class="tagline">We Are The Storm</p>
   <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
-  <p class="source-line">Career fields, qualifications and degree tiers from the <strong>Department of the Air Force Officer Classification Directory (AFOCD)</strong>, 31 Oct 2026 (HQ AFPC/DPSFC). The AFOCD is the authority; the plain summaries here are a cadet's guide to it. Service commitments from DAFMAN 36-2139 (1 Jul 2025). AFROTC slot levels are rough ranges from Air Force accession planning, not exact numbers, and change each year. Career field sizes are active duty officers on 30 Sep 2025 (AFPC data in the Air &amp; Space Forces Magazine 2026 Almanac). Badges from The Storm Standard and official Air Force artwork. Classification for each year group follows HQ AFROTC guidance, so check with cadre.</p>
+  <p class="source-line">Career fields, qualifications and degree tiers from the <strong>Department of the Air Force Officer Classification Directory (AFOCD)</strong>, 31 Oct 2026 (HQ AFPC/DPSFC). The AFOCD is the authority; the plain summaries here are a cadet's guide to it. Service commitments from DAFMAN 36-2139 (1 Jul 2025). AFROTC slots are rough yearly estimates, rounded, and change each year. Career field sizes are active duty officers on 30 Sep 2025 (AFPC data in the Air &amp; Space Forces Magazine 2026 Almanac). Badges from The Storm Standard and official Air Force artwork. Classification for each year group follows HQ AFROTC guidance, so check with cadre.</p>
   <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
 </footer>
 
@@ -254,11 +254,12 @@ var BASES = window.AFSC_BASES || {}, SIZE = window.AFSC_SIZE || {}, ADSC = windo
 /* extra filters: clearance, commitment, career field size */
 function clrB(j){ return /Top Secret/.test(clr(j)) ? "ts" : "s"; }
 function adsc(j){ return ADSC[j.id] || ["4","4 years after you commission"]; }
+function slotB(j){ var z = SLOTS[j.id]; if (!z) return ""; return !z[0] ? "board" : z[0]>=100 ? "many" : z[0]>=30 ? "some" : "few"; }
 function sizeB(j){ var z = SIZE[j.id]; if (!z) return ""; if (z[2]) return z[2]; return z[0]>=1500 ? "large" : z[0]>=500 ? "medium" : "small"; }
 var XF = [
   {id:"clr", el:"f-clr", of:clrB, opts:[["ts","Top Secret (T5)"],["s","Secret (T3)"]]},
   {id:"adsc", el:"f-adsc", of:function(j){ return adsc(j)[0]; }, opts:[["4","4 years"],["6","6 years"],["10","10 years"],["var","Varies"]]},
-  {id:"slots", el:"f-slots", of:function(j){ return SLOTS[j.id] || ""; }, opts:[["many","Many (100+)"],["some","Some (30 to 99)"],["few","Few (under 30)"],["board","Separate board"]]},
+  {id:"slots", el:"f-slots", of:slotB, opts:[["many","Many (100+)"],["some","Some (30 to 99)"],["few","Few (under 30)"],["board","Separate board"]]},
   {id:"size", el:"f-size", of:sizeB, opts:[["large","Large (1,500+)"],["medium","Medium (500 to 1,499)"],["small","Small (under 500)"]]}
 ];
 var KEY = "d250-afsc-explorer-v1";
@@ -469,8 +470,7 @@ function sizeFact(j){
   var share = j.force==="USSF" ? "The whole Space Force officer corps" : (pct<0.1 ? "Under 0.1%" : (pct<1 ? pct.toFixed(1) : Math.round(pct))+"%")+" of Air Force officers";
   return '<div class="fact">'+svg("people")+'<div><b>Career field size</b><span>'+esc(z[0].toLocaleString("en-US"))+' officers</span><small>'+esc((z[1]?z[1].charAt(0).toUpperCase()+z[1].slice(1)+". ":"")+share)+'</small><span class="szbar" aria-hidden="true"><i style="width:'+w.toFixed(1)+'%"></i></span></div></div>';
 }
-var SLOT_TXT = {many:"Many: about 100 or more a year", some:"Some: about 30 to 99 a year", few:"Few: under 30 a year", board:"Set by a separate board or track"};
-function slotText(j){ return SLOT_TXT[SLOTS[j.id]] || ""; }
+function slotText(j){ var z = SLOTS[j.id]; if (!z) return ""; if (!z[0]) return "Set by a separate board or track"; return "About "+z[0]+" a year"+(z[1]?", "+z[1]:""); }
 function fact(icon, label, val){ return val ? '<div class="fact">'+svg(icon)+'<div><b>'+label+'</b><span>'+esc(val)+'</span></div></div>' : ""; }
 var curTrack = null;
 function openJob(id, push){

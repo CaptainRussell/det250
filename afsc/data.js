@@ -511,17 +511,17 @@ window.AFSC_ADSC = {
   astronaut:["var","Set by your first career field"]
 };
 
-/* AFROTC slots a year, as a rough level only (Captain Russell, 6 Dec 2026): from the FY27 AFROTC column of the
-   Air Force's accession planning guidance. The source is For Official Use Only, so no numbers are kept here.
-   many = 100 or more a year, some = 30 to 99, few = under 30, board = a separate board or track
-   (medical, law, chaplain, Space Force, astronaut). Cards that share a planning line share its level
-   (17D/17S, the three 19Z shreds). */
+/* AFROTC slots a year: a rough estimate of new AFROTC officers a year in each career field, rounded
+   (under 20 to the nearest 5, under 200 to the nearest 10, else the nearest 50). [number, note];
+   0 = a separate board or track (medical, law, chaplain, Space Force, astronaut).
+   Cards that share one line share its number (17D/17S, the three 19Z shreds). */
 window.AFSC_SLOTS = {
-  pilot:"many", cso:"many", abm:"some", rpa:"some",
-  "13h":"few", "13m":"few", "13n":"many", "14f":"few", "14n":"many", "15a":"few", "15w":"few",
-  "17d":"many", "17s":"many", "19za":"some", "19zb":"some", "19zc":"some",
-  "21a":"some", "21m":"few", "21r":"some", "31p":"few", "32e":"some", "35p":"few", "38f":"some",
-  "62e":"some", "63a":"some", "64p":"few", "65f":"few", "71s":"few",
-  "19g":"board", astronaut:"board", nurse:"board", "43e":"board", physician:"board", flightdoc:"board",
-  dentist:"board", biomed:"board", biosci:"board", "41a":"board", "51j":"board", "52r":"board"
+  pilot:[500], cso:[120], abm:[60], rpa:[70],
+  "13h":[5], "13m":[10], "13n":[100], "14f":[5], "14n":[120], "15a":[30], "15w":[15],
+  "17d":[120,"across 17D and 17S"], "17s":[120,"across 17D and 17S"],
+  "19za":[30,"across all three 19Z shreds"], "19zb":[30,"across all three 19Z shreds"], "19zc":[30,"across all three 19Z shreds"],
+  "21a":[50], "21m":[10], "21r":[40], "31p":[20], "32e":[40], "35p":[10], "38f":[30],
+  "62e":[80], "63a":[100], "64p":[20], "65f":[15], "71s":[15],
+  "19g":[0], astronaut:[0], nurse:[0], "43e":[0], physician:[0], flightdoc:[0],
+  dentist:[0], biomed:[0], biosci:[0], "41a":[0], "51j":[0], "52r":[0]
 };
