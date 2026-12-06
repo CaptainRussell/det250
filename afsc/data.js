@@ -26,15 +26,17 @@
      trackDeg  for a card whose shredouts have their own matrix: {track code: deg}
 */
 window.AFSC_AREAS = [
+  /* order on the page and in the filter (Captain Russell, 6 Dec 2026) */
   {id:"rated",   name:"Rated",                    tone:"#1d4ed8"},
   {id:"ops",     name:"Operations",               tone:"#0e7490"},
-  {id:"space",   name:"Space Force",              tone:"#334155"},
-  {id:"log",     name:"Logistics",                tone:"#b45309"},
+  {id:"sw",      name:"Special Warfare",          tone:"#6b5b2e"},
   {id:"support", name:"Support",                  tone:"#2f7d32"},
   {id:"acq",     name:"Acquisition and Finance",  tone:"#5d3f8c"},
-  {id:"osi",     name:"Special Investigations",   tone:"#7f1d1d"},
+  {id:"log",     name:"Logistics",                tone:"#b45309"},
   {id:"med",     name:"Medical",                  tone:"#be123c"},
-  {id:"pro",     name:"Law and Chaplain",         tone:"#475569"}
+  {id:"pro",     name:"Law and Chaplain",         tone:"#475569"},
+  {id:"space",   name:"Space Force",              tone:"#334155"},
+  {id:"osi",     name:"Special Investigations",   tone:"#7f1d1d"}
 ];
 
 (function(){
@@ -155,11 +157,23 @@ var JOBS = [
    {t:1, rate:"85%", req:"Mandatory", cip:["11","14","15.0303","15.1202","29.0207","30.08","30.16","30.3001","52.12","30.7001","27.0103","27.0303","27.0304"], ex:["11.03","11.06","14.0102"], label:"Computer, cyber and information sciences, engineering, MIS, data science, applied math"},
    {t:2, rate:"", req:"Desired", cip:["15.03","15.04","15.08","15.12","15.14","27","40.08","14.37","40.05"], label:"Engineering technologies, math and statistics, physics, chemistry"},
    {t:3, rate:"5%", req:"Permitted", any:true}]}},
-{id:"19z", code:"19Z", name:"Special Warfare", area:"ops", force:"USAF", rotc:"yes", badge:"badges/special-warfare.webp",
- blurb:"Lead special tactics and combat rescue teams.",
- plain:"Special Warfare officers lead Special Tactics, Combat Rescue and Tactical Air Control Party teams on the ground. Selection is a separate assessment of aptitude, physical ability and leadership.",
- facts:{clearance:"Top Secret (T5)", medical:"Special Warfare Airman physical", training:"Selection, then the special warfare pipeline"},
- tracks:[["A","Special Tactics Officer"],["B","Combat Rescue Officer"],["C","Tactical Air Control Party Officer"]],
+/* ---------------- Special Warfare (19Z, one card per shred) ---------------- */
+{id:"19za", code:"19ZXA", name:"Special Tactics Officer", area:"sw", force:"USAF", rotc:"yes", badge:"badges/special-warfare.webp",
+ blurb:"Lead Special Tactics teams: global access, strike and rescue.",
+ plain:"Special Tactics Officers lead small ground teams that open austere airfields and drop zones, control airstrikes and recover personnel, often alongside special operations forces. Selection runs through AFSOC.",
+ facts:{clearance:"Top Secret (T5)", medical:"Special Warfare Airman physical", training:"Special Warfare Assessment and Selection, then the Special Tactics Officer Course"},
+ afocd:["19Z"], deg:NONE,
+ degNote:"No degree requirement. Selection uses aptitude, physical and leadership assessments."},
+{id:"19zb", code:"19ZXB", name:"Tactical Air Control Party Officer", area:"sw", force:"USAF", rotc:"yes", badge:"badges/special-warfare.webp",
+ blurb:"Bring airpower to the ground fight as a TACP leader.",
+ plain:"TACP Officers lead the Airmen who live with Army and joint ground units and call in close air support, integrating joint fires and command and control. Selection runs through ACC.",
+ facts:{clearance:"Top Secret (T5)", medical:"Special Warfare Airman physical", training:"Special Warfare Assessment and Selection, then the TACP Officer Apprentice Course"},
+ afocd:["19Z"], deg:NONE,
+ degNote:"No degree requirement. Selection uses aptitude, physical and leadership assessments."},
+{id:"19zc", code:"19ZXC", name:"Combat Rescue Officer", area:"sw", force:"USAF", rotc:"yes", badge:"badges/special-warfare.webp",
+ blurb:"Lead Guardian Angel teams that recover isolated personnel.",
+ plain:"Combat Rescue Officers lead Guardian Angel teams that locate, recover and bring home isolated personnel, and run combat search and rescue command and control. Training includes combat dive and military freefall. Selection runs through ACC.",
+ facts:{clearance:"Top Secret (T5)", medical:"Special Warfare Airman physical", training:"Special Warfare Assessment and Selection, then the Combat Rescue Officer Course"},
  afocd:["19Z"], deg:NONE,
  degNote:"No degree requirement. Selection uses aptitude, physical and leadership assessments."},
 
@@ -431,7 +445,9 @@ window.AFSC_BASES = {
   "15w":"Keesler AFB, MS (about 10 weeks)",
   "17d":"Keesler AFB, MS",
   "17s":"Keesler AFB, MS",
-  "19z":"Assessment and training at JBSA-Lackland, TX, then the special warfare pipeline",
+  "19za":"Selection at JBSA-Lackland, TX, then the Special Tactics pipeline (Special Tactics Officer Course at Hurlburt Field, FL)",
+  "19zb":"Selection and the TACP Officer Apprentice Course at JBSA-Lackland, TX",
+  "19zc":"Selection at JBSA-Lackland, TX, then the Combat Rescue Officer Course at Kirtland AFB, NM",
   "19g":"Peterson SFB, CO",
   "21a":"Sheppard AFB, TX",
   "21m":"Sheppard AFB, TX",
