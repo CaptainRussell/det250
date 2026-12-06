@@ -145,7 +145,7 @@ var JOBS = [
    {t:1, rate:"70%", req:"Mandatory", cip:["11","14","15.0303","15.1202","29.0207","30.08","30.16","30.3001","52.12","30.7001","27.0103","27.0303","27.0304"], ex:["11.03","11.06","14.0102"], label:"Computer and information sciences, engineering, cyber, MIS, data science, applied math"},
    {t:2, rate:"20%", req:"Desired", cip:["15.03","15.04","15.08","15.12","15.14","27","40.08","14.37","40.05"], label:"Engineering technologies, math and statistics, physics, chemistry"},
    {t:3, rate:"10%", req:"Permitted", any:true}]}},
-{id:"17s", code:"17S", name:"Cyber Effects Operations", area:"ops", force:"Both", rotc:"yes", badge:"cyberspace-operator",
+{id:"17s", code:"17S", name:"Cyber Effects Operations", area:"ops", force:"USAF", rotc:"yes", badge:"cyberspace-operator",
  blurb:"Attack and defend in cyberspace.",
  plain:"Cyber Effects Operations officers run cyberspace weapon systems and command crews in offensive and defensive cyber operations. Award can require a cyber aptitude assessment and a polygraph.",
  facts:{clearance:"Top Secret (T5)", training:"Undergraduate Cyberspace Warfare Training"},
@@ -233,13 +233,13 @@ var JOBS = [
    {t:3, rate:"under 15%", req:"Permitted", any:true}]}},
 
 /* ---------------- Acquisition and Finance ---------------- */
-{id:"62e", code:"62E", name:"Developmental Engineer", area:"acq", force:"Both", rotc:"yes", badge:"acquisition-and-financial-management",
+{id:"62e", code:"62E", name:"Developmental Engineer", area:"acq", force:"USAF", rotc:"yes", badge:"acquisition-and-financial-management",
  blurb:"Design, test and field new weapon systems.",
  plain:"Developmental Engineers plan, design, test and field aircraft, space and weapon systems. Each discipline is its own track with its own degree list.",
  facts:{clearance:"Secret (T3)", training:"Fundamentals of Acquisition Management"},
  tracks:[["A","Aeronautical"],["B","Astronautical"],["C","Computer systems"],["D","Physicist / nuclear"],["E","Electrical / electronic"],["F","Flight test"],["G","Project / general"],["H","Mechanical"],["I","Systems / human factors"],["J","Chemist"],["N","Nuclear"]],
  afocd:["62E"], deg:"tracks"},
-{id:"63a", code:"63A", name:"Acquisition Manager", area:"acq", force:"Both", rotc:"yes", badge:"acquisition-and-financial-management",
+{id:"63a", code:"63A", name:"Acquisition Manager", area:"acq", force:"USAF", rotc:"yes", badge:"acquisition-and-financial-management",
  blurb:"Run the programs that buy new systems.",
  plain:"Acquisition Managers lead programs that develop, buy and sustain systems, balancing cost, schedule and performance across engineers, contracting and finance.",
  facts:{training:"Fundamentals of Acquisition Management"},
@@ -310,7 +310,7 @@ var JOBS = [
  plain:"Air Force physicians practice in every specialty after medical school, usually through the Health Professions Scholarship Program or USUHS. Cadets headed to medical school can ask cadre about a medical school delay.",
  tracks:[["44F","Family medicine"],["44E","Emergency medicine"],["44M","Internal medicine"],["44K","Pediatrics"],["45S","Surgery"],["45B","Orthopaedic surgery"],["45A","Anesthesiology"],["44P","Psychiatry"],["44R","Radiology"],["45G","OB/GYN"]],
  afocd:["44F","44E","44M","44K","45S","45B","45A","44P","44R","45G"], deg:"pro", degNote:"Doctor of Medicine (MD) or Osteopathic Medicine (DO)."},
-{id:"flightdoc", code:"48X", name:"Flight Surgeon", area:"med", force:"Both", rotc:"no", badge:"flight-surgeon",
+{id:"flightdoc", code:"48X", name:"Flight Surgeon", area:"med", force:"USAF", rotc:"no", badge:"flight-surgeon",
  blurb:"Physicians who care for aircrew.",
  plain:"Flight Surgeons are physicians who care for aircrew and their families, fly with units and run aerospace medicine programs.",
  tracks:[["48G","General Medical Officer, flight surgeon"],["48R","Residency trained flight surgeon"],["48A","Aerospace medicine specialist"],["48V","Pilot-physician"]],
@@ -336,11 +336,11 @@ var JOBS = [
  afocd:["41A"], deg:"pro", degNote:"A graduate degree in a listed field (for example business, health administration, public health, data science)."},
 
 /* ---------------- Law and Chaplain ---------------- */
-{id:"51j", code:"51J", name:"Judge Advocate", area:"pro", force:"Both", rotc:"no", badge:"judge-advocate",
+{id:"51j", code:"51J", name:"Judge Advocate", area:"pro", force:"USAF", rotc:"no", badge:"judge-advocate",
  blurb:"Air Force lawyers, after law school.",
  plain:"Judge Advocates are Air Force lawyers: prosecutors, defense counsel and legal advisors to commanders. Cadets can ask cadre about an educational delay for law school or the Funded Legal Education Program later.",
  afocd:["51J"], deg:"pro", degNote:"A law degree (JD) and admission to a state bar."},
-{id:"52r", code:"52R", name:"Chaplain", area:"pro", force:"Both", rotc:"no", badge:"badges/chaplain.webp",
+{id:"52r", code:"52R", name:"Chaplain", area:"pro", force:"USAF", rotc:"no", badge:"badges/chaplain.webp",
  blurb:"Care for the spiritual needs of Airmen.",
  plain:"Chaplains provide religious support and spiritual care, advise commanders on religious matters and protect the free exercise of religion for every Airman and Guardian.",
  afocd:["52R"], deg:"pro", degNote:"A graduate theological degree and endorsement from a religious organization."}
@@ -415,3 +415,45 @@ window.AFSC_MAJORS = [
 ];
 window.AFSC_JOBS = JOBS;
 })();
+
+/* Where each career's first training happens (Captain Russell, 6 Dec 2026: show the base on the pop-out).
+   From AETC, AFIT, Space Force and base public sites, Dec 2026. Bases can move: check with cadre. */
+window.AFSC_BASES = {
+  "pilot":"Initial Flight Training at Pueblo, CO, then pilot training at Columbus AFB, MS; Laughlin AFB, TX; Vance AFB, OK; or Sheppard AFB, TX (ENJJPT)",
+  "cso":"Initial Flight Training at Pueblo, CO, then NAS Pensacola, FL",
+  "abm":"Tyndall AFB, FL",
+  "rpa":"Initial Flight Training at Pueblo, CO, then JBSA-Randolph, TX",
+  "13h":"Wright-Patterson AFB, OH (USAF School of Aerospace Medicine)",
+  "13m":"Keesler AFB, MS",
+  "13n":"Vandenberg SFB, CA",
+  "14f":"Hurlburt Field, FL",
+  "14n":"Goodfellow AFB, TX",
+  "15w":"Keesler AFB, MS (about 10 weeks)",
+  "17d":"Keesler AFB, MS",
+  "17s":"Keesler AFB, MS",
+  "19z":"Assessment and training at JBSA-Lackland, TX, then the special warfare pipeline",
+  "19g":"Peterson SFB, CO",
+  "21a":"Sheppard AFB, TX",
+  "21m":"Sheppard AFB, TX",
+  "21r":"Sheppard AFB, TX",
+  "31p":"JBSA-Lackland, TX",
+  "32e":"Wright-Patterson AFB, OH (AFIT)",
+  "35p":"Fort Meade, MD (Defense Information School)",
+  "38f":"Keesler AFB, MS",
+  "62e":"Wright-Patterson AFB, OH (AFIT)",
+  "63a":"Wright-Patterson AFB, OH (AFIT)",
+  "64p":"Wright-Patterson AFB, OH (AFIT)",
+  "65f":"Keesler AFB, MS",
+  "71s":"Federal Law Enforcement Training Centers, Glynco, GA",
+  "astronaut":"NASA Johnson Space Center, Houston, TX",
+  "nurse":"Commissioned Officer Training at Maxwell AFB, AL, then the Nurse Transition Program at an Air Force hospital",
+  "43e":"Wright-Patterson AFB, OH (USAF School of Aerospace Medicine)",
+  "physician":"Commissioned Officer Training at Maxwell AFB, AL, then residency",
+  "flightdoc":"Wright-Patterson AFB, OH (USAF School of Aerospace Medicine)",
+  "dentist":"Commissioned Officer Training at Maxwell AFB, AL, then your first dental clinic",
+  "biomed":"Commissioned Officer Training at Maxwell AFB, AL",
+  "biosci":"Commissioned Officer Training at Maxwell AFB, AL",
+  "41a":"Commissioned Officer Training at Maxwell AFB, AL",
+  "51j":"Commissioned Officer Training, then the JAG School, both at Maxwell AFB, AL",
+  "52r":"Commissioned Officer Training, then the Chaplain Corps College, both at Maxwell AFB, AL"
+};

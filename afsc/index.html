@@ -45,6 +45,7 @@ button,input,select{font:inherit;color:inherit}
 .rail select{padding-left:10px;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{padding:5px 10px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface-2);font-size:12.5px;font-weight:650;cursor:pointer;line-height:1.3;display:inline-flex;align-items:center;gap:6px}
+.chip .cn{font-size:11px;font-weight:700;opacity:.7}
 .chip .dot{width:8px;height:8px;border-radius:50%;background:var(--tone)}
 .chip[aria-pressed="true"]{background:var(--pick);border-color:var(--pick);color:var(--on-pick)}
 .seg{display:flex;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden}
@@ -69,15 +70,16 @@ button,input,select{font:inherit;color:inherit}
 .sechead{display:flex;align-items:baseline;gap:10px;margin:0 2px 8px}
 .sechead h2{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
 .sechead .ct{font-size:12px;color:var(--faint)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .job{position:relative;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--d250-shadow);color:var(--ink);text-align:left;cursor:pointer;width:100%;
   transition:transform .25s var(--d250-ease),box-shadow .25s var(--d250-ease),border-color .2s,opacity .2s}
 .job:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.32);border-color:var(--tone)}
 .job.dim{opacity:.42}
 .job.dim:hover{opacity:.8}
-.tile{flex:none;width:56px;height:56px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--tone),color-mix(in srgb,var(--tone) 55%,#000));overflow:hidden}
-.tile img{width:50px;height:50px;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
-.tile svg{width:28px;height:28px}
+.tile{flex:none;width:112px;height:78px;border-radius:16px;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 50% 38%,#2c3a52,#141b28 78%);border:1px solid #2f3b50;overflow:hidden}
+.tile img{width:104px;height:70px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.tile svg{width:36px;height:36px}
+@media (max-width:480px){.job .tile{width:88px;height:64px}.job .tile img{width:82px;height:56px}.grid{grid-template-columns:minmax(0,1fr)}}
 .jb{min-width:0;flex:1}
 .jn{display:block;font-size:16px;font-weight:800;line-height:1.25;padding-right:26px}
 .jc{font-size:12px;font-weight:700;color:var(--faint);letter-spacing:.04em}
@@ -103,8 +105,8 @@ dialog[open]{animation:dlgin .16s ease-out}
 dialog::backdrop{background:rgba(6,8,14,.72)}
 @keyframes dlgin{from{opacity:0;transform:translateY(8px) scale(.98)}}
 .dh{display:flex;gap:14px;align-items:center;padding:16px 18px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
-.dh .tile{width:64px;height:64px}
-.dh .tile img{width:58px;height:58px}
+.dh .tile{width:150px;height:100px;border-radius:18px}
+.dh .tile img{width:140px;height:90px}
 .dh h2{margin:0;font-size:21px;line-height:1.2}
 .dh .sub{margin:2px 0 0;font-size:13px;color:var(--soft)}
 .dh .x{margin-left:auto;align-self:flex-start;width:34px;height:34px;border-radius:50%;border:1px solid var(--line-strong);background:var(--surface-2);cursor:pointer;font-size:18px;line-height:1}
@@ -151,7 +153,7 @@ table.ct th,table.ct td{padding:8px 10px;border-bottom:1px solid var(--line);tex
 table.ct thead th{position:sticky;top:0;background:var(--surface)}
 table.ct tbody th{color:var(--faint);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;width:120px}
 .cth{display:flex;gap:8px;align-items:center}
-.cth .tile{width:40px;height:40px;border-radius:10px}.cth .tile img{width:36px;height:36px}.cth .tile svg{width:20px;height:20px}
+.cth .tile{width:72px;height:50px;border-radius:12px}.cth .tile img{width:66px;height:44px}.cth .tile svg{width:20px;height:20px}
 .rm{border:0;background:none;color:var(--faint);cursor:pointer;font-size:12px;text-decoration:underline;padding:0}
 
 @media print{
@@ -196,21 +198,6 @@ table.ct tbody th{color:var(--faint);font-size:11.5px;letter-spacing:.08em;text-
         <h2>Career area</h2>
         <div class="chips" id="areas"></div>
       </div>
-      <div>
-        <h2>Service</h2>
-        <div class="seg" id="force" role="group" aria-label="Service">
-          <button type="button" data-v="" aria-pressed="true">All</button>
-          <button type="button" data-v="USAF" aria-pressed="false">Air Force</button>
-          <button type="button" data-v="USSF" aria-pressed="false">Space Force</button>
-        </div>
-      </div>
-      <div>
-        <h2>Show</h2>
-        <div class="seg" id="scope" role="group" aria-label="Which jobs">
-          <button type="button" data-v="rotc" aria-pressed="false">Main path</button>
-          <button type="button" data-v="" aria-pressed="true">Everything</button>
-        </div>
-      </div>
       </div>
       <div>
         <h2>My picks</h2>
@@ -243,7 +230,10 @@ table.ct tbody th{color:var(--faint);font-size:11.5px;letter-spacing:.08em;text-
 (function(){
 "use strict";
 var JOBS = window.AFSC_JOBS, AREAS = window.AFSC_AREAS, MAJORS = window.AFSC_MAJORS;
-var AREA = {}; AREAS.forEach(function(a){ AREA[a.id] = a; });
+var AREA = {}; AREAS.forEach(function(a){ AREA[a.id] = a; a.n = JOBS.filter(function(j){ return j.area===a.id; }).length; });
+/* career areas, most careers first (ties keep the data order) */
+AREAS = AREAS.map(function(a,i){ return [a,i]; }).sort(function(x,y){ return y[0].n-x[0].n || x[1]-y[1]; }).map(function(x){ return x[0]; });
+var BASES = window.AFSC_BASES || {};
 var KEY = "d250-afsc-explorer-v1";
 var BADGE = "../documents/storm-standard/art/badge-";
 var ICONS = {
@@ -264,6 +254,7 @@ var ICONS = {
   eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   med:'<path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/><path d="M12 9v5M9.5 11.5h5"/>',
   book:'<path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6v16"/>',
+  pin:'<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
   star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
 };
 function svg(name, cls){ return '<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.star)+'</svg>'; }
@@ -275,10 +266,10 @@ function tile(j){
 }
 
 /* ---------- state ---------- */
-var S = {q:"", major:"", areas:[], force:"", scope:"", picks:[]};
-try { var sv = JSON.parse(localStorage.getItem(KEY)||"{}"); ["major","areas","force","scope","picks"].forEach(function(k){ if (sv[k]!=null) S[k]=sv[k]; }); } catch(e){}
+var S = {q:"", major:"", areas:[], picks:[]};
+try { var sv = JSON.parse(localStorage.getItem(KEY)||"{}"); ["major","areas","picks"].forEach(function(k){ if (sv[k]!=null) S[k]=sv[k]; }); } catch(e){}
 S.picks = S.picks.filter(function(id){ return JOBS.some(function(j){return j.id===id;}); });
-function save(){ try { localStorage.setItem(KEY, JSON.stringify({major:S.major, areas:S.areas, force:S.force, scope:S.scope, picks:S.picks})); } catch(e){} }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({major:S.major, areas:S.areas, picks:S.picks})); } catch(e){} }
 
 /* ---------- degree matching ---------- */
 function norm(c){ // "14.0201" -> "140201", "9.01" -> "0901", "14" -> "14"
@@ -312,11 +303,11 @@ function fit(j, cip){
       if (!r.any) fits.push(k);
       if (!best || (best.any && !r.any) || (!r.any && r.t < best.t)) best = r;
     });
-    if (!best) return {kind:"no", label:"Not eligible", tracks:[]};
+    if (!best) return {kind:"no", label:cip==="other"?"Needs a listed major":"Not eligible", tracks:[]};
     return best.any ? {kind:"any", label:"Any degree", tracks:fits} : {kind:"t"+best.t, label:"Tier "+best.t, tracks:fits};
   }
   var r = tierIn(j.deg, cip);
-  if (!r) return {kind:"no", label:"Not eligible"};
+  if (!r) return {kind:"no", label:cip==="other"?"Needs a listed major":"Not eligible"};
   if (r.any) return {kind:"any", label:(j.deg.tiers.length===1?"Any degree":"Any degree (Tier "+r.t+")")};
   return {kind:"t"+r.t, label:"Tier "+r.t};
 }
@@ -327,24 +318,23 @@ var majorSel = document.getElementById("major");
 MAJORS.slice().sort(function(a,b){return a[0].localeCompare(b[0]);}).forEach(function(m){
   var o = document.createElement("option"); o.value = m[1]; o.textContent = m[0]; majorSel.appendChild(o);
 });
+var oth = document.createElement("option"); oth.value = "other"; oth.textContent = "Other (not listed)"; majorSel.appendChild(oth);
 majorSel.value = S.major;
 var areasEl = document.getElementById("areas");
 AREAS.forEach(function(a){
   var b = document.createElement("button");
   b.type = "button"; b.className = "chip"; b.dataset.v = a.id; b.style.setProperty("--tone", a.tone);
-  b.innerHTML = '<span class="dot"></span>'+esc(a.name);
+  b.innerHTML = '<span class="dot"></span>'+esc(a.name)+' <span class="cn">'+a.n+'</span>';
   areasEl.appendChild(b);
 });
 function syncRail(){
   document.getElementById("q").value = S.q;
   majorSel.value = S.major;
   areasEl.querySelectorAll(".chip").forEach(function(b){ b.setAttribute("aria-pressed", S.areas.indexOf(b.dataset.v)>=0 ? "true":"false"); });
-  document.querySelectorAll("#force button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.v===S.force ? "true":"false"); });
-  document.querySelectorAll("#scope button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.v===S.scope ? "true":"false"); });
   var note = document.getElementById("mjnote");
   if (S.major) {
     note.classList.remove("hidden");
-    note.innerHTML = 'Best fit first. <b>Tier 1</b> is the degree each job wants most; faded jobs don\'t take your major.';
+    note.innerHTML = S.major==="other" ? 'Jobs that take <b>any degree</b> come first. Faded jobs want a degree from their list; open one to see which majors count.' : 'Best fit first. <b>Tier 1</b> is the degree each job wants most; faded jobs don\'t take your major.';
   } else note.classList.add("hidden");
   var n = S.picks.length;
   document.getElementById("pickN").textContent = n ? n + (n===1?" job picked":" jobs picked") : "None yet. Tap the star on a job.";
@@ -360,8 +350,6 @@ function rotcTag(j){
 }
 function matches(j){
   if (S.areas.length && S.areas.indexOf(j.area)<0) return false;
-  if (S.force && j.force!==S.force && j.force!=="Both") return false;
-  if (S.scope==="rotc" && j.rotc!=="yes" && j.rotc!=="nurse") return false;
   if (S.q) {
     var hay = (j.name+" "+j.code+" "+j.blurb+" "+j.plain+" "+(j.tracks||[]).map(function(t){return t.join(" ");}).join(" ")+" "+(j.afocd||[]).join(" ")).toLowerCase();
     if (S.q.toLowerCase().split(/\s+/).some(function(w){ return w && hay.indexOf(w)<0; })) return false;
@@ -390,7 +378,7 @@ function render(){
   if (S.major) {
     var withFit = list.map(function(j){ return {j:j, f:fit(j, S.major)}; });
     withFit.sort(function(a,b){ return (RANK[a.f.kind]||8)-(RANK[b.f.kind]||8) || JOBS.indexOf(a.j)-JOBS.indexOf(b.j); });
-    var groups = [["Your best fit",["t1"]],["Also a fit",["t2","t3","t4"]],["Any degree",["any"]],["Not open to your major",["no"]]];
+    var groups = [["Your best fit",["t1"]],["Also a fit",["t2","t3","t4"]],["Any degree",["any"]],[S.major==="other"?"Needs a listed major":"Not open to your major",["no"]]];
     groups.forEach(function(g){
       var items = withFit.filter(function(x){ return g[1].indexOf(x.f.kind)>=0; });
       if (!items.length) return;
@@ -410,7 +398,7 @@ function render(){
 
 /* ---------- pop-out ---------- */
 var dlg = document.getElementById("dlg");
-function majorName(cip){ var m = MAJORS.filter(function(x){return x[1]===cip;})[0]; return m ? m[0] : ""; }
+function majorName(cip){ if (cip==="other") return "Other major"; var m = MAJORS.filter(function(x){return x[1]===cip;})[0]; return m ? m[0] : ""; }
 function degText(j){
   if (j.deg==="none" || j.deg==="pro" || j.deg==="bsn") return j.degNote || (j.deg==="bsn" ? "A BSN from an accredited program." : "");
   if (j.deg==="tracks") return "Depends on the track";
@@ -433,11 +421,12 @@ function openJob(id, push){
   if (!j) return;
   var f = fit(j, S.major), facts = j.facts || {};
   var picked = S.picks.indexOf(j.id)>=0;
-  var sub = [j.code, AREA[j.area].name, j.force==="USSF"?"Space Force":j.force==="Both"?"Air Force and Space Force":"Air Force"].join(" · ");
+  var svc = j.force==="USSF"?"Space Force":"Air Force";
+  var sub = [j.code, AREA[j.area].name].concat(AREA[j.area].name===svc?[]:[svc]).join(" · ");
   var h = '<div class="dh">'+tile(j)+'<div><h2 id="dlgTitle">'+esc(j.name)+'</h2><p class="sub">'+esc(sub)+'</p></div><button type="button" class="x" data-close aria-label="Close">&times;</button></div><div class="db">';
   if (j.rotc!=="yes") h += '<p class="mine">'+(j.rotc==="nurse"?"Open to AFROTC cadets through the nursing program (BSN).":j.rotc==="later"?"Not a commissioning job: officers are selected for it later in a career.":"You can get here from AFROTC, but it takes a special board or track: usually an educational delay for law, medical, dental or graduate school, then a commission into the career field. Ask cadre early if you are interested.")+'</p>';
   h += '<p class="plain">'+esc(j.plain)+'</p>';
-  h += '<div class="facts">'+fact("grad","Degree",degText(j))+fact("shield","Clearance",facts.clearance)+fact("med","Medical",facts.medical)+fact("book","First training",facts.training)+'</div>';
+  h += '<div class="facts">'+fact("grad","Degree",degText(j))+fact("shield","Clearance",facts.clearance)+fact("med","Medical",facts.medical)+fact("book","First training",facts.training)+fact("pin","Where you train",BASES[j.id])+'</div>';
   if (j.tracks && j.tracks.length && j.deg!=="tracks") {
     h += '<h3>'+(j.deg==="tracks"?"Tracks":"Inside this job")+'</h3><div class="tracks">'+j.tracks.map(function(t){
       var fitT = f && f.tracks && f.tracks.indexOf(t[0])>=0;
@@ -459,7 +448,7 @@ function openJob(id, push){
     h += '<p class="dnote" style="margin-top:0">'+esc(j.degNote||"")+'</p>';
   }
   h += '<div class="dfoot"><button type="button" class="btn go" data-pick="'+j.id+'">'+(picked?"Remove from my picks":"Add to my picks")+'</button></div>';
-  h += '<details class="full" id="full"><summary>Full AFOCD text <span class="hint">the official entry'+((j.afocd||[]).length>1?"s":"")+', 31 Oct 2026</span></summary><div class="fulltext" id="fulltext">Loading…</div></details>';
+  h += '<details class="full" id="full"><summary>Full AFOCD text <span class="hint">the official '+((j.afocd||[]).length>1?"entries":"entry")+', 31 Oct 2026</span></summary><div class="fulltext" id="fulltext">Loading…</div></details>';
   h += '</div>';
   dlg.innerHTML = h;
   dlg.dataset.id = j.id;
@@ -513,13 +502,13 @@ function openCompare(){
   if (!js.length) { cmp.close(); return; }
   var rows = [
     ["Area", function(j){ return AREA[j.area].name; }],
-    ["Service", function(j){ return j.force==="USSF"?"Space Force":j.force==="Both"?"Air Force and Space Force":"Air Force"; }],
     ["What you do", function(j){ return j.plain; }],
     ["Your major", function(j){ var f = fit(j, S.major); return f ? f.label : "Pick a major to see"; }],
     ["Degree", degText],
     ["Clearance", function(j){ return (j.facts||{}).clearance || "Not listed"; }],
     ["Medical", function(j){ return (j.facts||{}).medical || "Not listed"; }],
     ["First training", function(j){ return (j.facts||{}).training || "Not listed"; }],
+    ["Where you train", function(j){ return BASES[j.id] || "Not listed"; }],
     ["From AFROTC", function(j){ return {yes:"Yes", nurse:"Through the nursing program", later:"Later in a career", no:"Special board or track"}[j.rotc]; }]
   ];
   var h = '<div class="dh"><div><h2 id="cmpTitle">My picks</h2><p class="sub">'+(S.major?"Major: "+esc(majorName(S.major))+" · ":"")+'from the AFOCD, 31 Oct 2026</p></div><button type="button" class="x" data-close aria-label="Close">&times;</button></div>';
@@ -556,8 +545,6 @@ areasEl.addEventListener("click", function(e){
   if (i>=0) S.areas.splice(i,1); else S.areas.push(b.dataset.v);
   save(); render();
 });
-document.getElementById("force").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; S.force = b.dataset.v; save(); render(); });
-document.getElementById("scope").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; S.scope = b.dataset.v; save(); render(); });
 document.getElementById("cmpBtn").addEventListener("click", openCompare);
 document.getElementById("moreBtn").addEventListener("click", function(){
   var m = document.getElementById("more"), open = m.classList.toggle("open");
@@ -571,7 +558,7 @@ resetBtn.addEventListener("click", function(){
     return;
   }
   clearTimeout(armT); resetBtn.classList.remove("armed"); resetBtn.textContent = "Reset Everything";
-  S = {q:"", major:"", areas:[], force:"", scope:"", picks:[]}; save(); render();
+  S = {q:"", major:"", areas:[], picks:[]}; save(); render();
 });
 window.addEventListener("hashchange", function(){ var id = location.hash.slice(1); if (id) openJob(id, false); });
 
