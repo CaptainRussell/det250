@@ -415,3 +415,45 @@ window.AFSC_MAJORS = [
 ];
 window.AFSC_JOBS = JOBS;
 })();
+
+/* Where each career's first training happens (Captain Russell, 6 Dec 2026: show the base on the pop-out).
+   From AETC, AFIT, Space Force and base public sites, Dec 2026. Bases can move: check with cadre. */
+window.AFSC_BASES = {
+  "pilot":"Initial Flight Training at Pueblo, CO, then pilot training at Columbus AFB, MS; Laughlin AFB, TX; Vance AFB, OK; or Sheppard AFB, TX (ENJJPT)",
+  "cso":"Initial Flight Training at Pueblo, CO, then NAS Pensacola, FL",
+  "abm":"Tyndall AFB, FL",
+  "rpa":"Initial Flight Training at Pueblo, CO, then JBSA-Randolph, TX",
+  "13h":"Wright-Patterson AFB, OH (USAF School of Aerospace Medicine)",
+  "13m":"Keesler AFB, MS",
+  "13n":"Vandenberg SFB, CA",
+  "14f":"Hurlburt Field, FL",
+  "14n":"Goodfellow AFB, TX",
+  "15w":"Keesler AFB, MS",
+  "17d":"Keesler AFB, MS",
+  "17s":"Keesler AFB, MS",
+  "19z":"Assessment and training at JBSA-Lackland, TX, then the special warfare pipeline",
+  "19g":"Peterson SFB, CO",
+  "21a":"Sheppard AFB, TX",
+  "21m":"Sheppard AFB, TX",
+  "21r":"Sheppard AFB, TX",
+  "31p":"JBSA-Lackland, TX",
+  "32e":"Wright-Patterson AFB, OH (AFIT)",
+  "35p":"Fort Meade, MD (Defense Information School)",
+  "38f":"Keesler AFB, MS",
+  "62e":"Wright-Patterson AFB, OH (AFIT)",
+  "63a":"Wright-Patterson AFB, OH (AFIT)",
+  "64p":"Wright-Patterson AFB, OH (AFIT)",
+  "65f":"Keesler AFB, MS",
+  "71s":"Federal Law Enforcement Training Centers, Glynco, GA",
+  "astronaut":"NASA Johnson Space Center, Houston, TX",
+  "nurse":"Commissioned Officer Training at Maxwell AFB, AL, then the Nurse Transition Program at an Air Force hospital",
+  "43e":"Wright-Patterson AFB, OH (USAF School of Aerospace Medicine)",
+  "physician":"Commissioned Officer Training at Maxwell AFB, AL, then residency",
+  "flightdoc":"Wright-Patterson AFB, OH (USAF School of Aerospace Medicine)",
+  "dentist":"Commissioned Officer Training at Maxwell AFB, AL, then your first dental clinic",
+  "biomed":"Commissioned Officer Training at Maxwell AFB, AL",
+  "biosci":"Commissioned Officer Training at Maxwell AFB, AL",
+  "41a":"Commissioned Officer Training at Maxwell AFB, AL",
+  "51j":"Commissioned Officer Training, then the JAG School, both at Maxwell AFB, AL",
+  "52r":"Commissioned Officer Training, then the Chaplain Corps College, both at Maxwell AFB, AL"
+};
