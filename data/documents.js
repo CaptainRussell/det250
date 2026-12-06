@@ -6,6 +6,9 @@
              encrypted documents/restricted/vault.json, not from docs.
              page: the section has its own page (the weekly OPORDs: documents/opords/);
              the main page shows it as one row under the section before it.
+             stack: the section's card sits under the section before it, in the same
+             column (AFROTC Templates under AFROTC publications), so the page keeps
+             four columns on one desktop screen.
    docs:     one card each.
      sec    section id        id     short key; other tools cite documents by it, keep it stable
      num    number line (e.g. "DAFI 36-2903")   title   card title   what   one-line description
@@ -13,12 +16,14 @@
      src    hosted PDF, relative to documents/ (opens in the viewer)
      dl     optional: file the download button gives instead of src
      href   instead of src: a Storm HQ tool or an outside https link (outside links go in "external")
+     download  true: the row downloads href instead of opening it (Word templates, the HAMR audio)
      tool   true for a link to a Storm HQ tool; art: its card picture */
 window.D250_DOCS_DATA = {
 "sections": [
   {"id":"plans","title":"Detachment policy","tone":"#c8102e","locked":true,"sub":"The semester OPLAN, the cadet Policy Packet and the cadre duties roster. These include locations, dates and names, so they open with the detachment password."},
   {"id":"opords","title":"Weekly OPORDs, Fall 2026","tone":"#4a5a36","locked":true,"page":"opords/","sub":"Signed LLAB operations orders, one per week. Same password."},
   {"id":"afrotc","title":"AFROTC publications","tone":"#1f4e9c","sub":"HQ AFROTC publications that govern cadet life. Where they are more specific than the Air Force publication, they win for cadets."},
+  {"id":"templates","title":"AFROTC Templates","tone":"#047857","stack":true,"sub":"Word templates to fill in and download. The bracketed text in each one tells you what goes there."},
   {"id":"fitness","title":"Fitness","tone":"#c2410c","sub":"Everything for the PFRA: the calculator, the forms, the scoring charts and the governing manual."},
   {"id":"external","title":"Air Force e-Publishing","tone":"#0369a1","sub":"Official Department of the Air Force publications and forms. These open the e-Publishing site in a new tab, so you always get the current version."}
 ],
@@ -28,6 +33,9 @@ window.D250_DOCS_DATA = {
   {"sec":"afrotc","id":"afrotci-36-2011v3","icon":"shield","num":"AFROTCI 36-2011, Vol 3","title":"Cadet Operations","what":"The cadet life cycle from first contact to commissioning: fitness, accountability, discipline and detachment awards (Table 15.1). 24 Jun 2026, with AFROTC GM 2026-01 (23 Nov 2026) in front: Field Training is now Field Evaluation, and fitness follows the 2905 Sup GM.","src":"../pfra/references/afrotci-36-2011v3.pdf","art":"art/afrotci-36-2011v3.webp"},
   {"sec":"afrotc","id":"dafi36-2903-afrotcsup","icon":"uniform","num":"DAFI 36-2903 AFROTC Sup","title":"Dress and Personal Appearance (AFROTC)","what":"Cadet uniform wear, insignia and the AFROTC Ribbon Chart (Figure 10.4) with order of precedence. 18 Nov 2021.","src":"../ribbon-rack/references/dafi36-2903-afrotcsup.pdf","art":"art/dafi36-2903-afrotcsup.webp"},
   {"sec":"afrotc","id":"dafman36-2905-afrotcsup","icon":"dumbbell","num":"DAFMAN 36-2905 AFROTC Sup","title":"Physical Fitness Program (AFROTC)","what":"How AFROTC runs cadet fitness assessments. 28 Apr 2023, with AFROTC Guidance Memorandum 2026-01 (30 Oct 2026) at the front, which updates it for the 2026 DAFMAN and wins where they differ.","src":"../pfra/references/dafman-36-2905-afrotcsup.pdf","art":"art/dafman36-2905-afrotcsup.webp"},
+  {"sec":"templates","id":"tpl-ach-award","icon":"medal","num":"Achievement Award","title":"Det 250 certificate, Word","what":"AFROTC Achievement Award certificate for Det 250. Fill in the bracketed text: grade, name, dates, duty title and a citation of 1,350 characters or less. Up to 15% of the corps each term (AFROTCI 36-2011V3, Table 15.1).","href":"templates/det250-achievement-award.docx","download":true,"art":"art/tpl-ach-award.webp"},
+  {"sec":"templates","id":"tpl-com-award","icon":"medal","num":"Commendation Award","title":"Det 250 certificate, Word","what":"AFROTC Commendation Award certificate for Det 250. Fill in the bracketed text: grade, name, dates, duty title and a citation of 1,350 characters or less. Up to 10% of the corps each term (AFROTCI 36-2011V3, Table 15.1).","href":"templates/det250-commendation-award.docx","download":true,"art":"art/tpl-com-award.webp"},
+  {"sec":"templates","id":"tpl-msa-award","icon":"medal","num":"Meritorious Service Award","title":"Det 250 certificate, Word","what":"AFROTC Meritorious Service Award certificate for Det 250. Fill in the bracketed text: grade, name, dates, duty title and a citation of 1,350 characters or less. Up to 5% of the corps each term (AFROTCI 36-2011V3, Table 15.1).","href":"templates/det250-meritorious-service-award.docx","download":true,"art":"art/tpl-msa-award.webp"},
   {"sec":"fitness","id":"pfra-calculator","icon":"calculator","num":"PFRA Calculator","title":"Score your PFRA","what":"Score a PFRA against DAFMAN 36-2905 and the 2026 USAF scoring charts, with goal pace and track marks.","href":"../pfra/","tool":true,"art":"../shared/card-art/pfra.webp"},
   {"sec":"fitness","id":"af-form-4446","icon":"scorecard","num":"AF Form 4446","title":"PFRA Scorecard","what":"The scorecard filled out at every PFRA. Download gives the fillable form.","src":"../pfra/references/af-form-4446-flat.pdf","dl":"../pfra/references/af-form-4446.pdf","art":"art/af-form-4446.webp"},
   {"sec":"fitness","id":"af-form-4446a","icon":"heart","num":"AF Form 4446A","title":"Fitness Screening Questionnaire","what":"The screening questionnaire you complete before a PFRA. Download gives the fillable form.","src":"../pfra/references/af-form-4446a-fsq-flat.pdf","dl":"../pfra/references/af-form-4446a-fsq.pdf","art":"art/af-form-4446a.webp"},
