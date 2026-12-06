@@ -231,8 +231,6 @@ table.ct tbody th{color:var(--faint);font-size:11.5px;letter-spacing:.08em;text-
 "use strict";
 var JOBS = window.AFSC_JOBS, AREAS = window.AFSC_AREAS, MAJORS = window.AFSC_MAJORS;
 var AREA = {}; AREAS.forEach(function(a){ AREA[a.id] = a; a.n = JOBS.filter(function(j){ return j.area===a.id; }).length; });
-/* career areas, most careers first (ties keep the data order) */
-AREAS = AREAS.map(function(a,i){ return [a,i]; }).sort(function(x,y){ return y[0].n-x[0].n || x[1]-y[1]; }).map(function(x){ return x[0]; });
 var BASES = window.AFSC_BASES || {};
 var KEY = "d250-afsc-explorer-v1";
 var BADGE = "../documents/storm-standard/art/badge-";
@@ -565,7 +563,7 @@ resetBtn.addEventListener("click", function(){
 window.addEventListener("hashchange", function(){ var id = location.hash.slice(1); if (id) openJob(id, false); });
 
 render();
-if (location.hash.length > 1) openJob(location.hash.slice(1), false);
+if (location.hash.length > 1) openJob(location.hash.slice(1)==="19z" ? "19za" : location.hash.slice(1), false);
 })();
 </script>
 </body>
