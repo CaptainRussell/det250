@@ -473,3 +473,40 @@ window.AFSC_BASES = {
   "51j":"Commissioned Officer Training, then the JAG School, both at Maxwell AFB, AL",
   "52r":"Commissioned Officer Training, then the Chaplain Corps College, both at Maxwell AFB, AL"
 };
+
+/* Career field size: USAF active duty officers holding the AFSC (all its codes for a family card),
+   30 Sep 2025, from the Air & Space Forces Magazine 2026 USAF & USSF Almanac (AFPC data).
+   19G counts every USSF officer (4,649), since every Guardian officer enters as 19G.
+   [count, note]; the three 19Z shreds share one count, so their size is set by hand. */
+window.AFSC_SIZE = {
+  pilot:[10525,"all 11X pilot codes"], cso:[2604,"all 12X CSO codes"], abm:[1200], rpa:[2278,"all 18X RPA codes"],
+  "13h":[96], "13m":[280], "13n":[1309], "14f":[152], "14n":[3068], "15a":[505], "15w":[407],
+  "17d":[1873,"17D and 17W"], "17s":[737,"17S and 17Y"],
+  "19za":[520,"across all three 19Z shreds","small"], "19zb":[520,"across all three 19Z shreds","small"], "19zc":[520,"across all three 19Z shreds","small"],
+  "19g":[4649,"every Space Force officer"],
+  "21a":[1177], "21m":[302], "21r":[1241], "31p":[603], "32e":[797], "35p":[320], "38f":[1273],
+  "62e":[1540], "63a":[1895], "64p":[772], "65f":[553,"65F and 65W"], "71s":[380], astronaut:[4],
+  nurse:[3095,"all 46X nurse codes"], "43e":[237], physician:[3246,"all 44X and 45X physician codes"], flightdoc:[437,"all 48X codes"],
+  dentist:[828,"all 47X dental codes"], biomed:[1368,"all 42X codes"], biosci:[651,"43B, 43D, 43H, 43P and 43T"], "41a":[979],
+  "51j":[1256], "52r":[601]
+};
+window.AFSC_SIZE_TOTAL = 59681; /* USAF active duty officers in the same table */
+
+/* Active duty service commitment, DAFMAN 36-2139 (1 Jul 2025), Table A2.1 and A2.2.
+   AFROTC commissioning is 4 years (rule 2). Rated commitments start when you earn your wings or rating
+   (para 3.3.2.9): pilot 10 years (rule 10), CSO 6 (rule 11), ABM 6 (rule 12), RPA 6 (rule 13).
+   Special warfare initial training 6 years (rule 24, CRO, ALO/TACP, STO). Law school and medical routes
+   add time (rule 35 educational delay, rule 34 FLEP, Table A2.2 HPSP). [bucket, text] */
+window.AFSC_ADSC = {
+  pilot:["10","10 years after you earn your wings"], cso:["6","6 years after you earn your wings"],
+  abm:["6","6 years after you finish ABM training"], rpa:["6","6 years after you finish RPA training"],
+  "19za":["6","6 years after initial training"], "19zb":["6","6 years after initial training"], "19zc":["6","6 years after initial training"],
+  "51j":["var","Set by your route: an educational delay for law school adds 2 months for each month of delay"],
+  physician:["var","Set by your route: medical school (HPSP or an educational delay) adds years"],
+  flightdoc:["var","Set by your route: medical school (HPSP or an educational delay) adds years"],
+  dentist:["var","Set by your route: dental school (HPSP or an educational delay) adds years"],
+  biomed:["var","Set by your route: graduate school (HPSP or an educational delay) adds years"],
+  biosci:["var","Set by your route: graduate school (HPSP or an educational delay) can add years"],
+  "52r":["var","Set by your route: seminary on an educational delay adds time"],
+  astronaut:["var","Set by your first career field"]
+};
