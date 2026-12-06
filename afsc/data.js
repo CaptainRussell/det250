@@ -72,7 +72,7 @@ var JOBS = [
  degNote:"No degree requirement. A degree in physical sciences, math, administration or management is desirable."},
 
 /* ---------------- Operations ---------------- */
-{id:"13h", code:"13H", name:"Aerospace Physiologist", area:"ops", force:"USAF", rotc:"yes", badge:"officer-aircrew",
+{id:"13h", code:"13H", name:"Aerospace Physiologist", area:"ops", force:"USAF", rotc:"yes", badge:"badges/operations-support.webp",
  blurb:"Keep aircrew safe in the flight environment.",
  plain:"Aerospace Physiologists train aircrew on the effects of altitude, acceleration and spatial disorientation, run altitude chambers and fly as non-rated aircrew. A GPA of 3.0 or higher is required.",
  facts:{clearance:"Top Secret (T5)", medical:"Flying Class III physical", training:"Aerospace Physiology Officer 101"},
