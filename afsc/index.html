@@ -118,6 +118,8 @@ dialog::backdrop{background:rgba(6,8,14,.72)}
 .fact b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
 .fact span{font-size:13.5px;font-weight:650;line-height:1.3}
 .fact small{display:block;font-size:12px;font-weight:500;color:var(--soft);margin-top:2px}
+.fact small.src{font-size:11px;color:var(--faint)}
+.fact small.src a{color:inherit;text-decoration:underline}
 .szbar{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}
 .szbar i{display:block;height:100%;background:var(--d250-gold);border-radius:3px}
 .db h3{margin:14px 0 6px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
@@ -462,7 +464,7 @@ function sizeFact(j){
   var z = SIZE[j.id]; if (!z) return "";
   var pct = z[0]/SIZE_TOTAL*100, w = Math.max(2, Math.min(100, z[0]/SIZE.pilot[0]*100));
   var share = j.force==="USSF" ? "The whole Space Force officer corps" : (pct<0.1 ? "Under 0.1%" : (pct<1 ? pct.toFixed(1) : Math.round(pct))+"%")+" of Air Force officers";
-  return '<div class="fact">'+svg("people")+'<div><b>Career field size</b><span>'+esc(z[0].toLocaleString("en-US"))+' officers</span><small>'+esc((z[1]?z[1].charAt(0).toUpperCase()+z[1].slice(1)+". ":"")+share)+'</small><span class="szbar" aria-hidden="true"><i style="width:'+w.toFixed(1)+'%"></i></span></div></div>';
+  return '<div class="fact">'+svg("people")+'<div><b>Career field size</b><span>'+esc(z[0].toLocaleString("en-US"))+' officers</span><small>'+esc((z[1]?z[1].charAt(0).toUpperCase()+z[1].slice(1)+". ":"")+share)+'</small><small class="src">Active duty, 30 Sep 2025. Source: <a href="https://www.airandspaceforces.com/article/2026-usaf-ussf-almanac-daf-personnel/" target="_blank" rel="noopener">2026 USAF &amp; USSF Almanac</a></small><span class="szbar" aria-hidden="true"><i style="width:'+w.toFixed(1)+'%"></i></span></div></div>';
 }
 function slotText(j){ var z = SLOTS[j.id]; if (!z) return ""; if (!z[0]) return "Set by a separate board or track"; return "About "+z[0]+" a year"+(z[1]?", "+z[1]:""); }
 function fact(icon, label, val){ return val ? '<div class="fact">'+svg(icon)+'<div><b>'+label+'</b><span>'+esc(val)+'</span></div></div>' : ""; }
