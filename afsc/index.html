@@ -234,7 +234,7 @@ table.ct tbody th{color:var(--faint);font-size:11.5px;letter-spacing:.08em;text-
   <p class="motto">Optimi In Medio Patrae</p>
   <p class="tagline">We Are The Storm</p>
   <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
-  <p class="source-line">Career fields, qualifications and degree tiers from the <strong>Department of the Air Force Officer Classification Directory (AFOCD)</strong>, 31 Oct 2026 (HQ AFPC/DPSFC). The AFOCD is the authority; the plain summaries here are a cadet's guide to it. Badges from The Storm Standard. Classification for each year group follows HQ AFROTC guidance, so check with cadre.</p>
+  <p class="source-line">Career fields, qualifications and degree tiers from the <strong>Department of the Air Force Officer Classification Directory (AFOCD)</strong>, 31 Oct 2026 (HQ AFPC/DPSFC). The AFOCD is the authority; the plain summaries here are a cadet's guide to it. Badges from The Storm Standard and official Air Force artwork. Classification for each year group follows HQ AFROTC guidance, so check with cadre.</p>
   <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
 </footer>
 
@@ -269,7 +269,8 @@ var ICONS = {
 function svg(name, cls){ return '<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.star)+'</svg>'; }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
 function tile(j){
-  var inner = j.badge ? '<img src="'+BADGE+j.badge+'.webp" alt="" loading="lazy">' : svg(j.icon);
+  var src = j.badge && (j.badge.indexOf("/")>=0 ? j.badge : BADGE+j.badge+".webp");
+  var inner = src ? '<img src="'+src+'" alt="" loading="lazy">' : svg(j.icon);
   return '<span class="tile" style="--tone:'+AREA[j.area].tone+'" aria-hidden="true">'+inner+'</span>';
 }
 
