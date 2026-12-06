@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>AFSC Explorer · Storm HQ</title>
+<link rel="icon" type="image/png" href="../shared/det250-patch-icon.png">
+<meta name="description" content="Explore Air Force and Space Force officer career fields from the AFOCD: what each job does, the majors that qualify, and the clearance, medical and training each one needs.">
+<link rel="stylesheet" href="../shared/det250.css?v=r2">
+<style>
+:root{
+  --bg:var(--d250-page); --surface:var(--d250-surface); --surface-2:var(--d250-surface-2);
+  --ink:var(--d250-ink); --soft:var(--d250-soft); --faint:var(--d250-faint);
+  --line:var(--d250-line); --line-strong:var(--d250-line-strong);
+  --go:var(--d250-go); --pick:var(--d250-pick); --on-pick:var(--d250-on-pick);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--d250-font);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--d250-gold);outline-offset:2px}
+.hidden{display:none!important}
+.wrap{max-width:var(--d250-wrap,1280px);margin:0 auto;padding:16px 16px 0}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- filter rail ---- */
+.rail{position:sticky;top:calc(var(--d250-bar-h,42px) + 12px);background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--d250-shadow);padding:12px;display:flex;flex-direction:column;gap:12px;max-height:calc(100dvh - var(--d250-bar-h,42px) - 24px);overflow:auto}
+@media (max-width:860px){.rail{position:static;max-height:none}}
+.moreBtn{display:none}
+@media (max-width:860px){
+  .moreBtn{display:flex;align-items:center;gap:6px;justify-content:center;padding:7px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);font-weight:700;font-size:13px;cursor:pointer}
+  .moreBtn::after{content:"▾";transition:transform .2s}
+  .moreBtn[aria-expanded="true"]::after{transform:rotate(180deg)}
+  .more:not(.open){display:none}
+}
+.more{display:flex;flex-direction:column;gap:12px}
+.rail h2{margin:0 0 6px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:800}
+.search{position:relative;display:flex}
+.search svg{position:absolute;left:11px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+.search input,.rail select{width:100%;min-width:0;padding:9px 10px 9px 34px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2)}
+.rail select{padding-left:10px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 10px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface-2);font-size:12.5px;font-weight:650;cursor:pointer;line-height:1.3;display:inline-flex;align-items:center;gap:6px}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--tone)}
+.chip[aria-pressed="true"]{background:var(--pick);border-color:var(--pick);color:var(--on-pick)}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden}
+.seg button{flex:1;padding:6px 4px;border:0;background:var(--surface-2);font-size:12.5px;font-weight:650;cursor:pointer;border-right:1px solid var(--line-strong)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--pick);color:var(--on-pick)}
+.mjnote{margin:6px 0 0;font-size:12px;color:var(--soft);line-height:1.4}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11.5px;color:var(--soft)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.picks{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.picks .n{font-size:13px;color:var(--soft);flex:1;min-width:80px}
+.btn{padding:6px 13px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface-2);font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:inherit}
+.btn.go{background:var(--go);border-color:var(--go);color:var(--d250-on-go)}
+.btn:disabled{opacity:.45;cursor:default}
+.reset-pill{padding:6px 15px;border-radius:999px;border:1px solid var(--d250-cardinal);background:var(--d250-cardinal);color:#fff;font-weight:700;font-size:13px;cursor:pointer;align-self:flex-start}
+.reset-pill.armed{background:transparent;color:var(--d250-cardinal)}
+.count{font-size:12.5px;color:var(--soft)}
+
+/* ---- cards (the hub card look, shared/hub-cards.css sizes) ---- */
+.results{min-width:0}
+.sec{margin-bottom:18px}
+.sechead{display:flex;align-items:baseline;gap:10px;margin:0 2px 8px}
+.sechead h2{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.sechead .ct{font-size:12px;color:var(--faint)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.job{position:relative;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--d250-shadow);color:var(--ink);text-align:left;cursor:pointer;width:100%;
+  transition:transform .25s var(--d250-ease),box-shadow .25s var(--d250-ease),border-color .2s,opacity .2s}
+.job:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.32);border-color:var(--tone)}
+.job.dim{opacity:.42}
+.job.dim:hover{opacity:.8}
+.tile{flex:none;width:56px;height:56px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--tone),color-mix(in srgb,var(--tone) 55%,#000));overflow:hidden}
+.tile img{width:50px;height:50px;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+.tile svg{width:28px;height:28px}
+.jb{min-width:0;flex:1}
+.jn{display:block;font-size:16px;font-weight:800;line-height:1.25;padding-right:26px}
+.jc{font-size:12px;font-weight:700;color:var(--faint);letter-spacing:.04em}
+.jblurb{margin:2px 0 0;color:var(--soft);font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tags:empty{display:none}
+.tag{font-size:11px;font-weight:750;padding:1px 7px;border-radius:999px;border:1px solid var(--line-strong);color:var(--soft);white-space:nowrap}
+.tier{border-color:transparent;color:#fff}
+.tier.t1{background:#1f6f8b}.tier.t2{background:#4b6584}.tier.t3,.tier.t4{background:#5d6470}
+.tier.any{background:transparent;border-color:var(--line-strong);color:var(--soft)}
+.tier.no{background:transparent;border-color:var(--line-strong);color:var(--faint);text-decoration:line-through}
+.tag.ussf{border-color:#64748b;color:var(--ink)}
+.star{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:var(--faint);display:grid;place-items:center;cursor:pointer}
+.star svg{width:18px;height:18px}
+.star[aria-pressed="true"]{color:var(--pick)}
+.star[aria-pressed="true"] svg{fill:currentColor}
+.empty{padding:30px;text-align:center;color:var(--soft);background:var(--surface);border:1px dashed var(--line-strong);border-radius:14px}
+
+/* ---- pop-out ---- */
+dialog.job-dlg,dialog.cmp{padding:0;border:1px solid var(--line-strong);border-radius:16px;background:var(--surface);color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(0,0,0,.55)}
+dialog.cmp{width:min(1100px,calc(100vw - 24px))}
+dialog[open]{animation:dlgin .16s ease-out}
+dialog::backdrop{background:rgba(6,8,14,.72)}
+@keyframes dlgin{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.dh{display:flex;gap:14px;align-items:center;padding:16px 18px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.dh .tile{width:64px;height:64px}
+.dh .tile img{width:58px;height:58px}
+.dh h2{margin:0;font-size:21px;line-height:1.2}
+.dh .sub{margin:2px 0 0;font-size:13px;color:var(--soft)}
+.dh .x{margin-left:auto;align-self:flex-start;width:34px;height:34px;border-radius:50%;border:1px solid var(--line-strong);background:var(--surface-2);cursor:pointer;font-size:18px;line-height:1}
+.db{padding:14px 18px 18px}
+.plain{margin:0 0 12px;font-size:15px}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-bottom:14px}
+.fact{display:flex;gap:9px;align-items:flex-start;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.fact svg{flex:none;width:20px;height:20px;color:var(--d250-gold);margin-top:1px}
+.fact b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.fact span{font-size:13.5px;font-weight:650;line-height:1.3}
+.db h3{margin:14px 0 6px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.tracks{display:flex;flex-wrap:wrap;gap:6px}
+.trk{font-size:13px;padding:4px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+.trk code{font:700 12px/1 var(--d250-font);color:var(--faint);margin-right:5px}
+.trk.fit{border-color:var(--pick)}
+.mine{margin:0 0 8px;padding:8px 10px;border-radius:10px;border:1px solid var(--pick);background:var(--d250-gold-bg);font-size:13.5px}
+.tiers{display:flex;flex-direction:column;gap:6px}
+.trow{display:grid;grid-template-columns:74px minmax(0,1fr);gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.trow.you{border-color:var(--pick);box-shadow:0 0 0 1px var(--pick) inset}
+.trow .tl{font-weight:800;font-size:13px}
+.trow .tl small{display:block;font-weight:600;color:var(--faint);font-size:11px}
+.trow p{margin:0;font-size:13.5px}
+.trow .req{font-size:11.5px;color:var(--soft)}
+.dnote{margin:6px 0 0;font-size:12.5px;color:var(--soft)}
+.tsel{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.dfoot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+details.full{margin-top:14px;border:1px solid var(--line);border-radius:12px}
+details.full>summary{cursor:pointer;padding:10px 12px;font-weight:750;list-style:none;display:flex;align-items:center;gap:8px}
+details.full>summary::-webkit-details-marker{display:none}
+details.full>summary .hint{font-weight:500;color:var(--faint);font-size:12.5px}
+details.full>summary::after{content:"▾";margin-left:auto;color:var(--faint);transition:transform .2s}
+details.full[open]>summary::after{transform:rotate(180deg)}
+.fulltext{padding:0 14px 12px;font-size:13px;color:var(--soft)}
+.fulltext h4{margin:12px 0 4px;color:var(--ink);font-size:14px}
+.fulltext p{margin:0 0 6px}
+.fulltext p.l1{color:var(--ink);font-weight:700;margin-top:10px}
+.fulltext p.l3{padding-left:14px}
+.fulltext p.l4{padding-left:28px}
+
+/* ---- compare ---- */
+.cmpwrap{overflow:auto;padding:0 18px 18px}
+table.ct{border-collapse:separate;border-spacing:0;width:100%;min-width:560px;font-size:13.5px}
+table.ct th,table.ct td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.ct thead th{position:sticky;top:0;background:var(--surface)}
+table.ct tbody th{color:var(--faint);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;width:120px}
+.cth{display:flex;gap:8px;align-items:center}
+.cth .tile{width:40px;height:40px;border-radius:10px}.cth .tile img{width:36px;height:36px}.cth .tile svg{width:20px;height:20px}
+.rm{border:0;background:none;color:var(--faint);cursor:pointer;font-size:12px;text-decoration:underline;padding:0}
+
+@media print{
+  .d250-bar,.rail,.results,.d250-foot{display:none!important}
+  body{background:#fff;color:#000}
+  dialog.cmp{position:static;display:block;border:0;box-shadow:none;width:100%;max-height:none;background:#fff;color:#000}
+  dialog.cmp .dh .x,dialog.cmp .rm,dialog.cmp .dfoot{display:none}
+  table.ct th,table.ct td{border-color:#bbb}
+}
+@media (prefers-reduced-motion:reduce){.job,dialog[open]{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: all tools"><img src="../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>All tools</span><span class="d250-tool"><img src="../shared/card-art/afsc.webp" alt="" width="24" height="24"><span>AFSC Explorer</span></span></a>
+
+<header class="d250-head inbar" style="--tone:#1d4ed8">
+  <div class="d250-head-in">
+    <span class="d250-head-icon art" aria-hidden="true"><img src="../shared/card-art/afsc.webp" alt="" width="56" height="56"></span>
+    <div class="d250-head-text">
+      <p class="d250-eyebrow">Det 250 · Cadet tool</p>
+      <h1>AFSC Explorer</h1>
+      <p class="d250-head-sub">Officer career fields from the AFOCD: what each job does, the majors that qualify, and what it takes.</p>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="layout">
+    <aside class="rail" aria-label="Filters">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="q" type="search" placeholder="Search jobs or codes" aria-label="Search jobs or codes" autocomplete="off">
+      </div>
+      <div>
+        <h2><label for="major">My major</label></h2>
+        <select id="major"><option value="">Pick your major</option></select>
+        <p class="mjnote hidden" id="mjnote"></p>
+      </div>
+      <button type="button" class="moreBtn" id="moreBtn" aria-expanded="false" aria-controls="more">More filters</button>
+      <div class="more" id="more">
+      <div>
+        <h2>Career area</h2>
+        <div class="chips" id="areas"></div>
+      </div>
+      <div>
+        <h2>Service</h2>
+        <div class="seg" id="force" role="group" aria-label="Service">
+          <button type="button" data-v="" aria-pressed="true">All</button>
+          <button type="button" data-v="USAF" aria-pressed="false">Air Force</button>
+          <button type="button" data-v="USSF" aria-pressed="false">Space Force</button>
+        </div>
+      </div>
+      <div>
+        <h2>Show</h2>
+        <div class="seg" id="scope" role="group" aria-label="Which jobs">
+          <button type="button" data-v="rotc" aria-pressed="false">Main path</button>
+          <button type="button" data-v="" aria-pressed="true">Everything</button>
+        </div>
+      </div>
+      </div>
+      <div>
+        <h2>My picks</h2>
+        <div class="picks">
+          <span class="n" id="pickN">None yet. Tap the star on a job.</span>
+          <button type="button" class="btn go" id="cmpBtn" disabled>Compare</button>
+        </div>
+      </div>
+      <button type="button" class="reset-pill" id="reset">Reset Everything</button>
+    </aside>
+
+    <main class="results" id="results" aria-live="polite"></main>
+  </div>
+</div>
+
+<dialog class="job-dlg" id="dlg" aria-labelledby="dlgTitle"></dialog>
+<dialog class="cmp" id="cmp" aria-labelledby="cmpTitle"></dialog>
+
+<footer class="d250-foot">
+  <img class="footer-patch" src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch" width="96" height="100" loading="lazy">
+  <p class="motto">Optimi In Medio Patrae</p>
+  <p class="tagline">We Are The Storm</p>
+  <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
+  <p class="source-line">Career fields, qualifications and degree tiers from the <strong>Department of the Air Force Officer Classification Directory (AFOCD)</strong>, 31 Oct 2026 (HQ AFPC/DPSFC). The AFOCD is the authority; the plain summaries here are a cadet's guide to it. Badges from The Storm Standard and official Air Force artwork. Classification for each year group follows HQ AFROTC guidance, so check with cadre.</p>
+  <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
+</footer>
+
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+var JOBS = window.AFSC_JOBS, AREAS = window.AFSC_AREAS, MAJORS = window.AFSC_MAJORS;
+var AREA = {}; AREAS.forEach(function(a){ AREA[a.id] = a; });
+var KEY = "d250-afsc-explorer-v1";
+var BADGE = "../documents/storm-standard/art/badge-";
+var ICONS = {
+  broadcast:'<path d="M12 12v9M8.5 8.5a5 5 0 0 1 7 0M5.6 5.6a9 9 0 0 1 12.8 0"/><circle cx="12" cy="11" r="1.6"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+  truck:'<path d="M2 6h11v10H2zM13 10h5l3 3v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  search:'<circle cx="10" cy="10" r="6"/><path d="M21 21l-6.5-6.5"/>',
+  cross:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  flask:'<path d="M9 3h6M10 3v6L4 20h16L14 9V3"/><path d="M7 15h10"/>',
+  steth:'<path d="M5 3v6a5 5 0 0 0 10 0V3"/><path d="M10 14v2a5 5 0 0 0 10 0v-3"/><circle cx="20" cy="11" r="2"/>',
+  tooth:'<path d="M7 3c-3 0-4 3-3 6 1 4 1 12 4 12 2 0 2-6 4-6s2 6 4 6c3 0 3-8 4-12 1-3 0-6-3-6-2 0-3 1-5 1S9 3 7 3z"/>',
+  heart:'<path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/>',
+  clipboard:'<path d="M9 3h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M8 11h8M8 15h6"/>',
+  chapel:'<path d="M12 2v6M9 5h6"/><path d="M4 21V12l8-4 8 4v9z"/><path d="M10 21v-5h4v5"/>',
+  grad:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+  shield:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  med:'<path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/><path d="M12 9v5M9.5 11.5h5"/>',
+  book:'<path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6v16"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
+};
+function svg(name, cls){ return '<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.star)+'</svg>'; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+function tile(j){
+  var src = j.badge && (j.badge.indexOf("/")>=0 ? j.badge : BADGE+j.badge+".webp");
+  var inner = src ? '<img src="'+src+'" alt="" loading="lazy">' : svg(j.icon);
+  return '<span class="tile" style="--tone:'+AREA[j.area].tone+'" aria-hidden="true">'+inner+'</span>';
+}
+
+/* ---------- state ---------- */
+var S = {q:"", major:"", areas:[], force:"", scope:"", picks:[]};
+try { var sv = JSON.parse(localStorage.getItem(KEY)||"{}"); ["major","areas","force","scope","picks"].forEach(function(k){ if (sv[k]!=null) S[k]=sv[k]; }); } catch(e){}
+S.picks = S.picks.filter(function(id){ return JOBS.some(function(j){return j.id===id;}); });
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({major:S.major, areas:S.areas, force:S.force, scope:S.scope, picks:S.picks})); } catch(e){} }
+
+/* ---------- degree matching ---------- */
+function norm(c){ // "14.0201" -> "140201", "9.01" -> "0901", "14" -> "14"
+  var p = String(c).split(".");
+  var a = p[0].length===1 ? "0"+p[0] : p[0];
+  return a + (p[1]||"").replace(/X/gi,"");
+}
+function hit(list, code){ return (list||[]).some(function(p){ return code.indexOf(norm(p))===0; }); }
+/* best tier for a major in one matrix: {t, any} or null (not eligible) */
+function tierIn(deg, cip){
+  if (!deg || !deg.tiers) return null;
+  var code = norm(cip), best = null;
+  deg.tiers.forEach(function(tr){
+    if (best) return;
+    if (tr.any) { best = {t:tr.t, any:true}; return; }
+    if (hit(tr.cip, code) && !hit(tr.ex, code)) best = {t:tr.t};
+  });
+  return best;
+}
+/* a job's fit for the picked major: {kind:"t1"|"t2"|"t3"|"t4"|"any"|"no"|"none"|"pro"|"bsn", label, tracks:[codes that fit]} */
+function fit(j, cip){
+  if (!cip) return null;
+  if (j.deg === "none") return {kind:"any", label:"No degree rule"};
+  if (j.deg === "pro") return {kind:"no", label:"Needs a professional degree"};
+  if (j.deg === "bsn") return cip === "51.3801" ? {kind:"t1", label:"Your degree"} : {kind:"no", label:"Needs a BSN"};
+  if (j.deg === "tracks") {
+    var best = null, fits = [];
+    Object.keys(j.trackDeg).forEach(function(k){
+      var r = tierIn(j.trackDeg[k], cip);
+      if (!r) return;
+      if (!r.any) fits.push(k);
+      if (!best || (best.any && !r.any) || (!r.any && r.t < best.t)) best = r;
+    });
+    if (!best) return {kind:"no", label:"Not eligible", tracks:[]};
+    return best.any ? {kind:"any", label:"Any degree", tracks:fits} : {kind:"t"+best.t, label:"Tier "+best.t, tracks:fits};
+  }
+  var r = tierIn(j.deg, cip);
+  if (!r) return {kind:"no", label:"Not eligible"};
+  if (r.any) return {kind:"any", label:(j.deg.tiers.length===1?"Any degree":"Any degree (Tier "+r.t+")")};
+  return {kind:"t"+r.t, label:"Tier "+r.t};
+}
+var RANK = {t1:1, t2:2, t3:3, t4:4, any:5, no:9};
+
+/* ---------- build the rail ---------- */
+var majorSel = document.getElementById("major");
+MAJORS.slice().sort(function(a,b){return a[0].localeCompare(b[0]);}).forEach(function(m){
+  var o = document.createElement("option"); o.value = m[1]; o.textContent = m[0]; majorSel.appendChild(o);
+});
+majorSel.value = S.major;
+var areasEl = document.getElementById("areas");
+AREAS.forEach(function(a){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.dataset.v = a.id; b.style.setProperty("--tone", a.tone);
+  b.innerHTML = '<span class="dot"></span>'+esc(a.name);
+  areasEl.appendChild(b);
+});
+function syncRail(){
+  document.getElementById("q").value = S.q;
+  majorSel.value = S.major;
+  areasEl.querySelectorAll(".chip").forEach(function(b){ b.setAttribute("aria-pressed", S.areas.indexOf(b.dataset.v)>=0 ? "true":"false"); });
+  document.querySelectorAll("#force button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.v===S.force ? "true":"false"); });
+  document.querySelectorAll("#scope button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.v===S.scope ? "true":"false"); });
+  var note = document.getElementById("mjnote");
+  if (S.major) {
+    note.classList.remove("hidden");
+    note.innerHTML = 'Best fit first. <b>Tier 1</b> is the degree each job wants most; faded jobs don\'t take your major.';
+  } else note.classList.add("hidden");
+  var n = S.picks.length;
+  document.getElementById("pickN").textContent = n ? n + (n===1?" job picked":" jobs picked") : "None yet. Tap the star on a job.";
+  document.getElementById("cmpBtn").disabled = !n;
+}
+
+/* ---------- results ---------- */
+function rotcTag(j){
+  if (j.rotc==="nurse") return '<span class="tag">AFROTC nursing</span>';
+  if (j.rotc==="later") return '<span class="tag">Later in a career</span>';
+  if (j.rotc==="no") return '<span class="tag">Special board or track</span>';
+  return "";
+}
+function matches(j){
+  if (S.areas.length && S.areas.indexOf(j.area)<0) return false;
+  if (S.force && j.force!==S.force && j.force!=="Both") return false;
+  if (S.scope==="rotc" && j.rotc!=="yes" && j.rotc!=="nurse") return false;
+  if (S.q) {
+    var hay = (j.name+" "+j.code+" "+j.blurb+" "+j.plain+" "+(j.tracks||[]).map(function(t){return t.join(" ");}).join(" ")+" "+(j.afocd||[]).join(" ")).toLowerCase();
+    if (S.q.toLowerCase().split(/\s+/).some(function(w){ return w && hay.indexOf(w)<0; })) return false;
+  }
+  return true;
+}
+function card(j, f){
+  var picked = S.picks.indexOf(j.id)>=0;
+  var tags = "";
+  if (f) tags += '<span class="tag tier '+f.kind+'">'+esc(f.label)+'</span>';
+  if (j.force==="USSF") tags += '<span class="tag ussf">Space Force</span>';
+  else if (j.force==="Both") tags += '<span class="tag">Air and Space Force</span>';
+  tags += rotcTag(j);
+  return '<div class="job'+(f&&f.kind==="no"?" dim":"")+'" role="button" tabindex="0" data-id="'+j.id+'" style="--tone:'+AREA[j.area].tone+'" aria-label="'+esc(j.name+", "+j.code)+'">'+
+    tile(j)+
+    '<span class="jb"><span class="jn">'+esc(j.name)+' <span class="jc">'+esc(j.code)+'</span></span>'+
+    '<p class="jblurb">'+esc(j.blurb)+'</p><span class="tags">'+tags+'</span></span>'+
+    '<button type="button" class="star" data-star="'+j.id+'" aria-pressed="'+picked+'" aria-label="'+(picked?"Remove from":"Add to")+' my picks">'+svg("star")+'</button></div>';
+}
+function render(){
+  syncRail();
+  var list = JOBS.filter(matches);
+  var el = document.getElementById("results");
+  if (!list.length) { el.innerHTML = '<div class="empty">No job matches those filters.</div>'; return; }
+  var html = "";
+  if (S.major) {
+    var withFit = list.map(function(j){ return {j:j, f:fit(j, S.major)}; });
+    withFit.sort(function(a,b){ return (RANK[a.f.kind]||8)-(RANK[b.f.kind]||8) || JOBS.indexOf(a.j)-JOBS.indexOf(b.j); });
+    var groups = [["Your best fit",["t1"]],["Also a fit",["t2","t3","t4"]],["Any degree",["any"]],["Not open to your major",["no"]]];
+    groups.forEach(function(g){
+      var items = withFit.filter(function(x){ return g[1].indexOf(x.f.kind)>=0; });
+      if (!items.length) return;
+      html += '<section class="sec"><div class="sechead"><h2>'+g[0]+'</h2><span class="ct">'+items.length+'</span></div><div class="grid">'+
+        items.map(function(x){ return card(x.j, x.f); }).join("")+'</div></section>';
+    });
+  } else {
+    AREAS.forEach(function(a){
+      var items = list.filter(function(j){ return j.area===a.id; });
+      if (!items.length) return;
+      html += '<section class="sec"><div class="sechead"><h2>'+esc(a.name)+'</h2><span class="ct">'+items.length+'</span></div><div class="grid">'+
+        items.map(function(j){ return card(j, null); }).join("")+'</div></section>';
+    });
+  }
+  el.innerHTML = html;
+}
+
+/* ---------- pop-out ---------- */
+var dlg = document.getElementById("dlg");
+function majorName(cip){ var m = MAJORS.filter(function(x){return x[1]===cip;})[0]; return m ? m[0] : ""; }
+function degText(j){
+  if (j.deg==="none" || j.deg==="pro" || j.deg==="bsn") return j.degNote || (j.deg==="bsn" ? "A BSN from an accredited program." : "");
+  if (j.deg==="tracks") return "Depends on the track";
+  var t = j.deg.tiers;
+  if (t.length===1 && t[0].any) return "Any degree";
+  return t.some(function(x){return x.any;}) ? "Listed majors first, any degree in the last tier" : "Listed majors only";
+}
+function tiersHtml(deg, cip){
+  var you = cip ? tierIn(deg, cip) : null;
+  return '<div class="tiers">'+deg.tiers.map(function(tr){
+    var mine = you && you.t===tr.t;
+    var what = tr.any ? (tr.label || "Any degree") : tr.label;
+    return '<div class="trow'+(mine?" you":"")+'"><span class="tl">Tier '+tr.t+'<small>'+esc(tr.rate||"")+'</small></span><div><p>'+esc(what)+'</p><span class="req">'+esc(tr.req)+(mine?" · your major":"")+'</span></div></div>';
+  }).join("")+'</div>'+(deg.note?'<p class="dnote">'+esc(deg.note)+'</p>':'');
+}
+function fact(icon, label, val){ return val ? '<div class="fact">'+svg(icon)+'<div><b>'+label+'</b><span>'+esc(val)+'</span></div></div>' : ""; }
+var curTrack = null;
+function openJob(id, push){
+  var j = JOBS.filter(function(x){return x.id===id;})[0];
+  if (!j) return;
+  var f = fit(j, S.major), facts = j.facts || {};
+  var picked = S.picks.indexOf(j.id)>=0;
+  var sub = [j.code, AREA[j.area].name, j.force==="USSF"?"Space Force":j.force==="Both"?"Air Force and Space Force":"Air Force"].join(" · ");
+  var h = '<div class="dh">'+tile(j)+'<div><h2 id="dlgTitle">'+esc(j.name)+'</h2><p class="sub">'+esc(sub)+'</p></div><button type="button" class="x" data-close aria-label="Close">&times;</button></div><div class="db">';
+  if (j.rotc!=="yes") h += '<p class="mine">'+(j.rotc==="nurse"?"Open to AFROTC cadets through the nursing program (BSN).":j.rotc==="later"?"Not a commissioning job: officers are selected for it later in a career.":"You can get here from AFROTC, but it takes a special board or track: usually an educational delay for law, medical, dental or graduate school, then a commission into the career field. Ask cadre early if you are interested.")+'</p>';
+  h += '<p class="plain">'+esc(j.plain)+'</p>';
+  h += '<div class="facts">'+fact("grad","Degree",degText(j))+fact("shield","Clearance",facts.clearance)+fact("med","Medical",facts.medical)+fact("book","First training",facts.training)+'</div>';
+  if (j.tracks && j.tracks.length && j.deg!=="tracks") {
+    h += '<h3>'+(j.deg==="tracks"?"Tracks":"Inside this job")+'</h3><div class="tracks">'+j.tracks.map(function(t){
+      var fitT = f && f.tracks && f.tracks.indexOf(t[0])>=0;
+      return '<span class="trk'+(fitT?" fit":"")+'"><code>'+esc(t[0])+'</code>'+esc(t[1])+'</span>';
+    }).join("")+'</div>';
+  }
+  h += '<h3>Majors that fit</h3>';
+  if (S.major && f) h += '<p class="mine">'+esc(majorName(S.major))+': <b>'+esc(f.label)+'</b>'+(f.tracks&&f.tracks.length?' (tracks '+esc(f.tracks.join(", "))+')':'')+'</p>';
+  if (j.deg==="tracks") {
+    var keys = Object.keys(j.trackDeg);
+    if (!curTrack || keys.indexOf(curTrack)<0) curTrack = (f && f.tracks && f.tracks[0]) || keys[0];
+    h += '<div class="tsel" role="group" aria-label="Track">'+keys.map(function(k){
+      var nm = (j.tracks.filter(function(t){return t[0]===k;})[0]||[k,k])[1];
+      return '<button type="button" class="chip" data-track="'+k+'" aria-pressed="'+(k===curTrack)+'">'+esc(k+" · "+nm)+'</button>';
+    }).join("")+'</div><div id="trackTiers">'+tiersHtml(j.trackDeg[curTrack], S.major)+'</div>';
+  } else if (j.deg && j.deg.tiers) {
+    h += tiersHtml(j.deg, S.major);
+  } else {
+    h += '<p class="dnote" style="margin-top:0">'+esc(j.degNote||"")+'</p>';
+  }
+  h += '<div class="dfoot"><button type="button" class="btn go" data-pick="'+j.id+'">'+(picked?"Remove from my picks":"Add to my picks")+'</button></div>';
+  h += '<details class="full" id="full"><summary>Full AFOCD text <span class="hint">the official entry'+((j.afocd||[]).length>1?"s":"")+', 31 Oct 2026</span></summary><div class="fulltext" id="fulltext">Loading…</div></details>';
+  h += '</div>';
+  dlg.innerHTML = h;
+  dlg.dataset.id = j.id;
+  dlg.querySelector("#full").addEventListener("toggle", function(e){ if (e.target.open) loadFull(j); });
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+  if (push !== false && location.hash !== "#"+j.id) history.replaceState(null, "", "#"+j.id);
+}
+function loadFull(j){
+  var box = document.getElementById("fulltext");
+  function fill(){
+    var C = window.AFOCD.codes;
+    box.innerHTML = (j.afocd||[]).map(function(code){
+      var e = C[code]; if (!e) return "";
+      return '<h4>'+esc(code+" "+e.title)+'</h4>'+e.text.map(function(p){
+        var lv = (p.match(/^(\d\.)+/)||[""])[0].split(".").length-1;
+        return '<p class="l'+Math.min(lv||2,4)+'">'+esc(p)+'</p>';
+      }).join("");
+    }).join("");
+  }
+  if (window.AFOCD) return fill();
+  var s = document.createElement("script"); s.src = "afocd.js";
+  s.onload = fill; s.onerror = function(){ box.textContent = "Couldn't load the AFOCD text. Check your connection and try again."; };
+  document.head.appendChild(s);
+}
+dlg.addEventListener("click", function(e){
+  if (e.target === dlg || e.target.closest("[data-close]")) { dlg.close(); return; }
+  var t = e.target.closest("[data-track]");
+  if (t) {
+    curTrack = t.dataset.track;
+    var j = JOBS.filter(function(x){return x.id===dlg.dataset.id;})[0];
+    dlg.querySelectorAll("[data-track]").forEach(function(b){ b.setAttribute("aria-pressed", b===t?"true":"false"); });
+    document.getElementById("trackTiers").innerHTML = tiersHtml(j.trackDeg[curTrack], S.major);
+    return;
+  }
+  var p = e.target.closest("[data-pick]");
+  if (p) { togglePick(p.dataset.pick); p.textContent = S.picks.indexOf(p.dataset.pick)>=0 ? "Remove from my picks" : "Add to my picks"; }
+});
+dlg.addEventListener("close", function(){ curTrack = null; if (location.hash) history.replaceState(null, "", location.pathname + location.search); });
+
+function togglePick(id){
+  var i = S.picks.indexOf(id);
+  if (i>=0) S.picks.splice(i,1); else S.picks.push(id);
+  save(); render();
+}
+
+/* ---------- compare ---------- */
+var cmp = document.getElementById("cmp");
+function openCompare(){
+  var js = S.picks.map(function(id){ return JOBS.filter(function(x){return x.id===id;})[0]; }).filter(Boolean);
+  if (!js.length) { cmp.close(); return; }
+  var rows = [
+    ["Area", function(j){ return AREA[j.area].name; }],
+    ["Service", function(j){ return j.force==="USSF"?"Space Force":j.force==="Both"?"Air Force and Space Force":"Air Force"; }],
+    ["What you do", function(j){ return j.plain; }],
+    ["Your major", function(j){ var f = fit(j, S.major); return f ? f.label : "Pick a major to see"; }],
+    ["Degree", degText],
+    ["Clearance", function(j){ return (j.facts||{}).clearance || "Not listed"; }],
+    ["Medical", function(j){ return (j.facts||{}).medical || "Not listed"; }],
+    ["First training", function(j){ return (j.facts||{}).training || "Not listed"; }],
+    ["From AFROTC", function(j){ return {yes:"Yes", nurse:"Through the nursing program", later:"Later in a career", no:"Special board or track"}[j.rotc]; }]
+  ];
+  var h = '<div class="dh"><div><h2 id="cmpTitle">My picks</h2><p class="sub">'+(S.major?"Major: "+esc(majorName(S.major))+" · ":"")+'from the AFOCD, 31 Oct 2026</p></div><button type="button" class="x" data-close aria-label="Close">&times;</button></div>';
+  h += '<div class="cmpwrap"><table class="ct"><thead><tr><th></th>'+js.map(function(j){
+    return '<th><div class="cth">'+tile(j)+'<div><b>'+esc(j.name)+'</b><br><span class="jc">'+esc(j.code)+'</span><br><button type="button" class="rm" data-unpick="'+j.id+'">Remove</button></div></div></th>';
+  }).join("")+'</tr></thead><tbody>'+rows.map(function(r){
+    return '<tr><th scope="row">'+r[0]+'</th>'+js.map(function(j){ return '<td>'+esc(r[1](j))+'</td>'; }).join("")+'</tr>';
+  }).join("")+'</tbody></table><div class="dfoot"><button type="button" class="btn go" data-print>Print</button></div></div>';
+  cmp.innerHTML = h;
+  if (!cmp.open) cmp.showModal();
+}
+cmp.addEventListener("click", function(e){
+  if (e.target === cmp || e.target.closest("[data-close]")) { cmp.close(); return; }
+  var u = e.target.closest("[data-unpick]");
+  if (u) { togglePick(u.dataset.unpick); openCompare(); return; }
+  if (e.target.closest("[data-print]")) window.print();
+});
+
+/* ---------- events ---------- */
+document.getElementById("results").addEventListener("click", function(e){
+  var st = e.target.closest("[data-star]");
+  if (st) { e.stopPropagation(); togglePick(st.dataset.star); return; }
+  var c = e.target.closest(".job");
+  if (c) openJob(c.dataset.id);
+});
+document.getElementById("results").addEventListener("keydown", function(e){
+  if ((e.key==="Enter"||e.key===" ") && e.target.classList.contains("job")) { e.preventDefault(); openJob(e.target.dataset.id); }
+});
+document.getElementById("q").addEventListener("input", function(e){ S.q = e.target.value; render(); });
+majorSel.addEventListener("change", function(){ S.major = majorSel.value; save(); render(); });
+areasEl.addEventListener("click", function(e){
+  var b = e.target.closest(".chip"); if (!b) return;
+  var i = S.areas.indexOf(b.dataset.v);
+  if (i>=0) S.areas.splice(i,1); else S.areas.push(b.dataset.v);
+  save(); render();
+});
+document.getElementById("force").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; S.force = b.dataset.v; save(); render(); });
+document.getElementById("scope").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; S.scope = b.dataset.v; save(); render(); });
+document.getElementById("cmpBtn").addEventListener("click", openCompare);
+document.getElementById("moreBtn").addEventListener("click", function(){
+  var m = document.getElementById("more"), open = m.classList.toggle("open");
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+});
+var resetBtn = document.getElementById("reset"), armT;
+resetBtn.addEventListener("click", function(){
+  if (!resetBtn.classList.contains("armed")) {
+    resetBtn.classList.add("armed"); resetBtn.textContent = "Tap again to reset";
+    clearTimeout(armT); armT = setTimeout(function(){ resetBtn.classList.remove("armed"); resetBtn.textContent = "Reset Everything"; }, 3000);
+    return;
+  }
+  clearTimeout(armT); resetBtn.classList.remove("armed"); resetBtn.textContent = "Reset Everything";
+  S = {q:"", major:"", areas:[], force:"", scope:"", picks:[]}; save(); render();
+});
+window.addEventListener("hashchange", function(){ var id = location.hash.slice(1); if (id) openJob(id, false); });
+
+render();
+if (location.hash.length > 1) openJob(location.hash.slice(1), false);
+})();
+</script>
+</body>
+</html>
