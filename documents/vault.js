@@ -42,7 +42,7 @@
     box = el;
     box.classList.add("vault");
     box.innerHTML = `<span class="vi">${LOCK}</span><span class="vt">${what} are locked</span>
-      <form autocomplete="off"><label class="sr" for="vaultPw">Cadet or admin password</label><input id="vaultPw" type="password" placeholder="Cadet or admin password" required autocomplete="current-password"><button class="go" type="submit">Unlock</button></form>
+      <form autocomplete="off"><label class="sr" for="vaultPw">Cadet or cadre password</label><input id="vaultPw" type="password" placeholder="Cadet or cadre password" required autocomplete="current-password"><button class="go" type="submit">Unlock</button></form>
       <button class="relock" type="button">Lock again</button>
       <p class="err" role="alert"></p>`;
     const form = box.querySelector("form"), pw = box.querySelector("input"), go = box.querySelector(".go"), err = box.querySelector(".err");

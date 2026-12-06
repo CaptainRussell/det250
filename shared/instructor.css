@@ -15,7 +15,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 p { margin: 0; }
 [hidden] { display: none !important; }
 
-.wrap { max-width: var(--d250-measure, 1180px); margin: 0 auto; padding: 18px 16px 8px; }
+.wrap { max-width: var(--d250-measure, var(--d250-wrap, 1280px)); margin: 0 auto; padding: 18px 16px 8px; }
 
 /* ---------- panels ---------- */
 .panel {
@@ -48,15 +48,15 @@ p { margin: 0; }
 .btn:hover:not(:disabled) { border-color: var(--d250-gold); }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: .42; cursor: not-allowed; }
-.btn.primary { background: var(--d250-cardinal); border-color: var(--d250-cardinal); color: #fff; }
-.btn.primary:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 6px 16px color-mix(in srgb, var(--d250-cardinal) 35%, transparent); }
+.btn.primary { background: var(--d250-go); border-color: var(--d250-go); color: var(--d250-on-go); }
+.btn.primary:hover:not(:disabled) { border-color: var(--d250-go); filter: brightness(1.1); box-shadow: 0 6px 16px color-mix(in srgb, var(--d250-go) 35%, transparent); }
 .btn.big { font-size: 17px; padding: 13px 22px; border-radius: 11px; font-weight: 800; letter-spacing: .02em; }
 .btn.block { width: 100%; }
 .btn.quiet { background: transparent; }
 .btn.small { padding: 4px 10px; font-size: 12.5px; border-radius: 7px; }
 .btn.danger { color: var(--d250-cardinal); border-color: color-mix(in srgb, var(--d250-cardinal) 55%, var(--d250-line)); background: transparent; }
 .btn.danger.armed { background: var(--d250-cardinal); color: #fff; }
-.btn[aria-pressed="true"] { background: var(--d250-gold-bg); border-color: var(--d250-gold); color: var(--d250-gold); }
+.btn[aria-pressed="true"] { background: var(--d250-pick); border-color: var(--d250-pick); color: var(--d250-on-pick); }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--d250-soft); text-decoration: underline; cursor: pointer; font-size: 13px; }
 .linkbtn:hover { color: var(--d250-ink); }
 
@@ -108,9 +108,9 @@ nav.d250-steps button {
 }
 nav.d250-steps button .n { font-size: 12px; opacity: .8; font-variant-numeric: tabular-nums; }
 nav.d250-steps button:hover { color: var(--d250-ink); border-color: var(--d250-line); }
-nav.d250-steps button[aria-current] { background: var(--d250-cardinal); color: #fff; }
+nav.d250-steps button[aria-current] { background: var(--d250-pick); color: var(--d250-on-pick); }
 nav.d250-steps .live { font-size: 12px; color: var(--d250-gold); font-variant-numeric: tabular-nums; }
-nav.d250-steps button[aria-current] .live { color: #fff; }
+nav.d250-steps button[aria-current] .live { color: var(--d250-on-pick); }
 
 .d250-step { animation: ins-rise .45s var(--d250-ease) both; }
 .d250-step-hd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 14px; }

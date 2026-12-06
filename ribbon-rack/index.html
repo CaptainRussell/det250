@@ -14,17 +14,17 @@
   --ink:var(--d250-ink); --soft:var(--d250-soft); --faint:var(--d250-faint);
   --line:var(--d250-line); --line-strong:var(--d250-line-strong);
   --accent:var(--d250-cardinal); --gold:var(--d250-gold); --tone:#4338ca;
-  --go:#1d7a4c; /* green for the rack options and Print, so Reset Everything is the only red */
+  --go:var(--d250-go); /* green for the rack options and Print, so Reset Everything is the only red */
   color-scheme:light;
 }
-:root[data-theme="dark"]{color-scheme:dark;--go:#238a59}
+:root[data-theme="dark"]{color-scheme:dark}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--d250-font);-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 0}
+.wrap{max-width:var(--d250-wrap,1280px);margin:0 auto;padding:20px 16px 0}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:20px;align-items:start}
 @media (max-width:1120px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,340px)}}
 @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.rackcol{order:-1}}
@@ -146,13 +146,13 @@ dialog.info::backdrop{background:rgba(6,8,14,.72)}
 .ctrls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:12px}
 .seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:var(--surface-2);padding:7px 12px;font-weight:700;font-size:13.5px;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--go);color:#fff}
+.seg button[aria-pressed="true"]{background:var(--d250-pick);color:var(--d250-on-pick)}
 .ctrls .lbl{font-size:13px;color:var(--soft);font-weight:600}
 .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
 .actions .btn{padding:8px 6px;gap:5px;font-size:13px;white-space:nowrap}
 .actions .btn svg{width:15px;height:15px;flex:none}
 .count{font-size:13px;color:var(--soft);margin-top:10px}
-.jump{position:fixed;right:16px;bottom:16px;z-index:50;display:none;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:0;background:var(--d250-cardinal);color:#fff;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer;transition:opacity .14s,transform .14s}
+.jump{position:fixed;right:16px;bottom:16px;z-index:50;display:none;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:0;background:var(--go);color:#fff;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer;transition:opacity .14s,transform .14s}
 .jump.off{opacity:0;transform:translateY(12px);pointer-events:none}
 @media (max-width:900px){.jump{display:inline-flex}.toast{bottom:74px}}
 .warn{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--d250-gold-bg);color:var(--ink);font-size:13px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
@@ -214,7 +214,7 @@ dialog.chart::backdrop{background:rgba(6,8,14,.72)}
 </style>
 </head>
 <body>
-<a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: all tools"><img src="../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>All tools</span><span class="d250-tool"><img src="../shared/card-art/ribbon-rack.webp" alt="" width="24" height="24"><span>AFROTC Ribbon Rack Builder</span></span></a>
+<a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: all tools"><img src="../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>All tools</span><span class="d250-tool"><img src="../shared/card-art/ribbon-rack.webp" alt="" width="24" height="24"><span><span class="d250-pre">AFROTC </span>Ribbon Rack Builder</span></span></a>
 
 <header class="d250-head masthead inbar" style="--tone:#4338ca">
   <div class="d250-head-in">

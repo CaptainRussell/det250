@@ -8,6 +8,7 @@
 <meta name="description" content="Storm HQ: tools built by the Det 250 Operations Flight Commander to support cadet operations at AFROTC Detachment 250, Iowa State University, plus fun classroom activities.">
 <link rel="icon" type="image/png" href="shared/det250-patch-icon.png">
 <link rel="stylesheet" href="shared/det250.css">
+<link rel="stylesheet" href="shared/hub-cards.css">
 <style>
 :root{
   --page:#f4f4f6; --surface:#ffffff; --surface-2:#eeeef1; --ink:#1b1b1d; --soft:#55565c; --faint:#7a7b82;
@@ -39,7 +40,7 @@ html,body{margin:0}
 body{background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;overflow-x:hidden}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.wrap{max-width:1280px;margin:0 auto;padding:0 16px}
+.wrap{max-width:var(--d250-wrap,1280px);margin:0 auto;padding:0 16px}
 
 /* ---------- header: one slim row, patch + "Storm HQ" (Captain Russell, 22 Nov 2026: every card on one desktop screen) ---------- */
 .hero{display:flex;align-items:center;gap:14px;padding:18px 16px 4px}
@@ -48,24 +49,8 @@ a{color:inherit}
 h1{margin:0;font-size:28px;line-height:1.1;letter-spacing:-.01em;animation:up .6s var(--ease) both}
 @keyframes up{from{opacity:0;transform:translateY(10px)}}
 
-/* ---------- tools ---------- */
+/* ---------- tools: the card look is in shared/hub-cards.css ---------- */
 section{margin-top:18px}
-.sechead{display:flex;align-items:baseline;gap:10px;margin:0 2px 10px}
-.sechead h2{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-.tool{position:relative;display:flex;gap:14px;align-items:flex-start;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);text-decoration:none;color:var(--ink);overflow:hidden;
-  transition:transform .28s var(--ease),box-shadow .28s var(--ease),border-color .2s;animation:rise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 70ms + .15s)}
-@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}}
-.tool::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(120deg,transparent 30%,color-mix(in srgb,var(--tone) 12%,transparent) 50%,transparent 70%);transform:translateX(-100%);transition:transform .7s var(--ease);pointer-events:none}
-.tool:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);border-color:var(--tone)}
-.tool:hover::after{transform:translateX(100%)}
-.icon{flex:none;width:56px;height:56px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--tone),color-mix(in srgb,var(--tone) 60%,#000));box-shadow:0 6px 14px color-mix(in srgb,var(--tone) 35%,transparent);transition:transform .35s var(--ease)}
-.tool:hover .icon{transform:rotate(-6deg) scale(1.06)}
-.icon.art{background:none;overflow:hidden}
-.icon.art img{display:block;width:100%;height:100%;border-radius:inherit}
-.body{min-width:0;flex:1}
-.name{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;line-height:1.25}
-.blurb{margin:3px 0 0;color:var(--soft);font-size:13.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .tool{--tone-ink:var(--tone)}
 .lock{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#c8102e;color:#fff;display:inline-flex;align-items:center;gap:5px}
@@ -95,7 +80,7 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
 .signin .keep{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--soft);cursor:pointer}
 .signin .keep input{width:18px;height:18px;accent-color:var(--cardinal)}
 .signin .err{min-height:20px;color:var(--cardinal);font-size:13px;font-weight:600}
-.signin .go{font:inherit;font-weight:800;min-height:46px;border:0;border-radius:10px;background:var(--cardinal);color:#fff;cursor:pointer;transition:filter .2s}
+.signin .go{font:inherit;font-weight:800;min-height:46px;border:0;border-radius:10px;background:var(--d250-go);color:var(--d250-on-go);cursor:pointer;transition:filter .2s}
 .signin .go:hover{filter:brightness(1.08)}
 .signin .go:disabled{opacity:.7;cursor:progress}
 .signin .skip{align-self:center;margin-top:2px;color:var(--soft);font-weight:700}
@@ -155,7 +140,7 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
   <p class="motto">Optimi In Medio Patrae</p>
   <p class="tagline">We Are The Storm</p>
   <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
-  <p class="source-line">Storm HQ is home base for every Det 250 cadet, evaluator and instructor tool. New tools show up here as they're added.</p>
+  <p class="source-line">Storm HQ is home base for every Det 250 cadet and instructor tool. New tools show up here as they're added.</p>
   <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
   <p class="source-line"><a href="admin-hub/">Admin</a></p>
 </footer>

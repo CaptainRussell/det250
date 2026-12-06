@@ -14,15 +14,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ok:#6fd39a}}
 
 /* lock (same look as the Cadre Dashboard lock) */
-.lockwrap{min-height:calc(100vh - 360px);display:grid;place-items:center;padding:32px 0}
-.lock{width:min(400px,100%);background:var(--d250-surface);border:1px solid var(--d250-line);border-radius:18px;padding:28px 24px 24px;text-align:center;box-shadow:0 12px 28px rgba(0,0,0,.18);animation:pop .45s var(--d250-ease) both}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}}
-.lock img{width:84px;height:auto}
-.lock h2{font-size:20px;margin:12px 0 4px}
-.lock p{color:var(--d250-soft);font-size:14px}
-.lock form{margin-top:18px;display:flex;flex-direction:column;gap:10px;text-align:left}
-.lock input{font-size:16px;min-height:46px}
-.lock .btn{min-height:46px}
 .err{min-height:20px;color:var(--d250-cardinal);font-size:13px;font-weight:600}
 .shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
@@ -117,11 +109,11 @@ details.job[open] .caret{transform:rotate(180deg)}
 </header>
 
 <main class="wrap" id="main">
-  <div class="lockwrap" id="lockwrap" hidden>
-    <div class="lock" id="lock">
+  <div class="lockwrap d250-lockwrap" id="lockwrap" hidden>
+    <div class="lock d250-lock" id="lock">
       <img src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch">
       <h2>Admin</h2>
-      <p>Cadre only. Enter the cadre password to continue.</p>
+      <p>Cadre only. Enter the cadre password.</p>
       <form id="f" autocomplete="off">
         <label class="label" for="pw">Cadre password</label>
         <input id="pw" type="password" required autocomplete="current-password">
