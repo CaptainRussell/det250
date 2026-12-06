@@ -2,12 +2,11 @@
 /* chart bar: one thin row (two on phones): chart picker, then the 2027 team picker when the proposed charts are open */
 .chartbar .seg{display:inline-flex;gap:2px;min-width:0;max-width:100%;padding:3px;border-radius:11px}.chartbar .seg::before{display:none}
 .chartbar .seg button{padding:6px 14px;font-size:14px;min-height:34px;border-radius:8px}
-.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);box-shadow:var(--shadow)}
-[data-mode="flip"] .seg button[data-set-mode="flip"][aria-pressed="true"]{background:var(--flip);color:#fff}
+.seg button[aria-pressed="true"],[data-mode="flip"] .seg button[data-set-mode="flip"][aria-pressed="true"]{background:var(--d250-pick);color:var(--d250-on-pick);box-shadow:var(--shadow)}
 .teams{display:inline-flex;gap:4px;align-items:center;min-width:0;padding-left:14px;border-left:1px solid var(--border-strong)}
 .teams button{font:inherit;font-size:13.5px;font-weight:700;padding:5px 12px;min-height:34px;border:1px solid var(--border-strong);border-radius:8px;color:var(--muted);background:transparent;cursor:pointer;white-space:nowrap;transition:color .2s,background .2s}
 .teams button:hover{color:var(--text)}
-.teams button[aria-selected="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.teams button[aria-selected="true"]{background:var(--d250-pick);color:var(--d250-on-pick);border-color:var(--d250-pick)}
 #spring-proposals{margin:18px 0 6px}.proposal-note{color:var(--muted);font-size:13px;margin:4px 0 0}
 @media(max-width:760px){
   .chartbar-in{padding:6px 12px}

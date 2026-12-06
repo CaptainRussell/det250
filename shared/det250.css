@@ -69,6 +69,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])
   .d250-bar .d250-tool img { width: 22px; height: 22px; }
 }
 @media (max-width: 380px) { .d250-bar .d250-tool img { display: none; } }
+/* "AFROTC " before a tool name steps aside on narrow phones so the name itself fits. */
+@media (max-width: 440px) { .d250-bar .d250-tool .d250-pre { display: none; } }
 /* Hub only: the bar is a <div> holding a "Portfolio" back pill (top left, to
    captainrussell.github.io/Portfolio/) and the Storm HQ home link. */
 .d250-bar-hub .d250-home { display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
@@ -104,6 +106,13 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])
   --d250-shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
   --d250-font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --d250-ease: cubic-bezier(.2, .7, .2, 1);
+  /* One meaning per color on every tool (Storm HQ refresh, Dec 2026, Captain
+     Russell): green = the main action (Unlock, Start, Print, Next), gold = the
+     option you picked, red = Reset Everything (and a locked padlock) only.
+     Content is centered at one width on every tool page. */
+  --d250-go: #1d7a4c; --d250-on-go: #fff;
+  --d250-pick: #f1be48; --d250-on-pick: #2a2205;
+  --d250-wrap: 1280px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -111,7 +120,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])
     --d250-ink: #ececee; --d250-soft: #b2b3b8; --d250-faint: #8b8c92;
     --d250-line: #34343c; --d250-line-strong: #46464f;
     --d250-cardinal: #ef4054; --d250-gold: #f1be48; --d250-gold-bg: #2e2611; --d250-blue: #6f9ee8;
-    --d250-shadow: 0 1px 2px rgba(0,0,0,.4);
+    --d250-shadow: 0 1px 2px rgba(0,0,0,.4); --d250-go: #238a59;
   }
 }
 :root[data-theme="dark"] {
@@ -119,7 +128,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])
   --d250-ink: #ececee; --d250-soft: #b2b3b8; --d250-faint: #8b8c92;
   --d250-line: #34343c; --d250-line-strong: #46464f;
   --d250-cardinal: #ef4054; --d250-gold: #f1be48; --d250-gold-bg: #2e2611; --d250-blue: #6f9ee8;
-  --d250-shadow: 0 1px 2px rgba(0,0,0,.4);
+  --d250-shadow: 0 1px 2px rgba(0,0,0,.4); --d250-go: #238a59;
 }
 
 /* ---------- tool header ----------
@@ -146,7 +155,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tone);
 }
 .d250-head-in {
-  max-width: var(--d250-measure, 1040px); margin: 0 auto; padding: 16px;
+  max-width: var(--d250-measure, var(--d250-wrap, 1280px)); margin: 0 auto; padding: 16px;
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
 }
 .d250-head-icon {
@@ -234,3 +243,30 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])
 .d250-pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--d250-soft, #b2b3b8);
   font: 700 12.5px/1 system-ui, sans-serif; padding: 8px 0; border-radius: 7px; cursor: pointer; min-height: 0; width: 48px; text-align: center; }
 .d250-pw-eye:hover, .d250-pw-eye:focus-visible { color: var(--d250-ink, #ececee); background: var(--d250-surface-2, #26262e); outline: none; }
+
+/* ---------- password screen (one look on every locked tool) ----------
+   <div class="d250-lockwrap"><div class="d250-lock">
+     <img src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch">
+     <h2>Tool name</h2><p>Cadre only. Enter the cadre password.</p>
+     <form><label for="pw">Cadre password</label><input id="pw" type="password">
+       <div class="err" role="alert"></div><button type="submit">Unlock</button></form>
+   </div></div>
+   Wording: the title is the tool's name, the line says who it is for, the
+   label names the passwords that open it ("Cadet or cadre password",
+   "Cadre password"), and the button says Unlock in green. */
+.d250-lockwrap { min-height: calc(100vh - 380px); display: grid; place-items: center; padding: 32px 0; }
+.d250-lock { width: min(400px, 100%); margin: 0 auto; background: var(--d250-surface); border: 1px solid var(--d250-line); border-radius: 18px; padding: 28px 24px 24px; text-align: center; box-shadow: 0 12px 28px rgba(0,0,0,.18); animation: d250-lockpop .45s var(--d250-ease) both; }
+@keyframes d250-lockpop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+.d250-lock > img { width: 84px; height: auto; display: block; margin: 0 auto; }
+.d250-lock h2, .d250-lock h1 { font-size: 20px; margin: 12px 0 4px; color: var(--d250-ink); }
+.d250-lock p { color: var(--d250-soft); font-size: 14px; margin: 0; }
+.d250-lock form { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.d250-lock label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--d250-soft); }
+.d250-lock input { width: 100%; font: inherit; font-size: 16px; min-height: 46px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--d250-line-strong); background: var(--d250-page); color: var(--d250-ink); box-sizing: border-box; }
+.d250-lock input:focus-visible { outline: 3px solid var(--d250-gold); outline-offset: 1px; }
+.d250-lock .err { color: var(--d250-cardinal); font-size: 13.5px; font-weight: 600; min-height: 1.2em; }
+.d250-lock .err:empty { min-height: 0; }
+.d250-lock button[type="submit"] { font: inherit; font-weight: 700; min-height: 46px; border: 0; border-radius: 10px; background: var(--d250-go); color: var(--d250-on-go); cursor: pointer; transition: filter .2s; }
+.d250-lock button[type="submit"]:hover:not(:disabled) { filter: brightness(1.1); }
+.d250-lock button[type="submit"]:disabled { opacity: .6; cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .d250-lock { animation: none; } }

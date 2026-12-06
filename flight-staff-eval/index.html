@@ -23,7 +23,7 @@ form{margin-top:18px;display:flex;flex-direction:column;gap:10px;text-align:left
 label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
 input{font:inherit;color:inherit;background:var(--page);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
 input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
-button{font:inherit;font-weight:700;border:0;border-radius:10px;min-height:46px;background:var(--cardinal);color:#fff;cursor:pointer}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;min-height:46px;background:var(--d250-go,#238a59);color:#fff;cursor:pointer}
 button:disabled{opacity:.6;cursor:progress}
 .err{min-height:20px;color:var(--bad);font-size:13px;font-weight:600}
 .shake{animation:shake .4s}
@@ -43,7 +43,7 @@ try { if (sessionStorage.getItem("d250-gmc-pass")) document.documentElement.clas
   <div class="lock" id="lock">
     <img src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch">
     <h1>Flight Staff Evaluation</h1>
-    <p>Evaluator tool. Enter the password to continue.</p>
+    <p>Evaluators only. Enter the Flight Staff or cadre password.</p>
     <form id="f" autocomplete="off">
       <label for="pw">Flight Staff or cadre password</label>
       <input id="pw" type="password" required autofocus autocomplete="current-password">

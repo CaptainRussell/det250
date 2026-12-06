@@ -23,14 +23,7 @@
 #lockbox{display:none}
 [data-page="locked"] #main>:not(#lockbox){display:none!important}
 [data-page="locked"] #chart-seg,[data-page="locked"] .cb-tools{display:none}
-[data-page="locked"] #lockbox{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:420px;margin:56px auto 40px;padding:28px 24px;background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);animation:rise .45s var(--ease) both}
-#lockbox h2{margin:4px 0 0;font-size:20px}
-#lockbox p{margin:0;color:var(--muted)}
-#lockbox form{display:flex;gap:8px;width:100%;margin-top:6px}
-#lockbox input{flex:1;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--surface-2)}
-#lockbox button{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#2f7d32;color:#fff;font-weight:700}
-#lockbox button:disabled{opacity:.6}
-#lockbox .lk-err{color:var(--d250-cardinal);font-weight:600;min-height:1.4em}
+[data-page="locked"] #lockbox{display:block;margin:56px auto 40px}
 
 /* ---------- changed seats and the Summary of Changes ---------- */
 .role-change{margin:0 0 12px!important;padding:8px 10px;border-radius:9px;border:1px solid color-mix(in srgb,var(--d250-gold) 50%,transparent);background:var(--d250-gold-bg);color:var(--text);font-weight:600;font-size:13px;line-height:1.45}
@@ -47,7 +40,7 @@
 .chg-list .chips{gap:5px}.chg-list .chip{min-height:40px;padding:4px 9px}
 .chg-list .chip>span{min-width:0}.chg-list .chip .c2{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
 .chg-list .chip br{display:none}.chg-list .chip .c1{display:block}
-#chart-seg:has(>button:only-child){grid-template-columns:minmax(0,1fr)}
+#chart-seg:has(>button:only-child){display:none}
 @media(max-width:1099px){
   .compact .cadrebtn{display:none}
   .cb-tools{flex-wrap:wrap}
@@ -125,4 +118,24 @@
   .compact.cmdtop #command{margin:0}
   .compact.cmdtop #command .panel{overflow:visible}
   .compact.cmdtop main.wrap{padding-top:12px}
+}
+
+/* Laptops (1100 to 1599 px): the seven directorates share one row, so their cards
+   get smaller photos and let the name and title take two lines instead of cutting
+   them off (Storm HQ refresh, Dec 2026, Captain Russell). */
+@media(min-width:1100px) and (max-width:1599px){
+  .compact .dirs .rcard .face{gap:7px;padding:4px 6px}
+  .compact .dirs .rcard .av,.compact .dir>.rcard .av,.compact .olist .rcard .av{width:42px;height:42px}
+  .compact .dirs .rcard .nm,.compact .dirs .rcard .ttl{white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;line-height:1.2}
+  .compact .dirs .rcard .nm{font-size:13px}
+  .compact .dirs .rcard .ttl{font-size:11px}
+  .compact .olist .rcard .av{width:34px;height:34px}
+  .compact .olist .rcard .face{gap:6px;padding:4px 5px}
+  .compact .olist .rcard .nm{font-size:12.5px}
+  .compact .olist{padding:0 0 0 2px}
+  .compact .olist li{padding:5px 0 0 7px}
+  .compact .olist li::after{width:5px}
+  .compact .dirs .rcard .cls{display:none}   /* the photo ring already shows the AS class */
+  .compact .olist li.lv::before{height:30px}
+  .compact .olist li::after{top:30px}
 }

@@ -57,31 +57,33 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.wrap{max-width:var(--d250-wrap,1280px);margin:0 auto;padding:0 16px}
 /* home page: one card per semester (the hub card look) */
 [data-page="home"] .chartbar,[data-page="home"] #main>:not(#home){display:none!important}
 [data-page="chart"] #home{display:none}
 #home{margin:22px 0 8px}
-.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.term{position:relative;display:flex;gap:16px;align-items:flex-start;padding:18px 18px 16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);text-decoration:none;color:var(--text);transition:transform .28s var(--ease),border-color .2s;animation:rise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 70ms + .1s)}
-.term:hover{transform:translateY(-4px);border-color:#2f7d32}
-.term:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* the home cards match the hub cards (shared/hub-cards.css; Storm HQ refresh, Dec 2026) */
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.term{position:relative;display:flex;gap:14px;align-items:flex-start;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);text-decoration:none;color:var(--text);transition:transform .28s var(--ease),border-color .2s;animation:rise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 70ms + .1s)}
+.term:hover{transform:translateY(-4px);border-color:#2f7d32;box-shadow:0 16px 34px rgba(0,0,0,.35)}
+.term:focus-visible{outline:3px solid var(--d250-gold);outline-offset:2px}
 .ticon{flex:none;width:56px;height:56px;border-radius:14px;overflow:hidden}.ticon img{display:block;width:100%;height:100%}
 /* a semester's WG/CC and WG/CD as its card icon (data/charts.js faces; Captain Russell, 22 Nov 2026) */
 .ticon.faces{position:relative;background:linear-gradient(135deg,#3f9a43,#1f5a22)}.ticon.faces img{position:absolute;width:34px;height:34px;border-radius:50%;border:2px solid #fff;object-fit:cover;background:#1f5a22;box-shadow:0 2px 5px rgba(0,0,0,.35)}.ticon.faces img:first-child{left:3px;top:4px;z-index:1}.ticon.faces img:last-child{right:3px;bottom:4px}
-.tbody{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
-.tname{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;line-height:1.25}
+.tbody{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.tname{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:17px;font-weight:800;line-height:1.25}
 .tnow{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,#3fb871 18%,transparent);color:#2f9a5c}
 :root[data-theme="dark"] .tnow{color:#6fd39a}
-.tblurb{color:var(--muted);font-size:14px}.tcharts{color:var(--muted);font-size:12.5px;font-weight:600}
+.tblurb{color:var(--muted);font-size:13.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#home .bandhead{margin:0 2px 10px}#home .bandhead h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .termname{font-weight:800;font-size:15px;white-space:nowrap}
-@media(max-width:640px){.terms{grid-template-columns:1fr}.term{padding:16px 14px 14px;gap:14px}.ticon{width:48px;height:48px;border-radius:12px}}
+
 
 /* ---------- header ---------- */
-header.top{--d250-measure:1240px}
+header.top{--d250-measure:var(--d250-wrap,1280px)}
 /* thin sticky chart bar under the header: which chart, and (on the proposed charts) which team */
 .chartbar{position:sticky;top:var(--d250-bar-h,42px);z-index:30;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--border)}
-.chartbar-in{max-width:1240px;margin:0 auto;padding:6px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.chartbar-in{max-width:var(--d250-wrap,1280px);margin:0 auto;padding:6px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px 20px;margin:10px 0 6px}
 .toolbar .search{order:2}
 .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
@@ -248,15 +250,13 @@ section.band{margin-top:26px}
 .tracing .flightbtn:not(.wide){opacity:.32}
 .tracing .flightbtn.lit{opacity:1;border-style:solid;border-color:var(--lit);background:var(--accent-weak);box-shadow:var(--shadow-lg)}
 .ftabs{position:relative;display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:520px;margin:20px 0 4px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:12px;padding:4px}
-.ftabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:9px;background:var(--accent);box-shadow:var(--shadow);transition:transform .3s var(--ease)}
-.ftabs[data-tab="poc"]::before{transform:translateX(100%);background:var(--poc)}
+.ftabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:9px;background:var(--d250-pick);box-shadow:var(--shadow);transition:transform .3s var(--ease)}
+.ftabs[data-tab="poc"]::before{transform:translateX(100%)}
 .ftabs button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:transparent;padding:10px 14px;font-size:15px;color:var(--muted);border-radius:9px;min-height:48px;transition:color .2s}
 .ftabs button:hover{color:var(--text)}
 .ftabs button span{font-weight:700;font-size:12px;min-width:24px;padding:1px 7px;border-radius:999px;background:var(--border);color:var(--text)}
-.ftabs button[aria-selected="true"]{color:#fff}
-.ftabs button[aria-selected="true"] span{background:rgba(255,255,255,.25);color:#fff}
-[data-theme="dark"] .ftabs button[aria-selected="true"],[data-theme="dark"] .ftabs button[aria-selected="true"] span{color:var(--bg)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ftabs button[aria-selected="true"],:root:not([data-theme="light"]) .ftabs button[aria-selected="true"] span{color:var(--bg)}}
+.ftabs button[aria-selected="true"]{color:var(--d250-on-pick)}
+.ftabs button[aria-selected="true"] span{background:rgba(0,0,0,.14);color:var(--d250-on-pick)}
 .fpane.swap .gcard{animation:rise .4s var(--ease) both;animation-delay:calc(var(--i,0) * 18ms)}
 .fwchip{border-style:dashed;border-color:color-mix(in srgb,var(--flip) 55%,var(--border));background:var(--flip-weak)}
 .fwchip .c1{color:var(--flip)}
@@ -446,7 +446,7 @@ section.band{margin-top:26px}
   if(t){
     document.title = '250th Cadet Wing, ' + t.name + ' \u00b7 Storm HQ';
     var bar = document.querySelector('.d250-bar'); bar.href = './'; bar.setAttribute('aria-label', '250th Cadet Wing: all semesters');
-    bar.querySelector('.d250-all').lastChild.textContent = '250th Cadet Wing';
+    bar.querySelector('.d250-all').lastChild.textContent = 'All semesters';
   }
 })();
 </script>
@@ -490,8 +490,8 @@ section.band{margin-top:26px}
     <div class="bandhead"><h2 id="h-home">Semesters</h2></div>
     <div class="terms" id="terms"></div>
     <!-- Know Your Wing lives here, not on the hub (Captain Russell, 22 Nov 2026: it is about cadet personnel) -->
-    <div class="bandhead" style="margin-top:26px"><h2 id="h-wing">Know the wing</h2></div>
-    <div class="terms"><a class="term" href="../whos-that-cadet/" style="--i:3"><span class="ticon" aria-hidden="true"><img src="../shared/card-art/whos-that-cadet.webp" alt="" width="56" height="56"></span><span class="tbody"><span class="tname">Know Your Wing</span><span class="tblurb">Learn every face in the wing with flashcard drills, shadow mode and printable cards.</span></span></a></div>
+    <div class="bandhead" style="margin-top:18px"><h2 id="h-wing">Know the wing</h2></div>
+    <div class="terms"><a class="term" href="../whos-that-cadet/" style="--i:3"><span class="ticon" aria-hidden="true"><img src="../shared/card-art/whos-that-cadet.webp" alt="" width="56" height="56"></span><span class="tbody"><span class="tname">Know Your Wing</span><span class="tblurb">Learn every face with flashcard drills.</span></span></a></div>
   </section>
   <script>
   (function(){   // the home page: one card per semester (data/charts.js, edited on the admin Org chart tab)
@@ -506,7 +506,7 @@ section.band{margin-top:26px}
       var names = (t.charts || []).map(function(c){ return c.name; }).filter(function(n){ return n !== t.name; }).join(' \u00b7 ');
       return '<a class="term" href="?term=' + encodeURIComponent(t.id) + '" style="--i:' + i + '">' + icon(t)
         + '<span class="tbody"><span class="tname">' + e(t.name) + (t.id === C.current ? ' <span class="tnow">Current</span>' : '') + (t.lock ? ' <span class="tlock">Cadre only</span>' : '') + '</span>'
-        + '<span class="tblurb">' + e(t.blurb || names) + '</span>' + (t.blurb && names ? '<span class="tcharts">' + e(names) + '</span>' : '') + '</span></a>';
+        + '<span class="tblurb">' + e(t.blurb || names) + '</span></span></a>';
     }).join('') || '<p class="proposal-note">No semesters yet. Add one on the admin Org chart tab.</p>';
     document.addEventListener('DOMContentLoaded', function(){   // names for the face tooltips once data/roster.js (loaded below) is in
       var P = (window.D250_ROSTER || {}).people || {}, nm = function(k){ var p = P[k]; return p ? p[1] + ' ' + p[0] : k; };
@@ -547,12 +547,12 @@ section.band{margin-top:26px}
     <div class="bandhead"><h2 id="h-group">Group Staff</h2><span class="rt">GP/CC reports to the WG/CC · GMC are assigned under each FLT/CC</span></div>
     <div class="panel"><div class="tree" id="tree-group"></div></div>
   </section>
-  <section id="lockbox" aria-labelledby="lk-h">
-    <img src="assets/det250-patch.png" alt="" width="72" height="75">
-    <h2 id="lk-h">Cadre only</h2>
-    <p>Sign in as cadre on the Storm HQ home page, or enter the cadre password.</p>
-    <form autocomplete="off"><label class="sr" for="lk-pw">Cadre password</label><input id="lk-pw" type="password" placeholder="Cadre password" autocomplete="current-password"><button type="submit">Unlock</button></form>
-    <p class="lk-err" role="alert"></p>
+  <section id="lockbox" class="d250-lock" aria-labelledby="lk-h">
+    <img src="assets/det250-patch.png" alt="AFROTC Detachment 250 patch">
+    <h2 id="lk-h">250th Cadet Wing</h2>
+    <p>Cadre only. Enter the cadre password.</p>
+    <form autocomplete="off"><label for="lk-pw">Cadre password</label><input id="lk-pw" type="password" autocomplete="current-password"><button type="submit">Unlock</button></form>
+    <p class="lk-err err" role="alert" style="margin-top:8px"></p>
   </section>
   <section id="spring-proposals" aria-label="Spring 2027 proposed organizational charts"></section>
 </main>
@@ -617,10 +617,11 @@ const ringOf = cls => RINGS[cls] || "rpoc";
 const fullName = h => [h.rank, h.first, h.last].filter(Boolean).join(" ");
 function initials(key){ const p = PEOPLE[key]; return ((p[1] || "")[0] || "") + (p[0][0] || ""); }
 /* photo with an initials fallback when the file is missing */
-function img(key, cls = "", alt = ""){ return `<img class="${cls}" src="${photo(key)}" alt="${esc(alt)}" loading="lazy" decoding="async" data-ini="${esc(initials(key))}" onerror="noPhoto(this)">`; }
+function img(key, cls = "", alt = ""){ return `<img class="${cls}" src="${(PEOPLE[key] || [])[0] === "TBD" ? iniSrc("T") : photo(key)}" alt="${esc(alt)}" loading="lazy" decoding="async" data-ini="${esc(initials(key))}" onerror="noPhoto(this)">`; }
+function iniSrc(ini){ return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='#dfe5ee'/><text x='50' y='50' dy='.35em' text-anchor='middle' font-family='system-ui,Segoe UI,sans-serif' font-size='38' font-weight='700' fill='#4a5565'>${ini}</text></svg>`); }
 function noPhoto(el){
   el.onerror = null;
-  el.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='#dfe5ee'/><text x='50' y='50' dy='.35em' text-anchor='middle' font-family='system-ui,Segoe UI,sans-serif' font-size='38' font-weight='700' fill='#4a5565'>${el.dataset.ini}</text></svg>`);
+  el.src = iniSrc(el.dataset.ini);
 }
 const flipRank = cls => cls === "AS100" ? "C/4C" : "C/3C";
 const photo = key => `photos/${key}.jpg`;

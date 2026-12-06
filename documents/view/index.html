@@ -41,15 +41,6 @@ button,input{font:inherit;color:inherit}
 .pg .n{position:absolute;right:8px;bottom:6px;font-size:11px;font-weight:700;color:#888;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:6px}
 .status{padding:40px 16px;text-align:center;color:var(--d250-soft)}
 
-.lock{width:min(400px,100%);margin:40px auto;background:var(--d250-surface);border:1px solid var(--d250-line);border-radius:18px;padding:26px 22px 22px;text-align:center;box-shadow:var(--d250-shadow)}
-.lock img{width:76px;height:auto}
-.lock h2{font-size:19px;margin:10px 0 4px}
-.lock p{margin:0;color:var(--d250-soft);font-size:14px}
-.lock form{margin-top:16px;display:flex;flex-direction:column;gap:10px;text-align:left}
-.lock label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-soft)}
-.lock input{background:var(--d250-page);border:1px solid var(--d250-line);border-radius:10px;padding:11px 12px;min-height:46px}
-.lock button{font-weight:700;border:0;border-radius:10px;min-height:46px;background:var(--d250-cardinal);color:#fff;cursor:pointer}
-.lock button:disabled{opacity:.6;cursor:progress}
 .err{min-height:20px;color:var(--bad);font-size:13px;font-weight:600}
 .shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
@@ -73,12 +64,12 @@ button,input{font:inherit;color:inherit}
   </div>
 </div>
 <main class="stage">
-  <div class="lock" id="lock" hidden>
+  <div class="lock d250-lock" id="lock" hidden style="margin-top:40px">
     <img src="../../shared/det250-patch.png" alt="AFROTC Detachment 250 patch">
-    <h2>Restricted document</h2>
-    <p>This includes locations and dates. Enter the detachment password to open it.</p>
+    <h2>Documents and Policy</h2>
+    <p>Cadets and cadre. Enter the cadet or cadre password.</p>
     <form id="f" autocomplete="off">
-      <label for="pw">Password</label>
+      <label for="pw">Cadet or cadre password</label>
       <input id="pw" type="password" required autocomplete="current-password">
       <div class="err" id="err" role="alert"></div>
       <button id="go" type="submit">Unlock</button>

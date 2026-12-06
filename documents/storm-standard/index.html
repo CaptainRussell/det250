@@ -21,7 +21,7 @@ html,body{margin:0}
 body{background:var(--d250-page);color:var(--d250-ink);font:16px/1.6 var(--d250-font);-webkit-font-smoothing:antialiased}
 :focus-visible{outline:3px solid var(--d250-gold);outline-offset:2px}
 img{max-width:100%}
-.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 0;display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start}
+.wrap{max-width:var(--d250-wrap,1280px);margin:0 auto;padding:20px 16px 0;display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start}
 @media (max-width:880px){.wrap{grid-template-columns:minmax(0,1fr);gap:12px}}
 .box{background:var(--d250-surface);border:1px solid var(--d250-line);border-radius:14px;box-shadow:var(--d250-shadow)}
 
@@ -112,7 +112,7 @@ figcaption{font-size:13px;color:var(--d250-soft);margin-top:8px;text-align:cente
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .seg button{font:inherit;font-size:13.5px;font-weight:700;padding:7px 14px;border-radius:999px;border:1px solid var(--d250-line-strong);background:transparent;color:var(--d250-soft);cursor:pointer;transition:all .2s}
 .seg button:hover{color:var(--d250-ink)}
-.seg button[aria-pressed="true"]{background:var(--tone);border-color:var(--tone);color:#fff}
+.seg button[aria-pressed="true"]{background:var(--d250-pick);border-color:var(--d250-pick);color:var(--d250-on-pick)}
 .quote{border-left:4px solid var(--d250-gold);padding:6px 0 6px 16px;margin:0 0 16px;font-size:17px;font-style:italic;max-width:68ch}
 .quote cite{display:block;margin-top:6px;font-size:13px;font-style:normal;color:var(--d250-soft)}
 .creed{font-size:18px;line-height:1.7;font-weight:600;text-align:center;padding:24px}

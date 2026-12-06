@@ -8,38 +8,19 @@
 <link rel="icon" type="image/png" href="../shared/det250-patch-icon.png">
 <link rel="stylesheet" href="../shared/det250.css">
 <link rel="stylesheet" href="../shared/instructor.css">
+<link rel="stylesheet" href="../shared/hub-cards.css">
 <style>
 :root{--ok:#1b7a44}
 :root[data-theme="dark"]{--ok:#6fd39a}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ok:#6fd39a}}
 
-/* hub-style cards (same as the Storm HQ home page) */
+/* the card look is in shared/hub-cards.css */
 #cards{margin-top:22px}
-.sechead{display:flex;align-items:baseline;gap:10px;margin:0 2px 10px}
-.sechead h2{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--d250-soft)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.tool{position:relative;display:flex;gap:16px;align-items:flex-start;padding:18px 18px 16px;background:var(--d250-surface);border:1px solid var(--d250-line);border-radius:16px;box-shadow:var(--d250-shadow);text-decoration:none;color:var(--d250-ink);overflow:hidden;
-  transition:transform .28s var(--d250-ease),box-shadow .28s var(--d250-ease),border-color .2s;animation:rise .55s var(--d250-ease) both;animation-delay:calc(var(--i,0) * 50ms + .1s)}
-@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}}
-.tool::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(120deg,transparent 30%,color-mix(in srgb,var(--tone) 12%,transparent) 50%,transparent 70%);transform:translateX(-100%);transition:transform .7s var(--d250-ease);pointer-events:none}
-.tool:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(0,0,0,.35);border-color:var(--tone)}
-.tool:hover::after{transform:translateX(100%)}
-.icon{flex:none;width:56px;height:56px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--tone),color-mix(in srgb,var(--tone) 60%,#000));box-shadow:0 6px 14px color-mix(in srgb,var(--tone) 35%,transparent);transition:transform .35s var(--d250-ease)}
-.tool:hover .icon{transform:rotate(-6deg) scale(1.06)}
-.icon.art{background:none;overflow:hidden}
-.icon.art img{display:block;width:100%;height:100%;border-radius:inherit}
-.body{min-width:0;flex:1}
-.name{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;line-height:1.25}
 .name .ext{color:var(--d250-faint)}
-.blurb{margin:4px 0 0;color:var(--d250-soft);font-size:14px}
 .pill{display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#c8102e;color:#fff}
 .pill.ok{background:#2f9e44;color:#fff}
+.pill.off{background:var(--d250-surface-2);color:var(--d250-soft);border:1px solid var(--d250-line-strong)}
 
-@media (max-width:640px){
-  .grid{grid-template-columns:1fr}
-  .tool{padding:16px 14px 14px;gap:14px}
-  .icon{width:48px;height:48px;border-radius:12px}
-}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -76,15 +57,17 @@
 const SI = window.D250SignIn; SI.root = "../";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // key = the sign-in key that opens the page (shared/signin.js), so its pill can say Unlocked.
+// due = Peer Feedback's suspense (same as DUE in peer-feedback/index.html): past it, the card says Closed.
 const CARDS = [
-  {href:"../peer-feedback/", art:"peer-feedback", tone:"#be185d", name:"Peer Feedback", blurb:"Rate every cadet in your peer group 1 to 5 in Leadership, Professionalism, Teamwork and Communication. Sign in with your personal code."},
-  {href:"../flight-staff-eval/", art:"flight-staff-eval", tone:"#a06f00", name:"Flight Staff Evaluation", blurb:"Sq/CCs and Flt/CCs rate and stratify GMC cadets by flight. Results go straight to cadre.", key:"fse", lock:"Flight Staff password"},
-  {href:"../cadre/", art:"cadre", tone:"#475569", name:"Cadre Dashboard", blurb:"Results for both: who has submitted, rankings by AS level, and each cadet's breakdown and comments.", key:"cadre", lock:"Cadre password"}
+  {href:"../peer-feedback/", art:"peer-feedback", tone:"#be185d", name:"Peer Feedback", blurb:"Rate your peer group in four areas.", due:"2026-11-20T17:00:00-06:00"},
+  {href:"../flight-staff-eval/", art:"flight-staff-eval", tone:"#a06f00", name:"Flight Staff Evaluation", blurb:"Sq/CCs and Flt/CCs rate GMC cadets.", key:"fse", lock:"Flight Staff password"},
+  {href:"../cadre/", art:"cadre", tone:"#475569", name:"Cadre Dashboard", blurb:"Results, rankings and comments.", key:"cadre", lock:"Cadre password"}
 ];
 document.getElementById("cards").innerHTML = CARDS.map((c, i) => {
   // Closed padlock on red, open padlock on green (Captain Russell, 22 Nov 2026).
   const lk = open => `<svg style="overflow:visible" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="${open ? "M8 11V3.8a4 4 0 0 1 8 0v1.4" : "M8 11V7a4 4 0 0 1 8 0v4"}"/></svg>`;
-  const pill = c.key ? (SI.has(c.key) ? `<span class="pill ok">${lk(true)}Unlocked</span>` : `<span class="pill">${lk(false)}${esc(c.lock)}</span>`) : "";
+  const closed = c.due && Date.now() > Date.parse(c.due);
+  const pill = closed ? `<span class="pill off">Closed</span>` : c.key ? (SI.has(c.key) ? `<span class="pill ok">${lk(true)}Unlocked</span>` : `<span class="pill">${lk(false)}${esc(c.lock)}</span>`) : "";
   return `<a class="tool" href="${esc(c.href)}" style="--tone:${c.tone};--i:${i}"><span class="icon art" aria-hidden="true"><img src="../shared/card-art/${c.art}.webp" alt="" width="56" height="56"></span>
     <span class="body"><span class="name">${esc(c.name)}</span><p class="blurb">${esc(c.blurb)}</p>${pill}</span></a>`;
 }).join("");

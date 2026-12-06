@@ -21,7 +21,7 @@
 window.D250_CHARTS = {
 "current": "fall-2026",
 "semesters": [
-  {"id":"fall-2026","name":"Fall 2026","faces":["CerfogliCeliaA","LuhringBlayneD"],"blurb":"The 250th Cadet Wing POC chart and the Flip Week chart.","charts":[{"kind":"poc","name":"POC Chart"},{"kind":"flip","name":"Flip Week"}]},
-  {"id":"spring-2027","name":"Spring 2027","faces":["KingeryAlexL","HelleNicolasD"],"blurb":"The Spring 2027 250th Cadet Wing.","charts":[{"kind":"proposal","proposal":"kingery-helle","name":"Spring 2027"}]}
+  {"id":"fall-2026","name":"Fall 2026","faces":["CerfogliCeliaA","LuhringBlayneD"],"blurb":"POC chart and Flip Week chart.","charts":[{"kind":"poc","name":"POC Chart"},{"kind":"flip","name":"Flip Week"}]},
+  {"id":"spring-2027","name":"Spring 2027","faces":["KingeryAlexL","HelleNicolasD"],"blurb":"The Kingery / Helle wing.","charts":[{"kind":"proposal","proposal":"kingery-helle","name":"Spring 2027"}]}
 ]
 };

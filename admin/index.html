@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="../shared/det250.css">
 <link rel="stylesheet" href="../shared/instructor.css">
 <style>
-.wrap,.d250-head{--d250-measure:1100px}
+
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 input[type="password"],input.d250-pw,input[type="url"],input[type="search"],input[type="text"]{background:var(--d250-page);color:var(--d250-ink);border:1px solid var(--d250-line-strong);border-radius:9px;padding:8px 10px;min-height:40px;width:100%}
 select{min-height:40px;width:100%}
@@ -41,7 +41,7 @@ textarea.short{min-height:84px}
 .seg{display:inline-flex;background:var(--d250-surface-2);border:1px solid var(--d250-line-strong);border-radius:12px;padding:3px;gap:3px;flex-wrap:wrap}
 .seg button{border:0;background:transparent;border-radius:9px;padding:7px 14px;font-weight:700;color:var(--d250-soft);cursor:pointer;min-height:38px}
 .seg button:hover{color:var(--d250-ink)}
-.seg button[aria-pressed="true"]{background:var(--d250-cardinal);color:#fff}
+.seg button[aria-pressed="true"]{background:var(--d250-pick);color:var(--d250-on-pick)}
 .who{font-size:12.5px;color:var(--d250-soft);display:flex;gap:10px;align-items:center}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--d250-ink)}
 .note{background:var(--d250-gold-bg);color:var(--d250-gold);border-radius:10px;padding:10px 14px;font-size:13.5px;font-weight:600;margin-bottom:14px}
@@ -161,12 +161,12 @@ input[type="range"]{width:100%;accent-color:var(--d250-cardinal)}
 
   <!-- Sign in -->
   <div class="lockwrap" id="lockwrap" hidden>
-    <div class="lock" id="lock">
+    <div class="lock d250-lock" id="lock">
       <img class="patch" src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch">
       <h2>Cadre Admin</h2>
-      <p>Cadre only. Enter the admin password to edit Storm HQ.</p>
+      <p>Cadre only. Enter the cadre password.</p>
       <form id="f" autocomplete="off">
-        <label class="label" for="pw">Admin password</label>
+        <label class="label" for="pw">Cadre password</label>
         <input id="pw" type="password" required autocomplete="current-password">
         <div class="err" id="err" role="alert"></div>
         <button class="btn primary" id="go" type="submit">Sign in</button>

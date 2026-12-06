@@ -9,8 +9,7 @@
 <link rel="stylesheet" href="../shared/det250.css">
 <link rel="stylesheet" href="../shared/instructor.css">
 <style>
-.wrap{--d250-measure:1100px}
-.d250-head{--d250-measure:1100px}
+.panel-hd:has(.due){display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .due{display:inline-flex;align-items:center;gap:6px;background:var(--d250-gold-bg);color:var(--d250-gold);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;white-space:nowrap}
 .due.late{background:color-mix(in srgb,var(--d250-cardinal) 18%,transparent);color:var(--d250-cardinal)}
 
@@ -36,7 +35,7 @@
 .prog .txt{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tabs{display:inline-flex;background:var(--d250-surface-2);border:1px solid var(--d250-line-strong);border-radius:12px;padding:3px;gap:3px}
 .tabs button{border:0;background:transparent;border-radius:9px;padding:7px 14px;font-weight:700;color:var(--d250-soft);cursor:pointer;min-height:38px}
-.tabs button[aria-pressed="true"]{background:var(--d250-cardinal);color:#fff}
+.tabs button[aria-pressed="true"]{background:var(--d250-pick);color:var(--d250-on-pick)}
 
 /* rate */
 .rate{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
@@ -135,7 +134,7 @@ table.rev tr:hover td{background:var(--d250-surface-2)}
 </head>
 <body>
 <a class="d250-bar" href="../evaluation/" aria-label="Back to Evaluation Tools"><img src="../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Evaluation Tools</span><span class="d250-tool"><img src="../shared/card-art/peer-feedback.webp" alt="" width="24" height="24"><span>Peer Feedback</span></span></a>
-<header class="d250-head inbar-ctl" style="--tone:#be185d">
+<header class="d250-head inbar" style="--tone:#be185d">
   <div class="d250-head-in">
     <span class="d250-head-icon art" aria-hidden="true"><img src="../shared/card-art/peer-feedback.webp" alt="" width="56" height="56"></span>
     <div class="d250-head-text">
@@ -143,7 +142,6 @@ table.rev tr:hover td{background:var(--d250-surface-2)}
       <h1>Peer Feedback</h1>
       <p class="d250-head-sub">Rate every cadet in your peer group 1 to 5 in four areas, with optional comments. Only cadre see the results.</p>
     </div>
-    <span class="due" id="due"></span>
   </div>
 </header>
 
@@ -151,7 +149,7 @@ table.rev tr:hover td{background:var(--d250-surface-2)}
   <!-- sign in -->
   <section id="vSignin" class="signin">
     <div class="panel">
-      <div class="panel-hd"><span class="label">Sign in with your personal code</span></div>
+      <div class="panel-hd"><span class="label">Sign in with your personal code</span><span class="due" id="due"></span></div>
       <form class="panel-bd" id="codeForm" autocomplete="off">
         <p class="muted">Cadre gave each cadet a personal code. It signs you in as yourself, so keep it to yourself.</p>
         <div class="codebox">
@@ -176,6 +174,7 @@ table.rev tr:hover td{background:var(--d250-surface-2)}
     <div class="mebar">
       <div class="who" id="who"></div>
       <div class="prog"><div class="track"><div class="fill" id="pfill"></div></div><span class="txt" id="ptxt"></span></div>
+      <span class="due"></span>
       <div class="tabs" role="group" aria-label="View">
         <button type="button" data-view="rate" aria-pressed="true">Rate</button>
         <button type="button" data-view="review" aria-pressed="false">Review &amp; submit</button>
@@ -281,9 +280,10 @@ function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add(
 
 /* ---------- suspense ---------- */
 function renderDue(){
-  const el = $('#due');
-  el.textContent = (isClosed() ? 'Was due ' : 'Due ') + fmtDue(DUE);
-  el.classList.toggle('late', isClosed());
+  document.querySelectorAll('.due').forEach(el => {   // on the sign-in card and in the rating bar (no header row of its own)
+    el.textContent = (isClosed() ? 'Was due ' : 'Due ') + fmtDue(DUE);
+    el.classList.toggle('late', isClosed());
+  });
 }
 
 /* ---------- sign in ---------- */

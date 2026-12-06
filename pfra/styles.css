@@ -401,9 +401,9 @@ form.card { display: grid; gap: 14px; padding-bottom: 20px; }
 }
 .proctor-tab:hover { border-color: var(--cardinal); color: var(--ink); }
 .proctor-tab[aria-selected="true"] {
-  background: var(--cardinal);
-  border-color: var(--cardinal);
-  color: #fff;
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #2a2205;
 }
 .proctor-tab:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .proctor-panel > .card-intro { margin-top: 14px; }

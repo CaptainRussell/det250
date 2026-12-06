@@ -18,7 +18,7 @@ html,body{margin:0}
 body{background:var(--d250-page);color:var(--d250-ink);font:15px/1.45 var(--d250-font);-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--d250-gold);outline-offset:2px}
-.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 8px}
+.wrap{max-width:var(--d250-wrap,1280px);margin:0 auto;padding:20px 16px 8px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
@@ -67,7 +67,7 @@ button,input{font:inherit;color:inherit}
 .seg{display:inline-flex;flex-wrap:wrap;gap:3px;background:var(--d250-surface-2);border:1px solid var(--d250-line-strong);border-radius:12px;padding:3px}
 .seg button{border:0;background:transparent;border-radius:9px;padding:7px 14px;min-height:38px;font-weight:700;color:var(--d250-soft);cursor:pointer}
 .seg button:hover{color:var(--d250-ink)}
-.seg button[aria-selected="true"]{background:var(--d250-cardinal);color:#fff}
+.seg button[aria-selected="true"]{background:var(--d250-pick);color:var(--d250-on-pick)}
 .ev{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 16px;margin:0 2px 14px}
 .ev h2{margin:0;font-size:22px;font-weight:800;line-height:1.2}
 .ev .meta{color:var(--d250-soft);font-size:14px;font-weight:600;margin-top:2px}
@@ -98,15 +98,7 @@ button,input{font:inherit;color:inherit}
 
 input[type="password"],input.d250-pw,input[type="search"]{font:inherit}
 /* lock */
-.lockwrap{min-height:calc(100vh - 380px);display:grid;place-items:center;padding:28px 0}
-.lock{width:min(420px,100%);background:var(--d250-surface);border:1px solid var(--d250-line);border-radius:18px;padding:28px 24px 24px;text-align:center;box-shadow:0 12px 28px rgba(0,0,0,.18);animation:pop .45s var(--d250-ease) both}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}}
-.lock img{width:84px;height:auto;display:block;margin:0 auto}
-.lock h2{font-size:20px;margin:12px 0 4px}
-.lock p{color:var(--d250-soft);font-size:14px;margin:0}
-.lock form{margin-top:18px;display:flex;flex-direction:column;gap:10px;text-align:left}
-.lock input{width:100%;min-height:44px;padding:9px 12px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:var(--d250-ink)}
-.lock .btn{min-height:46px}
 .err{min-height:20px;color:var(--d250-cardinal);font-size:13px;font-weight:600}
 .shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
@@ -338,13 +330,13 @@ input[type="password"],input.d250-pw,input[type="search"]{font:inherit}
 <main class="wrap" id="main">
   <p class="empty" id="loading">Loading…</p>
 
-  <div class="lockwrap" id="lockwrap" hidden>
-    <div class="lock" id="lock">
+  <div class="lockwrap d250-lockwrap" id="lockwrap" hidden>
+    <div class="lock d250-lock" id="lock">
       <img src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch">
-      <h2>Enter the cadet password</h2>
-      <p id="lockMsg">ODT details include names, places and dates, so they're locked. It's the same cadet password as Documents and Policy.</p>
+      <h2>ODT Tool</h2>
+      <p id="lockMsg">Cadets and cadre. Enter the cadet or cadre password.</p>
       <form id="unlock" autocomplete="off">
-        <label class="label" for="pw">Cadet password</label>
+        <label class="label" for="pw">Cadet or cadre password</label>
         <input id="pw" type="password" required autocomplete="current-password">
         <div class="err" id="err" role="alert"></div>
         <button class="btn primary" id="go" type="submit">Unlock</button>
