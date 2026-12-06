@@ -19,7 +19,7 @@ window.D250_HUB = {
   {"href":"odt/","name":"ODT Tool","tone":"#155e75","icon":"faces","section":"cadets","blurb":"Your room, your van and the itinerary."},
   {"href":"whos-that-cadet/","hidden":true,"name":"Know Your Wing","tone":"#1f4e9c","icon":"faces","section":"cadets","blurb":"Learn every face in the wing. Opened from the Org Chart page, not the hub."},
   {"href":"evaluation/","name":"Evaluation Tools","tone":"#5d3f8c","icon":"chart","section":"cadets","blurb":"Peer Feedback, Flight Staff Eval, results."},
-  {"href":"afsc/","name":"AFSC Explorer","tone":"#1d4ed8","icon":"chart","section":"cadets","blurb":"Officer jobs, and which fit your major."},
+  {"href":"afsc/","name":"Officer Classification Directory","tone":"#1d4ed8","icon":"chart","section":"cadets","blurb":"Officer jobs, and which fit your major."},
   {"href":"spin-the-wheel/","name":"Spin the Wheel","tone":"#b45309","icon":"wheel","section":"instructors","blurb":"Seating chart and a name wheel for class."},
   {"href":"activities/","name":"Class Activities","tone":"#0e7490","icon":"dice","section":"instructors","blurb":"Lessons played live on cadets' phones."},
   {"href":"practicum-adventure/","hidden":true,"name":"Practicum Adventure","tone":"#6d28d9","icon":"dice","section":"instructors","blurb":"Leadership RPG played on cadets' phones. Opened from Class Activities, not the hub."},

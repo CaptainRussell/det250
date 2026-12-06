@@ -1,4 +1,4 @@
-/* AFSC Explorer (Storm HQ, Det 250): the cards, written by hand from the
+/* Officer Classification Directory (Storm HQ, Det 250): the cards, written by hand from the
    Department of the Air Force Officer Classification Directory (AFOCD),
    31 Oct 2026. The AFOCD wins over any other source (Captain Russell, Dec 2026).
 
