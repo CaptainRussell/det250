@@ -414,6 +414,8 @@ function tiersHtml(deg, cip){
     return '<div class="trow'+(mine?" you":"")+'"><span class="tl">Tier '+tr.t+'<small>'+esc(tr.rate||"")+'</small></span><div><p>'+esc(what)+'</p><span class="req">'+esc(tr.req)+(mine?" · your major":"")+'</span></div></div>';
   }).join("")+'</div>'+(deg.note?'<p class="dnote">'+esc(deg.note)+'</p>':'');
 }
+/* every Air Force officer holds at least a Secret clearance (Captain Russell, 6 Dec 2026): no T5 in the AFOCD = T3 */
+function clr(j){ return (j.facts||{}).clearance || "Secret (T3)"; }
 function fact(icon, label, val){ return val ? '<div class="fact">'+svg(icon)+'<div><b>'+label+'</b><span>'+esc(val)+'</span></div></div>' : ""; }
 var curTrack = null;
 function openJob(id, push){
@@ -426,7 +428,7 @@ function openJob(id, push){
   var h = '<div class="dh">'+tile(j)+'<div><h2 id="dlgTitle">'+esc(j.name)+'</h2><p class="sub">'+esc(sub)+'</p></div><button type="button" class="x" data-close aria-label="Close">&times;</button></div><div class="db">';
   if (j.rotc!=="yes") h += '<p class="mine">'+(j.rotc==="nurse"?"Open to AFROTC cadets through the nursing program (BSN).":j.rotc==="later"?"Not a commissioning job: officers are selected for it later in a career.":"You can get here from AFROTC, but it takes a special board or track: usually an educational delay for law, medical, dental or graduate school, then a commission into the career field. Ask cadre early if you are interested.")+'</p>';
   h += '<p class="plain">'+esc(j.plain)+'</p>';
-  h += '<div class="facts">'+fact("grad","Degree",degText(j))+fact("shield","Clearance",facts.clearance)+fact("med","Medical",facts.medical)+fact("book","First training",facts.training)+fact("pin","Where you train",BASES[j.id])+'</div>';
+  h += '<div class="facts">'+fact("grad","Degree",degText(j))+fact("shield","Clearance",clr(j))+fact("med","Medical",facts.medical)+fact("book","First training",facts.training)+fact("pin","Where you train",BASES[j.id])+'</div>';
   if (j.tracks && j.tracks.length && j.deg!=="tracks") {
     h += '<h3>'+(j.deg==="tracks"?"Tracks":"Inside this job")+'</h3><div class="tracks">'+j.tracks.map(function(t){
       var fitT = f && f.tracks && f.tracks.indexOf(t[0])>=0;
@@ -505,7 +507,7 @@ function openCompare(){
     ["What you do", function(j){ return j.plain; }],
     ["Your major", function(j){ var f = fit(j, S.major); return f ? f.label : "Pick a major to see"; }],
     ["Degree", degText],
-    ["Clearance", function(j){ return (j.facts||{}).clearance || "Not listed"; }],
+    ["Clearance", clr],
     ["Medical", function(j){ return (j.facts||{}).medical || "Not listed"; }],
     ["First training", function(j){ return (j.facts||{}).training || "Not listed"; }],
     ["Where you train", function(j){ return BASES[j.id] || "Not listed"; }],
