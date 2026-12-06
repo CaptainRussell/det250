@@ -428,7 +428,7 @@ window.AFSC_BASES = {
   "13n":"Vandenberg SFB, CA",
   "14f":"Hurlburt Field, FL",
   "14n":"Goodfellow AFB, TX",
-  "15w":"Keesler AFB, MS",
+  "15w":"Keesler AFB, MS (about 10 weeks)",
   "17d":"Keesler AFB, MS",
   "17s":"Keesler AFB, MS",
   "19z":"Assessment and training at JBSA-Lackland, TX, then the special warfare pipeline",
