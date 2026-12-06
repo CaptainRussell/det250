@@ -10,6 +10,8 @@ Run from the repo root:
 
     python3 tools/doc-card-art.py
 
+Pass doc ids to redo only those (python3 tools/doc-card-art.py tpl-ach-award).
+
 Writes documents/art/<doc id>.webp, 224 px square with rounded corners, for
 every entry in ART below. Then give the entry in data/documents.js an
 "art":"art/<id>.webp" field (already done for the ones listed here).
@@ -26,9 +28,13 @@ Kinds:
         tools/art-src/ to a PNG of the same name with a browser after editing it).
   image (path, scale): any picture, e.g. the AFGSC shield for the 90th Missile
         Wing video, or the Det 250 patch for the locked detachment plans.
+  ribbon (stripes): a certificate sheet with the award's ribbon across the top,
+        for the AFROTC award templates. Stripes are [color, percent] pairs copied
+        from ribbon-rack/ribbons.js, so the ribbon matches the Ribbon Rack Builder.
 Each may add a label: the band text at the bottom.
 """
 import os
+import sys
 import subprocess
 import tempfile
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -36,7 +42,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 S = 224
 FONT = '/usr/share/fonts/opentype/inter/Inter-Black.otf'
 OFF = 'documents/storm-standard/art/official/'
-TONE = {'plans': (200, 16, 46), 'afrotc': (31, 78, 156), 'fitness': (194, 65, 12), 'external': (3, 105, 161)}
+TONE = {'plans': (200, 16, 46), 'afrotc': (31, 78, 156), 'templates': (4, 120, 87), 'fitness': (194, 65, 12), 'external': (3, 105, 161)}
 
 # id: (section, kind, args, label)
 ART = {
@@ -52,6 +58,11 @@ ART = {
     'afrotci-36-2011v3':       ('afrotc', 'seal', 'afrotc', 'VOL 3'),
     'dafi36-2903-afrotcsup':   ('afrotc', 'seal', 'afrotc', '2903'),
     'dafman36-2905-afrotcsup': ('afrotc', 'seal', 'afrotc', '2905'),
+    # AFROTC Templates: the Det 250 award certificates (Word), with each award's ribbon
+    # (stripes from ribbon-rack/ribbons.js: ach, com, msa).
+    'tpl-ach-award': ('templates', 'ribbon', [["#356312",33.5],["#d61a24",35.5],["#356212",31.0]], 'ACH'),
+    'tpl-com-award': ('templates', 'ribbon', [["#366913",28.4],["#f4f248",13.2],["#3b6613",4.6],["#cf1d22",8.1],["#3c6611",5.6],["#f3f14a",13.7],["#376812",26.4]], 'COM'),
+    'tpl-msa-award': ('templates', 'ribbon', [["#d41821",32.8],["#f1ec48",7.5],["#61a825",21.9],["#f3f04a",7.0],["#d51720",30.8]], 'MSA'),
     # Fitness
     'af-form-4446':       ('fitness', 'crop', ('pfra/references/af-form-4446-flat.pdf', 1, 0.03, 0.03, 0.30), '4446'),
     'af-form-4446a':      ('fitness', 'crop', ('pfra/references/af-form-4446a-fsq-flat.pdf', 1, 0.03, 0.03, 0.30), '4446A'),
@@ -164,6 +175,22 @@ def make(key, sec, kind, args, label, tmp, cache):
         d.rectangle((18, 14, S - 18, 44), fill=(40, 48, 64))
         for i, y in enumerate(range(58, area[3] - 6, 18)):
             d.rectangle((32, y, S - 32 - (40 if i % 3 == 2 else 0), y + 7), fill=(178, 184, 196))
+    elif kind == 'ribbon':
+        # a certificate: white sheet, the ribbon big across the top, a few text lines under it
+        t = tile_bg((236, 238, 242))
+        d = ImageDraw.Draw(t)
+        d.rectangle((12, 10, S - 12, S), fill='white', outline=(150, 156, 168), width=3)
+        rw, rh = 176, 58
+        x0, y0 = (S - rw) // 2, 26
+        x = float(x0)
+        for color, pct in args:
+            w = rw * pct / 100
+            d.rectangle((round(x), y0, round(x + w), y0 + rh), fill=color)
+            x += w
+        d.rectangle((x0, y0, x0 + rw, y0 + rh), outline=(30, 30, 30), width=2)
+        for i, y in enumerate(range(y0 + rh + 14, area[3] - 8, 15)):
+            m = 44 if i % 2 else 30
+            d.rectangle((m, y, S - m, y + 6), fill=(178, 184, 196))
     elif kind == 'audio':
         t = tile_bg((40, 22, 10))
         d = ImageDraw.Draw(t)
@@ -185,7 +212,10 @@ def main():
     os.makedirs('documents/art', exist_ok=True)
     cache = {}
     with tempfile.TemporaryDirectory() as tmp:
+        only = set(sys.argv[1:])
         for key, (sec, kind, args, label) in ART.items():
+            if only and key not in only:
+                continue
             make(key, sec, kind, args, label, tmp, cache)
             print('wrote', key)
 

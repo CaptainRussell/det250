@@ -16,6 +16,7 @@
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 .col.flash{animation:flash 1.4s var(--ease) 1}
 @keyframes flash{30%{border-color:var(--tone);box-shadow:0 0 0 4px color-mix(in srgb,var(--tone) 35%,transparent)}}
+.stack{display:grid;gap:14px;align-content:start;min-width:0}
 .ch{margin:0}
 .cbtn{width:100%;display:flex;align-items:center;gap:10px;padding:11px 14px 10px;background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 18%,transparent),transparent);border:0;border-top:3px solid var(--tone);text-align:left;color:var(--ink);cursor:default}
 .cbtn .st{flex:1;font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
@@ -42,6 +43,7 @@
 @media (max-width:1100px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){
   .cols{grid-template-columns:minmax(0,1fr);gap:10px}
+  .stack{gap:10px}
   .cbtn{cursor:pointer}
   .cbtn .chev{display:block}
   .col.shut .cbtn .chev{transform:rotate(-45deg)}
@@ -150,7 +152,7 @@ function render(){
     if(s.page){ const last = cols[cols.length - 1]; if(last){ last.extra.push(s); return; } }
     cols.push({s, extra:[]});
   });
-  document.getElementById("cols").innerHTML = cols.map(({s, extra}, i) => {
+  const html = cols.map(({s, extra}, i) => {
     let rows, count;
     if(s.locked){
       const files = V ? V.files.filter(f => f.group === s.id) : [];
@@ -166,7 +168,14 @@ function render(){
     return `<section class="col${shut ? " shut" : ""}" id="${s.id}" style="--tone:${s.tone};--i:${i}" aria-labelledby="h-${s.id}">
       <h2 class="ch" id="h-${s.id}"><button type="button" class="cbtn" data-sec="${s.id}" aria-expanded="${!(shut && PHONE.matches)}" title="${esc(s.sub || "")}"><span class="st">${esc(s.title)}</span>${count ? `<span class="n">${count}</span>` : ""}<span class="chev" aria-hidden="true"></span></button></h2>
       <ul class="rows">${rows}</ul></section>`;
-  }).join("");
+  });
+  // a "stack" section (AFROTC Templates) shares the column of the section before it,
+  // so the page keeps four columns on one desktop screen (Captain Russell, 6 Dec 2026)
+  const cells = [];
+  cols.forEach(({s}, i) => {
+    if(s.stack && cells.length) cells[cells.length - 1].push(html[i]); else cells.push([html[i]]);
+  });
+  document.getElementById("cols").innerHTML = cells.map(c => c.length > 1 ? `<div class="stack">${c.join("")}</div>` : c[0]).join("");
 }
 document.getElementById("cols").addEventListener("click", e => {
   const b = e.target.closest(".cbtn");
