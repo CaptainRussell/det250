@@ -510,3 +510,18 @@ window.AFSC_ADSC = {
   "52r":["var","Set by your route: seminary on an educational delay adds time"],
   astronaut:["var","Set by your first career field"]
 };
+
+/* AFROTC slots a year, as a rough level only (Captain Russell, 6 Dec 2026): from the FY27 AFROTC column of the
+   Air Force's accession planning guidance. The source is For Official Use Only, so no numbers are kept here.
+   many = 100 or more a year, some = 30 to 99, few = under 30, board = a separate board or track
+   (medical, law, chaplain, Space Force, astronaut). Cards that share a planning line share its level
+   (17D/17S, the three 19Z shreds). */
+window.AFSC_SLOTS = {
+  pilot:"many", cso:"many", abm:"some", rpa:"some",
+  "13h":"few", "13m":"few", "13n":"many", "14f":"few", "14n":"many", "15a":"few", "15w":"few",
+  "17d":"many", "17s":"many", "19za":"some", "19zb":"some", "19zc":"some",
+  "21a":"some", "21m":"few", "21r":"some", "31p":"few", "32e":"some", "35p":"few", "38f":"some",
+  "62e":"some", "63a":"some", "64p":"few", "65f":"few", "71s":"few",
+  "19g":"board", astronaut:"board", nurse:"board", "43e":"board", physician:"board", flightdoc:"board",
+  dentist:"board", biomed:"board", biosci:"board", "41a":"board", "51j":"board", "52r":"board"
+};

@@ -213,6 +213,10 @@ table.ct tbody th{color:var(--faint);font-size:11.5px;letter-spacing:.08em;text-
         <h2>Career field size</h2>
         <div class="chips" id="f-size"></div>
       </div>
+      <div>
+        <h2>AFROTC slots a year</h2>
+        <div class="chips" id="f-slots"></div>
+      </div>
       </div>
       <div>
         <h2>My picks</h2>
@@ -236,7 +240,7 @@ table.ct tbody th{color:var(--faint);font-size:11.5px;letter-spacing:.08em;text-
   <p class="motto">Optimi In Medio Patrae</p>
   <p class="tagline">We Are The Storm</p>
   <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
-  <p class="source-line">Career fields, qualifications and degree tiers from the <strong>Department of the Air Force Officer Classification Directory (AFOCD)</strong>, 31 Oct 2026 (HQ AFPC/DPSFC). The AFOCD is the authority; the plain summaries here are a cadet's guide to it. Service commitments from DAFMAN 36-2139 (1 Jul 2025). Career field sizes are active duty officers on 30 Sep 2025 (AFPC data in the Air &amp; Space Forces Magazine 2026 Almanac). Badges from The Storm Standard and official Air Force artwork. Classification for each year group follows HQ AFROTC guidance, so check with cadre.</p>
+  <p class="source-line">Career fields, qualifications and degree tiers from the <strong>Department of the Air Force Officer Classification Directory (AFOCD)</strong>, 31 Oct 2026 (HQ AFPC/DPSFC). The AFOCD is the authority; the plain summaries here are a cadet's guide to it. Service commitments from DAFMAN 36-2139 (1 Jul 2025). AFROTC slot levels are rough ranges from Air Force accession planning, not exact numbers, and change each year. Career field sizes are active duty officers on 30 Sep 2025 (AFPC data in the Air &amp; Space Forces Magazine 2026 Almanac). Badges from The Storm Standard and official Air Force artwork. Classification for each year group follows HQ AFROTC guidance, so check with cadre.</p>
   <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
 </footer>
 
@@ -246,7 +250,7 @@ table.ct tbody th{color:var(--faint);font-size:11.5px;letter-spacing:.08em;text-
 "use strict";
 var JOBS = window.AFSC_JOBS, AREAS = window.AFSC_AREAS, MAJORS = window.AFSC_MAJORS;
 var AREA = {}; AREAS.forEach(function(a){ AREA[a.id] = a; a.n = JOBS.filter(function(j){ return j.area===a.id; }).length; });
-var BASES = window.AFSC_BASES || {}, SIZE = window.AFSC_SIZE || {}, ADSC = window.AFSC_ADSC || {}, SIZE_TOTAL = window.AFSC_SIZE_TOTAL || 1;
+var BASES = window.AFSC_BASES || {}, SIZE = window.AFSC_SIZE || {}, ADSC = window.AFSC_ADSC || {}, SLOTS = window.AFSC_SLOTS || {}, SIZE_TOTAL = window.AFSC_SIZE_TOTAL || 1;
 /* extra filters: clearance, commitment, career field size */
 function clrB(j){ return /Top Secret/.test(clr(j)) ? "ts" : "s"; }
 function adsc(j){ return ADSC[j.id] || ["4","4 years after you commission"]; }
@@ -254,6 +258,7 @@ function sizeB(j){ var z = SIZE[j.id]; if (!z) return ""; if (z[2]) return z[2];
 var XF = [
   {id:"clr", el:"f-clr", of:clrB, opts:[["ts","Top Secret (T5)"],["s","Secret (T3)"]]},
   {id:"adsc", el:"f-adsc", of:function(j){ return adsc(j)[0]; }, opts:[["4","4 years"],["6","6 years"],["10","10 years"],["var","Varies"]]},
+  {id:"slots", el:"f-slots", of:function(j){ return SLOTS[j.id] || ""; }, opts:[["many","Many (100+)"],["some","Some (30 to 99)"],["few","Few (under 30)"],["board","Separate board"]]},
   {id:"size", el:"f-size", of:sizeB, opts:[["large","Large (1,500+)"],["medium","Medium (500 to 1,499)"],["small","Small (under 500)"]]}
 ];
 var KEY = "d250-afsc-explorer-v1";
@@ -290,10 +295,10 @@ function tile(j){
 }
 
 /* ---------- state ---------- */
-var S = {q:"", major:"", areas:[], clr:[], adsc:[], size:[], picks:[]};
-try { var sv = JSON.parse(localStorage.getItem(KEY)||"{}"); ["major","areas","clr","adsc","size","picks"].forEach(function(k){ if (sv[k]!=null) S[k]=sv[k]; }); } catch(e){}
+var S = {q:"", major:"", areas:[], clr:[], adsc:[], size:[], slots:[], picks:[]};
+try { var sv = JSON.parse(localStorage.getItem(KEY)||"{}"); ["major","areas","clr","adsc","size","slots","picks"].forEach(function(k){ if (sv[k]!=null) S[k]=sv[k]; }); } catch(e){}
 S.picks = S.picks.filter(function(id){ return JOBS.some(function(j){return j.id===id;}); });
-function save(){ try { localStorage.setItem(KEY, JSON.stringify({major:S.major, areas:S.areas, clr:S.clr, adsc:S.adsc, size:S.size, picks:S.picks})); } catch(e){} }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({major:S.major, areas:S.areas, clr:S.clr, adsc:S.adsc, size:S.size, slots:S.slots, picks:S.picks})); } catch(e){} }
 
 /* ---------- degree matching ---------- */
 function norm(c){ // "14.0201" -> "140201", "9.01" -> "0901", "14" -> "14"
@@ -464,6 +469,8 @@ function sizeFact(j){
   var share = j.force==="USSF" ? "The whole Space Force officer corps" : (pct<0.1 ? "Under 0.1%" : (pct<1 ? pct.toFixed(1) : Math.round(pct))+"%")+" of Air Force officers";
   return '<div class="fact">'+svg("people")+'<div><b>Career field size</b><span>'+esc(z[0].toLocaleString("en-US"))+' officers</span><small>'+esc((z[1]?z[1].charAt(0).toUpperCase()+z[1].slice(1)+". ":"")+share)+'</small><span class="szbar" aria-hidden="true"><i style="width:'+w.toFixed(1)+'%"></i></span></div></div>';
 }
+var SLOT_TXT = {many:"Many: about 100 or more a year", some:"Some: about 30 to 99 a year", few:"Few: under 30 a year", board:"Set by a separate board or track"};
+function slotText(j){ return SLOT_TXT[SLOTS[j.id]] || ""; }
 function fact(icon, label, val){ return val ? '<div class="fact">'+svg(icon)+'<div><b>'+label+'</b><span>'+esc(val)+'</span></div></div>' : ""; }
 var curTrack = null;
 function openJob(id, push){
@@ -476,7 +483,7 @@ function openJob(id, push){
   var h = '<div class="dh">'+tile(j)+'<div><h2 id="dlgTitle">'+esc(j.name)+'</h2><p class="sub">'+esc(sub)+'</p></div><button type="button" class="x" data-close aria-label="Close">&times;</button></div><div class="db">';
   if (j.rotc!=="yes") h += '<p class="mine">'+(j.rotc==="nurse"?"Open to AFROTC cadets through the nursing program (BSN).":j.rotc==="later"?"Not a commissioning job: officers are selected for it later in a career.":"You can get here from AFROTC, but it takes a special board or track: usually an educational delay for law, medical, dental or graduate school, then a commission into the career field. Ask cadre early if you are interested.")+'</p>';
   h += '<p class="plain">'+esc(j.plain)+'</p>';
-  h += '<div class="facts">'+fact("grad","Degree",degText(j))+fact("shield","Clearance",clr(j))+fact("med","Medical",facts.medical)+fact("book","First training",facts.training)+fact("pin","Where you train",BASES[j.id])+fact("clock","Commitment",adsc(j)[1])+sizeFact(j)+'</div>';
+  h += '<div class="facts">'+fact("grad","Degree",degText(j))+fact("shield","Clearance",clr(j))+fact("med","Medical",facts.medical)+fact("book","First training",facts.training)+fact("pin","Where you train",BASES[j.id])+fact("clock","Commitment",adsc(j)[1])+fact("grad","AFROTC slots",slotText(j))+sizeFact(j)+'</div>';
   if (j.tracks && j.tracks.length && j.deg!=="tracks") {
     h += '<h3>'+(j.deg==="tracks"?"Tracks":"Inside this job")+'</h3><div class="tracks">'+j.tracks.map(function(t){
       var fitT = f && f.tracks && f.tracks.indexOf(t[0])>=0;
@@ -560,6 +567,7 @@ function openCompare(){
     ["First training", function(j){ return (j.facts||{}).training || "Not listed"; }],
     ["Where you train", function(j){ return BASES[j.id] || "Not listed"; }],
     ["Commitment", function(j){ return adsc(j)[1]; }],
+    ["AFROTC slots", function(j){ return slotText(j) || "Not listed"; }],
     ["Career field size", function(j){ return sizeText(j) || "Not listed"; }],
     ["From AFROTC", function(j){ return {yes:"Yes", nurse:"Through the nursing program", later:"Later in a career", no:"Special board or track"}[j.rotc]; }]
   ];
@@ -610,7 +618,7 @@ resetBtn.addEventListener("click", function(){
     return;
   }
   clearTimeout(armT); resetBtn.classList.remove("armed"); resetBtn.textContent = "Reset Everything";
-  S = {q:"", major:"", areas:[], clr:[], adsc:[], size:[], picks:[]}; save(); render();
+  S = {q:"", major:"", areas:[], clr:[], adsc:[], size:[], slots:[], picks:[]}; save(); render();
 });
 window.addEventListener("hashchange", function(){ var id = location.hash.slice(1); if (id) openJob(id, false); });
 
