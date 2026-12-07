@@ -162,6 +162,8 @@ button,input{font:inherit;color:inherit}
     if(PUB){
       status("Opening…");
       $("dl").hidden = false;
+      const ext = ((PUB.dl || PUB.src).match(/\.(\w+)$/) || [,"pdf"])[1].toUpperCase();
+      $("dl").title = "Download " + ext; $("dl").setAttribute("aria-label", "Download " + ext);
       pdf = await pdfjsLib.getDocument({url: "../" + PUB.src}).promise;
     } else {
       status("Decrypting…");
