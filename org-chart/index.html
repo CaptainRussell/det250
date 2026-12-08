@@ -613,10 +613,12 @@ section.band{margin-top:26px}
    ===================================================================== */
 const R = window.D250_ROSTER;
 const PEOPLE = R.people;
-const SEATS = R.seats.map(s => ({...s}));
+const SEATS = R.seats.map(s => s.poc && !s.poc[0] ? {...s, poc:["ProposedTBD", ""]} : {...s});   // a seat with no one named yet shows TBD
+if(SEATS.some(s => s.poc && s.poc[0] === "ProposedTBD")) PEOPLE.ProposedTBD = PEOPLE.ProposedTBD || ["TBD", "", ""];
 const FLIGHTS = R.flights;
 const FLIGHTS_POC = R.flightsPoc;
 for(const [fl, keys] of Object.entries(FLIGHTS)){
+  if(!SEATS.some(x => x.id === fl)) continue;   // the roster's seats are the next semester's (a frozen semester reads its own copy)
   const name = SEATS.find(x => x.id === fl).title.split(" ")[0];
   keys.forEach(k => SEATS.push({id:`m-${fl}-${k}`, member:true, des:`${name} FLT`, title:`${name} Flight Member`,
     poc:[k, PEOPLE[k][2] === "AS100" ? "C/4C" : "C/3C"], parent:fl}));
@@ -687,7 +689,7 @@ const CHEV = `<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill=
 const flightName = fl => byId[fl].title.split(" ")[0];
 /* person -> flight id (GMC, POC, and each flight's CC/CD) */
 const FLIGHT_OF = {};
-for(const fl of ["afl","bfl","cfl","dfl"]){
+for(const fl of ["afl","bfl","cfl","dfl"].filter(fl => byId[fl])){
   [...FLIGHTS[fl], ...FLIGHTS_POC[fl], byId[fl].poc[0], ...kids(fl).filter(c => !c.member).map(c => c.poc[0])].forEach(k => FLIGHT_OF[k] = fl);
 }
 const cdOf = fl => kids(fl).find(c => !c.member);
@@ -792,7 +794,7 @@ function build(){
       ${n ? `<div class="subs" id="sub-${d.id}"><div>${olist(d, k)}</div></div>` : ""}
     </article>`;
   }).join("");
-  $("#tree-group").innerHTML = `<ul>${window.currentProposedChart ? SEATS.filter(s=>s.proposalField && !byId[s.parent]?.proposalField).map((s,i)=>node(s,0,i)).join("") : node(byId.gpcc, 0, 0)}</ul>`;
+  $("#tree-group").innerHTML = `<ul>${window.currentProposedChart ? SEATS.filter(s=>s.proposalField && !byId[s.parent]?.proposalField).map((s,i)=>node(s,0,i)).join("") : byId.gpcc ? node(byId.gpcc, 0, 0) : ""}</ul>`;
 }
 
 /* things that depend on the mode: labels, counts, last-visible connector */
