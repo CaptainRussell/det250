@@ -393,7 +393,7 @@ Object.keys(ROSTER.people).forEach(function (key) {
     return;
   }
   const poc = cls === 'AS300' || cls === 'AS400' || cls === 'Graybeard';
-  const role = s && /^[abcd]fl$/.test(s.id) ? 'FLT/CC' : s && /^[abcd]fd$/.test(s.id) ? 'FLT/CD' : poc ? 'POC' : '';
+  const role = s && (/^[abcd]fl$/.test(s.id) || /FLT\/CC$/.test(s.des)) ? 'FLT/CC' : s && (/^[abcd]fd$/.test(s.id) || /FLT\/(CD|FTO)$/.test(s.des)) ? (s.des.match(/FLT\/(CD|FTO)$/) || [0, 'FLT/CD'])[0] : poc ? 'POC' : '';
   CADETS.push({ key:key, last:last, first:withMi(first, x), as:x.as || cls, flight:flightOf[key] || '', role:role,
     pos:s ? s.des.replace(/^\d+ (SQ\/CC)$/, '$1') : '',
     rank:s ? RANK_LONG[s.poc[1]] || '' : cls === 'AS100' ? 'Cadet Fourth Class' : 'Cadet Third Class' });
@@ -563,7 +563,7 @@ $('shadowMode').addEventListener('change', function () { store.shadow = this.che
 
 /* ---------- printed flashcards ---------- */
 const PRINT_BY = [['as','AS level'], ['flight','Flight'], ['none','One stack']];
-const ROLE_ORDER = { 'FLT/CC':0, 'FLT/CD':1, 'POC':2 };
+const ROLE_ORDER = { 'FLT/CC':0, 'FLT/CD':1, 'FLT/FTO':1, 'POC':2 };
 function byName(a, b) { return a.last.localeCompare(b.last) || a.first.localeCompare(b.first); }
 function byRoleThenName(a, b) {
   const ra = a.type === 'cadre' ? -1 : (a.role in ROLE_ORDER ? ROLE_ORDER[a.role] : 3);
