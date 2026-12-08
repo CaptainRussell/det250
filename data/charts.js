@@ -19,9 +19,9 @@
        proposal  for kind "proposal": the package id (in org-chart/packages/ or locked/<semester id>.json)
        name    button text */
 window.D250_CHARTS = {
-"current": "fall-2026",
+"current": "spring-2027",
 "semesters": [
-  {"id":"fall-2026","name":"Fall 2026","faces":["CerfogliCeliaA","LuhringBlayneD"],"blurb":"POC chart and Flip Week chart.","charts":[{"kind":"poc","name":"POC Chart"},{"kind":"flip","name":"Flip Week"}]},
+  {"id":"fall-2026","name":"Fall 2026","frozen":true,"faces":["CerfogliCeliaA","LuhringBlayneD"],"blurb":"POC chart and Flip Week chart.","charts":[{"kind":"poc","name":"POC Chart"},{"kind":"flip","name":"Flip Week"}]},
   {"id":"spring-2027","name":"Spring 2027","faces":["KingeryAlexL","HelleNicolasD"],"blurb":"The Kingery / Helle wing.","charts":[{"kind":"proposal","proposal":"kingery-helle","name":"Spring 2027"}]}
 ]
 };

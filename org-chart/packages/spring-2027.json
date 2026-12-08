@@ -53,8 +53,7 @@
      "title": "BCL Squadron Commander",
      "last": "Cerfogli",
      "rank": "C/Maj",
-     "parent": "cd",
-     "changed": true
+     "parent": "cd"
     },
     {
      "id": "BC",
@@ -62,8 +61,7 @@
      "title": "BC Squadron Commander",
      "last": "Alt",
      "rank": "C/Maj",
-     "parent": "cd",
-     "changed": true
+     "parent": "cd"
     },
     {
      "id": "A1",
@@ -87,8 +85,7 @@
      "title": "Operations Director",
      "last": "Chien",
      "rank": "C/Maj",
-     "parent": "cos",
-     "changed": true
+     "parent": "cos"
     },
     {
      "id": "A4",
@@ -144,8 +141,7 @@
      "title": "Wellness Officer",
      "last": "Tu",
      "rank": "C/Capt",
-     "parent": "A1",
-     "changed": true
+     "parent": "A1"
     },
     {
      "id": "devo",
@@ -169,8 +165,7 @@
      "title": "Special Projects Officer",
      "last": "Davis",
      "rank": "C/Capt",
-     "parent": "A3",
-     "changed": true
+     "parent": "A3"
     },
     {
      "id": "dc",
@@ -186,8 +181,7 @@
      "title": "Joint Relations Officer",
      "last": "Coulthard",
      "rank": "C/Capt",
-     "parent": "A3",
-     "changed": true
+     "parent": "A3"
     },
     {
      "id": "cto",
@@ -243,8 +237,7 @@
      "title": "BCL Flight Training Officer",
      "last": "Curtis",
      "rank": "C/1st Lt",
-     "parent": "bcl-e",
-     "changed": true
+     "parent": "bcl-e"
     },
     {
      "id": "bcl-f",
@@ -260,8 +253,7 @@
      "title": "BCL Flight Training Officer",
      "last": "Davila",
      "rank": "C/1st Lt",
-     "parent": "bcl-f",
-     "changed": true
+     "parent": "bcl-f"
     }
    ]
   }
@@ -472,67 +464,5 @@
     ]
    }
   }
- },
- "changes": {
-  "kingery-helle": [
-   {
-    "title": "Squadron commanders report to the Deputy Wing Commander",
-    "before": "BCL and BC SQ/CC reported to the WG/CC (Kingery)",
-    "after": "They report to the WG/CD (Helle)",
-    "seats": [
-     "BCL",
-     "BC"
-    ]
-   },
-   {
-    "title": "Chien becomes the A3 Operations Director",
-    "before": "A3/DT: Curtis. Chien was the Joint Relations Officer",
-    "after": "A3/DT: Chien",
-    "seats": [
-     "A3"
-    ]
-   },
-   {
-    "title": "BCL Deputy Flight Commanders become Flight Training Officers",
-    "before": "BCL FLT/CD, Deputy Flight Commander",
-    "after": "BCL FLT/FTO, Flight Training Officer, same responsibilities",
-    "seats": [
-     "bcl-ed",
-     "bcl-fd"
-    ]
-   },
-   {
-    "title": "Curtis becomes a Flight Training Officer",
-    "before": "Coulthard was Gaul's BCL FLT/CD",
-    "after": "Curtis is Gaul's BCL FLT/FTO",
-    "seats": [
-     "bcl-ed"
-    ]
-   },
-   {
-    "title": "Coulthard becomes the Joint Relations Officer",
-    "before": "JRO: Chien",
-    "after": "JRO: Coulthard",
-    "seats": [
-     "jro"
-    ]
-   },
-   {
-    "title": "Davis becomes the Special Projects Officer",
-    "before": "SPO: TBD. Davis was the Wellness Officer",
-    "after": "SPO: Davis",
-    "seats": [
-     "spo"
-    ]
-   },
-   {
-    "title": "Academic Officer and Wellness Officer combine",
-    "before": "ACDO: Tu, and WELLO: Davis",
-    "after": "WELLO, Wellness Officer: Tu, with both sets of duties",
-    "seats": [
-     "wello"
-    ]
-   }
-  ]
  }
 }
