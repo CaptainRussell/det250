@@ -59,7 +59,7 @@ const roomName = id => (ROOMS.find(r => r.id === id) || {}).name || "";
 const SKEY = "d250-spaces-v1";
 const S = (() => { try{ return JSON.parse(localStorage.getItem(SKEY)) || {}; }catch(_){ return {}; } })();
 if (!S.owner){ const a = new Uint8Array(16); crypto.getRandomValues(a); S.owner = Array.from(a, b => b.toString(16).padStart(2, "0")).join(""); }
-if (S.view !== "week") S.view = "day";
+S.view = "day";   // always open on the Day view (Captain Russell, 9 Dec 2026)
 if (!ROOMS.some(r => r.id === S.room)) S.room = "141";
 const save = () => { try{ localStorage.setItem(SKEY, JSON.stringify({view:S.view, room:S.room, name:S.name || "", owner:S.owner})); }catch(_){} };
 save();
@@ -128,7 +128,13 @@ function spin(on){
     if (el.showPopover){ try{ v ? (el.matches(":popover-open") && el.hidePopover(), el.showPopover()) : el.hidePopover(); }catch(_){} }
     el.hidden = !v;
   };
-  if (SPIN_N) SPIN_T = setTimeout(() => { if (SPIN_N) show(true); }, 200);
+  const place = () => {   // centre it on the visible part of the schedule grid
+    const g = $("#grid"); if (!g) return;
+    const r = g.getBoundingClientRect(), top = Math.max(r.top, 0), bot = Math.min(r.bottom, innerHeight);
+    const y = bot > top ? (top + bot) / 2 : innerHeight / 2, x = r.width ? r.left + r.width / 2 : innerWidth / 2;
+    el.style.setProperty("--sx", x + "px"); el.style.setProperty("--sy", y + "px");
+  };
+  if (SPIN_N) SPIN_T = setTimeout(() => { if (SPIN_N){ place(); show(true); } }, 200);
   else show(false);
 }
 async function api(body, quiet){
@@ -198,11 +204,11 @@ function draw(){
     let h = `<div class="tl" style="--hrs:${(CLOSE - OPEN) / 60}"><div class="tl-row tl-h"><div class="corner">Room</div><div class="hours" style="grid-template-columns:repeat(${(CLOSE - OPEN) / 60},1fr)">`;
     for (let m = OPEN; m < CLOSE; m += 60) h += `<span>${hhmm(m)}</span>`;
     h += "</div></div>";
-    ROOMS.forEach(r => { h += `<div class="tl-row"><div class="rl"><b>Room ${r.id}</b><span>${esc(r.name)}</span></div>${laneHtml(r.id, DATE, true)}</div>`; });
+    ROOMS.forEach(r => { h += `<div class="tl-row"><div class="rl"><b>${esc(r.name)}</b><span>Armory ${r.id}</span></div>${laneHtml(r.id, DATE, true)}</div>`; });
     g.innerHTML = h + "</div>";
   } else {
     const cols = S.view === "week" ? ds.map(d => ({d, room:S.room, head:`<b>${DOW[dow(d)].slice(0, 3)}</b><span>${parse(d).getUTCDate()} ${MON[parse(d).getUTCMonth()].slice(0, 3)}</span>`}))
-      : ROOMS.map(r => ({d:DATE, room:r.id, head:`<b>Room ${r.id}</b><span>${esc(r.name)}</span>`}));
+      : ROOMS.map(r => ({d:DATE, room:r.id, head:`<b>${esc(r.name)}</b><span>Armory ${r.id}</span>`}));
     let h = `<div class="vt${cols.length > 3 && !wide.matches ? " dense" : ""}" style="--cols:${cols.length};--n:${N}"><div class="vt-h"><div></div>`;
     cols.forEach(c => { h += `<div class="${S.view === "week" && c.d === todayStr() ? "today" : ""}">${c.head}</div>`; });
     h += `</div><div class="vt-b"><div class="times">`;
@@ -217,7 +223,7 @@ function draw(){
   $("#pick").value = DATE;
   document.querySelectorAll("#viewSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === S.view)));
   const rs = $("#roomSeg"); rs.hidden = S.view !== "week";
-  rs.innerHTML = ROOMS.map(r => `<button type="button" data-room="${r.id}" aria-pressed="${r.id === S.room}" title="${esc(r.name)}">Room ${r.id}</button>`).join("");
+  rs.innerHTML = ROOMS.map(r => `<button type="button" data-room="${r.id}" aria-pressed="${r.id === S.room}" title="Armory ${r.id}">${esc(r.name)}</button>`).join("");
   $("#prev").setAttribute("aria-label", S.view === "week" ? "Previous week" : "Previous day");
   $("#next").setAttribute("aria-label", S.view === "week" ? "Next week" : "Next day");
 }
@@ -324,7 +330,7 @@ $("#bRep").addEventListener("change", () => { $("#bUntilWrap").hidden = $("#bRep
 $("#bUntil").addEventListener("change", () => { B.skip = false; check(); });
 
 function roomBtns(){
-  $("#bRoom").innerHTML = ROOMS.map(r => `<button type="button" data-room="${r.id}" aria-pressed="${r.id === B.room}">Room ${r.id}<small>${esc(r.name)}</small></button>`).join("");
+  $("#bRoom").innerHTML = ROOMS.map(r => `<button type="button" data-room="${r.id}" aria-pressed="${r.id === B.room}">${esc(r.name)}<small>Armory ${r.id}</small></button>`).join("");
 }
 async function openBook(room, d, m){
   B.room = room; B.date = d; B.start = m; B.skip = false; $("#bRep").value = ""; $("#bUntil").value = "";
@@ -398,7 +404,7 @@ $("#iDelAll").addEventListener("click", () => cancelIt($("#iDelAll"), true, "Can
 function showBooking(b){
   INFO = b;
   const can = b.mine || ROLE === "cadre";
-  openInfo(`<dt>Room</dt><dd>Room ${esc(b.room)}, ${esc(roomName(b.room))}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Booked by</dt><dd>${esc(b.name)}</dd>${b.series ? `<dt>Repeats</dt><dd>Every ${DOW[dow(b.date)]}</dd>` : ""}`,
+  openInfo(`<dt>Room</dt><dd>${esc(roomName(b.room))}, Armory ${esc(b.room)}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Booked by</dt><dd>${esc(b.name)}</dd>${b.series ? `<dt>Repeats</dt><dd>Every ${DOW[dow(b.date)]}</dd>` : ""}`,
     esc(b.purpose) + (b.mine ? '<span class="tag">Yours</span>' : ""), can && !(b.date < todayStr()));
 }
 
@@ -407,7 +413,7 @@ $("#grid").addEventListener("click", e => {
   const ev = e.target.closest(".ev");
   if (ev){
     if (ev.dataset.id){ const b = (DATA.bookings || []).find(x => x.id === ev.dataset.id); if (b) showBooking(b); }
-    else { INFO = null; openInfo(`<dt>Room</dt><dd>Room 141, AFROTC Classroom</dd><dt>When</dt><dd>${esc(shortDate(ev.dataset.d))}, ${hhmm(+ev.dataset.s)} to ${hhmm(+ev.dataset.e)}</dd><dt></dt><dd>Class time. The room can't be booked then.</dd>`, esc(ev.dataset.cls), false); }
+    else { INFO = null; openInfo(`<dt>Room</dt><dd>AFROTC Classroom, Armory 141</dd><dt>When</dt><dd>${esc(shortDate(ev.dataset.d))}, ${hhmm(+ev.dataset.s)} to ${hhmm(+ev.dataset.e)}</dd><dt></dt><dd>Class time. The room can't be booked then.</dd>`, esc(ev.dataset.cls), false); }
     return;
   }
   const s = e.target.closest(".slot");
@@ -419,6 +425,11 @@ function go(d){ DATE = d; DATA = null; draw(); load(); }
 $("#prev").addEventListener("click", () => go(add(DATE, S.view === "week" ? -7 : -1)));
 $("#next").addEventListener("click", () => go(add(DATE, S.view === "week" ? 7 : 1)));
 $("#today").addEventListener("click", () => go(todayStr()));
+$("#pickBtn").addEventListener("click", () => {   // open the calendar from the button itself, not by clicking a hidden box
+  const p = $("#pick");
+  try{ if (p.showPicker){ p.showPicker(); return; } }catch(_){}
+  p.style.pointerEvents = "auto"; p.focus(); p.click(); p.style.pointerEvents = "";
+});
 $("#pick").addEventListener("change", e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) go(e.target.value); });
 $("#viewSeg").addEventListener("click", e => { const b = e.target.closest("button[data-view]"); if (!b || b.dataset.view === S.view) return; S.view = b.dataset.view; save(); go(DATE); });
 $("#roomSeg").addEventListener("click", e => { const b = e.target.closest("button[data-room]"); if (!b) return; S.room = b.dataset.room; save(); draw(); });
@@ -438,7 +449,7 @@ async function mine(){
     if (!r.bookings.length){ box.innerHTML = '<p class="hint">No upcoming bookings from this device.</p>'; return; }
     const rows = [], seen = {};
     r.bookings.forEach(b => { if (b.series){ if (seen[b.series]){ seen[b.series].n++; seen[b.series].last = b.date; return; } seen[b.series] = Object.assign({n:1, last:b.date}, b); rows.push(seen[b.series]); } else rows.push(b); });
-    box.innerHTML = rows.map(b => `<div class="mrow"><span class="t">${b.n > 1 ? "Every " + DOW[dow(b.date)].slice(0, 3) + ", " + b.n + " dates from " + esc(shortDate(b.date)) : esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</span><span>Room ${esc(b.room)}</span><span class="p">${esc(b.purpose)}</span><button class="btn small" type="button" data-go="${esc(b.date)}">Show</button></div>`).join("");
+    box.innerHTML = rows.map(b => `<div class="mrow"><span class="t">${b.n > 1 ? "Every " + DOW[dow(b.date)].slice(0, 3) + ", " + b.n + " dates from " + esc(shortDate(b.date)) : esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</span><span>${esc(roomName(b.room))}</span><span class="p">${esc(b.purpose)}</span><button class="btn small" type="button" data-go="${esc(b.date)}">Show</button></div>`).join("");
   }catch(_){ box.innerHTML = '<p class="hint">Can\'t reach Storm Spaces.</p>'; }
 }
 $("#mineList").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b){ go(b.dataset.go); window.scrollTo({top:0, behavior:reduce ? "auto" : "smooth"}); } });
