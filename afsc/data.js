@@ -242,7 +242,7 @@ var JOBS = [
  facts:{training:"Initial Force Support Officer Course"},
  afocd:["38F"],
  deg:{tiers:[
-   {t:1, rate:"20%", req:"Desirable", cip:["45.06","14.3701","30.17","52.0213"], label:"Economics, operations research, data analytics, organizational leadership"},
+   {t:1, rate:"20%", req:"Desirable", cip:["45.06","14.3701","30.17","30.71","52.0213"], label:"Economics, operations research, data analytics, behavioral science, organizational leadership"},
    {t:2, rate:"over 65%", req:"Desirable", cip:["13","27","42","30.1701","45.0901","52.0304","52.0901","44.04","52.02","52.10","52.14"], label:"Education, math, psychology, business, HR, hospitality, public administration, marketing"},
    {t:3, rate:"under 15%", req:"Permitted", any:true}]}},
 
@@ -404,28 +404,41 @@ TRACK_DEG["19g"] = {
 };
 JOBS.forEach(function(j){ if (TRACK_DEG[j.id]) j.trackDeg = TRACK_DEG[j.id]; });
 
-/* majors for the "My major" picker, each with its CIP code (2020 CIP).
-   Matching is by prefix against the matrices above. */
+/* majors for the "My major" picker: [name, CIP code (2020 CIP), [other CIP codes it also counts as]].
+   Matching is by prefix against the matrices above; a major takes its best tier over all its codes.
+   Schools report different CIP codes for the same major, so when unsure a major lists more codes
+   (Captain Russell, 9 Dec 2026: lean toward letting more degrees match). Engineering technology
+   majors also count as Engineering, General (14.0101), after a cadet's feedback that Industrial
+   Technology is a general engineering degree for 62E Project/General. The pick is stored by name. */
 window.AFSC_MAJORS = [
-  ["Accounting","52.0301"],["Advertising","09.0903"],["Aerospace Engineering","14.0201"],["Agricultural Business","01.0102"],
-  ["Agricultural Engineering","14.0301"],["Animal Science","01.0901"],["Anthropology","45.0201"],["Applied Mathematics","27.0301"],
-  ["Architecture","04.0201"],["Astronomy and Astrophysics","40.0201"],["Aviation","49.0101"],["Biochemistry","26.0202"],
-  ["Biology","26.0101"],["Biomedical Engineering","14.0501"],["Biological Systems Engineering","14.4501"],["Business Administration","52.0201"],
-  ["Chemical Engineering","14.0701"],["Chemistry","40.0501"],["Civil Engineering","14.0801"],["Communication Studies","09.0101"],
-  ["Computer Engineering","14.0901"],["Computer Science","11.0701"],["Construction Engineering","14.3301"],["Construction Management","52.2001"],
-  ["Criminal Justice","43.0104"],["Criminology","45.0401"],["Cybersecurity","11.1003"],["Data Science","30.7001"],
-  ["Dietetics","51.3101"],["Economics","45.0601"],["Education","13.0101"],["Electrical Engineering","14.1001"],
-  ["Engineering Physics","14.1201"],["English","23.0101"],["Environmental Engineering","14.1401"],["Environmental Science","03.0104"],
-  ["Exercise Science / Kinesiology","31.0505"],["Finance","52.0801"],["Foreign Language","16.0101"],["Genetics","26.0801"],
-  ["Geology / Earth Science","40.0601"],["Graphic Design","50.0409"],["History","54.0101"],["Hospitality Management","52.0901"],
-  ["Human Resources","52.1001"],["Industrial Engineering","14.3501"],["Industrial Technology","15.0612"],["Information Systems (MIS)","52.1201"],
-  ["International Studies / Relations","45.0901"],["Journalism","09.0401"],["Liberal Studies","24.0101"],["Management","52.0201"],
-  ["Marketing","52.1401"],["Materials Engineering","14.1801"],["Mathematics","27.0101"],["Mechanical Engineering","14.1901"],
+  ["Accounting","52.0301"],["Advertising","09.0903"],["Aerospace Engineering","14.0201"],
+  ["Agricultural Business","01.0102",["52.0201"]],["Agricultural Engineering","14.0301"],["Animal Science","01.0901"],
+  ["Anthropology","45.0201"],["Applied Mathematics","27.0301"],["Architecture","04.0201"],
+  ["Astronomy and Astrophysics","40.0201"],["Aviation","49.0101",["49.0104"]],["Biochemistry","26.0202"],
+  ["Biology","26.0101"],["Biomedical Engineering","14.0501"],["Biological Systems Engineering","14.4501"],
+  ["Business Administration","52.0201"],["Chemical Engineering","14.0701"],["Chemistry","40.0501"],
+  ["Civil Engineering","14.0801"],["Communication Studies","09.0101"],["Computer Engineering","14.0901"],
+  ["Computer Science","11.0701"],["Construction Engineering","14.3301"],
+  ["Construction Management","52.2001",["15.1001"]],["Criminal Justice","43.0104",["43.0103"]],
+  ["Criminology","45.0401"],["Cyber Security Engineering","14.0901",["11.1003"]],
+  ["Cybersecurity","11.1003",["43.0403"]],["Data Analytics","30.7101"],["Data Science","30.7001"],
+  ["Dietetics","51.3101"],["Economics","45.0601",["52.0601"]],["Education","13.0101"],
+  ["Electrical Engineering","14.1001"],["Electrical Engineering Technology","15.0303",["14.0101"]],
+  ["Engineering Physics","14.1201"],["English","23.0101"],["Environmental Engineering","14.1401"],
+  ["Environmental Science","03.0104"],["Exercise Science / Kinesiology","31.0505"],["Finance","52.0801"],
+  ["Foreign Language","16.0101"],["Genetics","26.0801"],["Geology / Earth Science","40.0601"],
+  ["Graphic Design","50.0409"],["History","54.0101"],["Hospitality Management","52.0901"],
+  ["Human Resources","52.1001"],["Industrial Engineering","14.3501"],
+  ["Industrial Technology","15.0612",["15.1501","14.0101"]],["Information Systems (MIS)","52.1201"],
+  ["Information Technology","11.0103"],["International Studies / Relations","45.0901"],["Journalism","09.0401"],
+  ["Liberal Studies","24.0101"],["Management","52.0201"],["Manufacturing Engineering","14.3601"],
+  ["Marketing","52.1401"],["Materials Engineering","14.1801"],["Mathematics","27.0101"],
+  ["Mechanical Engineering","14.1901"],["Mechanical Engineering Technology","15.0805",["14.0101"]],
   ["Meteorology","40.0404"],["Microbiology","26.0502"],["Music","50.0901"],["Nuclear Engineering","14.2301"],
   ["Nursing (BSN)","51.3801"],["Philosophy","38.0101"],["Physics","40.0801"],["Political Science","45.1001"],
   ["Psychology","42.0101"],["Public Health","51.2201"],["Public Relations","09.0902"],["Religious Studies","38.0201"],
-  ["Sociology","45.1101"],["Software Engineering","14.0903"],["Statistics","27.0501"],["Supply Chain Management","52.0203"],
-  ["Systems Engineering","14.2701"]
+  ["Sociology","45.1101"],["Software Engineering","14.0903"],["Statistics","27.0501"],
+  ["Supply Chain Management","52.0203"],["Systems Engineering","14.2701"]
 ];
 window.AFSC_JOBS = JOBS;
 })();
