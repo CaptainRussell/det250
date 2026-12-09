@@ -30,7 +30,9 @@ button,input,select{font:inherit;color:inherit}
 .when{position:relative;display:flex;align-items:center;gap:8px;min-width:0}
 .when h2{margin:0;font-size:clamp(17px,2.4vw,22px);font-weight:800;letter-spacing:-.01em;white-space:nowrap}
 .when label{position:relative;display:inline-flex}
-.when input[type=date]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.pickwrap{position:relative;display:inline-flex}
+.pickwrap input[type=date]{position:absolute;left:0;bottom:0;width:100%;height:100%;opacity:0;pointer-events:none;border:0;padding:0}
+#pickBtn{user-select:none;-webkit-user-select:none}
 .right{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .seg{display:inline-flex;gap:3px;background:var(--d250-surface-2);border:1px solid var(--d250-line-strong);border-radius:12px;padding:3px}
 .seg button{border:0;background:transparent;border-radius:9px;padding:6px 14px;min-height:34px;font-weight:700;color:var(--d250-soft);cursor:pointer;white-space:nowrap}
@@ -144,9 +146,9 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
 .tag{display:inline-block;font-size:11.5px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--d250-pick);color:var(--d250-on-pick);vertical-align:2px;margin-left:6px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--d250-go);color:var(--d250-on-go);font-weight:700;padding:10px 18px;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s var(--d250-ease);z-index:50;max-width:calc(100vw - 24px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.spinner{position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;background:none;overflow:visible;display:grid;place-items:center;pointer-events:none;z-index:60}
+.spinner{position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;background:none;overflow:visible;display:block;pointer-events:none;z-index:60}
 .spinner[hidden]{display:none}
-.spinner span{width:64px;height:64px;border-radius:50%;border:6px solid rgba(255,255,255,.18);border-top-color:var(--d250-pick,#f1be48);background:rgba(22,22,26,.55);box-shadow:0 10px 30px rgba(0,0,0,.4);animation:sspin .8s linear infinite}
+.spinner span{position:absolute;left:var(--sx,50%);top:var(--sy,50%);margin:-32px 0 0 -32px;width:64px;height:64px;border-radius:50%;border:6px solid rgba(255,255,255,.18);border-top-color:var(--d250-pick,#f1be48);background:rgba(22,22,26,.55);box-shadow:0 10px 30px rgba(0,0,0,.4);animation:sspin .8s linear infinite}
 @keyframes sspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spinner span{animation-duration:2.4s}}
 
@@ -155,6 +157,9 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
   .when{order:-1;flex:1 1 100%}
   .right{margin-left:0;flex:1 1 100%}
   .live{min-width:0;margin-left:auto}
+  #roomSeg{display:flex;flex:1 1 100%}
+  #roomSeg[hidden]{display:none}
+  #roomSeg button{flex:1 1 0;white-space:normal;line-height:1.15;padding:6px 8px}
   .mrow .t{min-width:0}
 }
 @media (max-width:420px){ .three{grid-template-columns:1fr 1fr} .three .fld:first-child{grid-column:1 / -1} }
@@ -205,11 +210,11 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
       </div>
       <div class="when">
         <h2 id="when" aria-live="polite"></h2>
-        <label class="btn small" title="Go to a date"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Go to date<input type="date" id="pick" aria-label="Go to date"></label>
+        <span class="pickwrap"><button class="btn small" type="button" id="pickBtn" title="Go to a date"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Go to date</button><input type="date" id="pick" aria-label="Go to date" tabindex="-1"></span>
       </div>
       <div class="right">
         <div class="seg" id="viewSeg" role="group" aria-label="View">
-          <button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button>
+          <button type="button" data-view="week">Week</button><button type="button" data-view="day">Day</button>
         </div>
         <div class="seg" id="roomSeg" role="group" aria-label="Room" hidden></div>
         <span class="live off" id="live" role="status"><i></i><span>Connecting…</span></span>
@@ -277,6 +282,6 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
 
 <script src="../shared/signin.js"></script>
 <script>D250SignIn.root = "../";</script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

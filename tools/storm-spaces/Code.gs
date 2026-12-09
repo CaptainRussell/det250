@@ -105,7 +105,7 @@ function role_(key) {
 /* The Sheet: the one this script is bound to (Extensions > Apps Script), or, for a
    script made on its own at script.google.com, a Sheet named "Storm Spaces" that the
    script makes in the owner's Drive the first time and remembers (SHEET_ID). */
-function book_() {
+function ss_() {
   var ss = SpreadsheetApp.getActive();
   if (ss) return ss;
   var p = props_(), id = p.getProperty('SHEET_ID');
@@ -116,7 +116,7 @@ function book_() {
 }
 
 function sheet_(name, head) {
-  var ss = book_(), sh = ss.getSheetByName(name);
+  var ss = ss_(), sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
     sh.getRange(1, 1, 1000, head.length).setNumberFormat('@');   // keep dates and times as typed text
