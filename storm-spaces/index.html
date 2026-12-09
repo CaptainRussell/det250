@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Storm Spaces · Storm HQ</title>
+<link rel="icon" type="image/png" href="../shared/det250-patch-icon.png">
+<meta name="description" content="Det 250 Storm Spaces: reserve the AFROTC Classroom (Armory 141) or the Cadet Conference Room (Armory 101). Cadet or cadre password.">
+<link rel="stylesheet" href="../shared/det250.css?v=r2">
+<link rel="stylesheet" href="../shared/instructor.css?v=r2">
+<style>
+:root{--tone:#0f766e;color-scheme:light;
+  --sp-book:#2563c9;--sp-book-ink:#fff;--sp-cls-a:#d7dbe3;--sp-cls-b:#e6e9ef;--sp-cls-ink:#2c3340;--sp-free:color-mix(in srgb,var(--d250-go) 16%,transparent);
+  --slot:22px}
+:root[data-theme="dark"]{color-scheme:dark;--sp-book:#2f6fd6;--sp-cls-a:#353b48;--sp-cls-b:#2b303b;--sp-cls-ink:#c9ced8}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--d250-page);color:var(--d250-ink);font:15px/1.45 var(--d250-font);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--d250-gold);outline-offset:2px}
+.wrap{max-width:var(--d250-wrap,1280px);margin:0 auto;padding:16px 16px 8px}
+.empty{color:var(--d250-soft);text-align:center;padding:40px 0}
+
+/* toolbar: date nav at the left, view and room switches at the right */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:8px}
+.nav{display:flex;align-items:center;gap:6px}
+.nav .btn{min-height:40px}
+.nav .arrow{width:40px;padding:0}
+.when{position:relative;display:flex;align-items:center;gap:8px;min-width:0}
+.when h2{margin:0;font-size:clamp(17px,2.4vw,22px);font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.when label{position:relative;display:inline-flex}
+.when input[type=date]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.right{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;gap:3px;background:var(--d250-surface-2);border:1px solid var(--d250-line-strong);border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:6px 14px;min-height:34px;font-weight:700;color:var(--d250-soft);cursor:pointer;white-space:nowrap}
+.seg button:hover{color:var(--d250-ink)}
+.seg button[aria-pressed="true"]{background:var(--d250-pick);color:var(--d250-on-pick)}
+.live{font-size:12.5px;color:var(--d250-soft);font-weight:600;display:inline-flex;align-items:center;gap:6px;min-width:150px;justify-content:flex-end}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--d250-go);box-shadow:0 0 0 3px color-mix(in srgb,var(--d250-go) 25%,transparent)}
+.live.off i{background:var(--d250-faint);box-shadow:none}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 2px 8px;font-size:12.5px;color:var(--d250-soft)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:16px;height:12px;border-radius:3px}
+.legend .k-free{border:1.5px dashed color-mix(in srgb,var(--d250-go) 70%,transparent)}
+.legend .k-cls{background:repeating-linear-gradient(135deg,var(--sp-cls-a) 0 4px,var(--sp-cls-b) 4px 8px)}
+.legend .k-book{background:var(--sp-book)}
+.legend .k-mine{background:var(--sp-book);box-shadow:0 0 0 2px var(--d250-pick)}
+
+/* shared lane pieces */
+.lane{position:relative;background:var(--d250-surface)}
+.slots{display:grid;position:absolute;inset:0}
+.slot{border:0;margin:0;padding:0;background:transparent;cursor:pointer;position:relative;min-width:0;min-height:0}
+.slot::after{content:"+";position:absolute;inset:2px;display:grid;place-items:center;border-radius:6px;font-weight:800;color:var(--d250-go);opacity:0;border:1.5px dashed color-mix(in srgb,var(--d250-go) 70%,transparent);background:var(--sp-free);transition:opacity .12s}
+.slot:hover::after,.slot:focus-visible::after{opacity:1}
+.slot:focus-visible{outline:none}
+.slot.past,.slot.busy{cursor:default}
+.slot.past::after,.slot.busy::after{display:none}
+.slot.past{background:color-mix(in srgb,var(--d250-page) 55%,transparent)}
+.ev{position:absolute;z-index:2;border:0;margin:0;border-radius:7px;padding:3px 6px;text-align:left;overflow:hidden;cursor:pointer;font-size:12px;line-height:1.2;display:flex;flex-direction:column;gap:1px;min-width:0}
+.ev b{font-weight:800;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}
+.ev.cls{background:repeating-linear-gradient(135deg,var(--sp-cls-a) 0 7px,var(--sp-cls-b) 7px 14px);color:var(--sp-cls-ink);border:1px solid var(--d250-line-strong)}
+.ev.book{background:var(--sp-book);color:var(--sp-book-ink);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.ev.mine{box-shadow:0 0 0 2px var(--d250-pick),0 1px 2px rgba(0,0,0,.25)}
+.ev:hover{filter:brightness(1.08)}
+.ev.past{opacity:.55}
+.now{position:absolute;z-index:3;pointer-events:none;background:var(--d250-ink);opacity:.75}
+.now::before{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:var(--d250-ink)}
+
+/* day view, wide: rooms as rows, hours across (like the ISU Library room grid) */
+.tl{border:1px solid var(--d250-line);border-radius:14px;overflow:hidden;background:var(--d250-surface);box-shadow:var(--d250-shadow)}
+.tl-row{display:grid;grid-template-columns:170px 1fr}
+.tl-row+.tl-row{border-top:1px solid var(--d250-line)}
+.tl-h{background:var(--d250-surface-2)}
+.tl-h .corner{padding:8px 12px;font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--d250-soft);align-self:end}
+.hours{display:grid;position:relative}
+.hours span{font-size:11.5px;font-weight:700;color:var(--d250-soft);padding:8px 0 6px 4px;border-left:1px solid var(--d250-line);font-variant-numeric:tabular-nums}
+.rl{padding:12px;border-right:1px solid var(--d250-line);display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
+.rl b{font-size:16px;font-weight:800}
+.rl span{font-size:12.5px;color:var(--d250-soft)}
+.tl .lane{height:96px;background-image:repeating-linear-gradient(90deg,var(--d250-line) 0 1px,transparent 1px calc(100% / var(--hrs)))}
+.tl .ev{top:8px;bottom:8px;padding:4px 5px;justify-content:center}
+.tl .ev b{font-size:12px}
+.ev.narrow b,.vt .ev b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15}
+.ev.narrow .who{display:none}
+.vt.dense .ev span{display:none}
+.vt.dense .ev{padding:3px 4px}
+.tl .ev span{font-size:11px}
+.tl .now{top:0;bottom:0;width:2px}
+.tl .now::before{top:-3px;left:-3px}
+
+/* week view, and the day view on phones: times down the side */
+.vt{border:1px solid var(--d250-line);border-radius:14px;overflow:clip;background:var(--d250-surface);box-shadow:var(--d250-shadow)}
+.vt-h,.vt-b{display:grid;grid-template-columns:52px repeat(var(--cols),minmax(0,1fr))}
+.vt-h{background:var(--d250-surface-2);border-bottom:1px solid var(--d250-line);position:sticky;top:var(--d250-bar-h,42px);z-index:4}
+.vt-h>div{padding:7px 6px;text-align:center;border-left:1px solid var(--d250-line);min-width:0}
+.vt-h>div:first-child{border-left:0}
+.vt-h b{display:block;font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vt-h span{display:block;font-size:11.5px;color:var(--d250-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vt-h .today b{color:var(--d250-gold)}
+.times{position:relative;height:calc(var(--slot) * var(--n))}
+.times span{position:absolute;right:6px;transform:translateY(-50%);font-size:11px;font-weight:700;color:var(--d250-soft);font-variant-numeric:tabular-nums}
+.times span:first-child{transform:none}
+.vt .lane{height:calc(var(--slot) * var(--n));border-left:1px solid var(--d250-line);background-image:repeating-linear-gradient(180deg,var(--d250-line) 0 1px,transparent 1px calc(var(--slot) * 2))}
+.vt .ev{left:3px;right:3px}
+.vt .now{left:0;right:0;height:2px}
+.vt .now::before{left:-3px;top:-3px}
+
+/* my bookings fold */
+details.fold{margin-top:16px;border:1px solid var(--d250-line);border-radius:12px;background:var(--d250-surface)}
+details.fold>summary{cursor:pointer;padding:11px 14px;font-weight:750;list-style:none;display:flex;align-items:center;gap:8px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .hint{margin:0;font-weight:500}
+details.fold>summary::after{content:"▾";margin-left:auto;color:var(--d250-faint);transition:transform .2s}
+details.fold[open]>summary::after{transform:rotate(180deg)}
+.mine-list{padding:0 14px 12px;display:flex;flex-direction:column;gap:6px}
+.mrow{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;background:var(--d250-surface-2);flex-wrap:wrap}
+.mrow .t{font-weight:800;font-variant-numeric:tabular-nums;min-width:190px}
+.mrow .p{color:var(--d250-soft);flex:1;min-width:140px}
+.mrow .btn{margin-left:auto}
+
+/* dialogs */
+dialog.sp{width:min(460px,calc(100vw - 24px));border:1px solid var(--d250-line-strong);border-radius:16px;background:var(--d250-surface);color:var(--d250-ink);padding:0;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+dialog.sp::backdrop{background:rgba(0,0,0,.55)}
+.dlg-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--d250-line)}
+.dlg-h h2{margin:0;font-size:18px;flex:1}
+.dlg-b{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.dlg-f{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--d250-line);flex-wrap:wrap}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fld input,.fld select{min-height:42px;padding:8px 10px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:var(--d250-ink);width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px}
+.seg.full{display:flex}
+.seg.full button{flex:1 1 0;padding:6px 8px;line-height:1.15}
+.seg.full button small{display:block;font-size:11px;font-weight:600;opacity:.85}
+.msg{min-height:1.2em;font-size:13.5px;font-weight:600;color:var(--d250-soft)}
+.msg.bad{color:var(--d250-cardinal)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14.5px}
+.facts dt{color:var(--d250-soft);font-weight:600}
+.facts dd{margin:0;font-weight:650;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:11.5px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--d250-pick);color:var(--d250-on-pick);vertical-align:2px;margin-left:6px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--d250-go);color:var(--d250-on-go);font-weight:700;padding:10px 18px;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s var(--d250-ease);z-index:50;max-width:calc(100vw - 24px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:759px){
+  .toolbar{gap:8px}
+  .when{order:-1;flex:1 1 100%}
+  .right{margin-left:0;flex:1 1 100%}
+  .live{min-width:0;margin-left:auto}
+  .mrow .t{min-width:0}
+}
+@media (max-width:420px){ .three{grid-template-columns:1fr 1fr} .three .fld:first-child{grid-column:1 / -1} }
+@media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+@media print{
+  .d250-bar,.toolbar .nav,.toolbar .right,details.fold,.d250-foot,.toast{display:none!important}
+  .vt-h{position:static}
+}
+</style>
+<script src="../shared/pw.js" defer></script>
+</head>
+<body>
+<a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: all tools"><img src="../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>All tools</span><span class="d250-tool"><img src="../shared/card-art/storm-spaces.webp" alt="" width="24" height="24"><span>Storm Spaces</span></span></a>
+<header class="d250-head inbar" style="--tone:#0f766e">
+  <div class="d250-head-in">
+    <span class="d250-head-icon art" aria-hidden="true"><img src="../shared/card-art/storm-spaces.webp" alt="" width="56" height="56"></span>
+    <div class="d250-head-text">
+      <p class="d250-eyebrow">Det 250 &middot; Cadet tool</p>
+      <h1>Storm Spaces</h1>
+      <p class="d250-head-sub">Reserve the AFROTC Classroom (Armory 141) or the Cadet Conference Room (Armory 101).</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <p class="empty" id="loading">Loading…</p>
+
+  <div class="d250-lockwrap" id="lockwrap" hidden>
+    <div class="d250-lock" id="lock">
+      <img src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch">
+      <h2>Storm Spaces</h2>
+      <p id="lockMsg">Cadets and cadre. Enter the cadet or cadre password.</p>
+      <form id="unlock" autocomplete="off">
+        <label class="label" for="pw">Cadet or cadre password</label>
+        <input id="pw" type="password" required autocomplete="current-password">
+        <div class="err" id="err" role="alert"></div>
+        <button class="btn primary" id="go" type="submit">Unlock</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="app" hidden>
+    <div class="toolbar">
+      <div class="nav">
+        <button class="btn arrow" id="prev" type="button" aria-label="Previous day"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <button class="btn" id="today" type="button">Today</button>
+        <button class="btn arrow" id="next" type="button" aria-label="Next day"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
+      <div class="when">
+        <h2 id="when" aria-live="polite"></h2>
+        <label class="btn small" title="Go to a date"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Go to date<input type="date" id="pick" aria-label="Go to date"></label>
+      </div>
+      <div class="right">
+        <div class="seg" id="viewSeg" role="group" aria-label="View">
+          <button type="button" data-view="day">Day</button><button type="button" data-view="week">Week</button>
+        </div>
+        <div class="seg" id="roomSeg" role="group" aria-label="Room" hidden></div>
+        <span class="live off" id="live" role="status"><i></i><span>Connecting…</span></span>
+      </div>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="k-free"></i>Open: tap to book</span>
+      <span><i class="k-book"></i>Booked</span>
+      <span><i class="k-mine"></i>Yours</span>
+      <span><i class="k-cls"></i>Class</span>
+    </div>
+    <section id="grid" aria-label="Room schedule"></section>
+    <details class="fold" id="mineFold">
+      <summary>My bookings <span class="hint">made on this device</span></summary>
+      <div class="mine-list" id="mineList"><p class="hint">Loading…</p></div>
+    </details>
+  </div>
+
+  <dialog class="sp" id="bookDlg" aria-labelledby="bookT">
+    <form id="bookForm" method="dialog">
+      <div class="dlg-h"><h2 id="bookT">Book a room</h2></div>
+      <div class="dlg-b">
+        <div class="seg full" id="bRoom" role="group" aria-label="Room"></div>
+        <div class="three">
+          <label class="fld"><span class="label">Date</span><input type="date" id="bDate" required></label>
+          <label class="fld"><span class="label">Start</span><select id="bStart"></select></label>
+          <label class="fld"><span class="label">End</span><select id="bEnd"></select></label>
+        </div>
+        <label class="fld"><span class="label">Your name</span><input id="bName" maxlength="60" required autocomplete="name" placeholder="C/Rank Last name"></label>
+        <label class="fld"><span class="label">What it's for</span><input id="bWhy" maxlength="120" required placeholder="e.g. A6 staff meeting"></label>
+        <p class="msg" id="bMsg" role="alert"></p>
+      </div>
+      <div class="dlg-f">
+        <button class="btn" type="button" id="bCancel">Close</button>
+        <button class="btn primary" type="submit" id="bGo">Book it</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="sp" id="infoDlg" aria-labelledby="infoT">
+    <div class="dlg-h"><h2 id="infoT"></h2></div>
+    <div class="dlg-b"><dl class="facts" id="infoFacts"></dl><p class="msg" id="iMsg" role="alert"></p></div>
+    <div class="dlg-f">
+      <button class="btn" type="button" id="iDel" hidden>Cancel booking</button>
+      <button class="btn primary" type="button" id="iClose">Close</button>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</main>
+
+<footer class="d250-foot">
+  <img class="footer-patch" src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch" width="96" height="100" loading="lazy">
+  <p class="motto">Optimi In Medio Patrae</p>
+  <p class="tagline">We Are The Storm</p>
+  <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
+  <p class="source-line">Reservations for Armory 141 and 101, live for everyone signed in. Class times are from the DET 250 Class Schedule, Spring 2027, and the ISU academic calendar.</p>
+  <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
+</footer>
+
+<script src="../shared/signin.js"></script>
+<script>D250SignIn.root = "../";</script>
+<script src="app.js"></script>
+</body>
+</html>
