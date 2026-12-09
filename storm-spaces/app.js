@@ -47,7 +47,9 @@ const parse = d => { const p = d.split("-"); return new Date(Date.UTC(+p[0], +p[
 const fmt = t => t.toISOString().slice(0, 10);
 const add = (d, n) => { const t = parse(d); t.setUTCDate(t.getUTCDate() + n); return fmt(t); };
 const dow = d => parse(d).getUTCDay();
-const monday = d => add(d, -((dow(d) + 6) % 7));
+const sunday = d => add(d, -dow(d));
+const monthStart = d => d.slice(0, 8) + "01";
+const addMonths = (d, n) => { const t = parse(d); return fmt(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + n, 1))); };
 function todayStr(){ const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); }
 function nowMin(){ const n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
 const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + String(m % 60).padStart(2, "0");
@@ -55,13 +57,39 @@ const longDate = d => { const t = parse(d); return DOW[t.getUTCDay()] + ", " + M
 const shortDate = d => { const t = parse(d); return DOW[t.getUTCDay()].slice(0, 3) + " " + t.getUTCDate() + " " + MON[t.getUTCMonth()].slice(0, 3); };
 const roomName = id => (ROOMS.find(r => r.id === id) || {}).name || "";
 
+/* ---------- people: the one Storm HQ roster (data/roster.js), with org chart faces ---------- */
+const PEOPLE = (window.D250_ROSTER && window.D250_ROSTER.people) || {};
+const RING = {AS100:"r100", AS200:"r200", AS250:"r250", AS300:"r300", AS400:"r400", AS500:"r500", Graybeard:"rgb", Cadre:"rcadre"};
+const CLASS_ORDER = ["Cadre","AS400","Graybeard","AS300","AS500","AS250","AS200","AS100"];
+const CLASS_LABEL = {AS100:"AS 100", AS200:"AS 200", AS250:"AS 250", AS300:"AS 300", AS400:"AS 400", AS500:"AS 500", Graybeard:"Graybeard", Cadre:"Cadre"};
+const CADRE_RANK = {CacicJohn:"Lt Col", MatthewsJordan:"Maj", RussellScott:"Capt", OrrTy:"Capt", CabralMatthew:"TSgt", MooreGabrielle:"SSgt"};
+const pName = k => { const p = PEOPLE[k]; if (!p) return ""; if (!p[1]) return "Ms. " + p[0];
+  return (CADRE_RANK[k] ? CADRE_RANK[k] + " " : "") + p[1] + " " + p[0]; };   // a booking keeps this name
+const BY_NAME = {}; Object.keys(PEOPLE).forEach(k => { BY_NAME[pName(k).toLowerCase()] = k; });
+const keyOf = name => BY_NAME[String(name || "").trim().toLowerCase()] || "";
+function face(k, size, name){
+  const p = PEOPLE[k], nm = p ? pName(k) : String(name || "");
+  const ini = nm.split(/\s+/).filter(Boolean).map(w => w[0]).filter(c => /[A-Za-z]/.test(c)).slice(-2).join("").toUpperCase() || "?";
+  return `<span class="face ${p ? RING[p[2]] || "" : ""}" style="--sz:${size || 28}px" aria-hidden="true"><b>${esc(ini)}</b>${p ? `<img src="../org-chart/photos/${esc(k)}.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</span>`;
+}
+/* Who teaches each AFAS class in Room 141 (Captain Russell, 9 Dec 2026), matched on the class title. */
+const CLASS_INFO = {
+  "1420": {who:["MatthewsJordan","CabralMatthew"], group:"AS 100 Freshman Class"},
+  "2520": {who:["CacicJohn"], group:"AS 200 Sophomore Class"},
+  "3420": {who:["RussellScott"], group:"AS 300 Junior Class"},
+  "4420": {who:["OrrTy"], group:"AS 400 Senior Class"}
+};
+const classInfo = t => { const m = String(t || "").match(/\b(\d{4})\b/); return m && CLASS_INFO[m[1]] || null; };
+const faces = (ks, size) => `<span class="faces">${ks.map(k => face(k, size)).join("")}</span>`;
+
 /* ---------- saved state ---------- */
 const SKEY = "d250-spaces-v1";
 const S = (() => { try{ return JSON.parse(localStorage.getItem(SKEY)) || {}; }catch(_){ return {}; } })();
 if (!S.owner){ const a = new Uint8Array(16); crypto.getRandomValues(a); S.owner = Array.from(a, b => b.toString(16).padStart(2, "0")).join(""); }
 S.view = "week";   // always open on the Week view (Captain Russell, 9 Dec 2026)
 if (!ROOMS.some(r => r.id === S.room)) S.room = "141";
-const save = () => { try{ localStorage.setItem(SKEY, JSON.stringify({view:S.view, room:S.room, name:S.name || "", owner:S.owner})); }catch(_){} };
+if (S.me && !PEOPLE[S.me]) S.me = "";
+const save = () => { try{ localStorage.setItem(SKEY, JSON.stringify({view:S.view, room:S.room, me:S.me || "", owner:S.owner})); }catch(_){} };
 save();
 
 let DATE = QS.get("date") && /^\d{4}-\d{2}-\d{2}$/.test(QS.get("date")) ? QS.get("date") : todayStr();
@@ -164,11 +192,13 @@ const isPast = (d, m) => { const t = todayStr(); return d < t || (d === t && m +
 const freeAt = (room, d, s, e) => !items(room, d).some(i => i.start < e && s < i.end);
 
 /* ---------- range on screen ---------- */
+/* Week = Sunday to Saturday. Month = the Sundays to Saturdays that cover the month
+   (5 or 6 weeks, at most 42 days, the most one list call returns). */
 function range(){
-  if (S.view === "week"){ const m = monday(DATE); return [m, add(m, 4)]; }
-  return [DATE, DATE];
+  if (S.view === "month"){ const a = sunday(monthStart(DATE)), e = add(addMonths(DATE, 1), -1); return [a, add(sunday(e), 6)]; }
+  const m = sunday(DATE); return [m, add(m, 6)];
 }
-function days(){ const [a] = range(); return S.view === "week" ? [0,1,2,3,4].map(i => add(a, i)) : [DATE]; }
+function days(){ const [a] = range(); return [0,1,2,3,4,5,6].map(i => add(a, i)); }
 
 /* ---------- draw ---------- */
 function evHtml(it, d, horiz){
@@ -178,16 +208,17 @@ function evHtml(it, d, horiz){
   const time = hhmm(it.start) + " to " + hhmm(it.end), short = hhmm(it.start) + "-" + hhmm(it.end);
   const narrow = horiz && it.end - it.start < 80 ? " narrow" : "", tshow = narrow ? hhmm(it.start) : short;
   const past = d < todayStr() || (d === todayStr() && it.end <= nowMin());
-  if (it.kind === "cls") return `<button type="button" class="ev cls${narrow}${past ? " past" : ""}" style="${pos}" data-cls="${esc(it.title)}" data-d="${d}" data-s="${it.start}" data-e="${it.end}" title="${esc(it.title + ", " + time)}"><b>${esc(it.title)}</b><span>${tshow}</span></button>`;
-  const b = it.b, mine = b.mine;
-  return `<button type="button" class="ev book${narrow}${mine ? " mine" : ""}${past ? " past" : ""}" style="${pos}" data-id="${esc(b.id)}" title="${esc(b.purpose + ", " + b.name + ", " + time)}"><b>${esc(b.purpose)}</b><span class="who">${esc(b.name)}</span><span>${tshow}</span></button>`;
+  if (it.kind === "cls"){ const ci = classInfo(it.title);
+    return `<button type="button" class="ev cls${narrow}${past ? " past" : ""}" style="${pos}" data-cls="${esc(it.title)}" data-d="${d}" data-s="${it.start}" data-e="${it.end}" title="${esc(it.title + (ci ? ", " + ci.group : "") + ", " + time)}">${ci ? faces(ci.who, 20) : ""}<b data-short="${esc((it.title.match(/\d{4}/) || [it.title])[0])}">${esc(it.title)}</b><span>${tshow}</span></button>`; }
+  const b = it.b, mine = b.mine, k = keyOf(b.name);
+  return `<button type="button" class="ev book${narrow}${mine ? " mine" : ""}${past ? " past" : ""}" style="${pos}" data-id="${esc(b.id)}" title="${esc(b.purpose + ", " + b.name + ", " + time)}"><span class="faces">${face(k, 20, b.name)}</span><b>${esc(b.purpose)}</b><span class="who">${esc(b.name)}</span><span>${tshow}</span></button>`;
 }
 function laneHtml(room, d, horiz){
   const its = items(room, d);
   let s = `<div class="slots" style="grid-template-${horiz ? "columns" : "rows"}:repeat(${N},minmax(0,1fr))">`;
   for (let m = OPEN; m < CLOSE; m += STEP){
     const past = isPast(d, m), busy = its.some(i => i.start < m + STEP && m < i.end);
-    const lab = (past ? "Past: " : busy ? "Taken: " : "Book ") + "Room " + room + ", " + shortDate(d) + ", " + hhmm(m);
+    const lab = (past ? "Past: " : busy ? "Taken: " : "Book ") + roomName(room) + ", " + shortDate(d) + ", " + hhmm(m);
     s += `<button type="button" class="slot${past ? " past" : ""}${busy ? " busy" : ""}" data-room="${room}" data-d="${d}" data-m="${m}" aria-label="${lab}"${past || busy ? ' tabindex="-1"' : ""}></button>`;
   }
   s += "</div>" + its.map(it => evHtml(it, d, horiz)).join("");
@@ -197,20 +228,33 @@ function laneHtml(room, d, horiz){
   }
   return `<div class="lane" data-room="${room}" data-d="${d}">${s}</div>`;
 }
+function monthHtml(){
+  const [a, z] = range(), mon = parse(DATE).getUTCMonth(), t = todayStr();
+  let h = `<div class="mo" role="grid" aria-label="${esc(MON[mon] + ", " + roomName(S.room))}"><div class="mo-h" role="row">`;
+  DOW.forEach(d => { h += `<div role="columnheader"><span class="lg">${d.slice(0, 3)}</span><span class="sm">${d.slice(0, 1)}</span></div>`; });
+  h += "</div>";
+  for (let w = a; w <= z; w = add(w, 7)){
+    const wk = parse(w), we = parse(add(w, 6));
+    h += `<button type="button" class="mo-w${w <= t && t <= add(w, 6) ? " now" : ""}" data-week="${w}" aria-label="Open the week of ${MON[wk.getUTCMonth()]} ${wk.getUTCDate()} to ${MON[we.getUTCMonth()]} ${we.getUTCDate()}">`;
+    for (let k = 0; k < 7; k++){
+      const d = add(w, k), its = items(S.room, d), out = parse(d).getUTCMonth() !== mon;
+      h += `<span class="mo-d${out ? " out" : ""}${d === t ? " today" : ""}${d < t ? " past" : ""}"><span class="n">${parse(d).getUTCDate()}</span>`;
+      its.slice(0, 3).forEach(it => { h += `<span class="chip ${it.kind}${it.b && it.b.mine ? " mine" : ""}"><i>${hhmm(it.start)}</i> ${esc(it.title)}</span>`; });
+      if (its.length > 3) h += `<span class="more">+${its.length - 3} more</span>`;
+      if (its.length) h += `<span class="dots" aria-hidden="true">${its.slice(0, 4).map(it => `<i class="${it.kind}"></i>`).join("")}</span>`;
+      h += "</span>";
+    }
+    h += "</button>";
+  }
+  return h + "</div>";
+}
 function draw(){
   const g = $("#grid");
-  const ds = days();
-  if (S.view === "day" && wide.matches){
-    let h = `<div class="tl" style="--hrs:${(CLOSE - OPEN) / 60}"><div class="tl-row tl-h"><div class="corner">Room</div><div class="hours" style="grid-template-columns:repeat(${(CLOSE - OPEN) / 60},1fr)">`;
-    for (let m = OPEN; m < CLOSE; m += 60) h += `<span>${hhmm(m)}</span>`;
-    h += "</div></div>";
-    ROOMS.forEach(r => { h += `<div class="tl-row"><div class="rl"><b>${esc(r.name)}</b><span>Armory ${r.id}</span></div>${laneHtml(r.id, DATE, true)}</div>`; });
-    g.innerHTML = h + "</div>";
-  } else {
-    const cols = S.view === "week" ? ds.map(d => ({d, room:S.room, head:`<b>${DOW[dow(d)].slice(0, 3)}</b><span>${parse(d).getUTCDate()} ${MON[parse(d).getUTCMonth()].slice(0, 3)}</span>`}))
-      : ROOMS.map(r => ({d:DATE, room:r.id, head:`<b>${esc(r.name)}</b><span>Armory ${r.id}</span>`}));
-    let h = `<div class="vt${cols.length > 3 && !wide.matches ? " dense" : ""}" style="--cols:${cols.length};--n:${N}"><div class="vt-h"><div></div>`;
-    cols.forEach(c => { h += `<div class="${S.view === "week" && c.d === todayStr() ? "today" : ""}">${c.head}</div>`; });
+  if (S.view === "month") g.innerHTML = monthHtml();
+  else {
+    const cols = days().map(d => ({d, room:S.room, head:`<b><span class="lg">${DOW[dow(d)].slice(0, 3)}</span><span class="sm">${DOW[dow(d)].slice(0, 1)}</span></b><span><span class="lg">${parse(d).getUTCDate()} ${MON[parse(d).getUTCMonth()].slice(0, 3)}</span><span class="sm">${parse(d).getUTCDate()}</span></span>`}));
+    let h = `<div class="vt${!wide.matches ? " dense" : ""}" style="--cols:${cols.length};--n:${N}"><div class="vt-h"><div></div>`;
+    cols.forEach(c => { h += `<div class="${c.d === todayStr() ? "today" : ""}${dow(c.d) % 6 === 0 ? " wkend" : ""}">${c.head}</div>`; });
     h += `</div><div class="vt-b"><div class="times">`;
     for (let m = OPEN; m < CLOSE; m += 60) h += `<span style="top:${(m - OPEN) / (CLOSE - OPEN) * 100}%">${hhmm(m)}</span>`;
     h += "</div>" + cols.map(c => laneHtml(c.room, c.d, false)).join("") + "</div></div>";
@@ -219,13 +263,34 @@ function draw(){
   // header
   if (S.view === "week"){ const [a, b] = range(); const A = parse(a), B = parse(b);
     $("#when").textContent = "Week of " + MON[A.getUTCMonth()].slice(0, 3) + " " + A.getUTCDate() + " to " + (A.getUTCMonth() !== B.getUTCMonth() ? MON[B.getUTCMonth()].slice(0, 3) + " " : "") + B.getUTCDate() + ", " + B.getUTCFullYear(); }
-  else $("#when").textContent = longDate(DATE);
-  $("#pick").value = DATE;
+  else { const t = parse(DATE); $("#when").textContent = MON[t.getUTCMonth()] + " " + t.getUTCFullYear(); }
   document.querySelectorAll("#viewSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === S.view)));
-  const rs = $("#roomSeg"); rs.hidden = S.view !== "week";
-  rs.innerHTML = ROOMS.map(r => `<button type="button" data-room="${r.id}" aria-pressed="${r.id === S.room}" title="Armory ${r.id}">${esc(r.name)}</button>`).join("");
-  $("#prev").setAttribute("aria-label", S.view === "week" ? "Previous week" : "Previous day");
-  $("#next").setAttribute("aria-label", S.view === "week" ? "Next week" : "Next day");
+  $("#roomSeg").innerHTML = ROOMS.map(r => `<button type="button" data-room="${r.id}" aria-pressed="${r.id === S.room}" title="Armory ${r.id}">${esc(r.name)}</button>`).join("");
+  const unit = S.view === "month" ? "month" : "week";
+  $("#prev").setAttribute("aria-label", "Previous " + unit);
+  $("#next").setAttribute("aria-label", "Next " + unit);
+  if (!$("#mini").hidden) miniDraw();
+}
+
+/* ---------- the small month calendar that pops out of the date button ---------- */
+let MINI = "";
+function miniDraw(){
+  const m = MINI || monthStart(DATE), t = parse(m), a = sunday(m), mon = t.getUTCMonth(), today = todayStr();
+  const [r0, r1] = range();
+  let h = `<div class="mini-top"><button type="button" class="mini-nav" data-mm="-1" aria-label="Previous month"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><b>${MON[mon]} ${t.getUTCFullYear()}</b><button type="button" class="mini-nav" data-mm="1" aria-label="Next month"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div><div class="mini-g">`;
+  DOW.forEach(d => { h += `<span class="mini-dh">${d.slice(0, 2)}</span>`; });
+  for (let i = 0; i < 42; i++){
+    const d = add(a, i), p = parse(d);
+    if (i >= 35 && p.getUTCMonth() !== mon) break;
+    const cls = [p.getUTCMonth() !== mon ? "out" : "", d === today ? "today" : "", S.view === "week" && d >= r0 && d <= r1 ? "sel" : ""].filter(Boolean).join(" ");
+    h += `<button type="button" class="${cls}" data-d="${d}" aria-label="${longDate(d)}">${p.getUTCDate()}</button>`;
+  }
+  $("#mini").innerHTML = h + `</div><button type="button" class="btn small mini-today" data-d="${today}">Today</button>`;
+}
+function miniOpen(on){
+  const el = $("#mini"), b = $("#pickBtn");
+  if (on){ MINI = monthStart(DATE); el.hidden = false; miniDraw(); b.setAttribute("aria-expanded", "true"); }
+  else { el.hidden = true; b.setAttribute("aria-expanded", "false"); }
 }
 
 /* ---------- loading ---------- */
@@ -292,8 +357,8 @@ function check(){
   const m = $("#bMsg"); m.classList.remove("bad"); m.textContent = "";
   const s = B.start, e = +$("#bEnd").value;
   if (isPast(B.date, s)){ m.textContent = "That time has already passed."; m.classList.add("bad"); }
-  else if (DATA_COVERS(B.date) && !freeAt(B.room, B.date, s, e)){ m.textContent = "Room " + B.room + " is taken then. Pick another time."; m.classList.add("bad"); }
-  else m.textContent = "Room " + B.room + ", " + shortDate(B.date) + ", " + hhmm(s) + " to " + hhmm(e) + "." + repeatLine(repeatDates());
+  else if (DATA_COVERS(B.date) && !freeAt(B.room, B.date, s, e)){ m.textContent = roomName(B.room) + " is taken then. Pick another time."; m.classList.add("bad"); }
+  else m.textContent = roomName(B.room) + ", " + shortDate(B.date) + ", " + hhmm(s) + " to " + hhmm(e) + "." + repeatLine(repeatDates());
   if (!B.skip) $("#bGo").textContent = "Book it";
 }
 /* ---------- repeat ---------- */
@@ -329,17 +394,44 @@ function repeatLine(ds){
 $("#bRep").addEventListener("change", () => { $("#bUntilWrap").hidden = $("#bRep").value !== "week"; B.skip = false; check(); });
 $("#bUntil").addEventListener("change", () => { B.skip = false; check(); });
 
+/* ---------- who is booking: pick yourself from the roster ---------- */
+const ALL = Object.keys(PEOPLE).sort((a, b) => CLASS_ORDER.indexOf(PEOPLE[a][2]) - CLASS_ORDER.indexOf(PEOPLE[b][2]) || PEOPLE[a][0].localeCompare(PEOPLE[b][0]));
+function whoDraw(focus){
+  const box = $("#bWho");
+  if (B.me){
+    box.innerHTML = `<div class="who-pick">${face(B.me, 36)}<span><b>${esc(pName(B.me))}</b><small>${esc(CLASS_LABEL[PEOPLE[B.me][2]] || "")}</small></span><button type="button" class="btn small" id="bWhoChange">Not you?</button></div>`;
+    return;
+  }
+  box.innerHTML = `<input id="bWhoQ" type="search" autocomplete="off" placeholder="Type your last name" aria-label="Find yourself on the roster" aria-controls="bWhoList"><div class="who-list" id="bWhoList" role="listbox" aria-label="Roster"></div>`;
+  whoList(""); if (focus) $("#bWhoQ").focus();
+}
+function whoList(q){
+  q = q.trim().toLowerCase();
+  const hit = ALL.filter(k => !q || pName(k).toLowerCase().split(" ").some(w => w.startsWith(q)) || pName(k).toLowerCase().startsWith(q) || PEOPLE[k][0].toLowerCase().startsWith(q));
+  let h = "", grp = "";
+  hit.forEach(k => { const c = PEOPLE[k][2]; if (c !== grp){ grp = c; h += `<div class="who-g">${esc(CLASS_LABEL[c] || c)}</div>`; }
+    h += `<button type="button" role="option" data-k="${esc(k)}">${face(k, 28)}<span>${esc(pName(k))}</span></button>`; });
+  $("#bWhoList").innerHTML = h || '<p class="hint">No one on the roster matches. Check the spelling.</p>';
+}
+$("#bWho").addEventListener("input", e => { if (e.target.id === "bWhoQ") whoList(e.target.value); });
+$("#bWho").addEventListener("keydown", e => { if (e.target.id === "bWhoQ" && e.key === "Enter"){ e.preventDefault(); const f = $("#bWhoList button"); if (f) f.click(); } });
+$("#bWho").addEventListener("click", e => {
+  if (e.target.closest("#bWhoChange")){ B.me = ""; whoDraw(true); return; }
+  const o = e.target.closest("button[data-k]"); if (!o) return;
+  B.me = o.dataset.k; S.me = B.me; save(); whoDraw(); $("#bWhy").focus();
+});
+
 function roomBtns(){
   $("#bRoom").innerHTML = ROOMS.map(r => `<button type="button" data-room="${r.id}" aria-pressed="${r.id === B.room}">${esc(r.name)}<small>Armory ${r.id}</small></button>`).join("");
 }
 async function openBook(room, d, m){
   B.room = room; B.date = d; B.start = m; B.skip = false; $("#bRep").value = ""; $("#bUntil").value = "";
   if (!DATA_COVERS(d)) await loadFor(d);
-  roomBtns(); $("#bDate").value = d; $("#bName").value = S.name || ""; $("#bWhy").value = "";
+  roomBtns(); $("#bDate").value = d; B.me = S.me || ""; whoDraw(); $("#bWhy").value = "";
   $("#bEnd").innerHTML = ""; fillRepeat(false); fillTimes();
   $("#bGo").disabled = false; $("#bGo").textContent = "Book it";
   $("#bookDlg").showModal();
-  (S.name ? $("#bWhy") : $("#bName")).focus();
+  (B.me ? $("#bWhy") : $("#bWhoQ")).focus();
 }
 async function loadFor(d){   // the dialog moved to a date outside the loaded range
   try{ const r = await api({action:"list", from:d, to:d}); if (r.ok){ DATA = Object.assign({}, r, {bookings:r.bookings, classes:r.classes}); } }catch(_){}
@@ -351,9 +443,9 @@ $("#bEnd").addEventListener("change", () => { B.skip = false; check(); });
 $("#bCancel").addEventListener("click", () => { $("#bookDlg").close(); restore(); });
 $("#bookForm").addEventListener("submit", async ev => {
   ev.preventDefault();
-  const name = $("#bName").value.trim(), purpose = $("#bWhy").value.trim(), m = $("#bMsg");
-  if (!name || !purpose){ m.textContent = "Enter your name and what it's for."; m.classList.add("bad"); return; }
-  S.name = name; save();
+  const name = B.me ? pName(B.me) : "", purpose = $("#bWhy").value.trim(), m = $("#bMsg");
+  if (!name){ m.textContent = "Pick yourself from the roster."; m.classList.add("bad"); const q = $("#bWhoQ"); if (q) q.focus(); return; }
+  if (!purpose){ m.textContent = "Say what it's for."; m.classList.add("bad"); $("#bWhy").focus(); return; }
   const go = $("#bGo"); go.disabled = true; go.textContent = "Booking…"; BUSY = true;
   try{
     const dates = repeatDates();
@@ -369,10 +461,10 @@ $("#bookForm").addEventListener("submit", async ev => {
       return; }
     $("#bookDlg").close();
     if (dates.length > 1 && r.booked == null) toast("Only the first date was booked. The Storm Spaces script needs its update (Deploy > Manage deployments > New version).", true);
-    else if (dates.length > 1) toast("Booked " + r.booked + " dates: Room " + B.room + ", every " + DOW[dow(r.booking.date)] + ", " + hhmm(r.booking.start) + " to " + hhmm(r.booking.end) + (r.skipped && r.skipped.length ? " (" + r.skipped.length + " taken dates skipped)" : ""));
-    else toast("Booked: Room " + B.room + ", " + shortDate(B.date) + ", " + hhmm(r.booking.start) + " to " + hhmm(r.booking.end));
-    if (B.date !== DATE && !(S.view === "week" && B.date >= range()[0] && B.date <= range()[1])){ DATE = B.date; }
-    if (S.view === "week" && B.room !== S.room){ S.room = B.room; save(); }
+    else if (dates.length > 1) toast("Booked " + r.booked + " dates: " + roomName(B.room) + ", every " + DOW[dow(r.booking.date)] + ", " + hhmm(r.booking.start) + " to " + hhmm(r.booking.end) + (r.skipped && r.skipped.length ? " (" + r.skipped.length + " taken dates skipped)" : ""));
+    else toast("Booked: " + roomName(B.room) + ", " + shortDate(B.date) + ", " + hhmm(r.booking.start) + " to " + hhmm(r.booking.end));
+    if (!(B.date >= range()[0] && B.date <= range()[1])){ DATE = B.date; }
+    if (B.room !== S.room){ S.room = B.room; save(); }
     await load(true); mine();
   }catch(_){ m.textContent = "Can't reach Storm Spaces. Check your connection and try again."; m.classList.add("bad"); }
   finally{ go.disabled = false; if (!B.skip) go.textContent = "Book it"; BUSY = false; }
@@ -404,7 +496,7 @@ $("#iDelAll").addEventListener("click", () => cancelIt($("#iDelAll"), true, "Can
 function showBooking(b){
   INFO = b;
   const can = b.mine || ROLE === "cadre";
-  openInfo(`<dt>Room</dt><dd>${esc(roomName(b.room))}, Armory ${esc(b.room)}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Booked by</dt><dd>${esc(b.name)}</dd>${b.series ? `<dt>Repeats</dt><dd>Every ${DOW[dow(b.date)]}</dd>` : ""}`,
+  openInfo(`<dt>Room</dt><dd>${esc(roomName(b.room))}, Armory ${esc(b.room)}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Booked by</dt><dd class="person">${face(keyOf(b.name), 40, b.name)}<span>${esc(b.name)}</span></dd>${b.series ? `<dt>Repeats</dt><dd>Every ${DOW[dow(b.date)]}</dd>` : ""}`,
     esc(b.purpose) + (b.mine ? '<span class="tag">Yours</span>' : ""), can && !(b.date < todayStr()));
 }
 
@@ -413,7 +505,8 @@ $("#grid").addEventListener("click", e => {
   const ev = e.target.closest(".ev");
   if (ev){
     if (ev.dataset.id){ const b = (DATA.bookings || []).find(x => x.id === ev.dataset.id); if (b) showBooking(b); }
-    else { INFO = null; openInfo(`<dt>Room</dt><dd>AFROTC Classroom, Armory 141</dd><dt>When</dt><dd>${esc(shortDate(ev.dataset.d))}, ${hhmm(+ev.dataset.s)} to ${hhmm(+ev.dataset.e)}</dd><dt></dt><dd>Class time. The room can't be booked then.</dd>`, esc(ev.dataset.cls), false); }
+    else { INFO = null; const ci = classInfo(ev.dataset.cls);
+      openInfo(`${ci ? `<dt>Class</dt><dd>${esc(ci.group)}</dd><dt>${ci.who.length > 1 ? "Instructors" : "Instructor"}</dt><dd class="people">${ci.who.map(k => `<span class="person">${face(k, 40)}<span>${esc(pName(k))}</span></span>`).join("")}</dd>` : ""}<dt>Room</dt><dd>AFROTC Classroom, Armory 141</dd><dt>When</dt><dd>${esc(shortDate(ev.dataset.d))}, ${hhmm(+ev.dataset.s)} to ${hhmm(+ev.dataset.e)}</dd><dt></dt><dd>Class time. The room can't be booked then.</dd>`, esc(ev.dataset.cls), false); }
     return;
   }
   const s = e.target.closest(".slot");
@@ -422,15 +515,23 @@ $("#grid").addEventListener("click", e => {
 
 /* ---------- toolbar ---------- */
 function go(d){ DATE = d; DATA = null; draw(); load(); }
-$("#prev").addEventListener("click", () => go(add(DATE, S.view === "week" ? -7 : -1)));
-$("#next").addEventListener("click", () => go(add(DATE, S.view === "week" ? 7 : 1)));
+const step = n => S.view === "month" ? addMonths(DATE, n) : add(DATE, 7 * n);
+$("#prev").addEventListener("click", () => go(step(-1)));
+$("#next").addEventListener("click", () => go(step(1)));
 $("#today").addEventListener("click", () => go(todayStr()));
-$("#pickBtn").addEventListener("click", () => {   // open the calendar from the button itself, not by clicking a hidden box
-  const p = $("#pick");
-  try{ if (p.showPicker){ p.showPicker(); return; } }catch(_){}
-  p.style.pointerEvents = "auto"; p.focus(); p.click(); p.style.pointerEvents = "";
+$("#pickBtn").addEventListener("click", e => { e.stopPropagation(); miniOpen($("#mini").hidden); });
+$("#mini").addEventListener("click", e => {
+  e.stopPropagation();
+  const n = e.target.closest("[data-mm]"); if (n){ MINI = addMonths(MINI, +n.dataset.mm); miniDraw(); return; }
+  const b = e.target.closest("[data-d]"); if (!b) return;
+  miniOpen(false); S.view = "week"; save(); go(b.dataset.d);   // a picked day opens its week
 });
-$("#pick").addEventListener("change", e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) go(e.target.value); });
+document.addEventListener("click", e => { if (!$("#mini").hidden && !e.target.closest("#mini")) miniOpen(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#mini").hidden){ miniOpen(false); $("#pickBtn").focus(); } });
+$("#grid").addEventListener("click", e => {   // month view: a week opens in the Week view
+  const w = e.target.closest(".mo-w"); if (!w) return;
+  S.view = "week"; save(); go(w.dataset.week);
+});
 $("#viewSeg").addEventListener("click", e => { const b = e.target.closest("button[data-view]"); if (!b || b.dataset.view === S.view) return; S.view = b.dataset.view; save(); go(DATE); });
 $("#roomSeg").addEventListener("click", e => { const b = e.target.closest("button[data-room]"); if (!b) return; S.room = b.dataset.room; save(); draw(); });
 wide.addEventListener("change", () => draw());
