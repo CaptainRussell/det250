@@ -115,12 +115,31 @@ function localApi(q){
   }
   return {ok:false, error:"Unknown action."};
 }
-async function api(body){
+/* The loading wheel in the middle of the screen: shown while a call the reader is
+   waiting on runs (not the quiet 30 second refresh), after a short delay so a fast
+   answer never flashes it. */
+let SPIN_N = 0, SPIN_T = 0;
+function spin(on){
+  SPIN_N = Math.max(0, SPIN_N + (on ? 1 : -1));
+  const el = $("#spinner");
+  if (!el) return;
+  clearTimeout(SPIN_T);
+  const show = v => {   // a popover sits in the top layer, so it shows over an open dialog too
+    if (el.showPopover){ try{ v ? (el.matches(":popover-open") && el.hidePopover(), el.showPopover()) : el.hidePopover(); }catch(_){} }
+    el.hidden = !v;
+  };
+  if (SPIN_N) SPIN_T = setTimeout(() => { if (SPIN_N) show(true); }, 200);
+  else show(false);
+}
+async function api(body, quiet){
   body = Object.assign({key:KEY, owner:S.owner}, body);
-  if (LOCAL){ await new Promise(r => setTimeout(r, 120)); return localApi(body); }
-  const r = await fetch(SPACES_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)});
-  if (!r.ok) throw new Error("HTTP " + r.status);
-  return r.json();
+  if (!quiet) spin(true);
+  try{
+    if (LOCAL){ await new Promise(r => setTimeout(r, 400)); return localApi(body); }
+    const r = await fetch(SPACES_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  } finally { if (!quiet) spin(false); }
 }
 
 /* ---------- what is in a room on a day ---------- */
@@ -209,7 +228,7 @@ async function load(quiet){
   const [from, to] = range();
   if (!quiet) live(false, "Updating…");
   try{
-    const r = await api({action:"list", from, to});
+    const r = await api({action:"list", from, to}, quiet);
     if (!r.ok){
       if (r.setup && ROLE === "cadre" && await setup()) return load(quiet);
       if (r.auth && ROLE === "cadre" && await setup()) return load(quiet);
