@@ -8,6 +8,8 @@
    Set up (one time):
      1. Make a new Google Sheet named "Storm Spaces" (it only holds reservations).
      2. Extensions > Apps Script, delete what is there, paste this whole file, Save.
+        (A script made on its own at script.google.com works too: it makes a Sheet
+        named "Storm Spaces" in your Drive the first time it runs and keeps using it.)
      3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
      4. Put the /exec URL in SPACES_URL in storm-spaces/index.html (ask the assistant).
      5. Open Storm Spaces signed in with the CADRE password. The page sends this script
@@ -100,8 +102,21 @@ function role_(key) {
   return '';
 }
 
+/* The Sheet: the one this script is bound to (Extensions > Apps Script), or, for a
+   script made on its own at script.google.com, a Sheet named "Storm Spaces" that the
+   script makes in the owner's Drive the first time and remembers (SHEET_ID). */
+function book_() {
+  var ss = SpreadsheetApp.getActive();
+  if (ss) return ss;
+  var p = props_(), id = p.getProperty('SHEET_ID');
+  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) {} }
+  ss = SpreadsheetApp.create('Storm Spaces');
+  p.setProperty('SHEET_ID', ss.getId());
+  return ss;
+}
+
 function sheet_(name, head) {
-  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(name);
+  var ss = book_(), sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
     sh.getRange(1, 1, 1000, head.length).setNumberFormat('@');   // keep dates and times as typed text
