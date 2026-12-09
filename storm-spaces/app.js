@@ -59,7 +59,7 @@ const roomName = id => (ROOMS.find(r => r.id === id) || {}).name || "";
 const SKEY = "d250-spaces-v1";
 const S = (() => { try{ return JSON.parse(localStorage.getItem(SKEY)) || {}; }catch(_){ return {}; } })();
 if (!S.owner){ const a = new Uint8Array(16); crypto.getRandomValues(a); S.owner = Array.from(a, b => b.toString(16).padStart(2, "0")).join(""); }
-S.view = "day";   // always open on the Day view (Captain Russell, 9 Dec 2026)
+S.view = "week";   // always open on the Week view (Captain Russell, 9 Dec 2026)
 if (!ROOMS.some(r => r.id === S.room)) S.room = "141";
 const save = () => { try{ localStorage.setItem(SKEY, JSON.stringify({view:S.view, room:S.room, name:S.name || "", owner:S.owner})); }catch(_){} };
 save();
