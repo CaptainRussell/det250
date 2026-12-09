@@ -203,8 +203,15 @@ button,input{font:inherit;color:inherit}
 
   $("dl").addEventListener("click", () => {
     if(PUB){
-      const a = document.createElement("a"); a.href = "../" + (PUB.dl || PUB.src); a.download = "";
-      document.body.append(a); a.click(); a.remove(); return;
+      // Fetch the file and save it from a blob: a plain link to a .docx makes Edge open it in
+      // its Office web viewer instead of downloading it (Captain Russell, 9 Dec 2026).
+      const path = "../" + (PUB.dl || PUB.src), name = path.split("/").pop();
+      const save = (href) => { const a = document.createElement("a"); a.href = href; a.download = name;
+        document.body.append(a); a.click(); a.remove(); };
+      fetch(path).then(r => { if(!r.ok) throw 0; return r.blob(); }).then(b => {
+        const url = URL.createObjectURL(b); save(url); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }).catch(() => save(path));
+      return;
     }
     if(!plain) return;
     const url = URL.createObjectURL(new Blob([plain], {type:"application/pdf"}));
