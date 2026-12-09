@@ -136,6 +136,8 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
 .seg.full button small{display:block;font-size:11px;font-weight:600;opacity:.85}
 .msg{min-height:1.2em;font-size:13.5px;font-weight:600;color:var(--d250-soft)}
 .msg.bad{color:var(--d250-cardinal)}
+#bRepRow:has(#bUntilWrap[hidden]){grid-template-columns:1fr}
+.msg ul{margin:4px 0 0;padding-left:18px;font-weight:600}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14.5px}
 .facts dt{color:var(--d250-soft);font-weight:600}
 .facts dd{margin:0;font-weight:650;overflow-wrap:anywhere}
@@ -231,6 +233,10 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
           <label class="fld"><span class="label">Start</span><select id="bStart"></select></label>
           <label class="fld"><span class="label">End</span><select id="bEnd"></select></label>
         </div>
+        <div class="two" id="bRepRow">
+          <label class="fld"><span class="label">Repeat</span><select id="bRep"></select></label>
+          <label class="fld" id="bUntilWrap" hidden><span class="label">Until</span><input type="date" id="bUntil"></label>
+        </div>
         <label class="fld"><span class="label">Your name</span><input id="bName" maxlength="60" required autocomplete="name" placeholder="C/Rank Last name"></label>
         <label class="fld"><span class="label">What it's for</span><input id="bWhy" maxlength="120" required placeholder="e.g. A6 staff meeting"></label>
         <p class="msg" id="bMsg" role="alert"></p>
@@ -247,6 +253,7 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
     <div class="dlg-b"><dl class="facts" id="infoFacts"></dl><p class="msg" id="iMsg" role="alert"></p></div>
     <div class="dlg-f">
       <button class="btn" type="button" id="iDel" hidden>Cancel booking</button>
+      <button class="btn" type="button" id="iDelAll" hidden>Cancel this and later dates</button>
       <button class="btn primary" type="button" id="iClose">Close</button>
     </div>
   </dialog>

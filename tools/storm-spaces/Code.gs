@@ -30,11 +30,21 @@
    Every request is a POST with a JSON body (sent as text/plain, so no CORS preflight):
      {action:"list",   key, owner, from, to}           -> bookings and classes in [from, to]
      {action:"mine",   key, owner}                      -> this device's upcoming bookings
-     {action:"book",   key, owner, room, date, start, end, name, purpose}
-     {action:"cancel", key, owner, id}                  -> the owner, or cadre, cancels
+     {action:"book",   key, owner, room, date, start, end, name, purpose, dates?, skipTaken?}
+                         dates: a repeat (up to MAX_REPEAT days, same room and times).
+                         All or nothing: if any date is taken the reply lists them
+                         (taken:[{date, why}]) and nothing is saved, unless skipTaken,
+                         which books the open ones. A repeat shares one Series id.
+     {action:"cancel", key, owner, id, all?}            -> the owner, or cadre, cancels;
+                         all:true cancels that booking and every later one in its series
      {action:"setup",  cadet, cadre, old}               -> stores the two fingerprints
    key   = fingerprint of the cadet or cadre password; it decides the role.
    owner = a random secret kept on the booking device; only its fingerprint is stored.
+
+   Repeat (Captain Russell, 9 Dec 2026, for weekly battle rhythm items): the page sends
+   the dates. "Repeat for the Spring 2027 semester" uses TERMS below (the same weeks as
+   the AFAS classes: first day of class to the last day before finals, no spring break).
+   Add next semester to TERMS when its class blocks go on the Classes tab.
 
    No double booking: book and cancel run inside LockService, and book checks every
    active booking and class in that room before it writes. */
@@ -42,14 +52,17 @@
 var TZ = 'America/Chicago';
 var ROOMS = { '141': 'AFROTC Classroom', '101': 'Cadet Conference Room' };
 var OPEN = 6 * 60, CLOSE = 22 * 60, STEP = 30;   // bookable 0600 to 2200 in 30 minute slots
-var AHEAD_DAYS = 200;                            // furthest ahead a booking can be made
-var NAME_MAX = 60, PURPOSE_MAX = 120;
+var AHEAD_DAYS = 240;                            // furthest ahead a booking can be made
+var NAME_MAX = 60, PURPOSE_MAX = 120, MAX_REPEAT = 60;
 
 // Spring 2027 classes in Armory 141 (Captain Russell, 9 Dec 2026, from the DET 250 Class
 // Schedule - Spring 2027). Classes run Tue 19 Jan to Fri 7 May 2027 (finals week stays
 // open) and skip spring break. PT and LLAB are not in the classroom. AFAS 1420 section 2
 // (Wed) is not needed.
 var SPRING_BREAK = '2027-03-15 to 2027-03-19';
+var TERMS = [
+  { name: 'Spring 2027', from: '2027-01-19', to: '2027-05-07', skip: [['2027-03-15', '2027-03-19']] }
+];
 var SEED_CLASSES = [
   ['141', 'AFAS 1420', 'Tue',     '0850', '0940', '2027-01-19', '2027-05-07', SPRING_BREAK],
   ['141', 'AFAS 2520', 'Tue',     '0955', '1045', '2027-01-19', '2027-05-07', SPRING_BREAK],
@@ -57,7 +70,7 @@ var SEED_CLASSES = [
   ['141', 'AFAS 3420', 'Mon Wed', '1415', '1530', '2027-01-19', '2027-05-07', SPRING_BREAK]
 ];
 
-var B_HEAD = ['Id', 'Room', 'Date', 'Start', 'End', 'Name', 'Purpose', 'Signed in as', 'Owner', 'Booked at', 'Cancelled at', 'Cancelled by'];
+var B_HEAD = ['Id', 'Room', 'Date', 'Start', 'End', 'Name', 'Purpose', 'Signed in as', 'Owner', 'Booked at', 'Cancelled at', 'Cancelled by', 'Series'];
 var C_HEAD = ['Room', 'Title', 'Days', 'Start', 'End', 'From', 'To', 'Skip'];
 var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -98,7 +111,11 @@ function sheet_(name, head) {
   }
   return sh;
 }
-function bookingsSheet_() { return sheet_('Bookings', B_HEAD); }
+function bookingsSheet_() {
+  var sh = sheet_('Bookings', B_HEAD);
+  if (sh.getRange(1, 13).getValue() !== 'Series') sh.getRange(1, 13).setValue('Series').setFontWeight('bold');   // added 9 Dec 2026
+  return sh;
+}
 
 function bookings_() {
   var sh = bookingsSheet_(), v = sh.getDataRange().getDisplayValues(), list = [];
@@ -106,7 +123,7 @@ function bookings_() {
     var r = v[i];
     if (!r[0] || r[10]) continue;   // blank or cancelled
     list.push({ row: i + 1, id: r[0], room: r[1], date: r[2], start: mins_(r[3]), end: mins_(r[4]),
-      name: clean_(r[5]), purpose: clean_(r[6]), as: r[7], owner: r[8], at: r[9] });
+      name: clean_(r[5]), purpose: clean_(r[6]), as: r[7], owner: r[8], at: r[9], series: r[12] || '' });
   }
   return list;
 }
@@ -135,7 +152,7 @@ function classOn_(c, date) {
   return true;
 }
 function pub_(b, owner) {
-  return { id: b.id, room: b.room, date: b.date, start: b.start, end: b.end, name: b.name, purpose: b.purpose, mine: !!owner && b.owner === owner };
+  return { id: b.id, room: b.room, date: b.date, start: b.start, end: b.end, name: b.name, purpose: b.purpose, series: b.series || '', mine: !!owner && b.owner === owner };
 }
 
 function doGet() { return out_({ ok: true, app: 'Storm Spaces', note: 'Send a POST.' }); }
@@ -176,7 +193,7 @@ function list_(q, role, owner) {
   if (addDays_(from, 42) < to) to = addDays_(from, 42);
   var bookings = bookings_().filter(function (b) { return b.date >= from && b.date <= to; }).map(function (b) { return pub_(b, owner); });
   var cls = classes_().filter(function (c) { return c.to >= from && c.from <= to; });
-  return out_({ ok: true, role: role, rooms: ROOMS, open: OPEN, close: CLOSE, step: STEP, from: from, to: to,
+  return out_({ ok: true, role: role, rooms: ROOMS, terms: TERMS, open: OPEN, close: CLOSE, step: STEP, from: from, to: to,
     today: today_(), now: nowMins_(), bookings: bookings, classes: cls });
 }
 
@@ -188,30 +205,50 @@ function mine_(owner) {
 }
 
 function book_(q, role, owner) {
-  var room = String(q.room || ''), date = String(q.date || ''), s = Number(q.start), e = Number(q.end);
+  var room = String(q.room || ''), s = Number(q.start), e = Number(q.end);
   var name = text_(q.name, NAME_MAX), purpose = text_(q.purpose, PURPOSE_MAX);
+  var dates = (Array.isArray(q.dates) && q.dates.length ? q.dates : [q.date]).map(String)
+    .filter(function (d, i, a) { return a.indexOf(d) === i; }).sort();
   if (!ROOMS[room]) return fail_('Pick a room.');
-  if (!isDate_(date)) return fail_('Pick a date.');
+  if (!dates.length || !dates.every(isDate_)) return fail_('Pick a date.');
+  if (dates.length > MAX_REPEAT) return fail_('A repeat can hold at most ' + MAX_REPEAT + ' dates.');
   if (!(s >= OPEN && e <= CLOSE && e > s && s % STEP === 0 && e % STEP === 0)) return fail_('Pick a start and end time between 0600 and 2200.');
   if (!name) return fail_('Enter your name.');
   if (!purpose) return fail_('Enter what the room is for.');
   if (!owner) return fail_('Bad request.');
   var t = today_();
-  if (date < t || (date === t && s < nowMins_() - STEP)) return fail_('That time has already passed.');
-  if (date > addDays_(t, AHEAD_DAYS)) return fail_('Bookings open ' + AHEAD_DAYS + ' days ahead.');
+  if (dates[0] < t || (dates[0] === t && s < nowMins_() - STEP)) return fail_('That time has already passed.');
+  if (dates[dates.length - 1] > addDays_(t, AHEAD_DAYS)) return fail_('Bookings open ' + AHEAD_DAYS + ' days ahead.');
 
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return fail_('Storm Spaces is busy. Try again in a moment.');
   try {
-    var clash = classes_().filter(function (c) { return c.room === room && classOn_(c, date) && c.start < e && s < c.end; })[0];
-    if (clash) return fail_(clash.title + ' is in Room ' + room + ' from ' + hhmm_(clash.start) + ' to ' + hhmm_(clash.end) + '.', { taken: true });
-    var other = bookings_().filter(function (b) { return b.room === room && b.date === date && b.start < e && s < b.end; })[0];
-    if (other) return fail_('Already taken: ' + other.name + ' has Room ' + room + ' from ' + hhmm_(other.start) + ' to ' + hhmm_(other.end) + '.', { taken: true });
-    var id = Utilities.getUuid().slice(0, 8);
+    var cls = classes_().filter(function (c) { return c.room === room; });
+    var all = bookings_().filter(function (b) { return b.room === room; });
+    var taken = [], open = [];
+    dates.forEach(function (date) {
+      var c = cls.filter(function (c) { return classOn_(c, date) && c.start < e && s < c.end; })[0];
+      var o = c ? null : all.filter(function (b) { return b.date === date && b.start < e && s < b.end; })[0];
+      if (c) taken.push({ date: date, why: c.title + ' ' + hhmm_(c.start) + ' to ' + hhmm_(c.end) });
+      else if (o) taken.push({ date: date, why: o.name + ' ' + hhmm_(o.start) + ' to ' + hhmm_(o.end) });
+      else open.push(date);
+    });
+    if (taken.length && (!q.skipTaken || !open.length)) {
+      var first = taken[0];
+      var msg = dates.length === 1 ? 'Already taken: ' + first.why + ' in Room ' + room + '.'
+        : taken.length + ' of the ' + dates.length + ' dates are taken in Room ' + room + '.';
+      return fail_(msg, { taken: taken });
+    }
     var at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
-    bookingsSheet_().appendRow([id, room, date, hhmm_(s), hhmm_(e), name, purpose, role, owner, at, '', '']);
+    var series = open.length > 1 ? 'S' + Utilities.getUuid().slice(0, 7) : '';
+    var rows = open.map(function (date) {
+      return [Utilities.getUuid().slice(0, 8), room, date, hhmm_(s), hhmm_(e), name, purpose, role, owner, at, '', '', series];
+    });
+    var sh = bookingsSheet_();
+    sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setNumberFormat('@').setValues(rows);
     SpreadsheetApp.flush();
-    return out_({ ok: true, booking: { id: id, room: room, date: date, start: s, end: e, name: clean_(name), purpose: clean_(purpose), mine: true } });
+    return out_({ ok: true, booked: open.length, skipped: taken, series: series,
+      booking: { id: rows[0][0], room: room, date: open[0], start: s, end: e, name: clean_(name), purpose: clean_(purpose), series: series, mine: true } });
   } finally { lock.releaseLock(); }
 }
 
@@ -223,9 +260,11 @@ function cancel_(q, role, owner) {
     if (!b) return fail_('That booking is already gone.', { gone: true });
     var by = owner && b.owner === owner ? 'owner' : role === 'cadre' ? 'cadre' : '';
     if (!by) return fail_('Only the person who booked it, or cadre, can cancel it.');
-    var sh = bookingsSheet_();
-    sh.getRange(b.row, 11, 1, 2).setValues([[Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), by]]);
+    var sh = bookingsSheet_(), when = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
+    var list = [b];
+    if (q.all && b.series) list = bookings_().filter(function (x) { return x.series === b.series && x.date >= b.date; });
+    list.forEach(function (x) { sh.getRange(x.row, 11, 1, 2).setValues([[when, by]]); });
     SpreadsheetApp.flush();
-    return out_({ ok: true });
+    return out_({ ok: true, cancelled: list.length });
   } finally { lock.releaseLock(); }
 }
