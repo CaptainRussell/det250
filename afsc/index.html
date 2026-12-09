@@ -302,6 +302,11 @@ function tile(j){
 /* ---------- state ---------- */
 var S = {q:"", major:"", areas:[], clr:[], adsc:[], size:[], picks:[]};
 try { var sv = JSON.parse(localStorage.getItem(KEY)||"{}"); ["major","areas","clr","adsc","size","picks"].forEach(function(k){ if (sv[k]!=null) S[k]=sv[k]; }); } catch(e){}
+/* until 9 Dec 2026 the major was saved by its CIP code: turn an old pick into the major's name */
+if (S.major && S.major!=="other" && !window.AFSC_MAJORS.some(function(m){return m[0]===S.major;})) {
+  var oldM = window.AFSC_MAJORS.filter(function(m){return m[1]===S.major;})[0];
+  S.major = oldM ? oldM[0] : "";
+}
 S.picks = S.picks.filter(function(id){ return JOBS.some(function(j){return j.id===id;}); });
 function save(){ try { localStorage.setItem(KEY, JSON.stringify({major:S.major, areas:S.areas, clr:S.clr, adsc:S.adsc, size:S.size, picks:S.picks})); } catch(e){} }
 
@@ -312,15 +317,23 @@ function norm(c){ // "14.0201" -> "140201", "9.01" -> "0901", "14" -> "14"
   return a + (p[1]||"").replace(/X/gi,"");
 }
 function hit(list, code){ return (list||[]).some(function(p){ return code.indexOf(norm(p))===0; }); }
-/* best tier for a major in one matrix: {t, any} or null (not eligible) */
-function tierIn(deg, cip){
+/* the picked major (stored by name) and every CIP code it counts as */
+function majorOf(key){ return MAJORS.filter(function(x){return x[0]===key;})[0]; }
+function codesOf(key){ var m = majorOf(key); return m ? [m[1]].concat(m[2]||[]) : []; }
+/* best tier for a major in one matrix: {t, any, cip} or null (not eligible); best over all its codes */
+function tierIn(deg, key){
   if (!deg || !deg.tiers) return null;
-  var code = norm(cip), best = null;
-  deg.tiers.forEach(function(tr){
-    if (best) return;
-    if (tr.any) { best = {t:tr.t, any:true}; return; }
-    if (hit(tr.cip, code) && !hit(tr.ex, code)) best = {t:tr.t};
+  var best = null;
+  codesOf(key).forEach(function(cip){
+    var code = norm(cip), r = null;
+    deg.tiers.forEach(function(tr){
+      if (r) return;
+      if (tr.any) { r = {t:tr.t, any:true}; return; }
+      if (hit(tr.cip, code) && !hit(tr.ex, code)) r = {t:tr.t, cip:cip};
+    });
+    if (r && (!best || r.t < best.t)) best = r;
   });
+  if (!best && key && deg.tiers.some(function(tr){return tr.any;})) { var a = deg.tiers.filter(function(tr){return tr.any;})[0]; best = {t:a.t, any:true}; }
   return best;
 }
 /* a job's fit for the picked major: {kind:"t1"|"t2"|"t3"|"t4"|"any"|"no"|"none"|"pro"|"bsn", label, tracks:[codes that fit]} */
@@ -328,7 +341,7 @@ function fit(j, cip){
   if (!cip) return null;
   if (j.deg === "none") return {kind:"any", label:"No degree rule"};
   if (j.deg === "pro") return {kind:"no", label:"Needs a professional degree"};
-  if (j.deg === "bsn") return cip === "51.3801" ? {kind:"t1", label:"Your degree"} : {kind:"no", label:"Needs a BSN"};
+  if (j.deg === "bsn") return codesOf(cip).indexOf("51.3801") >= 0 ? {kind:"t1", label:"Your degree"} : {kind:"no", label:"Needs a BSN"};
   if (j.deg === "tracks") {
     var best = null, fits = [];
     Object.keys(j.trackDeg).forEach(function(k){
@@ -350,7 +363,7 @@ var RANK = {t1:1, t2:2, t3:3, t4:4, any:5, no:9};
 /* ---------- build the rail ---------- */
 var majorSel = document.getElementById("major");
 MAJORS.slice().sort(function(a,b){return a[0].localeCompare(b[0]);}).forEach(function(m){
-  var o = document.createElement("option"); o.value = m[1]; o.textContent = m[0]; majorSel.appendChild(o);
+  var o = document.createElement("option"); o.value = m[0]; o.textContent = m[0]; majorSel.appendChild(o);
 });
 var oth = document.createElement("option"); oth.value = "other"; oth.textContent = "Other (not listed)"; majorSel.appendChild(oth);
 majorSel.value = S.major;
@@ -449,7 +462,13 @@ function render(){
 
 /* ---------- pop-out ---------- */
 var dlg = document.getElementById("dlg");
-function majorName(cip){ if (cip==="other") return "Other major"; var m = MAJORS.filter(function(x){return x[1]===cip;})[0]; return m ? m[0] : ""; }
+function majorName(key){ if (key==="other") return "Other major"; var m = majorOf(key); return m ? m[0] : ""; }
+/* a major that counts as more than one CIP code says so, since schools report different codes */
+function majorCodes(){
+  var m = majorOf(S.major);
+  if (!m || !m[2]) return "";
+  return '<p class="dnote" style="margin-bottom:10px">'+esc(m[0])+' is counted here as CIP '+esc([m[1]].concat(m[2]).join(", ").replace(/, ([^,]*)$/, " or $1"))+'. Schools report different codes for the same major, so check yours with cadre.</p>';
+}
 function degText(j){
   if (j.deg==="none" || j.deg==="pro" || j.deg==="bsn") return j.degNote || (j.deg==="bsn" ? "A BSN from an accredited program." : "");
   if (j.deg==="tracks") return "Depends on the track";
@@ -495,7 +514,7 @@ function openJob(id, push){
     }).join("")+'</div>';
   }
   h += '<h3>Majors that fit</h3>';
-  if (S.major && f) h += '<p class="mine">'+esc(majorName(S.major))+': <b>'+esc(f.label)+'</b>'+(f.tracks&&f.tracks.length?' (tracks '+esc(f.tracks.join(", "))+')':'')+'</p>';
+  if (S.major && f) h += '<p class="mine">'+esc(majorName(S.major))+': <b>'+esc(f.label)+'</b>'+(f.tracks&&f.tracks.length?' (tracks '+esc(f.tracks.join(", "))+')':'')+'</p>'+majorCodes();
   if (j.deg==="tracks") {
     var keys = Object.keys(j.trackDeg);
     if (!curTrack || keys.indexOf(curTrack)<0) curTrack = (f && f.tracks && f.tracks[0]) || keys[0];
