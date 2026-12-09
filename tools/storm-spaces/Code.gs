@@ -49,13 +49,40 @@
    Add next semester to TERMS when its class blocks go on the Classes tab.
 
    No double booking: book and cancel run inside LockService, and book checks every
-   active booking and class in that room before it writes. */
+   active booking and class in that room before it writes.
+
+   Priority (Captain Russell, 9 Dec 2026). Every booking has a level, picked by the booker:
+     cadre   Gray    reserved for cadre (and the classes on the Classes tab). Cadre only.
+     high    Purple  Wing Staff and the A6/DT
+     medium  Blue    POC
+     low     Green   GMC
+     none    White   not AFROTC related
+   A booking may bump bookings of a LOWER level that overlap it (never a class, never the
+   same level). The page asks first: book replies {bump:[...]} and saves nothing until
+   the request comes back with bump:true. A bumped booking is cancelled with "bumped by
+   <name>" in Cancelled by, its invite is taken off the calendar, and its host gets an
+   email. Only cadre may book or cancel a Gray booking, or book as a cadre member.
+   Rows from before priorities count as medium.
+
+   Outlook invites: each booking is an event on a calendar named "Storm Spaces" that the
+   script makes in the owner's Google Calendar (CAL_ID), with the host and every attendee
+   as guests, so each gets an invite email that Outlook accepts. A repeat is one weekly
+   event series. Cancelling or bumping a date takes that date off the calendar. The
+   roster key -> email list is NOT in this file: it is a second file in the same Apps
+   Script project, Emails.gs, kept private (never in the public repo), that sets
+   var EMAILS = { "KingeryAlexL": "name@iastate.edu", ... }. Without it bookings still
+   work, just with no invites. The first deploy after this change asks the owner to
+   allow Calendar and Gmail (send email as you) access. */
 
 var TZ = 'America/Chicago';
 var ROOMS = { '141': 'AFROTC Classroom', '101': 'Cadet Conference Room' };
 var OPEN = 6 * 60, CLOSE = 22 * 60, STEP = 30;   // bookable 0600 to 2200 in 30 minute slots
 var AHEAD_DAYS = 240;                            // furthest ahead a booking can be made
-var NAME_MAX = 60, PURPOSE_MAX = 120, MAX_REPEAT = 60;
+var NAME_MAX = 60, PURPOSE_MAX = 120, MAX_REPEAT = 60, MAX_GUESTS = 60;
+var LEVELS = { none: 0, low: 1, medium: 2, high: 3, cadre: 4 };
+var LEVEL_NAME = { none: 'Non-AFROTC', low: 'Low (GMC)', medium: 'Medium (POC)', high: 'High (Wing Staff)', cadre: 'Cadre reserved' };
+var CADRE_KEYS = ['CacicJohn', 'MatthewsJordan', 'RussellScott', 'OrrTy', 'TinaMs', 'CabralMatthew', 'MooreGabrielle'];
+var SITE = 'https://captainrussell.github.io/det250/storm-spaces/';
 
 // Spring 2027 classes in Armory 141 (Captain Russell, 9 Dec 2026, from the DET 250 Class
 // Schedule - Spring 2027). Classes run Tue 19 Jan to Fri 7 May 2027 (finals week stays
@@ -72,7 +99,7 @@ var SEED_CLASSES = [
   ['141', 'AFAS 3420', 'Mon Wed', '1415', '1530', '2027-01-19', '2027-05-07', SPRING_BREAK]
 ];
 
-var B_HEAD = ['Id', 'Room', 'Date', 'Start', 'End', 'Name', 'Purpose', 'Signed in as', 'Owner', 'Booked at', 'Cancelled at', 'Cancelled by', 'Series'];
+var B_HEAD = ['Id', 'Room', 'Date', 'Start', 'End', 'Name', 'Purpose', 'Signed in as', 'Owner', 'Booked at', 'Cancelled at', 'Cancelled by', 'Series', 'Priority', 'Host', 'Attendees', 'Event'];
 var C_HEAD = ['Room', 'Title', 'Days', 'Start', 'End', 'From', 'To', 'Skip'];
 var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -128,7 +155,7 @@ function sheet_(name, head) {
 }
 function bookingsSheet_() {
   var sh = sheet_('Bookings', B_HEAD);
-  if (sh.getRange(1, 13).getValue() !== 'Series') sh.getRange(1, 13).setValue('Series').setFontWeight('bold');   // added 9 Dec 2026
+  if (sh.getRange(1, 17).getValue() !== 'Event') sh.getRange(1, 1, 1, B_HEAD.length).setValues([B_HEAD]).setFontWeight('bold');   // columns added 9 Dec 2026
   return sh;
 }
 
@@ -138,7 +165,8 @@ function bookings_() {
     var r = v[i];
     if (!r[0] || r[10]) continue;   // blank or cancelled
     list.push({ row: i + 1, id: r[0], room: r[1], date: r[2], start: mins_(r[3]), end: mins_(r[4]),
-      name: clean_(r[5]), purpose: clean_(r[6]), as: r[7], owner: r[8], at: r[9], series: r[12] || '' });
+      name: clean_(r[5]), purpose: clean_(r[6]), as: r[7], owner: r[8], at: r[9], series: r[12] || '',
+      level: LEVELS[r[13]] != null ? r[13] : 'medium', host: r[14] || '', guests: r[15] ? String(r[15]).split(',') : [], ev: r[16] || '' });
   }
   return list;
 }
@@ -167,7 +195,8 @@ function classOn_(c, date) {
   return true;
 }
 function pub_(b, owner) {
-  return { id: b.id, room: b.room, date: b.date, start: b.start, end: b.end, name: b.name, purpose: b.purpose, series: b.series || '', mine: !!owner && b.owner === owner };
+  return { id: b.id, room: b.room, date: b.date, start: b.start, end: b.end, name: b.name, purpose: b.purpose, series: b.series || '',
+    level: b.level || 'medium', host: b.host || '', guests: b.guests || [], mine: !!owner && b.owner === owner };
 }
 
 function doGet() { return out_({ ok: true, app: 'Storm Spaces', note: 'Send a POST.' }); }
@@ -222,6 +251,10 @@ function mine_(owner) {
 function book_(q, role, owner) {
   var room = String(q.room || ''), s = Number(q.start), e = Number(q.end);
   var name = text_(q.name, NAME_MAX), purpose = text_(q.purpose, PURPOSE_MAX);
+  var level = LEVELS[q.level] != null ? q.level : 'medium', rank = LEVELS[level];
+  var host = /^[A-Za-z]{2,40}$/.test(q.host || '') ? q.host : '';
+  var guests = (Array.isArray(q.guests) ? q.guests : []).map(String)
+    .filter(function (k, i, a) { return /^[A-Za-z]{2,40}$/.test(k) && k !== host && a.indexOf(k) === i; }).slice(0, MAX_GUESTS);
   var dates = (Array.isArray(q.dates) && q.dates.length ? q.dates : [q.date]).map(String)
     .filter(function (d, i, a) { return a.indexOf(d) === i; }).sort();
   if (!ROOMS[room]) return fail_('Pick a room.');
@@ -231,6 +264,8 @@ function book_(q, role, owner) {
   if (!name) return fail_('Enter your name.');
   if (!purpose) return fail_('Enter what the room is for.');
   if (!owner) return fail_('Bad request.');
+  if (role !== 'cadre' && level === 'cadre') return fail_('Only cadre signed in with the cadre password can reserve Gray (cadre) time.');
+  if (role !== 'cadre' && CADRE_KEYS.indexOf(host) >= 0) return fail_('Only cadre signed in with the cadre password can book as a cadre member.');
   var t = today_();
   if (dates[0] < t || (dates[0] === t && s < nowMins_() - STEP)) return fail_('That time has already passed.');
   if (dates[dates.length - 1] > addDays_(t, AHEAD_DAYS)) return fail_('Bookings open ' + AHEAD_DAYS + ' days ahead.');
@@ -240,30 +275,43 @@ function book_(q, role, owner) {
   try {
     var cls = classes_().filter(function (c) { return c.room === room; });
     var all = bookings_().filter(function (b) { return b.room === room; });
-    var taken = [], open = [];
+    var taken = [], open = [], bump = [];
     dates.forEach(function (date) {
       var c = cls.filter(function (c) { return classOn_(c, date) && c.start < e && s < c.end; })[0];
-      var o = c ? null : all.filter(function (b) { return b.date === date && b.start < e && s < b.end; })[0];
+      var over = c ? [] : all.filter(function (b) { return b.date === date && b.start < e && s < b.end; });
+      var o = over.filter(function (b) { return LEVELS[b.level] >= rank; })[0];
       if (c) taken.push({ date: date, why: c.title + ' ' + hhmm_(c.start) + ' to ' + hhmm_(c.end) });
-      else if (o) taken.push({ date: date, why: o.name + ' ' + hhmm_(o.start) + ' to ' + hhmm_(o.end) });
-      else open.push(date);
+      else if (o) taken.push({ date: date, why: o.name + ' ' + hhmm_(o.start) + ' to ' + hhmm_(o.end) + ' (' + LEVEL_NAME[o.level] + ')' });
+      else { open.push(date); over.forEach(function (b) { bump.push(b); }); }
     });
     if (taken.length && (!q.skipTaken || !open.length)) {
       var first = taken[0];
-      var msg = dates.length === 1 ? 'Already taken: ' + first.why + ' in Room ' + room + '.'
-        : taken.length + ' of the ' + dates.length + ' dates are taken in Room ' + room + '.';
+      var msg = dates.length === 1 ? 'Already taken: ' + first.why + ' in ' + ROOMS[room] + '.'
+        : taken.length + ' of the ' + dates.length + ' dates are taken in ' + ROOMS[room] + '.';
       return fail_(msg, { taken: taken });
+    }
+    if (bump.length && !q.bump) {
+      return fail_('This bumps ' + (bump.length === 1 ? 'a lower priority booking' : bump.length + ' lower priority bookings') + '.',
+        { bump: bump.map(function (b) { return { date: b.date, why: b.purpose + ', ' + b.name + ' ' + hhmm_(b.start) + ' to ' + hhmm_(b.end), level: b.level }; }) });
     }
     var at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
     var series = open.length > 1 ? 'S' + Utilities.getUuid().slice(0, 7) : '';
-    var rows = open.map(function (date) {
-      return [Utilities.getUuid().slice(0, 8), room, date, hhmm_(s), hhmm_(e), name, purpose, role, owner, at, '', '', series];
-    });
     var sh = bookingsSheet_();
+    // Bump first, so the room is clear before the new rows go in.
+    bump.forEach(function (b) { sh.getRange(b.row, 11, 1, 2).setValues([[at, 'bumped by ' + clean_(name)]]); });
+    var ev = '', note = '';
+    try { ev = calAdd_({ room: room, dates: open, start: s, end: e, name: clean_(name), purpose: clean_(purpose), level: level, host: host, guests: guests }); }
+    catch (err) { note = 'Booked, but the calendar invite didn\'t send: ' + (err && err.message || err); }
+    var rows = open.map(function (date) {
+      return [Utilities.getUuid().slice(0, 8), room, date, hhmm_(s), hhmm_(e), name, purpose, role, owner, at, '', '', series, level, host, guests.join(','), ev];
+    });
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setNumberFormat('@').setValues(rows);
     SpreadsheetApp.flush();
-    return out_({ ok: true, booked: open.length, skipped: taken, series: series,
-      booking: { id: rows[0][0], room: room, date: open[0], start: s, end: e, name: clean_(name), purpose: clean_(purpose), series: series, mine: true } });
+    bump.forEach(function (b) { try { calDrop_(b); } catch (_) {} try { bumpMail_(b, clean_(name), level); } catch (_) {} });
+    return out_({ ok: true, booked: open.length, skipped: taken, series: series, bumped: bump.length, note: note,
+      invited: ev ? emails_([host].concat(guests)).length : 0,
+      booking: { id: rows[0][0], room: room, date: open[0], start: s, end: e, name: clean_(name), purpose: clean_(purpose), series: series,
+        level: level, host: host, guests: guests, mine: true } });
   } finally { lock.releaseLock(); }
 }
 
@@ -275,11 +323,56 @@ function cancel_(q, role, owner) {
     if (!b) return fail_('That booking is already gone.', { gone: true });
     var by = owner && b.owner === owner ? 'owner' : role === 'cadre' ? 'cadre' : '';
     if (!by) return fail_('Only the person who booked it, or cadre, can cancel it.');
+    if (b.level === 'cadre' && role !== 'cadre') return fail_('Only cadre signed in with the cadre password can change Gray (cadre) time.');
     var sh = bookingsSheet_(), when = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
     var list = [b];
     if (q.all && b.series) list = bookings_().filter(function (x) { return x.series === b.series && x.date >= b.date; });
     list.forEach(function (x) { sh.getRange(x.row, 11, 1, 2).setValues([[when, by]]); });
     SpreadsheetApp.flush();
+    list.forEach(function (x) { try { calDrop_(x); } catch (_) {} });
     return out_({ ok: true, cancelled: list.length });
   } finally { lock.releaseLock(); }
+}
+
+
+/* ---------- Outlook invites (Google Calendar events with guests) ---------- */
+function emails_(keys) {
+  var map = typeof EMAILS === 'object' && EMAILS ? EMAILS : {};
+  return keys.map(function (k) { return map[k]; }).filter(function (m, i, a) { return m && a.indexOf(m) === i; });
+}
+function cal_() {
+  var p = props_(), id = p.getProperty('CAL_ID'), c = id ? CalendarApp.getCalendarById(id) : null;
+  if (c) return c;
+  c = CalendarApp.createCalendar('Storm Spaces', { timeZone: TZ, color: CalendarApp.Color.TEAL });
+  p.setProperty('CAL_ID', c.getId());
+  return c;
+}
+function when_(date, m) { return Utilities.parseDate(date + ' ' + hhmm_(m), TZ, 'yyyy-MM-dd HHmm'); }
+/* One event (or one weekly series for a repeat) with the host and attendees as guests.
+   Returns the event id kept in the Event column, or '' when nobody has an email. */
+function calAdd_(o) {
+  var to = emails_([o.host].concat(o.guests));
+  if (!to.length) return '';
+  var cal = cal_(), title = o.purpose + ' (' + ROOMS[o.room] + ')';
+  var opt = { location: ROOMS[o.room] + ', Armory ' + o.room + ', Iowa State University', guests: to.join(','), sendInvites: true,
+    description: o.purpose + '\nBooked by ' + o.name + ' in Storm Spaces (' + LEVEL_NAME[o.level] + ' priority).\n' +
+      'A higher priority booking can bump this one; you will get an email if it does.\n' + SITE };
+  var first = o.dates[0], last = o.dates[o.dates.length - 1];
+  if (o.dates.length === 1) return cal.createEvent(title, when_(first, o.start), when_(first, o.end), opt).getId();
+  var rec = CalendarApp.newRecurrence().addWeeklyRule().until(when_(last, o.end));
+  var series = cal.createEventSeries(title, when_(first, o.start), when_(first, o.end), rec, opt), id = series.getId();
+  for (var d = first; d <= last; d = addDays_(d, 7)) if (o.dates.indexOf(d) < 0) dropOne_(cal, id, d, o.start, o.end);   // skipped weeks
+  return id;
+}
+function dropOne_(cal, id, date, s, e) {
+  cal.getEvents(when_(date, s), when_(date, e)).forEach(function (ev) { if (ev.getId() === id) ev.deleteEvent(); });
+}
+function calDrop_(b) { if (b.ev) dropOne_(cal_(), b.ev, b.date, b.start, b.end); }
+function bumpMail_(b, by, level) {
+  var to = emails_([b.host]);
+  if (!to.length) return;
+  MailApp.sendEmail(to[0], 'Storm Spaces: your booking on ' + b.date + ' was bumped',
+    'Your booking "' + b.purpose + '" in the ' + ROOMS[b.room] + ' on ' + b.date + ', ' + hhmm_(b.start) + ' to ' + hhmm_(b.end) +
+    ', was bumped by a higher priority booking (' + LEVEL_NAME[level] + ') from ' + by + '.\n\nPick another time: ' + SITE +
+    '\n\nStorm Spaces, Storm HQ, AFROTC Detachment 250');
 }

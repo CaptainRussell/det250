@@ -11,9 +11,10 @@
 <link rel="stylesheet" href="../shared/instructor.css?v=r2">
 <style>
 :root{--tone:#0f766e;color-scheme:light;
-  --sp-book:#2563c9;--sp-book-ink:#fff;--sp-cls-a:#d7dbe3;--sp-cls-b:#e6e9ef;--sp-cls-ink:#2c3340;--sp-free:color-mix(in srgb,var(--d250-go) 16%,transparent);
+  --sp-book:#2563c9;--sp-book-ink:#fff;
+  --lv-cadre:#6b7280;--lv-high:#7c3aed;--lv-medium:#2563c9;--lv-low:#15803d;--lv-none:#fbfbfc;--lv-none-ink:#1b1b1d;--lv-none-edge:#9ca3af;--sp-cls-a:#d7dbe3;--sp-cls-b:#e6e9ef;--sp-cls-ink:#2c3340;--sp-free:color-mix(in srgb,var(--d250-go) 16%,transparent);
   --slot:22px}
-:root[data-theme="dark"]{color-scheme:dark;--sp-book:#2f6fd6;--sp-cls-a:#353b48;--sp-cls-b:#2b303b;--sp-cls-ink:#c9ced8}
+:root[data-theme="dark"]{color-scheme:dark;--sp-book:#2f6fd6;--lv-cadre:#6b7280;--lv-high:#8b5cf6;--lv-medium:#2f6fd6;--lv-low:#16a34a;--lv-none:#ececee;--lv-none-edge:#ffffff;--sp-cls-a:#353b48;--sp-cls-b:#2b303b;--sp-cls-ink:#c9ced8}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--d250-page);color:var(--d250-ink);font:15px/1.45 var(--d250-font);-webkit-font-smoothing:antialiased}
@@ -61,7 +62,16 @@ button,input,select{font:inherit;color:inherit}
 .legend .k-free{border:1.5px dashed color-mix(in srgb,var(--d250-go) 70%,transparent)}
 .legend .k-cls{background:repeating-linear-gradient(135deg,var(--sp-cls-a) 0 4px,var(--sp-cls-b) 4px 8px)}
 .legend .k-book{background:var(--sp-book)}
-.legend .k-mine{background:var(--sp-book);box-shadow:0 0 0 2px var(--d250-pick)}
+.legend .k-mine{background:transparent;box-shadow:inset 0 0 0 2px var(--d250-pick)}
+/* priority colors (Captain Russell, 9 Dec 2026) */
+.lv-cadre{--lv:var(--lv-cadre);--lv-ink:#fff}
+.lv-high{--lv:var(--lv-high);--lv-ink:#fff}
+.lv-medium{--lv:var(--lv-medium);--lv-ink:#fff}
+.lv-low{--lv:var(--lv-low);--lv-ink:#fff}
+.lv-none{--lv:var(--lv-none);--lv-ink:var(--lv-none-ink)}
+.legend i[class^="lv-"],.lvdot{background:var(--lv)}
+.legend i.lv-none,.lvdot.lv-none{box-shadow:inset 0 0 0 1px var(--lv-none-edge)}
+.lvdot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;flex:none}
 
 /* shared lane pieces */
 .lane{position:relative;background:var(--d250-surface)}
@@ -77,7 +87,8 @@ button,input,select{font:inherit;color:inherit}
 .ev b{font-weight:800;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}
 .ev.cls{background:repeating-linear-gradient(135deg,var(--sp-cls-a) 0 7px,var(--sp-cls-b) 7px 14px);color:var(--sp-cls-ink);border:1px solid var(--d250-line-strong)}
-.ev.book{background:var(--sp-book);color:var(--sp-book-ink);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.ev.book{background:var(--lv,var(--sp-book));color:var(--lv-ink,var(--sp-book-ink));box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.ev.book.lv-none{box-shadow:inset 0 0 0 1px var(--lv-none-edge),0 1px 2px rgba(0,0,0,.25)}
 .ev.mine{box-shadow:0 0 0 2px var(--d250-pick),0 1px 2px rgba(0,0,0,.25)}
 .ev:hover{filter:brightness(1.08)}
 .ev.past{opacity:.55}
@@ -131,9 +142,31 @@ button,input,select{font:inherit;color:inherit}
 .facts .people{display:flex;flex-direction:column;gap:8px}
 /* who is booking: the roster picker */
 .who-pick{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--d250-line-strong);border-radius:10px;background:var(--d250-page)}
-.who-pick>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.who-pick>.who-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.who-pick>.face{flex:none}
+/* attendees */
+.guests{display:flex;flex-wrap:wrap;gap:6px}
+.guests:empty{display:none}
+.gchip{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 3px;border:1px solid var(--d250-line-strong);border-radius:999px;background:var(--d250-page);font-size:13px;font-weight:600}
+.gchip .face{flex:none}
+.gchip button{border:0;background:transparent;color:var(--d250-soft);font-size:17px;line-height:1;width:24px;height:24px;border-radius:50%;cursor:pointer}
+.gchip button:hover{background:var(--d250-surface-2);color:var(--d250-ink)}
+#bGuestList{margin-top:6px}
+.gcount{font-weight:600;color:var(--d250-soft);font-size:12px;margin-left:6px}
+/* priority picker */
+.lvseg{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px}
+@media (max-width:520px){ .lvseg{grid-template-columns:repeat(3,1fr)} }
+.lvseg button{min-height:38px;padding:6px 6px 6px 8px;border:1px solid var(--d250-line-strong);border-left:6px solid var(--lv);border-radius:9px;background:var(--d250-page);color:var(--d250-ink);font-weight:700;font-size:12.5px;line-height:1.1;cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.lvseg button[aria-pressed="true"]{border-color:var(--d250-pick);border-left-color:var(--lv);box-shadow:inset 0 0 0 1px var(--d250-pick);background:color-mix(in srgb,var(--d250-pick) 14%,var(--d250-page))}
+.lvnote{font-size:12.5px;color:var(--d250-soft);margin:0}
+.bumpnote{display:block;margin-top:4px;color:var(--d250-ink)}
+.msg li .lvdot{width:9px;height:9px}
+/* drag to pick a time */
+.dragsel{position:absolute;left:3px;right:3px;z-index:4;border-radius:7px;background:color-mix(in srgb,var(--d250-go) 30%,transparent);border:2px solid var(--d250-go);pointer-events:none;font-size:11.5px;font-weight:800;padding:2px 5px;color:var(--d250-ink);overflow:hidden;white-space:nowrap}
+.vt .slot{user-select:none}
 .who-pick small{color:var(--d250-soft);font-size:12px}
 #bWhoQ{min-height:42px;padding:8px 10px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:var(--d250-ink);width:100%}
+.fld .hint{font-size:12px;color:var(--d250-soft);margin:0}
 .who-list{margin-top:6px;max-height:200px;overflow:auto;border:1px solid var(--d250-line);border-radius:10px;background:var(--d250-page);padding:4px}
 .who-list button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;border-radius:8px;padding:5px 8px;text-align:left;cursor:pointer;font-weight:600}
 .who-list button:hover,.who-list button:focus-visible{background:color-mix(in srgb,var(--d250-pick) 16%,transparent);outline:none}
@@ -159,13 +192,15 @@ button,input,select{font:inherit;color:inherit}
 .chip{display:block;font-size:11.5px;line-height:1.25;padding:2px 5px;border-radius:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip i{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
 .chip.cls{background:repeating-linear-gradient(135deg,var(--sp-cls-a) 0 6px,var(--sp-cls-b) 6px 12px);color:var(--sp-cls-ink)}
-.chip.book{background:var(--sp-book);color:var(--sp-book-ink)}
+.chip.book{background:var(--lv,var(--sp-book));color:var(--lv-ink,var(--sp-book-ink))}
+.chip.book.lv-none{box-shadow:inset 0 0 0 1px var(--lv-none-edge)}
 .chip.mine{box-shadow:inset 0 0 0 2px var(--d250-pick)}
 .more{font-size:11px;font-weight:700;color:var(--d250-soft);padding-left:4px}
 .dots{display:none;gap:3px;flex-wrap:wrap}
 .dots i{width:7px;height:7px;border-radius:50%}
 .dots i.cls{background:var(--sp-cls-ink);opacity:.6}
-.dots i.book{background:var(--sp-book)}
+.dots i.book{background:var(--lv,var(--sp-book))}
+.dots i.lv-none{box-shadow:inset 0 0 0 1px var(--lv-none-edge)}
 
 /* week view: times down the side */
 .vt{border:1px solid var(--d250-line);border-radius:14px;overflow:clip;background:var(--d250-surface);box-shadow:var(--d250-shadow)}
@@ -302,10 +337,14 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
       </div>
     </div>
     <div class="legend" aria-hidden="true">
-      <span><i class="k-free"></i>Open: tap to book</span>
-      <span><i class="k-book"></i>Booked</span>
-      <span><i class="k-mine"></i>Yours</span>
+      <span><i class="k-free"></i>Open: tap or drag to book</span>
       <span><i class="k-cls"></i>Class</span>
+      <span><i class="lv-cadre"></i>Cadre</span>
+      <span><i class="lv-high"></i>High: Wing Staff, A6/DT</span>
+      <span><i class="lv-medium"></i>Medium: POC</span>
+      <span><i class="lv-low"></i>Low: GMC</span>
+      <span><i class="lv-none"></i>Non-AFROTC</span>
+      <span><i class="k-mine"></i>Yours</span>
     </div>
     <section id="grid" aria-label="Room schedule"></section>
     <details class="fold" id="mineFold">
@@ -330,6 +369,12 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
         </div>
         <div class="fld"><span class="label" id="bWhoL">Who's booking</span><div class="who" id="bWho" role="group" aria-labelledby="bWhoL"></div></div>
         <label class="fld"><span class="label">What it's for</span><input id="bWhy" maxlength="120" required placeholder="e.g. A6 staff meeting"></label>
+        <div class="fld"><span class="label" id="bLevelL">Priority</span><div class="lvseg" id="bLevel" role="group" aria-labelledby="bLevelL"></div><p class="lvnote" id="bLevelNote"></p></div>
+        <div class="fld"><span class="label" id="bGuestL">Invite attendees <span class="gcount" id="bGuestN"></span></span>
+          <div class="guests" id="bGuests"></div>
+          <input id="bGuestQ" type="search" autocomplete="off" placeholder="Type a last name to add someone" aria-labelledby="bGuestL" aria-controls="bGuestList">
+          <div class="who-list" id="bGuestList" role="listbox" aria-label="Roster" hidden></div>
+          <small class="hint">You and everyone here get an Outlook invite.</small></div>
         <p class="msg" id="bMsg" role="alert"></p>
       </div>
       <div class="dlg-f">
@@ -364,6 +409,6 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
 <script src="../data/roster.js"></script>
 <script src="../shared/signin.js"></script>
 <script>D250SignIn.root = "../";</script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

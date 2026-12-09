@@ -24,7 +24,15 @@
    here as the fallback). One request books every date; if some are taken the page lists
    them and offers to book the open ones. A repeat shares a series id, so it can be
    cancelled from one date on, and My bookings shows it as one row.
-   State in localStorage d250-spaces-v1: view, room, name, owner. */
+   Priority (Captain Russell, 9 Dec 2026): Gray cadre reserved (cadre only; classes are
+   Gray too), Purple high (Wing Staff, A6/DT), Blue medium (POC), Green low (GMC), White
+   not AFROTC. The booker picks it (it starts from who they are). A booking can bump
+   lower priority bookings; the page lists them and asks before it does.
+   Attendees: picked from the same roster search; the script sends the host and every
+   attendee an Outlook invite (emails live only in the private Emails.gs in Apps Script).
+   Drag: on the Week view, press on an open slot and drag down to pick the whole time
+   (mouse or pen); a tap still opens one hour.
+   State in localStorage d250-spaces-v1: view, room, me, owner. */
 (function(){
 "use strict";
 const SPACES_URL = "https://script.google.com/macros/s/AKfycbwkDrEohIm1xtL7oYONKSoN5p-LQaDz2IaD99OQkjFVof66edOZp4C-IJ6yvvKwKbAW5A/exec";
@@ -82,6 +90,28 @@ const CLASS_INFO = {
 const classInfo = t => { const m = String(t || "").match(/\b(\d{4})\b/); return m && CLASS_INFO[m[1]] || null; };
 const faces = (ks, size) => `<span class="faces">${ks.map(k => face(k, size)).join("")}</span>`;
 
+/* ---------- priority ---------- */
+const LEVELS = [
+  {id:"cadre",  name:"Cadre",      color:"Gray",   who:"Reserved, cadre only"},
+  {id:"high",   name:"High",       color:"Purple", who:"Wing Staff, A6/DT"},
+  {id:"medium", name:"Medium",     color:"Blue",   who:"POC"},
+  {id:"low",    name:"Low",        color:"Green",  who:"GMC"},
+  {id:"none",   name:"Non-AFROTC", color:"White",  who:"Not AFROTC related"}
+];
+const RANK = {none:0, low:1, medium:2, high:3, cadre:4, cls:5};
+const lv = b => RANK[b && b.level] != null ? b.level : "medium";   // bookings from before priorities count as medium
+const lvInfo = id => LEVELS.find(l => l.id === id) || LEVELS[2];
+const WING_SEATS = ["wgcc","wgcd","wgcos","wgig","gmca","a1","a2","a3","a4","a5","a6","a7","a8","a9"];
+const WING = new Set(((window.D250_ROSTER && window.D250_ROSTER.seats) || []).filter(x => WING_SEATS.includes(x.id) && x.poc && x.poc[0]).map(x => x.poc[0]));
+const isCadre = k => !!PEOPLE[k] && PEOPLE[k][2] === "Cadre";
+function defaultLevel(k){
+  const c = PEOPLE[k] ? PEOPLE[k][2] : "";
+  if (c === "Cadre") return ROLE === "cadre" ? "cadre" : "high";
+  if (WING.has(k)) return "high";
+  if (c === "AS300" || c === "AS400" || c === "Graybeard") return "medium";
+  return c ? "low" : "medium";
+}
+
 /* ---------- saved state ---------- */
 const SKEY = "d250-spaces-v1";
 const S = (() => { try{ return JSON.parse(localStorage.getItem(SKEY)) || {}; }catch(_){ return {}; } })();
@@ -111,7 +141,8 @@ function localApi(q){
   let db; try{ db = JSON.parse(localStorage.getItem(LK)) || {b:[]}; }catch(_){ db = {b:[]}; }
   const put = () => localStorage.setItem(LK, JSON.stringify(db));
   const live = db.b.filter(b => !b.x);
-  const pub = b => ({id:b.id, room:b.room, date:b.date, start:b.start, end:b.end, name:b.name, purpose:b.purpose, series:b.series || "", mine:b.owner === q.owner});
+  const pub = b => ({id:b.id, room:b.room, date:b.date, start:b.start, end:b.end, name:b.name, purpose:b.purpose, series:b.series || "",
+    level:lv(b), host:b.host || "", guests:b.guests || [], mine:b.owner === q.owner});
   const role = QS.get("cadre") === "1" ? "cadre" : "cadet", t = todayStr();
   if (q.action === "setup") return {ok:true};
   if (q.action === "list") return {ok:true, role, today:t, now:nowMin(), from:q.from, to:q.to,
@@ -119,25 +150,34 @@ function localApi(q){
   if (q.action === "mine") return {ok:true, bookings:live.filter(b => b.owner === q.owner && b.date >= t).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start).map(pub)};
   if (q.action === "book"){
     if (!q.name || !q.purpose) return {ok:false, error:"Enter your name and what it's for."};
+    if (role !== "cadre" && q.level === "cadre") return {ok:false, error:"Only cadre signed in with the cadre password can reserve Gray (cadre) time."};
+    if (role !== "cadre" && isCadre(q.host)) return {ok:false, error:"Only cadre signed in with the cadre password can book as a cadre member."};
+    const rank = RANK[q.level] != null ? RANK[q.level] : 2, bump = [];
     const dates = (q.dates && q.dates.length ? q.dates : [q.date]).slice().sort();
     if (dates[0] < t || (dates[0] === t && q.start < nowMin() - STEP)) return {ok:false, error:"That time has already passed."};
     const taken = [], open = [];
     dates.forEach(d => {
       const c = SEED.find(c => c.room === q.room && classOn(c, d) && c.start < q.end && q.start < c.end);
-      const o = c ? null : live.find(b => b.room === q.room && b.date === d && b.start < q.end && q.start < b.end);
+      const over = c ? [] : live.filter(b => b.room === q.room && b.date === d && b.start < q.end && q.start < b.end);
+      const o = over.find(b => RANK[lv(b)] >= rank);
       if (c) taken.push({date:d, why:c.title + " " + hhmm(c.start) + " to " + hhmm(c.end)});
-      else if (o) taken.push({date:d, why:o.name + " " + hhmm(o.start) + " to " + hhmm(o.end)});
-      else open.push(d);
+      else if (o) taken.push({date:d, why:o.name + " " + hhmm(o.start) + " to " + hhmm(o.end) + " (" + lvInfo(lv(o)).name + ")"});
+      else { open.push(d); bump.push(...over); }
     });
     if (taken.length && (!q.skipTaken || !open.length)) return {ok:false, taken,
-      error:dates.length === 1 ? "Already taken: " + taken[0].why + " in Room " + q.room + "." : taken.length + " of the " + dates.length + " dates are taken in Room " + q.room + "."};
+      error:dates.length === 1 ? "Already taken: " + taken[0].why + " in " + roomName(q.room) + "." : taken.length + " of the " + dates.length + " dates are taken in " + roomName(q.room) + "."};
+    if (bump.length && !q.bump) return {ok:false, bump:bump.map(b => ({date:b.date, why:b.purpose + ", " + b.name + " " + hhmm(b.start) + " to " + hhmm(b.end), level:lv(b)})),
+      error:"This bumps " + (bump.length === 1 ? "a lower priority booking" : bump.length + " lower priority bookings") + "."};
+    bump.forEach(b => { b.x = 1; });
     const series = open.length > 1 ? "S" + Math.random().toString(16).slice(2, 9) : "";
-    const made = open.map(d => ({id:Math.random().toString(16).slice(2, 10), room:q.room, date:d, start:q.start, end:q.end, name:q.name, purpose:q.purpose, owner:q.owner, series}));
-    db.b.push(...made); put(); return {ok:true, booked:made.length, skipped:taken, series, booking:pub(made[0])};
+    const made = open.map(d => ({id:Math.random().toString(16).slice(2, 10), room:q.room, date:d, start:q.start, end:q.end, name:q.name, purpose:q.purpose, owner:q.owner, series,
+      level:q.level, host:q.host, guests:q.guests || []}));
+    db.b.push(...made); put(); return {ok:true, booked:made.length, skipped:taken, series, bumped:bump.length, invited:1 + (q.guests || []).length, booking:pub(made[0])};
   }
   if (q.action === "cancel"){
     const b = live.find(b => b.id === q.id); if (!b) return {ok:false, gone:true, error:"That booking is already gone."};
     if (b.owner !== q.owner && role !== "cadre") return {ok:false, error:"Only the person who booked it, or cadre, can cancel it."};
+    if (lv(b) === "cadre" && role !== "cadre") return {ok:false, error:"Only cadre signed in with the cadre password can change Gray (cadre) time."};
     const list = q.all && b.series ? live.filter(x => x.series === b.series && x.date >= b.date) : [b];
     list.forEach(x => { x.x = 1; }); put(); return {ok:true, cancelled:list.length};
   }
@@ -189,7 +229,11 @@ function items(room, d){
   return out.sort((a, b) => a.start - b.start);
 }
 const isPast = (d, m) => { const t = todayStr(); return d < t || (d === t && m + STEP <= nowMin()); };
-const freeAt = (room, d, s, e) => !items(room, d).some(i => i.start < e && s < i.end);
+/* Free for a booking at level `lvl`: no class, and no booking at the same or a higher level
+   (lower ones would be bumped). With no level, any booking counts as taken. */
+const blocks = (it, lvl) => it.kind === "cls" || !lvl || RANK[lv(it.b)] >= RANK[lvl];
+const freeAt = (room, d, s, e, lvl) => !items(room, d).some(i => i.start < e && s < i.end && blocks(i, lvl));
+const bumps = (room, d, s, e, lvl) => items(room, d).filter(i => i.kind === "book" && i.start < e && s < i.end && !blocks(i, lvl)).map(i => i.b);
 
 /* ---------- range on screen ---------- */
 /* Week = Sunday to Saturday. Month = the Sundays to Saturdays that cover the month
@@ -211,7 +255,7 @@ function evHtml(it, d, horiz){
   if (it.kind === "cls"){ const ci = classInfo(it.title);
     return `<button type="button" class="ev cls${narrow}${past ? " past" : ""}" style="${pos}" data-cls="${esc(it.title)}" data-d="${d}" data-s="${it.start}" data-e="${it.end}" title="${esc(it.title + (ci ? ", " + ci.group : "") + ", " + time)}">${ci ? faces(ci.who, 20) : ""}<b data-short="${esc((it.title.match(/\d{4}/) || [it.title])[0])}">${esc(it.title)}</b><span>${tshow}</span></button>`; }
   const b = it.b, mine = b.mine, k = keyOf(b.name);
-  return `<button type="button" class="ev book${narrow}${mine ? " mine" : ""}${past ? " past" : ""}" style="${pos}" data-id="${esc(b.id)}" title="${esc(b.purpose + ", " + b.name + ", " + time)}"><span class="faces">${face(k, 20, b.name)}</span><b>${esc(b.purpose)}</b><span class="who">${esc(b.name)}</span><span>${tshow}</span></button>`;
+  return `<button type="button" class="ev book lv-${lv(b)}${narrow}${mine ? " mine" : ""}${past ? " past" : ""}" style="${pos}" data-id="${esc(b.id)}" title="${esc(b.purpose + ", " + b.name + ", " + time + ", " + lvInfo(lv(b)).name + " priority")}"><span class="faces">${face(k, 20, b.name)}</span><b>${esc(b.purpose)}</b><span class="who">${esc(b.name)}</span><span>${tshow}</span></button>`;
 }
 function laneHtml(room, d, horiz){
   const its = items(room, d);
@@ -239,9 +283,9 @@ function monthHtml(){
     for (let k = 0; k < 7; k++){
       const d = add(w, k), its = items(S.room, d), out = parse(d).getUTCMonth() !== mon;
       h += `<span class="mo-d${out ? " out" : ""}${d === t ? " today" : ""}${d < t ? " past" : ""}"><span class="n">${parse(d).getUTCDate()}</span>`;
-      its.slice(0, 3).forEach(it => { h += `<span class="chip ${it.kind}${it.b && it.b.mine ? " mine" : ""}"><i>${hhmm(it.start)}</i> ${esc(it.title)}</span>`; });
+      its.slice(0, 3).forEach(it => { h += `<span class="chip ${it.kind}${it.b ? " lv-" + lv(it.b) : ""}${it.b && it.b.mine ? " mine" : ""}"><i>${hhmm(it.start)}</i> ${esc(it.title)}</span>`; });
       if (its.length > 3) h += `<span class="more">+${its.length - 3} more</span>`;
-      if (its.length) h += `<span class="dots" aria-hidden="true">${its.slice(0, 4).map(it => `<i class="${it.kind}"></i>`).join("")}</span>`;
+      if (its.length) h += `<span class="dots" aria-hidden="true">${its.slice(0, 4).map(it => `<i class="${it.kind}${it.b ? " lv-" + lv(it.b) : ""}"></i>`).join("")}</span>`;
       h += "</span>";
     }
     h += "</button>";
@@ -332,11 +376,11 @@ function toast(t, bad){ const el = $("#toast"); el.textContent = t; el.style.bac
   el.classList.add("show"); clearTimeout(TT); TT = setTimeout(() => el.classList.remove("show"), bad ? 6500 : 3200); }
 
 /* ---------- booking dialog ---------- */
-const B = {room:"141", date:"", start:OPEN};
+const B = {room:"141", date:"", start:OPEN, end:0, me:"", level:"medium", guests:[], skip:false, bump:false};
 function fillTimes(){
   const st = $("#bStart");
   st.innerHTML = ""; for (let m = OPEN; m < CLOSE; m += STEP){
-    const ok = !isPast(B.date, m) && (!DATA_COVERS(B.date) || freeAt(B.room, B.date, m, m + STEP));
+    const ok = !isPast(B.date, m) && (!DATA_COVERS(B.date) || freeAt(B.room, B.date, m, m + STEP, B.level));
     st.insertAdjacentHTML("beforeend", `<option value="${m}"${ok ? "" : " disabled"}>${hhmm(m)}${ok ? "" : " (taken)"}</option>`);
   }
   st.value = String(B.start);
@@ -345,10 +389,11 @@ function fillTimes(){
 function fillEnd(){
   const en = $("#bEnd"), prev = +en.value || 0; en.innerHTML = "";
   let last = B.start + STEP;
-  if (DATA_COVERS(B.date)) while (last < CLOSE && freeAt(B.room, B.date, B.start, last + STEP)) last += STEP;
+  if (DATA_COVERS(B.date)) while (last < CLOSE && freeAt(B.room, B.date, B.start, last + STEP, B.level)) last += STEP;
   else last = CLOSE;
   for (let m = B.start + STEP; m <= last; m += STEP) en.insertAdjacentHTML("beforeend", `<option value="${m}">${hhmm(m)}</option>`);
-  const want = prev > B.start && prev <= last ? prev : Math.min(B.start + 60, last);
+  const pick = B.end || prev; B.end = 0;
+  const want = pick > B.start && pick <= last ? pick : Math.min(B.start + 60, last);
   en.value = String(want);
   check();
 }
@@ -357,8 +402,13 @@ function check(){
   const m = $("#bMsg"); m.classList.remove("bad"); m.textContent = "";
   const s = B.start, e = +$("#bEnd").value;
   if (isPast(B.date, s)){ m.textContent = "That time has already passed."; m.classList.add("bad"); }
-  else if (DATA_COVERS(B.date) && !freeAt(B.room, B.date, s, e)){ m.textContent = roomName(B.room) + " is taken then. Pick another time."; m.classList.add("bad"); }
-  else m.textContent = roomName(B.room) + ", " + shortDate(B.date) + ", " + hhmm(s) + " to " + hhmm(e) + "." + repeatLine(repeatDates());
+  else if (DATA_COVERS(B.date) && !freeAt(B.room, B.date, s, e, B.level)){ m.textContent = roomName(B.room) + " is taken then. Pick another time."; m.classList.add("bad"); }
+  else {
+    m.textContent = roomName(B.room) + ", " + shortDate(B.date) + ", " + hhmm(s) + " to " + hhmm(e) + "." + repeatLine(repeatDates());
+    const bp = DATA_COVERS(B.date) ? bumps(B.room, B.date, s, e, B.level) : [];
+    if (bp.length) m.insertAdjacentHTML("beforeend", `<span class="bumpnote">This bumps ${bp.map(b => `<b class="lvdot lv-${lv(b)}"></b>${esc(b.purpose)} (${esc(lvInfo(lv(b)).name)})`).join(", ")}.</span>`);
+  }
+  B.bump = false;
   if (!B.skip) $("#bGo").textContent = "Book it";
 }
 /* ---------- repeat ---------- */
@@ -396,38 +446,71 @@ $("#bUntil").addEventListener("change", () => { B.skip = false; check(); });
 
 /* ---------- who is booking: pick yourself from the roster ---------- */
 const ALL = Object.keys(PEOPLE).sort((a, b) => CLASS_ORDER.indexOf(PEOPLE[a][2]) - CLASS_ORDER.indexOf(PEOPLE[b][2]) || PEOPLE[a][0].localeCompare(PEOPLE[b][0]));
+const canBe = k => ROLE === "cadre" || !isCadre(k);   // only cadre can book as a cadre member
 function whoDraw(focus){
   const box = $("#bWho");
   if (B.me){
-    box.innerHTML = `<div class="who-pick">${face(B.me, 36)}<span><b>${esc(pName(B.me))}</b><small>${esc(CLASS_LABEL[PEOPLE[B.me][2]] || "")}</small></span><button type="button" class="btn small" id="bWhoChange">Not you?</button></div>`;
+    box.innerHTML = `<div class="who-pick">${face(B.me, 36)}<span class="who-txt"><b>${esc(pName(B.me))}</b><small>${esc(CLASS_LABEL[PEOPLE[B.me][2]] || "")}</small></span><button type="button" class="btn small" id="bWhoChange">Not you?</button></div>`;
     return;
   }
   box.innerHTML = `<input id="bWhoQ" type="search" autocomplete="off" placeholder="Type your last name" aria-label="Find yourself on the roster" aria-controls="bWhoList"><div class="who-list" id="bWhoList" role="listbox" aria-label="Roster"></div>`;
-  whoList(""); if (focus) $("#bWhoQ").focus();
+  whoList("", "#bWhoList", k => canBe(k)); if (focus) $("#bWhoQ").focus();
 }
-function whoList(q){
+function whoList(q, list, ok){
   q = q.trim().toLowerCase();
-  const hit = ALL.filter(k => !q || pName(k).toLowerCase().split(" ").some(w => w.startsWith(q)) || pName(k).toLowerCase().startsWith(q) || PEOPLE[k][0].toLowerCase().startsWith(q));
+  const hit = ALL.filter(k => ok(k) && (!q || pName(k).toLowerCase().split(" ").some(w => w.startsWith(q)) || pName(k).toLowerCase().startsWith(q) || PEOPLE[k][0].toLowerCase().startsWith(q)));
   let h = "", grp = "";
   hit.forEach(k => { const c = PEOPLE[k][2]; if (c !== grp){ grp = c; h += `<div class="who-g">${esc(CLASS_LABEL[c] || c)}</div>`; }
     h += `<button type="button" role="option" data-k="${esc(k)}">${face(k, 28)}<span>${esc(pName(k))}</span></button>`; });
-  $("#bWhoList").innerHTML = h || '<p class="hint">No one on the roster matches. Check the spelling.</p>';
+  $(list).innerHTML = h || '<p class="hint">No one on the roster matches. Check the spelling.</p>';
 }
-$("#bWho").addEventListener("input", e => { if (e.target.id === "bWhoQ") whoList(e.target.value); });
+$("#bWho").addEventListener("input", e => { if (e.target.id === "bWhoQ") whoList(e.target.value, "#bWhoList", canBe); });
 $("#bWho").addEventListener("keydown", e => { if (e.target.id === "bWhoQ" && e.key === "Enter"){ e.preventDefault(); const f = $("#bWhoList button"); if (f) f.click(); } });
 $("#bWho").addEventListener("click", e => {
   if (e.target.closest("#bWhoChange")){ B.me = ""; whoDraw(true); return; }
   const o = e.target.closest("button[data-k]"); if (!o) return;
-  B.me = o.dataset.k; S.me = B.me; save(); whoDraw(); $("#bWhy").focus();
+  B.me = o.dataset.k; S.me = B.me; save(); B.guests = B.guests.filter(k => k !== B.me);
+  setLevel(defaultLevel(B.me)); whoDraw(); guestsDraw(); $("#bWhy").focus();
 });
+
+/* ---------- attendees: the same roster search, many people ---------- */
+const guestOk = k => k !== B.me && !B.guests.includes(k);
+function guestsDraw(){
+  $("#bGuests").innerHTML = B.guests.map(k => `<span class="gchip">${face(k, 24)}<span>${esc(pName(k))}</span><button type="button" data-rm="${esc(k)}" aria-label="Remove ${esc(pName(k))}">×</button></span>`).join("");
+  $("#bGuestN").textContent = B.guests.length ? B.guests.length + " invited" : "";
+}
+function guestSearch(){
+  const q = $("#bGuestQ").value, l = $("#bGuestList");
+  l.hidden = !q.trim(); if (!l.hidden) whoList(q, "#bGuestList", guestOk);
+}
+$("#bGuestQ").addEventListener("input", guestSearch);
+$("#bGuestQ").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); const f = $("#bGuestList button"); if (f) f.click(); } if (e.key === "Escape" && e.target.value){ e.preventDefault(); e.stopPropagation(); e.target.value = ""; guestSearch(); } });
+$("#bGuestList").addEventListener("click", e => { const o = e.target.closest("button[data-k]"); if (!o) return;
+  B.guests.push(o.dataset.k); guestsDraw(); $("#bGuestQ").value = ""; guestSearch(); $("#bGuestQ").focus(); });
+$("#bGuests").addEventListener("click", e => { const r = e.target.closest("[data-rm]"); if (!r) return; B.guests = B.guests.filter(k => k !== r.dataset.rm); guestsDraw(); });
+
+/* ---------- priority picker ---------- */
+function levelBtns(){
+  $("#bLevel").innerHTML = LEVELS.filter(l => l.id !== "cadre" || ROLE === "cadre").map(l =>
+    `<button type="button" class="lv-${l.id}" data-lv="${l.id}" aria-pressed="${l.id === B.level}" title="${esc(l.color + ": " + l.who)}">${esc(l.name)}</button>`).join("");
+  const L = lvInfo(B.level), lower = LEVELS.filter(x => RANK[x.id] < RANK[L.id]).map(x => x.name);
+  $("#bLevelNote").textContent = L.color + ": " + L.who + ". " + (lower.length ? "Can bump " + (lower.length > 1 ? lower.slice(0, -1).join(", ") + " and " + lower[lower.length - 1] : lower[0]) + "." : "Can't bump anything.");
+}
+function setLevel(id){
+  if (id === "cadre" && ROLE !== "cadre") id = "high";
+  B.level = id; levelBtns(); if (B.date){ const st = B.start; fillTimes(); B.start = st; }
+}
+$("#bLevel").addEventListener("click", e => { const b = e.target.closest("button[data-lv]"); if (!b) return; B.skip = false; setLevel(b.dataset.lv); });
 
 function roomBtns(){
   $("#bRoom").innerHTML = ROOMS.map(r => `<button type="button" data-room="${r.id}" aria-pressed="${r.id === B.room}">${esc(r.name)}<small>Armory ${r.id}</small></button>`).join("");
 }
-async function openBook(room, d, m){
-  B.room = room; B.date = d; B.start = m; B.skip = false; $("#bRep").value = ""; $("#bUntil").value = "";
+async function openBook(room, d, m, end){
+  B.room = room; B.date = d; B.start = m; B.end = end || 0; B.skip = false; $("#bRep").value = ""; $("#bUntil").value = "";
   if (!DATA_COVERS(d)) await loadFor(d);
-  roomBtns(); $("#bDate").value = d; B.me = S.me || ""; whoDraw(); $("#bWhy").value = "";
+  roomBtns(); $("#bDate").value = d; B.me = S.me && canBe(S.me) ? S.me : ""; whoDraw(); $("#bWhy").value = "";
+  B.guests = []; guestsDraw(); $("#bGuestQ").value = ""; guestSearch();
+  B.level = B.me ? defaultLevel(B.me) : (ROLE === "cadre" ? "cadre" : "medium"); levelBtns();
   $("#bEnd").innerHTML = ""; fillRepeat(false); fillTimes();
   $("#bGo").disabled = false; $("#bGo").textContent = "Book it";
   $("#bookDlg").showModal();
@@ -449,25 +532,32 @@ $("#bookForm").addEventListener("submit", async ev => {
   const go = $("#bGo"); go.disabled = true; go.textContent = "Booking…"; BUSY = true;
   try{
     const dates = repeatDates();
-    const r = await api({action:"book", room:B.room, date:B.date, dates, skipTaken:!!B.skip, start:B.start, end:+$("#bEnd").value, name, purpose});
+    const r = await api({action:"book", room:B.room, date:B.date, dates, skipTaken:!!B.skip, bump:!!B.bump, start:B.start, end:+$("#bEnd").value, name, purpose,
+      level:B.level, host:B.me, guests:B.guests});
+    if (!r.ok && Array.isArray(r.bump) && r.bump.length){   // lower priority bookings are in the way: show them and ask
+      m.innerHTML = esc(r.error) + "<ul>" + r.bump.slice(0, 6).map(x => `<li><b class="lvdot lv-${esc(x.level)}"></b>${esc(shortDate(x.date))}: ${esc(x.why)}</li>`).join("") + (r.bump.length > 6 ? `<li>and ${r.bump.length - 6} more</li>` : "") + "</ul>" + (r.bump.length > 1 ? "Their hosts get an email." : "Its host gets an email.");
+      m.classList.add("bad"); B.bump = true; go.textContent = "Bump and book"; return;
+    }
     if (!r.ok){
       const tk = Array.isArray(r.taken) ? r.taken : [];
       if (dates.length > 1 && tk.length && tk.length < dates.length){   // some dates of a repeat are taken: offer the rest
         m.innerHTML = esc(r.error) + "<ul>" + tk.slice(0, 6).map(x => `<li>${esc(shortDate(x.date))}: ${esc(x.why)}</li>`).join("") + (tk.length > 6 ? `<li>and ${tk.length - 6} more</li>` : "") + "</ul>";
-        m.classList.add("bad"); B.skip = true; go.textContent = "Book the " + (dates.length - tk.length) + " open dates"; return;
+        m.classList.add("bad"); B.skip = true; B.bump = false; go.textContent = "Book the " + (dates.length - tk.length) + " open dates"; return;
       }
       m.textContent = r.error || "That didn't save. Try again."; m.classList.add("bad");
       if (r.taken && dates.length === 1){ await loadFor(B.date); fillTimes(); m.textContent = r.error; m.classList.add("bad"); }
       return; }
     $("#bookDlg").close();
-    if (dates.length > 1 && r.booked == null) toast("Only the first date was booked. The Storm Spaces script needs its update (Deploy > Manage deployments > New version).", true);
-    else if (dates.length > 1) toast("Booked " + r.booked + " dates: " + roomName(B.room) + ", every " + DOW[dow(r.booking.date)] + ", " + hhmm(r.booking.start) + " to " + hhmm(r.booking.end) + (r.skipped && r.skipped.length ? " (" + r.skipped.length + " taken dates skipped)" : ""));
-    else toast("Booked: " + roomName(B.room) + ", " + shortDate(B.date) + ", " + hhmm(r.booking.start) + " to " + hhmm(r.booking.end));
+    const extra = (r.bumped ? " Bumped " + r.bumped + "." : "") + (r.invited ? " Outlook invites sent to " + r.invited + "." : "");
+    if (r.note) toast(r.note, true);
+    else if (dates.length > 1 && r.booked == null) toast("Only the first date was booked. The Storm Spaces script needs its update (Deploy > Manage deployments > New version).", true);
+    else if (dates.length > 1) toast("Booked " + r.booked + " dates: " + roomName(B.room) + ", every " + DOW[dow(r.booking.date)] + ", " + hhmm(r.booking.start) + " to " + hhmm(r.booking.end) + (r.skipped && r.skipped.length ? " (" + r.skipped.length + " taken dates skipped)" : "") + "." + extra);
+    else toast("Booked: " + roomName(B.room) + ", " + shortDate(B.date) + ", " + hhmm(r.booking.start) + " to " + hhmm(r.booking.end) + "." + extra);
     if (!(B.date >= range()[0] && B.date <= range()[1])){ DATE = B.date; }
     if (B.room !== S.room){ S.room = B.room; save(); }
     await load(true); mine();
   }catch(_){ m.textContent = "Can't reach Storm Spaces. Check your connection and try again."; m.classList.add("bad"); }
-  finally{ go.disabled = false; if (!B.skip) go.textContent = "Book it"; BUSY = false; }
+  finally{ go.disabled = false; if (!B.skip && !B.bump) go.textContent = "Book it"; BUSY = false; }
 });
 function restore(){ if (DATA && (DATA.from !== range()[0] || DATA.to !== range()[1])) load(true); }
 
@@ -495,8 +585,9 @@ $("#iDel").addEventListener("click", () => cancelIt($("#iDel"), false, INFO && I
 $("#iDelAll").addEventListener("click", () => cancelIt($("#iDelAll"), true, "Cancel this and later dates"));
 function showBooking(b){
   INFO = b;
-  const can = b.mine || ROLE === "cadre";
-  openInfo(`<dt>Room</dt><dd>${esc(roomName(b.room))}, Armory ${esc(b.room)}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Booked by</dt><dd class="person">${face(keyOf(b.name), 40, b.name)}<span>${esc(b.name)}</span></dd>${b.series ? `<dt>Repeats</dt><dd>Every ${DOW[dow(b.date)]}</dd>` : ""}`,
+  const L = lvInfo(lv(b)), can = (b.mine || ROLE === "cadre") && (lv(b) !== "cadre" || ROLE === "cadre");
+  const g = (b.guests || []).filter(k => PEOPLE[k]);
+  openInfo(`<dt>Room</dt><dd>${esc(roomName(b.room))}, Armory ${esc(b.room)}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Priority</dt><dd><b class="lvdot lv-${L.id}"></b>${esc(L.name)} (${esc(L.color)}), ${esc(L.who)}</dd><dt>Booked by</dt><dd class="person">${face(b.host || keyOf(b.name), 40, b.name)}<span>${esc(b.name)}</span></dd>${g.length ? `<dt>Attendees</dt><dd class="people">${g.map(k => `<span class="person">${face(k, 32)}<span>${esc(pName(k))}</span></span>`).join("")}</dd>` : ""}${b.series ? `<dt>Repeats</dt><dd>Every ${DOW[dow(b.date)]}</dd>` : ""}`,
     esc(b.purpose) + (b.mine ? '<span class="tag">Yours</span>' : ""), can && !(b.date < todayStr()));
 }
 
@@ -509,9 +600,48 @@ $("#grid").addEventListener("click", e => {
       openInfo(`${ci ? `<dt>Class</dt><dd>${esc(ci.group)}</dd><dt>${ci.who.length > 1 ? "Instructors" : "Instructor"}</dt><dd class="people">${ci.who.map(k => `<span class="person">${face(k, 40)}<span>${esc(pName(k))}</span></span>`).join("")}</dd>` : ""}<dt>Room</dt><dd>AFROTC Classroom, Armory 141</dd><dt>When</dt><dd>${esc(shortDate(ev.dataset.d))}, ${hhmm(+ev.dataset.s)} to ${hhmm(+ev.dataset.e)}</dd><dt></dt><dd>Class time. The room can't be booked then.</dd>`, esc(ev.dataset.cls), false); }
     return;
   }
+  if (NOCLICK){ NOCLICK = false; return; }
   const s = e.target.closest(".slot");
   if (s && !s.classList.contains("past") && !s.classList.contains("busy")) openBook(s.dataset.room, s.dataset.d, +s.dataset.m);
 });
+
+/* ---------- drag to pick a time (Week view, mouse or pen; Captain Russell, 9 Dec 2026) ---------- */
+let DRAG = null, NOCLICK = false;
+function dragLevel(){ return S.me && PEOPLE[S.me] ? defaultLevel(S.me) : (ROLE === "cadre" ? "cadre" : "medium"); }
+$("#grid").addEventListener("pointerdown", e => {
+  if (e.pointerType === "touch" || e.button !== 0) return;
+  const s = e.target.closest(".slot"); if (!s || s.classList.contains("past") || s.classList.contains("busy")) return;
+  const lane = s.closest(".lane"), m = +s.dataset.m;
+  e.preventDefault();
+  DRAG = {lane, room:s.dataset.room, d:s.dataset.d, a:m, s:m, e:m + STEP, lvl:dragLevel(), moved:false};
+  const box = document.createElement("div"); box.className = "dragsel"; box.setAttribute("aria-hidden", "true"); lane.appendChild(box); DRAG.box = box;
+  dragPaint();
+});
+function dragPaint(){
+  const {box, s, e} = DRAG;
+  box.style.top = (s - OPEN) / (CLOSE - OPEN) * 100 + "%"; box.style.height = (e - s) / (CLOSE - OPEN) * 100 + "%";
+  box.textContent = hhmm(s) + " to " + hhmm(e);
+}
+document.addEventListener("pointermove", e => {
+  if (!DRAG) return;
+  const r = DRAG.lane.getBoundingClientRect();
+  let m = OPEN + Math.floor(Math.min(Math.max(e.clientY - r.top, 0), r.height - 1) / r.height * N) * STEP;
+  let s = Math.min(DRAG.a, m), en = Math.max(DRAG.a, m) + STEP;
+  // grow from where the press started, and stop at anything that is not open
+  let lo = DRAG.a, hi = DRAG.a + STEP;
+  while (lo > s && !isPast(DRAG.d, lo - STEP) && freeAt(DRAG.room, DRAG.d, lo - STEP, lo, DRAG.lvl)) lo -= STEP;
+  while (hi < en && freeAt(DRAG.room, DRAG.d, hi, hi + STEP, DRAG.lvl)) hi += STEP;
+  if (lo !== DRAG.s || hi !== DRAG.e){ DRAG.s = lo; DRAG.e = hi; DRAG.moved = true; dragPaint(); }
+});
+function dragEnd(open){
+  if (!DRAG) return;
+  const d = DRAG; DRAG = null; d.box.remove();
+  if (!open) return;
+  NOCLICK = true; setTimeout(() => { NOCLICK = false; }, 0);
+  openBook(d.room, d.d, d.s, d.moved ? d.e : 0);
+}
+document.addEventListener("pointerup", () => dragEnd(true));
+document.addEventListener("pointercancel", () => dragEnd(false));
 
 /* ---------- toolbar ---------- */
 function go(d){ DATE = d; DATA = null; draw(); load(); }
