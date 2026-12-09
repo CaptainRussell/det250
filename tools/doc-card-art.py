@@ -63,7 +63,7 @@ ART = {
     'tpl-ach-award': ('templates', 'ribbon', [["#356312",33.5],["#d61a24",35.5],["#356212",31.0]], 'ACH'),
     'tpl-com-award': ('templates', 'ribbon', [["#366913",28.4],["#f4f248",13.2],["#3b6613",4.6],["#cf1d22",8.1],["#3c6611",5.6],["#f3f14a",13.7],["#376812",26.4]], 'COM'),
     # Det 250 OPORD template: its own risk assessment matrix, zoomed in.
-    'tpl-opord':     ('templates', 'crop', ('documents/templates/det250-opord-template.pdf', 11, 0.30, 0.600, 0.30), 'OPORD'),
+    'tpl-opord':     ('templates', 'crop', ('documents/templates/det250-opord-template.pdf', 11, 0.30, 0.625, 0.30), 'OPORD'),
     'tpl-msa-award': ('templates', 'ribbon', [["#d41821",32.8],["#f1ec48",7.5],["#61a825",21.9],["#f3f04a",7.0],["#d51720",30.8]], 'MSA'),
     # Fitness
     'af-form-4446':       ('fitness', 'crop', ('pfra/references/af-form-4446-flat.pdf', 1, 0.03, 0.03, 0.30), '4446'),

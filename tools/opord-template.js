@@ -190,10 +190,16 @@ const EVENTS = [
 function closing() {
   const hc = [2200, 4600, 2400, 1600];
   const hr = (a) => row(a.map((t, i) => cell(X(t), hc[i], { align: i >= 2 ? C : L })));
-  const ac = [LBL, 1500, 1800, 900, W - LBL - 4200];
+  // Approval: a real Word checkbox for Approve and Disapprove, then large signature and date boxes.
+  const ac = [LBL, 6200, W - LBL - 6200];
+  const box = () => new d.CheckBox({ checked: false, checkedState: { value: '2612', font: 'Segoe UI Symbol' }, uncheckedState: { value: '2610', font: 'Segoe UI Symbol' } });
+  const choice = (t) => [box(), new TextRun({ text: ' ' + t, bold: true, font: FONT, size: 22 })];
+  const tick = new Paragraph({ spacing: { before: 60, after: 60 }, children: [...choice('APPROVE'), new TextRun({ text: '\t', font: FONT }), ...choice('DISAPPROVE')],
+    tabStops: [{ type: d.TabStopType.LEFT, position: 2600 }] });
+  const lbl = (t) => new Paragraph({ children: [new TextRun({ text: t, font: FONT, size: 16, color: '595959' })] });
   const sig = (who) => [
-    row([cell(who, LBL, { bold: true, rowSpan: 2, v: VerticalAlign.TOP, shade: GRAY }), cell('APPROVE', 1500), cell('DISAPPROVE', 1800), cell('DATE', 900), cell('', W - LBL - 4200)]),
-    row([cell('', W - LBL, { span: 4 })], 560),
+    row([cell(who, LBL, { bold: true, rowSpan: 2, v: VerticalAlign.TOP, shade: GRAY }), cell([tick], W - LBL, { span: 2 })]),
+    row([cell([lbl('Signature')], ac[1], { v: VerticalAlign.TOP }), cell([lbl('Date')], ac[2], { v: VerticalAlign.TOP })], 1150),
   ];
   const mc = [2800, 1600, 1600, 1600, 1600, 1600];
   const lvl = { EH: ['Extremely High', 'C00000', 'FFFFFF'], H: ['High', 'FF0000', 'FFFFFF'], M: ['Medium', 'F4B183', '000000'], L: ['Low', '70AD47', 'FFFFFF'] };
@@ -216,7 +222,7 @@ function closing() {
       row([cell([p([{ t: 'Over 6 hours? ', b: true }, 'The Det/CC approves before the first event. Det/CC initials: ________  Justification: ', X('N/A')])], W, { span: 4 })]),
     ]),
     gap(160),
-    table(ac, [row([cell('4. Approval', W, { span: 5, bold: true, shade: GRAY })]), ...sig('a. A5/DT Approval / Signature'), ...sig('b. OFC Approval / Signature')]),
+    table(ac, [row([cell('4. Approval', W, { span: 3, bold: true, shade: GRAY })]), ...sig('a. A5/DT Approval / Signature'), ...sig('b. OFC Approval / Signature')]),
     gap(160),
     table(mc, [
       row([cell('Risk Assessment Matrix (DAFI 90-802)', W, { span: 6, bold: true, shade: GRAY })]),
