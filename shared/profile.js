@@ -114,18 +114,18 @@ function css(){
 .pf-dlg h2{margin:0 0 4px;font-size:20px}
 .pf-dlg .pf-note{margin-bottom:12px}
 .pf-dlg .pf-x{display:block;margin:12px auto 0}
-.pf-who{position:fixed;top:0;right:10px;z-index:51;height:var(--d250-bar-h,42px);display:flex;align-items:center}
-.pf-who>button{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:#b2b3b8;font:600 13px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;cursor:pointer;padding:3px 6px;border-radius:999px}
-.pf-who>button:hover,.pf-who>button:focus-visible{background:#2a2a32;outline:none}
+.pf-who{position:fixed;top:0;right:12px;z-index:51;height:var(--d250-bar-h,42px);display:flex;align-items:center;gap:8px;color:#b2b3b8;font:500 13.5px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;white-space:nowrap}
 .pf-who b{color:#ececee;font-weight:800}
+.pf-who .dot{width:8px;height:8px;border-radius:50%;background:#6b6b75;flex:none}
+.pf-who[data-role="cadet"] .dot{background:#3fb871}
+.pf-who[data-role="cadre"] .dot{background:#f1be48}
 .pf-who .pf-face{box-shadow:0 0 0 1.5px #16161a,0 0 0 3px var(--ring,#4a4a55)}
-.pf-who-menu{position:absolute;top:calc(100% + 2px);right:0;min-width:190px;background:#1f1f25;border:1px solid #4a4a55;border-radius:12px;padding:10px;box-shadow:0 10px 28px rgba(0,0,0,.45);display:grid;gap:8px;color:#b2b3b8;font:500 12.5px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-.pf-who-menu[hidden]{display:none}
-.pf-who-menu button{font:inherit;font-weight:800;min-height:36px;border:1px solid #4a4a55;border-radius:9px;background:transparent;color:#ececee;cursor:pointer}
-.pf-who-menu button:hover{border-color:#c8102e;background:#c8102e}
-html.pf-on .d250-bar{padding-right:240px}
-@media (max-width:899px){.pf-who .pf-lbl{display:none} html.pf-on .d250-bar{padding-right:170px}}
-@media (max-width:639px){.pf-who .pf-nm{display:none} html.pf-on .d250-bar{padding-right:52px}}
+.pf-who .pf-btn{all:unset;cursor:pointer;font-weight:700;color:#f1be48;border-radius:6px;padding:2px 4px}
+.pf-who .pf-btn:hover{text-decoration:underline}
+.pf-who .pf-btn:focus-visible{outline:3px solid #f1be48;outline-offset:2px}
+html.pf-on .d250-bar{padding-right:330px}
+@media (max-width:899px){.pf-who .pf-lbl{display:none} html.pf-on .d250-bar{padding-right:230px}}
+@media (max-width:639px){.pf-who .pf-nm,.pf-who>span:empty{display:none} html.pf-on .d250-bar{padding-right:128px} html.pf-on .d250-bar .d250-sub{display:none} html.pf-on .d250-bar .d250-name{white-space:nowrap}}
 @media print{.pf-who{display:none}}
 .pf-sent{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:2px solid #2f9e44;background:color-mix(in srgb,#2f9e44 18%,var(--d250-surface,#1f1f25));color:var(--d250-ink);animation:pfSent 1.2s ease-out}
 .pf-sent svg{flex:none;color:#51cf66;margin-top:1px}
@@ -353,29 +353,37 @@ function needSI(){
   if (window.D250SignIn) return Promise.resolve();
   return new Promise(res => { const t = document.createElement("script"); t.src = ROOT0 + "shared/signin.js"; t.onload = t.onerror = () => { siRoot(); res(); }; document.head.appendChild(t); });
 }
-/* "Signed in as" with the face, at the right of the Det 250 bar on every page (the hub has its own). */
+/* The one sign-in box, at the right of the Det 250 bar on every page, the hub included (Captain Russell,
+   10 Dec 2026: the same "Not signed in / Sign in" and "Signed in as / Sign out" everywhere). Sign in opens the
+   name and PIN pop-out, then the page reloads so every locked part opens. */
 function badge(){
-  const p = api.get(), bar = document.querySelector(".d250-bar");
+  const p = api.get(), bar = document.querySelector(".d250-bar"), SI = window.D250SignIn;
   document.querySelectorAll(".pf-who").forEach(x => x.remove()); document.documentElement.classList.remove("pf-on");
-  if (!p || !bar || document.getElementById("whoami")) return;
+  if (!bar) return;
   css();
-  const w = document.createElement("div"); w.className = "pf-who";
-  w.innerHTML = `<button type="button" aria-haspopup="true" aria-expanded="false" title="Signed in as ${esc(p.name || pName(p.key))}">${face(p.key, 26)}<span class="pf-lbl">Signed in as</span> <b class="pf-nm">${esc(p.name || pName(p.key))}</b></button>
-    <div class="pf-who-menu" hidden><span>Signed in as <b>${esc(p.name || pName(p.key))}</b> on this device.</span><button type="button">Sign out</button></div>`;
+  const role = SI && SI.role ? SI.role() : "";
+  const w = document.createElement("div"); w.className = "pf-who"; w.setAttribute("aria-live", "polite");
+  w.dataset.role = p ? p.role : role === "cadet" || role === "cadre" ? role : "none";
+  w.innerHTML = p
+    ? `${face(p.key, 26)}<span><span class="pf-lbl">Signed in as </span><b class="pf-nm">${esc(p.name || pName(p.key))}</b></span><button class="pf-btn" type="button" data-x="out">Sign out</button>`
+    : role === "cadet" || role === "cadre"
+    ? `<span class="dot" aria-hidden="true"></span><span><span class="pf-lbl">Signed in as </span><b class="pf-nm">${role === "cadre" ? "Cadre" : "Cadet"}</b></span><button class="pf-btn" type="button" data-x="out">Sign out</button>`
+    : `<span class="dot" aria-hidden="true"></span><span class="pf-lbl">Not signed in</span><button class="pf-btn" type="button" data-x="in">Sign in</button>`;
   bar.insertAdjacentElement("afterend", w); document.documentElement.classList.add("pf-on");
-  const b = w.querySelector("button"), m = w.querySelector(".pf-who-menu");
-  b.addEventListener("click", () => { m.hidden = !m.hidden; b.setAttribute("aria-expanded", String(!m.hidden)); });
-  document.addEventListener("click", e => { if (!w.contains(e.target)){ m.hidden = true; b.setAttribute("aria-expanded", "false"); } });
-  m.querySelector("button").addEventListener("click", () => { api.signOut(); location.reload(); });
+  const out = w.querySelector("[data-x=out]"), inn = w.querySelector("[data-x=in]");
+  if (out) out.addEventListener("click", () => { api.signOut(); if (SI && SI.skip) SI.skip(); location.reload(); });
+  if (inn) inn.addEventListener("click", () => api.prompt({need:"cadet", title:"Sign in"}).then(() => location.reload()));
 }
+api.badge = badge;
 async function auto(){
   await needSI(); siRoot();
   const SI = window.D250SignIn;
+  await roster(); badge();
   if (api.get()){
-    await roster(); badge();
     // a new tab: bring the sign-in's keys in (Keep me signed in), or ask the script for them
     if (SI){ try{ await SI.resume(); }catch(_){} }
     if (SI && (!SI.role() || SI.role() === "skip")) await api.check();
+    badge();
   }
   document.querySelectorAll("[data-pf-gate]").forEach(f => gate(f, {need:f.dataset.pfGate}));
   if (SI && SI.role() === "cadre") api.shareKeys();

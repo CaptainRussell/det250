@@ -59,11 +59,6 @@ section{margin-top:18px}
 :root[data-theme="dark"] .tool{--tone-ink:color-mix(in srgb,var(--tone) 55%,#fff)}
 
 /* ---------- sign in (shared/signin.js) ---------- */
-.whoami{display:flex;justify-content:flex-end;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto;font-size:13.5px;color:var(--soft)}
-.whoami .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
-.whoami[data-role="cadet"] .dot{background:#3fb871}
-.whoami[data-role="cadre"] .dot{background:var(--gold)}
-.whoami b{color:var(--ink)}
 .linkbtn{all:unset;cursor:pointer;font-weight:700;color:var(--gold);border-radius:6px;padding:2px 4px}
 .linkbtn:hover{text-decoration:underline}
 .linkbtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -89,7 +84,6 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
 #siProfile{margin-top:18px}
 .signin .pwswap{display:block;margin:10px auto 0;font-size:12.5px;color:var(--soft);font-weight:600}
 .signin .skip{display:block;margin-left:auto;margin-right:auto}
-.whoami .pf-face{margin-right:2px}
 .signin .roles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;text-align:left}
 .signin .roles div{background:var(--surface-2);border-radius:10px;padding:9px 11px;font-size:12.5px;color:var(--soft);line-height:1.4}
 .signin .roles b{display:block;color:var(--ink);font-size:13px}
@@ -101,8 +95,7 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
   .hero{padding:14px 16px 0;gap:10px}
   .patch{width:40px}
   h1{font-size:23px}
-  .whoami{font-size:12.5px;gap:4px}
-  .grid{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
   .tool{padding:16px 14px 14px;gap:14px}
   .icon{width:48px;height:48px;border-radius:12px}
 }
@@ -118,7 +111,6 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
 <header class="hero wrap">
   <img class="patch" src="shared/det250-patch.png" alt="AFROTC Detachment 250 patch" width="52" height="54">
   <h1>Storm HQ</h1>
-  <div class="whoami" id="whoami" aria-live="polite"></div>
 </header>
 
 <dialog class="signin" id="signin" aria-labelledby="siTitle">
@@ -156,7 +148,7 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
 <script src="data/hub.js"></script>
 <script src="data/roster.js"></script>
 <script src="shared/signin.js"></script>
-<script src="shared/profile.js?v=3"></script>
+<script src="shared/profile.js?v=4"></script>
 <script>
 /* =====================================================================
    TOOLS: the hub cards live in data/hub.js (edit them there). To add a tool,
@@ -213,19 +205,8 @@ const html = Object.entries(SECTIONS).map(([key, title]) => {
 // a refresh drew the cards, then drew them again once the sign-in check came back)
 const grid = document.getElementById("tools");
 if (html !== grid.dataset.html){ if (grid.dataset.html) grid.classList.add("still"); grid.innerHTML = html; grid.dataset.html = html; }
-const who = document.getElementById("whoami");
-who.dataset.role = role;
-const me = PF.get();
-const whoHtml = me
-  ? `${PF.face(me.key, 26)}<span>Signed in as <b>${esc(me.name)}</b></span><button class="linkbtn" type="button" id="siOut">Sign out</button>`
-  : role === "cadet" || role === "cadre"
-  ? `<span class="dot" aria-hidden="true"></span><span>Signed in as <b>${role === "cadre" ? "Cadre" : "Cadet"}</b></span><button class="linkbtn" type="button" id="siOut">Sign out</button>`
-  : `<span class="dot" aria-hidden="true"></span><span>Not signed in</span><button class="linkbtn" type="button" id="siIn">Sign in</button>`;
-if (whoHtml === who.dataset.html) return;
-who.innerHTML = whoHtml; who.dataset.html = whoHtml;
-const out = document.getElementById("siOut"), inn = document.getElementById("siIn");
-if (out) out.addEventListener("click", () => { PF.signOut(); SI.skip(); render(); });
-if (inn) inn.addEventListener("click", openSignIn);
+// The sign-in box is the shared one in the bar (shared/profile.js), the same on every page (Captain Russell, 10 Dec 2026)
+if (PF.badge) PF.badge();
 }
 
 /* ---------- sign in: cadet or cadre password, or skip ---------- */

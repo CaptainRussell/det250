@@ -58,6 +58,6 @@ const CARDS = [
 document.getElementById("cards").innerHTML = CARDS.map((c, i) => `<a class="tool" href="${esc(c.href)}" style="--tone:${c.tone};--i:${i}"><span class="icon art" aria-hidden="true"><img src="../shared/card-art/${c.art}.webp" alt="" width="56" height="56"></span>
     <span class="body"><span class="name">${esc(c.name)}</span><p class="blurb">${esc(c.blurb)}</p></span></a>`).join("");
 </script>
-<script src="../shared/profile.js?v=3" defer></script>
+<script src="../shared/profile.js?v=4" defer></script>
 </body>
 </html>
