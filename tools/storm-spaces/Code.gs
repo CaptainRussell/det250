@@ -392,7 +392,7 @@ function calAdd_(o) {
   var first = o.dates[0], last = o.dates[o.dates.length - 1];
   var v = { uid: uid, title: title, location: where_(o.room), start: icsT_(first, o.start), end: icsT_(first, o.end),
     description: o.purpose + '\nBooked by ' + o.name + ' in Storm Spaces (' + LEVEL_NAME[o.level] + ' priority).\n' +
-      'A higher priority booking can bump this one; you will get an email if it does.\n' + SITE };
+      'A higher priority booking can bump this one; you will get an email if it does.\nTo cancel this reservation, visit ' + SITE };
   var whenTxt = o.dates.length === 1 ? first : 'every week from ' + first + ' to ' + last + ' (' + o.dates.length + ' dates)';
   if (o.dates.length > 1) {
     v.rrule = 'FREQ=WEEKLY;UNTIL=' + Utilities.formatDate(when_(last, o.end), 'UTC', "yyyyMMdd'T'HHmmss'Z'");
@@ -401,7 +401,7 @@ function calAdd_(o) {
   }
   MailApp.sendEmail({ to: to.join(','), subject: 'Storm Spaces: ' + title + ', ' + whenTxt + ', ' + hhmm_(o.start) + ' to ' + hhmm_(o.end),
     body: o.name + ' booked the ' + ROOMS[o.room] + ' (Armory ' + o.room + ') for "' + o.purpose + '", ' + whenTxt + ', ' +
-      hhmm_(o.start) + ' to ' + hhmm_(o.end) + '.\n\nOpen the attached invite.ics to add it to your Outlook calendar.\n\n' + SITE +
+      hhmm_(o.start) + ' to ' + hhmm_(o.end) + '.\n\nRespond to this event in Outlook.\nTo cancel this reservation, visit ' + SITE +
       '\n\nStorm Spaces, Storm HQ, AFROTC Detachment 250',
     attachments: [ics_('REQUEST', [v], to)] });
   return uid;
