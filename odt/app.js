@@ -148,9 +148,18 @@ function docBar(e){                                  // Itinerary, Excusal Lette
   const L = docsOf(e); if (!L.length) return "";
   return `<nav class="doclinks" aria-label="Itinerary and documents">${L.map(d => `<button type="button" class="doclink" data-doc="${esc(d.id)}">${PDF_ICON}<span>${esc(d.title)}</span></button>`).join("")}</nav>`;
 }
+// Signed in with a profile (shared/profile.js): you are you, so your van and room show at once
+// with no search box, and someone not on this ODT is told so (Captain Russell, 10 Dec 2026).
+const PROF = () => { try{ const p = window.D250Profile && window.D250Profile.get(); return p && p.key ? p : null; }catch(_){ return null; } };
 function meBox(e){
   const ros = rosterOf(e);
   if (!ros.length) return "";
+  const P = PROF();
+  if (P){
+    ME = P.key;
+    if (!ros.includes(ME)){ const c = who(ME);
+      return `<section class="me set off" aria-label="Your assignment"><div class="mehd">${face(c, 40)}<div class="txt"><div class="nm">${esc(fullName(c))}</div><div class="notOn">You are not on this ODT</div></div></div></section>`; }
+  }
   if (!ME || !ros.includes(ME)) return `<section class="me find-me" aria-labelledby="meH"><h2 id="meH">Find your van and room</h2>
     <div class="find">${SEARCH}<label class="sr" for="meq">Type your name</label><input id="meq" type="search" placeholder="Type your name" autocomplete="off" aria-controls="meHits"></div>
     <div class="hits" id="meHits"></div></section>`;
@@ -162,7 +171,7 @@ function meBox(e){
   const roomTxt = !(e.rooms || []).length ? "Not posted yet" : !r ? "Not assigned yet" :
     mates.length ? mates.map(m => `${face(m, 22)}<span>${esc(fullName(m))}</span>`).join(" and ") : "A room to yourself";
   return `<section class="me set" aria-label="Your assignment">
-    <div class="mehd">${face(c, 40)}<div class="txt"><div class="nm">${esc(fullName(c))}</div><button class="linkbtn" id="notMe" type="button">Not you?</button></div></div>
+    <div class="mehd">${face(c, 40)}<div class="txt"><div class="nm">${esc(fullName(c))}</div>${P ? "" : `<button class="linkbtn" id="notMe" type="button">Not you?</button>`}</div></div>
     <button class="slot" type="button" data-jump="vans"${v ? "" : " disabled"}><small>Your van</small><b>${v ? esc(v.name) : "None"}</b><span class="with">${vanTxt}</span></button>
     <button class="slot" type="button" data-jump="rooms"${r ? "" : " disabled"}><small>Your room</small><b>${r ? esc(r.room) : "None"}</b><span class="with">${mates.length ? `<span class="lbl">Roommate${mates.length > 1 ? "s" : ""}</span>` : ""}${roomTxt}</span></button>
   </section>`;
