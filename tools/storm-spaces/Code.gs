@@ -216,6 +216,8 @@ function doPost(e) {
     if (q.action === 'verify') return verify_(q);
     if (q.action === 'me') return me_(q);
     if (q.action === 'keys') return keys_(q);
+    // Attendance (Attendance.gs): PT and LLAB attendance and excusals, signed-in profiles only.
+    if (/^att-/.test(q.action || '')) return typeof att_ === 'function' ? att_(q) : fail_('Attendance is not set up yet. Cadre: paste Attendance.gs into the Storm Spaces script.');
     var p = props_();
     if (!p.getProperty('CADET') || !p.getProperty('CADRE')) return fail_('Storm Spaces is not set up yet. Cadre: open it signed in with the cadre password.', { setup: true });
     var me = q.session ? session_(q.session) : null;   // the signed-in profile (Accounts.gs), or null

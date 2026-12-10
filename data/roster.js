@@ -11,8 +11,15 @@
               flip: person key during Flip Week (leave out to hide the seat in Flip Week)
               flipDes / flipTitle: only if the seat is labeled differently during Flip Week
               dir: A-staff directorate (A1...A9); cadre: true for cadre seats
-   flights  : GMC flight members, keyed afl, bfl, cfl, dfl (the FLT/CC seat ids)
-   flightsPoc: POC flight members, same keys */
+   flights  : GMC flight members, keyed by the flight's FLT/CC seat id (Fall 2026: afl..dfl;
+              Spring 2027: bc-a, bc-b (BC squadron), bcl-e, bcl-f (BCL squadron))
+   flightsPoc: POC flight members, same keys (the FLT/CC and FTO come from their seats).
+              Spring 2027 lists are empty until the WG/CD sends the flight roster (Captain Russell,
+              10 Dec 2026).
+   flightNames: seat id -> flight name (Alpha, Bravo, Echo, Foxtrot). Without it the name is
+              taken from the key (afl = Alpha ...).
+   mentors  : seat id -> the flight's cadre Flight Mentor (Captain Russell, 10 Dec 2026). Mentors
+              show on the org chart and have no attendance requirement. */
 window.D250_ROSTER = {
 "term": "Spring 2027",
 "people": {
@@ -154,15 +161,17 @@ window.D250_ROSTER = {
   {"id":"moore","cadre":true,"des":"DET 250/HRA","title":"NCOIC, Administration","poc":["MooreGabrielle","SSgt"],"parent":"cabral"}
 ],
 "flights": {
-  "afl": ["BendingerMatthewS","HutchinsonScottC","JordanCooperS","McNamaraZacharyA","RamseyKyleT","ReedMaxC","ReidElijahB","SchnuteIanW","AldanaCastroGeorgioF","ChandlerAmeliaM","JohnsonZionJ","McCarthyCalumJ","NelsenOliverU","PetersonMadelineM","WheelerAndrewT"],
-  "bfl": ["BuddeCashJ","FennelHarperR","MorenoRyanA","MuellerCyR","SandersonWyattE","UrbanowiczCharlesL","UtterbackChristopherD","AndersenSamuelE","GeorgeWilliamD","KluesnerAidenC","MafnasMaxC","MalinLanceA","TidgewellCharlesA"],
-  "cfl": ["HemauerJulia","HoangLinhY","KasparekCamdenL","WentholdAddisonE","BurdickNathanielB","DobbsPaxtonJ","GoodinEleanorK","PhanTaraT","RuehleMayIsaiahH","SheldonElijahD","TheisJakeA"],
-  "dfl": ["BennettLiamB","CallTysonD","JonsErickL","PeterJulia","StatesEricD","TjadenAndrewJ","GardnerLaceyI","JohnsonZariahA","KilkerSamuelJ","McJannetMiloG","MillerMasonD","OTooleFinnP","SinclairHaydenH"]
+  "bc-a": [],
+  "bc-b": [],
+  "bcl-e": [],
+  "bcl-f": []
 },
 "flightsPoc": {
-  "afl": ["DonahoeWilliamJ","LuhringBlayneD","HymanNathanT","AshbackerMiloK","CooperTylerL","CoulthardNikalo","DavisMartiG"],
-  "bfl": ["MetzBakerA","PlassmanSimonE","AltTyceW","CollierJonathanG","GaulStephenJ","VanDevanderDonC"],
-  "cfl": ["KingeryAlexL","AlbertJosephI","CerfogliCeliaA","ChienJohnJ","EdwardsonClaytonM","SalasAlfredoE","HaderAshtenM","TuMicahJ"],
-  "dfl": ["WarnerNicole","GrossDylanG","BradleeColinR","CurtisRobertT","DavilaJoaquinD","HumistonVictoriaR","JalodiaAnika"]
-}
+  "bc-a": [],
+  "bc-b": [],
+  "bcl-e": [],
+  "bcl-f": []
+},
+"flightNames": {"bc-a": "Alpha", "bc-b": "Bravo", "bcl-e": "Echo", "bcl-f": "Foxtrot"},
+"mentors": {"bc-a": "RussellScott", "bc-b": "MatthewsJordan", "bcl-e": "OrrTy", "bcl-f": "CabralMatthew"}
 };

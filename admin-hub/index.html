@@ -143,7 +143,7 @@ details.job[open] .caret{transform:rotate(180deg)}
 </footer>
 
 <script src="../shared/signin.js"></script>
-<script src="../shared/profile.js?v=5"></script>
+<script src="../shared/profile.js?v=6"></script>
 <script>
 /* Admin (Nov 2026, Captain Russell): the one cadre card on the hub. It gathers every
    admin and back-end page so the hub shows a single "Admin" card to cadre instead of
@@ -217,6 +217,10 @@ const JOBS = [
     P("Set the [Fall 2027] class blocks in Storm Spaces: [AFAS 1010 Tue 0850 to 0940 in Room 141, ...], from [first day of class] to [last day before finals], skipping [break dates]. Tell me what to paste on the Classes tab of the Storm Spaces Sheet."),
     P("Block Room [141] on [date] from [time] to [time] for [event] in Storm Spaces."),
     P("Update the Storm Spaces invite emails for the new roster: [Last, First <email>; ...]. Give me the Emails file to paste into the Storm Spaces Apps Script. (These emails also deliver everyone's sign-in PIN.)")]},
+  {art:"attendance", tone:"#15803d", name:"Attendance", freq:"Each semester", what:"PT and LLAB attendance by flight, with excusals that cadre approve. The records are the Storm HQ Attendance Google Sheet (Events, Marks and Excusals tabs), so cadre can also read, edit or export them there.", prompts:[
+    P("Set the [Fall 2027] PT and LLAB days in Attendance: PT [Mon and Wed], LLAB [Tue and Thu], from [first day] to [last day before finals], skipping [break dates]. Tell me what to paste on the Events tab of the Storm HQ Attendance Sheet."),
+    P("Put these cadets in the [Spring 2027] flights: Alpha [names], Bravo [names], Echo [names], Foxtrot [names]. The Flight Mentors are [cadre names]."),
+    P("Make [cadet] flight staff for [flight] so they can take attendance.")]},
   {art:"documents", tone:"#0369a1", name:"Documents and Policy", freq:"Each semester", what:"The OPLAN, Policy Packet, OPORDs and Cadre Additional Duties Roster (locked), plus regulations and forms.", prompts:[
     P("Replace the OPLAN and Policy Packet with the attached [Spring 2027] versions, locked with the cadet password [password]."),
     P("Add the attached OPORD Week [number] to Weekly OPORDs, locked like the others. The cadet password is [password]."),

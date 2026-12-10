@@ -36,6 +36,7 @@ Fill in the parts in [brackets]. The Admin page has these with Copy buttons.
 | 250th Cadet Wing (Org Chart) | Each semester | "Freeze [Fall 2026] and make [Spring 2027] the current semester with a POC Chart and a Flip Week chart. Positions and ranks are in the attached [OPLAN]." / "Add the proposed wing packages for [semester], cadre only." |
 | ODT Tool | Each ODT | "Add a new ODT: [name], [place], [dates]. Roster attached. Pair rooms by our rules, set up [number] vans with [drivers], add the attached itinerary. The cadet password is [password]." |
 | Storm Spaces | Each semester | "Set the [Fall 2027] class blocks in Storm Spaces: [course, days, times, room], from [first day] to [last day before finals], skipping [breaks]." (Or edit the Classes tab of the Storm Spaces Sheet yourself.) "After the roster change, update the Storm Spaces invite emails: [new cadets and their emails]." (The emails live only in the private Emails file in the Storm Spaces Apps Script, never on the site. The same emails deliver everyone's sign-in PIN, so a new cadet can't get a PIN until their email is added. To clear a forgotten or shared PIN, the person taps Forgot PIN.) |
+| Attendance | Each semester | "Set the [Fall 2027] PT and LLAB days in Attendance: PT [Mon and Wed], LLAB [Tue and Thu], from [first day] to [last day before finals], skipping [breaks]." (Or edit the Events tab of the Storm HQ Attendance Sheet yourself; cadre can also cancel or add a single day on the page.) "Put these cadets in the [Spring 2027] flights: [lists]." (Flight staff, the FLT/CC, FTO and SQ/CC, mark their flights; cadre approve every excusal.) |
 | Evaluation Tools | Each semester | "Open Peer Feedback for [Spring 2027], due [date and time]. I've downloaded last semester's CSV. Cadets sign in with their Storm HQ name and PIN, so there are no codes; walk me through any Apps Script update." / "Update the Flight Staff Evaluation for [semester] from the current org chart. The Flight Staff password is [password]." |
 | Documents and Policy | Each semester | "Replace the OPLAN and Policy Packet with the attached [Spring 2027] versions, locked with the cadet password [password]." / "Add OPORD Week [n] (attached)." |
 | Hub cards and passwords | As needed | "Hide the [tool] card for now." / "Change the cadet password to [new] everywhere it is used. The current one is [old]." |
@@ -66,7 +67,7 @@ When someone opens Storm HQ, the home page asks for a password once per browser 
 
 The assistant can't reach these directly, so they are handed over in person:
 
-- **Google Apps Scripts and Sheets** for Peer Feedback, Flight Staff Evaluation and Storm Spaces (room reservations) (https://script.google.com). The assistant writes the script and tells you what to paste and how to deploy it.
+- **Google Apps Scripts and Sheets** for Peer Feedback, Flight Staff Evaluation and Storm Spaces (room reservations, sign-in PINs and Attendance) (https://script.google.com). The assistant writes the script and tells you what to paste and how to deploy it.
 - **The Google account** that owns those scripts and sheets.
 - **The passwords** (cadet, Flight Staff, cadre). Tell new cadre in person.
 

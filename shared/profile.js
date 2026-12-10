@@ -330,6 +330,7 @@ function prompt(opt){
 
 const api = {
   root:ROOT0,
+  url:URL, local:LOCAL,   // the Storm Spaces script (profiles, Storm Spaces, Attendance) and the ?local=1 test mode
   gate, prompt,
   get(){ const p = store.get(); return p && p.key && p.session ? p : null; },
   face, mount, pName,

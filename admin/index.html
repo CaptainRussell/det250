@@ -236,7 +236,10 @@ const CLASSES = ["AS100","AS200","AS250","AS500","AS300","AS400","Graybeard","Ca
 const CLASS_LABEL = {AS100:"AS 100",AS200:"AS 200",AS250:"AS 250",AS500:"AS 500",AS300:"AS 300",AS400:"AS 400",Graybeard:"Graybeard",Cadre:"Cadre"};
 const RING = {AS100:"r100",AS200:"r200",AS250:"r250",AS300:"r300",AS400:"r400",AS500:"r500",Graybeard:"rgb"};
 const POC = c => c === "AS300" || c === "AS400" || c === "Graybeard";
-const FLIGHTS = [["afl","Alpha"],["bfl","Bravo"],["cfl","Charlie"],["dfl","Delta"]];
+// the roster's flights (keyed by FLT/CC seat id) and their names; Fall 2026 used afl..dfl
+const FL_DEFAULT = {afl:"Alpha", bfl:"Bravo", cfl:"Charlie", dfl:"Delta"};
+const flightList = () => Object.keys((R() || {}).flights || FL_DEFAULT).map(id => [id, ((R() || {}).flightNames || {})[id] || FL_DEFAULT[id] || id]);
+const FLIGHTS = { find: fn => flightList().find(fn), map: fn => flightList().map(fn) };
 const CADET_RANKS = ["C/Col","C/Lt Col","C/Maj","C/Capt","C/1st Lt","C/2d Lt","C/3C","C/4C"];
 const CADRE_RANKS = ["Col","Lt Col","Maj","Capt","1st Lt","2d Lt","CMSgt","SMSgt","MSgt","TSgt","SSgt","SrA","Mr.","Ms.","Mrs.","Dr."];
 const SECTION_LABEL = {cadets:"Cadet tools", evaluators:"Evaluator tools", instructors:"Instructor tools", admin:"Cadre only"};
@@ -1747,6 +1750,6 @@ function lockDialog(id, saveOnly){
 
 start();
 </script>
-<script src="../shared/profile.js?v=5" defer></script>
+<script src="../shared/profile.js?v=6" defer></script>
 </body>
 </html>

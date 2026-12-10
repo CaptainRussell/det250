@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Attendance · Storm HQ</title>
+<link rel="icon" type="image/png" href="../shared/det250-patch-icon.png">
+<meta name="description" content="Det 250 Attendance: PT and LLAB attendance by flight, and excusal requests approved by cadre.">
+<link rel="stylesheet" href="../shared/det250.css?v=r2">
+<link rel="stylesheet" href="../shared/instructor.css?v=r3">
+<style>
+/* Attendance (Captain Russell, 10 Dec 2026): PT (Mon, Wed) and LLAB (Tue, Thu) by flight, each one
+   Present, Excused or Unexcused. Flight staff mark their flight; any excusal needs cadre approval.
+   The records are a private Google Sheet behind tools/storm-spaces/Attendance.gs. */
+:root{--tone:#15803d;
+  --st-p:#16a34a;--st-e:#2f6fd6;--st-u:#dc2626;--st-x:#6b7280}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--d250-page);color:var(--d250-ink);font:15px/1.45 var(--d250-font);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--d250-gold);outline-offset:2px}
+.wrap{max-width:var(--d250-wrap,1280px);margin:0 auto;padding:16px 16px 8px}
+[hidden]{display:none!important}
+.muted{color:var(--d250-soft)}
+
+/* toolbar: view tabs at the left, flight tabs at the right */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:3px;background:var(--d250-surface-2);border:1px solid var(--d250-line-strong);border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:6px 14px;min-height:36px;font-weight:700;color:var(--d250-soft);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.seg button:hover{color:var(--d250-ink)}
+.seg button[aria-pressed="true"]{background:var(--d250-pick);color:var(--d250-on-pick)}
+.seg .n{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--st-u);color:#fff;font-size:12px;font-weight:800;display:inline-grid;place-items:center}
+.right{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{font-size:12.5px;color:var(--d250-soft);font-weight:600;min-width:110px;text-align:right}
+
+.card{background:var(--d250-surface);border:1px solid var(--d250-line);border-radius:16px;box-shadow:var(--d250-shadow)}
+.empty{color:var(--d250-soft);text-align:center;padding:36px 12px}
+
+/* Take attendance: event switcher, then one row per cadet */
+.evbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 14px;border-bottom:1px solid var(--d250-line)}
+.evbar .arrow{width:40px;min-height:40px;padding:0;justify-content:center}
+.evname{display:flex;flex-direction:column;min-width:190px}
+.evname b{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.evname span{font-size:13px;color:var(--d250-soft);font-weight:600}
+.evbar .tally{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:800;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2)}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c,var(--st-x))}
+.evbar .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:0 18px;padding:6px 14px 12px}
+.row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--d250-line);min-width:0}
+.row .who{flex:1;min-width:0;display:flex;align-items:center;gap:9px}
+.row .nm{min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.row .nm b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm small{color:var(--d250-soft);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tag{font-size:11px;font-weight:800;color:var(--st-e)}
+.pick{display:inline-flex;gap:4px;flex:none}
+.pick button{width:40px;height:36px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2);font-weight:800;cursor:pointer;color:var(--d250-soft)}
+.pick button:hover:not(:disabled){border-color:var(--d250-ink);color:var(--d250-ink)}
+.pick button:disabled{opacity:.35;cursor:not-allowed}
+.pick button[aria-pressed="true"]{color:#fff;border-color:transparent;background:var(--c)}
+.pick button[data-s="P"]{--c:var(--st-p)}.pick button[data-s="E"]{--c:var(--st-e)}.pick button[data-s="U"]{--c:var(--st-u)}
+.grp{grid-column:1/-1;margin:12px 0 2px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--d250-soft)}
+.off{padding:34px 16px;text-align:center}
+.off b{display:block;font-size:18px;margin-bottom:4px}
+
+/* Semester grid: the spreadsheet view */
+.gridwrap{overflow:auto;max-height:calc(100vh - 200px);border-radius:16px}
+table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100%}
+.g th,.g td{padding:0;border-bottom:1px solid var(--d250-line);text-align:center;white-space:nowrap}
+.g thead th{position:sticky;top:0;z-index:2;background:var(--d250-surface);font-weight:800;color:var(--d250-soft);padding:6px 2px;vertical-align:bottom}
+.g thead th .k{display:block;font-size:10.5px;letter-spacing:.04em}
+.g thead th.llab .k{color:var(--d250-gold)}
+.g th.nm,.g td.nm{position:sticky;left:0;z-index:1;background:var(--d250-surface);text-align:left;padding:5px 10px;min-width:190px;border-right:1px solid var(--d250-line)}
+.g thead th.nm{z-index:3}
+.g td.nm .who{display:flex;align-items:center;gap:8px;font-weight:700}
+.g td.pc{font-weight:800;padding:0 8px;font-variant-numeric:tabular-nums}
+.g td.pc.low{color:var(--st-u)}
+.g td.c{width:30px;min-width:30px}
+.g td.c span{display:grid;place-items:center;width:24px;height:22px;margin:3px auto;border-radius:6px;font-weight:800;font-size:11.5px;color:#fff;background:var(--c)}
+.g td.c span.P{--c:var(--st-p)}.g td.c span.E{--c:var(--st-e)}.g td.c span.U{--c:var(--st-u)}
+.g td.c span.Q{--c:transparent;color:var(--st-e);box-shadow:inset 0 0 0 2px var(--st-e)}
+.g td.c button{all:unset;cursor:pointer;display:block}
+.g td.c button:focus-visible span{outline:3px solid var(--d250-gold)}
+.g th.cut,.g td.cut{border-left:2px solid var(--d250-line-strong)}
+.g tr.today td.c{background:color-mix(in srgb,var(--d250-pick) 6%,transparent)}
+
+/* Excusals */
+.xs{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.xlist{padding:6px 14px 12px}
+.x{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--d250-line)}
+.x:last-child{border-bottom:0}
+.x .body{flex:1;min-width:0}
+.x .t{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-weight:800}
+.x .ev{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.x .ev span{font-size:12px;font-weight:700;padding:2px 8px;border-radius:8px;background:var(--d250-surface-2);border:1px solid var(--d250-line)}
+.x .why{margin:0;color:var(--d250-ink)}
+.x .meta{font-size:12.5px;color:var(--d250-soft);margin-top:4px}
+.x .acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.x .acts input{flex:1;min-width:160px}
+.st{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:2px 9px;border-radius:999px;color:#fff;background:var(--c)}
+.st.Pending{--c:#a16207}.st.Approved{--c:var(--st-p)}.st.Denied{--c:var(--st-u)}.st.Withdrawn{--c:var(--st-x)}
+.form{padding:14px}
+.form h2{margin:0 0 10px;font-size:17px}
+.form label{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-soft);margin:12px 0 6px}
+.form select,.form textarea,.x input{width:100%;background:var(--d250-page);border:1px solid var(--d250-line-strong);border-radius:10px;padding:9px 11px}
+.form textarea{min-height:86px;resize:vertical}
+.evpick{display:flex;flex-wrap:wrap;gap:5px;max-height:220px;overflow:auto;padding:2px}
+.evpick button{border:1px solid var(--d250-line-strong);background:var(--d250-surface-2);border-radius:9px;padding:5px 9px;font-size:12.5px;font-weight:700;cursor:pointer}
+.evpick button[aria-pressed="true"]{background:var(--d250-pick);color:var(--d250-on-pick);border-color:transparent}
+.evpick .mo{width:100%;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--d250-soft);margin:6px 0 0}
+.form .go{margin-top:14px;width:100%;justify-content:center}
+.msg{min-height:20px;margin-top:8px;font-size:13.5px;font-weight:600}
+.msg.bad{color:var(--st-u)}.msg.good{color:var(--st-p)}
+
+/* My record */
+.mine{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.tile{padding:14px 16px}
+.tile .k{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--d250-soft)}
+.tile .v{font-size:34px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile .s{font-size:13px;color:var(--d250-soft);font-weight:600}
+.strip{display:flex;flex-wrap:wrap;gap:4px;padding:14px}
+.strip .d{width:52px;border-radius:9px;padding:4px 0 5px;text-align:center;font-size:11px;font-weight:700;color:var(--d250-soft);border:1px solid var(--d250-line)}
+.strip .d b{display:block;font-size:14px;color:#fff;border-radius:6px;margin:3px 5px 0;background:var(--c,transparent);min-height:20px}
+.strip .d.P{--c:var(--st-p)}.strip .d.E{--c:var(--st-e)}.strip .d.U{--c:var(--st-u)}
+.strip .d.L{border-color:color-mix(in srgb,var(--d250-gold) 45%,transparent)}
+.strip .d.fut{opacity:.45}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 2px 0;font-size:12.5px;color:var(--d250-soft)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:4px;background:var(--c)}
+
+/* the cadre's schedule tools under the grid */
+.sched{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-top:1px solid var(--d250-line)}
+.sched input,.sched select{background:var(--d250-page);border:1px solid var(--d250-line-strong);border-radius:10px;padding:7px 10px}
+
+@media (max-width:900px){
+  .xs{grid-template-columns:1fr}
+  .mine{grid-template-columns:1fr 1fr}
+}
+@media (max-width:520px){
+  .rows{grid-template-columns:1fr;padding:4px 10px 10px}
+  .pick button{width:38px}
+  .evbar .acts{margin-left:0;width:100%}
+  .evbar .acts .btn{flex:1;justify-content:center}
+  .mine{gap:8px}.tile{padding:10px 10px}.tile .v{font-size:24px!important}.tile .s{font-size:11.5px}
+  .right{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: all tools"><img src="../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>All tools</span><span class="d250-tool"><img src="../shared/card-art/attendance.webp" alt="" width="24" height="24"><span>Attendance</span></span></a>
+<header class="d250-head inbar" style="--tone:#15803d">
+  <div class="d250-head-in">
+    <span class="d250-head-icon art" aria-hidden="true"><img src="../shared/card-art/attendance.webp" alt="" width="56" height="56"></span>
+    <div class="d250-head-text">
+      <p class="d250-eyebrow">Det 250 &middot; Cadet tool</p>
+      <h1>Attendance</h1>
+      <p class="d250-head-sub">PT and LLAB attendance by flight, and excusal requests approved by cadre.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="lock" hidden><div class="d250-lockwrap"><div class="d250-lock">
+    <img src="../shared/card-art/attendance.webp" alt="">
+    <h2>Attendance</h2>
+    <p>For cadets and cadre. Sign in with your name and PIN.</p>
+    <div id="signin" style="margin-top:18px"></div>
+  </div></div></div>
+  <div id="app" hidden>
+    <div class="toolbar">
+      <div class="seg" id="views" role="group" aria-label="View"></div>
+      <div class="right"><div class="seg" id="flights" role="group" aria-label="Flight"></div><span class="status" id="status" aria-live="polite"></span></div>
+    </div>
+    <div id="view"></div>
+  </div>
+</main>
+
+<footer class="d250-foot">
+  <img class="footer-patch" src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch" width="96" height="100" loading="lazy">
+  <p class="motto">Optimi In Medio Patrae</p>
+  <p class="tagline">We Are The Storm</p>
+  <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
+  <p class="source-line">Attendance is kept in a private detachment spreadsheet. Flights come from the 250th Cadet Wing roster.</p>
+  <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
+</footer>
+
+<script src="../data/roster.js"></script>
+<script src="../shared/signin.js"></script>
+<script src="../shared/profile.js?v=6"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
