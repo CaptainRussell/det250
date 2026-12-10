@@ -215,6 +215,14 @@ button,input,select{font:inherit;color:inherit}
 .times span:first-child{transform:none}
 .vt .lane{height:calc(var(--slot) * var(--n));border-left:1px solid var(--d250-line);background-image:repeating-linear-gradient(180deg,var(--d250-line) 0 1px,transparent 1px calc(var(--slot) * 2))}
 .vt .ev{left:3px;right:3px}
+.vt .ev.short{flex-direction:row;align-items:center;gap:6px;padding:0 6px;font-size:11px}
+.vt .ev.short b{display:block;white-space:nowrap;font-size:11.5px;line-height:1.1;min-width:0;flex:0 1 auto}
+.vt .ev.short .who{display:none}
+.vt .ev.short span:last-child{flex:none;font-size:10.5px}
+.vt .ev.short .faces{position:static;order:3;margin-left:auto;flex:none;display:flex}
+.vt .ev.short .faces .face{width:16px!important;height:16px!important}
+.vt .ev.short b{padding-right:0!important}
+.vt.dense .ev.short span:last-child{display:none}
 .vt .now{left:0;right:0;height:2px}
 .vt .now::before{left:-3px;top:-3px}
 
@@ -427,6 +435,6 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
 <script src="../shared/signin.js"></script>
 <script src="../shared/profile.js?v=5"></script>
 <script>D250SignIn.root = "../"; D250Profile.root = "../";</script>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>
