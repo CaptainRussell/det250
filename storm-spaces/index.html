@@ -307,13 +307,8 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
     <div class="d250-lock" id="lock">
       <img src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch">
       <h2>Storm Spaces</h2>
-      <p id="lockMsg">Cadets and cadre. Enter the cadet or cadre password.</p>
-      <form id="unlock" autocomplete="off">
-        <label class="label" for="pw">Cadet or cadre password</label>
-        <input id="pw" type="password" required autocomplete="current-password">
-        <div class="err" id="err" role="alert"></div>
-        <button class="btn primary" id="go" type="submit">Unlock</button>
-      </form>
+      <p id="lockMsg">Cadets and cadre. Sign in with your name and your 6 digit PIN.</p>
+      <div id="pfBox"></div>
     </div>
   </div>
 
@@ -340,7 +335,7 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
       <span><i class="k-free"></i>Open: tap or drag to book</span>
       <span><i class="k-cls"></i>Class</span>
       <span><i class="lv-cadre"></i>Cadre</span>
-      <span><i class="lv-high"></i>High: Wing Staff, A6/DT</span>
+      <span><i class="lv-high"></i>High: Command team, A6/DT</span>
       <span><i class="lv-medium"></i>Medium: POC</span>
       <span><i class="lv-low"></i>Low: GMC</span>
       <span><i class="lv-none"></i>Non-AFROTC</span>
@@ -367,7 +362,7 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
           <label class="fld"><span class="label">Repeat</span><select id="bRep"></select></label>
           <label class="fld" id="bUntilWrap" hidden><span class="label">Until</span><input type="date" id="bUntil"></label>
         </div>
-        <div class="fld"><span class="label" id="bWhoL">Who's booking</span><div class="who" id="bWho" role="group" aria-labelledby="bWhoL"></div></div>
+        <div class="fld"><span class="label" id="bWhoL">Booking as</span><div class="who" id="bWho" role="group" aria-labelledby="bWhoL"></div></div>
         <label class="fld"><span class="label">What it's for</span><input id="bWhy" maxlength="120" required placeholder="e.g. A6 staff meeting"></label>
         <div class="fld"><span class="label" id="bLevelL">Priority</span><div class="lvseg" id="bLevel" role="group" aria-labelledby="bLevelL"></div><p class="lvnote" id="bLevelNote"></p></div>
         <div class="fld"><span class="label" id="bGuestL">Invite attendees <span class="gcount" id="bGuestN"></span></span>
@@ -408,7 +403,8 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
 
 <script src="../data/roster.js"></script>
 <script src="../shared/signin.js"></script>
-<script>D250SignIn.root = "../";</script>
-<script src="app.js?v=7"></script>
+<script src="../shared/profile.js"></script>
+<script>D250SignIn.root = "../"; D250Profile.root = "../";</script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
