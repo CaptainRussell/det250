@@ -569,8 +569,8 @@ section.band{margin-top:26px}
   <section id="lockbox" class="d250-lock" aria-labelledby="lk-h">
     <img src="assets/det250-patch.png" alt="AFROTC Detachment 250 patch">
     <h2 id="lk-h">250th Cadet Wing</h2>
-    <p>Cadre only. Enter the cadre password.</p>
-    <form autocomplete="off"><label for="lk-pw">Cadre password</label><input id="lk-pw" type="password" autocomplete="current-password"><button type="submit">Unlock</button></form>
+    <p>Cadre only. Sign in with your name and your 4 digit PIN.</p>
+    <form autocomplete="off" data-pf-gate="cadre"><label for="lk-pw">Cadre password</label><input id="lk-pw" type="password" autocomplete="current-password"><button type="submit">Unlock</button></form>
     <p class="lk-err err" role="alert" style="margin-top:8px"></p>
   </section>
   <section id="spring-proposals" aria-label="Spring 2027 proposed organizational charts"></section>
@@ -1096,6 +1096,7 @@ document.querySelectorAll(".band").forEach(b => io ? io.observe(b) : b.classList
 if(!(window.D250_TERM && D250_TERM.lock) && location.hash && byId[location.hash.slice(1)]) setTimeout(() => openSeat(location.hash.slice(1)), 400);
 </script>
 <script src="../shared/signin.js"></script>
+<script src="../shared/profile.js?v=2"></script>
 <script src="proposals.js"></script>
 </body>
 </html>

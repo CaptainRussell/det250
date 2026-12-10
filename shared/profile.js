@@ -1,5 +1,5 @@
 /* Storm HQ profiles (Captain Russell, 10 Dec 2026): sign in with your name and your own
-   6 digit PIN on any device. The PIN is emailed to your ISU address the first time, and a
+   4 digit PIN on any device. The PIN is emailed to your ISU address the first time, and a
    new one with Forgot PIN.
 
    The back end is the Storm Spaces Apps Script (tools/storm-spaces/Accounts.gs), which
@@ -15,17 +15,29 @@
      D250Profile.mount(el, {onDone(profile)})   the pick-your-name, then enter-your-PIN form
      D250Profile.signOut()      forgets the profile and signs the tab out
      D250Profile.face(key, px)  the round org chart photo with its class ring
+     D250Profile.gate(el, {need})   a locked page's sign-in: the name and PIN form in el, and once
+                                the person is signed in at the level the page needs ("cadet" or
+                                "cadre") the page reloads and opens from the sign-in. Any form
+                                with data-pf-gate="cadet|cadre" gets one on load (the form is
+                                hidden, not removed, so the page's own script still finds it).
+     D250Profile.prompt({need, title})  the same in a pop-out; resolves once signed in
      D250Profile.shareKeys()    a cadre tab sends the two shared passwords to the script once,
                                 so it can hand them to people who sign in (only kept when they
                                 match the fingerprints the script already has)
 
    Storage: localStorage d250-profile-v1 (Keep me signed in) or sessionStorage of the same
-   name. ?local=1 on the page uses a pretend back end: every PIN is 123456, and only
-   names that asked for one this tab have a PIN. */
+   name. ?local=1 on the page uses a pretend back end: every PIN is 1234, and only
+   names that asked for one this tab have a PIN.
+
+   Since 10 Dec 2026 (Captain Russell) the name and PIN is the only way into the locked tools:
+   the shared password boxes are gone from every page except the backup Cadre Admin editor
+   (cadre recovery) and the Flight Staff Evaluation (its own evaluator password). */
 (function(){
 "use strict";
 const URL = "https://script.google.com/macros/s/AKfycbwkDrEohIm1xtL7oYONKSoN5p-LQaDz2IaD99OQkjFVof66edOZp4C-IJ6yvvKwKbAW5A/exec";
 const KEY = "d250-profile-v1";
+const ME = document.currentScript && document.currentScript.src;
+const ROOT0 = ME ? ME.replace(/shared\/profile\.js(\?.*)?$/, "") : "";
 const LOCAL = new URLSearchParams(location.search).get("local") === "1";
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const PEOPLE = () => (window.D250_ROSTER && window.D250_ROSTER.people) || {};
@@ -51,10 +63,10 @@ function localProfile(k){
 const LOCAL_PINS = new Set();
 function localApi(q){
   if (q.action === "status") return PEOPLE()[q.who] ? {ok:true, hasPin:LOCAL_PINS.has(q.who), email:true, to:"yo•••@iastate.edu"} : {ok:false, error:"Pick your name from the list."};
-  if (q.action === "pin"){ if (!PEOPLE()[q.who]) return {ok:false, error:"Pick your name from the list."}; const reset = LOCAL_PINS.has(q.who); LOCAL_PINS.add(q.who); return {ok:true, to:"yo•••@iastate.edu (test: 123456)", reset}; }
+  if (q.action === "pin"){ if (!PEOPLE()[q.who]) return {ok:false, error:"Pick your name from the list."}; const reset = LOCAL_PINS.has(q.who); LOCAL_PINS.add(q.who); return {ok:true, to:"yo•••@iastate.edu (test: 1234)", reset}; }
   if (q.action === "verify"){
     if (!LOCAL_PINS.has(q.who)) return {ok:false, noPin:true, error:"You do not have a PIN yet. Tap Email me my PIN."};
-    if (String(q.pin).replace(/\D/g, "") !== "123456") return {ok:false, error:"That PIN is not right. 4 tries left."};
+    if (String(q.pin).replace(/\D/g, "") !== "1234") return {ok:false, error:"That PIN is not right. 4 tries left."};
     const p = localProfile(q.who); return {ok:true, profile:p, session:"local." + q.who, days:30, passes:{}};
   }
   if (q.action === "me"){ const k = String(q.session || "").split(".")[1]; const p = localProfile(k); return p ? {ok:true, profile:p, passes:{}} : {ok:false, expired:true, error:"Sign in again."}; }
@@ -96,7 +108,29 @@ function css(){
 .pf-note{margin:0;color:var(--d250-soft);font-size:13.5px}
 .pf-err{min-height:20px;margin:0;color:var(--d250-cardinal-text,#ef4054);font-size:13px;font-weight:600}
 .pf-keep{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--d250-soft);cursor:pointer}
+.pf-gate{margin-top:6px;text-align:left}
+.pf-dlg{max-width:400px;width:calc(100% - 32px);border:1px solid var(--d250-line-strong);border-radius:16px;background:var(--d250-surface);color:var(--d250-ink);padding:22px}
+.pf-dlg::backdrop{background:rgba(0,0,0,.6)}
+.pf-dlg h2{margin:0 0 4px;font-size:20px}
+.pf-dlg .pf-note{margin-bottom:12px}
+.pf-dlg .pf-x{display:block;margin:12px auto 0}
+.pf-who{position:fixed;top:0;right:10px;z-index:51;height:var(--d250-bar-h,42px);display:flex;align-items:center}
+.pf-who>button{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:#b2b3b8;font:600 13px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;cursor:pointer;padding:3px 6px;border-radius:999px}
+.pf-who>button:hover,.pf-who>button:focus-visible{background:#2a2a32;outline:none}
+.pf-who b{color:#ececee;font-weight:800}
+.pf-who .pf-face{box-shadow:0 0 0 1.5px #16161a,0 0 0 3px var(--ring,#4a4a55)}
+.pf-who-menu{position:absolute;top:calc(100% + 2px);right:0;min-width:190px;background:#1f1f25;border:1px solid #4a4a55;border-radius:12px;padding:10px;box-shadow:0 10px 28px rgba(0,0,0,.45);display:grid;gap:8px;color:#b2b3b8;font:500 12.5px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.pf-who-menu[hidden]{display:none}
+.pf-who-menu button{font:inherit;font-weight:800;min-height:36px;border:1px solid #4a4a55;border-radius:9px;background:transparent;color:#ececee;cursor:pointer}
+.pf-who-menu button:hover{border-color:#c8102e;background:#c8102e}
+html.pf-on .d250-bar{padding-right:240px}
+@media (max-width:899px){.pf-who .pf-lbl{display:none} html.pf-on .d250-bar{padding-right:170px}}
+@media (max-width:639px){.pf-who .pf-nm{display:none} html.pf-on .d250-bar{padding-right:52px}}
+@media print{.pf-who{display:none}}
 .pf-keep input{width:18px;height:18px;min-height:0;accent-color:var(--d250-go)}`;
+  // pages without shared/det250.css (the slide decks) get the Storm HQ dark tokens
+  if (!getComputedStyle(document.documentElement).getPropertyValue("--d250-go").trim())
+    s.textContent += `:root{--d250-go:#2f9e44;--d250-on-go:#fff;--d250-soft:#b2b3b8;--d250-ink:#ececee;--d250-page:#16161a;--d250-surface:#1f1f25;--d250-surface-2:#2a2a32;--d250-line:#34343c;--d250-line-strong:#4a4a55;--d250-gold:#f1be48;--d250-pick:#f1be48}`;
   document.head.appendChild(s);
 }
 function face(k, px){
@@ -121,7 +155,7 @@ function mount(el, opt){
   };
   const draw = () => {
     if (!who){
-      el.innerHTML = `<div class="pf"><label class="pf-l" for="pfQ">Find your name</label><input id="pfQ" type="search" autocomplete="off" placeholder="Type your last name" aria-controls="pfList"><div class="pf-list" id="pfList" role="listbox" aria-label="Roster"></div><p class="pf-note">Then type your 6 digit PIN. First time? We email you one.</p></div>`;
+      el.innerHTML = `<div class="pf"><label class="pf-l" for="pfQ">Find your name</label><input id="pfQ" type="search" autocomplete="off" placeholder="Type your last name" aria-controls="pfList"><div class="pf-list" id="pfList" role="listbox" aria-label="Roster"></div><p class="pf-note">Then type your 4 digit PIN. First time? We email you one.</p></div>`;
       const q = el.querySelector("#pfQ"), l = el.querySelector("#pfList");
       const list = () => { const t = q.value.trim().toLowerCase();
         if (!t){ l.innerHTML = ""; return; }
@@ -136,7 +170,7 @@ function mount(el, opt){
     const p = PEOPLE()[who], hasPin = st && (st.hasPin || sent);
     el.innerHTML = `<form class="pf" novalidate>
       <div class="pf-me">${face(who, 44)}<span><b>${esc(pName(who))}</b><small>${esc(LABEL[p[2]] || "")}</small></span><button type="button" class="pf-link" data-x="back">Not you?</button></div>
-      ${!st ? `<p class="pf-note">One moment…</p>` : hasPin ? `${sent ? `<p class="pf-note" id="pfSent"></p>` : ""}<label class="pf-l" for="pfPin">Your PIN</label><input id="pfPin" class="pf-code" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="••••••" data-pw-keep>
+      ${!st ? `<p class="pf-note">One moment…</p>` : hasPin ? `${sent ? `<p class="pf-note" id="pfSent"></p>` : ""}<label class="pf-l" for="pfPin">Your PIN</label><input id="pfPin" class="pf-code" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" placeholder="••••" data-pw-keep>
       <label class="pf-keep"><input id="pfKeep" type="checkbox" checked> Keep me signed in on this device</label>`
       : `<p class="pf-note">You don't have a PIN yet. We'll email one to ${esc(st.to || "your ISU address")}. Use it on any device.</p>`}
       <p class="pf-err" role="alert"></p>
@@ -157,13 +191,13 @@ function mount(el, opt){
     };
     f.addEventListener("click", e => { const x = e.target.closest("[data-x]"); if (!x) return;
       if (x.dataset.x === "back"){ who = ""; st = null; sent = ""; draw(); } else ask(); });
-    if (hasPin) el.querySelector("#pfPin").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); if (e.target.value.length === 6) f.requestSubmit(); });
+    if (hasPin) el.querySelector("#pfPin").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); if (e.target.value.length === 4) f.requestSubmit(); });
     f.addEventListener("submit", async e => {
       e.preventDefault();
       if (!st) return;
       if (!hasPin) return ask();
       const inp = el.querySelector("#pfPin"), pin = inp.value, keep = el.querySelector("#pfKeep").checked;
-      if (pin.length !== 6){ err.textContent = "Enter your 6 digit PIN."; return; }
+      if (pin.length !== 4){ err.textContent = "Enter your 4 digit PIN."; return; }
       err.textContent = ""; go.disabled = true; go.textContent = "Checking…";
       try{
         const r = await call({action:"verify", who, pin});
@@ -185,8 +219,91 @@ async function finish(r, keep){
   return prof;
 }
 
+
+/* ---------- locked pages ---------- */
+const RANKS = {skip:0, cadet:1, cadre:2};
+function roster(){
+  if (window.D250_ROSTER) return Promise.resolve();
+  return new Promise(res => { const t = document.createElement("script"); t.src = (api.root || ROOT0) + "data/roster.js"; t.onload = t.onerror = () => res(); document.head.appendChild(t); });
+}
+function siRoot(){ const SI = window.D250SignIn; if (SI && !SI.root && ROOT0) SI.root = ROOT0; }
+const enough = need => { const SI = window.D250SignIn; return !!SI && (RANKS[SI.role()] || 0) >= (RANKS[need] || 1); };
+function reloadOnce(){
+  // a page that still locks after a reload (its file was re-sealed, say) must not loop
+  let last = 0; try{ last = +sessionStorage.getItem("d250-pf-reload") || 0; sessionStorage.setItem("d250-pf-reload", String(Date.now())); }catch(_){}
+  if (Date.now() - last > 8000){ location.reload(); return true; }
+  return false;
+}
+async function gate(el, opt){
+  opt = opt || {}; const need = opt.need === "cadre" ? "cadre" : "cadet";
+  css(); await roster(); siRoot();
+  const box = document.createElement("div"); box.className = "pf-gate";
+  if (el.tagName === "FORM"){ el.hidden = true; el.insertAdjacentElement("afterend", box); } else { el.innerHTML = ""; el.appendChild(box); }
+  const done = () => { if (opt.onDone) return opt.onDone(); if (!reloadOnce()) blocked("Signed in, but this page still won't open. Try again in a minute, or tell the cadre."); };
+  const blocked = msg => {
+    const p = api.get();
+    box.innerHTML = `<div class="pf">${p ? `<div class="pf-me">${face(p.key, 44)}<span><b>${esc(p.name || pName(p.key))}</b><small>${esc(LABEL[p.cls] || "")}</small></span></div>` : ""}
+      <p class="pf-err" role="alert"></p><button class="pf-go" type="button" data-x="other">Sign in as someone else</button></div>`;
+    box.querySelector(".pf-err").textContent = msg;
+    box.querySelector("[data-x=other]").addEventListener("click", () => { api.signOut(); ask(); });
+  };
+  const after = prof => {
+    if (enough(need)) return done();
+    if (prof && prof.role !== "cadre" && need === "cadre") return blocked("This page is for cadre only.");
+    if (prof && prof.role === "cadre") return setup();
+    blocked("Signed in, but Storm HQ can't open the locked tools for you yet. Ask the cadre to finish the one-time setup, then try again.");
+  };
+  // A cadre profile when the script has no role keys yet (first time, or right after the shared
+  // passwords change): type the cadre password once; it is handed to the script for everyone.
+  const setup = () => {
+    const p = api.get();
+    box.innerHTML = `<form class="pf" novalidate>${p ? `<div class="pf-me">${face(p.key, 44)}<span><b>${esc(p.name || pName(p.key))}</b><small>Cadre</small></span></div>` : ""}
+      <p class="pf-note">One-time setup: type the cadre password once. Storm HQ keeps it in its private script, so every cadet and cadre sign-in opens the locked tools from then on.</p>
+      <label class="pf-l" for="pfCadre">Cadre password</label><input id="pfCadre" type="password" autocomplete="current-password" data-pw-keep>
+      <p class="pf-err" role="alert"></p><button class="pf-go" type="submit">Finish setup</button></form>`;
+    const f = box.querySelector("form"), err = box.querySelector(".pf-err"), go = box.querySelector(".pf-go");
+    setTimeout(() => box.querySelector("#pfCadre").focus(), 30);
+    f.addEventListener("submit", async e => {
+      e.preventDefault(); err.textContent = ""; go.disabled = true; go.textContent = "Checking…";
+      try{
+        const role = await window.D250SignIn.signIn(box.querySelector("#pfCadre").value, !!localStorage.getItem(KEY));
+        if (role !== "cadre") throw 0;
+        try{ sessionStorage.removeItem("d250-profile-keys"); }catch(_){}
+        await api.shareKeys();
+        after(api.get());
+      }catch(_){ err.textContent = "That isn't the cadre password."; go.disabled = false; go.textContent = "Finish setup"; }
+    });
+  };
+  const ask = () => mount(box, {onDone: prof => setTimeout(() => after(prof), 300)});
+  if (!api.get()) return ask();
+  // Signed in already, but this page is still locked: once the lock is really on screen (a page
+  // that opened hides it), bring the sign-in's keys into this tab and open the page.
+  box.innerHTML = `<p class="pf-note">Checking your sign-in…</p>`;
+  const run = async () => {
+    if (window.D250SignIn){ try{ await window.D250SignIn.resume(); }catch(_){} }
+    const prof = enough(need) ? api.get() : await api.check();
+    if (prof) after(prof); else ask();
+  };
+  if (!("IntersectionObserver" in window)) return run();
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)){ io.disconnect(); run(); } });
+  io.observe(box);
+}
+function prompt(opt){
+  opt = opt || {}; css();
+  return new Promise(res => {
+    const d = document.createElement("dialog"); d.className = "pf-dlg";
+    d.innerHTML = `<h2>${esc(opt.title || "Sign in")}</h2><p class="pf-note">${opt.need === "cadre" ? "Cadre only." : "Cadets and cadre."} Sign in with your name and your 4 digit PIN.</p><div></div><button class="pf-link pf-x" type="button">Cancel</button>`;
+    document.body.appendChild(d);
+    d.querySelector(".pf-x").addEventListener("click", () => d.close());
+    d.addEventListener("close", () => d.remove());
+    gate(d.querySelector("div"), {need:opt.need, onDone(){ d.close(); res(); }});
+    d.showModal();
+  });
+}
+
 const api = {
-  root:"",
+  root:ROOT0,
+  gate, prompt,
   get(){ const p = store.get(); return p && p.key && p.session ? p : null; },
   face, mount, pName,
   // Checks the session with the script and refreshes the profile (a new seat changes the color). Resolves the profile or null.
@@ -210,4 +327,36 @@ const api = {
   }
 };
 window.D250Profile = api;
+function needSI(){
+  if (window.D250SignIn) return Promise.resolve();
+  return new Promise(res => { const t = document.createElement("script"); t.src = ROOT0 + "shared/signin.js"; t.onload = t.onerror = () => { siRoot(); res(); }; document.head.appendChild(t); });
+}
+/* "Signed in as" with the face, at the right of the Det 250 bar on every page (the hub has its own). */
+function badge(){
+  const p = api.get(), bar = document.querySelector(".d250-bar");
+  document.querySelectorAll(".pf-who").forEach(x => x.remove()); document.documentElement.classList.remove("pf-on");
+  if (!p || !bar || document.getElementById("whoami")) return;
+  css();
+  const w = document.createElement("div"); w.className = "pf-who";
+  w.innerHTML = `<button type="button" aria-haspopup="true" aria-expanded="false" title="Signed in as ${esc(p.name || pName(p.key))}">${face(p.key, 26)}<span class="pf-lbl">Signed in as</span> <b class="pf-nm">${esc(p.name || pName(p.key))}</b></button>
+    <div class="pf-who-menu" hidden><span>Signed in as <b>${esc(p.name || pName(p.key))}</b> on this device.</span><button type="button">Sign out</button></div>`;
+  bar.insertAdjacentElement("afterend", w); document.documentElement.classList.add("pf-on");
+  const b = w.querySelector("button"), m = w.querySelector(".pf-who-menu");
+  b.addEventListener("click", () => { m.hidden = !m.hidden; b.setAttribute("aria-expanded", String(!m.hidden)); });
+  document.addEventListener("click", e => { if (!w.contains(e.target)){ m.hidden = true; b.setAttribute("aria-expanded", "false"); } });
+  m.querySelector("button").addEventListener("click", () => { api.signOut(); location.reload(); });
+}
+async function auto(){
+  await needSI(); siRoot();
+  const SI = window.D250SignIn;
+  if (api.get()){
+    await roster(); badge();
+    // a new tab: bring the sign-in's keys in (Keep me signed in), or ask the script for them
+    if (SI){ try{ await SI.resume(); }catch(_){} }
+    if (SI && (!SI.role() || SI.role() === "skip")) await api.check();
+  }
+  document.querySelectorAll("[data-pf-gate]").forEach(f => gate(f, {need:f.dataset.pfGate}));
+  if (SI && SI.role() === "cadre") api.shareKeys();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", auto); else setTimeout(auto);
 })();

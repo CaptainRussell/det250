@@ -164,8 +164,8 @@ try{ if (sessionStorage.getItem("d250-cadre-pass")) document.documentElement.cla
     <div class="lock d250-lock" id="lock">
       <img src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch">
       <h2>Cadre Dashboard</h2>
-      <p>Cadre only. Enter the cadre password.</p>
-      <form id="f" autocomplete="off">
+      <p>Cadre only. Sign in with your name and your 4 digit PIN.</p>
+      <form id="f" autocomplete="off" data-pf-gate="cadre">
         <label class="label" for="pw">Cadre password</label>
         <input id="pw" type="password" required autocomplete="current-password">
         <div class="err" id="err" role="alert"></div>
@@ -195,6 +195,7 @@ try{ if (sessionStorage.getItem("d250-cadre-pass")) document.documentElement.cla
 </footer>
 
 <script src="../shared/signin.js"></script>
+<script src="../shared/profile.js?v=2"></script>
 <script>D250SignIn.root = "../";</script>
 <script src="../data/roster.js"></script>
 <script src="../shared/cadet-groups.js"></script>

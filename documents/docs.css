@@ -51,7 +51,8 @@ input,button{font:inherit;color:inherit}
 .vault .err:empty{display:none}
 .vault.open{border-color:color-mix(in srgb,#2f9e44 45%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,#2f9e44 14%,var(--surface)),var(--surface) 65%)}
 .vault.open .vi{background:#2f9e44;box-shadow:0 3px 8px rgba(47,158,68,.35)}
-.vault.open form{display:none}
+.vault.open form,.vault form[hidden],.vault.open .signin{display:none}
+.vault .signin{margin-left:auto}
 .vault.open .relock{display:inline-block}
 .vault.glow{border-color:var(--gold);animation:glow 1.4s var(--ease) 2}
 @keyframes glow{40%{box-shadow:var(--shadow),0 0 0 5px color-mix(in srgb,var(--gold) 40%,transparent),0 0 30px color-mix(in srgb,var(--gold) 45%,transparent)}}

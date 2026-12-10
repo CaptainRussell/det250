@@ -26,28 +26,16 @@
     const solo = /[?&]solo=/.test(location.search);
     const d = document.createElement('div');
     d.id = 'lockbox';
-    d.innerHTML = `<form class="panel" autocomplete="off">
+    d.innerHTML = `<div class="panel">
         <img src="../../shared/card-art/cyberwarfare.webp" alt="" width="72" height="72">
         <h2>Cyberwarfare</h2>
-        <p>${solo ? 'This slide opens on the presenter\'s screen. Use the phone view.' : 'This lesson is locked until class. Enter the cadre password to present it.'}</p>
-        ${solo ? '' : `<label for="lockpw">Password</label><input id="lockpw" type="password" autocomplete="current-password" required>
-        <button type="submit">Unlock</button><p class="err" role="alert" hidden>That password doesn't open this lesson.</p>`}
-        <a href="../../activities/">Back to Class Activities</a></form>`;
+        <p>${solo ? 'This slide opens on the presenter\'s screen. Use the phone view.' : 'Cadre only. Sign in with your name and your 4 digit PIN to present it.'}</p>
+        ${solo ? '' : '<div class="pfg"></div>'}
+        <a href="../../activities/">Back to Class Activities</a></div>`;
     document.body.appendChild(d);
-    const f = d.querySelector('form'), inp = d.querySelector('#lockpw'), err = d.querySelector('.err');
-    if (!inp) return;
-    inp.focus();
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const pw = inp.value, btn = f.querySelector('button[type=submit]');
-      btn.disabled = true; btn.textContent = 'Checking...'; err.hidden = true;
-      const code = await open(pw);
-      btn.disabled = false; btn.textContent = 'Unlock';
-      if (!code) { err.hidden = false; inp.select(); return; }
-      ss.set('d250-cy-pass', pw);
-      if (window.D250SignIn) D250SignIn.adopt(pw);
-      d.remove(); run(code);
-    });
+    const g = d.querySelector('.pfg');
+    // Since 10 Dec 2026 (Captain Russell) the name and PIN sign-in opens it; the page reloads signed in
+    if (g && window.D250Profile) D250Profile.gate(g, { need: 'cadre' });
   }
   (async function () {
     if (window.D250SignIn) { D250SignIn.root = '../../'; try { await D250SignIn.resume(); } catch (e) {} }

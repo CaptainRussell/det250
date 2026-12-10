@@ -123,10 +123,9 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
 <dialog class="signin" id="signin" aria-labelledby="siTitle">
   <img src="shared/det250-patch.png" alt="AFROTC Detachment 250 patch" width="84" height="87">
   <h2 id="siTitle">Welcome to Storm HQ</h2>
-  <p id="siLead">Pick your name and type your 6 digit PIN. Your locked tools open from then on.</p>
+  <p id="siLead">Pick your name and type your 4 digit PIN. Your locked tools open from then on.</p>
   <div id="siProfile"></div>
   <button class="linkbtn skip" id="siSkip2" type="button">Skip for now</button>
-  <button class="linkbtn pwswap" id="siSwap" type="button">Use the shared password instead</button>
   <form id="siForm" autocomplete="off" hidden>
     <label class="l" for="siPw">Cadet or cadre password</label>
     <input id="siPw" type="password" autocomplete="current-password" spellcheck="false">
@@ -156,7 +155,7 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
 <script src="data/hub.js"></script>
 <script src="data/roster.js"></script>
 <script src="shared/signin.js"></script>
-<script src="shared/profile.js"></script>
+<script src="shared/profile.js?v=2"></script>
 <script>
 /* =====================================================================
    TOOLS: the hub cards live in data/hub.js (edit them there). To add a tool,
@@ -232,15 +231,14 @@ function openSignIn(){
   document.getElementById("siKeep").checked = true;   // on by default (Captain Russell, 15 Nov 2026); untick on a shared computer
   if (!dlg.open) dlg.showModal();
 }
-/* The old shared password box stays for the changeover (Captain Russell, 9 Dec 2026). */
+/* The shared password box is off since 10 Dec 2026 (Captain Russell: everyone signs in with a name and PIN).
+   The hidden form stays only so the code below still finds its parts. */
 function showForm(pw){
   document.getElementById("siForm").hidden = !pw;
   ["siProfile", "siSkip2"].forEach(id => { document.getElementById(id).hidden = pw; });
-  document.getElementById("siSwap").textContent = pw ? "Sign in with your name instead" : "Use the shared password instead";
-  document.getElementById("siLead").textContent = pw ? "Enter the cadet or cadre password once, and the locked tools open without asking again." : "Pick your name and type your 6 digit PIN. Your locked tools open from then on.";
+  document.getElementById("siLead").textContent = pw ? "Enter the cadet or cadre password once, and the locked tools open without asking again." : "Pick your name and type your 4 digit PIN. Your locked tools open from then on.";
   if (pw) document.getElementById("siPw").focus();
 }
-document.getElementById("siSwap").addEventListener("click", () => showForm(document.getElementById("siForm").hidden));
 document.getElementById("siSkip2").addEventListener("click", () => { SI.skip(); dlg.close(); render(); });
 document.getElementById("siForm").addEventListener("submit", async e => {
   e.preventDefault();
