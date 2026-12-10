@@ -19,9 +19,8 @@
    (one room, Mon to Fri). 30 minute slots from 0600 to 2200. A booking can be cancelled
    by the account that made it, on any device (Captain Russell, 10 Dec 2026), or by cadre.
    Repeat (Captain Russell, 9 Dec 2026, for weekly battle rhythm items): Doesn't repeat,
-   Every week until a date, or the semester (every week on that weekday over the same
-   weeks as the AFAS classes, skipping spring break; TERMS from the script, TERMS_LOCAL
-   here as the fallback). One request books every date; if some are taken the page lists
+   Every week until a date, or Pick days until a date. No semester options (Captain
+   Russell, 10 Dec 2026: confusing, and one more thing to update each semester). One request books every date; if some are taken the page lists
    them and offers to book the open ones. A repeat shares a series id, so it can be
    cancelled from one date on, and Upcoming Bookings shows it as one row.
    Priority (Captain Russell, 9 Dec 2026): Gray cadre reserved (cadre only; classes are
@@ -41,8 +40,6 @@ const LOCAL = QS.get("local") === "1";
 const ROOMS = [{id:"141", name:"AFROTC Classroom", eg:"A-Staff Meeting"}, {id:"101", name:"Cadet Conference Room", eg:"Cadet ACA"}];   // eg: the "What it's for" example (Captain Russell, 10 Dec 2026)
 const OPEN = 360, CLOSE = 1320, STEP = 30, N = (CLOSE - OPEN) / STEP;
 const POLL = 30000, MAX_REPEAT = 60;
-const TERMS_LOCAL = [{name:"Spring 2027", from:"2027-01-19", to:"2027-05-07", skip:[["2027-03-15","2027-03-19"]]}];
-const terms = () => (DATA && DATA.terms) || TERMS_LOCAL;
 const DOW = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const $ = s => document.querySelector(s);
@@ -153,7 +150,7 @@ function localApi(q){
   const role = ME ? ME.role : "cadet", t = todayStr();
   if (q.action === "setup") return {ok:true};
   if (q.action === "list") return {ok:true, role, today:t, now:nowMin(), from:q.from, to:q.to,
-    bookings:live.filter(b => b.date >= q.from && b.date <= q.to).map(pub), classes:SEED, terms:TERMS_LOCAL};
+    bookings:live.filter(b => b.date >= q.from && b.date <= q.to).map(pub), classes:SEED};
   if (q.action === "mine") return {ok:true, bookings:live.filter(b => (isMine(b) || (ME && (b.guests || []).includes(ME.key))) && b.date >= t).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start).map(pub)};
   if (q.action === "book"){
     if (!ME) return {ok:false, profile:true, error:"Sign in with your name to book."};
@@ -257,7 +254,7 @@ const range = () => rangeFor(S.view, DATE);
    month already seen draws at once and refreshes quietly behind it, and the next and previous
    week or month are fetched in the background so the arrows rarely wait at all. ---------- */
 const DAYS = new Map();   // date -> bookings that day (only days a list answer covered)
-let META = null;          // the last list answer: classes, terms, role, today
+let META = null;          // the last list answer: classes, role, today
 function eachDay(a, b, f){ for (let d = a; d <= b; d = add(d, 1)) f(d); }
 function absorb(r, a, b){
   eachDay(a, b, d => DAYS.set(d, []));
@@ -464,53 +461,42 @@ function check(){
   if (!B.skip) $("#bGo").textContent = "Book it";
 }
 /* ---------- repeat ---------- */
-const inSkip = (t, d) => (t.skip || []).some(r => d >= r[0] && d <= r[1]);
-function termDates(t, d){   // every week on d's weekday over the term's weeks, from d (or the term's first such day)
-  let x = d; while (x < t.from) x = add(x, 7);
-  const out = []; for (; x <= t.to && out.length < MAX_REPEAT; x = add(x, 7)) if (!inSkip(t, x)) out.push(x);
-  return out;
-}
 /* Custom days (Captain Russell, 10 Dec 2026, from C/Marschang): pick any days of the week,
    e.g. Monday and Thursday, until a date or over a semester. */
 let RDAYS = [];
 const daysLabel = ds => { const n = ds.map(d => DOW[d].slice(0, 3)); return n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0] || ""; };
-function daysDates(from, to, t){
+function daysDates(from, to){
   const out = [], set = RDAYS.length ? RDAYS : [dow(B.date)];
-  let x = from; if (t && x < t.from) x = t.from;
-  for (; x <= to && out.length < MAX_REPEAT; x = add(x, 1)) if (set.includes(dow(x)) && !(t && inSkip(t, x))) out.push(x);
+  for (let x = from; x <= to && out.length < MAX_REPEAT; x = add(x, 1)) if (set.includes(dow(x))) out.push(x);
   return out;
 }
 function daysDraw(){
-  const v = $("#bRep").value, on = v === "days" || v.startsWith("dterm:");
+  const v = $("#bRep").value, on = v === "days";
   $("#bDays").hidden = !on; if (!on) return;
   $("#bDays").innerHTML = DOW.map((d, i) => `<button type="button" data-dw="${i}" aria-pressed="${RDAYS.includes(i)}" aria-label="${d}">${d.slice(0, 3)}</button>`).join("");
 }
 function repeatDates(){
   const v = $("#bRep").value;
   if (v === "days"){ const u = $("#bUntil").value, out = u ? daysDates(B.date, u) : []; return out.length ? out : [B.date]; }
-  if (v.startsWith("dterm:")){ const t = terms()[+v.slice(6)], out = t ? daysDates(B.date, t.to, t) : []; return out.length ? out : [B.date]; }
   if (v === "week"){ const u = $("#bUntil").value, out = [];
     for (let x = B.date; u && x <= u && out.length < MAX_REPEAT; x = add(x, 7)) out.push(x);
     return out.length ? out : [B.date]; }
-  if (v.startsWith("term:")){ const t = terms()[+v.slice(5)]; return t ? termDates(t, B.date) : [B.date]; }
   return [B.date];
 }
 function fillRepeat(keep){
   const sel = $("#bRep"), was = keep ? sel.value : "", day = DOW[dow(B.date)];
   let h = '<option value="">Doesn\'t repeat</option><option value="week">Every ' + day + ' until a date</option><option value="days">Pick days, until a date</option>';
-  terms().forEach((t, i) => { if (B.date <= t.to) h += `<option value="term:${i}">Every ${day}, ${esc(t.name)} semester</option><option value="dterm:${i}">Pick days, ${esc(t.name)} semester</option>`; });
   sel.innerHTML = h;
   sel.value = [...sel.options].some(o => o.value === was) ? was : "";
   const u = $("#bUntil"); u.min = add(B.date, 7);
-  if (!u.value || u.value <= B.date){ const t = terms().find(t => B.date >= t.from && B.date <= t.to); u.value = t ? t.to : add(B.date, 7 * 8); }
+  if (!u.value || u.value <= B.date)u.value = add(B.date, 7 * 8);
   if (!keep || !RDAYS.length) RDAYS = [dow(B.date)];
   $("#bUntilWrap").hidden = !["week", "days"].includes(sel.value); daysDraw();
 }
 function repeatLine(ds){
   if (ds.length < 2) return "";
-  const v = $("#bRep").value, t = v.startsWith("term:") ? terms()[+v.slice(5)] : v.startsWith("dterm:") ? terms()[+v.slice(6)] : null;
   const dd = [...new Set(ds.map(dow))].sort();
-  return " Every " + (dd.length > 1 ? daysLabel(dd) : DOW[dow(ds[0])]) + ", " + ds.length + " dates, " + shortDate(ds[0]) + " to " + shortDate(ds[ds.length - 1]) + (t && (t.skip || []).length ? ", skips break weeks" : "") + ".";
+  return " Every " + (dd.length > 1 ? daysLabel(dd) : DOW[dow(ds[0])]) + ", " + ds.length + " dates, " + shortDate(ds[0]) + " to " + shortDate(ds[ds.length - 1]) + ".";
 }
 $("#bRep").addEventListener("change", () => { $("#bUntilWrap").hidden = !["week", "days"].includes($("#bRep").value); daysDraw(); B.skip = false; check(); });
 $("#bDays").addEventListener("click", e => { const b = e.target.closest("button[data-dw]"); if (!b) return; const i = +b.dataset.dw;
