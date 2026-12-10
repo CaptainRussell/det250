@@ -50,6 +50,7 @@ h1{margin:0;font-size:28px;line-height:1.1;letter-spacing:-.01em;animation:up .6
 @keyframes up{from{opacity:0;transform:translateY(10px)}}
 
 /* ---------- tools: the card look is in shared/hub-cards.css ---------- */
+#tools.still .tool{animation:none}
 section{margin-top:18px}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .tool{--tone-ink:var(--tone)}
@@ -155,7 +156,7 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
 <script src="data/hub.js"></script>
 <script src="data/roster.js"></script>
 <script src="shared/signin.js"></script>
-<script src="shared/profile.js?v=2"></script>
+<script src="shared/profile.js?v=3"></script>
 <script>
 /* =====================================================================
    TOOLS: the hub cards live in data/hub.js (edit them there). To add a tool,
@@ -198,7 +199,7 @@ function render(){
 const role = SI.role();
 const TOOLS = window.D250_HUB.tools.filter(t => !t.hidden && (!t.role || t.role === role));
 let i = 0;
-document.getElementById("tools").innerHTML = Object.entries(SECTIONS).map(([key, title]) => {
+const html = Object.entries(SECTIONS).map(([key, title]) => {
   const list = TOOLS.filter(t => t.section === key);
   if(!list.length) return "";
   return `<section aria-labelledby="h-${key}"><div class="sechead"><h2 id="h-${key}">${title}</h2></div><div class="grid">${
@@ -208,14 +209,20 @@ document.getElementById("tools").innerHTML = Object.entries(SECTIONS).map(([key,
       ${pill(t)}</span></a>`).join("")
   }</div></section>`;
 }).join("");
+// Redraw only what changed, and only animate the cards in the first time (Captain Russell, 10 Dec 2026:
+// a refresh drew the cards, then drew them again once the sign-in check came back)
+const grid = document.getElementById("tools");
+if (html !== grid.dataset.html){ if (grid.dataset.html) grid.classList.add("still"); grid.innerHTML = html; grid.dataset.html = html; }
 const who = document.getElementById("whoami");
 who.dataset.role = role;
 const me = PF.get();
-who.innerHTML = me
+const whoHtml = me
   ? `${PF.face(me.key, 26)}<span>Signed in as <b>${esc(me.name)}</b></span><button class="linkbtn" type="button" id="siOut">Sign out</button>`
   : role === "cadet" || role === "cadre"
   ? `<span class="dot" aria-hidden="true"></span><span>Signed in as <b>${role === "cadre" ? "Cadre" : "Cadet"}</b></span><button class="linkbtn" type="button" id="siOut">Sign out</button>`
   : `<span class="dot" aria-hidden="true"></span><span>Not signed in</span><button class="linkbtn" type="button" id="siIn">Sign in</button>`;
+if (whoHtml === who.dataset.html) return;
+who.innerHTML = whoHtml; who.dataset.html = whoHtml;
 const out = document.getElementById("siOut"), inn = document.getElementById("siIn");
 if (out) out.addEventListener("click", () => { PF.signOut(); SI.skip(); render(); });
 if (inn) inn.addEventListener("click", openSignIn);
