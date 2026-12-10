@@ -544,6 +544,6 @@ if(isClosed()) $('#codeForm .muted').textContent = ACCEPT_LATE ? 'The suspense h
   if(saved && SUBMIT_URL){ codeIn.value = saved; try{ await signIn(saved); }catch(_){ try{ sessionStorage.removeItem(CODE_KEY); }catch(__){} } }
 })();
 </script>
-<script src="../shared/profile.js?v=2" defer></script>
+<script src="../shared/profile.js?v=3" defer></script>
 </body>
 </html>

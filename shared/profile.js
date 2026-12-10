@@ -127,6 +127,13 @@ html.pf-on .d250-bar{padding-right:240px}
 @media (max-width:899px){.pf-who .pf-lbl{display:none} html.pf-on .d250-bar{padding-right:170px}}
 @media (max-width:639px){.pf-who .pf-nm{display:none} html.pf-on .d250-bar{padding-right:52px}}
 @media print{.pf-who{display:none}}
+.pf-sent{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:2px solid #2f9e44;background:color-mix(in srgb,#2f9e44 18%,var(--d250-surface,#1f1f25));color:var(--d250-ink);animation:pfSent 1.2s ease-out}
+.pf-sent svg{flex:none;color:#51cf66;margin-top:1px}
+.pf-sent b{display:block;font-size:16px;margin-bottom:2px}
+.pf-sent span span{font-size:13.5px;line-height:1.4}
+@keyframes pfSent{0%{box-shadow:0 0 0 0 rgba(47,158,68,.7)}100%{box-shadow:0 0 0 14px rgba(47,158,68,0)}}
+@media (prefers-reduced-motion:reduce){.pf-sent{animation:none}}
+.pf-link:disabled{cursor:default;text-decoration:none;opacity:.75}
 .pf-keep input{width:18px;height:18px;min-height:0;accent-color:var(--d250-go)}`;
   // pages without shared/det250.css (the slide decks) get the Storm HQ dark tokens
   if (!getComputedStyle(document.documentElement).getPropertyValue("--d250-go").trim())
@@ -141,6 +148,9 @@ function face(k, px){
 }
 
 /* ---------- the form ---------- */
+const COOL_KEY = "d250-pf-cool";
+function coolUntil(k){ try{ return +(JSON.parse(sessionStorage.getItem(COOL_KEY) || "{}")[k] || 0); }catch(_){ return 0; } }
+function setCool(k){ try{ const m = JSON.parse(sessionStorage.getItem(COOL_KEY) || "{}"); m[k] = Date.now() + 60000; sessionStorage.setItem(COOL_KEY, JSON.stringify(m)); }catch(_){} }
 function mount(el, opt){
   css(); opt = opt || {};
   const all = Object.keys(PEOPLE()).sort((a, b) => ORDER.indexOf(PEOPLE()[a][2]) - ORDER.indexOf(PEOPLE()[b][2]) || PEOPLE()[a][0].localeCompare(PEOPLE()[b][0]));
@@ -170,7 +180,7 @@ function mount(el, opt){
     const p = PEOPLE()[who], hasPin = st && (st.hasPin || sent);
     el.innerHTML = `<form class="pf" novalidate>
       <div class="pf-me">${face(who, 44)}<span><b>${esc(pName(who))}</b><small>${esc(LABEL[p[2]] || "")}</small></span><button type="button" class="pf-link" data-x="back">Not you?</button></div>
-      ${!st ? `<p class="pf-note">One moment…</p>` : hasPin ? `${sent ? `<p class="pf-note" id="pfSent"></p>` : ""}<label class="pf-l" for="pfPin">Your PIN</label><input id="pfPin" class="pf-code" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" placeholder="••••" data-pw-keep>
+      ${!st ? `<p class="pf-note">One moment…</p>` : hasPin ? `${sent ? `<div class="pf-sent" role="status"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><b>Check your email</b><span id="pfSent"></span></span></div>` : ""}<label class="pf-l" for="pfPin">Your PIN</label><input id="pfPin" class="pf-code" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" placeholder="••••" data-pw-keep>
       <label class="pf-keep"><input id="pfKeep" type="checkbox" checked> Keep me signed in on this device</label>`
       : `<p class="pf-note">You don't have a PIN yet. We'll email one to ${esc(st.to || "your ISU address")}. Use it on any device.</p>`}
       <p class="pf-err" role="alert"></p>
@@ -181,13 +191,25 @@ function mount(el, opt){
     if (st && st.err) err.textContent = st.err;
     if (sent) el.querySelector("#pfSent").textContent = sent;
     if (hasPin) setTimeout(() => el.querySelector("#pfPin").focus(), 30); else if (go) setTimeout(() => go.focus(), 30);
+    // One PIN email a minute per name (the script allows the same), with the wait shown on the button
+    const fg = el.querySelector("[data-x=forgot]");
+    const tick = () => {
+      const left = Math.ceil((coolUntil(who) - Date.now()) / 1000);
+      if (fg && fg.isConnected){ fg.disabled = left > 0; fg.textContent = left > 0 ? `Send another PIN in ${left} s` : "Forgot PIN?"; }
+      if (go && !hasPin && go.isConnected && !go.dataset.busy){ go.disabled = left > 0; go.textContent = left > 0 ? `Email me my PIN (${left} s)` : "Email me my PIN"; }
+      if (left > 0 && el.contains(fg || go)) setTimeout(tick, 1000);
+    };
+    tick();
     const ask = async () => {
-      err.textContent = ""; if (go){ go.disabled = true; go.textContent = "Sending…"; }
+      if (coolUntil(who) > Date.now()) return tick();
+      const btn = hasPin ? fg : go;
+      err.textContent = ""; if (btn){ btn.disabled = true; btn.dataset.busy = "1"; btn.textContent = "Sending…"; }
       try{ const r = await call({action:"pin", who});
-        if (!r.ok){ err.textContent = r.error || "That didn't work."; if (go){ go.disabled = false; go.textContent = hasPin ? "Sign in" : "Email me my PIN"; } return; }
-        sent = r.reset ? `We emailed a new PIN to ${r.to}. Your old PIN works until you use the new one.` : `We emailed your PIN to ${r.to}. Keep it: it works on any device.`;
+        if (!r.ok){ err.textContent = r.error || "That didn't work."; if (btn){ delete btn.dataset.busy; btn.disabled = false; } tick(); return; }
+        setCool(who);
+        sent = r.reset ? `We sent a new PIN to ${r.to}. It can take a minute to arrive (check Junk too). Your old PIN works until you use the new one.` : `We sent your PIN to ${r.to}. It can take a minute to arrive (check Junk too). Keep it: it works on any device.`;
         st = Object.assign({}, st, {hasPin:true, err:""}); draw();
-      }catch(_){ err.textContent = "Can't reach Storm HQ. Check your connection."; if (go){ go.disabled = false; go.textContent = hasPin ? "Sign in" : "Email me my PIN"; } }
+      }catch(_){ err.textContent = "Can't reach Storm HQ. Check your connection."; if (btn){ delete btn.dataset.busy; btn.disabled = false; } tick(); }
     };
     f.addEventListener("click", e => { const x = e.target.closest("[data-x]"); if (!x) return;
       if (x.dataset.x === "back"){ who = ""; st = null; sent = ""; draw(); } else ask(); });
