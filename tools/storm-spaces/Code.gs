@@ -31,7 +31,7 @@
 
    Every request is a POST with a JSON body (sent as text/plain, so no CORS preflight):
      {action:"list",   key, owner, from, to}           -> bookings and classes in [from, to]
-     {action:"mine",   key, owner}                      -> this device's upcoming bookings
+     {action:"mine",   key, session}                    -> your account's upcoming bookings
      {action:"book",   session, owner, room, date, start, end, purpose, level, guests, dates?, skipTaken?, bump?}
                          dates: a repeat (up to MAX_REPEAT days, same room and times).
                          All or nothing: if any date is taken the reply lists them
@@ -195,7 +195,12 @@ function classOn_(c, date) {
 }
 function pub_(b, owner, me) {
   return { id: b.id, room: b.room, date: b.date, start: b.start, end: b.end, name: b.name, purpose: b.purpose, series: b.series || '',
-    level: b.level || 'medium', host: b.host || '', guests: b.guests || [], mine: (!!owner && b.owner === owner) || (!!me && b.host === me.key) };
+    level: b.level || 'medium', host: b.host || '', guests: b.guests || [], mine: mine_b_(b, owner, me) };
+}
+/* Yours = booked by your signed-in account (Captain Russell, 10 Dec 2026: tied to the
+   account, not the device). Only an old booking with no host still goes by the device. */
+function mine_b_(b, owner, me) {
+  return b.host ? (!!me && b.host === me.key) : (!!owner && b.owner === owner);
 }
 
 function doGet() { return out_({ ok: true, app: 'Storm Spaces', note: 'Send a POST.' }); }
@@ -249,7 +254,7 @@ function list_(q, role, owner, me) {
 
 function mine_(owner, me) {
   var t = today_();
-  var list = bookings_().filter(function (b) { return b.date >= t && ((owner && b.owner === owner) || (me && b.host === me.key)); });
+  var list = bookings_().filter(function (b) { return b.date >= t && mine_b_(b, owner, me); });
   list.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start; });
   return out_({ ok: true, bookings: list.map(function (b) { return pub_(b, owner, me); }) });
 }
@@ -328,7 +333,7 @@ function cancel_(q, role, owner, me) {
   try {
     var b = bookings_().filter(function (x) { return x.id === String(q.id || ''); })[0];
     if (!b) return fail_('That booking is already gone.', { gone: true });
-    var by = owner && b.owner === owner ? 'owner' : me && b.host === me.key ? 'host' : role === 'cadre' ? 'cadre' : '';
+    var by = mine_b_(b, owner, me) ? (b.host ? 'host' : 'owner') : role === 'cadre' ? 'cadre' : '';
     if (!by) return fail_('Only the person who booked it, or cadre, can cancel it.');
     if (b.level === 'cadre' && role !== 'cadre') return fail_('Only cadre signed in with the cadre password can change Gray (cadre) time.');
     var sh = bookingsSheet_(), when = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
