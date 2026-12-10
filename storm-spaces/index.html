@@ -225,6 +225,13 @@ details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary .hint{margin:0;font-weight:500}
 details.fold>summary::after{content:"▾";margin-left:auto;color:var(--d250-faint);transition:transform .2s}
 details.fold[open]>summary::after{transform:rotate(180deg)}
+.signs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;padding:0 14px 6px}
+.sign{display:flex;align-items:center;gap:12px;padding:8px;border:1px solid var(--d250-line);border-radius:10px;color:inherit;text-decoration:none;background:var(--d250-page)}
+.sign:hover,.sign:focus-visible{border-color:var(--d250-pick)}
+.sign img{width:60px;height:auto;border-radius:4px;flex:none}
+.sign span{display:flex;flex-direction:column;gap:2px}
+.sign small{color:var(--d250-soft);font-size:12.5px}
+.signs-note{padding:0 14px 12px;margin:0;font-size:12px;color:var(--d250-soft)}
 .mine-list{padding:0 14px 12px;display:flex;flex-direction:column;gap:6px}
 .mrow{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;background:var(--d250-surface-2);flex-wrap:wrap}
 .mrow .t{font-weight:800;font-variant-numeric:tabular-nums;min-width:190px}
@@ -349,6 +356,15 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
     <details class="fold" id="mineFold">
       <summary>Upcoming Bookings <span class="hint">yours and ones you're invited to</span></summary>
       <div class="mine-list" id="mineList"><p class="hint">Loading…</p></div>
+    </details>
+    <details class="fold" id="signFold">
+      <summary>Room signs <span class="hint">QR codes for each door</span></summary>
+      <div class="signs">
+        <a class="sign" href="signs/classroom-141.pdf" target="_blank" rel="noopener"><img src="signs/classroom-141.webp" alt="" width="120" height="155" loading="lazy"><span><b>AFROTC Classroom</b><small>Armory 141 · Letter PDF</small></span></a>
+        <a class="sign" href="signs/conference-room-101.pdf" target="_blank" rel="noopener"><img src="signs/conference-room-101.webp" alt="" width="120" height="155" loading="lazy"><span><b>Cadet Conference Room</b><small>Armory 101 · Letter PDF</small></span></a>
+        <a class="sign" href="signs/classroom-141-8x10.pdf" target="_blank" rel="noopener"><img src="signs/classroom-141.webp" alt="" width="120" height="155" loading="lazy"><span><b>AFROTC Classroom</b><small>Armory 141 · 8 x 10 frame PDF</small></span></a>
+      </div>
+      <p class="hint signs-note">Print at 100% (Actual size). Each QR code opens Storm Spaces on that room.</p>
     </details>
   </div>
 
