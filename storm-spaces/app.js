@@ -38,7 +38,7 @@
 const SPACES_URL = "https://script.google.com/macros/s/AKfycbwkDrEohIm1xtL7oYONKSoN5p-LQaDz2IaD99OQkjFVof66edOZp4C-IJ6yvvKwKbAW5A/exec";
 const QS = new URLSearchParams(location.search);
 const LOCAL = QS.get("local") === "1";
-const ROOMS = [{id:"141", name:"AFROTC Classroom"}, {id:"101", name:"Cadet Conference Room"}];
+const ROOMS = [{id:"141", name:"AFROTC Classroom", eg:"A-Staff Meeting"}, {id:"101", name:"Cadet Conference Room", eg:"Cadet ACA"}];   // eg: the "What it's for" example (Captain Russell, 10 Dec 2026)
 const OPEN = 360, CLOSE = 1320, STEP = 30, N = (CLOSE - OPEN) / STEP;
 const POLL = 30000, MAX_REPEAT = 60;
 const TERMS_LOCAL = [{name:"Spring 2027", from:"2027-01-19", to:"2027-05-07", skip:[["2027-03-15","2027-03-19"]]}];
@@ -500,6 +500,7 @@ $("#bLevel").addEventListener("click", e => { const b = e.target.closest("button
 
 function roomBtns(){
   $("#bRoom").innerHTML = ROOMS.map(r => `<button type="button" data-room="${r.id}" aria-pressed="${r.id === B.room}">${esc(r.name)}<small>Armory ${r.id}</small></button>`).join("");
+  const r = ROOMS.find(x => x.id === B.room); $("#bWhy").placeholder = "e.g. " + (r ? r.eg : "A-Staff Meeting");
 }
 async function openBook(room, d, m, end){
   B.room = room; B.date = d; B.start = m; B.end = end || 0; B.skip = false; $("#bRep").value = ""; $("#bUntil").value = "";
