@@ -16,6 +16,9 @@
 /* sign in */
 .signin{max-width:520px;margin:12px auto 0}
 .signin .panel-bd{display:flex;flex-direction:column;gap:14px}
+.signin .codelink{margin:-4px 0 0}
+.signin .linkbtn{border:0;background:none;padding:2px;color:var(--d250-soft);font:inherit;font-size:13.5px;font-weight:700;text-decoration:underline;cursor:pointer}
+.signin .linkbtn:hover{color:var(--d250-ink)}
 .codebox{display:flex;gap:10px;flex-wrap:wrap}
 .codebox input{flex:1 1 200px;min-width:0;font:700 22px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;padding:10px 14px;text-align:center}
 .err{min-height:20px;color:var(--d250-cardinal);font-weight:600;font-size:13.5px}
@@ -149,15 +152,21 @@ table.rev tr:hover td{background:var(--d250-surface-2)}
   <!-- sign in -->
   <section id="vSignin" class="signin">
     <div class="panel">
-      <div class="panel-hd"><span class="label">Sign in with your personal code</span><span class="due" id="due"></span></div>
-      <form class="panel-bd" id="codeForm" autocomplete="off">
-        <p class="muted">Cadre gave each cadet a personal code. It signs you in as yourself, so keep it to yourself.</p>
+      <div class="panel-hd"><span class="label">Sign in with your name and PIN</span><span class="due" id="due"></span></div>
+      <div class="panel-bd">
+        <p class="muted" id="signNote">Sign in to Storm HQ as yourself. Peer Feedback knows your peer group and who you rate, so there is no code to type.</p>
+        <div id="pfBox"></div>
+        <div class="err" id="pfErr" role="alert"></div>
+        <form id="codeForm" autocomplete="off" hidden>
+        <p class="muted">Or use the personal code on your slip, if cadre gave you one.</p>
         <div class="codebox">
           <label for="code" class="sr" hidden>Personal code</label>
           <input id="code" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="XXXX-XXXX" aria-label="Personal code" required>
           <button class="btn primary big" id="go" type="submit">Start</button>
         </div>
         <div class="err" id="err" role="alert"></div>
+        </form>
+        <p class="codelink"><button type="button" class="linkbtn" id="useCode">Have a code slip? Use your code</button></p>
         <div class="groups">
           <span class="label">Who you rate</span>
           <div><b>POC</b><span class="muted">AS 300's, AS 400's and Graybeards rate every POC cadet.</span></div>
@@ -165,7 +174,7 @@ table.rev tr:hover td{background:var(--d250-surface-2)}
           <div><b>AS 100</b><span class="muted">Rate every AS 100.</span></div>
         </div>
         <p class="hint">You don't rate yourself. Go in any order: tap any name to jump to that cadet and come back later to finish. Each cadet has an optional comment box for cadre. Your ratings save on this device as you go. You can submit only once, so review before you send.</p>
-      </form>
+      </div>
     </div>
   </section>
 
@@ -237,11 +246,19 @@ table.rev tr:hover td{background:var(--d250-surface-2)}
 <script src="../data/roster.js"></script>
 <script src="../shared/cadet-groups.js"></script>
 <script src="../shared/instructor.js"></script>
+<script src="../shared/signin.js"></script>
+<script src="../shared/profile.js?v=5"></script>
 <script>
+D250SignIn.root = "../"; D250Profile.root = "../";
 /* ===== settings =====
-   SUBMIT_URL: the Peer Feedback Google Apps Script web app (/exec). It checks each
-   personal code, the suspense and the ratings, and keeps everything in a private Sheet.
-   Codes and the roster live in that script (built by tools/build-peer-feedback.mjs), not here. */
+   SUBMIT_URL: the Peer Feedback Google Apps Script web app (/exec). It checks who is signing in,
+   the suspense and the ratings, and keeps everything in a private Sheet.
+   Sign in (Captain Russell, 10 Dec 2026): cadets sign in with their Storm HQ name and PIN
+   (shared/profile.js). The page sends the profile session; the script checks it with the
+   profile script and finds the cadet's peer group from the roster (data/roster.js, read live),
+   so there are no code slips to print and no per-cadet links. A personal code still works
+   when the script was built with codes (tools/build-peer-feedback.mjs --codes).
+   ?local=1 runs the page on a pretend back end (peers from data/roster.js, nothing is sent). */
 const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbwymHFvh3hGsDVgc2iT6GOOnLJCWzQVdosvHWb4VziUNCt1C-WeQmUj2Ppy7rj4TDTZ/exec";
 const DUE = "2026-11-20T17:00:00-06:00";   // 1700 Central, Fri 20 Nov 2026
 const FACTORS = [  // four of the Flight Staff Evaluation areas (Participation dropped: cadre already track attendance)
@@ -270,7 +287,10 @@ const isLate = at => !!at && new Date(at).getTime() > new Date(DUE).getTime();
 
 let ME = null;      // {me:{key,name,cls}, peers:[...], group, groupLabel, submittedAt}
 let S = null;       // {key, ratings:{peerKey:{lead:..}}, comments:{peerKey:text}, cur, submittedAt, sig}
-let CODE = '';
+let AUTH = null;   // {session} (Storm HQ profile) or {code} (a code slip)
+const LOCAL = new URLSearchParams(location.search).get('local') === '1';
+const PF_GROUP = {AS300:'poc',AS400:'poc',Graybeard:'poc',AS200:'gmc',AS250:'gmc',AS500:'gmc',AS100:'as100'};
+const PF_LABEL = {poc:'POC', gmc:'AS 200 / 250 / 500', as100:'AS 100'};
 
 // One saved draft per cadet, so two cadets can share a computer.
 function all(){ try{ return JSON.parse(localStorage.getItem(STORE) || '{}') || {}; }catch(_){ return {}; } }
@@ -315,15 +335,29 @@ function shuffleFor(seedText, list){
   for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-async function signIn(code){
+// the pretend back end for ?local=1: the same answers the script gives, from data/roster.js
+function localWho(auth){
+  const P = (window.D250_ROSTER || {}).people || {}, key = auth.session ? String(auth.session).split('.')[1] : '';
+  const p = P[key], g = p && PF_GROUP[p[2]];
+  if(!g) return {ok:false, error:'Peer Feedback is for cadets. You are not in a peer group.'};
+  const pub = k => ({key:k, name:P[k][0] + ', ' + P[k][1], cls:P[k][2]});
+  return {ok:true, me:pub(key), group:g, groupLabel:PF_LABEL[g], peers:Object.keys(P).filter(k => k !== key && PF_GROUP[P[k][2]] === g).map(pub), due:DUE, closed:isClosed(), acceptLate:ACCEPT_LATE, submittedAt:null};
+}
+async function api(body){
+  if(LOCAL){ await new Promise(r => setTimeout(r, 250)); return body.action === 'peer' ? {ok:true, received:new Date().toISOString()} : localWho(body); }
   let res;
-  try{ res = await fetch(SUBMIT_URL + '?action=whoami&code=' + encodeURIComponent(code)); }
+  try{ res = body.code && body.action === 'whoami' ? await fetch(SUBMIT_URL + '?action=whoami&code=' + encodeURIComponent(body.code))
+    : await fetch(SUBMIT_URL, {method:'POST', body:JSON.stringify(body)}); }
   catch(_){ throw new Error("Couldn't reach the server. Check your internet connection and try again."); }
-  const out = await res.json().catch(() => ({ok:false, error:'Unexpected reply from the server.'}));
-  if(!out.ok) throw new Error(out.error || 'That code did not work.');
-  ME = out; CODE = code;
+  return res.json().catch(() => ({ok:false, error:'Unexpected reply from the server.'}));
+}
+async function signIn(code){ return start({code}); }
+async function start(auth){
+  const out = await api(Object.assign({action:'whoami'}, auth));
+  if(!out.ok){ const e = new Error(out.error || (auth.code ? 'That code did not work.' : 'Sign in did not work.')); e.expired = !!out.expired; throw e; }
+  ME = out; AUTH = auth; const code = auth.code;
   ME.peers = shuffleFor(out.me.key, out.peers);   // random order per rater (no last-name bias), the same every time they sign in
-  try{ sessionStorage.setItem(CODE_KEY, code); }catch(_){}
+  if(code) try{ sessionStorage.setItem(CODE_KEY, code); }catch(_){}
   const old = load(out.me.key);
   S = (old && old.ratings) ? old : {key:out.me.key, ratings:{}, comments:{}, cur:0, submittedAt:null, sig:null};
   S.comments = S.comments || {};   // drafts saved before comments existed
@@ -348,7 +382,8 @@ $('#resetAll').addEventListener('click', () => {
 $('#signout').addEventListener('click', () => {
   if(S && !S.submittedAt && doneCount() > 0 && !confirm('Sign out? Your ratings stay saved on this device until you sign in again.')) return;
   try{ sessionStorage.removeItem(CODE_KEY); }catch(_){}
-  ME = null; S = null; CODE = ''; codeIn.value = '';
+  if(AUTH && AUTH.session){ D250Profile.signOut(); location.reload(); return; }
+  ME = null; S = null; AUTH = null; codeIn.value = '';
   $('#vWork').hidden = true; $('#vSignin').hidden = false; codeIn.focus();
 });
 
@@ -505,10 +540,9 @@ $('#submit').addEventListener('click', async () => {
   const ratings = Object.fromEntries(ME.peers.map(p => [p.key, FACTORS.map(f => rOf(p.key)[f.k])]));
   const comments = Object.fromEntries(ME.peers.map(p => [p.key, noteOf(p.key).trim().slice(0, NOTE_MAX)]).filter(([, t]) => t));
   try{
-    let res;
-    try{ res = await fetch(SUBMIT_URL, {method:'POST', body:JSON.stringify({action:'peer', code:CODE, ratings, comments})}); }
+    let out;
+    try{ out = await api(Object.assign({action:'peer', ratings, comments}, AUTH)); }
     catch(_){ throw new Error("couldn't reach the server"); }
-    const out = await res.json().catch(() => ({ok:false, error:'unexpected reply from the server'}));
     if(!out.ok) throw new Error(out.error || 'not saved');
     S.submittedAt = out.received || new Date().toISOString(); S.late = !!out.late || isLate(S.submittedAt); S.sig = sig(); save();
     toast('Submitted. Thank you!');
@@ -530,20 +564,35 @@ function showDone(){
 /* ---------- start ---------- */
 renderDue();
 setInterval(() => { renderDue(); if(ME && !$('#vReview').hidden) renderStatus(); }, 60000);
-if(isClosed()) $('#codeForm .muted').textContent = ACCEPT_LATE ? 'The suspense has passed. You can still sign in with your code and submit; cadre will see it marked late.' : 'Peer Feedback is closed. You can still sign in to see whether your ratings were submitted.';
+if(isClosed()) $('#signNote').textContent = ACCEPT_LATE ? 'The suspense has passed. You can still sign in and submit; cadre will see it marked late.' : 'Peer Feedback is closed. You can still sign in to see whether your ratings were submitted.';
+$('#useCode').addEventListener('click', () => { $('#codeForm').hidden = false; $('#useCode').parentNode.hidden = true; codeIn.focus(); });
+// Signed in to Storm HQ: open your form at once. Otherwise the name and PIN sign-in, then the same.
+async function bySession(){
+  const p = D250Profile.get(); if(!p) return false;
+  $('#pfBox').innerHTML = '<p class="muted">Opening your form…</p>'; $('#pfErr').textContent = '';
+  try{ await start({session:p.session}); return true; }
+  catch(ex){
+    if(ex.expired){ D250Profile.signOut(); mountSignIn(); return false; }
+    $('#pfBox').innerHTML = `<div class="pf-me" style="display:flex;align-items:center;gap:12px">${D250Profile.face(p.key, 40)}<b>${esc(p.name)}</b></div>`;
+    $('#pfErr').textContent = ex.message; return false;
+  }
+}
+function mountSignIn(){ D250Profile.mount($('#pfBox'), {onDone(){ setTimeout(() => { D250Profile.badge && D250Profile.badge(); bySession(); }, 250); }}); }
 (async () => {
   // Personal QR links end in #code=XXXX-XXXX: fill it in, sign in, and wipe it from the address bar.
   const linked = (location.hash.match(/(?:^#|&)code=([A-Za-z0-9-]+)/) || [])[1];
   if(linked){
     try{ history.replaceState(null, '', location.pathname + location.search); }catch(_){}
+    $('#codeForm').hidden = false; $('#useCode').parentNode.hidden = true;
     codeIn.value = linked; codeIn.dispatchEvent(new Event('input'));
     $('#codeForm').requestSubmit();
     return;
   }
   let saved = ''; try{ saved = sessionStorage.getItem(CODE_KEY) || ''; }catch(_){}
-  if(saved && SUBMIT_URL){ codeIn.value = saved; try{ await signIn(saved); }catch(_){ try{ sessionStorage.removeItem(CODE_KEY); }catch(__){} } }
+  if(saved && SUBMIT_URL){ codeIn.value = saved; try{ await signIn(saved); return; }catch(_){ try{ sessionStorage.removeItem(CODE_KEY); }catch(__){} } }
+  if(!SUBMIT_URL && !LOCAL){ $('#pfErr').textContent = 'Peer Feedback is not open yet. Check back soon.'; return; }
+  if(!(await bySession()) && !D250Profile.get()) mountSignIn();
 })();
 </script>
-<script src="../shared/profile.js?v=4" defer></script>
 </body>
 </html>

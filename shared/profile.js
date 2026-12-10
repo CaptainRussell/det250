@@ -21,6 +21,8 @@
                                 with data-pf-gate="cadet|cadre" gets one on load (the form is
                                 hidden, not removed, so the page's own script still finds it).
      D250Profile.prompt({need, title})  the same in a pop-out; resolves once signed in
+     D250Profile.badge()        the sign-in box at the right of the Det 250 bar; the face and name link to My Profile
+                                (profile/, Captain Russell, 10 Dec 2026)
      D250Profile.shareKeys()    a cadre tab sends the two shared passwords to the script once,
                                 so it can hand them to people who sign in (only kept when they
                                 match the fingerprints the script already has)
@@ -120,6 +122,9 @@ function css(){
 .pf-who[data-role="cadet"] .dot{background:#3fb871}
 .pf-who[data-role="cadre"] .dot{background:#f1be48}
 .pf-who .pf-face{box-shadow:0 0 0 1.5px #16161a,0 0 0 3px var(--ring,#4a4a55)}
+.pf-who .pf-me-link{display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none;border-radius:8px;padding:2px 4px}
+.pf-who .pf-me-link:hover b{text-decoration:underline;color:#f1be48}
+.pf-who .pf-me-link:focus-visible{outline:3px solid #f1be48;outline-offset:2px}
 .pf-who .pf-btn{all:unset;cursor:pointer;font-weight:700;color:#f1be48;border-radius:6px;padding:2px 4px}
 .pf-who .pf-btn:hover{text-decoration:underline}
 .pf-who .pf-btn:focus-visible{outline:3px solid #f1be48;outline-offset:2px}
@@ -365,7 +370,7 @@ function badge(){
   const w = document.createElement("div"); w.className = "pf-who"; w.setAttribute("aria-live", "polite");
   w.dataset.role = p ? p.role : role === "cadet" || role === "cadre" ? role : "none";
   w.innerHTML = p
-    ? `${face(p.key, 26)}<span><span class="pf-lbl">Signed in as </span><b class="pf-nm">${esc(p.name || pName(p.key))}</b></span><button class="pf-btn" type="button" data-x="out">Sign out</button>`
+    ? `<a class="pf-me-link" href="${esc(api.root)}profile/" title="My Profile">${face(p.key, 26)}<span><span class="pf-lbl">Signed in as </span><b class="pf-nm">${esc(p.name || pName(p.key))}</b></span></a><button class="pf-btn" type="button" data-x="out">Sign out</button>`
     : role === "cadet" || role === "cadre"
     ? `<span class="dot" aria-hidden="true"></span><span><span class="pf-lbl">Signed in as </span><b class="pf-nm">${role === "cadre" ? "Cadre" : "Cadet"}</b></span><button class="pf-btn" type="button" data-x="out">Sign out</button>`
     : `<span class="dot" aria-hidden="true"></span><span class="pf-lbl">Not signed in</span><button class="pf-btn" type="button" data-x="in">Sign in</button>`;

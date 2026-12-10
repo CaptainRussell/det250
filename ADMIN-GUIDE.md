@@ -36,7 +36,7 @@ Fill in the parts in [brackets]. The Admin page has these with Copy buttons.
 | 250th Cadet Wing (Org Chart) | Each semester | "Freeze [Fall 2026] and make [Spring 2027] the current semester with a POC Chart and a Flip Week chart. Positions and ranks are in the attached [OPLAN]." / "Add the proposed wing packages for [semester], cadre only." |
 | ODT Tool | Each ODT | "Add a new ODT: [name], [place], [dates]. Roster attached. Pair rooms by our rules, set up [number] vans with [drivers], add the attached itinerary. The cadet password is [password]." |
 | Storm Spaces | Each semester | "Set the [Fall 2027] class blocks in Storm Spaces: [course, days, times, room], from [first day] to [last day before finals], skipping [breaks]." (Or edit the Classes tab of the Storm Spaces Sheet yourself.) "After the roster change, update the Storm Spaces invite emails: [new cadets and their emails]." (The emails live only in the private Emails file in the Storm Spaces Apps Script, never on the site. The same emails deliver everyone's sign-in PIN, so a new cadet can't get a PIN until their email is added. To clear a forgotten or shared PIN, the person taps Forgot PIN.) |
-| Evaluation Tools | Each semester | "Open Peer Feedback for [Spring 2027], due [date and time]. I've downloaded last semester's CSV. Rebuild the codes and code slips and walk me through deploying the Apps Script." / "Update the Flight Staff Evaluation for [semester] from the current org chart. The Flight Staff password is [password]." |
+| Evaluation Tools | Each semester | "Open Peer Feedback for [Spring 2027], due [date and time]. I've downloaded last semester's CSV. Cadets sign in with their Storm HQ name and PIN, so there are no codes; walk me through any Apps Script update." / "Update the Flight Staff Evaluation for [semester] from the current org chart. The Flight Staff password is [password]." |
 | Documents and Policy | Each semester | "Replace the OPLAN and Policy Packet with the attached [Spring 2027] versions, locked with the cadet password [password]." / "Add OPORD Week [n] (attached)." |
 | Hub cards and passwords | As needed | "Hide the [tool] card for now." / "Change the cadet password to [new] everywhere it is used. The current one is [old]." |
 | PFRA Calculator, Ribbon Rack Builder | Rarely, when the regulation changes | "DAFMAN 36-2905 has a new edition (attached). Update the PFRA Calculator." |
@@ -95,7 +95,7 @@ Do this each August and January, after the new cadet wing is set.
 6. **Hub cards tab:** update any card that names a semester or a due date (for example the Org Chart and Peer Feedback cards).
 7. **Documents tab:** check the links still work. Upload or link any new instruction.
 8. Publish, then look over the Org Chart and Know Your Wing on the live site.
-9. Ask whoever runs Peer Feedback to rebuild the cadet codes (see "What the admin page doesn't do").
+9. Peer Feedback needs nothing for a roster change: cadets sign in with their Storm HQ name and PIN, and its script reads the roster from the site.
 
 #### Add a cadet
 

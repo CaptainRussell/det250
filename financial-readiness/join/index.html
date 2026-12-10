@@ -151,7 +151,12 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--gold); }
 
 <script src="../live/vendor/peerjs.min.js"></script>
 <script src="../live/net.js"></script>
+<script src="../../data/roster.js"></script>
+<script src="../../shared/signin.js"></script>
+<script src="../../shared/profile.js?v=5"></script>
+<script src="../../shared/arcade.js"></script>
 <script src="../live/chars.js"></script>
+<script src="../../shared/live-join.js"></script>
 <script src="../engine/engine.js"></script>
 <script src="../lessons/shared/fr.js"></script>
 <script src="../lessons/c3-brs/scene.js"></script>
@@ -225,6 +230,7 @@ const deckOpen = () => { try { return ['d250-fr-pass', 'd250-admin-pass', 'd250-
       app.innerHTML = `<div class="wait"><div class="big">${slow || status === 'error' ? 'Can\'t reach the room yet' : 'Connecting…'}</div><p>${slow ? 'It keeps trying. Check the room code, then turn Wi-Fi off and use cellular data.' : 'Room ' + esc(code)}</p></div>
       <p class="small"><button id="other">Use a different code</button></p>`; $('#other').onclick = () => { location.search = ''; }; return; }
     if (!S.me || !S.me.char) { mountedEx = null; return renderPick(app); }
+    who.reset();
     const q = S.q;
     // the chart on the screen has a phone version: play with it here (kept while the state updates)
     const ex = !q && S.explore && window.FRExplore && FRExplore.has(S.explore) ? S.explore : null;
@@ -257,34 +263,10 @@ const deckOpen = () => { try { return ['d250-fr-pass', 'd250-admin-pass', 'd250-
     wireQ(q);
   }
 
-  // one player per phone (Captain Russell, 9 Dec 2026: individual, not teams; teams of 2 or 3 ran from 29 Nov 2026): tap your own face, then Go
-  function renderPick(app) {
-    const taken = new Set(S.taken || []);
-    team = team.filter((id) => !taken.has(id)).slice(0, 1);
-    const cell = (c) => { const tk = taken.has(c.id), on = team.includes(c.id);
-      return `<button class="ch ${on ? 'on' : ''}" data-id="${c.id}" aria-pressed="${on}" ${tk ? 'disabled' : ''}><img class="px" src="${FRChars.src(c.id)}" alt=""><span>${esc(c.name)}</span>${tk ? '<i>Joined</i>' : ''}</button>`; };
-    app.innerHTML = `<h1>Who are you?</h1><p>Tap your own face, then Go. Not listed? Tap a guest and type your name.</p>
-      <div class="lab">Class</div><div class="grid">${FRChars.list.filter((c) => c.kind !== 'guest').map(cell).join('')}</div>
-      <div class="lab">Guests</div><div class="grid">${FRChars.list.filter((c) => c.kind === 'guest').map(cell).join('')}</div>
-      <div class="teambar">${team.filter((id) => FRChars.get(id).kind === 'guest').map((id) => `<input class="name" data-g="${id}" maxlength="24" placeholder="${esc(FRChars.get(id).name)}: type your name" value="${esc(gnames[id] || '')}">`).join('')}
-      <button class="big-btn" id="pickGo"></button></div>`;
-    const go = $('#pickGo');
-    const name = () => { const id = team[0]; return FRChars.get(id).kind === 'guest' ? (gnames[id] || '').trim() || FRChars.get(id).name : FRChars.get(id).name; };
-    const label = () => { go.disabled = !team.length; go.textContent = !team.length ? 'Tap your face' : 'I\'m ' + name() + ', go'; };
-    label();
-    app.querySelectorAll('.ch').forEach((b) => { b.onclick = () => {
-      const id = b.dataset.id, y = window.scrollY;
-      team = team.includes(id) ? [] : [id];
-      renderPick(app); window.scrollTo(0, y);
-      const g = FRChars.get(id).kind === 'guest' && team.includes(id) && app.querySelector(`input[data-g="${id}"]`); if (g) g.focus({ preventScroll: true });
-    }; });
-    app.querySelectorAll('input[data-g]').forEach((inp) => { inp.oninput = () => { gnames[inp.dataset.g] = inp.value; label(); }; });
-    go.onclick = () => {
-      const miss = app.querySelector('input[data-g]:placeholder-shown'); if (miss && !miss.value.trim()) { miss.focus(); return; }
-      if (!team.length) return;
-      net.send({ t: 'pick', team: team.slice(), names: team.map((id) => (gnames[id] || '').trim()) });
-    };
-  }
+  // Who are you? (Captain Russell, 10 Dec 2026): signed in to Storm HQ, the phone joins as you; otherwise sign in,
+  // or Continue as guest with Practicum Adventure's character icons (shared/live-join.js). One player per phone.
+  const who = D250Join.make({ chars: FRChars, send: (m) => net && net.send(m), redraw: () => render() });
+  function renderPick(app) { who.render(app, S); }
 
   function renderQ(q) {
     let h = `<div class="q"><h1>${md(q.prompt)}</h1>${q.info ? `<div class="info">${md(q.info)}</div>` : ''}`;
