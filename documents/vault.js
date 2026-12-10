@@ -25,53 +25,25 @@
 
   function set(on, animate){
     api.unlocked = on;
-    box.classList.toggle("open", on);
-    box.querySelector(".vt").textContent = what + (on ? " unlocked" : " are locked");
     onChange(on, animate);
   }
+  // A locked row asks for the sign-in (the shared name and PIN pop-out), then opens what it can
   api.nudge = function(){
-    if(!box) return;
-    box.scrollIntoView({block:"center", behavior: reduce ? "auto" : "smooth"});
-    box.classList.remove("glow"); void box.offsetWidth; box.classList.add("glow");
-    const pw = box.querySelector(".signin"); if(pw) setTimeout(() => pw.focus({preventScroll:true}), reduce ? 0 : 300);
+    if (!window.D250Profile) return;
+    window.D250Profile.prompt({need:"cadet", title:what}).then(async () => {
+      let saved = null; try { saved = sessionStorage.getItem(KEY); } catch(_){}
+      if (saved && V){ try { await check(saved); set(true, true); return; } catch(_){} }
+      location.reload();
+    });
   };
   api.mount = async function(el, opts){
     opts = opts || {};
     onChange = opts.onChange || onChange;
     what = opts.what || what;
     box = el;
-    box.classList.add("vault");
-    box.innerHTML = `<span class="vi">${LOCK}</span><span class="vt">${what} are locked</span>
-      <form autocomplete="off" hidden><label class="sr" for="vaultPw">Cadet or cadre password</label><input id="vaultPw" type="password" placeholder="Cadet or cadre password" required autocomplete="current-password"><button class="go" type="submit">Unlock</button></form>
-      <button class="go signin" type="button">Sign in to unlock</button>
-      <button class="relock" type="button">Lock again</button>
-      <p class="err" role="alert"></p>`;
-    const form = box.querySelector("form"), pw = box.querySelector("input"), go = box.querySelector(".go"), err = box.querySelector(".err");
-    form.addEventListener("submit", async e => {
-      e.preventDefault(); if(!V) return;
-      err.textContent = ""; go.disabled = true; go.textContent = "Checking…";
-      try {
-        // the admin password works too: it stands for the cadet password saved in the admin vault
-        const typed = pw.value;
-        const real = (window.D250SignIn && await window.D250SignIn.docsPass(typed)) || typed;
-        await check(real);
-        try { sessionStorage.setItem(KEY, real); } catch(_){}
-        if (window.D250SignIn) window.D250SignIn.adopt(typed).catch(() => {});   // signs the tab in as cadet or cadre
-        pw.value = ""; set(true, true);
-      } catch(_){
-        err.textContent = "That password didn't work.";
-        box.classList.remove("shake", "glow"); void box.offsetWidth; box.classList.add("shake"); pw.select();
-      } finally { go.disabled = false; go.textContent = "Unlock"; }
-    });
-    // Since 10 Dec 2026 (Captain Russell) the name and PIN sign-in opens these, not a password box
-    box.querySelector(".signin").addEventListener("click", () => {
-      if (window.D250Profile) window.D250Profile.prompt({need:"cadet", title:what}).then(async () => {
-        let saved = null; try { saved = sessionStorage.getItem(KEY); } catch(_){}
-        if (saved && V){ try { await check(saved); set(true, true); return; } catch(_){} }
-        location.reload();
-      });
-    });
-    box.querySelector(".relock").addEventListener("click", () => { try { sessionStorage.removeItem(KEY); } catch(_){} set(false, false); });
+    // No box on the page (Captain Russell, 10 Dec 2026): the Sign in in the bar is the one way in,
+    // and a locked row opens the same sign-in. el stays as a hidden marker.
+    box.hidden = true; box.innerHTML = '<span class="vt"></span>';
     try {
       V = await fetch((opts.root || "") + "restricted/vault.json").then(r => { if(!r.ok) throw 0; return r.json(); });
     } catch(_){ return null; }
