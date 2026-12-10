@@ -250,6 +250,9 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
 .msg.bad{color:var(--d250-cardinal)}
 #bRepRow:has(#bUntilWrap[hidden]){grid-template-columns:1fr}
 .msg ul{margin:4px 0 0;padding-left:18px;font-weight:600}
+.seg.days button{padding:6px 4px;min-height:36px}
+.facts .bumprow{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.facts .bumprow small{color:var(--d250-soft);font-weight:600;font-size:12.5px}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14.5px}
 .facts dt{color:var(--d250-soft);font-weight:600}
 .facts dd{margin:0;font-weight:650;overflow-wrap:anywhere}
@@ -365,6 +368,7 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
           <label class="fld"><span class="label">Repeat</span><select id="bRep"></select></label>
           <label class="fld" id="bUntilWrap" hidden><span class="label">Until</span><input type="date" id="bUntil"></label>
         </div>
+        <div class="seg full days" id="bDays" role="group" aria-label="Repeat on these days" hidden></div>
         <div class="fld"><span class="label" id="bWhoL">Booking as</span><div class="who" id="bWho" role="group" aria-labelledby="bWhoL"></div></div>
         <label class="fld"><span class="label">What it's for</span><input id="bWhy" maxlength="120" required placeholder="e.g. A-Staff Meeting"></label>
         <div class="fld"><span class="label" id="bLevelL">Priority</span><div class="lvseg" id="bLevel" role="group" aria-labelledby="bLevelL"></div><p class="lvnote" id="bLevelNote"></p></div>
@@ -373,6 +377,7 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
           <input id="bGuestQ" type="search" autocomplete="off" placeholder="Type a last name to add someone" aria-labelledby="bGuestL" aria-controls="bGuestList">
           <div class="who-list" id="bGuestList" role="listbox" aria-label="Roster" hidden></div>
           <small class="hint">You and everyone here get an Outlook invite.</small></div>
+        <label class="fld" id="bReasonWrap" hidden><span class="label">Why are you bumping them? <small class="hint">optional, goes in their email</small></span><input id="bReason" maxlength="200" placeholder="e.g. Execution meeting moved to this time"></label>
         <p class="msg" id="bMsg" role="alert"></p>
       </div>
       <div class="dlg-f">
@@ -408,6 +413,6 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
 <script src="../shared/signin.js"></script>
 <script src="../shared/profile.js?v=5"></script>
 <script>D250SignIn.root = "../"; D250Profile.root = "../";</script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

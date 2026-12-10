@@ -444,6 +444,7 @@ function fillEnd(){
   check();
 }
 const DATA_COVERS = d => !!META && DAYS.has(d);
+function reasonShow(on){ const w = $("#bReasonWrap"); if (on) w.hidden = false; else if (!$("#bReason").value.trim()) w.hidden = true; }
 function check(){
   const m = $("#bMsg"); m.classList.remove("bad"); m.textContent = "";
   const s = B.start, e = +$("#bEnd").value;
@@ -452,7 +453,10 @@ function check(){
   else {
     m.textContent = roomName(B.room) + ", " + shortDate(B.date) + ", " + hhmm(s) + " to " + hhmm(e) + "." + repeatLine(repeatDates());
     const bp = DATA_COVERS(B.date) ? bumps(B.room, B.date, s, e, B.level) : [];
-    if (bp.length) m.insertAdjacentHTML("beforeend", `<span class="bumpnote">This bumps ${bp.map(b => `<b class="lvdot lv-${lv(b)}"></b>${esc(b.purpose)} (${esc(lvInfo(lv(b)).name)})`).join(", ")}.</span>`);
+    if (bp.length) m.insertAdjacentHTML("beforeend", `<span class="bumpnote">This bumps ${bp.map(b => `<b class="lvdot lv-${lv(b)}"></b>${esc(b.purpose)} (${esc(lvInfo(lv(b)).name)}, ${esc(b.name)})`).join(", ")}. ${bp.length > 1 ? "Their hosts get" : "Its host gets"} an email saying who bumped them.</span>`);
+    reasonShow(bp.length > 0);
+    // The bump is on screen, so one press does it (a repeat still asks, since other dates aren't shown).
+    if (bp.length && repeatDates().length === 1 && !B.skip){ B.bump = true; $("#bGo").textContent = "Bump and book"; return; }
   }
   B.bump = false;
   if (!B.skip) $("#bGo").textContent = "Book it";
@@ -464,8 +468,25 @@ function termDates(t, d){   // every week on d's weekday over the term's weeks, 
   const out = []; for (; x <= t.to && out.length < MAX_REPEAT; x = add(x, 7)) if (!inSkip(t, x)) out.push(x);
   return out;
 }
+/* Custom days (Captain Russell, 10 Dec 2026, from C/Marschang): pick any days of the week,
+   e.g. Monday and Thursday, until a date or over a semester. */
+let RDAYS = [];
+const daysLabel = ds => { const n = ds.map(d => DOW[d].slice(0, 3)); return n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0] || ""; };
+function daysDates(from, to, t){
+  const out = [], set = RDAYS.length ? RDAYS : [dow(B.date)];
+  let x = from; if (t && x < t.from) x = t.from;
+  for (; x <= to && out.length < MAX_REPEAT; x = add(x, 1)) if (set.includes(dow(x)) && !(t && inSkip(t, x))) out.push(x);
+  return out;
+}
+function daysDraw(){
+  const v = $("#bRep").value, on = v === "days" || v.startsWith("dterm:");
+  $("#bDays").hidden = !on; if (!on) return;
+  $("#bDays").innerHTML = DOW.map((d, i) => `<button type="button" data-dw="${i}" aria-pressed="${RDAYS.includes(i)}" aria-label="${d}">${d.slice(0, 3)}</button>`).join("");
+}
 function repeatDates(){
   const v = $("#bRep").value;
+  if (v === "days"){ const u = $("#bUntil").value, out = u ? daysDates(B.date, u) : []; return out.length ? out : [B.date]; }
+  if (v.startsWith("dterm:")){ const t = terms()[+v.slice(6)], out = t ? daysDates(B.date, t.to, t) : []; return out.length ? out : [B.date]; }
   if (v === "week"){ const u = $("#bUntil").value, out = [];
     for (let x = B.date; u && x <= u && out.length < MAX_REPEAT; x = add(x, 7)) out.push(x);
     return out.length ? out : [B.date]; }
@@ -474,20 +495,24 @@ function repeatDates(){
 }
 function fillRepeat(keep){
   const sel = $("#bRep"), was = keep ? sel.value : "", day = DOW[dow(B.date)];
-  let h = '<option value="">Doesn\'t repeat</option><option value="week">Every ' + day + ' until a date</option>';
-  terms().forEach((t, i) => { if (B.date <= t.to) h += `<option value="term:${i}">Every ${day}, ${esc(t.name)} semester</option>`; });
+  let h = '<option value="">Doesn\'t repeat</option><option value="week">Every ' + day + ' until a date</option><option value="days">Pick days, until a date</option>';
+  terms().forEach((t, i) => { if (B.date <= t.to) h += `<option value="term:${i}">Every ${day}, ${esc(t.name)} semester</option><option value="dterm:${i}">Pick days, ${esc(t.name)} semester</option>`; });
   sel.innerHTML = h;
   sel.value = [...sel.options].some(o => o.value === was) ? was : "";
   const u = $("#bUntil"); u.min = add(B.date, 7);
   if (!u.value || u.value <= B.date){ const t = terms().find(t => B.date >= t.from && B.date <= t.to); u.value = t ? t.to : add(B.date, 7 * 8); }
-  $("#bUntilWrap").hidden = sel.value !== "week";
+  if (!keep || !RDAYS.length) RDAYS = [dow(B.date)];
+  $("#bUntilWrap").hidden = !["week", "days"].includes(sel.value); daysDraw();
 }
 function repeatLine(ds){
   if (ds.length < 2) return "";
-  const v = $("#bRep").value, t = v.startsWith("term:") ? terms()[+v.slice(5)] : null;
-  return " Every " + DOW[dow(ds[0])] + ", " + ds.length + " dates, " + shortDate(ds[0]) + " to " + shortDate(ds[ds.length - 1]) + (t && (t.skip || []).length ? ", skips break weeks" : "") + ".";
+  const v = $("#bRep").value, t = v.startsWith("term:") ? terms()[+v.slice(5)] : v.startsWith("dterm:") ? terms()[+v.slice(6)] : null;
+  const dd = [...new Set(ds.map(dow))].sort();
+  return " Every " + (dd.length > 1 ? daysLabel(dd) : DOW[dow(ds[0])]) + ", " + ds.length + " dates, " + shortDate(ds[0]) + " to " + shortDate(ds[ds.length - 1]) + (t && (t.skip || []).length ? ", skips break weeks" : "") + ".";
 }
-$("#bRep").addEventListener("change", () => { $("#bUntilWrap").hidden = $("#bRep").value !== "week"; B.skip = false; check(); });
+$("#bRep").addEventListener("change", () => { $("#bUntilWrap").hidden = !["week", "days"].includes($("#bRep").value); daysDraw(); B.skip = false; check(); });
+$("#bDays").addEventListener("click", e => { const b = e.target.closest("button[data-dw]"); if (!b) return; const i = +b.dataset.dw;
+  RDAYS = RDAYS.includes(i) ? (RDAYS.length > 1 ? RDAYS.filter(x => x !== i) : RDAYS) : [...RDAYS, i].sort(); daysDraw(); B.skip = false; check(); });
 $("#bUntil").addEventListener("change", () => { B.skip = false; check(); });
 
 /* ---------- who is booking: pick yourself from the roster ---------- */
@@ -541,11 +566,11 @@ function roomBtns(){
 async function openBook(room, d, m, end){
   B.room = room; B.date = d; B.start = m; B.end = end || 0; B.skip = false; $("#bRep").value = ""; $("#bUntil").value = "";
   if (!DATA_COVERS(d)) await loadFor(d);
-  roomBtns(); $("#bDate").value = d; B.me = ME ? ME.key : ""; whoDraw(); $("#bWhy").value = "";
+  roomBtns(); $("#bDate").value = d; B.me = ME ? ME.key : ""; whoDraw(); $("#bWhy").value = ""; $("#bReason").value = ""; $("#bReasonWrap").hidden = true;
   B.guests = []; guestsDraw(); $("#bGuestQ").value = ""; guestSearch();
   B.level = tier(); levelBtns();
   $("#bEnd").innerHTML = ""; fillRepeat(false); fillTimes();
-  $("#bGo").disabled = false; $("#bGo").textContent = "Book it";
+  $("#bGo").disabled = false; $("#bGo").textContent = "Book it"; check();
   $("#bookDlg").showModal();
   $("#bWhy").focus();
 }
@@ -565,11 +590,11 @@ $("#bookForm").addEventListener("submit", async ev => {
   const go = $("#bGo"); go.disabled = true; go.textContent = "Booking…"; BUSY = true;
   try{
     const dates = repeatDates();
-    const r = await api({action:"book", room:B.room, date:B.date, dates, skipTaken:!!B.skip, bump:!!B.bump, start:B.start, end:+$("#bEnd").value, purpose,
+    const r = await api({action:"book", room:B.room, date:B.date, dates, skipTaken:!!B.skip, bump:!!B.bump, reason:$("#bReason").value.trim(), start:B.start, end:+$("#bEnd").value, purpose,
       level:B.level, guests:B.guests});
     if (!r.ok && Array.isArray(r.bump) && r.bump.length){   // lower priority bookings are in the way: show them and ask
       m.innerHTML = esc(r.error) + "<ul>" + r.bump.slice(0, 6).map(x => `<li><b class="lvdot lv-${esc(x.level)}"></b>${esc(shortDate(x.date))}: ${esc(x.why)}</li>`).join("") + (r.bump.length > 6 ? `<li>and ${r.bump.length - 6} more</li>` : "") + "</ul>" + (r.bump.length > 1 ? "Their hosts get an email." : "Its host gets an email.");
-      m.classList.add("bad"); B.bump = true; go.textContent = "Bump and book"; return;
+      m.classList.add("bad"); B.bump = true; go.textContent = "Bump and book"; reasonShow(true); return;
     }
     if (!r.ok){
       const tk = Array.isArray(r.taken) ? r.taken : [];
@@ -603,6 +628,14 @@ function openInfo(html, title, del){
   $("#infoDlg").showModal(); $("#iClose").focus();
 }
 $("#iClose").addEventListener("click", () => $("#infoDlg").close());
+$("#infoFacts").addEventListener("click", async e => {
+  if (!e.target.closest("#iBump") || !INFO) return;
+  const b = INFO; let st = b.start; while (isPast(b.date, st) && st < b.end - STEP) st += STEP;
+  $("#infoDlg").close();
+  if (b.room !== S.room){ S.room = b.room; save(); draw(); }
+  await openBook(b.room, b.date, st, b.end);
+  $("#bReasonWrap").hidden = false;
+});
 async function cancelIt(btn, all, label){
   if (!btn.dataset.armed){ btn.dataset.armed = "1"; btn.textContent = "Press again to cancel"; return; }
   btn.disabled = true; btn.textContent = "Cancelling…"; BUSY = true;
@@ -620,7 +653,10 @@ function showBooking(b){
   INFO = b;
   const L = lvInfo(lv(b)), can = (b.mine || ROLE === "cadre") && (lv(b) !== "cadre" || ROLE === "cadre");
   const g = (b.guests || []).filter(k => PEOPLE[k]);
-  openInfo(`<dt>Room</dt><dd>${esc(roomName(b.room))}, Armory ${esc(b.room)}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Priority</dt><dd><b class="lvdot lv-${L.id}"></b>${esc(L.name)} (${esc(L.color)}), ${esc(L.who)}</dd><dt>Booked by</dt><dd class="person">${face(b.host || keyOf(b.name), 40, b.name)}<span>${esc(b.name)}</span></dd>${g.length ? `<dt>Attendees</dt><dd class="people">${g.map(k => `<span class="person">${face(k, 32)}<span>${esc(pName(k))}</span></span>`).join("")}</dd>` : ""}${b.series ? `<dt>Repeats</dt><dd>Every ${DOW[dow(b.date)]}</dd>` : ""}`,
+  // Bump from here (Captain Russell, 10 Dec 2026, from C/Marschang): tap a lower priority booking, then Bump this time.
+  const bumpable = ME && !b.mine && RANK[lv(b)] < RANK[tier()] && !isPast(b.date, b.end - STEP);
+  const days = b.series ? [...new Set((DATA.bookings || []).filter(x => x.series === b.series).map(x => dow(x.date)))].sort() : [];
+  openInfo(`<dt>Room</dt><dd>${esc(roomName(b.room))}, Armory ${esc(b.room)}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Priority</dt><dd><b class="lvdot lv-${L.id}"></b>${esc(L.name)} (${esc(L.color)}), ${esc(L.who)}</dd><dt>Booked by</dt><dd class="person">${face(b.host || keyOf(b.name), 40, b.name)}<span>${esc(b.name)}</span></dd>${g.length ? `<dt>Attendees</dt><dd class="people">${g.map(k => `<span class="person">${face(k, 32)}<span>${esc(pName(k))}</span></span>`).join("")}</dd>` : ""}${b.series ? `<dt>Repeats</dt><dd>Every ${days.length > 1 ? daysLabel(days) : DOW[dow(b.date)]}</dd>` : ""}${bumpable ? `<dt></dt><dd class="bumprow"><button class="btn primary small" type="button" id="iBump">Bump this time</button><small>Your ${esc(lvInfo(tier()).name)} priority outranks ${esc(L.name)}. You'll pick your times and can add a reason before anything changes.</small></dd>` : ""}`,
     esc(b.purpose) + (b.mine ? '<span class="tag">Yours</span>' : ""), can && !(b.date < todayStr()));
 }
 
