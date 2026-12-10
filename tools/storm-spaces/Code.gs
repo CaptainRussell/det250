@@ -31,7 +31,7 @@
 
    Every request is a POST with a JSON body (sent as text/plain, so no CORS preflight):
      {action:"list",   key, owner, from, to}           -> bookings and classes in [from, to]
-     {action:"mine",   key, session}                    -> your account's upcoming bookings
+     {action:"mine",   key, session}                    -> your account's upcoming bookings, and ones you are invited to
      {action:"book",   session, owner, room, date, start, end, purpose, level, guests, dates?, skipTaken?, bump?}
                          dates: a repeat (up to MAX_REPEAT days, same room and times).
                          All or nothing: if any date is taken the reply lists them
@@ -195,7 +195,7 @@ function classOn_(c, date) {
 }
 function pub_(b, owner, me) {
   return { id: b.id, room: b.room, date: b.date, start: b.start, end: b.end, name: b.name, purpose: b.purpose, series: b.series || '',
-    level: b.level || 'medium', host: b.host || '', guests: b.guests || [], mine: mine_b_(b, owner, me) };
+    level: b.level || 'medium', host: b.host || '', guests: b.guests || [], mine: mine_b_(b, owner, me), invited: !!me && (b.guests || []).indexOf(me.key) >= 0 };
 }
 /* Yours = booked by your signed-in account (Captain Russell, 10 Dec 2026: tied to the
    account, not the device). Only an old booking with no host still goes by the device. */
@@ -254,7 +254,7 @@ function list_(q, role, owner, me) {
 
 function mine_(owner, me) {
   var t = today_();
-  var list = bookings_().filter(function (b) { return b.date >= t && mine_b_(b, owner, me); });
+  var list = bookings_().filter(function (b) { return b.date >= t && (mine_b_(b, owner, me) || (me && (b.guests || []).indexOf(me.key) >= 0)); });
   list.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start; });
   return out_({ ok: true, bookings: list.map(function (b) { return pub_(b, owner, me); }) });
 }
