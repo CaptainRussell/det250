@@ -298,7 +298,7 @@ const ROSTER_OPTIONS = [
   { id: 'as300', name: 'AS 300’s', rank: 'Cadet Captains', insignia: 'insignia/cadet-captain.png',
     names: ['Helle','Bourek','Barszcz','Marschang','Ashbacker','Cooper','Coulthard','Davis','Collier','Gaul','Van Devander','Bradlee','Curtis','Davila','Humiston','Jalodia','Hader','Tu'] },
   { id: 'as200', name: 'AS 200’s, AS 250’s, and AS 500’s', rank: 'Cadets Third Class', insignia: 'insignia/cadet-third-class.png',
-    names: ['Brady','Estes','Martinez','Condon-Matzke','Bendinger','Budde','Dybvig','Hutchinson','Fennel','Hemauer','Jordan','Moreno','Hoang','McNamara','Mueller','Ramsey','Sanderson','Kasparek','Reed','Urbanowicz','Reid','Utterback','Wenthold','Schnute'] },
+    names: ['Brady','Estes','Martinez','Condon-Matzke','Bendinger','Budde','Dybvig','Fennel','Hemauer','Jordan','Moreno','McNamara','Mueller','Ramsey','Sanderson','Kasparek','Urbanowicz','Reid','Utterback','Wenthold','Schnute'] },
   { id: 'as100', name: 'AS 100’s', rank: 'Cadets Fourth Class', insignia: 'insignia/cadet-fourth-class.png',
     names: ['Aldana Castro','Andersen','Burdick','Gardner','Chandler','Dobbs','Johnson','George','Goodin','Kilker','McCarthy','Kluesner','McJannet','Nelsen','Mafnas','Phan','Miller','Peterson','Malin','Ruehle-May',"O’Toole",'Wheeler','Tidgewell','Sheldon','Sinclair','Theis'] }
 ];

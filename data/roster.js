@@ -83,10 +83,7 @@ window.D250_ROSTER = {
   "SchnuteIanW": ["Schnute","Ian","AS200",{"mi":"W."}],
   "NelsenOliverU": ["Nelsen","Oliver","AS100",{"mi":"U."}],
   "UtterbackChristopherD": ["Utterback","Christopher","AS250",{"mi":"D."}],
-  "HoangLinhY": ["Hoang","Linh","AS200",{"mi":"Y."}],
-  "ReedMaxC": ["Reed","Max","AS250",{"mi":"C."}],
   "MorenoRyanA": ["Moreno","Ryan","AS200",{"mi":"A."}],
-  "HutchinsonScottC": ["Hutchinson","Scott","AS200",{"mi":"C."}],
   "KasparekCamdenL": ["Kasparek","Camden","AS200",{"mi":"L."}],
   "RamseyKyleT": ["Ramsey","Kyle","AS200",{"mi":"T."}],
   "PetersonMadelineM": ["Peterson","Madeline","AS100",{"mi":"M."}],
@@ -163,8 +160,8 @@ window.D250_ROSTER = {
 "flights": {
   "bc-a": [],
   "bc-b": [],
-  "bcl-e": ["FennelHarperR","PeterJulia","McNamaraZacharyA","ReidElijahB","ReedMaxC","BendingerMatthewS","MartinezToddM","CondonMatzkeIsabella","CallTysonD","MorenoRyanA","JonsErickL","HemauerJulia","SandersonWyattE","SchnuteIanW"],
-  "bcl-f": ["StatesEricD","HoangLinhY","MuellerCyR","RamseyKyleT","EstesIsellaM","UtterbackChristopherD","WentholdAddisonE","BuddeCashJ","TjadenAndrewJ","KasparekCamdenL","JordanCooperS","UrbanowiczCharlesL","BradyLoraleiD","BennettLiamB"]
+  "bcl-e": ["FennelHarperR","PeterJulia","McNamaraZacharyA","ReidElijahB","BendingerMatthewS","MartinezToddM","CondonMatzkeIsabella","CallTysonD","MorenoRyanA","JonsErickL","HemauerJulia","SandersonWyattE","SchnuteIanW"],
+  "bcl-f": ["StatesEricD","MuellerCyR","RamseyKyleT","EstesIsellaM","UtterbackChristopherD","WentholdAddisonE","BuddeCashJ","TjadenAndrewJ","KasparekCamdenL","JordanCooperS","UrbanowiczCharlesL","BradyLoraleiD","BennettLiamB"]
 },
 "flightsPoc": {
   "bc-a": [],
