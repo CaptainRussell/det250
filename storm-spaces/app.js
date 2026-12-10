@@ -17,13 +17,13 @@
    Views (Captain Russell, 9 Dec 2026): Day (both rooms; rooms as rows and hours across
    on wide screens, like the ISU Library room grid; rooms as columns on phones) and Week
    (one room, Mon to Fri). 30 minute slots from 0600 to 2200. A booking can be cancelled
-   on the device that made it (a random owner secret in localStorage) or by cadre.
+   by the account that made it, on any device (Captain Russell, 10 Dec 2026), or by cadre.
    Repeat (Captain Russell, 9 Dec 2026, for weekly battle rhythm items): Doesn't repeat,
    Every week until a date, or the semester (every week on that weekday over the same
    weeks as the AFAS classes, skipping spring break; TERMS from the script, TERMS_LOCAL
    here as the fallback). One request books every date; if some are taken the page lists
    them and offers to book the open ones. A repeat shares a series id, so it can be
-   cancelled from one date on, and My bookings shows it as one row.
+   cancelled from one date on, and Upcoming Bookings shows it as one row.
    Priority (Captain Russell, 9 Dec 2026): Gray cadre reserved (cadre only; classes are
    Gray too), Purple high (WG/CC, WG/CD, WG/IG, WG/COS, WG/GMCA, A6/DT), Blue medium (POC), Green low (GMC), White
    not AFROTC. The booker picks it (it starts from who they are). A booking can bump
@@ -148,12 +148,13 @@ function localApi(q){
   const put = () => localStorage.setItem(LK, JSON.stringify(db));
   const live = db.b.filter(b => !b.x);
   const pub = b => ({id:b.id, room:b.room, date:b.date, start:b.start, end:b.end, name:b.name, purpose:b.purpose, series:b.series || "",
-    level:lv(b), host:b.host || "", guests:b.guests || [], mine:b.owner === q.owner || (!!ME && b.host === ME.key)});
+    level:lv(b), host:b.host || "", guests:b.guests || [], mine:isMine(b), invited:!!ME && (b.guests || []).includes(ME.key)});
+  function isMine(b){ return b.host ? (!!ME && b.host === ME.key) : b.owner === q.owner; }
   const role = ME ? ME.role : "cadet", t = todayStr();
   if (q.action === "setup") return {ok:true};
   if (q.action === "list") return {ok:true, role, today:t, now:nowMin(), from:q.from, to:q.to,
     bookings:live.filter(b => b.date >= q.from && b.date <= q.to).map(pub), classes:SEED, terms:TERMS_LOCAL};
-  if (q.action === "mine") return {ok:true, bookings:live.filter(b => (b.owner === q.owner || (ME && b.host === ME.key)) && b.date >= t).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start).map(pub)};
+  if (q.action === "mine") return {ok:true, bookings:live.filter(b => (isMine(b) || (ME && (b.guests || []).includes(ME.key))) && b.date >= t).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start).map(pub)};
   if (q.action === "book"){
     if (!ME) return {ok:false, profile:true, error:"Sign in with your name to book."};
     if (!q.purpose) return {ok:false, error:"Say what it's for."};
@@ -183,7 +184,7 @@ function localApi(q){
   }
   if (q.action === "cancel"){
     const b = live.find(b => b.id === q.id); if (!b) return {ok:false, gone:true, error:"That booking is already gone."};
-    if (b.owner !== q.owner && !(ME && b.host === ME.key) && role !== "cadre") return {ok:false, error:"Only the person who booked it, or cadre, can cancel it."};
+    if (!isMine(b) && role !== "cadre") return {ok:false, error:"Only the person who booked it, or cadre, can cancel it."};
     if (lv(b) === "cadre" && role !== "cadre") return {ok:false, error:"Only cadre signed in with the cadre password can change Gray (cadre) time."};
     const list = q.all && b.series ? live.filter(x => x.series === b.series && x.date >= b.date) : [b];
     list.forEach(x => { x.x = 1; }); put(); return {ok:true, cancelled:list.length};
@@ -666,16 +667,16 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowLeft") $("#prev").click(); else if (e.key === "ArrowRight") $("#next").click();
 });
 
-/* ---------- my bookings ---------- */
+/* ---------- upcoming bookings: yours, and ones you are invited to (Captain Russell, 10 Dec 2026) ---------- */
 async function mine(){
   const box = $("#mineList");
   try{
     const r = await api({action:"mine"});
     if (!r.ok){ box.innerHTML = `<p class="hint">${esc(r.error || "Couldn't load your bookings.")}</p>`; return; }
-    if (!r.bookings.length){ box.innerHTML = '<p class="hint">No upcoming bookings from this device.</p>'; return; }
+    if (!r.bookings.length){ box.innerHTML = (ME ? '<p class="hint">No upcoming bookings.</p>' : '<p class="hint">Sign in to see your bookings.</p>'); return; }
     const rows = [], seen = {};
     r.bookings.forEach(b => { if (b.series){ if (seen[b.series]){ seen[b.series].n++; seen[b.series].last = b.date; return; } seen[b.series] = Object.assign({n:1, last:b.date}, b); rows.push(seen[b.series]); } else rows.push(b); });
-    box.innerHTML = rows.map(b => `<div class="mrow"><span class="t">${b.n > 1 ? "Every " + DOW[dow(b.date)].slice(0, 3) + ", " + b.n + " dates from " + esc(shortDate(b.date)) : esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</span><span>${esc(roomName(b.room))}</span><span class="p">${esc(b.purpose)}</span><button class="btn small" type="button" data-go="${esc(b.date)}">Show</button></div>`).join("");
+    box.innerHTML = rows.map(b => `<div class="mrow"><span class="t">${b.n > 1 ? "Every " + DOW[dow(b.date)].slice(0, 3) + ", " + b.n + " dates from " + esc(shortDate(b.date)) : esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</span><span>${esc(roomName(b.room))}</span><span class="p">${esc(b.purpose)}${b.invited && !b.mine ? `<span class="tag inv">Invited by ${esc(b.name)}</span>` : ""}</span><button class="btn small" type="button" data-go="${esc(b.date)}">Show</button></div>`).join("");
   }catch(_){ box.innerHTML = '<p class="hint">Can\'t reach Storm Spaces.</p>'; }
 }
 $("#mineList").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b){ go(b.dataset.go); window.scrollTo({top:0, behavior:reduce ? "auto" : "smooth"}); } });
