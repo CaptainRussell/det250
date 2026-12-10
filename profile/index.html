@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>My Profile · Storm HQ</title>
+<link rel="icon" type="image/png" href="../shared/det250-patch-icon.png">
+<meta name="description" content="Det 250 My Profile: your photo, class and position in the 250th Cadet Wing.">
+<link rel="stylesheet" href="../shared/det250.css?v=r2">
+<link rel="stylesheet" href="../shared/instructor.css?v=r3">
+<link rel="stylesheet" href="../shared/hub-cards.css?v=r3">
+<style>
+/* My Profile (Captain Russell, 10 Dec 2026): who you are in the wing, from the one roster (data/roster.js).
+   Read only: photos and details are changed by cadre (the admin People tab or through Claude), never here. */
+:root{--tone:#2563c9}
+.wrap{max-width:var(--d250-wrap,1280px);margin:0 auto;padding:22px 16px 8px}
+.me{display:grid;grid-template-columns:220px 1fr;gap:26px;align-items:start;background:var(--d250-surface);border:1px solid var(--d250-line);border-radius:18px;padding:22px;box-shadow:var(--d250-shadow)}
+.ph{position:relative;width:220px;aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:var(--d250-surface-2);display:grid;place-items:center;box-shadow:0 0 0 3px var(--d250-surface),0 0 0 6px var(--ring,var(--d250-line-strong))}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph b{font-size:64px;color:var(--d250-soft)}
+.who h1{margin:2px 0 2px;font-size:clamp(24px,3.2vw,32px);line-height:1.15;letter-spacing:-.01em}
+.who .sub{margin:0 0 16px;color:var(--d250-soft);font-size:15.5px;font-weight:600}
+.who .sub .cls{display:inline-block;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--ring) 22%,transparent);border:1px solid var(--ring);color:var(--d250-ink);font-size:13px;font-weight:800;margin-right:6px}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.fact{background:var(--d250-page);border:1px solid var(--d250-line);border-radius:12px;padding:10px 12px;min-width:0}
+.fact .k{display:block;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--d250-soft);margin-bottom:4px}
+.fact .v{display:block;font-weight:700;line-height:1.35}
+.fact .v small{display:block;color:var(--d250-soft);font-weight:500;font-size:13px}
+.fact .ppl{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:2px}
+.fact .p{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:14px}
+.lv{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;border:1px solid rgba(255,255,255,.35)}
+.sechead{margin-top:26px}
+.note{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:22px 2px 0;color:var(--d250-soft);font-size:14px}
+.note p{margin:0;max-width:720px}
+.out{all:unset;cursor:pointer;font-weight:800;color:var(--d250-ink);border:1px solid var(--d250-line-strong);border-radius:999px;padding:7px 16px}
+.out:hover{border-color:var(--d250-gold)}
+.out:focus-visible{outline:3px solid var(--d250-gold);outline-offset:2px}
+#lock[hidden],#main[hidden]{display:none}
+@media (max-width:700px){
+  .me{grid-template-columns:1fr;justify-items:center;text-align:center;padding:18px}
+  .ph{width:min(220px,62vw)}
+  .who{width:100%}
+  .facts{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: all tools"><img src="../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>All tools</span><span class="d250-tool"><img src="../shared/card-art/profile.webp" alt="" width="24" height="24"><span>My Profile</span></span></a>
+<header class="d250-head inbar" style="--tone:#2563c9">
+  <div class="d250-head-in">
+    <span class="d250-head-icon art" aria-hidden="true"><img src="../shared/card-art/profile.webp" alt="" width="56" height="56"></span>
+    <div class="d250-head-text">
+      <p class="d250-eyebrow">Det 250 &middot; Cadet tool</p>
+      <h1>My Profile</h1>
+      <p class="d250-head-sub">Your photo, class and position in the 250th Cadet Wing.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="lock" hidden><div class="d250-lockwrap"><div class="d250-lock">
+    <img src="../shared/card-art/profile.webp" alt="">
+    <h2>My Profile</h2>
+    <p>For cadets and cadre. Sign in with your name and PIN.</p>
+    <div id="signin" style="margin-top:18px"></div>
+  </div></div></div>
+  <div id="main" hidden></div>
+</main>
+
+<footer class="d250-foot">
+  <img class="footer-patch" src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch" width="96" height="100" loading="lazy">
+  <p class="motto">Optimi In Medio Patrae</p>
+  <p class="tagline">We Are The Storm</p>
+  <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
+  <p class="source-line">Your profile comes from the one detachment roster and the current org chart. Cadre keep the photos and details.</p>
+  <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
+</footer>
+
+<script src="../data/roster.js"></script>
+<script src="../data/charts.js"></script>
+<script src="../shared/signin.js"></script>
+<script src="../shared/profile.js?v=5"></script>
+<script>
+D250SignIn.root = "../"; D250Profile.root = "../";
+(function(){
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const R = window.D250_ROSTER || {}, PEOPLE = R.people || {}, SEATS = R.seats || [];
+const LABEL = {AS100:"AS 100", AS200:"AS 200", AS250:"AS 250", AS300:"AS 300", AS400:"AS 400", AS500:"AS 500", Graybeard:"Graybeard", Cadre:"Cadre"};
+const RING = {AS100:"#7fb1ea", AS200:"#d68cc4", AS250:"#5cc8c8", AS300:"#74c77a", AS400:"#f0a35b", AS500:"#f0776b", Graybeard:"#c3cfe6", Cadre:"#9aa4b2"};
+// Peer Feedback groups (tools/peer-feedback/Code.gs)
+const GROUP = {AS300:"POC (AS 300, AS 400 and Graybeards)", AS400:"POC (AS 300, AS 400 and Graybeards)", Graybeard:"POC (AS 300, AS 400 and Graybeards)",
+  AS200:"GMC (AS 200, AS 250 and AS 500)", AS250:"GMC (AS 200, AS 250 and AS 500)", AS500:"GMC (AS 200, AS 250 and AS 500)", AS100:"AS 100"};
+// Storm Spaces booking levels (storm-spaces/app.js LEVELS)
+const LEVEL = {cadre:["Cadre","Gray","#6b7280"], high:["High","Purple","#8b5cf6"], medium:["Medium","Blue","#2f6fd6"], low:["Low","Green","#16a34a"]};
+const term = (window.D250_CHARTS && D250_CHARTS.current) || "";
+
+function seatHolder(id){ const s = SEATS.find(x => x.id === id); return s && s.poc && s.poc[0] ? s : null; }
+function person(k, rank){
+  const P = window.D250Profile, p = PEOPLE[k];
+  const nm = p ? (p[1] ? (rank ? rank + " " : "") + p[1] + " " + p[0] : "Ms. " + p[0]) : k;
+  return `<span class="p">${P.face(k, 28)}${esc(nm)}</span>`;
+}
+function draw(prof){
+  const P = window.D250Profile, key = prof.key, p = PEOPLE[key];
+  if (!p){ $("#main").innerHTML = `<p class="note">You are signed in as ${esc(prof.name)}, but you aren't on the current roster. Ask the cadre to add you.</p>`; return; }
+  const cls = p[2], cadre = cls === "Cadre";
+  const mine = SEATS.filter(s => s.poc && s.poc[0] === key);
+  const rank = mine[0] && mine[0].poc[1];
+  const name = cadre ? prof.name || P.pName(key) : (rank ? rank + " " : "") + p[1] + " " + p[0];
+  const ini = (p[1] ? p[1][0] : "") + p[0][0];
+  const facts = [];
+  if (mine.length) mine.forEach(s => {
+    facts.push(["Position", `${esc(s.des || s.title)}<small>${esc(s.title)}${R.term ? " · " + esc(R.term) : ""}</small>`]);
+    const up = s.parent && seatHolder(s.parent);
+    if (up) facts.push(["Reports to", `<span class="ppl">${person(up.poc[0], up.poc[1])}</span><small>${esc(up.des || up.title)}</small>`]);
+    const down = SEATS.filter(x => x.parent === s.id && x.poc && x.poc[0]);
+    if (down.length) facts.push(["Leads", `<span class="ppl">${down.map(x => person(x.poc[0], x.poc[1])).join("")}</span>`]);
+  });
+  else facts.push(["Position", `No wing position this semester<small>${esc(R.term || "")}</small>`]);
+  if (GROUP[cls]) facts.push(["Peer Feedback group", esc(GROUP[cls])]);
+  const lv = LEVEL[prof.tier];
+  if (lv) facts.push(["Storm Spaces bookings", `<i class="lv" style="background:${lv[2]}"></i>${esc(lv[1])} (${esc(lv[0])}) and lower`]);
+  facts.push(["Signed in", `${cadre ? "Cadre: every locked tool, including the cadre tools" : "Cadet: every cadet tool"}<small>${localStorage.getItem("d250-profile-v1") ? "This device keeps you signed in for 30 days." : "Only until you close this tab."}</small>`]);
+
+  const links = [];
+  if (mine.length && !cadre) links.push({href:`../org-chart/?term=${encodeURIComponent(term)}#${encodeURIComponent(mine[0].id)}`, art:"org-chart", tone:"#1d4ed8", name:"My seat on the org chart", blurb:"Your box, who you report to and who you lead."});
+  else links.push({href:"../org-chart/", art:"org-chart", tone:"#1d4ed8", name:"250th Cadet Wing", blurb:"Org charts by semester, and every face."});
+  links.push({href:"../storm-spaces/", art:"storm-spaces", tone:"#0f766e", name:"My room bookings", blurb:"Upcoming Bookings in Storm Spaces."});
+  links.push({href:"../odt/", art:"odt", tone:"#b45309", name:"My ODT van and room", blurb:"The ODT Tool finds you on its own."});
+  links.push({href:"../afsc/", art:"afsc", tone:"#1e40af", name:"My AFSC picks", blurb:"The Officer Classification Directory."});
+
+  $("#main").innerHTML = `<section class="me" style="--ring:${RING[cls] || ""}">
+      <div class="ph"><b>${esc(ini)}</b><img src="../whos-that-cadet/photos/${esc(key)}.jpg" alt="Your photo" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='../org-chart/photos/${esc(key)}.jpg'}else this.remove()"></div>
+      <div class="who"><h1>${esc(name)}</h1>
+        <p class="sub"><span class="cls">${esc(LABEL[cls] || cls)}</span>${mine.length ? esc(mine.map(s => s.title).join(", ")) : cadre ? "Det 250 cadre" : "250th Cadet Wing"}</p>
+        <div class="facts">${facts.map(([k, v]) => `<div class="fact"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`).join("")}</div>
+      </div></section>
+    <div class="sechead"><h2>Your tools</h2></div>
+    <div class="grid">${links.map((c, i) => `<a class="tool" href="${esc(c.href)}" style="--tone:${c.tone};--i:${i}"><span class="icon art" aria-hidden="true"><img src="../shared/card-art/${c.art}.webp" alt="" width="56" height="56"></span><span class="body"><span class="name">${esc(c.name)}</span><p class="blurb">${esc(c.blurb)}</p></span></a>`).join("")}</div>
+    <div class="note"><p>Photo, name or position out of date? The cadre keep these. Tell your chain of command and they'll update it.</p><button class="out" type="button" id="out">Sign out</button></div>`;
+  $("#out").onclick = () => { P.signOut(); location.reload(); };
+}
+function start(){
+  const P = window.D250Profile, prof = P.get();
+  if (!prof){
+    $("#lock").hidden = false; $("#main").hidden = true;
+    P.mount($("#signin"), {onDone(){ setTimeout(() => location.reload(), 250); }});
+    return;
+  }
+  $("#lock").hidden = true; $("#main").hidden = false; draw(prof);
+  // refresh from the script (a new seat or tier), quietly
+  P.check().then(p => { if (p && (p.tier !== prof.tier || p.name !== prof.name)) draw(p); });
+}
+start();
+})();
+</script>
+</body>
+</html>

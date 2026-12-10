@@ -143,7 +143,7 @@ details.job[open] .caret{transform:rotate(180deg)}
 </footer>
 
 <script src="../shared/signin.js"></script>
-<script src="../shared/profile.js?v=4"></script>
+<script src="../shared/profile.js?v=5"></script>
 <script>
 /* Admin (Nov 2026, Captain Russell): the one cadre card on the hub. It gathers every
    admin and back-end page so the hub shows a single "Admin" card to cadre instead of
@@ -210,7 +210,7 @@ const JOBS = [
     P("Add a new ODT: [Base Visit to Offutt AFB], [place], [dates]. The roster is attached (or: same cadets as [earlier ODT]). Pair rooms by our rules, set up [number] vans with [drivers], and add the attached itinerary and excusal letter. The cadet password is [password]; don't save it anywhere."),
     P("Move [cadet] to room [number] and van [number] on the [ODT name] ODT.")]},
   {art:"evaluation", tone:"#5d3f8c", name:"Evaluation Tools", freq:"Each semester", what:"Peer Feedback, Flight Staff Evaluation and the Cadre Dashboard. The back ends are Google Apps Scripts, so the assistant tells you what to paste there.", prompts:[
-    P("Open Peer Feedback for [Spring 2027], due [Fri 23 Apr 2027 1700 Central]. I've downloaded last semester's CSV. Rebuild the cadet codes and code slips, and walk me through pasting and deploying the Apps Script."),
+    P("Open Peer Feedback for [Spring 2027], due [Fri 23 Apr 2027 1700 Central]. I've downloaded last semester's CSV. Cadets sign in with their Storm HQ name and PIN, so there are no codes: walk me through any Apps Script update and clearing last semester's rows."),
     P("Update the Flight Staff Evaluation for [Spring 2027]: the cadets and evaluators are on the current org chart. The Flight Staff password is [password]."),
     P("Update the POC fiscal years on the Cadre Dashboard: [list or attached file].")]},
   {art:"storm-spaces", tone:"#0f766e", name:"Storm Spaces (room reservations)", freq:"Each semester", what:"Bookings for Armory 141 and 101. The class times nobody can book over are on the Classes tab of the Storm Spaces Google Sheet, so cadre can also edit them there.", prompts:[

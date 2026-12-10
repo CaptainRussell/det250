@@ -12,10 +12,18 @@
    After a roster change: paste the new PeerFeedback.gs, then Deploy > Manage
    deployments > Edit > Version: New version (the URL stays the same).
 
+   Sign in (Captain Russell, 10 Dec 2026): cadets sign in with their Storm HQ name and PIN. The page
+   sends the profile session; this script asks the profile script (ACCOUNTS_URL, the Storm Spaces
+   Apps Script with Accounts.gs) whose session it is, then finds the cadet's peer group from the
+   live roster (data/roster.js on the site, read every 10 minutes), so a roster change needs no
+   rebuild and there are no code slips. A build with --codes still embeds a ROSTER with personal
+   codes, and then both ways work.
+
    Endpoints
-     GET  ?action=whoami&code=XXXX-XXXX   -> who the code belongs to + the peers to rate
+     POST {action:"whoami", session}      -> who the session belongs to + the peers to rate
+     GET  ?action=whoami&code=XXXX-XXXX   -> the same for a personal code (built with --codes)
      GET  ?action=results&token=...      -> everything the Cadre page needs
-     POST {action:"peer", code, ratings:{peerKey:[lead,prof,team,comm]}, comments:{peerKey:"optional text"}}
+     POST {action:"peer", session or code, ratings:{peerKey:[lead,prof,team,comm]}, comments:{peerKey:"optional text"}}
    Late submissions (Capt Russell, 20 Nov 2026): after DUE a cadet can still submit with the same code;
    the row is marked Late in Ratings, Submissions and Log, and results carry late:true for the Cadre Dashboard.
    Set ACCEPT_LATE = false to stop taking submissions after DUE.
@@ -30,16 +38,59 @@ var NOT_RATED = [];
 var NOTE_MAX = 600;   // characters kept per optional comment
 var ACCEPT_LATE = false;   // true takes submissions after DUE and marks them Late (on 20 Nov 2026, off again 21 Nov, Capt Russell)
 
+var ACCOUNTS_URL = 'https://script.google.com/macros/s/AKfycbwkDrEohIm1xtL7oYONKSoN5p-LQaDz2IaD99OQkjFVof66edOZp4C-IJ6yvvKwKbAW5A/exec';
+var ROSTER_URL = 'https://captainrussell.github.io/det250/data/roster.js';
+var GROUP_OF = { AS300: 'poc', AS400: 'poc', Graybeard: 'poc', AS200: 'gmc', AS250: 'gmc', AS500: 'gmc', AS100: 'as100' };
+/* Everyone who rates and is rated: the built ROSTER (with codes) when there is one, otherwise the live roster. */
+function roster_() {
+  if (typeof ROSTER !== 'undefined' && ROSTER && ROSTER.length) return ROSTER;
+  var c = CacheService.getScriptCache(), hit = c.get('pf-roster');
+  if (hit) return JSON.parse(hit);
+  var t = UrlFetchApp.fetch(ROSTER_URL + '?t=' + Date.now(), { muteHttpExceptions: true }).getContentText();
+  var a = t.indexOf('{', t.indexOf('D250_ROSTER')), b = t.lastIndexOf('}');
+  var people = JSON.parse(t.slice(a, b + 1)).people || {};
+  var list = Object.keys(people).filter(function (k) { return GROUP_OF[people[k][2]]; }).map(function (k) {
+    var p = people[k]; return { key: k, name: p[1] ? p[0] + ', ' + p[1] : p[0], cls: p[2], group: GROUP_OF[p[2]] };
+  }).sort(function (x, y) { return x.name < y.name ? -1 : x.name > y.name ? 1 : 0; });
+  c.put('pf-roster', JSON.stringify(list), 600);
+  return list;
+}
+/* The cadet a Storm HQ profile session belongs to (asked of the profile script, kept 10 minutes), or null.
+   Returns {error} for a session that is no good, so the page can ask the cadet to sign in again. */
+function bySession_(tok) {
+  tok = String(tok || '');
+  if (!/^[A-Za-z]{2,40}\.\d{10,16}\.[\w-]+$/.test(tok)) return { error: 'Sign in again.', expired: true };
+  var c = CacheService.getScriptCache(), id = 'pf-s:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, tok));
+  var key = c.get(id);
+  if (!key) {
+    var r = JSON.parse(UrlFetchApp.fetch(ACCOUNTS_URL, { method: 'post', contentType: 'text/plain', payload: JSON.stringify({ action: 'me', session: tok }), muteHttpExceptions: true }).getContentText() || '{}');
+    if (!r.ok || !r.profile) return { error: r.error || 'Sign in again.', expired: !!r.expired };
+    key = r.profile.key; c.put(id, key, 600);
+  }
+  var me = byKey_(key);
+  return me || { error: 'Peer Feedback is for cadets. You are not in a peer group.' };
+}
+function who_(body) {
+  if (body.session) return bySession_(body.session);
+  return byCode_(body.code) || { error: 'That code was not found. Check it and try again.' };
+}
+function whoami_(me) {
+  var s = submittedMap_()[me.key];
+  return out_({ ok: true, me: pub_(me), group: me.group, groupLabel: GROUP_LABELS[me.group],
+    peers: peersOf_(me).map(pub_), due: DUE, closed: closed_(), acceptLate: ACCEPT_LATE,
+    submittedAt: s ? new Date(s.at).toISOString() : null, late: s ? lateAt_(s.at) : false });
+}
 function norm_(code) { return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
 function byCode_(code) {
   var c = norm_(code);
   if (c.length < 6) return null;
-  for (var i = 0; i < ROSTER.length; i++) if (norm_(ROSTER[i].code) === c) return ROSTER[i];
+  var R = roster_();
+  for (var i = 0; i < R.length; i++) if (R[i].code && norm_(R[i].code) === c) return R[i];
   return null;
 }
-function byKey_(key) { for (var i = 0; i < ROSTER.length; i++) if (ROSTER[i].key === key) return ROSTER[i]; return null; }
+function byKey_(key) { var R = roster_(); for (var i = 0; i < R.length; i++) if (R[i].key === key) return R[i]; return null; }
 function rated_(p) { return NOT_RATED.indexOf(p.key) < 0; }
-function peersOf_(me) { return ROSTER.filter(function (p) { return p.group === me.group && p.key !== me.key && rated_(p); }); }
+function peersOf_(me) { return roster_().filter(function (p) { return p.group === me.group && p.key !== me.key && rated_(p); }); }
 // Plain text only; a leading = + - @ would make the Sheet treat it as a formula.
 function note_(t) { t = String(t == null ? '' : t).replace(/\r\n?/g, '\n').trim().slice(0, NOTE_MAX); return /^[=+\-@]/.test(t) ? "'" + t : t; }
 function pub_(p) { return { key: p.key, name: p.name, cls: p.cls }; }
@@ -72,10 +123,7 @@ function doGet(e) {
     if (p.action === 'whoami') {
       var me = byCode_(p.code);
       if (!me) return out_({ ok: false, error: 'That code was not found. Check it and try again.' });
-      var s = submittedMap_()[me.key];
-      return out_({ ok: true, me: pub_(me), group: me.group, groupLabel: GROUP_LABELS[me.group],
-        peers: peersOf_(me).map(pub_), due: DUE, closed: closed_(), acceptLate: ACCEPT_LATE,
-        submittedAt: s ? new Date(s.at).toISOString() : null, late: s ? lateAt_(s.at) : false });
+      return whoami_(me);
     }
     if (p.action === 'results') {
       if (!p.token || p.token !== CADRE_TOKEN) return out_({ ok: false, error: 'Not authorized.' });
@@ -84,7 +132,7 @@ function doGet(e) {
       // [rater, peer, lead, prof, team, comm, comment]
       for (var i = 1; i < rv.length; i++) ratings.push([rv[i][0], rv[i][4]].concat(rv[i].slice(7, 7 + CATS.length).map(Number)).concat([String(rv[i][R_NOTE] || '').replace(/^'/, '')]));
       return out_({ ok: true, due: DUE, acceptLate: ACCEPT_LATE, now: new Date().toISOString(), categories: CATS, groups: GROUP_LABELS,
-        roster: ROSTER.map(function (r) { var s = subs[r.key];
+        roster: roster_().map(function (r) { var s = subs[r.key];
           return { key: r.key, name: r.name, cls: r.cls, group: r.group, rated: rated_(r), submittedAt: s ? new Date(s.at).toISOString() : null, late: s ? lateAt_(s.at) : false, times: s ? s.times : 0 }; }),
         ratings: ratings });
     }
@@ -96,9 +144,10 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
     var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (body.action === 'whoami') { var w = who_(body); return w.error ? out_({ ok: false, error: w.error, expired: !!w.expired }) : whoami_(w); }
     if (body.action !== 'peer') return out_({ ok: false, error: 'Unknown request.' });
-    var me = byCode_(body.code);
-    if (!me) return out_({ ok: false, error: 'That code was not found.' });
+    var me = who_(body);
+    if (me.error) return out_({ ok: false, error: me.error, expired: !!me.expired });
     var late = closed_();
     if (late && !ACCEPT_LATE) return out_({ ok: false, error: 'Peer Feedback closed at the suspense.' });
     if (submittedMap_()[me.key]) return out_({ ok: false, error: 'You already submitted. Each cadet submits once; see Capt Russell if something needs to change.' });
@@ -128,3 +177,8 @@ function doPost(e) {
     return out_({ ok: false, error: String(err && err.message || err) });
   } finally { try { lock.releaseLock(); } catch (_) {} }
 }
+
+/* Run once from the editor (select it, then Run) after pasting, so Google asks for the new permission:
+   "Connect to an external service" lets the script read the public roster and ask the profile script
+   whose sign-in a page sent. */
+function authorize() { roster_(); UrlFetchApp.fetch(ACCOUNTS_URL, { method: 'post', contentType: 'text/plain', payload: '{"action":"me"}', muteHttpExceptions: true }); }

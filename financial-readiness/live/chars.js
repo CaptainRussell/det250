@@ -51,12 +51,24 @@
   }
   const list = CADETS.map(([id, name]) => ({ id, name, kind: 'cadet', img: BASE + 'people/' + id + '.jpg' }));
   // Lt Col Cacic observes and doesn't play (Captain Russell, 29 Nov 2026), so he is not on the list
+  // Guests (Captain Russell, 10 Dec 2026): anyone not signed in to Storm HQ picks one of Practicum Adventure's
+  // 20 character icons (shared/arcade.js) and types their name. The six older guest ids stay known (not shown on
+  // the pick screen) so a room saved before the change still draws them.
+  const A = root.D250Arcade;
   let guestImgs = null;
-  GUESTS.forEach((g) => list.push({ id: g.id, name: g.name, kind: 'guest', spec: g }));
+  GUESTS.forEach((g) => list.push({ id: g.id, name: g.name, kind: 'guest', spec: g, old: true }));
+  if (A) A.guests().forEach((g) => list.push(g));
   const byId = {}; list.forEach((c) => { byId[c.id] = c; });
+  // A signed-in Storm HQ person who isn't in this class list still plays as themselves (roster name, org chart photo)
+  function get(id) {
+    if (byId[id]) return byId[id];
+    const m = A && A.member(id); if (!m) return undefined;
+    return (byId[id] = Object.assign(m, { extra: true }));
+  }
   function src(id) {
-    const c = byId[id]; if (!c) return '';
+    const c = get(id); if (!c) return '';
     if (c.img) return c.img;
+    if (c.av != null && A) return A.draw(c.av);
     if (!guestImgs) { guestImgs = {}; GUESTS.forEach((g, i) => { guestImgs[g.id] = draw(g, i); }); }
     return guestImgs[id];
   }
@@ -65,6 +77,6 @@
   const RANKS = [['2d Lt', 0, '2dLt', 0.4], ['1st Lt', 3000, '1stLt', 0.4], ['Capt', 6000, 'Capt', 1.069], ['Maj', 9000, 'Maj', 0.953], ['Lt Col', 12500, 'LtCol', 0.953], ['Col', 15000, 'Col', 2.0]]
     .map(([rank, at, file, ar]) => ({ rank, at, file: BASE + 'insignia/' + file + '.svg', ar }));
   const rankOf = (pts) => RANKS.filter((r) => pts >= r.at).pop();
-  const short = (id) => { const c = byId[id]; if (!c) return ''; return c.kind === 'guest' ? c.name : c.name.slice(c.name.indexOf(' ') + 1); };
-  root.FRChars = { list, get: (id) => byId[id], src, short, RANKS, rankOf, BASE };
+  const short = (id) => { const c = get(id); if (!c) return ''; return c.kind === 'guest' ? c.name : c.last || c.name.slice(c.name.indexOf(' ') + 1); };
+  root.FRChars = { list, get, src, short, RANKS, rankOf, BASE };
 })(this);
