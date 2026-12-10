@@ -32,7 +32,7 @@
     <div class="d250-head-text">
       <p class="d250-eyebrow">Det 250 &middot; Cadet tool</p>
       <h1>Evaluation Tools</h1>
-      <p class="d250-head-sub">Peer Feedback, the Flight Staff Evaluation and the Cadre Dashboard.</p>
+      <p class="d250-head-sub">Peer Feedback (with the Flight Staff Evaluation) and the Cadre Dashboard.</p>
     </div>
   </div>
 </header>
@@ -59,8 +59,9 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 // key = the sign-in key that opens the page (shared/signin.js), so its Locked pill goes away once that is open (no Unlocked pill; Captain Russell, 10 Dec 2026).
 // due = Peer Feedback's suspense (same as DUE in peer-feedback/index.html): past it, the card says Closed.
 const CARDS = [
-  {href:"../peer-feedback/", art:"peer-feedback", tone:"#be185d", name:"Peer Feedback", blurb:"Rate your peer group in four areas.", due:"2026-11-20T17:00:00-06:00"},
-  {href:"../flight-staff-eval/", art:"flight-staff-eval", tone:"#a06f00", name:"Flight Staff Evaluation", blurb:"Sq/CCs and Flt/CCs rate GMC cadets.", key:"fse", lock:"Flight Staff password"},
+  // Peer Feedback holds the Flight Staff Evaluation too (Captain Russell, 10 Dec 2026: one card for both; the
+  // Sq/CCs and Flt/CCs open it from the Peer Feedback page)
+  {href:"../peer-feedback/", art:"peer-feedback", tone:"#be185d", name:"Peer Feedback", blurb:"Peer ratings and Flight Staff evaluations.", due:"2026-11-20T17:00:00-06:00"},
   {href:"../cadre/", art:"cadre", tone:"#475569", name:"Cadre Dashboard", blurb:"Results, rankings and comments.", key:"cadre", lock:"Cadre only"}
 ];
 document.getElementById("cards").innerHTML = CARDS.map((c, i) => {

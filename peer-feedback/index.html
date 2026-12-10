@@ -17,6 +17,11 @@
 .signin{max-width:520px;margin:12px auto 0}
 .signin .panel-bd{display:flex;flex-direction:column;gap:14px}
 .signin .codelink{margin:-4px 0 0}
+/* the Flight Staff Evaluation lives under Peer Feedback (Captain Russell, 10 Dec 2026: one card for both) */
+.fselink{display:inline-block;margin-top:4px;color:var(--d250-gold);font-weight:800}
+.fsebtn{display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--d250-gold);color:var(--d250-gold);font-weight:800;font-size:13.5px;text-decoration:none}
+.fsebtn:hover{background:color-mix(in srgb,var(--d250-gold) 14%,transparent)}
+.fsebtn[hidden]{display:none}
 .signin .linkbtn{border:0;background:none;padding:2px;color:var(--d250-soft);font:inherit;font-size:13.5px;font-weight:700;text-decoration:underline;cursor:pointer}
 .signin .linkbtn:hover{color:var(--d250-ink)}
 .codebox{display:flex;gap:10px;flex-wrap:wrap}
@@ -172,6 +177,7 @@ table.rev tr:hover td{background:var(--d250-surface-2)}
           <div><b>POC</b><span class="muted">AS 300's, AS 400's and Graybeards rate every POC cadet.</span></div>
           <div><b>AS 200 / 250 / 500</b><span class="muted">Rate every AS 200, AS 250 and AS 500.</span></div>
           <div><b>AS 100</b><span class="muted">Rate every AS 100.</span></div>
+          <div class="fse"><b>Flight Staff</b><span class="muted">Sq/CCs and Flt/CCs also rate their GMC cadets in the Flight Staff Evaluation. <a class="fselink" href="../flight-staff-eval/">Open the Flight Staff Evaluation</a></span></div>
         </div>
         <p class="hint">You don't rate yourself. Go in any order: tap any name to jump to that cadet and come back later to finish. Each cadet has an optional comment box for cadre. Your ratings save on this device as you go. You can submit only once, so review before you send.</p>
       </div>
@@ -188,6 +194,7 @@ table.rev tr:hover td{background:var(--d250-surface-2)}
         <button type="button" data-view="rate" aria-pressed="true">Rate</button>
         <button type="button" data-view="review" aria-pressed="false">Review &amp; submit</button>
       </div>
+      <a class="fsebtn" id="fseBtn" href="../flight-staff-eval/" hidden>Flight Staff Evaluation</a>
       <button class="linkbtn" id="resetAll" type="button">Reset all ratings</button>
       <button class="linkbtn" id="signout" type="button">Not you? Sign out</button>
     </div>
@@ -395,7 +402,13 @@ const noteOf = k => S.comments[k] || '';
 const sig = () => JSON.stringify(ME.peers.map(p => FACTORS.map(f => rOf(p.key)[f.k] || 0)));
 function setRating(k, f, v){ (S.ratings[k] = S.ratings[k] || {})[f] = v; save(); }
 
+// Sq/CCs and Flt/CCs (and cadre) get the Flight Staff Evaluation button beside their ratings
+function isEvaluator(key){
+  const R = window.D250_ROSTER || {}, p = (R.people || {})[key];
+  return (p && p[2] === 'Cadre') || (R.seats || []).some(s => s.poc && s.poc[0] === key && /SQ\/CC|FLT\/CC/.test(s.des || ''));
+}
 function renderWho(){
+  $('#fseBtn').hidden = !isEvaluator(ME.me.key);
   $('#who').innerHTML = `${face(ME.me.name, 40)}<span>${esc(ME.me.name)}<small>${esc(CLS_LABEL(ME.me.cls))} &middot; rating ${esc(ME.groupLabel)} (${ME.peers.length} cadets)</small></span>`;
 }
 function renderProgress(){
