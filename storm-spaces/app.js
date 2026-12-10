@@ -287,7 +287,7 @@ function monthHtml(){
   h += "</div>";
   for (let w = a; w <= z; w = add(w, 7)){
     const wk = parse(w), we = parse(add(w, 6));
-    h += `<button type="button" class="mo-w${w <= t && t <= add(w, 6) ? " now" : ""}" data-week="${w}" aria-label="Open the week of ${MON[wk.getUTCMonth()]} ${wk.getUTCDate()} to ${MON[we.getUTCMonth()]} ${we.getUTCDate()}">`;
+    h += `<button type="button" class="mo-w${w <= t && t <= add(w, 6) ? " cur" : ""}" data-week="${w}" aria-label="Open the week of ${MON[wk.getUTCMonth()]} ${wk.getUTCDate()} to ${MON[we.getUTCMonth()]} ${we.getUTCDate()}">`;
     for (let k = 0; k < 7; k++){
       const d = add(w, k), its = items(S.room, d), out = parse(d).getUTCMonth() !== mon;
       h += `<span class="mo-d${out ? " out" : ""}${d === t ? " today" : ""}${d < t ? " past" : ""}"><span class="n">${parse(d).getUTCDate()}</span>`;
