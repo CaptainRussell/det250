@@ -117,7 +117,7 @@ function defaultLevel(k){
 const SKEY = "d250-spaces-v1";
 const S = (() => { try{ return JSON.parse(localStorage.getItem(SKEY)) || {}; }catch(_){ return {}; } })();
 if (!S.owner){ const a = new Uint8Array(16); crypto.getRandomValues(a); S.owner = Array.from(a, b => b.toString(16).padStart(2, "0")).join(""); }
-S.view = "week";   // always open on the Week view (Captain Russell, 9 Dec 2026)
+S.view = "month";   // always open on this month (Captain Russell, 10 Dec 2026; it opened on the week before)
 if (!ROOMS.some(r => r.id === S.room)) S.room = "141";
 if (S.me && !PEOPLE[S.me]) S.me = "";
 const save = () => { try{ localStorage.setItem(SKEY, JSON.stringify({view:S.view, room:S.room, me:S.me || "", owner:S.owner})); }catch(_){} };
