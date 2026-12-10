@@ -74,6 +74,7 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
 .signin h2{margin:10px 0 4px;font-size:21px;line-height:1.2}
 .signin p{margin:0;color:var(--soft);font-size:14px}
 .signin form{margin-top:18px;display:flex;flex-direction:column;gap:10px;text-align:left}
+.signin [hidden]{display:none!important}
 .signin label.l{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
 .signin input[type=password],.signin input.d250-pw{font:inherit;font-size:16px;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--page);color:var(--ink)}
 .signin input[type=password]:focus,.signin input.d250-pw:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 30%,transparent)}
@@ -84,6 +85,10 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
 .signin .go:hover{filter:brightness(1.08)}
 .signin .go:disabled{opacity:.7;cursor:progress}
 .signin .skip{align-self:center;margin-top:2px;color:var(--soft);font-weight:700}
+#siProfile{margin-top:18px}
+.signin .pwswap{display:block;margin:10px auto 0;font-size:12.5px;color:var(--soft);font-weight:600}
+.signin .skip{display:block;margin-left:auto;margin-right:auto}
+.whoami .pf-face{margin-right:2px}
 .signin .roles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;text-align:left}
 .signin .roles div{background:var(--surface-2);border-radius:10px;padding:9px 11px;font-size:12.5px;color:var(--soft);line-height:1.4}
 .signin .roles b{display:block;color:var(--ink);font-size:13px}
@@ -118,8 +123,11 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
 <dialog class="signin" id="signin" aria-labelledby="siTitle">
   <img src="shared/det250-patch.png" alt="AFROTC Detachment 250 patch" width="84" height="87">
   <h2 id="siTitle">Welcome to Storm HQ</h2>
-  <p>Enter the cadet or cadre password once, and the locked tools open without asking again.</p>
-  <form id="siForm" autocomplete="off">
+  <p id="siLead">Pick your name and we'll email a code to your ISU address. Your locked tools open from then on.</p>
+  <div id="siProfile"></div>
+  <button class="linkbtn skip" id="siSkip2" type="button">Skip for now</button>
+  <button class="linkbtn pwswap" id="siSwap" type="button">Use the shared password instead</button>
+  <form id="siForm" autocomplete="off" hidden>
     <label class="l" for="siPw">Cadet or cadre password</label>
     <input id="siPw" type="password" autocomplete="current-password" spellcheck="false">
     <label class="keep"><input id="siKeep" type="checkbox" checked> Keep me signed in on this device</label>
@@ -146,13 +154,15 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
 </footer>
 
 <script src="data/hub.js"></script>
+<script src="data/roster.js"></script>
 <script src="shared/signin.js"></script>
+<script src="shared/profile.js"></script>
 <script>
 /* =====================================================================
    TOOLS: the hub cards live in data/hub.js (edit them there). To add a tool,
    drop its folder in the repo and add one entry to that list.
    ===================================================================== */
-const SI = window.D250SignIn;
+const SI = window.D250SignIn, PF = window.D250Profile;
 // "admin" (Cadre only) comes first: only cadre ever see it, so it is the first thing they reach.
 // Cadre only sits last (Captain Russell, 22 Nov 2026).
 const SECTIONS = {cadets:"Cadet tools", evaluators:"Evaluator tools", instructors:"Instructor tools", admin:"Cadre only"};
@@ -201,23 +211,37 @@ document.getElementById("tools").innerHTML = Object.entries(SECTIONS).map(([key,
 }).join("");
 const who = document.getElementById("whoami");
 who.dataset.role = role;
-who.innerHTML = role === "cadet" || role === "cadre"
+const me = PF.get();
+who.innerHTML = me
+  ? `${PF.face(me.key, 26)}<span>Signed in as <b>${esc(me.name)}</b></span><button class="linkbtn" type="button" id="siOut">Sign out</button>`
+  : role === "cadet" || role === "cadre"
   ? `<span class="dot" aria-hidden="true"></span><span>Signed in as <b>${role === "cadre" ? "Cadre" : "Cadet"}</b></span><button class="linkbtn" type="button" id="siOut">Sign out</button>`
   : `<span class="dot" aria-hidden="true"></span><span>Not signed in</span><button class="linkbtn" type="button" id="siIn">Sign in</button>`;
 const out = document.getElementById("siOut"), inn = document.getElementById("siIn");
-if (out) out.addEventListener("click", () => { SI.clear(); SI.skip(); render(); });
+if (out) out.addEventListener("click", () => { PF.signOut(); SI.skip(); render(); });
 if (inn) inn.addEventListener("click", openSignIn);
 }
 
 /* ---------- sign in: cadet or cadre password, or skip ---------- */
 const dlg = document.getElementById("signin");
 function openSignIn(){
+  showForm(false);
+  PF.mount(document.getElementById("siProfile"), {onDone(){ setTimeout(() => { dlg.close(); render(); PF.shareKeys(); }, 450); }});
   document.getElementById("siErr").textContent = "";
   document.getElementById("siPw").value = "";
   document.getElementById("siKeep").checked = true;   // on by default (Captain Russell, 15 Nov 2026); untick on a shared computer
   if (!dlg.open) dlg.showModal();
-  document.getElementById("siPw").focus();
 }
+/* The old shared password box stays for the changeover (Captain Russell, 9 Dec 2026). */
+function showForm(pw){
+  document.getElementById("siForm").hidden = !pw;
+  ["siProfile", "siSkip2"].forEach(id => { document.getElementById(id).hidden = pw; });
+  document.getElementById("siSwap").textContent = pw ? "Sign in with your name instead" : "Use the shared password instead";
+  document.getElementById("siLead").textContent = pw ? "Enter the cadet or cadre password once, and the locked tools open without asking again." : "Pick your name and we'll email a code to your ISU address. Your locked tools open from then on.";
+  if (pw) document.getElementById("siPw").focus();
+}
+document.getElementById("siSwap").addEventListener("click", () => showForm(document.getElementById("siForm").hidden));
+document.getElementById("siSkip2").addEventListener("click", () => { SI.skip(); dlg.close(); render(); });
 document.getElementById("siForm").addEventListener("submit", async e => {
   e.preventDefault();
   const go = document.getElementById("siGo"), err = document.getElementById("siErr");
@@ -241,7 +265,8 @@ render();
 // for their own password when opened; the Sign in link in the header opens this box for cadre.
 // A password typed on a locked tool signs the tab in too (Captain Russell, 23 Nov 2026), so check
 // again whenever the hub is shown, including a Back that restores it from the cache.
-const refresh = () => SI.resume().then(() => SI.sync()).then(render, render);
+const refresh = () => SI.resume().then(() => SI.sync()).then(render, render)
+  .then(() => { PF.shareKeys(); if (PF.get()) PF.check().then(render, render); });
 refresh();
 window.addEventListener("pageshow", e => { if (e.persisted) refresh(); });
 </script>

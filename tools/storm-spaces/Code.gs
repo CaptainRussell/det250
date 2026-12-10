@@ -32,7 +32,7 @@
    Every request is a POST with a JSON body (sent as text/plain, so no CORS preflight):
      {action:"list",   key, owner, from, to}           -> bookings and classes in [from, to]
      {action:"mine",   key, owner}                      -> this device's upcoming bookings
-     {action:"book",   key, owner, room, date, start, end, name, purpose, dates?, skipTaken?}
+     {action:"book",   session, owner, room, date, start, end, purpose, level, guests, dates?, skipTaken?, bump?}
                          dates: a repeat (up to MAX_REPEAT days, same room and times).
                          All or nothing: if any date is taken the reply lists them
                          (taken:[{date, why}]) and nothing is saved, unless skipTaken,
@@ -61,7 +61,8 @@
    same level). The page asks first: book replies {bump:[...]} and saves nothing until
    the request comes back with bump:true. A bumped booking is cancelled with "bumped by
    <name>" in Cancelled by, its invite is taken off the calendar, and its host gets an
-   email. Only cadre may book or cancel a Gray booking, or book as a cadre member.
+   email. Only cadre may book or cancel a Gray booking. Since 9 Dec 2026 booking needs a
+   signed-in profile (Accounts.gs): you book as yourself, up to your own color.
    Rows from before priorities count as medium.
 
    Outlook invites: each booking is an event on a calendar named "Storm Spaces" that the
@@ -81,7 +82,6 @@ var AHEAD_DAYS = 240;                            // furthest ahead a booking can
 var NAME_MAX = 60, PURPOSE_MAX = 120, MAX_REPEAT = 60, MAX_GUESTS = 60;
 var LEVELS = { none: 0, low: 1, medium: 2, high: 3, cadre: 4 };
 var LEVEL_NAME = { none: 'Non-AFROTC', low: 'Low (GMC)', medium: 'Medium (POC)', high: 'High (Wing Staff)', cadre: 'Cadre reserved' };
-var CADRE_KEYS = ['CacicJohn', 'MatthewsJordan', 'RussellScott', 'OrrTy', 'TinaMs', 'CabralMatthew', 'MooreGabrielle'];
 var SITE = 'https://captainrussell.github.io/det250/storm-spaces/';
 
 // Spring 2027 classes in Armory 141 (Captain Russell, 9 Dec 2026, from the DET 250 Class
@@ -194,9 +194,9 @@ function classOn_(c, date) {
   for (var i = 0; i < c.skip.length; i++) if (date >= c.skip[i][0] && date <= c.skip[i][1]) return false;
   return true;
 }
-function pub_(b, owner) {
+function pub_(b, owner, me) {
   return { id: b.id, room: b.room, date: b.date, start: b.start, end: b.end, name: b.name, purpose: b.purpose, series: b.series || '',
-    level: b.level || 'medium', host: b.host || '', guests: b.guests || [], mine: !!owner && b.owner === owner };
+    level: b.level || 'medium', host: b.host || '', guests: b.guests || [], mine: (!!owner && b.owner === owner) || (!!me && b.host === me.key) };
 }
 
 function doGet() { return out_({ ok: true, app: 'Storm Spaces', note: 'Send a POST.' }); }
@@ -206,15 +206,21 @@ function doPost(e) {
   try { q = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (_) { return fail_('Bad request.'); }
   try {
     if (q.action === 'setup') return setup_(q);
+    // Profiles (Accounts.gs): sign in with your name and an emailed code.
+    if (q.action === 'code') return code_(q);
+    if (q.action === 'verify') return verify_(q);
+    if (q.action === 'me') return me_(q);
+    if (q.action === 'keys') return keys_(q);
     var p = props_();
     if (!p.getProperty('CADET') || !p.getProperty('CADRE')) return fail_('Storm Spaces is not set up yet. Cadre: open it signed in with the cadre password.', { setup: true });
-    var role = role_(q.key);
-    if (!role) return fail_('Sign in to Storm HQ with the cadet or cadre password.', { auth: true });
+    var me = q.session ? session_(q.session) : null;   // the signed-in profile (Accounts.gs), or null
+    var role = me ? me.role : role_(q.key);
+    if (!role) return fail_('Sign in to Storm HQ.', { auth: true });
     var owner = q.owner ? hex_('owner|' + q.owner) : '';
-    if (q.action === 'list') return list_(q, role, owner);
-    if (q.action === 'mine') return mine_(owner);
-    if (q.action === 'book') return book_(q, role, owner);
-    if (q.action === 'cancel') return cancel_(q, role, owner);
+    if (q.action === 'list') return list_(q, role, owner, me);
+    if (q.action === 'mine') return mine_(owner, me);
+    if (q.action === 'book') return book_(q, role, owner, me);
+    if (q.action === 'cancel') return cancel_(q, role, owner, me);
     return fail_('Unknown action.');
   } catch (err) {
     return fail_('Something went wrong: ' + (err && err.message || err));
@@ -231,28 +237,29 @@ function setup_(q) {
   return out_({ ok: true });
 }
 
-function list_(q, role, owner) {
+function list_(q, role, owner, me) {
   var from = isDate_(q.from) ? q.from : today_(), to = isDate_(q.to) ? q.to : from;
   if (to < from) to = from;
   if (addDays_(from, 42) < to) to = addDays_(from, 42);
-  var bookings = bookings_().filter(function (b) { return b.date >= from && b.date <= to; }).map(function (b) { return pub_(b, owner); });
+  var bookings = bookings_().filter(function (b) { return b.date >= from && b.date <= to; }).map(function (b) { return pub_(b, owner, me); });
   var cls = classes_().filter(function (c) { return c.to >= from && c.from <= to; });
   return out_({ ok: true, role: role, rooms: ROOMS, terms: TERMS, open: OPEN, close: CLOSE, step: STEP, from: from, to: to,
-    today: today_(), now: nowMins_(), bookings: bookings, classes: cls });
+    today: today_(), now: nowMins_(), bookings: bookings, classes: cls, me: me });
 }
 
-function mine_(owner) {
+function mine_(owner, me) {
   var t = today_();
-  var list = owner ? bookings_().filter(function (b) { return b.owner === owner && b.date >= t; }) : [];
+  var list = bookings_().filter(function (b) { return b.date >= t && ((owner && b.owner === owner) || (me && b.host === me.key)); });
   list.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start; });
-  return out_({ ok: true, bookings: list.map(function (b) { return pub_(b, owner); }) });
+  return out_({ ok: true, bookings: list.map(function (b) { return pub_(b, owner, me); }) });
 }
 
-function book_(q, role, owner) {
+function book_(q, role, owner, me) {
+  if (!me) return fail_('Sign in with your name to book (Sign in, top right of Storm HQ).', { profile: true });
   var room = String(q.room || ''), s = Number(q.start), e = Number(q.end);
-  var name = text_(q.name, NAME_MAX), purpose = text_(q.purpose, PURPOSE_MAX);
+  var name = text_(me.name, NAME_MAX), purpose = text_(q.purpose, PURPOSE_MAX);
   var level = LEVELS[q.level] != null ? q.level : 'medium', rank = LEVELS[level];
-  var host = /^[A-Za-z]{2,40}$/.test(q.host || '') ? q.host : '';
+  var host = me.key;   // you always book as yourself
   var guests = (Array.isArray(q.guests) ? q.guests : []).map(String)
     .filter(function (k, i, a) { return /^[A-Za-z]{2,40}$/.test(k) && k !== host && a.indexOf(k) === i; }).slice(0, MAX_GUESTS);
   var dates = (Array.isArray(q.dates) && q.dates.length ? q.dates : [q.date]).map(String)
@@ -261,11 +268,10 @@ function book_(q, role, owner) {
   if (!dates.length || !dates.every(isDate_)) return fail_('Pick a date.');
   if (dates.length > MAX_REPEAT) return fail_('A repeat can hold at most ' + MAX_REPEAT + ' dates.');
   if (!(s >= OPEN && e <= CLOSE && e > s && s % STEP === 0 && e % STEP === 0)) return fail_('Pick a start and end time between 0600 and 2200.');
-  if (!name) return fail_('Enter your name.');
   if (!purpose) return fail_('Enter what the room is for.');
   if (!owner) return fail_('Bad request.');
-  if (role !== 'cadre' && level === 'cadre') return fail_('Only cadre signed in with the cadre password can reserve Gray (cadre) time.');
-  if (role !== 'cadre' && CADRE_KEYS.indexOf(host) >= 0) return fail_('Only cadre signed in with the cadre password can book as a cadre member.');
+  // Your color can be yours or lower (Captain Russell, 9 Dec 2026): Gray cadre, Purple Wing Staff and A6/DT, Blue POC, Green GMC, White anyone.
+  if (rank > LEVELS[me.tier]) return fail_('Your highest color is ' + LEVEL_NAME[me.tier] + '. Pick that or a lower one.');
   var t = today_();
   if (dates[0] < t || (dates[0] === t && s < nowMins_() - STEP)) return fail_('That time has already passed.');
   if (dates[dates.length - 1] > addDays_(t, AHEAD_DAYS)) return fail_('Bookings open ' + AHEAD_DAYS + ' days ahead.');
@@ -315,13 +321,13 @@ function book_(q, role, owner) {
   } finally { lock.releaseLock(); }
 }
 
-function cancel_(q, role, owner) {
+function cancel_(q, role, owner, me) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return fail_('Storm Spaces is busy. Try again in a moment.');
   try {
     var b = bookings_().filter(function (x) { return x.id === String(q.id || ''); })[0];
     if (!b) return fail_('That booking is already gone.', { gone: true });
-    var by = owner && b.owner === owner ? 'owner' : role === 'cadre' ? 'cadre' : '';
+    var by = owner && b.owner === owner ? 'owner' : me && b.host === me.key ? 'host' : role === 'cadre' ? 'cadre' : '';
     if (!by) return fail_('Only the person who booked it, or cadre, can cancel it.');
     if (b.level === 'cadre' && role !== 'cadre') return fail_('Only cadre signed in with the cadre password can change Gray (cadre) time.');
     var sh = bookingsSheet_(), when = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');

@@ -105,8 +105,9 @@ const WING_SEATS = ["wgcc","wgcd","wgcos","wgig","gmca","a1","a2","a3","a4","a5"
 const WING = new Set(((window.D250_ROSTER && window.D250_ROSTER.seats) || []).filter(x => WING_SEATS.includes(x.id) && x.poc && x.poc[0]).map(x => x.poc[0]));
 const isCadre = k => !!PEOPLE[k] && PEOPLE[k][2] === "Cadre";
 function defaultLevel(k){
+  if (ME && k === ME.key) return tier();
   const c = PEOPLE[k] ? PEOPLE[k][2] : "";
-  if (c === "Cadre") return ROLE === "cadre" ? "cadre" : "high";
+  if (c === "Cadre") return "cadre";
   if (WING.has(k)) return "high";
   if (c === "AS300" || c === "AS400" || c === "Graybeard") return "medium";
   return c ? "low" : "medium";
@@ -124,6 +125,11 @@ save();
 
 let DATE = QS.get("date") && /^\d{4}-\d{2}-\d{2}$/.test(QS.get("date")) ? QS.get("date") : todayStr();
 let KEY = "", ROLE = "", CADET_KEY = "", DATA = null, TIMER = 0, BUSY = false;
+/* You (Captain Russell, 9 Dec 2026): Storm Spaces needs a profile (shared/profile.js, sign in
+   with your name and an emailed code). You book as yourself, up to your own color (tier). */
+const PF = window.D250Profile;
+let ME = null;
+const tier = () => ME && RANK[ME.tier] != null ? ME.tier : "none";
 
 async function sha(s){
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("storm-spaces|" + s));
@@ -142,16 +148,17 @@ function localApi(q){
   const put = () => localStorage.setItem(LK, JSON.stringify(db));
   const live = db.b.filter(b => !b.x);
   const pub = b => ({id:b.id, room:b.room, date:b.date, start:b.start, end:b.end, name:b.name, purpose:b.purpose, series:b.series || "",
-    level:lv(b), host:b.host || "", guests:b.guests || [], mine:b.owner === q.owner});
-  const role = QS.get("cadre") === "1" ? "cadre" : "cadet", t = todayStr();
+    level:lv(b), host:b.host || "", guests:b.guests || [], mine:b.owner === q.owner || (!!ME && b.host === ME.key)});
+  const role = ME ? ME.role : "cadet", t = todayStr();
   if (q.action === "setup") return {ok:true};
   if (q.action === "list") return {ok:true, role, today:t, now:nowMin(), from:q.from, to:q.to,
     bookings:live.filter(b => b.date >= q.from && b.date <= q.to).map(pub), classes:SEED, terms:TERMS_LOCAL};
-  if (q.action === "mine") return {ok:true, bookings:live.filter(b => b.owner === q.owner && b.date >= t).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start).map(pub)};
+  if (q.action === "mine") return {ok:true, bookings:live.filter(b => (b.owner === q.owner || (ME && b.host === ME.key)) && b.date >= t).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start).map(pub)};
   if (q.action === "book"){
-    if (!q.name || !q.purpose) return {ok:false, error:"Enter your name and what it's for."};
-    if (role !== "cadre" && q.level === "cadre") return {ok:false, error:"Only cadre signed in with the cadre password can reserve Gray (cadre) time."};
-    if (role !== "cadre" && isCadre(q.host)) return {ok:false, error:"Only cadre signed in with the cadre password can book as a cadre member."};
+    if (!ME) return {ok:false, profile:true, error:"Sign in with your name to book."};
+    if (!q.purpose) return {ok:false, error:"Say what it's for."};
+    if (RANK[q.level] > RANK[ME.tier]) return {ok:false, error:"Your highest color is " + lvInfo(ME.tier).name + ". Pick that or a lower one."};
+    q.name = ME.name; q.host = ME.key;
     const rank = RANK[q.level] != null ? RANK[q.level] : 2, bump = [];
     const dates = (q.dates && q.dates.length ? q.dates : [q.date]).slice().sort();
     if (dates[0] < t || (dates[0] === t && q.start < nowMin() - STEP)) return {ok:false, error:"That time has already passed."};
@@ -176,7 +183,7 @@ function localApi(q){
   }
   if (q.action === "cancel"){
     const b = live.find(b => b.id === q.id); if (!b) return {ok:false, gone:true, error:"That booking is already gone."};
-    if (b.owner !== q.owner && role !== "cadre") return {ok:false, error:"Only the person who booked it, or cadre, can cancel it."};
+    if (b.owner !== q.owner && !(ME && b.host === ME.key) && role !== "cadre") return {ok:false, error:"Only the person who booked it, or cadre, can cancel it."};
     if (lv(b) === "cadre" && role !== "cadre") return {ok:false, error:"Only cadre signed in with the cadre password can change Gray (cadre) time."};
     const list = q.all && b.series ? live.filter(x => x.series === b.series && x.date >= b.date) : [b];
     list.forEach(x => { x.x = 1; }); put(); return {ok:true, cancelled:list.length};
@@ -206,7 +213,7 @@ function spin(on){
   else show(false);
 }
 async function api(body, quiet){
-  body = Object.assign({key:KEY, owner:S.owner}, body);
+  body = Object.assign({key:KEY, owner:S.owner, session:ME ? ME.session : ""}, body);
   if (!quiet) spin(true);
   try{
     if (LOCAL){ await new Promise(r => setTimeout(r, 400)); return localApi(body); }
@@ -347,10 +354,12 @@ async function load(quiet){
     if (!r.ok){
       if (r.setup && ROLE === "cadre" && await setup()) return load(quiet);
       if (r.auth && ROLE === "cadre" && await setup()) return load(quiet);
+      if (r.auth && ME){ PF.signOut(); ME = null; showLock("Your sign-in has expired. Sign in again."); return; }
       live(false, r.setup ? "Not set up yet" : "Can't load");
       if (!quiet) toast(r.error || "Couldn't load the schedule.", true);
       return;
     }
+    if (r.me && ME && r.me.key === ME.key && r.me.tier !== ME.tier){ ME.tier = r.me.tier; ME.role = r.me.role; }
     if (range()[0] !== from || range()[1] !== to) return;   // the reader moved on while it loaded
     DATA = r; draw();
     const n = new Date(); live(true, "Live · updated " + hhmm(n.getHours() * 60 + n.getMinutes()));
@@ -446,15 +455,9 @@ $("#bUntil").addEventListener("change", () => { B.skip = false; check(); });
 
 /* ---------- who is booking: pick yourself from the roster ---------- */
 const ALL = Object.keys(PEOPLE).sort((a, b) => CLASS_ORDER.indexOf(PEOPLE[a][2]) - CLASS_ORDER.indexOf(PEOPLE[b][2]) || PEOPLE[a][0].localeCompare(PEOPLE[b][0]));
-const canBe = k => ROLE === "cadre" || !isCadre(k);   // only cadre can book as a cadre member
-function whoDraw(focus){
-  const box = $("#bWho");
-  if (B.me){
-    box.innerHTML = `<div class="who-pick">${face(B.me, 36)}<span class="who-txt"><b>${esc(pName(B.me))}</b><small>${esc(CLASS_LABEL[PEOPLE[B.me][2]] || "")}</small></span><button type="button" class="btn small" id="bWhoChange">Not you?</button></div>`;
-    return;
-  }
-  box.innerHTML = `<input id="bWhoQ" type="search" autocomplete="off" placeholder="Type your last name" aria-label="Find yourself on the roster" aria-controls="bWhoList"><div class="who-list" id="bWhoList" role="listbox" aria-label="Roster"></div>`;
-  whoList("", "#bWhoList", k => canBe(k)); if (focus) $("#bWhoQ").focus();
+/* You always book as yourself (your profile). */
+function whoDraw(){
+  $("#bWho").innerHTML = ME ? `<div class="who-pick">${face(ME.key, 36)}<span class="who-txt"><b>${esc(ME.name)}</b><small>${esc(CLASS_LABEL[(PEOPLE[ME.key] || [])[2]] || "")}</small></span></div>` : "";
 }
 function whoList(q, list, ok){
   q = q.trim().toLowerCase();
@@ -464,14 +467,6 @@ function whoList(q, list, ok){
     h += `<button type="button" role="option" data-k="${esc(k)}">${face(k, 28)}<span>${esc(pName(k))}</span></button>`; });
   $(list).innerHTML = h || '<p class="hint">No one on the roster matches. Check the spelling.</p>';
 }
-$("#bWho").addEventListener("input", e => { if (e.target.id === "bWhoQ") whoList(e.target.value, "#bWhoList", canBe); });
-$("#bWho").addEventListener("keydown", e => { if (e.target.id === "bWhoQ" && e.key === "Enter"){ e.preventDefault(); const f = $("#bWhoList button"); if (f) f.click(); } });
-$("#bWho").addEventListener("click", e => {
-  if (e.target.closest("#bWhoChange")){ B.me = ""; whoDraw(true); return; }
-  const o = e.target.closest("button[data-k]"); if (!o) return;
-  B.me = o.dataset.k; S.me = B.me; save(); B.guests = B.guests.filter(k => k !== B.me);
-  setLevel(defaultLevel(B.me)); whoDraw(); guestsDraw(); $("#bWhy").focus();
-});
 
 /* ---------- attendees: the same roster search, many people ---------- */
 const guestOk = k => k !== B.me && !B.guests.includes(k);
@@ -491,13 +486,13 @@ $("#bGuests").addEventListener("click", e => { const r = e.target.closest("[data
 
 /* ---------- priority picker ---------- */
 function levelBtns(){
-  $("#bLevel").innerHTML = LEVELS.filter(l => l.id !== "cadre" || ROLE === "cadre").map(l =>
+  $("#bLevel").innerHTML = LEVELS.filter(l => RANK[l.id] <= RANK[tier()]).map(l =>
     `<button type="button" class="lv-${l.id}" data-lv="${l.id}" aria-pressed="${l.id === B.level}" title="${esc(l.color + ": " + l.who)}">${esc(l.name)}</button>`).join("");
   const L = lvInfo(B.level), lower = LEVELS.filter(x => RANK[x.id] < RANK[L.id]).map(x => x.name);
   $("#bLevelNote").textContent = L.color + ": " + L.who + ". " + (lower.length ? "Can bump " + (lower.length > 1 ? lower.slice(0, -1).join(", ") + " and " + lower[lower.length - 1] : lower[0]) + "." : "Can't bump anything.");
 }
 function setLevel(id){
-  if (id === "cadre" && ROLE !== "cadre") id = "high";
+  if (RANK[id] > RANK[tier()]) id = tier();
   B.level = id; levelBtns(); if (B.date){ const st = B.start; fillTimes(); B.start = st; }
 }
 $("#bLevel").addEventListener("click", e => { const b = e.target.closest("button[data-lv]"); if (!b) return; B.skip = false; setLevel(b.dataset.lv); });
@@ -508,13 +503,13 @@ function roomBtns(){
 async function openBook(room, d, m, end){
   B.room = room; B.date = d; B.start = m; B.end = end || 0; B.skip = false; $("#bRep").value = ""; $("#bUntil").value = "";
   if (!DATA_COVERS(d)) await loadFor(d);
-  roomBtns(); $("#bDate").value = d; B.me = S.me && canBe(S.me) ? S.me : ""; whoDraw(); $("#bWhy").value = "";
+  roomBtns(); $("#bDate").value = d; B.me = ME ? ME.key : ""; whoDraw(); $("#bWhy").value = "";
   B.guests = []; guestsDraw(); $("#bGuestQ").value = ""; guestSearch();
-  B.level = B.me ? defaultLevel(B.me) : (ROLE === "cadre" ? "cadre" : "medium"); levelBtns();
+  B.level = tier(); levelBtns();
   $("#bEnd").innerHTML = ""; fillRepeat(false); fillTimes();
   $("#bGo").disabled = false; $("#bGo").textContent = "Book it";
   $("#bookDlg").showModal();
-  (B.me ? $("#bWhy") : $("#bWhoQ")).focus();
+  $("#bWhy").focus();
 }
 async function loadFor(d){   // the dialog moved to a date outside the loaded range
   try{ const r = await api({action:"list", from:d, to:d}); if (r.ok){ DATA = Object.assign({}, r, {bookings:r.bookings, classes:r.classes}); } }catch(_){}
@@ -526,14 +521,14 @@ $("#bEnd").addEventListener("change", () => { B.skip = false; check(); });
 $("#bCancel").addEventListener("click", () => { $("#bookDlg").close(); restore(); });
 $("#bookForm").addEventListener("submit", async ev => {
   ev.preventDefault();
-  const name = B.me ? pName(B.me) : "", purpose = $("#bWhy").value.trim(), m = $("#bMsg");
-  if (!name){ m.textContent = "Pick yourself from the roster."; m.classList.add("bad"); const q = $("#bWhoQ"); if (q) q.focus(); return; }
+  const purpose = $("#bWhy").value.trim(), m = $("#bMsg");
+  if (!ME){ m.textContent = "Sign in with your name to book."; m.classList.add("bad"); return; }
   if (!purpose){ m.textContent = "Say what it's for."; m.classList.add("bad"); $("#bWhy").focus(); return; }
   const go = $("#bGo"); go.disabled = true; go.textContent = "Booking…"; BUSY = true;
   try{
     const dates = repeatDates();
-    const r = await api({action:"book", room:B.room, date:B.date, dates, skipTaken:!!B.skip, bump:!!B.bump, start:B.start, end:+$("#bEnd").value, name, purpose,
-      level:B.level, host:B.me, guests:B.guests});
+    const r = await api({action:"book", room:B.room, date:B.date, dates, skipTaken:!!B.skip, bump:!!B.bump, start:B.start, end:+$("#bEnd").value, purpose,
+      level:B.level, guests:B.guests});
     if (!r.ok && Array.isArray(r.bump) && r.bump.length){   // lower priority bookings are in the way: show them and ask
       m.innerHTML = esc(r.error) + "<ul>" + r.bump.slice(0, 6).map(x => `<li><b class="lvdot lv-${esc(x.level)}"></b>${esc(shortDate(x.date))}: ${esc(x.why)}</li>`).join("") + (r.bump.length > 6 ? `<li>and ${r.bump.length - 6} more</li>` : "") + "</ul>" + (r.bump.length > 1 ? "Their hosts get an email." : "Its host gets an email.");
       m.classList.add("bad"); B.bump = true; go.textContent = "Bump and book"; return;
@@ -607,7 +602,7 @@ $("#grid").addEventListener("click", e => {
 
 /* ---------- drag to pick a time (Week view, mouse or pen; Captain Russell, 9 Dec 2026) ---------- */
 let DRAG = null, NOCLICK = false;
-function dragLevel(){ return S.me && PEOPLE[S.me] ? defaultLevel(S.me) : (ROLE === "cadre" ? "cadre" : "medium"); }
+function dragLevel(){ return tier(); }
 $("#grid").addEventListener("pointerdown", e => {
   if (e.pointerType === "touch" || e.button !== 0) return;
   const s = e.target.closest(".slot"); if (!s || s.classList.contains("past") || s.classList.contains("busy")) return;
@@ -698,30 +693,28 @@ async function keys(){
 async function openApp(){
   $("#loading").hidden = true; $("#lockwrap").hidden = true; $("#app").hidden = false;
   draw();
+  if (LOCAL && ME) ROLE = ME.role;
+  PF.shareKeys();
   // Cadre: keep the script's cadet fingerprint current (first set up, or after a cadet password change).
   if (ROLE === "cadre" && CADET_KEY && !LOCAL){ try{ const r = await api({action:"setup", cadet:CADET_KEY, cadre:KEY, old:KEY}); if (r.ok) SETUP_TRIED = true; }catch(_){} }
   load(); poll(); if ($("#mineFold").open) mine();
 }
+function showLock(msg){
+  $("#loading").hidden = true; $("#app").hidden = true; $("#lockwrap").hidden = false;
+  if (msg) $("#lockMsg").textContent = msg;
+  PF.mount($("#pfBox"), {async onDone(p){ ME = p; await keys(); openApp(); }});
+}
 async function start(){
-  if (LOCAL){ ROLE = QS.get("cadre") === "1" ? "cadre" : "cadet"; KEY = "local"; openApp(); return; }
-  if (!SPACES_URL){ $("#loading").hidden = true; $("#lockwrap").hidden = false; $("#unlock").hidden = true;
+  if (!SPACES_URL && !LOCAL){ $("#loading").hidden = true; $("#lockwrap").hidden = false; $("#pfBox").hidden = true;
     $("#lockMsg").textContent = "Storm Spaces isn't open yet. Check back soon."; return; }
   const SI = window.D250SignIn;
-  if (SI){ try{ await SI.resume(); }catch(_){} try{ await SI.sync(); }catch(_){} }
-  if (await keys()){ openApp(); return; }
-  $("#loading").hidden = true; $("#lockwrap").hidden = false; $("#pw").focus();
+  if (SI && !LOCAL){ try{ await SI.resume(); }catch(_){} try{ await SI.sync(); }catch(_){} }
+  ME = PF.get();
+  if (!ME){ showLock(); return; }
+  if (LOCAL){ ROLE = ME.role; KEY = "local"; openApp(); return; }
+  await keys(); if (!ROLE) ROLE = ME.role;
+  openApp();
+  PF.check().then(p => { if (p && ME && p.key === ME.key){ ME = p; } });
 }
-$("#unlock").addEventListener("submit", async ev => {
-  ev.preventDefault();
-  const pw = $("#pw").value, btn = $("#go"), err = $("#err"), SI = window.D250SignIn;
-  btn.disabled = true; btn.textContent = "Checking…"; err.textContent = "";
-  try{
-    const role = SI ? await SI.adopt(pw) : "";
-    if ((role === "cadre" || role === "cadet") && await keys()){ openApp(); return; }
-    err.textContent = "That password didn't work. Try again.";
-    const l = $("#lock"); l.classList.remove("shake"); void l.offsetWidth; l.classList.add("shake");
-  }catch(_){ err.textContent = "That password didn't work. Try again."; }
-  finally{ btn.disabled = false; btn.textContent = "Unlock"; }
-});
 start();
 })();
