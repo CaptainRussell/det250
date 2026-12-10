@@ -8,7 +8,7 @@
 <meta name="description" content="Storm HQ: tools built by the Det 250 Operations Flight Commander to support cadet operations at AFROTC Detachment 250, Iowa State University, plus fun classroom activities.">
 <link rel="icon" type="image/png" href="shared/det250-patch-icon.png">
 <link rel="stylesheet" href="shared/det250.css?v=r2">
-<link rel="stylesheet" href="shared/hub-cards.css?v=r2">
+<link rel="stylesheet" href="shared/hub-cards.css?v=r3">
 <style>
 :root{
   --page:#f4f4f6; --surface:#ffffff; --surface-2:#eeeef1; --ink:#1b1b1d; --soft:#55565c; --faint:#7a7b82;
@@ -44,9 +44,9 @@ a{color:inherit}
 
 /* ---------- header: one slim row, patch + "Storm HQ" (Captain Russell, 22 Nov 2026: every card on one desktop screen) ---------- */
 .hero{display:flex;align-items:center;gap:14px;padding:18px 16px 4px}
-.patch{width:52px;height:auto;flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25));animation:patchIn .8s var(--ease) both}
+.patch{width:52px;height:auto;flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}
 @keyframes patchIn{from{opacity:0;transform:translateY(6px) scale(.92) rotate(-6deg)}}
-h1{margin:0;font-size:28px;line-height:1.1;letter-spacing:-.01em;animation:up .6s var(--ease) both}
+h1{margin:0;font-size:28px;line-height:1.1;letter-spacing:-.01em}
 @keyframes up{from{opacity:0;transform:translateY(10px)}}
 
 /* ---------- tools: the card look is in shared/hub-cards.css ---------- */
@@ -59,7 +59,7 @@ section{margin-top:18px}
 :root[data-theme="dark"] .tool{--tone-ink:color-mix(in srgb,var(--tone) 55%,#fff)}
 
 /* ---------- sign in (shared/signin.js) ---------- */
-.whoami{display:flex;justify-content:flex-end;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto;font-size:13.5px;color:var(--soft);animation:up .6s var(--ease) both;animation-delay:.18s}
+.whoami{display:flex;justify-content:flex-end;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto;font-size:13.5px;color:var(--soft)}
 .whoami .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
 .whoami[data-role="cadet"] .dot{background:#3fb871}
 .whoami[data-role="cadre"] .dot{background:var(--gold)}

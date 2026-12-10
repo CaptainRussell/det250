@@ -7,7 +7,7 @@
 <title>Admin · Storm HQ</title>
 <link rel="icon" type="image/png" href="../shared/det250-patch-icon.png">
 <link rel="stylesheet" href="../shared/det250.css?v=r2">
-<link rel="stylesheet" href="../shared/instructor.css?v=r2">
+<link rel="stylesheet" href="../shared/instructor.css?v=r3">
 <style>
 :root{--ok:#1b7a44}
 :root[data-theme="dark"]{--ok:#6fd39a}
@@ -32,7 +32,7 @@ section.grp{margin-top:26px}
 .sechead h2{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--d250-soft)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .tool{position:relative;display:flex;gap:16px;align-items:flex-start;padding:18px 18px 16px;background:var(--d250-surface);border:1px solid var(--d250-line);border-radius:16px;box-shadow:var(--d250-shadow);text-decoration:none;color:var(--d250-ink);overflow:hidden;
-  transition:transform .28s var(--d250-ease),box-shadow .28s var(--d250-ease),border-color .2s;animation:rise .55s var(--d250-ease) both;animation-delay:calc(var(--i,0) * 50ms + .1s)}
+  transition:transform .28s var(--d250-ease),box-shadow .28s var(--d250-ease),border-color .2s}
 @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}}
 .tool::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(120deg,transparent 30%,color-mix(in srgb,var(--tone) 12%,transparent) 50%,transparent 70%);transform:translateX(-100%);transition:transform .7s var(--d250-ease);pointer-events:none}
 .tool:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(0,0,0,.35);border-color:var(--tone)}

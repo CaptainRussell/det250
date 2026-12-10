@@ -12,7 +12,7 @@
 <style>
 /* every category side by side, one compact row per document */
 .cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
-.col{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;scroll-margin-top:60px;animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;scroll-margin-top:60px}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 .col.flash{animation:flash 1.4s var(--ease) 1}
 @keyframes flash{30%{border-color:var(--tone);box-shadow:0 0 0 4px color-mix(in srgb,var(--tone) 35%,transparent)}}

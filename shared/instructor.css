@@ -21,7 +21,6 @@ p { margin: 0; }
 .panel {
   background: var(--d250-surface); border: 1px solid var(--d250-line); border-radius: 14px;
   box-shadow: var(--d250-shadow); min-width: 0;
-  animation: ins-rise .5s var(--d250-ease) both; animation-delay: calc(var(--i, 0) * 60ms);
 }
 .panel-hd {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
