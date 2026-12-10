@@ -167,4 +167,4 @@ function keys_(q) {
   return out_({ ok: true, cadet: !!o.ROLE_CADET });
 }
 /* Run this once from the editor (select it, then Run) to grant the new permissions before deploying. */
-function authorize() { roster_(); MailApp.getRemainingDailyQuota(); CalendarApp.getDefaultCalendar(); }
+function authorize() { roster_(); MailApp.getRemainingDailyQuota(); Session.getEffectiveUser().getEmail(); }

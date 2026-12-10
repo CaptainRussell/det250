@@ -65,15 +65,14 @@
    signed-in profile (Accounts.gs): you book as yourself, up to your own color.
    Rows from before priorities count as medium.
 
-   Outlook invites: each booking is an event on a calendar named "Storm Spaces" that the
-   script makes in the owner's Google Calendar (CAL_ID), with the host and every attendee
-   as guests, so each gets an invite email that Outlook accepts. A repeat is one weekly
-   event series. Cancelling or bumping a date takes that date off the calendar. The
+   Outlook invites: each booking is emailed to the host and every attendee with an
+   invite.ics file (ISU has Google Calendar turned off, so no calendar events are made).
+   A repeat is one weekly series. Cancelling or bumping emails a cancel.ics. The
    roster key -> email list is NOT in this file: it is a second file in the same Apps
    Script project, Emails.gs, kept private (never in the public repo), that sets
    var EMAILS = { "KingeryAlexL": "name@iastate.edu", ... }. Without it bookings still
    work, just with no invites. The first deploy after this change asks the owner to
-   allow Calendar and Gmail (send email as you) access. */
+   allow Gmail (send email as you) access. */
 
 var TZ = 'America/Chicago';
 var ROOMS = { '141': 'AFROTC Classroom', '101': 'Cadet Conference Room' };
@@ -314,7 +313,8 @@ function book_(q, role, owner, me) {
     });
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setNumberFormat('@').setValues(rows);
     SpreadsheetApp.flush();
-    bump.forEach(function (b) { try { calDrop_(b); } catch (_) {} try { bumpMail_(b, clean_(name), level); } catch (_) {} });
+    try { calDrop_(bump); } catch (_) {}
+    bump.forEach(function (b) { try { bumpMail_(b, clean_(name), level); } catch (_) {} });
     return out_({ ok: true, booked: open.length, skipped: taken, series: series, bumped: bump.length, note: note,
       invited: ev ? emails_([host].concat(guests)).length : 0,
       booking: { id: rows[0][0], room: room, date: open[0], start: s, end: e, name: clean_(name), purpose: clean_(purpose), series: series,
@@ -336,45 +336,89 @@ function cancel_(q, role, owner, me) {
     if (q.all && b.series) list = bookings_().filter(function (x) { return x.series === b.series && x.date >= b.date; });
     list.forEach(function (x) { sh.getRange(x.row, 11, 1, 2).setValues([[when, by]]); });
     SpreadsheetApp.flush();
-    list.forEach(function (x) { try { calDrop_(x); } catch (_) {} });
+    try { calDrop_(list); } catch (_) {}
     return out_({ ok: true, cancelled: list.length });
   } finally { lock.releaseLock(); }
 }
 
 
-/* ---------- Outlook invites (Google Calendar events with guests) ---------- */
+/* ---------- Outlook invites (emailed calendar files) ----------
+   ISU turns Google Calendar off for university accounts, so the script makes no calendar
+   events. Each booking is emailed to the host and attendees with an invite.ics file
+   (METHOD:REQUEST); Outlook shows it as a meeting to add. A repeat is one weekly series
+   (RRULE, skipped weeks as EXDATE). Cancelling or bumping sends a METHOD:CANCEL file with
+   the same UID (kept in the Event column), so Outlook takes those dates off. */
 function emails_(keys) {
   var map = typeof EMAILS === 'object' && EMAILS ? EMAILS : {};
   return keys.map(function (k) { return map[k]; }).filter(function (m, i, a) { return m && a.indexOf(m) === i; });
 }
-function cal_() {
-  var p = props_(), id = p.getProperty('CAL_ID'), c = id ? CalendarApp.getCalendarById(id) : null;
-  if (c) return c;
-  c = CalendarApp.createCalendar('Storm Spaces', { timeZone: TZ, color: CalendarApp.Color.TEAL });
-  p.setProperty('CAL_ID', c.getId());
-  return c;
-}
 function when_(date, m) { return Utilities.parseDate(date + ' ' + hhmm_(m), TZ, 'yyyy-MM-dd HHmm'); }
-/* One event (or one weekly series for a repeat) with the host and attendees as guests.
-   Returns the event id kept in the Event column, or '' when nobody has an email. */
+function icsT_(date, m) { return date.replace(/-/g, '') + 'T' + hhmm_(m) + '00'; }
+function icsEsc_(t) { return String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+var ICS_TZ = ['BEGIN:VTIMEZONE', 'TZID:America/Chicago',
+  'BEGIN:DAYLIGHT', 'TZOFFSETFROM:-0600', 'TZOFFSETTO:-0500', 'TZNAME:CDT', 'DTSTART:19700308T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU', 'END:DAYLIGHT',
+  'BEGIN:STANDARD', 'TZOFFSETFROM:-0500', 'TZOFFSETTO:-0600', 'TZNAME:CST', 'DTSTART:19701101T020000', 'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU', 'END:STANDARD',
+  'END:VTIMEZONE'];
+function ics_(method, events, to) {
+  var me = Session.getEffectiveUser().getEmail(), stamp = Utilities.formatDate(new Date(), 'UTC', "yyyyMMdd'T'HHmmss'Z'");
+  var L = ['BEGIN:VCALENDAR', 'PRODID:-//Storm HQ//Storm Spaces//EN', 'VERSION:2.0', 'CALSCALE:GREGORIAN', 'METHOD:' + method].concat(ICS_TZ);
+  events.forEach(function (v) {
+    L.push('BEGIN:VEVENT', 'UID:' + v.uid, 'DTSTAMP:' + stamp, 'SEQUENCE:' + (method === 'CANCEL' ? 1 : 0));
+    if (v.rid) L.push('RECURRENCE-ID;TZID=America/Chicago:' + v.rid);
+    L.push('DTSTART;TZID=America/Chicago:' + v.start, 'DTEND;TZID=America/Chicago:' + v.end);
+    if (v.rrule) L.push('RRULE:' + v.rrule);
+    (v.exdates || []).forEach(function (x) { L.push('EXDATE;TZID=America/Chicago:' + x); });
+    L.push('SUMMARY:' + icsEsc_(v.title), 'LOCATION:' + icsEsc_(v.location));
+    if (v.description) L.push('DESCRIPTION:' + icsEsc_(v.description));
+    L.push('ORGANIZER;CN=Storm Spaces:mailto:' + me);
+    to.forEach(function (m) { L.push('ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:' + m); });
+    L.push('STATUS:' + (method === 'CANCEL' ? 'CANCELLED' : 'CONFIRMED'), 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return Utilities.newBlob(L.join('\r\n') + '\r\n', 'text/calendar; charset=UTF-8; method=' + method, method === 'CANCEL' ? 'cancel.ics' : 'invite.ics');
+}
+function where_(room) { return ROOMS[room] + ', Armory ' + room + ', Iowa State University'; }
+/* Emails the invite to the host and attendees. Returns the UID kept in the Event column,
+   or '' when nobody has an email. */
 function calAdd_(o) {
   var to = emails_([o.host].concat(o.guests));
   if (!to.length) return '';
-  var cal = cal_(), title = o.purpose + ' (' + ROOMS[o.room] + ')';
-  var opt = { location: ROOMS[o.room] + ', Armory ' + o.room + ', Iowa State University', guests: to.join(','), sendInvites: true,
+  var uid = Utilities.getUuid() + '@storm-spaces', title = o.purpose + ' (' + ROOMS[o.room] + ')';
+  var first = o.dates[0], last = o.dates[o.dates.length - 1];
+  var v = { uid: uid, title: title, location: where_(o.room), start: icsT_(first, o.start), end: icsT_(first, o.end),
     description: o.purpose + '\nBooked by ' + o.name + ' in Storm Spaces (' + LEVEL_NAME[o.level] + ' priority).\n' +
       'A higher priority booking can bump this one; you will get an email if it does.\n' + SITE };
-  var first = o.dates[0], last = o.dates[o.dates.length - 1];
-  if (o.dates.length === 1) return cal.createEvent(title, when_(first, o.start), when_(first, o.end), opt).getId();
-  var rec = CalendarApp.newRecurrence().addWeeklyRule().until(when_(last, o.end));
-  var series = cal.createEventSeries(title, when_(first, o.start), when_(first, o.end), rec, opt), id = series.getId();
-  for (var d = first; d <= last; d = addDays_(d, 7)) if (o.dates.indexOf(d) < 0) dropOne_(cal, id, d, o.start, o.end);   // skipped weeks
-  return id;
+  var whenTxt = o.dates.length === 1 ? first : 'every week from ' + first + ' to ' + last + ' (' + o.dates.length + ' dates)';
+  if (o.dates.length > 1) {
+    v.rrule = 'FREQ=WEEKLY;UNTIL=' + Utilities.formatDate(when_(last, o.end), 'UTC', "yyyyMMdd'T'HHmmss'Z'");
+    v.exdates = [];
+    for (var d = first; d <= last; d = addDays_(d, 7)) if (o.dates.indexOf(d) < 0) v.exdates.push(icsT_(d, o.start));   // skipped weeks
+  }
+  MailApp.sendEmail({ to: to.join(','), subject: 'Storm Spaces: ' + title + ', ' + whenTxt + ', ' + hhmm_(o.start) + ' to ' + hhmm_(o.end),
+    body: o.name + ' booked the ' + ROOMS[o.room] + ' (Armory ' + o.room + ') for "' + o.purpose + '", ' + whenTxt + ', ' +
+      hhmm_(o.start) + ' to ' + hhmm_(o.end) + '.\n\nOpen the attached invite.ics to add it to your Outlook calendar.\n\n' + SITE +
+      '\n\nStorm Spaces, Storm HQ, AFROTC Detachment 250',
+    attachments: [ics_('REQUEST', [v], to)] });
+  return uid;
 }
-function dropOne_(cal, id, date, s, e) {
-  cal.getEvents(when_(date, s), when_(date, e)).forEach(function (ev) { if (ev.getId() === id) ev.deleteEvent(); });
+/* Takes cancelled or bumped dates off the guests' calendars: one email per invite. */
+function calDrop_(list) {
+  var by = {};
+  list.forEach(function (b) { if (b.ev && b.ev.indexOf('@storm-spaces') > 0) (by[b.ev] = by[b.ev] || []).push(b); });
+  Object.keys(by).forEach(function (uid) {
+    var rows = by[uid], b = rows[0], to = emails_([b.host].concat(b.guests));
+    if (!to.length) return;
+    var title = b.purpose + ' (' + ROOMS[b.room] + ')';
+    var ev = rows.map(function (x) {
+      return { uid: uid, rid: x.series ? icsT_(x.date, x.start) : '', title: title, location: where_(x.room), start: icsT_(x.date, x.start), end: icsT_(x.date, x.end) };
+    });
+    var dates = rows.map(function (x) { return x.date; }).join(', ');
+    MailApp.sendEmail({ to: to.join(','), subject: 'Storm Spaces cancelled: ' + title + ', ' + dates,
+      body: '"' + b.purpose + '" in the ' + ROOMS[b.room] + ' is cancelled on ' + dates + ', ' + hhmm_(b.start) + ' to ' + hhmm_(b.end) +
+        '.\n\nOpen the attached cancel.ics to take it off your Outlook calendar.\n\n' + SITE + '\n\nStorm Spaces, Storm HQ, AFROTC Detachment 250',
+      attachments: [ics_('CANCEL', ev, to)] });
+  });
 }
-function calDrop_(b) { if (b.ev) dropOne_(cal_(), b.ev, b.date, b.start, b.end); }
 function bumpMail_(b, by, level) {
   var to = emails_([b.host]);
   if (!to.length) return;
