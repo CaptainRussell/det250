@@ -285,6 +285,8 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
   .d250-bar,.toolbar .nav,.toolbar .right,details.fold,.d250-foot,.toast{display:none!important}
   .vt-h{position:static}
 }
+#grid{transition:opacity .15s}
+#grid.loading{opacity:.45;pointer-events:none}
 </style>
 <script src="../shared/pw.js" defer></script>
 </head>
@@ -406,6 +408,6 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
 <script src="../shared/signin.js"></script>
 <script src="../shared/profile.js?v=4"></script>
 <script>D250SignIn.root = "../"; D250Profile.root = "../";</script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
