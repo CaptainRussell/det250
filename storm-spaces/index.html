@@ -375,7 +375,7 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
           <input id="bGuestQ" type="search" autocomplete="off" placeholder="Type a last name to add someone" aria-labelledby="bGuestL" aria-controls="bGuestList">
           <div class="who-list" id="bGuestList" role="listbox" aria-label="Roster" hidden></div>
           <small class="hint">You and everyone here get an Outlook invite.</small></div>
-        <label class="fld" id="bReasonWrap" hidden><span class="label">Why are you bumping them? <small class="hint">optional, goes in their email</small></span><input id="bReason" maxlength="200" placeholder="e.g. Execution meeting moved to this time"></label>
+        <label class="fld" id="bReasonWrap" hidden><span class="label">Why are you bumping them? <small class="hint">required, goes in their email</small></span><input id="bReason" maxlength="200" placeholder="e.g. Execution meeting moved to this time"></label>
         <p class="msg" id="bMsg" role="alert"></p>
       </div>
       <div class="dlg-f">
@@ -411,6 +411,6 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
 <script src="../shared/signin.js"></script>
 <script src="../shared/profile.js?v=5"></script>
 <script>D250SignIn.root = "../"; D250Profile.root = "../";</script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
