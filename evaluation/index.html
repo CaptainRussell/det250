@@ -61,7 +61,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const CARDS = [
   {href:"../peer-feedback/", art:"peer-feedback", tone:"#be185d", name:"Peer Feedback", blurb:"Rate your peer group in four areas.", due:"2026-11-20T17:00:00-06:00"},
   {href:"../flight-staff-eval/", art:"flight-staff-eval", tone:"#a06f00", name:"Flight Staff Evaluation", blurb:"Sq/CCs and Flt/CCs rate GMC cadets.", key:"fse", lock:"Flight Staff password"},
-  {href:"../cadre/", art:"cadre", tone:"#475569", name:"Cadre Dashboard", blurb:"Results, rankings and comments.", key:"cadre", lock:"Cadre password"}
+  {href:"../cadre/", art:"cadre", tone:"#475569", name:"Cadre Dashboard", blurb:"Results, rankings and comments.", key:"cadre", lock:"Cadre only"}
 ];
 document.getElementById("cards").innerHTML = CARDS.map((c, i) => {
   // Closed padlock on red, open padlock on green (Captain Russell, 22 Nov 2026).
@@ -72,5 +72,6 @@ document.getElementById("cards").innerHTML = CARDS.map((c, i) => {
     <span class="body"><span class="name">${esc(c.name)}</span><p class="blurb">${esc(c.blurb)}</p>${pill}</span></a>`;
 }).join("");
 </script>
+<script src="../shared/profile.js?v=2" defer></script>
 </body>
 </html>

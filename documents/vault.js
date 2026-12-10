@@ -33,7 +33,7 @@
     if(!box) return;
     box.scrollIntoView({block:"center", behavior: reduce ? "auto" : "smooth"});
     box.classList.remove("glow"); void box.offsetWidth; box.classList.add("glow");
-    const pw = box.querySelector("input"); if(pw) setTimeout(() => pw.focus({preventScroll:true}), reduce ? 0 : 300);
+    const pw = box.querySelector(".signin"); if(pw) setTimeout(() => pw.focus({preventScroll:true}), reduce ? 0 : 300);
   };
   api.mount = async function(el, opts){
     opts = opts || {};
@@ -42,7 +42,8 @@
     box = el;
     box.classList.add("vault");
     box.innerHTML = `<span class="vi">${LOCK}</span><span class="vt">${what} are locked</span>
-      <form autocomplete="off"><label class="sr" for="vaultPw">Cadet or cadre password</label><input id="vaultPw" type="password" placeholder="Cadet or cadre password" required autocomplete="current-password"><button class="go" type="submit">Unlock</button></form>
+      <form autocomplete="off" hidden><label class="sr" for="vaultPw">Cadet or cadre password</label><input id="vaultPw" type="password" placeholder="Cadet or cadre password" required autocomplete="current-password"><button class="go" type="submit">Unlock</button></form>
+      <button class="go signin" type="button">Sign in to unlock</button>
       <button class="relock" type="button">Lock again</button>
       <p class="err" role="alert"></p>`;
     const form = box.querySelector("form"), pw = box.querySelector("input"), go = box.querySelector(".go"), err = box.querySelector(".err");
@@ -61,6 +62,14 @@
         err.textContent = "That password didn't work.";
         box.classList.remove("shake", "glow"); void box.offsetWidth; box.classList.add("shake"); pw.select();
       } finally { go.disabled = false; go.textContent = "Unlock"; }
+    });
+    // Since 10 Dec 2026 (Captain Russell) the name and PIN sign-in opens these, not a password box
+    box.querySelector(".signin").addEventListener("click", () => {
+      if (window.D250Profile) window.D250Profile.prompt({need:"cadet", title:what}).then(async () => {
+        let saved = null; try { saved = sessionStorage.getItem(KEY); } catch(_){}
+        if (saved && V){ try { await check(saved); set(true, true); return; } catch(_){} }
+        location.reload();
+      });
     });
     box.querySelector(".relock").addEventListener("click", () => { try { sessionStorage.removeItem(KEY); } catch(_){} set(false, false); });
     try {

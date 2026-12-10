@@ -334,8 +334,8 @@ input[type="password"],input.d250-pw,input[type="search"]{font:inherit}
     <div class="lock d250-lock" id="lock">
       <img src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch">
       <h2>ODT Tool</h2>
-      <p id="lockMsg">Cadets and cadre. Enter the cadet or cadre password.</p>
-      <form id="unlock" autocomplete="off">
+      <p id="lockMsg">Cadets and cadre. Sign in with your name and your 4 digit PIN.</p>
+      <form id="unlock" autocomplete="off" data-pf-gate="cadet">
         <label class="label" for="pw">Cadet or cadre password</label>
         <input id="pw" type="password" required autocomplete="current-password">
         <div class="err" id="err" role="alert"></div>
@@ -369,6 +369,7 @@ input[type="password"],input.d250-pw,input[type="search"]{font:inherit}
 <script src="../data/roster.js"></script>
 <script src="../documents/vendor/pdfjs/pdf.min.js" defer></script>
 <script src="../shared/signin.js"></script>
+<script src="../shared/profile.js?v=2"></script>
 <script>D250SignIn.root = "../";</script>
 <script src="app.js"></script>
 </body>

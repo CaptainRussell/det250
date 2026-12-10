@@ -113,8 +113,8 @@ details.job[open] .caret{transform:rotate(180deg)}
     <div class="lock d250-lock" id="lock">
       <img src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch">
       <h2>Admin</h2>
-      <p>Cadre only. Enter the cadre password.</p>
-      <form id="f" autocomplete="off">
+      <p>Cadre only. Sign in with your name and your 4 digit PIN.</p>
+      <form id="f" autocomplete="off" data-pf-gate="cadre">
         <label class="label" for="pw">Cadre password</label>
         <input id="pw" type="password" required autocomplete="current-password">
         <div class="err" id="err" role="alert"></div>
@@ -143,6 +143,7 @@ details.job[open] .caret{transform:rotate(180deg)}
 </footer>
 
 <script src="../shared/signin.js"></script>
+<script src="../shared/profile.js?v=2"></script>
 <script>
 /* Admin (Nov 2026, Captain Russell): the one cadre card on the hub. It gathers every
    admin and back-end page so the hub shows a single "Admin" card to cadre instead of
