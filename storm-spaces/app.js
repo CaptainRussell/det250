@@ -19,7 +19,7 @@
    (one room, Mon to Fri). 30 minute slots from 0600 to 2200. A booking can be cancelled
    by the account that made it, on any device (Captain Russell, 10 Dec 2026), or by cadre.
    Repeat (Captain Russell, 9 Dec 2026, for weekly battle rhythm items): Doesn't repeat,
-   Every week until a date, or Pick days until a date. No semester options (Captain
+   or Pick days until a date (one day picked = every week; Captain Russell, 10 Dec 2026). No semester options (Captain
    Russell, 10 Dec 2026: confusing, and one more thing to update each semester). One request books every date; if some are taken the page lists
    them and offers to book the open ones. A repeat shares a series id, so it can be
    cancelled from one date on, and Upcoming Bookings shows it as one row.
@@ -478,27 +478,24 @@ function daysDraw(){
 function repeatDates(){
   const v = $("#bRep").value;
   if (v === "days"){ const u = $("#bUntil").value, out = u ? daysDates(B.date, u) : []; return out.length ? out : [B.date]; }
-  if (v === "week"){ const u = $("#bUntil").value, out = [];
-    for (let x = B.date; u && x <= u && out.length < MAX_REPEAT; x = add(x, 7)) out.push(x);
-    return out.length ? out : [B.date]; }
   return [B.date];
 }
 function fillRepeat(keep){
-  const sel = $("#bRep"), was = keep ? sel.value : "", day = DOW[dow(B.date)];
-  let h = '<option value="">Doesn\'t repeat</option><option value="week">Every ' + day + ' until a date</option><option value="days">Pick days, until a date</option>';
+  const sel = $("#bRep"), was = keep ? sel.value : "";
+  let h = '<option value="">Doesn\'t repeat</option><option value="days">Pick days, until a date</option>';
   sel.innerHTML = h;
   sel.value = [...sel.options].some(o => o.value === was) ? was : "";
   const u = $("#bUntil"); u.min = add(B.date, 7);
   if (!u.value || u.value <= B.date)u.value = add(B.date, 7 * 8);
   if (!keep || !RDAYS.length) RDAYS = [dow(B.date)];
-  $("#bUntilWrap").hidden = !["week", "days"].includes(sel.value); daysDraw();
+  $("#bUntilWrap").hidden = sel.value !== "days"; daysDraw();
 }
 function repeatLine(ds){
   if (ds.length < 2) return "";
   const dd = [...new Set(ds.map(dow))].sort();
   return " Every " + (dd.length > 1 ? daysLabel(dd) : DOW[dow(ds[0])]) + ", " + ds.length + " dates, " + shortDate(ds[0]) + " to " + shortDate(ds[ds.length - 1]) + ".";
 }
-$("#bRep").addEventListener("change", () => { $("#bUntilWrap").hidden = !["week", "days"].includes($("#bRep").value); daysDraw(); B.skip = false; check(); });
+$("#bRep").addEventListener("change", () => { $("#bUntilWrap").hidden = $("#bRep").value !== "days"; daysDraw(); B.skip = false; check(); });
 $("#bDays").addEventListener("click", e => { const b = e.target.closest("button[data-dw]"); if (!b) return; const i = +b.dataset.dw;
   RDAYS = RDAYS.includes(i) ? (RDAYS.length > 1 ? RDAYS.filter(x => x !== i) : RDAYS) : [...RDAYS, i].sort(); daysDraw(); B.skip = false; check(); });
 $("#bUntil").addEventListener("change", () => { B.skip = false; check(); });
