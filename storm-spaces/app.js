@@ -233,7 +233,7 @@ function items(room, d){
   if (!DATA) return [];
   const out = [];
   (DATA.classes || []).forEach(c => { if (c.room === room && classOn(c, d)) out.push({kind:"cls", start:c.start, end:c.end, title:c.title, c}); });
-  (DATA.bookings || []).forEach(b => { if (b.room === room && b.date === d) out.push({kind:"book", start:b.start, end:b.end, title:b.purpose, b}); });
+  (DAYS.get(d) || []).forEach(b => { if (b.room === room) out.push({kind:"book", start:b.start, end:b.end, title:b.purpose, b}); });
   return out.sort((a, b) => a.start - b.start);
 }
 const isPast = (d, m) => { const t = todayStr(); return d < t || (d === t && m + STEP <= nowMin()); };
@@ -246,9 +246,42 @@ const bumps = (room, d, s, e, lvl) => items(room, d).filter(i => i.kind === "boo
 /* ---------- range on screen ---------- */
 /* Week = Sunday to Saturday. Month = the Sundays to Saturdays that cover the month
    (5 or 6 weeks, at most 42 days, the most one list call returns). */
-function range(){
-  if (S.view === "month"){ const a = sunday(monthStart(DATE)), e = add(addMonths(DATE, 1), -1); return [a, add(sunday(e), 6)]; }
-  const m = sunday(DATE); return [m, add(m, 6)];
+function rangeFor(view, date){
+  if (view === "month"){ const a = sunday(monthStart(date)), e = add(addMonths(date, 1), -1); return [a, add(sunday(e), 6)]; }
+  const m = sunday(date); return [m, add(m, 6)];
+}
+const range = () => rangeFor(S.view, DATE);
+
+/* ---------- what this tab already knows (Captain Russell, 10 Dec 2026: moving week to week
+   should feel instant, not like a reload). Every list answer is kept by day, so a week or
+   month already seen draws at once and refreshes quietly behind it, and the next and previous
+   week or month are fetched in the background so the arrows rarely wait at all. ---------- */
+const DAYS = new Map();   // date -> bookings that day (only days a list answer covered)
+let META = null;          // the last list answer: classes, terms, role, today
+function eachDay(a, b, f){ for (let d = a; d <= b; d = add(d, 1)) f(d); }
+function absorb(r, a, b){
+  eachDay(a, b, d => DAYS.set(d, []));
+  (r.bookings || []).forEach(x => { if (x.date >= a && x.date <= b) DAYS.get(x.date).push(x); });
+  META = r;
+}
+function covered(a, b){ let ok = true; eachDay(a, b, d => { if (!DAYS.has(d)) ok = false; }); return ok; }
+function rebuild(){   // DATA = what the grid draws for the range on screen
+  const [a, b] = range(), bk = [];
+  eachDay(a, b, d => { (DAYS.get(d) || []).forEach(x => bk.push(x)); });
+  DATA = META ? Object.assign({}, META, {from:a, to:b, bookings:bk}) : null;
+}
+let PREF = false;
+async function prefetch(){   // the next and previous week or month, quietly, one at a time
+  if (PREF) return; PREF = true;
+  try{
+    for (const n of [1, -1]){
+      const [a, b] = rangeFor(S.view, step(n));
+      if (covered(a, b)) continue;
+      const r = await api({action:"list", from:a, to:b}, true);
+      if (!r || !r.ok) break;
+      absorb(r, a, b);
+    }
+  }catch(_){} finally{ PREF = false; }
 }
 function days(){ const [a] = range(); return [0,1,2,3,4,5,6].map(i => add(a, i)); }
 
@@ -356,15 +389,18 @@ async function load(quiet){
       if (r.setup && ROLE === "cadre" && await setup()) return load(quiet);
       if (r.auth && ROLE === "cadre" && await setup()) return load(quiet);
       if (r.auth && ME){ PF.signOut(); ME = null; showLock("Your sign-in has expired. Sign in again."); return; }
+      $("#grid").classList.remove("loading");
       live(false, r.setup ? "Not set up yet" : "Can't load");
       if (!quiet) toast(r.error || "Couldn't load the schedule.", true);
       return;
     }
     if (r.me && ME && r.me.key === ME.key && r.me.tier !== ME.tier){ ME.tier = r.me.tier; ME.role = r.me.role; }
-    if (range()[0] !== from || range()[1] !== to) return;   // the reader moved on while it loaded
-    DATA = r; draw();
+    absorb(r, from, to);
+    if (range()[0] !== from || range()[1] !== to) return;   // the reader moved on while it loaded (kept for later)
+    rebuild(); $("#grid").classList.remove("loading"); draw();
+    prefetch();
     const n = new Date(); live(true, "Live · updated " + hhmm(n.getHours() * 60 + n.getMinutes()));
-  }catch(_){ live(false, "Can't reach Storm Spaces. Retrying."); }
+  }catch(_){ $("#grid").classList.remove("loading"); live(false, "Can't reach Storm Spaces. Retrying."); }
 }
 function poll(){ clearInterval(TIMER); TIMER = setInterval(() => { if (!document.hidden && !BUSY) load(true); }, POLL); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && KEY) load(true); });
@@ -407,7 +443,7 @@ function fillEnd(){
   en.value = String(want);
   check();
 }
-const DATA_COVERS = d => !!DATA && d >= DATA.from && d <= DATA.to;
+const DATA_COVERS = d => !!META && DAYS.has(d);
 function check(){
   const m = $("#bMsg"); m.classList.remove("bad"); m.textContent = "";
   const s = B.start, e = +$("#bEnd").value;
@@ -514,7 +550,7 @@ async function openBook(room, d, m, end){
   $("#bWhy").focus();
 }
 async function loadFor(d){   // the dialog moved to a date outside the loaded range
-  try{ const r = await api({action:"list", from:d, to:d}); if (r.ok){ DATA = Object.assign({}, r, {bookings:r.bookings, classes:r.classes}); } }catch(_){}
+  try{ const r = await api({action:"list", from:d, to:d}); if (r.ok){ absorb(r, d, d); rebuild(); } }catch(_){}
 }
 $("#bRoom").addEventListener("click", e => { const b = e.target.closest("button[data-room]"); if (!b) return; B.room = b.dataset.room; B.skip = false; roomBtns(); fillTimes(); });
 $("#bDate").addEventListener("change", async e => { if (!/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) return; B.date = e.target.value; B.skip = false; if (!DATA_COVERS(B.date)) await loadFor(B.date); fillRepeat(true); fillTimes(); });
@@ -552,11 +588,11 @@ $("#bookForm").addEventListener("submit", async ev => {
     else toast("Booked: " + roomName(B.room) + ", " + shortDate(B.date) + ", " + hhmm(r.booking.start) + " to " + hhmm(r.booking.end) + "." + extra);
     if (!(B.date >= range()[0] && B.date <= range()[1])){ DATE = B.date; }
     if (B.room !== S.room){ S.room = B.room; save(); }
-    await load(true); mine();
+    DAYS.clear(); await load(true); mine();
   }catch(_){ m.textContent = "Can't reach Storm Spaces. Check your connection and try again."; m.classList.add("bad"); }
   finally{ go.disabled = false; if (!B.skip && !B.bump) go.textContent = "Book it"; BUSY = false; }
 });
-function restore(){ if (DATA && (DATA.from !== range()[0] || DATA.to !== range()[1])) load(true); }
+function restore(){ rebuild(); if (!covered(...range())) load(true); }
 
 /* ---------- details dialog ---------- */
 let INFO = null;
@@ -574,7 +610,7 @@ async function cancelIt(btn, all, label){
   try{
     const r = await api({action:"cancel", id:INFO.id, all});
     if (!r.ok && !r.gone){ $("#iMsg").textContent = r.error || "That didn't work."; $("#iMsg").classList.add("bad"); undo(); return; }
-    $("#infoDlg").close(); toast(r.cancelled > 1 ? r.cancelled + " dates cancelled" : "Booking cancelled"); await load(true); mine();
+    $("#infoDlg").close(); toast(r.cancelled > 1 ? r.cancelled + " dates cancelled" : "Booking cancelled"); DAYS.clear(); await load(true); mine();
   }catch(_){ $("#iMsg").textContent = "Can't reach Storm Spaces. Try again."; $("#iMsg").classList.add("bad"); undo(); }
   finally{ BUSY = false; }
 }
@@ -641,7 +677,12 @@ document.addEventListener("pointerup", () => dragEnd(true));
 document.addEventListener("pointercancel", () => dragEnd(false));
 
 /* ---------- toolbar ---------- */
-function go(d){ DATE = d; DATA = null; draw(); load(); }
+function go(d){   // a range already seen draws at once and refreshes quietly; a new one dims until it loads
+  DATE = d; rebuild();
+  const known = covered(...range());
+  $("#grid").classList.toggle("loading", !known);
+  draw(); load(known);
+}
 const step = n => S.view === "month" ? addMonths(DATE, n) : add(DATE, 7 * n);
 $("#prev").addEventListener("click", () => go(step(-1)));
 $("#next").addEventListener("click", () => go(step(1)));

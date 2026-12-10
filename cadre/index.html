@@ -140,6 +140,14 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 @media (max-width:560px){.cb{grid-template-columns:96px minmax(0,1fr) 36px}.topbar{flex-direction:column;align-items:stretch}.seg{justify-content:stretch}.seg button{flex:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{.d250-bar,.topbar,.filters,.cc-tools,.chk{display:none!important}}
+/* loading ring, the same as Storm Spaces' (Captain Russell, 10 Dec 2026: show the results are loading, not a blank page) */
+.spinner{position:fixed;inset:0;display:block;pointer-events:none;z-index:60}
+.spinner[hidden]{display:none}
+.spinner span,.loadnote .ring{position:absolute;left:50%;top:50%;margin:-32px 0 0 -32px;width:64px;height:64px;border-radius:50%;border:6px solid rgba(255,255,255,.18);border-top-color:var(--d250-pick,#f1be48);background:rgba(22,22,26,.55);box-shadow:0 10px 30px rgba(0,0,0,.4);animation:sspin .8s linear infinite}
+@keyframes sspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner span{animation-duration:2.4s}}
+.loadnote{min-height:50vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--d250-soft);font-weight:700}
+.loadnote .ring{position:static;margin:0;display:block}
 </style>
 <style>html.d250-auto #lockwrap{visibility:hidden}</style>
 <script>/* Signed in this tab: keep the password screen hidden while the saved password is tried, so it does not flash. */
@@ -183,6 +191,7 @@ try{ if (sessionStorage.getItem("d250-cadre-pass")) document.documentElement.cla
 </main>
 
 <dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<div class="spinner" id="spinner" role="status" aria-label="Loading" hidden><span></span></div>
 <div class="toast" id="toast" role="status" aria-live="polite" style="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);opacity:0;background:var(--d250-ink);color:var(--d250-page);padding:10px 16px;border-radius:10px;font-weight:700;transition:opacity .3s;pointer-events:none;z-index:60"></div>
 
 <footer class="d250-foot">
@@ -289,7 +298,8 @@ $('#f').addEventListener('submit', async e => {
   }finally{ go.disabled = false; go.textContent = 'Unlock'; }
 });
 async function unlock(pw){
-  CFG = await openVault(pw);
+  $('#spinner').hidden = false;
+  try{ CFG = await openVault(pw); }catch(e){ $('#spinner').hidden = true; throw e; }
   try{ sessionStorage.setItem(PASS_KEY, pw); }catch(_){}
   $('#lockwrap').hidden = true; $('#app').hidden = false;
   refresh();
@@ -306,11 +316,14 @@ async function getJSON(url, opts){
 }
 async function refresh(){
   const btn = $('#refresh'); btn.disabled = true; $('#upd').textContent = 'Loading…';
+  const sp = $('#spinner'), first = !PEER && !FSE && !$('#tAll').innerHTML.trim();
+  if(first) $('#tAll').innerHTML = '<div class="loadnote" role="status"><span class="ring" aria-hidden="true"></span>Loading results…</div>';
+  sp.hidden = first;
   await Promise.all([
     CFG.peer && CFG.peer.url ? getJSON(CFG.peer.url + '?action=results&token=' + encodeURIComponent(CFG.peer.token)).then(d => { PEER = model(d); PEER_ERR = ''; }).catch(e => PEER_ERR = e.message) : (PEER_ERR = 'not connected', null),
     CFG.fse && CFG.fse.url ? getJSON(CFG.fse.url, {method:'POST', body:JSON.stringify({action:'list', key:CFG.fse.key})}).then(d => { FSE = d.entries || []; FSE_ERR = ''; }).catch(e => FSE_ERR = e.message) : (FSE_ERR = 'not connected', null)
   ]);
-  btn.disabled = false;
+  btn.disabled = false; sp.hidden = true;
   $('#upd').textContent = 'Updated ' + new Date().toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
   render();
 }
