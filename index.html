@@ -123,7 +123,7 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
 <dialog class="signin" id="signin" aria-labelledby="siTitle">
   <img src="shared/det250-patch.png" alt="AFROTC Detachment 250 patch" width="84" height="87">
   <h2 id="siTitle">Welcome to Storm HQ</h2>
-  <p id="siLead">Pick your name and we'll email a code to your ISU address. Your locked tools open from then on.</p>
+  <p id="siLead">Pick your name and type your 6 digit PIN. Your locked tools open from then on.</p>
   <div id="siProfile"></div>
   <button class="linkbtn skip" id="siSkip2" type="button">Skip for now</button>
   <button class="linkbtn pwswap" id="siSwap" type="button">Use the shared password instead</button>
@@ -237,7 +237,7 @@ function showForm(pw){
   document.getElementById("siForm").hidden = !pw;
   ["siProfile", "siSkip2"].forEach(id => { document.getElementById(id).hidden = pw; });
   document.getElementById("siSwap").textContent = pw ? "Sign in with your name instead" : "Use the shared password instead";
-  document.getElementById("siLead").textContent = pw ? "Enter the cadet or cadre password once, and the locked tools open without asking again." : "Pick your name and we'll email a code to your ISU address. Your locked tools open from then on.";
+  document.getElementById("siLead").textContent = pw ? "Enter the cadet or cadre password once, and the locked tools open without asking again." : "Pick your name and type your 6 digit PIN. Your locked tools open from then on.";
   if (pw) document.getElementById("siPw").focus();
 }
 document.getElementById("siSwap").addEventListener("click", () => showForm(document.getElementById("siForm").hidden));

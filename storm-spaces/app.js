@@ -126,7 +126,7 @@ save();
 let DATE = QS.get("date") && /^\d{4}-\d{2}-\d{2}$/.test(QS.get("date")) ? QS.get("date") : todayStr();
 let KEY = "", ROLE = "", CADET_KEY = "", DATA = null, TIMER = 0, BUSY = false;
 /* You (Captain Russell, 9 Dec 2026): Storm Spaces needs a profile (shared/profile.js, sign in
-   with your name and an emailed code). You book as yourself, up to your own color (tier). */
+   with your name and PIN). You book as yourself, up to your own color (tier). */
 const PF = window.D250Profile;
 let ME = null;
 const tier = () => ME && RANK[ME.tier] != null ? ME.tier : "none";

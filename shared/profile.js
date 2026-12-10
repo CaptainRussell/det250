@@ -1,8 +1,9 @@
-/* Storm HQ profiles (Captain Russell, 9 Dec 2026): sign in with your name and a code
-   emailed to your ISU address. No personal passwords.
+/* Storm HQ profiles (Captain Russell, 10 Dec 2026): sign in with your name and your own
+   6 digit PIN on any device. The PIN is emailed to your ISU address the first time, and a
+   new one with Forgot PIN.
 
    The back end is the Storm Spaces Apps Script (tools/storm-spaces/Accounts.gs), which
-   holds the emails (private Emails.gs, never in this repo). After the right code it
+   holds the emails (private Emails.gs, never in this repo). After the right PIN it
    returns your profile, a 30 day session and the shared cadet password (plus the cadre
    password for cadre). The shared password goes through D250SignIn.signIn, so every
    locked page opens exactly as it did with the old password box.
@@ -11,7 +12,7 @@
    D250SignIn.root ("../" below the root).
 
      D250Profile.get()          the signed-in profile {key, name, cls, role, tier, session} or null
-     D250Profile.mount(el, {onDone(profile)})   the pick-your-name, then enter-the-code form
+     D250Profile.mount(el, {onDone(profile)})   the pick-your-name, then enter-your-PIN form
      D250Profile.signOut()      forgets the profile and signs the tab out
      D250Profile.face(key, px)  the round org chart photo with its class ring
      D250Profile.shareKeys()    a cadre tab sends the two shared passwords to the script once,
@@ -19,7 +20,8 @@
                                 match the fingerprints the script already has)
 
    Storage: localStorage d250-profile-v1 (Keep me signed in) or sessionStorage of the same
-   name. ?local=1 on the page uses a pretend back end: the code is always 123456. */
+   name. ?local=1 on the page uses a pretend back end: every PIN is 123456, and only
+   names that asked for one this tab have a PIN. */
 (function(){
 "use strict";
 const URL = "https://script.google.com/macros/s/AKfycbwkDrEohIm1xtL7oYONKSoN5p-LQaDz2IaD99OQkjFVof66edOZp4C-IJ6yvvKwKbAW5A/exec";
@@ -46,10 +48,13 @@ function localProfile(k){
   return {key:k, name:pName(k), cls:p[2], role:cadre ? "cadre" : "cadet",
     tier:cadre ? "cadre" : wing ? "high" : ["AS300","AS400","Graybeard"].includes(p[2]) ? "medium" : "low"};
 }
+const LOCAL_PINS = new Set();
 function localApi(q){
-  if (q.action === "code") return PEOPLE()[q.who] ? {ok:true, to:"yo•••@iastate.edu (test: 123456)", minutes:10} : {ok:false, error:"Pick your name from the list."};
+  if (q.action === "status") return PEOPLE()[q.who] ? {ok:true, hasPin:LOCAL_PINS.has(q.who), email:true, to:"yo•••@iastate.edu"} : {ok:false, error:"Pick your name from the list."};
+  if (q.action === "pin"){ if (!PEOPLE()[q.who]) return {ok:false, error:"Pick your name from the list."}; const reset = LOCAL_PINS.has(q.who); LOCAL_PINS.add(q.who); return {ok:true, to:"yo•••@iastate.edu (test: 123456)", reset}; }
   if (q.action === "verify"){
-    if (String(q.code).replace(/\D/g, "") !== "123456") return {ok:false, error:"That code is not right. Check the email and try again."};
+    if (!LOCAL_PINS.has(q.who)) return {ok:false, noPin:true, error:"You do not have a PIN yet. Tap Email me my PIN."};
+    if (String(q.pin).replace(/\D/g, "") !== "123456") return {ok:false, error:"That PIN is not right. 4 tries left."};
     const p = localProfile(q.who); return {ok:true, profile:p, session:"local." + q.who, days:30, passes:{}};
   }
   if (q.action === "me"){ const k = String(q.session || "").split(".")[1]; const p = localProfile(k); return p ? {ok:true, profile:p, passes:{}} : {ok:false, expired:true, error:"Sign in again."}; }
@@ -105,10 +110,18 @@ function face(k, px){
 function mount(el, opt){
   css(); opt = opt || {};
   const all = Object.keys(PEOPLE()).sort((a, b) => ORDER.indexOf(PEOPLE()[a][2]) - ORDER.indexOf(PEOPLE()[b][2]) || PEOPLE()[a][0].localeCompare(PEOPLE()[b][0]));
-  let who = "", sent = false;
+  // who: the picked roster key. st: null while asking, else {hasPin, to}. sent: the note after a PIN email.
+  let who = "", st = null, sent = "";
+  const pick = async k => {
+    who = k; st = null; sent = ""; draw();
+    try{ const r = await call({action:"status", who:k});
+      if (who !== k) return;
+      st = r.ok ? r : {hasPin:false, err:r.error}; draw();
+    }catch(_){ if (who === k){ st = {hasPin:false, err:"Can't reach Storm HQ. Check your connection."}; draw(); } }
+  };
   const draw = () => {
     if (!who){
-      el.innerHTML = `<div class="pf"><label class="pf-l" for="pfQ">Find your name</label><input id="pfQ" type="search" autocomplete="off" placeholder="Type your last name" aria-controls="pfList"><div class="pf-list" id="pfList" role="listbox" aria-label="Roster"></div><p class="pf-note">We email a sign-in code to your ISU address. No password to remember.</p></div>`;
+      el.innerHTML = `<div class="pf"><label class="pf-l" for="pfQ">Find your name</label><input id="pfQ" type="search" autocomplete="off" placeholder="Type your last name" aria-controls="pfList"><div class="pf-list" id="pfList" role="listbox" aria-label="Roster"></div><p class="pf-note">Then type your 6 digit PIN. First time? We email you one.</p></div>`;
       const q = el.querySelector("#pfQ"), l = el.querySelector("#pfList");
       const list = () => { const t = q.value.trim().toLowerCase();
         if (!t){ l.innerHTML = ""; return; }
@@ -116,42 +129,46 @@ function mount(el, opt){
         l.innerHTML = hit.map(k => `<button type="button" role="option" data-k="${esc(k)}">${face(k, 30)}<span>${esc(pName(k))} <small>${esc(LABEL[PEOPLE()[k][2]] || "")}</small></span></button>`).join("") || "<p>No one on the roster matches. Check the spelling.</p>"; };
       q.addEventListener("input", list);
       q.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); const b = l.querySelector("button"); if (b) b.click(); } });
-      l.addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b){ who = b.dataset.k; sent = false; draw(); } });
+      l.addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) pick(b.dataset.k); });
       setTimeout(() => q.focus(), 30);
       return;
     }
-    const p = PEOPLE()[who];
+    const p = PEOPLE()[who], hasPin = st && (st.hasPin || sent);
     el.innerHTML = `<form class="pf" novalidate>
       <div class="pf-me">${face(who, 44)}<span><b>${esc(pName(who))}</b><small>${esc(LABEL[p[2]] || "")}</small></span><button type="button" class="pf-link" data-x="back">Not you?</button></div>
-      ${sent ? `<p class="pf-note" id="pfSent"></p><label class="pf-l" for="pfCode">Code from the email</label><input id="pfCode" class="pf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
-      <label class="pf-keep"><input id="pfKeep" type="checkbox" checked> Keep me signed in on this device</label>` : ""}
+      ${!st ? `<p class="pf-note">One moment…</p>` : hasPin ? `${sent ? `<p class="pf-note" id="pfSent"></p>` : ""}<label class="pf-l" for="pfPin">Your PIN</label><input id="pfPin" class="pf-code" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="••••••" data-pw-keep>
+      <label class="pf-keep"><input id="pfKeep" type="checkbox" checked> Keep me signed in on this device</label>`
+      : `<p class="pf-note">You don't have a PIN yet. We'll email one to ${esc(st.to || "your ISU address")}. Use it on any device.</p>`}
       <p class="pf-err" role="alert"></p>
-      <button class="pf-go" type="submit">${sent ? "Sign in" : "Email me a code"}</button>
-      ${sent ? `<div class="pf-row"><button type="button" class="pf-link" data-x="again">Send a new code</button></div>` : ""}
+      ${st ? `<button class="pf-go" type="submit">${hasPin ? "Sign in" : "Email me my PIN"}</button>` : ""}
+      ${hasPin ? `<div class="pf-row"><button type="button" class="pf-link" data-x="forgot">Forgot PIN?</button></div>` : ""}
     </form>`;
     const f = el.querySelector("form"), err = el.querySelector(".pf-err"), go = el.querySelector(".pf-go");
-    if (sent){ el.querySelector("#pfSent").textContent = "We sent a 6 digit code to " + sent + ". It works for 10 minutes."; setTimeout(() => el.querySelector("#pfCode").focus(), 30); }
-    else setTimeout(() => go.focus(), 30);
+    if (st && st.err) err.textContent = st.err;
+    if (sent) el.querySelector("#pfSent").textContent = sent;
+    if (hasPin) setTimeout(() => el.querySelector("#pfPin").focus(), 30); else if (go) setTimeout(() => go.focus(), 30);
     const ask = async () => {
-      err.textContent = ""; go.disabled = true; go.textContent = "Sending…";
-      try{ const r = await call({action:"code", who});
-        if (!r.ok){ err.textContent = r.error || "That didn't work."; go.disabled = false; go.textContent = sent ? "Sign in" : "Email me a code"; return; }
-        sent = r.to; draw();
-      }catch(_){ err.textContent = "Can't reach Storm HQ. Check your connection."; go.disabled = false; go.textContent = "Email me a code"; }
+      err.textContent = ""; if (go){ go.disabled = true; go.textContent = "Sending…"; }
+      try{ const r = await call({action:"pin", who});
+        if (!r.ok){ err.textContent = r.error || "That didn't work."; if (go){ go.disabled = false; go.textContent = hasPin ? "Sign in" : "Email me my PIN"; } return; }
+        sent = r.reset ? `We emailed a new PIN to ${r.to}. Your old PIN works until you use the new one.` : `We emailed your PIN to ${r.to}. Keep it: it works on any device.`;
+        st = Object.assign({}, st, {hasPin:true, err:""}); draw();
+      }catch(_){ err.textContent = "Can't reach Storm HQ. Check your connection."; if (go){ go.disabled = false; go.textContent = hasPin ? "Sign in" : "Email me my PIN"; } }
     };
     f.addEventListener("click", e => { const x = e.target.closest("[data-x]"); if (!x) return;
-      if (x.dataset.x === "back"){ who = ""; sent = false; draw(); } else ask(); });
-    if (sent) el.querySelector("#pfCode").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); if (e.target.value.length === 6) f.requestSubmit(); });
+      if (x.dataset.x === "back"){ who = ""; st = null; sent = ""; draw(); } else ask(); });
+    if (hasPin) el.querySelector("#pfPin").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); if (e.target.value.length === 6) f.requestSubmit(); });
     f.addEventListener("submit", async e => {
       e.preventDefault();
-      if (!sent) return ask();
-      const code = el.querySelector("#pfCode").value, keep = el.querySelector("#pfKeep").checked;
-      if (code.length !== 6){ err.textContent = "Enter the 6 digit code."; return; }
+      if (!st) return;
+      if (!hasPin) return ask();
+      const inp = el.querySelector("#pfPin"), pin = inp.value, keep = el.querySelector("#pfKeep").checked;
+      if (pin.length !== 6){ err.textContent = "Enter your 6 digit PIN."; return; }
       err.textContent = ""; go.disabled = true; go.textContent = "Checking…";
       try{
-        const r = await call({action:"verify", who, code});
-        if (!r.ok){ err.textContent = r.error || "That didn't work."; go.disabled = false; go.textContent = "Sign in";
-          if (r.expired){ sent = false; setTimeout(draw, 1600); } return; }
+        const r = await call({action:"verify", who, pin});
+        if (!r.ok){ err.textContent = r.error || "That didn't work."; go.disabled = false; go.textContent = "Sign in"; inp.value = "";
+          if (r.noPin){ st = Object.assign({}, st, {hasPin:false}); sent = ""; setTimeout(draw, 1600); } else inp.focus(); return; }
         const prof = await finish(r, keep);
         go.textContent = "Signed in";
         if (opt.onDone) opt.onDone(prof);

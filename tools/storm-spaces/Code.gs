@@ -207,7 +207,8 @@ function doPost(e) {
   try {
     if (q.action === 'setup') return setup_(q);
     // Profiles (Accounts.gs): sign in with your name and an emailed code.
-    if (q.action === 'code') return code_(q);
+    if (q.action === 'status') return status_(q);
+    if (q.action === 'pin' || q.action === 'code') return pin_(q);
     if (q.action === 'verify') return verify_(q);
     if (q.action === 'me') return me_(q);
     if (q.action === 'keys') return keys_(q);
