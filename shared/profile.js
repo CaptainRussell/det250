@@ -33,7 +33,7 @@ const RANK = {CacicJohn:"Lt Col", MatthewsJordan:"Maj", RussellScott:"Capt", Orr
 const ORDER = ["Cadre","AS400","Graybeard","AS300","AS500","AS250","AS200","AS100"];
 const LABEL = {AS100:"AS 100", AS200:"AS 200", AS250:"AS 250", AS300:"AS 300", AS400:"AS 400", AS500:"AS 500", Graybeard:"Graybeard", Cadre:"Cadre"};
 const RING = {AS100:"#7fb1ea", AS200:"#d68cc4", AS250:"#5cc8c8", AS300:"#74c77a", AS400:"#f0a35b", AS500:"#f0776b", Graybeard:"#c3cfe6", Cadre:"#9aa4b2"};
-const WING = ["wgcc","wgcd","wgcos","wgig","gmca","a1","a2","a3","a4","a5","a6","a7","a8","a9"];
+const WING = ["wgcc","wgcd","wgcos","wgig","gmca","a6"];
 const store = {
   get(){ for (const s of [localStorage, sessionStorage]){ try{ const v = JSON.parse(s.getItem(KEY)); if (v) return v; }catch(_){} } return null; },
   set(v, keep){ try{ (keep ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(v)); (keep ? sessionStorage : localStorage).removeItem(KEY); }catch(_){} },

@@ -53,7 +53,7 @@
 
    Priority (Captain Russell, 9 Dec 2026). Every booking has a level, picked by the booker:
      cadre   Gray    reserved for cadre (and the classes on the Classes tab). Cadre only.
-     high    Purple  Wing Staff and the A6/DT
+     high    Purple  WG/CC, WG/CD, WG/IG, WG/COS, WG/GMCA and the A6/DT
      medium  Blue    POC
      low     Green   GMC
      none    White   not AFROTC related
@@ -81,7 +81,7 @@ var OPEN = 6 * 60, CLOSE = 22 * 60, STEP = 30;   // bookable 0600 to 2200 in 30 
 var AHEAD_DAYS = 240;                            // furthest ahead a booking can be made
 var NAME_MAX = 60, PURPOSE_MAX = 120, MAX_REPEAT = 60, MAX_GUESTS = 60;
 var LEVELS = { none: 0, low: 1, medium: 2, high: 3, cadre: 4 };
-var LEVEL_NAME = { none: 'Non-AFROTC', low: 'Low (GMC)', medium: 'Medium (POC)', high: 'High (Wing Staff)', cadre: 'Cadre reserved' };
+var LEVEL_NAME = { none: 'Non-AFROTC', low: 'Low (GMC)', medium: 'Medium (POC)', high: 'High (command team, A6/DT)', cadre: 'Cadre reserved' };
 var SITE = 'https://captainrussell.github.io/det250/storm-spaces/';
 
 // Spring 2027 classes in Armory 141 (Captain Russell, 9 Dec 2026, from the DET 250 Class
@@ -271,7 +271,7 @@ function book_(q, role, owner, me) {
   if (!(s >= OPEN && e <= CLOSE && e > s && s % STEP === 0 && e % STEP === 0)) return fail_('Pick a start and end time between 0600 and 2200.');
   if (!purpose) return fail_('Enter what the room is for.');
   if (!owner) return fail_('Bad request.');
-  // Your color can be yours or lower (Captain Russell, 9 Dec 2026): Gray cadre, Purple Wing Staff and A6/DT, Blue POC, Green GMC, White anyone.
+  // Your color can be yours or lower (Captain Russell, 9 Dec 2026): Gray cadre, Purple WG/CC, WG/CD, WG/IG, WG/COS, WG/GMCA and A6/DT (Captain Russell, 10 Dec 2026), Blue POC, Green GMC, White anyone.
   if (rank > LEVELS[me.tier]) return fail_('Your highest color is ' + LEVEL_NAME[me.tier] + '. Pick that or a lower one.');
   var t = today_();
   if (dates[0] < t || (dates[0] === t && s < nowMins_() - STEP)) return fail_('That time has already passed.');

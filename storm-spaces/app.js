@@ -25,7 +25,7 @@
    them and offers to book the open ones. A repeat shares a series id, so it can be
    cancelled from one date on, and My bookings shows it as one row.
    Priority (Captain Russell, 9 Dec 2026): Gray cadre reserved (cadre only; classes are
-   Gray too), Purple high (Wing Staff, A6/DT), Blue medium (POC), Green low (GMC), White
+   Gray too), Purple high (WG/CC, WG/CD, WG/IG, WG/COS, WG/GMCA, A6/DT), Blue medium (POC), Green low (GMC), White
    not AFROTC. The booker picks it (it starts from who they are). A booking can bump
    lower priority bookings; the page lists them and asks before it does.
    Attendees: picked from the same roster search; the script sends the host and every
@@ -93,7 +93,7 @@ const faces = (ks, size) => `<span class="faces">${ks.map(k => face(k, size)).jo
 /* ---------- priority ---------- */
 const LEVELS = [
   {id:"cadre",  name:"Cadre",      color:"Gray",   who:"Reserved, cadre only"},
-  {id:"high",   name:"High",       color:"Purple", who:"Wing Staff, A6/DT"},
+  {id:"high",   name:"High",       color:"Purple", who:"Command team, A6/DT"},
   {id:"medium", name:"Medium",     color:"Blue",   who:"POC"},
   {id:"low",    name:"Low",        color:"Green",  who:"GMC"},
   {id:"none",   name:"Non-AFROTC", color:"White",  who:"Not AFROTC related"}
@@ -101,7 +101,7 @@ const LEVELS = [
 const RANK = {none:0, low:1, medium:2, high:3, cadre:4, cls:5};
 const lv = b => RANK[b && b.level] != null ? b.level : "medium";   // bookings from before priorities count as medium
 const lvInfo = id => LEVELS.find(l => l.id === id) || LEVELS[2];
-const WING_SEATS = ["wgcc","wgcd","wgcos","wgig","gmca","a1","a2","a3","a4","a5","a6","a7","a8","a9"];
+const WING_SEATS = ["wgcc","wgcd","wgcos","wgig","gmca","a6"];
 const WING = new Set(((window.D250_ROSTER && window.D250_ROSTER.seats) || []).filter(x => WING_SEATS.includes(x.id) && x.poc && x.poc[0]).map(x => x.poc[0]));
 const isCadre = k => !!PEOPLE[k] && PEOPLE[k][2] === "Cadre";
 function defaultLevel(k){

@@ -35,13 +35,14 @@
    Roles come from the roster: class Cadre = cadre (everything an admin has); everyone
    else = cadet. The highest Storm Spaces color a person can book (TIER) is:
      cadre   Gray      every cadre member
-     high    Purple    Wing Staff and the A6/DT: whoever holds a WING_SEATS seat
+     high    Purple    WG/CC, WG/CD, WG/IG, WG/COS, WG/GMCA and A6/DT (Captain Russell,
+                       10 Dec 2026): whoever holds a WING_SEATS seat; the rest of POC is Blue
      medium  Blue      POC (AS300, AS400, Graybeard)
      low     Green     GMC (AS100, AS200, AS250, AS500)
    Anyone may book a lower color than their own, and anyone may book White. */
 
 var ROSTER_URL = 'https://captainrussell.github.io/det250/data/roster.js';
-var WING_SEATS = ['wgcc', 'wgcd', 'wgcos', 'wgig', 'gmca', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9'];
+var WING_SEATS = ['wgcc', 'wgcd', 'wgcos', 'wgig', 'gmca', 'a6'];
 var PROFILE_RANK = { CacicJohn: 'Lt Col', MatthewsJordan: 'Maj', RussellScott: 'Capt', OrrTy: 'Capt', CabralMatthew: 'TSgt', MooreGabrielle: 'SSgt' };
 var SESSION_DAYS = 30, PIN_TRIES = 5, LOCK_MINUTES = 15, PINS_PER_HOUR = 5, RESET_DAYS = 7;
 
