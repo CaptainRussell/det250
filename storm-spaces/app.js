@@ -333,7 +333,9 @@ function monthHtml(){
   }
   return h + "</div>";
 }
+let REDRAW = false;
 function draw(){
+  if (DRAG){ REDRAW = true; return; }   // never pull the grid out from under a drag; redrawn when it ends
   const g = $("#grid");
   if (S.view === "month") g.innerHTML = monthHtml();
   else {
@@ -693,11 +695,16 @@ function dragPaint(){
 }
 document.addEventListener("pointermove", e => {
   if (!DRAG) return;
+  // A quiet refresh can redraw the grid mid-drag; a lane no longer on the page has no height,
+  // which used to send the loops below to minus infinity and freeze the page (10 Dec 2026).
+  if (!DRAG.lane.isConnected){ dragEnd(false); return; }
   const r = DRAG.lane.getBoundingClientRect();
+  if (!(r.height > 0)) return;
   let m = OPEN + Math.floor(Math.min(Math.max(e.clientY - r.top, 0), r.height - 1) / r.height * N) * STEP;
   let s = Math.min(DRAG.a, m), en = Math.max(DRAG.a, m) + STEP;
   // grow from where the press started, and stop at anything that is not open
   let lo = DRAG.a, hi = DRAG.a + STEP;
+  s = Math.max(s, OPEN); en = Math.min(en, CLOSE);
   while (lo > s && !isPast(DRAG.d, lo - STEP) && freeAt(DRAG.room, DRAG.d, lo - STEP, lo, DRAG.lvl)) lo -= STEP;
   while (hi < en && freeAt(DRAG.room, DRAG.d, hi, hi + STEP, DRAG.lvl)) hi += STEP;
   if (lo !== DRAG.s || hi !== DRAG.e){ DRAG.s = lo; DRAG.e = hi; DRAG.moved = true; dragPaint(); }
@@ -705,6 +712,7 @@ document.addEventListener("pointermove", e => {
 function dragEnd(open){
   if (!DRAG) return;
   const d = DRAG; DRAG = null; d.box.remove();
+  if (REDRAW){ REDRAW = false; draw(); }
   if (!open) return;
   NOCLICK = true; setTimeout(() => { NOCLICK = false; }, 0);
   openBook(d.room, d.d, d.s, d.moved ? d.e : 0);
@@ -781,7 +789,7 @@ async function openApp(){
 function showLock(msg){
   $("#loading").hidden = true; $("#app").hidden = true; $("#lockwrap").hidden = false;
   if (msg) $("#lockMsg").textContent = msg;
-  PF.mount($("#pfBox"), {async onDone(p){ ME = p; await keys(); openApp(); }});
+  PF.mount($("#pfBox"), {async onDone(p){ ME = p; try{ PF.badge && PF.badge(); }catch(_){} await keys(); openApp(); }});
 }
 async function start(){
   if (!SPACES_URL && !LOCAL){ $("#loading").hidden = true; $("#lockwrap").hidden = false; $("#pfBox").hidden = true;
