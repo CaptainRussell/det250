@@ -14,8 +14,8 @@
    flights  : GMC flight members, keyed by the flight's FLT/CC seat id (Fall 2026: afl..dfl;
               Spring 2027: bc-a, bc-b (BC squadron), bcl-e, bcl-f (BCL squadron))
    flightsPoc: POC flight members, same keys (the FLT/CC and FTO come from their seats).
-              Spring 2027 lists are empty until the WG/CD sends the flight roster (Captain Russell,
-              10 Dec 2026).
+              Spring 2027: Echo and Foxtrot from the BCL flight roster (10 Dec 2026); Alpha and
+              Bravo empty until the BC roster comes in.
    flightNames: seat id -> flight name (Alpha, Bravo, Echo, Foxtrot). Without it the name is
               taken from the key (afl = Alpha ...).
    mentors  : seat id -> the flight's cadre Flight Mentor (Captain Russell, 10 Dec 2026). Mentors
@@ -163,8 +163,8 @@ window.D250_ROSTER = {
 "flights": {
   "bc-a": [],
   "bc-b": [],
-  "bcl-e": [],
-  "bcl-f": []
+  "bcl-e": ["FennelHarperR","PeterJulia","McNamaraZacharyA","ReidElijahB","ReedMaxC","BendingerMatthewS","MartinezToddM","CondonMatzkeIsabella","CallTysonD","MorenoRyanA","JonsErickL","HemauerJulia","SandersonWyattE","SchnuteIanW"],
+  "bcl-f": ["StatesEricD","HoangLinhY","MuellerCyR","RamseyKyleT","EstesIsellaM","UtterbackChristopherD","WentholdAddisonE","BuddeCashJ","TjadenAndrewJ","KasparekCamdenL","JordanCooperS","UrbanowiczCharlesL","BradyLoraleiD","BennettLiamB"]
 },
 "flightsPoc": {
   "bc-a": [],
