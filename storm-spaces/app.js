@@ -115,6 +115,7 @@ const SKEY = "d250-spaces-v1";
 const S = (() => { try{ return JSON.parse(localStorage.getItem(SKEY)) || {}; }catch(_){ return {}; } })();
 if (!S.owner){ const a = new Uint8Array(16); crypto.getRandomValues(a); S.owner = Array.from(a, b => b.toString(16).padStart(2, "0")).join(""); }
 S.view = "month";   // always open on this month (Captain Russell, 10 Dec 2026; it opened on the week before)
+if (ROOMS.some(r => r.id === QS.get("room"))) S.room = QS.get("room");   // ?room=141 / 101: the QR sign on each room door (Captain Russell, 10 Dec 2026)
 if (!ROOMS.some(r => r.id === S.room)) S.room = "141";
 if (S.me && !PEOPLE[S.me]) S.me = "";
 const save = () => { try{ localStorage.setItem(SKEY, JSON.stringify({view:S.view, room:S.room, me:S.me || "", owner:S.owner})); }catch(_){} };
@@ -572,6 +573,7 @@ $("#bookForm").addEventListener("submit", async ev => {
   const purpose = $("#bWhy").value.trim(), m = $("#bMsg");
   if (!ME){ m.textContent = "Sign in with your name to book."; m.classList.add("bad"); return; }
   if (!purpose){ m.textContent = "Say what it's for."; m.classList.add("bad"); $("#bWhy").focus(); return; }
+  if (B.bump && !$("#bReason").value.trim()){ reasonShow(true); m.textContent = "Tell them why you're bumping them. It goes in their email."; m.classList.add("bad"); $("#bReason").focus(); return; }   // required (Captain Russell, 10 Dec 2026)
   const go = $("#bGo"); go.disabled = true; go.textContent = "Booking…"; BUSY = true;
   try{
     const dates = repeatDates();
@@ -641,7 +643,7 @@ function showBooking(b){
   // Bump from here (Captain Russell, 10 Dec 2026, from C/Marschang): tap a lower priority booking, then Bump this time.
   const bumpable = ME && !b.mine && RANK[lv(b)] < RANK[tier()] && !isPast(b.date, b.end - STEP);
   const days = b.series ? [...new Set((DATA.bookings || []).filter(x => x.series === b.series).map(x => dow(x.date)))].sort() : [];
-  openInfo(`<dt>Room</dt><dd>${esc(roomName(b.room))}, Armory ${esc(b.room)}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Priority</dt><dd><b class="lvdot lv-${L.id}"></b>${esc(L.name)} (${esc(L.color)}), ${esc(L.who)}</dd><dt>Booked by</dt><dd class="person">${face(b.host || keyOf(b.name), 40, b.name)}<span>${esc(b.name)}</span></dd>${g.length ? `<dt>Attendees</dt><dd class="people">${g.map(k => `<span class="person">${face(k, 32)}<span>${esc(pName(k))}</span></span>`).join("")}</dd>` : ""}${b.series ? `<dt>Repeats</dt><dd>Every ${days.length > 1 ? daysLabel(days) : DOW[dow(b.date)]}</dd>` : ""}${bumpable ? `<dt></dt><dd class="bumprow"><button class="btn primary small" type="button" id="iBump">Bump this time</button><small>Your ${esc(lvInfo(tier()).name)} priority outranks ${esc(L.name)}. You'll pick your times and can add a reason before anything changes.</small></dd>` : ""}`,
+  openInfo(`<dt>Room</dt><dd>${esc(roomName(b.room))}, Armory ${esc(b.room)}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Priority</dt><dd><b class="lvdot lv-${L.id}"></b>${esc(L.name)} (${esc(L.color)}), ${esc(L.who)}</dd><dt>Booked by</dt><dd class="person">${face(b.host || keyOf(b.name), 40, b.name)}<span>${esc(b.name)}</span></dd>${g.length ? `<dt>Attendees</dt><dd class="people">${g.map(k => `<span class="person">${face(k, 32)}<span>${esc(pName(k))}</span></span>`).join("")}</dd>` : ""}${b.series ? `<dt>Repeats</dt><dd>Every ${days.length > 1 ? daysLabel(days) : DOW[dow(b.date)]}</dd>` : ""}${bumpable ? `<dt></dt><dd class="bumprow"><button class="btn primary small" type="button" id="iBump">Bump this time</button><small>Your ${esc(lvInfo(tier()).name)} priority outranks ${esc(L.name)}. You'll pick your times and tell them why before anything changes.</small></dd>` : ""}`,
     esc(b.purpose) + (b.mine ? '<span class="tag">Yours</span>' : ""), can && !(b.date < todayStr()));
 }
 
