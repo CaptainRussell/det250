@@ -143,6 +143,10 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 .legend i{width:12px;height:12px;border-radius:4px;background:var(--c)}
 
 /* the cadre's schedule tools under the grid */
+.sortbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--d250-line)}
+.sortbar>b{font-size:13px;color:var(--d250-soft);text-transform:uppercase;letter-spacing:.05em}
+.sortbar .seg button{min-height:32px;padding:4px 12px;font-size:13.5px}
+.g thead th.on{color:var(--d250-pick);box-shadow:inset 0 -3px 0 var(--d250-pick)}
 .sched{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-top:1px solid var(--d250-line)}
 .sched input,.sched select{background:var(--d250-page);border:1px solid var(--d250-line-strong);border-radius:10px;padding:7px 10px}
 
@@ -202,6 +206,6 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 <script src="../data/roster.js"></script>
 <script src="../shared/signin.js"></script>
 <script src="../shared/profile.js?v=7"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

@@ -24,10 +24,12 @@
    Who can do what (from data/roster.js on the live site, read again every 10 minutes):
      cadre (class Cadre)    every flight and the cadets with no flight; mark P, E or U;
                             approve or deny excusals; cancel, restore or add events.
-     POC                    every POC cadet (AS 300, AS 400, a Graybeard who holds a cadet seat)
-                            marks any flight (Captain Russell, 11 Dec 2026). Mark P or U, and ask
-                            for an excusal for a cadet in a flight. Flight staff seats (FLT/CC, FTO,
-                            SQ/CC, WG/CC, WG/CD) count the same.
+     WG/CC, WG/CD           mark any flight (P or U) and ask for an excusal for any cadet.
+     SQ/CC                  marks the flights of their squadron.
+     FLT/CC, FLT/FTO        mark their own flight. Only cadre and these seats mark
+                            (Captain Russell, 11 Dec 2026; for a few hours before, every POC marked).
+     POC, WG/GMCA           every POC cadet (AS 300, AS 400, a Graybeard who holds a cadet seat) and
+                            the GMC Advisor see every flight, read only.
      nobody                 marks themselves; every mark keeps who made it and when.
      every cadet            their own record, and asking for their own excusals.
    Any excusal needs cadre approval (Captain Russell, 10 Dec 2026), so only cadre ever write E,
@@ -35,7 +37,7 @@
    Cadre Flight Mentors (mentors in the roster) have no attendance requirement.
 
    Actions (POST, text/plain JSON, every one with the profile session from Accounts.gs):
-     att-load     -> {events, marks, excusals, me:{key, cadre, flights, wing}}
+     att-load     -> {events, marks, excusals, me:{key, cadre, flights (seen), mark (marked), wing}}
      att-mark     {event, marks:{<cadet key>: 'P'|'E'|'U'|'U:<why>'|''}}   why: Late, Absent, Sent home, Other or 'Other: <note>'
      att-excuse   {who, events:[ids], reason}
      att-decide   {id, status:'Approved'|'Denied', note}      cadre only
@@ -55,7 +57,8 @@ var ATT_KINDS = { PT: 'PT', LLAB: 'LLAB' };
 // Spring 2027 SPMT mirrors the AFAS class schedule: Tue 19 Jan to Fri 7 May 2027, spring break off; no LLAB on Tue 19 Jan and no PT on Wed 20 Jan,
 // so SPMT starts with LLAB on Thu 21 Jan (Captain Russell, 11 Dec 2026). drop: events a newer seed takes out of an existing Sheet.
 var ATT_SEED = { v: 3, drop: ['2027-01-20-PT'], from: '2027-01-21', to: '2027-05-07', skip: [['2027-03-15', '2027-03-19']], days: { 1: 'PT', 2: 'LLAB', 3: 'PT', 4: 'LLAB' } };
-var ATT_WING = ['wgcc', 'wgcd'];   // see every flight
+var ATT_WING = ['wgcc', 'wgcd'];   // mark every flight
+var ATT_VIEW = ['gmca'];           // see every flight, read only (with every POC cadet)
 
 function attSs_() {
   var p = props_(), id = p.getProperty('ATT_SHEET_ID');
@@ -138,14 +141,16 @@ function attMe_(prof) {
   var mine = R.seats.filter(function (s) { return s[1] === key; });
   var wing = mine.some(function (s) { return ATT_WING.indexOf(s[0]) >= 0; });
   var c = (R.people[key] || [])[2], poc = c === 'AS300' || c === 'AS400' || (c === 'Graybeard' && mine.length > 0);
-  if (cadre || wing || poc) lead = all.slice();   // every POC marks any flight (Captain Russell, 11 Dec 2026)
+  var viewer = poc || mine.some(function (s) { return ATT_VIEW.indexOf(s[0]) >= 0; });
+  // Only cadre, WG/CC, WG/CD, SQ/CCs, FLT/CCs and FTOs mark; every POC and the GMCA see every flight (Captain Russell, 11 Dec 2026).
+  if (cadre || wing) lead = all.slice();
   else mine.forEach(function (s) {
     all.forEach(function (f) {
       var fs = R.seats.filter(function (x) { return x[0] === f; })[0];
       if (s[0] === f || s[2] === f || (fs && fs[2] === s[0])) if (lead.indexOf(f) < 0) lead.push(f);   // FLT/CC, FTO, SQ/CC
     });
   });
-  return { key: key, cadre: cadre, wing: wing, flights: lead, R: R };
+  return { key: key, cadre: cadre, wing: wing, flights: viewer || cadre ? all.slice() : lead, mark: lead, R: R };
 }
 /* The cadets this profile may see: their flights' cadets (cadre also the ones with no flight), and themselves. */
 function attSees_(me) {
@@ -222,7 +227,7 @@ function attLoad_(me) {
     return { id: x.id, who: x.who, events: x.events, reason: x.reason, by: x.by, at: x.at, status: x.status, decidedBy: x.decidedBy, decidedAt: x.decidedAt, note: x.note };
   });
   var evs = attEvents_().map(function (e) { return { id: e.id, date: e.date, kind: e.kind, title: e.title, off: e.off }; });
-  return out_({ ok: true, events: evs, marks: marks, by: by, excusals: xs, me: { key: me.key, cadre: me.cadre, wing: me.wing, flights: me.flights } });
+  return out_({ ok: true, events: evs, marks: marks, by: by, excusals: xs, me: { key: me.key, cadre: me.cadre, wing: me.wing, flights: me.flights, mark: me.mark } });
 }
 
 function attMark_(q, me, prof) {
@@ -230,7 +235,7 @@ function attMark_(q, me, prof) {
   var e = ev[q.event];
   if (!e) return fail_('That event is not on the schedule.');
   if (e.off) return fail_('That event was cancelled.');
-  if (!me.cadre && !me.flights.length) return fail_('Only POC, flight staff and cadre take attendance.');
+  if (!me.cadre && !me.mark.length) return fail_('Only cadre, the WG/CC and WG/CD, SQ/CCs, FLT/CCs and FTOs take attendance.');
   var R = me.R, flightOf = attFlightOf_(R), approved = {};
   attExcusals_().forEach(function (x) { if (x.status === 'Approved' && x.events.indexOf(e.id) >= 0) approved[x.who] = x.id; });
   var list = [], skipped = 0, m = q.marks || {};
@@ -240,7 +245,7 @@ function attMark_(q, me, prof) {
     if (k === me.key) { skipped++; return; }   // nobody marks themselves
     if (s !== 'U' || !ATT_WHY.test(why)) why = '';
     if (!me.cadre) {
-      if (me.flights.indexOf(flightOf[k]) < 0 || s === 'E' || approved[k]) { skipped++; return; }   // excusals need cadre approval
+      if (me.mark.indexOf(flightOf[k]) < 0 || s === 'E' || approved[k]) { skipped++; return; }   // excusals need cadre approval
     }
     list.push({ event: e.id, cadet: k, status: s, by: prof.name, byKey: me.key, excusal: s === 'E' ? approved[k] || '' : '', why: why });
   });
@@ -252,7 +257,7 @@ function attExcuse_(q, me, prof) {
   var R = me.R, who = String(q.who || me.key);
   if (!R.people[who] || R.people[who][2] === 'Cadre') return fail_('Pick a cadet.');
   var flightOf = attFlightOf_(R);
-  if (who !== me.key && !me.cadre && me.flights.indexOf(flightOf[who]) < 0) return fail_('You can ask only for yourself or a cadet in your flight.');
+  if (who !== me.key && !me.cadre && me.mark.indexOf(flightOf[who]) < 0) return fail_('You can ask only for yourself or a cadet in your flight.');
   var ev = {}; attEvents_().forEach(function (e) { ev[e.id] = e; });
   var ids = (q.events || []).map(String).filter(function (id) { return ev[id] && !ev[id].off; });
   if (!ids.length) return fail_('Pick at least one PT or LLAB.');
