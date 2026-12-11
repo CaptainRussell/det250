@@ -331,15 +331,17 @@ function tally(e, list){
   if (chips[3]) chips[3].textContent = `${t[""]} not marked`;
 }
 
-const SORTS = [["az", "POC, GMC by name"], ["llab", "Lowest LLAB %"], ["pt", "Lowest PT %"]];
+const SORTS = [["az", "POC, GMC by name"], ["low", "Lowest attendance"]];
 function drawGrid(){
   /* Semester grid: POC then GMC, each by last name (Captain Russell, 11 Dec 2026). */
-  /* Sort (Captain Russell, 11 Dec 2026): POC then GMC by last name, or Cadets of concern: the lowest LLAB % or PT % first. */
+  /* Sort (Captain Russell, 11 Dec 2026): POC then GMC by last name, or Lowest attendance (cadets of concern): each cadet's
+     lower of LLAB % and PT % first, then the other %, then last name. */
   const isP = k => POC(PEOPLE[k][2]) ? 0 : 1, byLast = (a, b) => PEOPLE[a][0].localeCompare(PEOPLE[b][0]) || PEOPLE[a][1].localeCompare(PEOPLE[b][1]);
-  const srt = SORTS.some(x => x[0] === ui.sort) ? ui.sort : "az", low = srt === "llab" ? ["LLAB", "PT"] : ["PT", "LLAB"], R8 = {};
+  const srt = SORTS.some(x => x[0] === ui.sort) ? ui.sort : "az", R8 = {};
   const pv = (k, kind) => { const x = (R8[k] = R8[k] || rates(k))[kind]; return x.v == null ? 2 : x.v; };
+  const lo = k => Math.min(pv(k, "LLAB"), pv(k, "PT")), hi = k => Math.max(pv(k, "LLAB"), pv(k, "PT"));
   const list = listOf(ui.flight).sort(srt === "az" ? (a, b) => (ui.flight !== "none" ? isP(a) - isP(b) : 0) || byLast(a, b)
-    : (a, b) => pv(a, low[0]) - pv(b, low[0]) || pv(a, low[1]) - pv(b, low[1]) || byLast(a, b)), evs = liveEvents();
+    : (a, b) => lo(a) - lo(b) || hi(a) - hi(b) || byLast(a, b)), evs = liveEvents();
   let month = "";
   const heads = evs.map(e => { const m = e.date.slice(0, 7), cut = m !== month; month = m;
     return `<th class="${e.kind === "LLAB" ? "llab" : ""}${cut ? " cut" : ""}" title="${esc(dShort(e.date))} ${e.kind}"><span class="k">${e.kind === "LLAB" ? "LLAB" : "PT"}</span>${dParts(e.date).getDate()}${cut ? `<span class="k">${MON[dParts(e.date).getMonth()]}</span>` : ""}</th>`; }).join("");
@@ -353,7 +355,7 @@ function drawGrid(){
       const s = mark(e.id, k), q = !s && pendingFor(k, e.id);
       return `<td class="c${cuts[i] ? " cut" : ""}"><button type="button" data-open="${e.id}" title="${esc(shortName(k))}: ${esc(dShort(e.date))} ${e.kind}${s ? ", " + markTxt(e.id, k) + (byOf(e.id, k) ? ", " + byTxt(e.id, k) : "") : q ? ", excusal pending" : ""}"><span class="${s || (q ? "Q" : "")}">${s || (q ? "?" : "")}</span></button></td>`; }).join("")}</tr>`; }).join("");
   const off = S.events.filter(e => e.off);
-  $("#view").innerHTML = `<div class="card"><div class="sortbar"><b>Sort</b><div class="seg" role="group" aria-label="Sort">${SORTS.map(([v, n]) => `<button type="button" data-sort="${v}" aria-pressed="${srt === v}">${n}</button>`).join("")}</div></div><div class="gridwrap"><table class="g"><thead><tr><th class="nm">${esc(flightLabel(ui.flight))} · ${list.length}</th><th${srt === "llab" ? ' class="on"' : ""}>LLAB</th><th${srt === "pt" ? ' class="on"' : ""}>PT</th>${heads}</tr></thead><tbody>${rows || `<tr><td class="nm" colspan="3">No cadets in this flight yet.</td></tr>`}</tbody></table></div>
+  $("#view").innerHTML = `<div class="card"><div class="sortbar"><b>Sort</b><div class="seg" role="group" aria-label="Sort">${SORTS.map(([v, n]) => `<button type="button" data-sort="${v}" aria-pressed="${srt === v}">${n}</button>`).join("")}</div></div><div class="gridwrap"><table class="g"><thead><tr><th class="nm">${esc(flightLabel(ui.flight))} · ${list.length}</th><th>LLAB</th><th>PT</th>${heads}</tr></thead><tbody>${rows || `<tr><td class="nm" colspan="3">No cadets in this flight yet.</td></tr>`}</tbody></table></div>
     ${S.me.cadre ? `<div class="sched"><b>Schedule</b><input type="date" id="addD" aria-label="Date"><select id="addK" aria-label="PT or LLAB"><option>PT</option><option>LLAB</option></select><button class="btn" type="button" id="addEv">Add event</button>
       ${off.length ? `<span class="muted">Cancelled:</span>${off.map(e => `<button class="btn" type="button" data-restore="${e.id}">${esc(dShort(e.date))} ${e.kind} · Restore</button>`).join("")}` : ""}</div>` : ""}</div>
     <div class="legend"><span><i style="--c:var(--st-p)"></i>P Present</span><span><i style="--c:var(--st-u)"></i>U Unexcused</span><span><i style="--c:var(--st-e)"></i>E Excused</span><span>? Excusal pending</span><span>Percentages are over every PT or LLAB this semester; only Unexcused counts against. <span class="pcw">Yellow</span>: 2 misses or fewer from dropping below 80%. <span class="pcb">Red</span>: below 80%. Tap a cell to open that event, or a name to open that cadet's record.</span></div>`;
