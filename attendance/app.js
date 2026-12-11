@@ -203,9 +203,11 @@ async function load(quiet){
     const r = await call({action:"att-load"});
     if (!r.ok){ if (r.auth){ P.signOut(); return start(); } status(r.error || "Couldn't load."); return; }
     S = r; S.by = r.by || {}; S.me.mark = S.me.mark || S.me.flights; status("");
-    const views = isStaff() ? (marker() ? ["take", "grid"] : ["grid", "take"]).concat(["x", ...(S.me.cadre ? [] : ["me"])]) : ["me"];
+    const views = isStaff() ? ["take", "grid", "x", ...(S.me.cadre ? [] : ["me"])] : ["me"];
     if (!views.includes(ui.view)) ui.view = views[0];
-    if (!myFlights().includes(ui.flight)) ui.flight = myFlights()[0] || "";
+    /* A new tab opens on your own flight on today's SPMT (Captain Russell, 11 Dec 2026), else the first flight you mark. */
+    if (!myFlights().includes(ui.flight)){ const own = FLIGHT_OF[S.me.key], f = myFlights();
+      ui.flight = f.includes(own) ? own : S.me.mark.find(x => f.includes(x)) || f[0] || ""; }
     if (!S.events.some(e => e.id === ui.ev)) ui.ev = defaultEvent();
     draw();
   }catch(_){ status("Couldn't reach the attendance sheet. Check your connection and reload."); }
@@ -216,7 +218,7 @@ function draw(){
   keepUi();
   const staff = isStaff(), pend = S.excusals.filter(x => x.status === "Pending" && (S.me.cadre || x.who === S.me.key || x.by === S.me.key)).length;
   const take = marker() ? ["take", "Take attendance"] : ["take", "By event"];
-  const views = staff ? [...(marker() ? [take, ["grid", "Semester"]] : [["grid", "Semester"], take]), ["x", "Excusals"], ...(S.me.cadre ? [] : [["me", "My record"]])] : [["me", "My record"]];
+  const views = staff ? [take, ["grid", "Semester"], ["x", "Excusals"], ...(S.me.cadre ? [] : [["me", "My record"]])] : [["me", "My record"]];
   $("#views").innerHTML = views.length > 1 ? views.map(([v, n]) => `<button type="button" data-view="${v}" aria-pressed="${ui.view === v}">${n}${v === "x" && pend ? `<span class="n">${pend}</span>` : ""}</button>`).join("") : "";
   $("#views").hidden = views.length < 2;
   const fl = myFlights(), showFl = staff && (ui.view === "take" || ui.view === "grid") && fl.length > 1;
