@@ -15,7 +15,8 @@
                on the page, or edit this tab directly.
      Marks     one row per cadet per event: Event, Date, Kind, Cadet (roster key), Name,
                Status (P Present, E Excused, U Unexcused), Marked by, Marked at, Excusal, Why (for U:
-               Late, Absent, Sent home, or Other with a short note; Captain Russell, 11 Dec 2026).
+               Late, Absent, Sent home, or Other with a short note; Captain Russell, 11 Dec 2026), Marker
+               (the roster key of whoever made the mark, shown on the page as "by <rank> <name>").
      Excusals  one row per request: Id, Cadet, Name, Events (event ids), Reason, Asked by,
                Asked at, Status (Pending, Approved, Denied, Withdrawn, Deleted), Decided by, Decided at,
                Note. An approved excusal writes E for each of its events.
@@ -23,9 +24,11 @@
    Who can do what (from data/roster.js on the live site, read again every 10 minutes):
      cadre (class Cadre)    every flight and the cadets with no flight; mark P, E or U;
                             approve or deny excusals; cancel, restore or add events.
-     flight staff           the flights they lead: the FLT/CC and FTO of a flight, the SQ/CC
-                            over it, and the WG/CC and WG/CD for every flight. Mark P or U,
-                            and ask for an excusal for a cadet in their flight.
+     POC                    every POC cadet (AS 300, AS 400, a Graybeard who holds a cadet seat)
+                            marks any flight (Captain Russell, 11 Dec 2026). Mark P or U, and ask
+                            for an excusal for a cadet in a flight. Flight staff seats (FLT/CC, FTO,
+                            SQ/CC, WG/CC, WG/CD) count the same.
+     nobody                 marks themselves; every mark keeps who made it and when.
      every cadet            their own record, and asking for their own excusals.
    Any excusal needs cadre approval (Captain Russell, 10 Dec 2026), so only cadre ever write E,
    and a cadet's E from an approved excusal can't be marked over by flight staff.
@@ -42,7 +45,7 @@
      att-event    {date, kind, cancel:true|false}              cadre only: add, cancel or restore */
 
 var ATT_HEAD_E = ['Id', 'Date', 'Kind', 'Title', 'Cancelled'];
-var ATT_HEAD_M = ['Event', 'Date', 'Kind', 'Cadet', 'Name', 'Status', 'Marked by', 'Marked at', 'Excusal', 'Why'];
+var ATT_HEAD_M = ['Event', 'Date', 'Kind', 'Cadet', 'Name', 'Status', 'Marked by', 'Marked at', 'Excusal', 'Why', 'Marker'];
 var ATT_WHY = /^(Late|Absent|Sent home|Other(: .{1,60})?)$/;
 var ATT_HEAD_X = ['Id', 'Cadet', 'Name', 'Events', 'Reason', 'Asked by', 'Asked at', 'Status', 'Decided by', 'Decided at', 'Note'];
 var ATT_KINDS = { PT: 'PT', LLAB: 'LLAB' };
@@ -134,7 +137,8 @@ function attMe_(prof) {
   var R = attRoster_(), key = prof.key, cadre = prof.role === 'cadre', all = Object.keys(R.flights), lead = [];
   var mine = R.seats.filter(function (s) { return s[1] === key; });
   var wing = mine.some(function (s) { return ATT_WING.indexOf(s[0]) >= 0; });
-  if (cadre || wing) lead = all.slice();
+  var c = (R.people[key] || [])[2], poc = c === 'AS300' || c === 'AS400' || (c === 'Graybeard' && mine.length > 0);
+  if (cadre || wing || poc) lead = all.slice();   // every POC marks any flight (Captain Russell, 11 Dec 2026)
   else mine.forEach(function (s) {
     all.forEach(function (f) {
       var fs = R.seats.filter(function (x) { return x[0] === f; })[0];
@@ -181,7 +185,7 @@ function attWrite_(list) {
   var now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), add = [];
   list.forEach(function (m) {
     var e = ev[m.event]; if (!e) return;
-    var row = [m.event, e.date, e.kind, m.cadet, text_(attName_(R, m.cadet), 80), m.status, text_(m.by, 80), now, m.excusal || '', m.why || ''];
+    var row = [m.event, e.date, e.kind, m.cadet, text_(attName_(R, m.cadet), 80), m.status, m.status ? text_(m.by, 80) : '', m.status ? now : '', m.excusal || '', m.why || '', m.status ? m.byKey || '' : ''];
     var r = at[m.event + '|' + m.cadet];
     if (r) sh.getRange(r, 1, 1, row.length).setValues([row]);
     else { add.push(row); at[m.event + '|' + m.cadet] = -1; }
@@ -207,17 +211,18 @@ function att_(q) {
 }
 
 function attLoad_(me) {
-  var sees = attSees_(me), v = attRows_('Marks', ATT_HEAD_M), marks = {};
+  var sees = attSees_(me), v = attRows_('Marks', ATT_HEAD_M), marks = {}, by = {};
   for (var i = 1; i < v.length; i++) {
     var r = v[i];
     if (!r[0] || !sees[r[3]] || !/^[PEU]$/.test(r[5])) continue;
     (marks[r[0]] = marks[r[0]] || {})[r[3]] = r[5] + (r[5] === 'U' && r[9] ? ':' + r[9] : '');
+    if (r[10] || r[6]) (by[r[0]] = by[r[0]] || {})[r[3]] = [r[10] || r[6], r[7]];   // who marked it: roster key, or the name on older rows
   }
   var xs = attExcusals_().filter(function (x) { return sees[x.who] || x.by === me.key; }).map(function (x) {
     return { id: x.id, who: x.who, events: x.events, reason: x.reason, by: x.by, at: x.at, status: x.status, decidedBy: x.decidedBy, decidedAt: x.decidedAt, note: x.note };
   });
   var evs = attEvents_().map(function (e) { return { id: e.id, date: e.date, kind: e.kind, title: e.title, off: e.off }; });
-  return out_({ ok: true, events: evs, marks: marks, excusals: xs, me: { key: me.key, cadre: me.cadre, wing: me.wing, flights: me.flights } });
+  return out_({ ok: true, events: evs, marks: marks, by: by, excusals: xs, me: { key: me.key, cadre: me.cadre, wing: me.wing, flights: me.flights } });
 }
 
 function attMark_(q, me, prof) {
@@ -225,18 +230,19 @@ function attMark_(q, me, prof) {
   var e = ev[q.event];
   if (!e) return fail_('That event is not on the schedule.');
   if (e.off) return fail_('That event was cancelled.');
-  if (!me.cadre && !me.flights.length) return fail_('Only flight staff and cadre take attendance.');
+  if (!me.cadre && !me.flights.length) return fail_('Only POC, flight staff and cadre take attendance.');
   var R = me.R, flightOf = attFlightOf_(R), approved = {};
   attExcusals_().forEach(function (x) { if (x.status === 'Approved' && x.events.indexOf(e.id) >= 0) approved[x.who] = x.id; });
   var list = [], skipped = 0, m = q.marks || {};
   Object.keys(m).forEach(function (k) {
     var raw = String(m[k] || ''), s = raw.charAt(0), why = raw.slice(2);
     if (!R.people[k] || R.people[k][2] === 'Cadre' || !/^[PEU]?$/.test(s)) return;
+    if (k === me.key) { skipped++; return; }   // nobody marks themselves
     if (s !== 'U' || !ATT_WHY.test(why)) why = '';
     if (!me.cadre) {
       if (me.flights.indexOf(flightOf[k]) < 0 || s === 'E' || approved[k]) { skipped++; return; }   // excusals need cadre approval
     }
-    list.push({ event: e.id, cadet: k, status: s, by: prof.name, excusal: s === 'E' ? approved[k] || '' : '', why: why });
+    list.push({ event: e.id, cadet: k, status: s, by: prof.name, byKey: me.key, excusal: s === 'E' ? approved[k] || '' : '', why: why });
   });
   attWrite_(list);
   return out_({ ok: true, saved: list.length, skipped: skipped });
@@ -257,7 +263,7 @@ function attExcuse_(q, me, prof) {
   var status = me.cadre ? 'Approved' : 'Pending';
   attSheet_('Excusals', ATT_HEAD_X).appendRow([id, who, text_(attName_(R, who), 80), ids.join(','), reason, me.key, now, status,
     me.cadre ? prof.name : '', me.cadre ? now : '', '']);
-  if (me.cadre) attWrite_(ids.map(function (e) { return { event: e, cadet: who, status: 'E', by: prof.name, excusal: id }; }));
+  if (me.cadre) attWrite_(ids.map(function (e) { return { event: e, cadet: who, status: 'E', by: prof.name, byKey: me.key, excusal: id }; }));
   return out_({ ok: true, id: id, status: status });
 }
 
@@ -270,14 +276,14 @@ function attDecide_(q, me, prof) {
   if (x.status === 'Withdrawn') return fail_('That request was withdrawn.');
   var sh = attSheet_('Excusals', ATT_HEAD_X), now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
   sh.getRange(x.row, 8, 1, 4).setValues([[st, text_(prof.name, 80), now, text_(q.note, 300)]]);
-  if (st === 'Approved') attWrite_(x.events.map(function (e) { return { event: e, cadet: x.who, status: 'E', by: prof.name, excusal: x.id }; }));
+  if (st === 'Approved') attWrite_(x.events.map(function (e) { return { event: e, cadet: x.who, status: 'E', by: prof.name, byKey: me.key, excusal: x.id }; }));
   else if (x.status === 'Approved') attUndo_(x);   // a change of mind takes the E marks off again
   return out_({ ok: true });
 }
 /* Clears the E marks an excusal wrote (back to not marked). */
 function attUndo_(x) {
   var sh = attSheet_('Marks', ATT_HEAD_M), v = sh.getDataRange().getDisplayValues();
-  for (var i = 1; i < v.length; i++) if (v[i][8] === x.id && v[i][3] === x.who && v[i][5] === 'E') sh.getRange(i + 1, 6, 1, 5).setValues([['', '', '', '', '']]);
+  for (var i = 1; i < v.length; i++) if (v[i][8] === x.id && v[i][3] === x.who && v[i][5] === 'E') sh.getRange(i + 1, 6, 1, 6).setValues([['', '', '', '', '', '']]);
 }
 
 /* Takes a Denied or Withdrawn request off the list (Captain Russell, 11 Dec 2026). The row stays in the Sheet, marked Deleted. */
