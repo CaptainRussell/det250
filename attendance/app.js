@@ -21,8 +21,8 @@ const LOCAL = P.local, LOCAL_KEY = "d250-att-local-v1";
 const FLIGHTS = Object.keys(R.flights || {}), FN = R.flightNames || {};
 /* flights whose member lists are not final yet (pending in data/roster.js) */
 const PENDING = (R.pending && R.pending.flights) || [];
-const flightLabel = f => f === "none" ? "No flight" : flightName(f) + " Flight" + (PENDING.includes(f) ? " · Roster pending" : "");
-const flightName = f => f === "none" ? "No flight" : (FN[f] || ({afl:"Alpha", bfl:"Bravo", cfl:"Charlie", dfl:"Delta"})[f] || f);
+const flightLabel = f => f === "all" ? "All cadets" : f === "none" ? "No flight" : flightName(f) + " Flight" + (PENDING.includes(f) ? " · Roster pending" : "");
+const flightName = f => f === "all" ? "All" : f === "none" ? "No flight" : (FN[f] || ({afl:"Alpha", bfl:"Bravo", cfl:"Charlie", dfl:"Delta"})[f] || f);
 const CLS = {AS100:"AS 100", AS200:"AS 200", AS250:"AS 250", AS300:"AS 300", AS400:"AS 400", AS500:"AS 500", Graybeard:"Graybeard"};
 const ORDER = ["AS400", "Graybeard", "AS300", "AS500", "AS250", "AS200", "AS100"];
 const POC = c => c === "AS300" || c === "AS400" || c === "Graybeard";
@@ -46,7 +46,9 @@ const FLIGHT_OF = {};
 FLIGHTS.forEach(f => members(f).forEach(k => FLIGHT_OF[k] = f));
 const cadets = () => Object.keys(PEOPLE).filter(inTracker);
 const noFlight = () => cadets().filter(k => !FLIGHT_OF[k]);
-const listOf = f => (f === "none" ? noFlight() : members(f)).sort(byCls);
+/* All: every cadet this profile can mark, on one roster (Captain Russell, 11 Dec 2026). */
+const allOf = () => [...new Set([...S.me.flights.flatMap(members), ...(S.me.cadre ? noFlight() : [])])];
+const listOf = f => (f === "all" ? allOf() : f === "none" ? noFlight() : members(f)).sort(byCls);
 function byCls(a, b){ const A = PEOPLE[a], B = PEOPLE[b]; return ORDER.indexOf(A[2]) - ORDER.indexOf(B[2]) || A[0].localeCompare(B[0]) || A[1].localeCompare(B[1]); }
 const seatOf = k => SEATS.find(s => !s.cadre && s.poc && s.poc[0] === k);
 const nameOf = k => PEOPLE[k] ? P.pName(k) : k;
@@ -59,7 +61,7 @@ const LASTS = {}, INITS = {}; Object.keys(PEOPLE).forEach(k => { const p = PEOPL
 const gridName = k => { const p = PEOPLE[k]; if (!p) return k; const r = P.cadetRank ? P.cadetRank(k) : "";
   const f = LASTS[p[0]] > 1 && p[1] ? (INITS[p[0] + "|" + p[1][0]] > 1 ? p[1] : p[1][0] + ".") + " " : "";
   return `${r ? r + " " : ""}${f}${p[0]}`; };
-const sub = k => { const p = PEOPLE[k], s = seatOf(k); return [CLS[p[2]] || p[2], s ? s.des : ""].filter(Boolean).join(" · "); };
+const sub = k => { const p = PEOPLE[k], s = seatOf(k); return [CLS[p[2]] || p[2], s ? s.des : "", ui.flight === "all" ? (FLIGHT_OF[k] ? flightName(FLIGHT_OF[k]) : "No flight") : ""].filter(Boolean).join(" · "); };
 
 /* ---------- the pretend back end (?local=1), same rules as Attendance.gs ---------- */
 const SEED = {from:"2027-01-21", to:"2027-05-07", skip:[["2027-03-15", "2027-03-19"]], days:{1:"PT", 2:"LLAB", 3:"PT", 4:"LLAB"}};
@@ -157,7 +159,7 @@ let S = null, ui = Object.assign({view:"", flight:"", ev:""}, (() => { try{ retu
 const keepUi = () => { try{ sessionStorage.setItem(UI_KEY, JSON.stringify(ui)); }catch(_){} };
 const status = t => { $("#status").textContent = t || ""; };
 const isStaff = () => S.me.cadre || S.me.flights.length > 0;
-const myFlights = () => [...S.me.flights, ...(S.me.cadre ? ["none"] : [])];
+const myFlights = () => { const f = [...S.me.flights, ...(S.me.cadre ? ["none"] : [])]; return f.length > 1 ? [...f, "all"] : f; };
 const liveEvents = () => S.events.filter(e => !e.off);
 const rawMark = (e, k) => (S.marks[e] || {})[k] || "";
 const mark = (e, k) => rawMark(e, k).charAt(0);
@@ -330,7 +332,7 @@ function drawGrid(){
   const rows = list.map(k => { const r = rates(k);
     const g = ui.flight !== "none" ? (POC(PEOPLE[k][2]) ? "POC" : "GMC") : "";
     const sep = g && g !== grp ? `<tr class="sep"><td class="nm">${g}</td><td colspan="${evs.length + 2}"></td></tr>` : ""; grp = g;
-    return `${sep}<tr><td class="nm"><span class="who" title="${esc(nameOf(k))}">${face(k, 24)}${esc(gridName(k))}</span></td><td class="pc${lvlCls(r.LLAB)}" title="${esc(leftTxt(r.LLAB))}">${pct(r.LLAB.v)}</td><td class="pc${lvlCls(r.PT)}" title="${esc(leftTxt(r.PT))}">${pct(r.PT.v)}</td>${evs.map((e, i) => {
+    return `${sep}<tr><td class="nm"><span class="who" title="${esc(nameOf(k))}">${face(k, 24)}${esc(gridName(k))}${ui.flight === "all" ? `<small class="fl">${esc(FLIGHT_OF[k] ? flightName(FLIGHT_OF[k]) : "None")}</small>` : ""}</span></td><td class="pc${lvlCls(r.LLAB)}" title="${esc(leftTxt(r.LLAB))}">${pct(r.LLAB.v)}</td><td class="pc${lvlCls(r.PT)}" title="${esc(leftTxt(r.PT))}">${pct(r.PT.v)}</td>${evs.map((e, i) => {
       const s = mark(e.id, k), q = !s && pendingFor(k, e.id);
       return `<td class="c${cuts[i] ? " cut" : ""}"><button type="button" data-open="${e.id}" title="${esc(shortName(k))}: ${esc(dShort(e.date))} ${e.kind}${s ? ", " + markTxt(e.id, k) + (byOf(e.id, k) ? ", " + byTxt(e.id, k) : "") : q ? ", excusal pending" : ""}"><span class="${s || (q ? "Q" : "")}">${s || (q ? "?" : "")}</span></button></td>`; }).join("")}</tr>`; }).join("");
   const off = S.events.filter(e => e.off);
