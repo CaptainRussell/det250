@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="../shared/instructor.css?v=r3">
 <style>
 /* Attendance (Captain Russell, 10 Dec 2026): PT (Mon, Wed) and LLAB (Tue, Thu) by flight, each one
-   Present, Excused or Unexcused. Flight staff mark their flight; any excusal needs cadre approval.
+   Present, Excused or Unexcused. Any POC cadet or cadre member marks any flight (nobody marks themselves), and every mark shows who made it; any excusal needs cadre approval.
    The records are a private Google Sheet behind tools/storm-spaces/Attendance.gs. */
 :root{--tone:#15803d;
   --st-p:#16a34a;--st-e:#2f6fd6;--st-u:#dc2626;--st-w:#eab308;--st-x:#6b7280}
@@ -57,6 +57,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .row .tag{font-size:11px;font-weight:800;color:var(--st-e)}
 .pick{display:inline-flex;gap:4px;flex:none}
 .row .tag.u{color:var(--st-u)}
+.row .mk{color:var(--d250-soft);font-weight:600;cursor:help}
 .whypop{position:absolute;z-index:60;width:264px;padding:12px;border-radius:14px;background:var(--d250-surface);border:1px solid var(--d250-line-strong);box-shadow:0 12px 32px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:9px}
 .whypop b{font-size:13px}
 .whypop .opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -200,6 +201,6 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 <script src="../data/roster.js"></script>
 <script src="../shared/signin.js"></script>
 <script src="../shared/profile.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
