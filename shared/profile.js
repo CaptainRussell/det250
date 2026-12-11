@@ -53,7 +53,15 @@ const store = {
   set(v, keep){ try{ (keep ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(v)); (keep ? sessionStorage : localStorage).removeItem(KEY); }catch(_){} },
   del(){ try{ localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); }catch(_){} }
 };
-function pName(k){ const p = PEOPLE()[k]; if (!p) return ""; if (!p[1]) return "Ms. " + p[0]; return (RANK[k] ? RANK[k] + " " : "") + p[1] + " " + p[0]; }
+/* A cadet's rank: their seat's rank, else GMC by class (AS 100 = C/4C, AS 200/250/500 = C/3C; Captain Russell, 11 Dec 2026). */
+function cadetRank(k){
+  const p = PEOPLE()[k]; if (!p) return "";
+  if (RANK[k]) return RANK[k];
+  const s = ((window.D250_ROSTER && window.D250_ROSTER.seats) || []).find(x => !x.cadre && x.poc && x.poc[0] === k && x.poc[1]);
+  if (s) return s.poc[1];
+  return p[2] === "AS100" ? "C/4C" : /^AS(200|250|500)$/.test(p[2]) ? "C/3C" : "";
+}
+function pName(k){ const p = PEOPLE()[k]; if (!p) return ""; if (!p[1]) return "Ms. " + p[0]; const r = cadetRank(k); return (r ? r + " " : "") + p[1] + " " + p[0]; }
 
 /* ---------- pretend back end (?local=1) ---------- */
 function localProfile(k){
@@ -333,7 +341,7 @@ const api = {
   url:URL, local:LOCAL,   // the Storm Spaces script (profiles, Storm Spaces, Attendance) and the ?local=1 test mode
   gate, prompt,
   get(){ const p = store.get(); return p && p.key && p.session ? p : null; },
-  face, mount, pName,
+  face, mount, pName, cadetRank,
   // Checks the session with the script and refreshes the profile (a new seat changes the color). Resolves the profile or null.
   async check(){
     const p = store.get(); if (!p || !p.session) return null;

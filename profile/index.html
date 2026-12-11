@@ -81,7 +81,7 @@
 <script src="../data/roster.js"></script>
 <script src="../data/charts.js"></script>
 <script src="../shared/signin.js"></script>
-<script src="../shared/profile.js?v=6"></script>
+<script src="../shared/profile.js?v=7"></script>
 <script>
 D250SignIn.root = "../"; D250Profile.root = "../";
 (function(){
@@ -109,7 +109,7 @@ function draw(prof){
   if (!p){ $("#main").innerHTML = `<p class="note">You are signed in as ${esc(prof.name)}, but you aren't on the current roster. Ask the cadre to add you.</p>`; return; }
   const cls = p[2], cadre = cls === "Cadre";
   const mine = SEATS.filter(s => s.poc && s.poc[0] === key);
-  const rank = mine[0] && mine[0].poc[1];
+  const rank = (mine[0] && mine[0].poc[1]) || P.cadetRank(key);
   const name = cadre ? prof.name || P.pName(key) : (rank ? rank + " " : "") + p[1] + " " + p[0];
   const ini = (p[1] ? p[1][0] : "") + p[0][0];
   const facts = [];

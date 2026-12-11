@@ -46,7 +46,7 @@ const noFlight = () => cadets().filter(k => !FLIGHT_OF[k]);
 const listOf = f => (f === "none" ? noFlight() : members(f)).sort(byCls);
 function byCls(a, b){ const A = PEOPLE[a], B = PEOPLE[b]; return ORDER.indexOf(A[2]) - ORDER.indexOf(B[2]) || A[0].localeCompare(B[0]) || A[1].localeCompare(B[1]); }
 const seatOf = k => SEATS.find(s => !s.cadre && s.poc && s.poc[0] === k);
-const nameOf = k => { const p = PEOPLE[k], s = seatOf(k); if (p && p[2] === "Cadre") return P.pName(k); return p ? `${s && s.poc[1] ? s.poc[1] + " " : ""}${p[1]} ${p[0]}`.trim() : k; };
+const nameOf = k => PEOPLE[k] ? P.pName(k) : k;
 const shortName = k => { const p = PEOPLE[k]; return p ? `${p[0]}, ${p[1]}` : k; };
 const sub = k => { const p = PEOPLE[k], s = seatOf(k); return [CLS[p[2]] || p[2], s ? s.des : ""].filter(Boolean).join(" · "); };
 
