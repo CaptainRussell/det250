@@ -156,10 +156,13 @@ async function call(body){
 
 /* ---------- state ---------- */
 const UI_KEY = "d250-attendance-v1";
-let S = null, ui = Object.assign({view:"", flight:"", ev:"", sort:"az"}, (() => { try{ return JSON.parse(sessionStorage.getItem(UI_KEY)) || {}; }catch(_){ return {}; } })());
+let S = null, ui = Object.assign({view:"", flight:"", ev:"", sort:"az", who:"", back:""}, (() => { try{ return JSON.parse(sessionStorage.getItem(UI_KEY)) || {}; }catch(_){ return {}; } })());
 const keepUi = () => { try{ sessionStorage.setItem(UI_KEY, JSON.stringify(ui)); }catch(_){} };
 const status = t => { $("#status").textContent = t || ""; };
 const isStaff = () => S.me.cadre || S.me.flights.length > 0;
+/* Every cadet whose record this profile may open (Captain Russell, 11 Dec 2026: pick one cadet to see their record). */
+const seenAll = () => [...new Set([...S.me.flights.flatMap(members), ...(S.me.cadre ? noFlight() : [])])];
+function openCadet(k){ flush(); if (ui.view !== "cadet") ui.back = ui.view; ui.who = k; ui.view = "cadet"; draw(); scrollTo(0, 0); }
 /* Marking is only for cadre, WG/CC, WG/CD, SQ/CC, FLT/CC and FTO seats; every POC and the GMCA only look (Captain Russell, 11 Dec 2026). */
 const marker = () => S.me.cadre || S.me.mark.length > 0;
 const canMark = k => S.me.cadre || S.me.mark.includes(FLIGHT_OF[k]);
@@ -204,7 +207,7 @@ async function load(quiet){
     if (!r.ok){ if (r.auth){ P.signOut(); return start(); } status(r.error || "Couldn't load."); return; }
     S = r; S.by = r.by || {}; S.me.mark = S.me.mark || S.me.flights; status("");
     const views = isStaff() ? ["take", "grid", "x", ...(S.me.cadre ? [] : ["me"])] : ["me"];
-    if (!views.includes(ui.view)) ui.view = views[0];
+    if (!views.includes(ui.view) && !(ui.view === "cadet" && seenAll().includes(ui.who))) ui.view = views[0];
     /* A new tab opens on your own flight on today's SPMT (Captain Russell, 11 Dec 2026), else the first flight you mark. */
     if (!myFlights().includes(ui.flight)){ const own = FLIGHT_OF[S.me.key], f = myFlights();
       ui.flight = f.includes(own) ? own : S.me.mark.find(x => f.includes(x)) || f[0] || ""; }
@@ -224,7 +227,8 @@ function draw(){
   const fl = myFlights(), showFl = staff && (ui.view === "take" || ui.view === "grid") && fl.length > 1;
   $("#flights").innerHTML = showFl ? fl.map(f => `<button type="button" data-flight="${f}" aria-pressed="${ui.flight === f}">${esc(flightName(f))}${PENDING.includes(f) ? `<span class="pend">Pending</span>` : ""}</button>`).join("") : "";
   $("#flights").hidden = !showFl;
-  ({take:drawTake, grid:drawGrid, x:drawExcusals, me:drawMe})[ui.view]();
+  if (ui.view === "cadet") $("#views").querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === ui.back)));
+  ({take:drawTake, grid:drawGrid, x:drawExcusals, me:() => drawMe(S.me.key), cadet:drawCadet})[ui.view]();
 }
 const face = (k, px) => P.face(k, px || 30);
 
@@ -248,7 +252,7 @@ function drawTake(){
     const g = flightName(ui.flight) && ui.flight !== "none" ? (POC(PEOPLE[k][2]) ? "POC" : "GMC") : CLS[PEOPLE[k][2]];
     if (g !== grp){ grp = g; html += `<div class="grp">${esc(g)}</div>`; }
     const s = mark(e.id, k), appr = approvedFor(k, e.id), pend = pendingFor(k, e.id), lockE = !S.me.cadre, self = k === S.me.key, ro = !canMark(k);
-    html += `<div class="row"><span class="who">${face(k)}<span class="nm"><b>${esc(nameOf(k))}</b><small>${esc(sub(k))}${pend ? ' · <span class="tag">Excusal pending</span>' : appr ? ' · <span class="tag">Excused by cadre</span>' : ""}<span class="why" data-why="${k}">${s === "U" ? whyTag(e.id, k) : ""}</span><span class="by" data-by="${k}">${byTag(e.id, k)}</span></small></span></span>
+    html += `<div class="row"><span class="who">${face(k)}<span class="nm"><button type="button" class="open" data-who="${k}" title="Open ${esc(nameOf(k))}'s record">${esc(nameOf(k))}</button><small>${esc(sub(k))}${pend ? ' · <span class="tag">Excusal pending</span>' : appr ? ' · <span class="tag">Excused by cadre</span>' : ""}<span class="why" data-why="${k}">${s === "U" ? whyTag(e.id, k) : ""}</span><span class="by" data-by="${k}">${byTag(e.id, k)}</span></small></span></span>
       <span class="pick" role="group" aria-label="${esc(nameOf(k))}">${["P", "U", "E"].map(x => `<button type="button" data-k="${k}" data-s="${x}" aria-pressed="${s === x}" title="${self ? "You can't mark yourself" : ro ? LABEL[x] + ": view only" : (x === "U" ? "Unexcused: pick why" : LABEL[x]) + (x === "E" && lockE ? ": cadre approve excusals" : "")}" ${self || ro || (x === "E" && lockE) || (appr && !S.me.cadre) ? "disabled" : ""}>${x}</button>`).join("")}</span></div>`;
   });
   $("#view").innerHTML = `<div class="card">${head}<div class="rows">${html || `<div class="empty" style="grid-column:1/-1">No cadets in this flight yet. The flight roster comes from the 250th Cadet Wing org chart.</div>`}</div></div>
@@ -345,14 +349,14 @@ function drawGrid(){
   const rows = list.map(k => { const r = rates(k);
     const g = srt === "az" && ui.flight !== "none" ? (POC(PEOPLE[k][2]) ? "POC" : "GMC") : "";
     const sep = g && g !== grp ? `<tr class="sep"><td class="nm">${g}</td><td colspan="${evs.length + 2}"></td></tr>` : ""; grp = g;
-    return `${sep}<tr><td class="nm"><span class="who" title="${esc(nameOf(k))}">${face(k, 24)}${esc(gridName(k))}${ui.flight === "all" ? `<small class="fl">${esc(FLIGHT_OF[k] ? flightName(FLIGHT_OF[k]) : "None")}</small>` : ""}</span></td><td class="pc${lvlCls(r.LLAB)}" title="${esc(leftTxt(r.LLAB))}">${pct(r.LLAB.v)}</td><td class="pc${lvlCls(r.PT)}" title="${esc(leftTxt(r.PT))}">${pct(r.PT.v)}</td>${evs.map((e, i) => {
+    return `${sep}<tr><td class="nm"><button type="button" class="who" data-who="${k}" title="Open ${esc(nameOf(k))}'s record">${face(k, 24)}<span class="gn">${esc(gridName(k))}</span>${ui.flight === "all" ? `<small class="fl">${esc(FLIGHT_OF[k] ? flightName(FLIGHT_OF[k]) : "None")}</small>` : ""}</button></td><td class="pc${lvlCls(r.LLAB)}" title="${esc(leftTxt(r.LLAB))}">${pct(r.LLAB.v)}</td><td class="pc${lvlCls(r.PT)}" title="${esc(leftTxt(r.PT))}">${pct(r.PT.v)}</td>${evs.map((e, i) => {
       const s = mark(e.id, k), q = !s && pendingFor(k, e.id);
       return `<td class="c${cuts[i] ? " cut" : ""}"><button type="button" data-open="${e.id}" title="${esc(shortName(k))}: ${esc(dShort(e.date))} ${e.kind}${s ? ", " + markTxt(e.id, k) + (byOf(e.id, k) ? ", " + byTxt(e.id, k) : "") : q ? ", excusal pending" : ""}"><span class="${s || (q ? "Q" : "")}">${s || (q ? "?" : "")}</span></button></td>`; }).join("")}</tr>`; }).join("");
   const off = S.events.filter(e => e.off);
   $("#view").innerHTML = `<div class="card"><div class="sortbar"><b>Sort</b><div class="seg" role="group" aria-label="Sort">${SORTS.map(([v, n]) => `<button type="button" data-sort="${v}" aria-pressed="${srt === v}">${n}</button>`).join("")}</div></div><div class="gridwrap"><table class="g"><thead><tr><th class="nm">${esc(flightLabel(ui.flight))} · ${list.length}</th><th${srt === "llab" ? ' class="on"' : ""}>LLAB</th><th${srt === "pt" ? ' class="on"' : ""}>PT</th>${heads}</tr></thead><tbody>${rows || `<tr><td class="nm" colspan="3">No cadets in this flight yet.</td></tr>`}</tbody></table></div>
     ${S.me.cadre ? `<div class="sched"><b>Schedule</b><input type="date" id="addD" aria-label="Date"><select id="addK" aria-label="PT or LLAB"><option>PT</option><option>LLAB</option></select><button class="btn" type="button" id="addEv">Add event</button>
       ${off.length ? `<span class="muted">Cancelled:</span>${off.map(e => `<button class="btn" type="button" data-restore="${e.id}">${esc(dShort(e.date))} ${e.kind} · Restore</button>`).join("")}` : ""}</div>` : ""}</div>
-    <div class="legend"><span><i style="--c:var(--st-p)"></i>P Present</span><span><i style="--c:var(--st-u)"></i>U Unexcused</span><span><i style="--c:var(--st-e)"></i>E Excused</span><span>? Excusal pending</span><span>Percentages are over every PT or LLAB this semester; only Unexcused counts against. <span class="pcw">Yellow</span>: 2 misses or fewer from dropping below 80%. <span class="pcb">Red</span>: below 80%. Tap a cell to open that event.</span></div>`;
+    <div class="legend"><span><i style="--c:var(--st-p)"></i>P Present</span><span><i style="--c:var(--st-u)"></i>U Unexcused</span><span><i style="--c:var(--st-e)"></i>E Excused</span><span>? Excusal pending</span><span>Percentages are over every PT or LLAB this semester; only Unexcused counts against. <span class="pcw">Yellow</span>: 2 misses or fewer from dropping below 80%. <span class="pcb">Red</span>: below 80%. Tap a cell to open that event, or a name to open that cadet's record.</span></div>`;
   $("#view").querySelectorAll("[data-open]").forEach(b => b.onclick = () => { ui.ev = b.dataset.open; ui.view = "take"; draw(); });
   $("#view").querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { ui.sort = b.dataset.sort; draw(); });
   const add = $("#addEv");
@@ -389,7 +393,7 @@ function xList(list, empty){
   return list.length ? list.map(xItem).join("") : `<div class="empty">${esc(empty)}</div>`;
 }
 function xForm(self){
-  const who = self ? [S.me.key] : S.me.cadre ? cadets().sort(byCls) : [...new Set([S.me.key, ...S.me.mark.flatMap(members)])].filter(k => PEOPLE[k] && PEOPLE[k][2] !== "Cadre").sort(byCls);
+  const who = typeof self === "string" ? [self] : self ? [S.me.key] : S.me.cadre ? cadets().sort(byCls) : [...new Set([S.me.key, ...S.me.mark.flatMap(members)])].filter(k => PEOPLE[k] && PEOPLE[k][2] !== "Cadre").sort(byCls);
   const from = (() => { const t = dParts(today); t.setDate(t.getDate() - 14); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; })();
   const evs = liveEvents().filter(e => e.date >= from);
   let mo = "";
@@ -399,7 +403,7 @@ function xForm(self){
     ${who.length > 1 ? `<label for="xWho">Cadet</label><select id="xWho">${who.map(k => `<option value="${k}"${k === S.me.key ? " selected" : ""}>${esc(shortName(k))}${k === S.me.key ? " (you)" : ""}</option>`).join("")}</select>` : ""}
     <label>PT and LLAB</label><div class="evpick" id="xEv">${chips || '<span class="muted">No events left this semester.</span>'}</div>
     <label for="xWhy">Reason</label><textarea id="xWhy" maxlength="500" placeholder="For example: a class conflict, a medical appointment, a university trip."></textarea>
-    <button class="btn primary go" type="button" id="xSend">${S.me.cadre ? "Excuse" : "Send to cadre"}</button><div class="msg" id="xMsg" role="status"></div>
+    ${who.length === 1 && who[0] !== S.me.key ? `<p class="muted" style="margin:0 0 4px">For ${esc(nameOf(who[0]))}</p>` : ""}<button class="btn primary go" type="button" id="xSend" data-who="${who.length === 1 ? who[0] : ""}">${S.me.cadre ? "Excuse" : "Send to cadre"}</button><div class="msg" id="xMsg" role="status"></div>
     <p class="muted" style="font-size:13px;margin:8px 0 0">${S.me.cadre ? "An excusal you enter is approved at once." : "Cadre approve or deny every excusal. Until then it shows as pending."}</p></div>`;
 }
 function wireX(){
@@ -407,7 +411,7 @@ function wireX(){
   const send = $("#xSend");
   if (send) send.onclick = async () => {
     const events = [...$("#view").querySelectorAll('#xEv [aria-pressed="true"]')].map(b => b.dataset.ev), msg = $("#xMsg");
-    const who = $("#xWho") ? $("#xWho").value : S.me.key, reason = $("#xWhy").value.trim();
+    const who = $("#xWho") ? $("#xWho").value : $("#xSend").dataset.who || S.me.key, reason = $("#xWhy").value.trim();
     msg.className = "msg"; msg.textContent = "";
     if (!events.length){ msg.className = "msg bad"; msg.textContent = "Pick at least one PT or LLAB."; return; }
     if (reason.length < 4){ msg.className = "msg bad"; msg.textContent = "Say why in a few words."; return; }
@@ -440,27 +444,40 @@ function drawExcusals(){
   $("#view").innerHTML = `<div class="xs"><div class="card xlist">${xList(list, S.me.cadre ? "No excusal requests yet." : "No excusal requests for your flight yet.")}</div>${xForm(false)}</div>`;
   wireX();
 }
-function drawMe(){
-  const k = S.me.key, r = rates(k), live = liveEvents(), mine = S.excusals.filter(x => x.who === k);
+function drawMe(k, head){
+  const self = k === S.me.key, r = rates(k), live = liveEvents(), mine = S.excusals.filter(x => x.who === k);
   const pend = mine.filter(x => x.status === "Pending").length;
   const strip = live.map(e => { const s = mark(e.id, k), q = !s && pendingFor(k, e.id);
     return `<div class="d ${s} ${e.kind === "LLAB" ? "L" : ""} ${e.date > today ? "fut" : ""}" title="${esc(dShort(e.date))} ${e.kind}${s ? ": " + markTxt(e.id, k) + (byOf(e.id, k) ? ", " + byTxt(e.id, k) : "") : q ? ": excusal pending" : ""}">${esc(dShort(e.date).replace(/^\w+ /, ""))}<br>${e.kind}<b>${s || (q ? "?" : "")}</b></div>`; }).join("");
   const fl = FLIGHT_OF[k];
-  $("#view").innerHTML = `<div class="mine">
+  const ask = self ? xForm(true) : S.me.cadre || canMark(k) ? xForm(k) : "";
+  $("#view").innerHTML = `${head || ""}<div class="mine">
       <div class="card tile"><div class="k">LLAB</div><div class="v${lvlCls(r.LLAB)}">${pct(r.LLAB.v)}</div><div class="s">${esc(leftTxt(r.LLAB))}</div></div>
       <div class="card tile"><div class="k">PT</div><div class="v${lvlCls(r.PT)}">${pct(r.PT.v)}</div><div class="s">${esc(leftTxt(r.PT))}</div></div>
       <div class="card tile"><div class="k">Flight</div><div class="v" style="font-size:24px;line-height:1.5">${fl ? esc(flightName(fl)) : "Not assigned yet"}</div><div class="s">${pend ? pend + " excusal" + (pend > 1 ? "s" : "") + " pending" : "No excusals pending"}</div></div>
     </div>
     <div class="card"><div class="strip">${strip || '<span class="muted">No events on the schedule yet.</span>'}</div></div>
     <div class="legend"><span><i style="--c:var(--st-p)"></i>Present</span><span><i style="--c:var(--st-u)"></i>Unexcused</span><span><i style="--c:var(--st-e)"></i>Excused</span><span>? Excusal pending</span><span>Gold edge = LLAB</span></div>
-    <h2 style="margin:22px 2px 10px">My excusals</h2>
-    <div class="xs"><div class="card xlist">${xList(mine, "You haven't asked for any excusals.")}</div>${xForm(true)}</div>`;
+    <h2 style="margin:22px 2px 10px">${self ? "My excusals" : "Excusals"}</h2>
+    <div class="xs${ask ? "" : " one"}"><div class="card xlist">${xList(mine, self ? "You haven't asked for any excusals." : "No excusal requests for this cadet.")}</div>${ask}</div>`;
   wireX();
+}
+
+/* One cadet's record, opened by tapping a name (Captain Russell, 11 Dec 2026). */
+function drawCadet(){
+  const k = ui.who, all = seenAll().sort((a, b) => PEOPLE[a][0].localeCompare(PEOPLE[b][0]) || PEOPLE[a][1].localeCompare(PEOPLE[b][1]));
+  const head = `<div class="card cadethead"><button class="btn" type="button" id="cBack">‹ Back</button>${face(k, 48)}
+    <div class="nm"><b>${esc(nameOf(k))}</b><small>${esc([CLS[PEOPLE[k][2]] || PEOPLE[k][2], (seatOf(k) || {}).des, FLIGHT_OF[k] ? flightName(FLIGHT_OF[k]) + " Flight" : "No flight"].filter(Boolean).join(" · "))}</small></div>
+    <label class="pickc"><span>Cadet</span><select id="cPick" aria-label="Open another cadet's record">${all.map(x => `<option value="${x}"${x === k ? " selected" : ""}>${esc(shortName(x))}</option>`).join("")}</select></label></div>`;
+  drawMe(k, head);
+  $("#cBack").onclick = () => { ui.view = ui.back || "grid"; draw(); };
+  $("#cPick").onchange = e => openCadet(e.target.value);
 }
 
 /* ---------- start ---------- */
 document.addEventListener("click", e => {
-  const v = e.target.closest("[data-view]"), f = e.target.closest("[data-flight]");
+  const v = e.target.closest("[data-view]"), f = e.target.closest("[data-flight]"), w = e.target.closest("[data-who]");
+  if (w && S && PEOPLE[w.dataset.who]) return openCadet(w.dataset.who);
   if (v){ flush(); ui.view = v.dataset.view; draw(); }
   if (f){ flush(); ui.flight = f.dataset.flight; draw(); }
 });
