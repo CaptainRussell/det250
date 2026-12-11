@@ -60,7 +60,6 @@ button,input,select{font:inherit;color:inherit}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{display:inline-block;width:16px;height:12px;border-radius:3px}
 .legend .k-free{border:1.5px dashed color-mix(in srgb,var(--d250-go) 70%,transparent)}
-.legend .k-cls{background:repeating-linear-gradient(135deg,var(--sp-cls-a) 0 4px,var(--sp-cls-b) 4px 8px)}
 .legend .k-book{background:var(--sp-book)}
 .legend .k-mine{background:transparent;box-shadow:inset 0 0 0 2px var(--d250-pick)}
 /* priority colors (Captain Russell, 9 Dec 2026) */
@@ -86,7 +85,7 @@ button,input,select{font:inherit;color:inherit}
 .ev{position:absolute;z-index:2;border:0;margin:0;border-radius:7px;padding:3px 6px;text-align:left;overflow:hidden;cursor:pointer;font-size:12px;line-height:1.2;display:flex;flex-direction:column;gap:1px;min-width:0}
 .ev b{font-weight:800;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}
-.ev.cls{background:repeating-linear-gradient(135deg,var(--sp-cls-a) 0 7px,var(--sp-cls-b) 7px 14px);color:var(--sp-cls-ink);border:1px solid var(--d250-line-strong)}
+.ev.cls{background:var(--lv-cadre);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .ev.book{background:var(--lv,var(--sp-book));color:var(--lv-ink,var(--sp-book-ink));box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .ev.book.lv-none{box-shadow:inset 0 0 0 1px var(--lv-none-edge),0 1px 2px rgba(0,0,0,.25)}
 .ev.mine{box-shadow:0 0 0 2px var(--d250-pick),0 1px 2px rgba(0,0,0,.25)}
@@ -191,14 +190,14 @@ button,input,select{font:inherit;color:inherit}
 .mo-d.past{background:color-mix(in srgb,var(--d250-page) 40%,transparent)}
 .chip{display:block;font-size:11.5px;line-height:1.25;padding:2px 5px;border-radius:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip i{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
-.chip.cls{background:repeating-linear-gradient(135deg,var(--sp-cls-a) 0 6px,var(--sp-cls-b) 6px 12px);color:var(--sp-cls-ink)}
+.chip.cls{background:var(--lv-cadre);color:#fff}
 .chip.book{background:var(--lv,var(--sp-book));color:var(--lv-ink,var(--sp-book-ink))}
 .chip.book.lv-none{box-shadow:inset 0 0 0 1px var(--lv-none-edge)}
 .chip.mine{box-shadow:inset 0 0 0 2px var(--d250-pick)}
 .more{font-size:11px;font-weight:700;color:var(--d250-soft);padding-left:4px}
 .dots{display:none;gap:3px;flex-wrap:wrap}
 .dots i{width:7px;height:7px;border-radius:50%}
-.dots i.cls{background:var(--sp-cls-ink);opacity:.6}
+.dots i.cls{background:var(--lv-cadre)}
 .dots i.book{background:var(--lv,var(--sp-book))}
 .dots i.lv-none{box-shadow:inset 0 0 0 1px var(--lv-none-edge)}
 
@@ -216,6 +215,14 @@ button,input,select{font:inherit;color:inherit}
 .times span:first-child{transform:none}
 .vt .lane{height:calc(var(--slot) * var(--n));border-left:1px solid var(--d250-line);background-image:repeating-linear-gradient(180deg,var(--d250-line) 0 1px,transparent 1px calc(var(--slot) * 2))}
 .vt .ev{left:3px;right:3px}
+.vt .ev.short{flex-direction:row;align-items:center;gap:6px;padding:0 6px;font-size:11px}
+.vt .ev.short b{display:block;white-space:nowrap;font-size:11.5px;line-height:1.1;min-width:0;flex:0 1 auto}
+.vt .ev.short .who{display:none}
+.vt .ev.short span:last-child{flex:none;font-size:10.5px}
+.vt .ev.short .faces{position:static;order:3;margin-left:auto;flex:none;display:flex}
+.vt .ev.short .faces .face{width:16px!important;height:16px!important}
+.vt .ev.short b{padding-right:0!important}
+.vt.dense .ev.short span:last-child{display:none}
 .vt .now{left:0;right:0;height:2px}
 .vt .now::before{left:-3px;top:-3px}
 
@@ -226,6 +233,13 @@ details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary .hint{margin:0;font-weight:500}
 details.fold>summary::after{content:"▾";margin-left:auto;color:var(--d250-faint);transition:transform .2s}
 details.fold[open]>summary::after{transform:rotate(180deg)}
+.signs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;padding:0 14px 6px}
+.sign{display:flex;align-items:center;gap:12px;padding:8px;border:1px solid var(--d250-line);border-radius:10px;color:inherit;text-decoration:none;background:var(--d250-page)}
+.sign:hover,.sign:focus-visible{border-color:var(--d250-pick)}
+.sign img{width:60px;height:auto;border-radius:4px;flex:none}
+.sign span{display:flex;flex-direction:column;gap:2px}
+.sign small{color:var(--d250-soft);font-size:12.5px}
+.signs-note{padding:0 14px 12px;margin:0;font-size:12px;color:var(--d250-soft)}
 .mine-list{padding:0 14px 12px;display:flex;flex-direction:column;gap:6px}
 .mrow{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;background:var(--d250-surface-2);flex-wrap:wrap}
 .mrow .t{font-weight:800;font-variant-numeric:tabular-nums;min-width:190px}
@@ -250,6 +264,9 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
 .msg.bad{color:var(--d250-cardinal)}
 #bRepRow:has(#bUntilWrap[hidden]){grid-template-columns:1fr}
 .msg ul{margin:4px 0 0;padding-left:18px;font-weight:600}
+.seg.days button{padding:6px 4px;min-height:36px}
+.facts .bumprow{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.facts .bumprow small{color:var(--d250-soft);font-weight:600;font-size:12.5px}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14.5px}
 .facts dt{color:var(--d250-soft);font-weight:600}
 .facts dd{margin:0;font-weight:650;overflow-wrap:anywhere}
@@ -336,8 +353,7 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
     </div>
     <div class="legend" aria-hidden="true">
       <span><i class="k-free"></i>Open: tap or drag to book</span>
-      <span><i class="k-cls"></i>Class</span>
-      <span><i class="lv-cadre"></i>Cadre</span>
+      <span><i class="lv-cadre"></i>Cadre and classes</span>
       <span><i class="lv-high"></i>High: Command team, A6/DT</span>
       <span><i class="lv-medium"></i>Medium: POC</span>
       <span><i class="lv-low"></i>Low: GMC</span>
@@ -348,6 +364,15 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
     <details class="fold" id="mineFold">
       <summary>Upcoming Bookings <span class="hint">yours and ones you're invited to</span></summary>
       <div class="mine-list" id="mineList"><p class="hint">Loading…</p></div>
+    </details>
+    <details class="fold" id="signFold">
+      <summary>Room signs <span class="hint">QR codes for each door</span></summary>
+      <div class="signs">
+        <a class="sign" href="signs/classroom-141.pdf" target="_blank" rel="noopener"><img src="signs/classroom-141.webp" alt="" width="120" height="155" loading="lazy"><span><b>AFROTC Classroom</b><small>Armory 141 · Letter PDF</small></span></a>
+        <a class="sign" href="signs/conference-room-101.pdf" target="_blank" rel="noopener"><img src="signs/conference-room-101.webp" alt="" width="120" height="155" loading="lazy"><span><b>Cadet Conference Room</b><small>Armory 101 · Letter PDF</small></span></a>
+        <a class="sign" href="signs/classroom-141-8x10.pdf" target="_blank" rel="noopener"><img src="signs/classroom-141.webp" alt="" width="120" height="155" loading="lazy"><span><b>AFROTC Classroom</b><small>Armory 141 · 8 x 10 frame PDF</small></span></a>
+      </div>
+      <p class="hint signs-note">Print at 100% (Actual size). Each QR code opens Storm Spaces on that room.</p>
     </details>
   </div>
 
@@ -365,6 +390,7 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
           <label class="fld"><span class="label">Repeat</span><select id="bRep"></select></label>
           <label class="fld" id="bUntilWrap" hidden><span class="label">Until</span><input type="date" id="bUntil"></label>
         </div>
+        <div class="seg full days" id="bDays" role="group" aria-label="Repeat on these days" hidden></div>
         <div class="fld"><span class="label" id="bWhoL">Booking as</span><div class="who" id="bWho" role="group" aria-labelledby="bWhoL"></div></div>
         <label class="fld"><span class="label">What it's for</span><input id="bWhy" maxlength="120" required placeholder="e.g. A-Staff Meeting"></label>
         <div class="fld"><span class="label" id="bLevelL">Priority</span><div class="lvseg" id="bLevel" role="group" aria-labelledby="bLevelL"></div><p class="lvnote" id="bLevelNote"></p></div>
@@ -373,6 +399,7 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
           <input id="bGuestQ" type="search" autocomplete="off" placeholder="Type a last name to add someone" aria-labelledby="bGuestL" aria-controls="bGuestList">
           <div class="who-list" id="bGuestList" role="listbox" aria-label="Roster" hidden></div>
           <small class="hint">You and everyone here get an Outlook invite.</small></div>
+        <label class="fld" id="bReasonWrap" hidden><span class="label">Why are you bumping them? <small class="hint">required, goes in their email</small></span><input id="bReason" maxlength="200" placeholder="e.g. Execution meeting moved to this time"></label>
         <p class="msg" id="bMsg" role="alert"></p>
       </div>
       <div class="dlg-f">
@@ -408,6 +435,6 @@ dialog.sp::backdrop{background:rgba(0,0,0,.55)}
 <script src="../shared/signin.js"></script>
 <script src="../shared/profile.js?v=6"></script>
 <script>D250SignIn.root = "../"; D250Profile.root = "../";</script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>

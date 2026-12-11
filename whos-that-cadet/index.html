@@ -397,7 +397,8 @@ Object.keys(ROSTER.people).forEach(function (key) {
   const role = s && (/^[abcd]fl$/.test(s.id) || /FLT\/CC$/.test(s.des)) ? 'FLT/CC' : s && (/^[abcd]fd$/.test(s.id) || /FLT\/(CD|FTO)$/.test(s.des)) ? (s.des.match(/FLT\/(CD|FTO)$/) || [0, 'FLT/CD'])[0] : poc ? 'POC' : '';
   CADETS.push({ key:key, last:last, first:withMi(first, x), as:x.as || cls, flight:flightOf[key] || '', role:role,
     pos:s ? s.des.replace(/^\d+ (SQ\/CC)$/, '$1') : '',
-    rank:s ? RANK_LONG[s.poc[1]] || '' : cls === 'AS100' ? 'Cadet Fourth Class' : 'Cadet Third Class' });
+    // No seat: AS100 = C/4C, a Graybeard without a seat is commissioning this term (2d Lt), everyone else C/3C
+    rank:s ? RANK_LONG[s.poc[1]] || '' : cls === 'AS100' ? 'Cadet Fourth Class' : cls === 'Graybeard' ? 'Second Lieutenant' : 'Cadet Third Class' });
 });
 CADRE.sort(function (a, b) { return (a.rank ? 0 : 1) - (b.rank ? 0 : 1); });   // civilian staff last
 

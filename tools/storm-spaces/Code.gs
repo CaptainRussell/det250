@@ -32,7 +32,7 @@
    Every request is a POST with a JSON body (sent as text/plain, so no CORS preflight):
      {action:"list",   key, owner, from, to}           -> bookings and classes in [from, to]
      {action:"mine",   key, session}                    -> your account's upcoming bookings, and ones you are invited to
-     {action:"book",   session, owner, room, date, start, end, purpose, level, guests, dates?, skipTaken?, bump?}
+     {action:"book",   session, owner, room, date, start, end, purpose, level, guests, dates?, skipTaken?, bump?, reason?}
                          dates: a repeat (up to MAX_REPEAT days, same room and times).
                          All or nothing: if any date is taken the reply lists them
                          (taken:[{date, why}]) and nothing is saved, unless skipTaken,
@@ -264,7 +264,7 @@ function mine_(owner, me) {
 function book_(q, role, owner, me) {
   if (!me) return fail_('Sign in with your name to book (Sign in, top right of Storm HQ).', { profile: true });
   var room = String(q.room || ''), s = Number(q.start), e = Number(q.end);
-  var name = text_(me.name, NAME_MAX), purpose = text_(q.purpose, PURPOSE_MAX);
+  var name = text_(me.name, NAME_MAX), purpose = text_(q.purpose, PURPOSE_MAX), reason = text_(q.reason, 200);
   var level = LEVELS[q.level] != null ? q.level : 'medium', rank = LEVELS[level];
   var host = me.key;   // you always book as yourself
   var guests = (Array.isArray(q.guests) ? q.guests : []).map(String)
@@ -321,7 +321,7 @@ function book_(q, role, owner, me) {
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setNumberFormat('@').setValues(rows);
     SpreadsheetApp.flush();
     try { calDrop_(bump); } catch (_) {}
-    bump.forEach(function (b) { try { bumpMail_(b, clean_(name), level); } catch (_) {} });
+    bump.forEach(function (b) { try { bumpMail_(b, clean_(name), level, clean_(purpose), clean_(reason)); } catch (_) {} });
     return out_({ ok: true, booked: open.length, skipped: taken, series: series, bumped: bump.length, note: note,
       invited: ev ? emails_([host].concat(guests)).length : 0,
       booking: { id: rows[0][0], room: room, date: open[0], start: s, end: e, name: clean_(name), purpose: clean_(purpose), series: series,
@@ -395,11 +395,17 @@ function calAdd_(o) {
   var v = { uid: uid, title: title, location: where_(o.room), start: icsT_(first, o.start), end: icsT_(first, o.end),
     description: o.purpose + '\nBooked by ' + o.name + ' in Storm Spaces (' + LEVEL_NAME[o.level] + ' priority).\n' +
       'A higher priority booking can bump this one; you will get an email if it does.\nTo cancel this reservation, visit ' + SITE };
-  var whenTxt = o.dates.length === 1 ? first : 'every week from ' + first + ' to ' + last + ' (' + o.dates.length + ' dates)';
+  // A repeat may fall on several weekdays (e.g. Mon and Thu): one weekly series with BYDAY,
+  // and every day of the pattern that isn't booked (break weeks, taken dates) as an EXDATE.
+  var DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], wd = [];
+  o.dates.forEach(function (d) { var w = dow_(d); if (wd.indexOf(w) < 0) wd.push(w); });
+  wd.sort();
+  var every = wd.length > 1 ? 'every ' + wd.map(function (w) { return NAMES[w]; }).join(' and ') : 'every week';
+  var whenTxt = o.dates.length === 1 ? first : every + ' from ' + first + ' to ' + last + ' (' + o.dates.length + ' dates)';
   if (o.dates.length > 1) {
-    v.rrule = 'FREQ=WEEKLY;UNTIL=' + Utilities.formatDate(when_(last, o.end), 'UTC', "yyyyMMdd'T'HHmmss'Z'");
+    v.rrule = 'FREQ=WEEKLY;BYDAY=' + wd.map(function (w) { return DAYS[w]; }).join(',') + ';UNTIL=' + Utilities.formatDate(when_(last, o.end), 'UTC', "yyyyMMdd'T'HHmmss'Z'");
     v.exdates = [];
-    for (var d = first; d <= last; d = addDays_(d, 7)) if (o.dates.indexOf(d) < 0) v.exdates.push(icsT_(d, o.start));   // skipped weeks
+    for (var d = first; d <= last; d = addDays_(d, 1)) if (wd.indexOf(dow_(d)) >= 0 && o.dates.indexOf(d) < 0) v.exdates.push(icsT_(d, o.start));   // skipped days
   }
   MailApp.sendEmail({ to: to.join(','), subject: 'Storm Spaces: ' + title + ', ' + whenTxt + ', ' + hhmm_(o.start) + ' to ' + hhmm_(o.end),
     body: o.name + ' booked the ' + ROOMS[o.room] + ' (Armory ' + o.room + ') for "' + o.purpose + '", ' + whenTxt + ', ' +
@@ -426,11 +432,14 @@ function calDrop_(list) {
       attachments: [ics_('CANCEL', ev, to)] });
   });
 }
-function bumpMail_(b, by, level) {
+/* Tells the bumped host who bumped them, for what, and their reason if they gave one
+   (Captain Russell, 10 Dec 2026, from C/Marschang). */
+function bumpMail_(b, by, level, forWhat, reason) {
   var to = emails_([b.host]);
   if (!to.length) return;
   MailApp.sendEmail(to[0], 'Storm Spaces: your booking on ' + b.date + ' was bumped',
     'Your booking "' + b.purpose + '" in the ' + ROOMS[b.room] + ' on ' + b.date + ', ' + hhmm_(b.start) + ' to ' + hhmm_(b.end) +
-    ', was bumped by a higher priority booking (' + LEVEL_NAME[level] + ') from ' + by + '.\n\nPick another time: ' + SITE +
+    ', was bumped by ' + by + ' for "' + forWhat + '" (' + LEVEL_NAME[level] + ' priority).' +
+    (reason ? '\n\nTheir reason: ' + reason : '') + '\n\nPick another time: ' + SITE +
     '\n\nStorm Spaces, Storm HQ, AFROTC Detachment 250');
 }

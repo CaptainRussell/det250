@@ -19,9 +19,8 @@
    (one room, Mon to Fri). 30 minute slots from 0600 to 2200. A booking can be cancelled
    by the account that made it, on any device (Captain Russell, 10 Dec 2026), or by cadre.
    Repeat (Captain Russell, 9 Dec 2026, for weekly battle rhythm items): Doesn't repeat,
-   Every week until a date, or the semester (every week on that weekday over the same
-   weeks as the AFAS classes, skipping spring break; TERMS from the script, TERMS_LOCAL
-   here as the fallback). One request books every date; if some are taken the page lists
+   or Pick days until a date (one day picked = every week; Captain Russell, 10 Dec 2026). No semester options (Captain
+   Russell, 10 Dec 2026: confusing, and one more thing to update each semester). One request books every date; if some are taken the page lists
    them and offers to book the open ones. A repeat shares a series id, so it can be
    cancelled from one date on, and Upcoming Bookings shows it as one row.
    Priority (Captain Russell, 9 Dec 2026): Gray cadre reserved (cadre only; classes are
@@ -41,8 +40,6 @@ const LOCAL = QS.get("local") === "1";
 const ROOMS = [{id:"141", name:"AFROTC Classroom", eg:"A-Staff Meeting"}, {id:"101", name:"Cadet Conference Room", eg:"Cadet ACA"}];   // eg: the "What it's for" example (Captain Russell, 10 Dec 2026)
 const OPEN = 360, CLOSE = 1320, STEP = 30, N = (CLOSE - OPEN) / STEP;
 const POLL = 30000, MAX_REPEAT = 60;
-const TERMS_LOCAL = [{name:"Spring 2027", from:"2027-01-19", to:"2027-05-07", skip:[["2027-03-15","2027-03-19"]]}];
-const terms = () => (DATA && DATA.terms) || TERMS_LOCAL;
 const DOW = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const $ = s => document.querySelector(s);
@@ -118,6 +115,7 @@ const SKEY = "d250-spaces-v1";
 const S = (() => { try{ return JSON.parse(localStorage.getItem(SKEY)) || {}; }catch(_){ return {}; } })();
 if (!S.owner){ const a = new Uint8Array(16); crypto.getRandomValues(a); S.owner = Array.from(a, b => b.toString(16).padStart(2, "0")).join(""); }
 S.view = "month";   // always open on this month (Captain Russell, 10 Dec 2026; it opened on the week before)
+if (ROOMS.some(r => r.id === QS.get("room"))) S.room = QS.get("room");   // ?room=141 / 101: the QR sign on each room door (Captain Russell, 10 Dec 2026)
 if (!ROOMS.some(r => r.id === S.room)) S.room = "141";
 if (S.me && !PEOPLE[S.me]) S.me = "";
 const save = () => { try{ localStorage.setItem(SKEY, JSON.stringify({view:S.view, room:S.room, me:S.me || "", owner:S.owner})); }catch(_){} };
@@ -153,7 +151,7 @@ function localApi(q){
   const role = ME ? ME.role : "cadet", t = todayStr();
   if (q.action === "setup") return {ok:true};
   if (q.action === "list") return {ok:true, role, today:t, now:nowMin(), from:q.from, to:q.to,
-    bookings:live.filter(b => b.date >= q.from && b.date <= q.to).map(pub), classes:SEED, terms:TERMS_LOCAL};
+    bookings:live.filter(b => b.date >= q.from && b.date <= q.to).map(pub), classes:SEED};
   if (q.action === "mine") return {ok:true, bookings:live.filter(b => (isMine(b) || (ME && (b.guests || []).includes(ME.key))) && b.date >= t).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start).map(pub)};
   if (q.action === "book"){
     if (!ME) return {ok:false, profile:true, error:"Sign in with your name to book."};
@@ -257,7 +255,7 @@ const range = () => rangeFor(S.view, DATE);
    month already seen draws at once and refreshes quietly behind it, and the next and previous
    week or month are fetched in the background so the arrows rarely wait at all. ---------- */
 const DAYS = new Map();   // date -> bookings that day (only days a list answer covered)
-let META = null;          // the last list answer: classes, terms, role, today
+let META = null;          // the last list answer: classes, role, today
 function eachDay(a, b, f){ for (let d = a; d <= b; d = add(d, 1)) f(d); }
 function absorb(r, a, b){
   eachDay(a, b, d => DAYS.set(d, []));
@@ -291,7 +289,7 @@ function evHtml(it, d, horiz){
     ? `left:calc(${(it.start - OPEN) / (CLOSE - OPEN) * 100}% + 2px);width:calc(${(it.end - it.start) / (CLOSE - OPEN) * 100}% - 4px)`
     : `top:calc(${(it.start - OPEN) / (CLOSE - OPEN) * 100}% + 1px);height:calc(${(it.end - it.start) / (CLOSE - OPEN) * 100}% - 2px)`;
   const time = hhmm(it.start) + " to " + hhmm(it.end), short = hhmm(it.start) + "-" + hhmm(it.end);
-  const narrow = horiz && it.end - it.start < 80 ? " narrow" : "", tshow = narrow ? hhmm(it.start) : short;
+  const narrow = horiz && it.end - it.start < 80 ? " narrow" : (!horiz && it.end - it.start <= 30 ? " short" : ""), tshow = narrow === " narrow" ? hhmm(it.start) : short;   // short: a 30 minute block is one line (Captain Russell, 10 Dec 2026)
   const past = d < todayStr() || (d === todayStr() && it.end <= nowMin());
   if (it.kind === "cls"){ const ci = classInfo(it.title);
     return `<button type="button" class="ev cls${narrow}${past ? " past" : ""}" style="${pos}" data-cls="${esc(it.title)}" data-d="${d}" data-s="${it.start}" data-e="${it.end}" title="${esc(it.title + (ci ? ", " + ci.group : "") + ", " + time)}">${ci ? faces(ci.who, 20) : ""}<b data-short="${esc((it.title.match(/\d{4}/) || [it.title])[0])}">${esc(it.title)}</b><span>${tshow}</span></button>`; }
@@ -333,7 +331,9 @@ function monthHtml(){
   }
   return h + "</div>";
 }
+let REDRAW = false;
 function draw(){
+  if (DRAG){ REDRAW = true; return; }   // never pull the grid out from under a drag; redrawn when it ends
   const g = $("#grid");
   if (S.view === "month") g.innerHTML = monthHtml();
   else {
@@ -444,6 +444,7 @@ function fillEnd(){
   check();
 }
 const DATA_COVERS = d => !!META && DAYS.has(d);
+function reasonShow(on){ const w = $("#bReasonWrap"); if (on) w.hidden = false; else if (!$("#bReason").value.trim()) w.hidden = true; }
 function check(){
   const m = $("#bMsg"); m.classList.remove("bad"); m.textContent = "";
   const s = B.start, e = +$("#bEnd").value;
@@ -452,42 +453,52 @@ function check(){
   else {
     m.textContent = roomName(B.room) + ", " + shortDate(B.date) + ", " + hhmm(s) + " to " + hhmm(e) + "." + repeatLine(repeatDates());
     const bp = DATA_COVERS(B.date) ? bumps(B.room, B.date, s, e, B.level) : [];
-    if (bp.length) m.insertAdjacentHTML("beforeend", `<span class="bumpnote">This bumps ${bp.map(b => `<b class="lvdot lv-${lv(b)}"></b>${esc(b.purpose)} (${esc(lvInfo(lv(b)).name)})`).join(", ")}.</span>`);
+    if (bp.length) m.insertAdjacentHTML("beforeend", `<span class="bumpnote">This bumps ${bp.map(b => `<b class="lvdot lv-${lv(b)}"></b>${esc(b.purpose)} (${esc(lvInfo(lv(b)).name)}, ${esc(b.name)})`).join(", ")}. ${bp.length > 1 ? "Their hosts get" : "Its host gets"} an email saying who bumped them.</span>`);
+    reasonShow(bp.length > 0);
+    // The bump is on screen, so one press does it (a repeat still asks, since other dates aren't shown).
+    if (bp.length && repeatDates().length === 1 && !B.skip){ B.bump = true; $("#bGo").textContent = "Bump and book"; return; }
   }
   B.bump = false;
   if (!B.skip) $("#bGo").textContent = "Book it";
 }
 /* ---------- repeat ---------- */
-const inSkip = (t, d) => (t.skip || []).some(r => d >= r[0] && d <= r[1]);
-function termDates(t, d){   // every week on d's weekday over the term's weeks, from d (or the term's first such day)
-  let x = d; while (x < t.from) x = add(x, 7);
-  const out = []; for (; x <= t.to && out.length < MAX_REPEAT; x = add(x, 7)) if (!inSkip(t, x)) out.push(x);
+/* Custom days (Captain Russell, 10 Dec 2026, from C/Marschang): pick any days of the week,
+   e.g. Monday and Thursday, until a date or over a semester. */
+let RDAYS = [];
+const daysLabel = ds => { const n = ds.map(d => DOW[d].slice(0, 3)); return n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0] || ""; };
+function daysDates(from, to){
+  const out = [], set = RDAYS.length ? RDAYS : [dow(B.date)];
+  for (let x = from; x <= to && out.length < MAX_REPEAT; x = add(x, 1)) if (set.includes(dow(x))) out.push(x);
   return out;
+}
+function daysDraw(){
+  const v = $("#bRep").value, on = v === "days";
+  $("#bDays").hidden = !on; if (!on) return;
+  $("#bDays").innerHTML = DOW.map((d, i) => `<button type="button" data-dw="${i}" aria-pressed="${RDAYS.includes(i)}" aria-label="${d}">${d.slice(0, 3)}</button>`).join("");
 }
 function repeatDates(){
   const v = $("#bRep").value;
-  if (v === "week"){ const u = $("#bUntil").value, out = [];
-    for (let x = B.date; u && x <= u && out.length < MAX_REPEAT; x = add(x, 7)) out.push(x);
-    return out.length ? out : [B.date]; }
-  if (v.startsWith("term:")){ const t = terms()[+v.slice(5)]; return t ? termDates(t, B.date) : [B.date]; }
+  if (v === "days"){ const u = $("#bUntil").value, out = u ? daysDates(B.date, u) : []; return out.length ? out : [B.date]; }
   return [B.date];
 }
 function fillRepeat(keep){
-  const sel = $("#bRep"), was = keep ? sel.value : "", day = DOW[dow(B.date)];
-  let h = '<option value="">Doesn\'t repeat</option><option value="week">Every ' + day + ' until a date</option>';
-  terms().forEach((t, i) => { if (B.date <= t.to) h += `<option value="term:${i}">Every ${day}, ${esc(t.name)} semester</option>`; });
+  const sel = $("#bRep"), was = keep ? sel.value : "";
+  let h = '<option value="">Doesn\'t repeat</option><option value="days">Pick days, until a date</option>';
   sel.innerHTML = h;
   sel.value = [...sel.options].some(o => o.value === was) ? was : "";
   const u = $("#bUntil"); u.min = add(B.date, 7);
-  if (!u.value || u.value <= B.date){ const t = terms().find(t => B.date >= t.from && B.date <= t.to); u.value = t ? t.to : add(B.date, 7 * 8); }
-  $("#bUntilWrap").hidden = sel.value !== "week";
+  if (!u.value || u.value <= B.date)u.value = add(B.date, 7 * 8);
+  if (!keep || !RDAYS.length) RDAYS = [dow(B.date)];
+  $("#bUntilWrap").hidden = sel.value !== "days"; daysDraw();
 }
 function repeatLine(ds){
   if (ds.length < 2) return "";
-  const v = $("#bRep").value, t = v.startsWith("term:") ? terms()[+v.slice(5)] : null;
-  return " Every " + DOW[dow(ds[0])] + ", " + ds.length + " dates, " + shortDate(ds[0]) + " to " + shortDate(ds[ds.length - 1]) + (t && (t.skip || []).length ? ", skips break weeks" : "") + ".";
+  const dd = [...new Set(ds.map(dow))].sort();
+  return " Every " + (dd.length > 1 ? daysLabel(dd) : DOW[dow(ds[0])]) + ", " + ds.length + " dates, " + shortDate(ds[0]) + " to " + shortDate(ds[ds.length - 1]) + ".";
 }
-$("#bRep").addEventListener("change", () => { $("#bUntilWrap").hidden = $("#bRep").value !== "week"; B.skip = false; check(); });
+$("#bRep").addEventListener("change", () => { $("#bUntilWrap").hidden = $("#bRep").value !== "days"; daysDraw(); B.skip = false; check(); });
+$("#bDays").addEventListener("click", e => { const b = e.target.closest("button[data-dw]"); if (!b) return; const i = +b.dataset.dw;
+  RDAYS = RDAYS.includes(i) ? (RDAYS.length > 1 ? RDAYS.filter(x => x !== i) : RDAYS) : [...RDAYS, i].sort(); daysDraw(); B.skip = false; check(); });
 $("#bUntil").addEventListener("change", () => { B.skip = false; check(); });
 
 /* ---------- who is booking: pick yourself from the roster ---------- */
@@ -541,11 +552,11 @@ function roomBtns(){
 async function openBook(room, d, m, end){
   B.room = room; B.date = d; B.start = m; B.end = end || 0; B.skip = false; $("#bRep").value = ""; $("#bUntil").value = "";
   if (!DATA_COVERS(d)) await loadFor(d);
-  roomBtns(); $("#bDate").value = d; B.me = ME ? ME.key : ""; whoDraw(); $("#bWhy").value = "";
+  roomBtns(); $("#bDate").value = d; B.me = ME ? ME.key : ""; whoDraw(); $("#bWhy").value = ""; $("#bReason").value = ""; $("#bReasonWrap").hidden = true;
   B.guests = []; guestsDraw(); $("#bGuestQ").value = ""; guestSearch();
   B.level = tier(); levelBtns();
   $("#bEnd").innerHTML = ""; fillRepeat(false); fillTimes();
-  $("#bGo").disabled = false; $("#bGo").textContent = "Book it";
+  $("#bGo").disabled = false; $("#bGo").textContent = "Book it"; check();
   $("#bookDlg").showModal();
   $("#bWhy").focus();
 }
@@ -562,14 +573,15 @@ $("#bookForm").addEventListener("submit", async ev => {
   const purpose = $("#bWhy").value.trim(), m = $("#bMsg");
   if (!ME){ m.textContent = "Sign in with your name to book."; m.classList.add("bad"); return; }
   if (!purpose){ m.textContent = "Say what it's for."; m.classList.add("bad"); $("#bWhy").focus(); return; }
+  if (B.bump && !$("#bReason").value.trim()){ reasonShow(true); m.textContent = "Tell them why you're bumping them. It goes in their email."; m.classList.add("bad"); $("#bReason").focus(); return; }   // required (Captain Russell, 10 Dec 2026)
   const go = $("#bGo"); go.disabled = true; go.textContent = "Booking…"; BUSY = true;
   try{
     const dates = repeatDates();
-    const r = await api({action:"book", room:B.room, date:B.date, dates, skipTaken:!!B.skip, bump:!!B.bump, start:B.start, end:+$("#bEnd").value, purpose,
+    const r = await api({action:"book", room:B.room, date:B.date, dates, skipTaken:!!B.skip, bump:!!B.bump, reason:$("#bReason").value.trim(), start:B.start, end:+$("#bEnd").value, purpose,
       level:B.level, guests:B.guests});
     if (!r.ok && Array.isArray(r.bump) && r.bump.length){   // lower priority bookings are in the way: show them and ask
       m.innerHTML = esc(r.error) + "<ul>" + r.bump.slice(0, 6).map(x => `<li><b class="lvdot lv-${esc(x.level)}"></b>${esc(shortDate(x.date))}: ${esc(x.why)}</li>`).join("") + (r.bump.length > 6 ? `<li>and ${r.bump.length - 6} more</li>` : "") + "</ul>" + (r.bump.length > 1 ? "Their hosts get an email." : "Its host gets an email.");
-      m.classList.add("bad"); B.bump = true; go.textContent = "Bump and book"; return;
+      m.classList.add("bad"); B.bump = true; go.textContent = "Bump and book"; reasonShow(true); return;
     }
     if (!r.ok){
       const tk = Array.isArray(r.taken) ? r.taken : [];
@@ -603,6 +615,14 @@ function openInfo(html, title, del){
   $("#infoDlg").showModal(); $("#iClose").focus();
 }
 $("#iClose").addEventListener("click", () => $("#infoDlg").close());
+$("#infoFacts").addEventListener("click", async e => {
+  if (!e.target.closest("#iBump") || !INFO) return;
+  const b = INFO; let st = b.start; while (isPast(b.date, st) && st < b.end - STEP) st += STEP;
+  $("#infoDlg").close();
+  if (b.room !== S.room){ S.room = b.room; save(); draw(); }
+  await openBook(b.room, b.date, st, b.end);
+  $("#bReasonWrap").hidden = false;
+});
 async function cancelIt(btn, all, label){
   if (!btn.dataset.armed){ btn.dataset.armed = "1"; btn.textContent = "Press again to cancel"; return; }
   btn.disabled = true; btn.textContent = "Cancelling…"; BUSY = true;
@@ -620,7 +640,10 @@ function showBooking(b){
   INFO = b;
   const L = lvInfo(lv(b)), can = (b.mine || ROLE === "cadre") && (lv(b) !== "cadre" || ROLE === "cadre");
   const g = (b.guests || []).filter(k => PEOPLE[k]);
-  openInfo(`<dt>Room</dt><dd>${esc(roomName(b.room))}, Armory ${esc(b.room)}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Priority</dt><dd><b class="lvdot lv-${L.id}"></b>${esc(L.name)} (${esc(L.color)}), ${esc(L.who)}</dd><dt>Booked by</dt><dd class="person">${face(b.host || keyOf(b.name), 40, b.name)}<span>${esc(b.name)}</span></dd>${g.length ? `<dt>Attendees</dt><dd class="people">${g.map(k => `<span class="person">${face(k, 32)}<span>${esc(pName(k))}</span></span>`).join("")}</dd>` : ""}${b.series ? `<dt>Repeats</dt><dd>Every ${DOW[dow(b.date)]}</dd>` : ""}`,
+  // Bump from here (Captain Russell, 10 Dec 2026, from C/Marschang): tap a lower priority booking, then Bump this time.
+  const bumpable = ME && !b.mine && RANK[lv(b)] < RANK[tier()] && !isPast(b.date, b.end - STEP);
+  const days = b.series ? [...new Set((DATA.bookings || []).filter(x => x.series === b.series).map(x => dow(x.date)))].sort() : [];
+  openInfo(`<dt>Room</dt><dd>${esc(roomName(b.room))}, Armory ${esc(b.room)}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Priority</dt><dd><b class="lvdot lv-${L.id}"></b>${esc(L.name)} (${esc(L.color)}), ${esc(L.who)}</dd><dt>Booked by</dt><dd class="person">${face(b.host || keyOf(b.name), 40, b.name)}<span>${esc(b.name)}</span></dd>${g.length ? `<dt>Attendees</dt><dd class="people">${g.map(k => `<span class="person">${face(k, 32)}<span>${esc(pName(k))}</span></span>`).join("")}</dd>` : ""}${b.series ? `<dt>Repeats</dt><dd>Every ${days.length > 1 ? daysLabel(days) : DOW[dow(b.date)]}</dd>` : ""}${bumpable ? `<dt></dt><dd class="bumprow"><button class="btn primary small" type="button" id="iBump">Bump this time</button><small>Your ${esc(lvInfo(tier()).name)} priority outranks ${esc(L.name)}. You'll pick your times and tell them why before anything changes.</small></dd>` : ""}`,
     esc(b.purpose) + (b.mine ? '<span class="tag">Yours</span>' : ""), can && !(b.date < todayStr()));
 }
 
@@ -657,11 +680,16 @@ function dragPaint(){
 }
 document.addEventListener("pointermove", e => {
   if (!DRAG) return;
+  // A quiet refresh can redraw the grid mid-drag; a lane no longer on the page has no height,
+  // which used to send the loops below to minus infinity and freeze the page (10 Dec 2026).
+  if (!DRAG.lane.isConnected){ dragEnd(false); return; }
   const r = DRAG.lane.getBoundingClientRect();
+  if (!(r.height > 0)) return;
   let m = OPEN + Math.floor(Math.min(Math.max(e.clientY - r.top, 0), r.height - 1) / r.height * N) * STEP;
   let s = Math.min(DRAG.a, m), en = Math.max(DRAG.a, m) + STEP;
   // grow from where the press started, and stop at anything that is not open
   let lo = DRAG.a, hi = DRAG.a + STEP;
+  s = Math.max(s, OPEN); en = Math.min(en, CLOSE);
   while (lo > s && !isPast(DRAG.d, lo - STEP) && freeAt(DRAG.room, DRAG.d, lo - STEP, lo, DRAG.lvl)) lo -= STEP;
   while (hi < en && freeAt(DRAG.room, DRAG.d, hi, hi + STEP, DRAG.lvl)) hi += STEP;
   if (lo !== DRAG.s || hi !== DRAG.e){ DRAG.s = lo; DRAG.e = hi; DRAG.moved = true; dragPaint(); }
@@ -669,6 +697,7 @@ document.addEventListener("pointermove", e => {
 function dragEnd(open){
   if (!DRAG) return;
   const d = DRAG; DRAG = null; d.box.remove();
+  if (REDRAW){ REDRAW = false; draw(); }
   if (!open) return;
   NOCLICK = true; setTimeout(() => { NOCLICK = false; }, 0);
   openBook(d.room, d.d, d.s, d.moved ? d.e : 0);
@@ -745,7 +774,7 @@ async function openApp(){
 function showLock(msg){
   $("#loading").hidden = true; $("#app").hidden = true; $("#lockwrap").hidden = false;
   if (msg) $("#lockMsg").textContent = msg;
-  PF.mount($("#pfBox"), {async onDone(p){ ME = p; await keys(); openApp(); }});
+  PF.mount($("#pfBox"), {async onDone(p){ ME = p; try{ PF.badge && PF.badge(); }catch(_){} await keys(); openApp(); }});
 }
 async function start(){
   if (!SPACES_URL && !LOCAL){ $("#loading").hidden = true; $("#lockwrap").hidden = false; $("#pfBox").hidden = true;

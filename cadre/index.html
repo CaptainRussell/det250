@@ -184,7 +184,7 @@ try{ if (sessionStorage.getItem("d250-cadre-pass")) document.documentElement.cla
 
   <div id="app" hidden>
     <div class="topbar">
-      <div class="upd"><span id="upd"></span><button class="btn small" id="refresh" type="button">↻ Refresh</button><button class="linkbtn" id="lockBtn" type="button">Lock</button></div>
+      <div class="upd"><span id="upd"></span><button class="btn small" id="refresh" type="button">↻ Refresh</button></div>
     </div>
     <div id="tAll"></div>
   </div>
@@ -304,7 +304,6 @@ async function unlock(pw){
   $('#lockwrap').hidden = true; $('#app').hidden = false;
   refresh();
 }
-$('#lockBtn').addEventListener('click', () => { try{ sessionStorage.removeItem(PASS_KEY); }catch(_){} location.reload(); });
 
 /* ---------- data ---------- */
 async function getJSON(url, opts){
