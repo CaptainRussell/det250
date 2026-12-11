@@ -45,8 +45,8 @@ var ATT_KINDS = { PT: 'PT', LLAB: 'LLAB' };
 /* Spring 2027 (Captain Russell, 10 Dec 2026): PT Mon and Wed, LLAB Tue and Thu, from the first
    week of classes to the last week before finals, with spring break off. The first LLAB is the
    Thu 21 Jan CC Call Head Start. Cadre change single days on the page. */
-// Spring 2027 SPMT mirrors the AFAS class schedule: Tue 19 Jan to Fri 7 May 2027, spring break off (Captain Russell, 11 Dec 2026).
-var ATT_SEED = { v: 2, from: '2027-01-19', to: '2027-05-07', skip: [['2027-03-15', '2027-03-19']], days: { 1: 'PT', 2: 'LLAB', 3: 'PT', 4: 'LLAB' } };
+// Spring 2027 SPMT mirrors the AFAS class schedule: Tue 19 Jan to Fri 7 May 2027, spring break off; no LLAB on Tue 19 Jan, so SPMT starts with PT on Wed 20 Jan (Captain Russell, 11 Dec 2026).
+var ATT_SEED = { v: 2, from: '2027-01-20', to: '2027-05-07', skip: [['2027-03-15', '2027-03-19']], days: { 1: 'PT', 2: 'LLAB', 3: 'PT', 4: 'LLAB' } };
 var ATT_WING = ['wgcc', 'wgcd'];   // see every flight
 
 function attSs_() {

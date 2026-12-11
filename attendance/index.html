@@ -14,7 +14,7 @@
    Present, Excused or Unexcused. Flight staff mark their flight; any excusal needs cadre approval.
    The records are a private Google Sheet behind tools/storm-spaces/Attendance.gs. */
 :root{--tone:#15803d;
-  --st-p:#16a34a;--st-e:#2f6fd6;--st-u:#dc2626;--st-x:#6b7280}
+  --st-p:#16a34a;--st-e:#2f6fd6;--st-u:#dc2626;--st-w:#eab308;--st-x:#6b7280}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--d250-page);color:var(--d250-ink);font:15px/1.45 var(--d250-font);-webkit-font-smoothing:antialiased}
@@ -76,7 +76,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 .g thead th.nm{z-index:3}
 .g td.nm .who{display:flex;align-items:center;gap:8px;font-weight:700}
 .g td.pc{font-weight:800;padding:0 8px;font-variant-numeric:tabular-nums}
-.g td.pc.low{color:var(--st-u)}
+.g td.pc.warn,.tile .v.warn,.pcw{color:var(--st-w)}.g td.pc.bad,.tile .v.bad,.pcb{color:var(--st-u)}.pcw,.pcb{font-weight:800}
 .g td.c{width:30px;min-width:30px}
 .g td.c span{display:grid;place-items:center;width:24px;height:22px;margin:3px auto;border-radius:6px;font-weight:800;font-size:11.5px;color:#fff;background:var(--c)}
 .g td.c span.P{--c:var(--st-p)}.g td.c span.E{--c:var(--st-e)}.g td.c span.U{--c:var(--st-u)}
@@ -190,6 +190,6 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 <script src="../data/roster.js"></script>
 <script src="../shared/signin.js"></script>
 <script src="../shared/profile.js?v=7"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

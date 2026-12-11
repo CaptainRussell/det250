@@ -51,7 +51,7 @@ const shortName = k => { const p = PEOPLE[k]; return p ? `${p[0]}, ${p[1]}` : k;
 const sub = k => { const p = PEOPLE[k], s = seatOf(k); return [CLS[p[2]] || p[2], s ? s.des : ""].filter(Boolean).join(" · "); };
 
 /* ---------- the pretend back end (?local=1), same rules as Attendance.gs ---------- */
-const SEED = {from:"2027-01-19", to:"2027-05-07", skip:[["2027-03-15", "2027-03-19"]], days:{1:"PT", 2:"LLAB", 3:"PT", 4:"LLAB"}};
+const SEED = {from:"2027-01-20", to:"2027-05-07", skip:[["2027-03-15", "2027-03-19"]], days:{1:"PT", 2:"LLAB", 3:"PT", 4:"LLAB"}};
 function seedEvents(){
   const list = []; let t = dParts(SEED.from); const end = dParts(SEED.to);
   while (t <= end){
@@ -143,11 +143,19 @@ const liveEvents = () => S.events.filter(e => !e.off);
 const mark = (e, k) => (S.marks[e] || {})[k] || "";
 const pendingFor = (k, e) => S.excusals.some(x => x.who === k && x.status === "Pending" && x.events.includes(e));
 const approvedFor = (k, e) => S.excusals.some(x => x.who === k && x.status === "Approved" && x.events.includes(e));
+/* SPMT % over every scheduled event of the semester, not just the ones marked so far (Captain Russell, 11 Dec 2026):
+   only an Unexcused counts against you, so missing the first of 20 PT sessions shows 95%. 80% is the minimum to pass;
+   yellow when 2 more misses or fewer would drop below it, red once below. */
 function rates(k){
-  const o = {PT:[0, 0], LLAB:[0, 0]};
-  liveEvents().forEach(e => { const s = mark(e.id, k); if (!s || !o[e.kind]) return; o[e.kind][1]++; if (s !== "U") o[e.kind][0]++; });
-  return {PT:o.PT[1] ? o.PT[0] / o.PT[1] : null, LLAB:o.LLAB[1] ? o.LLAB[0] / o.LLAB[1] : null, n:o};
+  const o = {PT:{t:0, u:0}, LLAB:{t:0, u:0}};
+  liveEvents().forEach(e => { const c = o[e.kind]; if (!c) return; c.t++; if (mark(e.id, k) === "U") c.u++; });
+  const one = c => { if (!c.t) return {v:null, t:0, u:0, left:0, lvl:""};
+    const allow = Math.floor(c.t * 0.2 + 1e-9), left = allow - c.u;   // misses still allowed while staying at 80% or more
+    return {v:(c.t - c.u) / c.t, t:c.t, u:c.u, left, lvl:left < 0 ? "bad" : left <= 1 ? "warn" : ""}; };
+  return {PT:one(o.PT), LLAB:one(o.LLAB)};
 }
+const lvlCls = x => x.lvl ? " " + x.lvl : "";
+const leftTxt = x => x.v == null ? "No events yet" : x.left < 0 ? `${x.u} missed of ${x.t}: below the 80% minimum` : `${x.u} missed of ${x.t} · ${x.left} more allowed`;
 const pct = v => v == null ? "–" : Math.round(v * 100) + "%";
 function defaultEvent(){
   const live = liveEvents(), past = live.filter(e => e.date <= today);
@@ -259,14 +267,14 @@ function drawGrid(){
   month = "";
   const cuts = evs.map(e => { const m = e.date.slice(0, 7), c = m !== month; month = m; return c; });
   const rows = list.map(k => { const r = rates(k);
-    return `<tr><td class="nm"><span class="who">${face(k, 24)}${esc(shortName(k))}</span></td><td class="pc${r.LLAB != null && r.LLAB < .8 ? " low" : ""}">${pct(r.LLAB)}</td><td class="pc${r.PT != null && r.PT < .8 ? " low" : ""}">${pct(r.PT)}</td>${evs.map((e, i) => {
+    return `<tr><td class="nm"><span class="who">${face(k, 24)}${esc(shortName(k))}</span></td><td class="pc${lvlCls(r.LLAB)}" title="${esc(leftTxt(r.LLAB))}">${pct(r.LLAB.v)}</td><td class="pc${lvlCls(r.PT)}" title="${esc(leftTxt(r.PT))}">${pct(r.PT.v)}</td>${evs.map((e, i) => {
       const s = mark(e.id, k), q = !s && pendingFor(k, e.id);
       return `<td class="c${cuts[i] ? " cut" : ""}"><button type="button" data-open="${e.id}" title="${esc(shortName(k))}: ${esc(dShort(e.date))} ${e.kind}${s ? ", " + LABEL[s] : q ? ", excusal pending" : ""}"><span class="${s || (q ? "Q" : "")}">${s || (q ? "?" : "")}</span></button></td>`; }).join("")}</tr>`; }).join("");
   const off = S.events.filter(e => e.off);
   $("#view").innerHTML = `<div class="card"><div class="gridwrap"><table class="g"><thead><tr><th class="nm">${esc(flightLabel(ui.flight))} · ${list.length}</th><th>LLAB</th><th>PT</th>${heads}</tr></thead><tbody>${rows || `<tr><td class="nm" colspan="3">No cadets in this flight yet.</td></tr>`}</tbody></table></div>
     ${S.me.cadre ? `<div class="sched"><b>Schedule</b><input type="date" id="addD" aria-label="Date"><select id="addK" aria-label="PT or LLAB"><option>PT</option><option>LLAB</option></select><button class="btn" type="button" id="addEv">Add event</button>
       ${off.length ? `<span class="muted">Cancelled:</span>${off.map(e => `<button class="btn" type="button" data-restore="${e.id}">${esc(dShort(e.date))} ${e.kind} · Restore</button>`).join("")}` : ""}</div>` : ""}</div>
-    <div class="legend"><span><i style="--c:var(--st-p)"></i>P Present</span><span><i style="--c:var(--st-e)"></i>E Excused</span><span><i style="--c:var(--st-u)"></i>U Unexcused</span><span>? Excusal pending</span><span>Percentages count Present and Excused over the events marked so far. Tap a cell to open that event.</span></div>`;
+    <div class="legend"><span><i style="--c:var(--st-p)"></i>P Present</span><span><i style="--c:var(--st-e)"></i>E Excused</span><span><i style="--c:var(--st-u)"></i>U Unexcused</span><span>? Excusal pending</span><span>Percentages are over every PT or LLAB this semester; only Unexcused counts against. <span class="pcw">Yellow</span>: 2 misses or fewer from dropping below 80%. <span class="pcb">Red</span>: below 80%. Tap a cell to open that event.</span></div>`;
   $("#view").querySelectorAll("[data-open]").forEach(b => b.onclick = () => { ui.ev = b.dataset.open; ui.view = "take"; draw(); });
   const add = $("#addEv");
   if (add) add.onclick = async () => {
@@ -353,8 +361,8 @@ function drawMe(){
     return `<div class="d ${s} ${e.kind === "LLAB" ? "L" : ""} ${e.date > today ? "fut" : ""}" title="${esc(dShort(e.date))} ${e.kind}${s ? ": " + LABEL[s] : q ? ": excusal pending" : ""}">${esc(dShort(e.date).replace(/^\w+ /, ""))}<br>${e.kind}<b>${s || (q ? "?" : "")}</b></div>`; }).join("");
   const fl = FLIGHT_OF[k];
   $("#view").innerHTML = `<div class="mine">
-      <div class="card tile"><div class="k">LLAB</div><div class="v">${pct(r.LLAB)}</div><div class="s">${r.n.LLAB[0]} of ${r.n.LLAB[1]} marked so far</div></div>
-      <div class="card tile"><div class="k">PT</div><div class="v">${pct(r.PT)}</div><div class="s">${r.n.PT[0]} of ${r.n.PT[1]} marked so far</div></div>
+      <div class="card tile"><div class="k">LLAB</div><div class="v${lvlCls(r.LLAB)}">${pct(r.LLAB.v)}</div><div class="s">${esc(leftTxt(r.LLAB))}</div></div>
+      <div class="card tile"><div class="k">PT</div><div class="v${lvlCls(r.PT)}">${pct(r.PT.v)}</div><div class="s">${esc(leftTxt(r.PT))}</div></div>
       <div class="card tile"><div class="k">Flight</div><div class="v" style="font-size:24px;line-height:1.5">${fl ? esc(flightName(fl)) : "Not assigned yet"}</div><div class="s">${pend ? pend + " excusal" + (pend > 1 ? "s" : "") + " pending" : "No excusals pending"}</div></div>
     </div>
     <div class="card"><div class="strip">${strip || '<span class="muted">No events on the schedule yet.</span>'}</div></div>
