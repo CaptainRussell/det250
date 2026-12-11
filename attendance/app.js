@@ -48,6 +48,14 @@ function byCls(a, b){ const A = PEOPLE[a], B = PEOPLE[b]; return ORDER.indexOf(A
 const seatOf = k => SEATS.find(s => !s.cadre && s.poc && s.poc[0] === k);
 const nameOf = k => PEOPLE[k] ? P.pName(k) : k;
 const shortName = k => { const p = PEOPLE[k]; return p ? `${p[0]}, ${p[1]}` : k; };
+/* Semester grid name: condensed rank and last name, e.g. C/Capt Bienfang; a shared last name adds the first initial,
+   e.g. C/4C Z. Johnson (Captain Russell, 11 Dec 2026).
+   Twins with the same initial (Zariah and Zion Johnson) get the whole first name. */
+const LASTS = {}, INITS = {}; Object.keys(PEOPLE).forEach(k => { const p = PEOPLE[k]; if (p[2] === "Cadre") return;
+  LASTS[p[0]] = (LASTS[p[0]] || 0) + 1; const i = p[0] + "|" + (p[1] || "")[0]; INITS[i] = (INITS[i] || 0) + 1; });
+const gridName = k => { const p = PEOPLE[k]; if (!p) return k; const r = P.cadetRank ? P.cadetRank(k) : "";
+  const f = LASTS[p[0]] > 1 && p[1] ? (INITS[p[0] + "|" + p[1][0]] > 1 ? p[1] : p[1][0] + ".") + " " : "";
+  return `${r ? r + " " : ""}${f}${p[0]}`; };
 const sub = k => { const p = PEOPLE[k], s = seatOf(k); return [CLS[p[2]] || p[2], s ? s.des : ""].filter(Boolean).join(" · "); };
 
 /* ---------- the pretend back end (?local=1), same rules as Attendance.gs ---------- */
@@ -272,8 +280,11 @@ function drawGrid(){
     return `<th class="${e.kind === "LLAB" ? "llab" : ""}${cut ? " cut" : ""}" title="${esc(dShort(e.date))} ${e.kind}"><span class="k">${e.kind === "LLAB" ? "LLAB" : "PT"}</span>${dParts(e.date).getDate()}${cut ? `<span class="k">${MON[dParts(e.date).getMonth()]}</span>` : ""}</th>`; }).join("");
   month = "";
   const cuts = evs.map(e => { const m = e.date.slice(0, 7), c = m !== month; month = m; return c; });
+  let grp = "";
   const rows = list.map(k => { const r = rates(k);
-    return `<tr><td class="nm"><span class="who">${face(k, 24)}${esc(shortName(k))}</span></td><td class="pc${lvlCls(r.LLAB)}" title="${esc(leftTxt(r.LLAB))}">${pct(r.LLAB.v)}</td><td class="pc${lvlCls(r.PT)}" title="${esc(leftTxt(r.PT))}">${pct(r.PT.v)}</td>${evs.map((e, i) => {
+    const g = ui.flight !== "none" ? (POC(PEOPLE[k][2]) ? "POC" : "GMC") : "";
+    const sep = g && g !== grp ? `<tr class="sep"><td class="nm">${g}</td><td colspan="${evs.length + 2}"></td></tr>` : ""; grp = g;
+    return `${sep}<tr><td class="nm"><span class="who" title="${esc(nameOf(k))}">${face(k, 24)}${esc(gridName(k))}</span></td><td class="pc${lvlCls(r.LLAB)}" title="${esc(leftTxt(r.LLAB))}">${pct(r.LLAB.v)}</td><td class="pc${lvlCls(r.PT)}" title="${esc(leftTxt(r.PT))}">${pct(r.PT.v)}</td>${evs.map((e, i) => {
       const s = mark(e.id, k), q = !s && pendingFor(k, e.id);
       return `<td class="c${cuts[i] ? " cut" : ""}"><button type="button" data-open="${e.id}" title="${esc(shortName(k))}: ${esc(dShort(e.date))} ${e.kind}${s ? ", " + LABEL[s] : q ? ", excusal pending" : ""}"><span class="${s || (q ? "Q" : "")}">${s || (q ? "?" : "")}</span></button></td>`; }).join("")}</tr>`; }).join("");
   const off = S.events.filter(e => e.off);
