@@ -167,8 +167,8 @@ window.D250_ROSTER = {
   "bcl-f": ["StatesEricD","MuellerCyR","RamseyKyleT","EstesIsellaM","UtterbackChristopherD","WentholdAddisonE","BuddeCashJ","TjadenAndrewJ","KasparekCamdenL","JordanCooperS","UrbanowiczCharlesL","BradyLoraleiD","BennettLiamB"]
 },
 "flightsPoc": {
-  "bc-a": ["AlbertJosephI","BienfangMitchell","EdwardsonClaytonM","HymanNathanT","SalasAlfredoE","KingeryAlexL","AshbackerMiloK","BourekAkrynJ","CollierJonathanG","CoulthardNikalo","BarszczCadenN","MarschangAllissaA"],
-  "bc-b": ["AltTyceW","ChienJohnJ","GrossDylanG","LuhringBlayneD","HelleNicolasD","BradleeColinR","CooperTylerL","DavisMartiG","JalodiaAnika","TuMicahJ"],
+  "bc-a": ["AlbertJosephI","BienfangMitchell","EdwardsonClaytonM","SalasAlfredoE","KingeryAlexL","AshbackerMiloK","BourekAkrynJ","CollierJonathanG","CoulthardNikalo","BarszczCadenN","MarschangAllissaA"],
+  "bc-b": ["AltTyceW","ChienJohnJ","GrossDylanG","HymanNathanT","LuhringBlayneD","HelleNicolasD","BradleeColinR","CooperTylerL","DavisMartiG","JalodiaAnika","TuMicahJ"],
   "bcl-e": ["CerfogliCeliaA"],
   "bcl-f": []
 },
