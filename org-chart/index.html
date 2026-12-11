@@ -258,6 +258,9 @@ section.band{margin-top:26px}
 .flightbtn{transition:transform .25s var(--ease),border-color .2s,background .2s,box-shadow .25s,opacity .25s}
 .tracing .flightbtn:not(.wide){opacity:.32}
 .tracing .flightbtn.lit{opacity:1;border-style:solid;border-color:var(--lit);background:var(--accent-weak);box-shadow:var(--shadow-lg)}
+.tracing .flightbtn.lit{position:relative;z-index:2}
+.tracing .flightbtn.down::after{content:"Direct reports";position:absolute;top:-9px;right:10px;padding:1px 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:16px;white-space:nowrap;pointer-events:none;background:var(--lit);color:#fff;box-shadow:0 0 0 2px var(--bg,var(--surface));animation:rise .22s var(--ease) both}
+@media (prefers-reduced-motion:reduce){.tracing .flightbtn.down::after{animation:none}}
 .ftabs{position:relative;display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:520px;margin:20px 0 4px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:12px;padding:4px}
 .ftabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:9px;background:var(--d250-pick);box-shadow:var(--shadow);transition:transform .3s var(--ease)}
 .ftabs[data-tab="poc"]::before{transform:translateX(100%)}
@@ -857,27 +860,32 @@ function setMode(m){
 
 /* ---------- chain-of-command trace ---------- */
 function chain(id){ const out = []; for(let s = byId[id]; s; s = byId[s.parent]) out.push(s.id); return out; }
-function trace(id){
+/* A flight's cadets report to its FLT/CC, never to the FTO (FLT/CD) under it (Captain Russell, 11 Dec 2026):
+   hovering the flight box marks the FLT/CC as Supervisor, and hovering the FLT/CC marks the box as Direct reports. */
+function trace(id, flight){
   const seat = byId[id], ids = new Set(chain(id));
-  const ups = new Set(seat ? supervisorsOf(seat).map(x => x.id) : []), downs = new Set(kids(id, MODE).map(k => k.id));
+  const ups = new Set(flight ? [id] : seat ? supervisorsOf(seat).map(x => x.id) : []), downs = new Set(flight ? [] : kids(id, MODE).map(k => k.id));
   ups.forEach(x => ids.add(x)); downs.forEach(x => ids.add(x));
   document.body.classList.add("tracing");
   document.querySelectorAll(".card").forEach(c => {
     const sid = c.dataset.seat;
     c.classList.toggle("lit", ids.has(sid));
-    c.classList.toggle("self", sid === id);
+    c.classList.toggle("self", sid === id && !flight);
     c.classList.toggle("up", ups.has(sid));
     c.classList.toggle("down", downs.has(sid) && !c.closest(".fmodal"));
   });
-  const fl = FLIGHTS[id] ? id : (byId[id] && FLIGHTS[byId[id].parent] && !byId[id].member ? byId[id].parent : null);
-  document.querySelectorAll(".flightbtn:not(.wide)").forEach(b => b.classList.toggle("lit", b.dataset.flight === fl));
+  const fl = FLIGHTS[id] ? id : null;
+  document.querySelectorAll(".flightbtn:not(.wide)").forEach(b => {
+    b.classList.toggle("lit", b.dataset.flight === fl);
+    b.classList.toggle("down", b.dataset.flight === fl && !flight);
+  });
 }
 function untrace(){ document.body.classList.remove("tracing"); }
 const canHover = matchMedia("(hover:hover)").matches;
 document.addEventListener("pointerover", e => {
   if(!canHover) return;
   const c = e.target.closest(".card"); if(c && !c.closest(".fmodal")){ trace(c.dataset.seat); return; }
-  const f = e.target.closest(".flightbtn:not(.wide)"); if(f) trace(f.dataset.flight);
+  const f = e.target.closest(".flightbtn:not(.wide)"); if(f) trace(f.dataset.flight, true);
 });
 document.addEventListener("pointerout", e => { const f = e.target.closest(".flightbtn:not(.wide)"); if(f && !f.contains(e.relatedTarget)) untrace(); });
 document.addEventListener("pointerout", e => { const c = e.target.closest(".card"); if(c && !c.contains(e.relatedTarget)) untrace(); });
