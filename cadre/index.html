@@ -204,7 +204,7 @@ try{ if (sessionStorage.getItem("d250-cadre-pass")) document.documentElement.cla
 </footer>
 
 <script src="../shared/signin.js"></script>
-<script src="../shared/profile.js?v=5"></script>
+<script src="../shared/profile.js?v=6"></script>
 <script>D250SignIn.root = "../";</script>
 <script src="../data/roster.js"></script>
 <script src="../shared/cadet-groups.js"></script>
@@ -395,7 +395,7 @@ const fyOn = () => UI.group === 'poc' && UI.fy !== 'all' && fyList().includes(UI
 const subLabel = () => [UI.cls !== 'all' ? CLS_LABEL(UI.cls) : '', fyOn() ? UI.fy : ''].filter(Boolean).join(' ');
 // Flight and position from the current org chart (data/roster.js), like the Flight Staff Evaluation rows.
 const ORG = (() => {
-  const R = window.D250_ROSTER || {}, flight = {}, pos = {}, FL = {afl:'Alpha', bfl:'Bravo', cfl:'Charlie', dfl:'Delta'};
+  const R = window.D250_ROSTER || {}, flight = {}, pos = {}, FL = Object.assign({afl:'Alpha', bfl:'Bravo', cfl:'Charlie', dfl:'Delta'}, R.flightNames || {});
   [R.flights || {}, R.flightsPoc || {}].forEach(m => Object.entries(m).forEach(([f, keys]) => keys.forEach(k => flight[k] = FL[f] || f)));
   (R.seats || []).forEach(t => { const k = t.poc && t.poc[0]; if(k && !t.cadre && !t.pocVacant) (pos[k] = pos[k] || []).push(t.pocDes || t.des); });
   return {flight, pos};

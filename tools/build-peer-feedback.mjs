@@ -88,10 +88,12 @@ catch { console.error("qrcode-generator not found: npm i qrcode-generator and se
 const qrSvgFor = p => { const q = qrcode(0, "M"); q.addData(`${PAGE_URL}#code=${p.code}`); q.make(); return q.createSvgTag({ cellSize: 2, margin: 0, scalable: true }); };
 
 // Flights (code slips are grouped by flight): flights + flightsPoc members, plus each FLT/CC and FLT/CD seat.
-const FLIGHT_NAMES = { afl: "Alpha", bfl: "Bravo", cfl: "Charlie", dfl: "Delta" };
+const FLIGHT_NAMES = { afl: "Alpha", bfl: "Bravo", cfl: "Charlie", dfl: "Delta", ...(ROSTER_DATA.flightNames || {}) };
 const flightOf = {};
 for (const list of [ROSTER_DATA.flights, ROSTER_DATA.flightsPoc]) for (const [fl, keys] of Object.entries(list)) for (const k of keys) flightOf[k] = fl;
 for (const seat of ROSTER_DATA.seats) if (/^[abcd]f[ld]$/.test(seat.id) && seat.poc) flightOf[seat.poc[0]] ??= seat.id[0] + "fl";
+const FN = ROSTER_DATA.flightNames || {};   // Spring 2027: FLT/CC and FTO seats
+for (const seat of ROSTER_DATA.seats) { const f = FN[seat.id] ? seat.id : FN[seat.parent] ? seat.parent : ""; if (f && seat.poc && seat.poc[0]) flightOf[seat.poc[0]] ??= f; }
 const noFlight = people.filter(p => !flightOf[p.key]);
 if (noFlight.length) console.warn("No flight found (slips go under No flight):", noFlight.map(p => p.name).join("; "));
 const FLIGHT_ORDER = [...Object.keys(FLIGHT_NAMES), "none"];

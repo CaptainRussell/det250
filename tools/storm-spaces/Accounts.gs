@@ -172,4 +172,7 @@ function keys_(q) {
   return out_({ ok: true, cadet: !!o.ROLE_CADET });
 }
 /* Run this once from the editor (select it, then Run) to grant the new permissions before deploying. */
-function authorize() { roster_(); MailApp.getRemainingDailyQuota(); Session.getEffectiveUser().getEmail(); }
+function authorize() {
+  roster_(); MailApp.getRemainingDailyQuota(); Session.getEffectiveUser().getEmail();
+  if (typeof attSheet_ === 'function') attSheet_('Events', ATT_HEAD_E);   // makes the Storm HQ Attendance Sheet (Attendance.gs)
+}

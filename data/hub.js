@@ -21,6 +21,7 @@ window.D250_HUB = {
   {"href":"evaluation/","name":"Evaluation Tools","tone":"#5d3f8c","icon":"chart","section":"cadets","blurb":"Peer Feedback, Flight Staff Eval, results."},
   {"href":"afsc/","name":"Officer Classification Directory","tone":"#1d4ed8","icon":"chart","section":"cadets","blurb":"Officer jobs, and which fit your major."},
   {"href":"storm-spaces/","name":"Storm Spaces","tone":"#0f766e","icon":"book","section":"cadets","blurb":"Book Armory 141 or 101 for a time slot."},
+  {"href":"attendance/","name":"Attendance","tone":"#15803d","icon":"chart","section":"cadets","blurb":"PT and LLAB attendance, and excusals."},
   {"href":"spin-the-wheel/","name":"Spin the Wheel","tone":"#b45309","icon":"wheel","section":"instructors","blurb":"Seating chart and a name wheel for class."},
   {"href":"activities/","name":"Class Activities","tone":"#0e7490","icon":"dice","section":"instructors","blurb":"Lessons played live on cadets' phones."},
   {"href":"practicum-adventure/","hidden":true,"name":"Practicum Adventure","tone":"#6d28d9","icon":"dice","section":"instructors","blurb":"Leadership RPG played on cadets' phones. Opened from Class Activities, not the hub."},

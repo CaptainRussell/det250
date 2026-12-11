@@ -371,7 +371,7 @@ const RANK_LONG = {'C/Col':'Cadet Colonel','C/Lt Col':'Cadet Lieutenant Colonel'
   'C/1st Lt':'Cadet First Lieutenant','C/2d Lt':'Cadet Second Lieutenant','C/3C':'Cadet Third Class','C/4C':'Cadet Fourth Class',
   'Col':'Colonel','Lt Col':'Lieutenant Colonel','Maj':'Major','Capt':'Captain','1st Lt':'First Lieutenant','2d Lt':'Second Lieutenant',
   'CMSgt':'Chief Master Sergeant','SMSgt':'Senior Master Sergeant','MSgt':'Master Sergeant','TSgt':'Technical Sergeant','SSgt':'Staff Sergeant','SrA':'Senior Airman'};
-const FLIGHT_NAME = {afl:'Alpha', bfl:'Bravo', cfl:'Charlie', dfl:'Delta'};
+const FLIGHT_NAME = Object.assign({afl:'Alpha', bfl:'Bravo', cfl:'Charlie', dfl:'Delta'}, ROSTER.flightNames || {});
 const flightOf = {}, seatOf = {};
 [ROSTER.flights, ROSTER.flightsPoc].forEach(function (list) {
   Object.keys(list).forEach(function (f) { list[f].forEach(function (k) { flightOf[k] = FLIGHT_NAME[f]; }); });
@@ -380,6 +380,7 @@ ROSTER.seats.forEach(function (s) {
   const k = s.poc && s.poc[0]; if (!k) return;
   if (!seatOf[k]) seatOf[k] = s;                                   // first seat listed is the main one
   if (/^[abcd]f[ld]$/.test(s.id) && !flightOf[k]) flightOf[k] = FLIGHT_NAME[s.id[0] + 'fl'];
+  if (ROSTER.flightNames && !flightOf[k]) { const f = ROSTER.flightNames[s.id] ? s.id : ROSTER.flightNames[s.parent] ? s.parent : ''; if (f) flightOf[k] = FLIGHT_NAME[f]; }   // Spring 2027: FLT/CC and FTO seats
 });
 const withMi = function (first, x) { return x && x.mi ? first + ' ' + x.mi : first; };
 
@@ -899,6 +900,6 @@ document.addEventListener('keydown', function (e) {
 
 renderSetup();
 </script>
-<script src="../shared/profile.js?v=5" defer></script>
+<script src="../shared/profile.js?v=6" defer></script>
 </body>
 </html>

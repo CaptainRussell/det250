@@ -15,8 +15,9 @@
   const root = document.documentElement, T = window.D250_TERM;
   const params = new URLSearchParams(location.search);
   const host = document.getElementById('spring-proposals');
-  const mapId = id => ({cc:'wgcc', cd:'wgcd', cos:'wgcos', ig:'wgig'})[id] || 'proposed-' + id;
-  const originalSeats = [...SEATS], cadreSeats = originalSeats.filter(s => s.cadre);
+  // a FLT/CC seat keeps its own id, so its flight (FLIGHTS, keyed by seat) and members hang off it
+  const mapId = id => ({cc:'wgcc', cd:'wgcd', cos:'wgcos', ig:'wgig'})[id] || (FLIGHTS[id] ? id : 'proposed-' + id);
+  const originalSeats = [...SEATS], cadreSeats = originalSeats.filter(s => s.cadre), memberSeats = originalSeats.filter(s => s.member);
   let proposals = [], DUTIES = {}, CHANGES = {}, selected = null, inTerm = [];
 
   /* ---------- the lock ---------- */
@@ -91,7 +92,7 @@
   function showProposal(id, focus = false, save = true){
     const p = proposals.find(p => p.id === id); if(!p) return;
     resetInteractions(); selected = id; window.currentProposedChart = p; root.dataset.chartView = 'proposed'; MODE = 'poc'; root.dataset.mode = 'poc';
-    updateIndex([...cadreSeats, ...p.seats.map(s => toNative(s, p))]);
+    updateIndex([...cadreSeats, ...p.seats.map(s => toNative(s, p)), ...memberSeats.filter(m => p.seats.some(s => s.id === m.parent))]);
     seg().querySelectorAll('[data-proposal]').forEach(b => { const on = b.dataset.proposal === id; b.setAttribute('aria-pressed', String(on)); if(on && focus) b.focus(); });
     const sq = p.seats.filter(s => s.id === 'BC' || s.id === 'BCL'), up = sq.length && sq.every(s => s.parent === 'cd') ? 'WG/CD' : 'WG/CC';
     document.getElementById('h-group').textContent = 'Squadrons';

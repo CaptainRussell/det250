@@ -81,7 +81,7 @@
 <script src="../data/roster.js"></script>
 <script src="../data/charts.js"></script>
 <script src="../shared/signin.js"></script>
-<script src="../shared/profile.js?v=5"></script>
+<script src="../shared/profile.js?v=6"></script>
 <script>
 D250SignIn.root = "../"; D250Profile.root = "../";
 (function(){
@@ -130,6 +130,7 @@ function draw(prof){
   if (mine.length && !cadre) links.push({href:`../org-chart/?term=${encodeURIComponent(term)}#${encodeURIComponent(mine[0].id)}`, art:"org-chart", tone:"#1d4ed8", name:"My seat on the org chart", blurb:"Your box, who you report to and who you lead."});
   else links.push({href:"../org-chart/", art:"org-chart", tone:"#1d4ed8", name:"250th Cadet Wing", blurb:"Org charts by semester, and every face."});
   links.push({href:"../storm-spaces/", art:"storm-spaces", tone:"#0f766e", name:"My room bookings", blurb:"Upcoming Bookings in Storm Spaces."});
+  links.push({href:"../attendance/", art:"attendance", tone:"#15803d", name:"My attendance", blurb:"PT and LLAB, and your excusals."});
   links.push({href:"../odt/", art:"odt", tone:"#b45309", name:"My ODT van and room", blurb:"The ODT Tool finds you on its own."});
   links.push({href:"../afsc/", art:"afsc", tone:"#1e40af", name:"My AFSC picks", blurb:"The Officer Classification Directory."});
 
