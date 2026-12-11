@@ -243,6 +243,7 @@ section.band{margin-top:26px}
 .fmentor{position:relative;display:grid}.fmentor .fml{position:absolute;top:-7px;left:12px;z-index:3;padding:0 6px;border-radius:6px;background:var(--surface);color:var(--gold,#f1be48);font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;line-height:14px}
 .fgh{display:flex;align-items:baseline;gap:8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:18px 0 10px}
 .fgh b{color:var(--text)}
+.pend{display:inline-block;padding:1px 8px;border:1px dashed var(--muted);border-radius:999px;color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;line-height:16px}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .gcard{width:100%;height:100%}
 .gcard .flip,.gcard .face{height:100%}
@@ -618,7 +619,8 @@ const SEATS = R.seats.map(s => s.poc && !s.poc[0] ? {...s, poc:["ProposedTBD", "
 if(SEATS.some(s => s.poc && s.poc[0] === "ProposedTBD")) PEOPLE.ProposedTBD = PEOPLE.ProposedTBD || ["TBD", "", ""];
 /* Flights are keyed by their FLT/CC seat id; flightNames names them (Spring 2027: Alpha, Bravo,
    Echo, Foxtrot) and mentors gives each its cadre Flight Mentor (Captain Russell, 10 Dec 2026). */
-const FL_NAME = R.flightNames || {}, MENTOR = R.mentors || {};
+const FL_NAME = R.flightNames || {}, MENTOR = R.mentors || {}, PEND = R.pending || {};
+const pendFlight = fl => (PEND.flights || []).includes(fl), PEND_TAG = `<span class="pend">Pending</span>`;
 const FLIGHTS = R.flights || {};
 const FLIGHTS_POC = R.flightsPoc || {};
 for(const [fl, keys] of Object.entries(FLIGHTS)){
@@ -626,6 +628,10 @@ for(const [fl, keys] of Object.entries(FLIGHTS)){
   const name = FL_NAME[fl] || SEATS.find(x => x.id === fl).title.split(" ")[0];
   keys.forEach(k => SEATS.push({id:`m-${fl}-${k}`, member:true, des:`${name} FLT`, title:`${name} Flight Member`,
     poc:[k, PEOPLE[k][2] === "AS100" ? "C/4C" : "C/3C"], parent:fl}));
+
+  /* POC with no position (e.g. Graybeards) still need a seat so the flight window can show them */
+  (FLIGHTS_POC[fl] || []).filter(k => PEOPLE[k] && !SEATS.some(x => !x.cadre && x.poc && x.poc[0] === k)).forEach(k => SEATS.push({id:`m-${fl}-${k}`, member:true, des:`${name} FLT`, title:`${name} Flight Member`,
+    poc:[k, "Cadet"], parent:fl}));
 }
 
 const DIRNAMES = {A1:"Personnel",A2:"Intelligence",A3:"Operations",A4:"Logistics",A5:"Planning",A6:"Communications",A9:"Assessment and Improvement"};
@@ -736,14 +742,14 @@ function openFlight(fl, pulseId, tab = "gmc"){
   const gmc = flightGMC(fl), poc = flightPOC(fl), cc = byId[fl], cd = cdOf(fl), ccH = holder(cc, "poc");
   const upper = gmc.filter(k => PEOPLE[k][2] !== "AS100"), lower = gmc.filter(k => PEOPLE[k][2] === "AS100");
   let n = 0;
-  const grp = (label, list) => list.length ? `<div class="fgh"><b>${label}</b> ${list.length}</div><div class="ggrid">${list.map(k => gcard(k, n++)).join("")}</div>` : "";
+  const grp = (label, list) => list.length ? `<div class="fgh"><b>${label}</b> ${list.length}${pendFlight(fl) ? PEND_TAG : ""}</div><div class="ggrid">${list.map(k => gcard(k, n++)).join("")}</div>` : "";
   $("#f-title").textContent = `${flightName(fl)} Flight`;
-  $("#f-sub").textContent = `${gmc.length} GMC · ${poc.length} POC · led by ${fullName(ccH)}` + (mentorName(fl) ? ` · Flight Mentor ${mentorName(fl)}` : "");
+  $("#f-sub").textContent = `${gmc.length} GMC · ${poc.length} POC · led by ${fullName(ccH)}` + (mentorName(fl) ? ` · Flight Mentor ${mentorName(fl)}${PEND.mentors ? " (pending)" : ""}` : "") + (pendFlight(fl) ? " · Members pending" : "");
   const ms = mentorSeat(fl);
   const gmcHTML = grp("AS200 / AS250 / AS500", upper) + grp("AS100", lower);
   n = 0;
   const pocHTML = grp("POC", poc);
-  $("#fbody").innerHTML = `<div class="flead">${card(cc, "rcard lead", 0, 0)}${cd ? card(cd, "rcard lead", 1, 0) : ""}${ms ? `<div class="fmentor"><span class="fml">Flight Mentor</span>${card(ms, "rcard lead", 2, 0)}</div>` : ""}</div>
+  $("#fbody").innerHTML = `<div class="flead">${card(cc, "rcard lead", 0, 0)}${cd ? card(cd, "rcard lead", 1, 0) : ""}${ms ? `<div class="fmentor"><span class="fml">Flight Mentor${PEND.mentors ? " · Pending" : ""}</span>${card(ms, "rcard lead", 2, 0)}</div>` : ""}</div>
     <div class="ftabs" role="tablist" aria-label="${esc(flightName(fl))} Flight members" data-tab="${tab}">
       <button type="button" role="tab" id="tab-gmc" aria-controls="pane-gmc" data-tab="gmc"><b>GMC Cadets</b><span>${gmc.length}</span></button>
       <button type="button" role="tab" id="tab-poc" aria-controls="pane-poc" data-tab="poc"><b>POC Cadets</b><span>${poc.length}</span></button>
@@ -976,10 +982,10 @@ function openSeat(id, refresh){
   /* FLT/CC and FLT/CD get a shortcut to their whole flight */
   const ledFlight = FLIGHTS[id] ? id : (FLIGHTS[seat.parent] && !seat.member ? seat.parent : null);
   if(MODE === "poc" && ledFlight)
-    html += `<button type="button" class="flightbtn wide" data-flight="${ledFlight}"><span class="ft"><span class="fn">${esc(flightName(ledFlight))} Flight</span><span class="fc">${flightGMC(ledFlight).length} GMC · ${flightPOC(ledFlight).length} POC</span></span><span class="fv">View flight</span></button>`;
+    html += `<button type="button" class="flightbtn wide" data-flight="${ledFlight}"><span class="ft"><span class="fn">${esc(flightName(ledFlight))} Flight</span><span class="fc">${flightGMC(ledFlight).length} GMC · ${flightPOC(ledFlight).length} POC${pendFlight(ledFlight) ? " · pending" : ""}</span></span><span class="fv">View flight</span></button>`;
   /* cadre: the flight they mentor (Flight Mentor, Spring 2027) */
   if(MODE === "poc" && seat.cadre) Object.keys(MENTOR).filter(fl => MENTOR[fl] === h.key && byId[fl]).forEach(fl => {
-    html += `<div class="dh">Flight Mentor</div><button type="button" class="flightbtn wide" data-flight="${fl}"><span class="ft"><span class="fn">${esc(flightName(fl))} Flight</span><span class="fc">${flightGMC(fl).length} GMC · ${flightPOC(fl).length} POC</span></span><span class="fv">View flight</span></button>`;
+    html += `<div class="dh">Flight Mentor${PEND.mentors ? " (pending)" : ""}</div><button type="button" class="flightbtn wide" data-flight="${fl}"><span class="ft"><span class="fn">${esc(flightName(fl))} Flight</span><span class="fc">${flightGMC(fl).length} GMC · ${flightPOC(fl).length} POC</span></span><span class="fv">View flight</span></button>`;
   });
   /* GMC: the seat they hold during Flip Week (opens the Flip Week view) */
   if(MODE === "poc" && !seat.cadre && !seat.proposal && window.D250_HAS_FLIP){

@@ -19,7 +19,10 @@
    flightNames: seat id -> flight name (Alpha, Bravo, Echo, Foxtrot). Without it the name is
               taken from the key (afl = Alpha ...).
    mentors  : seat id -> the flight's cadre Flight Mentor (Captain Russell, 10 Dec 2026). Mentors
-              show on the org chart and have no attendance requirement. */
+              show on the org chart and have no attendance requirement.
+   pending  : what is not confirmed yet, shown with a Pending tag on the org chart and in
+              Attendance: mentors true = every Flight Mentor; flights = flights whose member
+              lists are not final (Captain Russell, 11 Dec 2026: BCL staff and flights confirmed). */
 window.D250_ROSTER = {
 "term": "Spring 2027",
 "people": {
@@ -170,5 +173,6 @@ window.D250_ROSTER = {
   "bcl-f": []
 },
 "flightNames": {"bc-a": "Alpha", "bc-b": "Bravo", "bcl-e": "Echo", "bcl-f": "Foxtrot"},
-"mentors": {"bc-a": "RussellScott", "bc-b": "MatthewsJordan", "bcl-e": "OrrTy", "bcl-f": "CabralMatthew"}
+"mentors": {"bc-a": "CabralMatthew", "bc-b": "MatthewsJordan", "bcl-e": "OrrTy", "bcl-f": "RussellScott"},
+"pending": {"mentors": true, "flights": ["bc-a", "bc-b"]}
 };

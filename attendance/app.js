@@ -18,7 +18,9 @@ const P = window.D250Profile, R = window.D250_ROSTER || {}, PEOPLE = R.people ||
 P.root = "../"; if (window.D250SignIn) D250SignIn.root = "../";
 const LOCAL = P.local, LOCAL_KEY = "d250-att-local-v1";
 const FLIGHTS = Object.keys(R.flights || {}), FN = R.flightNames || {};
-const flightLabel = f => f === "none" ? "No flight" : flightName(f) + " Flight";
+/* flights whose member lists are not final yet (pending in data/roster.js) */
+const PENDING = (R.pending && R.pending.flights) || [];
+const flightLabel = f => f === "none" ? "No flight" : flightName(f) + " Flight" + (PENDING.includes(f) ? " · Roster pending" : "");
 const flightName = f => f === "none" ? "No flight" : (FN[f] || ({afl:"Alpha", bfl:"Bravo", cfl:"Charlie", dfl:"Delta"})[f] || f);
 const CLS = {AS100:"AS 100", AS200:"AS 200", AS250:"AS 250", AS300:"AS 300", AS400:"AS 400", AS500:"AS 500", Graybeard:"Graybeard"};
 const ORDER = ["AS400", "Graybeard", "AS300", "AS500", "AS250", "AS200", "AS100"];
@@ -172,7 +174,7 @@ function draw(){
   $("#views").innerHTML = views.length > 1 ? views.map(([v, n]) => `<button type="button" data-view="${v}" aria-pressed="${ui.view === v}">${n}${v === "x" && pend ? `<span class="n">${pend}</span>` : ""}</button>`).join("") : "";
   $("#views").hidden = views.length < 2;
   const fl = myFlights(), showFl = staff && (ui.view === "take" || ui.view === "grid") && fl.length > 1;
-  $("#flights").innerHTML = showFl ? fl.map(f => `<button type="button" data-flight="${f}" aria-pressed="${ui.flight === f}">${esc(flightName(f))}</button>`).join("") : "";
+  $("#flights").innerHTML = showFl ? fl.map(f => `<button type="button" data-flight="${f}" aria-pressed="${ui.flight === f}">${esc(flightName(f))}${PENDING.includes(f) ? `<span class="pend">Pending</span>` : ""}</button>`).join("") : "";
   $("#flights").hidden = !showFl;
   ({take:drawTake, grid:drawGrid, x:drawExcusals, me:drawMe})[ui.view]();
 }
