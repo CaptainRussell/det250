@@ -76,7 +76,7 @@ function localApi(q){
   if (q.action === "att-load"){
     const marks = {};
     for (const [e, m] of Object.entries(db.marks)) for (const [c, s] of Object.entries(m)) if (sees.has(c) && s) (marks[e] = marks[e] || {})[c] = s;
-    return {ok:true, events:db.events, marks, excusals:db.excusals.filter(x => sees.has(x.who) || x.by === k), me};
+    return {ok:true, events:db.events, marks, excusals:db.excusals.filter(x => x.status !== "Deleted" && (sees.has(x.who) || x.by === k)), me};
   }
   if (q.action === "att-mark"){
     const e = ev[q.event]; if (!e) return fail("That event is not on the schedule."); if (e.off) return fail("That event was cancelled.");
@@ -116,6 +116,12 @@ function localApi(q){
     if (x.who !== k && x.by !== k && !cadre) return fail("That request is not yours.");
     if (x.status !== "Pending") return fail("Only a pending request can be withdrawn.");
     x.status = "Withdrawn"; save(); return {ok:true};
+  }
+  if (q.action === "att-delete"){
+    const x = db.excusals.find(x => x.id === q.id); if (!x) return fail("That request is gone.");
+    if (x.who !== k && x.by !== k && !cadre) return fail("That request is not yours.");
+    if (x.status !== "Denied" && x.status !== "Withdrawn") return fail("Only a denied or withdrawn request can be deleted.");
+    x.status = "Deleted"; save(); return {ok:true};
   }
   if (q.action === "att-event"){
     if (!cadre) return fail("Only cadre change the schedule.");
@@ -292,6 +298,7 @@ function drawGrid(){
 function xItem(x){
   const can = S.me.cadre && x.status === "Pending", undo = S.me.cadre && (x.status === "Approved" || x.status === "Denied");
   const mineX = x.who === S.me.key || x.by === S.me.key;
+  const delOk = (S.me.cadre || mineX) && (x.status === "Denied" || x.status === "Withdrawn");   // Captain Russell, 11 Dec 2026
   const evs = x.events.map(id => S.events.find(e => e.id === id)).filter(Boolean);
   return `<div class="x" data-x="${esc(x.id)}">${face(x.who, 40)}<div class="body">
       <div class="t">${esc(nameOf(x.who))} <span class="st ${esc(x.status)}">${esc(x.status)}</span></div>
@@ -299,7 +306,7 @@ function xItem(x){
       <p class="why">${esc(x.reason)}</p>
       <div class="meta">Asked ${esc(x.at)}${x.by && x.by !== x.who ? " by " + esc(nameOf(x.by)) : ""}${x.decidedBy ? ` · ${esc(x.status)} by ${esc(x.decidedBy)} ${esc(x.decidedAt)}` : ""}${x.note ? ` · “${esc(x.note)}”` : ""}</div>
       ${can ? `<div class="acts"><input type="text" maxlength="300" placeholder="Note (optional)" aria-label="Note"><button class="btn primary" type="button" data-dec="Approved">Approve</button><button class="btn" type="button" data-dec="Denied">Deny</button></div>`
-        : undo ? `<div class="acts"><button class="btn" type="button" data-dec="${x.status === "Approved" ? "Denied" : "Approved"}">Change to ${x.status === "Approved" ? "Denied" : "Approved"}</button></div>`
+        : (undo || delOk) ? `<div class="acts">${undo ? `<button class="btn" type="button" data-dec="${x.status === "Approved" ? "Denied" : "Approved"}">Change to ${x.status === "Approved" ? "Denied" : "Approved"}</button>` : ""}${delOk ? `<button class="btn" type="button" data-del="1">Delete</button>` : ""}</div>`
         : x.status === "Pending" && mineX ? `<div class="acts"><button class="btn" type="button" data-wd="1">Withdraw</button></div>` : ""}
     </div></div>`;
 }
@@ -342,6 +349,12 @@ function wireX(){
     const x = b.closest("[data-x]"), note = x.querySelector("input"); b.disabled = true; status("Saving…");
     const r = await call({action:"att-decide", id:x.dataset.x, status:b.dataset.dec, note:note ? note.value : ""});
     if (!r.ok) status(r.error); else { status("Saved"); load(true); }
+  });
+  $("#view").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    if (!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "Press again to delete"; setTimeout(() => { if (b.isConnected){ delete b.dataset.sure; b.textContent = "Delete"; } }, 4000); return; }
+    const x = b.closest("[data-x]"); b.disabled = true; status("Deleting…");
+    const r = await call({action:"att-delete", id:x.dataset.x});
+    if (!r.ok) status(r.error); else { status("Deleted"); load(true); }
   });
   $("#view").querySelectorAll("[data-wd]").forEach(b => b.onclick = async () => {
     const x = b.closest("[data-x]"); b.disabled = true; status("Saving…");

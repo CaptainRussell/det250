@@ -16,7 +16,7 @@
      Marks     one row per cadet per event: Event, Date, Kind, Cadet (roster key), Name,
                Status (P Present, E Excused, U Unexcused), Marked by, Marked at, Excusal.
      Excusals  one row per request: Id, Cadet, Name, Events (event ids), Reason, Asked by,
-               Asked at, Status (Pending, Approved, Denied, Withdrawn), Decided by, Decided at,
+               Asked at, Status (Pending, Approved, Denied, Withdrawn, Deleted), Decided by, Decided at,
                Note. An approved excusal writes E for each of its events.
 
    Who can do what (from data/roster.js on the live site, read again every 10 minutes):
@@ -36,6 +36,8 @@
      att-excuse   {who, events:[ids], reason}
      att-decide   {id, status:'Approved'|'Denied', note}      cadre only
      att-withdraw {id}                                         the cadet or whoever asked
+     att-delete   {id}                                         a Denied or Withdrawn request: cadre, the cadet or whoever asked;
+                                                               the row stays in the Sheet as Deleted and no longer shows
      att-event    {date, kind, cancel:true|false}              cadre only: add, cancel or restore */
 
 var ATT_HEAD_E = ['Id', 'Date', 'Kind', 'Title', 'Cancelled'];
@@ -152,7 +154,7 @@ function attExcusals_() {
   var v = attRows_('Excusals', ATT_HEAD_X), list = [];
   for (var i = 1; i < v.length; i++) {
     var r = v[i];
-    if (!r[0]) continue;
+    if (!r[0] || r[7] === 'Deleted') continue;
     list.push({ id: r[0], who: r[1], name: clean_(r[2]), events: String(r[3] || '').split(',').filter(Boolean), reason: clean_(r[4]),
       by: r[5], at: r[6], status: r[7] || 'Pending', decidedBy: r[8], decidedAt: r[9], note: clean_(r[10]), row: i + 1 });
   }
@@ -186,6 +188,7 @@ function att_(q) {
     if (q.action === 'att-excuse') return attExcuse_(q, me, prof);
     if (q.action === 'att-decide') return attDecide_(q, me, prof);
     if (q.action === 'att-withdraw') return attWithdraw_(q, me, prof);
+    if (q.action === 'att-delete') return attDelete_(q, me, prof);
     if (q.action === 'att-event') return attEvent_(q, me);
   } finally { lock.releaseLock(); }
   return fail_('Unknown action.');
@@ -264,6 +267,17 @@ function attUndo_(x) {
   for (var i = 1; i < v.length; i++) if (v[i][8] === x.id && v[i][3] === x.who && v[i][5] === 'E') sh.getRange(i + 1, 6, 1, 4).setValues([['', '', '', '']]);
 }
 
+/* Takes a Denied or Withdrawn request off the list (Captain Russell, 11 Dec 2026). The row stays in the Sheet, marked Deleted. */
+function attDelete_(q, me, prof) {
+  var x = attExcusals_().filter(function (x) { return x.id === q.id; })[0];
+  if (!x) return fail_('That request is gone.');
+  if (x.who !== me.key && x.by !== me.key && !me.cadre) return fail_('That request is not yours.');
+  if (x.status !== 'Denied' && x.status !== 'Withdrawn') return fail_('Only a denied or withdrawn request can be deleted.');
+  var sh = attSheet_('Excusals', ATT_HEAD_X), now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
+  sh.getRange(x.row, 8).setValue('Deleted');
+  sh.getRange(x.row, 11).setValue(text_((x.note ? x.note + ' | ' : '') + 'Deleted by ' + prof.name + ' ' + now, 300));
+  return out_({ ok: true });
+}
 function attWithdraw_(q, me) {
   var x = attExcusals_().filter(function (x) { return x.id === q.id; })[0];
   if (!x) return fail_('That request is gone.');
