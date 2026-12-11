@@ -14,7 +14,7 @@
    Present, Excused or Unexcused. Flight staff mark their flight; any excusal needs cadre approval.
    The records are a private Google Sheet behind tools/storm-spaces/Attendance.gs. */
 :root{--tone:#15803d;
-  --st-p:#16a34a;--st-e:#2f6fd6;--st-u:#dc2626;--st-x:#6b7280}
+  --st-p:#16a34a;--st-e:#2f6fd6;--st-u:#dc2626;--st-w:#eab308;--st-x:#6b7280}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--d250-page);color:var(--d250-ink);font:15px/1.45 var(--d250-font);-webkit-font-smoothing:antialiased}
@@ -56,6 +56,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .row .nm small{color:var(--d250-soft);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .tag{font-size:11px;font-weight:800;color:var(--st-e)}
 .pick{display:inline-flex;gap:4px;flex:none}
+.row .tag.u{color:var(--st-u)}
+.whypop{position:absolute;z-index:60;width:264px;padding:12px;border-radius:14px;background:var(--d250-surface);border:1px solid var(--d250-line-strong);box-shadow:0 12px 32px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:9px}
+.whypop b{font-size:13px}
+.whypop .opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.whypop .opts button{height:36px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2);color:var(--d250-ink);font:inherit;font-weight:700;cursor:pointer}
+.whypop .opts button[aria-pressed="true"]{background:var(--d250-pick);border-color:var(--d250-pick);color:var(--d250-on-pick)}
+.whypop .oth{display:flex;gap:6px}.whypop .oth[hidden]{display:none}
+.whypop .oth input{flex:1;min-width:0;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:var(--d250-ink);font:inherit}
+.whypop .clr{align-self:flex-start;background:none;border:0;padding:2px 0;color:var(--d250-soft);font:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer}
 .pick button{width:40px;height:36px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2);font-weight:800;cursor:pointer;color:var(--d250-soft)}
 .pick button:hover:not(:disabled){border-color:var(--d250-ink);color:var(--d250-ink)}
 .pick button:disabled{opacity:.35;cursor:not-allowed}
@@ -75,8 +84,9 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 .g th.nm,.g td.nm{position:sticky;left:0;z-index:1;background:var(--d250-surface);text-align:left;padding:5px 10px;min-width:190px;border-right:1px solid var(--d250-line)}
 .g thead th.nm{z-index:3}
 .g td.nm .who{display:flex;align-items:center;gap:8px;font-weight:700}
+.g tr.sep td{padding:10px 10px 4px;border-bottom:2px solid var(--d250-line-strong);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--d250-soft);text-align:left}
 .g td.pc{font-weight:800;padding:0 8px;font-variant-numeric:tabular-nums}
-.g td.pc.low{color:var(--st-u)}
+.g td.pc.warn,.tile .v.warn,.pcw{color:var(--st-w)}.g td.pc.bad,.tile .v.bad,.pcb{color:var(--st-u)}.pcw,.pcb{font-weight:800}
 .g td.c{width:30px;min-width:30px}
 .g td.c span{display:grid;place-items:center;width:24px;height:22px;margin:3px auto;border-radius:6px;font-weight:800;font-size:11.5px;color:#fff;background:var(--c)}
 .g td.c span.P{--c:var(--st-p)}.g td.c span.E{--c:var(--st-e)}.g td.c span.U{--c:var(--st-u)}
@@ -189,7 +199,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 
 <script src="../data/roster.js"></script>
 <script src="../shared/signin.js"></script>
-<script src="../shared/profile.js?v=6"></script>
-<script src="app.js?v=1"></script>
+<script src="../shared/profile.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
