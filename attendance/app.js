@@ -274,7 +274,9 @@ function tally(e, list){
 }
 
 function drawGrid(){
-  const list = listOf(ui.flight), evs = liveEvents();
+  /* Semester grid: POC then GMC, each by last name (Captain Russell, 11 Dec 2026). */
+  const isP = k => POC(PEOPLE[k][2]) ? 0 : 1, byLast = (a, b) => PEOPLE[a][0].localeCompare(PEOPLE[b][0]) || PEOPLE[a][1].localeCompare(PEOPLE[b][1]);
+  const list = listOf(ui.flight).sort((a, b) => (ui.flight !== "none" ? isP(a) - isP(b) : 0) || byLast(a, b)), evs = liveEvents();
   let month = "";
   const heads = evs.map(e => { const m = e.date.slice(0, 7), cut = m !== month; month = m;
     return `<th class="${e.kind === "LLAB" ? "llab" : ""}${cut ? " cut" : ""}" title="${esc(dShort(e.date))} ${e.kind}"><span class="k">${e.kind === "LLAB" ? "LLAB" : "PT"}</span>${dParts(e.date).getDate()}${cut ? `<span class="k">${MON[dParts(e.date).getMonth()]}</span>` : ""}</th>`; }).join("");
