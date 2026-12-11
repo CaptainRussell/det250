@@ -45,7 +45,8 @@ var ATT_KINDS = { PT: 'PT', LLAB: 'LLAB' };
 /* Spring 2027 (Captain Russell, 10 Dec 2026): PT Mon and Wed, LLAB Tue and Thu, from the first
    week of classes to the last week before finals, with spring break off. The first LLAB is the
    Thu 21 Jan CC Call Head Start. Cadre change single days on the page. */
-var ATT_SEED = { from: '2027-01-20', to: '2027-04-29', skip: [['2027-03-15', '2027-03-19']], days: { 1: 'PT', 2: 'LLAB', 3: 'PT', 4: 'LLAB' } };
+// Spring 2027 SPMT mirrors the AFAS class schedule: Tue 19 Jan to Fri 7 May 2027, spring break off (Captain Russell, 11 Dec 2026).
+var ATT_SEED = { v: 2, from: '2027-01-19', to: '2027-05-07', skip: [['2027-03-15', '2027-03-19']], days: { 1: 'PT', 2: 'LLAB', 3: 'PT', 4: 'LLAB' } };
 var ATT_WING = ['wgcc', 'wgcd'];   // see every flight
 
 function attSs_() {
@@ -62,19 +63,27 @@ function attSheet_(name, head) {
     sh.getRange(1, 1, 2000, head.length).setNumberFormat('@');
     sh.appendRow(head); sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
-    if (name === 'Events') {
-      var rows = [], d = ATT_SEED.from;
-      while (d <= ATT_SEED.to) {
-        var k = ATT_SEED.days[dow_(d)], off = ATT_SEED.skip.some(function (s) { return d >= s[0] && d <= s[1]; });
-        if (k && !off) rows.push([d + '-' + k, d, k, k === 'PT' ? 'PT' : 'LLAB', '']);
-        d = addDays_(d, 1);
-      }
-      if (rows.length) sh.getRange(2, 1, rows.length, ATT_HEAD_E.length).setValues(rows);
-    }
+    if (name === 'Events') { attSeedRows_(sh, {}); props_().setProperty('ATT_SEED_V', String(ATT_SEED.v)); }
     var first = ss.getSheetByName('Sheet1');
     if (first && ss.getSheets().length > 1 && first.getLastRow() === 0) ss.deleteSheet(first);
   }
+  if (name === 'Events' && +(props_().getProperty('ATT_SEED_V') || 1) < ATT_SEED.v) {
+    // A newer seed (the dates changed): add only the events the Sheet doesn't have yet, once.
+    var have = {}, v = sh.getDataRange().getDisplayValues();
+    for (var i = 1; i < v.length; i++) have[v[i][0]] = true;
+    attSeedRows_(sh, have);
+    props_().setProperty('ATT_SEED_V', String(ATT_SEED.v));
+  }
   return sh;
+}
+function attSeedRows_(sh, have) {
+  var rows = [], d = ATT_SEED.from;
+  while (d <= ATT_SEED.to) {
+    var k = ATT_SEED.days[dow_(d)], off = ATT_SEED.skip.some(function (s) { return d >= s[0] && d <= s[1]; });
+    if (k && !off && !have[d + '-' + k]) rows.push([d + '-' + k, d, k, k === 'PT' ? 'PT' : 'LLAB', '']);
+    d = addDays_(d, 1);
+  }
+  if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, ATT_HEAD_E.length).setValues(rows);
 }
 function attRows_(name, head) { return attSheet_(name, head).getDataRange().getDisplayValues(); }
 

@@ -51,7 +51,7 @@ const shortName = k => { const p = PEOPLE[k]; return p ? `${p[0]}, ${p[1]}` : k;
 const sub = k => { const p = PEOPLE[k], s = seatOf(k); return [CLS[p[2]] || p[2], s ? s.des : ""].filter(Boolean).join(" · "); };
 
 /* ---------- the pretend back end (?local=1), same rules as Attendance.gs ---------- */
-const SEED = {from:"2027-01-20", to:"2027-04-29", skip:[["2027-03-15", "2027-03-19"]], days:{1:"PT", 2:"LLAB", 3:"PT", 4:"LLAB"}};
+const SEED = {from:"2027-01-19", to:"2027-05-07", skip:[["2027-03-15", "2027-03-19"]], days:{1:"PT", 2:"LLAB", 3:"PT", 4:"LLAB"}};
 function seedEvents(){
   const list = []; let t = dParts(SEED.from); const end = dParts(SEED.to);
   while (t <= end){
