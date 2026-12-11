@@ -35,11 +35,13 @@ const LABEL = {P:"Present", E:"Excused", U:"Unexcused"};
 function members(f){
   const list = [...((R.flights || {})[f] || []), ...((R.flightsPoc || {})[f] || [])];
   SEATS.forEach(s => { if (!s.cadre && s.poc && s.poc[0] && (s.id === f || s.parent === f) && !list.includes(s.poc[0])) list.push(s.poc[0]); });
-  return list.filter(k => PEOPLE[k]);
+  return list.filter(k => PEOPLE[k] && inTracker(k));
 }
+/* Graybeards are leaving, so they are not tracked (Captain Russell, 11 Dec 2026), unless they hold a cadet seat (WG/CC Kingery). */
+function inTracker(k){ const p = PEOPLE[k]; return p && p[2] !== "Cadre" && (p[2] !== "Graybeard" || SEATS.some(s => !s.cadre && s.poc && s.poc[0] === k)); }
 const FLIGHT_OF = {};
 FLIGHTS.forEach(f => members(f).forEach(k => FLIGHT_OF[k] = f));
-const cadets = () => Object.keys(PEOPLE).filter(k => PEOPLE[k][2] !== "Cadre");
+const cadets = () => Object.keys(PEOPLE).filter(inTracker);
 const noFlight = () => cadets().filter(k => !FLIGHT_OF[k]);
 const listOf = f => (f === "none" ? noFlight() : members(f)).sort(byCls);
 function byCls(a, b){ const A = PEOPLE[a], B = PEOPLE[b]; return ORDER.indexOf(A[2]) - ORDER.indexOf(B[2]) || A[0].localeCompare(B[0]) || A[1].localeCompare(B[1]); }

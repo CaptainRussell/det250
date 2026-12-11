@@ -86,9 +86,12 @@ function attRoster_() {
   var a = t.indexOf('{', t.indexOf('D250_ROSTER')), b = t.lastIndexOf('}');
   var r = JSON.parse(t.slice(a, b + 1));
   var o = { people: {}, seats: [], flights: {}, names: r.flightNames || {} };
-  Object.keys(r.people || {}).forEach(function (k) { var p = r.people[k]; o.people[k] = [p[0], p[1], p[2]]; });
+  var seated = {};
+  (r.seats || []).forEach(function (s) { if (!s.cadre && s.poc && s.poc[0]) seated[s.poc[0]] = true; });
+  // Graybeards are leaving, so they are not tracked (Captain Russell, 11 Dec 2026), unless they hold a cadet seat.
+  Object.keys(r.people || {}).forEach(function (k) { var p = r.people[k]; if (p[2] !== 'Graybeard' || seated[k]) o.people[k] = [p[0], p[1], p[2]]; });
   (r.seats || []).forEach(function (s) { if (!s.cadre && s.poc && s.poc[0]) o.seats.push([s.id, s.poc[0], s.parent || '']); });
-  Object.keys(r.flights || {}).forEach(function (f) { o.flights[f] = (r.flights[f] || []).concat((r.flightsPoc || {})[f] || []); });
+  Object.keys(r.flights || {}).forEach(function (f) { o.flights[f] = (r.flights[f] || []).concat((r.flightsPoc || {})[f] || []).filter(function (k) { return o.people[k]; }); });
   c.put('att-roster', JSON.stringify(o), 600);
   return o;
 }
