@@ -167,7 +167,9 @@ const byOf = (e, k) => (S.by[e] || {})[k] || null;
 const byName = b => !b ? "" : PEOPLE[b[0]] ? gridName(b[0]) : String(b[0]);
 const byTxt = (e, k) => { const b = byOf(e, k); if (!b) return ""; const t = String(b[1] || ""), d = t.slice(0, 10);
   return `marked by ${byName(b)}${d ? ", " + dShort(d) + " " + t.slice(11, 16).replace(":", "") : ""}`; };
-const markTxt = (e, k) => { const s = mark(e, k), w = whyOf(e, k); return s ? LABEL[s] + (w ? " (" + w + ")" : "") : ""; };
+/* Other with a note shows just the note (Captain Russell, 11 Dec 2026: "Other: " took room). */
+const whyShow = w => w.startsWith("Other: ") ? w.slice(7) : w;
+const markTxt = (e, k) => { const s = mark(e, k), w = whyOf(e, k); return s ? LABEL[s] + (w ? " (" + whyShow(w) + ")" : "") : ""; };
 const pendingFor = (k, e) => S.excusals.some(x => x.who === k && x.status === "Pending" && x.events.includes(e));
 const approvedFor = (k, e) => S.excusals.some(x => x.who === k && x.status === "Approved" && x.events.includes(e));
 /* SPMT % over every scheduled event of the semester, not just the ones marked so far (Captain Russell, 11 Dec 2026):
@@ -244,7 +246,7 @@ function drawTake(){
   wireTake(e, list);
 }
 function byTag(ev, k){ const b = byOf(ev, k); return b && mark(ev, k) ? ` · <span class="mk" title="${esc(byTxt(ev, k))}">by ${esc(byName(b))}</span>` : ""; }
-function whyTag(ev, k){ const w = whyOf(ev, k); return ` · <span class="tag u">${w ? esc(w) : "Why? not picked"}</span>`; }
+function whyTag(ev, k){ const w = whyOf(ev, k); return ` · <span class="tag u"${w ? ` title="${esc(whyShow(w))}"` : ""}>${w ? esc(whyShow(w)) : "Why? not picked"}</span>`; }
 /* The Unexcused reasons pop out over the row, so nothing on the page moves (no layout shift rule). */
 function whyPop(btn, ev, k, done, clear){
   let pop = $("#whyPop"); if (pop) pop.remove();
