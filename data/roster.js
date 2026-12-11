@@ -15,7 +15,7 @@
               Spring 2027: bc-a, bc-b (BC squadron), bcl-e, bcl-f (BCL squadron))
    flightsPoc: POC flight members, same keys (the FLT/CC and FTO come from their seats).
               Spring 2027: Echo and Foxtrot from the BCL flight roster (10 Dec 2026); Alpha and
-              Bravo empty until the BC roster comes in.
+              Bravo split evenly by class (11 Dec 2026); BCL SQ/CC listed in Echo for attendance.
    flightNames: seat id -> flight name (Alpha, Bravo, Echo, Foxtrot). Without it the name is
               taken from the key (afl = Alpha ...).
    mentors  : seat id -> the flight's cadre Flight Mentor (Captain Russell, 10 Dec 2026). Mentors
@@ -158,15 +158,15 @@ window.D250_ROSTER = {
   {"id":"moore","cadre":true,"des":"DET 250/HRA","title":"NCOIC, Administration","poc":["MooreGabrielle","SSgt"],"parent":"cabral"}
 ],
 "flights": {
-  "bc-a": [],
-  "bc-b": [],
+  "bc-a": ["AldanaCastroGeorgioF","BurdickNathanielB","DobbsPaxtonJ","GeorgeWilliamD","JohnsonZariahA","KilkerSamuelJ","MafnasMaxC","McCarthyCalumJ","MillerMasonD","OTooleFinnP","PhanTaraT","SheldonElijahD","TheisJakeA","WheelerAndrewT"],
+  "bc-b": ["AndersenSamuelE","ChandlerAmeliaM","GardnerLaceyI","GoodinEleanorK","JohnsonZionJ","KluesnerAidenC","MalinLanceA","McJannetMiloG","NelsenOliverU","PetersonMadelineM","RuehleMayIsaiahH","SinclairHaydenH","TidgewellCharlesA"],
   "bcl-e": ["FennelHarperR","PeterJulia","McNamaraZacharyA","ReidElijahB","BendingerMatthewS","MartinezToddM","CondonMatzkeIsabella","CallTysonD","MorenoRyanA","JonsErickL","HemauerJulia","SandersonWyattE","SchnuteIanW"],
   "bcl-f": ["StatesEricD","MuellerCyR","RamseyKyleT","EstesIsellaM","UtterbackChristopherD","WentholdAddisonE","BuddeCashJ","TjadenAndrewJ","KasparekCamdenL","JordanCooperS","UrbanowiczCharlesL","BradyLoraleiD","BennettLiamB"]
 },
 "flightsPoc": {
-  "bc-a": [],
-  "bc-b": [],
-  "bcl-e": [],
+  "bc-a": ["AlbertJosephI","BienfangMitchell","EdwardsonClaytonM","HymanNathanT","SalasAlfredoE","KingeryAlexL","PlassmanSimonE","AshbackerMiloK","BourekAkrynJ","CollierJonathanG","CoulthardNikalo","BarszczCadenN","MarschangAllissaA"],
+  "bc-b": ["AltTyceW","ChienJohnJ","GrossDylanG","LuhringBlayneD","DonahoeWilliamJ","MetzBakerA","WarnerNicole","HelleNicolasD","BradleeColinR","CooperTylerL","DavisMartiG","JalodiaAnika","TuMicahJ"],
+  "bcl-e": ["CerfogliCeliaA"],
   "bcl-f": []
 },
 "flightNames": {"bc-a": "Alpha", "bc-b": "Bravo", "bcl-e": "Echo", "bcl-f": "Foxtrot"},
