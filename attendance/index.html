@@ -56,6 +56,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .row .nm small{color:var(--d250-soft);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .tag{font-size:11px;font-weight:800;color:var(--st-e)}
 .pick{display:inline-flex;gap:4px;flex:none}
+.row .tag.u{color:var(--st-u)}
+.whypop{position:absolute;z-index:60;width:264px;padding:12px;border-radius:14px;background:var(--d250-surface);border:1px solid var(--d250-line-strong);box-shadow:0 12px 32px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:9px}
+.whypop b{font-size:13px}
+.whypop .opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.whypop .opts button{height:36px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2);color:var(--d250-ink);font:inherit;font-weight:700;cursor:pointer}
+.whypop .opts button[aria-pressed="true"]{background:var(--d250-pick);border-color:var(--d250-pick);color:var(--d250-on-pick)}
+.whypop .oth{display:flex;gap:6px}.whypop .oth[hidden]{display:none}
+.whypop .oth input{flex:1;min-width:0;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:var(--d250-ink);font:inherit}
+.whypop .clr{align-self:flex-start;background:none;border:0;padding:2px 0;color:var(--d250-soft);font:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer}
 .pick button{width:40px;height:36px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2);font-weight:800;cursor:pointer;color:var(--d250-soft)}
 .pick button:hover:not(:disabled){border-color:var(--d250-ink);color:var(--d250-ink)}
 .pick button:disabled{opacity:.35;cursor:not-allowed}
@@ -191,6 +200,6 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 <script src="../data/roster.js"></script>
 <script src="../shared/signin.js"></script>
 <script src="../shared/profile.js?v=7"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
