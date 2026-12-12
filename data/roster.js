@@ -174,5 +174,5 @@ window.D250_ROSTER = {
 },
 "flightNames": {"bc-a": "Alpha", "bc-b": "Bravo", "bcl-e": "Echo", "bcl-f": "Foxtrot"},
 "mentors": {"bc-a": "CabralMatthew", "bc-b": "MatthewsJordan", "bcl-e": "OrrTy", "bcl-f": "RussellScott"},
-"pending": {"mentors": true, "flights": ["bc-a", "bc-b"]}
+"pending": {"mentors": true, "flights": ["bc-a", "bc-b", "bcl-e", "bcl-f"]}
 };
