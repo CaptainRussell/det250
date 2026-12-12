@@ -1,0 +1,226 @@
+/* Storm Front: a seat's screen (week 2). Join the White Cell's room with its code, take one or more seats
+   on one side, then see only what that side sees and order only the units your seats own. Every edit is
+   sent to the White Cell laptop, which keeps the one draft per side and sends it back to the whole staff.
+   Seats mark themselves Done; the JFACC commits the side's orders or sends them back with a note.
+   localStorage d250-storm-front-play-v1 keeps your name and last room; sessionStorage d250-storm-front-cid
+   keeps this tab's id, so a reload rejoins with the same seats (and two tabs can test two seats). */
+(function () {
+"use strict";
+var E = window.SFEngine, NAME = E.SIDE_NAME, esc = SFUI.esc, SEAT = SFUI.SEAT_NAME;
+var KEY = "d250-storm-front-play-v1", CID = "d250-storm-front-cid";
+var LOCAL = /[?&]local=1/.test(location.search);
+var $ = function (id) { return document.getElementById(id); };
+
+var P = (function () { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
+function saveP() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} }
+var cid = sessionStorage.getItem(CID);
+if (!cid) { cid = "c" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); sessionStorage.setItem(CID, cid); }
+var prof = window.D250Profile && D250Profile.get();
+var room = ((new URLSearchParams(location.search)).get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+
+var S = null, G = null, D = null, net = null, picking = false, got = 0, localAt = 0, note = "", lastSig = "", pendingDraw = false;
+
+/* ---------- joining ---------- */
+function joinForm(msg) {
+  showGame(false);
+  $("gate").innerHTML = '<div class="card"><h2>Join a Storm Front match</h2><form id="joinForm">' +
+    (msg ? '<p class="banner">' + esc(msg) + "</p>" : "") +
+    '<label class="fld">Room code<input class="textin code" id="jCode" maxlength="4" autocomplete="off" autocapitalize="characters" value="' + esc(room || "") + '" required></label>' +
+    '<label class="fld">Your name<input class="textin" id="jName" maxlength="40" value="' + esc((prof && prof.name) || P.name || "") + '" required></label>' +
+    '<p class="note">The White Cell has the room code on its laptop. ' + (prof ? "Your name comes from your Storm HQ sign-in." : "Signed in to Storm HQ, your name fills in by itself.") + "</p>" +
+    '<div class="row"><button type="submit" class="btn go">Join</button></div></form></div>';
+  $("joinForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var c = $("jCode").value.toUpperCase().replace(/[^A-Z]/g, ""), n = $("jName").value.trim();
+    if (c.length !== 4 || !n) return;
+    P.name = n; P.room = c; saveP(); room = c;
+    var u = new URL(location.href); u.searchParams.set("room", c); history.replaceState(null, "", u.href);
+    connect();
+  });
+}
+function myName() { return (prof && prof.name) || P.name || "Cadet"; }
+function connect() {
+  $("gate").hidden = false;
+  $("gate").innerHTML = '<div class="card"><h2>Joining room ' + esc(room) + '</h2><p class="note">Connecting to the White Cell laptop.</p></div>';
+  $("roomTxt").textContent = "Room " + room;
+  var stuck = setTimeout(function () { if (!S) $("gate").innerHTML = '<div class="card"><h2>Still looking for room ' + esc(room) + '</h2><p class="note">Check the code with the White Cell, and that its laptop has the room open. On a phone, switching to cellular data can help.</p><div class="row"><button type="button" class="btn sm" id="reJoin">Enter a different code</button></div></div>'; var b = $("reJoin"); if (b) b.onclick = function () { joinForm(); }; }, 15000);
+  net = window.SFNet.join(room, cid, {
+    onMsg: onMsg,
+    onOpen: hello,
+    onStatus: function (s) {
+      var el = $("netTxt"); el.textContent = {connecting: "Connecting", live: "Connected", error: "Connection trouble, retrying", reconnecting: "Reconnecting"}[s] || s; el.className = "net " + s;
+      if (s === "live") { hello(); clearTimeout(stuck); }
+    }
+  });
+}
+function hello() { if (net) net.send({t: "hello", name: myName(), key: (prof && prof.key) || ""}); }
+function send(m) { if (net) net.send(m); }
+
+function onMsg(m) {
+  if (!m) return;
+  if (m.t === "err") return toast(m.text);
+  if (m.t !== "state") return;
+  var sig = JSON.stringify(Object.assign({}, m, {left: null}));
+  var same = sig === lastSig; lastSig = sig;
+  S = m; got = Date.now(); localAt = got;
+  if (S.view) { G = E.stateFromView(S.view); D = JSON.parse(JSON.stringify(S.draft)); }
+  if (!S.mine.length) picking = true;
+  if (same) return drawTop();
+  draw();
+}
+
+/* ---------- seat picker ---------- */
+function drawPicker() {
+  showGame(false);
+  var h = '<div class="card"><h2>Pick your seat' + (S.mine.length ? "s" : "") + '</h2><p class="note">Six seats a side, the same titles on both sides. One device plays one side and may hold more than one seat when the staff is short.</p><div class="pickcols">';
+  h += E.SIDES.map(function (sd) {
+    return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
+      var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, taken = S.seats[k] && !mine, other = S.side && S.side !== sd;
+      return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + "><b>" + esc(st.name) + "</b><small>" + esc(st.long) + "</small><small>" +
+        (mine ? "Your seat (tap to leave)" : taken ? esc(S.seats[k]) : "Open") + "</small></button>";
+    }).join("") + "</div>";
+  }).join("");
+  h += '</div><div class="row"><button type="button" class="btn go" id="pickDone"' + (S.mine.length ? "" : " disabled") + ">Go to the map</button></div></div>";
+  $("gate").innerHTML = h; $("gate").hidden = false;
+  $("gate").onclick = function (e) {
+    var b = e.target.closest("[data-seat]"); if (b && !b.disabled) return send({t: "seat", seat: b.dataset.seat, take: b.getAttribute("aria-pressed") !== "true"});
+    if (e.target.id === "pickDone" && S.mine.length) { picking = false; draw(); }
+  };
+}
+function showGame(on) { document.querySelector(".layout").hidden = !on; $("gate").hidden = on; $("chatbox").hidden = !on; }
+
+/* ---------- the game screen ---------- */
+function seatIds() { return S.mine.map(function (k) { return k.split(":")[1]; }); }
+function isJFACC() { return seatIds().indexOf("JFACC") >= 0; }
+function open() { return S.phase === "orders" && !S.committed; }
+var ui = SFUI.make({
+  els: {map: $("map"), panel: $("panel")},
+  state: function () { return G; },
+  view: function () { return S.view; },
+  side: function () { return S.side; },
+  orders: function () { return D; },
+  can: function (u) { return seatIds().some(function (s) { return E.seatOrders(s, u); }); },
+  get team() { var t = []; if (S) seatIds().forEach(function (s) { t = t.concat(E.seatTeam(s)); }); return t; },
+  locked: function () { return !open(); },
+  changed: function (p) { send({t: "patch", units: p.units || {}, team: p.team || {}}); },
+  events: function () { return S.events || []; },
+  listTitle: "Your side's units",
+  seatNote: function (id) { return seatIds().indexOf(id) >= 0 ? " (you)" : ""; },
+  panelTop: staffHtml,
+  onPanel: onPanel,
+  after: drawTop
+});
+
+function staffHtml() {
+  var sd = S.side, h = '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " staff, turn " + S.turn + "</h2>";
+  if (S.phase === "lobby") h += '<p class="banner ok">Waiting for the White Cell to start turn 1. Look over your units and talk through the plan with your staff.</p>';
+  if (S.phase === "replay") h += '<p class="banner ok">Turn ' + S.lastTurn + " is over. Read what your side saw under the map; the White Cell starts the next turn.</p>";
+  if (S.phase === "over") h += '<p class="banner ok">Game over: ' + esc(S.winner === "draw" ? "a draw" : NAME[S.winner] + " wins") + ", " + S.view.vp.usa + " to " + S.view.vp.china + ".</p>";
+  if (S.phase === "orders" && S.sendback) h += '<p class="banner"><b>Sent back by the JFACC:</b> ' + esc(S.sendback.text) + "</p>";
+  if (S.committed) h += '<p class="banner ok">Orders committed by ' + esc(S.committed.by) + ". They are locked until the turn resolves" + (isJFACC() ? "" : " or the JFACC unlocks them") + ".</p>";
+  h += '<section class="card"><h3>Your staff</h3><div class="staff">' + E.SEATS.map(function (st) {
+    var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, holder = S.seats[k];
+    var tag = st.id === "JFACC" ? (S.committed ? '<span class="tag go">Committed</span>' : "") : (S.ready[st.id] ? '<span class="tag go">Done</span>' : S.phase === "orders" && holder ? '<span class="tag">Working</span>' : "");
+    return '<div class="sbrow' + (mine ? " mine" : "") + '"><span>' + esc(st.name) + "</span><b>" + (holder ? esc(holder) + (mine ? " (you)" : "") : "<small>Open</small>") + "</b>" + tag + "</div>";
+  }).join("") + '</div><button type="button" class="lnk" data-act="seats">Change seats</button></section>';
+  if (S.phase === "orders") {
+    h += '<section class="card"><h3>' + (isJFACC() ? "Your call" : "When you're done") + "</h3>";
+    seatIds().forEach(function (id) {
+      if (id === "JFACC") return;
+      var on = !!S.ready[id];
+      h += '<div class="row"><button type="button" class="btn sm' + (on ? "" : " go") + '" data-act="ready" data-seat="' + esc(id) + '"' + (S.committed ? " disabled" : "") + ">" + (on ? "Not done yet: " : "Done: ") + esc(SEAT[id]) + "</button></div>";
+    });
+    if (isJFACC()) {
+      var done = E.SEATS.filter(function (st) { return st.id !== "JFACC" && S.ready[st.id]; }).length;
+      h += '<p class="note">' + done + " of 5 staff seats are done. Check the plan on the map, then commit, or send it back with a note.</p>";
+      if (S.committed) h += '<div class="row"><button type="button" class="btn sm" data-act="uncommit">Unlock the orders</button></div>';
+      else h += '<div class="row"><button type="button" class="btn go" data-act="commit">Commit ' + NAME[sd] + ' orders</button></div>' +
+        '<label class="fld">Send back with a note<input class="textin" id="sbNote" maxlength="200" placeholder="What needs another look?" value="' + esc(note) + '"></label>' +
+        '<div class="row"><button type="button" class="btn sm" data-act="sendback">Send back</button></div>';
+    } else h += '<p class="note">Your JFACC commits the side\'s orders. Units of other seats show their plans on the map; tap one to see who orders it.</p>';
+    h += "</section>";
+  }
+  return h;
+}
+function onPanel(act, t) {
+  if (act === "seats") { picking = true; return draw(); }
+  if (act === "ready") return send({t: "ready", seat: t.dataset.seat, on: !S.ready[t.dataset.seat]});
+  if (act === "commit") return send({t: "commit", on: true});
+  if (act === "uncommit") return send({t: "commit", on: false});
+  if (act === "sendback") { send({t: "sendback", note: note}); note = ""; return; }
+}
+$("panel").addEventListener("input", function (e) { if (e.target.id === "sbNote") note = e.target.value; });
+
+function clockTxt(ms) { if (ms == null) return "--:--"; var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function leftNow() { return S.left == null ? null : S.paused ? S.left : Math.max(0, S.left - (Date.now() - localAt)); }
+function drawTop() {
+  if (!S) return;
+  $("roomTxt").textContent = "Room " + S.code;
+  $("turnTxt").textContent = S.over ? "Game over" : "Turn " + S.turn + " of " + S.turns;
+  var el = $("clock"), ms = leftNow();
+  el.textContent = S.phase === "orders" ? clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "Game over" : "Between turns";
+  el.className = "clock" + (S.phase === "orders" && ms != null && ms < 30000 ? " low" : "");
+  $("score").innerHTML = S.view ? E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + S.view.vp[s] + " VP" + (s === S.side ? " <small>" + S.view.supply + " supply</small>" : "") + "</span>"; }).join("") : "";
+}
+setInterval(function () { if (S && S.phase === "orders") drawTop(); }, 500);
+
+function drawChat() {
+  var list = S.chat || [], me = myName();
+  $("chatList").innerHTML = list.map(function (m) {
+    return '<li class="' + (m.wc ? "wc" : m.who === me ? "me" : "") + '"><b>' + esc(m.who) + "</b>" + (m.seat ? " <small>" + esc(m.seat.split(", ").map(function (s) { return SEAT[s] || s; }).join(", ")) + "</small>" : "") + "<br>" + esc(m.text) + "</li>";
+  }).join("") || '<li class="none">Nothing yet. Talk the plan through here, or out loud at your table.</li>';
+  $("chatList").scrollTop = 1e6;
+}
+$("chatForm").addEventListener("submit", function (e) {
+  e.preventDefault(); var t = $("chatIn").value.trim(); if (!t) return; send({t: "chat", text: t}); $("chatIn").value = "";
+});
+
+var showMoves = false, replayT = 0;
+function drawLog() {
+  var ev = S.events || [];
+  $("logTitle").textContent = S.lastTurn ? "Turn " + S.lastTurn + ": what your side saw" : "Last turn";
+  $("showMoves").checked = showMoves;
+  $("replayBtn").hidden = !ev.some(function (e) { return e.at; });
+  $("log").innerHTML = SFUI.logHtml(ev, showMoves, "Nothing yet. After each turn this shows what your side saw happen.");
+}
+function replay() {
+  clearTimeout(replayT);
+  var items = [].slice.call(document.querySelectorAll("#log li[data-at]")), i = 0;
+  var fast = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  (function step() {
+    items.forEach(function (li) { li.classList.remove("on"); });
+    if (i >= items.length) { ui.highlight(null); return; }
+    var li = items[i++]; li.classList.add("on"); li.scrollIntoView({block: "nearest", behavior: fast ? "auto" : "smooth"});
+    ui.highlight(li.dataset.at.split(",").map(Number));
+    replayT = setTimeout(step, fast ? 2200 : 1600);
+  })();
+}
+$("replayBtn").addEventListener("click", replay);
+$("showMoves").addEventListener("change", function () { showMoves = this.checked; drawLog(); });
+function hlFrom(li) { clearTimeout(replayT); ui.highlight(li.dataset.at.split(",").map(Number)); }
+$("log").addEventListener("click", function (e) { var li = e.target.closest("li[data-at]"); if (li) hlFrom(li); });
+$("log").addEventListener("keydown", function (e) { if (e.key === "Enter") { var li = e.target.closest("li[data-at]"); if (li) hlFrom(li); } });
+
+/* A redraw from someone else's edit must not close an open dropdown or drop what is being typed. */
+function draw() {
+  if (!S) return;
+  if (picking || !S.side) return drawPicker();
+  var a = document.activeElement;
+  if (a && a.tagName === "SELECT" && $("panel").contains(a)) { pendingDraw = true; return; }
+  var keep = a && a.id && $("panel").contains(a) ? {id: a.id, s: a.selectionStart} : null;
+  showGame(true);
+  ui.redraw(); drawLog(); drawChat();
+  if (keep) { var el = $(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
+}
+$("panel").addEventListener("focusout", function () { if (pendingDraw) { pendingDraw = false; setTimeout(draw, 0); } });
+
+var tt = 0;
+function toast(text) {
+  var el = document.querySelector(".toast") || document.body.appendChild(Object.assign(document.createElement("div"), {className: "toast", role: "status"}));
+  el.textContent = text; el.hidden = false; clearTimeout(tt); tt = setTimeout(function () { el.hidden = true; }, 6000);
+}
+
+$("legend").innerHTML = SFUI.legendHtml();
+showGame(false);
+if (room.length === 4 && ((prof && prof.name) || P.name)) connect(); else joinForm();
+})();

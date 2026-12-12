@@ -599,12 +599,52 @@ function fuelCheck(st, u, at) {
   return {near: near, reach: d.reach, ok: near <= d.reach};
 }
 
+/* ---------- seats (week 2): who may order what ---------- */
+/* The six seats, the same titles on both sides (Captain Russell, 12 Dec 2026). */
+var SEATS = [
+  {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["mainEffort"]},
+  {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: []},
+  {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: []},
+  {id: "DIRMOBFOR", name: "DIRMOBFOR", long: "Director of Mobility Forces", team: []},
+  {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["posture", "repair"]},
+  {id: "A6", name: "A6 / Cyber and Space", long: "Communications, cyber and space", team: ["cyber", "sat"]}
+];
+function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
+/* A seat orders the units of its own seat; garrisons, satellites and cyber teams take no unit orders. */
+function seatOrders(seat, u) { var d = UNITS[u.type]; return d && d.seat === seat && d.kind !== "space" && d.kind !== "cyber" && u.type !== "garrison"; }
+function seatTeam(seat) { for (var i = 0; i < SEATS.length; i++) if (SEATS[i].id === seat) return SEATS[i].team; return []; }
+
+/* Which of a turn's events a side would know about: its own actions, anything done to its units or
+   bases, cyber effects (jamming is noticed), and the end of the game. */
+function eventsFor(st, events, side) {
+  return events.filter(function (e) {
+    if (e.k === "end" || e.k === "cyber") return true;
+    if (e.side === side) return true;
+    if (e.target) { var t = unitById(st, e.target); if (t && t.side === side) return true; }
+    if (e.k === "crater" && e.at) { var b = baseAt(st, e.at[0], e.at[1]); if (b && b.side === side) return true; }
+    if (e.k === "kill" && e.unit) { var u = unitById(st, e.unit); if (u && u.side === side) return true; }
+    if (e.k === "intercept" || e.k === "salvo") { return e.at && visibility(st, side, null).cells[key(e.at[0], e.at[1])]; }
+    return false;
+  });
+}
+
+/* A stand-in game state built from one side's view, so a seat's screen can check moves and orders
+   with the same rules as the host (the host checks everything again when the turn resolves). */
+function stateFromView(v) {
+  var bases = {};
+  v.bases.forEach(function (b) { bases[b.id] = {id: b.id, side: b.side, kind: b.kind, name: b.name, x: b.x, y: b.y,
+    runway: b.runway === "unknown" ? "open" : b.runway, posture: b.posture || "ready", stock: b.stock || 0, repair: b.repair || 0}; });
+  return {turn: v.turn, turns: v.turns, over: v.over, roe: v.roe, shipping: v.shipping, bases: bases, islands: v.islands,
+    units: v.units.concat(v.enemies.map(function (e) { var c = clone(e); c.alive = true; return c; })),
+    supply: {usa: v.side === "usa" ? v.supply : 0, china: v.side === "china" ? v.supply : 0}, vp: v.vp, known: {usa: {}, china: {}}};
+}
+
 var Engine = {
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
   dist: dist, sectorOf: sectorOf, sectors: sectors, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  fuelCheck: fuelCheck, satTurn: satTurn, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand
+  fuelCheck: fuelCheck, SEATS: SEATS, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand
 };
 root.SFEngine = Engine;
 if (typeof module !== "undefined" && module.exports) module.exports = Engine;

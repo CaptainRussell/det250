@@ -156,6 +156,41 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(Object.keys(r.state.known.usa).length > 0, "the photo shows parked Chinese units");
 }
 
+
+// Week 2: seats, what each side hears, and a seat's stand-in state
+{
+  const g = E.newGame({ seed: 7 });
+  ok(E.SEATS.map(s => s.id).join() === "JFACC,A2,A3,DIRMOBFOR,A4/A7,A6", "six seats, same titles on both sides");
+  const own = (seat) => g.units.filter(u => u.side === "usa" && E.seatOrders(seat, u)).map(u => u.type);
+  ok(own("JFACC").length === 0, "the JFACC orders no units itself");
+  ok(own("A3").includes("f22") && own("A3").includes("b2") && !own("A3").includes("rq4"), "A3 orders fighters and bombers, not drones");
+  ok(own("A2").includes("rq4") && own("A2").includes("e3"), "A2 orders the drones and the E-3G");
+  ok(own("DIRMOBFOR").includes("kc46") && own("DIRMOBFOR").includes("c17"), "DIRMOBFOR orders tankers and airlift");
+  ok(own("A4/A7").includes("patriot"), "A4/A7 orders the SAMs");
+  ok(own("A6").length === 0 && E.seatTeam("A6").includes("sat") && E.seatTeam("A6").includes("cyber"), "A6 gives satellite and cyber team orders");
+  ok(E.seatTeam("JFACC").join() === "mainEffort" && E.seatTeam("A4/A7").includes("posture"), "team orders split by seat");
+  // every unit with a move belongs to exactly one seat
+  ok(g.units.filter(u => E.UNITS[u.type].move && E.UNITS[u.type].kind !== "space" && E.UNITS[u.type].kind !== "cyber" && u.type !== "garrison")
+    .every(u => E.SEATS.filter(s => E.seatOrders(s.id, u)).length === 1), "each movable unit has one seat");
+
+  // a seat's stand-in state checks moves the same way the host does
+  const v = E.view(g, "usa"), st = E.stateFromView(v);
+  const f = byLabel(g, "usa", "F-22 1"), fv = st.units.find(u => u.id === f.id);
+  ok(JSON.stringify(E.moveCells(st, fv)) === JSON.stringify(E.moveCells(g, f)), "same move cells on a seat's screen as on the host");
+  const to = E.moveCells(g, f)[0], o = { units: { [f.id]: { to } } };
+  ok(E.validate(st, "usa", o).errors.length === 0 && E.validate(g, "usa", o).errors.length === 0, "an order valid on the seat is valid on the host");
+  ok(!st.units.some(u => u.side === "china"), "the stand-in state holds no unseen enemy units");
+
+  // events: each side hears its own actions and what is done to it, not the other side's quiet moves
+  const g2 = E.newGame({ seed: 9 });
+  const cf = place(g2, "china", "J-20 1", 3, 3);
+  const r = E.resolve(g2, { china: { units: { [cf.id]: { to: [4, 3] } } } });
+  const usaHeard = E.eventsFor(r.state, r.events, "usa"), cnHeard = E.eventsFor(r.state, r.events, "china");
+  ok(!usaHeard.some(e => e.side === "china" && e.k === "move"), "USA doesn't hear a Chinese move it can't see");
+  ok(cnHeard.some(e => e.side === "china"), "China hears its own events");
+  ok(usaHeard.every(e => r.events.includes(e)), "eventsFor only filters");
+}
+
 // 12. Random games to the end: no crashes, scores stay sane
 {
   let games = 0, draws = 0, wins = { usa: 0, china: 0 };

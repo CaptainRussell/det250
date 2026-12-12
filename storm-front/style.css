@@ -140,3 +140,58 @@ button,input,select{font:inherit;color:inherit}
 .urow.on{border-color:var(--d250-pick)}
 .urow .chip{height:16px;font-size:9px}
 @media (prefers-reduced-motion:reduce){.cell.hl{animation:none}}
+.ov{width:100%;height:100%}
+
+/* week 2: rooms, seats, clock, chat */
+#panel{display:flex;flex-direction:column;gap:10px;min-width:0}
+.clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:16px;padding:3px 10px;border-radius:9px;background:var(--d250-surface);border:1px solid var(--d250-line)}
+.clock.low{border-color:var(--d250-gold);color:var(--d250-gold)}
+.net{font-size:12px;font-weight:700;color:var(--d250-soft);white-space:nowrap}
+.net.live{color:var(--d250-go)}
+.net.error,.net.reconnecting{color:var(--d250-gold)}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.03em;padding:1px 7px;border-radius:999px;border:1px solid var(--d250-line-strong);color:var(--d250-soft)}
+.tag.go{border-color:var(--d250-go);color:var(--d250-go)}
+.tag.pick{background:var(--d250-pick);border-color:var(--d250-pick);color:var(--d250-on-pick)}
+.room .qr{width:150px;height:150px;border-radius:8px;background:#fff;image-rendering:pixelated;align-self:center}
+.seatboard{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.seatboard{grid-template-columns:1fr}}
+.sbcol{display:flex;flex-direction:column;gap:3px}
+.sbcol .ph{font-size:14px}
+.sbrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 8px;border-radius:8px;background:var(--d250-surface-2);font-size:12.5px}
+.sbrow>span:first-child{flex:1 1 100%;font-size:11px;font-weight:700;color:var(--d250-soft)}
+.sbrow small{color:var(--d250-soft);font-weight:600}
+.sbrow .lnk{margin-left:auto;font-size:12px}
+.chats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chat{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:3px;max-height:220px;overflow:auto;font-size:12.5px}
+.chat li{padding:4px 8px;border-radius:8px;background:var(--d250-surface-2);overflow-wrap:anywhere}
+.chat li.wc{border:1px solid var(--d250-gold)}
+.chat li.me{background:var(--d250-gold-bg)}
+.chat li.none{background:transparent;color:var(--d250-soft)}
+.chat small{color:var(--d250-soft)}
+.chatform{display:flex;gap:6px}
+.chatform input{flex:1;min-width:0;padding:7px 10px;border-radius:9px;border:1px solid var(--d250-line-strong);background:var(--d250-page)}
+.textin{width:100%;padding:7px 10px;border-radius:9px;border:1px solid var(--d250-line-strong);background:var(--d250-page);font-weight:600}
+.banner{margin:0;padding:8px 12px;border-radius:10px;border:1px solid var(--d250-gold);background:var(--d250-gold-bg);font-size:13px}
+.banner.ok{border-color:var(--d250-go);background:transparent}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(560px,92vw);padding:10px 16px;border-radius:12px;background:var(--d250-surface);border:1px solid var(--d250-gold);box-shadow:0 8px 30px rgba(0,0,0,.45);font-size:13.5px;font-weight:700;z-index:50}
+.staff{display:flex;flex-direction:column;gap:3px}
+.staff .sbrow>span:first-child{flex:0 0 auto;min-width:96px}
+.staff .sbrow.mine{outline:1px solid var(--d250-pick)}
+.log li.on{outline:2px solid var(--d250-pick)}
+
+/* join and seat picker */
+.gate{max-width:720px;margin:10px auto 24px;display:flex;flex-direction:column;gap:12px}
+.gate .card{padding:16px 18px}
+.gate h2{margin:0;font-size:19px}
+.gate form{display:flex;flex-direction:column;gap:10px}
+.gate .code{font-size:22px;letter-spacing:.2em;text-transform:uppercase;font-weight:900;text-align:center;max-width:220px}
+.pickcols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.pickcols{grid-template-columns:1fr}}
+.pickcol{display:flex;flex-direction:column;gap:6px}
+.pickseat{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:9px 12px;border-radius:11px;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2);cursor:pointer;border-left:5px solid var(--sd)}
+.pickseat.usa{--sd:var(--usa)} .pickseat.china{--sd:var(--china)}
+.pickseat b{font-size:14px}
+.pickseat small{color:var(--d250-soft)}
+.pickseat[aria-pressed="true"]{border-color:var(--d250-pick);box-shadow:inset 0 0 0 1px var(--d250-pick)}
+.pickseat:disabled{opacity:.5;cursor:not-allowed}
+[hidden]{display:none!important}
