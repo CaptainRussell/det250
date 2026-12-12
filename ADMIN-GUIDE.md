@@ -38,7 +38,7 @@ Fill in the parts in [brackets]. The Admin page has these with Copy buttons.
 | Storm Spaces | Each semester | "Set the [Fall 2027] class blocks in Storm Spaces: [course, days, times, room], from [first day] to [last day before finals], skipping [breaks]." (Or edit the Classes tab of the Storm Spaces Sheet yourself.) "After the roster change, update the Storm Spaces invite emails: [new cadets and their emails]." (The emails live only in the private Emails file in the Storm Spaces Apps Script, never on the site. The same emails deliver everyone's sign-in PIN, so a new cadet can't get a PIN until their email is added. To clear a forgotten or shared PIN, the person taps Forgot PIN.) |
 | Attendance | Each semester | "Set the [Fall 2027] PT and LLAB days in Attendance: PT [Mon and Wed], LLAB [Tue and Thu], from [first day] to [last day before finals], skipping [breaks]." (Or edit the Events tab of the Storm HQ Attendance Sheet yourself; cadre can also cancel or add a single day on the page.) "Put these cadets in the [Spring 2027] flights: [lists]." (Flight staff, the FLT/CC, FTO and SQ/CC, mark their flights; cadre approve every excusal.) |
 | Evaluation Tools | Each semester | "Open Peer Feedback for [Spring 2027], due [date and time]. I've downloaded last semester's CSV. Cadets sign in with their Storm HQ name and PIN, so there are no codes; walk me through any Apps Script update." / "Update the Flight Staff Evaluation for [semester] from the current org chart. The Flight Staff password is [password]." |
-| Documents and Policy | Each semester | "Replace the OPLAN and Policy Packet with the attached [Spring 2027] versions, locked with the cadet password [password]." / "Add OPORD Week [n] (attached)." |
+| Documents and Policy | Each semester | "Start [Fall 2027] in Documents and Policy and add the attached OPLAN and Policy Packet, locked with the cadet password [password]. [Spring 2027] moves to the archive." / "Add OPORD Week [n] (attached)." / "Replace the Cadre Additional Duties Roster with the attached one." Past semesters' OPLANs, Policy Packets and OPORDs stay on the Archive page by themselves; the duties roster is simply replaced. |
 | Hub cards and passwords | As needed | "Hide the [tool] card for now." / "Change the cadet password to [new] everywhere it is used. The current one is [old]." |
 | PFRA Calculator, Ribbon Rack Builder | Rarely, when the regulation changes | "DAFMAN 36-2905 has a new edition (attached). Update the PFRA Calculator." |
 | Instructor tools | Rarely | "In [Spin the Wheel or Practicum Adventure], [describe the change]." |
@@ -49,7 +49,7 @@ Ask for these in order, one session each:
 
 1. The new roster and photos.
 2. The Org Chart: freeze the old semester, set up the new one.
-3. Documents and Policy: the new OPLAN, Policy Packet and Cadre Additional Duties Roster, then OPORDs as they come out.
+3. Documents and Policy: start the new semester (last semester's OPLAN, Policy Packet and OPORDs move to the Archive), add the new OPLAN and Policy Packet, replace the Cadre Additional Duties Roster if it changed, then OPORDs as they come out.
 4. Evaluation Tools: open Peer Feedback with the new due date, and update the Flight Staff Evaluation.
 5. The ODT Tool, when the first ODT is planned.
 
@@ -237,7 +237,7 @@ The assistant knows all of this from `CLAUDE.md`; it is here for reference.
 | `data/hub.js` | Hub cards |
 | `data/documents.js` | Documents and Policy cards |
 | `odt/vault.json`, `odt/files/` | The ODT Tool and its documents, locked with the cadet password |
-| `documents/restricted/` | OPLAN, Policy Packet, OPORDs, locked with the cadet password |
+| `documents/restricted/` | OPLAN, Policy Packet, OPORDs (each tagged with its semester; past semesters show on `documents/archive/`) and the Cadre Additional Duties Roster, locked with the cadet password |
 | `org-chart/packages/`, `org-chart/locked/` | Proposed wing packages (public, or locked with the cadre password) |
 | `org-chart/photos/`, `whos-that-cadet/photos/` | Photos, named by each person's key |
 | `admin/vault.json` | The backup editor's GitHub key and the saved site passwords, locked with the admin password |

@@ -105,6 +105,7 @@ const P = {
   plan:'<path d="M9 4h6v3H9z"/><path d="M9 5.5H6.5A1.5 1.5 0 0 0 5 7v12.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V7a1.5 1.5 0 0 0-1.5-1.5H15"/><path d="M8.5 12h7M8.5 16h5"/>',
   folder:'<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><path d="M8 13h8M8 16.5h5"/>',
   doc:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+  archive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>',
   tool:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M8 18h2M12 18h2"/><path d="M16 15v3"/>'
 };
 const EXT = '<span class="tail" title="Opens in a new tab">' + SVG('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', 15) + '</span>';
@@ -121,24 +122,33 @@ function docRow(d, s){
   return `<li><a class="doc${d.tool ? " is-tool" : ""}" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : d.download ? " download" : ""} title="${esc(d.what || "")}" style="${d.tool ? "--tone:#a06f00" : ""}">
     ${icon}<span class="dt"><b>${esc(d.num)}</b><small>${esc(d.title)}</small></span>${tail}</a></li>`;
 }
-const PLAN_SUB = {
-  "fall-2026-oplan":"Wing structure, LLAB plan",
-  "fall-2026-policy-packet":"Conduct, uniforms, PT",
-  "cadre-additional-duties":"Cadre duties memo"
-};
+// Restricted files carry a term (restricted/vault.json); the first of data/documents.js "terms"
+// is the current semester. Older terms live on the archive page (Captain Russell, 12 Dec 2026),
+// and a file with no term (the Cadre Additional Duties Roster) is always current.
+const TERMS = window.D250_DOC_TERMS || [], CUR = TERMS[0] || {id:"", name:""};
+const isCurrent = f => !f.term || f.term === CUR.id;
+const kindOf = f => f.kind || (/oplan/.test(f.id) ? "oplan" : /policy/.test(f.id) ? "policy" : /duties/.test(f.id) ? "duties" : "");
+const PLAN_SUB = {oplan:"Wing structure, LLAB plan", policy:"Conduct, uniforms, PT", duties:"Cadre duties memo"};
 // Card pictures for the locked rows (tools/doc-card-art.py): the Det 250 patch with the plan's name.
-const PLAN_ART = new Set(["fall-2026-oplan", "fall-2026-policy-packet", "cadre-additional-duties"]);
+const PLAN_ART = {oplan:"art/fall-2026-oplan.webp", policy:"art/fall-2026-policy-packet.webp", duties:"art/cadre-additional-duties.webp"};
 const artIcon = src => `<span class="di art" aria-hidden="true"><img src="${esc(src)}" alt="" width="46" height="46" loading="lazy"></span>`;
 function fileRow(f){
+  const k = kindOf(f);
   return `<li><a class="doc rdoc${VAULT.unlocked ? " is-open" : " locked"}" href="view/?id=${encodeURIComponent(f.id)}">
-    ${PLAN_ART.has(f.id) ? artIcon("art/" + f.id + ".webp") : `<span class="di" aria-hidden="true">${SVG(P.plan)}</span>`}<span class="dt"><b>${esc(f.title)}</b><small>${esc(PLAN_SUB[f.id] || "Restricted")}</small></span>${LOCK}</a></li>`;
+    ${PLAN_ART[k] ? artIcon(PLAN_ART[k]) : `<span class="di" aria-hidden="true">${SVG(P.plan)}</span>`}<span class="dt"><b>${esc(f.title)}</b><small>${esc(PLAN_SUB[k] || "Restricted")}</small></span>${LOCK}</a></li>`;
 }
 function pageRow(s, files){
   const n = files.length;
   return `<li><a class="doc more" href="${esc(s.page)}" style="--tone:${s.tone}">
-    ${s.id === "opords" ? artIcon("art/opords.webp") : `<span class="di" aria-hidden="true">${SVG(P.folder)}</span>`}<span class="dt"><b>${esc(s.title)}</b><small>${n ? n + " weeks" : "Open the list"}</small></span>${NEXT}</a></li>`;
+    ${s.id === "opords" ? artIcon("art/opords.webp") : `<span class="di" aria-hidden="true">${SVG(P.folder)}</span>`}<span class="dt"><b>${esc(s.title)}</b><small>${esc(CUR.name ? CUR.name + " · " : "")}${n ? n + " weeks" : "none yet"}</small></span>${NEXT}</a></li>`;
 }
-
+// The archive row: every past semester's OPLAN, Policy Packet and OPORDs.
+function archiveRow(V){
+  const past = TERMS.slice(1).filter(t => V && V.files.some(f => f.term === t.id));
+  if(!past.length) return "";
+  return `<li><a class="doc more" href="archive/" style="--tone:#6b7280">
+    <span class="di" aria-hidden="true">${SVG(P.archive)}</span><span class="dt"><b>Archive</b><small>${esc(past.map(t => t.name).join(", "))}</small></span>${NEXT}</a></li>`;
+}
 const PHONE = matchMedia("(max-width:640px)");
 let SHUT = {};
 try { SHUT = JSON.parse(localStorage.getItem("d250-docs-sections-v1")) || {}; } catch(_){}
@@ -156,15 +166,19 @@ function render(){
   const html = cols.map(({s, extra}, i) => {
     let rows, count;
     if(s.locked){
-      const files = V ? V.files.filter(f => f.group === s.id) : [];
+      const files = V ? V.files.filter(f => f.group === s.id && isCurrent(f)) : [];
       count = files.length;
-      rows = V ? files.map(fileRow).join("") : `<li class="note">${V === null && LOADED ? "Couldn't load the protected file list. Refresh to try again." : "Loading…"}</li>`;
+      // this semester's OPLAN and Policy Packet first, then the always-current files, then the archive
+      files.sort((a, b) => !!b.term - !!a.term);
+      const waiting = V && s.id === "plans" && CUR.id && !files.some(f => f.term === CUR.id)
+        ? `<li class="note">${esc(CUR.name)} OPLAN and Policy Packet: not posted yet.</li>` : "";
+      rows = V ? waiting + files.map(fileRow).join("") + (s.id === "plans" ? archiveRow(V) : "") : `<li class="note">${V === null && LOADED ? "Couldn't load the protected file list. Refresh to try again." : "Loading…"}</li>`;
     } else {
       const list = DOCS.filter(d => d.sec === s.id); count = list.length;
       rows = list.map(d => docRow(d, s)).join("");
     }
     // a section with its own page (the Weekly OPORDs) sits at the top of the column before it (Captain Russell, 22 Nov 2026)
-    rows = extra.map(x => pageRow(x, V ? V.files.filter(f => f.group === x.id) : [])).join("") + rows;
+    rows = extra.map(x => pageRow(x, V ? V.files.filter(f => f.group === x.id && isCurrent(f)) : [])).join("") + rows;
     const shut = isShut(s.id);
     return `<section class="col${shut ? " shut" : ""}" id="${s.id}" style="--tone:${s.tone};--i:${i}" aria-labelledby="h-${s.id}">
       <h2 class="ch" id="h-${s.id}"><button type="button" class="cbtn" data-sec="${s.id}" aria-expanded="${!(shut && PHONE.matches)}" title="${esc(s.sub || "")}"><span class="st">${esc(s.title)}</span>${count ? `<span class="n">${count}</span>` : ""}<span class="chev" aria-hidden="true"></span></button></h2>

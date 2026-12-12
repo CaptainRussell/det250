@@ -2,10 +2,18 @@
    braces so the admin page can rewrite it. Read by documents/library.js, which
    every page that cites documents loads after this file.
 
+   terms:    semesters, newest first. The first is the current semester. To start a new
+             one, add it at the top (e.g. {"id":"fall-2027","name":"Fall 2027"}).
    sections: categories in page order. locked:true sections are filled from the
              encrypted documents/restricted/vault.json, not from docs.
              page: the section has its own page (the weekly OPORDs: documents/opords/);
              the main page shows it as one row under the section before it.
+             term (restricted files, in restricted/vault.json): the semester a plan or
+             OPORD belongs to. Files of the current semester (the first in "terms")
+             show on the main page and the OPORDs page; older semesters move to the
+             archive page (documents/archive/) by themselves. A file with no term
+             (the Cadre Additional Duties Roster) is always current and is simply
+             replaced when it changes.
              stack: the section's card sits under the section before it, in the same
              column (AFROTC Templates under AFROTC publications), so the page keeps
              four columns on one desktop screen.
@@ -19,9 +27,13 @@
      download  true: the row downloads href instead of opening it (Word templates, the HAMR audio)
      tool   true for a link to a Storm HQ tool; art: its card picture */
 window.D250_DOCS_DATA = {
+"terms": [
+  {"id":"spring-2027","name":"Spring 2027"},
+  {"id":"fall-2026","name":"Fall 2026"}
+],
 "sections": [
-  {"id":"plans","title":"Detachment policy","tone":"#c8102e","locked":true,"sub":"The semester OPLAN, the cadet Policy Packet and the cadre duties roster. These include locations, dates and names, so they open with the detachment password."},
-  {"id":"opords","title":"Weekly OPORDs, Fall 2026","tone":"#4a5a36","locked":true,"page":"opords/","sub":"Signed LLAB operations orders, one per week. Same password."},
+  {"id":"plans","title":"Detachment policy","tone":"#c8102e","locked":true,"sub":"This semester's OPLAN and cadet Policy Packet, the cadre duties roster, and past semesters in the archive. These include locations, dates and names, so they open with the detachment password."},
+  {"id":"opords","title":"Weekly OPORDs","tone":"#4a5a36","locked":true,"page":"opords/","sub":"Signed LLAB operations orders, one per week, for the current semester. Past semesters are in the archive. Same password."},
   {"id":"afrotc","title":"AFROTC publications","tone":"#1f4e9c","sub":"HQ AFROTC publications that govern cadet life. Where they are more specific than the Air Force publication, they win for cadets."},
   {"id":"templates","title":"AFROTC Templates","tone":"#047857","stack":true,"sub":"Word templates: open to preview, then download to fill in. The bracketed text in each one tells you what goes there."},
   {"id":"fitness","title":"Fitness","tone":"#c2410c","sub":"Everything for the PFRA: the calculator, the forms, the scoring charts and the governing manual."},
