@@ -65,6 +65,13 @@
    signed-in profile (Accounts.gs): you book as yourself, up to your own color.
    Rows from before priorities count as medium.
 
+   Open hours (Captain Russell, 12 Dec 2026, from C/Marschang): the Uniform Room (Armory
+   69) and the Flight Simulator Room are not reserved. Whoever runs the room posts when it
+   is open for walk-ins, with the same book call (room 69 or sim). Those rows get the level
+   "open": no priority, nothing bumps them and they bump nothing, two posts can't overlap
+   in one room, and no invites are emailed. Anyone signed in can post; the poster or cadre
+   can take them down with cancel.
+
    Outlook invites: each booking is emailed to the host and every attendee with an
    invite.ics file (ISU has Google Calendar turned off, so no calendar events are made).
    A repeat is one weekly series. Cancelling or bumping emails a cancel.ics. The
@@ -75,12 +82,14 @@
    allow Gmail (send email as you) access. */
 
 var TZ = 'America/Chicago';
-var ROOMS = { '141': 'AFROTC Classroom', '101': 'Cadet Conference Room' };
+var ROOMS = { '141': 'AFROTC Classroom', '101': 'Cadet Conference Room', '69': 'Uniform Room', 'sim': 'Flight Simulator Room' };
+var HOURS = { '69': true, 'sim': true };          // open hours rooms (see Open hours above)
+var LOC = { '141': 'Armory 141', '101': 'Armory 101', '69': 'Armory 69', 'sim': '' };
 var OPEN = 6 * 60, CLOSE = 22 * 60, STEP = 30;   // bookable 0600 to 2200 in 30 minute slots
 var AHEAD_DAYS = 240;                            // furthest ahead a booking can be made
 var NAME_MAX = 60, PURPOSE_MAX = 120, MAX_REPEAT = 60, MAX_GUESTS = 60;
-var LEVELS = { none: 0, low: 1, medium: 2, high: 3, cadre: 4 };
-var LEVEL_NAME = { none: 'Non-AFROTC', low: 'Low (GMC)', medium: 'Medium (POC)', high: 'High (command team, A6/DT)', cadre: 'Cadre reserved' };
+var LEVELS = { none: 0, low: 1, medium: 2, high: 3, cadre: 4, open: 9 };   // open: open hours rooms only
+var LEVEL_NAME = { none: 'Non-AFROTC', low: 'Low (GMC)', medium: 'Medium (POC)', high: 'High (command team, A6/DT)', cadre: 'Cadre reserved', open: 'open hours' };
 var SITE = 'https://captainrussell.github.io/det250/storm-spaces/';
 
 // Spring 2027 classes in Armory 141 (Captain Russell, 9 Dec 2026, from the DET 250 Class
@@ -265,10 +274,12 @@ function book_(q, role, owner, me) {
   if (!me) return fail_('Sign in with your name to book (Sign in, top right of Storm HQ).', { profile: true });
   var room = String(q.room || ''), s = Number(q.start), e = Number(q.end);
   var name = text_(me.name, NAME_MAX), purpose = text_(q.purpose, PURPOSE_MAX), reason = text_(q.reason, 200);
-  var level = LEVELS[q.level] != null ? q.level : 'medium', rank = LEVELS[level];
+  var hours = !!HOURS[room];
+  var level = hours ? 'open' : LEVELS[q.level] != null && q.level !== 'open' ? q.level : 'medium', rank = LEVELS[level];
   var host = me.key;   // you always book as yourself
-  var guests = (Array.isArray(q.guests) ? q.guests : []).map(String)
+  var guests = hours ? [] : (Array.isArray(q.guests) ? q.guests : []).map(String)
     .filter(function (k, i, a) { return /^[A-Za-z]{2,40}$/.test(k) && k !== host && a.indexOf(k) === i; }).slice(0, MAX_GUESTS);
+  if (hours && !purpose) purpose = 'Open hours';
   var dates = (Array.isArray(q.dates) && q.dates.length ? q.dates : [q.date]).map(String)
     .filter(function (d, i, a) { return a.indexOf(d) === i; }).sort();
   if (!ROOMS[room]) return fail_('Pick a room.');
@@ -278,7 +289,7 @@ function book_(q, role, owner, me) {
   if (!purpose) return fail_('Enter what the room is for.');
   if (!owner) return fail_('Bad request.');
   // Your color can be yours or lower (Captain Russell, 9 Dec 2026): Gray cadre, Purple WG/CC, WG/CD, WG/IG, WG/COS, WG/GMCA and A6/DT (Captain Russell, 10 Dec 2026), Blue POC, Green GMC, White anyone.
-  if (rank > LEVELS[me.tier]) return fail_('Your highest color is ' + LEVEL_NAME[me.tier] + '. Pick that or a lower one.');
+  if (!hours && rank > LEVELS[me.tier]) return fail_('Your highest color is ' + LEVEL_NAME[me.tier] + '. Pick that or a lower one.');
   var t = today_();
   if (dates[0] < t || (dates[0] === t && s < nowMins_() - STEP)) return fail_('That time has already passed.');
   if (dates[dates.length - 1] > addDays_(t, AHEAD_DAYS)) return fail_('Bookings open ' + AHEAD_DAYS + ' days ahead.');
@@ -313,7 +324,7 @@ function book_(q, role, owner, me) {
     // Bump first, so the room is clear before the new rows go in.
     bump.forEach(function (b) { sh.getRange(b.row, 11, 1, 2).setValues([[at, 'bumped by ' + clean_(name)]]); });
     var ev = '', note = '';
-    try { ev = calAdd_({ room: room, dates: open, start: s, end: e, name: clean_(name), purpose: clean_(purpose), level: level, host: host, guests: guests }); }
+    if (!hours) try { ev = calAdd_({ room: room, dates: open, start: s, end: e, name: clean_(name), purpose: clean_(purpose), level: level, host: host, guests: guests }); }
     catch (err) { note = 'Booked, but the calendar invite didn\'t send: ' + (err && err.message || err); }
     var rows = open.map(function (date) {
       return [Utilities.getUuid().slice(0, 8), room, date, hhmm_(s), hhmm_(e), name, purpose, role, owner, at, '', '', series, level, host, guests.join(','), ev];
@@ -384,7 +395,7 @@ function ics_(method, events, to) {
   L.push('END:VCALENDAR');
   return Utilities.newBlob(L.join('\r\n') + '\r\n', 'text/calendar; charset=UTF-8; method=' + method, method === 'CANCEL' ? 'cancel.ics' : 'invite.ics');
 }
-function where_(room) { return ROOMS[room] + ', Armory ' + room + ', Iowa State University'; }
+function where_(room) { return ROOMS[room] + (LOC[room] ? ', ' + LOC[room] : '') + ', Iowa State University'; }
 /* Emails the invite to the host and attendees. Returns the UID kept in the Event column,
    or '' when nobody has an email. */
 function calAdd_(o) {

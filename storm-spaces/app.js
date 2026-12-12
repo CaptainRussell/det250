@@ -1,6 +1,6 @@
 /* Storm Spaces (Storm HQ, Det 250; Captain Russell, Dec 2026, asked for by the cadet A6/DT).
    Reservations for the AFROTC Classroom (Armory 141) and the Cadet Conference Room
-   (Armory 101), live for everyone: the bookings sit in a private Google Sheet behind
+   (Armory 101), plus open hours for the Uniform Room (Armory 69) and Flight Simulator Room (see ROOMS), live for everyone: the bookings sit in a private Google Sheet behind
    the Apps Script in tools/storm-spaces/Code.gs, which locks while it saves, so two
    people can never hold the same time.
 
@@ -37,7 +37,21 @@
 const SPACES_URL = "https://script.google.com/macros/s/AKfycbwkDrEohIm1xtL7oYONKSoN5p-LQaDz2IaD99OQkjFVof66edOZp4C-IJ6yvvKwKbAW5A/exec";
 const QS = new URLSearchParams(location.search);
 const LOCAL = QS.get("local") === "1";
-const ROOMS = [{id:"141", name:"AFROTC Classroom", eg:"A-Staff Meeting"}, {id:"101", name:"Cadet Conference Room", eg:"Cadet ACA"}];   // eg: the "What it's for" example (Captain Russell, 10 Dec 2026)
+/* Two kinds of room. Reserve: the Classroom and Conference Room, booked by time with
+   priorities. Open hours (Captain Russell, 12 Dec 2026, from C/Marschang): the Uniform Room
+   and the Flight Simulator Room, where whoever runs the room posts when it is open for
+   walk-ins, so cadets stop digging through announcements. No priority, no bumping, no
+   invites; anyone signed in can post, their face shows on the hours, and the poster or
+   cadre can take them down. eg: the "What it's for" example (Captain Russell, 10 Dec 2026). */
+const ROOMS = [
+  {id:"141", name:"AFROTC Classroom", short:"Classroom", loc:"Armory 141", eg:"A-Staff Meeting"},
+  {id:"101", name:"Cadet Conference Room", short:"Conference Room", loc:"Armory 101", eg:"Cadet ACA"},
+  {id:"69", name:"Uniform Room", short:"Uniform Room", loc:"Armory 69", hours:true, eg:"Uniform issue and turn-in"},
+  {id:"sim", name:"Flight Simulator Room", short:"Flight Sim", loc:"", hours:true, eg:"Walk-in sim time"}
+];
+const isHours = id => !!(ROOMS.find(r => r.id === id) || {}).hours;
+const roomLoc = id => (ROOMS.find(r => r.id === id) || {}).loc || "";
+const roomFull = id => roomName(id) + (roomLoc(id) ? ", " + roomLoc(id) : "");
 const OPEN = 360, CLOSE = 1320, STEP = 30, N = (CLOSE - OPEN) / STEP;
 const POLL = 30000, MAX_REPEAT = 60;
 const DOW = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
@@ -95,7 +109,7 @@ const LEVELS = [
   {id:"low",    name:"Low",        color:"Green",  who:"GMC"},
   {id:"none",   name:"Non-AFROTC", color:"White",  who:"Not AFROTC related"}
 ];
-const RANK = {none:0, low:1, medium:2, high:3, cadre:4, cls:5};
+const RANK = {none:0, low:1, medium:2, high:3, cadre:4, cls:5, open:9};   // open hours: never bumped, never bump
 const lv = b => RANK[b && b.level] != null ? b.level : "medium";   // bookings from before priorities count as medium
 const lvInfo = id => LEVELS.find(l => l.id === id) || LEVELS[2];
 const WING_SEATS = ["wgcc","wgcd","wgcos","wgig","gmca","a6"];
@@ -115,7 +129,7 @@ const SKEY = "d250-spaces-v1";
 const S = (() => { try{ return JSON.parse(localStorage.getItem(SKEY)) || {}; }catch(_){ return {}; } })();
 if (!S.owner){ const a = new Uint8Array(16); crypto.getRandomValues(a); S.owner = Array.from(a, b => b.toString(16).padStart(2, "0")).join(""); }
 S.view = "month";   // always open on this month (Captain Russell, 10 Dec 2026; it opened on the week before)
-if (ROOMS.some(r => r.id === QS.get("room"))) S.room = QS.get("room");   // ?room=141 / 101: the QR sign on each room door (Captain Russell, 10 Dec 2026)
+if (ROOMS.some(r => r.id === QS.get("room"))) S.room = QS.get("room");   // ?room=141 / 101 / 69 / sim: the QR sign on each room door (Captain Russell, 10 Dec 2026)
 if (!ROOMS.some(r => r.id === S.room)) S.room = "141";
 if (S.me && !PEOPLE[S.me]) S.me = "";
 const save = () => { try{ localStorage.setItem(SKEY, JSON.stringify({view:S.view, room:S.room, me:S.me || "", owner:S.owner})); }catch(_){} };
@@ -156,7 +170,9 @@ function localApi(q){
   if (q.action === "book"){
     if (!ME) return {ok:false, profile:true, error:"Sign in with your name to book."};
     if (!q.purpose) return {ok:false, error:"Say what it's for."};
-    if (RANK[q.level] > RANK[ME.tier]) return {ok:false, error:"Your highest color is " + lvInfo(ME.tier).name + ". Pick that or a lower one."};
+    if (isHours(q.room)){ q.level = "open"; q.guests = []; }
+    else if (q.level === "open") q.level = "none";
+    if (!isHours(q.room) && RANK[q.level] > RANK[ME.tier]) return {ok:false, error:"Your highest color is " + lvInfo(ME.tier).name + ". Pick that or a lower one."};
     q.name = ME.name; q.host = ME.key;
     const rank = RANK[q.level] != null ? RANK[q.level] : 2, bump = [];
     const dates = (q.dates && q.dates.length ? q.dates : [q.date]).slice().sort();
@@ -167,7 +183,7 @@ function localApi(q){
       const over = c ? [] : live.filter(b => b.room === q.room && b.date === d && b.start < q.end && q.start < b.end);
       const o = over.find(b => RANK[lv(b)] >= rank);
       if (c) taken.push({date:d, why:c.title + " " + hhmm(c.start) + " to " + hhmm(c.end)});
-      else if (o) taken.push({date:d, why:o.name + " " + hhmm(o.start) + " to " + hhmm(o.end) + " (" + lvInfo(lv(o)).name + ")"});
+      else if (o) taken.push({date:d, why:o.name + " " + hhmm(o.start) + " to " + hhmm(o.end) + (lv(o) === "open" ? " (open hours)" : " (" + lvInfo(lv(o)).name + ")")});
       else { open.push(d); bump.push(...over); }
     });
     if (taken.length && (!q.skipTaken || !open.length)) return {ok:false, taken,
@@ -178,7 +194,7 @@ function localApi(q){
     const series = open.length > 1 ? "S" + Math.random().toString(16).slice(2, 9) : "";
     const made = open.map(d => ({id:Math.random().toString(16).slice(2, 10), room:q.room, date:d, start:q.start, end:q.end, name:q.name, purpose:q.purpose, owner:q.owner, series,
       level:q.level, host:q.host, guests:q.guests || []}));
-    db.b.push(...made); put(); return {ok:true, booked:made.length, skipped:taken, series, bumped:bump.length, invited:1 + (q.guests || []).length, booking:pub(made[0])};
+    db.b.push(...made); put(); return {ok:true, booked:made.length, skipped:taken, series, bumped:bump.length, invited:q.level === "open" ? 0 : 1 + (q.guests || []).length, booking:pub(made[0])};
   }
   if (q.action === "cancel"){
     const b = live.find(b => b.id === q.id); if (!b) return {ok:false, gone:true, error:"That booking is already gone."};
@@ -293,7 +309,9 @@ function evHtml(it, d, horiz){
   const past = d < todayStr() || (d === todayStr() && it.end <= nowMin());
   if (it.kind === "cls"){ const ci = classInfo(it.title);
     return `<button type="button" class="ev cls${narrow}${past ? " past" : ""}" style="${pos}" data-cls="${esc(it.title)}" data-d="${d}" data-s="${it.start}" data-e="${it.end}" title="${esc(it.title + (ci ? ", " + ci.group : "") + ", " + time)}">${ci ? faces(ci.who, 20) : ""}<b data-short="${esc((it.title.match(/\d{4}/) || [it.title])[0])}">${esc(it.title)}</b><span>${tshow}</span></button>`; }
-  const b = it.b, mine = b.mine, k = keyOf(b.name);
+  const b = it.b, mine = b.mine, k = b.host || keyOf(b.name);
+  if (lv(b) === "open")
+    return `<button type="button" class="ev book lv-open${narrow}${mine ? " mine" : ""}${past ? " past" : ""}" style="${pos}" data-id="${esc(b.id)}" title="${esc("Open, " + time + ", " + b.purpose + ", hosted by " + b.name)}"><span class="faces">${face(k, 20, b.name)}</span><b>Open</b><span class="who">${esc(b.purpose === "Open hours" ? b.name : b.purpose)}</span><span>${tshow}</span></button>`;
   return `<button type="button" class="ev book lv-${lv(b)}${narrow}${mine ? " mine" : ""}${past ? " past" : ""}" style="${pos}" data-id="${esc(b.id)}" title="${esc(b.purpose + ", " + b.name + ", " + time + ", " + lvInfo(lv(b)).name + " priority")}"><span class="faces">${face(k, 20, b.name)}</span><b>${esc(b.purpose)}</b><span class="who">${esc(b.name)}</span><span>${tshow}</span></button>`;
 }
 function laneHtml(room, d, horiz){
@@ -301,7 +319,7 @@ function laneHtml(room, d, horiz){
   let s = `<div class="slots" style="grid-template-${horiz ? "columns" : "rows"}:repeat(${N},minmax(0,1fr))">`;
   for (let m = OPEN; m < CLOSE; m += STEP){
     const past = isPast(d, m), busy = its.some(i => i.start < m + STEP && m < i.end);
-    const lab = (past ? "Past: " : busy ? "Taken: " : "Book ") + roomName(room) + ", " + shortDate(d) + ", " + hhmm(m);
+    const lab = (past ? "Past: " : busy ? "Taken: " : isHours(room) ? "Post open hours: " : "Book ") + roomName(room) + ", " + shortDate(d) + ", " + hhmm(m);
     s += `<button type="button" class="slot${past ? " past" : ""}${busy ? " busy" : ""}" data-room="${room}" data-d="${d}" data-m="${m}" aria-label="${lab}"${past || busy ? ' tabindex="-1"' : ""}></button>`;
   }
   s += "</div>" + its.map(it => evHtml(it, d, horiz)).join("");
@@ -322,7 +340,7 @@ function monthHtml(){
     for (let k = 0; k < 7; k++){
       const d = add(w, k), its = items(S.room, d), out = parse(d).getUTCMonth() !== mon;
       h += `<span class="mo-d${out ? " out" : ""}${d === t ? " today" : ""}${d < t ? " past" : ""}"><span class="n">${parse(d).getUTCDate()}</span>`;
-      its.slice(0, 3).forEach(it => { h += `<span class="chip ${it.kind}${it.b ? " lv-" + lv(it.b) : ""}${it.b && it.b.mine ? " mine" : ""}"><i>${hhmm(it.start)}</i> ${esc(it.title)}</span>`; });
+      its.slice(0, 3).forEach(it => { const op = it.b && lv(it.b) === "open"; h += `<span class="chip ${it.kind}${it.b ? " lv-" + lv(it.b) : ""}${it.b && it.b.mine ? " mine" : ""}"><i>${hhmm(it.start)}${op ? "-" + hhmm(it.end) : ""}</i> ${op ? "Open" : esc(it.title)}</span>`; });
       if (its.length > 3) h += `<span class="more">+${its.length - 3} more</span>`;
       if (its.length) h += `<span class="dots" aria-hidden="true">${its.slice(0, 4).map(it => `<i class="${it.kind}${it.b ? " lv-" + lv(it.b) : ""}"></i>`).join("")}</span>`;
       h += "</span>";
@@ -350,7 +368,12 @@ function draw(){
     $("#when").textContent = "Week of " + MON[A.getUTCMonth()].slice(0, 3) + " " + A.getUTCDate() + " to " + (A.getUTCMonth() !== B.getUTCMonth() ? MON[B.getUTCMonth()].slice(0, 3) + " " : "") + B.getUTCDate() + ", " + B.getUTCFullYear(); }
   else { const t = parse(DATE); $("#when").textContent = MON[t.getUTCMonth()] + " " + t.getUTCFullYear(); }
   document.querySelectorAll("#viewSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === S.view)));
-  $("#roomSeg").innerHTML = ROOMS.map(r => `<button type="button" data-room="${r.id}" aria-pressed="${r.id === S.room}" title="Armory ${r.id}">${esc(r.name)}</button>`).join("");
+  const rb = r => `<button type="button" data-room="${r.id}" aria-pressed="${r.id === S.room}" title="${esc(r.name + (r.loc ? ", " + r.loc : ""))}">${esc(r.short)}</button>`;
+  $("#roomSeg").innerHTML = `<span class="rg" role="group" aria-label="Reserve a room"><span class="rg-l">Reserve</span>${ROOMS.filter(r => !r.hours).map(rb).join("")}</span><span class="rg" role="group" aria-label="Open hours"><span class="rg-l">Open hours</span>${ROOMS.filter(r => r.hours).map(rb).join("")}</span>`;
+  const H = isHours(S.room);
+  document.querySelectorAll(".legend .k-res").forEach(x => { x.hidden = H; });
+  document.querySelectorAll(".legend .k-hrs").forEach(x => { x.hidden = !H; });
+  $("#grid").setAttribute("aria-label", H ? roomName(S.room) + " open hours" : "Room schedule");
   const unit = S.view === "month" ? "month" : "week";
   $("#prev").setAttribute("aria-label", "Previous " + unit);
   $("#next").setAttribute("aria-label", "Next " + unit);
@@ -449,7 +472,7 @@ function check(){
   const m = $("#bMsg"); m.classList.remove("bad"); m.textContent = "";
   const s = B.start, e = +$("#bEnd").value;
   if (isPast(B.date, s)){ m.textContent = "That time has already passed."; m.classList.add("bad"); }
-  else if (DATA_COVERS(B.date) && !freeAt(B.room, B.date, s, e, B.level)){ m.textContent = roomName(B.room) + " is taken then. Pick another time."; m.classList.add("bad"); }
+  else if (DATA_COVERS(B.date) && !freeAt(B.room, B.date, s, e, B.level)){ m.textContent = (isHours(B.room) ? "Open hours are already posted for the " + roomName(B.room) + " then." : roomName(B.room) + " is taken then.") + " Pick another time."; m.classList.add("bad"); }
   else {
     m.textContent = roomName(B.room) + ", " + shortDate(B.date) + ", " + hhmm(s) + " to " + hhmm(e) + "." + repeatLine(repeatDates());
     const bp = DATA_COVERS(B.date) ? bumps(B.room, B.date, s, e, B.level) : [];
@@ -459,8 +482,9 @@ function check(){
     if (bp.length && repeatDates().length === 1 && !B.skip){ B.bump = true; $("#bGo").textContent = "Bump and book"; return; }
   }
   B.bump = false;
-  if (!B.skip) $("#bGo").textContent = "Book it";
+  if (!B.skip) $("#bGo").textContent = goLabel();
 }
+const goLabel = () => isHours(B.room) ? "Post hours" : "Book it";
 /* ---------- repeat ---------- */
 /* Custom days (Captain Russell, 10 Dec 2026, from C/Marschang): pick any days of the week,
    e.g. Monday and Thursday, until a date or over a semester. */
@@ -546,17 +570,24 @@ function setLevel(id){
 $("#bLevel").addEventListener("click", e => { const b = e.target.closest("button[data-lv]"); if (!b) return; B.skip = false; setLevel(b.dataset.lv); });
 
 function roomBtns(){
-  $("#bRoom").innerHTML = ROOMS.map(r => `<button type="button" data-room="${r.id}" aria-pressed="${r.id === B.room}">${esc(r.name)}<small>Armory ${r.id}</small></button>`).join("");
+  const H = isHours(B.room);
+  $("#bRoom").innerHTML = ROOMS.filter(r => !!r.hours === H).map(r => `<button type="button" data-room="${r.id}" aria-pressed="${r.id === B.room}">${esc(r.name)}${r.loc ? `<small>${esc(r.loc)}</small>` : ""}</button>`).join("");
   const r = ROOMS.find(x => x.id === B.room); $("#bWhy").placeholder = "e.g. " + (r ? r.eg : "A-Staff Meeting");
+  // Open hours: a note instead of a purpose, and no priority or invites.
+  $("#bookT").textContent = H ? "Post open hours" : "Book a room";
+  $("#bWhoL").textContent = H ? "Hosted by" : "Booking as";
+  $("#bWhyL").innerHTML = H ? 'Note <small class="hint">(optional)</small>' : "What it's for";
+  $("#bWhy").required = !H;
+  $("#bLevelWrap").hidden = H; $("#bGuestWrap").hidden = H;
 }
 async function openBook(room, d, m, end){
   B.room = room; B.date = d; B.start = m; B.end = end || 0; B.skip = false; $("#bRep").value = ""; $("#bUntil").value = "";
   if (!DATA_COVERS(d)) await loadFor(d);
   roomBtns(); $("#bDate").value = d; B.me = ME ? ME.key : ""; whoDraw(); $("#bWhy").value = ""; $("#bReason").value = ""; $("#bReasonWrap").hidden = true;
   B.guests = []; guestsDraw(); $("#bGuestQ").value = ""; guestSearch();
-  B.level = tier(); levelBtns();
+  B.level = isHours(room) ? "open" : tier(); if (!isHours(room)) levelBtns();
   $("#bEnd").innerHTML = ""; fillRepeat(false); fillTimes();
-  $("#bGo").disabled = false; $("#bGo").textContent = "Book it"; check();
+  $("#bGo").disabled = false; $("#bGo").textContent = goLabel(); check();
   $("#bookDlg").showModal();
   $("#bWhy").focus();
 }
@@ -570,7 +601,7 @@ $("#bEnd").addEventListener("change", () => { B.skip = false; check(); });
 $("#bCancel").addEventListener("click", () => { $("#bookDlg").close(); restore(); });
 $("#bookForm").addEventListener("submit", async ev => {
   ev.preventDefault();
-  const purpose = $("#bWhy").value.trim(), m = $("#bMsg");
+  const purpose = $("#bWhy").value.trim() || (isHours(B.room) ? "Open hours" : ""), m = $("#bMsg");
   if (!ME){ m.textContent = "Sign in with your name to book."; m.classList.add("bad"); return; }
   if (!purpose){ m.textContent = "Say what it's for."; m.classList.add("bad"); $("#bWhy").focus(); return; }
   if (B.bump && !$("#bReason").value.trim()){ reasonShow(true); m.textContent = "Tell them why you're bumping them. It goes in their email."; m.classList.add("bad"); $("#bReason").focus(); return; }   // required (Captain Russell, 10 Dec 2026)
@@ -596,13 +627,14 @@ $("#bookForm").addEventListener("submit", async ev => {
     const extra = (r.bumped ? " Bumped " + r.bumped + "." : "") + (r.invited ? " Outlook invites sent to " + r.invited + "." : "");
     if (r.note) toast(r.note, true);
     else if (dates.length > 1 && r.booked == null) toast("Only the first date was booked. The Storm Spaces script needs its update (Deploy > Manage deployments > New version).", true);
+    else if (isHours(B.room)) toast("Posted: " + roomName(B.room) + " open " + (dates.length > 1 ? r.booked + " dates from " : "") + shortDate(r.booking.date) + ", " + hhmm(r.booking.start) + " to " + hhmm(r.booking.end) + ".");
     else if (dates.length > 1) toast("Booked " + r.booked + " dates: " + roomName(B.room) + ", every " + DOW[dow(r.booking.date)] + ", " + hhmm(r.booking.start) + " to " + hhmm(r.booking.end) + (r.skipped && r.skipped.length ? " (" + r.skipped.length + " taken dates skipped)" : "") + "." + extra);
     else toast("Booked: " + roomName(B.room) + ", " + shortDate(B.date) + ", " + hhmm(r.booking.start) + " to " + hhmm(r.booking.end) + "." + extra);
     if (!(B.date >= range()[0] && B.date <= range()[1])){ DATE = B.date; }
     if (B.room !== S.room){ S.room = B.room; save(); }
     DAYS.clear(); await load(true); mine();
   }catch(_){ m.textContent = "Can't reach Storm Spaces. Check your connection and try again."; m.classList.add("bad"); }
-  finally{ go.disabled = false; if (!B.skip && !B.bump) go.textContent = "Book it"; BUSY = false; }
+  finally{ go.disabled = false; if (!B.skip && !B.bump) go.textContent = goLabel(); BUSY = false; }
 });
 function restore(){ rebuild(); if (!covered(...range())) load(true); }
 
@@ -610,11 +642,16 @@ function restore(){ rebuild(); if (!covered(...range())) load(true); }
 let INFO = null;
 function openInfo(html, title, del){
   $("#infoT").innerHTML = title; $("#infoFacts").innerHTML = html; $("#iMsg").textContent = "";
-  const d = $("#iDel"); d.hidden = !del; d.dataset.armed = ""; d.textContent = INFO && INFO.series ? "Cancel this date" : "Cancel booking"; d.disabled = false;
-  const a = $("#iDelAll"); a.hidden = !(del && INFO && INFO.series); a.dataset.armed = ""; a.textContent = "Cancel this and later dates"; a.disabled = false;
+  const d = $("#iDel"); d.hidden = !del; d.dataset.armed = ""; d.textContent = delLabel(false); d.disabled = false;
+  const a = $("#iDelAll"); a.hidden = !(del && INFO && INFO.series); a.dataset.armed = ""; a.textContent = delLabel(true); a.disabled = false;
   $("#infoDlg").showModal(); $("#iClose").focus();
 }
 $("#iClose").addEventListener("click", () => $("#infoDlg").close());
+function delLabel(all){
+  const op = INFO && lv(INFO) === "open";
+  if (all) return op ? "Take down this and later dates" : "Cancel this and later dates";
+  return INFO && INFO.series ? (op ? "Take down this date" : "Cancel this date") : (op ? "Take down these hours" : "Cancel booking");
+}
 $("#infoFacts").addEventListener("click", async e => {
   if (!e.target.closest("#iBump") || !INFO) return;
   const b = INFO; let st = b.start; while (isPast(b.date, st) && st < b.end - STEP) st += STEP;
@@ -624,26 +661,34 @@ $("#infoFacts").addEventListener("click", async e => {
   $("#bReasonWrap").hidden = false;
 });
 async function cancelIt(btn, all, label){
-  if (!btn.dataset.armed){ btn.dataset.armed = "1"; btn.textContent = "Press again to cancel"; return; }
-  btn.disabled = true; btn.textContent = "Cancelling…"; BUSY = true;
+  const op = INFO && lv(INFO) === "open";
+  if (!btn.dataset.armed){ btn.dataset.armed = "1"; btn.textContent = op ? "Press again to take down" : "Press again to cancel"; return; }
+  btn.disabled = true; btn.textContent = op ? "Taking down…" : "Cancelling…"; BUSY = true;
   const undo = () => { btn.disabled = false; btn.dataset.armed = ""; btn.textContent = label; };
   try{
     const r = await api({action:"cancel", id:INFO.id, all});
     if (!r.ok && !r.gone){ $("#iMsg").textContent = r.error || "That didn't work."; $("#iMsg").classList.add("bad"); undo(); return; }
-    $("#infoDlg").close(); toast(r.cancelled > 1 ? r.cancelled + " dates cancelled" : "Booking cancelled"); DAYS.clear(); await load(true); mine();
+    $("#infoDlg").close(); toast(op ? (r.cancelled > 1 ? r.cancelled + " dates of open hours taken down" : "Open hours taken down") : r.cancelled > 1 ? r.cancelled + " dates cancelled" : "Booking cancelled"); DAYS.clear(); await load(true); mine();
   }catch(_){ $("#iMsg").textContent = "Can't reach Storm Spaces. Try again."; $("#iMsg").classList.add("bad"); undo(); }
   finally{ BUSY = false; }
 }
-$("#iDel").addEventListener("click", () => cancelIt($("#iDel"), false, INFO && INFO.series ? "Cancel this date" : "Cancel booking"));
-$("#iDelAll").addEventListener("click", () => cancelIt($("#iDelAll"), true, "Cancel this and later dates"));
+$("#iDel").addEventListener("click", () => cancelIt($("#iDel"), false, delLabel(false)));
+$("#iDelAll").addEventListener("click", () => cancelIt($("#iDelAll"), true, delLabel(true)));
+function showHours(b){   // open hours in the Uniform Room or Flight Simulator Room
+  const can = b.mine || ROLE === "cadre";
+  const days = b.series ? [...new Set((DATA.bookings || []).filter(x => x.series === b.series).map(x => dow(x.date)))].sort() : [];
+  openInfo(`<dt>Room</dt><dd>${esc(roomFull(b.room))}</dd><dt>Open</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd>${b.purpose !== "Open hours" ? `<dt>Note</dt><dd>${esc(b.purpose)}</dd>` : ""}<dt>Hosted by</dt><dd class="person">${face(b.host || keyOf(b.name), 40, b.name)}<span>${esc(b.name)}</span></dd>${b.series ? `<dt>Repeats</dt><dd>Every ${days.length > 1 ? daysLabel(days) : DOW[dow(b.date)]}</dd>` : ""}<dt></dt><dd>Walk in. No booking needed.</dd>`,
+    esc(roomName(b.room)) + " open hours" + (b.mine ? '<span class="tag">Yours</span>' : ""), can && !(b.date < todayStr()));
+}
 function showBooking(b){
   INFO = b;
+  if (lv(b) === "open"){ showHours(b); return; }
   const L = lvInfo(lv(b)), can = (b.mine || ROLE === "cadre") && (lv(b) !== "cadre" || ROLE === "cadre");
   const g = (b.guests || []).filter(k => PEOPLE[k]);
   // Bump from here (Captain Russell, 10 Dec 2026, from C/Marschang): tap a lower priority booking, then Bump this time.
   const bumpable = ME && !b.mine && RANK[lv(b)] < RANK[tier()] && !isPast(b.date, b.end - STEP);
   const days = b.series ? [...new Set((DATA.bookings || []).filter(x => x.series === b.series).map(x => dow(x.date)))].sort() : [];
-  openInfo(`<dt>Room</dt><dd>${esc(roomName(b.room))}, Armory ${esc(b.room)}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Priority</dt><dd><b class="lvdot lv-${L.id}"></b>${esc(L.name)} (${esc(L.color)}), ${esc(L.who)}</dd><dt>Booked by</dt><dd class="person">${face(b.host || keyOf(b.name), 40, b.name)}<span>${esc(b.name)}</span></dd>${g.length ? `<dt>Attendees</dt><dd class="people">${g.map(k => `<span class="person">${face(k, 32)}<span>${esc(pName(k))}</span></span>`).join("")}</dd>` : ""}${b.series ? `<dt>Repeats</dt><dd>Every ${days.length > 1 ? daysLabel(days) : DOW[dow(b.date)]}</dd>` : ""}${bumpable ? `<dt></dt><dd class="bumprow"><button class="btn primary small" type="button" id="iBump">Bump this time</button><small>Your ${esc(lvInfo(tier()).name)} priority outranks ${esc(L.name)}. You'll pick your times and tell them why before anything changes.</small></dd>` : ""}`,
+  openInfo(`<dt>Room</dt><dd>${esc(roomFull(b.room))}</dd><dt>When</dt><dd>${esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</dd><dt>Priority</dt><dd><b class="lvdot lv-${L.id}"></b>${esc(L.name)} (${esc(L.color)}), ${esc(L.who)}</dd><dt>Booked by</dt><dd class="person">${face(b.host || keyOf(b.name), 40, b.name)}<span>${esc(b.name)}</span></dd>${g.length ? `<dt>Attendees</dt><dd class="people">${g.map(k => `<span class="person">${face(k, 32)}<span>${esc(pName(k))}</span></span>`).join("")}</dd>` : ""}${b.series ? `<dt>Repeats</dt><dd>Every ${days.length > 1 ? daysLabel(days) : DOW[dow(b.date)]}</dd>` : ""}${bumpable ? `<dt></dt><dd class="bumprow"><button class="btn primary small" type="button" id="iBump">Bump this time</button><small>Your ${esc(lvInfo(tier()).name)} priority outranks ${esc(L.name)}. You'll pick your times and tell them why before anything changes.</small></dd>` : ""}`,
     esc(b.purpose) + (b.mine ? '<span class="tag">Yours</span>' : ""), can && !(b.date < todayStr()));
 }
 
@@ -669,7 +714,7 @@ $("#grid").addEventListener("pointerdown", e => {
   const s = e.target.closest(".slot"); if (!s || s.classList.contains("past") || s.classList.contains("busy")) return;
   const lane = s.closest(".lane"), m = +s.dataset.m;
   e.preventDefault();
-  DRAG = {lane, room:s.dataset.room, d:s.dataset.d, a:m, s:m, e:m + STEP, lvl:dragLevel(), moved:false};
+  DRAG = {lane, room:s.dataset.room, d:s.dataset.d, a:m, s:m, e:m + STEP, lvl:isHours(s.dataset.room) ? "open" : dragLevel(), moved:false};
   const box = document.createElement("div"); box.className = "dragsel"; box.setAttribute("aria-hidden", "true"); lane.appendChild(box); DRAG.box = box;
   dragPaint();
 });
@@ -747,7 +792,7 @@ async function mine(){
     if (!r.bookings.length){ box.innerHTML = (ME ? '<p class="hint">No upcoming bookings.</p>' : '<p class="hint">Sign in to see your bookings.</p>'); return; }
     const rows = [], seen = {};
     r.bookings.forEach(b => { if (b.series){ if (seen[b.series]){ seen[b.series].n++; seen[b.series].last = b.date; return; } seen[b.series] = Object.assign({n:1, last:b.date}, b); rows.push(seen[b.series]); } else rows.push(b); });
-    box.innerHTML = rows.map(b => `<div class="mrow"><span class="t">${b.n > 1 ? "Every " + DOW[dow(b.date)].slice(0, 3) + ", " + b.n + " dates from " + esc(shortDate(b.date)) : esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</span><span>${esc(roomName(b.room))}</span><span class="p">${esc(b.purpose)}${b.invited && !b.mine ? `<span class="tag inv">Invited by ${esc(b.name)}</span>` : ""}</span><button class="btn small" type="button" data-go="${esc(b.date)}">Show</button></div>`).join("");
+    box.innerHTML = rows.map(b => `<div class="mrow"><span class="t">${b.n > 1 ? "Every " + DOW[dow(b.date)].slice(0, 3) + ", " + b.n + " dates from " + esc(shortDate(b.date)) : esc(shortDate(b.date))}, ${hhmm(b.start)} to ${hhmm(b.end)}</span><span>${esc(roomName(b.room))}</span><span class="p">${lv(b) === "open" ? (b.purpose === "Open hours" ? "Open hours" : "Open hours: " + esc(b.purpose)) : esc(b.purpose)}${b.invited && !b.mine ? `<span class="tag inv">Invited by ${esc(b.name)}</span>` : ""}</span><button class="btn small" type="button" data-go="${esc(b.date)}">Show</button></div>`).join("");
   }catch(_){ box.innerHTML = '<p class="hint">Can\'t reach Storm Spaces.</p>'; }
 }
 $("#mineList").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b){ go(b.dataset.go); window.scrollTo({top:0, behavior:reduce ? "auto" : "smooth"}); } });
