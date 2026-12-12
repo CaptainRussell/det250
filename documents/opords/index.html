@@ -26,6 +26,12 @@
 .wk .lk{position:absolute;top:12px;right:12px}
 .wk.locked{cursor:pointer}
 .note{color:var(--soft)}
+/* semester switch: the picked one is gold, like every picked option on Storm HQ */
+.terms{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none}
+.terms a{display:inline-block;padding:6px 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:13.5px;font-weight:700;text-decoration:none}
+.terms a:hover{border-color:var(--d250-pick)}
+.terms a[aria-current="page"]{background:var(--d250-pick);border-color:var(--d250-pick);color:var(--d250-on-pick)}
+.terms .tag{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-left:6px;opacity:.75}
 @media (max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){.weeks{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.wk{padding:12px 10px 10px}.wk .num{font-size:24px}.wk .num small{display:block;margin:0 0 2px}}
 </style>
@@ -46,6 +52,7 @@
     </div>
     <div id="vault"></div>
   </div>
+  <ul class="terms" id="terms" aria-label="Semester"></ul>
   <ul class="weeks" id="weeks"><li class="note">Loading…</li></ul>
 </main>
 
@@ -64,22 +71,32 @@
 /* The weekly OPORDs on their own page (Captain Russell, 22 Nov 2026), so the main
    Documents and Policy page stays on one screen. The list comes from the
    encrypted file list (restricted/vault.json, group "opords"); each tile opens
-   the viewer, whose back button returns here. */
+   the viewer, whose back button returns here. One semester at a time
+   (Captain Russell, 12 Dec 2026): the current one (first in data/documents.js
+   "terms"), or a past one with ?term=<id>, picked on the semester switch. */
 const VAULT = window.D250DocVault;
 const SEC = (window.D250_DOC_SECTIONS || []).find(s => s.id === "opords") || {title:"Weekly OPORDs"};
-document.getElementById("title").textContent = SEC.title;
+const TERMS = window.D250_DOC_TERMS || [], CUR = TERMS[0] || {id:"", name:""};
+const TERM = TERMS.find(t => t.id === new URLSearchParams(location.search).get("term")) || CUR;
+document.getElementById("title").textContent = SEC.title + (TERM.name ? ", " + TERM.name : "");
+document.title = SEC.title + (TERM.name ? ", " + TERM.name : "") + " · Storm HQ";
+const inTerm = f => (f.term || CUR.id) === TERM.id;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LOCK = '<span class="lk" aria-hidden="true"><svg class="i-lk" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><svg class="i-un" style="overflow:visible" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V3.8a4 4 0 0 1 8 0v1.4"/></svg></span>';
 const mb = n => n ? (n / 1048576).toFixed(1) + " MB" : "";
 function render(){
   const V = VAULT.vault, el = document.getElementById("weeks");
   if(!V){ el.innerHTML = `<li class="note">Couldn't load the OPORD list. Refresh to try again.</li>`; return; }
-  const files = V.files.filter(f => f.group === "opords");
+  // the switch lists the current semester and every past one that has OPORDs
+  const terms = TERMS.filter((t, i) => !i || V.files.some(f => f.group === "opords" && f.term === t.id));
+  document.getElementById("terms").innerHTML = terms.length > 1 ? terms.map((t, i) =>
+    `<li><a href="${i ? "?term=" + encodeURIComponent(t.id) : "./"}"${t.id === TERM.id ? ' aria-current="page"' : ""}>${esc(t.name)}${i ? "" : '<span class="tag">Current</span>'}</a></li>`).join("") : "";
+  const files = V.files.filter(f => f.group === "opords" && inTerm(f));
   el.innerHTML = files.map((f, i) => {
     const wk = (f.title.match(/\d+/) || [""])[0];
     return `<li><a class="wk${VAULT.unlocked ? " is-open" : " locked"}" href="../view/?id=${encodeURIComponent(f.id)}" style="--i:${i}" aria-label="${esc(f.title)}">
       <span class="num"><small>WEEK</small>${esc(wk || f.title)}</span><span class="sz">${esc(mb(f.size))}</span>${LOCK}</a></li>`;
-  }).join("") || `<li class="note">No OPORDs posted yet.</li>`;
+  }).join("") || `<li class="note">No OPORDs posted for ${esc(TERM.name || "this semester")} yet.</li>`;
 }
 document.getElementById("weeks").addEventListener("click", e => {
   if(e.target.closest(".wk.locked")){ e.preventDefault(); VAULT.nudge(); }

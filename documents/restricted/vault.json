@@ -7,114 +7,135 @@
   {
    "id": "fall-2026-oplan",
    "group": "plans",
+   "term": "fall-2026",
+   "kind": "oplan",
    "title": "Fall 2026 OPLAN",
    "size": 1194842
   },
   {
    "id": "fall-2026-policy-packet",
    "group": "plans",
+   "term": "fall-2026",
+   "kind": "policy",
    "title": "Fall 2026 Policy Packet",
    "size": 782162
   },
   {
    "id": "cadre-additional-duties",
    "group": "plans",
+   "kind": "duties",
    "title": "Cadre Additional Duties Roster",
    "size": 279331
   },
   {
-   "id": "opord-week-01",
+   "id": "fall-2026-opord-week-01",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 1",
    "size": 802128
   },
   {
-   "id": "opord-week-02",
+   "id": "fall-2026-opord-week-02",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 2",
    "size": 2623028
   },
   {
-   "id": "opord-week-03",
+   "id": "fall-2026-opord-week-03",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 3",
    "size": 2654548
   },
   {
-   "id": "opord-week-04",
+   "id": "fall-2026-opord-week-04",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 4",
    "size": 2111619
   },
   {
-   "id": "opord-week-05",
+   "id": "fall-2026-opord-week-05",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 5",
    "size": 1695875
   },
   {
-   "id": "opord-week-06",
+   "id": "fall-2026-opord-week-06",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 6",
    "size": 1695098
   },
   {
-   "id": "opord-week-07",
+   "id": "fall-2026-opord-week-07",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 7",
    "size": 1665777
   },
   {
-   "id": "opord-week-08",
+   "id": "fall-2026-opord-week-08",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 8",
    "size": 2058798
   },
   {
-   "id": "opord-week-09",
+   "id": "fall-2026-opord-week-09",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 9",
    "size": 1869834
   },
   {
-   "id": "opord-week-10",
+   "id": "fall-2026-opord-week-10",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 10",
    "size": 2572395
   },
   {
-   "id": "opord-week-11",
+   "id": "fall-2026-opord-week-11",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 11",
    "size": 1635250
   },
   {
-   "id": "opord-week-12",
+   "id": "fall-2026-opord-week-12",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 12",
    "size": 1322677
   },
   {
-   "id": "opord-week-13",
+   "id": "fall-2026-opord-week-13",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 13",
    "size": 2655805
   },
   {
-   "id": "opord-week-14",
+   "id": "fall-2026-opord-week-14",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 14",
    "size": 801945
   },
   {
-   "id": "opord-week-15",
+   "id": "fall-2026-opord-week-15",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 15",
    "size": 2379123
   },
   {
-   "id": "opord-week-16",
+   "id": "fall-2026-opord-week-16",
    "group": "opords",
+   "term": "fall-2026",
    "title": "OPORD Week 16",
    "size": 4421424
   }

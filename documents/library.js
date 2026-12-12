@@ -39,4 +39,6 @@
   const D = window.D250_DOCS_DATA || {sections:[], docs:[]};
   window.D250_DOC_SECTIONS = D.sections;
   window.D250_DOCS = D.docs;
+  // Semesters, newest first: the first is the current one (restricted files carry a term).
+  window.D250_DOC_TERMS = D.terms || [];
 })();

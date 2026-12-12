@@ -222,8 +222,9 @@ const JOBS = [
     P("Put these cadets in the [Spring 2027] flights: Alpha [names], Bravo [names], Echo [names], Foxtrot [names]. The Flight Mentors are [cadre names]."),
     P("Make [cadet] flight staff for [flight] so they can take attendance.")]},
   {art:"documents", tone:"#0369a1", name:"Documents and Policy", freq:"Each semester", what:"The OPLAN, Policy Packet, OPORDs and Cadre Additional Duties Roster (locked), plus regulations and forms.", prompts:[
-    P("Replace the OPLAN and Policy Packet with the attached [Spring 2027] versions, locked with the cadet password [password]."),
-    P("Add the attached OPORD Week [number] to Weekly OPORDs, locked like the others. The cadet password is [password]."),
+    P("Start [Fall 2027] in Documents and Policy and add the attached OPLAN and Policy Packet, locked with the cadet password [password]. [Spring 2027] moves to the archive."),
+    P("Add the attached OPORD Week [number] to this semester's Weekly OPORDs, locked like the others. The cadet password is [password]."),
+    P("Replace the Cadre Additional Duties Roster with the attached one, locked with the cadet password [password]."),
     P("[AFROTCI 36-2011 V1] has a new edition. Point Storm HQ at it and fix any page numbers our tools cite.")]},
   {icon:"hub", tone:"#c8102e", name:"Hub cards and passwords", freq:"As needed", what:"The cards on the home page, and the cadet, Flight Staff and cadre passwords.", prompts:[
     P("Hide the [tool name] card on the home page for now."),
