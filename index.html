@@ -52,6 +52,12 @@ h1{margin:0;font-size:28px;line-height:1.1;letter-spacing:-.01em}
 /* ---------- tools: the card look is in shared/hub-cards.css ---------- */
 #tools.still .tool{animation:none}
 section{margin-top:18px}
+/* 4 columns on a desktop: a group spans one column per card and the next group fills the rest of the row */
+@media (min-width:1100px){
+  #tools{display:grid;grid-template-columns:repeat(4,1fr);column-gap:12px}
+  #tools > section{grid-column:span var(--n,4);min-width:0}
+  #tools > section .grid{grid-template-columns:repeat(var(--n,4),1fr)}
+}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .tool{--tone-ink:var(--tone)}
 .lock{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#c8102e;color:#fff;display:inline-flex;align-items:center;gap:5px}
@@ -157,7 +163,9 @@ dialog.signin::backdrop{background:rgba(8,8,12,.62);backdrop-filter:blur(3px)}
 const SI = window.D250SignIn, PF = window.D250Profile;
 // "admin" (Cadre only) comes first: only cadre ever see it, so it is the first thing they reach.
 // Cadre only sits last (Captain Russell, 22 Nov 2026).
-const SECTIONS = {cadets:"Cadet tools", evaluators:"Evaluator tools", instructors:"Instructor tools", admin:"Cadre only"};
+// Grouped by what a cadet comes for, not by when the tool was built (Captain Russell, 12 Dec 2026).
+// Old keys (cadets, evaluators) still render, last among the cadet groups, so an old card never vanishes.
+const SECTIONS = {daily:"Day to day", wing:"The wing", career:"Standards and career", cadets:"Cadet tools", evaluators:"Evaluator tools", instructors:"Instructor tools", admin:"Cadre only"};
 // Which sign-in key opens each locked tool, so its pill can turn into the green open padlock (shared/signin.js).
 const OPENS = {"documents/":"docs", "odt/":"docs", "flight-staff-eval/":"fse", "cadre/":"cadre", "admin-hub/":"cadre"};
 
@@ -194,7 +202,8 @@ let i = 0;
 const html = Object.entries(SECTIONS).map(([key, title]) => {
   const list = TOOLS.filter(t => t.section === key);
   if(!list.length) return "";
-  return `<section aria-labelledby="h-${key}"><div class="sechead"><h2 id="h-${key}">${title}</h2></div><div class="grid">${
+  // Each group takes as many of the 4 columns as it has cards, so short groups share a row (Instructor tools + Cadre only)
+  return `<section aria-labelledby="h-${key}" style="--n:${Math.min(list.length, 4)}"><div class="sechead"><h2 id="h-${key}">${title}</h2></div><div class="grid">${
     list.map(t => `<a class="tool" href="${esc(t.href)}"${t.ext ? ' target="_blank" rel="noopener"' : ""} style="--tone:${t.tone};--i:${i++}">
       <span class="icon${art(t) ? " art" : ""}" aria-hidden="true">${art(t) ? `<img src="${esc(art(t))}" alt="" width="56" height="56">` : `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[t.icon] || ICONS.chart}</svg>`}</span>
       <span class="body"><span class="name">${esc(t.name)}</span><p class="blurb">${esc(t.blurb)}</p>
