@@ -167,15 +167,24 @@ function groundHtml() {
 /* A labelled map for print: the drawn terrain plus bases, islands and the side's own starting units. */
 function mapSvg(side) {
   var svg = root.SFUI ? root.SFUI.terrainSvg().replace('class="terrain"', 'class="terrain pmap"') : "";
-  var o = '<svg class="pmap-ov" viewBox="0 0 ' + SC.w + " " + SC.h + '" aria-hidden="true">';
-  for (var x = 0; x <= SC.w; x += 4) o += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + SC.h + '" class="sl"/>';
-  for (var y = 0; y <= SC.h; y += 4) o += '<line x1="0" y1="' + y + '" x2="' + SC.w + '" y2="' + y + '" class="sl"/>';
-  E.sectors().forEach(function (s) { var c = "ABCD".indexOf(s[0]) * 4, r = (+s[1] - 1) * 4; o += '<text x="' + (c + .15) + '" y="' + (r + .45) + '" class="st">' + s + "</text>"; });
+  var MW = E.mapW(), MH = E.mapH(), mid = E.hexMid;
+  var o = '<svg class="pmap-ov" viewBox="0 0 ' + MW + " " + MH + '" aria-hidden="true">';
+  var sl = "";
+  for (var yy = 0; yy < SC.h; yy++) for (var xx = 0; xx < SC.w; xx++) {
+    var pts = E.hexPts(xx, yy), nb = E.hexNeighbors(xx, yy), me = E.sectorOf(xx, yy);
+    nb.forEach(function (q, i) {
+      if (q[0] < 0 || q[1] < 0 || q[0] >= SC.w || q[1] >= SC.h || E.sectorOf(q[0], q[1]) === me || i > 2) return;
+      var a = pts[i], b = pts[(i + 1) % 6]; sl += "M" + a[0].toFixed(3) + " " + a[1].toFixed(3) + "L" + b[0].toFixed(3) + " " + b[1].toFixed(3);
+    });
+  }
+  o += '<path d="' + sl + '" class="sl"/>';
+  E.sectors().forEach(function (s) { var c = "ABCD".indexOf(s[0]) * 4, r = (+s[1] - 1) * 4; o += '<text x="' + (E.hexLeft(c, r) + .15) + '" y="' + (E.hexTop(c, r) + .55) + '" class="st">' + s + "</text>"; });
   SC.bases.forEach(function (b) {
-    o += '<rect x="' + (b.x + .1) + '" y="' + (b.y + .1) + '" width=".8" height=".8" rx=".12" class="bs ' + b.side + '"/><text x="' + (b.x + .5) + '" y="' + (b.y + .62) + '" class="bt">' + (b.kind === "main" ? "M" : b.name.indexOf("North") >= 0 ? "N" : "S") + "</text>";
+    var m = mid(b.x, b.y);
+    o += '<rect x="' + (m[0] - .4) + '" y="' + (m[1] - .4) + '" width=".8" height=".8" rx=".12" class="bs ' + b.side + '"/><text x="' + m[0] + '" y="' + (m[1] + .12) + '" class="bt">' + (b.kind === "main" ? "M" : b.name.indexOf("North") >= 0 ? "N" : "S") + "</text>";
   });
-  SC.islands.forEach(function (i) { var c = i.cells[0]; o += '<text x="' + (c[0] + .5) + '" y="' + (c[1] - .15) + '" class="it">' + esc(i.name) + "</text>"; });
-  ((SC.tiles || {}).city || []).forEach(function (c) { if (!E.islandAt(c[0], c[1])) o += '<text x="' + (c[0] + .5) + '" y="' + (c[1] + 1.25) + '" class="ct">' + esc(c[2]) + "</text>"; });
+  SC.islands.forEach(function (i) { var c = i.cells[0], m = mid(c[0], c[1]); o += '<text x="' + m[0] + '" y="' + (m[1] - .65) + '" class="it">' + esc(i.name) + "</text>"; });
+  ((SC.tiles || {}).city || []).forEach(function (c) { if (!E.islandAt(c[0], c[1])) o += '<text x="' + mid(c[0], c[1])[0] + '" y="' + (mid(c[0], c[1])[1] + .8) + '" class="ct">' + esc(c[2]) + "</text>"; });
   return '<div class="pmapbox">' + svg + o + "</svg></div>";
 }
 

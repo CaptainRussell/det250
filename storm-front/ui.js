@@ -140,17 +140,39 @@ function rough(pts, amp, seed) {
   }
   return out;
 }
+/* Hex grid (Captain Russell, 13 Dec 2026). The outlines in data.js are drawn over the old square grid (a cell's
+   centre at x+0.5, y+0.5). toHex moves a point onto the hex map: rows close up to ROW_H apart, and every odd row
+   slides half a cell right, blended between row centres, so each cell centre keeps the same side of every coast. */
+function rowShift(py) {
+  var t = Math.max(0, Math.min(SC.h - 1, py - .5)), r = Math.floor(t), f = t - r, a = (r & 1) ? .5 : 0, b = ((r + 1) & 1) ? .5 : 0;
+  return r >= SC.h - 1 ? a : a + (b - a) * f;
+}
+function toHex(p) { return [p[0] + rowShift(p[1]), (p[1] - .5) * E.ROW_H + E.HEX_H / 2]; }
+function dense(pts, closed, step) {
+  var out = [], n = pts.length;
+  for (var i = 0; i < (closed ? n : n - 1); i++) {
+    var a = pts[i], b = pts[(i + 1) % n], k = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+    for (var j = 0; j < k; j++) out.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
+  }
+  if (!closed) out.push(pts[n - 1]);
+  return out;
+}
+function hexLine(pts, closed) { return dense(pts, closed, .25).map(toHex); }
+/* a point inside cell c, given as a fraction of the old square cell (0 to 1 across and down) */
+function inCell(c, fx, fy) { var m = E.hexMid(c[0], c[1]); return [m[0] + (fx - .5) * .86, m[1] + (fy - .5) * .86]; }
+function f3(v) { return Math.round(v * 1000) / 1000; }
 var TERRAIN = null;
 function terrainSvg() {
   if (TERRAIN != null) return TERRAIN;
   var T = SC.terrain; if (!T) return (TERRAIN = "");
-  var lands = T.land.map(function (l, i) { return {l: l, d: curve(rough(l.pts, l.isle ? .22 : .3, 977 + i * 131), true) + (l.lagoon ? curve(l.lagoon, true) : "")}; });
-  var h = '<svg class="terrain" viewBox="0 0 ' + SC.w + " " + SC.h + '" preserveAspectRatio="none" aria-hidden="true"><defs>' +
+  var MW = E.mapW(), MH = E.mapH();
+  var lands = T.land.map(function (l, i) { return {l: l, d: curve(hexLine(rough(l.pts, l.isle ? .22 : .3, 977 + i * 131), true), true) + (l.lagoon ? curve(hexLine(l.lagoon, true), true) : "")}; });
+  var h = '<svg class="terrain" viewBox="0 0 ' + f3(MW) + " " + f3(MH) + '" preserveAspectRatio="none" aria-hidden="true"><defs>' +
     '<radialGradient id="tDeep" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#0b1d3a"/><stop offset="1" stop-color="#14305a"/></radialGradient>' +
     '<linearGradient id="tChina" x1="0" x2="1"><stop offset="0" stop-color="#2c4430"/><stop offset="1" stop-color="#3d5b3d"/></linearGradient>' +
     '<linearGradient id="tUsa" x1="1" x2="0"><stop offset="0" stop-color="#2e4632"/><stop offset="1" stop-color="#405f40"/></linearGradient>' +
     '<radialGradient id="tIsle"><stop offset="0" stop-color="#5d7f4c"/><stop offset=".8" stop-color="#4e6f42"/><stop offset="1" stop-color="#8a8a5c"/></radialGradient>' +
-    "</defs>" + '<rect width="' + SC.w + '" height="' + SC.h + '" fill="url(#tDeep)"/>';
+    "</defs>" + '<rect x="-1" y="-1" width="' + f3(MW + 2) + '" height="' + f3(MH + 2) + '" fill="url(#tDeep)"/>';
   /* no reef ellipses or sea names (Captain Russell, 13 Dec 2026: they meant nothing in play and cluttered the map) */
   [[1.05, .05], [.65, .08], [.34, .12], [.14, .2]].forEach(function (w) {
     lands.forEach(function (x) { h += '<path d="' + x.d + '" fill="none" stroke="#6fb4d8" stroke-opacity="' + w[1] + '" stroke-width="' + w[0] + '" stroke-linejoin="round"/>'; });
@@ -158,28 +180,44 @@ function terrainSvg() {
   lands.forEach(function (x) {
     var fill = x.l.id === "china" ? "url(#tChina)" : x.l.id === "usa" ? "url(#tUsa)" : "url(#tIsle)";
     h += '<path class="t-land" d="' + x.d + '" fill="' + fill + '" fill-rule="evenodd" data-land="' + x.l.id + '"/>';
-    if (x.l.lagoon) h += '<path d="' + curve(x.l.lagoon, true) + '" fill="#2f8fa6" fill-opacity=".7"/>';
+    if (x.l.lagoon) h += '<path d="' + curve(hexLine(x.l.lagoon, true), true) + '" fill="#2f8fa6" fill-opacity=".7"/>';
   });
-  (T.rivers || []).forEach(function (r) { h += '<path class="t-river" d="' + curve(r, false) + '"/>'; });
-  (T.roads || []).forEach(function (r) { h += '<path class="t-road" d="' + curve(r, false) + '"/>'; });
+  (T.rivers || []).forEach(function (r) { h += '<path class="t-river" d="' + curve(hexLine(r, false), false) + '"/>'; });
+  (T.roads || []).forEach(function (r) { h += '<path class="t-road" d="' + curve(hexLine(r, false), false) + '"/>'; });
   var G = SC.tiles || {};
   function hill(x, y, s) { return '<path class="t-hill" d="M' + (x - .28 * s) + " " + (y + .1 * s) + "Q" + (x - .12 * s) + " " + (y - .22 * s) + " " + x + " " + (y - .2 * s) + "Q" + (x + .14 * s) + " " + (y - .2 * s) + " " + (x + .3 * s) + " " + (y + .1 * s) + '"/>'; }
   /* ground types (data.js TILES): drawn inside their own cells so a cadet can tell which cell is which */
-  (G.hills || []).forEach(function (c) { h += hill(c[0] + .38, c[1] + .52, 1) + hill(c[0] + .68, c[1] + .4, .8) + hill(c[0] + .6, c[1] + .78, .7); });
+  (G.hills || []).forEach(function (c) { var a = inCell(c, .38, .52), b = inCell(c, .68, .4), d = inCell(c, .6, .78); h += hill(f3(a[0]), f3(a[1]), .9) + hill(f3(b[0]), f3(b[1]), .72) + hill(f3(d[0]), f3(d[1]), .63); });
   (G.jungle || []).forEach(function (c) {
     [[.25, .3, .17], [.55, .22, .2], [.78, .42, .16], [.35, .62, .2], [.66, .7, .18], [.2, .82, .13]].forEach(function (t) {
-      h += '<circle class="t-tree" cx="' + (c[0] + t[0]) + '" cy="' + (c[1] + t[1]) + '" r="' + t[2] + '"/>'; });
+      var p = inCell(c, t[0], t[1]); h += '<circle class="t-tree" cx="' + f3(p[0]) + '" cy="' + f3(p[1]) + '" r="' + f3(t[2] * .86) + '"/>'; });
   });
   (G.city || []).forEach(function (c) {
     [[.22, .3, .18, .26], [.44, .22, .16, .34], [.62, .36, .2, .2], [.3, .6, .22, .18], [.56, .6, .16, .22]].forEach(function (b) {
-      h += '<rect class="t-city" x="' + (c[0] + b[0]) + '" y="' + (c[1] + b[1]) + '" width="' + b[2] + '" height="' + b[3] + '" rx=".03"/>'; });
+      var p = inCell(c, b[0], b[1]); h += '<rect class="t-city" x="' + f3(p[0]) + '" y="' + f3(p[1]) + '" width="' + f3(b[2] * .86) + '" height="' + f3(b[3] * .86) + '" rx=".03"/>'; });
   });
   SC.islands.forEach(function (i) { i.cells.forEach(function (c) {
     if (E.tileAt(c[0], c[1]) !== "beach") return;
-    [[.2, .25], [.7, .2], [.45, .5], [.15, .75], [.8, .7], [.55, .85]].forEach(function (d) { h += '<circle class="t-sand" cx="' + (c[0] + d[0]) + '" cy="' + (c[1] + d[1]) + '" r=".035"/>'; });
+    [[.2, .25], [.7, .2], [.45, .5], [.15, .75], [.8, .7], [.55, .85]].forEach(function (d) { var p = inCell(c, d[0], d[1]); h += '<circle class="t-sand" cx="' + f3(p[0]) + '" cy="' + f3(p[1]) + '" r=".035"/>'; });
   }); });
-  h += '<g class="t-rose" transform="translate(11.35 1.0) scale(.42)"><circle r="1" /><path d="M0 -1.25L.22 0L0 1.25L-.22 0Z"/><path class="n" d="M0 -1.25L.22 0L-.22 0Z"/><text y="-1.45" text-anchor="middle">N</text></g>';
+  h += hexGrid();
+  var rose = toHex([11.35, 1.0]);
+  h += '<g class="t-rose" transform="translate(' + f3(rose[0]) + " " + f3(rose[1]) + ') scale(.42)"><circle r="1" /><path d="M0 -1.25L.22 0L0 1.25L-.22 0Z"/><path class="n" d="M0 -1.25L.22 0L-.22 0Z"/><text y="-1.45" text-anchor="middle">N</text></g>';
   return (TERRAIN = h + "</svg>");
+}
+/* The hex lines (faint), the sector borders along hex edges (brighter) and the sector names. */
+function hexGrid() {
+  var all = "", sec = "", tags = "";
+  for (var y = 0; y < SC.h; y++) for (var x = 0; x < SC.w; x++) {
+    var P = E.hexPts(x, y), nb = E.hexNeighbors(x, y), s = E.sectorOf(x, y);
+    all += "M" + P.map(function (p) { return f3(p[0]) + " " + f3(p[1]); }).join("L") + "Z";
+    nb.forEach(function (n, i) {
+      if (n[0] < 0 || n[1] < 0 || n[0] >= SC.w || n[1] >= SC.h || E.sectorOf(n[0], n[1]) === s) return;
+      var a = P[i], b = P[(i + 1) % 6]; sec += "M" + f3(a[0]) + " " + f3(a[1]) + "L" + f3(b[0]) + " " + f3(b[1]);
+    });
+    if (x % 4 === 0 && y % 4 === 0) { var m = E.hexMid(x, y); tags += '<text class="t-sec" x="' + f3(m[0] - .42) + '" y="' + f3(m[1] - .05) + '">' + s + "</text>"; }
+  }
+  return '<path class="t-grid" d="' + all + '"/><path class="t-secl" d="' + sec + '"/>' + tags;
 }
 var B = E.BUILDINGS, UPG = E.UPGRADES;
 function newId() { return "b" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
@@ -261,14 +299,13 @@ function make(cfg) {
     var unfog = mem.fog && mem.fogSide === (sd || "white") && mem.fogKey !== fogKey ? mem.fog : null;
     var fresh = mem.sel !== ui.sel; mem.sel = ui.sel;
     var holdPrev = mem.hold || null; mem.hold = {};
-    var html = "", inames = "";
+    var html = "", inames = "", tops = "";
     for (var yy = 0; yy < SC.h; yy++) for (var xx = 0; xx < SC.w; xx++) {
       var k = xx + "," + yy, cls = ["cell"], b = E.baseAt(g, xx, yy), isl = E.islandAt(xx, yy), inner = "";
       var tile = E.tileAt(xx, yy);
       if (isLand(g, xx, yy)) cls.push("land");
       if (tile === "shallow") cls.push("shallow");
       if (isl) cls.push("island");
-      if (xx % 4 === 0) cls.push("sx"); if (yy % 4 === 0) cls.push("sy");
       if (v && !v.cells[k]) { cls.push("fog"); fogNow[k] = 1; } else if (unfog && unfog[k]) cls.push("unfog");
       if (reach[k]) cls.push("reach");
       if (pickable[k]) cls.push("pickable");
@@ -279,7 +316,6 @@ function make(cfg) {
       if (fx[k]) cls = cls.concat(fx[k].c);
       if (jamSec && E.sectorOf(xx, yy) === jamSec) cls.push("jamsec");
       if (satArea && xx >= satArea[0] && xx < satArea[0] + satArea[2] && yy >= satArea[1] && yy < satArea[1] + satArea[2]) cls.push("sat");
-      if (xx % 4 === 0 && yy % 4 === 0) inner += '<span class="stag">' + E.sectorOf(xx, yy) + "</span>";
       if (b) {
         var bv = v ? v.bases.filter(function (q) { return q.id === b.id; })[0] : b;
         cls.push("base", b.side);
@@ -290,7 +326,7 @@ function make(cfg) {
         var cap = holdPrev && holdPrev[isl.id] != null && holdPrev[isl.id] !== (hold || "") && hold;
         var ys = isl.cells.map(function (c) { return c[1]; }), top = Math.min.apply(null, ys);
         var xs = isl.cells.filter(function (c) { return c[1] === top; }).map(function (c) { return c[0]; });
-        inames += '<span class="iname' + (hold ? " " + hold : "") + (cap ? " cap" : "") + '" style="--ix:' + ((Math.min.apply(null, xs) + Math.max.apply(null, xs) + 1) / 2) + ";--iy:" + top + '">' + esc(isl.name) + "</span>";
+        inames += '<span class="iname' + (hold ? " " + hold : "") + (cap ? " cap" : "") + '" style="--ix:' + ((E.hexMid(Math.min.apply(null, xs), top)[0] + E.hexMid(Math.max.apply(null, xs), top)[0]) / 2) + ";--iy:" + (E.hexTop(0, top) + E.HEX_H * .12) + '">' + esc(isl.name) + "</span>";
       }
       if (bat[k]) inner += bldTag(bat[k]);
       if (hit[k]) inner += '<span class="boom" title="Something was destroyed here last day">✕</span>';
@@ -300,19 +336,23 @@ function make(cfg) {
       var hidMine = list.slice(1).some(function (c) { return c.indexOf(" mine") >= 0; });
       inner += '<span class="chips">' + list.slice(0, list.length > 2 ? 1 : 2).join("") + (list.length > 2 ? '<span class="more' + (hidMine ? " mine" : "") + '" title="' + (hidMine ? "More of your units here: click" : "Click to see them all") + '">+' + (list.length - 1) + "</span>" : "") + "</span>";
       var tips = [groundName(xx, yy)].concat(fx[k] ? fx[k].t : []);
-      html += '<button type="button" class="' + cls.join(" ") + '" data-x="' + xx + '" data-y="' + yy + '" aria-label="' + cellLabel(xx, yy, b, isl, list.length) + ", " + esc(tips.join(", ")) + '" title="' + esc(tips.join(". ")) + '">' + inner + "</button>";
+      /* hex grid (Captain Russell, 13 Dec 2026): the button is the hex itself (its shape, colour and click area) and
+         what stands on it (units, base and building tags) sits in a layer above that the hex shape doesn't clip */
+      var pos = "--hx:" + E.hexLeft(xx, yy) + ";--hy:" + E.hexTop(xx, yy);
+      html += '<button type="button" class="' + cls.join(" ") + '" style="' + pos + '" data-x="' + xx + '" data-y="' + yy + '" aria-label="' + cellLabel(xx, yy, b, isl, list.length) + ", " + esc(tips.join(", ")) + '" title="' + esc(tips.join(". ")) + '"><i class="hx"></i></button>';
+      if (list.length || b || bat[k] || hit[k]) tops += '<div class="cl' + (cls.indexOf("fog") >= 0 ? " fog" : "") + '" style="' + pos + '">' + inner + "</div>";
     }
     if (v) { mem.fog = fogNow; mem.fogSide = sd || "white"; mem.fogKey = fogKey; }
     els.map.classList.toggle("fresh", fresh);
     els.map.classList.toggle("aiming", ui.pick === "sat" || ui.pick === "jam" || ui.pick === "decoy");
-    els.map.innerHTML = terrainSvg() + html + '<div class="inames" aria-hidden="true">' + inames + "</div>" + overlay() + plans() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
+    els.map.innerHTML = terrainSvg() + html + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + inames + "</div>" + overlay() + plans() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
   }
   function cellLabel(x, y, b, isl, n) {
     return "Cell " + E.sectorOf(x, y) + " (" + x + ", " + y + ")" + (b ? ", " + b.name : "") + (isl ? ", " + isl.name : "") + (n ? ", " + n + " units" : "");
   }
   function overlay() {
     var sd = cfg.side(); if (!sd || !O()) return "";
-    var lines = "", c = CELL, mid = function (p) { return [(p[0] + .5) * c, (p[1] + .5) * c]; };
+    var lines = "", c = CELL, mid = function (p) { var m = E.hexMid(p[0], p[1]); return [m[0] * c, m[1] * c]; };
     /* Lines and reticles that weren't there last draw get class "new" and draw in (week 7). */
     var prev = ui.ovPrev || {}, now = {};
     function nw(key) { now[key] = 1; return prev[key] ? "" : " new"; }
@@ -325,7 +365,7 @@ function make(cfg) {
       if (o.salvo) { var s = mid([o.salvo.x, o.salvo.y]); var kv = nw(id + ":sv:" + o.salvo.x + "," + o.salvo.y + ":" + e); lines += '<line class="sv' + kv + '" x1="' + b[0] + '" y1="' + b[1] + '" x2="' + s[0] + '" y2="' + s[1] + '"/><circle class="sv' + kv + '" cx="' + s[0] + '" cy="' + s[1] + '" r="15"/>'; }
     });
     ui.ovPrev = now;
-    return '<svg class="ov" viewBox="0 0 ' + SC.w * c + " " + SC.h * c + '" aria-hidden="true"><defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f1be48"/></marker></defs>' + lines + "</svg>";
+    return '<svg class="ov" viewBox="0 0 ' + E.mapW() * c + " " + E.mapH() * c + '" aria-hidden="true"><defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f1be48"/></marker></defs>' + lines + "</svg>";
   }
   /* Where each move ends (Captain Russell, 13 Dec 2026: with several units stacked on a base it was hard to see
      which one goes where): a dashed ghost of the unit sits on its end cell, one per unit, stacked under each other. */
@@ -344,7 +384,7 @@ function make(cfg) {
         /* kept inside the map: near the right edge the ghost lines up with its cell's right side, and near the
            bottom the stack grows upward (Captain Russell, 13 Dec 2026: no scrolling at the edge) */
         var right = +p[0] >= SC.w - 1, up = +p[1] + list.length > SC.h - 1;
-        out += '<span class="plan ' + s + (on ? " on" : "") + (right ? " right" : "") + (up ? " up" : "") + '" data-u="' + esc(u.id) + '" style="--px:' + p[0] + ";--py:" + p[1] + ";--pi:" + i + ";--rx:" + (SC.w - 1 - p[0]) + '" title="' + esc(u.label + " is moving here") + '">' +
+        out += '<span class="plan ' + s + (on ? " on" : "") + (right ? " right" : "") + (up ? " up" : "") + '" data-u="' + esc(u.id) + '" style="--px:' + E.hexLeft(+p[0], +p[1]) + ";--py:" + (E.hexTop(+p[0], +p[1]) + E.HEX_H * .75 - 1) + ";--pi:" + i + ";--rx:" + (E.mapW() - 1 - E.hexLeft(+p[0], +p[1])) + '" title="' + esc(u.label + " is moving here") + '">' +
           icon(u.type, s) + esc((d.tag || d.short) + " " + String(u.label).split(" ").pop()) + "</span>";
       });
     });

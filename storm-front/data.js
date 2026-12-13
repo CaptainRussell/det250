@@ -6,7 +6,7 @@
    Unit fields
    name, side ("usa" | "china"), role, seat (A2, A3, DIRMOBFOR, A4/A7, A6), cost (supply; China's
    economy trait takes 1 off when it buys, 2 at least), hp (hit points), kind ("air" | "ground" |
-   "space" | "cyber"), move (cells a day, 8 directions), reach (shown as Fuel range: an airborne aircraft must end its
+   "space" | "cyber"), move (cells a day on the hex grid, 6 directions), reach (shown as Fuel range: an airborne aircraft must end its
    turn within this many cells of a friendly base, or next to a tanker that refuels it), see (cells it
    sees ordinary units), seeStealth (cells it sees stealth units), stealth (0 none, 1 stealthy,
    2 very low observable: every sensor sees it 1 cell closer than other stealth units),
@@ -162,8 +162,8 @@ var ROLES = [
 /* Scenario 1. The map is 16 x 12; x runs west (0) to east (15), y north (0) to south (11).
    China holds the west edge, the USA the east edge. Not mirrored (Captain Russell, 13 Dec 2026): the bases,
    coasts and islands sit differently on each side. Each side has one island near it (Banoka Island 3 cells
-   from China North Field, Tavu Atoll 3 from USA South Field) and Port Selang, east of centre, is 4 cells
-   from China South Field and 4 from USA North Field. Sectors are 4 x 4 blocks named by column (A to D, west
+   from China North Field, Tavu Atoll 3 from USA South Field) and Port Selang, east of centre, is 5 cells
+   from China South Field and 5 from USA North Field. Sectors are 4 x 4 blocks named by column (A to D, west
    to east) and row (1 to 3, north to south). */
 var SCENARIO = {
   id: "island-chain-1",
@@ -174,7 +174,7 @@ var SCENARIO = {
   bases: [
     {id:"usa-main",  side:"usa",   kind:"main",    name:"USA Main Base",   x:14, y:6},
     {id:"usa-north", side:"usa",   kind:"forward", name:"USA North Field", x:13, y:2},
-    {id:"usa-south", side:"usa",   kind:"forward", name:"USA South Field", x:14, y:9},
+    {id:"usa-south", side:"usa",   kind:"forward", name:"USA South Field", x:14, y:10},
     {id:"cn-main",   side:"china", kind:"main",    name:"China Main Base",   x:1, y:5},
     {id:"cn-north",  side:"china", kind:"forward", name:"China North Field", x:2, y:2},
     {id:"cn-south",  side:"china", kind:"forward", name:"China South Field", x:4, y:8}

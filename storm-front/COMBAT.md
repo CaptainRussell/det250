@@ -9,9 +9,11 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 - The map is a grid 16 cells wide and 12 tall. China holds the west edge and the USA holds the east edge.
 - **Not mirrored** (Captain Russell, 13 Dec 2026). The bases, coasts and islands sit differently on each side, but the distances are kept fair:
   - China North Field is 3 cells from Banoka Island; USA South Field is 3 cells from Tavu Atoll. Each side has one island close to home, and they are not the same kind of island.
-  - Port Selang sits east of the centre line, 4 cells from China South Field and 4 from USA North Field.
+  - Port Selang sits east of the centre line, 5 cells from China South Field and 5 from USA North Field.
   - China's coast bulges out south of its Main Base (toward Port Selang); the USA's juts out at its north and centre.
-- **Distance** is counted in steps in any of 8 directions, so diagonals count as 1.
+- **The map is a hex grid** (Captain Russell, 13 Dec 2026: on squares a diagonal step went as far as a straight one, so diagonal moves were too strong). Pointy-top hexes; odd rows sit half a cell to the right.
+- **Distance** is the number of hex steps between two cells. Every cell has 6 neighbours, all 1 step away, so a unit's move and fuel range reach about the same distance in every direction.
+- **Areas** (sectors, the satellite square, the jam sector, weather) are still blocks of rows and columns, so on the hex map they are slightly slanted.
 - **Sectors** are 4 x 4 blocks:
   - Columns are A to D, west to east.
   - Rows are 1 to 3, north to south.

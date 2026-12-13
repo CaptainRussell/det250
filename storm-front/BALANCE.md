@@ -2,6 +2,10 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Hex grid update (13 Dec 2026)
+
+After the switch to a hex grid (Captain Russell's pick: diagonal moves were too strong on squares), 810 computer-run matches (90 per pairing) came out **USA 11%, China 86%, draw 3%**, against 43% / 53% on squares. The islands still split the same way (Banoka Island China about 93%, Tavu Atoll USA about 54%, Port Selang nobody); the swing is in kills. The US computer staff now loses many more support aircraft in the open (per 30 games: C-17 50, KC-46 58, E-3G 23, B-2 11), while it kills far fewer J-35As. The bots were written for square cells and may be part of this; nothing has been tuned yet. Everything below is the square-grid run, kept for comparison.
+
 ## Who wins
 
 | | USA | China | Draw |

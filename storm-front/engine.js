@@ -16,7 +16,30 @@ var SIDE_NAME = {usa: "USA", china: "China"};
 
 /* ---------- small helpers ---------- */
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
-function dist(ax, ay, bx, by) { return Math.max(Math.abs(ax - bx), Math.abs(ay - by)); }
+/* Hex grid (Captain Russell, 13 Dec 2026: square cells made diagonal moves too strong). Pointy-top hexes in
+   "odd-r" rows: cell (x, y) keeps its column and row, and every odd row sits half a cell to the right. Every cell
+   has 6 neighbours, all 1 apart, so a range of N is the same in every direction. */
+function cube(x, y) { var q = x - (y - (y & 1)) / 2; return [q, y, -q - y]; }
+function dist(ax, ay, bx, by) {
+  var a = cube(ax, ay), b = cube(bx, by);
+  return (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2])) / 2;
+}
+/* Drawing geometry, in cell units (a hex is 1 wide and HEX_H tall; rows are ROW_H apart). Pure, shared by every screen. */
+var HEX_H = 2 / Math.sqrt(3), ROW_H = 1.5 / Math.sqrt(3);
+function hexLeft(x, y) { return x + ((y & 1) ? .5 : 0); }
+function hexTop(x, y) { return y * ROW_H; }
+function hexMid(x, y) { return [hexLeft(x, y) + .5, hexTop(x, y) + HEX_H / 2]; }
+function hexPts(x, y) {
+  var m = hexMid(x, y), h = HEX_H / 2, q = HEX_H / 4;
+  return [[m[0], m[1] - h], [m[0] + .5, m[1] - q], [m[0] + .5, m[1] + q], [m[0], m[1] + h], [m[0] - .5, m[1] + q], [m[0] - .5, m[1] - q]];
+}
+function mapW() { return SC.w + .5; }
+function mapH() { return (SC.h - 1) * ROW_H + HEX_H; }
+/* The cell next door across each of the 6 edges of hexPts (edge i runs from point i to point i + 1). */
+function hexNeighbors(x, y) {
+  var o = y & 1;
+  return [[x + o, y - 1], [x + 1, y], [x + o, y + 1], [x - 1 + o, y + 1], [x - 1, y], [x - 1 + o, y - 1]];
+}
 function inBoard(x, y) { return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < SC.w && y < SC.h; }
 function sectorOf(x, y) { return "ABCD".charAt(Math.floor(x / 4)) + (Math.floor(y / 4) + 1); }
 function focusOf(k) { for (var i = 0; i < FOCUS.length; i++) if (FOCUS[i].k === k) return FOCUS[i]; return null; }
@@ -235,7 +258,7 @@ function tileAt(x, y) {
   var t = tileMap()[key(x, y)]; if (t) return t;
   if (islandAt(x, y)) return "beach";
   if (landCell(x, y)) return "coast";
-  for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) if ((dx || dy) && inBoard(x + dx, y + dy) && landCell(x + dx, y + dy)) return "shallow";
+  if (hexNeighbors(x, y).some(function (n) { return inBoard(n[0], n[1]) && landCell(n[0], n[1]); })) return "shallow";
   return "sea";
 }
 function cityAt(x, y) { var c = ((SC.tiles || {}).city || []).filter(function (q) { return q[0] === x && q[1] === y; })[0]; return c ? c[2] : null; }
@@ -387,7 +410,7 @@ function moveCells(st, u, orders) {
   var out = [], m = moveAllowance(st, u, orders), d = def(u);
   if (u.x == null) return out;
   for (var x = u.x - m; x <= u.x + m; x++) for (var y = u.y - m; y <= u.y + m; y++) {
-    if (!inBoard(x, y)) continue;
+    if (!inBoard(x, y) || dist(u.x, u.y, x, y) > m) continue;
     var here = x === u.x && y === u.y;
     if (d.kind === "ground" && !here && !friendlyLand(st, u.side, x, y)) continue;
     if (d.kind === "air" && !here && closedToAir(st, x, y)) continue;
@@ -395,9 +418,16 @@ function moveCells(st, u, orders) {
   }
   return out;
 }
+/* The cell within n hexes that is closest to the target (fewest hexes, then the straightest line); same answer every time. */
 function stepToward(x, y, tx, ty, n) {
-  for (var i = 0; i < n && (x !== tx || y !== ty); i++) { x += Math.sign(tx - x); y += Math.sign(ty - y); }
-  return [x, y];
+  if (dist(x, y, tx, ty) <= n) return [tx, ty];
+  var best = [x, y], bd = Infinity, bm = hexMid(tx, ty);
+  for (var cy = y - n; cy <= y + n; cy++) for (var cx = x - n - 1; cx <= x + n + 1; cx++) {
+    if (!inBoard(cx, cy) || dist(x, y, cx, cy) > n) continue;
+    var m = hexMid(cx, cy), e = dist(cx, cy, tx, ty) * 100 + Math.hypot(m[0] - bm[0], m[1] - bm[1]);
+    if (e < bd) { bd = e; best = [cx, cy]; }
+  }
+  return best;
 }
 
 /* ---------- odds (shown before a cadet commits, and used to resolve) ---------- */
@@ -1257,7 +1287,7 @@ var Engine = {
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
-  dist: dist, sectorOf: sectorOf, sectors: sectors, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
+  dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, sectorOf: sectorOf, sectors: sectors, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   fuelCheck: fuelCheck, SEATS: SEATS, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, spendsOf: spendsOf, approvedSpend: approvedSpend, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost,
