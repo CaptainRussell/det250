@@ -154,7 +154,8 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 {
   const g = E.newGame({ seed: 11 });
   ok(E.validate(g, "usa", { sat: [0, 4] }).errors.length === 0, "USA satellite overhead on turn 1");
-  ok(E.validate(g, "china", { sat: [12, 4] }).errors.length === 1, "China satellite not overhead on turn 1");
+  ok(E.validate(g, "china", { sat: [12, 4] }).errors.length === 0, "China satellite overhead every day too");
+  ok(E.satBox(g, "usa", [0, 5]).join() === "0,4,3" && E.satBox(g, "usa", [8, 6]).join() === "7,5,3", "a 3 x 3 photo centered on the click, kept on the map");
   const r = E.resolve(g, { usa: { sat: [0, 4] } });
   ok(Object.keys(r.state.known.usa).length > 0, "the photo shows parked Chinese units");
 }
@@ -220,12 +221,12 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   g.supply.usa = 12;
   v = E.validate(g, "usa", { buy: [{ id: "b", item: "unit:f22", at: "usa-main" }, { id: "c", item: "unit:b2", at: "usa-main" }], approve: { b: true, c: true } });
   ok(v.orders.buy.length === 1 && /not enough supply/.test(v.errors[0]), "can't spend more than you have");
-  // upgrades: ready 2 turns later, one at a time
+  // upgrades: ready the next day (Captain Russell, 13 Dec 2026), one at a time per seat
   g = pin(E.newGame({ seed: 31 })); g.supply.china = 20;
+  ok(E.validate(g, "china", { buy: [{ id: "u1", item: "upg:agile" }, { id: "u2", item: "upg:rrr" }], approve: { u1: true, u2: true } }).errors.some(e => /one upgrade at a time/.test(e)), "one upgrade at a time for a seat");
+  ok(E.validate(g, "china", { buy: [{ id: "u1", item: "upg:agile" }], buyA2: [{ id: "u3", item: "upg:pattern" }], approve: { u1: true } }).errors.length === 0, "another seat can start its own upgrade at the same time");
   r = E.resolve(g, { china: { buy: [{ id: "u", item: "upg:agile", at: null }], approve: { u: true } } });
-  ok(E.doingOf(r.state.upgrades.china).length === 1 && E.doingOf(r.state.upgrades.china)[0].k === "agile" && !E.has(r.state, "china", "agile"), "an upgrade starts, not ready yet");
-  ok(E.validate(r.state, "china", { buy: [{ id: "u2", item: "upg:rrr" }] }).errors.some(e => /one upgrade at a time/.test(e)), "one upgrade in progress at a time for a seat");
-  ok(E.validate(r.state, "china", { buyA2: [{ id: "u3", item: "upg:pattern" }] }).errors.length === 0, "another seat can start its own upgrade at the same time");
+  ok(E.has(r.state, "china", "agile") && E.doingOf(r.state.upgrades.china).length === 0 && r.state.turn === 2, "an upgrade is ready the day after purchase");
   // each directorate buys its own upgrades (Captain Russell, 13 Dec 2026); the A4/A7 keeps units and buildings
   ok(E.validate(g, "china", { buy: [{ id: "x1", item: "upg:lraam" }], approve: { x1: true } }).errors.some(e => /bought by the A3/.test(e)), "the A4/A7 can't buy the A3's upgrade");
   ok(E.validate(g, "china", { buyA3: [{ id: "x2", item: "upg:lraam" }], approve: { x2: true } }).orders.buy.length === 1, "the A3 buys its own upgrade");
@@ -233,7 +234,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(E.validate(g, "china", { buyA2: [{ id: "a", item: "upg:sigint" }], buyA6: [{ id: "b", item: "upg:hardnet" }] }).orders.buy.length === 2, "two seats' upgrades in one turn");
   ok(E.itemSeat("item:surge") === "A3" && E.itemSeat("item:resupply") === "A4/A7" && E.itemSeat("bld:radar") === "A4/A7", "surge is the A3's, resupply and buildings the A4/A7's");
   let g2 = pin(r.state); g2 = blankTurn(g2); g2.lastInject = 99;
-  ok(E.has(g2, "china", "agile") && g2.turn === 3, "ready 2 turns after purchase");
+  ok(E.has(g2, "china", "agile") && g2.turn === 3, "the upgrade stays done");
   ok(E.incomeFor(g2, "china").total === 12, "agile logistics adds 2 income");
   // a supply depot adds 2
   g = pin(E.newGame({ seed: 32 })); g.supply.usa = 10;

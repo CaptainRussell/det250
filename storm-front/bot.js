@@ -49,7 +49,7 @@ function orders(game, side, opts) {
   /* main effort and the team orders */
   o.mainEffort = style === "aggressive" ? "strike" : style === "defensive" ? "protect" : supply < 6 ? "logistics" : "air";
   o.cyber = {mode: "jam", sector: E.sectorOf(focusCell[0], focusCell[1])};
-  if (v.satTurn) { var tx = Math.max(0, Math.min(SC.w - 4, focusCell[0] + (side === "usa" ? -3 : 0))), ty = Math.max(0, Math.min(SC.h - 4, focusCell[1] - 1)); o.sat = [tx, ty]; }
+  if (v.satTurn) { var tx = Math.max(0, Math.min(SC.w - 1, focusCell[0] + (side === "usa" ? -2 : 2))), ty = focusCell[1]; o.sat = [tx, ty]; }
   Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side !== side) return; o.posture[k] = foes.some(function (q) { return U[q.type] && (U[q.type].salvos || U[q.type].missile); }) ? "dispersed" : "ready";
     if (b.runway === "cratered" && !b.repair && supply - spent >= 2) { o.repair.push(k); spent += E.has(st, side, "rrr") ? 1 : 2; } });
 

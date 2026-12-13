@@ -61,11 +61,11 @@ function botOrders(g, side, seed) {
     else if (c.drop) { delete c.drop; if (!E.validate(g, side, t).errors.length) o.units[u.id] = c; }
   });
   o.cyber = rnd() < .5 ? {mode: "jam", sector: E.sectors()[Math.floor(rnd() * 12)]} : {mode: "shield"};
-  if (E.satTurn(g, side)) o.sat = [Math.floor(rnd() * 13), Math.floor(rnd() * 9)];
+  if (E.satTurn(g, side)) o.sat = [Math.floor(rnd() * 16), Math.floor(rnd() * 12)];
   if (rnd() < .5) {
-    var cat = E.catalog(g, side).filter(function (q) { return q.item.indexOf("unit:") === 0 && !q.approve; });
+    var cat = E.catalog(g, side).filter(function (q) { return q.item.indexOf("unit:") === 0; });
     if (cat.length) { var q = cat[Math.floor(rnd() * cat.length)], base = Object.keys(g.bases).filter(function (k) { return g.bases[k].side === side; })[0];
-      var t2 = {buy: [{id: "p" + g.turn, item: q.item, at: base}]}; if (!E.validate(g, side, t2).errors.length) o.buy = t2.buy; }
+      var t2 = {buy: [{id: "p" + g.turn, item: q.item, at: base}], approve: {}}; t2.approve["p" + g.turn] = true; if (!E.validate(g, side, t2).errors.length) { o.buy = t2.buy; o.approve = t2.approve; } }
   }
   if (E.validate(g, side, o).errors.length) { Object.keys(E.BUY_FIELD).forEach(function (k) { o[E.BUY_FIELD[k]] = []; }); o.sat = null; }
   return o;

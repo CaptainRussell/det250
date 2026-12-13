@@ -61,13 +61,13 @@ var REFS = {
     ideas: ["Space superiority lets friendly forces use space for intelligence, navigation, timing and communications while denying it to the adversary.",
       "Counterspace has offensive and defensive sides: protecting friendly space capabilities and denying the adversary's.",
       "Satellites pass on a schedule the adversary can learn, so timing matters."],
-    game: "Your recon satellite photographs a 4 x 4 area on its pass days; the enemy's passes are in your intel report. GPS jamming and satellite outages are injects."}
+    game: "Your recon satellite is overhead every day and photographs a 3 x 3 square centered where A6 clicks (5 x 5 with the constellation upgrade); the enemy's is too. GPS jamming and satellite outages are injects."}
 };
 
 /* ---------- seat guides ---------- */
 var GUIDE = {
   "JFACC": {job: "Command the air campaign. You set the main effort, approve big buys, and commit your side's orders each day.",
-    turn: ["Read the day log with the staff: what changed, what did we lose, what did A2 see?", "Pick the main effort: one area to boost today (air superiority, strike, intelligence, logistics or force protection).", "Approve buys over 6 supply.", "Check every seat is Done, look over the plan on the map, then commit or send it back with a note."],
+    turn: ["Read the day log with the staff: what changed, what did we lose, what did A2 see?", "Pick the main effort: one area to boost today (air superiority, strike, intelligence, logistics or force protection).", "Approve the staff's buys: every purchase needs your approval.", "Check every seat is Done, look over the plan on the map, then commit or send it back with a note."],
     watch: ["Your COA: play to it, since its edge holds all match.", "The score: island points every day, and +5 per island at the end.", "Cities and shipping lanes: firing into them costs points."],
     talk: "Everyone, but mostly A2 (what's out there) and A3 (what we can hit).",
     tips: ["Give intent before day 1, so the staff keeps working when comms go down.", "A plan with no main effort spreads the force thin."]},
@@ -88,14 +88,14 @@ var GUIDE = {
     tips: ["Land the garrison the day your fighters can cover the island.", "Strategic airlift lets one aircraft carry a garrison and an ACE strip together."]},
   "A4/A7": {job: "Keep the force fighting: supply, units, buildings, SAMs, base posture and runway repair.",
     turn: ["Read income and spend: units, buildings, upgrades or one-time items.", "Act on the other seats' requests for units and buildings: add them or dismiss them.", "Set each base ready or dispersed, and repair cratered runways.", "Move SAMs to cover bases and held islands; set them active or silent."],
-    watch: ["Anything over 6 supply needs the JFACC's approval before it is bought.", "Each directorate buys its own upgrades, one at a time, ready in 2 days; you buy units, buildings and resupply.", "SAMs on high ground reach 1 cell farther."],
+    watch: ["Every purchase needs the JFACC's approval before it is bought.", "Each directorate buys its own upgrades, one at a time, ready the next day; you buy units, buildings and resupply.", "SAMs on high ground reach 1 cell farther."],
     talk: "Every seat sends you requests; the JFACC approves big buys.",
     tips: ["Income first: depots and held islands pay every day after.", "A cratered main runway grounds every parked aircraft there."]},
   "A6": {job: "Fight in cyberspace and space: the cyber team, the recon satellite and decoys.",
-    turn: ["Give the cyber team its task: jam a sector, shield your networks, or try to blind the enemy satellite.", "On pass days, aim the satellite's 4 x 4 photo where A2 needs it.", "Place decoys on your own land to draw fire and confuse their A2."],
+    turn: ["Give the cyber team its task: jam a sector, shield your networks, or try to blind the enemy satellite.", "Each day, aim the satellite's 3 x 3 photo where A2 needs it.", "Place decoys on your own land to draw fire and confuse their A2."],
     watch: ["Your satellite passes every other day; so does theirs (your intel report says when).", "A satellite photo still sees ground units in jungle.", "Jamming the sector where they strike cuts their odds there."],
     talk: "A2 for where to look, JFACC for where to jam, A3 for what to protect.",
-    tips: ["Blind their satellite on their pass day, not yours.", "Three decoys in a row look like a real buildup."]}
+    tips: ["Blind their satellite on the day they most need it, like before a landing.", "Three decoys in a row look like a real buildup."]}
 };
 function seatUnits(seat, side) {
   return Object.keys(U).filter(function (k) { var d = U[k]; return d.seat === seat && (d.side === side || d.side === "both") && d.kind !== "decoy"; })
@@ -108,7 +108,7 @@ function refsFor(seat) { return Object.keys(REFS).filter(function (k) { return R
 
 function guideHtml(seat, side) {
   var g = GUIDE[seat], units = seatUnits(seat, side), team = (E.SEATS.filter(function (q) { return q.id === seat; })[0] || {}).team || [];
-  var TEAM = {mainEffort: "Main effort", approve: "Approving buys over 6 supply", posture: "Base posture", repair: "Runway repair", buy: "Units, buildings and resupply (the A4/A7 buy list)", buyA2: "Your directorate's upgrades", buyA3: "Your directorate's upgrades and the surge sortie", buyMob: "Your directorate's upgrades", buyA6: "Your directorate's upgrades", cyber: "Cyber team task", sat: "Satellite photo", decoys: "Decoys"};
+  var TEAM = {mainEffort: "Main effort", approve: "Approving every purchase", posture: "Base posture", repair: "Runway repair", buy: "Units, buildings and resupply (the A4/A7 buy list)", buyA2: "Your directorate's upgrades", buyA3: "Your directorate's upgrades and the surge sortie", buyMob: "Your directorate's upgrades", buyA6: "Your directorate's upgrades", cyber: "Cyber team task", sat: "Satellite photo", decoys: "Decoys"};
   var h = '<article class="sguide"><header>' + (root.SFUI ? root.SFUI.img(root.SFUI.seatArt(seat), "gimg") : "") + '<div><p class="kick">' + esc(NAME[side]) + " seat guide</p><h3>" + esc(seatName(seat)) + "</h3><p>" + esc(seatLong(seat)) + "</p></div></header>";
   h += '<p class="job">' + esc(g.job) + "</p>";
   h += '<div class="gcols"><section><h4>You order</h4><ul>' + (units.length ? units.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") : "<li>No units of your own</li>") + team.map(function (t) { return "<li>" + esc(TEAM[t] || t) + "</li>"; }).join("") + "</ul></section>";
@@ -207,7 +207,6 @@ function nearest(side, id) {
   });
   return best;
 }
-function passText(sd) { return SC.satPass[sd] === 1 ? "odd days (1, 3, 5, 7, 9)" : "even days (2, 4, 6, 8, 10)"; }
 function packetHtml(side) {
   var them = E.OTHER[side], h = "";
   h += '<section class="ppage cover"><p class="kick">Storm Front · Scenario packet</p><h2>' + esc(SC.name) + "</h2><p class=\"for " + side + '">' + NAME[side] + " staff</p>" +
@@ -220,7 +219,7 @@ function packetHtml(side) {
   h += '<section class="ppage"><h3>2. Intelligence report</h3><p class="note">Prepared for the ' + NAME[side] + " staff. Assessed from before the crisis: expect it to be out of date once the match starts.</p>" +
     "<h4>Enemy forces (" + NAME[them] + ")</h4><table class=\"gtable\"><tbody>" + forceList(them) + "</tbody></table>" +
     "<h4>Enemy strengths</h4><ul>" + TRAITS[them].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
-    "<h4>Enemy space</h4><p>Their recon satellite is overhead on " + passText(them) + ". Yours is overhead on " + passText(side) + ".</p>" +
+    "<h4>Enemy space</h4><p>Their recon satellite is overhead every day, as yours is. Each photo clears a 3 x 3 square.</p>" +
     "<h4>Questions for your A2</h4><ul><li>Which island will they go for first, and how fast can they get a garrison there?</li><li>Where will their SAMs and early warning jet be?</li><li>What is their most dangerous course of action against our nearest island?</li></ul></section>";
   h += '<section class="ppage"><h3>3. Your force laydown (' + NAME[side] + ")</h3><table class=\"gtable\"><tbody>" + forceList(side) + "</tbody></table>" +
     "<h4>What makes your side different</h4><ul>" + TRAITS[side].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +

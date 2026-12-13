@@ -93,7 +93,7 @@ var TILES = {
   jungle:  {name:"Jungle", text:"Airlift can't land here. A ground unit here is hidden: enemy sensors see it only from the next cell (a satellite photo still sees it, and an active SAM's radar still gives it away)."},
   base:    {name:"Air base", text:"Runway, ramp and the base's own radar (sees 2 cells)."}
 };
-var APPROVE = 6;
+var APPROVE = 0;   /* the JFACC approves every purchase (Captain Russell, 13 Dec 2026; it was over 6) */
 /* where: "base" one of your bases; "place" a base or an island your garrison holds; "island" a held island only. */
 var BUILDINGS = {
   depot:    {name:"Supply depot", short:"DEP", cost:6, where:"base", text:"+2 supply a day."},
@@ -106,7 +106,7 @@ var BUILDINGS = {
   hangar:   {name:"Underground hangar", short:"UGH", cost:6, where:"base", side:"china", text:"Aircraft parked here can't be struck, but move 1 less the day they launch."},
   ace:      {name:"ACE strip", short:"ACE", cost:3, where:"airlift", side:"usa", text:"Set up by DIRMOBFOR's airlift on a held island or your own coast: aircraft refuel and park there. A strike hits one aircraft at a time."}
 };
-/* Three upgrades per seat (not the JFACC), each bought by its own seat. Ready 2 turns after purchase, one in progress at a time per seat. */
+/* Three upgrades per seat (not the JFACC), each bought by its own seat. Ready the day after purchase, one in progress at a time per seat. */
 var UPGRADES = {
   sensor:   {seat:"A2", name:"Sensor fusion", cost:8, text:"Drones and early warning jets see 1 cell farther."},
   sigint:   {seat:"A2", name:"Signals intelligence", cost:6, text:"Every enemy SAM set to Active shows on your map."},
@@ -120,7 +120,7 @@ var UPGRADES = {
   agile:    {seat:"A4/A7", name:"Agile logistics", cost:8, text:"+2 supply a day."},
   rrr:      {seat:"A4/A7", name:"Rapid runway repair", cost:6, text:"Runway repairs cost 1 and open at the end of the same day."},
   erint:    {seat:"A4/A7", name:"Extended-range interceptors", cost:8, text:"SAMs reach 3 cells."},
-  constellation:{seat:"A6", name:"Satellite constellation", cost:10, text:"Your satellite is overhead every day."},
+  constellation:{seat:"A6", name:"Satellite constellation", cost:10, text:"Your satellite photo covers 5 x 5 instead of 3 x 3."},
   hardnet:  {seat:"A6", name:"Hardened networks", cost:6, text:"Enemy jamming has no effect on you."},
   cybertool:{seat:"A6", name:"Offensive cyber toolkit", cost:6, text:"Blinding the enemy satellite works 70% of the time instead of 40%."}
 };

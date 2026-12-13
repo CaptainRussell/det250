@@ -149,9 +149,7 @@ function terrainSvg() {
     '<linearGradient id="tUsa" x1="1" x2="0"><stop offset="0" stop-color="#2e4632"/><stop offset="1" stop-color="#405f40"/></linearGradient>' +
     '<radialGradient id="tIsle"><stop offset="0" stop-color="#5d7f4c"/><stop offset=".8" stop-color="#4e6f42"/><stop offset="1" stop-color="#8a8a5c"/></radialGradient>' +
     "</defs>" + '<rect width="' + SC.w + '" height="' + SC.h + '" fill="url(#tDeep)"/>';
-  (T.shoals || []).forEach(function (s) {
-    h += '<ellipse class="t-shoal" cx="' + s[0] + '" cy="' + s[1] + '" rx="' + s[2] + '" ry="' + s[3] + '" transform="rotate(' + s[4] + " " + s[0] + " " + s[1] + ')"/>';
-  });
+  /* no reef ellipses or sea names (Captain Russell, 13 Dec 2026: they meant nothing in play and cluttered the map) */
   [[1.05, .05], [.65, .08], [.34, .12], [.14, .2]].forEach(function (w) {
     lands.forEach(function (x) { h += '<path d="' + x.d + '" fill="none" stroke="#6fb4d8" stroke-opacity="' + w[1] + '" stroke-width="' + w[0] + '" stroke-linejoin="round"/>'; });
   });
@@ -178,7 +176,6 @@ function terrainSvg() {
     if (E.tileAt(c[0], c[1]) !== "beach") return;
     [[.2, .25], [.7, .2], [.45, .5], [.15, .75], [.8, .7], [.55, .85]].forEach(function (d) { h += '<circle class="t-sand" cx="' + (c[0] + d[0]) + '" cy="' + (c[1] + d[1]) + '" r=".035"/>'; });
   }); });
-  (T.labels || []).forEach(function (l) { h += '<text class="t-label" x="' + l[1] + '" y="' + l[2] + '" text-anchor="middle">' + esc(l[0]) + "</text>"; });
   h += '<g class="t-rose" transform="translate(11.35 1.0) scale(.42)"><circle r="1" /><path d="M0 -1.25L.22 0L0 1.25L-.22 0Z"/><path class="n" d="M0 -1.25L.22 0L-.22 0Z"/><text y="-1.45" text-anchor="middle">N</text></g>';
   return (TERRAIN = h + "</svg>");
 }
@@ -225,7 +222,7 @@ function make(cfg) {
   /* ---------- map ---------- */
   function drawMap() {
     var g = st(), sd = cfg.side(), v = cfg.view(), sel = ui.sel ? unit(ui.sel) : null;
-    var reach = {}, pickable = {}, satArea = sd && O() && O().sat;
+    var reach = {}, pickable = {}, satArea = sd && O() && O().sat ? E.satBox(st(), sd, O().sat) : null;
     if (sel && mine(sel) && !ui.pick) E.moveCells(g, sel, O()).forEach(function (c) { reach[c[0] + "," + c[1]] = true; });
     if ((ui.pick === "strike" || ui.pick === "salvo" || ui.pick === "fire") && sel) {
       var e = ui.pick === "fire" ? [sel.x, sel.y] : endOf(sel), r = ui.pick === "strike" ? 1 : ui.pick === "fire" ? U[sel.type].missile.range : (U[sel.type].salvoRange || 0);
@@ -244,11 +241,15 @@ function make(cfg) {
     });
     var bat = {};
     (v ? v.buildings : (g.buildings || []).filter(function (b) { return b.alive; })).forEach(function (b) { (bat[b.x + "," + b.y] = bat[b.x + "," + b.y] || []).push(b); });
-    if (ui.pick === "sat") for (var px = 0; px <= SC.w - 4; px++) for (var py = 0; py <= SC.h - 4; py++) pickable[px + "," + py] = true;
+    if (ui.pick === "sat") for (var px = 0; px < SC.w; px++) for (var py = 0; py < SC.h; py++) pickable[px + "," + py] = true;
     var at = {};
     function put(x, y, h) { (at[x + "," + y] = at[x + "," + y] || []).push(h); }
     var shown = v ? v.units.concat(v.enemies) : g.units.filter(function (u) { return u.alive; });
-    shown.forEach(function (u) { if (u.x != null) put(u.x, u.y, chip(u, sd, false, sel && sel.id === u.id, ctl(u))); });
+    shown.forEach(function (u) {
+      if (u.x == null) return;
+      var o = sd && O() && u.side === sd && O().units[u.id], go = o && o.to && (o.to[0] !== u.x || o.to[1] !== u.y);
+      put(u.x, u.y, chip(u, sd, false, sel && sel.id === u.id, ctl(u) + (go ? " going" : "")));
+    });
     if (v) v.ghosts.forEach(function (gh) { put(gh.x, gh.y, chip(gh, E.OTHER[sd], true)); });
     var hit = {};
     (cfg.events ? cfg.events() : []).forEach(function (ev) { if ((ev.k === "kill" || ev.k === "lost" || ev.k === "crater") && ev.at) hit[ev.at[0] + "," + ev.at[1]] = ev.k; });
@@ -257,7 +258,7 @@ function make(cfg) {
     var unfog = mem.fog && mem.fogSide === (sd || "white") && mem.fogKey !== fogKey ? mem.fog : null;
     var fresh = mem.sel !== ui.sel; mem.sel = ui.sel;
     var holdPrev = mem.hold || null; mem.hold = {};
-    var html = "";
+    var html = "", inames = "";
     for (var yy = 0; yy < SC.h; yy++) for (var xx = 0; xx < SC.w; xx++) {
       var k = xx + "," + yy, cls = ["cell"], b = E.baseAt(g, xx, yy), isl = E.islandAt(xx, yy), inner = "";
       var tile = E.tileAt(xx, yy);
@@ -273,7 +274,7 @@ function make(cfg) {
       if (sel && sel.x === xx && sel.y === yy) cls.push("selcell");
       else if (sel && O() && O().units[sel.id] && O().units[sel.id].to && O().units[sel.id].to[0] === xx && O().units[sel.id].to[1] === yy) cls.push("selto");
       if (fx[k]) cls = cls.concat(fx[k].c);
-      if (satArea && xx >= satArea[0] && xx < satArea[0] + 4 && yy >= satArea[1] && yy < satArea[1] + 4) cls.push("sat");
+      if (satArea && xx >= satArea[0] && xx < satArea[0] + satArea[2] && yy >= satArea[1] && yy < satArea[1] + satArea[2]) cls.push("sat");
       if (xx % 4 === 0 && yy % 4 === 0) inner += '<span class="stag">' + E.sectorOf(xx, yy) + "</span>";
       if (b) {
         var bv = v ? v.bases.filter(function (q) { return q.id === b.id; })[0] : b;
@@ -283,7 +284,9 @@ function make(cfg) {
       if (isl && isl.cells[0][0] === xx && isl.cells[0][1] === yy) {
         var hold = g.islands[isl.id].holder; mem.hold[isl.id] = hold || "";
         var cap = holdPrev && holdPrev[isl.id] != null && holdPrev[isl.id] !== (hold || "") && hold;
-        inner += '<span class="itag' + (hold ? " " + hold : "") + (cap ? " cap" : "") + '">' + esc(isl.short || isl.name) + "</span>";
+        var ys = isl.cells.map(function (c) { return c[1]; }), top = Math.min.apply(null, ys);
+        var xs = isl.cells.filter(function (c) { return c[1] === top; }).map(function (c) { return c[0]; });
+        inames += '<span class="iname' + (hold ? " " + hold : "") + (cap ? " cap" : "") + '" style="--ix:' + ((Math.min.apply(null, xs) + Math.max.apply(null, xs) + 1) / 2) + ";--iy:" + top + '">' + esc(isl.name) + "</span>";
       }
       if (bat[k]) inner += bldTag(bat[k]);
       if (hit[k]) inner += '<span class="boom" title="Something was destroyed here last day">✕</span>';
@@ -297,7 +300,7 @@ function make(cfg) {
     }
     if (v) { mem.fog = fogNow; mem.fogSide = sd || "white"; mem.fogKey = fogKey; }
     els.map.classList.toggle("fresh", fresh);
-    els.map.innerHTML = terrainSvg() + html + overlay() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
+    els.map.innerHTML = terrainSvg() + html + '<div class="inames" aria-hidden="true">' + inames + "</div>" + overlay() + plans() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
   }
   function cellLabel(x, y, b, isl, n) {
     return "Cell " + E.sectorOf(x, y) + " (" + x + ", " + y + ")" + (b ? ", " + b.name : "") + (isl ? ", " + isl.name : "") + (n ? ", " + n + " units" : "");
@@ -318,6 +321,26 @@ function make(cfg) {
     });
     ui.ovPrev = now;
     return '<svg class="ov" viewBox="0 0 ' + SC.w * c + " " + SC.h * c + '" aria-hidden="true"><defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f1be48"/></marker></defs>' + lines + "</svg>";
+  }
+  /* Where each move ends (Captain Russell, 13 Dec 2026: with several units stacked on a base it was hard to see
+     which one goes where): a dashed ghost of the unit sits on its end cell, one per unit, stacked under each other. */
+  function plans() {
+    var sd = cfg.side(); if (!sd || !O()) return "";
+    var by = {}, out = "";
+    Object.keys(O().units).forEach(function (id) {
+      var u = unit(id), o = O().units[id]; if (!u || !u.alive || u.x == null || !o.to) return;
+      var e = endOf(u); if (e[0] === u.x && e[1] === u.y) return;
+      (by[e[0] + "," + e[1]] = by[e[0] + "," + e[1]] || []).push(u);
+    });
+    Object.keys(by).forEach(function (k) {
+      var p = k.split(","), list = by[k];
+      list.forEach(function (u, i) {
+        var d = U[u.type], s = NAME[u.side] ? u.side : sd, on = ui.sel === u.id;
+        out += '<span class="plan ' + s + (on ? " on" : "") + '" data-u="' + esc(u.id) + '" style="--px:' + p[0] + ";--py:" + p[1] + ";--pi:" + i + '" title="' + esc(u.label + " is moving here") + '">' +
+          icon(u.type, s) + esc((d.tag || d.short) + " " + String(u.label).split(" ").pop()) + "</span>";
+      });
+    });
+    return out ? '<div class="plans" aria-hidden="true">' + out + "</div>" : "";
   }
   function firstTarget(x, y) {
     var v = cfg.view(); if (!v) return null;
@@ -419,7 +442,7 @@ function make(cfg) {
     var g = st(), sd = cfg.side(), sel = ui.sel ? unit(ui.sel) : null;
     ui.hl = null;
     if (ui.pick && sd) {
-      if (ui.pick === "sat") { O().sat = [Math.min(x, SC.w - 4), Math.min(y, SC.h - 4)]; ui.pick = null; changedTeam("sat"); return redraw(); }
+      if (ui.pick === "sat") { O().sat = [x, y]; ui.pick = null; changedTeam("sat"); return redraw(); }
       if (ui.pick === "decoy") {
         if (E.friendlyLand(g, sd, x, y)) { O().decoys = (O().decoys || []).concat([{at: [x, y], looks: E.DECOY_LOOKS[sd][0]}]); changedTeam("decoys"); }
         ui.pick = null; return redraw();
@@ -472,7 +495,7 @@ function make(cfg) {
   function hideTip() { if (tipEl) tipEl.hidden = true; tipKey = ""; els.map.style.cursor = ""; }
   function tipFor(x, y, shift) {
     var sel = ui.sel ? unit(ui.sel) : null;
-    if (ui.pick) return {k: "pick", t: ({strike: "Click a target cell", salvo: "Click a target cell", fire: "Click a target cell", sat: "Click the photo's top left cell", decoy: "Click your own land"}[ui.pick] || "Click a cell") + " · right click cancels"};
+    if (ui.pick) return {k: "pick", t: ({strike: "Click a target cell", salvo: "Click a target cell", fire: "Click a target cell", sat: "Click the center of the photo", decoy: "Click your own land"}[ui.pick] || "Click a cell") + " · right click cancels"};
     if (!mine(sel)) return null;
     var c = commandAt(sel, x, y, shift);
     if (c.k === "no") return {k: "no", t: c.why};
@@ -562,7 +585,7 @@ function make(cfg) {
     var notes = [];
     if (u.x != null && d.kind !== "air" && d.kind !== "space" && d.kind !== "cyber") notes.push("On " + groundName(u.x, u.y) + (E.tileAt(u.x, u.y) === "hills" ? ": sees 1 farther" + (d.sam ? ", SAM reaches 1 farther" : "") : E.tileAt(u.x, u.y) === "jungle" ? ": hidden except from the next cell" : "") + ".");
     else if (u.x != null && !u.parked && E.tileAt(e[0], e[1]) === "shallow") notes.push("Ends over the shallows: seen from 1 cell closer.");
-    if (d.kind === "space") notes.push("A6 aims it in Actions available. Overhead on " + (SC.satPass[sd] === 1 ? "odd" : "even") + " days.");
+    if (d.kind === "space") notes.push("A6 aims it in Actions available. Overhead every day.");
     if (d.kind === "cyber") notes.push("A6 gives its task in Actions available.");
     if (d.kind === "decoy") notes.push("Looks like a " + U[u.looks].short + " to the enemy until an enemy unit comes next to it." + (u.exposed ? " The enemy knows it's a decoy." : ""));
     if (d.wingman) notes.push("Escort a fighter and end in its cell: +1 to its odds, and the CCA takes the first hit.");
@@ -722,7 +745,7 @@ function make(cfg) {
     if (!sd || !o) return out;
     var all = E.allBuys(o), needs = all.filter(function (q) { var i = E.buyInfo(g, sd, q.b); return i && i.cost > E.APPROVE; }), waiting = needs.filter(function (q) { return !(o.approve || {})[q.b.id]; });
     if (has("approve") && needs.length) out.push({k: "approve", art: img(seatArt("JFACC"), "", ""), title: "Approve buys", status: waiting.length ? waiting.length + " waiting for you" : "All approved", done: !waiting.length, todo: !!waiting.length,
-      text: "A buy over " + E.APPROVE + " supply goes through only with the JFACC's approval. Press one to approve it, again to take the approval back.",
+      text: (E.APPROVE ? "A buy over " + E.APPROVE + " supply" : "Every buy") + " goes through only with the JFACC's approval. Press one to approve it, again to take the approval back.",
       body: needs.map(function (q) { var i = E.buyInfo(g, sd, q.b), okd = (o.approve || {})[q.b.id];
         return '<button type="button" class="btn xs' + (okd ? " on" : "") + '" data-act="approve" data-id="' + esc(q.b.id) + '" aria-pressed="' + !!okd + '"' + (canTeam("approve") ? "" : " disabled") + ">" + (okd ? "✓ " : "") + esc(i.name) + " " + i.cost + "</button>"; }).join("")});
     if (has("cyber")) { var cy = o.cyber || {}, cyType = sd === "usa" ? "cmt" : "csf";
@@ -733,9 +756,9 @@ function make(cfg) {
           (cy.mode === "jam" ? '<label class="fld inl">Sector <select data-act="jamsec" aria-label="Jam sector"' + (canTeam("cyber") ? "" : " disabled") + ">" + E.sectors().map(function (q) { return "<option" + (cy.sector === q ? " selected" : "") + ">" + q + "</option>"; }).join("") + "</select></label>" : "")}); }
     if (has("sat")) { var satType = sd === "usa" ? "kh11" : "yaogan", over = E.satTurn(g, sd);
       out.push({k: "sat", art: img(unitArt(satType, sd), "", ""), title: "Satellite", done: !over || !!o.sat, todo: over && !o.sat && !lk,
-        status: over ? (o.sat ? "Photo " + E.sectorOf(o.sat[0], o.sat[1]) + " to " + E.sectorOf(o.sat[0] + 3, o.sat[1] + 3) : "Overhead today: aim it") : "Not overhead" + (E.active(g, "satout", sd).length ? " (outage)" : ", next pass day " + (g.turn + 1)),
-        text: "Overhead every other day (" + (SC.satPass[sd] === 1 ? "odd" : "even") + " days). On those days it photographs a 4 x 4 area and sees everything there except stealth aircraft in the air.",
-        body: over ? '<button type="button" class="btn sm' + (ui.pick === "sat" ? " on" : o.sat ? " set" : "") + '" data-act="pick-sat"' + (canTeam("sat") ? "" : " disabled") + ">" + (ui.pick === "sat" ? "Click the photo's top left cell" : o.sat ? "Aim it again" : "Aim the satellite") + "</button>" : ""}); }
+        status: over ? (o.sat ? "Photo centered in " + E.sectorOf(o.sat[0], o.sat[1]) : "Overhead today: aim it") : "Not overhead (outage)",
+        text: "Overhead every day. Click a cell and it photographs the " + (E.satBox(g, sd, [0, 0])[2] === 5 ? "5 x 5" : "3 x 3") + " square centered there: the fog clears and it sees everything except stealth aircraft in the air.",
+        body: over ? '<button type="button" class="btn sm' + (ui.pick === "sat" ? " on" : o.sat ? " set" : "") + '" data-act="pick-sat"' + (canTeam("sat") ? "" : " disabled") + ">" + (ui.pick === "sat" ? "Click the center of the photo" : o.sat ? "Aim it again" : "Aim the satellite") + "</button>" : ""}); }
     if (has("decoys")) { var dl = o.decoys || [], cd = canTeam("decoys");
       out.push({k: "decoys", art: img(itemArt("item:decoy", sd), "", ""), title: "Decoys", status: dl.length ? dl.length + " placed today (2 supply each)" : "Optional: 2 supply each", done: dl.length > 0,
         text: "Up to 3 a day on your own land, 2 supply each. A decoy looks like the unit you pick until an enemy unit comes next to it.",
@@ -885,9 +908,9 @@ function make(cfg) {
     var kind = p.item.split(":")[0], k = p.item.split(":")[1], places = [], info = E.buyInfo(g, sd, c);
     var art = itemArt(p.item, sd);
     var h = '<section class="card ucard sel bdet"><div class="uhead">' + (art ? '<span class="uthumb">' + img(art, "", c.name) + "</span>" : '<span class="uthumb none">' + (kind === "unit" ? icon(k, sd) : "") + "</span>") +
-      '<div class="uht"><b>' + esc(c.name) + "</b><small>" + c.cost + " supply" + (c.approve ? " · JFACC approves (over " + E.APPROVE + ")" : "") + "</small><small>" +
+      '<div class="uht"><b>' + esc(c.name) + "</b><small>" + c.cost + " supply" + (c.approve ? " · JFACC approves" + (E.APPROVE ? " (over " + E.APPROVE + ")" : "") : "") + "</small><small>" +
       esc(kind === "unit" ? "Unit for the " + (SEAT_NAME[U[k].seat] || U[k].seat).split(" /")[0] + ", bought by the A4/A7" : kind === "upg" ? "Upgrade, " + SEAT_NAME[c.seat] : kind === "bld" ? "Building, bought by the A4/A7" : "One-time item, " + (SEAT_NAME[c.seat] || c.seat)) + "</small></div></div>";
-    var tx = kind === "bld" ? B[k].text : kind === "upg" ? UPG[k].text + " Ready 2 days after you buy it." : kind === "item" ? E.ITEMS[k].text : U[k] ? U[k].role + ". Arrives at the end of the day at the base you pick." : "";
+    var tx = kind === "bld" ? B[k].text : kind === "upg" ? UPG[k].text + " Ready the day after you buy it." : kind === "item" ? E.ITEMS[k].text : U[k] ? U[k].role + ". Arrives at the end of the day at the base you pick." : "";
     h += '<p class="bdtx">' + esc(tx) + "</p>";
     if (kind === "unit") h += stats(U[k]);
     if (kind === "unit") places = Object.keys(g.bases).filter(function (q) { return g.bases[q].side === sd; }).map(function (q) { return {place: q, name: g.bases[q].name}; });
