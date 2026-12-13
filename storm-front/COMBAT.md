@@ -78,12 +78,12 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 | KJ-500 | 3 | 3 |
 | A base | 2 | 1 |
 | Banoka Island radar (while held) | 3 | 1 |
-| Satellite photo | Everything in its 4 x 4 area | Not airborne stealth aircraft |
+| Satellite photo | Everything in its 3 x 3 square (5 x 5 with the constellation) | Not airborne stealth aircraft |
 
 - **The F-22 is very low observable.** Every sensor sees it 1 cell closer than other stealth units, so most units spot it only in the same cell. The F-35A and the E-3G see it from 1 cell away, and the KJ-500 from 2.
 - **Aircraft parked on a base** count as ordinary units, because a jet on the ramp can be seen.
 - **An Active SAM gives itself away.** It radiates, so the enemy sees it from 2 cells beyond its sensors' normal range. A Silent SAM counts as stealthy and doesn't fire.
-- **Satellites** are overhead every other turn: the USA on odd turns, China on even turns. On those turns A6 picks the 4 x 4 area to photograph.
+- **Satellites** are overhead every turn (Captain Russell, 13 Dec 2026). A6 clicks a cell and the photo covers the 3 x 3 square centered there (5 x 5 with the Satellite constellation upgrade), sliding inward at the map's edge so the whole square stays on the map.
 - **Last seen:** each side keeps a marker where it last saw each enemy unit, tagged with the turn.
 
 ## Resolving a turn
@@ -166,7 +166,7 @@ Both sides' orders resolve together, in this order:
 - 2 with the Logistics main effort that day.
 
 9. **Arrivals.** Bought units appear on the base named in the buy list (aircraft parked), buildings appear at their place (refunded if the place was lost this turn), decoys appear on their cell.
-10. **Next turn.** An upgrade bought 2 turns ago is ready. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
+10. **Next turn.** An upgrade bought last turn is ready. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
 
 The game ends after turn 10. Most points wins, and a tie is a draw. The White Cell may end it early; it is then scored as if that turn were the last (islands held get their +5).
 
@@ -174,9 +174,9 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
 - Who buys what (Captain Russell, 13 Dec 2026): the A4/A7 buys units, buildings and munitions resupply; every other directorate buys its own upgrades (and the A3 the surge sortie). Each seat has its own buy list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`, `buyA6`; `SFEngine.BUY_FIELD`), and an entry on the wrong seat's list is refused. Seats without a buy list for an item can request it from the A4/A7, who adds it or dismisses it.
 - On screen a turn is a day: 10 turns = 10 days (Captain Russell, 13 Dec 2026). This appendix keeps the word turn.
-- Anything over 6 supply needs the JFACC's approval before the orders can be committed.
+- Every purchase needs the JFACC's approval (Captain Russell, 13 Dec 2026; it was only over 6 supply).
 - China's units cost 1 less (2 at least). The USA's upgrades cost 2 less.
-- Each seat works on one upgrade at a time (two seats may each have one in work), ready 2 turns after purchase. Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
+- Each seat works on one upgrade at a time (two seats may each have one in work), ready the turn after purchase (Captain Russell, 13 Dec 2026). Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
 - Decoys are placed by A6 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate until an enemy unit is next to them or the enemy has Pattern analysis.
 - **Mission command (USA):** if the clock runs out before the US JFACC commits, the US seats' orders still go through. A comms inject never cuts the US main effort.
 

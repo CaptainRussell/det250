@@ -167,11 +167,11 @@ function areaOf(sector) {
   return [c * 4, r * 4];
 }
 function box(layer, area, cls, ms, sweep) {
-  var x = area[0] * C, y = area[1] * C, g = mk("g", {"class": "boxfx " + cls}, layer);
-  mk("rect", {x: x, y: y, width: 4 * C, height: 4 * C}, g);
-  var line = sweep ? mk("line", {x1: x, y1: y, x2: x + 4 * C, y2: y}, g) : null;
+  var n = area[2] || 4, x = area[0] * C, y = area[1] * C, g = mk("g", {"class": "boxfx " + cls}, layer);
+  mk("rect", {x: x, y: y, width: n * C, height: n * C}, g);
+  var line = sweep ? mk("line", {x1: x, y1: y, x2: x + n * C, y2: y}, g) : null;
   return tween(ms || 900, function (k, raw) {
-    if (line) { var yy = y + 4 * C * raw; line.setAttribute("y1", yy); line.setAttribute("y2", yy); }
+    if (line) { var yy = y + n * C * raw; line.setAttribute("y1", yy); line.setAttribute("y2", yy); }
     else g.setAttribute("opacity", String(raw < .9 ? (Math.floor(raw * 14) % 2 ? .35 : 1) : 1 - (raw - .9) * 10));
   }, EASE.lin).then(function () { return fade(g, 300); });
 }
@@ -225,11 +225,13 @@ function play(map, events, opts) {
   ctl.style.left = (map.offsetLeft + map.offsetWidth - 8) + "px"; ctl.style.top = (map.offsetTop + 8) + "px";
   ctl.innerHTML = '<button type="button" data-fx="fast" aria-pressed="false" title="Play faster">2x</button><button type="button" data-fx="skip">Skip</button>';
   cap.hidden = false; ctl.hidden = false;
-  var me = run = {speed: 1, skip: false, layer: layer, cap: cap, ctl: ctl, tokens: {}};
+  /* Normal speed is half the old pace (Captain Russell, 13 Dec 2026: slow enough to follow what happens); 2x is about the old pace. */
+  var SLOW = .5, FAST = 1.1;
+  var me = run = {speed: SLOW, skip: false, layer: layer, cap: cap, ctl: ctl, tokens: {}};
   ctl.onclick = function (ev) {
     var b = ev.target.closest("[data-fx]"); if (!b) return;
     if (b.dataset.fx === "skip") me.skip = true;
-    if (b.dataset.fx === "fast") { me.speed = me.speed === 1 ? 2.2 : 1; b.setAttribute("aria-pressed", String(me.speed > 1)); }
+    if (b.dataset.fx === "fast") { me.speed = me.speed === SLOW ? FAST : SLOW; b.setAttribute("aria-pressed", String(me.speed > SLOW)); }
   };
 
   /* What to show: everything placed on the map, plus the few unplaced lines worth reading. */
@@ -240,7 +242,7 @@ function play(map, events, opts) {
     return true;
   });
   var long = list.filter(function (e) { return e.k !== "move" && e.k !== "refuel"; }).length;
-  if (long > 26) me.speed = Math.min(3, long / 22);
+  if (long > 40) me.speed = Math.min(1, SLOW * long / 40);   /* only a very busy day speeds up, and never past the old pace */
 
   /* Tokens for everything that moves or dies; their real chips hide until they land. */
   var hidden = [], tok = me.tokens;
@@ -327,7 +329,7 @@ function play(map, events, opts) {
   if (moves.length) chain = chain.then(function () {
     captionSet(moves.length === 1 ? moves[0].text : "Aircraft and units move (" + moves.length + ").", side);
     return Promise.all(moves.map(function (e, i) {
-      return wait(Math.min(i * 40, 600)).then(function () { var t = tok[e.unit]; return t ? moveTok(t.g, e.from, e.at, 1000) : null; });
+      return wait(Math.min(i * 120, 1500)).then(function () { var t = tok[e.unit]; return t ? moveTok(t.g, e.from, e.at, 1000) : null; });
     })).then(function () {
       Object.keys(tok).forEach(function (id) { if (tok[id].info.alive) release(id); });
     });

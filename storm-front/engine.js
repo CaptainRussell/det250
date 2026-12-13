@@ -235,11 +235,17 @@ function friendlyLand(st, side, x, y) {
   var b = baseAt(st, x, y); if (b) return b.side === side;
   var isl = islandAt(x, y); return !!(isl && (st.islands[isl.id].holder === side || islandOwner(st, isl) === side));
 }
-/* The satellite is overhead every other turn, every day with the constellation, never during an outage. */
+/* The satellite is overhead every day (Captain Russell, 13 Dec 2026), never during an outage. */
 function satTurn(st, side) {
-  if (active(st, "satout", side).length) return false;
-  if (has(st, side, "constellation")) return true;
-  return st.turn % 2 === SC.satPass[side];
+  return !active(st, "satout", side).length;
+}
+/* The photo is a square centered on the cell A6 picked: 3 x 3, or 5 x 5 with the constellation upgrade.
+   Near the edge it slides inward so the whole square stays on the map. Returns [left, top, size]. */
+function satBox(st, side, c) {
+  if (!c) return null;
+  var n = has(st, side, "constellation") ? 5 : 3, r = (n - 1) / 2;
+  var x = Math.max(0, Math.min(SC.w - n, c[0] - r)), y = Math.max(0, Math.min(SC.h - n, c[1] - r));
+  return [x, y, n];
 }
 function isAir(u) { return def(u).kind === "air"; }
 function airborne(u) { return u.alive && isAir(u) && !u.parked; }
@@ -293,7 +299,7 @@ function sees(s, u) {
 }
 function inSat(area, u) {
   if (!area || u.x == null) return false;
-  if (!inArea(area, u.x, u.y, 4)) return false;
+  if (!inArea(area, u.x, u.y, area[2] || 4)) return false;
   return !(isAir(u) && !u.parked && (def(u).stealth || 0) > 0);
 }
 /* Returns {units: {id: true}, cells: {"x,y": true}} for one side. satArea is that side's photo today.
@@ -307,7 +313,8 @@ function visibility(st, side, satArea) {
       if (inBoard(x, y)) cells[key(x, y)] = true;
   });
   (satArea ? [satArea] : []).concat(wind).forEach(function (a) {
-    for (var x = a[0]; x < a[0] + 4; x++) for (var y = a[1]; y < a[1] + 4; y++) if (inBoard(x, y)) cells[key(x, y)] = true;
+    var n = a[2] || 4;
+    for (var x = a[0]; x < a[0] + n; x++) for (var y = a[1]; y < a[1] + n; y++) if (inBoard(x, y)) cells[key(x, y)] = true;
   });
   living(st, OTHER[side]).forEach(function (u) {
     if (u.x == null) return;
@@ -544,8 +551,8 @@ function validate(st, side, orders) {
   }
   if (orders.sat) {
     if (!satTurn(st, side)) errors.push("Satellite: not overhead today.");
-    else if (inBoard(orders.sat[0], orders.sat[1]) && orders.sat[0] <= SC.w - 4 && orders.sat[1] <= SC.h - 4) out.sat = [orders.sat[0], orders.sat[1]];
-    else errors.push("Satellite: the 4 x 4 photo must fit on the map.");
+    else if (inBoard(orders.sat[0], orders.sat[1])) out.sat = [orders.sat[0], orders.sat[1]];
+    else errors.push("Satellite: aim it at a cell on the map.");
   }
   if (orders.mainEffort) { if (FOCUS_KEYS.indexOf(orders.mainEffort) >= 0) out.mainEffort = orders.mainEffort; else errors.push("Main effort: pick one of the focus areas."); }
   Object.keys(orders.posture || {}).forEach(function (bid) {
@@ -598,7 +605,7 @@ function validate(st, side, orders) {
       if (!su || !su.alive || su.side !== side || !isAir(su) || su.rest === st.turn || surged[su.id]) { errors.push("Buy list: pick an aircraft that can fly today for the surge sortie."); return; }
       surged[su.id] = true; e.unit = su.id;
     }
-    if (info.cost > APPROVE && !approve[e.id]) { errors.push("Buy list: " + label + " (" + info.cost + ") needs the JFACC's approval, over " + APPROVE + " supply."); return; }
+    if (info.cost > APPROVE && !approve[e.id]) { errors.push("Buy list: " + label + " (" + info.cost + ") needs the JFACC's approval" + (APPROVE ? ", over " + APPROVE + " supply" : "") + "."); return; }
     if (spend + info.cost > have) { errors.push("Buy list: not enough supply for " + label + " (" + info.cost + "); " + Math.max(0, have - spend) + " left."); return; }
     spend += info.cost; e.cost = info.cost;
     if (info.cost > APPROVE) out.approve[e.id] = true;
@@ -638,7 +645,7 @@ function resolve(prev, rawOrders) {
       st.supply[s] -= b.cost;
       var info = buyInfo(st, s, b);
       log({k: "buy", side: s, quiet: true, text: SIDE_NAME[s] + " buys " + info.name + (b.at ? " (" + placeName(st, b.at) + ")" : "") + ": -" + b.cost + " supply."});
-      if (info.kind === "upg") st.upgrades[s].doing = doingOf(st.upgrades[s]).concat([{k: info.k, ready: st.turn + 2}]);
+      if (info.kind === "upg") st.upgrades[s].doing = doingOf(st.upgrades[s]).concat([{k: info.k, ready: st.turn + 1}]);
       if (info.kind === "item" && info.k === "surge") surge[b.unit] = true;
     });
     O[s].decoys.forEach(function () { st.supply[s] -= ITEMS.decoy.cost; });
@@ -720,8 +727,8 @@ function resolve(prev, rawOrders) {
   /* 3. Sensors after the move (each side's satellite photo counts today) */
   var vis = {}; FOCUS_NOW = ME;
   SIDES.forEach(function (s) {
-    var area = O[s].sat && satTurn(st, s) && !blinded[s] && living(st, s).some(function (u) { return def(u).kind === "space"; }) ? O[s].sat : null;
-    if (area) log({k: "sat", side: s, area: area, text: SIDE_NAME[s] + " satellite photographs " + sectorOf(area[0], area[1]) + " to " + sectorOf(area[0] + 3, area[1] + 3) + "."});
+    var area = O[s].sat && satTurn(st, s) && !blinded[s] && living(st, s).some(function (u) { return def(u).kind === "space"; }) ? satBox(st, s, O[s].sat) : null;
+    if (area) log({k: "sat", side: s, area: area, text: SIDE_NAME[s] + " satellite photographs a " + area[2] + " x " + area[2] + " area around " + sectorOf(O[s].sat[0], O[s].sat[1]) + "."});
     vis[s] = visibility(st, s, area);
   });
   FOCUS_NOW = null;
@@ -1199,7 +1206,7 @@ var Engine = {
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
   dist: dist, sectorOf: sectorOf, sectors: sectors, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  fuelCheck: fuelCheck, SEATS: SEATS, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
+  fuelCheck: fuelCheck, SEATS: SEATS, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
