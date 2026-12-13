@@ -68,3 +68,5 @@ Average score USA 30.2, China 31.6. Median margin (USA minus China) -2. Orders t
 - The computer staffs don't use every US strength (they rarely set up ACE strips, buy few of the cheaper US upgrades and don't route stealth jets around radars), so these numbers likely understate the US.
 
 Rerun any time: `node tools/storm-front-balance.mjs 60`, and try a change without saving it: `--set UNITS.f35.cost=5`.
+
+_Note, 13 Dec 2026: since playtest wave 2 each side starts day 1 with 10 supply and the Logistics main effort is +2 supply; the numbers above were measured before that._
