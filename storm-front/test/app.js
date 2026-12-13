@@ -67,6 +67,8 @@ function briefCheck() {
 var PL = SFPlan.screen({
   plan: function (sd) { return S.plans[sd]; },
   seats: function () { return S.seat ? [S.seat] : ALL_SEATS; },
+  /* playing one staff seat alone, nobody here can pick, so Start planning stays open */
+  noGate: function () { return !!S.seat && S.seat !== "JFACC"; },
   phase: phase,
   side: side,
   /* the COA takes effect at once in test mode, so its odds show on the map before turn 1 */

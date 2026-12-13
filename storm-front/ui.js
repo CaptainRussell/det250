@@ -511,7 +511,8 @@ function make(cfg) {
     if (!(sd && O())) ui.tabNow = "log";
     /* a picked build tile explains itself in the selection box (Captain Russell, 13 Dec 2026) */
     var buyOn = sd && O() && ui.tabNow === "build" && ui.buy && ui.buy.item;
-    var selH = buyOn ? buyDetail(sd) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd) : sel && sel.alive ? enemyCard(sel) : ui.ground ? groundCard(ui.ground) : hintCard(sd);
+    var focusOn = sd && O() && ui.tabNow === "focus" && (ui.fview || O().mainEffort);
+    var selH = buyOn ? buyDetail(sd) : focusOn ? focusDetail(sd) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd) : sel && sel.alive ? enemyCard(sel) : ui.ground ? groundCard(ui.ground) : hintCard(sd);
     if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground) h += selH;
     if (els.cmd) els.cmd.innerHTML = cmdH;
     else if (sd && O()) h += (sel && sel.alive && sel.side === sd ? '<section class="card">' + unitOrders(sel, sd) + "</section>" : "") + supplyCard(sd) + unitList(sd);
@@ -764,19 +765,28 @@ function make(cfg) {
     if (cards.length) h += '<div class="acards">' + cards.join("") + "</div>";
     return h + "</section>";
   }
-  /* Main effort: the JFACC picks one focus area a day from picture tiles (Captain Russell, 13 Dec 2026). */
+  /* Main effort: the JFACC picks one focus area a day from picture tiles (Captain Russell, 13 Dec 2026). The picked
+     (or, for the rest of the staff, the tapped) tile explains itself in the selection box at the bottom left, like
+     a build tile (Captain Russell, 13 Dec 2026: one place for the detail of whatever is selected). */
   function focusCard(sd) {
-    var o = O(), can = canTeam("mainEffort"), cut = o.mainEffort && !meNow();
-    var h = '<div class="build"><div class="bgrid"><p class="bgh">Main effort today' + (can ? "" : " (the JFACC picks)") + '</p><div class="tiles ftiles">' + E.FOCUS.map(function (f) {
+    var o = O(), can = canTeam("mainEffort");
+    var h = '<div class="build one"><div class="bgrid"><p class="bgh">Main effort today' + (can ? "" : " (the JFACC picks)") + '</p><div class="tiles ftiles">' + E.FOCUS.map(function (f) {
       var art = unitArt(sideType(f.art, sd), sd);
-      return '<button type="button" class="tile' + (o.mainEffort === f.k ? " on" : "") + '" data-act="focus" data-val="' + f.k + '"' + (can ? "" : " disabled") + ' title="' + esc(f.text) + '">' +
+      return '<button type="button" class="tile' + (o.mainEffort === f.k ? " on" : "") + (!can && ui.fview === f.k ? " view" : "") + '" data-act="focus" data-val="' + f.k + '">' +
         img(art, "", "") + '<span class="tn">' + esc(f.name) + "</span>" + (o.mainEffort === f.k ? '<b class="tc">✓</b>' : "") + "</button>";
-    }).join("") + "</div></div>";
-    var fo = E.focusOf(o.mainEffort);
-    h += '<div class="bside">' + (fo ? '<p class="sup"><b>' + esc(fo.name) + "</b></p><p class=\"note\">" + esc(fo.text) + "</p>" : '<p class="note">No main effort yet. Pick one area to boost for today only.</p>') +
-      (cut ? '<p class="warn">Comms are down today (cyber attack): the main effort gives no bonus.</p>' : "") +
-      (fo && can ? '<button type="button" class="lnk" data-act="focus" data-val="">Clear the main effort</button>' : "") + "</div></div>";
+    }).join("") + "</div>" + (o.mainEffort ? "" : '<p class="note">No main effort yet. ' + (can ? "Pick" : "The JFACC picks") + " one area to boost for today only.</p>") + "</div></div>";
     return h;
+  }
+  function focusDetail(sd) {
+    var o = O(), can = canTeam("mainEffort"), k = can ? o.mainEffort : ui.fview || o.mainEffort, fo = E.focusOf(k);
+    if (!fo) return hintCard(sd);
+    var on = o.mainEffort === fo.k;
+    var h = '<section class="card ucard sel bdet"><div class="uhead"><span class="uthumb">' + img(unitArt(sideType(fo.art, sd), sd), "", fo.name) + "</span>" +
+      '<div class="uht"><b>' + esc(fo.name) + "</b><small>Main effort" + (on ? ", picked for today" : "") + "</small><small>The JFACC picks one a day</small></div></div>" +
+      '<p class="bdtx">' + esc(fo.text) + " Today only.</p>";
+    if (on && !meNow()) h += '<p class="warn">Comms are down today (cyber attack): the main effort gives no bonus.</p>';
+    if (on && can && !locked()) h += '<div class="bdrow"><button type="button" class="lnk" data-act="focus" data-val="">Clear the main effort</button></div>';
+    return h + "</section>";
   }
   function sideType(usaType, sd) { if (sd !== "china") return usaType; var r = SF_ROLES.filter(function (q) { return q[1] === usaType; })[0]; return r ? r[2] : usaType; }
   /* Build: the catalog as picture tiles, like an RTS build menu. Each seat sees what it buys (Captain Russell,
@@ -908,7 +918,10 @@ function make(cfg) {
     if (t.dataset.sel) { ui.sel = t.dataset.sel; ui.pick = null; ui.ground = null; ui.ctab = "orders"; return redraw(); }
     var act = t.dataset.act, val = t.dataset.val, u = ui.sel ? unit(ui.sel) : null;
     if (act === "ctab") { ui.ctab = val; return drawPanel(); }
-    if (act === "focus" && canTeam("mainEffort")) { O().mainEffort = val && O().mainEffort !== val ? val : null; changedTeam("mainEffort"); return redraw(); }
+    if (act === "focus") {
+      if (!canTeam("mainEffort")) { ui.fview = val || null; return drawPanel(); }
+      O().mainEffort = val || null; changedTeam("mainEffort"); return redraw();
+    }
     if (act === "bpick") { ui.buy = {item: ui.buy && ui.buy.item === val ? "" : val, at: "", unit: ""}; ui.ctab = "build"; return drawPanel(); }
     var unitActs = ["hold", "loadout", "mode", "n", "clear-strike", "clear-salvo", "clear-fire", "clear"];
     if (unitActs.indexOf(act) >= 0 && mine(u)) {

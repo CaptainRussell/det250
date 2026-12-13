@@ -156,11 +156,14 @@ Both sides' orders resolve together, in this order:
 | +2 a turn | While the enemy's Main Base runway is cratered |
 | +5 | For each island you hold at the end of turn 10 |
 
+**Start:** each side has 10 supply on day 1 (Captain Russell, 13 Dec 2026), so it can buy before the first income.
+
 **Income each turn:**
 - 6 from the Main Base.
 - 2 from each forward field with an open runway.
 - 1 from each island held. Port Selang adds 2 more.
 - 2 from each supply depot, and 2 with Agile logistics.
+- 2 with the Logistics main effort that day.
 
 9. **Arrivals.** Bought units appear on the base named in the buy list (aircraft parked), buildings appear at their place (refunded if the place was lost this turn), decoys appear on their cell.
 10. **Next turn.** An upgrade bought 2 turns ago is ready. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
@@ -218,8 +221,7 @@ Captain Russell, 13 Dec 2026: no OPORD and no drawn COAs. The staff briefs three
 
 - **Planning** happens in the lobby and in the White Cell's planning time (15 to 30 minutes, 25 by default). Each side has:
   - the mission objective at the top of the brief (`SFPlan.MISSION`, the same goal for both sides in each side's words);
-  - the A2's intel estimate: the enemy's most likely and most dangerous COA (not scored);
-  - the COA brief: three cards pop out (Brief the JFACC), each with the tactic, its effect in the game and its risk; only the JFACC picks.
+  - the COA brief: three cards pop out full screen on every seat, each with the tactic, its effect in the game and its risk; only the JFACC picks, and Start planning opens the map once a COA is picked (a test player JFACC picks at once).
 - The White Cell laptop checks every edit, and the plan locks when turn 1 starts. Then it hands each pick to the engine (`setCoa`); a test player JFACC picks by its style. No pick = no COA edge. The enemy never sees your COA.
 - **COA effects** (`COAS` in `engine.js`), whole match:
 
@@ -246,7 +248,7 @@ Captain Russell, 13 Dec 2026: the JFACC picks one focus area each turn instead o
 | Air superiority | +1 to your air-to-air shots, SAM shots and missile intercepts |
 | Strike | +1 to your strikes, cruise missiles and DF-26 shots |
 | Intelligence | Every one of your sensors (units, bases) sees 1 cell farther |
-| Logistics | +3 supply at the end of the turn |
+| Logistics | +2 supply at the end of the turn |
 | Force protection | Enemy strikes and missiles against your units, bases and buildings are at -1 |
 
 A cyber attack on comms cuts China's main effort for the turn; the US keeps it (mission command).

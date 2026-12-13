@@ -231,7 +231,7 @@ var SCENARIO = {
   },
   /* Spare salvos waiting at a base, so every bomber starts the war with 2. */
   salvoStock: {"cn-main": 1},
-  startSupply: {usa: 0, china: 0}
+  startSupply: {usa: 10, china: 10}
 };
 
 /* Pictures in storm-front/art/ (supplied by Captain Russell, 12 Dec 2026; made from his originals by

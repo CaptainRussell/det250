@@ -16,7 +16,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(g.units.filter(u => u.side === "usa").length === 16 && g.units.filter(u => u.side === "china").length === 16, "16 units a side");
   ok(E.view(g, "usa").enemies.length === 0 && E.view(g, "china").enemies.length === 0, "nobody sees the other side at the start");
   const r = E.resolve(g, {});
-  ok(r.state.supply.usa === 10 && r.state.supply.china === 10, "income 10 each on turn 1, got " + JSON.stringify(r.state.supply));
+  ok(r.state.supply.usa === 20 && r.state.supply.china === 20, "10 to start plus income 10 each on turn 1, got " + JSON.stringify(r.state.supply));
   ok(r.state.turn === 2, "turn advances");
 }
 
