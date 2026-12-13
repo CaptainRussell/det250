@@ -67,6 +67,7 @@ function onMsg(m) {
   if (m.t !== "state") return;
   var sig = JSON.stringify(Object.assign({}, m, {left: null}));
   var same = sig === lastSig; lastSig = sig;
+  var was = S ? {phase: S.phase, turn: S.turn, last: S.lastTurn, committed: !!S.committed, side: S.side} : null;
   S = m; got = Date.now(); localAt = got;
   if (S.view) { G = E.stateFromView(S.view); D = JSON.parse(JSON.stringify(S.draft)); }
   if (S.plan) PL.merge(S.side, S.plan);
@@ -77,7 +78,20 @@ function onMsg(m) {
   }
   if (!S.mine.length) picking = true;
   if (same) return drawTop();
+  if (was && S.lastTurn && S.lastTurn !== was.last && (S.events || []).length && !picking) SFFX.hold();
   draw();
+  effects(was);
+}
+/* Week 7: what just happened gets an effect: the turn's playback, a turn banner, the commit stamp, the end. */
+function effects(was) {
+  if (!was || picking || !S.side || !S.view) return;
+  var newTurn = S.lastTurn && S.lastTurn !== was.last && (S.events || []).length;
+  var after = function () {
+    if (S.phase === "over" && was.phase !== "over") return SFFX.gameOver(S.winner, S.view.vp);
+    if (S.phase === "orders" && (was.phase !== "orders" || was.turn !== S.turn)) SFFX.banner("Turn " + S.turn + " of " + S.turns, "Orders are open", S.side);
+    if (S.phase === "plan" && was.phase !== "plan") SFFX.banner("Planning time", "Intel estimate, two COAs, the OPORD", "gold");
+  };
+  if (newTurn) replay(after); else after();
 }
 
 /* ---------- seat picker ---------- */
@@ -183,7 +197,7 @@ function onPanel(act, t) {
   if (act && act.indexOf("p-") === 0) return PL.act(act, t);
   if (act === "seats") { picking = true; return draw(); }
   if (act === "ready") return send({t: "ready", seat: t.dataset.seat, on: !S.ready[t.dataset.seat]});
-  if (act === "commit") return send({t: "commit", on: true});
+  if (act === "commit") { SFFX.stamp($("map"), "Orders committed", S.side); return send({t: "commit", on: true}); }
   if (act === "uncommit") return send({t: "commit", on: false});
   if (act === "sendback") { send({t: "sendback", note: note}); note = ""; return; }
 }
@@ -197,8 +211,8 @@ function drawTop() {
   $("turnTxt").textContent = S.over ? "Game over" : "Turn " + S.turn + " of " + S.turns;
   var el = $("clock"), ms = leftNow();
   el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "Game over" : "Between turns";
-  el.className = "clock" + (S.phase === "orders" && ms != null && ms < 30000 ? " low" : "");
-  $("score").innerHTML = S.view ? E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + S.view.vp[s] + " VP" + (s === S.side ? " <small>" + S.view.supply + " supply</small>" : "") + "</span>"; }).join("") : "";
+  el.className = "clock" + (S.phase === "orders" && ms != null && ms < 30000 && !S.paused ? (ms < 10000 ? " low crit" : " low") : "");
+  if (S.view) { var ex = {}; ex[S.side] = " <small>" + S.view.supply + " supply</small>"; SFFX.score($("score"), S.view.vp, ex); } else { $("score").innerHTML = ""; $("score")._html = null; }
 }
 setInterval(function () { if (S && (S.phase === "orders" || S.phase === "plan")) drawTop(); }, 500);
 
@@ -221,12 +235,21 @@ function drawLog() {
   $("logTitle").textContent = S.lastTurn ? "Turn " + S.lastTurn + ": what your side saw" : "Last turn";
   $("showMoves").checked = showMoves;
   $("replayBtn").hidden = !ev.some(function (e) { return e.at; });
+  $("replayBtn").textContent = SFFX.calm() ? "Replay" : "Watch the turn";
   $("log").innerHTML = SFUI.logHtml(ev, showMoves, "Nothing yet. After each turn this shows what your side saw happen.");
 }
-function replay() {
+/* The turn plays on the map (fx.js); with reduced motion it steps through the log lines instead. */
+function replay(then) {
   clearTimeout(replayT);
+  if (!SFFX.calm()) {
+    ui.highlight(null);
+    return SFFX.play($("map"), S.events || [], {state: G, side: S.side,
+      onStep: function (e) { litLog(S.events.indexOf(e)); },
+      done: function () { litLog(-1); if (typeof then === "function") then(); }});
+  }
   var items = [].slice.call(document.querySelectorAll("#log li[data-at]")), i = 0;
-  var fast = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var fast = true;
+  if (typeof then === "function") then();
   (function step() {
     items.forEach(function (li) { li.classList.remove("on"); });
     if (i >= items.length) { ui.highlight(null); return; }
@@ -235,7 +258,13 @@ function replay() {
     replayT = setTimeout(step, fast ? 2200 : 1600);
   })();
 }
-$("replayBtn").addEventListener("click", replay);
+function litLog(i) {
+  document.querySelectorAll("#log li.on").forEach(function (li) { li.classList.remove("on"); });
+  var li = i >= 0 && document.querySelector('#log li[data-i="' + i + '"]');
+  /* scroll only the log's own box, never the page, so the map stays in view while the turn plays */
+  if (li) { li.classList.add("on"); var box = document.getElementById("log"); if (box.scrollHeight > box.clientHeight) box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2; }
+}
+$("replayBtn").addEventListener("click", function () { replay(); });
 $("showMoves").addEventListener("change", function () { showMoves = this.checked; drawLog(); });
 function hlFrom(li) { clearTimeout(replayT); ui.highlight(li.dataset.at.split(",").map(Number)); }
 $("log").addEventListener("click", function (e) { var li = e.target.closest("li[data-at]"); if (li) hlFrom(li); });

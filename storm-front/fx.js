@@ -1,0 +1,407 @@
+/* Storm Front: effects and animations (week 7, Captain Russell, 13 Dec 2026: make every action easier to
+   follow and more fun to watch, not just the moves between rounds).
+
+   SFFX.play(mapEl, events, opts) -> Promise   plays a resolved turn on the map, one event at a time:
+     moves glide with contrails, air-to-air tracers, SAM launches, bomb runs, missile arcs and intercepts,
+     the odds and the roll on every shot, explosions and the points a kill is worth, fuel losses,
+     cratered and repaired runways, garrisons by parachute, ACE strips, satellite passes, jamming,
+     island points and inject cards. A caption under the map reads the log line as it plays.
+     opts.state   the game state to read units from (whole game or E.stateFromView)
+     opts.onStep(e) called as each event plays (to light up its log line); opts.done() at the end
+   SFFX.hold()                    keeps the score still until the next playback ends
+   SFFX.stop()                    ends a playback at once (Skip)
+   SFFX.playing()                 true while a playback runs
+   SFFX.banner(title, sub, kind)  a short banner across the top of the screen (kind: usa, china, go, gold)
+   SFFX.stamp(text, side)         a stamp over the map (Orders committed)
+   SFFX.score(el, vp, extra)      the score strip: counts up and floats the change; waits for a playback
+   SFFX.gameOver(winner, vp)      the end of match banner with a burst in the winner's color
+   Nothing here changes the game: it only draws. With reduced motion every call returns at once. */
+(function (root) {
+"use strict";
+var E = root.SFEngine, U = E.UNITS, SC = E.SCENARIO, NAME = E.SIDE_NAME, OTHER = E.OTHER;
+var C = 44, W = SC.w * C, H = SC.h * C, NS = "http://www.w3.org/2000/svg";
+var ART = (root.SF_DATA && root.SF_DATA.ART) || {};
+var BASE = (function () { var c = root.document && root.document.currentScript; return c && c.src ? c.src.replace(/fx\.js(\?.*)?$/, "art/") : "../art/"; })();
+
+function calm() { return !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
+function mk(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function mid(p) { return [(p[0] + .5) * C, (p[1] + .5) * C]; }
+function same(a, b) { return a && b && a[0] === b[0] && a[1] === b[1]; }
+var EASE = {
+  out: function (t) { return 1 - Math.pow(1 - t, 3); },
+  io: function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
+  lin: function (t) { return t; },
+  inq: function (t) { return t * t; }
+};
+
+/* ---------- one run at a time ---------- */
+var run = null;   /* {id, speed, skip, layer, cap, ctl, hidden, tokens, pending} */
+var pendingScore = [], holding = false;
+function flush() { holding = false; var p = pendingScore; pendingScore = []; p.forEach(function (f) { f(); }); }
+/* Call before drawing a just-resolved turn, so the score waits for its playback. */
+function hold() { if (!calm()) holding = true; }
+function wait(ms) { return new Promise(function (res) { if (!run || run.skip) return res(); setTimeout(res, ms / run.speed); }); }
+function tween(ms, fn, ease) {
+  return new Promise(function (res) {
+    var r = run; if (!r || r.skip) { fn(1, 1); return res(); }
+    var t0 = performance.now(), ez = ease || EASE.out;
+    (function f(now) {
+      var t = r.skip ? 1 : Math.min(1, (now - t0) / (ms / r.speed));
+      fn(ez(t), t);
+      if (t < 1) requestAnimationFrame(f); else res();
+    })(t0);
+  });
+}
+function fade(node, ms, delay) {
+  return wait(delay || 0).then(function () { return tween(ms || 400, function (k) { node.setAttribute("opacity", String(1 - k)); }); })
+    .then(function () { if (node.parentNode) node.parentNode.removeChild(node); });
+}
+
+/* The layer: an svg over the map (same coordinates as the map's own overlay), a caption bar under it
+   and the Skip / speed controls. It sits beside the map, so a redraw of the map never wipes it. */
+function layerFor(map) {
+  var host = map.parentNode, svg = host.querySelector(":scope > svg.fxl");
+  if (!svg) {
+    svg = mk("svg", {"class": "fxl", viewBox: "0 0 " + W + " " + H, "aria-hidden": "true"});
+    host.appendChild(svg);
+  }
+  svg.style.left = map.offsetLeft + "px"; svg.style.top = map.offsetTop + "px";
+  svg.style.width = map.offsetWidth + "px"; svg.style.height = map.offsetHeight + "px";
+  return svg;
+}
+function hideStyle() {
+  var s = document.getElementById("fx-hide");
+  if (!s) { s = document.createElement("style"); s.id = "fx-hide"; document.head.appendChild(s); }
+  return s;
+}
+function setHidden(ids) {
+  hideStyle().textContent = ids.length ? ids.map(function (id) { return '.map .chip[data-u="' + String(id).replace(/"/g, "") + '"]:not(.ghost)'; }).join(",") + "{visibility:hidden}" : "";
+}
+
+/* ---------- drawing pieces ---------- */
+var ICON = {
+  air: "M12 1l1.5 6 7.5 7v2l-7-1.5-.5 3.5 2.5 3v1l-4-1-4 1v-1l2.5-3-.5-3.5-7 1.5v-2l7.5-7z",
+  ground: "M2 16h20v3H2zM6 15l9-10 4 3-9 7z",
+  flag: "M5 2h2v20H5zM7 3h12l-3 4 3 4H7z"
+};
+function token(layer, info, at) {
+  var g = mk("g", {"class": "tok " + info.side}, layer), p = mid(at);
+  mk("rect", {x: -17, y: -9, width: 34, height: 18, rx: 5}, g);
+  var ic = mk("path", {d: info.kind === "air" ? ICON.air : info.type === "garrison" ? ICON.flag : ICON.ground, transform: "translate(-15 -7) scale(.58)" + (info.kind === "air" ? " rotate(" + (info.side === "usa" ? -90 : 90) + " 12 12)" : "")}, g);
+  ic.setAttribute("class", "ti");
+  var tx = mk("text", {x: 6, y: 4, "text-anchor": "middle"}, g); tx.textContent = (info.tag || "").slice(0, 5);
+  g.setAttribute("transform", "translate(" + p[0] + " " + p[1] + ")");
+  return g;
+}
+function moveTok(g, from, to, ms) {
+  var a = mid(from), b = mid(to), layer = g.parentNode;
+  var trail = mk("line", {"class": "trail " + (g.getAttribute("class") || "").split(" ")[1], x1: a[0], y1: a[1], x2: a[0], y2: a[1]}, layer);
+  layer.insertBefore(trail, g);
+  return tween(ms, function (k) {
+    var x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k;
+    g.setAttribute("transform", "translate(" + x + " " + y + ")");
+    trail.setAttribute("x2", x); trail.setAttribute("y2", y);
+  }, EASE.io).then(function () { fade(trail, 500); });
+}
+/* A projectile along a curve: lift > 0 arcs it (missiles), a short trail follows the head. */
+function shoot(layer, from, to, cls, ms, lift) {
+  var a = mid(from), b = mid(to), dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy) || 1;
+  var cx = (a[0] + b[0]) / 2 - dy / len * (lift || 0), cy = (a[1] + b[1]) / 2 + dx / len * (lift || 0) - (lift || 0) * .6;
+  var d = "M" + a[0] + " " + a[1] + "Q" + cx + " " + cy + " " + b[0] + " " + b[1];
+  var path = mk("path", {"class": "shot " + cls, d: d, fill: "none"}, layer), L = path.getTotalLength(), head = mk("circle", {"class": "head " + cls, r: 3.2}, layer);
+  path.setAttribute("stroke-dasharray", L + " " + L); path.setAttribute("stroke-dashoffset", L);
+  return tween(ms, function (k) {
+    path.setAttribute("stroke-dashoffset", String(L * (1 - k)));
+    var p = path.getPointAtLength(L * k); head.setAttribute("cx", p.x); head.setAttribute("cy", p.y);
+  }, EASE.inq).then(function () { head.remove(); fade(path, 450); });
+}
+function burst(layer, at, big, cls) {
+  var p = mid(at), g = mk("g", {"class": "burst " + (cls || "")}, layer), n = big ? 9 : 5;
+  var flash = mk("circle", {"class": "flash", cx: p[0], cy: p[1], r: 2}, g);
+  var ring = mk("circle", {"class": "ring", cx: p[0], cy: p[1], r: 2}, g);
+  var bits = [];
+  for (var i = 0; i < n; i++) { var ang = i / n * Math.PI * 2 + .3; bits.push([ang, mk("line", {"class": "bit", x1: p[0], y1: p[1], x2: p[0], y2: p[1]}, g)]); }
+  var R = big ? 30 : 16;
+  return tween(big ? 650 : 450, function (k) {
+    flash.setAttribute("r", String(R * .7 * Math.sin(Math.min(1, k * 1.6) * Math.PI) + 1));
+    ring.setAttribute("r", String(R * k)); ring.setAttribute("opacity", String(1 - k));
+    bits.forEach(function (b) { var r1 = R * .3 * k, r2 = R * 1.1 * k;
+      b[1].setAttribute("x1", p[0] + Math.cos(b[0]) * r1); b[1].setAttribute("y1", p[1] + Math.sin(b[0]) * r1);
+      b[1].setAttribute("x2", p[0] + Math.cos(b[0]) * r2); b[1].setAttribute("y2", p[1] + Math.sin(b[0]) * r2); b[1].setAttribute("opacity", String(1 - k)); });
+  }).then(function () { fade(g, 250); });
+}
+function puff(layer, at) {
+  var p = mid(at), c = mk("circle", {"class": "puff", cx: p[0] + 6, cy: p[1] - 4, r: 3}, layer);
+  return tween(450, function (k) { c.setAttribute("r", String(3 + 9 * k)); c.setAttribute("opacity", String(.8 * (1 - k))); }).then(function () { c.remove(); });
+}
+function ring(layer, at, cls, R, ms) {
+  var p = mid(at), c = mk("circle", {"class": "ringfx " + (cls || ""), cx: p[0], cy: p[1], r: 4}, layer);
+  return tween(ms || 700, function (k) { c.setAttribute("r", String(4 + (R || 26) * k)); c.setAttribute("opacity", String(1 - k)); }).then(function () { c.remove(); });
+}
+function floatText(layer, at, text, cls, ms) {
+  var p = mid(at), t = mk("text", {"class": "fltxt " + (cls || ""), x: p[0], y: p[1] - 10, "text-anchor": "middle"}, layer);
+  t.textContent = text;
+  return tween(ms || 1100, function (k) { t.setAttribute("y", String(p[1] - 10 - 24 * k)); t.setAttribute("opacity", String(k < .7 ? 1 : (1 - k) / .3)); }, EASE.lin).then(function () { t.remove(); });
+}
+/* The odds and the roll: "62% to hit" then the d100 spins and lands, HIT or MISS. Every number comes
+   from the event the engine logged, so the picture always matches the log. */
+function dice(layer, at, pct, roll, hit) {
+  if (pct == null || roll == null) return Promise.resolve();
+  var p = mid(at), x = Math.max(58, Math.min(W - 58, p[0])), y = p[1] < 70 ? p[1] + 44 : p[1] - 34;
+  var g = mk("g", {"class": "dice " + (hit ? "hit" : "miss")}, layer);
+  mk("rect", {x: x - 56, y: y - 14, width: 112, height: 26, rx: 7}, g);
+  var t = mk("text", {x: x, y: y + 4, "text-anchor": "middle"}, g);
+  var last = -1;
+  return tween(520, function (k) {
+    var n = k < 1 ? 1 + Math.floor(Math.random() * 100) : roll;
+    if (n !== last) { last = n; t.textContent = pct + "% · rolled " + n; }
+  }, EASE.lin).then(function () {
+    t.textContent = pct + "% · " + roll + (hit ? " HIT" : " MISS");
+    g.setAttribute("class", "dice done " + (hit ? "hit" : "miss"));
+    return fade(g, 350, 650);
+  });
+}
+function areaOf(sector) {
+  var c = "ABCD".indexOf(sector.charAt(0)), r = +sector.slice(1) - 1;
+  return [c * 4, r * 4];
+}
+function box(layer, area, cls, ms, sweep) {
+  var x = area[0] * C, y = area[1] * C, g = mk("g", {"class": "boxfx " + cls}, layer);
+  mk("rect", {x: x, y: y, width: 4 * C, height: 4 * C}, g);
+  var line = sweep ? mk("line", {x1: x, y1: y, x2: x + 4 * C, y2: y}, g) : null;
+  return tween(ms || 900, function (k, raw) {
+    if (line) { var yy = y + 4 * C * raw; line.setAttribute("y1", yy); line.setAttribute("y2", yy); }
+    else g.setAttribute("opacity", String(raw < .9 ? (Math.floor(raw * 14) % 2 ? .35 : 1) : 1 - (raw - .9) * 10));
+  }, EASE.lin).then(function () { return fade(g, 300); });
+}
+function chute(layer, at) {
+  var p = mid(at), g = mk("g", {"class": "chute"}, layer);
+  mk("path", {d: "M-11 0Q0 -14 11 0Z"}, g);
+  mk("path", {"class": "cord", d: "M-11 0L0 13M11 0L0 13M0 -1L0 13", fill: "none"}, g);
+  mk("rect", {x: -4, y: 12, width: 8, height: 7, rx: 1.5}, g);
+  return tween(800, function (k) { g.setAttribute("transform", "translate(" + (p[0] + Math.sin(k * 6) * 3) + " " + (p[1] - 40 + 36 * k) + ")"); }, EASE.out)
+    .then(function () { return fade(g, 300); }).then(function () { return ring(layer, at, "go", 18, 450); });
+}
+function captionSet(text, side) { if (!run || !run.cap) return; run.cap.innerHTML = '<span class="dot ' + (side || "") + '"></span>' + esc(text); }
+
+/* ---------- reading the events ---------- */
+function unitInfo(st, id, e) {
+  var u = id && st ? E.unitById(st, id) : null;
+  if (u) { var d = U[u.type] || {}; return {side: u.side, type: u.type, kind: d.kind, tag: u.type === "decoy" ? (U[u.looks] || d).tag || (U[u.looks] || d).short : d.tag || d.short, alive: u.alive !== false}; }
+  var m = /^(USA|China) (.+?)(?: (?:destroyed|was a decoy|ran out|moves|arrives))/.exec(e && e.text || "");
+  var side = m ? (m[1] === "USA" ? "usa" : "china") : e && e.k === "kill" ? OTHER[e.side] : e && e.side;
+  var tag = m ? m[2].replace(/ #\d+$/, "").replace(/\s+\d+$/, "") : "";
+  var hit = Object.keys(U).filter(function (k) { return U[k].short === tag || U[k].name === tag; })[0];
+  return {side: side || "usa", type: hit, kind: hit ? U[hit].kind : "air", tag: hit ? U[hit].tag || U[hit].short : tag, alive: false};
+}
+function placeOf(text) {
+  var isl = SC.islands.filter(function (i) { return text.indexOf(i.name) >= 0; })[0];
+  if (isl) { var c = isl.cells[Math.floor(isl.cells.length / 2)]; return [c[0], c[1]]; }
+  var b = (SC.bases || []).filter(function (q) { return q.name && text.indexOf(q.name) >= 0; })[0];
+  return b ? [b.x, b.y] : null;
+}
+function injectCard(host, e, side) {
+  var a = (ART.injects || {})[e.inject]; if (a && typeof a === "object") a = a[e.to && e.to !== "both" ? e.to : side || "usa"];
+  var d = document.createElement("div"); d.className = "fxcard"; d.setAttribute("role", "status");
+  d.innerHTML = (a ? '<img src="' + BASE + a + '.webp" alt="">' : "") + "<div><small>Inject</small><b>" + esc(e.name || "") + "</b><p>" + esc(e.text.replace(/^Inject for turn \d+, [^:]+: /, "")) + "</p></div>";
+  host.appendChild(d);
+  requestAnimationFrame(function () { d.classList.add("in"); });
+  return wait(2600).then(function () { d.classList.remove("in"); d.classList.add("out"); return wait(380); }).then(function () { d.remove(); });
+}
+
+/* ---------- the turn playback ---------- */
+function stop() { if (run) run.skip = true; }
+function playing() { return !!run; }
+function play(map, events, opts) {
+  opts = opts || {};
+  if (run) { run.skip = true; }
+  if (calm() || !map || !events || !events.length) { flush(); if (opts.done) opts.done(); return Promise.resolve(); }
+  var layer = layerFor(map), host = map.parentNode, st = opts.state, side = opts.side || null;
+  while (layer.firstChild) layer.removeChild(layer.firstChild);
+  var cap = host.querySelector(":scope > .fxcap") || host.appendChild(Object.assign(document.createElement("div"), {className: "fxcap"}));
+  var ctl = host.querySelector(":scope > .fxctl") || host.appendChild(Object.assign(document.createElement("div"), {className: "fxctl"}));
+  cap.style.left = map.offsetLeft + "px"; cap.style.width = map.offsetWidth + "px"; cap.style.top = (map.offsetTop + map.offsetHeight - 30) + "px";
+  ctl.style.left = (map.offsetLeft + map.offsetWidth - 8) + "px"; ctl.style.top = (map.offsetTop + 8) + "px";
+  ctl.innerHTML = '<button type="button" data-fx="fast" aria-pressed="false" title="Play faster">2x</button><button type="button" data-fx="skip">Skip</button>';
+  cap.hidden = false; ctl.hidden = false;
+  var me = run = {speed: 1, skip: false, layer: layer, cap: cap, ctl: ctl, tokens: {}};
+  ctl.onclick = function (ev) {
+    var b = ev.target.closest("[data-fx]"); if (!b) return;
+    if (b.dataset.fx === "skip") me.skip = true;
+    if (b.dataset.fx === "fast") { me.speed = me.speed === 1 ? 2.2 : 1; b.setAttribute("aria-pressed", String(me.speed > 1)); }
+  };
+
+  /* What to show: everything placed on the map, plus the few unplaced lines worth reading. */
+  var list = events.filter(function (e) {
+    if (e.k === "move") return e.from && e.at && !same(e.from, e.at);
+    if (e.k === "income" || e.k === "buy") return false;
+    if (e.k === "build" && e.quiet) return false;
+    return true;
+  });
+  var long = list.filter(function (e) { return e.k !== "move" && e.k !== "refuel"; }).length;
+  if (long > 26) me.speed = Math.min(3, long / 22);
+
+  /* Tokens for everything that moves or dies; their real chips hide until they land. */
+  var hidden = [], tok = me.tokens;
+  function need(id, e, at) {
+    if (!id || tok[id]) return;
+    var info = unitInfo(st, id, e); if (!info) return;
+    tok[id] = {g: token(layer, info, at), info: info};
+    if (info.alive) hidden.push(id);
+  }
+  list.forEach(function (e) {
+    if (e.k === "move") need(e.unit, e, e.from);
+    if ((e.k === "kill" || e.k === "lost") && e.unit) need(e.unit, e, e.at);
+    if (e.k === "arrive" && e.unit) { /* arrivals pop in when their turn comes */ }
+  });
+  setHidden(hidden);
+
+  function release(id) { var t = tok[id]; if (!t) return; if (t.g.parentNode) t.g.remove(); delete tok[id]; hidden = hidden.filter(function (h) { return h !== id; }); setHidden(hidden); }
+  function step(e) {
+    if (opts.onStep) opts.onStep(e);
+    captionSet(e.text, e.side);
+    var at = e.at, from = e.from, hitOne;
+    switch (e.k) {
+      case "shot":
+        return shoot(layer, from, at, "aa " + e.side, 420, 8).then(function () {
+          return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
+      case "sam":
+        return shoot(layer, from, at, "sam " + e.side, 480, 26).then(function () {
+          return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
+      case "strike":
+        hitOne = [];
+        for (var i = 0; i < 3; i++) hitOne.push(wait(i * 90).then(function () { return shoot(layer, from, at, "bomb " + e.side, 380, -6); }));
+        return Promise.all(hitOne).then(function () { return Promise.all([e.hit ? burst(layer, at, true, "ground") : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
+      case "launch":
+        return shoot(layer, from, at, "msl " + e.side, 700, 60).then(function () { return ring(layer, at, "warn", 20, 400); });
+      case "intercept":
+        return shoot(layer, from, at, "sam " + e.side, 420, 30).then(function () {
+          return Promise.all([e.hit ? burst(layer, at, false, "air") : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
+      case "salvo":
+        return Promise.all([e.hit ? burst(layer, at, true, "ground") : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]);
+      case "kill": {
+        var t = tok[e.unit], decoy = /decoy/.test(e.text);
+        if (t) { var g = t.g; tween(300, function (k) { g.setAttribute("opacity", String(1 - k)); }).then(function () { release(e.unit); }); }
+        var ps = [burst(layer, at, !decoy, decoy ? "fizz" : "kill")];
+        if (decoy) ps.push(floatText(layer, at, "DECOY", "gold"));
+        else if (e.vp) ps.push(floatText(layer, at, "+" + e.vp + " VP", e.side));
+        else ps.push(floatText(layer, at, "DESTROYED", e.side));
+        return Promise.all(ps);
+      }
+      case "lost": {
+        var tl = tok[e.unit];
+        if (tl) {
+          var p0 = mid(at);
+          return tween(800, function (k) { tl.g.setAttribute("transform", "translate(" + (p0[0] + Math.sin(k * 9) * 8 * (1 - k)) + " " + (p0[1] + 16 * k) + ") rotate(" + (k * 300) + ") scale(" + (1 - .7 * k) + ")"); }, EASE.inq)
+            .then(function () { release(e.unit); return Promise.all([ring(layer, at, "sea", 16, 500), floatText(layer, at, "OUT OF FUEL", "gold", 900)]); });
+        }
+        return floatText(layer, at, "OUT OF FUEL", "gold", 900);
+      }
+      case "crater": return Promise.all([burst(layer, at, true, "ground"), floatText(layer, at, "RUNWAY CRATERED", "gold", 1000)]);
+      case "repair": return Promise.all([ring(layer, at, "go", 20, 600), floatText(layer, at, "REPAIR", "go", 900)]);
+      case "drop": return chute(layer, at).then(function () { return floatText(layer, at, "GARRISON ASHORE", e.side, 900); });
+      case "build": return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, /ACE strip/.test(e.text) ? "ACE STRIP" : "BUILT", e.side, 900)]);
+      case "arrive": return Promise.all([ring(layer, at, e.side, 18, 550), floatText(layer, at, "NEW", e.side, 800)]);
+      case "refuel": {
+        var a = mid(from), b = mid(at), ln = mk("line", {"class": "boom", x1: a[0], y1: a[1], x2: b[0], y2: b[1]}, layer);
+        return wait(320).then(function () { return fade(ln, 200); });
+      }
+      case "sat": return e.area ? box(layer, e.area, "sat", 900, true) : wait(500);
+      case "cyber": return e.sector ? box(layer, areaOf(e.sector), "jam", 900) : wait(900);
+      case "vp": {
+        var where = at || placeOf(e.text);
+        if (!where) return wait(700);
+        return Promise.all([floatText(layer, where, (e.vp > 0 ? "+" : "") + e.vp + " VP", e.vp > 0 ? e.side : "loss"), e.vp > 0 ? ring(layer, where, e.side, 22, 700) : Promise.resolve()]);
+      }
+      case "inject": return injectCard(host, e, side);
+      case "upgrade": return wait(900);
+      case "end": return wait(400);
+      default: return wait(at ? 600 : 700);
+    }
+  }
+
+  var moves = list.filter(function (e) { return e.k === "move"; });
+  var rest = list.filter(function (e) { return e.k !== "move"; });
+  var chain = Promise.resolve();
+  if (moves.length) chain = chain.then(function () {
+    captionSet(moves.length === 1 ? moves[0].text : "Aircraft and units move (" + moves.length + ").", side);
+    return Promise.all(moves.map(function (e, i) {
+      return wait(Math.min(i * 40, 600)).then(function () { var t = tok[e.unit]; return t ? moveTok(t.g, e.from, e.at, 1000) : null; });
+    })).then(function () {
+      Object.keys(tok).forEach(function (id) { if (tok[id].info.alive) release(id); });
+    });
+  });
+  rest.forEach(function (e) {
+    chain = chain.then(function () { if (me.skip) return; return step(e).then(function () { return wait(e.k === "refuel" ? 60 : 160); }); });
+  });
+  function finish() {
+    if (run && run !== me) { if (opts.done) opts.done(); return; }
+    run = null;
+    setHidden([]);
+    while (layer.firstChild) layer.removeChild(layer.firstChild);
+    host.querySelectorAll(":scope > .fxcard").forEach(function (d) { d.remove(); });
+    cap.hidden = true; ctl.hidden = true;
+    flush();
+    if (opts.done) opts.done();
+  }
+  return chain.then(finish, function (err) { finish(); if (root.console) console.error(err); });
+}
+
+/* ---------- screen effects ---------- */
+var bannerT = 0;
+function banner(title, sub, kind) {
+  if (calm()) return;
+  var b = document.querySelector(".fxbanner") || document.body.appendChild(Object.assign(document.createElement("div"), {className: "fxbanner"}));
+  b.setAttribute("role", "status");
+  b.className = "fxbanner " + (kind || "");
+  b.innerHTML = "<b>" + esc(title) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "");
+  void b.offsetWidth; b.classList.add("in");
+  clearTimeout(bannerT); bannerT = setTimeout(function () { b.classList.remove("in"); }, 2300);
+}
+function stamp(map, text, side) {
+  if (calm() || !map) return;
+  var host = map.parentNode, s = document.createElement("div");
+  s.className = "fxstamp " + (side || ""); s.textContent = text;
+  s.style.left = (map.offsetLeft + map.offsetWidth / 2) + "px"; s.style.top = (map.offsetTop + map.offsetHeight / 2) + "px";
+  host.appendChild(s); setTimeout(function () { s.remove(); }, 1700);
+}
+/* The score strip: rebuilt only when it changes, the VP number counts up and the change floats off it. */
+function score(el, vp, extra) {
+  if (!el) return;
+  var doIt = function () {
+    var prev = el._vp, html = E.SIDES.map(function (s) {
+      return '<span class="sc ' + s + '"><b>' + NAME[s] + '</b> <span class="vpn" data-s="' + s + '">' + vp[s] + "</span> VP" + ((extra && extra[s]) || "") + "</span>";
+    }).join("");
+    if (html === el._html) return;
+    el._html = html; el.innerHTML = html; el._vp = {usa: vp.usa, china: vp.china};
+    if (!prev || calm()) return;
+    E.SIDES.forEach(function (s) {
+      var d = vp[s] - prev[s]; if (!d) return;
+      var n = el.querySelector('.vpn[data-s="' + s + '"]'), sc = n && n.closest(".sc"); if (!n) return;
+      var t0 = performance.now(), from = prev[s];
+      (function f(now) { var k = Math.min(1, (now - t0) / 700); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
+      sc.classList.add("bump"); setTimeout(function () { sc.classList.remove("bump"); }, 900);
+      var fl = document.createElement("i"); fl.className = "vpfloat"; fl.textContent = (d > 0 ? "+" : "") + d; sc.appendChild(fl);
+      setTimeout(function () { fl.remove(); }, 1400);
+    });
+  };
+  if (run || holding) { pendingScore = pendingScore.filter(function (f) { return f._el !== el; }); doIt._el = el; pendingScore.push(doIt); }
+  else doIt();
+}
+function gameOver(winner, vp) {
+  if (calm()) return;
+  var old = document.querySelector(".fxbanner"); if (old) old.classList.remove("in");
+  var o = document.createElement("div");
+  o.className = "fxover " + (winner || "draw"); o.setAttribute("role", "status");
+  o.innerHTML = "<div><small>Game over</small><b>" + (winner === "draw" || !winner ? "A draw" : esc(NAME[winner]) + " wins") + "</b><span>" + esc(NAME.usa) + " " + vp.usa + " · " + esc(NAME.china) + " " + vp.china + "</span></div>";
+  for (var i = 0; i < 36; i++) {
+    var p = document.createElement("i"); p.style.setProperty("--a", (i / 36 * 360) + "deg"); p.style.setProperty("--d", (120 + (i * 37) % 160) + "px"); p.style.animationDelay = ((i % 6) * 40) + "ms"; o.appendChild(p);
+  }
+  document.body.appendChild(o);
+  o.addEventListener("click", function () { o.remove(); });
+  setTimeout(function () { o.classList.add("out"); setTimeout(function () { o.remove(); }, 500); }, 3600);
+}
+
+root.SFFX = {hold: hold, play: play, stop: stop, playing: playing, banner: banner, stamp: stamp, score: score, gameOver: gameOver, calm: calm};
+})(window);

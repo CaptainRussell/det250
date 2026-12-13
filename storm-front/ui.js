@@ -76,7 +76,7 @@ function chip(u, side, ghost, picked) {
   var d = U[u.type], s = u.side || side;
   var hp = !ghost && u.hp < d.hp ? '<i class="hp">' + u.hp + "</i>" : "";
   var t = (ghost ? "Last seen turn " + u.turn + ": " : "") + NAME[s] + " " + (u.label || d.short) + (u.parked ? ", on the ramp" : "") + (d.sam ? ", " + (u.mode === "silent" ? "silent" : "active") : "");
-  return '<span class="chip ' + s + (ghost ? " ghost" : "") + (picked ? " picked" : "") + (u.parked ? " parked" : "") +
+  return '<span' + (u.id ? ' data-u="' + esc(u.id) + '"' : "") + ' class="chip ' + s + (ghost ? " ghost" : "") + (picked ? " picked" : "") + (u.parked ? " parked" : "") +
     '" title="' + esc(t) + '">' + icon(u.type, s) + esc(d.tag || d.short) + hp + (ghost ? '<i class="age">T' + u.turn + "</i>" : "") + "</span>";
 }
 function oddsLine(o, label) {
@@ -184,10 +184,11 @@ function bldTag(list) {
 /* The turn log: quiet events (moves, refuels, income) only when asked for. */
 function logHtml(events, showMoves, empty) {
   var shown = events.filter(function (e) { return showMoves || !e.quiet; });
+  var idx = function (e) { return events.indexOf(e); };
   if (!shown.length) return '<li class="none">' + esc(events.length ? "Nothing your side would notice happened. Tick Show moves, refuels and income to see the quiet events." : empty) + "</li>";
   return shown.map(function (e) {
     var cls = (e.side || "") + (e.hit === true ? " hit" : "") + (e.k === "kill" || e.k === "lost" ? " kill" : "");
-    return '<li class="' + cls + '"' + (e.at ? ' data-at="' + e.at.join(",") + '" tabindex="0"' : "") + ">" + (e.roll ? '<span class="roll">' + e.roll + "</span>" : "") + esc(e.text) + "</li>";
+    return '<li data-i="' + idx(e) + '" class="' + cls + '"' + (e.at ? ' data-at="' + e.at.join(",") + '" tabindex="0"' : "") + ">" + (e.roll ? '<span class="roll">' + e.roll + "</span>" : "") + esc(e.text) + "</li>";
   }).join("");
 }
 
@@ -235,6 +236,11 @@ function make(cfg) {
     if (v) v.ghosts.forEach(function (gh) { put(gh.x, gh.y, chip(gh, E.OTHER[sd], true)); });
     var hit = {};
     (cfg.events ? cfg.events() : []).forEach(function (ev) { if ((ev.k === "kill" || ev.k === "lost" || ev.k === "crater") && ev.at) hit[ev.at[0] + "," + ev.at[1]] = ev.k; });
+    /* Week 7 effects: what changed since the last draw (selection, newly seen cells, island holders). */
+    var fogNow = {}, mem = ui.mem || (ui.mem = {}), fogKey = (sd || "white") + ":" + g.turn;
+    var unfog = mem.fog && mem.fogSide === (sd || "white") && mem.fogKey !== fogKey ? mem.fog : null;
+    var fresh = mem.sel !== ui.sel; mem.sel = ui.sel;
+    var holdPrev = mem.hold || null; mem.hold = {};
     var html = "";
     for (var yy = 0; yy < SC.h; yy++) for (var xx = 0; xx < SC.w; xx++) {
       var k = xx + "," + yy, cls = ["cell"], b = E.baseAt(g, xx, yy), isl = E.islandAt(xx, yy), inner = "";
@@ -243,7 +249,7 @@ function make(cfg) {
       if (tile === "shallow") cls.push("shallow");
       if (isl) cls.push("island");
       if (xx % 4 === 0) cls.push("sx"); if (yy % 4 === 0) cls.push("sy");
-      if (v && !v.cells[k]) cls.push("fog");
+      if (v && !v.cells[k]) { cls.push("fog"); fogNow[k] = 1; } else if (unfog && unfog[k]) cls.push("unfog");
       if (reach[k]) cls.push("reach");
       if (pickable[k]) cls.push("pickable");
       if (ui.hl && ui.hl[0] === xx && ui.hl[1] === yy) cls.push("hl");
@@ -256,8 +262,9 @@ function make(cfg) {
         inner += '<span class="btag ' + (bv.runway === "cratered" ? "crater" : "") + '">' + (b.kind === "main" ? "MAIN" : b.name.indexOf("North") >= 0 ? "N" : "S") + "</span>";
       }
       if (isl && isl.cells[0][0] === xx && isl.cells[0][1] === yy) {
-        var hold = g.islands[isl.id].holder;
-        inner += '<span class="itag' + (hold ? " " + hold : "") + '">' + esc(isl.short || isl.name) + "</span>";
+        var hold = g.islands[isl.id].holder; mem.hold[isl.id] = hold || "";
+        var cap = holdPrev && holdPrev[isl.id] != null && holdPrev[isl.id] !== (hold || "") && hold;
+        inner += '<span class="itag' + (hold ? " " + hold : "") + (cap ? " cap" : "") + '">' + esc(isl.short || isl.name) + "</span>";
       }
       if (bat[k]) inner += bldTag(bat[k]);
       if (hit[k]) inner += '<span class="boom" title="Something was destroyed here last turn">✕</span>';
@@ -266,6 +273,8 @@ function make(cfg) {
       var tips = [groundName(xx, yy)].concat(fx[k] ? fx[k].t : []);
       html += '<button type="button" class="' + cls.join(" ") + '" data-x="' + xx + '" data-y="' + yy + '" aria-label="' + cellLabel(xx, yy, b, isl, list.length) + ", " + esc(tips.join(", ")) + '" title="' + esc(tips.join(". ")) + '">' + inner + "</button>";
     }
+    if (v) { mem.fog = fogNow; mem.fogSide = sd || "white"; mem.fogKey = fogKey; }
+    els.map.classList.toggle("fresh", fresh);
     els.map.innerHTML = terrainSvg() + html + overlay() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
   }
   function cellLabel(x, y, b, isl, n) {
@@ -274,14 +283,18 @@ function make(cfg) {
   function overlay() {
     var sd = cfg.side(); if (!sd || !O()) return "";
     var lines = "", c = CELL, mid = function (p) { return [(p[0] + .5) * c, (p[1] + .5) * c]; };
+    /* Lines and reticles that weren't there last draw get class "new" and draw in (week 7). */
+    var prev = ui.ovPrev || {}, now = {};
+    function nw(key) { now[key] = 1; return prev[key] ? "" : " new"; }
     Object.keys(O().units).forEach(function (id) {
       var u = unit(id), o = O().units[id]; if (!u || !u.alive || u.x == null) return;
       var a = mid([u.x, u.y]), e = endOf(u), b = mid(e);
-      if (o.to && (e[0] !== u.x || e[1] !== u.y)) lines += '<line class="mv" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" marker-end="url(#arr)"/>';
-      if (o.strike) { var t = mid([o.strike.x, o.strike.y]); lines += '<line class="st" x1="' + b[0] + '" y1="' + b[1] + '" x2="' + t[0] + '" y2="' + t[1] + '"/><circle class="st" cx="' + t[0] + '" cy="' + t[1] + '" r="13"/>'; }
-      if (o.fire) { var f = mid([o.fire.x, o.fire.y]); lines += '<line class="sv" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + f[0] + '" y2="' + f[1] + '"/><circle class="sv" cx="' + f[0] + '" cy="' + f[1] + '" r="15"/>'; }
-      if (o.salvo) { var s = mid([o.salvo.x, o.salvo.y]); lines += '<line class="sv" x1="' + b[0] + '" y1="' + b[1] + '" x2="' + s[0] + '" y2="' + s[1] + '"/><circle class="sv" cx="' + s[0] + '" cy="' + s[1] + '" r="15"/>'; }
+      if (o.to && (e[0] !== u.x || e[1] !== u.y)) lines += '<line pathLength="1" class="mv' + nw(id + ":mv:" + e) + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" marker-end="url(#arr)"/>';
+      if (o.strike) { var t = mid([o.strike.x, o.strike.y]); var ks = nw(id + ":st:" + o.strike.x + "," + o.strike.y + ":" + e); lines += '<line class="st' + ks + '" x1="' + b[0] + '" y1="' + b[1] + '" x2="' + t[0] + '" y2="' + t[1] + '"/><circle class="st' + ks + '" cx="' + t[0] + '" cy="' + t[1] + '" r="13"/>'; }
+      if (o.fire) { var f = mid([o.fire.x, o.fire.y]); var kf = nw(id + ":fi:" + o.fire.x + "," + o.fire.y); lines += '<line class="sv' + kf + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + f[0] + '" y2="' + f[1] + '"/><circle class="sv' + kf + '" cx="' + f[0] + '" cy="' + f[1] + '" r="15"/>'; }
+      if (o.salvo) { var s = mid([o.salvo.x, o.salvo.y]); var kv = nw(id + ":sv:" + o.salvo.x + "," + o.salvo.y + ":" + e); lines += '<line class="sv' + kv + '" x1="' + b[0] + '" y1="' + b[1] + '" x2="' + s[0] + '" y2="' + s[1] + '"/><circle class="sv' + kv + '" cx="' + s[0] + '" cy="' + s[1] + '" r="15"/>'; }
     });
+    ui.ovPrev = now;
     return '<svg class="ov" viewBox="0 0 ' + SC.w * c + " " + SC.h * c + '" aria-hidden="true"><defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f1be48"/></marker></defs>' + lines + "</svg>";
   }
   function firstTarget(x, y) {

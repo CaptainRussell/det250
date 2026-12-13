@@ -94,12 +94,13 @@ function drawTop() {
   var g = S.game;
   $("turnTxt").textContent = g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Turn " + g.turn + " of " + g.turns;
   [].forEach.call(document.querySelectorAll("#viewSeg button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === S.view)); });
-  $("score").innerHTML = E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + g.vp[s] + " VP <small>" + g.supply[s] + " supply</small></span>"; }).join("");
+  SFFX.score($("score"), g.vp, {usa: " <small>" + g.supply.usa + " supply</small>", china: " <small>" + g.supply.china + " supply</small>"});
   $("resolveBtn").disabled = g.over;
 }
 function drawLog() {
   $("logTitle").textContent = S.events.length ? "Turn " + S.events[0].turn + " results" : "Last turn";
   $("showMoves").checked = S.showMoves;
+  $("replayBtn").hidden = SFFX.calm() || !S.events.some(function (e) { return e.at; });
   $("log").innerHTML = SFUI.logHtml(S.events, S.showMoves, "Give orders on both sides, then Resolve turn. Test mode lists every event; in a real match each seat sees only what its side saw.");
 }
 function render() { document.querySelector(".layout").classList.toggle("planning", !!S.planView); ui.redraw(); drawLog(); PL.drawAar(); }
@@ -116,9 +117,24 @@ $("resolveBtn").addEventListener("click", function () {
   S.game = r.state; S.events = r.events; S.orders = {usa: blank(), china: blank()}; ui.sel = null; ui.pick = null; ui.hl = null;
   E.SIDES.forEach(function (sd) { SFPlan.checkDps(S.plans[sd], S.game, sd); });
   S.snaps.push(SFPlan.snap(S.game)); S.turnEvents.push(r.events); S.planView = false; save();
-  render();
-  document.querySelector(".logbox").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest"});
+  SFFX.hold(); render(); watch(true);
 });
+/* Week 7: the turn plays on the map. A side view plays only what that side saw; the White Cell view plays everything. */
+function litLog(i) {
+  document.querySelectorAll("#log li.on").forEach(function (li) { li.classList.remove("on"); });
+  var li = i >= 0 && document.querySelector('#log li[data-i="' + i + '"]');
+  /* scroll only the log's own box, never the page, so the map stays in view while the turn plays */
+  if (li) { li.classList.add("on"); var box = document.getElementById("log"); if (box.scrollHeight > box.clientHeight) box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2; }
+}
+function watch(fresh) {
+  var g = S.game, list = side() ? E.eventsFor(g, S.events, side()) : S.events;
+  $("map").scrollIntoView({behavior: SFFX.calm() ? "auto" : "smooth", block: "nearest"});
+  SFFX.play($("map"), list, {state: g, side: side(), onStep: function (e) { litLog(S.events.indexOf(e)); }, done: function () {
+    litLog(-1);
+    if (fresh && g.over) SFFX.gameOver(g.winner, g.vp); else if (fresh) SFFX.banner("Turn " + g.turn + " of " + g.turns, "Give orders on both sides", "gold");
+  }});
+}
+$("replayBtn").addEventListener("click", function () { watch(false); });
 var resetArmed = 0;
 $("resetBtn").addEventListener("click", function () {
   var b = this;

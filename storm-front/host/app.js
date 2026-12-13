@@ -209,7 +209,7 @@ function startTurn() {
   H.phase = "orders"; H.left = null; H.deadline = now() + H.secs * 1000;
   H.drafts = {usa: blank(), china: blank()}; H.ready = {}; H.committed = {usa: null, china: null}; H.sendback = {usa: null, china: null};
   botDraft(); if (botCommit()) return;
-  pushAll();
+  pushAll(); SFFX.banner("Turn " + H.game.turn + " of " + H.game.turns, "Orders are open", "gold");
 }
 function resolveTurn() {
   if (H.phase !== "orders") return;
@@ -228,8 +228,25 @@ function resolveTurn() {
   H.phase = H.game.over ? "over" : "replay"; H.deadline = null; H.left = null;
   H.drafts = {usa: blank(), china: blank()}; H.ready = {}; H.committed = {usa: null, china: null}; H.sendback = {usa: null, china: null};
   ui.sel = null; ui.pick = null;
-  pushAll();
+  SFFX.hold(); pushAll(); watch(H.events, true);
 }
+/* Week 7: the White Cell screen plays the turn on the map (the projector view): every event in the
+   White Cell view, or only what one side saw in that side's view. Seats play their own side on their screens. */
+function litLog(i) {
+  document.querySelectorAll("#log li.on").forEach(function (li) { li.classList.remove("on"); });
+  var li = i >= 0 && document.querySelector('#log li[data-i="' + i + '"]');
+  /* scroll only the log's own box, never the page, so the map stays in view while the turn plays */
+  if (li) { li.classList.add("on"); var box = document.getElementById("log"); if (box.scrollHeight > box.clientHeight) box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2; }
+}
+function watch(list, fresh) {
+  var g = H.game, sd = H.view === "white" ? null : H.view;
+  if (sd) list = E.eventsFor(g, list, sd);
+  SFFX.play($("map"), list, {state: g, side: sd, onStep: function (e) { litLog(H.events.indexOf(e)); }, done: function () {
+    litLog(-1);
+    if (fresh && g.over) SFFX.gameOver(g.winner, g.vp);
+  }});
+}
+$("replayBtn").addEventListener("click", function () { watch(H.events, false); });
 setInterval(function () {
   if (H.phase === "orders" && H.left == null && H.deadline && now() >= H.deadline) resolveTurn();
   drawClock();
@@ -239,14 +256,14 @@ function chatDown(sd) { return sd === "china" && H.phase === "orders" && E.activ
 function releaseInject() {
   if (H.game.over) return;
   var r = E.releaseInject(H.game); H.game = r.state; H.events = H.events.concat(r.events);
-  pushAll();
+  pushAll(); watch(r.events, false);
 }
 function endMatch() {
   var r = E.endNow(H.game); H.game = r.state; H.events = r.events;
   H.turns.push({turn: H.game.turn, orders: {}, events: r.events, ended: true});
   H.snaps.push(SFPlan.snap(H.game));
   H.phase = "over"; H.deadline = null; H.left = null;
-  pushAll();
+  pushAll(); SFFX.gameOver(H.game.winner, H.game.vp);
 }
 
 /* ---------- the console ---------- */
@@ -310,7 +327,7 @@ function drawClock() {
   var el = $("clock"); if (!el) return;
   var ms = leftMs();
   el.textContent = H.phase === "orders" || H.phase === "plan" ? (H.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (H.left != null ? " paused" : "") : H.phase === "lobby" ? "Lobby" : H.phase === "over" ? "Game over" : "Between turns";
-  el.className = "clock" + (H.phase === "orders" && ms != null && ms < 30000 ? " low" : "");
+  el.className = "clock" + (H.phase === "orders" && ms != null && ms < 30000 && H.left == null ? (ms < 10000 ? " low crit" : " low") : "");
 }
 function seatBoard() {
   return '<div class="seatboard">' + E.SIDES.map(function (s) {
@@ -402,12 +419,13 @@ function drawTop() {
   $("turnTxt").textContent = g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Turn " + g.turn + " of " + g.turns;
   $("roomTxt").textContent = "Room " + H.code;
   [].forEach.call(document.querySelectorAll("#viewSeg button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === H.view)); });
-  $("score").innerHTML = E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + g.vp[s] + " VP <small>" + g.supply[s] + " supply</small></span>"; }).join("");
+  SFFX.score($("score"), g.vp, {usa: " <small>" + g.supply.usa + " supply</small>", china: " <small>" + g.supply.china + " supply</small>"});
   drawClock();
 }
 function drawLog() {
   $("logTitle").textContent = H.events.length ? "Turn " + H.events[H.events.length - 1].turn + " results" : "Last turn";
   $("showMoves").checked = H.showMoves;
+  $("replayBtn").hidden = SFFX.calm() || !H.events.some(function (e) { return e.at; });
   $("log").innerHTML = SFUI.logHtml(H.events, H.showMoves, "Nothing has happened yet. Each seat will see only what its own side saw.");
 }
 function render() { ui.redraw(); drawLog(); drawChat(); if (H.phase === "over" || !$("aar").hidden) PL.drawAar(); }

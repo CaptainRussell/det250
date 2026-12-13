@@ -89,13 +89,14 @@ function drawTop() {
   if (!S) return;
   var g = S.game, v = E.view(g, S.side);
   $("turnTxt").textContent = g.over ? "Practice over" : "Turn " + g.turn + " of " + g.turns;
-  $("score").innerHTML = E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + g.vp[s] + " VP" + (s === S.side ? " <small>" + g.supply[s] + " supply</small>" : "") + "</span>"; }).join("");
+  var ex = {}; ex[S.side] = " <small>" + g.supply[S.side] + " supply</small>"; SFFX.score($("score"), g.vp, ex);
   $("resolveBtn").disabled = g.over;
 }
 function drawLog() {
   if (!S) return;
   $("showMoves").checked = S.showMoves;
   $("logTitle").textContent = S.events.length ? "Turn " + S.events[0].turn + ": what your side saw" : "Last turn";
+  $("replayBtn").hidden = SFFX.calm() || !S.events.some(function (e) { return e.at; });
   $("log").innerHTML = SFUI.logHtml(S.events, S.showMoves, "Give your orders, then press End turn.");
 }
 function render() { drawPick(); if (S) { ui.redraw(); drawLog(); } }
@@ -106,9 +107,24 @@ $("resolveBtn").addEventListener("click", function () {
   orders[S.side] = S.orders; orders[them] = window.SFBot ? SFBot.orders(g, them, {seed: S.botSeed || 1, style: S.botStyle || "balanced"}) : botOrders(g, them, (g.turn * 7919 + 17) % 2147483647 || 1);
   var r = E.resolve(g, orders);
   S.game = r.state; S.events = E.eventsFor(r.state, r.events, S.side); S.orders = blank(); ui.sel = null; ui.pick = null; ui.hl = null;
-  save(); render();
-  document.querySelector(".logbox").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest"});
+  save(); SFFX.hold(); render(); watch(true);
 });
+/* Week 7: the turn plays on the map, then a banner opens the next one. */
+function litLog(i) {
+  document.querySelectorAll("#log li.on").forEach(function (li) { li.classList.remove("on"); });
+  var li = i >= 0 && document.querySelector('#log li[data-i="' + i + '"]');
+  /* scroll only the log's own box, never the page, so the map stays in view while the turn plays */
+  if (li) { li.classList.add("on"); var box = document.getElementById("log"); if (box.scrollHeight > box.clientHeight) box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2; }
+}
+function watch(fresh) {
+  var g = S.game;
+  $("map").scrollIntoView({behavior: SFFX.calm() ? "auto" : "smooth", block: "nearest"});
+  SFFX.play($("map"), S.events, {state: g, side: S.side, onStep: function (e) { litLog(S.events.indexOf(e)); }, done: function () {
+    litLog(-1);
+    if (fresh && g.over) SFFX.gameOver(g.winner, g.vp); else if (fresh) SFFX.banner("Turn " + g.turn + " of " + g.turns, "Your orders", S.side);
+  }});
+}
+$("replayBtn").addEventListener("click", function () { watch(false); });
 var resetArmed = 0;
 $("resetBtn").addEventListener("click", function () {
   var b = this;
