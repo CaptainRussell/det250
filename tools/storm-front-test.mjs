@@ -416,29 +416,52 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const p = P.blank();
   ok(P.applyPatch(p, ["A2"], "lobby", "intel.likely", "x"), "A2 writes the intel estimate");
   ok(!P.applyPatch(p, ["A3"], "lobby", "intel.likely", "y"), "A3 can't write the intel estimate");
-  ok(P.applyPatch(p, ["JFACC"], "plan", "opord.mission", "m"), "JFACC writes any plan field");
-  ok(!P.applyPatch(p, ["JFACC"], "orders", "opord.mission", "late"), "the plan locks once play starts");
-  ok(P.applyPatch(p, ["A4/A7"], "plan", "opord.task.A4/A7", "buy depots") && p.opord.task["A4/A7"] === "buy depots", "a seat writes its own task line");
-  ok(!P.applyPatch(p, ["A6"], "plan", "opord.task.A4/A7", "no"), "a seat can't write another seat's task line");
-  P.applyPatch(p, ["A3"], "plan", "coas.0.arrows", [[1, 1, 5, 5], [1, 1, 1, 1], [20, 1, 2, 2], [3, 3, 4, 4]]);
-  ok(p.coas[0].arrows.length === 2, "COA arrows outside the map or of zero length are dropped");
-  ok(P.applyPatch(p, ["JFACC"], "plan", "opord.mission", "x".repeat(900)) && p.opord.mission.length === 240, "text is cut to its limit");
-  P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0);
-  P.applyPatch(p, ["JFACC"], "plan", "dps.0.trig", {k: "island-lost", id: "center"});
-  P.applyPatch(p, ["JFACC"], "plan", "dps.1.trig", {k: "behind", n: 3});
-  ok(!P.applyPatch(p, ["JFACC"], "plan", "dps.0.trig.k", "roe"), "a trigger is set whole, not part by part");
+  ok(P.applyPatch(p, ["JFACC"], "plan", "intel.dangerous", "m"), "JFACC writes any plan field");
+  ok(!P.applyPatch(p, ["A3"], "plan", "pick.coa", "air"), "only the JFACC picks the COA");
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", "sector-b2"), "the COA must be one of the three briefed");
+  ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", "seize") && P.activeCoa(p) === "seize", "the JFACC picks a COA");
+  ok(!P.applyPatch(p, ["JFACC"], "orders", "pick.coa", "air"), "the plan locks once play starts");
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "opord.mission", "m"), "the OPORD is gone");
+  ok(P.applyPatch(p, ["JFACC"], "plan", "intel.likely", "x".repeat(900)) && p.intel.likely.length === 240, "text is cut to its limit");
+  const old = {intel: {likely: "a", dangerous: "b"}, coas: [], pick: {coa: 0, why: ""}, opord: {}, dps: []};
+  P.fix(old);
+  ok(old.pick.coa === null && !old.opord && old.intel.likely === "a" && old.aar, "an old plan becomes the new shape");
   const g = E.newGame({seed: 7});
-  ok(P.checkDps(p, g, "usa").length === 0, "no decision point fires at the start");
   g.islands.center.holder = "china";
-  ok(JSON.stringify(P.checkDps(p, g, "usa")) === "[0]" && p.dps[0].fired === 1, "the island trigger fires when the enemy holds it");
-  ok(P.checkDps(p, g, "usa").length === 0, "a decision point fires only once");
-  ok(!P.applyPatch(p, ["A3"], "orders", "dps.0.resp", "switch"), "only the JFACC answers a decision point");
-  ok(P.applyPatch(p, ["JFACC"], "orders", "dps.0.resp", "switch") && P.activeCoa(p) === 1, "switching makes the other COA the active one");
-  ok(!P.applyPatch(p, ["JFACC"], "orders", "dps.1.resp", "switch"), "an unfired decision point can't be answered");
   ok(P.applyPatch(p, ["A6"], "over", "aar.comms.good", "chat worked") && !P.applyPatch(p, ["A6"], "orders", "aar.comms.good", "x"), "debrief notes only after the match");
   const sn = P.snap(g);
   ok(sn.see.usa.length === 192 && sn.u.length > 20 && sn.isl[1] === "china", "a snapshot keeps positions, what each side saw and the islands");
   ok(JSON.stringify(sn).length < 4000, "a snapshot stays small enough to send to every seat");
+}
+
+// COAs (13 Dec 2026): three per side, a small edge for the whole match, a little different per side
+{
+  ok(E.COAS.usa.length === 3 && E.COAS.china.length === 3, "three COAs per side");
+  ok(E.COAS.usa.map(c => c.k).join() === E.COAS.china.map(c => c.k).join(), "both sides use the same three COA keys");
+  ok(E.COAS.usa.every((c, i) => JSON.stringify(c.fx) !== JSON.stringify(E.COAS.china[i].fx)), "each COA works a little differently for each side");
+  const g = E.newGame({seed: 11});
+  ok(!E.setCoa(g, "usa", "nope") && E.setCoa(g, "usa", "air") && g.coa.usa === "air", "setCoa takes only a briefed COA");
+  const us = g.units.find(u => u.side === "usa" && u.type === "f22"), cn = g.units.find(u => u.side === "china" && u.type === "j20");
+  const base = E.odds(E.newGame({seed: 11}), us, cn, "aa", {}).net;
+  ok(E.odds(g, us, cn, "aa", {}).net === base + 1, "USA Air Dominance First: +1 air-to-air");
+  ok(E.odds(g, us, cn, "sam", {}).parts.every(p => !/COA/.test(p[0])), "it doesn't touch other shots");
+  E.setCoa(g, "china", "air");
+  const hq = g.units.find(u => u.side === "china" && u.type === "hq9");
+  ok(E.odds(g, hq, us, "sam", {}).parts.some(p => /Counter-Air/.test(p[0])) && E.odds(g, cn, us, "aa", {}).parts.every(p => !/COA/.test(p[0])), "China Counter-Air Umbrella: +1 SAM, not air-to-air");
+  E.setCoa(g, "china", "seize"); E.setCoa(g, "usa", "strike");
+  ok(E.garrisonCost(g, "china") === 1 && E.garrisonCost(g, "usa") === 2, "Island Fortress: garrisons cost 1 less");
+  const gar = {type: "garrison", side: "china", x: 5, y: 5};
+  const so = E.odds(g, us, gar, "strike", {});
+  ok(so.parts.some(p => /Long-Range Strike/.test(p[0]) && p[1] === 1) && so.parts.some(p => /Island Fortress/.test(p[0]) && p[1] === -1), "US Long-Range Strike +1, against China's dug-in garrison -1");
+  E.setCoa(g, "usa", "seize"); g.islands.center.holder = "usa";
+  const inc = E.incomeFor(g, "usa"); E.setCoa(g, "usa", null);
+  ok(inc.total === E.incomeFor(g, "usa").total + 1, "Island Hop: +1 supply per held island");
+  E.setCoa(g, "china", "strike");
+  ok(E.odds(g, cn, {type: "garrison", x: 9, y: 5}, "salvo", {missile: "DF-26 missile"}).parts.some(p => /Missile Barrage/.test(p[0])), "China Missile Barrage: +1 to missiles");
+  const v = E.view(g, "usa");
+  ok(v.coa === null && E.view(g, "china").coa === "strike", "each side sees only its own COA");
+  const r = E.resolve(g, {usa: {units: {}}, china: {units: {}}}).state;
+  ok(r.coa.china === "strike", "the COA holds turn to turn");
 }
 
 // Week 5: ground types and a map that is not mirrored

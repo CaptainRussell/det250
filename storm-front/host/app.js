@@ -198,6 +198,12 @@ function botCommit() {
 /* ---------- turns ---------- */
 function startTurn() {
   if (H.game.over) return;
+  /* Turn 1 locks the plans and hands each JFACC's COA to the engine (a test player JFACC picks one by its style). */
+  if (H.game.turn === 1) E.SIDES.forEach(function (s) {
+    var k = SFPlan.activeCoa(SFPlan.fix(H.plans[s]));
+    if (k == null && isTP(s + ":JFACC")) k = SFBot.pickCoa((H.tpStyle && H.tpStyle[s]) || "balanced");
+    E.setCoa(H.game, s, k);
+  });
   H.phase = "orders"; H.left = null; H.deadline = now() + H.secs * 1000;
   H.drafts = {usa: blank(), china: blank()}; H.ready = {}; H.committed = {usa: null, china: null}; H.sendback = {usa: null, china: null};
   botDraft(); if (botCommit()) return;
@@ -297,13 +303,13 @@ PL.st.show = true;
 function planCard() {
   var h = '<section class="card"><h3>' + (H.phase === "lobby" || H.phase === "plan" ? "Planning" : "Plans") + "</h3>";
   h += E.SIDES.map(function (s) {
-    var p = H.plans[s], a = SFPlan.activeCoa(p);
+    var p = SFPlan.fix(H.plans[s]);
     var tags = H.phase === "lobby" || H.phase === "plan" ? SFPlan.progress(p).map(function (q) { return '<span class="tag' + (q.done ? " go" : "") + '">' + (q.done ? "✓ " : "") + esc(q.label) + "</span>"; }).join("")
-      : "<small>" + (a == null ? "No COA picked" : esc(SFPlan.coaName(p, a))) + "</small>" + p.dps.map(function (d, i) { return d.fired != null ? '<br><small>DP ' + (i + 1) + " fired turn " + d.fired + ": " + esc(SFPlan.trigText(d.trig)) + (d.resp ? " (JFACC " + (d.resp === "switch" ? "switched" : "stayed") + ")" : "") + "</small>" : ""; }).join("");
-    return '<div class="brow"><span><span class="dot ' + s + '"></span><b>' + NAME[s] + '</b><div class="pprog">' + tags + '</div></span><button type="button" class="btn sm" data-act="opord" data-side="' + s + '">Show OPORD</button></div>';
+      : "<small>" + esc(SFPlan.coaName(p, s)) + "</small>";
+    return '<div class="brow"><span><span class="dot ' + s + '"></span><b>' + NAME[s] + '</b><div class="pprog">' + tags + '</div></span><button type="button" class="btn sm" data-act="opord" data-side="' + s + '">Show the plan</button></div>';
   }).join("");
   if (H.phase === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + '</select></label><div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button></div><p class="note">Seats can plan as soon as they join. Starting planning runs the clock on every screen; it never stops planning by itself.</p>';
-  if (H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div><p class="note">When both staffs have briefed (Show OPORD puts one on the projector), start turn 1 below. The plans lock then.</p>';
+  if (H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div><p class="note">When both JFACCs have picked a COA (Show the plan puts one on the projector), start turn 1 below. The plans lock then, and each COA takes effect.</p>';
   if (H.phase === "lobby" || H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="tourall">Everyone take the guided turn</button>' + (H.tourCall ? "<small>Sent " + new Date(H.tourCall).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + "</small>" : "") + '</div><p class="note">Opens a practice turn on every seat, each as its own side, in a sandbox: it never touches this match, and turn 1 closes it.</p>';
   return h + "</section>";
 }
@@ -383,7 +389,7 @@ function onPanel(act, t) {
   if (act === "tourall") { H.tourCall = Date.now(); return pushAll(); }
   if (act === "plansecs") { H.planSecs = +t.value; save(); return; }
   if (act === "more5") { if (H.left != null) H.left += 300000; else H.deadline += 300000; return pushAll(); }
-  if (act === "opord") return PL.showDoc(SFPlan.opordDoc(H.plans[t.dataset.side], t.dataset.side));
+  if (act === "opord") return PL.showDoc(SFPlan.briefDoc(H.plans[t.dataset.side], t.dataset.side));
   if (act && act.indexOf("p-") === 0) return PL.act(act, t);
   if (act === "resolve") return resolveTurn();
   if (act === "pause") { if (H.left != null) { H.deadline = now() + H.left; H.left = null; } else { H.left = leftMs(); } return pushAll(); }

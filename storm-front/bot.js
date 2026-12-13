@@ -10,6 +10,8 @@
 var E = root.SFEngine || (typeof require === "function" ? require("./engine.js") : null);
 var U = E.UNITS, SC = E.SCENARIO;
 
+/* The computer staff's COA (Captain Russell, 13 Dec 2026): it follows its style. */
+function pickCoa(style) { return style === "aggressive" ? "strike" : style === "defensive" ? "air" : "seize"; }
 function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}; }
 function rng(seed) { var r = (Math.abs(seed | 0) % 2147483646) + 1; return function () { r = (r * 16807) % 2147483647; return r / 2147483647; }; }
 
@@ -75,12 +77,12 @@ function orders(game, side, opts) {
     var target = open.filter(function (i) { return !theirGar(i); })[0];   /* troops can't land where enemy troops are */
     /* US trait: with nothing to land, set up an ACE strip on a held island so fighters can work from it */
     var aceAt = side === "usa" && isl.filter(function (i) { return held(i) && !E.buildings(game, side, "ace", "isl:" + i.id).length; })[0];
-    if ((!target || supply - spent < U.garrison.cost) && aceAt && supply - spent >= E.BUILDINGS.ace.cost) {
+    if ((!target || supply - spent < E.garrisonCost(st, side)) && aceAt && supply - spent >= E.BUILDINGS.ace.cost) {
       var flat = cellsFor(u).filter(function (p) { var ii = E.islandAt(p[0], p[1]); return ii === aceAt && E.landingOk(p[0], p[1]); });
       if (flat.length) { o.units[u.id] = {to: flat[0], ace: true}; if (ok(function () {})) { spent += E.BUILDINGS.ace.cost; return; } delete o.units[u.id]; }
       else { setMove(u, best(u, function (p) { return -nearCell(aceAt, p) - (samThreat(p[0], p[1]) ? 4 : 0); })); return; }
     }
-    if (!target || supply - spent < U.garrison.cost) {      /* nothing to carry: go home and park */
+    if (!target || supply - spent < E.garrisonCost(st, side)) {      /* nothing to carry: go home and park */
       var home = fieldsOf(side).slice().sort(function (a, b) { return E.dist(u.x, u.y, a.x, a.y) - E.dist(u.x, u.y, b.x, b.y); })[0];
       if (!E.baseAt(st, u.x, u.y)) setMove(u, best(u, function (p) { return -d2(p, [home.x, home.y]) - (samThreat(p[0], p[1]) ? 5 : 0); }));
       return;
@@ -89,7 +91,7 @@ function orders(game, side, opts) {
     var reach = cellsFor(u).filter(function (p) { return beach.some(function (c) { return c[0] === p[0] && c[1] === p[1]; }); });
     if (reach.length) {
       var p = reach[0]; o.units[u.id] = {to: p, drop: true};
-      if (!ok(function () {})) { delete o.units[u.id].drop; } else { lifting[target.id] = true; spent += U.garrison.cost; }
+      if (!ok(function () {})) { delete o.units[u.id].drop; } else { lifting[target.id] = true; spent += E.garrisonCost(st, side); }
     } else setMove(u, best(u, function (p) { return -nearCell(target, p) - (samThreat(p[0], p[1]) ? 4 : 0); }));
   });
 
@@ -170,7 +172,7 @@ function orders(game, side, opts) {
   var bid = 0, cat = E.catalog(game, side);
   function tryBuy(item, at, extra) {
     var c = cat.filter(function (q) { return q.item === item; })[0]; if (!c) return false;
-    var reserve = wanted.length && !Object.keys(lifting).length ? U.garrison.cost : 0;
+    var reserve = wanted.length && !Object.keys(lifting).length ? E.garrisonCost(st, side) : 0;
     if (supply - spent - c.cost < reserve) return false;
     var e = {id: "bot" + game.turn + "-" + (bid++), item: item}; if (at) e.at = at; if (extra) e.unit = extra;
     var t = JSON.parse(JSON.stringify(o)); t.buy = o.buy.concat([e]); if (c.approve) t.approve[e.id] = true;
@@ -186,6 +188,6 @@ function orders(game, side, opts) {
   return o;
 }
 
-root.SFBot = {orders: orders, STYLES: ["balanced", "aggressive", "defensive"]};
+root.SFBot = {orders: orders, pickCoa: pickCoa, STYLES: ["balanced", "aggressive", "defensive"]};
 if (typeof module !== "undefined" && module.exports) module.exports = root.SFBot;
 })(typeof window !== "undefined" ? window : globalThis);

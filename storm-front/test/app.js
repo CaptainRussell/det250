@@ -13,6 +13,7 @@ function fresh() { var g = E.newGame({seed: Math.floor(Math.random() * 1e9)}); r
 /* Week 4: both plans, the debrief snapshots and each turn's events; the Plan switch shows a side's planning screens. */
 function upgrade(s) {
   if (!s.plans) s.plans = {usa: SFPlan.blank(), china: SFPlan.blank()};
+  SFPlan.fix(s.plans.usa); SFPlan.fix(s.plans.china);
   if (!s.snaps) s.snaps = [SFPlan.snap(s.game)];
   if (!s.turnEvents) s.turnEvents = [null];
   return s;
@@ -41,11 +42,11 @@ var ui = SFUI.make({
     if (!sd) return whiteHtml();
     return headHtml(sd) + (g.over ? '<p class="note">The game is over; the after action review is under the map. Reset Everything starts a new one.</p>' : "") + (phase() === "orders" ? PL.card() : "");
   },
-  panelOnly: function () { var sd = side(); return sd && S.planView && phase() !== "over" ? headHtml(sd) + (phase() === "plan" ? PL.panel() : SFPlan.opordDoc(S.plans[sd], sd)) : null; },
+  panelOnly: function () { var sd = side(); return sd && S.planView && phase() !== "over" ? headHtml(sd) + (phase() === "plan" ? PL.panel() : SFPlan.briefDoc(S.plans[sd], sd)) : null; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
   overlayExtra: function (c) { return PL.overlay(c); },
   onPanel: function (act, t) {
-    if (act === "planview") { S.planView = t.dataset.val === "plan"; PL.st.draw = null; save(); return render(); }
+    if (act === "planview") { S.planView = t.dataset.val === "plan"; save(); return render(); }
     if (act && act.indexOf("p-") === 0) { PL.act(act, t); save(); return; }
     if (act === "roe") { S.game.roe.homeStrikes = t.checked; save(); ui.redraw(); }
     if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); render(); }
@@ -56,14 +57,15 @@ var ui = SFUI.make({
 function headHtml(sd) {
   return '<div class="phrow"><h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + (S.planView ? " plan" : " orders, turn " + S.game.turn) + '</h2><div class="seg sm">' +
     [["orders", "Orders"], ["plan", "Plan"]].map(function (q) { return '<button type="button" data-act="planview" data-val="' + q[0] + '" aria-pressed="' + (q[0] === "plan" ? !!S.planView : !S.planView) + '">' + q[1] + "</button>"; }).join("") + "</div>" + SFGuide.button([], sd, "Guide") + "</div>" +
-    (S.planView && phase() !== "plan" ? '<p class="note">The plans lock once turn 1 resolves. Decision points show on the Orders side.</p>' : "");
+    (S.planView && phase() !== "plan" ? '<p class="note">The plans lock once turn 1 resolves. The picked COA shows on the Orders side.</p>' : "");
 }
 var PL = SFPlan.screen({
   plan: function (sd) { return S.plans[sd]; },
   seats: function () { return ALL_SEATS; },
   phase: phase,
   side: side,
-  send: function () { save(); },
+  /* the COA takes effect at once in test mode, so its odds show on the map before turn 1 */
+  send: function (sd, path, v) { if (path === "pick.coa") E.setCoa(S.game, sd, v); save(); },
   redraw: function () { ui.redraw(); },
   aarEl: $("aar"),
   aarData: function (turn) {

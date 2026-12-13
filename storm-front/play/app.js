@@ -90,7 +90,7 @@ function effects(was) {
   var after = function () {
     if (S.phase === "over" && was.phase !== "over") return SFFX.gameOver(S.winner, S.view.vp);
     if (S.phase === "orders" && (was.phase !== "orders" || was.turn !== S.turn)) SFFX.banner("Turn " + S.turn + " of " + S.turns, "Orders are open", S.side);
-    if (S.phase === "plan" && was.phase !== "plan") SFFX.banner("Planning time", "Intel estimate, two COAs, the OPORD", "gold");
+    if (S.phase === "plan" && was.phase !== "plan") SFFX.banner("Planning time", "Intel estimate and the COA brief", "gold");
   };
   if (newTurn) replay(after); else after();
 }
@@ -187,7 +187,7 @@ function tourCheck() {
    on the game screen); no part: all of it (lobby, planning, game over). */
 function staffHtml(part) {
   var sd = S.side, h = '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " staff, turn " + S.turn + "</h2>";
-  if (S.phase === "lobby" || S.phase === "plan") h += '<p class="banner ok">' + (S.phase === "plan" ? "Planning time. " : "Waiting for the White Cell. ") + "Build the plan with your staff: intel estimate, two COAs, the JFACC's pick, the OPORD and decision points. Turn 1 starts when the White Cell says so.</p>";
+  if (S.phase === "lobby" || S.phase === "plan") h += '<p class="banner ok">' + (S.phase === "plan" ? "Planning time. " : "Waiting for the White Cell. ") + "Plan with your staff: the A2's intel estimate, then brief the three COAs to the JFACC, who picks one. Turn 1 starts when the White Cell says so.</p>";
   if (S.phase === "over") h += '<p class="note">The after action review is under the map.</p>';
   if (S.phase === "replay") h += '<p class="banner ok">Turn ' + S.lastTurn + " is over. Read what your side saw under the map; the White Cell starts the next turn.</p>";
   if (S.phase === "over") h += '<p class="banner ok">Game over: ' + esc(S.winner === "draw" ? "a draw" : NAME[S.winner] + " wins") + ", " + S.view.vp.usa + " to " + S.view.vp.china + ".</p>";

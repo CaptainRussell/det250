@@ -251,7 +251,6 @@ button,input,select{font:inherit;color:inherit}
 .lg.land{background:#3d5b3d} .lg.island{background:#56784a}
 
 /* Week 4: planning, decision points and the debrief (plan.js). COA A cyan, COA B violet (gold and green keep their Storm HQ meanings). */
-:root{--coa0:#22d3ee;--coa1:#c084fc}
 .pprog{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}
 .ptabs{display:flex;margin:8px 0 4px}
 .ptabs button{flex:1}
@@ -261,32 +260,11 @@ button,input,select{font:inherit;color:inherit}
 .pf input,.pf textarea{font-weight:500}
 .pf [readonly]{opacity:.62;cursor:not-allowed}
 .pf select{padding:6px 8px;border-radius:9px;border:1px solid var(--d250-line-strong);background:var(--d250-page);font-weight:600}
-.coabox,.dpbox{margin-top:10px;padding:10px;border:1px solid var(--d250-line);border-radius:12px;background:var(--d250-surface-2)}
-.coabox.coa0{border-left:4px solid var(--coa0)} .coabox.coa1{border-left:4px solid var(--coa1)}
-.coabox .ph,.dpbox .ph{display:flex;align-items:center;gap:6px;margin:0;font-weight:800}
-.coadot{width:12px;height:12px;border-radius:3px;background:var(--coa0)} .coadot.coa1{background:var(--coa1)}
-.coabox .row{flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
-.btn.on{background:var(--d250-pick);color:var(--d250-on-pick);border-color:var(--d250-pick)}
-.para{margin:14px 0 2px;font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:var(--d250-gold)}
-.auto{margin:4px 0 0;font-size:12.5px;color:var(--d250-soft);background:var(--d250-surface-2);border-radius:9px;padding:8px 10px}
-.phrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
-.dpflag{margin-top:8px;padding:9px 10px;border-radius:10px;border:1px solid var(--d250-pick);background:rgba(241,190,72,.08)}
-.dpflag.done{border-color:var(--d250-line-strong);background:transparent}
-.dpflag p{margin:0 0 6px}
 .opord{font-size:14px;line-height:1.5}
 .opord .kick{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
 .opord h4{margin:12px 0 2px;font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:var(--d250-gold)}
 .opord p{margin:3px 0} .opord ul{margin:4px 0;padding-left:20px}
 .opord .blank{color:var(--d250-soft);font-style:italic}
-.coaov path.coa{fill:none;stroke-width:4;stroke-linecap:round;opacity:.95}
-.coaov path.coa0{stroke:var(--coa0)} .coaov path.coa1{stroke:var(--coa1)}
-.coaov .coahead.coa0{fill:var(--coa0)} .coaov .coahead.coa1{fill:var(--coa1)}
-.coaov .obj circle{fill:none;stroke-width:3;stroke-dasharray:5 3}
-.coaov .obj.coa0 circle{stroke:var(--coa0)} .coaov .obj.coa1 circle{stroke:var(--coa1)}
-.coaov .obj text{font:800 10px system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:3px}
-.coaov .coalbl{font:900 15px system-ui,sans-serif;paint-order:stroke;stroke:#05080f;stroke-width:4px}
-.coaov .coalbl.coa0{fill:var(--coa0)} .coaov .coalbl.coa1{fill:var(--coa1)}
-.coaov .coastart{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:4 3}
 .sfdoc{max-width:min(860px,94vw);width:100%;border:1px solid var(--d250-line-strong);border-radius:16px;background:var(--d250-surface);color:var(--d250-ink);padding:0}
 .sfdoc::backdrop{background:rgba(0,0,0,.7)}
 .sfdoc-in{padding:22px 26px;font-size:16px}
@@ -309,10 +287,6 @@ button,input,select{font:inherit;color:inherit}
 .mov .mu{stroke:#05080f;stroke-width:.8} .mov .mu.usa{fill:var(--usa)} .mov .mu.china{fill:var(--china)}
 .mov .mu.ghost{fill:none;stroke-dasharray:1.4 1;stroke-width:1} .mov .mu.ghost.usa{stroke:var(--usa)} .mov .mu.ghost.china{stroke:var(--china)}
 .mov .trk{fill:none;stroke-width:1.1;opacity:.75;stroke-linejoin:round} .mov .trk.usa{stroke:var(--usa)} .mov .trk.china{stroke:var(--china)}
-.mov path.coa{stroke-width:2.2} .mov .coalbl{font-size:8px;stroke-width:2px} .mov .obj circle{stroke-width:1.5} .mov .obj text{font-size:4px;stroke-width:1px}
-.mov path.coa0{fill:none;stroke:var(--coa0)} .mov path.coa1{fill:none;stroke:var(--coa1)} .mov .coahead.coa0{fill:var(--coa0)} .mov .coahead.coa1{fill:var(--coa1)}
-.mov .coalbl.coa0{fill:var(--coa0)} .mov .coalbl.coa1{fill:var(--coa1)} .mov .coalbl{paint-order:stroke;stroke:#05080f;font-weight:900}
-.mov .obj.coa0 circle{fill:none;stroke:var(--coa0)} .mov .obj.coa1 circle{fill:none;stroke:var(--coa1)} .mov .obj text{fill:#fff}
 .vpchart{width:100%;height:auto;max-height:230px;display:block}
 .vpchart .grid{stroke:var(--d250-line);stroke-width:1} .vpchart .ax{font-size:12px;fill:var(--d250-soft)}
 .vpchart .vpl{fill:none;stroke-width:2.5;stroke-linejoin:round} .vpchart .vpl.usa{stroke:var(--usa)} .vpchart .vpl.china{stroke:var(--china)}
@@ -741,3 +715,43 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
 .ftiles .tile .tn{font-size:12px}
 .ftiles .tile:disabled{cursor:default;opacity:.75}
 .ftiles .tile.on .tc{background:var(--d250-pick);color:var(--d250-on-pick)}
+
+/* COA brief (13 Dec 2026, Captain Russell: three COAs briefed to the JFACC as cards that pop out) */
+.coahead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.coahead .ph{margin:0;font-weight:800}
+.coacards{display:grid;gap:10px;margin:8px 0 12px}
+.coacards.mini{grid-template-columns:1fr}
+.coacard{display:flex;flex-direction:column;border:1px solid var(--d250-line);border-radius:14px;background:var(--d250-surface-2);overflow:hidden}
+.coacard.usa{--sc:var(--usa)} .coacard.china{--sc:var(--china)}
+.coacard.picked{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick) inset}
+.coapic{position:relative;aspect-ratio:16/7;background:#0b0f18;border-bottom:3px solid var(--sc)}
+.coapic img{width:100%;height:100%;object-fit:cover;display:block}
+.coanum{position:absolute;left:8px;top:8px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font-weight:800;font-size:12px;letter-spacing:.04em}
+.coapic .tag{position:absolute;right:8px;top:8px}
+.coabody{display:flex;flex-direction:column;gap:6px;padding:10px 12px 12px;flex:1}
+.coabody h4{margin:0;font-size:16px}
+.coabody p{margin:0;line-height:1.45}
+.coafx{padding:6px 8px;border-radius:8px;background:rgba(241,190,72,.1);border:1px solid rgba(241,190,72,.35)}
+.coarisk{color:var(--d250-soft);font-size:.92em}
+.coabody .btn{margin-top:auto;align-self:flex-start}
+.coacards.mini .coacard{flex-direction:row}
+.coacards.mini .coapic{aspect-ratio:auto;width:96px;flex:none;border-bottom:0;border-right:3px solid var(--sc)}
+.coacards.mini .coabody{padding:8px 10px;gap:4px}
+.coacards.mini .coabody h4{font-size:14px}
+.coacards.mini .coafx{font-size:13px;padding:4px 6px}
+.coacards.mini .coanum{font-size:10px;left:4px;top:4px;padding:1px 6px}
+.coacards.mini .coapic .tag{display:none}
+.coaplay h3{margin-bottom:4px}
+.sfdoc.coabrief{max-width:min(1180px,96vw)}
+.coabrief-in h2{margin:2px 0 4px;font-size:24px}
+.coabrief-in .kick{display:flex;align-items:center;gap:6px;margin:0;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.coabrief .coacards{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+.coabrief .coacards.one{grid-template-columns:minmax(0,520px);justify-content:center}
+.coabrief .coacard{animation:coapop .55s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i) * .18s + .1s)}
+.coabrief.still .coacard,.coabrief .coacards.one .coacard{animation-delay:0s}
+.coabrief.still .coacard{animation:none}
+@keyframes coapop{from{opacity:0;transform:translateY(40px) scale(.7) rotate(-2deg)}to{opacity:1;transform:none}}
+@media (max-width:760px){.coabrief .coacards{grid-template-columns:1fr}.coabrief .coapic{aspect-ratio:16/6}.sfdoc-in{padding:16px}}
+@media (prefers-reduced-motion:reduce){.coabrief .coacard{animation:none}}
+.mission{margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--d250-line-strong);border-left:5px solid var(--sd,var(--usa));background:var(--d250-surface-2)} .mission.usa{--sd:var(--usa)} .mission.china{--sd:var(--china)}
+.mission b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-gold)} .mission p{margin:3px 0 0;line-height:1.45}
