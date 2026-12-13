@@ -45,11 +45,11 @@ var APPROVE = SF.APPROVE != null ? SF.APPROVE : 6;   /* 0 = the JFACC approves e
 /* The JFACC's main effort (Captain Russell, 13 Dec 2026: an area of the fight, not a map sector): one focus a
    turn, each a boost for that day only. A cyber attack on comms cuts it (not for the US: mission command). */
 var FOCUS = [
-  {k: "air", name: "Air superiority", text: "+1 to your air-to-air shots, SAM shots and missile intercepts.", art: "f22"},
-  {k: "strike", name: "Strike", text: "+1 to your strikes, cruise missiles and DF-26 shots.", art: "b2"},
-  {k: "isr", name: "Intelligence", text: "Every one of your sensors sees 1 cell farther.", art: "e3"},
-  {k: "logistics", name: "Logistics", text: "+2 supply at the end of the day.", art: "b-depot"},
-  {k: "protect", name: "Force protection", text: "Enemy strikes and missiles against your units, bases and buildings are at -1.", art: "patriot"}
+  {k: "air", name: "Air superiority", text: "+1 to your air-to-air shots, SAM shots and missile intercepts."},
+  {k: "strike", name: "Strike", text: "+1 to your strikes, cruise missiles and DF-26 shots."},
+  {k: "isr", name: "Intelligence", text: "Every one of your sensors sees 1 cell farther."},
+  {k: "logistics", name: "Logistics", text: "+2 supply at the end of the day."},
+  {k: "protect", name: "Force protection", text: "Enemy strikes and missiles against your units, bases and buildings are at -1."}
 ];
 var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
 /* The staff's course of action (Captain Russell, 13 Dec 2026: no OPORD; three COAs briefed to the JFACC, who picks one
@@ -60,25 +60,25 @@ var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
 var COAS = {
   usa: [
     {k: "air", name: "Air Dominance First", art: "f22", grant: ["f22"],
-      tactic: "Sweep the sky first. F-22s and F-35s hunt the enemy's fighters and radar planes, then the bombers and airlift follow under a clear sky.",
-      effect: "One extra F-22 Raptor at your Main Base on day 1.", risk: "The islands wait while the fighters work; China can land garrisons early."},
+      tactic: "Win the air first. An extra F-22, your best dogfighter and the hardest jet to see, gives you a second Raptor to hunt Chinese fighters and keep the sky over the islands clear.",
+      effect: "One extra F-22 Raptor.", risk: "The F-22 only flies 4 cells from a base before it needs a tanker, and it can't take an island by itself."},
     {k: "seize", name: "Island Hop", art: "c17", grant: ["c17"],
-      tactic: "Move fast and spread out. C-17s put garrisons on the islands early, ACE strips follow, and every held island feeds the next hop.",
-      effect: "One extra C-17 Globemaster III at your Main Base on day 1.", risk: "Garrisons land before the sky is clear, so the airlifters fly exposed."},
+      tactic: "Grab the islands early. An extra C-17 means two garrisons can land on the same day, and every island you hold earns supply and gives your jets a place to land.",
+      effect: "One extra C-17 Globemaster III.", risk: "The C-17 has no weapons. If the sky isn't clear, it needs fighters with it or it can be shot down on the way in."},
     {k: "strike", name: "Long-Range Strike", art: "b2", grant: ["b2"],
-      tactic: "Hit the enemy where it lives. Stealth bombers and fighters strike airfields, SAM sites and missile batteries to break China's reach.",
-      effect: "One extra B-2 Spirit at your Main Base on day 1.", risk: "Bombers far from home need tankers, and the enemy fighters are still flying."}
+      tactic: "Hit hard from far away. An extra B-2 brings two more stealthy cruise missile salvos and a heavy strike, so you can take out SAM sites, missile batteries and garrisons from out of reach.",
+      effect: "One extra B-2 Spirit.", risk: "The B-2 costs the most to lose, can't fight other aircraft, and has to land on a base to reload its missiles."}
   ],
   china: [
     {k: "air", name: "Fighter Sweep", art: "j20", grant: ["j20"],
-      tactic: "Go after the enemy's fighters. J-20s use their long-range missiles to hunt F-22s, F-35s and the E-3G, and J-35As follow to hold the sky over the islands.",
-      effect: "One extra J-20 Mighty Dragon at your Main Base on day 1.", risk: "Fighters chasing kills far from home run short on fuel, and the islands wait while they fight."},
+      tactic: "Win the air first. An extra J-20, with the longest air-to-air missiles and the fastest move, gives you a second jet to hunt US fighters and the E-3G from 2 cells away.",
+      effect: "One extra J-20 Mighty Dragon.", risk: "The J-20 can't take an island by itself, and up close the F-22 still beats it."},
     {k: "seize", name: "Island Fortress", art: "y20", grant: ["y20"],
-      tactic: "Take the islands and dig in. Y-20s land garrisons early and the troops hold on while the fighters cover them.",
-      effect: "One extra Y-20 Kunpeng at your Main Base on day 1.", risk: "Troops dug in on the islands can't stop the enemy's air force on their own."},
+      tactic: "Grab the islands early. An extra Y-20 means two garrisons can land on the same day, and every island you hold earns supply and gives your jets a place to land.",
+      effect: "One extra Y-20 Kunpeng.", risk: "The Y-20 has no weapons. If the sky isn't clear, it needs fighters with it or it can be shot down on the way in."},
     {k: "strike", name: "Missile Barrage", art: "df26", grant: ["df26"],
-      tactic: "Overwhelm with missiles. DF-26 batteries and H-6K bombers fire cruise and ballistic missiles at bases and ships before the enemy can react.",
-      effect: "One extra DF-26 battery at your Main Base on day 1.", risk: "Missiles run out; reloads cost supply and bombers must get close."}
+      tactic: "Hit hard from far away. An extra DF-26 battery fires a heavy ballistic missile 8 cells every other day, so you can hit garrisons and SAM sites from home without risking a pilot.",
+      effect: "One extra DF-26 battery.", risk: "The DF-26 can't move, fires only every other day, and US Patriots are built to stop missiles."}
   ]
 };
 function coaOf(st, side) { var k = st && st.coa && st.coa[side]; return k ? (COAS[side] || []).filter(function (c) { return c.k === k; })[0] || null : null; }

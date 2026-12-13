@@ -32,6 +32,8 @@ var SF_ROLES = (root.SF_DATA && root.SF_DATA.ROLES) || [];
 var ART = (root.SF_DATA && root.SF_DATA.ART) || {}, ART_BASE = (function () {
   var c = root.document && root.document.currentScript; return c && c.src ? c.src.replace(/ui\.js(\?.*)?$/, "art/") : "../art/"; })();
 function pick(v, side) { return v && typeof v === "object" ? v[side] : v; }
+/* main effort focus areas use their own drawn icons (Captain Russell, 13 Dec 2026), art/f-<key>.svg */
+function focusArt(f) { return "f-" + f.k + ".svg"; }
 function unitArt(type, side) { if (type === "decoy") return null; return pick((ART.unitArt || {})[type], side) || type; }
 function img(name, cls, alt) {
   return name ? '<img class="' + (cls || "") + '" src="' + ART_BASE + name + (/\.\w+$/.test(name) ? "" : ".webp") + '" alt="' + esc(alt || "") + '" loading="lazy" decoding="async">' : "";
@@ -812,7 +814,7 @@ function make(cfg) {
       }).join("") + "</div>";
     } else if (sd) h += '<p class="note">' + (cfg.team && cfg.team.length ? "Your seat has no units to move; its actions are below." : "No units of yours on the map.") + "</p>";
     if (has("mainEffort")) { var fo = E.focusOf(o.mainEffort);
-      cards.push(acard({art: img(fo ? unitArt(sideType(fo.art, sd), sd) : seatArt("JFACC"), "", ""), title: "Main effort", act: "ctab", val: "focus", done: !!fo, todo: !fo && !lk,
+      cards.push(acard({art: img(fo ? focusArt(fo) : seatArt("JFACC"), "", ""), title: "Main effort", act: "ctab", val: "focus", done: !!fo, todo: !fo && !lk,
         status: fo ? esc(fo.name) + (meNow() ? "" : ": comms down, no bonus") : "Pick one area to boost today"})); }
     var all = E.allBuys(o);
     if (canBuyAny() || askable()) {
@@ -837,7 +839,7 @@ function make(cfg) {
   function focusCard(sd) {
     var o = O(), can = canTeam("mainEffort");
     var h = '<div class="build one"><div class="bgrid"><p class="bgh">Main effort' + (can ? "" : " (the JFACC picks)") + '</p><div class="tiles ftiles">' + E.FOCUS.map(function (f) {
-      var art = unitArt(sideType(f.art, sd), sd);
+      var art = focusArt(f);
       return '<button type="button" class="tile' + (o.mainEffort === f.k ? " on" : "") + (!can && ui.fview === f.k ? " view" : "") + '" data-act="focus" data-val="' + f.k + '">' +
         img(art, "", "") + '<span class="tn">' + esc(f.name) + "</span>" + (o.mainEffort === f.k ? '<b class="tc">✓</b>' : "") + "</button>";
     }).join("") + "</div>" + (o.mainEffort ? "" : '<p class="note">No main effort yet. ' + (can ? "Pick" : "The JFACC picks") + " one main effort to focus on.</p>") + "</div></div>";
@@ -847,7 +849,7 @@ function make(cfg) {
     var o = O(), can = canTeam("mainEffort"), k = ui.fview, fo = E.focusOf(k);
     if (!fo) return hintCard(sd);
     var on = o.mainEffort === fo.k;
-    var h = '<section class="card ucard sel bdet"><div class="uhead"><span class="uthumb">' + img(unitArt(sideType(fo.art, sd), sd), "", fo.name) + "</span>" +
+    var h = '<section class="card ucard sel bdet"><div class="uhead"><span class="uthumb">' + img(focusArt(fo), "", fo.name) + "</span>" +
       '<div class="uht"><b>' + esc(fo.name) + "</b><small>Main effort" + (on ? ", picked" : "") + "</small><small>The JFACC picks one main effort to focus on</small></div></div>" +
       '<p class="bdtx">' + esc(fo.text) + "</p>";
     if (on && !meNow()) h += '<p class="warn">Comms are down today (cyber attack): the main effort gives no bonus.</p>';
