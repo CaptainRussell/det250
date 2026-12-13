@@ -14,7 +14,7 @@ var TSIDE = /[?&]side=china/.test(location.search) ? "china" : "usa", EMBED = TO
 if (EMBED) document.documentElement.classList.add("embed");
 var KEY = TOUR ? "d250-storm-front-tour-v1" + (TSIDE === "china" ? "-china" : "") : "d250-storm-front-practice-v1";
 var $ = function (id) { return document.getElementById(id); };
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], approve: {}, decoys: []}; }
 var S = load();
 function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.side ? s : null; } catch (e) { return null; } }
 function save() { try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); } catch (e) {} }
@@ -23,7 +23,7 @@ function seats() { return S.seat === "all" ? E.SEATS.map(function (q) { return q
 function team() { var t = []; seats().forEach(function (s) { t = t.concat(E.seatTeam(s)); }); return t; }
 
 var ui = SFUI.make({
-  els: {map: $("map"), panel: $("panel"), sel: $("sel"), cmd: $("cmd")},
+  els: {map: $("map"), panel: $("panel"), sel: $("sel"), cmd: $("cmd"), log: $("logbox")},
   state: function () { return S.game; },
   view: function () { return E.view(S.game, S.side); },
   side: function () { return S.side; },
@@ -39,7 +39,7 @@ var ui = SFUI.make({
     var g = S.game;
     return '<div class="phrow"><h2 class="ph"><span class="dot ' + S.side + '"></span>' + NAME[S.side] + ", " + esc(S.seat === "all" ? "whole staff" : SFUI.SEAT_NAME[S.seat] || S.seat) + "</h2>" + SFGuide.button(seats(), S.side, "Guide") + "</div>" +
       (g.over ? '<p class="banner ok">Practice over: ' + esc(g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") + ". Reset Everything starts another.</p>" :
-        '<p class="note">You give orders for your ' + (S.seat === "all" ? "whole staff" : "seat") + "; " + (S.seat === "all" ? "" : "the rest of your staff holds in place, and ") + "the computer staff plays the other side. Press End turn when you're done.</p>");
+        '<p class="note">You give orders for your ' + (S.seat === "all" ? "whole staff" : "seat") + "; " + (S.seat === "all" ? "" : "the rest of your staff holds in place, and ") + "the computer staff plays the other side. Press End day when you're done.</p>");
   },
   onPanel: function () {},
   after: function () { drawTop(); save(); }
@@ -67,7 +67,7 @@ function botOrders(g, side, seed) {
     if (cat.length) { var q = cat[Math.floor(rnd() * cat.length)], base = Object.keys(g.bases).filter(function (k) { return g.bases[k].side === side; })[0];
       var t2 = {buy: [{id: "p" + g.turn, item: q.item, at: base}]}; if (!E.validate(g, side, t2).errors.length) o.buy = t2.buy; }
   }
-  if (E.validate(g, side, o).errors.length) { o.buy = []; o.sat = null; }
+  if (E.validate(g, side, o).errors.length) { Object.keys(E.BUY_FIELD).forEach(function (k) { o[E.BUY_FIELD[k]] = []; }); o.sat = null; }
   return o;
 }
 
@@ -96,16 +96,16 @@ $("pick").addEventListener("click", function (e) {
 function drawTop() {
   if (!S) return;
   var g = S.game, v = E.view(g, S.side);
-  $("turnTxt").textContent = g.over ? "Practice over" : "Turn " + g.turn + " of " + g.turns;
+  $("turnTxt").textContent = g.over ? "Practice over" : "Day " + g.turn + " of " + g.turns;
   var ex = {}; ex[S.side] = " <small>" + g.supply[S.side] + " supply</small>"; SFFX.score($("score"), g.vp, ex);
   $("resolveBtn").disabled = g.over;
 }
 function drawLog() {
   if (!S) return;
   $("showMoves").checked = S.showMoves;
-  $("logTitle").textContent = S.events.length ? "Turn " + S.events[0].turn + ": what your side saw" : "Last turn";
+  $("logTitle").textContent = S.events.length ? "Day " + S.events[0].turn + ": what your side saw" : "Last day";
   $("replayBtn").hidden = SFFX.calm() || !S.events.some(function (e) { return e.at; });
-  $("log").innerHTML = SFUI.logHtml(S.events, S.showMoves, "Give your orders, then press End turn.");
+  $("log").innerHTML = SFUI.logHtml(S.events, S.showMoves, "Give your orders, then press End day.");
 }
 function render() { drawPick(); if (S) { ui.redraw(); drawLog(); } }
 
@@ -115,7 +115,7 @@ $("resolveBtn").addEventListener("click", function () {
   orders[S.side] = S.orders; orders[them] = window.SFBot ? SFBot.orders(g, them, {seed: S.botSeed || 1, style: S.botStyle || "balanced"}) : botOrders(g, them, (g.turn * 7919 + 17) % 2147483647 || 1);
   var r = E.resolve(g, orders);
   S.game = r.state; S.events = E.eventsFor(r.state, r.events, S.side); S.orders = blank(); ui.sel = null; ui.pick = null; ui.hl = null;
-  save(); SFFX.hold(); render(); watch(true);
+  save(); SFFX.hold(); ui.showLog(); render(); watch(true);
 });
 /* Week 7: the turn plays on the map, then a banner opens the next one. */
 function litLog(i) {
@@ -129,7 +129,7 @@ function watch(fresh) {
   $("map").scrollIntoView({behavior: SFFX.calm() ? "auto" : "smooth", block: "nearest"});
   SFFX.play($("map"), S.events, {state: g, side: S.side, onStep: function (e) { litLog(S.events.indexOf(e)); }, done: function () {
     litLog(-1);
-    if (fresh && g.over) SFFX.gameOver(g.winner, g.vp); else if (fresh) SFFX.banner("Turn " + g.turn + " of " + g.turns, "Your orders", S.side);
+    if (fresh && g.over) SFFX.gameOver(g.winner, g.vp); else if (fresh) SFFX.banner("Day " + g.turn + " of " + g.turns, "Your orders", S.side);
   }});
 }
 $("replayBtn").addEventListener("click", function () { watch(false); });

@@ -39,7 +39,7 @@ var EASE = {
 var run = null;   /* {id, speed, skip, layer, cap, ctl, hidden, tokens, pending} */
 var pendingScore = [], holding = false;
 function flush() { holding = false; var p = pendingScore; pendingScore = []; p.forEach(function (f) { f(); }); }
-/* Call before drawing a just-resolved turn, so the score waits for its playback. */
+/* Call before drawing a just-resolved day, so the score waits for its playback. */
 function hold() { if (!calm()) holding = true; }
 function wait(ms) { return new Promise(function (res) { if (!run || run.skip) return res(); setTimeout(res, ms / run.speed); }); }
 function tween(ms, fn, ease) {
@@ -204,13 +204,13 @@ function placeOf(text) {
 function injectCard(host, e, side) {
   var a = (ART.injects || {})[e.inject]; if (a && typeof a === "object") a = a[e.to && e.to !== "both" ? e.to : side || "usa"];
   var d = document.createElement("div"); d.className = "fxcard"; d.setAttribute("role", "status");
-  d.innerHTML = (a ? '<img src="' + BASE + a + '.webp" alt="">' : "") + "<div><small>Inject</small><b>" + esc(e.name || "") + "</b><p>" + esc(e.text.replace(/^Inject for turn \d+, [^:]+: /, "")) + "</p></div>";
+  d.innerHTML = (a ? '<img src="' + BASE + a + '.webp" alt="">' : "") + "<div><small>Inject</small><b>" + esc(e.name || "") + "</b><p>" + esc(e.text.replace(/^Inject for day \d+, [^:]+: /, "")) + "</p></div>";
   host.appendChild(d);
   requestAnimationFrame(function () { d.classList.add("in"); });
   return wait(2600).then(function () { d.classList.remove("in"); d.classList.add("out"); return wait(380); }).then(function () { d.remove(); });
 }
 
-/* ---------- the turn playback ---------- */
+/* ---------- the day playback ---------- */
 function stop() { if (run) run.skip = true; }
 function playing() { return !!run; }
 function play(map, events, opts) {
@@ -253,7 +253,7 @@ function play(map, events, opts) {
   list.forEach(function (e) {
     if (e.k === "move") need(e.unit, e, e.from);
     if ((e.k === "kill" || e.k === "lost") && e.unit) need(e.unit, e, e.at);
-    if (e.k === "arrive" && e.unit) { /* arrivals pop in when their turn comes */ }
+    if (e.k === "arrive" && e.unit) { /* arrivals pop in when their day comes */ }
   });
   setHidden(hidden);
 
