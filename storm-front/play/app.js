@@ -81,6 +81,7 @@ function onMsg(m) {
   if (was && S.lastTurn && S.lastTurn !== was.last && (S.events || []).length && !picking) SFFX.hold();
   draw();
   effects(was);
+  tourCheck();
 }
 /* Week 7: what just happened gets an effect: the turn's playback, a turn banner, the commit stamp, the end. */
 function effects(was) {
@@ -159,6 +160,28 @@ var PL = SFPlan.screen({
 });
 PL.listen($("panel"));
 
+/* Guided turn sandbox (Captain Russell, 13 Dec 2026: a simulated turn before the game begins that can't touch the
+   real game): before turn 1 a seat opens practice/?tour=1&embed=1 over its screen, as its own side. It runs a
+   separate game in this device's own save; nothing is sent to the White Cell and the match never waits for it. */
+function tourOpen() {
+  if (document.getElementById("tourwrap")) return;
+  var w = document.createElement("div"); w.id = "tourwrap"; w.className = "tourwrap"; w.setAttribute("role", "dialog"); w.setAttribute("aria-label", "Guided turn, practice");
+  w.innerHTML = '<div class="tourwrap-bar"><b>Guided turn</b><span>Practice only: nothing here changes the real match.</span><button type="button" class="btn sm go" data-tour="close">Back to the match</button></div>' +
+    '<iframe title="Guided turn" src="../practice/?tour=1&embed=1&side=' + (S && S.side === "china" ? "china" : "usa") + '"></iframe>';
+  document.body.appendChild(w); document.documentElement.classList.add("tourup");
+}
+function tourClose() { var w = document.getElementById("tourwrap"); if (w) w.remove(); document.documentElement.classList.remove("tourup"); }
+document.addEventListener("click", function (e) { var b = e.target.closest("[data-tour]"); if (!b) return; if (b.dataset.tour === "open") tourOpen(); else tourClose(); });
+addEventListener("message", function (e) { if (e.origin === location.origin && e.data && e.data.sfTour === "close") tourClose(); });
+function tourCheck() {
+  if (!S || !S.side) return;
+  /* turn 1 starting closes the sandbox: the real match needs the seat now */
+  if (S.phase !== "lobby" && S.phase !== "plan") { if (S.phase === "orders") tourClose(); return; }
+  /* the White Cell's Everyone take the guided turn opens it once on each seat (late joiners too, never again after a reload) */
+  var K = "d250-storm-front-tour-call";
+  if (S.tourCall && !picking && !document.documentElement.classList.contains("bench") && sessionStorage.getItem(K) !== String(S.tourCall)) { sessionStorage.setItem(K, String(S.tourCall)); tourOpen(); }
+}
+
 function staffHtml() {
   var sd = S.side, h = '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " staff, turn " + S.turn + "</h2>";
   if (S.phase === "lobby" || S.phase === "plan") h += '<p class="banner ok">' + (S.phase === "plan" ? "Planning time. " : "Waiting for the White Cell. ") + "Build the plan with your staff: intel estimate, two COAs, the JFACC's pick, the OPORD and decision points. Turn 1 starts when the White Cell says so.</p>";
@@ -168,7 +191,7 @@ function staffHtml() {
   if (S.phase === "orders" && S.sendback) h += '<p class="banner"><b>Sent back by the JFACC:</b> ' + esc(S.sendback.text) + "</p>";
   if (chatDown()) h += '<p class="banner"><b>Team chat is down this turn</b> (cyber attack on comms). Only your JFACC can post; talk at the table.</p>';
   if (S.committed) h += '<p class="banner ok">Orders committed by ' + esc(S.committed.by) + ". They are locked until the turn resolves" + (isJFACC() ? "" : " or the JFACC unlocks them") + ".</p>";
-    h += '<div class="row">' + SFGuide.button(seatIds(), sd) + (S.turn <= 1 ? '<a class="btn sm" href="../practice/?tour=1" target="_blank" rel="noopener">New? Take the guided turn</a>' : "") + "</div>";
+    h += '<div class="row">' + SFGuide.button(seatIds(), sd) + (S.phase === "lobby" || S.phase === "plan" ? '<button type="button" class="btn sm go" data-tour="open">Guided turn (practice)</button>' : "") + "</div>";
   h += '<section class="card"><h3>Your staff</h3><div class="staff">'  + E.SEATS.map(function (st) {
     var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, holder = S.seats[k];
     var tag = st.id === "JFACC" ? (S.committed ? '<span class="tag go">Committed</span>' : "") : (S.ready[st.id] ? '<span class="tag go">Done</span>' : S.phase === "orders" && holder ? '<span class="tag">Working</span>' : "");

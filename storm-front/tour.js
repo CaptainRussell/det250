@@ -7,30 +7,35 @@
 "use strict";
 var P = window.SFPractice; if (!P) return;
 var E = window.SFEngine, U = E.UNITS, esc = SFUI.esc;
+/* ?side=china plays it as the China staff: same steps, China's own units, base and nearest island. */
+var SD = P.side || "usa", CN = SD === "china";
+var T = CN ? {f22: "j20", c17: "y20", f35: "j35", b2: "h6k", patriot: "hq9"} : {f22: "f22", c17: "c17", f35: "f35", b2: "b2", patriot: "patriot"};
+var N = CN ? {side: "China", f22: "J-20", c17: "Y-20", base: "China Main Base", isle: "Banoka Island", where: "the island in the north", isleCells: [[5, 2], [6, 2]], baseCell: [1, 5], mine: "<b>Orange</b> chips are yours, <b>blue</b> are the USA's."}
+  : {side: "USA", f22: "F-22", c17: "C-17", base: "USA Main Base", isle: "Tavu Atoll", where: "the island in the south", isleCells: [[10, 10], [11, 10]], baseCell: [14, 6], mine: "<b>Blue</b> chips are yours, <b>orange</b> are China's."};
 function S() { return P.state(); }
 function sel() { var s = S(); return s && P.ui.sel ? E.unitById(s.game, P.ui.sel) : null; }
-function ordOf(type) { var s = S(); if (!s) return null; var u = s.game.units.filter(function (q) { return q.side === "usa" && q.type === type; }); for (var i = 0; i < u.length; i++) { var o = s.orders.units[u[i].id]; if (o) return o; } return null; }
-function rowOf(type) { var s = S(); var u = s && s.game.units.filter(function (q) { return q.side === "usa" && q.type === type && q.alive; })[0]; return u ? '.urow[data-sel="' + u.id + '"]' : null; }
+function ordOf(type) { var s = S(); if (!s) return null; var u = s.game.units.filter(function (q) { return q.side === SD && q.type === T[type]; }); for (var i = 0; i < u.length; i++) { var o = s.orders.units[u[i].id]; if (o) return o; } return null; }
+function rowOf(type) { var s = S(); var u = s && s.game.units.filter(function (q) { return q.side === SD && q.type === T[type] && q.alive; })[0]; return u ? '.urow[data-sel="' + u.id + '"]' : null; }
 function cell(x, y) { return '.cell[data-x="' + x + '"][data-y="' + y + '"]'; }
 function li(a) { return "<ul>" + a.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>"; }
 
 /* Each step: title, html, hl() selectors to light up, done() true once the action is done (no done = read and Next). */
 var STEPS = [
-  {t: "Welcome to Storm Front", h: "<p>This guided turn plays one full turn as the <b>whole USA staff</b>, starting on turn 2 (both sides start with 0 supply; the first income lands at the end of turn 1), , so you see every seat's job. In a real match you hold one seat and order only that seat's units.</p><p>About 5 minutes. Steps marked <b>Do it</b> wait for you to act on the real map.</p>"},
+  {t: "Welcome to Storm Front", h: "<p>This guided turn plays one full turn as the <b>whole " + N.side + " staff</b>, starting on turn 2 (both sides start with 0 supply; the first income lands at the end of turn 1), so you see every seat's job. In a real match you hold one seat and order only that seat's units.</p><p>About 5 minutes. Steps marked <b>Do it</b> wait for you to act on the real map.</p>"},
   {t: "How you win", hl: function () { return ["#score", ".itag"]; },
     h: "<p>After 10 turns the side with more <b>victory points (VP)</b> wins.</p>" + li(["Each turn you hold an island: <b>+1 VP</b>. Holding it at the end: <b>+5 VP</b>.", "Destroying an enemy unit: half its cost in VP.", "Knocking out the enemy main base runway: +2 VP a turn."]) + "<p>The three islands are Banoka Island, Port Selang and Tavu Atoll.</p>"},
   {t: "Reading the map", hl: function () { return ["#map"]; },
-    h: li(["<b>Blue</b> chips are yours, <b>orange</b> are China's.", "<b>Dark cells</b> are fog: your side can't see them. Your aircraft, drones, radar planes and satellite clear it.", "A <b>dashed chip</b> is where an enemy was last seen, with the turn.", "Letters and numbers (A1 to D3) are sectors, used for jamming and main effort.", "Ground matters: jungle hides units and blocks landing, high ground sees farther, cities cost VP to strike. The legend under the map has them all."])},
-  {t: "Pick a unit", act: "Tap <b>F-22 1</b> in the Your side's units list, or tap USA Main Base on the map until the F-22 is picked.",
-    hl: function () { return [rowOf("f22"), cell(14, 6)]; }, done: function () { var u = sel(); return !!(u && u.type === "f22"); },
-    h: "<p>Every unit belongs to one seat. The F-22 is an <b>A3 / Combat Ops</b> fighter.</p>"},
+    h: li([N.mine, "<b>Dark cells</b> are fog: your side can't see them. Your aircraft, drones, radar planes and satellite clear it.", "A <b>dashed chip</b> is where an enemy was last seen, with the turn.", "Letters and numbers (A1 to D3) are sectors, used for jamming and main effort.", "Ground matters: jungle hides units and blocks landing, high ground sees farther, cities cost VP to strike. The legend under the map has them all."])},
+  {t: "Pick a unit", act: "Tap <b>" + N.f22 + " 1</b> in the Your side's units list, or tap " + N.base + " on the map until the " + N.f22 + " is picked.",
+    hl: function () { return [rowOf("f22"), cell(N.baseCell[0], N.baseCell[1])]; }, done: function () { var u = sel(); return !!(u && u.type === T.f22); },
+    h: "<p>Every unit belongs to one seat. The " + N.f22 + " is an <b>A3 / Combat Ops</b> fighter.</p>"},
   {t: "The unit card", hl: function () { return [".ucard"]; },
     h: "<p>The card shows what this unit can do: move, sight, stealth, air-to-air and how many hits it can take. Every choice you make for it lives here.</p><p>Odds are shown <b>before</b> you commit, so a staff can weigh a risky shot.</p>"},
-  {t: "Move it", act: "Tap a cell with a <b>white dot</b> to send the F-22 there.",
+  {t: "Move it", act: "Tap a cell with a <b>white dot</b> to send the " + N.f22 + " there.",
     hl: function () { return [".cell.reach"]; }, done: function () { var o = ordOf("f22"); return !!(o && o.to); },
     h: "<p>White dots mark where the unit can reach this turn. A gold arrow shows the plan.</p><p><b>Can't:</b> a cell with no dot is out of reach. Aircraft also need fuel: if it ends too far from a base, ACE strip or tanker, the card warns you and it may be lost.</p>"},
-  {t: "Take an island", act: "Pick <b>C-17 1</b>, move it onto <b>Tavu Atoll</b> (the island in the south), then tick <b>Land a garrison here</b>.",
-    hl: function () { var o = ordOf("c17"); return o && o.to ? ["[data-act=drop]"] : [rowOf("c17"), cell(10, 10), cell(11, 10)]; },
+  {t: "Take an island", act: "Pick <b>" + N.c17 + " 1</b>, move it onto <b>" + N.isle + "</b> (" + N.where + "), then tick <b>Land a garrison here</b>.",
+    hl: function () { var o = ordOf("c17"); return o && o.to ? ["[data-act=drop]"] : [rowOf("c17")].concat(N.isleCells.map(function (c) { return cell(c[0], c[1]); })); },
     done: function () { var o = ordOf("c17"); return !!(o && o.drop); },
     h: "<p>Islands score only when a <b>garrison</b> holds them. The airlifter (<b>DIRMOBFOR</b>) carries it for 2 supply.</p><p><b>Can't:</b> land in jungle, or on an island the enemy already holds. Two sides landing the same turn both get ashore and it's contested.</p>"},
   {t: "Fighting", hl: function () { return [rowOf("f35"), rowOf("b2"), rowOf("patriot")]; },
@@ -53,6 +58,7 @@ var STEPS = [
 var KEYD = "d250-storm-front-tour-step";
 var nm = document.querySelector(".d250-tool span"); if (nm) nm.textContent = "Storm Front guided turn";
 document.title = "Storm Front guided turn · Storm HQ"; document.documentElement.classList.add("touring");
+if (P.embed) sessionStorage.setItem(KEYD, "0"); /* the lobby sandbox starts a fresh game, so the steps start over too */
 var step = +(sessionStorage.getItem(KEYD) || 0), mini = false, lastHl = "";
 var box = document.createElement("aside");
 box.className = "tour"; box.setAttribute("aria-live", "polite"); box.setAttribute("aria-label", "Guided turn");
@@ -70,11 +76,13 @@ function draw() {
     (s.act ? '<p class="tour-act' + (ok ? " ok" : "") + '"><b>' + (ok ? "Done" : "Do it") + ":</b> " + s.act + "</p>" : "") +
     (s.wait && !ok ? '<p class="tour-act">' + esc(s.wait) + "</p>" : "") +
     '<div class="tour-row">' + (step ? '<button type="button" class="btn sm" data-t="back">Back</button>' : "") +
-    '<button type="button" class="lnk" data-t="end">End the guided turn</button>' +
+    '<button type="button" class="lnk" data-t="end">' + (P.embed ? "Back to the match" : "End the guided turn") + '</button>' +
     '<button type="button" class="btn sm go" data-t="next"' + (ok ? "" : " disabled") + ">" + (step === STEPS.length - 1 ? "Finish" : "Next") + "</button></div>";
 }
 function finished() {
   box.className = "tour";
+  if (P.embed) { box.innerHTML = '<div class="tour-top"><small>Guided turn</small></div><h3>You know the core game</h3><p>That was practice: nothing here touched the real match. Read your seat guide (Guide in the panel) before turn 1.</p>' +
+    '<div class="tour-row"><button type="button" class="btn sm" data-t="again">Start over</button><button type="button" class="btn sm go" data-t="back2match">Back to the match</button></div>'; return; }
   box.innerHTML = '<div class="tour-top"><small>Guided turn</small></div><h3>You know the core game</h3><p>Keep playing this match against the computer staff, or practice your own seat. Read your seat guide (Guide in the panel) before the match.</p>' +
     '<div class="tour-row"><button type="button" class="btn sm" data-t="again">Start over</button><a class="btn sm" href="./">Practice a seat</a><button type="button" class="btn sm go" data-t="close">Keep playing</button></div>';
 }
@@ -100,6 +108,7 @@ function tick() {
 box.addEventListener("click", function (e) {
   var b = e.target.closest("[data-t]"); if (!b) return;
   var t = b.dataset.t;
+  if (t === "back2match" || (t === "end" && P.embed)) { try { parent.postMessage({sfTour: "close"}, location.origin); } catch (er) {} if (t === "back2match") return; }
   if (t === "next" && done(STEPS[step])) step++;
   if (t === "back" && step) step--;
   if (t === "mini") mini = true;

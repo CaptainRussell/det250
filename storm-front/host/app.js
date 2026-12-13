@@ -47,7 +47,7 @@ function stateFor(cid) {
   var sd = sideOf(cid), seats = {};
   Object.keys(H.seats).forEach(function (k) { var c = H.clients[H.seats[k]]; seats[k] = c ? c.name : "Taken"; });
   var s = {t: "state", code: H.code, phase: H.phase, secs: H.secs, left: leftMs(), paused: H.left != null, seats: seats, mine: seatsOf(cid),
-    turn: H.game.turn, turns: H.game.turns, over: H.game.over, winner: H.game.winner};
+    turn: H.game.turn, turns: H.game.turns, over: H.game.over, winner: H.game.winner, tourCall: H.tourCall || null};
   if (sd) {
     s.side = sd;
     s.view = E.view(H.game, sd);
@@ -313,6 +313,7 @@ function planCard() {
   }).join("");
   if (H.phase === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + '</select></label><div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button></div><p class="note">Seats can plan as soon as they join. Starting planning runs the clock on every screen; it never stops planning by itself.</p>';
   if (H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div><p class="note">When both staffs have briefed (Show OPORD puts one on the projector), start turn 1 below. The plans lock then.</p>';
+  if (H.phase === "lobby" || H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="tourall">Everyone take the guided turn</button>' + (H.tourCall ? "<small>Sent " + new Date(H.tourCall).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + "</small>" : "") + '</div><p class="note">Opens a practice turn on every seat, each as its own side, in a sandbox: it never touches this match, and turn 1 closes it.</p>';
   return h + "</section>";
 }
 function benchUrl() { var u = new URL("../bench/", location.href); u.searchParams.set("room", H.code); if (/[?&]local=1/.test(location.search)) u.searchParams.set("local", "1"); return u.href; }
@@ -388,6 +389,7 @@ function onPanel(act, t) {
   }
   if (act === "start") return startTurn();
   if (act === "plan") { H.phase = "plan"; H.left = null; H.deadline = now() + H.planSecs * 1000; return pushAll(); }
+  if (act === "tourall") { H.tourCall = Date.now(); return pushAll(); }
   if (act === "plansecs") { H.planSecs = +t.value; save(); return; }
   if (act === "more5") { if (H.left != null) H.left += 300000; else H.deadline += 300000; return pushAll(); }
   if (act === "opord") return PL.showDoc(SFPlan.opordDoc(H.plans[t.dataset.side], t.dataset.side));

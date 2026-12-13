@@ -8,7 +8,11 @@
 var E = window.SFEngine, NAME = E.SIDE_NAME, esc = SFUI.esc;
 /* ?tour=1 is the guided turn (tour.js): its own save, a fixed opening as the whole USA staff. */
 var TOUR = /[?&]tour=1/.test(location.search);
-var KEY = TOUR ? "d250-storm-front-tour-v1" : "d250-storm-front-practice-v1";
+/* ?side=china runs it as the China staff; ?embed=1 is the sandbox a match seat opens in its lobby (play/): no bar,
+   its own save per side, and nothing here ever reaches the match or the White Cell. */
+var TSIDE = /[?&]side=china/.test(location.search) ? "china" : "usa", EMBED = TOUR && /[?&]embed=1/.test(location.search);
+if (EMBED) document.documentElement.classList.add("embed");
+var KEY = TOUR ? "d250-storm-front-tour-v1" + (TSIDE === "china" ? "-china" : "") : "d250-storm-front-practice-v1";
 var $ = function (id) { return document.getElementById(id); };
 function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}; }
 var S = load();
@@ -138,9 +142,9 @@ $("log").addEventListener("click", function (e) { var li = e.target.closest("li[
 $("legend").innerHTML = SFUI.legendHtml();
 /* The guided turn starts on turn 2: both sides held on turn 1, so the first income (sides start at 0 supply) is in. */
 function tourGame() { var g = E.resolve(E.newGame({seed: 2026}), {usa: blank(), china: blank()}).state;
-  return {game: g, tourStart: g.turn, side: "usa", seat: "all", botSeed: 7, botStyle: "balanced", orders: blank(), events: [], showMoves: false, tour: true}; }
-if (TOUR && !S) { S = tourGame(); save(); }
+  return {game: g, tourStart: g.turn, side: TSIDE, seat: "all", botSeed: 7, botStyle: "balanced", orders: blank(), events: [], showMoves: false, tour: true}; }
+if (TOUR && (!S || EMBED)) { S = tourGame(); save(); } /* the lobby sandbox starts fresh every time it opens */
 render();
-if (TOUR) window.SFPractice = {state: function () { return S; }, ui: ui,
+if (TOUR) window.SFPractice = {side: TSIDE, embed: EMBED, state: function () { return S; }, ui: ui,
   restart: function () { S = tourGame(); ui.sel = null; ui.pick = null; save(); render(); }};
 })();

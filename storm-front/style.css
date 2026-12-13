@@ -584,3 +584,15 @@ html.bench .pf-who{display:none}
 @keyframes tourglow{50%{box-shadow:0 0 0 4px rgba(241,190,72,.35),0 0 18px rgba(241,190,72,.6)}}
 @media (max-width:700px){.tour{left:8px;right:8px;bottom:8px;width:auto;max-height:46vh}}
 @media (prefers-reduced-motion:reduce){.tour-hl{animation:none}.tour-bar i{transition:none}}
+/* ---------- Guided turn sandbox in a match lobby (play/ opens practice/?tour=1&embed=1 over the seat) ---------- */
+html.embed .d250-bar,html.embed .d250-foot,html.embed .pf-who{display:none}
+html.embed{--d250-bar-h:0px}
+html.tourup,html.tourup body{overflow:hidden}
+.tourwrap{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;background:var(--d250-page,#16161a)}
+.tourwrap-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px;background:#0f1117;border-bottom:2px solid var(--d250-gold,#f1be48)}
+.tourwrap-bar b{color:var(--d250-gold,#f1be48);font-size:15px}
+.tourwrap-bar span{color:var(--d250-soft,#b2b3b8);font-size:13px}
+.tourwrap-bar .btn{margin-left:auto}
+.tourwrap iframe{flex:1;width:100%;border:0;background:var(--d250-page,#16161a)}
+@media (max-width:700px){.tourwrap-bar span{display:none}}
+html.touring body{padding-bottom:min(62vh,580px)} /* room to scroll any target above the coach card */
