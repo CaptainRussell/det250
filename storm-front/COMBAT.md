@@ -138,10 +138,10 @@ Both sides' orders resolve together, in this order:
    - **Civilian shipping:** a strike or salvo into a cell marked by a civilian shipping inject costs the striking side 5 VP.
 7. **Logistics.**
    - **Fuel:**
-     - Each airborne aircraft must end within its reach of a friendly field: a base, an island airstrip or ACE strip on an island its garrison holds, a coast ACE strip, or (with Forward refueling points) any island it holds.
+     - Each airborne aircraft must end within its fuel range of a friendly field: a base, an island airstrip or ACE strip on an island its garrison holds, a coast ACE strip, or (with Forward refueling points) any island it holds.
      - If it doesn't, a friendly tanker within 2 cells must refuel it. Each tanker refuels 2 aircraft a turn (4 with the tanker boom upgrade, 1 fewer in a fuel shortage).
      - If neither happens, the aircraft is lost. A fuel loss gives no points to the other side.
-     - Reach is 4 for the F-22, F-35A and J-35A, and 5 for the J-20. It is 6 for the H-6K, airlift and early warning, 8 for the B-2 and tankers, and 10 for drones.
+     - Fuel range (`reach` in `data.js`) is 4 for the F-22, F-35A and J-35A, and 5 for the J-20. It is 6 for the H-6K, airlift and early warning, 8 for the B-2 and tankers, and 10 for drones.
    - **Landing and reloading:** an aircraft that ends on its own field parks there. A bomber parked on a base reloads salvos from the base's spare stock (munitions storage adds 1 every 2 turns; Deep magazines refill it on any field; an airstrip on Tavu Atoll adds 1 a turn). A maintenance hangar repairs 1 hit point a turn on parked aircraft.
    - **Garrisons:**
      - An airlift ordered to land a garrison on an island lands one there for 2 supply, unless enemy troops are already there.

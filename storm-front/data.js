@@ -6,7 +6,7 @@
    Unit fields
    name, side ("usa" | "china"), role, seat (A2, A3, DIRMOBFOR, A4/A7, A6), cost (supply; China's
    economy trait takes 1 off when it buys, 2 at least), hp (hit points), kind ("air" | "ground" |
-   "space" | "cyber"), move (cells a day, 8 directions), reach (an airborne aircraft must end its
+   "space" | "cyber"), move (cells a day, 8 directions), reach (shown as Fuel range: an airborne aircraft must end its
    turn within this many cells of a friendly base, or next to a tanker that refuels it), see (cells it
    sees ordinary units), seeStealth (cells it sees stealth units), stealth (0 none, 1 stealthy,
    2 very low observable: every sensor sees it 1 cell closer than other stealth units),

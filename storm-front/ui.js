@@ -91,8 +91,8 @@ function oddsLine(o, label) {
 }
 function stats(d) {
   var s = [];
-  if (d.move != null && d.kind !== "space" && d.kind !== "cyber") s.push(["Move", d.move]);
-  if (d.reach) s.push(["Reach", d.reach]);
+  if (d.move != null && d.kind !== "space" && d.kind !== "cyber") s.push(["Move", d.move, "Cells it can travel in one day."]);
+  if (d.reach) s.push(["Fuel range", d.reach, "How far from a friendly base or airstrip it can end the day. Past that, a tanker within 2 cells must refuel it or it is lost."]);
   if (d.see) s.push(["Sees", d.see + (d.seeStealth > 1 ? " (stealth " + d.seeStealth + ")" : "")]);
   if (d.stealth) s.push(["Stealth", d.stealth === 2 ? "very low" : "yes"]);
   if (d.aa) s.push(["Air-to-air", d.aa + (d.aaRange > 1 ? ", " + d.aaRange + " cells" : "")]);
@@ -101,7 +101,7 @@ function stats(d) {
   if (d.refuel) s.push(["Refuels", d.refuel]);
   if (d.missile) s.push(["Missile", d.missile.range + " cells, every " + d.missile.every + " days"]);
   if (d.sam) s.push(["SAM", d.sam + ", " + d.samRange + " cells" + (d.vsMissile ? ", +1 vs missiles" : "")]);
-  return '<div class="stats">' + s.map(function (q) { return "<span><small>" + q[0] + "</small>" + q[1] + "</span>"; }).join("") + "</div>";
+  return '<div class="stats">' + s.map(function (q) { return "<span" + (q[2] ? ' title="' + esc(q[2]) + '"' : "") + "><small>" + q[0] + "</small>" + q[1] + "</span>"; }).join("") + "</div>";
 }
 function segRow(label, act, opts, cur, dis) {
   return '<div class="fld"><span>' + label + '</span><div class="seg sm">' + opts.map(function (q) {
@@ -618,7 +618,7 @@ function make(cfg) {
       h += '<p class="mvline">' + (o.to ? "Moving to <b>" + sec(o.to) + "</b>" + (o.drop ? ", landing a garrison" : "") + ' <button type="button" class="btn xs" data-act="hold" title="H">Hold</button>'
         : al ? '<span class="hint-mouse">Right click a dotted cell to move (up to ' + al + ")</span><span class=\"hint-touch\">Tap a dotted cell to move (up to " + al + ")</span>" : u.rest === g.turn ? "Sitting out today" : "Can't move today (cratered runway or grounded)") + "</p>";
       var fc = E.fuelCheck(g, u, e);
-      if (fc && !fc.ok) h += '<p class="warn">Fuel: ends ' + fc.near + " cells from your nearest base (reach " + fc.reach + "). Needs a tanker within 2 cells, or it is lost.</p>";
+      if (fc && !fc.ok) h += '<p class="warn">Fuel: ends ' + fc.near + " cells from your nearest base (fuel range " + fc.reach + "). Needs a tanker within 2 cells, or it is lost.</p>";
     }
     var lo = o.loadout || u.loadout;
     if (d.multirole) acts.push(segRow("Loadout", "loadout", [["aa", "Air-to-air"], ["strike", "Strike"]], lo));
