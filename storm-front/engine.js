@@ -41,7 +41,7 @@ function pctFor(net) { return net <= 0 ? 10 : Math.min(95, 10 + 15 * net); }
 
 /* ---------- week 3 helpers: prices, upgrades, buildings, fields, effects ---------- */
 var BLD = SF.BUILDINGS || {}, UPG = SF.UPGRADES || {}, ITEMS = SF.ITEMS || {}, INJ = SF.INJECTS || [];
-var APPROVE = SF.APPROVE || 6;
+var APPROVE = SF.APPROVE != null ? SF.APPROVE : 6;   /* 0 = the JFACC approves every use of supply */
 /* The JFACC's main effort (Captain Russell, 13 Dec 2026: an area of the fight, not a map sector): one focus a
    turn, each a boost for that day only. A cyber attack on comms cuts it (not for the US: mission command). */
 var FOCUS = [
@@ -163,7 +163,7 @@ function newGame(opts) {
     seed: opts.seed != null ? String(opts.seed) : String(Date.now()),
     supply: clone(SC.startSupply), vp: {usa: 0, china: 0}, coa: {usa: null, china: null},
     roe: {homeStrikes: false}, shipping: [],
-    bases: {}, islands: {}, units: [], known: {usa: {}, china: {}},
+    bases: {}, islands: {}, units: [], known: {usa: {}, china: {}}, satNow: {}, satBlind: {},
     upgrades: {usa: {done: {}, doing: []}, china: {done: {}, doing: []}},
     buildings: [], effects: [], injects: [], deck: [], lastInject: 0,
     history: [], nextId: 1
@@ -237,7 +237,19 @@ function friendlyLand(st, side, x, y) {
 }
 /* The satellite is overhead every day (Captain Russell, 13 Dec 2026), never during an outage. */
 function satTurn(st, side) {
-  return !active(st, "satout", side).length;
+  return !active(st, "satout", side).length && !(st.satBlind && st.satBlind[side] === st.turn) &&
+    living(st, side).some(function (u) { return def(u).kind === "space"; });
+}
+/* The satellite photo is immediate intel (Captain Russell, 13 Dec 2026): the moment A6 aims it, the side sees the
+   enemy where they are right now, for the rest of the day; never where they move next. One photo a day.
+   satUsed gives today's photo {turn, at, area} or null; satShot takes it (returns the area, or null if it can't). */
+function satUsed(st, side) { var n = st.satNow && st.satNow[side]; return n && n.turn === st.turn ? n : null; }
+function satShot(st, side, c) {
+  if (st.over || satUsed(st, side) || !satTurn(st, side) || !c || !inBoard(c[0], c[1])) return null;
+  var area = satBox(st, side, c);
+  st.satNow = st.satNow || {}; st.satNow[side] = {turn: st.turn, at: [c[0], c[1]], area: area};
+  remember(st, side, visibility(st, side, area));
+  return area;
 }
 /* The photo is a square centered on the cell A6 picked: 3 x 3, or 5 x 5 with the constellation upgrade.
    Near the edge it slides inward so the whole square stays on the map. Returns [left, top, size]. */
@@ -437,7 +449,25 @@ function allBuys(orders) {
   Object.keys(BUY_FIELD).forEach(function (s) { (orders[BUY_FIELD[s]] || []).forEach(function (b) { out.push({b: b, seat: s, f: BUY_FIELD[s]}); }); });
   return out;
 }
-/* The upgrades a side has in work: one at a time per seat. Older saves kept one object or null. */
+/* The upgrades a side has in work (any number, each ready the day after purchase). Older saves kept one object or null. */
+/* The key the JFACC approves a non-buy spend under: drop:<unit>, ace:<unit>, repair:<base>, decoy:<x>,<y>,<looks>. */
+function spendKey(kind, v) { return kind === "decoy" ? "decoy:" + v.at[0] + "," + v.at[1] + "," + v.looks : kind + ":" + v; }
+/* Every use of supply in a draft, for the JFACC's approval card: [{key, name, cost, seat}]. Not checked; validate does that. */
+function spendsOf(st, side, orders) {
+  var out = [];
+  orders = orders || {};
+  Object.keys(orders.units || {}).forEach(function (id) {
+    var o = orders.units[id] || {}, u = unitById(st, id); if (!u || u.side !== side) return;
+    var nm = UNITS[u.type].name;
+    if (o.drop) out.push({key: spendKey("drop", id), name: "Garrison (" + nm + ")", cost: garrisonCost(st, side), seat: "DIRMOBFOR"});
+    if (o.ace) out.push({key: spendKey("ace", id), name: "ACE strip (" + nm + ")", cost: BLD.ace.cost, seat: "DIRMOBFOR"});
+  });
+  var rc = has(st, side, "rrr") ? 1 : 2;
+  (orders.repair || []).forEach(function (bid) { var b = st.bases[bid]; if (b) out.push({key: spendKey("repair", bid), name: "Runway repair, " + b.name, cost: rc, seat: "A4/A7"}); });
+  (orders.decoys || []).forEach(function (dc) { if (dc && dc.at) out.push({key: spendKey("decoy", dc), name: "Decoy " + sectorOf(dc.at[0], dc.at[1]), cost: ITEMS.decoy.cost, seat: "A6"}); });
+  allBuys(orders).forEach(function (q) { var i = buyInfo(st, side, q.b || {}); if (i && q.b.id) out.push({key: String(q.b.id), name: i.name, cost: i.cost, seat: q.seat, buy: true}); });
+  return out.filter(function (x) { return x.cost > APPROVE; });
+}
 function doingOf(up) { var d = up && up.doing; return !d ? [] : Array.isArray(d) ? d : [d]; }
 /* Everything a side may buy, for the seat screens: [{item, group, seat, name, cost, approve}]. */
 function catalog(st, side) {
@@ -485,6 +515,11 @@ function incomeFor(st, side) {
 function validate(st, side, orders) {
   orders = orders || {};
   var out = {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}, errors = [];
+  /* every use of supply needs the JFACC's approval (Captain Russell, 13 Dec 2026): buys by their id, the rest by spendKey */
+  var okd = orders.approve || {}, needOk = function (key, cost, label) {
+    if (cost > APPROVE && !okd[key]) { errors.push(label + " (" + cost + " supply) needs the JFACC's approval."); return false; }
+    if (cost > APPROVE) out.approve[key] = true; return true;
+  };
   var secs = sectors(), spend = 0, have = st.supply[side] || 0;
   Object.keys(orders.units || {}).forEach(function (id) {
     var o = orders.units[id] || {}, u = unitById(st, id);
@@ -530,7 +565,7 @@ function validate(st, side, orders) {
       if (!d.carry) errors.push(name + ": can't carry a garrison.");
       else if (!islandAt(end[0], end[1])) errors.push(name + ": a garrison drops only on an island.");
       else if (!landingOk(end[0], end[1])) errors.push(name + ": airlift can't land in jungle; pick a beach cell.");
-      else { c.drop = true; loads++; spend += garrisonCost(st, side); }
+      else if (needOk(spendKey("drop", id), garrisonCost(st, side), name + ": the garrison")) { c.drop = true; loads++; spend += garrisonCost(st, side); }
     }
     if (o.ace) {
       var isl = islandAt(end[0], end[1]), pl = placeAt(st, end[0], end[1]);
@@ -539,7 +574,7 @@ function validate(st, side, orders) {
       else if (baseAt(st, end[0], end[1]) || !(isCoast(side, end[0], end[1]) || (isl && islandOwner(st, isl) === side))) errors.push(name + ": an ACE strip goes on your own coast or an island your garrison already holds.");
       else if (!landingOk(end[0], end[1])) errors.push(name + ": an ACE strip needs flat ground, not jungle or high ground.");
       else if (buildings(st, side, "ace", pl).length) errors.push(name + ": there is already an ACE strip there.");
-      else { c.ace = true; loads++; spend += BLD.ace.cost; }
+      else if (needOk(spendKey("ace", id), BLD.ace.cost, name + ": the ACE strip")) { c.ace = true; loads++; spend += BLD.ace.cost; }
     }
     out.units[id] = c;
   });
@@ -549,7 +584,9 @@ function validate(st, side, orders) {
     else if (cy.mode === "shield" || cy.mode === "blind") out.cyber = {mode: cy.mode};
     else errors.push("Cyber team: pick jam (with a sector), shield or blind.");
   }
-  if (orders.sat) {
+  var took = satUsed(st, side);
+  if (took) out.sat = [took.at[0], took.at[1]];
+  else if (orders.sat) {
     if (!satTurn(st, side)) errors.push("Satellite: not overhead today.");
     else if (inBoard(orders.sat[0], orders.sat[1])) out.sat = [orders.sat[0], orders.sat[1]];
     else errors.push("Satellite: aim it at a cell on the map.");
@@ -562,17 +599,17 @@ function validate(st, side, orders) {
   var repairCost = has(st, side, "rrr") ? 1 : 2;
   (orders.repair || []).forEach(function (bid) {
     var b = st.bases[bid];
-    if (b && b.side === side && b.runway === "cratered" && !b.repair) { out.repair.push(bid); spend += repairCost; } else errors.push("Repair: no cratered runway at " + bid + ".");
+    if (b && b.side === side && b.runway === "cratered" && !b.repair) { if (needOk(spendKey("repair", bid), repairCost, "Runway repair at " + b.name)) { out.repair.push(bid); spend += repairCost; } } else errors.push("Repair: no cratered runway at " + bid + ".");
   });
   var looks = (SF.DECOY_LOOKS || {})[side] || [];
   (orders.decoys || []).forEach(function (dc, i) {
     if (i >= 3) { if (i === 3) errors.push("Decoys: 3 a day at most."); return; }
     if (!dc || !dc.at || !inBoard(dc.at[0], dc.at[1]) || !friendlyLand(st, side, dc.at[0], dc.at[1])) errors.push("Decoy: place it on your own land (coast, base or a held island).");
     else if (looks.indexOf(dc.looks) < 0) errors.push("Decoy: pick what it looks like.");
-    else { out.decoys.push({at: [dc.at[0], dc.at[1]], looks: dc.looks}); spend += ITEMS.decoy.cost; }
+    else if (needOk(spendKey("decoy", dc), ITEMS.decoy.cost, "Decoy")) { out.decoys.push({at: [dc.at[0], dc.at[1]], looks: dc.looks}); spend += ITEMS.decoy.cost; }
   });
   /* the buy list, in order: each entry must be legal, approved if it is over APPROVE, and affordable */
-  var approve = orders.approve || {}, seen = {}, upgSeat = {}, surged = {};
+  var approve = orders.approve || {}, seen = {}, surged = {};
   allBuys(orders).forEach(function (q) {
     var b = q.b || {}, info = buyInfo(st, side, b), label = info ? info.name : "That item";
     if (!info || !b.id || seen[b.id]) { errors.push("Buy list: " + label + " isn't something you can buy."); return; }
@@ -596,9 +633,8 @@ function validate(st, side, orders) {
     if (info.kind === "upg") {
       var U2 = st.upgrades[side];
       if (U2.done[info.k]) { errors.push("Buy list: you already have " + label + "."); return; }
-      var us = UPG[info.k].seat, busy = doingOf(U2).filter(function (d) { return UPG[d.k] && UPG[d.k].seat === us; })[0];
-      if (busy || upgSeat[us]) { errors.push("Buy list: the " + us + " works on one upgrade at a time" + (busy ? " (" + UPG[busy.k].name + " is ready on day " + busy.ready + ")" : "") + "."); return; }
-      upgSeat[us] = true;
+      /* no limit per directorate: a seat may buy several upgrades the same day (Captain Russell, 13 Dec 2026) */
+      if (doingOf(U2).some(function (d) { return d.k === info.k; }) || out.buy.some(function (q) { return q.item === b.item; })) { errors.push("Buy list: " + label + " is already on its way."); return; }
     }
     if (info.kind === "item" && info.k === "surge") {
       var su = unitById(st, b.unit);
@@ -638,6 +674,9 @@ function resolve(prev, rawOrders) {
   }
   function hurt(u, n, by, how) { if (!u.alive || n <= 0) return; u.hp -= n; if (u.hp <= 0) kill(u, by, how); }
 
+  /* The satellite photo is taken before anything moves (it is normally taken already, when A6 aimed it) */
+  SIDES.forEach(function (s) { if (O[s].sat && !satUsed(st, s)) satShot(st, s, O[s].sat); });
+
   /* 0. Purchases are paid now; an upgrade starts; everything else arrives at the end of the turn */
   var surge = {};
   SIDES.forEach(function (s) {
@@ -672,10 +711,9 @@ function resolve(prev, rawOrders) {
     }
     if (cy.mode === "blind") {
       var bp = has(st, s, "cybertool") ? 70 : 40;
-      if (!satTurn(st, them)) log({k: "cyber", side: s, text: SIDE_NAME[s] + " tried to blind a satellite that wasn't overhead."});
-      else if (shielded) log({k: "cyber", side: s, text: SIDE_NAME[s] + "'s try to blind the satellite was blocked by a shield."});
-      else { var r = roll(bp); blinded[them] = r.hit;
-        log({k: "cyber", side: s, pct: bp, roll: r.roll, hit: r.hit, text: SIDE_NAME[s] + " tries to blind " + SIDE_NAME[them] + "'s satellite (" + bp + "%): " + (r.hit ? "blinded today." : "failed.")}); }
+      if (shielded) log({k: "cyber", side: s, text: SIDE_NAME[s] + "'s try to blind the satellite was blocked by a shield."});
+      else { var r = roll(bp); if (r.hit) { st.satBlind = st.satBlind || {}; st.satBlind[them] = st.turn + 1; }
+        log({k: "cyber", side: s, pct: bp, roll: r.roll, hit: r.hit, text: SIDE_NAME[s] + " tries to blind " + SIDE_NAME[them] + "'s satellite (" + bp + "%): " + (r.hit ? "no photo for them tomorrow." : "failed.")}); }
     }
   });
 
@@ -727,9 +765,9 @@ function resolve(prev, rawOrders) {
   /* 3. Sensors after the move (each side's satellite photo counts today) */
   var vis = {}; FOCUS_NOW = ME;
   SIDES.forEach(function (s) {
-    var area = O[s].sat && satTurn(st, s) && !blinded[s] && living(st, s).some(function (u) { return def(u).kind === "space"; }) ? satBox(st, s, O[s].sat) : null;
-    if (area) log({k: "sat", side: s, area: area, text: SIDE_NAME[s] + " satellite photographs a " + area[2] + " x " + area[2] + " area around " + sectorOf(O[s].sat[0], O[s].sat[1]) + "."});
-    vis[s] = visibility(st, s, area);
+    var took = satUsed(st, s);
+    if (took) log({k: "sat", side: s, area: took.area, text: SIDE_NAME[s] + " satellite photographed a " + took.area[2] + " x " + took.area[2] + " area around " + sectorOf(took.at[0], took.at[1]) + " this morning, before anything moved."});
+    vis[s] = visibility(st, s, null);
   });
   FOCUS_NOW = null;
 
@@ -1124,11 +1162,11 @@ function releaseInject(prev) {
 
 /* ---------- one side's picture of the game (all a seat is ever sent from week 2 on) ---------- */
 function view(st, side) {
-  var vis = visibility(st, side, null), them = OTHER[side];
+  var took = satUsed(st, side), vis = visibility(st, side, took ? took.area : null), them = OTHER[side];
   return {
     turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, side: side,
     supply: st.supply[side], vp: clone(st.vp), roe: clone(st.roe), shipping: clone(st.shipping),
-    satTurn: satTurn(st, side), income: incomeFor(st, side), coa: st.coa ? st.coa[side] || null : null,
+    satTurn: satTurn(st, side), sat: took ? clone(took) : null, income: incomeFor(st, side), coa: st.coa ? st.coa[side] || null : null,
     upgrades: clone(st.upgrades[side]),
     units: living(st, side).map(clone),
     enemies: living(st, them).filter(function (u) { return vis.units[u.id]; })
@@ -1198,7 +1236,8 @@ function stateFromView(v) {
   return {turn: v.turn, turns: v.turns, over: v.over, roe: v.roe, shipping: v.shipping, bases: bases, islands: v.islands,
     units: v.units.concat(v.enemies.map(function (e) { var c = clone(e); c.alive = true; return c; })),
     upgrades: ups, buildings: clone(v.buildings || []), effects: clone(v.effects || []), injects: clone(v.injects || []),
-    supply: {usa: v.side === "usa" ? v.supply : 0, china: v.side === "china" ? v.supply : 0}, vp: v.vp, known: {usa: {}, china: {}}, coa: (function () { var c = {usa: null, china: null}; c[v.side] = v.coa || null; return c; })()};
+    supply: {usa: v.side === "usa" ? v.supply : 0, china: v.side === "china" ? v.supply : 0}, vp: v.vp, known: {usa: {}, china: {}},
+    satNow: (function () { var n = {}; if (v.sat) n[v.side] = clone(v.sat); return n; })(), satBlind: (function () { var n = {}; if (v.satTurn === false) n[v.side] = v.turn; return n; })(), coa: (function () { var c = {usa: null, china: null}; c[v.side] = v.coa || null; return c; })()};
 }
 
 var Engine = {
@@ -1206,7 +1245,7 @@ var Engine = {
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
   dist: dist, sectorOf: sectorOf, sectors: sectors, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  fuelCheck: fuelCheck, SEATS: SEATS, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
+  fuelCheck: fuelCheck, SEATS: SEATS, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, spendsOf: spendsOf, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,

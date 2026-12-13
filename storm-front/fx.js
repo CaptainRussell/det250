@@ -13,7 +13,8 @@
    SFFX.playing()                 true while a playback runs
    SFFX.banner(title, sub, kind)  a short banner across the top of the screen (kind: usa, china, go, gold)
    SFFX.stamp(text, side)         a stamp over the map (Orders committed)
-   SFFX.score(el, vp, extra)      the score strip: counts up and floats the change; waits for a playback
+   SFFX.score(el, vp, extra, sides) the score strip (only the sides given): counts up and floats the change; waits for a playback
+   SFFX.supply(el, sup, sides)    the big supply box with a $ coin; waits for a playback
    SFFX.gameOver(winner, vp)      the end of match banner with a burst in the winner's color
    Nothing here changes the game: it only draws. With reduced motion every call returns at once. */
 (function (root) {
@@ -369,16 +370,17 @@ function stamp(map, text, side) {
   host.appendChild(s); setTimeout(function () { s.remove(); }, 1700);
 }
 /* The score strip: rebuilt only when it changes, the VP number counts up and the change floats off it. */
-function score(el, vp, extra) {
+function score(el, vp, extra, sides) {
   if (!el) return;
+  sides = sides || E.SIDES;
   var doIt = function () {
-    var prev = el._vp, html = E.SIDES.map(function (s) {
+    var prev = el._vp, html = sides.map(function (s) {
       return '<span class="sc ' + s + '"><b>' + NAME[s] + '</b> <span class="vpn" data-s="' + s + '">' + vp[s] + "</span> VP" + ((extra && extra[s]) || "") + "</span>";
     }).join("");
     if (html === el._html) return;
     el._html = html; el.innerHTML = html; el._vp = {usa: vp.usa, china: vp.china};
     if (!prev || calm()) return;
-    E.SIDES.forEach(function (s) {
+    sides.forEach(function (s) {
       var d = vp[s] - prev[s]; if (!d) return;
       var n = el.querySelector('.vpn[data-s="' + s + '"]'), sc = n && n.closest(".sc"); if (!n) return;
       var t0 = performance.now(), from = prev[s];
@@ -388,8 +390,21 @@ function score(el, vp, extra) {
       setTimeout(function () { fl.remove(); }, 1400);
     });
   };
+  later(el, doIt);
+}
+function later(el, doIt) {
   if (run || holding) { pendingScore = pendingScore.filter(function (f) { return f._el !== el; }); doIt._el = el; pendingScore.push(doIt); }
   else doIt();
+}
+/* The supply box at the top right: big, with a $ coin; one side, or both for the White Cell. Waits for a playback too. */
+function supply(el, sup, sides) {
+  if (!el) return;
+  later(el, function () {
+    var html = sides.map(function (s) {
+      return '<span class="sup ' + s + '"><i class="coin" aria-hidden="true">$</i><b>' + sup[s] + "</b><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small></span>";
+    }).join("");
+    if (html !== el._html) { el._html = html; el.innerHTML = html; }
+  });
 }
 function gameOver(winner, vp) {
   if (calm()) return;
@@ -405,5 +420,5 @@ function gameOver(winner, vp) {
   setTimeout(function () { o.classList.add("out"); setTimeout(function () { o.remove(); }, 500); }, 3600);
 }
 
-root.SFFX = {hold: hold, play: play, stop: stop, playing: playing, banner: banner, stamp: stamp, score: score, gameOver: gameOver, calm: calm};
+root.SFFX = {hold: hold, play: play, stop: stop, playing: playing, banner: banner, stamp: stamp, score: score, supply: supply, gameOver: gameOver, calm: calm};
 })(window);

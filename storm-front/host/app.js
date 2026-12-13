@@ -123,6 +123,7 @@ function onMsg(cid, m) {
     var team = [];
     seatIds.forEach(function (s) { team = team.concat(E.seatTeam(s)); });
     Object.keys(m.team || {}).forEach(function (f) { if (team.indexOf(f) >= 0) D[f] = m.team[f] == null ? (f in EMPTY ? JSON.parse(JSON.stringify(EMPTY[f])) : null) : JSON.parse(JSON.stringify(m.team[f])); });
+    satNow(sd);
     /* an edit means the seat isn't done any more */
     mine.forEach(function (k) { delete H.ready[k]; });
     return pushAll();
@@ -177,6 +178,13 @@ function tpPick() {
 }
 /* At the start of a day the computer staff (bot.js, from its side's own view) writes the orders for the seats
    test players hold; seats held by people are left alone. */
+/* The satellite photo is immediate intel: the host takes it the moment a draft aims it, and it can't be moved after. */
+function satNow(sd) {
+  var D = H.drafts[sd], took = E.satUsed(H.game, sd);
+  if (took) { D.sat = [took.at[0], took.at[1]]; return; }
+  if (D.sat && E.satShot(H.game, sd, D.sat)) save();
+  else if (D.sat) D.sat = null;
+}
 var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], decoys: []};
 function botDraft() {
   if (!window.SFBot) return;
@@ -188,6 +196,7 @@ function botDraft() {
       if (B.units[u.id]) D.units[u.id] = B.units[u.id]; else delete D.units[u.id];
     });
     bots.forEach(function (id) { E.seatTeam(id).forEach(function (f) { if (f !== "approve") D[f] = B[f] == null ? (f in EMPTY ? JSON.parse(JSON.stringify(EMPTY[f])) : null) : JSON.parse(JSON.stringify(B[f])); }); H.ready[s + ":" + id] = true; });
+    satNow(s);
   });
 }
 /* A test player JFACC approves the buy list and commits once every person on its staff has pressed Done. */
@@ -196,8 +205,8 @@ function botCommit() {
     if (!isTP(s + ":JFACC") || H.committed[s]) return;
     var waiting = SEAT_IDS.some(function (id) { var k = s + ":" + id; return H.clients[H.seats[k]] && !isTP(k) && !H.ready[k]; });
     if (waiting) return;
-    var D = H.drafts[s]; D.approve = {}; E.allBuys(D).forEach(function (q) { D.approve[q.b.id] = true; });
-    if (E.validate(H.game, s, D).errors.filter(function (e) { return !/^No unit/.test(e); }).length) { Object.keys(E.BUY_FIELD).forEach(function (k) { D[E.BUY_FIELD[k]] = []; }); D.approve = {}; }
+    var D = H.drafts[s]; D.approve = {}; E.spendsOf(H.game, s, D).forEach(function (x) { D.approve[x.key] = true; });
+    if (E.validate(H.game, s, D).errors.filter(function (e) { return !/^No unit/.test(e); }).length) { Object.keys(E.BUY_FIELD).forEach(function (k) { D[E.BUY_FIELD[k]] = []; }); D.approve = {}; E.spendsOf(H.game, s, D).forEach(function (x) { D.approve[x.key] = true; }); }
     H.committed[s] = {by: "Test player", at: now()};
   });
   if (H.phase === "orders" && H.committed.usa && H.committed.china) { resolveTurn(); return true; }

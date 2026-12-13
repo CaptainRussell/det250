@@ -84,6 +84,7 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 - **Aircraft parked on a base** count as ordinary units, because a jet on the ramp can be seen.
 - **An Active SAM gives itself away.** It radiates, so the enemy sees it from 2 cells beyond its sensors' normal range. A Silent SAM counts as stealthy and doesn't fire.
 - **Satellites** are overhead every turn (Captain Russell, 13 Dec 2026). A6 clicks a cell and the photo covers the 3 x 3 square centered there (5 x 5 with the Satellite constellation upgrade), sliding inward at the map's edge so the whole square stays on the map.
+- **The photo is immediate intel** (Captain Russell, 13 Dec 2026): it is taken the moment A6 clicks (`satShot`; in a match the White Cell laptop takes it when the aim arrives), and the side sees the enemy in that square where they are right now for the rest of the day. It never shows where they move: when the day resolves, the photo is not taken again after the move. One photo a day; it can't be moved once taken. An aim nobody took is taken at the start of the resolve, before anything moves.
 - **Last seen:** each side keeps a marker where it last saw each enemy unit, tagged with the turn.
 
 ## Resolving a turn
@@ -96,7 +97,7 @@ Both sides' orders resolve together, in this order:
    - **Cyber teams:**
      - **Jam a sector:** enemy strikes and cruise missiles aimed there get -1 this turn.
      - **Shield:** blocks the enemy's jamming and satellite blinding.
-     - **Blind:** tries to stop the enemy's satellite pass this turn, with a 40% chance (70% with the Offensive cyber toolkit).
+     - **Blind:** tries to stop the enemy's satellite photo the next turn (today's is already taken), with a 40% chance (70% with the Offensive cyber toolkit).
      - Hardened networks make a side immune to the enemy's jamming.
 2. **Movement.**
    - Every unit moves at the same time to its ordered cell. Units do not fight along the way.
@@ -108,7 +109,7 @@ Both sides' orders resolve together, in this order:
    - A grounded tanker (inject) doesn't move or refuel.
    - **CCA wingman (USA):** a CCA that escorts a fighter and ends in its cell flies as its wingman this turn: the fighter gets +1 on its air-to-air and strike odds, and the first hit meant for the fighter (air-to-air or SAM) hits the CCA instead.
    - SAMs move 1 cell, onto their own coast, their own bases or an island their side holds.
-3. **Sensors.** Each side's picture is worked out after the move, with that side's satellite photo if it took one.
+3. **Sensors.** Each side's picture is worked out after the move, from its aircraft, drones, radar planes, SAMs and islands (the satellite photo was taken before the move).
 4. **Air combat.**
    - Every fighter armed for air-to-air fires once, all at the same moment, so a jet that is shot down still fires this turn.
    - A fighter can only fire at an enemy aircraft its side can see, within its range: 1 cell for most fighters, 2 for the J-20, 1 more with Long-range air-to-air missiles. A surging fighter fires twice.
@@ -174,9 +175,9 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
 - Who buys what (Captain Russell, 13 Dec 2026): the A4/A7 buys units, buildings and munitions resupply; every other directorate buys its own upgrades (and the A3 the surge sortie). Each seat has its own buy list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`, `buyA6`; `SFEngine.BUY_FIELD`), and an entry on the wrong seat's list is refused. Seats without a buy list for an item can request it from the A4/A7, who adds it or dismisses it.
 - On screen a turn is a day: 10 turns = 10 days (Captain Russell, 13 Dec 2026). This appendix keeps the word turn.
-- Every purchase needs the JFACC's approval (Captain Russell, 13 Dec 2026; it was only over 6 supply).
+- Every use of supply needs the JFACC's approval (Captain Russell, 13 Dec 2026; it was only over 6 supply): buys and upgrades by their buy list id, and garrisons, ACE strips, runway repairs and decoys by a key (`spendKey`: `drop:<unit>`, `ace:<unit>`, `repair:<base>`, `decoy:<x>,<y>,<looks>`); `spendsOf` lists them for the JFACC's card. A screen that holds the JFACC approves what it adds itself.
 - China's units cost 1 less (2 at least). The USA's upgrades cost 2 less.
-- Each seat works on one upgrade at a time (two seats may each have one in work), ready the turn after purchase (Captain Russell, 13 Dec 2026). Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
+- No limit per directorate: a seat may buy as many upgrades in one turn as supply allows, each only once (Captain Russell, 13 Dec 2026). Each is ready the turn after purchase. Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
 - Decoys are placed by A6 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate until an enemy unit is next to them or the enemy has Pattern analysis.
 - **Mission command (USA):** if the clock runs out before the US JFACC commits, the US seats' orders still go through. A comms inject never cuts the US main effort.
 

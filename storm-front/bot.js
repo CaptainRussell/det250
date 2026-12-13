@@ -26,7 +26,9 @@ function orders(game, side, opts) {
   var grounds = foes.filter(function (q) { var qd = U[q.type]; return qd && (qd.kind === "ground" || q.parked); })
     .concat((v.ghosts || []).filter(function (q) { return !seenIds[q.id] && q.x != null && U[q.type] && U[q.type].kind === "ground" && !U[q.type].move && v.turn - q.turn <= 3; }));
   var supply = v.supply, spent = 0;
-  function ok(p) { var t = JSON.parse(JSON.stringify(o)); p(t); return !E.validate(game, side, t).errors.length; }
+  /* the computer staff is its own JFACC: it approves every use of supply it plans */
+  function okAll(t) { t.approve = t.approve || {}; E.spendsOf(game, side, t).forEach(function (x) { t.approve[x.key] = true; }); return t; }
+  function ok(p) { var t = JSON.parse(JSON.stringify(o)); p(t); return !E.validate(game, side, okAll(t)).errors.length; }
   function fieldsOf(s) { return SC.bases.filter(function (b) { return b.side === s; }); }
   function nearFrom(s, cell) { return Math.min.apply(null, fieldsOf(s).map(function (b) { return E.dist(b.x, b.y, cell[0], cell[1]); })); }
   function islandDist(s, isl) { return Math.min.apply(null, isl.cells.map(function (c) { return nearFrom(s, c); })); }
@@ -168,7 +170,7 @@ function orders(game, side, opts) {
   /* SAMs: active, and step toward the focus island when it is ours */
   mine.filter(function (u) { return U[u.type].sam; }).forEach(function (u) { (o.units[u.id] = o.units[u.id] || {}).mode = "active"; });
 
-  /* buying: income first, then an upgrade or two (each seat works on one at a time), then fighters and SAMs */
+  /* buying: income first, then an upgrade or two, then fighters and SAMs */
   var bid = 0, cat = E.catalog(game, side);
   function tryBuy(item, at, extra) {
     var c = cat.filter(function (q) { return q.item === item; })[0]; if (!c) return false;
@@ -176,7 +178,7 @@ function orders(game, side, opts) {
     if (supply - spent - c.cost < reserve) return false;
     var e = {id: "bot" + game.turn + "-" + (bid++), item: item}; if (at) e.at = at; if (extra) e.unit = extra;
     var f = E.buyField(E.itemSeat(item)), t = JSON.parse(JSON.stringify(o)); t[f] = (o[f] || []).concat([e]); if (c.approve) t.approve[e.id] = true;
-    if (E.validate(game, side, t).errors.length) return false;
+    if (E.validate(game, side, okAll(t)).errors.length) return false;
     o[f] = (o[f] || []).concat([e]); if (c.approve) o.approve[e.id] = true; spent += c.cost; return true;
   }
   var main = fieldsOf(side).filter(function (b) { return b.kind === "main"; })[0].id;
@@ -185,7 +187,7 @@ function orders(game, side, opts) {
   upOrder.forEach(function (k) { if (!v.upgrades.done[k.slice(4)]) tryBuy(k); });
   var fighter = side === "usa" ? "unit:f35" : "unit:j35", sam = side === "usa" ? "unit:patriot" : "unit:hq9";
   for (var n = 0; n < 3; n++) { if (!tryBuy(n === 2 && style !== "aggressive" ? sam : fighter, main)) break; }
-  return o;
+  return okAll(o);
 }
 
 root.SFBot = {orders: orders, pickCoa: pickCoa, STYLES: ["balanced", "aggressive", "defensive"]};

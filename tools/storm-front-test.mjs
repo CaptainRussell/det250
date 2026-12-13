@@ -4,6 +4,12 @@ import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 require("../storm-front/data.js");
 const E = require("../storm-front/engine.js");
+// Every use of supply needs the JFACC's approval (APPROVE = 0). Tests that don't name approvals get all of theirs;
+// tests that pass approve: {...} check the approval rules themselves.
+const rawValidate = E.validate, rawResolve = E.resolve;
+function okAll(g, side, o) { if (!o || o.approve) return o; o = { ...o, approve: {} }; E.spendsOf(g, side, o).forEach(x => { o.approve[x.key] = true; }); return o; }
+E.validate = (g, side, o) => rawValidate(g, side, okAll(g, side, o));
+E.resolve = (g, O) => rawResolve(g, { usa: okAll(g, "usa", O && O.usa), china: okAll(g, "china", O && O.china) });
 
 let pass = 0, fail = 0;
 function ok(cond, msg) { if (cond) pass++; else { fail++; console.log("FAIL:", msg); } }
@@ -158,6 +164,13 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(E.satBox(g, "usa", [0, 5]).join() === "0,4,3" && E.satBox(g, "usa", [8, 6]).join() === "7,5,3", "a 3 x 3 photo centered on the click, kept on the map");
   const r = E.resolve(g, { usa: { sat: [0, 4] } });
   ok(Object.keys(r.state.known.usa).length > 0, "the photo shows parked Chinese units");
+  // immediate intel (Captain Russell, 13 Dec 2026): the photo shows the enemy now, before orders resolve
+  const h = E.newGame({ seed: 12 }), cn = h.units.find(u => u.side === "china" && u.parked && u.x != null);
+  ok(!E.view(h, "usa").enemies.some(e => e.id === cn.id), "hidden before the photo");
+  ok(E.satShot(h, "usa", [cn.x, cn.y]) && E.view(h, "usa").enemies.some(e => e.id === cn.id && e.x === cn.x), "the photo shows it at once, where it is now");
+  ok(E.satShot(h, "usa", [5, 5]) === null && E.validate(h, "usa", { sat: [5, 5] }).orders.sat.join() === [cn.x, cn.y].join(), "one photo a day, and it can't be moved");
+  const v2 = E.view(E.resolve(h, { china: { units: { [cn.id]: { to: [cn.x + (cn.x > 8 ? -1 : 1), cn.y] } } } }).state, "usa");
+  ok(!v2.enemies.some(e => e.id === cn.id) && !v2.sat, "the next day it is fog again (the photo never shows where it moved)");
 }
 
 
@@ -214,17 +227,24 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(r.state.supply.usa === 20 - 3 + 10, "paid 3 and earned 10, got " + r.state.supply.usa);
   // over 6 supply needs the JFACC
   g = pin(E.newGame({ seed: 30 })); g.supply.usa = 20;
-  let v = E.validate(g, "usa", { buy: [{ id: "b", item: "unit:f22", at: "usa-main" }] });
+  let v = E.validate(g, "usa", { buy: [{ id: "b", item: "unit:f22", at: "usa-main" }], approve: {} });
   ok(v.orders.buy.length === 0 && /approval/.test(v.errors[0]), "an F-22 (7) needs the JFACC's approval");
+  // every use of supply needs the JFACC (Captain Russell, 13 Dec 2026): decoys, garrisons, repairs too
+  v = rawValidate(g, "usa", { decoys: [{ at: [15, 3], looks: E.DECOY_LOOKS.usa[0] }], approve: {} });
+  ok(v.orders.decoys.length === 0 && /approval/.test(v.errors[0] || ""), "a decoy needs the JFACC's approval");
+  v = rawValidate(g, "usa", { decoys: [{ at: [15, 3], looks: E.DECOY_LOOKS.usa[0] }], approve: { [E.spendKey("decoy", { at: [15, 3], looks: E.DECOY_LOOKS.usa[0] })]: true } });
+  ok(v.orders.decoys.length === 1 && !v.errors.length, "approved, the decoy goes out");
   v = E.validate(g, "usa", { buy: [{ id: "b", item: "unit:f22", at: "usa-main" }], approve: { b: true } });
   ok(v.orders.buy.length === 1 && v.errors.length === 0, "approved, it goes through");
   g.supply.usa = 12;
   v = E.validate(g, "usa", { buy: [{ id: "b", item: "unit:f22", at: "usa-main" }, { id: "c", item: "unit:b2", at: "usa-main" }], approve: { b: true, c: true } });
   ok(v.orders.buy.length === 1 && /not enough supply/.test(v.errors[0]), "can't spend more than you have");
-  // upgrades: ready the next day (Captain Russell, 13 Dec 2026), one at a time per seat
-  g = pin(E.newGame({ seed: 31 })); g.supply.china = 20;
-  ok(E.validate(g, "china", { buy: [{ id: "u1", item: "upg:agile" }, { id: "u2", item: "upg:rrr" }], approve: { u1: true, u2: true } }).errors.some(e => /one upgrade at a time/.test(e)), "one upgrade at a time for a seat");
-  ok(E.validate(g, "china", { buy: [{ id: "u1", item: "upg:agile" }], buyA2: [{ id: "u3", item: "upg:pattern" }], approve: { u1: true } }).errors.length === 0, "another seat can start its own upgrade at the same time");
+  // upgrades: ready the next day; a seat may buy several the same day (Captain Russell, 13 Dec 2026)
+  g = pin(E.newGame({ seed: 31 })); g.supply.china = 40;
+  ok(E.validate(g, "china", { buy: [{ id: "u1", item: "upg:agile" }, { id: "u2", item: "upg:rrr" }], approve: { u1: true, u2: true } }).orders.buy.length === 2, "a seat can buy two upgrades in one day");
+  ok(E.validate(g, "china", { buy: [{ id: "u1", item: "upg:agile" }, { id: "u2", item: "upg:agile" }], approve: { u1: true, u2: true } }).errors.some(e => /already on its way/.test(e)), "the same upgrade only once");
+  ok(E.validate(g, "china", { buy: [{ id: "u1", item: "upg:agile" }], buyA2: [{ id: "u3", item: "upg:pattern" }], approve: { u1: true, u3: true } }).errors.length === 0, "another seat can start its own upgrade at the same time");
+  ok(E.validate(g, "china", { buy: [{ id: "u1", item: "upg:agile" }], buyA2: [{ id: "u3", item: "upg:pattern" }], approve: { u1: true } }).errors.some(e => /approval/.test(e)), "every buy needs the JFACC's approval");
   r = E.resolve(g, { china: { buy: [{ id: "u", item: "upg:agile", at: null }], approve: { u: true } } });
   ok(E.has(r.state, "china", "agile") && E.doingOf(r.state.upgrades.china).length === 0 && r.state.turn === 2, "an upgrade is ready the day after purchase");
   // each directorate buys its own upgrades (Captain Russell, 13 Dec 2026); the A4/A7 keeps units and buildings

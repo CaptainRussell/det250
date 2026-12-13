@@ -223,7 +223,7 @@ function make(cfg) {
   function drawMap() {
     var g = st(), sd = cfg.side(), v = cfg.view(), sel = ui.sel ? unit(ui.sel) : null;
     var jamSec = sd && O() && O().cyber && O().cyber.mode === "jam" ? O().cyber.sector : null;
-    var reach = {}, pickable = {}, satArea = sd && O() && O().sat ? E.satBox(st(), sd, O().sat) : null;
+    var reach = {}, pickable = {}, satArea = sd ? (E.satUsed(st(), sd) || {}).area || null : null;
     if (sel && mine(sel) && !ui.pick) E.moveCells(g, sel, O()).forEach(function (c) { reach[c[0] + "," + c[1]] = true; });
     if ((ui.pick === "strike" || ui.pick === "salvo" || ui.pick === "fire") && sel) {
       var e = ui.pick === "fire" ? [sel.x, sel.y] : endOf(sel), r = ui.pick === "strike" ? 1 : ui.pick === "fire" ? U[sel.type].missile.range : (U[sel.type].salvoRange || 0);
@@ -448,7 +448,10 @@ function make(cfg) {
     var g = st(), sd = cfg.side(), sel = ui.sel ? unit(ui.sel) : null;
     ui.hl = null;
     if (ui.pick && sd) {
-      if (ui.pick === "sat") { O().sat = [x, y]; ui.pick = null; changedTeam("sat"); return redraw(); }
+      if (ui.pick === "sat") {
+        ui.pick = null; if (E.satUsed(g, sd)) return redraw();
+        O().sat = [x, y]; if (cfg.satShot) cfg.satShot(sd, [x, y]); else E.satShot(g, sd, [x, y]);
+        changedTeam("sat"); return redraw(); }
       if (ui.pick === "jam") { if (O().cyber && O().cyber.mode === "jam") { O().cyber.sector = E.sectorOf(x, y); changedTeam("cyber"); } ui.pick = null; return redraw(); }
       if (ui.pick === "decoy") {
         if (E.friendlyLand(g, sd, x, y)) { O().decoys = (O().decoys || []).concat([{at: [x, y], looks: E.DECOY_LOOKS[sd][0]}]); changedTeam("decoys"); }
@@ -750,22 +753,22 @@ function make(cfg) {
   function actionItems(sd) {
     var g = st(), o = O(), team = cfg.team || [], has = function (f) { return team.indexOf(f) >= 0; }, lk = locked(), out = [];
     if (!sd || !o) return out;
-    var all = E.allBuys(o), needs = all.filter(function (q) { var i = E.buyInfo(g, sd, q.b); return i && i.cost > E.APPROVE; }), waiting = needs.filter(function (q) { return !(o.approve || {})[q.b.id]; });
-    if (has("approve") && needs.length) out.push({k: "approve", art: img(seatArt("JFACC"), "", ""), title: "Approve buys", status: waiting.length ? waiting.length + " waiting for you" : "All approved", done: !waiting.length, todo: !!waiting.length,
-      text: (E.APPROVE ? "A buy over " + E.APPROVE + " supply" : "Every buy") + " goes through only with the JFACC's approval. Press one to approve it, again to take the approval back.",
-      body: needs.map(function (q) { var i = E.buyInfo(g, sd, q.b), okd = (o.approve || {})[q.b.id];
-        return '<button type="button" class="btn xs' + (okd ? " on" : "") + '" data-act="approve" data-id="' + esc(q.b.id) + '" aria-pressed="' + !!okd + '"' + (canTeam("approve") ? "" : " disabled") + ">" + (okd ? "✓ " : "") + esc(i.name) + " " + i.cost + "</button>"; }).join("")});
+    var needs = E.spendsOf(g, sd, o), waiting = needs.filter(function (x) { return !(o.approve || {})[x.key]; });
+    if (has("approve") && needs.length) out.push({k: "approve", art: img(seatArt("JFACC"), "", ""), title: "Approve supply", status: waiting.length ? waiting.length + " waiting for you" : "All approved", done: !waiting.length, todo: !!waiting.length,
+      text: "Every use of supply (buys, upgrades, garrisons, ACE strips, runway repairs, decoys) goes through only with the JFACC's approval. Press one to approve it, again to take the approval back.",
+      body: needs.map(function (x) { var okd = (o.approve || {})[x.key];
+        return '<button type="button" class="btn xs' + (okd ? " on" : "") + '" data-act="approve" data-id="' + esc(x.key) + '" aria-pressed="' + !!okd + '"' + (canTeam("approve") ? "" : " disabled") + ">" + (okd ? "✓ " : "") + esc(x.name) + " · " + x.cost + " supply <small>(" + esc(x.seat) + ")</small></button>"; }).join("")});
     if (has("cyber")) { var cy = o.cyber || {}, cyType = sd === "usa" ? "cmt" : "csf";
       out.push({k: "cyber", art: img(unitArt(cyType, sd), "", ""), title: "Cyber", done: !!cy.mode, status: cy.mode ? {jam: "Jamming " + (cy.sector || ""), shield: "Shielding your side", blind: "Blinding the enemy satellite"}[cy.mode] : "No cyber task today",
-        text: "One task a day. Jam: enemy strikes and cruise missiles aimed into that sector get -1. Shield: blocks the enemy's jamming and satellite blinding. Blind sat: a 40% chance to stop the enemy's satellite pass.",
+        text: "One task a day. Jam: enemy strikes and cruise missiles aimed into that sector get -1. Shield: blocks the enemy's jamming and satellite blinding. Blind sat: a 40% chance the enemy gets no satellite photo tomorrow.",
         body: '<div class="seg sm">' + [["", "None"], ["jam", "Jam"], ["shield", "Shield"], ["blind", "Blind sat"]].map(function (q) {
           return '<button type="button" data-act="cyber" data-val="' + q[0] + '" aria-pressed="' + ((cy.mode || "") === q[0]) + '"' + (canTeam("cyber") ? "" : " disabled") + ">" + q[1] + "</button>"; }).join("") + "</div>" +
           (cy.mode === "jam" ? '<button type="button" class="btn sm' + (ui.pick === "jam" ? " on" : cy.sector ? " set" : "") + '" data-act="pick-jam"' + (canTeam("cyber") ? "" : " disabled") + ">" + (ui.pick === "jam" ? "Click the sector to jam" : cy.sector ? "Jamming " + cy.sector + ": pick again" : "Pick the sector on the map") + "</button>" : "")}); }
-    if (has("sat")) { var satType = sd === "usa" ? "kh11" : "yaogan", over = E.satTurn(g, sd);
-      out.push({k: "sat", art: img(unitArt(satType, sd), "", ""), title: "Satellite", done: !over || !!o.sat, todo: over && !o.sat && !lk,
-        status: over ? (o.sat ? "Photo centered in " + E.sectorOf(o.sat[0], o.sat[1]) : "Overhead today: aim it") : "Not overhead (outage)",
-        text: "Overhead every day. Click a cell and it photographs the " + (E.satBox(g, sd, [0, 0])[2] === 5 ? "5 x 5" : "3 x 3") + " square centered there: the fog clears and it sees everything except stealth aircraft in the air.",
-        body: over ? '<button type="button" class="btn sm' + (ui.pick === "sat" ? " on" : o.sat ? " set" : "") + '" data-act="pick-sat"' + (canTeam("sat") ? "" : " disabled") + ">" + (ui.pick === "sat" ? "Click the center of the photo" : o.sat ? "Aim it again" : "Aim the satellite") + "</button>" : ""}); }
+    if (has("sat")) { var satType = sd === "usa" ? "kh11" : "yaogan", took = E.satUsed(g, sd), over = !!took || E.satTurn(g, sd);
+      out.push({k: "sat", art: img(unitArt(satType, sd), "", ""), title: "Satellite", done: !over || !!took, todo: over && !took && !lk,
+        status: took ? "Photo taken around " + E.sectorOf(took.at[0], took.at[1]) : over ? "Overhead today: aim it" : "No photo today (outage or blinded)",
+        text: "One photo a day, taken the moment you click: the " + (E.satBox(g, sd, [0, 0])[2] === 5 ? "5 x 5" : "3 x 3") + " square centered there shows where the enemy is right now (not where they will move), except stealth aircraft in the air. It stays on the map for the rest of the day.",
+        body: over && !took ? '<button type="button" class="btn sm' + (ui.pick === "sat" ? " on" : "") + '" data-act="pick-sat"' + (canTeam("sat") ? "" : " disabled") + ">" + (ui.pick === "sat" ? "Click the center of the photo" : "Aim the satellite") + "</button>" : ""}); }
     if (has("decoys")) { var dl = o.decoys || [], cd = canTeam("decoys");
       out.push({k: "decoys", art: img(itemArt("item:decoy", sd), "", ""), title: "Decoys", status: dl.length ? dl.length + " placed today (2 supply each)" : "Optional: 2 supply each", done: dl.length > 0,
         text: "Up to 3 a day on your own land, 2 supply each. A decoy looks like the unit you pick until an enemy unit comes next to it.",
@@ -963,7 +966,20 @@ function make(cfg) {
     return h + "</div>";
   }
 
-  function redraw() { prevKey = ""; drawMap(); drawPanel(); if (cfg.after) cfg.after(); }
+  /* Every use of supply needs the JFACC's approval. A screen that holds the JFACC approves what it adds itself
+     (the same person asked and approved); anything another seat adds waits for a press. */
+  function autoOk() {
+    var sd = cfg.side(), o = O(); if (!sd || !o || !canTeam("approve")) return;
+    var seen = ui.okSeen = ui.okSeen || {}, ap = o.approve = o.approve || {}, add = false;
+    E.spendsOf(st(), sd, o).forEach(function (x) {
+      if (seen[x.key]) return; seen[x.key] = true;
+      var own = x.buy ? E.allBuys(o).some(function (q) { return q.b.id === x.key && canTeam(q.f); })
+        : /^(drop|ace):/.test(x.key) ? mine(unit(x.key.split(":")[1])) : /^repair:/.test(x.key) ? canTeam("repair") : canTeam("decoys");
+      if (own && !ap[x.key]) { ap[x.key] = true; add = true; }
+    });
+    if (add) changedTeam("approve");
+  }
+  function redraw() { prevKey = ""; hideTip(); autoOk(); drawMap(); drawPanel(); if (cfg.after) cfg.after(); }
 
   els.map.addEventListener("click", function (e) { var c = e.target.closest(".cell"); if (c) onCell(+c.dataset.x, +c.dataset.y, [e.clientX, e.clientY]); });
   els.map.addEventListener("contextmenu", function (e) {
@@ -1034,7 +1050,7 @@ function make(cfg) {
       if (act === "reqbuy") { var rf = E.buyField(E.itemSeat(q.item)), e2 = {id: newId(), item: q.item}; if (q.at) e2.at = q.at; if (q.unit) e2.unit = q.unit; O()[rf] = (O()[rf] || []).concat([e2]); changedTeam(rf); }
       cfg.requestDone(t.dataset.id); return redraw();
     }
-    if (act === "pick-sat" && canTeam("sat")) { ui.pick = ui.pick === "sat" ? null : "sat"; return redraw(); }
+    if (act === "pick-sat" && canTeam("sat") && !(cfg.side() && E.satUsed(st(), cfg.side()))) { ui.pick = ui.pick === "sat" ? null : "sat"; return redraw(); }
     if (act === "cyber" && canTeam("cyber")) {
       /* Jam: the sector is picked on the map like the satellite photo (Captain Russell, 13 Dec 2026) */
       O().cyber = val ? {mode: val, sector: val === "jam" ? (O().cyber && O().cyber.sector) || "B2" : undefined} : null;

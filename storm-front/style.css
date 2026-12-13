@@ -22,6 +22,18 @@ button,input,select{font:inherit;color:inherit}
 .sc{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:10px;background:var(--d250-surface);border:1px solid var(--d250-line);border-left:5px solid var(--sd)}
 .sc.usa{--sd:var(--usa)} .sc.china{--sd:var(--china)}
 .sc small{color:var(--d250-soft)}
+/* the big score and supply (Captain Russell, 13 Dec 2026): your side only, the White Cell sees both */
+.score .sc{align-items:center;gap:10px;padding:4px 16px;border-left-width:6px}
+.score .sc>b{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--d250-soft)}
+.score .sc .vpn{font-size:30px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:var(--d250-ink)}
+.supply{display:flex;gap:8px;min-width:0}
+.supply:empty{display:none}
+.sup{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;padding:6px 14px;border-radius:14px;background:var(--d250-surface);border:1px solid var(--d250-line);border-left:6px solid var(--sd)}
+.sup.usa{--sd:var(--usa)} .sup.china{--sd:var(--china)}
+.sup .coin{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-style:normal;font-weight:900;font-size:20px;color:#1b1b1d;background:var(--d250-gold);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.sup b{font-size:30px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.sup small{color:var(--d250-soft);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.supply:has(.sup+.sup) .sup b{font-size:24px} .supply:has(.sup+.sup) .sup small{font-size:11px}
 .seg{display:inline-flex;gap:3px;background:var(--d250-surface-2);border:1px solid var(--d250-line-strong);border-radius:12px;padding:3px}
 .seg button{border:0;background:transparent;border-radius:9px;padding:6px 14px;min-height:34px;font-weight:700;color:var(--d250-soft);cursor:pointer;white-space:nowrap}
 .seg button:hover{color:var(--d250-ink)}
@@ -661,10 +673,20 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
   .sfgame .toolbar{margin-bottom:8px}
   /* The selection box runs the full height down the left, the map sits between it and the right panel
      (Captain Russell, 13 Dec 2026: bigger pictures and more detail for whatever is selected). */
-  .layout.game{--bar:218px;--pw:380px;--sw:clamp(300px,22vw,440px);
+  .sfgame{--bar:218px;--pw:380px;--sw:clamp(300px,22vw,440px);--sup:58px}
+  .sfgame:has(.layout.game.wide){--pw:520px;--sw:0px}
+  .layout.game{position:relative;
     --c:max(30px,min(calc((100vh - var(--d250-bar-h,42px) - 64px - var(--bar) - 26px) / 12),calc((100vw - var(--pw) - var(--sw) - 60px) / 16)));
-    display:grid;grid-template-columns:var(--sw) minmax(0,1fr) var(--pw);grid-template-rows:calc(12 * var(--c) + 2px) var(--bar);
-    grid-template-areas:"sel map panel" "sel cmd panel";gap:10px;align-items:stretch}
+    display:grid;grid-template-columns:var(--sw) minmax(0,1fr) var(--pw);grid-template-rows:var(--sup) calc(12 * var(--c) + 2px - var(--sup) - 10px) var(--bar);
+    grid-template-areas:"sel map sup" "sel map panel" "sel cmd panel";gap:10px;align-items:stretch}
+  /* supply big at the top right, over Actions available; the side's VP big and centred over the map;
+     the map key at the bottom right (Captain Russell, 13 Dec 2026) */
+  .layout.game>.supply{grid-area:sup}
+  .layout.game>.panel{padding-bottom:48px}
+  .layout.game>.mapkey{position:absolute;right:0;bottom:0;z-index:30}
+  .layout.game>.mapkey[open]>.legend{top:auto;bottom:calc(100% + 6px)}
+  .sfgame .toolbar{position:relative;min-height:46px}
+  .sfgame .toolbar>.score{position:absolute;top:50%;left:calc(var(--sw) + 10px + (100% - var(--sw) - var(--pw) - 20px) / 2);transform:translate(-50%,-50%);flex-wrap:nowrap}
   .layout.game>.mapcol{grid-area:map;display:flex;justify-content:center;min-height:0}
   .layout.game>.panel{grid-area:panel;min-height:0;overflow:auto;padding-right:2px}
   .layout.game>.cb-sel{grid-area:sel} .layout.game>.cb-cmd{grid-area:cmd} .layout.game>.cb-side{grid-area:side}
@@ -680,7 +702,7 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
   .layout.game .btag,.layout.game .itag,.layout.game .more{font-size:calc(var(--c) * .19)}
   .layout.game .more{height:calc(var(--c) * .32)}
   /* planning and match over: the plan needs the room, so the command bar steps aside */
-  .layout.game.wide{--pw:520px;--sw:0px;grid-template-columns:minmax(0,1fr) var(--pw);grid-template-areas:"map panel" "cmd panel"}
+  .layout.game.wide{grid-template-columns:minmax(0,1fr) var(--pw);grid-template-areas:"map sup" "map panel" "cmd panel"}
   .layout.game.wide>.cb-sel{display:none}
   .layout.game>.cb-cmd{display:flex;flex-direction:column}
   .cb-cmd #logbox{margin:0;padding:0;border:0;background:none;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
