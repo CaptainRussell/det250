@@ -6,7 +6,9 @@
 (function () {
 "use strict";
 var E = window.SFEngine, NAME = E.SIDE_NAME, esc = SFUI.esc;
-var KEY = "d250-storm-front-practice-v1";
+/* ?tour=1 is the guided turn (tour.js): its own save, a fixed opening as the whole USA staff. */
+var TOUR = /[?&]tour=1/.test(location.search);
+var KEY = TOUR ? "d250-storm-front-tour-v1" : "d250-storm-front-practice-v1";
 var $ = function (id) { return document.getElementById(id); };
 function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}; }
 var S = load();
@@ -129,10 +131,16 @@ var resetArmed = 0;
 $("resetBtn").addEventListener("click", function () {
   var b = this;
   if (Date.now() - resetArmed > 3000) { resetArmed = Date.now(); b.textContent = "Press again to reset"; setTimeout(function () { b.textContent = "Reset Everything"; }, 3000); return; }
-  resetArmed = 0; b.textContent = "Reset Everything"; if (S) { pick.side = S.side; pick.seat = S.seat; } S = null; save(); render();
+  resetArmed = 0; b.textContent = "Reset Everything"; if (S) { pick.side = S.side; pick.seat = S.seat; } S = TOUR ? tourGame() : null; ui.sel = null; save(); render(); if (TOUR) { sessionStorage.setItem("d250-storm-front-tour-step", "0"); location.reload(); }
 });
 $("showMoves").addEventListener("change", function () { S.showMoves = this.checked; drawLog(); save(); });
 $("log").addEventListener("click", function (e) { var li = e.target.closest("li[data-at]"); if (li) ui.highlight(li.dataset.at.split(",").map(Number)); });
 $("legend").innerHTML = SFUI.legendHtml();
+/* The guided turn starts on turn 2: both sides held on turn 1, so the first income (sides start at 0 supply) is in. */
+function tourGame() { var g = E.resolve(E.newGame({seed: 2026}), {usa: blank(), china: blank()}).state;
+  return {game: g, tourStart: g.turn, side: "usa", seat: "all", botSeed: 7, botStyle: "balanced", orders: blank(), events: [], showMoves: false, tour: true}; }
+if (TOUR && !S) { S = tourGame(); save(); }
 render();
+if (TOUR) window.SFPractice = {state: function () { return S; }, ui: ui,
+  restart: function () { S = tourGame(); ui.sel = null; ui.pick = null; save(); render(); }};
 })();

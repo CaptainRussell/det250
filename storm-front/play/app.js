@@ -168,7 +168,7 @@ function staffHtml() {
   if (S.phase === "orders" && S.sendback) h += '<p class="banner"><b>Sent back by the JFACC:</b> ' + esc(S.sendback.text) + "</p>";
   if (chatDown()) h += '<p class="banner"><b>Team chat is down this turn</b> (cyber attack on comms). Only your JFACC can post; talk at the table.</p>';
   if (S.committed) h += '<p class="banner ok">Orders committed by ' + esc(S.committed.by) + ". They are locked until the turn resolves" + (isJFACC() ? "" : " or the JFACC unlocks them") + ".</p>";
-    h += '<div class="row">' + SFGuide.button(seatIds(), sd) + "</div>";
+    h += '<div class="row">' + SFGuide.button(seatIds(), sd) + (S.turn <= 1 ? '<a class="btn sm" href="../practice/?tour=1" target="_blank" rel="noopener">New? Take the guided turn</a>' : "") + "</div>";
   h += '<section class="card"><h3>Your staff</h3><div class="staff">'  + E.SEATS.map(function (st) {
     var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, holder = S.seats[k];
     var tag = st.id === "JFACC" ? (S.committed ? '<span class="tag go">Committed</span>' : "") : (S.ready[st.id] ? '<span class="tag go">Done</span>' : S.phase === "orders" && holder ? '<span class="tag">Working</span>' : "");

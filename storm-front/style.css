@@ -563,3 +563,24 @@ html.bench .pf-who{display:none}
 }
 .fxbanner b{white-space:nowrap}
 @media (max-width:520px){.fxbanner{padding:8px 18px}.fxbanner b{font-size:16px}.fxstamp{font-size:19px}}
+
+/* ---------- Guided turn (tour.js, practice/?tour=1) ---------- */
+.tour{position:fixed;left:16px;bottom:16px;z-index:55;width:min(400px,calc(100vw - 32px));max-height:min(62vh,560px);overflow:auto;padding:14px 16px;border-radius:14px;background:rgba(19,22,32,.97);border:2px solid var(--d250-gold,#f1be48);box-shadow:0 16px 48px rgba(0,0,0,.55);font-size:13.5px;line-height:1.45}
+.tour.mini{width:auto;padding:0;border:0;background:none;box-shadow:none;overflow:visible}
+.tour-open{font:800 13px system-ui,sans-serif;padding:9px 16px;border-radius:999px;border:2px solid var(--d250-gold,#f1be48);background:rgba(19,22,32,.97);color:#fff;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.tour-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tour-top small{color:var(--d250-gold,#f1be48);font-weight:900;letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
+.tour-bar{height:4px;border-radius:4px;background:var(--d250-line);margin:6px 0 8px;overflow:hidden}
+.tour-bar i{display:block;height:100%;background:var(--d250-gold,#f1be48);transition:width .3s}
+.tour h3{margin:0 0 6px;font-size:17px}
+.tour p{margin:0 0 7px} .tour ul{margin:0 0 7px;padding-left:18px} .tour li{margin:2px 0}
+.tour-act{padding:7px 10px;border-radius:9px;border:1px dashed var(--d250-gold,#f1be48);background:rgba(241,190,72,.1)}
+.tour-act.ok{border-style:solid;border-color:var(--d250-go,#22c55e);background:rgba(34,197,94,.12)}
+.tour-act.ok b{color:#86efac}
+.tour-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.tour-row [data-t=next],.tour-row [data-t=close]{margin-left:auto}
+.tour-hl{outline:3px solid var(--d250-gold,#f1be48)!important;outline-offset:2px;animation:tourglow 1.4s ease-in-out infinite;position:relative;z-index:3}
+.cell.tour-hl{outline-offset:-3px}
+@keyframes tourglow{50%{box-shadow:0 0 0 4px rgba(241,190,72,.35),0 0 18px rgba(241,190,72,.6)}}
+@media (max-width:700px){.tour{left:8px;right:8px;bottom:8px;width:auto;max-height:46vh}}
+@media (prefers-reduced-motion:reduce){.tour-hl{animation:none}.tour-bar i{transition:none}}
