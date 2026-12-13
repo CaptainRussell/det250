@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="../../shared/det250-patch-icon.png">
 <meta name="description" content="Storm Front: a turn-based air campaign wargame for TO 4.3, played by two cadet staffs.">
 <link rel="stylesheet" href="../../shared/det250.css?v=r2">
-<link rel="stylesheet" href="../style.css?v=15">
+<link rel="stylesheet" href="../style.css?v=16">
 </head>
 <body>
 <a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: back to Storm Front"><img src="../../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Storm Front</span><span class="d250-tool"><img src="../../shared/card-art/storm-front.webp" alt="" width="24" height="24"><span>Storm Front</span></span></a>
@@ -24,7 +24,7 @@
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap sfgame">
   <div class="toolbar" id="topbar">
     <div class="tb-left">
       <span class="pill test" id="roomTxt">Room</span>
@@ -32,24 +32,27 @@
       <span class="clock" id="clock" aria-live="off"></span>
     </div>
     <div class="score" id="score" aria-live="polite"></div>
+    <details class="mapkey"><summary class="btn sm">Map key</summary><div class="legend" id="legend"></div></details>
     <div class="tb-right"><span class="net" id="netTxt"></span></div>
   </div>
   <section id="gate" class="gate" hidden></section>
-  <div class="layout">
+  <div class="layout game">
     <section class="mapcol" aria-label="Map">
       <div class="mapscroll"><div class="map" id="map" role="grid" aria-label="Map, 16 by 12 cells"></div></div>
-      <div class="legend" id="legend"></div>
+    </section>
+    <aside class="panel" id="panel" aria-label="This turn"></aside>
+    <section class="cb cb-sel" id="sel" aria-label="Selected"></section>
+    <section class="cb cb-cmd" id="cmd" aria-label="Orders and build"></section>
+    <section class="cb cb-side" id="side" aria-label="Turn log and team chat">
+      <div class="ctabs stabs" role="tablist"><button type="button" role="tab" data-st="log" aria-selected="true">Last turn</button><button type="button" role="tab" data-st="chat" aria-selected="false">Team chat <i class="unread" hidden></i></button></div>
       <section class="logbox">
         <div class="loghead"><h2 id="logTitle">Last turn</h2>
           <button type="button" class="btn sm" id="replayBtn" hidden>Replay</button>
           <label class="chk"><input type="checkbox" id="showMoves"> Show moves, refuels and income</label></div>
         <ol class="log" id="log"></ol>
       </section>
-    </section>
-    <aside class="panel" aria-label="Orders">
-      <div id="panel"></div>
       <section class="card" id="chatbox" hidden><h3>Team chat</h3><ol class="chat" id="chatList"></ol><form class="chatform" id="chatForm"><input type="text" id="chatIn" maxlength="300" placeholder="Message your staff" aria-label="Message your staff" autocomplete="off"><button type="submit" class="btn sm">Send</button></form></section>
-    </aside>
+    </section>
   </div>
   <section id="aar" class="aar" aria-label="After action review" hidden></section>
 </main>
@@ -69,11 +72,11 @@
 <script src="../../financial-readiness/live/vendor/peerjs.min.js"></script>
 <script src="../data.js?v=10"></script>
 <script src="../engine.js?v=10"></script>
-<script src="../ui.js?v=12"></script>
+<script src="../ui.js?v=13"></script>
 <script src="../fx.js?v=12"></script>
 <script src="../plan.js?v=10"></script>
 <script src="../guide.js?v=10"></script>
 <script src="../net.js?v=10"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

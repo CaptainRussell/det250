@@ -23,7 +23,7 @@ function seats() { return S.seat === "all" ? E.SEATS.map(function (q) { return q
 function team() { var t = []; seats().forEach(function (s) { t = t.concat(E.seatTeam(s)); }); return t; }
 
 var ui = SFUI.make({
-  els: {map: $("map"), panel: $("panel")},
+  els: {map: $("map"), panel: $("panel"), sel: $("sel"), cmd: $("cmd")},
   state: function () { return S.game; },
   view: function () { return E.view(S.game, S.side); },
   side: function () { return S.side; },

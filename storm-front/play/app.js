@@ -120,7 +120,7 @@ function seatIds() { return S.mine.map(function (k) { return k.split(":")[1]; })
 function isJFACC() { return seatIds().indexOf("JFACC") >= 0; }
 function open() { return S.phase === "orders" && !S.committed; }
 var ui = SFUI.make({
-  els: {map: $("map"), panel: $("panel")},
+  els: {map: $("map"), panel: $("panel"), sel: $("sel"), cmd: $("cmd")},
   state: function () { return G; },
   view: function () { return S.view; },
   side: function () { return S.side; },
@@ -135,7 +135,8 @@ var ui = SFUI.make({
   requests: function () { return S.requests || []; },
   request: function (e) { send({t: "request", entry: e}); toast("Request sent to your A4/A7."); },
   requestDone: function (id) { send({t: "reqdone", id: id}); },
-  panelTop: function () { return staffHtml() + (S.plan && SFPlan.stage(S.phase) === "play" ? PL.card() : ""); },
+  panelTop: function () { return staffHtml("top") + (S.plan && SFPlan.stage(S.phase) === "play" ? PL.card() : ""); },
+  panelEnd: function () { return staffHtml("end"); },
   panelOnly: function () { return S.plan && SFPlan.stage(S.phase) === "plan" ? staffHtml() + PL.panel() : S.phase === "over" ? staffHtml() : null; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
   overlayExtra: function (c) { return PL.overlay(c); },
@@ -182,7 +183,9 @@ function tourCheck() {
   if (S.tourCall && !picking && !document.documentElement.classList.contains("bench") && sessionStorage.getItem(K) !== String(S.tourCall)) { sessionStorage.setItem(K, String(S.tourCall)); tourOpen(); }
 }
 
-function staffHtml() {
+/* part "top": the header and banners; part "end": the commit card and the staff list (they sit under This turn
+   on the game screen); no part: all of it (lobby, planning, game over). */
+function staffHtml(part) {
   var sd = S.side, h = '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " staff, turn " + S.turn + "</h2>";
   if (S.phase === "lobby" || S.phase === "plan") h += '<p class="banner ok">' + (S.phase === "plan" ? "Planning time. " : "Waiting for the White Cell. ") + "Build the plan with your staff: intel estimate, two COAs, the JFACC's pick, the OPORD and decision points. Turn 1 starts when the White Cell says so.</p>";
   if (S.phase === "over") h += '<p class="note">The after action review is under the map.</p>';
@@ -192,11 +195,14 @@ function staffHtml() {
   if (chatDown()) h += '<p class="banner"><b>Team chat is down this turn</b> (cyber attack on comms). Only your JFACC can post; talk at the table.</p>';
   if (S.committed) h += '<p class="banner ok">Orders committed by ' + esc(S.committed.by) + ". They are locked until the turn resolves" + (isJFACC() ? "" : " or the JFACC unlocks them") + ".</p>";
     h += '<div class="row">' + SFGuide.button(seatIds(), sd) + (S.phase === "lobby" || S.phase === "plan" ? '<button type="button" class="btn sm go" data-tour="open">Guided turn (practice)</button>' : "") + "</div>";
-  h += '<section class="card"><h3>Your staff</h3><div class="staff">'  + E.SEATS.map(function (st) {
+  if (part === "top") return h;
+  if (part === "end") h = "";
+  var staff = '<section class="card"><h3>Your staff</h3><div class="staff">'  + E.SEATS.map(function (st) {
     var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, holder = S.seats[k];
     var tag = st.id === "JFACC" ? (S.committed ? '<span class="tag go">Committed</span>' : "") : (S.ready[st.id] ? '<span class="tag go">Done</span>' : S.phase === "orders" && holder ? '<span class="tag">Working</span>' : "");
     return '<div class="sbrow' + (mine ? " mine" : "") + '"><span>' + esc(st.name) + "</span><b>" + (holder ? esc(holder) + (mine ? " (you)" : "") : "<small>Open</small>") + "</b>" + tag + "</div>";
   }).join("") + '</div><button type="button" class="lnk" data-act="seats">Change seats</button></section>';
+  if (S.phase !== "orders") h += staff;
   if (S.phase === "orders") {
     h += '<section class="card"><h3>' + (isJFACC() ? "Your call" : "When you're done") + "</h3>";
     seatIds().forEach(function (id) {
@@ -211,8 +217,8 @@ function staffHtml() {
       else h += '<div class="row"><button type="button" class="btn go" data-act="commit">Commit ' + NAME[sd] + ' orders</button></div>' +
         '<label class="fld">Send back with a note<input class="textin" id="sbNote" maxlength="200" placeholder="What needs another look?" value="' + esc(note) + '"></label>' +
         '<div class="row"><button type="button" class="btn sm" data-act="sendback">Send back</button></div>';
-    } else h += '<p class="note">Your JFACC commits the side\'s orders. Units of other seats show their plans on the map; tap one to see who orders it.</p>';
-    h += "</section>";
+    } else h += '<p class="note">Your JFACC commits the side\'s orders. Units of other seats show their plans on the map; select one to see who orders it.</p>';
+    h += "</section>" + staff;
   }
   return h;
 }
@@ -247,7 +253,17 @@ function drawChat() {
     return '<li class="' + (m.wc ? "wc" : m.who === me ? "me" : "") + '"><b>' + esc(m.who) + "</b>" + (m.seat ? " <small>" + esc(m.seat.split(", ").map(function (s) { return SEAT[s] || s; }).join(", ")) + "</small>" : "") + "<br>" + esc(m.text) + "</li>";
   }).join("") || '<li class="none">Nothing yet. Talk the plan through here, or out loud at your table.</li>';
   $("chatList").scrollTop = 1e6;
+  if (list.length > chatSeen && sideTab !== "chat") $("side").querySelector(".unread").hidden = false;
+  if (sideTab === "chat") chatSeen = list.length;
 }
+/* The bottom right box: the turn log or the team chat (Captain Russell, 13 Dec 2026: one compact game screen). */
+var sideTab = "log", chatSeen = 0;
+function setSide(t) {
+  sideTab = t; $("side").classList.toggle("chat", t === "chat");
+  $("side").querySelectorAll("[data-st]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.st === t); });
+  if (t === "chat") { $("side").querySelector(".unread").hidden = true; chatSeen = (S && S.chat || []).length; $("chatList").scrollTop = 1e6; }
+}
+$("side").addEventListener("click", function (e) { var b = e.target.closest("[data-st]"); if (b) setSide(b.dataset.st); });
 $("chatForm").addEventListener("submit", function (e) {
   e.preventDefault(); var t = $("chatIn").value.trim(); if (!t) return; send({t: "chat", text: t}); $("chatIn").value = "";
 });
@@ -298,14 +314,15 @@ function draw() {
   if (!S) return;
   if (picking || !S.side) return drawPicker();
   var a = document.activeElement;
-  if (a && a.tagName === "SELECT" && $("panel").contains(a)) { pendingDraw = true; return; }
-  var keep = a && (a.id || (a.dataset && a.dataset.pf)) && $("panel").contains(a) ? {id: a.id, pf: a.dataset.pf, s: a.selectionStart, top: $("panel").scrollTop} : null;
+  var inG = a && ["panel", "sel", "cmd"].some(function (id) { return $(id).contains(a); });
+  if (a && a.tagName === "SELECT" && inG) { pendingDraw = true; return; }
+  var keep = a && (a.id || (a.dataset && a.dataset.pf)) && inG ? {id: a.id, pf: a.dataset.pf, s: a.selectionStart, top: $("panel").scrollTop} : null;
   showGame(true);
   document.querySelector(".layout").classList.toggle("planning", !!S.plan && SFPlan.stage(S.phase) === "plan");
   ui.redraw(); drawLog(); drawChat(); PL.drawAar();
   if (keep) { var el = keep.id ? $(keep.id) : $("panel").querySelector('[data-pf="' + keep.pf + '"]'); if (el) { el.focus({preventScroll: true}); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
 }
-$("panel").addEventListener("focusout", function () { if (pendingDraw) { pendingDraw = false; setTimeout(draw, 0); } });
+["panel", "sel", "cmd"].forEach(function (id) { $(id).addEventListener("focusout", function () { if (pendingDraw) { pendingDraw = false; setTimeout(draw, 0); } }); });
 
 var tt = 0;
 function toast(text) {

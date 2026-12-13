@@ -26,7 +26,7 @@ var $ = function (id) { return document.getElementById(id); };
 function side() { return S.view === "white" ? null : S.view; }
 
 var ui = SFUI.make({
-  els: {map: $("map"), panel: $("panel")},
+  els: {map: $("map"), panel: $("panel"), sel: $("sel"), cmd: $("cmd")},
   state: function () { return S.game; },
   view: function () { return side() ? E.view(S.game, side()) : null; },
   side: side,
