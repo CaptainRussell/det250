@@ -26,6 +26,7 @@ var SEAT_NAME = {}; E.SEATS.forEach(function (s) { SEAT_NAME[s.id] = s.name; });
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
 function sec(p) { return E.sectorOf(p[0], p[1]); }
 /* Pictures (art/, beside this file). */
+var SF_ROLES = (root.SF_DATA && root.SF_DATA.ROLES) || [];
 var ART = (root.SF_DATA && root.SF_DATA.ART) || {}, ART_BASE = (function () {
   var c = root.document && root.document.currentScript; return c && c.src ? c.src.replace(/ui\.js(\?.*)?$/, "art/") : "../art/"; })();
 function pick(v, side) { return v && typeof v === "object" ? v[side] : v; }
@@ -204,6 +205,7 @@ function make(cfg) {
   function canTeam(f) { return !locked() && (cfg.team || []).indexOf(f) >= 0; }
   function mine(u) { return !locked() && u && u.alive && cfg.side() === u.side && cfg.can(u); }
   function changedUnit(id) { var o = O().units[id]; if (o && !Object.keys(o).length) { delete O().units[id]; o = null; } var p = {units: {}}; p.units[id] = o || null; cfg.changed(p); }
+  function meNow() { var sd = cfg.side(); return sd === "china" && E.active(st(), "comms", "china").length ? null : O().mainEffort; }
   function changedTeam(f) { var p = {team: {}}; p.team[f] = O()[f]; cfg.changed(p); }
 
   /* ---------- map ---------- */
@@ -353,7 +355,7 @@ function make(cfg) {
     var t = v.enemies.filter(function (q) { return q.x === x && q.y === y && (U[q.type].kind !== "air" || q.parked); })
       .sort(function (a, b) { return U[b.type].cost - U[a.type].cost; })[0] || {x: x, y: y, type: "garrison"};
     return E.odds(g, {type: u.type, side: u.side, x: c.from[0], y: c.from[1]}, t, c.k === "strike" ? "strike" : "salvo",
-      {mainEffort: O().mainEffort, target: [x, y], from: c.from, missile: c.k === "fire" ? "DF-26 missile" : null}).pct;
+      {mainEffort: meNow(), target: [x, y], from: c.from, missile: c.k === "fire" ? "DF-26 missile" : null}).pct;
   }
   function command(x, y, moveOnly) {
     var sd = cfg.side(), sel = ui.sel ? unit(ui.sel) : null;
@@ -384,7 +386,7 @@ function make(cfg) {
     var i = list.map(function (u) { return u.id; }).indexOf(ui.sel);
     ui.sel = list[(i + dir + list.length) % list.length].id; ui.pick = null; ui.ground = null; ui.ctab = "orders"; redraw();
   }
-  function onCell(x, y) {
+  function onCell(x, y, pt) {
     if (cfg.mapClick && cfg.mapClick(x, y)) return;
     var g = st(), sd = cfg.side(), sel = ui.sel ? unit(ui.sel) : null;
     ui.hl = null;
@@ -404,10 +406,39 @@ function make(cfg) {
     if (lastTouch && mine(sel) && !here.some(mine)) { var c = commandAt(sel, x, y); if (c.k !== "no" && c.k !== "hold") return command(x, y); }
     if (!here.length) { ui.sel = null; ui.ground = [x, y]; return redraw(); }
     ui.ground = null;
-    var i = sel ? here.map(function (u) { return u.id; }).indexOf(sel.id) : -1;
-    ui.sel = here[(i + 1) % here.length].id; ui.pick = null; ui.ctab = "orders";
-    redraw();
+    /* Several units in one cell: a small window lists them to pick from (Captain Russell, 13 Dec 2026: not cycling). */
+    if (here.length > 1) return showPicker(here, x, y, pt);
+    selectUnit(here[0].id);
   }
+  function selectUnit(id) { closePicker(); ui.sel = id; ui.pick = null; ui.ground = null; ui.ctab = "orders"; redraw(); }
+  var pickEl = null;
+  function closePicker() { if (pickEl) { pickEl.remove(); pickEl = null; } }
+  function showPicker(list, x, y, pt) {
+    closePicker(); hideTip();
+    var sd = cfg.side();
+    pickEl = document.createElement("div"); pickEl.className = "cellpick"; pickEl.setAttribute("role", "dialog"); pickEl.setAttribute("aria-label", "Units in " + sec([x, y]));
+    pickEl.innerHTML = '<div class="cp-head"><b>' + esc(groundName(x, y)) + " " + sec([x, y]) + '</b><button type="button" class="lnk" data-cp="close" aria-label="Close">×</button></div>' + list.map(function (u) {
+      var d = U[u.type], o = O() && O().units[u.id], own = sd && u.side === sd, looks = d.kind === "decoy" && own ? u.looks : u.type;
+      var state = !own ? (sd ? "Enemy" : NAME[u.side]) : !mine(u) ? (d.seat ? SEAT_NAME[d.seat] || d.seat : "") : o && Object.keys(o).length ? "Has orders" : "No orders yet";
+      return '<button type="button" class="cp-row ' + u.side + (ui.sel === u.id ? " on" : "") + '" data-cp="' + u.id + '">' + thumb(looks, u.side) +
+        '<span class="cp-t"><b>' + esc((own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short)) + " <small>" + esc(d.name) + "</small></b><small class=\"cp-s" + (own && mine(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked ? " · on the ramp" : "")) + "</small></span>" +
+        '<span class="btn xs go">Select</span></button>';
+    }).join("") + '<button type="button" class="lnk cp-ground" data-cp="ground">Read the ground instead</button>';
+    document.body.appendChild(pickEl);
+    var r = pickEl.getBoundingClientRect(), px = pt ? pt[0] : innerWidth / 2, py = pt ? pt[1] : innerHeight / 2;
+    pickEl.style.left = Math.max(8, Math.min(px + 12, innerWidth - r.width - 8)) + "px";
+    pickEl.style.top = Math.max(8, Math.min(py - 20, innerHeight - r.height - 8)) + "px";
+    pickEl.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-cp]"); if (!b) return;
+      var v = b.dataset.cp;
+      if (v === "close") return closePicker();
+      if (v === "ground") { closePicker(); ui.sel = null; ui.ground = [x, y]; return redraw(); }
+      selectUnit(v);
+    });
+    var first = pickEl.querySelector(".cp-row"); if (first) first.focus({preventScroll: true});
+  }
+  document.addEventListener("pointerdown", function (e) { if (pickEl && !pickEl.contains(e.target)) closePicker(); }, true);
+  addEventListener("scroll", closePicker, {passive: true});
   /* The cursor tip: what a right click would do here, with the odds for an attack. */
   var tipEl = null, tipKey = "", tipVal = null;
   function hideTip() { if (tipEl) tipEl.hidden = true; tipKey = ""; els.map.style.cursor = ""; }
@@ -548,7 +579,7 @@ function make(cfg) {
   /* The middle of the command bar: Orders, Build and Units. */
   function cmdArea(sd, sel) {
     var buyable = canTeam("buy") || (cfg.request && !locked()), mineSel = sel && sel.alive && sel.side === sd;
-    var tabsL = [["orders", "Orders"], ["build", "Build" + ((O().buy || []).length ? " (" + O().buy.length + ")" : "")], ["units", "Units"]];
+    var tabsL = [["orders", "Orders"]].concat((cfg.team || []).indexOf("mainEffort") >= 0 ? [["focus", "Main effort" + (O().mainEffort ? "" : " •")]] : [], [["build", "Build" + ((O().buy || []).length ? " (" + O().buy.length + ")" : "")], ["units", "Units"]]);
     if (!ui.ctab) ui.ctab = buyable ? "build" : "units";
     var t = ui.ctab === "orders" && !mineSel ? (buyable ? "build" : "units") : ui.ctab;
     var h = '<div class="ctabs" role="tablist">' + tabsL.map(function (q) {
@@ -556,13 +587,14 @@ function make(cfg) {
     h += '<div class="cbody">';
     if (t === "orders") h += '<div class="uord"><p class="uordh"><b>' + esc(sel.label) + "</b> orders</p>" + unitOrders(sel, sd) + "</div>";
     else if (t === "build") h += supplyCard(sd);
+    else if (t === "focus") h += focusCard(sd);
     else h += unitList(sd);
     return h + "</div>";
   }
   function targetOdds(u, sd, cell, kind, df) {
     var v = cfg.view(), e = df ? [u.x, u.y] : endOf(u), g = st();
     var tg = v.enemies.filter(function (t) { return t.x === cell[0] && t.y === cell[1] && (U[t.type].kind !== "air" || t.parked); });
-    var ctx = {mainEffort: O().mainEffort, target: cell, from: e, missile: df ? "DF-26 missile" : null};
+    var ctx = {mainEffort: meNow(), target: cell, from: e, missile: df ? "DF-26 missile" : null};
     var me = {type: u.type, side: u.side, x: e[0], y: e[1]};
     var rows = tg.map(function (t) { return oddsLine(E.odds(g, me, t, kind, ctx), "to hit " + t.label); });
     (v.buildings || []).filter(function (q) { return q.side !== sd && q.x === cell[0] && q.y === cell[1]; })
@@ -582,7 +614,7 @@ function make(cfg) {
     var near = v.enemies.filter(function (t) { return U[t.type].kind === "air" && !t.parked && E.dist(e[0], e[1], t.x, t.y) <= E.aaRangeOf(g, me) + 1; });
     if (!near.length) return "";
     return '<p class="sub">Air-to-air against what you can see near where it ends (they may move too):</p><ul class="odds">' + near.map(function (t) {
-      var a = E.odds(g, me, t, "aa", {mainEffort: O().mainEffort}), r = U[t.type].aa ? E.odds(g, t, me, "aa", {}) : null;
+      var a = E.odds(g, me, t, "aa", {mainEffort: meNow()}), r = U[t.type].aa ? E.odds(g, t, me, "aa", {}) : null;
       return oddsLine(a, "you hit " + t.label) + (r ? '<li class="them"><b>' + r.pct + "%</b> " + esc(t.label) + " hits you, if it can see you</li>" : "");
     }).join("") + "</ul>";
   }
@@ -590,7 +622,7 @@ function make(cfg) {
     var v = cfg.view(), d = U[u.type], g = st();
     var near = v.enemies.filter(function (t) { return U[t.type].kind === "air" && !t.parked && E.dist(u.x, u.y, t.x, t.y) <= E.samRangeOf(g, u) + 1; });
     if (!near.length) return "";
-    return '<p class="sub">If they stay in range:</p><ul class="odds">' + near.map(function (t) { return oddsLine(E.odds(g, u, t, "sam", {mainEffort: O().mainEffort}), "to hit " + t.label); }).join("") + "</ul>";
+    return '<p class="sub">If they stay in range:</p><ul class="odds">' + near.map(function (t) { return oddsLine(E.odds(g, u, t, "sam", {mainEffort: meNow()}), "to hit " + t.label); }).join("") + "</ul>";
   }
   function enemyCard(u) {
     var d = U[u.type], sd = cfg.side(), theirs = sd && u.side !== sd;
@@ -619,8 +651,9 @@ function make(cfg) {
     if (mineU.length) row(!idle.length, "Units", idle.length ? '<span class="idle">' + idle.slice(0, 8).map(function (u) {
       return '<button type="button" class="ichip ' + sd + (ui.sel === u.id ? " on" : "") + '" data-sel="' + u.id + '" title="' + esc(u.label) + ', no orders yet">' + icon(u.type, sd) + "<span>" + esc(U[u.type].short) + "</span></button>"; }).join("") +
       (idle.length > 8 ? "<small>+" + (idle.length - 8) + "</small>" : "") + '</span><small class="nk">' + idle.length + " without orders · <kbd>N</kbd> next</small>" : "Every unit has orders" + (mineU.length ? ' <small>(no orders = stay put)</small>' : ""));
-    if (has("mainEffort")) row(!!o.mainEffort, "Main effort", '<select data-act="me"' + (canTeam("mainEffort") ? "" : " disabled") + ' title="+1 to your units\' odds in one sector"><option value="">None</option>' +
-      E.sectors().map(function (s) { return "<option" + (o.mainEffort === s ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select><small>+1 to your odds there</small>");
+    if (has("mainEffort")) { var fo = E.focusOf(o.mainEffort);
+      row(!!fo, "Main effort", (fo ? "<b>" + esc(fo.name) + "</b>" + (meNow() ? "" : " <small>comms down: no bonus</small>") : "<small>None picked</small>") +
+        ' <button type="button" class="lnk" data-act="ctab" data-val="focus">' + (canTeam("mainEffort") ? (fo ? "Change" : "Pick one") : "See it") + "</button>"); }
     var buy = o.buy || [], V = E.validate(g, sd, o), have = g.supply[sd] || 0;
     var needs = buy.filter(function (b) { var i = E.buyInfo(g, sd, b); return i && i.cost > E.APPROVE; }), waiting = needs.filter(function (b) { return !(o.approve || {})[b.id]; });
     if (has("approve") && needs.length) row(!waiting.length, "Approve buys", needs.map(function (b) { var i = E.buyInfo(g, sd, b), okd = (o.approve || {})[b.id];
@@ -657,6 +690,21 @@ function make(cfg) {
     if (!rows.length) return "";
     return '<section class="card turnc"><h3>This turn</h3>' + rows.join("") + "</section>";
   }
+  /* Main effort: the JFACC picks one focus area a turn from picture tiles (Captain Russell, 13 Dec 2026). */
+  function focusCard(sd) {
+    var o = O(), can = canTeam("mainEffort"), cut = o.mainEffort && !meNow();
+    var h = '<div class="build"><div class="bgrid"><p class="bgh">Main effort this turn' + (can ? "" : " (the JFACC picks)") + '</p><div class="tiles ftiles">' + E.FOCUS.map(function (f) {
+      var art = unitArt(sideType(f.art, sd), sd);
+      return '<button type="button" class="tile' + (o.mainEffort === f.k ? " on" : "") + '" data-act="focus" data-val="' + f.k + '"' + (can ? "" : " disabled") + ' title="' + esc(f.text) + '">' +
+        img(art, "", "") + '<span class="tn">' + esc(f.name) + "</span>" + (o.mainEffort === f.k ? '<b class="tc">✓</b>' : "") + "</button>";
+    }).join("") + "</div></div>";
+    var fo = E.focusOf(o.mainEffort);
+    h += '<div class="bside">' + (fo ? '<p class="sup"><b>' + esc(fo.name) + "</b></p><p class=\"note\">" + esc(fo.text) + "</p>" : '<p class="note">No main effort yet. Pick one area to boost for this turn only.</p>') +
+      (cut ? '<p class="warn">Comms are down this turn (cyber attack): the main effort gives no bonus.</p>' : "") +
+      (fo && can ? '<button type="button" class="lnk" data-act="focus" data-val="">Clear the main effort</button>' : "") + "</div></div>";
+    return h;
+  }
+  function sideType(usaType, sd) { if (sd !== "china") return usaType; var r = SF_ROLES.filter(function (q) { return q[1] === usaType; })[0]; return r ? r[2] : usaType; }
   /* Build: the catalog as picture tiles, like an RTS build menu; the picked tile's place and Add sit beside it. */
   function supplyCard(sd) {
     var g = st(), o = O(), v = cfg.view(), canBuy = canTeam("buy"), canOk = canTeam("approve");
@@ -749,10 +797,10 @@ function make(cfg) {
 
   function redraw() { drawMap(); drawPanel(); if (cfg.after) cfg.after(); }
 
-  els.map.addEventListener("click", function (e) { var c = e.target.closest(".cell"); if (c) onCell(+c.dataset.x, +c.dataset.y); });
+  els.map.addEventListener("click", function (e) { var c = e.target.closest(".cell"); if (c) onCell(+c.dataset.x, +c.dataset.y, [e.clientX, e.clientY]); });
   els.map.addEventListener("contextmenu", function (e) {
     var c = e.target.closest(".cell"); if (!c) return;
-    e.preventDefault(); lastTouch = false;
+    e.preventDefault(); lastTouch = false; closePicker();
     if (ui.pick) { ui.pick = null; hideTip(); return redraw(); }
     if (locked()) return;
     command(+c.dataset.x, +c.dataset.y, e.shiftKey);
@@ -765,6 +813,7 @@ function make(cfg) {
     if (t.dataset.sel) { ui.sel = t.dataset.sel; ui.pick = null; ui.ground = null; ui.ctab = "orders"; return redraw(); }
     var act = t.dataset.act, val = t.dataset.val, u = ui.sel ? unit(ui.sel) : null;
     if (act === "ctab") { ui.ctab = val; return drawPanel(); }
+    if (act === "focus" && canTeam("mainEffort")) { O().mainEffort = val && O().mainEffort !== val ? val : null; changedTeam("mainEffort"); return redraw(); }
     if (act === "bpick") { ui.buy = {item: ui.buy && ui.buy.item === val ? "" : val, at: "", unit: ""}; return drawPanel(); }
     var unitActs = ["hold", "loadout", "mode", "n", "clear-strike", "clear-salvo", "clear-fire", "clear"];
     if (unitActs.indexOf(act) >= 0 && mine(u)) {
@@ -804,7 +853,6 @@ function make(cfg) {
     else if (act === "dlooks" && canTeam("decoys")) { O().decoys[+t.dataset.i].looks = t.value; changedTeam("decoys"); }
     else if (act === "bat") { ui.buy.at = t.value; }
     else if (act === "bunit") { ui.buy.unit = t.value; }
-    else if (act === "me" && canTeam("mainEffort")) { O().mainEffort = t.value || null; changedTeam("mainEffort"); }
     else if (act === "jamsec" && canTeam("cyber")) { O().cyber.sector = t.value; changedTeam("cyber"); }
     else if (act === "repair" && canTeam("repair")) { var r = O().repair = O().repair || [], i = r.indexOf(t.dataset.base); if (t.checked && i < 0) r.push(t.dataset.base); if (!t.checked && i >= 0) r.splice(i, 1); changedTeam("repair"); }
     else if (cfg.onPanel) { cfg.onPanel(act, t); return; }
@@ -815,6 +863,7 @@ function make(cfg) {
   document.addEventListener("keydown", function (e) {
     var tg = e.target, typing = tg && (tg.tagName === "INPUT" || tg.tagName === "SELECT" || tg.tagName === "TEXTAREA" || tg.isContentEditable);
     if (!els.map.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Escape" && pickEl) { closePicker(); return; }
     if (e.key === "Escape") { if (ui.pick) ui.pick = null; else if (ui.sel || ui.ground) { ui.sel = null; ui.ground = null; } else return; hideTip(); return redraw(); }
     if (typing || locked()) return;
     var k = e.key.toLowerCase(), u = ui.sel ? unit(ui.sel) : null;

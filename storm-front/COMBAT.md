@@ -15,7 +15,7 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 - **Sectors** are 4 x 4 blocks:
   - Columns are A to D, west to east.
   - Rows are 1 to 3, north to south.
-  - Main effort and jamming each pick a sector.
+  - Jamming picks a sector. The main effort picks a focus area (see Main effort).
 - **Bases:** each side has a Main Base and two forward fields.
 - **Islands:** there are three.
   - **Banoka Island (north):** radar.
@@ -51,11 +51,11 @@ The net step is the attacker's step, plus or minus the modifiers below. Each ord
 
 | Attack | Attacker's step | Modifiers |
 |---|---|---|
-| Air-to-air | The shooter's air-to-air | Minus the target's evade (F-22 2; J-20, F-35A and J-35A 1; everything else 0). +1 if the shooter is in its side's main effort sector |
-| SAM at an aircraft | 3 | Minus the target's evade. +1 for the main effort |
-| Strike by an aircraft | The aircraft's strike | -1 if the enemy jams the target's sector. -1 against aircraft parked at a dispersed base. +1 for the main effort |
-| Cruise missile hits its target | 4 | The same as a strike. The main effort counts where the bomber launched |
-| SAM intercepts a cruise missile | 3 | Patriot +1 against missiles. -1 against the stealthy JASSM-ER. +1 for the main effort |
+| Air-to-air | The shooter's air-to-air | Minus the target's evade (F-22 2; J-20, F-35A and J-35A 1; everything else 0). +1 with the Air superiority main effort |
+| SAM at an aircraft | 3 | Minus the target's evade. +1 with the Air superiority main effort |
+| Strike by an aircraft | The aircraft's strike | -1 if the enemy jams the target's sector. -1 against aircraft parked at a dispersed base. +1 with the Strike main effort. -1 if the target's side picked Force protection |
+| Cruise missile hits its target | 4 | The same as a strike |
+| SAM intercepts a cruise missile | 3 | Patriot +1 against missiles. -1 against the stealthy JASSM-ER. +1 with the Air superiority main effort |
 
 Worked examples:
 
@@ -174,7 +174,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 - China's units cost 1 less (2 at least). The USA's upgrades cost 2 less.
 - One upgrade at a time, ready 2 turns after purchase. Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
 - Decoys are placed by A6 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate until an enemy unit is next to them or the enemy has Pattern analysis.
-- **Mission command (USA):** if the clock runs out before the US JFACC commits, the US seats' orders still go through. A comms inject never takes down the US team chat.
+- **Mission command (USA):** if the clock runs out before the US JFACC commits, the US seats' orders still go through. A comms inject never cuts the US main effort.
 
 ## Injects (week 3)
 
@@ -186,7 +186,7 @@ A seeded deck of 13 cards (`INJECTS` in `data.js`), drawn at random about every 
 | Runway cratered | A random open forward runway is cratered until repaired |
 | Tanker grounded | One tanker of a random side can't move or refuel this turn |
 | GPS jamming | Strikes and missiles in one middle sector are at -1 this turn |
-| Cyber attack on comms | One side's chat is down this turn, except its JFACC (the US chat stays up: mission command) |
+| Cyber attack on comms | One side's main effort gives no bonus this turn (the US keeps it: mission command) |
 | Intel windfall | One side sees every enemy unit in a 4 x 4 area this turn |
 | Defector | One side learns an enemy seat's orders from last turn |
 | ROE change: home bases | Strikes on enemy home bases are allowed for the rest of the game |
@@ -238,3 +238,17 @@ None of this changes a roll, a move or a point. The plan is the staff's own reco
 - `storm-front/bot.js` (`SFBot.orders(game, side, {seed, style})`) is a computer staff. It plays only from `SFEngine.view` of its side (the tests check that moving an enemy it can't see never changes its orders) and every order it writes passes `validate`. Styles: balanced, aggressive, defensive. It is also the practice opponent.
 - `node tools/storm-front-balance.mjs [games per pairing] [--md file] [--set PATH=value]` plays every pairing of styles to the end and reports wins by side, where the points came from, who held each island, losses and purchases. `--set` tries a number change for one run only, for example `--set UNITS.f35.cost=5`.
 - The latest report is `storm-front/BALANCE.md`. No numbers were changed in week 6: the gap (China about 53% to 43%) is left for the cadet playtest, with the measured levers listed there.
+
+## Main effort
+
+Captain Russell, 13 Dec 2026: the JFACC picks one focus area each turn instead of a map sector. It lasts that turn only.
+
+| Focus | Effect this turn |
+|---|---|
+| Air superiority | +1 to your air-to-air shots, SAM shots and missile intercepts |
+| Strike | +1 to your strikes, cruise missiles and DF-26 shots |
+| Intelligence | Every one of your sensors (units, bases) sees 1 cell farther |
+| Logistics | +3 supply at the end of the turn |
+| Force protection | Enemy strikes and missiles against your units, bases and buildings are at -1 |
+
+A cyber attack on comms cuts China's main effort for the turn; the US keeps it (mission command).

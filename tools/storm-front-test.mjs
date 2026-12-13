@@ -60,7 +60,10 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   const f = place(g, "usa", "F-22 1", 8, 4), j = place(g, "china", "J-20 1", 7, 4);
   ok(E.odds(g, f, j, "aa", {}).pct === 70, "F-22 vs J-20 is 70%");
   ok(E.odds(g, j, f, "aa", {}).pct === 40, "J-20 vs F-22 is 40%");
-  ok(E.odds(g, f, j, "aa", { mainEffort: E.sectorOf(8, 4) }).pct === 85, "main effort adds a step");
+  ok(E.odds(g, f, j, "aa", { mainEffort: "air" }).pct === 85, "main effort air superiority adds a step");
+  ok(E.odds(g, f, j, "aa", { mainEffort: "strike" }).pct === E.odds(g, f, j, "aa", {}).pct, "a strike focus does not help air-to-air");
+  ok(E.odds(g, f, j, "strike", { theirFocus: "protect" }).net === E.odds(g, f, j, "strike", {}).net - 1, "their force protection takes a step off strikes");
+  ok(E.validate(g, "usa", {units: {}, mainEffort: "B2"}).errors.length === 1 && !E.validate(g, "usa", {units: {}, mainEffort: "isr"}).errors.length, "main effort is a focus area, not a sector");
 }
 
 // 5. Long-range shot: the J-20 fires from 2 cells at a plain target

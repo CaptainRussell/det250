@@ -113,7 +113,7 @@ function drawPicker() {
     if (e.target.id === "pickDone" && S.mine.length) { picking = false; draw(); }
   };
 }
-function showGame(on) { document.querySelector(".layout").hidden = !on; $("gate").hidden = on; $("chatbox").hidden = !on; }
+function showGame(on) { document.querySelector(".layout").hidden = !on; $("gate").hidden = on; }
 
 /* ---------- the game screen ---------- */
 function seatIds() { return S.mine.map(function (k) { return k.split(":")[1]; }); }
@@ -192,7 +192,6 @@ function staffHtml(part) {
   if (S.phase === "replay") h += '<p class="banner ok">Turn ' + S.lastTurn + " is over. Read what your side saw under the map; the White Cell starts the next turn.</p>";
   if (S.phase === "over") h += '<p class="banner ok">Game over: ' + esc(S.winner === "draw" ? "a draw" : NAME[S.winner] + " wins") + ", " + S.view.vp.usa + " to " + S.view.vp.china + ".</p>";
   if (S.phase === "orders" && S.sendback) h += '<p class="banner"><b>Sent back by the JFACC:</b> ' + esc(S.sendback.text) + "</p>";
-  if (chatDown()) h += '<p class="banner"><b>Team chat is down this turn</b> (cyber attack on comms). Only your JFACC can post; talk at the table.</p>';
   if (S.committed) h += '<p class="banner ok">Orders committed by ' + esc(S.committed.by) + ". They are locked until the turn resolves" + (isJFACC() ? "" : " or the JFACC unlocks them") + ".</p>";
     h += '<div class="row">' + SFGuide.button(seatIds(), sd) + (S.phase === "lobby" || S.phase === "plan" ? '<button type="button" class="btn sm go" data-tour="open">Guided turn (practice)</button>' : "") + "</div>";
   if (part === "top") return h;
@@ -245,28 +244,6 @@ function drawTop() {
 }
 setInterval(function () { if (S && (S.phase === "orders" || S.phase === "plan")) drawTop(); }, 500);
 
-function chatDown() { return !!(G && S.side === "china" && E.active(G, "comms", "china").length && S.phase === "orders"); }
-function drawChat() {
-  var list = S.chat || [], me = myName(), off = chatDown() && !isJFACC();
-  $("chatIn").disabled = off; $("chatIn").placeholder = off ? "Chat is down this turn" : "Message your staff";
-  $("chatList").innerHTML = list.map(function (m) {
-    return '<li class="' + (m.wc ? "wc" : m.who === me ? "me" : "") + '"><b>' + esc(m.who) + "</b>" + (m.seat ? " <small>" + esc(m.seat.split(", ").map(function (s) { return SEAT[s] || s; }).join(", ")) + "</small>" : "") + "<br>" + esc(m.text) + "</li>";
-  }).join("") || '<li class="none">Nothing yet. Talk the plan through here, or out loud at your table.</li>';
-  $("chatList").scrollTop = 1e6;
-  if (list.length > chatSeen && sideTab !== "chat") $("side").querySelector(".unread").hidden = false;
-  if (sideTab === "chat") chatSeen = list.length;
-}
-/* The bottom right box: the turn log or the team chat (Captain Russell, 13 Dec 2026: one compact game screen). */
-var sideTab = "log", chatSeen = 0;
-function setSide(t) {
-  sideTab = t; $("side").classList.toggle("chat", t === "chat");
-  $("side").querySelectorAll("[data-st]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.st === t); });
-  if (t === "chat") { $("side").querySelector(".unread").hidden = true; chatSeen = (S && S.chat || []).length; $("chatList").scrollTop = 1e6; }
-}
-$("side").addEventListener("click", function (e) { var b = e.target.closest("[data-st]"); if (b) setSide(b.dataset.st); });
-$("chatForm").addEventListener("submit", function (e) {
-  e.preventDefault(); var t = $("chatIn").value.trim(); if (!t) return; send({t: "chat", text: t}); $("chatIn").value = "";
-});
 
 var showMoves = false, replayT = 0;
 function drawLog() {
@@ -319,7 +296,7 @@ function draw() {
   var keep = a && (a.id || (a.dataset && a.dataset.pf)) && inG ? {id: a.id, pf: a.dataset.pf, s: a.selectionStart, top: $("panel").scrollTop} : null;
   showGame(true);
   document.querySelector(".layout").classList.toggle("planning", !!S.plan && SFPlan.stage(S.phase) === "plan");
-  ui.redraw(); drawLog(); drawChat(); PL.drawAar();
+  ui.redraw(); drawLog(); PL.drawAar();
   if (keep) { var el = keep.id ? $(keep.id) : $("panel").querySelector('[data-pf="' + keep.pf + '"]'); if (el) { el.focus({preventScroll: true}); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
 }
 ["panel", "sel", "cmd"].forEach(function (id) { $(id).addEventListener("focusout", function () { if (pendingDraw) { pendingDraw = false; setTimeout(draw, 0); } }); });

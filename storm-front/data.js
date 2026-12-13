@@ -140,7 +140,7 @@ var INJECTS = [
   {k:"crater",    name:"Runway cratered", text:"One forward base can't launch until A4/A7 repairs it."},
   {k:"tanker",    name:"Tanker grounded", text:"One tanker is down for maintenance this turn."},
   {k:"gps",       name:"GPS jamming", text:"Strikes and missiles in one sector are at -1 this turn."},
-  {k:"comms",     name:"Cyber attack on comms", text:"One team's chat is down this turn; only its JFACC can post."},
+  {k:"comms",     name:"Cyber attack on comms", text:"One team's communications are down this turn: its main effort gives no bonus."},
   {k:"windfall",  name:"Intel windfall", text:"One team sees every enemy unit in a 4 x 4 area this turn."},
   {k:"defector",  name:"Defector", text:"One team learns an enemy seat's orders from last turn."},
   {k:"roe-home",  name:"ROE change: home bases", text:"Strikes on enemy home bases are now allowed, for the rest of the game."},
