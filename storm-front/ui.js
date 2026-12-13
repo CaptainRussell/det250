@@ -222,6 +222,7 @@ function make(cfg) {
   /* ---------- map ---------- */
   function drawMap() {
     var g = st(), sd = cfg.side(), v = cfg.view(), sel = ui.sel ? unit(ui.sel) : null;
+    var jamSec = sd && O() && O().cyber && O().cyber.mode === "jam" ? O().cyber.sector : null;
     var reach = {}, pickable = {}, satArea = sd && O() && O().sat ? E.satBox(st(), sd, O().sat) : null;
     if (sel && mine(sel) && !ui.pick) E.moveCells(g, sel, O()).forEach(function (c) { reach[c[0] + "," + c[1]] = true; });
     if ((ui.pick === "strike" || ui.pick === "salvo" || ui.pick === "fire") && sel) {
@@ -241,7 +242,7 @@ function make(cfg) {
     });
     var bat = {};
     (v ? v.buildings : (g.buildings || []).filter(function (b) { return b.alive; })).forEach(function (b) { (bat[b.x + "," + b.y] = bat[b.x + "," + b.y] || []).push(b); });
-    if (ui.pick === "sat") for (var px = 0; px < SC.w; px++) for (var py = 0; py < SC.h; py++) pickable[px + "," + py] = true;
+    /* aiming the satellite outlines nothing up front: the square it would photograph follows the pointer (satPreview) */
     var at = {};
     function put(x, y, h) { (at[x + "," + y] = at[x + "," + y] || []).push(h); }
     var shown = v ? v.units.concat(v.enemies) : g.units.filter(function (u) { return u.alive; });
@@ -274,6 +275,7 @@ function make(cfg) {
       if (sel && sel.x === xx && sel.y === yy) cls.push("selcell");
       else if (sel && O() && O().units[sel.id] && O().units[sel.id].to && O().units[sel.id].to[0] === xx && O().units[sel.id].to[1] === yy) cls.push("selto");
       if (fx[k]) cls = cls.concat(fx[k].c);
+      if (jamSec && E.sectorOf(xx, yy) === jamSec) cls.push("jamsec");
       if (satArea && xx >= satArea[0] && xx < satArea[0] + satArea[2] && yy >= satArea[1] && yy < satArea[1] + satArea[2]) cls.push("sat");
       if (xx % 4 === 0 && yy % 4 === 0) inner += '<span class="stag">' + E.sectorOf(xx, yy) + "</span>";
       if (b) {
@@ -300,6 +302,7 @@ function make(cfg) {
     }
     if (v) { mem.fog = fogNow; mem.fogSide = sd || "white"; mem.fogKey = fogKey; }
     els.map.classList.toggle("fresh", fresh);
+    els.map.classList.toggle("aiming", ui.pick === "sat" || ui.pick === "jam" || ui.pick === "decoy");
     els.map.innerHTML = terrainSvg() + html + '<div class="inames" aria-hidden="true">' + inames + "</div>" + overlay() + plans() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
   }
   function cellLabel(x, y, b, isl, n) {
@@ -336,7 +339,10 @@ function make(cfg) {
       var p = k.split(","), list = by[k];
       list.forEach(function (u, i) {
         var d = U[u.type], s = NAME[u.side] ? u.side : sd, on = ui.sel === u.id;
-        out += '<span class="plan ' + s + (on ? " on" : "") + '" data-u="' + esc(u.id) + '" style="--px:' + p[0] + ";--py:" + p[1] + ";--pi:" + i + '" title="' + esc(u.label + " is moving here") + '">' +
+        /* kept inside the map: near the right edge the ghost lines up with its cell's right side, and near the
+           bottom the stack grows upward (Captain Russell, 13 Dec 2026: no scrolling at the edge) */
+        var right = +p[0] >= SC.w - 1, up = +p[1] + list.length > SC.h - 1;
+        out += '<span class="plan ' + s + (on ? " on" : "") + (right ? " right" : "") + (up ? " up" : "") + '" data-u="' + esc(u.id) + '" style="--px:' + p[0] + ";--py:" + p[1] + ";--pi:" + i + ";--rx:" + (SC.w - 1 - p[0]) + '" title="' + esc(u.label + " is moving here") + '">' +
           icon(u.type, s) + esc((d.tag || d.short) + " " + String(u.label).split(" ").pop()) + "</span>";
       });
     });
@@ -443,6 +449,7 @@ function make(cfg) {
     ui.hl = null;
     if (ui.pick && sd) {
       if (ui.pick === "sat") { O().sat = [x, y]; ui.pick = null; changedTeam("sat"); return redraw(); }
+      if (ui.pick === "jam") { if (O().cyber && O().cyber.mode === "jam") { O().cyber.sector = E.sectorOf(x, y); changedTeam("cyber"); } ui.pick = null; return redraw(); }
       if (ui.pick === "decoy") {
         if (E.friendlyLand(g, sd, x, y)) { O().decoys = (O().decoys || []).concat([{at: [x, y], looks: E.DECOY_LOOKS[sd][0]}]); changedTeam("decoys"); }
         ui.pick = null; return redraw();
@@ -495,7 +502,7 @@ function make(cfg) {
   function hideTip() { if (tipEl) tipEl.hidden = true; tipKey = ""; els.map.style.cursor = ""; }
   function tipFor(x, y, shift) {
     var sel = ui.sel ? unit(ui.sel) : null;
-    if (ui.pick) return {k: "pick", t: ({strike: "Click a target cell", salvo: "Click a target cell", fire: "Click a target cell", sat: "Click the center of the photo", decoy: "Click your own land"}[ui.pick] || "Click a cell") + " · right click cancels"};
+    if (ui.pick) return {k: "pick", t: ({strike: "Click a target cell", salvo: "Click a target cell", fire: "Click a target cell", sat: "Click the center of the photo", jam: "Click the sector to jam", decoy: "Click your own land"}[ui.pick] || "Click a cell") + " · right click cancels"};
     if (!mine(sel)) return null;
     var c = commandAt(sel, x, y, shift);
     if (c.k === "no") return {k: "no", t: c.why};
@@ -753,7 +760,7 @@ function make(cfg) {
         text: "One task a day. Jam: enemy strikes and cruise missiles aimed into that sector get -1. Shield: blocks the enemy's jamming and satellite blinding. Blind sat: a 40% chance to stop the enemy's satellite pass.",
         body: '<div class="seg sm">' + [["", "None"], ["jam", "Jam"], ["shield", "Shield"], ["blind", "Blind sat"]].map(function (q) {
           return '<button type="button" data-act="cyber" data-val="' + q[0] + '" aria-pressed="' + ((cy.mode || "") === q[0]) + '"' + (canTeam("cyber") ? "" : " disabled") + ">" + q[1] + "</button>"; }).join("") + "</div>" +
-          (cy.mode === "jam" ? '<label class="fld inl">Sector <select data-act="jamsec" aria-label="Jam sector"' + (canTeam("cyber") ? "" : " disabled") + ">" + E.sectors().map(function (q) { return "<option" + (cy.sector === q ? " selected" : "") + ">" + q + "</option>"; }).join("") + "</select></label>" : "")}); }
+          (cy.mode === "jam" ? '<button type="button" class="btn sm' + (ui.pick === "jam" ? " on" : cy.sector ? " set" : "") + '" data-act="pick-jam"' + (canTeam("cyber") ? "" : " disabled") + ">" + (ui.pick === "jam" ? "Click the sector to jam" : cy.sector ? "Jamming " + cy.sector + ": pick again" : "Pick the sector on the map") + "</button>" : "")}); }
     if (has("sat")) { var satType = sd === "usa" ? "kh11" : "yaogan", over = E.satTurn(g, sd);
       out.push({k: "sat", art: img(unitArt(satType, sd), "", ""), title: "Satellite", done: !over || !!o.sat, todo: over && !o.sat && !lk,
         status: over ? (o.sat ? "Photo centered in " + E.sectorOf(o.sat[0], o.sat[1]) : "Overhead today: aim it") : "Not overhead (outage)",
@@ -956,7 +963,7 @@ function make(cfg) {
     return h + "</div>";
   }
 
-  function redraw() { drawMap(); drawPanel(); if (cfg.after) cfg.after(); }
+  function redraw() { prevKey = ""; drawMap(); drawPanel(); if (cfg.after) cfg.after(); }
 
   els.map.addEventListener("click", function (e) { var c = e.target.closest(".cell"); if (c) onCell(+c.dataset.x, +c.dataset.y, [e.clientX, e.clientY]); });
   els.map.addEventListener("contextmenu", function (e) {
@@ -967,8 +974,27 @@ function make(cfg) {
     command(+c.dataset.x, +c.dataset.y, e.shiftKey);
   });
   els.map.addEventListener("pointerdown", function (e) { lastTouch = e.pointerType === "touch" || e.pointerType === "pen"; });
-  els.map.addEventListener("mousemove", function (e) { if (lastTouch) return; showTip(e.target.closest(".cell"), e); });
-  els.map.addEventListener("mouseleave", hideTip);
+  /* While A6 aims the satellite, the 3 x 3 (or 5 x 5) square it would photograph follows the pointer
+     (Captain Russell, 13 Dec 2026). */
+  var prevKey = "";
+  function pickBox(x, y) {
+    var sd = cfg.side(); if (!sd) return null;
+    if (ui.pick === "sat") return E.satBox(st(), sd, [x, y]);
+    if (ui.pick === "jam") return [Math.floor(x / 4) * 4, Math.floor(y / 4) * 4, 4];
+    if (ui.pick === "decoy") return E.friendlyLand(st(), sd, x, y) ? [x, y, 1] : null;
+    return null;
+  }
+  function satPreview(c) {
+    var box = c ? pickBox(+c.dataset.x, +c.dataset.y) : null, k = box ? ui.pick + box.join() : "";
+    if (k === prevKey) return; prevKey = k;
+    els.map.querySelectorAll(".cell.satprev").forEach(function (q) { q.classList.remove("satprev", "jamprev"); });
+    if (!box) return;
+    for (var x = box[0]; x < box[0] + box[2]; x++) for (var y = box[1]; y < box[1] + box[2]; y++) {
+      var q = els.map.querySelector('.cell[data-x="' + x + '"][data-y="' + y + '"]'); if (q) { q.classList.add("satprev"); if (ui.pick === "jam") q.classList.add("jamprev"); }
+    }
+  }
+  els.map.addEventListener("mousemove", function (e) { if (lastTouch) return; var c = e.target.closest(".cell"); satPreview(c); showTip(c, e); });
+  els.map.addEventListener("mouseleave", function () { satPreview(null); hideTip(); });
   function onClick(e) {
     var t = e.target.closest("[data-act],[data-sel]"); if (!t || t.tagName === "SELECT" || t.type === "checkbox" || t.disabled) return;
     if (t.dataset.sel) { only("unit"); ui.sel = t.dataset.sel; ui.pick = null; ui.ground = null; return redraw(); }
@@ -1009,7 +1035,12 @@ function make(cfg) {
       cfg.requestDone(t.dataset.id); return redraw();
     }
     if (act === "pick-sat" && canTeam("sat")) { ui.pick = ui.pick === "sat" ? null : "sat"; return redraw(); }
-    if (act === "cyber" && canTeam("cyber")) { O().cyber = val ? {mode: val, sector: val === "jam" ? (O().cyber && O().cyber.sector) || "B2" : undefined} : null; changedTeam("cyber"); return redraw(); }
+    if (act === "cyber" && canTeam("cyber")) {
+      /* Jam: the sector is picked on the map like the satellite photo (Captain Russell, 13 Dec 2026) */
+      O().cyber = val ? {mode: val, sector: val === "jam" ? (O().cyber && O().cyber.sector) || "B2" : undefined} : null;
+      ui.pick = val === "jam" ? "jam" : ui.pick === "jam" ? null : ui.pick; changedTeam("cyber"); return redraw();
+    }
+    if (act === "pick-jam" && canTeam("cyber")) { ui.pick = ui.pick === "jam" ? null : "jam"; return redraw(); }
     if (act === "posture" && canTeam("posture")) { O().posture = O().posture || {}; O().posture[t.dataset.base] = val; changedTeam("posture"); return redraw(); }
     if (cfg.onPanel) cfg.onPanel(act, t);
   }

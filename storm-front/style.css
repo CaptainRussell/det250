@@ -852,3 +852,18 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .iname.usa{color:#bfdbfe;box-shadow:inset 0 -2px 0 var(--usa)} .iname.china{color:#fed7aa;box-shadow:inset 0 -2px 0 var(--china)}
 .iname.cap{animation:fxcap 1.4s ease 2}
 @media (prefers-reduced-motion:reduce){.iname.cap{animation:none}}
+/* ghosts stay inside the map (Captain Russell, 13 Dec 2026) */
+.plans{overflow:hidden}
+.plan.right{left:auto;right:calc(var(--rx) * var(--c) + 2px)}
+.plan.up{top:calc((var(--py) + 1) * var(--c) - var(--ph) - 2px - var(--pi) * (var(--ph) + 2px))}
+/* aiming the satellite: the photo's square follows the pointer */
+.map.aiming .cell{cursor:crosshair}
+.cell.satprev{box-shadow:inset 0 0 0 2px #7dd3fc,0 0 8px rgba(125,211,252,.5);background-color:rgba(125,211,252,.24)}
+.cell.satprev.shallow{background-color:rgba(125,211,252,.26)}
+.cell.fog.shallow::after{background:rgba(5,8,16,.38)}
+/* jam sector: picked on the map like the satellite photo (Captain Russell, 13 Dec 2026) */
+.cell.satprev.jamprev{box-shadow:inset 0 0 0 2px #c4b5fd,0 0 8px rgba(196,181,253,.5);background-color:rgba(167,139,250,.22)}
+.cell.jamsec{background-image:repeating-linear-gradient(135deg,rgba(167,139,250,.16) 0 4px,transparent 4px 10px)}
+/* jam sector: picked on the map like the satellite photo (Captain Russell, 13 Dec 2026) */
+.cell.satprev.jamprev{box-shadow:inset 0 0 0 2px #c4b5fd,0 0 8px rgba(196,181,253,.5);background-color:rgba(167,139,250,.22)}
+.cell.jamsec{background-image:repeating-linear-gradient(135deg,rgba(167,139,250,.16) 0 4px,transparent 4px 10px)}
