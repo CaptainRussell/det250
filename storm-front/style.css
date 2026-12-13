@@ -66,7 +66,7 @@ button,input,select{font:inherit;color:inherit}
 .itag.usa{color:#bfdbfe} .itag.china{color:#fed7aa}
 .boom{position:absolute;right:2px;bottom:0;font-size:12px;font-weight:900;color:#fde68a;text-shadow:0 0 3px #000}
 .chips{position:absolute;inset:11px 2px 2px 2px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:1px;pointer-events:none}
-.chip{display:inline-flex;align-items:center;gap:1px;height:14px;padding:0 3px;border-radius:4px;font-size:8.5px;font-weight:900;line-height:1;white-space:nowrap;background:var(--sd);color:#fff;border:1px solid var(--sd-ink)}
+.chip{max-width:100%;overflow:hidden;display:inline-flex;align-items:center;gap:1px;height:14px;padding:0 3px;border-radius:4px;font-size:8.5px;font-weight:900;line-height:1;white-space:nowrap;background:var(--sd);color:#fff;border:1px solid var(--sd-ink)}
 .chip.usa{--sd:var(--usa);--sd-ink:var(--usa-ink)} .chip.china{--sd:var(--china);--sd-ink:var(--china-ink)}
 .chip.parked{background:transparent;color:var(--sd-ink);border-color:var(--sd)}
 .chip.ghost{background:transparent;border-style:dashed;color:var(--sd-ink);opacity:.8}
@@ -234,3 +234,5 @@ button,input,select{font:inherit;color:inherit}
 .pickseat:has(.sart){display:grid;grid-template-columns:64px 1fr;column-gap:12px;align-items:center}
 .pickseat .sart{grid-row:1 / span 3;width:64px;height:36px;object-fit:contain}
 .pickseat .sart.photo{object-fit:cover;border-radius:6px}
+.chip .ico{width:10px;height:10px;flex:0 0 auto;margin-right:1px}
+.uh .chip .ico{width:13px;height:13px}

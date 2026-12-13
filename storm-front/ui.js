@@ -45,12 +45,37 @@ function buyArt(info, side) {
 function seatArt(id) { return (ART.seats || {})[id]; }
 var CELL = 44;
 
+/* Map clip art: simple silhouettes (nose up; aircraft turn to face the enemy), drawn in the chip's text color. */
+var HEAVY = "M11 1.5h2l.4 7 10 3.5v2l-10-1.5-.4 6 3.5 2.5v1.5l-4.5-1-4.5 1v-1.5l3.5-2.5-.4-6-10 1.5v-2l10-3.5z";
+var ICON = {
+  fighter: '<path d="M12 1l1.5 6 7.5 7v2l-7-1.5-.5 3.5 2.5 3v1l-4-1-4 1v-1l2.5-3-.5-3.5-7 1.5v-2l7.5-7z"/>',
+  wing: '<path d="M12 4l11 11-3 2-2-2-2 2-2-2-2 2-2-2-2 2-2-2-2 2-3-2z"/>',
+  bomber: '<path d="M11 1h2v6l9 6v2l-9-2v6l3 2.5V23l-4-1-4 1v-1.5l3-2.5v-6l-9 2v-2l9-6z"/>',
+  heavy: '<path d="' + HEAVY + '"/>',
+  tanker: '<path d="' + HEAVY + '"/><path d="M12 20v4" stroke="currentColor" stroke-width="2.4"/>',
+  awacs: '<path d="' + HEAVY + '"/><circle cx="12" cy="13" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/>',
+  drone: '<path d="M11.2 2h1.6l.4 8 10 1.5V13l-10 .5-.3 6 3 3-.5.8-3.4-1.8-3.4 1.8-.5-.8 3-3-.3-6-10-.5v-1.5l10-1.5z"/>',
+  cca: '<path d="M12 2l7 16-7-3-7 3z"/>',
+  sam: '<path d="M2 16h20v3H2zM6 15l9-10 4 3-9 7z"/><circle cx="6" cy="20.5" r="2"/><circle cx="18" cy="20.5" r="2"/>',
+  missile: '<path d="M1 15h22v3H1zM3 13.5L20 7l1.2 2.3L4 14.5z"/><circle cx="5" cy="19.5" r="2"/><circle cx="12" cy="19.5" r="2"/><circle cx="19" cy="19.5" r="2"/>',
+  sat: '<path d="M10 8h4v8h-4zM1 10h8v4H1zM15 10h8v4h-8z"/>',
+  cyber: '<path d="M13 1L4 14h6l-2 9 10-13h-6z"/>',
+  flag: '<path d="M5 2h2v20H5zM7 3h12l-3 4 3 4H7z"/>'
+};
+var ICON_OF = {f22: "fighter", j20: "fighter", f35: "fighter", j35: "fighter", b2: "wing", h6k: "bomber", kc46: "tanker", yy20: "tanker",
+  c17: "heavy", y20: "heavy", e3: "awacs", kj500: "awacs", rq4: "drone", wz7: "drone", cca: "cca", patriot: "sam", hq9: "sam",
+  df26: "missile", kh11: "sat", yaogan: "sat", cmt: "cyber", csf: "cyber", garrison: "flag"};
+function icon(type, side) {
+  var k = ICON_OF[type]; if (!k) return "";
+  var turn = U[type] && U[type].kind === "air" ? (side === "usa" ? -90 : 90) : 0;
+  return '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"' + (turn ? ' style="transform:rotate(' + turn + 'deg)"' : "") + ">" + ICON[k] + "</svg>";
+}
 function chip(u, side, ghost, picked) {
   var d = U[u.type], s = u.side || side;
   var hp = !ghost && u.hp < d.hp ? '<i class="hp">' + u.hp + "</i>" : "";
   var t = (ghost ? "Last seen turn " + u.turn + ": " : "") + NAME[s] + " " + (u.label || d.short) + (u.parked ? ", on the ramp" : "") + (d.sam ? ", " + (u.mode === "silent" ? "silent" : "active") : "");
   return '<span class="chip ' + s + (ghost ? " ghost" : "") + (picked ? " picked" : "") + (u.parked ? " parked" : "") +
-    '" title="' + esc(t) + '">' + esc(d.short) + hp + (ghost ? '<i class="age">T' + u.turn + "</i>" : "") + "</span>";
+    '" title="' + esc(t) + '">' + icon(u.type, s) + esc(d.tag || d.short) + hp + (ghost ? '<i class="age">T' + u.turn + "</i>" : "") + "</span>";
 }
 function oddsLine(o, label) {
   return "<li><b>" + o.pct + "%</b> " + esc(label) + " <small>" + o.parts.map(function (p) { return esc(p[0]) + " " + (p[1] > 0 ? "+" : "") + p[1]; }).join(", ") + "</small></li>";
@@ -536,5 +561,5 @@ function legendHtml() {
     '<span><span class="bld usa">DEP</span> Building</span><span><i class="lg storm"></i> Typhoon</span><span><i class="lg ship"></i> Shipping lane</span><span><i class="lg nostrike"></i> No-strike or GPS jamming</span>';
 }
 
-root.SFUI = {make: make, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, unitArt: unitArt};
+root.SFUI = {make: make, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, unitArt: unitArt, icon: icon};
 })(window);

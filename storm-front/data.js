@@ -55,7 +55,7 @@ var UNITS = {
   wz7:  {name:"WZ-7 Soaring Dragon", short:"WZ-7", side:"china", role:"ISR drone", seat:"A2", cost:3, hp:1, kind:"air",
          move:4, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A4/A7: surface-to-air missiles ---- */
-  patriot:{name:"Patriot battery", short:"Patriot", side:"usa", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
+  patriot:{name:"Patriot battery", short:"Patriot", tag:"PAC-3", side:"usa", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
          move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:1},
   hq9:  {name:"HQ-9 battery", short:"HQ-9", side:"china", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
          move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:0},
