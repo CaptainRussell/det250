@@ -65,7 +65,7 @@ function stateFor(cid) {
   }
   return s;
 }
-function push(cid) { if (net) net.send(cid, stateFor(cid)); }
+function push(cid) { if (net && cid !== TP) net.send(cid, stateFor(cid)); }
 function pushAll() { Object.keys(H.clients).forEach(push); save(); render(); }
 function err(cid, text) { if (net) net.send(cid, {t: "err", text: text}); }
 
@@ -84,7 +84,8 @@ function onMsg(cid, m) {
     var sk = String(m.seat || ""), p = sk.split(":");
     if (E.SIDES.indexOf(p[0]) < 0 || SEAT_IDS.indexOf(p[1]) < 0) return err(cid, "No such seat.");
     if (m.take) {
-      if (H.seats[sk] && H.seats[sk] !== cid && H.clients[H.seats[sk]]) return err(cid, "Someone already has that seat.");
+      if (H.seats[sk] && H.seats[sk] !== cid && H.clients[H.seats[sk]] && !isTP(sk)) return err(cid, "Someone already has that seat.");
+      if (isTP(sk)) delete H.ready[sk];
       if (sd && sd !== p[0]) return err(cid, "One device plays one side. Leave your " + NAME[sd] + " seats first.");
       H.seats[sk] = cid;
     } else if (H.seats[sk] === cid) { delete H.seats[sk]; delete H.ready[sk]; }
@@ -138,6 +139,7 @@ function onMsg(cid, m) {
   if (m.t === "ready") {
     var rk = sd + ":" + m.seat; if (H.seats[rk] !== cid) return;
     if (m.on) H.ready[rk] = true; else delete H.ready[rk];
+    if (m.on && botCommit()) return;
     return pushAll();
   }
   var jfacc = H.seats[sd + ":JFACC"] === cid;
@@ -161,11 +163,52 @@ function onMsg(cid, m) {
   }
 }
 
+/* ---------- test players (computer staff in open seats, for solo testing) ---------- */
+var TP = "tp";   /* the seats' holder id for a test player; it never sends anything */
+function isTP(k) { return H.seats[k] === TP; }
+function fillTestPlayers(on) {
+  H.clients[TP] = {name: "Test player", key: "", seen: now(), bot: true};
+  E.SIDES.forEach(function (s) { SEAT_IDS.forEach(function (id) { var k = s + ":" + id;
+    if (on && !H.clients[H.seats[k]]) H.seats[k] = TP;
+    if (!on && isTP(k)) { delete H.seats[k]; delete H.ready[k]; } }); });
+  if (!on) delete H.clients[TP];
+  if (H.phase === "orders") { botDraft(); botCommit(); }
+  pushAll();
+}
+/* At the start of a turn the computer staff (bot.js, from its side's own view) writes the orders for the seats
+   test players hold; seats held by people are left alone. */
+function botDraft() {
+  if (!window.SFBot) return;
+  E.SIDES.forEach(function (s) {
+    var bots = SEAT_IDS.filter(function (id) { return isTP(s + ":" + id); }); if (!bots.length) return;
+    var B = SFBot.orders(H.game, s, {seed: H.game.turn * 131 + (s === "usa" ? 1 : 2), style: (H.tpStyle && H.tpStyle[s]) || "balanced"}), D = H.drafts[s];
+    H.game.units.forEach(function (u) {
+      if (!u.alive || u.side !== s || !bots.some(function (id) { return E.seatOrders(id, u); })) return;
+      if (B.units[u.id]) D.units[u.id] = B.units[u.id]; else delete D.units[u.id];
+    });
+    bots.forEach(function (id) { E.seatTeam(id).forEach(function (f) { if (f !== "approve") D[f] = JSON.parse(JSON.stringify(B[f])); }); H.ready[s + ":" + id] = true; });
+  });
+}
+/* A test player JFACC approves the buy list and commits once every person on its staff has pressed Done. */
+function botCommit() {
+  E.SIDES.forEach(function (s) {
+    if (!isTP(s + ":JFACC") || H.committed[s]) return;
+    var waiting = SEAT_IDS.some(function (id) { var k = s + ":" + id; return H.clients[H.seats[k]] && !isTP(k) && !H.ready[k]; });
+    if (waiting) return;
+    var D = H.drafts[s]; D.approve = {}; (D.buy || []).forEach(function (b) { D.approve[b.id] = true; });
+    if (E.validate(H.game, s, D).errors.filter(function (e) { return !/^No unit/.test(e); }).length) { D.buy = []; D.approve = {}; }
+    H.committed[s] = {by: "Test player", at: now()};
+  });
+  if (H.phase === "orders" && H.committed.usa && H.committed.china) { resolveTurn(); return true; }
+  return false;
+}
+
 /* ---------- turns ---------- */
 function startTurn() {
   if (H.game.over) return;
   H.phase = "orders"; H.left = null; H.deadline = now() + H.secs * 1000;
   H.drafts = {usa: blank(), china: blank()}; H.ready = {}; H.committed = {usa: null, china: null}; H.sendback = {usa: null, china: null};
+  botDraft(); if (botCommit()) return;
   pushAll();
 }
 function resolveTurn() {
@@ -255,6 +298,7 @@ function planCard() {
   if (H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div><p class="note">When both staffs have briefed (Show OPORD puts one on the projector), start turn 1 below. The plans lock then.</p>';
   return h + "</section>";
 }
+function benchUrl() { var u = new URL("../bench/", location.href); u.searchParams.set("room", H.code); if (/[?&]local=1/.test(location.search)) u.searchParams.set("local", "1"); return u.href; }
 function joinUrl() {
   var u = new URL("../play/", location.href); u.search = "?room=" + H.code + (LOCAL ? "&local=1" : ""); return u.href;
 }
@@ -272,7 +316,7 @@ function seatBoard() {
   return '<div class="seatboard">' + E.SIDES.map(function (s) {
     return '<div class="sbcol"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + (H.committed[s] ? ' <span class="tag go">Committed</span>' : "") + "</p>" + E.SEATS.map(function (st) {
       var k = s + ":" + st.id, c = H.clients[H.seats[k]];
-      return '<div class="sbrow"><span>' + esc(st.name) + "</span><b>" + (c ? esc(c.name) : '<small>Open</small>') + "</b>" + (H.ready[k] ? '<span class="tag">Done</span>' : "") +
+      return '<div class="sbrow"><span>' + esc(st.name) + "</span><b>" + (c ? (c.bot ? '<small>Test player</small>' : esc(c.name)) : '<small>Open</small>') + "</b>" + (H.ready[k] ? '<span class="tag">Done</span>' : "") +
         (c ? '<button type="button" class="lnk" data-act="kick" data-seat="' + esc(k) + '" title="Free this seat">Free</button>' : "") + "</div>";
     }).join("") + "</div>";
   }).join("") + "</div>";
@@ -299,7 +343,14 @@ function panelHtml() {
   if (!H.game.over) h += '<section class="card"><h3>Injects</h3><p class="note">The game draws one about every other turn. You may release the next card early; the deck picks which one. ' + (H.game.deck || []).length + ' cards left.</p>' +
     '<div class="row"><button type="button" class="btn sm" data-act="inject">Release the next inject now</button><button type="button" class="lnk" data-act="end">End the match now</button></div></section>';
   h += whiteSupply(H.game);
-  h += '<section class="card"><h3>Seats</h3>' + seatBoard() + '<p class="note">' + Object.keys(H.clients).length + " device" + (Object.keys(H.clients).length === 1 ? "" : "s") + " in the room. One device may hold several seats of one side.</p></section>";
+  var devs = Object.keys(H.clients).filter(function (k) { return k !== TP; }).length, anyTP = Object.keys(H.seats).some(isTP);
+  h += '<section class="card"><h3>Seats</h3>' + seatBoard() + '<p class="note">' + devs + " device" + (devs === 1 ? "" : "s") + " in the room. One device may hold several seats of one side.</p>" +
+    '<div class="row"><button type="button" class="btn sm" data-act="tp-on">Fill open seats with test players</button>' + (anyTP ? '<button type="button" class="btn sm" data-act="tp-off">Remove test players</button>' : "") + "</div>" +
+    '<div class="tpstyle">' + E.SIDES.map(function (sd) { var cur = (H.tpStyle && H.tpStyle[sd]) || "balanced";
+      return '<label class="fld"><span><span class="dot ' + sd + '"></span>' + NAME[sd] + ' test players</span><select data-act="tp-style" data-side="' + sd + '">' +
+        [["balanced", "Balanced"], ["aggressive", "Aggressive"], ["defensive", "Defensive"]].map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>"; }).join("") + "</div>" +
+    '<div class="row"><a class="btn sm" href="' + esc(benchUrl()) + '" target="_blank" rel="noopener">Play every seat yourself</a></div>' +
+    '<p class="note">For solo testing: a test player is the computer staff. It gives its seats\' orders from its side\'s own view at the start of each turn, and a test player JFACC commits once everyone on its staff has pressed Done. A person can take a test player\'s seat at any time. Play every seat yourself opens all twelve seat screens in one tab, each joined to this room, so you can play both staffs; untick a seat there to leave it to a test player.</p></section>';
   return h;
 }
 function whiteSupply(g) {
@@ -328,6 +379,9 @@ function onPanel(act, t) {
   if (act === "pause") { if (H.left != null) { H.deadline = now() + H.left; H.left = null; } else { H.left = leftMs(); } return pushAll(); }
   if (act === "more") { if (H.left != null) H.left += 60000; else H.deadline += 60000; return pushAll(); }
   if (act === "secs") { H.secs = +t.value; save(); return; }
+  if (act === "tp-on") return fillTestPlayers(true);
+  if (act === "tp-off") return fillTestPlayers(false);
+  if (act === "tp-style") { H.tpStyle = H.tpStyle || {}; H.tpStyle[t.dataset.side] = t.value; save(); return; }
   if (act === "kick") { var k = t.dataset.seat; delete H.seats[k]; delete H.ready[k]; return pushAll(); }
   if (act === "copy") { try { navigator.clipboard.writeText(joinUrl()); t.textContent = "Copied"; } catch (e) {} return; }
 }

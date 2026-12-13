@@ -426,3 +426,27 @@ button,input,select{font:inherit;color:inherit}
   .ref a,.ppage a{color:#000;text-decoration:underline}
   .ref .rnum{color:#fff!important}
 }
+
+/* ---------- seat bench (bench/) and play frames inside it ---------- */
+.benchpage .d250-foot{display:none}
+.benchmain{padding:8px 12px 0}
+.benchbar{flex-wrap:wrap}
+.fld.inline{display:flex;align-items:center;gap:8px;margin:0}
+.fld.inline .textin{width:84px;text-transform:uppercase;letter-spacing:.1em}
+.benchtabs{display:flex;flex-wrap:wrap;gap:10px 24px;margin:8px 0}
+.btgroup{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.btgroup .ph{display:flex;align-items:center;gap:6px;font-weight:700;margin-right:4px}
+.btab{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--d250-line,#34343c);border-radius:999px;padding:2px 4px 2px 8px;background:var(--d250-surface,#1f1f25)}
+.btab button{background:none;border:0;color:inherit;font:inherit;font-size:13px;padding:4px 8px;border-radius:999px;cursor:pointer}
+.btab button:disabled{cursor:default;opacity:.55}
+.btab.cur button{background:var(--d250-pick,#f1be48);color:var(--d250-on-pick,#1b1b1d);font-weight:700}
+.btab.off{opacity:.6}
+.btab.usa{border-color:rgba(59,130,246,.55)}.btab.china{border-color:rgba(249,115,22,.55)}
+.benchnote{margin:4px 0 8px}
+.benchframes{display:flex;gap:8px}
+.bframe{width:100%;height:calc(100vh - var(--d250-bar-h,42px) - 150px);min-height:520px;border:1px solid var(--d250-line,#34343c);border-radius:10px;background:#16161a}
+.bframe.half{width:50%}
+.bframe.half.usa{border-color:rgba(59,130,246,.7)}.bframe.half.china{border-color:rgba(249,115,22,.7)}
+html.bench .d250-bar,html.bench .d250-foot{display:none}
+html.bench{--d250-bar-h:0px}
+html.bench .pf-who{display:none}

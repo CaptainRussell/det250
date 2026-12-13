@@ -13,7 +13,12 @@ var $ = function (id) { return document.getElementById(id); };
 
 var P = (function () { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
 function saveP() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} }
-var cid = sessionStorage.getItem(CID);
+/* the seat bench (bench/) opens every seat in one tab: ?cid= gives each frame its own identity, ?name= and
+   ?seat=usa:A2 join and take that seat without the picker */
+var QP = new URLSearchParams(location.search);
+if (QP.get("bench") === "1") document.documentElement.classList.add("bench");
+var BENCH_SEATS = (QP.get("seat") || "").split(",").filter(Boolean), benchDone = !BENCH_SEATS.length;
+var cid = QP.get("cid") ? "b-" + QP.get("cid").replace(/[^a-z0-9-]/gi, "").slice(0, 30) : sessionStorage.getItem(CID);
 if (!cid) { cid = "c" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); sessionStorage.setItem(CID, cid); }
 var prof = window.D250Profile && D250Profile.get();
 var room = ((new URLSearchParams(location.search)).get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
@@ -38,7 +43,7 @@ function joinForm(msg) {
     connect();
   });
 }
-function myName() { return (prof && prof.name) || P.name || "Cadet"; }
+function myName() { return QP.get("name") || (prof && prof.name) || P.name || "Cadet"; }
 function connect() {
   $("gate").hidden = false;
   $("gate").innerHTML = '<div class="card"><h2>Joining room ' + esc(room) + '</h2><p class="note">Connecting to the White Cell laptop.</p></div>';
@@ -65,6 +70,11 @@ function onMsg(m) {
   S = m; got = Date.now(); localAt = got;
   if (S.view) { G = E.stateFromView(S.view); D = JSON.parse(JSON.stringify(S.draft)); }
   if (S.plan) PL.merge(S.side, S.plan);
+  if (!benchDone) {
+    var need = BENCH_SEATS.filter(function (k) { return S.mine.indexOf(k) < 0; });
+    if (!need.length) { benchDone = true; picking = false; draw(); return; }
+    if (Date.now() - (onMsg.asked || 0) > 1500) { onMsg.asked = Date.now(); need.forEach(function (k) { send({t: "seat", seat: k, take: true}); }); }
+  }
   if (!S.mine.length) picking = true;
   if (same) return drawTop();
   draw();
@@ -76,9 +86,9 @@ function drawPicker() {
   var h = '<div class="card"><h2>Pick your seat' + (S.mine.length ? "s" : "") + '</h2><p class="note">Six seats a side, the same titles on both sides. One device plays one side and may hold more than one seat when the staff is short.</p><div class="pickcols">';
   h += E.SIDES.map(function (sd) {
     return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
-      var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, taken = S.seats[k] && !mine, other = S.side && S.side !== sd;
+      var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, tp = S.seats[k] === "Test player", taken = S.seats[k] && !mine && !tp, other = S.side && S.side !== sd;
       return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + ">" + SFUI.img(SFUI.seatArt(st.id), st.id === "JFACC" ? "sart photo" : "sart", "") + "<b>" + esc(st.name) + "</b><small>" + esc(st.long) + "</small><small>" +
-        (mine ? "Your seat (tap to leave)" : taken ? esc(S.seats[k]) : "Open") + "</small></button>";
+        (mine ? "Your seat (tap to leave)" : tp ? "Test player (tap to take over)" : taken ? esc(S.seats[k]) : "Open") + "</small></button>";
     }).join("") + "</div>";
   }).join("");
   h += '</div><div class="row"><button type="button" class="btn go" id="pickDone"' + (S.mine.length ? "" : " disabled") + ">Go to the map</button></div></div>";
@@ -253,5 +263,5 @@ function toast(text) {
 
 $("legend").innerHTML = SFUI.legendHtml();
 showGame(false);
-if (room.length === 4 && ((prof && prof.name) || P.name)) connect(); else joinForm();
+if (room.length === 4 && (QP.get("name") || (prof && prof.name) || P.name)) connect(); else joinForm();
 })();
