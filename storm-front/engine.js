@@ -48,7 +48,7 @@ var FOCUS = [
   {k: "air", name: "Air superiority", text: "+1 to your air-to-air shots, SAM shots and missile intercepts.", art: "f22"},
   {k: "strike", name: "Strike", text: "+1 to your strikes, cruise missiles and DF-26 shots.", art: "b2"},
   {k: "isr", name: "Intelligence", text: "Every one of your sensors sees 1 cell farther.", art: "e3"},
-  {k: "logistics", name: "Logistics", text: "+3 supply at the end of the day.", art: "c17"},
+  {k: "logistics", name: "Logistics", text: "+2 supply at the end of the day.", art: "b-depot"},
   {k: "protect", name: "Force protection", text: "Enemy strikes and missiles against your units, bases and buildings are at -1.", art: "patriot"}
 ];
 var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
@@ -962,7 +962,7 @@ function resolve(prev, rawOrders) {
   });
   SIDES.forEach(function (s) {
     var inc = incomeFor(st, s);
-    if (ME[s] === "logistics") { inc.total += 3; inc.parts.push("main effort logistics 3"); }
+    if (ME[s] === "logistics") { inc.total += 2; inc.parts.push("main effort logistics 2"); }
     st.supply[s] += inc.total;
     log({k: "income", side: s, quiet: true, text: SIDE_NAME[s] + " income +" + inc.total + " supply (" + inc.parts.join(", ") + ")."});
   });

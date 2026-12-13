@@ -1,5 +1,5 @@
 /* Storm Front: planning and the debrief (week 4, reworked 13 Dec 2026, Captain Russell: no OPORD).
-   SFPlan holds one side's plan: the A2's intel estimate, the course of action (COA) the JFACC picks from three that
+   SFPlan holds one side's plan: the course of action (COA) the JFACC picks from three that
    the staff briefs to them (SFEngine.COAS: three per side, each a small edge for the whole match, a little different
    for the USA and China), and after the match the team's debrief notes. The COA is the only part that changes play:
    the White Cell laptop hands it to the engine when turn 1 starts. Nothing typed here is scored (his rule: nothing
@@ -84,7 +84,6 @@ function filled(s) { return !!(s && String(s).trim()); }
 function progress(plan) {
   fix(plan);
   return [
-    {k: "intel", label: "Intel estimate", done: filled(plan.intel.likely) && filled(plan.intel.dangerous)},
     {k: "pick", label: "JFACC's COA", done: plan.pick.coa != null}
   ];
 }
@@ -105,7 +104,8 @@ function coaCard(side, c, o) {
     "</div></article>";
 }
 /* The COA brief (Captain Russell, 13 Dec 2026): full screen on every seat when the game starts; the staff talks
-   it over and the JFACC picks. o: {seats, phase, only (read view of the picked COA), intel (show the A2's estimate)} */
+   it over and the JFACC picks. o: {seats, phase, only (read view of the picked COA)}. No intel estimate and no
+   picked line under the cards since 13 Dec 2026 (Captain Russell): the Picked tag says it. */
 function briefHtml(plan, side, canPick, only, o) {
   o = o || {};
   var pk = activeCoa(plan), list = coaList(side).filter(function (c) { return !only || c.k === pk; }), c = coaInfo(side, pk);
@@ -113,11 +113,6 @@ function briefHtml(plan, side, canPick, only, o) {
     missionHtml(side) + "<h2>" + (only ? "The plan: " + esc(c ? c.name : "no COA picked") : "Three courses of action") + "</h2>" +
     (only ? "" : '<p class="note">The staff briefs each COA to the JFACC. Talk it over as a team; the JFACC picks one. It holds for all ' + SC.turns + " days, and the enemy never sees which one you picked.</p>") +
     '<div class="coacards' + (only ? " one" : "") + '">' + list.map(function (q) { return coaCard(side, q, {n: coaList(side).indexOf(q) + 1, picked: pk === q.k, canPick: canPick, big: true}); }).join("") + "</div>";
-  if (!only) h += '<p class="pickline ' + (pk ? "done" : "") + '">' + (pk ? "The JFACC picked <b>" + esc(c.name) + "</b>." + (canPick ? " You can still change it until day 1 starts." : "")
-    : canPick ? "<b>JFACC:</b> pick one COA above." : "Waiting for the JFACC to pick a COA.") + "</p>";
-  if (o.intel && o.seats) h += '<details class="intelfold"' + (o.intelOpen ? " open" : "") + '><summary>A2 intel estimate <small>' + (filled(plan.intel.likely) && filled(plan.intel.dangerous) ? "written" : "optional, not scored") + "</small></summary>" +
-    '<div class="intelrow">' + ta(plan, "intel.likely", o.seats, o.phase, "Enemy most likely COA", 2, "e.g. Masses fighters on Port Selang by day 2, bombers hold back.") +
-    ta(plan, "intel.dangerous", o.seats, o.phase, "Enemy most dangerous COA", 2, "e.g. Takes Banoka's radar early and blinds our north.") + "</div></details>";
   return h + "</div>";
 }
 
@@ -138,9 +133,6 @@ function planPanel(plan, o) {
   h += '<div class="coahead"><p class="ph">Course of action</p><button type="button" class="btn go" data-act="p-brief" data-side="' + side + '">Brief the JFACC</button></div>' +
     '<p class="note">Three COAs, each a small edge for the whole match. Brief them to the JFACC, talk it over, and the JFACC picks one.' + (jf ? "" : " Only the JFACC picks.") + "</p>";
   h += '<div class="coacards mini">' + coaList(side).map(function (c, i) { return coaCard(side, c, {n: i + 1, picked: pk === c.k, canPick: jf}); }).join("") + "</div>";
-  h += '<p class="ph">Intel estimate</p><p class="note">The A2 writes what the enemy will most likely do, and the most dangerous thing it could do. Not scored; it is for the brief and the debrief.</p>' +
-    ta(plan, "intel.likely", seats, ph, "Enemy most likely COA", 3, "e.g. Masses fighters on Port Selang by day 2, bombers hold back.") +
-    ta(plan, "intel.dangerous", seats, ph, "Enemy most dangerous COA", 3, "e.g. Takes Banoka's radar early and blinds our north.");
   return h + "</section>";
 }
 /* The read view of a side's plan (the White Cell's projector, test mode and the debrief). */
@@ -150,8 +142,7 @@ function briefDoc(plan, side) {
   var c = coaInfo(side, activeCoa(plan));
   return '<article class="opord"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " plan</p>" +
     "<h4>Mission objective</h4><p>" + esc(MISSION[side] || "") + "</p>" +
-    "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(c.name) + ".</b> " + esc(c.tactic) + "</p><p><b>In the game:</b> " + esc(c.effect) + "</p>" : '<p><span class="blank">No COA picked</span></p>') +
-    "<h4>Intel estimate</h4><p><b>Most likely:</b> " + para(plan.intel.likely) + "</p><p><b>Most dangerous:</b> " + para(plan.intel.dangerous) + "</p></article>";
+    "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(c.name) + ".</b> " + esc(c.tactic) + "</p><p><b>In the game:</b> " + esc(c.effect) + "</p>" : '<p><span class="blank">No COA picked</span></p>') + "</article>";
 }
 
 /* The COA on the Actions available panel: during planning it opens the brief; during play it shows the pick. */
@@ -288,15 +279,15 @@ function screen(o) {
   /* The brief: the three COA cards pop out over the screen. */
   var briefAt = null;
   function briefBody(side, only) {
-    var plan = o.plan(side), seats = o.seats(side), ph = o.phase(), planning = stage(ph) === "plan";
+    var plan = o.plan(side), seats = o.seats(side), ph = o.phase();
     var can = !only && canEdit("pick.coa", seats, ph);
-    var fold = document.querySelector("#sfDoc .intelfold");
-    return briefHtml(plan, side, can, only, {seats: seats, phase: ph, intel: planning && !only, intelOpen: fold ? fold.open : canEdit("intel.likely", seats, ph) && seats.indexOf("A2") >= 0});
+    return briefHtml(plan, side, can, only, {seats: seats, phase: ph});
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;
     briefAt = {side: side, only: !!only};
-    showDoc(briefBody(side, only), "coabrief full", only ? "Close" : "Go to the map");
+    showDoc(briefBody(side, only), "coabrief full", only ? "Close" : "Start planning");
+    gate();
   }
   /* A new copy of the plan arrived (the JFACC picked on another screen): redraw an open brief in place, keeping the caret. */
   function refresh() {
@@ -309,6 +300,14 @@ function screen(o) {
     box.replaceWith(tmp.firstChild);
     if (keep) { var el = dl.querySelector('[data-pf="' + keep.pf + '"]'); if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
     dl.classList.add("still");
+    gate();
+  }
+  /* Start planning (it was Go to the map) opens once the JFACC has picked a COA (Captain Russell, 13 Dec 2026). */
+  function gate() {
+    var dl = document.getElementById("sfDoc"), b = dl && dl.querySelector("[data-close]");
+    if (!b || !briefAt || briefAt.only || (o.noGate && o.noGate())) return;
+    var pk = activeCoa(o.plan(briefAt.side));
+    b.disabled = !pk; b.title = pk ? "" : "The JFACC picks a COA first";
   }
   function act(a, t) {
     var side = sd(t), plan = side && o.plan(side);

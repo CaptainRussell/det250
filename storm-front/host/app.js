@@ -163,8 +163,17 @@ function fillTestPlayers(on) {
     if (on && !H.clients[H.seats[k]]) H.seats[k] = TP;
     if (!on && isTP(k)) { delete H.seats[k]; delete H.ready[k]; } }); });
   if (!on) delete H.clients[TP];
+  tpPick();
   if (H.phase === "orders") { botDraft(); botCommit(); }
   pushAll();
+}
+/* A test player JFACC picks its COA in the lobby or planning time, so the people on its staff can Start planning. */
+function tpPick() {
+  if (H.phase !== "lobby" && H.phase !== "plan") return;
+  E.SIDES.forEach(function (s) {
+    var p = H.plans[s] = SFPlan.fix(H.plans[s]);
+    if (isTP(s + ":JFACC") && p.pick.coa == null) p.pick.coa = SFBot.pickCoa((H.tpStyle && H.tpStyle[s]) || "balanced");
+  });
 }
 /* At the start of a day the computer staff (bot.js, from its side's own view) writes the orders for the seats
    test players hold; seats held by people are left alone. */
