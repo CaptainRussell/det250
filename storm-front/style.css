@@ -222,3 +222,15 @@ button,input,select{font:inherit;color:inherit}
 .inj li.now{border-left:4px solid var(--d250-gold);color:var(--d250-ink)}
 .injects{border-color:var(--d250-gold)}
 .buyform select,.supply select,.card .brow select{padding:6px 8px;border-radius:9px;border:1px solid var(--d250-line-strong);background:var(--d250-page)}
+
+/* Pictures (art/) */
+.uart{position:relative;margin:-2px 0 10px;border-radius:10px;overflow:hidden;aspect-ratio:16/7;background:#141824}
+.uart img{display:block;width:100%;height:100%;object-fit:cover}
+.uart.emblem img{object-fit:contain}
+.uart figcaption{position:absolute;left:8px;top:8px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.7);color:var(--d250-gold);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.inj li.now{display:flex;gap:8px;align-items:flex-start}
+.inj .ith{flex:0 0 auto;width:72px;height:40px;object-fit:cover;border-radius:6px;background:#141824}
+.bth{flex:0 0 auto;width:48px;height:27px;object-fit:cover;border-radius:5px;background:#141824}
+.pickseat:has(.sart){display:grid;grid-template-columns:64px 1fr;column-gap:12px;align-items:center}
+.pickseat .sart{grid-row:1 / span 3;width:64px;height:36px;object-fit:contain}
+.pickseat .sart.photo{object-fit:cover;border-radius:6px}

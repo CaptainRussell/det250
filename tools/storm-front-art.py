@@ -1,0 +1,56 @@
+"""Storm Front pictures: python3 tools/storm-front-art.py "<folder of Captain Russell's originals>" storm-front/art
+Crops each photo to 16:9 (800 x 450 webp), puts emblems on navy, and cuts the white off the seat badges.
+The originals stay outside the repo (project files storm-front/graphics/)."""
+from PIL import Image, ImageDraw
+import os, sys, collections
+S=sys.argv[1].rstrip('/')+'/'; OUT=sys.argv[2].rstrip('/')+'/'
+NAVY=(20,24,36)
+photo = {  # key: (file, focus x, focus y) cover crop to 16:9
+ 'f22':('F-22 Raptor.jpg',.5,.5),'j20':('J-20.jpg',.5,.5),'f35':('F-35.jpg',.5,.5),'j35':('J-35A.avif',.5,.45),
+ 'b2':('B-2 Spirit.jpg',.5,.45),'h6k':('H-6K.jpg',.5,.5),'kc46':('KC 46-A.jpg',.5,.5),'yy20':('YY-20A.jpg',.5,.5),
+ 'c17':('C-17 Globemaster.jpg',.5,.35),'y20':('Y-20 Kunpeng.jpg',.5,.5),'e3':('E-3 Sentry.jpg',.5,.5),'kj500':('KJ-500.jpg',.5,.45),
+ 'rq4':('RQ-4.jpg',.5,.5),'wz7':('WZ-7 Soaring Dragon.webp',.6,.5),'patriot':('Patriot Battery Launcher.jpg',.55,.5),
+ 'hq9':('HQ-9 Launcher.jpg',.5,.6),'kh11':('HK-11.png',.5,.5),'yaogan':('Yaogan.jpg',.5,.5),'cca':('YFQ-42A.jpg',.5,.5),
+ 'df26':('DF-26 Launcher.jpg',.5,.55),'garrison-usa':('Island Garrison (USA).jpg',.5,.4),'garrison-china':('Island Garrison (China).jpg',.5,.5),
+ 'jassm':('JASSM.jpg',.5,.5),'cj20':('CJ-20.jpg',.5,.5),
+ 'patriot-radar':('Patriot Battery Radar.webp',.5,.5),'hq9-radar':('HQ-9 Radar.jpg',.5,.4),
+ 'b-depot':('Supply Depot.jpg',.5,.5),'b-shelters':('Hardened Shelters.jpg',.5,.5),'b-maint':('Maintenance Hanger.jpg',.5,.5),
+ 'b-fuelfarm':('Fueld Farm Bladders.jpg',.5,.5),'b-munitions':('Munitions Storage.jpg',.5,.5),'b-radar':('Radar Site.jpg',.5,.5),
+ 'b-airstrip':('Expeditionary Airstrip.jpg',.5,.5),'b-hangar':('Underground Hanger.webp',.5,.5),'b-ace':('ACE Strip.jpeg',.5,.55),
+ 'i-typhoon':('Typhoon.webp',.5,.45),'i-crater':('Runway Cratered.jpg',.5,.6),'i-tanker':('Tanker Grounded.jpg',.5,.5),
+ 'i-gps':('GPS Jamming.jpg',.5,.5),'i-comms':('Cyber Attack.jpg',.5,.4),'i-windfall-usa':('Intel Windfall USA.jpg',.5,.5),
+ 'i-windfall-china':('Intel Windfall China.jpg',.5,.5),'i-roe':('ROE Change.jpg',.5,.5),'i-shipping':('Civilian Shipping.jpg',.5,.5),
+ 'i-reinforce':('Reinforcements.jpg',.5,.5),'i-satout':('Satellite Outage.webp',.5,.5),'i-fuel':('Fuel Shortage.jpg',.5,.5),
+ 'aoc':('Air Operations Center.jpg',.5,.5),'packet-cover':('Packet Cover.webp',.5,.5),'packet-cover-2':('Packet Cover Option #2.jpg',.5,.5),
+}
+emblem = {'cmt':'United States Cyber Command.webp','csf':'PLA Cyberspace Force.png','i-defector':'Defector.jpg'}
+badge = {'s-a2':'Intel Bdge.avif','s-a3':'Pilot Badge.jpg','s-dirmobfor':'Transportation Badge.avif','s-a4':'Logistics Badge.avif','s-a6':'Cyber Badge.avif'}
+W,H=800,450
+def cover(im,fx,fy):
+    r=W/H; w,h=im.size
+    if w/h>r: nw=int(h*r); x=int(min(max(fx*w-nw/2,0),w-nw)); im=im.crop((x,0,x+nw,h))
+    else: nh=int(w/r); y=int(min(max(fy*h-nh/2,0),h-nh)); im=im.crop((0,y,w,y+nh))
+    return im.resize((W,H),Image.LANCZOS)
+def cutwhite(im, thr=235):
+    im=im.convert('RGBA'); px=im.load(); w,h=im.size
+    seen=set(); q=collections.deque([(0,0),(w-1,0),(0,h-1),(w-1,h-1)])
+    while q:
+        x,y=q.popleft()
+        if (x,y) in seen or not(0<=x<w and 0<=y<h): continue
+        seen.add((x,y)); r,g,b,a=px[x,y]
+        if a==0 or (r>thr and g>thr and b>thr):
+            px[x,y]=(0,0,0,0); q.extend([(x+1,y),(x-1,y),(x,y+1),(x,y-1)])
+    return im.crop(im.getbbox())
+for k,(f,fx,fy) in photo.items():
+    cover(Image.open(S+f).convert('RGB'),fx,fy).save(OUT+k+'.webp',quality=72,method=6)
+for k,f in emblem.items():
+    im=Image.open(S+f).convert('RGBA')
+    if k=='i-defector': im=cutwhite(im.convert('RGB'))
+    bg=Image.new("RGB",(W,H),NAVY); sc=min((W-60)/im.width,(H-60)/im.height); im=im.resize((int(im.width*sc),int(im.height*sc)),Image.LANCZOS)
+    if k=='i-defector':  # silhouette is black: draw it in light grey on navy
+        a=im.split()[3]; im=Image.new('RGBA',im.size,(200,206,220,255)); im.putalpha(a)
+    bg.paste(im,((W-im.width)//2,(H-im.height)//2),im); bg.save(OUT+k+'.webp',quality=75,method=6)
+for k,f in badge.items():
+    im=cutwhite(Image.open(S+f).convert('RGB')); im.thumbnail((360,200),Image.LANCZOS)
+    im.save(OUT+k+'.webp',quality=82,method=6,lossless=False)
+print(len(os.listdir(OUT)))

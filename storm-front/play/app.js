@@ -76,7 +76,7 @@ function drawPicker() {
   h += E.SIDES.map(function (sd) {
     return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
       var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, taken = S.seats[k] && !mine, other = S.side && S.side !== sd;
-      return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + "><b>" + esc(st.name) + "</b><small>" + esc(st.long) + "</small><small>" +
+      return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + ">" + SFUI.img(SFUI.seatArt(st.id), st.id === "JFACC" ? "sart photo" : "sart", "") + "<b>" + esc(st.name) + "</b><small>" + esc(st.long) + "</small><small>" +
         (mine ? "Your seat (tap to leave)" : taken ? esc(S.seats[k]) : "Open") + "</small></button>";
     }).join("") + "</div>";
   }).join("");

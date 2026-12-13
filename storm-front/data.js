@@ -191,7 +191,22 @@ var SCENARIO = {
   startSupply: {usa: 0, china: 0}
 };
 
-var SF = {UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
+/* Pictures in storm-front/art/ (supplied by Captain Russell, 12 Dec 2026; made from his originals by
+   tools/storm-front-art.py). A unit's picture is art/<unit key>.webp unless listed in unitArt; "contain" ones are emblems. */
+var ART = {
+  unitArt: {garrison: {usa: "garrison-usa", china: "garrison-china"}},
+  emblem: {cmt: 1, csf: 1},
+  buildings: {depot: "b-depot", shelters: "b-shelters", maint: "b-maint", fuelfarm: "b-fuelfarm", munitions: "b-munitions",
+    radar: "b-radar", airstrip: "b-airstrip", hangar: "b-hangar", ace: "b-ace"},
+  injects: {typhoon: "i-typhoon", crater: "i-crater", tanker: "i-tanker", gps: "i-gps", comms: "i-comms",
+    windfall: {usa: "i-windfall-usa", china: "i-windfall-china"}, defector: "i-defector", "roe-home": "i-roe", "roe-sector": "i-roe",
+    shipping: "i-shipping", reinforce: "i-reinforce", satout: "i-satout", fuel: "i-fuel"},
+  items: {resupply: {usa: "jassm", china: "cj20"}},
+  seats: {JFACC: "aoc", A2: "s-a2", A3: "s-a3", DIRMOBFOR: "s-dirmobfor", "A4/A7": "s-a4", A6: "s-a6"},
+  salvo: {usa: "jassm", china: "cj20"}
+};
+
+var SF = {ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
 root.SF_DATA = SF;
 if (typeof module !== "undefined" && module.exports) module.exports = SF;
 })(typeof window !== "undefined" ? window : globalThis);

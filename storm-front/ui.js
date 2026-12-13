@@ -23,6 +23,26 @@ var SEAT_NAME = {}; E.SEATS.forEach(function (s) { SEAT_NAME[s.id] = s.name; });
 
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
 function sec(p) { return E.sectorOf(p[0], p[1]); }
+/* Pictures (art/, beside this file). */
+var ART = (root.SF_DATA && root.SF_DATA.ART) || {}, ART_BASE = (function () {
+  var c = root.document && root.document.currentScript; return c && c.src ? c.src.replace(/ui\.js(\?.*)?$/, "art/") : "../art/"; })();
+function pick(v, side) { return v && typeof v === "object" ? v[side] : v; }
+function unitArt(type, side) { if (type === "decoy") return null; return pick((ART.unitArt || {})[type], side) || type; }
+function img(name, cls, alt) {
+  return name ? '<img class="' + (cls || "") + '" src="' + ART_BASE + name + '.webp" alt="' + esc(alt || "") + '" loading="lazy" decoding="async">' : "";
+}
+function banner(type, side, tag) {
+  var n = unitArt(type, side); if (!n) return "";
+  return '<figure class="uart' + ((ART.emblem || {})[type] ? " emblem" : "") + '">' + img(n, "", U[type] ? U[type].name : "") + (tag ? "<figcaption>" + esc(tag) + "</figcaption>" : "") + "</figure>";
+}
+function buyArt(info, side) {
+  if (!info) return null;
+  if (info.kind === "unit") return unitArt(info.k, side);
+  if (info.kind === "bld") return (ART.buildings || {})[info.k];
+  if (info.kind === "item") return pick((ART.items || {})[info.k], side);
+  return null;
+}
+function seatArt(id) { return (ART.seats || {})[id]; }
 var CELL = 44;
 
 function chip(u, side, ghost, picked) {
@@ -223,6 +243,7 @@ function make(cfg) {
   }
   function unitCard(u, sd) {
     var d = U[u.type], o = O().units[u.id] || {}, e = endOf(u), g = st(), can = mine(u), h = '<section class="card ucard">';
+    h += d.kind === "decoy" ? banner(u.looks, sd, "Decoy") : banner(u.type, sd);
     h += '<div class="uh"><span class="chip ' + sd + '">' + esc(d.short) + "</span><div><b>" + esc(u.label) + "</b> <small>" + esc(d.name) + "</small><br><small>" +
       esc(d.role) + " · " + esc(SEAT_NAME[d.seat] || d.seat) + " · " + u.hp + "/" + d.hp + " hp" + (u.x != null ? " · " + sec([u.x, u.y]) + (u.parked ? ", on the ramp" : d.kind === "air" ? ", airborne" : "") : "") +
       (u.salvos != null ? " · " + u.salvos + " salvo" + (u.salvos === 1 ? "" : "s") : "") + "</small></div></div>";
@@ -314,7 +335,7 @@ function make(cfg) {
   }
   function enemyCard(u) {
     var d = U[u.type];
-    return '<section class="card ucard"><div class="uh"><span class="chip ' + u.side + '">' + esc(d.short) + "</span><div><b>" + NAME[u.side] + " " + esc(u.label) + "</b><br><small>" +
+    return '<section class="card ucard">' + banner(u.type === "decoy" ? u.looks : u.type, u.side, u.type === "decoy" ? "Decoy" : "") + '<div class="uh"><span class="chip ' + u.side + '">' + esc(d.short) + "</span><div><b>" + NAME[u.side] + " " + esc(u.label) + "</b><br><small>" +
       esc(d.name) + " · " + esc(d.role) + " · " + u.hp + "/" + d.hp + " hp</small></div></div>" + stats(d) + "</section>";
   }
   function teamCard(sd) {
@@ -364,7 +385,7 @@ function make(cfg) {
     var g = st(), v = cfg.view(), list = (v ? v.injects : g.injects) || [];
     if (!list.length) return "";
     var now = list.filter(function (i) { return i.turn === g.turn; }), old = list.filter(function (i) { return i.turn !== g.turn; }).slice(-2).reverse();
-    return '<section class="card injects"><h3>Injects</h3><ul class="inj">' + now.map(function (i) { return '<li class="now"><b>' + esc(i.name) + "</b> " + esc(i.text) + (sd ? "" : ' <small>(told to ' + (i.to === "both" ? "both sides" : NAME[i.to]) + ")</small>") + "</li>"; }).join("") +
+    return '<section class="card injects"><h3>Injects</h3><ul class="inj">' + now.map(function (i) { return '<li class="now">' + img(pick((ART.injects || {})[i.k], i.to === "both" ? sd || "usa" : i.to), "ith", "") + "<div><b>" + esc(i.name) + "</b> " + esc(i.text) + (sd ? "" : ' <small>(told to ' + (i.to === "both" ? "both sides" : NAME[i.to]) + ")</small>") + "</div></li>"; }).join("") +
       old.map(function (i) { return '<li><small>Turn ' + i.turn + ":</small> " + esc(i.name) + "</li>"; }).join("") + "</ul></section>";
   }
   function supplyCard(sd) {
@@ -381,7 +402,7 @@ function make(cfg) {
     else h += '<div class="buylist">' + buy.map(function (b) {
       var info = E.buyInfo(g, sd, b), need = info && info.cost > E.APPROVE, okd = (o.approve || {})[b.id];
       var where = b.at ? E.placeName(g, b.at) : b.unit && E.unitById(g, b.unit) ? E.unitById(g, b.unit).label : "";
-      return '<div class="brow"><span><b>' + esc(info ? info.name : b.item) + "</b> <small>" + esc(where) + "</small></span><b>" + (info ? info.cost : "?") + "</b>" +
+      return '<div class="brow">' + (img(buyArt(info, sd), "bth", "") || '<span class="bth none"></span>') + '<span><b>' + esc(info ? info.name : b.item) + "</b> <small>" + esc(where) + "</small></span><b>" + (info ? info.cost : "?") + "</b>" +
         (need ? (canOk ? '<button type="button" class="btn sm' + (okd ? " on" : "") + '" data-act="approve" data-id="' + esc(b.id) + '" aria-pressed="' + !!okd + '">' + (okd ? "Approved" : "Approve") + "</button>"
                        : '<span class="tag' + (okd ? " go" : "") + '">' + (okd ? "Approved" : "Needs JFACC") + "</span>") : "") +
         (canBuy ? '<button type="button" class="lnk" data-act="unbuy" data-id="' + esc(b.id) + '">Remove</button>' : "") + "</div>";
@@ -515,5 +536,5 @@ function legendHtml() {
     '<span><span class="bld usa">DEP</span> Building</span><span><i class="lg storm"></i> Typhoon</span><span><i class="lg ship"></i> Shipping lane</span><span><i class="lg nostrike"></i> No-strike or GPS jamming</span>';
 }
 
-root.SFUI = {make: make, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME};
+root.SFUI = {make: make, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, unitArt: unitArt};
 })(window);
