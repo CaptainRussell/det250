@@ -375,7 +375,7 @@ function score(el, vp, extra, sides) {
   sides = sides || E.SIDES;
   var doIt = function () {
     var prev = el._vp, html = sides.map(function (s) {
-      return '<span class="sc ' + s + '"><b>' + NAME[s] + '</b> <span class="vpn" data-s="' + s + '">' + vp[s] + "</span> VP" + ((extra && extra[s]) || "") + "</span>";
+      return '<span class="sc ' + s + '"><b>' + NAME[s] + '</b> <span class="vpn" data-s="' + s + '">' + vp[s] + "</span> <small>Victory Points (VP)</small>" + ((extra && extra[s]) || "") + "</span>";
     }).join("");
     if (html === el._html) return;
     el._html = html; el.innerHTML = html; el._vp = {usa: vp.usa, china: vp.china};

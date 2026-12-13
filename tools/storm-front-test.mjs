@@ -466,7 +466,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 {
   ok(E.COAS.usa.length === 3 && E.COAS.china.length === 3, "three COAs per side");
   ok(E.COAS.usa.map(c => c.k).join() === E.COAS.china.map(c => c.k).join(), "both sides use the same three COA keys");
-  ok(E.COAS.usa.every((c, i) => JSON.stringify(c.fx) !== JSON.stringify(E.COAS.china[i].fx)), "each COA works a little differently for each side");
+  ok(E.COAS.usa.filter((c, i) => JSON.stringify(c.fx) !== JSON.stringify(E.COAS.china[i].fx)).length === 2, "the seize and strike COAs work a little differently for each side (both air COAs are +1 air-to-air)");
   const g = E.newGame({seed: 11});
   ok(!E.setCoa(g, "usa", "nope") && E.setCoa(g, "usa", "air") && g.coa.usa === "air", "setCoa takes only a briefed COA");
   const us = g.units.find(u => u.side === "usa" && u.type === "f22"), cn = g.units.find(u => u.side === "china" && u.type === "j20");
@@ -475,7 +475,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(E.odds(g, us, cn, "sam", {}).parts.every(p => !/COA/.test(p[0])), "it doesn't touch other shots");
   E.setCoa(g, "china", "air");
   const hq = g.units.find(u => u.side === "china" && u.type === "hq9");
-  ok(E.odds(g, hq, us, "sam", {}).parts.some(p => /Counter-Air/.test(p[0])) && E.odds(g, cn, us, "aa", {}).parts.every(p => !/COA/.test(p[0])), "China Counter-Air Umbrella: +1 SAM, not air-to-air");
+  ok(E.odds(g, cn, us, "aa", {}).parts.some(p => /Fighter Sweep/.test(p[0])) && E.odds(g, hq, us, "sam", {}).parts.every(p => !/COA/.test(p[0])), "China Fighter Sweep: +1 air-to-air, not SAMs");
   E.setCoa(g, "china", "seize"); E.setCoa(g, "usa", "strike");
   ok(E.garrisonCost(g, "china") === 1 && E.garrisonCost(g, "usa") === 2, "Island Fortress: garrisons cost 1 less");
   const gar = {type: "garrison", side: "china", x: 5, y: 5};

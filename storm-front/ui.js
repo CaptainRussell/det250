@@ -836,11 +836,11 @@ function make(cfg) {
      a build tile (Captain Russell, 13 Dec 2026: one place for the detail of whatever is selected). */
   function focusCard(sd) {
     var o = O(), can = canTeam("mainEffort");
-    var h = '<div class="build one"><div class="bgrid"><p class="bgh">Main effort today' + (can ? "" : " (the JFACC picks)") + '</p><div class="tiles ftiles">' + E.FOCUS.map(function (f) {
+    var h = '<div class="build one"><div class="bgrid"><p class="bgh">Main effort' + (can ? "" : " (the JFACC picks)") + '</p><div class="tiles ftiles">' + E.FOCUS.map(function (f) {
       var art = unitArt(sideType(f.art, sd), sd);
       return '<button type="button" class="tile' + (o.mainEffort === f.k ? " on" : "") + (!can && ui.fview === f.k ? " view" : "") + '" data-act="focus" data-val="' + f.k + '">' +
         img(art, "", "") + '<span class="tn">' + esc(f.name) + "</span>" + (o.mainEffort === f.k ? '<b class="tc">✓</b>' : "") + "</button>";
-    }).join("") + "</div>" + (o.mainEffort ? "" : '<p class="note">No main effort yet. ' + (can ? "Pick" : "The JFACC picks") + " one area to boost for today only.</p>") + "</div></div>";
+    }).join("") + "</div>" + (o.mainEffort ? "" : '<p class="note">No main effort yet. ' + (can ? "Pick" : "The JFACC picks") + " one main effort to focus on.</p>") + "</div></div>";
     return h;
   }
   function focusDetail(sd) {
@@ -848,8 +848,8 @@ function make(cfg) {
     if (!fo) return hintCard(sd);
     var on = o.mainEffort === fo.k;
     var h = '<section class="card ucard sel bdet"><div class="uhead"><span class="uthumb">' + img(unitArt(sideType(fo.art, sd), sd), "", fo.name) + "</span>" +
-      '<div class="uht"><b>' + esc(fo.name) + "</b><small>Main effort" + (on ? ", picked for today" : "") + "</small><small>The JFACC picks one a day</small></div></div>" +
-      '<p class="bdtx">' + esc(fo.text) + " Today only.</p>";
+      '<div class="uht"><b>' + esc(fo.name) + "</b><small>Main effort" + (on ? ", picked" : "") + "</small><small>The JFACC picks one main effort to focus on</small></div></div>" +
+      '<p class="bdtx">' + esc(fo.text) + "</p>";
     if (on && !meNow()) h += '<p class="warn">Comms are down today (cyber attack): the main effort gives no bonus.</p>';
     if (on && can && !locked()) h += '<div class="bdrow"><button type="button" class="lnk" data-act="focus" data-val="">Clear the main effort</button></div>';
     return h + "</section>";
