@@ -1,0 +1,239 @@
+/* Storm Front (Storm HQ, Det 250): seat guides, the Reference tab and the scenario packet (week 5).
+   The design doc (Captain Russell, 12 Dec 2026): every seat gets a one-page guide in the packet, a Reference
+   tab holds short doctrine excerpts for that seat's job, and the packet is printed from the same scenario file
+   the game plays (data.js). Doctrine excerpts are short plain-language summaries, not quotations: each one
+   links to the publication's official site so cadets read the current edition there.
+   SFGuide.button(seats, side) gives a button; any [data-guide] button opens the guide dialog. */
+(function (root) {
+"use strict";
+var E = root.SFEngine, SC = E.SCENARIO, U = E.UNITS, NAME = E.SIDE_NAME;
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
+var AF = "https://www.doctrine.af.mil/", JOINT = "https://www.jcs.mil/Doctrine/Joint-Doctrine-Pubs/";
+
+/* ---------- Reference: doctrine excerpts (plain-language summaries) ---------- */
+var REFS = {
+  "afdp1": {num: "AFDP 1", title: "The Air Force", site: AF, seats: ["JFACC", "A3", "A6"],
+    ideas: ["Mission command: the commander gives clear intent and the trust to act on it, so Airmen can keep going when plans change or communications fail.",
+      "Centralized command, distributed control and decentralized execution: one airman commander sets priorities, and the people closest to the action decide how.",
+      "Air and space power is flexible: the same aircraft can be shifted between missions as the commander's priorities change."],
+    game: "The JFACC's main effort and intent. The US Mission command trait lets uncommitted orders still go through, and team chat can go down: the staff that shares intent before turn 1 copes best."},
+  "jp5-0": {num: "JP 5-0", title: "Joint Planning", site: JOINT, seats: ["JFACC", "A2", "A3", "DIRMOBFOR", "A4/A7", "A6"],
+    ideas: ["The joint planning process runs from planning initiation and mission analysis through COA development, COA analysis and wargaming, COA comparison and approval, to the plan or order.",
+      "A good course of action is adequate, feasible, acceptable, distinguishable from the others and complete.",
+      "Decision points tie a planned decision to something the staff can see happen, so the commander decides on time."],
+    game: "The planning screens: the intel estimate, two COAs drawn on the map, the JFACC's pick, the five-paragraph OPORD and up to three decision points the game checks for you."},
+  "jp3-30": {num: "JP 3-30", title: "Joint Air Operations", site: JOINT, seats: ["JFACC", "A3", "DIRMOBFOR"],
+    ideas: ["The JFACC plans, coordinates, allocates and tasks joint air operations for the joint force commander, through an air operations center.",
+      "Air tasking runs on a cycle: objectives and guidance, target development, weaponeering and allocation, the air tasking order, execution, and assessment.",
+      "Assessment feeds the next cycle: what worked last cycle shapes the next set of tasks."],
+    game: "Every turn is one tasking cycle: guidance (main effort), orders, the JFACC commits, the turn resolves, and the log is your assessment."},
+  "afdp2-0": {num: "AFDP 2-0", title: "Intelligence", site: AF, seats: ["A2", "JFACC"],
+    ideas: ["Intelligence supports the commander's decisions; collection is planned against the commander's questions, not just what sensors happen to see.",
+      "Analysts estimate the adversary's most likely and most dangerous courses of action so the commander can plan for both.",
+      "Information has a shelf life: an old sighting is a clue, not a fact."],
+    game: "Your sensors set the fog of war. Last seen markers carry the turn they were seen; decoys look real until something gets next to them."},
+  "afdp3-01": {num: "AFDP 3-01", title: "Counterair Operations", site: AF, seats: ["A3", "A4/A7", "JFACC"],
+    ideas: ["Counterair aims for the degree of control of the air the joint force needs, for the time and place it needs it, rather than control everywhere at once.",
+      "Offensive counterair goes after enemy air and missile threats at their source; defensive counterair protects friendly forces.",
+      "Passive defense (dispersal, hardening, camouflage, deception and quick repair) keeps forces alive when active defenses miss."],
+    game: "Fighters, SAMs, dispersed bases, shelters, decoys and runway repair. Islands can't be held while an enemy fighter is next to them."},
+  "afdp4-0": {num: "AFDP 4-0", title: "Combat Support", site: AF, seats: ["A4/A7", "DIRMOBFOR"],
+    ideas: ["Combat support readies, sustains and protects the force: no sortie flies without fuel, munitions, maintenance and a runway.",
+      "Installations are weapon systems: their defense and recovery decide how long a force can keep fighting.",
+      "Sustainment is planned ahead: shortfalls show up turns after the decision that caused them."],
+    game: "Supply, the buy list, buildings, upgrades, base posture and runway repair. Income comes from bases, islands and depots."},
+  "afdn1-21": {num: "AFDN 1-21", title: "Agile Combat Employment", site: AF, seats: ["DIRMOBFOR", "A4/A7", "JFACC"],
+    ideas: ["Agile combat employment moves forces between a network of main and smaller locations to keep the adversary guessing and still generate air power.",
+      "Dispersal complicates enemy targeting, at the cost of more logistics to sustain the spread-out force.",
+      "Airmen trained in more than one skill let small teams open and run a location."],
+    game: "US ACE strips on the coast or a held island, forward refueling points, dispersed posture, and China's underground hangar as the opposite answer."},
+  "afdp3-36": {num: "AFDP 3-36", title: "Air Mobility Operations", site: AF, seats: ["DIRMOBFOR"],
+    ideas: ["Air mobility is airlift, air refueling and aeromedical evacuation; it extends the reach of every other mission.",
+      "The Director of Mobility Forces coordinates mobility forces for the air component commander.",
+      "Tankers are a high-value, limited resource: where they orbit decides how far the force can fight."],
+    game: "Tankers keep aircraft past their reach alive (within 2 cells, a few receivers each); airlift lands garrisons and ACE strips."},
+  "afdp3-12": {num: "AFDP 3-12", title: "Cyberspace Operations", site: AF, seats: ["A6"],
+    ideas: ["Cyberspace operations include offensive operations against an adversary, defensive operations to protect friendly networks, and running and securing the network itself.",
+      "Effects in cyberspace can be timed to support air operations in a chosen place.",
+      "Defending your own networks is as much a mission as attacking theirs."],
+    game: "The cyber team jams a sector (-1 to enemy strikes there), shields your networks, or tries to blind the enemy satellite."},
+  "afdp3-14": {num: "AFDP 3-14", title: "Counterspace Operations", site: AF, seats: ["A6", "A2"],
+    ideas: ["Space superiority lets friendly forces use space for intelligence, navigation, timing and communications while denying it to the adversary.",
+      "Counterspace has offensive and defensive sides: protecting friendly space capabilities and denying the adversary's.",
+      "Satellites pass on a schedule the adversary can learn, so timing matters."],
+    game: "Your recon satellite photographs a 4 x 4 area on its pass turns; the enemy's passes are in your intel report. GPS jamming and satellite outages are injects."}
+};
+
+/* ---------- seat guides ---------- */
+var GUIDE = {
+  "JFACC": {job: "Command the air campaign. You set the main effort, approve big buys, and commit your side's orders each turn.",
+    turn: ["Read the turn log with the staff: what changed, what did we lose, what did A2 see?", "Pick the main effort sector (+1 to your units' odds there).", "Approve buys over 6 supply.", "Check every seat is Done, look over the plan on the map, then commit or send it back with a note."],
+    watch: ["Decision points you wrote in the OPORD: the game flags them when they fire.", "The score: island points every turn, and +5 per island at the end.", "Cities and shipping lanes: firing into them costs points."],
+    talk: "Everyone, but mostly A2 (what's out there) and A3 (what we can hit).",
+    tips: ["Give intent before turn 1, so the staff can keep working when chat goes down.", "A plan with no main effort spreads the force thin."]},
+  "A2": {job: "Find the enemy and tell the JFACC what they are likely to do. You fly the drones and the early warning jet.",
+    turn: ["Move the drones and early warning jet to cover the main effort and the islands.", "Report what you saw to the staff, with the turn it was seen.", "Write the most likely and most dangerous enemy COA in planning, and update them when the picture changes."],
+    watch: ["Last seen markers age: a T2 marker on turn 5 is old news.", "Decoys look real until a unit is next to them or you buy Pattern analysis.", "Jungle hides ground units; shallows hide low aircraft 1 cell closer."],
+    talk: "JFACC and A3 every turn; A6 for satellite photos.",
+    tips: ["Park the early warning jet behind your fighters, not in front of them.", "High ground gives a ground sensor 1 more cell of sight."]},
+  "A3": {job: "Run combat operations: fighters, bombers, cruise missile salvos, and the side's unique strike unit.",
+    turn: ["Set each multirole fighter's loadout: air-to-air or strike.", "Move fighters to escort, sweep or protect the islands.", "Pick strike and salvo targets; check the odds the game shows before you commit.", "Keep every aircraft within reach of a base or a tanker."],
+    watch: ["Enemy SAM rings: an active SAM shows itself, a silent one may be waiting.", "Home bases are off limits until an ROE inject allows strikes there.", "Cities: a strike or missile into one costs 2 points, hit or miss."],
+    talk: "A2 for targets, DIRMOBFOR for tankers, JFACC for the main effort.",
+    tips: ["An enemy fighter next to an island stops the enemy holding it.", "Missiles fired over enemy SAMs can be shot down before they arrive."]},
+  "DIRMOBFOR": {job: "Move and sustain the force: tankers, airlift, island garrisons and, for the USA, ACE strips.",
+    turn: ["Place tankers within 2 cells of the aircraft that will end past their reach.", "Fly airlift to an island beach and land a garrison (2 supply).", "USA: set up ACE strips on your coast or a held island to extend reach."],
+    watch: ["Airlift can't land in jungle or on high ground.", "Two garrisons on one island means nobody holds it.", "A tanker caught by enemy fighters strands every aircraft counting on it."],
+    talk: "A3 every turn (who needs fuel), A4/A7 for supply, JFACC for which island first.",
+    tips: ["Land the garrison the turn your fighters can cover the island.", "Strategic airlift lets one aircraft carry a garrison and an ACE strip together."]},
+  "A4/A7": {job: "Keep the force fighting: supply, the buy list, buildings, upgrades, SAMs, base posture and runway repair.",
+    turn: ["Read income and spend: units, buildings, upgrades or one-time items.", "Act on the other seats' purchase requests: add them or dismiss them.", "Set each base ready or dispersed, and repair cratered runways.", "Move SAMs to cover bases and held islands; set them active or silent."],
+    watch: ["Anything over 6 supply needs the JFACC's approval before it is bought.", "Only one upgrade at a time; it is ready in 2 turns.", "SAMs on high ground reach 1 cell farther."],
+    talk: "Every seat sends you requests; the JFACC approves big buys.",
+    tips: ["Income first: depots and held islands pay every turn after.", "A cratered main runway grounds every parked aircraft there."]},
+  "A6": {job: "Fight in cyberspace and space: the cyber team, the recon satellite and decoys.",
+    turn: ["Give the cyber team its task: jam a sector, shield your networks, or try to blind the enemy satellite.", "On pass turns, aim the satellite's 4 x 4 photo where A2 needs it.", "Place decoys on your own land to draw fire and confuse their A2."],
+    watch: ["Your satellite passes every other turn; so does theirs (your intel report says when).", "A satellite photo still sees ground units in jungle.", "Jamming the main effort sector cuts their odds there."],
+    talk: "A2 for where to look, JFACC for where to jam, A3 for what to protect.",
+    tips: ["Blind their satellite on their pass turn, not yours.", "Three decoys in a row look like a real buildup."]}
+};
+function seatUnits(seat, side) {
+  return Object.keys(U).filter(function (k) { var d = U[k]; return d.seat === seat && (d.side === side || d.side === "both") && d.kind !== "decoy"; })
+    .map(function (k) { return U[k].name; });
+}
+function seatUpgrades(seat) { return Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k].seat === seat; }).map(function (k) { return E.UPGRADES[k]; }); }
+function seatName(id) { var s = E.SEATS.filter(function (q) { return q.id === id; })[0]; return s ? s.name : id; }
+function seatLong(id) { var s = E.SEATS.filter(function (q) { return q.id === id; })[0]; return s ? s.long : ""; }
+function refsFor(seat) { return Object.keys(REFS).filter(function (k) { return REFS[k].seats.indexOf(seat) >= 0; }); }
+
+function guideHtml(seat, side) {
+  var g = GUIDE[seat], units = seatUnits(seat, side), team = (E.SEATS.filter(function (q) { return q.id === seat; })[0] || {}).team || [];
+  var TEAM = {mainEffort: "Main effort", approve: "Approving buys over 6 supply", posture: "Base posture", repair: "Runway repair", buy: "The buy list", cyber: "Cyber team task", sat: "Satellite photo", decoys: "Decoys"};
+  var h = '<article class="sguide"><header>' + (root.SFUI ? root.SFUI.img(root.SFUI.seatArt(seat), "gimg") : "") + '<div><p class="kick">' + esc(NAME[side]) + " seat guide</p><h3>" + esc(seatName(seat)) + "</h3><p>" + esc(seatLong(seat)) + "</p></div></header>";
+  h += '<p class="job">' + esc(g.job) + "</p>";
+  h += '<div class="gcols"><section><h4>You order</h4><ul>' + (units.length ? units.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") : "<li>No units of your own</li>") + team.map(function (t) { return "<li>" + esc(TEAM[t] || t) + "</li>"; }).join("") + "</ul></section>";
+  h += "<section><h4>Each turn</h4><ol>" + g.turn.filter(function (t) { return t.indexOf("USA: ") !== 0 || side === "usa"; }).map(function (t) { return "<li>" + esc(t.replace(/^USA: /, "")) + "</li>"; }).join("") + "</ol></section></div>";
+  h += '<div class="gcols"><section><h4>Watch for</h4><ul>' + g.watch.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></section>";
+  h += "<section><h4>Talk to</h4><p>" + esc(g.talk) + "</p><h4>Tips</h4><ul>" + g.tips.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></section></div>";
+  var up = seatUpgrades(seat);
+  if (up.length) h += '<section><h4>Your upgrades (A4/A7 buys them)</h4><ul class="ups">' + up.map(function (q) { return "<li><b>" + esc(q.name) + "</b> <small>" + E.upgCost(side, Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k] === q; })[0]) + " supply</small> " + esc(q.text) + "</li>"; }).join("") + "</ul></section>";
+  h += '<p class="gref">Reference: ' + refsFor(seat).map(function (k) { return esc(REFS[k].num) + " " + esc(REFS[k].title); }).join(", ") + ".</p>";
+  return h + "</article>";
+}
+function refHtml(keys) {
+  return '<div class="refs">' + keys.map(function (k) {
+    var r = REFS[k];
+    return '<section class="ref"><h4><span class="rnum">' + esc(r.num) + "</span> " + esc(r.title) + '</h4><p class="rsub">Key ideas, in plain words:</p><ul>' + r.ideas.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") +
+      '</ul><p class="rgame"><b>In Storm Front:</b> ' + esc(r.game) + '</p><p class="rlink"><a href="' + r.site + '" target="_blank" rel="noopener">Read the current edition at ' + (r.site === AF ? "doctrine.af.mil" : "jcs.mil") + "</a></p></section>";
+  }).join("") + '<p class="note">These are short summaries to point you at the right publication, not quotations. Joint publications are on the Joint Chiefs of Staff doctrine site; Air Force doctrine publications and notes are on the LeMay Center site.</p></div>';
+}
+
+/* ---------- the dialog (the Reference tab on every seat's screen) ---------- */
+function button(seats, side, label) {
+  return '<button type="button" class="btn sm" data-guide="' + esc(seats.join(",")) + '" data-gside="' + esc(side) + '">' + esc(label || "Seat guide and reference") + "</button>";
+}
+var dlg = null, cur = {seats: [], side: "usa", tab: null};
+function drawDlg() {
+  var tabs = cur.seats.map(function (s) { return [s, seatName(s)]; }).concat([["ref", "Reference"], ["ground", "Map and ground"]]);
+  if (!cur.tab) cur.tab = tabs[0][0];
+  var body = cur.tab === "ref" ? refHtml(cur.seats.reduce(function (a, s) { refsFor(s).forEach(function (k) { if (a.indexOf(k) < 0) a.push(k); }); return a; }, [])) :
+    cur.tab === "ground" ? groundHtml() : guideHtml(cur.tab, cur.side);
+  dlg.innerHTML = '<div class="gdhead"><div class="seg sm" role="tablist">' + tabs.map(function (t) { return '<button type="button" data-gtab="' + esc(t[0]) + '" aria-pressed="' + (cur.tab === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") +
+    '</div><button type="button" class="btn sm go" data-gclose>Close</button></div><div class="gdbody">' + body + "</div>";
+}
+function open(seats, side) {
+  if (!dlg) {
+    dlg = document.createElement("dialog"); dlg.className = "sfguide"; dlg.setAttribute("aria-label", "Seat guide and reference"); document.body.appendChild(dlg);
+    dlg.addEventListener("click", function (e) {
+      var t = e.target.closest("[data-gtab]"); if (t) { cur.tab = t.dataset.gtab; drawDlg(); dlg.querySelector(".gdbody").scrollTop = 0; return; }
+      if (e.target.closest("[data-gclose]") || e.target === dlg) dlg.close();
+    });
+  }
+  cur = {seats: seats.length ? seats : E.SEATS.map(function (q) { return q.id; }), side: side || "usa", tab: null};
+  drawDlg(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+}
+if (typeof document !== "undefined") document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-guide]"); if (!b) return;
+  open(b.dataset.guide ? b.dataset.guide.split(",") : [], b.dataset.gside);
+});
+
+/* ---------- the map and ground table (packet and dialog) ---------- */
+function groundHtml() {
+  var order = ["sea", "shallow", "coast", "hills", "city", "beach", "jungle", "base"];
+  return '<table class="gtable"><thead><tr><th>Ground</th><th>Rule</th></tr></thead><tbody>' + order.map(function (k) {
+    return '<tr><td><i class="lg t-' + k + '"></i> ' + esc(E.TILES[k].name) + "</td><td>" + esc(E.TILES[k].text) + "</td></tr>"; }).join("") + "</tbody></table>" +
+    '<ul class="isles">' + SC.islands.map(function (i) { return "<li><b>" + esc(i.name) + "</b>: " + esc(i.note) + "</li>"; }).join("") + "</ul>";
+}
+/* A labelled map for print: the drawn terrain plus bases, islands and the side's own starting units. */
+function mapSvg(side) {
+  var svg = root.SFUI ? root.SFUI.terrainSvg().replace('class="terrain"', 'class="terrain pmap"') : "";
+  var o = '<svg class="pmap-ov" viewBox="0 0 ' + SC.w + " " + SC.h + '" aria-hidden="true">';
+  for (var x = 0; x <= SC.w; x += 4) o += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + SC.h + '" class="sl"/>';
+  for (var y = 0; y <= SC.h; y += 4) o += '<line x1="0" y1="' + y + '" x2="' + SC.w + '" y2="' + y + '" class="sl"/>';
+  E.sectors().forEach(function (s) { var c = "ABCD".indexOf(s[0]) * 4, r = (+s[1] - 1) * 4; o += '<text x="' + (c + .15) + '" y="' + (r + .45) + '" class="st">' + s + "</text>"; });
+  SC.bases.forEach(function (b) {
+    o += '<rect x="' + (b.x + .1) + '" y="' + (b.y + .1) + '" width=".8" height=".8" rx=".12" class="bs ' + b.side + '"/><text x="' + (b.x + .5) + '" y="' + (b.y + .62) + '" class="bt">' + (b.kind === "main" ? "M" : b.name.indexOf("North") >= 0 ? "N" : "S") + "</text>";
+  });
+  SC.islands.forEach(function (i) { var c = i.cells[0]; o += '<text x="' + (c[0] + .5) + '" y="' + (c[1] - .15) + '" class="it">' + esc(i.name) + "</text>"; });
+  ((SC.tiles || {}).city || []).forEach(function (c) { if (!E.islandAt(c[0], c[1])) o += '<text x="' + (c[0] + .5) + '" y="' + (c[1] + 1.25) + '" class="ct">' + esc(c[2]) + "</text>"; });
+  return '<div class="pmapbox">' + svg + o + "</svg></div>";
+}
+
+/* ---------- the scenario packet ---------- */
+var CONTEXT = [
+  "This is a fictional training scenario. The places, the dispute and the events are made up; the aircraft are named after real ones and simplified for play.",
+  "Three small islands in the Halvara Sea, Banoka Island, Port Selang and Tavu Atoll, sit between two powers' coasts. Both claim them. Talks have stalled, and both sides have moved air forces to bases along their coasts.",
+  "Civilian life goes on: fishing fleets and cargo ships still cross the Selang Strait, and the coastal cities of Lianshan and Port Halden and the town on Port Selang are full of people.",
+  "Your national leaders want the islands held by the end of the crisis, without striking the other side's homeland unless the rules of engagement change. Expect the unexpected: weather, equipment failures, civilian traffic and new orders from higher headquarters will arrive during the match."
+];
+function forceList(side) {
+  var by = {};
+  SC.start[side].forEach(function (r) { var k = r[1] || "space"; (by[k] = by[k] || {}); by[k][r[0]] = (by[k][r[0]] || 0) + 1; });
+  return Object.keys(by).map(function (k) {
+    var b = SC.bases.filter(function (q) { return q.id === k; })[0];
+    return "<tr><td>" + esc(b ? b.name + " (" + E.sectorOf(b.x, b.y) + ")" : "Space and cyberspace") + "</td><td>" + Object.keys(by[k]).map(function (t) { return (by[k][t] > 1 ? by[k][t] + " x " : "") + esc(U[t].name); }).join(", ") + "</td></tr>";
+  }).join("");
+}
+var TRAITS = {
+  usa: ["Upgrades cost 2 less supply.", "Unique unit: the CCA drone wingman.", "Unique building: ACE strips, set up by airlift on your coast or a held island.", "Trait, mission command: if the JFACC hasn't committed when the clock runs out, your orders still go through."],
+  china: ["Units cost 1 less supply.", "Unique unit: the DF-26 missile battery (8 cells, every 2 turns).", "Unique building: the underground hangar (aircraft inside can't be struck).", "Trait, integrated air defense: SAMs on your bases reach 1 cell farther."]
+};
+function nearest(side, id) {
+  var best = null;
+  SC.bases.filter(function (b) { return b.side === side; }).forEach(function (b) {
+    var isl = SC.islands.filter(function (q) { return q.id === id; })[0];
+    var d = Math.min.apply(null, isl.cells.map(function (c) { return E.dist(b.x, b.y, c[0], c[1]); }));
+    if (!best || d < best.d) best = {b: b, d: d};
+  });
+  return best;
+}
+function passText(sd) { return SC.satPass[sd] === 1 ? "odd turns (1, 3, 5, 7, 9)" : "even turns (2, 4, 6, 8, 10)"; }
+function packetHtml(side) {
+  var them = E.OTHER[side], h = "";
+  h += '<section class="ppage cover"><p class="kick">Storm Front · Scenario packet</p><h2>' + esc(SC.name) + "</h2><p class=\"for " + side + '">' + NAME[side] + " staff</p>" +
+    '<p>Read this before the match. It is printed from the same scenario file the game uses, so the map, bases and forces match what you will see on your screen.</p>' +
+    '<ol class="toc"><li>Situation: the operational environment and strategic context</li><li>Intelligence report</li><li>Your force laydown</li><li>Objectives and how the game is scored</li><li>Seat guides, one page per seat</li><li>Reference: doctrine excerpts</li></ol>' + mapSvg(side) + "</section>";
+  h += '<section class="ppage"><h3>1. Situation</h3><h4>Strategic context</h4>' + CONTEXT.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
+    "<h4>Operational environment</h4><p>The map is 16 cells by 12, in twelve 4 x 4 sectors (A to D west to east, 1 to 3 north to south). China holds the west coast and the USA the east coast. Each side has a Main Base and two forward fields.</p>" + '<h4>Islands from your bases</h4><table class="gtable"><thead><tr><th>Island</th><th>Your nearest field</th><th>Their nearest field</th></tr></thead><tbody>' + SC.islands.map(function (i) {
+      var a = nearest(side, i.id), b = nearest(them, i.id);
+      return "<tr><td>" + esc(i.name) + "</td><td>" + esc(a.b.name) + ", " + a.d + " cells</td><td>" + esc(b.b.name) + ", " + b.d + " cells</td></tr>"; }).join("") + "</tbody></table>" + groundHtml() + "</section>";
+  h += '<section class="ppage"><h3>2. Intelligence report</h3><p class="note">Prepared for the ' + NAME[side] + " staff. Assessed from before the crisis: expect it to be out of date once the match starts.</p>" +
+    "<h4>Enemy forces (" + NAME[them] + ")</h4><table class=\"gtable\"><tbody>" + forceList(them) + "</tbody></table>" +
+    "<h4>Enemy strengths</h4><ul>" + TRAITS[them].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
+    "<h4>Enemy space</h4><p>Their recon satellite is overhead on " + passText(them) + ". Yours is overhead on " + passText(side) + ".</p>" +
+    "<h4>Questions for your A2</h4><ul><li>Which island will they go for first, and how fast can they get a garrison there?</li><li>Where will their SAMs and early warning jet be?</li><li>What is their most dangerous course of action against our nearest island?</li></ul></section>";
+  h += '<section class="ppage"><h3>3. Your force laydown (' + NAME[side] + ")</h3><table class=\"gtable\"><tbody>" + forceList(side) + "</tbody></table>" +
+    "<h4>What makes your side different</h4><ul>" + TRAITS[side].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
+    "<p>Both bombers start with 2 cruise missile salvos. Income each turn: " + SC.income.main + " from the Main Base, " + SC.income.forward + " from each forward field with an open runway, and " + SC.income.island + " for each island held (Port Selang +2 more).</p></section>";
+  h += '<section class="ppage"><h3>4. Objectives and scoring</h3><p>The game decides the winner by points after ' + SC.turns + " turns. Nothing anyone writes or says changes the score.</p><ul>" +
+    "<li>+1 point each turn for each island you hold (your garrison on it, none of theirs, and no enemy fighter next to it).</li><li>+5 points for each island you hold at the end.</li><li>Points for kills: half the unit's cost.</li><li>+2 points each turn the enemy Main Base runway is cratered.</li>" +
+    "<li>-5 points for a strike or missile in a marked civilian shipping lane; -2 points for one aimed into a city.</li></ul>" +
+    "<h4>Rules of engagement</h4><p>Enemy home bases are off limits at the start. Only a random inject from higher headquarters can change that. The White Cell runs the clock and answers rules questions; it never changes an outcome.</p>" +
+    "<h4>Before the match</h4><ol><li>Know your seat: read your page in section 5.</li><li>Try your seat in practice mode (Storm HQ, Storm Front, Practice a seat).</li><li>Planning time comes first: intel estimate, two COAs, the JFACC's pick, the OPORD and up to three decision points.</li></ol></section>";
+  h += E.SEATS.map(function (s) { return '<section class="ppage">' + guideHtml(s.id, side) + "</section>"; }).join("");
+  h += '<section class="ppage"><h3>6. Reference: doctrine excerpts</h3>' + refHtml(Object.keys(REFS)) + "</section>";
+  return h;
+}
+
+root.SFGuide = {REFS: REFS, GUIDE: GUIDE, guideHtml: guideHtml, refHtml: refHtml, refsFor: refsFor, button: button, open: open, packetHtml: packetHtml, mapSvg: mapSvg, groundHtml: groundHtml, TRAITS: TRAITS};
+})(typeof window !== "undefined" ? window : globalThis);

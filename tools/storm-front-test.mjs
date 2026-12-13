@@ -1,0 +1,492 @@
+// Storm Front rules engine tests: node tools/storm-front-test.mjs
+// Checks the rules in storm-front/COMBAT.md, then plays 300 random games to the end.
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+require("../storm-front/data.js");
+const E = require("../storm-front/engine.js");
+
+let pass = 0, fail = 0;
+function ok(cond, msg) { if (cond) pass++; else { fail++; console.log("FAIL:", msg); } }
+const byLabel = (g, side, label) => g.units.find(u => u.side === side && u.label === label);
+function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = x; u.y = y; u.parked = false; return u; }
+
+// 1. A new game
+{
+  const g = E.newGame({ seed: 1 });
+  ok(g.units.filter(u => u.side === "usa").length === 16 && g.units.filter(u => u.side === "china").length === 16, "16 units a side");
+  ok(E.view(g, "usa").enemies.length === 0 && E.view(g, "china").enemies.length === 0, "nobody sees the other side at the start");
+  const r = E.resolve(g, {});
+  ok(r.state.supply.usa === 10 && r.state.supply.china === 10, "income 10 each on turn 1, got " + JSON.stringify(r.state.supply));
+  ok(r.state.turn === 2, "turn advances");
+}
+
+// 2. Same seed and orders give the same turn
+{
+  const a = E.newGame({ seed: "same" }), b = E.newGame({ seed: "same" });
+  [a, b].forEach(g => { place(g, "usa", "F-22 1", 8, 4); place(g, "china", "J-20 1", 8, 4); });
+  const ra = E.resolve(a, {}), rb = E.resolve(b, {});
+  ok(JSON.stringify(ra.state) === JSON.stringify(rb.state), "deterministic resolve");
+}
+
+// 3. Stealth: the F-22 is seen only in the same cell, or by early warning close in
+{
+  const g = E.newGame({ seed: 3 });
+  place(g, "usa", "F-22 1", 8, 4);
+  place(g, "china", "J-20 1", 7, 4);
+  ok(!E.visibility(g, "china", null).units[byLabel(g, "usa", "F-22 1").id], "J-20 next to an F-22 does not see it");
+  ok(E.visibility(g, "usa", null).units[byLabel(g, "china", "J-20 1").id], "F-22 next to a J-20 sees it");
+  place(g, "china", "KJ-500 1", 6, 4);
+  ok(E.visibility(g, "china", null).units[byLabel(g, "usa", "F-22 1").id], "KJ-500 2 cells away sees the F-22");
+  const e = E.newGame({ seed: 3 });
+  place(e, "usa", "F-22 1", 8, 4); place(e, "china", "KJ-500 1", 5, 4);
+  ok(!E.visibility(e, "china", null).units[byLabel(e, "usa", "F-22 1").id], "KJ-500 3 cells away does not see the F-22");
+  place(e, "usa", "F-35A 1", 9, 4); place(e, "china", "J-35A 1", 7, 4);
+  ok(E.visibility(e, "usa", null).units[byLabel(e, "china", "J-35A 1").id], "F-35A spots a stealth jet 2 cells away");
+  ok(!E.visibility(e, "china", null).units[byLabel(e, "usa", "F-35A 1").id], "J-35A does not spot an F-35A 2 cells away");
+}
+
+// 4. Air combat: the F-22 sees and shoots; the J-20 can't see it and can't shoot back
+{
+  let firstShots = 0, j20Shots = 0;
+  for (let s = 0; s < 50; s++) {
+    const g = E.newGame({ seed: "aa" + s });
+    place(g, "usa", "F-22 1", 8, 4); place(g, "china", "J-20 1", 7, 4);
+    const r = E.resolve(g, {});
+    firstShots += r.events.filter(e => e.k === "shot" && e.side === "usa").length;
+    j20Shots += r.events.filter(e => e.k === "shot" && e.side === "china").length;
+  }
+  ok(firstShots === 50 && j20Shots === 0, "unseen F-22 shoots first every time (" + firstShots + ", " + j20Shots + ")");
+  const g = E.newGame({ seed: 4 });
+  const f = place(g, "usa", "F-22 1", 8, 4), j = place(g, "china", "J-20 1", 7, 4);
+  ok(E.odds(g, f, j, "aa", {}).pct === 70, "F-22 vs J-20 is 70%");
+  ok(E.odds(g, j, f, "aa", {}).pct === 40, "J-20 vs F-22 is 40%");
+  ok(E.odds(g, f, j, "aa", { mainEffort: E.sectorOf(8, 4) }).pct === 85, "main effort adds a step");
+}
+
+// 5. Long-range shot: the J-20 fires from 2 cells at a plain target
+{
+  const g = E.newGame({ seed: 5 });
+  place(g, "china", "J-20 1", 6, 4); place(g, "usa", "RQ-4 1", 8, 4);
+  const r = E.resolve(g, {});
+  ok(r.events.some(e => e.k === "shot" && e.side === "china"), "J-20 shoots a drone 2 cells away");
+}
+
+// 6. Fuel: an aircraft out of reach with no tanker is lost; a tanker saves it
+{
+  const g = E.newGame({ seed: 6 });
+  place(g, "usa", "F-35A 1", 8, 5);           // 5 or more from every US base, reach 4
+  let r = E.resolve(g, {});
+  ok(!byLabel(r.state, "usa", "F-35A 1").alive, "F-35A out of reach is lost");
+  const h = E.newGame({ seed: 6 });
+  place(h, "usa", "F-35A 1", 8, 5); place(h, "usa", "KC-46 1", 9, 5);
+  r = E.resolve(h, {});
+  ok(byLabel(r.state, "usa", "F-35A 1").alive && r.events.some(e => e.k === "refuel"), "tanker refuels it");
+}
+
+// 7. Moves: legal cells only; a cratered runway grounds parked aircraft
+{
+  const g = E.newGame({ seed: 7 });
+  const f = byLabel(g, "usa", "F-22 1");
+  ok(E.validate(g, "usa", { units: { [f.id]: { to: [9, 5] } } }).errors.length === 1, "5 cells is too far for an F-22");
+  ok(E.validate(g, "usa", { units: { [f.id]: { to: [10, 5] } } }).errors.length === 0, "4 cells is fine");
+  g.bases["usa-main"].runway = "cratered";
+  ok(E.moveCells(g, f).length === 1, "grounded on a cratered runway");
+  g.bases["usa-main"].runway = "open"; g.bases["usa-main"].posture = "dispersed";
+  ok(E.moveAllowance(g, f) === 3, "dispersed base launches at move - 1");
+  const sam = byLabel(g, "usa", "Patriot 1");
+  ok(E.moveCells(g, sam).every(c => E.friendlyLand(g, "usa", c[0], c[1]) || (c[0] === sam.x && c[1] === sam.y)), "SAMs stay on friendly land");
+}
+
+// 8. ROE: no strikes on enemy bases until an inject allows them
+{
+  const g = E.newGame({ seed: 8 });
+  const b = place(g, "usa", "B-2 1", 6, 5);
+  const v = E.validate(g, "usa", { units: { [b.id]: { salvo: { x: 2, y: 2 } } } });
+  ok(v.errors.length === 1 && /off limits/.test(v.errors[0]), "home-base salvo refused");
+  g.roe.homeStrikes = true;
+  ok(E.validate(g, "usa", { units: { [b.id]: { salvo: { x: 2, y: 2 } } } }).errors.length === 0, "allowed after the ROE change");
+}
+
+// 9. Garrisons, holding an island, income and points
+{
+  const g = E.newGame({ seed: 9 });
+  const c = place(g, "usa", "C-17 1", 9, 5);
+  g.supply.usa = 4;
+  const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 6], drop: true } } } });
+  const s = r.state;
+  ok(s.units.some(u => u.type === "garrison" && u.side === "usa"), "garrison landed");
+  ok(s.islands.center.holder === "usa", "USA holds the center island");
+  ok(s.vp.usa === 1, "+1 VP for holding, got " + s.vp.usa);
+  ok(s.supply.usa === 4 - 2 + 10 + 1 + 2, "income adds the island and the port, got " + s.supply.usa);
+  // an enemy fighter next to the island stops the hold
+  const j = s.units.find(u => u.label === "J-20 1"); j.x = 7; j.y = 5; j.parked = false;
+  const r2 = E.resolve(s, {});
+  ok(r2.state.islands.center.holder === null, "enemy fighter within 1 cell contests the island");
+}
+
+// 9b. Both sides land on one island in the same turn: both get ashore, nobody holds it
+{
+  const g = E.newGame({ seed: 91 });
+  const c = place(g, "usa", "C-17 1", 9, 5), y = place(g, "china", "Y-20 1", 6, 5);
+  g.supply.usa = 4; g.supply.china = 4;
+  const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 6], drop: true } } }, china: { units: { [y.id]: { to: [8, 7], drop: true } } } });
+  ok(r.state.units.filter(u => u.type === "garrison").length === 2 && r.state.islands.center.holder === null, "same-turn landings are contested");
+}
+
+// 10. Cruise missiles: interception and the stealthy JASSM-ER
+{
+  const g = E.newGame({ seed: 10 });
+  const b = place(g, "usa", "B-2 1", 10, 5), q = byLabel(g, "china", "HQ-9 1");
+  ok(E.odds(g, q, b, "intercept", { salvoStealth: true }).pct === 40, "HQ-9 vs JASSM-ER is 40%");
+  const h = byLabel(g, "china", "H-6K 1"), p = byLabel(g, "usa", "Patriot 1");
+  ok(E.odds(g, p, h, "intercept", { salvoStealth: false }).pct === 70, "Patriot vs CJ-20 is 70%");
+  // a salvo at an island garrison
+  g.units.push({ id: "gx", type: "garrison", side: "china", label: "Garrison 1", hp: 2, x: 8, y: 5, parked: false, alive: true });
+  place(g, "usa", "RQ-4 1", 9, 5);
+  const r = E.resolve(g, { usa: { units: { [b.id]: { salvo: { x: 8, y: 5, n: 2 } } } } });
+  ok(r.events.filter(e => e.k === "launch").length === 2 && byLabel(r.state, "usa", "B-2 1").salvos === 0, "two salvos fired");
+}
+
+// 11. Satellite: only on its own turns, reveals a 4 x 4 area
+{
+  const g = E.newGame({ seed: 11 });
+  ok(E.validate(g, "usa", { sat: [0, 4] }).errors.length === 0, "USA satellite overhead on turn 1");
+  ok(E.validate(g, "china", { sat: [12, 4] }).errors.length === 1, "China satellite not overhead on turn 1");
+  const r = E.resolve(g, { usa: { sat: [0, 4] } });
+  ok(Object.keys(r.state.known.usa).length > 0, "the photo shows parked Chinese units");
+}
+
+
+// Week 2: seats, what each side hears, and a seat's stand-in state
+{
+  const g = E.newGame({ seed: 7 });
+  ok(E.SEATS.map(s => s.id).join() === "JFACC,A2,A3,DIRMOBFOR,A4/A7,A6", "six seats, same titles on both sides");
+  const own = (seat) => g.units.filter(u => u.side === "usa" && E.seatOrders(seat, u)).map(u => u.type);
+  ok(own("JFACC").length === 0, "the JFACC orders no units itself");
+  ok(own("A3").includes("f22") && own("A3").includes("b2") && !own("A3").includes("rq4"), "A3 orders fighters and bombers, not drones");
+  ok(own("A2").includes("rq4") && own("A2").includes("e3"), "A2 orders the drones and the E-3G");
+  ok(own("DIRMOBFOR").includes("kc46") && own("DIRMOBFOR").includes("c17"), "DIRMOBFOR orders tankers and airlift");
+  ok(own("A4/A7").includes("patriot"), "A4/A7 orders the SAMs");
+  ok(own("A6").length === 0 && E.seatTeam("A6").includes("sat") && E.seatTeam("A6").includes("cyber"), "A6 gives satellite and cyber team orders");
+  ok(E.seatTeam("JFACC").join() === "mainEffort,approve" && E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A6").includes("decoys"), "team orders split by seat");
+  // every unit with a move belongs to exactly one seat
+  ok(g.units.filter(u => E.UNITS[u.type].move && E.UNITS[u.type].kind !== "space" && E.UNITS[u.type].kind !== "cyber" && u.type !== "garrison")
+    .every(u => E.SEATS.filter(s => E.seatOrders(s.id, u)).length === 1), "each movable unit has one seat");
+
+  // a seat's stand-in state checks moves the same way the host does
+  const v = E.view(g, "usa"), st = E.stateFromView(v);
+  const f = byLabel(g, "usa", "F-22 1"), fv = st.units.find(u => u.id === f.id);
+  ok(JSON.stringify(E.moveCells(st, fv)) === JSON.stringify(E.moveCells(g, f)), "same move cells on a seat's screen as on the host");
+  const to = E.moveCells(g, f)[0], o = { units: { [f.id]: { to } } };
+  ok(E.validate(st, "usa", o).errors.length === 0 && E.validate(g, "usa", o).errors.length === 0, "an order valid on the seat is valid on the host");
+  ok(!st.units.some(u => u.side === "china"), "the stand-in state holds no unseen enemy units");
+
+  // events: each side hears its own actions and what is done to it, not the other side's quiet moves
+  const g2 = E.newGame({ seed: 9 });
+  const cf = place(g2, "china", "J-20 1", 3, 3);
+  const r = E.resolve(g2, { china: { units: { [cf.id]: { to: [4, 3] } } } });
+  const usaHeard = E.eventsFor(r.state, r.events, "usa"), cnHeard = E.eventsFor(r.state, r.events, "china");
+  ok(!usaHeard.some(e => e.side === "china" && e.k === "move"), "USA doesn't hear a Chinese move it can't see");
+  ok(cnHeard.some(e => e.side === "china"), "China hears its own events");
+  ok(usaHeard.every(e => r.events.includes(e)), "eventsFor only filters");
+}
+
+
+// Week 3: economy, side differences and injects
+{
+  const blankTurn = (g, o) => E.resolve(g, o || {}).state;
+  const pin = (g) => { g.lastInject = 99; return g; };      // no injects in these rule checks
+  // prices: China's units 1 less (2 at least), the USA's upgrades 2 less
+  ok(E.unitCost("china", "j20") === 5 && E.unitCost("usa", "f22") === 7 && E.unitCost("china", "garrison") === 2, "China's units cost 1 less");
+  ok(E.upgCost("usa", "lraam") === 8 && E.upgCost("china", "lraam") === 10, "US upgrades cost 2 less");
+  ok(E.catalog(E.newGame({ seed: 1 }), "usa").some(c => c.item === "unit:cca") && !E.catalog(E.newGame({ seed: 1 }), "usa").some(c => c.item === "unit:df26"), "only the USA buys CCAs");
+  ok(E.catalog(E.newGame({ seed: 1 }), "china").some(c => c.item === "bld:hangar") && !E.catalog(E.newGame({ seed: 1 }), "usa").some(c => c.item === "bld:hangar"), "only China builds underground hangars");
+
+  // buying a unit: paid now, arrives at the base at the end of the turn
+  let g = pin(E.newGame({ seed: 30 })); g.supply.usa = 20;
+  let r = E.resolve(g, { usa: { buy: [{ id: "a", item: "unit:rq4", at: "usa-north" }] } });
+  const drone = r.state.units.find(u => u.side === "usa" && u.label === "RQ-4 3");
+  ok(drone && drone.x === 13 && drone.y === 2 && drone.parked, "a bought drone waits at the base it was sent to");
+  ok(r.state.supply.usa === 20 - 3 + 10, "paid 3 and earned 10, got " + r.state.supply.usa);
+  // over 6 supply needs the JFACC
+  g = pin(E.newGame({ seed: 30 })); g.supply.usa = 20;
+  let v = E.validate(g, "usa", { buy: [{ id: "b", item: "unit:f22", at: "usa-main" }] });
+  ok(v.orders.buy.length === 0 && /approval/.test(v.errors[0]), "an F-22 (7) needs the JFACC's approval");
+  v = E.validate(g, "usa", { buy: [{ id: "b", item: "unit:f22", at: "usa-main" }], approve: { b: true } });
+  ok(v.orders.buy.length === 1 && v.errors.length === 0, "approved, it goes through");
+  g.supply.usa = 12;
+  v = E.validate(g, "usa", { buy: [{ id: "b", item: "unit:f22", at: "usa-main" }, { id: "c", item: "unit:b2", at: "usa-main" }], approve: { b: true, c: true } });
+  ok(v.orders.buy.length === 1 && /not enough supply/.test(v.errors[0]), "can't spend more than you have");
+  // upgrades: ready 2 turns later, one at a time
+  g = pin(E.newGame({ seed: 31 })); g.supply.china = 20;
+  r = E.resolve(g, { china: { buy: [{ id: "u", item: "upg:agile", at: null }], approve: { u: true } } });
+  ok(r.state.upgrades.china.doing && r.state.upgrades.china.doing.k === "agile" && !E.has(r.state, "china", "agile"), "an upgrade starts, not ready yet");
+  ok(E.validate(r.state, "china", { buy: [{ id: "u2", item: "upg:rrr" }] }).errors.some(e => /one upgrade at a time/.test(e)), "one upgrade in progress at a time");
+  let g2 = pin(r.state); g2 = blankTurn(g2); g2.lastInject = 99;
+  ok(E.has(g2, "china", "agile") && g2.turn === 3, "ready 2 turns after purchase");
+  ok(E.incomeFor(g2, "china").total === 12, "agile logistics adds 2 income");
+  // a supply depot adds 2
+  g = pin(E.newGame({ seed: 32 })); g.supply.usa = 10;
+  r = E.resolve(g, { usa: { buy: [{ id: "d", item: "bld:depot", at: "usa-main" }] } });
+  ok(E.buildings(r.state, "usa", "depot").length === 1 && E.incomeFor(r.state, "usa").total === 12, "supply depot: +2 income");
+  ok(E.validate(r.state, "usa", { buy: [{ id: "d2", item: "bld:depot", at: "usa-main" }] }).errors.length === 1, "one depot per base");
+  ok(E.validate(r.state, "usa", { buy: [{ id: "d3", item: "bld:hangar", at: "usa-main" }] }).errors.length === 1, "the USA can't build an underground hangar");
+
+  // CCA wingman: +1 to the fighter's odds and takes the first hit
+  g = pin(E.newGame({ seed: 33 }));
+  const lead = place(g, "usa", "F-35A 1", 8, 4);
+  const cca = E.newGame({ seed: 33 }); // just to get a fresh id space
+  const c1 = { id: "u900", type: "cca", side: "usa", label: "CCA 1", hp: 1, x: 9, y: 4, parked: false, alive: true };
+  g.units.push(c1);
+  const j = place(g, "china", "J-20 1", 7, 4), j2 = place(g, "china", "J-20 2", 7, 4);
+  r = E.resolve(g, { usa: { units: { u900: { escort: lead.id }, [lead.id]: { to: [8, 4] } } } });
+  ok(r.events.some(e => /flies as F-35A 1's wingman/.test(e.text)), "the CCA joins its fighter");
+  ok(r.events.some(e => e.k === "shot" && e.unit === lead.id && e.pct === 55 + 15), "the wingman adds a step to the fighter's shot");
+  let absorbed = 0;
+  for (let s = 0; s < 40; s++) {
+    const h = pin(E.newGame({ seed: "w" + s }));
+    const l = place(h, "usa", "F-35A 1", 2, 4); h.units.push({ ...c1, x: 2, y: 4 });   // over China's main base SAM, which aims at the F-35A first
+    const rr = E.resolve(h, { usa: { units: { u900: { escort: l.id } } } });
+    if (rr.events.some(e => /takes the hit meant for/.test(e.text))) { absorbed++; ok(rr.state.units.find(u => u.id === "u900").alive === false, "the CCA that took the hit is gone"); }
+  }
+  ok(absorbed > 0, "CCAs take hits meant for their fighter (" + absorbed + " of 40)");
+
+  // DF-26: China only, 8 cells, once every 2 turns, ROE on home bases
+  g = pin(E.newGame({ seed: 34 })); g.supply.china = 10;
+  r = E.resolve(g, { china: { buy: [{ id: "m", item: "unit:df26", at: "cn-main" }] } });
+  ok(E.validate(g, "usa", { buy: [{ id: "m", item: "unit:df26", at: "usa-main" }] }).errors.length === 1, "the USA can't buy a DF-26");
+  g = pin(r.state);
+  const df = g.units.find(u => u.type === "df26");
+  ok(df && df.x === 1 && df.y === 5, "the DF-26 battery stands at the main base");
+  ok(/off limits/.test(E.validate(g, "china", { units: { [df.id]: { fire: { x: 9, y: 5 } } } }).errors[0] || "") === false, "a sea cell in range is fine");
+  ok(E.validate(g, "china", { units: { [df.id]: { fire: { x: 14, y: 5 } } } }).errors.length === 1, "out of range, or a home base before the ROE inject");
+  const tgt = place(g, "usa", "RQ-4 1", 7, 2);
+  r = E.resolve(g, { china: { units: { [df.id]: { fire: { x: 7, y: 2 } } } } });
+  ok(r.events.some(e => e.k === "launch" && /DF-26/.test(e.text)), "the DF-26 fires");
+  ok(E.validate(pin(r.state), "china", { units: { [df.id]: { fire: { x: 7, y: 2 } } } }).errors.some(e => /reloading/.test(e)), "then reloads for 2 turns");
+
+  // ACE strip: US airlift on its own coast, a field for refuel
+  g = pin(E.newGame({ seed: 35 })); g.supply.usa = 10;
+  const c17 = byLabel(g, "usa", "C-17 1");
+  v = E.validate(g, "usa", { units: { [c17.id]: { to: [15, 10], ace: true } } });
+  ok(v.errors.length === 0, "ACE strip on the US coast: " + v.errors.join(" "));
+  r = E.resolve(g, { usa: { units: { [c17.id]: { to: [15, 10], ace: true } } } });
+  ok(E.fieldAt(r.state, "usa", 15, 10) === "cell:15,10", "the strip is a field");
+  const y20 = byLabel(g, "china", "Y-20 1");
+  ok(E.validate(g, "china", { units: { [y20.id]: { ace: true } } }).errors.length === 1, "China has no ACE strips");
+
+  // underground hangar: aircraft there can't be struck, move 1 less
+  g = pin(E.newGame({ seed: 36 }));
+  g.buildings.push({ id: "b900", side: "china", kind: "hangar", place: "cn-north", x: 2, y: 2, alive: true });
+  const jp = byLabel(g, "china", "J-20 1"); jp.x = 2; jp.y = 2; jp.parked = true;
+  ok(E.moveAllowance(g, jp) === 4, "a J-20 in an underground hangar moves 1 less");
+  g.roe.homeStrikes = true;
+  const f35 = place(g, "usa", "F-35A 1", 3, 2); f35.loadout = "strike";
+  r = E.resolve(g, { usa: { units: { [f35.id]: { strike: { x: 2, y: 2, target: jp.id } } } } });
+  ok(!r.events.some(e => e.k === "strike" && e.target === jp.id), "it can't be struck there");
+
+  // integrated air defense: +1 SAM range on a Chinese base
+  g = pin(E.newGame({ seed: 37 }));
+  ok(E.samRangeOf(g, byLabel(g, "china", "HQ-9 1")) === 3 && E.samRangeOf(g, byLabel(g, "usa", "Patriot 1")) === 2, "HQ-9 on a base reaches 3, Patriot 2");
+
+  // decoys: look real to the enemy until exposed
+  g = pin(E.newGame({ seed: 38 })); g.supply.usa = 10;
+  r = E.resolve(g, { usa: { decoys: [{ at: [14, 10], looks: "f22" }] } });
+  g = pin(r.state);
+  const dcy = g.units.find(u => u.type === "decoy");
+  ok(dcy && r.state.supply.usa === 10 - 2 + 10, "a decoy costs 2");
+  place(g, "china", "WZ-7 1", 12, 10);
+  let cv = E.view(g, "china").enemies.find(e => e.id === dcy.id);
+  ok(cv && cv.type === "f22" && /^F-22/.test(cv.label), "China sees the decoy as an F-22");
+  place(g, "china", "WZ-7 1", 13, 10);
+  g = pin(E.resolve(g, {}).state);
+  cv = E.view(g, "china").enemies.find(e => e.id === dcy.id);
+  ok(cv && cv.type === "decoy", "next to it, China sees it is a decoy");
+
+  // injects: about one every other turn, the same for the same seed, the ROE card opens home bases
+  let draws = 0, roe = 0;
+  for (let s = 0; s < 100; s++) {
+    let h = E.newGame({ seed: "inj" + s });
+    while (!h.over) h = E.resolve(h, {}).state;
+    draws += h.injects.length;
+    if (h.injects.some(i => i.k === "roe-home")) { roe++; ok(h.roe.homeStrikes, "the ROE inject allows home-base strikes"); }
+    ok(h.injects.every(i => i.turn >= 2), "no inject before turn 2");
+  }
+  ok(draws / 100 >= 3 && draws / 100 <= 5, "about one inject every other turn (" + draws / 100 + " a game)");
+  console.log(`injects: ${draws / 100} a game, ROE home-base change in ${roe} of 100 games`);
+  const a = E.newGame({ seed: "same-deck" }), b = E.newGame({ seed: "same-deck" });
+  ok(JSON.stringify(E.releaseInject(a).state.injects) === JSON.stringify(E.releaseInject(b).state.injects), "the same seed draws the same inject");
+  // windfall goes only to its side
+  g = E.newGame({ seed: 40 }); g.deck = ["windfall"];
+  r = E.releaseInject(g);
+  const to = r.state.injects[0].to;
+  ok(E.view(r.state, to).injects.length === 1 && E.view(r.state, to === "usa" ? "china" : "usa").injects.length === 0, "an intel windfall is told only to its side");
+  ok(E.eventsFor(r.state, r.events, to === "usa" ? "china" : "usa").length === 0, "and the other side doesn't hear it");
+  // typhoon closes cells to aircraft
+  g = E.newGame({ seed: 41 }); g.deck = ["typhoon"];
+  g = E.releaseInject(g).state;
+  const ty = g.effects.find(e => e.k === "typhoon");
+  ok(ty && E.closedToAir(g, ty.area[0] + 1, ty.area[1] + 1), "a typhoon closes its 3 x 3 area");
+  // the White Cell can end the match early; the game scores it
+  g = E.newGame({ seed: 42 });
+  const end = E.endNow(g).state;
+  ok(end.over && end.winner === "draw", "ending early scores it as it stands");
+}
+
+// 12. Random games to the end: no crashes, scores stay sane
+{
+  let games = 0, draws = 0, wins = { usa: 0, china: 0 }, bought = 0;
+  for (let s = 0; s < 300; s++) {
+    let g = E.newGame({ seed: "rand" + s }), rnd = mul(s + 1);
+    while (!g.over) {
+      const orders = {};
+      for (const side of E.SIDES) {
+        const o = { units: {} };
+        for (const u of g.units.filter(u => u.alive && u.side === side)) {
+          const cells = E.moveCells(g, u); if (!cells.length) continue;
+          const to = cells[Math.floor(rnd() * cells.length)], c = { to };
+          if (E.UNITS[u.type].carry && E.islandAt(to[0], to[1])) { c.drop = true; if (E.validate(g, side, { units: { [u.id]: c } }).errors.length) delete c.drop; }
+          if (E.UNITS[u.type].sam) c.mode = rnd() < .8 ? "active" : "silent";
+          o.units[u.id] = c;
+        }
+        o.cyber = rnd() < .5 ? { mode: "jam", sector: E.sectors()[Math.floor(rnd() * 12)] } : { mode: "shield" };
+        if (E.satTurn(g, side)) o.sat = [Math.floor(rnd() * 13), Math.floor(rnd() * 9)];
+        // week 3: random purchases and decoys, kept only when they are legal
+        if (rnd() < .6) {
+          const cat = E.catalog(g, side), c = cat[Math.floor(rnd() * cat.length)];
+          const b = { id: "r" + g.turn, item: c.item };
+          if (c.item.startsWith("unit:")) b.at = Object.values(g.bases).find(q => q.side === side).id;
+          if (c.item.startsWith("bld:")) { const pl = E.placesFor(g, side, c.item.slice(4)); if (pl.length) b.at = pl[0].place; }
+          if (c.item === "item:surge") { const a = g.units.find(u => u.alive && u.side === side && E.isAir(u)); if (a) b.unit = a.id; }
+          const t = { ...o, buy: [b], approve: { [b.id]: true } };
+          if (!E.validate(g, side, t).errors.length) { o.buy = t.buy; o.approve = t.approve; }
+        }
+        if (rnd() < .2) { const t = { ...o, decoys: [{ at: side === "usa" ? [15, 3] : [0, 3], looks: E.DECOY_LOOKS[side][0] }] }; if (!E.validate(g, side, t).errors.length) o.decoys = t.decoys; }
+        const v = E.validate(g, side, o);
+        if (v.errors.length) { ok(false, "random orders rejected: " + v.errors[0]); }
+        orders[side] = o;
+      }
+      g = E.resolve(g, orders).state;
+    }
+    games++; bought += g.history.reduce((n, h) => n + E.SIDES.reduce((m, sd) => m + ((h.orders[sd] || {}).buy || []).length, 0), 0);
+    if (g.winner === "draw") draws++; else wins[g.winner]++;
+    ok(g.units.every(u => !u.alive || u.hp > 0), "no living unit at 0 hp");
+    ok(g.history.length === 10, "10 turns played");
+  }
+  console.log(`random games: ${games}, USA ${wins.usa}, China ${wins.china}, draws ${draws}, ${bought} purchases`);
+}
+// 13. Week 6: the computer staff (bot.js) plays legal orders from its own fogged view
+{
+  globalThis.SFEngine = E;
+  const Bot = require("../storm-front/bot.js");
+  let rejected = 0, games = 0, fogOk = true;
+  for (let s = 0; s < 12; s++) {
+    let g = E.newGame({ seed: "bot" + s });
+    while (!g.over) {
+      const orders = {};
+      for (const side of E.SIDES) {
+        const style = Bot.STYLES[s % 3];
+        orders[side] = Bot.orders(g, side, { seed: s + 1, style });
+        if (E.validate(g, side, orders[side]).errors.length) rejected++;
+        // moving an enemy unit it can't see must not change its orders
+        const them = E.OTHER[side], seen = new Set(E.view(g, side).enemies.map(q => q.id));
+        const hid = g.units.find(u => u.alive && u.side === them && !seen.has(u.id) && E.isAir(u) && u.x != null);
+        if (hid && g.turn % 3 === 0) {
+          const g2 = JSON.parse(JSON.stringify(g)), h2 = g2.units.find(u => u.id === hid.id), cells = E.moveCells(g2, h2);
+          const to = cells.find(c => { h2.x = c[0]; h2.y = c[1]; return !E.view(g2, side).enemies.some(q => q.id === hid.id); });
+          if (to) { h2.x = to[0]; h2.y = to[1]; if (JSON.stringify(Bot.orders(g2, side, { seed: s + 1, style })) !== JSON.stringify(orders[side])) fogOk = false; }
+        }
+      }
+      g = E.resolve(g, orders).state;
+    }
+    games++;
+  }
+  ok(rejected === 0, "the computer staff's orders are always legal, " + rejected + " rejected");
+  ok(fogOk, "the computer staff doesn't see through the fog");
+  ok(games === 12, "12 computer-run games to the end");
+}
+function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/* ---------- week 4: plans, decision points, debrief snapshots (plan.js) ---------- */
+{
+  const P = require("../storm-front/plan.js");
+  const p = P.blank();
+  ok(P.applyPatch(p, ["A2"], "lobby", "intel.likely", "x"), "A2 writes the intel estimate");
+  ok(!P.applyPatch(p, ["A3"], "lobby", "intel.likely", "y"), "A3 can't write the intel estimate");
+  ok(P.applyPatch(p, ["JFACC"], "plan", "opord.mission", "m"), "JFACC writes any plan field");
+  ok(!P.applyPatch(p, ["JFACC"], "orders", "opord.mission", "late"), "the plan locks once play starts");
+  ok(P.applyPatch(p, ["A4/A7"], "plan", "opord.task.A4/A7", "buy depots") && p.opord.task["A4/A7"] === "buy depots", "a seat writes its own task line");
+  ok(!P.applyPatch(p, ["A6"], "plan", "opord.task.A4/A7", "no"), "a seat can't write another seat's task line");
+  P.applyPatch(p, ["A3"], "plan", "coas.0.arrows", [[1, 1, 5, 5], [1, 1, 1, 1], [20, 1, 2, 2], [3, 3, 4, 4]]);
+  ok(p.coas[0].arrows.length === 2, "COA arrows outside the map or of zero length are dropped");
+  ok(P.applyPatch(p, ["JFACC"], "plan", "opord.mission", "x".repeat(900)) && p.opord.mission.length === 240, "text is cut to its limit");
+  P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0);
+  P.applyPatch(p, ["JFACC"], "plan", "dps.0.trig", {k: "island-lost", id: "center"});
+  P.applyPatch(p, ["JFACC"], "plan", "dps.1.trig", {k: "behind", n: 3});
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "dps.0.trig.k", "roe"), "a trigger is set whole, not part by part");
+  const g = E.newGame({seed: 7});
+  ok(P.checkDps(p, g, "usa").length === 0, "no decision point fires at the start");
+  g.islands.center.holder = "china";
+  ok(JSON.stringify(P.checkDps(p, g, "usa")) === "[0]" && p.dps[0].fired === 1, "the island trigger fires when the enemy holds it");
+  ok(P.checkDps(p, g, "usa").length === 0, "a decision point fires only once");
+  ok(!P.applyPatch(p, ["A3"], "orders", "dps.0.resp", "switch"), "only the JFACC answers a decision point");
+  ok(P.applyPatch(p, ["JFACC"], "orders", "dps.0.resp", "switch") && P.activeCoa(p) === 1, "switching makes the other COA the active one");
+  ok(!P.applyPatch(p, ["JFACC"], "orders", "dps.1.resp", "switch"), "an unfired decision point can't be answered");
+  ok(P.applyPatch(p, ["A6"], "over", "aar.comms.good", "chat worked") && !P.applyPatch(p, ["A6"], "orders", "aar.comms.good", "x"), "debrief notes only after the match");
+  const sn = P.snap(g);
+  ok(sn.see.usa.length === 192 && sn.u.length > 20 && sn.isl[1] === "china", "a snapshot keeps positions, what each side saw and the islands");
+  ok(JSON.stringify(sn).length < 4000, "a snapshot stays small enough to send to every seat");
+}
+
+// Week 5: ground types and a map that is not mirrored
+{
+  const pin = (g) => { g.lastInject = 99; return g; };
+  const T = E.tileAt;
+  ok(T(6, 2) === "jungle" && T(5, 2) === "beach" && T(2, 6) === "city" && T(1, 3) === "hills" && T(1, 5) === "base", "tile types read from the scenario");
+  ok(T(2, 3) === "shallow" && T(7, 8) === "shallow" && T(6, 10) === "sea" && T(0, 0) === "coast", "shallows are the sea cells next to land");
+  const SC = E.SCENARIO, mir = SC.bases.filter(b => b.side === "usa").every(b => SC.bases.some(c => c.side === "china" && c.x === 15 - b.x && c.y === b.y));
+  ok(!mir, "the bases are not a mirror image");
+  const cx = SC.islands.map(i => i.cells.reduce((n, c) => n + c[0], 0) / i.cells.length);
+  ok(cx.some(x => x < 7) && cx.some(x => x > 8.5), "the islands are not all in the middle columns");
+  // each side has one island 3 cells from a field, and the port is 4 from each side's nearest field
+  const near = (side, id) => Math.min(...SC.bases.filter(b => b.side === side).map(b => Math.min(...SC.islands.find(i => i.id === id).cells.map(c => E.dist(b.x, b.y, c[0], c[1])))));
+  ok(near("china", "north") === 3 && near("usa", "south") === 3 && near("china", "center") === 4 && near("usa", "center") === 4, "island distances are fair, just not the same islands");
+  // jungle: no landings; ground units hidden except from next door
+  let g = pin(E.newGame({ seed: 51 }));
+  const c17 = place(g, "usa", "C-17 1", 10, 6); g.supply.usa = 6;
+  ok(/jungle/.test(E.validate(g, "usa", { units: { [c17.id]: { to: [9, 6], drop: true } } }).errors[0] || ""), "airlift can't land a garrison in jungle");
+  ok(E.validate(g, "usa", { units: { [c17.id]: { to: [9, 7], drop: true } } }).errors.length === 0, "a beach is fine");
+  const pat = byLabel(g, "usa", "Patriot 1"); pat.x = 9; pat.y = 6; pat.mode = "silent";
+  g.units.forEach(u => { if (u.side === "china" && u.x != null) { u.x = 0; u.y = 0; u.parked = true; } });
+  const wz = place(g, "china", "WZ-7 1", 7, 6);
+  ok(!E.visibility(g, "china").units[pat.id], "a silent SAM in jungle is hidden 2 cells away");
+  wz.x = 8; ok(E.visibility(g, "china").units[pat.id], "but seen from the next cell");
+  pat.mode = "active"; wz.x = 6; ok(E.visibility(g, "china").units[pat.id], "an active SAM's radar still gives it away");
+  // shallows: an aircraft over the coastal shallows is seen from 1 cell closer
+  g = pin(E.newGame({ seed: 52 }));
+  g.units.forEach(u => { if (u.side === "china" && u.x != null) { u.x = 0; u.y = 0; u.parked = true; } });
+  const see = E.UNITS.wz7.see, sensor = place(g, "china", "WZ-7 1", 6, 4), kc = place(g, "usa", "KC-46 1", 0, 0);
+  let pair = null;
+  for (let x = 0; x < 16 && !pair; x++) for (let y = 0; y < 12 && !pair; y++) {
+    if (E.dist(6, 4, x, y) !== see || T(x, y) !== "shallow") continue;
+    for (let x2 = 0; x2 < 16 && !pair; x2++) for (let y2 = 0; y2 < 12; y2++) if (E.dist(6, 4, x2, y2) === see && T(x2, y2) === "sea" && E.dist(x2, y2, 0, 5) > 3 && E.dist(x, y, 0, 5) > 3) { pair = [[x, y], [x2, y2]]; break; }
+  }
+  ok(!!pair, "found a shallow and an open sea cell at the same range");
+  if (pair) {
+    kc.x = pair[1][0]; kc.y = pair[1][1]; const seenSea = !!E.visibility(g, "china").units[kc.id];
+    kc.x = pair[0][0]; kc.y = pair[0][1]; const seenShallow = !!E.visibility(g, "china").units[kc.id];
+    ok(seenSea && !seenShallow, "a tanker over open sea is seen at full range, over shallows it is not (" + pair + ")");
+  }
+  // high ground: +1 SAM reach
+  g = pin(E.newGame({ seed: 53 }));
+  const p2 = byLabel(g, "usa", "Patriot 1"), r0 = E.samRangeOf(g, p2); p2.x = 13; p2.y = 5;
+  ok(E.samRangeOf(g, p2) === r0 + 1, "a SAM on high ground reaches 1 farther");
+  // city: a strike into a city costs the striker 2 points
+  g = pin(E.newGame({ seed: 54 }));
+  const hq = byLabel(g, "china", "HQ-9 1"); hq.x = 2; hq.y = 6;
+  const f = place(g, "usa", "F-35A 1", 3, 6); f.loadout = "strike";
+  const rr = E.resolve(g, { usa: { units: { [f.id]: { strike: { x: 2, y: 6, target: hq.id } } } } });
+  ok(rr.events.some(e => e.k === "vp" && e.side === "usa" && e.vp === -2 && /Lianshan/.test(e.text)), "striking into Lianshan costs 2 points");
+}
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

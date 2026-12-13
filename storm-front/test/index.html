@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Storm Front test mode · Storm HQ</title>
+<link rel="icon" type="image/png" href="../../shared/det250-patch-icon.png">
+<meta name="description" content="Storm Front: a turn-based air campaign wargame for TO 4.3, played by two cadet staffs.">
+<link rel="stylesheet" href="../../shared/det250.css?v=r2">
+<link rel="stylesheet" href="../style.css?v=15">
+</head>
+<body>
+<a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: back to Storm Front"><img src="../../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Storm Front</span><span class="d250-tool"><img src="../../shared/card-art/storm-front.webp" alt="" width="24" height="24"><span>Storm Front test mode</span></span></a>
+
+<header class="d250-head inbar" style="--tone:#1e3a8a">
+  <div class="d250-head-in">
+    <span class="d250-head-icon art" aria-hidden="true"><img src="../../shared/card-art/storm-front.webp" alt="" width="56" height="56"></span>
+    <div class="d250-head-text">
+      <p class="d250-eyebrow">Det 250 &middot; Wargame</p>
+      <h1>Storm Front</h1>
+      <p class="d250-head-sub">A turn-based air campaign for TO 4.3. This is the one-screen test mode: give both sides' orders here, then resolve the turn.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="toolbar">
+    <div class="tb-left">
+      <span class="pill test">Test mode</span>
+      <span class="turn" id="turnTxt"></span>
+    </div>
+    <div class="seg" id="viewSeg" role="group" aria-label="Whose view">
+      <button type="button" data-v="usa">USA</button>
+      <button type="button" data-v="china">China</button>
+      <button type="button" data-v="white">White Cell</button>
+    </div>
+    <div class="score" id="score" aria-live="polite"></div>
+    <div class="tb-right">
+      <button type="button" class="btn go" id="resolveBtn">Resolve turn</button>
+      <button type="button" class="btn reset" id="resetBtn">Reset Everything</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <section class="mapcol" aria-label="Map">
+      <div class="mapscroll"><div class="map" id="map" role="grid" aria-label="Map, 16 by 12 cells"></div></div>
+      <div class="legend" id="legend"></div>
+      <section class="logbox">
+        <div class="loghead"><h2 id="logTitle">Last turn</h2>
+          <button type="button" class="btn sm" id="replayBtn" hidden>Watch the turn</button>
+          <label class="chk"><input type="checkbox" id="showMoves"> Show moves, refuels and income</label></div>
+        <ol class="log" id="log"></ol>
+      </section>
+    </section>
+    <aside class="panel" id="panel" aria-label="Orders"></aside>
+  </div>
+  <section id="aar" class="aar" aria-label="After action review" hidden></section>
+</main>
+
+<footer class="d250-foot">
+  <img class="footer-patch" src="../../shared/det250-patch.png" alt="AFROTC Detachment 250 patch" width="96" height="100" loading="lazy">
+  <p class="motto">Optimi In Medio Patrae</p>
+  <p class="tagline">We Are The Storm</p>
+  <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
+  <p class="source-line">Storm Front is a training wargame for AFROTCI 36-2011 V1 TO 4.3. The islands and scenario are fictional; units are named after real aircraft and systems, simplified for play. Pictures: US aircraft from af.mil (U.S. Air Force photos, public domain); Chinese aircraft and systems and the badges from Wikipedia and Wikimedia Commons, used under their Creative Commons licenses; other photos from open sources. This page is the one-screen test mode: both sides on one screen, for checking the rules.</p>
+  <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
+</footer>
+
+<script src="../../data/roster.js"></script>
+<script src="../../shared/signin.js"></script>
+<script src="../../shared/profile.js?v=10"></script>
+<script src="../data.js?v=10"></script>
+<script src="../engine.js?v=10"></script>
+<script src="../ui.js?v=12"></script>
+<script src="../fx.js?v=12"></script>
+<script src="../plan.js?v=10"></script>
+<script src="../guide.js?v=10"></script>
+<script src="app.js?v=12"></script>
+</body>
+</html>

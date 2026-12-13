@@ -1,0 +1,1133 @@
+/* Storm Front (Storm HQ, Det 250): the rules engine.
+   One file with no page code in it, so the White Cell host (week 2), the one-screen test mode and
+   the Node tests (tools/storm-front-test.mjs) all run the same rules. Every turn resolves from the
+   two sides' orders and a seeded random number generator, so the same orders on the same seed
+   always give the same turn (replays and the debrief depend on it). Nothing a person thinks or
+   writes changes an outcome (Captain Russell, 12 Dec 2026): the engine reads orders only.
+   The math is written up in storm-front/COMBAT.md; change both together. */
+(function (root) {
+"use strict";
+
+var SF = root.SF_DATA || (typeof require === "function" ? require("./data.js") : null);
+var UNITS = SF.UNITS, SC = SF.SCENARIO;
+var SIDES = ["usa", "china"];
+var OTHER = {usa: "china", china: "usa"};
+var SIDE_NAME = {usa: "USA", china: "China"};
+
+/* ---------- small helpers ---------- */
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function dist(ax, ay, bx, by) { return Math.max(Math.abs(ax - bx), Math.abs(ay - by)); }
+function inBoard(x, y) { return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < SC.w && y < SC.h; }
+function sectorOf(x, y) { return "ABCD".charAt(Math.floor(x / 4)) + (Math.floor(y / 4) + 1); }
+function sectors() { var out = []; for (var r = 1; r <= 3; r++) for (var c = 0; c < 4; c++) out.push("ABCD".charAt(c) + r); return out; }
+function def(u) { return UNITS[u.type]; }
+function key(x, y) { return x + "," + y; }
+
+/* Seeded random numbers (mulberry32), one stream per turn. */
+function hash(str) { var h = 2166136261 >>> 0; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rngFor(seed, turn) {
+  var a = hash(String(seed) + ":" + turn);
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* The odds table: every attack is one roll against a chance set by its net step. */
+function pctFor(net) { return net <= 0 ? 10 : Math.min(95, 10 + 15 * net); }
+
+/* ---------- week 3 helpers: prices, upgrades, buildings, fields, effects ---------- */
+var BLD = SF.BUILDINGS || {}, UPG = SF.UPGRADES || {}, ITEMS = SF.ITEMS || {}, INJ = SF.INJECTS || [];
+var APPROVE = SF.APPROVE || 6;
+/* China's units cost 1 less (2 at least); the USA's upgrades cost 2 less. */
+function unitCost(side, type) { var c = UNITS[type].cost; return side === "china" ? Math.max(2, c - 1) : c; }
+function upgCost(side, k) { var c = UPG[k].cost; return side === "usa" ? c - 2 : c; }
+function has(st, side, k) { return !!(st.upgrades && st.upgrades[side] && st.upgrades[side].done[k]); }
+function active(st, k, side) {
+  return (st.effects || []).filter(function (e) { return e.k === k && st.turn >= e.from && st.turn <= e.to && (side == null || !e.side || e.side === side); });
+}
+function inArea(a, x, y, n) { return !!a && x >= a[0] && x < a[0] + n && y >= a[1] && y < a[1] + n; }
+function closedToAir(st, x, y) { return active(st, "typhoon").some(function (e) { return inArea(e.area, x, y, 3); }); }
+
+/* Who holds an island for building and refuel purposes: the side with a garrison on it, if only one has. */
+function islandOwner(st, isl) {
+  var on = {};
+  st.units.forEach(function (g) { if (g.alive && g.type === "garrison" && islandAt(g.x, g.y) === isl) on[g.side] = true; });
+  return on.usa && !on.china ? "usa" : on.china && !on.usa ? "china" : null;
+}
+function islandById(id) { return SC.islands.filter(function (q) { return q.id === id; })[0] || null; }
+/* A place is a base id, "isl:<island id>" or "cell:x,y" (an ACE strip on the coast). */
+function placeAt(st, x, y) {
+  var b = baseAt(st, x, y); if (b) return b.id;
+  var isl = islandAt(x, y); if (isl) return "isl:" + isl.id;
+  return "cell:" + x + "," + y;
+}
+function placeXY(st, place) {
+  if (st.bases[place]) return [st.bases[place].x, st.bases[place].y];
+  if (place.indexOf("isl:") === 0) { var i = islandById(place.slice(4)); return i ? i.cells[0].slice() : null; }
+  if (place.indexOf("cell:") === 0) return place.slice(5).split(",").map(Number);
+  return null;
+}
+function placeName(st, place) {
+  if (st.bases[place]) return st.bases[place].name;
+  if (place.indexOf("isl:") === 0) { var i = islandById(place.slice(4)); return i ? i.name : place; }
+  var c = placeXY(st, place); return c ? "the coast at " + sectorOf(c[0], c[1]) : place;
+}
+/* Is this place still the side's to use (its base, an island its garrison holds, its own coast)? */
+function placeIsOwn(st, side, place) {
+  if (st.bases[place]) return st.bases[place].side === side;
+  if (place.indexOf("isl:") === 0) { var i = islandById(place.slice(4)); return !!i && islandOwner(st, i) === side; }
+  if (place.indexOf("cell:") === 0) { var c = placeXY(st, place); return isCoast(side, c[0], c[1]); }
+  return false;
+}
+function buildings(st, side, kind, place) {
+  return (st.buildings || []).filter(function (b) { return b.alive && (!side || b.side === side) && (!kind || b.kind === kind) && (!place || b.place === place); });
+}
+function hasB(st, side, kind, place) { return buildings(st, side, kind, place).some(function (b) { return placeIsOwn(st, side, b.place); }); }
+/* A field is where the side's aircraft refuel and park: its bases, island airstrips and ACE strips, and with
+   Forward refueling points any island it holds. Returns the place id or null. */
+function fieldAt(st, side, x, y) {
+  var b = baseAt(st, x, y); if (b) return b.side === side ? b.id : null;
+  var isl = islandAt(x, y);
+  if (isl) {
+    var p = "isl:" + isl.id;
+    if (islandOwner(st, isl) !== side) return null;
+    return hasB(st, side, "airstrip", p) || hasB(st, side, "ace", p) || has(st, side, "farp") ? p : null;
+  }
+  var c = "cell:" + x + "," + y;
+  return hasB(st, side, "ace", c) ? c : null;
+}
+function fieldCells(st, side) {
+  var out = [];
+  Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side === side) out.push([b.x, b.y]); });
+  SC.islands.forEach(function (i) { if (fieldAt(st, side, i.cells[0][0], i.cells[0][1])) i.cells.forEach(function (c) { out.push(c); }); });
+  buildings(st, side, "ace").forEach(function (b) { if (b.place.indexOf("cell:") === 0 && placeIsOwn(st, side, b.place)) out.push(placeXY(st, b.place)); });
+  return out;
+}
+function nearField(st, side, x, y) {
+  return fieldCells(st, side).reduce(function (m, c) { return Math.min(m, dist(x, y, c[0], c[1])); }, 99);
+}
+
+/* ---------- a new game ---------- */
+function shuffled(list, rnd) { var a = list.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function newGame(opts) {
+  opts = opts || {};
+  var st = {
+    v: 1, scenario: SC.id, turn: 1, turns: SC.turns, over: false, winner: null,
+    seed: opts.seed != null ? String(opts.seed) : String(Date.now()),
+    supply: clone(SC.startSupply), vp: {usa: 0, china: 0},
+    roe: {homeStrikes: false}, shipping: [],
+    bases: {}, islands: {}, units: [], known: {usa: {}, china: {}},
+    upgrades: {usa: {done: {}, doing: null}, china: {done: {}, doing: null}},
+    buildings: [], effects: [], injects: [], deck: [], lastInject: 0,
+    history: [], nextId: 1
+  };
+  st.deck = shuffled(INJ.map(function (c) { return c.k; }), rngFor(st.seed, "deck"));
+  SC.bases.forEach(function (b) {
+    st.bases[b.id] = {id: b.id, side: b.side, kind: b.kind, name: b.name, x: b.x, y: b.y,
+      runway: "open", repair: 0, posture: "ready", stock: (SC.salvoStock && SC.salvoStock[b.id]) || 0};
+  });
+  SC.islands.forEach(function (i) { st.islands[i.id] = {id: i.id, holder: null}; });
+  SIDES.forEach(function (side) { SC.start[side].forEach(function (row) { addUnit(st, side, row[0], row[1] ? st.bases[row[1]] : null); }); });
+  SIDES.forEach(function (s) { remember(st, s, visibility(st, s, null)); });
+  return st;
+}
+function addUnit(st, side, type, at, extra) {
+  var d = UNITS[type], n = st.units.filter(function (q) { return q.side === side && q.type === type; }).length + 1;
+  var x = at ? (at.length ? at[0] : at.x) : null, y = at ? (at.length ? at[1] : at.y) : null;
+  var u = {id: "u" + (st.nextId++), type: type, side: side, label: d.short + " " + n, hp: d.hp, x: x, y: y, parked: false, alive: true};
+  if (d.kind === "air" && x != null) u.parked = !!fieldAt(st, side, x, y);
+  if (d.salvos) u.salvos = d.salvos;
+  if (d.sam) u.mode = "active";
+  if (d.multirole) u.loadout = "aa";
+  if (extra) Object.keys(extra).forEach(function (k) { u[k] = extra[k]; });
+  st.units.push(u);
+  return u;
+}
+
+function unitById(st, id) { for (var i = 0; i < st.units.length; i++) if (st.units[i].id === id) return st.units[i]; return null; }
+function living(st, side) { return st.units.filter(function (u) { return u.alive && (!side || u.side === side); }); }
+function baseAt(st, x, y) { for (var k in st.bases) { var b = st.bases[k]; if (b.x === x && b.y === y) return b; } return null; }
+function islandAt(x, y) {
+  for (var i = 0; i < SC.islands.length; i++) for (var j = 0; j < SC.islands[i].cells.length; j++) {
+    var c = SC.islands[i].cells[j]; if (c[0] === x && c[1] === y) return SC.islands[i];
+  }
+  return null;
+}
+function isCoast(side, x, y) {
+  return SC.coast[side].some(function (r) { return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]; });
+}
+/* ---------- ground types (data.js TILES, COMBAT.md "Ground") ---------- */
+var TILE_AT = null;
+function tileMap() {
+  if (TILE_AT) return TILE_AT;
+  var m = {}, T = SC.tiles || {};
+  ["hills", "city", "jungle"].forEach(function (k) { (T[k] || []).forEach(function (c) { m[key(c[0], c[1])] = k; }); });
+  return (TILE_AT = m);
+}
+function landCell(x, y) {
+  if (SC.bases.some(function (b) { return b.x === x && b.y === y; }) || islandAt(x, y)) return true;
+  return isCoast("usa", x, y) || isCoast("china", x, y);
+}
+/* One of: base, city, hills, jungle, beach (island), coast (home land), shallow (sea next to land), sea. */
+function tileAt(x, y) {
+  if (!inBoard(x, y)) return "sea";
+  if (SC.bases.some(function (b) { return b.x === x && b.y === y; })) return "base";
+  var t = tileMap()[key(x, y)]; if (t) return t;
+  if (islandAt(x, y)) return "beach";
+  if (landCell(x, y)) return "coast";
+  for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) if ((dx || dy) && inBoard(x + dx, y + dy) && landCell(x + dx, y + dy)) return "shallow";
+  return "sea";
+}
+function cityAt(x, y) { var c = ((SC.tiles || {}).city || []).filter(function (q) { return q[0] === x && q[1] === y; })[0]; return c ? c[2] : null; }
+/* Airlift can land a garrison or an ACE strip anywhere but jungle and high ground. */
+function landingOk(x, y) { var t = tileAt(x, y); return t !== "jungle" && t !== "hills"; }
+
+/* Land a side's SAMs and decoys may stand on: its own coast and bases, and islands it holds. */
+function friendlyLand(st, side, x, y) {
+  if (isCoast(side, x, y)) return true;
+  var b = baseAt(st, x, y); if (b) return b.side === side;
+  var isl = islandAt(x, y); return !!(isl && (st.islands[isl.id].holder === side || islandOwner(st, isl) === side));
+}
+/* The satellite is overhead every other turn, every turn with the constellation, never during an outage. */
+function satTurn(st, side) {
+  if (active(st, "satout", side).length) return false;
+  if (has(st, side, "constellation")) return true;
+  return st.turn % 2 === SC.satPass[side];
+}
+function isAir(u) { return def(u).kind === "air"; }
+function airborne(u) { return u.alive && isAir(u) && !u.parked; }
+function shootsAir(u) {
+  var d = def(u); if (!d.aa || !airborne(u)) return false;
+  return !d.multirole || u.loadout !== "strike";
+}
+function aaRangeOf(st, u) { var d = def(u); return (d.aaRange || 1) + (d.aa && has(st, u.side, "lraam") ? 1 : 0); }
+/* SAM reach: +1 with Extended-range interceptors, +1 on a Chinese base (integrated air defense). */
+function samRangeOf(st, u) {
+  var d = def(u), b = baseAt(st, u.x, u.y);
+  return d.samRange + (has(st, u.side, "erint") ? 1 : 0) + (u.side === "china" && b && b.side === "china" ? 1 : 0) + (tileAt(u.x, u.y) === "hills" ? 1 : 0);
+}
+/* An enemy base cell (struck only once an ROE inject allows home-base strikes). */
+function enemyBaseCell(st, side, x, y) { var b = baseAt(st, x, y); return !!(b && b.side !== side); }
+function noStrikeAt(st, x, y) { return active(st, "nostrike").some(function (e) { return e.sector === sectorOf(x, y); }); }
+
+/* ---------- what each side can see ---------- */
+function sensors(st, side) {
+  var out = [], fusion = has(st, side, "sensor") ? 1 : 0;
+  living(st, side).forEach(function (u) {
+    var d = def(u); if (u.x == null || !d.see) return;
+    var plus = (fusion && (d.role === "ISR drone" || d.role === "Early warning") ? 1 : 0) + (d.kind === "ground" && tileAt(u.x, u.y) === "hills" ? 1 : 0);
+    out.push({x: u.x, y: u.y, see: d.see + plus, seeStealth: (d.seeStealth || 1) + plus});
+  });
+  for (var k in st.bases) { var b = st.bases[k]; if (b.side === side) out.push({x: b.x, y: b.y, see: 2, seeStealth: 1}); }
+  SC.islands.forEach(function (i) {
+    if (i.bonus === "radar" && st.islands[i.id].holder === side)
+      i.cells.forEach(function (c) { out.push({x: c[0], y: c[1], see: 3, seeStealth: 1}); });
+  });
+  buildings(st, side, "radar").forEach(function (b) { if (placeIsOwn(st, side, b.place)) out.push({x: b.x, y: b.y, see: 4, seeStealth: 1}); });
+  return out;
+}
+/* How hard a unit is to see where it stands now: 0 plain, 1 stealthy, 2 very low observable.
+   A parked aircraft is on the ramp and an active SAM radiates, so stealth stops counting. */
+function stealthNow(u) {
+  var d = def(u);
+  if (d.sam) return u.mode === "silent" ? 1 : 0;
+  if (!isAir(u) || u.parked) return 0;
+  return d.stealth || 0;
+}
+function sees(s, u) {
+  var dd = dist(s.x, s.y, u.x, u.y), d = def(u), st = stealthNow(u), t = tileAt(u.x, u.y);
+  if (d.sam && u.mode !== "silent") return dd <= s.see + 2;
+  if (t === "jungle" && !isAir(u)) return dd <= Math.min(1, s.see);       /* hidden under the canopy */
+  var low = airborne(u) && t === "shallow" ? 1 : 0;                       /* low in the coastal clutter */
+  if (st === 0) return dd <= s.see - low;
+  var r = Math.min(s.see, s.seeStealth) - low;
+  if (st === 2) r -= 1;
+  return dd <= r;
+}
+function inSat(area, u) {
+  if (!area || u.x == null) return false;
+  if (!inArea(area, u.x, u.y, 4)) return false;
+  return !(isAir(u) && !u.parked && (def(u).stealth || 0) > 0);
+}
+/* Returns {units: {id: true}, cells: {"x,y": true}} for one side. satArea is that side's photo this turn.
+   An intel windfall shows every enemy unit in its area; Signals intelligence shows every active enemy SAM. */
+function visibility(st, side, satArea) {
+  var ss = sensors(st, side), vis = {}, cells = {};
+  var wind = active(st, "windfall", side).map(function (e) { return e.area; });
+  var sigint = has(st, side, "sigint");
+  ss.forEach(function (s) {
+    for (var x = s.x - s.see; x <= s.x + s.see; x++) for (var y = s.y - s.see; y <= s.y + s.see; y++)
+      if (inBoard(x, y)) cells[key(x, y)] = true;
+  });
+  (satArea ? [satArea] : []).concat(wind).forEach(function (a) {
+    for (var x = a[0]; x < a[0] + 4; x++) for (var y = a[1]; y < a[1] + 4; y++) if (inBoard(x, y)) cells[key(x, y)] = true;
+  });
+  living(st, OTHER[side]).forEach(function (u) {
+    if (u.x == null) return;
+    if (inSat(satArea, u) || ss.some(function (s) { return sees(s, u); }) ||
+        wind.some(function (a) { return inArea(a, u.x, u.y, 4); }) ||
+        (sigint && def(u).sam && u.mode !== "silent")) vis[u.id] = true;
+  });
+  return {units: vis, cells: cells};
+}
+/* What an enemy unit looks like to a side: a decoy shows as the unit it imitates until it is exposed. */
+function exposed(st, side, u) { return !!u.exposed || has(st, side, "pattern"); }
+function shownType(st, side, u) { return u.type === "decoy" && !exposed(st, side, u) ? u.looks : u.type; }
+function shownLabel(st, side, u) { return u.type === "decoy" && !exposed(st, side, u) ? u.fake : u.label; }
+function remember(st, side, vis) {
+  var mem = st.known[side];
+  Object.keys(vis.units).forEach(function (id) {
+    var u = unitById(st, id);
+    if (u.type === "decoy" && !u.exposed && living(st, side).some(function (q) { return q.x != null && dist(q.x, q.y, u.x, u.y) <= 1; })) u.exposed = true;
+    var fake = u.type === "decoy" && !exposed(st, side, u);
+    mem[id] = {type: shownType(st, side, u), label: shownLabel(st, side, u), x: u.x, y: u.y, hp: u.hp, parked: !!u.parked || (fake && UNITS[u.looks].kind === "air"), turn: st.turn};
+  });
+  Object.keys(mem).forEach(function (id) { var u = unitById(st, id); if (!u || !u.alive) delete mem[id]; });
+}
+
+/* ---------- moves ---------- */
+function surging(orders, u) { return !!(orders && (orders.buy || []).some(function (b) { return b && b.item === "item:surge" && b.unit === u.id; })); }
+function moveAllowance(st, u, orders) {
+  var d = def(u); if (!d.move) return 0;
+  if (u.rest === st.turn) return 0;                                   /* sits out after a surge */
+  if (active(st, "tanker").some(function (e) { return e.unit === u.id; })) return 0;
+  var m = d.move;
+  if (isAir(u) && u.parked) {
+    var place = fieldAt(st, u.side, u.x, u.y), b = baseAt(st, u.x, u.y);
+    if (b && b.runway !== "open") return 0;          /* can't launch off a cratered runway */
+    if (b && b.posture === "dispersed") m -= 1;
+    if (place && hasB(st, u.side, "hangar", place)) m -= 1;
+    if (place && hasB(st, u.side, "fuelfarm", place)) m += 1;
+  }
+  m = Math.max(0, m);
+  return surging(orders, u) ? m * 2 : m;
+}
+/* Cells a unit may end its move on this turn (its own cell included). Pass the side's orders so a
+   surge sortie counts. */
+function moveCells(st, u, orders) {
+  var out = [], m = moveAllowance(st, u, orders), d = def(u);
+  if (u.x == null) return out;
+  for (var x = u.x - m; x <= u.x + m; x++) for (var y = u.y - m; y <= u.y + m; y++) {
+    if (!inBoard(x, y)) continue;
+    var here = x === u.x && y === u.y;
+    if (d.kind === "ground" && !here && !friendlyLand(st, u.side, x, y)) continue;
+    if (d.kind === "air" && !here && closedToAir(st, x, y)) continue;
+    out.push([x, y]);
+  }
+  return out;
+}
+function stepToward(x, y, tx, ty, n) {
+  for (var i = 0; i < n && (x !== tx || y !== ty); i++) { x += Math.sign(tx - x); y += Math.sign(ty - y); }
+  return [x, y];
+}
+
+/* ---------- odds (shown before a cadet commits, and used to resolve) ---------- */
+/* kind: "aa" (air-to-air), "sam" (SAM at an aircraft), "strike" (an aircraft hits a ground target),
+   "salvo" (a cruise missile or DF-26 hits its target), "intercept" (a SAM at a missile).
+   ctx: {mainEffort, jammed, from: [x,y] for a salvo's bomber, target: [x,y], wing: true with a CCA wingman,
+   missile: label for the DF-26}. */
+function odds(st, a, t, kind, ctx) {
+  ctx = ctx || {};
+  var da = def(a), parts = [], net = 0;
+  function add(label, n) { if (n) { parts.push([label, n]); net += n; } }
+  var at = kind === "salvo" ? null : [a.x, a.y];
+  if (kind === "aa") { add(da.short + " air-to-air", da.aa); add(def(t).short + " evades", -(def(t).evade || 0)); }
+  if (kind === "sam") { add(da.short, da.sam); add(def(t).short + " evades", -(def(t).evade || 0)); }
+  if (kind === "intercept") {
+    add(da.short, da.sam); add("Against missiles", da.vsMissile || 0);
+    if (ctx.salvoStealth) add("Stealthy missile", -1);
+  }
+  if (kind === "strike" || kind === "salvo") {
+    add(kind === "salvo" ? (ctx.missile || "Cruise missile") : da.short + " strike", kind === "salvo" ? 4 : da.strike);
+    if (kind === "strike" && has(st, a.side, "pods")) add("Targeting pods", 1);
+    var tx = ctx.target ? ctx.target[0] : t.x, ty = ctx.target ? ctx.target[1] : t.y;
+    if (ctx.jammed && ctx.jammed === sectorOf(tx, ty)) add("Target sector jammed", -1);
+    if (active(st, "gps").some(function (e) { return e.sector === sectorOf(tx, ty); })) add("GPS jamming", -1);
+    if (t && t.parked) { var b = baseAt(st, t.x, t.y); if (b && b.posture === "dispersed") add("Dispersed base", -1); }
+  }
+  if (ctx.wing && (kind === "aa" || kind === "strike")) add("CCA wingman", 1);
+  if (ctx.mainEffort && at && ctx.mainEffort === sectorOf(at[0], at[1])) add("Main effort", 1);
+  if (kind === "salvo" && ctx.mainEffort && ctx.from && ctx.mainEffort === sectorOf(ctx.from[0], ctx.from[1])) add("Main effort", 1);
+  return {pct: pctFor(net), net: net, parts: parts};
+}
+
+/* ---------- prices and the buy list ---------- */
+/* A buy entry: {id, item: "unit:<type>" | "bld:<kind>" | "upg:<key>" | "item:resupply" | "item:surge",
+   at: base id (units) or place id (buildings), unit: aircraft id (surge)}. */
+function buyInfo(st, side, b) {
+  var p = String(b && b.item || "").split(":"), kind = p[0], k = p[1];
+  if (kind === "unit" && UNITS[k]) return {kind: kind, k: k, name: UNITS[k].name, cost: unitCost(side, k)};
+  if (kind === "bld" && BLD[k]) return {kind: kind, k: k, name: BLD[k].name, cost: BLD[k].cost};
+  if (kind === "upg" && UPG[k]) return {kind: kind, k: k, name: UPG[k].name, cost: upgCost(side, k)};
+  if (kind === "item" && ITEMS[k] && k !== "decoy") return {kind: kind, k: k, name: ITEMS[k].name, cost: ITEMS[k].cost};
+  return null;
+}
+/* Everything a side may buy, for the seat screens: [{item, group, seat, name, cost, approve}]. */
+function catalog(st, side) {
+  var out = [];
+  SF.ROLES.forEach(function (r) { var t = side === "usa" ? r[1] : r[2]; if (UNITS[t].kind === "space" || UNITS[t].kind === "cyber") return; out.push({item: "unit:" + t, group: "Units", seat: UNITS[t].seat}); });
+  var own = side === "usa" ? "cca" : "df26"; out.push({item: "unit:" + own, group: "Units", seat: UNITS[own].seat});
+  Object.keys(BLD).forEach(function (k) { if (BLD[k].where === "airlift" || (BLD[k].side && BLD[k].side !== side)) return; out.push({item: "bld:" + k, group: "Buildings", seat: "A4/A7"}); });
+  Object.keys(UPG).forEach(function (k) { out.push({item: "upg:" + k, group: "Upgrades", seat: UPG[k].seat}); });
+  ["resupply", "surge"].forEach(function (k) { out.push({item: "item:" + k, group: "One-time items", seat: "A4/A7"}); });
+  return out.map(function (c) { var i = buyInfo(st, side, c); c.name = i.name; c.cost = i.cost; c.approve = i.cost > APPROVE; return c; });
+}
+/* Places a building may go, for the seat screens: [{place, name}]. */
+function placesFor(st, side, kind) {
+  var w = BLD[kind] && BLD[kind].where, out = [];
+  if (w === "base" || w === "place") Object.keys(st.bases).forEach(function (k) { if (st.bases[k].side === side) out.push({place: k, name: st.bases[k].name}); });
+  if (w === "place" || w === "island") SC.islands.forEach(function (i) { if (islandOwner(st, i) === side) out.push({place: "isl:" + i.id, name: i.name}); });
+  return out;
+}
+/* The supply a turn will bring in, with the reasons (for the seat screens and the resolve step). */
+function incomeFor(st, side) {
+  var inc = 0, parts = [];
+  Object.keys(st.bases).forEach(function (k) {
+    var b = st.bases[k]; if (b.side !== side) return;
+    if (b.kind === "main") inc += SC.income.main;
+    else if (b.runway === "open") inc += SC.income.forward;
+  });
+  parts.push("bases " + inc);
+  SC.islands.forEach(function (isl) {
+    if (st.islands[isl.id].holder === side) { var n = SC.income.island + (isl.income || 0); inc += n; parts.push(isl.name + " " + n); }
+  });
+  var dep = buildings(st, side, "depot").filter(function (b) { return placeIsOwn(st, side, b.place); }).length;
+  if (dep) { inc += 2 * dep; parts.push("supply depot" + (dep > 1 ? "s" : "") + " " + 2 * dep); }
+  if (has(st, side, "agile")) { inc += 2; parts.push("agile logistics 2"); }
+  return {total: inc, parts: parts};
+}
+
+/* ---------- checking orders ---------- */
+/* orders = {units: {id: {to:[x,y], escort:id, loadout:"aa"|"strike", strike:{x,y,target}, salvo:{x,y,target,n},
+   fire:{x,y,target} (DF-26), mode:"active"|"silent", drop:true, ace:true}}, cyber:{mode:"jam"|"shield"|"blind", sector},
+   sat:[x,y], mainEffort:sector, posture:{baseId:"ready"|"dispersed"}, repair:[baseId],
+   buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true} (JFACC), decoys:[{at:[x,y], looks}] (A6)}
+   Returns {orders (only what is legal), errors: [text], spend: the supply it will cost}. */
+function validate(st, side, orders) {
+  orders = orders || {};
+  var out = {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}, errors = [];
+  var secs = sectors(), spend = 0, have = st.supply[side] || 0;
+  Object.keys(orders.units || {}).forEach(function (id) {
+    var o = orders.units[id] || {}, u = unitById(st, id);
+    if (!u || !u.alive || u.side !== side) { errors.push("No unit " + id + " to order."); return; }
+    var d = def(u), c = {}, name = u.label;
+    if (o.escort) {
+      var ally = unitById(st, o.escort);
+      if (!ally || !ally.alive || ally.side !== side || !isAir(ally) || ally.id === u.id || !isAir(u)) errors.push(name + ": can't escort that.");
+      else c.escort = ally.id;
+    }
+    if (o.to && !c.escort) {
+      var ok = moveCells(st, u, orders).some(function (p) { return p[0] === o.to[0] && p[1] === o.to[1]; });
+      if (ok) c.to = [o.to[0], o.to[1]]; else errors.push(name + ": can't reach " + o.to + ".");
+    }
+    if (o.loadout) { if (d.multirole && (o.loadout === "aa" || o.loadout === "strike")) c.loadout = o.loadout; else errors.push(name + ": no loadout choice."); }
+    var end = c.to || [u.x, u.y];
+    function strikeOk(x, y) {
+      if (enemyBaseCell(st, side, x, y) && !st.roe.homeStrikes) { errors.push(name + ": strikes on enemy bases are off limits until an ROE inject allows them."); return false; }
+      if (noStrikeAt(st, x, y)) { errors.push(name + ": sector " + sectorOf(x, y) + " is a no-strike sector this turn (ROE inject)."); return false; }
+      return true;
+    }
+    if (o.strike) {
+      var lo = c.loadout || u.loadout;
+      if (!d.strike || !isAir(u)) errors.push(name + ": can't strike.");
+      else if (d.multirole && lo !== "strike") errors.push(name + ": needs the strike loadout to strike.");
+      else if (!inBoard(o.strike.x, o.strike.y) || (!c.escort && dist(end[0], end[1], o.strike.x, o.strike.y) > 1)) errors.push(name + ": the target must be next to where it ends its move.");
+      else if (strikeOk(o.strike.x, o.strike.y)) c.strike = {x: o.strike.x, y: o.strike.y, target: o.strike.target || null};
+    }
+    if (o.salvo) {
+      if (!u.salvos) errors.push(name + ": no salvos aboard.");
+      else if (!inBoard(o.salvo.x, o.salvo.y) || dist(end[0], end[1], o.salvo.x, o.salvo.y) > d.salvoRange) errors.push(name + ": that target is beyond " + d.salvoRange + " cells.");
+      else if (strikeOk(o.salvo.x, o.salvo.y)) c.salvo = {x: o.salvo.x, y: o.salvo.y, target: o.salvo.target || null, n: Math.max(1, Math.min(u.salvos, o.salvo.n || 1))};
+    }
+    if (o.fire) {
+      if (!d.missile) errors.push(name + ": can't fire missiles.");
+      else if (u.ready && u.ready > st.turn) errors.push(name + ": reloading, ready on turn " + u.ready + ".");
+      else if (!inBoard(o.fire.x, o.fire.y) || dist(u.x, u.y, o.fire.x, o.fire.y) > d.missile.range) errors.push(name + ": that target is beyond " + d.missile.range + " cells.");
+      else if (strikeOk(o.fire.x, o.fire.y)) c.fire = {x: o.fire.x, y: o.fire.y, target: o.fire.target || null};
+    }
+    if (o.mode) { if (d.sam && (o.mode === "active" || o.mode === "silent")) c.mode = o.mode; else errors.push(name + ": no mode to set."); }
+    var loads = 0, carry = (d.carry || 0) + (d.carry && has(st, side, "lift") ? 1 : 0);
+    if (o.drop) {
+      if (!d.carry) errors.push(name + ": can't carry a garrison.");
+      else if (!islandAt(end[0], end[1])) errors.push(name + ": a garrison drops only on an island.");
+      else if (!landingOk(end[0], end[1])) errors.push(name + ": airlift can't land in jungle; pick a beach cell.");
+      else { c.drop = true; loads++; spend += UNITS.garrison.cost; }
+    }
+    if (o.ace) {
+      var isl = islandAt(end[0], end[1]), pl = placeAt(st, end[0], end[1]);
+      if (!d.carry || side !== "usa") errors.push(name + ": only US airlift sets up ACE strips.");
+      else if (loads >= carry) errors.push(name + ": carries " + carry + " load a turn; Strategic airlift adds a second, for a garrison and an ACE strip together.");
+      else if (baseAt(st, end[0], end[1]) || !(isCoast(side, end[0], end[1]) || (isl && islandOwner(st, isl) === side))) errors.push(name + ": an ACE strip goes on your own coast or an island your garrison already holds.");
+      else if (!landingOk(end[0], end[1])) errors.push(name + ": an ACE strip needs flat ground, not jungle or high ground.");
+      else if (buildings(st, side, "ace", pl).length) errors.push(name + ": there is already an ACE strip there.");
+      else { c.ace = true; loads++; spend += BLD.ace.cost; }
+    }
+    out.units[id] = c;
+  });
+  if (orders.cyber) {
+    var cy = orders.cyber;
+    if (cy.mode === "jam" && secs.indexOf(cy.sector) >= 0) out.cyber = {mode: "jam", sector: cy.sector};
+    else if (cy.mode === "shield" || cy.mode === "blind") out.cyber = {mode: cy.mode};
+    else errors.push("Cyber team: pick jam (with a sector), shield or blind.");
+  }
+  if (orders.sat) {
+    if (!satTurn(st, side)) errors.push("Satellite: not overhead this turn.");
+    else if (inBoard(orders.sat[0], orders.sat[1]) && orders.sat[0] <= SC.w - 4 && orders.sat[1] <= SC.h - 4) out.sat = [orders.sat[0], orders.sat[1]];
+    else errors.push("Satellite: the 4 x 4 photo must fit on the map.");
+  }
+  if (orders.mainEffort) { if (secs.indexOf(orders.mainEffort) >= 0) out.mainEffort = orders.mainEffort; else errors.push("Main effort: no sector " + orders.mainEffort + "."); }
+  Object.keys(orders.posture || {}).forEach(function (bid) {
+    var b = st.bases[bid], p = orders.posture[bid];
+    if (b && b.side === side && (p === "ready" || p === "dispersed")) out.posture[bid] = p; else errors.push("Posture: not your base.");
+  });
+  var repairCost = has(st, side, "rrr") ? 1 : 2;
+  (orders.repair || []).forEach(function (bid) {
+    var b = st.bases[bid];
+    if (b && b.side === side && b.runway === "cratered" && !b.repair) { out.repair.push(bid); spend += repairCost; } else errors.push("Repair: no cratered runway at " + bid + ".");
+  });
+  var looks = (SF.DECOY_LOOKS || {})[side] || [];
+  (orders.decoys || []).forEach(function (dc, i) {
+    if (i >= 3) { if (i === 3) errors.push("Decoys: 3 a turn at most."); return; }
+    if (!dc || !dc.at || !inBoard(dc.at[0], dc.at[1]) || !friendlyLand(st, side, dc.at[0], dc.at[1])) errors.push("Decoy: place it on your own land (coast, base or a held island).");
+    else if (looks.indexOf(dc.looks) < 0) errors.push("Decoy: pick what it looks like.");
+    else { out.decoys.push({at: [dc.at[0], dc.at[1]], looks: dc.looks}); spend += ITEMS.decoy.cost; }
+  });
+  /* the buy list, in order: each entry must be legal, approved if it is over APPROVE, and affordable */
+  var approve = orders.approve || {}, seen = {}, upgThisTurn = false, surged = {};
+  (orders.buy || []).forEach(function (b) {
+    var info = buyInfo(st, side, b), label = info ? info.name : "That item";
+    if (!info || !b.id || seen[b.id]) { errors.push("Buy list: " + label + " isn't something you can buy."); return; }
+    seen[b.id] = true;
+    var e = {id: String(b.id), item: b.item};
+    if (info.kind === "unit") {
+      var ud = UNITS[info.k];
+      if ((ud.side !== side && ud.side !== "both") || ud.kind === "space" || ud.kind === "cyber" || ud.kind === "decoy" || info.k === "garrison") { errors.push("Buy list: " + label + " isn't yours to buy."); return; }
+      var base = st.bases[b.at] || null;
+      if (!base || base.side !== side) { errors.push("Buy list: " + label + " must arrive at one of your bases."); return; }
+      e.at = base.id;
+    }
+    if (info.kind === "bld") {
+      var bd = BLD[info.k];
+      if (bd.where === "airlift" || (bd.side && bd.side !== side)) { errors.push("Buy list: " + label + " isn't yours to buy."); return; }
+      if (!placesFor(st, side, info.k).some(function (q) { return q.place === b.at; })) { errors.push("Buy list: " + label + " can't go there."); return; }
+      if (buildings(st, side, info.k, b.at).length || out.buy.some(function (q) { return q.item === b.item && q.at === b.at; })) { errors.push("Buy list: there is already a " + label + " at " + placeName(st, b.at) + "."); return; }
+      e.at = b.at;
+    }
+    if (info.kind === "upg") {
+      var U2 = st.upgrades[side];
+      if (U2.done[info.k]) { errors.push("Buy list: you already have " + label + "."); return; }
+      if (U2.doing || upgThisTurn) { errors.push("Buy list: one upgrade at a time" + (U2.doing ? " (" + UPG[U2.doing.k].name + " is ready on turn " + U2.doing.ready + ")" : "") + "."); return; }
+      upgThisTurn = true;
+    }
+    if (info.kind === "item" && info.k === "surge") {
+      var su = unitById(st, b.unit);
+      if (!su || !su.alive || su.side !== side || !isAir(su) || su.rest === st.turn || surged[su.id]) { errors.push("Buy list: pick an aircraft that can fly this turn for the surge sortie."); return; }
+      surged[su.id] = true; e.unit = su.id;
+    }
+    if (info.cost > APPROVE && !approve[e.id]) { errors.push("Buy list: " + label + " (" + info.cost + ") needs the JFACC's approval, over " + APPROVE + " supply."); return; }
+    if (spend + info.cost > have) { errors.push("Buy list: not enough supply for " + label + " (" + info.cost + "); " + Math.max(0, have - spend) + " left."); return; }
+    spend += info.cost; e.cost = info.cost;
+    if (info.cost > APPROVE) out.approve[e.id] = true;
+    out.buy.push(e);
+  });
+  if (spend > have) errors.push("Supply: these orders spend " + spend + " but you have " + have + ".");
+  return {orders: out, errors: errors, spend: spend};
+}
+
+/* ---------- resolving a turn ---------- */
+var AIR_PRIORITY = ["Bomber", "Early warning", "Tanker", "Stealth multirole", "Airlift", "Air superiority", "Drone wingman", "ISR drone"];
+var SAM_PRIORITY = ["Bomber", "Stealth multirole", "Early warning", "Tanker", "Airlift", "Air superiority", "Drone wingman", "ISR drone"];
+function rank(list, u) { var i = list.indexOf(def(u).role); return i < 0 ? 99 : i; }
+
+function resolve(prev, rawOrders) {
+  if (prev.over) throw new Error("The game is over.");
+  var st = clone(prev), rnd = rngFor(st.seed, st.turn), ev = [];
+  var O = {}, errors = {};
+  SIDES.forEach(function (s) { var v = validate(prev, s, (rawOrders || {})[s]); O[s] = v.orders; errors[s] = v.errors; });
+  function log(e) { e.turn = st.turn; ev.push(e); }
+  function roll(pct) { var r = Math.floor(rnd() * 100) + 1; return {roll: r, hit: r <= pct}; }
+  var dmg = {};   /* damage taken this step, applied together */
+  function kill(u, by, how) {
+    if (!u.alive) return;
+    u.alive = false; u.hp = 0;
+    var d = def(u);
+    if (u.type === "decoy") { u.exposed = true; log({k: "kill", side: by || u.side, at: [u.x, u.y], unit: u.id, text: SIDE_NAME[u.side] + " " + u.fake + " was a decoy" + (how ? " (" + how + ")" : "") + ". No points."}); return; }
+    if (by) { var pts = Math.ceil(d.cost / 2); st.vp[by] += pts;
+      log({k: "kill", side: by, at: [u.x, u.y], unit: u.id, text: SIDE_NAME[u.side] + " " + u.label + " destroyed" + (how ? " (" + how + ")" : "") + ". " + SIDE_NAME[by] + " +" + pts + " VP.", vp: pts}); }
+  }
+  function hurt(u, n, by, how) { if (!u.alive || n <= 0) return; u.hp -= n; if (u.hp <= 0) kill(u, by, how); }
+
+  /* 0. Purchases are paid now; an upgrade starts; everything else arrives at the end of the turn */
+  var surge = {};
+  SIDES.forEach(function (s) {
+    O[s].buy.forEach(function (b) {
+      st.supply[s] -= b.cost;
+      var info = buyInfo(st, s, b);
+      log({k: "buy", side: s, quiet: true, text: SIDE_NAME[s] + " buys " + info.name + (b.at ? " (" + placeName(st, b.at) + ")" : "") + ": -" + b.cost + " supply."});
+      if (info.kind === "upg") st.upgrades[s].doing = {k: info.k, ready: st.turn + 2};
+      if (info.kind === "item" && info.k === "surge") surge[b.unit] = true;
+    });
+    O[s].decoys.forEach(function () { st.supply[s] -= ITEMS.decoy.cost; });
+  });
+
+  /* 1. Posture, SAM modes and loadouts take effect; cyber */
+  SIDES.forEach(function (s) {
+    Object.keys(O[s].posture).forEach(function (bid) { st.bases[bid].posture = O[s].posture[bid]; });
+    Object.keys(O[s].units).forEach(function (id) {
+      var u = unitById(st, id), o = O[s].units[id];
+      if (o.mode) u.mode = o.mode;
+      if (o.loadout) u.loadout = o.loadout;
+    });
+  });
+  var jam = {usa: null, china: null}, blinded = {usa: false, china: false};
+  SIDES.forEach(function (s) {
+    var cy = O[s].cyber, them = OTHER[s];
+    if (!cy || !living(st, s).some(function (u) { return def(u).kind === "cyber"; })) return;
+    var shielded = O[them].cyber && O[them].cyber.mode === "shield";
+    if (cy.mode === "jam") {
+      if (shielded) log({k: "cyber", side: s, text: SIDE_NAME[s] + " jamming of " + cy.sector + " was blocked by " + SIDE_NAME[them] + "'s shield."});
+      else if (has(st, them, "hardnet")) log({k: "cyber", side: s, text: SIDE_NAME[s] + " jamming of " + cy.sector + " had no effect: " + SIDE_NAME[them] + " has hardened networks."});
+      else { jam[them] = cy.sector; log({k: "cyber", side: s, sector: cy.sector, text: SIDE_NAME[s] + " jams sector " + cy.sector + ": " + SIDE_NAME[them] + " strikes there are at -1."}); }
+    }
+    if (cy.mode === "blind") {
+      var bp = has(st, s, "cybertool") ? 70 : 40;
+      if (!satTurn(st, them)) log({k: "cyber", side: s, text: SIDE_NAME[s] + " tried to blind a satellite that wasn't overhead."});
+      else if (shielded) log({k: "cyber", side: s, text: SIDE_NAME[s] + "'s try to blind the satellite was blocked by a shield."});
+      else { var r = roll(bp); blinded[them] = r.hit;
+        log({k: "cyber", side: s, pct: bp, roll: r.roll, hit: r.hit, text: SIDE_NAME[s] + " tries to blind " + SIDE_NAME[them] + "'s satellite (" + bp + "%): " + (r.hit ? "blinded this turn." : "failed.")}); }
+    }
+  });
+
+  /* 2. Movement, all at once */
+  var dest = {};
+  SIDES.forEach(function (s) {
+    Object.keys(O[s].units).forEach(function (id) { var o = O[s].units[id]; if (o.to) dest[id] = o.to; });
+  });
+  SIDES.forEach(function (s) {
+    Object.keys(O[s].units).forEach(function (id) {
+      var o = O[s].units[id]; if (!o.escort) return;
+      var u = unitById(st, id), ally = unitById(st, o.escort), t = dest[ally.id] || [ally.x, ally.y];
+      var to = stepToward(u.x, u.y, t[0], t[1], moveAllowance(st, u, O[s]));
+      if (isAir(u) && closedToAir(st, to[0], to[1])) to = [u.x, u.y];
+      dest[id] = to;
+    });
+  });
+  st.units.forEach(function (u) {
+    var to = dest[u.id]; if (!to || !u.alive) return;
+    var from = [u.x, u.y];
+    if (to[0] === u.x && to[1] === u.y) return;
+    u.x = to[0]; u.y = to[1];
+    if (isAir(u)) u.parked = !!fieldAt(st, u.side, u.x, u.y);
+    log({k: "move", side: u.side, unit: u.id, from: from, at: [u.x, u.y], quiet: true, text: SIDE_NAME[u.side] + " " + u.label + " moves to " + sectorOf(u.x, u.y) + "."});
+  });
+  /* CCA wingmen: a CCA that escorted a fighter and ended in its cell flies with it this turn */
+  var wing = {};
+  SIDES.forEach(function (s) {
+    Object.keys(O[s].units).forEach(function (id) {
+      var o = O[s].units[id], c = unitById(st, id); if (!o.escort || !def(c).wingman) return;
+      var lead = unitById(st, o.escort);
+      if (lead && lead.alive && airborne(lead) && airborne(c) && def(lead).aa && lead.x === c.x && lead.y === c.y && !wing[lead.id]) {
+        wing[lead.id] = c.id; log({k: "info", side: s, at: [c.x, c.y], quiet: true, text: SIDE_NAME[s] + " " + c.label + " flies as " + lead.label + "'s wingman."});
+      }
+    });
+  });
+  function wingOf(u) { var w = wing[u.id] && unitById(st, wing[u.id]); return w && w.alive ? w : null; }
+  /* a hit meant for a fighter with a wingman hits the wingman first */
+  function hurtAir(t, n, by, how) {
+    var w = wingOf(t);
+    if (w && n > 0) { log({k: "info", side: t.side, at: [t.x, t.y], text: SIDE_NAME[t.side] + " " + w.label + " takes the hit meant for " + t.label + "."}); hurt(w, 1, by, how); n--; }
+    hurt(t, n, by, how);
+  }
+
+  /* 3. Sensors after the move (each side's satellite photo counts this turn) */
+  var vis = {};
+  SIDES.forEach(function (s) {
+    var area = O[s].sat && satTurn(st, s) && !blinded[s] && living(st, s).some(function (u) { return def(u).kind === "space"; }) ? O[s].sat : null;
+    if (area) log({k: "sat", side: s, area: area, text: SIDE_NAME[s] + " satellite photographs " + sectorOf(area[0], area[1]) + " to " + sectorOf(area[0] + 3, area[1] + 3) + "."});
+    vis[s] = visibility(st, s, area);
+  });
+  var ME = {usa: O.usa.mainEffort, china: O.china.mainEffort};
+
+  /* 4. Air combat: every armed fighter shoots once (twice on a surge), at the same moment */
+  var shots = [];
+  st.units.forEach(function (a) {
+    if (!shootsAir(a) || a.rest === st.turn) return;
+    var them = OTHER[a.side], rg = aaRangeOf(st, a);
+    var inRange = st.units.filter(function (t) {
+      return t.side === them && airborne(t) && vis[a.side].units[t.id] && dist(a.x, a.y, t.x, t.y) <= rg;
+    });
+    if (!inRange.length) return;
+    var fighters = inRange.filter(shootsAir);
+    var pool = fighters.length ? fighters : inRange;   /* escorts screen: fight the fighters first */
+    pool.sort(function (p, q) {
+      return fighters.length ? (p.hp - q.hp) || (def(q).aa - def(p).aa) || (p.id < q.id ? -1 : 1)
+                             : (rank(AIR_PRIORITY, p) - rank(AIR_PRIORITY, q)) || (p.hp - q.hp) || (p.id < q.id ? -1 : 1);
+    });
+    shots.push([a, pool[0]]);
+    if (surge[a.id]) shots.push([a, pool[1] || pool[0]]);
+  });
+  shots.forEach(function (sh) {
+    var a = sh[0], t = sh[1], o = odds(st, a, t, "aa", {mainEffort: ME[a.side], wing: !!wingOf(a)}), r = roll(o.pct);
+    log({k: "shot", side: a.side, from: [a.x, a.y], at: [t.x, t.y], unit: a.id, target: t.id, pct: o.pct, roll: r.roll, hit: r.hit,
+      text: SIDE_NAME[a.side] + " " + a.label + " fires at " + t.label + " (" + o.pct + "%): " + (r.hit ? "hit." : "miss.")});
+    if (r.hit) dmg[t.id] = (dmg[t.id] || 0) + 1;
+  });
+  Object.keys(dmg).forEach(function (id) { var t = unitById(st, id); hurtAir(t, dmg[id], OTHER[t.side], "air-to-air"); });
+  dmg = {};
+
+  /* 5. SAMs fire at aircraft. China's integrated air defense lets a SAM fire at anything its side sees;
+     a US SAM fires only at aircraft its own radar sees. */
+  st.units.forEach(function (s) {
+    var d = def(s);
+    if (!s.alive || !d.sam || s.mode === "silent") return;
+    var them = OTHER[s.side], rg = samRangeOf(st, s), own = {x: s.x, y: s.y, see: Math.max(d.see, rg), seeStealth: d.seeStealth || 1};
+    var tgts = st.units.filter(function (t) {
+      if (t.side !== them || !airborne(t) || dist(s.x, s.y, t.x, t.y) > rg) return false;
+      return s.side === "china" ? vis[s.side].units[t.id] : sees(own, t);
+    }).sort(function (p, q) { return (rank(SAM_PRIORITY, p) - rank(SAM_PRIORITY, q)) || (p.id < q.id ? -1 : 1); });
+    var fired = 0;
+    for (var pass = 0; pass < 2 && fired < d.samShots; pass++)
+      for (var i = 0; i < tgts.length && fired < d.samShots; i++) {
+        var t = tgts[i]; if (!t.alive) continue;
+        var o = odds(st, s, t, "sam", {mainEffort: ME[s.side]}), r = roll(o.pct); fired++;
+        log({k: "sam", side: s.side, from: [s.x, s.y], at: [t.x, t.y], unit: s.id, target: t.id, pct: o.pct, roll: r.roll, hit: r.hit,
+          text: SIDE_NAME[s.side] + " " + s.label + " fires at " + t.label + " (" + o.pct + "%): " + (r.hit ? "hit." : "miss.")});
+        if (r.hit) hurtAir(t, 1, s.side, "SAM");
+      }
+  });
+
+  /* 6. Strikes by aircraft, then cruise missile salvos and DF-26 shots */
+  /* What a strike at a cell hits: the named target if the side can see it, else the most costly thing it can
+     see there (parked aircraft, ground units, buildings); aircraft in an underground hangar can't be struck. */
+  function pickGround(side, x, y, want) {
+    var them = OTHER[side];
+    var here = st.units.filter(function (t) {
+      if (!t.alive || t.side !== them || t.x !== x || t.y !== y || (isAir(t) && !t.parked)) return false;
+      if (isAir(t)) { var pl = fieldAt(st, them, x, y); if (pl && hasB(st, them, "hangar", pl)) return false; }
+      return vis[side].units[t.id];
+    });
+    var blds = buildings(st, them).filter(function (b) { return b.x === x && b.y === y && vis[side].cells[key(x, y)]; });
+    var all = here.map(function (t) { return {u: t, cost: UNITS[t.type === "decoy" ? t.looks : t.type].cost}; })
+      .concat(blds.map(function (b) { return {b: b, cost: BLD[b.kind].cost - 1}; }));
+    if (want) { var w = all.filter(function (q) { return (q.u || q.b).id === want; })[0]; if (w) return w; }
+    all.sort(function (p, q) { return (q.cost - p.cost) || ((p.u || p.b).id < (q.u || q.b).id ? -1 : 1); });
+    return all[0] || null;
+  }
+  function hitThing(tg, n, by, how) {
+    if (tg.b) { tg.b.alive = false; log({k: "kill", side: by, at: [tg.b.x, tg.b.y], text: SIDE_NAME[tg.b.side] + " " + BLD[tg.b.kind].name + " at " + placeName(st, tg.b.place) + " destroyed (" + how + ")."}); return; }
+    var t = tg.u;
+    if (isAir(t) && t.parked) { var pl = fieldAt(st, t.side, t.x, t.y); if (pl && hasB(st, t.side, "shelters", pl)) n = Math.floor(n / 2); }
+    if (n <= 0) { log({k: "info", side: by, at: [t.x, t.y], text: t.label + " was in a hardened shelter and took no damage."}); return; }
+    hurt(t, n, by, how);
+  }
+  function thingName(tg) { return tg.b ? BLD[tg.b.kind].name : tg.u.type === "decoy" ? tg.u.fake : tg.u.label; }
+  function crater(b, s) { b.runway = "cratered"; b.repair = 0; log({k: "crater", side: s, at: [b.x, b.y], text: b.name + " runway cratered."}); }
+  function shipping(side, x, y) {
+    if (st.shipping.some(function (c) { return c[0] === x && c[1] === y; })) {
+      st.vp[side] -= 5; log({k: "vp", side: side, at: [x, y], vp: -5, text: SIDE_NAME[side] + " struck in a civilian shipping lane: -5 VP."});
+    }
+    var city = cityAt(x, y);
+    if (city) { st.vp[side] -= 2; log({k: "vp", side: side, at: [x, y], vp: -2, text: SIDE_NAME[side] + " struck into " + city + ", a city: -2 VP (collateral damage)."}); }
+  }
+  SIDES.forEach(function (s) {
+    Object.keys(O[s].units).forEach(function (id) {
+      var o = O[s].units[id], a = unitById(st, id); if (!o.strike || !a.alive || !airborne(a) || a.rest === st.turn) return;
+      if (dist(a.x, a.y, o.strike.x, o.strike.y) > 1) { log({k: "info", side: s, text: SIDE_NAME[s] + " " + a.label + " ended too far from its target to strike."}); return; }
+      for (var n = 0; n < (surge[a.id] ? 2 : 1); n++) {
+        var t = pickGround(s, o.strike.x, o.strike.y, o.strike.target), b = baseAt(st, o.strike.x, o.strike.y);
+        if (!t && !(b && b.side !== s)) { log({k: "info", side: s, at: [o.strike.x, o.strike.y], text: SIDE_NAME[s] + " " + a.label + " found nothing it could see to strike."}); return; }
+        var od = odds(st, a, t && t.u ? t.u : {x: o.strike.x, y: o.strike.y, type: "garrison"}, "strike", {mainEffort: ME[s], jammed: jam[s], target: [o.strike.x, o.strike.y], wing: !!wingOf(a)});
+        var r = roll(od.pct);
+        log({k: "strike", side: s, from: [a.x, a.y], at: [o.strike.x, o.strike.y], unit: a.id, target: t && t.u ? t.u.id : null, pct: od.pct, roll: r.roll, hit: r.hit,
+          text: SIDE_NAME[s] + " " + a.label + " strikes " + (t ? thingName(t) : b.name + " runway") + " (" + od.pct + "%): " + (r.hit ? "hit." : "miss.")});
+        shipping(s, o.strike.x, o.strike.y);
+        if (r.hit) { if (t) hitThing(t, def(a).dmg || 1, s, "strike"); else crater(b, s); }
+      }
+    });
+  });
+  var intercepts = {};
+  /* one missile on its way: SAMs in range try to intercept it, then it hits what is there */
+  function missile(s, a, tx, ty, want, label, stealthy, dmgN, how) {
+    log({k: "launch", side: s, from: [a.x, a.y], at: [tx, ty], unit: a.id, text: SIDE_NAME[s] + " " + a.label + " launches " + label + " at " + sectorOf(tx, ty) + "."});
+    var defenders = st.units.filter(function (q) {
+      var qd = def(q); return q.alive && q.side !== s && qd.sam && q.mode !== "silent" && dist(q.x, q.y, tx, ty) <= samRangeOf(st, q);
+    }).sort(function (p, q) { return p.id < q.id ? -1 : 1; });
+    for (var j = 0; j < defenders.length; j++) {
+      var q = defenders[j], used = intercepts[q.id] || 0; if (used >= def(q).intercepts) continue;
+      intercepts[q.id] = used + 1;
+      var io = odds(st, q, a, "intercept", {salvoStealth: stealthy, mainEffort: ME[q.side]}), ir = roll(io.pct);
+      log({k: "intercept", side: q.side, from: [q.x, q.y], at: [tx, ty], unit: q.id, pct: io.pct, roll: ir.roll, hit: ir.hit,
+        text: SIDE_NAME[q.side] + " " + q.label + " tries to intercept (" + io.pct + "%): " + (ir.hit ? "shot down." : "missed.")});
+      if (ir.hit) return;
+    }
+    var t = pickGround(s, tx, ty, want), b = baseAt(st, tx, ty);
+    if (!t && !(b && b.side !== s)) { log({k: "info", side: s, at: [tx, ty], text: "The missile found nothing it could see at " + sectorOf(tx, ty) + "."}); return; }
+    var so = odds(st, a, t && t.u ? t.u : {x: tx, y: ty, type: "garrison"}, "salvo", {mainEffort: ME[s], jammed: jam[s], target: [tx, ty], from: [a.x, a.y], missile: how === "DF-26" ? "DF-26 missile" : null}), sr = roll(so.pct);
+    log({k: "salvo", side: s, at: [tx, ty], unit: a.id, target: t && t.u ? t.u.id : null, pct: so.pct, roll: sr.roll, hit: sr.hit,
+      text: "Missile hits at " + (t ? thingName(t) : b.name + " runway") + " (" + so.pct + "%): " + (sr.hit ? "hit." : "miss.")});
+    shipping(s, tx, ty);
+    if (sr.hit) { if (t) hitThing(t, dmgN, s, how); else crater(b, s); }
+  }
+  SIDES.forEach(function (s) {
+    Object.keys(O[s].units).forEach(function (id) {
+      var o = O[s].units[id], a = unitById(st, id); if (!o.salvo || !a.alive || !a.salvos) return;
+      var d = def(a);
+      if (dist(a.x, a.y, o.salvo.x, o.salvo.y) > d.salvoRange) { log({k: "info", side: s, text: SIDE_NAME[s] + " " + a.label + " ended out of range of its salvo target."}); return; }
+      var n = Math.min(o.salvo.n, a.salvos);
+      for (var i = 0; i < n; i++) { a.salvos--; missile(s, a, o.salvo.x, o.salvo.y, o.salvo.target, "a " + (s === "usa" ? "JASSM-ER" : "CJ-20") + " salvo", d.salvoStealth, 2, "cruise missile"); }
+    });
+    Object.keys(O[s].units).forEach(function (id) {
+      var o = O[s].units[id], a = unitById(st, id); if (!o.fire || !a.alive) return;
+      a.ready = st.turn + def(a).missile.every;
+      missile(s, a, o.fire.x, o.fire.y, o.fire.target, "a DF-26 missile", false, def(a).missile.dmg, "DF-26");
+    });
+  });
+
+  /* 7. Logistics: fuel, landing, reloads, garrisons, ACE strips, repairs */
+  var garrisonsBefore = st.units.filter(function (g) { return g.type === "garrison"; }), landed = {};
+  var fuelShort = active(st, "fuel").length ? 1 : 0, downed = {};
+  active(st, "tanker").forEach(function (e) { downed[e.unit] = true; });
+  SIDES.forEach(function (s) {
+    var tankers = living(st, s).filter(function (u) { return def(u).refuel && isAir(u); });
+    var left = {}; tankers.forEach(function (t) { left[t.id] = downed[t.id] ? 0 : Math.max(0, def(t).refuel + (has(st, s, "boom") ? 2 : 0) - fuelShort); });
+    var bases = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === s; });
+    function near(u) { return nearField(st, s, u.x, u.y); }
+    var flying = living(st, s).filter(airborne).sort(function (p, q) { return (near(q) - def(q).reach) - (near(p) - def(p).reach) || (p.id < q.id ? -1 : 1); });
+    flying.forEach(function (u) {
+      if (def(u).refuel) return;                       /* tankers checked last, on their own reach */
+      if (near(u) <= def(u).reach) return;
+      var tk = tankers.filter(function (t) { return t.alive && left[t.id] > 0 && dist(t.x, t.y, u.x, u.y) <= 2; })
+        .sort(function (p, q) { return dist(p.x, p.y, u.x, u.y) - dist(q.x, q.y, u.x, u.y) || (p.id < q.id ? -1 : 1); })[0];
+      if (tk) { left[tk.id]--; log({k: "refuel", side: s, from: [tk.x, tk.y], at: [u.x, u.y], quiet: true, text: SIDE_NAME[s] + " " + tk.label + " refuels " + u.label + "."}); return; }
+      log({k: "lost", side: s, at: [u.x, u.y], text: SIDE_NAME[s] + " " + u.label + " ran out of fuel and was lost (no base or strip within " + def(u).reach + " cells, no tanker within 2)."});
+      kill(u, null);
+    });
+    tankers.forEach(function (t) {
+      if (t.alive && airborne(t) && near(t) > def(t).reach) { log({k: "lost", side: s, at: [t.x, t.y], text: SIDE_NAME[s] + " " + t.label + " ran out of fuel and was lost."}); kill(t, null); }
+    });
+    /* munitions storage adds a spare salvo every 2 turns; bombers on the ramp reload */
+    buildings(st, s, "munitions").forEach(function (b) { if (st.turn % 2 === 0 && st.bases[b.place]) { st.bases[b.place].stock++; log({k: "info", side: s, quiet: true, text: st.bases[b.place].name + " munitions storage adds a spare salvo."}); } });
+    living(st, s).forEach(function (u) {
+      var d = def(u); if (!d.salvos || !u.parked) return;
+      var pl = fieldAt(st, s, u.x, u.y);
+      if (has(st, s, "mags") && pl) { u.salvos = d.salvos; return; }
+      var b = baseAt(st, u.x, u.y);
+      if (b) { while (u.salvos < d.salvos && b.stock > 0) { u.salvos++; b.stock--; } }
+      else if (pl === "isl:south" && hasB(st, s, "airstrip", pl) && u.salvos < d.salvos) { u.salvos++; log({k: "info", side: s, quiet: true, text: u.label + " rearms one salvo at Tavu Atoll's fuel depot."}); }
+    });
+    /* maintenance hangars repair parked aircraft */
+    living(st, s).forEach(function (u) {
+      if (!isAir(u) || !u.parked || u.hp >= def(u).hp) return;
+      var pl = fieldAt(st, s, u.x, u.y);
+      if (pl && hasB(st, s, "maint", pl)) { u.hp++; log({k: "info", side: s, quiet: true, text: u.label + " repaired 1 hit point in the maintenance hangar."}); }
+    });
+    /* garrisons: drops are checked against the islands as they stood before anyone landed this
+       turn, so if both sides land on one island in the same turn, both get ashore and it is contested */
+    Object.keys(O[s].units).forEach(function (id) {
+      var o = O[s].units[id], a = unitById(st, id); if (!o.drop || !a.alive) return;
+      var isl = islandAt(a.x, a.y); if (!isl) return;
+      var onIsl = function (side) { return garrisonsBefore.some(function (g) { return g.side === side && g.alive && islandAt(g.x, g.y) === isl; }); };
+      if (onIsl(s) || landed[s + isl.id]) { log({k: "info", side: s, text: SIDE_NAME[s] + " already has a garrison on " + isl.name + "."}); return; }
+      if (onIsl(OTHER[s])) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " couldn't land a garrison: " + SIDE_NAME[OTHER[s]] + " troops are on " + isl.name + "."}); return; }
+      if (st.supply[s] < UNITS.garrison.cost) { log({k: "info", side: s, text: SIDE_NAME[s] + " couldn't pay " + UNITS.garrison.cost + " supply for a garrison."}); return; }
+      st.supply[s] -= UNITS.garrison.cost; landed[s + isl.id] = true;
+      var gn = st.units.filter(function (g) { return g.side === s && g.type === "garrison"; }).length + 1;
+      addUnit(st, s, "garrison", [a.x, a.y], {label: "Garrison " + gn});
+      log({k: "drop", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " lands a garrison on " + isl.name + " (-" + UNITS.garrison.cost + " supply)."});
+    });
+    Object.keys(O[s].units).forEach(function (id) {
+      var o = O[s].units[id], a = unitById(st, id); if (!o.ace || !a.alive) return;
+      var pl = placeAt(st, a.x, a.y), isl = islandAt(a.x, a.y);
+      if (isl ? islandOwner(st, isl) !== s : !isCoast(s, a.x, a.y)) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " couldn't set up an ACE strip: the ground isn't yours."}); return; }
+      if (buildings(st, s, "ace", pl).length || st.supply[s] < BLD.ace.cost) { log({k: "info", side: s, text: SIDE_NAME[s] + " couldn't set up an ACE strip there."}); return; }
+      st.supply[s] -= BLD.ace.cost;
+      var xy = isl ? isl.cells[0] : [a.x, a.y];
+      st.buildings.push({id: "b" + (st.nextId++), side: s, kind: "ace", place: pl, x: xy[0], y: xy[1], alive: true, built: st.turn});
+      if (a.parked === false && fieldAt(st, s, a.x, a.y)) a.parked = true;
+      log({k: "build", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " sets up an ACE strip at " + placeName(st, pl) + " (-" + BLD.ace.cost + " supply)."});
+    });
+    /* runway repairs: paid now, open at the end of the next turn (the same turn with Rapid runway repair) */
+    bases.forEach(function (b) { if (b.runway === "cratered" && b.repair && st.turn >= b.repair) { b.runway = "open"; b.repair = 0; log({k: "repair", side: s, at: [b.x, b.y], text: b.name + " runway repaired."}); } });
+    var rrr = has(st, s, "rrr"), rc = rrr ? 1 : 2;
+    O[s].repair.forEach(function (bid) {
+      var b = st.bases[bid];
+      if (b.runway !== "cratered" || b.repair) return;
+      if (st.supply[s] < rc) { log({k: "info", side: s, text: SIDE_NAME[s] + " couldn't pay " + rc + " supply to repair " + b.name + "."}); return; }
+      st.supply[s] -= rc;
+      if (rrr) { b.runway = "open"; log({k: "repair", side: s, at: [b.x, b.y], text: SIDE_NAME[s] + " repairs " + b.name + " at once (rapid runway repair, -1 supply)."}); }
+      else { b.repair = st.turn + 1; log({k: "repair", side: s, at: [b.x, b.y], text: SIDE_NAME[s] + " starts repairing " + b.name + " (-2 supply, open at the end of next turn)."}); }
+    });
+  });
+
+  /* 8. Islands, points and income */
+  SC.islands.forEach(function (isl) {
+    var on = {};
+    SIDES.forEach(function (s) { on[s] = living(st, s).some(function (g) { return g.type === "garrison" && islandAt(g.x, g.y) === isl; }); });
+    var holder = null;
+    SIDES.forEach(function (s) {
+      var them = OTHER[s];
+      var threatened = living(st, them).some(function (f) {
+        return shootsAir(f) && isl.cells.some(function (c) { return dist(c[0], c[1], f.x, f.y) <= 1; });
+      });
+      if (on[s] && !on[them] && !threatened) holder = s;
+    });
+    st.islands[isl.id].holder = holder;
+    if (holder) { st.vp[holder] += 1; log({k: "vp", side: holder, vp: 1, text: SIDE_NAME[holder] + " holds " + isl.name + ": +1 VP."}); }
+  });
+  SIDES.forEach(function (s) {
+    var them = OTHER[s];
+    Object.keys(st.bases).forEach(function (k) {
+      var b = st.bases[k];
+      if (b.side === them && b.kind === "main" && b.runway === "cratered") { st.vp[s] += 2; log({k: "vp", side: s, vp: 2, text: b.name + " is out of action: " + SIDE_NAME[s] + " +2 VP."}); }
+    });
+  });
+  SIDES.forEach(function (s) {
+    var inc = incomeFor(st, s);
+    st.supply[s] += inc.total;
+    log({k: "income", side: s, quiet: true, text: SIDE_NAME[s] + " income +" + inc.total + " supply (" + inc.parts.join(", ") + ")."});
+  });
+
+  /* 9. Arrivals: bought units, buildings and decoys are ready for the next turn */
+  SIDES.forEach(function (s) {
+    O[s].buy.forEach(function (b) {
+      var info = buyInfo(st, s, b);
+      if (info.kind === "unit") {
+        var base = st.bases[b.at], u = addUnit(st, s, info.k, base);
+        if (isAir(u)) u.parked = true;
+        log({k: "arrive", side: s, at: [base.x, base.y], text: SIDE_NAME[s] + " " + u.label + " arrives at " + base.name + "."});
+      }
+      if (info.kind === "bld") {
+        var xy = placeXY(st, b.at);
+        if (!placeIsOwn(st, s, b.at)) { st.supply[s] += b.cost; log({k: "info", side: s, text: SIDE_NAME[s] + " couldn't build " + info.name + ": " + placeName(st, b.at) + " was lost. Supply refunded."}); return; }
+        st.buildings.push({id: "b" + (st.nextId++), side: s, kind: info.k, place: b.at, x: xy[0], y: xy[1], alive: true, built: st.turn});
+        log({k: "build", side: s, at: xy, text: SIDE_NAME[s] + " builds " + info.name + " at " + placeName(st, b.at) + "."});
+      }
+      if (info.kind === "item" && info.k === "resupply") {
+        living(st, s).forEach(function (u) { if (def(u).salvos) u.salvos = def(u).salvos; });
+        log({k: "info", side: s, text: SIDE_NAME[s] + " munitions resupply: every bomber is full of salvos."});
+      }
+      if (info.kind === "item" && info.k === "surge") { var su = unitById(st, b.unit); if (su && su.alive) su.rest = st.turn + 1; }
+    });
+    O[s].decoys.forEach(function (dc) {
+      var n = st.units.filter(function (q) { return q.side === s && (q.type === dc.looks || (q.type === "decoy" && q.looks === dc.looks)); }).length + 1;
+      var u = addUnit(st, s, "decoy", dc.at, {looks: dc.looks, fake: UNITS[dc.looks].short + " " + n});
+      if (UNITS[dc.looks].sam) u.mode = "active";
+      log({k: "build", side: s, at: dc.at, quiet: true, text: SIDE_NAME[s] + " places a decoy that looks like a " + UNITS[dc.looks].short + " at " + sectorOf(dc.at[0], dc.at[1]) + "."});
+    });
+  });
+
+  /* 10. Remember what each side saw; next turn or the end */
+  SIDES.forEach(function (s) { remember(st, s, vis[s]); });
+  st.history.push({turn: st.turn, orders: O, errors: errors, events: ev});
+  if (st.turn >= st.turns) {
+    finish(st, log);
+  } else {
+    st.turn++;
+    SIDES.forEach(function (s) {
+      var dg = st.upgrades[s].doing;
+      if (dg && dg.ready <= st.turn) { st.upgrades[s].done[dg.k] = true; st.upgrades[s].doing = null;
+        log({k: "upgrade", side: s, text: SIDE_NAME[s] + " upgrade ready: " + UPG[dg.k].name + "."}); }
+    });
+    refreshEffects(st);
+    /* about one inject every other turn: a 65% chance two turns after the last one, certain after three */
+    var since = st.turn - (st.lastInject || 0), ir = rngFor(st.seed, "inject-roll:" + st.turn)();
+    if (since >= 3 || (since === 2 && ir < 0.65)) drawInject(st, log);
+  }
+  return {state: st, events: ev, errors: errors};
+}
+function finish(st, log) {
+  SC.islands.forEach(function (isl) {
+    var h = st.islands[isl.id].holder;
+    if (h) { st.vp[h] += 5; log({k: "vp", side: h, vp: 5, text: SIDE_NAME[h] + " holds " + isl.name + " at the end: +5 VP."}); }
+  });
+  st.over = true;
+  st.winner = st.vp.usa === st.vp.china ? "draw" : (st.vp.usa > st.vp.china ? "usa" : "china");
+  log({k: "end", text: "Game over: " + (st.winner === "draw" ? "a draw" : SIDE_NAME[st.winner] + " wins") + ", " + st.vp.usa + " to " + st.vp.china + "."});
+}
+/* The White Cell may end a match early (the LLAB is out of time); it is scored as if this were the last turn. */
+function endNow(prev) {
+  var st = clone(prev), ev = [];
+  if (st.over) return {state: st, events: ev};
+  finish(st, function (e) { e.turn = st.turn; ev.push(e); });
+  st.history.push({turn: st.turn, ended: true, orders: {}, events: ev});
+  return {state: st, events: ev};
+}
+
+/* ---------- injects ---------- */
+function refreshEffects(st) {
+  st.effects = (st.effects || []).filter(function (e) { return e.to >= st.turn; });
+  st.shipping = [];
+  active(st, "shipping").forEach(function (e) { st.shipping = st.shipping.concat(e.cells); });
+}
+/* Draw the next card for the current turn. Seeded, so the same game always draws the same injects. */
+function drawInject(st, log) {
+  if (!st.deck || !st.deck.length) st.deck = shuffled(INJ.map(function (c) { return c.k; }), rngFor(st.seed, "deck" + st.injects.length));
+  var k = st.deck.shift(), card = INJ.filter(function (c) { return c.k === k; })[0];
+  var rnd = rngFor(st.seed, "inject:" + st.turn + ":" + st.injects.length), T = st.turn;
+  function pick(list) { return list[Math.floor(rnd() * list.length)]; }
+  var side = pick(SIDES), text = "", to = "both", e = null;
+  var mid = ["B1", "B2", "B3", "C1", "C2", "C3"];
+  if (k === "typhoon") { var cx = 5 + Math.floor(rnd() * 6), cy = 1 + Math.floor(rnd() * 10); e = {k: "typhoon", area: [cx - 1, cy - 1], from: T, to: T};
+    side = null; text = "A typhoon closes the 3 x 3 cells around " + sectorOf(cx, cy) + " (" + cx + ", " + cy + ") to aircraft this turn."; }
+  if (k === "crater") {
+    var open = Object.keys(st.bases).map(function (q) { return st.bases[q]; }).filter(function (b) { return b.kind === "forward" && b.runway === "open"; });
+    var cb = open.length ? pick(open) : null;
+    if (cb) { cb.runway = "cratered"; cb.repair = 0; side = cb.side; text = cb.name + " has a cratered runway (an accident on the field). Nothing launches there until A4/A7 repairs it."; }
+    else { side = null; text = "A runway accident is reported, but every forward runway is already closed."; }
+  }
+  if (k === "tanker") {
+    var tk = living(st, side).filter(function (u) { return def(u).refuel; });
+    if (tk.length) { var t = pick(tk); e = {k: "tanker", side: side, unit: t.id, from: T, to: T}; text = SIDE_NAME[side] + " " + t.label + " is grounded for maintenance this turn: it can't move or refuel anyone."; }
+    else text = SIDE_NAME[side] + " has no tanker left to ground.";
+  }
+  if (k === "gps") { var g = pick(mid); e = {k: "gps", sector: g, from: T, to: T}; side = null; text = "GPS jamming in sector " + g + ": every strike and missile there is at -1 this turn."; }
+  if (k === "comms") { e = {k: "comms", side: side, from: T, to: T};
+    text = side === "usa" ? "A cyber attack hits US communications, but mission command keeps the US team chat up this turn." : SIDE_NAME[side] + " team chat is down this turn (cyber attack on comms). Only the JFACC can post."; }
+  if (k === "windfall") { var ax = 3 + Math.floor(rnd() * 7), ay = Math.floor(rnd() * 9); e = {k: "windfall", side: side, area: [ax, ay], from: T, to: T}; to = side;
+    text = "Intel windfall: " + SIDE_NAME[side] + " sees every enemy unit from " + sectorOf(ax, ay) + " to " + sectorOf(ax + 3, ay + 3) + " this turn."; }
+  if (k === "defector") { to = side; text = defectorText(st, side, pick(["A2", "A3", "DIRMOBFOR", "A4/A7", "A6"])); }
+  if (k === "roe-home") { st.roe.homeStrikes = true; side = null; text = "ROE change: strikes on enemy home bases are now allowed, for the rest of the game."; }
+  if (k === "roe-sector") { var ns = pick(mid); e = {k: "nostrike", sector: ns, from: T, to: T + 1}; side = null; text = "ROE change: no strikes or missiles into sector " + ns + " this turn and next."; }
+  if (k === "shipping") { var row = pick([3, 4, 7, 8]), cells = []; for (var x = 4; x <= 11; x++) cells.push([x, row]);
+    e = {k: "shipping", cells: cells, from: T, to: T + 2}; side = null; text = "Civilian shipping: a lane along row " + row + " (" + sectorOf(4, row) + " to " + sectorOf(11, row) + ") is marked for 3 turns. A strike or missile there costs 5 points."; }
+  if (k === "reinforce") {
+    if (rnd() < 0.5) { st.supply[side] += 5; text = "Reinforcements: " + SIDE_NAME[side] + " gets 5 supply."; }
+    else { var main = Object.keys(st.bases).map(function (q) { return st.bases[q]; }).filter(function (b) { return b.side === side && b.kind === "main"; })[0];
+      var dr = addUnit(st, side, side === "usa" ? "rq4" : "wz7", main); dr.parked = true; text = "Reinforcements: " + SIDE_NAME[side] + " gets a free " + dr.label + " at " + main.name + "."; }
+  }
+  if (k === "satout") { e = {k: "satout", side: side, from: T, to: T + 1}; text = SIDE_NAME[side] + " loses its satellite pass this turn and next (satellite outage)."; }
+  if (k === "fuel") { e = {k: "fuel", from: T, to: T}; side = null; text = "Fuel shortage: each tanker refuels one fewer aircraft this turn."; }
+  if (e) st.effects.push(e);
+  refreshEffects(st);
+  var rec = {turn: T, k: k, name: card.name, side: side, to: to, text: text};
+  st.injects.push(rec); st.lastInject = T;
+  log({k: "inject", side: side, to: to, inject: k, name: card.name, text: "Inject for turn " + T + ", " + card.name + ": " + text});
+  return rec;
+}
+function defectorText(st, side, seat) {
+  var them = OTHER[side], h = st.history[st.history.length - 1], name = seat;
+  SEATS.forEach(function (s) { if (s.id === seat) name = s.name; });
+  if (!h || !h.orders) return "A defector from " + SIDE_NAME[them] + "'s " + name + " seat has nothing to report yet.";
+  var o = h.orders[them] || {}, bits = [];
+  Object.keys(o.units || {}).forEach(function (id) {
+    var u = unitById(st, id), c = o.units[id]; if (!u || UNITS[u.type].seat !== seat) return;
+    var b = [];
+    if (c.to) b.push("to " + sectorOf(c.to[0], c.to[1])); if (c.escort) b.push("escorting");
+    if (c.strike) b.push("strike at " + sectorOf(c.strike.x, c.strike.y)); if (c.salvo) b.push("salvo at " + sectorOf(c.salvo.x, c.salvo.y));
+    if (c.fire) b.push("DF-26 at " + sectorOf(c.fire.x, c.fire.y)); if (c.drop) b.push("garrison drop"); if (c.ace) b.push("ACE strip"); if (c.mode) b.push(c.mode);
+    if (b.length) bits.push(u.label + " " + b.join(", "));
+  });
+  if (seat === "A4/A7") { (o.buy || []).forEach(function (b) { var i = buyInfo(st, them, b); if (i) bits.push("bought " + i.name); });
+    Object.keys(o.posture || {}).forEach(function (bid) { bits.push(st.bases[bid].name + " " + o.posture[bid]); }); }
+  if (seat === "A6") { if (o.cyber) bits.push("cyber " + o.cyber.mode + (o.cyber.sector ? " " + o.cyber.sector : "")); if (o.sat) bits.push("satellite photo at " + sectorOf(o.sat[0], o.sat[1]));
+    if ((o.decoys || []).length) bits.push(o.decoys.length + " decoy" + (o.decoys.length > 1 ? "s" : "") + " placed"); }
+  return "A defector from " + SIDE_NAME[them] + "'s " + name + " seat reports their turn " + h.turn + " orders: " + (bits.length ? bits.join("; ") : "nothing ordered that turn") + ".";
+}
+/* The White Cell releases the next card now, for the current turn. It can't choose which card. */
+function releaseInject(prev) {
+  var st = clone(prev), ev = [];
+  if (st.over) return {state: st, events: ev};
+  drawInject(st, function (e) { e.turn = st.turn; ev.push(e); });
+  return {state: st, events: ev};
+}
+
+/* ---------- one side's picture of the game (all a seat is ever sent from week 2 on) ---------- */
+function view(st, side) {
+  var vis = visibility(st, side, null), them = OTHER[side];
+  return {
+    turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, side: side,
+    supply: st.supply[side], vp: clone(st.vp), roe: clone(st.roe), shipping: clone(st.shipping),
+    satTurn: satTurn(st, side), income: incomeFor(st, side),
+    upgrades: clone(st.upgrades[side]),
+    units: living(st, side).map(clone),
+    enemies: living(st, them).filter(function (u) { return vis.units[u.id]; })
+      .map(function (u) { var dc = u.type === "decoy" && !exposed(st, side, u);
+        return {id: u.id, type: shownType(st, side, u), side: u.side, label: shownLabel(st, side, u), x: u.x, y: u.y, hp: dc ? UNITS[u.looks].hp : u.hp,
+          parked: !!u.parked || (dc && UNITS[u.looks].kind === "air"), mode: u.mode}; }),
+    ghosts: Object.keys(st.known[side]).filter(function (id) { return !vis.units[id]; })
+      .map(function (id) { var g = st.known[side][id]; return {id: id, type: g.type, label: g.label, x: g.x, y: g.y, turn: g.turn}; }),
+    cells: vis.cells,
+    bases: Object.keys(st.bases).map(function (k) {
+      var b = st.bases[k], seen = b.side === side || vis.cells[key(b.x, b.y)];
+      return {id: b.id, side: b.side, kind: b.kind, name: b.name, x: b.x, y: b.y, posture: b.side === side ? b.posture : null,
+        runway: seen ? b.runway : "unknown", stock: b.side === side ? b.stock : null, repair: b.side === side ? b.repair : 0};
+    }),
+    buildings: (st.buildings || []).filter(function (b) { return b.alive && (b.side === side || vis.cells[key(b.x, b.y)]); }).map(clone),
+    effects: (st.effects || []).filter(function (e) { return !(e.k === "windfall" && e.side !== side); }).map(clone),
+    injects: (st.injects || []).filter(function (i) { return i.to === "both" || i.to === side; }).map(clone),
+    islands: clone(st.islands)
+  };
+}
+
+/* Where an aircraft would end its turn, against its reach: {near, reach, ok}. Tankers aren't counted. */
+function fuelCheck(st, u, at) {
+  var d = def(u); if (!isAir(u) || !d.reach) return null;
+  if (fieldAt(st, u.side, at[0], at[1])) return {near: 0, reach: d.reach, ok: true, landing: true};
+  var near = nearField(st, u.side, at[0], at[1]);
+  return {near: near, reach: d.reach, ok: near <= d.reach};
+}
+
+/* ---------- seats (week 2): who may order what ---------- */
+/* The six seats, the same titles on both sides (Captain Russell, 12 Dec 2026). */
+var SEATS = [
+  {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["mainEffort", "approve"]},
+  {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: []},
+  {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: []},
+  {id: "DIRMOBFOR", name: "DIRMOBFOR", long: "Director of Mobility Forces", team: []},
+  {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["posture", "repair", "buy"]},
+  {id: "A6", name: "A6 / Cyber and Space", long: "Communications, cyber and space", team: ["cyber", "sat", "decoys"]}
+];
+function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
+/* A seat orders the units of its own seat; garrisons, satellites, cyber teams and decoys take no unit orders. */
+function seatOrders(seat, u) { var d = UNITS[u.type]; return d && d.seat === seat && d.kind !== "space" && d.kind !== "cyber" && d.kind !== "decoy" && u.type !== "garrison"; }
+function seatTeam(seat) { for (var i = 0; i < SEATS.length; i++) if (SEATS[i].id === seat) return SEATS[i].team; return []; }
+
+/* Which of a turn's events a side would know about: its own actions, anything done to its units or
+   bases, cyber effects (jamming is noticed), and the end of the game. */
+function eventsFor(st, events, side) {
+  return events.filter(function (e) {
+    if (e.k === "inject") return !e.to || e.to === "both" || e.to === side;
+    if (e.k === "end" || e.k === "cyber") return true;
+    if (e.side === side) return true;
+    if (e.target) { var t = unitById(st, e.target); if (t && t.side === side) return true; }
+    if (e.k === "crater" && e.at) { var b = baseAt(st, e.at[0], e.at[1]); if (b && b.side === side) return true; }
+    if (e.k === "kill" && e.unit) { var u = unitById(st, e.unit); if (u && u.side === side) return true; }
+    if (e.k === "intercept" || e.k === "salvo") { return e.at && visibility(st, side, null).cells[key(e.at[0], e.at[1])]; }
+    return false;
+  });
+}
+
+/* A stand-in game state built from one side's view, so a seat's screen can check moves and orders
+   with the same rules as the host (the host checks everything again when the turn resolves). */
+function stateFromView(v) {
+  var bases = {};
+  v.bases.forEach(function (b) { bases[b.id] = {id: b.id, side: b.side, kind: b.kind, name: b.name, x: b.x, y: b.y,
+    runway: b.runway === "unknown" ? "open" : b.runway, posture: b.posture || "ready", stock: b.stock || 0, repair: b.repair || 0}; });
+  var ups = {usa: {done: {}, doing: null}, china: {done: {}, doing: null}}; ups[v.side] = clone(v.upgrades || ups[v.side]);
+  return {turn: v.turn, turns: v.turns, over: v.over, roe: v.roe, shipping: v.shipping, bases: bases, islands: v.islands,
+    units: v.units.concat(v.enemies.map(function (e) { var c = clone(e); c.alive = true; return c; })),
+    upgrades: ups, buildings: clone(v.buildings || []), effects: clone(v.effects || []), injects: clone(v.injects || []),
+    supply: {usa: v.side === "usa" ? v.supply : 0, china: v.side === "china" ? v.supply : 0}, vp: v.vp, known: {usa: {}, china: {}}};
+}
+
+var Engine = {
+  SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
+  newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
+  odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
+  dist: dist, sectorOf: sectorOf, sectors: sectors, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
+  fuelCheck: fuelCheck, SEATS: SEATS, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
+  /* week 3 */
+  APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
+  unitCost: unitCost, upgCost: upgCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
+  placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, fieldAt: fieldAt, islandOwner: islandOwner, isCoast: isCoast,
+  closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings,
+  releaseInject: releaseInject, endNow: endNow, isAir: isAir,
+  /* week 5: ground types */
+  TILES: SF.TILES, tileAt: tileAt, cityAt: cityAt, landingOk: landingOk
+};
+root.SFEngine = Engine;
+if (typeof module !== "undefined" && module.exports) module.exports = Engine;
+})(typeof window !== "undefined" ? window : globalThis);

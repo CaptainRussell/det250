@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 224 224">
+  <!-- Storm Front card art (12 Dec 2026): the game map itself, a sea grid with the three contested
+       islands, a US jet (blue) from the east and a Chinese jet (orange) from the west. -->
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16325c"/><stop offset="1" stop-color="#0b1a33"/></linearGradient>
+    <clipPath id="tile"><rect width="224" height="224" rx="56"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="224" height="224" fill="url(#sea)"/>
+    <g stroke="#3a5a8c" stroke-width="2" opacity=".55">
+      <path d="M0 56H224M0 112H224M0 168H224M56 0V224M112 0V224M168 0V224"/>
+    </g>
+    <rect x="0" y="0" width="28" height="224" fill="#3d5a3f"/>
+    <rect x="196" y="0" width="28" height="224" fill="#3d5a3f"/>
+    <g fill="#6b8f5e" stroke="#9cc28a" stroke-width="3">
+      <rect x="94" y="30" width="36" height="22" rx="8"/>
+      <rect x="90" y="96" width="44" height="34" rx="10"/>
+      <rect x="94" y="172" width="36" height="22" rx="8"/>
+    </g>
+    <path d="M150 140 L124 118" stroke="#f1be48" stroke-width="5" stroke-dasharray="9 7" stroke-linecap="round" fill="none"/>
+    <path d="M74 84 L98 104" stroke="#f1be48" stroke-width="5" stroke-dasharray="9 7" stroke-linecap="round" fill="none"/>
+    <!-- US jet, nose west -->
+    <g transform="translate(168 150) rotate(-140)">
+      <path d="M0 -26 L7 -8 L24 6 L24 12 L7 6 L5 16 L12 22 L12 26 L0 22 L-12 26 L-12 22 L-5 16 L-7 6 L-24 12 L-24 6 L-7 -8 Z" fill="#3b82f6" stroke="#dbeafe" stroke-width="2.5"/>
+    </g>
+    <!-- China jet, nose east -->
+    <g transform="translate(56 70) rotate(130)">
+      <path d="M0 -26 L7 -8 L24 6 L24 12 L7 6 L5 16 L12 22 L12 26 L0 22 L-12 26 L-12 22 L-5 16 L-7 6 L-24 12 L-24 6 L-7 -8 Z" fill="#f97316" stroke="#ffedd5" stroke-width="2.5"/>
+    </g>
+  </g>
+</svg>
