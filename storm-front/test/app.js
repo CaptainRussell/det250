@@ -55,7 +55,7 @@ var ui = SFUI.make({
 
 function headHtml(sd) {
   return '<div class="phrow"><h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + (S.planView ? " plan" : " orders, turn " + S.game.turn) + '</h2><div class="seg sm">' +
-    [["orders", "Orders"], ["plan", "Plan"]].map(function (q) { return '<button type="button" data-act="planview" data-val="' + q[0] + '" aria-pressed="' + (q[0] === "plan" ? !!S.planView : !S.planView) + '">' + q[1] + "</button>"; }).join("") + "</div></div>" +
+    [["orders", "Orders"], ["plan", "Plan"]].map(function (q) { return '<button type="button" data-act="planview" data-val="' + q[0] + '" aria-pressed="' + (q[0] === "plan" ? !!S.planView : !S.planView) + '">' + q[1] + "</button>"; }).join("") + "</div>" + SFGuide.button([], sd, "Guide") + "</div>" +
     (S.planView && phase() !== "plan" ? '<p class="note">The plans lock once turn 1 resolves. Decision points show on the Orders side.</p>' : "");
 }
 var PL = SFPlan.screen({
