@@ -16,12 +16,12 @@ var REFS = {
     ideas: ["Mission command: the commander gives clear intent and the trust to act on it, so Airmen can keep going when plans change or communications fail.",
       "Centralized command, distributed control and decentralized execution: one airman commander sets priorities, and the people closest to the action decide how.",
       "Air and space power is flexible: the same aircraft can be shifted between missions as the commander's priorities change."],
-    game: "The JFACC's main effort and intent. The US Mission command trait lets uncommitted orders still go through, and team chat can go down: the staff that shares intent before turn 1 copes best."},
+    game: "The JFACC's main effort and intent. The US Mission command trait lets uncommitted orders still go through, and a comms inject can cut the main effort for a turn: the staff that shares intent before turn 1 copes best."},
   "jp5-0": {num: "JP 5-0", title: "Joint Planning", site: JOINT, seats: ["JFACC", "A2", "A3", "DIRMOBFOR", "A4/A7", "A6"],
     ideas: ["The joint planning process runs from planning initiation and mission analysis through COA development, COA analysis and wargaming, COA comparison and approval, to the plan or order.",
       "A good course of action is adequate, feasible, acceptable, distinguishable from the others and complete.",
       "Decision points tie a planned decision to something the staff can see happen, so the commander decides on time."],
-    game: "The planning screens: the intel estimate, two COAs drawn on the map, the JFACC's pick, the five-paragraph OPORD and up to three decision points the game checks for you."},
+    game: "Planning time: the A2's intel estimate, then the staff briefs three COAs to the JFACC, who picks one after the team talks it over. The COA gives a small edge for the whole match."},
   "jp3-30": {num: "JP 3-30", title: "Joint Air Operations", site: JOINT, seats: ["JFACC", "A3", "DIRMOBFOR"],
     ideas: ["The JFACC plans, coordinates, allocates and tasks joint air operations for the joint force commander, through an air operations center.",
       "Air tasking runs on a cycle: objectives and guidance, target development, weaponeering and allocation, the air tasking order, execution, and assessment.",
@@ -67,12 +67,12 @@ var REFS = {
 /* ---------- seat guides ---------- */
 var GUIDE = {
   "JFACC": {job: "Command the air campaign. You set the main effort, approve big buys, and commit your side's orders each turn.",
-    turn: ["Read the turn log with the staff: what changed, what did we lose, what did A2 see?", "Pick the main effort sector (+1 to your units' odds there).", "Approve buys over 6 supply.", "Check every seat is Done, look over the plan on the map, then commit or send it back with a note."],
-    watch: ["Decision points you wrote in the OPORD: the game flags them when they fire.", "The score: island points every turn, and +5 per island at the end.", "Cities and shipping lanes: firing into them costs points."],
+    turn: ["Read the turn log with the staff: what changed, what did we lose, what did A2 see?", "Pick the main effort: one area to boost this turn (air superiority, strike, intelligence, logistics or force protection).", "Approve buys over 6 supply.", "Check every seat is Done, look over the plan on the map, then commit or send it back with a note."],
+    watch: ["Your COA: play to it, since its edge holds all match.", "The score: island points every turn, and +5 per island at the end.", "Cities and shipping lanes: firing into them costs points."],
     talk: "Everyone, but mostly A2 (what's out there) and A3 (what we can hit).",
-    tips: ["Give intent before turn 1, so the staff can keep working when chat goes down.", "A plan with no main effort spreads the force thin."]},
+    tips: ["Give intent before turn 1, so the staff keeps working when comms go down.", "A plan with no main effort spreads the force thin."]},
   "A2": {job: "Find the enemy and tell the JFACC what they are likely to do. You fly the drones and the early warning jet.",
-    turn: ["Move the drones and early warning jet to cover the main effort and the islands.", "Report what you saw to the staff, with the turn it was seen.", "Write the most likely and most dangerous enemy COA in planning, and update them when the picture changes."],
+    turn: ["Move the drones and early warning jet to cover the islands and where the fight will be.", "Report what you saw to the staff, with the turn it was seen.", "Write the most likely and most dangerous enemy COA in planning, and update them when the picture changes."],
     watch: ["Last seen markers age: a T2 marker on turn 5 is old news.", "Decoys look real until a unit is next to them or you buy Pattern analysis.", "Jungle hides ground units; shallows hide low aircraft 1 cell closer."],
     talk: "JFACC and A3 every turn; A6 for satellite photos.",
     tips: ["Park the early warning jet behind your fighters, not in front of them.", "High ground gives a ground sensor 1 more cell of sight."]},
@@ -93,7 +93,7 @@ var GUIDE = {
     tips: ["Income first: depots and held islands pay every turn after.", "A cratered main runway grounds every parked aircraft there."]},
   "A6": {job: "Fight in cyberspace and space: the cyber team, the recon satellite and decoys.",
     turn: ["Give the cyber team its task: jam a sector, shield your networks, or try to blind the enemy satellite.", "On pass turns, aim the satellite's 4 x 4 photo where A2 needs it.", "Place decoys on your own land to draw fire and confuse their A2."],
-    watch: ["Your satellite passes every other turn; so does theirs (your intel report says when).", "A satellite photo still sees ground units in jungle.", "Jamming the main effort sector cuts their odds there."],
+    watch: ["Your satellite passes every other turn; so does theirs (your intel report says when).", "A satellite photo still sees ground units in jungle.", "Jamming the sector where they strike cuts their odds there."],
     talk: "A2 for where to look, JFACC for where to jam, A3 for what to protect.",
     tips: ["Blind their satellite on their pass turn, not yours.", "Three decoys in a row look like a real buildup."]}
 };
@@ -229,7 +229,8 @@ function packetHtml(side) {
     "<li>+1 point each turn for each island you hold (your garrison on it, none of theirs, and no enemy fighter next to it).</li><li>+5 points for each island you hold at the end.</li><li>Points for kills: half the unit's cost.</li><li>+2 points each turn the enemy Main Base runway is cratered.</li>" +
     "<li>-5 points for a strike or missile in a marked civilian shipping lane; -2 points for one aimed into a city.</li></ul>" +
     "<h4>Rules of engagement</h4><p>Enemy home bases are off limits at the start. Only a random inject from higher headquarters can change that. The White Cell runs the clock and answers rules questions; it never changes an outcome.</p>" +
-    "<h4>Before the match</h4><ol><li>Know your seat: read your page in section 5.</li><li>Try your seat in practice mode (Storm HQ, Storm Front, Practice a seat).</li><li>Planning time comes first: intel estimate, two COAs, the JFACC's pick, the OPORD and up to three decision points.</li></ol></section>";
+    "<h4>Before the match</h4><ol><li>Know your seat: read your page in section 5.</li><li>Try your seat in practice mode (Storm HQ, Storm Front, Practice a seat).</li><li>Planning time comes first: the A2's intel estimate, then the COA brief. Talk over the three COAs below; the JFACC picks one.</li></ol>" +
+    "<h4>Mission objective</h4><p>" + esc(root.SFPlan && root.SFPlan.MISSION ? root.SFPlan.MISSION[side] : "") + "</p><h4>Your three courses of action</h4><table class=\"gtable\"><tbody>" + E.COAS[side].map(function (c, i) { return "<tr><td><b>COA " + (i + 1) + ": " + esc(c.name) + "</b><br>" + esc(c.tactic) + "</td><td><b>In the game:</b> " + esc(c.effect) + "<br><b>Risk:</b> " + esc(c.risk) + "</td></tr>"; }).join("") + "</tbody></table></section>";
   h += E.SEATS.map(function (s) { return '<section class="ppage">' + guideHtml(s.id, side) + "</section>"; }).join("");
   h += '<section class="ppage"><h3>6. Reference: doctrine excerpts</h3>' + refHtml(Object.keys(REFS)) + "</section>";
   return h;

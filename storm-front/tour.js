@@ -15,7 +15,10 @@ var N = CN ? {side: "China", f22: "J-20", c17: "Y-20", base: "China Main Base", 
 function S() { return P.state(); }
 function sel() { var s = S(); return s && P.ui.sel ? E.unitById(s.game, P.ui.sel) : null; }
 function ordOf(type) { var s = S(); if (!s) return null; var u = s.game.units.filter(function (q) { return q.side === SD && q.type === T[type]; }); for (var i = 0; i < u.length; i++) { var o = s.orders.units[u[i].id]; if (o) return o; } return null; }
-function rowOf(type) { var s = S(); var u = s && s.game.units.filter(function (q) { return q.side === SD && q.type === T[type] && q.alive; })[0]; return u ? '.urow[data-sel="' + u.id + '"]' : null; }
+function rowOf(type) { var s = S(); var u = s && s.game.units.filter(function (q) { return q.side === SD && q.type === T[type] && q.alive; })[0]; return u ? '[data-sel="' + u.id + '"]' : null; }
+/* Mouse or touch: the steps say right click on a desktop and tap on a phone or tablet. */
+var TOUCH = matchMedia("(hover: none)").matches;
+function rc(mouse, touch) { return TOUCH ? touch : mouse; }
 function cell(x, y) { return '.cell[data-x="' + x + '"][data-y="' + y + '"]'; }
 function li(a) { return "<ul>" + a.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>"; }
 
@@ -25,27 +28,27 @@ var STEPS = [
   {t: "How you win", hl: function () { return ["#score", ".itag"]; },
     h: "<p>After 10 turns the side with more <b>victory points (VP)</b> wins.</p>" + li(["Each turn you hold an island: <b>+1 VP</b>. Holding it at the end: <b>+5 VP</b>.", "Destroying an enemy unit: half its cost in VP.", "Knocking out the enemy main base runway: +2 VP a turn."]) + "<p>The three islands are Banoka Island, Port Selang and Tavu Atoll.</p>"},
   {t: "Reading the map", hl: function () { return ["#map"]; },
-    h: li([N.mine, "<b>Dark cells</b> are fog: your side can't see them. Your aircraft, drones, radar planes and satellite clear it.", "A <b>dashed chip</b> is where an enemy was last seen, with the turn.", "Letters and numbers (A1 to D3) are sectors, used for jamming and main effort.", "Ground matters: jungle hides units and blocks landing, high ground sees farther, cities cost VP to strike. The legend under the map has them all."])},
-  {t: "Pick a unit", act: "Tap <b>" + N.f22 + " 1</b> in the Your side's units list, or tap " + N.base + " on the map until the " + N.f22 + " is picked.",
+    h: li([N.mine, "<b>Dark cells</b> are fog: your side can't see them. Your aircraft, drones, radar planes and satellite clear it.", "A <b>dashed chip</b> is where an enemy was last seen, with the turn.", "Letters and numbers (A1 to D3) are sectors, used for jamming.", "Ground matters: jungle hides units and blocks landing, high ground sees farther, cities cost VP to strike. <b>Map key</b> at the top lists them all."])},
+  {t: "Pick a unit", act: rc("<b>Left click</b> the <b>" + N.f22 + "</b> under <b>This turn</b>, or left click " + N.base + " on the map and <b>Select</b> the " + N.f22 + " in the list.", "Tap the <b>" + N.f22 + "</b> under <b>This turn</b>, or tap " + N.base + " on the map and <b>Select</b> the " + N.f22 + " in the list."),
     hl: function () { return [rowOf("f22"), cell(N.baseCell[0], N.baseCell[1])]; }, done: function () { var u = sel(); return !!(u && u.type === T.f22); },
-    h: "<p>Every unit belongs to one seat. The " + N.f22 + " is an <b>A3 / Combat Ops</b> fighter.</p>"},
-  {t: "The unit card", hl: function () { return [".ucard"]; },
-    h: "<p>The card shows what this unit can do: move, sight, stealth, air-to-air and how many hits it can take. Every choice you make for it lives here.</p><p>Odds are shown <b>before</b> you commit, so a staff can weigh a risky shot.</p>"},
-  {t: "Move it", act: "Tap a cell with a <b>white dot</b> to send the " + N.f22 + " there.",
+    h: "<p>Every unit belongs to one seat. The " + N.f22 + " is an <b>A3 / Combat Ops</b> fighter.</p><p><b>This turn</b> lists every unit still without orders. <kbd>N</kbd> jumps to the next one. A cell with several units opens a list to pick from.</p>"},
+  {t: "The command bar", hl: function () { return ["#sel", "#cmd"]; },
+    h: "<p>Along the bottom: <b>what you picked</b> (picture, hits left, move, sight, stealth), then its <b>Orders</b>. <b>Build</b> is the supply menu and <b>Units</b> lists your whole force.</p><p>Odds are shown <b>before</b> you commit, so a staff can weigh a risky shot.</p>"},
+  {t: "Move it", act: rc("<b>Right click</b> a cell with a <b>white dot</b> to send the " + N.f22 + " there.", "Tap a cell with a <b>white dot</b> to send the " + N.f22 + " there."),
     hl: function () { return [".cell.reach"]; }, done: function () { var o = ordOf("f22"); return !!(o && o.to); },
-    h: "<p>White dots mark where the unit can reach this turn. A gold arrow shows the plan.</p><p><b>Can't:</b> a cell with no dot is out of reach. Aircraft also need fuel: if it ends too far from a base, ACE strip or tanker, the card warns you and it may be lost.</p>"},
-  {t: "Take an island", act: "Pick <b>" + N.c17 + " 1</b>, move it onto <b>" + N.isle + "</b> (" + N.where + "), then tick <b>Land a garrison here</b>.",
+    h: "<p>Like other strategy games: <b>left click selects, right click gives the order</b>. White dots mark where the unit can reach this turn; the cursor tip says what a right click will do. A gold arrow shows the plan.</p><p><b>Can't:</b> a cell with no dot is out of reach. Aircraft also need fuel: if it ends too far from a base, ACE strip or tanker, the Orders tab warns you and it may be lost. <kbd>H</kbd> holds, <kbd>Esc</kbd> cancels.</p>"},
+  {t: "Take an island", act: rc("Pick the <b>" + N.c17 + "</b>, then <b>right click</b> <b>" + N.isle + "</b> (" + N.where + "). Its garrison lands by itself.", "Pick the <b>" + N.c17 + "</b>, then tap <b>" + N.isle + "</b> (" + N.where + "). Its garrison lands by itself."),
     hl: function () { var o = ordOf("c17"); return o && o.to ? ["[data-act=drop]"] : [rowOf("c17")].concat(N.isleCells.map(function (c) { return cell(c[0], c[1]); })); },
     done: function () { var o = ordOf("c17"); return !!(o && o.drop); },
-    h: "<p>Islands score only when a <b>garrison</b> holds them. The airlifter (<b>DIRMOBFOR</b>) carries it for 2 supply.</p><p><b>Can't:</b> land in jungle, or on an island the enemy already holds. Two sides landing the same turn both get ashore and it's contested.</p>"},
+    h: "<p>Islands score only when a <b>garrison</b> holds them. The airlifter (<b>DIRMOBFOR</b>) carries it for 2 supply. Moving it onto an open island ticks <b>Land a garrison</b> in its Orders.</p><p><b>Can't:</b> land in jungle, or on an island the enemy already holds. Two sides landing the same turn both get ashore and it's contested.</p>"},
   {t: "Fighting", hl: function () { return [rowOf("f35"), rowOf("b2"), rowOf("patriot")]; },
-    h: li(["<b>Air-to-air</b> is automatic: fighters fire at enemy aircraft in range when the turn resolves.", "<b>Strike</b> (multirole jets) and <b>Salvo</b> (bombers): tap the button, then a gold cell. You can only target what you can see.", "<b>SAMs</b> (A4/A7) are Active to shoot, or Silent to hide from enemy eyes.", "Every shot is a roll against the odds shown on the card. Stealth, sensors, jamming and the main effort change them."]) + "<p><b>Can't:</b> strike enemy home bases unless a random ROE inject allows it, or fire into the no-strike sector an inject names.</p>"},
-  {t: "The JFACC's main effort", act: "In <b>Team orders</b>, pick a sector for <b>Main effort</b>.",
-    hl: function () { return ["select[data-act=me]"]; }, done: function () { var s = S(); return !!(s && s.orders.mainEffort); },
-    h: "<p>The <b>JFACC</b> leads the staff: picks the main effort (+1 to your odds in that sector), approves big buys and commits the side's orders.</p>"},
-  {t: "Supply, cyber and space", hl: function () { return [".card.supply", "[data-act=cyber]", "[data-act=pick-sat]"]; },
-    h: li(["<b>A4/A7</b> spends supply: new units, buildings, upgrades. Anything over 6 needs the JFACC's approval before it goes through.", "Income comes from bases, held islands and depots each turn.", "<b>A6</b> runs the cyber team (jam an enemy sector, or shield your own) and picks where the satellite photographs on its pass turns.", "<b>A2 / ISR</b> places drones and the radar plane to see through the fog."])},
-  {t: "What you can't do", h: li(["Order the other side's units, or (in a match) another seat's units.", "Move past the white dots, or fly beyond fuel range with no tanker near.", "Fly into a typhoon, or land a garrison in jungle.", "Spend more supply than you have; a buy over 6 waits for the JFACC.", "Strike enemy home bases unless an ROE inject unlocks it.", "Change the result: the dice decide, and the White Cell never changes outcomes or the score."]) + "<p>If an order breaks a rule, a red list at the top of the panel says why, and that order is dropped when the turn resolves.</p>"},
+    h: li(["<b>Air-to-air</b> is automatic: fighters fire at enemy aircraft in range when the turn resolves.", rc("<b>Attack</b>: pick a striker or bomber and <b>right click</b> an enemy you can see. It strikes, fires a missile salvo, or flies close enough first. <b>Shift + right click</b> only moves.", "<b>Attack</b>: pick a striker or bomber and tap an enemy you can see. It strikes, fires a missile salvo, or flies close enough first."), "<b>SAMs</b> (A4/A7) are Active to shoot, or Silent to hide from enemy eyes.", "Every shot is a roll against the odds shown in Orders and in the cursor tip. Stealth, sensors, jamming and the main effort change them."]) + "<p><b>Can't:</b> strike enemy home bases unless a random ROE inject allows it, or fire into the no-strike sector an inject names.</p>"},
+  {t: "The JFACC's main effort", act: "Open the <b>Main effort</b> tab in the command bar and pick one area.",
+    hl: function () { return document.querySelector("[data-act=focus]") ? [".ftiles"] : ['[data-act=ctab][data-val=focus]']; }, done: function () { var s = S(); return !!(s && s.orders.mainEffort); },
+    h: "<p>The <b>JFACC</b> leads the staff: picks the main effort, approves big buys and commits the side's orders.</p><p>The main effort boosts one area for this turn only: <b>Air superiority</b> (+1 air-to-air and SAMs), <b>Strike</b> (+1 strikes and missiles), <b>Intelligence</b> (every sensor sees 1 farther), <b>Logistics</b> (+3 supply) or <b>Force protection</b> (enemy strikes on you at -1).</p>"},
+  {t: "Supply, cyber and space", hl: function () { return ['[data-act=ctab][data-val=build]', "[data-act=cyber]", "[data-act=pick-sat]"]; },
+    h: li(["<b>A4/A7</b> spends supply in <b>Build</b>: new units, buildings, upgrades, picked from picture tiles. Anything over 6 needs the JFACC's approval before it goes through.", "Income comes from bases, held islands and depots each turn.", "<b>A6</b> runs the cyber team (jam an enemy sector, or shield your own) and picks where the satellite photographs on its pass turns.", "<b>A2 / ISR</b> places drones and the radar plane to see through the fog."])},
+  {t: "What you can't do", h: li(["Order the other side's units, or (in a match) another seat's units.", "Move past the white dots, or fly beyond fuel range with no tanker near.", "Fly into a typhoon, or land a garrison in jungle.", "Spend more supply than you have; a buy over 6 waits for the JFACC.", "Strike enemy home bases unless an ROE inject unlocks it.", "Change the result: the dice decide, and the White Cell never changes outcomes or the score."]) + "<p>If an order breaks a rule, a list at the top of This turn says why, and that order is dropped when the turn resolves.</p>"},
   {t: "End the turn", act: "Press <b>End turn</b>.", hl: function () { return ["#resolveBtn"]; },
     done: function () { var s = S(); return !!(s && s.game.turn > (s.tourStart || 1)); },
     h: "<p>Here one press ends the turn. In a match each staff seat presses <b>Done</b>, then the JFACC <b>commits</b>. Both sides' orders resolve at the same moment, so you never see the enemy's plan first.</p>"},
@@ -57,7 +60,7 @@ var STEPS = [
 
 var KEYD = "d250-storm-front-tour-step";
 var nm = document.querySelector(".d250-tool span"); if (nm) nm.textContent = "Storm Front guided turn";
-document.title = "Storm Front guided turn · Storm HQ"; document.documentElement.classList.add("touring");
+document.title = "Storm Front guided turn · Storm HQ"; document.documentElement.classList.add("touring", "tour-" + SD);
 if (P.embed) sessionStorage.setItem(KEYD, "0"); /* the lobby sandbox starts a fresh game, so the steps start over too */
 var step = +(sessionStorage.getItem(KEYD) || 0), mini = false, lastHl = "";
 var box = document.createElement("aside");
@@ -81,9 +84,9 @@ function draw() {
 }
 function finished() {
   box.className = "tour";
-  if (P.embed) { box.innerHTML = '<div class="tour-top"><small>Guided turn</small></div><h3>You know the core game</h3><p>That was practice: nothing here touched the real match. Read your seat guide (Guide in the panel) before turn 1.</p>' +
+  if (P.embed) { box.innerHTML = '<div class="tour-top"><small>Guided turn</small></div><h3>You know the core game</h3><p>That was practice: nothing here touched the real match. Read your seat guide (Guide, beside This turn) before turn 1.</p>' +
     '<div class="tour-row"><button type="button" class="btn sm" data-t="again">Start over</button><button type="button" class="btn sm go" data-t="back2match">Back to the match</button></div>'; return; }
-  box.innerHTML = '<div class="tour-top"><small>Guided turn</small></div><h3>You know the core game</h3><p>Keep playing this match against the computer staff, or practice your own seat. Read your seat guide (Guide in the panel) before the match.</p>' +
+  box.innerHTML = '<div class="tour-top"><small>Guided turn</small></div><h3>You know the core game</h3><p>Keep playing this match against the computer staff, or practice your own seat. Read your seat guide (Guide, beside This turn) before the match.</p>' +
     '<div class="tour-row"><button type="button" class="btn sm" data-t="again">Start over</button><a class="btn sm" href="./">Practice a seat</a><button type="button" class="btn sm go" data-t="close">Keep playing</button></div>';
 }
 function light() {
@@ -94,7 +97,9 @@ function light() {
     lastHl = key;
     var first = sels.length && document.querySelector(sels[0]);
     /* bring the lit target into the open space above the coach card */
-    if (first && !mini) { var r = first.getBoundingClientRect(), room = innerHeight - box.offsetHeight - 16, top = 60;
+    /* on the desktop game screen everything fits one screen: scroll only when the target is off it */
+    if (first && innerWidth >= 1000) { var rr = first.getBoundingClientRect(); if (rr.top < 0 || rr.top > innerHeight - 40) scrollTo({top: 0, behavior: SFFX.calm() ? "auto" : "smooth"}); }
+    else if (first && !mini) { var r = first.getBoundingClientRect(), room = innerHeight - box.offsetHeight - 16, top = 60;
       if (r.top < top || r.bottom > room) scrollBy({top: r.top - (top + Math.max(0, (room - top - r.height) / 2)), behavior: SFFX.calm() ? "auto" : "smooth"}); }
   }
 }

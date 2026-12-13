@@ -10,11 +10,21 @@
 <link rel="stylesheet" href="../shared/instructor.css?v=r3">
 <link rel="stylesheet" href="../shared/hub-cards.css?v=r3">
 <style>
-
-/* the card look is in shared/hub-cards.css */
-#cards{margin-top:22px}
-.name .ext{color:var(--d250-faint)}
-
+/* Three ways in (Captain Russell, 13 Dec 2026: Join, Host, Test; everything else is a sub-option of one of them) */
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+@media (max-width:860px){.ways{grid-template-columns:1fr}}
+.way{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--d250-surface);border:1px solid var(--d250-line);border-top:4px solid var(--tone)}
+.way .top{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit}
+.way .top img{width:56px;height:56px;border-radius:14px}
+.way h2{margin:0;font-size:19px} .way h2 small{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--tone)}
+.way p{margin:0;color:var(--d250-soft);font-size:13.5px}
+.way .go{display:block;text-align:center;padding:11px 16px;border-radius:999px;background:var(--d250-go);color:var(--d250-on-go);font-weight:800;text-decoration:none}
+.way .go:hover,.way .go:focus-visible{filter:brightness(1.1)}
+.way .subs{display:flex;flex-direction:column;gap:4px;margin-top:auto;padding-top:10px;border-top:1px solid var(--d250-line)}
+.way .subs small{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-faint,var(--d250-soft))}
+.way .subs a{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:9px;background:var(--d250-surface-2);color:var(--d250-ink);text-decoration:none;font-size:13.5px;font-weight:700}
+.way .subs a span{color:var(--d250-soft);font-weight:600;font-size:12.5px;text-align:right}
+.way .subs a:hover,.way .subs a:focus-visible{outline:1px solid var(--tone)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -32,7 +42,7 @@
 </header>
 
 <main class="wrap" id="main">
-  <div class="grid" id="cards"></div>
+  <div class="ways" id="cards"></div>
 </main>
 
 <footer class="d250-foot">
@@ -48,16 +58,18 @@
 /* Storm Front (working name; Captain Russell, 12 Dec 2026): the landing page. Cadets join a match on their
    own devices, the White Cell laptop hosts it, and the test mode puts both sides on one screen. */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const CARDS = [
-  {href:"play/", tone:"#3b82f6", name:"Join a match", blurb:"Take your seat with the room code."},
-  {href:"host/", tone:"#f1be48", name:"White Cell console", blurb:"Open a room and run the turns."},
-  {href:"practice/?tour=1", tone:"#14b8a6", name:"Guided turn", blurb:"New? Learn the game in one turn."},
-  {href:"practice/", tone:"#22c55e", name:"Practice a seat", blurb:"Try your seat against a practice side."},
-  {href:"packet/", tone:"#a855f7", name:"Scenario packet", blurb:"Print each team's packet and guides."},
-  {href:"test/", tone:"#f97316", name:"One-screen test mode", blurb:"Both sides on one screen, for testing."}
+const WAYS = [
+  {tone:"#3b82f6", who:"Player", name:"Join Game", blurb:"Take your seat on your side's staff with the room code from the White Cell.", href:"play/", go:"Join with a room code",
+   subs:[["practice/?tour=1", "Guided turn", "Learn the game in one turn"], ["practice/", "Practice a seat", "Against the computer"], ["packet/", "Team packet", "Print your side's packet"]]},
+  {tone:"#f1be48", who:"White Cell", name:"Host Game", blurb:"Open a room on the White Cell laptop, run planning and the turns, and show the results.", href:"host/", go:"Open a room",
+   subs:[["packet/?side=usa", "USA packet", "Print 24 hours ahead"], ["packet/?side=china", "China packet", "Print 24 hours ahead"]]},
+  {tone:"#f97316", who:"Admin", name:"Test Game", blurb:"Both sides on one screen, to try rules and check the balance.", href:"test/", go:"Open test mode",
+   subs:[["host/", "Solo test with test players", "In the console's Seats card"], ["COMBAT.md", "Combat rules", "How every roll works"], ["BALANCE.md", "Balance report", "Computer-run matches"]]}
 ];
-document.getElementById("cards").innerHTML = CARDS.map((c, i) => `<a class="tool" href="${esc(c.href)}" style="--tone:${c.tone};--i:${i}"><span class="icon art" aria-hidden="true"><img src="../shared/card-art/storm-front.webp" alt="" width="56" height="56"></span>
-    <span class="body"><span class="name">${esc(c.name)}</span><p class="blurb">${esc(c.blurb)}</p></span></a>`).join("");
+document.getElementById("cards").innerHTML = WAYS.map(w => `<section class="way" style="--tone:${w.tone}">
+  <a class="top" href="${esc(w.href)}"><img src="../shared/card-art/storm-front.webp" alt="" width="56" height="56"><h2><small>${esc(w.who)}</small>${esc(w.name)}</h2></a>
+  <p>${esc(w.blurb)}</p><a class="go" href="${esc(w.href)}">${esc(w.go)}</a>
+  <div class="subs"><small>Also</small>${w.subs.map(q => `<a href="${esc(q[0])}">${esc(q[1])}<span>${esc(q[2])}</span></a>`).join("")}</div></section>`).join("");
 </script>
 <script src="../shared/profile.js?v=10" defer></script>
 </body>

@@ -23,7 +23,7 @@ function seats() { return S.seat === "all" ? E.SEATS.map(function (q) { return q
 function team() { var t = []; seats().forEach(function (s) { t = t.concat(E.seatTeam(s)); }); return t; }
 
 var ui = SFUI.make({
-  els: {map: $("map"), panel: $("panel")},
+  els: {map: $("map"), panel: $("panel"), sel: $("sel"), cmd: $("cmd")},
   state: function () { return S.game; },
   view: function () { return E.view(S.game, S.side); },
   side: function () { return S.side; },
@@ -88,6 +88,8 @@ $("pick").addEventListener("click", function (e) {
   else if (b.dataset.pseat) { pick.seat = b.dataset.pseat; drawPick(); }
   else if (b.id === "startBtn") {
     S = {game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), side: pick.side, seat: pick.seat, botSeed: Math.floor(Math.random() * 1e6) + 1, botStyle: ["balanced", "aggressive", "defensive"][Math.floor(Math.random() * 3)], orders: blank(), events: [], showMoves: false};
+    /* the computer staff plays its own COA (the player's side has none in practice) */
+    if (window.SFBot) E.setCoa(S.game, E.OTHER[S.side], SFBot.pickCoa(S.botStyle));
     save(); render();
   }
 });

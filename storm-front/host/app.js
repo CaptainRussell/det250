@@ -1,11 +1,11 @@
 /* Storm Front: the White Cell console (weeks 2 and 3). This laptop holds the one real game and runs the engine.
    It opens a room (SFNet, PeerJS) and every seat's device joins with the room code. Each device is sent
-   only its own side's view (SFEngine.view), its side's draft orders, chat and events, never the other
+   only its own side's view (SFEngine.view), its side's draft orders and events, never the other
    side's. The White Cell sets the pace (start the turn, pause, add a minute, resolve now) and never
    changes an outcome. Saved in localStorage d250-storm-front-host-v1, so a reload keeps the match.
 
    Messages from a seat device (m.t): hello {name, key} · seat {seat:"usa:A3", take} · patch {units, team}
-   · ready {seat, on} · commit {on} · sendback {note} · chat {text} · request {entry} (a purchase request)
+   · ready {seat, on} · commit {on} · sendback {note} · request {entry} (a purchase request)
    · reqdone {id} (A4/A7 bought or dismissed it) · plan {path, value} (week 4, SFPlan.applyPatch checks it) · hi (ping)
    To a device: {t:"state", ...} (see stateFor) and {t:"err", text}. */
 (function () {
@@ -21,7 +21,7 @@ function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i 
 function fresh(secs) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), phase: "lobby", secs: secs || 180,
     clients: {}, seats: {}, drafts: {usa: blank(), china: blank()}, ready: {}, committed: {usa: null, china: null},
-    sendback: {usa: null, china: null}, chat: {usa: [], china: []}, requests: {usa: [], china: []}, deadline: null, left: null, events: [], turns: [], view: "white", showMoves: false,
+    sendback: {usa: null, china: null}, requests: {usa: [], china: []}, deadline: null, left: null, events: [], turns: [], view: "white", showMoves: false,
     planSecs: 1500, plans: {usa: SFPlan.blank(), china: SFPlan.blank()}};
 }
 /* Week 4: the plans and the snapshots the debrief replays (one after each turn, the first at the start). */
@@ -55,7 +55,6 @@ function stateFor(cid) {
     s.ready = {}; SEAT_IDS.forEach(function (id) { if (H.ready[sd + ":" + id]) s.ready[id] = true; });
     s.committed = H.committed[sd];
     s.sendback = H.sendback[sd];
-    s.chat = H.chat[sd].slice(-60);
     s.requests = H.requests[sd];
     s.events = E.eventsFor(H.game, H.events, sd);
     s.lastTurn = H.events.length ? H.events[0].turn : null;
@@ -98,13 +97,6 @@ function onMsg(cid, m) {
     return pushAll();
   }
   var playing = H.phase === "orders";
-  if (m.t === "chat") {
-    var text = String(m.text || "").trim().slice(0, 300); if (!text) return;
-    if (chatDown(sd) && H.seats[sd + ":JFACC"] !== cid) return err(cid, "Team chat is down this turn (cyber attack on comms). Only your JFACC can post.");
-    H.chat[sd].push({who: c.name, seat: mine.map(function (k) { return k.split(":")[1]; }).join(", "), text: text, at: now()});
-    if (H.chat[sd].length > 120) H.chat[sd].splice(0, H.chat[sd].length - 120);
-    return pushAll();
-  }
   if (m.t === "request") {
     var en = m.entry || {};
     if (!E.buyInfo(H.game, sd, en)) return err(cid, "That isn't something your side can buy.");
@@ -206,6 +198,12 @@ function botCommit() {
 /* ---------- turns ---------- */
 function startTurn() {
   if (H.game.over) return;
+  /* Turn 1 locks the plans and hands each JFACC's COA to the engine (a test player JFACC picks one by its style). */
+  if (H.game.turn === 1) E.SIDES.forEach(function (s) {
+    var k = SFPlan.activeCoa(SFPlan.fix(H.plans[s]));
+    if (k == null && isTP(s + ":JFACC")) k = SFBot.pickCoa((H.tpStyle && H.tpStyle[s]) || "balanced");
+    E.setCoa(H.game, s, k);
+  });
   H.phase = "orders"; H.left = null; H.deadline = now() + H.secs * 1000;
   H.drafts = {usa: blank(), china: blank()}; H.ready = {}; H.committed = {usa: null, china: null}; H.sendback = {usa: null, china: null};
   botDraft(); if (botCommit()) return;
@@ -252,7 +250,6 @@ setInterval(function () {
   drawClock();
 }, 500);
 
-function chatDown(sd) { return sd === "china" && H.phase === "orders" && E.active(H.game, "comms", "china").length > 0; }
 function releaseInject() {
   if (H.game.over) return;
   var r = E.releaseInject(H.game); H.game = r.state; H.events = H.events.concat(r.events);
@@ -306,13 +303,13 @@ PL.st.show = true;
 function planCard() {
   var h = '<section class="card"><h3>' + (H.phase === "lobby" || H.phase === "plan" ? "Planning" : "Plans") + "</h3>";
   h += E.SIDES.map(function (s) {
-    var p = H.plans[s], a = SFPlan.activeCoa(p);
+    var p = SFPlan.fix(H.plans[s]);
     var tags = H.phase === "lobby" || H.phase === "plan" ? SFPlan.progress(p).map(function (q) { return '<span class="tag' + (q.done ? " go" : "") + '">' + (q.done ? "✓ " : "") + esc(q.label) + "</span>"; }).join("")
-      : "<small>" + (a == null ? "No COA picked" : esc(SFPlan.coaName(p, a))) + "</small>" + p.dps.map(function (d, i) { return d.fired != null ? '<br><small>DP ' + (i + 1) + " fired turn " + d.fired + ": " + esc(SFPlan.trigText(d.trig)) + (d.resp ? " (JFACC " + (d.resp === "switch" ? "switched" : "stayed") + ")" : "") + "</small>" : ""; }).join("");
-    return '<div class="brow"><span><span class="dot ' + s + '"></span><b>' + NAME[s] + '</b><div class="pprog">' + tags + '</div></span><button type="button" class="btn sm" data-act="opord" data-side="' + s + '">Show OPORD</button></div>';
+      : "<small>" + esc(SFPlan.coaName(p, s)) + "</small>";
+    return '<div class="brow"><span><span class="dot ' + s + '"></span><b>' + NAME[s] + '</b><div class="pprog">' + tags + '</div></span><button type="button" class="btn sm" data-act="opord" data-side="' + s + '">Show the plan</button></div>';
   }).join("");
   if (H.phase === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + '</select></label><div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button></div><p class="note">Seats can plan as soon as they join. Starting planning runs the clock on every screen; it never stops planning by itself.</p>';
-  if (H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div><p class="note">When both staffs have briefed (Show OPORD puts one on the projector), start turn 1 below. The plans lock then.</p>';
+  if (H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div><p class="note">When both JFACCs have picked a COA (Show the plan puts one on the projector), start turn 1 below. The plans lock then, and each COA takes effect.</p>';
   if (H.phase === "lobby" || H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="tourall">Everyone take the guided turn</button>' + (H.tourCall ? "<small>Sent " + new Date(H.tourCall).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + "</small>" : "") + '</div><p class="note">Opens a practice turn on every seat, each as its own side, in a sandbox: it never touches this match, and turn 1 closes it.</p>';
   return h + "</section>";
 }
@@ -392,7 +389,7 @@ function onPanel(act, t) {
   if (act === "tourall") { H.tourCall = Date.now(); return pushAll(); }
   if (act === "plansecs") { H.planSecs = +t.value; save(); return; }
   if (act === "more5") { if (H.left != null) H.left += 300000; else H.deadline += 300000; return pushAll(); }
-  if (act === "opord") return PL.showDoc(SFPlan.opordDoc(H.plans[t.dataset.side], t.dataset.side));
+  if (act === "opord") return PL.showDoc(SFPlan.briefDoc(H.plans[t.dataset.side], t.dataset.side));
   if (act && act.indexOf("p-") === 0) return PL.act(act, t);
   if (act === "resolve") return resolveTurn();
   if (act === "pause") { if (H.left != null) { H.deadline = now() + H.left; H.left = null; } else { H.left = leftMs(); } return pushAll(); }
@@ -404,18 +401,6 @@ function onPanel(act, t) {
   if (act === "kick") { var k = t.dataset.seat; delete H.seats[k]; delete H.ready[k]; return pushAll(); }
   if (act === "copy") { try { navigator.clipboard.writeText(joinUrl()); t.textContent = "Copied"; } catch (e) {} return; }
 }
-function drawChat() {
-  $("chats").innerHTML = E.SIDES.map(function (s) {
-    return '<div><p class="seat">' + NAME[s] + '</p><ol class="chat">' + (H.chat[s].slice(-8).map(function (m) { return '<li' + (m.wc ? ' class="wc"' : "") + "><b>" + esc(m.who) + "</b> " + esc(m.text) + "</li>"; }).join("") || '<li class="none">Nothing yet.</li>') + "</ol></div>";
-  }).join("");
-}
-$("chatForm").addEventListener("submit", function (e) {
-  e.preventDefault();
-  var inp = $("chatIn"), text = inp.value.trim().slice(0, 300); if (!text) return;
-  E.SIDES.forEach(function (s) { H.chat[s].push({who: "White Cell", seat: "", text: text, at: now(), wc: true}); });
-  inp.value = ""; pushAll();
-});
-
 function drawTop() {
   var g = H.game;
   $("turnTxt").textContent = g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Turn " + g.turn + " of " + g.turns;
@@ -430,7 +415,7 @@ function drawLog() {
   $("replayBtn").hidden = SFFX.calm() || !H.events.some(function (e) { return e.at; });
   $("log").innerHTML = SFUI.logHtml(H.events, H.showMoves, "Nothing has happened yet. Each seat will see only what its own side saw.");
 }
-function render() { ui.redraw(); drawLog(); drawChat(); if (H.phase === "over" || !$("aar").hidden) PL.drawAar(); }
+function render() { ui.redraw(); drawLog(); if (H.phase === "over" || !$("aar").hidden) PL.drawAar(); }
 
 $("viewSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; H.view = b.dataset.v; ui.sel = null; save(); render(); });
 $("showMoves").addEventListener("change", function () { H.showMoves = this.checked; save(); drawLog(); });
