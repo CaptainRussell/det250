@@ -397,11 +397,15 @@ function later(el, doIt) {
   else doIt();
 }
 /* The supply box at the top right: big, with a $ coin; one side, or both for the White Cell. Waits for a playback too. */
-function supply(el, sup, sides) {
+/* pend[side]: supply the JFACC has approved for today; the big number shows what is left once it is spent
+   (Captain Russell, 13 Dec 2026), with the start of the day and the approved amount under it. */
+function supply(el, sup, sides, pend) {
   if (!el) return;
   later(el, function () {
     var html = sides.map(function (s) {
-      return '<span class="sup ' + s + '"><i class="coin" aria-hidden="true">$</i><b>' + sup[s] + "</b><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small></span>";
+      var p = (pend && pend[s]) || 0, left = sup[s] - p;
+      return '<span class="sup ' + s + (p ? " pend" : "") + (left < 0 ? " over" : "") + '"><i class="coin" aria-hidden="true">$</i><b>' + left + "</b><span class=\"supl\"><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small>" +
+        (p ? '<em>' + sup[s] + " \u2212 " + p + " approved" + (left < 0 ? ", short " + (-left) : "") + "</em>" : "") + "</span></span>";
     }).join("");
     if (html !== el._html) { el._html = html; el.innerHTML = html; }
   });
