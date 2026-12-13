@@ -222,15 +222,15 @@ Captain Russell, 13 Dec 2026: no OPORD and no drawn COAs. The staff briefs three
 
 - **Planning** happens in the lobby and in the White Cell's planning time (15 to 30 minutes, 25 by default). Each side has:
   - the mission objective at the top of the brief (`SFPlan.MISSION`, the same goal for both sides in each side's words);
-  - the COA brief: three cards pop out full screen on every seat, each with the tactic, its effect in the game and its risk; only the JFACC picks, and Start planning opens the map once a COA is picked (a test player JFACC picks at once).
+  - the COA brief: three cards pop out full screen on every seat, each with the tactic, its effect in the game and its risk; only the JFACC picks (select a card, then Lock in COA), and Start planning opens the map for the rest once a COA is locked in (a test player JFACC picks at once).
 - The White Cell laptop checks every edit, and the plan locks when turn 1 starts. Then it hands each pick to the engine (`setCoa`); a test player JFACC picks by its style. No pick = no COA edge. The enemy never sees your COA.
-- **COA effects** (`COAS` in `engine.js`), whole match:
+- **COA effects** (`COAS` in `engine.js`; Captain Russell, 13 Dec 2026: an asset that fits the COA, not a stat boost): one extra unit at the side's Main Base, added when the COA is set (`setCoa`, turn 1 in a match). A COA is locked once picked: the JFACC selects a card, then Lock in COA, and neither the plan nor the engine accepts a change after that.
 
 | COA | USA | China |
 |---|---|---|
-| Air | Air Dominance First: +1 air-to-air | Fighter Sweep: +1 air-to-air |
-| Seize | Island Hop: garrisons cost 1 less, +1 supply per held island each turn | Island Fortress: garrisons cost 1 less, enemy strikes and missiles on your garrisons -1 |
-| Strike | Long-Range Strike: +1 aircraft strikes | Missile Barrage: +1 cruise missiles and DF-26 shots |
+| Air | Air Dominance First: +1 F-22 Raptor | Fighter Sweep: +1 J-20 Mighty Dragon |
+| Seize | Island Hop: +1 C-17 Globemaster III | Island Fortress: +1 Y-20 Kunpeng |
+| Strike | Long-Range Strike: +1 B-2 Spirit | Missile Barrage: +1 DF-26 battery |
 
 - **Debrief** (after action review) at the end of the match shows the result as the game decided it, points over time, each side's COA over the paths its units really took, a turn-by-turn replay of what each side saw next to the truth, the injects, and the team's own notes (went well and didn't go well, for the plan, teamwork, communication, use of intel and reaction to injects). Seats see their own side; the White Cell sees both and prints it or saves it as a PDF.
 

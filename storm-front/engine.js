@@ -53,37 +53,49 @@ var FOCUS = [
 ];
 var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
 /* The staff's course of action (Captain Russell, 13 Dec 2026: no OPORD; three COAs briefed to the JFACC, who picks one
-   after talking it over with the team). Each gives a small edge for the whole match. Both air COAs are +1 air-to-air (China's was a SAM umbrella until
-   13 Dec 2026; Captain Russell: too close to Missile Barrage); the other two differ a little by side.
-   The White Cell laptop sets it when turn 1 starts (setCoa); the enemy never sees which one you picked. */
+   after talking it over with the team). Since 13 Dec 2026 (Captain Russell) a COA gives no stat boost: it gives one
+   extra airframe or system that fits its intent, at the side's Main Base (grant), and once picked it is locked in,
+   because the unit already exists. The White Cell laptop sets it when turn 1 starts (setCoa); test mode sets it at
+   the pick. The enemy never sees which one you picked. */
 var COAS = {
   usa: [
-    {k: "air", name: "Air Dominance First", art: "f22", fx: {aa: 1},
+    {k: "air", name: "Air Dominance First", art: "f22", grant: ["f22"],
       tactic: "Sweep the sky first. F-22s and F-35s hunt the enemy's fighters and radar planes, then the bombers and airlift follow under a clear sky.",
-      effect: "+1 to your air-to-air shots, all match.", risk: "The islands wait while the fighters work; China can land garrisons early."},
-    {k: "seize", name: "Island Hop", art: "c17", fx: {garrison: -1, islandSupply: 1},
+      effect: "One extra F-22 Raptor at your Main Base on day 1.", risk: "The islands wait while the fighters work; China can land garrisons early."},
+    {k: "seize", name: "Island Hop", art: "c17", grant: ["c17"],
       tactic: "Move fast and spread out. C-17s put garrisons on the islands early, ACE strips follow, and every held island feeds the next hop.",
-      effect: "Garrisons cost 1 less supply, and each island you hold brings +1 supply a day.", risk: "Garrisons land before the sky is clear, so the airlifters fly exposed."},
-    {k: "strike", name: "Long-Range Strike", art: "b2", fx: {strike: 1},
+      effect: "One extra C-17 Globemaster III at your Main Base on day 1.", risk: "Garrisons land before the sky is clear, so the airlifters fly exposed."},
+    {k: "strike", name: "Long-Range Strike", art: "b2", grant: ["b2"],
       tactic: "Hit the enemy where it lives. Stealth bombers and fighters strike airfields, SAM sites and missile batteries to break China's reach.",
-      effect: "+1 to your aircraft strikes, all match.", risk: "Bombers far from home need tankers, and the enemy fighters are still flying."}
+      effect: "One extra B-2 Spirit at your Main Base on day 1.", risk: "Bombers far from home need tankers, and the enemy fighters are still flying."}
   ],
   china: [
-    {k: "air", name: "Fighter Sweep", art: "j20", fx: {aa: 1},
+    {k: "air", name: "Fighter Sweep", art: "j20", grant: ["j20"],
       tactic: "Go after the enemy's fighters. J-20s use their long-range missiles to hunt F-22s, F-35s and the E-3G, and J-35As follow to hold the sky over the islands.",
-      effect: "+1 to your air-to-air shots, all match.", risk: "Fighters chasing kills far from home run short on fuel, and the islands wait while they fight."},
-    {k: "seize", name: "Island Fortress", art: "y20", fx: {garrison: -1, guard: 1},
-      tactic: "Take the islands and dig in. Y-20s land garrisons early and the troops harden their positions so they are hard to dig out.",
-      effect: "Garrisons cost 1 less supply, and enemy strikes and missiles on your garrisons are at -1.", risk: "Troops dug in on the islands can't stop the enemy's air force on their own."},
-    {k: "strike", name: "Missile Barrage", art: "df26", fx: {salvo: 1},
+      effect: "One extra J-20 Mighty Dragon at your Main Base on day 1.", risk: "Fighters chasing kills far from home run short on fuel, and the islands wait while they fight."},
+    {k: "seize", name: "Island Fortress", art: "y20", grant: ["y20"],
+      tactic: "Take the islands and dig in. Y-20s land garrisons early and the troops hold on while the fighters cover them.",
+      effect: "One extra Y-20 Kunpeng at your Main Base on day 1.", risk: "Troops dug in on the islands can't stop the enemy's air force on their own."},
+    {k: "strike", name: "Missile Barrage", art: "df26", grant: ["df26"],
       tactic: "Overwhelm with missiles. DF-26 batteries and H-6K bombers fire cruise and ballistic missiles at bases and ships before the enemy can react.",
-      effect: "+1 to your cruise missiles and DF-26 shots, all match.", risk: "Missiles run out; reloads cost supply and bombers must get close."}
+      effect: "One extra DF-26 battery at your Main Base on day 1.", risk: "Missiles run out; reloads cost supply and bombers must get close."}
   ]
 };
 function coaOf(st, side) { var k = st && st.coa && st.coa[side]; return k ? (COAS[side] || []).filter(function (c) { return c.k === k; })[0] || null : null; }
-function coaFx(st, side) { var c = coaOf(st, side); return c ? c.fx : {}; }
-function setCoa(st, side, k) { if (!COAS[side] || (k != null && !COAS[side].some(function (c) { return c.k === k; }))) return false; if (!st.coa) st.coa = {usa: null, china: null}; st.coa[side] = k == null ? null : k; return true; }
-function garrisonCost(st, side) { return Math.max(1, UNITS.garrison.cost + (coaFx(st, side).garrison || 0)); }
+function mainBase(st, side) { var id = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind === "main"; })[0]; return id ? st.bases[id] : null; }
+/* Picks the side's COA and puts its extra unit at the Main Base. Locked: once a side has a COA it can't change. */
+function setCoa(st, side, k) {
+  var c = (COAS[side] || []).filter(function (q) { return q.k === k; })[0];
+  if (!c) return false;
+  if (!st.coa) st.coa = {usa: null, china: null};
+  if (st.coa[side]) return st.coa[side] === k;
+  st.coa[side] = k;
+  var at = mainBase(st, side);
+  (c.grant || []).forEach(function (t) { addUnit(st, side, t, at); });
+  remember(st, side, visibility(st, side, null));
+  return true;
+}
+function garrisonCost(st, side) { return UNITS.garrison.cost; }
 
 var FOCUS_NOW = null; /* set only while a day resolves its sensors */
 /* China's units cost 1 less (2 at least); the USA's upgrades cost 2 less. */
@@ -416,9 +428,6 @@ function odds(st, a, t, kind, ctx) {
   if (ctx.mainEffort === "air" && (kind === "aa" || kind === "sam" || kind === "intercept")) add("Main effort: air superiority", 1);
   if (ctx.mainEffort === "strike" && (kind === "strike" || kind === "salvo")) add("Main effort: strike", 1);
   if (ctx.theirFocus === "protect" && (kind === "strike" || kind === "salvo")) add("Their force protection", -1);
-  var cf = coaFx(st, a.side), cn = coaOf(st, a.side);
-  if (cf[kind]) add("COA: " + cn.name, cf[kind]);
-  if ((kind === "strike" || kind === "salvo") && t && t.type === "garrison" && t.side && t.side !== a.side && coaFx(st, t.side).guard) add("Their " + coaOf(st, t.side).name, -1);
   return {pct: pctFor(net), net: net, parts: parts};
 }
 
@@ -469,6 +478,11 @@ function spendsOf(st, side, orders) {
   allBuys(orders).forEach(function (q) { var i = buyInfo(st, side, q.b || {}); if (i && q.b.id) out.push({key: String(q.b.id), name: i.name, cost: i.cost, seat: q.seat, buy: true}); });
   return out.filter(function (x) { return x.cost > APPROVE; });
 }
+/* Supply the JFACC has already approved for today, taken off the shown supply at once (Captain Russell, 13 Dec 2026). */
+function approvedSpend(st, side, orders) {
+  var ok = (orders && orders.approve) || {};
+  return spendsOf(st, side, orders).reduce(function (n, x) { return n + (ok[x.key] ? x.cost : 0); }, 0);
+}
 function doingOf(up) { var d = up && up.doing; return !d ? [] : Array.isArray(d) ? d : [d]; }
 /* Everything a side may buy, for the seat screens: [{item, group, seat, name, cost, approve}]. */
 function catalog(st, side) {
@@ -502,8 +516,6 @@ function incomeFor(st, side) {
   var dep = buildings(st, side, "depot").filter(function (b) { return placeIsOwn(st, side, b.place); }).length;
   if (dep) { inc += 2 * dep; parts.push("supply depot" + (dep > 1 ? "s" : "") + " " + 2 * dep); }
   if (has(st, side, "agile")) { inc += 2; parts.push("agile logistics 2"); }
-  var isx = coaFx(st, side).islandSupply;
-  if (isx) { var nh = SC.islands.filter(function (i) { return st.islands[i.id].holder === side; }).length; if (nh) { inc += isx * nh; parts.push(coaOf(st, side).name + " " + isx * nh); } }
   return {total: inc, parts: parts};
 }
 
@@ -1246,7 +1258,7 @@ var Engine = {
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
   dist: dist, sectorOf: sectorOf, sectors: sectors, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  fuelCheck: fuelCheck, SEATS: SEATS, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, spendsOf: spendsOf, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
+  fuelCheck: fuelCheck, SEATS: SEATS, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, spendsOf: spendsOf, approvedSpend: approvedSpend, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,

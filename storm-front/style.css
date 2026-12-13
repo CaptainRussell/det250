@@ -33,6 +33,9 @@ button,input,select{font:inherit;color:inherit}
 .sup .coin{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-style:normal;font-weight:900;font-size:20px;color:#1b1b1d;background:var(--d250-gold);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
 .sup b{font-size:30px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .sup small{color:var(--d250-soft);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.supl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sup em{font-style:normal;font-size:12px;font-weight:700;color:var(--d250-gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sup.pend b{color:var(--d250-gold)} .sup.over b,.sup.over em{color:#f5a524}
 .supply:has(.sup+.sup) .sup b{font-size:24px} .supply:has(.sup+.sup) .sup small{font-size:11px}
 .seg{display:inline-flex;gap:3px;background:var(--d250-surface-2);border:1px solid var(--d250-line-strong);border-radius:12px;padding:3px}
 .seg button{border:0;background:transparent;border-radius:9px;padding:6px 14px;min-height:34px;font-weight:700;color:var(--d250-soft);cursor:pointer;white-space:nowrap}
