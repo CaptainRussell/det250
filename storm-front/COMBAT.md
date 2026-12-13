@@ -6,7 +6,11 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 
 ## The map
 
-- The map is a grid 16 cells wide and 12 tall. China holds the west edge and the USA holds the east edge, mirrored.
+- The map is a grid 16 cells wide and 12 tall. China holds the west edge and the USA holds the east edge.
+- **Not mirrored** (Captain Russell, 13 Dec 2026). The bases, coasts and islands sit differently on each side, but the distances are kept fair:
+  - China North Field is 3 cells from Banoka Island; USA South Field is 3 cells from Tavu Atoll. Each side has one island close to home, and they are not the same kind of island.
+  - Port Selang sits east of the centre line, 4 cells from China South Field and 4 from USA North Field.
+  - China's coast bulges out south of its Main Base (toward Port Selang); the USA's juts out at its north and centre.
 - **Distance** is counted in steps in any of 8 directions, so diagonals count as 1.
 - **Sectors** are 4 x 4 blocks:
   - Columns are A to D, west to east.
@@ -17,6 +21,23 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
   - **Banoka Island (north):** radar.
   - **Port Selang (center):** port, worth +2 supply.
   - **Tavu Atoll (south):** fuel depot. It starts working in week 3, once an airstrip is built there.
+
+## Ground (week 5)
+
+Captain Russell, 13 Dec 2026: more than land and sea. Tap any empty cell to see its ground and rule.
+
+| Ground | Where | Rule |
+|---|---|---|
+| Open sea | Water away from land | No effect. |
+| Shallows | Every sea cell next to land (coasts and islands) | An airborne aircraft there is seen by enemy sensors from 1 cell closer (low in the coastal clutter). Stacks with stealth. |
+| Coast | Each side's home land | SAMs, decoys and US ACE strips go here. |
+| High ground | 3 cells on each coast | A ground unit there sees 1 cell farther; a SAM there reaches 1 cell farther. |
+| City | Lianshan (China), Port Halden (USA), Selang town (Port Selang) | A strike or missile aimed at the cell costs the side that fires it 2 points, hit or miss (collateral damage). An intercepted missile never arrives, so it costs nothing. |
+| Beach | Island cells that are not jungle or town | Airlift can land a garrison or an ACE strip. |
+| Jungle | One cell each on Banoka Island and Port Selang | Airlift can't land. A ground unit there (SAM, garrison, decoy) is seen only from the next cell; a satellite photo still sees it and an active SAM still gives itself away. |
+| Air base | The six bases | As before. |
+
+Airlift can't land a garrison or an ACE strip on jungle or high ground.
 
 ## The odds table
 

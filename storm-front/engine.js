@@ -159,6 +159,32 @@ function islandAt(x, y) {
 function isCoast(side, x, y) {
   return SC.coast[side].some(function (r) { return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]; });
 }
+/* ---------- ground types (data.js TILES, COMBAT.md "Ground") ---------- */
+var TILE_AT = null;
+function tileMap() {
+  if (TILE_AT) return TILE_AT;
+  var m = {}, T = SC.tiles || {};
+  ["hills", "city", "jungle"].forEach(function (k) { (T[k] || []).forEach(function (c) { m[key(c[0], c[1])] = k; }); });
+  return (TILE_AT = m);
+}
+function landCell(x, y) {
+  if (SC.bases.some(function (b) { return b.x === x && b.y === y; }) || islandAt(x, y)) return true;
+  return isCoast("usa", x, y) || isCoast("china", x, y);
+}
+/* One of: base, city, hills, jungle, beach (island), coast (home land), shallow (sea next to land), sea. */
+function tileAt(x, y) {
+  if (!inBoard(x, y)) return "sea";
+  if (SC.bases.some(function (b) { return b.x === x && b.y === y; })) return "base";
+  var t = tileMap()[key(x, y)]; if (t) return t;
+  if (islandAt(x, y)) return "beach";
+  if (landCell(x, y)) return "coast";
+  for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) if ((dx || dy) && inBoard(x + dx, y + dy) && landCell(x + dx, y + dy)) return "shallow";
+  return "sea";
+}
+function cityAt(x, y) { var c = ((SC.tiles || {}).city || []).filter(function (q) { return q[0] === x && q[1] === y; })[0]; return c ? c[2] : null; }
+/* Airlift can land a garrison or an ACE strip anywhere but jungle and high ground. */
+function landingOk(x, y) { var t = tileAt(x, y); return t !== "jungle" && t !== "hills"; }
+
 /* Land a side's SAMs and decoys may stand on: its own coast and bases, and islands it holds. */
 function friendlyLand(st, side, x, y) {
   if (isCoast(side, x, y)) return true;
@@ -181,7 +207,7 @@ function aaRangeOf(st, u) { var d = def(u); return (d.aaRange || 1) + (d.aa && h
 /* SAM reach: +1 with Extended-range interceptors, +1 on a Chinese base (integrated air defense). */
 function samRangeOf(st, u) {
   var d = def(u), b = baseAt(st, u.x, u.y);
-  return d.samRange + (has(st, u.side, "erint") ? 1 : 0) + (u.side === "china" && b && b.side === "china" ? 1 : 0);
+  return d.samRange + (has(st, u.side, "erint") ? 1 : 0) + (u.side === "china" && b && b.side === "china" ? 1 : 0) + (tileAt(u.x, u.y) === "hills" ? 1 : 0);
 }
 /* An enemy base cell (struck only once an ROE inject allows home-base strikes). */
 function enemyBaseCell(st, side, x, y) { var b = baseAt(st, x, y); return !!(b && b.side !== side); }
@@ -192,7 +218,7 @@ function sensors(st, side) {
   var out = [], fusion = has(st, side, "sensor") ? 1 : 0;
   living(st, side).forEach(function (u) {
     var d = def(u); if (u.x == null || !d.see) return;
-    var plus = fusion && (d.role === "ISR drone" || d.role === "Early warning") ? 1 : 0;
+    var plus = (fusion && (d.role === "ISR drone" || d.role === "Early warning") ? 1 : 0) + (d.kind === "ground" && tileAt(u.x, u.y) === "hills" ? 1 : 0);
     out.push({x: u.x, y: u.y, see: d.see + plus, seeStealth: (d.seeStealth || 1) + plus});
   });
   for (var k in st.bases) { var b = st.bases[k]; if (b.side === side) out.push({x: b.x, y: b.y, see: 2, seeStealth: 1}); }
@@ -212,10 +238,12 @@ function stealthNow(u) {
   return d.stealth || 0;
 }
 function sees(s, u) {
-  var dd = dist(s.x, s.y, u.x, u.y), d = def(u), st = stealthNow(u);
+  var dd = dist(s.x, s.y, u.x, u.y), d = def(u), st = stealthNow(u), t = tileAt(u.x, u.y);
   if (d.sam && u.mode !== "silent") return dd <= s.see + 2;
-  if (st === 0) return dd <= s.see;
-  var r = Math.min(s.see, s.seeStealth);
+  if (t === "jungle" && !isAir(u)) return dd <= Math.min(1, s.see);       /* hidden under the canopy */
+  var low = airborne(u) && t === "shallow" ? 1 : 0;                       /* low in the coastal clutter */
+  if (st === 0) return dd <= s.see - low;
+  var r = Math.min(s.see, s.seeStealth) - low;
   if (st === 2) r -= 1;
   return dd <= r;
 }
@@ -425,6 +453,7 @@ function validate(st, side, orders) {
     if (o.drop) {
       if (!d.carry) errors.push(name + ": can't carry a garrison.");
       else if (!islandAt(end[0], end[1])) errors.push(name + ": a garrison drops only on an island.");
+      else if (!landingOk(end[0], end[1])) errors.push(name + ": airlift can't land in jungle; pick a beach cell.");
       else { c.drop = true; loads++; spend += UNITS.garrison.cost; }
     }
     if (o.ace) {
@@ -432,6 +461,7 @@ function validate(st, side, orders) {
       if (!d.carry || side !== "usa") errors.push(name + ": only US airlift sets up ACE strips.");
       else if (loads >= carry) errors.push(name + ": carries " + carry + " load a turn; Strategic airlift adds a second, for a garrison and an ACE strip together.");
       else if (baseAt(st, end[0], end[1]) || !(isCoast(side, end[0], end[1]) || (isl && islandOwner(st, isl) === side))) errors.push(name + ": an ACE strip goes on your own coast or an island your garrison already holds.");
+      else if (!landingOk(end[0], end[1])) errors.push(name + ": an ACE strip needs flat ground, not jungle or high ground.");
       else if (buildings(st, side, "ace", pl).length) errors.push(name + ": there is already an ACE strip there.");
       else { c.ace = true; loads++; spend += BLD.ace.cost; }
     }
@@ -699,6 +729,8 @@ function resolve(prev, rawOrders) {
     if (st.shipping.some(function (c) { return c[0] === x && c[1] === y; })) {
       st.vp[side] -= 5; log({k: "vp", side: side, at: [x, y], vp: -5, text: SIDE_NAME[side] + " struck in a civilian shipping lane: -5 VP."});
     }
+    var city = cityAt(x, y);
+    if (city) { st.vp[side] -= 2; log({k: "vp", side: side, at: [x, y], vp: -2, text: SIDE_NAME[side] + " struck into " + city + ", a city: -2 VP (collateral damage)."}); }
   }
   SIDES.forEach(function (s) {
     Object.keys(O[s].units).forEach(function (id) {
@@ -1092,7 +1124,9 @@ var Engine = {
   unitCost: unitCost, upgCost: upgCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, fieldAt: fieldAt, islandOwner: islandOwner, isCoast: isCoast,
   closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings,
-  releaseInject: releaseInject, endNow: endNow, isAir: isAir
+  releaseInject: releaseInject, endNow: endNow, isAir: isAir,
+  /* week 5: ground types */
+  TILES: SF.TILES, tileAt: tileAt, cityAt: cityAt, landingOk: landingOk
 };
 root.SFEngine = Engine;
 if (typeof module !== "undefined" && module.exports) module.exports = Engine;

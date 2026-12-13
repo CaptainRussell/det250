@@ -100,6 +100,10 @@ function segRow(label, act, opts, cur, dis) {
   return '<div class="fld"><span>' + label + '</span><div class="seg sm">' + opts.map(function (q) {
     return '<button type="button" data-act="' + act + '" data-val="' + q[0] + '" aria-pressed="' + String(String(cur) === String(q[0])) + '"' + (dis ? " disabled" : "") + ">" + q[1] + "</button>"; }).join("") + "</div></div>";
 }
+function groundName(x, y) {
+  var t = E.tileAt(x, y), c = E.cityAt(x, y);
+  return c ? "City: " + c : E.TILES[t].name;
+}
 function isLand(st, x, y) {
   return !!(E.baseAt(st, x, y) || E.islandAt(x, y) || SC.coast.usa.concat(SC.coast.china).some(function (r) { return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]; }));
 }
@@ -151,12 +155,24 @@ function terrainSvg() {
   });
   (T.rivers || []).forEach(function (r) { h += '<path class="t-river" d="' + curve(r, false) + '"/>'; });
   (T.roads || []).forEach(function (r) { h += '<path class="t-road" d="' + curve(r, false) + '"/>'; });
-  (T.hills || []).forEach(function (p) {
-    var x = p[0], y = p[1];
-    h += '<path class="t-hill" d="M' + (x - .28) + " " + (y + .1) + "Q" + (x - .12) + " " + (y - .22) + " " + x + " " + (y - .2) + "Q" + (x + .14) + " " + (y - .2) + " " + (x + .3) + " " + (y + .1) + '"/>';
+  var G = SC.tiles || {};
+  function hill(x, y, s) { return '<path class="t-hill" d="M' + (x - .28 * s) + " " + (y + .1 * s) + "Q" + (x - .12 * s) + " " + (y - .22 * s) + " " + x + " " + (y - .2 * s) + "Q" + (x + .14 * s) + " " + (y - .2 * s) + " " + (x + .3 * s) + " " + (y + .1 * s) + '"/>'; }
+  /* ground types (data.js TILES): drawn inside their own cells so a cadet can tell which cell is which */
+  (G.hills || []).forEach(function (c) { h += hill(c[0] + .38, c[1] + .52, 1) + hill(c[0] + .68, c[1] + .4, .8) + hill(c[0] + .6, c[1] + .78, .7); });
+  (G.jungle || []).forEach(function (c) {
+    [[.25, .3, .17], [.55, .22, .2], [.78, .42, .16], [.35, .62, .2], [.66, .7, .18], [.2, .82, .13]].forEach(function (t) {
+      h += '<circle class="t-tree" cx="' + (c[0] + t[0]) + '" cy="' + (c[1] + t[1]) + '" r="' + t[2] + '"/>'; });
   });
+  (G.city || []).forEach(function (c) {
+    [[.22, .3, .18, .26], [.44, .22, .16, .34], [.62, .36, .2, .2], [.3, .6, .22, .18], [.56, .6, .16, .22]].forEach(function (b) {
+      h += '<rect class="t-city" x="' + (c[0] + b[0]) + '" y="' + (c[1] + b[1]) + '" width="' + b[2] + '" height="' + b[3] + '" rx=".03"/>'; });
+  });
+  SC.islands.forEach(function (i) { i.cells.forEach(function (c) {
+    if (E.tileAt(c[0], c[1]) !== "beach") return;
+    [[.2, .25], [.7, .2], [.45, .5], [.15, .75], [.8, .7], [.55, .85]].forEach(function (d) { h += '<circle class="t-sand" cx="' + (c[0] + d[0]) + '" cy="' + (c[1] + d[1]) + '" r=".035"/>'; });
+  }); });
   (T.labels || []).forEach(function (l) { h += '<text class="t-label" x="' + l[1] + '" y="' + l[2] + '" text-anchor="middle">' + esc(l[0]) + "</text>"; });
-  h += '<g class="t-rose" transform="translate(11.3 10.6) scale(.42)"><circle r="1" /><path d="M0 -1.25L.22 0L0 1.25L-.22 0Z"/><path class="n" d="M0 -1.25L.22 0L-.22 0Z"/><text y="-1.45" text-anchor="middle">N</text></g>';
+  h += '<g class="t-rose" transform="translate(11.35 1.0) scale(.42)"><circle r="1" /><path d="M0 -1.25L.22 0L0 1.25L-.22 0Z"/><path class="n" d="M0 -1.25L.22 0L-.22 0Z"/><text y="-1.45" text-anchor="middle">N</text></g>';
   return (TERRAIN = h + "</svg>");
 }
 var B = E.BUILDINGS, UPG = E.UPGRADES;
@@ -222,7 +238,9 @@ function make(cfg) {
     var html = "";
     for (var yy = 0; yy < SC.h; yy++) for (var xx = 0; xx < SC.w; xx++) {
       var k = xx + "," + yy, cls = ["cell"], b = E.baseAt(g, xx, yy), isl = E.islandAt(xx, yy), inner = "";
+      var tile = E.tileAt(xx, yy);
       if (isLand(g, xx, yy)) cls.push("land");
+      if (tile === "shallow") cls.push("shallow");
       if (isl) cls.push("island");
       if (xx % 4 === 0) cls.push("sx"); if (yy % 4 === 0) cls.push("sy");
       if (v && !v.cells[k]) cls.push("fog");
@@ -245,7 +263,8 @@ function make(cfg) {
       if (hit[k]) inner += '<span class="boom" title="Something was destroyed here last turn">✕</span>';
       var list = at[k] || [];
       inner += '<span class="chips">' + list.slice(0, list.length > 2 ? 1 : 2).join("") + (list.length > 2 ? '<span class="more" title="Tap to step through them">+' + (list.length - 1) + "</span>" : "") + "</span>";
-      html += '<button type="button" class="' + cls.join(" ") + '" data-x="' + xx + '" data-y="' + yy + '" aria-label="' + cellLabel(xx, yy, b, isl, list.length) + (fx[k] ? ", " + esc(fx[k].t.join(", ")) : "") + '"' + (fx[k] ? ' title="' + esc(fx[k].t.join(". ")) + '"' : "") + ">" + inner + "</button>";
+      var tips = [groundName(xx, yy)].concat(fx[k] ? fx[k].t : []);
+      html += '<button type="button" class="' + cls.join(" ") + '" data-x="' + xx + '" data-y="' + yy + '" aria-label="' + cellLabel(xx, yy, b, isl, list.length) + ", " + esc(tips.join(", ")) + '" title="' + esc(tips.join(". ")) + '">' + inner + "</button>";
     }
     els.map.innerHTML = terrainSvg() + html + overlay() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
   }
@@ -291,7 +310,7 @@ function make(cfg) {
     }
     if (mine(sel) && !(x === sel.x && y === sel.y) && E.moveCells(g, sel, O()).some(function (c) { return c[0] === x && c[1] === y; })) {
       var oo = ord(sel.id); delete oo.escort; oo.to = [x, y];
-      if (oo.drop && !E.islandAt(x, y)) delete oo.drop;
+      if (oo.drop && !(E.islandAt(x, y) && E.landingOk(x, y))) delete oo.drop;
       if (oo.ace && !aceOk(sd, [x, y])) delete oo.ace;
       changedUnit(sel.id); return redraw();
     }
@@ -300,9 +319,10 @@ function make(cfg) {
       .sort(function (a, b) { return (mine(b) ? 1 : 0) - (mine(a) ? 1 : 0); });
     if (!here.length) {
       if (mine(sel) && x === sel.x && y === sel.y && O().units[sel.id] && O().units[sel.id].to) { delete O().units[sel.id].to; changedUnit(sel.id); }
-      else ui.sel = null;
+      else { ui.sel = null; ui.ground = [x, y]; }
       return redraw();
     }
+    ui.ground = null;
     var i = sel ? here.map(function (u) { return u.id; }).indexOf(sel.id) : -1;
     ui.sel = here[(i + 1) % here.length].id;
     redraw();
@@ -318,6 +338,7 @@ function make(cfg) {
       if (errs.length) h += '<ul class="errs">' + errs.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul>";
     }
     h += injectCard(sd);
+    if (!sel && ui.ground) h += groundCard(ui.ground);
     if (sel && sel.alive && sd && sel.side === sd) h += unitCard(sel, sd);
     else if (sel && sel.alive) h += enemyCard(sel);
     if (sd && O()) h += supplyCard(sd);
@@ -326,6 +347,11 @@ function make(cfg) {
     h += cfg.panelEnd ? cfg.panelEnd() : "";
     els.panel.innerHTML = h;
   }
+  function groundCard(c) {
+    var t = E.tileAt(c[0], c[1]), info = E.TILES[t], isl = E.islandAt(c[0], c[1]), b = E.baseAt(st(), c[0], c[1]);
+    return '<section class="card ground"><h3><i class="lg t-' + t + '"></i> ' + esc(groundName(c[0], c[1])) + ' <small>' + sec(c) + "</small></h3><p>" + esc(info.text) + "</p>" +
+      (isl ? '<p class="note">' + esc(isl.name) + ": " + esc(isl.note) + "</p>" : b ? '<p class="note">' + esc(b.name) + "</p>" : "") + "</section>";
+  }
   function unitCard(u, sd) {
     var d = U[u.type], o = O().units[u.id] || {}, e = endOf(u), g = st(), can = mine(u), h = '<section class="card ucard">';
     h += d.kind === "decoy" ? banner(u.looks, sd, "Decoy") : banner(u.type, sd);
@@ -333,6 +359,8 @@ function make(cfg) {
       esc(d.role) + " · " + esc(SEAT_NAME[d.seat] || d.seat) + " · " + u.hp + "/" + d.hp + " hp" + (u.x != null ? " · " + sec([u.x, u.y]) + (u.parked ? ", on the ramp" : d.kind === "air" ? ", airborne" : "") : "") +
       (u.salvos != null ? " · " + u.salvos + " salvo" + (u.salvos === 1 ? "" : "s") : "") + "</small></div></div>";
     h += stats(d);
+    if (u.x != null && d.kind !== "air") h += '<p class="note">On ' + esc(groundName(u.x, u.y)) + (E.tileAt(u.x, u.y) === "hills" ? ": sees 1 farther" + (d.sam ? ", SAM reaches 1 farther" : "") + "." : E.tileAt(u.x, u.y) === "jungle" ? ": hidden except from the next cell" + (d.sam ? " while its radar is silent" : "") + "." : ".") + "</p>";
+    else if (u.x != null && !u.parked && E.tileAt(e[0], e[1]) === "shallow") h += '<p class="note">Ends over the shallows: enemy sensors see it from 1 cell closer.</p>';
     if (d.kind === "space") h += '<p class="note">A6 aims it under Team orders. It is overhead on ' + (SC.satPass[sd] === 1 ? "odd" : "even") + " turns.</p>";
     if (d.kind === "cyber") h += '<p class="note">A6 gives its task under Team orders.</p>';
     if (d.kind === "decoy") h += '<p class="note">Looks like a ' + esc(U[u.looks].short) + " to the enemy until an enemy unit comes next to it, or they have Pattern analysis." + (u.exposed ? " <b>The enemy knows it's a decoy.</b>" : "") + "</p>";
@@ -358,10 +386,10 @@ function make(cfg) {
     if (d.multirole) h += segRow("Loadout", "loadout", [["aa", "Air-to-air"], ["strike", "Strike"]], o.loadout || u.loadout);
     if (d.sam) h += segRow("Radar", "mode", [["active", "Active (shoots, can be seen)"], ["silent", "Silent (hidden)"]], o.mode || u.mode);
     if (d.carry) {
-      var onIsl = E.islandAt(e[0], e[1]);
-      h += '<label class="chk"><input type="checkbox" data-act="drop"' + (o.drop ? " checked" : "") + (onIsl ? "" : " disabled") + "> Land a garrison here (2 supply)" + (onIsl ? "" : ", move to an island first") + "</label>";
+      var onIsl = E.islandAt(e[0], e[1]), flat = E.landingOk(e[0], e[1]), canDrop = onIsl && flat;
+      h += '<label class="chk"><input type="checkbox" data-act="drop"' + (o.drop ? " checked" : "") + (canDrop ? "" : " disabled") + "> Land a garrison here (2 supply)" + (!onIsl ? ", move to an island first" : !flat ? ", not in jungle: pick a beach" : "") + "</label>";
       if (sd === "usa") { var aok = aceOk(sd, e);
-        h += '<label class="chk"><input type="checkbox" data-act="ace"' + (o.ace ? " checked" : "") + (aok ? "" : " disabled") + "> Set up an ACE strip here (3 supply)" + (aok ? "" : ", on your coast or an island you hold") + "</label>"; }
+        h += '<label class="chk"><input type="checkbox" data-act="ace"' + (o.ace ? " checked" : "") + (aok ? "" : " disabled") + "> Set up an ACE strip here (3 supply)" + (aok ? "" : ", on flat ground of your coast or an island you hold") + "</label>"; }
       if (E.has(g, sd, "lift")) h += '<p class="note">Strategic airlift: 2 loads a turn.</p>';
     }
     if (d.missile) {
@@ -400,6 +428,8 @@ function make(cfg) {
     if (kind === "salvo") v.enemies.filter(function (q) { return U[q.type].sam && q.mode !== "silent" && E.dist(q.x, q.y, cell[0], cell[1]) <= E.samRangeOf(g, q); })
       .forEach(function (q) { var io = E.odds(g, q, me, "intercept", {salvoStealth: U[u.type].salvoStealth}); rows.push('<li class="them"><b>' + io.pct + "%</b> " + esc(q.label) + " intercepts each missile</li>"); });
     if (E.noStrikeAt(g, cell[0], cell[1])) rows.unshift('<li class="none">No-strike sector this turn (ROE inject).</li>');
+    var city = E.cityAt(cell[0], cell[1]);
+    if (city) rows.unshift('<li class="them">' + esc(city) + " is a city: firing here costs your side 2 points, hit or miss.</li>");
     if (!rows.length) rows.push('<li class="none">Nothing your side can see there yet. Strikes need a target your side can see (an enemy base runway counts, once the ROE allows it).</li>');
     return '<ul class="odds">' + rows.join("") + "</ul>";
   }
@@ -463,7 +493,7 @@ function make(cfg) {
   }
   function aceOk(sd, at) {
     var g = st(), isl = E.islandAt(at[0], at[1]);
-    if (sd !== "usa" || E.baseAt(g, at[0], at[1])) return false;
+    if (sd !== "usa" || E.baseAt(g, at[0], at[1]) || !E.landingOk(at[0], at[1])) return false;
     return isl ? E.islandOwner(g, isl) === sd : E.isCoast(sd, at[0], at[1]);
   }
   function injectCard(sd) {
@@ -618,6 +648,8 @@ function legendHtml() {
   return '<span><span class="chip usa">F-22</span> USA</span><span><span class="chip china">J-20</span> China</span>' +
     '<span><span class="chip china ghost">J-20<i class="age">T2</i></span> Last seen (turn)</span><span><span class="chip usa parked">B-2</span> On the ramp</span>' +
     '<span><i class="lg fog"></i> Your side can\'t see it</span><span><i class="lg reach"></i> Can move here</span><span><i class="lg land"></i> Land</span><span><i class="lg island"></i> Island</span>' +
+    '<span><i class="lg t-shallow"></i> Shallows: aircraft seen 1 closer</span><span><i class="lg t-hills"></i> High ground: +1 sight and SAM reach</span>' +
+    '<span><i class="lg t-jungle"></i> Jungle: hidden, no landing</span><span><i class="lg t-beach"></i> Beach: airlift lands</span><span><i class="lg t-city"></i> City: firing here costs 2 points</span>' +
     '<span><span class="bld usa">DEP</span> Building</span><span><i class="lg storm"></i> Typhoon</span><span><i class="lg ship"></i> Shipping lane</span><span><i class="lg nostrike"></i> No-strike or GPS jamming</span>';
 }
 

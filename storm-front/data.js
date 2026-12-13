@@ -82,6 +82,17 @@ var UNITS = {
    A4/A7 spends supply on units, buildings, upgrades and one-time items (the buy list); the JFACC approves
    anything over APPROVE supply. Bought units, buildings and decoys arrive at the end of the turn, so they
    are ready the next turn. China's units cost 1 less (2 at least); the USA's upgrades cost 2 less. */
+/* Ground types (Captain Russell, 13 Dec 2026: shoreline and other tiles change the game). Every rule is a fixed number. */
+var TILES = {
+  sea:     {name:"Open sea", text:"No effect."},
+  shallow: {name:"Shallows", text:"Sea next to land. An aircraft that ends its move here flies low in the coastal clutter: enemy sensors see it from 1 cell closer."},
+  coast:   {name:"Coast", text:"Home land. SAMs, decoys and US ACE strips can go here."},
+  hills:   {name:"High ground", text:"A ground unit here sees 1 cell farther, and a SAM here reaches 1 cell farther."},
+  city:    {name:"City", text:"People live here. A strike or missile aimed at this cell costs the side that fires it 2 points, whatever it hits."},
+  beach:   {name:"Beach", text:"Open island ground. Airlift can land a garrison or an ACE strip here."},
+  jungle:  {name:"Jungle", text:"Airlift can't land here. A ground unit here is hidden: enemy sensors see it only from the next cell (a satellite photo still sees it, and an active SAM's radar still gives it away)."},
+  base:    {name:"Air base", text:"Runway, ramp and the base's own radar (sees 2 cells)."}
+};
 var APPROVE = 6;
 /* where: "base" one of your bases; "place" a base or an island your garrison holds; "island" a held island only. */
 var BUILDINGS = {
@@ -149,8 +160,11 @@ var ROLES = [
 ];
 
 /* Scenario 1. The map is 16 x 12; x runs west (0) to east (15), y north (0) to south (11).
-   China holds the west edge, the USA the east edge, mirrored (x becomes 15 - x).
-   Sectors are 4 x 4 blocks named by column (A to D, west to east) and row (1 to 3, north to south). */
+   China holds the west edge, the USA the east edge. Not mirrored (Captain Russell, 13 Dec 2026): the bases,
+   coasts and islands sit differently on each side. Each side has one island near it (Banoka Island 3 cells
+   from China North Field, Tavu Atoll 3 from USA South Field) and Port Selang, east of centre, is 4 cells
+   from China South Field and 4 from USA North Field. Sectors are 4 x 4 blocks named by column (A to D, west
+   to east) and row (1 to 3, north to south). */
 var SCENARIO = {
   id: "island-chain-1",
   name: "Island Chain",
@@ -158,46 +172,51 @@ var SCENARIO = {
   income: {main: 6, forward: 2, island: 1},
   satPass: {usa: 1, china: 0},          /* pass on turns where turn % 2 equals this */
   bases: [
-    {id:"usa-main",  side:"usa",   kind:"main",    name:"USA Main Base",   x:14, y:5},
+    {id:"usa-main",  side:"usa",   kind:"main",    name:"USA Main Base",   x:14, y:6},
     {id:"usa-north", side:"usa",   kind:"forward", name:"USA North Field", x:13, y:2},
-    {id:"usa-south", side:"usa",   kind:"forward", name:"USA South Field", x:13, y:9},
+    {id:"usa-south", side:"usa",   kind:"forward", name:"USA South Field", x:14, y:9},
     {id:"cn-main",   side:"china", kind:"main",    name:"China Main Base",   x:1, y:5},
     {id:"cn-north",  side:"china", kind:"forward", name:"China North Field", x:2, y:2},
-    {id:"cn-south",  side:"china", kind:"forward", name:"China South Field", x:2, y:9}
+    {id:"cn-south",  side:"china", kind:"forward", name:"China South Field", x:4, y:8}
   ],
-  /* Coast cells (land) beside each side's bases; SAMs may stand on land only. */
-  coast: {usa: [[15,0,15,11],[14,1,14,10]], china: [[0,0,0,11],[1,1,1,10]]},
+  /* Each side's home land (x1, y1, x2, y2 boxes) beside its bases; SAMs and decoys may stand on land only.
+     China's coast bulges out south of its main base; the USA's juts out at its north and centre. */
+  coast: {usa: [[15,0,15,11],[14,0,14,11],[13,3,13,6],[12,4,12,5]], china: [[0,0,0,11],[1,0,1,11],[2,5,2,11],[3,7,3,10]]},
   islands: [
-    {id:"north",  name:"Banoka Island", short:"Banoka", bonus:"radar", cells:[[7,2],[8,2]],
+    {id:"north",  name:"Banoka Island", short:"Banoka", bonus:"radar", cells:[[5,2],[6,2]],
      note:"Radar site: the holder sees everything within 3 cells of it."},
-    {id:"center", name:"Port Selang", short:"Selang", bonus:"port",  cells:[[7,5],[8,5],[7,6],[8,6]], income:2,
+    {id:"center", name:"Port Selang", short:"Selang", bonus:"port",  cells:[[8,6],[9,6],[8,7],[9,7]], income:2,
      note:"Deep-water port: +2 supply a turn to the holder."},
-    {id:"south",  name:"Tavu Atoll", short:"Tavu", bonus:"fuel",  cells:[[7,9],[8,9]],
+    {id:"south",  name:"Tavu Atoll", short:"Tavu", bonus:"fuel",  cells:[[10,10],[11,10]],
      note:"Fuel depot: an airstrip here also rearms bombers, 1 salvo a turn."}
   ],
+  /* Ground that changes play (Captain Russell, 13 Dec 2026: more than land and sea). The rules are in TILES below
+     and COMBAT.md. Any other island cell is beach; any other sea cell next to land is shallows. */
+  tiles: {
+    hills:  [[1,3],[0,7],[2,9],[14,2],[13,5],[15,9]],
+    city:   [[2,6,"Lianshan"],[14,7,"Port Halden"],[8,7,"Selang town"]],
+    jungle: [[6,2],[9,6]]
+  },
   /* The drawn map (Captain Russell, 13 Dec 2026: a real looking map over the same grid). Points are in cell units
      (x right, y down; a cell's centre is x+0.5). Drawing only: the engine's land and sea cells above stay the rule,
-     and every outline keeps each land cell's centre on land and each sea cell's centre in the sea. The two coasts
-     are drawn on purpose unlike each other, so the sides do not look mirrored. */
+     and every outline keeps each land cell's centre on land and each sea cell's centre in the sea. */
   terrain: {
     land: [
-      {id:"china", pts:[[1.3,-0.6],[1.15,0.35],[1.35,0.85],[1.85,1.15],[2.05,1.6],[2.7,1.8],[3.2,2.2],[3.25,2.7],[2.9,3.1],[2.3,3.15],
-        [1.95,3.5],[1.8,4.1],[2.05,4.6],[2.3,5.3],[1.95,5.9],[2.25,6.5],[2.05,7.2],[1.7,7.7],[1.85,8.2],[2.3,8.7],[3.0,8.85],[3.3,9.3],
-        [3.1,9.95],[2.6,10.1],[2.0,10.3],[1.8,10.75],[1.2,11.3],[1.05,12.6],[-1,12.6],[-1,-0.6]]},
-      {id:"usa", pts:[[14.8,-0.6],[14.75,0.4],[14.4,1.05],[14.05,1.6],[13.6,1.85],[12.85,2.05],[12.7,2.45],[13.0,2.85],[13.7,3.05],
-        [14.05,3.4],[13.85,4.0],[14.2,4.6],[13.75,5.2],[13.8,5.8],[14.35,6.3],[14.4,6.9],[13.95,7.4],[13.65,7.9],[13.9,8.4],[13.6,8.75],
-        [12.9,8.9],[12.65,9.4],[12.9,9.95],[13.55,10.2],[14.1,10.4],[14.3,10.8],[14.7,11.3],[14.85,12.6],[17,12.6],[17,-0.6]]},
-      {id:"north", isle:true, pts:[[6.8,2.7],[7.1,2.15],[7.7,1.95],[8.4,1.85],[9.15,1.95],[9.3,2.3],[8.9,2.8],[8.2,3.0],[7.5,3.2],[7.0,3.15]]},
-      {id:"center", isle:true, pts:[[6.75,5.2],[7.2,4.75],[8.0,4.65],[8.7,4.8],[9.25,5.3],[9.2,5.85],[8.8,5.95],[8.8,6.12],[9.3,6.3],
-        [9.1,6.9],[8.4,7.3],[7.6,7.25],[7.0,6.95],[6.65,6.3]]},
-      {id:"south", isle:true, atoll:true, pts:[[6.85,9.6],[7.05,9.1],[7.6,8.9],[8.3,8.85],[9.0,9.05],[9.25,9.45],[9.05,9.95],[8.4,10.15],[7.6,10.12],[7.05,9.95]],
-        lagoon:[[7.75,9.35],[8.1,9.25],[8.35,9.45],[8.2,9.7],[7.85,9.7]]}
+      {id:"china", pts:[[1.6,-0.6],[1.85,0.4],[1.75,1.2],[2.3,1.6],[2.95,1.85],[3.0,2.5],[2.6,3.0],[1.9,3.2],[1.8,4.0],[2.05,4.5],
+        [2.6,4.9],[2.95,5.6],[2.9,6.3],[3.3,6.75],[3.95,7.1],[4.0,7.6],[4.95,7.8],[5.0,8.6],[4.4,9.05],[3.95,9.4],[4.0,10.2],[3.85,10.9],
+        [3.1,11.3],[2.95,12.6],[-1,12.6],[-1,-0.6]]},
+      {id:"usa", pts:[[13.7,-0.6],[13.75,0.5],[13.9,1.45],[13.25,1.85],[12.85,2.3],[12.9,2.9],[12.95,3.3],[12.3,3.7],[11.95,4.05],[11.9,4.9],
+        [12.05,5.75],[12.6,6.05],[12.95,6.4],[13.1,6.9],[13.8,7.15],[13.95,7.6],[13.95,8.3],[13.85,9.3],[13.9,10.2],[13.75,11.0],[13.9,12.6],[17,12.6],[17,-0.6]]},
+      {id:"north", isle:true, pts:[[4.75,2.6],[5.0,2.05],[5.6,1.85],[6.3,1.8],[7.0,2.0],[7.25,2.4],[6.9,2.9],[6.2,3.05],[5.5,3.15],[4.95,3.0]]},
+      {id:"center", isle:true, pts:[[7.75,6.2],[8.2,5.75],[9.0,5.75],[9.7,5.88],[10.25,6.3],[10.2,6.85],[9.8,6.95],[9.8,7.12],[10.3,7.3],
+        [10.1,7.9],[9.4,8.3],[8.6,8.25],[8.0,7.95],[7.65,7.3]]},
+      {id:"south", isle:true, atoll:true, pts:[[9.85,10.6],[10.05,10.1],[10.6,9.9],[11.3,9.85],[12.0,10.05],[12.25,10.45],[12.05,10.95],[11.4,11.15],[10.6,11.12],[10.05,10.95]],
+        lagoon:[[10.75,10.35],[11.1,10.25],[11.35,10.45],[11.2,10.7],[10.85,10.7]]}
     ],
-    rivers: [[[-0.5,7.6],[0.4,7.25],[0.9,6.6],[1.55,6.8],[2.2,6.55]], [[16.6,3.4],[15.7,4.15],[15.2,3.75],[14.5,3.95],[14.0,3.75]]],
-    roads: [[[2.5,2.5],[1.3,3.8],[1.5,5.5],[1.0,7.5],[2.5,9.5]], [[13.5,2.5],[15.0,3.6],[14.5,5.5],[15.2,7.6],[13.5,9.5]]],
-    hills: [[0.45,2.6],[0.7,4.3],[0.35,9.0],[0.8,10.6],[15.45,1.7],[15.6,7.3],[15.25,9.9],[15.55,5.0]],
-    shoals: [[5.2,3.7,.7,.3,-20],[10.7,8.3,.8,.32,25],[11.3,1.0,.55,.25,10],[4.2,10.7,.7,.28,-8],[5.6,7.7,.45,.22,40],[10.3,4.4,.4,.2,-30]],
-    labels: [["Halvara Sea",5.6,0.75],["Selang Strait",4.9,6.1],["Marau Gulf",10.6,11.55]]
+    rivers: [[[-0.5,7.9],[0.4,7.35],[0.9,6.7],[1.6,6.85],[2.85,6.45]], [[16.6,7.9],[15.7,7.4],[15.2,7.75],[14.5,7.45],[13.95,7.5]]],
+    roads: [[[2.5,2.5],[1.3,3.8],[1.5,5.5],[2.4,6.6],[3.3,7.8],[4.5,8.5]], [[13.5,2.5],[14.4,3.6],[13.6,5.0],[14.5,6.5],[14.6,8.0],[14.5,9.5]]],
+    shoals: [[4.3,4.6,.7,.3,-20],[11.0,8.6,.8,.32,25],[10.6,1.2,.55,.25,10],[6.0,10.6,.7,.28,-8],[6.4,8.9,.45,.22,40],[11.0,3.4,.4,.2,-30]],
+    labels: [["Halvara Sea",9.6,0.75],["Selang Strait",5.4,5.9],["Marau Gulf",7.0,11.45]]
   },
   /* Starting force for each side (16 units plus the bomber's 2 salvos): unit type, base. */
   start: {
@@ -230,7 +249,7 @@ var ART = {
   salvo: {usa: "jassm", china: "cj20"}
 };
 
-var SF = {ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
+var SF = {TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
 root.SF_DATA = SF;
 if (typeof module !== "undefined" && module.exports) module.exports = SF;
 })(typeof window !== "undefined" ? window : globalThis);

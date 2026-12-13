@@ -112,14 +112,14 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   const g = E.newGame({ seed: 9 });
   const c = place(g, "usa", "C-17 1", 9, 5);
   g.supply.usa = 4;
-  const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 5], drop: true } } } });
+  const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 6], drop: true } } } });
   const s = r.state;
   ok(s.units.some(u => u.type === "garrison" && u.side === "usa"), "garrison landed");
   ok(s.islands.center.holder === "usa", "USA holds the center island");
   ok(s.vp.usa === 1, "+1 VP for holding, got " + s.vp.usa);
   ok(s.supply.usa === 4 - 2 + 10 + 1 + 2, "income adds the island and the port, got " + s.supply.usa);
   // an enemy fighter next to the island stops the hold
-  const j = s.units.find(u => u.label === "J-20 1"); j.x = 7; j.y = 4; j.parked = false;
+  const j = s.units.find(u => u.label === "J-20 1"); j.x = 7; j.y = 5; j.parked = false;
   const r2 = E.resolve(s, {});
   ok(r2.state.islands.center.holder === null, "enemy fighter within 1 cell contests the island");
 }
@@ -129,7 +129,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   const g = E.newGame({ seed: 91 });
   const c = place(g, "usa", "C-17 1", 9, 5), y = place(g, "china", "Y-20 1", 6, 5);
   g.supply.usa = 4; g.supply.china = 4;
-  const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 5], drop: true } } }, china: { units: { [y.id]: { to: [7, 5], drop: true } } } });
+  const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 6], drop: true } } }, china: { units: { [y.id]: { to: [8, 7], drop: true } } } });
   ok(r.state.units.filter(u => u.type === "garrison").length === 2 && r.state.islands.center.holder === null, "same-turn landings are contested");
 }
 
@@ -268,10 +268,10 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   // ACE strip: US airlift on its own coast, a field for refuel
   g = pin(E.newGame({ seed: 35 })); g.supply.usa = 10;
   const c17 = byLabel(g, "usa", "C-17 1");
-  v = E.validate(g, "usa", { units: { [c17.id]: { to: [15, 9], ace: true } } });
+  v = E.validate(g, "usa", { units: { [c17.id]: { to: [15, 10], ace: true } } });
   ok(v.errors.length === 0, "ACE strip on the US coast: " + v.errors.join(" "));
-  r = E.resolve(g, { usa: { units: { [c17.id]: { to: [15, 9], ace: true } } } });
-  ok(E.fieldAt(r.state, "usa", 15, 9) === "cell:15,9", "the strip is a field");
+  r = E.resolve(g, { usa: { units: { [c17.id]: { to: [15, 10], ace: true } } } });
+  ok(E.fieldAt(r.state, "usa", 15, 10) === "cell:15,10", "the strip is a field");
   const y20 = byLabel(g, "china", "Y-20 1");
   ok(E.validate(g, "china", { units: { [y20.id]: { ace: true } } }).errors.length === 1, "China has no ACE strips");
 
@@ -291,14 +291,14 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 
   // decoys: look real to the enemy until exposed
   g = pin(E.newGame({ seed: 38 })); g.supply.usa = 10;
-  r = E.resolve(g, { usa: { decoys: [{ at: [13, 9], looks: "f22" }] } });
+  r = E.resolve(g, { usa: { decoys: [{ at: [14, 10], looks: "f22" }] } });
   g = pin(r.state);
   const dcy = g.units.find(u => u.type === "decoy");
   ok(dcy && r.state.supply.usa === 10 - 2 + 10, "a decoy costs 2");
-  place(g, "china", "WZ-7 1", 11, 9);
+  place(g, "china", "WZ-7 1", 12, 10);
   let cv = E.view(g, "china").enemies.find(e => e.id === dcy.id);
   ok(cv && cv.type === "f22" && /^F-22/.test(cv.label), "China sees the decoy as an F-22");
-  place(g, "china", "WZ-7 1", 12, 9);
+  place(g, "china", "WZ-7 1", 13, 10);
   g = pin(E.resolve(g, {}).state);
   cv = E.view(g, "china").enemies.find(e => e.id === dcy.id);
   ok(cv && cv.type === "decoy", "next to it, China sees it is a decoy");
@@ -345,7 +345,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
         for (const u of g.units.filter(u => u.alive && u.side === side)) {
           const cells = E.moveCells(g, u); if (!cells.length) continue;
           const to = cells[Math.floor(rnd() * cells.length)], c = { to };
-          if (E.UNITS[u.type].carry && E.islandAt(to[0], to[1])) c.drop = true;
+          if (E.UNITS[u.type].carry && E.islandAt(to[0], to[1])) { c.drop = true; if (E.validate(g, side, { units: { [u.id]: c } }).errors.length) delete c.drop; }
           if (E.UNITS[u.type].sam) c.mode = rnd() < .8 ? "active" : "silent";
           o.units[u.id] = c;
         }
@@ -406,6 +406,57 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const sn = P.snap(g);
   ok(sn.see.usa.length === 192 && sn.u.length > 20 && sn.isl[1] === "china", "a snapshot keeps positions, what each side saw and the islands");
   ok(JSON.stringify(sn).length < 4000, "a snapshot stays small enough to send to every seat");
+}
+
+// Week 5: ground types and a map that is not mirrored
+{
+  const pin = (g) => { g.lastInject = 99; return g; };
+  const T = E.tileAt;
+  ok(T(6, 2) === "jungle" && T(5, 2) === "beach" && T(2, 6) === "city" && T(1, 3) === "hills" && T(1, 5) === "base", "tile types read from the scenario");
+  ok(T(2, 3) === "shallow" && T(7, 8) === "shallow" && T(6, 10) === "sea" && T(0, 0) === "coast", "shallows are the sea cells next to land");
+  const SC = E.SCENARIO, mir = SC.bases.filter(b => b.side === "usa").every(b => SC.bases.some(c => c.side === "china" && c.x === 15 - b.x && c.y === b.y));
+  ok(!mir, "the bases are not a mirror image");
+  const cx = SC.islands.map(i => i.cells.reduce((n, c) => n + c[0], 0) / i.cells.length);
+  ok(cx.some(x => x < 7) && cx.some(x => x > 8.5), "the islands are not all in the middle columns");
+  // each side has one island 3 cells from a field, and the port is 4 from each side's nearest field
+  const near = (side, id) => Math.min(...SC.bases.filter(b => b.side === side).map(b => Math.min(...SC.islands.find(i => i.id === id).cells.map(c => E.dist(b.x, b.y, c[0], c[1])))));
+  ok(near("china", "north") === 3 && near("usa", "south") === 3 && near("china", "center") === 4 && near("usa", "center") === 4, "island distances are fair, just not the same islands");
+  // jungle: no landings; ground units hidden except from next door
+  let g = pin(E.newGame({ seed: 51 }));
+  const c17 = place(g, "usa", "C-17 1", 10, 6); g.supply.usa = 6;
+  ok(/jungle/.test(E.validate(g, "usa", { units: { [c17.id]: { to: [9, 6], drop: true } } }).errors[0] || ""), "airlift can't land a garrison in jungle");
+  ok(E.validate(g, "usa", { units: { [c17.id]: { to: [9, 7], drop: true } } }).errors.length === 0, "a beach is fine");
+  const pat = byLabel(g, "usa", "Patriot 1"); pat.x = 9; pat.y = 6; pat.mode = "silent";
+  g.units.forEach(u => { if (u.side === "china" && u.x != null) { u.x = 0; u.y = 0; u.parked = true; } });
+  const wz = place(g, "china", "WZ-7 1", 7, 6);
+  ok(!E.visibility(g, "china").units[pat.id], "a silent SAM in jungle is hidden 2 cells away");
+  wz.x = 8; ok(E.visibility(g, "china").units[pat.id], "but seen from the next cell");
+  pat.mode = "active"; wz.x = 6; ok(E.visibility(g, "china").units[pat.id], "an active SAM's radar still gives it away");
+  // shallows: an aircraft over the coastal shallows is seen from 1 cell closer
+  g = pin(E.newGame({ seed: 52 }));
+  g.units.forEach(u => { if (u.side === "china" && u.x != null) { u.x = 0; u.y = 0; u.parked = true; } });
+  const see = E.UNITS.wz7.see, sensor = place(g, "china", "WZ-7 1", 6, 4), kc = place(g, "usa", "KC-46 1", 0, 0);
+  let pair = null;
+  for (let x = 0; x < 16 && !pair; x++) for (let y = 0; y < 12 && !pair; y++) {
+    if (E.dist(6, 4, x, y) !== see || T(x, y) !== "shallow") continue;
+    for (let x2 = 0; x2 < 16 && !pair; x2++) for (let y2 = 0; y2 < 12; y2++) if (E.dist(6, 4, x2, y2) === see && T(x2, y2) === "sea" && E.dist(x2, y2, 0, 5) > 3 && E.dist(x, y, 0, 5) > 3) { pair = [[x, y], [x2, y2]]; break; }
+  }
+  ok(!!pair, "found a shallow and an open sea cell at the same range");
+  if (pair) {
+    kc.x = pair[1][0]; kc.y = pair[1][1]; const seenSea = !!E.visibility(g, "china").units[kc.id];
+    kc.x = pair[0][0]; kc.y = pair[0][1]; const seenShallow = !!E.visibility(g, "china").units[kc.id];
+    ok(seenSea && !seenShallow, "a tanker over open sea is seen at full range, over shallows it is not (" + pair + ")");
+  }
+  // high ground: +1 SAM reach
+  g = pin(E.newGame({ seed: 53 }));
+  const p2 = byLabel(g, "usa", "Patriot 1"), r0 = E.samRangeOf(g, p2); p2.x = 13; p2.y = 5;
+  ok(E.samRangeOf(g, p2) === r0 + 1, "a SAM on high ground reaches 1 farther");
+  // city: a strike into a city costs the striker 2 points
+  g = pin(E.newGame({ seed: 54 }));
+  const hq = byLabel(g, "china", "HQ-9 1"); hq.x = 2; hq.y = 6;
+  const f = place(g, "usa", "F-35A 1", 3, 6); f.loadout = "strike";
+  const rr = E.resolve(g, { usa: { units: { [f.id]: { strike: { x: 2, y: 6, target: hq.id } } } } });
+  ok(rr.events.some(e => e.k === "vp" && e.side === "usa" && e.vp === -2 && /Lianshan/.test(e.text)), "striking into Lianshan costs 2 points");
 }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
