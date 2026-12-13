@@ -32,8 +32,9 @@ var ui = SFUI.make({
   view: function () { return side() ? E.view(S.game, side()) : null; },
   side: side,
   orders: function () { return side() ? S.orders[side()] : null; },
-  can: function () { return true; },
-  team: ALL_TEAM,
+  /* Playing as (Captain Russell, 13 Dec 2026): the whole staff, or one seat, which then orders only what that seat orders in a real match */
+  can: function (u) { return !S.seat || E.seatOrders(S.seat, u); },
+  get team() { return S.seat ? E.seatTeam(S.seat) : ALL_TEAM; },
   locked: function () { return S.game.over; },
   changed: function () { save(); },
   events: function () { return S.events; },
@@ -55,13 +56,13 @@ var ui = SFUI.make({
 });
 
 function headHtml(sd) {
-  return '<div class="phrow"><h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + (S.planView ? " plan" : " orders, turn " + S.game.turn) + '</h2><div class="seg sm">' +
-    [["orders", "Orders"], ["plan", "Plan"]].map(function (q) { return '<button type="button" data-act="planview" data-val="' + q[0] + '" aria-pressed="' + (q[0] === "plan" ? !!S.planView : !S.planView) + '">' + q[1] + "</button>"; }).join("") + "</div>" + SFGuide.button([], sd, "Guide") + "</div>" +
+  return '<div class="phrow"><h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + (S.seat ? " " + esc(S.seat) : "") + (S.planView ? " plan" : " orders, turn " + S.game.turn) + '</h2><div class="seg sm">' +
+    [["orders", "Orders"], ["plan", "Plan"]].map(function (q) { return '<button type="button" data-act="planview" data-val="' + q[0] + '" aria-pressed="' + (q[0] === "plan" ? !!S.planView : !S.planView) + '">' + q[1] + "</button>"; }).join("") + "</div>" + SFGuide.button(S.seat ? [S.seat] : [], sd, "Guide") + "</div>" +
     (S.planView && phase() !== "plan" ? '<p class="note">The plans lock once turn 1 resolves. The picked COA shows on the Orders side.</p>' : "");
 }
 var PL = SFPlan.screen({
   plan: function (sd) { return S.plans[sd]; },
-  seats: function () { return ALL_SEATS; },
+  seats: function () { return S.seat ? [S.seat] : ALL_SEATS; },
   phase: phase,
   side: side,
   /* the COA takes effect at once in test mode, so its odds show on the map before turn 1 */
@@ -95,7 +96,7 @@ function whiteSupply(g) {
 function drawTop() {
   var g = S.game;
   $("turnTxt").textContent = g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Turn " + g.turn + " of " + g.turns;
-  [].forEach.call(document.querySelectorAll("#viewSeg button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === S.view)); });
+  $("asSel").value = S.view === "white" ? "white" : S.view + ":" + (S.seat || "");
   SFFX.score($("score"), g.vp, {usa: " <small>" + g.supply.usa + " supply</small>", china: " <small>" + g.supply.china + " supply</small>"});
   $("resolveBtn").disabled = g.over;
 }
@@ -107,9 +108,14 @@ function drawLog() {
 }
 function render() { document.querySelector(".layout").classList.toggle("planning", !!S.planView); ui.redraw(); drawLog(); PL.drawAar(); }
 
-$("viewSeg").addEventListener("click", function (e) {
-  var b = e.target.closest("button"); if (!b) return;
-  S.view = b.dataset.v; ui.pick = null;
+/* Playing as (Captain Russell, 13 Dec 2026: in place of the master view, so each seat's choices and impact can be seen):
+   the White Cell sees everything; a side's whole staff orders every seat; one seat orders only what it orders in a real match. */
+$("asSel").innerHTML = '<option value="white">White Cell (sees everything)</option>' + E.SIDES.map(function (sd) {
+  return '<optgroup label="' + NAME[sd] + '"><option value="' + sd + ':">' + NAME[sd] + ": whole staff</option>" + E.SEATS.map(function (q) { return '<option value="' + sd + ":" + esc(q.id) + '">' + NAME[sd] + ": " + esc(q.name) + "</option>"; }).join("") + "</optgroup>";
+}).join("");
+$("asSel").addEventListener("change", function (e) {
+  var v = e.target.value.split(":");
+  S.view = v[0]; S.seat = v[1] || null; ui.pick = null; save();
   var u = ui.sel && E.unitById(S.game, ui.sel); if (u && side() && u.side !== side()) ui.sel = null;
   render();
 });
