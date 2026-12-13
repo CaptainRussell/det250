@@ -50,7 +50,7 @@ $("openBtn").addEventListener("click", function () {
   if (!frames[focus]) focus = Object.keys(frames)[0] || focus;
   SIDES.forEach(function (s) { if (!frames[shown[s]]) shown[s] = Object.keys(frames).filter(function (k) { return k.indexOf(s + ":") === 0; })[0] || shown[s]; });
   opened = true; this.textContent = "Reopen the seats";
-  $("note").textContent = "Each seat joins room " + room + " as its own player. Switch seats with the tabs; the White Cell console starts each turn.";
+  $("note").textContent = "Each seat joins room " + room + " as its own player. Switch seats with the tabs; the White Cell console starts each day.";
   layout();
 });
 $("tabs").addEventListener("change", function (e) { var k = e.target.dataset && e.target.dataset.on; if (k) { on[k] = e.target.checked; drawTabs(); } });

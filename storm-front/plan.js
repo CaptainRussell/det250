@@ -34,8 +34,8 @@ function fix(plan) {
 }
 /* The mission objective at the top of the COA brief (Captain Russell, 13 Dec 2026): what every COA is for. */
 var MISSION = {
-  usa: "Restore control of the Halvara Sea islands. Seize and hold Banoka Island, Port Selang and Tavu Atoll through turn " + SC.turns + ", keep the US air force in the fight, and avoid harm to civilian cities and shipping.",
-  china: "Secure China's claim to the Halvara Sea islands. Seize and hold Banoka Island, Port Selang and Tavu Atoll through turn " + SC.turns + ", keep the PLA air force in the fight, and avoid harm to civilian cities and shipping."
+  usa: "Restore control of the Halvara Sea islands. Seize and hold Banoka Island, Port Selang and Tavu Atoll through day " + SC.turns + ", keep the US air force in the fight, and avoid harm to civilian cities and shipping.",
+  china: "Secure China's claim to the Halvara Sea islands. Seize and hold Banoka Island, Port Selang and Tavu Atoll through day " + SC.turns + ", keep the PLA air force in the fight, and avoid harm to civilian cities and shipping."
 };
 function missionHtml(side) { return '<div class="mission ' + side + '"><b>Mission objective</b><p>' + esc(MISSION[side] || MISSION.usa) + "</p></div>"; }
 function coaList(side) { return E.COAS[side] || E.COAS.usa; }
@@ -104,13 +104,21 @@ function coaCard(side, c, o) {
     (o.canPick ? '<button type="button" class="btn ' + (o.picked ? "sm" : "go") + (o.big ? "" : " sm") + '" data-act="p-pick" data-coa="' + c.k + '" data-side="' + side + '">' + (o.picked ? "Picked" : "Pick this COA") + "</button>" : "") +
     "</div></article>";
 }
-function briefHtml(plan, side, canPick, only) {
-  var pk = activeCoa(plan), list = coaList(side).filter(function (c) { return !only || c.k === pk; });
-  return '<div class="coabrief-in"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " COA brief</p>" +
-    missionHtml(side) + '<h2>' + (only ? "The plan: " + esc((coaInfo(side, pk) || {}).name || "no COA picked") : "Three courses of action") + "</h2>" +
-    (only ? "" : '<p class="note">The staff briefs each COA to the JFACC. Talk it over as a team; the JFACC picks one. It holds for the whole match, and the enemy never sees which one you picked.</p>') +
-    '<div class="coacards' + (only ? " one" : "") + '">' + list.map(function (c) { return coaCard(side, c, {n: coaList(side).indexOf(c) + 1, picked: pk === c.k, canPick: canPick, big: true}); }).join("") + "</div>" +
-    (canPick ? "" : only ? "" : '<p class="note">Only the JFACC picks.</p>') + "</div>";
+/* The COA brief (Captain Russell, 13 Dec 2026): full screen on every seat when the game starts; the staff talks
+   it over and the JFACC picks. o: {seats, phase, only (read view of the picked COA), intel (show the A2's estimate)} */
+function briefHtml(plan, side, canPick, only, o) {
+  o = o || {};
+  var pk = activeCoa(plan), list = coaList(side).filter(function (c) { return !only || c.k === pk; }), c = coaInfo(side, pk);
+  var h = '<div class="coabrief-in"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " COA brief</p>" +
+    missionHtml(side) + "<h2>" + (only ? "The plan: " + esc(c ? c.name : "no COA picked") : "Three courses of action") + "</h2>" +
+    (only ? "" : '<p class="note">The staff briefs each COA to the JFACC. Talk it over as a team; the JFACC picks one. It holds for all ' + SC.turns + " days, and the enemy never sees which one you picked.</p>") +
+    '<div class="coacards' + (only ? " one" : "") + '">' + list.map(function (q) { return coaCard(side, q, {n: coaList(side).indexOf(q) + 1, picked: pk === q.k, canPick: canPick, big: true}); }).join("") + "</div>";
+  if (!only) h += '<p class="pickline ' + (pk ? "done" : "") + '">' + (pk ? "The JFACC picked <b>" + esc(c.name) + "</b>." + (canPick ? " You can still change it until day 1 starts." : "")
+    : canPick ? "<b>JFACC:</b> pick one COA above." : "Waiting for the JFACC to pick a COA.") + "</p>";
+  if (o.intel && o.seats) h += '<details class="intelfold"' + (o.intelOpen ? " open" : "") + '><summary>A2 intel estimate <small>' + (filled(plan.intel.likely) && filled(plan.intel.dangerous) ? "written" : "optional, not scored") + "</small></summary>" +
+    '<div class="intelrow">' + ta(plan, "intel.likely", o.seats, o.phase, "Enemy most likely COA", 2, "e.g. Masses fighters on Port Selang by day 2, bombers hold back.") +
+    ta(plan, "intel.dangerous", o.seats, o.phase, "Enemy most dangerous COA", 2, "e.g. Takes Banoka's radar early and blinds our north.") + "</div></details>";
+  return h + "</div>";
 }
 
 /* ---------- the planning panel (a seat's screen, and both sides in test mode) ---------- */
@@ -124,14 +132,14 @@ function planPanel(plan, o) {
   /* o: {side, seats, phase} */
   fix(plan);
   var seats = o.seats, ph = o.phase, side = o.side, pk = activeCoa(plan), jf = canEdit("pick.coa", seats, ph);
-  var h = '<section class="card plan"><h3>Plan ' + (ph === "plan" ? "(planning time)" : "(before turn 1)") + '</h3><div class="pprog">' + progress(plan).map(function (p) {
+  var h = '<section class="card plan"><h3>Plan ' + (ph === "plan" ? "(planning time)" : "(before day 1)") + '</h3><div class="pprog">' + progress(plan).map(function (p) {
     return '<span class="tag' + (p.done ? " go" : "") + '">' + (p.done ? "✓ " : "") + esc(p.label) + "</span>"; }).join("") + "</div>";
   h += missionHtml(side);
   h += '<div class="coahead"><p class="ph">Course of action</p><button type="button" class="btn go" data-act="p-brief" data-side="' + side + '">Brief the JFACC</button></div>' +
     '<p class="note">Three COAs, each a small edge for the whole match. Brief them to the JFACC, talk it over, and the JFACC picks one.' + (jf ? "" : " Only the JFACC picks.") + "</p>";
   h += '<div class="coacards mini">' + coaList(side).map(function (c, i) { return coaCard(side, c, {n: i + 1, picked: pk === c.k, canPick: jf}); }).join("") + "</div>";
   h += '<p class="ph">Intel estimate</p><p class="note">The A2 writes what the enemy will most likely do, and the most dangerous thing it could do. Not scored; it is for the brief and the debrief.</p>' +
-    ta(plan, "intel.likely", seats, ph, "Enemy most likely COA", 3, "e.g. Masses fighters on Port Selang by turn 2, bombers hold back.") +
+    ta(plan, "intel.likely", seats, ph, "Enemy most likely COA", 3, "e.g. Masses fighters on Port Selang by day 2, bombers hold back.") +
     ta(plan, "intel.dangerous", seats, ph, "Enemy most dangerous COA", 3, "e.g. Takes Banoka's radar early and blinds our north.");
   return h + "</section>";
 }
@@ -146,19 +154,21 @@ function briefDoc(plan, side) {
     "<h4>Intel estimate</h4><p><b>Most likely:</b> " + para(plan.intel.likely) + "</p><p><b>Most dangerous:</b> " + para(plan.intel.dangerous) + "</p></article>";
 }
 
-/* During play: the COA in one small card. */
+/* The COA on the Actions available panel: during planning it opens the brief; during play it shows the pick. */
 function playCard(plan, o) {
   fix(plan);
-  var c = coaInfo(o.side, activeCoa(plan));
-  return '<section class="card plan coaplay"><h3>' + (c ? "COA: " + esc(c.name) : "No COA picked") + "</h3>" +
-    (c ? '<p class="note">' + esc(c.effect) + '</p><div class="row"><button type="button" class="lnk" data-act="p-read" data-side="' + o.side + '">Read the brief</button></div>' : '<p class="note">The JFACC didn\'t pick a COA before turn 1, so there is no COA bonus this match.</p>') + "</section>";
+  var c = coaInfo(o.side, activeCoa(plan)), planning = stage(o.phase) === "plan";
+  var art = c && root.SFUI ? root.SFUI.img(c.art, "", "") : root.SFUI ? root.SFUI.img(root.SFUI.seatArt("JFACC"), "", "") : "";
+  return '<div class="acard coaplay' + (c ? " done" : planning ? " todo" : "") + '"><button type="button" class="ahead" data-act="' + (planning ? "p-brief" : "p-read") + '" data-side="' + o.side + '">' +
+    '<span class="aart">' + art + '</span><span class="atxt"><b>' + (c ? "COA: " + esc(c.name) : "Course of action") + "</b><small" + (!c && planning ? ' class="todo"' : "") + ">" +
+    (c ? esc(c.effect) : planning ? "Open the COA brief: the JFACC picks one" : "No COA picked: no COA bonus this match") + '</small></span><i class="ago" aria-hidden="true">›</i></button></div>';
 }
 
 /* ---------- checkDps: decision points went with the OPORD (13 Dec 2026); kept so older callers still work ---------- */
 function checkDps() { return []; }
 
 /* ---------- the debrief (after action review) ---------- */
-/* A small record of the game after each turn, kept on the White Cell laptop for the replay. */
+/* A small record of the game after each day, kept on the White Cell laptop for the replay. */
 function snap(g) {
   var see = {}, gh = {};
   E.SIDES.forEach(function (s) {
@@ -187,9 +197,9 @@ function miniMap(sn, mode, terrain, extra) {
 function vpChart(snaps) {
   var W = 560, Hh = 170, pad = 26, max = Math.max(4, Math.max.apply(null, snaps.map(function (s) { return Math.max(s.vp.usa, s.vp.china); })));
   var n = Math.max(1, snaps.length - 1), X = function (i) { return pad + i * (W - pad - 18) / n; }, Y = function (v) { return Hh - pad + 4 - v * (Hh - pad - 10) / max; };
-  var h = '<svg class="vpchart" viewBox="0 0 ' + W + " " + Hh + '" role="img" aria-label="Points after each turn">';
+  var h = '<svg class="vpchart" viewBox="0 0 ' + W + " " + Hh + '" role="img" aria-label="Points after each day">';
   [0, max].forEach(function (v) { h += '<line class="grid" x1="' + pad + '" x2="' + (W - 8) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text class="ax" x="' + (pad - 4) + '" y="' + (Y(v) + 3) + '" text-anchor="end">' + v + "</text>"; });
-  snaps.forEach(function (s, i) { if (i === 0 || i === snaps.length - 1 || i % 2 === 0) h += '<text class="ax" x="' + X(i) + '" y="' + (Hh - 4) + '" text-anchor="middle">' + (i === 0 ? "Start" : "T" + i) + "</text>"; });
+  snaps.forEach(function (s, i) { if (i === 0 || i === snaps.length - 1 || i % 2 === 0) h += '<text class="ax" x="' + X(i) + '" y="' + (Hh - 4) + '" text-anchor="middle">' + (i === 0 ? "Start" : "D" + i) + "</text>"; });
   E.SIDES.forEach(function (sd) {
     h += '<polyline class="vpl ' + sd + '" points="' + snaps.map(function (s, i) { return X(i) + "," + Y(s.vp[sd]); }).join(" ") + '"/>';
     var l = snaps[snaps.length - 1]; h += '<circle class="vpd ' + sd + '" cx="' + X(snaps.length - 1) + '" cy="' + Y(l.vp[sd]) + '" r="3.5"/>';
@@ -211,8 +221,8 @@ function aarHtml(d) {
   var h = '<div class="aarhead"><h2>After action review</h2><div class="row"><button type="button" class="btn go" data-act="p-print">Print or save as PDF</button></div></div>';
   h += '<div class="aargrid">';
   h += '<section class="card"><h3>Result</h3><p class="big">' + esc(g.winner === "draw" ? "A draw" : NAME[g.winner] + " wins") + "</p><p>" + E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + g.vp[s] + " VP</span>"; }).join(" ") +
-    '</p><p class="note">Decided by the game, by the rules: points for islands held each turn and at the end, for kills, and for a cratered enemy Main Base runway. ' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder; return esc(i.name) + ": " + (hd ? NAME[hd] : "not held"); }).join(". ") + ".</p></section>";
-  h += '<section class="card"><h3>Points over time</h3>' + (snaps.length > 1 ? vpChart(snaps) : '<p class="note">No turns played.</p>') + "</section>";
+    '</p><p class="note">Decided by the game, by the rules: points for islands held each day and at the end, for kills, and for a cratered enemy Main Base runway. ' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder; return esc(i.name) + ": " + (hd ? NAME[hd] : "not held"); }).join(". ") + ".</p></section>";
+  h += '<section class="card"><h3>Points over time</h3>' + (snaps.length > 1 ? vpChart(snaps) : '<p class="note">No days played.</p>') + "</section>";
   h += "</div>";
   if (snaps.length > 1) {
     var last = snaps[snaps.length - 1];
@@ -222,13 +232,13 @@ function aarHtml(d) {
         miniMap({u: [], see: last.see, gh: {}}, "truth", terrain, tracks(snaps, s, 10)) + "</figure>";
     }).join("") + "</div></section>";
     var ti = Math.max(1, Math.min(snaps.length - 1, d.turn || snaps.length - 1)), sn = snaps[ti];
-    h += '<section class="card"><h3>Replay: what each side saw next to the truth</h3><div class="row"><label class="fld inline">After turn <input type="range" min="1" max="' + (snaps.length - 1) + '" value="' + ti + '" data-act="p-turn" aria-label="Turn"></label><b class="tnum">' + ("Turn " + ti) + "</b></div>" +
+    h += '<section class="card"><h3>Replay: what each side saw next to the truth</h3><div class="row"><label class="fld inline">After day <input type="range" min="1" max="' + (snaps.length - 1) + '" value="' + ti + '" data-act="p-turn" aria-label="Turn"></label><b class="tnum">' + ("Day " + ti) + "</b></div>" +
       '<div class="aarmaps three">' + (d.side ? [d.side, "truth"] : ["usa", "truth", "china"]).map(function (m) {
         return "<figure><figcaption>" + (m === "truth" ? "The truth" : '<span class="dot ' + m + '"></span>What ' + NAME[m] + " saw") + "</figcaption>" + miniMap(sn, m, terrain) + "</figure>";
-      }).join("") + "</div>" + (d.events && d.events[ti] && root.SFUI ? '<ol class="log aarlog">' + root.SFUI.logHtml(d.events[ti], false, "Nothing seen this turn.") + "</ol>" : "") + "</section>";
+      }).join("") + "</div>" + (d.events && d.events[ti] && root.SFUI ? '<ol class="log aarlog">' + root.SFUI.logHtml(d.events[ti], false, "Nothing seen today.") + "</ol>" : "") + "</section>";
   }
   var inj = g.injects || [];
-  h += '<section class="card"><h3>Injects</h3>' + (inj.length ? '<ul class="injlist">' + inj.map(function (i) { return "<li><b>Turn " + i.turn + ":</b> " + esc(i.name) + (i.to && i.to !== "both" ? " (" + NAME[i.to] + ")" : "") + "</li>"; }).join("") + "</ul>" : '<p class="note">No injects this match.</p>');
+  h += '<section class="card"><h3>Injects</h3>' + (inj.length ? '<ul class="injlist">' + inj.map(function (i) { return "<li><b>Day " + i.turn + ":</b> " + esc(i.name) + (i.to && i.to !== "both" ? " (" + NAME[i.to] + ")" : "") + "</li>"; }).join("") + "</ul>" : '<p class="note">No injects this match.</p>');
   h += '<p class="note">Talk it through: how did your play change after each inject?</p></section>';
   h += '<section class="card"><h3>Team discussion</h3><p class="note">High level and not scored: what went well, what didn\'t, and why. Any seat can type; it saves with the AAR.</p>';
   sides.forEach(function (s) {
@@ -276,35 +286,57 @@ function screen(o) {
     el.addEventListener("change", function (e) { var t = e.target; if (t.dataset && t.dataset.pf) onField(t, true); });
   }
   /* The brief: the three COA cards pop out over the screen. */
+  var briefAt = null;
+  function briefBody(side, only) {
+    var plan = o.plan(side), seats = o.seats(side), ph = o.phase(), planning = stage(ph) === "plan";
+    var can = !only && canEdit("pick.coa", seats, ph);
+    var fold = document.querySelector("#sfDoc .intelfold");
+    return briefHtml(plan, side, can, only, {seats: seats, phase: ph, intel: planning && !only, intelOpen: fold ? fold.open : canEdit("intel.likely", seats, ph) && seats.indexOf("A2") >= 0});
+  }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;
-    var can = !only && canEdit("pick.coa", o.seats(side), o.phase());
-    showDoc(briefHtml(plan, side, can, only), "coabrief");
+    briefAt = {side: side, only: !!only};
+    showDoc(briefBody(side, only), "coabrief full", only ? "Close" : "Go to the map");
+  }
+  /* A new copy of the plan arrived (the JFACC picked on another screen): redraw an open brief in place, keeping the caret. */
+  function refresh() {
+    var dl = document.getElementById("sfDoc"); if (!dl || !dl.open || !briefAt || !dl.classList.contains("coabrief")) return;
+    if (!o.plan(briefAt.side)) return;
+    var a = document.activeElement, keep = a && dl.contains(a) && a.dataset && a.dataset.pf ? {pf: a.dataset.pf, s: a.selectionStart, v: a.value} : null;
+    var html = briefBody(briefAt.side, briefAt.only), box = dl.querySelector(".coabrief-in");
+    if (!box) return;
+    var tmp = document.createElement("div"); tmp.innerHTML = html;
+    box.replaceWith(tmp.firstChild);
+    if (keep) { var el = dl.querySelector('[data-pf="' + keep.pf + '"]'); if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
+    dl.classList.add("still");
   }
   function act(a, t) {
     var side = sd(t), plan = side && o.plan(side);
     if (a === "p-pick") {
       if (!plan || !canEdit("pick.coa", o.seats(side), o.phase())) return true;
       put(side, "pick.coa", t.dataset.coa, true);
-      var dl = document.getElementById("sfDoc"); if (dl && dl.open && dl.classList.contains("coabrief")) brief(side);
+      refresh();
       o.redraw(); return true;
     }
     if (a === "p-brief") { brief(side); return true; }
     if (a === "p-read") { brief(side, true); return true; }
     return false;
   }
-  function showDoc(html, cls) {
+  function showDoc(html, cls, closeTxt) {
     var dl = document.getElementById("sfDoc");
     if (!dl) {
       dl = document.createElement("dialog"); dl.id = "sfDoc"; document.body.appendChild(dl);
       dl.addEventListener("click", function (e) {
-        if (e.target === dl || e.target.dataset.close != null) return dl.close();
+        if ((e.target === dl && !dl.classList.contains("full")) || e.target.dataset.close != null) return dl.close();
         var b = e.target.closest("[data-act]"); if (b && b.dataset.act === "p-pick") act("p-pick", b);
       });
+      dl.addEventListener("close", function () { briefAt = null; if (o.onBriefClose) o.onBriefClose(); });
+      listen(dl);
     }
-    var reopen = dl.open && dl.className === "sfdoc " + (cls || "");
+    if (!/coabrief/.test(cls || "")) briefAt = null;
+    var reopen = dl.open && dl.className.replace(/ still/, "") === "sfdoc " + (cls || "");
     dl.className = "sfdoc " + (cls || "") + (reopen ? " still" : "");
-    dl.innerHTML = '<div class="sfdoc-in">' + html + '<div class="row"><button type="button" class="btn go" data-close>Close</button></div></div>';
+    dl.innerHTML = '<div class="sfdoc-in">' + html + '<div class="row"><button type="button" class="btn go" data-close>' + esc(closeTxt || "Close") + "</button></div></div>";
     if (!dl.open) { if (dl.showModal) dl.showModal(); else dl.setAttribute("open", ""); }
   }
   function drawAar() {
@@ -321,7 +353,7 @@ function screen(o) {
   }
   return {st: st, panel: function () { var side = o.side(); return planPanel(o.plan(side), {side: side, seats: o.seats(side), phase: o.phase()}); },
     card: function () { var side = o.side(); return playCard(o.plan(side), {side: side, seats: o.seats(side), phase: o.phase()}); },
-    listen: listen, act: act, brief: brief, mapClick: function () { return false; }, overlay: function () { return ""; }, merge: merge, showDoc: showDoc, drawAar: drawAar};
+    listen: listen, act: act, brief: brief, refresh: refresh, briefOpen: function () { return briefAt; }, mapClick: function () { return false; }, overlay: function () { return ""; }, merge: merge, showDoc: showDoc, drawAar: drawAar};
 }
 
 var api = {blank: blank, fix: fix, checkDps: checkDps, field: field, canEdit: canEdit, applyPatch: applyPatch, getPath: getPath,

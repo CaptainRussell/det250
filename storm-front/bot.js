@@ -145,7 +145,7 @@ function orders(game, side, opts) {
       if (ok(function () {})) return;
       delete o.units[u.id];
     }
-    /* no shot this turn: close on the island the enemy holds (or the focus), out of SAM reach and away from fighters */
+    /* no shot today: close on the island the enemy holds (or the focus), out of SAM reach and away from fighters */
     var goal = (contest[0] || focus).cells[0];
     setMove(u, best(u, function (p) { return -Math.abs(d2(p, goal) - d.salvoRange) * 2 - (samThreat(p[0], p[1]) ? 8 : 0) - (foes.some(function (q) { return U[q.type] && U[q.type].aa && !q.parked && E.dist(p[0], p[1], q.x, q.y) <= 2; }) ? 5 : 0); }));
   });
@@ -168,21 +168,21 @@ function orders(game, side, opts) {
   /* SAMs: active, and step toward the focus island when it is ours */
   mine.filter(function (u) { return U[u.type].sam; }).forEach(function (u) { (o.units[u.id] = o.units[u.id] || {}).mode = "active"; });
 
-  /* A4/A7: buy income first, then fighters and SAMs; one upgrade at a time */
+  /* buying: income first, then an upgrade or two (each seat works on one at a time), then fighters and SAMs */
   var bid = 0, cat = E.catalog(game, side);
   function tryBuy(item, at, extra) {
     var c = cat.filter(function (q) { return q.item === item; })[0]; if (!c) return false;
     var reserve = wanted.length && !Object.keys(lifting).length ? E.garrisonCost(st, side) : 0;
     if (supply - spent - c.cost < reserve) return false;
     var e = {id: "bot" + game.turn + "-" + (bid++), item: item}; if (at) e.at = at; if (extra) e.unit = extra;
-    var t = JSON.parse(JSON.stringify(o)); t.buy = o.buy.concat([e]); if (c.approve) t.approve[e.id] = true;
+    var f = E.buyField(E.itemSeat(item)), t = JSON.parse(JSON.stringify(o)); t[f] = (o[f] || []).concat([e]); if (c.approve) t.approve[e.id] = true;
     if (E.validate(game, side, t).errors.length) return false;
-    o.buy.push(e); if (c.approve) o.approve[e.id] = true; spent += c.cost; return true;
+    o[f] = (o[f] || []).concat([e]); if (c.approve) o.approve[e.id] = true; spent += c.cost; return true;
   }
   var main = fieldsOf(side).filter(function (b) { return b.kind === "main"; })[0].id;
   if (!E.buildings(st, side, "depot").length) tryBuy("bld:depot", main);
   var upOrder = style === "aggressive" ? ["upg:lraam", "upg:pods", "upg:agile"] : ["upg:agile", "upg:lraam", "upg:erint"];
-  if (!v.upgrades.doing) upOrder.some(function (k) { return !v.upgrades.done[k.slice(4)] && tryBuy(k); });
+  upOrder.forEach(function (k) { if (!v.upgrades.done[k.slice(4)]) tryBuy(k); });
   var fighter = side === "usa" ? "unit:f35" : "unit:j35", sam = side === "usa" ? "unit:patriot" : "unit:hq9";
   for (var n = 0; n < 3; n++) { if (!tryBuy(n === 2 && style !== "aggressive" ? sam : fighter, main)) break; }
   return o;

@@ -169,10 +169,11 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
 ## The economy (week 3)
 
-- A4/A7 keeps the buy list; any seat can request a purchase from its own screen, and A4/A7 adds it or dismisses it.
+- Who buys what (Captain Russell, 13 Dec 2026): the A4/A7 buys units, buildings and munitions resupply; every other directorate buys its own upgrades (and the A3 the surge sortie). Each seat has its own buy list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`, `buyA6`; `SFEngine.BUY_FIELD`), and an entry on the wrong seat's list is refused. Seats without a buy list for an item can request it from the A4/A7, who adds it or dismisses it.
+- On screen a turn is a day: 10 turns = 10 days (Captain Russell, 13 Dec 2026). This appendix keeps the word turn.
 - Anything over 6 supply needs the JFACC's approval before the orders can be committed.
 - China's units cost 1 less (2 at least). The USA's upgrades cost 2 less.
-- One upgrade at a time, ready 2 turns after purchase. Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
+- Each seat works on one upgrade at a time (two seats may each have one in work), ready 2 turns after purchase. Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
 - Decoys are placed by A6 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate until an enemy unit is next to them or the enemy has Pattern analysis.
 - **Mission command (USA):** if the clock runs out before the US JFACC commits, the US seats' orders still go through. A comms inject never cuts the US main effort.
 

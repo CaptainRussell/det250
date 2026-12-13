@@ -16,7 +16,7 @@ var REFS = {
     ideas: ["Mission command: the commander gives clear intent and the trust to act on it, so Airmen can keep going when plans change or communications fail.",
       "Centralized command, distributed control and decentralized execution: one airman commander sets priorities, and the people closest to the action decide how.",
       "Air and space power is flexible: the same aircraft can be shifted between missions as the commander's priorities change."],
-    game: "The JFACC's main effort and intent. The US Mission command trait lets uncommitted orders still go through, and a comms inject can cut the main effort for a turn: the staff that shares intent before turn 1 copes best."},
+    game: "The JFACC's main effort and intent. The US Mission command trait lets uncommitted orders still go through, and a comms inject can cut the main effort for a day: the staff that shares intent before day 1 copes best."},
   "jp5-0": {num: "JP 5-0", title: "Joint Planning", site: JOINT, seats: ["JFACC", "A2", "A3", "DIRMOBFOR", "A4/A7", "A6"],
     ideas: ["The joint planning process runs from planning initiation and mission analysis through COA development, COA analysis and wargaming, COA comparison and approval, to the plan or order.",
       "A good course of action is adequate, feasible, acceptable, distinguishable from the others and complete.",
@@ -26,12 +26,12 @@ var REFS = {
     ideas: ["The JFACC plans, coordinates, allocates and tasks joint air operations for the joint force commander, through an air operations center.",
       "Air tasking runs on a cycle: objectives and guidance, target development, weaponeering and allocation, the air tasking order, execution, and assessment.",
       "Assessment feeds the next cycle: what worked last cycle shapes the next set of tasks."],
-    game: "Every turn is one tasking cycle: guidance (main effort), orders, the JFACC commits, the turn resolves, and the log is your assessment."},
+    game: "Every day is one tasking cycle: guidance (main effort), orders, the JFACC commits, the day resolves, and the log is your assessment."},
   "afdp2-0": {num: "AFDP 2-0", title: "Intelligence", site: AF, seats: ["A2", "JFACC"],
     ideas: ["Intelligence supports the commander's decisions; collection is planned against the commander's questions, not just what sensors happen to see.",
       "Analysts estimate the adversary's most likely and most dangerous courses of action so the commander can plan for both.",
       "Information has a shelf life: an old sighting is a clue, not a fact."],
-    game: "Your sensors set the fog of war. Last seen markers carry the turn they were seen; decoys look real until something gets next to them."},
+    game: "Your sensors set the fog of war. Last seen markers carry the day they were seen; decoys look real until something gets next to them."},
   "afdp3-01": {num: "AFDP 3-01", title: "Counterair Operations", site: AF, seats: ["A3", "A4/A7", "JFACC"],
     ideas: ["Counterair aims for the degree of control of the air the joint force needs, for the time and place it needs it, rather than control everywhere at once.",
       "Offensive counterair goes after enemy air and missile threats at their source; defensive counterair protects friendly forces.",
@@ -40,8 +40,8 @@ var REFS = {
   "afdp4-0": {num: "AFDP 4-0", title: "Combat Support", site: AF, seats: ["A4/A7", "DIRMOBFOR"],
     ideas: ["Combat support readies, sustains and protects the force: no sortie flies without fuel, munitions, maintenance and a runway.",
       "Installations are weapon systems: their defense and recovery decide how long a force can keep fighting.",
-      "Sustainment is planned ahead: shortfalls show up turns after the decision that caused them."],
-    game: "Supply, the buy list, buildings, upgrades, base posture and runway repair. Income comes from bases, islands and depots."},
+      "Sustainment is planned ahead: shortfalls show up days after the decision that caused them."],
+    game: "Supply, units and buildings, base posture and runway repair (each directorate buys its own upgrades). Income comes from bases, islands and depots."},
   "afdn1-21": {num: "AFDN 1-21", title: "Agile Combat Employment", site: AF, seats: ["DIRMOBFOR", "A4/A7", "JFACC"],
     ideas: ["Agile combat employment moves forces between a network of main and smaller locations to keep the adversary guessing and still generate air power.",
       "Dispersal complicates enemy targeting, at the cost of more logistics to sustain the spread-out force.",
@@ -61,20 +61,20 @@ var REFS = {
     ideas: ["Space superiority lets friendly forces use space for intelligence, navigation, timing and communications while denying it to the adversary.",
       "Counterspace has offensive and defensive sides: protecting friendly space capabilities and denying the adversary's.",
       "Satellites pass on a schedule the adversary can learn, so timing matters."],
-    game: "Your recon satellite photographs a 4 x 4 area on its pass turns; the enemy's passes are in your intel report. GPS jamming and satellite outages are injects."}
+    game: "Your recon satellite photographs a 4 x 4 area on its pass days; the enemy's passes are in your intel report. GPS jamming and satellite outages are injects."}
 };
 
 /* ---------- seat guides ---------- */
 var GUIDE = {
-  "JFACC": {job: "Command the air campaign. You set the main effort, approve big buys, and commit your side's orders each turn.",
-    turn: ["Read the turn log with the staff: what changed, what did we lose, what did A2 see?", "Pick the main effort: one area to boost this turn (air superiority, strike, intelligence, logistics or force protection).", "Approve buys over 6 supply.", "Check every seat is Done, look over the plan on the map, then commit or send it back with a note."],
-    watch: ["Your COA: play to it, since its edge holds all match.", "The score: island points every turn, and +5 per island at the end.", "Cities and shipping lanes: firing into them costs points."],
+  "JFACC": {job: "Command the air campaign. You set the main effort, approve big buys, and commit your side's orders each day.",
+    turn: ["Read the day log with the staff: what changed, what did we lose, what did A2 see?", "Pick the main effort: one area to boost today (air superiority, strike, intelligence, logistics or force protection).", "Approve buys over 6 supply.", "Check every seat is Done, look over the plan on the map, then commit or send it back with a note."],
+    watch: ["Your COA: play to it, since its edge holds all match.", "The score: island points every day, and +5 per island at the end.", "Cities and shipping lanes: firing into them costs points."],
     talk: "Everyone, but mostly A2 (what's out there) and A3 (what we can hit).",
-    tips: ["Give intent before turn 1, so the staff keeps working when comms go down.", "A plan with no main effort spreads the force thin."]},
+    tips: ["Give intent before day 1, so the staff keeps working when comms go down.", "A plan with no main effort spreads the force thin."]},
   "A2": {job: "Find the enemy and tell the JFACC what they are likely to do. You fly the drones and the early warning jet.",
-    turn: ["Move the drones and early warning jet to cover the islands and where the fight will be.", "Report what you saw to the staff, with the turn it was seen.", "Write the most likely and most dangerous enemy COA in planning, and update them when the picture changes."],
-    watch: ["Last seen markers age: a T2 marker on turn 5 is old news.", "Decoys look real until a unit is next to them or you buy Pattern analysis.", "Jungle hides ground units; shallows hide low aircraft 1 cell closer."],
-    talk: "JFACC and A3 every turn; A6 for satellite photos.",
+    turn: ["Move the drones and early warning jet to cover the islands and where the fight will be.", "Report what you saw to the staff, with the day it was seen.", "Write the most likely and most dangerous enemy COA in planning, and update them when the picture changes."],
+    watch: ["Last seen markers age: a T2 marker on day 5 is old news.", "Decoys look real until a unit is next to them or you buy Pattern analysis.", "Jungle hides ground units; shallows hide low aircraft 1 cell closer."],
+    talk: "JFACC and A3 every day; A6 for satellite photos.",
     tips: ["Park the early warning jet behind your fighters, not in front of them.", "High ground gives a ground sensor 1 more cell of sight."]},
   "A3": {job: "Run combat operations: fighters, bombers, cruise missile salvos, and the side's unique strike unit.",
     turn: ["Set each multirole fighter's loadout: air-to-air or strike.", "Move fighters to escort, sweep or protect the islands.", "Pick strike and salvo targets; check the odds the game shows before you commit.", "Keep every aircraft within reach of a base or a tanker."],
@@ -84,18 +84,18 @@ var GUIDE = {
   "DIRMOBFOR": {job: "Move and sustain the force: tankers, airlift, island garrisons and, for the USA, ACE strips.",
     turn: ["Place tankers within 2 cells of the aircraft that will end past their reach.", "Fly airlift to an island beach and land a garrison (2 supply).", "USA: set up ACE strips on your coast or a held island to extend reach."],
     watch: ["Airlift can't land in jungle or on high ground.", "Two garrisons on one island means nobody holds it.", "A tanker caught by enemy fighters strands every aircraft counting on it."],
-    talk: "A3 every turn (who needs fuel), A4/A7 for supply, JFACC for which island first.",
-    tips: ["Land the garrison the turn your fighters can cover the island.", "Strategic airlift lets one aircraft carry a garrison and an ACE strip together."]},
-  "A4/A7": {job: "Keep the force fighting: supply, the buy list, buildings, upgrades, SAMs, base posture and runway repair.",
-    turn: ["Read income and spend: units, buildings, upgrades or one-time items.", "Act on the other seats' purchase requests: add them or dismiss them.", "Set each base ready or dispersed, and repair cratered runways.", "Move SAMs to cover bases and held islands; set them active or silent."],
-    watch: ["Anything over 6 supply needs the JFACC's approval before it is bought.", "Only one upgrade at a time; it is ready in 2 turns.", "SAMs on high ground reach 1 cell farther."],
+    talk: "A3 every day (who needs fuel), A4/A7 for supply, JFACC for which island first.",
+    tips: ["Land the garrison the day your fighters can cover the island.", "Strategic airlift lets one aircraft carry a garrison and an ACE strip together."]},
+  "A4/A7": {job: "Keep the force fighting: supply, units, buildings, SAMs, base posture and runway repair.",
+    turn: ["Read income and spend: units, buildings, upgrades or one-time items.", "Act on the other seats' requests for units and buildings: add them or dismiss them.", "Set each base ready or dispersed, and repair cratered runways.", "Move SAMs to cover bases and held islands; set them active or silent."],
+    watch: ["Anything over 6 supply needs the JFACC's approval before it is bought.", "Each directorate buys its own upgrades, one at a time, ready in 2 days; you buy units, buildings and resupply.", "SAMs on high ground reach 1 cell farther."],
     talk: "Every seat sends you requests; the JFACC approves big buys.",
-    tips: ["Income first: depots and held islands pay every turn after.", "A cratered main runway grounds every parked aircraft there."]},
+    tips: ["Income first: depots and held islands pay every day after.", "A cratered main runway grounds every parked aircraft there."]},
   "A6": {job: "Fight in cyberspace and space: the cyber team, the recon satellite and decoys.",
-    turn: ["Give the cyber team its task: jam a sector, shield your networks, or try to blind the enemy satellite.", "On pass turns, aim the satellite's 4 x 4 photo where A2 needs it.", "Place decoys on your own land to draw fire and confuse their A2."],
-    watch: ["Your satellite passes every other turn; so does theirs (your intel report says when).", "A satellite photo still sees ground units in jungle.", "Jamming the sector where they strike cuts their odds there."],
+    turn: ["Give the cyber team its task: jam a sector, shield your networks, or try to blind the enemy satellite.", "On pass days, aim the satellite's 4 x 4 photo where A2 needs it.", "Place decoys on your own land to draw fire and confuse their A2."],
+    watch: ["Your satellite passes every other day; so does theirs (your intel report says when).", "A satellite photo still sees ground units in jungle.", "Jamming the sector where they strike cuts their odds there."],
     talk: "A2 for where to look, JFACC for where to jam, A3 for what to protect.",
-    tips: ["Blind their satellite on their pass turn, not yours.", "Three decoys in a row look like a real buildup."]}
+    tips: ["Blind their satellite on their pass day, not yours.", "Three decoys in a row look like a real buildup."]}
 };
 function seatUnits(seat, side) {
   return Object.keys(U).filter(function (k) { var d = U[k]; return d.seat === seat && (d.side === side || d.side === "both") && d.kind !== "decoy"; })
@@ -108,15 +108,15 @@ function refsFor(seat) { return Object.keys(REFS).filter(function (k) { return R
 
 function guideHtml(seat, side) {
   var g = GUIDE[seat], units = seatUnits(seat, side), team = (E.SEATS.filter(function (q) { return q.id === seat; })[0] || {}).team || [];
-  var TEAM = {mainEffort: "Main effort", approve: "Approving buys over 6 supply", posture: "Base posture", repair: "Runway repair", buy: "The buy list", cyber: "Cyber team task", sat: "Satellite photo", decoys: "Decoys"};
+  var TEAM = {mainEffort: "Main effort", approve: "Approving buys over 6 supply", posture: "Base posture", repair: "Runway repair", buy: "Units, buildings and resupply (the A4/A7 buy list)", buyA2: "Your directorate's upgrades", buyA3: "Your directorate's upgrades and the surge sortie", buyMob: "Your directorate's upgrades", buyA6: "Your directorate's upgrades", cyber: "Cyber team task", sat: "Satellite photo", decoys: "Decoys"};
   var h = '<article class="sguide"><header>' + (root.SFUI ? root.SFUI.img(root.SFUI.seatArt(seat), "gimg") : "") + '<div><p class="kick">' + esc(NAME[side]) + " seat guide</p><h3>" + esc(seatName(seat)) + "</h3><p>" + esc(seatLong(seat)) + "</p></div></header>";
   h += '<p class="job">' + esc(g.job) + "</p>";
   h += '<div class="gcols"><section><h4>You order</h4><ul>' + (units.length ? units.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") : "<li>No units of your own</li>") + team.map(function (t) { return "<li>" + esc(TEAM[t] || t) + "</li>"; }).join("") + "</ul></section>";
-  h += "<section><h4>Each turn</h4><ol>" + g.turn.filter(function (t) { return t.indexOf("USA: ") !== 0 || side === "usa"; }).map(function (t) { return "<li>" + esc(t.replace(/^USA: /, "")) + "</li>"; }).join("") + "</ol></section></div>";
+  h += "<section><h4>Each day</h4><ol>" + g.turn.filter(function (t) { return t.indexOf("USA: ") !== 0 || side === "usa"; }).map(function (t) { return "<li>" + esc(t.replace(/^USA: /, "")) + "</li>"; }).join("") + "</ol></section></div>";
   h += '<div class="gcols"><section><h4>Watch for</h4><ul>' + g.watch.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></section>";
   h += "<section><h4>Talk to</h4><p>" + esc(g.talk) + "</p><h4>Tips</h4><ul>" + g.tips.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></section></div>";
   var up = seatUpgrades(seat);
-  if (up.length) h += '<section><h4>Your upgrades (A4/A7 buys them)</h4><ul class="ups">' + up.map(function (q) { return "<li><b>" + esc(q.name) + "</b> <small>" + E.upgCost(side, Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k] === q; })[0]) + " supply</small> " + esc(q.text) + "</li>"; }).join("") + "</ul></section>";
+  if (up.length) h += '<section><h4>Your upgrades (you buy them)</h4><ul class="ups">' + up.map(function (q) { return "<li><b>" + esc(q.name) + "</b> <small>" + E.upgCost(side, Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k] === q; })[0]) + " supply</small> " + esc(q.text) + "</li>"; }).join("") + "</ul></section>";
   h += '<p class="gref">Reference: ' + refsFor(seat).map(function (k) { return esc(REFS[k].num) + " " + esc(REFS[k].title); }).join(", ") + ".</p>";
   return h + "</article>";
 }
@@ -196,7 +196,7 @@ function forceList(side) {
 }
 var TRAITS = {
   usa: ["Upgrades cost 2 less supply.", "Unique unit: the CCA drone wingman.", "Unique building: ACE strips, set up by airlift on your coast or a held island.", "Trait, mission command: if the JFACC hasn't committed when the clock runs out, your orders still go through."],
-  china: ["Units cost 1 less supply.", "Unique unit: the DF-26 missile battery (8 cells, every 2 turns).", "Unique building: the underground hangar (aircraft inside can't be struck).", "Trait, integrated air defense: SAMs on your bases reach 1 cell farther."]
+  china: ["Units cost 1 less supply.", "Unique unit: the DF-26 missile battery (8 cells, every 2 days).", "Unique building: the underground hangar (aircraft inside can't be struck).", "Trait, integrated air defense: SAMs on your bases reach 1 cell farther."]
 };
 function nearest(side, id) {
   var best = null;
@@ -207,7 +207,7 @@ function nearest(side, id) {
   });
   return best;
 }
-function passText(sd) { return SC.satPass[sd] === 1 ? "odd turns (1, 3, 5, 7, 9)" : "even turns (2, 4, 6, 8, 10)"; }
+function passText(sd) { return SC.satPass[sd] === 1 ? "odd days (1, 3, 5, 7, 9)" : "even days (2, 4, 6, 8, 10)"; }
 function packetHtml(side) {
   var them = E.OTHER[side], h = "";
   h += '<section class="ppage cover"><p class="kick">Storm Front · Scenario packet</p><h2>' + esc(SC.name) + "</h2><p class=\"for " + side + '">' + NAME[side] + " staff</p>" +
@@ -224,9 +224,9 @@ function packetHtml(side) {
     "<h4>Questions for your A2</h4><ul><li>Which island will they go for first, and how fast can they get a garrison there?</li><li>Where will their SAMs and early warning jet be?</li><li>What is their most dangerous course of action against our nearest island?</li></ul></section>";
   h += '<section class="ppage"><h3>3. Your force laydown (' + NAME[side] + ")</h3><table class=\"gtable\"><tbody>" + forceList(side) + "</tbody></table>" +
     "<h4>What makes your side different</h4><ul>" + TRAITS[side].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
-    "<p>Both bombers start with 2 cruise missile salvos. Income each turn: " + SC.income.main + " from the Main Base, " + SC.income.forward + " from each forward field with an open runway, and " + SC.income.island + " for each island held (Port Selang +2 more).</p></section>";
-  h += '<section class="ppage"><h3>4. Objectives and scoring</h3><p>The game decides the winner by points after ' + SC.turns + " turns. Nothing anyone writes or says changes the score.</p><ul>" +
-    "<li>+1 point each turn for each island you hold (your garrison on it, none of theirs, and no enemy fighter next to it).</li><li>+5 points for each island you hold at the end.</li><li>Points for kills: half the unit's cost.</li><li>+2 points each turn the enemy Main Base runway is cratered.</li>" +
+    "<p>Both bombers start with 2 cruise missile salvos. Income each day: " + SC.income.main + " from the Main Base, " + SC.income.forward + " from each forward field with an open runway, and " + SC.income.island + " for each island held (Port Selang +2 more).</p></section>";
+  h += '<section class="ppage"><h3>4. Objectives and scoring</h3><p>The game decides the winner by points after ' + SC.turns + " days. Nothing anyone writes or says changes the score.</p><ul>" +
+    "<li>+1 point each day for each island you hold (your garrison on it, none of theirs, and no enemy fighter next to it).</li><li>+5 points for each island you hold at the end.</li><li>Points for kills: half the unit's cost.</li><li>+2 points each day the enemy Main Base runway is cratered.</li>" +
     "<li>-5 points for a strike or missile in a marked civilian shipping lane; -2 points for one aimed into a city.</li></ul>" +
     "<h4>Rules of engagement</h4><p>Enemy home bases are off limits at the start. Only a random inject from higher headquarters can change that. The White Cell runs the clock and answers rules questions; it never changes an outcome.</p>" +
     "<h4>Before the match</h4><ol><li>Know your seat: read your page in section 5.</li><li>Try your seat in practice mode (Storm HQ, Storm Front, Practice a seat).</li><li>Planning time comes first: the A2's intel estimate, then the COA brief. Talk over the three COAs below; the JFACC picks one.</li></ol>" +

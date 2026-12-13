@@ -83,16 +83,16 @@ function onMsg(m) {
   effects(was);
   tourCheck();
 }
-/* Week 7: what just happened gets an effect: the turn's playback, a turn banner, the commit stamp, the end. */
+/* Week 7: what just happened gets an effect: the turn's playback, a day banner, the commit stamp, the end. */
 function effects(was) {
   if (!was || picking || !S.side || !S.view) return;
   var newTurn = S.lastTurn && S.lastTurn !== was.last && (S.events || []).length;
   var after = function () {
     if (S.phase === "over" && was.phase !== "over") return SFFX.gameOver(S.winner, S.view.vp);
-    if (S.phase === "orders" && (was.phase !== "orders" || was.turn !== S.turn)) SFFX.banner("Turn " + S.turn + " of " + S.turns, "Orders are open", S.side);
-    if (S.phase === "plan" && was.phase !== "plan") SFFX.banner("Planning time", "Intel estimate and the COA brief", "gold");
+    if (S.phase === "orders" && (was.phase !== "orders" || was.turn !== S.turn)) SFFX.banner("Day " + S.turn + " of " + S.turns, "Orders are open", S.side);
+    if (S.phase === "plan" && was.phase !== "plan") SFFX.banner("Planning time", "The COA brief", "gold");
   };
-  if (newTurn) replay(after); else after();
+  if (newTurn) { ui.showLog(); replay(after); } else after();
 }
 
 /* ---------- seat picker ---------- */
@@ -102,7 +102,7 @@ function drawPicker() {
   h += E.SIDES.map(function (sd) {
     return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
       var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, tp = S.seats[k] === "Test player", taken = S.seats[k] && !mine && !tp, other = S.side && S.side !== sd;
-      return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + ">" + SFUI.img(SFUI.seatArt(st.id), st.id === "JFACC" ? "sart photo" : "sart", "") + "<b>" + esc(st.name) + "</b><small>" + esc(st.long) + "</small><small>" +
+      return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + ">" + SFUI.img(SFUI.seatArt(st.id), "sart", "") + "<b>" + esc(st.name) + "</b><small>" + esc(st.long) + "</small><small>" +
         (mine ? "Your seat (tap to leave)" : tp ? "Test player (tap to take over)" : taken ? esc(S.seats[k]) : "Open") + "</small></button>";
     }).join("") + "</div>";
   }).join("");
@@ -120,7 +120,7 @@ function seatIds() { return S.mine.map(function (k) { return k.split(":")[1]; })
 function isJFACC() { return seatIds().indexOf("JFACC") >= 0; }
 function open() { return S.phase === "orders" && !S.committed; }
 var ui = SFUI.make({
-  els: {map: $("map"), panel: $("panel"), sel: $("sel"), cmd: $("cmd")},
+  els: {map: $("map"), panel: $("panel"), sel: $("sel"), cmd: $("cmd"), log: $("logbox")},
   state: function () { return G; },
   view: function () { return S.view; },
   side: function () { return S.side; },
@@ -135,9 +135,9 @@ var ui = SFUI.make({
   requests: function () { return S.requests || []; },
   request: function (e) { send({t: "request", entry: e}); toast("Request sent to your A4/A7."); },
   requestDone: function (id) { send({t: "reqdone", id: id}); },
-  panelTop: function () { return staffHtml("top") + (S.plan && SFPlan.stage(S.phase) === "play" ? PL.card() : ""); },
+  panelTop: function () { return staffHtml("top") + (S.plan ? PL.card() : ""); },
   panelEnd: function () { return staffHtml("end"); },
-  panelOnly: function () { return S.plan && SFPlan.stage(S.phase) === "plan" ? staffHtml() + PL.panel() : S.phase === "over" ? staffHtml() : null; },
+  panelOnly: function () { return S.phase === "over" ? staffHtml() : null; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
   overlayExtra: function (c) { return PL.overlay(c); },
   onPanel: onPanel,
@@ -161,13 +161,25 @@ var PL = SFPlan.screen({
 });
 PL.listen($("panel"));
 
+/* The COA brief (Captain Russell, 13 Dec 2026): when the game starts, every seat gets the brief full screen and the
+   JFACC picks. It opens by itself once when the seat first reaches the map before day 1, and again when the White
+   Cell starts planning; Actions available reopens it. A pick made on another screen redraws it in place. */
+var briefSeen = {};
+function briefCheck() {
+  if (SFPlan.stage(S.phase) !== "plan") { var dl = document.getElementById("sfDoc"); var bo = PL.briefOpen(); if (dl && dl.open && bo && !bo.only) dl.close(); return; }
+  if (!S.plan || !S.side || picking || document.getElementById("tourwrap")) return;
+  if (PL.briefOpen()) return PL.refresh();
+  if (briefSeen[S.phase]) return;
+  briefSeen[S.phase] = true; PL.brief(S.side);
+}
+
 /* Guided turn sandbox (Captain Russell, 13 Dec 2026: a simulated turn before the game begins that can't touch the
    real game): before turn 1 a seat opens practice/?tour=1&embed=1 over its screen, as its own side. It runs a
    separate game in this device's own save; nothing is sent to the White Cell and the match never waits for it. */
 function tourOpen() {
   if (document.getElementById("tourwrap")) return;
-  var w = document.createElement("div"); w.id = "tourwrap"; w.className = "tourwrap"; w.setAttribute("role", "dialog"); w.setAttribute("aria-label", "Guided turn, practice");
-  w.innerHTML = '<div class="tourwrap-bar"><b>Guided turn</b><span>Practice only: nothing here changes the real match.</span><button type="button" class="btn sm go" data-tour="close">Back to the match</button></div>' +
+  var w = document.createElement("div"); w.id = "tourwrap"; w.className = "tourwrap"; w.setAttribute("role", "dialog"); w.setAttribute("aria-label", "Guided day, practice");
+  w.innerHTML = '<div class="tourwrap-bar"><b>Guided day</b><span>Practice only: nothing here changes the real match.</span><button type="button" class="btn sm go" data-tour="close">Back to the match</button></div>' +
     '<iframe title="Guided turn" src="../practice/?tour=1&embed=1&side=' + (S && S.side === "china" ? "china" : "usa") + '"></iframe>';
   document.body.appendChild(w); document.documentElement.classList.add("tourup");
 }
@@ -183,17 +195,17 @@ function tourCheck() {
   if (S.tourCall && !picking && !document.documentElement.classList.contains("bench") && sessionStorage.getItem(K) !== String(S.tourCall)) { sessionStorage.setItem(K, String(S.tourCall)); tourOpen(); }
 }
 
-/* part "top": the header and banners; part "end": the commit card and the staff list (they sit under This turn
+/* part "top": the header and banners; part "end": the commit card and the staff list (they sit under Actions available
    on the game screen); no part: all of it (lobby, planning, game over). */
 function staffHtml(part) {
-  var sd = S.side, h = '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " staff, turn " + S.turn + "</h2>";
-  if (S.phase === "lobby" || S.phase === "plan") h += '<p class="banner ok">' + (S.phase === "plan" ? "Planning time. " : "Waiting for the White Cell. ") + "Plan with your staff: the A2's intel estimate, then brief the three COAs to the JFACC, who picks one. Turn 1 starts when the White Cell says so.</p>";
+  var sd = S.side, h = '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " staff, day " + S.turn + "</h2>";
+  if (S.phase === "lobby" || S.phase === "plan") h += '<p class="banner ok">' + (S.phase === "plan" ? "Planning time. " : "Waiting for the White Cell. ") + "Talk the COA brief over with your staff; the JFACC picks one. Day 1 starts when the White Cell says so.</p>";
   if (S.phase === "over") h += '<p class="note">The after action review is under the map.</p>';
-  if (S.phase === "replay") h += '<p class="banner ok">Turn ' + S.lastTurn + " is over. Read what your side saw under the map; the White Cell starts the next turn.</p>";
+  if (S.phase === "replay") h += '<p class="banner ok">Day ' + S.lastTurn + " is over. Read what your side saw under the map; the White Cell starts the next day.</p>";
   if (S.phase === "over") h += '<p class="banner ok">Game over: ' + esc(S.winner === "draw" ? "a draw" : NAME[S.winner] + " wins") + ", " + S.view.vp.usa + " to " + S.view.vp.china + ".</p>";
   if (S.phase === "orders" && S.sendback) h += '<p class="banner"><b>Sent back by the JFACC:</b> ' + esc(S.sendback.text) + "</p>";
-  if (S.committed) h += '<p class="banner ok">Orders committed by ' + esc(S.committed.by) + ". They are locked until the turn resolves" + (isJFACC() ? "" : " or the JFACC unlocks them") + ".</p>";
-    h += '<div class="row">' + SFGuide.button(seatIds(), sd) + (S.phase === "lobby" || S.phase === "plan" ? '<button type="button" class="btn sm go" data-tour="open">Guided turn (practice)</button>' : "") + "</div>";
+  if (S.committed) h += '<p class="banner ok">Orders committed by ' + esc(S.committed.by) + ". They are locked until the day resolves" + (isJFACC() ? "" : " or the JFACC unlocks them") + ".</p>";
+    h += '<div class="row">' + SFGuide.button(seatIds(), sd) + (S.phase === "lobby" || S.phase === "plan" ? '<button type="button" class="btn sm go" data-tour="open">Guided day (practice)</button>' : "") + "</div>";
   if (part === "top") return h;
   if (part === "end") h = "";
   var staff = '<section class="card"><h3>Your staff</h3><div class="staff">'  + E.SEATS.map(function (st) {
@@ -236,9 +248,9 @@ function leftNow() { return S.left == null ? null : S.paused ? S.left : Math.max
 function drawTop() {
   if (!S) return;
   $("roomTxt").textContent = "Room " + S.code;
-  $("turnTxt").textContent = S.over ? "Game over" : "Turn " + S.turn + " of " + S.turns;
+  $("turnTxt").textContent = S.over ? "Game over" : "Day " + S.turn + " of " + S.turns;
   var el = $("clock"), ms = leftNow();
-  el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "Game over" : "Between turns";
+  el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "Game over" : "Between days";
   el.className = "clock" + (S.phase === "orders" && ms != null && ms < 30000 && !S.paused ? (ms < 10000 ? " low crit" : " low") : "");
   if (S.view) { var ex = {}; ex[S.side] = " <small>" + S.view.supply + " supply</small>"; SFFX.score($("score"), S.view.vp, ex); } else { $("score").innerHTML = ""; $("score")._html = null; }
 }
@@ -248,11 +260,11 @@ setInterval(function () { if (S && (S.phase === "orders" || S.phase === "plan"))
 var showMoves = false, replayT = 0;
 function drawLog() {
   var ev = S.events || [];
-  $("logTitle").textContent = S.lastTurn ? "Turn " + S.lastTurn + ": what your side saw" : "Last turn";
+  $("logTitle").textContent = S.lastTurn ? "Day " + S.lastTurn + ": what your side saw" : "Last day";
   $("showMoves").checked = showMoves;
   $("replayBtn").hidden = !ev.some(function (e) { return e.at; });
-  $("replayBtn").textContent = SFFX.calm() ? "Replay" : "Watch the turn";
-  $("log").innerHTML = SFUI.logHtml(ev, showMoves, "Nothing yet. After each turn this shows what your side saw happen.");
+  $("replayBtn").textContent = SFFX.calm() ? "Replay" : "Watch the day";
+  $("log").innerHTML = SFUI.logHtml(ev, showMoves, "Nothing yet. After each day this shows what your side saw happen.");
 }
 /* The turn plays on the map (fx.js); with reduced motion it steps through the log lines instead. */
 function replay(then) {
@@ -295,8 +307,8 @@ function draw() {
   if (a && a.tagName === "SELECT" && inG) { pendingDraw = true; return; }
   var keep = a && (a.id || (a.dataset && a.dataset.pf)) && inG ? {id: a.id, pf: a.dataset.pf, s: a.selectionStart, top: $("panel").scrollTop} : null;
   showGame(true);
-  document.querySelector(".layout").classList.toggle("planning", !!S.plan && SFPlan.stage(S.phase) === "plan");
   ui.redraw(); drawLog(); PL.drawAar();
+  briefCheck();
   if (keep) { var el = keep.id ? $(keep.id) : $("panel").querySelector('[data-pf="' + keep.pf + '"]'); if (el) { el.focus({preventScroll: true}); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
 }
 ["panel", "sel", "cmd"].forEach(function (id) { $(id).addEventListener("focusout", function () { if (pendingDraw) { pendingDraw = false; setTimeout(draw, 0); } }); });

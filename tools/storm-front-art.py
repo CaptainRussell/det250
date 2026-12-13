@@ -1,5 +1,6 @@
 """Storm Front pictures: python3 tools/storm-front-art.py "<folder of Captain Russell's originals>" storm-front/art
-Crops each photo to 16:9 (800 x 450 webp), puts emblems on navy, and cuts the white off the seat badges.
+Crops each photo to 16:9 (800 x 450 webp), and puts emblems on navy.
+Seats, upgrades and items are drawn icons now (tools/storm-front-icons.py; Captain Russell, 13 Dec 2026: no career field badges).
 The originals stay outside the repo (project files storm-front/graphics/)."""
 from PIL import Image, ImageDraw
 import os, sys, collections
@@ -21,10 +22,9 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'i-gps':('GPS Jamming.jpg',.5,.5),'i-comms':('Cyber Attack.jpg',.5,.4),'i-windfall-usa':('Intel Windfall USA.jpg',.5,.5),
  'i-windfall-china':('Intel Windfall China.jpg',.5,.5),'i-roe':('ROE Change.jpg',.5,.5),'i-shipping':('Civilian Shipping.jpg',.5,.5),
  'i-reinforce':('Reinforcements.jpg',.5,.5),'i-satout':('Satellite Outage.webp',.5,.5),'i-fuel':('Fuel Shortage.jpg',.5,.5),
- 'aoc':('Air Operations Center.jpg',.5,.5),'packet-cover':('Packet Cover.webp',.5,.5),'packet-cover-2':('Packet Cover Option #2.jpg',.5,.5),
+ 'packet-cover':('Packet Cover.webp',.5,.5),'packet-cover-2':('Packet Cover Option #2.jpg',.5,.5),
 }
 emblem = {'cmt':'United States Cyber Command.webp','csf':'PLA Cyberspace Force.png','i-defector':'Defector.jpg'}
-badge = {'s-a2':'Intel Bdge.avif','s-a3':'Pilot Badge.jpg','s-dirmobfor':'Transportation Badge.avif','s-a4':'Logistics Badge.avif','s-a6':'Cyber Badge.avif'}
 W,H=800,450
 def cover(im,fx,fy):
     r=W/H; w,h=im.size
@@ -50,7 +50,4 @@ for k,f in emblem.items():
     if k=='i-defector':  # silhouette is black: draw it in light grey on navy
         a=im.split()[3]; im=Image.new('RGBA',im.size,(200,206,220,255)); im.putalpha(a)
     bg.paste(im,((W-im.width)//2,(H-im.height)//2),im); bg.save(OUT+k+'.webp',quality=75,method=6)
-for k,f in badge.items():
-    im=cutwhite(Image.open(S+f).convert('RGB')); im.thumbnail((360,200),Image.LANCZOS)
-    im.save(OUT+k+'.webp',quality=82,method=6,lossless=False)
 print(len(os.listdir(OUT)))

@@ -16,7 +16,7 @@ var LOCAL = /[?&]local=1/.test(location.search);
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], approve: {}, decoys: []}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function fresh(secs) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), phase: "lobby", secs: secs || 180,
@@ -24,7 +24,7 @@ function fresh(secs) {
     sendback: {usa: null, china: null}, requests: {usa: [], china: []}, deadline: null, left: null, events: [], turns: [], view: "white", showMoves: false,
     planSecs: 1500, plans: {usa: SFPlan.blank(), china: SFPlan.blank()}};
 }
-/* Week 4: the plans and the snapshots the debrief replays (one after each turn, the first at the start). */
+/* Week 4: the plans and the snapshots the debrief replays (one after each day, the first at the start). */
 function upgrade(s) {
   if (!s.plans) s.plans = {usa: SFPlan.blank(), china: SFPlan.blank()};
   if (!s.planSecs) s.planSecs = 1500;
@@ -110,7 +110,7 @@ function onMsg(cid, m) {
     H.requests[sd] = H.requests[sd].filter(function (q) { return q.id !== m.id; });
     return pushAll();
   }
-  if (!playing) return err(cid, H.phase === "lobby" ? "The White Cell hasn't started turn 1 yet." : "Orders are closed until the White Cell starts the next turn.");
+  if (!playing) return err(cid, H.phase === "lobby" ? "The White Cell hasn't started day 1 yet." : "Orders are closed until the White Cell starts the next day.");
   if (m.t === "patch") {
     if (H.committed[sd]) return err(cid, "Your JFACC has committed. Ask them to unlock the orders first.");
     var D = H.drafts[sd], seatIds = mine.map(function (k) { return k.split(":")[1]; });
@@ -122,7 +122,6 @@ function onMsg(cid, m) {
     });
     var team = [];
     seatIds.forEach(function (s) { team = team.concat(E.seatTeam(s)); });
-    var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], decoys: []};
     Object.keys(m.team || {}).forEach(function (f) { if (team.indexOf(f) >= 0) D[f] = m.team[f] == null ? (f in EMPTY ? JSON.parse(JSON.stringify(EMPTY[f])) : null) : JSON.parse(JSON.stringify(m.team[f])); });
     /* an edit means the seat isn't done any more */
     mine.forEach(function (k) { delete H.ready[k]; });
@@ -167,8 +166,9 @@ function fillTestPlayers(on) {
   if (H.phase === "orders") { botDraft(); botCommit(); }
   pushAll();
 }
-/* At the start of a turn the computer staff (bot.js, from its side's own view) writes the orders for the seats
+/* At the start of a day the computer staff (bot.js, from its side's own view) writes the orders for the seats
    test players hold; seats held by people are left alone. */
+var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], decoys: []};
 function botDraft() {
   if (!window.SFBot) return;
   E.SIDES.forEach(function (s) {
@@ -178,7 +178,7 @@ function botDraft() {
       if (!u.alive || u.side !== s || !bots.some(function (id) { return E.seatOrders(id, u); })) return;
       if (B.units[u.id]) D.units[u.id] = B.units[u.id]; else delete D.units[u.id];
     });
-    bots.forEach(function (id) { E.seatTeam(id).forEach(function (f) { if (f !== "approve") D[f] = JSON.parse(JSON.stringify(B[f])); }); H.ready[s + ":" + id] = true; });
+    bots.forEach(function (id) { E.seatTeam(id).forEach(function (f) { if (f !== "approve") D[f] = B[f] == null ? (f in EMPTY ? JSON.parse(JSON.stringify(EMPTY[f])) : null) : JSON.parse(JSON.stringify(B[f])); }); H.ready[s + ":" + id] = true; });
   });
 }
 /* A test player JFACC approves the buy list and commits once every person on its staff has pressed Done. */
@@ -187,8 +187,8 @@ function botCommit() {
     if (!isTP(s + ":JFACC") || H.committed[s]) return;
     var waiting = SEAT_IDS.some(function (id) { var k = s + ":" + id; return H.clients[H.seats[k]] && !isTP(k) && !H.ready[k]; });
     if (waiting) return;
-    var D = H.drafts[s]; D.approve = {}; (D.buy || []).forEach(function (b) { D.approve[b.id] = true; });
-    if (E.validate(H.game, s, D).errors.filter(function (e) { return !/^No unit/.test(e); }).length) { D.buy = []; D.approve = {}; }
+    var D = H.drafts[s]; D.approve = {}; E.allBuys(D).forEach(function (q) { D.approve[q.b.id] = true; });
+    if (E.validate(H.game, s, D).errors.filter(function (e) { return !/^No unit/.test(e); }).length) { Object.keys(E.BUY_FIELD).forEach(function (k) { D[E.BUY_FIELD[k]] = []; }); D.approve = {}; }
     H.committed[s] = {by: "Test player", at: now()};
   });
   if (H.phase === "orders" && H.committed.usa && H.committed.china) { resolveTurn(); return true; }
@@ -207,7 +207,7 @@ function startTurn() {
   H.phase = "orders"; H.left = null; H.deadline = now() + H.secs * 1000;
   H.drafts = {usa: blank(), china: blank()}; H.ready = {}; H.committed = {usa: null, china: null}; H.sendback = {usa: null, china: null};
   botDraft(); if (botCommit()) return;
-  pushAll(); SFFX.banner("Turn " + H.game.turn + " of " + H.game.turns, "Orders are open", "gold");
+  pushAll(); SFFX.banner("Day " + H.game.turn + " of " + H.game.turns, "Orders are open", "gold");
 }
 function resolveTurn() {
   if (H.phase !== "orders") return;
@@ -272,7 +272,7 @@ var ui = SFUI.make({
   side: hostSide,
   orders: function () { return hostSide() ? H.drafts[hostSide()] : null; },
   can: function () { return false; },
-  team: ["mainEffort", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy"],
+  team: ["mainEffort", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy", "buyA2", "buyA3", "buyMob", "buyA6"],
   locked: function () { return true; },
   changed: function () {},
   events: function () { return H.events; },
@@ -309,8 +309,8 @@ function planCard() {
     return '<div class="brow"><span><span class="dot ' + s + '"></span><b>' + NAME[s] + '</b><div class="pprog">' + tags + '</div></span><button type="button" class="btn sm" data-act="opord" data-side="' + s + '">Show the plan</button></div>';
   }).join("");
   if (H.phase === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + '</select></label><div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button></div><p class="note">Seats can plan as soon as they join. Starting planning runs the clock on every screen; it never stops planning by itself.</p>';
-  if (H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div><p class="note">When both JFACCs have picked a COA (Show the plan puts one on the projector), start turn 1 below. The plans lock then, and each COA takes effect.</p>';
-  if (H.phase === "lobby" || H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="tourall">Everyone take the guided turn</button>' + (H.tourCall ? "<small>Sent " + new Date(H.tourCall).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + "</small>" : "") + '</div><p class="note">Opens a practice turn on every seat, each as its own side, in a sandbox: it never touches this match, and turn 1 closes it.</p>';
+  if (H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div><p class="note">When both JFACCs have picked a COA (Show the plan puts one on the projector), start day 1 below. The plans lock then, and each COA takes effect.</p>';
+  if (H.phase === "lobby" || H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="tourall">Everyone take the guided day</button>' + (H.tourCall ? "<small>Sent " + new Date(H.tourCall).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + "</small>" : "") + '</div><p class="note">Opens a practice day on every seat, each as its own side, in a sandbox: it never touches this match, and day 1 closes it.</p>';
   return h + "</section>";
 }
 function benchUrl() { var u = new URL("../bench/", location.href); u.searchParams.set("room", H.code); if (/[?&]local=1/.test(location.search)) u.searchParams.set("local", "1"); return u.href; }
@@ -324,7 +324,7 @@ function clockTxt(ms) { if (ms == null) return "--:--"; var s = Math.ceil(ms / 1
 function drawClock() {
   var el = $("clock"); if (!el) return;
   var ms = leftMs();
-  el.textContent = H.phase === "orders" || H.phase === "plan" ? (H.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (H.left != null ? " paused" : "") : H.phase === "lobby" ? "Lobby" : H.phase === "over" ? "Game over" : "Between turns";
+  el.textContent = H.phase === "orders" || H.phase === "plan" ? (H.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (H.left != null ? " paused" : "") : H.phase === "lobby" ? "Lobby" : H.phase === "over" ? "Game over" : "Between days";
   el.className = "clock" + (H.phase === "orders" && ms != null && ms < 30000 && H.left == null ? (ms < 10000 ? " low crit" : " low") : "");
 }
 function seatBoard() {
@@ -345,17 +345,17 @@ function panelHtml() {
       '<div class="row"><button type="button" class="btn sm" data-act="copy">Copy join link</button></div></section>';
   }
   if (H.phase !== "over") h += planCard();
-  h += '<section class="card"><h3>Turn ' + H.game.turn + " of " + H.game.turns + "</h3>";
+  h += '<section class="card"><h3>Day ' + H.game.turn + " of " + H.game.turns + "</h3>";
   if (H.phase === "lobby" || H.phase === "plan" || H.phase === "replay") {
-    h += '<label class="fld">Order time per turn <select data-act="secs">' + [120, 180, 240, 300].map(function (s) { return '<option value="' + s + '"' + (H.secs === s ? " selected" : "") + ">" + s / 60 + " minutes</option>"; }).join("") + "</select></label>";
-    h += '<div class="row"><button type="button" class="btn go" data-act="start">Start turn ' + H.game.turn + "</button></div>";
-    if (H.phase === "replay") h += '<p class="note">Turn ' + (H.game.turn - 1) + " is resolved. Let each staff look over its results, then start the next turn.</p>";
+    h += '<label class="fld">Order time per day <select data-act="secs">' + [120, 180, 240, 300].map(function (s) { return '<option value="' + s + '"' + (H.secs === s ? " selected" : "") + ">" + s / 60 + " minutes</option>"; }).join("") + "</select></label>";
+    h += '<div class="row"><button type="button" class="btn go" data-act="start">Start day ' + H.game.turn + "</button></div>";
+    if (H.phase === "replay") h += '<p class="note">Day ' + (H.game.turn - 1) + " is resolved. Let each staff look over its results, then start the next day.</p>";
   } else if (H.phase === "orders") {
     h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more">+1 minute</button>' +
-      '<button type="button" class="btn sm go" data-act="resolve">Resolve now</button></div><p class="note">The turn resolves when both JFACCs commit, or when the clock runs out. A side that hasn\'t committed then holds in place.</p>';
+      '<button type="button" class="btn sm go" data-act="resolve">Resolve now</button></div><p class="note">The day resolves when both JFACCs commit, or when the clock runs out. A side that hasn\'t committed then holds in place.</p>';
   } else h += '<p class="note">' + esc(H.game.winner === "draw" ? "A draw" : NAME[H.game.winner] + " wins") + ", " + H.game.vp.usa + " to " + H.game.vp.china + ".</p>";
   h += "</section>";
-  if (!H.game.over) h += '<section class="card"><h3>Injects</h3><p class="note">The game draws one about every other turn. You may release the next card early; the deck picks which one. ' + (H.game.deck || []).length + ' cards left.</p>' +
+  if (!H.game.over) h += '<section class="card"><h3>Injects</h3><p class="note">The game draws one about every other day. You may release the next card early; the deck picks which one. ' + (H.game.deck || []).length + ' cards left.</p>' +
     '<div class="row"><button type="button" class="btn sm" data-act="inject">Release the next inject now</button><button type="button" class="lnk" data-act="end">End the match now</button></div></section>';
   h += whiteSupply(H.game);
   var devs = Object.keys(H.clients).filter(function (k) { return k !== TP; }).length, anyTP = Object.keys(H.seats).some(isTP);
@@ -365,15 +365,15 @@ function panelHtml() {
       return '<label class="fld"><span><span class="dot ' + sd + '"></span>' + NAME[sd] + ' test players</span><select data-act="tp-style" data-side="' + sd + '">' +
         [["balanced", "Balanced"], ["aggressive", "Aggressive"], ["defensive", "Defensive"]].map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>"; }).join("") + "</div>" +
     '<div class="row"><a class="btn sm" href="' + esc(benchUrl()) + '" target="_blank" rel="noopener">Play every seat yourself</a></div>' +
-    '<p class="note">For solo testing: a test player is the computer staff. It gives its seats\' orders from its side\'s own view at the start of each turn, and a test player JFACC commits once everyone on its staff has pressed Done. A person can take a test player\'s seat at any time. Play every seat yourself opens all twelve seat screens in one tab, each joined to this room, so you can play both staffs; untick a seat there to leave it to a test player.</p></section>';
+    '<p class="note">For solo testing: a test player is the computer staff. It gives its seats\' orders from its side\'s own view at the start of each day, and a test player JFACC commits once everyone on its staff has pressed Done. A person can take a test player\'s seat at any time. Play every seat yourself opens all twelve seat screens in one tab, each joined to this room, so you can play both staffs; untick a seat there to leave it to a test player.</p></section>';
   return h;
 }
 function whiteSupply(g) {
   return '<section class="card"><h3>Supply and upgrades</h3>' + E.SIDES.map(function (s) {
     var up = g.upgrades[s], done = Object.keys(up.done).map(function (k) { return E.UPGRADES[k].name; });
     var bl = E.buildings(g, s).map(function (b) { return E.BUILDINGS[b.kind].short; }), d = H.drafts[s] || {};
-    return '<p class="brow"><span><b>' + NAME[s] + "</b> " + g.supply[s] + " supply, +" + E.incomeFor(g, s).total + " a turn" + ((d.buy || []).length ? ", " + d.buy.length + " on the buy list" : "") +
-      "<br><small>Upgrades: " + esc(done.join(", ") || "none") + (up.doing ? "; " + esc(E.UPGRADES[up.doing.k].name) + " ready turn " + up.doing.ready : "") +
+    return '<p class="brow"><span><b>' + NAME[s] + "</b> " + g.supply[s] + " supply, +" + E.incomeFor(g, s).total + " a day" + (E.allBuys(d).length ? ", " + E.allBuys(d).length + " on the buy lists" : "") +
+      "<br><small>Upgrades: " + esc(done.join(", ") || "none") + E.doingOf(up).map(function (q) { return "; " + esc(E.UPGRADES[q.k].name) + " ready day " + q.ready; }).join("") +
       "<br>Buildings: " + esc(bl.join(", ") || "none") + "</small></span></p>";
   }).join("") + "</section>";
 }
@@ -403,14 +403,14 @@ function onPanel(act, t) {
 }
 function drawTop() {
   var g = H.game;
-  $("turnTxt").textContent = g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Turn " + g.turn + " of " + g.turns;
+  $("turnTxt").textContent = g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
   $("roomTxt").textContent = "Room " + H.code;
   [].forEach.call(document.querySelectorAll("#viewSeg button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === H.view)); });
   SFFX.score($("score"), g.vp, {usa: " <small>" + g.supply.usa + " supply</small>", china: " <small>" + g.supply.china + " supply</small>"});
   drawClock();
 }
 function drawLog() {
-  $("logTitle").textContent = H.events.length ? "Turn " + H.events[H.events.length - 1].turn + " results" : "Last turn";
+  $("logTitle").textContent = H.events.length ? "Day " + H.events[H.events.length - 1].turn + " results" : "Last day";
   $("showMoves").checked = H.showMoves;
   $("replayBtn").hidden = SFFX.calm() || !H.events.some(function (e) { return e.at; });
   $("log").innerHTML = SFUI.logHtml(H.events, H.showMoves, "Nothing has happened yet. Each seat will see only what its own side saw.");
