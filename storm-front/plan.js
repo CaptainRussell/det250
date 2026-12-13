@@ -1,6 +1,6 @@
 /* Storm Front: planning and the debrief (week 4, reworked 13 Dec 2026, Captain Russell: no OPORD).
    SFPlan holds one side's plan: the course of action (COA) the JFACC picks from three that
-   the staff briefs to them (SFEngine.COAS: three per side, each a small edge for the whole match, a little different
+   the staff briefs to them (SFEngine.COAS: three per side, each one extra airframe or system that fits its intent, a little different
    for the USA and China), and after the match the team's debrief notes. The COA is the only part that changes play:
    the White Cell laptop hands it to the engine when turn 1 starts. Nothing typed here is scored (his rule: nothing
    subjective affects play). Who writes what: each field names the seats that may edit it; the JFACC may edit every
@@ -76,6 +76,8 @@ function applyPatch(plan, seats, phase, path, value) {
   fix(plan);
   var f = field(path), v = clean(f, value);
   if (v === undefined) return false;
+  /* the COA locks once picked: it already put its extra unit on the map (Captain Russell, 13 Dec 2026) */
+  if (path === "pick.coa" && plan.pick.coa != null) return plan.pick.coa === v;
   return setPath(plan, path, v);
 }
 
@@ -94,24 +96,26 @@ function coaName(plan, side) { var c = coaInfo(side, activeCoa(plan)); return c 
 function art(name) { return root.SFUI && root.SFUI.img ? root.SFUI.img(name, "coaart", "") : ""; }
 /* One briefed COA. o: {n (1 to 3), picked, canPick, big} */
 function coaCard(side, c, o) {
-  return '<article class="coacard ' + side + (o.picked ? " picked" : "") + (o.big ? " big" : "") + '" style="--i:' + (o.n - 1) + '">' +
-    '<div class="coapic">' + art(c.art) + '<span class="coanum">COA ' + o.n + "</span>" + (o.picked ? '<span class="tag">✓ Picked</span>' : "") + "</div>" +
+  var sel = o.picked || o.tent;
+  return '<article class="coacard ' + side + (sel ? " picked" : "") + (o.big ? " big" : "") + '" style="--i:' + (o.n - 1) + '">' +
+    '<div class="coapic">' + art(c.art) + '<span class="coanum">COA ' + o.n + "</span>" + (o.picked ? '<span class="tag">✓ Locked in</span>' : o.tent ? '<span class="tag">✓ Selected</span>' : "") + "</div>" +
     '<div class="coabody"><h4>' + esc(c.name) + "</h4>" +
     (o.big ? '<p class="coatac">' + esc(c.tactic) + "</p>" : "") +
     '<p class="coafx"><b>In the game:</b> ' + esc(c.effect) + "</p>" +
     (o.big ? '<p class="coarisk"><b>Risk:</b> ' + esc(c.risk) + "</p>" : "") +
-    (o.canPick ? '<button type="button" class="btn ' + (o.picked ? "sm" : "go") + (o.big ? "" : " sm") + '" data-act="p-pick" data-coa="' + c.k + '" data-side="' + side + '">' + (o.picked ? "Picked" : "Pick this COA") + "</button>" : "") +
+    (o.canPick ? '<button type="button" class="btn ' + (o.tent ? "sm" : "go") + (o.big ? "" : " sm") + '" data-act="p-pick" data-coa="' + c.k + '" data-side="' + side + '">' + (o.tent ? "Selected" : "Select this COA") + "</button>" : "") +
     "</div></article>";
 }
 /* The COA brief (Captain Russell, 13 Dec 2026): full screen on every seat when the game starts; the staff talks
    it over and the JFACC picks. o: {seats, phase, only (read view of the picked COA)}. No intel estimate and no
-   picked line under the cards since 13 Dec 2026 (Captain Russell): the Picked tag says it. */
+   picked line under the cards since 13 Dec 2026 (Captain Russell): the Picked tag says it. The JFACC selects a card, then Lock in COA picks it for good. */
 function briefHtml(plan, side, canPick, only, o) {
   o = o || {};
-  var pk = activeCoa(plan), list = coaList(side).filter(function (c) { return !only || c.k === pk; }), c = coaInfo(side, pk);
+  var pk = activeCoa(plan); if (pk) canPick = false;
+  var tent = pk ? null : o.tent, list = coaList(side).filter(function (c) { return !only || c.k === pk; }), c = coaInfo(side, pk);
   var h = '<div class="coabrief-in"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " COA brief</p>" +
     missionHtml(side) + "<h2>" + (only ? "The plan: " + esc(c ? c.name : "no COA picked") : "Three courses of action: JFACC picks one") + "</h2>" +
-    '<div class="coacards' + (only ? " one" : "") + '">' + list.map(function (q) { return coaCard(side, q, {n: coaList(side).indexOf(q) + 1, picked: pk === q.k, canPick: canPick, big: true}); }).join("") + "</div>";
+    '<div class="coacards' + (only ? " one" : "") + '">' + list.map(function (q) { return coaCard(side, q, {n: coaList(side).indexOf(q) + 1, picked: pk === q.k, tent: tent === q.k, canPick: canPick, big: true}); }).join("") + "</div>";
   return h + "</div>";
 }
 
@@ -130,7 +134,7 @@ function planPanel(plan, o) {
     return '<span class="tag' + (p.done ? " go" : "") + '">' + (p.done ? "✓ " : "") + esc(p.label) + "</span>"; }).join("") + "</div>";
   h += missionHtml(side);
   h += '<div class="coahead"><p class="ph">Course of action</p><button type="button" class="btn go" data-act="p-brief" data-side="' + side + '">Brief the JFACC</button></div>' +
-    '<p class="note">Three COAs, each a small edge for the whole match. Brief them to the JFACC, talk it over, and the JFACC picks one.' + (jf ? "" : " Only the JFACC picks.") + "</p>";
+    '<p class="note">Three COAs, each with one extra airframe or system on day 1. Brief them to the JFACC, talk it over, and the JFACC locks one in.' + (jf ? "" : " Only the JFACC picks.") + "</p>";
   h += '<div class="coacards mini">' + coaList(side).map(function (c, i) { return coaCard(side, c, {n: i + 1, picked: pk === c.k, canPick: jf}); }).join("") + "</div>";
   return h + "</section>";
 }
@@ -280,11 +284,11 @@ function screen(o) {
   function briefBody(side, only) {
     var plan = o.plan(side), seats = o.seats(side), ph = o.phase();
     var can = !only && canEdit("pick.coa", seats, ph);
-    return briefHtml(plan, side, can, only, {seats: seats, phase: ph});
+    return briefHtml(plan, side, can, only, {seats: seats, phase: ph, tent: briefAt && briefAt.tent});
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;
-    briefAt = {side: side, only: !!only};
+    briefAt = {side: side, only: !!only, tent: null};
     showDoc(briefBody(side, only), "coabrief full", only ? "Close" : "Start planning");
     gate();
   }
@@ -302,19 +306,30 @@ function screen(o) {
     gate();
   }
   /* Start planning (it was Go to the map) opens once the JFACC has picked a COA (Captain Russell, 13 Dec 2026). */
+  /* The JFACC selects a card, then Lock in COA picks it for good (Captain Russell, 13 Dec 2026); everyone else's
+     Start planning opens once it is locked in. */
+  function lockMode() {
+    if (!briefAt || briefAt.only) return false;
+    var side = briefAt.side; return !activeCoa(o.plan(side)) && canEdit("pick.coa", o.seats(side), o.phase());
+  }
   function gate() {
     var dl = document.getElementById("sfDoc"), b = dl && dl.querySelector("[data-close]");
-    if (!b || !briefAt || briefAt.only || (o.noGate && o.noGate())) return;
+    if (!b || !briefAt || briefAt.only) return;
+    if (lockMode()) {
+      b.textContent = "Lock in COA"; b.disabled = !briefAt.tent;
+      b.title = briefAt.tent ? "Locks it in for the whole match: it can't be changed" : "Select a COA first"; return;
+    }
+    b.textContent = "Start planning";
+    if (o.noGate && o.noGate()) { b.disabled = false; b.title = ""; return; }
     var pk = activeCoa(o.plan(briefAt.side));
-    b.disabled = !pk; b.title = pk ? "" : "The JFACC picks a COA first";
+    b.disabled = !pk; b.title = pk ? "" : "The JFACC locks in a COA first";
   }
   function act(a, t) {
     var side = sd(t), plan = side && o.plan(side);
     if (a === "p-pick") {
-      if (!plan || !canEdit("pick.coa", o.seats(side), o.phase())) return true;
-      put(side, "pick.coa", t.dataset.coa, true);
-      refresh();
-      o.redraw(); return true;
+      if (!plan || activeCoa(plan) || !canEdit("pick.coa", o.seats(side), o.phase()) || !briefAt) return true;
+      briefAt.tent = t.dataset.coa;
+      refresh(); return true;
     }
     if (a === "p-brief") { brief(side); return true; }
     if (a === "p-read") { brief(side, true); return true; }
@@ -325,6 +340,11 @@ function screen(o) {
     if (!dl) {
       dl = document.createElement("dialog"); dl.id = "sfDoc"; document.body.appendChild(dl);
       dl.addEventListener("click", function (e) {
+        if (e.target.dataset.close != null && lockMode()) {
+          if (!briefAt.tent) return;
+          put(briefAt.side, "pick.coa", briefAt.tent, true);
+          o.redraw(); return dl.close();
+        }
         if ((e.target === dl && !dl.classList.contains("full")) || e.target.dataset.close != null) return dl.close();
         var b = e.target.closest("[data-act]"); if (b && b.dataset.act === "p-pick") act("p-pick", b);
       });

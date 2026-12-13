@@ -21,7 +21,7 @@ var REFS = {
     ideas: ["The joint planning process runs from planning initiation and mission analysis through COA development, COA analysis and wargaming, COA comparison and approval, to the plan or order.",
       "A good course of action is adequate, feasible, acceptable, distinguishable from the others and complete.",
       "Decision points tie a planned decision to something the staff can see happen, so the commander decides on time."],
-    game: "Planning time: the staff briefs three COAs to the JFACC, who picks one after the team talks it over. The COA gives a small edge for the whole match."},
+    game: "Planning time: the staff briefs three COAs to the JFACC, who locks one in after the team talks it over. Each COA adds one extra airframe or system at the Main Base on day 1, and it can't be changed once locked in."},
   "jp3-30": {num: "JP 3-30", title: "Joint Air Operations", site: JOINT, seats: ["JFACC", "A3", "DIRMOBFOR"],
     ideas: ["The JFACC plans, coordinates, allocates and tasks joint air operations for the joint force commander, through an air operations center.",
       "Air tasking runs on a cycle: objectives and guidance, target development, weaponeering and allocation, the air tasking order, execution, and assessment.",

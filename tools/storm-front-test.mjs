@@ -462,34 +462,31 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(JSON.stringify(sn).length < 4000, "a snapshot stays small enough to send to every seat");
 }
 
-// COAs (13 Dec 2026): three per side, a small edge for the whole match, a little different per side
+// COAs (13 Dec 2026): three per side; each gives one extra unit at the Main Base and locks once picked
 {
   ok(E.COAS.usa.length === 3 && E.COAS.china.length === 3, "three COAs per side");
   ok(E.COAS.usa.map(c => c.k).join() === E.COAS.china.map(c => c.k).join(), "both sides use the same three COA keys");
-  ok(E.COAS.usa.filter((c, i) => JSON.stringify(c.fx) !== JSON.stringify(E.COAS.china[i].fx)).length === 2, "the seize and strike COAs work a little differently for each side (both air COAs are +1 air-to-air)");
+  ok([...E.COAS.usa, ...E.COAS.china].every(c => c.grant && c.grant.length === 1 && !c.fx), "every COA grants one unit and no stat boost");
+  const count = (g, s, t) => g.units.filter(u => u.side === s && u.type === t && u.alive).length;
   const g = E.newGame({seed: 11});
-  ok(!E.setCoa(g, "usa", "nope") && E.setCoa(g, "usa", "air") && g.coa.usa === "air", "setCoa takes only a briefed COA");
-  const us = g.units.find(u => u.side === "usa" && u.type === "f22"), cn = g.units.find(u => u.side === "china" && u.type === "j20");
-  const base = E.odds(E.newGame({seed: 11}), us, cn, "aa", {}).net;
-  ok(E.odds(g, us, cn, "aa", {}).net === base + 1, "USA Air Dominance First: +1 air-to-air");
-  ok(E.odds(g, us, cn, "sam", {}).parts.every(p => !/COA/.test(p[0])), "it doesn't touch other shots");
-  E.setCoa(g, "china", "air");
-  const hq = g.units.find(u => u.side === "china" && u.type === "hq9");
-  ok(E.odds(g, cn, us, "aa", {}).parts.some(p => /Fighter Sweep/.test(p[0])) && E.odds(g, hq, us, "sam", {}).parts.every(p => !/COA/.test(p[0])), "China Fighter Sweep: +1 air-to-air, not SAMs");
-  E.setCoa(g, "china", "seize"); E.setCoa(g, "usa", "strike");
-  ok(E.garrisonCost(g, "china") === 1 && E.garrisonCost(g, "usa") === 2, "Island Fortress: garrisons cost 1 less");
-  const gar = {type: "garrison", side: "china", x: 5, y: 5};
-  const so = E.odds(g, us, gar, "strike", {});
-  ok(so.parts.some(p => /Long-Range Strike/.test(p[0]) && p[1] === 1) && so.parts.some(p => /Island Fortress/.test(p[0]) && p[1] === -1), "US Long-Range Strike +1, against China's dug-in garrison -1");
-  E.setCoa(g, "usa", "seize"); g.islands.center.holder = "usa";
-  const inc = E.incomeFor(g, "usa"); E.setCoa(g, "usa", null);
-  ok(inc.total === E.incomeFor(g, "usa").total + 1, "Island Hop: +1 supply per held island");
+  const c17 = count(g, "usa", "c17");
+  ok(!E.setCoa(g, "usa", "nope") && E.setCoa(g, "usa", "seize") && g.coa.usa === "seize", "setCoa takes only a briefed COA");
+  const nu = g.units.filter(u => u.side === "usa" && u.type === "c17").pop();
+  ok(count(g, "usa", "c17") === c17 + 1 && nu.x === g.bases["usa-main"].x && nu.y === g.bases["usa-main"].y, "Island Hop: one extra C-17 at the US Main Base");
+  ok(!E.setCoa(g, "usa", "air") && g.coa.usa === "seize" && count(g, "usa", "f22") === 2, "the COA is locked: no second COA, no second unit");
+  ok(E.setCoa(g, "usa", "seize") && count(g, "usa", "c17") === c17 + 1, "setting the same COA again adds nothing");
   E.setCoa(g, "china", "strike");
-  ok(E.odds(g, cn, {type: "garrison", x: 9, y: 5}, "salvo", {missile: "DF-26 missile"}).parts.some(p => /Missile Barrage/.test(p[0])), "China Missile Barrage: +1 to missiles");
+  ok(count(g, "china", "df26") === 1, "Missile Barrage: one DF-26 battery at China's Main Base");
+  const g2 = E.newGame({seed: 11}); E.setCoa(g2, "usa", "air"); E.setCoa(g2, "china", "air");
+  ok(count(g2, "usa", "f22") === 3 && count(g2, "china", "j20") === 3, "the air COAs add an F-22 and a J-20");
+  const us = g2.units.find(u => u.side === "usa" && u.type === "f22"), cn = g2.units.find(u => u.side === "china" && u.type === "j20");
+  ok(E.odds(g2, us, cn, "aa", {}).parts.every(p => !/COA/.test(p[0])), "no COA stat boost on any shot");
   const v = E.view(g, "usa");
-  ok(v.coa === null && E.view(g, "china").coa === "strike", "each side sees only its own COA");
+  ok(v.coa === "seize" && E.view(g, "china").coa === "strike" && E.view(g, "china").enemies.every(e => !e.coa), "each side sees only its own COA");
   const r = E.resolve(g, {usa: {units: {}}, china: {units: {}}}).state;
   ok(r.coa.china === "strike", "the COA holds turn to turn");
+  const P = require("../storm-front/plan.js"), p = P.blank();
+  ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", "air") && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", "seize") && P.activeCoa(p) === "air", "the plan's COA locks once picked");
 }
 
 // Week 5: ground types and a map that is not mirrored
