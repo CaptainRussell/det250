@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 224 224"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5163"/><stop offset="1" stop-color="#1d212b"/></linearGradient><clipPath id="t"><rect width="224" height="224" rx="56"/></clipPath></defs><g clip-path="url(#t)"><rect width="224" height="224" fill="url(#b)"/><rect x="34" y="60" width="156" height="100" rx="10" fill="#eef0f4" stroke="#0b1220" stroke-width="4"/>
+<rect x="46" y="72" width="132" height="76" rx="4" fill="#1b2232"/>
+<text x="112" y="122" fill="#f1be48" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="800" text-anchor="middle" letter-spacing="3">ROOM</text>
+<path d="M90 160 L80 186 H144 L134 160Z" fill="#c9d2e3" stroke="#0b1220" stroke-width="4" stroke-linejoin="round"/>
+<path d="M150 40 Q166 26 182 40 M140 28 Q166 4 192 28" fill="none" stroke="#eef0f4" stroke-width="7" stroke-linecap="round"/>
+<circle cx="166" cy="48" r="7" fill="#eef0f4"/></g></svg>

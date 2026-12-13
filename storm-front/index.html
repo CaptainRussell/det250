@@ -59,15 +59,15 @@
    own devices, the White Cell laptop hosts it, and the test mode puts both sides on one screen. */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const WAYS = [
-  {tone:"#3b82f6", who:"Player", name:"Join Game", blurb:"Take your seat on your side's staff with the room code from the White Cell.", href:"play/", go:"Join with a room code",
+  {tone:"#3b82f6", icon:"art/way-join.svg", who:"Player", name:"Join Game", blurb:"Take your seat on your side's staff with the room code from the White Cell.", href:"play/", go:"Join with a room code",
    subs:[["practice/?tour=1", "Guided turn", "Learn the game in one turn"], ["practice/", "Practice a seat", "Against the computer"], ["packet/", "Team packet", "Print your side's packet"]]},
-  {tone:"#f1be48", who:"White Cell", name:"Host Game", blurb:"Open a room on the White Cell laptop, run planning and the turns, and show the results.", href:"host/", go:"Open a room",
+  {tone:"#f1be48", icon:"art/way-host.svg", who:"White Cell", name:"Host Game", blurb:"Open a room on the White Cell laptop, run planning and the turns, and show the results.", href:"host/", go:"Open a room",
    subs:[["packet/?side=usa", "USA packet", "Print 24 hours ahead"], ["packet/?side=china", "China packet", "Print 24 hours ahead"]]},
-  {tone:"#f97316", who:"Admin", name:"Test Game", blurb:"Both sides on one screen, to try rules and check the balance.", href:"test/", go:"Open test mode",
+  {tone:"#f97316", icon:"art/way-test.svg", who:"Admin", name:"Test Game", blurb:"Both sides on one screen, to try rules and check the balance.", href:"test/", go:"Open test mode",
    subs:[["host/", "Solo test with test players", "In the console's Seats card"], ["COMBAT.md", "Combat rules", "How every roll works"], ["BALANCE.md", "Balance report", "Computer-run matches"]]}
 ];
 document.getElementById("cards").innerHTML = WAYS.map(w => `<section class="way" style="--tone:${w.tone}">
-  <a class="top" href="${esc(w.href)}"><img src="../shared/card-art/storm-front.webp" alt="" width="56" height="56"><h2><small>${esc(w.who)}</small>${esc(w.name)}</h2></a>
+  <a class="top" href="${esc(w.href)}"><img src="${esc(w.icon)}" alt="" width="56" height="56"><h2><small>${esc(w.who)}</small>${esc(w.name)}</h2></a>
   <p>${esc(w.blurb)}</p><a class="go" href="${esc(w.href)}">${esc(w.go)}</a>
   <div class="subs"><small>Also</small>${w.subs.map(q => `<a href="${esc(q[0])}">${esc(q[1])}<span>${esc(q[2])}</span></a>`).join("")}</div></section>`).join("");
 </script>
