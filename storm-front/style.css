@@ -44,14 +44,13 @@ button,input,select{font:inherit;color:inherit}
 
 /* map */
 .map{position:relative;display:grid;grid-template-columns:repeat(16,var(--c));grid-template-rows:repeat(12,var(--c));width:calc(16 * var(--c))}
-.cell{position:relative;border:0;margin:0;padding:0;background:var(--sea);box-shadow:inset 0 0 0 .5px rgba(120,150,200,.18);cursor:pointer;overflow:hidden}
+.cell{position:relative;border:0;margin:0;padding:0;background:transparent;box-shadow:inset 0 0 0 .5px rgba(120,150,200,.18);cursor:pointer;overflow:hidden}
 .cell:hover{box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
 .cell.sx{border-left:1.5px solid rgba(150,180,230,.35)}
 .cell.sy{border-top:1.5px solid rgba(150,180,230,.35)}
-.cell.land{background:var(--land)}
-.cell.island{background:var(--isle)}
-.cell.base.usa{background:linear-gradient(135deg,rgba(59,130,246,.35),transparent 70%),var(--land)}
-.cell.base.china{background:linear-gradient(135deg,rgba(249,115,22,.35),transparent 70%),var(--land)}
+.cell.land,.cell.island{background:transparent}
+.cell.base.usa{background:radial-gradient(circle at 50% 55%,rgba(59,130,246,.42),transparent 72%)}
+.cell.base.china{background:radial-gradient(circle at 50% 55%,rgba(249,115,22,.42),transparent 72%)}
 .cell.fog::after{content:"";position:absolute;inset:0;background:rgba(5,8,16,.55);pointer-events:none}
 .cell.reach{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75)}
 .cell.reach::before{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.7)}
@@ -236,3 +235,17 @@ button,input,select{font:inherit;color:inherit}
 .pickseat .sart.photo{object-fit:cover;border-radius:6px}
 .chip .ico{width:10px;height:10px;flex:0 0 auto;margin-right:1px}
 .uh .chip .ico{width:13px;height:13px}
+
+/* The drawn map under the grid (ui.js terrainSvg, data.js SCENARIO.terrain). */
+.terrain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+.terrain .t-land{stroke:#c9b98a;stroke-opacity:.55;stroke-width:.045}
+.terrain .t-shoal{fill:#3a7fa8;fill-opacity:.16;stroke:#8cc7e3;stroke-opacity:.3;stroke-width:.03;stroke-dasharray:.08 .07}
+.terrain .t-river{fill:none;stroke:#5aa6cf;stroke-opacity:.75;stroke-width:.07;stroke-linecap:round}
+.terrain .t-road{fill:none;stroke:#d9c79a;stroke-opacity:.45;stroke-width:.05;stroke-dasharray:.16 .1;stroke-linecap:round}
+.terrain .t-hill{fill:none;stroke:#1f3323;stroke-opacity:.65;stroke-width:.05;stroke-linecap:round}
+.terrain .t-label{font:italic 600 .3px system-ui,sans-serif;fill:#9cc3e6;fill-opacity:.42;letter-spacing:.04px}
+.terrain .t-rose circle{fill:none;stroke:#9cc3e6;stroke-opacity:.35;stroke-width:.06}
+.terrain .t-rose path{fill:#9cc3e6;fill-opacity:.3}
+.terrain .t-rose path.n{fill-opacity:.7}
+.terrain .t-rose text{font:700 .55px system-ui,sans-serif;fill:#9cc3e6;fill-opacity:.55}
+.lg.land{background:#3d5b3d} .lg.island{background:#56784a}

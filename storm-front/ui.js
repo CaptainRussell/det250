@@ -101,6 +101,62 @@ function segRow(label, act, opts, cur, dis) {
 function isLand(st, x, y) {
   return !!(E.baseAt(st, x, y) || E.islandAt(x, y) || SC.coast.usa.concat(SC.coast.china).some(function (r) { return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]; }));
 }
+/* The drawn map under the grid (SCENARIO.terrain): smooth coastlines through the outline points
+   (closed Catmull-Rom curves), a shallow shelf around every coast, rivers, roads, hills, reefs and sea names. */
+function curve(pts, closed) {
+  var n = pts.length, P = function (i) { return closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))]; };
+  var f = function (v) { return Math.round(v * 1000) / 1000; };
+  var d = "M" + f(pts[0][0]) + " " + f(pts[0][1]);
+  for (var i = 0; i < (closed ? n : n - 1); i++) {
+    var p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+    d += "C" + f(p1[0] + (p2[0] - p0[0]) / 6) + " " + f(p1[1] + (p2[1] - p0[1]) / 6) + " " + f(p2[0] - (p3[0] - p1[0]) / 6) + " " + f(p2[1] - (p3[1] - p1[1]) / 6) + " " + f(p2[0]) + " " + f(p2[1]);
+  }
+  return d + (closed ? "Z" : "");
+}
+/* A little seeded roughness so coasts read as real shorelines, not smooth blobs: every edge is split in three
+   and the new points nudged sideways (the same every time, so every screen draws the same map). */
+function rough(pts, amp, seed) {
+  var r = seed, rnd = function () { r = (r * 16807) % 2147483647; return r / 2147483647 - .5; }, out = [], n = pts.length;
+  for (var i = 0; i < n; i++) {
+    var a = pts[i], b = pts[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+    out.push(a);
+    if (Math.abs(a[0]) > 16 || Math.abs(b[0]) > 16 || a[0] < 0 || b[0] < 0 || a[1] > 12 || b[1] > 12 || a[1] < 0 || b[1] < 0) continue;
+    [1 / 3, 2 / 3].forEach(function (t) { var k = rnd() * amp * Math.min(1, len); out.push([a[0] + dx * t - dy / len * k, a[1] + dy * t + dx / len * k]); });
+  }
+  return out;
+}
+var TERRAIN = null;
+function terrainSvg() {
+  if (TERRAIN != null) return TERRAIN;
+  var T = SC.terrain; if (!T) return (TERRAIN = "");
+  var lands = T.land.map(function (l, i) { return {l: l, d: curve(rough(l.pts, l.isle ? .22 : .3, 977 + i * 131), true) + (l.lagoon ? curve(l.lagoon, true) : "")}; });
+  var h = '<svg class="terrain" viewBox="0 0 ' + SC.w + " " + SC.h + '" preserveAspectRatio="none" aria-hidden="true"><defs>' +
+    '<radialGradient id="tDeep" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#0b1d3a"/><stop offset="1" stop-color="#14305a"/></radialGradient>' +
+    '<linearGradient id="tChina" x1="0" x2="1"><stop offset="0" stop-color="#2c4430"/><stop offset="1" stop-color="#3d5b3d"/></linearGradient>' +
+    '<linearGradient id="tUsa" x1="1" x2="0"><stop offset="0" stop-color="#2e4632"/><stop offset="1" stop-color="#405f40"/></linearGradient>' +
+    '<radialGradient id="tIsle"><stop offset="0" stop-color="#5d7f4c"/><stop offset=".8" stop-color="#4e6f42"/><stop offset="1" stop-color="#8a8a5c"/></radialGradient>' +
+    "</defs>" + '<rect width="' + SC.w + '" height="' + SC.h + '" fill="url(#tDeep)"/>';
+  (T.shoals || []).forEach(function (s) {
+    h += '<ellipse class="t-shoal" cx="' + s[0] + '" cy="' + s[1] + '" rx="' + s[2] + '" ry="' + s[3] + '" transform="rotate(' + s[4] + " " + s[0] + " " + s[1] + ')"/>';
+  });
+  [[1.05, .05], [.65, .08], [.34, .12], [.14, .2]].forEach(function (w) {
+    lands.forEach(function (x) { h += '<path d="' + x.d + '" fill="none" stroke="#6fb4d8" stroke-opacity="' + w[1] + '" stroke-width="' + w[0] + '" stroke-linejoin="round"/>'; });
+  });
+  lands.forEach(function (x) {
+    var fill = x.l.id === "china" ? "url(#tChina)" : x.l.id === "usa" ? "url(#tUsa)" : "url(#tIsle)";
+    h += '<path class="t-land" d="' + x.d + '" fill="' + fill + '" fill-rule="evenodd" data-land="' + x.l.id + '"/>';
+    if (x.l.lagoon) h += '<path d="' + curve(x.l.lagoon, true) + '" fill="#2f8fa6" fill-opacity=".7"/>';
+  });
+  (T.rivers || []).forEach(function (r) { h += '<path class="t-river" d="' + curve(r, false) + '"/>'; });
+  (T.roads || []).forEach(function (r) { h += '<path class="t-road" d="' + curve(r, false) + '"/>'; });
+  (T.hills || []).forEach(function (p) {
+    var x = p[0], y = p[1];
+    h += '<path class="t-hill" d="M' + (x - .28) + " " + (y + .1) + "Q" + (x - .12) + " " + (y - .22) + " " + x + " " + (y - .2) + "Q" + (x + .14) + " " + (y - .2) + " " + (x + .3) + " " + (y + .1) + '"/>';
+  });
+  (T.labels || []).forEach(function (l) { h += '<text class="t-label" x="' + l[1] + '" y="' + l[2] + '" text-anchor="middle">' + esc(l[0]) + "</text>"; });
+  h += '<g class="t-rose" transform="translate(11.3 10.6) scale(.42)"><circle r="1" /><path d="M0 -1.25L.22 0L0 1.25L-.22 0Z"/><path class="n" d="M0 -1.25L.22 0L-.22 0Z"/><text y="-1.45" text-anchor="middle">N</text></g>';
+  return (TERRAIN = h + "</svg>");
+}
 var B = E.BUILDINGS, UPG = E.UPGRADES;
 function newId() { return "b" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
 function bldTag(list) {
@@ -189,7 +245,7 @@ function make(cfg) {
       inner += '<span class="chips">' + list.slice(0, list.length > 2 ? 1 : 2).join("") + (list.length > 2 ? '<span class="more" title="Tap to step through them">+' + (list.length - 1) + "</span>" : "") + "</span>";
       html += '<button type="button" class="' + cls.join(" ") + '" data-x="' + xx + '" data-y="' + yy + '" aria-label="' + cellLabel(xx, yy, b, isl, list.length) + (fx[k] ? ", " + esc(fx[k].t.join(", ")) : "") + '"' + (fx[k] ? ' title="' + esc(fx[k].t.join(". ")) + '"' : "") + ">" + inner + "</button>";
     }
-    els.map.innerHTML = html + overlay();
+    els.map.innerHTML = terrainSvg() + html + overlay();
   }
   function cellLabel(x, y, b, isl, n) {
     return "Cell " + E.sectorOf(x, y) + " (" + x + ", " + y + ")" + (b ? ", " + b.name : "") + (isl ? ", " + isl.name : "") + (n ? ", " + n + " units" : "");
