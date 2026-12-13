@@ -53,7 +53,8 @@ var FOCUS = [
 ];
 var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
 /* The staff's course of action (Captain Russell, 13 Dec 2026: no OPORD; three COAs briefed to the JFACC, who picks one
-   after talking it over with the team). Each gives a small edge for the whole match, a little different for each side.
+   after talking it over with the team). Each gives a small edge for the whole match. Both air COAs are +1 air-to-air (China's was a SAM umbrella until
+   13 Dec 2026; Captain Russell: too close to Missile Barrage); the other two differ a little by side.
    The White Cell laptop sets it when turn 1 starts (setCoa); the enemy never sees which one you picked. */
 var COAS = {
   usa: [
@@ -68,9 +69,9 @@ var COAS = {
       effect: "+1 to your aircraft strikes, all match.", risk: "Bombers far from home need tankers, and the enemy fighters are still flying."}
   ],
   china: [
-    {k: "air", name: "Counter-Air Umbrella", art: "hq9", fx: {sam: 1, intercept: 1},
-      tactic: "Make the near seas deadly. HQ-9 sites and KJ-500s cover the coast, and J-20s fight inside the umbrella where help is close.",
-      effect: "+1 to your SAM shots and missile intercepts, all match.", risk: "The umbrella stays near the coast; far islands sit outside it."},
+    {k: "air", name: "Fighter Sweep", art: "j20", fx: {aa: 1},
+      tactic: "Go after the enemy's fighters. J-20s use their long-range missiles to hunt F-22s, F-35s and the E-3G, and J-35As follow to hold the sky over the islands.",
+      effect: "+1 to your air-to-air shots, all match.", risk: "Fighters chasing kills far from home run short on fuel, and the islands wait while they fight."},
     {k: "seize", name: "Island Fortress", art: "y20", fx: {garrison: -1, guard: 1},
       tactic: "Take the islands and dig in. Y-20s land garrisons early and the troops harden their positions so they are hard to dig out.",
       effect: "Garrisons cost 1 less supply, and enemy strikes and missiles on your garrisons are at -1.", risk: "Troops dug in on the islands can't stop the enemy's air force on their own."},

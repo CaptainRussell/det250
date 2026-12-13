@@ -110,8 +110,7 @@ function briefHtml(plan, side, canPick, only, o) {
   o = o || {};
   var pk = activeCoa(plan), list = coaList(side).filter(function (c) { return !only || c.k === pk; }), c = coaInfo(side, pk);
   var h = '<div class="coabrief-in"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " COA brief</p>" +
-    missionHtml(side) + "<h2>" + (only ? "The plan: " + esc(c ? c.name : "no COA picked") : "Three courses of action") + "</h2>" +
-    (only ? "" : '<p class="note">The staff briefs each COA to the JFACC. Talk it over as a team; the JFACC picks one. It holds for all ' + SC.turns + " days, and the enemy never sees which one you picked.</p>") +
+    missionHtml(side) + "<h2>" + (only ? "The plan: " + esc(c ? c.name : "no COA picked") : "Three courses of action: JFACC picks one") + "</h2>" +
     '<div class="coacards' + (only ? " one" : "") + '">' + list.map(function (q) { return coaCard(side, q, {n: coaList(side).indexOf(q) + 1, picked: pk === q.k, canPick: canPick, big: true}); }).join("") + "</div>";
   return h + "</div>";
 }
@@ -211,7 +210,7 @@ function aarHtml(d) {
   sides.forEach(function (s) { fix(d.plans[s]); });
   var h = '<div class="aarhead"><h2>After action review</h2><div class="row"><button type="button" class="btn go" data-act="p-print">Print or save as PDF</button></div></div>';
   h += '<div class="aargrid">';
-  h += '<section class="card"><h3>Result</h3><p class="big">' + esc(g.winner === "draw" ? "A draw" : NAME[g.winner] + " wins") + "</p><p>" + E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + g.vp[s] + " VP</span>"; }).join(" ") +
+  h += '<section class="card"><h3>Result</h3><p class="big">' + esc(g.winner === "draw" ? "A draw" : NAME[g.winner] + " wins") + "</p><p>" + E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + g.vp[s] + " Victory Points (VP)</span>"; }).join(" ") +
     '</p><p class="note">Decided by the game, by the rules: points for islands held each day and at the end, for kills, and for a cratered enemy Main Base runway. ' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder; return esc(i.name) + ": " + (hd ? NAME[hd] : "not held"); }).join(". ") + ".</p></section>";
   h += '<section class="card"><h3>Points over time</h3>' + (snaps.length > 1 ? vpChart(snaps) : '<p class="note">No days played.</p>') + "</section>";
   h += "</div>";

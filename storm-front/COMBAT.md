@@ -228,7 +228,7 @@ Captain Russell, 13 Dec 2026: no OPORD and no drawn COAs. The staff briefs three
 
 | COA | USA | China |
 |---|---|---|
-| Air | Air Dominance First: +1 air-to-air | Counter-Air Umbrella: +1 SAM shots and missile intercepts |
+| Air | Air Dominance First: +1 air-to-air | Fighter Sweep: +1 air-to-air |
 | Seize | Island Hop: garrisons cost 1 less, +1 supply per held island each turn | Island Fortress: garrisons cost 1 less, enemy strikes and missiles on your garrisons -1 |
 | Strike | Long-Range Strike: +1 aircraft strikes | Missile Barrage: +1 cruise missiles and DF-26 shots |
 
