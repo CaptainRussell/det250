@@ -6,12 +6,12 @@
 "use strict";
 var E = window.SFEngine, SC = E.SCENARIO, NAME = E.SIDE_NAME, esc = SFUI.esc;
 var KEY = "d250-storm-front-test-v1";
-var ALL_TEAM = ["mainEffort", "cyber", "sat", "posture", "repair"];
+var ALL_TEAM = ["mainEffort", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy"];
 
 var S = load() || fresh();
 function fresh() { return {game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), orders: {usa: blank(), china: blank()}, view: "usa", events: [], showMoves: false}; }
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: []}; }
-function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 ? s : null; } catch (e) { return null; } }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}; }
+function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.game.upgrades ? s : null; } catch (e) { return null; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 var $ = function (id) { return document.getElementById(id); };
 function side() { return S.view === "white" ? null : S.view; }
@@ -33,17 +33,30 @@ var ui = SFUI.make({
     return '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " orders, turn " + g.turn + "</h2>" +
       (g.over ? '<p class="note">The game is over. Reset Everything starts a new one.</p>' : "");
   },
-  onPanel: function (act, t) { if (act === "roe") { S.game.roe.homeStrikes = t.checked; save(); ui.redraw(); } },
+  onPanel: function (act, t) {
+    if (act === "roe") { S.game.roe.homeStrikes = t.checked; save(); ui.redraw(); }
+    if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); render(); }
+  },
   after: function () { drawTop(); save(); }
 });
 
 function whiteHtml() {
   var g = S.game, h = '<h2 class="ph">White Cell view</h2><p class="note">Everything, with no fog. In a real match only the White Cell laptop shows this; each seat sees only its own side. Orders are given in the USA and China views.</p>';
   h += '<section class="card"><h3>Rules of engagement</h3><label class="chk"><input type="checkbox" data-act="roe"' + (g.roe.homeStrikes ? " checked" : "") +
-    "> Strikes on home bases allowed</label><p class=\"note\">Off at the start. From week 3 a random ROE inject turns it on; this switch is for testing.</p></section>";
+    "> Strikes on home bases allowed</label><p class=\"note\">Off at the start. In a match only the random ROE inject turns it on; this switch is for testing.</p></section>";
+  h += '<section class="card"><h3>Inject deck</h3><p class="note">The game draws an inject about every other turn. ' + (g.deck || []).length + ' cards left; the next is hidden.</p><div class="row"><button type="button" class="btn sm" data-act="inject"' + (g.over ? " disabled" : "") + ">Release the next inject now</button></div></section>";
+  h += whiteSupply(g);
   h += '<section class="card"><h3>Islands</h3>' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder;
     return '<p class="brow"><span><b>' + esc(i.name) + "</b> <small>" + esc(i.note) + "</small></span><span class=\"hold " + (hd || "") + '">' + (hd ? NAME[hd] : "Not held") + "</span></p>"; }).join("") + "</section>";
   return h + '<section class="card"><h3>Match</h3><p class="note">Seed ' + esc(g.seed) + ". The same seed and the same orders always play out the same way.</p></section>";
+}
+function whiteSupply(g) {
+  return '<section class="card"><h3>Supply and upgrades</h3>' + E.SIDES.map(function (s) {
+    var up = g.upgrades[s], done = Object.keys(up.done).map(function (k) { return E.UPGRADES[k].name; });
+    var bl = E.buildings(g, s).map(function (b) { return E.BUILDINGS[b.kind].short; });
+    return '<p class="brow"><span><b>' + NAME[s] + "</b> " + g.supply[s] + " supply, +" + E.incomeFor(g, s).total + " a turn<br><small>Upgrades: " + esc(done.join(", ") || "none") + (up.doing ? "; " + esc(E.UPGRADES[up.doing.k].name) + " ready turn " + up.doing.ready : "") +
+      "<br>Buildings: " + esc(bl.join(", ") || "none") + "</small></span></p>";
+  }).join("") + "</section>";
 }
 function drawTop() {
   var g = S.game;

@@ -195,3 +195,30 @@ button,input,select{font:inherit;color:inherit}
 .pickseat[aria-pressed="true"]{border-color:var(--d250-pick);box-shadow:inset 0 0 0 1px var(--d250-pick)}
 .pickseat:disabled{opacity:.5;cursor:not-allowed}
 [hidden]{display:none!important}
+
+/* ---------- week 3: buildings, inject effects, supply ---------- */
+.bld{position:absolute;right:2px;top:13px;font-size:8px;font-weight:900;letter-spacing:.03em;padding:0 3px;border-radius:3px;color:#fff;z-index:2;pointer-events:none}
+.bld.usa{background:#1d4ed8} .bld.china{background:#c2410c}
+.cell.storm::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(203,213,225,.38) 0 4px,transparent 4px 9px);pointer-events:none}
+.cell.ship{box-shadow:inset 0 -4px 0 #e2e8f0}
+.cell.gps,.cell.nostrike{background-image:repeating-linear-gradient(45deg,rgba(241,190,72,.16) 0 3px,transparent 3px 8px)}
+.cell.wind{box-shadow:inset 0 0 0 2px #a78bfa}
+.lg.storm{background:repeating-linear-gradient(135deg,#cbd5e1 0 3px,var(--sea) 3px 7px)}
+.lg.ship{background:var(--sea);box-shadow:inset 0 -4px 0 #e2e8f0}
+.lg.nostrike{background:repeating-linear-gradient(45deg,rgba(241,190,72,.55) 0 3px,var(--sea) 3px 7px)}
+.legend .bld{position:static;display:inline-block}
+.supply h3{display:flex;align-items:baseline;justify-content:space-between}
+.supply .big{font-size:20px;font-weight:900;color:var(--d250-ink)}
+.upgs{margin:0;display:flex;flex-wrap:wrap;gap:4px}
+.buylist{display:flex;flex-direction:column;gap:4px}
+.buylist .brow{display:flex;align-items:center;gap:8px}
+.buylist .brow > span{flex:1;min-width:0}
+.supply > .brow{display:flex;align-items:center;gap:8px}
+.supply > .brow > span{flex:1;min-width:0}
+.buyform{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.buyform select{flex:1 1 160px;min-width:0;max-width:100%}
+.inj{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.inj li{padding:4px 8px;border-radius:8px;background:var(--d250-surface-2);color:var(--d250-soft)}
+.inj li.now{border-left:4px solid var(--d250-gold);color:var(--d250-ink)}
+.injects{border-color:var(--d250-gold)}
+.buyform select,.supply select,.card .brow select{padding:6px 8px;border-radius:9px;border:1px solid var(--d250-line-strong);background:var(--d250-page)}

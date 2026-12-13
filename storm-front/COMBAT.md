@@ -69,51 +69,63 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 
 Both sides' orders resolve together, in this order:
 
+0. **Purchases.** Everything on the buy list is paid now. An upgrade starts now; units, buildings, decoys and munitions resupply arrive at the end of the turn (step 9).
 1. **Postures and cyber.**
    - Base posture, SAM radar mode and fighter loadouts take effect.
    - **Cyber teams:**
      - **Jam a sector:** enemy strikes and cruise missiles aimed there get -1 this turn.
      - **Shield:** blocks the enemy's jamming and satellite blinding.
-     - **Blind:** tries to stop the enemy's satellite pass this turn, with a 40% chance.
+     - **Blind:** tries to stop the enemy's satellite pass this turn, with a 40% chance (70% with the Offensive cyber toolkit).
+     - Hardened networks make a side immune to the enemy's jamming.
 2. **Movement.**
    - Every unit moves at the same time to its ordered cell. Units do not fight along the way.
    - An escort ends in the cell of the aircraft it escorts, or as close as it can get.
    - Aircraft can't launch from a cratered runway.
-   - Launching from a dispersed base costs 1 cell of move.
+   - Launching from a dispersed base costs 1 cell of move, and from an underground hangar 1 more. A fuel farm adds 1.
+   - A surge sortie doubles the aircraft's move this turn; next turn it sits out (no move, no shots).
+   - A typhoon's 3 x 3 area is closed to aircraft: none may end its move there.
+   - A grounded tanker (inject) doesn't move or refuel.
+   - **CCA wingman (USA):** a CCA that escorts a fighter and ends in its cell flies as its wingman this turn: the fighter gets +1 on its air-to-air and strike odds, and the first hit meant for the fighter (air-to-air or SAM) hits the CCA instead.
    - SAMs move 1 cell, onto their own coast, their own bases or an island their side holds.
 3. **Sensors.** Each side's picture is worked out after the move, with that side's satellite photo if it took one.
 4. **Air combat.**
    - Every fighter armed for air-to-air fires once, all at the same moment, so a jet that is shot down still fires this turn.
-   - A fighter can only fire at an enemy aircraft its side can see, within its range: 1 cell for most fighters, 2 for the J-20.
+   - A fighter can only fire at an enemy aircraft its side can see, within its range: 1 cell for most fighters, 2 for the J-20, 1 more with Long-range air-to-air missiles. A surging fighter fires twice.
    - **Escorts screen:** if any armed enemy fighter is in range, the shooter must fire at one of those first. It picks the most damaged one.
    - Otherwise it fires at the most valuable target in range, in this order: bomber, early warning, tanker, multirole jet, airlift, fighter, drone.
    - A strike-loaded F-35A or J-35A doesn't fire in air combat.
    - Each hit does 1 damage.
 5. **SAMs.**
-   - Each Active SAM fires up to 2 shots at enemy aircraft its side can see within 2 cells.
+   - Each Active SAM fires up to 2 shots at enemy aircraft within 2 cells (3 with Extended-range interceptors).
+   - **Integrated air defense (China):** a Chinese SAM fires at any aircraft its side sees, and reaches 1 cell farther while it stands on a Chinese base. A US SAM fires only at aircraft its own radar sees (2 cells, stealth jets only next to it).
    - Its order of targets: bomber, multirole jet, early warning, tanker, airlift, fighter, drone.
 6. **Strikes, then cruise missiles.**
    - **Strikes:**
      - A strike aircraft must end its move on the target cell or next to it.
-     - It hits the unit the player picked, if its side can see it. Otherwise it hits the most expensive enemy ground unit or parked aircraft its side can see in that cell.
+     - It hits the unit or building the player picked, if its side can see it. Otherwise it hits the most expensive enemy ground unit, parked aircraft or building its side can see in that cell. One strike hits one thing, so aircraft spread over ACE strips are hit one at a time.
+     - Aircraft in an underground hangar can't be struck. Aircraft in hardened shelters take half damage, rounded down.
+     - A building is destroyed by one hit. A decoy is destroyed by one hit and gives no points.
+     - Targeting pods add +1. GPS jamming (inject) or enemy jamming in the target's sector take 1 off. A no-strike sector (ROE inject) can't be targeted.
      - On an enemy base with nothing seen, it craters the runway. Strikes on enemy bases are allowed only after an ROE inject.
      - Each hit does 1 damage, or 2 from a bomber.
    - **Cruise missiles:**
      - Each salvo flies to a cell within the bomber's salvo range: 4 for the JASSM-ER, 6 for the CJ-20.
      - Every enemy Active SAM within 2 cells of the target gets one try to intercept it, until one succeeds. A SAM has 2 intercepts a turn.
      - A salvo that gets through rolls to hit and does 2 damage.
+   - **DF-26 (China):** the battery stands on a Chinese base and fires at any cell within 8, then reloads for 2 turns. It flies and is intercepted like a salvo (Patriot gets +1 against it), rolls at step 4 and does 2 damage. Enemy home bases need the ROE inject, as for strikes.
    - **Civilian shipping:** a strike or salvo into a cell marked by a civilian shipping inject costs the striking side 5 VP.
 7. **Logistics.**
    - **Fuel:**
-     - Each airborne aircraft must end within its reach of a friendly base.
-     - If it doesn't, a friendly tanker within 2 cells must refuel it. Each tanker refuels 2 aircraft a turn.
+     - Each airborne aircraft must end within its reach of a friendly field: a base, an island airstrip or ACE strip on an island its garrison holds, a coast ACE strip, or (with Forward refueling points) any island it holds.
+     - If it doesn't, a friendly tanker within 2 cells must refuel it. Each tanker refuels 2 aircraft a turn (4 with the tanker boom upgrade, 1 fewer in a fuel shortage).
      - If neither happens, the aircraft is lost. A fuel loss gives no points to the other side.
      - Reach is 4 for the F-22, F-35A and J-35A, and 5 for the J-20. It is 6 for the H-6K, airlift and early warning, 8 for the B-2 and tankers, and 10 for drones.
-   - **Landing and reloading:** an aircraft that ends on its own base lands. A bomber on the ramp reloads salvos from the base's spare stock.
+   - **Landing and reloading:** an aircraft that ends on its own field parks there. A bomber parked on a base reloads salvos from the base's spare stock (munitions storage adds 1 every 2 turns; Deep magazines refill it on any field; an airstrip on Tavu Atoll adds 1 a turn). A maintenance hangar repairs 1 hit point a turn on parked aircraft.
    - **Garrisons:**
      - An airlift ordered to land a garrison on an island lands one there for 2 supply, unless enemy troops are already there.
      - If both sides land on the same island in the same turn, both get ashore and nobody holds it.
-   - **Runway repair:** costs 2 supply, and the runway opens at the end of the next turn.
+   - **ACE strips (USA):** a US airlift that ends on its own coast or an island its garrison holds can set up an ACE strip there for 3 supply. With Strategic airlift it can land a garrison and set up a strip in one turn.
+   - **Runway repair:** costs 2 supply, and the runway opens at the end of the next turn (1 supply and the same turn with Rapid runway repair).
 8. **Points and income.**
 
 | Points | How |
@@ -127,8 +139,41 @@ Both sides' orders resolve together, in this order:
 - 6 from the Main Base.
 - 2 from each forward field with an open runway.
 - 1 from each island held. Port Selang adds 2 more.
+- 2 from each supply depot, and 2 with Agile logistics.
 
-The game ends after turn 10. Most points wins, and a tie is a draw.
+9. **Arrivals.** Bought units appear on the base named in the buy list (aircraft parked), buildings appear at their place (refunded if the place was lost this turn), decoys appear on their cell.
+10. **Next turn.** An upgrade bought 2 turns ago is ready. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
+
+The game ends after turn 10. Most points wins, and a tie is a draw. The White Cell may end it early; it is then scored as if that turn were the last (islands held get their +5).
+
+## The economy (week 3)
+
+- A4/A7 keeps the buy list; any seat can request a purchase from its own screen, and A4/A7 adds it or dismisses it.
+- Anything over 6 supply needs the JFACC's approval before the orders can be committed.
+- China's units cost 1 less (2 at least). The USA's upgrades cost 2 less.
+- One upgrade at a time, ready 2 turns after purchase. Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
+- Decoys are placed by A6 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate until an enemy unit is next to them or the enemy has Pattern analysis.
+- **Mission command (USA):** if the clock runs out before the US JFACC commits, the US seats' orders still go through. A comms inject never takes down the US team chat.
+
+## Injects (week 3)
+
+A seeded deck of 13 cards (`INJECTS` in `data.js`), drawn at random about every other turn from turn 2. The White Cell may release the next card early but never chooses it. Most are told to both sides; an intel windfall and a defector are told only to the side they help.
+
+| Card | Effect |
+|---|---|
+| Typhoon | A 3 x 3 area is closed to aircraft this turn |
+| Runway cratered | A random open forward runway is cratered until repaired |
+| Tanker grounded | One tanker of a random side can't move or refuel this turn |
+| GPS jamming | Strikes and missiles in one middle sector are at -1 this turn |
+| Cyber attack on comms | One side's chat is down this turn, except its JFACC (the US chat stays up: mission command) |
+| Intel windfall | One side sees every enemy unit in a 4 x 4 area this turn |
+| Defector | One side learns an enemy seat's orders from last turn |
+| ROE change: home bases | Strikes on enemy home bases are allowed for the rest of the game |
+| ROE change: no-strike sector | No strikes or missiles into one middle sector this turn and next |
+| Civilian shipping | A lane along one row is marked for 3 turns; a strike there costs 5 points |
+| Reinforcements | One side gets 5 supply or a free ISR drone |
+| Satellite outage | One side has no satellite pass this turn and next |
+| Fuel shortage | Each tanker refuels one fewer aircraft this turn |
 
 ## Starting forces (each side)
 
@@ -139,17 +184,8 @@ The game ends after turn 10. Most points wins, and a tie is a draw.
 - 1 SAM at each base.
 - 1 recon satellite and 1 cyber team.
 
-## Not in week 1
-
-These come in week 3:
-- Buying units, buildings, upgrades and one-time items.
-- The CCA wingman and DF-26.
-- The ACE strip and the underground hangar.
-- The side traits: Mission command and integrated air defense.
-- Injects and the White Cell console.
-
-The test mode's White Cell view has a switch that allows strikes on home bases, for testing the ROE.
+The test mode's White Cell view has a switch that allows strikes on home bases and a button that releases the next inject, for testing.
 
 ## Checking the engine
 
-`node tools/storm-front-test.mjs` checks the rules in this appendix. It then plays 300 random games to the end and prints how many each side won.
+`node tools/storm-front-test.mjs` checks the rules in this appendix. It then plays 300 random games to the end, with random purchases and decoys, and prints how many each side won.

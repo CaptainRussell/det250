@@ -15,7 +15,8 @@
    salvoRange, salvoStealth (SAMs shoot at it at -1), refuel (aircraft it refuels a turn),
    carry (loads it flies a turn), sam (SAM step), samRange, samShots (shots at aircraft a turn),
    intercepts (shots at missiles a turn), vsMissile (added to its step against missiles),
-   multirole (picks an air-to-air or strike loadout each turn), later (built in a later week). */
+   multirole (picks an air-to-air or strike loadout each turn), wingman (CCA), missile (DF-26: range,
+   every (turns between shots), dmg). */
 (function (root) {
 "use strict";
 
@@ -66,12 +67,78 @@ var UNITS = {
   yaogan:{name:"Yaogan", short:"Yaogan", side:"china", role:"Recon satellite", seat:"A6", cost:6, hp:1, kind:"space"},
   cmt:  {name:"Cyber Mission Team", short:"CMT", side:"usa", role:"Cyber team", seat:"A6", cost:4, hp:1, kind:"cyber"},
   csf:  {name:"Cyberspace Force team", short:"CSF", side:"china", role:"Cyber team", seat:"A6", cost:4, hp:1, kind:"cyber"},
-  /* ---- side-only units, built in week 3 ---- */
-  cca:  {name:"CCA wingman", short:"CCA", side:"usa", role:"Drone wingman", seat:"A3", cost:3, hp:1, kind:"air", later:true,
+  /* ---- side-only units (week 3) ---- */
+  /* Flies with a fighter (Escort it and end in its cell): +1 to the fighter's odds, and it takes the first hit meant for it. */
+  cca:  {name:"CCA wingman", short:"CCA", side:"usa", role:"Drone wingman", seat:"A3", cost:3, hp:1, kind:"air", wingman:true,
          move:4, reach:4, see:1, seeStealth:1, stealth:1, aa:2, aaRange:1, evade:0},
-  df26: {name:"DF-26 battery", short:"DF-26", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground", later:true,
-         move:0, see:1, seeStealth:1, stealth:0, evade:0}
+  /* Stands on a Chinese base and fires at a base, a parked aircraft or a building up to 8 cells away, once every 2 turns. */
+  df26: {name:"DF-26 battery", short:"DF-26", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground",
+         move:0, see:1, seeStealth:1, stealth:0, evade:0, missile:{range:8, every:2, dmg:2}},
+  /* ---- A6: a decoy looks like a real unit on the enemy's map until it is exposed ---- */
+  decoy: {name:"Decoy", short:"Decoy", side:"both", role:"Decoy", seat:"A6", cost:2, hp:1, kind:"decoy"}
 };
+
+/* ---------- week 3: the economy ----------
+   A4/A7 spends supply on units, buildings, upgrades and one-time items (the buy list); the JFACC approves
+   anything over APPROVE supply. Bought units, buildings and decoys arrive at the end of the turn, so they
+   are ready the next turn. China's units cost 1 less (2 at least); the USA's upgrades cost 2 less. */
+var APPROVE = 6;
+/* where: "base" one of your bases; "place" a base or an island your garrison holds; "island" a held island only. */
+var BUILDINGS = {
+  depot:    {name:"Supply depot", short:"DEP", cost:6, where:"base", text:"+2 supply a turn."},
+  shelters: {name:"Hardened shelters", short:"SHL", cost:5, where:"place", text:"Aircraft parked here take half damage from strikes and missiles (rounded down)."},
+  maint:    {name:"Maintenance hangar", short:"MX", cost:5, where:"place", text:"Repairs 1 hit point a turn on each aircraft parked here."},
+  fuelfarm: {name:"Fuel farm", short:"FUEL", cost:4, where:"place", text:"Aircraft that launch from here move 1 more."},
+  munitions:{name:"Munitions storage", short:"MUN", cost:4, where:"base", text:"Adds 1 spare salvo here every 2 turns."},
+  radar:    {name:"Radar site", short:"RAD", cost:4, where:"place", text:"Sees 4 cells around it (a base alone sees 2)."},
+  airstrip: {name:"Expeditionary airstrip", short:"STRIP", cost:6, where:"island", text:"Aircraft refuel and park on this island while your garrison holds it."},
+  hangar:   {name:"Underground hangar", short:"UGH", cost:6, where:"base", side:"china", text:"Aircraft parked here can't be struck, but move 1 less the turn they launch."},
+  ace:      {name:"ACE strip", short:"ACE", cost:3, where:"airlift", side:"usa", text:"Set up by DIRMOBFOR's airlift on a held island or your own coast: aircraft refuel and park there. A strike hits one aircraft at a time."}
+};
+/* Three upgrades per seat (not the JFACC). Ready 2 turns after purchase, one in progress at a time. */
+var UPGRADES = {
+  sensor:   {seat:"A2", name:"Sensor fusion", cost:8, text:"Drones and early warning jets see 1 cell farther."},
+  sigint:   {seat:"A2", name:"Signals intelligence", cost:6, text:"Every enemy SAM set to Active shows on your map."},
+  pattern:  {seat:"A2", name:"Pattern analysis", cost:6, text:"Shows which spotted contacts are decoys."},
+  lraam:    {seat:"A3", name:"Long-range air-to-air missiles", cost:10, text:"Fighters shoot from 1 cell farther."},
+  pods:     {seat:"A3", name:"Advanced targeting pods", cost:8, text:"+1 step on aircraft strikes."},
+  mags:     {seat:"A3", name:"Deep magazines", cost:8, text:"Bombers parked at a base or strip reload every salvo each turn."},
+  boom:     {seat:"DIRMOBFOR", name:"Tanker boom upgrade", cost:6, text:"Each tanker refuels 2 more aircraft."},
+  lift:     {seat:"DIRMOBFOR", name:"Strategic airlift", cost:6, text:"Each airlift carries 2 loads a turn (a garrison and an ACE strip)."},
+  farp:     {seat:"DIRMOBFOR", name:"Forward refueling points", cost:8, text:"Aircraft refuel and park on any island you hold."},
+  agile:    {seat:"A4/A7", name:"Agile logistics", cost:8, text:"+2 supply a turn."},
+  rrr:      {seat:"A4/A7", name:"Rapid runway repair", cost:6, text:"Runway repairs cost 1 and open at the end of the same turn."},
+  erint:    {seat:"A4/A7", name:"Extended-range interceptors", cost:8, text:"SAMs reach 3 cells."},
+  constellation:{seat:"A6", name:"Satellite constellation", cost:10, text:"Your satellite is overhead every turn."},
+  hardnet:  {seat:"A6", name:"Hardened networks", cost:6, text:"Enemy jamming has no effect on you."},
+  cybertool:{seat:"A6", name:"Offensive cyber toolkit", cost:6, text:"Blinding the enemy satellite works 70% of the time instead of 40%."}
+};
+var ITEMS = {
+  resupply: {name:"Munitions resupply", cost:3, text:"Refills every bomber's salvos at the end of the turn."},
+  surge:    {name:"Surge sortie", cost:3, text:"One aircraft moves twice as far and fires twice this turn, then sits out the next."},
+  decoy:    {name:"Decoy", cost:2, text:"A6 places it on your own land; it looks like a real unit to the enemy until an enemy unit is next to it or Pattern analysis exposes it."}
+};
+/* What a decoy may look like (the side's own types). */
+var DECOY_LOOKS = {usa: ["f22", "f35", "b2", "patriot"], china: ["j20", "j35", "h6k", "hq9"]};
+
+/* ---------- week 3: the inject deck ----------
+   The game draws one about every other turn at random (seeded), and the White Cell may release the next
+   one early. It never picks which: the deck decides. Each takes effect on the turn it is drawn for. */
+var INJECTS = [
+  {k:"typhoon",   name:"Typhoon", text:"A 3 x 3 area is closed to aircraft this turn."},
+  {k:"crater",    name:"Runway cratered", text:"One forward base can't launch until A4/A7 repairs it."},
+  {k:"tanker",    name:"Tanker grounded", text:"One tanker is down for maintenance this turn."},
+  {k:"gps",       name:"GPS jamming", text:"Strikes and missiles in one sector are at -1 this turn."},
+  {k:"comms",     name:"Cyber attack on comms", text:"One team's chat is down this turn; only its JFACC can post."},
+  {k:"windfall",  name:"Intel windfall", text:"One team sees every enemy unit in a 4 x 4 area this turn."},
+  {k:"defector",  name:"Defector", text:"One team learns an enemy seat's orders from last turn."},
+  {k:"roe-home",  name:"ROE change: home bases", text:"Strikes on enemy home bases are now allowed, for the rest of the game."},
+  {k:"roe-sector",name:"ROE change: no-strike sector", text:"No strikes or missiles into one sector this turn and next."},
+  {k:"shipping",  name:"Civilian shipping", text:"A shipping lane is marked for 3 turns; a strike there costs 5 points."},
+  {k:"reinforce", name:"Reinforcements", text:"One team gets 5 supply or a free ISR drone."},
+  {k:"satout",    name:"Satellite outage", text:"One team loses its satellite pass for two turns."},
+  {k:"fuel",      name:"Fuel shortage", text:"Each tanker refuels one fewer aircraft this turn."}
+];
 
 /* Which unit fills each role on each side, in the order the seat screens list them. */
 var ROLES = [
@@ -106,7 +173,7 @@ var SCENARIO = {
     {id:"center", name:"Port Selang", short:"Selang", bonus:"port",  cells:[[7,5],[8,5],[7,6],[8,6]], income:2,
      note:"Deep-water port: +2 supply a turn to the holder."},
     {id:"south",  name:"Tavu Atoll", short:"Tavu", bonus:"fuel",  cells:[[7,9],[8,9]],
-     note:"Fuel depot: once an airstrip is built (week 3), aircraft refuel and rearm there."}
+     note:"Fuel depot: an airstrip here also rearms bombers, 1 salvo a turn."}
   ],
   /* Starting force for each side (16 units plus the bomber's 2 salvos): unit type, base. */
   start: {
@@ -124,7 +191,7 @@ var SCENARIO = {
   startSupply: {usa: 0, china: 0}
 };
 
-var SF = {UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO};
+var SF = {UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
 root.SF_DATA = SF;
 if (typeof module !== "undefined" && module.exports) module.exports = SF;
 })(typeof window !== "undefined" ? window : globalThis);

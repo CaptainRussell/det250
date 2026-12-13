@@ -1,11 +1,12 @@
-/* Storm Front: the White Cell console (week 2). This laptop holds the one real game and runs the engine.
+/* Storm Front: the White Cell console (weeks 2 and 3). This laptop holds the one real game and runs the engine.
    It opens a room (SFNet, PeerJS) and every seat's device joins with the room code. Each device is sent
    only its own side's view (SFEngine.view), its side's draft orders, chat and events, never the other
    side's. The White Cell sets the pace (start the turn, pause, add a minute, resolve now) and never
    changes an outcome. Saved in localStorage d250-storm-front-host-v1, so a reload keeps the match.
 
    Messages from a seat device (m.t): hello {name, key} · seat {seat:"usa:A3", take} · patch {units, team}
-   · ready {seat, on} · commit {on} · sendback {note} · chat {text} · hi (ping)
+   · ready {seat, on} · commit {on} · sendback {note} · chat {text} · request {entry} (a purchase request)
+   · reqdone {id} (A4/A7 bought or dismissed it) · hi (ping)
    To a device: {t:"state", ...} (see stateFor) and {t:"err", text}. */
 (function () {
 "use strict";
@@ -15,14 +16,14 @@ var LOCAL = /[?&]local=1/.test(location.search);
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: []}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function fresh(secs) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), phase: "lobby", secs: secs || 180,
     clients: {}, seats: {}, drafts: {usa: blank(), china: blank()}, ready: {}, committed: {usa: null, china: null},
-    sendback: {usa: null, china: null}, chat: {usa: [], china: []}, deadline: null, left: null, events: [], turns: [], view: "white", showMoves: false};
+    sendback: {usa: null, china: null}, chat: {usa: [], china: []}, requests: {usa: [], china: []}, deadline: null, left: null, events: [], turns: [], view: "white", showMoves: false};
 }
-function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === 2 && s.game ? s : null; } catch (e) { return null; } }
+function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2 && s.game && s.game.upgrades) { s.requests = s.requests || {usa: [], china: []}; return s; } return null; } catch (e) { return null; } }
 var H = load() || fresh();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(H)); } catch (e) {} }
 
@@ -47,6 +48,7 @@ function stateFor(cid) {
     s.committed = H.committed[sd];
     s.sendback = H.sendback[sd];
     s.chat = H.chat[sd].slice(-60);
+    s.requests = H.requests[sd];
     s.events = E.eventsFor(H.game, H.events, sd);
     s.lastTurn = H.events.length ? H.events[0].turn : null;
   }
@@ -81,8 +83,22 @@ function onMsg(cid, m) {
   var playing = H.phase === "orders";
   if (m.t === "chat") {
     var text = String(m.text || "").trim().slice(0, 300); if (!text) return;
+    if (chatDown(sd) && H.seats[sd + ":JFACC"] !== cid) return err(cid, "Team chat is down this turn (cyber attack on comms). Only your JFACC can post.");
     H.chat[sd].push({who: c.name, seat: mine.map(function (k) { return k.split(":")[1]; }).join(", "), text: text, at: now()});
     if (H.chat[sd].length > 120) H.chat[sd].splice(0, H.chat[sd].length - 120);
+    return pushAll();
+  }
+  if (m.t === "request") {
+    var en = m.entry || {};
+    if (!E.buyInfo(H.game, sd, en)) return err(cid, "That isn't something your side can buy.");
+    H.requests[sd].push({id: "q" + now().toString(36) + Math.floor(Math.random() * 99), item: String(en.item), at: en.at ? String(en.at) : null, unit: en.unit ? String(en.unit) : null,
+      who: c.name, seat: mine.map(function (k) { return SFUI.SEAT_NAME[k.split(":")[1]].split(" /")[0]; }).join(", ")});
+    if (H.requests[sd].length > 20) H.requests[sd].shift();
+    return pushAll();
+  }
+  if (m.t === "reqdone") {
+    if (H.seats[sd + ":A4/A7"] !== cid) return err(cid, "Only A4/A7 works the request queue.");
+    H.requests[sd] = H.requests[sd].filter(function (q) { return q.id !== m.id; });
     return pushAll();
   }
   if (!playing) return err(cid, H.phase === "lobby" ? "The White Cell hasn't started turn 1 yet." : "Orders are closed until the White Cell starts the next turn.");
@@ -97,7 +113,8 @@ function onMsg(cid, m) {
     });
     var team = [];
     seatIds.forEach(function (s) { team = team.concat(E.seatTeam(s)); });
-    Object.keys(m.team || {}).forEach(function (f) { if (team.indexOf(f) >= 0) D[f] = m.team[f] == null ? (f === "posture" ? {} : f === "repair" ? [] : null) : JSON.parse(JSON.stringify(m.team[f])); });
+    var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], decoys: []};
+    Object.keys(m.team || {}).forEach(function (f) { if (team.indexOf(f) >= 0) D[f] = m.team[f] == null ? (f in EMPTY ? JSON.parse(JSON.stringify(EMPTY[f])) : null) : JSON.parse(JSON.stringify(m.team[f])); });
     /* an edit means the seat isn't done any more */
     mine.forEach(function (k) { delete H.ready[k]; });
     return pushAll();
@@ -140,6 +157,8 @@ function resolveTurn() {
   var t = H.game.turn, orders = {}, notes = [];
   E.SIDES.forEach(function (s) {
     if (H.committed[s]) orders[s] = H.drafts[s];
+    /* the US trait, mission command: the seats' orders still go through without the JFACC's commit */
+    else if (s === "usa") { orders[s] = H.drafts[s]; notes.push({k: "note", side: s, turn: t, text: "USA did not commit in time. Mission command: the US seats' orders went ahead anyway (anything not legal was dropped)."}); }
     else { orders[s] = blank(); notes.push({k: "note", side: s, turn: t, text: NAME[s] + " did not commit in time, so its units held where they were."}); }
   });
   var r = E.resolve(H.game, orders);
@@ -155,6 +174,19 @@ setInterval(function () {
   drawClock();
 }, 500);
 
+function chatDown(sd) { return sd === "china" && H.phase === "orders" && E.active(H.game, "comms", "china").length > 0; }
+function releaseInject() {
+  if (H.game.over) return;
+  var r = E.releaseInject(H.game); H.game = r.state; H.events = H.events.concat(r.events);
+  pushAll();
+}
+function endMatch() {
+  var r = E.endNow(H.game); H.game = r.state; H.events = r.events;
+  H.turns.push({turn: H.game.turn, orders: {}, events: r.events, ended: true});
+  H.phase = "over"; H.deadline = null; H.left = null;
+  pushAll();
+}
+
 /* ---------- the console ---------- */
 function hostSide() { return H.view === "white" ? null : H.view; }
 var ui = SFUI.make({
@@ -164,7 +196,7 @@ var ui = SFUI.make({
   side: hostSide,
   orders: function () { return hostSide() ? H.drafts[hostSide()] : null; },
   can: function () { return false; },
-  team: ["mainEffort", "cyber", "sat", "posture", "repair"],
+  team: ["mainEffort", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy"],
   locked: function () { return true; },
   changed: function () {},
   events: function () { return H.events; },
@@ -214,11 +246,28 @@ function panelHtml() {
       '<button type="button" class="btn sm go" data-act="resolve">Resolve now</button></div><p class="note">The turn resolves when both JFACCs commit, or when the clock runs out. A side that hasn\'t committed then holds in place.</p>';
   } else h += '<p class="note">' + esc(H.game.winner === "draw" ? "A draw" : NAME[H.game.winner] + " wins") + ", " + H.game.vp.usa + " to " + H.game.vp.china + ".</p>";
   h += "</section>";
+  if (!H.game.over) h += '<section class="card"><h3>Injects</h3><p class="note">The game draws one about every other turn. You may release the next card early; the deck picks which one. ' + (H.game.deck || []).length + ' cards left.</p>' +
+    '<div class="row"><button type="button" class="btn sm" data-act="inject">Release the next inject now</button><button type="button" class="lnk" data-act="end">End the match now</button></div></section>';
+  h += whiteSupply(H.game);
   h += '<section class="card"><h3>Seats</h3>' + seatBoard() + '<p class="note">' + Object.keys(H.clients).length + " device" + (Object.keys(H.clients).length === 1 ? "" : "s") + " in the room. One device may hold several seats of one side.</p></section>";
   return h;
 }
-var resetArmed = 0;
+function whiteSupply(g) {
+  return '<section class="card"><h3>Supply and upgrades</h3>' + E.SIDES.map(function (s) {
+    var up = g.upgrades[s], done = Object.keys(up.done).map(function (k) { return E.UPGRADES[k].name; });
+    var bl = E.buildings(g, s).map(function (b) { return E.BUILDINGS[b.kind].short; }), d = H.drafts[s] || {};
+    return '<p class="brow"><span><b>' + NAME[s] + "</b> " + g.supply[s] + " supply, +" + E.incomeFor(g, s).total + " a turn" + ((d.buy || []).length ? ", " + d.buy.length + " on the buy list" : "") +
+      "<br><small>Upgrades: " + esc(done.join(", ") || "none") + (up.doing ? "; " + esc(E.UPGRADES[up.doing.k].name) + " ready turn " + up.doing.ready : "") +
+      "<br>Buildings: " + esc(bl.join(", ") || "none") + "</small></span></p>";
+  }).join("") + "</section>";
+}
+var resetArmed = 0, endArmed = 0;
 function onPanel(act, t) {
+  if (act === "inject") return releaseInject();
+  if (act === "end") {
+    if (now() - endArmed > 3000) { endArmed = now(); t.textContent = "Press again to end and score the match"; setTimeout(function () { if (t.isConnected) t.textContent = "End the match now"; }, 3000); return; }
+    endArmed = 0; return endMatch();
+  }
   if (act === "start") return startTurn();
   if (act === "resolve") return resolveTurn();
   if (act === "pause") { if (H.left != null) { H.deadline = now() + H.left; H.left = null; } else { H.left = leftMs(); } return pushAll(); }

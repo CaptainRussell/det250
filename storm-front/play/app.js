@@ -1,4 +1,4 @@
-/* Storm Front: a seat's screen (week 2). Join the White Cell's room with its code, take one or more seats
+/* Storm Front: a seat's screen (weeks 2 and 3). Join the White Cell's room with its code, take one or more seats
    on one side, then see only what that side sees and order only the units your seats own. Every edit is
    sent to the White Cell laptop, which keeps the one draft per side and sends it back to the whole staff.
    Seats mark themselves Done; the JFACC commits the side's orders or sends them back with a note.
@@ -106,6 +106,9 @@ var ui = SFUI.make({
   events: function () { return S.events || []; },
   listTitle: "Your side's units",
   seatNote: function (id) { return seatIds().indexOf(id) >= 0 ? " (you)" : ""; },
+  requests: function () { return S.requests || []; },
+  request: function (e) { send({t: "request", entry: e}); toast("Request sent to your A4/A7."); },
+  requestDone: function (id) { send({t: "reqdone", id: id}); },
   panelTop: staffHtml,
   onPanel: onPanel,
   after: drawTop
@@ -117,6 +120,7 @@ function staffHtml() {
   if (S.phase === "replay") h += '<p class="banner ok">Turn ' + S.lastTurn + " is over. Read what your side saw under the map; the White Cell starts the next turn.</p>";
   if (S.phase === "over") h += '<p class="banner ok">Game over: ' + esc(S.winner === "draw" ? "a draw" : NAME[S.winner] + " wins") + ", " + S.view.vp.usa + " to " + S.view.vp.china + ".</p>";
   if (S.phase === "orders" && S.sendback) h += '<p class="banner"><b>Sent back by the JFACC:</b> ' + esc(S.sendback.text) + "</p>";
+  if (chatDown()) h += '<p class="banner"><b>Team chat is down this turn</b> (cyber attack on comms). Only your JFACC can post; talk at the table.</p>';
   if (S.committed) h += '<p class="banner ok">Orders committed by ' + esc(S.committed.by) + ". They are locked until the turn resolves" + (isJFACC() ? "" : " or the JFACC unlocks them") + ".</p>";
   h += '<section class="card"><h3>Your staff</h3><div class="staff">' + E.SEATS.map(function (st) {
     var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, holder = S.seats[k];
@@ -164,8 +168,10 @@ function drawTop() {
 }
 setInterval(function () { if (S && S.phase === "orders") drawTop(); }, 500);
 
+function chatDown() { return !!(G && S.side === "china" && E.active(G, "comms", "china").length && S.phase === "orders"); }
 function drawChat() {
-  var list = S.chat || [], me = myName();
+  var list = S.chat || [], me = myName(), off = chatDown() && !isJFACC();
+  $("chatIn").disabled = off; $("chatIn").placeholder = off ? "Chat is down this turn" : "Message your staff";
   $("chatList").innerHTML = list.map(function (m) {
     return '<li class="' + (m.wc ? "wc" : m.who === me ? "me" : "") + '"><b>' + esc(m.who) + "</b>" + (m.seat ? " <small>" + esc(m.seat.split(", ").map(function (s) { return SEAT[s] || s; }).join(", ")) + "</small>" : "") + "<br>" + esc(m.text) + "</li>";
   }).join("") || '<li class="none">Nothing yet. Talk the plan through here, or out loud at your table.</li>';
