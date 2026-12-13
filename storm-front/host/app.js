@@ -369,6 +369,14 @@ $("resetBtn").addEventListener("click", function () {
   resetArmed = 0; b.textContent = "Reset Everything";
   var old = H; H = upgrade(fresh(old.secs)); save(); location.reload();
 });
+/* Save match file (week 6): the whole match as JSON for a playtest report. Turn by turn orders plus the seed
+   replay it exactly with SFEngine (same orders and seed, same result). */
+$("saveBtn").addEventListener("click", function () {
+  var blob = new Blob([JSON.stringify({app: "storm-front", saved: new Date().toISOString(), room: H.code, game: H.game, plans: H.plans || null}, null, 1)], {type: "application/json"});
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "storm-front-" + H.code + "-turn" + H.game.turn + ".json"; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+});
 $("legend").innerHTML = SFUI.legendHtml();
 
 var net = null;

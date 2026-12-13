@@ -375,6 +375,36 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   }
   console.log(`random games: ${games}, USA ${wins.usa}, China ${wins.china}, draws ${draws}, ${bought} purchases`);
 }
+// 13. Week 6: the computer staff (bot.js) plays legal orders from its own fogged view
+{
+  globalThis.SFEngine = E;
+  const Bot = require("../storm-front/bot.js");
+  let rejected = 0, games = 0, fogOk = true;
+  for (let s = 0; s < 12; s++) {
+    let g = E.newGame({ seed: "bot" + s });
+    while (!g.over) {
+      const orders = {};
+      for (const side of E.SIDES) {
+        const style = Bot.STYLES[s % 3];
+        orders[side] = Bot.orders(g, side, { seed: s + 1, style });
+        if (E.validate(g, side, orders[side]).errors.length) rejected++;
+        // moving an enemy unit it can't see must not change its orders
+        const them = E.OTHER[side], seen = new Set(E.view(g, side).enemies.map(q => q.id));
+        const hid = g.units.find(u => u.alive && u.side === them && !seen.has(u.id) && E.isAir(u) && u.x != null);
+        if (hid && g.turn % 3 === 0) {
+          const g2 = JSON.parse(JSON.stringify(g)), h2 = g2.units.find(u => u.id === hid.id), cells = E.moveCells(g2, h2);
+          const to = cells.find(c => { h2.x = c[0]; h2.y = c[1]; return !E.view(g2, side).enemies.some(q => q.id === hid.id); });
+          if (to) { h2.x = to[0]; h2.y = to[1]; if (JSON.stringify(Bot.orders(g2, side, { seed: s + 1, style })) !== JSON.stringify(orders[side])) fogOk = false; }
+        }
+      }
+      g = E.resolve(g, orders).state;
+    }
+    games++;
+  }
+  ok(rejected === 0, "the computer staff's orders are always legal, " + rejected + " rejected");
+  ok(fogOk, "the computer staff doesn't see through the fog");
+  ok(games === 12, "12 computer-run games to the end");
+}
 function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 /* ---------- week 4: plans, decision points, debrief snapshots (plan.js) ---------- */

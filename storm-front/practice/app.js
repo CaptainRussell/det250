@@ -1,6 +1,6 @@
 /* Storm Front practice mode (week 5; design doc: "a practice mode lets cadets try their seat ahead of time").
-   Pick a side and a seat (or the whole staff), then play against a practice opponent that makes random legal
-   moves: it is there to give your seat something to react to, not to teach strategy. Your own staff's other
+   Pick a side and a seat (or the whole staff), then play against the computer staff (bot.js) that plays from its own fogged
+   view: it is there to give your seat something to react to, not to teach strategy. Your own staff's other
    seats hold in place unless you pick the whole staff. Fog of war is on, as in a real match.
    Saved in localStorage d250-storm-front-practice-v1. */
 (function () {
@@ -33,13 +33,13 @@ var ui = SFUI.make({
     var g = S.game;
     return '<div class="phrow"><h2 class="ph"><span class="dot ' + S.side + '"></span>' + NAME[S.side] + ", " + esc(S.seat === "all" ? "whole staff" : SFUI.SEAT_NAME[S.seat] || S.seat) + "</h2>" + SFGuide.button(seats(), S.side, "Guide") + "</div>" +
       (g.over ? '<p class="banner ok">Practice over: ' + esc(g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") + ". Reset Everything starts another.</p>" :
-        '<p class="note">You give orders for your ' + (S.seat === "all" ? "whole staff" : "seat") + "; " + (S.seat === "all" ? "" : "the rest of your staff holds in place, and ") + "the practice opponent moves at random. Press End turn when you're done.</p>");
+        '<p class="note">You give orders for your ' + (S.seat === "all" ? "whole staff" : "seat") + "; " + (S.seat === "all" ? "" : "the rest of your staff holds in place, and ") + "the computer staff plays the other side. Press End turn when you're done.</p>");
   },
   onPanel: function () {},
   after: function () { drawTop(); save(); }
 });
 
-/* The practice opponent: random legal orders for every unit, kept only when the engine accepts them. */
+/* The old practice opponent (random legal orders), kept as a fallback if bot.js doesn't load. */
 function botOrders(g, side, seed) {
   var r = seed, rnd = function () { r = (r * 16807) % 2147483647; return r / 2147483647; };
   var o = blank();
@@ -71,7 +71,7 @@ function drawPick() {
   [$("resolveBtn"), $("resetBtn")].forEach(function (b) { b.hidden = on; });
   if (!on) return;
   var opts = E.SEATS.map(function (q) { return [q.id, q.name]; }).concat([["all", "Whole staff"]]);
-  $("pick").innerHTML = '<h2>Practice a seat</h2><p class="note">Try your seat before the match. Fog of war is on. The practice opponent makes random legal moves, so it shows you how the rules work, not how a real staff fights.</p>' +
+  $("pick").innerHTML = '<h2>Practice a seat</h2><p class="note">Try your seat before the match. Fog of war is on. The other side is a computer staff: it lands garrisons, covers its islands and strikes what it can see, from its own fogged view. It plays simply, so a good staff should beat it.</p>' +
     '<div class="fld"><span>Side</span><div class="seg">' + E.SIDES.map(function (s) { return '<button type="button" data-ps="' + s + '" aria-pressed="' + (pick.side === s) + '">' + NAME[s] + "</button>"; }).join("") + "</div></div>" +
     '<div class="fld"><span>Seat</span><div class="seg wrapseg">' + opts.map(function (q) { return '<button type="button" data-pseat="' + esc(q[0]) + '" aria-pressed="' + (pick.seat === q[0]) + '">' + esc(q[1]) + "</button>"; }).join("") + "</div></div>" +
     '<div class="row">' + SFGuide.button(pick.seat === "all" ? [] : [pick.seat], pick.side, "Read the seat guide") + '<button type="button" class="btn go" id="startBtn">Start practice</button></div>';
@@ -81,7 +81,7 @@ $("pick").addEventListener("click", function (e) {
   if (b.dataset.ps) { pick.side = b.dataset.ps; drawPick(); }
   else if (b.dataset.pseat) { pick.seat = b.dataset.pseat; drawPick(); }
   else if (b.id === "startBtn") {
-    S = {game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), side: pick.side, seat: pick.seat, orders: blank(), events: [], showMoves: false};
+    S = {game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), side: pick.side, seat: pick.seat, botSeed: Math.floor(Math.random() * 1e6) + 1, botStyle: ["balanced", "aggressive", "defensive"][Math.floor(Math.random() * 3)], orders: blank(), events: [], showMoves: false};
     save(); render();
   }
 });
@@ -103,7 +103,7 @@ function render() { drawPick(); if (S) { ui.redraw(); drawLog(); } }
 $("resolveBtn").addEventListener("click", function () {
   if (!S || S.game.over) return;
   var g = S.game, them = E.OTHER[S.side], orders = {};
-  orders[S.side] = S.orders; orders[them] = botOrders(g, them, (g.turn * 7919 + 17) % 2147483647 || 1);
+  orders[S.side] = S.orders; orders[them] = window.SFBot ? SFBot.orders(g, them, {seed: S.botSeed || 1, style: S.botStyle || "balanced"}) : botOrders(g, them, (g.turn * 7919 + 17) % 2147483647 || 1);
   var r = E.resolve(g, orders);
   S.game = r.state; S.events = E.eventsFor(r.state, r.events, S.side); S.orders = blank(); ui.sel = null; ui.pick = null; ui.hl = null;
   save(); render();

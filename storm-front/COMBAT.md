@@ -232,3 +232,9 @@ None of this changes a roll, a move or a point. The plan is the staff's own reco
   - the team's own notes (went well and didn't go well, for the plan, teamwork, communication, use of intel and reaction to injects).
 
   Seats see their own side; the White Cell sees both and prints it or saves it as a PDF.
+
+## Balance runs (week 6)
+
+- `storm-front/bot.js` (`SFBot.orders(game, side, {seed, style})`) is a computer staff. It plays only from `SFEngine.view` of its side (the tests check that moving an enemy it can't see never changes its orders) and every order it writes passes `validate`. Styles: balanced, aggressive, defensive. It is also the practice opponent.
+- `node tools/storm-front-balance.mjs [games per pairing] [--md file] [--set PATH=value]` plays every pairing of styles to the end and reports wins by side, where the points came from, who held each island, losses and purchases. `--set` tries a number change for one run only, for example `--set UNITS.f35.cost=5`.
+- The latest report is `storm-front/BALANCE.md`. No numbers were changed in week 6: the gap (China about 53% to 43%) is left for the cadet playtest, with the measured levers listed there.
