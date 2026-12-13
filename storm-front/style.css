@@ -659,10 +659,12 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
 @media (min-width:1000px){
   .wrap.sfgame{max-width:none;padding:8px 12px 0}
   .sfgame .toolbar{margin-bottom:8px}
-  .layout.game{--bar:218px;--pw:380px;
-    --c:max(30px,min(calc((100vh - var(--d250-bar-h,42px) - 64px - var(--bar) - 26px) / 12),calc((100vw - var(--pw) - 50px) / 16)));
-    display:grid;grid-template-columns:340px minmax(0,1fr) var(--pw);grid-template-rows:calc(12 * var(--c) + 2px) var(--bar);
-    grid-template-areas:"map map panel" "sel cmd panel";gap:10px;align-items:stretch}
+  /* The selection box runs the full height down the left, the map sits between it and the right panel
+     (Captain Russell, 13 Dec 2026: bigger pictures and more detail for whatever is selected). */
+  .layout.game{--bar:218px;--pw:380px;--sw:clamp(300px,22vw,440px);
+    --c:max(30px,min(calc((100vh - var(--d250-bar-h,42px) - 64px - var(--bar) - 26px) / 12),calc((100vw - var(--pw) - var(--sw) - 60px) / 16)));
+    display:grid;grid-template-columns:var(--sw) minmax(0,1fr) var(--pw);grid-template-rows:calc(12 * var(--c) + 2px) var(--bar);
+    grid-template-areas:"sel map panel" "sel cmd panel";gap:10px;align-items:stretch}
   .layout.game>.mapcol{grid-area:map;display:flex;justify-content:center;min-height:0}
   .layout.game>.panel{grid-area:panel;min-height:0;overflow:auto;padding-right:2px}
   .layout.game>.cb-sel{grid-area:sel} .layout.game>.cb-cmd{grid-area:cmd} .layout.game>.cb-side{grid-area:side}
@@ -678,7 +680,7 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
   .layout.game .btag,.layout.game .itag,.layout.game .more{font-size:calc(var(--c) * .19)}
   .layout.game .more{height:calc(var(--c) * .32)}
   /* planning and match over: the plan needs the room, so the command bar steps aside */
-  .layout.game.wide{--pw:520px;grid-template-areas:"map map panel" "cmd cmd panel"}
+  .layout.game.wide{--pw:520px;--sw:0px;grid-template-columns:minmax(0,1fr) var(--pw);grid-template-areas:"map panel" "cmd panel"}
   .layout.game.wide>.cb-sel{display:none}
   .layout.game>.cb-cmd{display:flex;flex-direction:column}
   .cb-cmd #logbox{margin:0;padding:0;border:0;background:none;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -695,7 +697,7 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
 /* the guided turn on the desktop game screen: the coach card sits over the enemy's side of the map */
 @media (min-width:1000px){
   html.touring body{padding-bottom:0}
-  html.touring .tour{bottom:auto;top:calc(var(--d250-bar-h,42px) + 62px);left:16px;width:360px;max-height:calc(100vh - var(--d250-bar-h,42px) - 330px)}
+  html.touring .tour{bottom:auto;top:calc(var(--d250-bar-h,42px) + 62px);left:calc(clamp(300px,22vw,440px) + 28px);width:360px;max-height:calc(100vh - var(--d250-bar-h,42px) - 330px)}
   html.touring.tour-china .tour{left:auto;right:calc(var(--pw-tour,360px) + 24px)}
   html.embed.touring .tour{top:62px;max-height:calc(100vh - 300px)}
 }
@@ -852,3 +854,29 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .iname.usa{color:#bfdbfe;box-shadow:inset 0 -2px 0 var(--usa)} .iname.china{color:#fed7aa;box-shadow:inset 0 -2px 0 var(--china)}
 .iname.cap{animation:fxcap 1.4s ease 2}
 @media (prefers-reduced-motion:reduce){.iname.cap{animation:none}}
+/* ghosts stay inside the map (Captain Russell, 13 Dec 2026) */
+.plans{overflow:hidden}
+.plan.right{left:auto;right:calc(var(--rx) * var(--c) + 2px)}
+.plan.up{top:calc((var(--py) + 1) * var(--c) - var(--ph) - 2px - var(--pi) * (var(--ph) + 2px))}
+/* aiming the satellite: the photo's square follows the pointer */
+.map.aiming .cell{cursor:crosshair}
+.cell.satprev{box-shadow:inset 0 0 0 2px #7dd3fc,0 0 8px rgba(125,211,252,.5);background-color:rgba(125,211,252,.24)}
+.cell.satprev.shallow{background-color:rgba(125,211,252,.26)}
+.cell.fog.shallow::after{background:rgba(5,8,16,.38)}
+/* jam sector: picked on the map like the satellite photo (Captain Russell, 13 Dec 2026) */
+.cell.satprev.jamprev{box-shadow:inset 0 0 0 2px #c4b5fd,0 0 8px rgba(196,181,253,.5);background-color:rgba(167,139,250,.22)}
+.cell.jamsec{background-image:repeating-linear-gradient(135deg,rgba(167,139,250,.16) 0 4px,transparent 4px 10px)}
+/* jam sector: picked on the map like the satellite photo (Captain Russell, 13 Dec 2026) */
+.cell.satprev.jamprev{box-shadow:inset 0 0 0 2px #c4b5fd,0 0 8px rgba(196,181,253,.5);background-color:rgba(167,139,250,.22)}
+.cell.jamsec{background-image:repeating-linear-gradient(135deg,rgba(167,139,250,.16) 0 4px,transparent 4px 10px)}
+
+/* the tall selection box: a big picture on top, then the name and everything about it */
+@media (min-width:1000px){
+  .layout.game>.cb-sel{padding:12px 14px}
+  .cb-sel .uhead{flex-direction:column;gap:10px}
+  .cb-sel .uthumb,.cb-sel .bdet .uthumb{width:100%;height:auto;aspect-ratio:16/9;border-radius:12px}
+  .cb-sel .uthumb.none .ico{width:64px;height:64px}
+  .cb-sel .uht b{font-size:20px} .cb-sel .uht small{font-size:13px}
+  .cb-sel .ucard.sel .stats span{font-size:13px;padding:4px 9px}
+  .cb-sel p,.cb-sel li{font-size:13.5px;line-height:1.45}
+}
