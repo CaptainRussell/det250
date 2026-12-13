@@ -6,7 +6,7 @@
 
    Messages from a seat device (m.t): hello {name, key} · seat {seat:"usa:A3", take} · patch {units, team}
    · ready {seat, on} · commit {on} · sendback {note} · chat {text} · request {entry} (a purchase request)
-   · reqdone {id} (A4/A7 bought or dismissed it) · hi (ping)
+   · reqdone {id} (A4/A7 bought or dismissed it) · plan {path, value} (week 4, SFPlan.applyPatch checks it) · hi (ping)
    To a device: {t:"state", ...} (see stateFor) and {t:"err", text}. */
 (function () {
 "use strict";
@@ -21,10 +21,18 @@ function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i 
 function fresh(secs) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), phase: "lobby", secs: secs || 180,
     clients: {}, seats: {}, drafts: {usa: blank(), china: blank()}, ready: {}, committed: {usa: null, china: null},
-    sendback: {usa: null, china: null}, chat: {usa: [], china: []}, requests: {usa: [], china: []}, deadline: null, left: null, events: [], turns: [], view: "white", showMoves: false};
+    sendback: {usa: null, china: null}, chat: {usa: [], china: []}, requests: {usa: [], china: []}, deadline: null, left: null, events: [], turns: [], view: "white", showMoves: false,
+    planSecs: 1500, plans: {usa: SFPlan.blank(), china: SFPlan.blank()}};
 }
-function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2 && s.game && s.game.upgrades) { s.requests = s.requests || {usa: [], china: []}; return s; } return null; } catch (e) { return null; } }
-var H = load() || fresh();
+/* Week 4: the plans and the snapshots the debrief replays (one after each turn, the first at the start). */
+function upgrade(s) {
+  if (!s.plans) s.plans = {usa: SFPlan.blank(), china: SFPlan.blank()};
+  if (!s.planSecs) s.planSecs = 1500;
+  if (!s.snaps) s.snaps = [SFPlan.snap(s.game)];
+  return s;
+}
+function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2 && s.game && s.game.upgrades) { s.requests = s.requests || {usa: [], china: []}; return upgrade(s); } return null; } catch (e) { return null; } }
+var H = load() || upgrade(fresh());
 function save() { try { localStorage.setItem(KEY, JSON.stringify(H)); } catch (e) {} }
 
 /* ---------- seats and clients ---------- */
@@ -51,6 +59,9 @@ function stateFor(cid) {
     s.requests = H.requests[sd];
     s.events = E.eventsFor(H.game, H.events, sd);
     s.lastTurn = H.events.length ? H.events[0].turn : null;
+    s.plan = H.plans[sd];
+    if (H.phase === "over") s.aar = {game: {winner: H.game.winner, vp: H.game.vp, islands: H.game.islands, injects: H.game.injects}, snaps: H.snaps,
+      events: [null].concat(H.turns.map(function (t) { return E.eventsFor(H.game, t.events, sd); }))};
   }
   return s;
 }
@@ -80,6 +91,11 @@ function onMsg(cid, m) {
     return pushAll();
   }
   if (!sd) return err(cid, "Take a seat first.");
+  if (m.t === "plan") {
+    if (!c || !mine.length) return;
+    if (!SFPlan.applyPatch(H.plans[sd], mine.map(function (k) { return k.split(":")[1]; }), H.phase, m.path, m.value)) return err(cid, "That part of the plan isn't yours to change right now.");
+    return pushAll();
+  }
   var playing = H.phase === "orders";
   if (m.t === "chat") {
     var text = String(m.text || "").trim().slice(0, 300); if (!text) return;
@@ -164,6 +180,8 @@ function resolveTurn() {
   var r = E.resolve(H.game, orders);
   H.game = r.state; H.events = notes.concat(r.events);
   H.turns.push({turn: t, orders: orders, events: H.events});
+  E.SIDES.forEach(function (s) { SFPlan.checkDps(H.plans[s], H.game, s); });
+  H.snaps.push(SFPlan.snap(H.game));
   H.phase = H.game.over ? "over" : "replay"; H.deadline = null; H.left = null;
   H.drafts = {usa: blank(), china: blank()}; H.ready = {}; H.committed = {usa: null, china: null}; H.sendback = {usa: null, china: null};
   ui.sel = null; ui.pick = null;
@@ -183,6 +201,7 @@ function releaseInject() {
 function endMatch() {
   var r = E.endNow(H.game); H.game = r.state; H.events = r.events;
   H.turns.push({turn: H.game.turn, orders: {}, events: r.events, ended: true});
+  H.snaps.push(SFPlan.snap(H.game));
   H.phase = "over"; H.deadline = null; H.left = null;
   pushAll();
 }
@@ -202,10 +221,40 @@ var ui = SFUI.make({
   events: function () { return H.events; },
   listTitle: "Units and their plans",
   panelTop: panelHtml,
+  overlayExtra: function (c) { return PL.overlay(c); },
   onPanel: onPanel,
   after: drawTop
 });
 
+/* Week 4: the White Cell reads both plans (it never edits them), puts an OPORD on the projector for the brief,
+   and shows the after action review at the end. */
+var PL = SFPlan.screen({
+  plan: function (sd) { return H.plans[sd]; },
+  seats: function () { return []; },
+  phase: function () { return H.phase; },
+  side: hostSide,
+  send: function () {},
+  redraw: function () { ui.redraw(); },
+  aarEl: $("aar"),
+  aarData: function (turn) {
+    if (H.phase !== "over") return null;
+    return {game: H.game, snaps: H.snaps, plans: H.plans, side: null, turn: turn, terrain: SFUI.terrainSvg(),
+      events: [null].concat(H.turns.map(function (t) { return t.events; }))};
+  }
+});
+PL.st.show = true;
+function planCard() {
+  var h = '<section class="card"><h3>' + (H.phase === "lobby" || H.phase === "plan" ? "Planning" : "Plans") + "</h3>";
+  h += E.SIDES.map(function (s) {
+    var p = H.plans[s], a = SFPlan.activeCoa(p);
+    var tags = H.phase === "lobby" || H.phase === "plan" ? SFPlan.progress(p).map(function (q) { return '<span class="tag' + (q.done ? " go" : "") + '">' + (q.done ? "✓ " : "") + esc(q.label) + "</span>"; }).join("")
+      : "<small>" + (a == null ? "No COA picked" : esc(SFPlan.coaName(p, a))) + "</small>" + p.dps.map(function (d, i) { return d.fired != null ? '<br><small>DP ' + (i + 1) + " fired turn " + d.fired + ": " + esc(SFPlan.trigText(d.trig)) + (d.resp ? " (JFACC " + (d.resp === "switch" ? "switched" : "stayed") + ")" : "") + "</small>" : ""; }).join("");
+    return '<div class="brow"><span><span class="dot ' + s + '"></span><b>' + NAME[s] + '</b><div class="pprog">' + tags + '</div></span><button type="button" class="btn sm" data-act="opord" data-side="' + s + '">Show OPORD</button></div>';
+  }).join("");
+  if (H.phase === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + '</select></label><div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button></div><p class="note">Seats can plan as soon as they join. Starting planning runs the clock on every screen; it never stops planning by itself.</p>';
+  if (H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div><p class="note">When both staffs have briefed (Show OPORD puts one on the projector), start turn 1 below. The plans lock then.</p>';
+  return h + "</section>";
+}
 function joinUrl() {
   var u = new URL("../play/", location.href); u.search = "?room=" + H.code + (LOCAL ? "&local=1" : ""); return u.href;
 }
@@ -216,7 +265,7 @@ function clockTxt(ms) { if (ms == null) return "--:--"; var s = Math.ceil(ms / 1
 function drawClock() {
   var el = $("clock"); if (!el) return;
   var ms = leftMs();
-  el.textContent = H.phase === "orders" ? clockTxt(ms) + (H.left != null ? " paused" : "") : H.phase === "lobby" ? "Lobby" : H.phase === "over" ? "Game over" : "Between turns";
+  el.textContent = H.phase === "orders" || H.phase === "plan" ? (H.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (H.left != null ? " paused" : "") : H.phase === "lobby" ? "Lobby" : H.phase === "over" ? "Game over" : "Between turns";
   el.className = "clock" + (H.phase === "orders" && ms != null && ms < 30000 ? " low" : "");
 }
 function seatBoard() {
@@ -236,8 +285,9 @@ function panelHtml() {
       '<p class="note">Each cadet opens <b>' + esc(url.replace(/^https?:\/\//, "").replace(/\?.*$/, "")) + "</b> and types room <b>" + esc(H.code) + "</b>, or scans the code. Then they pick a seat.</p>" +
       '<div class="row"><button type="button" class="btn sm" data-act="copy">Copy join link</button></div></section>';
   }
+  if (H.phase !== "over") h += planCard();
   h += '<section class="card"><h3>Turn ' + H.game.turn + " of " + H.game.turns + "</h3>";
-  if (H.phase === "lobby" || H.phase === "replay") {
+  if (H.phase === "lobby" || H.phase === "plan" || H.phase === "replay") {
     h += '<label class="fld">Order time per turn <select data-act="secs">' + [120, 180, 240, 300].map(function (s) { return '<option value="' + s + '"' + (H.secs === s ? " selected" : "") + ">" + s / 60 + " minutes</option>"; }).join("") + "</select></label>";
     h += '<div class="row"><button type="button" class="btn go" data-act="start">Start turn ' + H.game.turn + "</button></div>";
     if (H.phase === "replay") h += '<p class="note">Turn ' + (H.game.turn - 1) + " is resolved. Let each staff look over its results, then start the next turn.</p>";
@@ -269,6 +319,11 @@ function onPanel(act, t) {
     endArmed = 0; return endMatch();
   }
   if (act === "start") return startTurn();
+  if (act === "plan") { H.phase = "plan"; H.left = null; H.deadline = now() + H.planSecs * 1000; return pushAll(); }
+  if (act === "plansecs") { H.planSecs = +t.value; save(); return; }
+  if (act === "more5") { if (H.left != null) H.left += 300000; else H.deadline += 300000; return pushAll(); }
+  if (act === "opord") return PL.showDoc(SFPlan.opordDoc(H.plans[t.dataset.side], t.dataset.side));
+  if (act && act.indexOf("p-") === 0) return PL.act(act, t);
   if (act === "resolve") return resolveTurn();
   if (act === "pause") { if (H.left != null) { H.deadline = now() + H.left; H.left = null; } else { H.left = leftMs(); } return pushAll(); }
   if (act === "more") { if (H.left != null) H.left += 60000; else H.deadline += 60000; return pushAll(); }
@@ -301,7 +356,7 @@ function drawLog() {
   $("showMoves").checked = H.showMoves;
   $("log").innerHTML = SFUI.logHtml(H.events, H.showMoves, "Nothing has happened yet. Each seat will see only what its own side saw.");
 }
-function render() { ui.redraw(); drawLog(); drawChat(); }
+function render() { ui.redraw(); drawLog(); drawChat(); if (H.phase === "over" || !$("aar").hidden) PL.drawAar(); }
 
 $("viewSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; H.view = b.dataset.v; ui.sel = null; save(); render(); });
 $("showMoves").addEventListener("change", function () { H.showMoves = this.checked; save(); drawLog(); });
@@ -312,7 +367,7 @@ $("resetBtn").addEventListener("click", function () {
   var b = this;
   if (now() - resetArmed > 3000) { resetArmed = now(); b.textContent = "Press again: new match and room"; setTimeout(function () { b.textContent = "Reset Everything"; }, 3000); return; }
   resetArmed = 0; b.textContent = "Reset Everything";
-  var old = H; H = fresh(old.secs); save(); location.reload();
+  var old = H; H = upgrade(fresh(old.secs)); save(); location.reload();
 });
 $("legend").innerHTML = SFUI.legendHtml();
 

@@ -377,5 +377,35 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 }
 function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+/* ---------- week 4: plans, decision points, debrief snapshots (plan.js) ---------- */
+{
+  const P = require("../storm-front/plan.js");
+  const p = P.blank();
+  ok(P.applyPatch(p, ["A2"], "lobby", "intel.likely", "x"), "A2 writes the intel estimate");
+  ok(!P.applyPatch(p, ["A3"], "lobby", "intel.likely", "y"), "A3 can't write the intel estimate");
+  ok(P.applyPatch(p, ["JFACC"], "plan", "opord.mission", "m"), "JFACC writes any plan field");
+  ok(!P.applyPatch(p, ["JFACC"], "orders", "opord.mission", "late"), "the plan locks once play starts");
+  ok(P.applyPatch(p, ["A4/A7"], "plan", "opord.task.A4/A7", "buy depots") && p.opord.task["A4/A7"] === "buy depots", "a seat writes its own task line");
+  ok(!P.applyPatch(p, ["A6"], "plan", "opord.task.A4/A7", "no"), "a seat can't write another seat's task line");
+  P.applyPatch(p, ["A3"], "plan", "coas.0.arrows", [[1, 1, 5, 5], [1, 1, 1, 1], [20, 1, 2, 2], [3, 3, 4, 4]]);
+  ok(p.coas[0].arrows.length === 2, "COA arrows outside the map or of zero length are dropped");
+  ok(P.applyPatch(p, ["JFACC"], "plan", "opord.mission", "x".repeat(900)) && p.opord.mission.length === 240, "text is cut to its limit");
+  P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0);
+  P.applyPatch(p, ["JFACC"], "plan", "dps.0.trig", {k: "island-lost", id: "center"});
+  P.applyPatch(p, ["JFACC"], "plan", "dps.1.trig", {k: "behind", n: 3});
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "dps.0.trig.k", "roe"), "a trigger is set whole, not part by part");
+  const g = E.newGame({seed: 7});
+  ok(P.checkDps(p, g, "usa").length === 0, "no decision point fires at the start");
+  g.islands.center.holder = "china";
+  ok(JSON.stringify(P.checkDps(p, g, "usa")) === "[0]" && p.dps[0].fired === 1, "the island trigger fires when the enemy holds it");
+  ok(P.checkDps(p, g, "usa").length === 0, "a decision point fires only once");
+  ok(!P.applyPatch(p, ["A3"], "orders", "dps.0.resp", "switch"), "only the JFACC answers a decision point");
+  ok(P.applyPatch(p, ["JFACC"], "orders", "dps.0.resp", "switch") && P.activeCoa(p) === 1, "switching makes the other COA the active one");
+  ok(!P.applyPatch(p, ["JFACC"], "orders", "dps.1.resp", "switch"), "an unfired decision point can't be answered");
+  ok(P.applyPatch(p, ["A6"], "over", "aar.comms.good", "chat worked") && !P.applyPatch(p, ["A6"], "orders", "aar.comms.good", "x"), "debrief notes only after the match");
+  const sn = P.snap(g);
+  ok(sn.see.usa.length === 192 && sn.u.length > 20 && sn.isl[1] === "china", "a snapshot keeps positions, what each side saw and the islands");
+  ok(JSON.stringify(sn).length < 4000, "a snapshot stays small enough to send to every seat");
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

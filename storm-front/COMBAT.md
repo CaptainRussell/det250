@@ -189,3 +189,25 @@ The test mode's White Cell view has a switch that allows strikes on home bases a
 ## Checking the engine
 
 `node tools/storm-front-test.mjs` checks the rules in this appendix. It then plays 300 random games to the end, with random purchases and decoys, and prints how many each side won.
+
+## Planning, decision points and the debrief (week 4)
+
+None of this changes a roll, a move or a point. The plan is the staff's own record (`plan.js`, `SFPlan`).
+
+- **Planning** happens in the lobby and in the White Cell's planning time (15 to 30 minutes, 25 by default). Each side builds:
+  - an intel estimate (A2): the enemy's most likely and most dangerous COA;
+  - two COAs, each with a name, a one-line concept, a main risk, and arrows and an objective drawn on the map (any seat);
+  - the JFACC's pick and why;
+  - a five-paragraph OPORD. The game fills in the Situation from the packet and the intel estimate. Mission and intent are the JFACC's, the plan by phase the A3's, each seat writes its own task line, Sustainment is A4/A7 or DIRMOBFOR, and the JFACC names who takes over if cut off;
+  - up to three decision points: a trigger the game can see, and what the staff will do.
+- The JFACC can write every plan field. The White Cell laptop checks every edit, and the plan locks when turn 1 starts.
+- **Decision point triggers:** the enemy takes an island, we take an island, we fall N points behind, a turn starts, one of our runways is cratered, we lose a tanker, our radar plane or our bomber, home base strikes unlock, or the first inject comes in. After each turn the White Cell laptop checks them. Each one fires once and shows on that side's screens. The JFACC then stays on the plan or switches COAs, with an optional note.
+- **Debrief** (after action review) at the end of the match shows:
+  - the result as the game decided it;
+  - points over time;
+  - each side's picked COA over the paths its units really took;
+  - a turn-by-turn replay of what each side saw next to the truth;
+  - the injects, and each decision point with the JFACC's answer;
+  - the team's own notes (went well and didn't go well, for the plan, teamwork, communication, use of intel and reaction to injects).
+
+  Seats see their own side; the White Cell sees both and prints it or saves it as a PDF.

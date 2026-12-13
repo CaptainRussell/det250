@@ -64,6 +64,7 @@ function onMsg(m) {
   var same = sig === lastSig; lastSig = sig;
   S = m; got = Date.now(); localAt = got;
   if (S.view) { G = E.stateFromView(S.view); D = JSON.parse(JSON.stringify(S.draft)); }
+  if (S.plan) PL.merge(S.side, S.plan);
   if (!S.mine.length) picking = true;
   if (same) return drawTop();
   draw();
@@ -109,14 +110,35 @@ var ui = SFUI.make({
   requests: function () { return S.requests || []; },
   request: function (e) { send({t: "request", entry: e}); toast("Request sent to your A4/A7."); },
   requestDone: function (id) { send({t: "reqdone", id: id}); },
-  panelTop: staffHtml,
+  panelTop: function () { return staffHtml() + (S.plan && SFPlan.stage(S.phase) === "play" ? PL.card() : ""); },
+  panelOnly: function () { return S.plan && SFPlan.stage(S.phase) === "plan" ? staffHtml() + PL.panel() : S.phase === "over" ? staffHtml() : null; },
+  mapClick: function (x, y) { return PL.mapClick(x, y); },
+  overlayExtra: function (c) { return PL.overlay(c); },
   onPanel: onPanel,
   after: drawTop
 });
 
+/* Planning, decision points and the debrief (week 4, ../plan.js). Edits go to the White Cell laptop, which checks them again. */
+var PL = SFPlan.screen({
+  plan: function () { return S.plan; },
+  seats: function () { return seatIds(); },
+  phase: function () { return S.phase; },
+  side: function () { return S.side; },
+  send: function (sd, path, value) { send({t: "plan", path: path, value: value}); },
+  redraw: function () { ui.redraw(); },
+  aarEl: $("aar"),
+  aarData: function (turn) {
+    if (!S || S.phase !== "over" || !S.aar) return null;
+    return {game: S.aar.game, snaps: S.aar.snaps, events: S.aar.events, plans: (function () { var o = {}; o[S.side] = S.plan; return o; })(), side: S.side, turn: turn,
+      terrain: SFUI.terrainSvg(), edit: (function () { var o = {}; o[S.side] = true; return o; })()};
+  }
+});
+PL.listen($("panel"));
+
 function staffHtml() {
   var sd = S.side, h = '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " staff, turn " + S.turn + "</h2>";
-  if (S.phase === "lobby") h += '<p class="banner ok">Waiting for the White Cell to start turn 1. Look over your units and talk through the plan with your staff.</p>';
+  if (S.phase === "lobby" || S.phase === "plan") h += '<p class="banner ok">' + (S.phase === "plan" ? "Planning time. " : "Waiting for the White Cell. ") + "Build the plan with your staff: intel estimate, two COAs, the JFACC's pick, the OPORD and decision points. Turn 1 starts when the White Cell says so.</p>";
+  if (S.phase === "over") h += '<p class="note">The after action review is under the map.</p>';
   if (S.phase === "replay") h += '<p class="banner ok">Turn ' + S.lastTurn + " is over. Read what your side saw under the map; the White Cell starts the next turn.</p>";
   if (S.phase === "over") h += '<p class="banner ok">Game over: ' + esc(S.winner === "draw" ? "a draw" : NAME[S.winner] + " wins") + ", " + S.view.vp.usa + " to " + S.view.vp.china + ".</p>";
   if (S.phase === "orders" && S.sendback) h += '<p class="banner"><b>Sent back by the JFACC:</b> ' + esc(S.sendback.text) + "</p>";
@@ -147,6 +169,7 @@ function staffHtml() {
   return h;
 }
 function onPanel(act, t) {
+  if (act && act.indexOf("p-") === 0) return PL.act(act, t);
   if (act === "seats") { picking = true; return draw(); }
   if (act === "ready") return send({t: "ready", seat: t.dataset.seat, on: !S.ready[t.dataset.seat]});
   if (act === "commit") return send({t: "commit", on: true});
@@ -162,11 +185,11 @@ function drawTop() {
   $("roomTxt").textContent = "Room " + S.code;
   $("turnTxt").textContent = S.over ? "Game over" : "Turn " + S.turn + " of " + S.turns;
   var el = $("clock"), ms = leftNow();
-  el.textContent = S.phase === "orders" ? clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "Game over" : "Between turns";
+  el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "Game over" : "Between turns";
   el.className = "clock" + (S.phase === "orders" && ms != null && ms < 30000 ? " low" : "");
   $("score").innerHTML = S.view ? E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + S.view.vp[s] + " VP" + (s === S.side ? " <small>" + S.view.supply + " supply</small>" : "") + "</span>"; }).join("") : "";
 }
-setInterval(function () { if (S && S.phase === "orders") drawTop(); }, 500);
+setInterval(function () { if (S && (S.phase === "orders" || S.phase === "plan")) drawTop(); }, 500);
 
 function chatDown() { return !!(G && S.side === "china" && E.active(G, "comms", "china").length && S.phase === "orders"); }
 function drawChat() {
@@ -213,10 +236,11 @@ function draw() {
   if (picking || !S.side) return drawPicker();
   var a = document.activeElement;
   if (a && a.tagName === "SELECT" && $("panel").contains(a)) { pendingDraw = true; return; }
-  var keep = a && a.id && $("panel").contains(a) ? {id: a.id, s: a.selectionStart} : null;
+  var keep = a && (a.id || (a.dataset && a.dataset.pf)) && $("panel").contains(a) ? {id: a.id, pf: a.dataset.pf, s: a.selectionStart, top: $("panel").scrollTop} : null;
   showGame(true);
-  ui.redraw(); drawLog(); drawChat();
-  if (keep) { var el = $(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
+  document.querySelector(".layout").classList.toggle("planning", !!S.plan && SFPlan.stage(S.phase) === "plan");
+  ui.redraw(); drawLog(); drawChat(); PL.drawAar();
+  if (keep) { var el = keep.id ? $(keep.id) : $("panel").querySelector('[data-pf="' + keep.pf + '"]'); if (el) { el.focus({preventScroll: true}); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
 }
 $("panel").addEventListener("focusout", function () { if (pendingDraw) { pendingDraw = false; setTimeout(draw, 0); } });
 

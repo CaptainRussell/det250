@@ -249,3 +249,97 @@ button,input,select{font:inherit;color:inherit}
 .terrain .t-rose path.n{fill-opacity:.7}
 .terrain .t-rose text{font:700 .55px system-ui,sans-serif;fill:#9cc3e6;fill-opacity:.55}
 .lg.land{background:#3d5b3d} .lg.island{background:#56784a}
+
+/* Week 4: planning, decision points and the debrief (plan.js). COA A cyan, COA B violet (gold and green keep their Storm HQ meanings). */
+:root{--coa0:#22d3ee;--coa1:#c084fc}
+.pprog{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}
+.ptabs{display:flex;margin:8px 0 4px}
+.ptabs button{flex:1}
+.pf{margin-top:8px}
+.pf .own{font-weight:600;color:var(--d250-soft)}
+.pf textarea{resize:vertical;font-weight:500;line-height:1.35;min-height:2.6em}
+.pf input,.pf textarea{font-weight:500}
+.pf [readonly]{opacity:.62;cursor:not-allowed}
+.pf select{padding:6px 8px;border-radius:9px;border:1px solid var(--d250-line-strong);background:var(--d250-page);font-weight:600}
+.coabox,.dpbox{margin-top:10px;padding:10px;border:1px solid var(--d250-line);border-radius:12px;background:var(--d250-surface-2)}
+.coabox.coa0{border-left:4px solid var(--coa0)} .coabox.coa1{border-left:4px solid var(--coa1)}
+.coabox .ph,.dpbox .ph{display:flex;align-items:center;gap:6px;margin:0;font-weight:800}
+.coadot{width:12px;height:12px;border-radius:3px;background:var(--coa0)} .coadot.coa1{background:var(--coa1)}
+.coabox .row{flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.btn.on{background:var(--d250-pick);color:var(--d250-on-pick);border-color:var(--d250-pick)}
+.para{margin:14px 0 2px;font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:var(--d250-gold)}
+.auto{margin:4px 0 0;font-size:12.5px;color:var(--d250-soft);background:var(--d250-surface-2);border-radius:9px;padding:8px 10px}
+.phrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.dpflag{margin-top:8px;padding:9px 10px;border-radius:10px;border:1px solid var(--d250-pick);background:rgba(241,190,72,.08)}
+.dpflag.done{border-color:var(--d250-line-strong);background:transparent}
+.dpflag p{margin:0 0 6px}
+.opord{font-size:14px;line-height:1.5}
+.opord .kick{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.opord h4{margin:12px 0 2px;font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:var(--d250-gold)}
+.opord p{margin:3px 0} .opord ul{margin:4px 0;padding-left:20px}
+.opord .blank{color:var(--d250-soft);font-style:italic}
+.coaov path.coa{fill:none;stroke-width:4;stroke-linecap:round;opacity:.95}
+.coaov path.coa0{stroke:var(--coa0)} .coaov path.coa1{stroke:var(--coa1)}
+.coaov .coahead.coa0{fill:var(--coa0)} .coaov .coahead.coa1{fill:var(--coa1)}
+.coaov .obj circle{fill:none;stroke-width:3;stroke-dasharray:5 3}
+.coaov .obj.coa0 circle{stroke:var(--coa0)} .coaov .obj.coa1 circle{stroke:var(--coa1)}
+.coaov .obj text{font:800 10px system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:3px}
+.coaov .coalbl{font:900 15px system-ui,sans-serif;paint-order:stroke;stroke:#05080f;stroke-width:4px}
+.coaov .coalbl.coa0{fill:var(--coa0)} .coaov .coalbl.coa1{fill:var(--coa1)}
+.coaov .coastart{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:4 3}
+.sfdoc{max-width:min(860px,94vw);width:100%;border:1px solid var(--d250-line-strong);border-radius:16px;background:var(--d250-surface);color:var(--d250-ink);padding:0}
+.sfdoc::backdrop{background:rgba(0,0,0,.7)}
+.sfdoc-in{padding:22px 26px;font-size:16px}
+.sfdoc-in .opord{font-size:17px}
+.sfdoc-in .row{justify-content:flex-end;margin-top:14px}
+.aar{margin-top:18px}
+.aarhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.aarhead h2{margin:0;font-size:22px}
+.aar .card{margin-top:12px}
+.aargrid{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
+.aargrid .card{margin-top:12px}
+.aar .big{margin:4px 0;font-size:24px;font-weight:800}
+.aarmaps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.aarmaps.three{grid-template-columns:repeat(3,1fr)}
+.aarmaps figure{margin:0}
+.aarmaps figcaption{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-weight:700;font-size:13px}
+.mini{position:relative;aspect-ratio:16/12;border-radius:10px;overflow:hidden;border:1px solid var(--d250-line)}
+.mini .terrain,.mini .mov{position:absolute;inset:0;width:100%;height:100%}
+.mov .mfog{fill:rgba(5,8,16,.62)}
+.mov .mu{stroke:#05080f;stroke-width:.8} .mov .mu.usa{fill:var(--usa)} .mov .mu.china{fill:var(--china)}
+.mov .mu.ghost{fill:none;stroke-dasharray:1.4 1;stroke-width:1} .mov .mu.ghost.usa{stroke:var(--usa)} .mov .mu.ghost.china{stroke:var(--china)}
+.mov .trk{fill:none;stroke-width:1.1;opacity:.75;stroke-linejoin:round} .mov .trk.usa{stroke:var(--usa)} .mov .trk.china{stroke:var(--china)}
+.mov path.coa{stroke-width:2.2} .mov .coalbl{font-size:8px;stroke-width:2px} .mov .obj circle{stroke-width:1.5} .mov .obj text{font-size:4px;stroke-width:1px}
+.mov path.coa0{fill:none;stroke:var(--coa0)} .mov path.coa1{fill:none;stroke:var(--coa1)} .mov .coahead.coa0{fill:var(--coa0)} .mov .coahead.coa1{fill:var(--coa1)}
+.mov .coalbl.coa0{fill:var(--coa0)} .mov .coalbl.coa1{fill:var(--coa1)} .mov .coalbl{paint-order:stroke;stroke:#05080f;font-weight:900}
+.mov .obj.coa0 circle{fill:none;stroke:var(--coa0)} .mov .obj.coa1 circle{fill:none;stroke:var(--coa1)} .mov .obj text{fill:#fff}
+.vpchart{width:100%;height:auto;max-height:230px;display:block}
+.vpchart .grid{stroke:var(--d250-line);stroke-width:1} .vpchart .ax{font-size:12px;fill:var(--d250-soft)}
+.vpchart .vpl{fill:none;stroke-width:2.5;stroke-linejoin:round} .vpchart .vpl.usa{stroke:var(--usa)} .vpchart .vpl.china{stroke:var(--china)}
+.vpchart .vpd.usa{fill:var(--usa)} .vpchart .vpd.china{fill:var(--china)}
+.aar .fld.inline{flex-direction:row;align-items:center;gap:8px}
+.aar input[type=range]{width:min(320px,60vw);accent-color:var(--d250-pick)}
+.aar .tnum{font-size:15px}
+.aarlog{max-height:220px;overflow:auto;margin-top:10px}
+.injlist{margin:4px 0 8px;padding-left:20px}
+.aar .ph{display:flex;align-items:center;gap:6px;font-weight:800;margin:10px 0 2px}
+.aardisc{margin-top:8px}
+.aarrow{display:grid;grid-template-columns:150px 1fr 1fr;gap:8px;align-items:start;margin-top:6px}
+.aarrow > b{padding-top:6px}
+.aarrow textarea{resize:vertical;font-weight:500;min-height:2.6em}
+.aarrow p{margin:0;padding:6px 9px;border-radius:9px;background:var(--d250-surface-2);font-size:13px}
+.aarrow p small{display:block;font-weight:800;color:var(--d250-soft)}
+.aarrow p.good small{color:var(--d250-go)}
+.aaropord .aarmaps{align-items:start}
+@media (max-width:900px){.aargrid,.aarmaps,.aarmaps.three{grid-template-columns:1fr}.aarrow{grid-template-columns:1fr}}
+@media print{
+  body.print-aar > *:not(main), body.print-aar main > *:not(#aar){display:none !important}
+  body.print-aar{background:#fff;color:#111}
+  body.print-aar .aar .card{break-inside:avoid;border-color:#bbb;background:#fff}
+  body.print-aar .aarhead .row,body.print-aar .aar input[type=range]{display:none}
+  body.print-aar .aarrow p{background:#f3f3f3;color:#111}
+}
+.pf textarea,.pf input,.aarrow textarea{font-family:var(--d250-font)}
+.coabox .seg{display:flex;flex-wrap:wrap;width:100%} .coabox .seg button{flex:1 1 140px;white-space:normal}
+/* While planning, the map stays on screen beside the long planning panel (desktop). */
+@media (min-width:1100px){.layout.planning .mapcol{position:sticky;top:calc(var(--d250-bar-h,42px) + 10px)}}

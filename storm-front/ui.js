@@ -14,6 +14,8 @@
    cfg.locked()   true when orders can't change (committed, replay, game over)
    cfg.changed(p) called after an edit with what changed: {units:{id:order|null}} or {team:{field:value}}
    cfg.panelTop() / cfg.panelEnd() extra panel html; cfg.onPanel(act, el) for its buttons
+   cfg.panelOnly() html that replaces the whole panel (the planning screens), or null; cfg.mapClick(x, y) true when it took the tap
+   (drawing COAs); cfg.overlayExtra(cell) an extra svg over the map (COA arrows) (week 4)
    cfg.events()   events to mark on the map (destroyed units)
    cfg.picked     a unit id to start selected */
 (function (root) {
@@ -245,7 +247,7 @@ function make(cfg) {
       inner += '<span class="chips">' + list.slice(0, list.length > 2 ? 1 : 2).join("") + (list.length > 2 ? '<span class="more" title="Tap to step through them">+' + (list.length - 1) + "</span>" : "") + "</span>";
       html += '<button type="button" class="' + cls.join(" ") + '" data-x="' + xx + '" data-y="' + yy + '" aria-label="' + cellLabel(xx, yy, b, isl, list.length) + (fx[k] ? ", " + esc(fx[k].t.join(", ")) : "") + '"' + (fx[k] ? ' title="' + esc(fx[k].t.join(". ")) + '"' : "") + ">" + inner + "</button>";
     }
-    els.map.innerHTML = terrainSvg() + html + overlay();
+    els.map.innerHTML = terrainSvg() + html + overlay() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
   }
   function cellLabel(x, y, b, isl, n) {
     return "Cell " + E.sectorOf(x, y) + " (" + x + ", " + y + ")" + (b ? ", " + b.name : "") + (isl ? ", " + isl.name : "") + (n ? ", " + n + " units" : "");
@@ -272,6 +274,7 @@ function make(cfg) {
     return bl ? bl.id : null;
   }
   function onCell(x, y) {
+    if (cfg.mapClick && cfg.mapClick(x, y)) return;
     var g = st(), sd = cfg.side(), sel = ui.sel ? unit(ui.sel) : null;
     ui.hl = null;
     if (ui.pick && sd) {
@@ -307,6 +310,7 @@ function make(cfg) {
 
   /* ---------- panel ---------- */
   function drawPanel() {
+    if (cfg.panelOnly) { var only = cfg.panelOnly(); if (only != null) { els.panel.innerHTML = only; return; } }
     var sd = cfg.side(), g = st(), sel = ui.sel ? unit(ui.sel) : null, h = cfg.panelTop ? cfg.panelTop() : "";
     if (sd && O() && !locked()) {
       var V = E.validate(g, sd, O());
@@ -617,5 +621,5 @@ function legendHtml() {
     '<span><span class="bld usa">DEP</span> Building</span><span><i class="lg storm"></i> Typhoon</span><span><i class="lg ship"></i> Shipping lane</span><span><i class="lg nostrike"></i> No-strike or GPS jamming</span>';
 }
 
-root.SFUI = {make: make, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, unitArt: unitArt, icon: icon};
+root.SFUI = {make: make, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, CELL: CELL};
 })(window);

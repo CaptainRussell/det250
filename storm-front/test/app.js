@@ -9,9 +9,18 @@ var KEY = "d250-storm-front-test-v1";
 var ALL_TEAM = ["mainEffort", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy"];
 
 var S = load() || fresh();
-function fresh() { return {game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), orders: {usa: blank(), china: blank()}, view: "usa", events: [], showMoves: false}; }
+function fresh() { var g = E.newGame({seed: Math.floor(Math.random() * 1e9)}); return upgrade({game: g, orders: {usa: blank(), china: blank()}, view: "usa", events: [], showMoves: false}); }
+/* Week 4: both plans, the debrief snapshots and each turn's events; the Plan switch shows a side's planning screens. */
+function upgrade(s) {
+  if (!s.plans) s.plans = {usa: SFPlan.blank(), china: SFPlan.blank()};
+  if (!s.snaps) s.snaps = [SFPlan.snap(s.game)];
+  if (!s.turnEvents) s.turnEvents = [null];
+  return s;
+}
+function phase() { return S.game.over ? "over" : S.snaps.length < 2 ? "plan" : "orders"; }
+var ALL_SEATS = E.SEATS.map(function (q) { return q.id; });
 function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}; }
-function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.game.upgrades ? s : null; } catch (e) { return null; } }
+function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.game.upgrades ? upgrade(s) : null; } catch (e) { return null; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 var $ = function (id) { return document.getElementById(id); };
 function side() { return S.view === "white" ? null : S.view; }
@@ -30,16 +39,39 @@ var ui = SFUI.make({
   panelTop: function () {
     var sd = side(), g = S.game;
     if (!sd) return whiteHtml();
-    return '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " orders, turn " + g.turn + "</h2>" +
-      (g.over ? '<p class="note">The game is over. Reset Everything starts a new one.</p>' : "");
+    return headHtml(sd) + (g.over ? '<p class="note">The game is over; the after action review is under the map. Reset Everything starts a new one.</p>' : "") + (phase() === "orders" ? PL.card() : "");
   },
+  panelOnly: function () { var sd = side(); return sd && S.planView && phase() !== "over" ? headHtml(sd) + (phase() === "plan" ? PL.panel() : SFPlan.opordDoc(S.plans[sd], sd)) : null; },
+  mapClick: function (x, y) { return PL.mapClick(x, y); },
+  overlayExtra: function (c) { return PL.overlay(c); },
   onPanel: function (act, t) {
+    if (act === "planview") { S.planView = t.dataset.val === "plan"; PL.st.draw = null; save(); return render(); }
+    if (act && act.indexOf("p-") === 0) { PL.act(act, t); save(); return; }
     if (act === "roe") { S.game.roe.homeStrikes = t.checked; save(); ui.redraw(); }
     if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); render(); }
   },
   after: function () { drawTop(); save(); }
 });
 
+function headHtml(sd) {
+  return '<div class="phrow"><h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + (S.planView ? " plan" : " orders, turn " + S.game.turn) + '</h2><div class="seg sm">' +
+    [["orders", "Orders"], ["plan", "Plan"]].map(function (q) { return '<button type="button" data-act="planview" data-val="' + q[0] + '" aria-pressed="' + (q[0] === "plan" ? !!S.planView : !S.planView) + '">' + q[1] + "</button>"; }).join("") + "</div></div>" +
+    (S.planView && phase() !== "plan" ? '<p class="note">The plans lock once turn 1 resolves. Decision points show on the Orders side.</p>' : "");
+}
+var PL = SFPlan.screen({
+  plan: function (sd) { return S.plans[sd]; },
+  seats: function () { return ALL_SEATS; },
+  phase: phase,
+  side: side,
+  send: function () { save(); },
+  redraw: function () { ui.redraw(); },
+  aarEl: $("aar"),
+  aarData: function (turn) {
+    if (!S.game.over) return null;
+    return {game: S.game, snaps: S.snaps, plans: S.plans, side: null, turn: turn, terrain: SFUI.terrainSvg(), events: S.turnEvents, edit: {usa: true, china: true}};
+  }
+});
+PL.listen($("panel"));
 function whiteHtml() {
   var g = S.game, h = '<h2 class="ph">White Cell view</h2><p class="note">Everything, with no fog. In a real match only the White Cell laptop shows this; each seat sees only its own side. Orders are given in the USA and China views.</p>';
   h += '<section class="card"><h3>Rules of engagement</h3><label class="chk"><input type="checkbox" data-act="roe"' + (g.roe.homeStrikes ? " checked" : "") +
@@ -70,7 +102,7 @@ function drawLog() {
   $("showMoves").checked = S.showMoves;
   $("log").innerHTML = SFUI.logHtml(S.events, S.showMoves, "Give orders on both sides, then Resolve turn. Test mode lists every event; in a real match each seat sees only what its side saw.");
 }
-function render() { ui.redraw(); drawLog(); }
+function render() { document.querySelector(".layout").classList.toggle("planning", !!S.planView); ui.redraw(); drawLog(); PL.drawAar(); }
 
 $("viewSeg").addEventListener("click", function (e) {
   var b = e.target.closest("button"); if (!b) return;
@@ -82,6 +114,8 @@ $("resolveBtn").addEventListener("click", function () {
   if (S.game.over) return;
   var r = E.resolve(S.game, S.orders);
   S.game = r.state; S.events = r.events; S.orders = {usa: blank(), china: blank()}; ui.sel = null; ui.pick = null; ui.hl = null;
+  E.SIDES.forEach(function (sd) { SFPlan.checkDps(S.plans[sd], S.game, sd); });
+  S.snaps.push(SFPlan.snap(S.game)); S.turnEvents.push(r.events); S.planView = false; save();
   render();
   document.querySelector(".logbox").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest"});
 });
