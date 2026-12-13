@@ -103,7 +103,8 @@ function drawTop() {
   var g = S.game;
   $("turnTxt").textContent = g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
   $("asSel").value = S.view === "white" ? "white" : S.view + ":" + (S.seat || "");
-  SFFX.score($("score"), g.vp, {usa: " <small>" + g.supply.usa + " supply</small>", china: " <small>" + g.supply.china + " supply</small>"});
+  var who = S.view === "white" ? E.SIDES : [S.view];
+  SFFX.score($("score"), g.vp, null, who); SFFX.supply($("supply"), g.supply, who);
   $("resolveBtn").disabled = g.over;
 }
 function drawLog() {

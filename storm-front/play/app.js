@@ -134,6 +134,7 @@ var ui = SFUI.make({
   seatNote: function (id) { return seatIds().indexOf(id) >= 0 ? " (you)" : ""; },
   requests: function () { return S.requests || []; },
   request: function (e) { send({t: "request", entry: e}); toast("Request sent to your A4/A7."); },
+  satShot: function () {},   /* the White Cell laptop takes the photo when the aim arrives, then sends the new view */
   requestDone: function (id) { send({t: "reqdone", id: id}); },
   panelTop: function () { return staffHtml("top") + (S.plan ? PL.card() : ""); },
   panelEnd: function () { return staffHtml("end"); },
@@ -252,7 +253,8 @@ function drawTop() {
   var el = $("clock"), ms = leftNow();
   el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "Game over" : "Between days";
   el.className = "clock" + (S.phase === "orders" && ms != null && ms < 30000 && !S.paused ? (ms < 10000 ? " low crit" : " low") : "");
-  if (S.view) { var ex = {}; ex[S.side] = " <small>" + S.view.supply + " supply</small>"; SFFX.score($("score"), S.view.vp, ex); } else { $("score").innerHTML = ""; $("score")._html = null; }
+  if (S.view) { var sp = {}; sp[S.side] = S.view.supply; SFFX.score($("score"), S.view.vp, null, [S.side]); SFFX.supply($("supply"), sp, [S.side]); }
+  else { $("score").innerHTML = ""; $("score")._html = null; $("supply").innerHTML = ""; $("supply")._html = null; }
 }
 setInterval(function () { if (S && (S.phase === "orders" || S.phase === "plan")) drawTop(); }, 500);
 

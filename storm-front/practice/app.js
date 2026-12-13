@@ -56,7 +56,7 @@ function botOrders(g, side, seed) {
     if (safe.length && rnd() < .7) c.to = safe[Math.floor(rnd() * safe.length)];
     if (d.sam) c.mode = rnd() < .75 ? "active" : "silent";
     if (d.carry && c.to && E.islandAt(c.to[0], c.to[1]) && E.landingOk(c.to[0], c.to[1])) c.drop = true;
-    var t = {units: {}}; t.units[u.id] = c;
+    var t = {units: {}, approve: {}}; t.units[u.id] = c; t.approve[E.spendKey("drop", u.id)] = true;
     if (!E.validate(g, side, t).errors.length) o.units[u.id] = c;
     else if (c.drop) { delete c.drop; if (!E.validate(g, side, t).errors.length) o.units[u.id] = c; }
   });
@@ -67,6 +67,7 @@ function botOrders(g, side, seed) {
     if (cat.length) { var q = cat[Math.floor(rnd() * cat.length)], base = Object.keys(g.bases).filter(function (k) { return g.bases[k].side === side; })[0];
       var t2 = {buy: [{id: "p" + g.turn, item: q.item, at: base}], approve: {}}; t2.approve["p" + g.turn] = true; if (!E.validate(g, side, t2).errors.length) { o.buy = t2.buy; o.approve = t2.approve; } }
   }
+  E.spendsOf(g, side, o).forEach(function (x) { o.approve[x.key] = true; });
   if (E.validate(g, side, o).errors.length) { Object.keys(E.BUY_FIELD).forEach(function (k) { o[E.BUY_FIELD[k]] = []; }); o.sat = null; }
   return o;
 }
@@ -97,7 +98,7 @@ function drawTop() {
   if (!S) return;
   var g = S.game, v = E.view(g, S.side);
   $("turnTxt").textContent = g.over ? "Practice over" : "Day " + g.turn + " of " + g.turns;
-  var ex = {}; ex[S.side] = " <small>" + g.supply[S.side] + " supply</small>"; SFFX.score($("score"), g.vp, ex);
+  SFFX.score($("score"), g.vp, null, [S.side]); SFFX.supply($("supply"), g.supply, [S.side]);
   $("resolveBtn").disabled = g.over;
 }
 function drawLog() {
