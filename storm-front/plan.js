@@ -95,7 +95,7 @@ function art(name) { return root.SFUI && root.SFUI.img ? root.SFUI.img(name, "co
 /* One briefed COA. o: {n (1 to 3), picked, canPick, big} */
 function coaCard(side, c, o) {
   return '<article class="coacard ' + side + (o.picked ? " picked" : "") + (o.big ? " big" : "") + '" style="--i:' + (o.n - 1) + '">' +
-    '<div class="coapic">' + art(c.art) + '<span class="coanum">COA ' + o.n + "</span>" + (o.picked ? '<span class="tag go">Picked</span>' : "") + "</div>" +
+    '<div class="coapic">' + art(c.art) + '<span class="coanum">COA ' + o.n + "</span>" + (o.picked ? '<span class="tag">✓ Picked</span>' : "") + "</div>" +
     '<div class="coabody"><h4>' + esc(c.name) + "</h4>" +
     (o.big ? '<p class="coatac">' + esc(c.tactic) + "</p>" : "") +
     '<p class="coafx"><b>In the game:</b> ' + esc(c.effect) + "</p>" +
