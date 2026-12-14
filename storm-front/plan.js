@@ -289,6 +289,8 @@ function screen(o) {
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;
+    /* Once the JFACC has locked in a COA, nobody needs the planning screen again: the brief only opens to read it. */
+    if (!only && activeCoa(plan)) only = true;
     briefAt = {side: side, only: !!only, tent: null};
     showDoc(briefBody(side, only), "coabrief full", only ? "Close" : "Start planning");
     gate();
@@ -297,6 +299,15 @@ function screen(o) {
   function refresh() {
     var dl = document.getElementById("sfDoc"); if (!dl || !dl.open || !briefAt || !dl.classList.contains("coabrief")) return;
     if (!o.plan(briefAt.side)) return;
+    /* The JFACC locked in the COA on another screen (Captain Russell, 14 Dec 2026): every other staff screen goes
+       straight to the game map, with a banner naming the COA, instead of waiting on Start planning. */
+    var lk = activeCoa(o.plan(briefAt.side));
+    if (lk && !briefAt.only) {
+      var lc = coaInfo(briefAt.side, lk), ls = briefAt.side;
+      dl.close(); o.redraw();
+      if (root.SFFX && lc) root.SFFX.banner("COA locked in", "COA " + (coaList(ls).indexOf(lc) + 1) + ": " + lc.name, ls);
+      return;
+    }
     var a = document.activeElement, keep = a && dl.contains(a) && a.dataset && a.dataset.pf ? {pf: a.dataset.pf, s: a.selectionStart, v: a.value} : null;
     var html = briefBody(briefAt.side, briefAt.only), box = dl.querySelector(".coabrief-in");
     if (!box) return;

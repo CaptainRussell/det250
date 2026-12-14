@@ -171,7 +171,10 @@ function briefCheck() {
   if (!S.plan || !S.side || picking || document.getElementById("tourwrap")) return;
   if (PL.briefOpen()) return PL.refresh();
   if (briefSeen[S.phase]) return;
-  briefSeen[S.phase] = true; PL.brief(S.side);
+  briefSeen[S.phase] = true;
+  /* the JFACC already locked in the COA: this seat goes straight to the map (Captain Russell, 14 Dec 2026) */
+  if (SFPlan.activeCoa(S.plan)) return;
+  PL.brief(S.side);
 }
 
 /* Guided turn sandbox (Captain Russell, 13 Dec 2026: a simulated turn before the game begins that can't touch the

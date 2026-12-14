@@ -62,7 +62,10 @@ function briefCheck() {
   var k = sd + ":" + (S.seat || "all"); S.briefSeen = S.briefSeen || {};
   if (PL.briefOpen()) return PL.refresh();
   if (S.briefSeen[k]) return;
-  S.briefSeen[k] = true; save(); PL.brief(sd);
+  S.briefSeen[k] = true; save();
+  /* the JFACC already locked in the COA: this seat goes straight to the map (Captain Russell, 14 Dec 2026) */
+  if (SFPlan.activeCoa(S.plans[sd])) return;
+  PL.brief(sd);
 }
 var PL = SFPlan.screen({
   plan: function (sd) { return S.plans[sd]; },
