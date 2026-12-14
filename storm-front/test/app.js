@@ -104,7 +104,7 @@ function drawTop() {
   $("turnTxt").textContent = g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
   $("asSel").value = S.view === "white" ? "white" : S.view + ":" + (S.seat || "");
   var who = S.view === "white" ? E.SIDES : [S.view];
-  SFFX.score($("score"), g.vp, null, who); var pend = {}; who.forEach(function (s) { pend[s] = E.approvedSpend(g, s, S.orders[s]); }); SFFX.supply($("supply"), g.supply, who, pend);
+  SFFX.score($("score"), g.vp, null, who); var pend = {}; who.forEach(function (s) { pend[s] = E.approvedSpend(g, s, S.orders[s]); }); var rp = {}; who.forEach(function (s) { rp[s] = {have: E.researchOf(g, s), pend: E.approvedResearch(g, s, S.orders[s])}; }); SFFX.supply($("supply"), g.supply, who, pend, rp);
   $("resolveBtn").disabled = g.over;
 }
 function drawLog() {

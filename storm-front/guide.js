@@ -56,18 +56,18 @@ var REFS = {
     ideas: ["Cyberspace operations include offensive operations against an adversary, defensive operations to protect friendly networks, and running and securing the network itself.",
       "Effects in cyberspace can be timed to support air operations in a chosen place.",
       "Defending your own networks is as much a mission as attacking theirs."],
-    game: "The cyber team jams a sector (-1 to enemy strikes there), shields your networks, or tries to blind the enemy satellite."},
+    game: "Each day the cyber team runs one task: a Cyber Attack on one cell (enemy aircraft that end the day flying there lose their instruments and crash) or Cyber Protection on one of your aircraft (enemy attacks can't destroy it that day)."},
   "afdp3-14": {num: "AFDP 3-14", title: "Counterspace Operations", site: AF, seats: ["A6", "A2"],
     ideas: ["Space superiority lets friendly forces use space for intelligence, navigation, timing and communications while denying it to the adversary.",
       "Counterspace has offensive and defensive sides: protecting friendly space capabilities and denying the adversary's.",
       "Satellites pass on a schedule the adversary can learn, so timing matters."],
-    game: "Your recon satellite is overhead every day and photographs a 3 x 3 square centered where A6 clicks (5 x 5 with the constellation upgrade): the moment A6 clicks, your side sees where the enemy is right now, not where they will move. The enemy's works the same way. GPS jamming and satellite outages are injects."}
+    game: "Your recon satellite is overhead every day and photographs the cell A6 clicks and the ring around it, 7 cells (two rings, 19 cells, with the constellation upgrade): the moment A6 clicks, your side sees where the enemy is right now, not where they will move. The enemy's works the same way. GPS jamming and satellite outages are injects."}
 };
 
 /* ---------- seat guides ---------- */
 var GUIDE = {
   "JFACC": {job: "Command the air campaign. You set the main effort, approve every use of supply, and commit your side's orders each day.",
-    turn: ["Read the day log with the staff: what changed, what did we lose, what did A2 see?", "Pick the main effort: one area to boost today (air superiority, strike, intelligence, logistics or force protection).", "Approve the staff's spending: every buy, upgrade, garrison, ACE strip, runway repair and decoy needs your approval.", "Check every seat is Done, look over the plan on the map, then commit or send it back with a note."],
+    turn: ["Read the day log with the staff: what changed, what did we lose, what did A2 see?", "Pick the main effort: one area to boost today (air superiority, strike, intelligence, logistics or force protection).", "Approve the staff's spending: every buy, garrison, ACE strip, runway repair and decoy (supply) and every upgrade (research points) needs your approval.", "Check every seat is Done, look over the plan on the map, then commit or send it back with a note."],
     watch: ["Your COA: play to it, since its edge holds all match.", "The score: island points every day, and +5 per island at the end.", "Cities and shipping lanes: firing into them costs points."],
     talk: "Everyone, but mostly A2 (what's out there) and A3 (what we can hit).",
     tips: ["Give intent before day 1, so the staff keeps working when comms go down.", "A plan with no main effort spreads the force thin."]},
@@ -77,7 +77,7 @@ var GUIDE = {
     talk: "JFACC and A3 every day; A6 for satellite photos.",
     tips: ["Park the early warning jet behind your fighters, not in front of them.", "High ground gives a ground sensor 1 more cell of sight."]},
   "A3": {job: "Run combat operations: fighters, bombers, cruise missile salvos, and the side's unique strike unit.",
-    turn: ["Set each multirole fighter's loadout: air-to-air or strike.", "Move fighters to escort, sweep or protect the islands.", "Pick strike and salvo targets; check the odds the game shows before you commit.", "Keep every aircraft within its fuel range of a base, or near a tanker."],
+    turn: ["Set each multirole fighter's loadout: air-to-air or strike.", "Move fighters to sweep or cover the islands. A CCA that ends the day in a fighter's cell flies as its wingman.", "Pick strike and salvo targets; check the odds the game shows before you commit.", "Keep every aircraft within its fuel range of a base, or near a tanker."],
     watch: ["Enemy SAM rings: an active SAM shows itself, a silent one may be waiting.", "Home bases are off limits until an ROE inject allows strikes there.", "Cities: a strike or missile into one costs 2 points, hit or miss."],
     talk: "A2 for targets, DIRMOBFOR for tankers, JFACC for the main effort.",
     tips: ["An enemy fighter next to an island stops the enemy holding it.", "Missiles fired over enemy SAMs can be shot down before they arrive."]},
@@ -88,14 +88,14 @@ var GUIDE = {
     tips: ["Land the garrison the day your fighters can cover the island.", "Strategic airlift lets one aircraft carry a garrison and an ACE strip together."]},
   "A4/A7": {job: "Keep the force fighting: supply, units, buildings, SAMs, base posture and runway repair.",
     turn: ["Read income and spend: units, buildings, upgrades or one-time items.", "Act on the other seats' requests for units and buildings: add them or dismiss them.", "Set each base ready or dispersed, and repair cratered runways.", "Move SAMs to cover bases and held islands; set them active or silent."],
-    watch: ["Every use of supply needs the JFACC's approval.", "Each directorate buys its own upgrades, as many as supply allows, ready the next day; you buy units, buildings and resupply.", "SAMs on high ground reach 1 cell farther."],
+    watch: ["Every use of supply needs the JFACC's approval.", "Each directorate buys its own upgrades with research points (2 a day for the side); you buy units, buildings and resupply with supply.", "SAMs on high ground reach 1 cell farther."],
     talk: "Every seat sends you requests; the JFACC approves every use of supply.",
     tips: ["Income first: depots and held islands pay every day after.", "A cratered main runway grounds every parked aircraft there."]},
   "A6": {job: "Fight in cyberspace and space: the cyber team, the recon satellite and decoys.",
-    turn: ["Give the cyber team its task: jam a sector, shield your networks, or try to blind the enemy satellite.", "Each day, aim the satellite's 3 x 3 photo where A2 needs it: one photo, taken the moment you click, showing the enemy where they are right now.", "Place decoys on your own land to draw fire and confuse their A2."],
-    watch: ["A satellite photo still sees ground units in jungle.", "Jamming the sector where they strike cuts their odds there."],
-    talk: "A2 for where to look, JFACC for where to jam, A3 for what to protect.",
-    tips: ["Blinding works on their next day's photo: blind them the day before they need it most, like the day before a landing.", "Three decoys in a row look like a real buildup."]}
+    turn: ["Give the cyber team its task: a Cyber Attack on the cell where you think enemy jets will end the day, or Cyber Protection on the aircraft you can least afford to lose.", "Each day, aim the satellite where A2 needs it: one photo of the cell you click and the ring around it, taken the moment you click, showing the enemy where they are right now.", "Place decoys on your own land to draw fire and confuse their A2."],
+    watch: ["A satellite photo still sees ground units in jungle, but it can't tell a decoy from the real thing. Only a unit next to a decoy can.", "A Cyber Attack only hits aircraft that end the day flying in that cell, not ones parked on a base."],
+    talk: "A2 for where enemy jets gather, A3 for which aircraft to protect, JFACC for the main effort.",
+    tips: ["Attack the cell where their fighters cover an island: they tend to end the day there.", "Protect the bomber or airlift on its riskiest day, like the day of a landing.", "Three decoys in a row look like a real buildup."]}
 };
 function seatUnits(seat, side) {
   return Object.keys(U).filter(function (k) { var d = U[k]; return d.seat === seat && (d.side === side || d.side === "both") && d.kind !== "decoy"; })
@@ -108,7 +108,7 @@ function refsFor(seat) { return Object.keys(REFS).filter(function (k) { return R
 
 function guideHtml(seat, side) {
   var g = GUIDE[seat], units = seatUnits(seat, side), team = (E.SEATS.filter(function (q) { return q.id === seat; })[0] || {}).team || [];
-  var TEAM = {mainEffort: "Main effort", approve: "Approving every use of supply", posture: "Base posture", repair: "Runway repair", buy: "Units, buildings and resupply (the A4/A7 buy list)", buyA2: "Your directorate's upgrades", buyA3: "Your directorate's upgrades and the surge sortie", buyMob: "Your directorate's upgrades", buyA6: "Your directorate's upgrades", cyber: "Cyber team task", sat: "Satellite photo", decoys: "Decoys"};
+  var TEAM = {mainEffort: "Main effort", approve: "Approving every use of supply and research points", posture: "Base posture", repair: "Runway repair", buy: "Units, buildings and resupply (the A4/A7 buy list)", buyA2: "Your directorate's upgrades", buyA3: "Your directorate's upgrades and the surge sortie", buyMob: "Your directorate's upgrades", buyA6: "Your directorate's upgrades", cyber: "Cyber team task", sat: "Satellite photo", decoys: "Decoys"};
   var h = '<article class="sguide"><header>' + (root.SFUI ? root.SFUI.img(root.SFUI.seatArt(seat), "gimg") : "") + '<div><p class="kick">' + esc(NAME[side]) + " seat guide</p><h3>" + esc(seatName(seat)) + "</h3><p>" + esc(seatLong(seat)) + "</p></div></header>";
   h += '<p class="job">' + esc(g.job) + "</p>";
   h += '<div class="gcols"><section><h4>You order</h4><ul>' + (units.length ? units.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") : "<li>No units of your own</li>") + team.map(function (t) { return "<li>" + esc(TEAM[t] || t) + "</li>"; }).join("") + "</ul></section>";
@@ -116,7 +116,7 @@ function guideHtml(seat, side) {
   h += '<div class="gcols"><section><h4>Watch for</h4><ul>' + g.watch.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></section>";
   h += "<section><h4>Talk to</h4><p>" + esc(g.talk) + "</p><h4>Tips</h4><ul>" + g.tips.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></section></div>";
   var up = seatUpgrades(seat);
-  if (up.length) h += '<section><h4>Your upgrades (you buy them)</h4><ul class="ups">' + up.map(function (q) { return "<li><b>" + esc(q.name) + "</b> <small>" + E.upgCost(side, Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k] === q; })[0]) + " supply</small> " + esc(q.text) + "</li>"; }).join("") + "</ul></section>";
+  if (up.length) h += '<section><h4>Your upgrades (you buy them)</h4><ul class="ups">' + up.map(function (q) { return "<li><b>" + esc(q.name) + "</b> <small>" + E.upgCost(side, Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k] === q; })[0]) + " RP</small> " + esc(q.text) + "</li>"; }).join("") + "</ul></section>";
   h += '<p class="gref">Reference: ' + refsFor(seat).map(function (k) { return esc(REFS[k].num) + " " + esc(REFS[k].title); }).join(", ") + ".</p>";
   return h + "</article>";
 }
@@ -204,7 +204,7 @@ function forceList(side) {
   }).join("");
 }
 var TRAITS = {
-  usa: ["Upgrades cost 2 less supply.", "Unique unit: the CCA drone wingman.", "Unique building: ACE strips, set up by airlift on your coast or a held island.", "Trait, mission command: if the JFACC hasn't committed when the clock runs out, your orders still go through."],
+  usa: ["Upgrades work the day you buy them (China's the next day).", "Unique unit: the CCA drone wingman.", "Unique building: ACE strips, set up by airlift on your coast or a held island.", "Trait, mission command: if the JFACC hasn't committed when the clock runs out, your orders still go through."],
   china: ["Units cost 1 less supply.", "Unique unit: the DF-26 missile battery (8 cells, every 2 days).", "Unique building: the underground hangar (aircraft inside can't be struck).", "Trait, integrated air defense: SAMs on your bases reach 1 cell farther."]
 };
 function nearest(side, id) {
@@ -228,11 +228,11 @@ function packetHtml(side) {
   h += '<section class="ppage"><h3>2. Intelligence report</h3><p class="note">Prepared for the ' + NAME[side] + " staff. Assessed from before the crisis: expect it to be out of date once the match starts.</p>" +
     "<h4>Enemy forces (" + NAME[them] + ")</h4><table class=\"gtable\"><tbody>" + forceList(them) + "</tbody></table>" +
     "<h4>Enemy strengths</h4><ul>" + TRAITS[them].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
-    "<h4>Enemy space</h4><p>Their recon satellite is overhead every day, as yours is. Each photo shows a 3 x 3 square as it is at that moment.</p>" +
+    "<h4>Enemy space</h4><p>Their recon satellite is overhead every day, as yours is. Each photo shows the cell they pick and the ring around it as it is at that moment, and their cyber team can attack the cell where your jets end the day.</p>" +
     "<h4>Questions for your A2</h4><ul><li>Which island will they go for first, and how fast can they get a garrison there?</li><li>Where will their SAMs and early warning jet be?</li><li>What is their most dangerous course of action against our nearest island?</li></ul></section>";
   h += '<section class="ppage"><h3>3. Your force laydown (' + NAME[side] + ")</h3><table class=\"gtable\"><tbody>" + forceList(side) + "</tbody></table>" +
     "<h4>What makes your side different</h4><ul>" + TRAITS[side].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
-    "<p>Both bombers start with 2 cruise missile salvos. Income each day: " + SC.income.main + " from the Main Base, " + SC.income.forward + " from each forward field with an open runway, and " + SC.income.island + " for each island held (Port Selang +2 more).</p></section>";
+    "<p>Both bombers start with 2 cruise missile salvos. Income each day: " + SC.income.main + " from the Main Base, " + SC.income.forward + " from each forward field with an open runway, and " + SC.income.island + " for each island held (Port Selang +2 more). Each side also gains " + (SC.research || 0) + " research points a day, which the directorates spend on upgrades (1 or 2 each).</p></section>";
   h += '<section class="ppage"><h3>4. Objectives and scoring</h3><p>The game decides the winner by points after ' + SC.turns + " days. Nothing anyone writes or says changes the score.</p><ul>" +
     "<li>+1 point each day for each island you hold (your garrison on it, none of theirs, and no enemy fighter next to it).</li><li>+5 points for each island you hold at the end.</li><li>Points for kills: half the unit's cost.</li><li>+2 points each day the enemy Main Base runway is cratered.</li>" +
     "<li>-5 points for a strike or missile in a marked civilian shipping lane; -2 points for one aimed into a city.</li></ul>" +

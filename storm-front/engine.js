@@ -121,14 +121,25 @@ function setCoa(st, side, k) {
 function garrisonCost(st, side) { return UNITS.garrison.cost; }
 
 var FOCUS_NOW = null; /* set only while a day resolves its sensors */
-/* China's units cost 1 less (2 at least); the USA's upgrades cost 2 less. */
+/* China's units cost 1 less (2 at least). Upgrades cost research points, not supply (Captain Russell, 14 Dec 2026:
+   1 or 2 each, and every side gains SC.research a day); the USA's are ready the day they are bought. */
 function unitCost(side, type) { var c = UNITS[type].cost; return side === "china" ? Math.max(2, c - 1) : c; }
-function upgCost(side, k) { var c = UPG[k].cost; return side === "usa" ? c - 2 : c; }
+function upgCost(side, k) { return UPG[k].cost; }
+function researchOf(st, side) { return (st.research && st.research[side]) || 0; }
 function has(st, side, k) { return !!(st.upgrades && st.upgrades[side] && st.upgrades[side].done[k]); }
 function active(st, k, side) {
   return (st.effects || []).filter(function (e) { return e.k === k && st.turn >= e.from && st.turn <= e.to && (side == null || !e.side || e.side === side); });
 }
 function inArea(a, x, y, n) { return !!a && x >= a[0] && x < a[0] + n && y >= a[1] && y < a[1] + n; }
+/* An area is a square block [left, top, size] (the typhoon, the intel windfall) or a hex patch [x, y, radius, "hex"]
+   (the satellite photo): every cell within that many steps of the centre. */
+function inZone(a, x, y, n) { if (!a) return false; return a[3] === "hex" ? dist(a[0], a[1], x, y) <= a[2] : inArea(a, x, y, a[2] || n || 4); }
+function zoneCells(a, n) {
+  var out = [], x, y; if (!a) return out;
+  if (a[3] === "hex") { for (y = a[1] - a[2]; y <= a[1] + a[2]; y++) for (x = a[0] - a[2] - 1; x <= a[0] + a[2] + 1; x++) if (inBoard(x, y) && dist(a[0], a[1], x, y) <= a[2]) out.push([x, y]); }
+  else { var k = a[2] || n || 4; for (y = a[1]; y < a[1] + k; y++) for (x = a[0]; x < a[0] + k; x++) if (inBoard(x, y)) out.push([x, y]); }
+  return out;
+}
 function closedToAir(st, x, y) { return active(st, "typhoon").some(function (e) { return inArea(e.area, x, y, 3); }); }
 
 /* Who holds an island for building and refuel purposes: the side with a garrison on it, if only one has. */
@@ -197,7 +208,7 @@ function newGame(opts) {
   var st = {
     v: 1, scenario: SC.id, turn: 1, turns: SC.turns, over: false, winner: null,
     seed: opts.seed != null ? String(opts.seed) : String(Date.now()),
-    supply: clone(SC.startSupply), vp: {usa: 0, china: 0}, coa: {usa: null, china: null},
+    supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), vp: {usa: 0, china: 0}, coa: {usa: null, china: null},
     roe: {homeStrikes: false}, shipping: [],
     bases: {}, islands: {}, units: [], known: {usa: {}, china: {}}, satNow: {}, satBlind: {},
     upgrades: {usa: {done: {}, doing: []}, china: {done: {}, doing: []}},
@@ -287,13 +298,12 @@ function satShot(st, side, c) {
   remember(st, side, visibility(st, side, area));
   return area;
 }
-/* The photo is a square centered on the cell A6 picked: 3 x 3, or 5 x 5 with the constellation upgrade.
-   Near the edge it slides inward so the whole square stays on the map. Returns [left, top, size]. */
+/* The photo is a hex patch centered on the cell A6 picked (Captain Russell, 14 Dec 2026: a radius on the hex grid):
+   that cell and the ring around it, 7 cells, or two rings, 19 cells, with the constellation upgrade.
+   Returns [x, y, radius, "hex"]; zoneCells lists its cells. */
 function satBox(st, side, c) {
   if (!c) return null;
-  var n = has(st, side, "constellation") ? 5 : 3, r = (n - 1) / 2;
-  var x = Math.max(0, Math.min(SC.w - n, c[0] - r)), y = Math.max(0, Math.min(SC.h - n, c[1] - r));
-  return [x, y, n];
+  return [c[0], c[1], has(st, side, "constellation") ? 2 : 1, "hex"];
 }
 function isAir(u) { return def(u).kind === "air"; }
 function airborne(u) { return u.alive && isAir(u) && !u.parked; }
@@ -347,7 +357,7 @@ function sees(s, u) {
 }
 function inSat(area, u) {
   if (!area || u.x == null) return false;
-  if (!inArea(area, u.x, u.y, area[2] || 4)) return false;
+  if (!inZone(area, u.x, u.y)) return false;
   return !(isAir(u) && !u.parked && (def(u).stealth || 0) > 0);
 }
 /* Returns {units: {id: true}, cells: {"x,y": true}} for one side. satArea is that side's photo today.
@@ -360,10 +370,7 @@ function visibility(st, side, satArea) {
     for (var x = s.x - s.see; x <= s.x + s.see; x++) for (var y = s.y - s.see; y <= s.y + s.see; y++)
       if (inBoard(x, y)) cells[key(x, y)] = true;
   });
-  (satArea ? [satArea] : []).concat(wind).forEach(function (a) {
-    var n = a[2] || 4;
-    for (var x = a[0]; x < a[0] + n; x++) for (var y = a[1]; y < a[1] + n; y++) if (inBoard(x, y)) cells[key(x, y)] = true;
-  });
+  (satArea ? [satArea] : []).concat(wind).forEach(function (a) { zoneCells(a, 4).forEach(function (c) { cells[key(c[0], c[1])] = true; }); });
   living(st, OTHER[side]).forEach(function (u) {
     if (u.x == null) return;
     if (inSat(satArea, u) || ss.some(function (s) { return sees(s, u); }) ||
@@ -433,7 +440,7 @@ function stepToward(x, y, tx, ty, n) {
 /* ---------- odds (shown before a cadet commits, and used to resolve) ---------- */
 /* kind: "aa" (air-to-air), "sam" (SAM at an aircraft), "strike" (an aircraft hits a ground target),
    "salvo" (a cruise missile or DF-26 hits its target), "intercept" (a SAM at a missile).
-   ctx: {mainEffort (the shooter's focus key), theirFocus (the target side's focus), jammed, from: [x,y] for a salvo's bomber, target: [x,y], wing: true with a CCA wingman,
+   ctx: {mainEffort (the shooter's focus key), theirFocus (the target side's focus), from: [x,y] for a salvo's bomber, target: [x,y], wing: true with a CCA wingman,
    missile: label for the DF-26}. */
 function odds(st, a, t, kind, ctx) {
   ctx = ctx || {};
@@ -450,7 +457,6 @@ function odds(st, a, t, kind, ctx) {
     add(kind === "salvo" ? (ctx.missile || "Cruise missile") : da.short + " strike", kind === "salvo" ? 4 : da.strike);
     if (kind === "strike" && has(st, a.side, "pods")) add("Targeting pods", 1);
     var tx = ctx.target ? ctx.target[0] : t.x, ty = ctx.target ? ctx.target[1] : t.y;
-    if (ctx.jammed && ctx.jammed === sectorOf(tx, ty)) add("Target sector jammed", -1);
     if (active(st, "gps").some(function (e) { return e.sector === sectorOf(tx, ty); })) add("GPS jamming", -1);
     if (t && t.parked) { var b = baseAt(st, t.x, t.y); if (b && b.posture === "dispersed") add("Dispersed base", -1); }
   }
@@ -468,7 +474,7 @@ function buyInfo(st, side, b) {
   var p = String(b && b.item || "").split(":"), kind = p[0], k = p[1];
   if (kind === "unit" && UNITS[k]) return {kind: kind, k: k, name: UNITS[k].name, cost: unitCost(side, k)};
   if (kind === "bld" && BLD[k]) return {kind: kind, k: k, name: BLD[k].name, cost: BLD[k].cost};
-  if (kind === "upg" && UPG[k]) return {kind: kind, k: k, name: UPG[k].name, cost: upgCost(side, k)};
+  if (kind === "upg" && UPG[k]) return {kind: kind, k: k, name: UPG[k].name, cost: upgCost(side, k), res: true};
   if (kind === "item" && ITEMS[k] && k !== "decoy") return {kind: kind, k: k, name: ITEMS[k].name, cost: ITEMS[k].cost};
   return null;
 }
@@ -505,13 +511,18 @@ function spendsOf(st, side, orders) {
   var rc = has(st, side, "rrr") ? 1 : 2;
   (orders.repair || []).forEach(function (bid) { var b = st.bases[bid]; if (b) out.push({key: spendKey("repair", bid), name: "Runway repair, " + b.name, cost: rc, seat: "A4/A7"}); });
   (orders.decoys || []).forEach(function (dc) { if (dc && dc.at) out.push({key: spendKey("decoy", dc), name: "Decoy " + sectorOf(dc.at[0], dc.at[1]), cost: ITEMS.decoy.cost, seat: "A6"}); });
-  allBuys(orders).forEach(function (q) { var i = buyInfo(st, side, q.b || {}); if (i && q.b.id) out.push({key: String(q.b.id), name: i.name, cost: i.cost, seat: q.seat, buy: true}); });
+  allBuys(orders).forEach(function (q) { var i = buyInfo(st, side, q.b || {}); if (i && q.b.id) out.push({key: String(q.b.id), name: i.name, cost: i.cost, seat: q.seat, buy: true, res: !!i.res}); });
   return out.filter(function (x) { return x.cost > APPROVE; });
+}
+/* Research points the JFACC has already approved for today (upgrades). */
+function approvedResearch(st, side, orders) {
+  var ok = (orders && orders.approve) || {};
+  return spendsOf(st, side, orders).reduce(function (n, x) { return n + (ok[x.key] && x.res ? x.cost : 0); }, 0);
 }
 /* Supply the JFACC has already approved for today, taken off the shown supply at once (Captain Russell, 13 Dec 2026). */
 function approvedSpend(st, side, orders) {
   var ok = (orders && orders.approve) || {};
-  return spendsOf(st, side, orders).reduce(function (n, x) { return n + (ok[x.key] ? x.cost : 0); }, 0);
+  return spendsOf(st, side, orders).reduce(function (n, x) { return n + (ok[x.key] && !x.res ? x.cost : 0); }, 0);
 }
 function doingOf(up) { var d = up && up.doing; return !d ? [] : Array.isArray(d) ? d : [d]; }
 /* Everything a side may buy, for the seat screens: [{item, group, seat, name, cost, approve}]. */
@@ -522,7 +533,7 @@ function catalog(st, side) {
   Object.keys(BLD).forEach(function (k) { if (BLD[k].where === "airlift" || (BLD[k].side && BLD[k].side !== side)) return; out.push({item: "bld:" + k, group: "Buildings", seat: "A4/A7"}); });
   Object.keys(UPG).forEach(function (k) { out.push({item: "upg:" + k, group: "Upgrades", seat: UPG[k].seat}); });
   ["resupply", "surge"].forEach(function (k) { out.push({item: "item:" + k, group: "One-time items", seat: itemSeat("item:" + k)}); });
-  return out.map(function (c) { var i = buyInfo(st, side, c); c.name = i.name; c.cost = i.cost; c.approve = i.cost > APPROVE; return c; });
+  return out.map(function (c) { var i = buyInfo(st, side, c); c.name = i.name; c.cost = i.cost; c.res = !!i.res; c.approve = i.cost > APPROVE; return c; });
 }
 /* Places a building may go, for the seat screens: [{place, name}]. */
 function placesFor(st, side, kind) {
@@ -550,11 +561,11 @@ function incomeFor(st, side) {
 }
 
 /* ---------- checking orders ---------- */
-/* orders = {units: {id: {to:[x,y], escort:id, loadout:"aa"|"strike", strike:{x,y,target}, salvo:{x,y,target,n},
-   fire:{x,y,target} (DF-26), mode:"active"|"silent", drop:true, ace:true}}, cyber:{mode:"jam"|"shield"|"blind", sector},
+/* orders = {units: {id: {to:[x,y], loadout:"aa"|"strike", strike:{x,y,target}, salvo:{x,y,target,n},
+   fire:{x,y,target} (DF-26), mode:"active"|"silent", drop:true, ace:true}}, cyber:{attack:[x,y], protect:unit id},
    sat:[x,y], mainEffort:sector, posture:{baseId:"ready"|"dispersed"}, repair:[baseId],
    buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true} (JFACC), decoys:[{at:[x,y], looks}] (A6)}
-   Returns {orders (only what is legal), errors: [text], spend: the supply it will cost}. */
+   Returns {orders (only what is legal), errors: [text], spend: the supply it will cost, research: the research points}. */
 function validate(st, side, orders) {
   orders = orders || {};
   var out = {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}, errors = [];
@@ -563,17 +574,12 @@ function validate(st, side, orders) {
     if (cost > APPROVE && !okd[key]) { errors.push(label + " (" + cost + " supply) needs the JFACC's approval."); return false; }
     if (cost > APPROVE) out.approve[key] = true; return true;
   };
-  var secs = sectors(), spend = 0, have = st.supply[side] || 0;
+  var spend = 0, have = st.supply[side] || 0, rspend = 0, rhave = researchOf(st, side);
   Object.keys(orders.units || {}).forEach(function (id) {
     var o = orders.units[id] || {}, u = unitById(st, id);
     if (!u || !u.alive || u.side !== side) { errors.push("No unit " + id + " to order."); return; }
     var d = def(u), c = {}, name = u.label;
-    if (o.escort) {
-      var ally = unitById(st, o.escort);
-      if (!ally || !ally.alive || ally.side !== side || !isAir(ally) || ally.id === u.id || !isAir(u)) errors.push(name + ": can't escort that.");
-      else c.escort = ally.id;
-    }
-    if (o.to && !c.escort) {
+    if (o.to) {
       var ok = moveCells(st, u, orders).some(function (p) { return p[0] === o.to[0] && p[1] === o.to[1]; });
       if (ok) c.to = [o.to[0], o.to[1]]; else errors.push(name + ": can't reach " + o.to + ".");
     }
@@ -588,7 +594,7 @@ function validate(st, side, orders) {
       var lo = c.loadout || u.loadout;
       if (!d.strike || !isAir(u)) errors.push(name + ": can't strike.");
       else if (d.multirole && lo !== "strike") errors.push(name + ": needs the strike loadout to strike.");
-      else if (!inBoard(o.strike.x, o.strike.y) || (!c.escort && dist(end[0], end[1], o.strike.x, o.strike.y) > 1)) errors.push(name + ": the target must be next to where it ends its move.");
+      else if (!inBoard(o.strike.x, o.strike.y) || dist(end[0], end[1], o.strike.x, o.strike.y) > 1) errors.push(name + ": the target must be next to where it ends its move.");
       else if (strikeOk(o.strike.x, o.strike.y)) c.strike = {x: o.strike.x, y: o.strike.y, target: o.strike.target || null};
     }
     if (o.salvo) {
@@ -621,11 +627,18 @@ function validate(st, side, orders) {
     }
     out.units[id] = c;
   });
-  if (orders.cyber) {
-    var cy = orders.cyber;
-    if (cy.mode === "jam" && secs.indexOf(cy.sector) >= 0) out.cyber = {mode: "jam", sector: cy.sector};
-    else if (cy.mode === "shield" || cy.mode === "blind") out.cyber = {mode: cy.mode};
-    else errors.push("Cyber team: pick jam (with a sector), shield or blind.");
+  /* Cyber (Captain Russell, 14 Dec 2026): one task a day, both with the Second cyber team upgrade.
+     Cyber Attack: one cell; every enemy aircraft that ends the day airborne there loses its instruments and crashes.
+     Cyber Protection: one of your aircraft can't be destroyed by enemy attacks today. */
+  if (orders.cyber && (orders.cyber.attack || orders.cyber.protect)) {
+    var cy = orders.cyber, c2 = {attack: null, protect: null};
+    if (!living(st, side).some(function (q) { return def(q).kind === "cyber"; })) errors.push("Cyber: your cyber team is gone.");
+    else {
+      if (cy.attack) { if (cy.attack.length === 2 && inBoard(cy.attack[0], cy.attack[1])) c2.attack = [cy.attack[0], cy.attack[1]]; else errors.push("Cyber Attack: pick a cell on the map."); }
+      if (cy.protect) { var pu = unitById(st, cy.protect); if (pu && pu.alive && pu.side === side && isAir(pu)) c2.protect = pu.id; else errors.push("Cyber Protection: pick one of your aircraft."); }
+      if (c2.attack && c2.protect && !has(st, side, "cybertool")) { errors.push("Cyber: one task a day (the Second cyber team upgrade allows both)."); c2.protect = null; }
+      if (c2.attack || c2.protect) out.cyber = c2;
+    }
   }
   var took = satUsed(st, side);
   if (took) out.sat = [took.at[0], took.at[1]];
@@ -684,14 +697,20 @@ function validate(st, side, orders) {
       if (!su || !su.alive || su.side !== side || !isAir(su) || su.rest === st.turn || surged[su.id]) { errors.push("Buy list: pick an aircraft that can fly today for the surge sortie."); return; }
       surged[su.id] = true; e.unit = su.id;
     }
-    if (info.cost > APPROVE && !approve[e.id]) { errors.push("Buy list: " + label + " (" + info.cost + ") needs the JFACC's approval" + (APPROVE ? ", over " + APPROVE + " supply" : "") + "."); return; }
-    if (spend + info.cost > have) { errors.push("Buy list: not enough supply for " + label + " (" + info.cost + "); " + Math.max(0, have - spend) + " left."); return; }
-    spend += info.cost; e.cost = info.cost;
+    if (info.cost > APPROVE && !approve[e.id]) { errors.push("Buy list: " + label + " (" + info.cost + (info.res ? " RP" : "") + ") needs the JFACC's approval" + (APPROVE ? ", over " + APPROVE + " supply" : "") + "."); return; }
+    if (info.res) {
+      if (rspend + info.cost > rhave) { errors.push("Buy list: not enough research points for " + label + " (" + info.cost + " RP); " + Math.max(0, rhave - rspend) + " left."); return; }
+      rspend += info.cost; e.res = true;
+    } else {
+      if (spend + info.cost > have) { errors.push("Buy list: not enough supply for " + label + " (" + info.cost + "); " + Math.max(0, have - spend) + " left."); return; }
+      spend += info.cost;
+    }
+    e.cost = info.cost;
     if (info.cost > APPROVE) out.approve[e.id] = true;
     out.buy.push(e);
   });
   if (spend > have) errors.push("Supply: these orders spend " + spend + " but you have " + have + ".");
-  return {orders: out, errors: errors, spend: spend};
+  return {orders: out, errors: errors, spend: spend, research: rspend};
 }
 
 /* ---------- resolving a day ---------- */
@@ -702,6 +721,7 @@ function rank(list, u) { var i = list.indexOf(def(u).role); return i < 0 ? 99 : 
 function resolve(prev, rawOrders) {
   if (prev.over) throw new Error("The game is over.");
   var st = clone(prev), rnd = rngFor(st.seed, st.turn), ev = [];
+  if (!st.research) st.research = {usa: 0, china: 0};
   var O = {}, errors = {};
   SIDES.forEach(function (s) { var v = validate(prev, s, (rawOrders || {})[s]); O[s] = v.orders; errors[s] = v.errors; });
   function log(e) { e.turn = st.turn; ev.push(e); }
@@ -715,7 +735,23 @@ function resolve(prev, rawOrders) {
     if (by) { var pts = Math.ceil(d.cost / 2); st.vp[by] += pts;
       log({k: "kill", side: by, at: [u.x, u.y], unit: u.id, text: SIDE_NAME[u.side] + " " + u.label + " destroyed" + (how ? " (" + how + ")" : "") + ". " + SIDE_NAME[by] + " +" + pts + " VP.", vp: pts}); }
   }
-  function hurt(u, n, by, how) { if (!u.alive || n <= 0) return; u.hp -= n; if (u.hp <= 0) kill(u, by, how); }
+  /* Cyber Protection: the protected aircraft (and, with Hardened networks, every aircraft of its side in its cell)
+     can't be destroyed by an enemy attack today; it stops at 1 hit point. */
+  var shield = {usa: null, china: null}, saved = {};
+  function guarded(u, by) {
+    var p = shield[u.side] && unitById(st, shield[u.side]);
+    if (!p || !by || by === u.side || !isAir(u)) return false;
+    return p.id === u.id || (has(st, u.side, "hardnet") && p.alive && p.x === u.x && p.y === u.y);
+  }
+  function hurt(u, n, by, how) {
+    if (!u.alive || n <= 0) return;
+    if (u.hp - n <= 0 && guarded(u, by)) {
+      u.hp = 1;
+      if (!saved[u.id]) { saved[u.id] = true; log({k: "cyber", side: u.side, at: [u.x, u.y], unit: u.id, text: SIDE_NAME[u.side] + " " + u.label + " survives (" + how + "): cyber protection kept it flying with 1 hit point."}); }
+      return;
+    }
+    u.hp -= n; if (u.hp <= 0) kill(u, by, how);
+  }
 
   /* The satellite photo is taken before anything moves (it is normally taken already, when A6 aimed it) */
   SIDES.forEach(function (s) { if (O[s].sat && !satUsed(st, s)) satShot(st, s, O[s].sat); });
@@ -724,10 +760,12 @@ function resolve(prev, rawOrders) {
   var surge = {};
   SIDES.forEach(function (s) {
     O[s].buy.forEach(function (b) {
-      st.supply[s] -= b.cost;
       var info = buyInfo(st, s, b);
-      log({k: "buy", side: s, quiet: true, text: SIDE_NAME[s] + " buys " + info.name + (b.at ? " (" + placeName(st, b.at) + ")" : "") + ": -" + b.cost + " supply."});
-      if (info.kind === "upg") st.upgrades[s].doing = doingOf(st.upgrades[s]).concat([{k: info.k, ready: st.turn + 1}]);
+      if (info.res) st.research[s] -= b.cost; else st.supply[s] -= b.cost;
+      log({k: "buy", side: s, quiet: true, text: SIDE_NAME[s] + " buys " + info.name + (b.at ? " (" + placeName(st, b.at) + ")" : "") + ": -" + b.cost + (info.res ? " research points." : " supply.")});
+      /* the USA's upgrades work the day they are bought (its side difference since 14 Dec 2026); China's the next day */
+      if (info.kind === "upg" && s === "usa") { st.upgrades[s].done[info.k] = true; log({k: "upgrade", side: s, text: SIDE_NAME[s] + " upgrade ready today: " + UPG[info.k].name + "."}); }
+      else if (info.kind === "upg") st.upgrades[s].doing = doingOf(st.upgrades[s]).concat([{k: info.k, ready: st.turn + 1}]);
       if (info.kind === "item" && info.k === "surge") surge[b.unit] = true;
     });
     O[s].decoys.forEach(function () { st.supply[s] -= ITEMS.decoy.cost; });
@@ -742,37 +780,15 @@ function resolve(prev, rawOrders) {
       if (o.loadout) u.loadout = o.loadout;
     });
   });
-  var jam = {usa: null, china: null}, blinded = {usa: false, china: false};
   SIDES.forEach(function (s) {
-    var cy = O[s].cyber, them = OTHER[s];
-    if (!cy || !living(st, s).some(function (u) { return def(u).kind === "cyber"; })) return;
-    var shielded = O[them].cyber && O[them].cyber.mode === "shield";
-    if (cy.mode === "jam") {
-      if (shielded) log({k: "cyber", side: s, text: SIDE_NAME[s] + " jamming of " + cy.sector + " was blocked by " + SIDE_NAME[them] + "'s shield."});
-      else if (has(st, them, "hardnet")) log({k: "cyber", side: s, text: SIDE_NAME[s] + " jamming of " + cy.sector + " had no effect: " + SIDE_NAME[them] + " has hardened networks."});
-      else { jam[them] = cy.sector; log({k: "cyber", side: s, sector: cy.sector, text: SIDE_NAME[s] + " jams sector " + cy.sector + ": " + SIDE_NAME[them] + " strikes there are at -1."}); }
-    }
-    if (cy.mode === "blind") {
-      var bp = has(st, s, "cybertool") ? 70 : 40;
-      if (shielded) log({k: "cyber", side: s, text: SIDE_NAME[s] + "'s try to blind the satellite was blocked by a shield."});
-      else { var r = roll(bp); if (r.hit) { st.satBlind = st.satBlind || {}; st.satBlind[them] = st.turn + 1; }
-        log({k: "cyber", side: s, pct: bp, roll: r.roll, hit: r.hit, text: SIDE_NAME[s] + " tries to blind " + SIDE_NAME[them] + "'s satellite (" + bp + "%): " + (r.hit ? "no photo for them tomorrow." : "failed.")}); }
-    }
+    var cy = O[s].cyber, p = cy && cy.protect && unitById(st, cy.protect);
+    if (p && p.alive) { shield[s] = p.id; log({k: "cyber", side: s, at: p.x != null ? [p.x, p.y] : null, unit: p.id, quiet: true, text: SIDE_NAME[s] + " cyber team protects " + p.label + " today."}); }
   });
 
   /* 2. Movement, all at once */
   var dest = {};
   SIDES.forEach(function (s) {
     Object.keys(O[s].units).forEach(function (id) { var o = O[s].units[id]; if (o.to) dest[id] = o.to; });
-  });
-  SIDES.forEach(function (s) {
-    Object.keys(O[s].units).forEach(function (id) {
-      var o = O[s].units[id]; if (!o.escort) return;
-      var u = unitById(st, id), ally = unitById(st, o.escort), t = dest[ally.id] || [ally.x, ally.y];
-      var to = stepToward(u.x, u.y, t[0], t[1], moveAllowance(st, u, O[s]));
-      if (isAir(u) && closedToAir(st, to[0], to[1])) to = [u.x, u.y];
-      dest[id] = to;
-    });
   });
   st.units.forEach(function (u) {
     var to = dest[u.id]; if (!to || !u.alive) return;
@@ -782,15 +798,13 @@ function resolve(prev, rawOrders) {
     if (isAir(u)) u.parked = !!fieldAt(st, u.side, u.x, u.y);
     log({k: "move", side: u.side, unit: u.id, from: from, at: [u.x, u.y], quiet: true, text: SIDE_NAME[u.side] + " " + u.label + " moves to " + sectorOf(u.x, u.y) + "."});
   });
-  /* CCA wingmen: a CCA that escorted a fighter and ended in its cell flies with it today */
-  var wing = {};
+  /* CCA wingmen: a CCA that ends its move in the same cell as one of its side's airborne fighters flies as that
+     fighter's wingman today (no escort order since 14 Dec 2026, Captain Russell) */
+  var wing = {}, byId = function (p, q) { return p.id < q.id ? -1 : 1; };
   SIDES.forEach(function (s) {
-    Object.keys(O[s].units).forEach(function (id) {
-      var o = O[s].units[id], c = unitById(st, id); if (!o.escort || !def(c).wingman) return;
-      var lead = unitById(st, o.escort);
-      if (lead && lead.alive && airborne(lead) && airborne(c) && def(lead).aa && lead.x === c.x && lead.y === c.y && !wing[lead.id]) {
-        wing[lead.id] = c.id; log({k: "info", side: s, at: [c.x, c.y], quiet: true, text: SIDE_NAME[s] + " " + c.label + " flies as " + lead.label + "'s wingman."});
-      }
+    living(st, s).filter(function (c) { return def(c).wingman && airborne(c); }).sort(byId).forEach(function (c) {
+      var lead = living(st, s).filter(function (l) { return l.id !== c.id && airborne(l) && def(l).aa && !def(l).wingman && l.x === c.x && l.y === c.y && !wing[l.id]; }).sort(byId)[0];
+      if (lead) { wing[lead.id] = c.id; log({k: "info", side: s, at: [c.x, c.y], quiet: true, text: SIDE_NAME[s] + " " + c.label + " flies as " + lead.label + "'s wingman."}); }
     });
   });
   function wingOf(u) { var w = wing[u.id] && unitById(st, wing[u.id]); return w && w.alive ? w : null; }
@@ -902,7 +916,7 @@ function resolve(prev, rawOrders) {
       for (var n = 0; n < (surge[a.id] ? 2 : 1); n++) {
         var t = pickGround(s, o.strike.x, o.strike.y, o.strike.target), b = baseAt(st, o.strike.x, o.strike.y);
         if (!t && !(b && b.side !== s)) { log({k: "info", side: s, at: [o.strike.x, o.strike.y], text: SIDE_NAME[s] + " " + a.label + " found nothing it could see to strike."}); return; }
-        var od = odds(st, a, t && t.u ? t.u : {x: o.strike.x, y: o.strike.y, type: "garrison"}, "strike", {mainEffort: ME[s], theirFocus: ME[OTHER[s]], jammed: jam[s], target: [o.strike.x, o.strike.y], wing: !!wingOf(a)});
+        var od = odds(st, a, t && t.u ? t.u : {x: o.strike.x, y: o.strike.y, type: "garrison"}, "strike", {mainEffort: ME[s], theirFocus: ME[OTHER[s]], target: [o.strike.x, o.strike.y], wing: !!wingOf(a)});
         var r = roll(od.pct);
         log({k: "strike", side: s, from: [a.x, a.y], at: [o.strike.x, o.strike.y], unit: a.id, target: t && t.u ? t.u.id : null, pct: od.pct, roll: r.roll, hit: r.hit,
           text: SIDE_NAME[s] + " " + a.label + " strikes " + (t ? thingName(t) : b.name + " runway") + " (" + od.pct + "%): " + (r.hit ? "hit." : "miss.")});
@@ -928,7 +942,7 @@ function resolve(prev, rawOrders) {
     }
     var t = pickGround(s, tx, ty, want), b = baseAt(st, tx, ty);
     if (!t && !(b && b.side !== s)) { log({k: "info", side: s, at: [tx, ty], text: "The missile found nothing it could see at " + sectorOf(tx, ty) + "."}); return; }
-    var so = odds(st, a, t && t.u ? t.u : {x: tx, y: ty, type: "garrison"}, "salvo", {mainEffort: ME[s], theirFocus: ME[OTHER[s]], jammed: jam[s], target: [tx, ty], from: [a.x, a.y], missile: how === "DF-26" ? "DF-26 missile" : null}), sr = roll(so.pct);
+    var so = odds(st, a, t && t.u ? t.u : {x: tx, y: ty, type: "garrison"}, "salvo", {mainEffort: ME[s], theirFocus: ME[OTHER[s]], target: [tx, ty], from: [a.x, a.y], missile: how === "DF-26" ? "DF-26 missile" : null}), sr = roll(so.pct);
     log({k: "salvo", side: s, at: [tx, ty], unit: a.id, target: t && t.u ? t.u.id : null, pct: so.pct, roll: sr.roll, hit: sr.hit,
       text: "Missile hits at " + (t ? thingName(t) : b.name + " runway") + " (" + so.pct + "%): " + (sr.hit ? "hit." : "miss.")});
     shipping(s, tx, ty);
@@ -1026,6 +1040,19 @@ function resolve(prev, rawOrders) {
     });
   });
 
+  /* 7b. Cyber Attack, at the end of the day: every enemy aircraft still airborne in the attacked cell loses its
+     instruments and crashes, unless cyber protection covers it. */
+  SIDES.forEach(function (s) {
+    var cy = O[s].cyber, at = cy && cy.attack; if (!at) return;
+    var them = OTHER[s], hit = living(st, them).filter(function (u) { return airborne(u) && u.x === at[0] && u.y === at[1]; }).sort(byId);
+    log({k: "cyber", side: s, at: [at[0], at[1]], quiet: !hit.length, text: SIDE_NAME[s] + " cyber attack at " + sectorOf(at[0], at[1]) + (hit.length ? ":" : ": no enemy aircraft ended the day there.")});
+    hit.forEach(function (u) {
+      if (guarded(u, s)) { log({k: "cyber", side: them, at: [u.x, u.y], unit: u.id, target: u.id, text: SIDE_NAME[them] + " " + u.label + " was hit by a cyber attack, but cyber protection kept its instruments working."}); return; }
+      log({k: "cyber", side: s, at: [u.x, u.y], target: u.id, text: SIDE_NAME[them] + " " + u.label + " loses its instruments and crashes."});
+      kill(u, s, "cyber attack");
+    });
+  });
+
   /* 8. Islands, points and income */
   SC.islands.forEach(function (isl) {
     var on = {};
@@ -1052,7 +1079,8 @@ function resolve(prev, rawOrders) {
     var inc = incomeFor(st, s);
     if (ME[s] === "logistics") { inc.total += 2; inc.parts.push("main effort logistics 2"); }
     st.supply[s] += inc.total;
-    log({k: "income", side: s, quiet: true, text: SIDE_NAME[s] + " income +" + inc.total + " supply (" + inc.parts.join(", ") + ")."});
+    st.research[s] += SC.research || 0;
+    log({k: "income", side: s, quiet: true, text: SIDE_NAME[s] + " income +" + inc.total + " supply (" + inc.parts.join(", ") + ") and +" + (SC.research || 0) + " research points."});
   });
 
   /* 9. Arrivals: bought units, buildings and decoys are ready for the next day */
@@ -1184,14 +1212,14 @@ function defectorText(st, side, seat) {
   Object.keys(o.units || {}).forEach(function (id) {
     var u = unitById(st, id), c = o.units[id]; if (!u || UNITS[u.type].seat !== seat) return;
     var b = [];
-    if (c.to) b.push("to " + sectorOf(c.to[0], c.to[1])); if (c.escort) b.push("escorting");
+    if (c.to) b.push("to " + sectorOf(c.to[0], c.to[1]));
     if (c.strike) b.push("strike at " + sectorOf(c.strike.x, c.strike.y)); if (c.salvo) b.push("salvo at " + sectorOf(c.salvo.x, c.salvo.y));
     if (c.fire) b.push("DF-26 at " + sectorOf(c.fire.x, c.fire.y)); if (c.drop) b.push("garrison drop"); if (c.ace) b.push("ACE strip"); if (c.mode) b.push(c.mode);
     if (b.length) bits.push(u.label + " " + b.join(", "));
   });
   allBuys(o).forEach(function (q) { if (itemSeat(q.b.item) !== seat) return; var i = buyInfo(st, them, q.b); if (i) bits.push("bought " + i.name); });
   if (seat === "A4/A7") { Object.keys(o.posture || {}).forEach(function (bid) { bits.push(st.bases[bid].name + " " + o.posture[bid]); }); }
-  if (seat === "A6") { if (o.cyber) bits.push("cyber " + o.cyber.mode + (o.cyber.sector ? " " + o.cyber.sector : "")); if (o.sat) bits.push("satellite photo at " + sectorOf(o.sat[0], o.sat[1]));
+  if (seat === "A6") { if (o.cyber && o.cyber.attack) bits.push("cyber attack at " + sectorOf(o.cyber.attack[0], o.cyber.attack[1])); if (o.cyber && o.cyber.protect) bits.push("cyber protection on one aircraft"); if (o.sat) bits.push("satellite photo at " + sectorOf(o.sat[0], o.sat[1]));
     if ((o.decoys || []).length) bits.push(o.decoys.length + " decoy" + (o.decoys.length > 1 ? "s" : "") + " placed"); }
   return "A defector from " + SIDE_NAME[them] + "'s " + name + " seat reports their day " + h.turn + " orders: " + (bits.length ? bits.join("; ") : "nothing ordered that day") + ".";
 }
@@ -1208,7 +1236,7 @@ function view(st, side) {
   var took = satUsed(st, side), vis = visibility(st, side, took ? took.area : null), them = OTHER[side];
   return {
     turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, side: side,
-    supply: st.supply[side], vp: clone(st.vp), roe: clone(st.roe), shipping: clone(st.shipping),
+    supply: st.supply[side], research: researchOf(st, side), researchInc: SC.research || 0, vp: clone(st.vp), roe: clone(st.roe), shipping: clone(st.shipping),
     satTurn: satTurn(st, side), sat: took ? clone(took) : null, income: incomeFor(st, side), coa: st.coa ? st.coa[side] || null : null,
     upgrades: clone(st.upgrades[side]),
     units: living(st, side).map(clone),
@@ -1259,7 +1287,7 @@ function seatTeam(seat) { for (var i = 0; i < SEATS.length; i++) if (SEATS[i].id
 function eventsFor(st, events, side) {
   return events.filter(function (e) {
     if (e.k === "inject") return !e.to || e.to === "both" || e.to === side;
-    if (e.k === "end" || e.k === "cyber") return true;
+    if (e.k === "end") return true;
     if (e.side === side) return true;
     if (e.target) { var t = unitById(st, e.target); if (t && t.side === side) return true; }
     if (e.k === "crater" && e.at) { var b = baseAt(st, e.at[0], e.at[1]); if (b && b.side === side) return true; }
@@ -1279,7 +1307,8 @@ function stateFromView(v) {
   return {turn: v.turn, turns: v.turns, over: v.over, roe: v.roe, shipping: v.shipping, bases: bases, islands: v.islands,
     units: v.units.concat(v.enemies.map(function (e) { var c = clone(e); c.alive = true; return c; })),
     upgrades: ups, buildings: clone(v.buildings || []), effects: clone(v.effects || []), injects: clone(v.injects || []),
-    supply: {usa: v.side === "usa" ? v.supply : 0, china: v.side === "china" ? v.supply : 0}, vp: v.vp, known: {usa: {}, china: {}},
+    supply: {usa: v.side === "usa" ? v.supply : 0, china: v.side === "china" ? v.supply : 0},
+    research: {usa: v.side === "usa" ? v.research || 0 : 0, china: v.side === "china" ? v.research || 0 : 0}, vp: v.vp, known: {usa: {}, china: {}},
     satNow: (function () { var n = {}; if (v.sat) n[v.side] = clone(v.sat); return n; })(), satBlind: (function () { var n = {}; if (v.satTurn === false) n[v.side] = v.turn; return n; })(), coa: (function () { var c = {usa: null, china: null}; c[v.side] = v.coa || null; return c; })()};
 }
 
@@ -1288,7 +1317,7 @@ var Engine = {
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, sectorOf: sectorOf, sectors: sectors, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  fuelCheck: fuelCheck, SEATS: SEATS, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, spendsOf: spendsOf, approvedSpend: approvedSpend, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
+  fuelCheck: fuelCheck, SEATS: SEATS, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,

@@ -889,11 +889,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .cell.satprev.shallow{background-color:rgba(125,211,252,.26)}
 .cell.fog.shallow::after{background:rgba(5,8,16,.38)}
 /* jam sector: picked on the map like the satellite photo (Captain Russell, 13 Dec 2026) */
-.cell.satprev.jamprev{box-shadow:inset 0 0 0 2px #c4b5fd,0 0 8px rgba(196,181,253,.5);background-color:rgba(167,139,250,.22)}
-.cell.jamsec{background-image:repeating-linear-gradient(135deg,rgba(167,139,250,.16) 0 4px,transparent 4px 10px)}
 /* jam sector: picked on the map like the satellite photo (Captain Russell, 13 Dec 2026) */
-.cell.satprev.jamprev{box-shadow:inset 0 0 0 2px #c4b5fd,0 0 8px rgba(196,181,253,.5);background-color:rgba(167,139,250,.22)}
-.cell.jamsec{background-image:repeating-linear-gradient(135deg,rgba(167,139,250,.16) 0 4px,transparent 4px 10px)}
 
 /* the tall selection box: a big picture on top, then the name and everything about it */
 @media (min-width:1000px){
@@ -927,7 +923,6 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .cell.reach{--ol:rgba(255,255,255,.75);--olw:1.5px}
 .cell.pickable{--ol:var(--d250-pick);--olw:2.5px}
 .cell.satprev{--ol:#7dd3fc;--olw:2.5px}
-.cell.satprev.jamprev{--ol:#c4b5fd}
 .cell.selto{--ol:var(--d250-pick);--olw:2.5px;background:rgba(241,190,72,.12)}
 .cell.selto::after{display:none}
 .cell.selcell{--ol:var(--d250-pick);--olw:3.5px;background:rgba(241,190,72,.2)}
@@ -955,3 +950,32 @@ details.acard[open] .ago{transform:rotate(90deg)}
   .layout.game{--c:max(30px,min(calc((100vh - var(--d250-bar-h,42px) - 64px - var(--bar) - 26px) / var(--mh)),calc((100vw - var(--pw) - var(--sw) - 60px) / 16.5)));
     grid-template-rows:var(--sup) calc(var(--mh) * var(--c) + 2px - var(--sup) - 10px) var(--bar)}
 }
+
+/* ---------- Wave 6 (Captain Russell, 14 Dec 2026) ----------
+   The selected unit stands out from everything else on the map: a solid gold chip, a white ring and a glow,
+   on a gold-filled hex. Research points sit under the supply. A Cyber Attack marks its cell with a violet
+   target, and a protected aircraft wears a violet ring. */
+.chip.picked,.chip.mine.picked,.chip.other.picked{background:var(--d250-pick)!important;color:#16161a!important;border-color:#fff!important;opacity:1!important;filter:none!important;
+  outline:0!important;box-shadow:0 0 0 2px #fff,0 0 14px 5px rgba(241,190,72,.95)!important;transform:scale(1.14);z-index:5}
+.chip.picked svg{fill:#16161a!important;stroke:#16161a}
+.cell.selcell{--ol:#fff;--olw:4px;background:rgba(241,190,72,.42)!important}
+.cell.selcell .hx{background:linear-gradient(var(--d250-pick),var(--d250-pick))}
+.ucard2.on{box-shadow:0 0 0 3px var(--d250-pick),0 0 14px 3px rgba(241,190,72,.6)}
+.rpt{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 12px;border-radius:12px;background:var(--d250-surface);border:1px solid var(--d250-line);border-left:6px solid #a78bfa}
+.rpt .flask{flex:0 0 auto;display:grid;place-items:center;width:30px;height:22px;border-radius:7px;font-style:normal;font-weight:900;font-size:11px;letter-spacing:.04em;color:#1b1b1d;background:#c4b5fd}
+.rpt b{font-size:20px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.rpt small{color:var(--d250-soft);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.rpt em{font-style:normal;text-transform:none;letter-spacing:0;color:#c4b5fd;margin-left:6px}
+.rpt.pend b{color:#c4b5fd}
+.rpt .rtop{display:flex;align-items:center;gap:6px}
+.rpt em{display:block;margin:0}
+.supply:has(.rpt+.sup) .rpt small{display:none}.supply:has(.rpt+.sup) .rpt{padding:2px 8px}.supply:has(.rpt+.sup) .rpt b{font-size:16px}
+.supply:has(.rpt+.sup) .sup .supl{display:none}
+.tile .tc.rp{background:rgba(76,29,149,.85);color:#ede9fe}
+.cell.cyatk{--ol:#a78bfa;--olw:3.5px;background:rgba(167,139,250,.28)!important}
+.cell.cyatk::after{content:"";position:absolute;inset:30% 28%;border:2px solid #c4b5fd;border-radius:50%;box-shadow:0 0 0 4px rgba(167,139,250,.25);z-index:2;pointer-events:none}
+.cell.satprev.cyprev{--ol:#c4b5fd;background-color:rgba(167,139,250,.3)}
+.chip.cypro{box-shadow:0 0 0 2px #a78bfa,0 0 8px 2px rgba(167,139,250,.7)}
+.cyrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+.cyrow .cyl{font-weight:800;font-size:13px;min-width:118px}
+.cyrow select{padding:6px 8px;border-radius:9px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:var(--d250-ink);max-width:100%}
