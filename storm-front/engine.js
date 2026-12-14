@@ -1050,13 +1050,19 @@ function resolve(prev, rawOrders) {
   SIDES.forEach(function (s) {
     var cy = O[s].cyber, at = cy && cy.attack; if (!at) return;
     var hit = st.units.filter(function (u) { return u.alive && airborne(u) && u.x === at[0] && u.y === at[1]; }).sort(byId);
-    log({k: "cyber", side: s, at: [at[0], at[1]], quiet: !hit.length, text: SIDE_NAME[s] + " cyber attack at " + sectorOf(at[0], at[1]) + (hit.length ? ":" : ": no aircraft ended the day there.")});
+    /* Both sides see the attack and everything it hit (Captain Russell, 14 Dec 2026): the cell is revealed in the
+       day's playback, with every aircraft that was in it, so both staffs can tell what was destroyed. */
+    var ev0 = ev.length;
+    log({k: "cyber", side: s, at: [at[0], at[1]], attack: true,
+      seen: hit.map(function (u) { return {id: u.id, side: u.side, type: shownType(st, OTHER[u.side], u), label: shownLabel(st, OTHER[u.side], u)}; }),
+      text: SIDE_NAME[s] + " cyber attack at " + sectorOf(at[0], at[1]) + (hit.length ? ":" : ": no aircraft ended the day there.")});
     hit.forEach(function (u) {
       var own = u.side === s;
       if (guarded(u, OTHER[u.side])) { log({k: "cyber", side: u.side, at: [u.x, u.y], unit: u.id, target: u.id, text: SIDE_NAME[u.side] + " " + u.label + " was hit by " + (own ? "its own side's" : "a") + " cyber attack, but cyber protection kept its instruments working."}); return; }
       log({k: "cyber", side: s, at: [u.x, u.y], target: u.id, text: SIDE_NAME[u.side] + " " + u.label + " loses its instruments and crashes" + (own ? " (its own side's cyber attack). No points." : ".")});
       if (own) { u.alive = false; u.hp = 0; } else kill(u, s, "cyber attack");
     });
+    for (var i = ev0; i < ev.length; i++) ev[i].both = true;
   });
 
   /* 8. Islands, points and income */
@@ -1293,7 +1299,7 @@ function seatTeam(seat) { for (var i = 0; i < SEATS.length; i++) if (SEATS[i].id
 function eventsFor(st, events, side) {
   return events.filter(function (e) {
     if (e.k === "inject") return !e.to || e.to === "both" || e.to === side;
-    if (e.k === "end") return true;
+    if (e.k === "end" || e.both) return true;
     if (e.side === side) return true;
     if (e.target) { var t = unitById(st, e.target); if (t && t.side === side) return true; }
     if (e.k === "crater" && e.at) { var b = baseAt(st, e.at[0], e.at[1]); if (b && b.side === side) return true; }

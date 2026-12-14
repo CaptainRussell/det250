@@ -463,6 +463,11 @@ html.bench .pf-who{display:none}
 .fxl .ringfx.usa{stroke:var(--usa)} .fxl .ringfx.china{stroke:var(--china)} .fxl .ringfx.go{stroke:var(--d250-go,#22c55e)}
 .fxl .ringfx.warn{stroke:var(--d250-gold,#f1be48);stroke-dasharray:4 4} .fxl .ringfx.sea{stroke:#7dd3fc}
 .fxl .fltxt{font:900 15px system-ui,sans-serif;fill:#fff;stroke:#0b1020;stroke-width:4px;paint-order:stroke;letter-spacing:.03em}
+/* Cyber Attack playback (Captain Russell, 14 Dec 2026): the attacked cell revealed to both sides in red */
+.fxl .cyrev path{fill:rgba(239,68,68,.28);stroke:#ef4444;stroke-width:2.5;filter:drop-shadow(0 0 6px rgba(239,68,68,.9))}
+.fxl .cyrev path.skull{fill:#fecaca;fill-rule:evenodd;stroke:#7f1d1d;stroke-width:1.2}
+.fxl .cyrev line{stroke:rgba(248,113,113,.85);stroke-width:2}
+.fxl .ringfx.cyber{stroke:#ef4444} .fxl .fltxt.cyber{fill:#fca5a5}
 .fxl .fltxt.usa{fill:#93c5fd} .fxl .fltxt.china{fill:#fdba74} .fxl .fltxt.gold{fill:var(--d250-gold,#f1be48)} .fxl .fltxt.go{fill:#86efac} .fxl .fltxt.loss{fill:#e5e7eb}
 .fxl .dice rect{fill:rgba(8,12,24,.88);stroke:#94a3b8;stroke-width:1.2}
 .fxl .dice text{fill:#e5e7eb;font:800 11.5px system-ui,sans-serif;font-variant-numeric:tabular-nums}
