@@ -982,3 +982,6 @@ details.acard[open] .ago{transform:rotate(90deg)}
 /* the picked Upgrades / Build / Main effort action lights its card and the bottom box together (Captain Russell, 14 Dec 2026) */
 .acard.on{box-shadow:0 0 0 3px var(--d250-pick),0 0 14px 3px rgba(241,190,72,.55)}
 .layout.game>.cb.apicked,.cb.apicked{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick),0 0 16px 2px rgba(241,190,72,.35)}
+/* the Buy list tab (Captain Russell, 14 Dec 2026): rows in columns across the bottom bar */
+.blist .buylist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:2px 18px}
+.blist > .sub{margin:8px 0 2px}

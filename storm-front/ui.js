@@ -530,7 +530,15 @@ function make(cfg) {
     if (here.length > 1) return showPicker(here, x, y, pt);
     selectUnit(here[0].id);
   }
-  function selectUnit(id) { closePicker(); only("unit"); ui.sel = id; ui.pick = null; ui.ground = null; redraw(); }
+  /* Picking your own satellite or cyber team opens its action, Satellite or Cyber, in the selection box
+     (Captain Russell, 14 Dec 2026), so the A6 uses it straight from the unit. */
+  function unitAction(id) {
+    var u = unit(id), sd = cfg.side(); if (!u || !sd || u.side !== sd || !O()) return null;
+    var k = U[u.type].kind === "space" ? "sat" : U[u.type].kind === "cyber" ? "cyber" : null;
+    return k && actionItems(sd).some(function (q) { return q.k === k; }) ? k : null;
+  }
+  function selectUnit(id) { closePicker(); var ak = unitAction(id); if (ak) { only("act"); ui.act = ak; ui.pick = null; ui.ground = null; return redraw(); }
+    only("unit"); ui.sel = id; ui.pick = null; ui.ground = null; redraw(); }
   var pickEl = null;
   function closePicker() { if (pickEl) { pickEl.remove(); pickEl = null; } }
   function showPicker(list, x, y, pt) {
@@ -712,9 +720,10 @@ function make(cfg) {
   }
   /* The middle of the command bar: Orders, Main effort (JFACC), Build, Units, and the day's log. */
   function cmdArea(sd, sel) {
-    var buyable = canBuyAny() || askable(), n = E.allBuys(O()).filter(function (q) { return canTeam(q.f); }).length;
+    var buyable = canBuyAny() || askable(), n = E.allBuys(O()).length,
+      listable = buyable || canTeam("approve") || n > 0;
     var tabsL = [].concat((cfg.team || []).indexOf("mainEffort") >= 0 ? [["focus", "Main effort" + (O().mainEffort ? "" : " •")]] : [],
-      buyable ? [["build", (canBuyAny() ? buildName() : "Request") + (n ? " (" + n + ")" : "")]] : [], [["units", "Units"]], els.log ? [["log", logName()]] : []);
+      buyable ? [["build", canBuyAny() ? buildName() : "Request"]] : [], listable ? [["buylist", "Buy list" + (n ? " (" + n + ")" : "")]] : [], [["units", "Units"]], els.log ? [["log", logName()]] : []);
     if (!ui.ctab) ui.ctab = buyable ? "build" : "units";
     var t = ui.ctab;
     if (!tabsL.some(function (q) { return q[0] === t; })) t = buyable ? "build" : "units";
@@ -723,6 +732,7 @@ function make(cfg) {
     if (t === "log") return h;
     h += '<div class="cbody">';
     if (t === "build") h += supplyCard(sd);
+    else if (t === "buylist") h += buyListCard(sd);
     else if (t === "focus") h += focusCard(sd);
     else h += unitList(sd);
     return h + "</div>";
@@ -924,9 +934,17 @@ function make(cfg) {
     var have = g.supply[sd] || 0, V = E.validate(g, sd, o), inc = v ? v.income : E.incomeFor(g, sd), up = g.upgrades ? g.upgrades[sd] : {done: {}, doing: []};
     var h = '<div class="build">';
     h += '<div class="bgrid">' + buildTiles(sd) + "</div>";
-    h += '<div class="bside">' + (ui.buy && ui.buy.item ? "" : '<p class="note">Pick a tile to read about it. Your supply and research points are at the top right.</p>');
+    h += '<div class="bside">' + (ui.buy && ui.buy.item ? "" : '<p class="note">Pick a tile to read about it. What you add goes on the Buy list tab.</p>');
+    var done = Object.keys(up.done || {}), doing = E.doingOf(up);
+    if (done.length || doing.length) h += '<p class="sub">Upgrades</p><p class="upgs">' + done.map(function (k) { return '<span class="tag go">' + esc(UPG[k].name) + "</span>"; }).join("") +
+      doing.map(function (q) { return '<span class="tag">' + esc(UPG[q.k].name) + ", day " + q.ready + "</span>"; }).join("") + "</p>";
+    return h + "</div></div>";
+  }
+  /* The buy list on its own tab (Captain Russell, 14 Dec 2026): every seat's buys, the JFACC's approvals and the requests. */
+  function buyListCard(sd) {
+    var g = st(), o = O(), canOk = canTeam("approve"), h = '<div class="blist">';
     var all = E.allBuys(o), whole = Object.keys(E.BUY_FIELD).filter(function (k) { return canTeam(E.BUY_FIELD[k]); }).length > 1;
-    if (all.length) h += '<p class="sub">Buy list</p><div class="buylist">' + all.map(function (q) {
+    if (all.length) h += '<div class="buylist">' + all.map(function (q) {
       var b = q.b, info = E.buyInfo(g, sd, b), need = info && info.cost > E.APPROVE, okd = (o.approve || {})[b.id];
       var where = b.at ? E.placeName(g, b.at) : b.unit && E.unitById(g, b.unit) ? E.unitById(g, b.unit).label : "";
       return '<div class="brow"><span><b>' + esc(info ? info.name : b.item) + "</b> <small>" + esc([whole || !canTeam(q.f) ? q.seat : "", where].filter(Boolean).join(", ")) + "</small></span><b>" + (info ? info.cost + (info.res ? " RP" : "") : "?") + "</b>" +
@@ -940,14 +958,14 @@ function make(cfg) {
       return '<div class="brow"><span><b>' + esc(info ? info.name : q.item) + "</b> <small>" + esc((q.seat ? q.seat + ", " : "") + q.who) + "</small></span>" +
         (mineQ ? '<button type="button" class="btn xs" data-act="reqbuy" data-id="' + esc(q.id) + '">Add</button><button type="button" class="lnk" data-act="reqdrop" data-id="' + esc(q.id) + '" aria-label="Dismiss">×</button>' : "<small>Waiting</small>") + "</div>";
     }).join("");
-    var done = Object.keys(up.done || {}), doing = E.doingOf(up);
-    if (done.length || doing.length) h += '<p class="sub">Upgrades</p><p class="upgs">' + done.map(function (k) { return '<span class="tag go">' + esc(UPG[k].name) + "</span>"; }).join("") +
-      doing.map(function (q) { return '<span class="tag">' + esc(UPG[q.k].name) + ", day " + q.ready + "</span>"; }).join("") + "</p>";
-    return h + "</div></div>";
+    if (!all.length && !reqs.length) h += '<p class="note">Nothing on the buy list yet. Pick a tile on the ' + (canBuyAny() ? buildName() : "Request") + ' tab to add one.</p>';
+    return h + "</div>";
   }
   function shownCatalog(sd) {
     var g = st(), up = g.upgrades ? g.upgrades[sd] : {done: {}}, ask = askable();
     var busy = {}; E.doingOf(up).forEach(function (q) { busy[q.k] = 1; });
+    /* an upgrade can be bought only once, so one already on any buy list drops off the tiles (Captain Russell, 14 Dec 2026) */
+    E.allBuys(O()).forEach(function (q) { if (String(q.b.item).indexOf("upg:") === 0) busy[q.b.item.slice(4)] = 1; });
     return E.catalog(g, sd).filter(function (c) {
       var k = c.item.slice(4);
       if (c.item.indexOf("upg:") === 0 && (up.done[k] || busy[k])) return false;
@@ -980,15 +998,15 @@ function make(cfg) {
     var h = '<section class="card ucard sel bdet"><div class="uhead">' + (art ? '<span class="uthumb">' + img(art, "", c.name) + "</span>" : '<span class="uthumb none">' + (kind === "unit" ? icon(k, sd) : "") + "</span>") +
       '<div class="uht"><b>' + esc(c.name) + "</b><small>" + c.cost + (c.res ? " research point" + (c.cost > 1 ? "s" : "") : " supply") + (c.approve ? " · JFACC approves" + (E.APPROVE ? " (over " + E.APPROVE + ")" : "") : "") + "</small><small>" +
       esc(kind === "unit" ? "Unit for the " + (SEAT_NAME[U[k].seat] || U[k].seat).split(" /")[0] + ", bought by the A4/A7" : kind === "upg" ? "Upgrade, " + SEAT_NAME[c.seat] : kind === "bld" ? "Building, bought by the A4/A7" : "One-time item, " + (SEAT_NAME[c.seat] || c.seat)) + "</small></div></div>";
-    var tx = kind === "bld" ? B[k].text : kind === "upg" ? UPG[k].text + (sd === "usa" ? " Works the day you buy it." : " Ready the day after you buy it.") : kind === "item" ? E.ITEMS[k].text : U[k] ? U[k].role + ". Arrives at the end of the day at the base you pick." : "";
+    var tx = kind === "bld" ? B[k].text : kind === "upg" ? UPG[k].text : kind === "item" ? E.ITEMS[k].text : U[k] ? U[k].role + "." : "";
     h += '<p class="bdtx">' + esc(tx) + "</p>";
     if (kind === "unit") h += stats(U[k]);
     if (kind === "unit") places = Object.keys(g.bases).filter(function (q) { return g.bases[q].side === sd; }).map(function (q) { return {place: q, name: g.bases[q].name}; });
-    if (kind === "bld") places = E.placesFor(g, sd, k);
+    if (kind === "bld") places = E.placesFor(g, sd, k).filter(function (q) { return !E.allBuys(O()).some(function (x) { return x.b.item === p.item && x.b.at === q.place; }); });
     var row = "";
     if (places.length) { if (!places.some(function (q) { return q.place === p.at; })) p.at = places[0].place;
       row += '<select data-act="bat" aria-label="Where">' + places.map(function (q) { return '<option value="' + q.place + '"' + (p.at === q.place ? " selected" : "") + ">" + esc(q.name) + "</option>"; }).join("") + "</select>"; }
-    else if (kind === "bld") row += '<small class="warn">No place for it yet' + (B[k].where === "island" ? ": hold an island first." : ".") + "</small>";
+    else if (kind === "bld") row += '<small class="warn">No place for it' + (B[k].where === "island" && !E.placesFor(g, sd, k).length ? " yet: hold an island first." : ": every place already has one or has one on the buy list.") + "</small>";
     if (p.item === "item:surge") {
       var air = g.units.filter(function (u) { return u.alive && u.side === sd && U[u.type].kind === "air" && u.rest !== g.turn; });
       if (!air.some(function (u) { return u.id === p.unit; })) p.unit = air.length ? air[0].id : "";
@@ -1073,7 +1091,7 @@ function make(cfg) {
   els.map.addEventListener("mouseleave", function () { satPreview(null); hideTip(); });
   function onClick(e) {
     var t = e.target.closest("[data-act],[data-sel]"); if (!t || t.tagName === "SELECT" || t.type === "checkbox" || t.disabled) return;
-    if (t.dataset.sel) { only("unit"); ui.sel = t.dataset.sel; ui.pick = null; ui.ground = null; return redraw(); }
+    if (t.dataset.sel) { if (unitAction(t.dataset.sel)) return selectUnit(t.dataset.sel); only("unit"); ui.sel = t.dataset.sel; ui.pick = null; ui.ground = null; return redraw(); }
     var act = t.dataset.act, val = t.dataset.val, u = ui.sel ? unit(ui.sel) : null;
     if (act === "ctab") {
       /* Picking the Upgrades / Build / Main effort action (its card or its tab) lights the card and the bottom box
@@ -1105,7 +1123,7 @@ function make(cfg) {
     if (act === "pick-strike" || act === "pick-salvo" || act === "pick-fire") { if (mine(u)) ui.pick = ui.pick === act.slice(5) ? null : act.slice(5); return redraw(); }
     if (act === "pick-decoy" && canTeam("decoys")) { ui.pick = ui.pick === "decoy" ? null : "decoy"; return redraw(); }
     if (act === "ddel" && canTeam("decoys")) { O().decoys.splice(+t.dataset.i, 1); changedTeam("decoys"); return redraw(); }
-    if (act === "addbuy" && ui.buy && canBuyItem(ui.buy.item)) { var bf = E.buyField(E.itemSeat(ui.buy.item)); O()[bf] = (O()[bf] || []).concat([buyEntry()]); ui.buy = {item: "", at: "", unit: ""}; changedTeam(bf); return redraw(); }
+    if (act === "addbuy" && ui.buy && canBuyItem(ui.buy.item)) { if (ui.buy.item.indexOf("upg:") === 0 && E.allBuys(O()).some(function (q) { return q.b.item === ui.buy.item; })) return redraw(); var bf = E.buyField(E.itemSeat(ui.buy.item)); O()[bf] = (O()[bf] || []).concat([buyEntry()]); ui.buy = {item: "", at: "", unit: ""}; changedTeam(bf); return redraw(); }
     if (act === "unbuy") { var uq = E.allBuys(O()).filter(function (q) { return q.b.id === t.dataset.id; })[0];
       if (uq && canTeam(uq.f)) { O()[uq.f] = O()[uq.f].filter(function (b) { return b.id !== t.dataset.id; }); changedTeam(uq.f); } return redraw(); }
     if (act === "approve" && canTeam("approve")) { var ap = O().approve = O().approve || {}; if (ap[t.dataset.id]) delete ap[t.dataset.id]; else ap[t.dataset.id] = true; changedTeam("approve"); return redraw(); }
@@ -1113,6 +1131,7 @@ function make(cfg) {
     if ((act === "reqbuy" || act === "reqdrop") && cfg.requestDone) {
       var q = (cfg.requests() || []).filter(function (r) { return r.id === t.dataset.id; })[0];
       if (!q || !canBuyItem(q.item)) return;
+      if (act === "reqbuy" && q.item.indexOf("upg:") === 0 && E.allBuys(O()).some(function (x) { return x.b.item === q.item; })) { cfg.requestDone(t.dataset.id); return redraw(); }
       if (act === "reqbuy") { var rf = E.buyField(E.itemSeat(q.item)), e2 = {id: newId(), item: q.item}; if (q.at) e2.at = q.at; if (q.unit) e2.unit = q.unit; O()[rf] = (O()[rf] || []).concat([e2]); changedTeam(rf); }
       cfg.requestDone(t.dataset.id); return redraw();
     }
