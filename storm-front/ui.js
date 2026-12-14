@@ -241,6 +241,25 @@ function logHtml(events, showMoves, empty) {
 function make(cfg) {
   var ui = {sel: cfg.picked || null, pick: null, hl: null};
   var els = cfg.els;
+  /* The map fits its box with no scroll bars (Captain Russell, 14 Dec 2026): on the desktop game screen the
+     layout fills the window under the toolbar, and the cell size --c is the largest that fits the map column. */
+  (function fitMap() {
+    var lay = els.map && els.map.closest(".layout.game"), col = lay && els.map.closest(".mapcol");
+    if (!lay || !col || !window.matchMedia) return;
+    var mq = window.matchMedia("(min-width:1000px)"), busy = false;
+    function fit() {
+      if (busy) return; busy = true;
+      if (!mq.matches) { lay.style.removeProperty("--lh"); lay.style.removeProperty("--c"); busy = false; return; }
+      var top = lay.getBoundingClientRect().top + (window.scrollY || 0);
+      lay.style.setProperty("--lh", Math.max(520, Math.floor(innerHeight - top - 10)) + "px");
+      var w = col.clientWidth - 2, h = col.clientHeight - 2;
+      if (w > 0 && h > 0) lay.style.setProperty("--c", Math.max(22, Math.floor(Math.min(w / E.mapW(), h / E.mapH()) * 10) / 10) + "px");
+      busy = false;
+    }
+    window.addEventListener("resize", fit);
+    if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(col);
+    requestAnimationFrame(fit); setTimeout(fit, 300);
+  })();
   function st() { return cfg.state(); }
   function unit(id) { return E.unitById(st(), id); }
   /* A unit as this screen may know it: an enemy comes from the side's view, so a decoy keeps looking like what it

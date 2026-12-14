@@ -1001,3 +1001,10 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .cyatknote{display:flex;flex-direction:column;gap:4px;margin:6px 0 8px;padding:9px 11px;border-radius:10px;border:1px solid #a78bfa;background:rgba(167,139,250,.14);font-size:12.5px;line-height:1.4}
 .cyatknote b{color:#c4b5fd} .cyatknote .warn{color:#fde68a;font-weight:700}
 .cellpick .cyatknote{margin:6px 8px}
+/* The map fits its box, no scroll bars (Captain Russell, 14 Dec 2026): the layout fills the window under the
+   toolbar (--lh, set by fitMap in ui.js), the map row takes what is left, and ui.js sets --c to fit it. */
+@media (min-width:1000px){
+  .layout.game{height:var(--lh,calc(100vh - 120px));grid-template-rows:var(--sup) minmax(0,1fr) var(--bar)}
+  .layout.game>.mapcol{overflow:hidden;align-items:flex-start;min-width:0}
+  .layout.game .mapscroll{overflow:hidden;max-width:100%;max-height:100%}
+}
