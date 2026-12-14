@@ -145,10 +145,6 @@ $("log").addEventListener("click", function (e) { var li = e.target.closest("li[
 $("legend").innerHTML = SFUI.legendHtml();
 /* The guided turn starts on turn 2: both sides held on turn 1, so the first income (sides start with 10 supply) is in. */
 function tourGame() { var g = E.resolve(E.newGame({seed: 2026}), {usa: blank(), china: blank()}).state;
-  /* On the hex grid an island is 5 steps from a Main Base, past an airlifter's move of 4, so the guided turn
-     starts the airlifter at the forward field next to its island (3 steps) to show a landing in one day. */
-  var lift = TSIDE === "china" ? "y20" : "c17", fld = E.SCENARIO.bases.filter(function (b) { return b.id === (TSIDE === "china" ? "cn-north" : "usa-south"); })[0];
-  g.units.forEach(function (u) { if (u.side === (TSIDE === "china" ? "china" : "usa") && u.type === lift && fld) { u.x = fld.x; u.y = fld.y; } });
   return {game: g, tourStart: g.turn, side: TSIDE, seat: "all", botSeed: 7, botStyle: "balanced", orders: blank(), events: [], showMoves: false, tour: true}; }
 if (TOUR && (!S || EMBED)) { S = tourGame(); save(); } /* the lobby sandbox starts fresh every time it opens */
 render();

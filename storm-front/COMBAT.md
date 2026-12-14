@@ -13,6 +13,7 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
   - China's coast bulges out south of its Main Base (toward Port Selang); the USA's juts out at its north and centre.
 - **The map is a hex grid** (Captain Russell, 13 Dec 2026: on squares a diagonal step went as far as a straight one, so diagonal moves were too strong). Pointy-top hexes; odd rows sit half a cell to the right.
 - **Distance** is the number of hex steps between two cells. Every cell has 6 neighbours, all 1 step away, so a unit's move and fuel range reach about the same distance in every direction.
+- **Hex tuning** (13 Dec 2026): on hexes the far sides of an island are 1 step farther than on squares, so the C-17 and Y-20 move 5 (an island is 5 steps from each Main Base) and fighter fuel range went up by 1. With that, computer-run matches came out USA 54%, China 43% (see BALANCE.md).
 - **Areas** (sectors, the satellite square, the jam sector, weather) are still blocks of rows and columns, so on the hex map they are slightly slanted.
 - **Sectors** are 4 x 4 blocks:
   - Columns are A to D, west to east.
@@ -143,7 +144,7 @@ Both sides' orders resolve together, in this order:
      - Each airborne aircraft must end within its fuel range of a friendly field: a base, an island airstrip or ACE strip on an island its garrison holds, a coast ACE strip, or (with Forward refueling points) any island it holds.
      - If it doesn't, a friendly tanker within 2 cells must refuel it. Each tanker refuels 2 aircraft a turn (4 with the tanker boom upgrade, 1 fewer in a fuel shortage).
      - If neither happens, the aircraft is lost. A fuel loss gives no points to the other side.
-     - Fuel range (`reach` in `data.js`) is 4 for the F-22, F-35A and J-35A, and 5 for the J-20. It is 6 for the H-6K, airlift and early warning, 8 for the B-2 and tankers, and 10 for drones.
+     - Fuel range (`reach` in `data.js`) is 5 for the F-22, F-35A, J-35A and CCA, and 6 for the J-20 (each 1 more since the hex grid, 13 Dec 2026, so fighters still reach Port Selang). It is 6 for the H-6K, airlift and early warning, 8 for the B-2 and tankers, and 10 for drones.
    - **Landing and reloading:** an aircraft that ends on its own field parks there. A bomber parked on a base reloads salvos from the base's spare stock (munitions storage adds 1 every 2 turns; Deep magazines refill it on any field; an airstrip on Tavu Atoll adds 1 a turn). A maintenance hangar repairs 1 hit point a turn on parked aircraft.
    - **Garrisons:**
      - An airlift ordered to land a garrison on an island lands one there for 2 supply, unless enemy troops are already there.

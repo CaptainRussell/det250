@@ -23,14 +23,14 @@
 var UNITS = {
   /* ---- A3 Combat Ops: air superiority ---- */
   f22:  {name:"F-22 Raptor", short:"F-22", side:"usa", role:"Air superiority", seat:"A3", cost:7, hp:2, kind:"air",
-         move:4, reach:4, see:2, seeStealth:1, stealth:2, aa:5, aaRange:1, evade:2, strike:1, dmg:1},
+         move:4, reach:5, see:2, seeStealth:1, stealth:2, aa:5, aaRange:1, evade:2, strike:1, dmg:1},
   j20:  {name:"J-20 Mighty Dragon", short:"J-20", side:"china", role:"Air superiority", seat:"A3", cost:6, hp:2, kind:"air",
-         move:5, reach:5, see:2, seeStealth:1, stealth:1, aa:4, aaRange:2, evade:1, strike:2, dmg:1},
+         move:5, reach:6, see:2, seeStealth:1, stealth:1, aa:4, aaRange:2, evade:1, strike:2, dmg:1},
   /* ---- A3: stealth multirole ---- */
   f35:  {name:"F-35A Lightning II", short:"F-35A", side:"usa", role:"Stealth multirole", seat:"A3", cost:6, hp:2, kind:"air",
-         move:4, reach:4, see:2, seeStealth:2, stealth:1, aa:4, aaRange:1, evade:1, strike:4, dmg:1, multirole:true},
+         move:4, reach:5, see:2, seeStealth:2, stealth:1, aa:4, aaRange:1, evade:1, strike:4, dmg:1, multirole:true},
   j35:  {name:"J-35A", short:"J-35A", side:"china", role:"Stealth multirole", seat:"A3", cost:5, hp:2, kind:"air",
-         move:4, reach:4, see:1, seeStealth:1, stealth:1, aa:3, aaRange:1, evade:1, strike:4, dmg:1, multirole:true},
+         move:4, reach:5, see:1, seeStealth:1, stealth:1, aa:3, aaRange:1, evade:1, strike:4, dmg:1, multirole:true},
   /* ---- A3: bombers ---- */
   b2:   {name:"B-2 Spirit", short:"B-2", side:"usa", role:"Bomber", seat:"A3", cost:9, hp:3, kind:"air",
          move:3, reach:8, see:1, seeStealth:1, stealth:1, aa:0, evade:0, strike:3, dmg:2, salvos:2, salvoRange:4, salvoStealth:true},
@@ -42,9 +42,9 @@ var UNITS = {
   yy20: {name:"YY-20A", short:"YY-20", side:"china", role:"Tanker", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
          move:3, reach:8, see:1, seeStealth:1, stealth:0, evade:0, refuel:2},
   c17:  {name:"C-17 Globemaster III", short:"C-17", side:"usa", role:"Airlift", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
-         move:4, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:1},
+         move:5, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:1},
   y20:  {name:"Y-20 Kunpeng", short:"Y-20", side:"china", role:"Airlift", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
-         move:4, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:1},
+         move:5, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:1},
   /* ---- A2 ISR ---- */
   e3:   {name:"E-3G Sentry", short:"E-3G", side:"usa", role:"Early warning", seat:"A2", cost:5, hp:2, kind:"air",
          move:3, reach:6, see:3, seeStealth:2, stealth:0, evade:0},
@@ -70,7 +70,7 @@ var UNITS = {
   /* ---- side-only units (week 3) ---- */
   /* Flies with a fighter (Escort it and end in its cell): +1 to the fighter's odds, and it takes the first hit meant for it. */
   cca:  {name:"CCA wingman", short:"CCA", side:"usa", role:"Drone wingman", seat:"A3", cost:3, hp:1, kind:"air", wingman:true,
-         move:4, reach:4, see:1, seeStealth:1, stealth:1, aa:2, aaRange:1, evade:0},
+         move:4, reach:5, see:1, seeStealth:1, stealth:1, aa:2, aaRange:1, evade:0},
   /* Stands on a Chinese base and fires at a base, a parked aircraft or a building up to 8 cells away, once every 2 turns. */
   df26: {name:"DF-26 battery", short:"DF-26", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground",
          move:0, see:1, seeStealth:1, stealth:0, evade:0, missile:{range:8, every:2, dmg:2}},

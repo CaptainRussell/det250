@@ -84,7 +84,7 @@ var COAS = {
   usa: [
     {k: "air", name: "Air Dominance First", art: "f22", grant: ["f22"],
       tactic: "Win the air first. An extra F-22, your best dogfighter and the hardest jet to see, gives you a second Raptor to hunt Chinese fighters and keep the sky over the islands clear.",
-      effect: "One extra F-22 Raptor.", risk: "The F-22 only flies 4 cells from a base before it needs a tanker, and it can't take an island by itself."},
+      effect: "One extra F-22 Raptor.", risk: "The F-22 only flies 5 cells from a base before it needs a tanker, and it can't take an island by itself."},
     {k: "seize", name: "Island Hop", art: "c17", grant: ["c17"],
       tactic: "Grab the islands early. An extra C-17 means two garrisons can land on the same day, and every island you hold earns supply and gives your jets a place to land.",
       effect: "One extra C-17 Globemaster III.", risk: "The C-17 has no weapons. If the sky isn't clear, it needs fighters with it or it can be shot down on the way in."},
