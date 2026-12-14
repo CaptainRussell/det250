@@ -279,8 +279,8 @@ function make(cfg) {
   function meNow() { var sd = cfg.side(); return sd === "china" && E.active(st(), "comms", "china").length ? null : O().mainEffort; }
   function changedTeam(f) { var p = {team: {}}; p.team[f] = O()[f]; cfg.changed(p); }
   /* Cyber (Captain Russell, 14 Dec 2026): attack one cell or protect one aircraft; both with the Second cyber team. */
-  /* Your aircraft in a cell, for Cyber Protection picked on the map: a click picks the first, the next click on
-     the same cell the next one (Captain Russell, 14 Dec 2026: pick a cell, the dropdown stays as a fallback). */
+  /* Your aircraft in a cell, for Cyber Protection picked on the map: one aircraft is protected at once, several
+     open the pick list with Protect buttons (Captain Russell, 14 Dec 2026; no dropdown). */
   function cyProAt(x, y) {
     var sd = cfg.side(); if (!sd) return [];
     return st().units.filter(function (u) { return u.alive && u.side === sd && E.isAir(u) && u.x === x && u.y === y; }).map(function (u) { return u.id; });
@@ -540,8 +540,11 @@ function make(cfg) {
         O().sat = [x, y]; if (cfg.satShot) cfg.satShot(sd, [x, y]); else E.satShot(g, sd, [x, y]);
         changedTeam("sat"); return redraw(); }
       if (ui.pick === "cyatk") { setCyber("attack", [x, y]); ui.pick = null; return redraw(); }
-      if (ui.pick === "cypro") { var pa = cyProAt(x, y); if (pa.length) { var cur = (O().cyber || {}).protect, ix = pa.indexOf(cur);
-          setCyber("protect", pa[(ix + 1) % pa.length]); } ui.pick = null; return redraw(); }
+      /* One aircraft protects at once; several open the pick list with Protect buttons (Captain Russell, 14 Dec 2026). */
+      if (ui.pick === "cypro") { var pa = cyProAt(x, y); ui.pick = null;
+        if (pa.length === 1) setCyber("protect", pa[0]);
+        else if (pa.length > 1) { redraw(); return showPicker(pa.map(unit), x, y, pt, "protect"); }
+        return redraw(); }
       if (ui.pick === "decoy") {
         if (E.friendlyLand(g, sd, x, y)) { O().decoys = (O().decoys || []).concat([{at: [x, y], looks: E.DECOY_LOOKS[sd][0]}]); changedTeam("decoys"); }
         ui.pick = null; return redraw();
@@ -571,7 +574,7 @@ function make(cfg) {
     only("unit"); ui.sel = id; ui.pick = null; ui.ground = null; redraw(); }
   var pickEl = null;
   function closePicker() { if (pickEl) { pickEl.remove(); pickEl = null; } }
-  function showPicker(list, x, y, pt) {
+  function showPicker(list, x, y, pt, mode) {
     closePicker(); hideTip();
     var sd = cfg.side();
     pickEl = document.createElement("div"); pickEl.className = "cellpick"; pickEl.setAttribute("role", "dialog"); pickEl.setAttribute("aria-label", "Units in " + sec([x, y]));
@@ -580,8 +583,8 @@ function make(cfg) {
       var state = !own ? (sd ? "Enemy" : NAME[u.side]) : !mine(u) ? (d.seat ? SEAT_NAME[d.seat] || d.seat : "") : o && Object.keys(o).length ? "Has orders" : "No orders yet";
       return '<button type="button" class="cp-row ' + u.side + (ui.sel === u.id ? " on" : "") + '" data-cp="' + u.id + '">' + thumb(looks, u.side) +
         '<span class="cp-t"><b>' + esc((own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short)) + " <small>" + esc(d.name) + "</small></b><small class=\"cp-s" + (own && mine(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked ? " · on the ramp" : "")) + "</small></span>" +
-        '<span class="btn xs go">Select</span></button>';
-    }).join("") + '<button type="button" class="lnk cp-ground" data-cp="ground">Read the ground instead</button>';
+        '<span class="btn xs go">' + (mode === "protect" ? "Protect" : "Select") + "</span></button>";
+    }).join("") + (mode === "protect" ? "" : '<button type="button" class="lnk cp-ground" data-cp="ground">Read the ground instead</button>');
     document.body.appendChild(pickEl);
     var r = pickEl.getBoundingClientRect(), px = pt ? pt[0] : innerWidth / 2, py = pt ? pt[1] : innerHeight / 2;
     pickEl.style.left = Math.max(8, Math.min(px + 12, innerWidth - r.width - 8)) + "px";
@@ -591,6 +594,7 @@ function make(cfg) {
       var v = b.dataset.cp;
       if (v === "close") return closePicker();
       if (v === "ground") { closePicker(); only("ground"); ui.ground = [x, y]; return redraw(); }
+      if (mode === "protect") { closePicker(); setCyber("protect", v); return redraw(); }
       selectUnit(v);
     });
     var first = pickEl.querySelector(".cp-row"); if (first) first.focus({preventScroll: true});
@@ -895,7 +899,7 @@ function make(cfg) {
       }).join("") + "</div>" + (cok && waiting.length ? '<button type="button" class="btn go okgo" data-act="okconfirm"' + (npend ? "" : " disabled") + ">Confirm" + (npend ? " " + npend + (npend > 1 ? " decisions" : " decision") : "") + "</button>" : "")});
     if (has("cyber")) { var cy = o.cyber || {}, cyType = sd === "usa" ? "cmt" : "csf", cc = canTeam("cyber"), two = E.has(g, sd, "cybertool");
       var cyTeam = g.units.some(function (u) { return u.alive && u.side === sd && U[u.type].kind === "cyber"; });
-      var pu = cy.protect ? unit(cy.protect) : null, air = g.units.filter(function (u) { return u.alive && u.side === sd && E.isAir(u); });
+      var pu = cy.protect ? unit(cy.protect) : null;
       var stat = [cy.attack ? "Attacking " + sec(cy.attack) : "", pu ? "Protecting " + pu.label : ""].filter(Boolean).join(", ");
       out.push({k: "cyber", art: img(unitArt(cyType, sd), "", ""), title: "Cyber", done: !!(cy.attack || cy.protect), urgent: cyTeam && cc && !lk && !cy.attack && !cy.protect, status: !cyTeam ? "Your cyber team is gone" : stat || "No cyber task today",
         text: (two ? "Both tasks each day (Second cyber team)." : "One task a day.") + " Cyber Attack: pick one cell; every aircraft that ends the day flying there, yours too, loses its instruments and crashes. Cyber Protection: pick one of your aircraft; enemy attacks can't destroy it today (it stops at 1 hit point)" + (E.has(g, sd, "hardnet") ? ", and Hardened networks cover every one of your aircraft that ends the day in its cell" : "") + ".",
@@ -905,8 +909,6 @@ function make(cfg) {
           '<div class="cyrow"><span class="cyl">Cyber Protection</span>' +
           '<button type="button" class="btn sm' + (ui.pick === "cypro" ? " on" : pu ? " set" : "") + '" data-act="pick-cypro"' + (cc ? "" : " disabled") + ">" + (ui.pick === "cypro" ? "Click a cell with your aircraft" : pu ? "Protecting " + esc(pu.label) + ": pick again" : "Pick a cell on the map") + "</button>" +
           (pu && cc ? '<button type="button" class="lnk" data-act="cyclear" data-val="protect">Cancel</button>' : "") + "</div>" +
-          '<div class="cyrow"><span class="cyl"><small>or choose</small></span><select data-act="cypro" aria-label="Aircraft to protect"' + (cc ? "" : " disabled") + '><option value="">No aircraft</option>' + air.map(function (u) {
-            return '<option value="' + u.id + '"' + (cy.protect === u.id ? " selected" : "") + ">" + esc(u.label + " (" + U[u.type].name + ")") + "</option>"; }).join("") + "</select></div>" +
           (!two ? '<p class="note">Picking one task clears the other.</p>' : "")}); }
     if (has("sat")) { var satType = sd === "usa" ? "kh11" : "yaogan", took = E.satUsed(g, sd), over = !!took || E.satTurn(g, sd);
       out.push({k: "sat", art: img(unitArt(satType, sd), "", ""), title: "Satellite", done: !over || !!took, todo: over && !took && !lk, urgent: over && !took && !lk && canTeam("sat"),
@@ -970,8 +972,10 @@ function make(cfg) {
     /* The rest pick into the selection box, where their options live (Captain Russell, 13 Dec 2026). A screen
        without a selection box (the White Cell console) keeps the options on the card. */
     actionItems(sd).forEach(function (q) {
-      cards.push(els.sel ? acard({art: q.art, title: q.title, status: q.status, done: q.done, todo: q.todo, urgent: q.urgent, act: "apick", val: q.k, on: ui.act === q.k})
-        : acard({art: q.art, title: q.title, status: q.status, done: q.done, todo: q.todo, urgent: q.urgent, body: q.body}));
+      /* Cyber and Satellite cards show no line under the title; the gold glow says when they wait (Captain Russell, 14 Dec 2026). */
+      var qs = q.k === "cyber" || q.k === "sat" ? "" : q.status;
+      cards.push(els.sel ? acard({art: q.art, title: q.title, status: qs, done: q.done, todo: q.todo, urgent: q.urgent, act: "apick", val: q.k, on: ui.act === q.k})
+        : acard({art: q.art, title: q.title, status: qs, done: q.done, todo: q.todo, urgent: q.urgent, body: q.body}));
     });
     if (cards.length) h += '<div class="acards">' + cards.join("") + "</div>";
     return h + "</section>";

@@ -245,6 +245,8 @@ function play(map, events, opts) {
   var list = events.filter(function (e) {
     if (e.k === "move") return e.from && e.at && !same(e.from, e.at);
     if (e.k === "income" || e.k === "buy") return false;
+    /* The satellite photo was taken during the day, when A6 clicked, so the playback skips it (Captain Russell, 14 Dec 2026). */
+    if (e.k === "sat") return false;
     if (e.k === "build" && e.quiet) return false;
     return true;
   });
