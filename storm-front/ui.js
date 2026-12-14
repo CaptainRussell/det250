@@ -970,8 +970,10 @@ function make(cfg) {
     /* The rest pick into the selection box, where their options live (Captain Russell, 13 Dec 2026). A screen
        without a selection box (the White Cell console) keeps the options on the card. */
     actionItems(sd).forEach(function (q) {
-      cards.push(els.sel ? acard({art: q.art, title: q.title, status: q.status, done: q.done, todo: q.todo, urgent: q.urgent, act: "apick", val: q.k, on: ui.act === q.k})
-        : acard({art: q.art, title: q.title, status: q.status, done: q.done, todo: q.todo, urgent: q.urgent, body: q.body}));
+      /* Cyber and Satellite cards show no line under the title; the gold glow says when they wait (Captain Russell, 14 Dec 2026). */
+      var qs = q.k === "cyber" || q.k === "sat" ? "" : q.status;
+      cards.push(els.sel ? acard({art: q.art, title: q.title, status: qs, done: q.done, todo: q.todo, urgent: q.urgent, act: "apick", val: q.k, on: ui.act === q.k})
+        : acard({art: q.art, title: q.title, status: qs, done: q.done, todo: q.todo, urgent: q.urgent, body: q.body}));
     });
     if (cards.length) h += '<div class="acards">' + cards.join("") + "</div>";
     return h + "</section>";
