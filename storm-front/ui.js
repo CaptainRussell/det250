@@ -494,6 +494,8 @@ function make(cfg) {
     if (k !== "act") ui.act = null;
     if (k !== "buy" && ui.buy) ui.buy.item = "";
     if (k !== "focus") ui.fview = null;
+    /* the Upgrades / Build / Main effort action stays picked while its own tiles are used (Captain Russell, 14 Dec 2026) */
+    if (k !== "atab" && k !== "buy" && k !== "focus") ui.atab = null;
   }
   function nextUnit(dir) {
     var list = idleUnits(); if (!list.length) list = myUnits(); if (!list.length) return;
@@ -614,7 +616,7 @@ function make(cfg) {
     if (sd && O() && ui.act && !actOn) ui.act = null;
     var selH = buyOn ? buyDetail(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.ground ? groundCard(ui.ground) : hintCard(sd);
     if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground) h += selH;
-    if (els.cmd) els.cmd.innerHTML = cmdH;
+    if (els.cmd) { els.cmd.innerHTML = cmdH; var box = els.cmd.closest(".cb") || els.cmd; box.classList.toggle("apicked", !!ui.atab && ui.ctab === ui.atab); }
     else if (sd && O()) h += (sel && sel.alive && sel.side === sd ? '<section class="card">' + unitOrders(sel, sd) + "</section>" : "") + supplyCard(sd) + unitList(sd);
     if (els.log) els.log.hidden = ui.tabNow !== "log";
     if (sd && O()) h += actionsCard(sd);
@@ -871,13 +873,13 @@ function make(cfg) {
       }).join("") + "</div>";
     } else if (sd) h += '<p class="note">' + (cfg.team && cfg.team.length ? "Your seat has no units to move; its actions are below." : "No units of yours on the map.") + "</p>";
     if (has("mainEffort")) { var fo = E.focusOf(o.mainEffort);
-      cards.push(acard({art: img(fo ? focusArt(fo) : seatArt("JFACC"), "", ""), title: "Main effort", act: "ctab", val: "focus", done: !!fo, todo: !fo && !lk,
+      cards.push(acard({art: img(fo ? focusArt(fo) : seatArt("JFACC"), "", ""), title: "Main effort", act: "ctab", val: "focus", on: ui.atab === "focus", done: !!fo, todo: !fo && !lk,
         status: fo ? esc(fo.name) + (meNow() ? "" : ": comms down, no bonus") : "Pick one area to boost today"})); }
     var all = E.allBuys(o);
     if (canBuyAny() || askable()) {
       var mineB = all.filter(function (q) { return canTeam(q.f); }), V = E.validate(g, sd, o), have = g.supply[sd] || 0, a4 = canTeam("buy");
       var seatsB = Object.keys(E.BUY_FIELD).filter(function (k) { return canTeam(E.BUY_FIELD[k]); });
-      cards.push(acard({art: img(a4 ? (ART.buildings || {}).depot || seatArt("A4/A7") : seatArt(seatsB[0]), "", ""), act: "ctab", val: "build",
+      cards.push(acard({art: img(a4 ? (ART.buildings || {}).depot || seatArt("A4/A7") : seatArt(seatsB[0]), "", ""), act: "ctab", val: "build", on: ui.atab === "build",
         title: canBuyAny() ? (a4 ? (seatsB.length > 1 ? "Build and upgrades" : "Buy units and buildings") : "Upgrades for your directorate") : "Request a buy",
         status: (a4 || !canBuyAny() ? have + " supply" + (V.spend ? ", " + V.spend + " spent" : "") : "") + (seatsB.some(function (k) { return k !== "A4/A7"; }) ? (a4 ? ", " : "") + (E.researchOf(g, sd) - V.research) + " research points" : "") + (mineB.length ? " · " + mineB.length + " on your list" : canBuyAny() ? "" : " · ask the A4/A7")}));
     }
@@ -1073,7 +1075,13 @@ function make(cfg) {
     var t = e.target.closest("[data-act],[data-sel]"); if (!t || t.tagName === "SELECT" || t.type === "checkbox" || t.disabled) return;
     if (t.dataset.sel) { only("unit"); ui.sel = t.dataset.sel; ui.pick = null; ui.ground = null; return redraw(); }
     var act = t.dataset.act, val = t.dataset.val, u = ui.sel ? unit(ui.sel) : null;
-    if (act === "ctab") { ui.ctab = val; return drawPanel(); }
+    if (act === "ctab") {
+      /* Picking the Upgrades / Build / Main effort action (its card or its tab) lights the card and the bottom box
+         together (Captain Russell, 14 Dec 2026: a visible sign of what is selected); the card again puts it down. */
+      var fromCard = !!t.closest(".acard"), act2 = val === "build" || val === "focus";
+      if (fromCard && ui.atab === val) { ui.atab = null; return drawPanel(); }
+      if (act2) { only("atab"); ui.atab = val; } else ui.atab = null;
+      ui.ctab = val; return redraw(); }
     if (act === "focus") {
       only("focus"); ui.fview = val || null;
       if (!canTeam("mainEffort")) return drawPanel();
