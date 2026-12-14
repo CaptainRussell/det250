@@ -122,7 +122,10 @@ function onMsg(cid, m) {
     });
     var team = [];
     seatIds.forEach(function (s) { team = team.concat(E.seatTeam(s)); });
+    var was = D.approve || {};
     Object.keys(m.team || {}).forEach(function (f) { if (team.indexOf(f) >= 0) D[f] = m.team[f] == null ? (f in EMPTY ? JSON.parse(JSON.stringify(EMPTY[f])) : null) : JSON.parse(JSON.stringify(m.team[f])); });
+    /* the JFACC's confirmed answers stay as they are: approved is locked in, denied stays denied (Captain Russell, 14 Dec 2026) */
+    if (m.team && "approve" in m.team && team.indexOf("approve") >= 0) { D.approve = D.approve || {}; Object.keys(was).forEach(function (k) { if (was[k] === true || was[k] === false) D.approve[k] = was[k]; }); }
     satNow(sd);
     /* an edit means the seat isn't done any more */
     mine.forEach(function (k) { delete H.ready[k]; });

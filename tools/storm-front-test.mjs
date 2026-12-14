@@ -265,6 +265,12 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(v.orders.decoys.length === 0 && /approval/.test(v.errors[0] || ""), "a decoy needs the JFACC's approval");
   v = rawValidate(g, "usa", { decoys: [{ at: [15, 3], looks: E.DECOY_LOOKS.usa[0] }], approve: { [E.spendKey("decoy", { at: [15, 3], looks: E.DECOY_LOOKS.usa[0] })]: true } });
   ok(v.orders.decoys.length === 1 && !v.errors.length, "approved, the decoy goes out");
+  {
+    const dk = E.spendKey("decoy", { at: [15, 3], looks: E.DECOY_LOOKS.usa[0] });
+    const dv = rawValidate(g, "usa", { decoys: [{ at: [15, 3], looks: E.DECOY_LOOKS.usa[0] }], buy: [{ id: "d1", item: "unit:f22", at: "usa-main" }], approve: { [dk]: false, d1: false } });
+    ok(!dv.orders.decoys.length && !dv.orders.buy.length && !dv.errors.length, "denied by the JFACC: the decoy and the buy are dropped with no error");
+    ok(!E.spendsOf(g, "usa", { buy: [{ id: "d1", item: "unit:f22", at: "usa-main" }], approve: { d1: false } }).length, "a denied buy leaves the approval list");
+  }
   v = E.validate(g, "usa", { buy: [{ id: "b", item: "unit:f22", at: "usa-main" }], approve: { b: true } });
   ok(v.orders.buy.length === 1 && v.errors.length === 0, "approved, it goes through");
   g.supply.usa = 12;
