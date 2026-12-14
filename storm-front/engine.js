@@ -628,7 +628,7 @@ function validate(st, side, orders) {
     out.units[id] = c;
   });
   /* Cyber (Captain Russell, 14 Dec 2026): one task a day, both with the Second cyber team upgrade.
-     Cyber Attack: one cell; every enemy aircraft that ends the day airborne there loses its instruments and crashes.
+     Cyber Attack: one cell; every aircraft, yours too, that ends the day airborne there loses its instruments and crashes.
      Cyber Protection: one of your aircraft can't be destroyed by enemy attacks today. */
   if (orders.cyber && (orders.cyber.attack || orders.cyber.protect)) {
     var cy = orders.cyber, c2 = {attack: null, protect: null};
@@ -1040,16 +1040,18 @@ function resolve(prev, rawOrders) {
     });
   });
 
-  /* 7b. Cyber Attack, at the end of the day: every enemy aircraft still airborne in the attacked cell loses its
-     instruments and crashes, unless cyber protection covers it. */
+  /* 7b. Cyber Attack, at the end of the day: every aircraft still airborne in the attacked cell, friendly or enemy
+     (Captain Russell, 14 Dec 2026: the attack doesn't know whose jet it is), loses its instruments and crashes,
+     unless cyber protection covers it. An enemy kill scores for the attacker; your own loss scores for no one. */
   SIDES.forEach(function (s) {
     var cy = O[s].cyber, at = cy && cy.attack; if (!at) return;
-    var them = OTHER[s], hit = living(st, them).filter(function (u) { return airborne(u) && u.x === at[0] && u.y === at[1]; }).sort(byId);
-    log({k: "cyber", side: s, at: [at[0], at[1]], quiet: !hit.length, text: SIDE_NAME[s] + " cyber attack at " + sectorOf(at[0], at[1]) + (hit.length ? ":" : ": no enemy aircraft ended the day there.")});
+    var hit = st.units.filter(function (u) { return u.alive && airborne(u) && u.x === at[0] && u.y === at[1]; }).sort(byId);
+    log({k: "cyber", side: s, at: [at[0], at[1]], quiet: !hit.length, text: SIDE_NAME[s] + " cyber attack at " + sectorOf(at[0], at[1]) + (hit.length ? ":" : ": no aircraft ended the day there.")});
     hit.forEach(function (u) {
-      if (guarded(u, s)) { log({k: "cyber", side: them, at: [u.x, u.y], unit: u.id, target: u.id, text: SIDE_NAME[them] + " " + u.label + " was hit by a cyber attack, but cyber protection kept its instruments working."}); return; }
-      log({k: "cyber", side: s, at: [u.x, u.y], target: u.id, text: SIDE_NAME[them] + " " + u.label + " loses its instruments and crashes."});
-      kill(u, s, "cyber attack");
+      var own = u.side === s;
+      if (guarded(u, OTHER[u.side])) { log({k: "cyber", side: u.side, at: [u.x, u.y], unit: u.id, target: u.id, text: SIDE_NAME[u.side] + " " + u.label + " was hit by " + (own ? "its own side's" : "a") + " cyber attack, but cyber protection kept its instruments working."}); return; }
+      log({k: "cyber", side: s, at: [u.x, u.y], target: u.id, text: SIDE_NAME[u.side] + " " + u.label + " loses its instruments and crashes" + (own ? " (its own side's cyber attack). No points." : ".")});
+      if (own) { u.alive = false; u.hp = 0; } else kill(u, s, "cyber attack");
     });
   });
 

@@ -149,7 +149,7 @@ Both sides' orders resolve together, in this order:
      - If both sides land on the same island in the same turn, both get ashore and nobody holds it.
    - **ACE strips (USA):** a US airlift that ends on its own coast or an island its garrison holds can set up an ACE strip there for 3 supply, with the JFACC's approval. With Strategic airlift it can land a garrison and set up a strip in one turn.
    - **Runway repair:** costs 2 supply, and the runway opens at the end of the next turn (1 supply and the same turn with Rapid runway repair).
-7b. **Cyber Attack.** Every enemy aircraft that ends the turn airborne on the attacked cell loses its instruments and crashes (it counts as a kill, so the attacker scores it). Parked aircraft, ground units and an aircraft under Cyber Protection are safe.
+7b. **Cyber Attack.** Every aircraft that ends the turn airborne on the attacked cell, enemy or friendly, loses its instruments and crashes (Captain Russell, 14 Dec 2026). An enemy crash counts as a kill, so the attacker scores it; your own crash scores for no one. Parked aircraft, ground units and an aircraft under Cyber Protection are safe.
 8. **Points and income.**
 
 | Points | How |

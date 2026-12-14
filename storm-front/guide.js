@@ -56,7 +56,7 @@ var REFS = {
     ideas: ["Cyberspace operations include offensive operations against an adversary, defensive operations to protect friendly networks, and running and securing the network itself.",
       "Effects in cyberspace can be timed to support air operations in a chosen place.",
       "Defending your own networks is as much a mission as attacking theirs."],
-    game: "Each day the cyber team runs one task: a Cyber Attack on one cell (enemy aircraft that end the day flying there lose their instruments and crash) or Cyber Protection on one of your aircraft (enemy attacks can't destroy it that day)."},
+    game: "Each day the cyber team runs one task: a Cyber Attack on one cell (every aircraft that ends the day flying there, yours too, loses its instruments and crashes) or Cyber Protection on one of your aircraft (enemy attacks can't destroy it that day)."},
   "afdp3-14": {num: "AFDP 3-14", title: "Counterspace Operations", site: AF, seats: ["A6", "A2"],
     ideas: ["Space superiority lets friendly forces use space for intelligence, navigation, timing and communications while denying it to the adversary.",
       "Counterspace has offensive and defensive sides: protecting friendly space capabilities and denying the adversary's.",
@@ -93,7 +93,7 @@ var GUIDE = {
     tips: ["Income first: depots and held islands pay every day after.", "A cratered main runway grounds every parked aircraft there."]},
   "A6": {job: "Fight in cyberspace and space: the cyber team, the recon satellite and decoys.",
     turn: ["Give the cyber team its task: a Cyber Attack on the cell where you think enemy jets will end the day, or Cyber Protection on the aircraft you can least afford to lose.", "Each day, aim the satellite where A2 needs it: one photo of the cell you click and the ring around it, taken the moment you click, showing the enemy where they are right now.", "Place decoys on your own land to draw fire and confuse their A2."],
-    watch: ["A satellite photo still sees ground units in jungle, but it can't tell a decoy from the real thing. Only a unit next to a decoy can.", "A Cyber Attack only hits aircraft that end the day flying in that cell, not ones parked on a base."],
+    watch: ["A satellite photo still sees ground units in jungle, but it can't tell a decoy from the real thing. Only a unit next to a decoy can.", "A Cyber Attack hits every aircraft that ends the day flying in that cell, yours too, but not ones parked on a base. Keep your own jets out of it or protect them."],
     talk: "A2 for where enemy jets gather, A3 for which aircraft to protect, JFACC for the main effort.",
     tips: ["Attack the cell where their fighters cover an island: they tend to end the day there.", "Protect the bomber or airlift on its riskiest day, like the day of a landing.", "Three decoys in a row look like a real buildup."]}
 };

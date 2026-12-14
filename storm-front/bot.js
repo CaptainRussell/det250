@@ -179,7 +179,11 @@ function orders(game, side, opts) {
   var guard = mine.filter(function (u) { return U[u.type].kind === "air" && o.units[u.id] && o.units[u.id].to; })
     .sort(function (a, b) { return U[b.type].cost - U[a.type].cost || (a.id < b.id ? -1 : 1); })[0];
   var both = E.has(st, side, "cybertool");
-  if (jets.length || !guard || both) o.cyber = {attack: jets.length ? [jets[0].x, jets[0].y] : [focusCell[0], focusCell[1]]};
+  /* the attack hits our own aircraft too, so skip a cell where one of ours will end the day flying */
+  var ownEnd = {}; mine.forEach(function (u) { if (U[u.type].kind !== "air") return; var t = o.units[u.id] && o.units[u.id].to; var e = t || [u.x, u.y]; if (t || !u.parked) ownEnd[e[0] + "," + e[1]] = 1; });
+  jets = jets.filter(function (q) { return !ownEnd[q.x + "," + q.y]; });
+  var atk = jets.length ? [jets[0].x, jets[0].y] : ownEnd[focusCell[0] + "," + focusCell[1]] ? null : [focusCell[0], focusCell[1]];
+  if (atk && (jets.length || !guard || both)) o.cyber = {attack: atk};
   if (guard && (both || !o.cyber)) (o.cyber = o.cyber || {}).protect = guard.id;
 
   /* buying: income first, then upgrades with research points, then fighters and SAMs */
