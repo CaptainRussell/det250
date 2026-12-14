@@ -408,6 +408,9 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   g = pin(E.newGame({ seed: 61 })); place(g, "china", "J-20 1", 6, 3);
   r = E.resolve(g, { usa: { cyber: { attack: [5, 3] } } });
   ok(byLabel(r.state, "china", "J-20 1").alive, "an attack on another cell does nothing");
+  g = pin(E.newGame({ seed: 61 })); place(g, "usa", "F-22 1", 6, 3);
+  { const vp0 = g.vp.usa, vc0 = g.vp.china; r = E.resolve(g, { usa: { cyber: { attack: [6, 3] } } });
+    ok(!byLabel(r.state, "usa", "F-22 1").alive && r.state.vp.china === vc0, "a cyber attack also crashes your own aircraft in that cell, and nobody scores it"); }
   g = pin(E.newGame({ seed: 61 }));
   r = E.resolve(g, { usa: { cyber: { attack: [1, 5] } } });
   ok(byLabel(r.state, "china", "J-20 1").alive, "aircraft parked on the ramp aren't flying, so they don't crash");

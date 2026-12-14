@@ -338,7 +338,7 @@ function make(cfg) {
       if (sel && sel.x === xx && sel.y === yy) cls.push("selcell");
       else if (sel && O() && O().units[sel.id] && O().units[sel.id].to && O().units[sel.id].to[0] === xx && O().units[sel.id].to[1] === yy) cls.push("selto");
       if (fx[k]) cls = cls.concat(fx[k].c);
-      if (cyAt && cyAt[0] === xx && cyAt[1] === yy) { cls.push("cyatk"); tipsX.push("Your cyber attack: enemy aircraft that end the day here crash"); }
+      if (cyAt && cyAt[0] === xx && cyAt[1] === yy) { cls.push("cyatk"); tipsX.push("Your cyber attack: any aircraft that ends the day flying here crashes, yours too. Click to read more"); }
       if (satArea && E.inZone(satArea, xx, yy)) cls.push("sat");
       if (b) {
         var bv = v ? v.bases.filter(function (q) { return q.id === b.id; })[0] : b;
@@ -556,7 +556,7 @@ function make(cfg) {
     closePicker(); hideTip();
     var sd = cfg.side();
     pickEl = document.createElement("div"); pickEl.className = "cellpick"; pickEl.setAttribute("role", "dialog"); pickEl.setAttribute("aria-label", "Units in " + sec([x, y]));
-    pickEl.innerHTML = '<div class="cp-head"><b>' + esc(groundName(x, y)) + " " + sec([x, y]) + '</b><button type="button" class="lnk" data-cp="close" aria-label="Close">×</button></div>' + list.map(function (u) {
+    pickEl.innerHTML = '<div class="cp-head"><b>' + esc(groundName(x, y)) + " " + sec([x, y]) + '</b><button type="button" class="lnk" data-cp="close" aria-label="Close">×</button></div>' + cyAtkNote(x, y) + list.map(function (u) {
       var d = U[u.type], o = O() && O().units[u.id], own = sd && u.side === sd, looks = d.kind === "decoy" && own ? u.looks : u.type;
       var state = !own ? (sd ? "Enemy" : NAME[u.side]) : !mine(u) ? (d.seat ? SEAT_NAME[d.seat] || d.seat : "") : o && Object.keys(o).length ? "Has orders" : "No orders yet";
       return '<button type="button" class="cp-row ' + u.side + (ui.sel === u.id ? " on" : "") + '" data-cp="' + u.id + '">' + thumb(looks, u.side) +
@@ -653,9 +653,23 @@ function make(cfg) {
       '<p class="keys"><kbd>N</kbd> next unit <kbd>H</kbd> hold <kbd>Del</kbd> clear orders <kbd>Esc</kbd> cancel</p>' +
       (sd ? '<p class="note">Click an empty cell to read its ground.</p>' : "") + "</section>";
   }
+  /* A cell under your own planned Cyber Attack explains itself wherever it is picked (Captain Russell, 14 Dec 2026):
+     the ground card, the stack pick list and the selected aircraft's card. */
+  function cyAtkAt(x, y) { var sd = cfg.side(), c = sd && O() && O().cyber; return !!(c && c.attack && c.attack[0] === x && c.attack[1] === y); }
+  function cyAtkNote(x, y) {
+    if (!cyAtkAt(x, y)) return "";
+    var sd = cfg.side(), g = st(), pro = (O().cyber || {}).protect;
+    var ours = g.units.filter(function (u) { if (!u.alive || u.side !== sd || !E.isAir(u)) return false; var e = endOf(u), o = O().units[u.id] || {};
+      return e[0] === x && e[1] === y && !(u.parked && !o.to); });
+    var pu = pro && unit(pro), cover = pu && E.has(g, sd, "hardnet") && endOf(pu)[0] === x && endOf(pu)[1] === y;
+    var hit = ours.filter(function (u) { return u.id !== pro && !cover; });
+    return '<div class="cyatknote"><b>Cyber Attack planned here</b><span>At the end of the day every aircraft still flying in this cell loses its instruments and crashes, enemy or yours. ' +
+      "Parked aircraft, ground units and an aircraft under Cyber Protection are safe. Enemy crashes score for your side; yours score for no one.</span>" +
+      (hit.length ? '<span class="warn">Yours ending the day here: ' + esc(hit.map(function (u) { return u.label; }).join(", ")) + ". Move " + (hit.length > 1 ? "them" : "it") + ", protect " + (hit.length > 1 ? "one" : "it") + ", or attack another cell.</span>" : "") + "</div>";
+  }
   function groundCard(c) {
     var t = E.tileAt(c[0], c[1]), info = E.TILES[t], isl = E.islandAt(c[0], c[1]), b = E.baseAt(st(), c[0], c[1]);
-    return '<section class="card ground"><h3><i class="lg t-' + t + '"></i> ' + esc(groundName(c[0], c[1])) + ' <small>' + sec(c) + "</small></h3><p>" + esc(info.text) + "</p>" +
+    return '<section class="card ground">' + cyAtkNote(c[0], c[1]) + '<h3><i class="lg t-' + t + '"></i> ' + esc(groundName(c[0], c[1])) + ' <small>' + sec(c) + "</small></h3><p>" + esc(info.text) + "</p>" +
       (isl ? '<p class="note">' + esc(isl.name) + ": " + esc(isl.note) + "</p>" : b ? '<p class="note">' + esc(b.name) + "</p>" : "") + "</section>";
   }
   function thumb(type, side) {
@@ -681,6 +695,7 @@ function make(cfg) {
     if (u.type === "garrison") notes.push("Holds the island while it stands and no enemy fighter is within 1 cell.");
     if (u.rest === g.turn) notes.push("Sitting out today after a surge sortie.");
     if (notes.length) h += '<p class="note">' + notes.map(esc).join(" ") + "</p>";
+    if (sd && O() && u.side === sd) { if (cyAtkAt(e[0], e[1])) h += cyAtkNote(e[0], e[1]); else if (u.x != null && cyAtkAt(u.x, u.y)) h += cyAtkNote(u.x, u.y); }
     if (sd && O() && u.side === sd && (O().cyber || {}).protect === u.id) h += '<div class="cynote">' + CYSH + "<span><b>Cyber Protection today</b> Your A6 is shielding this aircraft's systems. Enemy attacks can't destroy it today: it stops at 1 hit point" + (E.has(g, sd, "hardnet") ? ", and Hardened networks cover every one of your aircraft that ends the day in its cell" : "") + ".</span></div>";
     if (orders) h += '<div class="uord"><p class="uordh">Orders</p>' + orders + "</div>";
     return h + "</section>";
@@ -794,7 +809,7 @@ function make(cfg) {
     var d = U[u.type], sd = cfg.side(), theirs = sd && u.side !== sd;
     return '<section class="card ucard sel">' + '<div class="uhead">' + thumb(u.type === "decoy" ? u.looks : u.type, u.side) + '<div class="uht"><b>' + NAME[u.side] + " " + esc(u.label) + "</b><small>" + esc(d.name) + "</small><small>" + esc(d.role) + "</small>" +
       '<span class="hpbar">' + Array.apply(null, Array(d.hp)).map(function (_, i) { return "<i" + (i < u.hp ? ' class="on"' : "") + "></i>"; }).join("") + "</span>" +
-"</div></div>" + stats(d) + (theirs ? '<p class="note">Enemy. Select one of your units, then right click this cell to attack it.</p>' : "") + "</section>";
+"</div></div>" + stats(d) + (u.x != null ? cyAtkNote(u.x, u.y) : "") + (theirs ? '<p class="note">Enemy. Select one of your units, then right click this cell to attack it.</p>' : "") + "</section>";
   }
   function aceOk(sd, at) {
     var g = st(), isl = E.islandAt(at[0], at[1]);
@@ -840,7 +855,7 @@ function make(cfg) {
       var pu = cy.protect ? unit(cy.protect) : null, air = g.units.filter(function (u) { return u.alive && u.side === sd && E.isAir(u); });
       var stat = [cy.attack ? "Attacking " + sec(cy.attack) : "", pu ? "Protecting " + pu.label : ""].filter(Boolean).join(", ");
       out.push({k: "cyber", art: img(unitArt(cyType, sd), "", ""), title: "Cyber", done: !!(cy.attack || cy.protect), urgent: cyTeam && cc && !lk && !cy.attack && !cy.protect, status: !cyTeam ? "Your cyber team is gone" : stat || "No cyber task today",
-        text: (two ? "Both tasks each day (Second cyber team)." : "One task a day.") + " Cyber Attack: pick one cell; every enemy aircraft that ends the day flying there loses its instruments and crashes. Cyber Protection: pick one of your aircraft; enemy attacks can't destroy it today (it stops at 1 hit point)" + (E.has(g, sd, "hardnet") ? ", and Hardened networks cover every one of your aircraft that ends the day in its cell" : "") + ".",
+        text: (two ? "Both tasks each day (Second cyber team)." : "One task a day.") + " Cyber Attack: pick one cell; every aircraft that ends the day flying there, yours too, loses its instruments and crashes. Cyber Protection: pick one of your aircraft; enemy attacks can't destroy it today (it stops at 1 hit point)" + (E.has(g, sd, "hardnet") ? ", and Hardened networks cover every one of your aircraft that ends the day in its cell" : "") + ".",
         body: !cyTeam ? "" : '<div class="cyrow"><span class="cyl">Cyber Attack</span>' +
           '<button type="button" class="btn sm' + (ui.pick === "cyatk" ? " on" : cy.attack ? " set" : "") + '" data-act="pick-cyatk"' + (cc ? "" : " disabled") + ">" + (ui.pick === "cyatk" ? "Click the cell to attack" : cy.attack ? "Attacking " + sec(cy.attack) + ": pick again" : "Pick a cell on the map") + "</button>" +
           (cy.attack && cc ? '<button type="button" class="lnk" data-act="cyclear" data-val="attack">Cancel</button>' : "") + "</div>" +
