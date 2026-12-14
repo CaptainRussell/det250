@@ -51,9 +51,9 @@ var UNITS = {
   kj500:{name:"KJ-500", short:"KJ-500", side:"china", role:"Early warning", seat:"A2", cost:5, hp:2, kind:"air",
          move:3, reach:6, see:3, seeStealth:3, stealth:0, evade:0},
   rq4:  {name:"RQ-4 Global Hawk", short:"RQ-4", side:"usa", role:"ISR drone", seat:"A2", cost:3, hp:1, kind:"air",
-         move:4, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
+         move:5, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
   wz7:  {name:"WZ-7 Soaring Dragon", short:"WZ-7", side:"china", role:"ISR drone", seat:"A2", cost:3, hp:1, kind:"air",
-         move:4, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
+         move:5, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A4/A7: surface-to-air missiles ---- */
   patriot:{name:"Patriot battery", short:"Patriot", tag:"PAC-3", side:"usa", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
          move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:1},

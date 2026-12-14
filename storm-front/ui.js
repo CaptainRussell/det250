@@ -95,7 +95,7 @@ function stats(d) {
   var s = [];
   if (d.move != null && d.kind !== "space" && d.kind !== "cyber") s.push(["Move", d.move, "Cells it can travel in one day."]);
   if (d.reach) s.push(["Fuel range", d.reach, "How far from a friendly base or airstrip it can end the day. Past that, a tanker within 2 cells must refuel it or it is lost."]);
-  if (d.see) s.push(["Sees", d.see + (d.seeStealth > 1 ? " (stealth " + d.seeStealth + ")" : "")]);
+  if (d.see) s.push(["Vision", d.see + (d.seeStealth > 1 ? " (stealth " + d.seeStealth + ")" : "")]);
   if (d.stealth) s.push(["Stealth", d.stealth === 2 ? "very low" : "yes"]);
   if (d.aa) s.push(["Air-to-air", d.aa + (d.aaRange > 1 ? ", " + d.aaRange + " cells" : "")]);
   if (d.strike) s.push(["Strike", d.strike]);
