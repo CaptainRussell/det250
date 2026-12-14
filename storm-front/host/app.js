@@ -390,7 +390,7 @@ function whiteSupply(g) {
   return '<section class="card"><h3>Supply and upgrades</h3>' + E.SIDES.map(function (s) {
     var up = g.upgrades[s], done = Object.keys(up.done).map(function (k) { return E.UPGRADES[k].name; });
     var bl = E.buildings(g, s).map(function (b) { return E.BUILDINGS[b.kind].short; }), d = H.drafts[s] || {};
-    return '<p class="brow"><span><b>' + NAME[s] + "</b> " + g.supply[s] + " supply, +" + E.incomeFor(g, s).total + " a day" + (E.allBuys(d).length ? ", " + E.allBuys(d).length + " on the buy lists" : "") +
+    return '<p class="brow"><span><b>' + NAME[s] + "</b> " + g.supply[s] + " supply, +" + E.incomeFor(g, s).total + " a day, " + E.researchOf(g, s) + " research points" + (E.allBuys(d).length ? ", " + E.allBuys(d).length + " on the buy lists" : "") +
       "<br><small>Upgrades: " + esc(done.join(", ") || "none") + E.doingOf(up).map(function (q) { return "; " + esc(E.UPGRADES[q.k].name) + " ready day " + q.ready; }).join("") +
       "<br>Buildings: " + esc(bl.join(", ") || "none") + "</small></span></p>";
   }).join("") + "</section>";

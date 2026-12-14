@@ -50,7 +50,6 @@ function orders(game, side, opts) {
 
   /* main effort and the team orders */
   o.mainEffort = style === "aggressive" ? "strike" : style === "defensive" ? "protect" : supply < 6 ? "logistics" : "air";
-  o.cyber = {mode: "jam", sector: E.sectorOf(focusCell[0], focusCell[1])};
   if (v.satTurn) { var tx = Math.max(0, Math.min(SC.w - 1, focusCell[0] + (side === "usa" ? -2 : 2))), ty = focusCell[1]; o.sat = [tx, ty]; }
   Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side !== side) return; o.posture[k] = foes.some(function (q) { return U[q.type] && (U[q.type].salvos || U[q.type].missile); }) ? "dispersed" : "ready";
     if (b.runway === "cratered" && !b.repair && supply - spent >= 2) { o.repair.push(k); spent += E.has(st, side, "rrr") ? 1 : 2; } });
@@ -128,9 +127,12 @@ function orders(game, side, opts) {
       return s;
     }));
   });
-  /* CCA wingmen escort the first fighter */
+  /* CCA wingmen fly to where the first fighter ends its move (ending in its cell makes it the wingman) */
   var lead = mine.filter(function (u) { return U[u.type].aa && U[u.type].kind === "air" && !U[u.type].wingman; })[0];
-  mine.filter(function (u) { return U[u.type].wingman; }).forEach(function (u) { if (lead) o.units[u.id] = {escort: lead.id}; });
+  mine.filter(function (u) { return U[u.type].wingman; }).forEach(function (u) {
+    if (!lead) return; var lo = o.units[lead.id] && o.units[lead.id].to || [lead.x, lead.y];
+    setMove(u, best(u, function (p) { return -d2(p, lo) * 3 - (samThreat(p[0], p[1]) ? 2 : 0); }));
+  });
 
   /* bombers: fire salvos at the best visible target from a cell out of SAM reach; reload at home when empty */
   mine.filter(function (u) { return U[u.type].salvos; }).forEach(function (u) {
@@ -170,20 +172,32 @@ function orders(game, side, opts) {
   /* SAMs: active, and step toward the focus island when it is ours */
   mine.filter(function (u) { return U[u.type].sam; }).forEach(function (u) { (o.units[u.id] = o.units[u.id] || {}).mode = "active"; });
 
-  /* buying: income first, then an upgrade or two, then fighters and SAMs */
+  /* cyber: attack the cell of the enemy fighter nearest the island it wants (or the island itself), and, with the
+     Second cyber team, protect its most costly aircraft on the move; without it, protect when it sees no enemy jets */
+  var jets = foes.filter(function (q) { return U[q.type] && U[q.type].kind === "air" && !q.parked; })
+    .sort(function (a, b) { return d2([a.x, a.y], focusCell) - d2([b.x, b.y], focusCell) || (a.id < b.id ? -1 : 1); });
+  var guard = mine.filter(function (u) { return U[u.type].kind === "air" && o.units[u.id] && o.units[u.id].to; })
+    .sort(function (a, b) { return U[b.type].cost - U[a.type].cost || (a.id < b.id ? -1 : 1); })[0];
+  var both = E.has(st, side, "cybertool");
+  if (jets.length || !guard || both) o.cyber = {attack: jets.length ? [jets[0].x, jets[0].y] : [focusCell[0], focusCell[1]]};
+  if (guard && (both || !o.cyber)) (o.cyber = o.cyber || {}).protect = guard.id;
+
+  /* buying: income first, then upgrades with research points, then fighters and SAMs */
   var bid = 0, cat = E.catalog(game, side);
   function tryBuy(item, at, extra) {
     var c = cat.filter(function (q) { return q.item === item; })[0]; if (!c) return false;
     var reserve = wanted.length && !Object.keys(lifting).length ? E.garrisonCost(st, side) : 0;
-    if (supply - spent - c.cost < reserve) return false;
+    if (!c.res && supply - spent - c.cost < reserve) return false;
     var e = {id: "bot" + game.turn + "-" + (bid++), item: item}; if (at) e.at = at; if (extra) e.unit = extra;
     var f = E.buyField(E.itemSeat(item)), t = JSON.parse(JSON.stringify(o)); t[f] = (o[f] || []).concat([e]); if (c.approve) t.approve[e.id] = true;
     if (E.validate(game, side, okAll(t)).errors.length) return false;
-    o[f] = (o[f] || []).concat([e]); if (c.approve) o.approve[e.id] = true; spent += c.cost; return true;
+    o[f] = (o[f] || []).concat([e]); if (c.approve) o.approve[e.id] = true; if (!c.res) spent += c.cost; return true;
   }
   var main = fieldsOf(side).filter(function (b) { return b.kind === "main"; })[0].id;
   if (!E.buildings(st, side, "depot").length) tryBuy("bld:depot", main);
-  var upOrder = style === "aggressive" ? ["upg:lraam", "upg:pods", "upg:agile"] : ["upg:agile", "upg:lraam", "upg:erint"];
+  var upOrder = (style === "aggressive" ? ["lraam", "pods", "cybertool", "agile", "sensor", "mags", "erint", "boom", "farp"]
+    : style === "defensive" ? ["erint", "agile", "hardnet", "sigint", "lraam", "pattern", "rrr", "sensor", "boom"]
+    : ["agile", "lraam", "erint", "cybertool", "sensor", "pods", "pattern", "boom", "lift"]).map(function (k) { return "upg:" + k; });
   upOrder.forEach(function (k) { if (!v.upgrades.done[k.slice(4)]) tryBuy(k); });
   var fighter = side === "usa" ? "unit:f35" : "unit:j35", sam = side === "usa" ? "unit:patriot" : "unit:hq9";
   for (var n = 0; n < 3; n++) { if (!tryBuy(n === 2 && style !== "aggressive" ? sam : fighter, main)) break; }

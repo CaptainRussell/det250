@@ -168,11 +168,14 @@ function areaOf(sector) {
   return [c * 4, r * 4];
 }
 function box(layer, area, cls, ms, sweep) {
-  var n = area[2] || 4, g = mk("g", {"class": "boxfx " + cls}, layer), d = "";
-  for (var yy0 = area[1]; yy0 < area[1] + n; yy0++) for (var xx0 = area[0]; xx0 < area[0] + n; xx0++)
-    d += "M" + E.hexPts(xx0, yy0).map(function (q) { return (q[0] * C).toFixed(1) + " " + (q[1] * C).toFixed(1); }).join("L") + "Z";
+  var g = mk("g", {"class": "boxfx " + cls}, layer), d = "", x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  E.zoneCells(area, 4).forEach(function (c) {
+    var pts = E.hexPts(c[0], c[1]);
+    pts.forEach(function (q) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); });
+    d += "M" + pts.map(function (q) { return (q[0] * C).toFixed(1) + " " + (q[1] * C).toFixed(1); }).join("L") + "Z";
+  });
   mk("path", {d: d}, g);
-  var x = E.hexLeft(area[0], area[1]) * C, y = E.hexTop(area[0], area[1]) * C, bw = (n + .5) * C, bh = ((n - 1) * E.ROW_H + E.HEX_H) * C;
+  var x = x0 * C, y = y0 * C, bw = (x1 - x0) * C, bh = (y1 - y0) * C;
   var line = sweep ? mk("line", {x1: x, y1: y, x2: x + bw, y2: y}, g) : null;
   return tween(ms || 900, function (k, raw) {
     if (line) { var yy = y + bh * raw; line.setAttribute("y1", yy); line.setAttribute("y2", yy); }
@@ -314,7 +317,7 @@ function play(map, events, opts) {
         return wait(320).then(function () { return fade(ln, 200); });
       }
       case "sat": return e.area ? box(layer, e.area, "sat", 900, true) : wait(500);
-      case "cyber": return e.sector ? box(layer, areaOf(e.sector), "jam", 900) : wait(900);
+      case "cyber": return e.at && !e.target ? box(layer, [e.at[0], e.at[1], 0, "hex"], "jam", 900) : e.at ? Promise.all([ring(layer, at, "warn", 20, 700), floatText(layer, at, /crashes/.test(e.text) ? "INSTRUMENTS DOWN" : "CYBER", "gold", 900)]) : wait(700);
       case "vp": {
         var where = at || placeOf(e.text);
         if (!where) return wait(700);
@@ -402,13 +405,16 @@ function later(el, doIt) {
 /* The supply box at the top right: big, with a $ coin; one side, or both for the White Cell. Waits for a playback too. */
 /* pend[side]: supply the JFACC has approved for today; the big number shows what is left once it is spent
    (Captain Russell, 13 Dec 2026), with the start of the day and the approved amount under it. */
-function supply(el, sup, sides, pend) {
+/* res[side] = {have, pend}: research points for upgrades (Captain Russell, 14 Dec 2026), shown under the supply. */
+function supply(el, sup, sides, pend, res) {
   if (!el) return;
   later(el, function () {
     var html = sides.map(function (s) {
-      var p = (pend && pend[s]) || 0, left = sup[s] - p;
+      var p = (pend && pend[s]) || 0, left = sup[s] - p, r = res && res[s];
+      var rl = r ? r.have - (r.pend || 0) : 0;
       return '<span class="sup ' + s + (p ? " pend" : "") + (left < 0 ? " over" : "") + '"><i class="coin" aria-hidden="true">$</i><b>' + left + "</b><span class=\"supl\"><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small>" +
-        (p ? '<em>' + sup[s] + " \u2212 " + p + " approved" + (left < 0 ? ", short " + (-left) : "") + "</em>" : "") + "</span></span>";
+        (p ? '<em>' + sup[s] + " \u2212 " + p + " approved" + (left < 0 ? ", short " + (-left) : "") + "</em>" : "") + "</span></span>" +
+        (r ? '<span class="rpt ' + s + (r.pend ? " pend" : "") + '" title="Research points: upgrades cost 1 or 2, and you gain 2 a day"><span class="rtop"><i class="flask" aria-hidden="true">RP</i><b>' + rl + "</b></span><small>" + (sides.length > 1 ? esc(NAME[s]) + " research" : "Research points") + (r.pend ? " <em>" + r.have + " \u2212 " + r.pend + " approved</em>" : "") + "</small></span>" : "");
     }).join("");
     if (html !== el._html) { el._html = html; el.innerHTML = html; }
   });

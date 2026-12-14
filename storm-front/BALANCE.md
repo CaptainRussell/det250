@@ -2,6 +2,10 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Wave 6 update (14 Dec 2026)
+
+After research points for upgrades, the new Cyber Attack and Cyber Protection, the 7-cell satellite photo and the end of escort orders, 2,700 computer-run matches came out **USA 51%, China 46%, draw 3%** (average score USA 50.5, China 50.0, median margin 1). No unit numbers changed. Banoka Island stays with China in 89% of games and Port Selang is held by nobody at the end of every game, so the islands are still the thing for the cadet playtest to watch.
+
 ## Hex grid update (13 Dec 2026)
 
 Right after the switch to a hex grid (Captain Russell's pick: diagonal moves were too strong on squares), 810 computer-run matches came out **USA 11%, China 86%**. The cause was distance, not the rules:

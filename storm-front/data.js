@@ -68,7 +68,7 @@ var UNITS = {
   cmt:  {name:"Cyber Mission Team", short:"CMT", side:"usa", role:"Cyber team", seat:"A6", cost:4, hp:1, kind:"cyber"},
   csf:  {name:"Cyberspace Force team", short:"CSF", side:"china", role:"Cyber team", seat:"A6", cost:4, hp:1, kind:"cyber"},
   /* ---- side-only units (week 3) ---- */
-  /* Flies with a fighter (Escort it and end in its cell): +1 to the fighter's odds, and it takes the first hit meant for it. */
+  /* Flies with a fighter (end the day in its cell, no order needed): +1 to the fighter's odds, and it takes the first hit meant for it. */
   cca:  {name:"CCA wingman", short:"CCA", side:"usa", role:"Drone wingman", seat:"A3", cost:3, hp:1, kind:"air", wingman:true,
          move:4, reach:5, see:1, seeStealth:1, stealth:1, aa:2, aaRange:1, evade:0},
   /* Stands on a Chinese base and fires at a base, a parked aircraft or a building up to 8 cells away, once every 2 turns. */
@@ -79,9 +79,10 @@ var UNITS = {
 };
 
 /* ---------- week 3: the economy ----------
-   The A4/A7 spends supply on units, buildings and resupply, each other seat on its own upgrades; the JFACC approves
-   anything over APPROVE supply. Bought units, buildings and decoys arrive at the end of the turn, so they
-   are ready the next day. China's units cost 1 less (2 at least); the USA's upgrades cost 2 less. */
+   The A4/A7 spends supply on units, buildings and resupply; each other seat buys its own upgrades with research
+   points (Captain Russell, 14 Dec 2026: 1 or 2 each, and each side gains SCENARIO.research a day). The JFACC approves
+   every buy. Bought units, buildings and decoys arrive at the end of the turn, so they are ready the next day.
+   China's units cost 1 less (2 at least); the USA's upgrades work the day they are bought (China's the next day). */
 /* Ground types (Captain Russell, 13 Dec 2026: shoreline and other tiles change the game). Every rule is a fixed number. */
 var TILES = {
   sea:     {name:"Open sea", text:"No effect."},
@@ -106,23 +107,24 @@ var BUILDINGS = {
   hangar:   {name:"Underground hangar", short:"UGH", cost:6, where:"base", side:"china", text:"Aircraft parked here can't be struck, but move 1 less the day they launch."},
   ace:      {name:"ACE strip", short:"ACE", cost:3, where:"airlift", side:"usa", text:"Set up by DIRMOBFOR's airlift on a held island or your own coast: aircraft refuel and park there. A strike hits one aircraft at a time."}
 };
-/* Three upgrades per seat (not the JFACC), each bought by its own seat. Ready the day after purchase; a seat may buy several the same day. */
+/* Three upgrades per seat (not the JFACC), each bought by its own seat with research points (cost = RP, 1 or 2;
+   Captain Russell, 14 Dec 2026). Ready the day after purchase (the USA's the same day); a seat may buy several a day. */
 var UPGRADES = {
-  sensor:   {seat:"A2", name:"Sensor fusion", cost:8, text:"Drones and early warning jets see 1 cell farther."},
-  sigint:   {seat:"A2", name:"Signals intelligence", cost:6, text:"Every enemy SAM set to Active shows on your map."},
-  pattern:  {seat:"A2", name:"Pattern analysis", cost:6, text:"Shows which spotted contacts are decoys."},
-  lraam:    {seat:"A3", name:"Long-range air-to-air missiles", cost:10, text:"Fighters shoot from 1 cell farther."},
-  pods:     {seat:"A3", name:"Advanced targeting pods", cost:8, text:"+1 step on aircraft strikes."},
-  mags:     {seat:"A3", name:"Deep magazines", cost:8, text:"Bombers parked at a base or strip reload every salvo each day."},
-  boom:     {seat:"DIRMOBFOR", name:"Tanker boom upgrade", cost:6, text:"Each tanker refuels 2 more aircraft."},
-  lift:     {seat:"DIRMOBFOR", name:"Strategic airlift", cost:6, text:"Each airlift carries 2 loads a day (a garrison and an ACE strip)."},
-  farp:     {seat:"DIRMOBFOR", name:"Forward refueling points", cost:8, text:"Aircraft refuel and park on any island you hold."},
-  agile:    {seat:"A4/A7", name:"Agile logistics", cost:8, text:"+2 supply a day."},
-  rrr:      {seat:"A4/A7", name:"Rapid runway repair", cost:6, text:"Runway repairs cost 1 and open at the end of the same day."},
-  erint:    {seat:"A4/A7", name:"Extended-range interceptors", cost:8, text:"SAMs reach 3 cells."},
-  constellation:{seat:"A6", name:"Satellite constellation", cost:10, text:"Your satellite photo covers 5 x 5 instead of 3 x 3."},
-  hardnet:  {seat:"A6", name:"Hardened networks", cost:6, text:"Enemy jamming has no effect on you."},
-  cybertool:{seat:"A6", name:"Offensive cyber toolkit", cost:6, text:"Blinding the enemy satellite works 70% of the time instead of 40%."}
+  sensor:   {seat:"A2", name:"Sensor fusion", cost:2, text:"Drones and early warning jets see 1 cell farther."},
+  sigint:   {seat:"A2", name:"Signals intelligence", cost:1, text:"Every enemy SAM set to Active shows on your map."},
+  pattern:  {seat:"A2", name:"Pattern analysis", cost:1, text:"Shows which spotted contacts are decoys."},
+  lraam:    {seat:"A3", name:"Long-range air-to-air missiles", cost:2, text:"Fighters shoot from 1 cell farther."},
+  pods:     {seat:"A3", name:"Advanced targeting pods", cost:2, text:"+1 step on aircraft strikes."},
+  mags:     {seat:"A3", name:"Deep magazines", cost:1, text:"Bombers parked at a base or strip reload every salvo each day."},
+  boom:     {seat:"DIRMOBFOR", name:"Tanker boom upgrade", cost:1, text:"Each tanker refuels 2 more aircraft."},
+  lift:     {seat:"DIRMOBFOR", name:"Strategic airlift", cost:1, text:"Each airlift carries 2 loads a day (a garrison and an ACE strip)."},
+  farp:     {seat:"DIRMOBFOR", name:"Forward refueling points", cost:2, text:"Aircraft refuel and park on any island you hold."},
+  agile:    {seat:"A4/A7", name:"Agile logistics", cost:2, text:"+2 supply a day."},
+  rrr:      {seat:"A4/A7", name:"Rapid runway repair", cost:1, text:"Runway repairs cost 1 and open at the end of the same day."},
+  erint:    {seat:"A4/A7", name:"Extended-range interceptors", cost:2, text:"SAMs reach 3 cells."},
+  constellation:{seat:"A6", name:"Satellite constellation", cost:2, text:"Your satellite photo covers two rings around the cell you pick (19 cells) instead of one (7 cells)."},
+  hardnet:  {seat:"A6", name:"Hardened networks", cost:1, text:"Cyber Protection covers every one of your aircraft that ends the day in the protected aircraft's cell."},
+  cybertool:{seat:"A6", name:"Second cyber team", cost:2, text:"Your cyber team does both tasks each day: a Cyber Attack and a Cyber Protection."}
 };
 var ITEMS = {
   resupply: {name:"Munitions resupply", cost:3, text:"Refills every bomber's salvos at the end of the day."},
@@ -231,7 +233,9 @@ var SCENARIO = {
   },
   /* Spare salvos waiting at a base, so every bomber starts the war with 2. */
   salvoStock: {"cn-main": 1},
-  startSupply: {usa: 10, china: 10}
+  startSupply: {usa: 10, china: 10},
+  /* research points for upgrades (Captain Russell, 14 Dec 2026): each side gains this many a day, from day 1 */
+  research: 2, startResearch: {usa: 2, china: 2}
 };
 
 /* Pictures in storm-front/art/ (supplied by Captain Russell, 12 Dec 2026; made from his originals by

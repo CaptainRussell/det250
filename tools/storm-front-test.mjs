@@ -179,8 +179,12 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   const g = E.newGame({ seed: 11 });
   ok(E.validate(g, "usa", { sat: [0, 4] }).errors.length === 0, "USA satellite overhead on turn 1");
   ok(E.validate(g, "china", { sat: [12, 4] }).errors.length === 0, "China satellite overhead every day too");
-  ok(E.satBox(g, "usa", [0, 5]).join() === "0,4,3" && E.satBox(g, "usa", [8, 6]).join() === "7,5,3", "a 3 x 3 photo centered on the click, kept on the map");
-  const r = E.resolve(g, { usa: { sat: [0, 4] } });
+  ok(E.satBox(g, "usa", [8, 6]).join() === "8,6,1,hex" && E.zoneCells(E.satBox(g, "usa", [8, 6])).length === 7, "the photo is the clicked cell and the ring around it: 7 cells");
+  ok(E.zoneCells(E.satBox(g, "usa", [0, 5])).length === 6, "at the map edge the cells off the map drop out");
+  g.upgrades.usa.done.constellation = true;
+  ok(E.zoneCells(E.satBox(g, "usa", [8, 6])).length === 19, "with the constellation: two rings, 19 cells");
+  delete g.upgrades.usa.done.constellation;
+  const r = E.resolve(g, { usa: { sat: [1, 5] } });
   ok(Object.keys(r.state.known.usa).length > 0, "the photo shows parked Chinese units");
   // immediate intel (Captain Russell, 13 Dec 2026): the photo shows the enemy now, before orders resolve
   const h = E.newGame({ seed: 12 }), cn = h.units.find(u => u.side === "china" && u.parked && u.x != null);
@@ -233,7 +237,16 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   const pin = (g) => { g.lastInject = 99; return g; };      // no injects in these rule checks
   // prices: China's units 1 less (2 at least), the USA's upgrades 2 less
   ok(E.unitCost("china", "j20") === 5 && E.unitCost("usa", "f22") === 7 && E.unitCost("china", "garrison") === 2, "China's units cost 1 less");
-  ok(E.upgCost("usa", "lraam") === 8 && E.upgCost("china", "lraam") === 10, "US upgrades cost 2 less");
+  ok(Object.values(E.UPGRADES).every(u => u.cost === 1 || u.cost === 2), "every upgrade costs 1 or 2 research points");
+  {
+    const q = pin(E.newGame({ seed: 30 }));
+    ok(q.research.usa === 2 && q.research.china === 2, "each side starts with 2 research points");
+    const rr = E.resolve(q, { usa: { buyA3: [{ id: "a", item: "upg:lraam" }] }, china: { buyA3: [{ id: "c", item: "upg:lraam" }] } }), ra = rr.state;
+    ok(ra.research.usa === 2 && ra.research.china === 2 && ra.supply.usa === q.supply.usa + E.incomeFor(q, "usa").total, "an upgrade costs research points, not supply; +2 a day");
+    ok(rr.events.some(e => e.k === "upgrade" && e.side === "usa" && /ready today/.test(e.text)) && rr.events.some(e => e.k === "upgrade" && e.side === "china" && !/today/.test(e.text)) && ra.upgrades.china.done.lraam, "the USA's upgrade works the day it is bought, China's from the next day");
+    ok(/research points/.test(E.validate(q, "usa", { buyA3: [{ id: "a", item: "upg:lraam" }, { id: "b", item: "upg:pods" }] }).errors.join(" ")), "can't spend research points you don't have");
+    ok(E.spendsOf(q, "usa", { buyA3: [{ id: "a", item: "upg:lraam" }] }).some(x => x.res && x.cost === 2), "the JFACC approves upgrades too");
+  }
   ok(E.catalog(E.newGame({ seed: 1 }), "usa").some(c => c.item === "unit:cca") && !E.catalog(E.newGame({ seed: 1 }), "usa").some(c => c.item === "unit:df26"), "only the USA buys CCAs");
   ok(E.catalog(E.newGame({ seed: 1 }), "china").some(c => c.item === "bld:hangar") && !E.catalog(E.newGame({ seed: 1 }), "usa").some(c => c.item === "bld:hangar"), "only China builds underground hangars");
 
@@ -258,7 +271,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   v = E.validate(g, "usa", { buy: [{ id: "b", item: "unit:f22", at: "usa-main" }, { id: "c", item: "unit:b2", at: "usa-main" }], approve: { b: true, c: true } });
   ok(v.orders.buy.length === 1 && /not enough supply/.test(v.errors[0]), "can't spend more than you have");
   // upgrades: ready the next day; a seat may buy several the same day (Captain Russell, 13 Dec 2026)
-  g = pin(E.newGame({ seed: 31 })); g.supply.china = 40;
+  g = pin(E.newGame({ seed: 31 })); g.supply.china = 40; g.research.china = 10;
   ok(E.validate(g, "china", { buy: [{ id: "u1", item: "upg:agile" }, { id: "u2", item: "upg:rrr" }], approve: { u1: true, u2: true } }).orders.buy.length === 2, "a seat can buy two upgrades in one day");
   ok(E.validate(g, "china", { buy: [{ id: "u1", item: "upg:agile" }, { id: "u2", item: "upg:agile" }], approve: { u1: true, u2: true } }).errors.some(e => /already on its way/.test(e)), "the same upgrade only once");
   ok(E.validate(g, "china", { buy: [{ id: "u1", item: "upg:agile" }], buyA2: [{ id: "u3", item: "upg:pattern" }], approve: { u1: true, u3: true } }).errors.length === 0, "another seat can start its own upgrade at the same time");
@@ -288,14 +301,14 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   const c1 = { id: "u900", type: "cca", side: "usa", label: "CCA 1", hp: 1, x: 9, y: 4, parked: false, alive: true };
   g.units.push(c1);
   const j = place(g, "china", "J-20 1", 7, 4), j2 = place(g, "china", "J-20 2", 7, 4);
-  r = E.resolve(g, { usa: { units: { u900: { escort: lead.id }, [lead.id]: { to: [8, 4] } } } });
+  r = E.resolve(g, { usa: { units: { u900: { to: [8, 4] }, [lead.id]: { to: [8, 4] } } } });
   ok(r.events.some(e => /flies as F-35A 1's wingman/.test(e.text)), "the CCA joins its fighter");
   ok(r.events.some(e => e.k === "shot" && e.unit === lead.id && e.pct === 55 + 15), "the wingman adds a step to the fighter's shot");
   let absorbed = 0;
   for (let s = 0; s < 40; s++) {
     const h = pin(E.newGame({ seed: "w" + s }));
     const l = place(h, "usa", "F-35A 1", 2, 4); h.units.push({ ...c1, x: 2, y: 4 });   // over China's main base SAM, which aims at the F-35A first
-    const rr = E.resolve(h, { usa: { units: { u900: { escort: l.id } } } });
+    const rr = E.resolve(h, {});
     if (rr.events.some(e => /takes the hit meant for/.test(e.text))) { absorbed++; ok(rr.state.units.find(u => u.id === "u900").alive === false, "the CCA that took the hit is gone"); }
   }
   ok(absorbed > 0, "CCAs take hits meant for their fighter (" + absorbed + " of 40)");
@@ -382,6 +395,62 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(end.over && end.winner === "draw", "ending early scores it as it stands");
 }
 
+// Cyber (Captain Russell, 14 Dec 2026): Cyber Attack on one cell, Cyber Protection on one aircraft
+{
+  const pin = (g) => { g.lastInject = 99; return g; };
+  let g = pin(E.newGame({ seed: 61 }));
+  const j = place(g, "china", "J-20 1", 6, 3);
+  let r = E.resolve(g, { usa: { cyber: { attack: [6, 3] } } });
+  ok(!byLabel(r.state, "china", "J-20 1").alive && r.state.vp.usa >= 3, "an enemy jet ending the day in the attacked cell crashes; the attacker scores it");
+  g = pin(E.newGame({ seed: 61 })); place(g, "china", "J-20 1", 6, 3);
+  r = E.resolve(g, { usa: { cyber: { attack: [6, 3] } }, china: { cyber: { protect: j.id } } });
+  ok(byLabel(r.state, "china", "J-20 1").alive, "cyber protection stops the crash");
+  g = pin(E.newGame({ seed: 61 })); place(g, "china", "J-20 1", 6, 3);
+  r = E.resolve(g, { usa: { cyber: { attack: [5, 3] } } });
+  ok(byLabel(r.state, "china", "J-20 1").alive, "an attack on another cell does nothing");
+  g = pin(E.newGame({ seed: 61 }));
+  r = E.resolve(g, { usa: { cyber: { attack: [1, 5] } } });
+  ok(byLabel(r.state, "china", "J-20 1").alive, "aircraft parked on the ramp aren't flying, so they don't crash");
+  g = pin(E.newGame({ seed: 61 }));
+  const f = byLabel(g, "usa", "F-22 1");
+  let v = E.validate(g, "usa", { cyber: { attack: [8, 3], protect: f.id } });
+  ok(v.orders.cyber.attack && !v.orders.cyber.protect && /one task/.test(v.errors.join(" ")), "one cyber task a day");
+  g.upgrades.usa.done.cybertool = true;
+  v = E.validate(g, "usa", { cyber: { attack: [8, 3], protect: f.id } });
+  ok(v.orders.cyber.attack && v.orders.cyber.protect && !v.errors.length, "the Second cyber team does both");
+  ok(E.validate(g, "usa", { cyber: { protect: byLabel(g, "usa", "Patriot 1").id } }).errors.length === 1, "protection goes on an aircraft");
+  // protection: shot at until it would die, it stays at 1 hit point; Hardened networks cover its cell
+  {
+    let hitP = 0, aliveP = 0, hitK = 0, aliveK = 0;
+    for (let n = 0; n < 20; n++) {
+      const h = pin(E.newGame({ seed: "cp" + n })); if (n % 2) h.upgrades.usa.done.hardnet = true;
+      const a = place(h, "usa", "C-17 1", 11, 3), k = n % 2 ? place(h, "usa", "KC-46 1", 11, 3) : byLabel(h, "usa", "KC-46 1"); a.hp = 1; k.hp = 1;
+      place(h, "china", "J-20 1", 11, 3); place(h, "china", "J-20 2", 11, 3);
+      const rr = E.resolve(h, { usa: { cyber: { protect: a.id } } });
+      const shotAt = (u) => rr.events.some(e => (e.k === "shot" || e.k === "sam") && e.target === u.id && e.hit);
+      if (shotAt(a)) { hitP++; if (byLabel(rr.state, "usa", "C-17 1").alive) aliveP++; }
+      if (n % 2 && shotAt(k)) { hitK++; if (byLabel(rr.state, "usa", "KC-46 1").alive) aliveK++; }
+    }
+    ok(hitP > 0 && hitP === aliveP, "a protected aircraft can't be destroyed by enemy fire (" + hitP + " hit)");
+    ok(hitK > 0 && hitK === aliveK, "Hardened networks: protection covers every aircraft in its cell (" + hitK + " hit)");
+  }
+  g = pin(E.newGame({ seed: 62 }));
+  const p1 = byLabel(g, "usa", "C-17 1"), p2 = byLabel(g, "usa", "KC-46 1");
+  // no escort order any more; the ACE strip and every upgrade need the JFACC
+  ok(!rawValidate(g, "usa", { units: { [p1.id]: { escort: p2.id } } }).orders.units[p1.id].escort, "no escort order");
+  const c17 = byLabel(E.newGame({ seed: 63 }), "usa", "C-17 1"), g3 = pin(E.newGame({ seed: 63 }));
+  v = rawValidate(g3, "usa", { units: { [c17.id]: { to: [15, 10], ace: true } }, approve: {} });
+  ok(!v.orders.units[c17.id].ace && /approval/.test(v.errors.join(" ")), "an ACE strip needs the JFACC's approval");
+  // decoys: a satellite photo shows them as the unit they imitate; only a unit next to one exposes it
+  g = pin(E.newGame({ seed: 64 }));
+  r = E.resolve(g, { china: { decoys: [{ at: [0, 9], looks: "j20" }] } });
+  g = r.state; g.lastInject = 99;
+  const dc = g.units.find(u => u.type === "decoy");
+  E.satShot(g, "usa", [0, 9]);
+  const seen = E.view(g, "usa").enemies.find(e => e.id === dc.id);
+  ok(seen && seen.type === "j20" && !dc.exposed, "the satellite sees a decoy as the unit it imitates");
+}
+
 // 12. Random games to the end: no crashes, scores stay sane
 {
   let games = 0, draws = 0, wins = { usa: 0, china: 0 }, bought = 0;
@@ -398,7 +467,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
           if (E.UNITS[u.type].sam) c.mode = rnd() < .8 ? "active" : "silent";
           o.units[u.id] = c;
         }
-        o.cyber = rnd() < .5 ? { mode: "jam", sector: E.sectors()[Math.floor(rnd() * 12)] } : { mode: "shield" };
+        o.cyber = rnd() < .5 ? { attack: [Math.floor(rnd() * 16), Math.floor(rnd() * 12)] } : { protect: (g.units.filter((u) => u.alive && u.side === side && E.isAir(u))[0] || {}).id };
         if (E.satTurn(g, side)) o.sat = [Math.floor(rnd() * 13), Math.floor(rnd() * 9)];
         // week 3: random purchases and decoys, kept only when they are legal
         if (rnd() < .6) {

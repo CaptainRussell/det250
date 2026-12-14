@@ -14,11 +14,11 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 - **The map is a hex grid** (Captain Russell, 13 Dec 2026: on squares a diagonal step went as far as a straight one, so diagonal moves were too strong). Pointy-top hexes; odd rows sit half a cell to the right.
 - **Distance** is the number of hex steps between two cells. Every cell has 6 neighbours, all 1 step away, so a unit's move and fuel range reach about the same distance in every direction.
 - **Hex tuning** (13 Dec 2026): on hexes the far sides of an island are 1 step farther than on squares, so the C-17 and Y-20 move 5 (an island is 5 steps from each Main Base) and fighter fuel range went up by 1. With that, computer-run matches came out USA 54%, China 43% (see BALANCE.md).
-- **Areas** (sectors, the satellite square, the jam sector, weather) are still blocks of rows and columns, so on the hex map they are slightly slanted.
+- **Areas:** the satellite photo is a hex patch, the cell clicked plus one ring (7 cells), or two rings (19 cells) with the Satellite constellation (Captain Russell, 14 Dec 2026: targeting effects have a radius around the target). Sectors and weather are still blocks of rows and columns, so on the hex map they are slightly slanted.
 - **Sectors** are 4 x 4 blocks:
   - Columns are A to D, west to east.
   - Rows are 1 to 3, north to south.
-  - Jamming picks a sector. The main effort picks a focus area (see Main effort).
+  - The main effort picks a focus area (see Main effort).
 - **Bases:** each side has a Main Base and two forward fields.
 - **Islands:** there are three.
   - **Banoka Island (north):** radar.
@@ -56,7 +56,7 @@ The net step is the attacker's step, plus or minus the modifiers below. Each ord
 |---|---|---|
 | Air-to-air | The shooter's air-to-air | Minus the target's evade (F-22 2; J-20, F-35A and J-35A 1; everything else 0). +1 with the Air superiority main effort |
 | SAM at an aircraft | 3 | Minus the target's evade. +1 with the Air superiority main effort |
-| Strike by an aircraft | The aircraft's strike | -1 if the enemy jams the target's sector. -1 against aircraft parked at a dispersed base. +1 with the Strike main effort. -1 if the target's side picked Force protection |
+| Strike by an aircraft | The aircraft's strike | -1 against aircraft parked at a dispersed base. +1 with the Strike main effort. -1 if the target's side picked Force protection |
 | Cruise missile hits its target | 4 | The same as a strike |
 | SAM intercepts a cruise missile | 3 | Patriot +1 against missiles. -1 against the stealthy JASSM-ER. +1 with the Air superiority main effort |
 
@@ -81,12 +81,12 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 | KJ-500 | 3 | 3 |
 | A base | 2 | 1 |
 | Banoka Island radar (while held) | 3 | 1 |
-| Satellite photo | Everything in its 3 x 3 square (5 x 5 with the constellation) | Not airborne stealth aircraft |
+| Satellite photo | Everything in its 7 cells (19 with the constellation). A decoy shows as the unit it imitates | Not airborne stealth aircraft |
 
 - **The F-22 is very low observable.** Every sensor sees it 1 cell closer than other stealth units, so most units spot it only in the same cell. The F-35A and the E-3G see it from 1 cell away, and the KJ-500 from 2.
 - **Aircraft parked on a base** count as ordinary units, because a jet on the ramp can be seen.
 - **An Active SAM gives itself away.** It radiates, so the enemy sees it from 2 cells beyond its sensors' normal range. A Silent SAM counts as stealthy and doesn't fire.
-- **Satellites** are overhead every turn (Captain Russell, 13 Dec 2026). A6 clicks a cell and the photo covers the 3 x 3 square centered there (5 x 5 with the Satellite constellation upgrade), sliding inward at the map's edge so the whole square stays on the map.
+- **Satellites** are overhead every turn (Captain Russell, 13 Dec 2026). A6 clicks a cell and the photo covers that cell and the ring around it (7 cells; 19 with the Satellite constellation upgrade). At the map's edge the cells off the map are simply missing. A decoy in the photo still looks like the unit it imitates: only an enemy unit next to it gives it away (Captain Russell, 14 Dec 2026).
 - **The photo is immediate intel** (Captain Russell, 13 Dec 2026): it is taken the moment A6 clicks (`satShot`; in a match the White Cell laptop takes it when the aim arrives), and the side sees the enemy in that square where they are right now for the rest of the day. It never shows where they move: when the day resolves, the photo is not taken again after the move. One photo a day; it can't be moved once taken. An aim nobody took is taken at the start of the resolve, before anything moves.
 - **Last seen:** each side keeps a marker where it last saw each enemy unit, tagged with the turn.
 
@@ -94,29 +94,26 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 
 Both sides' orders resolve together, in this order:
 
-0. **Purchases.** Everything on the buy list is paid now. An upgrade starts now; units, buildings, decoys and munitions resupply arrive at the end of the turn (step 9).
+0. **Purchases.** Everything on the buy list is paid now, upgrades in research points and the rest in supply. A US upgrade works this turn; a Chinese one is ready next turn; units, buildings, decoys and munitions resupply arrive at the end of the turn (step 9).
 1. **Postures and cyber.**
    - Base posture, SAM radar mode and fighter loadouts take effect.
-   - **Cyber teams:**
-     - **Jam a sector:** enemy strikes and cruise missiles aimed there get -1 this turn.
-     - **Shield:** blocks the enemy's jamming and satellite blinding.
-     - **Blind:** tries to stop the enemy's satellite photo the next turn (today's is already taken), with a 40% chance (70% with the Offensive cyber toolkit).
-     - Hardened networks make a side immune to the enemy's jamming.
+   - **Cyber teams** (Captain Russell, 14 Dec 2026: two options; one task a day, both with the Second cyber team upgrade):
+     - **Cyber Protection:** pick one of your aircraft. Enemy fire (air-to-air, SAMs, strikes, missiles) can't destroy it this turn: a hit that would kill it leaves it at 1 hit point. With Hardened networks it covers every one of your aircraft that ends the turn in the protected aircraft's cell.
+     - **Cyber Attack:** pick one cell. It goes off after the fuel check (step 7b).
 2. **Movement.**
    - Every unit moves at the same time to its ordered cell. Units do not fight along the way.
-   - An escort ends in the cell of the aircraft it escorts, or as close as it can get.
    - Aircraft can't launch from a cratered runway.
    - Launching from a dispersed base costs 1 cell of move, and from an underground hangar 1 more. A fuel farm adds 1.
    - A surge sortie doubles the aircraft's move this turn; next turn it sits out (no move, no shots).
    - A typhoon's 3 x 3 area is closed to aircraft: none may end its move there.
    - A grounded tanker (inject) doesn't move or refuel.
-   - **CCA wingman (USA):** a CCA that escorts a fighter and ends in its cell flies as its wingman this turn: the fighter gets +1 on its air-to-air and strike odds, and the first hit meant for the fighter (air-to-air or SAM) hits the CCA instead.
+   - **CCA wingman (USA):** there is no escort order (Captain Russell, 14 Dec 2026). A CCA that ends its move airborne in the same cell as a US air superiority fighter flies as its wingman this turn: the fighter gets +1 on its air-to-air and strike odds, and the first hit meant for the fighter (air-to-air or SAM) hits the CCA instead.
    - SAMs move 1 cell, onto their own coast, their own bases or an island their side holds.
 3. **Sensors.** Each side's picture is worked out after the move, from its aircraft, drones, radar planes, SAMs and islands (the satellite photo was taken before the move).
 4. **Air combat.**
    - Every fighter armed for air-to-air fires once, all at the same moment, so a jet that is shot down still fires this turn.
    - A fighter can only fire at an enemy aircraft its side can see, within its range: 1 cell for most fighters, 2 for the J-20, 1 more with Long-range air-to-air missiles. A surging fighter fires twice.
-   - **Escorts screen:** if any armed enemy fighter is in range, the shooter must fire at one of those first. It picks the most damaged one.
+   - **Fighters screen:** if any armed enemy fighter is in range, the shooter must fire at one of those first. It picks the most damaged one.
    - Otherwise it fires at the most valuable target in range, in this order: bomber, early warning, tanker, multirole jet, airlift, fighter, drone.
    - A strike-loaded F-35A or J-35A doesn't fire in air combat.
    - Each hit does 1 damage.
@@ -130,7 +127,7 @@ Both sides' orders resolve together, in this order:
      - It hits the unit or building the player picked, if its side can see it. Otherwise it hits the most expensive enemy ground unit, parked aircraft or building its side can see in that cell. One strike hits one thing, so aircraft spread over ACE strips are hit one at a time.
      - Aircraft in an underground hangar can't be struck. Aircraft in hardened shelters take half damage, rounded down.
      - A building is destroyed by one hit. A decoy is destroyed by one hit and gives no points.
-     - Targeting pods add +1. GPS jamming (inject) or enemy jamming in the target's sector take 1 off. A no-strike sector (ROE inject) can't be targeted.
+     - Targeting pods add +1. GPS jamming (inject) takes 1 off. A no-strike sector (ROE inject) can't be targeted.
      - On an enemy base with nothing seen, it craters the runway. Strikes on enemy bases are allowed only after an ROE inject.
      - Each hit does 1 damage, or 2 from a bomber.
    - **Cruise missiles:**
@@ -149,8 +146,9 @@ Both sides' orders resolve together, in this order:
    - **Garrisons:**
      - An airlift ordered to land a garrison on an island lands one there for 2 supply, unless enemy troops are already there.
      - If both sides land on the same island in the same turn, both get ashore and nobody holds it.
-   - **ACE strips (USA):** a US airlift that ends on its own coast or an island its garrison holds can set up an ACE strip there for 3 supply. With Strategic airlift it can land a garrison and set up a strip in one turn.
+   - **ACE strips (USA):** a US airlift that ends on its own coast or an island its garrison holds can set up an ACE strip there for 3 supply, with the JFACC's approval. With Strategic airlift it can land a garrison and set up a strip in one turn.
    - **Runway repair:** costs 2 supply, and the runway opens at the end of the next turn (1 supply and the same turn with Rapid runway repair).
+7b. **Cyber Attack.** Every enemy aircraft that ends the turn airborne on the attacked cell loses its instruments and crashes (it counts as a kill, so the attacker scores it). Parked aircraft, ground units and an aircraft under Cyber Protection are safe.
 8. **Points and income.**
 
 | Points | How |
@@ -170,7 +168,7 @@ Both sides' orders resolve together, in this order:
 - 2 with the Logistics main effort that day.
 
 9. **Arrivals.** Bought units appear on the base named in the buy list (aircraft parked), buildings appear at their place (refunded if the place was lost this turn), decoys appear on their cell.
-10. **Next turn.** An upgrade bought last turn is ready. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
+10. **Next turn.** Each side gains 2 research points. A Chinese upgrade bought last turn is ready. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
 
 The game ends after turn 10. Most points wins, and a tie is a draw. The White Cell may end it early; it is then scored as if that turn were the last (islands held get their +5).
 
@@ -179,8 +177,9 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 - Who buys what (Captain Russell, 13 Dec 2026): the A4/A7 buys units, buildings and munitions resupply; every other directorate buys its own upgrades (and the A3 the surge sortie). Each seat has its own buy list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`, `buyA6`; `SFEngine.BUY_FIELD`), and an entry on the wrong seat's list is refused. Seats without a buy list for an item can request it from the A4/A7, who adds it or dismisses it.
 - On screen a turn is a day: 10 turns = 10 days (Captain Russell, 13 Dec 2026). This appendix keeps the word turn.
 - Every use of supply needs the JFACC's approval (Captain Russell, 13 Dec 2026; it was only over 6 supply): buys and upgrades by their buy list id, and garrisons, ACE strips, runway repairs and decoys by a key (`spendKey`: `drop:<unit>`, `ace:<unit>`, `repair:<base>`, `decoy:<x>,<y>,<looks>`); `spendsOf` lists them for the JFACC's card. A screen that holds the JFACC approves what it adds itself.
-- China's units cost 1 less (2 at least). The USA's upgrades cost 2 less.
-- No limit per directorate: a seat may buy as many upgrades in one turn as supply allows, each only once (Captain Russell, 13 Dec 2026). Each is ready the turn after purchase. Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
+- **Research points** (Captain Russell, 14 Dec 2026): upgrades cost research points (RP), not supply. Each upgrade costs 1 or 2 RP; each side starts with 2 RP and gains 2 a turn. Supply buys units, buildings, munitions, decoys, garrisons, ACE strips and runway repairs. Upgrades still need the JFACC's approval, because they spend a resource.
+- China's units cost 1 less (2 at least). The USA's upgrades work the turn they are bought; China's are ready the next turn.
+- No limit per directorate: a seat may buy as many upgrades in one turn as research points allow, each only once (Captain Russell, 13 Dec 2026). Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
 - Decoys are placed by A6 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate until an enemy unit is next to them or the enemy has Pattern analysis.
 - **Mission command (USA):** if the clock runs out before the US JFACC commits, the US seats' orders still go through. A comms inject never cuts the US main effort.
 

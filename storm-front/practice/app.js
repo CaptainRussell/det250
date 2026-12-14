@@ -60,7 +60,8 @@ function botOrders(g, side, seed) {
     if (!E.validate(g, side, t).errors.length) o.units[u.id] = c;
     else if (c.drop) { delete c.drop; if (!E.validate(g, side, t).errors.length) o.units[u.id] = c; }
   });
-  o.cyber = rnd() < .5 ? {mode: "jam", sector: E.sectors()[Math.floor(rnd() * 12)]} : {mode: "shield"};
+  var air = g.units.filter(function (u) { return u.alive && u.side === side && E.isAir(u); });
+  o.cyber = rnd() < .5 || !air.length ? {attack: [Math.floor(rnd() * 16), Math.floor(rnd() * 12)]} : {protect: air[Math.floor(rnd() * air.length)].id};
   if (E.satTurn(g, side)) o.sat = [Math.floor(rnd() * 16), Math.floor(rnd() * 12)];
   if (rnd() < .5) {
     var cat = E.catalog(g, side).filter(function (q) { return q.item.indexOf("unit:") === 0; });
@@ -98,7 +99,7 @@ function drawTop() {
   if (!S) return;
   var g = S.game, v = E.view(g, S.side);
   $("turnTxt").textContent = g.over ? "Practice over" : "Day " + g.turn + " of " + g.turns;
-  SFFX.score($("score"), g.vp, null, [S.side]); var pend = {}; pend[S.side] = E.approvedSpend(g, S.side, S.orders); SFFX.supply($("supply"), g.supply, [S.side], pend);
+  SFFX.score($("score"), g.vp, null, [S.side]); var pend = {}; pend[S.side] = E.approvedSpend(g, S.side, S.orders); var rq = {}; rq[S.side] = {have: E.researchOf(g, S.side), pend: E.approvedResearch(g, S.side, S.orders)}; SFFX.supply($("supply"), g.supply, [S.side], pend, rq);
   $("resolveBtn").disabled = g.over;
 }
 function drawLog() {
