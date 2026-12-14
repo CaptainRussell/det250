@@ -863,6 +863,22 @@ function make(cfg) {
       (o.body ? '<div class="abody">' + o.body + "</div>" : "") + "</div>";
   }
   /* The action cards that pick into the selection box: Approve buys, Cyber, Satellite, Decoys, Bases. */
+  /* What a spend is for, so the JFACC knows what they are approving (Captain Russell, 14 Dec 2026). */
+  function spendText(sd, x) {
+    var g = st(), o = O(), k = x.key.split(":"), where = "";
+    if (x.buy) {
+      var q = E.allBuys(o).filter(function (y) { return String(y.b.id) === x.key; })[0]; if (!q) return "";
+      var it = q.b.item.split(":"), kind = it[0], kk = it[1];
+      if (q.b.at) where = " Goes to " + E.placeName(g, q.b.at) + ".";
+      if (q.b.unit && E.unitById(g, q.b.unit)) where = " For " + E.unitById(g, q.b.unit).label + ".";
+      return (kind === "bld" ? B[kk].text : kind === "upg" ? UPG[kk].text : kind === "item" ? E.ITEMS[kk].text : U[kk] ? U[kk].role + "." : "") + where;
+    }
+    if (k[0] === "drop") return "The airlifter lands a garrison on the island it ends the day on, so your side can take and hold that island.";
+    if (k[0] === "ace") return B.ace ? B.ace.text : "";
+    if (k[0] === "repair") { var bs = g.bases[k[1]]; return "Fixes the cratered runway" + (bs ? " at " + bs.name : "") + ", so aircraft can launch and land there again."; }
+    if (k[0] === "decoy") return E.ITEMS.decoy.text;
+    return "";
+  }
   function actionItems(sd) {
     var g = st(), o = O(), team = cfg.team || [], has = function (f) { return team.indexOf(f) >= 0; }, lk = locked(), out = [];
     if (!sd || !o) return out;
@@ -871,11 +887,11 @@ function make(cfg) {
     if (has("approve") && needs.length) out.push({k: "approve", art: img(seatArt("JFACC"), "", ""), title: "Awaiting Approval/Denial", status: waiting.length ? waiting.length + " waiting for you" : "All approved", done: !waiting.length, todo: !!waiting.length, urgent: !!waiting.length && cok,
       text: "Every use of supply (buys, garrisons, ACE strips, runway repairs, decoys) and of research points (upgrades) goes through only with the JFACC's approval. Pick Approve or Deny for each, then Confirm. Approved items are locked in; denied items are removed.",
       body: '<div class="oklist">' + needs.map(function (x) {
-        var okd = ap0[x.key], p = pend[x.key], lbl = '<span class="okn"><b>' + esc(x.name) + "</b> <small>" + x.cost + (x.res ? " RP" : " supply") + " · " + esc(x.seat) + "</small></span>";
-        if (okd) return '<div class="okrow done">' + lbl + '<span class="tag go">✓ Approved</span></div>';
+        var okd = ap0[x.key], p = pend[x.key], lbl = '<span class="okn"><b>' + esc(x.name) + "</b> <small>" + x.cost + (x.res ? " RP" : " supply") + " · " + esc(x.seat) + "</small>" + "</span>", wt = spendText(sd, x) ? '<span class="okw">' + esc(spendText(sd, x)) + "</span>" : "";
+        if (okd) return '<div class="okrow done">' + lbl + '<span class="tag go">✓ Approved</span>' + wt + "</div>";
         return '<div class="okrow' + (p ? " " + p : "") + '">' + lbl + '<span class="okbtns">' +
           '<button type="button" class="btn xs okyes' + (p === "ok" ? " on" : "") + '" data-act="okpick" data-v="ok" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "ok") + '"' + (cok ? "" : " disabled") + ">Approve</button>" +
-          '<button type="button" class="btn xs okno' + (p === "no" ? " on" : "") + '" data-act="okpick" data-v="no" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "no") + '"' + (cok ? "" : " disabled") + ">Deny</button></span></div>";
+          '<button type="button" class="btn xs okno' + (p === "no" ? " on" : "") + '" data-act="okpick" data-v="no" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "no") + '"' + (cok ? "" : " disabled") + ">Deny</button></span>" + wt + "</div>";
       }).join("") + "</div>" + (cok && waiting.length ? '<button type="button" class="btn go okgo" data-act="okconfirm"' + (npend ? "" : " disabled") + ">Confirm" + (npend ? " " + npend + (npend > 1 ? " decisions" : " decision") : "") + "</button>" : "")});
     if (has("cyber")) { var cy = o.cyber || {}, cyType = sd === "usa" ? "cmt" : "csf", cc = canTeam("cyber"), two = E.has(g, sd, "cybertool");
       var cyTeam = g.units.some(function (u) { return u.alive && u.side === sd && U[u.type].kind === "cyber"; });
