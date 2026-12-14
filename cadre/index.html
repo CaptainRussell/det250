@@ -213,6 +213,10 @@ try{ if (sessionStorage.getItem("d250-cadre-pass")) document.documentElement.cla
 /* Connection settings (Apps Script URLs + read keys) are encrypted in vault.json with the
    cadre password (tools/build-cadre-vault.mjs). Everything else on this page is public code. */
 const PASS_KEY = 'd250-cadre-pass', UI_KEY = 'd250-cadre-ui-v1';
+/* Kept on the dashboard after leaving data/roster.js, so their Fall 2026 peer feedback stays in front of the
+   commander (Capt Russell, 14 Dec 2026). Their faces come from the Fall 2026 org chart photos. */
+const KEEP_PEER = ['HutchinsonScottC', 'HoangLinhY'];
+if(window.D250Cadets) Object.assign(D250Cadets, {'hutchinson, scott':['HutchinsonScottC', 'AS200'], 'hoang, linh':['HoangLinhY', 'AS200']});
 const FACTORS = [
   {k:'lead', short:'Lead', label:'Leadership / initiative'},
   {k:'prof', short:'Prof', label:'Professionalism / bearing'},
@@ -340,7 +344,8 @@ function render(){ if(CFG) renderAll(); }
 function model(d){
   // Only cadets still on the Det 250 roster (data/roster.js): anyone who left the program drops out of the counts,
   // rankings and ratings even if the script was built before they left (Capt Russell, 20 Nov 2026).
-  const onRoster = k => !window.D250_ROSTER || !D250_ROSTER.people || k in D250_ROSTER.people;
+  // KEEP_PEER: cadets who left the roster but whose Fall 2026 feedback the commander still reviews (Capt Russell, 14 Dec 2026).
+  const onRoster = k => KEEP_PEER.includes(k) || !window.D250_ROSTER || !D250_ROSTER.people || k in D250_ROSTER.people;
   const lateAt = at => !!at && new Date(at).getTime() > new Date(d.due).getTime();
   const people = {}; d.roster.filter(r => onRoster(r.key)).forEach(r => people[r.key] = Object.assign({}, r, {late:r.late != null ? !!r.late && !!r.submittedAt : lateAt(r.submittedAt), got:[], given:[]}));
   // r = [rater, peer, lead, prof, team, comm, comment]; cadets marked rated:false (taken off the form) are left out
