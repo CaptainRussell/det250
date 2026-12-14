@@ -1008,3 +1008,12 @@ details.acard[open] .ago{transform:rotate(90deg)}
   .layout.game>.mapcol{overflow:hidden;align-items:flex-start;min-width:0}
   .layout.game .mapscroll{overflow:hidden;max-width:100%;max-height:100%}
 }
+/* JFACC Approve / Deny, then Confirm (Captain Russell, 14 Dec 2026): approved locks in, denied is removed */
+.oklist{display:flex;flex-direction:column;gap:6px;width:100%}
+.okrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid var(--d250-line-strong);border-left:4px solid var(--d250-line-strong);border-radius:8px;background:var(--d250-surface)}
+.okrow .okn{display:flex;flex-direction:column;min-width:0} .okrow .okn small{color:var(--d250-soft)}
+.okrow .okbtns{display:flex;gap:4px;flex:none}
+.okrow.ok{border-left-color:var(--d250-go)} .okrow.no{border-left-color:var(--d250-soft)} .okrow.no .okn b{text-decoration:line-through;color:var(--d250-soft)}
+.okrow.done{border-left-color:var(--d250-go);opacity:.85}
+.aopts .okgo{width:100%;margin-top:6px}
+.okk{color:var(--d250-go)} .okd{color:var(--d250-soft)}

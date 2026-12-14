@@ -88,7 +88,7 @@ var GUIDE = {
     tips: ["Land the garrison the day your fighters can cover the island.", "Strategic airlift lets one aircraft carry a garrison and an ACE strip together."]},
   "A4/A7": {job: "Keep the force fighting: supply, units, buildings, SAMs, base posture and runway repair.",
     turn: ["Read income and spend: units, buildings, upgrades or one-time items.", "Act on the other seats' requests for units and buildings: add them or dismiss them.", "Set each base ready or dispersed, and repair cratered runways.", "Move SAMs to cover bases and held islands; set them active or silent."],
-    watch: ["Every use of supply needs the JFACC's approval.", "Each directorate buys its own upgrades with research points (2 a day for the side); you buy units, buildings and resupply with supply.", "SAMs on high ground reach 1 cell farther."],
+    watch: ["Every use of supply needs the JFACC's approval. Once approved it is locked in; a denied item comes off your list.", "Each directorate buys its own upgrades with research points (2 a day for the side); you buy units, buildings and resupply with supply.", "SAMs on high ground reach 1 cell farther."],
     talk: "Every seat sends you requests; the JFACC approves every use of supply.",
     tips: ["Income first: depots and held islands pay every day after.", "A cratered main runway grounds every parked aircraft there."]},
   "A6": {job: "Fight in cyberspace and space: the cyber team, the recon satellite and decoys.",

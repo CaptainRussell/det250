@@ -512,7 +512,9 @@ function spendsOf(st, side, orders) {
   (orders.repair || []).forEach(function (bid) { var b = st.bases[bid]; if (b) out.push({key: spendKey("repair", bid), name: "Runway repair, " + b.name, cost: rc, seat: "A4/A7"}); });
   (orders.decoys || []).forEach(function (dc) { if (dc && dc.at) out.push({key: spendKey("decoy", dc), name: "Decoy " + sectorOf(dc.at[0], dc.at[1]), cost: ITEMS.decoy.cost, seat: "A6"}); });
   allBuys(orders).forEach(function (q) { var i = buyInfo(st, side, q.b || {}); if (i && q.b.id) out.push({key: String(q.b.id), name: i.name, cost: i.cost, seat: q.seat, buy: true, res: !!i.res}); });
-  return out.filter(function (x) { return x.cost > APPROVE; });
+  /* approve[key] is true once the JFACC approves (locked in) and false once denied (removed) (Captain Russell, 14 Dec 2026) */
+  var ok = orders.approve || {};
+  return out.filter(function (x) { return x.cost > APPROVE && ok[x.key] !== false; });
 }
 /* Research points the JFACC has already approved for today (upgrades). */
 function approvedResearch(st, side, orders) {
@@ -564,13 +566,14 @@ function incomeFor(st, side) {
 /* orders = {units: {id: {to:[x,y], loadout:"aa"|"strike", strike:{x,y,target}, salvo:{x,y,target,n},
    fire:{x,y,target} (DF-26), mode:"active"|"silent", drop:true, ace:true}}, cyber:{attack:[x,y], protect:unit id},
    sat:[x,y], mainEffort:sector, posture:{baseId:"ready"|"dispersed"}, repair:[baseId],
-   buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true} (JFACC), decoys:[{at:[x,y], looks}] (A6)}
+   buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true|false} (JFACC: true approved and locked, false denied), decoys:[{at:[x,y], looks}] (A6)}
    Returns {orders (only what is legal), errors: [text], spend: the supply it will cost, research: the research points}. */
 function validate(st, side, orders) {
   orders = orders || {};
   var out = {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}, errors = [];
   /* every use of supply needs the JFACC's approval (Captain Russell, 13 Dec 2026): buys by their id, the rest by spendKey */
   var okd = orders.approve || {}, needOk = function (key, cost, label) {
+    if (cost > APPROVE && okd[key] === false) return false;   /* the JFACC denied it: dropped, no error */
     if (cost > APPROVE && !okd[key]) { errors.push(label + " (" + cost + " supply) needs the JFACC's approval."); return false; }
     if (cost > APPROVE) out.approve[key] = true; return true;
   };
@@ -671,6 +674,7 @@ function validate(st, side, orders) {
     if (!info || !b.id || seen[b.id]) { errors.push("Buy list: " + label + " isn't something you can buy."); return; }
     if (itemSeat(b.item) !== q.seat) { errors.push("Buy list: " + label + " is bought by the " + itemSeat(b.item) + ", not the " + q.seat + "."); return; }
     seen[b.id] = true;
+    if (info.cost > APPROVE && approve[b.id] === false) return;   /* denied by the JFACC: dropped, no error */
     var e = {id: String(b.id), item: b.item};
     if (info.kind === "unit") {
       var ud = UNITS[info.k];
