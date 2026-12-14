@@ -182,6 +182,26 @@ function box(layer, area, cls, ms, sweep) {
     else g.setAttribute("opacity", String(raw < .9 ? (Math.floor(raw * 14) % 2 ? .35 : 1) : 1 - (raw - .9) * 10));
   }, EASE.lin).then(function () { return fade(g, 300); });
 }
+/* The attacked cell: a red hex that glitches, a skull and a scan line, for both sides. */
+function cyReveal(layer, at, label) {
+  var g = mk("g", {"class": "cyrev"}, layer), pts = E.hexPts(at[0], at[1]), p = mid(at);
+  layer.insertBefore(g, layer.firstChild);   /* under every token, so the aircraft it reveals stay readable */
+  mk("path", {d: "M" + pts.map(function (q) { return (q[0] * C).toFixed(1) + " " + (q[1] * C).toFixed(1); }).join("L") + "Z"}, g);
+  var y0 = Math.min.apply(null, pts.map(function (q) { return q[1]; })) * C, y1 = Math.max.apply(null, pts.map(function (q) { return q[1]; })) * C;
+  var x0 = Math.min.apply(null, pts.map(function (q) { return q[0]; })) * C, x1 = Math.max.apply(null, pts.map(function (q) { return q[0]; })) * C;
+  var ln = mk("line", {x1: x0, x2: x1, y1: y0, y2: y0}, g);
+  /* the skull and the label sit just above the cell, on top of everything */
+  var top = mk("g", {"class": "cyrev"}, layer), sy = Math.max(14, y0 - 8);
+  var sk = mk("path", {"class": "skull", d: "M0 -12C-7 -12 -10 -7 -10 -2C-10 2 -8 4 -6 5L-6 9L6 9L6 5C8 4 10 2 10 -2C10 -7 7 -12 0 -12ZM-4.5 -3A2.5 2.5 0 1 0 -4.49 -3ZM4.5 -3A2.5 2.5 0 1 0 4.51 -3Z"}, top);
+  var tx = mk("text", {"class": "fltxt cyber", x: p[0], y: sy - 16, "text-anchor": "middle"}, top); tx.textContent = label || "CYBER ATTACK";
+  return tween(1800, function (k, raw) {
+    var yy = y0 + (y1 - y0) * ((raw * 2) % 1); ln.setAttribute("y1", yy); ln.setAttribute("y2", yy);
+    var j = raw < .8 && Math.floor(raw * 20) % 3 === 0 ? (Math.floor(raw * 37) % 2 ? 3 : -3) : 0;
+    sk.setAttribute("transform", "translate(" + (p[0] + j) + " " + sy + ") scale(" + (.9 + .2 * Math.sin(raw * Math.PI)) + ")");
+    tx.setAttribute("x", String(p[0] - j));
+    g.setAttribute("opacity", String(raw < .85 ? (Math.floor(raw * 16) % 4 === 0 ? .55 : 1) : 1));
+  }, EASE.lin).then(function () { return Promise.all([fade(g, 400, 300), fade(top, 400, 300)]); });
+}
 function chute(layer, at) {
   var p = mid(at), g = mk("g", {"class": "chute"}, layer);
   mk("path", {d: "M-11 0Q0 -14 11 0Z"}, g);
@@ -319,7 +339,32 @@ function play(map, events, opts) {
         return wait(320).then(function () { return fade(ln, 200); });
       }
       case "sat": return e.area ? box(layer, e.area, "sat", 900, true) : wait(500);
-      case "cyber": return e.at && !e.target ? box(layer, [e.at[0], e.at[1], 0, "hex"], "jam", 900) : e.at ? Promise.all([ring(layer, at, "warn", 20, 700), floatText(layer, at, /crashes/.test(e.text) ? "INSTRUMENTS DOWN" : "CYBER", "gold", 900)]) : wait(700);
+      case "cyber": {
+        /* The Cyber Attack at the end of the day (Captain Russell, 14 Dec 2026): the cell is revealed to both
+           sides with every aircraft that was in it, then each one crashes or is saved by cyber protection. */
+        if (e.attack) {
+          var seen = e.seen || [], n = seen.length, rev = cyReveal(layer, at, n ? "CYBER ATTACK" : "CYBER ATTACK: NO AIRCRAFT");
+          seen.forEach(function (q, i) {
+            var p0 = mid(at), off = n > 1 ? (i - (n - 1) / 2) * Math.min(16, 44 / n) : 0, t = tok[q.id];
+            if (!t) { var d = U[q.type] || {};
+              t = tok[q.id] = {g: token(layer, {side: q.side, type: q.type, kind: d.kind || "air", tag: d.tag || d.short || "", alive: true}, at), info: {side: q.side}};
+              t.g.setAttribute("opacity", "0");
+              (function (g) { wait(350 + i * 120).then(function () { return tween(250, function (k) { g.setAttribute("opacity", String(k)); }); }); })(t.g); }
+            t.g.setAttribute("transform", "translate(" + (p0[0] + off) + " " + (p0[1] + off * .3) + ")");
+          });
+          return rev;
+        }
+        if (e.target && /crashes/.test(e.text)) {
+          var tc = tok[e.target];
+          var down = tc ? tween(800, function (k) { var tr = tc.g.getAttribute("transform") || "", m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(tr);
+              if (!tc.x0) { tc.x0 = m ? +m[1] : mid(at)[0]; tc.y0 = m ? +m[2] : mid(at)[1]; }
+              tc.g.setAttribute("transform", "translate(" + (tc.x0 + Math.sin(k * 9) * 8 * (1 - k)) + " " + (tc.y0 + 16 * k) + ") rotate(" + (k * 300) + ") scale(" + (1 - .7 * k) + ")"); }, EASE.inq)
+              .then(function () { release(e.target); }) : Promise.resolve();
+          return Promise.all([down, ring(layer, at, "cyber", 20, 700), floatText(layer, at, "INSTRUMENTS DOWN", "cyber", 1000)]);
+        }
+        if (e.target) return Promise.all([ring(layer, at, "go", 20, 700), floatText(layer, at, "CYBER PROTECTED", "go", 1000)]).then(function () { release(e.target); });
+        return e.at ? Promise.all([ring(layer, at, "warn", 20, 700), floatText(layer, at, "CYBER", "gold", 900)]) : wait(700);
+      }
       case "vp": {
         var where = at || placeOf(e.text);
         if (!where) return wait(700);

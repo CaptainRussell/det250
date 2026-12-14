@@ -417,6 +417,13 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   g = pin(E.newGame({ seed: 61 })); place(g, "usa", "F-22 1", 6, 3);
   { const vp0 = g.vp.usa, vc0 = g.vp.china; r = E.resolve(g, { usa: { cyber: { attack: [6, 3] } } });
     ok(!byLabel(r.state, "usa", "F-22 1").alive && r.state.vp.china === vc0, "a cyber attack also crashes your own aircraft in that cell, and nobody scores it"); }
+  g = pin(E.newGame({ seed: 61 })); place(g, "china", "J-20 1", 6, 3); place(g, "china", "J-20 2", 6, 3);
+  r = E.resolve(g, { usa: { cyber: { attack: [6, 3] } } });
+  { const head = (side) => E.eventsFor(r.state, r.events, side).find((e) => e.k === "cyber" && e.attack);
+    ok(head("china") && head("usa") && head("china").seen.length === 2, "both sides see the cyber attack and every aircraft in the cell"); }
+  g = pin(E.newGame({ seed: 61 })); place(g, "usa", "F-22 1", 11, 6);
+  r = E.resolve(g, { usa: { cyber: { attack: [11, 6] } } });
+  ok(E.eventsFor(r.state, r.events, "china").some((e) => e.k === "cyber" && /F-22 1 loses/.test(e.text)), "the other side also sees an aircraft crash to its own side's cyber attack");
   g = pin(E.newGame({ seed: 61 }));
   r = E.resolve(g, { usa: { cyber: { attack: [1, 5] } } });
   ok(byLabel(r.state, "china", "J-20 1").alive, "aircraft parked on the ramp aren't flying, so they don't crash");
