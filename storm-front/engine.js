@@ -827,7 +827,7 @@ function resolve(prev, rawOrders) {
   var vis = {}; FOCUS_NOW = ME;
   SIDES.forEach(function (s) {
     var took = satUsed(st, s);
-    if (took) log({k: "sat", side: s, area: took.area, text: SIDE_NAME[s] + " satellite photographed a " + took.area[2] + " x " + took.area[2] + " area around " + sectorOf(took.at[0], took.at[1]) + " this morning, before anything moved."});
+    if (took) log({k: "sat", side: s, area: took.area, text: SIDE_NAME[s] + " satellite photographed " + zoneCells(took.area).length + " cells around " + sectorOf(took.at[0], took.at[1]) + " earlier in the day."});
     vis[s] = visibility(st, s, null);
   });
   FOCUS_NOW = null;
