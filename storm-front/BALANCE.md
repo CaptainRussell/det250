@@ -2,6 +2,15 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Hex grid update (13 Dec 2026)
+
+Right after the switch to a hex grid (Captain Russell's pick: diagonal moves were too strong on squares), 810 computer-run matches came out **USA 11%, China 86%**. The cause was distance, not the rules:
+
+- On hexes an island is 5 steps from each Main Base, one more than its airlifter's move of 4. Airlifters had to stop for a day over open sea, and fighters shot them down (US C-17 and KC-46 losses went up most).
+- Port Selang is 5 steps from each side's nearest field, one more than a fighter's fuel range of 4. Chinese J-35As could only reach its near edge and US F-35As its far edge, so they stopped meeting over the island. On squares that fight, and US strikes on Chinese garrisons landed there, were most of the USA's kill points (J-35A losses fell from 4.3 a game to 0.2).
+
+Fix (Captain Russell asked to find the cause and tune it, 13 Dec 2026): the C-17 and Y-20 move 5, and fighter fuel range goes up by 1 (F-22, F-35A, J-35A and CCA 5, J-20 6, so the J-20 keeps its longer legs). 450 matches after the fix: **USA 54%, China 43%, draw 3%** (average score USA 38.6, China 37.0). Banoka Island still almost never changes hands. Everything below is the square-grid run, kept for comparison.
+
 ## Who wins
 
 | | USA | China | Draw |

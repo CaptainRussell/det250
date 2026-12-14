@@ -177,16 +177,17 @@ function short(type) { var d = U[type]; return d ? d.tag || d.short : type; }
 function miniMap(sn, mode, terrain, extra) {
   /* mode: "truth", "usa" or "china" (what that side saw) */
   var c = 10, h = "", bits = mode === "truth" ? null : sn.see[mode];
-  if (bits) for (var i = 0; i < bits.length; i++) if (bits[i] === "0") h += '<rect class="mfog" x="' + (i % SC.w) * c + '" y="' + Math.floor(i / SC.w) * c + '" width="' + c + '" height="' + c + '"/>';
+  var P = function (x, y) { var m = E.hexMid(x, y); return [m[0] * c, m[1] * c]; };
+  if (bits) { var fd = ""; for (var i = 0; i < bits.length; i++) if (bits[i] === "0") fd += "M" + E.hexPts(i % SC.w, Math.floor(i / SC.w)).map(function (q) { return (q[0] * c).toFixed(1) + " " + (q[1] * c).toFixed(1); }).join("L") + "Z"; if (fd) h += '<path class="mfog" d="' + fd + '"/>'; }
   var at = {};
   sn.u.forEach(function (u) {
     if (bits && u[2] !== mode && bits[u[4] * SC.w + u[3]] !== "1") return;
     if (U[u[1]] && U[u[1]].kind === "space") return;
     var k = u[3] + "," + u[4], n = at[k] = (at[k] || 0) + 1; if (n > 3) return;
-    h += '<circle class="mu ' + u[2] + '" cx="' + ((u[3] + .5) * c + (n - 2) * 2.6) + '" cy="' + ((u[4] + .5) * c) + '" r="2.4"><title>' + esc(NAME[u[2]] + " " + short(u[1])) + "</title></circle>";
+    h += '<circle class="mu ' + u[2] + '" cx="' + (P(u[3], u[4])[0] + (n - 2) * 2.6) + '" cy="' + P(u[3], u[4])[1] + '" r="2.4"><title>' + esc(NAME[u[2]] + " " + short(u[1])) + "</title></circle>";
   });
-  if (bits) (sn.gh[mode] || []).forEach(function (q) { h += '<circle class="mu ghost ' + E.OTHER[mode] + '" cx="' + (q[1] + .5) * c + '" cy="' + (q[2] + .5) * c + '" r="2.4"><title>Last seen: ' + esc(short(q[0])) + "</title></circle>"; });
-  return '<div class="mini">' + terrain + '<svg class="mov" viewBox="0 0 ' + SC.w * c + " " + SC.h * c + '" aria-hidden="true">' + h + (extra || "") + "</svg></div>";
+  if (bits) (sn.gh[mode] || []).forEach(function (q) { h += '<circle class="mu ghost ' + E.OTHER[mode] + '" cx="' + P(q[1], q[2])[0] + '" cy="' + P(q[1], q[2])[1] + '" r="2.4"><title>Last seen: ' + esc(short(q[0])) + "</title></circle>"; });
+  return '<div class="mini">' + terrain + '<svg class="mov" viewBox="0 0 ' + E.mapW() * c + " " + E.mapH() * c + '" aria-hidden="true">' + h + (extra || "") + "</svg></div>";
 }
 function vpChart(snaps) {
   var W = 560, Hh = 170, pad = 26, max = Math.max(4, Math.max.apply(null, snaps.map(function (s) { return Math.max(s.vp.usa, s.vp.china); })));
@@ -202,7 +203,7 @@ function vpChart(snaps) {
 }
 function tracks(snaps, side, c) {
   var by = {};
-  snaps.forEach(function (s) { s.u.forEach(function (u) { if (u[2] === side && U[u[1]] && U[u[1]].kind !== "space") (by[u[0]] = by[u[0]] || []).push([(u[3] + .5) * c, (u[4] + .5) * c]); }); });
+  snaps.forEach(function (s) { s.u.forEach(function (u) { if (u[2] === side && U[u[1]] && U[u[1]].kind !== "space") (by[u[0]] = by[u[0]] || []).push([E.hexMid(u[3], u[4])[0] * c, E.hexMid(u[3], u[4])[1] * c]); }); });
   return Object.keys(by).map(function (id) {
     var p = by[id].filter(function (q, i, a) { return !i || q[0] !== a[i - 1][0] || q[1] !== a[i - 1][1]; });
     return p.length > 1 ? '<polyline class="trk ' + side + '" points="' + p.map(function (q) { return q.join(","); }).join(" ") + '"/>' : "";

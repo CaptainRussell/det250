@@ -20,14 +20,14 @@
 (function (root) {
 "use strict";
 var E = root.SFEngine, U = E.UNITS, SC = E.SCENARIO, NAME = E.SIDE_NAME, OTHER = E.OTHER;
-var C = 44, W = SC.w * C, H = SC.h * C, NS = "http://www.w3.org/2000/svg";
+var C = 44, W = E.mapW() * C, H = E.mapH() * C, NS = "http://www.w3.org/2000/svg";
 var ART = (root.SF_DATA && root.SF_DATA.ART) || {};
 var BASE = (function () { var c = root.document && root.document.currentScript; return c && c.src ? c.src.replace(/fx\.js(\?.*)?$/, "art/") : "../art/"; })();
 
 function calm() { return !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
 function mk(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
-function mid(p) { return [(p[0] + .5) * C, (p[1] + .5) * C]; }
+function mid(p) { var m = E.hexMid(p[0], p[1]); return [m[0] * C, m[1] * C]; }
 function same(a, b) { return a && b && a[0] === b[0] && a[1] === b[1]; }
 var EASE = {
   out: function (t) { return 1 - Math.pow(1 - t, 3); },
@@ -168,11 +168,14 @@ function areaOf(sector) {
   return [c * 4, r * 4];
 }
 function box(layer, area, cls, ms, sweep) {
-  var n = area[2] || 4, x = area[0] * C, y = area[1] * C, g = mk("g", {"class": "boxfx " + cls}, layer);
-  mk("rect", {x: x, y: y, width: n * C, height: n * C}, g);
-  var line = sweep ? mk("line", {x1: x, y1: y, x2: x + n * C, y2: y}, g) : null;
+  var n = area[2] || 4, g = mk("g", {"class": "boxfx " + cls}, layer), d = "";
+  for (var yy0 = area[1]; yy0 < area[1] + n; yy0++) for (var xx0 = area[0]; xx0 < area[0] + n; xx0++)
+    d += "M" + E.hexPts(xx0, yy0).map(function (q) { return (q[0] * C).toFixed(1) + " " + (q[1] * C).toFixed(1); }).join("L") + "Z";
+  mk("path", {d: d}, g);
+  var x = E.hexLeft(area[0], area[1]) * C, y = E.hexTop(area[0], area[1]) * C, bw = (n + .5) * C, bh = ((n - 1) * E.ROW_H + E.HEX_H) * C;
+  var line = sweep ? mk("line", {x1: x, y1: y, x2: x + bw, y2: y}, g) : null;
   return tween(ms || 900, function (k, raw) {
-    if (line) { var yy = y + n * C * raw; line.setAttribute("y1", yy); line.setAttribute("y2", yy); }
+    if (line) { var yy = y + bh * raw; line.setAttribute("y1", yy); line.setAttribute("y2", yy); }
     else g.setAttribute("opacity", String(raw < .9 ? (Math.floor(raw * 14) % 2 ? .35 : 1) : 1 - (raw - .9) * 10));
   }, EASE.lin).then(function () { return fade(g, 300); });
 }

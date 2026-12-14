@@ -16,6 +16,24 @@ function ok(cond, msg) { if (cond) pass++; else { fail++; console.log("FAIL:", m
 const byLabel = (g, side, label) => g.units.find(u => u.side === side && u.label === label);
 function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = x; u.y = y; u.parked = false; return u; }
 
+// 0. The hex grid (Captain Russell, 13 Dec 2026: no cheap diagonals)
+{
+  for (const [x, y] of [[5, 4], [6, 5], [0, 0], [15, 11]]) {
+    const nb = E.hexNeighbors(x, y);
+    ok(nb.length === 6 && nb.every(([a, b]) => E.dist(x, y, a, b) === 1), "hex: 6 neighbours, each 1 step, from " + x + "," + y);
+  }
+  let sym = true, tri = true;
+  for (let i = 0; i < 400; i++) {
+    const a = [i % 16, (i * 7) % 12], b = [(i * 5) % 16, (i * 3) % 12], c = [(i * 11) % 16, (i * 13) % 12];
+    if (E.dist(a[0], a[1], b[0], b[1]) !== E.dist(b[0], b[1], a[0], a[1])) sym = false;
+    if (E.dist(a[0], a[1], c[0], c[1]) > E.dist(a[0], a[1], b[0], b[1]) + E.dist(b[0], b[1], c[0], c[1])) tri = false;
+  }
+  ok(sym && tri, "hex distance is symmetric and obeys the triangle rule");
+  let ring = 0; for (let y = 0; y < 12; y++) for (let x = 0; x < 16; x++) if (E.dist(7, 6, x, y) <= 2) ring++;
+  ok(ring === 19, "hex: 19 cells within 2 steps of the centre, got " + ring);
+  ok(E.dist(4, 4, 8, 4) === 4 && E.dist(4, 4, 6, 8) === 4 && E.dist(4, 4, 8, 8) === 6, "hex: a diagonal costs more than a straight line");
+}
+
 // 1. A new game
 {
   const g = E.newGame({ seed: 1 });
@@ -109,7 +127,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 // 8. ROE: no strikes on enemy bases until an inject allows them
 {
   const g = E.newGame({ seed: 8 });
-  const b = place(g, "usa", "B-2 1", 6, 5);
+  const b = place(g, "usa", "B-2 1", 5, 4);
   const v = E.validate(g, "usa", { units: { [b.id]: { salvo: { x: 2, y: 2 } } } });
   ok(v.errors.length === 1 && /off limits/.test(v.errors[0]), "home-base salvo refused");
   g.roe.homeStrikes = true;
@@ -494,14 +512,14 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const pin = (g) => { g.lastInject = 99; return g; };
   const T = E.tileAt;
   ok(T(6, 2) === "jungle" && T(5, 2) === "beach" && T(2, 6) === "city" && T(1, 3) === "hills" && T(1, 5) === "base", "tile types read from the scenario");
-  ok(T(2, 3) === "shallow" && T(7, 8) === "shallow" && T(6, 10) === "sea" && T(0, 0) === "coast", "shallows are the sea cells next to land");
+  ok(T(2, 3) === "shallow" && T(7, 7) === "shallow" && T(7, 8) === "sea" && T(6, 10) === "sea" && T(0, 0) === "coast", "shallows are the sea cells next to land");
   const SC = E.SCENARIO, mir = SC.bases.filter(b => b.side === "usa").every(b => SC.bases.some(c => c.side === "china" && c.x === 15 - b.x && c.y === b.y));
   ok(!mir, "the bases are not a mirror image");
   const cx = SC.islands.map(i => i.cells.reduce((n, c) => n + c[0], 0) / i.cells.length);
   ok(cx.some(x => x < 7) && cx.some(x => x > 8.5), "the islands are not all in the middle columns");
-  // each side has one island 3 cells from a field, and the port is 4 from each side's nearest field
+  // each side has one island 3 cells from a field, and the port is 5 from each side's nearest field (hex grid)
   const near = (side, id) => Math.min(...SC.bases.filter(b => b.side === side).map(b => Math.min(...SC.islands.find(i => i.id === id).cells.map(c => E.dist(b.x, b.y, c[0], c[1])))));
-  ok(near("china", "north") === 3 && near("usa", "south") === 3 && near("china", "center") === 4 && near("usa", "center") === 4, "island distances are fair, just not the same islands");
+  ok(near("china", "north") === 3 && near("usa", "south") === 3 && near("china", "center") === 5 && near("usa", "center") === 5, "island distances are fair, just not the same islands");
   // jungle: no landings; ground units hidden except from next door
   let g = pin(E.newGame({ seed: 51 }));
   const c17 = place(g, "usa", "C-17 1", 10, 6); g.supply.usa = 6;

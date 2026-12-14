@@ -51,7 +51,7 @@ var REFS = {
     ideas: ["Air mobility is airlift, air refueling and aeromedical evacuation; it extends the reach of every other mission.",
       "The Director of Mobility Forces coordinates mobility forces for the air component commander.",
       "Tankers are a high-value, limited resource: where they orbit decides how far the force can fight."],
-    game: "Tankers keep aircraft past their reach alive (within 2 cells, a few receivers each); airlift lands garrisons and ACE strips."},
+    game: "Tankers keep aircraft past their fuel range alive (within 2 cells, a few receivers each); airlift lands garrisons and ACE strips."},
   "afdp3-12": {num: "AFDP 3-12", title: "Cyberspace Operations", site: AF, seats: ["A6"],
     ideas: ["Cyberspace operations include offensive operations against an adversary, defensive operations to protect friendly networks, and running and securing the network itself.",
       "Effects in cyberspace can be timed to support air operations in a chosen place.",
@@ -77,12 +77,12 @@ var GUIDE = {
     talk: "JFACC and A3 every day; A6 for satellite photos.",
     tips: ["Park the early warning jet behind your fighters, not in front of them.", "High ground gives a ground sensor 1 more cell of sight."]},
   "A3": {job: "Run combat operations: fighters, bombers, cruise missile salvos, and the side's unique strike unit.",
-    turn: ["Set each multirole fighter's loadout: air-to-air or strike.", "Move fighters to escort, sweep or protect the islands.", "Pick strike and salvo targets; check the odds the game shows before you commit.", "Keep every aircraft within reach of a base or a tanker."],
+    turn: ["Set each multirole fighter's loadout: air-to-air or strike.", "Move fighters to escort, sweep or protect the islands.", "Pick strike and salvo targets; check the odds the game shows before you commit.", "Keep every aircraft within its fuel range of a base, or near a tanker."],
     watch: ["Enemy SAM rings: an active SAM shows itself, a silent one may be waiting.", "Home bases are off limits until an ROE inject allows strikes there.", "Cities: a strike or missile into one costs 2 points, hit or miss."],
     talk: "A2 for targets, DIRMOBFOR for tankers, JFACC for the main effort.",
     tips: ["An enemy fighter next to an island stops the enemy holding it.", "Missiles fired over enemy SAMs can be shot down before they arrive."]},
   "DIRMOBFOR": {job: "Move and sustain the force: tankers, airlift, island garrisons and, for the USA, ACE strips.",
-    turn: ["Place tankers within 2 cells of the aircraft that will end past their reach.", "Fly airlift to an island beach and land a garrison (2 supply).", "USA: set up ACE strips on your coast or a held island to extend reach."],
+    turn: ["Place tankers within 2 cells of the aircraft that will end past their fuel range.", "Fly airlift to an island beach and land a garrison (2 supply).", "USA: set up ACE strips on your coast or a held island to extend fuel range."],
     watch: ["Airlift can't land in jungle or on high ground.", "Two garrisons on one island means nobody holds it.", "A tanker caught by enemy fighters strands every aircraft counting on it."],
     talk: "A3 every day (who needs fuel), A4/A7 for supply, JFACC for which island first.",
     tips: ["Land the garrison the day your fighters can cover the island.", "Strategic airlift lets one aircraft carry a garrison and an ACE strip together."]},
@@ -167,15 +167,24 @@ function groundHtml() {
 /* A labelled map for print: the drawn terrain plus bases, islands and the side's own starting units. */
 function mapSvg(side) {
   var svg = root.SFUI ? root.SFUI.terrainSvg().replace('class="terrain"', 'class="terrain pmap"') : "";
-  var o = '<svg class="pmap-ov" viewBox="0 0 ' + SC.w + " " + SC.h + '" aria-hidden="true">';
-  for (var x = 0; x <= SC.w; x += 4) o += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + SC.h + '" class="sl"/>';
-  for (var y = 0; y <= SC.h; y += 4) o += '<line x1="0" y1="' + y + '" x2="' + SC.w + '" y2="' + y + '" class="sl"/>';
-  E.sectors().forEach(function (s) { var c = "ABCD".indexOf(s[0]) * 4, r = (+s[1] - 1) * 4; o += '<text x="' + (c + .15) + '" y="' + (r + .45) + '" class="st">' + s + "</text>"; });
+  var MW = E.mapW(), MH = E.mapH(), mid = E.hexMid;
+  var o = '<svg class="pmap-ov" viewBox="0 0 ' + MW + " " + MH + '" aria-hidden="true">';
+  var sl = "";
+  for (var yy = 0; yy < SC.h; yy++) for (var xx = 0; xx < SC.w; xx++) {
+    var pts = E.hexPts(xx, yy), nb = E.hexNeighbors(xx, yy), me = E.sectorOf(xx, yy);
+    nb.forEach(function (q, i) {
+      if (q[0] < 0 || q[1] < 0 || q[0] >= SC.w || q[1] >= SC.h || E.sectorOf(q[0], q[1]) === me || i > 2) return;
+      var a = pts[i], b = pts[(i + 1) % 6]; sl += "M" + a[0].toFixed(3) + " " + a[1].toFixed(3) + "L" + b[0].toFixed(3) + " " + b[1].toFixed(3);
+    });
+  }
+  o += '<path d="' + sl + '" class="sl"/>';
+  E.sectors().forEach(function (s) { var c = "ABCD".indexOf(s[0]) * 4, r = (+s[1] - 1) * 4; o += '<text x="' + (E.hexLeft(c, r) + .15) + '" y="' + (E.hexTop(c, r) + .55) + '" class="st">' + s + "</text>"; });
   SC.bases.forEach(function (b) {
-    o += '<rect x="' + (b.x + .1) + '" y="' + (b.y + .1) + '" width=".8" height=".8" rx=".12" class="bs ' + b.side + '"/><text x="' + (b.x + .5) + '" y="' + (b.y + .62) + '" class="bt">' + (b.kind === "main" ? "M" : b.name.indexOf("North") >= 0 ? "N" : "S") + "</text>";
+    var m = mid(b.x, b.y);
+    o += '<rect x="' + (m[0] - .4) + '" y="' + (m[1] - .4) + '" width=".8" height=".8" rx=".12" class="bs ' + b.side + '"/><text x="' + m[0] + '" y="' + (m[1] + .12) + '" class="bt">' + (b.kind === "main" ? "M" : b.name.indexOf("North") >= 0 ? "N" : "S") + "</text>";
   });
-  SC.islands.forEach(function (i) { var c = i.cells[0]; o += '<text x="' + (c[0] + .5) + '" y="' + (c[1] - .15) + '" class="it">' + esc(i.name) + "</text>"; });
-  ((SC.tiles || {}).city || []).forEach(function (c) { if (!E.islandAt(c[0], c[1])) o += '<text x="' + (c[0] + .5) + '" y="' + (c[1] + 1.25) + '" class="ct">' + esc(c[2]) + "</text>"; });
+  SC.islands.forEach(function (i) { var c = i.cells[0], m = mid(c[0], c[1]); o += '<text x="' + m[0] + '" y="' + (m[1] - .65) + '" class="it">' + esc(i.name) + "</text>"; });
+  ((SC.tiles || {}).city || []).forEach(function (c) { if (!E.islandAt(c[0], c[1])) o += '<text x="' + mid(c[0], c[1])[0] + '" y="' + (mid(c[0], c[1])[1] + .8) + '" class="ct">' + esc(c[2]) + "</text>"; });
   return '<div class="pmapbox">' + svg + o + "</svg></div>";
 }
 

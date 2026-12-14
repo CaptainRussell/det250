@@ -295,7 +295,7 @@ button,input,select{font:inherit;color:inherit}
 .aarmaps.three{grid-template-columns:repeat(3,1fr)}
 .aarmaps figure{margin:0}
 .aarmaps figcaption{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-weight:700;font-size:13px}
-.mini{position:relative;aspect-ratio:16/12;border-radius:10px;overflow:hidden;border:1px solid var(--d250-line)}
+.mini{position:relative;aspect-ratio:16.5/10.6811;border-radius:10px;overflow:hidden;border:1px solid var(--d250-line)}
 .mini .terrain,.mini .mov{position:absolute;inset:0;width:100%;height:100%}
 .mov .mfog{fill:rgba(5,8,16,.62)}
 .mov .mu{stroke:#05080f;stroke-width:.8} .mov .mu.usa{fill:var(--usa)} .mov .mu.china{fill:var(--china)}
@@ -385,9 +385,9 @@ button,input,select{font:inherit;color:inherit}
 .ppage .for{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;color:#fff}
 .ppage .for.usa{background:#2563eb} .ppage .for.china{background:#ea580c}
 .ppage .toc{margin:10px 0 14px}
-.pmapbox{position:relative;width:100%;max-width:760px;aspect-ratio:16/12;border-radius:10px;overflow:hidden}
+.pmapbox{position:relative;width:100%;max-width:760px;aspect-ratio:16.5/10.6811;border-radius:10px;overflow:hidden}
 .pmapbox svg{position:absolute;inset:0;width:100%;height:100%}
-.pmap-ov .sl{stroke:rgba(255,255,255,.35);stroke-width:.03}
+.pmap-ov .sl{fill:none;stroke:rgba(255,255,255,.35);stroke-width:.03}
 .pmap-ov .st{fill:rgba(255,255,255,.7);font-size:.3px;font-weight:700}
 .pmap-ov .bs{stroke:#fff;stroke-width:.04} .pmap-ov .bs.usa{fill:#2563eb} .pmap-ov .bs.china{fill:#ea580c}
 .pmap-ov .bt{fill:#fff;font-size:.42px;font-weight:800;text-anchor:middle}
@@ -468,9 +468,9 @@ html.bench .pf-who{display:none}
 .fxl .dice text{fill:#e5e7eb;font:800 11.5px system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .fxl .dice.done.hit rect{stroke:#fde68a;stroke-width:2} .fxl .dice.done.hit text{fill:#fde68a}
 .fxl .dice.done.miss text{fill:#cbd5e1}
-.fxl .boxfx rect{fill:rgba(125,211,252,.1);stroke:#7dd3fc;stroke-width:2.5}
+.fxl .boxfx path{fill:rgba(125,211,252,.1);stroke:#7dd3fc;stroke-width:2.5}
 .fxl .boxfx line{stroke:#e0f2fe;stroke-width:3;filter:drop-shadow(0 0 6px #7dd3fc)}
-.fxl .boxfx.jam rect{fill:rgba(167,139,250,.18);stroke:#a78bfa;stroke-dasharray:6 5}
+.fxl .boxfx.jam path{fill:rgba(167,139,250,.18);stroke:#a78bfa;stroke-dasharray:6 5}
 .fxl .chute path{fill:#e2e8f0} .fxl .chute .cord{stroke:#e2e8f0;stroke-width:.8} .fxl .chute rect{fill:#a3e635}
 .fxl .boom{stroke:#e0f2fe;stroke-width:2;stroke-dasharray:4 3}
 .fxcap{position:absolute;z-index:5;height:30px;display:flex;align-items:center;gap:8px;padding:0 12px;box-sizing:border-box;background:linear-gradient(transparent,rgba(5,8,16,.92) 40%);color:#f1f5f9;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
@@ -904,4 +904,54 @@ details.acard[open] .ago{transform:rotate(90deg)}
   .cb-sel .uht b{font-size:20px} .cb-sel .uht small{font-size:13px}
   .cb-sel .ucard.sel .stats span{font-size:13px;padding:4px 9px}
   .cb-sel p,.cb-sel li{font-size:13.5px;line-height:1.45}
+}
+
+/* ---------- Hex grid (Captain Russell, 13 Dec 2026: square cells made diagonal moves too strong) ----------
+   Pointy-top hexes, odd rows half a cell to the right (engine.js hexMid). A hex is var(--c) wide and
+   --hh tall; rows are --rh apart. The map is 16.5 cells wide and --mh tall. Each cell button is the hex
+   (clip-path), its outline is the .hx ring inside it (colour --ol, width --olw), and the hex lines,
+   sector borders and sector names are drawn in the terrain SVG. Units and tags sit in .cls above. */
+:root{--hh:1.1547;--rh:.866;--mh:10.6811}
+.map{display:block;width:calc(16.5 * var(--c));height:calc(var(--mh) * var(--c))}
+.cell{position:absolute;left:calc(var(--hx) * var(--c));top:calc(var(--hy) * var(--c));width:var(--c);height:calc(var(--hh) * var(--c));
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);box-shadow:none!important;border:0!important;overflow:hidden;--olw:0px}
+.cell .hx{position:absolute;inset:0;pointer-events:none;z-index:1;background:var(--ol,transparent);
+  clip-path:polygon(evenodd,50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%,50% 0,
+    50% calc(var(--olw) * 1.155),calc(100% - var(--olw)) calc(25% + var(--olw) * .577),calc(100% - var(--olw)) calc(75% - var(--olw) * .577),
+    50% calc(100% - var(--olw) * 1.155),var(--olw) calc(75% - var(--olw) * .577),var(--olw) calc(25% + var(--olw) * .577),50% calc(var(--olw) * 1.155))}
+.cell:hover{--ol:rgba(255,255,255,.4);--olw:2px}
+.cell.shallow{--ol:rgba(140,199,227,.2);--olw:1px}
+.cell.wind{--ol:#a78bfa;--olw:2px}
+.cell.ship{--ol:#e2e8f0;--olw:3px}
+.cell.sat{--ol:#7dd3fc;--olw:2px}
+.cell.reach{--ol:rgba(255,255,255,.75);--olw:1.5px}
+.cell.pickable{--ol:var(--d250-pick);--olw:2.5px}
+.cell.satprev{--ol:#7dd3fc;--olw:2.5px}
+.cell.satprev.jamprev{--ol:#c4b5fd}
+.cell.selto{--ol:var(--d250-pick);--olw:2.5px;background:rgba(241,190,72,.12)}
+.cell.selto::after{display:none}
+.cell.selcell{--ol:var(--d250-pick);--olw:3.5px;background:rgba(241,190,72,.2)}
+.cell.selcell::after{display:none}
+.cell.selcell .hx{animation:hexring 1.4s ease-in-out infinite}
+@keyframes hexring{50%{opacity:.45}}
+.cell.hl{--ol:#fff;--olw:3px}
+.cell.tour-hl{--ol:var(--d250-pick);--olw:3.5px;outline:0!important}
+.cell.reach::before{z-index:2}
+.cell.fog::after,.cell.unfog::after,.cell.storm::before{z-index:0}
+@media (prefers-reduced-motion:reduce){.cell.selcell .hx{animation:none}}
+/* what stands on a cell: same box as the hex, not clipped, never takes the click */
+.cls{position:absolute;inset:0;pointer-events:none;z-index:2}
+.cl{position:absolute;left:calc(var(--hx) * var(--c));top:calc(var(--hy) * var(--c));width:var(--c);height:calc(var(--hh) * var(--c))}
+.cl.fog .chips{opacity:.62}
+.cl .chips{inset:24% -4% 16% -4%;justify-content:center;align-content:center}
+.cl .btag{left:50%;right:auto;top:2%;transform:translateX(-50%);z-index:1}
+.cl .bld{top:auto;bottom:4%;right:auto;left:50%;transform:translateX(-50%)}
+.cl .boom{right:4%;bottom:22%}
+.terrain .t-grid{fill:none;stroke:rgba(120,150,200,.2);stroke-width:.018}
+.terrain .t-secl{fill:none;stroke:rgba(150,180,230,.42);stroke-width:.04;stroke-linecap:round}
+.terrain .t-sec{font:800 .2px system-ui,sans-serif;fill:rgba(190,210,245,.6)}
+.mini .terrain{inset:0}
+@media (min-width:1000px){
+  .layout.game{--c:max(30px,min(calc((100vh - var(--d250-bar-h,42px) - 64px - var(--bar) - 26px) / var(--mh)),calc((100vw - var(--pw) - var(--sw) - 60px) / 16.5)));
+    grid-template-rows:var(--sup) calc(var(--mh) * var(--c) + 2px - var(--sup) - 10px) var(--bar)}
 }

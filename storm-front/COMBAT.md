@@ -9,9 +9,12 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 - The map is a grid 16 cells wide and 12 tall. China holds the west edge and the USA holds the east edge.
 - **Not mirrored** (Captain Russell, 13 Dec 2026). The bases, coasts and islands sit differently on each side, but the distances are kept fair:
   - China North Field is 3 cells from Banoka Island; USA South Field is 3 cells from Tavu Atoll. Each side has one island close to home, and they are not the same kind of island.
-  - Port Selang sits east of the centre line, 4 cells from China South Field and 4 from USA North Field.
+  - Port Selang sits east of the centre line, 5 cells from China South Field and 5 from USA North Field.
   - China's coast bulges out south of its Main Base (toward Port Selang); the USA's juts out at its north and centre.
-- **Distance** is counted in steps in any of 8 directions, so diagonals count as 1.
+- **The map is a hex grid** (Captain Russell, 13 Dec 2026: on squares a diagonal step went as far as a straight one, so diagonal moves were too strong). Pointy-top hexes; odd rows sit half a cell to the right.
+- **Distance** is the number of hex steps between two cells. Every cell has 6 neighbours, all 1 step away, so a unit's move and fuel range reach about the same distance in every direction.
+- **Hex tuning** (13 Dec 2026): on hexes the far sides of an island are 1 step farther than on squares, so the C-17 and Y-20 move 5 (an island is 5 steps from each Main Base) and fighter fuel range went up by 1. With that, computer-run matches came out USA 54%, China 43% (see BALANCE.md).
+- **Areas** (sectors, the satellite square, the jam sector, weather) are still blocks of rows and columns, so on the hex map they are slightly slanted.
 - **Sectors** are 4 x 4 blocks:
   - Columns are A to D, west to east.
   - Rows are 1 to 3, north to south.
@@ -138,10 +141,10 @@ Both sides' orders resolve together, in this order:
    - **Civilian shipping:** a strike or salvo into a cell marked by a civilian shipping inject costs the striking side 5 VP.
 7. **Logistics.**
    - **Fuel:**
-     - Each airborne aircraft must end within its reach of a friendly field: a base, an island airstrip or ACE strip on an island its garrison holds, a coast ACE strip, or (with Forward refueling points) any island it holds.
+     - Each airborne aircraft must end within its fuel range of a friendly field: a base, an island airstrip or ACE strip on an island its garrison holds, a coast ACE strip, or (with Forward refueling points) any island it holds.
      - If it doesn't, a friendly tanker within 2 cells must refuel it. Each tanker refuels 2 aircraft a turn (4 with the tanker boom upgrade, 1 fewer in a fuel shortage).
      - If neither happens, the aircraft is lost. A fuel loss gives no points to the other side.
-     - Reach is 4 for the F-22, F-35A and J-35A, and 5 for the J-20. It is 6 for the H-6K, airlift and early warning, 8 for the B-2 and tankers, and 10 for drones.
+     - Fuel range (`reach` in `data.js`) is 5 for the F-22, F-35A, J-35A and CCA, and 6 for the J-20 (each 1 more since the hex grid, 13 Dec 2026, so fighters still reach Port Selang). It is 6 for the H-6K, airlift and early warning, 8 for the B-2 and tankers, and 10 for drones.
    - **Landing and reloading:** an aircraft that ends on its own field parks there. A bomber parked on a base reloads salvos from the base's spare stock (munitions storage adds 1 every 2 turns; Deep magazines refill it on any field; an airstrip on Tavu Atoll adds 1 a turn). A maintenance hangar repairs 1 hit point a turn on parked aircraft.
    - **Garrisons:**
      - An airlift ordered to land a garrison on an island lands one there for 2 supply, unless enemy troops are already there.

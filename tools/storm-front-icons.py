@@ -2,7 +2,7 @@
 """Storm Front: drawn icons for the six seats, the 15 upgrades and the 3 one-time items.
 
 Captain Russell, 13 Dec 2026: no career field badges for seats, upgrades or items; each one gets its own
-picture that fits the role. Writes 800 x 450 SVGs (16:9 like the photos) into storm-front/art/.
+picture that fits the role. Since 13 Dec 2026 also the five main effort focus areas (f-*). Writes 800 x 450 SVGs (16:9 like the photos) into storm-front/art/.
 Run: python3 tools/storm-front-icons.py storm-front/art
 """
 import math, os, sys
@@ -143,6 +143,25 @@ def icons():
     d["it-surge"] = (a, jet(70, 26, .8, "#f1be48") + '<path d="M20 120 L60 150 L20 180 M50 100 L100 150 L50 200" %s/>' % sa("#f1be48"))
     d["it-decoy"] = (a, jet(22, 10, .86, "none", dash="16 12") +
         '<text x="150" y="196" fill="#f1be48" font-family="Arial, Helvetica, sans-serif" font-size="110" font-weight="800" text-anchor="middle">?</text>')
+    # ---- main effort focus areas (Captain Russell, 13 Dec 2026: drawn icons, not unit pictures), in the JFACC's gold
+    a = T["jfacc"]
+    d["f-air"] = (a, jet(70, 50, .54, "#3a4766") + jet(150, 120, .54, a) +
+        '<circle cx="110" cy="122" r="74" %s stroke-dasharray="4 14"/><path d="M110 30 V62 M110 182 V214 M18 122 H50 M170 122 H202" %s/>' % (sa("#ef4054"), sa("#ef4054")) +
+        '<path d="M190 262 L250 202" %s stroke-dasharray="2 16"/>' % sa(a))
+    d["f-strike"] = (a, '<path d="M30 262 H270" %s/>' % S +
+        '<polygon points="%s" fill="%s" stroke="%s" stroke-width="6" stroke-linejoin="round"/>' % (star(150, 226, 62, 26, 8), "#ef4054", INK) +
+        '<g transform="translate(150 40) rotate(90)"><path d="M10 -28 Q60 -34 96 -18 Q124 0 96 18 Q60 34 10 28 Z" fill="%s" stroke="%s" stroke-width="6" stroke-linejoin="round"/>'
+        '<path d="M14 -14 L-22 -40 L-10 -4 Z M14 14 L-22 40 L-10 4 Z" fill="%s" stroke="%s" stroke-width="6" stroke-linejoin="round"/></g>' % (a, INK, a, INK) +
+        '<path d="M108 60 V112 M192 60 V112" %s stroke-dasharray="2 18"/>' % sa(a))
+    d["f-isr"] = (a, '<path d="M20 150 Q150 30 280 150 Q150 270 20 150 Z" fill="#1d2a3f" stroke="%s" stroke-width="8" stroke-linejoin="round"/>' % INK +
+        '<circle cx="150" cy="150" r="52" fill="%s" stroke="%s" stroke-width="7"/><circle cx="150" cy="150" r="20" fill="#121621"/>' % (a, INK) +
+        '<path d="M60 40 A130 130 0 0 1 240 40 M90 14 A100 100 0 0 1 210 14" %s stroke-dasharray="3 14"/>' % sa(a))
+    d["f-logistics"] = (a, '<rect x="24" y="170" width="120" height="100" rx="6" fill="#59472c" stroke="%s" stroke-width="7"/><rect x="156" y="170" width="120" height="100" rx="6" fill="#59472c" stroke="%s" stroke-width="7"/>'
+        '<rect x="90" y="76" width="120" height="94" rx="6" fill="#59472c" stroke="%s" stroke-width="7"/><path d="M24 204 H144 M156 204 H276 M90 108 H210" stroke="%s" stroke-width="6"/>' % (INK, INK, INK, INK) +
+        '<circle cx="246" cy="64" r="44" fill="%s" stroke="%s" stroke-width="7"/><text x="246" y="84" fill="#121621" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="800" text-anchor="middle">+2</text>' % (a, INK))
+    d["f-protect"] = (a, '<path d="M150 18 L262 58 V150 Q262 236 150 286 Q38 236 38 150 V58 Z" fill="#1d2a3f" stroke="%s" stroke-width="8" stroke-linejoin="round"/>' % a +
+        '<path d="M98 154 L136 192 L206 112" %s/>' % S +
+        missile(-60, 40, 70, "#ef4054", 30) + '<path d="M40 70 L58 86" %s/>' % sa("#ef4054"))
     return d
 
 def svg(name, tone, body):

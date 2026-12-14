@@ -16,7 +16,30 @@ var SIDE_NAME = {usa: "USA", china: "China"};
 
 /* ---------- small helpers ---------- */
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
-function dist(ax, ay, bx, by) { return Math.max(Math.abs(ax - bx), Math.abs(ay - by)); }
+/* Hex grid (Captain Russell, 13 Dec 2026: square cells made diagonal moves too strong). Pointy-top hexes in
+   "odd-r" rows: cell (x, y) keeps its column and row, and every odd row sits half a cell to the right. Every cell
+   has 6 neighbours, all 1 apart, so a range of N is the same in every direction. */
+function cube(x, y) { var q = x - (y - (y & 1)) / 2; return [q, y, -q - y]; }
+function dist(ax, ay, bx, by) {
+  var a = cube(ax, ay), b = cube(bx, by);
+  return (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2])) / 2;
+}
+/* Drawing geometry, in cell units (a hex is 1 wide and HEX_H tall; rows are ROW_H apart). Pure, shared by every screen. */
+var HEX_H = 2 / Math.sqrt(3), ROW_H = 1.5 / Math.sqrt(3);
+function hexLeft(x, y) { return x + ((y & 1) ? .5 : 0); }
+function hexTop(x, y) { return y * ROW_H; }
+function hexMid(x, y) { return [hexLeft(x, y) + .5, hexTop(x, y) + HEX_H / 2]; }
+function hexPts(x, y) {
+  var m = hexMid(x, y), h = HEX_H / 2, q = HEX_H / 4;
+  return [[m[0], m[1] - h], [m[0] + .5, m[1] - q], [m[0] + .5, m[1] + q], [m[0], m[1] + h], [m[0] - .5, m[1] + q], [m[0] - .5, m[1] - q]];
+}
+function mapW() { return SC.w + .5; }
+function mapH() { return (SC.h - 1) * ROW_H + HEX_H; }
+/* The cell next door across each of the 6 edges of hexPts (edge i runs from point i to point i + 1). */
+function hexNeighbors(x, y) {
+  var o = y & 1;
+  return [[x + o, y - 1], [x + 1, y], [x + o, y + 1], [x - 1 + o, y + 1], [x - 1, y], [x - 1 + o, y - 1]];
+}
 function inBoard(x, y) { return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < SC.w && y < SC.h; }
 function sectorOf(x, y) { return "ABCD".charAt(Math.floor(x / 4)) + (Math.floor(y / 4) + 1); }
 function focusOf(k) { for (var i = 0; i < FOCUS.length; i++) if (FOCUS[i].k === k) return FOCUS[i]; return null; }
@@ -45,11 +68,11 @@ var APPROVE = SF.APPROVE != null ? SF.APPROVE : 6;   /* 0 = the JFACC approves e
 /* The JFACC's main effort (Captain Russell, 13 Dec 2026: an area of the fight, not a map sector): one focus a
    turn, each a boost for that day only. A cyber attack on comms cuts it (not for the US: mission command). */
 var FOCUS = [
-  {k: "air", name: "Air superiority", text: "+1 to your air-to-air shots, SAM shots and missile intercepts.", art: "f22"},
-  {k: "strike", name: "Strike", text: "+1 to your strikes, cruise missiles and DF-26 shots.", art: "b2"},
-  {k: "isr", name: "Intelligence", text: "Every one of your sensors sees 1 cell farther.", art: "e3"},
-  {k: "logistics", name: "Logistics", text: "+2 supply at the end of the day.", art: "b-depot"},
-  {k: "protect", name: "Force protection", text: "Enemy strikes and missiles against your units, bases and buildings are at -1.", art: "patriot"}
+  {k: "air", name: "Air superiority", text: "+1 to your air-to-air shots, SAM shots and missile intercepts."},
+  {k: "strike", name: "Strike", text: "+1 to your strikes, cruise missiles and DF-26 shots."},
+  {k: "isr", name: "Intelligence", text: "Every one of your sensors sees 1 cell farther."},
+  {k: "logistics", name: "Logistics", text: "+2 supply at the end of the day."},
+  {k: "protect", name: "Force protection", text: "Enemy strikes and missiles against your units, bases and buildings are at -1."}
 ];
 var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
 /* The staff's course of action (Captain Russell, 13 Dec 2026: no OPORD; three COAs briefed to the JFACC, who picks one
@@ -60,25 +83,25 @@ var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
 var COAS = {
   usa: [
     {k: "air", name: "Air Dominance First", art: "f22", grant: ["f22"],
-      tactic: "Sweep the sky first. F-22s and F-35s hunt the enemy's fighters and radar planes, then the bombers and airlift follow under a clear sky.",
-      effect: "One extra F-22 Raptor at your Main Base on day 1.", risk: "The islands wait while the fighters work; China can land garrisons early."},
+      tactic: "Win the air first. An extra F-22, your best dogfighter and the hardest jet to see, gives you a second Raptor to hunt Chinese fighters and keep the sky over the islands clear.",
+      effect: "One extra F-22 Raptor.", risk: "The F-22 only flies 5 cells from a base before it needs a tanker, and it can't take an island by itself."},
     {k: "seize", name: "Island Hop", art: "c17", grant: ["c17"],
-      tactic: "Move fast and spread out. C-17s put garrisons on the islands early, ACE strips follow, and every held island feeds the next hop.",
-      effect: "One extra C-17 Globemaster III at your Main Base on day 1.", risk: "Garrisons land before the sky is clear, so the airlifters fly exposed."},
+      tactic: "Grab the islands early. An extra C-17 means two garrisons can land on the same day, and every island you hold earns supply and gives your jets a place to land.",
+      effect: "One extra C-17 Globemaster III.", risk: "The C-17 has no weapons. If the sky isn't clear, it needs fighters with it or it can be shot down on the way in."},
     {k: "strike", name: "Long-Range Strike", art: "b2", grant: ["b2"],
-      tactic: "Hit the enemy where it lives. Stealth bombers and fighters strike airfields, SAM sites and missile batteries to break China's reach.",
-      effect: "One extra B-2 Spirit at your Main Base on day 1.", risk: "Bombers far from home need tankers, and the enemy fighters are still flying."}
+      tactic: "Hit hard from far away. An extra B-2 brings two more stealthy cruise missile salvos and a heavy strike, so you can take out SAM sites, missile batteries and garrisons from out of reach.",
+      effect: "One extra B-2 Spirit.", risk: "The B-2 costs the most to lose, can't fight other aircraft, and has to land on a base to reload its missiles."}
   ],
   china: [
     {k: "air", name: "Fighter Sweep", art: "j20", grant: ["j20"],
-      tactic: "Go after the enemy's fighters. J-20s use their long-range missiles to hunt F-22s, F-35s and the E-3G, and J-35As follow to hold the sky over the islands.",
-      effect: "One extra J-20 Mighty Dragon at your Main Base on day 1.", risk: "Fighters chasing kills far from home run short on fuel, and the islands wait while they fight."},
+      tactic: "Win the air first. An extra J-20, with the longest air-to-air missiles and the fastest move, gives you a second jet to hunt US fighters and the E-3G from 2 cells away.",
+      effect: "One extra J-20 Mighty Dragon.", risk: "The J-20 can't take an island by itself, and up close the F-22 still beats it."},
     {k: "seize", name: "Island Fortress", art: "y20", grant: ["y20"],
-      tactic: "Take the islands and dig in. Y-20s land garrisons early and the troops hold on while the fighters cover them.",
-      effect: "One extra Y-20 Kunpeng at your Main Base on day 1.", risk: "Troops dug in on the islands can't stop the enemy's air force on their own."},
+      tactic: "Grab the islands early. An extra Y-20 means two garrisons can land on the same day, and every island you hold earns supply and gives your jets a place to land.",
+      effect: "One extra Y-20 Kunpeng.", risk: "The Y-20 has no weapons. If the sky isn't clear, it needs fighters with it or it can be shot down on the way in."},
     {k: "strike", name: "Missile Barrage", art: "df26", grant: ["df26"],
-      tactic: "Overwhelm with missiles. DF-26 batteries and H-6K bombers fire cruise and ballistic missiles at bases and ships before the enemy can react.",
-      effect: "One extra DF-26 battery at your Main Base on day 1.", risk: "Missiles run out; reloads cost supply and bombers must get close."}
+      tactic: "Hit hard from far away. An extra DF-26 battery fires a heavy ballistic missile 8 cells every other day, so you can hit garrisons and SAM sites from home without risking a pilot.",
+      effect: "One extra DF-26 battery.", risk: "The DF-26 can't move, fires only every other day, and US Patriots are built to stop missiles."}
   ]
 };
 function coaOf(st, side) { var k = st && st.coa && st.coa[side]; return k ? (COAS[side] || []).filter(function (c) { return c.k === k; })[0] || null : null; }
@@ -235,7 +258,7 @@ function tileAt(x, y) {
   var t = tileMap()[key(x, y)]; if (t) return t;
   if (islandAt(x, y)) return "beach";
   if (landCell(x, y)) return "coast";
-  for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) if ((dx || dy) && inBoard(x + dx, y + dy) && landCell(x + dx, y + dy)) return "shallow";
+  if (hexNeighbors(x, y).some(function (n) { return inBoard(n[0], n[1]) && landCell(n[0], n[1]); })) return "shallow";
   return "sea";
 }
 function cityAt(x, y) { var c = ((SC.tiles || {}).city || []).filter(function (q) { return q[0] === x && q[1] === y; })[0]; return c ? c[2] : null; }
@@ -387,7 +410,7 @@ function moveCells(st, u, orders) {
   var out = [], m = moveAllowance(st, u, orders), d = def(u);
   if (u.x == null) return out;
   for (var x = u.x - m; x <= u.x + m; x++) for (var y = u.y - m; y <= u.y + m; y++) {
-    if (!inBoard(x, y)) continue;
+    if (!inBoard(x, y) || dist(u.x, u.y, x, y) > m) continue;
     var here = x === u.x && y === u.y;
     if (d.kind === "ground" && !here && !friendlyLand(st, u.side, x, y)) continue;
     if (d.kind === "air" && !here && closedToAir(st, x, y)) continue;
@@ -395,9 +418,16 @@ function moveCells(st, u, orders) {
   }
   return out;
 }
+/* The cell within n hexes that is closest to the target (fewest hexes, then the straightest line); same answer every time. */
 function stepToward(x, y, tx, ty, n) {
-  for (var i = 0; i < n && (x !== tx || y !== ty); i++) { x += Math.sign(tx - x); y += Math.sign(ty - y); }
-  return [x, y];
+  if (dist(x, y, tx, ty) <= n) return [tx, ty];
+  var best = [x, y], bd = Infinity, bm = hexMid(tx, ty);
+  for (var cy = y - n; cy <= y + n; cy++) for (var cx = x - n - 1; cx <= x + n + 1; cx++) {
+    if (!inBoard(cx, cy) || dist(x, y, cx, cy) > n) continue;
+    var m = hexMid(cx, cy), e = dist(cx, cy, tx, ty) * 100 + Math.hypot(m[0] - bm[0], m[1] - bm[1]);
+    if (e < bd) { bd = e; best = [cx, cy]; }
+  }
+  return best;
 }
 
 /* ---------- odds (shown before a cadet commits, and used to resolve) ---------- */
@@ -1257,7 +1287,7 @@ var Engine = {
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
-  dist: dist, sectorOf: sectorOf, sectors: sectors, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
+  dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, sectorOf: sectorOf, sectors: sectors, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   fuelCheck: fuelCheck, SEATS: SEATS, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, spendsOf: spendsOf, approvedSpend: approvedSpend, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost,
