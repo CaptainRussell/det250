@@ -23,6 +23,9 @@
    Russell, 10 Dec 2026: confusing, and one more thing to update each semester). One request books every date; if some are taken the page lists
    them and offers to book the open ones. A repeat shares a series id, so it can be
    cancelled from one date on, and Upcoming Bookings shows it as one row.
+   Change time (Captain Russell, 15 Dec 2026): whoever can cancel a booking can also change its
+   date, start, end and what it's for (Change time / Change hours in its details); a series
+   date changes alone or with every later date. Same checks and bumps as a new booking.
    Priority (Captain Russell, 9 Dec 2026): Gray cadre reserved (cadre only; classes are
    Gray too), Purple high (WG/CC, WG/CD, WG/IG, WG/COS, WG/GMCA, A6/DT), Blue medium (POC), Green low (GMC), White
    not AFROTC. The booker picks it (it starts from who they are). A booking can bump
@@ -203,6 +206,30 @@ function localApi(q){
     const list = q.all && b.series ? live.filter(x => x.series === b.series && x.date >= b.date) : [b];
     list.forEach(x => { x.x = 1; }); put(); return {ok:true, cancelled:list.length};
   }
+  if (q.action === "edit"){
+    const b = live.find(b => b.id === q.id); if (!b) return {ok:false, gone:true, error:"That booking is gone. It may have been cancelled or bumped."};
+    if (!isMine(b) && role !== "cadre") return {ok:false, error:"Only the person who booked it, or cadre, can change it."};
+    if (lv(b) === "cadre" && role !== "cadre") return {ok:false, error:"Only cadre can change Gray (cadre) time."};
+    const list = q.all && b.series ? live.filter(x => x.series === b.series && x.date >= b.date) : [b], ids = list.map(x => x.id);
+    const plan = list.map(x => ({x, d:list.length === 1 && q.date ? q.date : x.date}));
+    if (plan.some(p => p.d < t || (p.d === t && q.start < nowMin() - STEP))) return {ok:false, error:"That time has already passed."};
+    const rank = RANK[lv(b)], taken = [], bump = [];
+    plan.forEach(p => {
+      const c = SEED.find(c => c.room === b.room && classOn(c, p.d) && c.start < q.end && q.start < c.end);
+      const over = c ? [] : live.filter(o => o.room === b.room && o.date === p.d && !ids.includes(o.id) && o.start < q.end && q.start < o.end);
+      const o = over.find(o => RANK[lv(o)] >= rank);
+      if (c) taken.push({date:p.d, why:c.title + " " + hhmm(c.start) + " to " + hhmm(c.end)});
+      else if (o) taken.push({date:p.d, why:o.name + " " + hhmm(o.start) + " to " + hhmm(o.end) + (lv(o) === "open" ? " (open hours)" : " (" + lvInfo(lv(o)).name + ")")});
+      else bump.push(...over);
+    });
+    if (taken.length) return {ok:false, taken, error:plan.length === 1 ? "Already taken: " + taken[0].why + " in " + roomName(b.room) + "." : taken.length + " of the " + plan.length + " dates are taken at that time in " + roomName(b.room) + ". Nothing changed."};
+    if (bump.length && !q.bump) return {ok:false, bump:bump.map(o => ({date:o.date, why:o.purpose + ", " + o.name + " " + hhmm(o.start) + " to " + hhmm(o.end), level:lv(o)})),
+      error:"This bumps " + (bump.length === 1 ? "a lower priority booking" : bump.length + " lower priority bookings") + "."};
+    bump.forEach(o => { o.x = 1; });
+    const purpose = q.purpose || (isHours(b.room) ? "Open hours" : b.purpose);
+    plan.forEach(p => { p.x.date = p.d; p.x.start = q.start; p.x.end = q.end; p.x.purpose = purpose; });
+    put(); return {ok:true, changed:list.length, bumped:bump.length, invited:lv(b) === "open" ? 0 : 1 + (b.guests || []).length, booking:pub(list[0])};
+  }
   return {ok:false, error:"Unknown action."};
 }
 /* The loading wheel in the middle of the screen: shown while a call the reader is
@@ -254,8 +281,11 @@ const isPast = (d, m) => { const t = todayStr(); return d < t || (d === t && m +
 /* Free for a booking at level `lvl`: no class, and no booking at the same or a higher level
    (lower ones would be bumped). With no level, any booking counts as taken. */
 const blocks = (it, lvl) => it.kind === "cls" || !lvl || RANK[lv(it.b)] >= RANK[lvl];
-const freeAt = (room, d, s, e, lvl) => !items(room, d).some(i => i.start < e && s < i.end && blocks(i, lvl));
-const bumps = (room, d, s, e, lvl) => items(room, d).filter(i => i.kind === "book" && i.start < e && s < i.end && !blocks(i, lvl)).map(i => i.b);
+/* While a booking's time is being changed, it (and with "this and later dates", the rest
+   of its series) never counts as in its own way. */
+const self = i => i.kind === "book" && !!B.edit && (i.b.id === B.edit.id || (B.edit.all && !!B.edit.series && i.b.series === B.edit.series));
+const freeAt = (room, d, s, e, lvl) => !items(room, d).some(i => !self(i) && i.start < e && s < i.end && blocks(i, lvl));
+const bumps = (room, d, s, e, lvl) => items(room, d).filter(i => i.kind === "book" && !self(i) && i.start < e && s < i.end && !blocks(i, lvl)).map(i => i.b);
 
 /* ---------- range on screen ---------- */
 /* Week = Sunday to Saturday. Month = the Sundays to Saturdays that cover the month
@@ -305,7 +335,7 @@ function evHtml(it, d, horiz){
     ? `left:calc(${(it.start - OPEN) / (CLOSE - OPEN) * 100}% + 2px);width:calc(${(it.end - it.start) / (CLOSE - OPEN) * 100}% - 4px)`
     : `top:calc(${(it.start - OPEN) / (CLOSE - OPEN) * 100}% + 1px);height:calc(${(it.end - it.start) / (CLOSE - OPEN) * 100}% - 2px)`;
   const time = hhmm(it.start) + " to " + hhmm(it.end), short = hhmm(it.start) + "-" + hhmm(it.end);
-  const narrow = horiz && it.end - it.start < 80 ? " narrow" : (!horiz && it.end - it.start <= 30 ? " short" : ""), tshow = narrow === " narrow" ? hhmm(it.start) : short;   // short: a 30 minute block is one line (Captain Russell, 10 Dec 2026)
+  const narrow = horiz && it.end - it.start < 80 ? " narrow" : (!horiz && it.end - it.start <= 30 ? " short" : !horiz && it.end - it.start <= 60 ? " mid" : ""), tshow = narrow === " narrow" ? hhmm(it.start) : short;   // short: a 30 minute block is one line (Captain Russell, 10 Dec 2026); mid: up to an hour, the title (one line) and time, the face shows who (Captain Russell, 15 Dec 2026: text was cut off)
   const past = d < todayStr() || (d === todayStr() && it.end <= nowMin());
   if (it.kind === "cls"){ const ci = classInfo(it.title);
     return `<button type="button" class="ev cls${narrow}${past ? " past" : ""}" style="${pos}" data-cls="${esc(it.title)}" data-d="${d}" data-s="${it.start}" data-e="${it.end}" title="${esc(it.title + (ci ? ", " + ci.group : "") + ", " + time)}">${ci ? faces(ci.who, 20) : ""}<b data-short="${esc((it.title.match(/\d{4}/) || [it.title])[0])}">${esc(it.title)}</b><span>${tshow}</span></button>`; }
@@ -445,7 +475,7 @@ function toast(t, bad){ const el = $("#toast"); el.textContent = t; el.style.bac
   el.classList.add("show"); clearTimeout(TT); TT = setTimeout(() => el.classList.remove("show"), bad ? 6500 : 3200); }
 
 /* ---------- booking dialog ---------- */
-const B = {room:"141", date:"", start:OPEN, end:0, me:"", level:"medium", guests:[], skip:false, bump:false};
+const B = {room:"141", date:"", start:OPEN, end:0, me:"", level:"medium", guests:[], skip:false, bump:false, edit:null};
 function fillTimes(){
   const st = $("#bStart");
   st.innerHTML = ""; for (let m = OPEN; m < CLOSE; m += STEP){
@@ -471,20 +501,21 @@ function reasonShow(on){ const w = $("#bReasonWrap"); if (on) w.hidden = false; 
 function check(){
   const m = $("#bMsg"); m.classList.remove("bad"); m.textContent = "";
   const s = B.start, e = +$("#bEnd").value;
+  const ds = B.edit ? [B.date] : repeatDates();
   if (isPast(B.date, s)){ m.textContent = "That time has already passed."; m.classList.add("bad"); }
   else if (DATA_COVERS(B.date) && !freeAt(B.room, B.date, s, e, B.level)){ m.textContent = (isHours(B.room) ? "Open hours are already posted for the " + roomName(B.room) + " then." : roomName(B.room) + " is taken then.") + " Pick another time."; m.classList.add("bad"); }
   else {
-    m.textContent = roomName(B.room) + ", " + shortDate(B.date) + ", " + hhmm(s) + " to " + hhmm(e) + "." + repeatLine(repeatDates());
+    m.textContent = (B.edit ? "New time: " : "") + roomName(B.room) + ", " + (B.edit && B.edit.all ? "this and every later date from " : "") + shortDate(B.date) + ", " + hhmm(s) + " to " + hhmm(e) + "." + (B.edit ? "" : repeatLine(ds));
     const bp = DATA_COVERS(B.date) ? bumps(B.room, B.date, s, e, B.level) : [];
     if (bp.length) m.insertAdjacentHTML("beforeend", `<span class="bumpnote">This bumps ${bp.map(b => `<b class="lvdot lv-${lv(b)}"></b>${esc(b.purpose)} (${esc(lvInfo(lv(b)).name)}, ${esc(b.name)})`).join(", ")}. ${bp.length > 1 ? "Their hosts get" : "Its host gets"} an email saying who bumped them.</span>`);
     reasonShow(bp.length > 0);
     // The bump is on screen, so one press does it (a repeat still asks, since other dates aren't shown).
-    if (bp.length && repeatDates().length === 1 && !B.skip){ B.bump = true; $("#bGo").textContent = "Bump and book"; return; }
+    if (bp.length && ds.length === 1 && !(B.edit && B.edit.all) && !B.skip){ B.bump = true; $("#bGo").textContent = B.edit ? "Bump and save" : "Bump and book"; return; }
   }
   B.bump = false;
   if (!B.skip) $("#bGo").textContent = goLabel();
 }
-const goLabel = () => isHours(B.room) ? "Post hours" : "Book it";
+const goLabel = () => B.edit ? "Save new time" : isHours(B.room) ? "Post hours" : "Book it";
 /* ---------- repeat ---------- */
 /* Custom days (Captain Russell, 10 Dec 2026, from C/Marschang): pick any days of the week,
    e.g. Monday and Thursday, until a date or over a semester. */
@@ -579,8 +610,17 @@ function roomBtns(){
   $("#bWhyL").innerHTML = H ? 'Note <small class="hint">(optional)</small>' : "What it's for";
   $("#bWhy").required = !H;
   $("#bLevelWrap").hidden = H; $("#bGuestWrap").hidden = H;
+  // Changing a time (Captain Russell, 15 Dec 2026): the room, priority, attendees and repeat stay as booked.
+  const E = !!B.edit;
+  $("#bRoom").hidden = E; $("#bRepRow").hidden = E; if (E){ $("#bDays").hidden = true; $("#bLevelWrap").hidden = true; $("#bGuestWrap").hidden = true; }
+  $("#bScope").hidden = !(E && B.edit.series);
+  if (E){ $("#bookT").textContent = H ? "Change open hours" : "Change time";
+    $("#bScope").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.all === "1") === !!B.edit.all)));
+    $("#bDate").disabled = !!B.edit.all; }
+  else $("#bDate").disabled = false;
 }
 async function openBook(room, d, m, end){
+  B.edit = null;
   B.room = room; B.date = d; B.start = m; B.end = end || 0; B.skip = false; $("#bRep").value = ""; $("#bUntil").value = "";
   if (!DATA_COVERS(d)) await loadFor(d);
   roomBtns(); $("#bDate").value = d; B.me = ME ? ME.key : ""; whoDraw(); $("#bWhy").value = ""; $("#bReason").value = ""; $("#bReasonWrap").hidden = true;
@@ -591,6 +631,25 @@ async function openBook(room, d, m, end){
   $("#bookDlg").showModal();
   $("#bWhy").focus();
 }
+/* Change the time of a booking you can cancel, instead of cancelling and booking again
+   (Captain Russell, 15 Dec 2026). */
+async function openEdit(b){
+  B.edit = {id:b.id, series:b.series || "", all:false, from:b};
+  B.room = b.room; B.date = b.date; B.start = b.start; B.end = b.end; B.skip = false; B.bump = false; $("#bRep").value = "";
+  if (!DATA_COVERS(b.date)) await loadFor(b.date);
+  B.level = lv(b); B.guests = (b.guests || []).slice(); B.me = b.host || "";
+  roomBtns(); $("#bDate").value = b.date; $("#bDate").min = todayStr();
+  $("#bWho").innerHTML = `<div class="who-pick">${face(b.host || keyOf(b.name), 36, b.name)}<span class="who-txt"><b>${esc(b.name)}</b><small>${esc(CLASS_LABEL[(PEOPLE[b.host] || [])[2]] || "")}</small></span></div>`;
+  $("#bWhy").value = isHours(b.room) && b.purpose === "Open hours" ? "" : b.purpose; $("#bReason").value = ""; $("#bReasonWrap").hidden = true;
+  $("#bEnd").innerHTML = ""; fillTimes();
+  $("#bGo").disabled = false; $("#bGo").textContent = goLabel(); check();
+  $("#bookDlg").showModal(); $("#bStart").focus();
+}
+$("#bScope").addEventListener("click", e => { const b = e.target.closest("button[data-all]"); if (!b || !B.edit) return;
+  B.edit.all = b.dataset.all === "1"; B.bump = false;
+  if (B.edit.all && B.date !== B.edit.from.date){ B.date = B.edit.from.date; $("#bDate").value = B.date; }
+  roomBtns(); const st = B.start; fillTimes(); B.start = st; });
+$("#bookDlg").addEventListener("close", () => { B.edit = null; $("#bDate").disabled = false; $("#bDate").min = ""; });
 async function loadFor(d){   // the dialog moved to a date outside the loaded range
   try{ const r = await api({action:"list", from:d, to:d}); if (r.ok){ absorb(r, d, d); rebuild(); } }catch(_){}
 }
@@ -605,7 +664,8 @@ $("#bookForm").addEventListener("submit", async ev => {
   if (!ME){ m.textContent = "Sign in with your name to book."; m.classList.add("bad"); return; }
   if (!purpose){ m.textContent = "Say what it's for."; m.classList.add("bad"); $("#bWhy").focus(); return; }
   if (B.bump && !$("#bReason").value.trim()){ reasonShow(true); m.textContent = "Tell them why you're bumping them. It goes in their email."; m.classList.add("bad"); $("#bReason").focus(); return; }   // required (Captain Russell, 10 Dec 2026)
-  const go = $("#bGo"); go.disabled = true; go.textContent = "Booking…"; BUSY = true;
+  const go = $("#bGo"); go.disabled = true; go.textContent = B.edit ? "Saving…" : "Booking…"; BUSY = true;
+  if (B.edit) return saveEdit(purpose, m, go);
   try{
     const dates = repeatDates();
     const r = await api({action:"book", room:B.room, date:B.date, dates, skipTaken:!!B.skip, bump:!!B.bump, reason:$("#bReason").value.trim(), start:B.start, end:+$("#bEnd").value, purpose,
@@ -636,12 +696,41 @@ $("#bookForm").addEventListener("submit", async ev => {
   }catch(_){ m.textContent = "Can't reach Storm Spaces. Check your connection and try again."; m.classList.add("bad"); }
   finally{ go.disabled = false; if (!B.skip && !B.bump) go.textContent = goLabel(); BUSY = false; }
 });
+async function saveEdit(purpose, m, go){
+  const E = B.edit;
+  try{
+    const r = await api({action:"edit", id:E.id, all:!!E.all, date:B.date, start:B.start, end:+$("#bEnd").value, purpose, bump:!!B.bump, reason:$("#bReason").value.trim()});
+    if (!r.ok && Array.isArray(r.bump) && r.bump.length){
+      m.innerHTML = esc(r.error) + "<ul>" + r.bump.slice(0, 6).map(x => `<li><b class="lvdot lv-${esc(x.level)}"></b>${esc(shortDate(x.date))}: ${esc(x.why)}</li>`).join("") + (r.bump.length > 6 ? `<li>and ${r.bump.length - 6} more</li>` : "") + "</ul>" + (r.bump.length > 1 ? "Their hosts get an email." : "Its host gets an email.");
+      m.classList.add("bad"); B.bump = true; go.textContent = "Bump and save"; reasonShow(true); return;
+    }
+    if (!r.ok){
+      const tk = Array.isArray(r.taken) ? r.taken : [];
+      m.innerHTML = esc(r.error || "That didn't save. Try again.") + (tk.length > 1 ? "<ul>" + tk.slice(0, 6).map(x => `<li>${esc(shortDate(x.date))}: ${esc(x.why)}</li>`).join("") + (tk.length > 6 ? `<li>and ${tk.length - 6} more</li>` : "") + "</ul>" : "");
+      m.classList.add("bad");
+      if (r.gone){ DAYS.clear(); load(true); mine(); }
+      else if (r.taken && !E.all){ await loadFor(B.date); fillTimes(); m.textContent = r.error; m.classList.add("bad"); }
+      return;
+    }
+    const d = B.date, room = B.room, op = isHours(room);
+    $("#bookDlg").close();
+    const extra = (r.bumped ? " Bumped " + r.bumped + "." : "") + (r.invited ? " Updated Outlook invites sent to " + r.invited + "." : "");
+    if (r.note) toast(r.note, true);
+    else if (r.changed == null) toast("That didn't save. The Storm Spaces script needs its update (Deploy > Manage deployments > New version).", true);
+    else toast((op ? "Open hours moved: " : "Time changed: ") + (r.changed > 1 ? r.changed + " dates from " : "") + shortDate(d) + ", " + hhmm(r.booking.start) + " to " + hhmm(r.booking.end) + "." + extra);
+    if (!(d >= range()[0] && d <= range()[1])) DATE = d;
+    if (room !== S.room){ S.room = room; save(); }
+    DAYS.clear(); await load(true); mine();
+  }catch(_){ m.textContent = "Can't reach Storm Spaces. Check your connection and try again."; m.classList.add("bad"); }
+  finally{ go.disabled = false; if (!B.bump && B.edit) go.textContent = goLabel(); BUSY = false; }
+}
 function restore(){ rebuild(); if (!covered(...range())) load(true); }
 
 /* ---------- details dialog ---------- */
 let INFO = null;
 function openInfo(html, title, del){
   $("#infoT").innerHTML = title; $("#infoFacts").innerHTML = html; $("#iMsg").textContent = "";
+  const ed = $("#iEdit"); ed.hidden = !del || !INFO; ed.textContent = INFO && lv(INFO) === "open" ? "Change hours" : "Change time";
   const d = $("#iDel"); d.hidden = !del; d.dataset.armed = ""; d.textContent = delLabel(false); d.disabled = false;
   const a = $("#iDelAll"); a.hidden = !(del && INFO && INFO.series); a.dataset.armed = ""; a.textContent = delLabel(true); a.disabled = false;
   $("#infoDlg").showModal(); $("#iClose").focus();
@@ -672,6 +761,7 @@ async function cancelIt(btn, all, label){
   }catch(_){ $("#iMsg").textContent = "Can't reach Storm Spaces. Try again."; $("#iMsg").classList.add("bad"); undo(); }
   finally{ BUSY = false; }
 }
+$("#iEdit").addEventListener("click", async () => { if (!INFO) return; const b = INFO; $("#infoDlg").close(); if (b.room !== S.room){ S.room = b.room; save(); draw(); } await openEdit(b); });
 $("#iDel").addEventListener("click", () => cancelIt($("#iDel"), false, delLabel(false)));
 $("#iDelAll").addEventListener("click", () => cancelIt($("#iDelAll"), true, delLabel(true)));
 function showHours(b){   // open hours in the Uniform Room or Flight Simulator Room
