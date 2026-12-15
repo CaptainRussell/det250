@@ -39,6 +39,13 @@
                          which books the open ones. A repeat shares one Series id.
      {action:"cancel", key, owner, id, all?}            -> the owner, or cadre, cancels;
                          all:true cancels that booking and every later one in its series
+     {action:"edit",   session, owner, id, all?, date, start, end, purpose, bump?, reason?}
+                         -> the owner, or cadre, changes the time (Captain Russell, 15 Dec
+                         2026: adjust a time without cancelling and booking again). One
+                         date can move to another day; all:true moves this and every later
+                         date of its series to the new times. Same checks and bumps as book,
+                         the booking itself never counts as in the way, and the invite is
+                         updated in Outlook (same UID, a higher SEQUENCE).
      {action:"setup",  cadet, cadre, old}               -> stores the two fingerprints
    key   = fingerprint of the cadet or cadre password; it decides the role.
    owner = a random secret kept on the booking device; only its fingerprint is stored.
@@ -107,7 +114,7 @@ var SEED_CLASSES = [
   ['141', 'AFAS 3420', 'Mon Wed', '1415', '1530', '2027-01-19', '2027-05-07', SPRING_BREAK]
 ];
 
-var B_HEAD = ['Id', 'Room', 'Date', 'Start', 'End', 'Name', 'Purpose', 'Signed in as', 'Owner', 'Booked at', 'Cancelled at', 'Cancelled by', 'Series', 'Priority', 'Host', 'Attendees', 'Event'];
+var B_HEAD = ['Id', 'Room', 'Date', 'Start', 'End', 'Name', 'Purpose', 'Signed in as', 'Owner', 'Booked at', 'Cancelled at', 'Cancelled by', 'Series', 'Priority', 'Host', 'Attendees', 'Event', 'Original', 'Changed'];
 var C_HEAD = ['Room', 'Title', 'Days', 'Start', 'End', 'From', 'To', 'Skip'];
 var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -163,7 +170,7 @@ function sheet_(name, head) {
 }
 function bookingsSheet_() {
   var sh = sheet_('Bookings', B_HEAD);
-  if (sh.getRange(1, 17).getValue() !== 'Event') sh.getRange(1, 1, 1, B_HEAD.length).setValues([B_HEAD]).setFontWeight('bold');   // columns added 9 Dec 2026
+  if (sh.getRange(1, B_HEAD.length).getValue() !== B_HEAD[B_HEAD.length - 1]) sh.getRange(1, 1, 1, B_HEAD.length).setValues([B_HEAD]).setFontWeight('bold');   // columns added 9 and 15 Dec 2026
   return sh;
 }
 
@@ -174,7 +181,7 @@ function bookings_() {
     if (!r[0] || r[10]) continue;   // blank or cancelled
     list.push({ row: i + 1, id: r[0], room: r[1], date: r[2], start: mins_(r[3]), end: mins_(r[4]),
       name: clean_(r[5]), purpose: clean_(r[6]), as: r[7], owner: r[8], at: r[9], series: r[12] || '',
-      level: LEVELS[r[13]] != null ? r[13] : 'medium', host: r[14] || '', guests: r[15] ? String(r[15]).split(',') : [], ev: r[16] || '' });
+      level: LEVELS[r[13]] != null ? r[13] : 'medium', host: r[14] || '', guests: r[15] ? String(r[15]).split(',') : [], ev: r[16] || '', orig: r[17] || '' });
   }
   return list;
 }
@@ -237,6 +244,7 @@ function doPost(e) {
     if (q.action === 'mine') return mine_(owner, me);
     if (q.action === 'book') return book_(q, role, owner, me);
     if (q.action === 'cancel') return cancel_(q, role, owner, me);
+    if (q.action === 'edit') return edit_(q, role, owner, me);
     return fail_('Unknown action.');
   } catch (err) {
     return fail_('Something went wrong: ' + (err && err.message || err));
@@ -359,6 +367,62 @@ function cancel_(q, role, owner, me) {
   } finally { lock.releaseLock(); }
 }
 
+/* Change the time of a booking (Captain Russell, 15 Dec 2026). The same people who can
+   cancel it can change it. The room, priority and attendees stay; the date (one date
+   only), start, end and what it's for can change. */
+function edit_(q, role, owner, me) {
+  var s = Number(q.start), e = Number(q.end), t = today_();
+  if (!(s >= OPEN && e <= CLOSE && e > s && s % STEP === 0 && e % STEP === 0)) return fail_('Pick a start and end time between 0600 and 2200.');
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return fail_('Storm Spaces is busy. Try again in a moment.');
+  try {
+    var all = bookings_(), b = all.filter(function (x) { return x.id === String(q.id || ''); })[0];
+    if (!b) return fail_('That booking is gone. It may have been cancelled or bumped.', { gone: true });
+    var by = mine_b_(b, owner, me) ? (me ? me.name : 'owner') : role === 'cadre' ? (me ? me.name : 'cadre') : '';
+    if (!by) return fail_('Only the person who booked it, or cadre, can change it.');
+    if (b.level === 'cadre' && role !== 'cadre') return fail_('Only cadre can change Gray (cadre) time.');
+    if (b.date < t) return fail_('That booking has already passed.');
+    var hours = !!HOURS[b.room], rank = LEVELS[b.level];
+    var purpose = text_(q.purpose, PURPOSE_MAX) || (hours ? 'Open hours' : b.purpose), reason = text_(q.reason, 200);
+    var list = q.all && b.series ? all.filter(function (x) { return x.series === b.series && x.date >= b.date; }) : [b];
+    var ids = list.map(function (x) { return x.id; });
+    var moveTo = list.length === 1 && isDate_(q.date) ? String(q.date) : '';
+    var plan = list.map(function (x) { return { x: x, date: moveTo || x.date }; });
+    if (plan.some(function (p) { return p.date < t || (p.date === t && s < nowMins_() - STEP); })) return fail_('That time has already passed.');
+    if (plan.some(function (p) { return p.date > addDays_(t, AHEAD_DAYS); })) return fail_('Bookings open ' + AHEAD_DAYS + ' days ahead.');
+    var cls = classes_().filter(function (c) { return c.room === b.room; });
+    var taken = [], bump = [];
+    plan.forEach(function (p) {
+      var c = cls.filter(function (c) { return classOn_(c, p.date) && c.start < e && s < c.end; })[0];
+      var over = c ? [] : all.filter(function (o) { return o.room === b.room && o.date === p.date && ids.indexOf(o.id) < 0 && o.start < e && s < o.end; });
+      var o = over.filter(function (o) { return LEVELS[o.level] >= rank; })[0];
+      if (c) taken.push({ date: p.date, why: c.title + ' ' + hhmm_(c.start) + ' to ' + hhmm_(c.end) });
+      else if (o) taken.push({ date: p.date, why: o.name + ' ' + hhmm_(o.start) + ' to ' + hhmm_(o.end) + ' (' + LEVEL_NAME[o.level] + ')' });
+      else over.forEach(function (o) { bump.push(o); });
+    });
+    if (taken.length) return fail_(plan.length === 1 ? 'Already taken: ' + taken[0].why + ' in ' + ROOMS[b.room] + '.'
+      : taken.length + ' of the ' + plan.length + ' dates are taken at that time in ' + ROOMS[b.room] + '. Nothing changed.', { taken: taken });
+    if (bump.length && !q.bump) {
+      return fail_('This bumps ' + (bump.length === 1 ? 'a lower priority booking' : bump.length + ' lower priority bookings') + '.',
+        { bump: bump.map(function (o) { return { date: o.date, why: o.purpose + ', ' + o.name + ' ' + hhmm_(o.start) + ' to ' + hhmm_(o.end), level: o.level }; }) });
+    }
+    var at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), sh = bookingsSheet_();
+    bump.forEach(function (o) { sh.getRange(o.row, 11, 1, 2).setValues([[at, 'bumped by ' + clean_(by)]]); });
+    plan.forEach(function (p) {
+      var x = p.x, orig = x.orig || (x.date + ' ' + hhmm_(x.start));
+      sh.getRange(x.row, 3, 1, 3).setNumberFormat('@').setValues([[p.date, hhmm_(s), hhmm_(e)]]);
+      sh.getRange(x.row, 7).setNumberFormat('@').setValue(purpose);
+      sh.getRange(x.row, 18, 1, 2).setNumberFormat('@').setValues([[orig, at + ' by ' + clean_(by)]]);
+      x.orig = orig; x.date = p.date; x.start = s; x.end = e; x.purpose = clean_(purpose);
+    });
+    SpreadsheetApp.flush();
+    var note = '', sent = 0;
+    if (!hours) try { sent = calMove_(list); } catch (err) { note = 'Changed, but the updated invite didn\'t send: ' + (err && err.message || err); }
+    try { calDrop_(bump); } catch (_) {}
+    bump.forEach(function (o) { try { bumpMail_(o, clean_(by), b.level, clean_(purpose), clean_(reason)); } catch (_) {} });
+    return out_({ ok: true, changed: list.length, bumped: bump.length, note: note, invited: sent, booking: pub_(list[0], owner, me) });
+  } finally { lock.releaseLock(); }
+}
 
 /* ---------- Outlook invites (emailed calendar files) ----------
    ISU turns Google Calendar off for university accounts, so the script makes no calendar
@@ -381,7 +445,7 @@ function ics_(method, events, to) {
   var me = Session.getEffectiveUser().getEmail(), stamp = Utilities.formatDate(new Date(), 'UTC', "yyyyMMdd'T'HHmmss'Z'");
   var L = ['BEGIN:VCALENDAR', 'PRODID:-//Storm HQ//Storm Spaces//EN', 'VERSION:2.0', 'CALSCALE:GREGORIAN', 'METHOD:' + method].concat(ICS_TZ);
   events.forEach(function (v) {
-    L.push('BEGIN:VEVENT', 'UID:' + v.uid, 'DTSTAMP:' + stamp, 'SEQUENCE:' + (method === 'CANCEL' ? 1 : 0));
+    L.push('BEGIN:VEVENT', 'UID:' + v.uid, 'DTSTAMP:' + stamp, 'SEQUENCE:' + (v.seq != null ? v.seq : method === 'CANCEL' ? 1 : 0));
     if (v.rid) L.push('RECURRENCE-ID;TZID=America/Chicago:' + v.rid);
     L.push('DTSTART;TZID=America/Chicago:' + v.start, 'DTEND;TZID=America/Chicago:' + v.end);
     if (v.rrule) L.push('RRULE:' + v.rrule);
@@ -434,7 +498,7 @@ function calDrop_(list) {
     if (!to.length) return;
     var title = b.purpose + ' (' + ROOMS[b.room] + ')';
     var ev = rows.map(function (x) {
-      return { uid: uid, rid: x.series ? icsT_(x.date, x.start) : '', title: title, location: where_(x.room), start: icsT_(x.date, x.start), end: icsT_(x.date, x.end) };
+      return { uid: uid, rid: x.series ? rid_(x) : '', seq: seq_(), title: title, location: where_(x.room), start: icsT_(x.date, x.start), end: icsT_(x.date, x.end) };
     });
     var dates = rows.map(function (x) { return x.date; }).join(', ');
     MailApp.sendEmail({ to: to.join(','), subject: 'Storm Spaces cancelled: ' + title + ', ' + dates,
@@ -442,6 +506,32 @@ function calDrop_(list) {
         '.\n\nOpen the attached cancel.ics to take it off your Outlook calendar.\n\n' + SITE + '\n\nStorm Spaces, Storm HQ, AFROTC Detachment 250',
       attachments: [ics_('CANCEL', ev, to)] });
   });
+}
+/* Outlook keeps the newest SEQUENCE of an event, so every update or cancel sends a
+   bigger number than the last (seconds since 15 Dec 2026). */
+function seq_() { return Math.max(2, Math.floor((Date.now() - Date.UTC(2026, 11, 15)) / 1000)); }
+/* The date and time a series date first had (Original column, written the first time it
+   changes), which is how Outlook names that one date of the series (RECURRENCE-ID). */
+function rid_(x) { var m = String(x.orig || '').match(/^(\d{4}-\d{2}-\d{2}) (\d{4})$/); return m ? icsT_(m[1], mins_(m[2])) : icsT_(x.date, x.start); }
+/* Sends the changed times to the host and attendees: the whole event for a single
+   booking, or one changed date per series date. */
+function calMove_(list) {
+  var b = list[0];
+  if (!b.ev || b.ev.indexOf('@storm-spaces') < 0) return 0;
+  var to = emails_([b.host].concat(b.guests));
+  if (!to.length) return 0;
+  var title = b.purpose + ' (' + ROOMS[b.room] + ')', seq = seq_();
+  var ev = list.map(function (x) {
+    return { uid: b.ev, rid: x.series ? rid_(x) : '', seq: seq, title: title, location: where_(x.room), start: icsT_(x.date, x.start), end: icsT_(x.date, x.end),
+      description: x.purpose + '\nBooked by ' + x.name + ' in Storm Spaces (' + LEVEL_NAME[x.level] + ' priority). Time changed.\nTo cancel this reservation, visit ' + SITE };
+  });
+  var whenTxt = list.length === 1 ? b.date : list.length + ' dates from ' + b.date;
+  MailApp.sendEmail({ to: to.join(','), subject: 'Storm Spaces time changed: ' + title + ', ' + whenTxt + ', ' + hhmm_(b.start) + ' to ' + hhmm_(b.end),
+    body: '"' + b.purpose + '" in the ' + ROOMS[b.room] + ' now runs ' + hhmm_(b.start) + ' to ' + hhmm_(b.end) + ' on ' +
+      list.map(function (x) { return x.date; }).join(', ') + '.\n\nOpen the attached invite.ics to update your Outlook calendar.\n\n' + SITE +
+      '\n\nStorm Spaces, Storm HQ, AFROTC Detachment 250',
+    attachments: [ics_('REQUEST', ev, to)] });
+  return to.length;
 }
 /* Tells the bumped host who bumped them, for what, and their reason if they gave one
    (Captain Russell, 10 Dec 2026, from C/Marschang). */
