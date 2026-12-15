@@ -335,7 +335,7 @@ function evHtml(it, d, horiz){
     ? `left:calc(${(it.start - OPEN) / (CLOSE - OPEN) * 100}% + 2px);width:calc(${(it.end - it.start) / (CLOSE - OPEN) * 100}% - 4px)`
     : `top:calc(${(it.start - OPEN) / (CLOSE - OPEN) * 100}% + 1px);height:calc(${(it.end - it.start) / (CLOSE - OPEN) * 100}% - 2px)`;
   const time = hhmm(it.start) + " to " + hhmm(it.end), short = hhmm(it.start) + "-" + hhmm(it.end);
-  const narrow = horiz && it.end - it.start < 80 ? " narrow" : (!horiz && it.end - it.start <= 30 ? " short" : ""), tshow = narrow === " narrow" ? hhmm(it.start) : short;   // short: a 30 minute block is one line (Captain Russell, 10 Dec 2026)
+  const narrow = horiz && it.end - it.start < 80 ? " narrow" : (!horiz && it.end - it.start <= 30 ? " short" : !horiz && it.end - it.start <= 60 ? " mid" : ""), tshow = narrow === " narrow" ? hhmm(it.start) : short;   // short: a 30 minute block is one line (Captain Russell, 10 Dec 2026); mid: up to an hour, the title (one line) and time, the face shows who (Captain Russell, 15 Dec 2026: text was cut off)
   const past = d < todayStr() || (d === todayStr() && it.end <= nowMin());
   if (it.kind === "cls"){ const ci = classInfo(it.title);
     return `<button type="button" class="ev cls${narrow}${past ? " past" : ""}" style="${pos}" data-cls="${esc(it.title)}" data-d="${d}" data-s="${it.start}" data-e="${it.end}" title="${esc(it.title + (ci ? ", " + ci.group : "") + ", " + time)}">${ci ? faces(ci.who, 20) : ""}<b data-short="${esc((it.title.match(/\d{4}/) || [it.title])[0])}">${esc(it.title)}</b><span>${tshow}</span></button>`; }
