@@ -23,6 +23,9 @@ if (!cid) { cid = "c" + Math.random().toString(36).slice(2, 10) + Date.now().toS
 var prof = window.D250Profile && D250Profile.get();
 var room = ((new URLSearchParams(location.search)).get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 
+/* a seat holder's face: the org chart photo of the Storm HQ profile that joined with it (Captain Russell, 16 Dec 2026) */
+function faceOf(key, px) { return key && window.D250Profile && D250Profile.face ? D250Profile.face(key, px) : ""; }
+function seatFace(k, px) { return faceOf(S.seatKeys && S.seatKeys[k], px); }
 var S = null, G = null, D = null, net = null, picking = false, got = 0, localAt = 0, note = "", lastSig = "", pendingDraw = false;
 
 /* ---------- joining ---------- */
@@ -102,7 +105,7 @@ function drawPicker() {
   h += E.SIDES.map(function (sd) {
     return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
       var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, tp = S.seats[k] === "Test player", taken = S.seats[k] && !mine && !tp, other = S.side && S.side !== sd;
-      return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + ">" + SFUI.img(SFUI.seatArt(st.id), "sart", "") + "<b>" + esc(st.name) + "</b><small>" + esc(st.long) + "</small><small>" +
+      return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + ">" + '<span class="sartw">' + SFUI.img(SFUI.seatArt(st.id), "sart", "") + (S.seats[k] && !tp ? '<span class="sface">' + seatFace(k, 34) + "</span>" : "") + "</span><b>" + esc(st.name) + "</b><small>" + esc(st.long) + "</small><small>" +
         (mine ? "Your seat (tap to leave)" : tp ? "Test player (tap to take over)" : taken ? esc(S.seats[k]) : "Open") + "</small></button>";
     }).join("") + "</div>";
   }).join("");
@@ -215,7 +218,7 @@ function staffHtml(part) {
   var staff = '<section class="card"><h3>Your staff</h3><div class="staff">'  + E.SEATS.map(function (st) {
     var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, holder = S.seats[k];
     var tag = st.id === "JFACC" ? (S.committed ? '<span class="tag go">Committed</span>' : "") : (S.ready[st.id] ? '<span class="tag go">Done</span>' : S.phase === "orders" && holder ? '<span class="tag">Working</span>' : "");
-    return '<div class="sbrow' + (mine ? " mine" : "") + '"><span>' + esc(st.name) + "</span><b>" + (holder ? esc(holder) + (mine ? " (you)" : "") : "<small>Open</small>") + "</b>" + tag + "</div>";
+    return '<div class="sbrow' + (mine ? " mine" : "") + '"><span>' + esc(st.name) + "</span>" + (holder ? seatFace(k, 22) : "") + "<b>" + (holder ? esc(holder) + (mine ? " (you)" : "") : "<small>Open</small>") + "</b>" + tag + "</div>";
   }).join("") + '</div><button type="button" class="lnk" data-act="seats">Change seats</button></section>';
   if (S.phase !== "orders") h += staff;
   if (S.phase === "orders") {
@@ -252,6 +255,10 @@ function leftNow() { return S.left == null ? null : S.paused ? S.left : Math.max
 function drawTop() {
   if (!S) return;
   $("roomTxt").textContent = "Room " + S.code;
+  /* who this screen is: your face, name and seats (Captain Russell, 16 Dec 2026) */
+  var yk = (prof && prof.key) || "", yseats = S.mine.map(function (k) { return k.split(":")[1]; }).join(", ");
+  var yh = (yk ? faceOf(yk, 28) : "") + '<span><b>' + esc(myName()) + "</b>" + (yseats ? "<small>" + (S.side ? NAME[S.side] + " " : "") + esc(yseats) + "</small>" : "") + "</span>";
+  if ($("youTxt").dataset.sig !== yh) { $("youTxt").innerHTML = yh; $("youTxt").dataset.sig = yh; }
   $("turnTxt").textContent = S.over ? "Game over" : "Day " + S.turn + " of " + S.turns;
   var el = $("clock"), ms = leftNow();
   el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "Game over" : "Between days";

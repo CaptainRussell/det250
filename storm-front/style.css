@@ -246,7 +246,15 @@ button,input,select{font:inherit;color:inherit}
 .inj .ith{flex:0 0 auto;width:72px;height:40px;object-fit:cover;border-radius:6px;background:#141824}
 .bth{flex:0 0 auto;width:48px;height:27px;object-fit:cover;border-radius:5px;background:#141824}
 .pickseat:has(.sart){display:grid;grid-template-columns:96px 1fr;column-gap:12px;align-items:center}
-.pickseat .sart{grid-row:1 / span 3;width:96px;height:54px;object-fit:cover;border-radius:6px}
+.pickseat .sartw{grid-row:1 / span 3;position:relative;width:96px;height:54px}
+.pickseat .sart{width:96px;height:54px;object-fit:cover;border-radius:6px;display:block}
+.pickseat .sface{position:absolute;right:-6px;bottom:-6px;display:flex;border-radius:50%;box-shadow:0 0 0 2px var(--d250-surface-2)}
+.sbrow .pf-face{flex:0 0 auto}
+.you{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.you>span{display:flex;flex-direction:column;line-height:1.15}
+.you b{font-size:13px}
+.you small{font-size:11px;font-weight:700;color:var(--d250-soft)}
+.you:empty{display:none}
 .chip .ico{width:10px;height:10px;flex:0 0 auto;margin-right:1px}
 .uh .chip .ico{width:13px;height:13px}
 

@@ -175,7 +175,11 @@ def svg(name, tone, body):
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "storm-front/art"
+    # these use Captain Russell's photos since 16 Dec 2026 (tools/storm-front-art.py)
+    PHOTO = {"u-sigint", "u-pattern", "u-lraam", "u-pods", "u-boom", "u-lift", "u-farp", "u-agile", "u-rrr", "u-erint",
+             "u-constellation", "u-hardnet", "u-cybertool", "it-resupply", "it-surge", "it-decoy"}
     for name, (tone, body) in icons().items():
+        if name in PHOTO: continue
         with open(os.path.join(out, name + ".svg"), "w") as f:
             f.write(svg(name, tone, body))
     print("wrote", len(icons()), "icons to", out)
