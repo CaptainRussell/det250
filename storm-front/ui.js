@@ -23,6 +23,8 @@
 (function (root) {
 "use strict";
 var E = root.SFEngine, U = E.UNITS, SC = E.SCENARIO, NAME = E.SIDE_NAME;
+/* a small closed padlock for locked build tiles (the tech tree, 16 Dec 2026) */
+var LOCK_SVG = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 var SEAT_NAME = {}; E.SEATS.forEach(function (s) { SEAT_NAME[s.id] = s.name; });
 
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
@@ -899,11 +901,12 @@ function make(cfg) {
       }).join("") + "</div>" + (cok && waiting.length ? '<button type="button" class="btn go okgo" data-act="okconfirm"' + (npend ? "" : " disabled") + ">Confirm" + (npend ? " " + npend + (npend > 1 ? " decisions" : " decision") : "") + "</button>" : "")});
     if (has("cyber")) { var cy = o.cyber || {}, cyType = sd === "usa" ? "cmt" : "csf", cc = canTeam("cyber"), two = E.has(g, sd, "cybertool");
       var cyTeam = g.units.some(function (u) { return u.alive && u.side === sd && U[u.type].kind === "cyber"; });
+      var cyOc = E.hasB(g, sd, "cyops");   /* the tech tree: the team waits for a Cyber Operations Center */
       var pu = cy.protect ? unit(cy.protect) : null;
       var stat = [cy.attack ? "Attacking " + sec(cy.attack) : "", pu ? "Protecting " + pu.label : ""].filter(Boolean).join(", ");
-      out.push({k: "cyber", art: img(unitArt(cyType, sd), "", ""), title: "Cyber", done: !!(cy.attack || cy.protect), urgent: cyTeam && cc && !lk && !cy.attack && !cy.protect, status: !cyTeam ? "Your cyber team is gone" : stat || "No cyber task today",
+      out.push({k: "cyber", art: img(unitArt(cyType, sd), "", ""), title: "Cyber", done: !!(cy.attack || cy.protect), urgent: cyTeam && cyOc && cc && !lk && !cy.attack && !cy.protect, status: !cyTeam ? "Your cyber team is gone" : !cyOc ? "Needs a Cyber Operations Center" : stat || "No cyber task today",
         text: (two ? "Both tasks each day (Second cyber team)." : "One task a day.") + " Cyber Attack: pick one cell; every aircraft that ends the day flying there, yours too, loses its instruments and crashes. Cyber Protection: pick one of your aircraft; enemy attacks can't destroy it today (it stops at 1 hit point)" + (E.has(g, sd, "hardnet") ? ", and Hardened networks cover every one of your aircraft that ends the day in its cell" : "") + ".",
-        body: !cyTeam ? "" : '<div class="cyrow"><span class="cyl">Cyber Attack</span>' +
+        body: !cyTeam ? "" : !cyOc ? '<p class="needs">' + LOCK_SVG + "<span>Your cyber team needs a <b>Cyber Operations Center</b> before it can attack or protect. The A4/A7 builds it" + (askable() ? '; ask for it in <b>Build</b>' : "") + ".</span></p>" : '<div class="cyrow"><span class="cyl">Cyber Attack</span>' +
           '<button type="button" class="btn sm' + (ui.pick === "cyatk" ? " on" : cy.attack ? " set" : "") + '" data-act="pick-cyatk"' + (cc ? "" : " disabled") + ">" + (ui.pick === "cyatk" ? "Click the cell to attack" : cy.attack ? "Attacking " + sec(cy.attack) + ": pick again" : "Pick a cell on the map") + "</button>" +
           (cy.attack && cc ? '<button type="button" class="lnk" data-act="cyclear" data-val="attack">Cancel</button>' : "") + "</div>" +
           '<div class="cyrow"><span class="cyl">Cyber Protection</span>' +
@@ -1061,7 +1064,9 @@ function make(cfg) {
       return '<p class="bgh">' + esc(gname) + '</p><div class="tiles">' + groups[gname].map(function (c) {
         var kind = c.item.split(":")[0], art = itemArt(c.item, sd);
         var title = c.name + ", " + c.cost + (c.res ? " research point" + (c.cost > 1 ? "s" : "") : " supply") + (c.approve ? ", JFACC approves" : "");
-        return '<button type="button" class="tile' + (p.item === c.item ? " on" : "") + (c.cost > (c.res ? rleft : left) && !c.ask ? " poor" : "") + '" data-act="bpick" data-val="' + c.item + '" title="' + esc(title) + '">' +
+        if (c.locked) title += ". Needs a " + B[c.needs].name;
+        return '<button type="button" class="tile' + (p.item === c.item ? " on" : "") + (c.locked ? " lockd" : c.cost > (c.res ? rleft : left) && !c.ask ? " poor" : "") + '" data-act="bpick" data-val="' + c.item + '" title="' + esc(title) + '">' +
+          (c.locked ? '<i class="tlock" aria-hidden="true">' + LOCK_SVG + "</i>" : "") +
           (img(art, "", "") || '<span class="noart">' + (kind === "unit" ? icon(c.item.slice(5), sd) : "") + "</span>") + '<span class="tn">' + esc(c.name) + '</span><b class="tc' + (c.res ? " rp" : "") + '">' + c.cost + (c.res ? " RP" : "") + "</b>" + (c.approve ? '<i class="tj" title="JFACC approves">J</i>' : "") + "</button>";
       }).join("") + "</div>";
     }).join("");
@@ -1074,11 +1079,21 @@ function make(cfg) {
     var art = itemArt(p.item, sd);
     var h = '<section class="card ucard sel bdet"><div class="uhead">' + (art ? '<span class="uthumb">' + img(art, "", c.name) + "</span>" : '<span class="uthumb none">' + (kind === "unit" ? icon(k, sd) : "") + "</span>") +
       '<div class="uht"><b>' + esc(c.name) + "</b><small>" + c.cost + (c.res ? " research point" + (c.cost > 1 ? "s" : "") : " supply") + (c.approve ? " · JFACC approves" + (E.APPROVE ? " (over " + E.APPROVE + ")" : "") : "") + "</small><small>" +
-      esc(kind === "unit" ? "Unit for the " + (SEAT_NAME[U[k].seat] || U[k].seat).split(" /")[0] + ", bought by the A4/A7" : kind === "upg" ? "Upgrade, " + SEAT_NAME[c.seat] : kind === "bld" ? "Building, bought by the A4/A7" : "One-time item, " + (SEAT_NAME[c.seat] || c.seat)) + "</small></div></div>";
+      esc(kind === "unit" ? "Unit, bought by the " + (SEAT_NAME[c.seat] || c.seat).split(" /")[0] : kind === "upg" ? "Upgrade, " + SEAT_NAME[c.seat] : kind === "bld" ? "Building, bought by the A4/A7" : "One-time item, " + (SEAT_NAME[c.seat] || c.seat)) + "</small></div></div>";
     var tx = kind === "bld" ? B[k].text : kind === "upg" ? UPG[k].text : kind === "item" ? E.ITEMS[k].text : U[k] ? U[k].role + "." : "";
     h += '<p class="bdtx">' + esc(tx) + "</p>";
+    /* the tech tree (16 Dec 2026): a locked item names the building it needs, and offers it */
+    if (c.locked) {
+      var nk = c.needs, nItem = "bld:" + nk, nOwn = canBuyItem(nItem), nQueued = E.allBuys(O()).some(function (x) { return x.b.item === nItem; });
+      h += '<p class="needs">' + LOCK_SVG + "<span>Needs a <b>" + esc(B[nk].name) + "</b>" + (B[nk].needs ? " (which needs a " + esc(B[B[nk].needs].name) + ")" : "") + "." + (nQueued ? " One is on the buy list." : nOwn ? "" : " The A4/A7 builds it.") + "</span></p>";
+      if (kind === "unit") h += stats(U[k]);
+      var nrow = nOwn ? '<button type="button" class="btn sm go" data-act="bpick" data-val="' + nItem + '">Show the ' + esc(B[nk].name) + "</button>"
+        : askable() && !nQueued ? '<button type="button" class="btn sm go" data-act="askneed" data-val="' + nk + '"' + (locked() ? " disabled" : "") + ">Request a " + esc(B[nk].name) + "</button>" : "";
+      return h + '<div class="bdrow">' + nrow + '<button type="button" class="lnk" data-act="bpick" data-val="' + esc(p.item) + '">Close</button></div></section>';
+    }
+    if (kind === "bld" && B[k].prod) h += '<p class="bdtx"><small>Production building for the ' + esc((SEAT_NAME[B[k].prod] || B[k].prod).split(" /")[0]) + ". One per base; what it unlocks arrives at its base. If it is destroyed, they lock again until another stands.</small></p>";
     if (kind === "unit") h += stats(U[k]);
-    if (kind === "unit") places = Object.keys(g.bases).filter(function (q) { return g.bases[q].side === sd; }).map(function (q) { return {place: q, name: g.bases[q].name}; });
+    if (kind === "unit") places = E.arrivalsFor(g, sd, k).map(function (q) { return {place: q, name: g.bases[q].name}; });
     if (kind === "bld") places = E.placesFor(g, sd, k).filter(function (q) { return !E.allBuys(O()).some(function (x) { return x.b.item === p.item && x.b.at === q.place; }); });
     var row = "";
     if (places.length) { if (!places.some(function (q) { return q.place === p.at; })) p.at = places[0].place;
@@ -1224,6 +1239,7 @@ function make(cfg) {
     if (act === "okconfirm" && canTeam("approve") && !locked()) { var ap = O().approve = O().approve || {}, pq = ui.okPend || {}, n0 = 0;
       E.spendsOf(st(), cfg.side(), O()).forEach(function (x) { if (ap[x.key] || !pq[x.key]) return; ap[x.key] = pq[x.key] === "ok"; n0++; });
       ui.okPend = {}; if (n0) { changedTeam("approve"); dropDenied(); } return redraw(); }
+    if (act === "askneed" && cfg.request) { var mb = Object.keys(st().bases).filter(function (q) { return st().bases[q].side === cfg.side() && st().bases[q].kind === "main"; })[0]; cfg.request({id: newId(), item: "bld:" + val, at: mb}); ui.buy = {item: "", at: "", unit: ""}; return redraw(); }
     if (act === "askbuy" && cfg.request) { cfg.request(buyEntry()); ui.buy = {item: "", at: "", unit: ""}; return redraw(); }
     if ((act === "reqbuy" || act === "reqdrop") && cfg.requestDone) {
       var q = (cfg.requests() || []).filter(function (r) { return r.id === t.dataset.id; })[0];

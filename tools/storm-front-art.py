@@ -17,6 +17,13 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'patriot-radar':('Patriot Battery Radar.webp',.5,.5),'hq9-radar':('HQ-9 Radar.jpg',.5,.4),
  'b-depot':('Supply Depot.jpg',.5,.5),'b-shelters':('Hardened Shelters.jpg',.5,.5),'b-maint':('Maintenance Hanger.jpg',.5,.5),
  'b-fuelfarm':('Fueld Farm Bladders.jpg',.5,.5),'b-munitions':('Munitions Storage.jpg',.5,.5),'b-radar':('Radar Site.jpg',.5,.5),
+ 'b-sqops':('Squadron Operations.jpg',.5,.6),'b-isr':('ISR Ops Center.jpg',.5,.45),'b-amh':('C-17 in hanger Air Mobility Hanger.webp',.5,.5),
+ 'b-cyops':('Cyber ops Center.webp',.5,.5),'b-ces':('Civil Engineering Squadron.avif',.5,.5),'b-wsa':('Weapons Storage Igloos.jpg',.6,.55),
+ 'u-pattern':('Pattern Analysis.jpg',.5,.45),'u-pods':('Sniper Pod under Jet.avif',.5,.4),'u-boom':('Tanker Boom Upgrade.jpg',.5,.55),
+ 'u-sigint':('Signals Intelligence.avif',.5,.5),'u-lraam':('Long range air to air AIM-120.jpg',.5,.5),'u-lift':('C-5 Loaded Strategic Airlift.jpg',.5,.6),
+ 'u-farp':('Forward Fueling Points.jpg',.5,.5),'it-resupply':('Ammo Trailers.avif',.5,.55),'u-agile':('Agile Logistics.webp',.5,.5),
+ 'u-rrr':('CE Patching a Crater.jpg',.5,.55),'u-erint':('Patriot Launch.jpg',.5,.4),'u-hardnet':('Hardened Networks.jpg',.5,.5),
+ 'u-cybertool':('Cyber Ops.jpg',.4,.5),'it-decoy':('Decoy Jet.webp',.5,.55),'it-surge':('Surge Sortie.jpg',.5,.5),
  'b-airstrip':('Expeditionary Airstrip.jpg',.5,.5),'b-hangar':('Underground Hanger.webp',.5,.5),'b-ace':('ACE Strip.jpeg',.5,.55),
  'i-typhoon':('Typhoon.webp',.5,.45),'i-crater':('Runway Cratered.jpg',.5,.6),'i-tanker':('Tanker Grounded.jpg',.5,.5),
  'i-gps':('GPS Jamming.jpg',.5,.5),'i-comms':('Cyber Attack.jpg',.5,.4),'i-windfall-usa':('Intel Windfall USA.jpg',.5,.5),
@@ -24,7 +31,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'i-reinforce':('Reinforcements.jpg',.5,.5),'i-satout':('Satellite Outage.webp',.5,.5),'i-fuel':('Fuel Shortage.jpg',.5,.5),
  'packet-cover':('Packet Cover.webp',.5,.5),'packet-cover-2':('Packet Cover Option #2.jpg',.5,.5),
 }
-emblem = {'cmt':'United States Cyber Command.webp','csf':'PLA Cyberspace Force.png','i-defector':'Defector.jpg'}
+emblem = {'u-constellation':'GPS in Orbit.jpg','cmt':'United States Cyber Command.webp','csf':'PLA Cyberspace Force.png','i-defector':'Defector.jpg'}
 W,H=800,450
 def cover(im,fx,fy):
     r=W/H; w,h=im.size
@@ -46,7 +53,7 @@ for k,(f,fx,fy) in photo.items():
 for k,f in emblem.items():
     im=Image.open(S+f).convert('RGBA')
     if k=='i-defector': im=cutwhite(im.convert('RGB'))
-    bg=Image.new("RGB",(W,H),NAVY); sc=min((W-60)/im.width,(H-60)/im.height); im=im.resize((int(im.width*sc),int(im.height*sc)),Image.LANCZOS)
+    bg=Image.new("RGB",(W,H),(0,0,0) if k=='u-constellation' else NAVY); pad=0 if k=='u-constellation' else 60; sc=min((W-pad)/im.width,(H-pad)/im.height); im=im.resize((int(im.width*sc),int(im.height*sc)),Image.LANCZOS)
     if k=='i-defector':  # silhouette is black: draw it in light grey on navy
         a=im.split()[3]; im=Image.new('RGBA',im.size,(200,206,220,255)); im.putalpha(a)
     bg.paste(im,((W-im.width)//2,(H-im.height)//2),im); bg.save(OUT+k+'.webp',quality=75,method=6)

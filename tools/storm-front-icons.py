@@ -162,6 +162,7 @@ def icons():
     d["f-protect"] = (a, '<path d="M150 18 L262 58 V150 Q262 236 150 286 Q38 236 38 150 V58 Z" fill="#1d2a3f" stroke="%s" stroke-width="8" stroke-linejoin="round"/>' % a +
         '<path d="M98 154 L136 192 L206 112" %s/>' % S +
         missile(-60, 40, 70, "#ef4054", 30) + '<path d="M40 70 L58 86" %s/>' % sa("#ef4054"))
+    # the six production buildings use photos since 16 Dec 2026 (Captain Russell; tools/storm-front-art.py)
     return d
 
 def svg(name, tone, body):
@@ -174,7 +175,11 @@ def svg(name, tone, body):
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "storm-front/art"
+    # these use Captain Russell's photos since 16 Dec 2026 (tools/storm-front-art.py)
+    PHOTO = {"u-sigint", "u-pattern", "u-lraam", "u-pods", "u-boom", "u-lift", "u-farp", "u-agile", "u-rrr", "u-erint",
+             "u-constellation", "u-hardnet", "u-cybertool", "it-resupply", "it-surge", "it-decoy"}
     for name, (tone, body) in icons().items():
+        if name in PHOTO: continue
         with open(os.path.join(out, name + ".svg"), "w") as f:
             f.write(svg(name, tone, body))
     print("wrote", len(icons()), "icons to", out)

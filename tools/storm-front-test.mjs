@@ -4,6 +4,29 @@ import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 require("../storm-front/data.js");
 const E = require("../storm-front/engine.js");
+// Most of these tests were written before the tech tree (16 Dec 2026). They play the "classic" opening: the old
+// 16-unit force, 10 supply, and every production building already standing at each Main Base. The tech tree's own
+// tests (section 20) switch back to the real opening with real().
+const SC = globalThis.SF_DATA.SCENARIO, REAL = { start: SC.start, supply: SC.startSupply, stock: SC.salvoStock };
+const CLASSIC = {
+  usa: [["f22","usa-main"],["f22","usa-main"],["f35","usa-main"],["f35","usa-main"],["b2","usa-main"],["kc46","usa-main"],["kc46","usa-main"],["c17","usa-main"],["e3","usa-main"],
+        ["rq4","usa-north"],["rq4","usa-south"],["patriot","usa-main"],["patriot","usa-north"],["patriot","usa-south"],["kh11",null],["cmt",null]],
+  china: [["j20","cn-main"],["j20","cn-main"],["j35","cn-main"],["j35","cn-main"],["h6k","cn-main"],["yy20","cn-main"],["yy20","cn-main"],["y20","cn-main"],["kj500","cn-main"],
+        ["wz7","cn-north"],["wz7","cn-south"],["hq9","cn-main"],["hq9","cn-north"],["hq9","cn-south"],["yaogan",null],["csf",null]]
+};
+const PROD = ["sqops", "isr", "amh", "cyops", "ces", "wsa"];
+const rawNew = E.newGame;
+E.newGame = opts => {
+  SC.start = CLASSIC; SC.startSupply = { usa: 10, china: 10 }; SC.salvoStock = { "cn-main": 1 };
+  const g = rawNew(opts);
+  SC.start = REAL.start; SC.startSupply = REAL.supply; SC.salvoStock = REAL.stock;
+  for (const side of ["usa", "china"]) {
+    const m = Object.values(g.bases).find(b => b.side === side && b.kind === "main");
+    for (const k of PROD) g.buildings.push({ id: "b" + (g.nextId++), side, kind: k, place: m.id, x: m.x, y: m.y, alive: true, built: 0 });
+  }
+  return g;
+};
+const real = opts => rawNew(opts);
 // Every use of supply needs the JFACC's approval (APPROVE = 0). Tests that don't name approvals get all of theirs;
 // tests that pass approve: {...} check the approval rules themselves.
 const rawValidate = E.validate, rawResolve = E.resolve;
@@ -252,13 +275,14 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 
   // buying a unit: paid now, arrives at the base at the end of the turn
   let g = pin(E.newGame({ seed: 30 })); g.supply.usa = 20;
-  let r = E.resolve(g, { usa: { buy: [{ id: "a", item: "unit:rq4", at: "usa-north" }] } });
+  g.buildings.push({ id: "bisr2", side: "usa", kind: "isr", place: "usa-north", x: 13, y: 2, alive: true, built: 0 });
+  let r = E.resolve(g, { usa: { buyA2: [{ id: "a", item: "unit:rq4", at: "usa-north" }] } });
   const drone = r.state.units.find(u => u.side === "usa" && u.label === "RQ-4 3");
   ok(drone && drone.x === 13 && drone.y === 2 && drone.parked, "a bought drone waits at the base it was sent to");
   ok(r.state.supply.usa === 20 - 3 + 10, "paid 3 and earned 10, got " + r.state.supply.usa);
   // over 6 supply needs the JFACC
   g = pin(E.newGame({ seed: 30 })); g.supply.usa = 20;
-  let v = E.validate(g, "usa", { buy: [{ id: "b", item: "unit:f22", at: "usa-main" }], approve: {} });
+  let v = E.validate(g, "usa", { buyA3: [{ id: "b", item: "unit:f22", at: "usa-main" }], approve: {} });
   ok(v.orders.buy.length === 0 && /approval/.test(v.errors[0]), "an F-22 (7) needs the JFACC's approval");
   // every use of supply needs the JFACC (Captain Russell, 13 Dec 2026): decoys, garrisons, repairs too
   v = rawValidate(g, "usa", { decoys: [{ at: [15, 3], looks: E.DECOY_LOOKS.usa[0] }], approve: {} });
@@ -267,14 +291,14 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(v.orders.decoys.length === 1 && !v.errors.length, "approved, the decoy goes out");
   {
     const dk = E.spendKey("decoy", { at: [15, 3], looks: E.DECOY_LOOKS.usa[0] });
-    const dv = rawValidate(g, "usa", { decoys: [{ at: [15, 3], looks: E.DECOY_LOOKS.usa[0] }], buy: [{ id: "d1", item: "unit:f22", at: "usa-main" }], approve: { [dk]: false, d1: false } });
+    const dv = rawValidate(g, "usa", { decoys: [{ at: [15, 3], looks: E.DECOY_LOOKS.usa[0] }], buyA3: [{ id: "d1", item: "unit:f22", at: "usa-main" }], approve: { [dk]: false, d1: false } });
     ok(!dv.orders.decoys.length && !dv.orders.buy.length && !dv.errors.length, "denied by the JFACC: the decoy and the buy are dropped with no error");
-    ok(!E.spendsOf(g, "usa", { buy: [{ id: "d1", item: "unit:f22", at: "usa-main" }], approve: { d1: false } }).length, "a denied buy leaves the approval list");
+    ok(!E.spendsOf(g, "usa", { buyA3: [{ id: "d1", item: "unit:f22", at: "usa-main" }], approve: { d1: false } }).length, "a denied buy leaves the approval list");
   }
-  v = E.validate(g, "usa", { buy: [{ id: "b", item: "unit:f22", at: "usa-main" }], approve: { b: true } });
+  v = E.validate(g, "usa", { buyA3: [{ id: "b", item: "unit:f22", at: "usa-main" }], approve: { b: true } });
   ok(v.orders.buy.length === 1 && v.errors.length === 0, "approved, it goes through");
   g.supply.usa = 12;
-  v = E.validate(g, "usa", { buy: [{ id: "b", item: "unit:f22", at: "usa-main" }, { id: "c", item: "unit:b2", at: "usa-main" }], approve: { b: true, c: true } });
+  v = E.validate(g, "usa", { buyA3: [{ id: "b", item: "unit:f22", at: "usa-main" }, { id: "c", item: "unit:b2", at: "usa-main" }], approve: { b: true, c: true } });
   ok(v.orders.buy.length === 1 && /not enough supply/.test(v.errors[0]), "can't spend more than you have");
   // upgrades: ready the next day; a seat may buy several the same day (Captain Russell, 13 Dec 2026)
   g = pin(E.newGame({ seed: 31 })); g.supply.china = 40; g.research.china = 10;
@@ -287,7 +311,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   // each directorate buys its own upgrades (Captain Russell, 13 Dec 2026); the A4/A7 keeps units and buildings
   ok(E.validate(g, "china", { buy: [{ id: "x1", item: "upg:lraam" }], approve: { x1: true } }).errors.some(e => /bought by the A3/.test(e)), "the A4/A7 can't buy the A3's upgrade");
   ok(E.validate(g, "china", { buyA3: [{ id: "x2", item: "upg:lraam" }], approve: { x2: true } }).orders.buy.length === 1, "the A3 buys its own upgrade");
-  ok(E.validate(g, "china", { buyA3: [{ id: "x3", item: "unit:j20", at: "china-main" }], approve: { x3: true } }).errors.some(e => /bought by the A4\/A7/.test(e)), "the A3 can't buy units");
+  ok(E.validate(g, "china", { buy: [{ id: "x3", item: "unit:j20", at: "cn-main" }], approve: { x3: true } }).errors.some(e => /bought by the A3/.test(e)), "the A4/A7 can't buy the A3's fighters");
   ok(E.validate(g, "china", { buyA2: [{ id: "a", item: "upg:sigint" }], buyA6: [{ id: "b", item: "upg:hardnet" }] }).orders.buy.length === 2, "two seats' upgrades in one turn");
   ok(E.itemSeat("item:surge") === "A3" && E.itemSeat("item:resupply") === "A4/A7" && E.itemSeat("bld:radar") === "A4/A7", "surge is the A3's, resupply and buildings the A4/A7's");
   let g2 = pin(r.state); g2 = blankTurn(g2); g2.lastInject = 99;
@@ -321,8 +345,8 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 
   // DF-26: China only, 8 cells, once every 2 turns, ROE on home bases
   g = pin(E.newGame({ seed: 34 })); g.supply.china = 10;
-  r = E.resolve(g, { china: { buy: [{ id: "m", item: "unit:df26", at: "cn-main" }] } });
-  ok(E.validate(g, "usa", { buy: [{ id: "m", item: "unit:df26", at: "usa-main" }] }).errors.length === 1, "the USA can't buy a DF-26");
+  r = E.resolve(g, { china: { buyA3: [{ id: "m", item: "unit:df26", at: "cn-main" }] } });
+  ok(E.validate(g, "usa", { buyA3: [{ id: "m", item: "unit:df26", at: "usa-main" }] }).errors.length === 1, "the USA can't buy a DF-26");
   g = pin(r.state);
   const df = g.units.find(u => u.type === "df26");
   ok(df && df.x === 1 && df.y === 5, "the DF-26 battery stands at the main base");
@@ -489,11 +513,11 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
         if (rnd() < .6) {
           const cat = E.catalog(g, side), c = cat[Math.floor(rnd() * cat.length)];
           const b = { id: "r" + g.turn, item: c.item };
-          if (c.item.startsWith("unit:")) b.at = Object.values(g.bases).find(q => q.side === side).id;
+          if (c.item.startsWith("unit:")) b.at = E.arrivalsFor(g, side, c.item.slice(5))[0];
           if (c.item.startsWith("bld:")) { const pl = E.placesFor(g, side, c.item.slice(4)); if (pl.length) b.at = pl[0].place; }
           if (c.item === "item:surge") { const a = g.units.find(u => u.alive && u.side === side && E.isAir(u)); if (a) b.unit = a.id; }
-          const t = { ...o, buy: [b], approve: { [b.id]: true } };
-          if (!E.validate(g, side, t).errors.length) { o.buy = t.buy; o.approve = t.approve; }
+          const f = E.buyField(E.itemSeat(c.item)), t = { ...o, [f]: [b], approve: { [b.id]: true } };
+          if (!E.validate(g, side, t).errors.length) { o[f] = t[f]; o.approve = t.approve; }
         }
         if (rnd() < .2) { const t = { ...o, decoys: [{ at: side === "usa" ? [15, 3] : [0, 3], looks: E.DECOY_LOOKS[side][0] }] }; if (!E.validate(g, side, t).errors.length) o.decoys = t.decoys; }
         const v = E.validate(g, side, o);
@@ -641,6 +665,50 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const f = place(g, "usa", "F-35A 1", 3, 6); f.loadout = "strike";
   const rr = E.resolve(g, { usa: { units: { [f.id]: { strike: { x: 2, y: 6, target: hq.id } } } } });
   ok(rr.events.some(e => e.k === "vp" && e.side === "usa" && e.vp === -2 && /Lianshan/.test(e.text)), "striking into Lianshan costs 2 points");
+}
+
+// 20. The tech tree (Captain Russell, 16 Dec 2026): a small opening, buildings unlock units and upgrades
+{
+  const pin = (g) => { g.lastInject = 99; return g; };
+  let g = pin(real({ seed: 70 }));
+  ok(g.units.filter(u => u.side === "usa").length === 10 && g.units.filter(u => u.side === "china").length === 10, "tech tree: 10 starting units a side");
+  ok(g.supply.usa === 20 && g.supply.china === 20 && !g.buildings.length, "tech tree: 20 supply and no buildings to start");
+  ok(!g.units.some(u => E.UNITS[u.type].role === "Bomber"), "tech tree: no bombers to start");
+  let cat = E.catalog(g, "usa");
+  ok(cat.find(c => c.item === "unit:f35").locked && cat.find(c => c.item === "unit:f35").needs === "sqops", "fighters are locked until Squadron Operations stands");
+  ok(!cat.find(c => c.item === "bld:sqops").locked && cat.find(c => c.item === "bld:wsa").locked, "Squadron Operations is open, the Weapons Storage Area needs it");
+  ok(cat.find(c => c.item === "upg:lraam").locked && !cat.find(c => c.item === "bld:depot").locked, "upgrades wait for their seat's building; the depot is open");
+  let v = E.validate(g, "usa", { buyA3: [{ id: "f", item: "unit:f35", at: "usa-main" }] });
+  ok(/needs a Squadron Operations/.test(v.errors[0] || ""), "can't buy a fighter without Squadron Operations");
+  v = E.validate(g, "usa", { buy: [{ id: "w", item: "bld:wsa", at: "usa-main" }] });
+  ok(/needs a Squadron Operations/.test(v.errors[0] || ""), "can't build a Weapons Storage Area first");
+  const cmt = g.units.find(u => u.side === "usa" && u.type === "cmt");
+  ok(cmt && /Cyber Operations Center/.test(E.validate(g, "usa", { cyber: { attack: [7, 6] } }).errors[0] || ""), "the cyber team waits for a Cyber Operations Center");
+  // build Squadron Operations at North Field: ready the next day, fighters then arrive there and only there
+  let r = E.resolve(g, { usa: { buy: [{ id: "s", item: "bld:sqops", at: "usa-north" }] } });
+  ok(r.state.buildings.some(b => b.kind === "sqops" && b.place === "usa-north"), "Squadron Operations stands the next day");
+  g = pin(r.state);
+  ok(!E.catalog(g, "usa").find(c => c.item === "unit:f35").locked, "fighters unlock once it stands");
+  ok(E.arrivalsFor(g, "usa", "f35").join() === "usa-north", "fighters arrive only at the base with Squadron Operations");
+  v = E.validate(g, "usa", { buyA3: [{ id: "f", item: "unit:f35", at: "usa-main" }] });
+  ok(/arrives at a base with a Squadron Operations/.test(v.errors[0] || ""), "a fighter can't arrive at a base without it");
+  v = E.validate(g, "usa", { buyA3: [{ id: "f", item: "unit:f35", at: "usa-north" }] });
+  ok(!v.errors.length && v.orders.buy.length === 1, "the A3 buys its fighter at North Field");
+  ok(/bought by the A3/.test(E.validate(g, "usa", { buy: [{ id: "f", item: "unit:f35", at: "usa-north" }] }).errors[0] || ""), "the A4/A7 doesn't buy the A3's fighters");
+  ok(!E.catalog(g, "usa").find(c => c.item === "bld:wsa").locked, "the Weapons Storage Area opens after Squadron Operations");
+  // a destroyed production building locks its units again
+  g.buildings.find(b => b.kind === "sqops").alive = false;
+  ok(E.catalog(g, "usa").find(c => c.item === "unit:f35").locked, "losing Squadron Operations locks fighters again");
+  // the computer staff builds up from the small opening
+  let h = pin(real({ seed: 71 }));
+  const SFBot = require("../storm-front/bot.js");
+  for (let d = 0; d < 6 && !h.over; d++) {
+    const O = { usa: SFBot.orders(h, "usa", { style: "balanced" }), china: SFBot.orders(h, "china", { style: "aggressive" }) };
+    ok(!E.validate(h, "usa", O.usa).errors.length && !E.validate(h, "china", O.china).errors.length, "computer staff orders are legal on day " + h.turn);
+    h = rawResolve(h, O).state;
+  }
+  ok(h.buildings.filter(b => b.side === "usa").length >= 2 && h.buildings.filter(b => b.side === "china").length >= 2, "computer staffs build production buildings");
+  ok(h.units.filter(u => u.side === "usa").length > 10 || h.units.filter(u => u.side === "china").length > 10, "computer staffs buy units from them");
 }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

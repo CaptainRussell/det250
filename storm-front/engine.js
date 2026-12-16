@@ -467,6 +467,23 @@ function odds(st, a, t, kind, ctx) {
   return {pct: pctFor(net), net: net, parts: parts};
 }
 
+/* ---------- the tech tree (Captain Russell, 16 Dec 2026) ---------- */
+/* The building an item needs standing first, or null: units, buildings, upgrades and one-time items each name it. */
+function needsOf(item) {
+  var p = String(item || "").split(":"), k = p[1];
+  if (p[0] === "unit") return UNITS[k] && UNITS[k].needs || null;
+  if (p[0] === "bld") return BLD[k] && BLD[k].needs || null;
+  if (p[0] === "upg") return UPG[k] && UPG[k].needs || null;
+  if (p[0] === "item") return ITEMS[k] && ITEMS[k].needs || null;
+  return null;
+}
+function unlocked(st, side, item) { var n = needsOf(item); return !n || hasB(st, side, n); }
+/* Where a bought unit may arrive: the bases where its production building stands (any base if it needs none). */
+function arrivalsFor(st, side, type) {
+  var n = UNITS[type] && UNITS[type].needs;
+  return Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && (!n || hasB(st, side, n, k)); });
+}
+
 /* ---------- prices and the buy list ---------- */
 /* A buy entry: {id, item: "unit:<type>" | "bld:<kind>" | "upg:<key>" | "item:resupply" | "item:surge",
    at: base id (units) or place id (buildings), unit: aircraft id (surge)}. */
@@ -487,6 +504,8 @@ function itemSeat(item) {
   var p = String(item || "").split(":");
   if (p[0] === "upg") return UPG[p[1]] ? UPG[p[1]].seat : null;
   if (item === "item:surge") return "A3";
+  /* each seat buys its own units once their building stands (Captain Russell, 16 Dec 2026) */
+  if (p[0] === "unit" && UNITS[p[1]] && UNITS[p[1]].seat !== "JFACC") return UNITS[p[1]].seat;
   return "A4/A7";
 }
 /* Every seat's buy entries, A4/A7 first: [{b, seat, f}]. */
@@ -532,10 +551,13 @@ function catalog(st, side) {
   var out = [];
   SF.ROLES.forEach(function (r) { var t = side === "usa" ? r[1] : r[2]; if (UNITS[t].kind === "space" || UNITS[t].kind === "cyber") return; out.push({item: "unit:" + t, group: "Units", seat: UNITS[t].seat}); });
   var own = side === "usa" ? "cca" : "df26"; out.push({item: "unit:" + own, group: "Units", seat: UNITS[own].seat});
-  Object.keys(BLD).forEach(function (k) { if (BLD[k].where === "airlift" || (BLD[k].side && BLD[k].side !== side)) return; out.push({item: "bld:" + k, group: "Buildings", seat: "A4/A7"}); });
+  /* buildings come first: in the tech tree they unlock everything else */
+  var blds = []; Object.keys(BLD).forEach(function (k) { if (BLD[k].where === "airlift" || (BLD[k].side && BLD[k].side !== side)) return; blds.push({item: "bld:" + k, group: "Buildings", seat: "A4/A7"}); });
+  out = blds.concat(out);
   Object.keys(UPG).forEach(function (k) { out.push({item: "upg:" + k, group: "Upgrades", seat: UPG[k].seat}); });
   ["resupply", "surge"].forEach(function (k) { out.push({item: "item:" + k, group: "One-time items", seat: itemSeat("item:" + k)}); });
-  return out.map(function (c) { var i = buyInfo(st, side, c); c.name = i.name; c.cost = i.cost; c.res = !!i.res; c.approve = i.cost > APPROVE; return c; });
+  return out.map(function (c) { var i = buyInfo(st, side, c); c.name = i.name; c.cost = i.cost; c.res = !!i.res; c.approve = i.cost > APPROVE;
+    c.needs = needsOf(c.item); c.locked = !unlocked(st, side, c.item); return c; });
 }
 /* Places a building may go, for the seat screens: [{place, name}]. */
 function placesFor(st, side, kind) {
@@ -626,6 +648,7 @@ function validate(st, side, orders) {
       else if (baseAt(st, end[0], end[1]) || !(isCoast(side, end[0], end[1]) || (isl && islandOwner(st, isl) === side))) errors.push(name + ": an ACE strip goes on your own coast or an island your garrison already holds.");
       else if (!landingOk(end[0], end[1])) errors.push(name + ": an ACE strip needs flat ground, not jungle or high ground.");
       else if (buildings(st, side, "ace", pl).length) errors.push(name + ": there is already an ACE strip there.");
+      else if (!hasB(st, side, "amh")) errors.push(name + ": ACE strips need an Air Mobility Hangar first.");
       else if (needOk(spendKey("ace", id), BLD.ace.cost, name + ": the ACE strip")) { c.ace = true; loads++; spend += BLD.ace.cost; }
     }
     out.units[id] = c;
@@ -636,6 +659,7 @@ function validate(st, side, orders) {
   if (orders.cyber && (orders.cyber.attack || orders.cyber.protect)) {
     var cy = orders.cyber, c2 = {attack: null, protect: null};
     if (!living(st, side).some(function (q) { return def(q).kind === "cyber"; })) errors.push("Cyber: your cyber team is gone.");
+    else if (!hasB(st, side, "cyops")) errors.push("Cyber: your cyber team needs a Cyber Operations Center first.");
     else {
       if (cy.attack) { if (cy.attack.length === 2 && inBoard(cy.attack[0], cy.attack[1])) c2.attack = [cy.attack[0], cy.attack[1]]; else errors.push("Cyber Attack: pick a cell on the map."); }
       if (cy.protect) { var pu = unitById(st, cy.protect); if (pu && pu.alive && pu.side === side && isAir(pu)) c2.protect = pu.id; else errors.push("Cyber Protection: pick one of your aircraft."); }
@@ -675,12 +699,14 @@ function validate(st, side, orders) {
     if (itemSeat(b.item) !== q.seat) { errors.push("Buy list: " + label + " is bought by the " + itemSeat(b.item) + ", not the " + q.seat + "."); return; }
     seen[b.id] = true;
     if (info.cost > APPROVE && approve[b.id] === false) return;   /* denied by the JFACC: dropped, no error */
+    if (!unlocked(st, side, b.item)) { errors.push("Buy list: " + label + " needs a " + BLD[needsOf(b.item)].name + " first."); return; }
     var e = {id: String(b.id), item: b.item};
     if (info.kind === "unit") {
       var ud = UNITS[info.k];
       if ((ud.side !== side && ud.side !== "both") || ud.kind === "space" || ud.kind === "cyber" || ud.kind === "decoy" || info.k === "garrison") { errors.push("Buy list: " + label + " isn't yours to buy."); return; }
       var base = st.bases[b.at] || null;
       if (!base || base.side !== side) { errors.push("Buy list: " + label + " must arrive at one of your bases."); return; }
+      if (arrivalsFor(st, side, info.k).indexOf(base.id) < 0) { errors.push("Buy list: " + label + " arrives at a base with a " + BLD[ud.needs].name + "."); return; }
       e.at = base.id;
     }
     if (info.kind === "bld") {
@@ -1329,7 +1355,7 @@ var Engine = {
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, sectorOf: sectorOf, sectors: sectors, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  fuelCheck: fuelCheck, SEATS: SEATS, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
+  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,

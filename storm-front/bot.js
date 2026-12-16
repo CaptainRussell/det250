@@ -183,8 +183,9 @@ function orders(game, side, opts) {
   var ownEnd = {}; mine.forEach(function (u) { if (U[u.type].kind !== "air") return; var t = o.units[u.id] && o.units[u.id].to; var e = t || [u.x, u.y]; if (t || !u.parked) ownEnd[e[0] + "," + e[1]] = 1; });
   jets = jets.filter(function (q) { return !ownEnd[q.x + "," + q.y]; });
   var atk = jets.length ? [jets[0].x, jets[0].y] : ownEnd[focusCell[0] + "," + focusCell[1]] ? null : [focusCell[0], focusCell[1]];
-  if (atk && (jets.length || !guard || both)) o.cyber = {attack: atk};
-  if (guard && (both || !o.cyber)) (o.cyber = o.cyber || {}).protect = guard.id;
+  var cyOk = E.buildings(st, side, "cyops").length > 0;   /* the cyber team waits for a Cyber Operations Center */
+  if (cyOk && atk && (jets.length || !guard || both)) o.cyber = {attack: atk};
+  if (cyOk && guard && (both || !o.cyber)) (o.cyber = o.cyber || {}).protect = guard.id;
 
   /* buying: income first, then upgrades with research points, then fighters and SAMs */
   var bid = 0, cat = E.catalog(game, side);
@@ -198,13 +199,26 @@ function orders(game, side, opts) {
     o[f] = (o[f] || []).concat([e]); if (c.approve) o.approve[e.id] = true; if (!c.res) spent += c.cost; return true;
   }
   var main = fieldsOf(side).filter(function (b) { return b.kind === "main"; })[0].id;
-  if (!E.buildings(st, side, "depot").length) tryBuy("bld:depot", main);
+  /* the tech tree (16 Dec 2026): build the production buildings in an order that fits the style, a few a day,
+     then upgrades, then units from whatever stands */
+  var built = {}; E.buildings(st, side).forEach(function (b) { built[b.kind] = true; });
+  var bOrder = style === "aggressive" ? ["sqops", "amh", "wsa", "depot", "cyops", "isr", "ces"]
+    : style === "defensive" ? ["ces", "sqops", "depot", "cyops", "isr", "amh", "wsa"]
+    : ["sqops", "depot", "amh", "cyops", "isr", "wsa", "ces"];
+  var nb = 0;
+  bOrder.forEach(function (k) { if (nb < 2 && !built[k] && tryBuy("bld:" + k, main)) nb++; });
   var upOrder = (style === "aggressive" ? ["lraam", "pods", "cybertool", "agile", "sensor", "mags", "erint", "boom", "farp"]
     : style === "defensive" ? ["erint", "agile", "hardnet", "sigint", "lraam", "pattern", "rrr", "sensor", "boom"]
     : ["agile", "lraam", "erint", "cybertool", "sensor", "pods", "pattern", "boom", "lift"]).map(function (k) { return "upg:" + k; });
   upOrder.forEach(function (k) { if (!v.upgrades.done[k.slice(4)]) tryBuy(k); });
-  var fighter = side === "usa" ? "unit:f35" : "unit:j35", sam = side === "usa" ? "unit:patriot" : "unit:hq9";
-  for (var n = 0; n < 3; n++) { if (!tryBuy(n === 2 && style !== "aggressive" ? sam : fighter, main)) break; }
+  var T = function (u, c) { return "unit:" + (side === "usa" ? u : c); };
+  var want = style === "aggressive" ? [T("f35", "j35"), T("b2", "h6k"), T("f22", "j20"), T("kc46", "yy20")]
+    : style === "defensive" ? [T("patriot", "hq9"), T("f22", "j20"), T("e3", "kj500"), T("f35", "j35")]
+    : [T("f35", "j35"), T("kc46", "yy20"), T("b2", "h6k"), T("e3", "kj500"), T("patriot", "hq9")];
+  var nu = 0;
+  for (var pass = 0; pass < 2 && nu < 3; pass++) want.forEach(function (it) {
+    if (nu >= 3) return; var at = E.arrivalsFor(st, side, it.slice(5))[0]; if (at && tryBuy(it, at)) nu++;
+  });
   return okAll(o);
 }
 

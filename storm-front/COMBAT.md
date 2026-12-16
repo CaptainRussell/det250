@@ -14,7 +14,7 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 - **The map is a hex grid** (Captain Russell, 13 Dec 2026: on squares a diagonal step went as far as a straight one, so diagonal moves were too strong). Pointy-top hexes; odd rows sit half a cell to the right.
 - **Distance** is the number of hex steps between two cells. Every cell has 6 neighbours, all 1 step away, so a unit's move and fuel range reach about the same distance in every direction.
 - **ISR drones** (RQ-4, WZ-7) move 5 a turn (Captain Russell, 14 Dec 2026). On screen a unit's `see` is called Vision.
-- **Hex tuning** (13 Dec 2026): on hexes the far sides of an island are 1 step farther than on squares, so the C-17 and Y-20 move 5 (an island is 5 steps from each Main Base) and fighter fuel range went up by 1. With that, computer-run matches came out USA 54%, China 43% (see BALANCE.md).
+- **Hex tuning** (13 Dec 2026): on hexes the far sides of an island are 1 step farther than on squares, so the C-17 and Y-20 move 5 (an island is 5 steps from each Main Base) and fighter fuel range went up by 1 (the J-20 went back to 5 with the tech tree, 16 Dec 2026). With that, computer-run matches came out USA 54%, China 43% (see BALANCE.md).
 - **Areas:** the satellite photo is a hex patch, the cell clicked plus one ring (7 cells), or two rings (19 cells) with the Satellite constellation (Captain Russell, 14 Dec 2026: targeting effects have a radius around the target). Sectors and weather are still blocks of rows and columns, so on the hex map they are slightly slanted.
 - **Sectors** are 4 x 4 blocks:
   - Columns are A to D, west to east.
@@ -132,7 +132,7 @@ Both sides' orders resolve together, in this order:
      - On an enemy base with nothing seen, it craters the runway. Strikes on enemy bases are allowed only after an ROE inject.
      - Each hit does 1 damage, or 2 from a bomber.
    - **Cruise missiles:**
-     - Each salvo flies to a cell within the bomber's salvo range: 4 for the JASSM-ER, 6 for the CJ-20.
+     - Each salvo flies to a cell within the bomber's salvo range: 4 for the JASSM-ER, 5 for the CJ-20 (6 until the tech tree tuning, 16 Dec 2026).
      - Every enemy Active SAM within 2 cells of the target gets one try to intercept it, until one succeeds. A SAM has 2 intercepts a turn.
      - A salvo that gets through rolls to hit and does 2 damage.
    - **DF-26 (China):** the battery stands on a Chinese base and fires at any cell within 8, then reloads for 2 turns. It flies and is intercepted like a salvo (Patriot gets +1 against it), rolls at step 4 and does 2 damage. Enemy home bases need the ROE inject, as for strikes.
@@ -159,7 +159,7 @@ Both sides' orders resolve together, in this order:
 | +2 a turn | While the enemy's Main Base runway is cratered |
 | +5 | For each island you hold at the end of turn 10 |
 
-**Start:** each side has 10 supply on day 1 (Captain Russell, 13 Dec 2026), so it can buy before the first income.
+**Start:** each side has 20 supply on day 1 (Captain Russell, 16 Dec 2026, with the tech tree; it was 10), so it can build before the first income.
 
 **Income each turn:**
 - 6 from the Main Base.
@@ -175,7 +175,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
 ## The economy (week 3)
 
-- Who buys what (Captain Russell, 13 Dec 2026): the A4/A7 buys units, buildings and munitions resupply; every other directorate buys its own upgrades (and the A3 the surge sortie). Each seat has its own buy list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`, `buyA6`; `SFEngine.BUY_FIELD`), and an entry on the wrong seat's list is refused. Seats without a buy list for an item can request it from the A4/A7, who adds it or dismisses it.
+- Who buys what (Captain Russell, 16 Dec 2026, tech tree): the A4/A7 buys buildings, SAMs and munitions resupply; every other directorate buys its own units (the A3 fighters, bombers, the CCA and the DF-26; the A2 drones and early warning jets; the DIRMOBFOR tankers and airlift) and its own upgrades (and the A3 the surge sortie). Before the tech tree the A4/A7 bought every unit. Each seat has its own buy list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`, `buyA6`; `SFEngine.BUY_FIELD`), and an entry on the wrong seat's list is refused. Seats without a buy list for an item can request it from the A4/A7, who adds it or dismisses it.
 - On screen a turn is a day: 10 turns = 10 days (Captain Russell, 13 Dec 2026). This appendix keeps the word turn.
 - Every use of supply needs the JFACC's approval (Captain Russell, 13 Dec 2026; it was only over 6 supply): buys and upgrades by their buy list id, and garrisons, ACE strips, runway repairs and decoys by a key (`spendKey`: `drop:<unit>`, `ace:<unit>`, `repair:<base>`, `decoy:<x>,<y>,<looks>`); `spendsOf` lists them for the JFACC's card. A screen that holds the JFACC approves what it adds itself.
 - **Approve or deny** (Captain Russell, 14 Dec 2026): the JFACC picks Approve or Deny for each spend, then presses Confirm. An approved spend is locked in for the day (the seat can't take it off and the host keeps it); a denied one is dropped from the orders with no error and taken off the seat's list.
@@ -184,6 +184,26 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 - No limit per directorate: a seat may buy as many upgrades in one turn as research points allow, each only once (Captain Russell, 13 Dec 2026). Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
 - Decoys are placed by A6 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate until an enemy unit is next to them or the enemy has Pattern analysis.
 - **Mission command (USA):** if the clock runs out before the US JFACC commits, the US seats' orders still go through. A comms inject never cuts the US main effort.
+
+## The tech tree (16 Dec 2026)
+
+Captain Russell, 16 Dec 2026: like Command & Conquer, units and upgrades unlock through buildings. Each side starts with a small force (below) and builds up.
+
+| Building | Seat it serves | Cost | Needs | Unlocks |
+|---|---|---|---|---|
+| Squadron Operations | A3 | 6 | | Fighters (F-22, F-35A, J-20, J-35A), the CCA, Long-range air-to-air missiles, the surge sortie |
+| ISR Operations Center | A2 | 5 | | ISR drones, the early warning jet, the A2 upgrades |
+| Air Mobility Hangar | DIRMOBFOR | 5 | | Tankers, airlift, ACE strips, the DIRMOBFOR upgrades |
+| Cyber Operations Center | A6 | 5 | | The cyber team's tasks (Cyber Attack and Cyber Protection), the A6 upgrades |
+| Civil Engineer Squadron | A4/A7 | 4 | | SAM batteries, shelters, maintenance hangar, fuel farm, radar site, expeditionary airstrip, underground hangar, the A4/A7 upgrades |
+| Weapons Storage Area | A3 | 7 | Squadron Operations | Bombers, munitions storage, munitions resupply, Targeting pods, Deep magazines, the DF-26 battery |
+| Supply depot | A4/A7 | 6 | | +2 supply a day (open from the start) |
+
+- The A4/A7 buys every building; the JFACC approves it like any spend. A building is ready the next day.
+- A production building goes on one of your bases, one of each kind per base. A unit it unlocks arrives at a base where that building stands (`arrivalsFor`), so building at a forward field puts new units closer to the fight.
+- An item is unlocked while its building stands anywhere on your side (`needsOf`, `unlocked`). A building that is destroyed (strikes and missiles can hit buildings in the cell) or whose base is lost locks its items again until another stands. Enemy buildings show only in cells your side sees, so scouting shows the enemy's plan. Home bases stay off limits until the ROE inject.
+- Garrisons, decoys and runway repairs need no building. The satellite works from day 1.
+- **Tuning** (16 Dec 2026): with the small opening the J-20's fuel range of 6 and the CJ-20's 6-cell salvos swung computer matches to China 84%. The J-20's fuel range is now 5 (it keeps its move of 5 and air-to-air range of 2) and the CJ-20 flies 5 cells: USA 44%, China 53% (BALANCE.md).
 
 ## Injects (week 3)
 
@@ -207,12 +227,15 @@ A seeded deck of 13 cards (`INJECTS` in `data.js`), drawn at random about every 
 
 ## Starting forces (each side)
 
-- 2 air superiority fighters, 2 stealth multirole jets and 1 bomber, plus 2 cruise missile salvos.
-  - The H-6K carries 1 salvo and keeps the other at its Main Base.
-- 2 tankers, 1 airlift and 1 early warning jet, all at the Main Base.
+Since the tech tree (16 Dec 2026): scouts and defenders only, 10 units.
+
+- 2 air superiority fighters (F-22 / J-20) and 1 airlift (C-17 / Y-20) at the Main Base.
 - 1 ISR drone at each forward field.
 - 1 SAM at each base.
-- 1 recon satellite and 1 cyber team.
+- 1 recon satellite and 1 cyber team (idle until a Cyber Operations Center stands).
+- No buildings. The COA adds one more unit at the Main Base.
+
+Before the tech tree each side also started with 2 stealth multirole jets, 1 bomber with 2 salvos, 2 tankers and 1 early warning jet. The engine tests still play that opening (with every production building standing) for the rules they check.
 
 The test mode's White Cell view has a switch that allows strikes on home bases and a button that releases the next inject, for testing.
 
