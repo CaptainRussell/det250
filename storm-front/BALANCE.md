@@ -2,6 +2,12 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Tech tree update (16 Dec 2026)
+
+Captain Russell's tech tree: each side starts with 10 units (2 air superiority fighters, 1 airlifter, 2 ISR drones, 3 SAM batteries, the satellite and the cyber team) and 20 supply, and buildings unlock everything else. With the old numbers, 360 computer-run matches came out **USA 14%, China 84%**. The cause was the J-20's longer legs: with only two fighters a side, the J-20's fuel range of 6 (one more than the F-22) let China catch the lone C-17 and the US drones far from home, and the H-6K's 6-cell CJ-20 salvos kept hitting the Tavu Atoll garrison (USA held Tavu at the end in 22% of games, down from 47%). Levers measured, 20 games per pairing: no Chinese -1 discount 12% USA (not the cause), B-2 cost 7 13%, H-6K cost 7 26%, CJ-20 range 4 18%, **J-20 fuel range 5: 39%**, J-20 fuel range 5 and CJ-20 range 5: 46%.
+
+Tuned (J-20 fuel range 5, CJ-20 salvo range 5; the J-20 keeps its move of 5 and its longer air-to-air range): 360 matches, **USA 44%, China 53%, draw 3%**. Styles now matter more than before (balanced USA beats balanced China 80% of the time, a defensive China beats a balanced USA 80%), because the build order is a real choice. The cadet playtest decides from here.
+
 ## Wave 6 update (14 Dec 2026)
 
 After research points for upgrades, the new Cyber Attack and Cyber Protection, the 7-cell satellite photo and the end of escort orders, 2,700 computer-run matches came out **USA 51%, China 46%, draw 3%** (average score USA 50.5, China 50.0, median margin 1). No unit numbers changed. Banoka Island stays with China in 89% of games and Port Selang is held by nobody at the end of every game, so the islands are still the thing for the cadet playtest to watch.

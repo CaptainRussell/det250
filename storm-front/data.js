@@ -22,42 +22,42 @@
 
 var UNITS = {
   /* ---- A3 Combat Ops: air superiority ---- */
-  f22:  {name:"F-22 Raptor", short:"F-22", side:"usa", role:"Air superiority", seat:"A3", cost:7, hp:2, kind:"air",
+  f22:  {name:"F-22 Raptor", short:"F-22", needs:"sqops", side:"usa", role:"Air superiority", seat:"A3", cost:7, hp:2, kind:"air",
          move:4, reach:5, see:2, seeStealth:1, stealth:2, aa:5, aaRange:1, evade:2, strike:1, dmg:1},
-  j20:  {name:"J-20 Mighty Dragon", short:"J-20", side:"china", role:"Air superiority", seat:"A3", cost:6, hp:2, kind:"air",
-         move:5, reach:6, see:2, seeStealth:1, stealth:1, aa:4, aaRange:2, evade:1, strike:2, dmg:1},
+  j20:  {name:"J-20 Mighty Dragon", short:"J-20", needs:"sqops", side:"china", role:"Air superiority", seat:"A3", cost:6, hp:2, kind:"air",
+         move:5, reach:5, see:2, seeStealth:1, stealth:1, aa:4, aaRange:2, evade:1, strike:2, dmg:1},
   /* ---- A3: stealth multirole ---- */
-  f35:  {name:"F-35A Lightning II", short:"F-35A", side:"usa", role:"Stealth multirole", seat:"A3", cost:6, hp:2, kind:"air",
+  f35:  {name:"F-35A Lightning II", short:"F-35A", needs:"sqops", side:"usa", role:"Stealth multirole", seat:"A3", cost:6, hp:2, kind:"air",
          move:4, reach:5, see:2, seeStealth:2, stealth:1, aa:4, aaRange:1, evade:1, strike:4, dmg:1, multirole:true},
-  j35:  {name:"J-35A", short:"J-35A", side:"china", role:"Stealth multirole", seat:"A3", cost:5, hp:2, kind:"air",
+  j35:  {name:"J-35A", short:"J-35A", needs:"sqops", side:"china", role:"Stealth multirole", seat:"A3", cost:5, hp:2, kind:"air",
          move:4, reach:5, see:1, seeStealth:1, stealth:1, aa:3, aaRange:1, evade:1, strike:4, dmg:1, multirole:true},
   /* ---- A3: bombers ---- */
-  b2:   {name:"B-2 Spirit", short:"B-2", side:"usa", role:"Bomber", seat:"A3", cost:9, hp:3, kind:"air",
+  b2:   {name:"B-2 Spirit", short:"B-2", needs:"wsa", side:"usa", role:"Bomber", seat:"A3", cost:9, hp:3, kind:"air",
          move:3, reach:8, see:1, seeStealth:1, stealth:1, aa:0, evade:0, strike:3, dmg:2, salvos:2, salvoRange:4, salvoStealth:true},
-  h6k:  {name:"H-6K", short:"H-6K", side:"china", role:"Bomber", seat:"A3", cost:5, hp:3, kind:"air",
-         move:3, reach:6, see:1, seeStealth:1, stealth:0, aa:0, evade:0, strike:2, dmg:2, salvos:1, salvoRange:6, salvoStealth:false},
+  h6k:  {name:"H-6K", short:"H-6K", needs:"wsa", side:"china", role:"Bomber", seat:"A3", cost:5, hp:3, kind:"air",
+         move:3, reach:6, see:1, seeStealth:1, stealth:0, aa:0, evade:0, strike:2, dmg:2, salvos:1, salvoRange:5, salvoStealth:false},
   /* ---- DIRMOBFOR: tankers and airlift ---- */
-  kc46: {name:"KC-46A Pegasus", short:"KC-46", side:"usa", role:"Tanker", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
+  kc46: {name:"KC-46A Pegasus", short:"KC-46", needs:"amh", side:"usa", role:"Tanker", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
          move:3, reach:8, see:1, seeStealth:1, stealth:0, evade:0, refuel:2},
-  yy20: {name:"YY-20A", short:"YY-20", side:"china", role:"Tanker", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
+  yy20: {name:"YY-20A", short:"YY-20", needs:"amh", side:"china", role:"Tanker", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
          move:3, reach:8, see:1, seeStealth:1, stealth:0, evade:0, refuel:2},
-  c17:  {name:"C-17 Globemaster III", short:"C-17", side:"usa", role:"Airlift", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
+  c17:  {name:"C-17 Globemaster III", short:"C-17", needs:"amh", side:"usa", role:"Airlift", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
          move:5, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:1},
-  y20:  {name:"Y-20 Kunpeng", short:"Y-20", side:"china", role:"Airlift", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
+  y20:  {name:"Y-20 Kunpeng", short:"Y-20", needs:"amh", side:"china", role:"Airlift", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
          move:5, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:1},
   /* ---- A2 ISR ---- */
-  e3:   {name:"E-3G Sentry", short:"E-3G", side:"usa", role:"Early warning", seat:"A2", cost:5, hp:2, kind:"air",
+  e3:   {name:"E-3G Sentry", short:"E-3G", needs:"isr", side:"usa", role:"Early warning", seat:"A2", cost:5, hp:2, kind:"air",
          move:3, reach:6, see:3, seeStealth:2, stealth:0, evade:0},
-  kj500:{name:"KJ-500", short:"KJ-500", side:"china", role:"Early warning", seat:"A2", cost:5, hp:2, kind:"air",
+  kj500:{name:"KJ-500", short:"KJ-500", needs:"isr", side:"china", role:"Early warning", seat:"A2", cost:5, hp:2, kind:"air",
          move:3, reach:6, see:3, seeStealth:3, stealth:0, evade:0},
-  rq4:  {name:"RQ-4 Global Hawk", short:"RQ-4", side:"usa", role:"ISR drone", seat:"A2", cost:3, hp:1, kind:"air",
+  rq4:  {name:"RQ-4 Global Hawk", short:"RQ-4", needs:"isr", side:"usa", role:"ISR drone", seat:"A2", cost:3, hp:1, kind:"air",
          move:5, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
-  wz7:  {name:"WZ-7 Soaring Dragon", short:"WZ-7", side:"china", role:"ISR drone", seat:"A2", cost:3, hp:1, kind:"air",
+  wz7:  {name:"WZ-7 Soaring Dragon", short:"WZ-7", needs:"isr", side:"china", role:"ISR drone", seat:"A2", cost:3, hp:1, kind:"air",
          move:5, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A4/A7: surface-to-air missiles ---- */
-  patriot:{name:"Patriot battery", short:"Patriot", tag:"PAC-3", side:"usa", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
+  patriot:{name:"Patriot battery", short:"Patriot", needs:"ces", tag:"PAC-3", side:"usa", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
          move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:1},
-  hq9:  {name:"HQ-9 battery", short:"HQ-9", side:"china", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
+  hq9:  {name:"HQ-9 battery", short:"HQ-9", needs:"ces", side:"china", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
          move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:0},
   /* ---- DIRMOBFOR delivers, A4/A7 pays: island garrison ---- */
   garrison:{name:"Island garrison", short:"GAR", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:2, hp:2, kind:"ground",
@@ -69,17 +69,18 @@ var UNITS = {
   csf:  {name:"Cyberspace Force team", short:"CSF", side:"china", role:"Cyber team", seat:"A6", cost:4, hp:1, kind:"cyber"},
   /* ---- side-only units (week 3) ---- */
   /* Flies with a fighter (end the day in its cell, no order needed): +1 to the fighter's odds, and it takes the first hit meant for it. */
-  cca:  {name:"CCA wingman", short:"CCA", side:"usa", role:"Drone wingman", seat:"A3", cost:3, hp:1, kind:"air", wingman:true,
+  cca:  {name:"CCA wingman", short:"CCA", needs:"sqops", side:"usa", role:"Drone wingman", seat:"A3", cost:3, hp:1, kind:"air", wingman:true,
          move:4, reach:5, see:1, seeStealth:1, stealth:1, aa:2, aaRange:1, evade:0},
   /* Stands on a Chinese base and fires at a base, a parked aircraft or a building up to 8 cells away, once every 2 turns. */
-  df26: {name:"DF-26 battery", short:"DF-26", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground",
+  df26: {name:"DF-26 battery", short:"DF-26", needs:"wsa", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground",
          move:0, see:1, seeStealth:1, stealth:0, evade:0, missile:{range:8, every:2, dmg:2}},
   /* ---- A6: a decoy looks like a real unit on the enemy's map until it is exposed ---- */
   decoy: {name:"Decoy", short:"Decoy", side:"both", role:"Decoy", seat:"A6", cost:2, hp:1, kind:"decoy"}
 };
 
 /* ---------- week 3: the economy ----------
-   The A4/A7 spends supply on units, buildings and resupply; each other seat buys its own upgrades with research
+   Since the tech tree (16 Dec 2026) the A4/A7 buys buildings, SAMs and resupply, and each other seat buys its own
+   units (once their building stands) and its own upgrades with research
    points (Captain Russell, 14 Dec 2026: 1 or 2 each, and each side gains SCENARIO.research a day). The JFACC approves
    every buy. Bought units, buildings and decoys arrive at the end of the turn, so they are ready the next day.
    China's units cost 1 less (2 at least); the USA's upgrades work the day they are bought (China's the next day). */
@@ -96,39 +97,49 @@ var TILES = {
 };
 var APPROVE = 0;   /* the JFACC approves every use of supply (Captain Russell, 13 Dec 2026; it was over 6) */
 /* where: "base" one of your bases; "place" a base or an island your garrison holds; "island" a held island only. */
+/* The tech tree (Captain Russell, 16 Dec 2026: like Command & Conquer, units and upgrades unlock through buildings).
+   prod: a production building, one per base; the units it unlocks arrive at the base where it stands. needs: the
+   building that must already stand (anywhere on your side) before this one can be bought. The A4/A7 buys every
+   building; each seat then buys its own units and upgrades. */
 var BUILDINGS = {
+  sqops:    {name:"Squadron Operations", short:"SQOPS", cost:6, where:"base", prod:"A3", text:"Unlocks fighters and the A3's Long-range missiles and Surge sortie. Fighters bought arrive at this base."},
+  isr:      {name:"ISR Operations Center", short:"ISR", cost:5, where:"base", prod:"A2", text:"Unlocks ISR drones, the early warning jet and the A2's upgrades. They arrive at this base."},
+  amh:      {name:"Air Mobility Hangar", short:"AMH", cost:5, where:"base", prod:"DIRMOBFOR", text:"Unlocks tankers, more airlifters, ACE strips and the DIRMOBFOR's upgrades. Aircraft bought arrive at this base."},
+  cyops:    {name:"Cyber Operations Center", short:"CYOC", cost:5, where:"base", prod:"A6", text:"Puts your cyber team to work (Cyber Attack and Cyber Protection) and unlocks the A6's upgrades."},
+  ces:      {name:"Civil Engineer Squadron", short:"CES", cost:4, where:"base", prod:"A4/A7", text:"Unlocks more SAM batteries, the support buildings and the A4/A7's upgrades. SAMs bought arrive at this base."},
+  wsa:      {name:"Weapons Storage Area", short:"WSA", cost:7, where:"base", prod:"A3", needs:"sqops", text:"Unlocks bombers and their salvos (with munitions storage, resupply, Targeting pods and Deep magazines), and China's DF-26 battery. They arrive at this base."},
   depot:    {name:"Supply depot", short:"DEP", cost:6, where:"base", text:"+2 supply a day."},
-  shelters: {name:"Hardened shelters", short:"SHL", cost:5, where:"place", text:"Aircraft parked here take half damage from strikes and missiles (rounded down)."},
-  maint:    {name:"Maintenance hangar", short:"MX", cost:5, where:"place", text:"Repairs 1 hit point a day on each aircraft parked here."},
-  fuelfarm: {name:"Fuel farm", short:"FUEL", cost:4, where:"place", text:"Aircraft that launch from here move 1 more."},
-  munitions:{name:"Munitions storage", short:"MUN", cost:4, where:"base", text:"Adds 1 spare salvo here every 2 days."},
-  radar:    {name:"Radar site", short:"RAD", cost:4, where:"place", text:"Sees 4 cells around it (a base alone sees 2)."},
-  airstrip: {name:"Expeditionary airstrip", short:"STRIP", cost:6, where:"island", text:"Aircraft refuel and park on this island while your garrison holds it."},
-  hangar:   {name:"Underground hangar", short:"UGH", cost:6, where:"base", side:"china", text:"Aircraft parked here can't be struck, but move 1 less the day they launch."},
-  ace:      {name:"ACE strip", short:"ACE", cost:3, where:"airlift", side:"usa", text:"Set up by DIRMOBFOR's airlift on a held island or your own coast: aircraft refuel and park there. A strike hits one aircraft at a time."}
+  shelters: {name:"Hardened shelters", short:"SHL", cost:5, where:"place", needs:"ces", text:"Aircraft parked here take half damage from strikes and missiles (rounded down)."},
+  maint:    {name:"Maintenance hangar", short:"MX", cost:5, where:"place", needs:"ces", text:"Repairs 1 hit point a day on each aircraft parked here."},
+  fuelfarm: {name:"Fuel farm", short:"FUEL", cost:4, where:"place", needs:"ces", text:"Aircraft that launch from here move 1 more."},
+  munitions:{name:"Munitions storage", short:"MUN", cost:4, where:"base", needs:"wsa", text:"Adds 1 spare salvo here every 2 days."},
+  radar:    {name:"Radar site", short:"RAD", cost:4, where:"place", needs:"ces", text:"Sees 4 cells around it (a base alone sees 2)."},
+  airstrip: {name:"Expeditionary airstrip", short:"STRIP", cost:6, where:"island", needs:"ces", text:"Aircraft refuel and park on this island while your garrison holds it."},
+  hangar:   {name:"Underground hangar", short:"UGH", cost:6, where:"base", needs:"ces", side:"china", text:"Aircraft parked here can't be struck, but move 1 less the day they launch."},
+  ace:      {name:"ACE strip", short:"ACE", cost:3, where:"airlift", needs:"amh", side:"usa", text:"Set up by DIRMOBFOR's airlift on a held island or your own coast: aircraft refuel and park there. A strike hits one aircraft at a time."}
 };
 /* Three upgrades per seat (not the JFACC), each bought by its own seat with research points (cost = RP, 1 or 2;
    Captain Russell, 14 Dec 2026). Ready the day after purchase (the USA's the same day); a seat may buy several a day. */
 var UPGRADES = {
-  sensor:   {seat:"A2", name:"Sensor fusion", cost:2, text:"Drones and early warning jets see 1 cell farther."},
-  sigint:   {seat:"A2", name:"Signals intelligence", cost:1, text:"Every enemy SAM set to Active shows on your map."},
-  pattern:  {seat:"A2", name:"Pattern analysis", cost:1, text:"Shows which spotted contacts are decoys."},
-  lraam:    {seat:"A3", name:"Long-range air-to-air missiles", cost:2, text:"Fighters shoot from 1 cell farther."},
-  pods:     {seat:"A3", name:"Advanced targeting pods", cost:2, text:"+1 step on aircraft strikes."},
-  mags:     {seat:"A3", name:"Deep magazines", cost:1, text:"Bombers parked at a base or strip reload every salvo each day."},
-  boom:     {seat:"DIRMOBFOR", name:"Tanker boom upgrade", cost:1, text:"Each tanker refuels 2 more aircraft."},
-  lift:     {seat:"DIRMOBFOR", name:"Strategic airlift", cost:1, text:"Each airlift carries 2 loads a day (a garrison and an ACE strip)."},
-  farp:     {seat:"DIRMOBFOR", name:"Forward refueling points", cost:2, text:"Aircraft refuel and park on any island you hold."},
-  agile:    {seat:"A4/A7", name:"Agile logistics", cost:2, text:"+2 supply a day."},
-  rrr:      {seat:"A4/A7", name:"Rapid runway repair", cost:1, text:"Runway repairs cost 1 and open at the end of the same day."},
-  erint:    {seat:"A4/A7", name:"Extended-range interceptors", cost:2, text:"SAMs reach 3 cells."},
-  constellation:{seat:"A6", name:"Satellite constellation", cost:2, text:"Your satellite photo covers two rings around the cell you pick (19 cells) instead of one (7 cells)."},
-  hardnet:  {seat:"A6", name:"Hardened networks", cost:1, text:"Cyber Protection covers every one of your aircraft that ends the day in the protected aircraft's cell."},
-  cybertool:{seat:"A6", name:"Second cyber team", cost:2, text:"Your cyber team does both tasks each day: a Cyber Attack and a Cyber Protection."}
+  sensor:   {seat:"A2", needs:"isr", name:"Sensor fusion", cost:2, text:"Drones and early warning jets see 1 cell farther."},
+  sigint:   {seat:"A2", needs:"isr", name:"Signals intelligence", cost:1, text:"Every enemy SAM set to Active shows on your map."},
+  pattern:  {seat:"A2", needs:"isr", name:"Pattern analysis", cost:1, text:"Shows which spotted contacts are decoys."},
+  lraam:    {seat:"A3", needs:"sqops", name:"Long-range air-to-air missiles", cost:2, text:"Fighters shoot from 1 cell farther."},
+  pods:     {seat:"A3", needs:"wsa", name:"Advanced targeting pods", cost:2, text:"+1 step on aircraft strikes."},
+  mags:     {seat:"A3", needs:"wsa", name:"Deep magazines", cost:1, text:"Bombers parked at a base or strip reload every salvo each day."},
+  boom:     {seat:"DIRMOBFOR", needs:"amh", name:"Tanker boom upgrade", cost:1, text:"Each tanker refuels 2 more aircraft."},
+  lift:     {seat:"DIRMOBFOR", needs:"amh", name:"Strategic airlift", cost:1, text:"Each airlift carries 2 loads a day (a garrison and an ACE strip)."},
+  farp:     {seat:"DIRMOBFOR", needs:"amh", name:"Forward refueling points", cost:2, text:"Aircraft refuel and park on any island you hold."},
+  agile:    {seat:"A4/A7", needs:"ces", name:"Agile logistics", cost:2, text:"+2 supply a day."},
+  rrr:      {seat:"A4/A7", needs:"ces", name:"Rapid runway repair", cost:1, text:"Runway repairs cost 1 and open at the end of the same day."},
+  erint:    {seat:"A4/A7", needs:"ces", name:"Extended-range interceptors", cost:2, text:"SAMs reach 3 cells."},
+  constellation:{seat:"A6", needs:"cyops", name:"Satellite constellation", cost:2, text:"Your satellite photo covers two rings around the cell you pick (19 cells) instead of one (7 cells)."},
+  hardnet:  {seat:"A6", needs:"cyops", name:"Hardened networks", cost:1, text:"Cyber Protection covers every one of your aircraft that ends the day in the protected aircraft's cell."},
+  cybertool:{seat:"A6", needs:"cyops", name:"Second cyber team", cost:2, text:"Your cyber team does both tasks each day: a Cyber Attack and a Cyber Protection."}
 };
 var ITEMS = {
-  resupply: {name:"Munitions resupply", cost:3, text:"Refills every bomber's salvos at the end of the day."},
-  surge:    {name:"Surge sortie", cost:3, text:"One aircraft moves twice as far and fires twice today, then sits out the next."},
+  resupply: {needs:"wsa", name:"Munitions resupply", cost:3, text:"Refills every bomber's salvos at the end of the day."},
+  surge:    {needs:"sqops", name:"Surge sortie", cost:3, text:"One aircraft moves twice as far and fires twice today, then sits out the next."},
   decoy:    {name:"Decoy", cost:2, text:"A6 places it on your own land; it looks like a real unit to the enemy until an enemy unit is next to it or Pattern analysis exposes it."}
 };
 /* What a decoy may look like (the side's own types). */
@@ -220,20 +231,16 @@ var SCENARIO = {
     shoals: [[4.3,4.6,.7,.3,-20],[11.0,8.6,.8,.32,25],[10.6,1.2,.55,.25,10],[6.0,10.6,.7,.28,-8],[6.4,8.9,.45,.22,40],[11.0,3.4,.4,.2,-30]],
     labels: [["Halvara Sea",9.6,0.75],["Selang Strait",5.4,5.9],["Marau Gulf",7.0,11.45]]
   },
-  /* Starting force for each side (16 units plus the bomber's 2 salvos): unit type, base. */
+  /* Starting force for each side (Captain Russell, 16 Dec 2026, tech tree: a small force of scouts and defenders;
+     everything else is built): unit type, base. */
   start: {
-    usa: [["f22","usa-main"],["f22","usa-main"],["f35","usa-main"],["f35","usa-main"],["b2","usa-main"],
-          ["kc46","usa-main"],["kc46","usa-main"],["c17","usa-main"],["e3","usa-main"],
-          ["rq4","usa-north"],["rq4","usa-south"],
+    usa: [["f22","usa-main"],["f22","usa-main"],["c17","usa-main"],["rq4","usa-north"],["rq4","usa-south"],
           ["patriot","usa-main"],["patriot","usa-north"],["patriot","usa-south"],["kh11",null],["cmt",null]],
-    china: [["j20","cn-main"],["j20","cn-main"],["j35","cn-main"],["j35","cn-main"],["h6k","cn-main"],
-          ["yy20","cn-main"],["yy20","cn-main"],["y20","cn-main"],["kj500","cn-main"],
-          ["wz7","cn-north"],["wz7","cn-south"],
+    china: [["j20","cn-main"],["j20","cn-main"],["y20","cn-main"],["wz7","cn-north"],["wz7","cn-south"],
           ["hq9","cn-main"],["hq9","cn-north"],["hq9","cn-south"],["yaogan",null],["csf",null]]
   },
-  /* Spare salvos waiting at a base, so every bomber starts the war with 2. */
-  salvoStock: {"cn-main": 1},
-  startSupply: {usa: 10, china: 10},
+  salvoStock: {},
+  startSupply: {usa: 20, china: 20},
   /* research points for upgrades (Captain Russell, 14 Dec 2026): each side gains this many a day, from day 1 */
   research: 2, startResearch: {usa: 2, china: 2}
 };
@@ -244,7 +251,8 @@ var ART = {
   unitArt: {garrison: {usa: "garrison-usa", china: "garrison-china"}},
   emblem: {cmt: 1, csf: 1},
   buildings: {depot: "b-depot", shelters: "b-shelters", maint: "b-maint", fuelfarm: "b-fuelfarm", munitions: "b-munitions",
-    radar: "b-radar", airstrip: "b-airstrip", hangar: "b-hangar", ace: "b-ace"},
+    radar: "b-radar", airstrip: "b-airstrip", hangar: "b-hangar", ace: "b-ace",
+    sqops: "b-sqops.svg", isr: "b-isr.svg", amh: "b-amh.svg", cyops: "b-cyops.svg", ces: "b-ces.svg", wsa: "b-wsa.svg"},
   injects: {typhoon: "i-typhoon", crater: "i-crater", tanker: "i-tanker", gps: "i-gps", comms: "i-comms",
     windfall: {usa: "i-windfall-usa", china: "i-windfall-china"}, defector: "i-defector", "roe-home": "i-roe", "roe-sector": "i-roe",
     shipping: "i-shipping", reinforce: "i-reinforce", satout: "i-satout", fuel: "i-fuel"},

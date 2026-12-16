@@ -642,6 +642,12 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
 .tile .tj{position:absolute;left:3px;top:3px;padding:0 4px;border-radius:4px;background:var(--d250-pick);color:var(--d250-on-pick);font:900 9.5px/14px system-ui;font-style:normal}
 .tile:hover{border-color:var(--d250-ink)} .tile.on{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick)}
 .tile.poor{opacity:.55}
+/* the tech tree (16 Dec 2026): a locked tile is dimmed with the site's red padlock chip; its detail names the building */
+.tile.lockd{opacity:.6;filter:grayscale(.7)}
+.tile.lockd:hover,.tile.lockd.on{opacity:.9}
+.tile .tlock{position:absolute;left:50%;top:26px;transform:translate(-50%,-50%);z-index:1;display:grid;place-items:center;width:26px;height:26px;box-shadow:0 1px 4px rgba(0,0,0,.6);border-radius:5px;background:#c8102e;color:#fff;filter:none}
+.needs{display:flex;gap:8px;align-items:flex-start;margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(200,16,46,.14);border:1px solid rgba(239,64,84,.5);font-size:13px;line-height:1.35}
+.needs svg{flex:none;color:#ef4054;margin-top:1px}
 .bside{display:flex;flex-direction:column;gap:6px;min-width:0}
 .bside .sup{margin:0;font-size:13px} .bside .sup .big{font-size:22px} .bside .sup small{color:var(--d250-go);font-weight:800}
 .buyform{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:var(--d250-surface-2)}

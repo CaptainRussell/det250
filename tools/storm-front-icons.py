@@ -162,6 +162,34 @@ def icons():
     d["f-protect"] = (a, '<path d="M150 18 L262 58 V150 Q262 236 150 286 Q38 236 38 150 V58 Z" fill="#1d2a3f" stroke="%s" stroke-width="8" stroke-linejoin="round"/>' % a +
         '<path d="M98 154 L136 192 L206 112" %s/>' % S +
         missile(-60, 40, 70, "#ef4054", 30) + '<path d="M40 70 L58 86" %s/>' % sa("#ef4054"))
+    # the tech tree's production buildings (Captain Russell, 16 Dec 2026): a building in the seat's color with what it unlocks
+    def so(c): return 'stroke="%s" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"' % c
+    SS = so(INK)
+    gnd = '<path d="M14 262 H286" %s/>' % S
+    def hangar(c):
+        return '<path d="M34 262 V178 Q150 74 266 178 V262" fill="%s" fill-opacity=".22" %s/><path d="M84 262 V196 H216 V262" %s/>' % (c, so(c), S)
+    c = T["a3"]
+    d["b-sqops"] = (c, gnd + hangar(c) + jet(108, 168, .28, c) + '<path d="M150 66 V34 M150 34 l40 10 -40 10" %s/>' % sa(c))
+    c = T["a2"]
+    d["b-isr"] = (c, gnd + '<rect x="46" y="170" width="208" height="92" rx="6" fill="%s" fill-opacity=".22" %s/>' % (c, so(c)) +
+        '<path d="M100 170 V130 M150 170 V118 M200 170 V130" %s/>' % S + '<path d="M96 132 Q150 40 204 132 Z" fill="%s" %s/>' % (c, SS) +
+        '<path d="M150 86 L188 52" %s/><circle cx="192" cy="48" r="9" fill="%s"/>' % (S, INK) +
+        '<path d="M92 216 Q150 186 208 216 Q150 246 92 216 Z" %s/><circle cx="150" cy="216" r="11" fill="%s"/>' % (S, INK))
+    c = T["mob"]
+    d["b-amh"] = (c, gnd + '<path d="M20 262 V168 Q150 52 280 168 V262" fill="%s" fill-opacity=".22" %s/>' % (c, so(c)) +
+        '<path d="M60 262 V186 H240 V262" %s/>' % S + jet(92, 176, .38, c) + '<path d="M70 120 H230" %s stroke-dasharray="2 18"/>' % S)
+    c = T["a6"]
+    d["b-cyops"] = (c, gnd + '<rect x="40" y="128" width="220" height="134" rx="8" fill="%s" fill-opacity=".22" %s/>' % (c, so(c)) +
+        '<rect x="74" y="152" width="152" height="80" rx="6" %s/>' % S + '<path d="M162 160 L128 198 H156 L138 226" fill="none" stroke="%s" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>' % c +
+        '<path d="M90 128 V92 H60 M210 128 V80 H244 M150 128 V60" %s/><circle cx="60" cy="92" r="9" fill="%s"/><circle cx="244" cy="80" r="9" fill="%s"/><circle cx="150" cy="56" r="9" fill="%s"/>' % (S, INK, INK, INK))
+    c = T["a4"]
+    d["b-ces"] = (c, gnd + '<path d="M50 262 V176 L150 120 L250 176 V262" fill="%s" fill-opacity=".22" %s/>' % (c, so(c)) +
+        '<path d="M120 262 V200 H180 V262" %s/>' % S +
+        '<g transform="translate(150 78) rotate(45)"><rect x="-8" y="-58" width="16" height="96" rx="4" fill="%s"/><rect x="-30" y="-64" width="60" height="22" rx="5" fill="%s" stroke="%s" stroke-width="5"/></g>' % (INK, c, INK) +
+        '<g transform="translate(150 78) rotate(-45)"><rect x="-7" y="-30" width="14" height="70" rx="4" fill="%s"/><circle cx="0" cy="-40" r="20" fill="none" stroke="%s" stroke-width="12"/></g>' % (INK, INK))
+    c = T["a3"]
+    d["b-wsa"] = (c, gnd + ''.join('<path d="M%d 262 Q%d %d %d 262" fill="%s" fill-opacity=".22" %s/><path d="M%d 262 V236 H%d V262" %s/>' % (x - 56, x, 150, x + 56, c, so(c), x - 16, x + 16, S) for x in (78, 222)) +
+        missile(96, 120, 112, c, 0) + '<path d="M150 262 V208" %s stroke-dasharray="2 16"/>' % S)
     return d
 
 def svg(name, tone, body):
