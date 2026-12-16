@@ -251,9 +251,8 @@ button,input,select{font:inherit;color:inherit}
 .pickseat .sface{position:absolute;right:-6px;bottom:-6px;display:flex;border-radius:50%;box-shadow:0 0 0 2px var(--d250-surface-2)}
 .sbrow .pf-face{flex:0 0 auto}
 .you{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-.you>span{display:flex;flex-direction:column;line-height:1.15}
-.you b{font-size:13px}
-.you small{font-size:11px;font-weight:700;color:var(--d250-soft)}
+.you b{font-size:15px;letter-spacing:.02em}
+.you .flag{height:20px;width:auto;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
 .you:empty{display:none}
 .chip .ico{width:10px;height:10px;flex:0 0 auto;margin-right:1px}
 .uh .chip .ico{width:13px;height:13px}

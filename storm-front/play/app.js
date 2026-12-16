@@ -255,9 +255,11 @@ function leftNow() { return S.left == null ? null : S.paused ? S.left : Math.max
 function drawTop() {
   if (!S) return;
   $("roomTxt").textContent = "Room " + S.code;
-  /* who this screen is: your face, name and seats (Captain Russell, 16 Dec 2026) */
+  /* who this screen is: your face, your seats and your side's flag; the name is already in the sign-in box (Captain Russell, 16 Dec 2026) */
   var yk = (prof && prof.key) || "", yseats = S.mine.map(function (k) { return k.split(":")[1]; }).join(", ");
-  var yh = (yk ? faceOf(yk, 28) : "") + '<span><b>' + esc(myName()) + "</b>" + (yseats ? "<small>" + (S.side ? NAME[S.side] + " " : "") + esc(yseats) + "</small>" : "") + "</span>";
+  var yflag = S.side ? '<img class="flag" src="../art/flag-' + S.side + (S.side === "usa" ? ".svg" : ".webp") + '" alt="' + esc(NAME[S.side]) + '" title="' + esc(NAME[S.side]) + '">' : "";
+  var yh = yseats || S.side ? (yk ? faceOf(yk, 28) : "") + (yseats ? "<b>" + esc(yseats) + "</b>" : "") + yflag : "";
+  $("youTxt").title = myName() + (yseats ? ", " + yseats : "") + (S.side ? ", " + NAME[S.side] : "");
   if ($("youTxt").dataset.sig !== yh) { $("youTxt").innerHTML = yh; $("youTxt").dataset.sig = yh; }
   $("turnTxt").textContent = S.over ? "Game over" : "Day " + S.turn + " of " + S.turns;
   var el = $("clock"), ms = leftNow();
