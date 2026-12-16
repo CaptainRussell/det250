@@ -252,7 +252,7 @@ var ART = {
   emblem: {cmt: 1, csf: 1},
   buildings: {depot: "b-depot", shelters: "b-shelters", maint: "b-maint", fuelfarm: "b-fuelfarm", munitions: "b-munitions",
     radar: "b-radar", airstrip: "b-airstrip", hangar: "b-hangar", ace: "b-ace",
-    sqops: "b-sqops.svg", isr: "b-isr.svg", amh: "b-amh.svg", cyops: "b-cyops.svg", ces: "b-ces.svg", wsa: "b-wsa.svg"},
+    sqops: "b-sqops", isr: "b-isr", amh: "b-amh", cyops: "b-cyops", ces: "b-ces", wsa: "b-wsa"},
   injects: {typhoon: "i-typhoon", crater: "i-crater", tanker: "i-tanker", gps: "i-gps", comms: "i-comms",
     windfall: {usa: "i-windfall-usa", china: "i-windfall-china"}, defector: "i-defector", "roe-home": "i-roe", "roe-sector": "i-roe",
     shipping: "i-shipping", reinforce: "i-reinforce", satout: "i-satout", fuel: "i-fuel"},

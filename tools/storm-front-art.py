@@ -17,6 +17,8 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'patriot-radar':('Patriot Battery Radar.webp',.5,.5),'hq9-radar':('HQ-9 Radar.jpg',.5,.4),
  'b-depot':('Supply Depot.jpg',.5,.5),'b-shelters':('Hardened Shelters.jpg',.5,.5),'b-maint':('Maintenance Hanger.jpg',.5,.5),
  'b-fuelfarm':('Fueld Farm Bladders.jpg',.5,.5),'b-munitions':('Munitions Storage.jpg',.5,.5),'b-radar':('Radar Site.jpg',.5,.5),
+ 'b-sqops':('Squadron Operations.jpg',.5,.6),'b-isr':('ISR Ops Center.jpg',.5,.45),'b-amh':('C-17 in hanger Air Mobility Hanger.webp',.5,.5),
+ 'b-cyops':('Cyber ops Center.webp',.5,.5),'b-ces':('Civil Engineering Squadron.avif',.5,.5),'b-wsa':('Weapons Storage Igloos.jpg',.6,.55),
  'b-airstrip':('Expeditionary Airstrip.jpg',.5,.5),'b-hangar':('Underground Hanger.webp',.5,.5),'b-ace':('ACE Strip.jpeg',.5,.55),
  'i-typhoon':('Typhoon.webp',.5,.45),'i-crater':('Runway Cratered.jpg',.5,.6),'i-tanker':('Tanker Grounded.jpg',.5,.5),
  'i-gps':('GPS Jamming.jpg',.5,.5),'i-comms':('Cyber Attack.jpg',.5,.4),'i-windfall-usa':('Intel Windfall USA.jpg',.5,.5),
