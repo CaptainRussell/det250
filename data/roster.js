@@ -23,9 +23,10 @@
    pending  : what is not confirmed yet, shown with a Pending tag on the org chart and in
               Attendance: mentors true = every Flight Mentor; flights = flights whose member
               lists are not final (Captain Russell, 11 Dec 2026: BCL staff and flights confirmed).
-   former   : cadets who left the program (disenrolled or dropped), moved here from people
+   former   : cadets who left the program (dropped, or commissioned), moved here from people
               (Captain Russell, 17 Dec 2026). Same entry as people plus "left" (the date) in the
-              extras. Nothing that grants access reads this list: sign-in, Know Your Wing, the
+              extras, and "reason" when it isn't a drop (Commissioned). Nothing that grants
+              access reads this list: sign-in, Know Your Wing, the
               flights, Attendance, Storm Spaces and the class games read only people. The Cadre
               Dashboard reads it so their past peer feedback stays in front of the commander, and
               the frozen org charts keep their own copy in data/org-archive/. Keep their photos. */
@@ -35,8 +36,6 @@ window.D250_ROSTER = {
   "CerfogliCeliaA": ["Cerfogli","Celia","AS400",{"mi":"A."}],
   "LuhringBlayneD": ["Luhring","Blayne","AS400",{"mi":"D."}],
   "AltTyceW": ["Alt","Tyce","AS400",{"mi":"W."}],
-  "PlassmanSimonE": ["Plassman","Simon","Graybeard",{"mi":"E.","as":"AS800"}],
-  "MetzBakerA": ["Metz","Baker","Graybeard",{"mi":"A.","as":"AS700"}],
   "HymanNathanT": ["Hyman","Nathan","AS400",{"mi":"T."}],
   "KingeryAlexL": ["Kingery","Alex","Graybeard",{"mi":"L.","as":"AS800"}],
   "HelleNicolasD": ["Helle","Nicolas","AS300",{"mi":"D."}],
@@ -56,13 +55,11 @@ window.D250_ROSTER = {
   "TuMicahJ": ["Tu","Micah","AS300",{"mi":"J."}],
   "GaulStephenJ": ["Gaul","Stephen","AS300",{"mi":"J."}],
   "CoulthardNikalo": ["Coulthard","Nikalo","AS300"],
-  "DonahoeWilliamJ": ["Donahoe","William","Graybeard",{"mi":"J.","as":"AS800"}],
   "CooperTylerL": ["Cooper","Tyler","AS300",{"mi":"L."}],
   "HaderAshtenM": ["Hader","Ashten","AS300",{"mi":"M."}],
   "CollierJonathanG": ["Collier","Jonathan","AS300",{"mi":"G."}],
   "ChienJohnJ": ["Chien","John","AS400",{"mi":"J."}],
   "EdwardsonClaytonM": ["Edwardson","Clayton","AS400",{"mi":"M."}],
-  "WarnerNicole": ["Warner","Nicole","Graybeard",{"as":"AS800"}],
   "DavisMartiG": ["Davis","Marti","AS300",{"mi":"G."}],
   "VanDevanderDonC": ["Van Devander","Don","AS300",{"mi":"C."}],
   "BradyLoraleiD": ["Brady","Loralei","AS500",{"mi":"D."}],
@@ -183,7 +180,11 @@ window.D250_ROSTER = {
   "HutchinsonScottC": ["Hutchinson","Scott","AS200",{"mi":"C.","left":"2026-12-10"}],
   "ReedMaxC": ["Reed","Max","AS250",{"mi":"C.","left":"2026-12-10"}],
   "JohnsonZionJ": ["Johnson","Zion","AS100",{"mi":"J.","left":"2026-12-17"}],
-  "KilkerSamuelJ": ["Kilker","Samuel","AS100",{"mi":"J.","left":"2026-12-17"}]
+  "KilkerSamuelJ": ["Kilker","Samuel","AS100",{"mi":"J.","left":"2026-12-17"}],
+  "MetzBakerA": ["Metz","Baker","Graybeard",{"mi":"A.","as":"AS700","left":"2026-12-17","reason":"Commissioned"}],
+  "PlassmanSimonE": ["Plassman","Simon","Graybeard",{"mi":"E.","as":"AS800","left":"2026-12-17","reason":"Commissioned"}],
+  "DonahoeWilliamJ": ["Donahoe","William","Graybeard",{"mi":"J.","as":"AS800","left":"2026-12-17","reason":"Commissioned"}],
+  "WarnerNicole": ["Warner","Nicole","Graybeard",{"as":"AS800","left":"2026-12-17","reason":"Commissioned"}]
 },
 "pending": {"mentors": true, "flights": ["bc-a", "bc-b", "bcl-e", "bcl-f"]}
 };
