@@ -22,7 +22,13 @@
               show on the org chart and have no attendance requirement.
    pending  : what is not confirmed yet, shown with a Pending tag on the org chart and in
               Attendance: mentors true = every Flight Mentor; flights = flights whose member
-              lists are not final (Captain Russell, 11 Dec 2026: BCL staff and flights confirmed). */
+              lists are not final (Captain Russell, 11 Dec 2026: BCL staff and flights confirmed).
+   former   : cadets who left the program (disenrolled or dropped), moved here from people
+              (Captain Russell, 17 Dec 2026). Same entry as people plus "left" (the date) in the
+              extras. Nothing that grants access reads this list: sign-in, Know Your Wing, the
+              flights, Attendance, Storm Spaces and the class games read only people. The Cadre
+              Dashboard reads it so their past peer feedback stays in front of the commander, and
+              the frozen org charts keep their own copy in data/org-archive/. Keep their photos. */
 window.D250_ROSTER = {
 "term": "Spring 2027",
 "people": {
@@ -96,7 +102,6 @@ window.D250_ROSTER = {
   "ChandlerAmeliaM": ["Chandler","Amelia","AS100",{"mi":"M."}],
   "OTooleFinnP": ["O'Toole","Finn","AS100",{"mi":"P."}],
   "AldanaCastroGeorgioF": ["Aldana Castro","Georgio","AS100",{"mi":"F."}],
-  "JohnsonZionJ": ["Johnson","Zion","AS100",{"mi":"J."}],
   "McCarthyCalumJ": ["McCarthy","Calum","AS100",{"mi":"J."}],
   "AndersenSamuelE": ["Andersen","Samuel","AS100",{"mi":"E."}],
   "KluesnerAidenC": ["Kluesner","Aiden","AS100",{"mi":"C."}],
@@ -109,7 +114,6 @@ window.D250_ROSTER = {
   "PhanTaraT": ["Phan","Tara","AS100",{"mi":"T."}],
   "TheisJakeA": ["Theis","Jake","AS100",{"mi":"A."}],
   "JohnsonZariahA": ["Johnson","Zariah","AS100",{"mi":"A."}],
-  "KilkerSamuelJ": ["Kilker","Samuel","AS100",{"mi":"J."}],
   "MillerMasonD": ["Miller","Mason","AS100",{"mi":"D."}],
   "SinclairHaydenH": ["Sinclair","Hayden","AS100",{"mi":"H."}],
   "CacicJohn": ["Cacic","John","Cadre",{"mi":"D."}],
@@ -161,8 +165,8 @@ window.D250_ROSTER = {
   {"id":"moore","cadre":true,"des":"DET 250/HRA","title":"NCOIC, Administration","poc":["MooreGabrielle","SSgt"],"parent":"cabral"}
 ],
 "flights": {
-  "bc-a": ["AldanaCastroGeorgioF","BurdickNathanielB","DobbsPaxtonJ","GeorgeWilliamD","JohnsonZariahA","KilkerSamuelJ","MafnasMaxC","McCarthyCalumJ","MillerMasonD","OTooleFinnP","PhanTaraT","SheldonElijahD","TheisJakeA","WheelerAndrewT"],
-  "bc-b": ["AndersenSamuelE","ChandlerAmeliaM","GardnerLaceyI","GoodinEleanorK","JohnsonZionJ","KluesnerAidenC","MalinLanceA","McJannetMiloG","NelsenOliverU","PetersonMadelineM","RuehleMayIsaiahH","SinclairHaydenH","TidgewellCharlesA"],
+  "bc-a": ["AldanaCastroGeorgioF","BurdickNathanielB","DobbsPaxtonJ","GeorgeWilliamD","JohnsonZariahA","MafnasMaxC","McCarthyCalumJ","MillerMasonD","OTooleFinnP","PhanTaraT","SheldonElijahD","TheisJakeA","WheelerAndrewT"],
+  "bc-b": ["AndersenSamuelE","ChandlerAmeliaM","GardnerLaceyI","GoodinEleanorK","KluesnerAidenC","MalinLanceA","McJannetMiloG","NelsenOliverU","PetersonMadelineM","RuehleMayIsaiahH","SinclairHaydenH","TidgewellCharlesA"],
   "bcl-e": ["FennelHarperR","PeterJulia","McNamaraZacharyA","ReidElijahB","BendingerMatthewS","MartinezToddM","CondonMatzkeIsabella","CallTysonD","MorenoRyanA","JonsErickL","HemauerJulia","SandersonWyattE","SchnuteIanW"],
   "bcl-f": ["StatesEricD","MuellerCyR","RamseyKyleT","EstesIsellaM","UtterbackChristopherD","WentholdAddisonE","BuddeCashJ","TjadenAndrewJ","KasparekCamdenL","JordanCooperS","UrbanowiczCharlesL","BradyLoraleiD","BennettLiamB"]
 },
@@ -174,5 +178,12 @@ window.D250_ROSTER = {
 },
 "flightNames": {"bc-a": "Alpha", "bc-b": "Bravo", "bcl-e": "Echo", "bcl-f": "Foxtrot"},
 "mentors": {"bc-a": "CabralMatthew", "bc-b": "MatthewsJordan", "bcl-e": "OrrTy", "bcl-f": "RussellScott"},
+"former": {
+  "HoangLinhY": ["Hoang","Linh","AS200",{"mi":"Y.","left":"2026-12-10"}],
+  "HutchinsonScottC": ["Hutchinson","Scott","AS200",{"mi":"C.","left":"2026-12-10"}],
+  "ReedMaxC": ["Reed","Max","AS250",{"mi":"C.","left":"2026-12-10"}],
+  "JohnsonZionJ": ["Johnson","Zion","AS100",{"mi":"J.","left":"2026-12-17"}],
+  "KilkerSamuelJ": ["Kilker","Samuel","AS100",{"mi":"J.","left":"2026-12-17"}]
+},
 "pending": {"mentors": true, "flights": ["bc-a", "bc-b", "bcl-e", "bcl-f"]}
 };
