@@ -200,7 +200,7 @@ const P = t => t;   // prompt text; [like this] is highlighted as a blank to fil
 const JOBS = [
   {art:"whos-that-cadet", tone:"#1f4e9c", name:"People and photos", freq:"Each semester", what:"The one roster every tool reads: Org Chart, Know Your Wing, the instructor tools and Peer Feedback.", prompts:[
     P("Start the [Spring 2027] roster. The new roster is attached: add the new cadets, remove anyone not on it, move everyone to their new AS class and flight, and set the semester to [Spring 2027]. Photos are in the attached zip."),
-    P("[Cadet name] left the program. Remove them from Storm HQ and tell me which positions they held."),
+    P("[Cadet name] left the program. Move them to the former list in the roster (keep their photos, past peer feedback and frozen org charts), take them out of every seat and flight, and tell me which positions they held and what to send the WG/CC."),
     P("Here is a new photo of [Cadet name]. Crop it like the others and use it everywhere.")]},
   {art:"org-chart", tone:"#2f7d32", name:"250th Cadet Wing (Org Chart)", freq:"Each semester", what:"One card per semester, with the POC chart, Flip Week and any proposed wing packages.", prompts:[
     P("Freeze [Fall 2026] on the Org Chart and make [Spring 2027] the current semester with a POC Chart and a Flip Week chart. Positions and ranks are in the attached [OPLAN / slide]."),

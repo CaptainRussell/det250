@@ -505,7 +505,9 @@ function personDialog(key){
   const del = dlg.querySelector("#pDel");
   if (del) del.addEventListener("click", () => {
     if (held.length){ alert(`${fullName(p)} still holds ${held.map(s => s.des || s.title).join(", ")}. Put someone else in those seats on the Org chart tab first.`); return; }
-    if (!confirm(`Remove ${fullName(p)} from the roster? They leave every tool when you publish.`)) return;
+    if (!confirm(`Remove ${fullName(p)} from the roster? They lose access and leave every tool when you publish. Their past peer feedback and the frozen org charts keep them.`)) return;
+    // moved to "former", not deleted: the Cadre Dashboard keeps their past peer feedback (Capt Russell, 17 Dec 2026). Photos stay for the frozen charts.
+    if (p[2] !== "Cadre"){ const x = Object.assign({}, p[3] || {}, {left:new Date().toISOString().slice(0, 10)}); R().former = R().former || {}; R().former[key] = [p[0], p[1], p[2], x]; }
     delete R().people[key];
     for (const list of [R().flights, R().flightsPoc]) for (const f of Object.keys(list)) list[f] = list[f].filter(k => k !== key);
     delete PHOTOS[key];
@@ -527,6 +529,7 @@ function savePerson(key){
     const baseKey = (last + first + (extras.mi || "")).normalize("NFD").replace(/[^A-Za-z]/g, "") || "Person";
     k = baseKey; let n = 2; while (R().people[k]) k = baseKey + n++;
   }
+  if (R().former && R().former[k]) delete R().former[k];   // back in the program
   const before = key ? JSON.stringify(R().people[key]) : "";
   R().people[k] = entry;
   // flight

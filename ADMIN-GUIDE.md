@@ -32,7 +32,7 @@ Fill in the parts in [brackets]. The Admin page has these with Copy buttons.
 
 | Tool | How often | Example requests |
 | --- | --- | --- |
-| People and photos (the one roster every tool reads) | Each semester | "Start the [Spring 2027] roster. The new roster is attached: add the new cadets, remove anyone not on it, move everyone to their new AS class and flight, and set the semester to [Spring 2027]. Photos are in the attached zip." / "[Cadet] left the program. Remove them and tell me which positions they held." |
+| People and photos (the one roster every tool reads) | Each semester | "Start the [Spring 2027] roster. The new roster is attached: add the new cadets, remove anyone not on it, move everyone to their new AS class and flight, and set the semester to [Spring 2027]. Photos are in the attached zip." / "[Cadet] left the program. Move them to the former list, take them out of every seat and flight, and tell me which positions they held." |
 | 250th Cadet Wing (Org Chart) | Each semester | "Freeze [Fall 2026] and make [Spring 2027] the current semester with a POC Chart and a Flip Week chart. Positions and ranks are in the attached [OPLAN]." / "Add the proposed wing packages for [semester], cadre only." |
 | ODT Tool | Each ODT | "Add a new ODT: [name], [place], [dates]. Roster attached. Pair rooms by our rules, set up [number] vans with [drivers], add the attached itinerary. The cadet password is [password]." |
 | Storm Spaces | Each semester | "Set the [Fall 2027] class blocks in Storm Spaces: [course, days, times, room], from [first day] to [last day before finals], skipping [breaks]." (Or edit the Classes tab of the Storm Spaces Sheet yourself.) "After the roster change, update the Storm Spaces invite emails: [new cadets and their emails]." (The emails live only in the private Emails file in the Storm Spaces Apps Script, never on the site. The same emails deliver everyone's sign-in PIN, so a new cadet can't get a PIN until their email is added. To clear a forgotten or shared PIN, the person taps Forgot PIN.) |
@@ -112,6 +112,15 @@ Open the person on the People tab, choose a new photo (it centers on the face by
 #### Remove a cadet
 
 Open the person and press **Remove from roster**. If they still hold a position, the page tells you which one. Put someone else in that position on the Org chart tab first.
+
+Removing a cadet does not erase them. They move to the roster's **former** list: they can no longer sign in (their name and PIN stop working within 10 minutes, and any device still signed in is signed out the next time it opens Storm HQ), and they leave Know Your Wing, the flights, Attendance, Storm Spaces and the class games. Their past peer feedback stays on the Cadre Dashboard, the frozen org charts still show them, and their photos stay.
+
+Then finish the job outside the roster:
+
+1. Remove their email from the private `Emails.gs` in the Storm Spaces Apps Script and save it.
+2. If they hold any upcoming Storm Spaces bookings, cancel them (cadre can cancel anyone's).
+3. Tell the WG/CC so the cadet chain of command removes them from cadet Teams channels, group chats and other cadet-run lists.
+4. Once a semester, or right away if someone left on bad terms, change the shared cadet password on **History and settings > Site passwords**. Then open Storm HQ signed in as cadre and do the one-time "type the cadre password once" step if it asks, so the name and PIN sign-in hands out the new password. Cadets never need to know it.
 
 #### Change who holds a position
 
