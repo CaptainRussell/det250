@@ -294,7 +294,7 @@ const civTitle = name => ({ m: 'Mr.', f: 'Ms.' })[GENDER[name]] || 'Civ.';
 // Compound surnames remain intact; duplicate surnames are assigned only once.
 const ROSTER_OPTIONS = [
   { id: 'as400', name: 'AS 400’s and Graybeards', rank: 'Cadet Colonels', insignia: 'insignia/cadet-colonel.png',
-    names: ['Donahoe','Kingery','Warner','Luhring','Metz','Albert','Gross','Hyman','Plassman','Cerfogli','Chien','Edwardson','Salas','Alt'] },
+    names: ['Kingery','Luhring','Albert','Gross','Hyman','Cerfogli','Chien','Edwardson','Salas','Alt'] },
   { id: 'as300', name: 'AS 300’s', rank: 'Cadet Captains', insignia: 'insignia/cadet-captain.png',
     names: ['Helle','Bourek','Barszcz','Marschang','Ashbacker','Cooper','Coulthard','Davis','Collier','Gaul','Van Devander','Bradlee','Curtis','Davila','Humiston','Jalodia','Hader','Tu'] },
   { id: 'as200', name: 'AS 200’s, AS 250’s, and AS 500’s', rank: 'Cadets Third Class', insignia: 'insignia/cadet-third-class.png',
