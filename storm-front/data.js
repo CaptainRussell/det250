@@ -259,7 +259,7 @@ var ART = {
   /* Seats, upgrades and one-time items are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,
      13 Dec 2026: no career field badges, each one its own picture that fits the role). */
   items: {resupply: "it-resupply", surge: "it-surge", decoy: "it-decoy"},
-  upgrades: {sensor: "u-sensor.svg", sigint: "u-sigint", pattern: "u-pattern", lraam: "u-lraam", pods: "u-pods", mags: "u-mags.svg",
+  upgrades: {sensor: "u-sensor", sigint: "u-sigint", pattern: "u-pattern", lraam: "u-lraam", pods: "u-pods", mags: "u-mags",
     boom: "u-boom", lift: "u-lift", farp: "u-farp", agile: "u-agile", rrr: "u-rrr", erint: "u-erint",
     constellation: "u-constellation", hardnet: "u-hardnet", cybertool: "u-cybertool"},
   seats: {JFACC: "seat-jfacc.svg", A2: "seat-a2.svg", A3: "seat-a3.svg", DIRMOBFOR: "seat-mob.svg", "A4/A7": "seat-a4.svg", A6: "seat-a6.svg", A5: "seat-a5.svg"},

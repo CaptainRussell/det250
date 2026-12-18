@@ -30,6 +30,12 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'i-windfall-china':('Intel Windfall China.jpg',.5,.5),'i-roe':('ROE Change.jpg',.5,.5),'i-shipping':('Civilian Shipping.jpg',.5,.5),
  'i-reinforce':('Reinforcements.jpg',.5,.5),'i-satout':('Satellite Outage.webp',.5,.5),'i-fuel':('Fuel Shortage.jpg',.5,.5),
  'packet-cover':('Packet Cover.webp',.5,.5),'packet-cover-2':('Packet Cover Option #2.jpg',.5,.5),
+ # Captain Russell, 18 Dec 2026: photos in place of drawn icons (main effort, two upgrades, the cyber pair, brief tiles)
+ 'u-sensor':('F-35 Cockpit.webp',.5,.3),'u-mags':('Munitions Bunker.jpg',.5,.5),
+ 'f-air':('Air to Air Missile.jpg',.5,.5),'f-strike':('B-2 Carpet Bomb Drop.jpg',.5,.3),'f-isr':('Intel Analyst Screen.png',.5,.5),
+ 'f-logistics':('Pallets onto C-17.jpg',.5,.45),'f-protect':('Sec Fo Flight Line.jpg',.55,.5),
+ 'cy-attack':('Offensive Cyber.jpg',.5,.5),'cy-protect':('Defensive Cyber.jpg',.3,.5),
+ 'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','cmt':'United States Cyber Command.webp','csf':'PLA Cyberspace Force.png','i-defector':'Defector.jpg'}
 W,H=800,450

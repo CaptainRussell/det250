@@ -65,14 +65,15 @@ function pctFor(net) { return net <= 0 ? 10 : Math.min(95, 10 + 15 * net); }
 /* ---------- week 3 helpers: prices, upgrades, buildings, fields, effects ---------- */
 var BLD = SF.BUILDINGS || {}, UPG = SF.UPGRADES || {}, ITEMS = SF.ITEMS || {}, INJ = SF.INJECTS || [];
 var APPROVE = SF.APPROVE != null ? SF.APPROVE : 6;   /* 0 = the JFACC approves every use of supply */
-/* The JFACC's main effort (Captain Russell, 13 Dec 2026: an area of the fight, not a map sector): one focus a
-   turn, each a boost for that day only. A cyber attack on comms cuts it (not for the US: mission command). */
+/* The main effort (Captain Russell, 13 Dec 2026: an area of the fight, not a map sector): one focus a turn, each a
+   boost for that day only. A cyber attack on comms cuts it (not for the US: mission command). Since 18 Dec 2026
+   (Captain Russell) the A5/A9 sets it, its only job during execution, so the boosts are doubled. */
 var FOCUS = [
-  {k: "air", name: "Air superiority", text: "+1 to your air-to-air shots, SAM shots and missile intercepts."},
-  {k: "strike", name: "Strike", text: "+1 to your strikes, cruise missiles and DF-26 shots."},
-  {k: "isr", name: "Intelligence", text: "Every one of your sensors sees 1 cell farther."},
-  {k: "logistics", name: "Logistics", text: "+2 supply at the end of the day."},
-  {k: "protect", name: "Force protection", text: "Enemy strikes and missiles against your units, bases and buildings are at -1."}
+  {k: "air", name: "Air superiority", text: "+2 to your air-to-air shots, SAM shots and missile intercepts."},
+  {k: "strike", name: "Strike", text: "+2 to your strikes, cruise missiles and DF-26 shots."},
+  {k: "isr", name: "Intelligence", text: "Every one of your sensors sees 2 cells farther."},
+  {k: "logistics", name: "Logistics", text: "+4 supply at the end of the day."},
+  {k: "protect", name: "Force protection", text: "Enemy strikes and missiles against your units, bases and buildings are at -2."}
 ];
 var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
 /* The staff's course of action. Since 18 Dec 2026 (Captain Russell: COA development reworked) each side has six COAs,
@@ -366,7 +367,7 @@ function noStrikeAt(st, x, y) { return active(st, "nostrike").some(function (e) 
 
 /* ---------- what each side can see ---------- */
 function sensors(st, side) {
-  var out = [], fusion = has(st, side, "sensor") ? 1 : 0, intel = FOCUS_NOW && FOCUS_NOW[side] === "isr" ? 1 : 0;
+  var out = [], fusion = has(st, side, "sensor") ? 1 : 0, intel = FOCUS_NOW && FOCUS_NOW[side] === "isr" ? 2 : 0;
   living(st, side).forEach(function (u) {
     var d = def(u); if (u.x == null || !d.see) return;
     var plus = (fusion && (d.role === "ISR drone" || d.role === "Early warning") ? 1 : 0) + (d.kind === "ground" && tileAt(u.x, u.y) === "hills" ? 1 : 0);
@@ -504,9 +505,9 @@ function odds(st, a, t, kind, ctx) {
     if (t && t.parked) { var b = baseAt(st, t.x, t.y); if (b && b.posture === "dispersed") add("Dispersed base", -1); }
   }
   if (ctx.wing && (kind === "aa" || kind === "strike")) add("CCA wingman", 1);
-  if (ctx.mainEffort === "air" && (kind === "aa" || kind === "sam" || kind === "intercept")) add("Main effort: air superiority", 1);
-  if (ctx.mainEffort === "strike" && (kind === "strike" || kind === "salvo")) add("Main effort: strike", 1);
-  if (ctx.theirFocus === "protect" && (kind === "strike" || kind === "salvo")) add("Their force protection", -1);
+  if (ctx.mainEffort === "air" && (kind === "aa" || kind === "sam" || kind === "intercept")) add("Main effort: air superiority", 2);
+  if (ctx.mainEffort === "strike" && (kind === "strike" || kind === "salvo")) add("Main effort: strike", 2);
+  if (ctx.theirFocus === "protect" && (kind === "strike" || kind === "salvo")) add("Their force protection", -2);
   return {pct: pctFor(net), net: net, parts: parts};
 }
 
@@ -1177,7 +1178,7 @@ function resolve(prev, rawOrders) {
   });
   SIDES.forEach(function (s) {
     var inc = incomeFor(st, s);
-    if (ME[s] === "logistics") { inc.total += 2; inc.parts.push("main effort logistics 2"); }
+    if (ME[s] === "logistics") { inc.total += 4; inc.parts.push("main effort logistics 4"); }
     st.supply[s] += inc.total;
     st.research[s] += SC.research || 0;
     log({k: "income", side: s, quiet: true, text: SIDE_NAME[s] + " income +" + inc.total + " supply (" + inc.parts.join(", ") + ") and +" + (SC.research || 0) + " research points."});
@@ -1371,15 +1372,15 @@ function fuelCheck(st, u, at) {
 
 /* ---------- seats (week 2): who may order what ---------- */
 /* The seven seats, the same titles on both sides (Captain Russell, 12 Dec 2026; the A5/A9 added 18 Dec 2026: it builds
-   the COAs in planning, then tracks the measures of effectiveness and leads the debrief. A seat orders no units of its own). */
+   the COAs in planning, then sets the main effort each day and leads the debrief. A seat orders no units of its own). */
 var SEATS = [
-  {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["mainEffort", "approve", "branch"]},
+  {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["approve", "branch"]},
   {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: ["decoys", "buyA2"]},
   {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: ["buyA3"]},
   {id: "DIRMOBFOR", name: "DIRMOBFOR", long: "Director of Mobility Forces", team: ["buyMob"]},
   {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["posture", "repair", "buy"]},
   {id: "A6", name: "A6 / Communication and Cyber", long: "Communication and cyber", team: ["cyber", "sat", "buyA6"]},
-  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: []}
+  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["mainEffort"]}
 ];
 function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
 /* A seat orders the units of its own seat; garrisons, satellites, cyber teams and decoys take no unit orders. */

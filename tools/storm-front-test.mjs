@@ -107,9 +107,9 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   const f = place(g, "usa", "F-22 1", 8, 4), j = place(g, "china", "J-20 1", 7, 4);
   ok(E.odds(g, f, j, "aa", {}).pct === 70, "F-22 vs J-20 is 70%");
   ok(E.odds(g, j, f, "aa", {}).pct === 40, "J-20 vs F-22 is 40%");
-  ok(E.odds(g, f, j, "aa", { mainEffort: "air" }).pct === 85, "main effort air superiority adds a step");
+  ok(E.odds(g, f, j, "aa", { mainEffort: "air" }).pct === 95, "main effort air superiority adds two steps (capped at 95%)");
   ok(E.odds(g, f, j, "aa", { mainEffort: "strike" }).pct === E.odds(g, f, j, "aa", {}).pct, "a strike focus does not help air-to-air");
-  ok(E.odds(g, f, j, "strike", { theirFocus: "protect" }).net === E.odds(g, f, j, "strike", {}).net - 1, "their force protection takes a step off strikes");
+  ok(E.odds(g, f, j, "strike", { theirFocus: "protect" }).net === E.odds(g, f, j, "strike", {}).net - 2, "their force protection takes two steps off strikes");
   ok(E.validate(g, "usa", {units: {}, mainEffort: "B2"}).errors.length === 1 && !E.validate(g, "usa", {units: {}, mainEffort: "isr"}).errors.length, "main effort is a focus area, not a sector");
 }
 
@@ -223,7 +223,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 {
   const g = E.newGame({ seed: 7 });
   ok(E.SEATS.map(s => s.id).join() === "JFACC,A2,A3,DIRMOBFOR,A4/A7,A6,A5", "seven seats, same titles on both sides");
-  ok(g.units.filter(u => u.side === "usa" && E.seatOrders("A5", u)).length === 0 && E.seatTeam("A5").length === 0, "the A5/A9 orders no units and no team fields");
+  ok(g.units.filter(u => u.side === "usa" && E.seatOrders("A5", u)).length === 0 && E.seatTeam("A5").join() === "mainEffort", "the A5/A9 orders no units and sets the main effort");
   const own = (seat) => g.units.filter(u => u.side === "usa" && E.seatOrders(seat, u)).map(u => u.type);
   ok(own("JFACC").length === 0, "the JFACC orders no units itself");
   ok(own("A3").includes("f22") && own("A3").includes("b2") && !own("A3").includes("rq4"), "A3 orders fighters and bombers, not drones");
@@ -231,7 +231,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(own("DIRMOBFOR").includes("kc46") && own("DIRMOBFOR").includes("c17"), "DIRMOBFOR orders tankers and airlift");
   ok(own("A4/A7").includes("patriot"), "A4/A7 orders the SAMs");
   ok(own("A6").length === 0 && E.seatTeam("A6").includes("sat") && E.seatTeam("A6").includes("cyber"), "A6 gives satellite and cyber team orders");
-  ok(E.seatTeam("JFACC").join() === "mainEffort,approve,branch" && E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").includes("decoys") && !E.seatTeam("A6").includes("decoys"), "team orders split by seat");
+  ok(E.seatTeam("JFACC").join() === "approve,branch" && E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").includes("decoys") && !E.seatTeam("A6").includes("decoys"), "team orders split by seat");
   // every unit with a move belongs to exactly one seat
   ok(g.units.filter(u => E.UNITS[u.type].move && E.UNITS[u.type].kind !== "space" && E.UNITS[u.type].kind !== "cyber" && u.type !== "garrison")
     .every(u => E.SEATS.filter(s => E.seatOrders(s.id, u)).length === 1), "each movable unit has one seat");

@@ -41,11 +41,11 @@
 
   /* the seven seats (the A5/A9 added 18 Dec 2026, last so the earlier slide numbers hold), the same titles on both sides (what each does: SFGuide.GUIDE in guide.js) */
   var ROLES = [
-    /* Captain Russell's slide edits of 18 Dec 2026 are written in here (edits.json emptied); the JFACC approves, the A5/A9 makes the main effort call (Captain Russell, 18 Dec 2026). */
+    /* Captain Russell's slide edits of 18 Dec 2026 are written in here (edits.json emptied); the JFACC approves, the A5/A9 sets the main effort (Captain Russell, 18 Dec 2026). */
     {id: "JFACC", icon: "seat-jfacc.svg", name: "Joint Force Air Component Commander", short: "Commands the air campaign",
       real: "Commands every air force in the theater and owns the air campaign.",
-      game: "Approves the Course of Action, the A5/A9's Main Effort call and every purchase, and Commands their Team.",
-      tiles: [["coa", "Approves COA", "Locked in for the match"], ["coin", "Approves Spending", "Every buy and upgrade", "go"], ["f-strike.svg", "Approves Main Effort", "The A5/A9's daily call"], ["exec", "Commands their Team", "Commits the day's orders"]]},
+      game: "Approves the Course of Action and every purchase, takes the branch when it fires, and Commands their Team.",
+      tiles: [["coa", "Approves COA", "Locked in for the match"], ["coin", "Approves Spending", "Every buy and upgrade", "go"], ["branch.svg", "Takes the Branch", "When the trigger fires"], ["br-command.webp", "Commands their Team", "Commits the day's orders"]]},
     {id: "A2", icon: "seat-a2.svg", name: "Intelligence", short: "Finds the enemy",
       real: "Finds the enemy and tells the commander what it will do next.",
       game: "Directs the drones and the early warning jet, places decoys, and reports enemy movements.",
@@ -65,11 +65,11 @@
     {id: "A6", icon: "seat-a6.svg", name: "Communication and Cyber", short: "Fights in cyberspace and space",
       real: "Focuses on keeping networks, communications, and cyber operations running in contested environments",
       game: "Tasks the cyber team in offensive and defensive operations, and directs satellite usage.",
-      tiles: [["cy-attack.svg", "Offensive Cyber", "Down jets in one cell"], ["cy-protect.svg", "Defensive Cyber", "Save one aircraft"], ["kh11.webp", "Satellite Usage", "See them right now"], ["monitor", "Networks and comms", "Keep the links up"]]},
+      tiles: [["cy-attack.webp", "Offensive Cyber", "Down jets in one cell"], ["cy-protect.webp", "Defensive Cyber", "Save one aircraft"], ["kh11.webp", "Satellite Usage", "See them right now"], ["monitor", "Networks and comms", "Keep the links up"]]},
     {id: "A5/A9", icon: "seat-a5.svg", name: "Plans and Assessment", short: "Plans the fight and measures it",
       real: "Plans the next fight, then measures how the current one is going.",
-      game: "Picks the COAs, gives each a scheme of maneuver and recommends one; each day tracks the measures of effectiveness and makes the Main Effort call; leads the debrief as the A9.",
-      tiles: [["plan", "Pick the COAs", "Up to three of six"], ["coa", "Scheme of maneuver", "Hop, sweep, strike, turtle, feint"], ["f-strike.svg", "Main Effort call", "Each day, for the JFACC"], ["debrief", "Lead the debrief", "As the A9"]]}
+      game: "Picks the COAs, gives each a scheme of maneuver and recommends one; each day tracks the measures of effectiveness and sets the Main Effort; leads the debrief as the A9.",
+      tiles: [["br-coa.webp", "Pick the COAs", "Up to three of six"], ["coa", "Scheme of maneuver", "Hop, sweep, strike, turtle, feint"], ["f-strike.webp", "Sets the Main Effort", "Every day of the fight"], ["br-debrief.webp", "Lead the debrief", "As the A9"]]}
   ];
 
   var SL = [
@@ -117,16 +117,16 @@
       tiles: [["packet-cover.webp", "Scenario packet", "24 hours ahead"], ["way-join.svg", "Join the room", "Code or QR"], ["people", "Take your seats", "4 to 7 per team"], ["way-test.svg", "Guided turn", "Practice, nothing counts", "go"]]},
     {id: "plan", icon: "coa", name: "Mission planning and COA development", lead: "15 to 30 minutes &middot; the A5/A9 leads",
       line: "Read the mission, pick up to three of six courses of action, give each a scheme of maneuver and pick one.",
-      tiles: [["plan", "Mission", "A2: what the enemy will do"], ["coa", "Pick the COAs", "Extra unit and building"], ["chess", "Scheme of maneuver", "Pre-filled, with options"], ["lead", "Decide", "JFACC locks in COA, backup, trigger", "go"]]},
+      tiles: [["plan", "Mission", "A2: what the enemy will do"], ["br-coa.webp", "Pick the COAs", "Extra unit and building"], ["chess", "Scheme of maneuver", "Pre-filled, with options"], ["lead", "Decide", "JFACC locks in COA, backup, trigger", "go"]]},
     {id: "day", icon: "exec", name: "Execution: one day", lead: "10 days &middot; 3 minutes of orders each",
       line: "Every seat orders its own units at the same time. Both sides resolve at once.",
       tiles: [["target", "Give orders", "Right click on the map"], ["coin", "Approve spending", "JFACC: Approve or Deny", "go"], ["bolt", "Commit", "JFACC sends the day"], ["eye", "Watch the day", "Under fog of war"]]},
     {id: "adapt", icon: "adapt", name: "Adapt", lead: "Every day &middot; the whole staff",
       line: "The enemy and the White Cell change the problem. Adjust the plan, not just the moves.",
-      tiles: [["i-typhoon.webp", "Injects", "About every other day"], ["branch.svg", "The branch", "Switch when the trigger fires"], ["monitor", "Measures", "A5/A9 tracks them daily"], ["f-strike.svg", "Main effort", "A5/A9 calls it, JFACC approves"]]},
+      tiles: [["i-typhoon.webp", "Injects", "About every other day"], ["branch.svg", "The branch", "Switch when the trigger fires"], ["monitor", "Measures", "A5/A9 tracks them daily"], ["f-strike.webp", "Main effort", "The A5/A9 sets it each day"]]},
     {id: "debrief", icon: "debrief", name: "Debriefing", lead: "After day 10 &middot; the A9 leads",
       line: "The after action review: what happened, why, and what you would do next time.",
-      tiles: [["chess", "The result", "The game decides"], ["route", "Plan vs reality", "Scheme over real tracks"], ["fog", "What each side saw", "Replay against the truth"], ["debrief", "Went well, didn't", "Team notes, not scored"]]}
+      tiles: [["chess", "The result", "The game decides"], ["route", "Plan vs reality", "Scheme over real tracks"], ["fog", "What each side saw", "Replay against the truth"], ["br-debrief.webp", "Went well, didn't", "Team notes, not scored"]]}
   ];
   SL = SL.concat([
     /* 11 overview */
