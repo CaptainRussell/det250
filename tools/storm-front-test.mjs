@@ -230,7 +230,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(own("DIRMOBFOR").includes("kc46") && own("DIRMOBFOR").includes("c17"), "DIRMOBFOR orders tankers and airlift");
   ok(own("A4/A7").includes("patriot"), "A4/A7 orders the SAMs");
   ok(own("A6").length === 0 && E.seatTeam("A6").includes("sat") && E.seatTeam("A6").includes("cyber"), "A6 gives satellite and cyber team orders");
-  ok(E.seatTeam("JFACC").join() === "mainEffort,approve" && E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A6").includes("decoys"), "team orders split by seat");
+  ok(E.seatTeam("JFACC").join() === "mainEffort,approve" && E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").includes("decoys") && !E.seatTeam("A6").includes("decoys"), "team orders split by seat");
   // every unit with a move belongs to exactly one seat
   ok(g.units.filter(u => E.UNITS[u.type].move && E.UNITS[u.type].kind !== "space" && E.UNITS[u.type].kind !== "cyber" && u.type !== "garrison")
     .every(u => E.SEATS.filter(s => E.seatOrders(s.id, u)).length === 1), "each movable unit has one seat");

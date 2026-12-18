@@ -182,7 +182,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 - **Research points** (Captain Russell, 14 Dec 2026): upgrades cost research points (RP), not supply. Each upgrade costs 1 or 2 RP; each side starts with 2 RP and gains 2 a turn. Supply buys units, buildings, munitions, decoys, garrisons, ACE strips and runway repairs. Upgrades still need the JFACC's approval, because they spend a resource.
 - China's units cost 1 less (2 at least). The USA's upgrades work the turn they are bought; China's are ready the next turn.
 - No limit per directorate: a seat may buy as many upgrades in one turn as research points allow, each only once (Captain Russell, 13 Dec 2026). Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
-- Decoys are placed by A6 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate until an enemy unit is next to them or the enemy has Pattern analysis.
+- Decoys are placed by A2 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate until an enemy unit is next to them or the enemy has Pattern analysis.
 - **Mission command (USA):** if the clock runs out before the US JFACC commits, the US seats' orders still go through. A comms inject never cuts the US main effort.
 
 ## The tech tree (16 Dec 2026)

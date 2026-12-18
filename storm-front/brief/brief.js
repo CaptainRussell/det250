@@ -48,7 +48,7 @@
     {id: "A2", icon: "seat-a2.svg", name: "Intelligence", short: "Finds the enemy",
       real: "Finds the enemy and tells the commander what it will do next.",
       game: "Flies the drones and the early warning jet, and reports what the enemy is most likely to do.",
-      tiles: [["rq4.webp", "Fly the drones", "Cover the islands"], ["e3.webp", "Early warning jet", "See farther"], ["b-isr.webp", "ISR Operations Center", "Unlocks more sensors"], ["chess", "Predict the enemy", "Most likely, most dangerous"]]},
+      tiles: [["rq4.webp", "Fly the drones", "Cover the islands"], ["e3.webp", "Early warning jet", "See farther"], ["b-isr.webp", "ISR Operations Center", "Unlocks more sensors"], ["it-decoy.webp", "Predict the enemy", "Most likely, most dangerous"]]},
     {id: "A3", icon: "seat-a3.svg", name: "Combat Operations", short: "Runs the fight",
       real: "Runs the fight: who flies, where they go and what they hit.",
       game: "Moves the fighters and bombers, picks targets and fires the cruise missile salvos.",
@@ -64,7 +64,7 @@
     {id: "A6", icon: "seat-a6.svg", name: "Cyber and Space", short: "Fights in cyberspace and space",
       real: "Brings cyber, space and communications into the fight.",
       game: "Tasks the cyber team, aims the recon satellite and places decoys.",
-      tiles: [["b-cyops.webp", "Cyber Attack", "Down jets in one cell"], ["cmt.webp", "Cyber Protection", "Save one aircraft"], ["kh11.webp", "Satellite photo", "See them right now"], ["it-decoy.webp", "Decoys", "Fool their A2"]]}
+      tiles: [["b-cyops.webp", "Cyber Attack", "Down jets in one cell"], ["cmt.webp", "Cyber Protection", "Save one aircraft"], ["kh11.webp", "Satellite photo", "See them right now"], ["monitor", "Networks and comms", "Keep the links up"]]}
   ];
 
   var SL = [

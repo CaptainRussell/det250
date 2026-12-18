@@ -62,7 +62,7 @@ var UNITS = {
   /* ---- DIRMOBFOR delivers, A4/A7 pays: island garrison ---- */
   garrison:{name:"Island garrison", short:"GAR", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:2, hp:2, kind:"ground",
          move:0, see:1, seeStealth:1, stealth:0, evade:0},
-  /* ---- A6 Cyber and Space ---- */
+  /* ---- A6 Communication and Cyber ---- */
   kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A6", cost:6, hp:1, kind:"space"},
   yaogan:{name:"Yaogan", short:"Yaogan", side:"china", role:"Recon satellite", seat:"A6", cost:6, hp:1, kind:"space"},
   cmt:  {name:"Cyber Mission Team", short:"CMT", side:"usa", role:"Cyber team", seat:"A6", cost:4, hp:1, kind:"cyber"},
@@ -74,8 +74,8 @@ var UNITS = {
   /* Stands on a Chinese base and fires at a base, a parked aircraft or a building up to 8 cells away, once every 2 turns. */
   df26: {name:"DF-26 battery", short:"DF-26", needs:"wsa", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground",
          move:0, see:1, seeStealth:1, stealth:0, evade:0, missile:{range:8, every:2, dmg:2}},
-  /* ---- A6: a decoy looks like a real unit on the enemy's map until it is exposed ---- */
-  decoy: {name:"Decoy", short:"Decoy", side:"both", role:"Decoy", seat:"A6", cost:2, hp:1, kind:"decoy"}
+  /* ---- A2: a decoy looks like a real unit on the enemy's map until it is exposed ---- */
+  decoy: {name:"Decoy", short:"Decoy", side:"both", role:"Decoy", seat:"A2", cost:2, hp:1, kind:"decoy"}
 };
 
 /* ---------- week 3: the economy ----------
@@ -140,7 +140,7 @@ var UPGRADES = {
 var ITEMS = {
   resupply: {needs:"wsa", name:"Munitions resupply", cost:3, text:"Refills every bomber's salvos at the end of the day."},
   surge:    {needs:"sqops", name:"Surge sortie", cost:3, text:"One aircraft moves twice as far and fires twice today, then sits out the next."},
-  decoy:    {name:"Decoy", cost:2, text:"A6 places it on your own land; it looks like a real unit to the enemy until an enemy unit is next to it or Pattern analysis exposes it."}
+  decoy:    {name:"Decoy", cost:2, text:"A2 places it on your own land; it looks like a real unit to the enemy until an enemy unit is next to it or Pattern analysis exposes it."}
 };
 /* What a decoy may look like (the side's own types). */
 var DECOY_LOOKS = {usa: ["f22", "f35", "b2", "patriot"], china: ["j20", "j35", "h6k", "hq9"]};

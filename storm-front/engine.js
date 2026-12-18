@@ -529,7 +529,7 @@ function spendsOf(st, side, orders) {
   });
   var rc = has(st, side, "rrr") ? 1 : 2;
   (orders.repair || []).forEach(function (bid) { var b = st.bases[bid]; if (b) out.push({key: spendKey("repair", bid), name: "Runway repair, " + b.name, cost: rc, seat: "A4/A7"}); });
-  (orders.decoys || []).forEach(function (dc) { if (dc && dc.at) out.push({key: spendKey("decoy", dc), name: "Decoy " + sectorOf(dc.at[0], dc.at[1]), cost: ITEMS.decoy.cost, seat: "A6"}); });
+  (orders.decoys || []).forEach(function (dc) { if (dc && dc.at) out.push({key: spendKey("decoy", dc), name: "Decoy " + sectorOf(dc.at[0], dc.at[1]), cost: ITEMS.decoy.cost, seat: "A2"}); });
   allBuys(orders).forEach(function (q) { var i = buyInfo(st, side, q.b || {}); if (i && q.b.id) out.push({key: String(q.b.id), name: i.name, cost: i.cost, seat: q.seat, buy: true, res: !!i.res}); });
   /* approve[key] is true once the JFACC approves (locked in) and false once denied (removed) (Captain Russell, 14 Dec 2026) */
   var ok = orders.approve || {};
@@ -588,7 +588,7 @@ function incomeFor(st, side) {
 /* orders = {units: {id: {to:[x,y], loadout:"aa"|"strike", strike:{x,y,target}, salvo:{x,y,target,n},
    fire:{x,y,target} (DF-26), mode:"active"|"silent", drop:true, ace:true}}, cyber:{attack:[x,y], protect:unit id},
    sat:[x,y], mainEffort:sector, posture:{baseId:"ready"|"dispersed"}, repair:[baseId],
-   buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true|false} (JFACC: true approved and locked, false denied), decoys:[{at:[x,y], looks}] (A6)}
+   buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true|false} (JFACC: true approved and locked, false denied), decoys:[{at:[x,y], looks}] (A2)}
    Returns {orders (only what is legal), errors: [text], spend: the supply it will cost, research: the research points}. */
 function validate(st, side, orders) {
   orders = orders || {};
@@ -1257,8 +1257,8 @@ function defectorText(st, side, seat) {
   });
   allBuys(o).forEach(function (q) { if (itemSeat(q.b.item) !== seat) return; var i = buyInfo(st, them, q.b); if (i) bits.push("bought " + i.name); });
   if (seat === "A4/A7") { Object.keys(o.posture || {}).forEach(function (bid) { bits.push(st.bases[bid].name + " " + o.posture[bid]); }); }
-  if (seat === "A6") { if (o.cyber && o.cyber.attack) bits.push("cyber attack at " + sectorOf(o.cyber.attack[0], o.cyber.attack[1])); if (o.cyber && o.cyber.protect) bits.push("cyber protection on one aircraft"); if (o.sat) bits.push("satellite photo at " + sectorOf(o.sat[0], o.sat[1]));
-    if ((o.decoys || []).length) bits.push(o.decoys.length + " decoy" + (o.decoys.length > 1 ? "s" : "") + " placed"); }
+  if (seat === "A6") { if (o.cyber && o.cyber.attack) bits.push("cyber attack at " + sectorOf(o.cyber.attack[0], o.cyber.attack[1])); if (o.cyber && o.cyber.protect) bits.push("cyber protection on one aircraft"); if (o.sat) bits.push("satellite photo at " + sectorOf(o.sat[0], o.sat[1])); }
+  if (seat === "A2" && (o.decoys || []).length) bits.push(o.decoys.length + " decoy" + (o.decoys.length > 1 ? "s" : "") + " placed");
   return "A defector from " + SIDE_NAME[them] + "'s " + name + " seat reports their day " + h.turn + " orders: " + (bits.length ? bits.join("; ") : "nothing ordered that day") + ".";
 }
 /* The White Cell releases the next card now, for the current turn. It can't choose which card. */
@@ -1309,11 +1309,11 @@ function fuelCheck(st, u, at) {
 /* The six seats, the same titles on both sides (Captain Russell, 12 Dec 2026). */
 var SEATS = [
   {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["mainEffort", "approve"]},
-  {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: ["buyA2"]},
+  {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: ["decoys", "buyA2"]},
   {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: ["buyA3"]},
   {id: "DIRMOBFOR", name: "DIRMOBFOR", long: "Director of Mobility Forces", team: ["buyMob"]},
   {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["posture", "repair", "buy"]},
-  {id: "A6", name: "A6 / Cyber and Space", long: "Communications, cyber and space", team: ["cyber", "sat", "decoys", "buyA6"]}
+  {id: "A6", name: "A6 / Communication and Cyber", long: "Communication and cyber", team: ["cyber", "sat", "buyA6"]}
 ];
 function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
 /* A seat orders the units of its own seat; garrisons, satellites, cyber teams and decoys take no unit orders. */
