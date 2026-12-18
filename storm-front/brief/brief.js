@@ -1,6 +1,6 @@
 /* Storm Front intro brief (Captain Russell, 18 Dec 2026): the introduction to the wargaming environment.
    The 4.3 Training Objective, Commander's Intent and Additional Information from AFROTCI 36-2011 V1 (26 Oct 2026),
-   word for word over a few slides, then three slides on why we wargame. Clear graphics, little text.
+   word for word, then one slide per staff role (Captain Russell, 18 Dec 2026: slides 1, 2, the roles slide, then the six roles). Clear graphics, little text.
    Arrow keys, Space, Page Up/Down or a click move; F is full screen; #<n> opens a slide. */
 (function () {
   "use strict";
@@ -39,6 +39,34 @@
   function kick(txt, n) { return '<div class="kick in"><img src="../../shared/card-art/storm-front.webp" alt="">' + txt + '<span class="pg">' + n + "</span></div>"; }
   var SRC = '<span class="src">AFROTCI 36-2011 Volume 1, 26 Oct 2026 &middot; TO 4.3</span>';
 
+  /* the six seats, the same titles on both sides (what each does: SFGuide.GUIDE in guide.js) */
+  var ROLES = [
+    {id: "JFACC", icon: "seat-jfacc.svg", name: "Joint Force Air Component Commander", short: "Commands the air campaign",
+      real: "Commands every air force in the theater and owns the air campaign.",
+      game: "Picks the course of action, sets the main effort, approves every buy and commits the day's orders.",
+      tiles: [["coa", "Pick the COA", "Locked in for the match"], ["f-strike.svg", "Main effort", "One focus each day"], ["coin", "Approve spending", "Every buy and upgrade", "go"], ["exec", "Commit orders", "Or send them back"]]},
+    {id: "A2", icon: "seat-a2.svg", name: "Intelligence", short: "Finds the enemy",
+      real: "Finds the enemy and tells the commander what it will do next.",
+      game: "Flies the drones and the early warning jet, and reports what the enemy is most likely to do.",
+      tiles: [["rq4.webp", "Fly the drones", "Cover the islands"], ["e3.webp", "Early warning jet", "See farther"], ["b-isr.webp", "ISR Operations Center", "Unlocks more sensors"], ["chess", "Predict the enemy", "Most likely, most dangerous"]]},
+    {id: "A3", icon: "seat-a3.svg", name: "Combat Operations", short: "Runs the fight",
+      real: "Runs the fight: who flies, where they go and what they hit.",
+      game: "Moves the fighters and bombers, picks targets and fires the cruise missile salvos.",
+      tiles: [["f22.webp", "Fighters", "Sweep and cover", "usa"], ["b2.webp", "Bombers", "Strike targets"], ["jassm.webp", "Missile salvos", "Hit from range"], ["target", "Check the odds", "Before you commit"]]},
+    {id: "DIRMOBFOR", icon: "seat-mob.svg", name: "Director of Mobility Forces", short: "Moves and refuels the force",
+      real: "Directs the tankers and airlift that move and refuel the force.",
+      game: "Places tankers, flies airlift and lands the garrisons that take the islands.",
+      tiles: [["kc46.webp", "Tankers", "Stretch fuel range"], ["c17.webp", "Airlift", "Move the force"], ["garrison-usa.webp", "Garrisons", "Take and hold islands", "usa"], ["b-ace.webp", "ACE strips", "USA forward fields"]]},
+    {id: "A4/A7", icon: "seat-a4.svg", name: "Logistics and Mission Support", short: "Builds and sustains the bases",
+      real: "Keeps the bases running: supply, construction, defense and repair.",
+      game: "Builds every building, places the SAMs and repairs cratered runways.",
+      tiles: [["b-sqops.webp", "Buildings", "Unlock what you can buy"], ["patriot.webp", "SAMs", "Defend bases and islands"], ["i-crater.webp", "Runway repair", "Get jets flying again"], ["b-depot.webp", "Depots", "More supply each day", "go"]]},
+    {id: "A6", icon: "seat-a6.svg", name: "Cyber and Space", short: "Fights in cyberspace and space",
+      real: "Brings cyber, space and communications into the fight.",
+      game: "Tasks the cyber team, aims the recon satellite and places decoys.",
+      tiles: [["b-cyops.webp", "Cyber Attack", "Down jets in one cell"], ["cmt.webp", "Cyber Protection", "Save one aircraft"], ["kh11.webp", "Satellite photo", "See them right now"], ["it-decoy.webp", "Decoys", "Fool their A2"]]}
+  ];
+
   var SL = [
     /* 1 title */
     function () {
@@ -57,79 +85,25 @@
         tile("exec", "Execution", "Day 1 to Day 10", 7, "") + arrow(8) +
         tile("debrief", "Debriefing", "After action review", 9, "") + "</div></div>";
     },
-    /* 3 intent: the room and the packets */
+    /* 3 intent: roles */
     function (n) {
-      return '<div class="slide">' + kick("Commander's Intent &middot; 1 of 3", n) +
-        '<h2 class="t in" style="--i:1">The room and the packets</h2>' +
-        '<div class="quote sm in" style="--i:2">This training should have a <mark>dedicated classroom or briefing room</mark> with sufficient table space to accommodate the wargame for all participants. Cadets must be provided with <mark>pre-prepared scenario packets at least 24 hours in advance</mark>, detailing the operational environment, strategic context, intelligence reports, force laydowns, and clear objectives for all player factions.' + SRC + "</div>" +
-        '<div class="row" style="grid-template-columns:repeat(7,1fr)">' +
-        tile("table", "Room", "", 3) + tile("clock", "24 hours", "", 4, "go") + tile("globe", "Environment", "", 5) +
-        tile("chess", "Strategic context", "", 6) + tile("eye", "Intel reports", "", 7) + tile("laydown", "Force laydowns", "", 8) + tile("target", "Objectives", "", 9) + "</div></div>";
-    },
-    /* 4 intent: the system and the White Cell */
-    function (n) {
-      return '<div class="slide">' + kick("Commander's Intent &middot; 2 of 3", n) +
-        '<h2 class="t in" style="--i:1">The system and the White Cell</h2>' +
-        '<div class="quote sm in" style="--i:2">A <mark>specific wargaming system</mark> (e.g., board game, matrix game, or digital simulation, etc.) will be designated for the event. A <mark>"White Cell,"</mark> composed of cadre or senior cadets, must be established to <mark>adjudicate game turns</mark>, introduce dynamic <mark>"fog of war"</mark> events, and ensure the scenario <mark>progresses</mark> according to the training objectives.' + SRC + "</div>" +
-        '<div class="row" style="grid-template-columns:1.2fr 1fr 1fr 1fr">' +
-        tile("monitor", "Storm Front", "Our digital simulation", 3, "usa") + tile("scales", "Adjudicate", "The game rolls every shot", 4) +
-        tile("i-typhoon.webp", "Fog of war", "Random inject cards", 5, "china") + tile("route", "Progress", "Clock, pace, Day 1 to 10", 6) + "</div></div>";
-    },
-    /* 5 intent: roles and references */
-    function (n) {
-      var seats = [["seat-jfacc.svg", "JFACC", "Commander"], ["seat-a3.svg", "A3", "Ops"], ["seat-a2.svg", "A2", "Intel"],
-        ["seat-mob.svg", "DIRMOBFOR", "Mobility"], ["seat-a4.svg", "A4/A7", "Logistics"], ["seat-a6.svg", "A6", "Cyber and Space"]];
-      return '<div class="slide">' + kick("Commander's Intent &middot; 3 of 3", n) +
-        '<h2 class="t in" style="--i:1">Roles and references</h2>' +
-        '<div class="quote sm in" style="--i:2">All participants will be <mark>assigned specific roles</mark> (e.g., Commander, Ops, Intel) and must have access to <mark>relevant reference materials</mark>, such as excerpts from key joint and DAF doctrine.' + SRC + "</div>" +
-        '<div class="split"><div class="seats">' + seats.map(function (s, i) {
-          return '<div class="seat in" style="--i:' + (3 + i) + '"><img src="' + ART + s[0] + '" alt=""><b>' + s[1] + "</b><span>" + s[2] + "</span></div>";
-        }).join("") + "</div>" +
-        '<div class="row" style="grid-template-columns:1fr;margin:0">' + tile("book", "Reference tab", "Joint and DAF doctrine, in every seat's Guide and the packet", 9, "go") + "</div></div></div>";
-    },
-    /* 6 additional information 1 */
-    function (n) {
-      return '<div class="slide">' + kick("Additional Information &middot; 1 of 2", n) +
-        '<h2 class="t in" style="--i:1">From knowing to doing</h2>' +
-        '<div class="quote sm in" style="--i:2">This objective is designed to move cadets beyond theoretical knowledge of warfighting and into a <mark>dynamic environment where they must apply it</mark>. By engaging in a competitive wargame, cadets are forced to <mark>make decisions under pressure</mark>, <mark>manage limited resources</mark>, <mark>anticipate enemy actions</mark>, and <mark>adapt to unforeseen circumstances</mark>.' + SRC + "</div>" +
-        '<div class="row" style="grid-template-columns:repeat(4,1fr)">' +
-        tile("clock", "Pressure", "A 3 minute clock", 3) + tile("coin", "Limited resources", "Supply and research points", 4) +
-        tile("eye", "The enemy", "Fog of war, hidden orders", 5) + tile("adapt", "The unforeseen", "Injects you can't plan for", 6) + "</div></div>";
-    },
-    /* 7 additional information 2 */
-    function (n) {
-      return '<div class="slide">' + kick("Additional Information &middot; 2 of 2", n) +
-        '<h2 class="t in" style="--i:1">Why it matters</h2>' +
-        '<div class="quote sm in" style="--i:2">This hands-on application develops the <mark>critical thinking, tactical acumen, and decisiveness</mark> required of warrior-minded leaders. It provides a <mark>direct, practical link between doctrinal concepts</mark> and their role in successfully employing warfighting assets, preparing them to <mark>lead in complex operational environments</mark>.' + SRC + "</div>" +
-        '<div class="flow">' + tile("bulb", "Critical thinking", "", 3) + tile("target", "Tactical acumen", "", 4) + tile("bolt", "Decisiveness", "", 5) +
-        arrow(6) + tile("book", "Doctrine", "", 7, "go") + arrow(8) + tile("f22.webp", "Assets", "", 9, "usa") + arrow(10) + tile("lead", "Lead", "", 11) + "</div></div>";
-    },
-    /* 8 why 1 */
-    function (n) {
-      return '<div class="slide why">' + kick("Why we wargame &middot; 1 of 3", n) +
-        '<div class="big in" style="--i:1">You never get <em>enough time</em>,<br><em>enough money</em> or <em>the full picture</em>.</div>' +
-        '<div class="lede in" style="--i:2">Real staffs decide anyway. A wargame lets you feel that before it counts.</div>' +
-        '<div class="row" style="grid-template-columns:repeat(3,1fr)">' +
-        tile("clock", "3:00", "on the clock every day", 3) + tile("coin", "20", "supply to start a war", 4) + tile("fog", "Fog of war", "you only see what you scout", 5) + "</div></div>";
-    },
-    /* 9 why 2 */
-    function (n) {
-      return '<div class="slide why">' + kick("Why we wargame &middot; 2 of 3", n) +
-        '<div class="big in" style="--i:1">Doctrine only matters<br>when you <em>use it</em>.</div>' +
-        '<div class="lede in" style="--i:2">Every seat is a real Air Operations Center job. You learn what the A2, A3 and JFACC do by doing it.</div>' +
-        '<div class="flow">' + tile("book", "Read it", "Joint and DAF doctrine", 3, "go") + arrow(4) +
-        tile("seat-jfacc.svg", "Own a seat", "Six AOC jobs per side", 5) + arrow(6) +
-        tile("j20.webp", "Use it", "Against a thinking enemy", 7, "china") + "</div></div>";
-    },
-    /* 10 why 3 */
-    function (n) {
-      return '<div class="slide why">' + kick("Why we wargame &middot; 3 of 3", n) +
-        '<div class="big in" style="--i:1">Officers lead <em>staffs</em>,<br>not just themselves.</div>' +
-        '<div class="lede in" style="--i:2">Plan, fight, adapt, debrief. The same cycle runs every exercise and deployment you will join.</div>' +
-        '<div class="flow">' + tile("plan", "Plan", "", 3) + arrow(4) + tile("swords", "Fight", "", 5) + arrow(6) +
-        tile("adapt", "Adapt", "", 7) + arrow(8) + tile("debrief", "Debrief", "", 9) + arrow(10) + tile("people", "Lead better", "", 11, "go") + "</div></div>";
+      return '<div class="slide">' + kick("Commander's Intent", n) +
+        '<h2 class="t in" style="--i:1">Six roles on every staff</h2>' +
+        '<div class="quote sm in" style="--i:2">All participants will be <mark>assigned specific roles</mark> (e.g., Commander, Ops, Intel) and must have access to relevant reference materials, such as excerpts from key joint and DAF doctrine.' + SRC + "</div>" +
+        '<div class="roles">' + ROLES.map(function (r, i) {
+          return '<div class="role in" style="--i:' + (3 + i) + '"><img src="' + ART + r.icon + '" alt=""><div><b>' + r.id + "</b><em>" + r.name + "</em><span>" + r.short + "</span></div></div>";
+        }).join("") + "</div></div>";
     }
-  ];
+  ].concat(ROLES.map(function (r, k) {
+    /* 4 to 9: one slide per role */
+    return function (n) {
+      return '<div class="slide">' + kick("The staff &middot; " + (k + 1) + " of 6", n) +
+        '<div class="rhead in" style="--i:1"><img src="' + ART + r.icon + '" alt=""><div><h2 class="t">' + r.id + "</h2><div class=\"rname\">" + r.name + "</div></div></div>" +
+        '<div class="rline in" style="--i:2"><span>In the real world</span>' + r.real + "</div>" +
+        '<div class="rline game in" style="--i:3"><span>In Storm Front</span>' + r.game + "</div>" +
+        '<div class="row pics" style="grid-template-columns:repeat(4,1fr)">' + r.tiles.map(function (t, i) { return tile(t[0], t[1], t[2], 4 + i, t[3] || ""); }).join("") + "</div></div>";
+    };
+  }));
 
   var stage = document.getElementById("stage"), dots = document.getElementById("dots"), num = document.getElementById("num");
   var prev = document.getElementById("prevBtn"), next = document.getElementById("nextBtn"), fs = document.getElementById("fsBtn");
