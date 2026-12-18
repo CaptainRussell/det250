@@ -80,18 +80,18 @@
       return '<div class="slide">' + kick("Training Objective", n) +
         '<h2 class="t in" style="--i:1">4.3 Training Objective</h2>' +
         '<div class="quote in" style="--i:2">Apply <mark>wargaming principles</mark> to analyze and solve a tactical problem, through <mark>mission planning</mark>, <mark>COA development</mark>, <mark>execution</mark>, and <mark>debriefing</mark>.' + SRC + "</div>" +
-        '<div class="flow">' + tile("plan", "Mission planning", "Packet, mission and intel", 3, "") + arrow(4) +
-        tile("coa", "COA development", "Three courses of action", 5, "") + arrow(6) +
-        tile("exec", "Execution", "Day 1 to Day 10", 7, "") + arrow(8) +
-        tile("debrief", "Debriefing", "After action review", 9, "") + "</div></div>";
+        '<div class="flow">' + tile("plan", "Mission planning", "", 3, "") + arrow(4) +
+        tile("coa", "COA development", "", 5, "") + arrow(6) +
+        tile("exec", "Execution", "", 7, "") + arrow(8) +
+        tile("debrief", "Debriefing", "", 9, "") + "</div></div>";
     },
     /* 3 intent: roles */
     function (n) {
       return '<div class="slide">' + kick("Commander's Intent", n) +
         '<h2 class="t in" style="--i:1">Six roles on every staff</h2>' +
-        '<div class="quote sm in" style="--i:2">All participants will be <mark>assigned specific roles</mark> (e.g., Commander, Ops, Intel) and must have access to relevant reference materials, such as excerpts from key joint and DAF doctrine.' + SRC + "</div>" +
+        '<div class="quote sm in" style="--i:2">All participants will be <mark>assigned specific roles</mark> (e.g., Commander, Ops, Intel) and must have access to relevant reference materials.' + SRC + "</div>" +
         '<div class="roles">' + ROLES.map(function (r, i) {
-          return '<div class="role in" style="--i:' + (3 + i) + '"><img src="' + ART + r.icon + '" alt=""><div><b>' + r.id + "</b><em>" + r.name + "</em><span>" + r.short + "</span></div></div>";
+          return '<div class="role in" style="--i:' + (3 + i) + '"><img src="' + ART + r.icon + '" alt=""><div><b>' + r.id + "</b><em>" + r.name + "</em></div></div>";
         }).join("") + "</div></div>";
     }
   ].concat(ROLES.map(function (r, k) {
@@ -101,7 +101,7 @@
         '<div class="rhead in" style="--i:1"><img src="' + ART + r.icon + '" alt=""><div><h2 class="t">' + r.id + "</h2><div class=\"rname\">" + r.name + "</div></div></div>" +
         '<div class="rline in" style="--i:2"><span>In the real world</span>' + r.real + "</div>" +
         '<div class="rline game in" style="--i:3"><span>In Storm Front</span>' + r.game + "</div>" +
-        '<div class="row pics" style="grid-template-columns:repeat(4,1fr)">' + r.tiles.map(function (t, i) { return tile(t[0], t[1], t[2], 4 + i, t[3] || ""); }).join("") + "</div></div>";
+        '<div class="row pics" style="grid-template-columns:repeat(4,1fr)">' + r.tiles.map(function (t, i) { return tile(t[0], t[1], "", 4 + i, t[3] || ""); }).join("") + "</div></div>";
     };
   }));
 
