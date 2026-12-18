@@ -101,7 +101,7 @@ function effects(was) {
 /* ---------- seat picker ---------- */
 function drawPicker() {
   showGame(false);
-  var h = '<div class="card"><h2>Pick your seat' + (S.mine.length ? "s" : "") + '</h2><p class="note">Six seats a side, the same titles on both sides. One device plays one side and may hold more than one seat when the staff is short.</p><div class="pickcols">';
+  var h = '<div class="card"><h2>Pick your seat' + (S.mine.length ? "s" : "") + '</h2><p class="note">Seven seats a side, the same titles on both sides. One device plays one side and may hold more than one seat (dual hatted), so a staff of 4 to 7 works. With 4: JFACC + A5/A9, A2 + A6, A3, DIRMOBFOR + A4/A7.</p><div class="pickcols">';
   h += E.SIDES.map(function (sd) {
     return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
       var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, tp = S.seats[k] === "Test player", taken = S.seats[k] && !mine && !tp, other = S.side && S.side !== sd;
@@ -144,6 +144,7 @@ var ui = SFUI.make({
   panelOnly: function () { return S.phase === "over" ? staffHtml() : null; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
   overlayExtra: function (c) { return PL.overlay(c); },
+  focusNote: function () { return S && S.plan ? PL.callNote() : ""; },
   onPanel: onPanel,
   after: drawTop
 });
@@ -156,6 +157,9 @@ var PL = SFPlan.screen({
   side: function () { return S.side; },
   send: function (sd, path, value) { send({t: "plan", path: path, value: value}); },
   redraw: function () { ui.redraw(); },
+  view: function () { return S.view; },
+  orders: function () { return D; },
+  setOrder: function (sd, f, v) { return ui.setTeam(f, v); },
   aarEl: $("aar"),
   aarData: function (turn) {
     if (!S || S.phase !== "over" || !S.aar) return null;
@@ -230,7 +234,7 @@ function staffHtml(part) {
     });
     if (isJFACC()) {
       var done = E.SEATS.filter(function (st) { return st.id !== "JFACC" && S.ready[st.id]; }).length;
-      h += '<p class="note">' + done + " of 5 staff seats are done. Check the plan on the map, then commit, or send it back with a note.</p>";
+      h += '<p class="note">' + done + " of " + (E.SEATS.length - 1) + " staff seats are done. Check the plan on the map, then commit, or send it back with a note.</p>";
       if (S.committed) h += '<div class="row"><button type="button" class="btn sm" data-act="uncommit">Unlock the orders</button></div>';
       else h += '<div class="row"><button type="button" class="btn go" data-act="commit">Commit ' + NAME[sd] + ' orders</button></div>' +
         '<label class="fld">Send back with a note<input class="textin" id="sbNote" maxlength="200" placeholder="What needs another look?" value="' + esc(note) + '"></label>' +

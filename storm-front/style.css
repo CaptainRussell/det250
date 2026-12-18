@@ -290,7 +290,7 @@ button,input,select{font:inherit;color:inherit}
 .sfdoc::backdrop{background:rgba(0,0,0,.7)}
 .sfdoc-in{padding:22px 26px;font-size:16px}
 .sfdoc-in .opord{font-size:17px}
-.sfdoc-in .row{justify-content:flex-end;margin-top:14px}
+.sfdoc-in > .row{justify-content:flex-end;margin-top:14px}
 .aar{margin-top:18px}
 .aarhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .aarhead h2{margin:0;font-size:22px}
@@ -873,7 +873,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 /* the full screen COA brief */
 .sfdoc.full{width:100vw;max-width:100vw;height:100vh;max-height:100vh;margin:0;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 0%,#1d2740,var(--d250-page) 70%)}
 .sfdoc.full .sfdoc-in{max-width:1240px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:28px 28px 22px}
-.sfdoc.full .row{position:sticky;bottom:0;padding:14px 0 10px;margin-top:10px;justify-content:center;background:linear-gradient(rgba(22,22,26,0),var(--d250-page) 45%)}
+.sfdoc.full .sfdoc-in > .row{position:sticky;bottom:0;padding:14px 0 10px;margin-top:10px;justify-content:center;background:linear-gradient(rgba(22,22,26,0),var(--d250-page) 45%)}
 .sfdoc.full .row .btn{min-width:220px}
 @media (max-width:760px){.sfdoc.full .sfdoc-in{justify-content:flex-start;padding:16px}}
 .more.mine{background:var(--d250-pick);color:var(--d250-on-pick);box-shadow:0 0 0 1.5px #fff}
@@ -1044,3 +1044,79 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .okk{color:var(--d250-go)} .okd{color:var(--d250-soft)}
 .okrow{flex-wrap:wrap} .okrow .okw{flex-basis:100%;font-size:12.5px;line-height:1.4;color:var(--d250-ink);opacity:.85}
 .okrow{align-items:flex-start} .okrow .okbtns{margin-top:2px}
+/* ---------- the planning room (COA development phase, 18 Dec 2026: the A5/A9 leads it) ---------- */
+.sfdoc.full .sfdoc-in:has(.planroom){justify-content:flex-start;max-width:1320px}
+.planroom{display:flex;flex-direction:column;gap:10px}
+.prhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.prhead .kick{display:flex;align-items:center;gap:6px;margin:0;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.prtabs{display:flex;gap:4px;flex-wrap:wrap}
+.prtab{display:flex;flex-direction:column;align-items:flex-start;padding:7px 14px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2);color:var(--d250-ink);font-weight:800;font-size:14px;cursor:pointer}
+.prtab small{font-weight:700;font-size:11px;color:var(--d250-soft)}
+.prtab.on{background:var(--d250-pick);border-color:var(--d250-pick);color:var(--d250-on-pick)} .prtab.on small{color:var(--d250-on-pick)}
+.prhead .pprog{margin:0 0 0 auto}
+.planroom .note{margin:0}
+.mgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px}
+.mgrid .fld{margin-bottom:8px}
+.roles{padding:10px 14px;border-radius:12px;border:1px solid var(--d250-line);background:var(--d250-surface-2)} .roles ul{margin:4px 0 8px;padding-left:18px;line-height:1.5}
+.blk{display:flex;align-items:center;gap:8px;margin:8px 0 3px;font-size:11.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-gold)}
+.blk small{font-weight:700;letter-spacing:0;text-transform:none;color:var(--d250-soft)} .blk .lnk{margin-left:auto;text-transform:none;letter-spacing:0;font-size:12px}
+.coaslots,.wgcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+.coaslot,.wgcard{padding:10px 12px;border-radius:14px;border:1px solid var(--d250-line);border-top:4px solid var(--sd);background:var(--d250-surface-2)}
+.coaslot.usa,.wgcard.usa{--sd:var(--usa)} .coaslot.china,.wgcard.china{--sd:var(--china)}
+.coaslot.empty{border-style:dashed;border-top-style:solid}
+.cshead{display:flex;align-items:center;gap:8px} .cshead .cname{flex:1;font-size:15px;font-weight:800}
+.cnum2{flex:none;margin:0;padding:2px 9px;border-radius:999px;background:var(--sd);color:#fff;font-size:12px;font-weight:900}
+.tpls,.loes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+.coaslot.empty .btn{width:100%}
+.edge{margin:2px 0 0;font-size:12.5px;line-height:1.4;color:var(--d250-soft)} .edge b{color:var(--d250-ink)}
+.islord{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:2px;font-weight:700;font-size:13.5px}
+.islord li span{margin-right:6px} .islord .lnk{text-decoration:none;font-size:11px}
+.mes{display:grid;gap:4px}
+.mer{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--d250-soft)}
+.mer select{width:100%;padding:4px 6px;border-radius:8px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:var(--d250-ink);font-weight:700}
+.coaslot textarea,.planroom textarea{font:inherit;font-size:13px;font-weight:600}
+.pmap{margin-top:4px}
+.pmap .mov .hx{fill:transparent;stroke:none;cursor:crosshair} .pmap .mov .hx:hover{fill:rgba(241,190,72,.28)} .pmap .mov .hx.from{fill:rgba(241,190,72,.6)}
+.pmap:not(.draw) .mov{pointer-events:none}
+.mov .carrow{stroke-width:2.4;stroke-linecap:round;fill:none;pointer-events:none} .mov .carrow.usa{stroke:var(--usa)} .mov .carrow.china{stroke:var(--china)}
+.mov .carrow.ghost{stroke-dasharray:3 2.2;stroke-width:2;stroke:#fde68a}
+.mov .ahd{stroke:none} .mov .ahd.usa{fill:var(--usa)} .mov .ahd.china{fill:var(--china)}
+.mov .cnum{font:900 6px system-ui;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#05080f;stroke-width:1.6;pointer-events:none}
+.mov .mbase{stroke:#05080f;stroke-width:.8;pointer-events:none} .mov .mbase.usa{fill:var(--usa)} .mov .mbase.china{fill:var(--china)}
+.mov .mname{font:800 5px system-ui;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#05080f;stroke-width:1.4;pointer-events:none}
+.wgbar{height:10px;border-radius:999px;background:var(--d250-page);overflow:hidden;margin:8px 0 4px} .wgbar i{display:block;height:100%;background:var(--d250-pick);transition:width .2s}
+.wstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 4px}
+.wst{padding:6px 8px;border-radius:10px;background:var(--d250-page);border:1px solid var(--d250-line)} .wst b{display:block;font-size:20px} .wst small{font-size:11.5px;color:var(--d250-soft);font-weight:700}
+.wst.big{grid-column:1/-1} .wst.big b{font-size:30px;color:var(--d250-pick)}
+.wgcard .row{justify-content:flex-start;gap:6px;margin-top:6px}
+.watch{margin-top:10px} .wgwatch{max-width:760px}
+.mxwrap{overflow-x:auto}
+.matrix{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px;line-height:1.35}
+.matrix th,.matrix td{padding:7px 10px;border-bottom:1px solid var(--d250-line);text-align:left;vertical-align:top}
+.matrix thead th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--d250-soft);border-bottom:2px solid var(--d250-line-strong)}
+.matrix thead th b{display:block;font-size:15px;letter-spacing:0;text-transform:none;color:var(--d250-ink)} .matrix thead th .tag{margin-top:3px}
+.matrix thead th.main{box-shadow:inset 0 3px 0 var(--d250-pick)}
+.matrix tbody th{width:150px;color:var(--d250-gold);font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+.matrix td small{display:block;color:var(--d250-soft)}
+.matrix tr.wg td{background:rgba(241,190,72,.06)} .matrix tr.wg td b{font-size:18px}
+.matrix .blank{color:var(--d250-soft);font-style:italic}
+.branch{margin-top:6px;padding:10px 14px;border-radius:12px;border:1px solid var(--d250-line);background:var(--d250-surface-2)}
+.branch .row{justify-content:flex-start;gap:14px} .brow2 .mer{grid-template-columns:64px 240px}
+.lockrow{align-items:center;margin-top:10px} .lockrow small{color:var(--d250-soft)}
+.assess h2{margin:4px 0 8px;font-size:22px} .assess h3{margin:16px 0 4px}
+.assess .kick{display:flex;align-items:center;gap:6px;margin:0;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.assess .tiles.focus{grid-template-columns:repeat(5,minmax(0,1fr));max-width:640px}
+.matrix.moet td,.matrix.moet th{text-align:center} .matrix.moet tbody th{width:auto;color:var(--d250-ink)}
+.callnote{margin:6px 0;padding:6px 9px;border-radius:9px;border:1px solid var(--d250-line);background:var(--d250-surface-2);font-size:12.5px}
+.a9side{margin:12px 0 4px;padding-top:6px;border-top:1px solid var(--d250-line)}
+.a9side .ph{display:flex;align-items:center;gap:6px;font-weight:800}
+.matrix.a9t{max-width:680px} .matrix.a9t.calls{max-width:none;font-size:12px} .matrix.a9t.calls td{text-align:center} .matrix.a9t td.same{color:var(--d250-go);font-weight:800}
+.moecs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
+.moec{margin:0;padding:6px 8px;border-radius:10px;border:1px solid var(--d250-line);background:var(--d250-surface-2)} .moec figcaption{font-size:11.5px;font-weight:800;color:var(--d250-soft)} .moec svg{display:block;width:100%}
+.moec .moel{stroke:var(--d250-pick);fill:none;stroke-width:2}
+@media (max-width:1000px){.coaslots,.wgcards,.mgrid,.moecs{grid-template-columns:1fr}}
+.moec .grid{stroke:var(--d250-line);stroke-width:1} .moec .ax{font-size:9px;fill:var(--d250-soft)}
+.matrix td .ph3{display:inline-block;min-width:46px;color:var(--d250-soft);font-size:11.5px;font-weight:800}
+.planroom .row{display:flex;flex-wrap:wrap;gap:8px}
+.panel > .acard{flex:none}
+.moec svg{max-height:84px}

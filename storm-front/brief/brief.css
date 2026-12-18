@@ -62,9 +62,9 @@ h2.t small{display:block;font-size:24px;color:#b2b3b8;font-weight:600;letter-spa
 .seat b{font-size:26px}.seat span{font-size:18px;color:#b2b3b8}
 
 /* roles */
-.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:auto}
-.role{display:flex;align-items:center;gap:18px;padding:20px 22px;border-radius:16px;background:#1f2129;border:1px solid #34343c}
-.role img{width:150px;height:84px;object-fit:contain;flex:none}
+.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:auto}
+.role{display:flex;align-items:center;gap:14px;padding:18px 18px;border-radius:16px;background:#1f2129;border:1px solid #34343c}
+.role img{width:110px;height:62px;object-fit:contain;flex:none}
 .role b{display:block;font-size:30px}
 .role em{display:block;font-style:normal;font-size:19px;color:#f1be48;font-weight:700;margin-top:2px}
 .role span{display:block;font-size:20px;color:#b2b3b8;margin-top:6px}

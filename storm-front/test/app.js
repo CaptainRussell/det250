@@ -6,21 +6,21 @@
 "use strict";
 var E = window.SFEngine, SC = E.SCENARIO, NAME = E.SIDE_NAME, esc = SFUI.esc;
 var KEY = "d250-storm-front-test-v1";
-var ALL_TEAM = ["mainEffort", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy", "buyA2", "buyA3", "buyMob", "buyA6"];
+var ALL_TEAM = ["mainEffort", "approve", "branch", "cyber", "sat", "decoys", "posture", "repair", "buy", "buyA2", "buyA3", "buyMob", "buyA6"];
 
 var S = load() || fresh();
 function fresh() { var g = E.newGame({seed: Math.floor(Math.random() * 1e9)}); return upgrade({game: g, orders: {usa: blank(), china: blank()}, view: "usa", events: [], showMoves: false}); }
 /* Week 4: both plans, the debrief snapshots and each day's events. Before day 1 resolves, each side's COA brief opens full screen. */
 function upgrade(s) {
   if (!s.plans) s.plans = {usa: SFPlan.blank(), china: SFPlan.blank()};
-  SFPlan.fix(s.plans.usa); SFPlan.fix(s.plans.china);
+  SFPlan.fix(s.plans.usa).wgRun = null; SFPlan.fix(s.plans.china).wgRun = null;
   if (!s.snaps) s.snaps = [SFPlan.snap(s.game)];
   if (!s.turnEvents) s.turnEvents = [null];
   return s;
 }
 function phase() { return S.game.over ? "over" : S.snaps.length < 2 ? "plan" : "orders"; }
 var ALL_SEATS = E.SEATS.map(function (q) { return q.id; });
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], approve: {}, decoys: []}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], approve: {}, decoys: [], branch: null}; }
 function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.game.upgrades ? upgrade(s) : null; } catch (e) { return null; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 var $ = function (id) { return document.getElementById(id); };
@@ -45,6 +45,7 @@ var ui = SFUI.make({
   },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
   overlayExtra: function (c) { return PL.overlay(c); },
+  focusNote: function () { return side() ? PL.callNote() : ""; },
   onPanel: function (act, t) {
     if (act && act.indexOf("p-") === 0) { PL.act(act, t); save(); return; }
     if (act === "roe") { S.game.roe.homeStrikes = t.checked; save(); ui.redraw(); }
@@ -75,8 +76,13 @@ var PL = SFPlan.screen({
   phase: phase,
   side: side,
   /* the COA takes effect at once in test mode, so its odds show on the map before turn 1 */
-  send: function (sd, path, v) { if (path === "pick.coa") E.setCoa(S.game, sd, v); save(); },
+  send: function (sd, path, v) { if (path === "pick.coa") E.setCoa(S.game, sd, SFPlan.activeCoa(S.plans[sd])); save(); },
   redraw: function () { ui.redraw(); },
+  /* test mode runs the war-game in this tab */
+  runWg: function (sd, n) { SFPlan.wargame(S.plans[sd], sd, n, function (done) { if (done) save(); PL.refresh(); }); },
+  view: function (sd) { return E.view(S.game, sd); },
+  orders: function (sd) { return S.orders[sd]; },
+  setOrder: function (sd, f, v) { return ui.setTeam(f, v); },
   aarEl: $("aar"),
   aarData: function (turn) {
     if (!S.game.over) return null;

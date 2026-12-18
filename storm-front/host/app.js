@@ -16,7 +16,7 @@ var LOCAL = /[?&]local=1/.test(location.search);
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], approve: {}, decoys: []}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], approve: {}, decoys: [], branch: null}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function fresh(secs) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), phase: "lobby", secs: secs || 180,
@@ -27,6 +27,7 @@ function fresh(secs) {
 /* Week 4: the plans and the snapshots the debrief replays (one after each day, the first at the start). */
 function upgrade(s) {
   if (!s.plans) s.plans = {usa: SFPlan.blank(), china: SFPlan.blank()};
+  E.SIDES.forEach(function (sd) { SFPlan.fix(s.plans[sd]).wgRun = null; });   /* a war-game cut off by a reload starts over */
   if (!s.planSecs) s.planSecs = 1500;
   if (!s.snaps) s.snaps = [SFPlan.snap(s.game)];
   return s;
@@ -59,7 +60,9 @@ function stateFor(cid) {
     s.events = E.eventsFor(H.game, H.events, sd);
     s.lastTurn = H.events.length ? H.events[0].turn : null;
     s.plan = H.plans[sd];
-    if (H.phase === "over") s.aar = {game: {winner: H.game.winner, vp: H.game.vp, islands: H.game.islands, injects: H.game.injects}, snaps: H.snaps,
+    if (H.phase === "over") s.aar = {game: {winner: H.game.winner, vp: H.game.vp, islands: H.game.islands, injects: H.game.injects,
+        moe: (function () { var o = {}; o[sd] = (H.game.moe || {})[sd] || []; return o; })(), branched: (function () { var o = {}; o[sd] = !!(H.game.branched || {})[sd]; return o; })(),
+        me: (function () { var o = {}; o[sd] = H.game.history.map(function (h) { return h.orders[sd] ? h.orders[sd].mainEffort : null; }); return o; })()}, snaps: H.snaps,
       events: [null].concat(H.turns.map(function (t) { return E.eventsFor(H.game, t.events, sd); }))};
   }
   return s;
@@ -93,7 +96,10 @@ function onMsg(cid, m) {
   if (!sd) return err(cid, "Take a seat first.");
   if (m.t === "plan") {
     if (!c || !mine.length) return;
-    if (!SFPlan.applyPatch(H.plans[sd], mine.map(function (k) { return k.split(":")[1]; }), H.phase, m.path, m.value)) return err(cid, "That part of the plan isn't yours to change right now.");
+    if (!SFPlan.applyPatch(H.plans[sd], mine.map(function (k) { return k.split(":")[1]; }), H.phase, m.path, m.value, sd)) return err(cid, "That part of the plan isn't yours to change right now.");
+    /* the A5/A9 asked for a war-game: the White Cell laptop plays it, so every number is the game's own */
+    if (m.path === "wgReq") wargame(sd, m.value);
+    tpPick();
     return pushAll();
   }
   var playing = H.phase === "orders";
@@ -171,12 +177,33 @@ function fillTestPlayers(on) {
   if (H.phase === "orders") { botDraft(); botCommit(); }
   pushAll();
 }
-/* A test player JFACC picks its COA in the lobby or planning time, so the people on its staff can Start planning. */
+/* Runs a war-game here and sends the progress to the staff a few times a second. */
+function wargame(sd, n, then) {
+  var last = 0;
+  return SFPlan.wargame(H.plans[sd], sd, n, function (done) {
+    if (done || now() - last > 400) { last = now(); pushAll(); }
+    if (done && then) then();
+  });
+}
+/* Test players in planning (COA redesign, 18 Dec 2026): a test player A5/A9 builds the three template COAs and
+   war-games them; a test player JFACC locks in the A5/A9's recommendation (or, with a test player A5/A9, the COA of
+   its style), with the next COA as a backup if it loses an island. */
 function tpPick() {
   if (H.phase !== "lobby" && H.phase !== "plan") return;
   E.SIDES.forEach(function (s) {
-    var p = H.plans[s] = SFPlan.fix(H.plans[s]);
-    if (isTP(s + ":JFACC") && p.pick.coa == null) p.pick.coa = SFBot.pickCoa((H.tpStyle && H.tpStyle[s]) || "balanced");
+    var p = H.plans[s] = SFPlan.fix(H.plans[s]), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
+    if (p.pick.coa != null) return;
+    if (isTP(s + ":A5") && !p.coas.some(Boolean)) {
+      ["air", "seize", "strike"].forEach(function (k, i) { p.coas[i] = SFPlan.template(s, k); });
+      p.pick.rec = ["air", "seize", "strike"].indexOf(SFBot.pickCoa(sty));
+      (function run(i) { if (i < 3 && p.pick.coa == null) wargame(s, i, function () { run(i + 1); }); })(0);
+    }
+    if (isTP(s + ":JFACC")) {
+      var idx = p.pick.rec != null ? p.pick.rec : null;
+      if (idx == null || !p.coas[idx]) return;
+      var bk = [0, 1, 2].filter(function (i) { return i !== idx && p.coas[i]; })[0];
+      p.pick.backup = bk == null ? null : bk; p.pick.trigger = bk == null ? null : "islandLost"; p.pick.coa = idx;
+    }
   });
 }
 /* At the start of a day the computer staff (bot.js, from its side's own view) writes the orders for the seats
@@ -193,12 +220,17 @@ function botDraft() {
   if (!window.SFBot) return;
   E.SIDES.forEach(function (s) {
     var bots = SEAT_IDS.filter(function (id) { return isTP(s + ":" + id); }); if (!bots.length) return;
-    var B = SFBot.orders(H.game, s, {seed: H.game.turn * 131 + (s === "usa" ? 1 : 2), style: (H.tpStyle && H.tpStyle[s]) || "balanced"}), D = H.drafts[s];
+    var P = SFPlan.fix(H.plans[s]), B = SFBot.orders(H.game, s, {seed: H.game.turn * 131 + (s === "usa" ? 1 : 2), style: (H.tpStyle && H.tpStyle[s]) || "balanced", plan: SFPlan.pickedCoa(P)}), D = H.drafts[s];
     H.game.units.forEach(function (u) {
       if (!u.alive || u.side !== s || !bots.some(function (id) { return E.seatOrders(id, u); })) return;
       if (B.units[u.id]) D.units[u.id] = B.units[u.id]; else delete D.units[u.id];
     });
     bots.forEach(function (id) { E.seatTeam(id).forEach(function (f) { if (f !== "approve") D[f] = B[f] == null ? (f in EMPTY ? JSON.parse(JSON.stringify(EMPTY[f])) : null) : JSON.parse(JSON.stringify(B[f])); }); H.ready[s + ":" + id] = true; });
+    /* a test player JFACC takes the planned branch when its trigger happens; a test player A5/A9 calls the plan's main effort */
+    var pv = E.view(H.game, s), bc = P.pick.backup != null ? P.coas[P.pick.backup] : null;
+    if (isTP(s + ":JFACC") && bc && P.pick.trigger && !pv.branched && SFPlan.trigFired(P.pick.trigger, pv.moe)) D.branch = bc.loe;
+    var pc = SFPlan.pickedCoa(P);
+    if (isTP(s + ":A5") && pc && !P.calls[H.game.turn]) P.calls[H.game.turn] = pc.me[SFPlan.phaseOf(H.game.turn)] || null;
     satNow(s);
   });
 }

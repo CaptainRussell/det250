@@ -992,7 +992,7 @@ function make(cfg) {
       var art = focusArt(f);
       return '<button type="button" class="tile' + (o.mainEffort === f.k ? " on" : "") + (!can && ui.fview === f.k ? " view" : "") + '" data-act="focus" data-val="' + f.k + '">' +
         img(art, "", "") + '<span class="tn">' + esc(f.name) + "</span>" + (o.mainEffort === f.k ? '<b class="tc">✓</b>' : "") + "</button>";
-    }).join("") + "</div>" + (o.mainEffort ? "" : '<p class="note">No main effort yet. ' + (can ? "Pick" : "The JFACC picks") + " one main effort to focus on.</p>") + "</div></div>";
+    }).join("") + "</div>" + (cfg.focusNote ? cfg.focusNote() : "") + (o.mainEffort ? "" : '<p class="note">No main effort yet. ' + (can ? "Pick" : "The JFACC picks") + " one main effort to focus on.</p>") + "</div></div>";
     return h;
   }
   function focusDetail(sd) {
@@ -1001,7 +1001,7 @@ function make(cfg) {
     var on = o.mainEffort === fo.k;
     var h = '<section class="card ucard sel bdet"><div class="uhead"><span class="uthumb">' + img(focusArt(fo), "", fo.name) + "</span>" +
       '<div class="uht"><b>' + esc(fo.name) + "</b><small>Main effort" + (on ? ", picked" : "") + "</small><small>The JFACC picks one main effort to focus on</small></div></div>" +
-      '<p class="bdtx">' + esc(fo.text) + "</p>";
+      '<p class="bdtx">' + esc(fo.text) + "</p>" + (cfg.focusNote ? cfg.focusNote() : "");
     if (on && !meNow()) h += '<p class="warn">Comms are down today (cyber attack): the main effort gives no bonus.</p>';
     if (on && can && !locked()) h += '<div class="bdrow"><button type="button" class="lnk" data-act="focus" data-val="">Clear the main effort</button></div>';
     return h + "</section>";
@@ -1285,6 +1285,8 @@ function make(cfg) {
   });
 
   ui.drawMap = drawMap; ui.drawPanel = drawPanel; ui.redraw = redraw;
+  /* a team order set from outside the panel (the planned branch on the plan card) */
+  ui.setTeam = function (f, v) { if (!canTeam(f)) return false; O()[f] = v; changedTeam(f); redraw(); return true; };
   ui.showLog = function () { if (els.log) { ui.ctab = "log"; drawPanel(); } };
   ui.highlight = function (at) { ui.hl = at; drawMap(); };
   ui.command = command; ui.commandAt = function (id, x, y, moveOnly) { var u = unit(id); return u ? commandAt(u, x, y, moveOnly) : null; };
@@ -1301,5 +1303,5 @@ function legendHtml() {
     '<span><span class="bld usa">DEP</span> Building</span><span><i class="lg storm"></i> Typhoon</span><span><i class="lg ship"></i> Shipping lane</span><span><i class="lg nostrike"></i> No-strike or GPS jamming</span>';
 }
 
-root.SFUI = {make: make, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, CELL: CELL};
+root.SFUI = {make: make, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, CELL: CELL};
 })(window);
