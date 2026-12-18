@@ -76,10 +76,8 @@ var PL = SFPlan.screen({
   phase: phase,
   side: side,
   /* the COA takes effect at once in test mode, so its odds show on the map before turn 1 */
-  send: function (sd, path, v) { if (path === "pick.coa") E.setCoa(S.game, sd, SFPlan.activeCoa(S.plans[sd])); save(); },
+  send: function (sd, path, v) { if (path === "pick.coa") E.setCoa(S.game, sd, SFPlan.activeCoa(S.plans[sd]), SFPlan.activeScheme(S.plans[sd])); save(); },
   redraw: function () { ui.redraw(); },
-  /* test mode runs the war-game in this tab */
-  runWg: function (sd, n) { SFPlan.wargame(S.plans[sd], sd, n, function (done) { if (done) save(); PL.refresh(); }); },
   view: function (sd) { return E.view(S.game, sd); },
   orders: function (sd) { return S.orders[sd]; },
   setOrder: function (sd, f, v) { return ui.setTeam(f, v); },

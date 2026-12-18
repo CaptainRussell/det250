@@ -76,6 +76,8 @@ h2.t small{display:block;font-size:24px;color:#b2b3b8;font-weight:600;letter-spa
 .rline.game{border-left-color:#f1be48}
 .rline span{display:block;font-size:16px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8b8d96;margin-bottom:4px}
 
+.rhead .phic{width:220px;height:124px;display:grid;place-items:center;border-radius:20px;background:rgba(241,190,72,.12);border:1px solid #34343c;color:#f1be48}
+.rhead .phic svg{width:80px;height:80px}
 .row.pics .tile .ic,.row.pics .tile .ic img{width:190px;height:190px}
 .row.pics .tile .ic svg{width:100px;height:100px}
 

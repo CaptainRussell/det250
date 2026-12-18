@@ -10,8 +10,9 @@
 var E = root.SFEngine || (typeof require === "function" ? require("./engine.js") : null);
 var U = E.UNITS, SC = E.SCENARIO;
 
-/* The computer staff's COA (Captain Russell, 13 Dec 2026): it follows its style. */
-function pickCoa(style) { return style === "aggressive" ? "strike" : style === "defensive" ? "air" : "seize"; }
+/* The computer staff's COA and scheme of maneuver (Captain Russell, 13 and 18 Dec 2026): they follow its style. */
+function pickCoa(style) { return style === "aggressive" ? "strike" : style === "defensive" ? "defend" : "seize"; }
+function pickScheme(style) { return style === "aggressive" ? "base" : style === "defensive" ? "turtle" : "hop"; }
 function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}; }
 function rng(seed) { var r = (Math.abs(seed | 0) % 2147483646) + 1; return function () { r = (r * 16807) % 2147483647; return r / 2147483647; }; }
 
@@ -229,6 +230,6 @@ function orders(game, side, opts) {
   return okAll(o);
 }
 
-root.SFBot = {orders: orders, pickCoa: pickCoa, STYLES: ["balanced", "aggressive", "defensive"]};
+root.SFBot = {orders: orders, pickCoa: pickCoa, pickScheme: pickScheme, STYLES: ["balanced", "aggressive", "defensive"]};
 if (typeof module !== "undefined" && module.exports) module.exports = root.SFBot;
 })(typeof window !== "undefined" ? window : globalThis);

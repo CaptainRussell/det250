@@ -75,69 +75,93 @@ var FOCUS = [
   {k: "protect", name: "Force protection", text: "Enemy strikes and missiles against your units, bases and buildings are at -1."}
 ];
 var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
-/* The staff's course of action (Captain Russell, 13 Dec 2026: no OPORD; three COAs briefed to the JFACC, who picks one
-   after talking it over with the team). Since 13 Dec 2026 (Captain Russell) a COA gives no stat boost: it gives one
-   extra airframe or system that fits its intent, at the side's Main Base (grant), and once picked it is locked in,
-   because the unit already exists. The White Cell laptop sets it when turn 1 starts (setCoa); test mode sets it at
-   the pick. The enemy never sees which one you picked. */
+/* The staff's course of action. Since 18 Dec 2026 (Captain Russell: COA development reworked) each side has six COAs,
+   and the COA itself is the main choice: it brings one extra unit and one building, both at the side's Main Base on
+   day 1 (grant, bld), and nothing else (no stat edge). The A5/A9 proposes up to three, each with a scheme of
+   maneuver (SCHEMES), and the JFACC locks one in: once picked it can't change, because the unit and the building
+   already exist. The White Cell laptop sets it when turn 1 starts (setCoa); test mode sets it at the pick. The
+   enemy never sees which one you picked. */
 var COAS = {
   usa: [
-    {k: "air", name: "Air Dominance First", art: "f22", grant: ["f22"],
-      tactic: "Win the air first. An extra F-22, your best dogfighter and the hardest jet to see, gives you a second Raptor to hunt Chinese fighters and keep the sky over the islands clear.",
-      effect: "One extra F-22 Raptor.", risk: "The F-22 only flies 5 cells from a base before it needs a tanker, and it can't take an island by itself."},
-    {k: "seize", name: "Island Hop", art: "c17", grant: ["c17"],
-      tactic: "Grab the islands early. An extra C-17 means two garrisons can land on the same day, and every island you hold earns supply and gives your jets a place to land.",
-      effect: "One extra C-17 Globemaster III.", risk: "The C-17 has no weapons. If the sky isn't clear, it needs fighters with it or it can be shot down on the way in."},
-    {k: "strike", name: "Long-Range Strike", art: "b2", grant: ["b2"],
-      tactic: "Hit hard from far away. An extra B-2 brings two more stealthy cruise missile salvos and a heavy strike, so you can take out SAM sites, missile batteries and garrisons from out of reach.",
-      effect: "One extra B-2 Spirit.", risk: "The B-2 costs the most to lose, can't fight other aircraft, and has to land on a base to reload its missiles."}
+    {k: "air", name: "Air Dominance", art: "f22", grant: ["f22"], bld: "sqops",
+      tactic: "Win the air first. A second F-22, your best dogfighter, plus Squadron Operations from day 1 so the A3 can buy more fighters at once.",
+      effect: "One extra F-22 Raptor and Squadron Operations.", risk: "Fighters can't take islands. Without airlift the islands wait."},
+    {k: "seize", name: "Island Hop", art: "c17", grant: ["c17"], bld: "amh",
+      tactic: "Grab the islands early. A second C-17 lands two garrisons a day, and the Air Mobility Hangar lets the DIRMOBFOR buy tankers and airlift on day 1.",
+      effect: "One extra C-17 Globemaster III and the Air Mobility Hangar.", risk: "The C-17 has no weapons. If the sky isn't clear, it gets shot down on the way in."},
+    {k: "strike", name: "Long-Range Strike", art: "b2", grant: ["b2"], bld: "wsa",
+      tactic: "Hit hard from far away. A B-2 with two stealthy cruise missile salvos, and the Weapons Storage Area to buy more bombers and salvos.",
+      effect: "One extra B-2 Spirit and the Weapons Storage Area.", risk: "The B-2 costs the most to lose and can't fight other aircraft."},
+    {k: "isr", name: "Eyes Forward", art: "e3", grant: ["e3"], bld: "isr",
+      tactic: "See them first. An E-3G spots fighters, even stealthy ones, from far off, and the ISR Operations Center lets the A2 add drones on day 1.",
+      effect: "One extra E-3G Sentry and the ISR Operations Center.", risk: "The E-3G can't shoot back. Lose it and you are blind again."},
+    {k: "defend", name: "Fortress Bases", art: "patriot", grant: ["patriot"], bld: "ces",
+      tactic: "Make your bases too costly to hit. An extra Patriot battery, and the Civil Engineer Squadron to build shelters, radar and more SAMs.",
+      effect: "One extra Patriot battery and the Civil Engineer Squadron.", risk: "SAMs don't take islands. Defend too long and the enemy holds them."},
+    {k: "sustain", name: "Sustain the Fight", art: "kc46", grant: ["kc46"], bld: "depot",
+      tactic: "Outlast them. A KC-46 stretches every fighter's fuel range, and a supply depot adds 2 supply every day of the match.",
+      effect: "One extra KC-46A Pegasus and a supply depot.", risk: "Slow to pay off. The enemy may move first while you build up."}
   ],
   china: [
-    {k: "air", name: "Fighter Sweep", art: "j20", grant: ["j20"],
-      tactic: "Win the air first. An extra J-20, with the longest air-to-air missiles and the fastest move, gives you a second jet to hunt US fighters and the E-3G from 2 cells away.",
-      effect: "One extra J-20 Mighty Dragon.", risk: "The J-20 can't take an island by itself, and up close the F-22 still beats it."},
-    {k: "seize", name: "Island Fortress", art: "y20", grant: ["y20"],
-      tactic: "Grab the islands early. An extra Y-20 means two garrisons can land on the same day, and every island you hold earns supply and gives your jets a place to land.",
-      effect: "One extra Y-20 Kunpeng.", risk: "The Y-20 has no weapons. If the sky isn't clear, it needs fighters with it or it can be shot down on the way in."},
-    {k: "strike", name: "Missile Barrage", art: "df26", grant: ["df26"],
-      tactic: "Hit hard from far away. An extra DF-26 battery fires a heavy ballistic missile 8 cells every other day, so you can hit garrisons and SAM sites from home without risking a pilot.",
-      effect: "One extra DF-26 battery.", risk: "The DF-26 can't move, fires only every other day, and US Patriots are built to stop missiles."}
+    {k: "air", name: "Fighter Sweep", art: "j20", grant: ["j20"], bld: "sqops",
+      tactic: "Win the air first. A second J-20, with the longest air-to-air missiles, plus Squadron Operations from day 1 so the A3 can buy more fighters at once.",
+      effect: "One extra J-20 Mighty Dragon and Squadron Operations.", risk: "Fighters can't take islands, and up close the F-22 still wins."},
+    {k: "seize", name: "Island Grab", art: "y20", grant: ["y20"], bld: "amh",
+      tactic: "Grab the islands early. A second Y-20 lands two garrisons a day, and the Air Mobility Hangar lets the DIRMOBFOR buy tankers and airlift on day 1.",
+      effect: "One extra Y-20 Kunpeng and the Air Mobility Hangar.", risk: "The Y-20 has no weapons. If the sky isn't clear, it gets shot down on the way in."},
+    {k: "strike", name: "Missile Barrage", art: "df26", grant: ["df26"], bld: "wsa",
+      tactic: "Hit hard from far away. A DF-26 battery fires 8 cells every other day, and the Weapons Storage Area lets the A3 buy bombers and salvos.",
+      effect: "One extra DF-26 battery and the Weapons Storage Area.", risk: "The DF-26 can't move, and US Patriots are built to stop missiles."},
+    {k: "isr", name: "Eyes Forward", art: "kj500", grant: ["kj500"], bld: "isr",
+      tactic: "See them first. A KJ-500 spots fighters, even stealthy ones, from far off, and the ISR Operations Center lets the A2 add drones on day 1.",
+      effect: "One extra KJ-500 and the ISR Operations Center.", risk: "The KJ-500 can't shoot back. Lose it and you are blind again."},
+    {k: "defend", name: "Home Fortress", art: "hq9", grant: ["hq9"], bld: "ces",
+      tactic: "Make your bases too costly to hit. An extra HQ-9 battery, and the Civil Engineer Squadron to build shelters, radar, underground hangars and more SAMs.",
+      effect: "One extra HQ-9 battery and the Civil Engineer Squadron.", risk: "SAMs don't take islands. Defend too long and the enemy holds them."},
+    {k: "sustain", name: "Sustain the Fight", art: "yy20", grant: ["yy20"], bld: "depot",
+      tactic: "Outlast them. A YY-20A stretches every fighter's fuel range, and a supply depot adds 2 supply every day of the match.",
+      effect: "One extra YY-20A and a supply depot.", risk: "Slow to pay off. The enemy may move first while you build up."}
   ]
 };
-/* The line of effort a COA follows (Captain Russell, 18 Dec 2026: the COA redesign). It gives a small edge for the
-   whole match, whatever the units really do, plus the COA's extra unit on day 1. One planned branch may swap the edge
-   once during play (switchBranch); the extra unit stays. Tune the numbers in the cadet playtest. */
-var EDGE = {
-  air: {name: "Air", text: "+1 to your air-to-air shots, all match."},
-  seize: {name: "Seize the islands", text: "Island garrisons cost 1 less supply, all match."},
-  strike: {name: "Strike", text: "+1 to your aircraft strikes, all match."}
+/* The schemes of maneuver a COA follows (Captain Russell, 18 Dec 2026: pre-filled schemes with a few options; the
+   options and what each scheme means for the plan are in plan.js). The scheme never changes the dice: it is the plan
+   the staff briefs, the main effort the A5/A9 recommends each day, and the computer staff's game plan. The JFACC may
+   switch to the planned branch's scheme once during play (switchBranch). */
+var SCHEMES = {
+  hop: {name: "Island hop", text: "Take the islands one at a time, in order."},
+  sweep: {name: "Sweep, then seize", text: "Win the air first, then land garrisons."},
+  base: {name: "Strike their base", text: "Hit their garrisons now and their bases once the ROE allows."},
+  turtle: {name: "Turtle defense", text: "Hold close to home and let them come to you."},
+  feint: {name: "Feint and land", text: "Show force at one island, land on another."}
 };
-function edgeOf(st, side) { return st && st.edge ? st.edge[side] || null : st && st.coa ? st.coa[side] || null : null; }
-/* The JFACC takes the planned branch: the edge changes to the backup's line of effort, once a match. */
+function schemeOf(st, side) { return st && st.scheme ? st.scheme[side] || null : null; }
+/* The JFACC takes the planned branch: the scheme changes to the branch's, once a match. */
 function switchBranch(st, side, k) {
-  if (!EDGE[k]) return false;
-  if (!st.edge) st.edge = {usa: edgeOf(st, "usa"), china: edgeOf(st, "china")};
+  if (!SCHEMES[k]) return false;
+  if (!st.scheme) st.scheme = {usa: null, china: null};
   if (!st.branched) st.branched = {usa: false, china: false};
-  if (st.branched[side] || st.edge[side] === k || !st.edge[side]) return false;
-  st.edge[side] = k; st.branched[side] = true; return true;
+  if (st.branched[side] || !st.coa || !st.coa[side] || st.scheme[side] === k) return false;
+  st.scheme[side] = k; st.branched[side] = true; return true;
 }
 function coaOf(st, side) { var k = st && st.coa && st.coa[side]; return k ? (COAS[side] || []).filter(function (c) { return c.k === k; })[0] || null : null; }
 function mainBase(st, side) { var id = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind === "main"; })[0]; return id ? st.bases[id] : null; }
-/* Picks the side's COA and puts its extra unit at the Main Base. Locked: once a side has a COA it can't change. */
-function setCoa(st, side, k) {
+/* Picks the side's COA (and its scheme of maneuver) and puts its extra unit and building at the Main Base.
+   Locked: once a side has a COA it can't change. */
+function setCoa(st, side, k, sch) {
   var c = (COAS[side] || []).filter(function (q) { return q.k === k; })[0];
   if (!c) return false;
   if (!st.coa) st.coa = {usa: null, china: null};
   if (st.coa[side]) return st.coa[side] === k;
   st.coa[side] = k;
-  if (!st.edge) st.edge = {usa: null, china: null};
-  st.edge[side] = k;
+  if (!st.scheme) st.scheme = {usa: null, china: null};
+  st.scheme[side] = SCHEMES[sch] ? sch : "hop";
   var at = mainBase(st, side);
   (c.grant || []).forEach(function (t) { addUnit(st, side, t, at); });
+  if (c.bld && BLD[c.bld] && at) st.buildings.push({id: "b" + (st.nextId++), side: side, kind: c.bld, place: at.id, x: at.x, y: at.y, alive: true, built: 0});
   remember(st, side, visibility(st, side, null));
   return true;
 }
-function garrisonCost(st, side) { return Math.max(1, UNITS.garrison.cost - (edgeOf(st, side) === "seize" ? 1 : 0)); }
+function garrisonCost(st, side) { return UNITS.garrison.cost; }
 
 var FOCUS_NOW = null; /* set only while a day resolves its sensors */
 /* China's units cost 1 less (2 at least). Upgrades cost research points, not supply (Captain Russell, 14 Dec 2026:
@@ -227,7 +251,7 @@ function newGame(opts) {
   var st = {
     v: 1, scenario: SC.id, turn: 1, turns: SC.turns, over: false, winner: null,
     seed: opts.seed != null ? String(opts.seed) : String(Date.now()),
-    supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), vp: {usa: 0, china: 0}, coa: {usa: null, china: null}, edge: {usa: null, china: null}, branched: {usa: false, china: false}, moe: {usa: [], china: []},
+    supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), vp: {usa: 0, china: 0}, coa: {usa: null, china: null}, scheme: {usa: null, china: null}, branched: {usa: false, china: false}, moe: {usa: [], china: []},
     roe: {homeStrikes: false}, shipping: [],
     bases: {}, islands: {}, units: [], known: {usa: {}, china: {}}, satNow: {}, satBlind: {},
     upgrades: {usa: {done: {}, doing: []}, china: {done: {}, doing: []}},
@@ -480,9 +504,6 @@ function odds(st, a, t, kind, ctx) {
     if (t && t.parked) { var b = baseAt(st, t.x, t.y); if (b && b.posture === "dispersed") add("Dispersed base", -1); }
   }
   if (ctx.wing && (kind === "aa" || kind === "strike")) add("CCA wingman", 1);
-  var eg = a && a.side ? edgeOf(st, a.side) : null;
-  if (eg === "air" && kind === "aa") add("Line of effort: air", 1);
-  if (eg === "strike" && kind === "strike") add("Line of effort: strike", 1);
   if (ctx.mainEffort === "air" && (kind === "aa" || kind === "sam" || kind === "intercept")) add("Main effort: air superiority", 1);
   if (ctx.mainEffort === "strike" && (kind === "strike" || kind === "salvo")) add("Main effort: strike", 1);
   if (ctx.theirFocus === "protect" && (kind === "strike" || kind === "salvo")) add("Their force protection", -1);
@@ -615,12 +636,12 @@ function incomeFor(st, side) {
 function validate(st, side, orders) {
   orders = orders || {};
   var out = {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: [], branch: null}, errors = [];
-  /* the planned branch (JFACC): switch the COA's edge to the backup's line of effort, once a match */
+  /* the planned branch (JFACC): switch to the branch's scheme of maneuver, once a match */
   if (orders.branch) {
-    if (!EDGE[orders.branch]) errors.push("Branch: pick a line of effort.");
+    if (!SCHEMES[orders.branch]) errors.push("Branch: pick a scheme of maneuver.");
     else if (st.branched && st.branched[side]) errors.push("Branch: already taken this match.");
-    else if (!edgeOf(st, side)) errors.push("Branch: no COA locked in.");
-    else if (edgeOf(st, side) !== orders.branch) out.branch = orders.branch;
+    else if (!st.coa || !st.coa[side]) errors.push("Branch: no COA locked in.");
+    else if (schemeOf(st, side) !== orders.branch) out.branch = orders.branch;
   }
   /* every use of supply needs the JFACC's approval (Captain Russell, 13 Dec 2026): buys by their id, the rest by spendKey */
   var okd = orders.approve || {}, needOk = function (key, cost, label) {
@@ -795,7 +816,7 @@ function resolve(prev, rawOrders) {
   SIDES.forEach(function (s) { var v = validate(prev, s, (rawOrders || {})[s]); O[s] = v.orders; errors[s] = v.errors; });
   function log(e) { e.turn = st.turn; ev.push(e); }
   if (!st.moe) st.moe = {usa: [], china: []};
-  SIDES.forEach(function (s) { if (O[s].branch && switchBranch(st, s, O[s].branch)) log({k: "info", side: s, text: SIDE_NAME[s] + " JFACC takes the planned branch: the line of effort is now " + EDGE[O[s].branch].name + "."}); });
+  SIDES.forEach(function (s) { if (O[s].branch && switchBranch(st, s, O[s].branch)) log({k: "info", side: s, text: SIDE_NAME[s] + " JFACC takes the planned branch: the scheme of maneuver is now " + SCHEMES[O[s].branch].name + "."}); });
   function roll(pct) { var r = Math.floor(rnd() * 100) + 1; return {roll: r, hit: r <= pct}; }
   var dmg = {};   /* damage taken this step, applied together */
   function kill(u, by, how) {
@@ -1318,7 +1339,7 @@ function view(st, side) {
     turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, side: side,
     supply: st.supply[side], research: researchOf(st, side), researchInc: SC.research || 0, vp: clone(st.vp), roe: clone(st.roe), shipping: clone(st.shipping),
     satTurn: satTurn(st, side), sat: took ? clone(took) : null, income: incomeFor(st, side), coa: st.coa ? st.coa[side] || null : null,
-    edge: edgeOf(st, side), branched: !!(st.branched && st.branched[side]), moe: clone((st.moe || {})[side] || []),
+    scheme: schemeOf(st, side), branched: !!(st.branched && st.branched[side]), moe: clone((st.moe || {})[side] || []),
     upgrades: clone(st.upgrades[side]),
     units: living(st, side).map(clone),
     enemies: living(st, them).filter(function (u) { return vis.units[u.id]; })
@@ -1393,7 +1414,7 @@ function stateFromView(v) {
     supply: {usa: v.side === "usa" ? v.supply : 0, china: v.side === "china" ? v.supply : 0},
     research: {usa: v.side === "usa" ? v.research || 0 : 0, china: v.side === "china" ? v.research || 0 : 0}, vp: v.vp, known: {usa: {}, china: {}},
     satNow: (function () { var n = {}; if (v.sat) n[v.side] = clone(v.sat); return n; })(), satBlind: (function () { var n = {}; if (v.satTurn === false) n[v.side] = v.turn; return n; })(), coa: (function () { var c = {usa: null, china: null}; c[v.side] = v.coa || null; return c; })(),
-    edge: (function () { var c = {usa: null, china: null}; c[v.side] = v.edge || null; return c; })(),
+    scheme: (function () { var c = {usa: null, china: null}; c[v.side] = v.scheme || null; return c; })(),
     branched: (function () { var c = {usa: false, china: false}; c[v.side] = !!v.branched; return c; })()};
 }
 
@@ -1404,7 +1425,7 @@ var Engine = {
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, sectorOf: sectorOf, sectors: sectors, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
-  FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost, EDGE: EDGE, edgeOf: edgeOf, switchBranch: switchBranch, moeOf: moeOf,
+  FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost, SCHEMES: SCHEMES, schemeOf: schemeOf, switchBranch: switchBranch, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
   unitCost: unitCost, upgCost: upgCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, fieldAt: fieldAt, islandOwner: islandOwner, isCoast: isCoast,
