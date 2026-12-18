@@ -124,16 +124,18 @@
     num.textContent = at + 1 + " of " + SL.length;
     prev.disabled = at === 0; next.disabled = at === SL.length - 1;
     history.replaceState(null, "", "#" + (at + 1));
+    HOOK.forEach(function (f) { f(); });
   }
   prev.onclick = function () { show(at - 1); };
   next.onclick = function () { show(at + 1); };
   dots.onclick = function (e) { var b = e.target.closest("button"); if (b) show([].indexOf.call(dots.children, b)); };
-  stage.onclick = function () { show(at + 1); };
+  stage.onclick = function () { if (!document.documentElement.classList.contains("editing")) show(at + 1); };
   function full() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
   fs.onclick = full;
   document.addEventListener("fullscreenchange", function () { fs.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; setTimeout(fit, 50); });
   document.addEventListener("keydown", function (e) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest && e.target.closest("textarea, input, #sfedit")) return;
     var k = e.key;
     if (k === "ArrowRight" || k === "PageDown" || k === " ") { e.preventDefault(); show(at + 1); }
     else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); show(at - 1); }
@@ -141,6 +143,10 @@
     else if (k === "End") show(SL.length - 1);
     else if (k === "f" || k === "F") full();
   });
+  /* for edit.js: each slide's id (edits are kept per slide id, so a slide keeps its edits if slides move) */
+  var SID = ["title", "objective", "roles"].concat(ROLES.map(function (r) { return "role-" + r.id; }));
+  var HOOK = [];
+  window.SFBrief = { stage: stage, id: function () { return SID[at]; }, num: function () { return at + 1; }, onShow: function (f) { HOOK.push(f); } };
   window.addEventListener("resize", fit);
   fit(); show(at);
 })();
