@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<!-- Defensive cyber (Captain Russell, 18 Dec 2026): the game's purple Cyber Protection shield over your own jet, an incoming attack breaking on it -->
+<defs>
+<radialGradient id="g" cx="50%" cy="45%" r="65%"><stop offset="0" stop-color="#241a46"/><stop offset="1" stop-color="#0d0f16"/></radialGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="400" height="400" fill="url(#g)"/>
+<g fill="none" stroke="#a78bfa" stroke-width="3" opacity=".35" stroke-linecap="round">
+<path d="M0 70h60l20 20h40M400 90h-70l-20-20h-30M0 330h50l25-25h30M400 320h-60l-20 20h-40"/>
+<circle cx="120" cy="90" r="5"/><circle cx="280" cy="70" r="5"/><circle cx="105" cy="305" r="5"/><circle cx="300" cy="340" r="5"/>
+</g>
+<path d="M200 46 318 88v90c0 72-50 124-118 152C132 302 82 250 82 178V88z" fill="#a78bfa" fill-opacity=".22" stroke="#a78bfa" stroke-width="9" filter="url(#glow)"/>
+<path d="M200 46 318 88v90c0 72-50 124-118 152C132 302 82 250 82 178V88z" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>
+<g transform="translate(200 196) scale(2.6)" fill="#60a5fa" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">
+<path d="M0-34 7-12 34 4v7L7 2 5 20l10 8v5L0 29l-15 4v-5l10-8-2-18-27 9V4L-7-12z"/>
+</g>
+<g stroke="#ef4444" stroke-width="5" stroke-linecap="round" fill="none">
+<path d="M378 168h-36M376 196h-26M378 224h-36" opacity=".9"/>
+</g>
+<g stroke="#fbbf24" stroke-width="4" stroke-linecap="round"><path d="M330 172l-14-12M332 196h-18M330 220l-14 12"/></g>
+</svg>
