@@ -60,9 +60,9 @@
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const WAYS = [
   {tone:"#3b82f6", icon:"art/way-join.svg", who:"Player", name:"Join Game", blurb:"Take your seat on your side's staff with the room code from the White Cell.", href:"play/", go:"Join with a room code",
-   subs:[["practice/?tour=1", "Guided turn", "Learn the game in one turn"], ["practice/", "Practice a seat", "Against the computer"], ["packet/", "Team packet", "Print your side's packet"]]},
+   subs:[["brief/", "Intro brief", "TO 4.3 and why we wargame"], ["practice/?tour=1", "Guided turn", "Learn the game in one turn"], ["practice/", "Practice a seat", "Against the computer"], ["packet/", "Team packet", "Print your side's packet"]]},
   {tone:"#f1be48", icon:"art/way-host.svg", who:"White Cell", name:"Host Game", blurb:"Open a room on the White Cell laptop, run planning and the turns, and show the results.", href:"host/", go:"Open a room",
-   subs:[["packet/?side=usa", "USA packet", "Print 24 hours ahead"], ["packet/?side=china", "China packet", "Print 24 hours ahead"]]},
+   subs:[["brief/", "Intro brief", "Project it before planning"], ["packet/?side=usa", "USA packet", "Print 24 hours ahead"], ["packet/?side=china", "China packet", "Print 24 hours ahead"]]},
   {tone:"#f97316", icon:"art/way-test.svg", who:"Admin", name:"Test Game", blurb:"Both sides on one screen, to try rules and check the balance.", href:"test/", go:"Open test mode",
    subs:[["host/", "Solo test with test players", "In the console's Seats card"], ["COMBAT.md", "Combat rules", "How every roll works"], ["BALANCE.md", "Balance report", "Computer-run matches"]]}
 ];

@@ -1,0 +1,87 @@
+/* Storm Front intro brief (Captain Russell, 18 Dec 2026): TO 4.3 word for word and the why, as slides.
+   A 1600 x 900 stage scaled to the window, Storm HQ dark palette, USA blue and China orange, gold for key words. */
+html,body{height:100%}
+body{margin:0;background:#0d0f14;overflow:hidden}
+.deck{position:fixed;inset:var(--d250-bar-h,42px) 0 0 0;display:flex;align-items:center;justify-content:center}
+.stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0;
+  background:radial-gradient(1200px 700px at 80% -10%,rgba(59,130,246,.14),transparent 60%),radial-gradient(900px 600px at -10% 110%,rgba(249,115,22,.12),transparent 60%),#14161d;
+  border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.5);overflow:hidden;color:#ececee;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:fullscreen .stage{border-radius:0}
+.slide{position:absolute;inset:0;padding:64px 84px 96px;display:flex;flex-direction:column}
+.kick{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#f1be48}
+.kick .pg{margin-left:auto;color:#8b8d96;letter-spacing:.06em;font-size:17px}
+.kick img{width:34px;height:34px;border-radius:8px}
+h2.t{margin:10px 0 0;font-size:60px;line-height:1.05;letter-spacing:-.01em}
+h2.t small{display:block;font-size:24px;color:#b2b3b8;font-weight:600;letter-spacing:0;margin-top:10px}
+
+/* the regulation's own words */
+.quote{position:relative;margin-top:30px;padding:26px 34px 26px 40px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid #34343c;border-left:6px solid #f1be48;font-size:30px;line-height:1.42;color:#e6e6ea}
+.quote mark{background:none;color:#f1be48;font-weight:800}
+.quote .src{display:block;margin-top:14px;font-size:16px;color:#8b8d96;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.quote.sm{font-size:27px}
+
+/* icon tiles */
+.row{display:grid;gap:22px;margin-top:auto}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding:30px 14px 26px;border-radius:18px;background:#1f2129;border:1px solid #34343c;text-align:center}
+.tile .ic{width:120px;height:120px;display:grid;place-items:center;border-radius:20px;background:rgba(241,190,72,.12);color:#f1be48}
+.tile .ic svg{width:72px;height:72px}
+.tile .ic img{width:120px;height:120px;object-fit:cover;border-radius:20px}
+.tile b{font-size:28px;line-height:1.15}
+.tile span{font-size:19px;color:#b2b3b8;line-height:1.3}
+.tile.usa .ic{background:rgba(59,130,246,.16);color:#60a5fa}
+.tile.china .ic{background:rgba(249,115,22,.16);color:#fb923c}
+.tile.go .ic{background:rgba(34,197,94,.14);color:#4ade80}
+.arrow{align-self:center;color:#5b5e69}
+.arrow svg{width:40px;height:40px}
+
+/* title */
+.title{align-items:center;justify-content:center;text-align:center;gap:18px}
+.title .art{width:220px;height:220px;border-radius:44px;box-shadow:0 20px 60px rgba(30,58,138,.55)}
+.title h1{margin:8px 0 0;font-size:104px;letter-spacing:-.02em}
+.title .sub{font-size:30px;color:#b2b3b8}
+.title .vs{display:flex;align-items:center;gap:26px;margin-top:18px;font-size:26px;font-weight:800}
+.title .vs img{height:54px;border-radius:5px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.title .vs .u{color:#60a5fa}.title .vs .c{color:#fb923c}
+.title .vs i{font-style:normal;color:#8b8d96}
+
+/* why slides */
+.why{justify-content:flex-start}
+.big{margin-top:34px;font-size:84px;line-height:1.02;font-weight:900;letter-spacing:-.02em}
+.big em{font-style:normal;color:#f1be48}
+.lede{margin-top:22px;font-size:30px;color:#b2b3b8;max-width:1250px;line-height:1.35}
+.flow{display:flex;align-items:stretch;gap:14px;margin-top:auto}
+.flow .tile{flex:1}
+.cycle{position:relative;width:520px;height:520px;margin:-10px auto 0}
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.chip{display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;background:#1f2129;border:1px solid #34343c;font-size:21px;font-weight:700}
+.chip img{width:34px;height:34px;border-radius:8px}
+.split{display:grid;grid-template-columns:1.25fr 1fr;gap:44px;align-items:center;flex:1;margin-top:16px}
+.seats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.seat{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 8px;border-radius:16px;background:#1f2129;border:1px solid #34343c;text-align:center}
+.seat img{width:160px;height:90px;object-fit:contain}
+.seat b{font-size:26px}.seat span{font-size:18px;color:#b2b3b8}
+
+/* build in */
+.in{opacity:0;transform:translateY(16px);animation:sbIn .55s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i,0) * 110ms + 80ms)}
+@keyframes sbIn{to{opacity:1;transform:none}}
+.draw path,.draw circle,.draw rect,.draw line,.draw polyline{stroke-dasharray:400;stroke-dashoffset:400;animation:sbDraw 1.2s ease forwards;animation-delay:calc(var(--i,0) * 110ms + 200ms)}
+@keyframes sbDraw{to{stroke-dashoffset:0}}
+.spin{animation:sbSpin 24s linear infinite;transform-origin:50% 50%}
+@keyframes sbSpin{to{transform:rotate(360deg)}}
+
+/* controls */
+.ctl{position:fixed;right:16px;bottom:14px;display:flex;align-items:center;gap:8px;z-index:5}
+.ctl .num{color:#8b8d96;font-size:13px;font-weight:700;margin-right:4px}
+.dots{display:flex;gap:6px;margin-right:6px}
+.dots button{width:10px;height:10px;padding:0;border-radius:50%;border:0;background:#3a3c46;cursor:pointer}
+.dots button.on{background:var(--d250-pick,#f1be48)}
+.nb{padding:8px 16px;border-radius:999px;border:1px solid #34343c;background:#1f2129;color:#ececee;font-weight:800;font-size:13px;cursor:pointer}
+.nb.go{background:var(--d250-go,#16a34a);border-color:transparent;color:var(--d250-on-go,#fff)}
+.nb:hover,.nb:focus-visible{filter:brightness(1.15)}
+.nb:disabled{opacity:.4;cursor:default}
+:fullscreen .ctl{opacity:.15;transition:opacity .2s}:fullscreen .ctl:hover{opacity:1}
+@media (prefers-reduced-motion:reduce){.in{opacity:1;transform:none;animation:none}.draw *{stroke-dasharray:none;animation:none}.spin{animation:none}}
+@media print{.ctl,.d250-bar{display:none}}
+:fullscreen .d250-bar{display:none}
+:fullscreen .deck{inset:0}
+.why .tile .ic{width:150px;height:150px}.why .tile .ic svg{width:92px;height:92px}.why .tile .ic img{width:150px;height:150px}.why .tile b{font-size:34px}
