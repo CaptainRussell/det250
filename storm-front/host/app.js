@@ -27,7 +27,7 @@ function fresh(secs) {
 /* Week 4: the plans and the snapshots the debrief replays (one after each day, the first at the start). */
 function upgrade(s) {
   if (!s.plans) s.plans = {usa: SFPlan.blank(), china: SFPlan.blank()};
-  E.SIDES.forEach(function (sd) { SFPlan.fix(s.plans[sd]).wgRun = null; });   /* a war-game cut off by a reload starts over */
+  E.SIDES.forEach(function (sd) { SFPlan.fix(s.plans[sd]); });
   if (!s.planSecs) s.planSecs = 1500;
   if (!s.snaps) s.snaps = [SFPlan.snap(s.game)];
   return s;
@@ -97,8 +97,6 @@ function onMsg(cid, m) {
   if (m.t === "plan") {
     if (!c || !mine.length) return;
     if (!SFPlan.applyPatch(H.plans[sd], mine.map(function (k) { return k.split(":")[1]; }), H.phase, m.path, m.value, sd)) return err(cid, "That part of the plan isn't yours to change right now.");
-    /* the A5/A9 asked for a war-game: the White Cell laptop plays it, so every number is the game's own */
-    if (m.path === "wgReq") wargame(sd, m.value);
     tpPick();
     return pushAll();
   }
@@ -177,32 +175,25 @@ function fillTestPlayers(on) {
   if (H.phase === "orders") { botDraft(); botCommit(); }
   pushAll();
 }
-/* Runs a war-game here and sends the progress to the staff a few times a second. */
-function wargame(sd, n, then) {
-  var last = 0;
-  return SFPlan.wargame(H.plans[sd], sd, n, function (done) {
-    if (done || now() - last > 400) { last = now(); pushAll(); }
-    if (done && then) then();
-  });
-}
-/* Test players in planning (COA redesign, 18 Dec 2026): a test player A5/A9 builds the three template COAs and
-   war-games them; a test player JFACC locks in the A5/A9's recommendation (or, with a test player A5/A9, the COA of
-   its style), with the next COA as a backup if it loses an island. */
+/* Test players in planning (COA rework, 18 Dec 2026): a test player A5/A9 proposes three of the six COAs, each
+   with its usual scheme of maneuver, and recommends the one of its style; a test player JFACC locks in the
+   recommendation, with the style's backup scheme if it loses an island. */
 function tpPick() {
   if (H.phase !== "lobby" && H.phase !== "plan") return;
   E.SIDES.forEach(function (s) {
     var p = H.plans[s] = SFPlan.fix(H.plans[s]), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
     if (p.pick.coa != null) return;
     if (isTP(s + ":A5") && !p.coas.some(Boolean)) {
-      ["air", "seize", "strike"].forEach(function (k, i) { p.coas[i] = SFPlan.template(s, k); });
-      p.pick.rec = ["air", "seize", "strike"].indexOf(SFBot.pickCoa(sty));
-      (function run(i) { if (i < 3 && p.pick.coa == null) wargame(s, i, function () { run(i + 1); }); })(0);
+      var ks = [SFBot.pickCoa(sty)].concat(["air", "seize", "strike", "defend"].filter(function (k) { return k !== SFBot.pickCoa(sty); })).slice(0, 3);
+      ks.forEach(function (k, i) { p.coas[i] = SFPlan.newCoa(s, k); });
+      p.coas[0].sch = SFBot.pickScheme(sty); p.coas[0].opt = SFPlan.SCH[p.coas[0].sch].opt[1][0][0];
+      p.pick.rec = 0;
     }
     if (isTP(s + ":JFACC")) {
       var idx = p.pick.rec != null ? p.pick.rec : null;
       if (idx == null || !p.coas[idx]) return;
-      var bk = [0, 1, 2].filter(function (i) { return i !== idx && p.coas[i]; })[0];
-      p.pick.backup = bk == null ? null : bk; p.pick.trigger = bk == null ? null : "islandLost"; p.pick.coa = idx;
+      var bk = p.coas[idx].sch === "hop" ? "sweep" : "hop";
+      p.pick.backup = bk; p.pick.trigger = "islandLost"; p.pick.coa = idx;
     }
   });
 }
@@ -220,16 +211,16 @@ function botDraft() {
   if (!window.SFBot) return;
   E.SIDES.forEach(function (s) {
     var bots = SEAT_IDS.filter(function (id) { return isTP(s + ":" + id); }); if (!bots.length) return;
-    var P = SFPlan.fix(H.plans[s]), B = SFBot.orders(H.game, s, {seed: H.game.turn * 131 + (s === "usa" ? 1 : 2), style: (H.tpStyle && H.tpStyle[s]) || "balanced", plan: SFPlan.pickedCoa(P)}), D = H.drafts[s];
+    var P = SFPlan.fix(H.plans[s]), B = SFBot.orders(H.game, s, {seed: H.game.turn * 131 + (s === "usa" ? 1 : 2), style: (H.tpStyle && H.tpStyle[s]) || "balanced", plan: SFPlan.planNow(P, s, E.view(H.game, s))}), D = H.drafts[s];
     H.game.units.forEach(function (u) {
       if (!u.alive || u.side !== s || !bots.some(function (id) { return E.seatOrders(id, u); })) return;
       if (B.units[u.id]) D.units[u.id] = B.units[u.id]; else delete D.units[u.id];
     });
     bots.forEach(function (id) { E.seatTeam(id).forEach(function (f) { if (f !== "approve") D[f] = B[f] == null ? (f in EMPTY ? JSON.parse(JSON.stringify(EMPTY[f])) : null) : JSON.parse(JSON.stringify(B[f])); }); H.ready[s + ":" + id] = true; });
     /* a test player JFACC takes the planned branch when its trigger happens; a test player A5/A9 calls the plan's main effort */
-    var pv = E.view(H.game, s), bc = P.pick.backup != null ? P.coas[P.pick.backup] : null;
-    if (isTP(s + ":JFACC") && bc && P.pick.trigger && !pv.branched && SFPlan.trigFired(P.pick.trigger, pv.moe)) D.branch = bc.loe;
-    var pc = SFPlan.pickedCoa(P);
+    var pv = E.view(H.game, s), bc = P.pick.backup;
+    if (isTP(s + ":JFACC") && bc && P.pick.trigger && !pv.branched && SFPlan.trigFired(P.pick.trigger, pv.moe)) D.branch = bc;
+    var pc = SFPlan.planNow(P, s, pv);
     if (isTP(s + ":A5") && pc && !P.calls[H.game.turn]) P.calls[H.game.turn] = pc.me[SFPlan.phaseOf(H.game.turn)] || null;
     satNow(s);
   });
@@ -253,9 +244,9 @@ function startTurn() {
   if (H.game.over) return;
   /* Turn 1 locks the plans and hands each JFACC's COA to the engine (a test player JFACC picks one by its style). */
   if (H.game.turn === 1) E.SIDES.forEach(function (s) {
-    var k = SFPlan.activeCoa(SFPlan.fix(H.plans[s]));
-    if (k == null && isTP(s + ":JFACC")) k = SFBot.pickCoa((H.tpStyle && H.tpStyle[s]) || "balanced");
-    E.setCoa(H.game, s, k);
+    var P = SFPlan.fix(H.plans[s]), k = SFPlan.activeCoa(P), sch = SFPlan.activeScheme(P), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
+    if (k == null && isTP(s + ":JFACC")) { k = SFBot.pickCoa(sty); sch = SFBot.pickScheme(sty); }
+    E.setCoa(H.game, s, k, sch);
   });
   H.phase = "orders"; H.left = null; H.deadline = now() + H.secs * 1000;
   H.drafts = {usa: blank(), china: blank()}; H.ready = {}; H.committed = {usa: null, china: null}; H.sendback = {usa: null, china: null};

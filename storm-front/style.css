@@ -1060,6 +1060,27 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .roles{padding:10px 14px;border-radius:12px;border:1px solid var(--d250-line);background:var(--d250-surface-2)} .roles ul{margin:4px 0 8px;padding-left:18px;line-height:1.5}
 .blk{display:flex;align-items:center;gap:8px;margin:8px 0 3px;font-size:11.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-gold)}
 .blk small{font-weight:700;letter-spacing:0;text-transform:none;color:var(--d250-soft)} .blk .lnk{margin-left:auto;text-transform:none;letter-spacing:0;font-size:12px}
+/* Build COAs (COA rework, Captain Russell, 18 Dec 2026): the six COAs, then a scheme of maneuver for each one picked */
+.coasix{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.coa6{position:relative;display:flex;flex-direction:column;padding:0;border-radius:12px;overflow:hidden;border:2px solid var(--d250-line-strong);background:#141824;color:var(--d250-ink);cursor:pointer;text-align:left}
+.coa6:hover:not(:disabled){border-color:var(--d250-pick)} .coa6:disabled{cursor:default;opacity:.45}
+.coa6.on{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick)}
+.c6art{position:relative;display:block} .c6art img,.c6art .noart{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.c6n{position:absolute;top:6px;left:6px;padding:2px 8px;border-radius:999px;background:var(--d250-pick);color:var(--d250-on-pick);font-size:11.5px;font-weight:900}
+.c6name{padding:6px 8px 2px;font-size:14px;font-weight:900;line-height:1.15}
+.c6get{display:flex;flex-direction:column;gap:1px;padding:0 8px 8px;font-size:11.5px;font-weight:700;color:var(--d250-soft);line-height:1.25}
+.c6get span::before{content:"+ ";color:var(--d250-gold);font-weight:900}
+.c6eff{margin:4px 0 0;font-size:12.5px;color:var(--d250-soft)}
+.schs{display:grid;gap:4px}
+.sch{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:8px;padding:4px 8px 4px 4px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:var(--d250-ink);cursor:pointer;text-align:left}
+.sch img,.sch .noart{width:46px;height:34px;object-fit:contain;border-radius:6px;background:#141824}
+.sch b{display:block;font-size:13px} .sch small{display:block;font-size:11.5px;color:var(--d250-soft);line-height:1.25}
+.sch.on{border-color:var(--d250-pick);background:var(--d250-pick);color:var(--d250-on-pick)} .sch.on small{color:var(--d250-on-pick)}
+.sch:disabled{cursor:default} .sch:disabled:not(.on){opacity:.6}
+.schopt{display:flex;flex-wrap:wrap;width:100%} .schopt button{flex:1 1 90px}
+.schsum{font-size:12.5px} .schsum b{color:var(--d250-ink)}
+.matrix thead th .mxart{display:block;width:96px;margin-bottom:4px} .matrix thead th .mxart img{display:block;width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+@media (max-width:999px){.coasix{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .coaslots,.wgcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
 .coaslot,.wgcard{padding:10px 12px;border-radius:14px;border:1px solid var(--d250-line);border-top:4px solid var(--sd);background:var(--d250-surface-2)}
 .coaslot.usa,.wgcard.usa{--sd:var(--usa)} .coaslot.china,.wgcard.china{--sd:var(--china)}

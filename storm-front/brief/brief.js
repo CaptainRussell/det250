@@ -67,8 +67,8 @@
       tiles: [["b-cyops.webp", "Cyber Attack", "Down jets in one cell"], ["cmt.webp", "Cyber Protection", "Save one aircraft"], ["kh11.webp", "Satellite photo", "See them right now"], ["monitor", "Networks and comms", "Keep the links up"]]},
     {id: "A5/A9", icon: "seat-a5.svg", name: "Plans and Assessment", short: "Plans the fight and measures it",
       real: "Plans the next fight, then measures how the current one is going.",
-      game: "Builds the COAs, war-games them and recommends one; each day tracks the measures of effectiveness and makes a main effort call; leads the debrief as the A9.",
-      tiles: [["plan", "Build the COAs", "Up to three ways to win"], ["coa", "War-game them", "21 games each"], ["branch.svg", "Plan the branch", "A backup and a trigger"], ["debrief", "Lead the debrief", "As the A9"]]}
+      game: "Picks the COAs, gives each a scheme of maneuver and recommends one; each day tracks the measures of effectiveness and makes a main effort call; leads the debrief as the A9.",
+      tiles: [["plan", "Pick the COAs", "Up to three of six"], ["coa", "Scheme of maneuver", "Hop, sweep, strike, turtle, feint"], ["branch.svg", "Plan the branch", "A backup and a trigger"], ["debrief", "Lead the debrief", "As the A9"]]}
   ];
 
   var SL = [
@@ -115,8 +115,8 @@
       line: "Read the packet, join the room, take your seats and try a practice turn.",
       tiles: [["packet-cover.webp", "Scenario packet", "24 hours ahead"], ["way-join.svg", "Join the room", "Code or QR"], ["people", "Take your seats", "4 to 7 per team"], ["way-test.svg", "Guided turn", "Practice, nothing counts", "go"]]},
     {id: "plan", icon: "coa", name: "Mission planning and COA development", lead: "15 to 30 minutes &middot; the A5/A9 leads",
-      line: "Read the mission, build up to three courses of action, war-game them and pick one.",
-      tiles: [["plan", "Mission", "A2: what the enemy will do"], ["coa", "Build the COAs", "Blocks and map arrows"], ["chess", "War-game", "About 20 games each"], ["lead", "Decide", "JFACC locks in COA, backup, trigger", "go"]]},
+      line: "Read the mission, pick up to three of six courses of action, give each a scheme of maneuver and pick one.",
+      tiles: [["plan", "Mission", "A2: what the enemy will do"], ["coa", "Pick the COAs", "Extra unit and building"], ["chess", "Scheme of maneuver", "Pre-filled, with options"], ["lead", "Decide", "JFACC locks in COA, backup, trigger", "go"]]},
     {id: "day", icon: "exec", name: "Execution: one day", lead: "10 days &middot; 3 minutes of orders each",
       line: "Every seat orders its own units at the same time. Both sides resolve at once.",
       tiles: [["target", "Give orders", "Right click on the map"], ["coin", "Approve spending", "JFACC: Approve or Deny", "go"], ["bolt", "Commit", "JFACC sends the day"], ["eye", "Watch the day", "Under fog of war"]]},

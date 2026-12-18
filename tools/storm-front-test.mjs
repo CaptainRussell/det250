@@ -573,8 +573,8 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(P.applyPatch(p, ["A2"], "lobby", "intel.likely", "x"), "A2 writes the intel estimate");
   ok(!P.applyPatch(p, ["A3"], "lobby", "intel.likely", "y"), "A3 can't write the intel estimate");
   ok(P.applyPatch(p, ["JFACC"], "plan", "intel.dangerous", "m"), "JFACC writes any plan field");
-  ok(P.applyPatch(p, ["A5"], "plan", "coas.0", P.template("usa", "seize"), "usa") && p.coas[0].loe === "seize", "the A5/A9 builds a COA");
-  ok(!P.applyPatch(p, ["A3"], "plan", "coas.1", P.template("usa", "air"), "usa"), "only the A5/A9 (or the JFACC) builds COAs");
+  ok(P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "seize"), "usa") && p.coas[0].k === "seize", "the A5/A9 builds a COA");
+  ok(!P.applyPatch(p, ["A3"], "plan", "coas.1", P.newCoa("usa", "air"), "usa"), "only the A5/A9 (or the JFACC) builds COAs");
   ok(!P.applyPatch(p, ["A3"], "plan", "pick.coa", 0), "only the JFACC picks the COA");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 2) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", "seize"), "the COA must be one the A5/A9 built");
   ok(!P.applyPatch(p, ["JFACC"], "orders", "pick.coa", 0), "the plan locks once play starts");
@@ -592,17 +592,20 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(JSON.stringify(sn).length < 4000, "a snapshot stays small enough to send to every seat");
 }
 
-// COAs (13 Dec 2026): three per side; each gives one extra unit at the Main Base and locks once picked
+// COAs (13 Dec 2026; six per side since 18 Dec 2026): each gives one extra unit and a building at the Main Base and locks once picked
 {
-  ok(E.COAS.usa.length === 3 && E.COAS.china.length === 3, "three COAs per side");
-  ok(E.COAS.usa.map(c => c.k).join() === E.COAS.china.map(c => c.k).join(), "both sides use the same three COA keys");
-  ok([...E.COAS.usa, ...E.COAS.china].every(c => c.grant && c.grant.length === 1 && !c.fx), "every COA grants one unit and no stat boost");
+  ok(E.COAS.usa.length === 6 && E.COAS.china.length === 6, "six COAs per side");
+  ok(E.COAS.usa.map(c => c.k).join() === E.COAS.china.map(c => c.k).join(), "both sides use the same six COA keys");
+  ok([...E.COAS.usa, ...E.COAS.china].every(c => c.grant && c.grant.length === 1 && !c.fx && E.BUILDINGS[c.bld]), "every COA grants one unit, one building and no stat boost");
+  ok(new Set(E.COAS.usa.map(c => c.bld)).size === 6, "each COA's building is different");
   const count = (g, s, t) => g.units.filter(u => u.side === s && u.type === t && u.alive).length;
   const g = E.newGame({seed: 11});
   const c17 = count(g, "usa", "c17");
   ok(!E.setCoa(g, "usa", "nope") && E.setCoa(g, "usa", "seize") && g.coa.usa === "seize", "setCoa takes only a briefed COA");
   const nu = g.units.filter(u => u.side === "usa" && u.type === "c17").pop();
   ok(count(g, "usa", "c17") === c17 + 1 && nu.x === g.bases["usa-main"].x && nu.y === g.bases["usa-main"].y, "Island Hop: one extra C-17 at the US Main Base");
+  ok(E.buildings(g, "usa").some(b => b.kind === "amh" && b.place === "usa-main"), "Island Hop: the Air Mobility Hangar stands at the Main Base on day 1");
+  ok(g.scheme.usa === "hop", "with no scheme given the scheme is Island hop");
   ok(!E.setCoa(g, "usa", "air") && g.coa.usa === "seize" && count(g, "usa", "f22") === 2, "the COA is locked: no second COA, no second unit");
   ok(E.setCoa(g, "usa", "seize") && count(g, "usa", "c17") === c17 + 1, "setting the same COA again adds nothing");
   E.setCoa(g, "china", "strike");
@@ -616,31 +619,28 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const r = E.resolve(g, {usa: {units: {}}, china: {units: {}}}).state;
   ok(r.coa.china === "strike", "the COA holds turn to turn");
   const P = require("../storm-front/plan.js"), p = P.blank();
-  P.applyPatch(p, ["A5"], "plan", "coas.0", P.template("usa", "air"), "usa"); P.applyPatch(p, ["A5"], "plan", "coas.1", P.template("usa", "strike"), "usa");
+  P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "air"), "usa"); P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "strike"), "usa");
   ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "air", "the plan's COA locks once picked");
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.1", null) && p.coas[1], "the COAs lock with the pick");
 }
 
-// The COA redesign (18 Dec 2026): the A5/A9 seat, COAs from blocks, the war-game, the line of effort edge, the branch, MOEs
+// The COA rework (18 Dec 2026): six COAs, pre-filled schemes of maneuver, no war-game, the branch, MOEs
 {
   const P = require("../storm-front/plan.js");
   globalThis.SFBot = require("../storm-front/bot.js");
-  // the line of effort edge holds all match
-  const g = E.newGame({seed: 21}); E.setCoa(g, "usa", "air"); E.setCoa(g, "china", "seize");
+  // no COA stat edge: the COA is its unit and building, the scheme is the plan
+  const g = E.newGame({seed: 21}); E.setCoa(g, "usa", "air", "sweep"); E.setCoa(g, "china", "seize", "hop");
   const us = g.units.find(u => u.side === "usa" && u.type === "f22"), cn = g.units.find(u => u.side === "china" && u.type === "j20");
-  ok(E.odds(g, us, cn, "aa", {}).parts.some(p => /Line of effort: air/.test(p[0])) && !E.odds(g, cn, us, "aa", {}).parts.some(p => /Line of effort/.test(p[0])), "the air line of effort: +1 air-to-air for that side only");
-  ok(E.garrisonCost(g, "china") === E.UNITS.garrison.cost - 1 && E.garrisonCost(g, "usa") === E.UNITS.garrison.cost, "the seize line of effort: garrisons cost 1 less");
-  const g3 = E.newGame({seed: 21}); E.setCoa(g3, "usa", "strike");
-  const b2 = g3.units.find(u => u.side === "usa" && u.type === "b2");
-  ok(E.odds(g3, b2, {x: 5, y: 2, type: "garrison", side: "china"}, "strike", {}).parts.some(p => /Line of effort: strike/.test(p[0])), "the strike line of effort: +1 aircraft strikes");
-  ok(E.view(g, "usa").edge === "air" && E.view(g, "china").edge === "seize", "each side's view carries its own edge");
-  // the branch: once, by the JFACC's order, and the extra unit stays
+  ok(!E.odds(g, us, cn, "aa", {}).parts.some(p => /Line of effort|COA/.test(p[0])), "a COA gives no edge on a shot");
+  ok(E.garrisonCost(g, "china") === E.UNITS.garrison.cost, "garrisons cost the same whatever the COA");
+  ok(E.view(g, "usa").scheme === "sweep" && E.view(g, "china").scheme === "hop" && !("edge" in E.view(g, "usa")), "each side's view carries its own scheme");
+  // the branch: once, by the JFACC's order, to another scheme; the extra unit and building stay
   const f22s = g.units.filter(u => u.side === "usa" && u.type === "f22").length;
-  ok(E.validate(g, "usa", {branch: "nope"}).errors.length && !E.validate(g, "usa", {branch: "air"}).orders.branch, "a branch must be another line of effort");
-  let r = E.resolve(g, {usa: {units: {}, branch: "strike"}, china: {units: {}}});
-  ok(r.state.edge.usa === "strike" && r.state.branched.usa && r.state.coa.usa === "air", "the JFACC takes the branch: the edge switches, the COA stays");
-  ok(r.state.units.filter(u => u.side === "usa" && u.type === "f22").length === f22s, "the COA's extra unit stays after the branch");
-  ok(E.validate(r.state, "usa", {branch: "seize"}).errors.some(e => /already/.test(e)), "the branch is taken once a match");
+  ok(E.validate(g, "usa", {branch: "nope"}).errors.length && !E.validate(g, "usa", {branch: "sweep"}).orders.branch, "a branch must be another scheme");
+  let r = E.resolve(g, {usa: {units: {}, branch: "base"}, china: {units: {}}});
+  ok(r.state.scheme.usa === "base" && r.state.branched.usa && r.state.coa.usa === "air", "the JFACC takes the branch: the scheme switches, the COA stays");
+  ok(r.state.units.filter(u => u.side === "usa" && u.type === "f22").length === f22s && E.buildings(r.state, "usa").some(b => b.kind === "sqops"), "the COA's extra unit and building stay after the branch");
+  ok(E.validate(r.state, "usa", {branch: "turtle"}).errors.some(e => /already/.test(e)), "the branch is taken once a match");
   ok(E.seatTeam("JFACC").includes("branch"), "only the JFACC orders the branch");
   // measures of effectiveness, each day
   const m = r.state.moe.usa;
@@ -649,42 +649,48 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   // triggers
   ok(P.trigFired("islandLost", [{d: 1, isl: 1}, {d: 2, isl: 0}]) && !P.trigFired("islandLost", [{d: 1, isl: 0}, {d: 2, isl: 1}]), "trigger: an island lost");
   ok(P.trigFired("noIsl4", [{d: 4, isl: 0}]) && !P.trigFired("noIsl4", [{d: 3, isl: 0}]) && P.trigFired("air3", [{d: 2, airLost: 3}]), "triggers: no island after day 4, 3 aircraft lost");
-  // building COAs from blocks
+  // a COA: one of the six plus a scheme and its option
   const p = P.blank();
-  const t = P.template("china", "strike");
-  ok(t.loe === "strike" && t.isl.length === 3 && t.me.length === 3 && t.build.length <= 3 && t.arrows.length >= 1, "a template fills every block");
-  const bad = P.cleanCoa("usa", {name: "x".repeat(99), loe: "nope", isl: ["south", "south", "x"], me: ["air", "bogus"], build: ["hangar", "sqops", "sqops", "isr", "ces", "wsa"], arrows: [[0, 0, 99, 1], [1, 1, 2, 2], [1, 1, 1, 1]]});
-  ok(bad.name.length === 40 && bad.loe === "air" && bad.isl.length === 3 && bad.isl[0] === "south" && bad.me[1] === null && bad.build.join() === "sqops,isr,ces" && bad.arrows.length === 1, "a COA is cleaned: limits, real islands, buildings the side can build");
-  ok(P.applyPatch(p, ["A5"], "plan", "coas.0", t, "china") && P.applyPatch(p, ["A5"], "plan", "coas.1", P.template("china", "air"), "china"), "the A5/A9 builds two COAs");
-  // the war-game: the game's own numbers, the same dice for every COA, stale after a change
-  let res = null; P.runWg("china", p.coas[0], x => { res = x; }, null, 6);
-  let res2 = null; P.runWg("china", p.coas[0], x => { res2 = x; }, null, 6);
-  ok(res && res.n === 6 && res.win + res.draw + res.loss === 6 && JSON.stringify(res) === JSON.stringify(res2), "the war-game is the same every time it runs");
-  ok(P.applyPatch(p, ["A5"], "plan", "wgReq", 0) && !P.applyPatch(p, ["A3"], "plan", "wgReq", 0), "the A5/A9 asks for a war-game");
-  p.wg[0] = res; ok(P.wgOf(p, 0) === res, "a war-game result belongs to its COA");
-  const ch = JSON.parse(JSON.stringify(p.coas[0])); ch.me[0] = "protect"; P.applyPatch(p, ["A5"], "plan", "coas.0", ch, "china");
-  ok(!P.wgOf(p, 0) && !p.wg[0], "changing a COA's blocks clears its war-game");
-  ch.name = "Renamed"; p.wg[0] = Object.assign({}, res, {sig: P.sig(p.coas[0])}); P.applyPatch(p, ["A5"], "plan", "coas.0", ch, "china");
-  ok(P.wgOf(p, 0), "renaming a COA keeps its war-game");
-  const w = P.wgGame("china", p.coas[0], 0, {snaps: true});
-  ok(w.snaps.length === w.game.turn + 1 && w.snaps[0].t === 1, "watch one: a snapshot for the start and every day");
-  // the bot follows the COA's blocks
-  const bg = E.newGame({seed: 3}); E.setCoa(bg, "usa", "air");
-  const plan = {isl: ["north", "center", "south"], me: ["isr", "strike", "protect"], build: ["isr", "cyops"]};
+  const t = P.newCoa("china", "strike");
+  ok(t.k === "strike" && t.sch === "base" && t.opt === "gar", "a new COA starts with its usual scheme and the first option");
+  ok(Object.keys(P.SCH).length === 5 && Object.values(P.SCH).every(s => s.opt[1].length >= 2), "five schemes of maneuver, each with a few options");
+  let allOk = true;
+  E.SIDES.forEach(sd => E.COAS[sd].forEach(c => Object.keys(P.SCH).forEach(k => P.SCH[k].opt[1].forEach(o => {
+    const x = P.expand(sd, {k: c.k, sch: k, opt: o[0]});
+    if (x.isl.length !== 3 || new Set(x.isl).size !== 3 || x.me.length !== 3 || !x.arrows.length || x.build.includes(c.bld)) allOk = false;
+  }))));
+  ok(allOk, "every COA, scheme and option gives an island order, a main effort by phase, a build order and arrows");
+  ok(P.expand("usa", {k: "seize", sch: "hop", opt: "port"}).isl[0] === "center" && P.expand("usa", {k: "seize", sch: "hop", opt: "near"}).isl[0] === "south", "the option picks the first island");
+  ok(P.expand("china", {k: "air", sch: "turtle", opt: "home"}).me[0] === "protect", "a turtle defense protects first");
+  const bad = P.cleanCoa("usa", {k: "seize", sch: "nope", opt: "zzz", risk: "x".repeat(400)});
+  ok(bad.sch === "hop" && bad.opt === "near" && bad.risk.length === 200 && P.cleanCoa("usa", {k: "bogus", sch: "hop"}) === undefined, "a COA is cleaned: a real COA, a real scheme and option, a short risk");
+  ok(P.applyPatch(p, ["A5"], "plan", "coas.0", t, "china") && P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("china", "air"), "china"), "the A5/A9 proposes two COAs");
+  ok(!P.applyPatch(p, ["A5"], "plan", "coas.2", P.newCoa("china", "air"), "china"), "the same COA can't be proposed twice");
+  ok(!P.applyPatch(p, ["A5"], "plan", "wgReq", 0) && !("wg" in p), "the war-game is gone");
+  // an old plan with block-built COAs becomes the new shape
+  const old = {coas: [{name: "x", loe: "air", isl: [], me: [], build: [], arrows: []}, null, null], wg: [null, null, null], wgRun: null, pick: {coa: 0, backup: 1, rec: 0, trigger: "air3"}};
+  P.fix(old);
+  ok(old.coas.every(c => c === null) && old.pick.coa === null && old.pick.backup === null && !("wg" in old), "an old block-built plan is cleared");
+  // the bot follows the scheme
+  const bg = E.newGame({seed: 3}); E.setCoa(bg, "usa", "air", "feint");
+  const plan = P.expand("usa", {k: "air", sch: "feint", opt: "far"});
   const bo = globalThis.SFBot.orders(bg, "usa", {seed: 1, style: "balanced", plan});
-  const stand = E.buildings(bg, "usa").map(b => b.kind), firstB = (bo.buy || []).find(b => /^bld:/.test(b.item)), want = plan.build.find(k => !stand.includes(k));
-  ok(bo.mainEffort === "isr" && (!want || (firstB && firstB.item === "bld:" + want)), "the computer staff follows the COA's main effort and build order");
-  // the decision: recommend, backup, trigger, lock
+  ok(bo.mainEffort === "isr", "the computer staff follows the scheme's main effort");
+  // the decision: recommend, backup scheme, trigger, lock
   ok(P.applyPatch(p, ["A5"], "plan", "pick.rec", 1) && !P.applyPatch(p, ["A3"], "plan", "pick.rec", 0), "the A5/A9 recommends a COA");
-  ok(P.applyPatch(p, ["JFACC"], "plan", "pick.backup", 0) && P.applyPatch(p, ["JFACC"], "plan", "pick.trigger", "islandLost") && !P.applyPatch(p, ["JFACC"], "plan", "pick.trigger", "x"), "the JFACC sets a backup and a trigger");
-  ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "air" && !P.applyPatch(p, ["JFACC"], "plan", "pick.backup", 1), "lock in: the branch locks with it");
+  ok(P.applyPatch(p, ["JFACC"], "plan", "pick.backup", "hop") && !P.applyPatch(p, ["JFACC"], "plan", "pick.backup", 0) && P.applyPatch(p, ["JFACC"], "plan", "pick.trigger", "islandLost") && !P.applyPatch(p, ["JFACC"], "plan", "pick.trigger", "x"), "the JFACC sets a backup scheme and a trigger");
+  ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "air" && P.activeScheme(p) === "sweep" && !P.applyPatch(p, ["JFACC"], "plan", "pick.backup", "turtle"), "lock in: the branch locks with it");
+  ok(P.planNow(p, "china", {scheme: "hop"}).me[1] === "logistics" && P.planNow(p, "china", {scheme: "sweep"}).me[1] === "air", "after the branch the plan's main effort follows the backup scheme");
   // daily calls during play
   ok(P.applyPatch(p, ["A5"], "orders", "calls.3", "strike") && !P.applyPatch(p, ["A5"], "plan", "calls.3", "air") && !P.applyPatch(p, ["A2"], "orders", "calls.3", "air") && !P.applyPatch(p, ["A5"], "orders", "calls.3", "x"), "the A5/A9 makes the daily call during play");
   // the screens draw
-  ok(["mission", "coas", "wg", "decide"].every(tab => P.planHtml(p, "china", {seats: ["A5"], phase: "plan", tab}).length > 500), "every planning step draws");
-  const fg = w.game;
+  ok(["mission", "coas", "decide"].every(tab => P.planHtml(p, "china", {seats: ["A5"], phase: "plan", tab}).length > 500), "every planning step draws");
+  ok(!/War-game|war-game/.test(P.planHtml(p, "china", {seats: ["A5"], phase: "plan", tab: "coas"}) + P.planHtml(p, "china", {seats: ["A5"], phase: "plan", tab: "decide"})), "no war-game on the planning screens");
+  let fg = E.newGame({seed: 5}); E.setCoa(fg, "china", "air", "sweep"); E.setCoa(fg, "usa", "seize", "hop");
+  const snaps = [P.snap(fg)];
+  while (!fg.over) { fg = E.resolve(fg, {usa: globalThis.SFBot.orders(fg, "usa", {seed: 2}), china: globalThis.SFBot.orders(fg, "china", {seed: 2, plan: P.expand("china", p.coas[1])})}).state; snaps.push(P.snap(fg)); }
   const pc = {china: p, usa: P.blank()};
-  ok(/A9 assessment/.test(P.aarHtml({game: fg, snaps: w.snaps, plans: pc, side: null})), "the debrief has the A9 assessment");
+  ok(/A9 assessment/.test(P.aarHtml({game: fg, snaps, plans: pc, side: null})), "the debrief has the A9 assessment");
 }
 
 // Week 5: ground types and a map that is not mirrored
