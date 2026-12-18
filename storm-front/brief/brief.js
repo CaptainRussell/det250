@@ -1,6 +1,6 @@
 /* Storm Front intro brief (Captain Russell, 18 Dec 2026): the introduction to the wargaming environment.
    The 4.3 Training Objective, Commander's Intent and Additional Information from AFROTCI 36-2011 V1 (26 Oct 2026),
-   word for word, then one slide per staff role (Captain Russell, 18 Dec 2026: slides 1, 2, the roles slide, then the six roles). Clear graphics, little text.
+   word for word, then one slide per staff role (Captain Russell, 18 Dec 2026: slides 1, 2, the roles slide, then the six roles). Clear graphics, little text. Then how a match runs: the phases and how you win.
    Arrow keys, Space, Page Up/Down or a click move; F is full screen; #<n> opens a slide. */
 (function () {
   "use strict";
@@ -109,6 +109,57 @@
     };
   }));
 
+  /* how a match runs (Captain Russell, 18 Dec 2026: the brief also walks the phases of the game), after the roles so the earlier slide numbers hold */
+  var PHASES = [
+    {id: "setup", icon: "people", name: "Set up", lead: "Before day 1 &middot; White Cell",
+      line: "Read the packet, join the room, take your seats and try a practice turn.",
+      tiles: [["packet-cover.webp", "Scenario packet", "24 hours ahead"], ["way-join.svg", "Join the room", "Code or QR"], ["people", "Take your seats", "4 to 7 per team"], ["way-test.svg", "Guided turn", "Practice, nothing counts", "go"]]},
+    {id: "plan", icon: "coa", name: "Mission planning and COA development", lead: "15 to 30 minutes &middot; the A5/A9 leads",
+      line: "Read the mission, build up to three courses of action, war-game them and pick one.",
+      tiles: [["plan", "Mission", "A2: what the enemy will do"], ["coa", "Build the COAs", "Blocks and map arrows"], ["chess", "War-game", "About 20 games each"], ["lead", "Decide", "JFACC locks in COA, backup, trigger", "go"]]},
+    {id: "day", icon: "exec", name: "Execution: one day", lead: "10 days &middot; 3 minutes of orders each",
+      line: "Every seat orders its own units at the same time. Both sides resolve at once.",
+      tiles: [["target", "Give orders", "Right click on the map"], ["coin", "Approve spending", "JFACC: Approve or Deny", "go"], ["bolt", "Commit", "JFACC sends the day"], ["eye", "Watch the day", "Under fog of war"]]},
+    {id: "adapt", icon: "adapt", name: "Adapt", lead: "Every day &middot; the whole staff",
+      line: "The enemy and the White Cell change the problem. Adjust the plan, not just the moves.",
+      tiles: [["i-typhoon.webp", "Injects", "About every other day"], ["branch.svg", "The branch", "Switch when the trigger fires"], ["monitor", "Measures", "A5/A9 tracks them daily"], ["f-strike.svg", "Main effort", "A new focus each day"]]},
+    {id: "debrief", icon: "debrief", name: "Debriefing", lead: "After day 10 &middot; the A9 leads",
+      line: "The after action review: what happened, why, and what you would do next time.",
+      tiles: [["chess", "The result", "The game decides"], ["route", "Plan vs reality", "Scheme over real tracks"], ["fog", "What each side saw", "Replay against the truth"], ["debrief", "Went well, didn't", "Team notes, not scored"]]}
+  ];
+  SL = SL.concat([
+    /* 11 overview */
+    function (n) {
+      return '<div class="slide why">' + kick("How a match runs", n) +
+        '<h2 class="t in" style="--i:1">One match, start to finish<small>The same steps as the training objective</small></h2>' +
+        '<div class="lede in" style="--i:2">Execution repeats for 10 days: orders, approvals, commit, watch, adapt.</div>' +
+        '<div class="flow">' + tile("people", "Set up", "Join and take seats", 2, "") + arrow(3) +
+        tile("coa", "Plan", "Mission and COAs", 4, "") + arrow(5) +
+        tile("exec", "Execute", "10 days", 6, "go") + arrow(7) +
+        tile("debrief", "Debrief", "The after action review", 8, "") + "</div></div>";
+    }
+  ]).concat(PHASES.map(function (p, k) {
+    /* 12 to 16: one slide per phase */
+    return function (n) {
+      return '<div class="slide">' + kick("How a match runs &middot; " + (k + 1) + " of " + PHASES.length, n) +
+        '<div class="rhead in" style="--i:1"><div class="phic">' + ic(p.icon, 1) + '</div><div><h2 class="t">' + p.name + '</h2><div class="rname">' + p.lead + "</div></div></div>" +
+        '<div class="rline game in" style="--i:2">' + p.line + "</div>" +
+        '<div class="row pics" style="grid-template-columns:repeat(4,1fr)">' + p.tiles.map(function (t, i) { return tile(t[0], t[1], t[2], 3 + i, t[3] || ""); }).join("") + "</div></div>";
+    };
+  })).concat([
+    /* 17 how you win */
+    function (n) {
+      return '<div class="slide">' + kick("How a match runs", n) +
+        '<h2 class="t in" style="--i:1">How you win<small>Most Victory Points (VP) after day 10. The game decides, nothing else.</small></h2>' +
+        '<div class="lede in" style="--i:2">No votes and no judges. The White Cell runs the clock and never changes the score.</div>' +
+        '<div class="row pics" style="grid-template-columns:repeat(4,1fr)">' +
+        tile("garrison-usa.webp", "+1 a day", "Each island you hold", 2, "usa") +
+        tile("swords", "Kills", "Half the unit's cost", 3, "") +
+        tile("i-crater.webp", "+2 a day", "Enemy Main Base runway cratered", 4, "") +
+        tile("garrison-china.webp", "+5 each", "Islands held at the end", 5, "china") + "</div></div>";
+    }
+  ]);
+
   var stage = document.getElementById("stage"), dots = document.getElementById("dots"), num = document.getElementById("num");
   var prev = document.getElementById("prevBtn"), next = document.getElementById("nextBtn"), fs = document.getElementById("fsBtn");
   var at = Math.max(0, Math.min(SL.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
@@ -148,7 +199,7 @@
     else if (k === "f" || k === "F") full();
   });
   /* for edit.js: each slide's id (edits are kept per slide id, so a slide keeps its edits if slides move) */
-  var SID = ["title", "objective", "roles"].concat(ROLES.map(function (r) { return "role-" + r.id; }));
+  var SID = ["title", "objective", "roles"].concat(ROLES.map(function (r) { return "role-" + r.id; }), ["phases"], PHASES.map(function (p) { return "phase-" + p.id; }), ["win"]);
   var HOOK = [];
   window.SFBrief = { stage: stage, id: function () { return SID[at]; }, num: function () { return at + 1; }, onShow: function (f) { HOOK.push(f); } };
   window.addEventListener("resize", fit);
