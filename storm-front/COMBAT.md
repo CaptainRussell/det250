@@ -182,7 +182,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 - **Research points** (Captain Russell, 14 Dec 2026): upgrades cost research points (RP), not supply. Each upgrade costs 1 or 2 RP; each side starts with 2 RP and gains 2 a turn. Supply buys units, buildings, munitions, decoys, garrisons, ACE strips and runway repairs. Upgrades still need the JFACC's approval, because they spend a resource.
 - China's units cost 1 less (2 at least). The USA's upgrades work the turn they are bought; China's are ready the next turn.
 - No limit per directorate: a seat may buy as many upgrades in one turn as research points allow, each only once (Captain Russell, 13 Dec 2026). Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
-- Decoys are placed by A6 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate until an enemy unit is next to them or the enemy has Pattern analysis.
+- Decoys are placed by A2 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate until an enemy unit is next to them or the enemy has Pattern analysis.
 - **Mission command (USA):** if the clock runs out before the US JFACC commits, the US seats' orders still go through. A comms inject never cuts the US main effort.
 
 ## The tech tree (16 Dec 2026)
@@ -243,23 +243,28 @@ The test mode's White Cell view has a switch that allows strikes on home bases a
 
 `node tools/storm-front-test.mjs` checks the rules in this appendix. It then plays 300 random games to the end, with random purchases and decoys, and prints how many each side won.
 
-## Planning, the COA brief and the debrief (week 4, reworked 13 Dec 2026)
+## Planning, COA development and the debrief (reworked 18 Dec 2026)
 
-Captain Russell, 13 Dec 2026: no OPORD and no drawn COAs. The staff briefs three COAs to the JFACC, who picks one after the team talks it over. The COA is the only part of the plan that changes play.
+Captain Russell, 18 Dec 2026: COA development is its own phase, led by a seventh seat, the A5/A9 (Plans and Assessment). A team plays with 4 to 7 cadets; one cadet can hold several seats ("dual hatted"; with 4: JFACC + A5/A9, A2 + A6, A3, DIRMOBFOR + A4/A7). The plan never scores; it changes play only through the line of effort below.
 
-- **Planning** happens in the lobby and in the White Cell's planning time (15 to 30 minutes, 25 by default). Each side has:
-  - the mission objective at the top of the brief (`SFPlan.MISSION`, the same goal for both sides in each side's words);
-  - the COA brief: three cards pop out full screen on every seat, each with the tactic, its effect in the game and its risk; only the JFACC picks (select a card, then Lock in COA), and Start planning opens the map for the rest once a COA is locked in (a test player JFACC picks at once).
-- The White Cell laptop checks every edit, and the plan locks when turn 1 starts. Then it hands each pick to the engine (`setCoa`); a test player JFACC picks by its style. No pick = no COA edge. The enemy never sees your COA.
-- **COA effects** (`COAS` in `engine.js`; Captain Russell, 13 Dec 2026: an asset that fits the COA, not a stat boost): one extra unit at the side's Main Base, added when the COA is set (`setCoa`, turn 1 in a match). A COA is locked once picked: the JFACC selects a card, then Lock in COA, and neither the plan nor the engine accepts a change after that.
+- **Planning room** (`plan.js`, in the lobby and the White Cell's planning time), four tabs:
+  - Mission: the mission objective and the A2's most likely and most dangerous enemy course of action.
+  - COAs (A5/A9): up to three COAs, each built from blocks: a name, a line of effort (Air, Seize or Strike), the island order, a main effort for each phase (days 1 to 3, 4 to 7, 8 to 10), up to three buildings in build order, a risk line and up to four arrows drawn on the map. Start from a template and change it.
+  - War-game: the A5/A9 runs each COA about 20 times against computer staffs of every style (`runWg`, seeded, so the same COA always gives the same numbers) and can watch one sample game. Changing a COA clears its numbers.
+  - Decide: one comparison matrix (wins, VP margin, islands held, aircraft lost and killed, risk), the A5/A9's recommendation, then the JFACC picks the COA, a backup COA and a trigger, and locks it in.
+- **Line of effort edge** (`EDGE`, `edgeOf` in `engine.js`): the picked COA's line of effort gives a small edge for the whole match, whatever the units really do, plus its extra unit at the Main Base on day 1 (`setCoa`):
 
-| COA | USA | China |
-|---|---|---|
-| Air | Air Dominance First: +1 F-22 Raptor | Fighter Sweep: +1 J-20 Mighty Dragon |
-| Seize | Island Hop: +1 C-17 Globemaster III | Island Fortress: +1 Y-20 Kunpeng |
-| Strike | Long-Range Strike: +1 B-2 Spirit | Missile Barrage: +1 DF-26 battery |
+| Line of effort | Edge | USA extra unit | China extra unit |
+|---|---|---|---|
+| Air | +1 to your air-to-air shots | F-22 Raptor | J-20 Mighty Dragon |
+| Seize | Island garrisons cost 1 less supply (never under 1) | C-17 Globemaster III | Y-20 Kunpeng |
+| Strike | +1 to your aircraft strikes | B-2 Spirit | DF-26 battery |
 
-- **Debrief** (after action review) at the end of the match shows the result as the game decided it, points over time, each side's COA over the paths its units really took, a turn-by-turn replay of what each side saw next to the truth, the injects, and the team's own notes (went well and didn't go well, for the plan, teamwork, communication, use of intel and reaction to injects). Seats see their own side; the White Cell sees both and prints it or saves it as a PDF.
+- **Planned branch** (`TRIG`, `trigFired`, `switchBranch`): triggers are An island lost, 3 or more aircraft lost, and No island held by day 4, checked from the side's measures of effectiveness. When it fires, the JFACC may take the branch once a match (order `branch`): the edge swaps to the backup's line of effort; the extra unit stays.
+- **Measures of effectiveness** (`moeOf`, `st.moe`): after each day the engine records each side's VP, islands held, aircraft airborne and lost, kills and supply. During play the A5/A9 tracks them and makes a daily main effort call to the JFACC (advice only; the JFACC still picks).
+- Computer staffs follow the picked COA (`opts.plan` in `bot.js`: island order, phase main efforts, build order first). A test player A5/A9 fills the three templates, war-games them and recommends its style's COA; a test player JFACC locks it in with the next COA as backup and An island lost as the trigger, and takes the branch when it fires.
+- The plan locks when the COA is locked in. The enemy never sees your COA.
+- **Debrief** (after action review) at the end of the match shows the result as the game decided it, points over time, each side's scheme of maneuver over the paths its units really took, a day-by-day replay of what each side saw next to the truth, the injects, and the A9 assessment led by the A5/A9: what the war-game said against what happened, the measures of effectiveness by day, and the plan's main effort, the A5/A9 call and the JFACC's pick for each day. The team adds its own went well and didn't go well notes. Seats see their own side; the White Cell sees both and prints it or saves it as a PDF.
 
 ## Balance runs (week 6)
 

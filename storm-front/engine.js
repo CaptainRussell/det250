@@ -104,6 +104,23 @@ var COAS = {
       effect: "One extra DF-26 battery.", risk: "The DF-26 can't move, fires only every other day, and US Patriots are built to stop missiles."}
   ]
 };
+/* The line of effort a COA follows (Captain Russell, 18 Dec 2026: the COA redesign). It gives a small edge for the
+   whole match, whatever the units really do, plus the COA's extra unit on day 1. One planned branch may swap the edge
+   once during play (switchBranch); the extra unit stays. Tune the numbers in the cadet playtest. */
+var EDGE = {
+  air: {name: "Air", text: "+1 to your air-to-air shots, all match."},
+  seize: {name: "Seize the islands", text: "Island garrisons cost 1 less supply, all match."},
+  strike: {name: "Strike", text: "+1 to your aircraft strikes, all match."}
+};
+function edgeOf(st, side) { return st && st.edge ? st.edge[side] || null : st && st.coa ? st.coa[side] || null : null; }
+/* The JFACC takes the planned branch: the edge changes to the backup's line of effort, once a match. */
+function switchBranch(st, side, k) {
+  if (!EDGE[k]) return false;
+  if (!st.edge) st.edge = {usa: edgeOf(st, "usa"), china: edgeOf(st, "china")};
+  if (!st.branched) st.branched = {usa: false, china: false};
+  if (st.branched[side] || st.edge[side] === k || !st.edge[side]) return false;
+  st.edge[side] = k; st.branched[side] = true; return true;
+}
 function coaOf(st, side) { var k = st && st.coa && st.coa[side]; return k ? (COAS[side] || []).filter(function (c) { return c.k === k; })[0] || null : null; }
 function mainBase(st, side) { var id = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind === "main"; })[0]; return id ? st.bases[id] : null; }
 /* Picks the side's COA and puts its extra unit at the Main Base. Locked: once a side has a COA it can't change. */
@@ -113,12 +130,14 @@ function setCoa(st, side, k) {
   if (!st.coa) st.coa = {usa: null, china: null};
   if (st.coa[side]) return st.coa[side] === k;
   st.coa[side] = k;
+  if (!st.edge) st.edge = {usa: null, china: null};
+  st.edge[side] = k;
   var at = mainBase(st, side);
   (c.grant || []).forEach(function (t) { addUnit(st, side, t, at); });
   remember(st, side, visibility(st, side, null));
   return true;
 }
-function garrisonCost(st, side) { return UNITS.garrison.cost; }
+function garrisonCost(st, side) { return Math.max(1, UNITS.garrison.cost - (edgeOf(st, side) === "seize" ? 1 : 0)); }
 
 var FOCUS_NOW = null; /* set only while a day resolves its sensors */
 /* China's units cost 1 less (2 at least). Upgrades cost research points, not supply (Captain Russell, 14 Dec 2026:
@@ -208,7 +227,7 @@ function newGame(opts) {
   var st = {
     v: 1, scenario: SC.id, turn: 1, turns: SC.turns, over: false, winner: null,
     seed: opts.seed != null ? String(opts.seed) : String(Date.now()),
-    supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), vp: {usa: 0, china: 0}, coa: {usa: null, china: null},
+    supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), vp: {usa: 0, china: 0}, coa: {usa: null, china: null}, edge: {usa: null, china: null}, branched: {usa: false, china: false}, moe: {usa: [], china: []},
     roe: {homeStrikes: false}, shipping: [],
     bases: {}, islands: {}, units: [], known: {usa: {}, china: {}}, satNow: {}, satBlind: {},
     upgrades: {usa: {done: {}, doing: []}, china: {done: {}, doing: []}},
@@ -461,6 +480,9 @@ function odds(st, a, t, kind, ctx) {
     if (t && t.parked) { var b = baseAt(st, t.x, t.y); if (b && b.posture === "dispersed") add("Dispersed base", -1); }
   }
   if (ctx.wing && (kind === "aa" || kind === "strike")) add("CCA wingman", 1);
+  var eg = a && a.side ? edgeOf(st, a.side) : null;
+  if (eg === "air" && kind === "aa") add("Line of effort: air", 1);
+  if (eg === "strike" && kind === "strike") add("Line of effort: strike", 1);
   if (ctx.mainEffort === "air" && (kind === "aa" || kind === "sam" || kind === "intercept")) add("Main effort: air superiority", 1);
   if (ctx.mainEffort === "strike" && (kind === "strike" || kind === "salvo")) add("Main effort: strike", 1);
   if (ctx.theirFocus === "protect" && (kind === "strike" || kind === "salvo")) add("Their force protection", -1);
@@ -529,7 +551,7 @@ function spendsOf(st, side, orders) {
   });
   var rc = has(st, side, "rrr") ? 1 : 2;
   (orders.repair || []).forEach(function (bid) { var b = st.bases[bid]; if (b) out.push({key: spendKey("repair", bid), name: "Runway repair, " + b.name, cost: rc, seat: "A4/A7"}); });
-  (orders.decoys || []).forEach(function (dc) { if (dc && dc.at) out.push({key: spendKey("decoy", dc), name: "Decoy " + sectorOf(dc.at[0], dc.at[1]), cost: ITEMS.decoy.cost, seat: "A6"}); });
+  (orders.decoys || []).forEach(function (dc) { if (dc && dc.at) out.push({key: spendKey("decoy", dc), name: "Decoy " + sectorOf(dc.at[0], dc.at[1]), cost: ITEMS.decoy.cost, seat: "A2"}); });
   allBuys(orders).forEach(function (q) { var i = buyInfo(st, side, q.b || {}); if (i && q.b.id) out.push({key: String(q.b.id), name: i.name, cost: i.cost, seat: q.seat, buy: true, res: !!i.res}); });
   /* approve[key] is true once the JFACC approves (locked in) and false once denied (removed) (Captain Russell, 14 Dec 2026) */
   var ok = orders.approve || {};
@@ -588,11 +610,18 @@ function incomeFor(st, side) {
 /* orders = {units: {id: {to:[x,y], loadout:"aa"|"strike", strike:{x,y,target}, salvo:{x,y,target,n},
    fire:{x,y,target} (DF-26), mode:"active"|"silent", drop:true, ace:true}}, cyber:{attack:[x,y], protect:unit id},
    sat:[x,y], mainEffort:sector, posture:{baseId:"ready"|"dispersed"}, repair:[baseId],
-   buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true|false} (JFACC: true approved and locked, false denied), decoys:[{at:[x,y], looks}] (A6)}
+   buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true|false} (JFACC: true approved and locked, false denied), decoys:[{at:[x,y], looks}] (A2)}
    Returns {orders (only what is legal), errors: [text], spend: the supply it will cost, research: the research points}. */
 function validate(st, side, orders) {
   orders = orders || {};
-  var out = {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: []}, errors = [];
+  var out = {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, decoys: [], branch: null}, errors = [];
+  /* the planned branch (JFACC): switch the COA's edge to the backup's line of effort, once a match */
+  if (orders.branch) {
+    if (!EDGE[orders.branch]) errors.push("Branch: pick a line of effort.");
+    else if (st.branched && st.branched[side]) errors.push("Branch: already taken this match.");
+    else if (!edgeOf(st, side)) errors.push("Branch: no COA locked in.");
+    else if (edgeOf(st, side) !== orders.branch) out.branch = orders.branch;
+  }
   /* every use of supply needs the JFACC's approval (Captain Russell, 13 Dec 2026): buys by their id, the rest by spendKey */
   var okd = orders.approve || {}, needOk = function (key, cost, label) {
     if (cost > APPROVE && okd[key] === false) return false;   /* the JFACC denied it: dropped, no error */
@@ -748,6 +777,16 @@ var AIR_PRIORITY = ["Bomber", "Early warning", "Tanker", "Stealth multirole", "A
 var SAM_PRIORITY = ["Bomber", "Stealth multirole", "Early warning", "Tanker", "Airlift", "Air superiority", "Drone wingman", "ISR drone"];
 function rank(list, u) { var i = list.indexOf(def(u).role); return i < 0 ? 99 : i; }
 
+/* The A5/A9's measures of effectiveness (Captain Russell, 18 Dec 2026), recorded for each side at the end of every
+   day: points, islands held, own aircraft flying, own units (and aircraft) lost and enemy units destroyed so far, supply on hand. */
+function moeOf(st, s) {
+  var o = OTHER[s], real = function (u) { return u.type !== "decoy"; };
+  return {d: st.turn, vp: st.vp[s], isl: SC.islands.filter(function (i) { return st.islands[i.id].holder === s; }).length,
+    air: st.units.filter(function (u) { return u.side === s && u.alive && real(u) && isAir(u); }).length,
+    lost: st.units.filter(function (u) { return u.side === s && !u.alive && real(u); }).length,
+    airLost: st.units.filter(function (u) { return u.side === s && !u.alive && real(u) && isAir(u); }).length,
+    kills: st.units.filter(function (u) { return u.side === o && !u.alive && real(u); }).length, sup: st.supply[s]};
+}
 function resolve(prev, rawOrders) {
   if (prev.over) throw new Error("The game is over.");
   var st = clone(prev), rnd = rngFor(st.seed, st.turn), ev = [];
@@ -755,6 +794,8 @@ function resolve(prev, rawOrders) {
   var O = {}, errors = {};
   SIDES.forEach(function (s) { var v = validate(prev, s, (rawOrders || {})[s]); O[s] = v.orders; errors[s] = v.errors; });
   function log(e) { e.turn = st.turn; ev.push(e); }
+  if (!st.moe) st.moe = {usa: [], china: []};
+  SIDES.forEach(function (s) { if (O[s].branch && switchBranch(st, s, O[s].branch)) log({k: "info", side: s, text: SIDE_NAME[s] + " JFACC takes the planned branch: the line of effort is now " + EDGE[O[s].branch].name + "."}); });
   function roll(pct) { var r = Math.floor(rnd() * 100) + 1; return {roll: r, hit: r <= pct}; }
   var dmg = {};   /* damage taken this step, applied together */
   function kill(u, by, how) {
@@ -1152,6 +1193,7 @@ function resolve(prev, rawOrders) {
 
   /* 10. Remember what each side saw; next day or the end */
   SIDES.forEach(function (s) { remember(st, s, vis[s]); });
+  SIDES.forEach(function (s) { st.moe[s].push(moeOf(st, s)); });
   st.history.push({turn: st.turn, orders: O, errors: errors, events: ev});
   if (st.turn >= st.turns) {
     finish(st, log);
@@ -1257,8 +1299,8 @@ function defectorText(st, side, seat) {
   });
   allBuys(o).forEach(function (q) { if (itemSeat(q.b.item) !== seat) return; var i = buyInfo(st, them, q.b); if (i) bits.push("bought " + i.name); });
   if (seat === "A4/A7") { Object.keys(o.posture || {}).forEach(function (bid) { bits.push(st.bases[bid].name + " " + o.posture[bid]); }); }
-  if (seat === "A6") { if (o.cyber && o.cyber.attack) bits.push("cyber attack at " + sectorOf(o.cyber.attack[0], o.cyber.attack[1])); if (o.cyber && o.cyber.protect) bits.push("cyber protection on one aircraft"); if (o.sat) bits.push("satellite photo at " + sectorOf(o.sat[0], o.sat[1]));
-    if ((o.decoys || []).length) bits.push(o.decoys.length + " decoy" + (o.decoys.length > 1 ? "s" : "") + " placed"); }
+  if (seat === "A6") { if (o.cyber && o.cyber.attack) bits.push("cyber attack at " + sectorOf(o.cyber.attack[0], o.cyber.attack[1])); if (o.cyber && o.cyber.protect) bits.push("cyber protection on one aircraft"); if (o.sat) bits.push("satellite photo at " + sectorOf(o.sat[0], o.sat[1])); }
+  if (seat === "A2" && (o.decoys || []).length) bits.push(o.decoys.length + " decoy" + (o.decoys.length > 1 ? "s" : "") + " placed");
   return "A defector from " + SIDE_NAME[them] + "'s " + name + " seat reports their day " + h.turn + " orders: " + (bits.length ? bits.join("; ") : "nothing ordered that day") + ".";
 }
 /* The White Cell releases the next card now, for the current turn. It can't choose which card. */
@@ -1276,6 +1318,7 @@ function view(st, side) {
     turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, side: side,
     supply: st.supply[side], research: researchOf(st, side), researchInc: SC.research || 0, vp: clone(st.vp), roe: clone(st.roe), shipping: clone(st.shipping),
     satTurn: satTurn(st, side), sat: took ? clone(took) : null, income: incomeFor(st, side), coa: st.coa ? st.coa[side] || null : null,
+    edge: edgeOf(st, side), branched: !!(st.branched && st.branched[side]), moe: clone((st.moe || {})[side] || []),
     upgrades: clone(st.upgrades[side]),
     units: living(st, side).map(clone),
     enemies: living(st, them).filter(function (u) { return vis.units[u.id]; })
@@ -1306,14 +1349,16 @@ function fuelCheck(st, u, at) {
 }
 
 /* ---------- seats (week 2): who may order what ---------- */
-/* The six seats, the same titles on both sides (Captain Russell, 12 Dec 2026). */
+/* The seven seats, the same titles on both sides (Captain Russell, 12 Dec 2026; the A5/A9 added 18 Dec 2026: it builds
+   the COAs in planning, then tracks the measures of effectiveness and leads the debrief. A seat orders no units of its own). */
 var SEATS = [
-  {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["mainEffort", "approve"]},
-  {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: ["buyA2"]},
+  {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["mainEffort", "approve", "branch"]},
+  {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: ["decoys", "buyA2"]},
   {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: ["buyA3"]},
   {id: "DIRMOBFOR", name: "DIRMOBFOR", long: "Director of Mobility Forces", team: ["buyMob"]},
   {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["posture", "repair", "buy"]},
-  {id: "A6", name: "A6 / Cyber and Space", long: "Communications, cyber and space", team: ["cyber", "sat", "decoys", "buyA6"]}
+  {id: "A6", name: "A6 / Communication and Cyber", long: "Communication and cyber", team: ["cyber", "sat", "buyA6"]},
+  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: []}
 ];
 function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
 /* A seat orders the units of its own seat; garrisons, satellites, cyber teams and decoys take no unit orders. */
@@ -1347,7 +1392,9 @@ function stateFromView(v) {
     upgrades: ups, buildings: clone(v.buildings || []), effects: clone(v.effects || []), injects: clone(v.injects || []),
     supply: {usa: v.side === "usa" ? v.supply : 0, china: v.side === "china" ? v.supply : 0},
     research: {usa: v.side === "usa" ? v.research || 0 : 0, china: v.side === "china" ? v.research || 0 : 0}, vp: v.vp, known: {usa: {}, china: {}},
-    satNow: (function () { var n = {}; if (v.sat) n[v.side] = clone(v.sat); return n; })(), satBlind: (function () { var n = {}; if (v.satTurn === false) n[v.side] = v.turn; return n; })(), coa: (function () { var c = {usa: null, china: null}; c[v.side] = v.coa || null; return c; })()};
+    satNow: (function () { var n = {}; if (v.sat) n[v.side] = clone(v.sat); return n; })(), satBlind: (function () { var n = {}; if (v.satTurn === false) n[v.side] = v.turn; return n; })(), coa: (function () { var c = {usa: null, china: null}; c[v.side] = v.coa || null; return c; })(),
+    edge: (function () { var c = {usa: null, china: null}; c[v.side] = v.edge || null; return c; })(),
+    branched: (function () { var c = {usa: false, china: false}; c[v.side] = !!v.branched; return c; })()};
 }
 
 var Engine = {
@@ -1357,7 +1404,7 @@ var Engine = {
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, sectorOf: sectorOf, sectors: sectors, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
-  FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost,
+  FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost, EDGE: EDGE, edgeOf: edgeOf, switchBranch: switchBranch, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
   unitCost: unitCost, upgCost: upgCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, fieldAt: fieldAt, islandOwner: islandOwner, isCoast: isCoast,

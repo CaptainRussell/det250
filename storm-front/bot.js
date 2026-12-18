@@ -40,6 +40,10 @@ function orders(game, side, opts) {
 
   /* islands in the order this staff wants them: closest to its own fields first, the port next */
   var isl = SC.islands.slice().sort(function (a, b) { return islandDist(side, a) - islandDist(side, b) || (b.income || 0) - (a.income || 0); });
+  /* a COA from the A5/A9's builder (opts.plan: {isl, me, build}) sets the island order, the main effort for each
+     phase and the first buildings, so the war-game plays that COA (Captain Russell, 18 Dec 2026) */
+  var PLN = opts.plan || null;
+  if (PLN && PLN.isl && PLN.isl.length) isl.sort(function (a, b) { var i = PLN.isl.indexOf(a.id), j = PLN.isl.indexOf(b.id); return (i < 0 ? 9 : i) - (j < 0 ? 9 : j); });
   var held = function (i) { return st.islands[i.id].holder === side; };
   var ourGar = function (i) { return mine.some(function (u) { return u.type === "garrison" && E.islandAt(u.x, u.y) === i; }); };
   var theirGar = function (i) { return foes.some(function (u) { return u.type === "garrison" && E.islandAt(u.x, u.y) === i; }); };
@@ -50,6 +54,8 @@ function orders(game, side, opts) {
 
   /* main effort and the team orders */
   o.mainEffort = style === "aggressive" ? "strike" : style === "defensive" ? "protect" : supply < 6 ? "logistics" : "air";
+  var phaseMe = PLN && PLN.me ? PLN.me[game.turn <= 3 ? 0 : game.turn <= 7 ? 1 : 2] : null;
+  if (phaseMe && E.FOCUS.some(function (f) { return f.k === phaseMe; })) o.mainEffort = phaseMe;
   if (v.satTurn) { var tx = Math.max(0, Math.min(SC.w - 1, focusCell[0] + (side === "usa" ? -2 : 2))), ty = focusCell[1]; o.sat = [tx, ty]; }
   Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side !== side) return; o.posture[k] = foes.some(function (q) { return U[q.type] && (U[q.type].salvos || U[q.type].missile); }) ? "dispersed" : "ready";
     if (b.runway === "cratered" && !b.repair && supply - spent >= 2) { o.repair.push(k); spent += E.has(st, side, "rrr") ? 1 : 2; } });
@@ -205,6 +211,7 @@ function orders(game, side, opts) {
   var bOrder = style === "aggressive" ? ["sqops", "amh", "wsa", "depot", "cyops", "isr", "ces"]
     : style === "defensive" ? ["ces", "sqops", "depot", "cyops", "isr", "amh", "wsa"]
     : ["sqops", "depot", "amh", "cyops", "isr", "wsa", "ces"];
+  if (PLN && PLN.build && PLN.build.length) bOrder = PLN.build.filter(Boolean).concat(bOrder.filter(function (k) { return PLN.build.indexOf(k) < 0; }));
   var nb = 0;
   bOrder.forEach(function (k) { if (nb < 2 && !built[k] && tryBuy("bld:" + k, main)) nb++; });
   var upOrder = (style === "aggressive" ? ["lraam", "pods", "cybertool", "agile", "sensor", "mags", "erint", "boom", "farp"]

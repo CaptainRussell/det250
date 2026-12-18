@@ -39,7 +39,7 @@
   function kick(txt, n) { return '<div class="kick in"><img src="../../shared/card-art/storm-front.webp" alt="">' + txt + '<span class="pg">' + n + "</span></div>"; }
   var SRC = '<span class="src">AFROTCI 36-2011 Volume 1, 26 Oct 2026 &middot; TO 4.3</span>';
 
-  /* the six seats, the same titles on both sides (what each does: SFGuide.GUIDE in guide.js) */
+  /* the seven seats (the A5/A9 added 18 Dec 2026, last so the earlier slide numbers hold), the same titles on both sides (what each does: SFGuide.GUIDE in guide.js) */
   var ROLES = [
     {id: "JFACC", icon: "seat-jfacc.svg", name: "Joint Force Air Component Commander", short: "Commands the air campaign",
       real: "Commands every air force in the theater and owns the air campaign.",
@@ -48,7 +48,7 @@
     {id: "A2", icon: "seat-a2.svg", name: "Intelligence", short: "Finds the enemy",
       real: "Finds the enemy and tells the commander what it will do next.",
       game: "Flies the drones and the early warning jet, and reports what the enemy is most likely to do.",
-      tiles: [["rq4.webp", "Fly the drones", "Cover the islands"], ["e3.webp", "Early warning jet", "See farther"], ["b-isr.webp", "ISR Operations Center", "Unlocks more sensors"], ["chess", "Predict the enemy", "Most likely, most dangerous"]]},
+      tiles: [["rq4.webp", "Fly the drones", "Cover the islands"], ["e3.webp", "Early warning jet", "See farther"], ["b-isr.webp", "ISR Operations Center", "Unlocks more sensors"], ["it-decoy.webp", "Predict the enemy", "Most likely, most dangerous"]]},
     {id: "A3", icon: "seat-a3.svg", name: "Combat Operations", short: "Runs the fight",
       real: "Runs the fight: who flies, where they go and what they hit.",
       game: "Moves the fighters and bombers, picks targets and fires the cruise missile salvos.",
@@ -64,7 +64,11 @@
     {id: "A6", icon: "seat-a6.svg", name: "Cyber and Space", short: "Fights in cyberspace and space",
       real: "Brings cyber, space and communications into the fight.",
       game: "Tasks the cyber team, aims the recon satellite and places decoys.",
-      tiles: [["b-cyops.webp", "Cyber Attack", "Down jets in one cell"], ["cmt.webp", "Cyber Protection", "Save one aircraft"], ["kh11.webp", "Satellite photo", "See them right now"], ["it-decoy.webp", "Decoys", "Fool their A2"]]}
+      tiles: [["b-cyops.webp", "Cyber Attack", "Down jets in one cell"], ["cmt.webp", "Cyber Protection", "Save one aircraft"], ["kh11.webp", "Satellite photo", "See them right now"], ["monitor", "Networks and comms", "Keep the links up"]]},
+    {id: "A5/A9", icon: "seat-a5.svg", name: "Plans and Assessment", short: "Plans the fight and measures it",
+      real: "Plans the next fight, then measures how the current one is going.",
+      game: "Builds the COAs, war-games them and recommends one; each day tracks the measures of effectiveness and makes a main effort call; leads the debrief as the A9.",
+      tiles: [["plan", "Build the COAs", "Up to three ways to win"], ["coa", "War-game them", "21 games each"], ["branch.svg", "Plan the branch", "A backup and a trigger"], ["debrief", "Lead the debrief", "As the A9"]]}
   ];
 
   var SL = [
@@ -88,16 +92,16 @@
     /* 3 intent: roles */
     function (n) {
       return '<div class="slide">' + kick("Commander's Intent", n) +
-        '<h2 class="t in" style="--i:1">Six roles on every staff</h2>' +
+        '<h2 class="t in" style="--i:1">Seven roles on every staff</h2>' +
         '<div class="quote sm in" style="--i:2">All participants will be <mark>assigned specific roles</mark> (e.g., Commander, Ops, Intel) and must have access to relevant reference materials.' + SRC + "</div>" +
         '<div class="roles">' + ROLES.map(function (r, i) {
           return '<div class="role in" style="--i:' + (3 + i) + '"><img src="' + ART + r.icon + '" alt=""><div><b>' + r.id + "</b><em>" + r.name + "</em></div></div>";
         }).join("") + "</div></div>";
     }
   ].concat(ROLES.map(function (r, k) {
-    /* 4 to 9: one slide per role */
+    /* 4 to 10: one slide per role */
     return function (n) {
-      return '<div class="slide">' + kick("The staff &middot; " + (k + 1) + " of 6", n) +
+      return '<div class="slide">' + kick("The staff &middot; " + (k + 1) + " of " + ROLES.length, n) +
         '<div class="rhead in" style="--i:1"><img src="' + ART + r.icon + '" alt=""><div><h2 class="t">' + r.id + "</h2><div class=\"rname\">" + r.name + "</div></div></div>" +
         '<div class="rline in" style="--i:2"><span>In the real world</span>' + r.real + "</div>" +
         '<div class="rline game in" style="--i:3"><span>In Storm Front</span>' + r.game + "</div>" +

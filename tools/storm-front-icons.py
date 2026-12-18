@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Storm Front: drawn icons for the six seats, the 15 upgrades and the 3 one-time items.
+"""Storm Front: drawn icons for the seven seats (the A5/A9 added 18 Dec 2026) and the planned branch, the 15 upgrades and the 3 one-time items.
 
 Captain Russell, 13 Dec 2026: no career field badges for seats, upgrades or items; each one gets its own
 picture that fits the role. Since 13 Dec 2026 also the five main effort focus areas (f-*). Writes 800 x 450 SVGs (16:9 like the photos) into storm-front/art/.
@@ -8,7 +8,7 @@ Run: python3 tools/storm-front-icons.py storm-front/art
 import math, os, sys
 
 INK = "#eef0f4"
-SEAT_TONE = {"jfacc": "#f1be48", "a2": "#3fc1ae", "a3": "#a984f0", "mob": "#7bcf6a", "a4": "#d9a15a", "a6": "#e07ad0", "item": "#9aa6bd"}
+SEAT_TONE = {"jfacc": "#f1be48", "a2": "#3fc1ae", "a3": "#a984f0", "mob": "#7bcf6a", "a4": "#d9a15a", "a6": "#e07ad0", "a5": "#b9d45a", "item": "#9aa6bd"}
 
 def star(cx, cy, ro, ri, n=5, rot=-90):
     pts = []
@@ -77,6 +77,15 @@ def icons():
     a = T["a6"]
     d["seat-a6"] = (a, sat(150, 110, 1.05, a) + '<path d="M40 286 V246 H110 V214 M260 286 V246 H190 V214 M150 286 V214" %s/>'
         '<circle cx="110" cy="214" r="9" fill="%s"/><circle cx="190" cy="214" r="9" fill="%s"/><circle cx="150" cy="214" r="9" fill="%s"/>' % (S, a, a, a))
+    a = T["a5"]
+    # A5/A9: a plan board with a dashed scheme of maneuver and a rising assessment chart
+    d["seat-a5"] = (a, '<rect x="30" y="40" width="240" height="220" rx="16" %s/>'
+        '<path d="M58 210 Q110 120 168 150 T242 74" %s stroke-dasharray="4 16"/><polygon points="242,56 262,84 230,88" fill="%s" stroke="%s" stroke-width="5" stroke-linejoin="round"/>'
+        '<rect x="58" y="226" width="26" height="20" fill="%s"/><rect x="98" y="212" width="26" height="34" fill="%s"/><rect x="138" y="196" width="26" height="50" fill="%s"/>'
+        '<circle cx="58" cy="210" r="10" fill="%s"/>' % (S, sa(a), a, INK, a, a, a, INK))
+    d["branch"] = (a, '<path d="M40 230 H130 Q160 230 176 200 L214 120" %s/><path d="M130 230 H244" %s stroke-dasharray="4 16"/>'
+        '<polygon points="200,98 240,100 226,138" fill="%s" stroke="%s" stroke-width="5" stroke-linejoin="round"/><polygon points="244,212 278,230 244,248" fill="%s" stroke="%s" stroke-width="5" stroke-linejoin="round"/>'
+        '<circle cx="130" cy="230" r="16" fill="%s" stroke="%s" stroke-width="6"/>' % (S, sa(a), a, INK, INK, INK, a, INK))
     # ---- A2 upgrades
     a = T["a2"]
     d["u-sensor"] = (a, '<path d="M60 120 A110 110 0 0 0 200 260 Z" fill="%s" stroke="%s" stroke-width="7" stroke-linejoin="round"/>'
