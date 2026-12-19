@@ -2,7 +2,7 @@
    phase 18 Dec 2026, Captain Russell: the A5/A9 leads it; COA rework 18 Dec 2026, Captain Russell: no war-game,
    six COAs to pick from, then a pre-filled scheme of maneuver).
    SFPlan holds one side's plan:
-   · Mission analysis: the mission and the A2's picture of the enemy (most likely and most dangerous enemy COA).
+   · Mission analysis (JFACC): the mission and the map; the A5/A9 writes the enemy COAs (most likely and most dangerous enemy COA).
    · Build COAs: the A5/A9 proposes up to three COAs. Each starts from one of the side's six COAs (SFEngine.COAS:
      an extra starting unit and a building at the Main Base on day 1), then gets a scheme of maneuver from a list
      of pre-filled schemes (SCH: island hop, sweep then seize, strike their base, turtle defense, feint and land),
@@ -168,9 +168,9 @@ function fix(plan) {
 /* ---------- who may edit what, and the limits ---------- */
 function field(path, side) {
   var p = path.split(".");
-  if (path === "step") return {own: ["A5", "A2", "A4/A7"], kind: "step", when: "plan"};
-  if (p[0] === "bases" && p.length === 2 && SLOTS.some(function (q) { return q[0] === p[1]; })) return {own: ["A5", "A4/A7"], kind: "spot", when: "plan"};
-  if (p[0] === "intel" && (p[1] === "likely" || p[1] === "dangerous") && p.length === 2) return {own: ["A2"], max: 240, when: "plan"};
+  if (path === "step") return {own: ["A5"], kind: "step", when: "plan"};
+  if (p[0] === "bases" && p.length === 2 && SLOTS.some(function (q) { return q[0] === p[1]; })) return {own: ["A5"], kind: "spot", when: "plan"};
+  if (p[0] === "intel" && (p[1] === "likely" || p[1] === "dangerous") && p.length === 2) return {own: ["A5"], max: 240, when: "plan"};
   if (p[0] === "coas" && p.length === 2 && /^[0-2]$/.test(p[1])) return {own: ["A5"], kind: "coa", when: "plan", side: side};
   if (path === "pick.rec") return {own: ["A5"], kind: "idxn", when: "plan"};
   if (path === "pick.coa") return {own: ["JFACC"], kind: "idx", when: "plan"};
@@ -210,10 +210,10 @@ function getPath(plan, path) {
 }
 /* ---------- the planning steps, in order ---------- */
 var STEPS = [
-  {k: "mission", name: "Mission analysis", who: ["A5", "A2"], go: "Mission analysis done"},
-  {k: "bases", name: "Bases", who: ["A5", "A4/A7"], go: "Lock in locations"},
+  {k: "mission", name: "Mission analysis", who: ["JFACC"], go: "Mission analysis done"},
+  {k: "bases", name: "Bases", who: ["A5"], go: "Lock in locations"},
   {k: "coas", name: "Build COAs", who: ["A5"], go: "COAs done"},
-  {k: "enemy", name: "Enemy COAs", who: ["A2"], go: "Lock in the enemy picture"},
+  {k: "enemy", name: "Enemy COAs", who: ["A5"], go: "Lock in the enemy picture"},
   {k: "decide", name: "Decision", who: ["JFACC"], go: ""}
 ];
 var LAST = STEPS.length - 1;
@@ -284,7 +284,7 @@ function progress(plan) {
   return [
     {k: "bases", label: "Bases locked", done: plan.step >= 2},
     {k: "coas", label: "A5/A9 COAs (" + b.length + ")", done: plan.step >= 3},
-    {k: "intel", label: "A2 enemy picture", done: plan.step >= 4},
+    {k: "intel", label: "A5/A9 enemy COAs", done: plan.step >= 4},
     {k: "pick", label: "JFACC's decision", done: plan.pick.coa != null}
   ];
 }
@@ -405,12 +405,12 @@ function matrix(plan, side, o) {
 /* Who does what, behind a help button so the map gets the room (Captain Russell, 19 Dec 2026). */
 function helpPop() {
   return '<details class="prhelp"><summary>Who does what?</summary><div class="prhelp-in"><ul>' +
-    "<li><b>Step 1, everyone:</b> read the mission and the map. Your home land is shaded.</li>" +
-    "<li><b>Step 2, A5/A9 or A4/A7:</b> place the Main Base and two outposts on your home land, then lock them in. Your aircraft start at the Main Base.</li>" +
+    "<li><b>Step 1, JFACC:</b> reads the mission and the map with the staff. Your home land is shaded.</li>" +
+    "<li><b>Step 2, A5/A9:</b> place the Main Base and two outposts on your home land, then lock them in. Your aircraft start at the Main Base.</li>" +
     "<li><b>Step 3, A5/A9:</b> pick up to three of the six COAs and give each a scheme of maneuver.</li>" +
-    "<li><b>Step 4, A2:</b> write the most likely and most dangerous enemy COA.</li>" +
+    "<li><b>Step 4, A5/A9:</b> write the most likely and most dangerous enemy COA (ask the A2).</li>" +
     "<li><b>Step 5, JFACC:</b> compare them and lock one in. A3, DIRMOBFOR, A4/A7 and A6 check each COA works for their units.</li>" +
-    "<li>Each step locks when it is done, so planning moves forward only. The JFACC can do any step.</li></ul>" +
+    "<li>A JFACC sandwich: the JFACC opens and closes planning, the A5/A9 does the middle. Each step locks when it is done, and the JFACC can do any step.</li></ul>" +
     '<p class="note">Short a player? One cadet can hold more than one seat (dual hatted).</p></div></details>';
 }
 /* The button that finishes the step on screen (or why it can't yet). */
@@ -440,7 +440,7 @@ function planHtml(plan, side, o) {
   if (tab === "bases") {
     var can = canNow(plan, "bases.main", seats, ph), slot = o.slot || "main", picked = {};
     SLOTS.forEach(function (q) { picked[q[0]] = plan.bases[q[0]]; });
-    h += '<div class="basepick"><div class="bpside"><p class="note">' + (plan.step > 1 ? "Your bases are locked in." : can ? "Pick a spot, then click a cell on your home land. Bases sit at least 2 cells apart and not in a city. The enemy can't see them until it finds them." : "The A5/A9 or A4/A7 places the bases.") + "</p>" +
+    h += '<div class="basepick"><div class="bpside"><p class="note">' + (plan.step > 1 ? "Your bases are locked in." : can ? "Pick a spot, then click a cell on your home land. Bases sit at least 2 cells apart and not in a city. The enemy can't see them until it finds them." : "The A5/A9 places the bases.") + "</p>" +
       SLOTS.map(function (q) { var p = picked[q[0]];
         return '<button type="button" class="bslot ' + side + (slot === q[0] && can && plan.step === 1 ? " on" : "") + '" data-act="p-slot" data-k="' + q[0] + '"' + (can && plan.step === 1 ? "" : " disabled") + '><b class="bmk">' + q[2] + "</b><span>" + esc(q[1]) + "<small>" + (p ? esc(E.placeOf(p[0], p[1])) + " (" + p[0] + ", " + p[1] + ")" : "Not placed") + "</small></span></button>"; }).join("") +
       (q0(o.msg) ? '<p class="bperr">' + esc(o.msg) + "</p>" : "") + stepGo(plan, side, 1, seats, ph) + "</div>" +
@@ -476,7 +476,7 @@ function briefDoc(plan, side) {
   var c = pickedCoa(plan), pk = plan.pick, q = c && coaInfo(side, c.k), x = c && expand(side, c, basesOf(plan, side));
   return '<article class="opord"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " plan</p>" +
     "<h4>Mission objective</h4><p>" + esc(MISSION[side] || "") + "</p>" +
-    "<h4>Enemy picture (A2)</h4><p><b>Most likely:</b> " + para(plan.intel.likely) + "</p><p><b>Most dangerous:</b> " + para(plan.intel.dangerous) + "</p>" +
+    "<h4>Enemy COAs (A5/A9)</h4><p><b>Most likely:</b> " + para(plan.intel.likely) + "</p><p><b>Most dangerous:</b> " + para(plan.intel.dangerous) + "</p>" +
     "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(coaTitle(c, pk.coa, side)) + ".</b> " + esc(q.effect) + "</p>" +
       "<p><b>Scheme of maneuver:</b> " + esc(schLine(c.sch, c.opt)) + ". <b>Islands:</b> " + x.isl.map(islName).map(esc).join(" → ") + ".</p>" +
       "<p><b>Risk:</b> " + para(c.risk) + "</p>"

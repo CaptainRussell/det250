@@ -196,7 +196,7 @@ function tpPick() {
     var p = H.plans[s] = SFPlan.fix(H.plans[s]), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
     if (p.pick.coa != null) return;
     /* planning runs step by step (19 Dec 2026): a test player A5/A9 keeps the scenario's base spots, builds the
-       COAs and finishes its steps; a test player A2 finishes the enemy picture */
+       COAs and finishes its steps (bases, COAs, enemy COAs); a test player JFACC finishes mission analysis */
     if (isTP(s + ":A5") && p.step <= 2) { p.bases = E.defaultBases(s); }
     if (isTP(s + ":A5") && p.step <= 2 && !p.coas.some(Boolean)) {
       var ks = [SFBot.pickCoa(sty)].concat(["air", "seize", "strike", "defend"].filter(function (k) { return k !== SFBot.pickCoa(sty); })).slice(0, 3);
@@ -205,7 +205,8 @@ function tpPick() {
       p.pick.rec = 0;
     }
     if (isTP(s + ":A5") && p.step < 3) p.step = 3;
-    if (isTP(s + ":A2") && p.step === 3) p.step = 4;
+    if (isTP(s + ":JFACC") && p.step === 0) p.step = 1;
+    if (isTP(s + ":A5") && p.step === 3) p.step = 4;
     if (isTP(s + ":JFACC")) {
       var idx = p.pick.rec != null ? p.pick.rec : null;
       if (idx == null || !p.coas[idx]) return;
