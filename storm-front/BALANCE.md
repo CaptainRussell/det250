@@ -2,6 +2,10 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Random maps (19 Dec 2026)
+
+`node tools/storm-front-balance.mjs 60 --random`: 540 computer-run matches, each on its own random map. **USA 47%, China 52%, draws 1%**; 0 orders rejected. By island count: 2 islands USA 54% / China 44%, 3 islands 41% / 56%, 4 islands 44% / 56%. By layout: East / West 50% / 49%, North / South 51% / 48%, Northeast / Southwest 37% / 61%, Northwest / Southeast 48% / 50% (about 130 games each, so a swing of about 9 points either way is noise). Single maps can lean one way on purpose (loose fairness check, Captain Russell); across many maps the two sides come out even. No numbers changed; the cadet playtest decides.
+
 ## Tech tree update (16 Dec 2026)
 
 Captain Russell's tech tree: each side starts with 10 units (2 air superiority fighters, 1 airlifter, 2 ISR drones, 3 SAM batteries, the satellite and the cyber team) and 20 supply, and buildings unlock everything else. With the old numbers, 360 computer-run matches came out **USA 14%, China 84%**. The cause was the J-20's longer legs: with only two fighters a side, the J-20's fuel range of 6 (one more than the F-22) let China catch the lone C-17 and the US drones far from home, and the H-6K's 6-cell CJ-20 salvos kept hitting the Tavu Atoll garrison (USA held Tavu at the end in 22% of games, down from 47%). Levers measured, 20 games per pairing: no Chinese -1 discount 12% USA (not the cause), B-2 cost 7 13%, H-6K cost 7 26%, CJ-20 range 4 18%, **J-20 fuel range 5: 39%**, J-20 fuel range 5 and CJ-20 range 5: 46%.

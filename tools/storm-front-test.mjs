@@ -923,5 +923,45 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(/Not enough supply/.test(E.approveBlock(g, "usa", {decoys, approve: {}}, xs[0], {sup: have})), "promised but unconfirmed picks count against what is left");
 }
 function SC_ISL() { return E.SCENARIO.islands[0].cells; }
+// ---------- 30. random maps (Captain Russell, 19 Dec 2026) ----------
+{
+  const M = require("../storm-front/mapgen.js");
+  globalThis.SFEngine = E; const Bot = require("../storm-front/bot.js");
+  const keyOf = c => c[0] + "," + c[1];
+  let made = 0, fairOk = true, shapeOk = true, nsThin = true, sameTwice = true, groundOk = true;
+  for (const layout of M.LAYOUTS) for (const n of [2, 3, 4]) for (let s = 0; s < 12; s++) {
+    const m = M.generate({ seed: "rt" + s, layout, n }); if (!m) continue; made++;
+    if (JSON.stringify(M.generate({ seed: "rt" + s, layout, n }).islands) !== JSON.stringify(m.islands)) sameTwice = false;
+    if (m.islands.length !== n || m.bases.length !== 6 || m.layout !== layout) shapeOk = false;
+    const f = m.fair, sum = a => a.reduce((x, y) => x + y, 0);
+    if (Math.abs(sum(f.usa) - sum(f.china)) > n + 1 || f.usa.concat(f.china).some(d => d < 3 || d > 12)) fairOk = false;
+    if (layout === "ns" && (f.land.usa > 30 || f.land.china > 30)) nsThin = false;
+    E.useMap({ seed: "rt" + s, layout, n });
+    const land = {}; ["usa", "china"].forEach(sd => m.coast[sd].forEach(c => { land[keyOf(c)] = sd; }));
+    for (const b of m.bases) if (land[keyOf([b.x, b.y])] !== b.side) groundOk = false;
+    for (const i of m.islands) for (const c of i.cells) if (land[keyOf(c)] || !E.islandAt(c[0], c[1])) groundOk = false;
+    for (const c of m.tiles.city) if (!E.cityAt(c[0], c[1])) groundOk = false;
+  }
+  E.useMap(null);
+  ok(made === 4 * 3 * 12, "a random map is made for every layout and island count");
+  ok(sameTwice, "the same seed always makes the same map");
+  ok(shapeOk, "each random map has the asked layout, island count and six bases");
+  ok(fairOk, "every island is 3 to 12 steps from each Main Base and the totals stay within the loose fairness limit");
+  ok(nsThin, "north / south home lands are thinner (30 cells or fewer)");
+  ok(groundOk, "bases sit on their own home land, islands at sea, cities where the engine reads them");
+  ok(E.SCENARIO.islands.length === 3 && E.SCENARIO.islands[0].name === "Banoka Island" && E.mapKey() === "classic", "switching back puts the Classic map back exactly");
+  const spec = { seed: "rt-play", layout: "nwse", n: 4 };
+  let g = rawNew({ seed: 9, map: spec }), rejected = 0;
+  ok(g.map && g.map.layout === "nwse" && g.map.n === 4 && Object.keys(g.islands).length === 4, "a new game keeps its map spec and its islands");
+  const v = E.view(g, "usa"); E.useMap(null);
+  ok(v.map && v.map.seed === "rt-play" && E.stateFromView(v).map.seed === "rt-play" && E.mapKey() !== "classic", "a view carries the map, and reading it switches to that map");
+  E.setCoa(g, "usa", Bot.pickCoa("balanced"), Bot.pickScheme("balanced")); E.setCoa(g, "china", Bot.pickCoa("aggressive"), Bot.pickScheme("aggressive"));
+  while (!g.over) {
+    const o = {}; for (const sd of E.SIDES) { o[sd] = Bot.orders(g, sd, { seed: 3, style: sd === "usa" ? "balanced" : "aggressive" }); if (E.validate(g, sd, o[sd]).errors.length) rejected++; }
+    E.useMap(null); g = E.resolve(g, o).state;
+  }
+  ok(g.over && rejected === 0, "computer staffs play a random map to the end with no rejected orders");
+  E.useMap(null);
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

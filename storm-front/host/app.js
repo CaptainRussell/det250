@@ -18,8 +18,8 @@ var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
 function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], approve: {}, decoys: [], branch: null}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
-function fresh(secs) {
-  return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), phase: "lobby", secs: secs || 180,
+function fresh(secs, map) {
+  return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9), map: map || null}), phase: "lobby", secs: secs || 180, mapPick: map ? {kind: "random", layout: map.layout || "", n: map.n || ""} : {kind: "classic", layout: "", n: ""},
     clients: {}, seats: {}, drafts: {usa: blank(), china: blank()}, ready: {}, committed: {usa: null, china: null},
     sendback: {usa: null, china: null}, requests: {usa: [], china: []}, deadline: null, left: null, events: [], turns: [], view: "white", showMoves: false,
     planSecs: 1500, plans: {usa: SFPlan.blank(), china: SFPlan.blank()}};
@@ -389,6 +389,41 @@ function planCard() {
   if (H.phase === "lobby" || H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="tourall">Everyone take the guided day</button>' + (H.tourCall ? "<small>Sent " + new Date(H.tourCall).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + "</small>" : "") + '</div><p class="note">Opens a practice day on every seat, each as its own side, in a sandbox: it never touches this match, and day 1 closes it.</p>';
   return h + "</section>";
 }
+/* ---------- the map (random maps, Captain Russell, 19 Dec 2026) ----------
+   In the lobby the White Cell plays the Classic map or a random one: pick the layout and the number of islands or
+   leave either to chance, and Reroll for a new map. The map is a seed, so every seat, the packet and a saved
+   match file draw the same one. Changing it starts planning over, since bases and COAs are drawn on the map. */
+var LAYOUT_OPTS = [["", "Random"], ["ew", "E / W"], ["ns", "N / S"], ["nesw", "NE / SW"], ["nwse", "NW / SE"]];
+function mapPick() { return H.mapPick || (H.mapPick = {kind: H.game.map ? "random" : "classic", layout: "", n: ""}); }
+function mapCard() {
+  var mp = mapPick(), SCN = E.SCENARIO, g = H.game, seg = function (act, val, cur, label) { return '<button type="button" class="' + (cur === val ? "on" : "") + '" data-act="' + act + '" data-v="' + val + '" aria-pressed="' + (cur === val) + '">' + label + "</button>"; };
+  E.useMap(g.map);
+  var h = '<section class="card mapcard"><h3>Map</h3><div class="seg sm mseg">' + seg("map-kind", "classic", mp.kind, "Classic") + seg("map-kind", "random", mp.kind, "Random") + "</div>";
+  if (mp.kind === "random") {
+    h += '<div class="mrow"><span>Layout</span><div class="seg sm mseg">' + LAYOUT_OPTS.map(function (o) { return seg("map-layout", o[0], mp.layout, o[1]); }).join("") + "</div></div>" +
+      '<div class="mrow"><span>Islands</span><div class="seg sm mseg">' + [["", "Random"], ["2", "2"], ["3", "3"], ["4", "4"]].map(function (o) { return seg("map-n", o[0], String(mp.n), o[1]); }).join("") + "</div></div>" +
+      '<div class="row"><button type="button" class="btn sm go" data-act="map-roll">Reroll the map</button></div>';
+  }
+  var main = function (s) { return g.bases[s === "usa" ? "usa-main" : "cn-main"]; };
+  var steps = function (s) { var b = main(s); return SCN.islands.map(function (i) { return Math.min.apply(null, i.cells.map(function (c) { return E.dist(b.x, b.y, c[0], c[1]); })); }); };
+  h += '<p class="note"><b>' + esc(SCN.random ? SCN.layoutName + ", " + SCN.islands.length + " islands" : "Classic map, 3 islands") + "</b>: " + esc(window.SFMap ? SFMap.islandList(SCN) : "") + ".</p>" +
+    '<p class="note">Steps from each Main Base to each island: USA ' + steps("usa").join(", ") + "; China " + steps("china").join(", ") + "." + (SCN.random ? " Map " + esc(g.map.seed) + "." : "") + "</p>" +
+    '<div class="row"><a class="btn sm" href="' + packetUrl("usa") + '" target="_blank" rel="noopener">USA packet</a><a class="btn sm" href="' + packetUrl("china") + '" target="_blank" rel="noopener">China packet</a></div>' +
+    '<p class="note">Print the packets for this map 24 hours ahead; the map stays the same until you change it here. Changing the map starts planning over.</p></section>';
+  return h;
+}
+function packetUrl(side) {
+  var m = H.game.map; return "../packet/?side=" + side + (m ? "&map=" + encodeURIComponent([m.seed, m.layout, m.n, m.flip ? 1 : 0].join(".")) : "");
+}
+function setMap() {
+  if (H.phase !== "lobby") return;
+  var mp = mapPick(), spec = mp.kind === "random" ? {seed: String(Math.floor(Math.random() * 1e9)), layout: mp.layout || undefined, n: mp.n ? +mp.n : undefined} : null;
+  if (spec) spec = SFMap.resolveSpec(spec);
+  H.game = E.newGame({seed: Math.floor(Math.random() * 1e9), map: spec});
+  H.plans = {usa: SFPlan.blank(), china: SFPlan.blank()}; H.snaps = [SFPlan.snap(H.game)];
+  H.drafts = {usa: blank(), china: blank()}; H.ready = {}; H.requests = {usa: [], china: []};
+  ui.sel = null; pushAll();
+}
 function benchUrl() { var u = new URL("../bench/", location.href); u.searchParams.set("room", H.code); if (/[?&]local=1/.test(location.search)) u.searchParams.set("local", "1"); return u.href; }
 function joinUrl() {
   var u = new URL("../play/", location.href); u.search = "?room=" + H.code + (LOCAL ? "&local=1" : ""); return u.href;
@@ -420,6 +455,7 @@ function panelHtml() {
       '<p class="note">Each cadet opens <b>' + esc(url.replace(/^https?:\/\//, "").replace(/\?.*$/, "")) + "</b> and types room <b>" + esc(H.code) + "</b>, or scans the code. Then they pick a seat.</p>" +
       '<div class="row"><button type="button" class="btn sm" data-act="copy">Copy join link</button></div></section>';
   }
+  if (H.phase === "lobby") h += mapCard();
   if (H.phase !== "over") h += planCard();
   h += '<section class="card"><h3>Day ' + H.game.turn + " of " + H.game.turns + "</h3>";
   if (H.phase === "lobby" || H.phase === "plan" || H.phase === "replay") {
@@ -470,6 +506,10 @@ function onPanel(act, t) {
   if (act === "resolve") return resolveTurn();
   if (act === "pause") { if (H.left != null) { H.deadline = now() + H.left; H.left = null; } else { H.left = leftMs(); } return pushAll(); }
   if (act === "more") { if (H.left != null) H.left += 60000; else H.deadline += 60000; return pushAll(); }
+  if (act === "map-kind") { if (mapPick().kind === t.dataset.v) return; mapPick().kind = t.dataset.v; return setMap(); }
+  if (act === "map-layout") { mapPick().layout = t.dataset.v; return setMap(); }
+  if (act === "map-n") { mapPick().n = t.dataset.v; return setMap(); }
+  if (act === "map-roll") return setMap();
   if (act === "secs") { H.secs = +t.value; save(); return; }
   if (act === "tp-on") return fillTestPlayers(true);
   if (act === "tp-off") return fillTestPlayers(false);
@@ -502,7 +542,10 @@ $("resetBtn").addEventListener("click", function () {
   var b = this;
   if (now() - resetArmed > 3000) { resetArmed = now(); b.textContent = "Press again: new match and room"; setTimeout(function () { b.textContent = "Reset Everything"; }, 3000); return; }
   resetArmed = 0; b.textContent = "Reset Everything";
-  var old = H; H = upgrade(fresh(old.secs)); save(); location.reload();
+  var old = H, mp = old.mapPick && old.mapPick.kind === "random" ? old.mapPick : null;
+  H = upgrade(fresh(old.secs, mp ? SFMap.resolveSpec({seed: String(Math.floor(Math.random() * 1e9)), layout: mp.layout || undefined, n: mp.n ? +mp.n : undefined}) : null));
+  if (mp) H.mapPick = {kind: "random", layout: mp.layout, n: mp.n};
+  save(); location.reload();
 });
 /* Save match file (week 6): the whole match as JSON for a playtest report. Turn by turn orders plus the seed
    replay it exactly with SFEngine (same orders and seed, same result). */
