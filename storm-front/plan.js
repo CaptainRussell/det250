@@ -313,7 +313,10 @@ function hexPath(x, y) { return "M" + E.hexPts(x, y).map(function (p) { return (
 function planMap(side, x, o) {
   o = o || {};
   var h = planDefs(), B = o.B || E.defaultBases(side);
-  if (o.shade) E.SIDES.forEach(function (sd) { h += '<path class="hland ' + sd + '" d="' + homeCells(sd).map(function (c) { return hexPath(c[0], c[1]); }).join("") + '"/>'; });
+  /* each side's home land shaded along its drawn coast, not cell by cell (Captain Russell, 19 Dec 2026) */
+  var lp = root.SFUI && root.SFUI.landPath;
+  if (o.shade) E.SIDES.forEach(function (sd) { var d = lp && lp(sd);
+    h += d ? '<path class="hland ' + sd + '" transform="scale(' + MC + ')" d="' + d + '"/>' : '<path class="hland ' + sd + '" d="' + homeCells(sd).map(function (c) { return hexPath(c[0], c[1]); }).join("") + '"/>'; });
   if (o.pick) homeCells(side).forEach(function (c) {
     var bad = E.baseSpotOk(side, c[0], c[1], SLOTS.filter(function (q) { return q[0] !== o.pick; }).map(function (q) { return B[q[0]]; }));
     h += '<path class="hpick' + (bad ? " bad" : "") + '" d="' + hexPath(c[0], c[1]) + '" data-act="p-spot" data-x="' + c[0] + '" data-y="' + c[1] + '"><title>' + esc(bad || "Put the " + SLOTS.filter(function (q) { return q[0] === o.pick; })[0][1] + " here") + "</title></path>";
@@ -323,7 +326,10 @@ function planMap(side, x, o) {
   /* only your own bases: the enemy's stay hidden until found */
   SLOTS.forEach(function (q) { var p = B[q[0]]; if (!p) return; var m = E.hexMid(p[0], p[1]), r = q[0] === "main" ? 3.4 : 2.6;
     h += '<g class="pbase ' + side + (o.pick === q[0] ? " on" : "") + '"><rect x="' + (m[0] * MC - r) + '" y="' + (m[1] * MC - r) + '" width="' + 2 * r + '" height="' + 2 * r + '" rx="1"/><text x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC + 1.4).toFixed(1) + '">' + q[2] + "</text></g>"; });
-  return '<div class="mini pmap' + (o.big ? " big" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg></div>";
+  /* Mission analysis: each side's flag over its home land */
+  var fl = o.flags ? E.SIDES.map(function (sd) { var m = E.hexMid.apply(null, homeMid(sd));
+    return '<span class="pflag ' + sd + '" style="left:' + (m[0] / E.mapW() * 100).toFixed(2) + "%;top:" + (m[1] / E.mapH() * 100).toFixed(2) + '%">' + art("flag-" + sd + (sd === "usa" ? ".svg" : ".webp")) + "<b>" + esc(NAME[sd]) + "</b></span>"; }).join("") : "";
+  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick ? " draw" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + fl + "</div>";
 }
 function sel(attrs, opts, v, ok) {
   return "<select " + attrs + (ok ? "" : " disabled") + ">" + opts.map(function (q) { return '<option value="' + esc(q[0]) + '"' + (q[0] === (v || "") ? " selected" : "") + ">" + esc(q[1]) + "</option>"; }).join("") + "</select>";
@@ -428,7 +434,7 @@ function planHtml(plan, side, o) {
         "<small>" + (i > plan.step ? "Locked until step " + i + " is done" : t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ")) + "</small></button>"; }).join("") + "</div>" + helpPop() + "</div>";
   var B = basesOf(plan, side);
   if (tab === "mission") {
-    h += missionHtml(side) + '<div class="mbig">' + planMap(side, null, {terrain: o.terrain, B: plan.step >= 2 ? B : {}, shade: true, big: true}) +
+    h += missionHtml(side) + '<div class="mbig">' + planMap(side, null, {terrain: o.terrain, B: plan.step >= 2 ? B : {}, shade: true, flags: true, big: true}) +
       '<p class="note shadekey"><span class="hl ' + side + '"></span>Your home land <span class="hl ' + E.OTHER[side] + '"></span>Enemy home land. Enemy bases are hidden until your sensors find them.</p>' + stepGo(plan, side, 0, seats, ph) + "</div>";
   }
   if (tab === "bases") {
