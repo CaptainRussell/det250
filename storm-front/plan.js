@@ -318,9 +318,12 @@ function planMap(side, x, o) {
   var lp = root.SFUI && root.SFUI.landPath;
   if (o.shade) E.SIDES.forEach(function (sd) { var d = lp && lp(sd);
     h += d ? '<path class="hland ' + sd + '" transform="scale(' + MC + ')" d="' + d + '"/>' : '<path class="hland ' + sd + '" d="' + homeCells(sd).map(function (c) { return hexPath(c[0], c[1]); }).join("") + '"/>'; });
+  /* a queued base lightly glows every cell it may go (Captain Russell, 19 Dec 2026); the glow sits above the fog */
+  var okGlow = "";
   if (o.pick) homeCells(side).forEach(function (c) {
     var bad = E.baseSpotOk(side, c[0], c[1], SLOTS.filter(function (q) { return q[0] !== o.pick; }).map(function (q) { return B[q[0]]; }));
     h += '<path class="hpick' + (bad ? " bad" : "") + '" d="' + hexPath(c[0], c[1]) + '" data-act="p-spot" data-x="' + c[0] + '" data-y="' + c[1] + '"><title>' + esc(bad || "Put the " + SLOTS.filter(function (q) { return q[0] === o.pick; })[0][1] + " here") + "</title></path>";
+    if (!bad) okGlow += hexPath(c[0], c[1]);
   });
   /* Terrain you can read (Captain Russell, 19 Dec 2026: terrain matters, so make it interactive on Mission analysis
      and Bases): every cell can be pointed at or tapped, and the ground key lights up every cell of one kind. */
@@ -335,6 +338,7 @@ function planMap(side, x, o) {
   /* Bases: the estimated fog on day 1 from the placed bases and the units that start there (Captain Russell, 19 Dec 2026) */
   if (o.fog) for (var fy = 0; fy < SC.h; fy++) for (var fx = 0; fx < SC.w; fx++)
     if (!o.fog.some(function (q) { return E.dist(q.x, q.y, fx, fy) <= q.see; })) h += '<path class="pfog" d="' + hexPath(fx, fy) + '"/>';
+  if (okGlow) h += '<path class="hok" d="' + okGlow + '"/>';
   if (o.cell) h += '<path class="hcsel" d="' + hexPath(o.cell[0], o.cell[1]) + '"/>';
   SC.islands.forEach(function (i) { var m = E.hexMid(i.cells[0][0], i.cells[0][1]); h += '<text class="mname" x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC - 6).toFixed(1) + '">' + esc(i.name) + "</text>"; });
   h += arrowSvg(x, side);

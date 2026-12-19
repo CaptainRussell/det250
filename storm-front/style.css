@@ -1313,6 +1313,9 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .ubon{margin-top:8px;padding:6px 8px;border-radius:10px;border:1px solid rgba(34,197,94,.35);background:rgba(34,197,94,.08)}
 .ubon .ub{margin:4px 0;font-size:12.5px;line-height:1.35} .ubon .ubk{font-style:normal;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;padding:1px 6px;border-radius:999px;background:#14532d;color:#bbf7d0;margin-right:6px}
 .mov .pfog{fill:rgba(2,4,10,.62);pointer-events:none}
+.mov .hok{fill:rgba(241,190,72,.13);stroke:rgba(241,190,72,.6);stroke-width:.4;pointer-events:none;filter:drop-shadow(0 0 1.2px rgba(241,190,72,.7));animation:hokglow 2.4s ease-in-out infinite}
+@keyframes hokglow{50%{fill:rgba(241,190,72,.06);stroke:rgba(241,190,72,.35)}}
+@media (prefers-reduced-motion:reduce){.mov .hok{animation:none}}
 .bpmap{min-width:0} .bpmap .pmap.big{margin-bottom:16px}
 .fogkey{display:flex;align-items:center;gap:10px;margin:0 10px} .fogkey small{color:var(--d250-soft);font-size:12.5px}
 .fogkey .tkb{flex:none}
