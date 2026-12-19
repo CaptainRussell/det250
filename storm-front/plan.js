@@ -835,7 +835,7 @@ function screen(o) {
     if (!plan) return false;
     fix(plan);
     if (a === "p-tab") { st.tab = t.dataset.tab; st.msg = ""; st.cell = null; refresh(); return true; }
-    if (a === "p-cell") { st.cell = [+t.dataset.x, +t.dataset.y]; refresh(); return true; }
+    if (a === "p-cell") { var cx = +t.dataset.x, cy = +t.dataset.y; st.cell = (st.cell && st.cell[0] === cx && st.cell[1] === cy) ? null : [cx, cy]; refresh(); return true; }
     if (a === "p-fog") { st.nofog = !st.nofog; refresh(); return true; }
     if (a === "p-tkey") { st.tkey = st.tkey === t.dataset.k ? null : t.dataset.k; refresh(); return true; }
     /* the planning steps (Captain Russell, 19 Dec 2026): one after another, each locked when done */
