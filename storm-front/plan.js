@@ -355,7 +355,18 @@ function steps(side, x, y) {
   return '<div class="tsteps">' + isl.map(function (q) { return "<span><b>" + q[1] + "</b>" + esc(q[0]) + "</span>"; }).join("") +
     '<span class="en"><b>' + en + "</b>Enemy coast</span></div>";
 }
-function tinfoBody(side, c, mode) {
+/* With no cell picked and a key on, the card explains that kind of ground (Captain Russell, 19 Dec 2026). */
+function keyBody(k, mode) {
+  var info = E.TILES[k] || {}, n = 0, isl = {};
+  for (var y = 0; y < SC.h; y++) for (var x = 0; x < SC.w; x++) if (E.tileAt(x, y) === k) { n++; var i = E.islandAt(x, y); if (i) isl[i.name] = 1; }
+  var where = Object.keys(isl);
+  return '<div class="tihead"><i class="lg t-' + k + '"></i><b>' + esc(info.name || k) + "</b><small>" + n + " cell" + (n === 1 ? "" : "s") + "</small></div><p>" + esc(info.text) + "</p>" +
+    (where.length ? '<p class="tinote">On ' + esc(where.join(", ")) + ".</p>" : "") +
+    (mode === "bases" && k === "hills" ? '<p class="tiadv yes">A base on high ground: its SAM reaches and sees 1 cell farther.</p>' : "") +
+    '<p class="tihint">Lit up on the map. Tap the key again to clear it, or point at a cell to read it.</p>';
+}
+function tinfoBody(side, c, mode, k) {
+  if (!c && k) return keyBody(k, mode);
   if (!c) return '<p class="tihint">' + (mode === "bases" ? "Point at a cell to see its ground and how far it is from each island. Click your home land to place the base." : "Point at or tap any cell to read its ground. Tap a key below to light up every cell of that kind.") + "</p>";
   var x = c[0], y = c[1], t = E.tileAt(x, y), info = E.TILES[t] || {}, isl = E.islandAt(x, y), city = E.cityAt(x, y);
   var nm = city ? city + " (city)" : isl ? isl.name + ", " + (info.name || t).toLowerCase() : info.name || t;
@@ -383,7 +394,7 @@ function fogSeen(side, B) {
   }).filter(Boolean);
 }
 function terrainPanel(side, mode, cell, tkey) {
-  return '<aside class="tpanel"><div class="tinfo" data-side="' + side + '" data-mode="' + mode + '"' + (cell ? ' data-x="' + cell[0] + '" data-y="' + cell[1] + '"' : "") + ">" + tinfoBody(side, cell, mode) + "</div>" +
+  return '<aside class="tpanel"><div class="tinfo" data-side="' + side + '" data-mode="' + mode + '"' + (tkey ? ' data-k="' + tkey + '"' : "") + (cell ? ' data-x="' + cell[0] + '" data-y="' + cell[1] + '"' : "") + ">" + tinfoBody(side, cell, mode, tkey) + "</div>" +
     '<p class="tisub">Ground key</p><div class="tkey">' + TKEY.map(function (q) {
       return '<button type="button" class="tkb' + (tkey === q[0] ? " on" : "") + '" data-act="p-tkey" data-k="' + q[0] + '" aria-pressed="' + (tkey === q[0]) + '"><i class="lg t-' + q[0] + '"></i>' + esc(q[1]) + "</button>"; }).join("") + "</div></aside>";
 }
@@ -497,7 +508,7 @@ function planHtml(plan, side, o) {
   if (tab === "bases") {
     var can = canNow(plan, "bases.main", seats, ph), slot = o.slot || "main", picked = {};
     SLOTS.forEach(function (q) { picked[q[0]] = plan.bases[q[0]]; });
-    var bcell = o.cell || picked[slot] || null;
+    var bcell = o.cell || (o.tkey ? null : picked[slot]) || null;
     h += '<div class="basepick"><div class="bpside"><p class="note">' + (plan.step > 1 ? "Your bases are locked in." : can ? "Pick a spot, then click a cell on your home land. Bases sit at least 2 cells apart and not in a city. The enemy can't see them until it finds them." : "The A5/A9 places the bases.") + "</p>" +
       SLOTS.map(function (q) { var p = picked[q[0]];
         return '<button type="button" class="bslot ' + side + (slot === q[0] && can && plan.step === 1 ? " on" : "") + '" data-act="p-slot" data-k="' + q[0] + '"' + (can && plan.step === 1 ? "" : " disabled") + '><b class="bmk">' + q[2] + "</b><span>" + esc(q[1]) + "<small>" + (p ? esc(E.placeOf(p[0], p[1])) + " (" + p[0] + ", " + p[1] + ")" : "Not placed") + "</small></span></button>"; }).join("") +
@@ -835,9 +846,9 @@ function screen(o) {
     if (!plan) return false;
     fix(plan);
     if (a === "p-tab") { st.tab = t.dataset.tab; st.msg = ""; st.cell = null; refresh(); return true; }
-    if (a === "p-cell") { st.cell = [+t.dataset.x, +t.dataset.y]; refresh(); return true; }
+    if (a === "p-cell") { var cx = +t.dataset.x, cy = +t.dataset.y; st.cell = (st.cell && st.cell[0] === cx && st.cell[1] === cy) ? null : [cx, cy]; refresh(); return true; }
     if (a === "p-fog") { st.nofog = !st.nofog; refresh(); return true; }
-    if (a === "p-tkey") { st.tkey = st.tkey === t.dataset.k ? null : t.dataset.k; refresh(); return true; }
+    if (a === "p-tkey") { st.tkey = st.tkey === t.dataset.k ? null : t.dataset.k; st.cell = null; refresh(); return true; }
     /* the planning steps (Captain Russell, 19 Dec 2026): one after another, each locked when done */
     if (a === "p-step") { var nx = plan.step + 1; put(side, "step", nx, true); st.tab = null; st.msg = ""; refresh(); return true; }
     if (a === "p-slot") { st.slot = t.dataset.k; st.msg = ""; st.cell = null; refresh(); return true; }
@@ -885,7 +896,7 @@ function screen(o) {
       });
       /* pointing at a planning map cell reads its ground in the card beside it; leaving the map puts back the tapped one */
       var tshow = function (c) { var b = dl.querySelector(".tinfo"); if (!b) return;
-        var pin = b.dataset.x != null ? [+b.dataset.x, +b.dataset.y] : null; b.innerHTML = tinfoBody(b.dataset.side, c || pin, b.dataset.mode); };
+        var pin = b.dataset.x != null ? [+b.dataset.x, +b.dataset.y] : null; b.innerHTML = tinfoBody(b.dataset.side, c || pin, b.dataset.mode, b.dataset.k); };
       dl.addEventListener("mouseover", function (e) { var c = e.target.closest && e.target.closest(".pmap.insp [data-x]"); if (c) tshow([+c.dataset.x, +c.dataset.y]); });
       dl.addEventListener("mouseout", function (e) { var m = e.target.closest && e.target.closest(".pmap.insp"); if (m && !(e.relatedTarget && m.contains(e.relatedTarget))) tshow(null); });
       dl.addEventListener("close", function () { briefAt = null; if (o.onBriefClose) o.onBriefClose(); });
