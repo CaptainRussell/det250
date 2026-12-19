@@ -626,10 +626,16 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
 .hpbar{display:flex;gap:2px;margin:3px 0 2px} .hpbar i{width:14px;height:6px;border-radius:2px;background:var(--d250-line-strong)} .hpbar i.on{background:var(--d250-go)}
 .ucard.sel .stats span{padding:2px 7px;font-size:12px}
 /* command card */
-.ctabs{display:flex;gap:2px;border-bottom:1px solid var(--d250-line);margin:-2px 0 8px}
-.ctabs button{border:0;background:none;padding:6px 14px 7px;font-weight:800;font-size:13px;color:var(--d250-soft);border-bottom:3px solid transparent;cursor:pointer}
-.ctabs button[aria-selected="true"]{color:var(--d250-ink);border-bottom-color:var(--d250-pick)}
-.ctabs button:disabled{opacity:.4;cursor:default}
+.ctabs{display:flex;align-items:stretch;gap:10px;border-bottom:1px solid var(--d250-line);margin:-2px 0 8px}
+.ctabl{display:flex;gap:2px;align-items:flex-end}
+.fdbtn{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 11px;margin:0 4px 6px 0;border-radius:11px;border:2px solid var(--d250-go);background:var(--d250-go);color:#fff;cursor:pointer;text-align:left;box-shadow:0 0 0 0 rgba(46,160,90,.5);font:inherit}
+.fdbtn:hover{filter:brightness(1.1)} .fdbtn:focus-visible{outline:3px solid var(--d250-pick);outline-offset:2px}
+.fdbtn.on{background:var(--d250-pick);border-color:var(--d250-pick);color:var(--d250-on-pick)}
+.fdt{display:flex;flex-direction:column;line-height:1.15} .fdt b{font-size:16px;letter-spacing:.01em} .fdt small{font-size:11.5px;font-weight:700;opacity:.9}
+.fdn{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#fff;color:#16612f;font:800 13px/1 system-ui;font-style:normal}
+.ctabl button{border:0;background:none;padding:6px 14px 7px;font-weight:800;font-size:13px;color:var(--d250-soft);border-bottom:3px solid transparent;cursor:pointer}
+.ctabl button[aria-selected="true"]{color:var(--d250-ink);border-bottom-color:var(--d250-pick)}
+.ctabl button:disabled{opacity:.4;cursor:default}
 .uordh{margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-soft)}
 .mvline{margin:0 0 6px;font-size:13px}
 .uacts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:6px}

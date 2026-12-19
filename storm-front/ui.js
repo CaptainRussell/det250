@@ -715,9 +715,19 @@ function make(cfg) {
     els.panel.innerHTML = h;
   }
   function logName() { return cfg.logName ? cfg.logName() : "Last day"; }
-  function tabsHtml(list, cur, off) {
-    return '<div class="ctabs" role="tablist">' + list.map(function (q) {
-      return '<button type="button" role="tab" data-act="ctab" data-val="' + q[0] + '" aria-selected="' + (cur === q[0]) + '"' + (off && off[q[0]] ? " disabled" : "") + ">" + q[1] + "</button>"; }).join("") + "</div>";
+  function tabsHtml(list, cur, off, lead) {
+    return '<div class="ctabs">' + (lead || "") + '<div class="ctabl" role="tablist">' + list.map(function (q) {
+      return '<button type="button" role="tab" data-act="ctab" data-val="' + q[0] + '" aria-selected="' + (cur === q[0]) + '"' + (off && off[q[0]] ? " disabled" : "") + ">" + q[1] + "</button>"; }).join("") + "</div></div>";
+  }
+  /* The Force Development button: what this screen can buy or research right now, with supply and RP left. */
+  var FD_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 21V11l5-3v13M8 21V8l6-4v17M14 21V9l7 3v9M2 21h20"/><path d="M17 15h1M17 18h1M10.5 11h1M10.5 14h1M10.5 17h1M5 14h1M5 17h1"/></svg>';
+  function fdBtn(sd, resOpen) {
+    if (!sd || !O() || !(canBuyAny() || askable())) return "";
+    var V = E.validate(st(), sd, O()), left = (st().supply[sd] || 0) - V.spend, rl = E.researchOf(st(), sd) - V.research;
+    var ready = shownCatalog(sd).filter(function (c) { return !c.locked && !c.ask && (c.res ? c.cost <= rl : c.cost <= left) && !(c.item.indexOf("bld:") === 0 && builtOf(sd, c.item.slice(4)).length); }).length;
+    return '<button type="button" class="fdbtn' + (tt && tt.open ? " on" : "") + '" data-act="fdopen" title="Buy buildings, units and research (F)">' + FD_SVG +
+      '<span class="fdt"><b>' + (canBuyAny() ? "Force Development" : "Force Development: request") + "</b><small>Buildings · Units · Research · $" + left + " · " + rl + " RP</small></span>" +
+      (ready ? '<i class="fdn" title="' + ready + ' you can buy now">' + ready + "</i>" : "") + "</button>";
   }
   function hintCard(sd) {
     return '<section class="card hintc"><p class="hint-mouse"><b>Left click</b> a unit to select it. <b>Right click</b> to move or attack.</p>' +
@@ -831,21 +841,19 @@ function make(cfg) {
       reqs = cfg.requests ? (cfg.requests() || []).length : 0, nt = n + reqs + todayItems(sd).length;
     var resOpen = Object.keys(UPG).filter(function (k) { return resState(sd, k)[0] === "open" && canBuyItem("upg:" + k); }).length;
     var tabsL = [].concat((cfg.team || []).indexOf("mainEffort") >= 0 ? [["focus", tabLbl("Main effort", O().mainEffort ? (O().meLock ? "✓" : "") : "•")]] : [],
-      buyable ? [["build", tabLbl(canBuyAny() ? "Build" : "Request", "")]] : [],
-      [["research", tabLbl("Research", resOpen ? String(resOpen) : "", resOpen ? "go" : "")], ["forces", tabLbl("Forces", "")], ["today", tabLbl("Today", nt ? String(nt) : "")]],
+      [["forces", tabLbl("Forces", "")], ["today", tabLbl("Today", nt ? String(nt) : "")]],
       els.log ? [["log", tabLbl(logName(), "")]] : []);
-    var old = {buylist: "today", units: "forces", blds: "forces"};
+    var old = {buylist: "today", units: "forces", blds: "forces", build: "today", research: "today"};
     if (old[ui.ctab]) { if (ui.ctab === "blds") ui.ccat.forces = "blds"; ui.ctab = old[ui.ctab]; }
-    if (!ui.ctab) ui.ctab = buyable ? "build" : "forces";
+    if (!ui.ctab) ui.ctab = buyable ? "today" : "forces";
     var t = ui.ctab;
-    if (!tabsL.some(function (q) { return q[0] === t; })) t = buyable ? "build" : "forces";
+    if (!tabsL.some(function (q) { return q[0] === t; })) t = tabsL[0][0];
     ui.tabNow = t;
-    var h = tabsHtml(tabsL, t);
+    /* Force Development (Captain Russell, 19 Dec 2026): the one place to buy, a big button at the head of the bar */
+    var h = tabsHtml(tabsL, t, null, fdBtn(sd, resOpen));
     if (t === "log") return h;
     h += '<div class="cbody">';
-    if (t === "build") h += buildCard(sd);
-    else if (t === "focus") h += focusCard(sd);
-    else if (t === "research") h += resCard(sd);
+    if (t === "focus") h += focusCard(sd);
     else if (t === "today") h += '<div class="today2"><div>' + '<p class="bgh">Buy list and requests</p>' + buyListCard(sd) + "</div><div>" + todayCard(sd) + "</div></div>";
     else h += forcesCard(sd);
     return h + "</div>";
@@ -1065,8 +1073,8 @@ function make(cfg) {
     if (canBuyAny() || askable()) {
       var mineB = all.filter(function (q) { return canTeam(q.f); }), V = E.validate(g, sd, o), have = g.supply[sd] || 0, a4 = canTeam("buy");
       var seatsB = Object.keys(E.BUY_FIELD).filter(function (k) { return canTeam(E.BUY_FIELD[k]); });
-      cards.push(acard({art: img(a4 ? (ART.buildings || {}).depot || seatArt("A4/A7") : seatArt(seatsB[0]), "", ""), act: "ctab", val: "build", on: ui.atab === "build" && ui.tabNow === "build",
-        title: canBuyAny() ? "Build" : "Request a buy",
+      cards.push(acard({art: img(a4 ? (ART.buildings || {}).depot || seatArt("A4/A7") : seatArt(seatsB[0]), "", ""), act: "fdopen", val: "", on: !!(tt && tt.open),
+        title: "Force Development",
         status: (have - V.spend) + " supply left" + (canBuyAny() ? ", " + (E.researchOf(g, sd) - V.research) + " RP" : "") + (mineB.length ? " · " + mineB.length + " on your list" : canBuyAny() ? "" : " · ask the A4/A7")}));
     }
     /* The rest pick into the selection box, where their options live (Captain Russell, 13 Dec 2026). A screen
@@ -1143,7 +1151,7 @@ function make(cfg) {
       return '<div class="brow"><span><b>' + esc(info ? info.name : q.item) + "</b> <small>" + esc((q.seat ? q.seat + ", " : "") + q.who) + "</small></span>" +
         (mineQ ? '<button type="button" class="btn xs" data-act="reqbuy" data-id="' + esc(q.id) + '">Add</button><button type="button" class="lnk" data-act="reqdrop" data-id="' + esc(q.id) + '" aria-label="Dismiss">×</button>' : "<small>Waiting</small>") + "</div>";
     }).join("");
-    if (!all.length && !reqs.length) h += '<p class="note">Nothing on the buy list yet. Pick a tile on the ' + (canBuyAny() ? "Build or Research" : "Request") + ' tab to add one.</p>';
+    if (!all.length && !reqs.length) h += '<p class="note">Nothing on the buy list yet. Open Force Development to add one.</p>';
     return h + "</div>";
   }
   function shownCatalog(sd) {
@@ -1203,7 +1211,7 @@ function make(cfg) {
     var nu = st().units.filter(function (u) { return u.alive && u.side === sd && U[u.type].kind !== "decoy"; }).length;
     var h = catBar("forces", [{k: "units", name: "Units", n: nu}, {k: "blds", name: "Buildings", n: have.length}]);
     if (ui.ccat.forces !== "blds") return h + unitList(sd);
-    if (!have.length && !q.length) return h + '<p class="note">No buildings yet. Each staff seat builds its own production building on the Build tab.</p>';
+    if (!have.length && !q.length) return h + '<p class="note">No buildings yet. Each staff seat builds its own production building in Force Development.</p>';
     /* a tap on a building explains what it provides in the selection box (Captain Russell, 19 Dec 2026) */
     var tile = function (k, where, state, badge, id) { var d = B[k] || {};
       return ctile({act: "bview", val: k, art: img(itemArt("bld:" + k, sd), "", ""), name: (d.name || k), state: state, badge: badge, on: ui.bview && ui.bview.id === id,
@@ -1470,6 +1478,7 @@ function make(cfg) {
       if (!canTeam("mainEffort") || O().meLock) return drawPanel();
       O().mainEffort = val || null; changedTeam("mainEffort"); return redraw();
     }
+    if (act === "fdopen") { ttToggle(true); return; }
     if (act === "apick") { var was = ui.act === val; only("act"); ui.act = was ? null : val; return redraw(); }
     if (act === "bpick") { var bw = ui.buy && ui.buy.item === val; only("buy"); ui.buy = {item: bw ? "" : val, at: "", unit: ""}; ui.ctab = "build"; return drawPanel(); }
     var unitActs = ["hold", "loadout", "mode", "n", "clear-strike", "clear-salvo", "clear-fire", "clear"];
@@ -1541,8 +1550,8 @@ function make(cfg) {
   document.addEventListener("keydown", function (e) {
     var tg = e.target, typing = tg && (tg.tagName === "INPUT" || tg.tagName === "SELECT" || tg.tagName === "TEXTAREA" || tg.isContentEditable);
     if (!els.map.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === "Escape" && tt.open) { ttToggle(false); if (tt.btn) tt.btn.focus(); return; }
-    if (!typing && e.key.toLowerCase() === "t") { e.preventDefault(); return ttToggle(); }
+    if (e.key === "Escape" && tt.open) { ttToggle(false); var fb = document.querySelector(".fdbtn"); if (fb) fb.focus(); return; }
+    if (!typing && (e.key.toLowerCase() === "f" || e.key.toLowerCase() === "t")) { e.preventDefault(); return ttToggle(); }
     if (e.key === "Escape" && pickEl) { closePicker(); return; }
     if (e.key === "Escape" && pinMode) { setPinMode(false); return; }
     if (e.key === "Escape") { if (ui.pick) ui.pick = null; else if (ui.sel || ui.ground || ui.act || ui.fview || (ui.buy && ui.buy.item)) only(""); else return; hideTip(); return redraw(); }
@@ -1554,11 +1563,12 @@ function make(cfg) {
     if ((e.key === "Delete" || e.key === "Backspace") && mine(u) && O().units[u.id]) { e.preventDefault(); delete O().units[u.id]; changedUnit(u.id); return redraw(); }
   });
 
-  /* Tech tree (Captain Russell, 19 Dec 2026): every building, unit and research item in one pop-up over the map, and
+  /* Force Development (Captain Russell, 19 Dec 2026; first called the Tech tree): every building, unit and research item in one pop-up over the map, and
      the one window where they are bought. Three columns (Buildings, Units, Research) with one row per starting
      building, so each row reads left to right as the progression: the building, then the units and research it
      unlocks. A tap picks a tile, outlines what it needs and what it unlocks (dashed gold), and the right pane explains it with its
-     Add to the buy list, Research it or Request button. Opened by the Tech tree button by the map or the T key. */
+     Add to the buy list, Research it or Request button. Opened by the big Force Development button at the head of the bottom bar, its action card, or the F key (T too).
+     The Build and Research tabs were removed: this is the one place to buy. */
   var tt = {open: false, side: null, pick: null, el: null, btn: null};
   var TT_ROOTS = ["sqops", "isr", "amh", "cyops", "ces", "depot"];
   function ttSide() { return cfg.side() || tt.side || "usa"; }
@@ -1646,10 +1656,10 @@ function make(cfg) {
     }).join("");
     var nb = cat.filter(function (c) { return c.item.indexOf("bld:") === 0 && builtOf(sd, c.item.slice(4)).length; }).length;
     var nbt = cat.filter(function (c) { return c.item.indexOf("bld:") === 0; }).length;
-    var h = '<div class="tthead"><b>Tech tree</b><span class="ttsub">' + esc(NAME[sd]) + " · " + nb + " of " + nbt + " buildings standing</span>" +
+    var h = '<div class="tthead"><b>Force Development</b><span class="ttsub">' + esc(NAME[sd]) + " · " + nb + " of " + nbt + " buildings standing</span>" +
       (left ? '<span class="ttleft"><span title="Supply left today, after everything on the buy lists"><b>$' + left.sup + "</b> supply left</span><span title=\"Research points left today\"><b class=\"rp\">" + left.rp + " RP</b> left</span></span>" : "") +
       (cfg.side() ? "" : '<span class="seg ttsw">' + E.SIDES.map(function (q) { return '<button type="button" class="' + (q === sd ? "on" : "") + '" data-act="ttside" data-val="' + q + '">' + esc(NAME[q]) + "</button>"; }).join("") + "</span>") +
-      '<button type="button" class="ttx" data-act="ttclose" aria-label="Close the tech tree (T or Esc)" title="Close (T or Esc)">×</button></div>' +
+      '<button type="button" class="ttx" data-act="ttclose" aria-label="Close Force Development (F or Esc)" title="Close (F or Esc)">×</button></div>' +
       '<div class="ttmain"><div class="ttbody"><div class="ttr tthd"><div class="ttc">Buildings</div><div class="ttc">Units</div><div class="ttc">Research</div></div>' + rows + "</div>" +
       ttDetail(sd, cat) + "</div>";
     tt.el.innerHTML = h;
@@ -1658,7 +1668,7 @@ function make(cfg) {
   }
   function ttToggle(on) {
     tt.open = on == null ? !tt.open : !!on;
-    if (tt.btn) { tt.btn.setAttribute("aria-pressed", String(tt.open)); tt.btn.classList.toggle("on", tt.open); }
+    var fb = document.querySelectorAll(".fdbtn"); for (var i = 0; i < fb.length; i++) fb[i].classList.toggle("on", tt.open);
     if (!tt.wrap) return;
     tt.wrap.hidden = !tt.open; document.documentElement.classList.toggle("ttopen", tt.open);
     if (!tt.open && tt.pick && ui.buy && ui.buy.item === tt.pick) { ui.buy = {item: "", at: "", unit: ""}; drawPanel(); }
@@ -1669,14 +1679,11 @@ function make(cfg) {
     var mc = els.map.closest(".mapcol") || els.map.parentNode; if (!mc) return;
     if (getComputedStyle(mc).position === "static") mc.style.position = "relative";
     var bar = document.createElement("div"); bar.className = "mapbtns";
-    tt.btn = document.createElement("button"); tt.btn.type = "button"; tt.btn.className = "btn sm ttbtn"; tt.btn.setAttribute("aria-pressed", "false");
-    tt.btn.title = "What each building unlocks (T)"; tt.btn.innerHTML = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M3 4h5v4H3zM12 2h5v4h-5zM12 9h5v4h-5zM12 15h5v3h-5zM8 6h2v11h2M10 11h2M10 4h2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg> Tech tree';
-    tt.btn.addEventListener("click", function () { ttToggle(); });
-    bar.appendChild(tt.btn); if (pinBtn) bar.appendChild(pinBtn);
+    if (pinBtn) bar.appendChild(pinBtn);
     mc.appendChild(bar);
     tt.el = document.createElement("div"); tt.el.className = "ttpop"; tt.el.hidden = true;
     tt.el.setAttribute("aria-modal", "true");
-    tt.el.setAttribute("role", "dialog"); tt.el.setAttribute("aria-label", "Tech tree");
+    tt.el.setAttribute("role", "dialog"); tt.el.setAttribute("aria-label", "Force Development");
     tt.el.addEventListener("click", function (e) {
       var b = e.target.closest("[data-act]"); if (!b || !tt.el.contains(b) || b.disabled) return;
       var a = b.dataset.act, v = b.dataset.val, sd = ttSide();
