@@ -726,7 +726,7 @@ function make(cfg) {
     var V = E.validate(st(), sd, O()), left = (st().supply[sd] || 0) - V.spend, rl = E.researchOf(st(), sd) - V.research;
     var ready = shownCatalog(sd).filter(function (c) { return !c.locked && !c.ask && (c.res ? c.cost <= rl : c.cost <= left) && !(c.item.indexOf("bld:") === 0 && builtOf(sd, c.item.slice(4)).length); }).length;
     return '<button type="button" class="fdbtn' + (tt && tt.open ? " on" : "") + '" data-act="fdopen" title="Buy buildings, units and research (F)">' + FD_SVG +
-      '<span class="fdt"><b>' + (canBuyAny() ? "Force Development" : "Force Development: request") + "</b><small>Buildings · Units · Research · $" + left + " · " + rl + " RP</small></span>" +
+      '<span class="fdt"><b>' + "Force Development" + "</b><small>Buildings · Units · Research · $" + left + " · " + rl + " RP</small></span>" +
       (ready ? '<i class="fdn" title="' + ready + ' you can buy now">' + ready + "</i>" : "") + "</button>";
   }
   function hintCard(sd) {
@@ -878,10 +878,22 @@ function make(cfg) {
   }
   var STATE_ORDER = {open: 0, poor: 1, queued: 2, doing: 2, built: 3, done: 3, lockd: 4};
   function byState(a, b) { return (STATE_ORDER[a.state] || 0) - (STATE_ORDER[b.state] || 0); }
-  /* Who buys what: units, buildings and resupply are the A4/A7's; each directorate buys its own upgrades. */
-  function canBuyItem(item) { return canTeam(E.buyField(E.itemSeat(item))); }
+  /* Every seat sees all of Force Development and may ask for any item (Captain Russell, 19 Dec 2026): it goes on the
+     item's own directorate list when this screen holds that seat, else on this screen's own list, and waits for its
+     approver: buildings the A4/A7, research the A5/A9, units and the rest the JFACC. */
+  function myBuyField(item) {
+    var own = E.buyField(E.itemSeat(item)); if (own && canTeam(own)) return own;
+    var ks = Object.keys(E.BUY_FIELD).filter(function (k) { return canTeam(E.BUY_FIELD[k]); });
+    return ks.length ? E.BUY_FIELD[ks[0]] : null;
+  }
+  function canBuyItem(item) { return !!myBuyField(item); }
   function canBuyAny() { return Object.keys(E.BUY_FIELD).some(function (k) { return canTeam(E.BUY_FIELD[k]); }); }
-  function askable() { return !!(cfg.request && !locked() && !canTeam("buy")); }
+  function askable() { return !!(cfg.request && !locked() && !canBuyAny()); }
+  /* The seat that approves: JFACC, A4/A7 or A5. A screen holds it when it has that seat's own buy list. */
+  var HOLD_FIELD = {JFACC: "buyJ", "A4/A7": "buy", A5: "buyA5"};
+  function holds(seat) { return (cfg.team || []).indexOf(HOLD_FIELD[seat || "JFACC"]) >= 0; }
+  function decides(by) { return !locked() && (holds(by) || !!(cfg.autoApprove && cfg.autoApprove(by || "JFACC"))); }
+  function byName(by) { return by === "A5" ? "A5/A9" : by || "JFACC"; }
   function buildName() {
     var a4 = canTeam("buy"), up = Object.keys(E.BUY_FIELD).some(function (k) { return k !== "A4/A7" && canTeam(E.BUY_FIELD[k]); });
     return a4 && up ? "Build" : a4 ? "Build" : "Upgrades";
@@ -978,12 +990,14 @@ function make(cfg) {
   function actionItems(sd) {
     var g = st(), o = O(), team = cfg.team || [], has = function (f) { return team.indexOf(f) >= 0; }, lk = locked(), out = [];
     if (!sd || !o) return out;
-    var ap0 = o.approve || {}, needs = E.spendsOf(g, sd, o), waiting = needs.filter(function (x) { return !ap0[x.key]; }), cok = canTeam("approve") && !lk;
+    /* each approver sees the decisions that are its own: buildings the A4/A7, research the A5/A9, the rest the JFACC */
+    var ap0 = o.approve || {}, needs = E.spendsOf(g, sd, o).filter(function (x) { return holds(x.by) || (cfg.autoApprove && cfg.autoApprove(x.by)); }), waiting = needs.filter(function (x) { return !ap0[x.key]; }), cok = !lk;
     var pend = ui.okPend = ui.okPend || {}, npend = waiting.filter(function (x) { return pend[x.key]; }).length;
-    if (has("approve") && needs.length) out.push({k: "approve", art: img(seatArt("JFACC"), "", ""), title: "Awaiting Approval/Denial", status: waiting.length ? waiting.length + " waiting for you" : "All approved", done: !waiting.length, todo: !!waiting.length, urgent: !!waiting.length && cok,
-      text: "Every use of supply (buys, garrisons, ACE strips, runway repairs, decoys), of research points (upgrades) and the A6's satellite photo and cyber tasks goes through only with the JFACC's approval. Pick Approve or Deny for each, then Confirm. Approved items are locked in; denied items are removed.",
+    var aSeat = ["JFACC", "A4/A7", "A5"].filter(function (q) { return holds(q); })[0] || "JFACC";
+    if (has("approve") && needs.length) out.push({k: "approve", art: img(seatArt(aSeat), "", ""), title: "Awaiting Approval/Denial", status: waiting.length ? waiting.length + " waiting for you" : "All approved", done: !waiting.length, todo: !!waiting.length, urgent: !!waiting.length && cok,
+      text: "Anyone on the staff can ask for anything in Force Development. The A4/A7 approves buildings, the A5/A9 approves research, and the JFACC approves units and every other use of supply (one-time items, garrisons, runway repairs, decoys) and the A6's satellite photo and cyber tasks. Pick Approve or Deny for each, then Confirm. Approved items are locked in; denied items are removed.",
       body: '<div class="oklist">' + needs.map(function (x) {
-        var okd = ap0[x.key], p = pend[x.key], lbl = '<span class="okn"><b>' + esc(x.name) + "</b> <small>" + (x.act ? "No cost" : x.cost + (x.res ? " RP" : " supply")) + " · " + esc(x.seat) + "</small>" + "</span>", wt = spendText(sd, x) ? '<span class="okw">' + esc(spendText(sd, x)) + "</span>" : "";
+        var okd = ap0[x.key], p = pend[x.key], lbl = '<span class="okn"><b>' + esc(x.name) + "</b> <small>" + (x.act ? "No cost" : x.cost + (x.res ? " RP" : " supply")) + " · asked by the " + esc(byName(x.seat)) + "</small>" + "</span>", wt = spendText(sd, x) ? '<span class="okw">' + esc(spendText(sd, x)) + "</span>" : "";
         if (okd) return '<div class="okrow done">' + lbl + '<span class="tag go">✓ Approved</span>' + wt + "</div>";
         return '<div class="okrow' + (p ? " " + p : "") + '">' + lbl + '<span class="okbtns">' +
           '<button type="button" class="btn xs okyes' + (p === "ok" ? " on" : "") + '" data-act="okpick" data-v="ok" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "ok") + '"' + (cok ? "" : " disabled") + ">Approve</button>" +
@@ -1136,13 +1150,13 @@ function make(cfg) {
   }
   /* The buy list on its own tab (Captain Russell, 14 Dec 2026): every seat's buys, the JFACC's approvals and the requests. */
   function buyListCard(sd) {
-    var g = st(), o = O(), canOk = canTeam("approve"), h = '<div class="blist">';
+    var g = st(), o = O(), h = '<div class="blist">';
     var all = E.allBuys(o).filter(function (q) { return (o.approve || {})[q.b.id] !== false; }), whole = Object.keys(E.BUY_FIELD).filter(function (k) { return canTeam(E.BUY_FIELD[k]); }).length > 1;
     if (all.length) h += '<div class="buylist">' + all.map(function (q) {
       var b = q.b, info = E.buyInfo(g, sd, b), need = info && info.cost > E.APPROVE, okd = (o.approve || {})[b.id];
       var where = b.at ? E.placeName(g, b.at) : b.unit && E.unitById(g, b.unit) ? E.unitById(g, b.unit).label : "";
       return '<div class="brow"><span><b>' + esc(info ? info.name : b.item) + "</b> <small>" + esc([whole || !canTeam(q.f) ? q.seat : "", where].filter(Boolean).join(", ")) + "</small></span><b>" + (info ? info.cost + (info.res ? " RP" : "") : "?") + "</b>" +
-        (need ? '<span class="tag' + (okd ? " go" : "") + '">' + (okd ? "✓ Approved" : canOk ? "Awaiting your decision" : "Awaiting JFACC") + "</span>" : "") +
+        (need ? '<span class="tag' + (okd ? " go" : "") + '">' + (okd ? "✓ Approved" : holds(E.approverOf(b.item)) ? "Awaiting your decision" : "Awaiting " + byName(E.approverOf(b.item))) + "</span>" : "") +
         (canTeam(q.f) && !okd ? '<button type="button" class="lnk" data-act="unbuy" data-id="' + esc(b.id) + '" aria-label="Remove">×</button>' : "") + "</div>";
     }).join("") + "</div>";
     var reqs = cfg.requests ? cfg.requests() || [] : [];
@@ -1194,7 +1208,7 @@ function make(cfg) {
     (o.decoys || []).forEach(function (dc) { if (dc && dc.at) add("A2", "Decoy placed at " + sec(dc.at) + " (looks like " + esc(U[dc.looks] ? U[dc.looks].short : dc.looks) + ")."); });
     (o.repair || []).forEach(function (bid) { var b = g.bases[bid]; if (b) add("A4/A7", "Runway repair at " + esc(b.name) + "."); });
     var ap = o.approve || {};
-    E.spendsOf(g, sd, o).forEach(function (x) { if (ap[x.key] === true) add("JFACC", "Approved: " + esc(x.name) + " (" + esc(x.seat) + ")."); else if (ap[x.key] === false) add("JFACC", "Denied: " + esc(x.name) + " (" + esc(x.seat) + ")."); });
+    E.spendsOf(g, sd, o).forEach(function (x) { if (ap[x.key] === true) add(x.by, "Approved: " + esc(x.name) + " (asked by the " + esc(byName(x.seat)) + ")."); else if (ap[x.key] === false) add(x.by, "Denied: " + esc(x.name) + " (asked by the " + esc(byName(x.seat)) + ")."); });
     return out;
   }
   function todayCard(sd) {
@@ -1211,7 +1225,7 @@ function make(cfg) {
     var nu = st().units.filter(function (u) { return u.alive && u.side === sd && U[u.type].kind !== "decoy"; }).length;
     var h = catBar("forces", [{k: "units", name: "Units", n: nu}, {k: "blds", name: "Buildings", n: have.length}]);
     if (ui.ccat.forces !== "blds") return h + unitList(sd);
-    if (!have.length && !q.length) return h + '<p class="note">No buildings yet. Each staff seat builds its own production building in Force Development.</p>';
+    if (!have.length && !q.length) return h + '<p class="note">No buildings yet. Anyone on the staff can ask for one in Force Development; the A4/A7 approves it.</p>';
     /* a tap on a building explains what it provides in the selection box (Captain Russell, 19 Dec 2026) */
     var tile = function (k, where, state, badge, id) { var d = B[k] || {};
       return ctile({act: "bview", val: k, art: img(itemArt("bld:" + k, sd), "", ""), name: (d.name || k), state: state, badge: badge, on: ui.bview && ui.bview.id === id,
@@ -1301,14 +1315,14 @@ function make(cfg) {
     var kind = p.item.split(":")[0], k = p.item.split(":")[1], places = [], info = E.buyInfo(g, sd, c);
     var art = itemArt(p.item, sd);
     var h = '<section class="card ucard sel bdet"><div class="uhead">' + (art ? '<span class="uthumb">' + img(art, "", c.name) + "</span>" : '<span class="uthumb none">' + (kind === "unit" ? icon(k, sd) : "") + "</span>") +
-      '<div class="uht"><b>' + esc(c.name) + "</b><small>" + c.cost + (c.res ? " research point" + (c.cost > 1 ? "s" : "") : " supply") + (c.approve ? " · JFACC approves" + (E.APPROVE ? " (over " + E.APPROVE + ")" : "") : "") + "</small><small>" +
-      esc(kind === "unit" ? "Unit, bought by the " + (SEAT_NAME[c.seat] || c.seat).split(" /")[0] : kind === "upg" ? "Upgrade, " + SEAT_NAME[c.seat] : kind === "bld" ? "Building, bought by the " + (SEAT_NAME[c.seat] || c.seat).split(" /")[0] : "One-time item, " + (SEAT_NAME[c.seat] || c.seat)) + "</small></div></div>";
+      '<div class="uht"><b>' + esc(c.name) + "</b><small>" + c.cost + (c.res ? " research point" + (c.cost > 1 ? "s" : "") : " supply") + (c.approve ? " · " + byName(E.approverOf(c.item)) + " approves" : "") + "</small><small>" +
+      esc((kind === "unit" ? "Unit" : kind === "upg" ? "Research" : kind === "bld" ? "Building" : "One-time item") + ", " + (SEAT_NAME[c.seat] || c.seat).split(" /")[0] + " area") + "</small></div></div>";
     var tx = kind === "bld" ? B[k].text : kind === "upg" ? UPG[k].text : kind === "item" ? E.ITEMS[k].text : U[k] ? U[k].role + "." : "";
     h += '<p class="bdtx">' + esc(tx) + "</p>";
     /* the tech tree (16 Dec 2026): a locked item names the building it needs, and offers it */
     if (c.locked) {
-      var nk = c.needs, nItem = "bld:" + nk, nOwn = canBuyItem(nItem), nQueued = E.allBuys(O()).some(function (x) { return x.b.item === nItem; });
-      h += '<p class="needs">' + LOCK_SVG + "<span>Needs a <b>" + esc(B[nk].name) + "</b>" + (B[nk].needs ? " (which needs a " + esc(B[B[nk].needs].name) + ")" : "") + "." + (nQueued ? " One is on the buy list." : nOwn ? "" : " The A4/A7 builds it.") + "</span></p>";
+      var nk = c.needs, nItem = "bld:" + nk, nOwn = canBuyAny(), nQueued = E.allBuys(O()).some(function (x) { return x.b.item === nItem; });
+      h += '<p class="needs">' + LOCK_SVG + "<span>Needs a <b>" + esc(B[nk].name) + "</b>" + (B[nk].needs ? " (which needs a " + esc(B[B[nk].needs].name) + ")" : "") + "." + (nQueued ? " One is on the buy list." : "") + "</span></p>";
       if (kind === "unit") h += stats(U[k]);
       var nrow = nOwn ? '<button type="button" class="btn sm go" data-act="bpick" data-val="' + nItem + '">Show the ' + esc(B[nk].name) + "</button>"
         : askable() && !nQueued && !(cfg.requests ? cfg.requests() || [] : []).some(function (r) { return r.item === nItem; }) ? '<button type="button" class="btn sm go" data-act="askneed" data-val="' + nk + '"' + (locked() ? " disabled" : "") + ">Request a " + esc(B[nk].name) + "</button>" : "";
@@ -1368,14 +1382,15 @@ function make(cfg) {
     return h + "</div>";
   }
 
-  /* Every use of supply needs the JFACC's approval. A screen that holds the JFACC approves what it adds itself
-     (the same person asked and approved); anything another seat adds waits for a press. */
+  /* Every buy waits for its approver (A4/A7 buildings, A5/A9 research, JFACC the rest). A screen that holds the
+     approver approves what it adds itself (the same person asked and approved); anything another seat adds waits for a press. */
   function autoOk() {
-    /* practice with one seat: the stand-in JFACC approves what that seat asks for */
-    var sd = cfg.side(), o = O(); if (!sd || !o || !(canTeam("approve") || (cfg.autoApprove && cfg.autoApprove()))) return;
+    /* practice with one seat: a stand-in approver approves what that seat asks for */
+    var sd = cfg.side(), o = O(); if (!sd || !o || !(canTeam("approve") || (cfg.autoApprove && ["JFACC", "A4/A7", "A5"].some(function (q) { return cfg.autoApprove(q); })))) return;
     var seen = ui.okSeen = ui.okSeen || {}, ap = o.approve = o.approve || {}, add = false;
     E.spendsOf(st(), sd, o).forEach(function (x) {
       if (seen[x.key]) return; seen[x.key] = true;
+      if (!decides(x.by)) return;
       var own = x.buy ? E.allBuys(o).some(function (q) { return q.b.id === x.key && canTeam(q.f); })
         : /^(drop|ace):/.test(x.key) ? mine(unit(x.key.split(":")[1])) : /^repair:/.test(x.key) ? canTeam("repair") : /^sat:/.test(x.key) ? canTeam("sat") : /^cy(atk|pro):/.test(x.key) ? canTeam("cyber") : canTeam("decoys");
       if (own && !ap[x.key]) { ap[x.key] = true; add = true; }
@@ -1498,17 +1513,17 @@ function make(cfg) {
     if (act === "pick-decoy" && canTeam("decoys")) { ui.pick = ui.pick === "decoy" ? null : "decoy"; return redraw(); }
     if (act === "ddel" && O().decoys[+t.dataset.i] && okOf(E.spendKey("decoy", O().decoys[+t.dataset.i])) === true) return redraw();
     if (act === "ddel" && canTeam("decoys")) { O().decoys.splice(+t.dataset.i, 1); changedTeam("decoys"); return redraw(); }
-    if (act === "addbuy" && ui.buy && canBuyItem(ui.buy.item)) { if (ui.buy.item.indexOf("upg:") === 0 && E.allBuys(O()).some(function (q) { return q.b.item === ui.buy.item; })) return redraw(); var bf = E.buyField(E.itemSeat(ui.buy.item)); O()[bf] = (O()[bf] || []).concat([buyEntry()]); ui.buy = {item: "", at: "", unit: ""}; changedTeam(bf); return redraw(); }
+    if (act === "addbuy" && ui.buy && canBuyItem(ui.buy.item)) { if (ui.buy.item.indexOf("upg:") === 0 && E.allBuys(O()).some(function (q) { return q.b.item === ui.buy.item; })) return redraw(); var bf = myBuyField(ui.buy.item); O()[bf] = (O()[bf] || []).concat([buyEntry()]); ui.buy = {item: "", at: "", unit: ""}; changedTeam(bf); return redraw(); }
     if (act === "unbuy" && (O().approve || {})[t.dataset.id]) return redraw();   /* approved: locked in */
     if (act === "unbuy") { var uq = E.allBuys(O()).filter(function (q) { return q.b.id === t.dataset.id; })[0];
       if (uq && canTeam(uq.f)) { O()[uq.f] = O()[uq.f].filter(function (b) { return b.id !== t.dataset.id; }); changedTeam(uq.f); } return redraw(); }
     /* Approve / Deny is a choice first, then Confirm: approved is locked in, denied is removed (Captain Russell, 14 Dec 2026) */
-    if (act === "okpick" && canTeam("approve") && !locked()) { var pp = ui.okPend = ui.okPend || {}, k0 = t.dataset.id; if ((O().approve || {})[k0] != null) return redraw(); pp[k0] = pp[k0] === t.dataset.v ? undefined : t.dataset.v; if (!pp[k0]) delete pp[k0]; return redraw(); }
+    if (act === "okpick" && canTeam("approve") && !locked()) { var pp = ui.okPend = ui.okPend || {}, k0 = t.dataset.id, x0 = E.spendsOf(st(), cfg.side(), O()).filter(function (x) { return x.key === k0; })[0]; if (!x0 || !decides(x0.by) || (O().approve || {})[k0] != null) return redraw(); pp[k0] = pp[k0] === t.dataset.v ? undefined : t.dataset.v; if (!pp[k0]) delete pp[k0]; return redraw(); }
     if (act === "okconfirm" && canTeam("approve") && !locked()) { var ap = O().approve = O().approve || {}, pq = ui.okPend || {}, n0 = 0;
-      E.spendsOf(st(), cfg.side(), O()).forEach(function (x) { if (ap[x.key] || !pq[x.key]) return; ap[x.key] = pq[x.key] === "ok"; n0++; });
+      E.spendsOf(st(), cfg.side(), O()).forEach(function (x) { if (ap[x.key] != null || !pq[x.key] || !decides(x.by)) return; ap[x.key] = pq[x.key] === "ok"; n0++; });
       ui.okPend = {}; if (n0) { changedTeam("approve"); dropDenied(); } return redraw(); }
     if (act === "bview") { var same = ui.bview && ui.bview.id === t.dataset.id; only("bview"); ui.bview = same ? null : {k: val, id: t.dataset.id, where: t.dataset.where, queued: t.classList.contains("queued")}; return drawPanel(); }
-    if (act === "resbuy" && canBuyItem("upg:" + val) && resState(cfg.side(), val)[0] === "open") { var rf = E.buyField(E.itemSeat("upg:" + val)); O()[rf] = (O()[rf] || []).concat([{id: newId(), item: "upg:" + val}]); changedTeam(rf); return redraw(); }
+    if (act === "resbuy" && canBuyItem("upg:" + val) && resState(cfg.side(), val)[0] === "open") { var rf = myBuyField("upg:" + val); O()[rf] = (O()[rf] || []).concat([{id: newId(), item: "upg:" + val}]); changedTeam(rf); return redraw(); }
     if (act === "ccat") { ui.ccat[t.dataset.tab] = val; if (t.dataset.tab === "build") ui.buy = {item: "", at: "", unit: ""}; return drawPanel(); }
     if (act === "rview") { var sr = ui.rview === val; only("rview"); ui.rview = sr ? null : val; return drawPanel(); }
     if (act === "askneed" && cfg.request) { if (builtOf(cfg.side(), val).length || (cfg.requests() || []).some(function (r) { return r.item === "bld:" + val; })) return redraw(); var mb = Object.keys(st().bases).filter(function (q) { return st().bases[q].side === cfg.side() && st().bases[q].kind === "main"; })[0]; cfg.request({id: newId(), item: "bld:" + val, at: mb}); ui.buy = {item: "", at: "", unit: ""}; return redraw(); }
@@ -1517,7 +1532,7 @@ function make(cfg) {
       var q = (cfg.requests() || []).filter(function (r) { return r.id === t.dataset.id; })[0];
       if (!q || !canBuyItem(q.item)) return;
       if (act === "reqbuy" && q.item.indexOf("upg:") === 0 && E.allBuys(O()).some(function (x) { return x.b.item === q.item; })) { cfg.requestDone(t.dataset.id); return redraw(); }
-      if (act === "reqbuy") { var rf = E.buyField(E.itemSeat(q.item)), e2 = {id: newId(), item: q.item}; if (q.at) e2.at = q.at; if (q.unit) e2.unit = q.unit; O()[rf] = (O()[rf] || []).concat([e2]); changedTeam(rf); }
+      if (act === "reqbuy") { var rf = myBuyField(q.item), e2 = {id: newId(), item: q.item}; if (q.at) e2.at = q.at; if (q.unit) e2.unit = q.unit; O()[rf] = (O()[rf] || []).concat([e2]); changedTeam(rf); }
       cfg.requestDone(t.dataset.id); return redraw();
     }
     if (act === "pick-sat" && canTeam("sat") && !(cfg.side() && (E.satUsed(st(), cfg.side()) || O().sat))) { ui.aim = null; ui.pick = ui.pick === "sat" ? null : "sat"; return redraw(); }
