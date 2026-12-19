@@ -615,9 +615,9 @@ function make(cfg) {
   }
   function selectUnit(id) { closePicker(); var ak = unitAction(id); if (ak) { only("act"); ui.act = ak; ui.ground = null;
       /* selecting the satellite or the cyber team goes straight to picking a cell on the map (Captain Russell, 19 Dec 2026) */
-      var g = st(), sd = cfg.side(), cy = O().cyber || {};
+      var g = st(), sd = cfg.side();
       ui.pick = ak === "sat" && canTeam("sat") && !locked() && !E.satUsed(g, sd) && E.satTurn(g, sd) ? "sat"
-        : ak === "cyber" && canTeam("cyber") && !locked() && !cy.attack && !cy.protect ? "cyatk" : null;
+        : null;   /* the cyber team opens its two task cards; the A6 picks one before the map (Captain Russell, 19 Dec 2026) */
       return redraw(); }
     only("unit"); ui.sel = id; ui.pick = null; ui.ground = null; redraw(); }
   var pickEl = null;
@@ -987,6 +987,13 @@ function make(cfg) {
     if (k[0] === "cypro") return "Enemy attacks can't destroy that aircraft today.";
     return "";
   }
+  /* The picture on an Approval/Denial row: what is being approved (Captain Russell, 19 Dec 2026). */
+  function spendArt(sd, x) {
+    if (x.buy) return itemArt(x.item, sd);
+    var k = String(x.key).split(":")[0];
+    return k === "drop" ? unitArt("garrison", sd) : k === "repair" ? "i-crater" : k === "decoy" ? "it-decoy" : k === "ace" ? "b-ace"
+      : k === "sat" ? unitArt(sd === "usa" ? "kh11" : "yaogan", sd) : k === "cyatk" ? "cy-attack" : k === "cypro" ? "cy-protect" : "";
+  }
   /* What this screen has picked Approve on but not confirmed yet, so two picks can't spend the same supply. */
   function pendCost(g, sd, o, skip) {
     var pend = ui.okPend || {}, e = {sup: 0, rp: 0};
@@ -1003,7 +1010,7 @@ function make(cfg) {
     if (has("approve") && needs.length) out.push({k: "approve", art: img(seatArt(aSeat), "", ""), title: "Awaiting Approval/Denial", status: waiting.length ? waiting.length + " waiting for you" : "All approved", done: !waiting.length, todo: !!waiting.length, urgent: !!waiting.length && cok,
       text: "Anyone on the staff can ask for anything in Force Development. The A4/A7 approves buildings, the A5/A9 approves research, and the JFACC approves units and every other use of supply (one-time items, garrisons, runway repairs, decoys) and the A6's satellite photo and cyber tasks. Pick Approve or Deny for each, then Confirm. Approved items are locked in; denied items are removed.",
       body: '<div class="oklist">' + needs.map(function (x) {
-        var okd = ap0[x.key], p = pend[x.key], lbl = '<span class="okn"><b>' + esc(x.name) + "</b> <small>" + (x.act ? "No cost" : x.cost + (x.res ? " RP" : " supply")) + " · asked by the " + esc(byName(x.seat)) + "</small>" + "</span>", wt = spendText(sd, x) ? '<span class="okw">' + esc(spendText(sd, x)) + "</span>" : "";
+        var okd = ap0[x.key], p = pend[x.key], lbl = img(spendArt(sd, x), "okimg", "") + '<span class="okn"><b>' + esc(x.name) + "</b> <small>" + (x.act ? "No cost" : x.cost + (x.res ? " RP" : " supply")) + " · asked by the " + esc(byName(x.seat)) + "</small>" + "</span>", wt = spendText(sd, x) ? '<span class="okw">' + esc(spendText(sd, x)) + "</span>" : "";
         if (okd) return '<div class="okrow done">' + lbl + '<span class="tag go">✓ Approved</span>' + wt + "</div>";
         /* no approving past what is left (Captain Russell, 19 Dec 2026) */
         var blk = p === "ok" ? "" : E.approveBlock(g, sd, o, x, pendCost(g, sd, o, x.key));
@@ -1023,13 +1030,21 @@ function make(cfg) {
         var r = '<div class="cyrow"><span class="cyl">' + lbl + "</span>";
         if (have) r += '<span class="aimst ' + state + '">' + haveTxt + "</span>" + (state === "approved" ? '<span class="tag go">✓ Approved</span>' : '<span class="tag wait">Awaiting JFACC</span>' + (cc && !lk ? '<button type="button" class="lnk" data-act="cyclear" data-val="' + field + '">Cancel</button>' : ""));
         else if (aim.k === k) r += '<span class="aimst">' + aimTxt + '</span><button type="button" class="btn sm go" data-act="aimlock"' + (lk ? " disabled" : "") + ">Lock in target</button>" + '<button type="button" class="lnk" data-act="pick-' + k + '">Pick again</button>';
-        else r += '<button type="button" class="btn sm' + (ui.pick === k ? " on" : "") + '" data-act="pick-' + k + '"' + (cc && !lk ? "" : " disabled") + ">" + (ui.pick === k ? pickTxt : "Pick a target on the map") + "</button>";
+        else if (ui.pick === k) r += '<span class="aimst">' + pickTxt + '</span><button type="button" class="lnk" data-act="pick-' + k + '">Cancel</button>';
+        else return "";
         return r + "</div>";
       };
       var apu = aim.k === "cypro" && aim.unit ? unit(aim.unit) : null;
       out.push({k: "cyber", art: img(unitArt(cyType, sd), "", ""), title: "Cyber", done: !!(cy.attack || cy.protect), urgent: cyTeam && cyOc && cc && !lk && !cy.attack && !cy.protect, status: !cyTeam ? "Your cyber team is gone" : !cyOc ? "Needs a Cyber Operations Center" : stat || "No cyber task today",
-        text: (two ? "Both tasks each day (Cyber Operations Center)." : "One task a day. A Cyber Operations Center lets the team do both.") + " The A6 picks a target and locks it in; it works only once the JFACC approves it. Cyber Attack: one cell; every aircraft that ends the day flying there, yours too, loses its instruments and crashes. Cyber Protection: one of your aircraft; enemy attacks can't destroy it today (it stops at 1 hit point)" + (E.has(g, sd, "hardnet") ? ", and Hardened networks cover every one of your aircraft that ends the day in its cell" : "") + ".",
-        body: !cyTeam ? "" : '<ol class="aimsteps"><li>A6 picks a target</li><li>A6 locks it in</li><li>JFACC approves</li></ol>' +
+        text: (two ? "Both tasks each day (Cyber Operations Center)." : "One task a day. A Cyber Operations Center lets the team do both.") + " Pick a task below, then its target on the map, and lock it in; it works once the JFACC approves it." + (E.has(g, sd, "hardnet") ? " Hardened networks: Cyber Protection covers every one of your aircraft that ends the day in its cell." : ""),
+        body: !cyTeam ? "" : '<ol class="aimsteps"><li>A6 picks a task</li><li>A6 picks a target and locks it in</li><li>JFACC approves</li></ol>' +
+          /* two picture cards to choose the task first; nothing is picked by default (Captain Russell, 19 Dec 2026) */
+          '<div class="cychoose">' + [["cyatk", "Cyber Attack", "cy-attack", "Pick one cell: every aircraft that ends the day flying there crashes, yours too.", !!cy.attack],
+            ["cypro", "Cyber Protection", "cy-protect", "Pick one of your aircraft: enemy attacks can't destroy it today.", !!pu]].map(function (c) {
+            var on = ui.pick === c[0] || aim.k === c[0] || c[4];
+            return '<button type="button" class="cyc' + (on ? " on" : "") + '" data-act="pick-' + c[0] + '" aria-pressed="' + on + '"' + (cc && !lk && !c[4] ? "" : " disabled") + ">" + img(c[2], "", "") +
+              "<b>" + c[1] + "</b><span>" + c[3] + "</span>" + (c[4] ? '<i class="tag ' + (c[0] === "cyatk" ? aState : pState) + '">' + (((c[0] === "cyatk" ? aState : pState) === "approved") ? "✓ Approved" : "Locked in") + "</i>" : "") + "</button>";
+          }).join("") + "</div>" +
           cyRow("Cyber Attack", "cyatk", "attack", !!cy.attack, aState, "Click the cell to attack", cy.attack ? "Target " + sec(cy.attack) : "", aim.at ? "Target " + sec(aim.at) : "") +
           cyRow("Cyber Protection", "cypro", "protect", !!pu, pState, "Click a cell with your aircraft", pu ? esc(pu.label) : "", apu ? esc(apu.label) : "") +
           (!two ? '<p class="note">One task a day: locking one in clears the other.</p>' : "")}); }
@@ -1309,7 +1324,9 @@ function make(cfg) {
     var g = st(), d = U[u.type], out = [], fo = E.focusOf(meNow());
     Object.keys(UPG).forEach(function (k) { if (E.has(g, sd, k) && upgFits(k, d)) out.push(["Research", UPG[k].name, UPG[k].text]); });
     if (d.sam && sd === "china") { var hb = E.baseAt(g, u.x, u.y); if (hb && hb.side === "china") out.push(["Side bonus", "Integrated air defense", "A SAM on a Chinese base reaches 1 cell farther."]); }
-    if (fo && ((fo.k === "air" && d.aa && d.kind === "air") || (fo.k === "strike" && (d.strike || d.salvos || d.missile)) || fo.k === "isr" && d.see || fo.k === "protect")) out.push(["Main effort", fo.name, fo.text]);
+    if (fo && ((fo.k === "air" && d.aa && d.kind === "air") || (fo.k === "strike" && (d.strike || d.salvos || d.missile)) || fo.k === "isr" && d.see)) out.push(["Main effort", fo.name, fo.text]);
+    /* force protection works the day after it is picked (Captain Russell, 19 Dec 2026) */
+    if (g.camo && g.camo[sd] === g.turn) out.push(["Yesterday's main effort", "Force protection", "Camouflaged today: the enemy's satellite photo today shows none of your units."]);
     if (d.kind === "air" && u.parked) {
       var pl = E.fieldAt(g, sd, u.x, u.y);
       ["shelters", "maint", "fuelfarm", "hangar"].forEach(function (k) { if (pl && B[k] && E.hasB(g, sd, k, pl)) out.push(["Building", B[k].name, B[k].text]); });
@@ -1390,15 +1407,17 @@ function make(cfg) {
     return h + "</div>";
   }
 
-  /* Every buy waits for its approver (A4/A7 buildings, A5/A9 research, JFACC the rest). A screen that holds the
-     approver approves what it adds itself (the same person asked and approved); anything another seat adds waits for a press. */
+  /* Every buy waits for its approver (A4/A7 buildings, A5/A9 research, JFACC the rest), even when the approver
+     added it: it still confirms it on its Approval/Denial card. */
   function autoOk() {
     /* practice with one seat: a stand-in approver approves what that seat asks for */
     var sd = cfg.side(), o = O(); if (!sd || !o || !(canTeam("approve") || (cfg.autoApprove && ["JFACC", "A4/A7", "A5"].some(function (q) { return cfg.autoApprove(q); })))) return;
     var seen = ui.okSeen = ui.okSeen || {}, ap = o.approve = o.approve || {}, add = false;
     E.spendsOf(st(), sd, o).forEach(function (x) {
       if (seen[x.key]) return; seen[x.key] = true;
-      if (!decides(x.by)) return;
+      /* what the approver adds itself still waits on its own Approval/Denial card (Captain Russell, 19 Dec 2026);
+         only a stand-in for a seat nobody plays approves by itself */
+      if (!(cfg.autoApprove && cfg.autoApprove(x.by))) return;
       var own = x.buy ? E.allBuys(o).some(function (q) { return q.b.id === x.key && canTeam(q.f); })
         : /^(drop|ace):/.test(x.key) ? mine(unit(x.key.split(":")[1])) : /^repair:/.test(x.key) ? canTeam("repair") : /^sat:/.test(x.key) ? canTeam("sat") : /^cy(atk|pro):/.test(x.key) ? canTeam("cyber") : canTeam("decoys");
       if (own && !ap[x.key]) { if (E.approveBlock(st(), sd, o, x)) { seen[x.key] = false; return; } ap[x.key] = true; add = true; }
@@ -1594,6 +1613,8 @@ function make(cfg) {
      The Build and Research tabs were removed: this is the one place to buy. */
   var tt = {open: false, side: null, pick: null, el: null, btn: null};
   var TT_ROOTS = ["sqops", "isr", "amh", "cyops", "ces", "depot"];
+  /* the column heads: name, approver, picture (the old munitions resupply and surge sortie photos, 19 Dec 2026) */
+  var TT_HEAD = [["Buildings", "A4/A7", "it-resupply"], ["Units", "JFACC", "it-surge"], ["Research", "A5", "u-sensor"]];
   function ttSide() { return cfg.side() || tt.side || "usa"; }
   function ttOrders() { try { return O() || null; } catch (e) { return null; } }
   function ttQueued(item) { var o = ttOrders(); return o ? E.allBuys(o).filter(function (q) { return q.b.item === item && (o.approve || {})[q.b.id] !== false; }).length : 0; }
@@ -1683,7 +1704,9 @@ function make(cfg) {
       (left ? '<span class="ttleft"><span title="Supply left today, after everything on the buy lists"><b>$' + left.sup + "</b> supply left</span><span title=\"Research points left today\"><b class=\"rp\">" + left.rp + " RP</b> left</span></span>" : "") +
       (cfg.side() ? "" : '<span class="seg ttsw">' + E.SIDES.map(function (q) { return '<button type="button" class="' + (q === sd ? "on" : "") + '" data-act="ttside" data-val="' + q + '">' + esc(NAME[q]) + "</button>"; }).join("") + "</span>") +
       '<button type="button" class="ttx" data-act="ttclose" aria-label="Close Force Development (F or Esc)" title="Close (F or Esc)">×</button></div>' +
-      '<div class="ttmain"><div class="ttbody"><div class="ttr tthd"><div class="ttc">Buildings</div><div class="ttc">Units</div><div class="ttc">Research</div></div>' + rows + "</div>" +
+      '<div class="ttmain"><div class="ttbody"><div class="ttr tthd">' + TT_HEAD.map(function (q) {
+        /* each column names who approves it (Captain Russell, 19 Dec 2026) */
+        return '<div class="ttc">' + img(q[2], "tthimg", "") + "<span><b>" + q[0] + "</b><small>" + esc((SEAT_NAME[q[1]] || q[1]).split(" /")[0]) + " approves</small></span></div>"; }).join("") + "</div>" + rows + "</div>" +
       ttDetail(sd, cat) + "</div>";
     tt.el.innerHTML = h;
     body = tt.el.querySelector(".ttbody"); if (body) body.scrollTop = keep;

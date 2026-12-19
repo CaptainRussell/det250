@@ -5,7 +5,7 @@
 "use strict";
 var $ = function (id) { return document.getElementById(id); };
 var SIDES = ["usa", "china"], NAME = {usa: "USA", china: "China"};
-var SEATS = [["JFACC", "JFACC"], ["A2", "A2 / ISR"], ["A3", "A3 / Combat Ops"], ["DIRMOBFOR", "DIRMOBFOR"], ["A4/A7", "A4/A7"], ["A6", "A6 / Communication and Cyber"], ["A5", "A5/A9 / Plans and Assessment"]];
+var SEATS = [["JFACC", "JFACC"], ["A2", "A2 / ISR"], ["A3", "A3 / Combat Ops"], ["DIRMOBFOR", "DIRMOBFOR"], ["A4/A7", "A4/A7"], ["A5", "A5/A9 / Plans and Assessment"], ["A6", "A6 / Communication and Cyber"]];
 var qp = new URLSearchParams(location.search), local = qp.get("local") === "1";
 var room = (qp.get("room") || "").toUpperCase();
 if (!room) { try { room = (JSON.parse(localStorage.getItem("d250-storm-front-host-v1")) || {}).code || ""; } catch (e) {} }

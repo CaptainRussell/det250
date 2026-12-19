@@ -98,12 +98,12 @@ var FOCUS = [
   {k: "strike", name: "Strike", text: "Every strike or missile hit also wrecks an enemy building in that cell and craters the runway there."},
   {k: "isr", name: "Intelligence", text: "Every one of your sensors sees 2 cells farther."},
   {k: "logistics", name: "Logistics", text: "+4 supply at the end of the day."},
-  {k: "protect", name: "Force protection", text: "Camouflage and dispersal: the enemy loses track of your units tonight, and their next satellite photo shows none of them."}
+  {k: "protect", name: "Force protection", text: "Camouflage for tomorrow: at the end of today the enemy loses track of your units, and tomorrow the enemy's satellite photo shows none of them. It does nothing today."}
 ];
 var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
 /* The staff's course of action. Since 18 Dec 2026 (Captain Russell: COA development reworked) each side has six COAs,
    and the COA itself is the main choice: it brings one extra unit and one building, both at the side's Main Base on
-   day 1 (grant, bld), and nothing else (no stat edge). The A5/A9 proposes up to three, each with a scheme of
+   day 1 (grant, bld), and nothing else (no stat edge). The A5/A9 builds three, each with a scheme of
    maneuver (SCHEMES), and the JFACC locks one in: once picked it can't change, because the unit and the building
    already exist. The White Cell laptop sets it when turn 1 starts (setCoa); test mode sets it at the pick. The
    enemy never sees which one you picked. */
@@ -712,7 +712,8 @@ function catalog(st, side) {
   var blds = []; Object.keys(BLD).forEach(function (k) { if (BLD[k].where === "airlift" || (BLD[k].side && BLD[k].side !== side)) return; blds.push({item: "bld:" + k, group: "Buildings", seat: itemSeat("bld:" + k)}); });
   out = blds.concat(out);
   Object.keys(UPG).forEach(function (k) { out.push({item: "upg:" + k, group: "Upgrades", seat: UPG[k].seat}); });
-  ["resupply", "surge"].forEach(function (k) { out.push({item: "item:" + k, group: "One-time items", seat: itemSeat("item:" + k)}); });
+  /* no one-time items on sale since 19 Dec 2026 (Captain Russell: munitions resupply and the surge sortie were cut so
+     Force Development fits one screen); the engine still reads them in an old buy list */
   return out.map(function (c) { var i = buyInfo(st, side, c); c.name = i.name; c.cost = i.cost; c.res = !!i.res; c.approve = i.cost > APPROVE;
     c.needs = needsOf(c.item); c.locked = !unlocked(st, side, c.item); return c; });
 }
@@ -1473,7 +1474,7 @@ function view(st, side) {
   var took = satUsed(st, side), vis = visibility(st, side, took ? took.area : null), them = OTHER[side];
   return {
     turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, side: side,
-    supply: st.supply[side], research: researchOf(st, side), researchInc: SC.research || 0, vp: clone(st.vp), roe: clone(st.roe), shipping: clone(st.shipping),
+    camo: !!(st.camo && st.camo[side] === st.turn), supply: st.supply[side], research: researchOf(st, side), researchInc: SC.research || 0, vp: clone(st.vp), roe: clone(st.roe), shipping: clone(st.shipping),
     satTurn: satTurn(st, side), sat: took ? clone(took) : null, income: incomeFor(st, side), coa: st.coa ? st.coa[side] || null : null,
     scheme: schemeOf(st, side), branched: !!(st.branched && st.branched[side]), moe: clone((st.moe || {})[side] || []),
     upgrades: clone(st.upgrades[side]),
@@ -1508,14 +1509,15 @@ function fuelCheck(st, u, at) {
 /* ---------- seats (week 2): who may order what ---------- */
 /* The seven seats, the same titles on both sides (Captain Russell, 12 Dec 2026; the A5/A9 added 18 Dec 2026: it builds
    the COAs in planning, then sets the main effort each day and leads the debrief. A seat orders no units of its own). */
+/* A5/A9 before A6: directorates in number order (Captain Russell, 19 Dec 2026) */
 var SEATS = [
   {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["approve", "buyJ"]},
   {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: ["decoys", "buyA2"]},
   {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: ["buyA3"]},
   {id: "DIRMOBFOR", name: "DIRMOBFOR", long: "Director of Mobility Forces", team: ["buyMob"]},
   {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["repair", "buy", "approve"]},
-  {id: "A6", name: "A6 / Communication and Cyber", long: "Communication and cyber", team: ["cyber", "sat", "buyA6"]},
-  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["mainEffort", "meLock", "approve", "buyA5"]}
+  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["mainEffort", "meLock", "approve", "buyA5"]},
+  {id: "A6", name: "A6 / Communication and Cyber", long: "Communication and cyber", team: ["cyber", "sat", "buyA6"]}
 ];
 function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
 /* A seat orders the units of its own seat; garrisons, satellites, cyber teams and decoys take no unit orders. */
@@ -1562,6 +1564,7 @@ function stateFromView(v) {
     upgrades: ups, buildings: clone(v.buildings || []), effects: clone(v.effects || []), injects: clone(v.injects || []),
     supply: {usa: v.side === "usa" ? v.supply : 0, china: v.side === "china" ? v.supply : 0},
     research: {usa: v.side === "usa" ? v.research || 0 : 0, china: v.side === "china" ? v.research || 0 : 0}, vp: v.vp, known: {usa: {}, china: {}},
+    camo: (function () { var c = {}; if (v.camo) c[v.side] = v.turn; return c; })(),
     satNow: (function () { var n = {}; if (v.sat) n[v.side] = clone(v.sat); return n; })(), satBlind: (function () { var n = {}; if (v.satTurn === false) n[v.side] = v.turn; return n; })(), coa: (function () { var c = {usa: null, china: null}; c[v.side] = v.coa || null; return c; })(),
     scheme: (function () { var c = {usa: null, china: null}; c[v.side] = v.scheme || null; return c; })(),
     branched: (function () { var c = {usa: false, china: false}; c[v.side] = !!v.branched; return c; })()};

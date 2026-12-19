@@ -62,14 +62,14 @@
       real: "Keeps the bases running: supply, construction, defense and repair.",
       game: "Builds every building, places the SAMs and repairs cratered runways.",
       tiles: [["b-sqops.webp", "Buildings", "Unlock what you can buy"], ["patriot.webp", "SAMs", "Defend bases and islands"], ["i-crater.webp", "Runway repair", "Get jets flying again"], ["b-depot.webp", "Depots", "More supply each day", "go"]]},
-    {id: "A6", icon: "seat-a6.svg", name: "Communication and Cyber", short: "Fights in cyberspace and space",
-      real: "Focuses on keeping networks, communications, and cyber operations running in contested environments",
-      game: "Tasks the cyber team in offensive and defensive operations, and directs satellite usage.",
-      tiles: [["cy-attack.webp", "Offensive Cyber", "Down jets in one cell"], ["cy-protect.webp", "Defensive Cyber", "Save one aircraft"], ["kh11.webp", "Satellite Usage", "See them right now"], ["monitor", "Networks and comms", "Keep the links up"]]},
     {id: "A5/A9", icon: "seat-a5.svg", name: "Plans and Assessment", short: "Plans the fight and measures it",
       real: "Plans the next fight, then measures how the current one is going.",
       game: "Picks the COAs, gives each a scheme of maneuver and recommends one; each day tracks the measures of effectiveness and sets the Main Effort; leads the debrief as the A9.",
-      tiles: [["br-coa.webp", "Pick the COAs", "Up to three of six"], ["coa", "Scheme of maneuver", "Hop, sweep, strike, turtle, feint"], ["f-strike.webp", "Sets the Main Effort", "Every day of the fight"], ["br-debrief.webp", "Lead the debrief", "As the A9"]]}
+      tiles: [["br-coa.webp", "Pick the COAs", "Build three of six"], ["coa", "Scheme of maneuver", "Hop, sweep, strike, turtle, feint"], ["f-strike.webp", "Sets the Main Effort", "Every day of the fight"], ["br-debrief.webp", "Lead the debrief", "As the A9"]]},
+    {id: "A6", icon: "seat-a6.svg", name: "Communication and Cyber", short: "Fights in cyberspace and space",
+      real: "Focuses on keeping networks, communications, and cyber operations running in contested environments",
+      game: "Tasks the cyber team in offensive and defensive operations, and directs satellite usage.",
+      tiles: [["cy-attack.webp", "Offensive Cyber", "Down jets in one cell"], ["cy-protect.webp", "Defensive Cyber", "Save one aircraft"], ["kh11.webp", "Satellite Usage", "See them right now"], ["monitor", "Networks and comms", "Keep the links up"]]}
   ];
 
   var SL = [
@@ -116,7 +116,7 @@
       line: "Read the packet, join the room, take your seats and try a practice turn.",
       tiles: [["packet-cover.webp", "Scenario packet", "24 hours ahead"], ["way-join.svg", "Join the room", "Code or QR"], ["people", "Take your seats", "4 to 7 per team"], ["way-test.svg", "Guided turn", "Practice, nothing counts", "go"]]},
     {id: "plan", icon: "coa", name: "Mission planning and COA development", lead: "15 to 30 minutes &middot; the A5/A9 leads",
-      line: "Read the mission, pick up to three of six courses of action, give each a scheme of maneuver and pick one.",
+      line: "Read the mission, pick and build three of six courses of action, give each a scheme of maneuver and pick one.",
       tiles: [["plan", "Mission", "JFACC: the mission and the map"], ["br-coa.webp", "Pick the COAs", "Extra unit and building"], ["chess", "Scheme of maneuver", "Pre-filled, with options"], ["lead", "Decide", "JFACC locks in the COA", "go"]]},
     {id: "day", icon: "exec", name: "Execution: one day", lead: "10 days &middot; 3 minutes of orders each",
       line: "Every seat orders its own units at the same time. Both sides resolve at once.",

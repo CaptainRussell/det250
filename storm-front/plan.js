@@ -3,7 +3,7 @@
    six COAs to pick from, then a pre-filled scheme of maneuver).
    SFPlan holds one side's plan:
    · Mission analysis (JFACC): the mission and the map; the A5/A9 writes the enemy COAs (most likely and most dangerous enemy COA).
-   · Build COAs: the A5/A9 proposes up to three COAs. Each starts from one of the side's six COAs (SFEngine.COAS:
+   · Build COAs: the A5/A9 builds three COAs. Each starts from one of the side's six COAs (SFEngine.COAS:
      an extra starting unit and a building at the Main Base on day 1), then gets a scheme of maneuver from a list
      of pre-filled schemes (SCH: island hop, sweep then seize, strike their base, turtle defense, feint and land),
      each with a few options, and a risk note. The island order, the main effort for each phase, the build order
@@ -139,9 +139,13 @@ function cleanCoa(side, v) {
   return {k: v.k, sch: sch, opt: optOf(sch, v.opt)[0], risk: String(v.risk == null ? "" : v.risk).slice(0, 200)};
 }
 
+/* The six COAs in a new random order each match, so the first one listed isn't always the same (Captain Russell,
+   19 Dec 2026). The White Cell's copy of the plan carries it, so the whole staff sees one order. */
+function shuffled() { var a = [0, 1, 2, 3, 4, 5]; for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function ordOk(o) { return Array.isArray(o) && o.length === 6 && o.slice().sort().join() === "0,1,2,3,4,5"; }
 function blank() {
   var aar = {}; AAR_AREAS.forEach(function (a) { aar[a[0]] = {good: "", bad: ""}; });
-  return {step: 0, bases: {main: null, o1: null, o2: null}, intel: {likely: "", dangerous: ""}, coas: [null, null, null], pick: {coa: null, backup: null, trigger: null, rec: null}, calls: {}, aar: aar};
+  return {step: 0, ord: shuffled(), bases: {main: null, o1: null, o2: null}, intel: {likely: "", dangerous: ""}, coas: [null, null, null], pick: {coa: null, backup: null, trigger: null, rec: null}, calls: {}, aar: aar};
 }
 /* Older plans (the pre-baked COA cards, the OPORD, the block-built COAs with a war-game) become the new shape;
    the intel and debrief notes stay. */
@@ -149,6 +153,7 @@ function fix(plan) {
   if (!plan) return blank();
   var b = blank();
   if (!plan.intel) plan.intel = b.intel;
+  if (!ordOk(plan.ord)) plan.ord = b.ord;
   if (!Array.isArray(plan.coas) || plan.coas.length !== NCOA) plan.coas = b.coas;
   plan.coas = plan.coas.map(function (c) { return c && typeof c === "object" && COA_KEYS.indexOf(c.k) >= 0 && SCH[c.sch] ? c : null; });
   if (!plan.pick || typeof plan.pick !== "object") plan.pick = b.pick;
@@ -231,7 +236,7 @@ function stepWho(n, seats) { var s = STEPS[n]; return !!s && (seats.indexOf("JFA
 /* why the step can't be finished yet, or null */
 function stepBlock(plan, side) {
   if (plan.step === 1) { var B = {}; SLOTS.forEach(function (q) { B[q[0]] = plan.bases[q[0]]; }); return E.basesOk(side || "usa", B); }
-  if (plan.step === 2) return !built(plan).length ? "Pick at least one COA." : recOf(plan) == null ? "Recommend one COA to the JFACC." : null;
+  if (plan.step === 2) return built(plan).length < NCOA ? "Build all three COAs." : recOf(plan) == null ? "Recommend one COA to the JFACC." : null;
   return null;
 }
 /* can these seats change this field now (role, phase and step)? */
@@ -413,7 +418,8 @@ function unitName(t) { return U[t] ? U[t].name : t; }
 /* The six COAs at the top of Build COAs: the main choice (Captain Russell, 18 Dec 2026). */
 function coaPicker(plan, side, ok) {
   var full = built(plan).length >= NCOA;
-  return '<div class="coasix">' + coaList(side).map(function (q) {
+  var L = coaList(side), ord = ordOk(plan.ord) ? plan.ord : [0, 1, 2, 3, 4, 5];
+  return '<div class="coasix">' + ord.map(function (i) { return L[i]; }).filter(Boolean).map(function (q) {
     var n = plan.coas.map(function (c) { return c && c.k; }).indexOf(q.k), on = n >= 0, lk = plan.pick.coa;
     return '<button type="button" class="coa6 ' + side + (on ? " on" : "") + (lk != null && lk !== n ? " dimc" : "") + '" data-act="p-coa" data-k="' + q.k + '"' + (ok && (on || !full) ? "" : " disabled") + ">" +
       '<span class="c6art">' + art(q.art) + (on ? '<b class="c6n">COA ' + (n + 1) + "</b>" : "") + "</span>" +
@@ -440,7 +446,8 @@ function coaSlot(plan, side, n, ok, o) {
   /* no Islands line: the map's arrows show the path (Captain Russell, 19 Dec 2026) */
   var map = planMap(side, x, {terrain: o.terrain, B: B});
   if (!solo) h += map;
-  h += '<p class="blk">Risk</p><textarea class="textin" rows="2" maxlength="200" data-coa="' + n + '" data-k="risk" placeholder="What could go wrong, and how you would handle it"' + (ok ? "" : " readonly") + ">" + esc(c.risk) + "</textarea>";
+  /* fixed for each COA, not written by the staff (Captain Russell, 19 Dec 2026) */
+  h += '<p class="blk">Risk Consideration</p><p class="riskc">' + esc(q.risk) + "</p>";
   /* the A5/A9's recommendation, at the very bottom of the card (Captain Russell, 19 Dec 2026); it locks with the step */
   h += recOf(plan) === n ? '<p class="crec"><span class="tag rec">★ Recommended to the JFACC</span></p>'
     : o.canRec ? '<p class="crec"><button type="button" class="btn sm" data-act="p-rec" data-n="' + n + '">Recommend this COA</button></p>' : "";
@@ -469,7 +476,7 @@ function matrix(plan, side, o) {
   h += "<tr><th>Building on day 1</th>" + col(function (c, n, q) { return esc(BLD[q.bld] ? BLD[q.bld].name : ""); }) + "</tr>";
   h += "<tr><th>Scheme of maneuver</th>" + col(function (c) { return "<b>" + esc(schName(c.sch)) + "</b><small>" + esc(optOf(c.sch, c.opt)[1]) + "</small>"; }) + "</tr>";
   h += '<tr class="mxmap"><th>Map</th>' + col(function (c, n, q, x) { return planMap(side, x, {terrain: o.terrain, B: B}); }) + "</tr>";
-  h += "<tr><th>Risk</th>" + col(function (c) { return filled(c.risk) ? esc(c.risk) : '<span class="blank">Not written</span>'; }) + "</tr>";
+  h += "<tr><th>Risk Consideration</th>" + col(function (c, n, q) { return esc(q.risk); }) + "</tr>";
   h += '<tr class="rec"><th>A5/A9 recommends</th>' + col(function (c, n) {
     return rec === n ? '<span class="tag rec">★ Recommended</span>' : ""; }) + "</tr>";
   if (canPick) h += '<tr class="pickrow"><th>JFACC</th>' + col(function (c, n) {
@@ -488,7 +495,7 @@ function helpPop() {
   return '<details class="prhelp"><summary>Who does what?</summary><div class="prhelp-in"><ul>' +
     "<li><b>Step 1, JFACC:</b> reads the mission and the map with the staff. Your home land is shaded.</li>" +
     "<li><b>Step 2, A5/A9:</b> place the Main Base and two outposts on your home land, then lock them in. Your aircraft start at the Main Base.</li>" +
-    "<li><b>Step 3, A5/A9:</b> pick up to three of the six COAs, give each a scheme of maneuver and recommend one.</li>" +
+    "<li><b>Step 3, A5/A9:</b> pick and build three of the six COAs, give each a scheme of maneuver and recommend one.</li>" +
     "<li><b>Step 4, A5/A9:</b> write the most likely and most dangerous enemy COA (ask the A2).</li>" +
     "<li><b>Step 5, JFACC:</b> compare them, with the A5/A9\'s recommendation marked, and lock one in. A3, DIRMOBFOR, A4/A7 and A6 check each COA works for their units.</li>" +
     "<li>A JFACC sandwich: the JFACC opens and closes planning, the A5/A9 does the middle. Each step locks when it is done, and the JFACC can do any step.</li></ul>" +
@@ -533,7 +540,7 @@ function planHtml(plan, side, o) {
   }
   if (tab === "coas") {
     var canCoa = canNow(plan, "coas.0", seats, ph) && plan.pick.coa == null, b = built(plan);
-    h += '<p class="note">' + (canCoa ? "Pick up to three COAs. Each one puts an extra unit and a building at your Main Base on day 1. Then give each a scheme of maneuver, and recommend one to the JFACC." : plan.step > 2 ? "The COAs are locked in." : "The A5/A9 picks the COAs. Check that each one works for your seat.") + "</p>" +
+    h += '<p class="note">' + (canCoa ? "Pick and build three COAs. Each one puts an extra unit and a building at your Main Base on day 1. Then give each a scheme of maneuver, and recommend one to the JFACC." : plan.step > 2 ? "The COAs are locked in." : "The A5/A9 picks the COAs. Check that each one works for your seat.") + "</p>" +
       (plan.pick.coa != null ? '<div class="coaslots one">' + coaSlot(plan, side, plan.pick.coa, false, {terrain: o.terrain, solo: true}) + "</div>" :
       coaPicker(plan, side, canCoa) +
       (b.length ? '<div class="coaslots">' + b.map(function (n) { return coaSlot(plan, side, n, canCoa, {terrain: o.terrain, canRec: canCoa && canNow(plan, "pick.rec", seats, ph)}); }).join("") + "</div>" : "")) + stepGo(plan, side, 2, seats, ph);
@@ -565,7 +572,7 @@ function briefDoc(plan, side) {
     "<h4>Enemy COAs (A5/A9)</h4><p><b>Most likely:</b> " + para(plan.intel.likely) + "</p><p><b>Most dangerous:</b> " + para(plan.intel.dangerous) + "</p>" +
     "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(coaTitle(c, pk.coa, side)) + ".</b> " + esc(q.effect) + "</p>" +
       "<p><b>Scheme of maneuver:</b> " + esc(schLine(c.sch, c.opt)) + ". <b>Islands:</b> " + x.isl.map(islName).map(esc).join(" → ") + ".</p>" +
-      "<p><b>Risk:</b> " + para(c.risk) + "</p>"
+      "<p><b>Risk Consideration:</b> " + esc(q.risk) + "</p>"
       : '<p><span class="blank">No COA locked in</span></p>') + "</article>";
 }
 /* The scheme in effect: the backup's once the branch is taken. */
