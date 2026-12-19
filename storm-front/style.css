@@ -1255,6 +1255,48 @@ details.acard[open] .ago{transform:rotate(90deg)}
 @media (max-width:1000px){.basepick,.enemyline,.mgrid.mg2{grid-template-columns:1fr}}
 /* Map pins (Captain Russell, 19 Dec 2026): a seat-colored pin the whole staff sees for a few seconds */
 .pinbtn{position:absolute;left:8px;bottom:8px;z-index:25;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.mapbtns{position:absolute;left:8px;bottom:8px;z-index:25;display:flex;gap:6px}
+.mapbtns .pinbtn{position:static}
+.mapbtns .btn{box-shadow:0 4px 14px rgba(0,0,0,.45);display:inline-flex;align-items:center;gap:6px}
+.ttbtn.on{background:var(--d250-pick);border-color:var(--d250-pick);color:var(--d250-on-pick)}
+/* Tech tree pop-up over the map (Captain Russell, 19 Dec 2026) */
+.ttwrap{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:calc(var(--d250-bar-h,42px) + 14px) 16px 16px;background:rgba(5,7,12,.62)}
+.ttwrap[hidden]{display:none}
+.ttpop{position:relative;width:min(1480px,100%);height:min(900px,100%);display:flex;flex-direction:column;border-radius:14px;background:#0e111a;border:1px solid var(--d250-line-strong);box-shadow:0 18px 48px rgba(0,0,0,.6);overflow:hidden}
+.ttpop[hidden]{display:none}
+.tthead{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--d250-line)}
+.tthead>b{font-size:17px;letter-spacing:.02em}
+.ttsub{color:var(--d250-soft);font-size:13px;flex:1}
+.ttsw button{padding:4px 12px;min-height:28px} .ttsw button.on{background:var(--d250-pick);color:var(--d250-on-pick)}
+.ttx{margin-left:auto;width:34px;height:34px;border-radius:9px;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2);color:var(--d250-ink);font-size:20px;line-height:1;cursor:pointer}
+.ttx:hover{border-color:var(--d250-ink)}
+.ttmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px}
+.ttbody{overflow:auto;padding:10px 14px;display:flex;flex-direction:column;gap:6px}
+.ttlane{padding-bottom:6px;border-bottom:1px dashed var(--d250-line)} .ttlane:last-child{border-bottom:0}
+.ttn{display:flex;align-items:flex-start;gap:0}
+.tth{flex:0 0 auto;width:96px;display:flex;flex-direction:column;gap:3px}
+.ttseat{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-soft);white-space:nowrap}
+.ttk{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:8px 14px;margin-left:16px;padding-left:16px;border-left:2px solid var(--d250-line-strong);position:relative;padding-top:2px;padding-bottom:2px}
+.ttk::before{content:"";position:absolute;left:-18px;top:44px;width:16px;border-top:2px solid var(--d250-line-strong)}
+.ttkid{position:relative}
+.ttkid{padding:4px 7px 6px;border-radius:10px;background:rgba(255,255,255,.025)}
+.ttkid>.ttn{gap:0}
+.ttg .ttgl,.ttg>.ttgl{margin:0 0 3px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-soft)}
+.ttrow{display:flex;flex-wrap:wrap;gap:6px}
+.ttpop .ct{width:90px}
+.ttpop .ct .ctn{font-size:10.5px;padding:3px 6px 4px}
+.ttpop .ct.built{border-color:#3d9a5c;box-shadow:0 0 0 1px #3d9a5c}
+.ttpop .ct.on{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick)}
+.ttdet{border-left:1px solid var(--d250-line);padding:12px 14px;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.ttdet>b{font-size:15px} .ttdet>small{color:var(--d250-soft)} .ttdet p{margin:0}
+.ttpic{aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:var(--d250-surface-2)} .ttpic img{display:block;width:100%;height:100%;object-fit:cover}
+.ttpic .noart{display:grid;place-items:center;height:100%} .ttpic .noart .ico{width:40px;height:40px}
+.ttst{font-weight:800;font-size:12px} .ttst.lockd{color:var(--d250-soft)} .ttst.built,.ttst.done{color:#5fd38a} .ttst.queued,.ttst.doing{color:var(--d250-pick)} .ttst.open{color:#5fd38a}
+.ttneed.ok{color:#5fd38a} .ttneed.no{color:var(--d250-soft)}
+.tthint{color:var(--d250-soft)}
+.ttleg{display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-size:12px;color:var(--d250-soft);margin-top:6px}
+.ttdet .btn{align-self:flex-start;margin-top:4px}
+@media (max-width:760px){.ttmain{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.ttdet{border-left:0;border-top:1px solid var(--d250-line);max-height:40%}}
 .pinbtn.on{background:var(--d250-pick);border-color:var(--d250-pick);color:var(--d250-on-pick)}
 .map.pinning,.map.pinning .cell{cursor:crosshair}
 .mpin{position:absolute;z-index:40;width:0;height:0;pointer-events:none;animation:pindrop .45s cubic-bezier(.2,1.5,.4,1) both}
