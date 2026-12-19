@@ -67,6 +67,7 @@ function send(m) { if (net) net.send(m); }
 function onMsg(m) {
   if (!m) return;
   if (m.t === "err") return toast(m.text);
+  if (m.t === "pin") { if (ui && typeof m.x === "number" && typeof m.y === "number") ui.showPin(m.x, m.y, m.seat, m.name); return; }
   if (m.t !== "state") return;
   var sig = JSON.stringify(Object.assign({}, m, {left: null}));
   var same = sig === lastSig; lastSig = sig;
@@ -146,8 +147,13 @@ var ui = SFUI.make({
   overlayExtra: function (c) { return PL.overlay(c); },
   focusNote: function () { return S && S.plan ? PL.callNote() : ""; },
   onPanel: onPanel,
+  /* a pin the whole staff sees (19 Dec 2026): in this seat's color, relayed by the White Cell laptop */
+  pin: function (x, y) { send({t: "pin", x: x, y: y, seat: pinSeat()}); },
+  pinSeat: function () { return pinSeat(); },
+  pinName: function () { return myName(); },
   after: drawTop
 });
+function pinSeat() { var ids = S ? seatIds() : []; return E.SEATS.map(function (q) { return q.id; }).filter(function (id) { return ids.indexOf(id) >= 0; })[0] || "JFACC"; }
 
 /* Planning, decision points and the debrief (week 4, ../plan.js). Edits go to the White Cell laptop, which checks them again. */
 var PL = SFPlan.screen({

@@ -42,6 +42,7 @@ var ui = SFUI.make({
         '<p class="note">You give orders for your ' + (S.seat === "all" ? "whole staff" : "seat") + "; " + (S.seat === "all" ? "" : "the rest of your staff holds in place, and ") + "the computer staff plays the other side. Press End day when you're done.</p>");
   },
   onPanel: function () {},
+  pin: function () {}, pinSeat: function () { return S && S.seat && S.seat !== "all" ? S.seat : "JFACC"; },
   after: function () { drawTop(); save(); }
 });
 

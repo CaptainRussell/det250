@@ -28,7 +28,7 @@ var LOCK_SVG = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="tru
 var SEAT_NAME = {}; E.SEATS.forEach(function (s) { SEAT_NAME[s.id] = s.name; });
 
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
-function sec(p) { return E.sectorOf(p[0], p[1]); }
+function sec(p) { return E.placeOf(p[0], p[1]); }
 /* Pictures (art/, beside this file). */
 var SF_ROLES = (root.SF_DATA && root.SF_DATA.ROLES) || [];
 var ART = (root.SF_DATA && root.SF_DATA.ART) || {}, ART_BASE = (function () {
@@ -212,19 +212,14 @@ function terrainSvg() {
   h += '<g class="t-rose" transform="translate(' + f3(rose[0]) + " " + f3(rose[1]) + ') scale(.42)"><circle r="1" /><path d="M0 -1.25L.22 0L0 1.25L-.22 0Z"/><path class="n" d="M0 -1.25L.22 0L-.22 0Z"/><text y="-1.45" text-anchor="middle">N</text></g>';
   return (TERRAIN = h + "</svg>");
 }
-/* The hex lines (faint), the sector borders along hex edges (brighter) and the sector names. */
+/* The hex lines (faint). No sector borders or names since 19 Dec 2026 (Captain Russell). */
 function hexGrid() {
-  var all = "", sec = "", tags = "";
+  var all = "";
   for (var y = 0; y < SC.h; y++) for (var x = 0; x < SC.w; x++) {
-    var P = E.hexPts(x, y), nb = E.hexNeighbors(x, y), s = E.sectorOf(x, y);
+    var P = E.hexPts(x, y);
     all += "M" + P.map(function (p) { return f3(p[0]) + " " + f3(p[1]); }).join("L") + "Z";
-    nb.forEach(function (n, i) {
-      if (n[0] < 0 || n[1] < 0 || n[0] >= SC.w || n[1] >= SC.h || E.sectorOf(n[0], n[1]) === s) return;
-      var a = P[i], b = P[(i + 1) % 6]; sec += "M" + f3(a[0]) + " " + f3(a[1]) + "L" + f3(b[0]) + " " + f3(b[1]);
-    });
-    if (x % 4 === 0 && y % 4 === 0) { var m = E.hexMid(x, y); tags += '<text class="t-sec" x="' + f3(m[0] - .42) + '" y="' + f3(m[1] - .05) + '">' + s + "</text>"; }
   }
-  return '<path class="t-grid" d="' + all + '"/><path class="t-secl" d="' + sec + '"/>' + tags;
+  return '<path class="t-grid" d="' + all + '"/>';
 }
 var B = E.BUILDINGS, UPG = E.UPGRADES;
 function newId() { return "b" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
@@ -325,8 +320,8 @@ function make(cfg) {
       if (q.k === "typhoon") for (xx = q.area[0]; xx < q.area[0] + 3; xx++) for (yy = q.area[1]; yy < q.area[1] + 3; yy++) fxAdd(xx, yy, "storm", "Typhoon: closed to aircraft");
       if (q.k === "windfall") for (xx = q.area[0]; xx < q.area[0] + 4; xx++) for (yy = q.area[1]; yy < q.area[1] + 4; yy++) fxAdd(xx, yy, "wind", "Intel windfall");
       if (q.k === "shipping") q.cells.forEach(function (c) { fxAdd(c[0], c[1], "ship", "Civilian shipping: a strike here costs 5 points"); });
-      if (q.k === "gps" || q.k === "nostrike") for (xx = 0; xx < SC.w; xx++) for (yy = 0; yy < SC.h; yy++) if (E.sectorOf(xx, yy) === q.sector)
-        fxAdd(xx, yy, q.k === "gps" ? "gps" : "nostrike", q.k === "gps" ? "GPS jamming: strikes -1" : "No-strike sector (ROE)");
+      if ((q.k === "gps" || q.k === "nostrike") && q.area) E.zoneCells(q.area).forEach(function (c) {
+        fxAdd(c[0], c[1], q.k === "gps" ? "gps" : "nostrike", q.k === "gps" ? "GPS jamming: strikes -1" : "No-strike area (ROE)"); });
     });
     var bat = {};
     (v ? v.buildings : (g.buildings || []).filter(function (b) { return b.alive; })).forEach(function (b) { (bat[b.x + "," + b.y] = bat[b.x + "," + b.y] || []).push(b); });
@@ -364,10 +359,11 @@ function make(cfg) {
       if (fx[k]) cls = cls.concat(fx[k].c);
       if (cyAt && cyAt[0] === xx && cyAt[1] === yy) { cls.push("cyatk"); tipsX.push("Your cyber attack: any aircraft that ends the day flying here crashes, yours too. Click to read more"); }
       if (satArea && E.inZone(satArea, xx, yy)) cls.push("sat");
-      if (b) {
-        var bv = v ? v.bases.filter(function (q) { return q.id === b.id; })[0] : b;
+      /* an enemy base this side hasn't found stays off its map (19 Dec 2026) */
+      var bv = b && (v ? v.bases.filter(function (q) { return q.id === b.id; })[0] : b);
+      if (bv) {
         cls.push("base", b.side);
-        inner += '<span class="btag ' + (bv.runway === "cratered" ? "crater" : "") + '">' + (b.kind === "main" ? "MAIN" : b.name.indexOf("North") >= 0 ? "N" : "S") + "</span>";
+        inner += '<span class="btag ' + (bv.runway === "cratered" ? "crater" : "") + '">' + (b.kind === "main" ? "MAIN" : /north$/.test(b.id) ? "OP 1" : "OP 2") + "</span>";
       }
       if (isl && isl.cells[0][0] === xx && isl.cells[0][1] === yy) {
         var hold = g.islands[isl.id].holder; mem.hold[isl.id] = hold || "";
@@ -397,7 +393,7 @@ function make(cfg) {
     els.map.innerHTML = (mfo ? '<div class="mebadge" title="' + esc(mfo.text) + '">' + img(focusArt(mfo), "", "") + "<span><small>Main effort, day " + st().turn + "</small><b>" + esc(mfo.name) + "</b></span></div>" : "") + terrainSvg() + html + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + inames + "</div>" + overlay() + plans() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
   }
   function cellLabel(x, y, b, isl, n) {
-    return "Cell " + E.sectorOf(x, y) + " (" + x + ", " + y + ")" + (b ? ", " + b.name : "") + (isl ? ", " + isl.name : "") + (n ? ", " + n + " units" : "");
+    return "Cell (" + x + ", " + y + "), " + E.placeOf(x, y) + (b ? ", " + b.name : "") + (isl ? ", " + isl.name : "") + (n ? ", " + n + " units" : "");
   }
   function overlay() {
     var sd = cfg.side(); if (!sd || !O()) return "";
@@ -825,7 +821,7 @@ function make(cfg) {
     if (!tg.length && b && b.side !== sd) rows.push(oddsLine(E.odds(g, me, {x: cell[0], y: cell[1], type: "garrison"}, kind, ctx), "to crater " + b.name));
     if (kind === "salvo") v.enemies.filter(function (q) { return U[q.type].sam && q.mode !== "silent" && E.dist(q.x, q.y, cell[0], cell[1]) <= E.samRangeOf(g, q); })
       .forEach(function (q) { var io = E.odds(g, q, me, "intercept", {salvoStealth: U[u.type].salvoStealth}); rows.push('<li class="them"><b>' + io.pct + "%</b> " + esc(q.label) + " intercepts each missile</li>"); });
-    if (E.noStrikeAt(g, cell[0], cell[1])) rows.unshift('<li class="none">No-strike sector today (ROE inject).</li>');
+    if (E.noStrikeAt(g, cell[0], cell[1])) rows.unshift('<li class="none">Inside the no-strike area today (ROE inject).</li>');
     var city = E.cityAt(cell[0], cell[1]);
     if (city) rows.unshift('<li class="them">' + esc(city) + " is a city: firing here costs your side 2 points, hit or miss.</li>");
     if (!rows.length) rows.push('<li class="none">Nothing your side can see there yet. Strikes need a target your side can see (an enemy base runway counts, once the ROE allows it).</li>');
@@ -929,7 +925,7 @@ function make(cfg) {
           (!two ? '<p class="note">Picking one task clears the other.</p>' : "")}); }
     if (has("sat")) { var satType = sd === "usa" ? "kh11" : "yaogan", took = E.satUsed(g, sd), over = !!took || E.satTurn(g, sd);
       out.push({k: "sat", art: img(unitArt(satType, sd), "", ""), title: "Satellite", done: !over || !!took, todo: over && !took && !lk, urgent: over && !took && !lk && canTeam("sat"),
-        status: took ? "Photo taken around " + E.sectorOf(took.at[0], took.at[1]) : over ? "Overhead today: aim it" : "No photo today (outage or blinded)",
+        status: took ? "Photo taken around " + E.placeOf(took.at[0], took.at[1]) : over ? "Overhead today: aim it" : "No photo today (outage or blinded)",
         text: "One photo a day, taken the moment you click: the cell you click and " + (E.satBox(g, sd, [0, 0])[2] === 2 ? "the two rings around it (19 cells)" : "the ring around it (7 cells)") + " show where the enemy is right now (not where they will move), except stealth aircraft in the air. It stays on the map for the rest of the day.",
         body: over && !took ? '<button type="button" class="btn sm' + (ui.pick === "sat" ? " on" : "") + '" data-act="pick-sat"' + (canTeam("sat") ? "" : " disabled") + ">" + (ui.pick === "sat" ? "Click the center of the photo" : "Aim the satellite") + "</button>" : ""}); }
     if (has("decoys")) { var dl = o.decoys || [], cd = canTeam("decoys");
@@ -1236,7 +1232,37 @@ function make(cfg) {
   }
   function redraw() { prevKey = ""; hideTip(); autoOk(); dropDenied(); drawMap(); drawPanel(); if (cfg.after) cfg.after(); }
 
-  els.map.addEventListener("click", function (e) { var c = e.target.closest(".cell"); if (c) onCell(+c.dataset.x, +c.dataset.y, [e.clientX, e.clientY]); });
+  /* Map pins (Captain Russell, 19 Dec 2026): anyone on the staff drops a pin in their seat color (Drop pin, the P
+     key, or Alt + click), every screen on the side shows it at once, and it fades after a few seconds. Drawing only. */
+  var pinMode = false, pinBtn = null;
+  function pinCell(x, y) { return els.map.querySelector('.cell[data-x="' + x + '"][data-y="' + y + '"]'); }
+  function setPinMode(on) { pinMode = !!on; els.map.classList.toggle("pinning", pinMode); if (pinBtn) { pinBtn.setAttribute("aria-pressed", String(pinMode)); pinBtn.classList.toggle("on", pinMode); } }
+  function dropPin(x, y) { setPinMode(false); if (!E.inBoard || E.inBoard(x, y)) { ui.showPin(x, y, cfg.pinSeat ? cfg.pinSeat() : "JFACC", cfg.pinName ? cfg.pinName() : ""); cfg.pin(x, y); } }
+  ui.showPin = function (x, y, seat, name) {
+    var c = pinCell(x, y), host = els.map.closest(".mapcol") || els.map.parentNode; if (!c || !host) return;
+    if (getComputedStyle(host).position === "static") host.style.position = "relative";
+    var r = c.getBoundingClientRect(), h = host.getBoundingClientRect(), tone = seatTone(seat);
+    var el = document.createElement("div"); el.className = "mpin"; el.style.setProperty("--st", tone);
+    el.style.left = (r.left - h.left + host.scrollLeft + r.width / 2) + "px"; el.style.top = (r.top - h.top + host.scrollTop + r.height / 2) + "px";
+    el.innerHTML = '<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31C12 31 2 18.5 2 11a10 10 0 0 1 20 0c0 7.5-10 20-10 20z"/><circle cx="12" cy="11" r="4"/></svg>' +
+      '<span>' + esc((SEAT_NAME[seat] || seat || "").split(" /")[0] + (name ? " · " + name : "")) + "</span>";
+    el.setAttribute("role", "status"); el.setAttribute("aria-label", "Pin from " + (SEAT_NAME[seat] || seat) + " at cell " + x + ", " + y);
+    host.appendChild(el);
+    setTimeout(function () { el.classList.add("out"); }, 5200);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 6400);
+  };
+  if (cfg.pin) {
+    var mc = els.map.closest(".mapcol") || els.map.parentNode;
+    if (mc) { pinBtn = document.createElement("button"); pinBtn.type = "button"; pinBtn.className = "btn sm pinbtn"; pinBtn.setAttribute("aria-pressed", "false");
+      pinBtn.title = "Drop a pin your staff sees (P, or Alt + click a cell)"; pinBtn.innerHTML = "&#128205; Drop pin";
+      pinBtn.addEventListener("click", function () { setPinMode(!pinMode); });
+      if (getComputedStyle(mc).position === "static") mc.style.position = "relative";
+      mc.appendChild(pinBtn); }
+  }
+  els.map.addEventListener("click", function (e) {
+    var c = e.target.closest(".cell"); if (!c) return;
+    if (cfg.pin && (pinMode || e.altKey)) { e.preventDefault(); return dropPin(+c.dataset.x, +c.dataset.y); }
+    onCell(+c.dataset.x, +c.dataset.y, [e.clientX, e.clientY]); });
   els.map.addEventListener("contextmenu", function (e) {
     var c = e.target.closest(".cell"); if (!c) return;
     e.preventDefault(); lastTouch = false; closePicker();
@@ -1349,7 +1375,9 @@ function make(cfg) {
     var tg = e.target, typing = tg && (tg.tagName === "INPUT" || tg.tagName === "SELECT" || tg.tagName === "TEXTAREA" || tg.isContentEditable);
     if (!els.map.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "Escape" && pickEl) { closePicker(); return; }
+    if (e.key === "Escape" && pinMode) { setPinMode(false); return; }
     if (e.key === "Escape") { if (ui.pick) ui.pick = null; else if (ui.sel || ui.ground || ui.act || ui.fview || (ui.buy && ui.buy.item)) only(""); else return; hideTip(); return redraw(); }
+    if (!typing && e.key.toLowerCase() === "p" && cfg.pin) { e.preventDefault(); return setPinMode(!pinMode); }
     if (typing || locked()) return;
     var k = e.key.toLowerCase(), u = ui.sel ? unit(ui.sel) : null;
     if (k === "n") { e.preventDefault(); return nextUnit(e.shiftKey ? -1 : 1); }

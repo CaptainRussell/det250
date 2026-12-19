@@ -51,6 +51,8 @@ var ui = SFUI.make({
     if (act === "roe") { S.game.roe.homeStrikes = t.checked; save(); ui.redraw(); }
     if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); render(); }
   },
+  /* map pins show here only (no staff to share them with) */
+  pin: function () {}, pinSeat: function () { return S.seat || "JFACC"; },
   after: function () { drawTop(); save(); }
 });
 
@@ -76,7 +78,11 @@ var PL = SFPlan.screen({
   phase: phase,
   side: side,
   /* the COA takes effect at once in test mode, so its odds show on the map before turn 1 */
-  send: function (sd, path, v) { if (path === "pick.coa") E.setCoa(S.game, sd, SFPlan.activeCoa(S.plans[sd]), SFPlan.activeScheme(S.plans[sd])); save(); },
+  send: function (sd, path, v) {
+    /* bases and the COA take effect at once in test mode, so the map shows them before day 1 */
+    if (path === "step" && v === 2) E.setBases(S.game, sd, SFPlan.basesOf(S.plans[sd], sd));
+    if (path === "pick.coa") E.setCoa(S.game, sd, SFPlan.activeCoa(S.plans[sd]), SFPlan.activeScheme(S.plans[sd]));
+    save(); ui.redraw(); },
   redraw: function () { ui.redraw(); },
   view: function (sd) { return E.view(S.game, sd); },
   orders: function (sd) { return S.orders[sd]; },

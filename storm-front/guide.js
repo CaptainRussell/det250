@@ -80,7 +80,7 @@ var GUIDE = {
     turn: ["Set each multirole fighter's loadout: air-to-air or strike.", "Move fighters to sweep or cover the islands. A CCA that ends the day in a fighter's cell flies as its wingman.", "Pick strike and salvo targets; check the odds the game shows before you commit.", "Keep every aircraft within its fuel range of a base, or near a tanker."],
     watch: ["Enemy SAM rings: an active SAM shows itself, a silent one may be waiting.", "Home bases are off limits until an ROE inject allows strikes there.", "Cities: a strike or missile into one costs 2 points, hit or miss."],
     talk: "A2 for targets, DIRMOBFOR for tankers, A5/A9 for the main effort.",
-    tips: ["Enemy buildings at their forward fields are targets: knocking one out locks what it builds.", "An enemy fighter next to an island stops the enemy holding it.", "Missiles fired over enemy SAMs can be shot down before they arrive."]},
+    tips: ["Enemy buildings at their outposts are targets: knocking one out locks what it builds.", "An enemy fighter next to an island stops the enemy holding it.", "Missiles fired over enemy SAMs can be shot down before they arrive."]},
   "DIRMOBFOR": {job: "Move and sustain the force: tankers, airlift and island garrisons. You start with one airlifter; you build the Air Mobility Hangar, which unlocks tankers and more airlift.",
     turn: ["Place tankers within 2 cells of the aircraft that will end past their fuel range.", "Fly airlift to an island beach and land a garrison (2 supply). The map shows an Island Takeover marker so the staff knows.", "After a landing the airlifter is empty: fly it back to one of your bases to load the next garrison."],
     watch: ["Airlift can't land in jungle or on high ground.", "Two garrisons on one island means nobody holds it.", "A tanker caught by enemy fighters strands every aircraft counting on it."],
@@ -174,19 +174,9 @@ function mapSvg(side) {
   var svg = root.SFUI ? root.SFUI.terrainSvg().replace('class="terrain"', 'class="terrain pmap"') : "";
   var MW = E.mapW(), MH = E.mapH(), mid = E.hexMid;
   var o = '<svg class="pmap-ov" viewBox="0 0 ' + MW + " " + MH + '" aria-hidden="true">';
-  var sl = "";
-  for (var yy = 0; yy < SC.h; yy++) for (var xx = 0; xx < SC.w; xx++) {
-    var pts = E.hexPts(xx, yy), nb = E.hexNeighbors(xx, yy), me = E.sectorOf(xx, yy);
-    nb.forEach(function (q, i) {
-      if (q[0] < 0 || q[1] < 0 || q[0] >= SC.w || q[1] >= SC.h || E.sectorOf(q[0], q[1]) === me || i > 2) return;
-      var a = pts[i], b = pts[(i + 1) % 6]; sl += "M" + a[0].toFixed(3) + " " + a[1].toFixed(3) + "L" + b[0].toFixed(3) + " " + b[1].toFixed(3);
-    });
-  }
-  o += '<path d="' + sl + '" class="sl"/>';
-  E.sectors().forEach(function (s) { var c = "ABCD".indexOf(s[0]) * 4, r = (+s[1] - 1) * 4; o += '<text x="' + (E.hexLeft(c, r) + .15) + '" y="' + (E.hexTop(c, r) + .55) + '" class="st">' + s + "</text>"; });
-  SC.bases.forEach(function (b) {
+  SC.bases.filter(function (b) { return b.side === side; }).forEach(function (b) {
     var m = mid(b.x, b.y);
-    o += '<rect x="' + (m[0] - .4) + '" y="' + (m[1] - .4) + '" width=".8" height=".8" rx=".12" class="bs ' + b.side + '"/><text x="' + m[0] + '" y="' + (m[1] + .12) + '" class="bt">' + (b.kind === "main" ? "M" : b.name.indexOf("North") >= 0 ? "N" : "S") + "</text>";
+    o += '<rect x="' + (m[0] - .4) + '" y="' + (m[1] - .4) + '" width=".8" height=".8" rx=".12" class="bs ' + b.side + '"/><text x="' + m[0] + '" y="' + (m[1] + .12) + '" class="bt">' + (b.kind === "main" ? "M" : /north$/.test(b.id) ? "1" : "2") + "</text>";
   });
   SC.islands.forEach(function (i) { var c = i.cells[0], m = mid(c[0], c[1]); o += '<text x="' + m[0] + '" y="' + (m[1] - .65) + '" class="it">' + esc(i.name) + "</text>"; });
   ((SC.tiles || {}).city || []).forEach(function (c) { if (!E.islandAt(c[0], c[1])) o += '<text x="' + mid(c[0], c[1])[0] + '" y="' + (mid(c[0], c[1])[1] + .8) + '" class="ct">' + esc(c[2]) + "</text>"; });
@@ -205,7 +195,7 @@ function forceList(side) {
   SC.start[side].forEach(function (r) { var k = r[1] || "space"; (by[k] = by[k] || {}); by[k][r[0]] = (by[k][r[0]] || 0) + 1; });
   return Object.keys(by).map(function (k) {
     var b = SC.bases.filter(function (q) { return q.id === k; })[0];
-    return "<tr><td>" + esc(b ? b.name + " (" + E.sectorOf(b.x, b.y) + ")" : "Space and cyberspace") + "</td><td>" + Object.keys(by[k]).map(function (t) { return (by[k][t] > 1 ? by[k][t] + " x " : "") + esc(U[t].name); }).join(", ") + "</td></tr>";
+    return "<tr><td>" + esc(b ? b.name : "Space and cyberspace") + "</td><td>" + Object.keys(by[k]).map(function (t) { return (by[k][t] > 1 ? by[k][t] + " x " : "") + esc(U[t].name); }).join(", ") + "</td></tr>";
   }).join("");
 }
 var TRAITS = {
@@ -227,9 +217,9 @@ function packetHtml(side) {
     '<p>Read this before the match. It is printed from the same scenario file the game uses, so the map, bases and forces match what you will see on your screen.</p>' +
     '<ol class="toc"><li>Situation: the operational environment and strategic context</li><li>Intelligence report</li><li>Your force laydown</li><li>Objectives and how the game is scored</li><li>Seat guides, one page per seat</li><li>Reference: doctrine excerpts</li></ol>' + mapSvg(side) + "</section>";
   h += '<section class="ppage"><h3>1. Situation</h3><h4>Strategic context</h4>' + CONTEXT.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
-    "<h4>Operational environment</h4><p>The map is 16 cells by 12, in twelve 4 x 4 sectors (A to D west to east, 1 to 3 north to south). China holds the west coast and the USA the east coast. Each side has a Main Base and two forward fields.</p>" + '<h4>Islands from your bases</h4><table class="gtable"><thead><tr><th>Island</th><th>Your nearest field</th><th>Their nearest field</th></tr></thead><tbody>' + SC.islands.map(function (i) {
-      var a = nearest(side, i.id), b = nearest(them, i.id);
-      return "<tr><td>" + esc(i.name) + "</td><td>" + esc(a.b.name) + ", " + a.d + " cells</td><td>" + esc(b.b.name) + ", " + b.d + " cells</td></tr>"; }).join("") + "</tbody></table>" + groundHtml() + "</section>";
+    "<h4>Operational environment</h4><p>The map is 16 by 12 hex cells. China holds the west coast and the USA the east coast. Each side has a Main Base and two outposts; your staff picks where they stand on your coast during planning, and the map shows the default spots. Enemy bases stay hidden until you find them.</p>" + '<h4>Islands from your bases</h4><table class="gtable"><thead><tr><th>Island</th><th>Your nearest base (default spots)</th></tr></thead><tbody>' + SC.islands.map(function (i) {
+      var a = nearest(side, i.id);
+      return "<tr><td>" + esc(i.name) + "</td><td>" + esc(a.b.name) + ", " + a.d + " cells</td></tr>"; }).join("") + "</tbody></table>" + groundHtml() + "</section>";
   h += '<section class="ppage"><h3>2. Intelligence report</h3><p class="note">Prepared for the ' + NAME[side] + " staff. Assessed from before the crisis: expect it to be out of date once the match starts.</p>" +
     "<h4>Enemy forces (" + NAME[them] + ")</h4><table class=\"gtable\"><tbody>" + forceList(them) + "</tbody></table>" +
     "<h4>Enemy strengths</h4><ul>" + TRAITS[them].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +

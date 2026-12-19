@@ -30,7 +30,9 @@ function orders(game, side, opts) {
   /* the computer staff is its own JFACC: it approves every use of supply it plans */
   function okAll(t) { t.approve = t.approve || {}; E.spendsOf(game, side, t).forEach(function (x) { t.approve[x.key] = true; }); return t; }
   function ok(p) { var t = JSON.parse(JSON.stringify(o)); p(t); return !E.validate(game, side, okAll(t)).errors.length; }
-  function fieldsOf(s) { return SC.bases.filter(function (b) { return b.side === s; }); }
+  /* bases as this side knows them: its own where it put them, the enemy's once seen (else the scenario's guess) */
+  function fieldsOf(s) { var k = Object.keys(st.bases).map(function (q) { return st.bases[q]; }).filter(function (b) { return b.side === s; });
+    return k.length ? k : SC.bases.filter(function (b) { return b.side === s; }); }
   function nearFrom(s, cell) { return Math.min.apply(null, fieldsOf(s).map(function (b) { return E.dist(b.x, b.y, cell[0], cell[1]); })); }
   function islandDist(s, isl) { return Math.min.apply(null, isl.cells.map(function (c) { return nearFrom(s, c); })); }
   /* the enemy SAM threat at a cell, from what this side can see */

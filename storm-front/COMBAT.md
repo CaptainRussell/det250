@@ -8,19 +8,17 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 
 - The map is a grid 16 cells wide and 12 tall. China holds the west edge and the USA holds the east edge.
 - **Not mirrored** (Captain Russell, 13 Dec 2026). The bases, coasts and islands sit differently on each side, but the distances are kept fair:
-  - China North Field is 3 cells from Banoka Island; USA South Field is 3 cells from Tavu Atoll. Each side has one island close to home, and they are not the same kind of island.
-  - Port Selang sits east of the centre line, 5 cells from China South Field and 5 from USA North Field.
+  - At the scenario's default spots, China Outpost 1 is 3 cells from Banoka Island and USA Outpost 2 is 3 cells from Tavu Atoll. Each side has one island close to home, and they are not the same kind of island.
+  - Port Selang sits east of the centre line, 5 cells from China Outpost 2 and 5 from USA Outpost 1 (default spots).
   - China's coast bulges out south of its Main Base (toward Port Selang); the USA's juts out at its north and centre.
 - **The map is a hex grid** (Captain Russell, 13 Dec 2026: on squares a diagonal step went as far as a straight one, so diagonal moves were too strong). Pointy-top hexes; odd rows sit half a cell to the right.
 - **Distance** is the number of hex steps between two cells. Every cell has 6 neighbours, all 1 step away, so a unit's move and fuel range reach about the same distance in every direction.
 - **ISR drones** (RQ-4, WZ-7) move 5 a turn (Captain Russell, 14 Dec 2026). On screen a unit's `see` is called Vision.
 - **Hex tuning** (13 Dec 2026): on hexes the far sides of an island are 1 step farther than on squares, so the C-17 and Y-20 move 5 (an island is 5 steps from each Main Base) and fighter fuel range went up by 1 (the J-20 went back to 5 with the tech tree, 16 Dec 2026). With that, computer-run matches came out USA 54%, China 43% (see BALANCE.md).
-- **Areas:** the satellite photo is a hex patch, the cell clicked plus one ring (7 cells), or two rings (19 cells) with the Satellite constellation (Captain Russell, 14 Dec 2026: targeting effects have a radius around the target). Sectors and weather are still blocks of rows and columns, so on the hex map they are slightly slanted.
-- **Sectors** are 4 x 4 blocks:
-  - Columns are A to D, west to east.
-  - Rows are 1 to 3, north to south.
-  - The main effort picks a focus area (see Main effort).
-- **Bases:** each side has a Main Base and two forward fields.
+- **Areas:** the satellite photo is a hex patch, the cell clicked plus one ring (7 cells), or two rings (19 cells) with the Satellite constellation (Captain Russell, 14 Dec 2026: targeting effects have a radius around the target). The GPS jamming and no-strike injects are hex patches of radius 2 around a random cell (no sectors since 19 Dec 2026, Captain Russell); weather and the intel windfall are still blocks of rows and columns.
+- **No sectors** (Captain Russell, 19 Dec 2026): the log names a place by its island, city, coast or the nearest island at sea (`placeOf`).
+- **Bases:** each side has a Main Base and two outposts (Outpost 1 and Outpost 2; renamed from the north and south forward fields, Captain Russell, 19 Dec 2026). The staff places all three on step 2 of planning (Bases): any cell of its own home land (`homeCell`), not a city, at least 2 cells apart (`baseSpotOk`, `basesOk`). At day 1 `setBases` moves them, with the aircraft and buildings standing there. A staff that never locks its bases keeps the scenario's spots (`defaultBases`).
+- **Enemy bases are hidden** (Captain Russell, 19 Dec 2026): a side's view lists an enemy base only once one of its sensors has seen that cell (`seenBases`, kept for the match).
 - **Islands:** there are three.
   - **Banoka Island (north):** radar.
   - **Port Selang (center):** port, worth +2 supply.
@@ -128,7 +126,7 @@ Both sides' orders resolve together, in this order:
      - It hits the unit or building the player picked, if its side can see it. Otherwise it hits the most expensive enemy ground unit, parked aircraft or building its side can see in that cell. One strike hits one thing, so aircraft spread over ACE strips are hit one at a time.
      - Aircraft in an underground hangar can't be struck. Aircraft in hardened shelters take half damage, rounded down.
      - A building is destroyed by one hit. A decoy is destroyed by one hit and gives no points.
-     - Targeting pods add +1. GPS jamming (inject) takes 1 off. A no-strike sector (ROE inject) can't be targeted.
+     - Targeting pods add +1. GPS jamming (inject) takes 1 off. A no-strike area (ROE inject) can't be targeted.
      - On an enemy base with nothing seen, it craters the runway. Strikes on enemy bases are allowed only after an ROE inject.
      - Each hit does 1 damage, or 2 from a bomber.
    - **Cruise missiles:**
@@ -163,7 +161,7 @@ Both sides' orders resolve together, in this order:
 
 **Income each turn:**
 - 6 from the Main Base.
-- 2 from each forward field with an open runway.
+- 2 from each outpost with an open runway.
 - 1 from each island held. Port Selang adds 2 more.
 - 2 from each supply depot, and 2 with Agile logistics.
 - 4 with the Logistics main effort that day.
@@ -212,14 +210,14 @@ A seeded deck of 13 cards (`INJECTS` in `data.js`), drawn at random about every 
 | Card | Effect |
 |---|---|
 | Typhoon | A 3 x 3 area is closed to aircraft this turn |
-| Runway cratered | A random open forward runway is cratered until repaired |
+| Runway cratered | A random open outpost runway is cratered until repaired |
 | Tanker grounded | One tanker of a random side can't move or refuel this turn |
-| GPS jamming | Strikes and missiles in one middle sector are at -1 this turn |
+| GPS jamming | Strikes and missiles within 2 cells of a random spot are at -1 this turn |
 | Cyber attack on comms | One side's main effort has no effect this turn (the US keeps it: mission command) |
 | Intel windfall | One side sees every enemy unit in a 4 x 4 area this turn |
 | Defector | One side learns an enemy seat's orders from last turn |
 | ROE change: home bases | Strikes on enemy home bases are allowed for the rest of the game |
-| ROE change: no-strike sector | No strikes or missiles into one middle sector this turn and next |
+| ROE change: no-strike area | No strikes or missiles within 2 cells of a random spot this turn and next |
 | Civilian shipping | A lane along one row is marked for 3 turns; a strike there costs 5 points |
 | Reinforcements | One side gets 5 supply or a free ISR drone |
 | Satellite outage | One side has no satellite pass this turn and next |
@@ -283,6 +281,18 @@ Captain Russell, 18 Dec 2026: COA development is its own phase, led by a seventh
 - `storm-front/bot.js` (`SFBot.orders(game, side, {seed, style})`) is a computer staff. It plays only from `SFEngine.view` of its side (the tests check that moving an enemy it can't see never changes its orders) and every order it writes passes `validate`. Styles: balanced, aggressive, defensive. It is also the practice opponent.
 - `node tools/storm-front-balance.mjs [games per pairing] [--md file] [--set PATH=value]` plays every pairing of styles to the end and reports wins by side, where the points came from, who held each island, losses and purchases. `--set` tries a number change for one run only, for example `--set UNITS.f35.cost=5`.
 - The latest report is `storm-front/BALANCE.md`. No numbers were changed in week 6: the gap (China about 53% to 43%) is left for the cadet playtest, with the measured levers listed there.
+
+## Playtest wave 7 rules (Captain Russell, 19 Dec 2026)
+- **No ACE strips** and **no base posture**.
+- **Airlift:** an airlifter carries 1 garrison (2 with Strategic airlift). After landing its last one it must end a day on one of its own bases to load again (`u.lifted`).
+- **Decoys** cost 2 supply, belong to the A2 and last the whole match; nothing exposes them except taking a hit.
+- **Cyber:** the cyber team does one task a day (Cyber Attack or Cyber Protection) from day 1; with a Cyber Operations Center it can do both. The Second cyber team upgrade is gone.
+- **Research:** each side starts with 5 research points.
+- **Buildings** are bought by the seat they serve (`itemSeat`).
+- **Main effort:** the A5/A9 picks one a day and locks it in (`meLock`); after that the host ignores changes that day.
+- **Unit numbers:** an enemy unit is never shown with its number (`noCount`, `hideCounts`).
+- **Planning steps:** Mission analysis, Bases, Build COAs, Enemy COAs, Decision, in order; each step locks once finished (`plan.step`, `SFPlan.applyPatch`).
+- **Map pins:** any seat can drop a pin in its seat color; the White Cell laptop passes it to the rest of that side at once. Drawing only, never stored.
 
 ## Main effort
 

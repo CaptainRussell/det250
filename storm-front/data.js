@@ -150,12 +150,12 @@ var INJECTS = [
   {k:"typhoon",   name:"Typhoon", text:"A 3 x 3 area is closed to aircraft today."},
   {k:"crater",    name:"Runway cratered", text:"One forward base can't launch until A4/A7 repairs it."},
   {k:"tanker",    name:"Tanker grounded", text:"One tanker is down for maintenance today."},
-  {k:"gps",       name:"GPS jamming", text:"Strikes and missiles in one sector are at -1 today."},
+  {k:"gps",       name:"GPS jamming", text:"Strikes and missiles within 2 cells of a random spot are at -1 today."},
   {k:"comms",     name:"Cyber attack on comms", text:"One team's communications are down today: its main effort gives no bonus."},
   {k:"windfall",  name:"Intel windfall", text:"One team sees every enemy unit in a 4 x 4 area today."},
   {k:"defector",  name:"Defector", text:"One team learns an enemy seat's orders from last day."},
   {k:"roe-home",  name:"ROE change: home bases", text:"Strikes on enemy home bases are now allowed, for the rest of the game."},
-  {k:"roe-sector",name:"ROE change: no-strike sector", text:"No strikes or missiles into one sector today and next."},
+  {k:"roe-sector",name:"ROE change: no-strike area", text:"No strikes or missiles within 2 cells of a random spot today and next."},
   {k:"shipping",  name:"Civilian shipping", text:"A shipping lane is marked for 3 days; a strike there costs 5 points."},
   {k:"reinforce", name:"Reinforcements", text:"One team gets 5 supply or a free ISR drone."},
   {k:"satout",    name:"Satellite outage", text:"One team loses its satellite pass for two days."},
@@ -174,8 +174,8 @@ var ROLES = [
    China holds the west edge, the USA the east edge. Not mirrored (Captain Russell, 13 Dec 2026): the bases,
    coasts and islands sit differently on each side. Each side has one island near it (Banoka Island 3 cells
    from China North Field, Tavu Atoll 3 from USA South Field) and Port Selang, east of centre, is 5 cells
-   from China South Field and 5 from USA North Field. Sectors are 4 x 4 blocks named by column (A to D, west
-   to east) and row (1 to 3, north to south). */
+   from China South Field and 5 from USA North Field. No sectors since 19 Dec 2026: the log names places by
+   island, coast or sea (placeOf in the engine). */
 var SCENARIO = {
   id: "island-chain-1",
   name: "Island Chain",
@@ -184,11 +184,11 @@ var SCENARIO = {
   satPass: {usa: 1, china: 0},          /* pass on turns where turn % 2 equals this */
   bases: [
     {id:"usa-main",  side:"usa",   kind:"main",    name:"USA Main Base",   x:14, y:6},
-    {id:"usa-north", side:"usa",   kind:"forward", name:"USA North Field", x:13, y:2},
-    {id:"usa-south", side:"usa",   kind:"forward", name:"USA South Field", x:14, y:10},
+    {id:"usa-north", side:"usa",   kind:"forward", name:"USA Outpost 1", x:13, y:2},
+    {id:"usa-south", side:"usa",   kind:"forward", name:"USA Outpost 2", x:14, y:10},
     {id:"cn-main",   side:"china", kind:"main",    name:"China Main Base",   x:1, y:5},
-    {id:"cn-north",  side:"china", kind:"forward", name:"China North Field", x:2, y:2},
-    {id:"cn-south",  side:"china", kind:"forward", name:"China South Field", x:4, y:8}
+    {id:"cn-north",  side:"china", kind:"forward", name:"China Outpost 1", x:2, y:2},
+    {id:"cn-south",  side:"china", kind:"forward", name:"China Outpost 2", x:4, y:8}
   ],
   /* Each side's home land (x1, y1, x2, y2 boxes) beside its bases; SAMs and decoys may stand on land only.
      China's coast bulges out south of its main base; the USA's juts out at its north and centre. */
