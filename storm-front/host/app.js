@@ -145,7 +145,9 @@ function onMsg(cid, m) {
       /* a new answer counts only from the seat that approves it: buildings the A4/A7, research the A5/A9, the rest the JFACC (Captain Russell, 19 Dec 2026) */
       var byKey = {}; E.spendsOf(H.game, sd, D).forEach(function (x) { byKey[x.key] = x.by; });
       Object.keys(D.approve).forEach(function (k) { if (!(k in was) && seatIds.indexOf(byKey[k] || "JFACC") < 0) delete D.approve[k]; });
-      Object.keys(was).forEach(function (k) { if (was[k] === true || was[k] === false) D.approve[k] = was[k]; }); }
+      Object.keys(was).forEach(function (k) { if (was[k] === true || was[k] === false) D.approve[k] = was[k]; });
+      /* an approval past what is left is taken back (Captain Russell, 19 Dec 2026: funding never goes negative) */
+      E.trimApprovals(H.game, sd, D, was); }
     satNow(sd);
     /* an edit means the seat isn't done any more */
     mine.forEach(function (k) { delete H.ready[k]; });
@@ -257,7 +259,7 @@ function botCommit() {
     if (!isTP(s + ":JFACC") || H.committed[s]) return;
     var waiting = SEAT_IDS.some(function (id) { var k = s + ":" + id; return H.clients[H.seats[k]] && !isTP(k) && !H.ready[k]; });
     if (waiting) return;
-    var D = H.drafts[s]; D.approve = D.approve || {}; var tpOk = function () { E.spendsOf(H.game, s, D).forEach(function (x) { if (D.approve[x.key] == null && isTP(s + ":" + x.by)) D.approve[x.key] = true; }); };
+    var D = H.drafts[s]; D.approve = D.approve || {}; var tpOk = function () { E.spendsOf(H.game, s, D).forEach(function (x) { if (D.approve[x.key] == null && isTP(s + ":" + x.by) && !E.approveBlock(H.game, s, D, x)) D.approve[x.key] = true; }); };
     tpOk();
     if (E.validate(H.game, s, D).errors.filter(function (e) { return !/^No unit/.test(e); }).length) { Object.keys(E.BUY_FIELD).forEach(function (k) { D[E.BUY_FIELD[k]] = (D[E.BUY_FIELD[k]] || []).filter(function (b) { return D.approve[b.id] === true; }); }); tpOk(); }
     H.committed[s] = {by: "Test player", at: now()};

@@ -987,6 +987,12 @@ function make(cfg) {
     if (k[0] === "cypro") return "Enemy attacks can't destroy that aircraft today.";
     return "";
   }
+  /* What this screen has picked Approve on but not confirmed yet, so two picks can't spend the same supply. */
+  function pendCost(g, sd, o, skip) {
+    var pend = ui.okPend || {}, e = {sup: 0, rp: 0};
+    E.spendsOf(g, sd, o).forEach(function (x) { if (x.key !== skip && pend[x.key] === "ok" && !(o.approve || {})[x.key]) { if (x.res) e.rp += x.cost; else e.sup += x.cost; } });
+    return e;
+  }
   function actionItems(sd) {
     var g = st(), o = O(), team = cfg.team || [], has = function (f) { return team.indexOf(f) >= 0; }, lk = locked(), out = [];
     if (!sd || !o) return out;
@@ -999,9 +1005,11 @@ function make(cfg) {
       body: '<div class="oklist">' + needs.map(function (x) {
         var okd = ap0[x.key], p = pend[x.key], lbl = '<span class="okn"><b>' + esc(x.name) + "</b> <small>" + (x.act ? "No cost" : x.cost + (x.res ? " RP" : " supply")) + " · asked by the " + esc(byName(x.seat)) + "</small>" + "</span>", wt = spendText(sd, x) ? '<span class="okw">' + esc(spendText(sd, x)) + "</span>" : "";
         if (okd) return '<div class="okrow done">' + lbl + '<span class="tag go">✓ Approved</span>' + wt + "</div>";
-        return '<div class="okrow' + (p ? " " + p : "") + '">' + lbl + '<span class="okbtns">' +
-          '<button type="button" class="btn xs okyes' + (p === "ok" ? " on" : "") + '" data-act="okpick" data-v="ok" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "ok") + '"' + (cok ? "" : " disabled") + ">Approve</button>" +
-          '<button type="button" class="btn xs okno' + (p === "no" ? " on" : "") + '" data-act="okpick" data-v="no" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "no") + '"' + (cok ? "" : " disabled") + ">Deny</button></span>" + wt + "</div>";
+        /* no approving past what is left (Captain Russell, 19 Dec 2026) */
+        var blk = p === "ok" ? "" : E.approveBlock(g, sd, o, x, pendCost(g, sd, o, x.key));
+        return '<div class="okrow' + (p ? " " + p : "") + (blk ? " short" : "") + '">' + lbl + '<span class="okbtns">' +
+          '<button type="button" class="btn xs okyes' + (p === "ok" ? " on" : "") + '" data-act="okpick" data-v="ok" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "ok") + '"' + (cok && !blk ? "" : " disabled") + (blk ? ' title="' + esc(blk) + '"' : "") + ">Approve</button>" +
+          '<button type="button" class="btn xs okno' + (p === "no" ? " on" : "") + '" data-act="okpick" data-v="no" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "no") + '"' + (cok ? "" : " disabled") + ">Deny</button></span>" + (blk ? '<span class="okshort">' + esc(blk) + "</span>" : "") + wt + "</div>";
       }).join("") + "</div>" + (cok && waiting.length ? '<button type="button" class="btn go okgo" data-act="okconfirm"' + (npend ? "" : " disabled") + ">Confirm" + (npend ? " " + npend + (npend > 1 ? " decisions" : " decision") : "") + "</button>" : "")});
     if (has("cyber")) { var cy = o.cyber || {}, cyType = sd === "usa" ? "cmt" : "csf", cc = canTeam("cyber"), two = E.hasB(g, sd, "cyops");
       var cyTeam = g.units.some(function (u) { return u.alive && u.side === sd && U[u.type].kind === "cyber"; });
@@ -1393,7 +1401,7 @@ function make(cfg) {
       if (!decides(x.by)) return;
       var own = x.buy ? E.allBuys(o).some(function (q) { return q.b.id === x.key && canTeam(q.f); })
         : /^(drop|ace):/.test(x.key) ? mine(unit(x.key.split(":")[1])) : /^repair:/.test(x.key) ? canTeam("repair") : /^sat:/.test(x.key) ? canTeam("sat") : /^cy(atk|pro):/.test(x.key) ? canTeam("cyber") : canTeam("decoys");
-      if (own && !ap[x.key]) { ap[x.key] = true; add = true; }
+      if (own && !ap[x.key]) { if (E.approveBlock(st(), sd, o, x)) { seen[x.key] = false; return; } ap[x.key] = true; add = true; }
     });
     if (add) changedTeam("approve");
   }
@@ -1518,9 +1526,9 @@ function make(cfg) {
     if (act === "unbuy") { var uq = E.allBuys(O()).filter(function (q) { return q.b.id === t.dataset.id; })[0];
       if (uq && canTeam(uq.f)) { O()[uq.f] = O()[uq.f].filter(function (b) { return b.id !== t.dataset.id; }); changedTeam(uq.f); } return redraw(); }
     /* Approve / Deny is a choice first, then Confirm: approved is locked in, denied is removed (Captain Russell, 14 Dec 2026) */
-    if (act === "okpick" && canTeam("approve") && !locked()) { var pp = ui.okPend = ui.okPend || {}, k0 = t.dataset.id, x0 = E.spendsOf(st(), cfg.side(), O()).filter(function (x) { return x.key === k0; })[0]; if (!x0 || !decides(x0.by) || (O().approve || {})[k0] != null) return redraw(); pp[k0] = pp[k0] === t.dataset.v ? undefined : t.dataset.v; if (!pp[k0]) delete pp[k0]; return redraw(); }
+    if (act === "okpick" && canTeam("approve") && !locked()) { var pp = ui.okPend = ui.okPend || {}, k0 = t.dataset.id, x0 = E.spendsOf(st(), cfg.side(), O()).filter(function (x) { return x.key === k0; })[0]; if (!x0 || !decides(x0.by) || (O().approve || {})[k0] != null) return redraw(); if (t.dataset.v === "ok" && pp[k0] !== "ok" && E.approveBlock(st(), cfg.side(), O(), x0, pendCost(st(), cfg.side(), O(), k0))) return redraw(); pp[k0] = pp[k0] === t.dataset.v ? undefined : t.dataset.v; if (!pp[k0]) delete pp[k0]; return redraw(); }
     if (act === "okconfirm" && canTeam("approve") && !locked()) { var ap = O().approve = O().approve || {}, pq = ui.okPend || {}, n0 = 0;
-      E.spendsOf(st(), cfg.side(), O()).forEach(function (x) { if (ap[x.key] != null || !pq[x.key] || !decides(x.by)) return; ap[x.key] = pq[x.key] === "ok"; n0++; });
+      E.spendsOf(st(), cfg.side(), O()).forEach(function (x) { if (ap[x.key] != null || !pq[x.key] || !decides(x.by)) return; if (pq[x.key] === "ok" && E.approveBlock(st(), cfg.side(), O(), x)) return; ap[x.key] = pq[x.key] === "ok"; n0++; });
       ui.okPend = {}; if (n0) { changedTeam("approve"); dropDenied(); } return redraw(); }
     if (act === "bview") { var same = ui.bview && ui.bview.id === t.dataset.id; only("bview"); ui.bview = same ? null : {k: val, id: t.dataset.id, where: t.dataset.where, queued: t.classList.contains("queued")}; return drawPanel(); }
     if (act === "resbuy" && canBuyItem("upg:" + val) && resState(cfg.side(), val)[0] === "open") { var rf = myBuyField("upg:" + val); O()[rf] = (O()[rf] || []).concat([{id: newId(), item: "upg:" + val}]); changedTeam(rf); return redraw(); }

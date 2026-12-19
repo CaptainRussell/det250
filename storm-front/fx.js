@@ -453,10 +453,11 @@ function supply(el, sup, sides, pend, res) {
   if (!el) return;
   later(el, function () {
     var html = sides.map(function (s) {
-      var p = (pend && pend[s]) || 0, left = sup[s] - p, r = res && res[s];
-      var rl = r ? r.have - (r.pend || 0) : 0;
-      return '<span class="sup ' + s + (p ? " pend" : "") + (left < 0 ? " over" : "") + '"><i class="coin" aria-hidden="true">$</i><b>' + left + "</b><span class=\"supl\"><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small>" +
-        (p ? '<em>' + sup[s] + " \u2212 " + p + " approved" + (left < 0 ? ", short " + (-left) : "") + "</em>" : "") + "</span></span>" +
+      var p = (pend && pend[s]) || 0, left = Math.max(0, sup[s] - p), r = res && res[s];
+      /* never shown below zero: approvals can't pass the budget (Captain Russell, 19 Dec 2026) */
+      var rl = r ? Math.max(0, r.have - (r.pend || 0)) : 0;
+      return '<span class="sup ' + s + (p ? " pend" : "") + '"><i class="coin" aria-hidden="true">$</i><b>' + left + "</b><span class=\"supl\"><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small>" +
+        (p ? '<em>' + sup[s] + " \u2212 " + p + " approved</em>" : "") + "</span></span>" +
         (r ? '<span class="rpt ' + s + (r.pend ? " pend" : "") + '" title="Research points: upgrades cost 1 or 2, and you gain 2 a day"><span class="rtop"><i class="flask" aria-hidden="true">RP</i><b>' + rl + "</b></span><small>" + (sides.length > 1 ? esc(NAME[s]) + " research" : "Research points") + (r.pend ? " <em>" + r.have + " \u2212 " + r.pend + " approved</em>" : "") + "</small></span>" : "");
     }).join("");
     if (html !== el._html) { el._html = html; el.innerHTML = html; }
