@@ -630,6 +630,15 @@ function allBuys(orders) {
 /* The upgrades a side has in work (any number, each ready the day after purchase). Older saves kept one object or null. */
 /* The key the JFACC approves a non-buy spend under: drop:<unit>, ace:<unit>, repair:<base>, decoy:<x>,<y>,<looks>. */
 function spendKey(kind, v) { return kind === "decoy" ? "decoy:" + v.at[0] + "," + v.at[1] + "," + v.looks : kind + ":" + v; }
+/* The A6's space and cyber tasks need the JFACC's approval too (Captain Russell, 19 Dec 2026): the A6 locks in a
+   target, the JFACC approves, and only then does it fire. Keys sat:<x>,<y>, cyatk:<x>,<y>, cypro:<unit id>. */
+function actKeys(orders) {
+  var out = [], cy = (orders && orders.cyber) || {};
+  if (orders && orders.sat) out.push({key: spendKey("sat", orders.sat), k: "sat", at: orders.sat});
+  if (cy.attack) out.push({key: spendKey("cyatk", cy.attack), k: "cyatk", at: cy.attack});
+  if (cy.protect) out.push({key: spendKey("cypro", cy.protect), k: "cypro", unit: cy.protect});
+  return out;
+}
 /* Every use of supply in a draft, for the JFACC's approval card: [{key, name, cost, seat}]. Not checked; validate does that. */
 function spendsOf(st, side, orders) {
   var out = [];
@@ -643,9 +652,13 @@ function spendsOf(st, side, orders) {
   (orders.repair || []).forEach(function (bid) { var b = st.bases[bid]; if (b) out.push({key: spendKey("repair", bid), name: "Runway repair, " + b.name, cost: rc, seat: "A4/A7"}); });
   (orders.decoys || []).forEach(function (dc) { if (dc && dc.at) out.push({key: spendKey("decoy", dc), name: "Decoy " + placeOf(dc.at[0], dc.at[1]), cost: ITEMS.decoy.cost, seat: "A2"}); });
   allBuys(orders).forEach(function (q) { var i = buyInfo(st, side, q.b || {}); if (i && q.b.id) out.push({key: String(q.b.id), name: i.name, cost: i.cost, seat: q.seat, buy: true, res: !!i.res}); });
+  actKeys(orders).forEach(function (a) {
+    var pu = a.unit ? unitById(st, a.unit) : null;
+    out.push({key: a.key, cost: 0, seat: "A6", act: a.k, name: a.k === "sat" ? "Satellite photo, " + placeOf(a.at[0], a.at[1]) : a.k === "cyatk" ? "Cyber Attack, " + placeOf(a.at[0], a.at[1]) : "Cyber Protection, " + (pu ? pu.label : "an aircraft")});
+  });
   /* approve[key] is true once the JFACC approves (locked in) and false once denied (removed) (Captain Russell, 14 Dec 2026) */
   var ok = orders.approve || {};
-  return out.filter(function (x) { return x.cost > APPROVE && ok[x.key] !== false; });
+  return out.filter(function (x) { return (x.cost > APPROVE || x.act) && ok[x.key] !== false; });
 }
 /* Research points the JFACC has already approved for today (upgrades). */
 function approvedResearch(st, side, orders) {
@@ -717,6 +730,10 @@ function validate(st, side, orders) {
     if (cost > APPROVE && okd[key] === false) return false;   /* the JFACC denied it: dropped, no error */
     if (cost > APPROVE && !okd[key]) { errors.push(label + " (" + cost + " supply) needs the JFACC's approval."); return false; }
     if (cost > APPROVE) out.approve[key] = true; return true;
+  }, actOk = function (key, label) {
+    if (okd[key] === false) return false;
+    if (!okd[key]) { errors.push(label + " needs the JFACC's approval."); return false; }
+    out.approve[key] = true; return true;
   };
   var spend = 0, have = st.supply[side] || 0, rspend = 0, rhave = researchOf(st, side);
   Object.keys(orders.units || {}).forEach(function (id) {
@@ -770,8 +787,8 @@ function validate(st, side, orders) {
     var cy = orders.cyber, c2 = {attack: null, protect: null};
     if (!living(st, side).some(function (q) { return def(q).kind === "cyber"; })) errors.push("Cyber: your cyber team is gone.");
     else {
-      if (cy.attack) { if (cy.attack.length === 2 && inBoard(cy.attack[0], cy.attack[1])) c2.attack = [cy.attack[0], cy.attack[1]]; else errors.push("Cyber Attack: pick a cell on the map."); }
-      if (cy.protect) { var pu = unitById(st, cy.protect); if (pu && pu.alive && pu.side === side && isAir(pu)) c2.protect = pu.id; else errors.push("Cyber Protection: pick one of your aircraft."); }
+      if (cy.attack) { if (cy.attack.length === 2 && inBoard(cy.attack[0], cy.attack[1])) { if (actOk(spendKey("cyatk", cy.attack), "Cyber Attack")) c2.attack = [cy.attack[0], cy.attack[1]]; } else errors.push("Cyber Attack: pick a cell on the map."); }
+      if (cy.protect) { var pu = unitById(st, cy.protect); if (pu && pu.alive && pu.side === side && isAir(pu)) { if (actOk(spendKey("cypro", pu.id), "Cyber Protection")) c2.protect = pu.id; } else errors.push("Cyber Protection: pick one of your aircraft."); }
       /* one task a day from day 1; a Cyber Operations Center lets the team do both (Captain Russell, 19 Dec 2026) */
       if (c2.attack && c2.protect && !hasB(st, side, "cyops")) { errors.push("Cyber: one task a day (a Cyber Operations Center allows both)."); c2.protect = null; }
       if (c2.attack || c2.protect) out.cyber = c2;
@@ -781,7 +798,7 @@ function validate(st, side, orders) {
   if (took) out.sat = [took.at[0], took.at[1]];
   else if (orders.sat) {
     if (!satTurn(st, side)) errors.push("Satellite: not overhead today.");
-    else if (inBoard(orders.sat[0], orders.sat[1])) out.sat = [orders.sat[0], orders.sat[1]];
+    else if (inBoard(orders.sat[0], orders.sat[1])) { if (actOk(spendKey("sat", orders.sat), "Satellite photo")) out.sat = [orders.sat[0], orders.sat[1]]; }
     else errors.push("Satellite: aim it at a cell on the map.");
   }
   if (orders.mainEffort) { if (FOCUS_KEYS.indexOf(orders.mainEffort) >= 0) out.mainEffort = orders.mainEffort; else errors.push("Main effort: pick one of the focus areas."); }
@@ -1524,7 +1541,7 @@ var Engine = {
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
+  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost, SCHEMES: SCHEMES, schemeOf: schemeOf, switchBranch: switchBranch, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
