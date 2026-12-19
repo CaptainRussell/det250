@@ -321,6 +321,20 @@ function planMap(side, x, o) {
     var bad = E.baseSpotOk(side, c[0], c[1], SLOTS.filter(function (q) { return q[0] !== o.pick; }).map(function (q) { return B[q[0]]; }));
     h += '<path class="hpick' + (bad ? " bad" : "") + '" d="' + hexPath(c[0], c[1]) + '" data-act="p-spot" data-x="' + c[0] + '" data-y="' + c[1] + '"><title>' + esc(bad || "Put the " + SLOTS.filter(function (q) { return q[0] === o.pick; })[0][1] + " here") + "</title></path>";
   });
+  /* Terrain you can read (Captain Russell, 19 Dec 2026: terrain matters, so make it interactive on Mission analysis
+     and Bases): every cell can be pointed at or tapped, and the ground key lights up every cell of one kind. */
+  if (o.inspect) {
+    var home = o.pick ? {} : null; if (home) homeCells(side).forEach(function (c) { home[c[0] + "," + c[1]] = 1; });
+    for (var yy = 0; yy < SC.h; yy++) for (var xx = 0; xx < SC.w; xx++) {
+      var kk = E.tileAt(xx, yy);
+      if (o.tkey && (kk === o.tkey || (o.tkey === "base" && isBaseCell(xx, yy)))) h += '<path class="tkhl" d="' + hexPath(xx, yy) + '"/>';
+      if (!(home && home[xx + "," + yy])) h += '<path class="hcell" d="' + hexPath(xx, yy) + '" data-act="p-cell" data-x="' + xx + '" data-y="' + yy + '"/>';
+    }
+  }
+  /* Bases: the estimated fog on day 1 from the placed bases and the units that start there (Captain Russell, 19 Dec 2026) */
+  if (o.fog) for (var fy = 0; fy < SC.h; fy++) for (var fx = 0; fx < SC.w; fx++)
+    if (!o.fog.some(function (q) { return E.dist(q.x, q.y, fx, fy) <= q.see; })) h += '<path class="pfog" d="' + hexPath(fx, fy) + '"/>';
+  if (o.cell) h += '<path class="hcsel" d="' + hexPath(o.cell[0], o.cell[1]) + '"/>';
   SC.islands.forEach(function (i) { var m = E.hexMid(i.cells[0][0], i.cells[0][1]); h += '<text class="mname" x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC - 6).toFixed(1) + '">' + esc(i.name) + "</text>"; });
   h += arrowSvg(x, side);
   /* only your own bases: the enemy's stay hidden until found */
@@ -329,7 +343,49 @@ function planMap(side, x, o) {
   /* Mission analysis: each side's flag over its home land */
   var fl = o.flags ? E.SIDES.map(function (sd) { var m = E.hexMid.apply(null, homeMid(sd));
     return '<span class="pflag ' + sd + '" style="left:' + (m[0] / E.mapW() * 100).toFixed(2) + "%;top:" + (m[1] / E.mapH() * 100).toFixed(2) + '%">' + art("flag-" + sd + (sd === "usa" ? ".svg" : ".webp")) + "<b>" + esc(NAME[sd]) + "</b></span>"; }).join("") : "";
-  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick ? " draw" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + fl + "</div>";
+  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + fl + "</div>";
+}
+function isBaseCell(x, y) { return SC.bases.some(function (b) { return b.x === x && b.y === y; }); }
+/* The ground card beside the planning map: what a cell is, what its ground does, and (on Bases) what a base there
+   would get. mode "bases" adds the base advice. */
+var TKEY = [["hills", "High ground"], ["jungle", "Jungle"], ["city", "City"], ["beach", "Beach"], ["shallow", "Shallows"], ["coast", "Coast"]];
+function steps(side, x, y) {
+  var isl = SC.islands.map(function (i) { return [i.short || i.name, Math.min.apply(null, i.cells.map(function (q) { return E.dist(x, y, q[0], q[1]); }))]; });
+  var en = homeCells(E.OTHER[side]).reduce(function (m, q) { return Math.min(m, E.dist(x, y, q[0], q[1])); }, 99);
+  return '<div class="tsteps">' + isl.map(function (q) { return "<span><b>" + q[1] + "</b>" + esc(q[0]) + "</span>"; }).join("") +
+    '<span class="en"><b>' + en + "</b>Enemy coast</span></div>";
+}
+function tinfoBody(side, c, mode) {
+  if (!c) return '<p class="tihint">' + (mode === "bases" ? "Point at a cell to see its ground and how far it is from each island. Click your home land to place the base." : "Point at or tap any cell to read its ground. Tap a key below to light up every cell of that kind.") + "</p>";
+  var x = c[0], y = c[1], t = E.tileAt(x, y), info = E.TILES[t] || {}, isl = E.islandAt(x, y), city = E.cityAt(x, y);
+  var nm = city ? city + " (city)" : isl ? isl.name + ", " + (info.name || t).toLowerCase() : info.name || t;
+  var h = '<div class="tihead"><i class="lg t-' + t + '"></i><b>' + esc(nm) + "</b><small>(" + x + ", " + y + ")</small></div><p>" + esc(info.text) + "</p>";
+  if (isl) h += '<p class="tinote">' + esc(isl.note) + "</p>";
+  if (mode === "bases") {
+    var bad = E.homeCell(side, x, y) ? E.baseSpotOk(side, x, y, []) : null, own = E.homeCell(side, x, y);
+    var adv = !own ? "Not your home land: no base here." : bad ? bad
+      : t === "hills" ? "Good base ground: a SAM here reaches 1 cell farther and sees 1 farther."
+      : "Flat coast: a base works here, with no ground bonus.";
+    h += '<p class="tiadv' + (!own || bad ? " no" : t === "hills" ? " yes" : "") + '">' + esc(adv) + "</p>";
+  }
+  return h + '<p class="tisub">Steps from here</p>' + steps(side, x, y);
+}
+/* What the placed bases see on day 1: each base's own radar (2 cells) or the best sensor among the units that start
+   there (a ground unit on high ground sees 1 farther). An estimate: aircraft see more once they fly. */
+function fogSeen(side, B) {
+  var slotOf = function (id) { return /-main$/.test(id) ? "main" : /-north$/.test(id) ? "o1" : /-south$/.test(id) ? "o2" : null; };
+  return SLOTS.map(function (q) {
+    var p = B[q[0]]; if (!p) return null;
+    var see = 2;
+    (SC.start[side] || []).forEach(function (r) { var d = U[r[0]]; if (r[1] && slotOf(r[1]) === q[0] && d && d.see)
+      see = Math.max(see, d.see + (d.kind === "ground" && E.tileAt(p[0], p[1]) === "hills" ? 1 : 0)); });
+    return {x: p[0], y: p[1], see: see};
+  }).filter(Boolean);
+}
+function terrainPanel(side, mode, cell, tkey) {
+  return '<aside class="tpanel"><div class="tinfo" data-side="' + side + '" data-mode="' + mode + '"' + (cell ? ' data-x="' + cell[0] + '" data-y="' + cell[1] + '"' : "") + ">" + tinfoBody(side, cell, mode) + "</div>" +
+    '<p class="tisub">Ground key</p><div class="tkey">' + TKEY.map(function (q) {
+      return '<button type="button" class="tkb' + (tkey === q[0] ? " on" : "") + '" data-act="p-tkey" data-k="' + q[0] + '" aria-pressed="' + (tkey === q[0]) + '"><i class="lg t-' + q[0] + '"></i>' + esc(q[1]) + "</button>"; }).join("") + "</div></aside>";
 }
 function sel(attrs, opts, v, ok) {
   return "<select " + attrs + (ok ? "" : " disabled") + ">" + opts.map(function (q) { return '<option value="' + esc(q[0]) + '"' + (q[0] === (v || "") ? " selected" : "") + ">" + esc(q[1]) + "</option>"; }).join("") + "</select>";
@@ -434,17 +490,21 @@ function planHtml(plan, side, o) {
         "<small>" + (i > plan.step ? "Locked until step " + i + " is done" : t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ")) + "</small></button>"; }).join("") + "</div>" + helpPop() + "</div>";
   var B = basesOf(plan, side);
   if (tab === "mission") {
-    h += missionHtml(side) + '<div class="mbig">' + planMap(side, null, {terrain: o.terrain, B: plan.step >= 2 ? B : {}, shade: true, flags: true, big: true}) +
-      '<p class="note shadekey"><span class="hl ' + side + '"></span>Your home land <span class="hl ' + E.OTHER[side] + '"></span>Enemy home land. Enemy bases are hidden until your sensors find them.</p>' + stepGo(plan, side, 0, seats, ph) + "</div>";
+    h += missionHtml(side) + '<div class="tgrid"><div class="mbig">' + planMap(side, null, {terrain: o.terrain, B: plan.step >= 2 ? B : {}, shade: true, flags: true, big: true, inspect: true, cell: o.cell, tkey: o.tkey}) +
+      '<p class="note shadekey"><span class="hl ' + side + '"></span>Your home land <span class="hl ' + E.OTHER[side] + '"></span>Enemy home land. Enemy bases are hidden until your sensors find them.</p>' + stepGo(plan, side, 0, seats, ph) + "</div>" +
+      terrainPanel(side, "mission", o.cell, o.tkey) + "</div>";
   }
   if (tab === "bases") {
     var can = canNow(plan, "bases.main", seats, ph), slot = o.slot || "main", picked = {};
     SLOTS.forEach(function (q) { picked[q[0]] = plan.bases[q[0]]; });
+    var bcell = o.cell || picked[slot] || null;
     h += '<div class="basepick"><div class="bpside"><p class="note">' + (plan.step > 1 ? "Your bases are locked in." : can ? "Pick a spot, then click a cell on your home land. Bases sit at least 2 cells apart and not in a city. The enemy can't see them until it finds them." : "The A5/A9 places the bases.") + "</p>" +
       SLOTS.map(function (q) { var p = picked[q[0]];
         return '<button type="button" class="bslot ' + side + (slot === q[0] && can && plan.step === 1 ? " on" : "") + '" data-act="p-slot" data-k="' + q[0] + '"' + (can && plan.step === 1 ? "" : " disabled") + '><b class="bmk">' + q[2] + "</b><span>" + esc(q[1]) + "<small>" + (p ? esc(E.placeOf(p[0], p[1])) + " (" + p[0] + ", " + p[1] + ")" : "Not placed") + "</small></span></button>"; }).join("") +
       (q0(o.msg) ? '<p class="bperr">' + esc(o.msg) + "</p>" : "") + stepGo(plan, side, 1, seats, ph) + "</div>" +
-      planMap(side, null, {terrain: o.terrain, B: picked, shade: true, big: true, pick: can && plan.step === 1 ? slot : null}) + "</div>";
+      '<div class="bpmap">' + planMap(side, null, {terrain: o.terrain, B: picked, shade: true, big: true, pick: can && plan.step === 1 ? slot : null, inspect: true, cell: bcell, tkey: o.tkey, fog: o.nofog ? null : fogSeen(side, picked)}) +
+      '<div class="fogkey"><button type="button" class="tkb' + (o.nofog ? "" : " on") + '" data-act="p-fog" aria-pressed="' + !o.nofog + '"><i class="lg fogsw"></i>Fog estimate</button><small>Day 1: what your bases and the units that start there can see. Dark cells stay hidden until something flies there.</small></div></div>' +
+      terrainPanel(side, "bases", bcell, o.tkey) + "</div>";
   }
   if (tab === "coas") {
     var canCoa = canNow(plan, "coas.0", seats, ph) && plan.pick.coa == null, b = built(plan);
@@ -667,7 +727,7 @@ function planDefs() { return "<defs>" + E.SIDES.map(function (s) { return '<mark
        view(side) (the side's engine view), orders(side) (its draft), setOrder(side, field, value) (a team order, for the
        branch), noGate(), onBriefClose()} */
 function screen(o) {
-  var st = {turn: null, tab: null, slot: "main", msg: "", tent: {coa: null, backup: null, trigger: null}}, pending = {}, timers = {}, TER = null;
+  var st = {turn: null, tab: null, slot: "main", msg: "", cell: null, tkey: null, tent: {coa: null, backup: null, trigger: null}}, pending = {}, timers = {}, TER = null;
   function ter() { if (TER == null) TER = root.SFUI && root.SFUI.terrainSvg ? root.SFUI.terrainSvg() : ""; return TER; }
   function sd(el) { return (el && el.dataset && el.dataset.side) || (briefAt && briefAt.side) || o.side(); }
   function put(side, path, v, now) {
@@ -715,7 +775,7 @@ function screen(o) {
   var briefAt = null;
   function briefBody(side, only) {
     var plan = o.plan(side);
-    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg});
+    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, nofog: st.nofog});
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;
@@ -774,16 +834,19 @@ function screen(o) {
     if (a === "p-a5") { assess(side); return true; }
     if (!plan) return false;
     fix(plan);
-    if (a === "p-tab") { st.tab = t.dataset.tab; st.msg = ""; refresh(); return true; }
+    if (a === "p-tab") { st.tab = t.dataset.tab; st.msg = ""; st.cell = null; refresh(); return true; }
+    if (a === "p-cell") { st.cell = [+t.dataset.x, +t.dataset.y]; refresh(); return true; }
+    if (a === "p-fog") { st.nofog = !st.nofog; refresh(); return true; }
+    if (a === "p-tkey") { st.tkey = st.tkey === t.dataset.k ? null : t.dataset.k; refresh(); return true; }
     /* the planning steps (Captain Russell, 19 Dec 2026): one after another, each locked when done */
     if (a === "p-step") { var nx = plan.step + 1; put(side, "step", nx, true); st.tab = null; st.msg = ""; refresh(); return true; }
-    if (a === "p-slot") { st.slot = t.dataset.k; st.msg = ""; refresh(); return true; }
+    if (a === "p-slot") { st.slot = t.dataset.k; st.msg = ""; st.cell = null; refresh(); return true; }
     if (a === "p-spot") {
       var x = +t.dataset.x, y = +t.dataset.y, slot = st.slot || "main";
       var others = SLOTS.filter(function (q) { return q[0] !== slot; }).map(function (q) { return plan.bases[q[0]]; });
       var bad = E.baseSpotOk(side, x, y, others);
-      if (bad) { st.msg = bad; refresh(); return true; }
-      st.msg = ""; put(side, "bases." + slot, [x, y], true);
+      if (bad) { st.msg = bad; st.cell = [x, y]; refresh(); return true; }
+      st.msg = ""; st.cell = null; put(side, "bases." + slot, [x, y], true);
       var nxt = SLOTS.filter(function (q) { return !plan.bases[q[0]]; })[0]; if (nxt) st.slot = nxt[0];
       refresh(); return true;
     }
@@ -820,6 +883,11 @@ function screen(o) {
         if ((e.target === dl && !dl.classList.contains("full")) || e.target.dataset.close != null) return dl.close();
         var b = e.target.closest("[data-act]"); if (b && b.tagName !== "SELECT" && b.tagName !== "INPUT" && /^p-/.test(b.dataset.act)) act(b.dataset.act, b);
       });
+      /* pointing at a planning map cell reads its ground in the card beside it; leaving the map puts back the tapped one */
+      var tshow = function (c) { var b = dl.querySelector(".tinfo"); if (!b) return;
+        var pin = b.dataset.x != null ? [+b.dataset.x, +b.dataset.y] : null; b.innerHTML = tinfoBody(b.dataset.side, c || pin, b.dataset.mode); };
+      dl.addEventListener("mouseover", function (e) { var c = e.target.closest && e.target.closest(".pmap.insp [data-x]"); if (c) tshow([+c.dataset.x, +c.dataset.y]); });
+      dl.addEventListener("mouseout", function (e) { var m = e.target.closest && e.target.closest(".pmap.insp"); if (m && !(e.relatedTarget && m.contains(e.relatedTarget))) tshow(null); });
       dl.addEventListener("close", function () { briefAt = null; if (o.onBriefClose) o.onBriefClose(); });
       listen(dl);
     }

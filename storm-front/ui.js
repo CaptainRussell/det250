@@ -546,6 +546,8 @@ function make(cfg) {
     if (k !== "act") ui.act = null;
     if (k !== "buy" && ui.buy) ui.buy.item = "";
     if (k !== "focus") ui.fview = null;
+    if (k !== "bview") ui.bview = null;
+    if (k !== "rview") ui.rview = null;
     /* the Upgrades / Build / Main effort action stays picked while its own tiles are used (Captain Russell, 14 Dec 2026) */
     if (k !== "atab" && k !== "buy" && k !== "focus") ui.atab = null;
   }
@@ -685,7 +687,8 @@ function make(cfg) {
     var focusOn = sd && O() && ui.tabNow === "focus" && ui.fview;
     var actOn = sd && O() && els.sel && ui.act && actionItems(sd).filter(function (q) { return q.k === ui.act; })[0];
     if (sd && O() && ui.act && !actOn) ui.act = null;
-    var selH = buyOn ? buyDetail(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.ground ? groundCard(ui.ground) : hintCard(sd);
+    var bviewOn = sd && O() && ui.tabNow === "blds" && ui.bview, rviewOn = sd && O() && ui.tabNow === "research" && ui.rview;
+    var selH = bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.ground ? groundCard(ui.ground) : hintCard(sd);
     if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground) h += selH;
     if (els.cmd) { els.cmd.innerHTML = cmdH; var box = els.cmd.closest(".cb") || els.cmd; box.classList.toggle("apicked", !!ui.atab && ui.tabNow === ui.atab); }
     else if (sd && O()) h += (sel && sel.alive && sel.side === sd ? '<section class="card">' + unitOrders(sel, sd) + "</section>" : "") + supplyCard(sd) + unitList(sd);
@@ -736,6 +739,8 @@ function make(cfg) {
       '<span class="hpbar" title="' + u.hp + " of " + d.hp + ' hits left">' + Array.apply(null, Array(d.hp)).map(function (_, i) { return "<i" + (i < u.hp ? ' class="on"' : "") + "></i>"; }).join("") + "</span>" +
       "<small>" + (u.x != null ? sec([u.x, u.y]) + (u.parked ? ", on the ramp" : d.kind === "air" ? ", airborne" : "") : "") + (u.salvos != null ? " · " + u.salvos + " salvo" + (u.salvos === 1 ? "" : "s") : "") + "</small></div></div>";
     h += stats(d);
+    var bon = unitBonuses(u, sd);
+    if (bon.length) h += '<div class="ubon"><p class="uordh">Bonuses today</p>' + bon.map(function (q) { return '<p class="ub"><i class="ubk">' + esc(q[0]) + "</i><b>" + esc(q[1]) + "</b> " + esc(q[2]) + "</p>"; }).join("") + "</div>";
     var notes = [];
     if (u.x != null && d.kind !== "air" && d.kind !== "space" && d.kind !== "cyber") notes.push("On " + groundName(u.x, u.y) + (E.tileAt(u.x, u.y) === "hills" ? ": sees 1 farther" + (d.sam ? ", SAM reaches 1 farther" : "") : E.tileAt(u.x, u.y) === "jungle" ? ": hidden except from the next cell" : "") + ".");
     else if (u.x != null && !u.parked && E.tileAt(e[0], e[1]) === "shallow") notes.push("Ends over the shallows: seen from 1 cell closer.");
@@ -804,7 +809,7 @@ function make(cfg) {
     var buyable = canBuyAny() || askable(), n = E.allBuys(O()).filter(function (q) { return (O().approve || {})[q.b.id] !== false; }).length,
       listable = buyable || canTeam("approve") || n > 0;
     var tabsL = [].concat((cfg.team || []).indexOf("mainEffort") >= 0 ? [["focus", "Main effort" + (O().mainEffort ? "" : " •")]] : [],
-      buyable ? [["build", canBuyAny() ? buildName() : "Request"]] : [], listable ? [["buylist", "Buy list" + (n ? " (" + n + ")" : "")]] : [], [["units", "Units"], ["blds", "Buildings (" + builtOf(sd).length + ")"], ["today", "Today (" + todayItems(sd).length + ")"]], els.log ? [["log", logName()]] : []);
+      buyable ? [["build", canBuyAny() ? buildName() : "Request"]] : [], listable ? [["buylist", "Buy list" + (n ? " (" + n + ")" : "")]] : [], [["units", "Units"], ["blds", "Buildings (" + builtOf(sd).length + ")"], ["research", "Research (" + resDone(sd) + "/" + Object.keys(UPG).length + ")"], ["today", "Today (" + todayItems(sd).length + ")"]], els.log ? [["log", logName()]] : []);
     if (!ui.ctab) ui.ctab = buyable ? "build" : "units";
     var t = ui.ctab;
     if (!tabsL.some(function (q) { return q[0] === t; })) t = buyable ? "build" : "units";
@@ -816,6 +821,7 @@ function make(cfg) {
     else if (t === "buylist") h += buyListCard(sd);
     else if (t === "focus") h += focusCard(sd);
     else if (t === "blds") h += bldCard(sd);
+    else if (t === "research") h += resCard(sd);
     else if (t === "today") h += todayCard(sd);
     else h += unitList(sd);
     return h + "</div>";
@@ -1129,11 +1135,80 @@ function make(cfg) {
   function bldCard(sd) {
     var have = builtOf(sd), q = E.allBuys(O()).filter(function (x) { return String(x.b.item).indexOf("bld:") === 0 && (O().approve || {})[x.b.id] !== false; });
     if (!have.length && !q.length) return '<p class="note">No buildings yet. Each staff seat builds its own production building on the Build tab.</p>';
-    var tile = function (k, where, cls, tag) { var d = B[k] || {}; return '<div class="tile bt ' + cls + '" title="' + esc(d.text || "") + '">' + (img(itemArt("bld:" + k, sd), "", "") || '<span class="noart"></span>') +
-      '<span class="tn">' + esc(d.name || k) + "</span><small class=\"bw\">" + esc(where) + '</small><i class="tbuilt' + (cls === "queued" ? " q" : "") + '">' + tag + "</i></div>"; };
+    /* a tap on a building explains what it provides in the selection box (Captain Russell, 19 Dec 2026) */
+    var tile = function (k, where, cls, tag, id) { var d = B[k] || {}, on = ui.bview && ui.bview.id === id; return '<button type="button" class="tile bt ' + cls + (on ? " on" : "") + '" data-act="bview" data-val="' + k + '" data-id="' + esc(id) + '" data-where="' + esc(where) + '" title="' + esc(d.name || k) + ': what it provides">' + (img(itemArt("bld:" + k, sd), "", "") || '<span class="noart"></span>') +
+      '<span class="tn">' + esc(d.name || k) + "</span><small class=\"bw\">" + esc(where) + '</small><i class="tbuilt' + (cls === "queued" ? " q" : "") + '">' + tag + "</i></button>"; };
     return '<div class="build one"><div class="bgrid"><p class="bgh">Standing (' + have.length + ')</p><div class="tiles">' +
-      have.map(function (b) { return tile(b.kind, E.placeName ? E.placeName(st(), b.place) : "", "built", "✓ Built"); }).join("") + "</div>" +
-      (q.length ? '<p class="bgh">On a buy list</p><div class="tiles">' + q.map(function (x) { return tile(x.b.item.slice(4), x.seat, "queued", "Buying"); }).join("") + "</div>" : "") + "</div></div>";
+      have.map(function (b) { return tile(b.kind, E.placeName ? E.placeName(st(), b.place) : "", "built", "✓ Built", b.id); }).join("") + "</div>" +
+      (q.length ? '<p class="bgh">On a buy list</p><div class="tiles">' + q.map(function (x) { return tile(x.b.item.slice(4), x.b.at ? E.placeName(st(), x.b.at) : x.seat, "queued", "Buying", x.b.id); }).join("") + "</div>" : "") + "</div></div>";
+  }
+  /* What a building provides: its own effect, what it unlocks, and where it stands. */
+  function unlocksOf(sd, k) {
+    var g = st(), out = [];
+    E.catalog(g, sd).forEach(function (c) { if (c.needs === k) out.push(c.name); });
+    return out;
+  }
+  function bldDetail(sd, v) {
+    var k = v.k, d = B[k] || {}, art = itemArt("bld:" + k, sd), un = unlocksOf(sd, k);
+    var h = '<section class="card ucard sel bdet"><div class="uhead">' + (art ? '<span class="uthumb">' + img(art, "", d.name) + "</span>" : "") +
+      '<div class="uht"><b>' + esc(d.name || k) + "</b><small>" + esc(v.where || "") + "</small><small>" + (v.queued ? "On a buy list" : "✓ Standing") + "</small></div></div>";
+    h += '<p class="bdtx">' + esc(d.text || "") + "</p>";
+    if (d.prod) h += '<p class="bdtx"><small>Production building for the ' + esc((SEAT_NAME[d.prod] || d.prod).split(" /")[0]) + ". What it unlocks arrives at this base. If it is destroyed, they lock again until another stands.</small></p>";
+    if (un.length) h += '<p class="blk2">Unlocks</p><ul class="bprov">' + un.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>";
+    return h + '<div class="bdrow"><button type="button" class="lnk" data-act="bview" data-val="' + k + '" data-id="' + esc(v.id) + '">Close</button></div></section>';
+  }
+  /* The Research tab (Captain Russell, 19 Dec 2026): every upgrade, what state it is in, and who researches it. */
+  function resDone(sd) { var up = st().upgrades && st().upgrades[sd]; return up ? Object.keys(up.done || {}).filter(function (k) { return up.done[k]; }).length : 0; }
+  function resState(sd, k) {
+    var g = st(), up = (g.upgrades && g.upgrades[sd]) || {done: {}};
+    if (up.done[k]) return ["done", "✓ Done"];
+    if (E.doingOf(up).some(function (q) { return q.k === k; })) return ["doing", "In work"];
+    if (E.allBuys(O()).some(function (q) { return q.b.item === "upg:" + k && (O().approve || {})[q.b.id] !== false; })) return ["queued", "On buy list"];
+    if (!E.unlocked(g, sd, "upg:" + k)) return ["lockd", "Needs " + (B[UPG[k].needs] || {}).short];
+    return ["open", UPG[k].cost + " RP"];
+  }
+  /* Which of your units an upgrade changes. */
+  function upgFits(k, d) {
+    if (!d) return false;
+    var air = d.kind === "air";
+    return k === "sensor" ? d.role === "ISR drone" || d.role === "Early warning" : k === "lraam" ? !!d.aa : k === "pods" ? air && !!d.strike : k === "mags" ? !!d.salvos
+      : k === "boom" ? !!d.refuel : k === "lift" ? !!d.carry : k === "farp" || k === "hardnet" ? air : k === "erint" ? !!d.sam : false;
+  }
+  function resCard(sd) {
+    var seats = [];
+    Object.keys(UPG).forEach(function (k) { if (seats.indexOf(UPG[k].seat) < 0) seats.push(UPG[k].seat); });
+    return '<div class="build one"><div class="bgrid">' + seats.map(function (seat) {
+      return '<p class="bgh">' + esc((SEAT_NAME[seat] || seat).split(" /")[0]) + '</p><div class="tiles">' + Object.keys(UPG).filter(function (k) { return UPG[k].seat === seat; }).map(function (k) {
+        var s2 = resState(sd, k), art = itemArt("upg:" + k, sd);
+        return '<button type="button" class="tile rt ' + s2[0] + (ui.rview === k ? " on" : "") + '" data-act="rview" data-val="' + k + '" title="' + esc(UPG[k].name + ": " + UPG[k].text) + '">' +
+          (s2[0] === "lockd" ? '<i class="tlock" aria-hidden="true">' + LOCK_SVG + "</i>" : "") + (img(art, "", "") || '<span class="noart"></span>') +
+          '<span class="tn">' + esc(UPG[k].name) + '</span><i class="rstate ' + s2[0] + '">' + esc(s2[1]) + "</i></button>";
+      }).join("") + "</div>"; }).join("") + "</div></div>";
+  }
+  function resDetail(sd, k) {
+    var u = UPG[k], s2 = resState(sd, k), art = itemArt("upg:" + k, sd), g = st();
+    var fits = [], seen = {};
+    g.units.forEach(function (x) { if (x.alive && x.side === sd && upgFits(k, U[x.type]) && !seen[x.type]) { seen[x.type] = 1; fits.push(U[x.type].short); } });
+    var h = '<section class="card ucard sel bdet"><div class="uhead">' + (art ? '<span class="uthumb">' + img(art, "", u.name) + "</span>" : "") +
+      '<div class="uht"><b>' + esc(u.name) + "</b><small>" + u.cost + " research point" + (u.cost > 1 ? "s" : "") + " · " + esc(SEAT_NAME[u.seat] || u.seat) + "</small><small>" + esc(s2[1]) + "</small></div></div>";
+    h += '<p class="bdtx">' + esc(u.text) + "</p>";
+    if (u.needs) h += '<p class="bdtx"><small>Needs a ' + esc(B[u.needs].name) + ".</small></p>";
+    if (fits.length) h += '<p class="blk2">Your units it changes</p><ul class="bprov">' + fits.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>";
+    var buy = s2[0] === "open" && canBuyItem("upg:" + k);
+    return h + '<div class="bdrow">' + (buy ? '<button type="button" class="btn sm go" data-act="bpick" data-val="upg:' + k + '">Research it</button>' : "") +
+      '<button type="button" class="lnk" data-act="rview" data-val="' + k + '">Close</button></div></section>';
+  }
+  /* Everything changing a unit today (Captain Russell, 19 Dec 2026: research and bonuses explained on the unit card). */
+  function unitBonuses(u, sd) {
+    var g = st(), d = U[u.type], out = [], fo = E.focusOf(meNow());
+    Object.keys(UPG).forEach(function (k) { if (E.has(g, sd, k) && upgFits(k, d)) out.push(["Research", UPG[k].name, UPG[k].text]); });
+    if (d.sam && sd === "china") { var hb = E.baseAt(g, u.x, u.y); if (hb && hb.side === "china") out.push(["Side bonus", "Integrated air defense", "A SAM on a Chinese base reaches 1 cell farther."]); }
+    if (fo && ((fo.k === "air" && d.aa && d.kind === "air") || (fo.k === "strike" && (d.strike || d.salvos || d.missile)) || fo.k === "isr" && d.see || fo.k === "protect")) out.push(["Main effort", fo.name, fo.text]);
+    if (d.kind === "air" && u.parked) {
+      var pl = E.fieldAt(g, sd, u.x, u.y);
+      ["shelters", "maint", "fuelfarm", "hangar"].forEach(function (k) { if (pl && B[k] && E.hasB(g, sd, k, pl)) out.push(["Building", B[k].name, B[k].text]); });
+    }
+    return out;
   }
   function buildTiles(sd) {
     var g = st(), VV = E.validate(g, sd, O()), left = (g.supply[sd] || 0) - VV.spend, rleft = E.researchOf(g, sd) - VV.research;
@@ -1166,7 +1241,7 @@ function make(cfg) {
     var art = itemArt(p.item, sd);
     var h = '<section class="card ucard sel bdet"><div class="uhead">' + (art ? '<span class="uthumb">' + img(art, "", c.name) + "</span>" : '<span class="uthumb none">' + (kind === "unit" ? icon(k, sd) : "") + "</span>") +
       '<div class="uht"><b>' + esc(c.name) + "</b><small>" + c.cost + (c.res ? " research point" + (c.cost > 1 ? "s" : "") : " supply") + (c.approve ? " · JFACC approves" + (E.APPROVE ? " (over " + E.APPROVE + ")" : "") : "") + "</small><small>" +
-      esc(kind === "unit" ? "Unit, bought by the " + (SEAT_NAME[c.seat] || c.seat).split(" /")[0] : kind === "upg" ? "Upgrade, " + SEAT_NAME[c.seat] : kind === "bld" ? "Building, bought by the A4/A7" : "One-time item, " + (SEAT_NAME[c.seat] || c.seat)) + "</small></div></div>";
+      esc(kind === "unit" ? "Unit, bought by the " + (SEAT_NAME[c.seat] || c.seat).split(" /")[0] : kind === "upg" ? "Upgrade, " + SEAT_NAME[c.seat] : kind === "bld" ? "Building, bought by the " + (SEAT_NAME[c.seat] || c.seat).split(" /")[0] : "One-time item, " + (SEAT_NAME[c.seat] || c.seat)) + "</small></div></div>";
     var tx = kind === "bld" ? B[k].text : kind === "upg" ? UPG[k].text : kind === "item" ? E.ITEMS[k].text : U[k] ? U[k].role + "." : "";
     h += '<p class="bdtx">' + esc(tx) + "</p>";
     /* the tech tree (16 Dec 2026): a locked item names the building it needs, and offers it */
@@ -1175,13 +1250,22 @@ function make(cfg) {
       h += '<p class="needs">' + LOCK_SVG + "<span>Needs a <b>" + esc(B[nk].name) + "</b>" + (B[nk].needs ? " (which needs a " + esc(B[B[nk].needs].name) + ")" : "") + "." + (nQueued ? " One is on the buy list." : nOwn ? "" : " The A4/A7 builds it.") + "</span></p>";
       if (kind === "unit") h += stats(U[k]);
       var nrow = nOwn ? '<button type="button" class="btn sm go" data-act="bpick" data-val="' + nItem + '">Show the ' + esc(B[nk].name) + "</button>"
-        : askable() && !nQueued ? '<button type="button" class="btn sm go" data-act="askneed" data-val="' + nk + '"' + (locked() ? " disabled" : "") + ">Request a " + esc(B[nk].name) + "</button>" : "";
+        : askable() && !nQueued && !(cfg.requests ? cfg.requests() || [] : []).some(function (r) { return r.item === nItem; }) ? '<button type="button" class="btn sm go" data-act="askneed" data-val="' + nk + '"' + (locked() ? " disabled" : "") + ">Request a " + esc(B[nk].name) + "</button>" : "";
       return h + '<div class="bdrow">' + nrow + '<button type="button" class="lnk" data-act="bpick" data-val="' + esc(p.item) + '">Close</button></div></section>';
     }
     if (kind === "bld" && B[k].prod) h += '<p class="bdtx"><small>Production building for the ' + esc((SEAT_NAME[B[k].prod] || B[k].prod).split(" /")[0]) + ". One per base; what it unlocks arrives at its base. If it is destroyed, they lock again until another stands.</small></p>";
     if (kind === "unit") h += stats(U[k]);
     if (kind === "unit") places = E.arrivalsFor(g, sd, k).map(function (q) { return {place: q, name: g.bases[q].name}; });
-    if (kind === "bld") places = E.placesFor(g, sd, k).filter(function (q) { return !E.allBuys(O()).some(function (x) { return x.b.item === p.item && x.b.at === q.place; }); });
+    /* never a second building where one already stands, is on a buy list or has been requested (Captain Russell, 19 Dec 2026) */
+    var reqs = cfg.requests ? cfg.requests() || [] : [];
+    if (kind === "bld") places = E.placesFor(g, sd, k).filter(function (q) { return !builtOf(sd, k).some(function (b) { return b.place === q.place; }) &&
+      !E.allBuys(O()).some(function (x) { return x.b.item === p.item && x.b.at === q.place; }) && !reqs.some(function (r) { return r.item === p.item && r.at === q.place; }); });
+    var have = kind === "bld" ? builtOf(sd, k) : [];
+    if (kind === "bld" && c.ask && (have.length || queuedOf(p.item) || reqs.some(function (r) { return r.item === p.item; }))) {
+      h += '<p class="bhave">✓ ' + (have.length ? "Already built at " + esc(have.map(function (b) { return E.placeName(g, b.place); }).join(", ")) + "." : "Already on the buy list or requested.") + " No need to request another.</p>";
+      return h + '<div class="bdrow"><button type="button" class="lnk" data-act="bpick" data-val="' + esc(p.item) + '">Close</button></div></section>';
+    }
+    if (kind === "bld" && have.length) h += '<p class="bhave">✓ Already built at ' + esc(have.map(function (b) { return E.placeName(g, b.place); }).join(", ")) + ".</p>";
     var row = "";
     if (places.length) { if (!places.some(function (q) { return q.place === p.at; })) p.at = places[0].place;
       row += '<select data-act="bat" aria-label="Where">' + places.map(function (q) { return '<option value="' + q.place + '"' + (p.at === q.place ? " selected" : "") + ">" + esc(q.name) + "</option>"; }).join("") + "</select>"; }
@@ -1357,7 +1441,9 @@ function make(cfg) {
     if (act === "okconfirm" && canTeam("approve") && !locked()) { var ap = O().approve = O().approve || {}, pq = ui.okPend || {}, n0 = 0;
       E.spendsOf(st(), cfg.side(), O()).forEach(function (x) { if (ap[x.key] || !pq[x.key]) return; ap[x.key] = pq[x.key] === "ok"; n0++; });
       ui.okPend = {}; if (n0) { changedTeam("approve"); dropDenied(); } return redraw(); }
-    if (act === "askneed" && cfg.request) { var mb = Object.keys(st().bases).filter(function (q) { return st().bases[q].side === cfg.side() && st().bases[q].kind === "main"; })[0]; cfg.request({id: newId(), item: "bld:" + val, at: mb}); ui.buy = {item: "", at: "", unit: ""}; return redraw(); }
+    if (act === "bview") { var same = ui.bview && ui.bview.id === t.dataset.id; only("bview"); ui.bview = same ? null : {k: val, id: t.dataset.id, where: t.dataset.where, queued: t.classList.contains("queued")}; return drawPanel(); }
+    if (act === "rview") { var sr = ui.rview === val; only("rview"); ui.rview = sr ? null : val; return drawPanel(); }
+    if (act === "askneed" && cfg.request) { if (builtOf(cfg.side(), val).length || (cfg.requests() || []).some(function (r) { return r.item === "bld:" + val; })) return redraw(); var mb = Object.keys(st().bases).filter(function (q) { return st().bases[q].side === cfg.side() && st().bases[q].kind === "main"; })[0]; cfg.request({id: newId(), item: "bld:" + val, at: mb}); ui.buy = {item: "", at: "", unit: ""}; return redraw(); }
     if (act === "askbuy" && cfg.request) { cfg.request(buyEntry()); ui.buy = {item: "", at: "", unit: ""}; return redraw(); }
     if ((act === "reqbuy" || act === "reqdrop") && cfg.requestDone) {
       var q = (cfg.requests() || []).filter(function (r) { return r.id === t.dataset.id; })[0];
