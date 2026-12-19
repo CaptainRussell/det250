@@ -19,6 +19,7 @@ window.D250_HUB = {
   {"href":"org-chart/","name":"250th Cadet Wing","tone":"#2f7d32","icon":"tree","section":"wing","blurb":"Org charts by semester, and every face."},
   {"href":"evaluation/","name":"Evaluation Tools","tone":"#5d3f8c","icon":"chart","section":"wing","blurb":"Peer Feedback, Flight Staff Eval, results."},
   {"href":"odt/","name":"ODT Tool","tone":"#155e75","icon":"faces","section":"wing","blurb":"Your room, your van and the itinerary."},
+  {"href":"https://www.youtube.com/@afrotcdet250","ext":true,"art":"youtube","name":"Det 250 YouTube","tone":"#cc0000","icon":"book","section":"wing","blurb":"Det 250 videos: ceremonies, events and more."},
   {"href":"whos-that-cadet/","hidden":true,"name":"Know Your Wing","tone":"#1f4e9c","icon":"faces","section":"wing","blurb":"Learn every face in the wing. Opened from the Org Chart page, not the hub."},
   {"href":"pfra/","name":"PFRA Calculator","tone":"#c8102e","icon":"calculator","section":"career","blurb":"Score a PFRA against the 2026 USAF charts."},
   {"href":"ribbon-rack/","name":"Ribbon Rack Builder","tone":"#4338ca","icon":"ribbons","section":"career","blurb":"Build your ribbon rack in order."},
