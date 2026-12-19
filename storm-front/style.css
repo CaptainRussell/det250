@@ -934,7 +934,6 @@ details.acard[open] .ago{transform:rotate(90deg)}
     50% calc(var(--olw) * 1.155),calc(100% - var(--olw)) calc(25% + var(--olw) * .577),calc(100% - var(--olw)) calc(75% - var(--olw) * .577),
     50% calc(100% - var(--olw) * 1.155),var(--olw) calc(75% - var(--olw) * .577),var(--olw) calc(25% + var(--olw) * .577),50% calc(var(--olw) * 1.155))}
 .cell:hover{--ol:rgba(255,255,255,.4);--olw:2px}
-.cell.shallow{--ol:rgba(140,199,227,.2);--olw:1px}
 .cell.wind{--ol:#a78bfa;--olw:2px}
 .cell.ship{--ol:#e2e8f0;--olw:3px}
 .cell.sat{--ol:#7dd3fc;--olw:2px}
@@ -1151,7 +1150,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .coaslot.lockd{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick),0 0 18px rgba(241,190,72,.35)}
 .matrix th.main:not(.dimc){box-shadow:inset 0 3px 0 var(--d250-pick)}
 /* all water one color, and the fog of war much darker than what you can see (Captain Russell, 19 Dec 2026) */
-.cell.shallow,.cell.satprev.shallow{background:transparent;box-shadow:none} .cell.shallow:not(:hover){--ol:transparent;--olw:0px}
+.cell.shallow,.cell.satprev.shallow{background:transparent;box-shadow:none}
 .cell.fog::after,.cell.fog.shallow::after{background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 7px),rgba(2,4,10,.74)}
 .cl.fog .chips{opacity:.5}
 /* each seat's own color on its arrows, target rings and ghosts (Captain Russell, 19 Dec 2026) */
@@ -1209,7 +1208,12 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .prhelp[open] summary{border-color:var(--d250-pick)}
 .prhelp-in{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:min(440px,86vw);padding:10px 14px;border-radius:12px;border:1px solid var(--d250-line-strong);background:var(--d250-surface);box-shadow:0 12px 36px rgba(0,0,0,.5)}
 .prhelp-in ul{margin:2px 0 6px;padding-left:18px;line-height:1.45;font-size:13.5px}
-.mov .hland{stroke:none;pointer-events:none} .mov .hland.usa{fill:rgba(59,130,246,.22)} .mov .hland.china{fill:rgba(234,88,12,.22)}
+.mov .hland{pointer-events:none;stroke-width:.1;stroke-linejoin:round} .mov .hland.usa{fill:rgba(59,130,246,.3);stroke:rgba(96,165,250,.9)} .mov .hland.china{fill:rgba(234,88,12,.3);stroke:rgba(251,146,60,.9)}
+/* Mission analysis: each side's flag over its home land */
+.pflag{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:2}
+.pflag img{width:clamp(44px,9%,96px);height:auto;border-radius:4px;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 6px 18px rgba(0,0,0,.55)}
+.pflag b{font:900 13px system-ui;color:#fff;letter-spacing:.06em;text-shadow:0 1px 3px #000,0 0 6px #000}
+.pflag.usa img{box-shadow:0 0 0 2px var(--usa),0 6px 18px rgba(0,0,0,.55)} .pflag.china img{box-shadow:0 0 0 2px var(--china),0 6px 18px rgba(0,0,0,.55)}
 .mov .hpick{fill:rgba(255,255,255,.02);stroke:rgba(255,255,255,.28);stroke-width:.35;cursor:pointer}
 .mov .hpick:hover{fill:rgba(241,190,72,.45);stroke:var(--d250-pick);stroke-width:.8}
 .mov .hpick.bad{cursor:not-allowed;fill:rgba(0,0,0,.25)} .mov .hpick.bad:hover{fill:rgba(0,0,0,.35);stroke:rgba(255,255,255,.28);stroke-width:.35}
@@ -1255,3 +1259,12 @@ details.acard[open] .ago{transform:rotate(90deg)}
 @keyframes pindrop{from{transform:translateY(-26px);opacity:0}to{transform:none;opacity:1}}
 @keyframes pinring{from{transform:scale(.4);opacity:1}to{transform:scale(1.8);opacity:0}}
 @media (prefers-reduced-motion:reduce){.mpin,.mpin::after{animation:none}}
+
+/* Map frame (Captain Russell, 19 Dec 2026: the edges felt squished): a dark bezel with an inner line around
+   every map, and the off-board slivers filled like the fog (terrain SVG .t-off). */
+.mapscroll{padding:var(--mframe,10px);background:linear-gradient(#0d121d,#080b13);border:1px solid #2a3346;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04),0 8px 24px rgba(0,0,0,.35)}
+.mapscroll>.map{border-radius:2px;box-shadow:0 0 0 1px rgba(148,163,184,.35),0 0 18px rgba(0,0,0,.6)}
+.mini.pmap{border:1px solid rgba(148,163,184,.35);border-radius:6px;box-shadow:0 0 0 8px #0b0f19,0 0 0 9px #2a3346,0 8px 24px 8px rgba(0,0,0,.35);margin:10px}
+.mbig .pmap.big,.basepick .pmap.big{width:calc(100% - 20px);margin:10px auto}
+.matrix .mxmap .mini.pmap{width:calc(100% - 20px)}
+.cl .btag,.btag{white-space:nowrap}

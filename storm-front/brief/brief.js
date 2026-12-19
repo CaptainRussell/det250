@@ -117,7 +117,7 @@
       tiles: [["packet-cover.webp", "Scenario packet", "24 hours ahead"], ["way-join.svg", "Join the room", "Code or QR"], ["people", "Take your seats", "4 to 7 per team"], ["way-test.svg", "Guided turn", "Practice, nothing counts", "go"]]},
     {id: "plan", icon: "coa", name: "Mission planning and COA development", lead: "15 to 30 minutes &middot; the A5/A9 leads",
       line: "Read the mission, pick up to three of six courses of action, give each a scheme of maneuver and pick one.",
-      tiles: [["plan", "Mission", "A2: what the enemy will do"], ["br-coa.webp", "Pick the COAs", "Extra unit and building"], ["chess", "Scheme of maneuver", "Pre-filled, with options"], ["lead", "Decide", "JFACC locks in the COA", "go"]]},
+      tiles: [["plan", "Mission", "JFACC: the mission and the map"], ["br-coa.webp", "Pick the COAs", "Extra unit and building"], ["chess", "Scheme of maneuver", "Pre-filled, with options"], ["lead", "Decide", "JFACC locks in the COA", "go"]]},
     {id: "day", icon: "exec", name: "Execution: one day", lead: "10 days &middot; 3 minutes of orders each",
       line: "Every seat orders its own units at the same time. Both sides resolve at once.",
       tiles: [["target", "Give orders", "Right click on the map"], ["coin", "Approve spending", "JFACC: Approve or Deny", "go"], ["bolt", "Commit", "JFACC sends the day"], ["eye", "Watch the day", "Under fog of war"]]},

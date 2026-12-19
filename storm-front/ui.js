@@ -176,8 +176,9 @@ function terrainSvg() {
   if (TERRAIN != null) return TERRAIN;
   var T = SC.terrain; if (!T) return (TERRAIN = "");
   var MW = E.mapW(), MH = E.mapH();
-  var lands = T.land.map(function (l, i) { return {l: l, d: curve(hexLine(rough(l.pts, l.isle ? .22 : .3, 977 + i * 131), true), true) + (l.lagoon ? curve(hexLine(l.lagoon, true), true) : "")}; });
+  var lands = landList();
   var h = '<svg class="terrain" viewBox="0 0 ' + f3(MW) + " " + f3(MH) + '" preserveAspectRatio="none" aria-hidden="true"><defs>' +
+    '<pattern id="tOff" patternUnits="userSpaceOnUse" width=".15" height=".15" patternTransform="rotate(45)"><rect width=".15" height=".15" fill="rgba(2,4,10,.74)"/><rect width=".04" height=".15" fill="rgba(255,255,255,.035)"/></pattern>' +
         '<linearGradient id="tChina" x1="0" x2="1"><stop offset="0" stop-color="#2c4430"/><stop offset="1" stop-color="#3d5b3d"/></linearGradient>' +
     '<linearGradient id="tUsa" x1="1" x2="0"><stop offset="0" stop-color="#2e4632"/><stop offset="1" stop-color="#405f40"/></linearGradient>' +
     '<radialGradient id="tIsle"><stop offset="0" stop-color="#5d7f4c"/><stop offset=".8" stop-color="#4e6f42"/><stop offset="1" stop-color="#8a8a5c"/></radialGradient>' +
@@ -207,10 +208,27 @@ function terrainSvg() {
     if (E.tileAt(c[0], c[1]) !== "beach") return;
     [[.2, .25], [.7, .2], [.45, .5], [.15, .75], [.8, .7], [.55, .85]].forEach(function (d) { var p = inCell(c, d[0], d[1]); h += '<circle class="t-sand" cx="' + f3(p[0]) + '" cy="' + f3(p[1]) + '" r=".035"/>'; });
   }); });
-  h += hexGrid();
+  h += hexGrid() + offMap();
   var rose = toHex([11.35, 1.0]);
   h += '<g class="t-rose" transform="translate(' + f3(rose[0]) + " " + f3(rose[1]) + ') scale(.42)"><circle r="1" /><path d="M0 -1.25L.22 0L0 1.25L-.22 0Z"/><path class="n" d="M0 -1.25L.22 0L-.22 0Z"/><text y="-1.45" text-anchor="middle">N</text></g>';
   return (TERRAIN = h + "</svg>");
+}
+/* The drawn land outlines, once: [{l, d}] in cell units. */
+var LANDS = null;
+function landList() {
+  var T = SC.terrain; if (!T) return [];
+  return LANDS || (LANDS = T.land.map(function (l, i) { return {l: l, d: curve(hexLine(rough(l.pts, l.isle ? .22 : .3, 977 + i * 131), true), true) + (l.lagoon ? curve(hexLine(l.lagoon, true), true) : "")}; }));
+}
+/* One land's outline path (cell units), e.g. "usa" or "china": the planning maps shade a side's home land with it. */
+function landPath(id) { var x = landList().filter(function (q) { return q.l.id === id; })[0]; return x ? x.d : ""; }
+/* Off the board (Captain Russell, 19 Dec 2026: the half cells at the edges looked flaky): the slivers of the
+   map box that no hex covers are filled like the fog of war, so the edge reads as one clean frame. */
+function offMap() {
+  var d = "M0 0H" + f3(E.mapW()) + "V" + f3(E.mapH()) + "H0Z";
+  for (var y = 0; y < SC.h; y++) for (var x = 0; x < SC.w; x++) {
+    d += "M" + E.hexPts(x, y).map(function (p) { return f3(p[0]) + " " + f3(p[1]); }).join("L") + "Z";
+  }
+  return '<path class="t-off" d="' + d + '" fill="url(#tOff)" fill-rule="evenodd"/>';
 }
 /* The hex lines (faint). No sector borders or names since 19 Dec 2026 (Captain Russell). */
 function hexGrid() {
@@ -252,7 +270,8 @@ function make(cfg) {
       if (!mq.matches) { lay.style.removeProperty("--lh"); lay.style.removeProperty("--c"); busy = false; return; }
       var top = lay.getBoundingClientRect().top + (window.scrollY || 0);
       lay.style.setProperty("--lh", Math.max(520, Math.floor(innerHeight - top - 10)) + "px");
-      var w = col.clientWidth - 2, h = col.clientHeight - 2;
+      var sc = els.map.parentNode, pad = sc ? (parseFloat(getComputedStyle(sc).paddingLeft) || 0) * 2 : 0;
+      var w = col.clientWidth - 2 - pad, h = col.clientHeight - 2 - pad;
       if (w > 0 && h > 0) lay.style.setProperty("--c", Math.max(22, Math.floor(Math.min(w / E.mapW(), h / E.mapH()) * 10) / 10) + "px");
       busy = false;
     }
@@ -1404,5 +1423,5 @@ function legendHtml() {
     '<span><span class="bld usa">DEP</span> Building</span><span><i class="lg storm"></i> Typhoon</span><span><i class="lg ship"></i> Shipping lane</span><span><i class="lg nostrike"></i> No-strike or GPS jamming</span>';
 }
 
-root.SFUI = {make: make, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, CELL: CELL};
+root.SFUI = {make: make, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, landPath: landPath, CELL: CELL};
 })(window);
