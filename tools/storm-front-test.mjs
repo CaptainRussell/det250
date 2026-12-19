@@ -842,10 +842,13 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(P.applyPatch(p, ["A5"], "plan", "step", 2, "usa") && p.step === 2 && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 7], "usa"), "lock in locations: the bases can't change after");
   ok(!P.applyPatch(p, ["A5"], "plan", "step", 3, "usa"), "Build COAs needs at least one COA");
   P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "air"), "usa");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 3, "usa") && P.stepBlock(p, "usa") === "Recommend one COA to the JFACC.", "Build COAs needs a recommendation");
+  ok(!P.applyPatch(p, ["A2"], "plan", "pick.rec", 0) && P.applyPatch(p, ["A5"], "plan", "pick.rec", 0) && /★ Recommended/.test(P.planHtml(p, "usa", {seats: ["A5"], phase: "plan", tab: "coas"})), "the A5/A9 recommends on Build COAs");
   ok(!P.applyPatch(p, ["A5"], "plan", "intel.likely", "x") && P.applyPatch(p, ["A5"], "plan", "step", 3, "usa"), "the enemy picture waits for the COAs");
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "seize"), "usa") && P.applyPatch(p, ["A5"], "plan", "intel.likely", "x"), "the COAs lock; the A5/A9 writes the enemy COAs");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["A2"], "plan", "step", 4) && P.applyPatch(p, ["A5"], "plan", "step", 4) && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0), "the JFACC decides on the last step");
   ok(!P.applyPatch(p, ["A5"], "plan", "intel.likely", "y") && p.intel.likely === "x", "the enemy picture locks too");
+  ok(!P.applyPatch(p, ["A5"], "plan", "pick.rec", 0), "the recommendation is locked after Build COAs");
   const B = P.basesOf(p, "usa"), x = P.expand("usa", {k: "air", sch: "sweep", opt: "port"}, B);
   ok(x.arrows.every(a => a[0] === 15 && a[1] === 4), "the COA arrows start at the chosen Main Base");
   const xb = P.expand("usa", {k: "strike", sch: "base", opt: "main"}, B);
@@ -854,6 +857,9 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const mh = P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "mission"});
   ok(/hland usa/.test(mh) && /hland china/.test(mh) && !/pbase china/.test(mh), "mission analysis shades both home lands and shows no enemy base");
   const dh = P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide"});
+  const dq = P.blank(); dq.step = 4; dq.coas[0] = P.newCoa("usa", "air"); dq.coas[1] = P.newCoa("usa", "seize"); dq.pick.rec = 1;
+  const dqh = P.planHtml(dq, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide", tent: {}});
+  ok(!/✓ Selected/.test(dqh) && /Select a COA first/.test(dqh) && /★ Recommended/.test(dqh) && !/data-act="p-rec"/.test(dqh), "the JFACC starts with nothing selected; the recommendation is read only");
   ok((dh.match(/<col>/g) || []).length === 3 && (dh.match(/mxnone/g) || []).length >= 2, "one COA still takes one third of the matrix");
   const q = P.blank(); q.step = 2; q.coas[0] = P.newCoa("usa", "air");
   ok(P.planHtml(q, "usa", {seats: ["A3"], phase: "plan", tab: "decide"}).indexOf("matrix cmp") < 0, "a later step's tab can't be opened");
