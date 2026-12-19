@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="224" height="224" viewBox="0 0 224 224">
+  <!-- Det 250 YouTube card art: the Det 250 patch on a dark tile, with the red
+       YouTube play button at the bottom right. Render to shared/card-art/youtube.webp
+       at 224 px (the patch path is relative to this file). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2c34"/><stop offset="1" stop-color="#16161a"/></linearGradient>
+    <clipPath id="tile"><rect width="224" height="224" rx="56"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="224" height="224" fill="url(#bg)"/>
+    <image href="../../shared/det250-patch.png" x="18" y="12" width="170" height="176"/>
+    <rect x="118" y="142" width="88" height="62" rx="18" fill="#ff0033" stroke="#16161a" stroke-width="5"/>
+    <path d="M151 158 L151 188 L177 173 Z" fill="#fff"/>
+  </g>
+</svg>
