@@ -20,6 +20,17 @@ function clone(o) { return JSON.parse(JSON.stringify(o)); }
    "odd-r" rows: cell (x, y) keeps its column and row, and every odd row sits half a cell to the right. Every cell
    has 6 neighbours, all 1 apart, so a range of N is the same in every direction. */
 function cube(x, y) { var q = x - (y - (y & 1)) / 2; return [q, y, -q - y]; }
+/* the cells on a straight hex line from a to b, both ends included */
+function hexLine(ax, ay, bx, by) {
+  var a = cube(ax, ay), b = cube(bx, by), n = dist(ax, ay, bx, by), out = [];
+  for (var i = 0; i <= n; i++) {
+    var t = n ? i / n : 0, f = [0, 1, 2].map(function (k) { return a[k] + (b[k] - a[k]) * t + 1e-6 * (k + 1); });
+    var r = f.map(Math.round), d = [0, 1, 2].map(function (k) { return Math.abs(r[k] - f[k]); });
+    if (d[0] > d[1] && d[0] > d[2]) r[0] = -r[1] - r[2]; else if (d[1] > d[2]) r[1] = -r[0] - r[2]; else r[2] = -r[0] - r[1];
+    out.push([r[0] + (r[1] - (r[1] & 1)) / 2, r[1]]);
+  }
+  return out;
+}
 function dist(ax, ay, bx, by) {
   var a = cube(ax, ay), b = cube(bx, by);
   return (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2])) / 2;
@@ -65,14 +76,15 @@ function pctFor(net) { return net <= 0 ? 10 : Math.min(95, 10 + 15 * net); }
 /* ---------- week 3 helpers: prices, upgrades, buildings, fields, effects ---------- */
 var BLD = SF.BUILDINGS || {}, UPG = SF.UPGRADES || {}, ITEMS = SF.ITEMS || {}, INJ = SF.INJECTS || [];
 var APPROVE = SF.APPROVE != null ? SF.APPROVE : 6;   /* 0 = the JFACC approves every use of supply */
-/* The JFACC's main effort (Captain Russell, 13 Dec 2026: an area of the fight, not a map sector): one focus a
-   turn, each a boost for that day only. A cyber attack on comms cuts it (not for the US: mission command). */
+/* The main effort (Captain Russell, 13 Dec 2026: an area of the fight, not a map sector): one focus a turn, each a
+   boost for that day only. A cyber attack on comms cuts it (not for the US: mission command). Since 18 Dec 2026
+   (Captain Russell) the A5/A9 sets it, its only job during execution, so the boosts are doubled. */
 var FOCUS = [
-  {k: "air", name: "Air superiority", text: "+1 to your air-to-air shots, SAM shots and missile intercepts."},
-  {k: "strike", name: "Strike", text: "+1 to your strikes, cruise missiles and DF-26 shots."},
-  {k: "isr", name: "Intelligence", text: "Every one of your sensors sees 1 cell farther."},
-  {k: "logistics", name: "Logistics", text: "+2 supply at the end of the day."},
-  {k: "protect", name: "Force protection", text: "Enemy strikes and missiles against your units, bases and buildings are at -1."}
+  {k: "air", name: "Air superiority", text: "Combat air patrol: each of your fighters also shoots at up to 2 enemy aircraft that fly through or end next to it."},
+  {k: "strike", name: "Strike", text: "Every strike or missile hit also wrecks an enemy building in that cell and craters the runway there."},
+  {k: "isr", name: "Intelligence", text: "Every one of your sensors sees 2 cells farther."},
+  {k: "logistics", name: "Logistics", text: "+4 supply at the end of the day."},
+  {k: "protect", name: "Force protection", text: "Camouflage and dispersal: the enemy loses track of your units tonight, and their next satellite photo shows none of them."}
 ];
 var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
 /* The staff's course of action. Since 18 Dec 2026 (Captain Russell: COA development reworked) each side has six COAs,
@@ -366,7 +378,7 @@ function noStrikeAt(st, x, y) { return active(st, "nostrike").some(function (e) 
 
 /* ---------- what each side can see ---------- */
 function sensors(st, side) {
-  var out = [], fusion = has(st, side, "sensor") ? 1 : 0, intel = FOCUS_NOW && FOCUS_NOW[side] === "isr" ? 1 : 0;
+  var out = [], fusion = has(st, side, "sensor") ? 1 : 0, intel = FOCUS_NOW && FOCUS_NOW[side] === "isr" ? 2 : 0;
   living(st, side).forEach(function (u) {
     var d = def(u); if (u.x == null || !d.see) return;
     var plus = (fusion && (d.role === "ISR drone" || d.role === "Early warning") ? 1 : 0) + (d.kind === "ground" && tileAt(u.x, u.y) === "hills" ? 1 : 0);
@@ -416,7 +428,7 @@ function visibility(st, side, satArea) {
   (satArea ? [satArea] : []).concat(wind).forEach(function (a) { zoneCells(a, 4).forEach(function (c) { cells[key(c[0], c[1])] = true; }); });
   living(st, OTHER[side]).forEach(function (u) {
     if (u.x == null) return;
-    if (inSat(satArea, u) || ss.some(function (s) { return sees(s, u); }) ||
+    if ((inSat(satArea, u) && !(st.camo && st.camo[u.side] === st.turn)) || ss.some(function (s) { return sees(s, u); }) ||
         wind.some(function (a) { return inArea(a, u.x, u.y, 4); }) ||
         (sigint && def(u).sam && u.mode !== "silent")) vis[u.id] = true;
   });
@@ -504,9 +516,6 @@ function odds(st, a, t, kind, ctx) {
     if (t && t.parked) { var b = baseAt(st, t.x, t.y); if (b && b.posture === "dispersed") add("Dispersed base", -1); }
   }
   if (ctx.wing && (kind === "aa" || kind === "strike")) add("CCA wingman", 1);
-  if (ctx.mainEffort === "air" && (kind === "aa" || kind === "sam" || kind === "intercept")) add("Main effort: air superiority", 1);
-  if (ctx.mainEffort === "strike" && (kind === "strike" || kind === "salvo")) add("Main effort: strike", 1);
-  if (ctx.theirFocus === "protect" && (kind === "strike" || kind === "salvo")) add("Their force protection", -1);
   return {pct: pctFor(net), net: net, parts: parts};
 }
 
@@ -878,7 +887,7 @@ function resolve(prev, rawOrders) {
   });
 
   /* 2. Movement, all at once */
-  var dest = {};
+  var dest = {}, path = {};
   SIDES.forEach(function (s) {
     Object.keys(O[s].units).forEach(function (id) { var o = O[s].units[id]; if (o.to) dest[id] = o.to; });
   });
@@ -886,6 +895,7 @@ function resolve(prev, rawOrders) {
     var to = dest[u.id]; if (!to || !u.alive) return;
     var from = [u.x, u.y];
     if (to[0] === u.x && to[1] === u.y) return;
+    path[u.id] = hexLine(u.x, u.y, to[0], to[1]);
     u.x = to[0]; u.y = to[1];
     if (isAir(u)) u.parked = !!fieldAt(st, u.side, u.x, u.y);
     log({k: "move", side: u.side, unit: u.id, from: from, at: [u.x, u.y], quiet: true, text: SIDE_NAME[u.side] + " " + u.label + " moves to " + sectorOf(u.x, u.y) + "."});
@@ -938,10 +948,24 @@ function resolve(prev, rawOrders) {
     shots.push([a, pool[0]]);
     if (surge[a.id]) shots.push([a, pool[1] || pool[0]]);
   });
+  /* Air superiority main effort (Captain Russell, 19 Dec 2026: an ability, not a dice bonus): combat air patrol.
+     Each airborne fighter also shoots at up to 2 enemy aircraft whose path today passed through or ended next to
+     it, beyond its normal shot. A very low observable aircraft is caught only if the side sees it. */
+  st.units.forEach(function (a) {
+    if (ME[a.side] !== "air" || !shootsAir(a) || !airborne(a) || a.rest === st.turn) return;
+    var them = OTHER[a.side], n = 0;
+    st.units.filter(function (t) {
+      if (t.side !== them || !airborne(t)) return false;
+      if (shots.some(function (sh) { return sh[0] === a && sh[1] === t; })) return false;
+      if (stealthNow(t) >= 2 && !vis[a.side].units[t.id]) return false;
+      return (path[t.id] || [[t.x, t.y]]).some(function (c) { return dist(a.x, a.y, c[0], c[1]) <= 1; });
+    }).sort(function (p, q) { return (rank(AIR_PRIORITY, p) - rank(AIR_PRIORITY, q)) || (p.id < q.id ? -1 : 1); })
+      .forEach(function (t) { if (n < 2) { shots.push([a, t, true]); n++; } });
+  });
   shots.forEach(function (sh) {
     var a = sh[0], t = sh[1], o = odds(st, a, t, "aa", {mainEffort: ME[a.side], wing: !!wingOf(a)}), r = roll(o.pct);
-    log({k: "shot", side: a.side, from: [a.x, a.y], at: [t.x, t.y], unit: a.id, target: t.id, pct: o.pct, roll: r.roll, hit: r.hit,
-      text: SIDE_NAME[a.side] + " " + a.label + " fires at " + t.label + " (" + o.pct + "%): " + (r.hit ? "hit." : "miss.")});
+    log({k: "shot", side: a.side, from: [a.x, a.y], at: [t.x, t.y], unit: a.id, target: t.id, pct: o.pct, roll: r.roll, hit: r.hit, cap: sh[2] || undefined,
+      text: SIDE_NAME[a.side] + " " + a.label + (sh[2] ? " on combat air patrol" : "") + " fires at " + t.label + " (" + o.pct + "%): " + (r.hit ? "hit." : "miss.")});
     if (r.hit) dmg[t.id] = (dmg[t.id] || 0) + 1;
   });
   Object.keys(dmg).forEach(function (id) { var t = unitById(st, id); hurtAir(t, dmg[id], OTHER[t.side], "air-to-air"); });
@@ -993,6 +1017,16 @@ function resolve(prev, rawOrders) {
     hurt(t, n, by, how);
   }
   function thingName(tg) { return tg.b ? BLD[tg.b.kind].name : tg.u.type === "decoy" ? tg.u.fake : tg.u.label; }
+  /* Strike main effort (Captain Russell, 19 Dec 2026): a hit also wrecks one more enemy building in that cell
+     (the costliest left standing) and craters an enemy runway there. */
+  function wreck(s, x, y, how) {
+    if (ME[s] !== "strike") return;
+    var bl = buildings(st, OTHER[s]).filter(function (q) { return q.alive && q.x === x && q.y === y; })
+      .sort(function (p, q) { return (BLD[q.kind].cost - BLD[p.kind].cost) || (p.id < q.id ? -1 : 1); })[0];
+    if (bl) { bl.alive = false; log({k: "kill", side: s, at: [x, y], text: SIDE_NAME[bl.side] + " " + BLD[bl.kind].name + " at " + placeName(st, bl.place) + " wrecked too (main effort: strike)."}); }
+    var b = baseAt(st, x, y);
+    if (b && b.side !== s && b.runway !== "cratered") crater(b, s);
+  }
   function crater(b, s) { b.runway = "cratered"; b.repair = 0; log({k: "crater", side: s, at: [b.x, b.y], text: b.name + " runway cratered."}); }
   function shipping(side, x, y) {
     if (st.shipping.some(function (c) { return c[0] === x && c[1] === y; })) {
@@ -1013,7 +1047,7 @@ function resolve(prev, rawOrders) {
         log({k: "strike", side: s, from: [a.x, a.y], at: [o.strike.x, o.strike.y], unit: a.id, target: t && t.u ? t.u.id : null, pct: od.pct, roll: r.roll, hit: r.hit,
           text: SIDE_NAME[s] + " " + a.label + " strikes " + (t ? thingName(t) : b.name + " runway") + " (" + od.pct + "%): " + (r.hit ? "hit." : "miss.")});
         shipping(s, o.strike.x, o.strike.y);
-        if (r.hit) { if (t) hitThing(t, def(a).dmg || 1, s, "strike"); else crater(b, s); }
+        if (r.hit) { if (t) hitThing(t, def(a).dmg || 1, s, "strike"); else crater(b, s); wreck(s, o.strike.x, o.strike.y); }
       }
     });
   });
@@ -1038,7 +1072,7 @@ function resolve(prev, rawOrders) {
     log({k: "salvo", side: s, at: [tx, ty], unit: a.id, target: t && t.u ? t.u.id : null, pct: so.pct, roll: sr.roll, hit: sr.hit,
       text: "Missile hits at " + (t ? thingName(t) : b.name + " runway") + " (" + so.pct + "%): " + (sr.hit ? "hit." : "miss.")});
     shipping(s, tx, ty);
-    if (sr.hit) { if (t) hitThing(t, dmgN, s, how); else crater(b, s); }
+    if (sr.hit) { if (t) hitThing(t, dmgN, s, how); else crater(b, s); wreck(s, tx, ty); }
   }
   SIDES.forEach(function (s) {
     Object.keys(O[s].units).forEach(function (id) {
@@ -1177,7 +1211,7 @@ function resolve(prev, rawOrders) {
   });
   SIDES.forEach(function (s) {
     var inc = incomeFor(st, s);
-    if (ME[s] === "logistics") { inc.total += 2; inc.parts.push("main effort logistics 2"); }
+    if (ME[s] === "logistics") { inc.total += 4; inc.parts.push("main effort logistics 4"); }
     st.supply[s] += inc.total;
     st.research[s] += SC.research || 0;
     log({k: "income", side: s, quiet: true, text: SIDE_NAME[s] + " income +" + inc.total + " supply (" + inc.parts.join(", ") + ") and +" + (SC.research || 0) + " research points."});
@@ -1214,6 +1248,16 @@ function resolve(prev, rawOrders) {
 
   /* 10. Remember what each side saw; next day or the end */
   SIDES.forEach(function (s) { remember(st, s, vis[s]); });
+  /* Force protection main effort (Captain Russell, 19 Dec 2026): camouflage and dispersal. The enemy forgets where
+     this side's units were (only what they see live stays), and their satellite photo tomorrow shows none of them. */
+  st.camo = st.camo || {};
+  SIDES.forEach(function (s) {
+    if (ME[s] !== "protect") return;
+    var mem = st.known[OTHER[s]], n = 0;
+    living(st, s).forEach(function (u) { if (mem[u.id] && !vis[OTHER[s]].units[u.id]) { delete mem[u.id]; n++; } });
+    st.camo[s] = st.turn + 1;
+    log({k: "info", side: s, text: SIDE_NAME[s] + " force protection: units camouflage and disperse. The enemy's satellite won't see them tomorrow."});
+  });
   SIDES.forEach(function (s) { st.moe[s].push(moeOf(st, s)); });
   st.history.push({turn: st.turn, orders: O, errors: errors, events: ev});
   if (st.turn >= st.turns) {
@@ -1371,15 +1415,15 @@ function fuelCheck(st, u, at) {
 
 /* ---------- seats (week 2): who may order what ---------- */
 /* The seven seats, the same titles on both sides (Captain Russell, 12 Dec 2026; the A5/A9 added 18 Dec 2026: it builds
-   the COAs in planning, then tracks the measures of effectiveness and leads the debrief. A seat orders no units of its own). */
+   the COAs in planning, then sets the main effort each day and leads the debrief. A seat orders no units of its own). */
 var SEATS = [
-  {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["mainEffort", "approve", "branch"]},
+  {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["approve", "branch"]},
   {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: ["decoys", "buyA2"]},
   {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: ["buyA3"]},
   {id: "DIRMOBFOR", name: "DIRMOBFOR", long: "Director of Mobility Forces", team: ["buyMob"]},
   {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["posture", "repair", "buy"]},
   {id: "A6", name: "A6 / Communication and Cyber", long: "Communication and cyber", team: ["cyber", "sat", "buyA6"]},
-  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: []}
+  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["mainEffort"]}
 ];
 function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
 /* A seat orders the units of its own seat; garrisons, satellites, cyber teams and decoys take no unit orders. */

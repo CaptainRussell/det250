@@ -78,7 +78,7 @@ function drawPick() {
   $("pick").hidden = !on; document.querySelector(".layout").hidden = on;
   [$("resolveBtn"), $("resetBtn")].forEach(function (b) { b.hidden = on; });
   if (!on) return;
-  var opts = E.SEATS.filter(function (q) { return q.id !== "A5"; }).map(function (q) { return [q.id, q.name]; }).concat([["all", "Whole staff"]]);
+  var opts = E.SEATS.map(function (q) { return [q.id, q.name]; }).concat([["all", "Whole staff"]]);
   $("pick").innerHTML = '<h2>Practice a seat</h2><p class="note">Try your seat before the match. Fog of war is on. The other side is a computer staff: it lands garrisons, covers its islands and strikes what it can see, from its own fogged view. It plays simply, so a good staff should beat it.</p>' +
     '<div class="fld"><span>Side</span><div class="seg">' + E.SIDES.map(function (s) { return '<button type="button" data-ps="' + s + '" aria-pressed="' + (pick.side === s) + '">' + NAME[s] + "</button>"; }).join("") + "</div></div>" +
     '<div class="fld"><span>Seat</span><div class="seg wrapseg">' + opts.map(function (q) { return '<button type="button" data-pseat="' + esc(q[0]) + '" aria-pressed="' + (pick.seat === q[0]) + '">' + esc(q[1]) + "</button>"; }).join("") + "</div></div>" +

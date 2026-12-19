@@ -55,11 +55,11 @@ The net step is the attacker's step, plus or minus the modifiers below. Each ord
 
 | Attack | Attacker's step | Modifiers |
 |---|---|---|
-| Air-to-air | The shooter's air-to-air | Minus the target's evade (F-22 2; J-20, F-35A and J-35A 1; everything else 0). +1 with the Air superiority main effort |
-| SAM at an aircraft | 3 | Minus the target's evade. +1 with the Air superiority main effort |
-| Strike by an aircraft | The aircraft's strike | -1 against aircraft parked at a dispersed base. +1 with the Strike main effort. -1 if the target's side picked Force protection |
+| Air-to-air | The shooter's air-to-air | Minus the target's evade (F-22 2; J-20, F-35A and J-35A 1; everything else 0). |
+| SAM at an aircraft | 3 | Minus the target's evade |
+| Strike by an aircraft | The aircraft's strike | -1 against aircraft parked at a dispersed base |
 | Cruise missile hits its target | 4 | The same as a strike |
-| SAM intercepts a cruise missile | 3 | Patriot +1 against missiles. -1 against the stealthy JASSM-ER. +1 with the Air superiority main effort |
+| SAM intercepts a cruise missile | 3 | Patriot +1 against missiles. -1 against the stealthy JASSM-ER |
 
 Worked examples:
 
@@ -166,7 +166,7 @@ Both sides' orders resolve together, in this order:
 - 2 from each forward field with an open runway.
 - 1 from each island held. Port Selang adds 2 more.
 - 2 from each supply depot, and 2 with Agile logistics.
-- 2 with the Logistics main effort that day.
+- 4 with the Logistics main effort that day.
 
 9. **Arrivals.** Bought units appear on the base named in the buy list (aircraft parked), buildings appear at their place (refunded if the place was lost this turn), decoys appear on their cell.
 10. **Next turn.** Each side gains 2 research points. A Chinese upgrade bought last turn is ready. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
@@ -215,7 +215,7 @@ A seeded deck of 13 cards (`INJECTS` in `data.js`), drawn at random about every 
 | Runway cratered | A random open forward runway is cratered until repaired |
 | Tanker grounded | One tanker of a random side can't move or refuel this turn |
 | GPS jamming | Strikes and missiles in one middle sector are at -1 this turn |
-| Cyber attack on comms | One side's main effort gives no bonus this turn (the US keeps it: mission command) |
+| Cyber attack on comms | One side's main effort has no effect this turn (the US keeps it: mission command) |
 | Intel windfall | One side sees every enemy unit in a 4 x 4 area this turn |
 | Defector | One side learns an enemy seat's orders from last turn |
 | ROE change: home bases | Strikes on enemy home bases are allowed for the rest of the game |
@@ -273,10 +273,10 @@ Captain Russell, 18 Dec 2026: COA development is its own phase, led by a seventh
 | Feint and land: show force at one island, land on another | Land on the farthest, Port Selang or the nearest island | Intelligence, Air, Logistics |
 
 - **Planned branch** (`TRIG`, `trigFired`, `switchBranch`): triggers are An island lost, 3 or more aircraft lost, and No island held by day 4, checked from the side's measures of effectiveness. When it fires, the JFACC may take the branch once a match (order `branch`): the scheme switches to the backup scheme, so the plan's main effort for each phase follows it; the extra unit and building stay.
-- **Measures of effectiveness** (`moeOf`, `st.moe`): after each day the engine records each side's VP, islands held, aircraft airborne and lost, kills and supply. During play the A5/A9 tracks them and makes a daily main effort call to the JFACC (advice only; the JFACC still picks).
+- **Measures of effectiveness** (`moeOf`, `st.moe`): after each day the engine records each side's VP, islands held, aircraft airborne and lost, kills and supply. During play the A5/A9 tracks them and sets the main effort each day (since 18 Dec 2026; before that it was only a call to the JFACC).
 - Computer staffs follow the scheme in effect (`opts.plan` in `bot.js` gets `planNow`: island order, phase main efforts, build order first). A test player A5/A9 proposes three COAs, the first its style's COA and scheme (`pickCoa`, `pickScheme`), and recommends it; a test player JFACC locks it in with Island hop (or Sweep, then seize) as the backup and An island lost as the trigger, and takes the branch when it fires.
 - The plan locks when the COA is locked in. The enemy never sees your COA.
-- **Debrief** (after action review) at the end of the match shows the result as the game decided it, points over time, each side's scheme of maneuver over the paths its units really took, a day-by-day replay of what each side saw next to the truth, the injects, and the A9 assessment led by the A5/A9: the COA and scheme, what happened, the measures of effectiveness by day, and the plan's main effort, the A5/A9 call and the JFACC's pick for each day. The team adds its own went well and didn't go well notes. Seats see their own side; the White Cell sees both and prints it or saves it as a PDF.
+- **Debrief** (after action review) at the end of the match shows the result as the game decided it, points over time, each side's scheme of maneuver over the paths its units really took, a day-by-day replay of what each side saw next to the truth, the injects, and the A9 assessment led by the A5/A9: the COA and scheme, what happened, the measures of effectiveness by day, and the plan's main effort and the A5/A9's pick for each day. The team adds its own went well and didn't go well notes. Seats see their own side; the White Cell sees both and prints it or saves it as a PDF.
 
 ## Balance runs (week 6)
 
@@ -286,14 +286,14 @@ Captain Russell, 18 Dec 2026: COA development is its own phase, led by a seventh
 
 ## Main effort
 
-Captain Russell, 13 Dec 2026: the JFACC picks one focus area each turn instead of a map sector. It lasts that turn only.
+Captain Russell, 13 Dec 2026: one focus area each turn instead of a map sector. It lasts that turn only. Since 18 Dec 2026 (Captain Russell) the A5/A9 sets it, its one job during execution. Since 19 Dec 2026 (Captain Russell: a bonus to attacks is boring) Air superiority, Strike and Force protection give an ability instead of a dice bonus; no main effort changes the odds of any shot.
 
 | Focus | Effect this turn |
 |---|---|
-| Air superiority | +1 to your air-to-air shots, SAM shots and missile intercepts |
-| Strike | +1 to your strikes, cruise missiles and DF-26 shots |
-| Intelligence | Every one of your sensors (units, bases) sees 1 cell farther |
-| Logistics | +2 supply at the end of the turn |
-| Force protection | Enemy strikes and missiles against your units, bases and buildings are at -1 |
+| Air superiority | Combat air patrol: after the move, each airborne fighter also shoots at up to 2 enemy aircraft whose straight hex path today passed through or ended next to it (within 1 cell), besides its normal shot, at the normal odds. A very low observable aircraft (stealth 2) is caught only if the side sees it. Bombers first, then by `AIR_PRIORITY` |
+| Strike | Every strike or missile hit also wrecks the costliest other enemy building in that cell and craters an enemy runway there |
+| Intelligence | Every one of your sensors (units, bases) sees 2 cells farther |
+| Logistics | +4 supply at the end of the turn |
+| Force protection | Camouflage and dispersal: at the end of the day the enemy forgets where your units were (only what they see live stays), and their satellite photo the next day shows none of your units (`st.camo`) |
 
 A cyber attack on comms cuts China's main effort for the turn; the US keeps it (mission command).

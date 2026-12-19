@@ -52,15 +52,15 @@ var COA_KEYS = coaList("usa").map(function (c) { return c.k; });
 /* The pre-filled schemes of maneuver (names and one-line text from SFEngine.SCHEMES), each with a few options.
    me: the main effort for each phase; build: the buildings to stand up first; dflt: the scheme each COA starts with. */
 var SCH = {
-  hop: {art: "f-logistics.svg", opt: ["First island", [["near", "Nearest first"], ["port", "Port Selang first"], ["far", "Farthest first"]]],
+  hop: {art: "f-logistics.webp", opt: ["First island", [["near", "Nearest first"], ["port", "Port Selang first"], ["far", "Farthest first"]]],
     me: ["air", "logistics", "air"], build: ["amh", "depot"]},
-  sweep: {art: "f-air.svg", opt: ["Clear the sky over", [["port", "Port Selang"], ["near", "The nearest island"], ["far", "The farthest island"]]],
+  sweep: {art: "f-air.webp", opt: ["Clear the sky over", [["port", "Port Selang"], ["near", "The nearest island"], ["far", "The farthest island"]]],
     me: ["air", "air", "logistics"], build: ["sqops", "amh"]},
-  base: {art: "f-strike.svg", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
+  base: {art: "f-strike.webp", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
     me: ["strike", "strike", "air"], build: ["wsa", "sqops"]},
-  turtle: {art: "f-protect.svg", opt: ["Hold", [["home", "Home bases only"], ["near", "Home and the nearest island"]]],
+  turtle: {art: "f-protect.webp", opt: ["Hold", [["home", "Home bases only"], ["near", "Home and the nearest island"]]],
     me: ["protect", "protect", "air"], build: ["ces", "depot"]},
-  feint: {art: "f-isr.svg", opt: ["Land on", [["far", "The farthest island"], ["port", "Port Selang"], ["near", "The nearest island"]]],
+  feint: {art: "f-isr.webp", opt: ["Land on", [["far", "The farthest island"], ["port", "Port Selang"], ["near", "The nearest island"]]],
     me: ["isr", "air", "logistics"], build: ["isr", "amh"]}
 };
 var SCH_KEYS = Object.keys(E.SCHEMES).filter(function (k) { return SCH[k]; });
@@ -389,34 +389,30 @@ function playCard(plan, o) {
       else if (b.fired) out.push(acard({side: sd, act: jf ? "p-branch" : "p-read", art: img("branch.svg"), urgent: jf, title: "Branch point: " + esc(b.trig.name), status: jf ? "Tap to switch to " + bn : "The JFACC may switch to " + bn}));
       else out.push(acard({side: sd, act: "p-read", art: img("branch.svg"), title: "Branch", status: "If " + esc(b.trig.name.toLowerCase()) + ": " + bn}));
     }
-    var day = o.view ? o.view.turn : null, call = day != null ? plan.calls[day] : null, a5 = canEdit("calls." + day, seats, o.phase) && seats.indexOf("A5") >= 0;
-    out.push(acard({side: sd, act: "p-a5", art: img(root.SFUI ? root.SFUI.seatArt("A5") : ""), done: !!call, urgent: a5 && !call && !(o.view && o.view.over),
-      title: "Assessment (A5/A9)", status: call ? "Today's call: " + esc(focusName(call)) : "Measures of effectiveness" + (a5 ? " · make today's call" : "")}));
+    out.push(acard({side: sd, act: "p-a5", art: img(root.SFUI ? root.SFUI.seatArt("A5") : ""), title: "Assessment (A5/A9)", status: "Measures of effectiveness"}));
   }
   return out.join("");
 }
 /* The A5/A9's assessment: the measures of effectiveness each day, and today's main effort call. */
 function assessHtml(plan, o) {
   fix(plan);
-  var v = o.view || {}, m = v.moe || [], day = v.turn, c = pickedCoa(plan), seats = o.seats || [], ok = canEdit("calls." + day, seats, o.phase), call = plan.calls[day];
+  var v = o.view || {}, m = v.moe || [], day = v.turn, c = pickedCoa(plan);
   var h = '<div class="assess"><p class="kick"><span class="dot ' + o.side + '"></span>' + NAME[o.side] + " assessment (A5/A9)</p><h2>Measures of effectiveness</h2>";
-  h += m.length ? '<div class="mxwrap"><table class="matrix moet"><thead><tr><th>Day</th><th>VP</th><th>Islands held</th><th>Aircraft left</th><th>Own units lost</th><th>Enemy destroyed</th><th>Supply</th><th>Call</th></tr></thead><tbody>' +
-    m.map(function (q) { return "<tr><th>" + q.d + "</th><td>" + q.vp + "</td><td>" + q.isl + "</td><td>" + q.air + "</td><td>" + q.lost + "</td><td>" + q.kills + "</td><td>" + q.sup + "</td><td>" + esc(focusName(plan.calls[q.d])) + "</td></tr>"; }).join("") + "</tbody></table></div>"
+  h += m.length ? '<div class="mxwrap"><table class="matrix moet"><thead><tr><th>Day</th><th>VP</th><th>Islands held</th><th>Aircraft left</th><th>Own units lost</th><th>Enemy destroyed</th><th>Supply</th></tr></thead><tbody>' +
+    m.map(function (q) { return "<tr><th>" + q.d + "</th><td>" + q.vp + "</td><td>" + q.isl + "</td><td>" + q.air + "</td><td>" + q.lost + "</td><td>" + q.kills + "</td><td>" + q.sup + "</td></tr>"; }).join("") + "</tbody></table></div>"
     : '<p class="note">The first numbers come in after day 1.</p>';
   if (c && day != null && !v.over) {
     var want = planNow(plan, o.side, v).me[phaseOf(day)];
-    h += '<h3>Today\'s call: main effort for day ' + day + "</h3><p class=\"note\">The plan says <b>" + esc(focusName(want)) + "</b> (" + PHASES[phaseOf(day)][0] + "). Recommend it, or change it if the numbers say so. The JFACC sees your call on the Main effort.</p>" +
-      '<div class="tiles focus">' + E.FOCUS.map(function (f) {
-        return '<button type="button" class="tile' + (call === f.k ? " on" : "") + '" data-act="p-call" data-k="' + f.k + '"' + (ok ? "" : " disabled") + ">" + (root.SFUI && root.SFUI.focusArt ? art(root.SFUI.focusArt(f)) : "") + '<span class="tn">' + esc(f.name) + "</span>" + (call === f.k ? '<b class="tc">✓</b>' : "") + "</button>"; }).join("") + "</div>";
+    h += '<h3>Main effort for day ' + day + "</h3><p class=\"note\">The plan says <b>" + esc(focusName(want)) + "</b> (" + PHASES[phaseOf(day)][0] + "). Follow it, or change it if the numbers say so: the A5/A9 sets it on the <b>Main effort</b> tab.</p>";
   }
   return h + "</div>";
 }
-/* A line for the JFACC's main effort: the A5/A9's call and what the plan says for today. */
+/* A line on the main effort: what the plan says for today. */
 function callNote(plan, o) {
   fix(plan);
   var v = o.view || {}, day = v.turn, c = pickedCoa(plan); if (!c || day == null) return "";
-  var call = plan.calls[day], want = planNow(plan, o.side, v).me[phaseOf(day)];
-  return '<p class="callnote"><b>A5/A9 call:</b> ' + (call ? esc(focusName(call)) : "none yet") + " · <b>The plan:</b> " + esc(focusName(want)) + "</p>";
+  var want = planNow(plan, o.side, v).me[phaseOf(day)];
+  return '<p class="callnote"><b>The plan for day ' + day + ":</b> " + esc(focusName(want)) + "</p>";
 }
 /* ---------- the debrief (after action review) ---------- */
 /* A small record of the game after each day, kept on the White Cell laptop for the replay. */
@@ -489,8 +485,7 @@ function a9Html(g, plan, s) {
   if (m.length > 1) h += '<div class="moecs">' + moeChart(m, "isl", "Islands held") + moeChart(m, "air", "Aircraft left") + moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + "</div>";
   if (m.length) h += '<div class="mxwrap"><table class="matrix a9t calls"><thead><tr><th>Day</th>' + m.map(function (q) { return "<th>" + q.d + "</th>"; }).join("") + "</tr></thead><tbody>" +
     "<tr><th>The plan</th>" + m.map(function (q) { return "<td>" + (x ? esc(focusName(x.me[phaseOf(q.d)])) : "–") + "</td>"; }).join("") + "</tr>" +
-    "<tr><th>A5/A9 call</th>" + m.map(function (q) { return "<td>" + esc(focusName(plan.calls[q.d])) + "</td>"; }).join("") + "</tr>" +
-    "<tr><th>JFACC picked</th>" + m.map(function (q, i) { var k = me[i]; var same = plan.calls[q.d] && k === plan.calls[q.d]; return '<td class="' + (same ? "same" : "") + '">' + esc(focusName(k)) + "</td>"; }).join("") + "</tr></tbody></table></div>";
+    "<tr><th>A5/A9 picked</th>" + m.map(function (q, i) { var k = me[i], same = x && k && k === x.me[phaseOf(q.d)]; return '<td class="' + (same ? "same" : "") + '">' + esc(focusName(k)) + "</td>"; }).join("") + "</tr></tbody></table></div>";
   return h + "</div>";
 }
 /* d: {game (the final state), snaps, plans {usa, china}, side (null = White Cell), turn (replay turn index), edit (seats may type the team notes)} */
@@ -503,7 +498,7 @@ function aarHtml(d) {
     '</p><p class="note">Decided by the game, by the rules: points for islands held each day and at the end, for kills, and for a cratered enemy Main Base runway. ' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder; return esc(i.name) + ": " + (hd ? NAME[hd] : "not held"); }).join(". ") + ".</p></section>";
   h += '<section class="card"><h3>Points over time</h3>' + (snaps.length > 1 ? vpChart(snaps) : '<p class="note">No days played.</p>') + "</section>";
   h += "</div>";
-  h += '<section class="card a9"><h3>A9 assessment: the plan against what happened</h3><p class="note">The A5/A9 leads this part: the COA and scheme, what really happened, the measures of effectiveness and the daily calls.</p>' +
+  h += '<section class="card a9"><h3>A9 assessment: the plan against what happened</h3><p class="note">The A5/A9 leads this part: the COA and scheme, what really happened, the measures of effectiveness and the main effort each day.</p>' +
     sides.map(function (s) { return a9Html(g, d.plans[s], s); }).join("") + "</section>";
   if (snaps.length > 1) {
     var last = snaps[snaps.length - 1];
@@ -670,7 +665,6 @@ function screen(o) {
       put(side, "pick.backup", bk, true); put(side, "pick.trigger", tg, true); put(side, "pick.coa", st.tent.coa, true);
       o.redraw(); refresh(); return true;
     }
-    if (a === "p-call") { var v = o.view ? o.view(side) : null; if (v) put(side, "calls." + v.turn, t.dataset.k, true); refresh(); o.redraw(); return true; }
     if (a === "p-branch" || a === "p-unbranch") {
       var bc = plan.pick.backup;
       if (o.setOrder && bc) o.setOrder(side, "branch", a === "p-branch" ? bc : null);
