@@ -192,8 +192,7 @@ function tpPick() {
     if (isTP(s + ":JFACC")) {
       var idx = p.pick.rec != null ? p.pick.rec : null;
       if (idx == null || !p.coas[idx]) return;
-      var bk = p.coas[idx].sch === "hop" ? "sweep" : "hop";
-      p.pick.backup = bk; p.pick.trigger = "islandLost"; p.pick.coa = idx;
+      p.pick.coa = idx;
     }
   });
 }
@@ -217,9 +216,8 @@ function botDraft() {
       if (B.units[u.id]) D.units[u.id] = B.units[u.id]; else delete D.units[u.id];
     });
     bots.forEach(function (id) { E.seatTeam(id).forEach(function (f) { if (f !== "approve") D[f] = B[f] == null ? (f in EMPTY ? JSON.parse(JSON.stringify(EMPTY[f])) : null) : JSON.parse(JSON.stringify(B[f])); }); H.ready[s + ":" + id] = true; });
-    /* a test player JFACC takes the planned branch when its trigger happens; a test player A5/A9 calls the plan's main effort */
-    var pv = E.view(H.game, s), bc = P.pick.backup;
-    if (isTP(s + ":JFACC") && bc && P.pick.trigger && !pv.branched && SFPlan.trigFired(P.pick.trigger, pv.moe)) D.branch = bc;
+    /* a test player A5/A9 calls the plan's main effort */
+    var pv = E.view(H.game, s);
     var pc = SFPlan.planNow(P, s, pv);
     if (isTP(s + ":A5") && pc && !P.calls[H.game.turn]) P.calls[H.game.turn] = pc.me[SFPlan.phaseOf(H.game.turn)] || null;
     satNow(s);
