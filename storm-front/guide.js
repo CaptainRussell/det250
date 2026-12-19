@@ -41,17 +41,17 @@ var REFS = {
     ideas: ["Combat support readies, sustains and protects the force: no sortie flies without fuel, munitions, maintenance and a runway.",
       "Installations are weapon systems: their defense and recovery decide how long a force can keep fighting.",
       "Sustainment is planned ahead: shortfalls show up days after the decision that caused them."],
-    game: "The A4/A7 builds the buildings that unlock every unit and upgrade (the tech tree), plus base posture and runway repair; each directorate then buys its own units and upgrades. Income comes from bases, islands and depots."},
+    game: "Each staff seat builds the building that unlocks its own units and upgrades (the tech tree): Squadron Operations for the A3, the ISR Operations Center for the A2, the Air Mobility Hangar for the DIRMOBFOR, the Cyber Operations Center for the A6; the A4/A7 builds the Civil Engineer Squadron, depots and support buildings and repairs runways. Income comes from bases, islands and depots."},
   "afdn1-21": {num: "AFDN 1-21", title: "Agile Combat Employment", site: AF, seats: ["DIRMOBFOR", "A4/A7", "JFACC"],
     ideas: ["Agile combat employment moves forces between a network of main and smaller locations to keep the adversary guessing and still generate air power.",
       "Dispersal complicates enemy targeting, at the cost of more logistics to sustain the spread-out force.",
       "Airmen trained in more than one skill let small teams open and run a location."],
-    game: "US ACE strips on the coast or a held island, forward refueling points, dispersed posture, and China's underground hangar as the opposite answer."},
+    game: "Forward refueling points on held islands, expeditionary airstrips, hardened shelters, and China's underground hangar."},
   "afdp3-36": {num: "AFDP 3-36", title: "Air Mobility Operations", site: AF, seats: ["DIRMOBFOR"],
     ideas: ["Air mobility is airlift, air refueling and aeromedical evacuation; it extends the reach of every other mission.",
       "The Director of Mobility Forces coordinates mobility forces for the air component commander.",
       "Tankers are a high-value, limited resource: where they orbit decides how far the force can fight."],
-    game: "Tankers keep aircraft past their fuel range alive (within 2 cells, a few receivers each); airlift lands garrisons and ACE strips."},
+    game: "Tankers keep aircraft past their fuel range alive (within 2 cells, a few receivers each); airlift lands garrisons, then flies back to a base for the next one."},
   "afdp3-12": {num: "AFDP 3-12", title: "Cyberspace Operations", site: AF, seats: ["A6"],
     ideas: ["Cyberspace operations include offensive operations against an adversary, defensive operations to protect friendly networks, and running and securing the network itself.",
       "Effects in cyberspace can be timed to support air operations in a chosen place.",
@@ -80,18 +80,18 @@ var GUIDE = {
     turn: ["Set each multirole fighter's loadout: air-to-air or strike.", "Move fighters to sweep or cover the islands. A CCA that ends the day in a fighter's cell flies as its wingman.", "Pick strike and salvo targets; check the odds the game shows before you commit.", "Keep every aircraft within its fuel range of a base, or near a tanker."],
     watch: ["Enemy SAM rings: an active SAM shows itself, a silent one may be waiting.", "Home bases are off limits until an ROE inject allows strikes there.", "Cities: a strike or missile into one costs 2 points, hit or miss."],
     talk: "A2 for targets, DIRMOBFOR for tankers, A5/A9 for the main effort.",
-    tips: ["Enemy buildings at their forward fields are targets: knocking one out locks what it builds.", "An enemy fighter next to an island stops the enemy holding it.", "Missiles fired over enemy SAMs can be shot down before they arrive."]},
-  "DIRMOBFOR": {job: "Move and sustain the force: tankers, airlift, island garrisons and, for the USA, ACE strips. You start with one airlifter; an Air Mobility Hangar unlocks tankers, more airlift and ACE strips.",
-    turn: ["Place tankers within 2 cells of the aircraft that will end past their fuel range.", "Fly airlift to an island beach and land a garrison (2 supply).", "USA: set up ACE strips on your coast or a held island to extend fuel range."],
+    tips: ["Enemy buildings at their outposts are targets: knocking one out locks what it builds.", "An enemy fighter next to an island stops the enemy holding it.", "Missiles fired over enemy SAMs can be shot down before they arrive."]},
+  "DIRMOBFOR": {job: "Move and sustain the force: tankers, airlift and island garrisons. You start with one airlifter; you build the Air Mobility Hangar, which unlocks tankers and more airlift.",
+    turn: ["Place tankers within 2 cells of the aircraft that will end past their fuel range.", "Fly airlift to an island beach and land a garrison (2 supply). The map shows an Island Takeover marker so the staff knows.", "After a landing the airlifter is empty: fly it back to one of your bases to load the next garrison."],
     watch: ["Airlift can't land in jungle or on high ground.", "Two garrisons on one island means nobody holds it.", "A tanker caught by enemy fighters strands every aircraft counting on it."],
     talk: "A3 every day (who needs fuel), A4/A7 for supply, JFACC for which island first.",
-    tips: ["Your one airlifter can take an island on day 1 while everyone else builds.", "Land the garrison the day your fighters can cover the island.", "Strategic airlift lets one aircraft carry a garrison and an ACE strip together."]},
-  "A4/A7": {job: "Keep the force fighting: you are the builder. Every building, the SAMs, base posture and runway repair are yours.",
-    turn: ["Read income and build: each seat's production building (Squadron Operations, ISR Operations Center, Air Mobility Hangar, Cyber Operations Center, Civil Engineer Squadron, then the Weapons Storage Area), depots and support buildings. A building is ready the next day.", "Pick where each goes: Main Base is safe from strikes until an ROE inject; a forward field puts new units closer to the fight but can be struck.", "Act on the other seats' requests for buildings: add them or dismiss them.", "Set each base ready or dispersed, and repair cratered runways.", "Move SAMs to cover bases and held islands; set them active or silent."],
-    watch: ["Every use of supply needs the JFACC's approval. Once approved it is locked in; a denied item comes off your list.", "Each directorate buys its own units (supply) and upgrades (research points, 2 a day for the side) once its building stands; you buy buildings, SAMs (with a Civil Engineer Squadron) and resupply.", "SAMs on high ground reach 1 cell farther."],
+    tips: ["Your one airlifter can take an island on day 1 while everyone else builds.", "Land the garrison the day your fighters can cover the island.", "Strategic airlift lets an airlifter carry 2 garrisons, so it takes two islands before it flies back."]},
+  "A4/A7": {job: "Keep the force fighting: the Civil Engineer Squadron, depots and support buildings, the SAMs and runway repair are yours. The other seats build their own production buildings.",
+    turn: ["Read income and build: the Civil Engineer Squadron (SAMs and support buildings), depots and support buildings. A building is ready the next day. The Buildings tab shows what already stands.", "Pick where each goes: Main Base is safe from strikes until an ROE inject; a forward field puts new units closer to the fight but can be struck.", "Act on the other seats' requests: add them or dismiss them.", "Repair cratered runways.", "Move SAMs to cover bases and held islands; set them active or silent."],
+    watch: ["Every use of supply needs the JFACC's approval. Once approved it is locked in; a denied item comes off your list.", "Each directorate buys its own units (supply) and upgrades (research points, 2 a day for the side) once its building stands; you buy the support buildings, SAMs (with a Civil Engineer Squadron) and resupply.", "SAMs on high ground reach 1 cell farther."],
     talk: "Every seat sends you requests; the JFACC approves every use of supply.",
     tips: ["Agree the build order with the JFACC before day 1.", "Income first: depots and held islands pay every day after.", "A cratered main runway grounds every parked aircraft there."]},
-  "A6": {job: "Fight in cyberspace and space: the cyber team and the recon satellite. The cyber team does nothing until a Cyber Operations Center stands.",
+  "A6": {job: "Fight in cyberspace and space: the cyber team and the recon satellite. The cyber team does one task a day from day 1; build a Cyber Operations Center and it does both.",
     turn: ["Give the cyber team its task: a Cyber Attack on the cell where you think enemy jets will end the day, or Cyber Protection on the aircraft you can least afford to lose.", "Each day, aim the satellite where A2 needs it: one photo of the cell you click and the ring around it, taken the moment you click, showing the enemy where they are right now."],
     watch: ["A satellite photo still sees ground units in jungle, but it can't tell a decoy from the real thing. Only a unit next to a decoy can.", "A Cyber Attack hits every aircraft that ends the day flying in that cell, yours too, but not ones parked on a base. Keep your own jets out of it or protect them."],
     talk: "A2 for where enemy jets gather, A3 for which aircraft to protect, A5/A9 for the main effort.",
@@ -113,7 +113,7 @@ function refsFor(seat) { return Object.keys(REFS).filter(function (k) { return R
 
 function guideHtml(seat, side) {
   var g = GUIDE[seat], units = seatUnits(seat, side), team = (E.SEATS.filter(function (q) { return q.id === seat; })[0] || {}).team || [];
-  var TEAM = {mainEffort: "Main effort", approve: "Approving every use of supply and research points", posture: "Base posture", repair: "Runway repair", buy: "Buildings, SAMs and resupply (the A4/A7 buy list)", buyA2: "Your drones, early warning jets and upgrades", buyA3: "Your fighters, bombers, upgrades and the surge sortie", buyMob: "Your tankers, airlift and upgrades", buyA6: "Your directorate's upgrades", cyber: "Cyber team task", sat: "Satellite photo", decoys: "Decoys"};
+  var TEAM = {mainEffort: "Main effort", approve: "Approving every use of supply and research points", repair: "Runway repair", meLock: "Locking in the main effort", buy: "Support buildings, SAMs and resupply (the A4/A7 buy list)", buyA2: "Your drones, early warning jets and upgrades", buyA3: "Your fighters, bombers, upgrades and the surge sortie", buyMob: "Your tankers, airlift and upgrades", buyA6: "Your directorate's upgrades", cyber: "Cyber team task", sat: "Satellite photo", decoys: "Decoys"};
   var h = '<article class="sguide"><header>' + (root.SFUI ? root.SFUI.img(root.SFUI.seatArt(seat), "gimg") : "") + '<div><p class="kick">' + esc(NAME[side]) + " seat guide</p><h3>" + esc(seatName(seat)) + "</h3><p>" + esc(seatLong(seat)) + "</p></div></header>";
   h += '<p class="job">' + esc(g.job) + "</p>";
   h += '<div class="gcols"><section><h4>You order</h4><ul>' + (units.length ? units.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") : "<li>No units of your own</li>") + team.map(function (t) { return "<li>" + esc(TEAM[t] || t) + "</li>"; }).join("") + "</ul></section>";
@@ -174,19 +174,9 @@ function mapSvg(side) {
   var svg = root.SFUI ? root.SFUI.terrainSvg().replace('class="terrain"', 'class="terrain pmap"') : "";
   var MW = E.mapW(), MH = E.mapH(), mid = E.hexMid;
   var o = '<svg class="pmap-ov" viewBox="0 0 ' + MW + " " + MH + '" aria-hidden="true">';
-  var sl = "";
-  for (var yy = 0; yy < SC.h; yy++) for (var xx = 0; xx < SC.w; xx++) {
-    var pts = E.hexPts(xx, yy), nb = E.hexNeighbors(xx, yy), me = E.sectorOf(xx, yy);
-    nb.forEach(function (q, i) {
-      if (q[0] < 0 || q[1] < 0 || q[0] >= SC.w || q[1] >= SC.h || E.sectorOf(q[0], q[1]) === me || i > 2) return;
-      var a = pts[i], b = pts[(i + 1) % 6]; sl += "M" + a[0].toFixed(3) + " " + a[1].toFixed(3) + "L" + b[0].toFixed(3) + " " + b[1].toFixed(3);
-    });
-  }
-  o += '<path d="' + sl + '" class="sl"/>';
-  E.sectors().forEach(function (s) { var c = "ABCD".indexOf(s[0]) * 4, r = (+s[1] - 1) * 4; o += '<text x="' + (E.hexLeft(c, r) + .15) + '" y="' + (E.hexTop(c, r) + .55) + '" class="st">' + s + "</text>"; });
-  SC.bases.forEach(function (b) {
+  SC.bases.filter(function (b) { return b.side === side; }).forEach(function (b) {
     var m = mid(b.x, b.y);
-    o += '<rect x="' + (m[0] - .4) + '" y="' + (m[1] - .4) + '" width=".8" height=".8" rx=".12" class="bs ' + b.side + '"/><text x="' + m[0] + '" y="' + (m[1] + .12) + '" class="bt">' + (b.kind === "main" ? "M" : b.name.indexOf("North") >= 0 ? "N" : "S") + "</text>";
+    o += '<rect x="' + (m[0] - .4) + '" y="' + (m[1] - .4) + '" width=".8" height=".8" rx=".12" class="bs ' + b.side + '"/><text x="' + m[0] + '" y="' + (m[1] + .12) + '" class="bt">' + (b.kind === "main" ? "M" : /north$/.test(b.id) ? "1" : "2") + "</text>";
   });
   SC.islands.forEach(function (i) { var c = i.cells[0], m = mid(c[0], c[1]); o += '<text x="' + m[0] + '" y="' + (m[1] - .65) + '" class="it">' + esc(i.name) + "</text>"; });
   ((SC.tiles || {}).city || []).forEach(function (c) { if (!E.islandAt(c[0], c[1])) o += '<text x="' + mid(c[0], c[1])[0] + '" y="' + (mid(c[0], c[1])[1] + .8) + '" class="ct">' + esc(c[2]) + "</text>"; });
@@ -205,11 +195,11 @@ function forceList(side) {
   SC.start[side].forEach(function (r) { var k = r[1] || "space"; (by[k] = by[k] || {}); by[k][r[0]] = (by[k][r[0]] || 0) + 1; });
   return Object.keys(by).map(function (k) {
     var b = SC.bases.filter(function (q) { return q.id === k; })[0];
-    return "<tr><td>" + esc(b ? b.name + " (" + E.sectorOf(b.x, b.y) + ")" : "Space and cyberspace") + "</td><td>" + Object.keys(by[k]).map(function (t) { return (by[k][t] > 1 ? by[k][t] + " x " : "") + esc(U[t].name); }).join(", ") + "</td></tr>";
+    return "<tr><td>" + esc(b ? b.name : "Space and cyberspace") + "</td><td>" + Object.keys(by[k]).map(function (t) { return (by[k][t] > 1 ? by[k][t] + " x " : "") + esc(U[t].name); }).join(", ") + "</td></tr>";
   }).join("");
 }
 var TRAITS = {
-  usa: ["Upgrades work the day you buy them (China's the next day).", "Unique unit: the CCA drone wingman.", "Unique building: ACE strips, set up by airlift on your coast or a held island.", "Trait, mission command: if the JFACC hasn't committed when the clock runs out, your orders still go through."],
+  usa: ["Upgrades work the day you buy them (China's the next day).", "Unique unit: the CCA drone wingman.", "Trait, mission command: if the JFACC hasn't committed when the clock runs out, your orders still go through."],
   china: ["Units cost 1 less supply.", "Unique unit: the DF-26 missile battery (8 cells, every 2 days).", "Unique building: the underground hangar (aircraft inside can't be struck).", "Trait, integrated air defense: SAMs on your bases reach 1 cell farther."]
 };
 function nearest(side, id) {
@@ -227,9 +217,9 @@ function packetHtml(side) {
     '<p>Read this before the match. It is printed from the same scenario file the game uses, so the map, bases and forces match what you will see on your screen.</p>' +
     '<ol class="toc"><li>Situation: the operational environment and strategic context</li><li>Intelligence report</li><li>Your force laydown</li><li>Objectives and how the game is scored</li><li>Seat guides, one page per seat</li><li>Reference: doctrine excerpts</li></ol>' + mapSvg(side) + "</section>";
   h += '<section class="ppage"><h3>1. Situation</h3><h4>Strategic context</h4>' + CONTEXT.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
-    "<h4>Operational environment</h4><p>The map is 16 cells by 12, in twelve 4 x 4 sectors (A to D west to east, 1 to 3 north to south). China holds the west coast and the USA the east coast. Each side has a Main Base and two forward fields.</p>" + '<h4>Islands from your bases</h4><table class="gtable"><thead><tr><th>Island</th><th>Your nearest field</th><th>Their nearest field</th></tr></thead><tbody>' + SC.islands.map(function (i) {
-      var a = nearest(side, i.id), b = nearest(them, i.id);
-      return "<tr><td>" + esc(i.name) + "</td><td>" + esc(a.b.name) + ", " + a.d + " cells</td><td>" + esc(b.b.name) + ", " + b.d + " cells</td></tr>"; }).join("") + "</tbody></table>" + groundHtml() + "</section>";
+    "<h4>Operational environment</h4><p>The map is 16 by 12 hex cells. China holds the west coast and the USA the east coast. Each side has a Main Base and two outposts; your staff picks where they stand on your coast during planning, and the map shows the default spots. Enemy bases stay hidden until you find them.</p>" + '<h4>Islands from your bases</h4><table class="gtable"><thead><tr><th>Island</th><th>Your nearest base (default spots)</th></tr></thead><tbody>' + SC.islands.map(function (i) {
+      var a = nearest(side, i.id);
+      return "<tr><td>" + esc(i.name) + "</td><td>" + esc(a.b.name) + ", " + a.d + " cells</td></tr>"; }).join("") + "</tbody></table>" + groundHtml() + "</section>";
   h += '<section class="ppage"><h3>2. Intelligence report</h3><p class="note">Prepared for the ' + NAME[side] + " staff. Assessed from before the crisis: expect it to be out of date once the match starts.</p>" +
     "<h4>Enemy forces (" + NAME[them] + ")</h4><table class=\"gtable\"><tbody>" + forceList(them) + "</tbody></table>" +
     "<h4>Enemy strengths</h4><ul>" + TRAITS[them].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
@@ -237,7 +227,7 @@ function packetHtml(side) {
     "<h4>Questions for your A2</h4><ul><li>Which island will they go for first, and how fast can they get a garrison there?</li><li>Where will their SAMs and early warning jet be?</li><li>What is their most dangerous course of action against our nearest island?</li></ul></section>";
   h += '<section class="ppage"><h3>3. Your force laydown (' + NAME[side] + ")</h3><table class=\"gtable\"><tbody>" + forceList(side) + "</tbody></table>" +
     "<h4>What makes your side different</h4><ul>" + TRAITS[side].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
-    "<p>Your force starts small; the tech tree unlocks the rest. The A4/A7 builds Squadron Operations (fighters), an ISR Operations Center (drones, early warning), an Air Mobility Hangar (tankers, airlift" + (side === "usa" ? ", ACE strips" : "") + "), a Cyber Operations Center (the cyber team's tasks) and a Civil Engineer Squadron (SAMs, support buildings), then a Weapons Storage Area after Squadron Operations (bombers and salvos). Each building is ready the next day; each seat then buys its own units, which arrive at that building's base. You start with " + SC.startSupply[side] + " supply. Income each day: " + SC.income.main + " from the Main Base, " + SC.income.forward + " from each forward field with an open runway, and " + SC.income.island + " for each island held (Port Selang +2 more). Each side also gains " + (SC.research || 0) + " research points a day, which the directorates spend on upgrades (1 or 2 each).</p></section>";
+    "<p>Your force starts small; the tech tree unlocks the rest. Each seat builds its own: the A3 Squadron Operations (fighters), the A2 an ISR Operations Center (drones, early warning), the DIRMOBFOR an Air Mobility Hangar (tankers, airlift), the A6 a Cyber Operations Center (both cyber tasks a day) and the A4/A7 a Civil Engineer Squadron (SAMs, support buildings), then a Weapons Storage Area after Squadron Operations (bombers and salvos). Each building is ready the next day; each seat then buys its own units, which arrive at that building's base. You start with " + SC.startSupply[side] + " supply. Income each day: " + SC.income.main + " from the Main Base, " + SC.income.forward + " from each forward field with an open runway, and " + SC.income.island + " for each island held (Port Selang +2 more). Each side also gains " + (SC.research || 0) + " research points a day, which the directorates spend on upgrades (1 or 2 each).</p></section>";
   h += '<section class="ppage"><h3>4. Objectives and scoring</h3><p>The game decides the winner by points after ' + SC.turns + " days. Nothing anyone writes or says changes the score.</p><ul>" +
     "<li>+1 point each day for each island you hold (your garrison on it, none of theirs, and no enemy fighter next to it).</li><li>+5 points for each island you hold at the end.</li><li>Points for kills: half the unit's cost.</li><li>+2 points each day the enemy Main Base runway is cratered.</li>" +
     "<li>-5 points for a strike or missile in a marked civilian shipping lane; -2 points for one aimed into a city.</li></ul>" +

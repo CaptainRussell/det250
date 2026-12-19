@@ -250,7 +250,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 {
   const g = E.newGame({ seed: 7 });
   ok(E.SEATS.map(s => s.id).join() === "JFACC,A2,A3,DIRMOBFOR,A4/A7,A6,A5", "seven seats, same titles on both sides");
-  ok(g.units.filter(u => u.side === "usa" && E.seatOrders("A5", u)).length === 0 && E.seatTeam("A5").join() === "mainEffort", "the A5/A9 orders no units and sets the main effort");
+  ok(g.units.filter(u => u.side === "usa" && E.seatOrders("A5", u)).length === 0 && E.seatTeam("A5").join() === "mainEffort,meLock", "the A5/A9 orders no units, sets the main effort and locks it in");
   const own = (seat) => g.units.filter(u => u.side === "usa" && E.seatOrders(seat, u)).map(u => u.type);
   ok(own("JFACC").length === 0, "the JFACC orders no units itself");
   ok(own("A3").includes("f22") && own("A3").includes("b2") && !own("A3").includes("rq4"), "A3 orders fighters and bombers, not drones");
@@ -258,7 +258,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(own("DIRMOBFOR").includes("kc46") && own("DIRMOBFOR").includes("c17"), "DIRMOBFOR orders tankers and airlift");
   ok(own("A4/A7").includes("patriot"), "A4/A7 orders the SAMs");
   ok(own("A6").length === 0 && E.seatTeam("A6").includes("sat") && E.seatTeam("A6").includes("cyber"), "A6 gives satellite and cyber team orders");
-  ok(E.seatTeam("JFACC").join() === "approve" && E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").includes("decoys") && !E.seatTeam("A6").includes("decoys"), "team orders split by seat");
+  ok(E.seatTeam("JFACC").join() === "approve" && !E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").includes("decoys") && !E.seatTeam("A6").includes("decoys"), "team orders split by seat");
   // every unit with a move belongs to exactly one seat
   ok(g.units.filter(u => E.UNITS[u.type].move && E.UNITS[u.type].kind !== "space" && E.UNITS[u.type].kind !== "cyber" && u.type !== "garrison")
     .every(u => E.SEATS.filter(s => E.seatOrders(s.id, u)).length === 1), "each movable unit has one seat");
@@ -278,7 +278,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   const usaHeard = E.eventsFor(r.state, r.events, "usa"), cnHeard = E.eventsFor(r.state, r.events, "china");
   ok(!usaHeard.some(e => e.side === "china" && e.k === "move"), "USA doesn't hear a Chinese move it can't see");
   ok(cnHeard.some(e => e.side === "china"), "China hears its own events");
-  ok(usaHeard.every(e => r.events.includes(e)), "eventsFor only filters");
+  ok(usaHeard.every(e => r.events.some(x => x.k === e.k && x.turn === e.turn && String(x.at) === String(e.at))), "eventsFor only filters (and hides enemy unit numbers)");
 }
 
 
@@ -291,11 +291,11 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(Object.values(E.UPGRADES).every(u => u.cost === 1 || u.cost === 2), "every upgrade costs 1 or 2 research points");
   {
     const q = pin(E.newGame({ seed: 30 }));
-    ok(q.research.usa === 2 && q.research.china === 2, "each side starts with 2 research points");
+    ok(q.research.usa === 5 && q.research.china === 5, "each side starts with 5 research points (19 Dec 2026)");
     const rr = E.resolve(q, { usa: { buyA3: [{ id: "a", item: "upg:lraam" }] }, china: { buyA3: [{ id: "c", item: "upg:lraam" }] } }), ra = rr.state;
-    ok(ra.research.usa === 2 && ra.research.china === 2 && ra.supply.usa === q.supply.usa + E.incomeFor(q, "usa").total, "an upgrade costs research points, not supply; +2 a day");
+    ok(ra.research.usa === 5 && ra.research.china === 5 && ra.supply.usa === q.supply.usa + E.incomeFor(q, "usa").total, "an upgrade costs research points, not supply; +2 a day");
     ok(rr.events.some(e => e.k === "upgrade" && e.side === "usa" && /ready today/.test(e.text)) && rr.events.some(e => e.k === "upgrade" && e.side === "china" && !/today/.test(e.text)) && ra.upgrades.china.done.lraam, "the USA's upgrade works the day it is bought, China's from the next day");
-    ok(/research points/.test(E.validate(q, "usa", { buyA3: [{ id: "a", item: "upg:lraam" }, { id: "b", item: "upg:pods" }] }).errors.join(" ")), "can't spend research points you don't have");
+    ok(/research points/.test(E.validate(q, "usa", { buyA3: [{ id: "a", item: "upg:lraam" }, { id: "b", item: "upg:pods" }, { id: "c", item: "upg:mags" }], buyA2: [{ id: "d", item: "upg:sensor" }] }).errors.join(" ")), "can't spend research points you don't have");
     ok(E.spendsOf(q, "usa", { buyA3: [{ id: "a", item: "upg:lraam" }] }).some(x => x.res && x.cost === 2), "the JFACC approves upgrades too");
   }
   ok(E.catalog(E.newGame({ seed: 1 }), "usa").some(c => c.item === "unit:cca") && !E.catalog(E.newGame({ seed: 1 }), "usa").some(c => c.item === "unit:df26"), "only the USA buys CCAs");
@@ -341,7 +341,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(E.validate(g, "china", { buyA3: [{ id: "x2", item: "upg:lraam" }], approve: { x2: true } }).orders.buy.length === 1, "the A3 buys its own upgrade");
   ok(E.validate(g, "china", { buy: [{ id: "x3", item: "unit:j20", at: "cn-main" }], approve: { x3: true } }).errors.some(e => /bought by the A3/.test(e)), "the A4/A7 can't buy the A3's fighters");
   ok(E.validate(g, "china", { buyA2: [{ id: "a", item: "upg:sigint" }], buyA6: [{ id: "b", item: "upg:hardnet" }] }).orders.buy.length === 2, "two seats' upgrades in one turn");
-  ok(E.itemSeat("item:surge") === "A3" && E.itemSeat("item:resupply") === "A4/A7" && E.itemSeat("bld:radar") === "A4/A7", "surge is the A3's, resupply and buildings the A4/A7's");
+  ok(E.itemSeat("item:surge") === "A3" && E.itemSeat("item:resupply") === "A4/A7" && E.itemSeat("bld:depot") === "A4/A7" && E.itemSeat("bld:sqops") === "A3" && E.itemSeat("bld:isr") === "A2" && E.itemSeat("bld:cyops") === "A6" && E.itemSeat("bld:amh") === "DIRMOBFOR" && E.itemSeat("bld:radar") === "A2", "surge is the A3's, resupply and support buildings the A4/A7's, production buildings their own seat's (19 Dec 2026)");
   let g2 = pin(r.state); g2 = blankTurn(g2); g2.lastInject = 99;
   ok(E.has(g2, "china", "agile") && g2.turn === 3, "the upgrade stays done");
   ok(E.incomeFor(g2, "china").total === 12, "agile logistics adds 2 income");
@@ -385,15 +385,14 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(r.events.some(e => e.k === "launch" && /DF-26/.test(e.text)), "the DF-26 fires");
   ok(E.validate(pin(r.state), "china", { units: { [df.id]: { fire: { x: 7, y: 2 } } } }).errors.some(e => /reloading/.test(e)), "then reloads for 2 turns");
 
-  // ACE strip: US airlift on its own coast, a field for refuel
+  // no ACE strips (19 Dec 2026); an airlifter that lands its garrison goes back to a base for the next one
+  ok(!("ace" in E.BUILDINGS), "no ACE strips");
   g = pin(E.newGame({ seed: 35 })); g.supply.usa = 10;
-  const c17 = byLabel(g, "usa", "C-17 1");
-  v = E.validate(g, "usa", { units: { [c17.id]: { to: [15, 10], ace: true } } });
-  ok(v.errors.length === 0, "ACE strip on the US coast: " + v.errors.join(" "));
-  r = E.resolve(g, { usa: { units: { [c17.id]: { to: [15, 10], ace: true } } } });
-  ok(E.fieldAt(r.state, "usa", 15, 10) === "cell:15,10", "the strip is a field");
-  const y20 = byLabel(g, "china", "Y-20 1");
-  ok(E.validate(g, "china", { units: { [y20.id]: { ace: true } } }).errors.length === 1, "China has no ACE strips");
+  { const c = byLabel(g, "usa", "C-17 1"); c.lifted = 1;
+    const tav = E.SCENARIO.islands.find(i => i.id === "south").cells.find(q => E.landingOk(q[0], q[1]));
+    ok(/Fly back to one of your bases/.test(rawValidate(g, "usa", { units: { [c.id]: { to: tav, drop: true } }, approve: { ["drop:" + c.id]: true } }).errors.join(" ")), "an empty airlifter can't land another garrison");
+    c.x = 14; c.y = 6; c.parked = true;
+    ok(!byLabel(E.resolve(g, {}).state, "usa", "C-17 1").lifted, "back on a base, it loads the next garrison"); }
 
   // underground hangar: aircraft there can't be struck, move 1 less
   g = pin(E.newGame({ seed: 36 }));
@@ -421,7 +420,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   place(g, "china", "WZ-7 1", 13, 10);
   g = pin(E.resolve(g, {}).state);
   cv = E.view(g, "china").enemies.find(e => e.id === dcy.id);
-  ok(cv && cv.type === "decoy", "next to it, China sees it is a decoy");
+  ok(cv && cv.type === "f22" && cv.label === "F-22", "decoys last: even next to it China still sees an F-22, with no number (19 Dec 2026)");
 
   // injects: about one every other turn, the same for the same seed, the ROE card opens home bases
   let draws = 0, roe = 0;
@@ -475,17 +474,18 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
     ok(head("china") && head("usa") && head("china").seen.length === 2, "both sides see the cyber attack and every aircraft in the cell"); }
   g = pin(E.newGame({ seed: 61 })); place(g, "usa", "F-22 1", 11, 6);
   r = E.resolve(g, { usa: { cyber: { attack: [11, 6] } } });
-  ok(E.eventsFor(r.state, r.events, "china").some((e) => e.k === "cyber" && /F-22 1 loses/.test(e.text)), "the other side also sees an aircraft crash to its own side's cyber attack");
+  ok(E.eventsFor(r.state, r.events, "china").some((e) => e.k === "cyber" && /USA F-22 loses/.test(e.text) && !/F-22 1/.test(e.text)), "the other side also sees an aircraft crash to its own side's cyber attack");
   g = pin(E.newGame({ seed: 61 }));
   r = E.resolve(g, { usa: { cyber: { attack: [1, 5] } } });
   ok(byLabel(r.state, "china", "J-20 1").alive, "aircraft parked on the ramp aren't flying, so they don't crash");
   g = pin(E.newGame({ seed: 61 }));
   const f = byLabel(g, "usa", "F-22 1");
+  g.buildings = g.buildings.filter(b => !(b.side === "usa" && b.kind === "cyops"));
   let v = E.validate(g, "usa", { cyber: { attack: [8, 3], protect: f.id } });
   ok(v.orders.cyber.attack && !v.orders.cyber.protect && /one task/.test(v.errors.join(" ")), "one cyber task a day");
-  g.upgrades.usa.done.cybertool = true;
+  g.buildings.push({ id: "b950", side: "usa", kind: "cyops", place: "usa-main", x: 14, y: 6, alive: true });
   v = E.validate(g, "usa", { cyber: { attack: [8, 3], protect: f.id } });
-  ok(v.orders.cyber.attack && v.orders.cyber.protect && !v.errors.length, "the Second cyber team does both");
+  ok(v.orders.cyber.attack && v.orders.cyber.protect && !v.errors.length, "a Cyber Operations Center does both");
   ok(E.validate(g, "usa", { cyber: { protect: byLabel(g, "usa", "Patriot 1").id } }).errors.length === 1, "protection goes on an aircraft");
   // protection: shot at until it would die, it stays at 1 hit point; Hardened networks cover its cell
   {
@@ -506,9 +506,6 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   const p1 = byLabel(g, "usa", "C-17 1"), p2 = byLabel(g, "usa", "KC-46 1");
   // no escort order any more; the ACE strip and every upgrade need the JFACC
   ok(!rawValidate(g, "usa", { units: { [p1.id]: { escort: p2.id } } }).orders.units[p1.id].escort, "no escort order");
-  const c17 = byLabel(E.newGame({ seed: 63 }), "usa", "C-17 1"), g3 = pin(E.newGame({ seed: 63 }));
-  v = rawValidate(g3, "usa", { units: { [c17.id]: { to: [15, 10], ace: true } }, approve: {} });
-  ok(!v.orders.units[c17.id].ace && /approval/.test(v.errors.join(" ")), "an ACE strip needs the JFACC's approval");
   // decoys: a satellite photo shows them as the unit they imitate; only a unit next to one exposes it
   g = pin(E.newGame({ seed: 64 }));
   r = E.resolve(g, { china: { decoys: [{ at: [0, 9], looks: "j20" }] } });
@@ -597,17 +594,22 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 {
   const P = require("../storm-front/plan.js");
   const p = P.blank();
+  p.step = 3;
   ok(P.applyPatch(p, ["A2"], "lobby", "intel.likely", "x"), "A2 writes the intel estimate");
   ok(!P.applyPatch(p, ["A3"], "lobby", "intel.likely", "y"), "A3 can't write the intel estimate");
   ok(P.applyPatch(p, ["JFACC"], "plan", "intel.dangerous", "m"), "JFACC writes any plan field");
+  p.step = 2;
   ok(P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "seize"), "usa") && p.coas[0].k === "seize", "the A5/A9 builds a COA");
   ok(!P.applyPatch(p, ["A3"], "plan", "coas.1", P.newCoa("usa", "air"), "usa"), "only the A5/A9 (or the JFACC) builds COAs");
   ok(!P.applyPatch(p, ["A3"], "plan", "pick.coa", 0), "only the JFACC picks the COA");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 2) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", "seize"), "the COA must be one the A5/A9 built");
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0), "the JFACC can't pick before the Decision step");
+  p.step = 4;
   ok(!P.applyPatch(p, ["JFACC"], "orders", "pick.coa", 0), "the plan locks once play starts");
   ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.activeCoa(p) === "seize", "the JFACC picks a COA");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "opord.mission", "m"), "the OPORD is gone");
-  ok(P.applyPatch(p, ["JFACC"], "plan", "intel.likely", "x".repeat(900)) && p.intel.likely.length === 240, "text is cut to its limit");
+  const p9 = P.blank(); p9.step = 3;
+  ok(P.applyPatch(p9, ["JFACC"], "plan", "intel.likely", "x".repeat(900)) && p9.intel.likely.length === 240, "text is cut to its limit");
   const old = {intel: {likely: "a", dangerous: "b"}, coas: [], pick: {coa: 0, why: ""}, opord: {}, dps: []};
   P.fix(old);
   ok(old.pick.coa === null && !old.opord && old.intel.likely === "a" && old.aar, "an old plan becomes the new shape");
@@ -645,8 +647,9 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(v.coa === "seize" && E.view(g, "china").coa === "strike" && E.view(g, "china").enemies.every(e => !e.coa), "each side sees only its own COA");
   const r = E.resolve(g, {usa: {units: {}}, china: {units: {}}}).state;
   ok(r.coa.china === "strike", "the COA holds turn to turn");
-  const P = require("../storm-front/plan.js"), p = P.blank();
+  const P = require("../storm-front/plan.js"), p = P.blank(); p.step = 2;
   P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "air"), "usa"); P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "strike"), "usa");
+  p.step = 4;
   ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "air", "the plan's COA locks once picked");
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.1", null) && p.coas[1], "the COAs lock with the pick");
 }
@@ -677,18 +680,18 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(P.trigFired("islandLost", [{d: 1, isl: 1}, {d: 2, isl: 0}]) && !P.trigFired("islandLost", [{d: 1, isl: 0}, {d: 2, isl: 1}]), "trigger: an island lost");
   ok(P.trigFired("noIsl4", [{d: 4, isl: 0}]) && !P.trigFired("noIsl4", [{d: 3, isl: 0}]) && P.trigFired("air3", [{d: 2, airLost: 3}]), "triggers: no island after day 4, 3 aircraft lost");
   // a COA: one of the six plus a scheme and its option
-  const p = P.blank();
+  const p = P.blank(); p.step = 2;
   const t = P.newCoa("china", "strike");
   ok(t.k === "strike" && t.sch === "base" && t.opt === "gar", "a new COA starts with its usual scheme and the first option");
   ok(Object.keys(P.SCH).length === 5 && Object.values(P.SCH).every(s => s.opt[1].length >= 2), "five schemes of maneuver, each with a few options");
   let allOk = true;
   E.SIDES.forEach(sd => E.COAS[sd].forEach(c => Object.keys(P.SCH).forEach(k => P.SCH[k].opt[1].forEach(o => {
     const x = P.expand(sd, {k: c.k, sch: k, opt: o[0]});
-    if (x.isl.length !== 3 || new Set(x.isl).size !== 3 || x.me.length !== 3 || !x.arrows.length || x.build.includes(c.bld)) allOk = false;
+    if (x.isl.length !== 3 || new Set(x.isl).size !== 3 || x.me.length !== 0 || !x.arrows.length || x.build.includes(c.bld)) allOk = false;
   }))));
-  ok(allOk, "every COA, scheme and option gives an island order, a main effort by phase, a build order and arrows");
+  ok(allOk, "every COA, scheme and option gives an island order, a build order and arrows, and no main effort (19 Dec 2026)");
   ok(P.expand("usa", {k: "seize", sch: "hop", opt: "port"}).isl[0] === "center" && P.expand("usa", {k: "seize", sch: "hop", opt: "near"}).isl[0] === "south", "the option picks the first island");
-  ok(P.expand("china", {k: "air", sch: "turtle", opt: "home"}).me[0] === "protect", "a turtle defense protects first");
+  ok(P.expand("usa", {k: "air", sch: "sweep", opt: "port"}).arrows.every(a => a[0] === 14 && a[1] === 6), "every arrow starts at the Main Base");
   const bad = P.cleanCoa("usa", {k: "seize", sch: "nope", opt: "zzz", risk: "x".repeat(400)});
   ok(bad.sch === "hop" && bad.opt === "near" && bad.risk.length === 200 && P.cleanCoa("usa", {k: "bogus", sch: "hop"}) === undefined, "a COA is cleaned: a real COA, a real scheme and option, a short risk");
   ok(P.applyPatch(p, ["A5"], "plan", "coas.0", t, "china") && P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("china", "air"), "china"), "the A5/A9 proposes two COAs");
@@ -702,16 +705,16 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const bg = E.newGame({seed: 3}); E.setCoa(bg, "usa", "air", "feint");
   const plan = P.expand("usa", {k: "air", sch: "feint", opt: "far"});
   const bo = globalThis.SFBot.orders(bg, "usa", {seed: 1, style: "balanced", plan});
-  ok(bo.mainEffort === "isr", "the computer staff follows the scheme's main effort");
+  ok(E.FOCUS.some(f => f.k === bo.mainEffort), "the computer staff picks a main effort itself");
   // the decision: recommend, backup scheme, trigger, lock
   ok(P.applyPatch(p, ["A5"], "plan", "pick.rec", 1) && !P.applyPatch(p, ["A3"], "plan", "pick.rec", 0), "the A5/A9 recommends a COA");
+  p.step = 4;
   ok(P.applyPatch(p, ["JFACC"], "plan", "pick.backup", "hop") && !P.applyPatch(p, ["JFACC"], "plan", "pick.backup", 0) && P.applyPatch(p, ["JFACC"], "plan", "pick.trigger", "islandLost") && !P.applyPatch(p, ["JFACC"], "plan", "pick.trigger", "x"), "the JFACC sets a backup scheme and a trigger");
   ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "air" && P.activeScheme(p) === "sweep" && !P.applyPatch(p, ["JFACC"], "plan", "pick.backup", "turtle"), "lock in: the branch locks with it");
-  ok(P.planNow(p, "china", {scheme: "hop"}).me[1] === "logistics" && P.planNow(p, "china", {scheme: "sweep"}).me[1] === "air", "after the branch the plan's main effort follows the backup scheme");
   // daily calls during play
   ok(P.applyPatch(p, ["A5"], "orders", "calls.3", "strike") && !P.applyPatch(p, ["A5"], "plan", "calls.3", "air") && !P.applyPatch(p, ["A2"], "orders", "calls.3", "air") && !P.applyPatch(p, ["A5"], "orders", "calls.3", "x"), "the A5/A9 makes the daily call during play");
   // the screens draw
-  ok(["mission", "coas", "decide"].every(tab => P.planHtml(p, "china", {seats: ["A5"], phase: "plan", tab}).length > 500), "every planning step draws");
+  ok(["mission", "bases", "coas", "enemy", "decide"].every(tab => P.planHtml(p, "china", {seats: ["A5"], phase: "plan", tab}).length > 500), "every planning step draws");
   ok(!/War-game|war-game/.test(P.planHtml(p, "china", {seats: ["A5"], phase: "plan", tab: "coas"}) + P.planHtml(p, "china", {seats: ["A5"], phase: "plan", tab: "decide"})), "no war-game on the planning screens");
   let fg = E.newGame({seed: 5}); E.setCoa(fg, "china", "air", "sweep"); E.setCoa(fg, "usa", "seize", "hop");
   const snaps = [P.snap(fg)];
@@ -724,7 +727,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 {
   const pin = (g) => { g.lastInject = 99; return g; };
   const T = E.tileAt;
-  ok(T(6, 2) === "jungle" && T(5, 2) === "beach" && T(2, 6) === "city" && T(1, 3) === "hills" && T(1, 5) === "base", "tile types read from the scenario");
+  ok(T(6, 2) === "jungle" && T(5, 2) === "beach" && T(2, 6) === "city" && T(1, 3) === "hills" && T(1, 5) === "coast", "tile types read from the scenario (a base is where the staff puts it, on coast)");
   ok(T(2, 3) === "shallow" && T(7, 7) === "shallow" && T(7, 8) === "sea" && T(6, 10) === "sea" && T(0, 0) === "coast", "shallows are the sea cells next to land");
   const SC = E.SCENARIO, mir = SC.bases.filter(b => b.side === "usa").every(b => SC.bases.some(c => c.side === "china" && c.x === 15 - b.x && c.y === b.y));
   ok(!mir, "the bases are not a mirror image");
@@ -784,12 +787,12 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(cat.find(c => c.item === "upg:lraam").locked && !cat.find(c => c.item === "bld:depot").locked, "upgrades wait for their seat's building; the depot is open");
   let v = E.validate(g, "usa", { buyA3: [{ id: "f", item: "unit:f35", at: "usa-main" }] });
   ok(/needs a Squadron Operations/.test(v.errors[0] || ""), "can't buy a fighter without Squadron Operations");
-  v = E.validate(g, "usa", { buy: [{ id: "w", item: "bld:wsa", at: "usa-main" }] });
+  v = E.validate(g, "usa", { buyA3: [{ id: "w", item: "bld:wsa", at: "usa-main" }] });
   ok(/needs a Squadron Operations/.test(v.errors[0] || ""), "can't build a Weapons Storage Area first");
   const cmt = g.units.find(u => u.side === "usa" && u.type === "cmt");
-  ok(cmt && /Cyber Operations Center/.test(E.validate(g, "usa", { cyber: { attack: [7, 6] } }).errors[0] || ""), "the cyber team waits for a Cyber Operations Center");
+  ok(cmt && !E.validate(g, "usa", { cyber: { attack: [7, 6] } }).errors.length, "the cyber team does one task a day from day 1 (19 Dec 2026)");
   // build Squadron Operations at North Field: ready the next day, fighters then arrive there and only there
-  let r = E.resolve(g, { usa: { buy: [{ id: "s", item: "bld:sqops", at: "usa-north" }] } });
+  let r = E.resolve(g, { usa: { buyA3: [{ id: "s", item: "bld:sqops", at: "usa-north" }] } });
   ok(r.state.buildings.some(b => b.kind === "sqops" && b.place === "usa-north"), "Squadron Operations stands the next day");
   g = pin(r.state);
   ok(!E.catalog(g, "usa").find(c => c.item === "unit:f35").locked, "fighters unlock once it stands");
@@ -814,5 +817,57 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(h.buildings.filter(b => b.side === "usa").length >= 2 && h.buildings.filter(b => b.side === "china").length >= 2, "computer staffs build production buildings");
   ok(h.units.filter(u => u.side === "usa").length > 10 || h.units.filter(u => u.side === "china").length > 10, "computer staffs buy units from them");
 }
+// Base locations (Captain Russell, 19 Dec 2026): each staff picks its Main Base and two outposts on its own land
+{
+  const g = E.newGame({ seed: 80 });
+  ok(E.basesOk("usa", E.defaultBases("usa")) === null && E.basesOk("china", E.defaultBases("china")) === null, "the scenario's spots are legal");
+  ok(/own home land/.test(E.baseSpotOk("usa", 8, 6) || "") && /city/.test(E.baseSpotOk("usa", 14, 7) || "") && /2 cells/.test(E.basesOk("usa", { main: [15, 5], o1: [15, 6], o2: [15, 1] }) || ""), "a base goes on your own land, not a city, 2 apart");
+  const f22 = g.units.find(u => u.side === "usa" && u.type === "f22");
+  ok(E.setBases(g, "usa", { main: [15, 4], o1: [14, 0], o2: [15, 11] }) && g.bases["usa-main"].x === 15 && g.bases["usa-main"].y === 4 && f22.x === 15 && f22.y === 4, "setBases moves the base and what stands on it");
+  ok(g.bases["usa-north"].name === "USA Outpost 1" && g.bases["usa-south"].name === "USA Outpost 2", "the forward fields are Outpost 1 and Outpost 2");
+  ok(!E.view(g, "china").bases.some(b => b.side === "usa" && b.kind === "main"), "an enemy base is hidden until seen");
+  ok(E.view(g, "usa").bases.filter(b => b.side === "usa").length === 3, "your own bases always show");
+}
+
+// Planning steps (Captain Russell, 19 Dec 2026): Mission analysis, Bases, Build COAs, Enemy COAs, Decision, in order, each locked once done
+{
+  const P = require("../storm-front/plan.js"), p = P.blank();
+  ok(p.step === 0 && P.STEPS.map(s => s.k).join() === "mission,bases,coas,enemy,decide", "five planning steps, starting at Mission analysis");
+  ok(!P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "air"), "usa") && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 4], "usa"), "nothing past the current step can change");
+  ok(!P.applyPatch(p, ["A3"], "plan", "step", 1) && !P.applyPatch(p, ["A5"], "plan", "step", 2) && P.applyPatch(p, ["A5"], "plan", "step", 1) && p.step === 1, "the A5/A9 finishes mission analysis; steps can't be skipped");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 2, "usa"), "the bases step needs all three spots");
+  ok(!P.applyPatch(p, ["A5"], "plan", "bases.main", [2, 4], "usa"), "a base must be on your own home land");
+  ok(P.applyPatch(p, ["A4/A7"], "plan", "bases.main", [15, 4], "usa") && !P.applyPatch(p, ["A5"], "plan", "bases.o1", [15, 5], "usa"), "bases sit at least 2 cells apart");
+  ok(P.applyPatch(p, ["A5"], "plan", "bases.o1", [14, 0], "usa") && P.applyPatch(p, ["A5"], "plan", "bases.o2", [15, 11], "usa"), "the A5/A9 or A4/A7 places the outposts");
+  ok(P.applyPatch(p, ["A5"], "plan", "step", 2, "usa") && p.step === 2 && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 7], "usa"), "lock in locations: the bases can't change after");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 3, "usa"), "Build COAs needs at least one COA");
+  P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "air"), "usa");
+  ok(!P.applyPatch(p, ["A2"], "plan", "intel.likely", "x") && P.applyPatch(p, ["A5"], "plan", "step", 3, "usa"), "the enemy picture waits for the COAs");
+  ok(!P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "seize"), "usa") && P.applyPatch(p, ["A2"], "plan", "intel.likely", "x"), "the COAs lock; the A2 writes the enemy COAs");
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.applyPatch(p, ["A2"], "plan", "step", 4) && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0), "the JFACC decides on the last step");
+  ok(!P.applyPatch(p, ["A2"], "plan", "intel.likely", "y") && p.intel.likely === "x", "the enemy picture locks too");
+  const B = P.basesOf(p, "usa"), x = P.expand("usa", {k: "air", sch: "sweep", opt: "port"}, B);
+  ok(x.arrows.every(a => a[0] === 15 && a[1] === 4), "the COA arrows start at the chosen Main Base");
+  const xb = P.expand("usa", {k: "strike", sch: "base", opt: "main"}, B);
+  ok(xb.arrows.some(a => a[4]) && xb.arrows.every(a => !a[4] || E.homeCell("china", a[2], a[3])), "Strike their base points at their coast, marked unknown");
+  ok(["mission", "bases", "coas", "enemy", "decide"].every(tab => P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab}).length > 500), "every step draws");
+  const mh = P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "mission"});
+  ok(/hland usa/.test(mh) && /hland china/.test(mh) && !/pbase china/.test(mh), "mission analysis shades both home lands and shows no enemy base");
+  const dh = P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide"});
+  ok((dh.match(/<col>/g) || []).length === 3 && (dh.match(/mxnone/g) || []).length >= 2, "one COA still takes one third of the matrix");
+  const q = P.blank(); q.step = 2; q.coas[0] = P.newCoa("usa", "air");
+  ok(P.planHtml(q, "usa", {seats: ["A3"], phase: "plan", tab: "decide"}).indexOf("matrix cmp") < 0, "a later step's tab can't be opened");
+}
+// No sectors (Captain Russell, 19 Dec 2026): places by name, map injects on random hex areas
+{
+  ok(!("sectorOf" in E) && !("sectors" in E), "the sectors are gone");
+  ok(E.placeOf(SC_ISL()[0][0], SC_ISL()[0][1]) === E.SCENARIO.islands[0].name, "an island cell is named for the island");
+  ok(/coast/.test(E.placeOf(15, 4)) && /coast/.test(E.placeOf(0, 4)) && /sea/.test(E.placeOf(8, 0)), "home land is a coast, open water the sea");
+  const g = E.newGame({seed: 9}); g.effects = [{k: "nostrike", area: [8, 5, 2, "hex"], from: 1, to: 2}, {k: "gps", area: [8, 5, 2, "hex"], from: 1, to: 1}];
+  ok(E.noStrikeAt(g, 8, 5) && E.noStrikeAt(g, 9, 6) && !E.noStrikeAt(g, 13, 5), "the no-strike area is a hex patch");
+  let areas = 0; for (let sd = 1; sd < 60 && areas < 3; sd++) { let h = E.newGame({seed: sd}); for (let t = 0; t < 13; t++) h = E.releaseInject(h).state; (h.effects || []).forEach(e => { if ((e.k === "gps" || e.k === "nostrike") && e.area && e.area[3] === "hex" && !("sector" in e)) areas++; }); }
+  ok(areas >= 3, "GPS jamming and no-strike injects pick random hex areas");
+}
+function SC_ISL() { return E.SCENARIO.islands[0].cells; }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

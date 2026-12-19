@@ -163,10 +163,6 @@ function dice(layer, at, pct, roll, hit) {
     return fade(g, 350, 650);
   });
 }
-function areaOf(sector) {
-  var c = "ABCD".indexOf(sector.charAt(0)), r = +sector.slice(1) - 1;
-  return [c * 4, r * 4];
-}
 function box(layer, area, cls, ms, sweep) {
   var g = mk("g", {"class": "boxfx " + cls}, layer), d = "", x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   E.zoneCells(area, 4).forEach(function (c) {
@@ -225,8 +221,8 @@ function unitInfo(st, id, e) {
 function placeOf(text) {
   var isl = SC.islands.filter(function (i) { return text.indexOf(i.name) >= 0; })[0];
   if (isl) { var c = isl.cells[Math.floor(isl.cells.length / 2)]; return [c[0], c[1]]; }
-  var b = (SC.bases || []).filter(function (q) { return q.name && text.indexOf(q.name) >= 0; })[0];
-  return b ? [b.x, b.y] : null;
+  /* bases move in planning (19 Dec 2026) and the enemy's are hidden, so a base name gives no spot */
+  return null;
 }
 function injectCard(host, e, side) {
   var a = (ART.injects || {})[e.inject]; if (a && typeof a === "object") a = a[e.to && e.to !== "both" ? e.to : side || "usa"];

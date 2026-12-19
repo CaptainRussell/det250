@@ -30,7 +30,9 @@ function orders(game, side, opts) {
   /* the computer staff is its own JFACC: it approves every use of supply it plans */
   function okAll(t) { t.approve = t.approve || {}; E.spendsOf(game, side, t).forEach(function (x) { t.approve[x.key] = true; }); return t; }
   function ok(p) { var t = JSON.parse(JSON.stringify(o)); p(t); return !E.validate(game, side, okAll(t)).errors.length; }
-  function fieldsOf(s) { return SC.bases.filter(function (b) { return b.side === s; }); }
+  /* bases as this side knows them: its own where it put them, the enemy's once seen (else the scenario's guess) */
+  function fieldsOf(s) { var k = Object.keys(st.bases).map(function (q) { return st.bases[q]; }).filter(function (b) { return b.side === s; });
+    return k.length ? k : SC.bases.filter(function (b) { return b.side === s; }); }
   function nearFrom(s, cell) { return Math.min.apply(null, fieldsOf(s).map(function (b) { return E.dist(b.x, b.y, cell[0], cell[1]); })); }
   function islandDist(s, isl) { return Math.min.apply(null, isl.cells.map(function (c) { return nearFrom(s, c); })); }
   /* the enemy SAM threat at a cell, from what this side can see */
@@ -58,7 +60,7 @@ function orders(game, side, opts) {
   var phaseMe = PLN && PLN.me ? PLN.me[game.turn <= 3 ? 0 : game.turn <= 7 ? 1 : 2] : null;
   if (phaseMe && E.FOCUS.some(function (f) { return f.k === phaseMe; })) o.mainEffort = phaseMe;
   if (v.satTurn) { var tx = Math.max(0, Math.min(SC.w - 1, focusCell[0] + (side === "usa" ? -2 : 2))), ty = focusCell[1]; o.sat = [tx, ty]; }
-  Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side !== side) return; o.posture[k] = foes.some(function (q) { return U[q.type] && (U[q.type].salvos || U[q.type].missile); }) ? "dispersed" : "ready";
+  Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side !== side) return; 
     if (b.runway === "cratered" && !b.repair && supply - spent >= 2) { o.repair.push(k); spent += E.has(st, side, "rrr") ? 1 : 2; } });
 
   /* move helpers */
@@ -83,12 +85,12 @@ function orders(game, side, opts) {
   mine.filter(function (u) { return U[u.type].carry; }).forEach(function (u) {
     var open = wanted.filter(function (i) { return !lifting[i.id]; });
     var target = open.filter(function (i) { return !theirGar(i); })[0];   /* troops can't land where enemy troops are */
-    /* US trait: with nothing to land, set up an ACE strip on a held island so fighters can work from it */
-    var aceAt = side === "usa" && isl.filter(function (i) { return held(i) && !E.buildings(game, side, "ace", "isl:" + i.id).length; })[0];
-    if ((!target || supply - spent < E.garrisonCost(st, side)) && aceAt && supply - spent >= E.BUILDINGS.ace.cost) {
-      var flat = cellsFor(u).filter(function (p) { var ii = E.islandAt(p[0], p[1]); return ii === aceAt && E.landingOk(p[0], p[1]); });
-      if (flat.length) { o.units[u.id] = {to: flat[0], ace: true}; if (ok(function () {})) { spent += E.BUILDINGS.ace.cost; return; } delete o.units[u.id]; }
-      else { setMove(u, best(u, function (p) { return -nearCell(aceAt, p) - (samThreat(p[0], p[1]) ? 4 : 0); })); return; }
+    /* an airlifter that landed its garrison flies back to a base to load the next one */
+    if ((u.lifted || 0) >= 1 + (E.has(st, side, "lift") ? 1 : 0)) {
+      var bh = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === side; })
+        .sort(function (a, b) { return E.dist(u.x, u.y, a.x, a.y) - E.dist(u.x, u.y, b.x, b.y); })[0];
+      if (bh && !E.baseAt(st, u.x, u.y)) setMove(u, best(u, function (p) { return -d2(p, [bh.x, bh.y]) - (samThreat(p[0], p[1]) ? 5 : 0); }));
+      return;
     }
     if (!target || supply - spent < E.garrisonCost(st, side)) {      /* nothing to carry: go home and park */
       var home = fieldsOf(side).slice().sort(function (a, b) { return E.dist(u.x, u.y, a.x, a.y) - E.dist(u.x, u.y, b.x, b.y); })[0];
@@ -185,12 +187,12 @@ function orders(game, side, opts) {
     .sort(function (a, b) { return d2([a.x, a.y], focusCell) - d2([b.x, b.y], focusCell) || (a.id < b.id ? -1 : 1); });
   var guard = mine.filter(function (u) { return U[u.type].kind === "air" && o.units[u.id] && o.units[u.id].to; })
     .sort(function (a, b) { return U[b.type].cost - U[a.type].cost || (a.id < b.id ? -1 : 1); })[0];
-  var both = E.has(st, side, "cybertool");
+  var both = E.buildings(st, side, "cyops").length > 0;
   /* the attack hits our own aircraft too, so skip a cell where one of ours will end the day flying */
   var ownEnd = {}; mine.forEach(function (u) { if (U[u.type].kind !== "air") return; var t = o.units[u.id] && o.units[u.id].to; var e = t || [u.x, u.y]; if (t || !u.parked) ownEnd[e[0] + "," + e[1]] = 1; });
   jets = jets.filter(function (q) { return !ownEnd[q.x + "," + q.y]; });
   var atk = jets.length ? [jets[0].x, jets[0].y] : ownEnd[focusCell[0] + "," + focusCell[1]] ? null : [focusCell[0], focusCell[1]];
-  var cyOk = E.buildings(st, side, "cyops").length > 0;   /* the cyber team waits for a Cyber Operations Center */
+  var cyOk = true;   /* one cyber task a day from day 1; the Cyber Operations Center adds the second */
   if (cyOk && atk && (jets.length || !guard || both)) o.cyber = {attack: atk};
   if (cyOk && guard && (both || !o.cyber)) (o.cyber = o.cyber || {}).protect = guard.id;
 
@@ -215,9 +217,9 @@ function orders(game, side, opts) {
   if (PLN && PLN.build && PLN.build.length) bOrder = PLN.build.filter(Boolean).concat(bOrder.filter(function (k) { return PLN.build.indexOf(k) < 0; }));
   var nb = 0;
   bOrder.forEach(function (k) { if (nb < 2 && !built[k] && tryBuy("bld:" + k, main)) nb++; });
-  var upOrder = (style === "aggressive" ? ["lraam", "pods", "cybertool", "agile", "sensor", "mags", "erint", "boom", "farp"]
+  var upOrder = (style === "aggressive" ? ["lraam", "pods", "agile", "sensor", "mags", "erint", "boom", "farp"]
     : style === "defensive" ? ["erint", "agile", "hardnet", "sigint", "lraam", "pattern", "rrr", "sensor", "boom"]
-    : ["agile", "lraam", "erint", "cybertool", "sensor", "pods", "pattern", "boom", "lift"]).map(function (k) { return "upg:" + k; });
+    : ["agile", "lraam", "erint", "sensor", "pods", "pattern", "boom", "lift"]).map(function (k) { return "upg:" + k; });
   upOrder.forEach(function (k) { if (!v.upgrades.done[k.slice(4)]) tryBuy(k); });
   var T = function (u, c) { return "unit:" + (side === "usa" ? u : c); };
   var want = style === "aggressive" ? [T("f35", "j35"), T("b2", "h6k"), T("f22", "j20"), T("kc46", "yy20")]

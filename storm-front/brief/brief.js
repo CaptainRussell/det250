@@ -57,7 +57,7 @@
     {id: "DIRMOBFOR", icon: "seat-mob.svg", name: "Director of Mobility Forces", short: "Moves and refuels the force",
       real: "Directs the tankers and airlift that move and refuel the force.",
       game: "Places tankers, flies airlift and lands the garrisons to take islands.",
-      tiles: [["kc46.webp", "Tankers", "Stretch fuel range"], ["c17.webp", "Airlift", "Move the force"], ["garrison-usa.webp", "Garrisons", "Take and hold islands", "usa"], ["b-ace.webp", "ACE strips", "USA forward fields"]]},
+      tiles: [["kc46.webp", "Tankers", "Stretch fuel range"], ["c17.webp", "Airlift", "Move the force"], ["garrison-usa.webp", "Garrisons", "Take and hold islands", "usa"], ["it-resupply.webp", "Resupply", "Back to base to reload"]]},
     {id: "A4/A7", icon: "seat-a4.svg", name: "Logistics and Mission Support", short: "Builds and sustains the bases",
       real: "Keeps the bases running: supply, construction, defense and repair.",
       game: "Builds every building, places the SAMs and repairs cratered runways.",

@@ -16,7 +16,7 @@ var LOCAL = /[?&]local=1/.test(location.search);
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], approve: {}, decoys: [], branch: null}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], approve: {}, decoys: [], branch: null}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function fresh(secs) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), phase: "lobby", secs: secs || 180,
@@ -94,6 +94,16 @@ function onMsg(cid, m) {
     return pushAll();
   }
   if (!sd) return err(cid, "Take a seat first.");
+  /* map pins (19 Dec 2026): passed on at once to everyone else on the sender's side, never stored */
+  if (m.t === "pin") {
+    var ps = sideOf(cid); if (!ps || !c) return;
+    if (!Number.isInteger(m.x) || !Number.isInteger(m.y) || m.x < 0 || m.y < 0 || m.x >= E.SCENARIO.w || m.y >= E.SCENARIO.h) return;
+    if (now() - (c.pinAt || 0) < 400) return; c.pinAt = now();
+    var pseat = seatsOf(cid).filter(function (k) { return k === ps + ":" + m.seat; }).length ? m.seat : seatsOf(cid)[0].split(":")[1];
+    var out = {t: "pin", x: m.x, y: m.y, seat: pseat, name: String(c.name || "").slice(0, 24)};
+    Object.keys(H.clients).forEach(function (k) { if (k !== cid && k !== TP && sideOf(k) === ps && net) net.send(k, out); });
+    return;
+  }
   if (m.t === "plan") {
     if (!c || !mine.length) return;
     if (!SFPlan.applyPatch(H.plans[sd], mine.map(function (k) { return k.split(":")[1]; }), H.phase, m.path, m.value, sd)) return err(cid, "That part of the plan isn't yours to change right now.");
@@ -127,6 +137,8 @@ function onMsg(cid, m) {
     var team = [];
     seatIds.forEach(function (s) { team = team.concat(E.seatTeam(s)); });
     var was = D.approve || {};
+    /* a locked-in main effort stays as it is for the rest of the day (Captain Russell, 19 Dec 2026) */
+    if (D.meLock && m.team) { delete m.team.mainEffort; delete m.team.meLock; }
     Object.keys(m.team || {}).forEach(function (f) { if (team.indexOf(f) >= 0) D[f] = m.team[f] == null ? (f in EMPTY ? JSON.parse(JSON.stringify(EMPTY[f])) : null) : JSON.parse(JSON.stringify(m.team[f])); });
     /* the JFACC's confirmed answers stay as they are: approved is locked in, denied stays denied (Captain Russell, 14 Dec 2026) */
     if (m.team && "approve" in m.team && team.indexOf("approve") >= 0) { D.approve = D.approve || {}; Object.keys(was).forEach(function (k) { if (was[k] === true || was[k] === false) D.approve[k] = was[k]; }); }
@@ -183,16 +195,21 @@ function tpPick() {
   E.SIDES.forEach(function (s) {
     var p = H.plans[s] = SFPlan.fix(H.plans[s]), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
     if (p.pick.coa != null) return;
-    if (isTP(s + ":A5") && !p.coas.some(Boolean)) {
+    /* planning runs step by step (19 Dec 2026): a test player A5/A9 keeps the scenario's base spots, builds the
+       COAs and finishes its steps; a test player A2 finishes the enemy picture */
+    if (isTP(s + ":A5") && p.step <= 2) { p.bases = E.defaultBases(s); }
+    if (isTP(s + ":A5") && p.step <= 2 && !p.coas.some(Boolean)) {
       var ks = [SFBot.pickCoa(sty)].concat(["air", "seize", "strike", "defend"].filter(function (k) { return k !== SFBot.pickCoa(sty); })).slice(0, 3);
       ks.forEach(function (k, i) { p.coas[i] = SFPlan.newCoa(s, k); });
       p.coas[0].sch = SFBot.pickScheme(sty); p.coas[0].opt = SFPlan.SCH[p.coas[0].sch].opt[1][0][0];
       p.pick.rec = 0;
     }
+    if (isTP(s + ":A5") && p.step < 3) p.step = 3;
+    if (isTP(s + ":A2") && p.step === 3) p.step = 4;
     if (isTP(s + ":JFACC")) {
       var idx = p.pick.rec != null ? p.pick.rec : null;
       if (idx == null || !p.coas[idx]) return;
-      p.pick.coa = idx;
+      p.pick.coa = idx; p.step = SFPlan.STEPS.length - 1;
     }
   });
 }
@@ -244,6 +261,8 @@ function startTurn() {
   if (H.game.turn === 1) E.SIDES.forEach(function (s) {
     var P = SFPlan.fix(H.plans[s]), k = SFPlan.activeCoa(P), sch = SFPlan.activeScheme(P), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
     if (k == null && isTP(s + ":JFACC")) { k = SFBot.pickCoa(sty); sch = SFBot.pickScheme(sty); }
+    /* the staff's own base spots first, so the COA's extra unit lands at the chosen Main Base */
+    if (P.step >= 2) E.setBases(H.game, s, SFPlan.basesOf(P, s));
     E.setCoa(H.game, s, k, sch);
   });
   H.phase = "orders"; H.left = null; H.deadline = now() + H.secs * 1000;
@@ -314,7 +333,7 @@ var ui = SFUI.make({
   side: hostSide,
   orders: function () { return hostSide() ? H.drafts[hostSide()] : null; },
   can: function () { return false; },
-  team: ["mainEffort", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy", "buyA2", "buyA3", "buyMob", "buyA6"],
+  team: ["mainEffort", "meLock", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy", "buyA2", "buyA3", "buyMob", "buyA6"],
   locked: function () { return true; },
   changed: function () {},
   events: function () { return H.events; },
