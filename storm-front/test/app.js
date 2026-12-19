@@ -9,7 +9,9 @@ var KEY = "d250-storm-front-test-v1";
 var ALL_TEAM = ["mainEffort", "meLock", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy", "buyA2", "buyA3", "buyMob", "buyA6", "buyJ", "buyA5"];
 
 var S = load() || fresh();
-function fresh() { var g = E.newGame({seed: Math.floor(Math.random() * 1e9)}); return upgrade({game: g, orders: {usa: blank(), china: blank()}, view: "usa", events: [], showMoves: false}); }
+/* random maps (19 Dec 2026): the Map pick in the toolbar; a new pick or Reset Everything deals a new map */
+function mapSpec(k) { return k ? {seed: String(Math.floor(Math.random() * 1e9)), layout: k === "any" ? undefined : k} : null; }
+function fresh(mk) { var g = E.newGame({seed: Math.floor(Math.random() * 1e9), map: mapSpec(mk)}); return upgrade({game: g, orders: {usa: blank(), china: blank()}, view: "usa", events: [], showMoves: false}); }
 /* Week 4: both plans, the debrief snapshots and each day's events. Before day 1 resolves, each side's COA brief opens full screen. */
 function upgrade(s) {
   if (!s.plans) s.plans = {usa: SFPlan.blank(), china: SFPlan.blank()};
@@ -168,8 +170,10 @@ var resetArmed = 0;
 $("resetBtn").addEventListener("click", function () {
   var b = this;
   if (Date.now() - resetArmed > 3000) { resetArmed = Date.now(); b.textContent = "Press again to reset"; setTimeout(function () { b.textContent = "Reset Everything"; }, 3000); return; }
-  resetArmed = 0; b.textContent = "Reset Everything"; var v = S.view; S = fresh(); S.view = v; ui.sel = null; ui.pick = null; render();
+  resetArmed = 0; b.textContent = "Reset Everything"; var v = S.view, mk = $("mapSel").value; S = fresh(mk); S.mapKind = mk; S.view = v; ui.sel = null; ui.pick = null; render();
 });
+$("mapSel").addEventListener("change", function () { var v = S.view, mk = this.value; S = fresh(mk); S.mapKind = mk; S.view = v; ui.sel = null; ui.pick = null; render(); });
+$("mapSel").value = S.mapKind || (S.game.map ? "any" : "");
 $("showMoves").addEventListener("change", function () { S.showMoves = this.checked; drawLog(); save(); });
 function hlFrom(li) { ui.highlight(li.dataset.at.split(",").map(Number)); }
 $("log").addEventListener("click", function (e) { var li = e.target.closest("li[data-at]"); if (li) hlFrom(li); });

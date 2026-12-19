@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="../../shared/det250-patch-icon.png">
 <meta name="description" content="Storm Front: a turn-based air campaign wargame for TO 4.3, played by two cadet staffs.">
 <link rel="stylesheet" href="../../shared/det250.css?v=r2">
-<link rel="stylesheet" href="../style.css?v=w55">
+<link rel="stylesheet" href="../style.css?v=w56">
 </head>
 <body>
 <a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: back to Storm Front"><img src="../../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Storm Front</span><span class="d250-tool"><img src="../../shared/card-art/storm-front.webp" alt="" width="24" height="24"><span>Storm Front scenario packet</span></span></a>
@@ -48,15 +48,20 @@
 <script src="../../shared/signin.js"></script>
 <script src="../../shared/profile.js?v=10"></script>
 <script src="../data.js?v=w42"></script>
-<script src="../engine.js?v=w55"></script>
-<script src="../ui.js?v=w55"></script>
-<script src="../plan.js?v=35"></script>
-<script src="../guide.js?v=w55"></script>
+<script src="../mapgen.js?v=w56"></script>
+<script src="../engine.js?v=w56"></script>
+<script src="../ui.js?v=w56"></script>
+<script src="../plan.js?v=36"></script>
+<script src="../guide.js?v=w56"></script>
 <script>
 /* Storm Front scenario packet (week 5): one per team, printed from the same scenario file the game plays.
    ?side=usa or ?side=china picks the team. */
 (function () {
   var q = new URLSearchParams(location.search), side = q.get("side") === "china" ? "china" : "usa";
+  /* a random map's packet (the White Cell's map card links here with ?map=seed.layout.islands.flip) */
+  var mp = (q.get("map") || "").split("."), spec = mp.length === 4 ? {seed: mp[0], layout: mp[1], n: +mp[2], flip: mp[3] === "1"} : null;
+  SFEngine.useMap(spec);
+  function href() { return "?side=" + side + (spec ? "&map=" + encodeURIComponent(q.get("map")) : ""); }
   function draw() {
     document.getElementById("packet").innerHTML = SFGuide.packetHtml(side);
     [].forEach.call(document.querySelectorAll("#sideSeg button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.s === side)); });
@@ -64,7 +69,7 @@
   }
   document.getElementById("sideSeg").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return; side = b.dataset.s;
-    history.replaceState(null, "", "?side=" + side); draw();
+    history.replaceState(null, "", href()); draw();
   });
   document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
   draw();

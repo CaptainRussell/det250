@@ -1461,3 +1461,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .okrow .okn{flex:1 1 calc(100% - 76px)}
 .okrow .okbtns{margin:0 0 0 72px}
 .okrow .okbtns .btn{min-width:84px}
+/* the White Cell's map pick (random maps, 19 Dec 2026) */
+.mapcard .mseg{display:flex;flex-wrap:wrap;width:100%} .mapcard .mseg button{flex:1 1 auto}
+.mapcard .mrow{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;margin-top:8px}
+.mapcard .mrow>span{font-size:12.5px;color:var(--d250-soft);font-weight:700}

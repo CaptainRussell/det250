@@ -89,7 +89,7 @@ var ICON = {
 function token(layer, info, at) {
   var g = mk("g", {"class": "tok " + info.side}, layer), p = mid(at);
   mk("rect", {x: -17, y: -9, width: 34, height: 18, rx: 5}, g);
-  var ic = mk("path", {d: info.kind === "air" ? ICON.air : info.type === "garrison" ? ICON.flag : ICON.ground, transform: "translate(-15 -7) scale(.58)" + (info.kind === "air" ? " rotate(" + (info.side === "usa" ? -90 : 90) + " 12 12)" : "")}, g);
+  var ic = mk("path", {d: info.kind === "air" ? ICON.air : info.type === "garrison" ? ICON.flag : ICON.ground, transform: "translate(-15 -7) scale(.58)" + (info.kind === "air" ? " rotate(" + (root.SFUI && SFUI.faceAngle ? SFUI.faceAngle(info.side) : info.side === "usa" ? -90 : 90) + " 12 12)" : "")}, g);
   ic.setAttribute("class", "ti");
   var tx = mk("text", {x: 6, y: 4, "text-anchor": "middle"}, g); tx.textContent = (info.tag || "").slice(0, 5);
   g.setAttribute("transform", "translate(" + p[0] + " " + p[1] + ")");

@@ -82,9 +82,16 @@ var ICON = {
 var ICON_OF = {f22: "fighter", j20: "fighter", f35: "fighter", j35: "fighter", b2: "wing", h6k: "bomber", kc46: "tanker", yy20: "tanker",
   c17: "heavy", y20: "heavy", e3: "awacs", kj500: "awacs", rq4: "drone", wz7: "drone", cca: "cca", patriot: "sam", hq9: "sam",
   df26: "missile", kh11: "sat", yaogan: "sat", cmt: "cyber", csf: "cyber", garrison: "flag"};
+/* aircraft face the enemy: from their own Main Base toward the other side's, to the nearest 45 degrees
+   (random maps put the sides east / west, north / south or on a diagonal) */
+function faceAngle(side) {
+  var m = function (s) { var b = SC.bases.filter(function (q) { return q.side === s && q.kind === "main"; })[0]; return b ? E.hexMid(b.x, b.y) : null; };
+  var a = m(side), b = m(side === "usa" ? "china" : "usa"); if (!a || !b) return side === "usa" ? -90 : 90;
+  return Math.round(Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180 / Math.PI / 45) * 45;
+}
 function icon(type, side) {
   var k = ICON_OF[type]; if (!k) return "";
-  var turn = U[type] && U[type].kind === "air" ? (side === "usa" ? -90 : 90) : 0;
+  var turn = U[type] && U[type].kind === "air" ? faceAngle(side) : 0;
   return '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"' + (turn ? ' style="transform:rotate(' + turn + 'deg)"' : "") + ">" + ICON[k] + "</svg>";
 }
 /* ctl (Captain Russell, 13 Dec 2026: what this player can order must stand out): "mine" for a unit this screen
@@ -171,8 +178,11 @@ function hexLine(pts, closed) { return dense(pts, closed, .25).map(toHex); }
 /* a point inside cell c, given as a fraction of the old square cell (0 to 1 across and down) */
 function inCell(c, fx, fy) { var m = E.hexMid(c[0], c[1]); return [m[0] + (fx - .5) * .86, m[1] + (fy - .5) * .86]; }
 function f3(v) { return Math.round(v * 1000) / 1000; }
-var TERRAIN = null;
+/* drawn once per map: a random map (mapgen.js) gives its outlines already on the hex grid (T.hex) */
+var TERRAIN = null, TERRAIN_KEY = null;
+function mapKeyNow() { return E.mapKey ? E.mapKey() : "classic"; }
 function terrainSvg() {
+  if (TERRAIN_KEY !== mapKeyNow()) { TERRAIN = null; LANDS = null; TERRAIN_KEY = mapKeyNow(); }
   if (TERRAIN != null) return TERRAIN;
   var T = SC.terrain; if (!T) return (TERRAIN = "");
   var MW = E.mapW(), MH = E.mapH();
@@ -190,8 +200,9 @@ function terrainSvg() {
     h += '<path class="t-land" d="' + x.d + '" fill="' + fill + '" fill-rule="evenodd" data-land="' + x.l.id + '"/>';
     if (x.l.lagoon) h += '<path d="' + curve(hexLine(x.l.lagoon, true), true) + '" fill="#2f8fa6" fill-opacity=".7"/>';
   });
-  (T.rivers || []).forEach(function (r) { h += '<path class="t-river" d="' + curve(hexLine(r, false), false) + '"/>'; });
-  (T.roads || []).forEach(function (r) { h += '<path class="t-road" d="' + curve(hexLine(r, false), false) + '"/>'; });
+  var line = function (r) { return T.hex ? curve(r, false) : curve(hexLine(r, false), false); };
+  (T.rivers || []).forEach(function (r) { h += '<path class="t-river" d="' + line(r) + '"/>'; });
+  (T.roads || []).forEach(function (r) { h += '<path class="t-road" d="' + line(r) + '"/>'; });
   var G = SC.tiles || {};
   function hill(x, y, s) { return '<path class="t-hill" d="M' + (x - .28 * s) + " " + (y + .1 * s) + "Q" + (x - .12 * s) + " " + (y - .22 * s) + " " + x + " " + (y - .2 * s) + "Q" + (x + .14 * s) + " " + (y - .2 * s) + " " + (x + .3 * s) + " " + (y + .1 * s) + '"/>'; }
   /* ground types (data.js TILES): drawn inside their own cells so a cadet can tell which cell is which */
@@ -209,18 +220,21 @@ function terrainSvg() {
     [[.2, .25], [.7, .2], [.45, .5], [.15, .75], [.8, .7], [.55, .85]].forEach(function (d) { var p = inCell(c, d[0], d[1]); h += '<circle class="t-sand" cx="' + f3(p[0]) + '" cy="' + f3(p[1]) + '" r=".035"/>'; });
   }); });
   h += hexGrid() + offMap();
-  var rose = toHex([11.35, 1.0]);
-  h += '<g class="t-rose" transform="translate(' + f3(rose[0]) + " " + f3(rose[1]) + ') scale(.42)"><circle r="1" /><path d="M0 -1.25L.22 0L0 1.25L-.22 0Z"/><path class="n" d="M0 -1.25L.22 0L-.22 0Z"/><text y="-1.45" text-anchor="middle">N</text></g>';
+  var rose = T.hex ? T.rose : toHex([11.35, 1.0]);
+  if (rose) h += '<g class="t-rose" transform="translate(' + f3(rose[0]) + " " + f3(rose[1]) + ') scale(.42)"><circle r="1" /><path d="M0 -1.25L.22 0L0 1.25L-.22 0Z"/><path class="n" d="M0 -1.25L.22 0L-.22 0Z"/><text y="-1.45" text-anchor="middle">N</text></g>';
   return (TERRAIN = h + "</svg>");
 }
 /* The drawn land outlines, once: [{l, d}] in cell units. */
 var LANDS = null;
 function landList() {
+  if (TERRAIN_KEY !== mapKeyNow()) { TERRAIN = null; LANDS = null; TERRAIN_KEY = mapKeyNow(); }
   var T = SC.terrain; if (!T) return [];
-  return LANDS || (LANDS = T.land.map(function (l, i) { return {l: l, d: curve(hexLine(rough(l.pts, l.isle ? .22 : .3, 977 + i * 131), true), true) + (l.lagoon ? curve(hexLine(l.lagoon, true), true) : "")}; }));
+  return LANDS || (LANDS = T.land.map(function (l, i) {
+    if (l.hex) return {l: l, d: curve(l.pts, true)};
+    return {l: l, d: curve(hexLine(rough(l.pts, l.isle ? .22 : .3, 977 + i * 131), true), true) + (l.lagoon ? curve(hexLine(l.lagoon, true), true) : "")}; }));
 }
 /* One land's outline path (cell units), e.g. "usa" or "china": the planning maps shade a side's home land with it. */
-function landPath(id) { var x = landList().filter(function (q) { return q.l.id === id; })[0]; return x ? x.d : ""; }
+function landPath(id) { return landList().filter(function (q) { return q.l.id === id; }).map(function (x) { return x.d; }).join(""); }
 /* Off the board (Captain Russell, 19 Dec 2026: the half cells at the edges looked flaky): the slivers of the
    map box that no hex covers are filled like the fog of war, so the edge reads as one clean frame. */
 function offMap() {
@@ -279,7 +293,8 @@ function make(cfg) {
     if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(col);
     requestAnimationFrame(fit); setTimeout(fit, 300);
   })();
-  function st() { return cfg.state(); }
+  /* the state's own map (random maps): switch to it before anything reads the scenario */
+  function st() { var x = cfg.state(); if (x && E.useMap) E.useMap(x.map || null); return x; }
   function unit(id) { return E.unitById(st(), id); }
   /* A unit as this screen may know it: an enemy comes from the side's view, so a decoy keeps looking like what it
      imitates (test and practice mode hold the whole game). */
@@ -1768,5 +1783,5 @@ function legendHtml() {
     '<span><span class="bld usa">DEP</span> Building</span><span><i class="lg storm"></i> Typhoon</span><span><i class="lg ship"></i> Shipping lane</span><span><i class="lg nostrike"></i> No-strike or GPS jamming</span>';
 }
 
-root.SFUI = {make: make, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, landPath: landPath, CELL: CELL};
+root.SFUI = {make: make, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL};
 })(window);

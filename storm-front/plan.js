@@ -52,15 +52,15 @@ var COA_KEYS = coaList("usa").map(function (c) { return c.k; });
 /* The pre-filled schemes of maneuver (names and one-line text from SFEngine.SCHEMES), each with a few options.
    build: the buildings to stand up first; dflt: the scheme each COA starts with. */
 var SCH = {
-  hop: {art: "f-logistics.webp", opt: ["First island", [["near", "Nearest first"], ["port", "Port Selang first"], ["far", "Farthest first"]]],
+  hop: {art: "f-logistics.webp", opt: ["First island", [["near", "Nearest first"], ["port", "The port island first"], ["far", "Farthest first"]]],
     build: ["amh", "depot"]},
-  sweep: {art: "f-air.webp", opt: ["Clear the sky over", [["port", "Port Selang"], ["near", "The nearest island"], ["far", "The farthest island"]]],
+  sweep: {art: "f-air.webp", opt: ["Clear the sky over", [["port", "The port island"], ["near", "The nearest island"], ["far", "The farthest island"]]],
     build: ["sqops", "amh"]},
   base: {art: "f-strike.webp", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
     build: ["wsa", "sqops"]},
   turtle: {art: "f-protect.webp", opt: ["Hold", [["home", "Home bases only"], ["near", "Home and the nearest island"]]],
     build: ["ces", "depot"]},
-  feint: {art: "f-isr.webp", opt: ["Land on", [["far", "The farthest island"], ["port", "Port Selang"], ["near", "The nearest island"]]],
+  feint: {art: "f-isr.webp", opt: ["Land on", [["far", "The farthest island"], ["port", "The port island"], ["near", "The nearest island"]]],
     build: ["isr", "amh"]}
 };
 var SCH_KEYS = Object.keys(E.SCHEMES).filter(function (k) { return SCH[k]; });
@@ -70,10 +70,17 @@ function optOf(k, o) { var s = SCH[k]; if (!s) return null; return s.opt[1].filt
 function schLine(k, o) { var p = optOf(k, o); return schName(k) + (p ? ": " + p[1].charAt(0).toLowerCase() + p[1].slice(1) : ""); }
 
 /* The mission objective at the top of planning (Captain Russell, 13 Dec 2026): what every COA is for. */
-var MISSION = {
-  usa: "Restore control of the Halvara Sea islands. Seize and hold Banoka Island, Port Selang and Tavu Atoll through day " + SC.turns + ", keep the US air force in the fight, and avoid harm to civilian cities and shipping.",
-  china: "Secure China's claim to the Halvara Sea islands. Seize and hold Banoka Island, Port Selang and Tavu Atoll through day " + SC.turns + ", keep the PLA air force in the fight, and avoid harm to civilian cities and shipping."
-};
+/* Named from the match's own map (random maps, 19 Dec 2026): its sea and its islands. */
+function seaName() { return SC.seaName || "Halvara Sea"; }
+function islandsLine() { return root.SFMap ? root.SFMap.islandList(SC) : SC.islands.map(function (i) { return i.name; }).join(", "); }
+var MISSION = {};
+["usa", "china"].forEach(function (side) {
+  Object.defineProperty(MISSION, side, {enumerable: true, get: function () {
+    return side === "usa"
+      ? "Restore control of the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", keep the US air force in the fight, and avoid harm to civilian cities and shipping."
+      : "Secure China's claim to the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", keep the PLA air force in the fight, and avoid harm to civilian cities and shipping.";
+  }});
+});
 function missionHtml(side) { return '<div class="mission ' + side + '"><b>Mission objective</b><p>' + esc(MISSION[side] || MISSION.usa) + "</p></div>"; }
 function islName(id) { var i = SC.islands.filter(function (q) { return q.id === id; })[0]; return i ? i.name : id; }
 function islCell(id) { return SC.islands.filter(function (q) { return q.id === id; })[0].cells[0]; }
@@ -94,8 +101,9 @@ function islByDist(side, B) {
   return SC.islands.slice().sort(function (a, b) { return d(a) - d(b) || (b.income || 0) - (a.income || 0); }).map(function (i) { return i.id; });
 }
 /* the enemy's home land, whose bases a staff can't see while planning: its middle, and its cell nearest a point */
-var HOME = {};
+var HOME = {}, HOME_KEY = null;
 function homeCells(side) {
+  var mk = E.mapKey ? E.mapKey() : "classic"; if (mk !== HOME_KEY) { HOME = {}; HOME_KEY = mk; }
   if (HOME[side]) return HOME[side];
   var out = []; for (var y = 0; y < SC.h; y++) for (var x = 0; x < SC.w; x++) if (E.homeCell(side, x, y)) out.push([x, y]);
   return (HOME[side] = out);
@@ -110,7 +118,7 @@ function homeNear(side, p) { return homeCells(side).slice().sort(function (a, b)
 function expand(side, c, B) {
   if (!c) return null;
   B = B || E.defaultBases(side);
-  var d = islByDist(side, B), port = "center", o = (optOf(c.sch, c.opt) || [""])[0], en = E.OTHER[side];
+  var d = islByDist(side, B), port = ((E.islandByBonus && E.islandByBonus("port")) || {}).id || d[Math.floor(d.length / 2)], o = (optOf(c.sch, c.opt) || [""])[0], en = E.OTHER[side];
   var pick = function (k) { return k === "port" ? port : k === "far" ? d[d.length - 1] : d[0]; };
   var first = function (id) { return [id].concat(d.filter(function (q) { return q !== id; })); };
   var isl = d.slice(), arrows = [], at = function (id) { return islCell(id); }, A = function (p, q) { arrows.push([p[0], p[1], q[0], q[1]]); };
@@ -506,7 +514,7 @@ function stepGo(plan, side, n, seats, ph) {
   if (n !== plan.step || n >= LAST) return n < plan.step ? '<p class="steplock">✓ ' + esc(STEPS[n].name) + " is locked in.</p>" : "";
   var who = stepWho(n, seats) && stage(ph) === "plan", why = stepBlock(plan, side);
   return '<div class="row stepgo"><button type="button" class="btn go" data-act="p-step"' + (who && !why ? "" : " disabled") + ">" + esc(STEPS[n].go) + "</button><small>" +
-    esc(!who ? "The " + STEPS[n].who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(" or ") + " (or the JFACC) finishes this step." : why || "This locks the step: it can't be changed after.") + "</small></div>";
+    esc(!who ? "The " + STEPS[n].who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(" or ") + (STEPS[n].who.indexOf("JFACC") < 0 ? " (or the JFACC)" : "") + " finishes this step." : why || "This locks the step: it can't be changed after.") + "</small></div>";
 }
 /* The whole planning room. o: {seats, phase, tab, tent, terrain, slot} */
 function planHtml(plan, side, o) {
@@ -761,7 +769,7 @@ function planDefs() { return "<defs>" + E.SIDES.map(function (s) { return '<mark
        branch), noGate(), onBriefClose()} */
 function screen(o) {
   var st = {turn: null, tab: null, slot: "main", msg: "", cell: null, tkey: null, tent: {coa: null, backup: null, trigger: null}}, pending = {}, timers = {}, TER = null;
-  function ter() { if (TER == null) TER = root.SFUI && root.SFUI.terrainSvg ? root.SFUI.terrainSvg() : ""; return TER; }
+  function ter() { return root.SFUI && root.SFUI.terrainSvg ? root.SFUI.terrainSvg() : ""; }
   function sd(el) { return (el && el.dataset && el.dataset.side) || (briefAt && briefAt.side) || o.side(); }
   function put(side, path, v, now) {
     var plan = o.plan(side); if (!plan) return;

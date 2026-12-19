@@ -184,12 +184,19 @@ function mapSvg(side) {
 }
 
 /* ---------- the scenario packet ---------- */
-var CONTEXT = [
-  "This is a fictional training scenario. The places, the dispute and the events are made up; the aircraft are named after real ones and simplified for play.",
-  "Three small islands in the Halvara Sea, Banoka Island, Port Selang and Tavu Atoll, sit between two powers' coasts. Both claim them. Talks have stalled, and both sides have moved air forces to bases along their coasts.",
-  "Civilian life goes on: fishing fleets and cargo ships still cross the Selang Strait, and the coastal cities of Lianshan and Port Halden and the town on Port Selang are full of people.",
-  "Your national leaders want the islands held by the end of the crisis, without striking the other side's homeland unless the rules of engagement change. Expect the unexpected: weather, equipment failures, civilian traffic and new orders from higher headquarters will arrive during the match."
-];
+/* written from the match's map, so a random map's packet names its own islands, cities and sea */
+function context() {
+  var cities = ((SC.tiles || {}).city || []).filter(function (c) { return !E.islandAt(c[0], c[1]); }).map(function (c) { return c[2]; });
+  var port = SC.islands.filter(function (i) { return i.bonus === "port"; })[0], sea = SC.seaName || "Halvara Sea";
+  var names = root.SFMap ? root.SFMap.islandList(SC) : SC.islands.map(function (i) { return i.name; }).join(", ");
+  var count = ["No", "One", "Two", "Three", "Four", "Five"][SC.islands.length] || String(SC.islands.length);
+  return [
+    "This is a fictional training scenario. The places, the dispute and the events are made up; the aircraft are named after real ones and simplified for play.",
+    count + " small islands in the " + sea + ", " + names + ", sit between two powers' coasts. Both claim them. Talks have stalled, and both sides have moved air forces to bases along their coasts.",
+    "Civilian life goes on: fishing fleets and cargo ships still cross the " + sea + (cities.length ? ", and the coastal cities of " + (cities.length > 1 ? cities.slice(0, -1).join(", ") + " and " + cities[cities.length - 1] : cities[0]) : "") + (port ? " and the town on " + port.name : "") + " are full of people.",
+    "Your national leaders want the islands held by the end of the crisis, without striking the other side's homeland unless the rules of engagement change. Expect the unexpected: weather, equipment failures, civilian traffic and new orders from higher headquarters will arrive during the match."
+  ];
+}
 function forceList(side) {
   var by = {};
   SC.start[side].forEach(function (r) { var k = r[1] || "space"; (by[k] = by[k] || {}); by[k][r[0]] = (by[k][r[0]] || 0) + 1; });
@@ -211,13 +218,19 @@ function nearest(side, id) {
   });
   return best;
 }
+/* which coast each side holds, from where its Main Base sits (random maps put them anywhere) */
+function coastLine() {
+  var at = function (s) { var b = SC.bases.filter(function (q) { return q.side === s && q.kind === "main"; })[0]; return E.hexMid(b.x, b.y); };
+  var u = at("usa"), c = at("china"), dir = function (a, b) { var dx = a[0] - b[0], dy = a[1] - b[1], v = Math.abs(dy) * 2.2 >= Math.abs(dx) ? (dy < 0 ? "north" : "south") : "", h = Math.abs(dx) * 2.2 >= Math.abs(dy) ? (dx < 0 ? "west" : "east") : ""; return v && h ? v + h : v || h; };
+  return "China holds the " + dir(c, u) + " coast and the USA the " + dir(u, c) + " coast.";
+}
 function packetHtml(side) {
   var them = E.OTHER[side], h = "";
-  h += '<section class="ppage cover"><p class="kick">Storm Front · Scenario packet</p><h2>' + esc(SC.name) + "</h2><p class=\"for " + side + '">' + NAME[side] + " staff</p>" +
+  h += '<section class="ppage cover"><p class="kick">Storm Front · Scenario packet</p><h2>' + esc(SC.random ? "Random map: " + SC.layoutName + ", " + SC.islands.length + " islands" : SC.name) + "</h2><p class=\"for " + side + '">' + NAME[side] + " staff</p>" +
     '<p>Read this before the match. It is printed from the same scenario file the game uses, so the map, bases and forces match what you will see on your screen.</p>' +
     '<ol class="toc"><li>Situation: the operational environment and strategic context</li><li>Intelligence report</li><li>Your force laydown</li><li>Objectives and how the game is scored</li><li>Seat guides, one page per seat</li><li>Reference: doctrine excerpts</li></ol>' + mapSvg(side) + "</section>";
-  h += '<section class="ppage"><h3>1. Situation</h3><h4>Strategic context</h4>' + CONTEXT.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
-    "<h4>Operational environment</h4><p>The map is 16 by 12 hex cells. China holds the west coast and the USA the east coast. Each side has a Main Base and two outposts; your staff picks where they stand on your coast during planning, and the map shows the default spots. Enemy bases stay hidden until you find them.</p>" + '<h4>Islands from your bases</h4><table class="gtable"><thead><tr><th>Island</th><th>Your nearest base (default spots)</th></tr></thead><tbody>' + SC.islands.map(function (i) {
+  h += '<section class="ppage"><h3>1. Situation</h3><h4>Strategic context</h4>' + context().map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
+    "<h4>Operational environment</h4><p>The map is 16 by 12 hex cells. " + coastLine() + " Each side has a Main Base and two outposts; your staff picks where they stand on your coast during planning, and the map shows the default spots. Enemy bases stay hidden until you find them.</p>" + '<h4>Islands from your bases</h4><table class="gtable"><thead><tr><th>Island</th><th>Your nearest base (default spots)</th></tr></thead><tbody>' + SC.islands.map(function (i) {
       var a = nearest(side, i.id);
       return "<tr><td>" + esc(i.name) + "</td><td>" + esc(a.b.name) + ", " + a.d + " cells</td></tr>"; }).join("") + "</tbody></table>" + groundHtml() + "</section>";
   h += '<section class="ppage"><h3>2. Intelligence report</h3><p class="note">Prepared for the ' + NAME[side] + " staff. Assessed from before the crisis: expect it to be out of date once the match starts.</p>" +

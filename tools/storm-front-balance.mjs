@@ -4,6 +4,8 @@
 // Each side is played by SFBot (storm-front/bot.js) from its own fogged view, in every pairing of the
 // three styles (balanced, aggressive, defensive), on fresh seeds. The report shows the win rate by side,
 // where the points came from, who held each island, what died and what got bought.
+// --random plays every match on its own random map (storm-front/mapgen.js, seeded by the match) and adds win rates by
+// layout and island count; islands are then reported by their bonus, since every map names them differently.
 // It is a yardstick, not proof: the bots are simple. Cadet playtests have the last word on balance.
 import { createRequire } from "module";
 import { writeFileSync } from "fs";
@@ -17,6 +19,8 @@ const args = process.argv.slice(2);
 const N = parseInt(args.find(a => /^\d+$/.test(a)) || "40", 10);
 const mdAt = args.indexOf("--md") >= 0 ? args[args.indexOf("--md") + 1] : null;
 const STY = Bot.STYLES;
+const RANDOM = args.includes("--random");
+const lay = {};                                // random maps: win rate by layout and by island count
 const sets = [];
 args.forEach((a, i) => { if (a === "--set") sets.push(args[i + 1]); });
 for (const st of sets) {          // e.g. UNITS.h6k.salvoRange=5 or SCENARIO.bases.5.x=3
@@ -36,7 +40,7 @@ const add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 for (const us of STY) for (const cn of STY) {
   const key = us + " vs " + cn; pair[key] = { usa: 0, china: 0, draw: 0 };
   for (let s = 0; s < N; s++) {
-    let g = E.newGame({ seed: "bal-" + key + "-" + s });
+    let g = E.newGame({ seed: "bal-" + key + "-" + s, map: RANDOM ? { seed: "map-" + key + "-" + s } : null });
     E.setCoa(g, "usa", Bot.pickCoa(us), Bot.pickScheme(us)); E.setCoa(g, "china", Bot.pickCoa(cn), Bot.pickScheme(cn));
     while (!g.over) {
       const orders = {};
@@ -62,7 +66,9 @@ for (const us of STY) for (const cn of STY) {
         }
       }
     }
-    for (const i of E.SCENARIO.islands) add(held[g.islands[i.id].holder || "none"], i.name);
+    E.useMap(g.map);
+    for (const i of E.SCENARIO.islands) add(held[g.islands[i.id].holder || "none"], RANDOM ? "island with " + (i.bonus || "no bonus") : i.name);
+    if (RANDOM) for (const k of [E.SCENARIO.layoutName, E.SCENARIO.islands.length + " islands"]) { lay[k] = lay[k] || { usa: 0, china: 0, draw: 0 }; lay[k][g.winner]++; }
   }
 }
 
@@ -71,15 +77,17 @@ const avg = n => (n / tot.games).toFixed(1);
 const sorted = o => Object.entries(o).sort((a, b) => b[1] - a[1]);
 const name = k => (E.UNITS[k] && E.UNITS[k].name) || k;
 const L = [];
-L.push(`# Storm Front balance run`, ``, `${tot.games} computer-run matches (${N} per pairing of the ${STY.length} bot styles), 10 turns each.` + (sets.length ? ` Trying: ${sets.join(", ")}.` : ""), ``);
+L.push(`# Storm Front balance run`, ``, `${tot.games} computer-run matches (${N} per pairing of the ${STY.length} bot styles), 10 turns each` + (RANDOM ? ", each on its own random map." : ".") + (sets.length ? ` Trying: ${sets.join(", ")}.` : ""), ``);
 L.push(`## Who wins`, ``, `| | USA | China | Draw |`, `|---|---|---|---|`, `| All games | ${pct(tot.usa)} | ${pct(tot.china)} | ${pct(tot.draw)} |`);
 for (const [k, p] of Object.entries(pair)) { const n = p.usa + p.china + p.draw; L.push(`| ${k} | ${Math.round(100 * p.usa / n)}% | ${Math.round(100 * p.china / n)}% | ${Math.round(100 * p.draw / n)}% |`); }
+if (RANDOM) { L.push(`| **Random maps** | | | |`); for (const [k, p] of Object.entries(lay).sort()) { const n = p.usa + p.china + p.draw; L.push(`| ${k} (${n}) | ${Math.round(100 * p.usa / n)}% | ${Math.round(100 * p.china / n)}% | ${Math.round(100 * p.draw / n)}% |`); } }
 const m = tot.margin.slice().sort((a, b) => a - b);
 L.push(``, `Average score USA ${avg(tot.vp.usa)}, China ${avg(tot.vp.china)}. Median margin (USA minus China) ${m[m.length >> 1]}. Orders the engine rejected: ${tot.rejected}.`, ``);
 L.push(`## Where the points come from (average per game)`, ``, `| Source | USA | China |`, `|---|---|---|`);
 for (const k of ["island each turn", "island at the end", "kills", "enemy main base out", "penalties"]) L.push(`| ${k} | ${avg(src.usa[k] || 0)} | ${avg(src.china[k] || 0)} |`);
 L.push(``, `## Who holds each island at the end`, ``, `| Island | USA | China | Nobody |`, `|---|---|---|---|`);
-for (const i of E.SCENARIO.islands) L.push(`| ${i.name} | ${pct(held.usa[i.name] || 0)} | ${pct(held.china[i.name] || 0)} | ${pct(held.none[i.name] || 0)} |`);
+for (const nm of (RANDOM ? Object.keys(Object.assign({}, held.usa, held.china, held.none)).sort() : E.SCENARIO.islands.map(i => i.name))) L.push(`| ${nm} | ${pct(held.usa[nm] || 0)} | ${pct(held.china[nm] || 0)} | ${pct(held.none[nm] || 0)} |`);
+if (false) for (const i of E.SCENARIO.islands) L.push(`| ${i.name} | ${pct(held.usa[i.name] || 0)} | ${pct(held.china[i.name] || 0)} | ${pct(held.none[i.name] || 0)} |`);
 L.push(``, `## Losses (average per game)`, ``, `| Side | Units lost | Out of fuel | Most lost |`, `|---|---|---|---|`);
 for (const sd of E.SIDES) { const t = Object.values(lost[sd]).reduce((a, b) => a + b, 0); L.push(`| ${E.SIDE_NAME[sd]} | ${avg(t)} | ${avg(fuel[sd])} | ${sorted(lost[sd]).slice(0, 4).map(([k, n]) => name(k) + " " + avg(n)).join(", ")} |`); }
 L.push(``, `## What the computer staffs bought (per game)`, ``);
