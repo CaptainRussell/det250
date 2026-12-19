@@ -50,18 +50,18 @@ function coaList(side) { return E.COAS[side] || E.COAS.usa; }
 function coaInfo(side, k) { return coaList(side).filter(function (c) { return c.k === k; })[0] || null; }
 var COA_KEYS = coaList("usa").map(function (c) { return c.k; });
 /* The pre-filled schemes of maneuver (names and one-line text from SFEngine.SCHEMES), each with a few options.
-   me: the main effort for each phase; build: the buildings to stand up first; dflt: the scheme each COA starts with. */
+   build: the buildings to stand up first; dflt: the scheme each COA starts with. */
 var SCH = {
   hop: {art: "f-logistics.webp", opt: ["First island", [["near", "Nearest first"], ["port", "Port Selang first"], ["far", "Farthest first"]]],
-    me: ["air", "logistics", "air"], build: ["amh", "depot"]},
+    build: ["amh", "depot"]},
   sweep: {art: "f-air.webp", opt: ["Clear the sky over", [["port", "Port Selang"], ["near", "The nearest island"], ["far", "The farthest island"]]],
-    me: ["air", "air", "logistics"], build: ["sqops", "amh"]},
+    build: ["sqops", "amh"]},
   base: {art: "f-strike.webp", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
-    me: ["strike", "strike", "air"], build: ["wsa", "sqops"]},
+    build: ["wsa", "sqops"]},
   turtle: {art: "f-protect.webp", opt: ["Hold", [["home", "Home bases only"], ["near", "Home and the nearest island"]]],
-    me: ["protect", "protect", "air"], build: ["ces", "depot"]},
+    build: ["ces", "depot"]},
   feint: {art: "f-isr.webp", opt: ["Land on", [["far", "The farthest island"], ["port", "Port Selang"], ["near", "The nearest island"]]],
-    me: ["isr", "air", "logistics"], build: ["isr", "amh"]}
+    build: ["isr", "amh"]}
 };
 var SCH_KEYS = Object.keys(E.SCHEMES).filter(function (k) { return SCH[k]; });
 var DFLT = {air: "sweep", seize: "hop", strike: "base", isr: "feint", defend: "turtle", sustain: "hop"};
@@ -112,7 +112,7 @@ function expand(side, c) {
   else if (c.sch === "feint") { var land = pick(o), show = d.filter(function (q) { return q !== land; })[0]; isl = first(land); A(M, at(show)); A(M, at(land)); }
   /* the COA's own building is already standing on day 1, so the scheme's build order skips it */
   var cb = coaInfo(side, c.k), build = s.build.filter(function (b) { return bldOk(side, b) && !(cb && cb.bld === b); });
-  return {isl: isl, me: s.me.slice(), build: build, arrows: arrows};
+  return {isl: isl, me: [], build: build, arrows: arrows};
 }
 function newCoa(side, k) { var c = coaInfo(side, k); if (!c) return null; var s = DFLT[k] || "hop"; return {k: k, sch: s, opt: SCH[s].opt[1][0][0], risk: c.risk}; }
 function cleanCoa(side, v) {
@@ -219,6 +219,7 @@ function progress(plan) {
     {k: "pick", label: "JFACC's decision", done: plan.pick.coa != null}
   ];
 }
+function recOf(plan) { var b = built(plan); return plan.pick && plan.pick.rec != null && b.indexOf(plan.pick.rec) >= 0 ? plan.pick.rec : b.length ? b[0] : null; }
 function pickedCoa(plan) { return plan && plan.pick && plan.pick.coa != null && plan.coas ? plan.coas[plan.pick.coa] || null : null; }
 /* The COA and the scheme the engine gets at turn 1 (setCoa), or null. */
 function activeCoa(plan) { var c = pickedCoa(plan); return c ? c.k : null; }
@@ -255,8 +256,8 @@ function unitName(t) { return U[t] ? U[t].name : t; }
 function coaPicker(plan, side, ok) {
   var full = built(plan).length >= NCOA;
   return '<div class="coasix">' + coaList(side).map(function (q) {
-    var n = plan.coas.map(function (c) { return c && c.k; }).indexOf(q.k), on = n >= 0;
-    return '<button type="button" class="coa6 ' + side + (on ? " on" : "") + '" data-act="p-coa" data-k="' + q.k + '"' + (ok && (on || !full) ? "" : " disabled") + ">" +
+    var n = plan.coas.map(function (c) { return c && c.k; }).indexOf(q.k), on = n >= 0, lk = plan.pick.coa;
+    return '<button type="button" class="coa6 ' + side + (on ? " on" : "") + (lk != null && lk !== n ? " dimc" : "") + '" data-act="p-coa" data-k="' + q.k + '"' + (ok && (on || !full) ? "" : " disabled") + ">" +
       '<span class="c6art">' + art(q.art) + (on ? '<b class="c6n">COA ' + (n + 1) + "</b>" : "") + "</span>" +
       '<span class="c6name">' + esc(q.name) + "</span>" +
       '<span class="c6get"><span>' + esc(unitName(q.grant[0])) + "</span><span>" + esc(BLD[q.bld] ? BLD[q.bld].name : "") + "</span></span></button>";
@@ -266,16 +267,19 @@ function coaPicker(plan, side, ok) {
 function coaSlot(plan, side, n, ok, o) {
   var c = plan.coas[n]; if (!c) return "";
   var q = coaInfo(side, c.k), x = expand(side, c), dis = ok ? "" : " disabled", s = SCH[c.sch];
-  var h = '<article class="coaslot ' + side + '"><div class="cshead"><span class="cnum2">COA ' + (n + 1) + "</span><b>" + esc(q.name) + "</b>" +
+  var lk = plan.pick.coa, h = '<article class="coaslot ' + side + (lk != null && lk !== n ? " dimc" : lk === n ? " lockd" : "") + '"><div class="cshead"><span class="cnum2">COA ' + (n + 1) + "</span><b>" + esc(q.name) + "</b>" +
+    (lk === n ? '<span class="tag go">✓ Locked in</span>' : "") +
     (ok ? '<button type="button" class="lnk" data-act="p-del" data-n="' + n + '" title="Take this COA off">Remove</button>' : "") + "</div>" +
     '<p class="c6eff">' + esc(q.effect) + "</p>";
   h += '<p class="blk">Scheme of maneuver</p><div class="schs">' + SCH_KEYS.map(function (k) {
     return '<button type="button" class="sch' + (c.sch === k ? " on" : "") + '" data-act="p-sch" data-n="' + n + '" data-k="' + k + '"' + dis + ">" + art(SCH[k].art) +
-      "<span><b>" + esc(schName(k)) + "</b><small>" + esc(E.SCHEMES[k].text) + "</small></span></button>"; }).join("") + "</div>";
+      "<span><b>" + esc(schName(k)) + "</b><small>" + esc(E.SCHEMES[k].text) + "</small></span>" +
+      /* the scheme that fits this COA's extra unit and building (Captain Russell, 19 Dec 2026) */
+      (DFLT[c.k] === k ? '<i class="schrec">Recommended</i>' : "") + "</button>"; }).join("") + "</div>";
   h += '<p class="blk">' + esc(s.opt[0]) + '</p><div class="seg sm schopt">' + s.opt[1].map(function (p) {
     return '<button type="button" aria-pressed="' + (c.opt === p[0]) + '" data-act="p-opt" data-n="' + n + '" data-k="' + p[0] + '"' + dis + ">" + esc(p[1]) + "</button>"; }).join("") + "</div>";
   h += planMap(side, x, {terrain: o.terrain}) +
-    '<p class="note schsum"><b>Islands:</b> ' + x.isl.map(islName).map(esc).join(" → ") + ". <b>Main effort:</b> " + x.me.map(focusName).map(esc).join(", then ") + ".</p>";
+    '<p class="note schsum"><b>Islands:</b> ' + x.isl.map(islName).map(esc).join(" → ") + ".</p>";
   h += '<p class="blk">Risk</p><textarea class="textin" rows="2" maxlength="200" data-coa="' + n + '" data-k="risk" placeholder="What could go wrong, and how you would handle it"' + (ok ? "" : " readonly") + ">" + esc(c.risk) + "</textarea>";
   return h + "</article>";
 }
@@ -284,20 +288,22 @@ function matrix(plan, side, o) {
   var b = built(plan), pk = plan.pick, locked = pk.coa != null, tent = o.tent || {}, canRec = o.canRec && !locked, canPick = o.canPick && !locked;
   if (!b.length) return '<p class="note">No COAs yet. The A5/A9 builds them on step 2.</p>';
   var col = function (fn) { return b.map(function (n) { var c = plan.coas[n]; return "<td>" + fn(c, n, coaInfo(side, c.k), expand(side, c)) + "</td>"; }).join(""); };
-  var main = locked ? pk.coa : tent.coa;
+  /* COA 1 is the A5/A9's recommendation until they pick another, and the JFACC's selection starts on it (Captain Russell, 19 Dec 2026) */
+  var rec = recOf(plan); if (canPick && tent.coa == null) tent.coa = rec;
+  var main = locked ? pk.coa : tent.coa, dim = function (n) { return locked && pk.coa !== n ? ' class="dimc"' : ""; };
+  col = function (fn) { return b.map(function (n) { var c = plan.coas[n]; return "<td" + dim(n) + ">" + fn(c, n, coaInfo(side, c.k), expand(side, c)) + "</td>"; }).join(""); };
   var h = '<div class="mxwrap"><table class="matrix cmp ' + side + '"><thead><tr><th></th>' + b.map(function (n) {
     var q = coaInfo(side, plan.coas[n].k);
-    return '<th class="' + (main === n ? "main" : "") + '"><span class="mxart">' + art(q.art) + "</span>COA " + (n + 1) + "<b>" + esc(q.name) + "</b>" +
+    return '<th class="' + (main === n ? "main" : "") + (locked && pk.coa !== n ? " dimc" : "") + '"><span class="mxart">' + art(q.art) + "</span>COA " + (n + 1) + "<b>" + esc(q.name) + "</b>" +
       (locked && pk.coa === n ? '<span class="tag go">✓ Locked in</span>' : "") + "</th>"; }).join("") + "</tr></thead><tbody>";
   h += "<tr><th>Extra unit</th>" + col(function (c, n, q) { return esc(unitName(q.grant[0])); }) + "</tr>";
   h += "<tr><th>Building on day 1</th>" + col(function (c, n, q) { return esc(BLD[q.bld] ? BLD[q.bld].name : ""); }) + "</tr>";
   h += "<tr><th>Scheme of maneuver</th>" + col(function (c) { return "<b>" + esc(schName(c.sch)) + "</b><small>" + esc(optOf(c.sch, c.opt)[1]) + "</small>"; }) + "</tr>";
   h += "<tr><th>Islands</th>" + col(function (c, n, q, x) { return x.isl.map(islName).map(esc).join(" → "); }) + "</tr>";
-  h += "<tr><th>Main effort</th>" + col(function (c, n, q, x) { return x.me.map(function (k, i) { return '<span class="ph3">D' + PHASES[i][1] + "-" + PHASES[i][2] + "</span> " + esc(focusName(k)); }).join("<br>"); }) + "</tr>";
   h += '<tr class="mxmap"><th>Map</th>' + col(function (c, n, q, x) { return planMap(side, x, {terrain: o.terrain}); }) + "</tr>";
   h += "<tr><th>Risk</th>" + col(function (c) { return filled(c.risk) ? esc(c.risk) : '<span class="blank">Not written</span>'; }) + "</tr>";
   h += '<tr class="rec"><th>A5/A9 recommends</th>' + col(function (c, n) {
-    return pk.rec === n ? '<span class="tag go">✓ Recommended</span>' + (canRec ? ' <button type="button" class="lnk" data-act="p-rec" data-n="">Clear</button>' : "")
+    return rec === n ? '<span class="tag go">✓ Recommended</span>'
       : canRec ? '<button type="button" class="btn sm" data-act="p-rec" data-n="' + n + '">Recommend</button>' : ""; }) + "</tr>";
   if (canPick) h += '<tr class="pickrow"><th>JFACC</th>' + col(function (c, n) {
     return '<button type="button" class="btn ' + (tent.coa === n ? "sm on" : "go sm") + '" data-act="p-pick" data-n="' + n + '">' + (tent.coa === n ? "✓ Selected" : "Select") + "</button>"; }) + "</tr>";
@@ -352,7 +358,7 @@ function briefDoc(plan, side) {
     "<h4>Mission objective</h4><p>" + esc(MISSION[side] || "") + "</p>" +
     "<h4>Enemy picture (A2)</h4><p><b>Most likely:</b> " + para(plan.intel.likely) + "</p><p><b>Most dangerous:</b> " + para(plan.intel.dangerous) + "</p>" +
     "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(coaTitle(c, pk.coa, side)) + ".</b> " + esc(q.effect) + "</p>" +
-      "<p><b>Scheme of maneuver:</b> " + esc(schLine(c.sch, c.opt)) + ". <b>Islands:</b> " + x.isl.map(islName).map(esc).join(" → ") + ". <b>Main effort:</b> " + x.me.map(function (k, i) { return PHASES[i][0] + " " + esc(focusName(k)); }).join(", ") + ".</p>" +
+      "<p><b>Scheme of maneuver:</b> " + esc(schLine(c.sch, c.opt)) + ". <b>Islands:</b> " + x.isl.map(islName).map(esc).join(" → ") + ".</p>" +
       "<p><b>Risk:</b> " + para(c.risk) + "</p>"
       : '<p><span class="blank">No COA locked in</span></p>') + "</article>";
 }
@@ -378,31 +384,45 @@ function playCard(plan, o) {
   var li = c ? coaInfo(sd, c.k) : null;
   out.push(acard({side: sd, act: planning ? "p-brief" : "p-read", art: img(li ? li.art : root.SFUI ? root.SFUI.seatArt("A5") : ""), done: !!c, todo: !c && planning,
     title: c ? esc(coaTitle(c, plan.pick.coa, sd)) : "Planning", status: c ? "Scheme: " + esc(schName(schemeNow(plan, o.view))) : planning ? "Open planning: the A5/A9 builds the COAs, the JFACC decides" : "No COA locked in: no extra unit this match"}));
-  if (!planning && c) {
-    out.push(acard({side: sd, act: "p-a5", art: img(root.SFUI ? root.SFUI.seatArt("A5") : ""), title: "Assessment (A5/A9)", status: "Measures of effectiveness"}));
+  /* the Analysis Window is the A5/A9's alone during the operation (the White Cell, with no seat, sees it too) */
+  if (!planning && (!seats.length || seats.indexOf("A5") >= 0)) {
+    out.push(acard({side: sd, act: "p-a5", art: img(root.SFUI ? root.SFUI.seatArt("A5") : ""), title: "Analysis Window", status: "Measures of effectiveness (A5/A9 only)"}));
   }
   return out.join("");
 }
-/* The A5/A9's assessment: the measures of effectiveness each day, and today's main effort call. */
+/* The A5/A9's Analysis Window (Captain Russell, 19 Dec 2026: only the A5/A9 sees the measures of effectiveness during
+   the operation, in detail, since setting the main effort is its one other job): today's numbers with the change
+   from yesterday, the islands, the exchange, what is in sight, every measure as a chart and the whole table. */
 function assessHtml(plan, o) {
   fix(plan);
-  var v = o.view || {}, m = v.moe || [], day = v.turn, c = pickedCoa(plan);
-  var h = '<div class="assess"><p class="kick"><span class="dot ' + o.side + '"></span>' + NAME[o.side] + " assessment (A5/A9)</p><h2>Measures of effectiveness</h2>";
-  h += m.length ? '<div class="mxwrap"><table class="matrix moet"><thead><tr><th>Day</th><th>VP</th><th>Islands held</th><th>Aircraft left</th><th>Own units lost</th><th>Enemy destroyed</th><th>Supply</th></tr></thead><tbody>' +
-    m.map(function (q) { return "<tr><th>" + q.d + "</th><td>" + q.vp + "</td><td>" + q.isl + "</td><td>" + q.air + "</td><td>" + q.lost + "</td><td>" + q.kills + "</td><td>" + q.sup + "</td></tr>"; }).join("") + "</tbody></table></div>"
-    : '<p class="note">The first numbers come in after day 1.</p>';
-  if (c && day != null && !v.over) {
-    var want = planNow(plan, o.side, v).me[phaseOf(day)];
-    h += '<h3>Main effort for day ' + day + "</h3><p class=\"note\">The plan says <b>" + esc(focusName(want)) + "</b> (" + PHASES[phaseOf(day)][0] + "). Follow it, or change it if the numbers say so: the A5/A9 sets it on the <b>Main effort</b> tab.</p>";
-  }
+  var v = o.view || {}, m = v.moe || [], sd = o.side, last = m[m.length - 1] || null, prev = m[m.length - 2] || null;
+  var h = '<div class="assess"><p class="kick"><span class="dot ' + sd + '"></span>' + NAME[sd] + " A5/A9</p><h2>Analysis Window</h2>" +
+    '<p class="note">Measures of effectiveness: only your A5/A9 sees this during the operation. Use it to pick tomorrow\'s main effort.</p>';
+  if (!last) return h + '<p class="note">The first numbers come in after day 1.</p></div>';
+  var tile = function (k, label, good, of) {
+    var d = prev ? (last[k] || 0) - (prev[k] || 0) : null, cls = d == null || d === 0 ? "" : (d > 0) === good ? " up" : " down";
+    return '<div class="mtile' + cls + '"><small>' + label + "</small><b>" + (last[k] || 0) + (of ? "<i>/" + of + "</i>" : "") + "</b><span>" + (d == null ? "day " + last.d : d === 0 ? "no change" : (d > 0 ? "+" : "") + d + " since day " + prev.d) + "</span></div>";
+  };
+  var ratio = last.lost ? (last.kills / last.lost) : null;
+  h += '<div class="mtiles">' + tile("vp", "Victory Points", true) + tile("isl", "Islands held", true, SC.islands.length) + tile("air", "Aircraft left", true) +
+    tile("kills", "Enemy destroyed", true) + tile("lost", "Own units lost", false) + tile("sup", "Supply", true) +
+    '<div class="mtile"><small>Exchange ratio</small><b>' + (ratio == null ? (last.kills ? last.kills + ":0" : "0:0") : ratio.toFixed(1) + ":1") + "</b><span>enemy destroyed for each loss</span></div></div>";
+  h += '<div class="mgrid2"><div><h3>The islands</h3><ul class="isls">' + SC.islands.map(function (i) {
+    var hd = v.islands && v.islands[i.id] ? v.islands[i.id].holder : null;
+    return '<li class="' + (hd || "none") + '"><b>' + esc(i.name) + "</b><span>" + (hd === sd ? "Ours" : hd ? "Enemy holds it" : "Nobody holds it") + "</span></li>"; }).join("") + "</ul></div>";
+  var seen = {}; (v.enemies || []).forEach(function (q) { var d = U[q.type]; if (d && d.kind !== "decoy") { var n = d.short || d.name; seen[n] = (seen[n] || 0) + 1; } });
+  var sk = Object.keys(seen).sort(function (a, b) { return seen[b] - seen[a]; });
+  h += "<div><h3>Enemy in sight now</h3>" + (sk.length ? '<ul class="seen">' + sk.map(function (k) { return "<li><b>" + seen[k] + "</b> " + esc(k) + "</li>"; }).join("") + "</ul>" : '<p class="note">Nothing in sight. Ask the A2 for a satellite photo or a drone.</p>') + "</div></div>";
+  if (m.length > 1) h += "<h3>Every day so far</h3>" + '<div class="moecs">' + moeChart(m, "vp", "Victory Points") + moeChart(m, "isl", "Islands held") + moeChart(m, "air", "Aircraft left") +
+    moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + moeChart(m, "sup", "Supply") + "</div>";
+  h += '<div class="mxwrap"><table class="matrix moet"><thead><tr><th>Day</th><th>VP</th><th>Islands held</th><th>Aircraft left</th><th>Aircraft lost</th><th>Own units lost</th><th>Enemy destroyed</th><th>Supply</th></tr></thead><tbody>' +
+    m.map(function (q) { return "<tr><th>" + q.d + "</th><td>" + q.vp + "</td><td>" + q.isl + "</td><td>" + q.air + "</td><td>" + (q.airLost || 0) + "</td><td>" + q.lost + "</td><td>" + q.kills + "</td><td>" + q.sup + "</td></tr>"; }).join("") + "</tbody></table></div>";
   return h + "</div>";
 }
 /* A line on the main effort: what the plan says for today. */
 function callNote(plan, o) {
   fix(plan);
-  var v = o.view || {}, day = v.turn, c = pickedCoa(plan); if (!c || day == null) return "";
-  var want = planNow(plan, o.side, v).me[phaseOf(day)];
-  return '<p class="callnote"><b>The plan for day ' + day + ":</b> " + esc(focusName(want)) + "</p>";
+  return "";
 }
 /* ---------- the debrief (after action review) ---------- */
 /* A small record of the game after each day, kept on the White Cell laptop for the replay. */
@@ -473,8 +493,7 @@ function a9Html(g, plan, s) {
     "<tr><td><b>" + won + "</b></td><td>" + sgn(margin) + "</td><td>" + dash(last.isl) + "</td><td>" + dash(last.lost) + "</td><td>" + dash(last.kills) + "</td></tr></tbody></table></div>";
   if (m.length > 1) h += '<div class="moecs">' + moeChart(m, "isl", "Islands held") + moeChart(m, "air", "Aircraft left") + moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + "</div>";
   if (m.length) h += '<div class="mxwrap"><table class="matrix a9t calls"><thead><tr><th>Day</th>' + m.map(function (q) { return "<th>" + q.d + "</th>"; }).join("") + "</tr></thead><tbody>" +
-    "<tr><th>The plan</th>" + m.map(function (q) { return "<td>" + (x ? esc(focusName(x.me[phaseOf(q.d)])) : "–") + "</td>"; }).join("") + "</tr>" +
-    "<tr><th>A5/A9 picked</th>" + m.map(function (q, i) { var k = me[i], same = x && k && k === x.me[phaseOf(q.d)]; return '<td class="' + (same ? "same" : "") + '">' + esc(focusName(k)) + "</td>"; }).join("") + "</tr></tbody></table></div>";
+    "<tr><th>Main effort</th>" + m.map(function (q, i) { return "<td>" + esc(focusName(me[i])) + "</td>"; }).join("") + "</tr></tbody></table></div>";
   return h + "</div>";
 }
 /* d: {game (the final state), snaps, plans {usa, china}, side (null = White Cell), turn (replay turn index), edit (seats may type the team notes)} */

@@ -88,7 +88,7 @@ var UNITS = {
 var TILES = {
   sea:     {name:"Open sea", text:"No effect."},
   shallow: {name:"Shallows", text:"Sea next to land. An aircraft that ends its move here flies low in the coastal clutter: enemy sensors see it from 1 cell closer."},
-  coast:   {name:"Coast", text:"Home land. SAMs, decoys and US ACE strips can go here."},
+  coast:   {name:"Coast", text:"Home land. SAMs and decoys can go here."},
   hills:   {name:"High ground", text:"A ground unit here sees 1 cell farther, and a SAM here reaches 1 cell farther."},
   city:    {name:"City", text:"People live here. A strike or missile aimed at this cell costs the side that fires it 2 points, whatever it hits."},
   beach:   {name:"Beach", text:"Open island ground. Airlift can land a garrison or an ACE strip here."},
@@ -105,7 +105,7 @@ var BUILDINGS = {
   sqops:    {name:"Squadron Operations", short:"SQOPS", cost:6, where:"base", prod:"A3", text:"Unlocks fighters and the A3's Long-range missiles and Surge sortie. Fighters bought arrive at this base."},
   isr:      {name:"ISR Operations Center", short:"ISR", cost:5, where:"base", prod:"A2", text:"Unlocks ISR drones, the early warning jet and the A2's upgrades. They arrive at this base."},
   amh:      {name:"Air Mobility Hangar", short:"AMH", cost:5, where:"base", prod:"DIRMOBFOR", text:"Unlocks tankers, more airlifters, ACE strips and the DIRMOBFOR's upgrades. Aircraft bought arrive at this base."},
-  cyops:    {name:"Cyber Operations Center", short:"CYOC", cost:5, where:"base", prod:"A6", text:"Puts your cyber team to work (Cyber Attack and Cyber Protection) and unlocks the A6's upgrades."},
+  cyops:    {name:"Cyber Operations Center", short:"CYOC", cost:5, where:"base", prod:"A6", text:"Your cyber team does both tasks each day (a Cyber Attack and a Cyber Protection) and unlocks the A6's upgrades."},
   ces:      {name:"Civil Engineer Squadron", short:"CES", cost:4, where:"base", prod:"A4/A7", text:"Unlocks more SAM batteries, the support buildings and the A4/A7's upgrades. SAMs bought arrive at this base."},
   wsa:      {name:"Weapons Storage Area", short:"WSA", cost:7, where:"base", prod:"A3", needs:"sqops", text:"Unlocks bombers and their salvos (with munitions storage, resupply, Targeting pods and Deep magazines), and China's DF-26 battery. They arrive at this base."},
   depot:    {name:"Supply depot", short:"DEP", cost:6, where:"base", text:"+2 supply a day."},
@@ -115,8 +115,7 @@ var BUILDINGS = {
   munitions:{name:"Munitions storage", short:"MUN", cost:4, where:"base", needs:"wsa", text:"Adds 1 spare salvo here every 2 days."},
   radar:    {name:"Radar site", short:"RAD", cost:4, where:"place", needs:"ces", text:"Sees 4 cells around it (a base alone sees 2)."},
   airstrip: {name:"Expeditionary airstrip", short:"STRIP", cost:6, where:"island", needs:"ces", text:"Aircraft refuel and park on this island while your garrison holds it."},
-  hangar:   {name:"Underground hangar", short:"UGH", cost:6, where:"base", needs:"ces", side:"china", text:"Aircraft parked here can't be struck, but move 1 less the day they launch."},
-  ace:      {name:"ACE strip", short:"ACE", cost:3, where:"airlift", needs:"amh", side:"usa", text:"Set up by DIRMOBFOR's airlift on a held island or your own coast: aircraft refuel and park there. A strike hits one aircraft at a time."}
+  hangar:   {name:"Underground hangar", short:"UGH", cost:6, where:"base", needs:"ces", side:"china", text:"Aircraft parked here can't be struck, but move 1 less the day they launch."}
 };
 /* Three upgrades per seat (not the JFACC), each bought by its own seat with research points (cost = RP, 1 or 2;
    Captain Russell, 14 Dec 2026). Ready the day after purchase (the USA's the same day); a seat may buy several a day. */
@@ -128,14 +127,13 @@ var UPGRADES = {
   pods:     {seat:"A3", needs:"wsa", name:"Advanced targeting pods", cost:2, text:"+1 step on aircraft strikes."},
   mags:     {seat:"A3", needs:"wsa", name:"Deep magazines", cost:1, text:"Bombers parked at a base or strip reload every salvo each day."},
   boom:     {seat:"DIRMOBFOR", needs:"amh", name:"Tanker boom upgrade", cost:1, text:"Each tanker refuels 2 more aircraft."},
-  lift:     {seat:"DIRMOBFOR", needs:"amh", name:"Strategic airlift", cost:1, text:"Each airlift carries 2 loads a day (a garrison and an ACE strip)."},
+  lift:     {seat:"DIRMOBFOR", needs:"amh", name:"Strategic airlift", cost:1, text:"Each airlifter carries 2 garrisons, so it can take two islands before it flies back to a base to load more."},
   farp:     {seat:"DIRMOBFOR", needs:"amh", name:"Forward refueling points", cost:2, text:"Aircraft refuel and park on any island you hold."},
   agile:    {seat:"A4/A7", needs:"ces", name:"Agile logistics", cost:2, text:"+2 supply a day."},
   rrr:      {seat:"A4/A7", needs:"ces", name:"Rapid runway repair", cost:1, text:"Runway repairs cost 1 and open at the end of the same day."},
   erint:    {seat:"A4/A7", needs:"ces", name:"Extended-range interceptors", cost:2, text:"SAMs reach 3 cells."},
   constellation:{seat:"A6", needs:"cyops", name:"Satellite constellation", cost:2, text:"Your satellite photo covers two rings around the cell you pick (19 cells) instead of one (7 cells)."},
-  hardnet:  {seat:"A6", needs:"cyops", name:"Hardened networks", cost:1, text:"Cyber Protection covers every one of your aircraft that ends the day in the protected aircraft's cell."},
-  cybertool:{seat:"A6", needs:"cyops", name:"Second cyber team", cost:2, text:"Your cyber team does both tasks each day: a Cyber Attack and a Cyber Protection."}
+  hardnet:  {seat:"A6", needs:"cyops", name:"Hardened networks", cost:1, text:"Cyber Protection covers every one of your aircraft that ends the day in the protected aircraft's cell."}
 };
 var ITEMS = {
   resupply: {needs:"wsa", name:"Munitions resupply", cost:3, text:"Refills every bomber's salvos at the end of the day."},
@@ -242,7 +240,7 @@ var SCENARIO = {
   salvoStock: {},
   startSupply: {usa: 20, china: 20},
   /* research points for upgrades (Captain Russell, 14 Dec 2026): each side gains this many a day, from day 1 */
-  research: 2, startResearch: {usa: 2, china: 2}
+  research: 2, startResearch: {usa: 5, china: 5}
 };
 
 /* Pictures in storm-front/art/ (supplied by Captain Russell, 12 Dec 2026; made from his originals by
@@ -261,7 +259,7 @@ var ART = {
   items: {resupply: "it-resupply", surge: "it-surge", decoy: "it-decoy"},
   upgrades: {sensor: "u-sensor", sigint: "u-sigint", pattern: "u-pattern", lraam: "u-lraam", pods: "u-pods", mags: "u-mags",
     boom: "u-boom", lift: "u-lift", farp: "u-farp", agile: "u-agile", rrr: "u-rrr", erint: "u-erint",
-    constellation: "u-constellation", hardnet: "u-hardnet", cybertool: "u-cybertool"},
+    constellation: "u-constellation", hardnet: "u-hardnet"},
   seats: {JFACC: "seat-jfacc.svg", A2: "seat-a2.svg", A3: "seat-a3.svg", DIRMOBFOR: "seat-mob.svg", "A4/A7": "seat-a4.svg", A6: "seat-a6.svg", A5: "seat-a5.svg"},
   salvo: {usa: "jassm", china: "cj20"}
 };

@@ -442,7 +442,7 @@ function remember(st, side, vis) {
   var mem = st.known[side];
   Object.keys(vis.units).forEach(function (id) {
     var u = unitById(st, id);
-    if (u.type === "decoy" && !u.exposed && living(st, side).some(function (q) { return q.x != null && dist(q.x, q.y, u.x, u.y) <= 1; })) u.exposed = true;
+    /* decoys last the whole match: only a hit or Pattern analysis gives one away (Captain Russell, 19 Dec 2026) */
     var fake = u.type === "decoy" && !exposed(st, side, u);
     mem[id] = {type: shownType(st, side, u), label: shownLabel(st, side, u), x: u.x, y: u.y, hp: u.hp, parked: !!u.parked || (fake && UNITS[u.looks].kind === "air"), turn: st.turn};
   });
@@ -552,12 +552,16 @@ function buyInfo(st, side, b) {
    overwrite each other: A4/A7 buy, A2 buyA2, A3 buyA3 (upgrades and the surge sortie), DIRMOBFOR buyMob, A6 buyA6. */
 var BUY_FIELD = {"A4/A7": "buy", A2: "buyA2", A3: "buyA3", DIRMOBFOR: "buyMob", A6: "buyA6"};
 function buyField(seat) { return BUY_FIELD[seat] || null; }
+var BLD_SEAT = {munitions: "A3", radar: "A2", airstrip: "DIRMOBFOR"};
 function itemSeat(item) {
   var p = String(item || "").split(":");
   if (p[0] === "upg") return UPG[p[1]] ? UPG[p[1]].seat : null;
   if (item === "item:surge") return "A3";
   /* each seat buys its own units once their building stands (Captain Russell, 16 Dec 2026) */
   if (p[0] === "unit" && UNITS[p[1]] && UNITS[p[1]].seat !== "JFACC") return UNITS[p[1]].seat;
+  /* each staff member buys the buildings of its own work: Squadron Operations under the A3, the ISR Operations Center
+     under the A2, the Cyber Operations Center under the A6 (Captain Russell, 19 Dec 2026); the rest stay with the A4/A7 */
+  if (p[0] === "bld" && BLD[p[1]]) return BLD[p[1]].prod || BLD_SEAT[p[1]] || "A4/A7";
   return "A4/A7";
 }
 /* Every seat's buy entries, A4/A7 first: [{b, seat, f}]. */
@@ -577,7 +581,6 @@ function spendsOf(st, side, orders) {
     var o = orders.units[id] || {}, u = unitById(st, id); if (!u || u.side !== side) return;
     var nm = UNITS[u.type].name;
     if (o.drop) out.push({key: spendKey("drop", id), name: "Garrison (" + nm + ")", cost: garrisonCost(st, side), seat: "DIRMOBFOR"});
-    if (o.ace) out.push({key: spendKey("ace", id), name: "ACE strip (" + nm + ")", cost: BLD.ace.cost, seat: "DIRMOBFOR"});
   });
   var rc = has(st, side, "rrr") ? 1 : 2;
   (orders.repair || []).forEach(function (bid) { var b = st.bases[bid]; if (b) out.push({key: spendKey("repair", bid), name: "Runway repair, " + b.name, cost: rc, seat: "A4/A7"}); });
@@ -604,7 +607,7 @@ function catalog(st, side) {
   SF.ROLES.forEach(function (r) { var t = side === "usa" ? r[1] : r[2]; if (UNITS[t].kind === "space" || UNITS[t].kind === "cyber") return; out.push({item: "unit:" + t, group: "Units", seat: UNITS[t].seat}); });
   var own = side === "usa" ? "cca" : "df26"; out.push({item: "unit:" + own, group: "Units", seat: UNITS[own].seat});
   /* buildings come first: in the tech tree they unlock everything else */
-  var blds = []; Object.keys(BLD).forEach(function (k) { if (BLD[k].where === "airlift" || (BLD[k].side && BLD[k].side !== side)) return; blds.push({item: "bld:" + k, group: "Buildings", seat: "A4/A7"}); });
+  var blds = []; Object.keys(BLD).forEach(function (k) { if (BLD[k].where === "airlift" || (BLD[k].side && BLD[k].side !== side)) return; blds.push({item: "bld:" + k, group: "Buildings", seat: itemSeat("bld:" + k)}); });
   out = blds.concat(out);
   Object.keys(UPG).forEach(function (k) { out.push({item: "upg:" + k, group: "Upgrades", seat: UPG[k].seat}); });
   ["resupply", "surge"].forEach(function (k) { out.push({item: "item:" + k, group: "One-time items", seat: itemSeat("item:" + k)}); });
@@ -696,33 +699,24 @@ function validate(st, side, orders) {
     var loads = 0, carry = (d.carry || 0) + (d.carry && has(st, side, "lift") ? 1 : 0);
     if (o.drop) {
       if (!d.carry) errors.push(name + ": can't carry a garrison.");
+      else if ((u.lifted || 0) >= carry) errors.push(name + ": no garrison aboard. Fly back to one of your bases to load the next one.");
       else if (!islandAt(end[0], end[1])) errors.push(name + ": a garrison drops only on an island.");
       else if (!landingOk(end[0], end[1])) errors.push(name + ": airlift can't land in jungle; pick a beach cell.");
       else if (needOk(spendKey("drop", id), garrisonCost(st, side), name + ": the garrison")) { c.drop = true; loads++; spend += garrisonCost(st, side); }
     }
-    if (o.ace) {
-      var isl = islandAt(end[0], end[1]), pl = placeAt(st, end[0], end[1]);
-      if (!d.carry || side !== "usa") errors.push(name + ": only US airlift sets up ACE strips.");
-      else if (loads >= carry) errors.push(name + ": carries " + carry + " load a day; Strategic airlift adds a second, for a garrison and an ACE strip together.");
-      else if (baseAt(st, end[0], end[1]) || !(isCoast(side, end[0], end[1]) || (isl && islandOwner(st, isl) === side))) errors.push(name + ": an ACE strip goes on your own coast or an island your garrison already holds.");
-      else if (!landingOk(end[0], end[1])) errors.push(name + ": an ACE strip needs flat ground, not jungle or high ground.");
-      else if (buildings(st, side, "ace", pl).length) errors.push(name + ": there is already an ACE strip there.");
-      else if (!hasB(st, side, "amh")) errors.push(name + ": ACE strips need an Air Mobility Hangar first.");
-      else if (needOk(spendKey("ace", id), BLD.ace.cost, name + ": the ACE strip")) { c.ace = true; loads++; spend += BLD.ace.cost; }
-    }
     out.units[id] = c;
   });
-  /* Cyber (Captain Russell, 14 Dec 2026): one task a day, both with the Second cyber team upgrade.
+  /* Cyber (Captain Russell, 14 Dec 2026): one task a day, both with a Cyber Operations Center (19 Dec 2026).
      Cyber Attack: one cell; every aircraft, yours too, that ends the day airborne there loses its instruments and crashes.
      Cyber Protection: one of your aircraft can't be destroyed by enemy attacks today. */
   if (orders.cyber && (orders.cyber.attack || orders.cyber.protect)) {
     var cy = orders.cyber, c2 = {attack: null, protect: null};
     if (!living(st, side).some(function (q) { return def(q).kind === "cyber"; })) errors.push("Cyber: your cyber team is gone.");
-    else if (!hasB(st, side, "cyops")) errors.push("Cyber: your cyber team needs a Cyber Operations Center first.");
     else {
       if (cy.attack) { if (cy.attack.length === 2 && inBoard(cy.attack[0], cy.attack[1])) c2.attack = [cy.attack[0], cy.attack[1]]; else errors.push("Cyber Attack: pick a cell on the map."); }
       if (cy.protect) { var pu = unitById(st, cy.protect); if (pu && pu.alive && pu.side === side && isAir(pu)) c2.protect = pu.id; else errors.push("Cyber Protection: pick one of your aircraft."); }
-      if (c2.attack && c2.protect && !has(st, side, "cybertool")) { errors.push("Cyber: one task a day (the Second cyber team upgrade allows both)."); c2.protect = null; }
+      /* one task a day from day 1; a Cyber Operations Center lets the team do both (Captain Russell, 19 Dec 2026) */
+      if (c2.attack && c2.protect && !hasB(st, side, "cyops")) { errors.push("Cyber: one task a day (a Cyber Operations Center allows both)."); c2.protect = null; }
       if (c2.attack || c2.protect) out.cyber = c2;
     }
   }
@@ -734,10 +728,7 @@ function validate(st, side, orders) {
     else errors.push("Satellite: aim it at a cell on the map.");
   }
   if (orders.mainEffort) { if (FOCUS_KEYS.indexOf(orders.mainEffort) >= 0) out.mainEffort = orders.mainEffort; else errors.push("Main effort: pick one of the focus areas."); }
-  Object.keys(orders.posture || {}).forEach(function (bid) {
-    var b = st.bases[bid], p = orders.posture[bid];
-    if (b && b.side === side && (p === "ready" || p === "dispersed")) out.posture[bid] = p; else errors.push("Posture: not your base.");
-  });
+  /* no base posture since 19 Dec 2026 (Captain Russell): every base stays ready */
   var repairCost = has(st, side, "rrr") ? 1 : 2;
   (orders.repair || []).forEach(function (bid) {
     var b = st.bases[bid];
@@ -1140,18 +1131,14 @@ function resolve(prev, rawOrders) {
       st.supply[s] -= gc; landed[s + isl.id] = true;
       var gn = st.units.filter(function (g) { return g.side === s && g.type === "garrison"; }).length + 1;
       addUnit(st, s, "garrison", [a.x, a.y], {label: "Garrison " + gn});
+      a.lifted = (a.lifted || 0) + 1;
       log({k: "drop", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " lands a garrison on " + isl.name + " (-" + gc + " supply)."});
     });
-    Object.keys(O[s].units).forEach(function (id) {
-      var o = O[s].units[id], a = unitById(st, id); if (!o.ace || !a.alive) return;
-      var pl = placeAt(st, a.x, a.y), isl = islandAt(a.x, a.y);
-      if (isl ? islandOwner(st, isl) !== s : !isCoast(s, a.x, a.y)) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " couldn't set up an ACE strip: the ground isn't yours."}); return; }
-      if (buildings(st, s, "ace", pl).length || st.supply[s] < BLD.ace.cost) { log({k: "info", side: s, text: SIDE_NAME[s] + " couldn't set up an ACE strip there."}); return; }
-      st.supply[s] -= BLD.ace.cost;
-      var xy = isl ? isl.cells[0] : [a.x, a.y];
-      st.buildings.push({id: "b" + (st.nextId++), side: s, kind: "ace", place: pl, x: xy[0], y: xy[1], alive: true, built: st.turn});
-      if (a.parked === false && fieldAt(st, s, a.x, a.y)) a.parked = true;
-      log({k: "build", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " sets up an ACE strip at " + placeName(st, pl) + " (-" + BLD.ace.cost + " supply)."});
+    /* an airlifter that landed its garrison loads the next one only back on one of its own bases (Captain Russell, 19 Dec 2026) */
+    living(st, s).forEach(function (u) {
+      if (!u.lifted || !def(u).carry) return;
+      var b = baseAt(st, u.x, u.y); if (!b || b.side !== s) return;
+      u.lifted = 0; log({k: "info", side: s, at: [u.x, u.y], text: SIDE_NAME[s] + " " + u.label + " loads a new garrison at " + b.name + "."});
     });
     /* runway repairs: paid now, open at the end of the next day (the same day with Rapid runway repair) */
     bases.forEach(function (b) { if (b.runway === "cratered" && b.repair && st.turn >= b.repair) { b.runway = "open"; b.repair = 0; log({k: "repair", side: s, at: [b.x, b.y], text: b.name + " runway repaired."}); } });
@@ -1363,7 +1350,6 @@ function defectorText(st, side, seat) {
     if (b.length) bits.push(u.label + " " + b.join(", "));
   });
   allBuys(o).forEach(function (q) { if (itemSeat(q.b.item) !== seat) return; var i = buyInfo(st, them, q.b); if (i) bits.push("bought " + i.name); });
-  if (seat === "A4/A7") { Object.keys(o.posture || {}).forEach(function (bid) { bits.push(st.bases[bid].name + " " + o.posture[bid]); }); }
   if (seat === "A6") { if (o.cyber && o.cyber.attack) bits.push("cyber attack at " + sectorOf(o.cyber.attack[0], o.cyber.attack[1])); if (o.cyber && o.cyber.protect) bits.push("cyber protection on one aircraft"); if (o.sat) bits.push("satellite photo at " + sectorOf(o.sat[0], o.sat[1])); }
   if (seat === "A2" && (o.decoys || []).length) bits.push(o.decoys.length + " decoy" + (o.decoys.length > 1 ? "s" : "") + " placed");
   return "A defector from " + SIDE_NAME[them] + "'s " + name + " seat reports their day " + h.turn + " orders: " + (bits.length ? bits.join("; ") : "nothing ordered that day") + ".";
@@ -1388,10 +1374,10 @@ function view(st, side) {
     units: living(st, side).map(clone),
     enemies: living(st, them).filter(function (u) { return vis.units[u.id]; })
       .map(function (u) { var dc = u.type === "decoy" && !exposed(st, side, u);
-        return {id: u.id, type: shownType(st, side, u), side: u.side, label: shownLabel(st, side, u), x: u.x, y: u.y, hp: dc ? UNITS[u.looks].hp : u.hp,
+        return {id: u.id, type: shownType(st, side, u), side: u.side, label: noCount(shownLabel(st, side, u)), x: u.x, y: u.y, hp: dc ? UNITS[u.looks].hp : u.hp,
           parked: !!u.parked || (dc && UNITS[u.looks].kind === "air"), mode: u.mode}; }),
     ghosts: Object.keys(st.known[side]).filter(function (id) { return !vis.units[id]; })
-      .map(function (id) { var g = st.known[side][id]; return {id: id, type: g.type, label: g.label, x: g.x, y: g.y, turn: g.turn}; }),
+      .map(function (id) { var g = st.known[side][id]; return {id: id, type: g.type, label: noCount(g.label), x: g.x, y: g.y, turn: g.turn}; }),
     cells: vis.cells,
     bases: Object.keys(st.bases).map(function (k) {
       var b = st.bases[k], seen = b.side === side || vis.cells[key(b.x, b.y)];
@@ -1421,9 +1407,9 @@ var SEATS = [
   {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: ["decoys", "buyA2"]},
   {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: ["buyA3"]},
   {id: "DIRMOBFOR", name: "DIRMOBFOR", long: "Director of Mobility Forces", team: ["buyMob"]},
-  {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["posture", "repair", "buy"]},
+  {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["repair", "buy"]},
   {id: "A6", name: "A6 / Communication and Cyber", long: "Communication and cyber", team: ["cyber", "sat", "buyA6"]},
-  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["mainEffort"]}
+  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["mainEffort", "meLock"]}
 ];
 function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
 /* A seat orders the units of its own seat; garrisons, satellites, cyber teams and decoys take no unit orders. */
@@ -1432,6 +1418,19 @@ function seatTeam(seat) { for (var i = 0; i < SEATS.length; i++) if (SEATS[i].id
 
 /* Which of a day's events a side would know about: its own actions, anything done to its units or
    bases, cyber effects (jamming is noticed), and the end of the game. */
+/* A side never learns how many of a type the enemy has: an enemy "F-22 3" reads as "F-22" (Captain Russell, 19 Dec 2026). */
+function noCount(label) { return String(label == null ? "" : label).replace(/ \d+$/, ""); }
+function hideCounts(st, side, e) {
+  var them = OTHER[side], labs = [];
+  st.units.forEach(function (u) { if (u.side !== them) return; [u.label, u.fake].forEach(function (l) { if (l && / \d+$/.test(l)) labs.push(l); }); });
+  if (!labs.length) return e;
+  labs.sort(function (a, b) { return b.length - a.length; });
+  var re = new RegExp("(" + SIDE_NAME[them] + " )(" + labs.map(function (l) { return l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")(?!\\d)", "g");
+  var c = clone(e);
+  if (c.text) c.text = c.text.replace(re, function (m, a, l) { return a + noCount(l); });
+  if (c.seen) c.seen.forEach(function (q) { if (q.side === them) q.label = noCount(q.label); });
+  return c;
+}
 function eventsFor(st, events, side) {
   return events.filter(function (e) {
     if (e.k === "inject") return !e.to || e.to === "both" || e.to === side;
@@ -1442,7 +1441,7 @@ function eventsFor(st, events, side) {
     if (e.k === "kill" && e.unit) { var u = unitById(st, e.unit); if (u && u.side === side) return true; }
     if (e.k === "intercept" || e.k === "salvo") { return e.at && visibility(st, side, null).cells[key(e.at[0], e.at[1])]; }
     return false;
-  });
+  }).map(function (e) { return hideCounts(st, side, e); });
 }
 
 /* A stand-in game state built from one side's view, so a seat's screen can check moves and orders

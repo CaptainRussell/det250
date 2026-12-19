@@ -16,7 +16,7 @@ var LOCAL = /[?&]local=1/.test(location.search);
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], approve: {}, decoys: [], branch: null}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], approve: {}, decoys: [], branch: null}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function fresh(secs) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), phase: "lobby", secs: secs || 180,
@@ -127,6 +127,8 @@ function onMsg(cid, m) {
     var team = [];
     seatIds.forEach(function (s) { team = team.concat(E.seatTeam(s)); });
     var was = D.approve || {};
+    /* a locked-in main effort stays as it is for the rest of the day (Captain Russell, 19 Dec 2026) */
+    if (D.meLock && m.team) { delete m.team.mainEffort; delete m.team.meLock; }
     Object.keys(m.team || {}).forEach(function (f) { if (team.indexOf(f) >= 0) D[f] = m.team[f] == null ? (f in EMPTY ? JSON.parse(JSON.stringify(EMPTY[f])) : null) : JSON.parse(JSON.stringify(m.team[f])); });
     /* the JFACC's confirmed answers stay as they are: approved is locked in, denied stays denied (Captain Russell, 14 Dec 2026) */
     if (m.team && "approve" in m.team && team.indexOf("approve") >= 0) { D.approve = D.approve || {}; Object.keys(was).forEach(function (k) { if (was[k] === true || was[k] === false) D.approve[k] = was[k]; }); }
@@ -314,7 +316,7 @@ var ui = SFUI.make({
   side: hostSide,
   orders: function () { return hostSide() ? H.drafts[hostSide()] : null; },
   can: function () { return false; },
-  team: ["mainEffort", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy", "buyA2", "buyA3", "buyMob", "buyA6"],
+  team: ["mainEffort", "meLock", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy", "buyA2", "buyA3", "buyMob", "buyA6"],
   locked: function () { return true; },
   changed: function () {},
   events: function () { return H.events; },

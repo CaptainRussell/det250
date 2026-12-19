@@ -1075,7 +1075,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .c6get{display:flex;flex-direction:column;gap:1px;padding:0 8px 8px;font-size:11.5px;font-weight:700;color:var(--d250-soft);line-height:1.25}
 .c6get span::before{content:"+ ";color:var(--d250-gold);font-weight:900}
 .c6eff{margin:4px 0 0;font-size:12.5px;color:var(--d250-soft)}
-.schs{display:grid;gap:4px}
+.schs{display:grid;gap:9px}
 .sch{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:8px;padding:4px 8px 4px 4px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:var(--d250-ink);cursor:pointer;text-align:left}
 .sch img,.sch .noart{width:46px;height:34px;object-fit:contain;border-radius:6px;background:#141824}
 .sch b{display:block;font-size:13px} .sch small{display:block;font-size:11.5px;color:var(--d250-soft);line-height:1.25}
@@ -1145,3 +1145,59 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .planroom .row{display:flex;flex-wrap:wrap;gap:8px}
 .panel > .acard{flex:none}
 .moec svg{max-height:84px}
+/* the scheme that fits the COA, and the two COAs not locked in (Captain Russell, 19 Dec 2026) */
+.sch{position:relative}
+.schrec{position:absolute;top:-8px;right:8px;font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:1px 7px;border-radius:999px;background:var(--d250-go);color:#fff;box-shadow:0 0 0 2px var(--d250-surface)}
+.dimc{opacity:.32;filter:grayscale(1)}
+.coa6.dimc:disabled{opacity:.32}
+.coaslot.lockd{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick),0 0 18px rgba(241,190,72,.35)}
+.matrix th.main:not(.dimc){box-shadow:inset 0 3px 0 var(--d250-pick)}
+/* all water one color, and the fog of war much darker than what you can see (Captain Russell, 19 Dec 2026) */
+.cell.shallow,.cell.satprev.shallow{background:transparent;box-shadow:none} .cell.shallow:not(:hover){--ol:transparent;--olw:0px}
+.cell.fog::after,.cell.fog.shallow::after{background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 7px),rgba(2,4,10,.74)}
+.cl.fog .chips{opacity:.5}
+/* each seat's own color on its arrows, target rings and ghosts (Captain Russell, 19 Dec 2026) */
+.ov .mv[style],.ov .st[style],.ov .sv[style]{stroke:var(--st)}
+.plan{border-color:var(--st,var(--d250-pick));box-shadow:0 0 6px color-mix(in srgb,var(--st,#f1be48) 55%,transparent)}
+.plan::before{color:var(--st,var(--d250-pick))}
+.sdot{display:inline-block;width:.7em;height:.7em;border-radius:50%;background:var(--st);box-shadow:0 0 0 1.5px rgba(0,0,0,.5);flex:none;vertical-align:middle}
+/* a planned garrison drop: Island Takeover (Captain Russell, 19 Dec 2026) */
+.ov .itk circle{fill:rgba(123,207,106,.14);stroke:#7bcf6a;stroke-width:2.5;stroke-dasharray:6 4;transform-box:fill-box;transform-origin:center;animation:fxspin 8s linear infinite}
+.ov .itk path{fill:#7bcf6a;stroke:#0b1220;stroke-width:1.2;stroke-linejoin:round}
+.plan.drop{max-width:none;border-style:solid;background:rgba(20,60,30,.88);color:#d9f99d;letter-spacing:.02em;text-transform:uppercase}
+@media (prefers-reduced-motion:reduce){.ov .itk circle{animation:none}}
+.ucard2.urgent{border-color:var(--d250-pick);animation:sfUrgent 1.1s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ucard2.urgent{animation:none;box-shadow:0 0 0 3px var(--d250-pick)}}
+/* the locked-in main effort, shown to the whole staff at the top left of the map (Captain Russell, 19 Dec 2026) */
+.mebadge{position:absolute;left:8px;top:8px;z-index:6;display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:10px;
+  background:rgba(10,14,24,.88);border:2px solid #b9d45a;box-shadow:0 2px 10px rgba(0,0,0,.5);pointer-events:auto;max-width:44%}
+.mebadge img{width:54px;height:34px;object-fit:cover;border-radius:6px}
+.mebadge small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#b9d45a}
+.mebadge b{display:block;font-size:14px;color:#fff;line-height:1.1}
+.melk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--d250-soft)}
+.tile.dimc{opacity:.32}
+/* the A5/A9's Analysis Window (Captain Russell, 19 Dec 2026) */
+.mtiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:8px 0 4px}
+.mtile{padding:8px 10px;border-radius:10px;border:1px solid var(--d250-line);background:var(--d250-surface-2)}
+.mtile small{display:block;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--d250-soft)}
+.mtile b{display:block;font-size:28px;line-height:1.1;color:#fff} .mtile b i{font-style:normal;font-size:15px;color:var(--d250-soft)}
+.mtile span{display:block;font-size:11.5px;color:var(--d250-soft)}
+.mtile.up{border-color:#4ade80} .mtile.up span{color:#86efac} .mtile.down{border-color:#f59e0b} .mtile.down span{color:#fcd34d}
+.mgrid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.isls,.seen{list-style:none;margin:4px 0;padding:0;display:grid;gap:4px}
+.isls li{display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;background:var(--d250-surface-2);border-left:4px solid var(--d250-line-strong)}
+.isls li.usa{border-left-color:var(--usa)} .isls li.china{border-left-color:var(--china)} .isls li span{color:var(--d250-soft);font-size:13px}
+.seen{grid-template-columns:repeat(3,minmax(0,1fr))} .seen li{padding:4px 8px;border-radius:8px;background:var(--d250-surface-2);font-size:13px} .seen b{color:#fff}
+.assess .moecs{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media (max-width:1000px){.mtiles{grid-template-columns:repeat(2,minmax(0,1fr))} .mgrid2,.assess .moecs{grid-template-columns:1fr}}
+/* buildings you already have (Captain Russell, 19 Dec 2026) */
+.tile{position:relative}
+.tile.built{border-color:#4ade80;box-shadow:0 0 0 2px rgba(74,222,128,.55),0 0 14px rgba(74,222,128,.35)}
+.tile.queued{border-style:dashed;border-color:#86efac}
+.tbuilt{position:absolute;left:4px;top:4px;font-style:normal;font-size:10.5px;font-weight:900;padding:1px 6px;border-radius:999px;background:#16a34a;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.tbuilt.q{background:#14532d;color:#bbf7d0}
+.tile.bt{cursor:default} .tile.bt .bw{display:block;font-size:10.5px;color:var(--d250-soft);padding:0 4px 4px;line-height:1.2}
+/* today's key actions (Captain Russell, 19 Dec 2026) */
+.tlog{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.tlog li{display:grid;grid-template-columns:auto 72px minmax(0,1fr);align-items:center;gap:8px;padding:4px 8px;border-radius:7px;background:var(--d250-surface-2);border-left:3px solid var(--st);font-size:13px}
+.tlog .ts{font-size:11px;font-weight:900;color:var(--st);text-transform:uppercase;letter-spacing:.03em}
