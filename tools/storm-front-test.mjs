@@ -864,7 +864,9 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const dq = P.blank(); dq.step = 4; dq.coas[0] = P.newCoa("usa", "air"); dq.coas[1] = P.newCoa("usa", "seize"); dq.pick.rec = 1;
   const dqh = P.planHtml(dq, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide", tent: {}});
   ok(!/✓ Selected/.test(dqh) && /Select a COA first/.test(dqh) && /★ Recommended/.test(dqh) && !/data-act="p-rec"/.test(dqh), "the JFACC starts with nothing selected; the recommendation is read only");
-  ok((dh.match(/<col>/g) || []).length === 3 && (dh.match(/mxnone/g) || []).length >= 2, "one COA still takes one third of the matrix");
+  ok((dqh.match(/<col>/g) || []).length === 3 && (dqh.match(/mxnone/g) || []).length >= 2, "two COAs still take two thirds of the matrix");
+  ok(p.pick.coa == null || (/coaslot solo/.test(dh) && !/<table class="matrix/.test(dh) && (dh.match(/<article class="coaslot/g) || []).length === 1), "once locked in, only the picked COA shows, full screen");
+  ok(!/Islands:/.test(dqh) && !/<th>Islands<\/th>/.test(dqh), "no Islands line in the matrix");
   const q = P.blank(); q.step = 2; q.coas[0] = P.newCoa("usa", "air");
   ok(P.planHtml(q, "usa", {seats: ["A3"], phase: "plan", tab: "decide"}).indexOf("matrix cmp") < 0, "a later step's tab can't be opened");
 }
@@ -893,6 +895,21 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(v2.orders.cyber && v2.orders.cyber.protect === air.id, "an approved Cyber Protection goes through");
   const r = rawResolve(g, {usa: {sat: [1, 5]}, china: {}});
   ok(!E.satUsed(r.state, "usa") && Object.keys(r.state.known.usa).length === Object.keys(E.resolve(g, {}).state.known.usa).length, "an unapproved photo is never taken at day end");
+}
+// Funding never goes negative (Captain Russell, 19 Dec 2026): no approval past what is left
+{
+  const g = E.newGame({seed: 6}), have = g.supply.usa, dc = E.ITEMS.decoy.cost, n = Math.floor(have / dc) + 2;
+  const decoys = Array.from({length: n}, (_, i) => ({at: [i % 16, 1 + Math.floor(i / 16)], looks: "f22"}));
+  const o = {decoys, approve: {}};
+  const xs = E.spendsOf(g, "usa", o);
+  xs.forEach(x => { if (!E.approveBlock(g, "usa", o, x)) o.approve[x.key] = true; });
+  ok(E.approvedSpend(g, "usa", o) <= have && E.budgetLeft(g, "usa", o).sup >= 0, "approving one by one stops at the supply left");
+  ok(/Not enough supply/.test(E.approveBlock(g, "usa", o, xs[xs.length - 1])), "the next one says there isn't enough supply");
+  const o2 = {decoys, approve: {}}; xs.forEach(x => { o2.approve[x.key] = true; });
+  const keep = {}; keep[xs[0].key] = true;
+  const back = E.trimApprovals(g, "usa", o2, keep);
+  ok(back.length && E.approvedSpend(g, "usa", o2) <= have && o2.approve[xs[0].key] === true, "the host takes back approvals past the budget and keeps the locked-in ones");
+  ok(/Not enough supply/.test(E.approveBlock(g, "usa", {decoys, approve: {}}, xs[0], {sup: have})), "promised but unconfirmed picks count against what is left");
 }
 function SC_ISL() { return E.SCENARIO.islands[0].cells; }
 console.log(`${pass} passed, ${fail} failed`);

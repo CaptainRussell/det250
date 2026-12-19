@@ -681,6 +681,27 @@ function approvedSpend(st, side, orders) {
   var ok = (orders && orders.approve) || {};
   return spendsOf(st, side, orders).reduce(function (n, x) { return n + (ok[x.key] && !x.res ? x.cost : 0); }, 0);
 }
+/* What is left once today's approvals are paid for (Captain Russell, 19 Dec 2026: projected funding never goes negative). */
+function budgetLeft(st, side, orders) {
+  return {sup: (st.supply[side] || 0) - approvedSpend(st, side, orders), rp: researchOf(st, side) - approvedResearch(st, side, orders)};
+}
+/* Why a spend can't be approved now, or "" if it fits. extra: {sup, rp} already promised on screen but not confirmed. */
+function approveBlock(st, side, orders, x, extra) {
+  if (!x || x.act || !x.cost) return "";
+  var L = budgetLeft(st, side, orders), e = extra || {};
+  if (x.res) { var r = L.rp - (e.rp || 0); return x.cost > r ? "Not enough research points: " + x.cost + " RP, " + Math.max(0, r) + " left." : ""; }
+  var sp = L.sup - (e.sup || 0); return x.cost > sp ? "Not enough supply: costs " + x.cost + ", " + Math.max(0, sp) + " left." : "";
+}
+/* Takes back any approval past the budget, keeping the ones in keep (already locked in) first. Returns the keys taken back. */
+function trimApprovals(st, side, orders, keep) {
+  var ap = orders.approve || {}, out = [], sup = st.supply[side] || 0, rp = researchOf(st, side), xs = spendsOf(st, side, orders).filter(function (x) { return ap[x.key] === true && !x.act; });
+  keep = keep || {};
+  xs.sort(function (a, b) { return (keep[b.key] === true) - (keep[a.key] === true); }).forEach(function (x) {
+    if (x.res) { if (x.cost <= rp) rp -= x.cost; else { delete ap[x.key]; out.push(x.key); } }
+    else if (x.cost <= sup) sup -= x.cost; else { delete ap[x.key]; out.push(x.key); }
+  });
+  return out;
+}
 function doingOf(up) { var d = up && up.doing; return !d ? [] : Array.isArray(d) ? d : [d]; }
 /* Everything a side may buy, for the seat screens: [{item, group, seat, name, cost, approve}]. */
 function catalog(st, side) {
@@ -1551,7 +1572,7 @@ var Engine = {
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
+  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost, SCHEMES: SCHEMES, schemeOf: schemeOf, switchBranch: switchBranch, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,

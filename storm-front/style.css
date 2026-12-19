@@ -1421,3 +1421,12 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .ugrp .ct{width:84px} .ugrp .ct .ctn{font-size:11px;padding:3px 5px 4px} .ugrp .cts{font-size:9.5px;line-height:13px;padding:0 5px}
 @media (min-width:1000px){.layout.game>.cb-cmd{padding-top:0} .layout.game>.cb-cmd .ctabs{position:sticky;top:0;z-index:3;background:var(--d250-surface);margin:0 0 8px;padding-top:8px}}
 .melk .tag{white-space:nowrap;flex:none}
+/* a locked-in COA fills the screen: details left, a big map right (Captain Russell, 19 Dec 2026) */
+.coaslots.one{grid-template-columns:1fr}
+.coaslot.solo{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:18px;align-items:start;padding:14px 16px}
+.coaslot.solo .csmap .pmap{width:calc(100% - 20px);max-width:calc((100vh - 300px) * 1.545);margin:10px auto}
+.coaslot.solo .sch:disabled,.coaslot.solo .schopt button:disabled{opacity:1}
+@media (max-width:1000px){.coaslot.solo{grid-template-columns:1fr}}
+/* an ask that costs more than is left: Approve is off until supply or RP frees up (Captain Russell, 19 Dec 2026) */
+.okshort{flex-basis:100%;font-size:12px;font-weight:700;color:var(--d250-soft)}
+.okrow.short .okyes{opacity:.45}
