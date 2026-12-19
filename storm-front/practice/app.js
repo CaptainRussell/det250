@@ -31,7 +31,8 @@ var ui = SFUI.make({
   can: function (u) { return seats().some(function (s) { return E.seatOrders(s, u); }); },
   get team() { return S ? team() : []; },
   locked: function () { return S.game.over; },
-  autoApprove: function (by) { return seats().indexOf(by || "JFACC") < 0; },
+  /* a stand-in approves for a seat nobody plays; the guided turn approves everything so it stays short */
+  autoApprove: function (by) { return TOUR || seats().indexOf(by || "JFACC") < 0; },
   changed: function () { save(); },
   events: function () { return S.events; },
   listTitle: "Your side's units",
