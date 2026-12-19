@@ -107,9 +107,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   const f = place(g, "usa", "F-22 1", 8, 4), j = place(g, "china", "J-20 1", 7, 4);
   ok(E.odds(g, f, j, "aa", {}).pct === 70, "F-22 vs J-20 is 70%");
   ok(E.odds(g, j, f, "aa", {}).pct === 40, "J-20 vs F-22 is 40%");
-  ok(E.odds(g, f, j, "aa", { mainEffort: "air" }).pct === 95, "main effort air superiority adds two steps (capped at 95%)");
-  ok(E.odds(g, f, j, "aa", { mainEffort: "strike" }).pct === E.odds(g, f, j, "aa", {}).pct, "a strike focus does not help air-to-air");
-  ok(E.odds(g, f, j, "strike", { theirFocus: "protect" }).net === E.odds(g, f, j, "strike", {}).net - 2, "their force protection takes two steps off strikes");
+  ok(E.odds(g, f, j, "aa", { mainEffort: "air" }).pct === E.odds(g, f, j, "aa", {}).pct, "main efforts add no dice bonus (abilities since 19 Dec 2026)");
   ok(E.validate(g, "usa", {units: {}, mainEffort: "B2"}).errors.length === 1 && !E.validate(g, "usa", {units: {}, mainEffort: "isr"}).errors.length, "main effort is a focus area, not a sector");
 }
 
@@ -145,6 +143,35 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(E.moveAllowance(g, f) === 3, "dispersed base launches at move - 1");
   const sam = byLabel(g, "usa", "Patriot 1");
   ok(E.moveCells(g, sam).every(c => E.friendlyLand(g, "usa", c[0], c[1]) || (c[0] === sam.x && c[1] === sam.y)), "SAMs stay on friendly land");
+}
+
+// 7b. Main effort abilities (Captain Russell, 19 Dec 2026)
+{
+  let cap = { none: 0, air: 0 };
+  for (const me of ["none", "air"]) for (let s = 0; s < 20; s++) {
+    const g = E.newGame({ seed: "cap" + s });
+    place(g, "usa", "F-22 1", 8, 5); const j = place(g, "china", "J-20 1", 11, 5);
+    const r = E.resolve(g, { usa: { units: {}, mainEffort: me === "air" ? "air" : null }, china: { units: { [j.id]: { to: [6, 5] } } } });
+    cap[me] += r.events.filter(e => e.k === "shot" && e.side === "usa").length;
+  }
+  ok(cap.none === 0 && cap.air === 20, "air superiority: combat air patrol shoots at a jet flying past (" + cap.none + ", " + cap.air + ")");
+  let wrecked = { none: 0, strike: 0 };
+  for (const me of ["none", "strike"]) for (let s = 0; s < 30; s++) {
+    const g = E.newGame({ seed: "wr" + s }); g.roe.homeStrikes = true;
+    const b = place(g, "usa", "B-2 1", 3, 2);
+    ["sqops", "isr"].forEach(k => g.buildings.push({ id: "bx" + k, side: "china", kind: k, place: "cn-north", x: 2, y: 2, alive: true, built: 0 }));
+    const n = E.resolve(g, { usa: { units: { [b.id]: { strike: { x: 2, y: 2 } } }, mainEffort: me === "strike" ? "strike" : null } }).state;
+    wrecked[me] += n.buildings.filter(q => q.id.startsWith("bx") && !q.alive).length + (n.bases["cn-north"].runway === "cratered" ? 1 : 0);
+  }
+  ok(wrecked.strike > wrecked.none * 2, "strike: a hit also wrecks a building and craters the runway (" + wrecked.none + ", " + wrecked.strike + ")");
+  const g = E.resolve(E.newGame({ seed: "camo" }), { china: { units: {}, mainEffort: "protect" } }).state;
+  const q = byLabel(g, "china", "HQ-9 1");
+  ok(g.camo.china === g.turn, "force protection camouflages China for the next day");
+  E.satShot(g, "usa", [q.x, q.y]);
+  ok(!g.known.usa[q.id] || g.known.usa[q.id].turn < g.turn, "the camouflaged SAM is not in the US satellite photo");
+  const h = E.resolve(E.newGame({ seed: "camo" }), { china: { units: {} } }).state, q2 = byLabel(h, "china", "HQ-9 1");
+  E.satShot(h, "usa", [q2.x, q2.y]);
+  ok(h.known.usa[q2.id] && h.known.usa[q2.id].turn === h.turn, "without it the photo shows the SAM");
 }
 
 // 8. ROE: no strikes on enemy bases until an inject allows them

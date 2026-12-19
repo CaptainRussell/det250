@@ -6,6 +6,8 @@
 
 Captain Russell's tech tree: each side starts with 10 units (2 air superiority fighters, 1 airlifter, 2 ISR drones, 3 SAM batteries, the satellite and the cyber team) and 20 supply, and buildings unlock everything else. With the old numbers, 360 computer-run matches came out **USA 14%, China 84%**. The cause was the J-20's longer legs: with only two fighters a side, the J-20's fuel range of 6 (one more than the F-22) let China catch the lone C-17 and the US drones far from home, and the H-6K's 6-cell CJ-20 salvos kept hitting the Tavu Atoll garrison (USA held Tavu at the end in 22% of games, down from 47%). Levers measured, 20 games per pairing: no Chinese -1 discount 12% USA (not the cause), B-2 cost 7 13%, H-6K cost 7 26%, CJ-20 range 4 18%, **J-20 fuel range 5: 39%**, J-20 fuel range 5 and CJ-20 range 5: 46%.
 
+Main effort abilities (19 Dec 2026: combat air patrol, strike wreck, force protection camouflage replaced the +2 / -2 bonuses): 270 matches, **USA 42%, China 56%, draw 2%**, against 37% / 59% before; no meaningful change.
+
 Tuned (J-20 fuel range 5, CJ-20 salvo range 5; the J-20 keeps its move of 5 and its longer air-to-air range): 360 matches, **USA 44%, China 53%, draw 3%**. Styles now matter more than before (balanced USA beats balanced China 80% of the time, a defensive China beats a balanced USA 80%), because the build order is a real choice. The cadet playtest decides from here.
 
 ## Wave 6 update (14 Dec 2026)
