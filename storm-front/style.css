@@ -1268,3 +1268,28 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .mbig .pmap.big,.basepick .pmap.big{width:calc(100% - 20px);margin:10px auto}
 .matrix .mxmap .mini.pmap{width:calc(100% - 20px)}
 .cl .btag,.btag{white-space:nowrap}
+/* Terrain you can read on Mission analysis and Bases (Captain Russell, 19 Dec 2026) */
+.pmap.insp .mov text,.pmap.insp .mov .carrow{pointer-events:none}
+.mov .hcell{fill:transparent;stroke:none;cursor:help} .mov .hcell:hover{fill:rgba(255,255,255,.14);stroke:#fff;stroke-width:.5}
+.mov .tkhl{fill:rgba(241,190,72,.42);stroke:var(--d250-pick);stroke-width:.45;pointer-events:none;animation:tkpulse 1.6s ease-in-out infinite}
+@keyframes tkpulse{50%{fill:rgba(241,190,72,.22)}}
+.mov .hcsel{fill:none;stroke:#fff;stroke-width:.9;pointer-events:none;filter:drop-shadow(0 0 1.5px var(--d250-pick))}
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start}
+.basepick{grid-template-columns:250px minmax(0,1fr) 290px}
+.tpanel{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.tinfo{min-height:236px;padding:10px 12px;border-radius:12px;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2)}
+.tinfo p{margin:6px 0;font-size:13.5px;line-height:1.4}
+.tihead{display:flex;align-items:center;gap:8px} .tihead b{font-size:15px} .tihead small{color:var(--d250-soft);margin-left:auto}
+.tihead .lg,.tkb .lg{flex:none;width:20px;height:20px;border-radius:5px}
+.tihint{color:var(--d250-soft)} .tinote{color:var(--d250-soft)}
+.tiadv{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.06);font-weight:700}
+.tiadv.yes{background:rgba(34,197,94,.16);color:#86efac} .tiadv.no{background:rgba(148,163,184,.12);color:var(--d250-soft)}
+.tisub{margin:8px 0 4px !important;font-size:11px !important;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--d250-soft)}
+.tsteps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tsteps span{display:flex;flex-direction:column;align-items:center;padding:4px 2px;border-radius:8px;background:rgba(255,255,255,.05);font-size:11.5px;color:var(--d250-soft);text-align:center}
+.tsteps b{font-size:18px;color:var(--d250-ink)} .tsteps .en b{color:var(--d250-gold)}
+.tkey{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tkb{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2);color:var(--d250-ink);font-weight:700;font-size:13px;cursor:pointer;text-align:left}
+.tkb.on{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick);color:var(--d250-pick)}
+@media (prefers-reduced-motion:reduce){.mov .tkhl{animation:none}}
+@media (max-width:1000px){.tgrid,.basepick{grid-template-columns:1fr}}
