@@ -709,7 +709,7 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
   .layout.game>.mapkey{position:absolute;right:0;bottom:0;z-index:30}
   .layout.game>.mapkey[open]>.legend{top:auto;bottom:calc(100% + 6px)}
   .sfgame .toolbar{position:relative;min-height:46px}
-  .sfgame .toolbar>.score{position:absolute;top:50%;left:calc(var(--sw) + 10px + (100% - var(--sw) - var(--pw) - 20px) / 2);transform:translate(-50%,-50%);flex-wrap:nowrap}
+  .sfgame .toolbar>.score,.sfgame .toolbar>.scorewrap{position:absolute;top:50%;left:calc(var(--sw) + 10px + (100% - var(--sw) - var(--pw) - 20px) / 2);transform:translate(-50%,-50%);flex-wrap:nowrap}
   .layout.game>.mapcol{grid-area:map;display:flex;justify-content:center;min-height:0}
   .layout.game>.panel{grid-area:panel;min-height:0;overflow:auto;padding-right:2px}
   .layout.game>.cb-sel{grid-area:sel} .layout.game>.cb-cmd{grid-area:cmd} .layout.game>.cb-side{grid-area:side}
@@ -992,8 +992,8 @@ details.acard[open] .ago{transform:rotate(90deg)}
 /* Cyber Attack target (Captain Russell, 14 Dec 2026): a red skull with a glitch and scan line, so the whole staff
    sees not to end a flight there. */
 .cell.cyatk{--ol:#ef4444;--olw:3.5px;background:repeating-linear-gradient(0deg,rgba(239,68,68,.30) 0 2px,rgba(167,139,250,.22) 2px 5px)!important;animation:cyPulse 1.6s ease-in-out infinite}
-.cell.cyatk::after{content:"";position:absolute;inset:22% 24%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ef4444' d='M12 2C6.9 2 3 5.6 3 10.3c0 2.7 1.3 5 3.4 6.4V20a1 1 0 0 0 1 1h1.8v-2h1.6v2h2.4v-2h1.6v2h1.8a1 1 0 0 0 1-1v-3.3c2.1-1.4 3.4-3.7 3.4-6.4C21 5.6 17.1 2 12 2zm-3.6 11.2a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4zm7.2 0a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4zM12 16.6l-1.3-2.4h2.6z'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 4px rgba(239,68,68,.9));z-index:2;pointer-events:none;animation:cyGlitch 2.4s steps(1) infinite}
-.cell.cyatk::before{content:"";position:absolute;left:0;right:0;height:22%;top:-22%;background:linear-gradient(180deg,transparent,rgba(248,113,113,.55),transparent);z-index:2;pointer-events:none;animation:cyScan 1.8s linear infinite}
+.cell.cyatk.cyatk::after{content:"";position:absolute;inset:22% 24%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ef4444' d='M12 2C6.9 2 3 5.6 3 10.3c0 2.7 1.3 5 3.4 6.4V20a1 1 0 0 0 1 1h1.8v-2h1.6v2h2.4v-2h1.6v2h1.8a1 1 0 0 0 1-1v-3.3c2.1-1.4 3.4-3.7 3.4-6.4C21 5.6 17.1 2 12 2zm-3.6 11.2a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4zm7.2 0a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4zM12 16.6l-1.3-2.4h2.6z'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 4px rgba(239,68,68,.9));z-index:2;pointer-events:none;animation:cyGlitch 2.4s steps(1) infinite}
+.cell.cyatk.cyatk::before{content:"";position:absolute;left:0;right:0;height:22%;top:-22%;background:linear-gradient(180deg,transparent,rgba(248,113,113,.55),transparent);z-index:2;pointer-events:none;animation:cyScan 1.8s linear infinite}
 @keyframes cyPulse{0%,100%{box-shadow:inset 0 0 0 0 rgba(239,68,68,0)}50%{box-shadow:inset 0 0 calc(var(--c,40px)*.35) rgba(239,68,68,.55)}}
 @keyframes cyGlitch{0%,100%{transform:none;opacity:1}8%{transform:translate(2px,-1px) skewX(8deg);opacity:.7}10%{transform:translate(-2px,1px);opacity:1}52%{transform:translate(-1px,0) skewX(-6deg);filter:drop-shadow(2px 0 0 #a78bfa) drop-shadow(-2px 0 0 #22d3ee)}54%{transform:none;filter:drop-shadow(0 0 4px rgba(239,68,68,.9))}}
 @keyframes cyScan{0%{top:-22%}100%{top:100%}}
@@ -1168,12 +1168,16 @@ details.acard[open] .ago{transform:rotate(90deg)}
 @media (prefers-reduced-motion:reduce){.ov .itk circle{animation:none}}
 .ucard2.urgent{border-color:var(--d250-pick);animation:sfUrgent 1.1s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.ucard2.urgent{animation:none;box-shadow:0 0 0 3px var(--d250-pick)}}
-/* the locked-in main effort, shown to the whole staff at the top left of the map (Captain Russell, 19 Dec 2026) */
-.mebadge{position:absolute;left:8px;top:8px;z-index:6;display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:10px;
-  background:rgba(10,14,24,.88);border:2px solid #b9d45a;box-shadow:0 2px 10px rgba(0,0,0,.5);pointer-events:auto;max-width:44%}
+/* the locked-in main effort, shown to the whole staff beside the Victory Points above the map (Captain Russell,
+   19 Dec 2026: it covered the map). The VP stays centred; the badge hangs off its right edge, so nothing moves. */
+.scorewrap{position:relative;display:flex;align-items:center}
+.metop{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:12px;white-space:nowrap}
+.metop:empty{display:none}
+.mebadge{display:flex;align-items:center;gap:8px;padding:3px 12px 3px 3px;border-radius:10px;
+  background:var(--d250-surface);border:2px solid #b9d45a;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .mebadge img{width:54px;height:34px;object-fit:cover;border-radius:6px}
 .mebadge small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#b9d45a}
-.mebadge b{display:block;font-size:14px;color:#fff;line-height:1.1}
+.mebadge b{display:block;font-size:14px;color:var(--d250-ink);line-height:1.1}
 .melk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--d250-soft)}
 .tile.dimc{opacity:.32}
 /* the A5/A9's Analysis Window (Captain Russell, 19 Dec 2026) */
@@ -1313,3 +1317,56 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .fogkey{display:flex;align-items:center;gap:10px;margin:0 10px} .fogkey small{color:var(--d250-soft);font-size:12.5px}
 .fogkey .tkb{flex:none}
 .lg.fogsw{background:repeating-linear-gradient(45deg,#0b0f19 0 3px,#1f2937 3px 6px)}
+/* the A6 locks in a satellite or cyber target, then the JFACC approves (Captain Russell, 19 Dec 2026) */
+.cell.sataim{--ol:#7dd3fc;--olw:2px;background-color:rgba(125,211,252,.14);background-image:repeating-linear-gradient(45deg,rgba(125,211,252,.22) 0 3px,transparent 3px 9px)}
+.aimsteps{display:flex;gap:6px;margin:2px 0 8px;padding:0;list-style:none;counter-reset:aim;font-size:11.5px;color:var(--d250-soft)}
+.aimsteps li{counter-increment:aim;flex:1;padding:4px 6px;border:1px solid var(--d250-line);border-radius:8px;line-height:1.2}
+.aimsteps li::before{content:counter(aim);display:inline-grid;place-items:center;width:16px;height:16px;margin-right:5px;border-radius:50%;background:var(--d250-line);color:var(--d250-ink);font-weight:800;font-size:10.5px}
+.aimst{font-weight:700;font-size:13px}
+.tag.wait{background:transparent;border:1.5px dashed var(--d250-pick);color:var(--d250-pick)}
+/* the command bar (Captain Russell, 19 Dec 2026: clean like other RTS games): tabs with counts, category chips with
+   a key, then one grid of same-size tiles, each with its cost at the top right and one state badge at the bottom left */
+.ctabs button .tcount{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--d250-line);color:var(--d250-ink);font:800 11px/1 system-ui;font-style:normal}
+.ctabs button .tcount.go{background:var(--d250-go);color:#fff}
+.catbar{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:0 0 8px}
+.catbar .cats{display:flex;gap:6px;flex-wrap:wrap}
+.catbar .cchip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;border:1px solid var(--d250-line-strong);background:transparent;color:var(--d250-soft);font-weight:800;font-size:12.5px;cursor:pointer}
+.catbar .cchip:hover{color:var(--d250-ink);border-color:var(--d250-ink)}
+.catbar .cchip.on{background:var(--d250-pick);border-color:var(--d250-pick);color:var(--d250-on-pick)}
+.catbar .cn{font-style:normal;font-size:11px;padding:0 6px;border-radius:999px;background:rgba(127,127,127,.25)}
+.catbar .cn.go{background:var(--d250-go);color:#fff}
+.catbar .cchip.on .cn{background:rgba(0,0,0,.18);color:inherit}
+.clegend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--d250-soft);align-items:center}
+.clegend span{display:inline-flex;align-items:center;gap:4px}
+.clegend .ctc,.clegend .ctl,.clegend .cts{position:static}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.ct{position:relative;display:flex;flex-direction:column;padding:0;border-radius:9px;overflow:hidden;border:1px solid var(--d250-line-strong);background:#141824;color:var(--d250-ink);cursor:pointer;text-align:left}
+.ct:hover{border-color:var(--d250-ink)}
+.ct.on{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick)}
+.ct .ctp{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:var(--d250-surface-2)}
+.ct .ctp img,.ct .ctp .noart{display:block;width:100%;height:100%;object-fit:cover}
+.ct .ctp .noart{display:grid;place-items:center} .ct .ctp .noart .ico{width:24px;height:24px}
+.ct .ctn{padding:4px 7px 5px;font-size:11.5px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctc{position:absolute;right:4px;top:4px;padding:1px 7px;border-radius:999px;background:rgba(0,0,0,.78);color:#fde68a;font:900 11.5px/16px system-ui}
+.ctc.rp{background:rgba(76,29,149,.9);color:#ede9fe}
+.ctl{position:absolute;left:4px;bottom:4px;display:inline-grid;place-items:center;width:22px;height:20px;border-radius:5px;background:#c8102e;color:#fff;font-style:normal}
+.cts{position:absolute;left:4px;bottom:4px;padding:1px 7px;border-radius:999px;background:#16a34a;color:#fff;font:900 10.5px/15px system-ui;font-style:normal;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cts.q{background:transparent;border:1.5px dashed var(--d250-pick);color:var(--d250-pick);background-color:rgba(0,0,0,.7)}
+.ct.lockd .ctp img{filter:grayscale(1) brightness(.55)} .ct.lockd .ctn{color:var(--d250-soft)}
+.ct.poor{opacity:.6}
+.ct.built{border-color:#4ade80} .ct.done{border-color:#4ade80}
+.ct.queued,.ct.doing{border-style:dashed;border-color:var(--d250-pick)}
+.today2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.today2 .blist .buylist{grid-template-columns:1fr}
+@media (max-width:999px){.today2{grid-template-columns:1fr}}
+.cgrid .cgh{grid-column:1/-1;margin:2px 0 -2px;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-soft);display:flex;gap:6px;align-items:center}
+.cgrid .cgh:first-child{margin-top:0}
+.cgrid.units{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.ct.other{opacity:.55} .ct.other:hover{opacity:.9}
+.ct .ctn .uic{display:inline-grid;vertical-align:-2px;margin-right:4px} .ct .ctn .uic .ico{width:13px;height:13px}
+.ugrps{display:flex;flex-wrap:wrap;gap:6px 16px}
+.ugrp .cgh{margin:0 0 4px;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-soft);display:flex;gap:6px;align-items:center}
+.ugrp .ugt{display:flex;gap:6px;flex-wrap:wrap}
+.ugrp .ct{width:84px} .ugrp .ct .ctn{font-size:11px;padding:3px 5px 4px} .ugrp .cts{font-size:9.5px;line-height:13px;padding:0 5px}
+@media (min-width:1000px){.layout.game>.cb-cmd{padding-top:0} .layout.game>.cb-cmd .ctabs{position:sticky;top:0;z-index:3;background:var(--d250-surface);margin:0 0 8px;padding-top:8px}}
+.melk .tag{white-space:nowrap;flex:none}

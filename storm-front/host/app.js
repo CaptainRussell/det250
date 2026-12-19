@@ -216,12 +216,17 @@ function tpPick() {
 }
 /* At the start of a day the computer staff (bot.js, from its side's own view) writes the orders for the seats
    test players hold; seats held by people are left alone. */
-/* The satellite photo is immediate intel: the host takes it the moment a draft aims it, and it can't be moved after. */
+/* The satellite photo is immediate intel: the A6 locks in the aim, and the host takes it the moment the JFACC
+   approves it (Captain Russell, 19 Dec 2026); it can't be moved after. A denied aim is cleared. */
 function satNow(sd) {
   var D = H.drafts[sd], took = E.satUsed(H.game, sd);
   if (took) { D.sat = [took.at[0], took.at[1]]; return; }
-  if (D.sat && E.satShot(H.game, sd, D.sat)) save();
-  else if (D.sat) D.sat = null;
+  /* a test player JFACC approves the A6's locked-in tasks at once */
+  if (isTP(sd + ":JFACC")) { D.approve = D.approve || {}; E.actKeys(D).forEach(function (q) { if (D.approve[q.key] == null) D.approve[q.key] = true; }); }
+  if (!D.sat) return;
+  var ok = (D.approve || {})[E.spendKey("sat", D.sat)];
+  if (ok === false) { D.sat = null; return; }
+  if (ok === true) { if (E.satShot(H.game, sd, D.sat)) save(); else D.sat = null; }
 }
 var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], decoys: []};
 function botDraft() {
