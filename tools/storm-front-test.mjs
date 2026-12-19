@@ -258,7 +258,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(own("DIRMOBFOR").includes("kc46") && own("DIRMOBFOR").includes("c17"), "DIRMOBFOR orders tankers and airlift");
   ok(own("A4/A7").includes("patriot"), "A4/A7 orders the SAMs");
   ok(own("A6").length === 0 && E.seatTeam("A6").includes("sat") && E.seatTeam("A6").includes("cyber"), "A6 gives satellite and cyber team orders");
-  ok(E.seatTeam("JFACC").join() === "approve,branch" && E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").includes("decoys") && !E.seatTeam("A6").includes("decoys"), "team orders split by seat");
+  ok(E.seatTeam("JFACC").join() === "approve" && E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").includes("decoys") && !E.seatTeam("A6").includes("decoys"), "team orders split by seat");
   // every unit with a move belongs to exactly one seat
   ok(g.units.filter(u => E.UNITS[u.type].move && E.UNITS[u.type].kind !== "space" && E.UNITS[u.type].kind !== "cyber" && u.type !== "garrison")
     .every(u => E.SEATS.filter(s => E.seatOrders(s.id, u)).length === 1), "each movable unit has one seat");
@@ -668,7 +668,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(r.state.scheme.usa === "base" && r.state.branched.usa && r.state.coa.usa === "air", "the JFACC takes the branch: the scheme switches, the COA stays");
   ok(r.state.units.filter(u => u.side === "usa" && u.type === "f22").length === f22s && E.buildings(r.state, "usa").some(b => b.kind === "sqops"), "the COA's extra unit and building stay after the branch");
   ok(E.validate(r.state, "usa", {branch: "turtle"}).errors.some(e => /already/.test(e)), "the branch is taken once a match");
-  ok(E.seatTeam("JFACC").includes("branch"), "only the JFACC orders the branch");
+  ok(!E.seatTeam("JFACC").includes("branch"), "no seat orders a branch (removed 19 Dec 2026)");
   // measures of effectiveness, each day
   const m = r.state.moe.usa;
   ok(m.length === 1 && m[0].d === 1 && "isl" in m[0] && "air" in m[0] && "kills" in m[0] && "airLost" in m[0], "a day records the side's measures of effectiveness");

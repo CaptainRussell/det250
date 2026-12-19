@@ -234,9 +234,9 @@ var SCENARIO = {
   /* Starting force for each side (Captain Russell, 16 Dec 2026, tech tree: a small force of scouts and defenders;
      everything else is built): unit type, base. */
   start: {
-    usa: [["f22","usa-main"],["f22","usa-main"],["c17","usa-main"],["rq4","usa-north"],["rq4","usa-south"],
+    usa: [["f22","usa-main"],["f22","usa-main"],["c17","usa-main"],["rq4","usa-main"],["rq4","usa-main"],
           ["patriot","usa-main"],["patriot","usa-north"],["patriot","usa-south"],["kh11",null],["cmt",null]],
-    china: [["j20","cn-main"],["j20","cn-main"],["y20","cn-main"],["wz7","cn-north"],["wz7","cn-south"],
+    china: [["j20","cn-main"],["j20","cn-main"],["y20","cn-main"],["wz7","cn-main"],["wz7","cn-main"],
           ["hq9","cn-main"],["hq9","cn-north"],["hq9","cn-south"],["yaogan",null],["csf",null]]
   },
   salvoStock: {},

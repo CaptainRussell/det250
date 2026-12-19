@@ -1417,7 +1417,7 @@ function fuelCheck(st, u, at) {
 /* The seven seats, the same titles on both sides (Captain Russell, 12 Dec 2026; the A5/A9 added 18 Dec 2026: it builds
    the COAs in planning, then sets the main effort each day and leads the debrief. A seat orders no units of its own). */
 var SEATS = [
-  {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["approve", "branch"]},
+  {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["approve"]},
   {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: ["decoys", "buyA2"]},
   {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: ["buyA3"]},
   {id: "DIRMOBFOR", name: "DIRMOBFOR", long: "Director of Mobility Forces", team: ["buyMob"]},

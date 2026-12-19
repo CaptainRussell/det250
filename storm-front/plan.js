@@ -99,8 +99,9 @@ function expand(side, c) {
   var first = function (id) { return [id].concat(d.filter(function (q) { return q !== id; })); };
   var isl = d.slice(), arrows = [], at = function (id) { return islCell(id); }, A = function (p, q) { arrows.push([p[0], p[1], q[0], q[1]]); };
   var M = [m.x, m.y], s = SCH[c.sch] || SCH.hop;
-  if (c.sch === "hop") { isl = first(pick(o)); A(M, at(isl[0])); A(at(isl[0]), at(isl[1])); A(at(isl[1]), at(isl[2])); }
-  else if (c.sch === "sweep") { var t = pick(o), f = nearestBase(side, at(t)[0], at(t)[1]); isl = first(t); A(f ? [f.x, f.y] : M, at(t)); A(at(t), at(isl[1])); }
+  /* every arrow starts at the Main Base, where the air assets start (Captain Russell, 19 Dec 2026) */
+  if (c.sch === "hop") { isl = first(pick(o)); isl.forEach(function (id) { A(M, at(id)); }); }
+  else if (c.sch === "sweep") { var t = pick(o); isl = first(t); A(M, at(t)); A(M, at(isl[1])); }
   else if (c.sch === "base") {
     var em = mainBaseOf(en), theirs = islByDist(en)[0], fwd = baseOf(en, "forward").sort(function (a, b) { return E.dist(m.x, m.y, a.x, a.y) - E.dist(m.x, m.y, b.x, b.y); })[0];
     if (o === "gar") { A(M, at(theirs)); isl = first(theirs); }
@@ -234,7 +235,7 @@ function arrowSvg(x, side, cls) {
   return (x && x.arrows || []).map(function (a, i) {
     var p = E.hexMid(a[0], a[1]), q = E.hexMid(a[2], a[3]);
     return '<line class="carrow ' + side + (cls ? " " + cls : "") + '" x1="' + (p[0] * MC).toFixed(1) + '" y1="' + (p[1] * MC).toFixed(1) + '" x2="' + (q[0] * MC).toFixed(1) + '" y2="' + (q[1] * MC).toFixed(1) + '" marker-end="url(#ah-' + side + ')"/>' +
-      '<text class="cnum" x="' + ((p[0] + q[0]) / 2 * MC).toFixed(1) + '" y="' + ((p[1] + q[1]) / 2 * MC - 1.5).toFixed(1) + '">' + (i + 1) + "</text>";
+      '<text class="cnum" x="' + ((p[0] * 0.4 + q[0] * 0.6) * MC).toFixed(1) + '" y="' + ((p[1] * 0.4 + q[1] * 0.6) * MC - 1.5).toFixed(1) + '">' + (i + 1) + "</text>";
   }).join("");
 }
 function planMap(side, x, o) {
@@ -284,7 +285,7 @@ function matrix(plan, side, o) {
   if (!b.length) return '<p class="note">No COAs yet. The A5/A9 builds them on step 2.</p>';
   var col = function (fn) { return b.map(function (n) { var c = plan.coas[n]; return "<td>" + fn(c, n, coaInfo(side, c.k), expand(side, c)) + "</td>"; }).join(""); };
   var main = locked ? pk.coa : tent.coa;
-  var h = '<div class="mxwrap"><table class="matrix ' + side + '"><thead><tr><th></th>' + b.map(function (n) {
+  var h = '<div class="mxwrap"><table class="matrix cmp ' + side + '"><thead><tr><th></th>' + b.map(function (n) {
     var q = coaInfo(side, plan.coas[n].k);
     return '<th class="' + (main === n ? "main" : "") + '"><span class="mxart">' + art(q.art) + "</span>COA " + (n + 1) + "<b>" + esc(q.name) + "</b>" +
       (locked && pk.coa === n ? '<span class="tag go">✓ Locked in</span>' : "") + "</th>"; }).join("") + "</tr></thead><tbody>";
@@ -293,6 +294,7 @@ function matrix(plan, side, o) {
   h += "<tr><th>Scheme of maneuver</th>" + col(function (c) { return "<b>" + esc(schName(c.sch)) + "</b><small>" + esc(optOf(c.sch, c.opt)[1]) + "</small>"; }) + "</tr>";
   h += "<tr><th>Islands</th>" + col(function (c, n, q, x) { return x.isl.map(islName).map(esc).join(" → "); }) + "</tr>";
   h += "<tr><th>Main effort</th>" + col(function (c, n, q, x) { return x.me.map(function (k, i) { return '<span class="ph3">D' + PHASES[i][1] + "-" + PHASES[i][2] + "</span> " + esc(focusName(k)); }).join("<br>"); }) + "</tr>";
+  h += '<tr class="mxmap"><th>Map</th>' + col(function (c, n, q, x) { return planMap(side, x, {terrain: o.terrain}); }) + "</tr>";
   h += "<tr><th>Risk</th>" + col(function (c) { return filled(c.risk) ? esc(c.risk) : '<span class="blank">Not written</span>'; }) + "</tr>";
   h += '<tr class="rec"><th>A5/A9 recommends</th>' + col(function (c, n) {
     return pk.rec === n ? '<span class="tag go">✓ Recommended</span>' + (canRec ? ' <button type="button" class="lnk" data-act="p-rec" data-n="">Clear</button>' : "")
@@ -300,15 +302,12 @@ function matrix(plan, side, o) {
   if (canPick) h += '<tr class="pickrow"><th>JFACC</th>' + col(function (c, n) {
     return '<button type="button" class="btn ' + (tent.coa === n ? "sm on" : "go sm") + '" data-act="p-pick" data-n="' + n + '">' + (tent.coa === n ? "✓ Selected" : "Select") + "</button>"; }) + "</tr>";
   h += "</tbody></table></div>";
-  /* the branch: a backup scheme of maneuver and the trigger the game checks */
-  var bk = locked ? pk.backup : tent.backup, tg = locked ? pk.trigger : tent.trigger, cur = main != null && plan.coas[main] ? plan.coas[main].sch : null;
-  h += '<div class="branch"><p class="blk">Planned branch <small>optional: after the trigger, the JFACC may switch to the backup scheme of maneuver once</small></p>';
+  /* no planned branch since 19 Dec 2026 (Captain Russell: too complex for this scenario) */
+  h += '<div class="branch">';
   if (canPick) {
-    h += '<div class="row brow2"><label class="mer"><span>Backup scheme</span>' + sel('data-act="p-bk"', [["", "None"]].concat(SCH_KEYS.filter(function (k) { return k !== cur; }).map(function (k) { return [k, schName(k)]; })), bk || "", true) + "</label>" +
-      '<label class="mer"><span>Trigger</span>' + sel('data-act="p-tg"', [["", "None"]].concat(TRIG.map(function (t) { return [t.k, t.name]; })), tg || "", true) + "</label></div>";
     h += '<div class="row lockrow"><button type="button" class="btn go" data-act="p-lock"' + (tent.coa == null ? " disabled" : "") + ">Lock in " + (tent.coa == null ? "the COA" : "COA " + (tent.coa + 1)) + "</button>" +
       '<small>' + (tent.coa == null ? "Select a COA first." : "Locks it for the whole match: its extra unit and building are there on day 1.") + "</small></div>";
-  } else h += '<p>' + (bk && tg ? "Backup scheme " + esc(schName(bk)) + ", if: " + esc(trigInfo(tg).name) + "." : '<span class="blank">No branch planned.</span>') + "</p>";
+  }
   return h + "</div>";
 }
 /* The whole planning room. o: {seats, phase, tab, tent, terrain} */
@@ -322,11 +321,11 @@ function planHtml(plan, side, o) {
       return '<button type="button" role="tab" class="prtab' + (tab === t[0] ? " on" : "") + '" data-act="p-tab" data-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + "<small>" + t[2] + "</small></button>"; }).join("") + "</div>" +
     '<div class="pprog">' + progress(plan).map(function (p) { return '<span class="tag' + (p.done ? " go" : "") + '">' + (p.done ? "✓ " : "") + esc(p.label) + "</span>"; }).join("") + "</div></div>";
   if (tab === "mission") {
-    h += missionHtml(side) + '<div class="mgrid"><div>' + ta(plan, "intel.likely", seats, ph, "Most likely enemy COA", 4, "What the enemy will most likely do, and where") +
+    h += missionHtml(side) + '<div class="mgrid mg3"><div>' + planMap(side, null, {terrain: o.terrain}) + '</div><div>' + ta(plan, "intel.likely", seats, ph, "Most likely enemy COA", 4, "What the enemy will most likely do, and where") +
       ta(plan, "intel.dangerous", seats, ph, "Most dangerous enemy COA", 4, "What would hurt you most") + "</div>" +
       '<div class="roles"><p class="blk">Who does what in planning</p><ul>' +
       "<li><b>A2</b> writes the enemy picture here.</li><li><b>A5/A9</b> picks up to three of the six COAs, gives each a scheme of maneuver and recommends one.</li>" +
-      "<li><b>A3, DIRMOBFOR, A4/A7, A6</b> check that each COA works for their units and buys.</li><li><b>JFACC</b> locks one in on the Decision step, with a backup scheme.</li></ul>" +
+      "<li><b>A3, DIRMOBFOR, A4/A7, A6</b> check that each COA works for their units and buys.</li><li><b>JFACC</b> locks one in on the Decision step.</li></ul>" +
       '<p class="note">Short a player? One cadet can hold more than one seat (dual hatted).</p></div></div>';
   }
   if (tab === "coas") {
@@ -335,7 +334,7 @@ function planHtml(plan, side, o) {
       coaPicker(plan, side, canCoa) +
       (b.length ? '<div class="coaslots">' + b.map(function (n) { return coaSlot(plan, side, n, canCoa, o); }).join("") + "</div>" : "");
   }
-  if (tab === "decide") h += matrix(plan, side, {tent: o.tent, canRec: canEdit("pick.rec", seats, ph), canPick: canEdit("pick.coa", seats, ph)});
+  if (tab === "decide") h += matrix(plan, side, {terrain: o.terrain, tent: o.tent, canRec: canEdit("pick.rec", seats, ph), canPick: canEdit("pick.coa", seats, ph)});
   return h + "</div>";
 }
 function ta(plan, path, seats, phase, label, rows, ph) {
@@ -354,8 +353,7 @@ function briefDoc(plan, side) {
     "<h4>Enemy picture (A2)</h4><p><b>Most likely:</b> " + para(plan.intel.likely) + "</p><p><b>Most dangerous:</b> " + para(plan.intel.dangerous) + "</p>" +
     "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(coaTitle(c, pk.coa, side)) + ".</b> " + esc(q.effect) + "</p>" +
       "<p><b>Scheme of maneuver:</b> " + esc(schLine(c.sch, c.opt)) + ". <b>Islands:</b> " + x.isl.map(islName).map(esc).join(" → ") + ". <b>Main effort:</b> " + x.me.map(function (k, i) { return PHASES[i][0] + " " + esc(focusName(k)); }).join(", ") + ".</p>" +
-      "<p><b>Risk:</b> " + para(c.risk) + "</p>" +
-      (pk.backup && pk.trigger ? "<p><b>Branch:</b> if " + esc(trigInfo(pk.trigger).name.toLowerCase()) + ", switch to " + esc(schName(pk.backup)) + ".</p>" : "")
+      "<p><b>Risk:</b> " + para(c.risk) + "</p>"
       : '<p><span class="blank">No COA locked in</span></p>') + "</article>";
 }
 /* The scheme in effect: the backup's once the branch is taken. */
@@ -381,14 +379,6 @@ function playCard(plan, o) {
   out.push(acard({side: sd, act: planning ? "p-brief" : "p-read", art: img(li ? li.art : root.SFUI ? root.SFUI.seatArt("A5") : ""), done: !!c, todo: !c && planning,
     title: c ? esc(coaTitle(c, plan.pick.coa, sd)) : "Planning", status: c ? "Scheme: " + esc(schName(schemeNow(plan, o.view))) : planning ? "Open planning: the A5/A9 builds the COAs, the JFACC decides" : "No COA locked in: no extra unit this match"}));
   if (!planning && c) {
-    var b = branchState(plan, o), jf = seats.indexOf("JFACC") >= 0 && stage(o.phase) === "play";
-    if (b) {
-      var bn = esc(schName(b.bk));
-      if (b.taken) out.push(acard({side: sd, act: "p-read", art: img("branch.svg"), done: true, title: "Branch taken", status: "Now on " + bn}));
-      else if (b.ordered) out.push(acard({side: sd, act: jf ? "p-unbranch" : "p-read", art: img("branch.svg"), done: true, title: "Branch ordered", status: "Switches to " + bn + " when the day resolves" + (jf ? " · tap to cancel" : "")}));
-      else if (b.fired) out.push(acard({side: sd, act: jf ? "p-branch" : "p-read", art: img("branch.svg"), urgent: jf, title: "Branch point: " + esc(b.trig.name), status: jf ? "Tap to switch to " + bn : "The JFACC may switch to " + bn}));
-      else out.push(acard({side: sd, act: "p-read", art: img("branch.svg"), title: "Branch", status: "If " + esc(b.trig.name.toLowerCase()) + ": " + bn}));
-    }
     out.push(acard({side: sd, act: "p-a5", art: img(root.SFUI ? root.SFUI.seatArt("A5") : ""), title: "Assessment (A5/A9)", status: "Measures of effectiveness"}));
   }
   return out.join("");
@@ -478,7 +468,6 @@ function a9Html(g, plan, s) {
   var me = g.me && g.me[s] ? g.me[s] : (g.history || []).map(function (h) { return h.orders && h.orders[s] ? h.orders[s].mainEffort : null; });
   var won = g.winner === s ? "Won" : g.winner === "draw" ? "Draw" : "Lost", margin = g.vp[s] - g.vp[E.OTHER[s]];
   var h = '<div class="a9side"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, pk.coa, s)) + " <small>(" + esc(schLine(c.sch, c.opt)) + ")</small>" : "no COA locked in") + "</p>";
-  if (c && pk.backup != null && pk.trigger) h += '<p class="note">Branch: if ' + esc(trigInfo(pk.trigger).name.toLowerCase()) + ", " + esc(schName(pk.backup)) + ". " + ((g.branched && g.branched[s]) ? "<b>Taken.</b>" : trigFired(pk.trigger, m) ? "The trigger happened; the JFACC stayed." : "The trigger never happened.") + "</p>";
   var dash = function (v) { return v != null ? v : "–"; };
   h += '<div class="mxwrap"><table class="matrix a9t"><thead><tr><th>Result</th><th>VP margin</th><th>Islands at the end</th><th>Own units lost</th><th>Enemy destroyed</th></tr></thead><tbody>' +
     "<tr><td><b>" + won + "</b></td><td>" + sgn(margin) + "</td><td>" + dash(last.isl) + "</td><td>" + dash(last.lost) + "</td><td>" + dash(last.kills) + "</td></tr></tbody></table></div>";

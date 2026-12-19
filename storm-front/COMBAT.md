@@ -230,7 +230,7 @@ A seeded deck of 13 cards (`INJECTS` in `data.js`), drawn at random about every 
 Since the tech tree (16 Dec 2026): scouts and defenders only, 10 units.
 
 - 2 air superiority fighters (F-22 / J-20) and 1 airlift (C-17 / Y-20) at the Main Base.
-- 1 ISR drone at each forward field.
+- 2 ISR drones, also at the Main Base: every aircraft starts there (Captain Russell, 19 Dec 2026).
 - 1 SAM at each base.
 - 1 recon satellite and 1 cyber team (idle until a Cyber Operations Center stands).
 - No buildings. The COA adds one more unit at the Main Base.
@@ -250,7 +250,7 @@ Captain Russell, 18 Dec 2026: COA development is its own phase, led by a seventh
 - **Planning room** (`plan.js`, in the lobby and the White Cell's planning time), three tabs:
   - Mission: the mission objective and the A2's most likely and most dangerous enemy course of action.
   - Build COAs (A5/A9): the side's six COAs as picture cards; the A5/A9 picks up to three (the same COA can't be picked twice). Each picked COA gets a scheme of maneuver from a pre-filled list, one option for that scheme and a risk line. The island order, the main effort for each phase (days 1 to 3, 4 to 7, 8 to 10), the build order and the arrows on the map all follow from the scheme and its option (`SCH`, `expand`).
-  - Decision: one comparison matrix (extra unit, building, scheme, islands, main effort by phase, risk), the A5/A9's recommendation, then the JFACC picks the COA, a backup scheme and a trigger, and locks it in.
+  - Decision: one comparison matrix (extra unit, building, scheme, islands, main effort by phase, risk), the A5/A9's recommendation, then the JFACC picks the COA and locks it in. Mission analysis and Decision show the map too (Decision one per COA), and every arrow starts at the Main Base, where all the air assets start (Captain Russell, 19 Dec 2026).
 - **The six COAs** (`COAS` in `engine.js`, the same keys for both sides): each puts one extra unit and one building at the side's Main Base on day 1 (`setCoa`). No stat edge.
 
 | COA | USA | China | Building |
@@ -272,9 +272,9 @@ Captain Russell, 18 Dec 2026: COA development is its own phase, led by a seventh
 | Turtle defense: hold close to home | Home bases only, or home and the nearest island | Force protection, Force protection, Air |
 | Feint and land: show force at one island, land on another | Land on the farthest, Port Selang or the nearest island | Intelligence, Air, Logistics |
 
-- **Planned branch** (`TRIG`, `trigFired`, `switchBranch`): triggers are An island lost, 3 or more aircraft lost, and No island held by day 4, checked from the side's measures of effectiveness. When it fires, the JFACC may take the branch once a match (order `branch`): the scheme switches to the backup scheme, so the plan's main effort for each phase follows it; the extra unit and building stay.
+- **No planned branch** since 19 Dec 2026 (Captain Russell: too complex for this scenario). The engine still knows `switchBranch` and the `branch` order, but no screen offers it.
 - **Measures of effectiveness** (`moeOf`, `st.moe`): after each day the engine records each side's VP, islands held, aircraft airborne and lost, kills and supply. During play the A5/A9 tracks them and sets the main effort each day (since 18 Dec 2026; before that it was only a call to the JFACC).
-- Computer staffs follow the scheme in effect (`opts.plan` in `bot.js` gets `planNow`: island order, phase main efforts, build order first). A test player A5/A9 proposes three COAs, the first its style's COA and scheme (`pickCoa`, `pickScheme`), and recommends it; a test player JFACC locks it in with Island hop (or Sweep, then seize) as the backup and An island lost as the trigger, and takes the branch when it fires.
+- Computer staffs follow the scheme in effect (`opts.plan` in `bot.js` gets `planNow`: island order, phase main efforts, build order first). A test player A5/A9 proposes three COAs, the first its style's COA and scheme (`pickCoa`, `pickScheme`), and recommends it; a test player JFACC locks it in.
 - The plan locks when the COA is locked in. The enemy never sees your COA.
 - **Debrief** (after action review) at the end of the match shows the result as the game decided it, points over time, each side's scheme of maneuver over the paths its units really took, a day-by-day replay of what each side saw next to the truth, the injects, and the A9 assessment led by the A5/A9: the COA and scheme, what happened, the measures of effectiveness by day, and the plan's main effort and the A5/A9's pick for each day. The team adds its own went well and didn't go well notes. Seats see their own side; the White Cell sees both and prints it or saves it as a PDF.
 

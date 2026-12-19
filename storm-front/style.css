@@ -1057,6 +1057,10 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .planroom .note{margin:0}
 .mgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px}
 .mgrid .fld{margin-bottom:8px}
+.mgrid.mg3{grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,3fr);align-items:start}
+@media (max-width:1000px){.mgrid.mg3{grid-template-columns:1fr}}
+.matrix.cmp{table-layout:fixed;width:100%} .matrix.cmp th:first-child{width:130px}
+.matrix .mxmap td{min-width:240px} .matrix .mxmap .mini{width:100%;min-width:240px}
 .roles{padding:10px 14px;border-radius:12px;border:1px solid var(--d250-line);background:var(--d250-surface-2)} .roles ul{margin:4px 0 8px;padding-left:18px;line-height:1.5}
 .blk{display:flex;align-items:center;gap:8px;margin:8px 0 3px;font-size:11.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-gold)}
 .blk small{font-weight:700;letter-spacing:0;text-transform:none;color:var(--d250-soft)} .blk .lnk{margin-left:auto;text-transform:none;letter-spacing:0;font-size:12px}
