@@ -250,7 +250,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 {
   const g = E.newGame({ seed: 7 });
   ok(E.SEATS.map(s => s.id).join() === "JFACC,A2,A3,DIRMOBFOR,A4/A7,A6,A5", "seven seats, same titles on both sides");
-  ok(g.units.filter(u => u.side === "usa" && E.seatOrders("A5", u)).length === 0 && E.seatTeam("A5").join() === "mainEffort,meLock", "the A5/A9 orders no units, sets the main effort and locks it in");
+  ok(g.units.filter(u => u.side === "usa" && E.seatOrders("A5", u)).length === 0 && E.seatTeam("A5").join() === "mainEffort,meLock,approve,buyA5", "the A5/A9 orders no units, sets the main effort and locks it in");
   const own = (seat) => g.units.filter(u => u.side === "usa" && E.seatOrders(seat, u)).map(u => u.type);
   ok(own("JFACC").length === 0, "the JFACC orders no units itself");
   ok(own("A3").includes("f22") && own("A3").includes("b2") && !own("A3").includes("rq4"), "A3 orders fighters and bombers, not drones");
@@ -258,7 +258,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(own("DIRMOBFOR").includes("kc46") && own("DIRMOBFOR").includes("c17"), "DIRMOBFOR orders tankers and airlift");
   ok(own("A4/A7").includes("patriot"), "A4/A7 orders the SAMs");
   ok(own("A6").length === 0 && E.seatTeam("A6").includes("sat") && E.seatTeam("A6").includes("cyber"), "A6 gives satellite and cyber team orders");
-  ok(E.seatTeam("JFACC").join() === "approve" && !E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").includes("decoys") && !E.seatTeam("A6").includes("decoys"), "team orders split by seat");
+  ok(E.seatTeam("JFACC").join() === "approve,buyJ" && !E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").includes("decoys") && !E.seatTeam("A6").includes("decoys"), "team orders split by seat");
   // every unit with a move belongs to exactly one seat
   ok(g.units.filter(u => E.UNITS[u.type].move && E.UNITS[u.type].kind !== "space" && E.UNITS[u.type].kind !== "cyber" && u.type !== "garrison")
     .every(u => E.SEATS.filter(s => E.seatOrders(s.id, u)).length === 1), "each movable unit has one seat");
@@ -337,9 +337,13 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   r = E.resolve(g, { china: { buy: [{ id: "u", item: "upg:agile", at: null }], approve: { u: true } } });
   ok(E.has(r.state, "china", "agile") && E.doingOf(r.state.upgrades.china).length === 0 && r.state.turn === 2, "an upgrade is ready the day after purchase");
   // each directorate buys its own upgrades (Captain Russell, 13 Dec 2026); the A4/A7 keeps units and buildings
-  ok(E.validate(g, "china", { buy: [{ id: "x1", item: "upg:lraam" }], approve: { x1: true } }).errors.some(e => /bought by the A3/.test(e)), "the A4/A7 can't buy the A3's upgrade");
-  ok(E.validate(g, "china", { buyA3: [{ id: "x2", item: "upg:lraam" }], approve: { x2: true } }).orders.buy.length === 1, "the A3 buys its own upgrade");
-  ok(E.validate(g, "china", { buy: [{ id: "x3", item: "unit:j20", at: "cn-main" }], approve: { x3: true } }).errors.some(e => /bought by the A3/.test(e)), "the A4/A7 can't buy the A3's fighters");
+  // every seat may ask for any item; approvers by kind (Captain Russell, 19 Dec 2026)
+  ok(E.validate(g, "china", { buy: [{ id: "x1", item: "upg:lraam" }], approve: { x1: true } }).orders.buy.length === 1, "any seat may ask for another directorate's research");
+  ok(E.validate(g, "china", { buyJ: [{ id: "x3", item: "upg:lraam" }], approve: { x3: true } }).orders.buy.length === 1, "the JFACC may ask too");
+  ok(E.approverOf("bld:sqops") === "A4/A7" && E.approverOf("upg:lraam") === "A5" && E.approverOf("unit:j20") === "JFACC" && E.approverOf("item:resupply") === "JFACC", "buildings A4/A7, research A5/A9, units and the rest JFACC");
+  ok(E.spendsOf(g, "china", { buyA2: [{ id: "q1", item: "bld:depot", at: "cn-main" }, { id: "q2", item: "upg:pattern" }] }).map(x => x.by).join() === "A4/A7,A5", "each spend names its approver");
+  ok(E.seatTeam("A4/A7").includes("approve") && E.seatTeam("A5").includes("approve"), "the A4/A7 and A5/A9 approve");
+  ok(E.validate(g, "china", { buyA5: [{ id: "x4", item: "upg:lraam" }], approve: {} }).errors.some(e => /A5\/A9's approval/.test(e)), "research waits for the A5/A9");
   ok(E.validate(g, "china", { buyA2: [{ id: "a", item: "upg:sigint" }], buyA6: [{ id: "b", item: "upg:hardnet" }] }).orders.buy.length === 2, "two seats' upgrades in one turn");
   ok(E.itemSeat("item:surge") === "A3" && E.itemSeat("item:resupply") === "A4/A7" && E.itemSeat("bld:depot") === "A4/A7" && E.itemSeat("bld:sqops") === "A3" && E.itemSeat("bld:isr") === "A2" && E.itemSeat("bld:cyops") === "A6" && E.itemSeat("bld:amh") === "DIRMOBFOR" && E.itemSeat("bld:radar") === "A2", "surge is the A3's, resupply and support buildings the A4/A7's, production buildings their own seat's (19 Dec 2026)");
   let g2 = pin(r.state); g2 = blankTurn(g2); g2.lastInject = 99;
@@ -801,7 +805,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(/arrives at a base with a Squadron Operations/.test(v.errors[0] || ""), "a fighter can't arrive at a base without it");
   v = E.validate(g, "usa", { buyA3: [{ id: "f", item: "unit:f35", at: "usa-north" }] });
   ok(!v.errors.length && v.orders.buy.length === 1, "the A3 buys its fighter at North Field");
-  ok(/bought by the A3/.test(E.validate(g, "usa", { buy: [{ id: "f", item: "unit:f35", at: "usa-north" }] }).errors[0] || ""), "the A4/A7 doesn't buy the A3's fighters");
+  ok(E.validate(g, "usa", { buy: [{ id: "f", item: "unit:f35", at: "usa-north" }] }).orders.buy.length === 1, "the A4/A7 may ask for the A3's fighters (19 Dec 2026)");
   ok(!E.catalog(g, "usa").find(c => c.item === "bld:wsa").locked, "the Weapons Storage Area opens after Squadron Operations");
   // a destroyed production building locks its units again
   g.buildings.find(b => b.kind === "sqops").alive = false;

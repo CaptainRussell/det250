@@ -607,8 +607,18 @@ function buyInfo(st, side, b) {
 /* Who buys what (Captain Russell, 13 Dec 2026: each directorate buys the upgrades for its own area; the A4/A7 keeps
    units, buildings and munitions resupply). Each seat has its own buy list in the orders, so two seats never
    overwrite each other: A4/A7 buy, A2 buyA2, A3 buyA3 (upgrades and the surge sortie), DIRMOBFOR buyMob, A6 buyA6. */
-var BUY_FIELD = {"A4/A7": "buy", A2: "buyA2", A3: "buyA3", DIRMOBFOR: "buyMob", A6: "buyA6"};
+/* Every seat may ask for any item from Force Development (Captain Russell, 19 Dec 2026): it goes on that seat's own
+   list (the JFACC buyJ, the A5/A9 buyA5) and waits for the item's approver (approverOf). itemSeat still names the
+   directorate whose area an item is, for labels and the computer staff. */
+var BUY_FIELD = {"A4/A7": "buy", A2: "buyA2", A3: "buyA3", DIRMOBFOR: "buyMob", A6: "buyA6", JFACC: "buyJ", A5: "buyA5"};
 function buyField(seat) { return BUY_FIELD[seat] || null; }
+/* Who approves a buy (Captain Russell, 19 Dec 2026): buildings the A4/A7, research the A5/A9, units (and the one-time
+   items, garrisons, repairs, decoys and the A6's tasks) the JFACC. All answers live in the one approve map; the host
+   takes a new answer only from the seat that approves it. */
+function approverOf(item) {
+  var k = String(item || "").split(":")[0];
+  return k === "bld" ? "A4/A7" : k === "upg" ? "A5" : "JFACC";
+}
 var BLD_SEAT = {munitions: "A3", radar: "A2", airstrip: "DIRMOBFOR"};
 function itemSeat(item) {
   var p = String(item || "").split(":");
@@ -651,11 +661,12 @@ function spendsOf(st, side, orders) {
   var rc = has(st, side, "rrr") ? 1 : 2;
   (orders.repair || []).forEach(function (bid) { var b = st.bases[bid]; if (b) out.push({key: spendKey("repair", bid), name: "Runway repair, " + b.name, cost: rc, seat: "A4/A7"}); });
   (orders.decoys || []).forEach(function (dc) { if (dc && dc.at) out.push({key: spendKey("decoy", dc), name: "Decoy " + placeOf(dc.at[0], dc.at[1]), cost: ITEMS.decoy.cost, seat: "A2"}); });
-  allBuys(orders).forEach(function (q) { var i = buyInfo(st, side, q.b || {}); if (i && q.b.id) out.push({key: String(q.b.id), name: i.name, cost: i.cost, seat: q.seat, buy: true, res: !!i.res}); });
+  allBuys(orders).forEach(function (q) { var i = buyInfo(st, side, q.b || {}); if (i && q.b.id) out.push({key: String(q.b.id), name: i.name, cost: i.cost, seat: q.seat, buy: true, res: !!i.res, item: q.b.item, by: approverOf(q.b.item)}); });
   actKeys(orders).forEach(function (a) {
     var pu = a.unit ? unitById(st, a.unit) : null;
     out.push({key: a.key, cost: 0, seat: "A6", act: a.k, name: a.k === "sat" ? "Satellite photo, " + placeOf(a.at[0], a.at[1]) : a.k === "cyatk" ? "Cyber Attack, " + placeOf(a.at[0], a.at[1]) : "Cyber Protection, " + (pu ? pu.label : "an aircraft")});
   });
+  out.forEach(function (x) { if (!x.by) x.by = "JFACC"; });
   /* approve[key] is true once the JFACC approves (locked in) and false once denied (removed) (Captain Russell, 14 Dec 2026) */
   var ok = orders.approve || {};
   return out.filter(function (x) { return (x.cost > APPROVE || x.act) && ok[x.key] !== false; });
@@ -820,9 +831,8 @@ function validate(st, side, orders) {
   allBuys(orders).forEach(function (q) {
     var b = q.b || {}, info = buyInfo(st, side, b), label = info ? info.name : "That item";
     if (!info || !b.id || seen[b.id]) { errors.push("Buy list: " + label + " isn't something you can buy."); return; }
-    if (itemSeat(b.item) !== q.seat) { errors.push("Buy list: " + label + " is bought by the " + itemSeat(b.item) + ", not the " + q.seat + "."); return; }
     seen[b.id] = true;
-    if (info.cost > APPROVE && approve[b.id] === false) return;   /* denied by the JFACC: dropped, no error */
+    if (info.cost > APPROVE && approve[b.id] === false) return;   /* denied by its approver: dropped, no error */
     if (!unlocked(st, side, b.item)) { errors.push("Buy list: " + label + " needs a " + BLD[needsOf(b.item)].name + " first."); return; }
     var e = {id: String(b.id), item: b.item};
     if (info.kind === "unit") {
@@ -851,7 +861,7 @@ function validate(st, side, orders) {
       if (!su || !su.alive || su.side !== side || !isAir(su) || su.rest === st.turn || surged[su.id]) { errors.push("Buy list: pick an aircraft that can fly today for the surge sortie."); return; }
       surged[su.id] = true; e.unit = su.id;
     }
-    if (info.cost > APPROVE && !approve[e.id]) { errors.push("Buy list: " + label + " (" + info.cost + (info.res ? " RP" : "") + ") needs the JFACC's approval" + (APPROVE ? ", over " + APPROVE + " supply" : "") + "."); return; }
+    if (info.cost > APPROVE && !approve[e.id]) { errors.push("Buy list: " + label + " (" + info.cost + (info.res ? " RP" : "") + ") needs the " + (approverOf(b.item) === "A5" ? "A5/A9" : approverOf(b.item)) + "'s approval."); return; }
     if (info.res) {
       if (rspend + info.cost > rhave) { errors.push("Buy list: not enough research points for " + label + " (" + info.cost + " RP); " + Math.max(0, rhave - rspend) + " left."); return; }
       rspend += info.cost; e.res = true;
@@ -1478,13 +1488,13 @@ function fuelCheck(st, u, at) {
 /* The seven seats, the same titles on both sides (Captain Russell, 12 Dec 2026; the A5/A9 added 18 Dec 2026: it builds
    the COAs in planning, then sets the main effort each day and leads the debrief. A seat orders no units of its own). */
 var SEATS = [
-  {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["approve"]},
+  {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["approve", "buyJ"]},
   {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: ["decoys", "buyA2"]},
   {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: ["buyA3"]},
   {id: "DIRMOBFOR", name: "DIRMOBFOR", long: "Director of Mobility Forces", team: ["buyMob"]},
-  {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["repair", "buy"]},
+  {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["repair", "buy", "approve"]},
   {id: "A6", name: "A6 / Communication and Cyber", long: "Communication and cyber", team: ["cyber", "sat", "buyA6"]},
-  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["mainEffort", "meLock"]}
+  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["mainEffort", "meLock", "approve", "buyA5"]}
 ];
 function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
 /* A seat orders the units of its own seat; garrisons, satellites, cyber teams and decoys take no unit orders. */
@@ -1541,7 +1551,7 @@ var Engine = {
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
+  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost, SCHEMES: SCHEMES, schemeOf: schemeOf, switchBranch: switchBranch, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,

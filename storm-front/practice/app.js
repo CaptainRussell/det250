@@ -14,7 +14,7 @@ var TSIDE = /[?&]side=china/.test(location.search) ? "china" : "usa", EMBED = TO
 if (EMBED) document.documentElement.classList.add("embed");
 var KEY = TOUR ? "d250-storm-front-tour-v1" + (TSIDE === "china" ? "-china" : "") : "d250-storm-front-practice-v1";
 var $ = function (id) { return document.getElementById(id); };
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], approve: {}, decoys: []}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], approve: {}, decoys: []}; }
 var S = load();
 function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.side ? s : null; } catch (e) { return null; } }
 function save() { try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); } catch (e) {} }
@@ -31,7 +31,7 @@ var ui = SFUI.make({
   can: function (u) { return seats().some(function (s) { return E.seatOrders(s, u); }); },
   get team() { return S ? team() : []; },
   locked: function () { return S.game.over; },
-  autoApprove: function () { return seats().indexOf("JFACC") < 0; },
+  autoApprove: function (by) { return seats().indexOf(by || "JFACC") < 0; },
   changed: function () { save(); },
   events: function () { return S.events; },
   listTitle: "Your side's units",

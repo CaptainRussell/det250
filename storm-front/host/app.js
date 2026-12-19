@@ -16,7 +16,7 @@ var LOCAL = /[?&]local=1/.test(location.search);
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], approve: {}, decoys: [], branch: null}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], approve: {}, decoys: [], branch: null}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function fresh(secs) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), phase: "lobby", secs: secs || 180,
@@ -141,7 +141,11 @@ function onMsg(cid, m) {
     if (D.meLock && m.team) { delete m.team.mainEffort; delete m.team.meLock; }
     Object.keys(m.team || {}).forEach(function (f) { if (team.indexOf(f) >= 0) D[f] = m.team[f] == null ? (f in EMPTY ? JSON.parse(JSON.stringify(EMPTY[f])) : null) : JSON.parse(JSON.stringify(m.team[f])); });
     /* the JFACC's confirmed answers stay as they are: approved is locked in, denied stays denied (Captain Russell, 14 Dec 2026) */
-    if (m.team && "approve" in m.team && team.indexOf("approve") >= 0) { D.approve = D.approve || {}; Object.keys(was).forEach(function (k) { if (was[k] === true || was[k] === false) D.approve[k] = was[k]; }); }
+    if (m.team && "approve" in m.team && team.indexOf("approve") >= 0) { D.approve = D.approve || {};
+      /* a new answer counts only from the seat that approves it: buildings the A4/A7, research the A5/A9, the rest the JFACC (Captain Russell, 19 Dec 2026) */
+      var byKey = {}; E.spendsOf(H.game, sd, D).forEach(function (x) { byKey[x.key] = x.by; });
+      Object.keys(D.approve).forEach(function (k) { if (!(k in was) && seatIds.indexOf(byKey[k] || "JFACC") < 0) delete D.approve[k]; });
+      Object.keys(was).forEach(function (k) { if (was[k] === true || was[k] === false) D.approve[k] = was[k]; }); }
     satNow(sd);
     /* an edit means the seat isn't done any more */
     mine.forEach(function (k) { delete H.ready[k]; });
@@ -228,7 +232,7 @@ function satNow(sd) {
   if (ok === false) { D.sat = null; return; }
   if (ok === true) { if (E.satShot(H.game, sd, D.sat)) save(); else D.sat = null; }
 }
-var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], decoys: []};
+var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], decoys: []};
 function botDraft() {
   if (!window.SFBot) return;
   E.SIDES.forEach(function (s) {
@@ -246,14 +250,16 @@ function botDraft() {
     satNow(s);
   });
 }
-/* A test player JFACC approves the buy list and commits once every person on its staff has pressed Done. */
+/* A test player JFACC commits once every person on its staff has pressed Done; each test player approver
+   (JFACC, A4/A7, A5/A9) approves what is its to approve, and a person's open decisions stay theirs. */
 function botCommit() {
   E.SIDES.forEach(function (s) {
     if (!isTP(s + ":JFACC") || H.committed[s]) return;
     var waiting = SEAT_IDS.some(function (id) { var k = s + ":" + id; return H.clients[H.seats[k]] && !isTP(k) && !H.ready[k]; });
     if (waiting) return;
-    var D = H.drafts[s]; D.approve = {}; E.spendsOf(H.game, s, D).forEach(function (x) { D.approve[x.key] = true; });
-    if (E.validate(H.game, s, D).errors.filter(function (e) { return !/^No unit/.test(e); }).length) { Object.keys(E.BUY_FIELD).forEach(function (k) { D[E.BUY_FIELD[k]] = []; }); D.approve = {}; E.spendsOf(H.game, s, D).forEach(function (x) { D.approve[x.key] = true; }); }
+    var D = H.drafts[s]; D.approve = D.approve || {}; var tpOk = function () { E.spendsOf(H.game, s, D).forEach(function (x) { if (D.approve[x.key] == null && isTP(s + ":" + x.by)) D.approve[x.key] = true; }); };
+    tpOk();
+    if (E.validate(H.game, s, D).errors.filter(function (e) { return !/^No unit/.test(e); }).length) { Object.keys(E.BUY_FIELD).forEach(function (k) { D[E.BUY_FIELD[k]] = (D[E.BUY_FIELD[k]] || []).filter(function (b) { return D.approve[b.id] === true; }); }); tpOk(); }
     H.committed[s] = {by: "Test player", at: now()};
   });
   if (H.phase === "orders" && H.committed.usa && H.committed.china) { resolveTurn(); return true; }
@@ -339,7 +345,7 @@ var ui = SFUI.make({
   side: hostSide,
   orders: function () { return hostSide() ? H.drafts[hostSide()] : null; },
   can: function () { return false; },
-  team: ["mainEffort", "meLock", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy", "buyA2", "buyA3", "buyMob", "buyA6"],
+  team: ["mainEffort", "meLock", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy", "buyA2", "buyA3", "buyMob", "buyA6", "buyJ", "buyA5"],
   locked: function () { return true; },
   changed: function () {},
   events: function () { return H.events; },
