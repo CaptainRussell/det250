@@ -1390,7 +1390,7 @@ function make(cfg) {
       if (ca || cp) { var c1 = {attack: ca ? null : cy0.attack || null, protect: cp ? null : cy0.protect || null}; o.cyber = c1.attack || c1.protect ? c1 : null; changedTeam("cyber"); } }
     if (canTeam("decoys") && o.decoys && o.decoys.length) { var d = o.decoys.filter(function (q) { return !q || !q.at || ap[E.spendKey("decoy", q)] !== false; }); if (d.length !== o.decoys.length) { o.decoys = d; changedTeam("decoys"); } }
   }
-  function redraw() { prevKey = ""; hideTip(); autoOk(); dropDenied(); satFire(); drawMap(); drawPanel(); if (cfg.after) cfg.after(); }
+  function redraw() { prevKey = ""; hideTip(); autoOk(); dropDenied(); satFire(); drawMap(); drawPanel(); if (tt && tt.open) ttDraw(); if (cfg.after) cfg.after(); }
 
   /* Map pins (Captain Russell, 19 Dec 2026): anyone on the staff drops a pin in their seat color (Drop pin, the P
      key, or Alt + click), every screen on the side shows it at once, and it fades after a few seconds. Drawing only. */
@@ -1541,6 +1541,8 @@ function make(cfg) {
   document.addEventListener("keydown", function (e) {
     var tg = e.target, typing = tg && (tg.tagName === "INPUT" || tg.tagName === "SELECT" || tg.tagName === "TEXTAREA" || tg.isContentEditable);
     if (!els.map.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Escape" && tt.open) { ttToggle(false); if (tt.btn) tt.btn.focus(); return; }
+    if (!typing && e.key.toLowerCase() === "t") { e.preventDefault(); return ttToggle(); }
     if (e.key === "Escape" && pickEl) { closePicker(); return; }
     if (e.key === "Escape" && pinMode) { setPinMode(false); return; }
     if (e.key === "Escape") { if (ui.pick) ui.pick = null; else if (ui.sel || ui.ground || ui.act || ui.fview || (ui.buy && ui.buy.item)) only(""); else return; hideTip(); return redraw(); }
@@ -1551,6 +1553,118 @@ function make(cfg) {
     if (k === "h" && mine(u) && O().units[u.id]) { delete O().units[u.id].to; changedUnit(u.id); return redraw(); }
     if ((e.key === "Delete" || e.key === "Backspace") && mine(u) && O().units[u.id]) { e.preventDefault(); delete O().units[u.id]; changedUnit(u.id); return redraw(); }
   });
+
+  /* Tech tree (Captain Russell, 19 Dec 2026): every building, unit, research item and one-time item, laid out as the
+     progression it really follows (a building, then what it unlocks), in a pop-up over the map. Opened by the Tech
+     tree button by the map or the T key. Each tile shows its state for this side; a tap explains it on the right.
+     Reading only: it never changes the game. */
+  var tt = {open: false, side: null, pick: null, el: null, btn: null};
+  var TT_ROOTS = ["sqops", "isr", "amh", "cyops", "ces", "depot"];
+  function ttSide() { return cfg.side() || tt.side || "usa"; }
+  function ttOrders() { try { return O() || null; } catch (e) { return null; } }
+  function ttQueued(item) { var o = ttOrders(); return o ? E.allBuys(o).filter(function (q) { return q.b.item === item && (o.approve || {})[q.b.id] !== false; }).length : 0; }
+  function ttState(sd, c) {
+    var kind = c.item.split(":")[0], k = c.item.slice(c.item.indexOf(":") + 1);
+    if (kind === "upg") { var up = (st().upgrades && st().upgrades[sd]) || {done: {}};
+      if (up.done && up.done[k]) return ["done", "✓ Done"];
+      if (E.doingOf(up).some(function (q) { return q.k === k; })) return ["doing", "In work"]; }
+    if (ttQueued(c.item)) return ["queued", "On list"];
+    if (kind === "bld") { var nb = builtOf(sd, k).length; if (nb) return ["built", "✓ Built" + (nb > 1 ? " ×" + nb : "")]; }
+    if (c.locked) return ["lockd", ""];
+    if (kind === "unit") { var nu = st().units.filter(function (u) { return u.alive && u.side === sd && u.type === k; }).length; if (nu) return ["open", "Have " + nu]; }
+    return ["open", ""];
+  }
+  function ttTile(sd, c) {
+    var s2 = ttState(sd, c), kind = c.item.split(":")[0];
+    return ctile({act: "ttpick", val: c.item, art: img(itemArt(c.item, sd), "", ""), ico: kind === "unit" ? icon(c.item.slice(5), sd) : "", name: c.name, cost: c.cost, res: c.res,
+      state: s2[0], badge: s2[1], on: tt.pick === c.item, title: c.name + (s2[0] === "lockd" ? " (needs a " + B[c.needs].name + ")" : "")});
+  }
+  function ttNode(sd, cat, c) {
+    var k = c.item.slice(4), kids = cat.filter(function (q) { return q.needs === k; });
+    var sub = kids.filter(function (q) { return q.item.indexOf("bld:") === 0; });
+    var GR = [["unit", "Units"], ["upg", "Research"], ["item", "One-time items"]], h = "";
+    /* a building that unlocks more gets its own branch; the rest share one Buildings row */
+    var hasKids = function (q) { var kk = q.item.slice(4); return cat.some(function (z) { return z.needs === kk; }); };
+    sub.filter(hasKids).forEach(function (q) { h += '<div class="ttkid">' + ttNode(sd, cat, q) + "</div>"; });
+    var leaf = sub.filter(function (q) { return !hasKids(q); });
+    if (leaf.length) h += '<div class="ttkid ttg"><p class="ttgl">Buildings</p><div class="ttrow">' + leaf.map(function (q) { return ttTile(sd, q); }).join("") + "</div></div>";
+    GR.forEach(function (g) { var ts = kids.filter(function (q) { return q.item.indexOf(g[0] + ":") === 0; });
+      if (ts.length) h += '<div class="ttkid ttg"><p class="ttgl">' + g[1] + '</p><div class="ttrow">' + ts.map(function (q) { return ttTile(sd, q); }).join("") + "</div></div>"; });
+    var seat = E.itemSeat(c.item);
+    return '<div class="ttn"><div class="tth"><span class="ttseat">' + esc((SEAT_NAME[seat] || seat || "").split(" /")[0]) + " builds</span>" + ttTile(sd, c) + "</div>" +
+      (h ? '<div class="ttk">' + h + "</div>" : "") + "</div>";
+  }
+  function ttDetail(sd, cat) {
+    var c = cat.filter(function (q) { return q.item === tt.pick; })[0];
+    if (!c) return '<div class="ttdet"><p class="tthint">Each building unlocks what branches off it. Tap any tile to see what it does, what it needs and what it opens up.</p>' +
+      '<div class="clegend ttleg">' + LEG.sup + LEG.rp + LEG.lock + LEG.have + "</div></div>";
+    var kind = c.item.split(":")[0], k = c.item.slice(c.item.indexOf(":") + 1), s2 = ttState(sd, c), seat = E.itemSeat(c.item);
+    var tx = kind === "bld" ? B[k].text : kind === "upg" ? UPG[k].text : kind === "item" ? E.ITEMS[k].text : U[k] ? U[k].role + "." : "";
+    var h = '<div class="ttdet"><div class="ttpic">' + (img(itemArt(c.item, sd), "", c.name) || (kind === "unit" ? '<span class="noart">' + icon(k, sd) + "</span>" : "")) + "</div>" +
+      "<b>" + esc(c.name) + "</b><small>" + (kind === "bld" ? "Building" : kind === "upg" ? "Research" : kind === "unit" ? "Unit" : "One-time item") + " · " + c.cost + (c.res ? " RP" : " supply") +
+      " · " + esc((SEAT_NAME[seat] || seat || "").split(" /")[0]) + "</small>" +
+      '<p class="ttst ' + s2[0] + '">' + esc(s2[0] === "lockd" ? "Locked" : s2[1] || "Ready to buy") + "</p><p>" + esc(tx) + "</p>";
+    if (c.needs) h += '<p class="blk2">Needs</p><p class="ttneed ' + (builtOf(sd, c.needs).length ? "ok" : "no") + '">' + (builtOf(sd, c.needs).length ? "✓ " : "") + esc(B[c.needs].name) + (builtOf(sd, c.needs).length ? " (standing)" : " (not built yet)") + "</p>";
+    else if (kind === "bld") h += '<p class="blk2">Needs</p><p class="ttneed ok">Nothing: buy it from day 1</p>';
+    if (kind === "bld") { var un = cat.filter(function (q) { return q.needs === k; });
+      if (un.length) h += '<p class="blk2">Unlocks</p><ul class="bprov">' + un.map(function (q) { return "<li>" + esc(q.name) + "</li>"; }).join("") + "</ul>";
+      if (B[k].prod) h += '<p class="note">Units it unlocks arrive at the base where it stands. If it is destroyed they lock again until another stands.</p>'; }
+    if (cfg.side() && !locked() && s2[0] === "open" && canBuyItem(c.item)) h += '<button type="button" class="btn sm go" data-act="ttgo" data-val="' + esc(c.item) + '">' + (kind === "upg" ? "Open on Research" : "Open on Build") + "</button>";
+    return h + "</div>";
+  }
+  function ttDraw() {
+    if (!tt.open || !tt.el) return;
+    var sd = ttSide(), cat = E.catalog(st(), sd), body = tt.el.querySelector(".ttbody"), keep = body ? [body.scrollLeft, body.scrollTop] : null;
+    var roots = cat.filter(function (c) { return c.item.indexOf("bld:") === 0 && !c.needs; }).sort(function (a, b) {
+      var ia = TT_ROOTS.indexOf(a.item.slice(4)), ib = TT_ROOTS.indexOf(b.item.slice(4)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+    var free = cat.filter(function (c) { return c.item.indexOf("bld:") !== 0 && !c.needs; });
+    var nb = cat.filter(function (c) { return c.item.indexOf("bld:") === 0 && builtOf(sd, c.item.slice(4)).length; }).length;
+    var nbt = cat.filter(function (c) { return c.item.indexOf("bld:") === 0; }).length;
+    var h = '<div class="tthead"><b>Tech tree</b><span class="ttsub">' + (cfg.side() ? esc(NAME[sd]) + " · " + nb + " of " + nbt + " buildings standing" : "") + "</span>" +
+      (cfg.side() ? "" : '<span class="seg ttsw">' + E.SIDES.map(function (q) { return '<button type="button" class="' + (q === sd ? "on" : "") + '" data-act="ttside" data-val="' + q + '">' + esc(NAME[q]) + "</button>"; }).join("") + "</span>") +
+      '<button type="button" class="ttx" data-act="ttclose" aria-label="Close the tech tree (T or Esc)" title="Close (T or Esc)">×</button></div>' +
+      '<div class="ttmain"><div class="ttbody">' + roots.map(function (c) { return '<div class="ttlane">' + ttNode(sd, cat, c) + "</div>"; }).join("") +
+      (free.length ? '<div class="ttlane"><div class="ttg"><p class="ttgl">No building needed</p><div class="ttrow">' + free.map(function (c) { return ttTile(sd, c); }).join("") + "</div></div></div>" : "") +
+      "</div>" + ttDetail(sd, cat) + "</div>";
+    tt.el.innerHTML = h;
+    body = tt.el.querySelector(".ttbody"); if (keep && body) { body.scrollLeft = keep[0]; body.scrollTop = keep[1]; }
+  }
+  function ttToggle(on) {
+    tt.open = on == null ? !tt.open : !!on;
+    if (tt.btn) { tt.btn.setAttribute("aria-pressed", String(tt.open)); tt.btn.classList.toggle("on", tt.open); }
+    if (!tt.wrap) return;
+    tt.wrap.hidden = !tt.open; document.documentElement.classList.toggle("ttopen", tt.open);
+    if (tt.open) { ttDraw(); var x = tt.el.querySelector(".ttx"); if (x) x.focus({preventScroll: true}); }
+  }
+  ui.techTree = ttToggle;
+  (function () {
+    var mc = els.map.closest(".mapcol") || els.map.parentNode; if (!mc) return;
+    if (getComputedStyle(mc).position === "static") mc.style.position = "relative";
+    var bar = document.createElement("div"); bar.className = "mapbtns";
+    tt.btn = document.createElement("button"); tt.btn.type = "button"; tt.btn.className = "btn sm ttbtn"; tt.btn.setAttribute("aria-pressed", "false");
+    tt.btn.title = "What each building unlocks (T)"; tt.btn.innerHTML = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M3 4h5v4H3zM12 2h5v4h-5zM12 9h5v4h-5zM12 15h5v3h-5zM8 6h2v11h2M10 11h2M10 4h2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg> Tech tree';
+    tt.btn.addEventListener("click", function () { ttToggle(); });
+    bar.appendChild(tt.btn); if (pinBtn) bar.appendChild(pinBtn);
+    mc.appendChild(bar);
+    tt.el = document.createElement("div"); tt.el.className = "ttpop"; tt.el.hidden = true;
+    tt.el.setAttribute("aria-modal", "true");
+    tt.el.setAttribute("role", "dialog"); tt.el.setAttribute("aria-label", "Tech tree");
+    tt.el.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-act]"); if (!b || !tt.el.contains(b)) return;
+      var a = b.dataset.act, v = b.dataset.val;
+      if (a === "ttclose") return ttToggle(false);
+      if (a === "ttside") { tt.side = v; tt.pick = null; return ttDraw(); }
+      if (a === "ttpick") { tt.pick = tt.pick === v ? null : v; return ttDraw(); }
+      if (a === "ttgo") { ttToggle(false);
+        if (v.indexOf("upg:") === 0) { only("rview"); ui.rview = v.slice(4); ui.ctab = "research"; ui.ccat.research = UPG[v.slice(4)].seat; }
+        else { only("buy"); ui.buy = {item: v, at: "", unit: ""}; ui.ctab = "build"; ui.ccat.build = v.split(":")[0]; }
+        return drawPanel(); }
+    });
+    /* over the whole game screen, so the tree has room to branch (it still sits over the map) */
+    tt.wrap = document.createElement("div"); tt.wrap.className = "ttwrap"; tt.wrap.hidden = true; tt.wrap.appendChild(tt.el);
+    tt.wrap.addEventListener("click", function (e) { if (e.target === tt.wrap) ttToggle(false); });
+    document.body.appendChild(tt.wrap); tt.el.hidden = false;
+  })();
 
   ui.drawMap = drawMap; ui.drawPanel = drawPanel; ui.redraw = redraw;
   /* a team order set from outside the panel (the planned branch on the plan card) */
