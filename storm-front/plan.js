@@ -331,6 +331,9 @@ function planMap(side, x, o) {
       if (!(home && home[xx + "," + yy])) h += '<path class="hcell" d="' + hexPath(xx, yy) + '" data-act="p-cell" data-x="' + xx + '" data-y="' + yy + '"/>';
     }
   }
+  /* Bases: the estimated fog on day 1 from the placed bases and the units that start there (Captain Russell, 19 Dec 2026) */
+  if (o.fog) for (var fy = 0; fy < SC.h; fy++) for (var fx = 0; fx < SC.w; fx++)
+    if (!o.fog.some(function (q) { return E.dist(q.x, q.y, fx, fy) <= q.see; })) h += '<path class="pfog" d="' + hexPath(fx, fy) + '"/>';
   if (o.cell) h += '<path class="hcsel" d="' + hexPath(o.cell[0], o.cell[1]) + '"/>';
   SC.islands.forEach(function (i) { var m = E.hexMid(i.cells[0][0], i.cells[0][1]); h += '<text class="mname" x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC - 6).toFixed(1) + '">' + esc(i.name) + "</text>"; });
   h += arrowSvg(x, side);
@@ -366,6 +369,18 @@ function tinfoBody(side, c, mode) {
     h += '<p class="tiadv' + (!own || bad ? " no" : t === "hills" ? " yes" : "") + '">' + esc(adv) + "</p>";
   }
   return h + '<p class="tisub">Steps from here</p>' + steps(side, x, y);
+}
+/* What the placed bases see on day 1: each base's own radar (2 cells) or the best sensor among the units that start
+   there (a ground unit on high ground sees 1 farther). An estimate: aircraft see more once they fly. */
+function fogSeen(side, B) {
+  var slotOf = function (id) { return /-main$/.test(id) ? "main" : /-north$/.test(id) ? "o1" : /-south$/.test(id) ? "o2" : null; };
+  return SLOTS.map(function (q) {
+    var p = B[q[0]]; if (!p) return null;
+    var see = 2;
+    (SC.start[side] || []).forEach(function (r) { var d = U[r[0]]; if (r[1] && slotOf(r[1]) === q[0] && d && d.see)
+      see = Math.max(see, d.see + (d.kind === "ground" && E.tileAt(p[0], p[1]) === "hills" ? 1 : 0)); });
+    return {x: p[0], y: p[1], see: see};
+  }).filter(Boolean);
 }
 function terrainPanel(side, mode, cell, tkey) {
   return '<aside class="tpanel"><div class="tinfo" data-side="' + side + '" data-mode="' + mode + '"' + (cell ? ' data-x="' + cell[0] + '" data-y="' + cell[1] + '"' : "") + ">" + tinfoBody(side, cell, mode) + "</div>" +
@@ -487,7 +502,8 @@ function planHtml(plan, side, o) {
       SLOTS.map(function (q) { var p = picked[q[0]];
         return '<button type="button" class="bslot ' + side + (slot === q[0] && can && plan.step === 1 ? " on" : "") + '" data-act="p-slot" data-k="' + q[0] + '"' + (can && plan.step === 1 ? "" : " disabled") + '><b class="bmk">' + q[2] + "</b><span>" + esc(q[1]) + "<small>" + (p ? esc(E.placeOf(p[0], p[1])) + " (" + p[0] + ", " + p[1] + ")" : "Not placed") + "</small></span></button>"; }).join("") +
       (q0(o.msg) ? '<p class="bperr">' + esc(o.msg) + "</p>" : "") + stepGo(plan, side, 1, seats, ph) + "</div>" +
-      planMap(side, null, {terrain: o.terrain, B: picked, shade: true, big: true, pick: can && plan.step === 1 ? slot : null, inspect: true, cell: bcell, tkey: o.tkey}) +
+      '<div class="bpmap">' + planMap(side, null, {terrain: o.terrain, B: picked, shade: true, big: true, pick: can && plan.step === 1 ? slot : null, inspect: true, cell: bcell, tkey: o.tkey, fog: o.nofog ? null : fogSeen(side, picked)}) +
+      '<div class="fogkey"><button type="button" class="tkb' + (o.nofog ? "" : " on") + '" data-act="p-fog" aria-pressed="' + !o.nofog + '"><i class="lg fogsw"></i>Fog estimate</button><small>Day 1: what your bases and the units that start there can see. Dark cells stay hidden until something flies there.</small></div></div>' +
       terrainPanel(side, "bases", bcell, o.tkey) + "</div>";
   }
   if (tab === "coas") {
@@ -759,7 +775,7 @@ function screen(o) {
   var briefAt = null;
   function briefBody(side, only) {
     var plan = o.plan(side);
-    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey});
+    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, nofog: st.nofog});
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;
@@ -820,6 +836,7 @@ function screen(o) {
     fix(plan);
     if (a === "p-tab") { st.tab = t.dataset.tab; st.msg = ""; st.cell = null; refresh(); return true; }
     if (a === "p-cell") { st.cell = [+t.dataset.x, +t.dataset.y]; refresh(); return true; }
+    if (a === "p-fog") { st.nofog = !st.nofog; refresh(); return true; }
     if (a === "p-tkey") { st.tkey = st.tkey === t.dataset.k ? null : t.dataset.k; refresh(); return true; }
     /* the planning steps (Captain Russell, 19 Dec 2026): one after another, each locked when done */
     if (a === "p-step") { var nx = plan.step + 1; put(side, "step", nx, true); st.tab = null; st.msg = ""; refresh(); return true; }
