@@ -83,7 +83,8 @@ var MISSION = {};
 });
 function missionHtml(side) { return '<div class="mission ' + side + '"><b>Mission objective</b><p>' + esc(MISSION[side] || MISSION.usa) + "</p></div>" + prizesHtml(); }
 /* What each island gives, on Mission analysis (Captain Russell, 20 Dec 2026: the island bonuses must be obvious) */
-function prizesHtml() { return '<div class="prizes">' + SC.islands.map(function (i) { return SFUI.prizeHtml(i); }).join("") + "</div>"; }
+function prizesHtml() { return '<div class="prizes">' + SC.islands.map(function (i) { return prize(i); }).join("") + "</div>"; }
+function prize(i) { return root.SFUI && root.SFUI.prizeHtml ? root.SFUI.prizeHtml(i) : ""; }
 function islName(id) { var i = SC.islands.filter(function (q) { return q.id === id; })[0]; return i ? i.name : id; }
 function islCell(id) { return SC.islands.filter(function (q) { return q.id === id; })[0].cells[0]; }
 function bldOk(side, k) { var b = BLD[k]; return !!b && (!b.side || b.side === side); }
@@ -412,7 +413,7 @@ function tinfoBody(side, c, mode, k, main) {
   var x = c[0], y = c[1], t = E.tileAt(x, y), info = E.TILES[t] || {}, isl = E.islandAt(x, y), city = E.cityAt(x, y);
   var nm = city ? city + " (city)" : isl ? isl.name + ", " + (info.name || t).toLowerCase() : info.name || t;
   var h = '<div class="tihead"><i class="lg t-' + t + '"></i><b>' + esc(nm) + "</b><small>(" + x + ", " + y + ")</small></div><p>" + esc(info.text) + "</p>";
-  if (isl) h += SFUI.prizeHtml(isl);
+  if (isl) h += prize(isl);
   if (mode === "bases") {
     var bad = E.homeCell(side, x, y) ? E.baseSpotOk(side, x, y, []) : null, own = E.homeCell(side, x, y);
     var adv = !own ? "Not your home land: no base here." : bad ? bad
