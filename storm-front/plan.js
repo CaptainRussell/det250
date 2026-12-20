@@ -374,8 +374,14 @@ function planMap(side, x, o) {
     if (!o.fog.some(function (q) { return E.dist(q.x, q.y, fx, fy) <= q.see; })) h += '<path class="pfog" d="' + hexPath(fx, fy) + '"/>';
   if (okGlow) h += '<path class="hok" d="' + okGlow + '"/>';
   if (o.cell) h += '<path class="hcsel" d="' + hexPath(o.cell[0], o.cell[1]) + '"/>';
-  SC.islands.forEach(function (i) { var m = E.hexMid(i.cells[0][0], i.cells[0][1]); h += '<text class="mname" x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC - 6).toFixed(1) + '">' + esc(i.name) + "</text>" +
-    (o.perks ? '<text class="mperk" x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC + 1).toFixed(1) + '">' + esc(E.islandPerk(i)) + "</text>" : ""); });
+  /* island names and bonus icons drawn the same way as on the game map (Captain Russell, 20 Dec 2026): the name with its
+     icon to the right; the side card and the ground card explain the bonus */
+  var nm = SC.islands.map(function (i) {
+    var ys = i.cells.map(function (c) { return c[1]; }), top = Math.min.apply(null, ys);
+    var xs = i.cells.filter(function (c) { return c[1] === top; }).map(function (c) { return c[0]; });
+    return '<span class="iname" style="--ix:' + ((E.hexMid(Math.min.apply(null, xs), top)[0] + E.hexMid(Math.max.apply(null, xs), top)[0]) / 2) + ";--iy:" + (E.hexTop(0, top) + E.HEX_H * .12) + '">' + esc(i.name) +
+      (root.SFUI && root.SFUI.prizeIcon ? '<small class="iperk b-' + esc(i.bonus || "none") + '">' + root.SFUI.prizeIcon(i) + "</small>" : "") + "</span>";
+  }).join("");
   h += arrowSvg(x, side);
   /* only your own bases: the enemy's stay hidden until found */
   SLOTS.forEach(function (q) { var p = B[q[0]]; if (!p) return; var m = E.hexMid(p[0], p[1]), r = q[0] === "main" ? 3.4 : 2.6;
@@ -383,7 +389,7 @@ function planMap(side, x, o) {
   /* Mission analysis: each side's flag over its home land */
   var fl = o.flags ? E.SIDES.map(function (sd) { var m = E.hexMid.apply(null, homeMid(sd));
     return '<span class="pflag ' + sd + '" style="left:' + (m[0] / E.mapW() * 100).toFixed(2) + "%;top:" + (m[1] / E.mapH() * 100).toFixed(2) + '%">' + art("flag-" + sd + (sd === "usa" ? ".svg" : ".webp")) + "<b>" + esc(NAME[sd]) + "</b></span>"; }).join("") : "";
-  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + fl + "</div>";
+  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + '<div class="inames" style="--mw:' + E.mapW() + '">' + nm + "</div>" + fl + "</div>";
 }
 /* One layout for every step with one big map (Captain Russell, 20 Dec 2026: steps 1, 2, 4 and a locked-in COA put
    the map at the same size and place): the step's own controls left, the interactive map middle, the ground card right. */
@@ -567,7 +573,7 @@ function planHtml(plan, side, o) {
   if (tab === "mission") {
     h += stdView(missionHtml(side) +
       '<div class="shadekey"><span><i class="hl ' + side + '"></i>Your home land</span><span><i class="hl ' + E.OTHER[side] + '"></i>Enemy home land</span></div><p class="note">Enemy bases are hidden until your sensors find them.</p>' + stepGo(plan, side, 0, seats, ph),
-      imap(side, null, o, plan.step >= 2 ? B : {}, {flags: true, big: true, perks: true}),
+      imap(side, null, o, plan.step >= 2 ? B : {}, {flags: true, big: true}),
       terrainPanel(side, "mission", o.cell, o.tkey, plan.step >= 2 ? B.main : null));
   }
   if (tab === "bases") {

@@ -870,7 +870,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 /* what the island gives, under its name (Captain Russell, 20 Dec 2026) */
 .iname small{display:block;font-size:max(10px,calc(var(--c) * .25));font-weight:700;letter-spacing:0;color:#f1be48;text-align:center;line-height:1.15}
 /* on the game map an island's bonus is one icon; a click on the island explains it (Captain Russell, 20 Dec 2026) */
-.iname small.iperk{display:flex;justify-content:center;margin-top:2px}
+.iname small.iperk{display:flex;justify-content:center;margin:0}
 .iname .iperk .prz-i{box-sizing:content-box;width:max(16px,calc(var(--c) * .38));height:max(16px,calc(var(--c) * .38));padding:3px;margin:0;border-radius:50%;
   background:rgba(12,14,22,.85);border:1.5px solid #f1be48;color:#f1be48;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 .mapcard .mperks{display:grid;gap:4px;margin-top:10px;font-size:12.5px;color:var(--d250-soft)}
@@ -1590,3 +1590,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 @media (max-width:1000px){.pstd,.pwith{grid-template-columns:1fr}}
 .pside .shadekey{gap:14px} .pside .shadekey span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--d250-soft)} .pside .shadekey .hl{margin:0}
 .pside .shadekey+.note{margin:0;font-size:12.5px}
+/* the bonus icon sits to the right of the island name, on the game and planning maps alike (Captain Russell, 20 Dec 2026) */
+.iname{display:flex;align-items:center;gap:5px}
+.mini.pmap{container-type:inline-size}
+.mini.pmap .inames{--c:calc(100cqw / var(--mw,16.5))}
