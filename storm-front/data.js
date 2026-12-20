@@ -259,8 +259,7 @@ var ART = {
     shipping: "i-shipping", reinforce: "i-reinforce", satout: "i-satout", fuel: "i-fuel",
     quake: "i-quake", ash: "i-ash", solar: "i-solar", fishing: "i-fishing", seafog: "i-seafog", monsoon: "i-monsoon", wave: "i-wave",
     evac: "i-evac", debris: "i-debris", depotfire: "i-depotfire",
-    /* the supply cache reuses the closest picture until a new photo comes */
-    cache: "i-reinforce"},
+    cache: "i-cache"},
   /* Seats, upgrades and one-time items are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,
      13 Dec 2026: no career field badges, each one its own picture that fits the role). */
   items: {resupply: "it-resupply", surge: "it-surge", decoy: "it-decoy"},
