@@ -200,7 +200,7 @@ var SCENARIO = {
     {id:"north",  name:"Banoka Island", short:"Banoka", bonus:"radar", cells:[[5,2],[6,2]],
      note:"Radar site: the holder sees everything within 3 cells of it."},
     {id:"center", name:"Port Selang", short:"Selang", bonus:"port",  cells:[[8,6],[9,6],[8,7],[9,7]], income:2,
-     note:"Deep-water port: +2 supply a day to the holder."},
+     note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
     {id:"south",  name:"Tavu Atoll", short:"Tavu", bonus:"fuel",  cells:[[10,10],[11,10]],
      note:"Fuel depot: an airstrip here also rearms bombers, 1 salvo a day."}
   ],
