@@ -841,7 +841,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   let cat = E.catalog(g, "usa");
   ok(cat.find(c => c.item === "unit:f35").locked && cat.find(c => c.item === "unit:f35").needs === "sqops", "fighters are locked until Squadron Operations stands");
   ok(!cat.find(c => c.item === "bld:sqops").locked && cat.find(c => c.item === "bld:wsa").locked, "Squadron Operations is open, the Weapons Storage Area needs it");
-  ok(cat.find(c => c.item === "upg:lraam").locked && !cat.find(c => c.item === "bld:depot").locked, "upgrades wait for their seat's building; the depot is open");
+  ok(cat.find(c => c.item === "upg:lraam").locked && !cat.find(c => c.item === "bld:ces").locked && !cat.find(c => c.item === "bld:depot"), "upgrades wait for their seat's building; a production building is open; the depot is off sale");
   let v = E.validate(g, "usa", { buyA3: [{ id: "f", item: "unit:f35", at: "usa-main" }] });
   ok(/needs a Squadron Operations/.test(v.errors[0] || ""), "can't buy a fighter without Squadron Operations");
   v = E.validate(g, "usa", { buyA3: [{ id: "w", item: "bld:wsa", at: "usa-main" }] });
@@ -905,6 +905,17 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(!P.applyPatch(p, ["A2"], "plan", "pick.rec", 0) && P.applyPatch(p, ["A5"], "plan", "pick.rec", 0) && /★ Recommended/.test(P.planHtml(p, "usa", {seats: ["A5"], phase: "plan", tab: "coas"})), "the A5/A9 recommends on Build COAs");
   ok(!P.applyPatch(p, ["A5"], "plan", "intel.likely", "x") && P.applyPatch(p, ["A5"], "plan", "step", 3, "usa"), "the enemy picture waits for the COAs");
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "strike"), "usa") && P.applyPatch(p, ["A5"], "plan", "intel.likely", "x"), "the COAs lock; the A5/A9 writes the enemy COAs");
+  {
+    // the Intelligence main effort shows as soon as it is locked in, and its day-end picture stays through the next day
+    const g0 = E.newGame({seed: 77}), base = Object.keys(E.view(g0, "usa").cells).length;
+    const lk = Object.keys(E.view(g0, "usa", {mainEffort: "isr", meLock: true}).cells).length, un = Object.keys(E.view(g0, "usa", {mainEffort: "isr"}).cells).length;
+    ok(lk > base && un === base, "Intelligence widens the map once locked in (" + base + " -> " + lk + " cells)");
+    const r = E.resolve(g0, {usa: {units: {}, mainEffort: "isr", meLock: true}, china: {units: {}}});
+    ok(Object.keys(E.view(r.state, "usa").cells).length > Object.keys(E.view(r.state, "china").cells).length - 999 && r.state.meVis && r.state.meVis.usa === true, "the day-end Intelligence picture is kept for the next day");
+  }
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 4, "usa") && P.stepBlock(p, "usa") === "Pick the enemy's most likely and most dangerous scheme.", "the enemy COAs need both schemes picked");
+  ok(P.applyPatch(p, ["A5"], "plan", "intel.ml", {sch: "hop", opt: "i:" + E.SCENARIO.islands[0].id}) && p.intel.ml.opt === "i:" + E.SCENARIO.islands[0].id && P.applyPatch(p, ["A5"], "plan", "intel.md", {sch: "base", opt: "nope"}) && p.intel.md.opt === "gar" && !P.applyPatch(p, ["A5"], "plan", "intel.md", {sch: "zzz"}), "enemy schemes are checked: any island, a bad option falls back");
+  ok(P.enemyArrows(p, "usa").length === 2 && P.enemyArrows(p, "usa")[0].x.arrows.length > 0, "both enemy schemes draw arrows");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["A2"], "plan", "step", 4) && P.applyPatch(p, ["A5"], "plan", "step", 4) && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0), "the JFACC decides on the last step");
   ok(!P.applyPatch(p, ["A5"], "plan", "intel.likely", "y") && p.intel.likely === "x", "the enemy picture locks too");
   ok(!P.applyPatch(p, ["A5"], "plan", "pick.rec", 0), "the recommendation is locked after Build COAs");

@@ -135,6 +135,35 @@ function shoot(layer, from, to, cls, ms, lift) {
     var p = path.getPointAtLength(L * k); head.setAttribute("cx", p.x); head.setAttribute("cy", p.y);
   }, EASE.inq).then(function () { head.remove(); fade(path, 450); });
 }
+/* Air refueling (Captain Russell, 20 Dec 2026: make it clear): the tanker lights up, a boom reaches out to the
+   receiver, fuel pulses down it, and the receiver fills with a gauge and REFUELED. */
+function refuel(layer, from, to, side) {
+  if (!from || !to) return Promise.resolve();
+  var a = mid(from), b = mid(to), same = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 2;
+  if (same) b = [a[0] + 14, a[1] + 10];
+  var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy) || 1;
+  var cx = (a[0] + b[0]) / 2 - dy / len * 8, cy = (a[1] + b[1]) / 2 + dx / len * 8;
+  var g = mk("g", {"class": "refuel " + (side || "")}, layer);
+  var halo = mk("circle", {"class": "rf-tk", cx: a[0], cy: a[1], r: 6}, g);
+  var hose = mk("path", {"class": "rf-hose", d: "M" + a[0] + " " + a[1] + "Q" + cx + " " + cy + " " + b[0] + " " + b[1], fill: "none"}, g);
+  var L = hose.getTotalLength(); hose.setAttribute("stroke-dasharray", L + " " + L); hose.setAttribute("stroke-dashoffset", L);
+  var tl = mk("text", {"class": "fltxt rf-lab", x: a[0], y: a[1] - 12, "text-anchor": "middle"}, g); tl.textContent = "TANKER";
+  var drops = [0, 1, 2, 3].map(function () { return mk("circle", {"class": "rf-drop", r: 2.6, cx: a[0], cy: a[1], opacity: 0}, g); });
+  /* a small fuel gauge beside the receiver that fills */
+  var gx = b[0] + 10, gy = b[1] - 9;
+  mk("rect", {"class": "rf-gauge", x: gx, y: gy, width: 5, height: 18, rx: 1.5}, g);
+  var fill = mk("rect", {"class": "rf-fill", x: gx + 1, y: gy + 17, width: 3, height: 0}, g);
+  return tween(380, function (k) { hose.setAttribute("stroke-dashoffset", String(L * (1 - k))); halo.setAttribute("r", String(6 + 6 * k)); }, EASE.out)
+    .then(function () {
+      return tween(900, function (k) {
+        drops.forEach(function (d, i) { var t = (k * 1.6 - i * .2); if (t < 0 || t > 1) { d.setAttribute("opacity", 0); return; }
+          var p = hose.getPointAtLength(L * t); d.setAttribute("cx", p.x); d.setAttribute("cy", p.y); d.setAttribute("opacity", 1); });
+        var h = 16 * Math.min(1, k * 1.1); fill.setAttribute("y", String(gy + 17 - h)); fill.setAttribute("height", String(h));
+      }, EASE.lin);
+    })
+    .then(function () { drops.forEach(function (d) { d.remove(); }); return Promise.all([ring(layer, to, "rf", 18, 500), floatText(layer, to, "REFUELED", "rf", 900)]); })
+    .then(function () { fade(g, 300); });
+}
 function burst(layer, at, big, cls) {
   var p = mid(at), g = mk("g", {"class": "burst " + (cls || "")}, layer), n = big ? 9 : 5;
   var flash = mk("circle", {"class": "flash", cx: p[0], cy: p[1], r: 2}, g);
@@ -348,10 +377,7 @@ function play(map, events, opts) {
       case "drop": return chute(layer, at).then(function () { return floatText(layer, at, "GARRISON ASHORE", e.side, 900); });
       case "build": return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, /ACE strip/.test(e.text) ? "ACE STRIP" : "BUILT", e.side, 900)]);
       case "arrive": return Promise.all([ring(layer, at, e.side, 18, 550), floatText(layer, at, "NEW", e.side, 800)]);
-      case "refuel": {
-        var a = mid(from), b = mid(at), ln = mk("line", {"class": "boom", x1: a[0], y1: a[1], x2: b[0], y2: b[1]}, layer);
-        return wait(320).then(function () { return fade(ln, 200); });
-      }
+      case "refuel": return refuel(layer, from, at, e.side);
       case "sat": return e.area ? box(layer, e.area, "sat", 900, true) : wait(500);
       case "cyber": {
         /* The Cyber Attack at the end of the day (Captain Russell, 14 Dec 2026): the cell is revealed to both
@@ -410,7 +436,7 @@ function play(map, events, opts) {
     });
   });
   rest.forEach(function (e) {
-    chain = chain.then(function () { if (me.skip) return; return step(e).then(function () { return wait(e.k === "refuel" ? 60 : 160); }); });
+    chain = chain.then(function () { if (me.skip) return; return step(e).then(function () { return wait(e.k === "refuel" ? 120 : 160); }); });
   });
   function finish() {
     if (run && run !== me) { if (opts.done) opts.done(); return; }

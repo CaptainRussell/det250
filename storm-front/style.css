@@ -872,10 +872,10 @@ details.acard[open] .ago{transform:rotate(90deg)}
 /* on the game map an island's bonus is one icon; a click on the island explains it (Captain Russell, 20 Dec 2026) */
 .iname small.iperk{display:flex;justify-content:center;margin:0}
 .iname .iperk .prz-i{box-sizing:content-box;width:max(16px,calc(var(--c) * .38));height:max(16px,calc(var(--c) * .38));padding:3px;margin:0;border-radius:50%;
-  background:rgba(12,14,22,.85);border:1.5px solid #f1be48;color:#f1be48;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+  background:rgba(12,14,22,.85);border:1.5px solid var(--pc,#f1be48);color:var(--pc,#f1be48);box-shadow:0 1px 4px rgba(0,0,0,.6)}
 .mapcard .mperks{display:grid;gap:4px;margin-top:10px;font-size:12.5px;color:var(--d250-soft)}
 .mapcard .mperk-row{display:flex;align-items:center;gap:6px} .mapcard .mperk-row b{color:var(--d250-ink)}
-.mapcard .mperk-row .prz-i{width:20px;height:20px;color:#f1be48;margin:0}
+.mapcard .mperk-row .prz-i{width:20px;height:20px;color:var(--pc,#f1be48);margin:0}
 .iname.usa{color:#bfdbfe;box-shadow:inset 0 -2px 0 var(--usa)} .iname.china{color:#fed7aa;box-shadow:inset 0 -2px 0 var(--china)}
 .iname.cap{animation:fxcap 1.4s ease 2}
 .fxname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;
@@ -1227,8 +1227,8 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .mov .hland{pointer-events:none;stroke-width:.1;stroke-linejoin:round} .mov .hland.usa{fill:rgba(59,130,246,.3);stroke:rgba(96,165,250,.9)} .mov .hland.china{fill:rgba(234,88,12,.3);stroke:rgba(251,146,60,.9)}
 /* Mission analysis: each side's flag over its home land */
 .pflag{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:2}
-.pflag img{width:clamp(44px,9%,96px);height:auto;border-radius:4px;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 6px 18px rgba(0,0,0,.55)}
-.pflag b{font:900 13px system-ui;color:#fff;letter-spacing:.06em;text-shadow:0 1px 3px #000,0 0 6px #000}
+.pflag img{width:clamp(30px,5.5%,60px);height:auto;border-radius:4px;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 6px 18px rgba(0,0,0,.55)}
+.pflag b{font:900 11px system-ui;color:#fff;letter-spacing:.06em;text-shadow:0 1px 3px #000,0 0 6px #000}
 .pflag.usa img{box-shadow:0 0 0 2px var(--usa),0 6px 18px rgba(0,0,0,.55)} .pflag.china img{box-shadow:0 0 0 2px var(--china),0 6px 18px rgba(0,0,0,.55)}
 .mov .hpick{fill:rgba(255,255,255,.02);stroke:rgba(255,255,255,.28);stroke-width:.35;cursor:pointer}
 .mov .hpick:hover{fill:rgba(241,190,72,.45);stroke:var(--d250-pick);stroke-width:.8}
@@ -1563,7 +1563,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 
 /* Island prizes (Captain Russell, 20 Dec 2026: what an island gives is significant and must be obvious) */
 .prize{display:flex;gap:10px;align-items:center;margin:8px 0;padding:9px 11px;border-radius:10px;border:1.5px solid #f1be48;background:rgba(241,190,72,.12)}
-.prize .prz-i{flex:none;width:34px;height:34px;color:#f1be48}
+.prize .prz-i{flex:none;width:34px;height:34px;color:var(--pc,#f1be48)}
 .prize span{display:flex;flex-direction:column;min-width:0}
 .prize small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--d250-soft,#b2b3b8)}
 .prize b{font-size:16px;line-height:1.2;color:#f1be48}
@@ -1594,3 +1594,80 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .iname{display:flex;align-items:center;gap:5px}
 .mini.pmap{container-type:inline-size}
 .mini.pmap .inames{--c:calc(100cqw / var(--mw,16.5))}
+/* on the planning maps every label scales with the map, with no floor, so a small COA card map keeps small names (20 Dec 2026) */
+.mini.pmap .iname{font-size:calc(var(--c) * .34);gap:calc(var(--c) * .1);padding:calc(var(--c) * .02) calc(var(--c) * .12);margin-top:calc(var(--c) * -.04);border-radius:calc(var(--c) * .12)}
+.mini.pmap .iname .iperk .prz-i{width:calc(var(--c) * .38);height:calc(var(--c) * .38);padding:calc(var(--c) * .05);border-width:max(1px,calc(var(--c) * .03))}
+.mini.pmap .seaname{font-size:calc(var(--c) * .34)}
+
+/* each island bonus has its own color (Captain Russell, 20 Dec 2026: port anchor blue, stockpile brown, capital white) */
+.prz-i.b-port{--pc:#60a5fa} .prz-i.b-radar{--pc:#4ade80} .prz-i.b-fuel{--pc:#facc15} .prz-i.b-lab{--pc:#c084fc}
+.prz-i.b-capital{--pc:#ffffff} .prz-i.b-ground{--pc:#22d3ee} .prz-i.b-cable{--pc:#f472b6} .prz-i.b-stockpile{--pc:#c08a50} .prz-i.b-none{--pc:#f1be48}
+.seaname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;
+  font:italic 600 max(11px,calc(var(--c) * .34)) Georgia,serif;letter-spacing:.32em;text-transform:uppercase;color:rgba(186,214,245,.55);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+/* each side's flag over its Main Base, small enough to sit above the cell (Captain Russell, 20 Dec 2026) */
+.bflag{position:absolute;left:50%;top:calc(var(--c,40px) * -.34);transform:translateX(-50%);z-index:3;pointer-events:none;line-height:0}
+.bflag img{width:calc(var(--c,40px) * .46);height:auto;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.8),0 2px 5px rgba(0,0,0,.6)}
+.cl.fog .bflag{opacity:.55}
+/* the White Cell's map: the USA and China flags on either side (Captain Russell, 20 Dec 2026) */
+.wflags{position:absolute;inset:0;pointer-events:none;z-index:1}
+.wflag{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.92}
+.wflag img{width:calc(var(--c) * 1.05);height:auto;border-radius:4px}
+.wflag.usa img{box-shadow:0 0 0 2px var(--usa),0 4px 14px rgba(0,0,0,.6)} .wflag.china img{box-shadow:0 0 0 2px var(--china),0 4px 14px rgba(0,0,0,.6)}
+.wflag b{font:900 calc(var(--c) * .24) system-ui;letter-spacing:.08em;color:#fff;text-shadow:0 1px 3px #000}
+/* the enemy's expected COAs (Captain Russell, 20 Dec 2026): picked schemes, drawn from their estimated Main Base */
+.ecard{border:1px solid var(--d250-line,#34343c);border-radius:10px;padding:8px 9px;margin:8px 0;background:rgba(255,255,255,.02)}
+.ecard .blk{display:flex;align-items:center;gap:6px;margin:0 0 6px}
+.eschs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px}
+.esch{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;border:1.5px solid var(--d250-line,#34343c);background:var(--d250-surface,#1f1f25);color:var(--d250-ink,#ececee);font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.esch img{width:30px;height:20px;object-fit:cover;border-radius:4px;flex:none}
+.esch b{font-weight:800;line-height:1.15}
+.esch.on{border-color:var(--d250-pick,#f1be48);background:var(--d250-pick,#f1be48);color:var(--d250-on-pick,#1b1b1d)}
+.esch:disabled{cursor:default} .esch:disabled:not(.on){opacity:.55}
+.ecard .schopt{flex-wrap:wrap;margin-bottom:6px} .ecard .fld textarea{min-height:0}
+.etag2{display:inline-flex;align-items:center;justify-content:center;min-width:26px;padding:1px 5px;border-radius:5px;font-size:10.5px;font-weight:900;letter-spacing:.04em;color:#fff;background:#6b7280}
+.etag2.md{background:#7c3aed}
+.enemyline p{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px} .enemyline p small{flex-basis:100%;color:var(--d250-soft,#b2b3b8)}
+.mov .carrow.ecoa{stroke-width:1.9;opacity:.85} .mov .carrow.ecoa.md{stroke-dasharray:4 2.4}
+.mov .etag{font:900 5px system-ui;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#05080f;stroke-width:1.5;pointer-events:none}
+.mov .pbase.est rect{fill-opacity:.35;stroke-dasharray:1.6 1.2;stroke:#fff;stroke-width:.6}
+/* air refueling playback (Captain Russell, 20 Dec 2026: make refueling clear) */
+.fxl .rf-hose{stroke:#5eead4;stroke-width:2.6;stroke-linecap:round;filter:drop-shadow(0 0 3px rgba(94,234,212,.8))}
+.fxl .rf-tk{fill:none;stroke:#5eead4;stroke-width:1.6;opacity:.8}
+.fxl .rf-drop{fill:#facc15;stroke:#05080f;stroke-width:.6}
+.fxl .rf-gauge{fill:rgba(5,8,15,.85);stroke:#e2e8f0;stroke-width:.8} .fxl .rf-fill{fill:#facc15}
+.fxl .ringfx.rf{stroke:#5eead4} .fxl .fltxt.rf{fill:#5eead4} .fxl .rf-lab{fill:#99f6e4;font-size:9px}
+/* Force Development (Captain Russell, 20 Dec 2026): a band per directorate with its holder's face, faces on the column
+   heads, and one standard card on the right with a big picture */
+.swho{display:inline-flex;flex:none;width:var(--sz);height:var(--sz);border-radius:50%;overflow:hidden;background:#1b2030;box-shadow:0 0 0 1.5px var(--d250-line-strong,#4a4a55)}
+.swho>*,.swho img,.swho .d250-face{width:100%!important;height:100%!important;object-fit:cover;border-radius:50%}
+.ttband{grid-column:1/-1;display:flex;align-items:center;gap:9px;padding:7px 8px 5px;margin-top:4px;border-radius:8px;background:rgba(255,255,255,.04)}
+.ttband b{font-size:13.5px;font-weight:900;letter-spacing:.02em;color:var(--d250-ink)}
+.ttr .ttc{padding:6px 8px 8px}
+.ttmain{grid-template-columns:minmax(0,1fr) 400px}
+.ttdet.std{padding:0 0 12px;gap:4px}
+.ttdet.std>*:not(.tdpic){margin-left:14px;margin-right:14px}
+.tdpic{position:relative;width:100%;aspect-ratio:16/9;background:#05070c;flex:none}
+.tdpic img,.tdpic .noart{width:100%;height:100%;object-fit:cover;display:block}
+.tdpic .noart{display:grid;place-items:center} .tdpic .noart svg{width:40%;height:auto}
+.tdkind{position:absolute;left:10px;top:10px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;background:rgba(5,8,15,.8);color:#fff}
+.tdname{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tdname b{font-size:18px;line-height:1.2}
+.tdst{padding:1px 8px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(255,255,255,.08);color:var(--d250-soft)}
+.tdst.built,.tdst.done{background:rgba(61,154,92,.25);color:#86efac} .tdst.queued,.tdst.doing{background:rgba(241,190,72,.18);color:var(--d250-pick)}
+.tdst.lockd{background:rgba(200,16,46,.25);color:#fca5a5} .tdst.open{background:rgba(61,154,92,.18);color:#86efac}
+.tdfacts{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;margin-top:6px}
+.tdfacts>span{display:flex;flex-direction:column;gap:3px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04);min-width:0}
+.tdfacts small{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-soft)}
+.tdcost{font-style:normal;font-size:17px;font-weight:900;display:flex;align-items:baseline;gap:4px} .tdcost i{font-style:normal;font-size:11px;font-weight:700;color:var(--d250-soft)}
+.tdwho{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdtx{font-size:13.5px;line-height:1.45;color:var(--d250-ink)}
+.ttdet.std .blk2{margin-top:6px}
+.ttdet.std .stats{margin:0}
+.ttdet.std .ttneed{display:flex;align-items:center;gap:6px}
+.tdnote{font-size:12.5px;color:var(--d250-soft)}
+.tdacts{margin-top:6px} .tdacts .bdrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center} .tdacts .bhave{margin:0 0 6px}
+.ttdet.std .stats{margin:0 14px}
+.ttmain{grid-template-columns:minmax(0,1fr) 370px}
+.ttband{padding:3px 8px;margin-top:3px;gap:8px} .ttband .swho{--sz:24px!important;width:24px;height:24px} .ttband b{font-size:13px}
+.ttr .ttc{padding:4px 8px 6px}
+.ttpop .ct{width:84px}

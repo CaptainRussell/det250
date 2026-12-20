@@ -137,7 +137,7 @@ var APPROVE = SF.APPROVE != null ? SF.APPROVE : 6;   /* 0 = the JFACC approves e
 var FOCUS = [
   {k: "burn", name: "Afterburners", fx: "+1 move and fuel range for every aircraft", text: "Every one of your aircraft moves 1 cell farther today, and its fuel range is 1 longer."},
   {k: "research", name: "Research", fx: "+2 research points", fxRes: 2, text: "+2 research points at the end of the day."},
-  {k: "isr", name: "Intelligence", fx: "+2 vision for every unit and base", text: "Everything that spots for you sees 2 cells farther today: every aircraft, drone, SAM and garrison, and your three bases."},
+  {k: "isr", name: "Intelligence", fx: "+2 vision for every unit and base", text: "Everything that spots for you sees 2 cells farther today, on the map as soon as the A5/A9 locks it in: every aircraft, drone, SAM and garrison, and your three bases."},
   {k: "logistics", name: "Logistics", fx: "+4 supply", fxSup: 4, text: "+4 supply at the end of the day."},
   {k: "protect", name: "Force protection", fx: "Hidden from tomorrow's enemy satellite photo", text: "Camouflage for tomorrow: at the end of today the enemy loses track of your units, and tomorrow the enemy's satellite photo shows none of them. It does nothing today."}
 ];
@@ -165,9 +165,9 @@ var COAS = {
     {k: "defend", name: "Fortress Bases", art: "patriot", grant: ["patriot"], bld: "ces",
       tactic: "Make your bases too costly to hit. An extra Patriot battery, and the Civil Engineer Squadron to build shelters, radar and more SAMs.",
       effect: "One extra Patriot battery and the Civil Engineer Squadron.", risk: "SAMs don't take islands. Defend too long and the enemy holds them."},
-    {k: "sustain", name: "Sustain the Fight", art: "kc46", grant: ["kc46"], bld: "depot",
-      tactic: "Outlast them. A KC-46 stretches every fighter's fuel range, and a supply depot adds 2 supply every day of the match.",
-      effect: "One extra KC-46A Pegasus and a supply depot.", risk: "Slow to pay off. The enemy may move first while you build up."}
+    {k: "sustain", name: "Sustain the Fight", art: "kc46", grant: ["kc46"], bld: "fuelfarm",
+      tactic: "Outlast them. A KC-46 stretches every fighter's fuel range, and a fuel farm at the Main Base lets every aircraft launching there move 1 more.",
+      effect: "One extra KC-46A Pegasus and a fuel farm.", risk: "Slow to pay off. The enemy may move first while you build up."}
   ],
   china: [
     {k: "air", name: "Fighter Sweep", art: "j20", grant: ["j20"], bld: "sqops",
@@ -185,9 +185,9 @@ var COAS = {
     {k: "defend", name: "Home Fortress", art: "hq9", grant: ["hq9"], bld: "ces",
       tactic: "Make your bases too costly to hit. An extra HQ-9 battery, and the Civil Engineer Squadron to build shelters, radar, underground hangars and more SAMs.",
       effect: "One extra HQ-9 battery and the Civil Engineer Squadron.", risk: "SAMs don't take islands. Defend too long and the enemy holds them."},
-    {k: "sustain", name: "Sustain the Fight", art: "yy20", grant: ["yy20"], bld: "depot",
-      tactic: "Outlast them. A YY-20A stretches every fighter's fuel range, and a supply depot adds 2 supply every day of the match.",
-      effect: "One extra YY-20A and a supply depot.", risk: "Slow to pay off. The enemy may move first while you build up."}
+    {k: "sustain", name: "Sustain the Fight", art: "yy20", grant: ["yy20"], bld: "fuelfarm",
+      tactic: "Outlast them. A YY-20A stretches every fighter's fuel range, and a fuel farm at the Main Base lets every aircraft launching there move 1 more.",
+      effect: "One extra YY-20A and a fuel farm.", risk: "Slow to pay off. The enemy may move first while you build up."}
   ]
 };
 /* The schemes of maneuver a COA follows (Captain Russell, 18 Dec 2026: pre-filled schemes with a few options; the
@@ -787,7 +787,7 @@ function catalog(st, side) {
   SF.ROLES.forEach(function (r) { var t = side === "usa" ? r[1] : r[2]; if (UNITS[t].kind === "space" || UNITS[t].kind === "cyber") return; out.push({item: "unit:" + t, group: "Units", seat: UNITS[t].seat}); });
   var own = side === "usa" ? "cca" : "df26"; out.push({item: "unit:" + own, group: "Units", seat: UNITS[own].seat});
   /* buildings come first: in the tech tree they unlock everything else */
-  var blds = []; Object.keys(BLD).forEach(function (k) { if (BLD[k].where === "airlift" || (BLD[k].side && BLD[k].side !== side)) return; blds.push({item: "bld:" + k, group: "Buildings", seat: itemSeat("bld:" + k)}); });
+  var blds = []; Object.keys(BLD).forEach(function (k) { if (BLD[k].where === "airlift" || k === "depot" || (BLD[k].side && BLD[k].side !== side)) return;   /* the supply depot is off sale (Captain Russell, 20 Dec 2026: five rows, one per directorate) */ blds.push({item: "bld:" + k, group: "Buildings", seat: itemSeat("bld:" + k)}); });
   out = blds.concat(out);
   Object.keys(UPG).forEach(function (k) { out.push({item: "upg:" + k, group: "Upgrades", seat: UPG[k].seat}); });
   /* no one-time items on sale since 19 Dec 2026 (Captain Russell: munitions resupply and the surge sortie were cut so
@@ -1129,6 +1129,7 @@ function resolve(prev, rawOrders) {
 
   /* 3. Sensors after the move (each side's satellite photo counts today) */
   var vis = {}; FOCUS_NOW = ME;
+  st.meVis = {turn: st.turn, usa: ME.usa === "isr", china: ME.china === "isr"};
   SIDES.forEach(function (s) {
     var took = satUsed(st, s);
     if (took) log({k: "sat", side: s, area: took.area, text: SIDE_NAME[s] + " satellite photographed " + zoneCells(took.area).length + " cells around " + placeOf(took.at[0], took.at[1]) + " earlier in the day."});
@@ -1609,8 +1610,16 @@ function releaseInject(prev) {
 }
 
 /* ---------- one side's picture of the game (all a seat is ever sent from week 2 on) ---------- */
-function view(st, side) {
-  var took = satUsed(st, side), vis = visibility(st, side, took ? took.area : null), them = OTHER[side];
+/* draft (optional): the side's orders for today. The Intelligence main effort shows on the map as soon as the A5/A9 locks
+   it in for the day, and the day-end picture it gave stays on the map through the next day (Captain Russell, 20 Dec 2026:
+   the vision boost didn't show; it only counted while the day resolved). */
+function meVisNow(st, side, draft) {
+  if (draft && draft.meLock && draft.mainEffort === "isr") return true;
+  return !!(st.meVis && st.meVis.turn === st.turn - 1 && st.meVis[side]);
+}
+function view(st, side, draft) {
+  var took = satUsed(st, side), fn = FOCUS_NOW, fo = {}; fo[side] = meVisNow(st, side, draft) ? "isr" : null; FOCUS_NOW = fo;
+  var vis = visibility(st, side, took ? took.area : null), them = OTHER[side]; FOCUS_NOW = fn;
   return {
     turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, side: side, map: st.map || null, perks: st.perks || null,
     camo: !!(st.camo && st.camo[side] === st.turn), supply: st.supply[side], research: researchOf(st, side), researchInc: researchFor(st, side).total, vp: clone(st.vp), roe: clone(st.roe), shipping: clone(st.shipping),
