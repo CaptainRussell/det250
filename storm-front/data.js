@@ -258,8 +258,9 @@ var ART = {
     windfall: {usa: "i-windfall-usa", china: "i-windfall-china"}, defector: "i-defector", "roe-home": "i-roe", "roe-sector": "i-roe",
     shipping: "i-shipping", reinforce: "i-reinforce", satout: "i-satout", fuel: "i-fuel",
     quake: "i-quake", ash: "i-ash", solar: "i-solar", fishing: "i-fishing", seafog: "i-seafog", monsoon: "i-monsoon", wave: "i-wave",
-    /* these 20 Dec 2026 cards reuse the closest pictures until new photos come */
-    evac: "i-roe", cache: "i-reinforce", debris: "i-satout", depotfire: "i-fuel"},
+    evac: "i-evac", debris: "i-debris", depotfire: "i-depotfire",
+    /* the supply cache reuses the closest picture until a new photo comes */
+    cache: "i-reinforce"},
   /* Seats, upgrades and one-time items are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,
      13 Dec 2026: no career field badges, each one its own picture that fits the role). */
   items: {resupply: "it-resupply", surge: "it-surge", decoy: "it-decoy"},
