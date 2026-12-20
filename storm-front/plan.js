@@ -536,7 +536,8 @@ function coaSlot(plan, side, n, ok, o) {
     return '<button type="button" aria-pressed="' + on + '" data-act="p-opt" data-n="' + n + '" data-k="' + p[0] + '"' + dis + ">" + (function () { var t = optIsl(side, B, p[0]);
       return t ? "<b>" + esc(t.name) + "</b>" : esc(p[1]); })() + "</button>"; }).join("") + "</div>";
   /* no Islands line: the map's arrows show the path (Captain Russell, 19 Dec 2026) */
-  var map = imap(side, x, o, B, solo ? {big: true} : null);
+  /* locked in, the map carries the enemy switch like the Enemy COAs step (Captain Russell, 20 Dec 2026) */
+  var map = imap(side, x, o, B, solo ? {big: true, ewTog: o.ewTog} : null);
   if (!solo) h += map;
   /* fixed for each COA, not written by the staff (Captain Russell, 19 Dec 2026) */
   h += '<p class="blk">Risk Consideration</p><p class="riskc">' + esc(q.risk) + "</p>";
@@ -553,7 +554,7 @@ function matrix(plan, side, o) {
   var b = built(plan), pk = plan.pick, locked = pk.coa != null, tent = o.tent || {}, canPick = o.canPick && !locked;
   if (!b.length) return '<p class="note">No COAs yet. The A5/A9 builds them on step 3.</p>';
   /* locked in: the other COAs go away and the picked one fills the screen (Captain Russell, 19 Dec 2026) */
-  if (locked) return coaSlot(plan, side, pk.coa, false, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, enemy: o.enemy, solo: true, after: o.after});
+  if (locked) return coaSlot(plan, side, pk.coa, false, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, enemy: o.enemy, ewTog: o.ewTog, solo: true, after: o.after});
   var B = basesOf(plan, side), slots = b.concat([null, null, null]).slice(0, NCOA);
   /* the recommendation is locked in from Build COAs; the JFACC starts with nothing selected (Captain Russell, 19 Dec 2026) */
   var rec = recOf(plan);
@@ -568,6 +569,8 @@ function matrix(plan, side, o) {
   h += "<tr><th>Building on day 1</th>" + col(function (c, n, q) { return esc(BLD[q.bld] ? BLD[q.bld].name : ""); }) + "</tr>";
   h += "<tr><th>Scheme of maneuver</th>" + col(function (c) { return "<b>" + esc(schName(c.sch)) + "</b><small>" + esc(optText(side, B, c.sch, c.opt)) + "</small>"; }) + "</tr>";
   h += '<tr class="mxmap"><th>Map</th>' + col(function (c, n, q, x) { return imap(side, x, o, B); }) + "</tr>";
+  /* the Most likely / Most dangerous switch sits right under the maps (Captain Russell, 20 Dec 2026) */
+  h += '<tr class="mxew"><th></th><td colspan="' + NCOA + '">' + ewToggle(o.ewTog || "ml") + "</td></tr>";
   h += "<tr><th>Risk Consideration</th>" + col(function (c, n, q) { return esc(q.risk); }) + "</tr>";
   h += '<tr class="rec"><th>A5/A9 recommends</th>' + col(function (c, n) {
     return rec === n ? '<span class="tag rec">★ Recommended</span>' : ""; }) + "</tr>";
@@ -657,10 +660,10 @@ function planHtml(plan, side, o) {
       terrainPanel(side, "mission", o.cell, o.tkey, B.main));
   }
   if (tab === "decide") {
-    var en = '<div class="enemyline">' + ewToggle(o.ew || "ml") + EW.map(function (q) { var e = plan.intel[q[0]], t = plan.intel[q[2]];
+    var en = '<div class="enemyline">' + EW.map(function (q) { var e = plan.intel[q[0]], t = plan.intel[q[2]];
       return '<p><span class="etag2 ' + q[0] + '">' + (q[0] === "ml" ? "ML" : "MD") + "</span><b>" + esc(q[1]) + ":</b> " + (e ? esc(eLine(side, e)) : '<span class="blank">Not picked</span>') + (filled(t) ? '<small>' + esc(String(t).trim()) + "</small>" : "") + "</p>"; }).join("") +
       '<p class="note">Their base locations are an estimate: you haven\'t seen their bases yet.</p></div>';
-    var mo = {terrain: o.terrain, cell: o.cell, tkey: o.tkey, tent: o.tent, canPick: canNow(plan, "pick.coa", seats, ph), enemy: enemyArrows(plan, side, o.ew || "ml")};
+    var mo = {terrain: o.terrain, cell: o.cell, tkey: o.tkey, tent: o.tent, canPick: canNow(plan, "pick.coa", seats, ph), enemy: enemyArrows(plan, side, o.ew || "ml"), ewTog: o.ew || "ml"};
     if (plan.pick.coa != null) { mo.after = en; h += matrix(plan, side, mo); }
     else h += '<div class="pwith"><div>' + en + matrix(plan, side, mo) + "</div>" + terrainPanel(side, "mission", o.cell, o.tkey, B.main) + "</div>";
   }

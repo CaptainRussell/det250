@@ -1695,3 +1695,4 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .ttband{padding:3px 8px;margin-top:3px;gap:8px} .ttband .swho{--sz:24px!important;width:24px;height:24px} .ttband b{font-size:13px}
 .ttr .ttc{padding:4px 8px 6px}
 .ttpop .ct{width:84px}
+.matrix .mxew td{padding:2px 10px 8px;text-align:center} .matrix .mxew th{border:0}
