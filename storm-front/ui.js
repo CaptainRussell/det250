@@ -534,7 +534,9 @@ function make(cfg) {
     /* the main effort sits beside the Victory Points for the whole staff, off the map (Captain Russell, 19 Dec 2026),
        as soon as the A5/A9 picks it (20 Dec 2026): dashed until it is locked in */
     var meEl = document.getElementById("meTop");
-    if (meEl) { var meH = mfo ? '<div class="mebadge' + (mlk ? "" : " pend") + '" title="' + esc(mfo.text) + '">' + img(focusArt(mfo), "", "") + "<span><small>" + (mlk ? "Main effort, day " + st().turn : "Main effort, not locked in") + "</small><b>" + esc(mfo.name) + "</b></span></div>" : ""; if (meEl.innerHTML !== meH) meEl.innerHTML = meH; }
+    if (meEl) { var meH = mfo ? '<button type="button" class="mebadge' + (mlk ? "" : " pend") + (ui.meTop ? " on" : "") + '" title="What ' + esc(mfo.name) + ' does">' + img(focusArt(mfo), "", "") + "<span><small>" + (mlk ? "Main effort, day " + st().turn : "Main effort, not locked in") + "</small><b>" + esc(mfo.name) + "</b></span></button>" : ""; if (meEl.innerHTML !== meH) meEl.innerHTML = meH;
+      /* a click on it explains the main effort in the selection box at the left (Captain Russell, 20 Dec 2026) */
+      if (!meEl._wired) { meEl._wired = true; meEl.addEventListener("click", function () { var f = O() && O().mainEffort; if (!f) return; var was = ui.meTop && ui.fview === f; only(was ? "" : "focus"); if (!was) { ui.fview = f; ui.meTop = true; } redraw(); }); } }
     var wfl = !sd ? '<div class="wflags" aria-hidden="true">' + E.SIDES.map(function (q) { var p = flagClear(q, Object.keys(g.bases || {}).map(function (id) { return g.bases[id]; }).filter(function (b) { return b.side === q; }).map(function (b) { return [b.x, b.y]; }));
       return '<span class="wflag ' + q + '" style="--ix:' + p[0].toFixed(3) + ";--iy:" + p[1].toFixed(3) + '">' + img(flagArt(q), "", "") + "<b>" + esc(NAME[q]) + "</b></span>"; }).join("") + "</div>" : "";
     els.map.innerHTML = terrainSvg() + html + wfl + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + seaLabel() + inames + fxLabs + "</div>" + overlay() + plans() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
@@ -681,6 +683,7 @@ function make(cfg) {
     if (k !== "act") { ui.act = null; ui.aim = null; }
     if (k !== "buy" && ui.buy) ui.buy.item = "";
     if (k !== "focus") ui.fview = null;
+    ui.meTop = false;
     if (k !== "bview") ui.bview = null;
     if (k !== "rview") ui.rview = null;
     /* the Upgrades / Build / Main effort action stays picked while its own tiles are used (Captain Russell, 14 Dec 2026) */
@@ -817,7 +820,7 @@ function make(cfg) {
     if (!(sd && O())) ui.tabNow = "log";
     /* a picked build tile explains itself in the selection box (Captain Russell, 13 Dec 2026) */
     var buyOn = sd && O() && ui.tabNow === "build" && ui.buy && ui.buy.item;
-    var focusOn = sd && O() && ui.tabNow === "focus" && ui.fview;
+    var focusOn = sd && O() && (ui.tabNow === "focus" || ui.meTop) && ui.fview;
     var actOn = sd && O() && els.sel && ui.act && actionItems(sd).filter(function (q) { return q.k === ui.act; })[0];
     if (sd && O() && ui.act && !actOn) ui.act = null;
     var bviewOn = sd && O() && ui.tabNow === "forces" && ui.bview, rviewOn = sd && O() && ui.tabNow === "research" && ui.rview;
@@ -1000,13 +1003,20 @@ function make(cfg) {
   }
   var STATE_ORDER = {open: 0, poor: 1, queued: 2, doing: 2, built: 3, done: 3, lockd: 4};
   function byState(a, b) { return (STATE_ORDER[a.state] || 0) - (STATE_ORDER[b.state] || 0); }
-  /* Every seat sees all of Force Development and may ask for any item (Captain Russell, 19 Dec 2026): it goes on the
-     item's own directorate list when this screen holds that seat, else on this screen's own list, and waits for its
+  /* Every seat sees all of Force Development (Captain Russell, 19 Dec 2026); since 20 Dec 2026 only its row's seat asks for an item. It goes on the
+     item's own row list and waits for its
      approver: buildings the A4/A7, research the A5/A9, units and the rest the JFACC. */
+  /* Only the directorate whose Force Development row holds an item may ask for it (Captain Russell, 20 Dec 2026):
+     the row is the item's root building (Squadron Operations = A3, and so on); an item that needs no building goes by
+     its own seat. */
+  function rowSeat(item) {
+    var sd = cfg.side(), c = sd ? E.catalog(st(), sd).filter(function (q) { return q.item === item; })[0] : null;
+    var r = c ? ttRoot(c) : "";
+    return r && B[r] ? E.itemSeat("bld:" + r) : E.itemSeat(item);
+  }
   function myBuyField(item) {
-    var own = E.buyField(E.itemSeat(item)); if (own && canTeam(own)) return own;
-    var ks = Object.keys(E.BUY_FIELD).filter(function (k) { return canTeam(E.BUY_FIELD[k]); });
-    return ks.length ? E.BUY_FIELD[ks[0]] : null;
+    var own = E.buyField(rowSeat(item));
+    return own && canTeam(own) ? own : null;
   }
   function canBuyItem(item) { return !!myBuyField(item); }
   function canBuyAny() { return Object.keys(E.BUY_FIELD).some(function (k) { return canTeam(E.BUY_FIELD[k]); }); }
@@ -1129,9 +1139,10 @@ function make(cfg) {
     var ap0 = o.approve || {}, needs = E.spendsOf(g, sd, o).filter(function (x) { return holds(x.by) || (cfg.autoApprove && cfg.autoApprove(x.by)); }), waiting = needs.filter(function (x) { return !ap0[x.key]; }), cok = !lk;
     var pend = ui.okPend = ui.okPend || {}, npend = waiting.filter(function (x) { return pend[x.key]; }).length;
     var aSeat = ["JFACC", "A4/A7", "A5"].filter(function (q) { return holds(q); })[0] || "JFACC";
-    if (has("approve") && needs.length) out.push({k: "approve", art: img(seatArt(aSeat), "", ""), title: "Awaiting Approval/Denial", status: waiting.length ? waiting.length + " waiting for you" : "All approved", done: !waiting.length, todo: !!waiting.length, urgent: !!waiting.length && cok,
-      text: "Anyone on the staff can ask for anything in Force Development. The A4/A7 approves buildings, the A5/A9 approves research, and the JFACC approves units and every other use of supply (one-time items, garrisons, runway repairs, decoys) and the A6's satellite photo and cyber tasks. Pick Approve or Deny for each, then Confirm. Approved items are locked in; denied items are removed.",
-      body: '<div class="oklist">' + needs.map(function (x) {
+    /* always on the approvers' screens (JFACC, A4/A7, A5/A9); it glows only while something waits (Captain Russell, 20 Dec 2026) */
+    if (has("approve")) out.push({k: "approve", art: img(seatArt(aSeat), "", ""), title: "Awaiting Approval/Denial", status: waiting.length ? waiting.length + " waiting for you" : needs.length ? "All approved" : "Nothing waiting", done: !waiting.length, todo: !!waiting.length, urgent: !!waiting.length && cok,
+      text: "",
+      body: needs.length ? '<div class="oklist">' + needs.map(function (x) {
         var okd = ap0[x.key], p = pend[x.key], lbl = img(spendArt(sd, x), "okimg", "") + '<span class="okn"><b>' + esc(x.name) + "</b> <small>" + (x.act ? "No cost" : amt(x.cost, x.res)) + " · asked by the " + esc(byName(x.seat)) + "</small>" + "</span>", wt = spendText(sd, x) ? '<span class="okw">' + esc(spendText(sd, x)) + "</span>" : "";
         if (okd) return '<div class="okrow done">' + lbl + '<span class="tag go">✓ Approved</span>' + wt + "</div>";
         /* no approving past what is left (Captain Russell, 19 Dec 2026) */
@@ -1139,7 +1150,7 @@ function make(cfg) {
         return '<div class="okrow' + (p ? " " + p : "") + (blk ? " short" : "") + '">' + lbl + '<span class="okbtns">' +
           '<button type="button" class="btn xs okyes' + (p === "ok" ? " on" : "") + '" data-act="okpick" data-v="ok" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "ok") + '"' + (cok && !blk ? "" : " disabled") + (blk ? ' title="' + esc(blk) + '"' : "") + ">Approve</button>" +
           '<button type="button" class="btn xs okno' + (p === "no" ? " on" : "") + '" data-act="okpick" data-v="no" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "no") + '"' + (cok ? "" : " disabled") + ">Deny</button></span>" + (blk ? '<span class="okshort">' + esc(blk) + "</span>" : "") + wt + "</div>";
-      }).join("") + "</div>" + (cok && waiting.length ? '<button type="button" class="btn go okgo" data-act="okconfirm"' + (npend ? "" : " disabled") + ">Confirm" + (npend ? " " + npend + (npend > 1 ? " decisions" : " decision") : "") + "</button>" : "")});
+      }).join("") + "</div>" + (cok && waiting.length ? '<button type="button" class="btn go okgo" data-act="okconfirm"' + (npend ? "" : " disabled") + ">Confirm" + (npend ? " " + npend + (npend > 1 ? " decisions" : " decision") : "") + "</button>" : "") : '<p class="note">Nothing is waiting for your approval.</p>'});
     if (has("cyber")) { var cy = o.cyber || {}, cyType = sd === "usa" ? "cmt" : "csf", cc = canTeam("cyber"), two = E.hasB(g, sd, "cyops");
       var cyTeam = g.units.some(function (u) { return u.alive && u.side === sd && U[u.type].kind === "cyber"; });
       var cyOc = true;   /* one task a day from day 1; the Cyber Operations Center adds the second (Captain Russell, 19 Dec 2026) */
@@ -1209,7 +1220,7 @@ function make(cfg) {
   }
   function actDetail(q) {
     return '<section class="card ucard sel bdet adet"><div class="uhead"><span class="uthumb">' + q.art + '</span><div class="uht"><b>' + q.title + "</b><small" + (q.todo ? ' class="todo"' : "") + ">" + q.status + "</small></div></div>" +
-      '<p class="bdtx">' + (q.thtml ? q.text : esc(q.text)) + "</p>" + (q.body ? '<div class="aopts' + (q.wide ? " wide" : "") + '">' + q.body + "</div>" : "") +
+      (q.text ? '<p class="bdtx">' + (q.thtml ? q.text : esc(q.text)) + "</p>" : "") + (q.body ? '<div class="aopts' + (q.wide ? " wide" : "") + '">' + q.body + "</div>" : "") +
       '<div class="bdrow"><button type="button" class="lnk" data-act="apick" data-val="' + q.k + '">Close</button></div></section>';
   }
   function actionsCard(sd) {
@@ -1738,7 +1749,7 @@ function make(cfg) {
      Add to the buy list, Research it or Request button. Opened by the big Force Development button at the head of the bottom bar, its action card, or the F key (T too).
      The Build and Research tabs were removed: this is the one place to buy. */
   var tt = {open: false, side: null, pick: null, el: null, btn: null};
-  var TT_ROOTS = ["sqops", "isr", "amh", "cyops", "ces"];
+  var TT_ROOTS = ["isr", "sqops", "amh", "ces", "cyops"];   /* A2, A3, DIRMOBFOR, A4/A7, A6 (Captain Russell, 20 Dec 2026) */
   /* the column heads: name, approver, picture (the old munitions resupply and surge sortie photos, 19 Dec 2026) */
   var TT_HEAD = [["Buildings", "A4/A7", "it-resupply"], ["Units", "JFACC", "it-surge"], ["Research", "A5", "u-sensor"]];
   function ttSide() { return cfg.side() || tt.side || "usa"; }
@@ -1791,7 +1802,7 @@ function make(cfg) {
     if (!c) return '<div class="ttdet"><p class="tthint">Each row is one directorate: its building, then the units and research it unlocks. Tap any tile to see what it does, what it costs and who approves it.</p>' +
       '<div class="clegend ttleg">' + LEG.sup + LEG.rp + LEG.lock + LEG.list + LEG.have + "</div></div>";
     var kind = c.item.split(":")[0], k = c.item.slice(c.item.indexOf(":") + 1), s2 = ttState(sd, c, ttLeft(sd));
-    var seat = E.itemSeat(c.item), appr = E.approverOf ? E.approverOf(c.item) : "JFACC";
+    var seat = rowSeat(c.item), appr = E.approverOf ? E.approverOf(c.item) : "JFACC";
     var pic = img(itemArt(c.item, sd), "", c.name) || (kind === "unit" ? '<span class="noart">' + icon(k, sd) + "</span>" : "");
     var KIND = {bld: "Building", unit: "Unit", upg: "Research", item: "One-time item"}[kind] || "";
     var STATE = {done: "✓ Researched", doing: "In work", queued: "On today's list", built: s2[1], lockd: "Locked", poor: "Not enough " + (c.res ? "research" : "supply") + " left today", open: "Available"}[s2[0]] || s2[1];
@@ -1811,7 +1822,7 @@ function make(cfg) {
     if (kind === "bld") { var un = cat.filter(function (q) { return q.needs === k; });
       if (un.length) h += '<p class="blk2">Unlocks</p><p class="tdtx">' + esc(un.map(function (q) { return q.name; }).join(", ")) + "</p>"; }
     if (ttBuyable(sd, c.item)) h += kind === "upg" ? resDetail(sd, k, true) : buyDetail(sd, true);
-    else if (cfg.side() && (s2[0] === "open" || s2[0] === "poor")) h += '<p class="tdnote">Another seat buys this. Ask them for it.</p>';
+    else if (cfg.side() && (s2[0] === "open" || s2[0] === "poor")) h += '<p class="tdnote">Only the ' + esc(byName(rowSeat(c.item))) + " can ask for this.</p>";
     return h + "</div>";
   }
   function ttDraw() {
