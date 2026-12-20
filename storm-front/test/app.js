@@ -36,6 +36,8 @@ var ui = SFUI.make({
   view: function () { return side() ? E.view(S.game, side()) : null; },
   side: side,
   orders: function () { return side() ? S.orders[side()] : null; },
+  /* the White Cell sees both staffs' planned moves at once, no fog (Captain Russell, 20 Dec 2026) */
+  allOrders: function () { return S.orders; },
   /* Playing as (Captain Russell, 13 Dec 2026): the whole staff, or one seat, which then orders only what that seat orders in a real match */
   /* the White Cell may view as a side's whole staff, but never plays for it (Captain Russell, 20 Dec 2026) */
   can: function (u) { return !S.watch && (!S.seat || E.seatOrders(S.seat, u)); },

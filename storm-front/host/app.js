@@ -349,6 +349,8 @@ var ui = SFUI.make({
   view: function () { return hostSide() ? E.view(H.game, hostSide()) : null; },
   side: hostSide,
   orders: function () { return hostSide() ? H.drafts[hostSide()] : null; },
+  /* the White Cell sees both staffs' planned moves at once, no fog (Captain Russell, 20 Dec 2026) */
+  allOrders: function () { return H.drafts; },
   can: function () { return false; },
   team: ["mainEffort", "meLock", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy", "buyA2", "buyA3", "buyMob", "buyA6", "buyJ", "buyA5"],
   locked: function () { return true; },
