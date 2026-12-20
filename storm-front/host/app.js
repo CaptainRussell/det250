@@ -107,6 +107,8 @@ function onMsg(cid, m) {
   if (m.t === "plan") {
     if (!c || !mine.length) return;
     if (!SFPlan.applyPatch(H.plans[sd], mine.map(function (k) { return k.split(":")[1]; }), H.phase, m.path, m.value, sd)) return err(cid, "That part of the plan isn't yours to change right now.");
+    /* the bases show on the White Cell map once the staff locks them in, never before (Captain Russell, 20 Dec 2026) */
+    if (m.path === "step" && H.game.turn === 1 && SFPlan.fix(H.plans[sd]).step >= 2) E.setBases(H.game, sd, SFPlan.basesOf(H.plans[sd], sd));
     tpPick();
     return pushAll();
   }
@@ -218,6 +220,7 @@ function tpPick() {
       if (idx == null || !p.coas[idx]) return;
       p.pick.coa = idx; p.step = SFPlan.STEPS.length - 1;
     }
+    if (H.game && H.game.turn === 1 && p.step >= 2) E.setBases(H.game, s, SFPlan.basesOf(p, s));
   });
 }
 /* At the start of a day the computer staff (bot.js, from its side's own view) writes the orders for the seats
@@ -375,12 +378,19 @@ var PL = SFPlan.screen({
   }
 });
 PL.st.show = true;
+/* the White Cell sees each staff's finalized COA once its JFACC locks it in (Captain Russell, 20 Dec 2026) */
+function coaLine(p, s) {
+  var k = SFPlan.activeCoa(p), c = k && E.COAS[s].filter(function (q) { return q.k === k; })[0], sc = E.SCHEMES[SFPlan.activeScheme(p)];
+  return c ? '<span class="coal">' + SFUI.img(c.art, "", "") + "<span><small>COA locked in</small><b>" + esc(c.name) + "</b><small>" + esc(sc ? sc.name : "") + " · " + esc(c.effect) + "</small></span></span>"
+    : '<span class="coal none"><small>COA not locked in yet</small></span>';
+}
 function planCard() {
   var h = '<section class="card"><h3>' + (H.phase === "lobby" || H.phase === "plan" ? "Planning" : "Plans") + "</h3>";
   h += E.SIDES.map(function (s) {
     var p = SFPlan.fix(H.plans[s]);
     var tags = H.phase === "lobby" || H.phase === "plan" ? SFPlan.progress(p).map(function (q) { return '<span class="tag' + (q.done ? " go" : "") + '">' + (q.done ? "✓ " : "") + esc(q.label) + "</span>"; }).join("")
-      : "<small>" + esc(SFPlan.coaName(p, s)) + "</small>";
+      : "";
+    tags += coaLine(p, s);
     return '<div class="brow"><span><span class="dot ' + s + '"></span><b>' + NAME[s] + '</b><div class="pprog">' + tags + '</div></span><button type="button" class="btn sm" data-act="opord" data-side="' + s + '">Show the plan</button></div>';
   }).join("");
   if (H.phase === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + '</select></label><div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button></div><p class="note">Seats can plan as soon as they join. Starting planning runs the clock on every screen; it never stops planning by itself.</p>';

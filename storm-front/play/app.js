@@ -275,7 +275,7 @@ function drawTop() {
   var el = $("clock"), ms = leftNow();
   el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "Game over" : "Between days";
   el.className = "clock" + (S.phase === "orders" && ms != null && ms < 30000 && !S.paused ? (ms < 10000 ? " low crit" : " low") : "");
-  if (S.view) { var sp = {}; sp[S.side] = S.view.supply; SFFX.score($("score"), S.view.vp, null, [S.side]); var pd = {}; pd[S.side] = G && D ? E.approvedSpend(G, S.side, D) : 0; var rq = {}; rq[S.side] = {have: S.view.research || 0, pend: G && D ? E.approvedResearch(G, S.side, D) : 0}; SFFX.supply($("supply"), sp, [S.side], pd, rq); }
+  if (S.view) { var sp = {}; sp[S.side] = S.view.supply; SFFX.score($("score"), S.view.vp, null, [S.side]); var pd = {}; pd[S.side] = G && D ? E.approvedSpend(G, S.side, D) : 0; var rq = {}; rq[S.side] = {have: S.view.research || 0, pend: G && D ? E.approvedResearch(G, S.side, D) : 0}; var ic = {}; if (G) ic[S.side] = E.projected(G, S.side, D); SFFX.supply($("supply"), sp, [S.side], pd, rq, G ? ic : null); }
   else { $("score").innerHTML = ""; $("score")._html = null; $("supply").innerHTML = ""; $("supply")._html = null; }
 }
 setInterval(function () { if (S && (S.phase === "orders" || S.phase === "plan")) drawTop(); }, 500);

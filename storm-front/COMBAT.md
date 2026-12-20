@@ -98,7 +98,7 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 - **The F-22 is very low observable.** Every sensor sees it 1 cell closer than other stealth units, so most units spot it only in the same cell. The F-35A and the E-3G see it from 1 cell away, and the KJ-500 from 2.
 - **Aircraft parked on a base** count as ordinary units, because a jet on the ramp can be seen.
 - **An Active SAM gives itself away.** It radiates, so the enemy sees it from 2 cells beyond its sensors' normal range. A Silent SAM counts as stealthy and doesn't fire.
-- **JFACC approval for space and cyber** (Captain Russell, 19 Dec 2026): the A6 picks a satellite or cyber target and locks it in; nothing happens until the JFACC approves it. An approved photo is taken at once; an approved Cyber Attack or Cyber Protection works that day; one never approved by the end of the day doesn't happen, and a denied one is cleared.
+- **JFACC approval for space and cyber** (Captain Russell, 19 Dec 2026): the A6 picks a satellite or cyber target and it goes to the JFACC at once (since 20 Dec 2026 there is no Lock in target step); the A6 may change it until the JFACC approves, and nothing happens until then. An approved photo is taken at once; an approved Cyber Attack or Cyber Protection works that day; one never approved by the end of the day doesn't happen, and a denied one is cleared.
 - **Satellites** are overhead every turn (Captain Russell, 13 Dec 2026). A6 picks a cell and, once the JFACC approves, the photo covers that cell and the ring around it (7 cells; 19 with the Satellite constellation upgrade). At the map's edge the cells off the map are simply missing. A decoy in the photo still looks like the unit it imitates: only an enemy unit next to it gives it away (Captain Russell, 14 Dec 2026).
 - **The photo is immediate intel** (Captain Russell, 13 Dec 2026): it is taken the moment A6 clicks (`satShot`; in a match the White Cell laptop takes it when the aim arrives), and the side sees the enemy in that square where they are right now for the rest of the day. It never shows where they move: when the day resolves, the photo is not taken again after the move. One photo a day; it can't be moved once taken. An aim nobody took is taken at the start of the resolve, before anything moves.
 - **Last seen:** each side keeps a marker where it last saw each enemy unit, tagged with the turn.
@@ -159,7 +159,8 @@ Both sides' orders resolve together, in this order:
    - **Garrisons:**
      - An airlift ordered to land a garrison on an island lands one there for 2 supply, unless enemy troops are already there.
      - If both sides land on the same island in the same turn, both get ashore and nobody holds it.
-   - **ACE strips (USA):** a US airlift that ends on its own coast or an island its garrison holds can set up an ACE strip there for 3 supply, with the JFACC's approval. With Strategic airlift it can land a garrison and set up a strip in one turn.
+     - A garrison on an island can move 1 cell a turn, only to cells of that same island (Captain Russell, 20 Dec 2026).
+   - **ACE strips (USA):** no longer offered on the airlifter's card (Captain Russell, 20 Dec 2026: removed for the C-17); the engine still reads one. A US airlift that ends on its own coast or an island its garrison holds can set up an ACE strip there for 3 supply, with the JFACC's approval. With Strategic airlift it can land a garrison and set up a strip in one turn.
    - **Runway repair:** costs 2 supply, and the runway opens at the end of the next turn (1 supply and the same turn with Rapid runway repair).
 7b. **Cyber Attack.** Every aircraft that ends the turn airborne on the attacked cell, enemy or friendly, loses its instruments and crashes (Captain Russell, 14 Dec 2026). An enemy crash counts as a kill, so the attacker scores it; your own crash scores for no one. Parked aircraft, ground units and an aircraft under Cyber Protection are safe.
 8. **Points and income.**
@@ -180,8 +181,10 @@ Both sides' orders resolve together, in this order:
 - 2 from each supply depot, and 2 with Agile logistics.
 - 4 with the Logistics main effort that day.
 
+**Research points each turn** (Captain Russell, 20 Dec 2026: tied to the bases, not given for existing): 1 from the Main Base, 1 from each outpost with an open runway, and 2 more with the Research main effort that day (`researchFor`). Every screen shows the projected supply and research for the end of the day under its balances (`projected`).
+
 9. **Arrivals.** Bought units appear on the base named in the buy list (aircraft parked), buildings appear at their place (refunded if the place was lost this turn), decoys appear on their cell.
-10. **Next turn.** Each side gains 2 research points. A Chinese upgrade bought last turn is ready. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
+10. **Next turn.** A Chinese upgrade bought last turn is ready. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
 
 The game ends after turn 10. Most points wins, and a tie is a draw. The White Cell may end it early; it is then scored as if that turn were the last (islands held get their +5).
 
@@ -191,7 +194,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 - On screen a turn is a day: 10 turns = 10 days (Captain Russell, 13 Dec 2026). This appendix keeps the word turn.
 - Every use of supply needs the JFACC's approval (Captain Russell, 13 Dec 2026; it was only over 6 supply): buys and upgrades by their buy list id, and garrisons, ACE strips, runway repairs and decoys by a key (`spendKey`: `drop:<unit>`, `ace:<unit>`, `repair:<base>`, `decoy:<x>,<y>,<looks>`); `spendsOf` lists them for the JFACC's card. A screen that holds the JFACC approves what it adds itself.
 - **Approve or deny** (Captain Russell, 14 Dec 2026): the JFACC picks Approve or Deny for each spend, then presses Confirm. An approved spend is locked in for the day (the seat can't take it off and the host keeps it); a denied one is dropped from the orders with no error and taken off the seat's list.
-- **Research points** (Captain Russell, 14 Dec 2026): upgrades cost research points (RP), not supply. Each upgrade costs 1 or 2 RP; each side starts with 2 RP and gains 2 a turn. Supply buys units, buildings, munitions, decoys, garrisons, ACE strips and runway repairs. Upgrades still need the JFACC's approval, because they spend a resource.
+- **Research points** (Captain Russell, 14 Dec 2026): upgrades cost research points (RP), not supply. Each upgrade costs 1 or 2 RP; each side starts with 5 RP and earns them from its bases (see Research points each turn). Supply buys units, buildings, munitions, decoys, garrisons, ACE strips and runway repairs. Upgrades still need the JFACC's approval, because they spend a resource.
 - China's units cost 1 less (2 at least). The USA's upgrades work the turn they are bought; China's are ready the next turn.
 - No limit per directorate: a seat may buy as many upgrades in one turn as research points allow, each only once (Captain Russell, 13 Dec 2026). Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
 - Decoys are placed by A2 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate until an enemy unit is next to them or the enemy has Pattern analysis.
@@ -310,13 +313,13 @@ Captain Russell, 18 Dec 2026: COA development is its own phase, led by a seventh
 
 ## Main effort
 
-Captain Russell, 13 Dec 2026: one focus area each turn instead of a map sector. It lasts that turn only. Since 18 Dec 2026 (Captain Russell) the A5/A9 sets it, its one job during execution. Since 19 Dec 2026 (Captain Russell: a bonus to attacks is boring) Air superiority, Strike and Force protection give an ability instead of a dice bonus; no main effort changes the odds of any shot.
+Captain Russell, 13 Dec 2026: one focus area each turn instead of a map sector. It lasts that turn only. Since 18 Dec 2026 (Captain Russell) the A5/A9 sets it, its one job during execution. Since 19 Dec 2026 (Captain Russell: a bonus to attacks is boring) no main effort changes the odds of any shot. On 20 Dec 2026 (Captain Russell) combat air patrol and the Strike building wreck were replaced by Afterburners and Research.
 
 | Focus | Effect this turn |
 |---|---|
-| Air superiority | Combat air patrol: after the move, each airborne fighter also shoots at up to 2 enemy aircraft whose straight hex path today passed through or ended next to it (within 1 cell), besides its normal shot, at the normal odds. A very low observable aircraft (stealth 2) is caught only if the side sees it. Bombers first, then by `AIR_PRIORITY` |
-| Strike | Every strike or missile hit also wrecks the costliest other enemy building in that cell and craters an enemy runway there |
-| Intelligence | Every one of your sensors (units, bases) sees 2 cells farther |
+| Afterburners | Every one of your aircraft moves 1 cell farther and its fuel range is 1 longer |
+| Research | +2 research points at the end of the turn |
+| Intelligence | Everything that spots for you sees 2 cells farther: every aircraft, drone, SAM and garrison, and your three bases |
 | Logistics | +4 supply at the end of the turn |
 | Force protection | Camouflage and dispersal: at the end of the day the enemy forgets where your units were (only what they see live stays), and their satellite photo the next day shows none of your units (`st.camo`) |
 

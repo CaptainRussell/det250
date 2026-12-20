@@ -61,7 +61,7 @@ var UNITS = {
          move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:0},
   /* ---- DIRMOBFOR delivers, A4/A7 pays: island garrison ---- */
   garrison:{name:"Island garrison", short:"GAR", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:2, hp:2, kind:"ground",
-         move:0, see:1, seeStealth:1, stealth:0, evade:0},
+         move:1, islandOnly:true, see:1, seeStealth:1, stealth:0, evade:0},
   /* ---- A6 Communication and Cyber ---- */
   kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A6", cost:6, hp:1, kind:"space"},
   yaogan:{name:"Yaogan", short:"Yaogan", side:"china", role:"Recon satellite", seat:"A6", cost:6, hp:1, kind:"space"},
@@ -240,7 +240,7 @@ var SCENARIO = {
   salvoStock: {},
   startSupply: {usa: 20, china: 20},
   /* research points for upgrades (Captain Russell, 14 Dec 2026): each side gains this many a day, from day 1 */
-  research: 2, startResearch: {usa: 5, china: 5}
+  researchFrom: {main: 1, forward: 1}, startResearch: {usa: 5, china: 5}
 };
 
 /* Pictures in storm-front/art/ (supplied by Captain Russell, 12 Dec 2026; made from his originals by

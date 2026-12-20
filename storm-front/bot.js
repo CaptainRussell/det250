@@ -56,7 +56,7 @@ function orders(game, side, opts) {
   var focusCell = focus.cells[0];
 
   /* main effort and the team orders */
-  o.mainEffort = style === "aggressive" ? "strike" : style === "defensive" ? "protect" : supply < 6 ? "logistics" : "air";
+  o.mainEffort = style === "aggressive" ? "burn" : style === "defensive" ? "protect" : supply < 6 ? "logistics" : (st.turn % 3 === 0 ? "research" : "burn");
   var phaseMe = PLN && PLN.me ? PLN.me[game.turn <= 3 ? 0 : game.turn <= 7 ? 1 : 2] : null;
   if (phaseMe && E.FOCUS.some(function (f) { return f.k === phaseMe; })) o.mainEffort = phaseMe;
   if (v.satTurn) { var tx = Math.max(0, Math.min(SC.w - 1, focusCell[0] + (side === "usa" ? -2 : 2))), ty = focusCell[1]; o.sat = [tx, ty]; }

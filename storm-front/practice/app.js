@@ -102,7 +102,7 @@ function drawTop() {
   if (!S) return;
   var g = S.game, v = E.view(g, S.side);
   $("turnTxt").textContent = g.over ? "Practice over" : "Day " + g.turn + " of " + g.turns;
-  SFFX.score($("score"), g.vp, null, [S.side]); var pend = {}; pend[S.side] = E.approvedSpend(g, S.side, S.orders); var rq = {}; rq[S.side] = {have: E.researchOf(g, S.side), pend: E.approvedResearch(g, S.side, S.orders)}; SFFX.supply($("supply"), g.supply, [S.side], pend, rq);
+  SFFX.score($("score"), g.vp, null, [S.side]); var pend = {}; pend[S.side] = E.approvedSpend(g, S.side, S.orders); var rq = {}; rq[S.side] = {have: E.researchOf(g, S.side), pend: E.approvedResearch(g, S.side, S.orders)}; var ic = {}; ic[S.side] = E.projected(g, S.side, S.orders); SFFX.supply($("supply"), g.supply, [S.side], pend, rq, ic);
   $("resolveBtn").disabled = g.over;
 }
 function drawLog() {

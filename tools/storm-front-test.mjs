@@ -147,23 +147,18 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 
 // 7b. Main effort abilities (Captain Russell, 19 Dec 2026)
 {
-  let cap = { none: 0, air: 0 };
-  for (const me of ["none", "air"]) for (let s = 0; s < 20; s++) {
-    const g = E.newGame({ seed: "cap" + s });
-    place(g, "usa", "F-22 1", 8, 5); const j = place(g, "china", "J-20 1", 11, 5);
-    const r = E.resolve(g, { usa: { units: {}, mainEffort: me === "air" ? "air" : null }, china: { units: { [j.id]: { to: [6, 5] } } } });
-    cap[me] += r.events.filter(e => e.k === "shot" && e.side === "usa").length;
-  }
-  ok(cap.none === 0 && cap.air === 20, "air superiority: combat air patrol shoots at a jet flying past (" + cap.none + ", " + cap.air + ")");
-  let wrecked = { none: 0, strike: 0 };
-  for (const me of ["none", "strike"]) for (let s = 0; s < 30; s++) {
-    const g = E.newGame({ seed: "wr" + s }); g.roe.homeStrikes = true;
-    const b = place(g, "usa", "B-2 1", 3, 2);
-    ["sqops", "isr"].forEach(k => g.buildings.push({ id: "bx" + k, side: "china", kind: k, place: "cn-north", x: 2, y: 2, alive: true, built: 0 }));
-    const n = E.resolve(g, { usa: { units: { [b.id]: { strike: { x: 2, y: 2 } } }, mainEffort: me === "strike" ? "strike" : null } }).state;
-    wrecked[me] += n.buildings.filter(q => q.id.startsWith("bx") && !q.alive).length + (n.bases["cn-north"].runway === "cratered" ? 1 : 0);
-  }
-  ok(wrecked.strike > wrecked.none * 2, "strike: a hit also wrecks a building and craters the runway (" + wrecked.none + ", " + wrecked.strike + ")");
+  const g0 = E.newGame({ seed: "burn" }); const f0 = byLabel(g0, "usa", "F-22 1");
+  ok(E.moveAllowance(g0, f0, { mainEffort: "burn" }) === E.moveAllowance(g0, f0, {}) + 1, "afterburners: every aircraft moves 1 farther");
+  const sam0 = byLabel(g0, "usa", "Patriot 1");
+  ok(E.moveAllowance(g0, sam0, { mainEffort: "burn" }) === E.moveAllowance(g0, sam0, {}), "afterburners: ground units move as before");
+  const far = place(g0, "usa", "F-22 1", 7, 5), fc = E.fuelCheck(g0, far, [7, 5]), fb = E.fuelCheck(g0, far, [7, 5], { mainEffort: "burn" });
+  ok(fb.reach === fc.reach + 1, "afterburners: fuel range is 1 longer");
+  const r0 = E.resolve(E.newGame({ seed: "rs" }), { usa: { units: {}, mainEffort: "research" }, china: { units: {} } }).state;
+  ok(r0.research.usa === r0.research.china + 2, "research: +2 research points at the end of the day (" + r0.research.usa + ", " + r0.research.china + ")");
+  const gi = E.newGame({ seed: "inc" });
+  ok(E.researchFor(gi, "usa").total === 3 && E.incomeFor(gi, "usa").total === 10, "income comes from the bases: Main Base 6 supply + 1 RP, each Outpost 2 + 1");
+  gi.bases["usa-north"].runway = "cratered";
+  ok(E.researchFor(gi, "usa").total === 2 && E.incomeFor(gi, "usa").total === 8, "a cratered Outpost earns nothing");
   const g = E.resolve(E.newGame({ seed: "camo" }), { china: { units: {}, mainEffort: "protect" } }).state;
   const q = byLabel(g, "china", "HQ-9 1");
   ok(g.camo.china === g.turn, "force protection camouflages China for the next day");
@@ -293,7 +288,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
     const q = pin(E.newGame({ seed: 30 }));
     ok(q.research.usa === 5 && q.research.china === 5, "each side starts with 5 research points (19 Dec 2026)");
     const rr = E.resolve(q, { usa: { buyA3: [{ id: "a", item: "upg:lraam" }] }, china: { buyA3: [{ id: "c", item: "upg:lraam" }] } }), ra = rr.state;
-    ok(ra.research.usa === 5 && ra.research.china === 5 && ra.supply.usa === q.supply.usa + E.incomeFor(q, "usa").total, "an upgrade costs research points, not supply; +2 a day");
+    ok(ra.research.usa === 5 - E.UPGRADES.lraam.cost + E.researchFor(q, "usa").total && ra.research.china === ra.research.usa && ra.supply.usa === q.supply.usa + E.incomeFor(q, "usa").total, "an upgrade costs research points, not supply; research comes from the bases");
     ok(rr.events.some(e => e.k === "upgrade" && e.side === "usa" && /ready today/.test(e.text)) && rr.events.some(e => e.k === "upgrade" && e.side === "china" && !/today/.test(e.text)) && ra.upgrades.china.done.lraam, "the USA's upgrade works the day it is bought, China's from the next day");
     ok(/research points/.test(E.validate(q, "usa", { buyA3: [{ id: "a", item: "upg:lraam" }, { id: "b", item: "upg:pods" }, { id: "c", item: "upg:mags" }], buyA2: [{ id: "d", item: "upg:sensor" }] }).errors.join(" ")), "can't spend research points you don't have");
     ok(E.spendsOf(q, "usa", { buyA3: [{ id: "a", item: "upg:lraam" }] }).some(x => x.res && x.cost === 2), "the JFACC approves upgrades too");
@@ -716,7 +711,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(P.applyPatch(p, ["JFACC"], "plan", "pick.backup", "hop") && !P.applyPatch(p, ["JFACC"], "plan", "pick.backup", 0) && P.applyPatch(p, ["JFACC"], "plan", "pick.trigger", "islandLost") && !P.applyPatch(p, ["JFACC"], "plan", "pick.trigger", "x"), "the JFACC sets a backup scheme and a trigger");
   ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "air" && P.activeScheme(p) === "sweep" && !P.applyPatch(p, ["JFACC"], "plan", "pick.backup", "turtle"), "lock in: the branch locks with it");
   // daily calls during play
-  ok(P.applyPatch(p, ["A5"], "orders", "calls.3", "strike") && !P.applyPatch(p, ["A5"], "plan", "calls.3", "air") && !P.applyPatch(p, ["A2"], "orders", "calls.3", "air") && !P.applyPatch(p, ["A5"], "orders", "calls.3", "x"), "the A5/A9 makes the daily call during play");
+  ok(P.applyPatch(p, ["A5"], "orders", "calls.3", "research") && !P.applyPatch(p, ["A5"], "plan", "calls.3", "burn") && !P.applyPatch(p, ["A2"], "orders", "calls.3", "burn") && !P.applyPatch(p, ["A5"], "orders", "calls.3", "x"), "the A5/A9 makes the daily call during play");
   // the screens draw
   { const g0 = E.newGame(5); g0.camo = {usa: g0.turn}; ok(E.view(g0, "usa").camo === true && !E.view(g0, "china").camo, "Force protection shows as camouflaged on the next day only, to its own side"); }
   const ords = Array.from({length: 40}, () => P.blank().ord);
@@ -962,6 +957,16 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   }
   ok(g.over && rejected === 0, "computer staffs play a random map to the end with no rejected orders");
   E.useMap(null);
+}
+
+/* wave 14: a garrison moves 1 cell a day, only on its own island */
+{
+  const g = real({ seed: 77 });
+  const isl = SC.islands[0], c = isl.cells[0];
+  g.units.push({ id: "gm", type: "garrison", side: "usa", label: "Garrison 9", hp: 2, x: c[0], y: c[1], parked: false, alive: true });
+  const cells = E.moveCells(g, g.units[g.units.length - 1], { units: {} });
+  ok(cells.length > 0, "a garrison can move on its island");
+  ok(cells.every(p => E.dist(p[0], p[1], c[0], c[1]) <= 1 && E.islandAt(p[0], p[1]) && E.islandAt(p[0], p[1]).id === isl.id), "a garrison moves at most 1 cell and never off its island");
 }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

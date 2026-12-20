@@ -1465,3 +1465,95 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .mapcard .mseg{display:flex;flex-wrap:wrap;width:100%} .mapcard .mseg button{flex:1 1 auto}
 .mapcard .mrow{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;margin-top:8px}
 .mapcard .mrow>span{font-size:12.5px;color:var(--d250-soft);font-weight:700}
+
+/* ---------- wave 14 (Captain Russell, 20 Dec 2026) ---------- */
+/* one mark per currency: a gold $ coin for supply, a violet beaker for research points */
+.ico-sup,.ico-rp{display:inline-grid;place-items:center;flex:none;font-style:normal;vertical-align:-.2em}
+.ico-sup{width:1.25em;height:1.25em;border-radius:50%;background:var(--d250-gold);color:#1b1b1d;font-weight:900;font-size:.9em;line-height:1;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.ico-rp{width:1.25em;height:1.25em;border-radius:6px;background:#c4b5fd;color:#2e1065}
+.ico-rp svg{width:82%;height:82%}
+.amt{display:inline-flex;align-items:center;gap:.28em;white-space:nowrap;font-weight:800}
+.amt b{font-variant-numeric:tabular-nums}
+.ctc{display:inline-flex;align-items:center;gap:3px;padding:1px 6px 1px 2px}
+.ctc .ico-sup,.ctc .ico-rp{width:14px;height:14px;font-size:10px}
+.clegend .ico-sup,.clegend .ico-rp{width:16px;height:16px;font-size:11px;margin-right:3px}
+.rpt .rtop .ico-rp{width:30px;height:30px;border-radius:9px}
+.rpt b{font-size:24px}
+.inc{display:block;font-style:normal;font-size:11.5px;font-weight:800;color:#7ee2a8;white-space:nowrap;letter-spacing:0;text-transform:none}
+.rpt .inc{text-align:center}
+.supply:has(.rpt+.sup) .inc{display:none}
+/* Force Development heads Actions available on every seat (off the bottom bar), with the tech tree mark */
+.acts .fdbtn{width:100%;margin:2px 0 10px;padding:9px 12px;gap:12px;border-radius:12px}
+.fdi{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:rgba(255,255,255,.16);flex:none}
+.fdi svg{width:32px;height:32px}
+.fdt b{font-size:17px} .fdl{display:flex;gap:10px;margin-top:3px;font-size:15px}
+.fdl .ico-sup,.fdl .ico-rp{width:20px;height:20px;font-size:12px}
+.acts .fdbtn .fdn{margin-left:auto}
+/* Force Development window: big balances and big column titles */
+.tthead{padding:12px 16px;gap:14px}
+.tti{display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:var(--d250-go);color:#fff;flex:none}
+.tti svg{width:32px;height:32px}
+.tthead>b{font-size:24px}
+.ttleft{gap:22px;align-items:center}
+.ttleft>span{display:flex;align-items:center;gap:8px}
+.ttleft .amt{font-size:30px;color:var(--d250-ink)}
+.ttleft .amt .ico-sup,.ttleft .amt .ico-rp{width:36px;height:36px;font-size:20px}
+.ttleft small{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--d250-soft);max-width:70px;line-height:1.1}
+.ttr.tthd .ttc{padding:8px 12px}
+.ttr.tthd .ttc b{font-size:19px;letter-spacing:.06em}
+.ttr.tthd .ttc small{font-size:13.5px;font-weight:800;color:var(--d250-pick)}
+.ttr.tthd .tthimg{width:68px;height:38px}
+/* main effort: the effect is the headline */
+.tile .tn .tfx{display:block;font-style:normal;font-weight:800;font-size:10.5px;color:var(--d250-pick);margin-top:2px;line-height:1.2}
+.tile .tn .tfx .ico-sup,.tile .tn .tfx .ico-rp{width:13px;height:13px;font-size:9px}
+.ftiles .tile .tn{-webkit-line-clamp:4;min-height:40px}
+.mefx{margin:8px 0 4px;padding:9px 12px;border-radius:10px;background:rgba(241,190,72,.12);border:1px solid rgba(241,190,72,.45);color:var(--d250-pick);font-size:18px;font-weight:900;line-height:1.25}
+.mefx .ico-sup,.mefx .ico-rp{width:24px;height:24px;font-size:14px}
+/* the airlifter's garrisons: a slot each, full or empty, and a big Land a garrison card */
+.gslots{display:flex;align-items:center;gap:8px;margin:8px 0 4px;flex-wrap:wrap}
+.gsl{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-soft);margin-right:2px}
+.gslot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:78px;height:56px;border-radius:9px;overflow:hidden;border:2px solid var(--d250-line-strong,#4a4a55)}
+.gslot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gslot small{position:relative;width:100%;text-align:center;font-size:10.5px;font-weight:800;padding:1px 0;background:rgba(0,0,0,.65)}
+.gslot.full{border-color:#7ee2a8} .gslot.going{border-color:var(--d250-pick);box-shadow:0 0 0 2px rgba(241,190,72,.35)}
+.gslot.empty{border-style:dashed;background:rgba(255,255,255,.03);justify-content:center} .gslot.empty small{background:none;color:var(--d250-soft)}
+.gcard{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:12px;border:2px solid var(--d250-line);background:var(--d250-surface);color:var(--d250-ink);font:inherit;text-align:left;cursor:pointer}
+.gcard img{width:96px;height:54px;object-fit:cover;border-radius:8px;flex:none}
+.gcard span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.gcard b{font-size:16px} .gcard small{font-size:12.5px;color:var(--d250-soft);display:flex;align-items:center;gap:6px}
+.gcard em{font-style:normal;font-size:12px;color:var(--d250-soft)} .gcard .gwhy{color:#f5a524}
+.gcard:hover:not(:disabled){border-color:var(--d250-pick)}
+.gcard.on{border-color:var(--d250-pick);background:rgba(241,190,72,.12)} .gcard.on b{color:var(--d250-pick)}
+.gcard:disabled{cursor:default;opacity:.6} .gcard.on:disabled{opacity:1}
+/* a fuel mark where the selected aircraft would run dry without a tanker */
+.fuelic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:calc(var(--c,44px)*.46);height:calc(var(--c,44px)*.46);border-radius:50%;background:rgba(245,165,36,.92);color:#1b1b1d;box-shadow:0 0 0 2px rgba(0,0,0,.35);pointer-events:none;z-index:1}
+.fuelic svg{width:70%;height:70%}
+/* Cyber Protection: every aircraft as a picture card */
+.cyair{margin-top:6px}
+/* the satellite photo as it is taken */
+.satfx .satglow{fill:rgba(125,211,252,.18);stroke:#7dd3fc;stroke-width:2;animation:satg 1.2s ease-out}
+.satfx .satbar{fill:rgba(186,230,253,.55)}
+.satfx .satflash{fill:#fff}
+.satfx .satlbl{fill:#e0f2fe;font:900 13px system-ui;letter-spacing:.14em;paint-order:stroke;stroke:#0b1220;stroke-width:4px}
+.satfx .satring{fill:none;stroke:var(--d250-pick,#f1be48);stroke-width:3}
+.satfx{transition:opacity .6s} .satfx.out{opacity:0}
+@keyframes satg{from{fill:rgba(255,255,255,.55)}to{fill:rgba(125,211,252,.18)}}
+/* the White Cell: each staff's locked COA */
+.coal{display:flex;align-items:center;gap:10px;margin:6px 0;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--d250-line)}
+.coal img{width:72px;height:40px;object-fit:cover;border-radius:7px;flex:none}
+.coal>span{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.coal b{font-size:15px} .coal small{font-size:12px;color:var(--d250-soft)}
+.coal.none{opacity:.8}
+.coal .btn{flex:none}
+.pprog .coal{width:100%}
+.watchn{border-left:4px solid var(--d250-pick);padding-left:8px}
+@media (prefers-reduced-motion: reduce){.satfx .satglow{animation:none}}
+.ttleft .amt b{font-size:34px;line-height:1;color:var(--d250-ink)}
+.ttleft .amt .ico-sup,.ttleft .amt .ico-rp{width:40px;height:40px;font-size:22px}
+.tthead{padding:8px 16px}
+.ttr.tthd .ttc{padding:5px 12px}
+.ttr.tthd .tthimg{width:60px;height:34px}
+.ttc{padding:4px 10px}
+/* test mode has two pickers in its toolbar: the score flows after them instead of sitting on top of them */
+@media (min-width:1000px){.sfgame.sftest .toolbar>.scorewrap{position:static;transform:none;margin:0 auto}}
+.sftest .toolbar .asbox select{min-width:0;width:170px}
