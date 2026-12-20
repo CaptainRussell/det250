@@ -513,12 +513,12 @@ html.bench .pf-who{display:none}
 .fxstamp.usa{border-color:var(--usa);color:#dbeafe} .fxstamp.china{border-color:var(--china);color:#ffedd5}
 @keyframes fxstamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(2.2)}18%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}24%{transform:translate(-50%,-50%) rotate(-8deg) scale(1.06)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}}
 .sc{position:relative}
-.sc.bump{animation:fxbump .9s ease}
+.sc.bump{animation:fxbump 1.8s ease}
 @keyframes fxbump{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--sd),0 0 18px var(--sd);transform:scale(1.06)}}
 .vpn{font-variant-numeric:tabular-nums}
-.vpfloat{position:absolute;right:8px;top:-4px;font-style:normal;font-weight:900;color:var(--sd);text-shadow:0 1px 2px #000;animation:fxfloat 1.4s ease forwards;pointer-events:none}
+.vpfloat{position:absolute;right:8px;top:-4px;font-style:normal;font-weight:900;color:var(--sd);text-shadow:0 1px 2px #000;animation:fxfloat 2.8s ease forwards;pointer-events:none}
 .sup,.rpt{position:relative;--fx:var(--d250-gold)} .rpt{--fx:#a78bfa}
-.sup.bump,.rpt.bump{animation:fxbumpc .9s ease}
+.sup.bump,.rpt.bump{animation:fxbumpc 1.8s ease}
 @keyframes fxbumpc{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--fx),0 0 18px var(--fx);transform:scale(1.04)}}
 .numfloat{color:var(--fx);font-size:18px;top:-6px}
 @keyframes fxfloat{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-22px)}}
@@ -1186,6 +1186,10 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .scorewrap{position:relative;display:flex;align-items:center}
 .metop{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:12px;white-space:nowrap}
 .metop:empty{display:none}
+.coatop{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:12px;white-space:nowrap}
+.coatop:empty{display:none}
+button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover,button.mebadge.on{border-color:var(--d250-pick);box-shadow:0 0 0 2px rgba(241,190,72,.35)}
+.coabadge.usa small{color:#7fb2ff} .coabadge.china small{color:#ffae6b}
 .mebadge{display:flex;align-items:center;gap:8px;padding:3px 12px 3px 3px;border-radius:10px;
   background:var(--d250-surface);border:2px solid #b9d45a;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .mebadge.pend{border-style:dashed;opacity:.85} .mebadge.pend small{color:var(--d250-soft)}
@@ -1566,7 +1570,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 @media (min-width:1000px){.sfgame.sftest .toolbar>.scorewrap{position:static;transform:none;margin:0 auto}}
 /* test mode: the toolbar has no room to the right of the score, so the main effort badge sits in the row, compact
    (it was off the screen) (Captain Russell, 20 Dec 2026) */
-@media (min-width:1000px){.sfgame.sftest .metop{position:static;transform:none;margin-left:8px}
+@media (min-width:1000px){.sfgame.sftest .metop{position:static;transform:none;margin-left:8px} .sfgame.sftest .coatop{position:static;transform:none;margin-right:8px;min-width:0;flex-shrink:1!important;overflow:hidden} .sfgame.sftest .coabadge img{display:none} .sfgame.sftest .coabadge{padding:2px 10px;max-width:170px} .sfgame.sftest .coabadge b{font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
   .sfgame.sftest .mebadge{padding:2px 10px 2px 2px;gap:6px} .sfgame.sftest .mebadge img{width:40px;height:28px}
   .sfgame.sftest .mebadge small{font-size:9.5px}
   .sfgame.sftest .toolbar{flex-wrap:nowrap;column-gap:10px} .sfgame.sftest .toolbar>*{flex-shrink:0;white-space:nowrap} .sfgame.sftest .toolbar .sc small{white-space:nowrap} .sfgame.sftest .toolbar .asbox{display:flex;min-width:0;flex:0 1 auto}

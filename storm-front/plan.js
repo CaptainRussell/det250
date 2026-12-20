@@ -706,7 +706,15 @@ function playCard(plan, o) {
   var c = pickedCoa(plan), planning = stage(o.phase) === "plan", sd = o.side, seats = o.seats || [], out = [];
   var img = function (n) { return root.SFUI ? root.SFUI.img(n, "", "") : ""; };
   var li = c ? coaInfo(sd, c.k) : null;
-  out.push(acard({side: sd, act: planning ? "p-brief" : "p-read", art: img(li ? li.art : root.SFUI ? root.SFUI.seatArt("A5") : ""), done: !!c, todo: !c && planning,
+  /* the locked-in COA sits at the top, left of the Victory Points (Captain Russell, 20 Dec 2026: off the right panel);
+     the planning card stays on the panel only until a COA is locked in */
+  var top = typeof document !== "undefined" ? document.getElementById("coaTop") : null;
+  if (top) {
+    var th = c ? '<button type="button" class="mebadge coabadge ' + sd + '" data-act="' + (planning ? "p-brief" : "p-read") + '" data-side="' + sd + '" title="Open the COA brief">' + img(li ? li.art : "") +
+      "<span><small>Our COA</small><b>" + esc(coaTitle(c, plan.pick.coa, sd)) + "</b></span></button>" : "";
+    if (top.innerHTML !== th) top.innerHTML = th;
+  }
+  if (!c || !top) out.push(acard({side: sd, act: planning ? "p-brief" : "p-read", art: img(li ? li.art : root.SFUI ? root.SFUI.seatArt("A5") : ""), done: !!c, todo: !c && planning,
     title: c ? esc(coaTitle(c, plan.pick.coa, sd)) : "Planning", status: c ? "Scheme: " + esc(schName(schemeNow(plan, o.view))) : planning ? "Open planning: the A5/A9 builds the COAs, the JFACC decides" : "No COA locked in: no extra unit this match"}));
   /* the Analysis Window is the A5/A9's alone during the operation (the White Cell, with no seat, sees it too) */
   if (!planning && (!seats.length || seats.indexOf("A5") >= 0)) {

@@ -52,18 +52,18 @@ function liveVp(side, d) {
     var from = +n.textContent || 0, to = from + d;
     if (box && box._vp) box._vp[side] = to;
     var t0 = performance.now();
-    (function f(now) { var k = Math.min(1, (now - t0) / 500); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
-    sc.classList.remove("bump"); void sc.offsetWidth; sc.classList.add("bump"); setTimeout(function () { sc.classList.remove("bump"); }, 900);
+    (function f(now) { var k = Math.min(1, (now - t0) / 1000); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
+    sc.classList.remove("bump"); void sc.offsetWidth; sc.classList.add("bump"); setTimeout(function () { sc.classList.remove("bump"); }, 1800);
     var fl = document.createElement("i"); fl.className = "vpfloat"; fl.textContent = (d > 0 ? "+" : "") + d; sc.appendChild(fl);
-    setTimeout(function () { fl.remove(); }, 1400);
+    setTimeout(function () { fl.remove(); }, 2800);
   });
 }
 function countFloat(n, box, from, d) {
   var t0 = performance.now();
-  (function f(now) { var k = Math.min(1, (now - t0) / 700); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
-  box.classList.remove("bump"); void box.offsetWidth; box.classList.add("bump"); setTimeout(function () { box.classList.remove("bump"); }, 900);
+  (function f(now) { var k = Math.min(1, (now - t0) / 1400); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
+  box.classList.remove("bump"); void box.offsetWidth; box.classList.add("bump"); setTimeout(function () { box.classList.remove("bump"); }, 1800);
   var fl = document.createElement("i"); fl.className = "vpfloat numfloat"; fl.textContent = (d > 0 ? "+" : "") + d; box.appendChild(fl);
-  setTimeout(function () { fl.remove(); }, 1400);
+  setTimeout(function () { fl.remove(); }, 2800);
 }
 /* Call before drawing a just-resolved day, so the score waits for its playback. */
 function hold() { if (!calm()) holding = true; }
@@ -523,10 +523,10 @@ function score(el, vp, extra, sides) {
       var d = vp[s] - prev[s]; if (!d) return;
       var n = el.querySelector('.vpn[data-s="' + s + '"]'), sc = n && n.closest(".sc"); if (!n) return;
       var t0 = performance.now(), from = prev[s];
-      (function f(now) { var k = Math.min(1, (now - t0) / 700); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
-      sc.classList.add("bump"); setTimeout(function () { sc.classList.remove("bump"); }, 900);
+      (function f(now) { var k = Math.min(1, (now - t0) / 1400); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
+      sc.classList.add("bump"); setTimeout(function () { sc.classList.remove("bump"); }, 1800);
       var fl = document.createElement("i"); fl.className = "vpfloat"; fl.textContent = (d > 0 ? "+" : "") + d; sc.appendChild(fl);
-      setTimeout(function () { fl.remove(); }, 1400);
+      setTimeout(function () { fl.remove(); }, 2800);
     });
   };
   later(el, doIt);

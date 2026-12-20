@@ -47,9 +47,9 @@ var ui = SFUI.make({
   events: function () { return S.events; },
   panelTop: function () {
     var sd = side(), g = S.game;
-    if (!sd) return whiteHtml();
+    if (!sd) { var ct = $("coaTop"); if (ct) ct.innerHTML = ""; return whiteHtml(); }
     if (S.watch) return headHtml(sd) + '<p class="note watchn">White Cell, watching only: this is what the ' + NAME[sd] + ' whole staff sees. Pick a seat under Playing as to give its orders.</p>' + PL.card();
-    return headHtml(sd) + (g.over ? '<p class="note">The game is over; the after action review is under the map. Reset Everything starts a new one.</p>' : PL.card());
+    return headHtml(sd) + (g.over ? '<p class="note">The game is over; the after action review is under the map. Reset Everything starts a new one.</p>' + PL.card() : PL.card());
   },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
   overlayExtra: function (c) { return PL.overlay(c); },
@@ -102,7 +102,7 @@ var PL = SFPlan.screen({
     return {game: S.game, snaps: S.snaps, plans: S.plans, side: null, turn: turn, terrain: SFUI.terrainSvg(), events: S.turnEvents, edit: {usa: true, china: true}};
   }
 });
-PL.listen($("panel"));
+PL.listen($("panel")); PL.listen($("coaTop"));
 function whiteHtml() {
   var g = S.game, h = '<h2 class="ph">White Cell view</h2><p class="note">Everything, with no fog. In a real match only the White Cell laptop shows this; each seat sees only its own side. Orders are given in the USA and China views.</p>';
   h += '<section class="card"><h3>Rules of engagement</h3><label class="chk"><input type="checkbox" data-act="roe"' + (g.roe.homeStrikes ? " checked" : "") +

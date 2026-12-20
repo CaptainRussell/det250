@@ -173,7 +173,7 @@ var PL = SFPlan.screen({
       terrain: SFUI.terrainSvg(), edit: (function () { var o = {}; o[S.side] = true; return o; })()};
   }
 });
-PL.listen($("panel"));
+PL.listen($("panel")); PL.listen($("coaTop"));
 
 /* The COA brief (Captain Russell, 13 Dec 2026): when the game starts, every seat gets the brief full screen and the
    JFACC picks. It opens by itself once when the seat first reaches the map before day 1, and again when the White
