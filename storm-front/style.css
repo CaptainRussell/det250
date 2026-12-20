@@ -1575,3 +1575,18 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .prizes .prize{margin:0}
 .mov .mperk{font:800 3.6px system-ui;fill:#f1be48;text-anchor:middle;paint-order:stroke;stroke:#05080f;stroke-width:1.2;pointer-events:none}
 .prizes .prize{padding:6px 10px} .prizes .prize em{display:none} .prizes .prize b{font-size:14px} .prizes .prize .prz-i{width:26px;height:26px}
+/* One planning layout (Captain Russell, 20 Dec 2026): steps 1, 2, 4 and a locked-in COA put the interactive map at
+   the same size and place: the step's controls left, the map middle, the ground card right. */
+.pstd{display:grid;grid-template-columns:300px minmax(0,1fr) 290px;gap:14px;align-items:start;margin-top:10px}
+.pside{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pside .mission{margin:0} .pside .prizes{grid-template-columns:1fr;margin:0} .pside .shadekey{margin:0}
+.pside .stepgo{margin-top:4px} .pside .fld{margin:0} .pside .enemyline{grid-template-columns:1fr;margin:0}
+.pmapc{min-width:0}
+.pstd .pmap.big{width:calc(100% - 20px);max-width:calc((100vh - 230px) * 1.545);aspect-ratio:16.5/10.6811;margin:10px auto}
+.pstd .tpanel,.pwith .tpanel{margin-top:10px}
+.pstd .coaslot.solo{display:block;padding:12px 14px}
+.pwith{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start}
+.pwith .tpanel{position:sticky;top:0}
+@media (max-width:1000px){.pstd,.pwith{grid-template-columns:1fr}}
+.pside .shadekey{gap:14px} .pside .shadekey span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--d250-soft)} .pside .shadekey .hl{margin:0}
+.pside .shadekey+.note{margin:0;font-size:12.5px}

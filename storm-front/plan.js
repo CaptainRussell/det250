@@ -134,7 +134,7 @@ function optIsl(side, B, k) {
 }
 function optText(side, B, sch, o) {
   var p = optOf(sch, o); if (!p) return "";
-  var t = optIsl(side, B, p[0]); return t ? t.name + " (" + t.perk + ")" : p[1];
+  var t = optIsl(side, B, p[0]); return t ? t.name : p[1];
 }
 function expand(side, c, B) {
   if (!c) return null;
@@ -375,7 +375,7 @@ function planMap(side, x, o) {
   if (okGlow) h += '<path class="hok" d="' + okGlow + '"/>';
   if (o.cell) h += '<path class="hcsel" d="' + hexPath(o.cell[0], o.cell[1]) + '"/>';
   SC.islands.forEach(function (i) { var m = E.hexMid(i.cells[0][0], i.cells[0][1]); h += '<text class="mname" x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC - 6).toFixed(1) + '">' + esc(i.name) + "</text>" +
-    '<text class="mperk" x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC + 1).toFixed(1) + '">' + esc(E.islandPerk(i)) + "</text>"; });
+    (o.perks ? '<text class="mperk" x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC + 1).toFixed(1) + '">' + esc(E.islandPerk(i)) + "</text>" : ""); });
   h += arrowSvg(x, side);
   /* only your own bases: the enemy's stay hidden until found */
   SLOTS.forEach(function (q) { var p = B[q[0]]; if (!p) return; var m = E.hexMid(p[0], p[1]), r = q[0] === "main" ? 3.4 : 2.6;
@@ -384,6 +384,15 @@ function planMap(side, x, o) {
   var fl = o.flags ? E.SIDES.map(function (sd) { var m = E.hexMid.apply(null, homeMid(sd));
     return '<span class="pflag ' + sd + '" style="left:' + (m[0] / E.mapW() * 100).toFixed(2) + "%;top:" + (m[1] / E.mapH() * 100).toFixed(2) + '%">' + art("flag-" + sd + (sd === "usa" ? ".svg" : ".webp")) + "<b>" + esc(NAME[sd]) + "</b></span>"; }).join("") : "";
   return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + fl + "</div>";
+}
+/* One layout for every step with one big map (Captain Russell, 20 Dec 2026: steps 1, 2, 4 and a locked-in COA put
+   the map at the same size and place): the step's own controls left, the interactive map middle, the ground card right. */
+function stdView(sideHtml, mapHtml, panel) { return '<div class="pstd"><div class="pside">' + sideHtml + '</div><div class="pmapc">' + mapHtml + "</div>" + panel + "</div>"; }
+/* the interactive map of steps 1 and 2, reused on 3, 4 and 5: shaded home lands, cells to point at, the ground key */
+function imap(side, x, o, B, more) {
+  var m = {terrain: o.terrain, B: B, shade: true, inspect: true, cell: o.cell, tkey: o.tkey};
+  for (var k in more || {}) m[k] = more[k];
+  return planMap(side, x, m);
 }
 function isBaseCell(x, y) { return SC.bases.some(function (b) { return b.x === x && b.y === y; }); }
 /* The ground card beside the planning map: what a cell is, what its ground does, and (on Bases) what a base there
@@ -471,11 +480,14 @@ function coaSlot(plan, side, n, ok, o) {
       "<span><b>" + esc(schName(k)) + "</b><small>" + esc(E.SCHEMES[k].text) + "</small></span>" +
       /* the scheme that fits this COA's extra unit and building (Captain Russell, 19 Dec 2026) */
       (DFLT[c.k] === k ? '<i class="schrec">Recommended</i>' : "") + "</button>"; }).join("") + "</div>";
-  h += '<p class="blk">' + esc(s.opt[0]) + '</p><div class="seg sm schopt">' + s.opt[1].filter(function (p) { return !solo || p[0] === c.opt; }).map(function (p) {
-    return '<button type="button" aria-pressed="' + (c.opt === p[0]) + '" data-act="p-opt" data-n="' + n + '" data-k="' + p[0] + '"' + dis + ">" + (function () { var t = optIsl(side, B, p[0]);
-      return t ? "<b>" + esc(t.name) + "</b><small>" + (t.where ? esc(t.where) + " · " : "") + esc(t.perk) + "</small>" : esc(p[1]); })() + "</button>"; }).join("") + "</div>";
+  /* island name only (Captain Russell, 20 Dec 2026): two options that mean the same island show once */
+  var seen = {}, cur = islPick(side, B, c.opt), opts = s.opt[1].filter(function (p) { var id = islPick(side, B, p[0]); if (!id) return true; if (seen[id]) return false; seen[id] = 1; return true; });
+  h += '<p class="blk">' + esc(s.opt[0]) + '</p><div class="seg sm schopt">' + opts.filter(function (p) { return !solo || p[0] === c.opt || (cur && islPick(side, B, p[0]) === cur); }).map(function (p) {
+    var on = c.opt === p[0] || (!!cur && islPick(side, B, p[0]) === cur);
+    return '<button type="button" aria-pressed="' + on + '" data-act="p-opt" data-n="' + n + '" data-k="' + p[0] + '"' + dis + ">" + (function () { var t = optIsl(side, B, p[0]);
+      return t ? "<b>" + esc(t.name) + "</b>" : esc(p[1]); })() + "</button>"; }).join("") + "</div>";
   /* no Islands line: the map's arrows show the path (Captain Russell, 19 Dec 2026) */
-  var map = planMap(side, x, {terrain: o.terrain, B: B});
+  var map = imap(side, x, o, B, solo ? {big: true} : null);
   if (!solo) h += map;
   /* fixed for each COA, not written by the staff (Captain Russell, 19 Dec 2026) */
   h += '<p class="blk">Risk Consideration</p><p class="riskc">' + esc(q.risk) + "</p>";
@@ -483,7 +495,7 @@ function coaSlot(plan, side, n, ok, o) {
   h += recOf(plan) === n ? '<p class="crec"><span class="tag rec">★ Recommended to the JFACC</span></p>'
     : o.canRec ? '<p class="crec"><button type="button" class="btn sm" data-act="p-rec" data-n="' + n + '">Recommend this COA</button></p>' : "";
   /* once locked in, the picked COA fills the screen: details left, a big map right (Captain Russell, 19 Dec 2026) */
-  if (solo) return '<article class="coaslot solo ' + side + ' lockd"><div class="csinfo">' + h + '</div><div class="csmap">' + map + "</div></article>";
+  if (solo) return stdView('<article class="coaslot solo ' + side + ' lockd">' + h + "</article>" + (o.after || ""), map, terrainPanel(side, "mission", o.cell, o.tkey, B.main));
   return '<article class="coaslot ' + side + (lk != null && lk !== n ? " dimc" : lk === n ? " lockd" : "") + '">' + h + "</article>";
 }
 /* The comparison matrix (the Decision step). Always three equal columns, so one or two COAs never stretch
@@ -492,7 +504,7 @@ function matrix(plan, side, o) {
   var b = built(plan), pk = plan.pick, locked = pk.coa != null, tent = o.tent || {}, canPick = o.canPick && !locked;
   if (!b.length) return '<p class="note">No COAs yet. The A5/A9 builds them on step 3.</p>';
   /* locked in: the other COAs go away and the picked one fills the screen (Captain Russell, 19 Dec 2026) */
-  if (locked) return '<div class="coaslots one">' + coaSlot(plan, side, pk.coa, false, {terrain: o.terrain, solo: true}) + "</div>";
+  if (locked) return coaSlot(plan, side, pk.coa, false, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, solo: true, after: o.after});
   var B = basesOf(plan, side), slots = b.concat([null, null, null]).slice(0, NCOA);
   /* the recommendation is locked in from Build COAs; the JFACC starts with nothing selected (Captain Russell, 19 Dec 2026) */
   var rec = recOf(plan);
@@ -506,7 +518,7 @@ function matrix(plan, side, o) {
   h += "<tr><th>Extra unit</th>" + col(function (c, n, q) { return esc(unitName(q.grant[0])); }) + "</tr>";
   h += "<tr><th>Building on day 1</th>" + col(function (c, n, q) { return esc(BLD[q.bld] ? BLD[q.bld].name : ""); }) + "</tr>";
   h += "<tr><th>Scheme of maneuver</th>" + col(function (c) { return "<b>" + esc(schName(c.sch)) + "</b><small>" + esc(optText(side, B, c.sch, c.opt)) + "</small>"; }) + "</tr>";
-  h += '<tr class="mxmap"><th>Map</th>' + col(function (c, n, q, x) { return planMap(side, x, {terrain: o.terrain, B: B}); }) + "</tr>";
+  h += '<tr class="mxmap"><th>Map</th>' + col(function (c, n, q, x) { return imap(side, x, o, B); }) + "</tr>";
   h += "<tr><th>Risk Consideration</th>" + col(function (c, n, q) { return esc(q.risk); }) + "</tr>";
   h += '<tr class="rec"><th>A5/A9 recommends</th>' + col(function (c, n) {
     return rec === n ? '<span class="tag rec">★ Recommended</span>' : ""; }) + "</tr>";
@@ -553,37 +565,45 @@ function planHtml(plan, side, o) {
         "<small>" + (i > plan.step ? "Locked until step " + i + " is done" : t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ")) + "</small></button>"; }).join("") + "</div>" + helpPop() + "</div>";
   var B = basesOf(plan, side);
   if (tab === "mission") {
-    h += missionHtml(side) + '<div class="tgrid"><div class="mbig">' + planMap(side, null, {terrain: o.terrain, B: plan.step >= 2 ? B : {}, shade: true, flags: true, big: true, inspect: true, cell: o.cell, tkey: o.tkey}) +
-      '<p class="note shadekey"><span class="hl ' + side + '"></span>Your home land <span class="hl ' + E.OTHER[side] + '"></span>Enemy home land. Enemy bases are hidden until your sensors find them.</p>' + stepGo(plan, side, 0, seats, ph) + "</div>" +
-      terrainPanel(side, "mission", o.cell, o.tkey, plan.step >= 2 ? B.main : null) + "</div>";
+    h += stdView(missionHtml(side) +
+      '<div class="shadekey"><span><i class="hl ' + side + '"></i>Your home land</span><span><i class="hl ' + E.OTHER[side] + '"></i>Enemy home land</span></div><p class="note">Enemy bases are hidden until your sensors find them.</p>' + stepGo(plan, side, 0, seats, ph),
+      imap(side, null, o, plan.step >= 2 ? B : {}, {flags: true, big: true, perks: true}),
+      terrainPanel(side, "mission", o.cell, o.tkey, plan.step >= 2 ? B.main : null));
   }
   if (tab === "bases") {
     var can = canNow(plan, "bases.main", seats, ph), slot = o.slot || "main", picked = {};
     SLOTS.forEach(function (q) { picked[q[0]] = plan.bases[q[0]]; });
     var bcell = o.cell || (o.tkey ? null : picked[slot]) || null;
-    h += '<div class="basepick"><div class="bpside"><p class="note">' + (plan.step > 1 ? "Your bases are locked in." : can ? "Pick a spot, then click a cell on your home land. Bases sit at least 2 cells apart and not in a city. The enemy can't see them until it finds them." : "The A5/A9 places the bases.") + "</p>" +
+    h += stdView('<div class="bpside"><p class="note">' + (plan.step > 1 ? "Your bases are locked in." : can ? "Pick a spot, then click a cell on your home land. Bases sit at least 2 cells apart and not in a city. The enemy can't see them until it finds them." : "The A5/A9 places the bases.") + "</p>" +
       SLOTS.map(function (q) { var p = picked[q[0]];
         return '<button type="button" class="bslot ' + side + (slot === q[0] && can && plan.step === 1 ? " on" : "") + '" data-act="p-slot" data-k="' + q[0] + '"' + (can && plan.step === 1 ? "" : " disabled") + '><b class="bmk">' + q[2] + "</b><span>" + esc(q[1]) + "<small>" + (p ? esc(E.placeOf(p[0], p[1])) + " (" + p[0] + ", " + p[1] + ")" : "Not placed") + "</small></span></button>"; }).join("") +
-      (q0(o.msg) ? '<p class="bperr">' + esc(o.msg) + "</p>" : "") + stepGo(plan, side, 1, seats, ph) + "</div>" +
-      '<div class="bpmap">' + planMap(side, null, {terrain: o.terrain, B: picked, shade: true, big: true, pick: can && plan.step === 1 ? slot : null, inspect: true, cell: bcell, tkey: o.tkey, fog: o.nofog ? null : fogSeen(side, picked)}) +
-      '<div class="fogkey"><button type="button" class="tkb' + (o.nofog ? "" : " on") + '" data-act="p-fog" aria-pressed="' + !o.nofog + '"><i class="lg fogsw"></i>Fog estimate</button><small>Day 1: what your bases and the units that start there can see. Dark cells stay hidden until something flies there.</small></div></div>' +
-      terrainPanel(side, "bases", bcell, o.tkey, picked.main) + "</div>";
+      (q0(o.msg) ? '<p class="bperr">' + esc(o.msg) + "</p>" : "") +
+      '<div class="fogkey"><button type="button" class="tkb' + (o.nofog ? "" : " on") + '" data-act="p-fog" aria-pressed="' + !o.nofog + '"><i class="lg fogsw"></i>Fog estimate</button><small>Day 1: what your bases and the units that start there can see. Dark cells stay hidden until something flies there.</small></div>' +
+      stepGo(plan, side, 1, seats, ph) + "</div>",
+      imap(side, null, {terrain: o.terrain, cell: bcell, tkey: o.tkey}, picked, {big: true, pick: can && plan.step === 1 ? slot : null, fog: o.nofog ? null : fogSeen(side, picked)}),
+      terrainPanel(side, "bases", bcell, o.tkey, picked.main));
   }
   if (tab === "coas") {
     var canCoa = canNow(plan, "coas.0", seats, ph) && plan.pick.coa == null, b = built(plan);
-    h += '<p class="note">' + (canCoa ? "Pick and build three COAs. Each one puts an extra unit and a building at your Main Base on day 1. Then give each a scheme of maneuver, and recommend one to the JFACC." : plan.step > 2 ? "The COAs are locked in." : "The A5/A9 picks the COAs. Check that each one works for your seat.") + "</p>" +
-      (plan.pick.coa != null ? '<div class="coaslots one">' + coaSlot(plan, side, plan.pick.coa, false, {terrain: o.terrain, solo: true}) + "</div>" :
-      coaPicker(plan, side, canCoa) +
-      (b.length ? '<div class="coaslots">' + b.map(function (n) { return coaSlot(plan, side, n, canCoa, {terrain: o.terrain, canRec: canCoa && canNow(plan, "pick.rec", seats, ph)}); }).join("") + "</div>" : "")) + stepGo(plan, side, 2, seats, ph);
+    var cnote = '<p class="note">' + (canCoa ? "Pick and build three COAs. Each one puts an extra unit and a building at your Main Base on day 1. Then give each a scheme of maneuver, and recommend one to the JFACC." : plan.step > 2 ? "The COAs are locked in." : "The A5/A9 picks the COAs. Check that each one works for your seat.") + "</p>";
+    if (plan.pick.coa != null) h += coaSlot(plan, side, plan.pick.coa, false, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, solo: true, after: cnote + stepGo(plan, side, 2, seats, ph)});
+    else h += cnote + '<div class="pwith"><div>' + coaPicker(plan, side, canCoa) +
+      (b.length ? '<div class="coaslots">' + b.map(function (n) { return coaSlot(plan, side, n, canCoa, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, canRec: canCoa && canNow(plan, "pick.rec", seats, ph)}); }).join("") + "</div>" : "") + stepGo(plan, side, 2, seats, ph) + "</div>" +
+      terrainPanel(side, "mission", o.cell, o.tkey, B.main) + "</div>";
   }
   if (tab === "enemy") {
-    h += '<div class="mgrid mg2"><div>' + planMap(side, null, {terrain: o.terrain, B: B, shade: true}) + "</div><div>" +
-      '<p class="note">With the COAs in front of you, how will the enemy fight? The JFACC weighs your COAs against this on the next step.</p>' +
+    h += stdView('<p class="note">With the COAs in front of you, how will the enemy fight? The JFACC weighs your COAs against this on the next step.</p>' +
       ta(plan, "intel.likely", seats, ph, "Most likely enemy COA", 5, "What the enemy will most likely do, and where") +
-      ta(plan, "intel.dangerous", seats, ph, "Most dangerous enemy COA", 5, "What would hurt you most") + stepGo(plan, side, 3, seats, ph) + "</div></div>";
+      ta(plan, "intel.dangerous", seats, ph, "Most dangerous enemy COA", 5, "What would hurt you most") + stepGo(plan, side, 3, seats, ph),
+      imap(side, null, o, B, {big: true}),
+      terrainPanel(side, "mission", o.cell, o.tkey, B.main));
   }
-  if (tab === "decide") h += '<div class="enemyline"><p><b>Most likely enemy COA:</b> ' + para(plan.intel.likely) + "</p><p><b>Most dangerous:</b> " + para(plan.intel.dangerous) + "</p></div>" +
-    matrix(plan, side, {terrain: o.terrain, tent: o.tent, canPick: canNow(plan, "pick.coa", seats, ph)});
+  if (tab === "decide") {
+    var en = '<div class="enemyline"><p><b>Most likely enemy COA:</b> ' + para(plan.intel.likely) + "</p><p><b>Most dangerous:</b> " + para(plan.intel.dangerous) + "</p></div>";
+    var mo = {terrain: o.terrain, cell: o.cell, tkey: o.tkey, tent: o.tent, canPick: canNow(plan, "pick.coa", seats, ph)};
+    if (plan.pick.coa != null) { mo.after = en; h += matrix(plan, side, mo); }
+    else h += '<div class="pwith"><div>' + en + matrix(plan, side, mo) + "</div>" + terrainPanel(side, "mission", o.cell, o.tkey, B.main) + "</div>";
+  }
   return h + "</div>";
 }
 function q0(v) { return !!v; }
