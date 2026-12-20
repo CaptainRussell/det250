@@ -48,7 +48,7 @@ function stateFor(cid) {
   var sd = sideOf(cid), seats = {}, keys = {};
   Object.keys(H.seats).forEach(function (k) { var c = H.clients[H.seats[k]]; seats[k] = c ? c.name : "Taken"; if (c && c.key) keys[k] = c.key; });
   var s = {t: "state", code: H.code, phase: H.phase, secs: H.secs, left: leftMs(), paused: H.left != null, seats: seats, seatKeys: keys, mine: seatsOf(cid),
-    turn: H.game.turn, turns: H.game.turns, over: H.game.over, winner: H.game.winner, tourCall: H.tourCall || null};
+    turn: H.game.turn, turns: H.game.turns, over: H.game.over, winner: H.game.winner};
   if (sd) {
     s.side = sd;
     s.view = E.view(H.game, sd);
@@ -398,7 +398,6 @@ function planCard() {
   if (H.phase === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + '</select></label><div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button></div><p class="note">Seats can plan as soon as they join. Starting planning runs the clock on every screen; it never stops planning by itself.</p>';
   if (H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div><p class="note">When both JFACCs have picked a COA (Show the plan puts one on the projector), start day 1 below. The plans lock then, and each COA takes effect.</p>';
   if (H.phase === "lobby" || H.phase === "plan") h += '<div class="row"><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Show the TO 4.3 intro brief</a></div>';
-  if (H.phase === "lobby" || H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="tourall">Everyone take the guided day</button>' + (H.tourCall ? "<small>Sent " + new Date(H.tourCall).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + "</small>" : "") + '</div><p class="note">Opens a practice day on every seat, each as its own side, in a sandbox: it never touches this match, and day 1 closes it.</p>';
   return h + "</section>";
 }
 /* ---------- the map (random maps, Captain Russell, 19 Dec 2026) ----------
@@ -409,7 +408,7 @@ var LAYOUT_OPTS = [["", "Random"], ["ew", "E / W"], ["ns", "N / S"], ["nesw", "N
 function mapPick() { return H.mapPick || (H.mapPick = {kind: H.game.map ? "random" : "classic", layout: "", n: ""}); }
 function mapCard() {
   var mp = mapPick(), SCN = E.SCENARIO, g = H.game, seg = function (act, val, cur, label) { return '<button type="button" class="' + (cur === val ? "on" : "") + '" data-act="' + act + '" data-v="' + val + '" aria-pressed="' + (cur === val) + '">' + label + "</button>"; };
-  E.useMap(g.map);
+  E.useMap(g.map, g.perks);
   var h = '<section class="card mapcard"><h3>Map</h3><div class="seg sm mseg">' + seg("map-kind", "classic", mp.kind, "Classic") + seg("map-kind", "random", mp.kind, "Random") + "</div>";
   if (mp.kind === "random") {
     h += '<div class="mrow"><span>Layout</span><div class="seg sm mseg">' + LAYOUT_OPTS.map(function (o) { return seg("map-layout", o[0], mp.layout, o[1]); }).join("") + "</div></div>" +
@@ -420,17 +419,21 @@ function mapCard() {
   var steps = function (s) { var b = main(s); return SCN.islands.map(function (i) { return Math.min.apply(null, i.cells.map(function (c) { return E.dist(b.x, b.y, c[0], c[1]); })); }); };
   h += '<p class="note"><b>' + esc(SCN.random ? SCN.layoutName + ", " + SCN.islands.length + " islands" : "Classic map, 3 islands") + "</b>: " + esc(window.SFMap ? SFMap.islandList(SCN) : "") + ".</p>" +
     '<p class="note">Steps from each Main Base to each island: USA ' + steps("usa").join(", ") + "; China " + steps("china").join(", ") + "." + (SCN.random ? " Map " + esc(g.map.seed) + "." : "") + "</p>" +
+    /* the island bonuses are dealt at random each game (Captain Russell, 20 Dec 2026) */
+    '<div class="mperks">' + SCN.islands.map(function (i) { return '<span class="mperk-row">' + SFUI.prizeIcon(i) + "<b>" + esc(i.name) + "</b> " + esc(E.islandPerk(i)) + "</span>"; }).join("") + "</div>" +
+    '<div class="row"><button type="button" class="btn sm go" data-act="map-deal">Deal new island bonuses</button></div>' +
     '<div class="row"><a class="btn sm" href="' + packetUrl("usa") + '" target="_blank" rel="noopener">USA packet</a><a class="btn sm" href="' + packetUrl("china") + '" target="_blank" rel="noopener">China packet</a></div>' +
-    '<p class="note">Print the packets for this map 24 hours ahead; the map stays the same until you change it here. Changing the map starts planning over.</p></section>';
+    '<p class="note">Print the packets for this map and these bonuses 24 hours ahead; they stay the same until you change them here. Changing either starts planning over.</p></section>';
   return h;
 }
 function packetUrl(side) {
-  var m = H.game.map; return "../packet/?side=" + side + (m ? "&map=" + encodeURIComponent([m.seed, m.layout, m.n, m.flip ? 1 : 0].join(".")) : "");
+  var m = H.game.map, p = H.game.perks; return "../packet/?side=" + side + (m ? "&map=" + encodeURIComponent([m.seed, m.layout, m.n, m.flip ? 1 : 0].join(".")) : "") +
+    (p ? "&perks=" + encodeURIComponent(Object.keys(p).map(function (k) { return k + ":" + p[k]; }).join(",")) : "");
 }
-function setMap() {
+function setMap(keep) {
   if (H.phase !== "lobby") return;
-  var mp = mapPick(), spec = mp.kind === "random" ? {seed: String(Math.floor(Math.random() * 1e9)), layout: mp.layout || undefined, n: mp.n ? +mp.n : undefined} : null;
-  if (spec) spec = SFMap.resolveSpec(spec);
+  var mp = mapPick(), spec = keep ? H.game.map : mp.kind === "random" ? {seed: String(Math.floor(Math.random() * 1e9)), layout: mp.layout || undefined, n: mp.n ? +mp.n : undefined} : null;
+  if (spec && !keep) spec = SFMap.resolveSpec(spec);
   H.game = E.newGame({seed: Math.floor(Math.random() * 1e9), map: spec});
   H.plans = {usa: SFPlan.blank(), china: SFPlan.blank()}; H.snaps = [SFPlan.snap(H.game)];
   H.drafts = {usa: blank(), china: blank()}; H.ready = {}; H.requests = {usa: [], china: []};
@@ -510,7 +513,6 @@ function onPanel(act, t) {
   }
   if (act === "start") return startTurn();
   if (act === "plan") { H.phase = "plan"; H.left = null; H.deadline = now() + H.planSecs * 1000; return pushAll(); }
-  if (act === "tourall") { H.tourCall = Date.now(); return pushAll(); }
   if (act === "plansecs") { H.planSecs = +t.value; save(); return; }
   if (act === "more5") { if (H.left != null) H.left += 300000; else H.deadline += 300000; return pushAll(); }
   if (act === "opord") return PL.showDoc(SFPlan.briefDoc(H.plans[t.dataset.side], t.dataset.side));
@@ -518,6 +520,7 @@ function onPanel(act, t) {
   if (act === "resolve") return resolveTurn();
   if (act === "pause") { if (H.left != null) { H.deadline = now() + H.left; H.left = null; } else { H.left = leftMs(); } return pushAll(); }
   if (act === "more") { if (H.left != null) H.left += 60000; else H.deadline += 60000; return pushAll(); }
+  if (act === "map-deal") return setMap(true);
   if (act === "map-kind") { if (mapPick().kind === t.dataset.v) return; mapPick().kind = t.dataset.v; return setMap(); }
   if (act === "map-layout") { mapPick().layout = t.dataset.v; return setMap(); }
   if (act === "map-n") { mapPick().n = t.dataset.v; return setMap(); }

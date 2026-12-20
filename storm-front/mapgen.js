@@ -179,7 +179,8 @@ function attempt(spec, tryNo) {
       if (islands.some(function (o) { return o.cells.some(function (z) { return dist(z[0], z[1], q[0], q[1]) < 2; }); })) continue;
       cells.push(q); used[key(q[0], q[1])] = 1;
     }
-    var base = names[i], kind = bonus[i] === "port" ? null : pick(ISLAND_KIND, r);
+    /* bonuses are dealt again at random each game (engine dealPerks), so a name never promises one: no "Port X" */
+    var base = names[i], kind = pick(ISLAND_KIND, r);
     var isl = {id: "i" + (i + 1), name: kind ? base + " " + kind : "Port " + base, short: base, bonus: bonus[i] === "none" ? null : bonus[i], cells: cells, note: BONUS_NOTE[bonus[i]]};
     if (bonus[i] === "port") isl.income = 2;
     if (kind === "Atoll") isl.atoll = true;

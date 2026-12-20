@@ -18,7 +18,7 @@ const PROD = ["sqops", "isr", "amh", "cyops", "ces", "wsa"];
 const rawNew = E.newGame;
 E.newGame = opts => {
   SC.start = CLASSIC; SC.startSupply = { usa: 10, china: 10 }; SC.salvoStock = { "cn-main": 1 };
-  const g = rawNew(opts);
+  const g = rawNew(Object.assign({ perks: "map" }, opts));   /* the map's own bonuses unless a test deals them */
   SC.start = REAL.start; SC.startSupply = REAL.supply; SC.salvoStock = REAL.stock;
   for (const side of ["usa", "china"]) {
     const m = Object.values(g.bases).find(b => b.side === side && b.kind === "main");
@@ -1020,6 +1020,39 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const cells = E.moveCells(g, g.units[g.units.length - 1], { units: {} });
   ok(cells.length > 0, "a garrison can move on its island");
   ok(cells.every(p => E.dist(p[0], p[1], c[0], c[1]) <= 1 && E.islandAt(p[0], p[1]) && E.islandAt(p[0], p[1]).id === isl.id), "a garrison moves at most 1 cell and never off its island");
+}
+/* island bonuses dealt at random each game (Captain Russell, 20 Dec 2026) */
+{
+  const keys = Object.keys(E.PERKS);
+  ok(keys.length >= 8, "there are at least 8 island bonuses");
+  const seen = {}; let dealtOk = true;
+  for (let i = 0; i < 60; i++) {
+    const g = rawNew({ seed: "perk" + i }); const p = g.perks;
+    const vals = Object.values(p); vals.forEach(v => seen[v] = 1);
+    if (!p || vals.length !== 3 || new Set(vals).size !== 3 || vals.some(v => !E.PERKS[v])) dealtOk = false;
+    if (SC.islands.some(isl => isl.bonus !== p[isl.id])) dealtOk = false;
+  }
+  ok(dealtOk, "each game deals a different bonus to every island and the scenario shows it");
+  ok(Object.keys(seen).length === keys.length, "every bonus turns up over 60 games");
+  const a = rawNew({ seed: "same-perks" }), b = rawNew({ seed: "same-perks" });
+  ok(JSON.stringify(a.perks) === JSON.stringify(b.perks), "the same seed deals the same bonuses");
+  const v = E.view(a, "usa"); E.useMap(null);
+  ok(JSON.stringify(E.stateFromView(v).perks) === JSON.stringify(a.perks), "a view carries the bonuses");
+  E.view(a, "usa"); ok(SC.islands.every(isl => isl.bonus === a.perks[isl.id]), "reading a game puts its bonuses on the islands");
+  E.useMap(null); ok(SC.islands[1].bonus === "port" && SC.islands[1].income === 2 && E.mapKey() === "classic", "with no deal the Classic bonuses come back");
+  /* each bonus does what it says */
+  const hold = (g, id, side) => { g.islands[id].holder = side; };
+  const set = { north: "lab", center: "capital", south: "ground" };
+  let g = rawNew({ seed: 5, perks: set });
+  hold(g, "north", "usa");
+  ok(E.researchFor(g, "usa").total === E.researchFor(g, "china").total + 1, "a research station adds 1 research point a day");
+  const s0 = E.satBox(g, "usa", [8, 6])[2]; hold(g, "south", "usa");
+  ok(E.satBox(g, "usa", [8, 6])[2] === s0 + 1, "a ground station widens the satellite photo by one ring");
+  g = rawNew({ seed: 5, perks: { north: "cable", center: "stockpile", south: "fuel" } });
+  hold(g, "north", "usa");
+  const vo = E.validate(g, "usa", { cyber: { attack: [8, 6], protect: g.units.find(u => u.side === "usa" && E.UNITS[u.type].kind === "air").id } });
+  ok(!vo.errors.some(e => /one task a day/.test(e)), "a cable station allows both cyber tasks");
+  ok(E.islandPerk(SC.islands[1]).indexOf("Stockpile") === 0 && E.islandPerk(SC.islands[0]).indexOf("Cable") === 0, "labels name each bonus");
 }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

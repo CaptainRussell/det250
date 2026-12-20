@@ -15,17 +15,42 @@ var MAPGEN = root.SFMap || (typeof require === "function" ? require("./mapgen.js
    SCENARIO stays the one object every screen holds; useMap swaps its contents in place, so every module that kept a
    reference sees the match's map. Every exported call that gets a state or a view switches to that state's map first. */
 var CLASSIC = JSON.parse(JSON.stringify(SC)), MAP_KEY = "classic";
-function useMap(spec) {
+/* Island bonuses are dealt at random each game (Captain Russell, 20 Dec 2026) and kept in st.perks
+   ({island id: bonus key}, null = the map's own). useMap writes them onto SCENARIO.islands. */
+var PERKS = SF.ISLAND_PERKS || {};
+function perkKey(perks) { return perks ? Object.keys(perks).sort().map(function (k) { return k + ":" + perks[k]; }).join(",") : ""; }
+function applyPerks(perks) {
+  if (!perks) return;
+  SC.islands.forEach(function (isl) {
+    var p = perks[isl.id], d = p && PERKS[p]; if (!d) return;
+    isl.bonus = p; isl.note = d.note; if (d.income) isl.income = d.income; else delete isl.income;
+  });
+}
+function dealPerks(seed) {
+  var keys = shuffled(Object.keys(PERKS), rngFor(seed, "perks")), out = {};
+  SC.islands.forEach(function (isl, i) { out[isl.id] = keys[i % keys.length]; });
+  return out;
+}
+var PERK_KEY = "", BASE_ISL = null;
+function useMap(spec, perks) {
   var k = spec && MAPGEN ? MAPGEN.specKey(MAPGEN.resolveSpec(spec)) : "classic";
-  if (k === MAP_KEY) return SC;
-  var next = k === "classic" ? CLASSIC : MAPGEN.generate(spec);
-  if (!next) { next = CLASSIC; k = "classic"; }
-  Object.keys(SC).forEach(function (q) { delete SC[q]; });
-  var c = JSON.parse(JSON.stringify(next)); Object.keys(c).forEach(function (q) { SC[q] = c[q]; });
-  MAP_KEY = k; TILE_AT = null;
+  if (k !== MAP_KEY) {
+    var next = k === "classic" ? CLASSIC : MAPGEN.generate(spec);
+    if (!next) { next = CLASSIC; k = "classic"; }
+    Object.keys(SC).forEach(function (q) { delete SC[q]; });
+    var c = JSON.parse(JSON.stringify(next)); Object.keys(c).forEach(function (q) { SC[q] = c[q]; });
+    MAP_KEY = k; TILE_AT = null; BASE_ISL = null; PERK_KEY = "";
+  }
+  /* the bonuses change in place, so nothing else on SCENARIO is touched */
+  var pk = perkKey(perks);
+  if (pk !== PERK_KEY) {
+    if (!BASE_ISL) BASE_ISL = SC.islands.map(function (i) { return {bonus: i.bonus, note: i.note, income: i.income}; });
+    SC.islands.forEach(function (isl, n) { var b = BASE_ISL[n] || {}; isl.bonus = b.bonus; isl.note = b.note; if (b.income) isl.income = b.income; else delete isl.income; });
+    applyPerks(perks); PERK_KEY = pk;
+  }
   return SC;
 }
-function mapKey() { return MAP_KEY; }
+function mapKey() { return MAP_KEY + (PERK_KEY ? "|" + PERK_KEY : ""); }
 var SIDES = ["usa", "china"];
 var OTHER = {usa: "china", china: "usa"};
 var SIDE_NAME = {usa: "USA", china: "China"};
@@ -245,12 +270,12 @@ function islandOwner(st, isl) {
 }
 /* What holding an island gives, in a few words for labels (Captain Russell, 20 Dec 2026: the benefits of each
    island were not apparent). The full rule stays in the island's note. */
-var PERK = {port: "Port", radar: "Radar: sees 3 cells", fuel: "Fuel depot: rearms bombers"};
 function islandPerk(isl) {
   if (!isl) return "";
-  var n = SC.income.island + (isl.income || 0), sup = "+" + n + " supply a day";
-  return isl.bonus === "port" ? "Port: " + sup : PERK[isl.bonus] ? PERK[isl.bonus] + ", " + sup : sup;
+  var d = PERKS[isl.bonus], sup = "+" + (SC.income.island + (isl.income || 0)) + " supply a day";
+  return !d ? sup : isl.bonus === "port" ? d.label : d.label + ", " + sup;
 }
+function holdsBonus(st, side, b) { return SC.islands.some(function (i) { return i.bonus === b && st.islands[i.id] && st.islands[i.id].holder === side; }); }
 function islandByBonus(b) { return SC.islands.filter(function (q) { return q.bonus === b; })[0] || null; }
 function islandById(id) { return SC.islands.filter(function (q) { return q.id === id; })[0] || null; }
 /* A place is a base id, "isl:<island id>" or "cell:x,y" (an ACE strip on the coast). */
@@ -312,8 +337,11 @@ function newGame(opts) {
   opts = opts || {};
   var map = opts.map && MAPGEN ? MAPGEN.resolveSpec(opts.map) : null;
   useMap(map);
+  /* opts.perks: "map" keeps the map's own bonuses (the engine tests), an object sets them, else dealt */
+  var perks = opts.perks === "map" ? null : opts.perks && typeof opts.perks === "object" ? opts.perks : dealPerks(opts.seed != null ? String(opts.seed) : String(Date.now()));
+  useMap(map, perks);
   var st = {
-    v: 1, scenario: SC.id, map: map, turn: 1, turns: SC.turns, over: false, winner: null,
+    v: 1, scenario: SC.id, map: map, perks: perks, turn: 1, turns: SC.turns, over: false, winner: null,
     seed: opts.seed != null ? String(opts.seed) : String(Date.now()),
     supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), vp: {usa: 0, china: 0}, coa: {usa: null, china: null}, basesSet: {usa: false, china: false}, scheme: {usa: null, china: null}, branched: {usa: false, china: false}, moe: {usa: [], china: []},
     roe: {homeStrikes: false}, shipping: [],
@@ -453,7 +481,7 @@ function satShot(st, side, c) {
 function satBox(st, side, c) {
   if (!c) return null;
   if (solarStorm(st)) return [c[0], c[1], 0, "hex"];         /* solar storm: one cell only */
-  return [c[0], c[1], has(st, side, "constellation") ? 2 : 1, "hex"];
+  return [c[0], c[1], (has(st, side, "constellation") ? 2 : 1) + (holdsBonus(st, side, "ground") ? 1 : 0), "hex"];
 }
 function isAir(u) { return def(u).kind === "air"; }
 function airborne(u) { return u.alive && isAir(u) && !u.parked; }
@@ -813,6 +841,7 @@ function researchFor(st, side, me) {
     if (b.kind === "main") { n += r.main; parts.push("Main Base " + r.main); }
     else if (b.runway === "open") { n += r.forward; parts.push(b.name.replace(/^(USA|China) /, "") + " " + r.forward); }
   });
+  SC.islands.forEach(function (isl) { if (isl.bonus === "lab" && st.islands[isl.id].holder === side && !islandEffect(st, "depotfire", isl)) { n += 1; parts.push(isl.name + " 1"); } });
   if (me === "research") { n += 2; parts.push("main effort research 2"); }
   return {total: n, parts: parts};
 }
@@ -899,7 +928,7 @@ function validate(st, side, orders) {
       if (cy.attack) { if (cy.attack.length === 2 && inBoard(cy.attack[0], cy.attack[1])) { if (actOk(spendKey("cyatk", cy.attack), "Cyber Attack")) c2.attack = [cy.attack[0], cy.attack[1]]; } else errors.push("Cyber Attack: pick a cell on the map."); }
       if (cy.protect) { var pu = unitById(st, cy.protect); if (pu && pu.alive && pu.side === side && isAir(pu)) { if (actOk(spendKey("cypro", pu.id), "Cyber Protection")) c2.protect = pu.id; } else errors.push("Cyber Protection: pick one of your aircraft."); }
       /* one task a day from day 1; a Cyber Operations Center lets the team do both (Captain Russell, 19 Dec 2026) */
-      if (c2.attack && c2.protect && !hasB(st, side, "cyops")) { errors.push("Cyber: one task a day (a Cyber Operations Center allows both)."); c2.protect = null; }
+      if (c2.attack && c2.protect && !hasB(st, side, "cyops") && !holdsBonus(st, side, "cable")) { errors.push("Cyber: one task a day (a Cyber Operations Center or a cable station island allows both)."); c2.protect = null; }
       if (c2.attack || c2.protect) out.cyber = c2;
     }
   }
@@ -1359,7 +1388,9 @@ function resolve(prev, rawOrders) {
       if (on[s] && !on[them] && !threatened) holder = s;
     });
     st.islands[isl.id].holder = holder;
-    if (holder) { st.vp[holder] += 1; log({k: "vp", side: holder, vp: 1, text: SIDE_NAME[holder] + " holds " + isl.name + ": +1 VP."}); }
+    if (holder) { var hv = isl.bonus === "capital" ? 2 : 1; st.vp[holder] += hv; log({k: "vp", side: holder, vp: hv, text: SIDE_NAME[holder] + " holds " + isl.name + ": +" + hv + " VP."}); }
+    if (holder && isl.bonus === "stockpile" && !st.islands[isl.id].looted) { st.islands[isl.id].looted = holder; st.supply[holder] += 6;
+      log({k: "info", side: holder, text: SIDE_NAME[holder] + " takes the supply stockpile on " + isl.name + ": +6 supply."}); }
   });
   SIDES.forEach(function (s) {
     var them = OTHER[s];
@@ -1526,7 +1557,7 @@ function drawInject(st, log) {
   if (k === "debris") { e = {k: "satout", from: T, to: T, debris: true};
     text = "Space debris: both sides' satellites are out of position today. No satellite photos."; }
   if (k === "depotfire") { var fi = islandByBonus("fuel") || pick(isls); e = {k: "depotfire", island: fi.id, from: T, to: T + 1};
-    text = "Fire at the fuel depot on " + fi.name + " for 2 days: the island gives no income, and no aircraft can refuel or rearm there."; }
+    text = "Fire at the " + (fi.bonus === "fuel" ? "fuel " : "") + "depot on " + fi.name + " for 2 days: the island gives no income, and no aircraft can refuel or rearm there."; }
   if (k === "monsoon") { var mi = pick(isls); e = {k: "monsoon", island: mi.id, from: T, to: T + 1};
     text = "Monsoon rains on " + mi.name + " for 2 days: no airlift can land a garrison there."; }
   if (k === "wave") {
@@ -1581,7 +1612,7 @@ function releaseInject(prev) {
 function view(st, side) {
   var took = satUsed(st, side), vis = visibility(st, side, took ? took.area : null), them = OTHER[side];
   return {
-    turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, side: side, map: st.map || null,
+    turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, side: side, map: st.map || null, perks: st.perks || null,
     camo: !!(st.camo && st.camo[side] === st.turn), supply: st.supply[side], research: researchOf(st, side), researchInc: researchFor(st, side).total, vp: clone(st.vp), roe: clone(st.roe), shipping: clone(st.shipping),
     satTurn: satTurn(st, side), sat: took ? clone(took) : null, income: incomeFor(st, side), coa: st.coa ? st.coa[side] || null : null,
     scheme: schemeOf(st, side), branched: !!(st.branched && st.branched[side]), moe: clone((st.moe || {})[side] || []),
@@ -1668,7 +1699,7 @@ function stateFromView(v) {
   v.bases.forEach(function (b) { bases[b.id] = {id: b.id, side: b.side, kind: b.kind, name: b.name, x: b.x, y: b.y,
     runway: b.runway === "unknown" ? "open" : b.runway, posture: b.posture || "ready", stock: b.stock || 0, repair: b.repair || 0}; });
   var ups = {usa: {done: {}, doing: []}, china: {done: {}, doing: []}}; ups[v.side] = clone(v.upgrades || ups[v.side]);
-  return {map: v.map || null, turn: v.turn, turns: v.turns, over: v.over, roe: v.roe, shipping: v.shipping, bases: bases, islands: v.islands,
+  return {map: v.map || null, perks: v.perks || null, turn: v.turn, turns: v.turns, over: v.over, roe: v.roe, shipping: v.shipping, bases: bases, islands: v.islands,
     units: v.units.concat(v.enemies.map(function (e) { var c = clone(e); c.alive = true; return c; })),
     upgrades: ups, buildings: clone(v.buildings || []), effects: clone(v.effects || []), injects: clone(v.injects || []),
     supply: {usa: v.side === "usa" ? v.supply : 0, china: v.side === "china" ? v.supply : 0},
@@ -1680,7 +1711,7 @@ function stateFromView(v) {
 }
 
 var Engine = {
-  useMap: useMap, mapKey: mapKey, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk,
+  useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, PERKS: PERKS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk,
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
@@ -1701,7 +1732,7 @@ var Engine = {
 Object.keys(Engine).forEach(function (k) {
   var f = Engine[k];
   if (typeof f !== "function" || k === "useMap" || k === "mapKey" || k === "newGame") return;
-  Engine[k] = function (a) { if (a && typeof a === "object" && Array.isArray(a.units)) useMap(a.map || null); return f.apply(this, arguments); };
+  Engine[k] = function (a) { if (a && typeof a === "object" && Array.isArray(a.units)) useMap(a.map || null, a.perks || null); return f.apply(this, arguments); };
 });
 root.SFEngine = Engine;
 if (typeof module !== "undefined" && module.exports) module.exports = Engine;

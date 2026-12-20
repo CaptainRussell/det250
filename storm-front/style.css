@@ -567,38 +567,6 @@ html.bench .pf-who{display:none}
 .fxbanner b{white-space:nowrap}
 @media (max-width:520px){.fxbanner{padding:8px 18px}.fxbanner b{font-size:16px}.fxstamp{font-size:19px}}
 
-/* ---------- Guided turn (tour.js, practice/?tour=1) ---------- */
-.tour{position:fixed;left:16px;bottom:16px;z-index:55;width:min(400px,calc(100vw - 32px));max-height:min(62vh,560px);overflow:auto;padding:14px 16px;border-radius:14px;background:rgba(19,22,32,.97);border:2px solid var(--d250-gold,#f1be48);box-shadow:0 16px 48px rgba(0,0,0,.55);font-size:13.5px;line-height:1.45}
-.tour.mini{width:auto;padding:0;border:0;background:none;box-shadow:none;overflow:visible}
-.tour-open{font:800 13px system-ui,sans-serif;padding:9px 16px;border-radius:999px;border:2px solid var(--d250-gold,#f1be48);background:rgba(19,22,32,.97);color:#fff;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-.tour-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.tour-top small{color:var(--d250-gold,#f1be48);font-weight:900;letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
-.tour-bar{height:4px;border-radius:4px;background:var(--d250-line);margin:6px 0 8px;overflow:hidden}
-.tour-bar i{display:block;height:100%;background:var(--d250-gold,#f1be48);transition:width .3s}
-.tour h3{margin:0 0 6px;font-size:17px}
-.tour p{margin:0 0 7px} .tour ul{margin:0 0 7px;padding-left:18px} .tour li{margin:2px 0}
-.tour-act{padding:7px 10px;border-radius:9px;border:1px dashed var(--d250-gold,#f1be48);background:rgba(241,190,72,.1)}
-.tour-act.ok{border-style:solid;border-color:var(--d250-go,#22c55e);background:rgba(34,197,94,.12)}
-.tour-act.ok b{color:#86efac}
-.tour-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
-.tour-row [data-t=next],.tour-row [data-t=close]{margin-left:auto}
-.tour-hl{outline:3px solid var(--d250-gold,#f1be48)!important;outline-offset:2px;animation:tourglow 1.4s ease-in-out infinite;position:relative;z-index:3}
-.cell.tour-hl{outline-offset:-3px}
-@keyframes tourglow{50%{box-shadow:0 0 0 4px rgba(241,190,72,.35),0 0 18px rgba(241,190,72,.6)}}
-@media (max-width:700px){.tour{left:8px;right:8px;bottom:8px;width:auto;max-height:46vh}}
-@media (prefers-reduced-motion:reduce){.tour-hl{animation:none}.tour-bar i{transition:none}}
-/* ---------- Guided turn sandbox in a match lobby (play/ opens practice/?tour=1&embed=1 over the seat) ---------- */
-html.embed .d250-bar,html.embed .d250-foot,html.embed .pf-who{display:none}
-html.embed{--d250-bar-h:0px}
-html.tourup,html.tourup body{overflow:hidden}
-.tourwrap{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;background:var(--d250-page,#16161a)}
-.tourwrap-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px;background:#0f1117;border-bottom:2px solid var(--d250-gold,#f1be48)}
-.tourwrap-bar b{color:var(--d250-gold,#f1be48);font-size:15px}
-.tourwrap-bar span{color:var(--d250-soft,#b2b3b8);font-size:13px}
-.tourwrap-bar .btn{margin-left:auto}
-.tourwrap iframe{flex:1;width:100%;border:0;background:var(--d250-page,#16161a)}
-@media (max-width:700px){.tourwrap-bar span{display:none}}
-html.touring body{padding-bottom:min(62vh,580px)} /* room to scroll any target above the coach card */
 
 /* ---------- the game screen (Captain Russell, 13 Dec 2026: desktop first, like other RTS games) ----------
    The map fills the screen with This turn beside it, and a command bar along the bottom: what is selected,
@@ -748,10 +716,6 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
 }
 /* the guided turn on the desktop game screen: the coach card sits over the enemy's side of the map */
 @media (min-width:1000px){
-  html.touring body{padding-bottom:0}
-  html.touring .tour{bottom:auto;top:calc(var(--d250-bar-h,42px) + 62px);left:calc(clamp(300px,22vw,440px) + 28px);width:360px;max-height:calc(100vh - var(--d250-bar-h,42px) - 330px)}
-  html.touring.tour-china .tour{left:auto;right:calc(var(--pw-tour,360px) + 24px)}
-  html.embed.touring .tour{top:62px;max-height:calc(100vh - 300px)}
 }
 #side #chatbox>h3{display:none}
 /* several units in one cell: pick one (Captain Russell, 13 Dec 2026) */
@@ -905,6 +869,13 @@ details.acard[open] .ago{transform:rotate(90deg)}
   text-shadow:0 1px 3px #000,0 0 6px #000;padding:1px 6px;border-radius:6px;background:rgba(8,18,36,.55)}
 /* what the island gives, under its name (Captain Russell, 20 Dec 2026) */
 .iname small{display:block;font-size:max(10px,calc(var(--c) * .25));font-weight:700;letter-spacing:0;color:#f1be48;text-align:center;line-height:1.15}
+/* on the game map an island's bonus is one icon; a click on the island explains it (Captain Russell, 20 Dec 2026) */
+.iname small.iperk{display:flex;justify-content:center;margin-top:2px}
+.iname .iperk .prz-i{box-sizing:content-box;width:max(16px,calc(var(--c) * .38));height:max(16px,calc(var(--c) * .38));padding:3px;margin:0;border-radius:50%;
+  background:rgba(12,14,22,.85);border:1.5px solid #f1be48;color:#f1be48;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.mapcard .mperks{display:grid;gap:4px;margin-top:10px;font-size:12.5px;color:var(--d250-soft)}
+.mapcard .mperk-row{display:flex;align-items:center;gap:6px} .mapcard .mperk-row b{color:var(--d250-ink)}
+.mapcard .mperk-row .prz-i{width:20px;height:20px;color:#f1be48;margin:0}
 .iname.usa{color:#bfdbfe;box-shadow:inset 0 -2px 0 var(--usa)} .iname.china{color:#fed7aa;box-shadow:inset 0 -2px 0 var(--china)}
 .iname.cap{animation:fxcap 1.4s ease 2}
 .fxname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;
@@ -985,7 +956,6 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .cell.selcell .hx{animation:hexring 1.4s ease-in-out infinite}
 @keyframes hexring{50%{opacity:.45}}
 .cell.hl{--ol:#fff;--olw:3px}
-.cell.tour-hl{--ol:var(--d250-pick);--olw:3.5px;outline:0!important}
 .cell.reach::before{z-index:2}
 .cell.fog::after,.cell.unfog::after,.cell.storm::before{z-index:0}
 @media (prefers-reduced-motion:reduce){.cell.selcell .hx{animation:none}}

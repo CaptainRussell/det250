@@ -19,10 +19,24 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 - **No sectors** (Captain Russell, 19 Dec 2026): the log names a place by its island, city, coast or the nearest island at sea (`placeOf`).
 - **Bases:** each side has a Main Base and two outposts (Outpost 1 and Outpost 2; renamed from the north and south forward fields, Captain Russell, 19 Dec 2026). The staff places all three on step 2 of planning (Bases): any cell of its own home land (`homeCell`), not a city, at least 2 cells apart (`baseSpotOk`, `basesOk`). At day 1 `setBases` moves them, with the aircraft and buildings standing there. A staff that never locks its bases keeps the scenario's spots (`defaultBases`).
 - **Enemy bases are hidden** (Captain Russell, 19 Dec 2026): a side's view lists an enemy base only once one of its sensors has seen that cell (`seenBases`, kept for the match).
-- **Islands:** there are three.
-  - **Banoka Island (north):** radar.
-  - **Port Selang (center):** port, worth +2 supply.
-  - **Tavu Atoll (south):** fuel depot. It starts working in week 3, once an airstrip is built there.
+- **Islands:** there are three: Banoka Island (north), Port Selang (center) and Tavu Atoll (south). Each game deals them their bonuses at random (next section); with no deal (the engine tests) they are Banoka radar, Port Selang port, Tavu fuel depot.
+
+## Island bonuses (Captain Russell, 20 Dec 2026)
+
+Every island held gives +1 supply a day and 1 VP a day (5 more at the end). On top of that each island has one bonus, dealt at random to the islands at the start of every game (`dealPerks` from the game's seed, kept in `st.perks`, island id to bonus; no two islands get the same one). The list is `ISLAND_PERKS` in `data.js`:
+
+| Bonus | What the holder gets |
+|---|---|
+| Deep-water port | 2 more supply a day (3 in all). |
+| Radar site | Sees everything within 3 cells of the island. |
+| Fuel depot | An airstrip there also rearms bombers, 1 salvo a day. |
+| Research station | 1 more research point a day. |
+| Regional capital | 2 VP a day instead of 1. |
+| Satellite ground station | The satellite photo covers one more ring of cells. |
+| Cable landing station | The cyber team may do Cyber Attack and Cyber Protection on the same day, as with a Cyber Operations Center. |
+| Supply stockpile | 6 supply, once, to the first side to hold the island (`looted`). |
+
+On the game map each island shows its bonus as one icon under its name; a click on the island explains it. The White Cell's Map card lists the deal and can deal again in the lobby. The depot fire inject burns the fuel depot island if there is one, else a random island (no income, no refuel, no research station point there for 2 days).
 - The above is the **Classic map**. Since 19 Dec 2026 the White Cell may deal a random map instead (next section).
 
 ## Random maps (Captain Russell, 19 Dec 2026)
@@ -32,10 +46,10 @@ Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`S
 - **Layout** (`ew`, `ns`, `nesw`, `nwse`): the two sides east and west, north and south, or in opposite corners; which side gets which edge is random (`flip`).
 - **Home land:** everything past a noisy line in from the side's edge, kept in one piece. Each side's coast is drawn on its own, never mirrored. North / south home lands are thinner (1 to 2 rows; Captain Russell, 19 Dec 2026), so the sea between the sides stays about as wide as on a landscape east / west map.
 - **Bases:** the Main Base near the middle of the side's front, set back from the water when it can be; Outpost 1 and 2 on the coast toward each end, at least 3 apart. Ids and names are the Classic ones, so staffs still move them in planning.
-- **Islands:** 2 to 4, one in each slice across the gap, at least 3 steps from either coast. The port island has 3 or 4 cells, the rest 2 or 3. Bonuses (radar, port, fuel, and none for a fourth island) are dealt at random. Names come from a large made-up pool ("Port X" for the port island, else Island, Atoll, Isle or Key).
+- **Islands:** 2 to 4, one in each slice across the gap, at least 3 steps from either coast. One island has 3 or 4 cells and a town, the rest 2 or 3. The bonuses are dealt by the game, not the map (Island bonuses above). Names come from a large made-up pool (Island, Atoll, Isle or Key; no "Port X", since any island may get any bonus).
 - **Ground:** 1 or 2 coastal cities on each side and a town on the port island, 2 or 3 high ground cells inland on each side, jungle on the bigger islands (always leaving a landable cell), a river on a bigger home land.
 - **Fairness check (loose on purpose):** a map is dealt again if any island is under 3 or over 12 steps from either Main Base, if the two sides' total steps to the islands differ by more than the island count plus 1, if every island is 2 or more steps closer to the same side, or if one home land is over 1.43 times the other. A small edge is allowed (Captain Russell: "you got to adapt to the map").
-- Planning, the packet, the mission text and the fuel depot rule read the islands from the map (`islandByBonus`); aircraft tokens face the enemy Main Base. The guided turn and practice mode stay on the Classic map.
+- Planning, the packet, the mission text and the fuel depot rule read the islands from the map (`islandByBonus`); aircraft tokens face the enemy Main Base. Practice mode stays on the Classic map.
 
 ## Ground (week 5)
 
