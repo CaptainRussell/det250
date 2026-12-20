@@ -211,9 +211,9 @@ function orders(game, side, opts) {
   /* the tech tree (16 Dec 2026): build the production buildings in an order that fits the style, a few a day,
      then upgrades, then units from whatever stands */
   var built = {}; E.buildings(st, side).forEach(function (b) { built[b.kind] = true; });
-  var bOrder = style === "aggressive" ? ["sqops", "amh", "wsa", "depot", "cyops", "isr", "ces"]
-    : style === "defensive" ? ["ces", "sqops", "depot", "cyops", "isr", "amh", "wsa"]
-    : ["sqops", "depot", "amh", "cyops", "isr", "wsa", "ces"];
+  var bOrder = style === "aggressive" ? ["sqops", "amh", "wsa", "cyops", "isr", "ces"]
+    : style === "defensive" ? ["ces", "sqops", "cyops", "isr", "amh", "wsa"]
+    : ["sqops", "amh", "cyops", "isr", "wsa", "ces"];
   if (PLN && PLN.build && PLN.build.length) bOrder = PLN.build.filter(Boolean).concat(bOrder.filter(function (k) { return PLN.build.indexOf(k) < 0; }));
   var nb = 0;
   bOrder.forEach(function (k) { if (nb < 2 && !built[k] && tryBuy("bld:" + k, main)) nb++; });

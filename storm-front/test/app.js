@@ -33,7 +33,7 @@ function side() { return S.view === "white" ? null : S.view; }
 var ui = SFUI.make({
   els: {map: $("map"), panel: $("panel"), sel: $("sel"), cmd: $("cmd"), log: $("logbox")},
   state: function () { return S.game; },
-  view: function () { return side() ? E.view(S.game, side()) : null; },
+  view: function () { return side() ? E.view(S.game, side(), S.orders[side()]) : null; },
   side: side,
   orders: function () { return side() ? S.orders[side()] : null; },
   /* the White Cell sees both staffs' planned moves at once, no fog (Captain Russell, 20 Dec 2026) */
@@ -93,7 +93,7 @@ var PL = SFPlan.screen({
     if (path === "pick.coa") E.setCoa(S.game, sd, SFPlan.activeCoa(S.plans[sd]), SFPlan.activeScheme(S.plans[sd]));
     save(); ui.redraw(); },
   redraw: function () { ui.redraw(); },
-  view: function (sd) { return E.view(S.game, sd); },
+  view: function (sd) { return E.view(S.game, sd, S.orders[sd]); },
   orders: function (sd) { return S.orders[sd]; },
   setOrder: function (sd, f, v) { return ui.setTeam(f, v); },
   aarEl: $("aar"),

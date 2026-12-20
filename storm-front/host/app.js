@@ -51,7 +51,7 @@ function stateFor(cid) {
     turn: H.game.turn, turns: H.game.turns, over: H.game.over, winner: H.game.winner};
   if (sd) {
     s.side = sd;
-    s.view = E.view(H.game, sd);
+    s.view = E.view(H.game, sd, H.drafts[sd]);
     s.draft = H.drafts[sd];
     s.ready = {}; SEAT_IDS.forEach(function (id) { if (H.ready[sd + ":" + id]) s.ready[id] = true; });
     s.committed = H.committed[sd];

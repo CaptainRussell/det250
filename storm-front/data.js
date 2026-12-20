@@ -91,7 +91,7 @@ var TILES = {
   coast:   {name:"Coast", text:"Home land. SAMs and decoys can go here."},
   hills:   {name:"High ground", text:"A ground unit here sees 1 cell farther, and a SAM here reaches 1 cell farther."},
   city:    {name:"City", text:"People live here. A strike or missile aimed at this cell costs the side that fires it 2 points, whatever it hits."},
-  beach:   {name:"Beach", text:"Open island ground. Airlift can land a garrison or an ACE strip here."},
+  beach:   {name:"Beach", text:"Open island ground. Airlift can land a garrison here."},
   jungle:  {name:"Jungle", text:"Airlift can't land here. A ground unit here is hidden: enemy sensors see it only from the next cell (a satellite photo still sees it, and an active SAM's radar still gives it away)."},
   base:    {name:"Air base", text:"Runway, ramp and the base's own radar (sees 2 cells)."}
 };
@@ -102,12 +102,12 @@ var APPROVE = 0;   /* the JFACC approves every use of supply (Captain Russell, 1
    building that must already stand (anywhere on your side) before this one can be bought. The A4/A7 buys every
    building; each seat then buys its own units and upgrades. */
 var BUILDINGS = {
-  sqops:    {name:"Squadron Operations", short:"SQOPS", cost:6, where:"base", prod:"A3", text:"Unlocks fighters and the A3's Long-range missiles and Surge sortie. Fighters bought arrive at this base."},
-  isr:      {name:"ISR Operations Center", short:"ISR", cost:5, where:"base", prod:"A2", text:"Unlocks ISR drones, the early warning jet and the A2's upgrades. They arrive at this base."},
-  amh:      {name:"Air Mobility Hangar", short:"AMH", cost:5, where:"base", prod:"DIRMOBFOR", text:"Unlocks tankers, more airlifters, ACE strips and the DIRMOBFOR's upgrades. Aircraft bought arrive at this base."},
-  cyops:    {name:"Cyber Operations Center", short:"CYOC", cost:5, where:"base", prod:"A6", text:"Your cyber team does both tasks each day (a Cyber Attack and a Cyber Protection) and unlocks the A6's upgrades."},
-  ces:      {name:"Civil Engineer Squadron", short:"CES", cost:4, where:"base", prod:"A4/A7", text:"Unlocks more SAM batteries, the support buildings and the A4/A7's upgrades. SAMs bought arrive at this base."},
-  wsa:      {name:"Weapons Storage Area", short:"WSA", cost:7, where:"base", prod:"A3", needs:"sqops", text:"Unlocks bombers and their salvos (with munitions storage, resupply, Targeting pods and Deep magazines), and China's DF-26 battery. They arrive at this base."},
+  sqops:    {name:"Squadron Operations", short:"SQOPS", cost:6, where:"base", prod:"A3", text:"Builds and bases your fighters. Fighters you buy arrive at this base."},
+  isr:      {name:"ISR Operations Center", short:"ISR", cost:5, where:"base", prod:"A2", text:"Runs your intelligence, surveillance and reconnaissance. Drones and early warning jets you buy arrive at this base."},
+  amh:      {name:"Air Mobility Hangar", short:"AMH", cost:5, where:"base", prod:"DIRMOBFOR", text:"Home of your tankers and airlifters. Those you buy arrive at this base."},
+  cyops:    {name:"Cyber Operations Center", short:"CYOC", cost:5, where:"base", prod:"A6", text:"Lets your cyber team do both tasks each day: a Cyber Attack and a Cyber Protection."},
+  ces:      {name:"Civil Engineer Squadron", short:"CES", cost:4, where:"base", prod:"A4/A7", text:"Builds and defends your bases. SAM batteries you buy arrive at this base."},
+  wsa:      {name:"Weapons Storage Area", short:"WSA", cost:7, where:"base", prod:"A3", needs:"sqops", text:"Stores bombs and cruise missiles. Bombers you buy arrive at this base (and China's DF-26 battery)."},
   depot:    {name:"Supply depot", short:"DEP", cost:6, where:"base", text:"+2 supply a day."},
   shelters: {name:"Hardened shelters", short:"SHL", cost:5, where:"place", needs:"ces", text:"Aircraft parked here take half damage from strikes and missiles (rounded down)."},
   maint:    {name:"Maintenance hangar", short:"MX", cost:5, where:"place", needs:"ces", text:"Repairs 1 hit point a day on each aircraft parked here."},
@@ -235,9 +235,9 @@ var SCENARIO = {
   /* Starting force for each side (Captain Russell, 16 Dec 2026, tech tree: a small force of scouts and defenders;
      everything else is built): unit type, base. */
   start: {
-    usa: [["f22","usa-main"],["f22","usa-main"],["c17","usa-main"],["rq4","usa-main"],["rq4","usa-main"],
+    usa: [["f22","usa-main"],["f22","usa-main"],["c17","usa-main"],["rq4","usa-north"],["rq4","usa-south"],
           ["patriot","usa-main"],["patriot","usa-north"],["patriot","usa-south"],["kh11",null],["cmt",null]],
-    china: [["j20","cn-main"],["j20","cn-main"],["y20","cn-main"],["wz7","cn-main"],["wz7","cn-main"],
+    china: [["j20","cn-main"],["j20","cn-main"],["y20","cn-main"],["wz7","cn-north"],["wz7","cn-south"],
           ["hq9","cn-main"],["hq9","cn-north"],["hq9","cn-south"],["yaogan",null],["csf",null]]
   },
   salvoStock: {},

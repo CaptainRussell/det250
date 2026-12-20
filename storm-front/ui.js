@@ -117,6 +117,28 @@ var CYSH = '<svg class="cysh" viewBox="0 0 12 14" aria-hidden="true"><path d="M6
 function oddsLine(o, label) {
   return "<li><b>" + o.pct + "%</b> " + esc(label) + " <small>" + o.parts.map(function (p) { return esc(p[0]) + " " + (p[1] > 0 ? "+" : "") + p[1]; }).join(", ") + "</small></li>";
 }
+/* What each unit does, in a sentence (Captain Russell, 20 Dec 2026: one clear description for every item). */
+var UNIT_TEXT = {
+  f22: "The best dogfighter in the sky and very hard to see. Wins air superiority and protects your other aircraft.",
+  j20: "A stealth fighter with long-range missiles that shoots from 2 cells away. Wins air superiority.",
+  f35: "A stealth fighter with the best sensors. Fights in the air or strikes ground targets.",
+  j35: "A stealth fighter that fights in the air or strikes ground targets, at a lower cost.",
+  b2: "A stealth bomber. Strikes bases, SAMs and garrisons, and fires 2 cruise missile salvos from far away.",
+  h6k: "A long-range bomber. Fires cruise missile salvos from far away, but the enemy sees it coming.",
+  kc46: "An air refueling tanker. Every aircraft that ends the day within 2 cells of it is refueled, so it can stay out past its fuel range.",
+  yy20: "An air refueling tanker. Every aircraft that ends the day within 2 cells of it is refueled, so it can stay out past its fuel range.",
+  c17: "A strategic airlifter. Carries garrisons to islands to seize and hold them.",
+  y20: "A strategic airlifter. Carries garrisons to islands to seize and hold them.",
+  e3: "A flying radar. Sees far, including stealth aircraft, and shares what it sees.",
+  kj500: "A flying radar. Sees far, and spots stealth aircraft from 2 cells.",
+  rq4: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
+  wz7: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
+  patriot: "A surface-to-air missile battery. Shoots enemy aircraft and missiles that come within reach of its base or island.",
+  hq9: "A surface-to-air missile battery. Shoots enemy aircraft that come within reach of its base or island.",
+  cca: "An unmanned drone wingman. Flies with a US fighter and takes a hit meant for it.",
+  df26: "A land-based ballistic missile battery. Hits a target cell far across the sea every few days."
+};
+function unitText(k) { var d = U[k]; return UNIT_TEXT[k] || (d ? d.role + "." : ""); }
 function stats(d) {
   var s = [];
   if (d.move != null && d.kind !== "space" && d.kind !== "cyber") s.push(["Move", d.move, "Cells it can travel in one day."]);
@@ -471,6 +493,7 @@ function make(cfg) {
       if (bv) {
         cls.push("base", b.side);
         inner += '<span class="btag ' + (bv.runway === "cratered" ? "crater" : "") + '">' + (b.kind === "main" ? "MAIN" : /north$/.test(b.id) ? "OP 1" : "OP 2") + "</span>";
+        if (b.kind === "main") inner += '<span class="bflag">' + img(flagArt(b.side), "", NAME[b.side] + " flag") + "</span>";
       }
       if (isl && isl.cells[0][0] === xx && isl.cells[0][1] === yy) {
         /* a new holder shows only once the playback has landed the troops and the fight is over (Captain Russell, 20 Dec 2026) */
@@ -511,7 +534,9 @@ function make(cfg) {
     /* the locked-in main effort sits beside the Victory Points, off the map (Captain Russell, 19 Dec 2026) */
     var meEl = document.getElementById("meTop");
     if (meEl) { var meH = mfo ? '<div class="mebadge" title="' + esc(mfo.text) + '">' + img(focusArt(mfo), "", "") + "<span><small>Main effort, day " + st().turn + "</small><b>" + esc(mfo.name) + "</b></span></div>" : ""; if (meEl.innerHTML !== meH) meEl.innerHTML = meH; }
-    els.map.innerHTML = terrainSvg() + html + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + inames + fxLabs + "</div>" + overlay() + plans() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
+    var wfl = !sd ? '<div class="wflags" aria-hidden="true">' + E.SIDES.map(function (q) { var p = flagClear(q, Object.keys(g.bases || {}).map(function (id) { return g.bases[id]; }).filter(function (b) { return b.side === q; }).map(function (b) { return [b.x, b.y]; }));
+      return '<span class="wflag ' + q + '" style="--ix:' + p[0].toFixed(3) + ";--iy:" + p[1].toFixed(3) + '">' + img(flagArt(q), "", "") + "<b>" + esc(NAME[q]) + "</b></span>"; }).join("") + "</div>" : "";
+    els.map.innerHTML = terrainSvg() + html + wfl + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + seaLabel() + inames + fxLabs + "</div>" + overlay() + plans() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
   }
   function cellLabel(x, y, b, isl, n) {
     return "Cell (" + x + ", " + y + "), " + E.placeOf(x, y) + (b ? ", " + b.name : "") + (isl ? ", " + isl.name : "") + (n ? ", " + n + " units" : "");
@@ -1365,7 +1390,6 @@ function make(cfg) {
     var h = '<section class="card ucard sel bdet"><div class="uhead">' + (art ? '<span class="uthumb">' + img(art, "", d.name) + "</span>" : "") +
       '<div class="uht"><b>' + esc(d.name || k) + "</b><small>" + esc(v.where || "") + "</small><small>" + (v.queued ? "On a buy list" : "✓ Standing") + "</small></div></div>";
     h += '<p class="bdtx">' + esc(d.text || "") + "</p>";
-    if (d.prod) h += '<p class="bdtx"><small>Production building for the ' + esc((SEAT_NAME[d.prod] || d.prod).split(" /")[0]) + ". What it unlocks arrives at this base. If it is destroyed, they lock again until another stands.</small></p>";
     if (un.length) h += '<p class="blk2">Unlocks</p><ul class="bprov">' + un.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>";
     return h + '<div class="bdrow"><button type="button" class="lnk" data-act="bview" data-val="' + k + '" data-id="' + esc(v.id) + '">Close</button></div></section>';
   }
@@ -1404,18 +1428,19 @@ function make(cfg) {
     }).sort(byState).map(function (q) { return q.html; }).join("") + "</div>";
   }
   function upgOf(seat) { return Object.keys(UPG).filter(function (k) { return UPG[k].seat === seat; })[0]; }
-  function resDetail(sd, k) {
+  function resDetail(sd, k, ao) {
     var u = UPG[k], s2 = resState(sd, k), art = itemArt("upg:" + k, sd), g = st();
-    var fits = [], seen = {};
+    var fits = [], seen = {}, h;
     g.units.forEach(function (x) { if (x.alive && x.side === sd && upgFits(k, U[x.type]) && !seen[x.type]) { seen[x.type] = 1; fits.push(U[x.type].short); } });
-    var h = '<section class="card ucard sel bdet"><div class="uhead">' + (art ? '<span class="uthumb">' + img(art, "", u.name) + "</span>" : "") +
+    if (ao) h = '<div class="tdacts">';
+    else h = '<section class="card ucard sel bdet"><div class="uhead">' + (art ? '<span class="uthumb">' + img(art, "", u.name) + "</span>" : "") +
       '<div class="uht"><b>' + esc(u.name) + "</b><small>" + u.cost + " research point" + (u.cost > 1 ? "s" : "") + " · " + esc(SEAT_NAME[u.seat] || u.seat) + "</small><small>" + esc(s2[1]) + "</small></div></div>";
-    h += '<p class="bdtx">' + esc(u.text) + "</p>";
-    if (u.needs) h += '<p class="bdtx"><small>Needs a ' + esc(B[u.needs].name) + ".</small></p>";
-    if (fits.length) h += '<p class="blk2">Your units it changes</p><ul class="bprov">' + fits.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>";
+    if (!ao) h += '<p class="bdtx">' + esc(u.text) + "</p>";
+    if (u.needs && !ao) h += '<p class="bdtx"><small>Needs a ' + esc(B[u.needs].name) + ".</small></p>";
+    if (fits.length && !ao) h += '<p class="blk2">Your units it changes</p><ul class="bprov">' + fits.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>";
     var buy = s2[0] === "open" && canBuyItem("upg:" + k);
     return h + '<div class="bdrow">' + (buy ? '<button type="button" class="btn sm go" data-act="resbuy" data-val="' + k + '"' + (locked() ? " disabled" : "") + ">Research it (add to today's list)</button>" : "") +
-      '<button type="button" class="lnk" data-act="rview" data-val="' + k + '">Close</button></div></section>';
+      (ao ? "</div></div>" : '<button type="button" class="lnk" data-act="rview" data-val="' + k + '">Close</button></div></section>');
   }
   /* Everything changing a unit today (Captain Russell, 19 Dec 2026: research and bonuses explained on the unit card). */
   function unitBonuses(u, sd) {
@@ -1432,27 +1457,28 @@ function make(cfg) {
     return out;
   }
   /* The selection box for a picked build tile: the picture, what it does, where it goes, and Add or Request. */
-  function buyDetail(sd) {
+  /* ao (actions only): just the buy controls, for Force Development's standard card */
+  function buyDetail(sd, ao) {
     var g = st(), p = ui.buy, cat = shownCatalog(sd), c = cat.filter(function (q) { return q.item === p.item; })[0];
     if (!c) { p.item = ""; return hintCard(sd); }
     var kind = p.item.split(":")[0], k = p.item.split(":")[1], places = [], info = E.buyInfo(g, sd, c);
     var art = itemArt(p.item, sd);
-    var h = '<section class="card ucard sel bdet"><div class="uhead">' + (art ? '<span class="uthumb">' + img(art, "", c.name) + "</span>" : '<span class="uthumb none">' + (kind === "unit" ? icon(k, sd) : "") + "</span>") +
+    var END = ao ? "</div>" : "</section>", CLOSE = ao ? "" : '<button type="button" class="lnk" data-act="bpick" data-val="' + esc(p.item) + '">Close</button>';
+    var h = ao ? '<div class="tdacts">' : ('<section class="card ucard sel bdet"><div class="uhead">' + (art ? '<span class="uthumb">' + img(art, "", c.name) + "</span>" : '<span class="uthumb none">' + (kind === "unit" ? icon(k, sd) : "") + "</span>") +
       '<div class="uht"><b>' + esc(c.name) + "</b><small>" + amt(c.cost, c.res) + (c.approve ? " · " + byName(E.approverOf(c.item)) + " approves" : "") + "</small><small>" +
-      esc((kind === "unit" ? "Unit" : kind === "upg" ? "Research" : kind === "bld" ? "Building" : "One-time item") + ", " + (SEAT_NAME[c.seat] || c.seat).split(" /")[0] + " area") + "</small></div></div>";
+      esc((kind === "unit" ? "Unit" : kind === "upg" ? "Research" : kind === "bld" ? "Building" : "One-time item") + ", " + (SEAT_NAME[c.seat] || c.seat).split(" /")[0] + " area") + "</small></div></div>");
     var tx = kind === "bld" ? B[k].text : kind === "upg" ? UPG[k].text : kind === "item" ? E.ITEMS[k].text : U[k] ? U[k].role + "." : "";
-    h += '<p class="bdtx">' + esc(tx) + "</p>";
+    if (!ao) h += '<p class="bdtx">' + esc(tx) + "</p>";
     /* the tech tree (16 Dec 2026): a locked item names the building it needs, and offers it */
     if (c.locked) {
       var nk = c.needs, nItem = "bld:" + nk, nOwn = canBuyAny(), nQueued = E.allBuys(O()).some(function (x) { return x.b.item === nItem; });
-      h += '<p class="needs">' + LOCK_SVG + "<span>Needs a <b>" + esc(B[nk].name) + "</b>" + (B[nk].needs ? " (which needs a " + esc(B[B[nk].needs].name) + ")" : "") + "." + (nQueued ? " One is on the buy list." : "") + "</span></p>";
-      if (kind === "unit") h += stats(U[k]);
+      if (!ao) h += '<p class="needs">' + LOCK_SVG + "<span>Needs a <b>" + esc(B[nk].name) + "</b>" + (B[nk].needs ? " (which needs a " + esc(B[B[nk].needs].name) + ")" : "") + "." + (nQueued ? " One is on the buy list." : "") + "</span></p>";
+      if (kind === "unit" && !ao) h += stats(U[k]);
       var nrow = nOwn ? '<button type="button" class="btn sm go" data-act="bpick" data-val="' + nItem + '">Show the ' + esc(B[nk].name) + "</button>"
         : askable() && !nQueued && !(cfg.requests ? cfg.requests() || [] : []).some(function (r) { return r.item === nItem; }) ? '<button type="button" class="btn sm go" data-act="askneed" data-val="' + nk + '"' + (locked() ? " disabled" : "") + ">Request a " + esc(B[nk].name) + "</button>" : "";
-      return h + '<div class="bdrow">' + nrow + '<button type="button" class="lnk" data-act="bpick" data-val="' + esc(p.item) + '">Close</button></div></section>';
+      return h + '<div class="bdrow">' + nrow + CLOSE + "</div>" + END;
     }
-    if (kind === "bld" && B[k].prod) h += '<p class="bdtx"><small>Production building for the ' + esc((SEAT_NAME[B[k].prod] || B[k].prod).split(" /")[0]) + ". One per base; what it unlocks arrives at its base. If it is destroyed, they lock again until another stands.</small></p>";
-    if (kind === "unit") h += stats(U[k]);
+    if (kind === "unit" && !ao) h += stats(U[k]);
     if (kind === "unit") places = E.arrivalsFor(g, sd, k).map(function (q) { return {place: q, name: g.bases[q].name}; });
     /* never a second building where one already stands, is on a buy list or has been requested (Captain Russell, 19 Dec 2026) */
     var reqs = cfg.requests ? cfg.requests() || [] : [];
@@ -1461,7 +1487,7 @@ function make(cfg) {
     var have = kind === "bld" ? builtOf(sd, k) : [];
     if (kind === "bld" && c.ask && (have.length || queuedOf(p.item) || reqs.some(function (r) { return r.item === p.item; }))) {
       h += '<p class="bhave">✓ ' + (have.length ? "Already built at " + esc(have.map(function (b) { return E.placeName(g, b.place); }).join(", ")) + "." : "Already on the buy list or requested.") + " No need to request another.</p>";
-      return h + '<div class="bdrow"><button type="button" class="lnk" data-act="bpick" data-val="' + esc(p.item) + '">Close</button></div></section>';
+      return h + '<div class="bdrow">' + CLOSE + "</div>" + END;
     }
     if (kind === "bld" && have.length) h += '<p class="bhave">✓ Already built at ' + esc(have.map(function (b) { return E.placeName(g, b.place); }).join(", ")) + ".</p>";
     var row = "";
@@ -1475,7 +1501,7 @@ function make(cfg) {
     }
     var ready = !locked() && (kind !== "bld" || places.length);
     row += '<button type="button" class="btn sm go" data-act="' + (c.ask ? "askbuy" : "addbuy") + '"' + (ready ? "" : " disabled") + ">" + (c.ask ? "Request it from the A4/A7" : "Add to the buy list") + "</button>";
-    return h + '<div class="bdrow">' + row + '<button type="button" class="lnk" data-act="bpick" data-val="' + esc(p.item) + '">Close</button></div></section>';
+    return h + '<div class="bdrow">' + row + CLOSE + "</div>" + END;
   }
   function buyEntry() {
     var p = ui.buy || {}, kind = (p.item || "").split(":")[0], b = {id: newId(), item: p.item};
@@ -1711,10 +1737,16 @@ function make(cfg) {
      Add to the buy list, Research it or Request button. Opened by the big Force Development button at the head of the bottom bar, its action card, or the F key (T too).
      The Build and Research tabs were removed: this is the one place to buy. */
   var tt = {open: false, side: null, pick: null, el: null, btn: null};
-  var TT_ROOTS = ["sqops", "isr", "amh", "cyops", "ces", "depot"];
+  var TT_ROOTS = ["sqops", "isr", "amh", "cyops", "ces"];
   /* the column heads: name, approver, picture (the old munitions resupply and surge sortie photos, 19 Dec 2026) */
   var TT_HEAD = [["Buildings", "A4/A7", "it-resupply"], ["Units", "JFACC", "it-surge"], ["Research", "A5", "u-sensor"]];
   function ttSide() { return cfg.side() || tt.side || "usa"; }
+  /* who holds a seat: the cadet's face when one is signed in, else the seat's own icon (Captain Russell, 20 Dec 2026) */
+  function seatWho(sd, id, px) {
+    var f = cfg.seatFace ? cfg.seatFace(sd, id, px) : "";
+    return '<span class="swho" style="--sz:' + px + 'px">' + (f || img(seatArt(id), "", "")) + "</span>";
+  }
+  function seatLong(id) { return SEAT_NAME[id] || id; }
   function ttOrders() { try { return O() || null; } catch (e) { return null; } }
   function ttQueued(item) { var o = ttOrders(); return o ? E.allBuys(o).filter(function (q) { return q.b.item === item && (o.approve || {})[q.b.id] !== false; }).length : 0; }
   function ttLeft(sd) {
@@ -1750,32 +1782,35 @@ function make(cfg) {
   }
   /* what this screen can do with the picked tile: buy it, research it, or ask the A4/A7 for it */
   function ttBuyable(sd, item) { return !!cfg.side() && !!ttOrders() && shownCatalog(sd).some(function (q) { return q.item === item; }); }
-  function ttInfo(sd, cat, c, buying) {
-    var kind = c.item.split(":")[0], k = c.item.slice(c.item.indexOf(":") + 1), h = "";
-    if (buying) { /* the buy box already says what is missing */ }
-    else if (c.needs) { var ok = builtOf(sd, c.needs).length; h += '<p class="blk2">Needs</p><p class="ttneed ' + (ok ? "ok" : "no") + '">' + (ok ? "✓ " : "") + esc(B[c.needs].name) + (ok ? " (standing)" : " (not built yet)") + "</p>"; }
-    else if (kind === "bld") h += '<p class="blk2">Needs</p><p class="ttneed ok">Nothing: buy it from day 1</p>';
-    if (kind === "bld") { var un = cat.filter(function (q) { return q.needs === k; });
-      if (un.length) h += '<p class="blk2">Unlocks</p><ul class="bprov">' + un.map(function (q) { return "<li>" + esc(q.name) + "</li>"; }).join("") + "</ul>"; }
-    return h;
-  }
+  /* One standard card for every building, unit and research (Captain Russell, 20 Dec 2026): a big picture that fills the
+     pane, the name, the cost in supply or research, who buys and who approves, then what it does in plain words, its
+     numbers, what it needs and unlocks, and the buy controls last. */
   function ttDetail(sd, cat) {
     var c = cat.filter(function (q) { return q.item === tt.pick; })[0];
-    if (!c) return '<div class="ttdet"><p class="tthint">Each row starts with a building, then the units and research it unlocks. Tap any tile to see what it does and what it needs, and to buy it.</p>' +
+    if (!c) return '<div class="ttdet"><p class="tthint">Each row is one directorate: its building, then the units and research it unlocks. Tap any tile to see what it does, what it costs and who approves it.</p>' +
       '<div class="clegend ttleg">' + LEG.sup + LEG.rp + LEG.lock + LEG.list + LEG.have + "</div></div>";
-    var kind = c.item.split(":")[0], k = c.item.slice(c.item.indexOf(":") + 1);
-    /* buyable here: the same box the Build and Research tabs show, plus what it needs and unlocks */
-    if (ttBuyable(sd, c.item)) {
-      var box = kind === "upg" ? resDetail(sd, k) : buyDetail(sd);
-      return '<div class="ttdet buy">' + box + ttInfo(sd, cat, c, true) + "</div>";
-    }
-    var s2 = ttState(sd, c, ttLeft(sd)), seat = E.itemSeat(c.item);
-    var tx = kind === "bld" ? B[k].text : kind === "upg" ? UPG[k].text : kind === "item" ? E.ITEMS[k].text : U[k] ? U[k].role + "." : "";
-    var h = '<div class="ttdet"><div class="ttpic">' + (img(itemArt(c.item, sd), "", c.name) || (kind === "unit" ? '<span class="noart">' + icon(k, sd) + "</span>" : "")) + "</div>" +
-      "<b>" + esc(c.name) + "</b><small>" + (kind === "bld" ? "Building" : kind === "upg" ? "Research" : kind === "unit" ? "Unit" : "One-time item") + " · " + amt(c.cost, c.res) +
-      " · bought by the " + esc((SEAT_NAME[seat] || seat || "").split(" /")[0]) + "</small>" +
-      '<p class="ttst ' + s2[0] + '">' + esc(s2[0] === "lockd" ? "Locked" : s2[0] === "open" || s2[0] === "poor" ? (s2[1] ? s2[1] + ". " : "") + "Not yours to buy" : s2[1]) + "</p><p>" + esc(tx) + "</p>" + ttInfo(sd, cat, c);
-    if (kind === "unit" && U[k]) h += stats(U[k]);
+    var kind = c.item.split(":")[0], k = c.item.slice(c.item.indexOf(":") + 1), s2 = ttState(sd, c, ttLeft(sd));
+    var seat = E.itemSeat(c.item), appr = E.approverOf ? E.approverOf(c.item) : "JFACC";
+    var pic = img(itemArt(c.item, sd), "", c.name) || (kind === "unit" ? '<span class="noart">' + icon(k, sd) + "</span>" : "");
+    var KIND = {bld: "Building", unit: "Unit", upg: "Research", item: "One-time item"}[kind] || "";
+    var STATE = {done: "✓ Researched", doing: "In work", queued: "On today's list", built: s2[1], lockd: "Locked", poor: "Not enough " + (c.res ? "research" : "supply") + " left today", open: "Available"}[s2[0]] || s2[1];
+    var tx = kind === "bld" ? B[k].text : kind === "upg" ? UPG[k].text : kind === "item" ? E.ITEMS[k].text : unitText(k);
+    var who = function (id) { return '<span class="tdwho">' + seatWho(sd, id, 22) + esc((SEAT_NAME[id] || id).split(" /")[0]) + "</span>"; };
+    var h = '<div class="ttdet std"><div class="tdpic">' + pic + '<span class="tdkind">' + KIND + "</span></div>" +
+      '<div class="tdname"><b>' + esc(c.name) + '</b><span class="tdst ' + s2[0] + '">' + esc(STATE) + "</span></div>" +
+      '<div class="tdfacts"><span><small>Cost</small><em class="tdcost">' + amt(c.cost, c.res) + "<i>" + (c.res ? "research" : "supply") + "</i></em></span>" +
+      "<span><small>Bought by</small>" + who(seat) + "</span><span><small>Approved by</small>" + who(appr) + "</span></div>" +
+      '<p class="blk2">What it does</p><p class="tdtx">' + esc(tx) + "</p>";
+    if (kind === "unit" && U[k]) h += '<p class="blk2">Numbers</p>' + stats(U[k]);
+    if (kind === "upg") { var fits = [], seen = {};
+      st().units.forEach(function (x) { if (x.alive && x.side === sd && upgFits(k, U[x.type]) && !seen[x.type]) { seen[x.type] = 1; fits.push(U[x.type].short); } });
+      if (fits.length) h += '<p class="blk2">Your units it changes</p><p class="tdtx">' + esc(fits.join(", ")) + "</p>"; }
+    if (c.needs) { var ok = builtOf(sd, c.needs).length; h += '<p class="blk2">Needs</p><p class="ttneed ' + (ok ? "ok" : "no") + '">' + (ok ? "✓ " : LOCK_SVG) + esc(B[c.needs].name) + (ok ? " (standing)" : " (not built yet)") + "</p>"; }
+    else if (kind === "bld") h += '<p class="blk2">Needs</p><p class="ttneed ok">Nothing: buy it from day 1</p>';
+    if (kind === "bld") { var un = cat.filter(function (q) { return q.needs === k; });
+      if (un.length) h += '<p class="blk2">Unlocks</p><p class="tdtx">' + esc(un.map(function (q) { return q.name; }).join(", ")) + "</p>"; }
+    if (ttBuyable(sd, c.item)) h += kind === "upg" ? resDetail(sd, k, true) : buyDetail(sd, true);
+    else if (cfg.side() && (s2[0] === "open" || s2[0] === "poor")) h += '<p class="tdnote">Another seat buys this. Ask them for it.</p>';
     return h + "</div>";
   }
   function ttDraw() {
@@ -1791,11 +1826,12 @@ function make(cfg) {
       var isK = function (p) { return function (c) { return c.item.indexOf(p) === 0; }; };
       var bl = mine.filter(isK("bld:")).sort(function (a, b) { return (a.item === "bld:" + r ? -1 : 0) - (b.item === "bld:" + r ? -1 : 0); });
       var seat = r && B[r] ? E.itemSeat("bld:" + r) : "";
-      var bh = r ? '<p class="ttgl">' + esc((SEAT_NAME[seat] || seat || "").split(" /")[0]) + "</p>" + '<div class="ttrow">' + bl.map(function (c) { return ttTile(sd, c, left, rel); }).join("") + "</div>"
-        : '<p class="ttgl">No building needed</p>';
+      var bh = r ? '<div class="ttrow">' + bl.map(function (c) { return ttTile(sd, c, left, rel); }).join("") + "</div>" : "";
       var uh = cell(isK("unit:")) + cell(isK("item:"), "One-time items"), rh = cell(isK("upg:"));
-      if (!r && !uh && !rh) return "";
-      return '<div class="ttr"><div class="ttc">' + bh + '</div><div class="ttc">' + (uh || '<p class="ttnone">None</p>') + '</div><div class="ttc">' + (rh || '<p class="ttnone">None</p>') + "</div></div>";
+      if (!r && !uh && !rh && !bh) return "";
+      /* each directorate gets a clear band with its name and the face of whoever holds it (Captain Russell, 20 Dec 2026) */
+      var band = '<div class="ttband">' + (r ? seatWho(sd, seat, 30) + "<b>" + esc(seatLong(seat)) + "</b>" : "<b>No building needed</b>") + "</div>";
+      return '<div class="ttr">' + band + '<div class="ttc">' + (bh || '<p class="ttnone">None</p>') + '</div><div class="ttc">' + (uh || '<p class="ttnone">None</p>') + '</div><div class="ttc">' + (rh || '<p class="ttnone">None</p>') + "</div></div>";
     }).join("");
     var nb = cat.filter(function (c) { return c.item.indexOf("bld:") === 0 && builtOf(sd, c.item.slice(4)).length; }).length;
     var nbt = cat.filter(function (c) { return c.item.indexOf("bld:") === 0; }).length;
@@ -1805,7 +1841,7 @@ function make(cfg) {
       '<button type="button" class="ttx" data-act="ttclose" aria-label="Close Force Development (F or Esc)" title="Close (F or Esc)">×</button></div>' +
       '<div class="ttmain"><div class="ttbody"><div class="ttr tthd">' + TT_HEAD.map(function (q) {
         /* each column names who approves it (Captain Russell, 19 Dec 2026) */
-        return '<div class="ttc">' + img(q[2], "tthimg", "") + "<span><b>" + q[0] + "</b><small>" + esc((SEAT_NAME[q[1]] || q[1]).split(" /")[0]) + " approves</small></span></div>"; }).join("") + "</div>" + rows + "</div>" +
+        return '<div class="ttc">' + seatWho(sd, q[1], 40) + "<span><b>" + q[0] + "</b><small>" + esc((SEAT_NAME[q[1]] || q[1]).split(" /")[0]) + " approves</small></span></div>"; }).join("") + "</div>" + rows + "</div>" +
       ttDetail(sd, cat) + "</div>";
     tt.el.innerHTML = h;
     body = tt.el.querySelector(".ttbody"); if (body) body.scrollTop = keep;
@@ -1882,11 +1918,58 @@ var PRIZE_I = {
   cable: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8c3-3 5 3 8 0s5 3 8 0 3-1 4-1M7 12v4a5 5 0 0 0 10 0v-4M12 16v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="7" cy="12" r="1.6" fill="currentColor"/><circle cx="17" cy="12" r="1.6" fill="currentColor"/></svg>',
   stockpile: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l8-4 8 4v9l-8 4-8-4zM4 9l8 4 8-4M12 13v9M8 7l8 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   none: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M9.5 10h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'};
-function prizeIcon(isl) { return '<i class="prz-i">' + (PRIZE_I[isl && isl.bonus] || PRIZE_I.none) + "</i>"; }
+/* Where a side's flag goes: its home land's outer edge, on the line from the map's middle through the home land, so it
+   stays clear of the islands and the fight (Captain Russell, 20 Dec 2026: the flags were a bit in the way). Map units. */
+var FLAG_AT = {};
+function flagSpot(side) {
+  var E = SFEngine, SC = E.SCENARIO, k = (E.mapKey ? E.mapKey() : "classic") + ":" + side;
+  if (FLAG_AT[k]) return FLAG_AT[k];
+  var sx = 0, sy = 0, n = 0, x, y;
+  for (y = 0; y < SC.h; y++) for (x = 0; x < SC.w; x++) if (E.homeCell(side, x, y)) { var p = E.hexMid(x, y); sx += p[0]; sy += p[1]; n++; }
+  var W = E.mapW(), H = E.mapH(), mx = W / 2, my = H / 2, dx = n ? sx / n - mx : (side === "usa" ? -1 : 1), dy = n ? sy / n - my : 0;
+  var ix = 1.05, iy = .95, t = Math.min(dx ? (W / 2 - ix) / Math.abs(dx) : 1e9, dy ? (H / 2 - iy) / Math.abs(dy) : 1e9);
+  return (FLAG_AT[k] = [mx + dx * t, my + dy * t, dx, dy]);
+}
+/* the same spot slid along the map edge away from the side's own bases, so the flag never covers a base */
+function flagClear(side, bases) {
+  var f = flagSpot(side), E = SFEngine, W = E.mapW(), H = E.mapH(), L = Math.sqrt(f[2] * f[2] + f[3] * f[3]) || 1, px = -f[3] / L, py = f[2] / L;
+  var pts = (bases || []).map(function (b) { return E.hexMid(b[0], b[1]); }), best = f, bs = -1;
+  for (var k = 0; k <= 8; k++) [1, -1].forEach(function (sg) {
+    var q = [f[0] + px * sg * k * .5, f[1] + py * sg * k * .5];
+    if (q[0] < 1 || q[0] > W - 1 || q[1] < .9 || q[1] > H - .9) return;
+    var d = pts.length ? Math.min.apply(null, pts.map(function (p) { return Math.max(Math.abs(p[0] - q[0]) / 1.4, Math.abs(p[1] - q[1]) / 1.2); })) : 9;
+    var sc = Math.min(d, 1.6) * 10 - k * .1; if (sc > bs) { bs = sc; best = q; }
+  });
+  return best;
+}
+function flagArt(side) { return "flag-" + side + (side === "usa" ? ".svg" : ".webp"); }
+/* The sea's name, which the mission names, sits on the open water farthest from any land (Captain Russell, 20 Dec 2026). */
+var SEA_AT = {};
+function seaSpot() {
+  var E = SFEngine, SC = E.SCENARIO || root.SF_DATA.SCENARIO, k = E.mapKey ? E.mapKey() : "classic";
+  if (SEA_AT[k]) return SEA_AT[k];
+  var land = [], sea = [], x, y;
+  for (y = 0; y < SC.h; y++) for (x = 0; x < SC.w; x++) (E.tileAt(x, y) === "sea" ? sea : land).push([x, y]);
+  var cx = (SC.w - 1) / 2, cy = (SC.h - 1) / 2, best = null, bs = -1e9, T = SC.terrain || {}, rose = T.hex ? T.rose : E.hexMid(11, 1);
+  /* a run of three sea cells in a row, so the name has room */
+  sea.forEach(function (c) {
+    if (c[0] < 1 || c[0] > SC.w - 2) return;
+    if (E.tileAt(c[0] - 1, c[1]) !== "sea" || E.tileAt(c[0] + 1, c[1]) !== "sea") return;
+    var mm = E.hexMid(c[0], c[1]); if (rose && Math.abs(mm[0] - rose[0]) < 3.4 && Math.abs(mm[1] - rose[1]) < 1.8) return;   /* clear of the compass rose */
+    var d = 99; land.forEach(function (l) { var q = E.dist(c[0], c[1], l[0], l[1]); if (q < d) d = q; });
+    var sc = Math.min(d, 3) * 10 - Math.abs(c[0] - cx) * 1.5 - Math.abs(c[1] - cy) * .15;
+    if (sc > bs) { bs = sc; best = c; }
+  });
+  if (!best) best = [Math.round(cx), 0];
+  var m = E.hexMid(best[0], best[1]);
+  return (SEA_AT[k] = {x: m[0], y: m[1], name: SC.seaName || "Halvara Sea"});
+}
+function seaLabel() { var p = seaSpot(); return '<span class="seaname" style="--ix:' + p.x.toFixed(3) + ";--iy:" + p.y.toFixed(3) + '">' + esc(p.name) + "</span>"; }
+function prizeIcon(isl) { return '<i class="prz-i b-' + esc((isl && isl.bonus) || "none") + '">' + (PRIZE_I[isl && isl.bonus] || PRIZE_I.none) + "</i>"; }
 function prizeHtml(isl) {
   if (!isl) return "";
   return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>Hold ' + esc(isl.name) + " to get</small><b>" + esc(SFEngine.islandPerk(isl)) + "</b>" +
     (isl.note ? "<em>" + esc(isl.note) + "</em>" : "") + "</span></div>";
 }
-root.SFUI = {make: make, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon};
+root.SFUI = {make: make, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt};
 })(window);

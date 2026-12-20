@@ -127,6 +127,7 @@ var ui = SFUI.make({
   state: function () { return G; },
   view: function () { return S.view; },
   side: function () { return S.side; },
+  seatFace: function (sd, id, px) { return seatFace(sd + ":" + id, px); },
   orders: function () { return D; },
   can: function (u) { return seatIds().some(function (s) { return E.seatOrders(s, u); }); },
   get team() { var t = []; if (S) seatIds().forEach(function (s) { t = t.concat(E.seatTeam(s)); }); return t; },
