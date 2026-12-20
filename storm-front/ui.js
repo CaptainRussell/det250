@@ -8,6 +8,7 @@
    cfg.view()     that side's view (fog), or null for the White Cell's whole truth
    cfg.side()     "usa" | "china" | null
    cfg.orders()   the side's orders being edited (the same shape as SFEngine.validate takes)
+   cfg.allOrders() optional, White Cell only: {usa, china} drafts, so the map shows both sides' planned moves
    cfg.can(u)     may this screen order unit u
    cfg.team       team order fields this screen may set: mainEffort, approve, cyber, sat, decoys, posture, repair, and the
                   buy lists (buy for the A4/A7, buyA2, buyA3, buyMob, buyA6: SFEngine.BUY_FIELD)
@@ -312,7 +313,19 @@ function make(cfg) {
     if (!e) return null; var c = {}; Object.keys(e).forEach(function (k) { c[k] = e[k]; }); c.alive = true; return c;
   }
   function O() { return cfg.orders(); }
-  function endOf(u) { var o = O() && O().units[u.id]; return o && o.to ? o.to : [u.x, u.y]; }
+  function endOf(u, ord) { ord = ord || O(); var o = ord && ord.units[u.id]; return o && o.to ? o.to : [u.x, u.y]; }
+  /* Whose planned moves the map draws: a side's own orders, or for the White Cell both sides' at once, with no fog
+     (Captain Russell, 20 Dec 2026; cfg.allOrders gives {usa, china}). In the White Cell view each line, arrow and
+     ghost takes its side's color, so the two plans read apart. */
+  function orderSets() {
+    var sd = cfg.side();
+    if (sd) return O() ? [{s: sd, o: O(), white: false}] : [];
+    var all = cfg.allOrders && cfg.allOrders(); if (!all) return [];
+    var g = st();
+    return ["usa", "china"].filter(function (k) { return all[k] && !(g.basesSet && g.basesSet[k] === false); })
+      .map(function (k) { return {s: k, o: all[k], white: true}; });
+  }
+  var SIDE_TONE = {usa: "var(--usa)", china: "var(--china)"};
   function ord(id) { var o = O().units; return o[id] || (o[id] = {}); }
   function locked() { return cfg.locked ? cfg.locked() : false; }
   function canTeam(f) { return !locked() && (cfg.team || []).indexOf(f) >= 0; }
@@ -504,33 +517,39 @@ function make(cfg) {
     return "Cell (" + x + ", " + y + "), " + E.placeOf(x, y) + (b ? ", " + b.name : "") + (isl ? ", " + isl.name : "") + (n ? ", " + n + " units" : "");
   }
   function overlay() {
-    var sd = cfg.side(); if (!sd || !O()) return "";
+    var sets = orderSets(); if (!sets.length) return "";
     var lines = "", c = CELL, mid = function (p) { var m = E.hexMid(p[0], p[1]); return [m[0] * c, m[1] * c]; };
     /* Lines and reticles that weren't there last draw get class "new" and draw in (week 7). */
     var prev = ui.ovPrev || {}, now = {};
     function nw(key) { now[key] = 1; return prev[key] ? "" : " new"; }
-    Object.keys(O().units).forEach(function (id) {
-      var u = unit(id), o = O().units[id]; if (!u || !u.alive || u.x == null) return;
-      var a = mid([u.x, u.y]), e = endOf(u), b = mid(e), so = E.seatOfType(u.type), tone = ' style="--st:' + seatTone(so) + '"';
-      if (o.to && (e[0] !== u.x || e[1] !== u.y)) lines += '<line pathLength="1" class="mv' + nw(id + ":mv:" + e) + '"' + tone + ' x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" marker-end="url(#arr-' + (SEAT_KEY[so] || "jf") + ')"/>';
+    sets.forEach(function (set) { var ORD = set.o;
+    Object.keys(ORD.units).forEach(function (id) {
+      var u = unit(id), o = ORD.units[id]; if (!u || !u.alive || u.x == null) return;
+      var a = mid([u.x, u.y]), e = endOf(u, ORD), b = mid(e), so = E.seatOfType(u.type), tone = ' style="--st:' + (set.white ? SIDE_TONE[set.s] : seatTone(so)) + '"';
+      if (o.to && (e[0] !== u.x || e[1] !== u.y)) lines += '<line pathLength="1" class="mv' + nw(id + ":mv:" + e) + '"' + tone + ' x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" marker-end="url(#arr-' + (set.white ? set.s : SEAT_KEY[so] || "jf") + ')"/>';
       /* a garrison drop: an Island Takeover marker on the landing cell, so the whole staff sees it (Captain Russell, 19 Dec 2026) */
       if (o.drop) { var ik = nw(id + ":it:" + e); lines += '<g class="itk' + ik + '" transform="translate(' + b[0] + " " + b[1] + ')"><circle r="' + (c * .46) + '"/><path d="M-4 9V-10M-4 -10L9 -5L-4 0" /></g>'; }
       if (o.strike) { var t = mid([o.strike.x, o.strike.y]); var ks = nw(id + ":st:" + o.strike.x + "," + o.strike.y + ":" + e); lines += '<line class="st' + ks + '"' + tone + ' x1="' + b[0] + '" y1="' + b[1] + '" x2="' + t[0] + '" y2="' + t[1] + '"/><circle class="st' + ks + '"' + tone + ' cx="' + t[0] + '" cy="' + t[1] + '" r="13"/>'; }
       if (o.fire) { var f = mid([o.fire.x, o.fire.y]); var kf = nw(id + ":fi:" + o.fire.x + "," + o.fire.y); lines += '<line class="sv' + kf + '"' + tone + ' x1="' + a[0] + '" y1="' + a[1] + '" x2="' + f[0] + '" y2="' + f[1] + '"/><circle class="sv' + kf + '"' + tone + ' cx="' + f[0] + '" cy="' + f[1] + '" r="15"/>'; }
       if (o.salvo) { var s = mid([o.salvo.x, o.salvo.y]); var kv = nw(id + ":sv:" + o.salvo.x + "," + o.salvo.y + ":" + e); lines += '<line class="sv' + kv + '"' + tone + ' x1="' + b[0] + '" y1="' + b[1] + '" x2="' + s[0] + '" y2="' + s[1] + '"/><circle class="sv' + kv + '"' + tone + ' cx="' + s[0] + '" cy="' + s[1] + '" r="15"/>'; }
     });
+    });
     ui.ovPrev = now;
-    return '<svg class="ov" viewBox="0 0 ' + E.mapW() * c + " " + E.mapH() * c + '" aria-hidden="true"><defs>' + Object.keys(SEAT_KEY).map(function (q) { return '<marker id="arr-' + SEAT_KEY[q] + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="' + seatTone(q) + '"/></marker>'; }).join("") + "</defs>" + lines + "</svg>";
+    var mk = function (id, fill) { return '<marker id="arr-' + id + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="' + fill + '"/></marker>'; };
+    return '<svg class="ov" viewBox="0 0 ' + E.mapW() * c + " " + E.mapH() * c + '" aria-hidden="true"><defs>' + Object.keys(SEAT_KEY).map(function (q) { return mk(SEAT_KEY[q], seatTone(q)); }).join("") + mk("usa", "#3b82f6") + mk("china", "#f97316") + "</defs>" + lines + "</svg>";
   }
   /* Where each move ends (Captain Russell, 13 Dec 2026: with several units stacked on a base it was hard to see
      which one goes where): a dashed ghost of the unit sits on its end cell, one per unit, stacked under each other. */
   function plans() {
-    var sd = cfg.side(); if (!sd || !O()) return "";
-    var by = {}, out = "";
-    Object.keys(O().units).forEach(function (id) {
-      var u = unit(id), o = O().units[id]; if (!u || !u.alive || u.x == null || !o.to) return;
-      var e = endOf(u); if (e[0] === u.x && e[1] === u.y) return;
-      (by[e[0] + "," + e[1]] = by[e[0] + "," + e[1]] || []).push(u);
+    var sets = orderSets(); if (!sets.length) return "";
+    var sd = cfg.side(), by = {}, out = "", ordOf = {}, white = !sd;
+    sets.forEach(function (set) {
+      Object.keys(set.o.units).forEach(function (id) {
+        var u = unit(id), o = set.o.units[id]; if (!u || !u.alive || u.x == null || !o.to) return;
+        var e = endOf(u, set.o); if (e[0] === u.x && e[1] === u.y) return;
+        ordOf[id] = set.o;
+        (by[e[0] + "," + e[1]] = by[e[0] + "," + e[1]] || []).push(u);
+      });
     });
     Object.keys(by).forEach(function (k) {
       var p = k.split(","), list = by[k];
@@ -539,8 +558,8 @@ function make(cfg) {
         /* kept inside the map: near the right edge the ghost lines up with its cell's right side, and near the
            bottom the stack grows upward (Captain Russell, 13 Dec 2026: no scrolling at the edge) */
         var right = +p[0] >= SC.w - 1, up = +p[1] + list.length > SC.h - 1;
-        var dr = O().units[u.id] && O().units[u.id].drop;
-        out += '<span class="plan ' + s + (on ? " on" : "") + (dr ? " drop" : "") + (right ? " right" : "") + (up ? " up" : "") + '" data-u="' + esc(u.id) + '" style="--px:' + E.hexLeft(+p[0], +p[1]) + ";--py:" +  (E.hexTop(+p[0], +p[1]) + E.HEX_H * .75 - 1) + ";--pi:" + i + ";--st:" + seatTone(E.seatOfType(u.type)) + ";--rx:" + (E.mapW() - 1 - E.hexLeft(+p[0], +p[1])) + '" title="' + esc(u.label + " is moving here") + '">' +
+        var dr = ordOf[u.id].units[u.id] && ordOf[u.id].units[u.id].drop;
+        out += '<span class="plan ' + s + (on ? " on" : "") + (dr ? " drop" : "") + (right ? " right" : "") + (up ? " up" : "") + '" data-u="' + esc(u.id) + '" style="--px:' + E.hexLeft(+p[0], +p[1]) + ";--py:" +  (E.hexTop(+p[0], +p[1]) + E.HEX_H * .75 - 1) + ";--pi:" + i + ";--st:" + (white ? SIDE_TONE[u.side] : seatTone(E.seatOfType(u.type))) + ";--rx:" + (E.mapW() - 1 - E.hexLeft(+p[0], +p[1])) + '" title="' + esc(u.label + " is moving here") + '">' +
           icon(u.type, s) + (dr ? "Island Takeover" : esc((d.tag || d.short) + " " + String(u.label).split(" ").pop())) + "</span>";
       });
     });
