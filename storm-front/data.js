@@ -160,7 +160,7 @@ var INJECTS = [
   {k:"shipping",  name:"Shipping lane", text:"A lane opens for 3 days: each island it passes gives its holder +1 supply a day; a strike in the lane costs 5 VP."},
   {k:"cache",     name:"Supply cache", text:"The first side with a garrison alone on a random island gets 5 supply."},
   {k:"debris",    name:"Space debris", text:"Both satellites are out for one day."},
-  {k:"depotfire", name:"Fuel depot fire", text:"The fuel depot island gives no income and no refuel for 2 days."},
+  {k:"depotfire", name:"Depot fire", text:"A fire on one island (the fuel depot, if there is one): no income and no refuel there for 2 days."},
   {k:"monsoon",   name:"Monsoon", text:"No airlift landings on one island for 2 days."},
   {k:"wave",      name:"Rogue wave", text:"Garrisons on one island's beaches lose 1 hit point."}
 ];
@@ -270,7 +270,20 @@ var ART = {
   salvo: {usa: "jassm", china: "cj20"}
 };
 
-var SF = {TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
+/* Island bonuses (Captain Russell, 20 Dec 2026: a wide variety, dealt at random to the islands each game).
+   Every island also gives +1 supply a day; label is the short line for the ground card, note the full rule.
+   The engine deals them in newGame (st.perks) and writes bonus, note and income onto SCENARIO.islands. */
+var ISLAND_PERKS = {
+  port:      {name:"Deep-water port", label:"Port: +3 supply a day", income:2, note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
+  radar:     {name:"Radar site", label:"Radar: sees 3 cells", note:"Radar site: the holder sees everything within 3 cells of it."},
+  fuel:      {name:"Fuel depot", label:"Fuel depot: rearms bombers", note:"Fuel depot: an airstrip here also rearms bombers, 1 salvo a day."},
+  lab:       {name:"Research station", label:"Research station: +1 research a day", note:"Research station: 1 extra research point a day for the holder."},
+  capital:   {name:"Regional capital", label:"Capital: 2 VP a day", note:"Regional capital: worth 2 VP a day to the holder instead of 1."},
+  ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", note:"Satellite ground station: the holder's satellite photo covers one more ring of cells."},
+  cable:     {name:"Cable landing station", label:"Cable station: both cyber tasks", note:"Undersea cable landing station: the holder's cyber team may do Cyber Attack and Cyber Protection on the same day."},
+  stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply once", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}
+};
+var SF = {ISLAND_PERKS: ISLAND_PERKS, TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
 root.SF_DATA = SF;
 if (typeof module !== "undefined" && module.exports) module.exports = SF;
 })(typeof window !== "undefined" ? window : globalThis);

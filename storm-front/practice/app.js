@@ -148,7 +148,7 @@ $("showMoves").addEventListener("change", function () { S.showMoves = this.check
 $("log").addEventListener("click", function (e) { var li = e.target.closest("li[data-at]"); if (li) ui.highlight(li.dataset.at.split(",").map(Number)); });
 $("legend").innerHTML = SFUI.legendHtml();
 /* The guided turn starts on turn 2: both sides held on turn 1, so the first income (sides start with 10 supply) is in. */
-function tourGame() { var g = E.resolve(E.newGame({seed: 2026}), {usa: blank(), china: blank()}).state;
+function tourGame() { var g = E.resolve(E.newGame({seed: 2026, perks: "map"}), {usa: blank(), china: blank()}).state;
   return {game: g, tourStart: g.turn, side: TSIDE, seat: "all", botSeed: 7, botStyle: "balanced", orders: blank(), events: [], showMoves: false, tour: true}; }
 if (TOUR && (!S || EMBED)) { S = tourGame(); save(); } /* the lobby sandbox starts fresh every time it opens */
 render();
