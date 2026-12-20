@@ -154,7 +154,7 @@ var EOPT = {gar: "Our garrisons", sam: "Our SAMs", main: "Our Main Base", home: 
 function eOptLabel(side, sch, k) { var i = ISL_SCH[sch] && islOpt(k); if (i) return i.name; var p = optOf(sch, k); return EOPT[k] || (p ? p[1] : ""); }
 function eLine(side, e) { return e && SCH[e.sch] ? schName(e.sch) + ": " + eOptLabel(side, e.sch, e.opt) : ""; }
 /* the arrows for the map: [{x, w}] */
-function enemyArrows(plan, side) { return EW.map(function (q) { var x = enemyX(side, plan.intel[q[0]]); return x ? {x: x, w: q[0]} : null; }).filter(Boolean); }
+function enemyArrows(plan, side, w) { return EW.filter(function (q) { return !w || q[0] === w; }).map(function (q) { var x = enemyX(side, plan.intel[q[0]]); return x ? {x: x, w: q[0]} : null; }).filter(Boolean); }
 function expand(side, c, B) {
   if (!c) return null;
   B = B || E.defaultBases(side);
@@ -380,6 +380,12 @@ function enemySvg(side, list) {
   });
   return h + '<g class="pbase est ' + en + '"><rect x="' + (m[0] * MC - r) + '" y="' + (m[1] * MC - r) + '" width="' + 2 * r + '" height="' + 2 * r + '" rx="1"/><text x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC + 1.4).toFixed(1) + '">?</text><title>Their Main Base: an estimate</title></g>';
 }
+/* Most likely or most dangerous on the map, one at a time (Captain Russell, 20 Dec 2026: the two overlapped in
+   color and direction): a switch on the map, or above the enemy lines on the Decision step */
+function ewToggle(cur) {
+  return '<div class="seg sm ewtog" role="group" aria-label="Enemy COA on the map">' + EW.map(function (q) {
+    return '<button type="button" data-act="p-ew" data-w="' + q[0] + '" aria-pressed="' + (cur === q[0]) + '"><span class="etag2 ' + q[0] + '">' + (q[0] === "ml" ? "ML" : "MD") + "</span>" + (q[0] === "ml" ? "Most likely" : "Most dangerous") + "</button>"; }).join("") + "</div>";
+}
 function hexPath(x, y) { return "M" + E.hexPts(x, y).map(function (p) { return (p[0] * MC).toFixed(1) + " " + (p[1] * MC).toFixed(1); }).join("L") + "Z"; }
 /* o: {terrain, B (own base spots), shade (both sides' home land), pick (slot being placed: home cells clickable), big} */
 function planMap(side, x, o) {
@@ -426,7 +432,7 @@ function planMap(side, x, o) {
   /* Mission analysis: each side's flag over its home land */
   var fl = o.flags ? E.SIDES.map(function (sd) { var m = root.SFUI && root.SFUI.flagSpot ? root.SFUI.flagSpot(sd) : E.hexMid.apply(null, homeMid(sd));
     return '<span class="pflag ' + sd + '" style="left:' + (m[0] / E.mapW() * 100).toFixed(2) + "%;top:" + (m[1] / E.mapH() * 100).toFixed(2) + '%">' + art("flag-" + sd + (sd === "usa" ? ".svg" : ".webp")) + "<b>" + esc(NAME[sd]) + "</b></span>"; }).join("") : "";
-  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + '<div class="inames" style="--mw:' + E.mapW() + '">' + (root.SFUI && root.SFUI.seaLabel ? root.SFUI.seaLabel() : "") + nm + "</div>" + fl + "</div>";
+  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + '<div class="inames" style="--mw:' + E.mapW() + '">' + (root.SFUI && root.SFUI.seaLabel ? root.SFUI.seaLabel() : "") + nm + "</div>" + fl + (o.ewTog ? ewToggle(o.ewTog) : "") + "</div>";
 }
 /* One layout for every step with one big map (Captain Russell, 20 Dec 2026: steps 1, 2, 4 and a locked-in COA put
    the map at the same size and place): the step's own controls left, the interactive map middle, the ground card right. */
@@ -647,14 +653,14 @@ function planHtml(plan, side, o) {
     var canE = canNow(plan, "intel.ml", seats, ph);
     h += stdView('<p class="note">How will the enemy fight? Pick the scheme you expect for each, ask the A2. Their bases are hidden, so the ? on their land is a guess at their Main Base.</p>' +
       EW.map(function (q) { return enemyCard(plan, side, q, canE, seats, ph); }).join("") + stepGo(plan, side, 3, seats, ph),
-      imap(side, null, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, enemy: enemyArrows(plan, side)}, B, {big: true}),
+      imap(side, null, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, enemy: enemyArrows(plan, side, o.ew || "ml")}, B, {big: true, ewTog: o.ew || "ml"}),
       terrainPanel(side, "mission", o.cell, o.tkey, B.main));
   }
   if (tab === "decide") {
-    var en = '<div class="enemyline">' + EW.map(function (q) { var e = plan.intel[q[0]], t = plan.intel[q[2]];
+    var en = '<div class="enemyline">' + ewToggle(o.ew || "ml") + EW.map(function (q) { var e = plan.intel[q[0]], t = plan.intel[q[2]];
       return '<p><span class="etag2 ' + q[0] + '">' + (q[0] === "ml" ? "ML" : "MD") + "</span><b>" + esc(q[1]) + ":</b> " + (e ? esc(eLine(side, e)) : '<span class="blank">Not picked</span>') + (filled(t) ? '<small>' + esc(String(t).trim()) + "</small>" : "") + "</p>"; }).join("") +
       '<p class="note">Their base locations are an estimate: you haven\'t seen their bases yet.</p></div>';
-    var mo = {terrain: o.terrain, cell: o.cell, tkey: o.tkey, tent: o.tent, canPick: canNow(plan, "pick.coa", seats, ph), enemy: enemyArrows(plan, side)};
+    var mo = {terrain: o.terrain, cell: o.cell, tkey: o.tkey, tent: o.tent, canPick: canNow(plan, "pick.coa", seats, ph), enemy: enemyArrows(plan, side, o.ew || "ml")};
     if (plan.pick.coa != null) { mo.after = en; h += matrix(plan, side, mo); }
     else h += '<div class="pwith"><div>' + en + matrix(plan, side, mo) + "</div>" + terrainPanel(side, "mission", o.cell, o.tkey, B.main) + "</div>";
   }
@@ -722,7 +728,7 @@ function assessHtml(plan, o) {
     return '<div class="mtile' + cls + '"><small>' + label + "</small><b>" + (last[k] || 0) + (of ? "<i>/" + of + "</i>" : "") + "</b><span>" + (d == null ? "day " + last.d : d === 0 ? "no change" : (d > 0 ? "+" : "") + d + " since day " + prev.d) + "</span></div>";
   };
   var ratio = last.lost ? (last.kills / last.lost) : null;
-  h += '<div class="mtiles">' + tile("vp", "Victory Points", true) + tile("isl", "Islands held", true, SC.islands.length) + tile("air", "Aircraft left", true) +
+  h += '<div class="mtiles">' + tile("vp", "Victory Points", true) + (last.evp != null ? tile("evp", "Enemy Victory Points", false) : "") + tile("isl", "Islands held", true, SC.islands.length) + tile("air", "Aircraft left", true) +
     tile("kills", "Enemy destroyed", true) + tile("lost", "Own units lost", false) + tile("sup", "Supply", true) +
     '<div class="mtile"><small>Exchange ratio</small><b>' + (ratio == null ? (last.kills ? last.kills + ":0" : "0:0") : ratio.toFixed(1) + ":1") + "</b><span>enemy destroyed for each loss</span></div></div>";
   h += '<div class="mgrid2"><div><h3>The islands</h3><ul class="isls">' + SC.islands.map(function (i) {
@@ -731,10 +737,10 @@ function assessHtml(plan, o) {
   var seen = {}; (v.enemies || []).forEach(function (q) { var d = U[q.type]; if (d && d.kind !== "decoy") { var n = d.short || d.name; seen[n] = (seen[n] || 0) + 1; } });
   var sk = Object.keys(seen).sort(function (a, b) { return seen[b] - seen[a]; });
   h += "<div><h3>Enemy in sight now</h3>" + (sk.length ? '<ul class="seen">' + sk.map(function (k) { return "<li><b>" + seen[k] + "</b> " + esc(k) + "</li>"; }).join("") + "</ul>" : '<p class="note">Nothing in sight. Ask the A2 for a satellite photo or a drone.</p>') + "</div></div>";
-  if (m.length > 1) h += "<h3>Every day so far</h3>" + '<div class="moecs">' + moeChart(m, "vp", "Victory Points") + moeChart(m, "isl", "Islands held") + moeChart(m, "air", "Aircraft left") +
+  if (m.length > 1) h += "<h3>Every day so far</h3>" + '<div class="moecs">' + moeChart(m, "vp", "Victory Points") + (last.evp != null ? moeChart(m, "evp", "Enemy Victory Points") : "") + moeChart(m, "isl", "Islands held") + moeChart(m, "air", "Aircraft left") +
     moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + moeChart(m, "sup", "Supply") + "</div>";
-  h += '<div class="mxwrap"><table class="matrix moet"><thead><tr><th>Day</th><th>VP</th><th>Islands held</th><th>Aircraft left</th><th>Aircraft lost</th><th>Own units lost</th><th>Enemy destroyed</th><th>Supply</th></tr></thead><tbody>' +
-    m.map(function (q) { return "<tr><th>" + q.d + "</th><td>" + q.vp + "</td><td>" + q.isl + "</td><td>" + q.air + "</td><td>" + (q.airLost || 0) + "</td><td>" + q.lost + "</td><td>" + q.kills + "</td><td>" + q.sup + "</td></tr>"; }).join("") + "</tbody></table></div>";
+  h += '<div class="mxwrap"><table class="matrix moet"><thead><tr><th>Day</th><th>VP</th><th>Enemy VP</th><th>Islands held</th><th>Aircraft left</th><th>Aircraft lost</th><th>Own units lost</th><th>Enemy destroyed</th><th>Supply</th></tr></thead><tbody>' +
+    m.map(function (q) { return "<tr><th>" + q.d + "</th><td>" + q.vp + "</td><td>" + (q.evp != null ? q.evp : "") + "</td><td>" + q.isl + "</td><td>" + q.air + "</td><td>" + (q.airLost || 0) + "</td><td>" + q.lost + "</td><td>" + q.kills + "</td><td>" + q.sup + "</td></tr>"; }).join("") + "</tbody></table></div>";
   return h + "</div>";
 }
 /* A line on the main effort: what the plan says for today. */
@@ -865,7 +871,7 @@ function planDefs() { return "<defs>" + E.SIDES.map(function (s) { return '<mark
        view(side) (the side's engine view), orders(side) (its draft), setOrder(side, field, value) (a team order, for the
        branch), noGate(), onBriefClose()} */
 function screen(o) {
-  var st = {turn: null, tab: null, slot: "main", msg: "", cell: null, tkey: null, tent: {coa: null, backup: null, trigger: null}}, pending = {}, timers = {}, TER = null;
+  var st = {turn: null, tab: null, slot: "main", msg: "", cell: null, tkey: null, ew: "ml", tent: {coa: null, backup: null, trigger: null}}, pending = {}, timers = {}, TER = null;
   function ter() { return root.SFUI && root.SFUI.terrainSvg ? root.SFUI.terrainSvg() : ""; }
   function sd(el) { return (el && el.dataset && el.dataset.side) || (briefAt && briefAt.side) || o.side(); }
   function put(side, path, v, now) {
@@ -913,7 +919,7 @@ function screen(o) {
   var briefAt = null;
   function briefBody(side, only) {
     var plan = o.plan(side);
-    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, nofog: st.nofog});
+    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, nofog: st.nofog, ew: st.ew});
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;
@@ -974,6 +980,7 @@ function screen(o) {
     fix(plan);
     if (a === "p-tab") { st.tab = t.dataset.tab; st.msg = ""; st.cell = null; refresh(); return true; }
     if (a === "p-cell") { var cx = +t.dataset.x, cy = +t.dataset.y; st.cell = (st.cell && st.cell[0] === cx && st.cell[1] === cy) ? null : [cx, cy]; refresh(); return true; }
+    if (a === "p-ew") { st.ew = t.dataset.w; refresh(); return true; }
     if (a === "p-fog") { st.nofog = !st.nofog; refresh(); return true; }
     if (a === "p-tkey") { st.tkey = st.tkey === t.dataset.k ? null : t.dataset.k; st.cell = null; refresh(); return true; }
     /* the planning steps (Captain Russell, 19 Dec 2026): one after another, each locked when done */
@@ -1001,7 +1008,7 @@ function screen(o) {
     if (a === "p-esch" || a === "p-eopt") {
       var w = t.dataset.w, cur = plan.intel[w], en = E.OTHER[side];
       var nv = a === "p-esch" ? {sch: t.dataset.k, opt: cur && cur.sch === t.dataset.k ? cur.opt : optsFor(en, estBases(en), t.dataset.k)[0][0]} : cur ? {sch: cur.sch, opt: t.dataset.k} : null;
-      if (nv) put(side, "intel." + w, nv, true); refresh(); return true;
+      if (nv) put(side, "intel." + w, nv, true); st.ew = w; refresh(); return true;
     }
     if (a === "p-rec") { put(side, "pick.rec", n, true); refresh(); return true; }
     if (a === "p-pick") { st.tent.coa = n; if (plan.coas[n] && st.tent.backup === plan.coas[n].sch) st.tent.backup = null; refresh(); return true; }

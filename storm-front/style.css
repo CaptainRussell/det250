@@ -517,6 +517,10 @@ html.bench .pf-who{display:none}
 @keyframes fxbump{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--sd),0 0 18px var(--sd);transform:scale(1.06)}}
 .vpn{font-variant-numeric:tabular-nums}
 .vpfloat{position:absolute;right:8px;top:-4px;font-style:normal;font-weight:900;color:var(--sd);text-shadow:0 1px 2px #000;animation:fxfloat 1.4s ease forwards;pointer-events:none}
+.sup,.rpt{position:relative;--fx:var(--d250-gold)} .rpt{--fx:#a78bfa}
+.sup.bump,.rpt.bump{animation:fxbumpc .9s ease}
+@keyframes fxbumpc{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--fx),0 0 18px var(--fx);transform:scale(1.04)}}
+.numfloat{color:var(--fx);font-size:18px;top:-6px}
 @keyframes fxfloat{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-22px)}}
 .fxover{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(5,8,16,.55);animation:fxfade .4s ease;cursor:pointer;overflow:hidden}
 .fxover.out{opacity:0;transition:opacity .5s}
@@ -1184,13 +1188,14 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .metop:empty{display:none}
 .mebadge{display:flex;align-items:center;gap:8px;padding:3px 12px 3px 3px;border-radius:10px;
   background:var(--d250-surface);border:2px solid #b9d45a;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.mebadge.pend{border-style:dashed;opacity:.85} .mebadge.pend small{color:var(--d250-soft)}
 .mebadge img{width:54px;height:34px;object-fit:cover;border-radius:6px}
 .mebadge small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#b9d45a}
 .mebadge b{display:block;font-size:14px;color:var(--d250-ink);line-height:1.1}
 .melk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--d250-soft)}
 .tile.dimc{opacity:.32}
 /* the A5/A9's Analysis Window (Captain Russell, 19 Dec 2026) */
-.mtiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:8px 0 4px}
+.mtiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:8px 0 4px}
 .mtile{padding:8px 10px;border-radius:10px;border:1px solid var(--d250-line);background:var(--d250-surface-2)}
 .mtile small{display:block;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--d250-soft)}
 .mtile b{display:block;font-size:28px;line-height:1.1;color:#fff} .mtile b i{font-style:normal;font-size:15px;color:var(--d250-soft)}
@@ -1201,7 +1206,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .isls li{display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;background:var(--d250-surface-2);border-left:4px solid var(--d250-line-strong)}
 .isls li.usa{border-left-color:var(--usa)} .isls li.china{border-left-color:var(--china)} .isls li span{color:var(--d250-soft);font-size:13px}
 .seen{grid-template-columns:repeat(3,minmax(0,1fr))} .seen li{padding:4px 8px;border-radius:8px;background:var(--d250-surface-2);font-size:13px} .seen b{color:#fff}
-.assess .moecs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.assess .moecs{grid-template-columns:repeat(7,minmax(0,1fr))}
 @media (max-width:1000px){.mtiles{grid-template-columns:repeat(2,minmax(0,1fr))} .mgrid2,.assess .moecs{grid-template-columns:1fr}}
 /* buildings you already have (Captain Russell, 19 Dec 2026) */
 .tile{position:relative}
@@ -1559,7 +1564,15 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .ttc{padding:4px 10px}
 /* test mode has two pickers in its toolbar: the score flows after them instead of sitting on top of them */
 @media (min-width:1000px){.sfgame.sftest .toolbar>.scorewrap{position:static;transform:none;margin:0 auto}}
-.sftest .toolbar .asbox select{min-width:0;width:170px}
+/* test mode: the toolbar has no room to the right of the score, so the main effort badge sits in the row, compact
+   (it was off the screen) (Captain Russell, 20 Dec 2026) */
+@media (min-width:1000px){.sfgame.sftest .metop{position:static;transform:none;margin-left:8px}
+  .sfgame.sftest .mebadge{padding:2px 10px 2px 2px;gap:6px} .sfgame.sftest .mebadge img{width:40px;height:28px}
+  .sfgame.sftest .mebadge small{font-size:9.5px}
+  .sfgame.sftest .toolbar{flex-wrap:nowrap;column-gap:10px} .sfgame.sftest .toolbar>*{flex-shrink:0;white-space:nowrap} .sfgame.sftest .toolbar .sc small{white-space:nowrap} .sfgame.sftest .toolbar .asbox{display:flex;min-width:0;flex:0 1 auto}
+  .sfgame.sftest .toolbar .asbox select{flex:0 1 auto;min-width:84px}}
+.sftest .toolbar .asbox select{min-width:0;width:140px}
+.sftest .toolbar #mapSel{width:128px} .sftest .toolbar #asSel{width:162px}
 
 /* Island prizes (Captain Russell, 20 Dec 2026: what an island gives is significant and must be obvious) */
 .prize{display:flex;gap:10px;align-items:center;margin:8px 0;padding:9px 11px;border-radius:10px;border:1.5px solid #f1be48;background:rgba(241,190,72,.12)}
@@ -1608,6 +1621,13 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .bflag{position:absolute;left:50%;top:calc(var(--c,40px) * -.34);transform:translateX(-50%);z-index:3;pointer-events:none;line-height:0}
 .bflag img{width:calc(var(--c,40px) * .46);height:auto;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.8),0 2px 5px rgba(0,0,0,.6)}
 .cl.fog .bflag{opacity:.55}
+/* a Main Base on the top row puts its flag under the base, so the map edge never cuts it off (Captain Russell, 20 Dec 2026) */
+.bflag.low{top:auto;bottom:calc(var(--c,40px) * -.3)}
+/* most likely / most dangerous switch (Captain Russell, 20 Dec 2026): one enemy COA on the map at a time */
+.pmap .ewtog{position:absolute;left:8px;bottom:8px;z-index:4;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.ewtog button{display:inline-flex;align-items:center;gap:6px}
+.ewtog button .etag2{margin:0}
+.enemyline .ewtog{grid-column:1/-1;justify-self:start}
 /* the White Cell's map: the USA and China flags on either side (Captain Russell, 20 Dec 2026) */
 .wflags{position:absolute;inset:0;pointer-events:none;z-index:1}
 .wflag{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.92}

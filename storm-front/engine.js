@@ -1013,7 +1013,7 @@ function rank(list, u) { var i = list.indexOf(def(u).role); return i < 0 ? 99 : 
    day: points, islands held, own aircraft flying, own units (and aircraft) lost and enemy units destroyed so far, supply on hand. */
 function moeOf(st, s) {
   var o = OTHER[s], real = function (u) { return u.type !== "decoy"; };
-  return {d: st.turn, vp: st.vp[s], isl: SC.islands.filter(function (i) { return st.islands[i.id].holder === s; }).length,
+  return {d: st.turn, vp: st.vp[s], evp: st.vp[o], isl: SC.islands.filter(function (i) { return st.islands[i.id].holder === s; }).length,
     air: st.units.filter(function (u) { return u.side === s && u.alive && real(u) && isAir(u); }).length,
     lost: st.units.filter(function (u) { return u.side === s && !u.alive && real(u); }).length,
     airLost: st.units.filter(function (u) { return u.side === s && !u.alive && real(u) && isAir(u); }).length,

@@ -493,7 +493,7 @@ function make(cfg) {
       if (bv) {
         cls.push("base", b.side);
         inner += '<span class="btag ' + (bv.runway === "cratered" ? "crater" : "") + '">' + (b.kind === "main" ? "MAIN" : /north$/.test(b.id) ? "OP 1" : "OP 2") + "</span>";
-        if (b.kind === "main") inner += '<span class="bflag">' + img(flagArt(b.side), "", NAME[b.side] + " flag") + "</span>";
+        if (b.kind === "main") inner += '<span class="bflag' + (yy === 0 ? " low" : "") + '">' + img(flagArt(b.side), "", NAME[b.side] + " flag") + "</span>";
       }
       if (isl && isl.cells[0][0] === xx && isl.cells[0][1] === yy) {
         /* a new holder shows only once the playback has landed the troops and the fight is over (Captain Russell, 20 Dec 2026) */
@@ -530,10 +530,11 @@ function make(cfg) {
     mem.satKey = satKey; mem.satTurn = g.turn;
     els.map.classList.toggle("fresh", fresh);
     els.map.classList.toggle("aiming", ui.pick === "sat" || ui.pick === "cyatk" || ui.pick === "cypro" || ui.pick === "decoy");
-    var mfo = O() && O().meLock ? E.focusOf(O().mainEffort) : null;
-    /* the locked-in main effort sits beside the Victory Points, off the map (Captain Russell, 19 Dec 2026) */
+    var mfo = O() ? E.focusOf(O().mainEffort) : null, mlk = !!(O() && O().meLock);
+    /* the main effort sits beside the Victory Points for the whole staff, off the map (Captain Russell, 19 Dec 2026),
+       as soon as the A5/A9 picks it (20 Dec 2026): dashed until it is locked in */
     var meEl = document.getElementById("meTop");
-    if (meEl) { var meH = mfo ? '<div class="mebadge" title="' + esc(mfo.text) + '">' + img(focusArt(mfo), "", "") + "<span><small>Main effort, day " + st().turn + "</small><b>" + esc(mfo.name) + "</b></span></div>" : ""; if (meEl.innerHTML !== meH) meEl.innerHTML = meH; }
+    if (meEl) { var meH = mfo ? '<div class="mebadge' + (mlk ? "" : " pend") + '" title="' + esc(mfo.text) + '">' + img(focusArt(mfo), "", "") + "<span><small>" + (mlk ? "Main effort, day " + st().turn : "Main effort, not locked in") + "</small><b>" + esc(mfo.name) + "</b></span></div>" : ""; if (meEl.innerHTML !== meH) meEl.innerHTML = meH; }
     var wfl = !sd ? '<div class="wflags" aria-hidden="true">' + E.SIDES.map(function (q) { var p = flagClear(q, Object.keys(g.bases || {}).map(function (id) { return g.bases[id]; }).filter(function (b) { return b.side === q; }).map(function (b) { return [b.x, b.y]; }));
       return '<span class="wflag ' + q + '" style="--ix:' + p[0].toFixed(3) + ";--iy:" + p[1].toFixed(3) + '">' + img(flagArt(q), "", "") + "<b>" + esc(NAME[q]) + "</b></span>"; }).join("") + "</div>" : "";
     els.map.innerHTML = terrainSvg() + html + wfl + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + seaLabel() + inames + fxLabs + "</div>" + overlay() + plans() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
