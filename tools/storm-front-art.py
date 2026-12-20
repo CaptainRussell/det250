@@ -37,6 +37,10 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  # Captain Russell, 20 Dec 2026: Afterburners and Research replaced the Air superiority and Strike main efforts
  'f-burn':('Afterburner.jpg',.45,.5),'f-research':('Research Lab.jpg',.45,.45),'f-protect':('Sec Fo Flight Line.jpg',.55,.5),
  'cy-attack':('Offensive Cyber.jpg',.5,.5),'cy-protect':('Defensive Cyber.jpg',.3,.5),
+ # Captain Russell, 20 Dec 2026: photos for the new inject cards
+ 'i-quake':('Earthquake.webp',.5,.55),'i-ash':('Volcanic Ash.jpg',.5,.45),'i-solar':('Solar Storm.jpg',.35,.5),
+ 'i-fishing':('Fishing Fleet.webp',.5,.6),'i-seafog':('Sea Fog.jpg',.5,.55),'i-monsoon':('Monsoon.jpg',.5,.5),'i-wave':('Giant Wave.jpg',.4,.5),
+ 'i-evac':('Civilian Evacuation.jpg',.5,.6),'i-debris':('Space Debris.jpg',.5,.45),'i-depotfire':('Fuel Depot Fire.png',.55,.4),'i-cache':('Military Supply Cache.jpg',.6,.45),
  'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','cmt':'United States Cyber Command.webp','csf':'PLA Cyberspace Force.png','i-defector':'Defector.jpg'}
