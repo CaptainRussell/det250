@@ -147,23 +147,18 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 
 // 7b. Main effort abilities (Captain Russell, 19 Dec 2026)
 {
-  let cap = { none: 0, air: 0 };
-  for (const me of ["none", "air"]) for (let s = 0; s < 20; s++) {
-    const g = E.newGame({ seed: "cap" + s });
-    place(g, "usa", "F-22 1", 8, 5); const j = place(g, "china", "J-20 1", 11, 5);
-    const r = E.resolve(g, { usa: { units: {}, mainEffort: me === "air" ? "air" : null }, china: { units: { [j.id]: { to: [6, 5] } } } });
-    cap[me] += r.events.filter(e => e.k === "shot" && e.side === "usa").length;
-  }
-  ok(cap.none === 0 && cap.air === 20, "air superiority: combat air patrol shoots at a jet flying past (" + cap.none + ", " + cap.air + ")");
-  let wrecked = { none: 0, strike: 0 };
-  for (const me of ["none", "strike"]) for (let s = 0; s < 30; s++) {
-    const g = E.newGame({ seed: "wr" + s }); g.roe.homeStrikes = true;
-    const b = place(g, "usa", "B-2 1", 3, 2);
-    ["sqops", "isr"].forEach(k => g.buildings.push({ id: "bx" + k, side: "china", kind: k, place: "cn-north", x: 2, y: 2, alive: true, built: 0 }));
-    const n = E.resolve(g, { usa: { units: { [b.id]: { strike: { x: 2, y: 2 } } }, mainEffort: me === "strike" ? "strike" : null } }).state;
-    wrecked[me] += n.buildings.filter(q => q.id.startsWith("bx") && !q.alive).length + (n.bases["cn-north"].runway === "cratered" ? 1 : 0);
-  }
-  ok(wrecked.strike > wrecked.none * 2, "strike: a hit also wrecks a building and craters the runway (" + wrecked.none + ", " + wrecked.strike + ")");
+  const g0 = E.newGame({ seed: "burn" }); const f0 = byLabel(g0, "usa", "F-22 1");
+  ok(E.moveAllowance(g0, f0, { mainEffort: "burn" }) === E.moveAllowance(g0, f0, {}) + 1, "afterburners: every aircraft moves 1 farther");
+  const sam0 = byLabel(g0, "usa", "Patriot 1");
+  ok(E.moveAllowance(g0, sam0, { mainEffort: "burn" }) === E.moveAllowance(g0, sam0, {}), "afterburners: ground units move as before");
+  const far = place(g0, "usa", "F-22 1", 7, 5), fc = E.fuelCheck(g0, far, [7, 5]), fb = E.fuelCheck(g0, far, [7, 5], { mainEffort: "burn" });
+  ok(fb.reach === fc.reach + 1, "afterburners: fuel range is 1 longer");
+  const r0 = E.resolve(E.newGame({ seed: "rs" }), { usa: { units: {}, mainEffort: "research" }, china: { units: {} } }).state;
+  ok(r0.research.usa === r0.research.china + 2, "research: +2 research points at the end of the day (" + r0.research.usa + ", " + r0.research.china + ")");
+  const gi = E.newGame({ seed: "inc" });
+  ok(E.researchFor(gi, "usa").total === 3 && E.incomeFor(gi, "usa").total === 10, "income comes from the bases: Main Base 6 supply + 1 RP, each Outpost 2 + 1");
+  gi.bases["usa-north"].runway = "cratered";
+  ok(E.researchFor(gi, "usa").total === 2 && E.incomeFor(gi, "usa").total === 8, "a cratered Outpost earns nothing");
   const g = E.resolve(E.newGame({ seed: "camo" }), { china: { units: {}, mainEffort: "protect" } }).state;
   const q = byLabel(g, "china", "HQ-9 1");
   ok(g.camo.china === g.turn, "force protection camouflages China for the next day");
@@ -293,7 +288,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
     const q = pin(E.newGame({ seed: 30 }));
     ok(q.research.usa === 5 && q.research.china === 5, "each side starts with 5 research points (19 Dec 2026)");
     const rr = E.resolve(q, { usa: { buyA3: [{ id: "a", item: "upg:lraam" }] }, china: { buyA3: [{ id: "c", item: "upg:lraam" }] } }), ra = rr.state;
-    ok(ra.research.usa === 5 && ra.research.china === 5 && ra.supply.usa === q.supply.usa + E.incomeFor(q, "usa").total, "an upgrade costs research points, not supply; +2 a day");
+    ok(ra.research.usa === 5 - E.UPGRADES.lraam.cost + E.researchFor(q, "usa").total && ra.research.china === ra.research.usa && ra.supply.usa === q.supply.usa + E.incomeFor(q, "usa").total, "an upgrade costs research points, not supply; research comes from the bases");
     ok(rr.events.some(e => e.k === "upgrade" && e.side === "usa" && /ready today/.test(e.text)) && rr.events.some(e => e.k === "upgrade" && e.side === "china" && !/today/.test(e.text)) && ra.upgrades.china.done.lraam, "the USA's upgrade works the day it is bought, China's from the next day");
     ok(/research points/.test(E.validate(q, "usa", { buyA3: [{ id: "a", item: "upg:lraam" }, { id: "b", item: "upg:pods" }, { id: "c", item: "upg:mags" }], buyA2: [{ id: "d", item: "upg:sensor" }] }).errors.join(" ")), "can't spend research points you don't have");
     ok(E.spendsOf(q, "usa", { buyA3: [{ id: "a", item: "upg:lraam" }] }).some(x => x.res && x.cost === 2), "the JFACC approves upgrades too");
@@ -439,17 +434,70 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   console.log(`injects: ${draws / 100} a game, ROE home-base change in ${roe} of 100 games`);
   const a = E.newGame({ seed: "same-deck" }), b = E.newGame({ seed: "same-deck" });
   ok(JSON.stringify(E.releaseInject(a).state.injects) === JSON.stringify(E.releaseInject(b).state.injects), "the same seed draws the same inject");
-  // windfall goes only to its side
-  g = E.newGame({ seed: 40 }); g.deck = ["windfall"];
-  r = E.releaseInject(g);
-  const to = r.state.injects[0].to;
-  ok(E.view(r.state, to).injects.length === 1 && E.view(r.state, to === "usa" ? "china" : "usa").injects.length === 0, "an intel windfall is told only to its side");
-  ok(E.eventsFor(r.state, r.events, to === "usa" ? "china" : "usa").length === 0, "and the other side doesn't hear it");
-  // typhoon closes cells to aircraft
-  g = E.newGame({ seed: 41 }); g.deck = ["typhoon"];
-  g = E.releaseInject(g).state;
-  const ty = g.effects.find(e => e.k === "typhoon");
-  ok(ty && E.closedToAir(g, ty.area[0] + 1, ty.area[1] + 1), "a typhoon closes its 3 x 3 area");
+  // the 20 Dec 2026 deck: 15 map-based cards, every one side-neutral
+  const KEYS = E.INJECTS.map(c => c.k);
+  ok(KEYS.length === 15 && !KEYS.some(k => ["crater", "tanker", "comms", "windfall", "defector", "reinforce", "fuel"].includes(k)), "15 cards, the one-sided ones gone");
+  const drawn = (k, seed, prep) => { let h = E.newGame({ seed: seed || "card-" + k }); if (prep) prep(h); h.deck = [k]; const rr = E.releaseInject(h); return { g: rr.state, rec: rr.state.injects[0], ev: rr.events }; };
+  KEYS.forEach(k => { const d = drawn(k); ok(d.rec.k === k && d.rec.to === "both" && !d.rec.side && d.rec.text.length > 20, k + ": draws for both sides"); });
+  ok(E.eventsFor(drawn("solar").g, drawn("solar").ev, "usa").length === 1 && E.eventsFor(drawn("solar").g, drawn("solar").ev, "china").length === 1, "both sides hear an inject");
+  // typhoon: tracks 2 cells a day for 3 days, weakening; closed to aircraft, nothing launches from under it
+  { const d = drawn("typhoon"), ty = d.g.effects.find(e => e.k === "typhoon");
+    ok(ty.path.length === 3 && ty.path.map(p => p[2]).join() === "2,1,0" && E.dist(ty.path[0][0], ty.path[0][1], ty.path[1][0], ty.path[1][1]) >= 2, "a typhoon tracks across the map and weakens");
+    ok(ty.path[0][1] <= 1 || ty.path[0][1] >= E.SCENARIO.h - 2, "it forms at the map edge");
+    ok(E.closedToAir(d.g, ty.path[0][0], ty.path[0][1]) && E.closedToAir(d.g, ty.path[0][0], ty.path[0][1] + (ty.path[1][1] > ty.path[0][1] ? 2 : -2)), "its area is closed to aircraft today");
+    const u = place(d.g, "usa", "F-22 1", ty.path[0][0], ty.path[0][1]); u.parked = true;
+    d.g.bases = d.g.bases || {}; ok(E.moveCells(d.g, u, {}).length <= 1, "an aircraft can't launch from under the typhoon");
+    d.g.lastInject = 99; const nx = E.resolve(d.g, {}).state;
+    ok(E.closedToAir(nx, ty.path[1][0], ty.path[1][1]) && E.effectArea(nx.effects.find(e => e.k === "typhoon"), nx.turn)[2] === 1, "next day it has moved on, smaller"); }
+  // earthquake: every runway within 2 cells closes, either side's
+  { let hitOne = false;
+    for (let n = 0; n < 40 && !hitOne; n++) { const d = drawn("quake", "q" + n), a = d.g.effects.find(e => e.k === "quake").area;
+      const near = Object.values(d.g.bases).filter(b => E.dist(a[0], a[1], b.x, b.y) <= 2);
+      if (near.length) { hitOne = true; ok(near.every(b => b.runway === "cratered"), "an earthquake closes every runway in reach"); } }
+    ok(hitOne, "an earthquake can reach a base"); }
+  // ash: 1 shorter fuel range inside, tankers there can't refuel
+  { const d = drawn("ash"), a = E.effectArea(d.g.effects.find(e => e.k === "ash"), d.g.turn), f = place(d.g, "usa", "F-22 1", a[0], a[1]);
+    ok(E.fuelCheck(d.g, f, [a[0], a[1]], {}).reach === E.UNITS.f22.reach - 1, "volcanic ash: 1 less fuel range inside");
+    ok(d.g.effects.find(e => e.k === "ash").path.length === 2, "the ash cloud drifts for 2 days"); }
+  // GPS jamming drifts for 2 days
+  { const d = drawn("gps"), e = d.g.effects.find(q => q.k === "gps");
+    ok(e.path.length === 2 && E.dist(e.path[0][0], e.path[0][1], e.path[1][0], e.path[1][1]) <= 2 && E.inEffect(d.g, "gps", e.path[0][0], e.path[0][1]), "GPS jamming drifts 1 cell a day"); }
+  // solar storm: one-cell photos, cyber fails
+  { const d = drawn("solar"); ok(E.satShot(d.g, "usa", [8, 5]).length && E.zoneCells(E.satShot(d.g, "china", [8, 5]) || [8, 5, 0, "hex"]).length === 1, "solar storm: a satellite photo is one cell");
+    d.g.lastInject = 99; place(d.g, "china", "J-20 1", 6, 3);
+    const rr = E.resolve(d.g, { usa: { cyber: { attack: [6, 3] }, approve: { "cyatk:6,3": true } } });
+    ok(byLabel(rr.state, "china", "J-20 1").alive && rr.events.some(e => /solar storm/.test(e.text)), "solar storm: cyber tasks fail"); }
+  // fishing fleet: both sides see everyone in it
+  { const d = drawn("fishing"), a = d.g.effects.find(e => e.k === "fishing").area; place(d.g, "china", "J-20 1", a[0], a[1]);
+    ok(E.view(d.g, "usa").enemies.some(e => e.label && /J-20/.test(e.label)), "fishing fleet: an enemy in it is seen"); }
+  // sea fog: seen only from the same cell, sensors blind
+  { const d = drawn("seafog"), a = d.g.effects.find(e => e.k === "seafog").area;
+    place(d.g, "china", "J-20 1", a[0], a[1]); place(d.g, "usa", "RQ-4 1", a[0] + (a[0] > 8 ? -1 : 1), a[1]);
+    d.g.units.filter(u => u.side === "usa" && u.label !== "RQ-4 1").forEach(u => { if (u.x != null && E.dist(u.x, u.y, a[0], a[1]) <= 6) { u.x = null; } });
+    ok(!E.view(d.g, "usa").enemies.length, "sea fog: a unit inside isn't seen from the next cell"); }
+  // evacuation: a 2 day no-strike area
+  { const d = drawn("evac"), e = d.g.effects.find(q => q.k === "nostrike"); ok(e && e.to === e.from + 1 && E.inEffect(d.g, "nostrike", e.area[0], e.area[1]), "evacuation: no strikes there for 2 days"); }
+  // shipping lane: +1 a day per island it touches for its holder
+  { const d = drawn("shipping"), e = d.g.effects.find(q => q.k === "shipping"), id = e.islands[0];
+    const before = E.incomeFor(d.g, "usa").total; d.g.islands[id].holder = "usa";
+    ok(e.islands.length >= 1 && e.to === e.from + 2 && E.incomeFor(d.g, "usa").parts.includes("shipping lane 1"), "a shipping lane pays +1 to the island's holder");
+    ok(d.g.shipping.length > 0 && !d.g.shipping.some(c => E.islandAt(c[0], c[1])), "the lane is at sea"); }
+  // supply cache: the first garrison there collects 5
+  { const d = drawn("cache"), e = d.g.effects.find(q => q.k === "cache"), isl = E.SCENARIO.islands.find(i => i.id === e.island), c = isl.cells[0];
+    d.g.units.push({ id: "gc", type: "garrison", side: "china", label: "Garrison 8", hp: 2, x: c[0], y: c[1], parked: false, alive: true }); d.g.lastInject = 99;
+    const rr = E.resolve(d.g, {}); ok(rr.events.some(q => /finds the supply cache/.test(q.text)) && !rr.state.effects.some(q => q.k === "cache"), "a garrison collects the supply cache once"); }
+  // space debris: both satellites out today
+  { const d = drawn("debris"); ok(!E.satTurn(d.g, "usa") && !E.satTurn(d.g, "china"), "space debris: no satellite photo for either side"); }
+  // fuel depot fire: no income, no refuel there
+  { const d = drawn("depotfire"), e = d.g.effects.find(q => q.k === "depotfire"); d.g.islands[e.island].holder = "usa";
+    ok(E.incomeFor(d.g, "usa").parts.some(p => /depot fire/.test(p)) && e.to === e.from + 1, "a depot fire stops the island's income for 2 days"); }
+  // monsoon: no airlift landing on that island
+  { const d = drawn("monsoon"), e = d.g.effects.find(q => q.k === "monsoon"), isl = E.SCENARIO.islands.find(i => i.id === e.island);
+    ok(isl.cells.every(c => !E.landingOk(c[0], c[1], d.g)), "monsoon: no airlift landings on the island"); }
+  // rogue wave: garrisons on the beach lose 1 hit point
+  { const isl = E.SCENARIO.islands.find(i => i.cells.some(c => E.tileAt(c[0], c[1]) === "beach")), c = isl.cells.find(q => E.tileAt(q[0], q[1]) === "beach");
+    const d = drawn("wave", "wave", h => h.units.push({ id: "gw", type: "garrison", side: "usa", label: "Garrison 7", hp: 2, x: c[0], y: c[1], parked: false, alive: true }));
+    ok(d.g.units.find(u => u.id === "gw").hp === 1, "a rogue wave costs a beach garrison 1 hit point"); }
   // the White Cell can end the match early; the game scores it
   g = E.newGame({ seed: 42 });
   const end = E.endNow(g).state;
@@ -716,7 +764,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(P.applyPatch(p, ["JFACC"], "plan", "pick.backup", "hop") && !P.applyPatch(p, ["JFACC"], "plan", "pick.backup", 0) && P.applyPatch(p, ["JFACC"], "plan", "pick.trigger", "islandLost") && !P.applyPatch(p, ["JFACC"], "plan", "pick.trigger", "x"), "the JFACC sets a backup scheme and a trigger");
   ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "air" && P.activeScheme(p) === "sweep" && !P.applyPatch(p, ["JFACC"], "plan", "pick.backup", "turtle"), "lock in: the branch locks with it");
   // daily calls during play
-  ok(P.applyPatch(p, ["A5"], "orders", "calls.3", "strike") && !P.applyPatch(p, ["A5"], "plan", "calls.3", "air") && !P.applyPatch(p, ["A2"], "orders", "calls.3", "air") && !P.applyPatch(p, ["A5"], "orders", "calls.3", "x"), "the A5/A9 makes the daily call during play");
+  ok(P.applyPatch(p, ["A5"], "orders", "calls.3", "research") && !P.applyPatch(p, ["A5"], "plan", "calls.3", "burn") && !P.applyPatch(p, ["A2"], "orders", "calls.3", "burn") && !P.applyPatch(p, ["A5"], "orders", "calls.3", "x"), "the A5/A9 makes the daily call during play");
   // the screens draw
   { const g0 = E.newGame(5); g0.camo = {usa: g0.turn}; ok(E.view(g0, "usa").camo === true && !E.view(g0, "china").camo, "Force protection shows as camouflaged on the next day only, to its own side"); }
   const ords = Array.from({length: 40}, () => P.blank().ord);
@@ -962,6 +1010,16 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   }
   ok(g.over && rejected === 0, "computer staffs play a random map to the end with no rejected orders");
   E.useMap(null);
+}
+
+/* wave 14: a garrison moves 1 cell a day, only on its own island */
+{
+  const g = real({ seed: 77 });
+  const isl = SC.islands[0], c = isl.cells[0];
+  g.units.push({ id: "gm", type: "garrison", side: "usa", label: "Garrison 9", hp: 2, x: c[0], y: c[1], parked: false, alive: true });
+  const cells = E.moveCells(g, g.units[g.units.length - 1], { units: {} });
+  ok(cells.length > 0, "a garrison can move on its island");
+  ok(cells.every(p => E.dist(p[0], p[1], c[0], c[1]) <= 1 && E.islandAt(p[0], p[1]) && E.islandAt(p[0], p[1]).id === isl.id), "a garrison moves at most 1 cell and never off its island");
 }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

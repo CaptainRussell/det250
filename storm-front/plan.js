@@ -838,14 +838,14 @@ function screen(o) {
     var dl = document.getElementById("sfDoc"); if (!dl || !dl.open || !briefAt) return;
     if (!o.plan(briefAt.side)) return;
     if (briefAt.kind === "plan") {
-      /* The JFACC locked in the COA (Captain Russell, 14 Dec 2026): every staff screen goes straight to the game map,
-         with a banner naming the COA. */
+      /* The JFACC locked in the COA: the planning room stays open on the locked COA, zoomed in with its scheme and map,
+         until the seat goes to the map (Captain Russell, 20 Dec 2026: it closed at once before). */
       var lk = pickedCoa(o.plan(briefAt.side));
       if (lk && !briefAt.only) {
         var ls = briefAt.side, pn = o.plan(ls).pick.coa;
-        dl.close(); o.redraw();
+        briefAt.only = true; st.tab = "decide";
+        var cb = dl.querySelector("[data-close]"); if (cb) { cb.disabled = false; cb.title = ""; cb.textContent = "Go to the map"; }
         if (root.SFFX) root.SFFX.banner("COA locked in", coaTitle(lk, pn, ls), ls);
-        return;
       }
     }
     var a = document.activeElement, keep = a && dl.contains(a) && a.dataset && (a.dataset.pf || a.dataset.coa != null) && a.tagName !== "SELECT" ? {sel: a.dataset.pf ? '[data-pf="' + a.dataset.pf + '"]' : '[data-coa="' + a.dataset.coa + '"][data-k="' + a.dataset.k + '"]', s: a.selectionStart, v: a.value} : null;

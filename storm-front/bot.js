@@ -56,7 +56,7 @@ function orders(game, side, opts) {
   var focusCell = focus.cells[0];
 
   /* main effort and the team orders */
-  o.mainEffort = style === "aggressive" ? "strike" : style === "defensive" ? "protect" : supply < 6 ? "logistics" : "air";
+  o.mainEffort = style === "aggressive" ? "burn" : style === "defensive" ? "protect" : supply < 6 ? "logistics" : (st.turn % 3 === 0 ? "research" : "burn");
   var phaseMe = PLN && PLN.me ? PLN.me[game.turn <= 3 ? 0 : game.turn <= 7 ? 1 : 2] : null;
   if (phaseMe && E.FOCUS.some(function (f) { return f.k === phaseMe; })) o.mainEffort = phaseMe;
   if (v.satTurn) { var tx = Math.max(0, Math.min(SC.w - 1, focusCell[0] + (side === "usa" ? -2 : 2))), ty = focusCell[1]; o.sat = [tx, ty]; }
@@ -97,7 +97,7 @@ function orders(game, side, opts) {
       if (!E.baseAt(st, u.x, u.y)) setMove(u, best(u, function (p) { return -d2(p, [home.x, home.y]) - (samThreat(p[0], p[1]) ? 5 : 0); }));
       return;
     }
-    var beach = target.cells.filter(function (c) { return E.landingOk(c[0], c[1]); });
+    var beach = target.cells.filter(function (c) { return E.landingOk(c[0], c[1], st); });
     var reach = cellsFor(u).filter(function (p) { return beach.some(function (c) { return c[0] === p[0] && c[1] === p[1]; }); });
     if (reach.length) {
       var p = reach[0]; o.units[u.id] = {to: p, drop: true};

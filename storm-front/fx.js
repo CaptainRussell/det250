@@ -39,7 +39,25 @@ var EASE = {
 /* ---------- one run at a time ---------- */
 var run = null;   /* {id, speed, skip, layer, cap, ctl, hidden, tokens, pending} */
 var pendingScore = [], holding = false;
-function flush() { holding = false; var p = pendingScore; pendingScore = []; p.forEach(function (f) { f(); }); }
+var idle = [];
+function flush() { holding = false; var p = pendingScore; pendingScore = []; p.forEach(function (f) { f(); }); idle.forEach(function (f) { try { f(); } catch (e) {} }); }
+/* Screens that keep something back during a playback (an island's new holder) redraw when it ends. */
+function onIdle(f) { if (idle.indexOf(f) < 0) idle.push(f); }
+function busy() { return !!run || holding; }
+/* A Victory Points change counts on the score strip the moment its +VP shows on the map (Captain Russell, 20 Dec 2026:
+   the total moves with the animation, not after it). The held score then has nothing left to count. */
+function liveVp(side, d) {
+  [].forEach.call(document.querySelectorAll('.vpn[data-s="' + side + '"]'), function (n) {
+    var sc = n.closest(".sc"), box = sc && sc.parentNode; if (!sc) return;
+    var from = +n.textContent || 0, to = from + d;
+    if (box && box._vp) box._vp[side] = to;
+    var t0 = performance.now();
+    (function f(now) { var k = Math.min(1, (now - t0) / 500); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
+    sc.classList.remove("bump"); void sc.offsetWidth; sc.classList.add("bump"); setTimeout(function () { sc.classList.remove("bump"); }, 900);
+    var fl = document.createElement("i"); fl.className = "vpfloat"; fl.textContent = (d > 0 ? "+" : "") + d; sc.appendChild(fl);
+    setTimeout(function () { fl.remove(); }, 1400);
+  });
+}
 /* Call before drawing a just-resolved day, so the score waits for its playback. */
 function hold() { if (!calm()) holding = true; }
 function wait(ms) { return new Promise(function (res) { if (!run || run.skip) return res(); setTimeout(res, ms / run.speed); }); }
@@ -363,10 +381,17 @@ function play(map, events, opts) {
       }
       case "vp": {
         var where = at || placeOf(e.text);
+        if (e.vp && e.side) liveVp(e.side, e.vp);
         if (!where) return wait(700);
         return Promise.all([floatText(layer, where, (e.vp > 0 ? "+" : "") + e.vp + " VP", e.vp > 0 ? e.side : "loss"), e.vp > 0 ? ring(layer, where, e.side, 22, 700) : Promise.resolve()]);
       }
-      case "inject": return injectCard(host, e, side);
+      case "inject": {
+        /* the card, and the place it lands flashing on the map (side-neutral injects, 20 Dec 2026) */
+        var spots = [];
+        if (e.area) spots.push(box(layer, e.area, "inj", 2400));
+        if (e.cells) e.cells.forEach(function (c) { spots.push(box(layer, [c[0], c[1], 0, "hex"], "inj", 2400)); });
+        return Promise.all([injectCard(host, e, side)].concat(spots));
+      }
       case "upgrade": return wait(900);
       case "end": return wait(400);
       default: return wait(at ? 600 : 700);
@@ -398,6 +423,38 @@ function play(map, events, opts) {
     if (opts.done) opts.done();
   }
   return chain.then(finish, function (err) { finish(); if (root.console) console.error(err); });
+}
+
+/* The satellite photo, the moment it is taken (Captain Russell, 20 Dec 2026: the old effect showed little): the
+   photo's cells light up, a scan bar crosses them, a camera flash, a SATELLITE PHOTO label, and a target ring on
+   every enemy it caught. Drawing only. */
+function satPhoto(map, area, hits) {
+  if (calm() || !map || !area) return;
+  W = E.mapW() * C; H = E.mapH() * C;
+  var svg = layerFor(map); svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  var g = mk("g", {"class": "satfx"}, svg), d = "", x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  E.zoneCells(area).forEach(function (c) {
+    var pts = E.hexPts(c[0], c[1]);
+    pts.forEach(function (q) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); });
+    d += "M" + pts.map(function (q) { return (q[0] * C).toFixed(1) + " " + (q[1] * C).toFixed(1); }).join("L") + "Z";
+  });
+  var x = x0 * C, y = y0 * C, bw = (x1 - x0) * C, bh = (y1 - y0) * C, cid = "satclip" + Date.now();
+  var cp = mk("clipPath", {id: cid}, mk("defs", {}, g)); mk("path", {d: d}, cp);
+  mk("path", {d: d, "class": "satglow"}, g);
+  var scan = mk("g", {"clip-path": "url(#" + cid + ")"}, g);
+  var bar = mk("rect", {x: x, y: y - 14, width: bw, height: 14, "class": "satbar"}, scan);
+  var flash = mk("path", {d: d, "class": "satflash", opacity: "0"}, g);
+  var lbl = mk("text", {x: x + bw / 2, y: Math.max(16, y - 8), "class": "satlbl", "text-anchor": "middle"}, g); lbl.textContent = "SATELLITE PHOTO";
+  var t0 = performance.now(), dur = 1500, rings = [];
+  (hits || []).forEach(function (h, i) { var m = mid(h); rings.push({c: mk("circle", {cx: m[0], cy: m[1], r: 0, "class": "satring"}, g), at: .55 + i * .05}); });
+  (function f(now) {
+    var k = Math.min(1, (now - t0) / dur);
+    bar.setAttribute("y", String(y - 14 + (bh + 14) * Math.min(1, k / .6)));
+    flash.setAttribute("opacity", String(k > .6 && k < .8 ? 1 - Math.abs(k - .7) * 10 : 0));
+    rings.forEach(function (r) { var q = Math.max(0, Math.min(1, (k - r.at) / .3)); r.c.setAttribute("r", String(6 + 16 * q)); r.c.setAttribute("opacity", String(q < 1 ? 1 : 1)); });
+    if (k < 1) requestAnimationFrame(f);
+    else setTimeout(function () { g.classList.add("out"); setTimeout(function () { g.remove(); }, 700); }, 900);
+  })(t0);
 }
 
 /* ---------- screen effects ---------- */
@@ -449,16 +506,19 @@ function later(el, doIt) {
 /* pend[side]: supply the JFACC has approved for today; the big number shows what is left once it is spent
    (Captain Russell, 13 Dec 2026), with the start of the day and the approved amount under it. */
 /* res[side] = {have, pend}: research points for upgrades (Captain Russell, 14 Dec 2026), shown under the supply. */
-function supply(el, sup, sides, pend, res) {
+function supply(el, sup, sides, pend, res, inc) {
   if (!el) return;
+  var U = root.SFUI || {}, SI = U.SUP_I || "$", RI = U.RP_I || "RP";
   later(el, function () {
     var html = sides.map(function (s) {
-      var p = (pend && pend[s]) || 0, left = Math.max(0, sup[s] - p), r = res && res[s];
+      var p = (pend && pend[s]) || 0, left = Math.max(0, sup[s] - p), r = res && res[s], n = inc && inc[s];
       /* never shown below zero: approvals can't pass the budget (Captain Russell, 19 Dec 2026) */
       var rl = r ? Math.max(0, r.have - (r.pend || 0)) : 0;
-      return '<span class="sup ' + s + (p ? " pend" : "") + '"><i class="coin" aria-hidden="true">$</i><b>' + left + "</b><span class=\"supl\"><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small>" +
-        (p ? '<em>' + sup[s] + " \u2212 " + p + " approved</em>" : "") + "</span></span>" +
-        (r ? '<span class="rpt ' + s + (r.pend ? " pend" : "") + '" title="Research points: upgrades cost 1 or 2, and you gain 2 a day"><span class="rtop"><i class="flask" aria-hidden="true">RP</i><b>' + rl + "</b></span><small>" + (sides.length > 1 ? esc(NAME[s]) + " research" : "Research points") + (r.pend ? " <em>" + r.have + " \u2212 " + r.pend + " approved</em>" : "") + "</small></span>" : "");
+      /* what the day's end will bring, from the bases and islands held and the main effort (Captain Russell, 20 Dec 2026) */
+      var up = function (v, parts, what) { return n ? '<i class="inc" title="' + esc("At the end of today: " + (parts || []).join(", ")) + '">+' + v + " at day end</i>" : ""; };
+      return '<span class="sup ' + s + (p ? " pend" : "") + '">' + SI.replace('class="ico-sup"', 'class="ico-sup coin"') + "<b>" + left + "</b><span class=\"supl\"><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small>" +
+        (p ? '<em>' + sup[s] + " \u2212 " + p + " approved</em>" : "") + (n ? up(n.sup, n.supParts, "") : "") + "</span></span>" +
+        (r ? '<span class="rpt ' + s + (r.pend ? " pend" : "") + '" title="Research points: upgrades cost 1 or 2"><span class="rtop">' + RI + "<b>" + rl + "</b></span><small>" + (sides.length > 1 ? esc(NAME[s]) + " research" : "Research points") + (r.pend ? " <em>" + r.have + " \u2212 " + r.pend + " approved</em>" : "") + "</small>" + (n ? up(n.rp, n.rpParts, "") : "") + "</span>" : "");
     }).join("");
     if (html !== el._html) { el._html = html; el.innerHTML = html; }
   });
@@ -477,5 +537,5 @@ function gameOver(winner, vp) {
   setTimeout(function () { o.classList.add("out"); setTimeout(function () { o.remove(); }, 500); }, 3600);
 }
 
-root.SFFX = {hold: hold, play: play, stop: stop, playing: playing, banner: banner, stamp: stamp, score: score, supply: supply, gameOver: gameOver, calm: calm};
+root.SFFX = {hold: hold, onIdle: onIdle, busy: busy, satPhoto: satPhoto, play: play, stop: stop, playing: playing, banner: banner, stamp: stamp, score: score, supply: supply, gameOver: gameOver, calm: calm};
 })(window);

@@ -9,9 +9,11 @@ var KEY = "d250-storm-front-test-v1";
 var ALL_TEAM = ["mainEffort", "meLock", "approve", "cyber", "sat", "decoys", "posture", "repair", "buy", "buyA2", "buyA3", "buyMob", "buyA6", "buyJ", "buyA5"];
 
 var S = load() || fresh();
+/* test mode always opens as the White Cell (Captain Russell, 20 Dec 2026) */
+S.view = "white"; S.seat = null; S.watch = false;
 /* random maps (19 Dec 2026): the Map pick in the toolbar; a new pick or Reset Everything deals a new map */
 function mapSpec(k) { return k ? {seed: String(Math.floor(Math.random() * 1e9)), layout: k === "any" ? undefined : k} : null; }
-function fresh(mk) { var g = E.newGame({seed: Math.floor(Math.random() * 1e9), map: mapSpec(mk)}); return upgrade({game: g, orders: {usa: blank(), china: blank()}, view: "usa", events: [], showMoves: false}); }
+function fresh(mk) { var g = E.newGame({seed: Math.floor(Math.random() * 1e9), map: mapSpec(mk)}); return upgrade({game: g, orders: {usa: blank(), china: blank()}, view: "white", events: [], showMoves: false}); }
 /* Week 4: both plans, the debrief snapshots and each day's events. Before day 1 resolves, each side's COA brief opens full screen. */
 function upgrade(s) {
   if (!s.plans) s.plans = {usa: SFPlan.blank(), china: SFPlan.blank()};
@@ -35,14 +37,16 @@ var ui = SFUI.make({
   side: side,
   orders: function () { return side() ? S.orders[side()] : null; },
   /* Playing as (Captain Russell, 13 Dec 2026): the whole staff, or one seat, which then orders only what that seat orders in a real match */
-  can: function (u) { return !S.seat || E.seatOrders(S.seat, u); },
-  get team() { return S.seat ? E.seatTeam(S.seat) : ALL_TEAM; },
-  locked: function () { return S.game.over; },
+  /* the White Cell may view as a side's whole staff, but never plays for it (Captain Russell, 20 Dec 2026) */
+  can: function (u) { return !S.watch && (!S.seat || E.seatOrders(S.seat, u)); },
+  get team() { return S.watch ? [] : S.seat ? E.seatTeam(S.seat) : ALL_TEAM; },
+  locked: function () { return S.game.over || !!S.watch; },
   changed: function () { save(); },
   events: function () { return S.events; },
   panelTop: function () {
     var sd = side(), g = S.game;
     if (!sd) return whiteHtml();
+    if (S.watch) return headHtml(sd) + '<p class="note watchn">White Cell, watching only: this is what the ' + NAME[sd] + ' whole staff sees. Pick a seat under Playing as to give its orders.</p>' + PL.card();
     return headHtml(sd) + (g.over ? '<p class="note">The game is over; the after action review is under the map. Reset Everything starts a new one.</p>' : PL.card());
   },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
@@ -51,6 +55,7 @@ var ui = SFUI.make({
   onPanel: function (act, t) {
     if (act && act.indexOf("p-") === 0) { PL.act(act, t); save(); return; }
     if (act === "roe") { S.game.roe.homeStrikes = t.checked; save(); ui.redraw(); }
+    if (act === "watch") { S.view = t.dataset.val; S.seat = null; S.watch = true; ui.sel = null; ui.pick = null; save(); return render(); }
     if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); render(); }
   },
   /* map pins show here only (no staff to share them with) */
@@ -74,7 +79,7 @@ function briefCheck() {
 }
 var PL = SFPlan.screen({
   plan: function (sd) { return S.plans[sd]; },
-  seats: function () { return S.seat ? [S.seat] : ALL_SEATS; },
+  seats: function () { return S.watch ? [] : S.seat ? [S.seat] : ALL_SEATS; },
   /* playing one staff seat alone, nobody here can pick, so Start planning stays open */
   noGate: function () { return !!S.seat && S.seat !== "JFACC"; },
   phase: phase,
@@ -101,10 +106,20 @@ function whiteHtml() {
   h += '<section class="card"><h3>Rules of engagement</h3><label class="chk"><input type="checkbox" data-act="roe"' + (g.roe.homeStrikes ? " checked" : "") +
     "> Strikes on home bases allowed</label><p class=\"note\">Off at the start. In a match only the random ROE inject turns it on; this switch is for testing.</p></section>";
   h += '<section class="card"><h3>Inject deck</h3><p class="note">The game draws an inject about every other day. ' + (g.deck || []).length + ' cards left; the next is hidden.</p><div class="row"><button type="button" class="btn sm" data-act="inject"' + (g.over ? " disabled" : "") + ">Release the next inject now</button></div></section>";
+  h += whiteCoas();
   h += whiteSupply(g);
   h += '<section class="card"><h3>Islands</h3>' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder;
     return '<p class="brow"><span><b>' + esc(i.name) + "</b> <small>" + esc(i.note) + "</small></span><span class=\"hold " + (hd || "") + '">' + (hd ? NAME[hd] : "Not held") + "</span></p>"; }).join("") + "</section>";
   return h + '<section class="card"><h3>Match</h3><p class="note">Seed ' + esc(g.seed) + ". The same seed and the same orders always play out the same way.</p></section>";
+}
+/* each staff's finalized COA, once its JFACC locks it in, and whether its bases are placed (Captain Russell, 20 Dec 2026) */
+function whiteCoas() {
+  return '<section class="card"><h3>Courses of action</h3>' + E.SIDES.map(function (sd) {
+    var p = S.plans[sd], k = SFPlan.activeCoa(p), c = k && E.COAS[sd].filter(function (q) { return q.k === k; })[0], sc = E.SCHEMES[SFPlan.activeScheme(p)];
+    var bases = !S.game.basesSet || S.game.basesSet[sd] ? "Bases placed." : "Bases not placed yet, so the map doesn't show them.";
+    return '<div class="coal ' + sd + (c ? "" : " none") + '">' + (c ? SFUI.img(c.art, "", "") : "") + '<span><small><span class="dot ' + sd + '"></span>' + NAME[sd] + (c ? ", locked in" : "") + "</small><b>" + (c ? esc(c.name) : "No COA locked in yet") + "</b>" +
+      (c ? "<small>" + esc(sc ? sc.name : "") + " · " + esc(c.effect) + "</small>" : "") + "<small>" + bases + '</small></span><button type="button" class="btn xs" data-act="watch" data-val="' + sd + '">View as ' + NAME[sd] + "</button></div>";
+  }).join("") + "</section>";
 }
 function whiteSupply(g) {
   return '<section class="card"><h3>Supply and upgrades</h3>' + E.SIDES.map(function (s) {
@@ -117,9 +132,9 @@ function whiteSupply(g) {
 function drawTop() {
   var g = S.game;
   $("turnTxt").textContent = g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
-  $("asSel").value = S.view === "white" ? "white" : S.view + ":" + (S.seat || "");
+  $("asSel").value = S.view === "white" ? "white" : S.watch ? "watch:" + S.view : S.view + ":" + (S.seat || "");
   var who = S.view === "white" ? E.SIDES : [S.view];
-  SFFX.score($("score"), g.vp, null, who); var pend = {}; who.forEach(function (s) { pend[s] = E.approvedSpend(g, s, S.orders[s]); }); var rp = {}; who.forEach(function (s) { rp[s] = {have: E.researchOf(g, s), pend: E.approvedResearch(g, s, S.orders[s])}; }); SFFX.supply($("supply"), g.supply, who, pend, rp);
+  SFFX.score($("score"), g.vp, null, who); var pend = {}; who.forEach(function (s) { pend[s] = E.approvedSpend(g, s, S.orders[s]); }); var rp = {}; who.forEach(function (s) { rp[s] = {have: E.researchOf(g, s), pend: E.approvedResearch(g, s, S.orders[s])}; }); var ic = {}; who.forEach(function (s) { ic[s] = E.projected(g, s, S.orders[s]); }); SFFX.supply($("supply"), g.supply, who, pend, rp, g.over ? null : ic);
   $("resolveBtn").disabled = g.over;
 }
 function drawLog() {
@@ -132,12 +147,14 @@ function render() { ui.redraw(); drawLog(); PL.drawAar(); briefCheck(); }
 
 /* Playing as (Captain Russell, 13 Dec 2026: in place of the master view, so each seat's choices and impact can be seen):
    the White Cell sees everything; a side's whole staff orders every seat; one seat orders only what it orders in a real match. */
-$("asSel").innerHTML = '<option value="white">White Cell (sees everything)</option>' + E.SIDES.map(function (sd) {
+$("asSel").innerHTML = '<optgroup label="White Cell"><option value="white">White Cell (sees everything)</option>' + E.SIDES.map(function (sd) { return '<option value="watch:' + sd + '">View as ' + NAME[sd] + " (watch only)</option>"; }).join("") + "</optgroup>" + E.SIDES.map(function (sd) {
   return '<optgroup label="' + NAME[sd] + '"><option value="' + sd + ':">' + NAME[sd] + ": whole staff</option>" + E.SEATS.map(function (q) { return '<option value="' + sd + ":" + esc(q.id) + '">' + NAME[sd] + ": " + esc(q.name) + "</option>"; }).join("") + "</optgroup>";
 }).join("");
 $("asSel").addEventListener("change", function (e) {
   var v = e.target.value.split(":");
-  S.view = v[0]; S.seat = v[1] || null; ui.pick = null; save();
+  if (v[0] === "watch") { S.view = v[1]; S.seat = null; S.watch = true; }
+  else { S.view = v[0]; S.seat = v[1] || null; S.watch = false; }
+  ui.pick = null; save();
   var u = ui.sel && E.unitById(S.game, ui.sel); if (u && side() && u.side !== side()) ui.sel = null;
   render();
 });
