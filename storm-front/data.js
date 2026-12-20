@@ -147,19 +147,22 @@ var DECOY_LOOKS = {usa: ["f22", "f35", "b2", "patriot"], china: ["j20", "j35", "
    The game draws one about every other turn at random (seeded), and the White Cell may release the next
    one early. It never picks which: the deck decides. Each takes effect on the turn it is drawn for. */
 var INJECTS = [
-  {k:"typhoon",   name:"Typhoon", text:"A 3 x 3 area is closed to aircraft today."},
-  {k:"crater",    name:"Runway cratered", text:"One forward base can't launch until A4/A7 repairs it."},
-  {k:"tanker",    name:"Tanker grounded", text:"One tanker is down for maintenance today."},
-  {k:"gps",       name:"GPS jamming", text:"Strikes and missiles within 2 cells of a random spot are at -1 today."},
-  {k:"comms",     name:"Cyber attack on comms", text:"One team's communications are down today: its main effort gives no bonus."},
-  {k:"windfall",  name:"Intel windfall", text:"One team sees every enemy unit in a 4 x 4 area today."},
-  {k:"defector",  name:"Defector", text:"One team learns an enemy seat's orders from last day."},
+  /* Side-neutral and map-based (Captain Russell, 20 Dec 2026): each card lands on a place, and whoever is there feels it. */
+  {k:"typhoon",   name:"Typhoon", text:"A storm forms at the map edge and tracks 2 cells a day for 3 days. Aircraft can't end a day in it or launch from under it."},
+  {k:"quake",     name:"Earthquake", text:"Every runway within 2 cells of a random spot closes until repaired, either side's."},
+  {k:"ash",       name:"Volcanic ash", text:"A drifting ash cloud for 2 days: tankers inside can't refuel, aircraft inside lose 1 fuel range."},
+  {k:"gps",       name:"GPS jamming", text:"Strikes and missiles within 2 cells of a drifting spot are at -1 for 2 days."},
+  {k:"solar",     name:"Solar storm", text:"For one day both satellite photos are a single cell and both sides' cyber tasks fail."},
+  {k:"fishing",   name:"Fishing fleet", text:"Every unit in a sea area is visible to both sides today."},
+  {k:"seafog",    name:"Sea fog", text:"In a large area units are seen only from their own cell, and sensors inside are blind, today."},
   {k:"roe-home",  name:"ROE change: home bases", text:"Strikes on enemy home bases are now allowed, for the rest of the game."},
-  {k:"roe-sector",name:"ROE change: no-strike area", text:"No strikes or missiles within 2 cells of a random spot today and next."},
-  {k:"shipping",  name:"Civilian shipping", text:"A shipping lane is marked for 3 days; a strike there costs 5 points."},
-  {k:"reinforce", name:"Reinforcements", text:"One team gets 5 supply or a free ISR drone."},
-  {k:"satout",    name:"Satellite outage", text:"One team loses its satellite pass for two days."},
-  {k:"fuel",      name:"Fuel shortage", text:"Each tanker refuels one fewer aircraft today."}
+  {k:"evac",      name:"Civilian evacuation", text:"No strikes or missiles within 2 cells of a city or port, today and next."},
+  {k:"shipping",  name:"Shipping lane", text:"A lane opens for 3 days: each island it passes gives its holder +1 supply a day; a strike in the lane costs 5 VP."},
+  {k:"cache",     name:"Supply cache", text:"The first side with a garrison alone on a random island gets 5 supply."},
+  {k:"debris",    name:"Space debris", text:"Both satellites are out for one day."},
+  {k:"depotfire", name:"Fuel depot fire", text:"The fuel depot island gives no income and no refuel for 2 days."},
+  {k:"monsoon",   name:"Monsoon", text:"No airlift landings on one island for 2 days."},
+  {k:"wave",      name:"Rogue wave", text:"Garrisons on one island's beaches lose 1 hit point."}
 ];
 
 /* Which unit fills each role on each side, in the order the seat screens list them. */
@@ -253,7 +256,10 @@ var ART = {
     sqops: "b-sqops", isr: "b-isr", amh: "b-amh", cyops: "b-cyops", ces: "b-ces", wsa: "b-wsa"},
   injects: {typhoon: "i-typhoon", crater: "i-crater", tanker: "i-tanker", gps: "i-gps", comms: "i-comms",
     windfall: {usa: "i-windfall-usa", china: "i-windfall-china"}, defector: "i-defector", "roe-home": "i-roe", "roe-sector": "i-roe",
-    shipping: "i-shipping", reinforce: "i-reinforce", satout: "i-satout", fuel: "i-fuel"},
+    shipping: "i-shipping", reinforce: "i-reinforce", satout: "i-satout", fuel: "i-fuel",
+    /* the 20 Dec 2026 cards reuse the closest pictures until new photos come */
+    quake: "i-crater", ash: "i-typhoon", solar: "i-comms", fishing: "i-shipping", seafog: "i-gps", evac: "i-roe",
+    cache: "i-reinforce", debris: "i-satout", depotfire: "i-fuel", monsoon: "i-typhoon", wave: "i-shipping"},
   /* Seats, upgrades and one-time items are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,
      13 Dec 2026: no career field badges, each one its own picture that fits the role). */
   items: {resupply: "it-resupply", surge: "it-surge", decoy: "it-decoy"},

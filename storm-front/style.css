@@ -484,6 +484,7 @@ html.bench .pf-who{display:none}
 .fxl .dice.done.miss text{fill:#cbd5e1}
 .fxl .boxfx path{fill:rgba(125,211,252,.1);stroke:#7dd3fc;stroke-width:2.5}
 .fxl .boxfx line{stroke:#e0f2fe;stroke-width:3;filter:drop-shadow(0 0 6px #7dd3fc)}
+.fxl .boxfx.inj path{fill:rgba(241,190,72,.14);stroke:var(--d250-pick);stroke-width:2.5;stroke-dasharray:7 5}
 .fxl .boxfx.jam path{fill:rgba(167,139,250,.18);stroke:#a78bfa;stroke-dasharray:6 5}
 .fxl .chute path{fill:#e2e8f0} .fxl .chute .cord{stroke:#e2e8f0;stroke-width:.8} .fxl .chute rect{fill:#a3e635}
 .fxl .boom{stroke:#e0f2fe;stroke-width:2;stroke-dasharray:4 3}
@@ -904,6 +905,12 @@ details.acard[open] .ago{transform:rotate(90deg)}
   text-shadow:0 1px 3px #000,0 0 6px #000;padding:1px 6px;border-radius:6px;background:rgba(8,18,36,.55)}
 .iname.usa{color:#bfdbfe;box-shadow:inset 0 -2px 0 var(--usa)} .iname.china{color:#fed7aa;box-shadow:inset 0 -2px 0 var(--china)}
 .iname.cap{animation:fxcap 1.4s ease 2}
+.fxname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;
+  font:800 11px/1.25 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;color:#0f172a;background:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.fxname.typhoon,.fxname.seafog{background:#e2e8f0}.fxname.quake{background:#f59e0b}.fxname.ash{background:#a8a29e}.fxname.gps,.fxname.nostrike{background:var(--d250-pick)}
+.fxname.fishing{background:#5eead4}.fxname.monsoon{background:#93c5fd}.fxname.depotfire{background:#fb923c}.fxname.cache{background:var(--d250-pick)}.fxname.wave{background:#7dd3fc}.fxname.shipping{background:#f1f5f9}
+.fxname{transform:translate(-50%,calc(-50% + var(--n,0) * 115%))}
+.fxname.monsoon,.fxname.depotfire,.fxname.cache,.fxname.wave{transform:translate(-50%,calc(40% + var(--n,0) * 115%))}
 @media (prefers-reduced-motion:reduce){.iname.cap{animation:none}}
 /* ghosts stay inside the map (Captain Russell, 13 Dec 2026) */
 .plans{overflow:hidden}
@@ -943,6 +950,27 @@ details.acard[open] .ago{transform:rotate(90deg)}
     50% calc(100% - var(--olw) * 1.155),var(--olw) calc(75% - var(--olw) * .577),var(--olw) calc(25% + var(--olw) * .577),50% calc(var(--olw) * 1.155))}
 .cell:hover{--ol:rgba(255,255,255,.4);--olw:2px}
 .cell.wind{--ol:#a78bfa;--olw:2px}
+/* the 20 Dec 2026 injects (side-neutral, on the map) */
+.cell.stormnext{--ol:rgba(203,213,225,.85);--olw:2px}
+.cell.stormnext::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(203,213,225,.16) 0 3px,transparent 3px 10px);pointer-events:none}
+.cell.quake{--ol:#d97706;--olw:2.5px;background-image:repeating-linear-gradient(60deg,rgba(217,119,6,.22) 0 2px,transparent 2px 9px)}
+.cell.ash{--ol:#a8a29e;--olw:1.5px;background-image:radial-gradient(circle at 40% 40%,rgba(120,113,108,.7),rgba(87,83,78,.45) 70%)}
+.cell.fish{--ol:#5eead4;--olw:2px;background-image:radial-gradient(circle,rgba(94,234,212,.22) 0 2px,transparent 3px);background-size:12px 12px}
+.cell.seafog{background-image:linear-gradient(rgba(226,232,240,.32),rgba(226,232,240,.32))}
+.cell.monsoon{--ol:#60a5fa;--olw:2.5px;background-image:repeating-linear-gradient(100deg,rgba(96,165,250,.3) 0 1.5px,transparent 1.5px 6px)}
+.cell.fire{--ol:#f97316;--olw:2.5px;background-image:radial-gradient(circle at 50% 70%,rgba(249,115,22,.4),transparent 70%)}
+.cell.cache{--ol:var(--d250-pick);--olw:3px}
+.cell.wave{--ol:#38bdf8;--olw:2.5px}
+.cell.ash,.cell.seafog,.cell.fish{animation:fxdrift 6s ease-in-out infinite alternate}
+@keyframes fxdrift{from{background-position:0 0}to{background-position:6px 3px}}
+.lg.quake{background:repeating-linear-gradient(60deg,#d97706 0 2px,var(--sea) 2px 6px)}
+.lg.ash{background:#78716c}
+.lg.seafog{background:#cbd5e1}
+.lg.fish{background:var(--sea);box-shadow:inset 0 0 0 2px #5eead4}
+.lg.monsoon{background:repeating-linear-gradient(100deg,#60a5fa 0 2px,var(--sea) 2px 5px)}
+.lg.fire{background:#f97316}
+.lg.cache{background:var(--sea);box-shadow:inset 0 0 0 2px var(--d250-pick)}
+@media (prefers-reduced-motion:reduce){.cell.ash,.cell.seafog,.cell.fish{animation:none}}
 .cell.ship{--ol:#e2e8f0;--olw:3px}
 .cell.sat{--ol:#7dd3fc;--olw:2px}
 .cell.reach{--ol:rgba(255,255,255,.75);--olw:1.5px}

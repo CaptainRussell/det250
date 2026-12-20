@@ -385,7 +385,13 @@ function play(map, events, opts) {
         if (!where) return wait(700);
         return Promise.all([floatText(layer, where, (e.vp > 0 ? "+" : "") + e.vp + " VP", e.vp > 0 ? e.side : "loss"), e.vp > 0 ? ring(layer, where, e.side, 22, 700) : Promise.resolve()]);
       }
-      case "inject": return injectCard(host, e, side);
+      case "inject": {
+        /* the card, and the place it lands flashing on the map (side-neutral injects, 20 Dec 2026) */
+        var spots = [];
+        if (e.area) spots.push(box(layer, e.area, "inj", 2400));
+        if (e.cells) e.cells.forEach(function (c) { spots.push(box(layer, [c[0], c[1], 0, "hex"], "inj", 2400)); });
+        return Promise.all([injectCard(host, e, side)].concat(spots));
+      }
       case "upgrade": return wait(900);
       case "end": return wait(400);
       default: return wait(at ? 600 : 700);

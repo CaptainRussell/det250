@@ -97,7 +97,7 @@ function orders(game, side, opts) {
       if (!E.baseAt(st, u.x, u.y)) setMove(u, best(u, function (p) { return -d2(p, [home.x, home.y]) - (samThreat(p[0], p[1]) ? 5 : 0); }));
       return;
     }
-    var beach = target.cells.filter(function (c) { return E.landingOk(c[0], c[1]); });
+    var beach = target.cells.filter(function (c) { return E.landingOk(c[0], c[1], st); });
     var reach = cellsFor(u).filter(function (p) { return beach.some(function (c) { return c[0] === p[0] && c[1] === p[1]; }); });
     if (reach.length) {
       var p = reach[0]; o.units[u.id] = {to: p, drop: true};

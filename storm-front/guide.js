@@ -16,7 +16,7 @@ var REFS = {
     ideas: ["Mission command: the commander gives clear intent and the trust to act on it, so Airmen can keep going when plans change or communications fail.",
       "Centralized command, distributed control and decentralized execution: one airman commander sets priorities, and the people closest to the action decide how.",
       "Air and space power is flexible: the same aircraft can be shifted between missions as the commander's priorities change."],
-    game: "The main effort and the JFACC's intent. The US Mission command trait lets uncommitted orders still go through, and a comms inject can cut the main effort for a day: the staff that shares intent before day 1 copes best."},
+    game: "The main effort and the JFACC's intent. The US Mission command trait lets uncommitted orders still go through: the staff that shares intent before day 1 copes best."},
   "jp5-0": {num: "JP 5-0", title: "Joint Planning", site: JOINT, seats: ["JFACC", "A5", "A2", "A3", "DIRMOBFOR", "A4/A7", "A6"],
     ideas: ["The joint planning process runs from planning initiation and mission analysis through COA development, COA analysis and wargaming, COA comparison and approval, to the plan or order.",
       "A good course of action is adequate, feasible, acceptable, distinguishable from the others and complete.",
@@ -61,7 +61,7 @@ var REFS = {
     ideas: ["Space superiority lets friendly forces use space for intelligence, navigation, timing and communications while denying it to the adversary.",
       "Counterspace has offensive and defensive sides: protecting friendly space capabilities and denying the adversary's.",
       "Satellites pass on a schedule the adversary can learn, so timing matters."],
-    game: "Your recon satellite is overhead every day and photographs the cell A6 clicks and the ring around it, 7 cells (two rings, 19 cells, with the constellation upgrade): the moment A6 clicks, your side sees where the enemy is right now, not where they will move. The enemy's works the same way. GPS jamming and satellite outages are injects."}
+    game: "Your recon satellite is overhead every day and photographs the cell A6 clicks and the ring around it, 7 cells (two rings, 19 cells, with the constellation upgrade): the moment A6 clicks, your side sees where the enemy is right now, not where they will move. The enemy's works the same way. Solar storms (one-cell photos) and space debris (no photos) are injects that hit both sides."}
 };
 
 /* ---------- seat guides ---------- */

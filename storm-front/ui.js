@@ -382,13 +382,36 @@ function make(cfg) {
     if (ui.pick === "decoy" && sd) for (var dx = 0; dx < SC.w; dx++) for (var dy = 0; dy < SC.h; dy++) if (E.friendlyLand(g, sd, dx, dy)) pickable[dx + "," + dy] = true;
     var fx = {}, effs = (v ? v.effects : g.effects || []).filter(function (q) { return g.turn >= q.from && g.turn <= q.to; });
     function fxAdd(x, y, c, t) { var k = x + "," + y; (fx[k] = fx[k] || {c: [], t: []}); if (fx[k].c.indexOf(c) < 0) { fx[k].c.push(c); fx[k].t.push(t); } }
+    /* each inject names itself on the map, at the centre of its area or its island (20 Dec 2026) */
+    var fxLabs = "", FXNAME = {typhoon: "Typhoon", quake: "Earthquake", ash: "Ash cloud", gps: "GPS jamming", fishing: "Fishing fleet", seafog: "Sea fog",
+      nostrike: "No strikes", monsoon: "Monsoon", depotfire: "Depot fire", cache: "Supply cache", wave: "Rogue wave", shipping: "Shipping lane"};
+    var labAt = {};
+    function fxLab(q, c) { if (!c || !FXNAME[q.k]) return; var m = E.hexMid(c[0], c[1]), lk = c[0] + "," + c[1], n = labAt[lk] = (labAt[lk] || 0) + 1;
+      fxLabs += '<span class="fxname ' + q.k + '" style="--ix:' + m[0] + ";--iy:" + m[1] + ";--n:" + (n - 1) + '">' + (q.k === "nostrike" && q.evac ? "Evacuation" : FXNAME[q.k]) + "</span>"; }
     effs.forEach(function (q) {
       var xx, yy;
-      if (q.k === "typhoon") for (xx = q.area[0]; xx < q.area[0] + 3; xx++) for (yy = q.area[1]; yy < q.area[1] + 3; yy++) fxAdd(xx, yy, "storm", "Typhoon: closed to aircraft");
+      if (q.island) { var li = SC.islands.filter(function (i) { return i.id === q.island; })[0]; if (li) { var ly = Math.max.apply(null, li.cells.map(function (c) { return c[1]; })); fxLab(q, li.cells.filter(function (c) { return c[1] === ly; })[0]); } }
+      else if (q.k === "shipping" && q.cells && q.cells.length) fxLab(q, q.cells[Math.floor(q.cells.length / 2)]);
+      else { var lc = E.effectArea(q, g.turn); if (lc && (q.path || q.area)) fxLab(q, q.path ? lc : (lc[3] === "hex" ? lc : [lc[0] + 1, lc[1] + 1])); }
+      var za = E.effectArea(q, g.turn), zc = function (cls, tip, area) { E.zoneCells(area || za).forEach(function (c) { fxAdd(c[0], c[1], cls, tip); }); };
+      var islC = function (cls, tip) { var isl = SC.islands.filter(function (i) { return i.id === q.island; })[0]; if (isl) isl.cells.forEach(function (c) { fxAdd(c[0], c[1], cls, tip); }); };
+      if (q.k === "typhoon") {
+        if (q.path) { zc("storm", "Typhoon: no aircraft may end the day here or launch from here");
+          var nxt = g.turn + 1 <= q.to ? E.effectArea(q, g.turn + 1) : null; if (nxt) zc("stormnext", "Typhoon tomorrow", nxt); }
+        else for (xx = q.area[0]; xx < q.area[0] + 3; xx++) for (yy = q.area[1]; yy < q.area[1] + 3; yy++) fxAdd(xx, yy, "storm", "Typhoon: closed to aircraft");
+      }
       if (q.k === "windfall") for (xx = q.area[0]; xx < q.area[0] + 4; xx++) for (yy = q.area[1]; yy < q.area[1] + 4; yy++) fxAdd(xx, yy, "wind", "Intel windfall");
-      if (q.k === "shipping") q.cells.forEach(function (c) { fxAdd(c[0], c[1], "ship", "Civilian shipping: a strike here costs 5 points"); });
-      if ((q.k === "gps" || q.k === "nostrike") && q.area) E.zoneCells(q.area).forEach(function (c) {
-        fxAdd(c[0], c[1], q.k === "gps" ? "gps" : "nostrike", q.k === "gps" ? "GPS jamming: strikes -1" : "No-strike area (ROE)"); });
+      if (q.k === "shipping") q.cells.forEach(function (c) { fxAdd(c[0], c[1], "ship", "Shipping lane: a strike here costs 5 VP"); });
+      if (q.k === "gps" && za) zc("gps", "GPS jamming: strikes and missiles here are at -1");
+      if (q.k === "nostrike" && za) zc("nostrike", q.evac ? "Civilian evacuation: no strikes or missiles here" : "No-strike area (ROE)");
+      if (q.k === "quake" && za) zc("quake", "Earthquake: runways here closed until repaired");
+      if (q.k === "ash" && za) zc("ash", "Volcanic ash: tankers can't refuel here, aircraft lose 1 fuel range");
+      if (q.k === "fishing" && za) zc("fish", "Fishing fleet: every unit here is seen by both sides");
+      if (q.k === "seafog" && za) zc("seafog", "Sea fog: units here are seen only from their own cell");
+      if (q.k === "monsoon") islC("monsoon", "Monsoon: no airlift landings");
+      if (q.k === "depotfire") islC("fire", "Fuel depot fire: no income, no refuel");
+      if (q.k === "cache") islC("cache", "Supply cache: the first garrison here gets 5 supply");
+      if (q.k === "wave") islC("wave", "Rogue wave: beach garrisons lost 1 hit point");
     });
     /* the White Cell doesn't guess where a staff will put its bases (Captain Russell, 20 Dec 2026): a side's bases, units
        and buildings stay off the White Cell map until its A5/A9 locks the bases in */
@@ -475,7 +498,7 @@ function make(cfg) {
     /* the locked-in main effort sits beside the Victory Points, off the map (Captain Russell, 19 Dec 2026) */
     var meEl = document.getElementById("meTop");
     if (meEl) { var meH = mfo ? '<div class="mebadge" title="' + esc(mfo.text) + '">' + img(focusArt(mfo), "", "") + "<span><small>Main effort, day " + st().turn + "</small><b>" + esc(mfo.name) + "</b></span></div>" : ""; if (meEl.innerHTML !== meH) meEl.innerHTML = meH; }
-    els.map.innerHTML = terrainSvg() + html + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + inames + "</div>" + overlay() + plans() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
+    els.map.innerHTML = terrainSvg() + html + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + inames + fxLabs + "</div>" + overlay() + plans() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
   }
   function cellLabel(x, y, b, isl, n) {
     return "Cell (" + x + ", " + y + "), " + E.placeOf(x, y) + (b ? ", " + b.name : "") + (isl ? ", " + isl.name : "") + (n ? ", " + n + " units" : "");
@@ -569,7 +592,7 @@ function make(cfg) {
       if (d.missile && (!u.ready || u.ready <= g.turn) && E.dist(u.x, u.y, x, y) <= d.missile.range) return {k: "fire", label: "Fire the DF-26", from: [u.x, u.y]};
     }
     if (d.move && reachable(u, x, y)) {
-      var isl = E.islandAt(x, y), drop = !!(d.carry && isl && E.landingOk(x, y) && !(g.islands[isl.id] || {}).holder);
+      var isl = E.islandAt(x, y), drop = !!(d.carry && isl && E.landingOk(x, y, g) && !(g.islands[isl.id] || {}).holder);
       return {k: "move", label: drop ? "Move and land a garrison (2 supply)" : "Move here", drop: drop};
     }
     if (targetAt(x, y) && !moveOnly) return {k: "no", why: d.strike || u.salvos || d.missile ? "Target out of range" : "This unit can't attack"};
@@ -590,7 +613,7 @@ function make(cfg) {
     if (c.k === "hold") delete o.to;
     if (c.k === "move") {
       o.to = [x, y];
-      if (c.drop) o.drop = true; else if (o.drop && !(E.islandAt(x, y) && E.landingOk(x, y))) delete o.drop;
+      if (c.drop) o.drop = true; else if (o.drop && !(E.islandAt(x, y) && E.landingOk(x, y, g))) delete o.drop;
       if (o.ace && !aceOk(sd, [x, y])) delete o.ace;
       if (o.strike && E.dist(x, y, o.strike.x, o.strike.y) > 1) delete o.strike;
       if (o.salvo && E.dist(x, y, o.salvo.x, o.salvo.y) > (d.salvoRange || 0)) delete o.salvo;
@@ -858,7 +881,7 @@ function make(cfg) {
     if (d.carry) {
       /* the airlifter's garrisons (Captain Russell, 20 Dec 2026): a slot per garrison it can carry, full or empty, and
          landing one is a big card to pick, not a checkbox. No ACE strips. */
-      var onIsl = E.islandAt(e[0], e[1]), flat = E.landingOk(e[0], e[1]), canDrop = onIsl && flat;
+      var onIsl = E.islandAt(e[0], e[1]), flat = E.landingOk(e[0], e[1], g), canDrop = onIsl && flat;
       var dk = E.spendKey("drop", u.id), cap = (d.carry || 0) + (E.has(g, sd, "lift") ? 1 : 0), used = u.lifted || 0, left = Math.max(0, cap - used);
       var gArt = unitArt("garrison", sd);
       h += '<div class="gslots"><span class="gsl">Garrisons aboard</span>' + Array.apply(null, Array(cap)).map(function (_, i) {
@@ -1822,7 +1845,9 @@ function legendHtml() {
     '<span><i class="lg fog"></i> Your side can\'t see it</span><span><i class="lg reach"></i> Can move here</span><span><i class="lg land"></i> Land</span><span><i class="lg island"></i> Island</span>' +
     '<span><i class="lg t-hills"></i> High ground: +1 sight and SAM reach</span>' +
     '<span><i class="lg t-jungle"></i> Jungle: hidden, no landing</span><span><i class="lg t-beach"></i> Beach: airlift lands</span><span><i class="lg t-city"></i> City: firing here costs 2 points</span>' +
-    '<span><span class="bld usa">DEP</span> Building</span><span><i class="lg storm"></i> Typhoon</span><span><i class="lg ship"></i> Shipping lane</span><span><i class="lg nostrike"></i> No-strike or GPS jamming</span>';
+    '<span><span class="bld usa">DEP</span> Building</span><span><i class="lg storm"></i> Typhoon (dashed: tomorrow)</span><span><i class="lg ship"></i> Shipping lane</span><span><i class="lg nostrike"></i> No-strike or GPS jamming</span>' +
+    '<span><i class="lg quake"></i> Earthquake</span><span><i class="lg ash"></i> Volcanic ash</span><span><i class="lg seafog"></i> Sea fog</span><span><i class="lg fish"></i> Fishing fleet</span>' +
+    '<span><i class="lg monsoon"></i> Monsoon</span><span><i class="lg fire"></i> Depot fire</span><span><i class="lg cache"></i> Supply cache</span>';
 }
 
 root.SFUI = {make: make, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG};

@@ -15,7 +15,7 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 - **Distance** is the number of hex steps between two cells. Every cell has 6 neighbours, all 1 step away, so a unit's move and fuel range reach about the same distance in every direction.
 - **ISR drones** (RQ-4, WZ-7) move 5 a turn (Captain Russell, 14 Dec 2026). On screen a unit's `see` is called Vision.
 - **Hex tuning** (13 Dec 2026): on hexes the far sides of an island are 1 step farther than on squares, so the C-17 and Y-20 move 5 (an island is 5 steps from each Main Base) and fighter fuel range went up by 1 (the J-20 went back to 5 with the tech tree, 16 Dec 2026). With that, computer-run matches came out USA 54%, China 43% (see BALANCE.md).
-- **Areas:** the satellite photo is a hex patch, the cell clicked plus one ring (7 cells), or two rings (19 cells) with the Satellite constellation (Captain Russell, 14 Dec 2026: targeting effects have a radius around the target). The GPS jamming and no-strike injects are hex patches of radius 2 around a random cell (no sectors since 19 Dec 2026, Captain Russell); weather and the intel windfall are still blocks of rows and columns.
+- **Areas:** the satellite photo is a hex patch, the cell clicked plus one ring (7 cells), or two rings (19 cells) with the Satellite constellation (Captain Russell, 14 Dec 2026: targeting effects have a radius around the target). Inject areas are hex patches too (radius 0 to 3), and the typhoon, ash cloud and GPS jamming move a little each day (no sectors since 19 Dec 2026, Captain Russell).
 - **No sectors** (Captain Russell, 19 Dec 2026): the log names a place by its island, city, coast or the nearest island at sea (`placeOf`).
 - **Bases:** each side has a Main Base and two outposts (Outpost 1 and Outpost 2; renamed from the north and south forward fields, Captain Russell, 19 Dec 2026). The staff places all three on step 2 of planning (Bases): any cell of its own home land (`homeCell`), not a city, at least 2 cells apart (`baseSpotOk`, `basesOk`). At day 1 `setBases` moves them, with the aircraft and buildings standing there. A staff that never locks its bases keeps the scenario's spots (`defaultBases`).
 - **Enemy bases are hidden** (Captain Russell, 19 Dec 2026): a side's view lists an enemy base only once one of its sensors has seen that cell (`seenBases`, kept for the match).
@@ -119,7 +119,7 @@ Both sides' orders resolve together, in this order:
    - Launching from a dispersed base costs 1 cell of move, and from an underground hangar 1 more. A fuel farm adds 1.
    - A surge sortie doubles the aircraft's move this turn; next turn it sits out (no move, no shots).
    - A typhoon's 3 x 3 area is closed to aircraft: none may end its move there.
-   - A grounded tanker (inject) doesn't move or refuel.
+   - A tanker inside a volcanic ash cloud (inject) refuels no one.
    - **CCA wingman (USA):** there is no escort order (Captain Russell, 14 Dec 2026). A CCA that ends its move airborne in the same cell as a US air superiority fighter flies as its wingman this turn: the fighter gets +1 on its air-to-air and strike odds, and the first hit meant for the fighter (air-to-air or SAM) hits the CCA instead.
    - SAMs move 1 cell, onto their own coast, their own bases or an island their side holds.
 3. **Sensors.** Each side's picture is worked out after the move, from its aircraft, drones, radar planes, SAMs and islands (the satellite photo was taken before the move).
@@ -148,7 +148,7 @@ Both sides' orders resolve together, in this order:
      - Every enemy Active SAM within 2 cells of the target gets one try to intercept it, until one succeeds. A SAM has 2 intercepts a turn.
      - A salvo that gets through rolls to hit and does 2 damage.
    - **DF-26 (China):** the battery stands on a Chinese base and fires at any cell within 8, then reloads for 2 turns. It flies and is intercepted like a salvo (Patriot gets +1 against it), rolls at step 4 and does 2 damage. Enemy home bases need the ROE inject, as for strikes.
-   - **Civilian shipping:** a strike or salvo into a cell marked by a civilian shipping inject costs the striking side 5 VP.
+   - **Shipping lane:** a strike or salvo into a cell of a shipping lane inject costs the striking side 5 VP.
 7. **Logistics.**
    - **Fuel:**
      - Each airborne aircraft must end within its fuel range of a friendly field: a base, an island airstrip or ACE strip on an island its garrison holds, a coast ACE strip, or (with Forward refueling points) any island it holds.
@@ -198,7 +198,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 - China's units cost 1 less (2 at least). The USA's upgrades work the turn they are bought; China's are ready the next turn.
 - No limit per directorate: a seat may buy as many upgrades in one turn as research points allow, each only once (Captain Russell, 13 Dec 2026). Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
 - Decoys are placed by A2 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate until an enemy unit is next to them or the enemy has Pattern analysis.
-- **Mission command (USA):** if the clock runs out before the US JFACC commits, the US seats' orders still go through. A comms inject never cuts the US main effort.
+- **Mission command (USA):** if the clock runs out before the US JFACC commits, the US seats' orders still go through.
 
 ## The tech tree (16 Dec 2026)
 
@@ -220,25 +220,29 @@ Captain Russell, 16 Dec 2026: like Command & Conquer, units and upgrades unlock 
 - Garrisons, decoys and runway repairs need no building. The satellite works from day 1.
 - **Tuning** (16 Dec 2026): with the small opening the J-20's fuel range of 6 and the CJ-20's 6-cell salvos swung computer matches to China 84%. The J-20's fuel range is now 5 (it keeps its move of 5 and air-to-air range of 2) and the CJ-20 flies 5 cells: USA 44%, China 53% (BALANCE.md).
 
-## Injects (week 3)
+## Injects
 
-A seeded deck of 13 cards (`INJECTS` in `data.js`), drawn at random about every other turn from turn 2. The White Cell may release the next card early but never chooses it. Most are told to both sides; an intel windfall and a defector are told only to the side they help.
+A seeded deck of 15 cards (`INJECTS` in `data.js`, reworked 20 Dec 2026, Captain Russell: fun, on the map, and never aimed at one side), drawn at random about every other turn from turn 2. The White Cell may release the next card early but never chooses it. Every card is told to both sides and lands on a place; whoever is there feels it. Moving cards carry a `path`, one hex patch per day (`effectArea`). The map draws each one, the typhoon's next day dashed, and the day's playback flashes where a card lands.
 
 | Card | Effect |
 |---|---|
-| Typhoon | A 3 x 3 area is closed to aircraft this turn |
-| Runway cratered | A random open outpost runway is cratered until repaired |
-| Tanker grounded | One tanker of a random side can't move or refuel this turn |
-| GPS jamming | Strikes and missiles within 2 cells of a random spot are at -1 this turn |
-| Cyber attack on comms | One side's main effort has no effect this turn (the US keeps it: mission command) |
-| Intel windfall | One side sees every enemy unit in a 4 x 4 area this turn |
-| Defector | One side learns an enemy seat's orders from last turn |
+| Typhoon | Forms at the north or south edge and tracks 2 cells a day for 3 days, radius 2, then 1, then the eye. No aircraft may end a day in it, and nothing launches from under it |
+| Earthquake | Every open runway within 2 cells of a random spot is cratered until repaired, and island airstrips there are wrecked, either side's |
+| Volcanic ash | A radius 1 cloud drifting 1 cell a day for 2 days: tankers inside refuel no one, aircraft ending the day inside have 1 less fuel range |
+| GPS jamming | Strikes and missiles within 2 cells of a spot are at -1 for 2 days; the spot drifts 1 cell a day |
+| Solar storm | For one day both satellite photos are a single cell and both sides' cyber tasks fail |
+| Fishing fleet | Every unit within 2 cells of a sea spot is visible to both sides today |
+| Sea fog | Within 3 cells of a spot, units are seen only from their own cell and sensors inside see nothing beyond it, today |
 | ROE change: home bases | Strikes on enemy home bases are allowed for the rest of the game |
-| ROE change: no-strike area | No strikes or missiles within 2 cells of a random spot this turn and next |
-| Civilian shipping | A lane along one row is marked for 3 turns; a strike there costs 5 points |
-| Reinforcements | One side gets 5 supply or a free ISR drone |
-| Satellite outage | One side has no satellite pass this turn and next |
-| Fuel shortage | Each tanker refuels one fewer aircraft this turn |
+| Civilian evacuation | No strikes or missiles within 2 cells of a city (or a random spot), today and next |
+| Shipping lane | A lane at sea along an island's row for 3 days: each island within a row of it gives its holder +1 supply a day; a strike or missile in the lane costs 5 VP |
+| Supply cache | On a random island: the first side with a garrison alone there at day end gets 5 supply |
+| Space debris | Neither side has a satellite photo today |
+| Fuel depot fire | The fuel depot island (a random island on random maps) gives no income and is no field (no refuel or rearm) for 2 days |
+| Monsoon | No airlift can land a garrison on one island for 2 days |
+| Rogue wave | Garrisons on the beach cells of one island (one with garrisons if any) lose 1 hit point |
+
+The old one-sided cards (runway cratered, tanker grounded, comms, intel windfall, defector, reinforcements, fuel shortage) are out of the deck; their rules stay in the engine so an old saved match still loads.
 
 ## Starting forces (each side)
 
