@@ -903,6 +903,8 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .iname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-100%);margin-top:-2px;
   font-size:max(12px,calc(var(--c) * .34));font-weight:900;letter-spacing:.03em;white-space:nowrap;color:#f4f8ee;
   text-shadow:0 1px 3px #000,0 0 6px #000;padding:1px 6px;border-radius:6px;background:rgba(8,18,36,.55)}
+/* what the island gives, under its name (Captain Russell, 20 Dec 2026) */
+.iname small{display:block;font-size:max(10px,calc(var(--c) * .25));font-weight:700;letter-spacing:0;color:#f1be48;text-align:center;line-height:1.15}
 .iname.usa{color:#bfdbfe;box-shadow:inset 0 -2px 0 var(--usa)} .iname.china{color:#fed7aa;box-shadow:inset 0 -2px 0 var(--china)}
 .iname.cap{animation:fxcap 1.4s ease 2}
 .fxname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;
@@ -1116,6 +1118,8 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .sch.on{border-color:var(--d250-pick);background:var(--d250-pick);color:var(--d250-on-pick)} .sch.on small{color:var(--d250-on-pick)}
 .sch:disabled{cursor:default} .sch:disabled:not(.on){opacity:.6}
 .schopt{display:flex;flex-wrap:wrap;width:100%} .schopt button{flex:1 1 90px}
+/* island options show the island, where it sits and what it gives (Captain Russell, 20 Dec 2026) */
+.schopt button b{display:block;font-size:13px;line-height:1.2} .schopt button small{display:block;font-size:11px;font-weight:600;line-height:1.25;opacity:.85;white-space:normal}
 .schsum{font-size:12.5px} .schsum b{color:var(--d250-ink)}
 .matrix thead th .mxart{display:block;width:96px;margin-bottom:4px} .matrix thead th .mxart img{display:block;width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
 @media (max-width:999px){.coasix{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -1586,3 +1590,18 @@ details.acard[open] .ago{transform:rotate(90deg)}
 /* test mode has two pickers in its toolbar: the score flows after them instead of sitting on top of them */
 @media (min-width:1000px){.sfgame.sftest .toolbar>.scorewrap{position:static;transform:none;margin:0 auto}}
 .sftest .toolbar .asbox select{min-width:0;width:170px}
+
+/* Island prizes (Captain Russell, 20 Dec 2026: what an island gives is significant and must be obvious) */
+.prize{display:flex;gap:10px;align-items:center;margin:8px 0;padding:9px 11px;border-radius:10px;border:1.5px solid #f1be48;background:rgba(241,190,72,.12)}
+.prize .prz-i{flex:none;width:34px;height:34px;color:#f1be48}
+.prize span{display:flex;flex-direction:column;min-width:0}
+.prize small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--d250-soft,#b2b3b8)}
+.prize b{font-size:16px;line-height:1.2;color:#f1be48}
+.prize em{font-style:normal;font-size:12px;line-height:1.35;color:var(--d250-ink,#ececee);margin-top:2px}
+.prz-i{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.18em;margin-right:4px}
+.prz-i svg{width:100%;height:100%;display:block}
+.prize .prz-i{margin:0}
+.prizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:8px 0}
+.prizes .prize{margin:0}
+.mov .mperk{font:800 3.6px system-ui;fill:#f1be48;text-anchor:middle;paint-order:stroke;stroke:#05080f;stroke-width:1.2;pointer-events:none}
+.prizes .prize{padding:6px 10px} .prizes .prize em{display:none} .prizes .prize b{font-size:14px} .prizes .prize .prz-i{width:26px;height:26px}

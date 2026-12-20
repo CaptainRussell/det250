@@ -480,7 +480,7 @@ function make(cfg) {
         var cap = holdPrev && holdPrev[isl.id] != null && holdPrev[isl.id] !== (hold || "") && hold;
         var ys = isl.cells.map(function (c) { return c[1]; }), top = Math.min.apply(null, ys);
         var xs = isl.cells.filter(function (c) { return c[1] === top; }).map(function (c) { return c[0]; });
-        inames += '<span class="iname' + (hold ? " " + hold : "") + (cap ? " cap" : "") + '" style="--ix:' + ((E.hexMid(Math.min.apply(null, xs), top)[0] + E.hexMid(Math.max.apply(null, xs), top)[0]) / 2) + ";--iy:" + (E.hexTop(0, top) + E.HEX_H * .12) + '">' + esc(isl.name) + "</span>";
+        inames += '<span class="iname' + (hold ? " " + hold : "") + (cap ? " cap" : "") + '" style="--ix:' + ((E.hexMid(Math.min.apply(null, xs), top)[0] + E.hexMid(Math.max.apply(null, xs), top)[0]) / 2) + ";--iy:" + (E.hexTop(0, top) + E.HEX_H * .12) + '">' + esc(isl.name) + "<small>" + prizeIcon(isl) + esc(E.islandPerk(isl)) + "</small></span>";
       }
       if (bat[k]) inner += bldTag(bat[k]);
       if (hit[k]) inner += '<span class="boom" title="Something was destroyed here last day">✕</span>';
@@ -841,7 +841,7 @@ function make(cfg) {
   function groundCard(c) {
     var t = E.tileAt(c[0], c[1]), info = E.TILES[t], isl = E.islandAt(c[0], c[1]), b = E.baseAt(st(), c[0], c[1]);
     return '<section class="card ground">' + cyAtkNote(c[0], c[1]) + '<h3><i class="lg t-' + t + '"></i> ' + esc(groundName(c[0], c[1])) + ' <small>' + sec(c) + "</small></h3><p>" + esc(info.text) + "</p>" +
-      (isl ? '<p class="note">' + esc(isl.name) + ": " + esc(isl.note) + "</p>" : b ? '<p class="note">' + esc(b.name) + "</p>" : "") + "</section>";
+      (isl ? prizeHtml(isl) : b ? '<p class="note">' + esc(b.name) + "</p>" : "") + "</section>";
   }
   function thumb(type, side) {
     var n = unitArt(type, side);
@@ -1869,5 +1869,19 @@ function legendHtml() {
     '<span><i class="lg monsoon"></i> Monsoon</span><span><i class="lg fire"></i> Depot fire</span><span><i class="lg cache"></i> Supply cache</span>';
 }
 
-root.SFUI = {make: make, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG};
+/* What an island gives its holder, made obvious (Captain Russell, 20 Dec 2026: the island bonuses are significant and
+   were an afterthought in tiny type). One icon per kind, used on the map label, the ground card, the planning maps
+   and the Mission analysis strip. */
+var PRIZE_I = {
+  port: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a2.2 2.2 0 1 1 0 4.4A2.2 2.2 0 0 1 12 3zM12 7.4V21M7 11h10M4 14c0 4 3.6 7 8 7s8-3 8-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  radar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19a9 9 0 0 1 0-12.7M8.5 15.5a4 4 0 0 1 0-5.7M12 12l7-7M12 12v9M8 21h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>',
+  fuel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  none: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M9.5 10h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'};
+function prizeIcon(isl) { return '<i class="prz-i">' + (PRIZE_I[isl && isl.bonus] || PRIZE_I.none) + "</i>"; }
+function prizeHtml(isl) {
+  if (!isl) return "";
+  return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>Hold ' + esc(isl.name) + " to get</small><b>" + esc(SFEngine.islandPerk(isl)) + "</b>" +
+    (isl.note ? "<em>" + esc(isl.note) + "</em>" : "") + "</span></div>";
+}
+root.SFUI = {make: make, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon};
 })(window);

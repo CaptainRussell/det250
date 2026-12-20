@@ -243,6 +243,14 @@ function islandOwner(st, isl) {
   st.units.forEach(function (g) { if (g.alive && g.type === "garrison" && islandAt(g.x, g.y) === isl) on[g.side] = true; });
   return on.usa && !on.china ? "usa" : on.china && !on.usa ? "china" : null;
 }
+/* What holding an island gives, in a few words for labels (Captain Russell, 20 Dec 2026: the benefits of each
+   island were not apparent). The full rule stays in the island's note. */
+var PERK = {port: "Port", radar: "Radar: sees 3 cells", fuel: "Fuel depot: rearms bombers"};
+function islandPerk(isl) {
+  if (!isl) return "";
+  var n = SC.income.island + (isl.income || 0), sup = "+" + n + " supply a day";
+  return isl.bonus === "port" ? "Port: " + sup : PERK[isl.bonus] ? PERK[isl.bonus] + ", " + sup : sup;
+}
 function islandByBonus(b) { return SC.islands.filter(function (q) { return q.bonus === b; })[0] || null; }
 function islandById(id) { return SC.islands.filter(function (q) { return q.id === id; })[0] || null; }
 /* A place is a base id, "isl:<island id>" or "cell:x,y" (an ACE strip on the coast). */
@@ -1672,7 +1680,7 @@ function stateFromView(v) {
 }
 
 var Engine = {
-  useMap: useMap, mapKey: mapKey, CLASSIC: CLASSIC, islandByBonus: islandByBonus,
+  useMap: useMap, mapKey: mapKey, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk,
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,

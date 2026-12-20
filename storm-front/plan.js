@@ -81,7 +81,10 @@ var MISSION = {};
       : "Secure China's claim to the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", keep the PLA air force in the fight, and avoid harm to civilian cities and shipping.";
   }});
 });
-function missionHtml(side) { return '<div class="mission ' + side + '"><b>Mission objective</b><p>' + esc(MISSION[side] || MISSION.usa) + "</p></div>"; }
+function missionHtml(side) { return '<div class="mission ' + side + '"><b>Mission objective</b><p>' + esc(MISSION[side] || MISSION.usa) + "</p></div>" + prizesHtml(); }
+/* What each island gives, on Mission analysis (Captain Russell, 20 Dec 2026: the island bonuses must be obvious) */
+function prizesHtml() { return '<div class="prizes">' + SC.islands.map(function (i) { return prize(i); }).join("") + "</div>"; }
+function prize(i) { return root.SFUI && root.SFUI.prizeHtml ? root.SFUI.prizeHtml(i) : ""; }
 function islName(id) { var i = SC.islands.filter(function (q) { return q.id === id; })[0]; return i ? i.name : id; }
 function islCell(id) { return SC.islands.filter(function (q) { return q.id === id; })[0].cells[0]; }
 function bldOk(side, k) { var b = BLD[k]; return !!b && (!b.side || b.side === side); }
@@ -115,11 +118,29 @@ function homeNear(side, p) { return homeCells(side).slice().sort(function (a, b)
 /* ---------- a COA: one of the six, a scheme of maneuver and its option, and a risk note ---------- */
 /* Stored as {k, sch, opt, risk}. expand(side, c) gives everything the scheme means:
    {isl: island ids in order, me: main effort for each phase, build: buildings first, arrows: [[x1, y1, x2, y2]]}. */
+/* Which island an option means for this side and bases: the nearest, the port or the farthest. */
+function islPick(side, B, k) {
+  var d = islByDist(side, B || E.defaultBases(side)), port = ((E.islandByBonus && E.islandByBonus("port")) || {}).id || d[Math.floor(d.length / 2)];
+  return k === "port" ? port : k === "far" ? d[d.length - 1] : k === "near" ? d[0] : null;
+}
+/* An island option's label: the island's real name, where it sits and what holding it gives (Captain Russell,
+   20 Dec 2026: the benefits of each island were not apparent from Nearest / Port / Farthest). */
+function optIsl(side, B, k) {
+  var id = islPick(side, B, k); if (!id) return null;
+  var isl = SC.islands.filter(function (q) { return q.id === id; })[0]; if (!isl) return null;
+  var d = islByDist(side, B || E.defaultBases(side)), where = [];
+  if (id === d[0]) where.push("Nearest"); if (id === d[d.length - 1] && d.length > 1) where.push("Farthest");
+  return {name: isl.name, where: where.join(", "), perk: E.islandPerk(isl)};
+}
+function optText(side, B, sch, o) {
+  var p = optOf(sch, o); if (!p) return "";
+  var t = optIsl(side, B, p[0]); return t ? t.name + " (" + t.perk + ")" : p[1];
+}
 function expand(side, c, B) {
   if (!c) return null;
   B = B || E.defaultBases(side);
   var d = islByDist(side, B), port = ((E.islandByBonus && E.islandByBonus("port")) || {}).id || d[Math.floor(d.length / 2)], o = (optOf(c.sch, c.opt) || [""])[0], en = E.OTHER[side];
-  var pick = function (k) { return k === "port" ? port : k === "far" ? d[d.length - 1] : d[0]; };
+  var pick = function (k) { return islPick(side, B, k); };
   var first = function (id) { return [id].concat(d.filter(function (q) { return q !== id; })); };
   var isl = d.slice(), arrows = [], at = function (id) { return islCell(id); }, A = function (p, q) { arrows.push([p[0], p[1], q[0], q[1]]); };
   var M = B.main, s = SCH[c.sch] || SCH.hop;
@@ -353,7 +374,8 @@ function planMap(side, x, o) {
     if (!o.fog.some(function (q) { return E.dist(q.x, q.y, fx, fy) <= q.see; })) h += '<path class="pfog" d="' + hexPath(fx, fy) + '"/>';
   if (okGlow) h += '<path class="hok" d="' + okGlow + '"/>';
   if (o.cell) h += '<path class="hcsel" d="' + hexPath(o.cell[0], o.cell[1]) + '"/>';
-  SC.islands.forEach(function (i) { var m = E.hexMid(i.cells[0][0], i.cells[0][1]); h += '<text class="mname" x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC - 6).toFixed(1) + '">' + esc(i.name) + "</text>"; });
+  SC.islands.forEach(function (i) { var m = E.hexMid(i.cells[0][0], i.cells[0][1]); h += '<text class="mname" x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC - 6).toFixed(1) + '">' + esc(i.name) + "</text>" +
+    '<text class="mperk" x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC + 1).toFixed(1) + '">' + esc(E.islandPerk(i)) + "</text>"; });
   h += arrowSvg(x, side);
   /* only your own bases: the enemy's stay hidden until found */
   SLOTS.forEach(function (q) { var p = B[q[0]]; if (!p) return; var m = E.hexMid(p[0], p[1]), r = q[0] === "main" ? 3.4 : 2.6;
@@ -391,7 +413,7 @@ function tinfoBody(side, c, mode, k, main) {
   var x = c[0], y = c[1], t = E.tileAt(x, y), info = E.TILES[t] || {}, isl = E.islandAt(x, y), city = E.cityAt(x, y);
   var nm = city ? city + " (city)" : isl ? isl.name + ", " + (info.name || t).toLowerCase() : info.name || t;
   var h = '<div class="tihead"><i class="lg t-' + t + '"></i><b>' + esc(nm) + "</b><small>(" + x + ", " + y + ")</small></div><p>" + esc(info.text) + "</p>";
-  if (isl) h += '<p class="tinote">' + esc(isl.note) + "</p>";
+  if (isl) h += prize(isl);
   if (mode === "bases") {
     var bad = E.homeCell(side, x, y) ? E.baseSpotOk(side, x, y, []) : null, own = E.homeCell(side, x, y);
     var adv = !own ? "Not your home land: no base here." : bad ? bad
@@ -450,7 +472,8 @@ function coaSlot(plan, side, n, ok, o) {
       /* the scheme that fits this COA's extra unit and building (Captain Russell, 19 Dec 2026) */
       (DFLT[c.k] === k ? '<i class="schrec">Recommended</i>' : "") + "</button>"; }).join("") + "</div>";
   h += '<p class="blk">' + esc(s.opt[0]) + '</p><div class="seg sm schopt">' + s.opt[1].filter(function (p) { return !solo || p[0] === c.opt; }).map(function (p) {
-    return '<button type="button" aria-pressed="' + (c.opt === p[0]) + '" data-act="p-opt" data-n="' + n + '" data-k="' + p[0] + '"' + dis + ">" + esc(p[1]) + "</button>"; }).join("") + "</div>";
+    return '<button type="button" aria-pressed="' + (c.opt === p[0]) + '" data-act="p-opt" data-n="' + n + '" data-k="' + p[0] + '"' + dis + ">" + (function () { var t = optIsl(side, B, p[0]);
+      return t ? "<b>" + esc(t.name) + "</b><small>" + (t.where ? esc(t.where) + " · " : "") + esc(t.perk) + "</small>" : esc(p[1]); })() + "</button>"; }).join("") + "</div>";
   /* no Islands line: the map's arrows show the path (Captain Russell, 19 Dec 2026) */
   var map = planMap(side, x, {terrain: o.terrain, B: B});
   if (!solo) h += map;
@@ -482,7 +505,7 @@ function matrix(plan, side, o) {
       (locked && pk.coa === n ? '<span class="tag go">✓ Locked in</span>' : "") + "</th>"; }).join("") + "</tr></thead><tbody>";
   h += "<tr><th>Extra unit</th>" + col(function (c, n, q) { return esc(unitName(q.grant[0])); }) + "</tr>";
   h += "<tr><th>Building on day 1</th>" + col(function (c, n, q) { return esc(BLD[q.bld] ? BLD[q.bld].name : ""); }) + "</tr>";
-  h += "<tr><th>Scheme of maneuver</th>" + col(function (c) { return "<b>" + esc(schName(c.sch)) + "</b><small>" + esc(optOf(c.sch, c.opt)[1]) + "</small>"; }) + "</tr>";
+  h += "<tr><th>Scheme of maneuver</th>" + col(function (c) { return "<b>" + esc(schName(c.sch)) + "</b><small>" + esc(optText(side, B, c.sch, c.opt)) + "</small>"; }) + "</tr>";
   h += '<tr class="mxmap"><th>Map</th>' + col(function (c, n, q, x) { return planMap(side, x, {terrain: o.terrain, B: B}); }) + "</tr>";
   h += "<tr><th>Risk Consideration</th>" + col(function (c, n, q) { return esc(q.risk); }) + "</tr>";
   h += '<tr class="rec"><th>A5/A9 recommends</th>' + col(function (c, n) {
