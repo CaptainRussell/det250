@@ -85,7 +85,6 @@ function onMsg(m) {
   if (was && S.lastTurn && S.lastTurn !== was.last && (S.events || []).length && !picking) SFFX.hold();
   draw();
   effects(was);
-  tourCheck();
 }
 /* Week 7: what just happened gets an effect: the turn's playback, a day banner, the commit stamp, the end. */
 function effects(was) {
@@ -181,35 +180,13 @@ PL.listen($("panel"));
 var briefSeen = {};
 function briefCheck() {
   if (SFPlan.stage(S.phase) !== "plan") { var dl = document.getElementById("sfDoc"); var bo = PL.briefOpen(); if (dl && dl.open && bo && !bo.only) dl.close(); return; }
-  if (!S.plan || !S.side || picking || document.getElementById("tourwrap")) return;
+  if (!S.plan || !S.side || picking) return;
   if (PL.briefOpen()) return PL.refresh();
   if (briefSeen[S.phase]) return;
   briefSeen[S.phase] = true;
   /* the JFACC already locked in the COA: this seat goes straight to the map (Captain Russell, 14 Dec 2026) */
   if (SFPlan.activeCoa(S.plan)) return;
   PL.brief(S.side);
-}
-
-/* Guided turn sandbox (Captain Russell, 13 Dec 2026: a simulated turn before the game begins that can't touch the
-   real game): before turn 1 a seat opens practice/?tour=1&embed=1 over its screen, as its own side. It runs a
-   separate game in this device's own save; nothing is sent to the White Cell and the match never waits for it. */
-function tourOpen() {
-  if (document.getElementById("tourwrap")) return;
-  var w = document.createElement("div"); w.id = "tourwrap"; w.className = "tourwrap"; w.setAttribute("role", "dialog"); w.setAttribute("aria-label", "Guided day, practice");
-  w.innerHTML = '<div class="tourwrap-bar"><b>Guided day</b><span>Practice only: nothing here changes the real match.</span><button type="button" class="btn sm go" data-tour="close">Back to the match</button></div>' +
-    '<iframe title="Guided turn" src="../practice/?tour=1&embed=1&side=' + (S && S.side === "china" ? "china" : "usa") + '"></iframe>';
-  document.body.appendChild(w); document.documentElement.classList.add("tourup");
-}
-function tourClose() { var w = document.getElementById("tourwrap"); if (w) w.remove(); document.documentElement.classList.remove("tourup"); }
-document.addEventListener("click", function (e) { var b = e.target.closest("[data-tour]"); if (!b) return; if (b.dataset.tour === "open") tourOpen(); else tourClose(); });
-addEventListener("message", function (e) { if (e.origin === location.origin && e.data && e.data.sfTour === "close") tourClose(); });
-function tourCheck() {
-  if (!S || !S.side) return;
-  /* turn 1 starting closes the sandbox: the real match needs the seat now */
-  if (S.phase !== "lobby" && S.phase !== "plan") { if (S.phase === "orders") tourClose(); return; }
-  /* the White Cell's Everyone take the guided turn opens it once on each seat (late joiners too, never again after a reload) */
-  var K = "d250-storm-front-tour-call";
-  if (S.tourCall && !picking && !document.documentElement.classList.contains("bench") && sessionStorage.getItem(K) !== String(S.tourCall)) { sessionStorage.setItem(K, String(S.tourCall)); tourOpen(); }
 }
 
 /* part "top": the header and banners; part "end": the commit card and the staff list (they sit under Actions available
@@ -222,7 +199,7 @@ function staffHtml(part) {
   if (S.phase === "over") h += '<p class="banner ok">Game over: ' + esc(S.winner === "draw" ? "a draw" : NAME[S.winner] + " wins") + ", " + S.view.vp.usa + " to " + S.view.vp.china + ".</p>";
   if (S.phase === "orders" && S.sendback) h += '<p class="banner"><b>Sent back by the JFACC:</b> ' + esc(S.sendback.text) + "</p>";
   if (S.committed) h += '<p class="banner ok">Orders committed by ' + esc(S.committed.by) + ". They are locked until the day resolves" + (isJFACC() ? "" : " or the JFACC unlocks them") + ".</p>";
-    h += '<div class="row">' + SFGuide.button(seatIds(), sd) + (S.phase === "lobby" || S.phase === "plan" ? '<button type="button" class="btn sm go" data-tour="open">Guided day (practice)</button>' : "") + "</div>";
+    h += '<div class="row">' + SFGuide.button(seatIds(), sd) + "</div>";
   if (part === "top") return h;
   if (part === "end") h = "";
   var staff = '<section class="card"><h3>Your staff</h3><div class="staff">'  + E.SEATS.map(function (st) {

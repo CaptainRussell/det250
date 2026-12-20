@@ -113,8 +113,8 @@
   /* how a match runs (Captain Russell, 18 Dec 2026: the brief also walks the phases of the game), after the roles so the earlier slide numbers hold */
   var PHASES = [
     {id: "setup", icon: "people", name: "Set up", lead: "Before day 1 &middot; White Cell",
-      line: "Read the packet, join the room, take your seats and try a practice turn.",
-      tiles: [["packet-cover.webp", "Scenario packet", "24 hours ahead"], ["way-join.svg", "Join the room", "Code or QR"], ["people", "Take your seats", "4 to 7 per team"], ["way-test.svg", "Guided turn", "Practice, nothing counts", "go"]]},
+      line: "Read the packet, join the room, and take your seats.",
+      tiles: [["packet-cover.webp", "Scenario packet", "24 hours ahead"], ["way-join.svg", "Join the room", "Code or QR"], ["people", "Take your seats", "4 to 7 per team"], ["way-test.svg", "Practice a seat", "Against the computer", "go"]]},
     {id: "plan", icon: "coa", name: "Mission planning and COA development", lead: "15 to 30 minutes &middot; the A5/A9 leads",
       line: "Read the mission, pick and build three of six courses of action, give each a scheme of maneuver and pick one.",
       tiles: [["plan", "Mission", "JFACC: the mission and the map"], ["br-coa.webp", "Pick the COAs", "Extra unit and building"], ["chess", "Scheme of maneuver", "Pre-filled, with options"], ["lead", "Decide", "JFACC locks in the COA", "go"]]},

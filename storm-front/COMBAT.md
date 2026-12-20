@@ -19,7 +19,7 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 - **No sectors** (Captain Russell, 19 Dec 2026): the log names a place by its island, city, coast or the nearest island at sea (`placeOf`).
 - **Bases:** each side has a Main Base and two outposts (Outpost 1 and Outpost 2; renamed from the north and south forward fields, Captain Russell, 19 Dec 2026). The staff places all three on step 2 of planning (Bases): any cell of its own home land (`homeCell`), not a city, at least 2 cells apart (`baseSpotOk`, `basesOk`). At day 1 `setBases` moves them, with the aircraft and buildings standing there. A staff that never locks its bases keeps the scenario's spots (`defaultBases`).
 - **Enemy bases are hidden** (Captain Russell, 19 Dec 2026): a side's view lists an enemy base only once one of its sensors has seen that cell (`seenBases`, kept for the match).
-- **Islands:** there are three: Banoka Island (north), Port Selang (center) and Tavu Atoll (south). Each game deals them their bonuses at random (next section); the guided turn keeps the old deal, Banoka radar, Port Selang port, Tavu fuel depot.
+- **Islands:** there are three: Banoka Island (north), Port Selang (center) and Tavu Atoll (south). Each game deals them their bonuses at random (next section); with no deal (the engine tests) they are Banoka radar, Port Selang port, Tavu fuel depot.
 
 ## Island bonuses (Captain Russell, 20 Dec 2026)
 
@@ -49,7 +49,7 @@ Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`S
 - **Islands:** 2 to 4, one in each slice across the gap, at least 3 steps from either coast. One island has 3 or 4 cells and a town, the rest 2 or 3. The bonuses are dealt by the game, not the map (Island bonuses above). Names come from a large made-up pool (Island, Atoll, Isle or Key; no "Port X", since any island may get any bonus).
 - **Ground:** 1 or 2 coastal cities on each side and a town on the port island, 2 or 3 high ground cells inland on each side, jungle on the bigger islands (always leaving a landable cell), a river on a bigger home land.
 - **Fairness check (loose on purpose):** a map is dealt again if any island is under 3 or over 12 steps from either Main Base, if the two sides' total steps to the islands differ by more than the island count plus 1, if every island is 2 or more steps closer to the same side, or if one home land is over 1.43 times the other. A small edge is allowed (Captain Russell: "you got to adapt to the map").
-- Planning, the packet, the mission text and the fuel depot rule read the islands from the map (`islandByBonus`); aircraft tokens face the enemy Main Base. The guided turn and practice mode stay on the Classic map.
+- Planning, the packet, the mission text and the fuel depot rule read the islands from the map (`islandByBonus`); aircraft tokens face the enemy Main Base. Practice mode stays on the Classic map.
 
 ## Ground (week 5)
 

@@ -48,7 +48,7 @@ function stateFor(cid) {
   var sd = sideOf(cid), seats = {}, keys = {};
   Object.keys(H.seats).forEach(function (k) { var c = H.clients[H.seats[k]]; seats[k] = c ? c.name : "Taken"; if (c && c.key) keys[k] = c.key; });
   var s = {t: "state", code: H.code, phase: H.phase, secs: H.secs, left: leftMs(), paused: H.left != null, seats: seats, seatKeys: keys, mine: seatsOf(cid),
-    turn: H.game.turn, turns: H.game.turns, over: H.game.over, winner: H.game.winner, tourCall: H.tourCall || null};
+    turn: H.game.turn, turns: H.game.turns, over: H.game.over, winner: H.game.winner};
   if (sd) {
     s.side = sd;
     s.view = E.view(H.game, sd);
@@ -398,7 +398,6 @@ function planCard() {
   if (H.phase === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + '</select></label><div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button></div><p class="note">Seats can plan as soon as they join. Starting planning runs the clock on every screen; it never stops planning by itself.</p>';
   if (H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div><p class="note">When both JFACCs have picked a COA (Show the plan puts one on the projector), start day 1 below. The plans lock then, and each COA takes effect.</p>';
   if (H.phase === "lobby" || H.phase === "plan") h += '<div class="row"><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Show the TO 4.3 intro brief</a></div>';
-  if (H.phase === "lobby" || H.phase === "plan") h += '<div class="row"><button type="button" class="btn sm" data-act="tourall">Everyone take the guided day</button>' + (H.tourCall ? "<small>Sent " + new Date(H.tourCall).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + "</small>" : "") + '</div><p class="note">Opens a practice day on every seat, each as its own side, in a sandbox: it never touches this match, and day 1 closes it.</p>';
   return h + "</section>";
 }
 /* ---------- the map (random maps, Captain Russell, 19 Dec 2026) ----------
@@ -514,7 +513,6 @@ function onPanel(act, t) {
   }
   if (act === "start") return startTurn();
   if (act === "plan") { H.phase = "plan"; H.left = null; H.deadline = now() + H.planSecs * 1000; return pushAll(); }
-  if (act === "tourall") { H.tourCall = Date.now(); return pushAll(); }
   if (act === "plansecs") { H.planSecs = +t.value; save(); return; }
   if (act === "more5") { if (H.left != null) H.left += 300000; else H.deadline += 300000; return pushAll(); }
   if (act === "opord") return PL.showDoc(SFPlan.briefDoc(H.plans[t.dataset.side], t.dataset.side));

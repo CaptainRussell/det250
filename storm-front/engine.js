@@ -337,7 +337,7 @@ function newGame(opts) {
   opts = opts || {};
   var map = opts.map && MAPGEN ? MAPGEN.resolveSpec(opts.map) : null;
   useMap(map);
-  /* opts.perks: "map" keeps the map's own bonuses (the guided turn and practice), an object sets them, else dealt */
+  /* opts.perks: "map" keeps the map's own bonuses (the engine tests), an object sets them, else dealt */
   var perks = opts.perks === "map" ? null : opts.perks && typeof opts.perks === "object" ? opts.perks : dealPerks(opts.seed != null ? String(opts.seed) : String(Date.now()));
   useMap(map, perks);
   var st = {

@@ -6,13 +6,7 @@
 (function () {
 "use strict";
 var E = window.SFEngine, NAME = E.SIDE_NAME, esc = SFUI.esc;
-/* ?tour=1 is the guided turn (tour.js): its own save, a fixed opening as the whole USA staff. */
-var TOUR = /[?&]tour=1/.test(location.search);
-/* ?side=china runs it as the China staff; ?embed=1 is the sandbox a match seat opens in its lobby (play/): no bar,
-   its own save per side, and nothing here ever reaches the match or the White Cell. */
-var TSIDE = /[?&]side=china/.test(location.search) ? "china" : "usa", EMBED = TOUR && /[?&]embed=1/.test(location.search);
-if (EMBED) document.documentElement.classList.add("embed");
-var KEY = TOUR ? "d250-storm-front-tour-v1" + (TSIDE === "china" ? "-china" : "") : "d250-storm-front-practice-v1";
+var KEY = "d250-storm-front-practice-v1";
 var $ = function (id) { return document.getElementById(id); };
 function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], approve: {}, decoys: []}; }
 var S = load();
@@ -31,8 +25,8 @@ var ui = SFUI.make({
   can: function (u) { return seats().some(function (s) { return E.seatOrders(s, u); }); },
   get team() { return S ? team() : []; },
   locked: function () { return S.game.over; },
-  /* a stand-in approves for a seat nobody plays; the guided turn approves everything so it stays short */
-  autoApprove: function (by) { return TOUR || seats().indexOf(by || "JFACC") < 0; },
+  /* a stand-in approves for a seat nobody plays */
+  autoApprove: function (by) { return seats().indexOf(by || "JFACC") < 0; },
   changed: function () { save(); },
   events: function () { return S.events; },
   listTitle: "Your side's units",
@@ -142,16 +136,10 @@ var resetArmed = 0;
 $("resetBtn").addEventListener("click", function () {
   var b = this;
   if (Date.now() - resetArmed > 3000) { resetArmed = Date.now(); b.textContent = "Press again to reset"; setTimeout(function () { b.textContent = "Reset Everything"; }, 3000); return; }
-  resetArmed = 0; b.textContent = "Reset Everything"; if (S) { pick.side = S.side; pick.seat = S.seat; } S = TOUR ? tourGame() : null; ui.sel = null; save(); render(); if (TOUR) { sessionStorage.setItem("d250-storm-front-tour-step", "0"); location.reload(); }
+  resetArmed = 0; b.textContent = "Reset Everything"; if (S) { pick.side = S.side; pick.seat = S.seat; } S = null; ui.sel = null; save(); render();
 });
 $("showMoves").addEventListener("change", function () { S.showMoves = this.checked; drawLog(); save(); });
 $("log").addEventListener("click", function (e) { var li = e.target.closest("li[data-at]"); if (li) ui.highlight(li.dataset.at.split(",").map(Number)); });
 $("legend").innerHTML = SFUI.legendHtml();
-/* The guided turn starts on turn 2: both sides held on turn 1, so the first income (sides start with 10 supply) is in. */
-function tourGame() { var g = E.resolve(E.newGame({seed: 2026, perks: "map"}), {usa: blank(), china: blank()}).state;
-  return {game: g, tourStart: g.turn, side: TSIDE, seat: "all", botSeed: 7, botStyle: "balanced", orders: blank(), events: [], showMoves: false, tour: true}; }
-if (TOUR && (!S || EMBED)) { S = tourGame(); save(); } /* the lobby sandbox starts fresh every time it opens */
 render();
-if (TOUR) window.SFPractice = {side: TSIDE, embed: EMBED, state: function () { return S; }, ui: ui,
-  restart: function () { S = tourGame(); ui.sel = null; ui.pick = null; save(); render(); }};
 })();
