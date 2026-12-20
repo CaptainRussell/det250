@@ -728,7 +728,7 @@ function assessHtml(plan, o) {
     return '<div class="mtile' + cls + '"><small>' + label + "</small><b>" + (last[k] || 0) + (of ? "<i>/" + of + "</i>" : "") + "</b><span>" + (d == null ? "day " + last.d : d === 0 ? "no change" : (d > 0 ? "+" : "") + d + " since day " + prev.d) + "</span></div>";
   };
   var ratio = last.lost ? (last.kills / last.lost) : null;
-  h += '<div class="mtiles">' + tile("vp", "Victory Points", true) + tile("isl", "Islands held", true, SC.islands.length) + tile("air", "Aircraft left", true) +
+  h += '<div class="mtiles">' + tile("vp", "Victory Points", true) + (last.evp != null ? tile("evp", "Enemy Victory Points", false) : "") + tile("isl", "Islands held", true, SC.islands.length) + tile("air", "Aircraft left", true) +
     tile("kills", "Enemy destroyed", true) + tile("lost", "Own units lost", false) + tile("sup", "Supply", true) +
     '<div class="mtile"><small>Exchange ratio</small><b>' + (ratio == null ? (last.kills ? last.kills + ":0" : "0:0") : ratio.toFixed(1) + ":1") + "</b><span>enemy destroyed for each loss</span></div></div>";
   h += '<div class="mgrid2"><div><h3>The islands</h3><ul class="isls">' + SC.islands.map(function (i) {
@@ -737,10 +737,10 @@ function assessHtml(plan, o) {
   var seen = {}; (v.enemies || []).forEach(function (q) { var d = U[q.type]; if (d && d.kind !== "decoy") { var n = d.short || d.name; seen[n] = (seen[n] || 0) + 1; } });
   var sk = Object.keys(seen).sort(function (a, b) { return seen[b] - seen[a]; });
   h += "<div><h3>Enemy in sight now</h3>" + (sk.length ? '<ul class="seen">' + sk.map(function (k) { return "<li><b>" + seen[k] + "</b> " + esc(k) + "</li>"; }).join("") + "</ul>" : '<p class="note">Nothing in sight. Ask the A2 for a satellite photo or a drone.</p>') + "</div></div>";
-  if (m.length > 1) h += "<h3>Every day so far</h3>" + '<div class="moecs">' + moeChart(m, "vp", "Victory Points") + moeChart(m, "isl", "Islands held") + moeChart(m, "air", "Aircraft left") +
+  if (m.length > 1) h += "<h3>Every day so far</h3>" + '<div class="moecs">' + moeChart(m, "vp", "Victory Points") + (last.evp != null ? moeChart(m, "evp", "Enemy Victory Points") : "") + moeChart(m, "isl", "Islands held") + moeChart(m, "air", "Aircraft left") +
     moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + moeChart(m, "sup", "Supply") + "</div>";
-  h += '<div class="mxwrap"><table class="matrix moet"><thead><tr><th>Day</th><th>VP</th><th>Islands held</th><th>Aircraft left</th><th>Aircraft lost</th><th>Own units lost</th><th>Enemy destroyed</th><th>Supply</th></tr></thead><tbody>' +
-    m.map(function (q) { return "<tr><th>" + q.d + "</th><td>" + q.vp + "</td><td>" + q.isl + "</td><td>" + q.air + "</td><td>" + (q.airLost || 0) + "</td><td>" + q.lost + "</td><td>" + q.kills + "</td><td>" + q.sup + "</td></tr>"; }).join("") + "</tbody></table></div>";
+  h += '<div class="mxwrap"><table class="matrix moet"><thead><tr><th>Day</th><th>VP</th><th>Enemy VP</th><th>Islands held</th><th>Aircraft left</th><th>Aircraft lost</th><th>Own units lost</th><th>Enemy destroyed</th><th>Supply</th></tr></thead><tbody>' +
+    m.map(function (q) { return "<tr><th>" + q.d + "</th><td>" + q.vp + "</td><td>" + (q.evp != null ? q.evp : "") + "</td><td>" + q.isl + "</td><td>" + q.air + "</td><td>" + (q.airLost || 0) + "</td><td>" + q.lost + "</td><td>" + q.kills + "</td><td>" + q.sup + "</td></tr>"; }).join("") + "</tbody></table></div>";
   return h + "</div>";
 }
 /* A line on the main effort: what the plan says for today. */

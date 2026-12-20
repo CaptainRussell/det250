@@ -1195,7 +1195,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .melk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--d250-soft)}
 .tile.dimc{opacity:.32}
 /* the A5/A9's Analysis Window (Captain Russell, 19 Dec 2026) */
-.mtiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:8px 0 4px}
+.mtiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:8px 0 4px}
 .mtile{padding:8px 10px;border-radius:10px;border:1px solid var(--d250-line);background:var(--d250-surface-2)}
 .mtile small{display:block;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--d250-soft)}
 .mtile b{display:block;font-size:28px;line-height:1.1;color:#fff} .mtile b i{font-style:normal;font-size:15px;color:var(--d250-soft)}
@@ -1206,7 +1206,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .isls li{display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;background:var(--d250-surface-2);border-left:4px solid var(--d250-line-strong)}
 .isls li.usa{border-left-color:var(--usa)} .isls li.china{border-left-color:var(--china)} .isls li span{color:var(--d250-soft);font-size:13px}
 .seen{grid-template-columns:repeat(3,minmax(0,1fr))} .seen li{padding:4px 8px;border-radius:8px;background:var(--d250-surface-2);font-size:13px} .seen b{color:#fff}
-.assess .moecs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.assess .moecs{grid-template-columns:repeat(7,minmax(0,1fr))}
 @media (max-width:1000px){.mtiles{grid-template-columns:repeat(2,minmax(0,1fr))} .mgrid2,.assess .moecs{grid-template-columns:1fr}}
 /* buildings you already have (Captain Russell, 19 Dec 2026) */
 .tile{position:relative}
