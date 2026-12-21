@@ -48,9 +48,11 @@ var ui = SFUI.make({
   panelTop: function () {
     var sd = side(), g = S.game;
     if (!sd) { var ct = $("coaTop"); if (ct) ct.innerHTML = ""; return whiteHtml(); }
-    if (S.watch) return headHtml(sd) + '<p class="note watchn">White Cell, watching only: this is what the ' + NAME[sd] + ' whole staff sees. Pick a seat under Playing as to give its orders.</p>' + PL.card();
-    return headHtml(sd) + (g.over ? '<p class="note">The game is over; the after action review is under the map. Reset Everything starts a new one.</p>' + PL.card() : PL.card());
+    if (S.watch) return headHtml(sd) + '<p class="note watchn">White Cell, watching only: this is what the ' + NAME[sd] + ' whole staff sees. Pick a seat under Playing as to give its orders.</p>';
+    return headHtml(sd) + (g.over ? '<p class="note">The game is over; the after action review is under the map. Reset Everything starts a new one.</p>' : "");
   },
+  /* the plan and the Analysis Window sit under Actions available (21 Dec 2026, usability pass) */
+  panelEnd: function () { return side() ? PL.card() : ""; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
   overlayExtra: function (c) { return PL.overlay(c); },
   focusNote: function () { return side() ? PL.callNote() : ""; },
@@ -182,7 +184,8 @@ function watch(fresh) {
   $("map").scrollIntoView({behavior: SFFX.calm() ? "auto" : "smooth", block: "nearest"});
   SFFX.play($("map"), list, {state: g, side: side(), onStep: function (e) { litLog(S.events.indexOf(e)); }, done: function () {
     litLog(-1);
-    if (fresh && g.over) SFFX.gameOver(g.winner, g.vp); else if (fresh) SFFX.banner("Day " + g.turn + " of " + g.turns, "Give orders on both sides", "gold");
+    /* the match is over: the after action review comes to the top once the burst has played (Captain Russell, 21 Dec 2026) */
+    if (fresh && g.over) { SFFX.gameOver(g.winner, g.vp); PL.aarFocus(SFFX.calm() ? 0 : 1400); } else if (fresh) SFFX.banner("Day " + g.turn + " of " + g.turns, "Give orders on both sides", "gold");
   }});
 }
 $("replayBtn").addEventListener("click", function () { watch(false); });
@@ -200,4 +203,6 @@ $("log").addEventListener("click", function (e) { var li = e.target.closest("li[
 $("log").addEventListener("keydown", function (e) { if (e.key === "Enter") { var li = e.target.closest("li[data-at]"); if (li) hlFrom(li); } });
 $("legend").innerHTML = SFUI.legendHtml();
 render();
+/* a finished match opens on its after action review */
+if (S.game.over) PL.aarFocus(250);
 })();

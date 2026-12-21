@@ -90,13 +90,16 @@ function onMsg(m) {
   if (was && S.lastTurn && S.lastTurn !== was.last && (S.events || []).length && !picking) SFFX.hold();
   draw();
   effects(was);
+  /* joining a match that is already over opens on its after action review */
+  if (!was && S.phase === "over" && !picking) PL.aarFocus(250);
 }
 /* Week 7: what just happened gets an effect: the turn's playback, a day banner, the commit stamp, the end. */
 function effects(was) {
   if (!was || picking || !S.side || !S.view) return;
   var newTurn = S.lastTurn && S.lastTurn !== was.last && (S.events || []).length;
   var after = function () {
-    if (S.phase === "over" && was.phase !== "over") return SFFX.gameOver(S.winner, S.view.vp);
+    /* the match is over: the after action review comes to the top once the burst has played (Captain Russell, 21 Dec 2026) */
+    if (S.phase === "over" && was.phase !== "over") { SFFX.gameOver(S.winner, S.view.vp); return PL.aarFocus(SFFX.calm() ? 0 : 1400); }
     if (S.phase === "orders" && (was.phase !== "orders" || was.turn !== S.turn)) SFFX.banner("Day " + S.turn + " of " + S.turns, "Orders are open", S.side);
     if (S.phase === "plan" && was.phase !== "plan") SFFX.banner("Mission planning", "Step 1: Mission analysis", "gold");
   };
@@ -161,7 +164,9 @@ var ui = SFUI.make({
   request: function (e) { send({t: "request", entry: e}); toast("Request sent to your A4/A7."); },
   satShot: function () {},   /* the White Cell laptop takes the photo when the aim arrives, then sends the new view */
   requestDone: function (id) { send({t: "reqdone", id: id}); },
-  panelTop: function () { return staffHtml() + (S.plan ? PL.card() : ""); },
+  panelTop: function () { return staffHtml(); },
+  /* the plan and the Analysis Window sit under Actions available (21 Dec 2026, usability pass) */
+  panelEnd: function () { return S.plan ? PL.card() : ""; },
   panelOnly: function () { return S.phase === "over" ? staffHtml() : null; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
   overlayExtra: function (c) { return PL.overlay(c); },
@@ -184,7 +189,7 @@ var PL = SFPlan.screen({
   /* Force Development opens view only during planning (Captain Russell, 21 Dec 2026) */
   forceDev: function (pick) { if (G) ui.techTree(true, pick); },
   /* while the White Cell's planning clock runs, the planning room stays open and never leads to the map */
-  hold: function () { return S && S.phase === "plan" ? "The map opens at day 1" : ""; },
+  hold: function () { return S && S.phase === "plan" ? "The map opens when the White Cell starts day 1." : ""; },
   onBriefClose: function () { if (S && S.phase === "plan" && S.side && !picking) setTimeout(roomCheck, 0); },
   phase: function () { return S.phase; },
   side: function () { return S.side; },
