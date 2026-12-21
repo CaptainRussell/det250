@@ -243,23 +243,23 @@
     }
   };
 
-  /* A3: a fighter sweeps to the island, a bomber strikes the enemy Main Base */
+  /* A3: a fighter sweeps to the island, a bomber strikes an enemy HQ-9 near their coast (home bases are off limits until an ROE inject) */
   S.a3 = {
     html: function () {
       return bar({who: "A3", face: faceOf("A3"), vp: 12}) + '<div class="mmap">' + mapSvg({units: [
         {id: "f22", t: "fighter", s: "usa", at: [1, 2], lb: "F-22"}, {id: "b2", t: "wing", s: "usa", at: [6, 5], lb: "B-2"},
-        {id: "j20", t: "fighter", s: "china", at: [6, 2], lb: "J-20"}]}) + "</div>" + '<div class="mday">The day resolves</div>';
+        {id: "j20", t: "fighter", s: "china", at: [6, 2], lb: "J-20"}, {id: "hq9", t: "sam", s: "china", at: [9, 6], lb: "HQ-9"}]}) + "</div>" + '<div class="mday">The day resolves</div>';
     },
     tl: function (T) {
       T.d(function (a) { a.act(0); }).w(300);
       order(T, "f22", [5, 2]);
       T.d(function (a) { a.act(1); });
-      order(T, "b2", [9, 5], {aim: [10, 5]});
+      order(T, "b2", [9, 5], {aim: [9, 6]});
       T.d(function (a) { a.act(2); a.curOff(); a.cls(".mday", "on"); }).w(1300).d(function (a) { a.cls(".mday", "on", false); a.move("f22", [5, 2], 1700); a.move("b2", [9, 5], 2000); }).w(1800)
         .d(function (a) { a.tracer("f22", "j20"); }).w(300).d(function (a) { a.boom("j20"); a.kill("j20"); }).w(400)
         .d(function (a) { a.float("j20", "+3 VP", "#4ade80"); a.count("[data-vp]", 15, 700); }).w(1000)
-        .d(function (a) { a.tracer("b2", [10, 5], "#fca5a5"); }).w(300).d(function (a) { a.boom([10, 5], 1); a.rm1(".ret"); a.tint([[10, 5]], "crater"); }).w(500)
-        .d(function (a) { a.float([10, 5], "Runway cratered", "#4ade80"); a.count("[data-vp]", 17, 700); }).w(2200);
+        .d(function (a) { a.tracer("b2", "hq9", "#fca5a5"); }).w(300).d(function (a) { a.boom("hq9", 1); a.rm1(".ret"); a.kill("hq9"); }).w(500)
+        .d(function (a) { a.float("hq9", "HQ-9 destroyed, +2 VP", "#4ade80"); a.count("[data-vp]", 17, 700); }).w(2200);
     }
   };
 
@@ -293,8 +293,8 @@
     ["A2", "b-isr", "ISR Ops Center", [["rq4", "RQ-4"], ["e3", "E-3G"]], [["u-sensor", "Sensor fusion"], ["u-pattern", "Pattern analysis"]]],
     ["A3", "b-sqops", "Squadron Ops", [["f22", "F-22"], ["cca", "CCA"]], [["u-lraam", "Long-range missiles"], ["u-pods", "Targeting pods"]]],
     ["DIRMOBFOR", "b-amh", "Air Mobility Hangar", [["kc46", "KC-46"], ["c17", "C-17"]], [["u-boom", "Tanker boom"], ["u-lift", "Strategic airlift"]]],
-    ["A4/A7", "b-ces", "Civil Engineers", [["patriot", "Patriot"], ["garrison-usa", "Garrison"]], [["u-agile", "Agile logistics"], ["u-erint", "Longer-range SAMs"]]],
-    ["A6", "b-cyops", "Cyber Ops Center", [["cmt", "Cyber team"], ["kh11", "Satellite"]], [["u-constellation", "Constellation"], ["u-hardnet", "Hardened networks"]]]
+    ["A4/A7", "b-ces", "Civil Engineers", [["patriot", "Patriot"]], [["u-agile", "Agile logistics"], ["u-erint", "Longer-range SAMs"]]],
+    ["A6", "b-cyops", "Cyber Ops Center", [], [["u-constellation", "Constellation"], ["u-hardnet", "Hardened networks"]]]
   ];
   var BUILT = {"b-isr": 1, "b-ces": 1};
   function fdTile(k, name, st, cls) {

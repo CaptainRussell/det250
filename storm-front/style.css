@@ -1843,3 +1843,12 @@ button.mebadge.coabadge{position:relative;display:block;width:92px;height:42px;p
 .intfx .inthex{fill:rgba(185,212,90,.28);stroke:#d9f99d;stroke-width:2}
 .intfx .intlbl{fill:#ecfccb;font:900 13px system-ui;letter-spacing:.14em;paint-order:stroke;stroke:#0b1220;stroke-width:4px}
 .intfx{transition:opacity .6s} .intfx.out{opacity:0}
+/* Bases and outposts open a card of what is stationed there (Captain Russell, 21 Dec 2026) */
+.cl .btag[data-base]{pointer-events:auto;cursor:pointer;transition:background .15s,box-shadow .15s}
+.cl .btag[data-base]:hover,.cl .btag[data-base]:focus-visible{background:rgba(0,0,0,.75);box-shadow:0 0 0 1.5px var(--d250-pick,#f1be48)}
+.cl .btag.on{background:var(--d250-pick,#f1be48);color:#1b1b1d}
+.basec .bunits{display:grid;gap:6px;margin:4px 0 8px}
+.basec .bunits .cp-row{width:100%}
+.basec div.cp-row{cursor:default}
+.basec .bflagth{background:#0e1220} .basec .bflagth img{object-fit:contain;padding:8px}
+.basec .blk2 small{opacity:.7;font-weight:700;margin-left:4px}

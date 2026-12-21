@@ -365,7 +365,7 @@ function phaseCard() {
   var ph = H.phase, h = '<section class="card"><h3>' + (ph === "lobby" ? "Lobby" : ph === "plan" ? "Mission planning" : ph === "over" ? "Game over" : "Day " + H.game.turn + " of " + H.game.turns) + "</h3>";
   if (ph === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + "</select></label>" +
     '<div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Intro brief</a></div>' +
-    '<p class="note">Every seat goes straight to Mission analysis. No one sees the map until day 1.</p>';
+    '<p class="note">Every seat goes straight to Mission analysis. No one sees the game map until day 1.</p>';
   if (ph === "plan") h += planProg() + '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div>' +
     secsSel() + '<div class="row"><button type="button" class="btn go" data-act="start">Start day 1</button></div>';
   if (ph === "replay") h += secsSel() + '<div class="row"><button type="button" class="btn go" data-act="start">Start day ' + H.game.turn + "</button></div>";

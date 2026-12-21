@@ -154,10 +154,10 @@ var COAS = {
       tactic: "Win the air first. A second F-22, your best dogfighter, plus Squadron Operations from day 1 so the A3 can buy more fighters at once.",
       effect: "One extra F-22 Raptor and Squadron Operations.", risk: "Fighters can't take islands. Without airlift the islands wait."},
     {k: "seize", name: "Island Hop", art: "c17", grant: ["c17"], bld: "amh",
-      tactic: "Grab the islands early. A second C-17 lands two garrisons a day, and the Air Mobility Hangar lets the DIRMOBFOR buy tankers and airlift on day 1.",
+      tactic: "Grab the islands early. A second C-17 means two garrisons can land at once, and the Air Mobility Hangar lets the DIRMOBFOR buy tankers and airlift on day 1.",
       effect: "One extra C-17 Globemaster III and the Air Mobility Hangar.", risk: "The C-17 has no weapons. If the sky isn't clear, it gets shot down on the way in."},
     {k: "strike", name: "Long-Range Strike", art: "b2", grant: ["b2"], bld: "wsa",
-      tactic: "Hit hard from far away. A B-2 with two stealthy cruise missile salvos, and the Weapons Storage Area to buy more bombers and salvos.",
+      tactic: "Hit hard from far away. A B-2 with two stealthy cruise missile salvos, and the Weapons Storage Area to buy more bombers.",
       effect: "One extra B-2 Spirit and the Weapons Storage Area.", risk: "The B-2 costs the most to lose and can't fight other aircraft."},
     {k: "isr", name: "Eyes Forward", art: "e3", grant: ["e3"], bld: "isr",
       tactic: "See them first. An E-3G spots fighters, even stealthy ones, from far off, and the ISR Operations Center lets the A2 add drones on day 1.",
@@ -174,10 +174,10 @@ var COAS = {
       tactic: "Win the air first. A second J-20, with the longest air-to-air missiles, plus Squadron Operations from day 1 so the A3 can buy more fighters at once.",
       effect: "One extra J-20 Mighty Dragon and Squadron Operations.", risk: "Fighters can't take islands, and up close the F-22 still wins."},
     {k: "seize", name: "Island Grab", art: "y20", grant: ["y20"], bld: "amh",
-      tactic: "Grab the islands early. A second Y-20 lands two garrisons a day, and the Air Mobility Hangar lets the DIRMOBFOR buy tankers and airlift on day 1.",
+      tactic: "Grab the islands early. A second Y-20 means two garrisons can land at once, and the Air Mobility Hangar lets the DIRMOBFOR buy tankers and airlift on day 1.",
       effect: "One extra Y-20 Kunpeng and the Air Mobility Hangar.", risk: "The Y-20 has no weapons. If the sky isn't clear, it gets shot down on the way in."},
     {k: "strike", name: "Missile Barrage", art: "df26", grant: ["df26"], bld: "wsa",
-      tactic: "Hit hard from far away. A DF-26 battery fires 8 cells every other day, and the Weapons Storage Area lets the A3 buy bombers and salvos.",
+      tactic: "Hit hard from far away. A DF-26 battery fires 8 cells every other day, and the Weapons Storage Area lets the A3 buy bombers.",
       effect: "One extra DF-26 battery and the Weapons Storage Area.", risk: "The DF-26 can't move, and US Patriots are built to stop missiles."},
     {k: "isr", name: "Eyes Forward", art: "kj500", grant: ["kj500"], bld: "isr",
       tactic: "See them first. A KJ-500 spots fighters, even stealthy ones, from far off, and the ISR Operations Center lets the A2 add drones on day 1.",
@@ -192,8 +192,7 @@ var COAS = {
 };
 /* The schemes of maneuver a COA follows (Captain Russell, 18 Dec 2026: pre-filled schemes with a few options; the
    options and what each scheme means for the plan are in plan.js). The scheme never changes the dice: it is the plan
-   the staff briefs, the main effort the A5/A9 recommends each day, and the computer staff's game plan. The JFACC may
-   switch to the planned branch's scheme once during play (switchBranch). */
+   the staff briefs and the computer staff's game plan. switchBranch is kept for old saves only (no screen offers a branch). */
 var SCHEMES = {
   hop: {name: "Island hop", text: "Take the islands one at a time, in order."},
   sweep: {name: "Sweep, then seize", text: "Win the air first, then land garrisons."},
@@ -1687,8 +1686,8 @@ var SEATS = [
   {id: "A6", name: "A6 / Communication and Cyber", long: "Communication and cyber", team: ["cyber", "sat", "buyA6"]}
 ];
 function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
-/* A seat orders the units of its own seat; garrisons, satellites, cyber teams and decoys take no unit orders. */
-function seatOrders(seat, u) { var d = UNITS[u.type]; return d && d.seat === seat && d.kind !== "space" && d.kind !== "cyber" && d.kind !== "decoy" && u.type !== "garrison"; }
+/* A seat orders the units of its own seat (the DIRMOBFOR moves garrisons, 1 cell a day on their island; Captain Russell, 21 Dec 2026); satellites, cyber teams and decoys take no unit orders. */
+function seatOrders(seat, u) { var d = UNITS[u.type]; return d && d.seat === seat && d.kind !== "space" && d.kind !== "cyber" && d.kind !== "decoy"; }
 function seatTeam(seat) { for (var i = 0; i < SEATS.length; i++) if (SEATS[i].id === seat) return SEATS[i].team; return []; }
 
 /* Which of a day's events a side would know about: its own actions, anything done to its units or

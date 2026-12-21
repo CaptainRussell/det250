@@ -125,16 +125,16 @@ var UNIT_TEXT = {
   j35: "A stealth fighter that fights in the air or strikes ground targets, at a lower cost.",
   b2: "A stealth bomber. Strikes bases, SAMs and garrisons, and fires 2 cruise missile salvos from far away.",
   h6k: "A long-range bomber. Fires cruise missile salvos from far away, but the enemy sees it coming.",
-  kc46: "An air refueling tanker. Every aircraft that ends the day within 2 cells of it is refueled, so it can stay out past its fuel range.",
-  yy20: "An air refueling tanker. Every aircraft that ends the day within 2 cells of it is refueled, so it can stay out past its fuel range.",
+  kc46: "An air refueling tanker. Refuels up to 2 aircraft a day that end within 2 cells of it, so they can stay out past their fuel range.",
+  yy20: "An air refueling tanker. Refuels up to 2 aircraft a day that end within 2 cells of it, so they can stay out past their fuel range.",
   c17: "A strategic airlifter. Carries garrisons to islands to seize and hold them.",
   y20: "A strategic airlifter. Carries garrisons to islands to seize and hold them.",
   e3: "A flying radar. Sees far, including stealth aircraft, and shares what it sees.",
-  kj500: "A flying radar. Sees far, and spots stealth aircraft from 2 cells.",
+  kj500: "A flying radar. Sees far, and spots stealth aircraft from 3 cells.",
   rq4: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
   wz7: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
   patriot: "A surface-to-air missile battery. Shoots enemy aircraft and missiles that come within reach of its base or island.",
-  hq9: "A surface-to-air missile battery. Shoots enemy aircraft that come within reach of its base or island.",
+  hq9: "A surface-to-air missile battery. Shoots enemy aircraft and missiles that come within reach of its base or island.",
   cca: "An unmanned drone wingman. Flies with a US fighter and takes a hit meant for it.",
   df26: "A land-based ballistic missile battery. Hits a target cell far across the sea every few days."
 };
@@ -143,14 +143,14 @@ function unitText(k) { var d = U[k]; return UNIT_TEXT[k] || (d ? d.role + "." : 
    from COMBAT.md, under the row. Open rows stay open across redraws (STAT_OPEN). */
 var ODDS_LINE = "Every attack is one roll of 1 to 100. Net step 0 or less hits 10%, 1 25%, 2 40%, 3 55%, 4 70%, 5 85%, 6 or more 95%.";
 var STAT_DEF = {
-  move: "How many cells it can travel in one day. All units move at the same time and don't fight along the way. Launching from a dispersed base costs 1 cell (an underground hangar 1 more); a fuel farm adds 1; a surge sortie doubles it for a day; the Afterburners main effort adds 1 to every aircraft.",
-  reach: "How far from a friendly field (a base, an airstrip or ACE strip on an island you hold) an aircraft may end the day. Past that, a friendly tanker within 2 cells must refuel it, or it is lost (and the enemy scores nothing for it).",
+  move: "How many cells it can travel in one day. All units move at the same time and don't fight along the way. Launching from an underground hangar costs 1 cell; a fuel farm adds 1; the Afterburners main effort adds 1 to every aircraft. A garrison moves 1 cell a day on its own island.",
+  reach: "How far from a friendly field (a base, or an island you hold with an airstrip or Forward refueling points) an aircraft may end the day. Past that, a friendly tanker within 2 cells must refuel it, or it is lost (and the enemy scores nothing for it).",
   see: "How far its sensors see enemy units. What any unit sees, the whole side sees. Stealth aircraft are seen only from the smaller stealth number (usually next to it). An aircraft over the shallows is seen 1 cell closer; a ground unit on high ground sees 1 farther.",
   stealth: "Enemy sensors see it only from close in: most units spot a stealth aircraft only from the next cell. Very low observable (the F-22) is seen 1 cell closer still, so most units spot it only in the same cell.",
   evade: "Taken off every attacker's step when it is shot at by a fighter or a SAM, so it is harder to hit.",
   aa: "Its air-to-air step. Each fighter armed for air-to-air fires once a day at an enemy aircraft its side can see in range, all at the same moment, armed enemy fighters first. The target's evade comes off the step. " + ODDS_LINE,
   strike: "Its step against ground targets. It must end its move on the target cell or next to it, and hits what the player picked if the side sees it, or the most expensive thing seen there. A building falls to one hit; a hit does 1 damage, 2 from a bomber. Targeting pods add 1, GPS jamming takes 1 off. " + ODDS_LINE,
-  salvo: "How far its cruise missile salvo flies. Each salvo rolls at step 4 and does 2 damage if it gets through; every enemy Active SAM within 2 cells of the target gets one try to intercept it first. A bomber reloads salvos parked on a base.",
+  salvo: "How far its cruise missile salvo flies. Each salvo rolls at step 4 and does 2 damage if it gets through; every enemy Active SAM within its reach of the target gets one try to intercept it first. A parked bomber reloads from its base's spare salvos (Munitions storage), or fully with Deep magazines.",
   refuel: "How many aircraft it refuels a day. An aircraft past its fuel range ending within 2 cells of this tanker is refueled instead of lost. A volcanic ash cloud stops it.",
   carry: "How many garrisons it carries. It lands one on an island beach (not jungle or high ground) for supply, with the JFACC's approval, then must end a day on one of its own bases to load the next.",
   missile: "A ballistic missile from a Chinese base at any cell in range, then it reloads. It is intercepted like a salvo (the Patriot gets +1 against it), rolls at step 4 and does 2 damage.",
@@ -392,7 +392,7 @@ function make(cfg) {
   function setCyber(k, v) {
     var sd = cfg.side(), c = O().cyber && (O().cyber.attack || O().cyber.protect) ? O().cyber : {attack: null, protect: null};
     c = {attack: c.attack || null, protect: c.protect || null};
-    var other = k === "attack" ? "protect" : "attack", two = E.hasB(st(), sd, "cyops");
+    var other = k === "attack" ? "protect" : "attack", two = E.hasB(st(), sd, "cyops") || E.holdsBonus(st(), sd, "cable");
     /* an approved task is locked in: it never changes, and with one task a day nothing replaces it */
     if (c[k] && okOf(E.spendKey(k === "attack" ? "cyatk" : "cypro", c[k])) === true) return;
     if (v && !two && c[other] && okOf(E.spendKey(other === "attack" ? "cyatk" : "cypro", c[other])) === true) return;
@@ -417,7 +417,7 @@ function make(cfg) {
   /* "mine" when this screen orders the unit (even while orders are locked), "other" for the rest of its side */
   function ctl(u) {
     var sd = cfg.side(), d = u && U[u.type]; if (!sd || !d || u.side !== sd || !O()) return "";
-    if (d.kind === "decoy" || u.type === "garrison") return "";
+    if (d.kind === "decoy") return "";
     if (d.kind === "space") return canTeam("sat") || (cfg.team || []).indexOf("sat") >= 0 ? "mine" : "other";
     if (d.kind === "cyber") return (cfg.team || []).indexOf("cyber") >= 0 ? "mine" : "other";
     return cfg.can(u) ? "mine" : "other";
@@ -523,7 +523,7 @@ function make(cfg) {
       var bv = b && (v ? v.bases.filter(function (q) { return q.id === b.id; })[0] : unset(b.side) ? null : b);
       if (bv) {
         cls.push("base", b.side);
-        inner += '<span class="btag ' + (bv.runway === "cratered" ? "crater" : "") + '">' + (b.kind === "main" ? "MAIN" : /north$/.test(b.id) ? "OP 1" : "OP 2") + "</span>";
+        inner += '<span class="btag' + (bv.runway === "cratered" ? " crater" : "") + (ui.base === b.id ? " on" : "") + '" data-base="' + b.id + '" title="' + esc(b.name) + ': click to see what is stationed here">' + (b.kind === "main" ? "MAIN" : /north$/.test(b.id) ? "OP 1" : "OP 2") + "</span>";
         if (b.kind === "main") inner += '<span class="bflag' + (yy === 0 ? " low" : "") + '">' + img(flagArt(b.side), "", NAME[b.side] + " flag") + "</span>";
       }
       if (isl && isl.cells[0][0] === xx && isl.cells[0][1] === yy) {
@@ -536,7 +536,6 @@ function make(cfg) {
         var xs = isl.cells.filter(function (c) { return c[1] === top; }).map(function (c) { return c[0]; });
         inames += '<span class="iname' + (hold ? " " + hold : "") + (cap ? " cap" : "") + '" style="--ix:' + ((E.hexMid(Math.min.apply(null, xs), top)[0] + E.hexMid(Math.max.apply(null, xs), top)[0]) / 2) + ";--iy:" + (E.hexTop(0, top) + E.HEX_H * .12) + '">' + esc(isl.name) + '<small class="iperk b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + "</small></span>";
       }
-      if (bat[k]) inner += bldTag(bat[k]);
       if (hit[k]) inner += '<span class="boom" title="Something was destroyed here last day">✕</span>';
       if (dry[k]) { inner += '<span class="fuelic" title="Out of fuel range: lost here unless a tanker is within 2 cells">' + FUEL_SVG + "</span>"; tipsX.push("Out of fuel range (" + dry[k].near + " cells from a base, fuel range " + dry[k].reach + "): it needs a tanker within 2 cells or it is lost"); }
       /* in a stack, the units this player orders come first so they stay on the map */
@@ -727,6 +726,7 @@ function make(cfg) {
      (Captain Russell, 13 Dec 2026: a unit, a build tile, a main effort or an action card, all in one place). */
   function only(k) {
     if (k !== "unit") { ui.sel = null; ui.ground = null; }
+    if (k !== "base") ui.base = null;
     if (k !== "act") { ui.act = null; ui.aim = null; }
     if (k !== "buy" && ui.buy) ui.buy.item = "";
     if (k !== "focus") ui.fview = null;
@@ -766,7 +766,7 @@ function make(cfg) {
     }
     var here = unitsAt(x, y);
     if (lastTouch && mine(sel) && !here.some(mine)) { var c = commandAt(sel, x, y); if (c.k !== "no" && c.k !== "hold") return command(x, y); }
-    if (!here.length) { only("ground"); ui.ground = [x, y]; return redraw(); }
+    if (!here.length) { var hb = seenBaseAt(x, y); if (hb) { only("base"); ui.base = hb.id; return redraw(); } only("ground"); ui.ground = [x, y]; return redraw(); }
     ui.ground = null;
     /* Several units in one cell: a small window lists them to pick from (Captain Russell, 13 Dec 2026: not cycling). */
     if (here.length > 1) return showPicker(here, x, y, pt);
@@ -798,7 +798,7 @@ function make(cfg) {
       return '<button type="button" class="cp-row ' + u.side + (ui.sel === u.id ? " on" : "") + '" data-cp="' + u.id + '">' + thumb(looks, u.side) +
         '<span class="cp-t"><b>' + esc((own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short)) + " <small>" + esc(d.name) + "</small></b><small class=\"cp-s" + (own && mine(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked ? " · on the ramp" : "")) + "</small></span>" +
         '<span class="btn xs go">' + (mode === "protect" ? "Protect" : "Select") + "</span></button>";
-    }).join("") + (mode === "protect" ? "" : '<button type="button" class="lnk cp-ground" data-cp="ground">Read the ground instead</button>');
+    }).join("") + (mode === "protect" ? "" : seenBaseAt(x, y) ? '<button type="button" class="lnk cp-ground" data-cp="base">What is stationed at ' + esc(seenBaseAt(x, y).name) + '</button>' : '<button type="button" class="lnk cp-ground" data-cp="ground">Read the ground instead</button>');
     document.body.appendChild(pickEl);
     var r = pickEl.getBoundingClientRect(), px = pt ? pt[0] : innerWidth / 2, py = pt ? pt[1] : innerHeight / 2;
     pickEl.style.left = Math.max(8, Math.min(px + 12, innerWidth - r.width - 8)) + "px";
@@ -808,6 +808,7 @@ function make(cfg) {
       var v = b.dataset.cp;
       if (v === "close") return closePicker();
       if (v === "ground") { closePicker(); only("ground"); ui.ground = [x, y]; return redraw(); }
+      if (v === "base") { closePicker(); only("base"); ui.base = seenBaseAt(x, y).id; return redraw(); }
       if (mode === "protect") { closePicker(); aimAt("cypro", {unit: v}); return redraw(); }
       selectUnit(v);
     });
@@ -871,10 +872,11 @@ function make(cfg) {
     var actOn = sd && O() && els.sel && ui.act && actionItems(sd).filter(function (q) { return q.k === ui.act; })[0];
     if (sd && O() && ui.act && !actOn) ui.act = null;
     var bviewOn = sd && O() && ui.tabNow === "blds" && ui.bview, rviewOn = sd && O() && ui.tabNow === "research" && ui.rview;
-    var selH = bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.ground ? groundCard(ui.ground) : hintCard(sd);
-    if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground) h += selH;
+    var baseOn = ui.base && st().bases && st().bases[ui.base];
+    var selH = baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.ground ? groundCard(ui.ground) : hintCard(sd);
+    if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground || baseOn) h += selH;
     if (els.cmd) { els.cmd.innerHTML = cmdH; var box = els.cmd.closest(".cb") || els.cmd; box.classList.toggle("apicked", !!ui.atab && ui.tabNow === ui.atab); }
-    else if (sd && O()) h += (sel && sel.alive && sel.side === sd ? '<section class="card">' + unitOrders(sel, sd) + "</section>" : "") + buildCard(sd) + unitList(sd);
+    else if (sd && O()) h += (sel && sel.alive && sel.side === sd ? '<section class="card">' + unitOrders(sel, sd) + "</section>" : "") + unitList(sd);
     if (els.log) els.log.hidden = ui.tabNow !== "log";
     if (sd && O()) h += actionsCard(sd);
     h += cfg.panelEnd ? cfg.panelEnd() : "";
@@ -914,10 +916,47 @@ function make(cfg) {
       "Parked aircraft, ground units and an aircraft under Cyber Protection are safe. Enemy crashes score for your side; yours score for no one.</span>" +
       (hit.length ? '<span class="warn">Yours ending the day here: ' + esc(hit.map(function (u) { return u.label; }).join(", ")) + ". Move " + (hit.length > 1 ? "them" : "it") + ", protect " + (hit.length > 1 ? "one" : "it") + ", or attack another cell.</span>" : "") + "</div>";
   }
+  /* A base this screen can see (an enemy base only once found; on the White Cell map once its staff placed it). */
+  function seenBaseAt(x, y) {
+    var g = st(), b = E.baseAt(g, x, y), v = cfg.view(); if (!b) return null;
+    if (v) return v.bases.some(function (q) { return q.id === b.id; }) ? b : null;
+    return g.basesSet && g.basesSet[b.side] === false ? null : b;
+  }
+  /* The base card (Captain Russell, 21 Dec 2026: no building names on the map; click a base or outpost to see the
+     units and buildings stationed there). An enemy base lists only what your side sees. */
+  function baseCard(id) {
+    var g = st(), b = g.bases[id], sd = cfg.side(), v = cfg.view(); if (!b) return "";
+    var own = !sd || b.side === sd, bv = v ? v.bases.filter(function (q) { return q.id === id; })[0] || b : b;
+    var units = (own ? g.units.filter(function (u) { return u.alive && u.side === b.side; }) : (v ? v.enemies : []))
+      .filter(function (u) { return u.x === b.x && u.y === b.y; });
+    var blds = (v ? v.buildings : (g.buildings || []).filter(function (q) { return q.alive; })).filter(function (q) { return q.x === b.x && q.y === b.y && q.side === b.side; });
+    var main = b.kind === "main", art = flagArt(b.side);
+    var h = '<section class="card ucard sel bdet basec ' + b.side + '"><div class="uhead"><span class="uthumb bflagth">' + img(art, "", NAME[b.side] + " flag") + "</span>" +
+      '<div class="uht"><b>' + esc(b.name) + "</b><small>" + esc(main ? "Main Base" : "Outpost") + " · " + esc(NAME[b.side]) + "</small><small" + (bv.runway === "cratered" ? ' class="todo"' : "") + ">" +
+      (bv.runway === "cratered" ? "Runway cratered: no launches or landings" : bv.runway === "unknown" ? "Runway: not seen" : "Runway open") + "</small></div></div>";
+    if (own) h += '<p class="bdtx">Each day: +' + (main ? SC.income.main : SC.income.forward) + " supply and +1 research point" + (main ? "" : " while the runway is open") + "." + (bv.stock ? " Spare salvos here: " + bv.stock + "." : "") + "</p>";
+    h += '<p class="blk2">Units here <small>' + units.length + "</small></p>";
+    h += units.length ? '<div class="bunits">' + units.map(function (u) {
+      var d = U[u.type], looks = d.kind === "decoy" && own ? u.looks : u.type;
+      return '<button type="button" class="cp-row ' + u.side + '" data-sel="' + u.id + '">' + thumb(looks, u.side) + '<span class="cp-t"><b>' + esc(own ? u.label || d.short : d.short) + " <small>" + esc(U[looks] ? U[looks].name : d.name) + "</small></b><small class=\"cp-s\">" +
+        esc(d.kind === "air" ? (u.parked ? "On the ramp" : "Airborne overhead") : d.kind === "decoy" ? (own ? "Decoy" : "Seen") : d.role) + "</small></span></button>";
+    }).join("") + "</div>" : '<p class="note">' + (own ? "No units here right now." : "No units seen here.") + "</p>";
+    h += '<p class="blk2">Buildings <small>' + blds.length + "</small></p>";
+    h += blds.length ? '<div class="bunits">' + blds.map(function (q) { var d = B[q.kind] || {}, a = itemArt("bld:" + q.kind, q.side);
+      return '<div class="cp-row ' + q.side + '">' + (a ? '<span class="uthumb">' + img(a, "", d.name) + "</span>" : "") + '<span class="cp-t"><b>' + esc(d.name || q.kind) + '</b><small class="cp-s">' + esc(d.text || "") + "</small></span></div>"; }).join("") + "</div>"
+      : '<p class="note">' + (own ? "No buildings here yet. Build them in Force Development." : "No buildings seen here.") + "</p>";
+    return h + '<div class="bdrow"><button type="button" class="lnk" data-act="baseclose">Close</button></div></section>';
+  }
   function groundCard(c) {
     var t = E.tileAt(c[0], c[1]), info = E.TILES[t], isl = E.islandAt(c[0], c[1]), b = E.baseAt(st(), c[0], c[1]);
     return '<section class="card ground">' + cyAtkNote(c[0], c[1]) + '<h3><i class="lg t-' + t + '"></i> ' + esc(groundName(c[0], c[1])) + ' <small>' + sec(c) + "</small></h3><p>" + esc(info.text) + "</p>" +
-      (isl ? prizeHtml(isl) : b ? '<p class="note">' + esc(b.name) + "</p>" : "") + "</section>";
+      (isl ? prizeHtml(isl) + islBlds(c) : b ? '<p class="note">' + esc(b.name) + "</p>" : "") + "</section>";
+  }
+  /* Buildings on an island (no names on the map since 21 Dec 2026): listed on its ground card. */
+  function islBlds(c) {
+    var v = cfg.view(), g = st(), isl = E.islandAt(c[0], c[1]);
+    var list = (v ? v.buildings : (g.buildings || []).filter(function (q) { return q.alive; })).filter(function (q) { return E.islandAt(q.x, q.y) === isl; });
+    return list.length ? '<p class="blk2">Buildings on this island</p><ul class="bprov">' + list.map(function (q) { return "<li>" + esc(NAME[q.side] + " " + (B[q.kind] ? B[q.kind].name : q.kind)) + "</li>"; }).join("") + "</ul>" : "";
   }
   function thumb(type, side) {
     var n = unitArt(type, side);
@@ -938,7 +977,7 @@ function make(cfg) {
     else if (u.x != null && !u.parked && E.tileAt(e[0], e[1]) === "shallow") notes.push("Ends over the shallows: seen from 1 cell closer.");
     if (d.kind === "space") notes.push("A6 aims it in Actions available. Overhead every day.");
     if (d.kind === "cyber") notes.push("A6 gives its task in Actions available.");
-    if (d.kind === "decoy") notes.push("Looks like a " + U[u.looks].short + " to the enemy until an enemy unit comes next to it." + (u.exposed ? " The enemy knows it's a decoy." : ""));
+    if (d.kind === "decoy") notes.push("Looks like a " + U[u.looks].short + " to the enemy for the whole match, unless it is hit or the enemy has Pattern analysis." + (u.exposed ? " The enemy knows it's a decoy." : ""));
     if (d.wingman) notes.push("End the day in the same cell as one of your fighters and it flies as its wingman: +1 to the fighter's odds, and the CCA takes the first hit meant for it.");
 
     if (u.type === "garrison") notes.push("Holds the island while it stands and no enemy fighter is within 1 cell.");
@@ -953,7 +992,7 @@ function make(cfg) {
   function unitOrders(u, sd) {
     var d = U[u.type], o = O().units[u.id] || {}, e = endOf(u), g = st(), can = mine(u), h = "", acts = [];
     if (!can) {
-      if (d.seat && d.kind !== "space" && d.kind !== "cyber" && u.type !== "garrison" && d.kind !== "decoy") h += '<p class="note">' + esc(SEAT_NAME[d.seat]) + " orders this unit." + (o.to ? " Planned: to " + sec(o.to) + "." : "") + "</p>";
+      if (d.seat && d.kind !== "space" && d.kind !== "cyber" && d.kind !== "decoy") h += '<p class="note">' + esc(SEAT_NAME[d.seat]) + " orders this unit." + (o.to ? " Planned: to " + sec(o.to) + "." : "") + "</p>";
       else h += '<p class="note">No orders for this unit.</p>';
       return h;
     }
@@ -1201,7 +1240,7 @@ function make(cfg) {
           '<button type="button" class="btn xs okyes' + (p === "ok" ? " on" : "") + '" data-act="okpick" data-v="ok" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "ok") + '"' + (cok && !blk ? "" : " disabled") + (blk ? ' title="' + esc(blk) + '"' : "") + ">Approve</button>" +
           '<button type="button" class="btn xs okno' + (p === "no" ? " on" : "") + '" data-act="okpick" data-v="no" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "no") + '"' + (cok ? "" : " disabled") + ">Deny</button></span>" + (blk ? '<span class="okshort">' + esc(blk) + "</span>" : "") + wt + "</div>";
       }).join("") + "</div>" + (cok && waiting.length ? '<button type="button" class="btn go okgo" data-act="okconfirm"' + (npend ? "" : " disabled") + ">Confirm" + (npend ? " " + npend + (npend > 1 ? " decisions" : " decision") : "") + "</button>" : "") : ""});
-    if (has("cyber")) { var cy = o.cyber || {}, cyType = sd === "usa" ? "cmt" : "csf", cc = canTeam("cyber"), two = E.hasB(g, sd, "cyops");
+    if (has("cyber")) { var cy = o.cyber || {}, cyType = sd === "usa" ? "cmt" : "csf", cc = canTeam("cyber"), two = E.hasB(g, sd, "cyops") || E.holdsBonus(g, sd, "cable");
       var cyTeam = g.units.some(function (u) { return u.alive && u.side === sd && U[u.type].kind === "cyber"; });
       var cyOc = true;   /* one task a day from day 1; the Cyber Operations Center adds the second (Captain Russell, 19 Dec 2026) */
       var pu = cy.protect ? unit(cy.protect) : null, aim = ui.aim || {};
@@ -1225,7 +1264,7 @@ function make(cfg) {
             '<span class="uimg">' + (img(unitArt(u.type, sd), "", "") || icon(u.type, sd)) + (on ? '<i class="ucy">' + CYSH + "</i>" : "") + "</span><b><span class=\"uic\">" + icon(u.type, sd) + "</span>" + esc(u.label) + "</b><small>" + esc(E.placeOf(u.x, u.y)) + "</small></button>"; }).join("") + "</div>"
           : '<p class="note">You have no aircraft to protect.</p>') : "";
       out.push({k: "cyber", art: img(unitArt(cyType, sd), "", ""), title: "Cyber", done: !!(cy.attack || cy.protect), urgent: cyTeam && cyOc && cc && !lk && !cy.attack && !cy.protect, status: !cyTeam ? "Your cyber team is gone" : !cyOc ? "Needs a Cyber Operations Center" : stat || "No cyber task today",
-        text: (two ? "Both tasks each day (Cyber Operations Center)." : "One task a day: picking one clears the other. A Cyber Operations Center lets the team do both.") + " You can change a pick until the JFACC approves it." + (E.has(g, sd, "hardnet") ? " Hardened networks: Cyber Protection covers every one of your aircraft that ends the day in its cell." : ""),
+        text: (two ? "Both tasks each day (" + (E.hasB(g, sd, "cyops") ? "Cyber Operations Center" : "cable station island") + ")." : "One task a day: picking one clears the other. A Cyber Operations Center or a cable station island lets the team do both.") + " You can change a pick until the JFACC approves it." + (E.has(g, sd, "hardnet") ? " Hardened networks: Cyber Protection covers every one of your aircraft that ends the day in its cell." : ""),
         body: !cyTeam ? "" : '<ol class="aimsteps"><li>A6 picks a task</li><li>A6 picks a target: it goes to the JFACC</li><li>JFACC approves: it locks in</li></ol>' +
           /* two picture cards to choose the task first; nothing is picked by default (Captain Russell, 19 Dec 2026) */
           '<div class="cychoose">' + [["cyatk", "Cyber Attack", "cy-attack", "Pick one cell: every aircraft that ends the day flying there crashes, yours too.", !!cy.attack],
@@ -1243,8 +1282,8 @@ function make(cfg) {
         : sAim ? '<span class="aimst">Target ' + sec(o.sat) + '</span><span class="tag wait">Awaiting JFACC</span>' + (cs && !lk ? '<button type="button" class="lnk" data-act="pick-sat">Change</button><button type="button" class="lnk" data-act="satclear">Cancel</button>' : "")
         : '<button type="button" class="btn sm" data-act="pick-sat"' + (cs && !lk ? "" : " disabled") + ">Pick a target on the map</button>") + "</div>";
       out.push({k: "sat", art: img(unitArt(satType, sd), "", ""), title: "Satellite", done: !over || !!took, todo: over && !took && !lk, urgent: over && !took && !sAim && !lk && cs,
-        status: took ? "Photo taken around " + E.placeOf(took.at[0], took.at[1]) : sAim ? "Aimed at " + E.placeOf(o.sat[0], o.sat[1]) + ", awaiting JFACC" : over ? "Overhead today: aim it" : "No photo today (outage or blinded)",
-        text: "One photo a day. The A6 picks the center and it goes to the JFACC; the photo is taken the moment the JFACC approves it. The cell and " + (E.satBox(g, sd, [0, 0])[2] === 2 ? "the two rings around it (19 cells)" : "the ring around it (7 cells)") + " show where the enemy is right then (not where they will move), except stealth aircraft in the air. It stays on the map for the rest of the day.",
+        status: took ? "Photo taken around " + E.placeOf(took.at[0], took.at[1]) : sAim ? "Aimed at " + E.placeOf(o.sat[0], o.sat[1]) + ", awaiting JFACC" : over ? "Overhead today: aim it" : "No photo today (satellite outage)",
+        text: "One photo a day. The A6 picks the center and it goes to the JFACC; the photo is taken the moment the JFACC approves it. The cell and " + ({1: "the ring around it (7 cells)", 2: "the two rings around it (19 cells)", 3: "the three rings around it (37 cells)"}[E.satBox(g, sd, [0, 0])[2]] || "the ring around it (7 cells)") + " show where the enemy is right then (not where they will move), except stealth aircraft in the air. It stays on the map for the rest of the day.",
         body: sBody}); }
     if (has("decoys")) { var dl = o.decoys || [], cd = canTeam("decoys");
       out.push({k: "decoys", art: img(itemArt("item:decoy", sd), "", ""), title: "Decoys", status: "Cost " + amt(2) + (dl.length ? ", " + dl.length + " placed today" : ""), done: dl.length > 0,
@@ -1330,7 +1369,7 @@ function make(cfg) {
     var h = '<section class="card ucard sel bdet"><div class="uhead"><span class="uthumb">' + img(focusArt(fo), "", fo.name) + "</span>" +
       '<div class="uht"><b>' + esc(fo.name) + "</b>" + (can ? "" : "<small>The A5/A9 picks the main effort</small>") + "</div></div>" +
       '<p class="mefx">' + fxHtml(fo) + "</p>" + '<p class="bdtx">' + esc(fo.text) + "</p>" + (cfg.focusNote ? cfg.focusNote() : "");
-    if (on && !meNow()) h += '<p class="warn">Comms are down today (cyber attack): the main effort gives no bonus.</p>';
+    if (on && !meNow()) h += '<p class="warn">Comms are down today: the main effort gives no bonus.</p>';
     /* once locked in, the main effort can't change today (Captain Russell, 19 Dec 2026) */
     if (on && o.meLock) h += '<p class="melk"><span class="tag go">✓ Locked in</span></p>';
     else if (on && can && !locked()) h += '<div class="bdrow"><button type="button" class="btn go" data-act="melock">Lock in ' + esc(fo.name) + '</button><button type="button" class="lnk" data-act="focus" data-val="">Clear the main effort</button></div><p class="note">Once locked in it can\'t change today.</p>';
@@ -1506,7 +1545,7 @@ function make(cfg) {
     var g = st(), d = U[u.type], out = [], fo = E.focusOf(meNow());
     Object.keys(UPG).forEach(function (k) { if (E.has(g, sd, k) && upgFits(k, d)) out.push(["Research", UPG[k].name, UPG[k].text]); });
     if (d.sam && sd === "china") { var hb = E.baseAt(g, u.x, u.y); if (hb && hb.side === "china") out.push(["Side bonus", "Integrated air defense", "A SAM on a Chinese base reaches 1 cell farther."]); }
-    if (fo && ((fo.k === "air" && d.aa && d.kind === "air") || (fo.k === "strike" && (d.strike || d.salvos || d.missile)) || fo.k === "isr" && d.see)) out.push(["Main effort", fo.name, fo.text]);
+    if (fo && ((fo.k === "burn" && d.kind === "air") || (fo.k === "isr" && d.see))) out.push(["Main effort", fo.name, fo.text]);
     /* force protection works the day after it is picked (Captain Russell, 19 Dec 2026) */
     if (g.camo && g.camo[sd] === g.turn) out.push(["Yesterday's main effort", "Force protection", "Camouflaged today: the enemy's satellite photo today shows none of your units."]);
     if (d.kind === "air" && u.parked) {
@@ -1657,6 +1696,9 @@ function make(cfg) {
       mc.appendChild(pinBtn); }
   }
   els.map.addEventListener("click", function (e) {
+    /* a base or outpost tag opens what is stationed there (Captain Russell, 21 Dec 2026) */
+    var bt = e.target.closest("[data-base]");
+    if (bt && !ui.pick && !(cfg.pin && (pinMode || e.altKey))) { closePicker(); var was = ui.base === bt.dataset.base; only(was ? "" : "base"); if (!was) ui.base = bt.dataset.base; return redraw(); }
     var c = e.target.closest(".cell"); if (!c) return;
     if (cfg.pin && (pinMode || e.altKey)) { e.preventDefault(); return dropPin(+c.dataset.x, +c.dataset.y); }
     onCell(+c.dataset.x, +c.dataset.y, [e.clientX, e.clientY]); });
@@ -1694,6 +1736,7 @@ function make(cfg) {
     var t = e.target.closest("[data-act],[data-sel]"); if (!t || t.tagName === "SELECT" || t.type === "checkbox" || t.disabled) return;
     if (t.dataset.sel) { if (unitAction(t.dataset.sel)) return selectUnit(t.dataset.sel); only("unit"); ui.sel = t.dataset.sel; ui.pick = null; ui.ground = null; return redraw(); }
     var act = t.dataset.act, val = t.dataset.val, u = ui.sel ? unit(ui.sel) : null;
+    if (act === "baseclose") { only(""); return redraw(); }
     if (act === "ctab") {
       /* Picking the Upgrades / Build / Main effort action (its card or its tab) lights the card and the bottom box
          together (Captain Russell, 14 Dec 2026: a visible sign of what is selected); the card again puts it down. */
@@ -1965,7 +2008,7 @@ function legendHtml() {
     '<span><i class="lg fog"></i> Your side can\'t see it</span><span><i class="lg reach"></i> Can move here</span><span><i class="lg land"></i> Land</span><span><i class="lg island"></i> Island</span>' +
     '<span><i class="lg t-hills"></i> High ground: +1 sight and SAM reach</span>' +
     '<span><i class="lg t-jungle"></i> Jungle: hidden, no landing</span><span><i class="lg t-beach"></i> Beach: airlift lands</span><span><i class="lg t-city"></i> City: firing here costs 2 points</span>' +
-    '<span><span class="bld usa">DEP</span> Building</span><span><i class="lg storm"></i> Typhoon (dashed: tomorrow)</span><span><i class="lg ship"></i> Shipping lane</span><span><i class="lg nostrike"></i> No-strike or GPS jamming</span>' +
+    '<span><span class="bld usa">CES</span> Building</span><span><i class="lg storm"></i> Typhoon (dashed: tomorrow)</span><span><i class="lg ship"></i> Shipping lane</span><span><i class="lg nostrike"></i> No-strike or GPS jamming</span>' +
     '<span><i class="lg quake"></i> Earthquake</span><span><i class="lg ash"></i> Volcanic ash</span><span><i class="lg seafog"></i> Sea fog</span><span><i class="lg fish"></i> Fishing fleet</span>' +
     '<span><i class="lg monsoon"></i> Monsoon</span><span><i class="lg fire"></i> Depot fire</span><span><i class="lg cache"></i> Supply cache</span>';
 }
