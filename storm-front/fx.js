@@ -890,8 +890,8 @@ function supply(el, sup, sides, pend, res, inc) {
       /* never shown below zero: approvals can't pass the budget (Captain Russell, 19 Dec 2026) */
       var rl = r ? Math.max(0, r.have - (r.pend || 0)) : 0;
       /* what the day's end will bring, from the bases and islands held and the main effort (Captain Russell, 20 Dec 2026) */
-      var up = function (v, parts, what) { return n ? '<i class="inc" title="' + esc("At the end of today: " + (parts || []).join(", ")) + '">+' + v + " at day end</i>" : ""; };
-      return '<span class="sup ' + s + (p ? " pend" : "") + '">' + SI.replace('class="ico-sup"', 'class="ico-sup coin"') + "<b class=\"supn\" data-s=\"" + s + "\">" + left + "</b><span class=\"supl\"><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small>" +
+      var up = function (v, parts, what) { return n ? '<i class="inc" title="' + esc("At the end of today: " + (parts || []).join(", ")) + '">+' + v + "</i>" : ""; };
+      return '<span class="sup ' + s + (p ? " pend" : "") + '" title="Supply">' + SI.replace('class="ico-sup"', 'class="ico-sup coin"') + "<b class=\"supn\" data-s=\"" + s + "\">" + left + "</b><span class=\"supl\"><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small>" +
         (p ? '<em>' + sup[s] + " \u2212 " + p + " approved</em>" : "") + (n ? up(n.sup, n.supParts, "") : "") + "</span></span>" +
         (r ? '<span class="rpt ' + s + (r.pend ? " pend" : "") + '" title="Research points: upgrades cost 1 or 2"><span class="rtop">' + RI + "<b class=\"rpn\" data-s=\"" + s + "\">" + rl + "</b></span><small>" + (sides.length > 1 ? esc(NAME[s]) + " research" : "Research points") + (r.pend ? " <em>" + r.have + " \u2212 " + r.pend + " approved</em>" : "") + "</small>" + (n ? up(n.rp, n.rpParts, "") : "") + "</span>" : "");
     }).join("");

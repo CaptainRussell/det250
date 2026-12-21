@@ -1193,7 +1193,10 @@ details.acard[open] .ago{transform:rotate(90deg)}
 /* the locked-in main effort, shown to the whole staff beside the Victory Points above the map (Captain Russell,
    19 Dec 2026: it covered the map). The VP stays centred; the badge hangs off its right edge, so nothing moves. */
 .scorewrap{position:relative;display:flex;align-items:center}
-.metop{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:12px;white-space:nowrap}
+/* the main effort badge with supply and research points beside it, right of the VP (Captain Russell, 21 Dec 2026) */
+.mewrap{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:12px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.metop{white-space:nowrap}
+.mewrap>.supply .sup,.mewrap>.supply .rpt{flex:none}
 .metop:empty{display:none}
 .coatop{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:12px;white-space:nowrap}
 .coatop:empty{display:none}
@@ -1580,7 +1583,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 @media (min-width:1000px){.sfgame.sftest .toolbar>.scorewrap{position:static;transform:none;margin:0 auto}}
 /* test mode: the toolbar has no room to the right of the score, so the main effort badge sits in the row, compact
    (it was off the screen) (Captain Russell, 20 Dec 2026) */
-@media (min-width:1000px){.sfgame.sftest .metop{position:static;transform:none;margin-left:8px} .sfgame.sftest .coatop{position:static;transform:none;margin-right:8px;min-width:0;flex-shrink:1!important;overflow:hidden} .sfgame.sftest .coabadge{width:66px;height:34px} .sfgame.sftest .coabadge b{font-size:15px}
+@media (min-width:1000px){.sfgame.sftest .mewrap{position:static;transform:none;margin-left:8px} .sfgame.sftest .coatop{position:static;transform:none;margin-right:8px;min-width:0;flex-shrink:1!important;overflow:hidden} .sfgame.sftest .coabadge{width:66px;height:34px} .sfgame.sftest .coabadge b{font-size:15px}
   .sfgame.sftest .mebadge{padding:2px 10px 2px 2px;gap:6px} .sfgame.sftest .mebadge img{width:40px;height:28px}
   .sfgame.sftest .mebadge small{font-size:9.5px}
   .sfgame.sftest .toolbar{flex-wrap:nowrap;column-gap:10px} .sfgame.sftest .toolbar>*{flex-shrink:0;white-space:nowrap} .sfgame.sftest .toolbar .sc small{white-space:nowrap} .sfgame.sftest .toolbar .asbox{display:flex;min-width:0;flex:0 1 auto}
@@ -2198,13 +2201,13 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
   .sfgame .layout.game,.sfgame .layout.game:not(.wide),.sfplay .layout.game:not(.wide),.sfgame .layout.game.wide{--mapfull:1;
     grid-template-columns:var(--sw) minmax(0,1fr) var(--rw);
     grid-template-rows:auto minmax(0,1fr);
-    grid-template-areas:"staff map sup" "sel map cmd";gap:8px 12px}
-  .sfgame .layout.game>.supply .rpt small{font-size:9.5px;letter-spacing:.02em}
+    grid-template-areas:"staff map cmd" "sel map cmd";gap:8px 12px}
+  .sfgame .mewrap>.supply .rpt small{font-size:9.5px;letter-spacing:.02em}
   .sfgame .layout.game>.mapcol{grid-area:map;align-items:center;justify-content:center}
-  .sfgame .layout.game>.supply{grid-area:sup;gap:6px}
+  .sfgame .mewrap>.supply{grid-area:sup;gap:6px}
   .sfgame .layout.game>.cb-staff{grid-area:staff;padding:6px 8px}
   .sfgame .layout.game.wide>.cb-staff{display:block}
-  .sfgame .layout.game>.supply{align-self:end}
+  .sfgame .mewrap>.supply{align-self:end}
   .sfgame .layout.game:not(:has(>.cb-staff))>.cb-sel{grid-row:1/3}
   .sfgame .layout.game>.cb-cmd>#cmd{position:sticky;top:0;z-index:3;background:var(--d250-surface)}
   .sfgame .layout.game>.cb-sel{grid-area:sel}
@@ -2214,36 +2217,35 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
   .sfgame .layout.game>.cb-cmd>.panel[hidden]{display:none}
   .sfgame .toolbar>.score,.sfgame .toolbar>.scorewrap{left:calc(var(--sw) + 12px + (100% - var(--sw) - var(--rw) - 24px) / 2)}
   /* the compact supply strip */
-  .sfgame .layout.game>.supply .sup{padding:4px 10px;border-radius:11px;border-left-width:5px;gap:8px}
-  .sfgame .layout.game>.supply .sup .coin{width:26px;height:26px;font-size:15px}
-  .sfgame .layout.game>.supply .sup b{font-size:22px}
-  .sfgame .layout.game>.supply .sup small{font-size:10.5px}
-  .sfgame .layout.game>.supply .sup em,.sfgame .layout.game>.supply .inc{font-size:11px}
-  .sfgame .layout.game>.supply .rpt{padding:3px 10px;border-radius:11px;border-left-width:5px;flex-direction:row;gap:8px}
-  .sfgame .layout.game>.supply .rpt .rtop .ico-rp{width:24px;height:24px;border-radius:7px}
-  .sfgame .layout.game>.supply .rpt b{font-size:20px}
-  .sfgame .layout.game>.supply .rpt small{font-size:9.5px;text-align:left}
-  .sfgame .layout.game>.supply .rpt>small,.sfgame .layout.game>.supply .rpt>.inc{display:block}
+  .sfgame .mewrap>.supply .sup{padding:4px 10px;border-radius:11px;border-left-width:5px;gap:8px}
+  .sfgame .mewrap>.supply .sup .coin{width:26px;height:26px;font-size:15px}
+  .sfgame .mewrap>.supply .sup b{font-size:22px}
+  .sfgame .mewrap>.supply .sup small{font-size:10.5px}
+  .sfgame .mewrap>.supply .sup em,.sfgame .mewrap>.supply .inc{font-size:11px}
+  .sfgame .mewrap>.supply .rpt{padding:3px 10px;border-radius:11px;border-left-width:5px;flex-direction:row;gap:8px}
+  .sfgame .mewrap>.supply .rpt .rtop .ico-rp{width:24px;height:24px;border-radius:7px}
+  .sfgame .mewrap>.supply .rpt b{font-size:20px}
+  .sfgame .mewrap>.supply .rpt small{font-size:9.5px;text-align:left}
+  .sfgame .mewrap>.supply .rpt>small,.sfgame .mewrap>.supply .rpt>.inc{display:block}
   /* staff row: one line of faces */
   .sfgame .layout.game>.cb-staff .stfh{margin:0 0 4px;font-size:12px}
   .sfgame .layout.game>.cb-staff .stfg{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
   .sfgame .layout.game>.cb-staff .stfe,.sfgame .layout.game>.cb-staff .stfi,.sfgame .layout.game>.cb-staff .stft img{width:28px;height:28px}
   .sfgame .layout.game>.cb-staff .stft b{font-size:9.5px}
-  .lnk.dayback{display:inline-block;margin:0 0 6px;font-size:12.5px;font-weight:800}
 }
 @media (min-width:1000px){
   .sfgame .layout.game>.cb-cmd .ctabl{flex-wrap:wrap;gap:0 2px;align-items:stretch}
   .sfgame .layout.game>.cb-cmd .ctabl button{padding:6px 8px 6px;font-size:12.5px;white-space:nowrap}
-  .sfgame .layout.game>.supply .sup,.sfgame .layout.game>.supply .rpt{flex:1 1 0;min-width:0}
-  .sfgame .layout.game>.supply .rpt .rtop{flex:none}
-  .sfgame .layout.game>.supply .rpt>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .sfgame .layout.game>.supply .rpt{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:8px;row-gap:0}
-  .sfgame .layout.game>.supply .rpt .rtop{grid-row:1 / 3}
+  .sfgame .mewrap>.supply .sup,.sfgame .mewrap>.supply .rpt{flex:none;min-width:0}
+  .sfgame .mewrap>.supply .rpt .rtop{flex:none}
+  .sfgame .mewrap>.supply .rpt>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sfgame .mewrap>.supply .rpt{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:8px;row-gap:0}
+  .sfgame .mewrap>.supply .rpt .rtop{grid-row:1 / 3}
 }
 @media (min-width:1000px){
-  .sfgame .layout.game>.supply .sup{flex:1.25 1 0}
-  .sfgame .layout.game>.supply .inc{white-space:nowrap;font-size:10.5px}
-  .sfgame .layout.game>.supply .rpt>small{font-size:9px}
+  .sfgame .mewrap>.supply .sup{flex:1.25 1 0}
+  .sfgame .mewrap>.supply .inc{white-space:nowrap;font-size:10.5px}
+  .sfgame .mewrap>.supply .rpt>small{font-size:9px}
 }
 /* the odds tip lists each bonus and penalty (deep dive, 21 Dec 2026) */
 .maptip .tipwhy{display:flex;flex-wrap:wrap;gap:3px 5px;margin-top:4px;white-space:nowrap;font-size:11px;font-weight:700}
@@ -2287,3 +2289,28 @@ abbr.term:hover,abbr.term:focus-visible{text-decoration-color:var(--d250-pick);c
 .pcards.pic.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .fpick .pcards.pic{margin-top:4px}
 .dmgnote .dmgi{display:block;width:100%;max-width:220px;aspect-ratio:16/9;object-fit:cover;border-radius:7px;margin-bottom:4px}
+
+/* Main effort picker in the selection box (Captain Russell, 21 Dec 2026) */
+.mepick .melist{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
+.merow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:5px 8px 5px 5px;border-radius:11px;border:1px solid var(--d250-line);background:var(--d250-page);color:var(--d250-ink);cursor:pointer;font:inherit}
+.merow:hover{border-color:var(--d250-pick)}
+.merow.view{border-color:var(--d250-pick);box-shadow:inset 0 0 0 1px var(--d250-pick)}
+.merow.on{border-color:var(--d250-pick);background:color-mix(in srgb,var(--d250-pick) 16%,var(--d250-page))}
+.merow.dimc{opacity:.45}
+.merow .mart{flex:none;width:64px;height:36px;border-radius:8px;overflow:hidden;background:#0b0f1a}
+.merow .mart img{width:100%;height:100%;object-fit:cover;display:block}
+.merow .mtx{display:flex;flex-direction:column;min-width:0;flex:1}
+.merow .mtx b{font-size:13.5px}.merow .mtx small{font-size:11.5px;color:var(--d250-soft)}
+.merow .mck{flex:none;font-style:normal;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--d250-pick);color:var(--d250-on-pick)}
+.sfgame .mewrap>.supply .sup .supl>small,.sfgame .mewrap>.supply .rpt>small{display:none}
+.sfgame .mewrap>.supply .rpt{display:flex}
+@media (min-width:1000px) and (max-width:1599px){.sfgame.sftest .toolbar .sc small{display:none}}
+/* the toolbar holds the COA, VP, main effort and supply as one row between the left and right controls, so the
+   longer row never runs under the buttons (Captain Russell, 21 Dec 2026) */
+@media (min-width:1000px){
+  .sfgame .toolbar{display:flex;flex-wrap:nowrap;align-items:center;column-gap:10px}
+  .sfgame .toolbar>.scorewrap{position:static;transform:none;margin:0 auto;min-width:0}
+  .sfgame .mewrap,.sfgame .coatop{position:static;transform:none}
+  .sfgame .coatop{margin-right:10px}
+  .sfgame .toolbar>.tb-left,.sfgame .toolbar>.tb-right{flex:none}
+}
