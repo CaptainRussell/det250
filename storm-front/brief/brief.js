@@ -30,22 +30,22 @@
       acts: ["Fly the ISR drone to find the enemy", "Move the E-3G: it sees 3 cells", "Place a decoy on home land"]},
     {id: "A3", icon: "seat-a3.svg", mock: "a3", name: "Combat Operations",
       real: "Runs the fight: who flies, where they go and what they hit.",
-      acts: ["Send a fighter to the island", "Aim a bomber at the enemy base", "Watch the day play out"]},
+      acts: ["Send a fighter to the island", "Aim a bomber at an enemy SAM", "Watch the day play out"]},
     {id: "DIRMOBFOR", icon: "seat-mob.svg", mock: "mob", name: "Director of Mobility Forces",
       real: "Directs the tankers and airlift that move and refuel the force.",
       acts: ["Move the tanker up", "Refuel the fighter and the bomber", "Airlift a garrison to an island"]},
     {id: "A4/A7", icon: "seat-a4.svg", mock: "a4", name: "Logistics and Mission Support",
       real: "Keeps the bases running: supply, construction and defense.",
-      acts: ["Move a SAM to cover the coast", "A seat asks for a building", "Approve it in Force Development"]},
+      acts: ["Lock in each SAM's posture", "Hand out the day's reloads", "A seat asks for a building", "Approve it in Force Development"]},
     {id: "A6", icon: "seat-a6.svg", mock: "a6", name: "Communication and Cyber",
       real: "Keeps networks and communications running, and fights in cyberspace and space.",
-      acts: ["Pick the satellite", "Aim it at a patch of hexes", "The photo shows the enemy there now"]},
+      acts: ["Pick the satellite", "Aim it at a patch of hexes", "Once the JFACC approves, the photo shows the enemy there now", "Cyber Attack: aircraft flying in that cell crash"]},
     {id: "A5/A9", icon: "seat-a5.svg", mock: "a5", name: "Plans and Assessment",
       real: "Leads planning, sets the main effort each day and leads the debrief.",
-      acts: ["Pick and lock in the main effort", "Approve research requests"]},
+      acts: ["Pick and lock in the main effort", "Approve research requests", "Analysis Window: track the fight every day"]},
     {id: "JFACC", icon: "seat-jfacc.svg", mock: "jf", name: "Joint Force Air Component Commander",
-      real: "Commands the air campaign and owns every decision to spend.",
-      acts: ["Read each request from the staff", "Approve or deny", "Confirm: the day ends on the clock"]}
+      real: "Commands the air campaign and approves units, garrisons, repairs, decoys and A6 tasks.",
+      acts: ["Lock in the COA for the mission", "Read each request from the staff", "Approve or deny, then confirm"]}
   ];
 
   /* a random cadet in each seat, fresh every load (Captain Russell, 20 Dec 2026): AS 200s on the staff, an AS 300 as the JFACC, no one twice */

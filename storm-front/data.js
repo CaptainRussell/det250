@@ -7,7 +7,7 @@
    name, side ("usa" | "china"), role, seat (A2, A3, DIRMOBFOR, A4/A7, A6), cost (supply; China's
    economy trait takes 1 off when it buys, 2 at least), hp (hit points), kind ("air" | "ground" |
    "space" | "cyber"), move (cells a day on the hex grid, 6 directions), reach (shown as Fuel range: an airborne aircraft must end its
-   turn within this many cells of a friendly base, or next to a tanker that refuels it), see (cells it
+   turn within this many cells of a friendly field, or within 2 cells of a tanker that refuels it), see (cells it
    sees ordinary units), seeStealth (cells it sees stealth units), stealth (0 none, 1 stealthy,
    2 very low observable: every sensor sees it 1 cell closer than other stealth units),
    aa (air-to-air step 0 to 5), aaRange (cells it shoots from), evade (taken off an attacker's step),
@@ -56,10 +56,10 @@ var UNITS = {
          move:5, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A4/A7: surface-to-air missiles ---- */
   patriot:{name:"Patriot battery", short:"Patriot", needs:"ces", tag:"PAC-3", side:"usa", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
-         move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:1},
+         move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:1, mag:4},
   hq9:  {name:"HQ-9 battery", short:"HQ-9", needs:"ces", side:"china", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
-         move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:0},
-  /* ---- DIRMOBFOR delivers, A4/A7 pays: island garrison ---- */
+         move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:0, mag:4},
+  /* ---- DIRMOBFOR lands and moves it, the JFACC approves: island garrison ---- */
   garrison:{name:"Island garrison", short:"GAR", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:2, hp:2, kind:"ground",
          move:1, islandOnly:true, see:1, seeStealth:1, stealth:0, evade:0},
   /* ---- A6 Communication and Cyber ---- */
@@ -74,15 +74,14 @@ var UNITS = {
   /* Stands on a Chinese base and fires at a base, a parked aircraft or a building up to 8 cells away, once every 2 turns. */
   df26: {name:"DF-26 battery", short:"DF-26", needs:"wsa", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground",
          move:0, see:1, seeStealth:1, stealth:0, evade:0, missile:{range:8, every:2, dmg:2}},
-  /* ---- A2: a decoy looks like a real unit on the enemy's map until it is exposed ---- */
+  /* ---- A2: a decoy looks like a real unit on the enemy's map until it is hit or the enemy has Pattern analysis ---- */
   decoy: {name:"Decoy", short:"Decoy", side:"both", role:"Decoy", seat:"A2", cost:2, hp:1, kind:"decoy"}
 };
 
 /* ---------- week 3: the economy ----------
-   Since the tech tree (16 Dec 2026) the A4/A7 buys buildings, SAMs and resupply, and each other seat buys its own
-   units (once their building stands) and its own upgrades with research
-   points (Captain Russell, 14 Dec 2026: 1 or 2 each, and each side gains SCENARIO.research a day). The JFACC approves
-   every buy. Bought units, buildings and decoys arrive at the end of the turn, so they are ready the next day.
+   Each seat asks for the items on its own Force Development row (units once their building stands, its buildings,
+   and its upgrades with research points). Buildings are approved by the A4/A7, upgrades by the A5/A9, and units,
+   garrisons, repairs, decoys and the A6's tasks by the JFACC (approverOf in the engine). Bought units, buildings and decoys arrive at the end of the turn, so they are ready the next day.
    China's units cost 1 less (2 at least); the USA's upgrades work the day they are bought (China's the next day). */
 /* Ground types (Captain Russell, 13 Dec 2026: shoreline and other tiles change the game). Every rule is a fixed number. */
 var TILES = {
@@ -99,8 +98,8 @@ var APPROVE = 0;   /* the JFACC approves every use of supply (Captain Russell, 1
 /* where: "base" one of your bases; "place" a base or an island your garrison holds; "island" a held island only. */
 /* The tech tree (Captain Russell, 16 Dec 2026: like Command & Conquer, units and upgrades unlock through buildings).
    prod: a production building, one per base; the units it unlocks arrive at the base where it stands. needs: the
-   building that must already stand (anywhere on your side) before this one can be bought. The A4/A7 buys every
-   building; each seat then buys its own units and upgrades. */
+   building that must already stand (anywhere on your side) before this one can be bought. Each seat asks for
+   its own row's buildings and the A4/A7 approves them. */
 var BUILDINGS = {
   sqops:    {name:"Squadron Operations", short:"SQOPS", cost:6, where:"base", prod:"A3", text:"Builds and bases your fighters. Fighters you buy arrive at this base."},
   isr:      {name:"ISR Operations Center", short:"ISR", cost:5, where:"base", prod:"A2", text:"Runs your intelligence, surveillance and reconnaissance. Drones and early warning jets you buy arrive at this base."},
@@ -108,16 +107,19 @@ var BUILDINGS = {
   cyops:    {name:"Cyber Operations Center", short:"CYOC", cost:5, where:"base", prod:"A6", text:"Lets your cyber team do both tasks each day: a Cyber Attack and a Cyber Protection."},
   ces:      {name:"Civil Engineer Squadron", short:"CES", cost:4, where:"base", prod:"A4/A7", text:"Builds and defends your bases. SAM batteries you buy arrive at this base."},
   wsa:      {name:"Weapons Storage Area", short:"WSA", cost:7, where:"base", prod:"A3", needs:"sqops", text:"Stores bombs and cruise missiles. Bombers you buy arrive at this base (and China's DF-26 battery)."},
-  depot:    {name:"Supply depot", short:"DEP", cost:6, where:"base", text:"+2 supply a day."},
+  depot:    {name:"Supply depot", short:"DEP", cost:6, where:"base", text:"Off sale (kept for old saves). +2 supply a day."},
   shelters: {name:"Hardened shelters", short:"SHL", cost:5, where:"place", needs:"ces", text:"Aircraft parked here take half damage from strikes and missiles (rounded down)."},
   maint:    {name:"Maintenance hangar", short:"MX", cost:5, where:"place", needs:"ces", text:"Repairs 1 hit point a day on each aircraft parked here."},
   fuelfarm: {name:"Fuel farm", short:"FUEL", cost:4, where:"place", needs:"ces", text:"Aircraft that launch from here move 1 more."},
   munitions:{name:"Munitions storage", short:"MUN", cost:4, where:"base", needs:"wsa", text:"Adds 1 spare salvo here every 2 days."},
   radar:    {name:"Radar site", short:"RAD", cost:4, where:"place", needs:"ces", text:"Sees 4 cells around it (a base alone sees 2)."},
   airstrip: {name:"Expeditionary airstrip", short:"STRIP", cost:6, where:"island", needs:"ces", text:"Aircraft refuel and park on this island while your garrison holds it."},
+  /* ACE strip (Captain Russell, 21 Dec 2026): the USA's unique building, built by a US garrison on its own island
+     (an order on the garrison, 3 supply, JFACC approves), never bought in Force Development */
+  ace:      {name:"ACE strip", short:"ACE", cost:3, where:"airlift", side:"usa", text:"Agile Combat Employment: a US garrison builds it on its island. US aircraft refuel and park there while the island is held."},
   hangar:   {name:"Underground hangar", short:"UGH", cost:6, where:"base", needs:"ces", side:"china", text:"Aircraft parked here can't be struck, but move 1 less the day they launch."}
 };
-/* Three upgrades per seat (not the JFACC), each bought by its own seat with research points (cost = RP, 1 or 2;
+/* Upgrades by seat, each asked for by its own seat and approved by the A5/A9 with research points (cost = RP, 1 or 2;
    Captain Russell, 14 Dec 2026). Ready the day after purchase (the USA's the same day); a seat may buy several a day. */
 var UPGRADES = {
   sensor:   {seat:"A2", needs:"isr", name:"Sensor fusion", cost:2, text:"Drones and early warning jets see 1 cell farther."},
@@ -136,9 +138,10 @@ var UPGRADES = {
   hardnet:  {seat:"A6", needs:"cyops", name:"Hardened networks", cost:1, text:"Cyber Protection covers every one of your aircraft that ends the day in the protected aircraft's cell."}
 };
 var ITEMS = {
+  /* resupply and surge are off sale (catalog in the engine); kept for old saves */
   resupply: {needs:"wsa", name:"Munitions resupply", cost:3, text:"Refills every bomber's salvos at the end of the day."},
   surge:    {needs:"sqops", name:"Surge sortie", cost:3, text:"One aircraft moves twice as far and fires twice today, then sits out the next."},
-  decoy:    {name:"Decoy", cost:2, text:"A2 places it on your own land; it looks like a real unit to the enemy until an enemy unit is next to it or Pattern analysis exposes it."}
+  decoy:    {name:"Decoy", cost:2, text:"The A2 places it on your own land. It looks like a real unit to the enemy for the whole match, unless it is hit or the enemy has Pattern analysis."}
 };
 /* What a decoy may look like (the side's own types). */
 var DECOY_LOOKS = {usa: ["f22", "f35", "b2", "patriot"], china: ["j20", "j35", "h6k", "hq9"]};
@@ -175,9 +178,9 @@ var ROLES = [
 
 /* Scenario 1. The map is 16 x 12; x runs west (0) to east (15), y north (0) to south (11).
    China holds the west edge, the USA the east edge. Not mirrored (Captain Russell, 13 Dec 2026): the bases,
-   coasts and islands sit differently on each side. Each side has one island near it (Banoka Island 3 cells
-   from China North Field, Tavu Atoll 3 from USA South Field) and Port Selang, east of centre, is 5 cells
-   from China South Field and 5 from USA North Field. No sectors since 19 Dec 2026: the log names places by
+   coasts and islands sit differently on each side. Each side has one island near it (Banoka Island near
+   China, Tavu Atoll near the USA) and Port Selang, east of centre, sits about as far from each side's
+   nearest Outpost. No sectors since 19 Dec 2026: the log names places by
    island, coast or sea (placeOf in the engine). */
 var SCENARIO = {
   id: "island-chain-1",
@@ -198,7 +201,7 @@ var SCENARIO = {
   coast: {usa: [[15,0,15,11],[14,0,14,11],[13,3,13,6],[12,4,12,5]], china: [[0,0,0,11],[1,0,1,11],[2,5,2,11],[3,7,3,10]]},
   islands: [
     {id:"north",  name:"Banoka Island", short:"Banoka", bonus:"radar", cells:[[5,2],[6,2]],
-     note:"Radar site: the holder sees everything within 3 cells of it."},
+     note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
     {id:"center", name:"Port Selang", short:"Selang", bonus:"port",  cells:[[8,6],[9,6],[8,7],[9,7]], income:2,
      note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
     {id:"south",  name:"Tavu Atoll", short:"Tavu", bonus:"fuel",  cells:[[10,10],[11,10]],
@@ -233,11 +236,11 @@ var SCENARIO = {
     labels: [["Halvara Sea",9.6,0.75],["Selang Strait",5.4,5.9],["Marau Gulf",7.0,11.45]]
   },
   /* Starting force for each side (Captain Russell, 16 Dec 2026, tech tree: a small force of scouts and defenders;
-     everything else is built): unit type, base. */
+     everything else is built; a tanker from day 1 so the DIRMOBFOR has two aircraft to run, Captain Russell, 21 Dec 2026): unit type, base. */
   start: {
-    usa: [["f22","usa-main"],["f22","usa-main"],["c17","usa-main"],["rq4","usa-north"],["rq4","usa-south"],
+    usa: [["f22","usa-main"],["f22","usa-main"],["c17","usa-main"],["kc46","usa-main"],["rq4","usa-north"],["rq4","usa-south"],
           ["patriot","usa-main"],["patriot","usa-north"],["patriot","usa-south"],["kh11",null],["cmt",null]],
-    china: [["j20","cn-main"],["j20","cn-main"],["y20","cn-main"],["wz7","cn-north"],["wz7","cn-south"],
+    china: [["j20","cn-main"],["j20","cn-main"],["y20","cn-main"],["yy20","cn-main"],["wz7","cn-north"],["wz7","cn-south"],
           ["hq9","cn-main"],["hq9","cn-north"],["hq9","cn-south"],["yaogan",null],["csf",null]]
   },
   salvoStock: {},
@@ -275,7 +278,7 @@ var ART = {
    The engine deals them in newGame (st.perks) and writes bonus, note and income onto SCENARIO.islands. */
 var ISLAND_PERKS = {
   port:      {name:"Deep-water port", label:"Port: +3 supply a day", income:2, note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
-  radar:     {name:"Radar site", label:"Radar: sees 3 cells", note:"Radar site: the holder sees everything within 3 cells of it."},
+  radar:     {name:"Radar site", label:"Radar: sees 3 cells", note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
   fuel:      {name:"Fuel depot", label:"Fuel depot: rearms bombers", note:"Fuel depot: an airstrip here also rearms bombers, 1 salvo a day."},
   lab:       {name:"Research station", label:"Research station: +1 research a day", note:"Research station: 1 extra research point a day for the holder."},
   capital:   {name:"Regional capital", label:"Capital: 2 VP a day", note:"Regional capital: worth 2 VP a day to the holder instead of 1."},
@@ -283,7 +286,25 @@ var ISLAND_PERKS = {
   cable:     {name:"Cable landing station", label:"Cable station: both cyber tasks", note:"Undersea cable landing station: the holder's cyber team may do Cyber Attack and Cyber Protection on the same day."},
   stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply once", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}
 };
-var SF = {ISLAND_PERKS: ISLAND_PERKS, TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
+/* Each side's traits and unique pieces, for the Traits tab (Captain Russell, 21 Dec 2026: show the gameplay effects a
+   player could not know existed). art: a name under art/ (a trait's own picture, t-<key>; drawn stand-ins until his
+   pictures come). Change the engine and SIDES.md with these. */
+var TRAITS = {
+  usa: [
+    {k:"decentral", kind:"Trait", name:"Decentralized execution", art:"t-decentral", text:"Each US seat spends up to 4 supply a day with no approval."},
+    {k:"fastres", kind:"Trait", name:"Rapid fielding", art:"t-fastres", text:"A US upgrade works the day it is bought. China's is ready the next day."},
+    {k:"patriot", kind:"Trait", name:"Missile defense", art:"patriot", text:"The Patriot gets +1 to intercept cruise missiles and the DF-26."},
+    {k:"cca", kind:"Unique unit", name:"CCA wingman", art:"cca", text:"Ends its move with a US fighter: +1 to the fighter's odds, and it takes the first hit."},
+    {k:"ace", kind:"Unique building", name:"ACE strip", art:"b-ace", text:"A US garrison on a held island builds it for 3 supply. US aircraft refuel and park there."}
+  ],
+  china: [
+    {k:"mass", kind:"Trait", name:"Mass production", art:"t-mass", text:"Every Chinese unit costs 1 less supply (2 at least)."},
+    {k:"iads", kind:"Trait", name:"Integrated air defense", art:"t-iads", text:"A Chinese SAM fires at any aircraft China sees, and reaches 1 cell farther on a Chinese base."},
+    {k:"df26", kind:"Unique unit", name:"DF-26 battery", art:"df26", text:"Fires from a Chinese base at any cell within 8, then reloads for 2 days."},
+    {k:"hangar", kind:"Unique building", name:"Underground hangar", art:"b-hangar", text:"Aircraft parked there can't be struck, but move 1 less the day they launch."}
+  ]
+};
+var SF = {ISLAND_PERKS: ISLAND_PERKS, TRAITS: TRAITS, TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
 root.SF_DATA = SF;
 if (typeof module !== "undefined" && module.exports) module.exports = SF;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -14,7 +14,7 @@
    may switch to the backup scheme once after the trigger; the A5/A9 tracks the measures of effectiveness and
    recommends each day's main effort; after the match it leads the debrief as the A9. Nothing typed here is scored
    (his rule: nothing subjective affects play). Who writes what: each field names the seats that may edit it; the
-   JFACC may edit every plan field. The White Cell laptop checks every edit again (applyPatch).
+   Only a field's own seat may edit it (21 Dec 2026). The White Cell laptop checks every edit again (applyPatch).
    Loaded after engine.js and ui.js; runs in the browser and in Node. */
 (function (root) {
 "use strict";
@@ -222,7 +222,7 @@ function fix(plan) {
 /* ---------- who may edit what, and the limits ---------- */
 function field(path, side) {
   var p = path.split(".");
-  if (path === "step") return {own: ["A5"], kind: "step", when: "plan"};
+  if (path === "step") return {own: ["A5", "JFACC"], kind: "step", when: "plan"};   /* stepWho decides which step */
   if (p[0] === "bases" && p.length === 2 && SLOTS.some(function (q) { return q[0] === p[1]; })) return {own: ["A5"], kind: "spot", when: "plan"};
   if (p[0] === "intel" && (p[1] === "likely" || p[1] === "dangerous") && p.length === 2) return {own: ["A5"], max: 240, when: "plan"};
   if (p[0] === "intel" && (p[1] === "ml" || p[1] === "md") && p.length === 2) return {own: ["A5"], kind: "esch", when: "plan"};
@@ -239,7 +239,9 @@ function field(path, side) {
 function stage(phase) { return phase === "lobby" || phase === "plan" ? "plan" : phase === "over" ? "over" : "play"; }
 function canEdit(path, seats, phase) {
   var f = field(path); if (!f || f.when !== stage(phase)) return false;
-  return seats.indexOf("JFACC") >= 0 && f.when !== "over" ? true : seats.some(function (s) { return f.own.indexOf(s) >= 0; });
+  /* only the seat that owns a field changes it (Captain Russell, 21 Dec 2026: bases, COAs and the enemy picture are
+     the A5/A9's alone; the rest of the staff gives input out loud) */
+  return seats.some(function (s) { return f.own.indexOf(s) >= 0; });
 }
 function clean(f, v, side) {
   if (f.max) return v == null ? "" : String(v).slice(0, f.max);
@@ -283,7 +285,7 @@ function pathStep(path) {
   if (path === "pick.coa" || path === "pick.backup" || path === "pick.trigger") return [4];
   return null;
 }
-function stepWho(n, seats) { var s = STEPS[n]; return !!s && (seats.indexOf("JFACC") >= 0 || seats.some(function (q) { return s.who.indexOf(q) >= 0; })); }
+function stepWho(n, seats) { var s = STEPS[n]; return !!s && seats.some(function (q) { return s.who.indexOf(q) >= 0; }); }
 /* why the step can't be finished yet, or null */
 function stepBlock(plan, side) {
   if (plan.step === 1) { var B = {}; SLOTS.forEach(function (q) { B[q[0]] = plan.bases[q[0]]; }); return E.basesOk(side || "usa", B); }
@@ -436,6 +438,24 @@ function planMap(side, x, o) {
 }
 /* One layout for every step with one big map (Captain Russell, 20 Dec 2026: steps 1, 2, 4 and a locked-in COA put
    the map at the same size and place): the step's own controls left, the interactive map middle, the ground card right. */
+/* Day 1 forces (Captain Russell, 21 Dec 2026): what the staff starts with, by seat, so the COA pick is made knowing
+   the force. A tile opens Force Development (view only in planning) on that unit. */
+var SPOT_NAME = {main: "Main Base", north: "Outpost 1", south: "Outpost 2"};
+function forcesHtml(side, fd) {
+  var by = {};
+  (SC.start[side] || []).forEach(function (q) {
+    var seat = E.seatOfType(q[0]) || "A4/A7", key = q[0], w = q[1] ? SPOT_NAME[q[1].split("-").pop()] || q[1] : (U[q[0]] && U[q[0]].kind === "space" ? "In orbit" : "Cyberspace");
+    var m = (by[seat] = by[seat] || {}); m[key] = m[key] || {n: 0, at: []}; m[key].n++; if (m[key].at.indexOf(w) < 0) m[key].at.push(w);
+  });
+  var cols = E.SEATS.filter(function (st) { return by[st.id]; }).map(function (st) {
+    return '<div class="d1seat"><p class="d1s">' + esc(st.name.split(" /")[0]) + '</p><div class="d1row">' + Object.keys(by[st.id]).map(function (k) {
+      var u = by[st.id][k], nm = U[k] ? U[k].name : k;
+      return '<button type="button" class="d1u"' + (fd ? ' data-act="p-fd" data-item="unit:' + esc(k) + '"' : "") + ' title="' + esc(nm + ": " + u.at.join(", ") + (fd ? ". Click to see what it does." : "")) + '">' +
+        '<span class="d1p">' + awPic(k, side) + (u.n > 1 ? "<i>×" + u.n + "</i>" : "") + "</span><b>" + esc(U[k] && U[k].short || nm) + "</b><small>" + esc(u.at.join(", ")) + "</small></button>"; }).join("") + "</div></div>";
+  }).join("");
+  var sup = (SC.startSupply || {})[side] || 0, rp = (SC.startResearch || {})[side] || 0;
+  return '<section class="d1force"><div class="d1head"><b>Your day 1 forces</b><span>' + sup + " supply · " + rp + ' research points · no buildings</span><span class="d1plus">+ one unit and one building from the COA</span></div><div class="d1cols">' + cols + "</div></section>";
+}
 function stdView(sideHtml, mapHtml, panel) { return '<div class="pstd"><div class="pside">' + sideHtml + '</div><div class="pmapc">' + mapHtml + "</div>" + panel + "</div>"; }
 /* the interactive map of steps 1 and 2, reused on 3, 4 and 5: shaded home lands, cells to point at, the ground key */
 function imap(side, x, o, B, more) {
@@ -593,7 +613,7 @@ function helpPop() {
     "<li><b>Step 3, A5/A9:</b> pick and build three of the six COAs, give each a scheme of maneuver and recommend one.</li>" +
     "<li><b>Step 4, A5/A9:</b> pick the enemy\'s most likely and most dangerous scheme of maneuver (ask the A2); it is drawn on the map.</li>" +
     "<li><b>Step 5, JFACC:</b> compare them, with the A5/A9\'s recommendation marked, and lock one in. A3, DIRMOBFOR, A4/A7 and A6 check each COA works for their units.</li>" +
-    "<li>A JFACC sandwich: the JFACC opens and closes planning, the A5/A9 does the middle. Each step locks when it is done, and the JFACC can do any step.</li></ul>" +
+    "<li>A JFACC sandwich: the JFACC opens and closes planning, the A5/A9 does the middle. Each step locks when it is done. Only the step's own seat can work it; the rest of the staff gives input out loud.</li></ul>" +
     '<p class="note">Short a player? One cadet can hold more than one seat (dual hatted).</p></div></details>';
 }
 /* The button that finishes the step on screen (or why it can't yet). */
@@ -610,7 +630,7 @@ function stepGo(plan, side, n, seats, ph) {
   if (n !== plan.step || n >= LAST) return n < plan.step ? '<p class="steplock">✓ ' + esc(STEPS[n].name) + " is locked in.</p>" : "";
   var who = stepWho(n, seats) && stage(ph) === "plan", why = stepBlock(plan, side);
   return '<div class="row stepgo"><button type="button" class="btn go" data-act="p-step"' + (who && !why ? "" : " disabled") + ">" + esc(STEPS[n].go) + "</button><small>" +
-    esc(!who ? "The " + STEPS[n].who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(" or ") + (STEPS[n].who.indexOf("JFACC") < 0 ? " (or the JFACC)" : "") + " finishes this step." : why || "This locks the step: it can't be changed after.") + "</small></div>";
+    esc(!who ? "The " + STEPS[n].who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(" or ") + " finishes this step." : why || "This locks the step: it can't be changed after.") + "</small></div>";
 }
 /* The whole planning room. o: {seats, phase, tab, tent, terrain, slot} */
 function planHtml(plan, side, o) {
@@ -623,12 +643,12 @@ function planHtml(plan, side, o) {
     '<div class="prtabs" role="tablist">' + STEPS.map(function (t, i) {
       var st = i < plan.step ? " done" : i > plan.step ? " later" : "";
       return '<button type="button" role="tab" class="prtab' + (ti === i ? " on" : "") + st + '" data-act="p-tab" data-tab="' + t.k + '" aria-selected="' + (ti === i) + '"' + (i > plan.step ? " disabled" : "") + ">" + (i < plan.step ? "✓ " : "") + (i + 1) + ". " + esc(t.name) +
-        "<small>" + (i > plan.step ? "Locked until step " + i + " is done" : t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ")) + "</small></button>"; }).join("") + "</div>" + helpPop() + "</div>";
+        "<small>" + (i > plan.step ? "Locked until step " + i + " is done" : t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ")) + "</small></button>"; }).join("") + "</div>" + (o.hat || "") + (o.fd ? '<button type="button" class="btn sm fdplan" data-act="p-fd" title="Every building, unit and research and what each does. Nothing can be bought until day 1.">' + (root.SFUI ? root.SFUI.TREE_SVG : "") + "Force Development</button>" : "") + helpPop() + "</div>";
   var B = basesOf(plan, side);
   if (tab === "mission") {
     h += stdView(missionHtml(side) +
       '<div class="shadekey"><span><i class="hl ' + side + '"></i>Your home land</span><span><i class="hl ' + E.OTHER[side] + '"></i>Enemy home land</span></div><p class="note">Enemy bases are hidden until your sensors find them.</p>' + stepGo(plan, side, 0, seats, ph),
-      imap(side, null, o, plan.step >= 2 ? B : {}, {flags: true, big: true}),
+      imap(side, null, o, plan.step >= 2 ? B : {}, {flags: true, big: true}) + forcesHtml(side, o.fd),
       terrainPanel(side, "mission", o.cell, o.tkey, plan.step >= 2 ? B.main : null));
   }
   if (tab === "bases") {
@@ -672,7 +692,7 @@ function planHtml(plan, side, o) {
 function q0(v) { return !!v; }
 function ta(plan, path, seats, phase, label, rows, ph) {
   var f = field(path), v = getPath(plan, path) || "", ok = canNow(plan, path, seats, phase);
-  var who = f.own.length === SEATS.length ? "" : f.own.map(function (s) { return SEAT_NAME[s].split(" /")[0]; }).join(" or ") + (f.own.indexOf("JFACC") < 0 && f.when !== "over" ? " (or JFACC)" : "");
+  var who = f.own.length === SEATS.length ? "" : f.own.map(function (s) { return SEAT_NAME[s].split(" /")[0]; }).join(" or ");
   return '<label class="fld pf"><span>' + esc(label) + (who ? ' <small class="own">' + esc(who) + "</small>" : "") + "</span>" +
     '<textarea class="textin" rows="' + rows + '" maxlength="' + f.max + '" data-pf="' + esc(path) + '"' + (ok ? "" : " readonly") + ' placeholder="' + esc(ph || "") + '">' + esc(v) + "</textarea></label>";
 }
@@ -901,7 +921,7 @@ function assessHtml(plan, o) {
     var pd = myIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0) - theirIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0);
     var endM = (v.vp ? v.vp[sd] - v.vp[them] : 0) + pd * Math.max(0, daysLeft) + 5 * (myIsl.length - theirIsl.length);
     chk.push({ok: endM > 0, h: "Islands", t: "We hold " + myIsl.length + ", the enemy " + theirIsl.length + ". If nothing changes the final margin is about " + sgn(endM) + " VP."});
-    chk.push({ok: enemies.length > 0, h: "Eyes on the enemy", t: enemies.length ? enemies.length + " enemy units in sight now." : "Nothing in sight. Ask the A2 for a satellite photo or a drone."});
+    chk.push({ok: enemies.length > 0, h: "Eyes on the enemy", t: enemies.length ? enemies.length + " enemy units in sight now." : "Nothing in sight. Ask the A6 for a satellite photo or the A2 for a drone."});
     var have = {}; (v.buildings || []).forEach(function (b) { if (b.side === sd) have[b.kind] = (have[b.kind] || 0) + 1; });
     var miss = Object.keys(BLD).filter(function (k) { return BLD[k].prod && !have[k] && !(BLD[k].side && BLD[k].side !== sd); });
     chk.push({ok: !miss.length, h: "Production", t: miss.length ? "Not built yet: " + miss.map(function (k) { return BLD[k].name; }).join(", ") + "." : "Every production building stands."});
@@ -996,7 +1016,7 @@ function assessHtml(plan, o) {
     body += '<div class="mtiles">' + awTile("In sight now", enemies.length, "enemy units") + awTile("Last seen", (v.ghosts || []).length, "out of sight now") +
       awTile("Enemy bases known", ebases.length, "of 3") + awTile("Enemy buildings seen", eblds.length, "") + awDiffTile(last, prev, "evp", "Enemy VP", false) +
       awTile("Enemy islands", theirIsl.length, "held now") + awTile("Enemy killed", awVal(last, "kills"), "units so far") + awTile("Photo today", v.sat ? "Taken" : "Not yet", "satellite") + "</div>";
-    body += '<div class="awgrid2"><section class="awcard"><h3>Enemy in sight now</h3>' + awBars(Object.keys(sn).sort(function (a, b) { return sn[b] - sn[a]; }).map(function (k) { return {l: awName(k), v: sn[k], pic: awPic(k, them), tone: "var(--" + them + ")"}; }), {empty: "Nothing in sight that matches. Ask the A2 for a satellite photo or a drone."}) + "</section>" +
+    body += '<div class="awgrid2"><section class="awcard"><h3>Enemy in sight now</h3>' + awBars(Object.keys(sn).sort(function (a, b) { return sn[b] - sn[a]; }).map(function (k) { return {l: awName(k), v: sn[k], pic: awPic(k, them), tone: "var(--" + them + ")"}; }), {empty: "Nothing in sight that matches. Ask the A6 for a satellite photo or the A2 for a drone."}) + "</section>" +
       '<section class="awcard"><h3>Last seen, out of sight now</h3>' + (Object.keys(gh).length ? '<ul class="awlist">' + Object.keys(gh).sort(function (a, b) { return gh[b].n - gh[a].n; }).map(function (k) { return '<li><span class="awpic">' + awPic(k, them) + "</span><b>" + gh[k].n + " " + esc(awName(k)) + "</b><small>last seen day " + gh[k].t + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No old sightings.</p>') + "</section></div>";
     body += '<div class="awgrid2"><section class="awcard"><h3>Enemy bases and buildings</h3>' + (ebases.length || eblds.length ? '<ul class="awlist">' + ebases.map(function (b) { return "<li><b>" + esc(b.name) + "</b><small>Runway " + esc(b.runway === "unknown" ? "not seen today" : b.runway) + "</small></li>"; }).join("") +
         eblds.map(function (b) { return "<li><b>" + esc(BLD[b.kind] ? BLD[b.kind].name : b.kind) + "</b><small>" + esc(E.placeOf ? E.placeOf(b.x, b.y) : "") + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No enemy base or building found yet.</p>') + "</section>" +
@@ -1202,7 +1222,7 @@ function screen(o) {
   var briefAt = null;
   function briefBody(side, only) {
     var plan = o.plan(side);
-    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, nofog: st.nofog, ew: st.ew});
+    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, nofog: st.nofog, ew: st.ew, hat: !only && o.hatBar ? o.hatBar() : "", fd: !only && !!o.forceDev});
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;
@@ -1286,6 +1306,7 @@ function screen(o) {
     if (a === "p-brief") { brief(side); return true; }
     if (a === "p-read") { brief(side, true); return true; }
     if (a === "p-a5") { assess(side); return true; }
+    if (a === "p-fd") { if (o.forceDev) o.forceDev(t.dataset.item || null); return true; }
     /* the Analysis Window's own controls (wave 18): screen state only, never sent */
     if (/^p-aw/.test(a)) { awAct(a, t); return true; }
     if (!plan) return false;

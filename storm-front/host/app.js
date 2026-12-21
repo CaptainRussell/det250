@@ -19,7 +19,7 @@ var LOCAL = /[?&]local=1/.test(location.search);
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], approve: {}, decoys: [], branch: null}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], approve: {}, autoOk: {}, decoys: [], branch: null}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function fresh(secs, map) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9), map: map || null}), phase: "lobby", secs: secs || 180, mapPick: map ? {kind: "random", layout: map.layout || "", n: map.n || ""} : {kind: "classic", layout: "", n: ""},
@@ -134,6 +134,8 @@ function onMsg(cid, m) {
       if (!u || !u.alive || u.side !== sd || !seatIds.some(function (s) { return E.seatOrders(s, u); })) return;
       var o = m.units[id];
       if (o && typeof o === "object") D.units[id] = JSON.parse(JSON.stringify(o)); else delete D.units[id];
+      /* a SAM posture locked in takes effect at once and holds for the day (Captain Russell, 21 Dec 2026) */
+      if (o && o.modeLock && o.mode) E.lockPosture(H.game, sd, id, o.mode);
     });
     var team = [];
     seatIds.forEach(function (s) { team = team.concat(E.seatTeam(s)); });
@@ -149,6 +151,8 @@ function onMsg(cid, m) {
       Object.keys(was).forEach(function (k) { if (was[k] === true || was[k] === false) D.approve[k] = was[k]; });
       /* an approval past what is left is taken back (Captain Russell, 19 Dec 2026: funding never goes negative) */
       E.trimApprovals(H.game, sd, D, was); }
+    /* Decentralized execution (USA): a seat's spends within 4 supply a day are approved at once (Captain Russell, 21 Dec 2026) */
+    E.syncAuto(H.game, sd, D);
     satNow(sd); tpApprove(sd);
     return pushAll();
   }
@@ -208,7 +212,7 @@ function satNow(sd) {
   if (ok === false) { D.sat = null; return; }
   if (ok === true) { if (E.satShot(H.game, sd, D.sat)) save(); else D.sat = null; }
 }
-var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], decoys: []};
+var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], decoys: []};
 function botDraft() {
   if (!window.SFBot) return;
   E.SIDES.forEach(function (s) {
@@ -365,7 +369,7 @@ function phaseCard() {
   var ph = H.phase, h = '<section class="card"><h3>' + (ph === "lobby" ? "Lobby" : ph === "plan" ? "Mission planning" : ph === "over" ? "Game over" : "Day " + H.game.turn + " of " + H.game.turns) + "</h3>";
   if (ph === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + "</select></label>" +
     '<div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Intro brief</a></div>' +
-    '<p class="note">Every seat goes straight to Mission analysis. No one sees the map until day 1.</p>';
+    '<p class="note">Every seat goes straight to Mission analysis. No one sees the game map until day 1.</p>';
   if (ph === "plan") h += planProg() + '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div>' +
     secsSel() + '<div class="row"><button type="button" class="btn go" data-act="start">Start day 1</button></div>';
   if (ph === "replay") h += secsSel() + '<div class="row"><button type="button" class="btn go" data-act="start">Start day ' + H.game.turn + "</button></div>";
@@ -486,7 +490,11 @@ function onPanel(act, t) {
     endArmed = 0; return endMatch();
   }
   if (act === "start") return startTurn();
-  if (act === "plan") { H.phase = "plan"; H.left = null; H.deadline = now() + H.planSecs * 1000; tpPick(); return pushAll(); }
+  if (act === "plan") { H.phase = "plan"; H.left = null; H.deadline = now() + H.planSecs * 1000;
+    /* the A5/A9 alone plans bases, COAs and the enemy picture: an A5/A9 seat nobody holds goes to a test player
+       so planning can't stall (Captain Russell, 21 Dec 2026) */
+    E.SIDES.forEach(function (s) { var k = s + ":A5"; if (!H.clients[H.seats[k]]) { H.clients[TP] = H.clients[TP] || {name: "Test player", key: "", seen: now(), bot: true}; H.seats[k] = TP; } });
+    tpPick(); return pushAll(); }
   if (act === "bigcode") return bigCode();
   if (act === "plansecs") { H.planSecs = +t.value; save(); return; }
   if (act === "more5") { if (H.left != null) H.left += 300000; else H.deadline += 300000; return pushAll(); }

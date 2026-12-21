@@ -37,7 +37,7 @@ function orders(game, side, opts) {
   function islandDist(s, isl) { return Math.min.apply(null, isl.cells.map(function (c) { return nearFrom(s, c); })); }
   /* the enemy SAM threat at a cell, from what this side can see */
   function samThreat(x, y) {
-    return foes.some(function (q) { var d = U[q.type]; return d && d.sam && q.mode !== "silent" && E.dist(q.x, q.y, x, y) <= d.samRange + (q.side === "china" && E.baseAt(st, q.x, q.y) ? 1 : 0); });
+    return foes.some(function (q) { var d = U[q.type]; return d && d.sam && E.dist(q.x, q.y, x, y) <= d.samRange + (q.side === "china" && E.baseAt(st, q.x, q.y) ? 1 : 0); });
   }
   function hostileAt(x, y) { return E.cityAt(x, y) || (E.enemyBaseCell(st, side, x, y) && !st.roe.homeStrikes) || (st.shipping || []).some(function (c) { return c[0] === x && c[1] === y; }); }
 
@@ -104,6 +104,11 @@ function orders(game, side, opts) {
       if (!ok(function () {})) { delete o.units[u.id].drop; } else { lifting[target.id] = true; spent += E.garrisonCost(st, side); }
     } else setMove(u, best(u, function (p) { return -nearCell(target, p) - (samThreat(p[0], p[1]) ? 4 : 0); }));
   });
+
+  /* USA: a garrison on a held island builds an ACE strip when supply allows (21 Dec 2026) */
+  if (side === "usa") mine.filter(function (u) { return u.type === "garrison"; }).forEach(function (u) {
+    if (supply - spent < 3 + E.garrisonCost(st, side)) return;
+    o.units[u.id] = {ace: true}; if (ok(function () {})) spent += 3; else delete o.units[u.id]; });
 
   /* A3: fighters cover the focus island and contest islands the enemy holds */
   var contest = isl.filter(function (i) { return theirGar(i) || st.islands[i.id].holder === them; });
@@ -178,8 +183,14 @@ function orders(game, side, opts) {
   mine.filter(function (u) { return U[u.type].refuel; }).forEach(function (u) {
     setMove(u, best(u, function (p) { return -Math.abs(d2(p, focusCell) - 3) * 2 - (samThreat(p[0], p[1]) ? 6 : 0); }));
   });
-  /* SAMs: active, and step toward the focus island when it is ours */
-  mine.filter(function (u) { return U[u.type].sam; }).forEach(function (u) { (o.units[u.id] = o.units[u.id] || {}).mode = "active"; });
+  /* SAMs (21 Dec 2026): a posture by style (aggressive Hit and Run, defensive Stealth, else Enhanced Sensors; a SAM
+     facing enemy jets in reach goes Hit and Run), and the day's reloads go to the emptiest SAMs first */
+  var sams = mine.filter(function (u) { return U[u.type].sam && u.type !== "decoy"; });
+  sams.forEach(function (u) {
+    var near = foes.some(function (q) { return U[q.type] && U[q.type].kind === "air" && E.dist(q.x, q.y, u.x, u.y) <= 3; });
+    (o.units[u.id] = o.units[u.id] || {}).mode = near || style === "aggressive" ? "scoot" : style === "defensive" ? "stealth" : "sensors"; });
+  o.reload = sams.filter(function (u) { return E.magOf(u) < (U[u.type].mag || 4); }).sort(function (a, b) { return E.magOf(a) - E.magOf(b); })
+    .slice(0, E.reloadsFor(st, side)).map(function (u) { return u.id; });
 
   /* cyber: attack the cell of the enemy fighter nearest the island it wants (or the island itself), and, with the
      Second cyber team, protect its most costly aircraft on the move; without it, protect when it sees no enemy jets */

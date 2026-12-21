@@ -855,7 +855,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 @media (max-width:760px){.sfdoc.full .sfdoc-in{justify-content:flex-start;padding:16px}}
 .more.mine{background:var(--d250-pick);color:var(--d250-on-pick);box-shadow:0 0 0 1.5px #fff}
 /* Destination ghosts: a dashed copy of each moving unit on its end cell (Captain Russell, 13 Dec 2026) */
-.plans{position:absolute;inset:0;pointer-events:none;z-index:3}
+.plans{position:absolute;inset:0;pointer-events:none;z-index:2}
 .plan{position:absolute;--ph:calc(var(--c) * .34);left:calc(var(--px) * var(--c) + 2px);top:calc((var(--py) + 1) * var(--c) - var(--ph) - 2px + var(--pi) * (var(--ph) + 2px));
   max-width:calc(var(--c) * 1.6);height:var(--ph);display:inline-flex;align-items:center;gap:2px;padding:0 4px;border-radius:5px;
   font-size:calc(var(--c) * .2);font-weight:900;line-height:1;white-space:nowrap;overflow:hidden;
@@ -867,7 +867,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .plan.on::before{color:var(--d250-on-pick)}
 .chip.going::after{content:"\2197";margin-left:1px;color:var(--d250-pick);font-size:1.05em}
 /* Island names: large, above each island (Captain Russell, 13 Dec 2026) */
-.inames{position:absolute;inset:0;pointer-events:none;z-index:2}
+.inames{position:absolute;inset:0;pointer-events:none;z-index:1}
 .iname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-100%);margin-top:-2px;
   font-size:max(12px,calc(var(--c) * .34));font-weight:900;letter-spacing:.03em;white-space:nowrap;color:#f4f8ee;
   text-shadow:0 1px 3px #000,0 0 6px #000;padding:1px 6px;border-radius:6px;background:rgba(8,18,36,.55)}
@@ -964,7 +964,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .cell.fog::after,.cell.unfog::after,.cell.storm::before{z-index:0}
 @media (prefers-reduced-motion:reduce){.cell.selcell .hx{animation:none}}
 /* what stands on a cell: same box as the hex, not clipped, never takes the click */
-.cls{position:absolute;inset:0;pointer-events:none;z-index:2}
+.cls{position:absolute;inset:0;pointer-events:none;z-index:3}
 .cl{position:absolute;left:calc(var(--hx) * var(--c));top:calc(var(--hy) * var(--c));width:var(--c);height:calc(var(--hh) * var(--c))}
 .cl.fog .chips{opacity:.62}
 .cl .chips{inset:24% -4% 16% -4%;justify-content:center;align-content:center}
@@ -1700,7 +1700,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 /* Wave 18: map screen (Captain Russell, 20 Dec 2026) */
 /* the locked-in COA badge: its picture fills it, with just COA over it */
 button.mebadge.coabadge{position:relative;display:block;width:92px;height:42px;padding:0;overflow:hidden;text-align:center}
-.mebadge.coabadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
+.mebadge.coabadge img,.sfgame.sftest .mebadge.coabadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
 .mebadge.coabadge::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.55))}
 .mebadge.coabadge b{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;letter-spacing:.08em;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.9)}
 .mebadge.coabadge.usa{border-color:#4f8df5} .mebadge.coabadge.china{border-color:#f08a3c}
@@ -1830,3 +1830,82 @@ button.mebadge.coabadge{position:relative;display:block;width:92px;height:42px;p
 @media (max-width:1000px){.awgrid2,.awgrid2.wide{grid-template-columns:1fr} .awtabs{overflow-x:auto} .awrange{flex-wrap:wrap} .awchk li{grid-template-columns:26px 1fr} .awchk li span{grid-column:2}}
 .sfdoc.assessdoc{height:min(900px,94vh)}
 .assess.aw .awt tbody th{text-transform:none;letter-spacing:0;color:var(--d250-ink);font-size:13.5px;font-weight:800}
+/* a requested decoy on the map (Captain Russell, 21 Dec 2026): dashed in the A2's color, pulsing while it awaits the JFACC */
+.plan.dplan{border-style:dashed;background:rgba(18,21,29,.85)}
+.plan.dplan::before{content:"\25C7"}
+.plan.dplan.wait{animation:dplanPulse 1.4s ease-in-out infinite}
+@keyframes dplanPulse{50%{box-shadow:0 0 14px var(--st,#f1be48);opacity:1}}
+@media (prefers-reduced-motion:reduce){.plan.dplan.wait{animation:none}}
+.plan.dplan{max-width:none}
+/* the Intelligence main effort reveal (Captain Russell, 21 Dec 2026) */
+.intfx .intping{fill:none;stroke:#b9d45a;stroke-width:3}
+.intfx .intwedge{fill:rgba(185,212,90,.22);stroke:none}
+.intfx .inthex{fill:rgba(185,212,90,.28);stroke:#d9f99d;stroke-width:2}
+.intfx .intlbl{fill:#ecfccb;font:900 13px system-ui;letter-spacing:.14em;paint-order:stroke;stroke:#0b1220;stroke-width:4px}
+.intfx{transition:opacity .6s} .intfx.out{opacity:0}
+/* Bases and outposts open a card of what is stationed there (Captain Russell, 21 Dec 2026) */
+.cl .btag[data-base]{pointer-events:auto;cursor:pointer;transition:background .15s,box-shadow .15s}
+.cl .btag[data-base]:hover,.cl .btag[data-base]:focus-visible{background:rgba(0,0,0,.75);box-shadow:0 0 0 1.5px var(--d250-pick,#f1be48)}
+.cl .btag.on{background:var(--d250-pick,#f1be48);color:#1b1b1d}
+.basec .bunits{display:grid;gap:6px;margin:4px 0 8px}
+.basec .bunits .cp-row{width:100%}
+.basec div.cp-row{cursor:default}
+.basec .bflagth{background:#0e1220} .basec .bflagth img{object-fit:contain;padding:8px}
+.basec .blk2 small{opacity:.7;font-weight:700;margin-left:4px}
+/* Units always draw above names and inject labels (Captain Russell, 21 Dec 2026): labels sit at z 1, planned ghosts 2, units and base tags 3 */
+.cl .chips{z-index:2}
+/* Planning: Force Development view only, and the day 1 forces strip on Mission analysis (Captain Russell, 21 Dec 2026) */
+.prhead .fdplan{display:inline-flex;align-items:center;gap:6px;background:var(--d250-go,#1f9d55);border-color:transparent;color:#fff;font-weight:800}
+.prhead .fdplan svg{width:18px;height:18px}
+.prhead .fdplan + .prhelp{margin-left:0}
+.prhead:has(.fdplan) .fdplan{margin-left:auto}
+.d1force{margin-top:10px;border:1px solid var(--line,#34343c);border-radius:12px;background:var(--surface,#1f1f25);padding:8px 10px}
+.d1head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:6px}
+.d1head b{font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.d1head span{color:var(--soft,#b2b3b8);font-size:12px}
+.d1head .d1plus{color:var(--d250-gold,#f1be48)}
+.d1cols{display:flex;flex-wrap:wrap;gap:6px 12px}
+.d1s{margin:0 0 3px;font-size:10.5px;font-weight:800;color:var(--soft,#b2b3b8);text-transform:uppercase;letter-spacing:.04em}
+.d1row{display:flex;gap:4px}
+.d1u{display:flex;flex-direction:column;align-items:stretch;width:64px;padding:3px;border:1px solid var(--line,#34343c);border-radius:7px;background:rgba(255,255,255,.03);color:inherit;text-align:left;cursor:pointer;font:inherit}
+.d1u:hover,.d1u:focus-visible{border-color:var(--d250-pick,#f1be48)}
+.d1p{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:4px;overflow:hidden;background:#0d0f14}
+.d1p img,.d1p svg{width:100%;height:100%;object-fit:cover;display:block}
+.d1p i{position:absolute;right:2px;bottom:2px;font-style:normal;font-weight:800;font-size:10.5px;background:rgba(0,0,0,.75);border-radius:4px;padding:0 4px}
+.d1u b{font-size:10px;margin-top:2px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d1u small{display:none}
+/* Your staff is also the hat switch (21 Dec 2026) */
+button.stft{border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+button.stft.sw:hover{background:rgba(255,255,255,.06)}
+.stf.inl .stfg{display:flex;gap:2px}
+.stf.inl .stft{min-width:58px;padding:3px 2px}
+.stf.inl .stft b{font-size:10px}
+.stf.inl .stfi,.stf.inl .stfe{width:26px;height:26px;font-size:10px}
+/* SAM posture, missiles and reloads (A4/A7, Captain Russell, 21 Dec 2026) */
+.mags{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:6px 0}
+.mags .mag{width:8px;height:20px;border-radius:4px 4px 2px 2px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--d250-line-strong)}
+.mags .mag.full{background:var(--d250-pick);box-shadow:none}
+.mags b{font-size:12.5px;margin-left:2px}
+.mags .warn{flex-basis:100%;font-style:normal;font-size:12px;margin:0}
+.pcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%}
+.pcard{display:flex;flex-direction:column;gap:2px;padding:6px 7px;border:1px solid var(--d250-line-strong);border-radius:9px;background:rgba(255,255,255,.03);color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.pcard b{font-size:12.5px;line-height:1.15}
+.pcard small{font-size:11px;color:var(--d250-soft);line-height:1.2}
+.pcard[aria-pressed="true"]{border-color:var(--d250-pick);box-shadow:inset 0 0 0 1px var(--d250-pick);background:rgba(241,190,72,.1)}
+.pcard[aria-pressed="true"] b{color:var(--d250-pick)}
+.uacts .btn.on{background:var(--d250-pick);color:var(--d250-on-pick,#1b1b1d);border-color:transparent}
+.uacts .btn small{font-weight:600;opacity:.8}
+.pcard:disabled{cursor:default} .pcard.dimc{opacity:.45}
+.uacts .plock{grid-column:1/-1}
+.uacts .plnote{color:var(--d250-soft);font-size:11.5px}
+/* Traits tab (21 Dec 2026): picture left, kind, name, what it does */
+.traits{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;padding:6px 2px}
+.trait{display:flex;gap:10px;align-items:flex-start;background:var(--surface2,#26262e);border:1px solid var(--line,#34343c);border-left:4px solid var(--side,#2f6fd6);border-radius:10px;padding:8px}
+.trait.china{--side:#e07a2a}.trait.usa{--side:#2f6fd6}
+.trait .trp{flex:0 0 112px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#101016}
+.trait .trp img{width:100%;height:100%;object-fit:cover;display:block}
+.trait .trt{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:12.5px;line-height:1.35;color:var(--soft,#b2b3b8)}
+.trait .trt b{color:var(--ink,#ececee);font-size:14px}
+.trait .trk{font-style:normal;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--side)}
+.dexnote{display:flex;gap:8px;align-items:center;font-size:12.5px;margin:6px 0;padding:6px 8px;border:1px solid #2f6fd6;border-radius:8px;background:rgba(47,111,214,.12)}
+.dexnote img{width:56px;height:32px;object-fit:cover;border-radius:4px;flex:none}
