@@ -855,7 +855,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 @media (max-width:760px){.sfdoc.full .sfdoc-in{justify-content:flex-start;padding:16px}}
 .more.mine{background:var(--d250-pick);color:var(--d250-on-pick);box-shadow:0 0 0 1.5px #fff}
 /* Destination ghosts: a dashed copy of each moving unit on its end cell (Captain Russell, 13 Dec 2026) */
-.plans{position:absolute;inset:0;pointer-events:none;z-index:3}
+.plans{position:absolute;inset:0;pointer-events:none;z-index:2}
 .plan{position:absolute;--ph:calc(var(--c) * .34);left:calc(var(--px) * var(--c) + 2px);top:calc((var(--py) + 1) * var(--c) - var(--ph) - 2px + var(--pi) * (var(--ph) + 2px));
   max-width:calc(var(--c) * 1.6);height:var(--ph);display:inline-flex;align-items:center;gap:2px;padding:0 4px;border-radius:5px;
   font-size:calc(var(--c) * .2);font-weight:900;line-height:1;white-space:nowrap;overflow:hidden;
@@ -867,7 +867,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .plan.on::before{color:var(--d250-on-pick)}
 .chip.going::after{content:"\2197";margin-left:1px;color:var(--d250-pick);font-size:1.05em}
 /* Island names: large, above each island (Captain Russell, 13 Dec 2026) */
-.inames{position:absolute;inset:0;pointer-events:none;z-index:2}
+.inames{position:absolute;inset:0;pointer-events:none;z-index:1}
 .iname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-100%);margin-top:-2px;
   font-size:max(12px,calc(var(--c) * .34));font-weight:900;letter-spacing:.03em;white-space:nowrap;color:#f4f8ee;
   text-shadow:0 1px 3px #000,0 0 6px #000;padding:1px 6px;border-radius:6px;background:rgba(8,18,36,.55)}
@@ -964,7 +964,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .cell.fog::after,.cell.unfog::after,.cell.storm::before{z-index:0}
 @media (prefers-reduced-motion:reduce){.cell.selcell .hx{animation:none}}
 /* what stands on a cell: same box as the hex, not clipped, never takes the click */
-.cls{position:absolute;inset:0;pointer-events:none;z-index:2}
+.cls{position:absolute;inset:0;pointer-events:none;z-index:3}
 .cl{position:absolute;left:calc(var(--hx) * var(--c));top:calc(var(--hy) * var(--c));width:var(--c);height:calc(var(--hh) * var(--c))}
 .cl.fog .chips{opacity:.62}
 .cl .chips{inset:24% -4% 16% -4%;justify-content:center;align-content:center}
@@ -1852,3 +1852,5 @@ button.mebadge.coabadge{position:relative;display:block;width:92px;height:42px;p
 .basec div.cp-row{cursor:default}
 .basec .bflagth{background:#0e1220} .basec .bflagth img{object-fit:contain;padding:8px}
 .basec .blk2 small{opacity:.7;font-weight:700;margin-left:4px}
+/* Units always draw above names and inject labels (Captain Russell, 21 Dec 2026): labels sit at z 1, planned ghosts 2, units and base tags 3 */
+.cl .chips{z-index:2}
