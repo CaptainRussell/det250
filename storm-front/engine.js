@@ -983,6 +983,14 @@ function validate(st, side, orders) {
     }
     if (o.loadout) { if (d.multirole && (o.loadout === "aa" || o.loadout === "strike" || o.loadout === "sead")) c.loadout = o.loadout; else errors.push(name + ": no loadout choice."); }
     if (o.task) { if (taskable(u) && TASKS[o.task]) c.task = o.task; else errors.push(name + ": no fighter task to set."); }
+    /* a tanker's refuel plan (Captain Russell, 21 Dec 2026): the aircraft it means to refuel today, served first */
+    if (o.tank) {
+      var cap = tankCap(st, side, u);
+      if (!d.refuel || !Array.isArray(o.tank)) errors.push(name + ": only a tanker plans refuels.");
+      else { var tk = o.tank.filter(function (id2, i) { var q = unitById(st, id2); return q && q.alive && q.side === side && isAir(q) && !def(q).refuel && o.tank.indexOf(id2) === i; });
+        if (tk.length > cap) errors.push(name + ": refuels at most " + cap + " aircraft a day.");
+        if (tk.length) c.tank = tk.slice(0, cap); }
+    }
     var end = c.to || [u.x, u.y];
     function strikeOk(x, y) {
       if (enemyBaseCell(st, side, x, y) && !st.roe.homeStrikes) { errors.push(name + ": strikes on enemy bases are off limits until an ROE inject allows them."); return false; }
@@ -1568,10 +1576,16 @@ function resolve(prev, rawOrders) {
     function near(u) { return nearField(st, s, u.x, u.y); }
     var burn = ME[s] === "burn" ? 1 : 0;              /* Afterburners: fuel range 1 longer today */
     function rch(u) { return def(u).reach + burn - (inEffect(st, "ash", u.x, u.y) ? 1 : 0); }   /* volcanic ash: 1 shorter */
-    var flying = living(st, s).filter(airborne).sort(function (p, q) { return (near(q) - rch(q)) - (near(p) - rch(p)) || (p.id < q.id ? -1 : 1); });
+    /* the tankers' refuel plans first (Captain Russell, 21 Dec 2026): a planned aircraft goes to its own tanker when
+       that tanker is in reach and has fuel to give; everyone else, and a plan that can't be met, falls back to the
+       nearest tanker with fuel left */
+    var plan = {}; tankers.forEach(function (t) { var o = O[s].units[t.id]; (o && o.tank || []).forEach(function (id) { if (!plan[id]) plan[id] = t.id; }); });
+    var flying = living(st, s).filter(airborne).sort(function (p, q) { return (plan[q.id] ? 1 : 0) - (plan[p.id] ? 1 : 0) || (near(q) - rch(q)) - (near(p) - rch(p)) || (p.id < q.id ? -1 : 1); });
     flying.forEach(function (u) {
       if (def(u).refuel) return;                       /* tankers checked last, on their own reach */
       if (near(u) <= rch(u)) return;
+      var pt = plan[u.id] && unitById(st, plan[u.id]);
+      if (pt && pt.alive && left[pt.id] > 0 && dist(pt.x, pt.y, u.x, u.y) <= TANKER_REACH) { left[pt.id]--; log({k: "refuel", side: s, from: [pt.x, pt.y], at: [u.x, u.y], quiet: true, text: SIDE_NAME[s] + " " + pt.label + " refuels " + u.label + " as planned."}); return; }
       var tk = tankers.filter(function (t) { return t.alive && left[t.id] > 0 && dist(t.x, t.y, u.x, u.y) <= TANKER_REACH; })
         .sort(function (p, q) { return dist(p.x, p.y, u.x, u.y) - dist(q.x, q.y, u.x, u.y) || (p.id < q.id ? -1 : 1); })[0];
       if (tk) { left[tk.id]--; log({k: "refuel", side: s, from: [tk.x, tk.y], at: [u.x, u.y], quiet: true, text: SIDE_NAME[s] + " " + tk.label + " refuels " + u.label + "."}); return; }
@@ -1911,13 +1925,14 @@ function releaseInject(prev) {
   return {state: st, events: ev};
 }
 
+/* how many aircraft a tanker can refuel today (before a fuel shortage inject) */
+function tankCap(st, side, u) { return Math.max(0, (def(u).refuel || 0) + (has(st, side, "boom") ? 2 : 0)); }
 /* ---------- one side's picture of the game (all a seat is ever sent from week 2 on) ---------- */
 /* draft (optional): the side's orders for today. The Intelligence main effort shows on the map as soon as the A5/A9 locks
-   it in for the day, and the day-end picture it gave stays on the map through the next day (Captain Russell, 20 Dec 2026:
-   the vision boost didn't show; it only counted while the day resolved). */
+   it in for the day, and it ends when the day resolves (Captain Russell, 21 Dec 2026: it no longer carries into the
+   next day, so it works for the one day it was picked). st.meVis is kept only for the record. */
 function meVisNow(st, side, draft) {
-  if (draft && draft.meLock && draft.mainEffort === "isr") return true;
-  return !!(st.meVis && st.meVis.turn === st.turn - 1 && st.meVis[side]);
+  return !!(draft && draft.meLock && draft.mainEffort === "isr");
 }
 /* What a side sees right now, as its screen shows it (satellite photo and a locked-in Intelligence main effort counted) */
 function visNow(st, side, draft) {
@@ -2036,7 +2051,7 @@ var Engine = {
   useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, PERKS: PERKS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk,
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
-  odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, TANKER_REACH: TANKER_REACH, MARKS: MARKS, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, markable: markable, moveCells: moveCells, moveAllowance: moveAllowance,
+  odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, TANKER_REACH: TANKER_REACH, tankCap: tankCap, MARKS: MARKS, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, markable: markable, moveCells: moveCells, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, DECENTRAL: DECENTRAL, autoKeys: autoKeys, syncAuto: syncAuto, autoLeft: autoLeft, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */

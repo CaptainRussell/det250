@@ -193,7 +193,7 @@ function shuffled() { var a = [0, 1, 2, 3, 4, 5]; for (var i = a.length - 1; i >
 function ordOk(o) { return Array.isArray(o) && o.length === 6 && o.slice().sort().join() === "0,1,2,3,4,5"; }
 function blank() {
   var aar = {}; AAR_AREAS.forEach(function (a) { aar[a[0]] = {good: "", bad: ""}; });
-  return {step: 0, ord: shuffled(), bases: {main: null, o1: null, o2: null}, intel: {likely: "", dangerous: "", ml: null, md: null}, coas: [null, null, null], pick: {coa: null, backup: null, trigger: null, rec: null}, calls: {}, aar: aar};
+  return {v: 2, step: 0, ord: shuffled(), bases: {main: null, o1: null, o2: null}, intel: {likely: "", dangerous: "", ml: null, md: null}, coas: [null, null, null], pick: {coa: null, backup: null, trigger: null, rec: null}, calls: {}, aar: aar};
 }
 /* Older plans (the pre-baked COA cards, the OPORD, the block-built COAs with a war-game) become the new shape;
    the intel and debrief notes stay. */
@@ -213,6 +213,8 @@ function fix(plan) {
   if (!plan.aar) plan.aar = b.aar;
   if (!plan.bases || typeof plan.bases !== "object") plan.bases = b.bases;
   SLOTS.forEach(function (q) { var v = plan.bases[q[0]]; if (!(Array.isArray(v) && v.length === 2 && v.every(function (n) { return n === (n | 0); }))) plan.bases[q[0]] = null; });
+  /* Traits became step 2 on 21 Dec 2026 (Captain Russell): an older plan past Mission analysis moves up one */
+  if (plan.v !== 2) { if (typeof plan.step === "number" && plan.step >= 1) plan.step++; plan.v = 2; }
   if (typeof plan.step !== "number" || plan.step < 0 || plan.step > LAST) plan.step = 0;
   if (plan.pick.coa != null) plan.step = LAST;
   ["opord", "dps", "active", "wg", "wgRun"].forEach(function (k) { delete plan[k]; });
@@ -269,28 +271,32 @@ function getPath(plan, path) {
 /* ---------- the planning steps, in order ---------- */
 var STEPS = [
   {k: "mission", name: "Mission analysis", who: ["JFACC"], go: "Mission analysis done"},
+  /* its own step since 21 Dec 2026 (Captain Russell): read with the staff, then the JFACC moves on to the bases */
+  {k: "traits", name: "Traits", who: ["JFACC"], go: "Traits read"},
   {k: "bases", name: "Bases", who: ["A5"], go: "Lock in locations"},
   {k: "coas", name: "Build COAs", who: ["A5"], go: "COAs done"},
   {k: "enemy", name: "Enemy COAs", who: ["A5"], go: "Lock in the enemy picture"},
   {k: "decide", name: "Decision", who: ["JFACC"], go: ""}
 ];
 var LAST = STEPS.length - 1;
+/* each step's number, by key */
+var SI = {}; STEPS.forEach(function (q, i) { SI[q.k] = i; });
 /* the step a field may change on (null: any time) */
 function pathStep(path) {
   if (path === "step") return null;
-  if (path.indexOf("bases.") === 0) return [1];
-  if (path.indexOf("coas.") === 0) return [2];
-  if (path.indexOf("intel.") === 0) return [3];
-  if (path === "pick.rec") return [2];
-  if (path === "pick.coa" || path === "pick.backup" || path === "pick.trigger") return [4];
+  if (path.indexOf("bases.") === 0) return [SI.bases];
+  if (path.indexOf("coas.") === 0) return [SI.coas];
+  if (path.indexOf("intel.") === 0) return [SI.enemy];
+  if (path === "pick.rec") return [SI.coas];
+  if (path === "pick.coa" || path === "pick.backup" || path === "pick.trigger") return [SI.decide];
   return null;
 }
 function stepWho(n, seats) { var s = STEPS[n]; return !!s && seats.some(function (q) { return s.who.indexOf(q) >= 0; }); }
 /* why the step can't be finished yet, or null */
 function stepBlock(plan, side) {
-  if (plan.step === 1) { var B = {}; SLOTS.forEach(function (q) { B[q[0]] = plan.bases[q[0]]; }); return E.basesOk(side || "usa", B); }
-  if (plan.step === 2) return built(plan).length < NCOA ? "Build all three COAs." : recOf(plan) == null ? "Recommend one COA to the JFACC." : null;
-  if (plan.step === 3) return !plan.intel.ml || !plan.intel.md ? "Pick the enemy's most likely and most dangerous scheme." : null;
+  if (plan.step === SI.bases) { var B = {}; SLOTS.forEach(function (q) { B[q[0]] = plan.bases[q[0]]; }); return E.basesOk(side || "usa", B); }
+  if (plan.step === SI.coas) return built(plan).length < NCOA ? "Build all three COAs." : recOf(plan) == null ? "Recommend one COA to the JFACC." : null;
+  if (plan.step === SI.enemy) return !plan.intel.ml || !plan.intel.md ? "Pick the enemy's most likely and most dangerous scheme." : null;
   return null;
 }
 /* can these seats change this field now (role, phase and step)? */
@@ -341,9 +347,9 @@ function progress(plan) {
   fix(plan);
   var b = built(plan);
   return [
-    {k: "bases", label: "Bases locked", done: plan.step >= 2},
-    {k: "coas", label: "A5/A9 COAs (" + b.length + ")", done: plan.step >= 3},
-    {k: "intel", label: "A5/A9 enemy COAs", done: plan.step >= 4},
+    {k: "bases", label: "Bases locked", done: plan.step > SI.bases},
+    {k: "coas", label: "A5/A9 COAs (" + b.length + ")", done: plan.step > SI.coas},
+    {k: "intel", label: "A5/A9 enemy COAs", done: plan.step > SI.enemy},
     {k: "pick", label: "JFACC's decision", done: plan.pick.coa != null}
   ];
 }
@@ -450,11 +456,22 @@ function forcesHtml(side, fd) {
   var cols = E.SEATS.filter(function (st) { return by[st.id]; }).map(function (st) {
     return '<div class="d1seat"><p class="d1s">' + esc(st.name.split(" /")[0]) + '</p><div class="d1row">' + Object.keys(by[st.id]).map(function (k) {
       var u = by[st.id][k], nm = U[k] ? U[k].name : k;
-      return '<button type="button" class="d1u"' + (fd ? ' data-act="p-fd" data-item="unit:' + esc(k) + '"' : "") + ' title="' + esc(nm + ": " + u.at.join(", ") + (fd ? ". Click to see what it does." : "")) + '">' +
+      return '<button type="button" class="d1u"' + (fd ? ' data-act="p-unit" data-k="' + esc(k) + '"' : "") + (fd && fd === k ? ' aria-pressed="true"' : "") + ' title="' + esc(nm + ": " + u.at.join(", ") + (fd ? ". Click to see what it does." : "")) + '">' +
         '<span class="d1p">' + awPic(k, side) + (u.n > 1 ? "<i>×" + u.n + "</i>" : "") + "</span><b>" + esc(U[k] && U[k].short || nm) + "</b><small>" + esc(u.at.join(", ")) + "</small></button>"; }).join("") + "</div></div>";
   }).join("");
   var sup = (SC.startSupply || {})[side] || 0, rp = (SC.startResearch || {})[side] || 0;
   return '<section class="d1force"><div class="d1head"><b>Your day 1 forces</b><span>' + sup + " supply · " + rp + ' research points · no buildings</span><span class="d1plus">+ one unit and one building from the COA</span></div><div class="d1cols">' + cols + "</div></section>";
+}
+/* A day 1 unit's card in the right panel, where the ground card sits (Captain Russell, 21 Dec 2026: a tap on Your
+   day 1 forces shows the unit there instead of opening Force Development). Tap it again or Close to go back. */
+function unitPanel(side, k) {
+  var S = root.SFUI, d = U[k]; if (!d || !S) return terrainPanel(side, "mission", null, null, null);
+  var n = 0, at = []; (SC.start[side] || []).forEach(function (q) { if (q[0] !== k) return; n++; var w = q[1] ? SPOT_NAME[q[1].split("-").pop()] || q[1] : (d.kind === "space" ? "In orbit" : "Cyberspace"); if (at.indexOf(w) < 0) at.push(w); });
+  return '<aside class="tpanel upanel ' + side + '"><span class="upic">' + awPic(k, side) + "</span>" +
+    '<p class="ukind">' + esc(S.roleOf ? S.roleOf(d) : d.role) + "</p><h4>" + esc(d.name) + (n > 1 ? " <small>×" + n + "</small>" : "") + "</h4>" +
+    '<p class="uat">Starts at ' + esc(at.join(", ")) + ". Belongs to the " + esc(SEAT_NAME[E.seatOfType(k) || "A4/A7"].split(" /")[0]) + ".</p>" +
+    '<p class="utx">' + esc(S.unitText ? S.unitText(k) : d.role) + "</p>" + (S.stats ? S.stats(d) : "") +
+    '<button type="button" class="lnk" data-act="p-unit" data-k="' + esc(k) + '">Close</button></aside>';
 }
 function stdView(sideHtml, mapHtml, panel) { return '<div class="pstd"><div class="pside">' + sideHtml + '</div><div class="pmapc">' + mapHtml + "</div>" + panel + "</div>"; }
 /* the interactive map of steps 1 and 2, reused on 3, 4 and 5: shaded home lands, cells to point at, the ground key */
@@ -610,12 +627,13 @@ function matrix(plan, side, o) {
 function helpPop() {
   return '<details class="prhelp"><summary>Who does what?</summary><div class="prhelp-in"><ul>' +
     "<li><b>Step 1, JFACC:</b> reads the mission and the map with the staff. Your home land is shaded.</li>" +
-    "<li><b>Step 2, A5/A9:</b> place the Main Base and two outposts on your home land, then lock them in. Your aircraft start at the Main Base.</li>" +
-    "<li><b>Step 3, A5/A9:</b> pick and build three of the six COAs, give each a scheme of maneuver and recommend one.</li>" +
-    "<li><b>Step 4, A5/A9:</b> pick the enemy\'s most likely and most dangerous scheme of maneuver (ask the A2); it is drawn on the map.</li>" +
-    "<li><b>Step 5, JFACC:</b> compare them, with the A5/A9\'s recommendation marked, and lock one in. A3, DIRMOBFOR, A4/A7 and A6 check each COA works for their units.</li>" +
+    "<li><b>Step 2, JFACC:</b> read your side's traits, and the enemy's, with the staff.</li>" +
+    "<li><b>Step 3, A5/A9:</b> place the Main Base and two outposts on your home land, then lock them in. Your aircraft start at the Main Base.</li>" +
+    "<li><b>Step 4, A5/A9:</b> pick and build three of the six COAs, give each a scheme of maneuver and recommend one.</li>" +
+    "<li><b>Step 5, A5/A9:</b> pick the enemy\'s most likely and most dangerous scheme of maneuver (ask the A2); it is drawn on the map.</li>" +
+    "<li><b>Step 6, JFACC:</b> compare them, with the A5/A9\'s recommendation marked, and lock one in. A3, DIRMOBFOR, A4/A7 and A6 check each COA works for their units.</li>" +
     "<li>A JFACC sandwich: the JFACC opens and closes planning, the A5/A9 does the middle. Each step locks when it is done. Only the step's own seat can work it; the rest of the staff gives input out loud.</li>" +
-    "<li><b>Traits, anyone, any time:</b> what makes your side and the enemy different.</li></ul>" +
+    "</ul>" +
     '<p class="note">Short a player? One cadet can hold more than one seat (dual hatted).</p></div></details>';
 }
 /* The button that finishes the step on screen (or why it can't yet). */
@@ -640,29 +658,22 @@ function stepGo(plan, side, n, seats, ph) {
    game's Traits tab shows: a trait whose art is a unit key shows that unit's picture. */
 function flagArt(sd) { return art("flag-" + sd + (sd === "usa" ? ".svg" : ".webp")); }
 function traitPic(sd, q) { var S = root.SFUI; if (!S || !S.img) return ""; var n = U[q.art] && S.unitArt ? S.unitArt(q.art, sd) : q.art; return n ? S.img(n, "", q.name) : ""; }
-/* a way to the Traits tab from a step: your own on Mission analysis, the enemy's on Enemy COAs */
-function trLink(side, w) {
-  var sd = w === "enemy" ? E.OTHER[side] : side;
-  return '<button type="button" class="trlink" data-act="p-tab" data-tab="traits" data-trs="' + w + '">' + flagArt(sd) + "<span>" + (w === "enemy" ? "See " + esc(NAME[sd]) + "'s traits" : "See your side's traits") + '</span><i aria-hidden="true">›</i></button>';
-}
-function traitsHtml(side, o) {
+function traitsHtml(side, o, go) {
   var T = (root.SF_DATA && root.SF_DATA.TRAITS) || {}, en = E.OTHER[side], cur = o.trs === "enemy" ? en : side, mine = cur === side;
   var sw = '<div class="seg trseg" role="group" aria-label="Whose traits">' + [[side, "own", "you"], [en, "enemy", "enemy"]].map(function (q) {
     return '<button type="button" data-act="p-trs" data-w="' + q[1] + '" aria-pressed="' + (cur === q[0]) + '">' + flagArt(q[0]) + esc(NAME[q[0]]) + " (" + q[2] + ")</button>"; }).join("") + "</div>";
   return '<section class="trpage ' + cur + '"><div class="trtop"><div><h3>' + (mine ? "What makes your side different" : "What makes the enemy different") + "</h3>" +
     '<p class="note">' + (mine ? "Both staffs play by the same rules, except these. Build your COAs around them." : "Expect these from " + esc(NAME[en]) + ". Plan against them.") + "</p></div>" + sw + "</div>" +
     '<div class="trcards">' + (T[cur] || []).map(function (q) {
-      return '<article class="trcard ' + cur + '"><span class="trpic">' + traitPic(cur, q) + '</span><span class="trtx"><i class="trkind">' + esc(q.kind) + "</i><b>" + esc(q.name) + "</b><span>" + esc(q.text) + "</span></span></article>"; }).join("") + "</div></section>";
+      return '<article class="trcard ' + cur + '"><span class="trpic">' + traitPic(cur, q) + '</span><span class="trtx"><i class="trkind">' + esc(q.kind) + "</i><b>" + esc(q.name) + "</b><span>" + esc(q.text) + "</span></span></article>"; }).join("") + "</div>" + (go || "") + "</section>";
 }
 /* The whole planning room. o: {seats, phase, tab, tent, terrain, slot, trs} */
 function planHtml(plan, side, o) {
   fix(plan); o = o || {};
-  var seats = o.seats || [], ph = o.phase, tab = o.tab, trOn = tab === "traits";
+  var seats = o.seats || [], ph = o.phase, tab = o.tab;
   var ti = STEPS.map(function (q) { return q.k; }).indexOf(tab);
-  if (!trOn && (ti < 0 || ti > plan.step)) ti = plan.step;
-  if (!trOn) tab = STEPS[ti].k;
-  /* the Traits tab sits right after step 1, not numbered and never locked */
-  var trTab = '<button type="button" role="tab" class="prtab trtab' + (trOn ? " on" : "") + '" data-act="p-tab" data-tab="traits" aria-selected="' + trOn + '"' + (trOn ? " autofocus" : "") + '><span class="trtl">' + flagArt(side) + "Traits</span><small>Yours and the enemy's</small></button>";
+  if (ti < 0 || ti > plan.step) ti = plan.step;
+  tab = STEPS[ti].k;
   /* two rows (Captain Russell, 21 Dec 2026: one row wrapped Who does what? to the left, where its pop-out ran off
      the screen): the side and the tools on top, the steps under them */
   var h = '<div class="planroom"><div class="prhead"><div class="prtop"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " planning</p>" +
@@ -670,41 +681,41 @@ function planHtml(plan, side, o) {
     '<div class="prtabs" role="tablist">' + STEPS.map(function (t, i) {
       var st = i < plan.step ? " done" : i > plan.step ? " later" : "";
       return '<button type="button" role="tab" class="prtab' + (ti === i ? " on" : "") + st + '" data-act="p-tab" data-tab="' + t.k + '" aria-selected="' + (ti === i) + '"' + (i > plan.step ? " disabled" : "") + (ti === i ? " autofocus" : "") + ">" + (i < plan.step ? "✓ " : "") + (i + 1) + ". " + esc(t.name) +
-        "<small>" + (i > plan.step ? "Opens after step " + i : t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ")) + "</small></button>" + (i === 0 ? trTab : ""); }).join("") + "</div></div>";
+        "<small>" + (i > plan.step ? "Opens after step " + i : t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ")) + "</small></button>"; }).join("") + "</div></div>";
   var B = basesOf(plan, side);
-  if (trOn) h += traitsHtml(side, o);
+  if (tab === "traits") h += traitsHtml(side, o, stepGo(plan, side, SI.traits, seats, ph));
   if (tab === "mission") {
     h += stdView(missionHtml(side) +
       '<div class="shadekey"><span><i class="hl ' + side + '"></i>Your home land</span><span><i class="hl ' + E.OTHER[side] + '"></i>Enemy home land</span></div><p class="note">Enemy bases are hidden until your sensors find them.</p>' +
-      trLink(side, "own") + stepGo(plan, side, 0, seats, ph),
-      imap(side, null, o, plan.step >= 2 ? B : {}, {flags: true, big: true}) + forcesHtml(side, o.fd),
-      terrainPanel(side, "mission", o.cell, o.tkey, plan.step >= 2 ? B.main : null));
+      stepGo(plan, side, SI.mission, seats, ph),
+      imap(side, null, o, plan.step > SI.bases ? B : {}, {flags: true, big: true}) + forcesHtml(side, o.unit || true),
+      o.unit ? unitPanel(side, o.unit) : terrainPanel(side, "mission", o.cell, o.tkey, plan.step > SI.bases ? B.main : null));
   }
   if (tab === "bases") {
     var can = canNow(plan, "bases.main", seats, ph), slot = o.slot || "main", picked = {};
     SLOTS.forEach(function (q) { picked[q[0]] = plan.bases[q[0]]; });
     var bcell = o.cell || (o.tkey ? null : picked[slot]) || null;
-    h += stdView('<div class="bpside"><p class="note">' + (plan.step > 1 ? "Your bases are locked in." : can ? "Pick a spot, then click a cell on your home land. Bases sit at least 2 cells apart and not in a city. The enemy can't see them until it finds them." : "The A5/A9 places the bases.") + "</p>" +
+    h += stdView('<div class="bpside"><p class="note">' + (plan.step > SI.bases ? "Your bases are locked in." : can ? "Pick a spot, then click a cell on your home land. Bases sit at least 2 cells apart and not in a city. The enemy can't see them until it finds them." : "The A5/A9 places the bases.") + "</p>" +
       SLOTS.map(function (q) { var p = picked[q[0]];
-        return '<button type="button" class="bslot ' + side + (slot === q[0] && can && plan.step === 1 ? " on" : "") + '" data-act="p-slot" data-k="' + q[0] + '"' + (can && plan.step === 1 ? "" : " disabled") + '><b class="bmk">' + q[2] + "</b><span>" + esc(q[1]) + "<small>" + (p ? esc(E.placeOf(p[0], p[1])) + " (" + p[0] + ", " + p[1] + ")" : "Not placed") + "</small></span></button>"; }).join("") +
+        return '<button type="button" class="bslot ' + side + (slot === q[0] && can && plan.step === SI.bases ? " on" : "") + '" data-act="p-slot" data-k="' + q[0] + '"' + (can && plan.step === SI.bases ? "" : " disabled") + '><b class="bmk">' + q[2] + "</b><span>" + esc(q[1]) + "<small>" + (p ? esc(E.placeOf(p[0], p[1])) + " (" + p[0] + ", " + p[1] + ")" : "Not placed") + "</small></span></button>"; }).join("") +
       (q0(o.msg) ? '<p class="bperr">' + esc(o.msg) + "</p>" : "") +
       '<div class="fogkey"><button type="button" class="tkb' + (o.nofog ? "" : " on") + '" data-act="p-fog" aria-pressed="' + !o.nofog + '"><i class="lg fogsw"></i>Fog estimate</button><small>Day 1: what your bases and the units that start there can see. Dark cells stay hidden until something flies there.</small></div>' +
-      stepGo(plan, side, 1, seats, ph) + "</div>",
-      imap(side, null, {terrain: o.terrain, cell: bcell, tkey: o.tkey}, picked, {big: true, pick: can && plan.step === 1 ? slot : null, fog: o.nofog ? null : fogSeen(side, picked)}),
+      stepGo(plan, side, SI.bases, seats, ph) + "</div>",
+      imap(side, null, {terrain: o.terrain, cell: bcell, tkey: o.tkey}, picked, {big: true, pick: can && plan.step === SI.bases ? slot : null, fog: o.nofog ? null : fogSeen(side, picked)}),
       terrainPanel(side, "bases", bcell, o.tkey, picked.main));
   }
   if (tab === "coas") {
     var canCoa = canNow(plan, "coas.0", seats, ph) && plan.pick.coa == null, b = built(plan);
-    var cnote = '<p class="note">' + (canCoa ? "Pick and build three COAs. Each one puts an extra unit and a building at your Main Base on day 1. Then give each a scheme of maneuver, and recommend one to the JFACC." : plan.step > 2 ? "The COAs are locked in." : "The A5/A9 picks the COAs. Check that each one works for your seat.") + "</p>";
-    if (plan.pick.coa != null) h += coaSlot(plan, side, plan.pick.coa, false, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, solo: true, after: cnote + stepGo(plan, side, 2, seats, ph)});
+    var cnote = '<p class="note">' + (canCoa ? "Pick and build three COAs. Each one puts an extra unit and a building at your Main Base on day 1. Then give each a scheme of maneuver, and recommend one to the JFACC." : plan.step > SI.coas ? "The COAs are locked in." : "The A5/A9 picks the COAs. Check that each one works for your seat.") + "</p>";
+    if (plan.pick.coa != null) h += coaSlot(plan, side, plan.pick.coa, false, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, solo: true, after: cnote + stepGo(plan, side, SI.coas, seats, ph)});
     else h += cnote + '<div class="pwith"><div>' + coaPicker(plan, side, canCoa) +
-      (b.length ? '<div class="coaslots">' + b.map(function (n) { return coaSlot(plan, side, n, canCoa, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, canRec: canCoa && canNow(plan, "pick.rec", seats, ph)}); }).join("") + "</div>" : "") + stepGo(plan, side, 2, seats, ph) + "</div>" +
+      (b.length ? '<div class="coaslots">' + b.map(function (n) { return coaSlot(plan, side, n, canCoa, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, canRec: canCoa && canNow(plan, "pick.rec", seats, ph)}); }).join("") + "</div>" : "") + stepGo(plan, side, SI.coas, seats, ph) + "</div>" +
       terrainPanel(side, "mission", o.cell, o.tkey, B.main) + "</div>";
   }
   if (tab === "enemy") {
     var canE = canNow(plan, "intel.ml", seats, ph);
-    h += stdView('<p class="note">How will the enemy fight? Pick the scheme you expect for each, ask the A2. Their bases are hidden, so the ? on their land is a guess at their Main Base.</p>' + trLink(side, "enemy") +
-      EW.map(function (q) { return enemyCard(plan, side, q, canE, seats, ph); }).join("") + stepGo(plan, side, 3, seats, ph),
+    h += stdView('<p class="note">How will the enemy fight? Pick the scheme you expect for each, ask the A2. Their bases are hidden, so the ? on their land is a guess at their Main Base.</p>' +
+      EW.map(function (q) { return enemyCard(plan, side, q, canE, seats, ph); }).join("") + stepGo(plan, side, SI.enemy, seats, ph),
       imap(side, null, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, enemy: enemyArrows(plan, side, o.ew || "ml")}, B, {big: true, ewTog: o.ew || "ml"}),
       terrainPanel(side, "mission", o.cell, o.tkey, B.main));
   }
@@ -1278,7 +1289,7 @@ function screen(o) {
   var briefAt = null;
   function briefBody(side, only) {
     var plan = o.plan(side);
-    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, nofog: st.nofog, ew: st.ew, trs: st.trs, hat: !only && o.hatBar ? o.hatBar() : "", fd: !only && !!o.forceDev});
+    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, nofog: st.nofog, ew: st.ew, trs: st.trs, unit: st.unit, hat: !only && o.hatBar ? o.hatBar() : "", fd: !only && !!o.forceDev});
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;
@@ -1375,8 +1386,9 @@ function screen(o) {
     if (/^p-aw/.test(a)) { awAct(a, t); return true; }
     if (!plan) return false;
     fix(plan);
-    if (a === "p-tab") { st.tab = t.dataset.tab; st.msg = ""; st.cell = null; if (t.dataset.trs) st.trs = t.dataset.trs === "enemy" ? "enemy" : null; refresh(); return true; }
-    if (a === "p-cell") { var cx = +t.dataset.x, cy = +t.dataset.y; st.cell = (st.cell && st.cell[0] === cx && st.cell[1] === cy) ? null : [cx, cy]; refresh(); return true; }
+    if (a === "p-tab") { st.tab = t.dataset.tab; st.msg = ""; st.cell = null; st.unit = null; refresh(); return true; }
+    if (a === "p-unit") { st.unit = st.unit === t.dataset.k ? null : t.dataset.k; st.cell = null; refresh(); return true; }
+    if (a === "p-cell") { st.unit = null; var cx = +t.dataset.x, cy = +t.dataset.y; st.cell = (st.cell && st.cell[0] === cx && st.cell[1] === cy) ? null : [cx, cy]; refresh(); return true; }
     if (a === "p-ew") { st.ew = t.dataset.w; refresh(); return true; }
     /* the Traits tab's own side switch: screen state only, never sent */
     if (a === "p-trs") { st.trs = t.dataset.w === "enemy" ? "enemy" : null; refresh(); return true; }
@@ -1482,7 +1494,7 @@ function screen(o) {
 var api = {blank: blank, fix: fix, checkDps: function () { return []; }, field: field, canEdit: canEdit, applyPatch: applyPatch, getPath: getPath,
   progress: progress, briefDoc: briefDoc, planHtml: planHtml, playCard: playCard, assessHtml: assessHtml, callNote: callNote, snap: snap, aarHtml: aarHtml,
   activeCoa: activeCoa, pickedCoa: pickedCoa, coaName: coaName, coaTitle: coaTitle, MISSION: MISSION, coaInfo: coaInfo, stage: stage, AAR_AREAS: AAR_AREAS, screen: screen,
-  activeScheme: activeScheme, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SLOTS: SLOTS, stepBlock: stepBlock, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, schLine: schLine, planNow: planNow, coaList: coaList,
+  activeScheme: activeScheme, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SI: SI, SLOTS: SLOTS, stepBlock: stepBlock, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, schLine: schLine, planNow: planNow, coaList: coaList,
   TRIG: TRIG, trigFired: trigFired, PHASES: PHASES, phaseOf: phaseOf};
 root.SFPlan = api;
 if (typeof module !== "undefined" && module.exports) module.exports = api;
