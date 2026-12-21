@@ -473,12 +473,14 @@ function play(map, events, opts) {
   var cap = host.querySelector(":scope > .fxcap") || host.appendChild(Object.assign(document.createElement("div"), {className: "fxcap"}));
   cap.className = "fxcap";
   cap.innerHTML = '<span class="fxk none" aria-hidden="true"></span><span class="fxtxt"></span><span class="fxn"></span>' +
-    '<span class="fxctl"><button type="button" data-fx="fast" aria-pressed="false" title="Play faster">2x</button><button type="button" data-fx="skip">Skip</button></span>';
+    '<span class="fxctl"><button type="button" data-fx="fast" title="Playback speed: click for faster or slower. This computer remembers it.">1x</button><button type="button" data-fx="skip">Skip</button></span>';
   var ctl = cap.querySelector(".fxctl");
   cap.hidden = false;
   /* Normal speed is half the old pace (Captain Russell, 13 Dec 2026: slow enough to follow what happens); 2x is about the old pace. */
-  var SLOW = .5, FAST = 1.1;
-  var me = run = {speed: SLOW, skip: false, layer: layer, cap: cap, ctl: ctl, tokens: {}, dim: [], map: map, host: host, k: 1, padTop: 0, vis: null, n: 0, total: 0};
+  /* playback speed (21 Dec 2026): 1x, 2x or 4x, remembered on this computer (localStorage d250-storm-front-speed) */
+  var SLOW = .5, SPEEDS = [1, 2, 4], sp = 0;
+  try { sp = Math.max(0, SPEEDS.indexOf(+localStorage.getItem("d250-storm-front-speed"))); } catch (e) {}
+  var me = run = {speed: SLOW * SPEEDS[sp], skip: false, layer: layer, cap: cap, ctl: ctl, tokens: {}, dim: [], map: map, host: host, k: 1, padTop: 0, vis: null, n: 0, total: 0};
   /* The bar spans the part of the map in view (a phone can scroll the map sideways) and follows a scroll or resize. */
   function place() {
     if (!map.isConnected) return;
@@ -501,10 +503,12 @@ function play(map, events, opts) {
     return true;
   }
   setDim([]);
+  function showSpeed() { var fb = ctl.querySelector('[data-fx="fast"]'); if (fb) { fb.textContent = SPEEDS[sp] + "x"; fb.setAttribute("aria-pressed", String(sp > 0)); } }
+  showSpeed();
   ctl.onclick = function (ev) {
     var b = ev.target.closest("[data-fx]"); if (!b) return;
     if (b.dataset.fx === "skip") { me.skip = true; if (cardEnd) cardEnd(); }
-    if (b.dataset.fx === "fast") { me.speed = me.speed === SLOW ? FAST : SLOW; b.setAttribute("aria-pressed", String(me.speed > SLOW)); }
+    if (b.dataset.fx === "fast") { sp = (sp + 1) % SPEEDS.length; me.speed = SLOW * SPEEDS[sp]; showSpeed(); try { localStorage.setItem("d250-storm-front-speed", String(SPEEDS[sp])); } catch (e) {} }
   };
 
   /* What to show: everything placed on the map, plus the few unplaced lines worth reading. */
@@ -517,7 +521,7 @@ function play(map, events, opts) {
     return true;
   });
   var long = list.filter(function (e) { return e.k !== "move" && e.k !== "refuel"; }).length;
-  if (long > 40) me.speed = Math.min(1, SLOW * long / 40);   /* only a very busy day speeds up, and never past the old pace */
+  if (long > 40) me.speed = Math.max(me.speed, Math.min(1, SLOW * long / 40));   /* only a very busy day speeds up, and never past the old pace */
 
   /* Tokens for everything that moves or dies; their real chips hide until they land. */
   var hidden = [], tok = me.tokens;

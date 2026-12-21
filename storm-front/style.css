@@ -112,7 +112,7 @@ button,input,select{font:inherit;color:inherit}
 .log li[data-at]{cursor:pointer}
 .log li.kill{font-weight:800}
 .log li.none{border-left-color:transparent;color:var(--d250-soft)}
-.roll{display:inline-block;min-width:26px;margin-right:6px;padding:0 4px;border-radius:4px;background:var(--d250-page);font-size:11px;font-weight:800;text-align:center;color:var(--d250-soft)}
+.roll{display:inline-block;min-width:44px;margin-right:6px;padding:0 4px;border-radius:4px;background:var(--d250-page);font-size:11px;font-weight:800;text-align:center;color:var(--d250-soft)}
 .log li.hit .roll{color:#fde68a}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--d250-soft);cursor:pointer}
 
@@ -882,7 +882,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .fxname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;
   font:800 11px/1.25 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;color:#0f172a;background:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .fxname.typhoon,.fxname.seafog{background:#e2e8f0}.fxname.quake{background:#f59e0b}.fxname.ash{background:#a8a29e}.fxname.gps,.fxname.nostrike{background:var(--d250-pick)}
-.fxname.fishing{background:#5eead4}.fxname.monsoon{background:#93c5fd}.fxname.depotfire{background:#fb923c}.fxname.cache{background:var(--d250-pick)}.fxname.wave{background:#7dd3fc}.fxname.shipping{background:#f1f5f9}
+.fxname.fishing{background:#5eead4}.fxname.monsoon{background:#93c5fd}.fxname.depotfire{background:#d6b48f}.fxname.cache{background:var(--d250-pick)}.fxname.wave{background:#7dd3fc}.fxname.shipping{background:#f1f5f9}
 .fxname{transform:translate(-50%,calc(-50% + var(--n,0) * 115%))}
 .fxname.monsoon,.fxname.depotfire,.fxname.cache,.fxname.wave{transform:translate(-50%,calc(40% + var(--n,0) * 115%))}
 @media (prefers-reduced-motion:reduce){.iname.cap{animation:none}}
@@ -932,7 +932,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .cell.fish{--ol:#5eead4;--olw:2px;background-image:radial-gradient(circle,rgba(94,234,212,.22) 0 2px,transparent 3px);background-size:12px 12px}
 .cell.seafog{background-image:linear-gradient(rgba(226,232,240,.32),rgba(226,232,240,.32))}
 .cell.monsoon{--ol:#60a5fa;--olw:2.5px;background-image:repeating-linear-gradient(100deg,rgba(96,165,250,.3) 0 1.5px,transparent 1.5px 6px)}
-.cell.fire{--ol:#f97316;--olw:2.5px;background-image:radial-gradient(circle at 50% 70%,rgba(249,115,22,.4),transparent 70%)}
+.cell.fire{--ol:#a8673a;--olw:2.5px;background-image:radial-gradient(circle at 50% 70%,rgba(168,103,58,.45),transparent 70%)}
 .cell.cache{--ol:var(--d250-pick);--olw:3px}
 .cell.wave{--ol:#38bdf8;--olw:2.5px}
 .cell.ash,.cell.seafog,.cell.fish{animation:fxdrift 6s ease-in-out infinite alternate}
@@ -942,7 +942,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .lg.seafog{background:#cbd5e1}
 .lg.fish{background:var(--sea);box-shadow:inset 0 0 0 2px #5eead4}
 .lg.monsoon{background:repeating-linear-gradient(100deg,#60a5fa 0 2px,var(--sea) 2px 5px)}
-.lg.fire{background:#f97316}
+.lg.fire{background:#a8673a}
 .lg.cache{background:var(--sea);box-shadow:inset 0 0 0 2px var(--d250-pick)}
 @media (prefers-reduced-motion:reduce){.cell.ash,.cell.seafog,.cell.fish{animation:none}}
 .cell.ship{--ol:#e2e8f0;--olw:3px}
@@ -2047,7 +2047,7 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .fxl .fxfocus .src{fill:none;stroke:#e2e8f0;stroke-width:3;stroke-dasharray:6 4}
 .fxl .fxfocus .src.usa{stroke:var(--usa)} .fxl .fxfocus .src.china{stroke:var(--china)}
 /* The end-of-day card: a few big numbers for about 3 seconds; a click or Skip closes it. */
-.fxday{position:absolute;z-index:27;box-sizing:border-box;width:max-content;transform:translate(-50%,-50%) scale(.92);opacity:0;transition:transform .3s cubic-bezier(.2,.9,.3,1.25),opacity .25s;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 22px 16px;border-radius:16px;background:rgba(12,16,28,.95);border:2px solid #34343c;border-top:5px solid #94a3b8;box-shadow:0 18px 50px rgba(0,0,0,.6);color:#f8fafc;cursor:pointer}
+.fxday{position:absolute;z-index:45;box-sizing:border-box;width:max-content;transform:translate(-50%,-50%) scale(.92);opacity:0;transition:transform .3s cubic-bezier(.2,.9,.3,1.25),opacity .25s;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 22px 16px;border-radius:16px;background:#0c101c;border:2px solid #34343c;border-top:5px solid #94a3b8;box-shadow:0 18px 50px rgba(0,0,0,.6);color:#f8fafc;cursor:pointer}
 .fxday.usa{border-top-color:var(--usa)} .fxday.china{border-top-color:var(--china)}
 .fxday.in{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .fxday.out{opacity:0;transform:translate(-50%,-56%) scale(.97)}
@@ -2165,3 +2165,23 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .tankr i{font-style:normal;font-weight:900;color:var(--d250-pick)}
 .tankr.on{border-color:var(--d250-pick);box-shadow:0 0 0 1px var(--d250-pick) inset}
 .tankr:disabled{opacity:.5;cursor:default}
+/* Lost the White Cell (21 Dec 2026): a banner over the top of a seat's screen while the host link is down */
+.netlost{position:fixed;left:50%;top:calc(var(--d250-bar-h,42px) + 10px);transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;padding:10px 18px;border-radius:12px;background:#3a2a06;border:2px solid var(--d250-gold,#f1be48);color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.5);max-width:min(560px,92vw)}
+.netlost b{color:var(--d250-gold,#f1be48);font-size:15px}
+.netlost span{font-size:13px}
+/* White Cell screens (21 Dec 2026) */
+.wgate{display:flex;justify-content:center;padding:40px 16px}
+.wgate[hidden]{display:none}
+.wgate .card{max-width:520px;width:100%}
+.wclist{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.wclist .sbrow{display:flex;align-items:center;gap:8px}
+.wclist .sbrow b{flex:1}
+.wcok{color:var(--d250-go)}
+.sfhost .layout[hidden]{display:none}
+@media (min-width:1500px){.wrap.sfhost{max-width:none;padding-left:24px;padding-right:24px}}
+/* The White Cell console and its extra screens are the projector view (21 Dec 2026): from 1100 px the map takes the
+   room the window allows, by height and width, and the panel keeps the rest */
+@media (min-width:1100px){
+  .sfhost{--c:max(40px,min(calc((100vh - var(--d250-bar-h,42px) - 150px) / 10.9),calc((100vw - 500px) / 16.8)))}
+  .sfhost .layout{grid-template-columns:minmax(0,auto) minmax(340px,1fr)}
+}

@@ -340,7 +340,7 @@ function logHtml(events, showMoves, empty) {
   if (!shown.length) return '<li class="none">' + esc(events.length ? "Nothing your side would notice happened. Tick Show moves, refuels and income to see the quiet events." : empty) + "</li>";
   return shown.map(function (e) {
     var cls = (e.side || "") + (e.hit === true ? " hit" : "") + (e.k === "kill" || e.k === "lost" ? " kill" : "");
-    return '<li data-i="' + idx(e) + '" class="' + cls + '"' + (e.at ? ' data-at="' + e.at.join(",") + '" tabindex="0"' : "") + ">" + (e.roll ? '<span class="roll">' + e.roll + "</span>" : "") + esc(e.text) + "</li>";
+    return '<li data-i="' + idx(e) + '" class="' + cls + '"' + (e.at ? ' data-at="' + e.at.join(",") + '" tabindex="0"' : "") + ">" + (e.roll ? '<span class="roll" title="The d100 roll: a hit needs a roll at or under the odds">Roll ' + e.roll + "</span>" : "") + esc(e.text) + "</li>";
   }).join("");
 }
 

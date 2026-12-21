@@ -16,6 +16,11 @@
 var E = window.SFEngine, NAME = E.SIDE_NAME, esc = SFUI.esc;
 var KEY = "d250-storm-front-host-v1";
 var LOCAL = /[?&]local=1/.test(location.search);
+/* White Cell screens (21 Dec 2026, Captain Russell: more than one screen can watch as the White Cell): this page opened
+   with ?watch=CODE joins the host laptop's room as a watching White Cell screen. It never runs the engine or the
+   clock; the host lets it in, then sends it the whole match (both staffs, no fog) and it draws the same console. */
+var QS = new URLSearchParams(location.search), WATCHING = QS.has("watch");
+var WATCH = (QS.get("watch") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
@@ -35,8 +40,9 @@ function upgrade(s) {
   return s;
 }
 function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2 && s.game && s.game.upgrades) { s.requests = s.requests || {usa: [], china: []}; return upgrade(s); } return null; } catch (e) { return null; } }
-var H = load() || upgrade(fresh());
-function save() { try { localStorage.setItem(KEY, JSON.stringify(H)); } catch (e) {} }
+var H = WATCHING ? upgrade(fresh()) : load() || upgrade(fresh());
+if (WATCHING) H.code = WATCH;
+function save() { if (WATCHING) return; try { localStorage.setItem(KEY, JSON.stringify(H)); } catch (e) {} }
 
 /* ---------- seats and clients ---------- */
 function sideOfSeat(sk) { return sk.split(":")[0]; }
@@ -67,7 +73,31 @@ function stateFor(cid) {
   }
   return s;
 }
-function push(cid) { if (net && cid !== TP) net.send(cid, stateFor(cid)); }
+function push(cid) { if (!net || cid === TP || WATCHING) return; var c = H.clients[cid]; if (c && c.white) return pushWhite(cid); net.send(cid, stateFor(cid)); }
+/* A White Cell screen gets the whole match, both staffs, at most every 0.6 s. The game's history goes as each day's
+   main efforts only (the screen never resolves a day), and the after action review data only at the end. */
+function lightGame(g) {
+  var o = {}; Object.keys(g).forEach(function (k) { if (k !== "history") o[k] = g[k]; });
+  o.history = (g.history || []).map(function (h) { var or = {}; E.SIDES.forEach(function (sd) { or[sd] = {mainEffort: h.orders && h.orders[sd] ? h.orders[sd].mainEffort || null : null}; }); return {turn: h.turn, ended: h.ended, orders: or}; });
+  return o;
+}
+function whiteState(cid) {
+  var c = H.clients[cid];
+  if (!c || !c.ok) return {t: "wstate", ok: false, code: H.code, gone: !c};
+  var people = {};
+  Object.keys(H.seats).forEach(function (k) { var x = H.clients[H.seats[k]]; if (x) people[H.seats[k]] = {name: x.name, key: x.key, bot: !!x.bot}; });
+  var over = H.phase === "over";
+  return {t: "wstate", ok: true, code: H.code, phase: H.phase, secs: H.secs, planSecs: H.planSecs, left: leftMs(), paused: H.left != null,
+    game: lightGame(H.game), drafts: H.drafts, events: H.events, plans: H.plans, seats: H.seats, people: people, mapPick: H.mapPick || null,
+    devs: Object.keys(H.clients).filter(function (k) { return k !== TP && !H.clients[k].white; }).length,
+    snaps: over ? H.snaps : null, turns: over ? H.turns.map(function (t) { return {turn: t.turn, events: t.events}; }) : null};
+}
+var wT = {};
+function pushWhite(cid) {
+  if (wT[cid]) { wT[cid].dirty = true; return; }
+  net.send(cid, whiteState(cid)); wT[cid] = {dirty: false};
+  setTimeout(function () { var w = wT[cid]; delete wT[cid]; if (w && w.dirty) pushWhite(cid); }, 600);
+}
 function pushAll() { Object.keys(H.clients).forEach(push); save(); render(); }
 function err(cid, text) { if (net) net.send(cid, {t: "err", text: text}); }
 
@@ -76,10 +106,16 @@ function onMsg(cid, m) {
   var c = H.clients[cid];
   if (m.t === "hi" && c) { c.seen = now(); return push(cid); }
   if (m.t === "hello") {
-    H.clients[cid] = {name: String(m.name || "Cadet").slice(0, 40), key: String(m.key || "").slice(0, 40), seen: now()};
+    /* a White Cell screen waits until the host lets it in; one let in before keeps its place after a reload */
+    var white = m.role === "white", wasOk = !!(c && c.white && c.ok);
+    if (white) Object.keys(H.seats).forEach(function (k) { if (H.seats[k] === cid) delete H.seats[k]; });
+    H.clients[cid] = {name: String(m.name || (white ? "White Cell screen" : "Cadet")).slice(0, 40), key: String(m.key || "").slice(0, 40), seen: now()};
+    if (white) { H.clients[cid].white = true; H.clients[cid].ok = wasOk; }
     return pushAll();
   }
   if (!c) return err(cid, "Join the room first.");
+  /* a White Cell screen only watches: it never takes a seat, plans or gives orders */
+  if (c.white) return;
   c.seen = now();
   var sd = sideOf(cid), mine = seatsOf(cid);
   if (m.t === "seat") {
@@ -192,9 +228,13 @@ function tpPick() {
       p.coas[0].sch = SFBot.pickScheme(sty); p.coas[0].opt = SFPlan.SCH[p.coas[0].sch].opt[1][0][0];
       p.pick.rec = 0;
     }
-    if (isTP(s + ":A5") && p.step < SI.enemy) p.step = SI.enemy;
+    /* a test player finishes only its own steps: the A5/A9 waits until a person at the JFACC seat has finished
+       Mission analysis and Traits, and it picks the enemy's most likely and most dangerous schemes (21 Dec 2026) */
     if (isTP(s + ":JFACC") && p.step < SI.bases) p.step = SI.bases;
-    if (isTP(s + ":A5") && p.step === SI.enemy) p.step = SI.decide;
+    if (isTP(s + ":A5") && p.step >= SI.bases && p.step <= SI.enemy) {
+      ["ml", "md"].forEach(function (w, i) { if (!p.intel[w]) { var k = SFBot.pickScheme(i ? "aggressive" : "balanced"); p.intel[w] = {sch: k, opt: SFPlan.SCH[k].opt[1][0][0]}; } });
+      p.step = SI.decide;
+    }
     if (isTP(s + ":JFACC")) {
       var idx = p.pick.rec != null ? p.pick.rec : null;
       if (idx == null || !p.coas[idx]) return;
@@ -232,6 +272,8 @@ function botDraft() {
     var pv = E.view(H.game, s);
     var pc = SFPlan.planNow(P, s, pv);
     if (isTP(s + ":A5") && pc && !P.calls[H.game.turn]) P.calls[H.game.turn] = pc.me[SFPlan.phaseOf(H.game.turn)] || null;
+    /* a test player A5/A9 locks its main effort in at once, as a person would (21 Dec 2026) */
+    if (isTP(s + ":A5") && D.mainEffort) { D.meLock = true; E.payFocus(H.game, s, D.mainEffort); }
     satNow(s); tpApprove(s);
   });
 }
@@ -297,7 +339,7 @@ function watch(list, fresh) {
 }
 $("replayBtn").addEventListener("click", function () { watch(H.events, false); });
 setInterval(function () {
-  if (H.phase === "orders" && H.left == null && H.deadline && now() >= H.deadline) resolveTurn();
+  if (!WATCHING && H.phase === "orders" && H.left == null && H.deadline && now() >= H.deadline) resolveTurn();
   drawClock();
 }, 500);
 
@@ -371,7 +413,7 @@ function planProg() {
 }
 function secsSel() { return '<label class="fld">Order time per day <select data-act="secs">' + [120, 180, 240, 300].map(function (s) { return '<option value="' + s + '"' + (H.secs === s ? " selected" : "") + ">" + s / 60 + " minutes</option>"; }).join("") + "</select></label>"; }
 function phaseCard() {
-  var ph = H.phase, h = '<section class="card"><h3>' + (ph === "lobby" ? "Lobby" : ph === "plan" ? "Mission planning" : ph === "over" ? "Game over" : "Day " + H.game.turn + " of " + H.game.turns) + "</h3>";
+  var ph = H.phase, h = '<section class="card"><h3>' + phaseTitle() + "</h3>";
   if (ph === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + "</select></label>" +
     '<div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Intro brief</a></div>' +
     '<p class="note">Every seat goes straight to Mission analysis. No one sees the game map until day 1.</p>';
@@ -434,15 +476,16 @@ function clockTxt(ms) { if (ms == null) return "--:--"; var s = Math.ceil(ms / 1
 function drawClock() {
   var el = $("clock"); if (!el) return;
   var ms = leftMs();
-  el.textContent = H.phase === "orders" || H.phase === "plan" ? (H.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (H.left != null ? " paused" : "") : H.phase === "lobby" ? "Lobby" : H.phase === "over" ? "Game over" : "Between days";
+  el.textContent = H.phase === "orders" || H.phase === "plan" ? (H.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (H.left != null ? " paused" : "") : H.phase === "lobby" ? "Lobby" : H.phase === "over" ? "" : "Day " + (H.game.turn - 1) + " results";
+  el.hidden = !el.textContent;
   el.className = "clock" + (H.phase === "orders" && ms != null && ms < 30000 && H.left == null ? (ms < 10000 ? " low crit" : " low") : "");
 }
-function seatBoard() {
+function seatBoard(ro) {
   return '<div class="seatboard">' + E.SIDES.map(function (s) {
     return '<div class="sbcol"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + "</p>" + E.SEATS.map(function (st) {
       var k = s + ":" + st.id, c = H.clients[H.seats[k]];
       return '<div class="sbrow"><span>' + esc(st.name.split(" /")[0]) + "</span>" + (c && c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + (c ? (c.bot ? '<small>Test player</small>' : esc(c.name)) : '<small>Open</small>') + "</b>" +
-        (c ? '<button type="button" class="lnk" data-act="kick" data-seat="' + esc(k) + '" title="Free this seat">Free</button>' : "") + "</div>";
+        (c && !ro && !WATCHING ? '<button type="button" class="lnk" data-act="kick" data-seat="' + esc(k) + '" title="Free this seat">Free</button>' : "") + "</div>";
     }).join("") + "</div>";
   }).join("") + "</div>";
 }
@@ -452,20 +495,40 @@ function roomCard() {
     '<p class="note">Join at <b>' + esc(url.replace(/^https?:\/\//, "").replace(/\?.*$/, "")) + "</b> with room <b>" + esc(H.code) + "</b>.</p>" +
     '<div class="row"><button type="button" class="btn sm go" data-act="bigcode">Full screen room code</button><button type="button" class="btn sm" data-act="copy">Copy join link</button></div></section>';
 }
+function watchUrl() { var u = new URL("./", location.href); u.search = "?watch=" + H.code + (LOCAL ? "&local=1" : ""); return u.href; }
+/* The host's White Cell screens card: who is waiting to watch, who is watching, and the link to open another screen. */
+function whiteCard() {
+  var ws = Object.keys(H.clients).filter(function (k) { return H.clients[k].white; });
+  return '<section class="card"><h3>White Cell screens</h3><p class="note">Another laptop can watch both staffs with you: open <b>' + esc(watchUrl().replace(/^https?:\/\//, "").replace(/&local=1/, "")) + "</b> there, then let it in here.</p>" +
+    (ws.length ? '<div class="wclist">' + ws.map(function (k) { var c = H.clients[k];
+      return '<div class="sbrow">' + (c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + esc(c.name) + "</b>" +
+        (c.ok ? '<small class="wcok">Watching</small><button type="button" class="lnk" data-act="wc-drop" data-cid="' + esc(k) + '">Remove</button>'
+          : '<button type="button" class="btn sm go" data-act="wc-ok" data-cid="' + esc(k) + '">Let in</button><button type="button" class="lnk" data-act="wc-drop" data-cid="' + esc(k) + '">Turn away</button>') + "</div>"; }).join("") + "</div>" : "") +
+    '<div class="row"><button type="button" class="btn sm" data-act="wc-copy">Copy White Cell link</button></div></section>';
+}
+function phaseTitle() { var ph = H.phase; return ph === "lobby" ? "Lobby" : ph === "plan" ? "Mission planning" : ph === "over" ? "Game over" : "Day " + H.game.turn + " of " + H.game.turns; }
+/* A White Cell screen's panel: what is happening, read only (the host laptop runs the clock and the match). */
+function watchPanel() {
+  var ph = H.phase, h = '<section class="card"><h3>' + phaseTitle() + '</h3><p class="note">A White Cell screen: it watches both staffs. The host laptop runs the clock and the match.</p>' + (ph !== "lobby" ? planProg() : "") + "</section>";
+  if (!H.game.over && ph !== "lobby" && ph !== "plan") h += '<section class="card"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + " cards left. The deck picks which one.</p></section>";
+  if (ph !== "lobby" && ph !== "plan") h += '<section class="card"><h3>Seats</h3>' + seatBoard(true) + "</section>";
+  return h;
+}
 function panelHtml() {
+  if (WATCHING) return watchPanel();
   var h = H.phase !== "over" ? roomCard() : "";
   h += phaseCard();
   if (H.phase === "lobby") h += mapCard();
   if (!H.game.over && H.phase !== "lobby" && H.phase !== "plan") h += '<section class="card"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + ' cards left. The deck picks which one.</p>' +
     '<div class="row"><button type="button" class="btn sm" data-act="inject">Release the next inject now</button></div></section>';
-  var devs = Object.keys(H.clients).filter(function (k) { return k !== TP; }).length, anyTP = Object.keys(H.seats).some(isTP);
+  var devs = Object.keys(H.clients).filter(function (k) { return k !== TP && !H.clients[k].white; }).length, anyTP = Object.keys(H.seats).some(isTP);
   /* before day 1 the seat board is on the lobby board beside this panel */
   h += '<section class="card"><h3>Seats</h3>' + (H.phase === "lobby" || H.phase === "plan" ? "" : seatBoard()) + '<p class="note">' + devs + " device" + (devs === 1 ? "" : "s") + " in the room.</p>" +
     '<div class="row"><button type="button" class="btn sm" data-act="tp-on">Fill open seats with test players</button>' + (anyTP ? '<button type="button" class="btn sm" data-act="tp-off">Remove test players</button>' : "") + "</div>" +
     '<div class="tpstyle">' + E.SIDES.map(function (sd) { var cur = (H.tpStyle && H.tpStyle[sd]) || "balanced";
       return '<label class="fld"><span><span class="dot ' + sd + '"></span>' + NAME[sd] + ' test players</span><select data-act="tp-style" data-side="' + sd + '">' +
         [["balanced", "Balanced"], ["aggressive", "Aggressive"], ["defensive", "Defensive"]].map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>"; }).join("") + "</div>" +
-    '<div class="row"><a class="lnk" href="' + esc(benchUrl()) + '" target="_blank" rel="noopener">Play every seat yourself</a></div></section>';
+    '<div class="row"><a class="lnk" href="' + esc(benchUrl()) + '" target="_blank" rel="noopener">Play every seat yourself</a></div></section>' + whiteCard();
   if (!H.game.over) h += '<div class="row"><button type="button" class="lnk" data-act="end">End the match now</button></div>';
   return h;
 }
@@ -489,12 +552,23 @@ function bigCode() {
 }
 var resetArmed = 0, endArmed = 0;
 function onPanel(act, t) {
+  /* a White Cell screen may open the plans and the room code, nothing that changes the match */
+  if (WATCHING && !(act === "opord" || act === "bigcode" || (act && act.indexOf("p-") === 0))) return;
+  if (act === "wc-ok" || act === "wc-drop") { var wc = H.clients[t.dataset.cid]; if (!wc || !wc.white) return;
+    if (act === "wc-ok") wc.ok = true; else { delete H.clients[t.dataset.cid]; if (net) net.send(t.dataset.cid, {t: "wstate", ok: false, code: H.code, gone: true}); }
+    return pushAll(); }
+  if (act === "wc-copy") { try { navigator.clipboard.writeText(watchUrl()); t.textContent = "Copied"; } catch (e) {} return; }
   if (act === "inject") return releaseInject();
   if (act === "end") {
     if (now() - endArmed > 3000) { endArmed = now(); t.textContent = "Press again to end and score the match"; setTimeout(function () { if (t.isConnected) t.textContent = "End the match now"; }, 3000); return; }
     endArmed = 0; return endMatch();
   }
-  if (act === "start") return startTurn();
+  if (act === "start") {
+    /* a staff with people at the JFACC seat and no COA locked in plays without its extra unit: ask once more (21 Dec 2026) */
+    var noCoa = H.game.turn === 1 && H.phase === "plan" ? E.SIDES.filter(function (sd) { return !isTP(sd + ":JFACC") && SFPlan.activeCoa(SFPlan.fix(H.plans[sd])) == null; }) : [];
+    if (noCoa.length && now() - (onPanel.startArmed || 0) > 4000) { onPanel.startArmed = now(); t.textContent = "No COA locked in for " + noCoa.map(function (sd) { return NAME[sd]; }).join(" and ") + ". Press again to start anyway"; return; }
+    onPanel.startArmed = 0; return startTurn();
+  }
   if (act === "plan") { H.phase = "plan"; H.left = null; H.deadline = now() + H.planSecs * 1000;
     /* the A5/A9 alone plans bases, COAs and the enemy picture: an A5/A9 seat nobody holds goes to a test player
        so planning can't stall (Captain Russell, 21 Dec 2026) */
@@ -523,13 +597,13 @@ function onPanel(act, t) {
 function drawTop() {
   var g = H.game;
   $("turnTxt").textContent = g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
-  $("roomTxt").textContent = "Room " + H.code;
+  $("roomTxt").textContent = "Room " + H.code + (WATCHING ? " · White Cell screen" : "");
   [].forEach.call(document.querySelectorAll("#viewSeg button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === H.view)); });
   SFFX.score($("score"), g.vp, {usa: " <small>" + g.supply.usa + " supply</small>", china: " <small>" + g.supply.china + " supply</small>"});
   drawClock();
 }
 function drawLog() {
-  $("logTitle").textContent = H.events.length ? "Day " + H.events[H.events.length - 1].turn + " results" : "Last day";
+  $("logTitle").textContent = H.events.length ? "Day " + H.events[0].turn + " results" : "Last day";
   $("showMoves").checked = H.showMoves;
   $("replayBtn").hidden = SFFX.calm() || !H.events.some(function (e) { return e.at; });
   $("log").innerHTML = SFUI.logHtml(H.events, H.showMoves, "Nothing has happened yet. Each seat will see only what its own side saw.");
@@ -566,8 +640,64 @@ $("saveBtn").addEventListener("click", function () {
 $("legend").innerHTML = SFUI.legendHtml();
 
 var net = null;
-function status(s) { var el = $("netTxt"); el.textContent = {connecting: "Opening the room", live: "Room open", error: "Connection trouble, retrying", reconnecting: "Reconnecting"}[s] || s; el.className = "net " + s; }
-net = window.SFNet.host(H.code, {onMsg: onMsg, onStatus: status, onOpen: function () { Object.keys(H.clients).forEach(push); }});
-render();
-setTimeout(function () { Object.keys(H.clients).forEach(push); }, 300);
+/* ---------- a White Cell screen (?watch=CODE) ---------- */
+var WCID = "d250-storm-front-wcid", wLast = "";
+function wGate(html) {
+  var g = $("wgate");
+  ["viewSeg", "saveBtn", "turnTxt", "clock", "score"].forEach(function (id) { if ($(id)) $(id).style.visibility = html ? "hidden" : ""; });
+  if (html) $("roomTxt").textContent = (H.code ? "Room " + H.code + " · " : "") + "White Cell screen";
+  if (!html) { if (g) g.hidden = true; document.querySelector(".sfhost .layout").hidden = false; return; }
+  if (!g) { g = document.createElement("section"); g.id = "wgate"; g.className = "wgate"; document.querySelector(".sfhost .toolbar").after(g); }
+  g.hidden = false; g.innerHTML = '<div class="card">' + html + "</div>"; document.querySelector(".sfhost .layout").hidden = true;
+}
+function wCodeForm(msg) {
+  wGate("<h2>Watch as the White Cell</h2>" + (msg ? '<p class="banner">' + esc(msg) + "</p>" : "") +
+    '<form id="wForm"><label class="fld">Room code<input class="textin code" id="wCode" maxlength="4" autocomplete="off" autocapitalize="characters" required></label>' +
+    '<p class="note">The room code is on the host laptop. That laptop lets this screen in, then this screen shows both staffs, the clock and every day\'s playback.</p>' +
+    '<div class="row"><button type="submit" class="btn go">Ask to watch</button></div></form>');
+  $("wForm").addEventListener("submit", function (e) { e.preventDefault(); var c = $("wCode").value.toUpperCase().replace(/[^A-Z]/g, ""); if (c.length !== 4) return;
+    var u = new URL(location.href); u.searchParams.set("watch", c); location.href = u.href; });
+}
+function wMsg(m) {
+  if (!m || m.t !== "wstate") return;
+  if (!m.ok) { wLast = ""; return wGate(m.gone ? '<h2>This screen was removed</h2><p class="note">The host laptop took this White Cell screen out of room ' + esc(H.code) + '.</p><div class="row"><button type="button" class="btn go" id="wAgain">Ask again</button></div>'
+      : '<h2>Waiting to be let in</h2><p class="note">Room ' + esc(H.code) + ': the host laptop shows this screen under <b>White Cell screens</b>. Once it presses Let in, the match shows here.</p>'),
+    $("wAgain") && ($("wAgain").onclick = wHello); }
+  var sig = JSON.stringify(Object.assign({}, m, {left: null}));
+  var first = !wLast, same = sig === wLast; wLast = sig;
+  if (m.paused) { H.left = m.left; H.deadline = null; } else { H.left = null; H.deadline = m.left != null ? now() + m.left : null; }
+  if (same) return drawClock();
+  wGate(null);
+  var prevPhase = H.phase, prevTurn = H.game.turn, prevN = H.events.length;
+  H.code = m.code; H.phase = m.phase; H.secs = m.secs; H.planSecs = m.planSecs; H.game = m.game; H.drafts = m.drafts; H.events = m.events || [];
+  H.plans = m.plans; H.seats = m.seats || {}; H.clients = m.people || {}; if (m.mapPick) H.mapPick = m.mapPick;
+  if (m.snaps) H.snaps = m.snaps; if (m.turns) H.turns = m.turns;
+  /* the same effects the host laptop plays: the day's playback once it resolves, the day banner, the end */
+  var resolved = !first && prevPhase === "orders" && (H.phase === "replay" || H.phase === "over");
+  if (resolved) SFFX.hold();
+  ui.sel = null; render();
+  if (first) { if (H.phase === "over") PL.aarFocus(250); return; }
+  if (resolved) return watch(H.events, true);
+  if (H.phase === "over" && prevPhase !== "over") { SFFX.gameOver(H.game.winner, H.game.vp); return PL.aarFocus(SFFX.calm() ? 0 : 1400); }
+  if (H.phase === "orders" && (prevPhase !== "orders" || prevTurn !== H.game.turn)) return SFFX.banner("Day " + H.game.turn + " of " + H.game.turns, "Orders are open", "gold");
+  if (H.phase === "orders" && H.events.length > prevN) return watch(H.events.slice(prevN), false);
+  if (H.phase === "plan" && prevPhase !== "plan") SFFX.banner("Mission planning", "Both staffs are planning", "gold");
+}
+function wHello() {
+  var prof = window.D250Profile && D250Profile.get(), nm = prof ? (D250Profile.pName && D250Profile.pName(prof.key)) || prof.name : "";
+  if (net) net.send({t: "hello", role: "white", name: nm || "White Cell screen " + wcid.slice(-3).toUpperCase(), key: prof ? prof.key : ""});
+}
+var wcid = sessionStorage.getItem(WCID);
+if (WATCHING && !wcid) { wcid = "w" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); sessionStorage.setItem(WCID, wcid); }
+function status(s) { var el = $("netTxt"); el.textContent = {connecting: WATCHING ? "Connecting" : "Opening the room", live: "Room open", watch: "Connected", error: "Connection trouble, retrying", reconnecting: "Reconnecting"}[s] || s; el.className = "net " + (s === "watch" ? "live" : s); }
+if (WATCHING) {
+  $("resetBtn").hidden = true;
+  if (WATCH.length !== 4) wCodeForm();
+  else { wGate('<h2>Joining room ' + esc(WATCH) + '</h2><p class="note">Connecting to the host laptop.</p>');
+    net = window.SFNet.join(WATCH, wcid, {onMsg: wMsg, onOpen: wHello, onStatus: function (s) { status(s === "live" ? "watch" : s); if (s === "live") wHello(); }}); }
+} else {
+  net = window.SFNet.host(H.code, {onMsg: onMsg, onStatus: status, onOpen: function () { Object.keys(H.clients).forEach(push); }});
+  render();
+  setTimeout(function () { Object.keys(H.clients).forEach(push); }, 300);
+}
 })();

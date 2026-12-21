@@ -63,8 +63,24 @@ function connect() {
     onStatus: function (s) {
       var el = $("netTxt"); el.textContent = {connecting: "Connecting", live: "Connected", error: "Connection trouble, retrying", reconnecting: "Reconnecting"}[s] || s; el.className = "net " + s;
       if (s === "live") { hello(); clearTimeout(stuck); }
+      lostBanner(s !== "live");
     }
   });
+}
+/* Lost the White Cell (21 Dec 2026): after 5 s without the host, a banner says so, so nobody keeps giving orders
+   that never arrive. It goes away by itself once the link is back. */
+var lostT = 0;
+function lostBanner(on) {
+  clearTimeout(lostT);
+  var el = $("netLost");
+  if (!on) { if (el) el.remove(); return; }
+  if (!S || el) return;
+  lostT = setTimeout(function () {
+    if ($("netLost")) return;
+    var b = document.createElement("div"); b.id = "netLost"; b.className = "netlost"; b.setAttribute("role", "alert");
+    b.innerHTML = "<b>Lost the White Cell laptop</b><span>Reconnecting. Orders you give now don't reach your staff until it is back.</span>";
+    document.body.appendChild(b);
+  }, 5000);
 }
 function hello() { if (net) net.send({t: "hello", name: myName(), key: (prof && prof.key) || ""}); }
 function send(m) { if (net) net.send(m); }
@@ -267,9 +283,10 @@ function drawTop() {
   if ($("youTxt").dataset.sig !== yh) { $("youTxt").innerHTML = yh; $("youTxt").dataset.sig = yh; }
   $("turnTxt").textContent = S.over ? "Game over" : "Day " + S.turn + " of " + S.turns;
   var el = $("clock"), ms = leftNow();
-  el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "Game over" : "Between days";
+  el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "" : "Day " + (S.turn - 1) + " results";
+  el.hidden = !el.textContent;
   el.className = "clock" + (S.phase === "orders" && ms != null && ms < 30000 && !S.paused ? (ms < 10000 ? " low crit" : " low") : "");
-  if (S.view) { var sp = {}; sp[S.side] = S.view.supply; SFFX.score($("score"), S.view.vp, null, [S.side]); var pd = {}; pd[S.side] = G && D ? E.approvedSpend(G, S.side, D) : 0; var rq = {}; rq[S.side] = {have: S.view.research || 0, pend: G && D ? E.approvedResearch(G, S.side, D) : 0}; var ic = {}; if (G) ic[S.side] = E.projected(G, S.side, D); SFFX.supply($("supply"), sp, [S.side], pd, rq, G ? ic : null); }
+  if (S.view) { var sp = {}; sp[S.side] = S.view.supply; SFFX.score($("score"), S.view.vp, null, [S.side]); var pd = {}; pd[S.side] = G && D ? E.approvedSpend(G, S.side, D) : 0; var rq = {}; rq[S.side] = {have: S.view.research || 0, pend: G && D ? E.approvedResearch(G, S.side, D) : 0}; var ic = {}; if (G && !S.over) ic[S.side] = E.projected(G, S.side, D); SFFX.supply($("supply"), sp, [S.side], pd, rq, G ? ic : null); }
   else { $("score").innerHTML = ""; $("score")._html = null; $("supply").innerHTML = ""; $("supply")._html = null; }
 }
 setInterval(function () { if (S && (S.phase === "orders" || S.phase === "plan")) drawTop(); }, 500);
