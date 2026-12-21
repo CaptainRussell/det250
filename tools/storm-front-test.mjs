@@ -38,6 +38,12 @@ let pass = 0, fail = 0;
 function ok(cond, msg) { if (cond) pass++; else { fail++; console.log("FAIL:", msg); } }
 const byLabel = (g, side, label) => g.units.find(u => u.side === side && u.label === label);
 function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = x; u.y = y; u.parked = false; return u; }
+// pack one of the side's garrisons (a bought unit since 21 Dec 2026) aboard an airlifter, making one if none waits
+function pack(g, c) {
+  let q = g.units.find(u => u.side === c.side && u.type === "garrison" && u.alive && !u.aboard && !E.islandAt(u.x, u.y));
+  if (!q) q = E.addUnit(g, c.side, "garrison", [c.x, c.y]);
+  q.x = c.x; q.y = c.y; q.aboard = c.id; c.cargo = (Array.isArray(c.cargo) ? c.cargo : []).concat([q.id]); return q;
+}
 
 // 0. The hex grid (Captain Russell, 13 Dec 2026: no cheap diagonals)
 {
@@ -182,14 +188,14 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 // 9. Garrisons, holding an island, income and points
 {
   const g = E.newGame({ seed: 9 });
-  const c = place(g, "usa", "C-17 1", 9, 5); c.cargo = "garrison";
+  const c = place(g, "usa", "C-17 1", 9, 5); pack(g, c);
   g.supply.usa = 4;
   const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 6], drop: true } } } });
   const s = r.state;
   ok(s.units.some(u => u.type === "garrison" && u.side === "usa"), "garrison landed");
   ok(s.islands.center.holder === "usa", "USA holds the center island");
   ok(s.vp.usa === E.SCORE.island, "+" + E.SCORE.island + " VP a day for holding, got " + s.vp.usa);
-  ok(s.supply.usa === 4 - 2 + 10 + 1 + 2, "income adds the island and the port, got " + s.supply.usa);
+  ok(s.supply.usa === 4 + 10 + 1 + 2, "income adds the island and the port, got " + s.supply.usa);
   // an enemy fighter next to the island stops the hold
   const j = s.units.find(u => u.label === "J-20 1"); j.x = 7; j.y = 5; j.parked = false;
   const r2 = E.resolve(s, {});
@@ -199,7 +205,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 // 9b. Both sides land on one island in the same turn: both get ashore, nobody holds it
 {
   const g = E.newGame({ seed: 91 });
-  const c = place(g, "usa", "C-17 1", 9, 5), y = place(g, "china", "Y-20 1", 6, 5); c.cargo = y.cargo = "garrison";
+  const c = place(g, "usa", "C-17 1", 9, 5), y = place(g, "china", "Y-20 1", 6, 5); pack(g, c); pack(g, y);
   g.supply.usa = 4; g.supply.china = 4;
   const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 6], drop: true } } }, china: { units: { [y.id]: { to: [8, 7], drop: true } } } });
   ok(r.state.units.filter(u => u.type === "garrison").length === 2 && r.state.islands.center.holder === null, "same-turn landings are contested");
@@ -388,12 +394,14 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   // no ACE strips (19 Dec 2026); an airlifter that lands its garrison goes back to a base for the next one
   ok(E.BUILDINGS.ace && E.BUILDINGS.ace.where === "airlift" && !E.catalog(E.newGame(1), "usa").some(c => c.item === "bld:ace"), "no ACE strip from an airlifter or Force Development");
   g = pin(E.newGame({ seed: 35 })); g.supply.usa = 10;
-  { const c = byLabel(g, "usa", "C-17 1"); c.cargo = "garrison"; c.lifted = 1;
+  { const c = byLabel(g, "usa", "C-17 1"); c.cargo = null;
     const tav = E.SCENARIO.islands.find(i => i.id === "south").cells.find(q => E.landingOk(q[0], q[1]));
     ok(/no garrison aboard/.test(rawValidate(g, "usa", { units: { [c.id]: { to: tav, drop: true } }, approve: { ["drop:" + c.id]: true } }).errors.join(" ")), "an empty airlifter can't land another garrison");
     c.x = 14; c.y = 6; c.parked = true;
     ok(E.cargoEmpty(E.resolve(g, {}).state, byLabel(E.resolve(g, {}).state, "usa", "C-17 1")), "back on a base it does NOT load by itself");
-    ok(E.lockCargo(g, "usa", c.id, "garrison") && E.garrisonsAboard(g, c) === E.cargoCap(g, c), "on a base the DIRMOBFOR locks in garrisons as the cargo");
+    const gar = E.addUnit(g, "usa", "garrison", [14, 6]);
+    ok(!E.lockCargo(g, "usa", c.id, "garrison"), "no troops from thin air: the cargo is a garrison unit on the base");
+    ok(E.loadable(g, c).some(q => q.id === gar.id) && E.lockCargo(g, "usa", c.id, [gar.id]) && E.garrisonsAboard(g, c) === 1 && gar.aboard === c.id, "on a base the DIRMOBFOR locks in a bought garrison as the cargo");
     ok(!E.lockCargo(g, "usa", c.id, byLabel(g, "usa", "Patriot 1").id), "once locked in, the cargo can't change"); }
 
   // underground hangar: aircraft there can't be struck, move 1 less
@@ -582,7 +590,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
         for (const u of g.units.filter(u => u.alive && u.side === side)) {
           const cells = E.moveCells(g, u); if (!cells.length) continue;
           const to = cells[Math.floor(rnd() * cells.length)], c = { to };
-          if (E.UNITS[u.type].carry && !E.loadWhy(g, side, u, "garrison")) c.load = "garrison";
+          if (E.UNITS[u.type].carry) { const lg = E.loadable(g, u).filter(q => q.type === "garrison").slice(0, E.cargoCap(g, u)).map(q => q.id); if (lg.length && !E.loadWhy(g, side, u, lg)) c.load = lg; }
           if (E.UNITS[u.type].carry && E.islandAt(to[0], to[1])) { c.drop = true; if (E.validate(g, side, { units: { [u.id]: c } }).errors.length) delete c.drop; }
           if (E.UNITS[u.type].sam) c.mode = E.SAM_MODE_KEYS[Math.floor(rnd() * E.SAM_MODE_KEYS.length)];
           o.units[u.id] = c;
@@ -798,7 +806,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(near("china", "north") === 3 && near("usa", "south") === 3 && near("china", "center") === 5 && near("usa", "center") === 5, "island distances are fair, just not the same islands");
   // jungle: no landings; ground units hidden except from next door
   let g = pin(E.newGame({ seed: 51 }));
-  const c17 = place(g, "usa", "C-17 1", 10, 6); c17.cargo = "garrison"; g.supply.usa = 6;
+  const c17 = place(g, "usa", "C-17 1", 10, 6); pack(g, c17); g.supply.usa = 6;
   ok(/jungle/.test(E.validate(g, "usa", { units: { [c17.id]: { to: [9, 6], drop: true } } }).errors[0] || ""), "airlift can't land a garrison in jungle");
   ok(E.validate(g, "usa", { units: { [c17.id]: { to: [9, 7], drop: true } } }).errors.length === 0, "a beach is fine");
   const pat = byLabel(g, "usa", "Patriot 1"); pat.x = 9; pat.y = 6; pat.mode = "silent";
@@ -839,7 +847,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 {
   const pin = (g) => { g.lastInject = 99; return g; };
   let g = pin(real({ seed: 70 }));
-  ok(g.units.filter(u => u.side === "usa").length === 11 && g.units.filter(u => u.side === "china").length === 11, "tech tree: 11 starting units a side");
+  ok(g.units.filter(u => u.side === "usa").length === 12 && g.units.filter(u => u.side === "china").length === 12, "tech tree: 12 starting units a side (with a garrison waiting at the Main Base)");
   ok(g.supply.usa === 20 && g.supply.china === 20 && !g.buildings.length, "tech tree: 20 supply and no buildings to start");
   ok(!g.units.some(u => E.UNITS[u.type].role === "Bomber"), "tech tree: no bombers to start");
   let cat = E.catalog(g, "usa");
@@ -1410,6 +1418,36 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const g3 = E.newGame({ seed: 79 }); E.payFocus(g3, "usa", "logistics");
   ok(E.resolve(g3, { usa: { units: {}, mainEffort: "logistics", meLock: true } }).state.supply.usa === E.resolve(E.newGame({ seed: 79 }), {}).state.supply.usa + 4, "paid at lock-in, not paid twice at resolve");
   const g4 = E.newGame({ seed: 80 }); ok(E.payFocus(g4, "usa", "research") && E.researchOf(g4, "usa") === r0 + 2, "Research adds 2 research points at once");
+}
+
+// Garrisons are bought units (Captain Russell, 21 Dec 2026: no troops from thin air)
+{
+  const g0 = real({ seed: 81 });
+  const cat = E.catalog(g0, "usa").find(c => c.item === "unit:garrison");
+  ok(cat && cat.needs === "amh" && cat.seat === "DIRMOBFOR" && cat.cost === 2, "a garrison is a DIRMOBFOR unit in Force Development, 2 supply, needs an Air Mobility Hangar");
+  ok(g0.units.some(u => u.side === "usa" && u.type === "garrison" && !E.islandAt(u.x, u.y)), "each side starts with one garrison waiting at its Main Base");
+  const g = E.newGame({ seed: 82 }), main = Object.values(g.bases).find(b => b.side === "usa" && b.kind === "main");
+  const v = E.validate(g, "usa", { buyMob: [{ id: "bg1", item: "unit:garrison", at: main.id }] });
+  ok(!v.errors.length, "the DIRMOBFOR can buy a garrison: " + v.errors.join(" "));
+  const r = E.resolve(g, { usa: { buyMob: [{ id: "bg1", item: "unit:garrison", at: main.id }] } });
+  const ng = r.state.units.filter(u => u.side === "usa" && u.type === "garrison");
+  ok(ng.length === 1 && ng[0].x === main.x && ng[0].y === main.y, "a bought garrison arrives at the base");
+  const s2 = r.state, gq = ng[0];
+  ok(!E.moveCells(s2, gq).some(p => p[0] !== gq.x || p[1] !== gq.y), "a garrison on a base can't walk off it");
+  const c = byLabel(s2, "usa", "C-17 1"); c.x = main.x; c.y = main.y; c.parked = true;
+  ok(E.lockCargo(s2, "usa", c.id, [gq.id]) && gq.aboard === c.id, "it is loaded onto the airlifter");
+  const tav = E.moveCells(s2, c).find(q => E.islandAt(q[0], q[1]) && E.landingOk(q[0], q[1], s2));
+  const sup = s2.supply.usa, r2 = E.resolve(s2, { usa: { units: { [c.id]: { to: tav, drop: true } } } });
+  const landed = r2.state.units.find(u => u.id === gq.id);
+  ok(landed && !landed.aboard && landed.x === tav[0] && landed.y === tav[1] && E.cargoEmpty(r2.state, byLabel(r2.state, "usa", "C-17 1")), "the same garrison lands on the island and the airlifter is empty");
+  ok(!r2.events.some(e => e.k === "drop" && /supply/.test(e.text)) && r2.state.units.filter(u => u.side === "usa" && u.type === "garrison").length === 1, "landing costs nothing more and makes no new troops");
+  // packed troops don't hold an island the airlifter flies over
+  const s3 = E.newGame({ seed: 83 }), c3 = byLabel(s3, "usa", "C-17 1"), cen = E.SCENARIO.islands.find(i => i.id === "center").cells[0];
+  c3.x = cen[0]; c3.y = cen[1]; pack(s3, c3);
+  ok(E.islandOwner(s3, E.islandAt(cen[0], cen[1])) === null, "a garrison still aboard doesn't hold the island under it");
+  const sam = byLabel(s3, "usa", "Patriot 1"), c4 = byLabel(s3, "usa", "C-17 1"); c4.cargo = null; s3.units.forEach(u => { if (u.aboard === c4.id) u.aboard = null; });
+  c4.x = sam.x; c4.y = sam.y; const g4 = E.addUnit(s3, "usa", "garrison", [sam.x, sam.y]);
+  ok(/fills the whole/.test(E.loadWhy(s3, "usa", c4, [sam.id, g4.id])), "a SAM fills the airlifter alone");
 }
 
 console.log(`${pass} passed, ${fail} failed`);

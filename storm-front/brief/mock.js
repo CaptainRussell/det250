@@ -347,7 +347,7 @@
   var FD = [
     ["A2", "b-isr", "ISR Ops Center", [["rq4", "RQ-4"], ["e3", "E-3G"]], [["u-sensor", "Sensor fusion"], ["u-pattern", "Pattern analysis"]]],
     ["A3", "b-sqops", "Squadron Ops", [["f22", "F-22"], ["cca", "CCA"]], [["u-lraam", "Long-range missiles"], ["u-pods", "Targeting pods"]]],
-    ["DIRMOBFOR", "b-amh", "Air Mobility Hangar", [["kc46", "KC-46"], ["c17", "C-17"]], [["u-boom", "Tanker boom"], ["u-lift", "Strategic airlift"]]],
+    ["DIRMOBFOR", "b-amh", "Air Mobility Hangar", [["c17", "C-17"], ["garrison-usa", "Garrison"]], [["u-boom", "Tanker boom"], ["u-lift", "Strategic airlift"]]],
     ["A4/A7", "b-ces", "Civil Engineers", [["patriot", "Patriot"]], [["u-agile", "Agile logistics"], ["u-erint", "Longer-range SAMs"]]],
     ["A6", "b-cyops", "Cyber Ops Center", [], [["u-constellation", "Constellation"], ["u-hardnet", "Hardened networks"]]]
   ];
@@ -476,7 +476,7 @@
   };
 
   /* JFACC: the Awaiting Approval/Denial card with the other seats' requests, after locking in the COA */
-  var REQ = [["garrison-usa", "Land a garrison: Tavu Atoll", "DIRMOBFOR", 2, 1], ["it-decoy", "Decoy at USA Outpost 1, looks like F-22", "A2", 2, 1], ["kh11", "Satellite photo", "A6", 0, 1],
+  var REQ = [["garrison-usa", "Island garrison at the USA Main Base", "DIRMOBFOR", 2, 1], ["it-decoy", "Decoy at USA Outpost 1, looks like F-22", "A2", 2, 1], ["kh11", "Satellite photo", "A6", 0, 1],
     ["f22", "F-22 Raptor", "A3", 7, 1], ["cca", "CCA wingman", "A3", 3, 0]];
   S.jf = {
     html: function () {

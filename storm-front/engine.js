@@ -134,32 +134,55 @@ function lockPosture(st, side, id, mode) {
   if (!u || !u.alive || u.side !== side || !d || !d.sam || u.type === "decoy" || !SAM_MODES[mode] || postureLocked(st, u)) return false;
   u.mode = mode; u.modeDay = st.turn; return true;
 }
-/* Airlift cargo (Captain Russell, 21 Dec 2026): an airlifter starts empty. On one of its own bases it loads either
-   garrisons (every slot) or one SAM battery from that cell, and the choice is LOCKED IN like a SAM posture: it takes
-   effect at once and stays aboard until it lands. A packed SAM rides with the airlifter and can't fire or be seen. */
-function cargoOf(u) { return u.cargo === undefined ? "garrison" : u.cargo; }   /* older saves: loaded with garrisons */
+/* Airlift cargo (Captain Russell, 21 Dec 2026): an airlifter starts empty. On one of its own bases it loads garrisons
+   (up to its slots) or one SAM battery from that cell, and the choice is LOCKED IN like a SAM posture: it takes effect
+   at once and stays aboard until it lands. Garrisons are real units bought in Force Development (Captain Russell,
+   21 Dec 2026: no troops from thin air); a packed unit rides with the airlifter and can't fire, move or be seen.
+   u.cargo is the list of unit ids aboard (null when empty); each packed unit has aboard = the airlifter's id. */
+function cargoOf(u) { return Array.isArray(u.cargo) ? u.cargo : u.cargo && u.cargo !== "garrison" ? [u.cargo] : []; }
+function cargoUnits(st, u) { return cargoOf(u).map(function (id) { return unitById(st, id); }).filter(function (q) { return q && q.alive && q.aboard === u.id; }); }
 function cargoCap(st, u) { var d = def(u); return d && d.carry ? d.carry + (has(st, u.side, "lift") ? 1 : 0) : 0; }
-function garrisonsAboard(st, u) { return cargoOf(u) === "garrison" ? Math.max(0, cargoCap(st, u) - (u.lifted || 0)) : 0; }
-function aboardSam(st, u) { var c = cargoOf(u); return c && c !== "garrison" ? unitById(st, c) : null; }
-function cargoEmpty(st, u) { var c = cargoOf(u); return !c || (c === "garrison" && !garrisonsAboard(st, u)) || (c !== "garrison" && !(aboardSam(st, u) || {}).alive); }
+function garrisonUnitsAboard(st, u) { return cargoUnits(st, u).filter(function (q) { return q.type === "garrison"; }); }
+function garrisonsAboard(st, u) { return garrisonUnitsAboard(st, u).length; }
+function aboardSam(st, u) { return cargoUnits(st, u).filter(function (q) { return def(q).sam; })[0] || null; }
+function cargoEmpty(st, u) { return !cargoUnits(st, u).length; }
+function loadList(what) { return (Array.isArray(what) ? what : what ? [what] : []).map(String).filter(function (id, i, a) { return a.indexOf(id) === i; }); }
+function sameLoad(a, b) { return loadList(a).slice().sort().join() === loadList(b).slice().sort().join(); }
+/* Units on this airlifter's cell that it could load: its side's garrisons and SAM batteries, not already aboard. */
+function loadable(st, u) {
+  return st.units.filter(function (q) { return q.alive && q.side === u.side && !q.aboard && q.x === u.x && q.y === u.y && q.type !== "decoy" && (q.type === "garrison" || def(q).sam); }).sort(function (p, q) { return +p.id.slice(1) - +q.id.slice(1); });
+}
 function loadWhy(st, side, u, what) {
-  var d = u && def(u), b = u && baseAt(st, u.x, u.y);
+  var d = u && def(u), b = u && baseAt(st, u.x, u.y), ids = loadList(what);
   if (!u || !u.alive || u.side !== side || !d || !d.carry) return "Only an airlifter loads cargo.";
   if (damaged(u)) return "Damaged: it can't load until it is repaired.";
   if (!cargoEmpty(st, u)) return "Already loaded: land the cargo first.";
   if (!b || b.side !== side) return "Fly to one of your bases to load.";
-  if (what === "garrison") return "";
-  var q = unitById(st, what);
-  if (!q || !q.alive || q.side !== side || !def(q).sam || q.type === "decoy") return "Pick one of your SAM batteries.";
-  if (q.x !== u.x || q.y !== u.y) return "The SAM must be on this base.";
-  if (q.aboard) return "That SAM is already aboard.";
+  if (!ids.length) return "Pick a garrison or a SAM battery on this base.";
+  var qs = ids.map(function (id) { return unitById(st, id); });
+  for (var i = 0; i < qs.length; i++) {
+    var q = qs[i];
+    if (!q || !q.alive || q.side !== side || q.type === "decoy" || !(q.type === "garrison" || def(q).sam)) return "Pick your own garrisons or one SAM battery.";
+    if (q.x !== u.x || q.y !== u.y) return q.label + " must be on this base.";
+    if (q.aboard) return q.label + " is already aboard.";
+  }
+  var sams = qs.filter(function (q) { return def(q).sam; });
+  if (sams.length && qs.length > 1) return "A SAM battery fills the whole airlifter.";
+  if (qs.length > cargoCap(st, u)) return "It carries " + cargoCap(st, u) + " garrison" + (cargoCap(st, u) > 1 ? "s" : "") + ".";
   return "";
 }
 function lockCargo(st, side, id, what) {
-  var u = unitById(st, id); if (!what || loadWhy(st, side, u, what)) return false;
-  u.loadDay = st.turn;
-  if (what === "garrison") { u.cargo = "garrison"; u.lifted = 0; return true; }
-  var q = unitById(st, what); u.cargo = q.id; u.lifted = 0; q.aboard = u.id; return true;
+  var u = unitById(st, id); if (loadWhy(st, side, u, what)) return false;
+  var ids = loadList(what);
+  u.loadDay = st.turn; u.cargo = ids;
+  ids.forEach(function (q) { unitById(st, q).aboard = u.id; });
+  return true;
+}
+/* Take one unit off an airlifter where it is (a garrison landing, a SAM set up). */
+function unload(st, a, q) {
+  q.aboard = null; q.x = a.x; q.y = a.y;
+  var left = cargoOf(a).filter(function (id) { return id !== q.id; });
+  a.cargo = left.length ? left : null;
 }
 function magOf(u) { var d = def(u); return d && d.sam ? (u.ammo == null ? d.mag || 4 : u.ammo) : null; }
 function key(x, y) { return x + "," + y; }
@@ -278,7 +301,7 @@ function setCoa(st, side, k, sch) {
   remember(st, side, visibility(st, side, null));
   return true;
 }
-function garrisonCost(st, side) { return UNITS.garrison.cost; }
+function garrisonCost(st, side) { return unitCost(side, "garrison"); }
 
 var FOCUS_NOW = null; /* set only while a day resolves its sensors */
 /* China's units cost 1 less (2 at least). Upgrades cost research points, not supply (Captain Russell, 14 Dec 2026:
@@ -315,7 +338,7 @@ function solarStorm(st) { return active(st, "solar").length > 0; }
 /* Who holds an island for building and refuel purposes: the side with a garrison on it, if only one has. */
 function islandOwner(st, isl) {
   var on = {};
-  st.units.forEach(function (g) { if (g.alive && g.type === "garrison" && islandAt(g.x, g.y) === isl) on[g.side] = true; });
+  st.units.forEach(function (g) { if (g.alive && g.type === "garrison" && !g.aboard && islandAt(g.x, g.y) === isl) on[g.side] = true; });
   return on.usa && !on.china ? "usa" : on.china && !on.usa ? "china" : null;
 }
 /* What holding an island gives, in a few words for labels (Captain Russell, 20 Dec 2026: the benefits of each
@@ -456,7 +479,7 @@ function setBases(st, side, spots) {
 function addUnit(st, side, type, at, extra) {
   var d = UNITS[type], n = st.units.filter(function (q) { return q.side === side && q.type === type; }).length + 1;
   var x = at ? (at.length ? at[0] : at.x) : null, y = at ? (at.length ? at[1] : at.y) : null;
-  var u = {id: "u" + (st.nextId++), type: type, side: side, label: d.short + " " + n, hp: d.hp, x: x, y: y, parked: false, alive: true};
+  var u = {id: "u" + (st.nextId++), type: type, side: side, label: (type === "garrison" ? "Garrison" : d.short) + " " + n, hp: d.hp, x: x, y: y, parked: false, alive: true};
   if (d.kind === "air" && x != null) u.parked = !!fieldAt(st, side, x, y);
   if (d.salvos) u.salvos = d.salvos;
   if (d.sam) { u.mode = "sensors"; u.ammo = d.mag || 4; }
@@ -680,7 +703,7 @@ function moveCells(st, u, orders) {
   for (var x = u.x - m; x <= u.x + m; x++) for (var y = u.y - m; y <= u.y + m; y++) {
     if (!inBoard(x, y) || dist(u.x, u.y, x, y) > m) continue;
     var here = x === u.x && y === u.y;
-    if (u.type === "garrison" && !here && islandAt(x, y) !== islandAt(u.x, u.y)) continue;
+    if (u.type === "garrison" && !here && (u.aboard || !islandAt(u.x, u.y) || islandAt(x, y) !== islandAt(u.x, u.y))) continue;   /* on a base it waits for an airlifter */
     if (d.kind === "ground" && u.type !== "garrison" && !here && !friendlyLand(st, u.side, x, y)) continue;
     if (d.kind === "air" && !here && closedToAir(st, x, y)) continue;
     out.push([x, y]);
@@ -829,7 +852,6 @@ function spendsOf(st, side, orders) {
   Object.keys(orders.units || {}).forEach(function (id) {
     var o = orders.units[id] || {}, u = unitById(st, id); if (!u || u.side !== side) return;
     var nm = UNITS[u.type].name;
-    if (o.drop) out.push({key: spendKey("drop", id), name: "Garrison (" + nm + ")", cost: garrisonCost(st, side), seat: "DIRMOBFOR"});
     if (o.ace) out.push({key: spendKey("ace", id), name: "ACE strip (" + u.label + ")", cost: BLD.ace.cost, seat: "DIRMOBFOR"});
   });
   var rc = has(st, side, "rrr") ? 1 : 2;
@@ -911,6 +933,7 @@ function catalog(st, side) {
   var out = [];
   SF.ROLES.forEach(function (r) { var t = side === "usa" ? r[1] : r[2]; if (UNITS[t].kind === "space" || UNITS[t].kind === "cyber") return; out.push({item: "unit:" + t, group: "Units", seat: UNITS[t].seat}); });
   var own = side === "usa" ? "cca" : "df26"; out.push({item: "unit:" + own, group: "Units", seat: UNITS[own].seat});
+  out.push({item: "unit:garrison", group: "Units", seat: "DIRMOBFOR"});   /* bought, then airlifted (Captain Russell, 21 Dec 2026) */
   /* buildings come first: in the tech tree they unlock everything else */
   var blds = []; Object.keys(BLD).forEach(function (k) { if (BLD[k].where === "airlift" || k === "depot" || (BLD[k].side && BLD[k].side !== side)) return;   /* the supply depot is off sale (Captain Russell, 20 Dec 2026: five rows, one per directorate) */ blds.push({item: "bld:" + k, group: "Buildings", seat: itemSeat("bld:" + k)}); });
   out = blds.concat(out);
@@ -1060,20 +1083,21 @@ function validate(st, side, orders) {
     /* a load order (computer staffs; a person's screen locks it in at once) loads on this base before it flies */
     if (o.load && d.carry) {
       var lw = loadWhy(st, side, u, o.load);
-      if (lw && !(u.loadDay === st.turn && (o.load === cargoOf(u)))) errors.push(name + ": " + lw);
-      else if (!lw) { c.load = o.load; if (o.load === "garrison") { gAboard = cargoCap(st, u); sAboard = null; } else { gAboard = 0; sAboard = unitById(st, o.load); } }
+      if (lw && !(u.loadDay === st.turn && sameLoad(o.load, cargoOf(u)))) errors.push(name + ": " + lw);
+      else if (!lw) { c.load = loadList(o.load); var lq = c.load.map(function (q) { return unitById(st, q); });
+        gAboard = lq.filter(function (q) { return q.type === "garrison"; }).length; sAboard = lq.filter(function (q) { return def(q).sam; })[0] || null; }
     }
     if (u.aboard && unitById(st, u.aboard) && unitById(st, u.aboard).alive) {
-      if (o.to || o.fire || o.mode) errors.push(name + " is packed aboard " + unitById(st, u.aboard).label + ": it moves with it and can't fire.");
+      if (o.to || o.fire || o.mode || o.ace) errors.push(name + " is packed aboard " + unitById(st, u.aboard).label + ": it moves with it and can't act.");
       out.units[id] = {}; return;
     }
     if (o.drop) {
       if (!d.carry) errors.push(name + ": can't carry a garrison.");
-      else if (!gAboard) errors.push(name + ": no garrison aboard. On one of your bases, load garrisons and lock it in.");
+      else if (!gAboard) errors.push(name + ": no garrison aboard. Buy one in Force Development, then load it on a base and lock it in.");
       else if (!islandAt(end[0], end[1])) errors.push(name + ": a garrison drops only on an island.");
       else if (!landingOk(end[0], end[1])) errors.push(name + ": airlift can't land in jungle; pick a beach cell.");
       else if (!landingOk(end[0], end[1], st)) errors.push(name + ": monsoon rains close " + islandAt(end[0], end[1]).name + " to airlift landings.");
-      else if (needOk(spendKey("drop", id), garrisonCost(st, side), name + ": the garrison")) { c.drop = true; loads++; spend += garrisonCost(st, side); }
+      else { c.drop = true; loads++; }   /* the garrison was paid for when it was bought */
     }
     /* ACE strip (USA, Captain Russell, 21 Dec 2026): a garrison that stays put on an island its side holds builds one */
     if (o.ace) {
@@ -1085,7 +1109,7 @@ function validate(st, side, orders) {
       else if (needOk(spendKey("ace", id), BLD.ace.cost, name + ": the ACE strip")) { c.ace = true; aceIsl[ai.id] = true; spend += BLD.ace.cost; }
     }
     /* airlift a SAM (Captain Russell, 21 Dec 2026): the airlifter starts the day on one of its bases in the SAM's cell
-       and flies it to an island its side holds, in place of a garrison */
+       and flies it to an island its side holds, in place of garrisons */
     if (o.lift) {
       var sam = unitById(st, o.lift), li = islandAt(end[0], end[1]);
       if (!d.carry) errors.push(name + ": can't carry a SAM.");
@@ -1105,10 +1129,10 @@ function validate(st, side, orders) {
   /* a SAM being airlifted doesn't move on its own; one airlifter per SAM */
   var liftedSam = {}, loadedSam = {};
   Object.keys(out.units).forEach(function (id) {
-    var c = out.units[id]; if (!c.load || c.load === "garrison") return;
-    var sc = out.units[c.load];
-    if (loadedSam[c.load] || (sc && (sc.to || sc.fire))) { errors.push(unitById(st, id).label + ": that SAM can't be loaded and also move or fire today."); delete c.load; delete c.lift; return; }
-    loadedSam[c.load] = true;
+    var c = out.units[id]; if (!c.load) return;
+    var bad = c.load.filter(function (q) { var sc = out.units[q]; return loadedSam[q] || (sc && (sc.to || sc.fire || sc.ace)); });
+    if (bad.length) { errors.push(unitById(st, id).label + ": " + unitById(st, bad[0]).label + " can't be loaded and also move or act today."); delete c.load; delete c.lift; delete c.drop; return; }
+    c.load.forEach(function (q) { loadedSam[q] = true; });
   });
   Object.keys(out.units).forEach(function (id) {
     var c = out.units[id]; if (!c.lift) return;
@@ -1184,7 +1208,7 @@ function validate(st, side, orders) {
     var e = {id: String(b.id), item: b.item};
     if (info.kind === "unit") {
       var ud = UNITS[info.k];
-      if ((ud.side !== side && ud.side !== "both") || ud.kind === "space" || ud.kind === "cyber" || ud.kind === "decoy" || info.k === "garrison") { errors.push("Buy list: " + label + " isn't yours to buy."); return; }
+      if ((ud.side !== side && ud.side !== "both") || ud.kind === "space" || ud.kind === "cyber" || ud.kind === "decoy") { errors.push("Buy list: " + label + " isn't yours to buy."); return; }
       var base = st.bases[b.at] || null;
       if (!base || base.side !== side) { errors.push("Buy list: " + label + " must arrive at one of your bases."); return; }
       if (arrivalsFor(st, side, info.k).indexOf(base.id) < 0) { errors.push("Buy list: " + label + " arrives at a base with a " + BLD[ud.needs].name + "."); return; }
@@ -1393,7 +1417,7 @@ function resolve(prev, rawOrders) {
   SIDES.forEach(function (s) {
     Object.keys(O[s].units).forEach(function (id) {
       var o = O[s].units[id], a = unitById(st, id), q = o.lift && unitById(st, o.lift); if (!q || !a.alive || !q.alive || q.aboard !== a.id) return;
-      q.aboard = null; a.cargo = null;
+      unload(st, a, q);
       log({k: "move", side: s, unit: q.id, from: [q.x, q.y], at: [q.x, q.y], text: SIDE_NAME[s] + " " + a.label + " lands " + q.label + " on " + placeOf(q.x, q.y) + "."});
     });
   });
@@ -1626,7 +1650,7 @@ function resolve(prev, rawOrders) {
   scootAll();   /* Hit and Run SAMs that intercepted a missile move too */
 
   /* 7. Logistics: fuel, landing, reloads, garrisons, ACE strips, repairs */
-  var garrisonsBefore = st.units.filter(function (g) { return g.type === "garrison"; }), landed = {};
+  var garrisonsBefore = st.units.filter(function (g) { return g.type === "garrison" && !g.aboard; }), landed = {};
   var fuelShort = active(st, "fuel").length ? 1 : 0, downed = {};
   active(st, "tanker").forEach(function (e) { downed[e.unit] = true; });
   SIDES.forEach(function (s) {
@@ -1682,19 +1706,15 @@ function resolve(prev, rawOrders) {
     /* garrisons: drops are checked against the islands as they stood before anyone landed this
        turn, so if both sides land on one island in the same day, both get ashore and it is contested */
     Object.keys(O[s].units).forEach(function (id) {
-      var o = O[s].units[id], a = unitById(st, id); if (!o.drop || !a.alive) return;
+      var o = O[s].units[id], a = unitById(st, id); if (!o.drop || !a.alive || !garrisonsAboard(st, a)) return;
       if (damaged(a)) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " was damaged and couldn't land its garrison."}); return; }
       var isl = islandAt(a.x, a.y); if (!isl) return;
       var onIsl = function (side) { return garrisonsBefore.some(function (g) { return g.side === side && g.alive && islandAt(g.x, g.y) === isl; }); };
       if (onIsl(s) || landed[s + isl.id]) { log({k: "info", side: s, text: SIDE_NAME[s] + " already has a garrison on " + isl.name + "."}); return; }
       if (onIsl(OTHER[s])) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " couldn't land a garrison: " + SIDE_NAME[OTHER[s]] + " troops are on " + isl.name + "."}); return; }
-      var gc = garrisonCost(st, s);
-      if (st.supply[s] < gc) { log({k: "info", side: s, text: SIDE_NAME[s] + " couldn't pay " + gc + " supply for a garrison."}); return; }
-      st.supply[s] -= gc; landed[s + isl.id] = true;
-      var gn = st.units.filter(function (g) { return g.side === s && g.type === "garrison"; }).length + 1;
-      addUnit(st, s, "garrison", [a.x, a.y], {label: "Garrison " + gn});
-      a.lifted = (a.lifted || 0) + 1; if (!garrisonsAboard(st, a)) a.cargo = null;
-      log({k: "drop", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " lands a garrison on " + isl.name + " (-" + gc + " supply)."});
+      var gq = garrisonUnitsAboard(st, a)[0]; if (!gq) return;
+      landed[s + isl.id] = true; unload(st, a, gq);
+      log({k: "drop", side: s, at: [a.x, a.y], unit: gq.id, text: SIDE_NAME[s] + " " + a.label + " lands " + gq.label + " on " + isl.name + "."});
     });
     /* ACE strips (USA, 21 Dec 2026): a garrison still alive on an island its side still holds builds it; ready the next day */
     Object.keys(O[s].units).forEach(function (id) {
@@ -1723,7 +1743,7 @@ function resolve(prev, rawOrders) {
      support, up to +2). A hit does 1 damage. Both sides see the fight. */
   SC.islands.forEach(function (isl) {
     var g = {};
-    SIDES.forEach(function (s) { g[s] = living(st, s).filter(function (q) { return q.type === "garrison" && islandAt(q.x, q.y) === isl; }).sort(function (p, q) { return (p.hp - q.hp) || byIdF(p, q); }); });
+    SIDES.forEach(function (s) { g[s] = living(st, s).filter(function (q) { return q.type === "garrison" && !q.aboard && islandAt(q.x, q.y) === isl; }).sort(function (p, q) { return (p.hp - q.hp) || byIdF(p, q); }); });
     if (!g.usa.length || !g.china.length) return;
     var hits = [];
     SIDES.forEach(function (s) {
@@ -1748,7 +1768,7 @@ function resolve(prev, rawOrders) {
   /* 8. Islands, points and income */
   SC.islands.forEach(function (isl) {
     var on = {};
-    SIDES.forEach(function (s) { on[s] = living(st, s).some(function (g) { return g.type === "garrison" && islandAt(g.x, g.y) === isl; }); });
+    SIDES.forEach(function (s) { on[s] = living(st, s).some(function (g) { return g.type === "garrison" && !g.aboard && islandAt(g.x, g.y) === isl; }); });
     var holder = null;
     SIDES.forEach(function (s) {
       var them = OTHER[s];
@@ -1932,9 +1952,9 @@ function drawInject(st, log) {
   if (k === "monsoon") { var mi = pick(isls); e = {k: "monsoon", island: mi.id, from: T, to: T + 1};
     text = "Monsoon rains on " + mi.name + " for 2 days: no airlift can land a garrison there."; }
   if (k === "wave") {
-    var withG = isls.filter(function (i) { return st.units.some(function (g) { return g.alive && g.type === "garrison" && islandAt(g.x, g.y) === i; }); });
+    var withG = isls.filter(function (i) { return st.units.some(function (g) { return g.alive && g.type === "garrison" && !g.aboard && islandAt(g.x, g.y) === i; }); });
     var wi = withG.length ? pick(withG) : pick(isls), hurtG = [];
-    st.units.forEach(function (g) { if (g.alive && g.type === "garrison" && islandAt(g.x, g.y) === wi && tileAt(g.x, g.y) === "beach") {
+    st.units.forEach(function (g) { if (g.alive && g.type === "garrison" && !g.aboard && islandAt(g.x, g.y) === wi && tileAt(g.x, g.y) === "beach") {
       g.hp -= 1; hurtG.push(SIDE_NAME[g.side] + " " + g.label); if (g.hp <= 0) { g.alive = false; g.hp = 0; } } });
     e = {k: "wave", island: wi.id, from: T, to: T};
     text = "A rogue wave sweeps the beaches of " + wi.name + (hurtG.length ? ": " + hurtG.join(", ") + " lose" + (hurtG.length > 1 ? "" : "s") + " 1 hit point." : ". No garrison was on the beach.");
@@ -2115,7 +2135,7 @@ var Engine = {
   unitCost: unitCost, upgCost: upgCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, researchFor: researchFor, projected: projected, fieldAt: fieldAt, islandOwner: islandOwner, isCoast: isCoast,
-  closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, samHidden: samHidden, postureLocked: postureLocked, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, cargoOf: cargoOf, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
+  closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, samHidden: samHidden, postureLocked: postureLocked, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, isAir: isAir,
   /* gameplay review (21 Dec 2026) */
   damaged: damaged, rtbCell: rtbCell, SCORE: SCORE, killPts: killPts, cyArea: cyArea, casOk: casOk,
