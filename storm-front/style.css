@@ -1924,3 +1924,36 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .gfight>b{color:#fcd34d;font-size:13.5px}
 .gfight .gfr{margin:0;font-size:13px}
 .gfight .gfr.usa b{color:#60a5fa} .gfight .gfr.china b{color:#fb923c}
+
+/* Deeper combat options (Captain Russell, 21 Dec 2026, gameplay review): each one simple choice with one short line.
+   The loadout and the fighter task keep a two-line note so changing them never resizes the card. A2 designations wear
+   a crosshair in the A2's color (teal); the enemy SAMs a selected SEAD jet can reach get a dashed ring in the A3's color. */
+.uacts .fpick{flex:1 1 100%;display:flex;flex-direction:column;gap:3px}
+.uacts .fpick .fnote{font-size:11.5px;line-height:1.3;color:var(--d250-soft);min-height:2.6em}
+.chip .mkx{flex:0 0 auto;width:10px;height:10px;margin-right:1px;color:#3fc1ae;background:#0b1f1c;border-radius:50%}
+.layout.game .chip .mkx{width:calc(var(--c) * .23);height:calc(var(--c) * .23)}
+.chip.marked{box-shadow:0 0 0 1.5px #3fc1ae,0 0 7px 1px rgba(63,193,174,.85);z-index:2}
+.chip.seadt{outline:2px dashed #a984f0;outline-offset:1px;z-index:2}
+.chip.marked.seadt{box-shadow:0 0 0 1.5px #3fc1ae,0 0 7px 1px rgba(169,132,240,.9)}
+.cl .mkb{position:absolute;left:6%;bottom:18%;width:calc(var(--c) * .3);height:calc(var(--c) * .3);min-width:12px;min-height:12px;z-index:2;color:#3fc1ae;filter:drop-shadow(0 0 2px #000)}
+.cl .mkb .mkx{width:100%;height:100%;background:#0b1f1c;border-radius:50%;display:block}
+.mkbox{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:8px 0;padding:8px 10px;border-radius:10px;border:1.5px solid rgba(63,193,174,.55);background:rgba(63,193,174,.08);font-size:12.5px;line-height:1.35}
+.mkbox.on{border-color:#3fc1ae;background:rgba(63,193,174,.16);box-shadow:0 0 8px rgba(63,193,174,.35)}
+.mkbox small{color:var(--d250-soft);font-size:11.5px}
+.mkbox.ro{flex-direction:row;align-items:center;gap:8px}
+.mkbox.ro b{color:#5eead4;margin-right:4px}
+.mkbox>.mkx{width:22px;height:22px;flex:none;color:#3fc1ae}
+.mkbtn{display:inline-flex;align-items:center;gap:6px;border-color:#3fc1ae}
+.mkbtn .mkx{width:15px;height:15px;flex:none;color:#3fc1ae}
+.mkbtn.on{border-color:var(--d250-line-strong)}
+.mkbtn:disabled{opacity:.5}
+.btn.xs.mkbtn{gap:4px;white-space:nowrap}
+.btn.xs.mkbtn .mkx{width:12px;height:12px}
+.bprov li .mkbtn,.bprov li .mktag{margin-left:6px;vertical-align:middle}
+.tag.mktag{display:inline-flex;align-items:center;gap:4px;border-color:#3fc1ae;color:#5eead4}
+.tag.mktag .mkx{width:11px;height:11px}
+.aopts .mkrow{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid #3fc1ae;border-radius:999px;font-size:12.5px}
+.aopts .mkrow .mkx{width:14px;height:14px;color:#3fc1ae}
+.aopts .mkrow small{color:var(--d250-soft)}
+@media (prefers-reduced-motion:no-preference){.chip.marked{animation:mkpulse 2.2s ease-in-out infinite}}
+@keyframes mkpulse{50%{box-shadow:0 0 0 1.5px #3fc1ae,0 0 2px 0 rgba(63,193,174,.4)}}

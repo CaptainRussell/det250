@@ -7,7 +7,7 @@
    name, side ("usa" | "china"), role, seat (A2, A3, DIRMOBFOR, A4/A7, A6), cost (supply; China's
    economy trait takes 1 off when it buys, 2 at least), hp (hit points), kind ("air" | "ground" |
    "space" | "cyber"), move (cells a day on the hex grid, 6 directions), reach (shown as Fuel range: an airborne aircraft must end its
-   turn within this many cells of a friendly field, or within 2 cells of a tanker that refuels it), see (cells it
+   turn within this many cells of a friendly field, or within 3 cells of a tanker that refuels it), see (cells it
    sees ordinary units), seeStealth (cells it sees stealth units), stealth (0 none, 1 stealthy,
    2 very low observable: every sensor sees it 1 cell closer than other stealth units),
    aa (air-to-air step 0 to 5), aaRange (cells it shoots from), evade (taken off an attacker's step),
@@ -15,7 +15,7 @@
    salvoRange, salvoStealth (SAMs shoot at it at -1), refuel (aircraft it refuels a day),
    carry (loads it flies a day), sam (SAM step), samRange, samShots (shots at aircraft a day),
    intercepts (shots at missiles a day), vsMissile (added to its step against missiles),
-   multirole (picks an air-to-air or strike loadout each day), wingman (CCA), missile (DF-26: range,
+   multirole (picks an air-to-air, strike or SEAD loadout), wingman (CCA), missile (DF-26: range,
    every (turns between shots), dmg). */
 (function (root) {
 "use strict";

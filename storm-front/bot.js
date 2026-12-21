@@ -113,9 +113,16 @@ function orders(game, side, opts) {
   /* A3: fighters cover the focus island and contest islands the enemy holds */
   var contest = isl.filter(function (i) { return theirGar(i) || st.islands[i.id].holder === them; });
   var covers = [focus].concat(contest).concat(isl);
-  var fi = 0;
+  var fi = 0, seadTgt = null, hunters = 0;
+  var support = foes.filter(function (q) { var qd = U[q.type]; return qd && qd.kind === "air" && !q.parked && !qd.aa && !qd.sam; });
   mine.filter(function (u) { var d = U[u.type]; return d.kind === "air" && d.aa && !d.wingman; }).forEach(function (u) {
     var d = U[u.type];
+    /* fighter tasking (deeper options, 21 Dec 2026): aggressive staffs hunt the enemy's support aircraft once they see
+       any, balanced staffs send one fighter in two, defensive staffs sweep */
+    if (!d.multirole) {
+      var task = support.length && (style === "aggressive" || (style === "balanced" && hunters++ % 2 === 1)) ? "hunt" : "sweep";
+      if (E.taskOf(u) !== task) (o.units[u.id] = o.units[u.id] || {}).task = task;
+    }
     /* a multirole jet with a visible ground target near it strikes; otherwise it flies air-to-air */
     var tgt = null;
     if (d.multirole && style !== "defensive") {
@@ -128,6 +135,18 @@ function orders(game, side, opts) {
         o.units[u.id] = {loadout: "strike", strike: {x: tgt.x, y: tgt.y, target: tgt.id}};
         if (!(spot[0] === u.x && spot[1] === u.y)) o.units[u.id].to = spot;
         if (ok(function () {})) return;
+        delete o.units[u.id];
+      }
+    }
+    /* SEAD (deeper options, 21 Dec 2026): one multirole jet a day goes after a visible enemy SAM, the one nearest the
+       island it wants, and ends the day at the edge of its anti-radiation missile's reach */
+    if (d.multirole && style !== "defensive" && !seadTgt) {
+      var sm = foes.filter(function (q) { return U[q.type] && U[q.type].sam && !hostileAt(q.x, q.y) && E.dist(u.x, u.y, q.x, q.y) <= E.moveAllowance(game, u, o) + E.SEAD_RANGE; })
+        .sort(function (a, b) { return d2([a.x, a.y], focusCell) - d2([b.x, b.y], focusCell) || (a.id < b.id ? -1 : 1); })[0];
+      var sp = sm && best(u, function (p) { var dd = d2(p, [sm.x, sm.y]); return dd <= E.SEAD_RANGE ? 10 + dd : -dd; });
+      if (sp && d2(sp, [sm.x, sm.y]) <= E.SEAD_RANGE) {
+        o.units[u.id] = {loadout: "sead"}; if (!(sp[0] === u.x && sp[1] === u.y)) o.units[u.id].to = sp;
+        if (ok(function () {})) { seadTgt = sm.id; return; }
         delete o.units[u.id];
       }
     }
@@ -173,6 +192,16 @@ function orders(game, side, opts) {
     var t = grounds.filter(function (q) { return !hostileAt(q.x, q.y) && E.dist(u.x, u.y, q.x, q.y) <= U[u.type].missile.range; })
       .sort(function (a, b) { return U[b.type].cost - U[a.type].cost; })[0];
     if (t) { o.units[u.id] = {fire: {x: t.x, y: t.y, target: t.id}}; if (!ok(function () {})) delete o.units[u.id]; }
+  });
+  /* A2 target designation (deeper options, 21 Dec 2026): mark the targets of today's strikes, salvos, missiles and
+     SEAD that it sees now, the costliest first */
+  var cost = function (id) { var q = foes.filter(function (f) { return f.id === id; })[0]; return q && U[q.type] ? U[q.type].cost : 0; };
+  var tgs = [];
+  Object.keys(o.units).forEach(function (id) { var q = o.units[id]; [q.strike, q.salvo, q.fire].forEach(function (x) { if (x && x.target && tgs.indexOf(x.target) < 0) tgs.push(x.target); }); });
+  if (seadTgt && tgs.indexOf(seadTgt) < 0) tgs.push(seadTgt);
+  o.mark = [];
+  tgs.filter(function (id) { return seenIds[id]; }).sort(function (a, b) { return cost(b) - cost(a) || (a < b ? -1 : 1); }).forEach(function (id) {
+    if (o.mark.length >= E.MARKS) return; o.mark.push(id); if (!ok(function () {})) o.mark.pop();
   });
   /* A2: drones and the early warning jet look toward the focus island, out of SAM reach */
   mine.filter(function (u) { var d = U[u.type]; return d.kind === "air" && d.see && !d.aa && !d.carry && !d.salvos && !d.refuel; }).forEach(function (u, i) {

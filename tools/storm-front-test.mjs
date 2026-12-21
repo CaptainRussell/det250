@@ -1234,5 +1234,135 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(!still || r.state.islands.center.holder === "usa", "with your own fighters there too, the garrison still holds it");
 }
 
+// Gameplay review deeper options (Captain Russell, 21 Dec 2026): SAMs on the flight path, tanker reach 3,
+// fighter Sweep / Hunt, the SEAD loadout and A2 target designation
+{
+  const pin = (g) => { g.lastInject = 99; return g; };
+  const noSams = (g) => g.units.forEach(u => { if (E.UNITS[u.type].sam) u.ammo = 0; });
+  const add = (g, side, type, label, x, y, extra) => { const u = Object.assign({ id: "t" + (g.nextId++), side, type, label, x, y, hp: E.UNITS[type].hp, alive: true, parked: false }, extra || {}); g.units.push(u); return u; };
+  // D1 run the gauntlet: a SAM shoots at an aircraft its radar sees fly through its reach
+  let g = pin(E.newGame({ seed: 81 })); noSams(g);
+  let p = add(g, "usa", "patriot", "Patriot 9", 9, 5, { ammo: 4 });
+  let h = add(g, "china", "h6k", "H-6K 9", 7, 3);
+  ok(E.dist(9, 5, 10, 2) > 2, "the bomber ends the day out of the SAM's reach");
+  let r = E.resolve(g, { china: { units: { [h.id]: { to: [10, 2] } } } });
+  let gs = r.events.filter(e => e.k === "sam" && e.gauntlet && e.unit === p.id);
+  ok(gs.length === 1 && gs[0].target === h.id && E.dist(9, 5, gs[0].at[0], gs[0].at[1]) <= 2, "a SAM takes one shot at an aircraft that flies through its reach");
+  ok(r.state.units.find(u => u.id === p.id).ammo === 3, "the shot uses a missile");
+  g = pin(E.newGame({ seed: 81 })); noSams(g);
+  p = add(g, "usa", "patriot", "Patriot 9", 9, 5, { ammo: 0 });
+  h = add(g, "china", "h6k", "H-6K 9", 7, 3);
+  r = E.resolve(g, { china: { units: { [h.id]: { to: [10, 2] } } } });
+  ok(!r.events.some(e => e.k === "sam" && e.gauntlet), "an empty SAM can't shoot at it");
+  // ending in reach: shot at once (the normal SAM shot), never again on the way in
+  g = pin(E.newGame({ seed: 81 })); noSams(g);
+  p = add(g, "usa", "patriot", "Patriot 9", 9, 5, { ammo: 4, mode: "stealth" });
+  h = add(g, "china", "h6k", "H-6K 9", 7, 3);
+  r = E.resolve(g, { china: { units: { [h.id]: { to: [9, 3] } } } });
+  ok(r.events.filter(e => e.k === "sam" && e.target === h.id).every(e => !e.gauntlet) && r.events.some(e => e.k === "sam" && e.target === h.id), "an aircraft ending in reach gets the normal shot, not a flight path shot too");
+  // a stealth fighter far enough out isn't seen on its way past
+  g = pin(E.newGame({ seed: 81 })); noSams(g);
+  p = add(g, "usa", "patriot", "Patriot 9", 9, 5, { ammo: 4 });
+  const j = add(g, "china", "j20", "J-20 9", 7, 3);
+  r = E.resolve(g, { china: { units: { [j.id]: { to: [10, 2] } } } });
+  ok(!r.events.some(e => e.k === "sam" && e.target === j.id), "a stealth fighter 2 cells out slips past");
+  // tanker reach 3
+  ok(E.TANKER_REACH === 3, "a tanker refuels aircraft within 3 cells");
+  g = pin(E.newGame({ seed: 82 })); noSams(g);
+  const ff = place(g, "usa", "F-22 1", 4, 4), tk = place(g, "usa", "KC-46 1", 7, 4);
+  ok(E.dist(4, 4, 7, 4) === 3, "the tanker is 3 cells away");
+  r = E.resolve(g, {});
+  ok(r.state.units.find(u => u.id === ff.id).alive && r.events.some(e => e.k === "refuel" && e.from[0] === 7), "a fighter out of fuel range is refueled by a tanker 3 cells away");
+  // D2 Sweep / Hunt
+  g = pin(E.newGame({ seed: 83 })); noSams(g);
+  let fa = place(g, "usa", "F-22 1", 8, 4);
+  const fj = place(g, "china", "J-20 1", 8, 3), fh = place(g, "china", "H-6K 1", 7, 3);
+  let v = E.validate(g, "usa", { units: { [fa.id]: { task: "hunt" } } });
+  ok(v.orders.units[fa.id].task === "hunt" && !v.errors.length, "the A3 can set a fighter to Hunt");
+  v = E.validate(g, "china", { units: { [fh.id]: { task: "hunt" } } });
+  ok(v.errors.length && !v.orders.units[fh.id].task, "a bomber takes no fighter task");
+  ok(E.taskOf(fa) === "sweep", "fighters start on Sweep");
+  r = E.resolve(g, {});
+  let sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
+  ok(sh && sh.target === fj.id, "on Sweep a fighter fights the enemy fighter first");
+  g = pin(E.newGame({ seed: 83 })); noSams(g);
+  fa = place(g, "usa", "F-22 1", 8, 4); place(g, "china", "J-20 1", 8, 3); place(g, "china", "H-6K 1", 7, 3);
+  r = E.resolve(g, { usa: { units: { [fa.id]: { task: "hunt" } } } });
+  sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
+  ok(sh && sh.target === byLabel(g, "china", "H-6K 1").id && sh.hunt, "on Hunt it goes for the bomber");
+  const o1 = E.odds(g, fa, byLabel(g, "china", "H-6K 1"), "aa", {}), o2 = E.odds(g, fa, byLabel(g, "china", "H-6K 1"), "aa", { hunt: true });
+  ok(sh.pct === o2.pct && o2.net === o1.net - 1, "slipping past the enemy fighter costs -1");
+  ok(r.state.units.find(u => u.id === fa.id).task === "hunt", "the task stays set until the A3 changes it");
+  g = pin(E.newGame({ seed: 83 })); noSams(g);
+  fa = place(g, "usa", "F-22 1", 8, 4); fa.task = "hunt"; place(g, "china", "H-6K 1", 7, 3);
+  r = E.resolve(g, {});
+  sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
+  ok(sh && sh.pct === E.odds(g, fa, byLabel(g, "china", "H-6K 1"), "aa", {}).pct, "with no enemy fighters near, Hunt has no penalty");
+  // D3 SEAD loadout
+  g = pin(E.newGame({ seed: 84 })); noSams(g);
+  const f35 = place(g, "usa", "F-35A 1", 6, 4);
+  const hq = place(g, "china", "HQ-9 1", 4, 5); hq.ammo = 4;
+  ok(!E.baseAt(g, 4, 5) && !E.cityAt(4, 5), "the test SAM sits off any base");
+  v = E.validate(g, "usa", { units: { [f35.id]: { loadout: "sead" } } });
+  ok(v.orders.units[f35.id].loadout === "sead" && !v.errors.length, "a multirole jet can take the SEAD loadout");
+  v = E.validate(g, "usa", { units: { [byLabel(g, "usa", "F-22 1").id]: { loadout: "sead" } } });
+  ok(v.errors.length > 0, "an air superiority fighter has no SEAD loadout");
+  f35.loadout = "sead";
+  ok(!E.shootsAir(f35), "on SEAD it doesn't fight in the air");
+  v = E.validate(g, "usa", { units: { [f35.id]: { strike: { x: 5, y: 4 } } } });
+  ok(v.errors.some(e => /strike loadout/.test(e)), "on SEAD it can't strike");
+  f35.loadout = "aa";
+  let hitSeed = 0, missSeed = 0;
+  for (let sd = 84; sd < 130 && (!hitSeed || !missSeed); sd++) {
+    g = pin(E.newGame({ seed: sd })); noSams(g);
+    const fx = place(g, "usa", "F-35A 1", 6, 4), hx = place(g, "china", "HQ-9 1", 4, 5); hx.ammo = 4;
+    place(g, "usa", "KC-46 1", 5, 5);   /* a target the SAM can see */
+    r = E.resolve(g, { usa: { units: { [fx.id]: { loadout: "sead" } } } });
+    const se = r.events.find(e => e.k === "sead" && e.unit === fx.id);
+    if (!se) break;
+    if (se.hit && !hitSeed) {
+      hitSeed = sd;
+      ok(se.target === hx.id && se.pct === 70, "SEAD fires at the radiating SAM at 70% (3, +1 radar on)");
+      ok(!r.events.some(e => (e.k === "sam" || e.k === "intercept") && e.unit === hx.id), "a silenced SAM doesn't fire for the day");
+      ok(r.events.indexOf(se) < r.events.findIndex(e => e.k === "sam" || e.k === "strike" || e.k === "salvo") || !r.events.some(e => e.k === "sam"), "SEAD goes in before the SAMs fire");
+    }
+    if (!se.hit && !missSeed) { missSeed = sd; ok(r.events.some(e => e.k === "sam" && e.unit === hx.id), "a SAM that the missile missed still fires"); }
+  }
+  ok(hitSeed && missSeed, "found a SEAD hit and a miss");
+  g = pin(E.newGame({ seed: 84 })); noSams(g);
+  let fx = place(g, "usa", "F-35A 1", 6, 4); let hx = place(g, "china", "HQ-9 1", 4, 5); hx.ammo = 4; hx.mode = "stealth";
+  r = E.resolve(g, { usa: { units: { [fx.id]: { loadout: "sead" } } } });
+  ok(!r.events.some(e => e.k === "sead"), "a Stealth SAM that hasn't fired can't be targeted");
+  g = pin(E.newGame({ seed: 84 })); noSams(g);
+  fx = place(g, "usa", "F-35A 1", 3, 5); hx = byLabel(g, "china", "HQ-9 1"); hx.ammo = 4;
+  ok(E.baseAt(g, hx.x, hx.y) && E.baseAt(g, hx.x, hx.y).side === "china", "HQ-9 1 sits on China's Main Base");
+  r = E.resolve(g, { usa: { units: { [fx.id]: { loadout: "sead" } } } });
+  ok(!r.events.some(e => e.k === "sead"), "SEAD keeps the strike rules: no home base before the ROE inject");
+  // D4 A2 target designation
+  ok(E.seatTeam("A2").indexOf("mark") >= 0, "the A2 writes the designations");
+  g = pin(E.newGame({ seed: 85 })); noSams(g);
+  const tgt = place(g, "china", "J-35A 1", 9, 6); tgt.parked = true;
+  const far = byLabel(g, "china", "J-20 1");
+  const seen = E.visNow(g, "usa", {}).units;
+  const sm = g.units.filter(u => u.side === "china" && u.alive && seen[u.id]).map(u => u.id);
+  v = E.validate(g, "usa", { mark: [far.id] });
+  ok(!seen[far.id] && !v.orders.mark.length && v.errors.some(e => /Designation/.test(e)), "the A2 can't mark a target the side doesn't see");
+  if (sm.length) { v = E.validate(g, "usa", { mark: sm.slice(0, 1) }); ok(v.orders.mark.length === 1 && !v.errors.length, "the A2 can mark a target the side sees"); }
+  // a strike on a designated target gets +1, and an unnamed strike goes for the designated target in the cell
+  g = pin(E.newGame({ seed: 85 })); noSams(g);
+  const ta = place(g, "china", "J-35A 1", 9, 6); ta.parked = true;
+  const tb = place(g, "china", "J-35A 2", 9, 6); tb.parked = true;
+  const sk = place(g, "usa", "B-2 1", 10, 6), eye = place(g, "usa", "E-3G 1", 11, 6);
+  const sees2 = E.visNow(g, "usa", {}).units;
+  ok(sees2[ta.id] && sees2[tb.id], "the E-3G sees both jets");
+  let rA = E.resolve(g, { usa: { units: { [sk.id]: { strike: { x: 9, y: 6 } } } } });
+  let rB = E.resolve(g, { usa: { units: { [sk.id]: { strike: { x: 9, y: 6 } } }, mark: [tb.id] } });
+  const sA = rA.events.find(e => e.k === "strike" && e.unit === sk.id), sB = rB.events.find(e => e.k === "strike" && e.unit === sk.id);
+  ok(sB && sB.target === tb.id, "an unnamed strike goes for the designated target");
+  ok(sA && sB && sB.pct === Math.min(95, sA.pct + 15), "a designated target gives the strike +1 (" + (sA && sA.pct) + "% to " + (sB && sB.pct) + "%)");
+  v = E.validate(g, "usa", { mark: [ta.id, tb.id, eye.id] });
+  ok(v.orders.mark.length <= 2, "two designations a day at most");
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

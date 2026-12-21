@@ -491,3 +491,7 @@ b.bump{color:#f1be48}
 .mpips em{font-style:normal;font-weight:800;margin-left:4px}
 .mpips .rl{margin-left:auto;padding:6px 12px;border-radius:9px;border:1.5px solid #3a4152;background:transparent;color:#ececee;font:inherit;font-weight:700}
 .mpips .rl.done{background:#f1be48;color:#1b1b1d;border-color:#f1be48}
+/* A3 mock (21 Dec 2026, gameplay review): the fighter task and the multirole loadout cards, top right of the map */
+.sampos.taskc{width:410px}
+.taskc .sph{color:#a984f0}
+.taskc .spc.two{grid-template-columns:repeat(2,1fr)}

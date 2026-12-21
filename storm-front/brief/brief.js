@@ -27,10 +27,10 @@
   var ROLES = [
     {id: "A2", icon: "seat-a2.svg", mock: "a2", name: "Intelligence",
       real: "Finds the enemy and tells the commander what it will do next.",
-      acts: ["Fly the ISR drone to find the enemy", "Move the E-3G: it sees 3 cells", "Place a decoy on home land"]},
+      acts: ["Fly the ISR drone to find the enemy", "Move the E-3G: it sees 3 cells", "Designate up to 2 targets: strikes on them get +1", "Place a decoy on home land"]},
     {id: "A3", icon: "seat-a3.svg", mock: "a3", name: "Combat Operations",
       real: "Runs the fight: who flies, where they go and what they hit.",
-      acts: ["Send a fighter to the island", "Aim a bomber at an enemy SAM", "Watch the day play out"]},
+      acts: ["Send a fighter: Sweep or Hunt", "Fly SEAD to silence a SAM", "Aim a bomber at the SAM", "Watch the day play out"]},
     {id: "DIRMOBFOR", icon: "seat-mob.svg", mock: "mob", name: "Director of Mobility Forces",
       real: "Directs the tankers and airlift that move and refuel the force.",
       acts: ["Move the tanker up", "Refuel the fighter and the bomber", "Airlift a garrison to an island"]},

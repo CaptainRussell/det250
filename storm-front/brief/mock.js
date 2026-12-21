@@ -221,7 +221,8 @@
   function faceOf(seat) { return FACE[seat] ? FACE[seat]() : ""; }
   var S = {};
 
-  /* A2: the ISR drone and the early warning jet push the fog back; a decoy goes down on home land */
+  /* A2: the ISR drone and the early warning jet push the fog back, the A2 designates the HQ-9 it found (strikes on it
+     get +1; 21 Dec 2026, gameplay review), then a decoy goes down on home land */
   S.a2 = {
     html: function () {
       return bar({who: "A2", face: faceOf("A2")}) + '<div class="mmap">' + mapSvg({fog: overUsa, units: [
@@ -238,28 +239,57 @@
         .d(function (a) { a.act(1); });
       order(T, "e3", [3, 1]);
       T.d(function (a) { a.move("e3", [3, 1], 1800); }).w(1800).d(function (a) { a.ring("e3", 3, null, "grow"); a.clear(near([3, 1], 3)); a.float("j20", "Spotted", "#fb923c"); }).w(1700)
-        .d(function (a) { a.act(2); a.cur([1, 5]); }).w(900).d(function (a) { a.click(); a.reveal("dec"); a.float([1, 5], "Decoy: 2 supply", "#f1be48", -18); }).w(1600)
+        .d(function (a) { a.act(2); a.cur("u:hq9"); }).w(900)
+        .d(function (a) { a.click(); a.reticle("hq9", TONE.A2); }).w(500)
+        .d(function (a) { a.float("hq9", "Designated: +1", TONE.A2, 86); }).w(2000)
+        .d(function (a) { a.act(3); a.cur([1, 5]); }).w(900).d(function (a) { a.click(); a.reveal("dec"); a.float([1, 5], "Decoy: 2 supply", "#f1be48", -18); }).w(1600)
         .d(function (a) { a.float([1, 5], "China sees an F-22", "#fb923c", -18); a.curOff(); }).w(1400);
     }
   };
 
-  /* A3: a fighter sweeps to the island, a bomber strikes an enemy HQ-9 near their coast (home bases are off limits until an ROE inject) */
+  /* A3 (21 Dec 2026, gameplay review): the F-22 goes on Hunt (bombers and support first), the F-35A flies SEAD and
+     silences the HQ-9, and the B-2 strikes it. Moves are real: F-22 and F-35A 4 cells, B-2 3, H-6K 3. The HQ-9 sits
+     next to China's Main Base, not on it (home bases are off limits until an ROE inject). */
+  function pick(T, card, opt) {
+    T.d(function (a) { a.cls(card, "on"); }).w(700)
+      .d(function (a) { a.cur(card + ' [data-p="' + opt + '"]'); }).w(800)
+      .d(function (a) { a.click(); a.cls(card + " .spc span", "pick", false); a.cls(card + ' [data-p="' + opt + '"]', "pick"); }).w(900)
+      .d(function (a) { a.cls(card, "on", false); });
+  }
   S.a3 = {
     html: function () {
       return bar({who: "A3", face: faceOf("A3"), vp: 12}) + '<div class="mmap">' + mapSvg({units: [
-        {id: "f22", t: "fighter", s: "usa", at: [1, 2], lb: "F-22"}, {id: "b2", t: "wing", s: "usa", at: [6, 5], lb: "B-2"},
-        {id: "j20", t: "fighter", s: "china", at: [6, 2], lb: "J-20"}, {id: "hq9", t: "sam", s: "china", at: [9, 6], lb: "HQ-9"}]}) + "</div>" + '<div class="mday">The day resolves</div>';
+        {id: "f22", t: "fighter", s: "usa", at: [1, 2], lb: "F-22"}, {id: "f35", t: "fighter", s: "usa", at: [4, 6], lb: "F-35A"},
+        {id: "b2", t: "wing", s: "usa", at: [6, 7], lb: "B-2"},
+        {id: "h6k", t: "bomber", s: "china", at: [4, 1], lb: "H-6K"}, {id: "j20", t: "fighter", s: "china", at: [6, 2], lb: "J-20"},
+        {id: "hq9", t: "sam", s: "china", at: [10, 6], lb: "HQ-9"}]}) + "</div>" +
+        '<div class="mover sampos taskc" data-card="task"><p class="sph">F-22 task</p><div class="spc two">' +
+          '<span data-p="s" class="pick"><b>Sweep</b><small>Enemy fighters first</small></span><span data-p="h"><b>Hunt</b><small>Bombers and support first</small></span></div></div>' +
+        '<div class="mover sampos taskc" data-card="load"><p class="sph">F-35A loadout</p><div class="spc">' +
+          '<span data-p="a" class="pick"><b>Air-to-air</b><small>Shoots aircraft</small></span><span data-p="k"><b>Strike</b><small>Hits the ground</small></span><span data-p="d"><b>SEAD</b><small>Silences a SAM</small></span></div></div>' +
+        '<div class="mday">The day resolves</div>';
     },
     tl: function (T) {
-      T.d(function (a) { a.act(0); }).w(300);
-      order(T, "f22", [5, 2]);
-      T.d(function (a) { a.act(1); });
-      order(T, "b2", [9, 5], {aim: [9, 6]});
-      T.d(function (a) { a.act(2); a.curOff(); a.cls(".mday", "on"); }).w(1300).d(function (a) { a.cls(".mday", "on", false); a.move("f22", [5, 2], 1700); a.move("b2", [9, 5], 2000); }).w(1800)
-        .d(function (a) { a.tracer("f22", "j20"); }).w(300).d(function (a) { a.boom("j20"); }).w(400)
-        /* one hit damages a squadron and it heads home (21 Dec 2026, gameplay review) */
-        .d(function (a) { a.float("j20", "J-20 damaged: heads home", "#fcd34d"); a.move("j20", [8, 2], 900); }).w(1100)
-        .d(function (a) { a.tracer("b2", "hq9", "#fca5a5"); }).w(300).d(function (a) { a.boom("hq9", 1); a.rm1(".ret"); a.kill("hq9"); }).w(500)
+      T.d(function (a) { a.act(0); a.cur("u:f22"); }).w(800).d(function (a) { a.click(); a.sel("f22", true); });
+      pick(T, '[data-card="task"]', "h");
+      T.d(function (a) { a.cur([5, 2]); }).w(850)
+        .d(function (a) { a.click(1); a.arrow("f22", [5, 2]); a.ghost("f22", [5, 2]); }).w(800)
+        .d(function (a) { a.sel("f22", false); a.act(1); a.cur("u:f35"); }).w(800).d(function (a) { a.click(); a.sel("f35", true); });
+      pick(T, '[data-card="load"]', "d");
+      T.d(function (a) { a.cur([8, 6]); }).w(850)
+        .d(function (a) { a.click(1); a.arrow("f35", [8, 6]); a.ghost("f35", [8, 6]); a.ring([8, 6], 2, null, "grow sead"); }).w(1100)
+        .d(function (a) { a.float([8, 6], "SEAD reach: 2 cells", TONE.A3, -40); }).w(1200)
+        .d(function (a) { a.sel("f35", false); a.act(2); });
+      order(T, "b2", [9, 7], {aim: [10, 6]});
+      T.d(function (a) { a.act(3); a.curOff(); a.rm1(".rng.sead"); a.cls(".mday", "on"); }).w(1300)
+        .d(function (a) { a.cls(".mday", "on", false); a.move("f22", [5, 2], 1700); a.move("f35", [8, 6], 1700); a.move("b2", [9, 7], 2000); }).w(1900)
+        /* air-to-air first: on Hunt the F-22 goes for the bomber, and one hit damages it so it heads home */
+        .d(function (a) { a.tracer("f22", "h6k"); }).w(300).d(function (a) { a.boom("h6k"); a.float("h6k", "Hunt: bomber first", TONE.A3); }).w(1700)
+        .d(function (a) { a.move("h6k", [7, 0], 900); a.float([9, 1], "Damaged: heads home", "#fcd34d"); }).w(1700)
+        /* SEAD: the anti-radiation missile silences the HQ-9's radar for the day */
+        .d(function (a) { a.tracer("f35", "hq9", "#e2e8f0"); }).w(300).d(function (a) { a.cls('[data-u="hq9"]', "off"); a.float("hq9", "SILENCED", "#e5e7eb"); }).w(2300)
+        /* the silenced SAM can't shoot at the B-2 on its way in */
+        .d(function (a) { a.tracer("b2", "hq9", "#fde68a"); }).w(300).d(function (a) { a.boom("hq9", 1); a.rm1(".ret"); a.cls('[data-u="hq9"]', "off", false); a.kill("hq9"); }).w(500)
         .d(function (a) { a.float("hq9", "HQ-9 destroyed, +1 VP", "#4ade80"); a.count("[data-vp]", 13, 700); }).w(2200);
     }
   };
