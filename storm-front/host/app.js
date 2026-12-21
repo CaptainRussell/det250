@@ -287,7 +287,7 @@ function watch(list, fresh) {
   if (sd) list = E.eventsFor(g, list, sd);
   SFFX.play($("map"), list, {state: g, side: sd, onStep: function (e) { litLog(H.events.indexOf(e)); }, done: function () {
     litLog(-1);
-    if (fresh && g.over) SFFX.gameOver(g.winner, g.vp);
+    if (fresh && g.over) { SFFX.gameOver(g.winner, g.vp); PL.aarFocus(SFFX.calm() ? 0 : 1400); }
   }});
 }
 $("replayBtn").addEventListener("click", function () { watch(H.events, false); });
@@ -306,7 +306,7 @@ function endMatch() {
   H.turns.push({turn: H.game.turn, orders: {}, events: r.events, ended: true});
   H.snaps.push(SFPlan.snap(H.game));
   H.phase = "over"; H.deadline = null; H.left = null;
-  pushAll(); SFFX.gameOver(H.game.winner, H.game.vp);
+  pushAll(); SFFX.gameOver(H.game.winner, H.game.vp); PL.aarFocus(SFFX.calm() ? 0 : 1400);
 }
 
 /* ---------- the console ---------- */

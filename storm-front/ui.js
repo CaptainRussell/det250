@@ -354,12 +354,20 @@ function make(cfg) {
     var mq = window.matchMedia("(min-width:1000px)"), busy = false;
     function fit() {
       if (busy) return; busy = true;
-      if (!mq.matches) { lay.style.removeProperty("--lh"); lay.style.removeProperty("--c"); busy = false; return; }
-      var top = lay.getBoundingClientRect().top + (window.scrollY || 0);
-      lay.style.setProperty("--lh", Math.max(520, Math.floor(innerHeight - top - 10)) + "px");
+      if (!mq.matches) { lay.style.removeProperty("--lh"); lay.style.removeProperty("--c"); lay.style.removeProperty("--mrow"); busy = false; return; }
+      var top = lay.getBoundingClientRect().top + (window.scrollY || 0), lh = Math.max(520, Math.floor(innerHeight - top - 10));
+      lay.style.setProperty("--lh", lh + "px");
+      /* the map's height follows its width: the map rows shrink to the map and the command bar under it takes the
+         rest (21 Dec 2026, usability pass: no empty band under a map that is as wide as it can be) */
+      var cs = getComputedStyle(lay), gap = parseFloat(cs.rowGap) || 10, bar = parseFloat(cs.getPropertyValue("--bar")) || 218;
+      var r1 = parseFloat(String(cs.gridTemplateRows).split(" ")[0]) || parseFloat(cs.getPropertyValue("--sup")) || 58;
       var sc = els.map.parentNode, pad = sc ? (parseFloat(getComputedStyle(sc).paddingLeft) || 0) * 2 : 0;
-      var w = col.clientWidth - 2 - pad, h = col.clientHeight - 2 - pad;
-      if (w > 0 && h > 0) lay.style.setProperty("--c", Math.max(22, Math.floor(Math.min(w / E.mapW(), h / E.mapH()) * 10) / 10) + "px");
+      var w = col.clientWidth - 2 - pad, h = lh - bar - gap - 2 - pad;
+      if (w > 0 && h > 0) {
+        var c = Math.max(22, Math.floor(Math.min(w / E.mapW(), h / E.mapH()) * 10) / 10);
+        lay.style.setProperty("--c", c + "px");
+        lay.style.setProperty("--mrow", Math.max(40, Math.ceil(E.mapH() * c + 2 + pad + 2 - r1 - gap)) + "px");
+      }
       busy = false;
     }
     window.addEventListener("resize", fit);
@@ -484,13 +492,17 @@ function make(cfg) {
     var fxLabs = "", FXNAME = {typhoon: "Typhoon", quake: "Earthquake", ash: "Ash cloud", gps: "GPS jamming", fishing: "Fishing fleet", seafog: "Sea fog",
       nostrike: "No strikes", monsoon: "Monsoon", depotfire: "Depot fire", cache: "Supply cache", wave: "Rogue wave", shipping: "Shipping lane"};
     var labAt = {};
-    function fxLab(q, c) { if (!c || !FXNAME[q.k]) return; var m = E.hexMid(c[0], c[1]), lk = c[0] + "," + c[1], n = labAt[lk] = (labAt[lk] || 0) + 1;
-      fxLabs += '<span class="fxname ' + q.k + '" style="--ix:' + m[0] + ";--iy:" + m[1] + ";--n:" + (n - 1) + '">' + (q.k === "nostrike" && q.evac ? "Evacuation" : FXNAME[q.k]) + "</span>"; }
+    function fxLab(q, c, edge) { if (!c || !FXNAME[q.k]) return; var m = E.hexMid(c[0], c[1]), lk = c[0] + "," + c[1], n = labAt[lk] = (labAt[lk] || 0) + 1;
+      fxLabs += '<span class="fxname ' + q.k + (edge ? " " + edge : "") + '" style="--ix:' + m[0] + ";--iy:" + m[1] + ";--n:" + (n - 1) + '">' + (q.k === "nostrike" && q.evac ? "Evacuation" : FXNAME[q.k]) + "</span>"; }
     effs.forEach(function (q) {
       var xx, yy;
       if (q.island) { var li = SC.islands.filter(function (i) { return i.id === q.island; })[0]; if (li) { var ly = Math.max.apply(null, li.cells.map(function (c) { return c[1]; })); fxLab(q, li.cells.filter(function (c) { return c[1] === ly; })[0]); } }
       else if (q.k === "shipping" && q.cells && q.cells.length) fxLab(q, q.cells[Math.floor(q.cells.length / 2)]);
-      else { var lc = E.effectArea(q, g.turn); if (lc && (q.path || q.area)) fxLab(q, q.path ? lc : (lc[3] === "hex" ? lc : [lc[0] + 1, lc[1] + 1])); }
+      /* a hex area names itself at its bottom edge, not its middle, so the label stays off the island names and the
+         units inside it (21 Dec 2026, usability pass); at the foot of the map it goes to the top edge */
+      else { var lc = E.effectArea(q, g.turn); if (lc && (q.path || q.area)) {
+        if (lc[3] === "hex" || q.path) { var lr = lc[2] || 1, ly2 = lc[1] + lr < SC.h ? lc[1] + lr : lc[1] - lr; fxLab(q, [lc[0], Math.max(0, ly2)], ly2 > lc[1] ? "low" : "high"); }
+        else fxLab(q, [lc[0] + 1, lc[1] + 1]); } }
       var za = E.effectArea(q, g.turn), zc = function (cls, tip, area) { E.zoneCells(area || za).forEach(function (c) { fxAdd(c[0], c[1], cls, tip); }); };
       var islC = function (cls, tip) { var isl = SC.islands.filter(function (i) { return i.id === q.island; })[0]; if (isl) isl.cells.forEach(function (c) { fxAdd(c[0], c[1], cls, tip); }); };
       if (q.k === "typhoon") {
@@ -788,6 +800,7 @@ function make(cfg) {
     ui.meTop = false;
     if (k !== "bview") ui.bview = null;
     if (k !== "rview") ui.rview = null;
+    if (k !== "trait") ui.trait = null;
     /* the Upgrades / Build / Main effort action stays picked while its own tiles are used (Captain Russell, 14 Dec 2026) */
     if (k !== "atab" && k !== "buy" && k !== "focus") ui.atab = null;
   }
@@ -913,7 +926,7 @@ function make(cfg) {
       var errs = V.errors.filter(function (e) { return !/^No unit/.test(e); });
       if (errs.length) h += '<ul class="errs">' + errs.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul>";
     }
-    h += injectCard(sd);
+    h += injectCard(sd, "now");
     var cmdH = sd && O() ? cmdArea(sd, sel) : els.log ? tabsHtml([["log", logName()]], "log") : "";
     if (!(sd && O())) ui.tabNow = "log";
     /* a picked build tile explains itself in the selection box (Captain Russell, 13 Dec 2026) */
@@ -923,12 +936,15 @@ function make(cfg) {
     if (sd && O() && ui.act && !actOn) ui.act = null;
     var bviewOn = sd && O() && ui.tabNow === "blds" && ui.bview, rviewOn = sd && O() && ui.tabNow === "research" && ui.rview;
     var baseOn = ui.base && st().bases && st().bases[ui.base];
-    var selH = baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.ground ? groundCard(ui.ground) : hintCard(sd);
+    var traitOn = ui.tabNow === "traits" && ui.trait;
+    var selH = baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.ground ? groundCard(ui.ground) : traitOn ? traitDetail(traitOn) : els.sel ? dayCard(sd) : hintCard(sd);
     if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground || baseOn) h += selH;
     if (els.cmd) { els.cmd.innerHTML = cmdH; var box = els.cmd.closest(".cb") || els.cmd; box.classList.toggle("apicked", !!ui.atab && ui.tabNow === ui.atab); }
     else if (sd && O()) h += (sel && sel.alive && sel.side === sd ? '<section class="card">' + unitOrders(sel, sd) + "</section>" : "") + unitList(sd);
     if (els.log) els.log.hidden = ui.tabNow !== "log";
     if (sd && O()) h += actionsCard(sd);
+    /* today's inject sits over Actions available; older ones, the plan and the Analysis Window under it (21 Dec 2026) */
+    h += injectCard(sd, "old");
     h += cfg.panelEnd ? cfg.panelEnd() : "";
     els.panel.innerHTML = h;
   }
@@ -946,7 +962,51 @@ function make(cfg) {
       '<span class="fdt"><b>' + "Force Development" + "</b><small>Buildings · Units · Research</small><span class=\"fdl\">" + amt(left) + amt(rl, true) + "</span></span>" +
       (ready ? '<i class="fdn" title="' + ready + ' you can buy now">' + ready + "</i>" : "") + "</button>";
   }
-  function hintCard(sd) {
+  /* Nothing picked: the left box is the seat's list for the day (21 Dec 2026, usability pass: the box sat empty
+     while the jobs hid in the panel). Each row opens its unit or action; done rows tick off. The mouse and key
+     hints stay under it. */
+  function dayCard(sd) {
+    var g = st(), o = O();
+    if (!sd || !o || locked() || g.over) return hintCard(sd);
+    var team = cfg.team || [], has = function (f) { return team.indexOf(f) >= 0; }, rows = [], left = 0;
+    var mineU = g.units.filter(function (u) { return u.alive && u.side === sd && u.x != null && ctl(u) === "mine"; });
+    var isSam = function (u) { return U[u.type].sam && u.type !== "decoy"; };
+    var samW = mineU.filter(function (u) { return isSam(u) && !E.postureLocked(g, u); });
+    var idle = mineU.filter(function (u) { if (E.damaged(u) || samW.indexOf(u) >= 0 || u.rest === g.turn) return false; var q = o.units[u.id]; return !q || !Object.keys(q).length; });
+    var plain = function (t) { return String(t || "").replace(/<[^>]*>/g, ""); };
+    function row(state, title, sub, attr, art) {
+      if (state === "todo") left++;
+      return '<button type="button" class="dayrow ' + state + '" ' + attr + '><i class="dmk" aria-hidden="true">' + (state === "done" ? "✓" : "") + "</i>" +
+        (art ? '<span class="dart">' + art + "</span>" : "") + '<span class="dtx"><b>' + title + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + '</span><i class="ago" aria-hidden="true">›</i></button>';
+    }
+    if (has("mainEffort")) { var fo = E.focusOf(o.mainEffort), me = fo && o.meLock;
+      rows.push(row(me ? "done" : "todo", me ? "Main effort: " + esc(fo.name) : "Pick the main effort", me ? "Locked in for today" : fo ? esc(fo.name) + " picked: lock it in" : "Pick one and lock it in", 'data-act="ctab" data-val="focus"', img(fo ? focusArt(fo) : seatArt("A5"), "", ""))); }
+    if (samW.length) rows.push(row("todo", "Lock in " + (samW.length > 1 ? samW.length + " SAM postures" : "a SAM posture"), esc(samW.map(function (u) { return u.label; }).join(", ")), 'data-sel="' + samW[0].id + '"', img(unitArt(samW[0].type, sd), "", "")));
+    else if (mineU.some(isSam)) rows.push(row("done", "SAM postures locked in", "", 'data-sel="' + mineU.filter(isSam)[0].id + '"', ""));
+    var moving = mineU.filter(function (u) { return !isSam(u) && !E.damaged(u); });
+    if (idle.filter(function (u) { return !isSam(u); }).length) { var id2 = idle.filter(function (u) { return !isSam(u); });
+      rows.push(row("todo", id2.length + (id2.length > 1 ? " units" : " unit") + " without orders", "<kbd>N</kbd> next. A unit with no orders holds in place.", 'data-sel="' + id2[0].id + '"', img(unitArt(id2[0].type, sd), "", ""))); }
+    else if (moving.length) rows.push(row("done", "Every unit has orders", "", 'data-sel="' + moving[0].id + '"', ""));
+    if (has("reload")) { var rMax = E.reloadsFor(g, sd), used = (o.reload || []).length;
+      var short = mineU.filter(function (u) { var d = U[u.type]; return (isSam(u) && E.magOf(u) < (d.mag || 4)) || (d.salvos && u.parked && (u.salvos || 0) < d.salvos); }).filter(function (u) { return (o.reload || []).indexOf(u.id) < 0; });
+      if (short.length && used < rMax) rows.push(row("todo", (rMax - used) + " of " + rMax + " reloads left", esc(short.map(function (u) { return u.label; }).slice(0, 3).join(", ")) + " can take one", 'data-sel="' + short[0].id + '"', img(unitArt(short[0].type, sd), "", "")));
+      else if (used) rows.push(row("done", used + " reload" + (used > 1 ? "s" : "") + " handed out", "", 'data-sel="' + o.reload[0] + '"', "")); }
+    actionItems(sd).forEach(function (q) {
+      if (q.k === "decoys" && !q.done) return rows.push(row("opt", q.title, "Optional: " + plain(q.status), 'data-act="apick" data-val="' + q.k + '"', q.art));
+      if (q.k === "mark" && !q.done) return rows.push(row("opt", q.title, "Optional: up to " + (E.MARKS || 2) + " targets, +1 to hit", 'data-act="apick" data-val="' + q.k + '"', q.art));
+      if (q.k === "bases" && !q.todo) return;
+      rows.push(row(q.urgent || q.todo ? "todo" : q.done ? "done" : "opt", q.title, esc(plain(q.status)), 'data-act="apick" data-val="' + q.k + '"', q.art));
+    });
+    if (canBuyAny() || askable()) rows.push(row("opt", "Force Development", "Buildings, units and research", 'data-act="fdopen"', '<span class="dtree">' + TREE_SVG + "</span>"));
+    var tot = g.turns || SC.turns || 10;
+    return '<section class="card dayc"><div class="dayh"><b>Your day</b><small>Day ' + g.turn + " of " + tot + "</small>" +
+      '<span class="dleft' + (left ? "" : " ok") + '">' + (left ? left + " to do" : "All set") + "</span></div>" +
+      '<div class="daylist">' + rows.join("") + "</div>" + hintCard(sd, true) + "</section>";
+  }
+  function hintCard(sd, inner) {
+    if (inner) return '<div class="hintc in"><p class="hint-mouse"><b>Left click</b> a unit to select it. <b>Right click</b> to move or attack.</p>' +
+      '<p class="hint-touch"><b>Tap</b> a unit, then <b>tap</b> where it goes.</p>' +
+      '<p class="keys"><kbd>N</kbd> next unit <kbd>H</kbd> hold <kbd>Del</kbd> clear <kbd>Esc</kbd> cancel <kbd>F</kbd> Force Development <kbd>P</kbd> pin</p></div>';
     return '<section class="card hintc"><p class="hint-mouse"><b>Left click</b> a unit to select it. <b>Right click</b> to move or attack.</p>' +
       '<p class="hint-touch"><b>Tap</b> a unit to select it, then <b>tap</b> where it should go or what it should hit.</p>' +
       '<p class="keys"><kbd>N</kbd> next unit <kbd>H</kbd> hold <kbd>Del</kbd> clear orders <kbd>Esc</kbd> cancel</p>' +
@@ -1177,12 +1237,24 @@ function make(cfg) {
   }
   /* Traits tab (Captain Russell, 21 Dec 2026): each side's traits and unique pieces, the effects a player could not
      otherwise know existed. Your side first; a chip shows the other side's. */
+  /* One row of picture cards (Captain Russell, 21 Dec 2026): a tap opens the trait in the selection box at the left,
+     like every other tile. */
   function traitsCard(sd) {
     var own = sd === "china" ? "china" : "usa", sides = [own, own === "usa" ? "china" : "usa"], nm = {usa: "USA", china: "China"};
-    var h = catBar("traits", sides.map(function (k) { return {k: k, name: k === own ? nm[k] + " (you)" : nm[k]}; }));
+    var h = catBar("traits", sides.map(function (k) { return {k: k, name: k === own ? nm[k] + " (you)" : nm[k] + " (enemy)"}; }));
     var cur = ui.ccat.traits || own;
-    return h + '<div class="traits">' + TRAITS[cur].map(function (q) {
-      return '<div class="trait ' + cur + '"><span class="trp">' + img(traitArt(cur, q.k), "", q.name) + '</span><span class="trt"><i class="trk">' + esc(q.kind) + "</i><b>" + esc(q.name) + "</b><span>" + esc(q.text) + "</span></span></div>"; }).join("") + "</div>";
+    return h + '<div class="trow1" style="--n:' + TRAITS[cur].length + '">' + TRAITS[cur].map(function (q) {
+      var on = ui.trait === cur + ":" + q.k;
+      return '<button type="button" class="trc ' + cur + (on ? " on" : "") + '" data-act="trait" data-val="' + cur + ":" + q.k + '" aria-pressed="' + on + '" title="' + esc(q.name + ": " + q.text) + '">' +
+        '<span class="trp">' + img(traitArt(cur, q.k), "", "") + '</span><i class="trk">' + esc(q.kind) + "</i><b>" + esc(q.name) + "</b></button>"; }).join("") + "</div>";
+  }
+  function traitDetail(key) {
+    var p = String(key).split(":"), sd = p[0], q = (TRAITS[sd] || []).filter(function (t) { return t.k === p[1]; })[0];
+    if (!q) return dayCard(cfg.side());
+    return '<section class="card ucard sel bdet trdet ' + sd + '"><div class="uhead bigpic"><span class="uthumb">' + img(traitArt(sd, q.k), "", q.name) + "</span>" +
+      '<div class="uht"><i class="trk">' + esc(q.kind) + " · " + (sd === cfg.side() || !cfg.side() ? NAME[sd] : NAME[sd] + " (enemy)") + "</i><b>" + esc(q.name) + "</b></div></div>" +
+      '<p class="mefx">' + esc(q.text) + "</p>" +
+      '<div class="bdrow"><button type="button" class="lnk" data-act="trait" data-val="' + esc(key) + '">Close</button></div></section>';
   }
   function tabLbl(t, n, cls) { return esc(t) + (n ? ' <i class="tcount' + (cls ? " " + cls : "") + '">' + esc(n) + "</i>" : ""); }
   /* Category chips: one group of tiles at a time. ui.ccat[tab] keeps the pick. */
@@ -1311,11 +1383,14 @@ function make(cfg) {
     if (sd !== "usa" || E.baseAt(g, at[0], at[1]) || !E.landingOk(at[0], at[1])) return false;
     return isl ? E.islandOwner(g, isl) === sd : E.isCoast(sd, at[0], at[1]);
   }
-  function injectCard(sd) {
+  function injectCard(sd, part) {
     var g = st(), v = cfg.view(), list = (v ? v.injects : g.injects) || [];
     if (!list.length) return "";
     var now = list.filter(function (i) { return i.turn === g.turn; }), old = list.filter(function (i) { return i.turn !== g.turn; }).slice(-2).reverse();
-    return '<section class="card injects"><h3>Injects</h3><ul class="inj">' + now.map(function (i) { return '<li class="now">' + img(pick((ART.injects || {})[i.k], i.to === "both" ? sd || "usa" : i.to), "ith", "") + "<div><b>" + esc(i.name) + "</b> " + esc(i.text) + (sd ? "" : ' <small>(told to ' + (i.to === "both" ? "both sides" : NAME[i.to]) + ")</small>") + "</div></li>"; }).join("") +
+    if (part === "now" && !now.length) return "";
+    if (part === "old") return old.length ? '<p class="injold"><b>Earlier injects</b> ' + old.map(function (i) { return '<span>Day ' + i.turn + ": " + esc(i.name) + "</span>"; }).join("") + "</p>" : "";
+    if (part === "now") old = [];
+    return '<section class="card injects' + (part === "now" ? " today" : "") + '"><h3>' + (part === "now" ? "Inject today" : "Injects") + '</h3><ul class="inj">' + now.map(function (i) { return '<li class="now">' + img(pick((ART.injects || {})[i.k], i.to === "both" ? sd || "usa" : i.to), "ith", "") + "<div><b>" + esc(i.name) + "</b> " + esc(i.text) + (sd ? "" : ' <small>(told to ' + (i.to === "both" ? "both sides" : NAME[i.to]) + ")</small>") + "</div></li>"; }).join("") +
       old.map(function (i) { return '<li><small>Day ' + i.turn + ":</small> " + esc(i.name) + "</li>"; }).join("") + "</ul></section>";
   }
   /* Actions available (Captain Russell, 13 Dec 2026: in place of This turn): a picture card for everything this
@@ -1916,6 +1991,7 @@ function make(cfg) {
       O().mainEffort = val || null; changedTeam("mainEffort"); return redraw();
     }
     if (act === "fdopen") { ttToggle(true); return; }
+    if (act === "trait") { var tw = ui.trait === val; only("trait"); ui.trait = tw ? null : val; return drawPanel(); }
     if (act === "apick") { var was = ui.act === val; only("act"); ui.act = was ? null : val; return redraw(); }
     if (act === "bpick") { var bw = ui.buy && ui.buy.item === val; only("buy"); ui.buy = {item: bw ? "" : val, at: "", unit: ""}; ui.ctab = "build"; return drawPanel(); }
     if (act === "drop" && u && mine(u) && !locked()) { if (okOf(E.spendKey("drop", u.id)) != null) return redraw(); var od = ord(u.id); if (od.drop) delete od.drop; else od.drop = true; changedUnit(u.id); return redraw(); }
@@ -2144,7 +2220,11 @@ function make(cfg) {
     if (getComputedStyle(mc).position === "static") mc.style.position = "relative";
     var bar = document.createElement("div"); bar.className = "mapbtns";
     if (pinBtn) bar.appendChild(pinBtn);
-    mc.appendChild(bar);
+    /* on the desktop Drop pin sits inside the map frame at the bottom left, across from the Map key (21 Dec 2026,
+       usability pass); on a phone the map scrolls sideways, so it stays on the map column */
+    var bmq = window.matchMedia ? window.matchMedia("(min-width:1000px)") : null;
+    var placeBar = function () { var t = bmq && bmq.matches ? els.map.parentNode : mc; if (bar.parentNode !== t) t.appendChild(bar); };
+    placeBar(); if (bmq && bmq.addEventListener) bmq.addEventListener("change", placeBar);
     tt.el = document.createElement("div"); tt.el.className = "ttpop"; tt.el.hidden = true;
     tt.el.setAttribute("aria-modal", "true");
     tt.el.setAttribute("role", "dialog"); tt.el.setAttribute("aria-label", "Force Development");

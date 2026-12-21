@@ -6,7 +6,10 @@
      aircraft passed), SEAD anti-radiation missiles that silence a SAM, bomb runs, missile arcs and intercepts,
      the odds and the roll on every shot, explosions and the points a kill is worth, fuel losses,
      cratered and repaired runways, garrisons by parachute, ACE strips, satellite passes, jamming,
-     island points and inject cards. A caption under the map reads the log line as it plays.
+     island points and inject cards. A bar across the top of the map reads the log line as it plays, with the
+     side's color, an icon for the kind of event, a step counter, and the 2x and Skip buttons; each event first rings
+     the cells where it happens, every roll shows HIT or MISS beside its target, and the day ends on a short summary
+     card (playback clarity pass, Captain Russell, 21 Dec 2026).
      opts.state   the game state to read units from (whole game or E.stateFromView)
      opts.onStep(e) called as each event plays (to light up its log line); opts.done() at the end
    SFFX.hold()                    keeps the score still until the next playback ends
@@ -161,10 +164,10 @@ function refuel(layer, from, to, side) {
   var halo = mk("circle", {"class": "rf-tk", cx: a[0], cy: a[1], r: 6}, g);
   var hose = mk("path", {"class": "rf-hose", d: "M" + a[0] + " " + a[1] + "Q" + cx + " " + cy + " " + b[0] + " " + b[1], fill: "none"}, g);
   var L = hose.getTotalLength(); hose.setAttribute("stroke-dasharray", L + " " + L); hose.setAttribute("stroke-dashoffset", L);
-  var tl = mk("text", {"class": "fltxt rf-lab", x: a[0], y: a[1] - 12, "text-anchor": "middle"}, g); tl.textContent = "TANKER";
+  var tl = mk("text", {"class": "fltxt rf-lab", x: Math.max(20, Math.min(W - 20, a[0])), y: Math.max(a[1] - 12, clearTop() + 12), "text-anchor": "middle"}, g); tl.textContent = "TANKER";
   var drops = [0, 1, 2, 3].map(function () { return mk("circle", {"class": "rf-drop", r: 2.6, cx: a[0], cy: a[1], opacity: 0}, g); });
-  /* a small fuel gauge beside the receiver that fills */
-  var gx = b[0] + 10, gy = b[1] - 9;
+  /* a small fuel gauge beside the receiver that fills (on its left at the map's right edge, clarity pass 21 Dec 2026) */
+  var gx = b[0] + 15 > W ? b[0] - 15 : b[0] + 10, gy = Math.max(b[1] - 9, clearTop() + 2);
   mk("rect", {"class": "rf-gauge", x: gx, y: gy, width: 5, height: 18, rx: 1.5}, g);
   var fill = mk("rect", {"class": "rf-fill", x: gx + 1, y: gy + 17, width: 3, height: 0}, g);
   return tween(380, function (k) { hose.setAttribute("stroke-dashoffset", String(L * (1 - k))); halo.setAttribute("r", String(6 + 6 * k)); }, EASE.out)
@@ -201,28 +204,96 @@ function ring(layer, at, cls, R, ms) {
   var p = mid(at), c = mk("circle", {"class": "ringfx " + (cls || ""), cx: p[0], cy: p[1], r: 4}, layer);
   return tween(ms || 700, function (k) { c.setAttribute("r", String(4 + (R || 26) * k)); c.setAttribute("opacity", String(1 - k)); }).then(function () { c.remove(); });
 }
+/* A word that floats up off a cell. Playback clarity pass (21 Dec 2026): at least 15 px on screen whatever the map's
+   size, kept clear of the caption bar at the top and inside the left and right edges of the map. */
 function floatText(layer, at, text, cls, ms) {
-  var p = mid(at), t = mk("text", {"class": "fltxt " + (cls || ""), x: p[0], y: p[1] - 10, "text-anchor": "middle"}, layer);
+  var p = mid(at), k = (run && run.k) || 1, rise = 24 * Math.max(1, k), top = clearTop() + 15 * k + rise;
+  var y0 = Math.max(p[1] - 10, top);
+  var t = mk("text", {"class": "fltxt " + (cls || ""), x: p[0], y: y0, "text-anchor": "middle"}, layer);
   t.textContent = text;
-  return tween(ms || 1100, function (k) { t.setAttribute("y", String(p[1] - 10 - 24 * k)); t.setAttribute("opacity", String(k < .7 ? 1 : (1 - k) / .3)); }, EASE.lin).then(function () { t.remove(); });
+  if (run && run.k) t.style.fontSize = Math.max(15, 16 * k).toFixed(1) + "px";
+  var w = 0; try { w = t.getComputedTextLength(); } catch (e) {}
+  var x = w ? Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, p[0])) : p[0], f = Math.max(15, 16 * k);
+  if (w) t.setAttribute("x", String(x));
+  /* a word that would rise through an island's name starts below the name instead (or above it at the map's foot) */
+  var nm = w ? hitRect(x - w / 2, y0 - rise - .8 * f, x + w / 2, y0 + .25 * f, nameUnits()) : null;
+  if (nm) {
+    var dn = nm.b + .8 * f + 2 * k + rise;
+    y0 = dn + .25 * f < H - 4 && !hitRect(x - w / 2, dn - .8 * f, x + w / 2, dn + .25 * f, cornerUnits()) ? dn : Math.max(top, nm.t - .25 * f - 4 * k);
+  }
+  /* a word that would start under the Map key or Drop pin starts just above it instead */
+  var ob = w ? hitRect(x - w / 2, y0 - .8 * f, x + w / 2, y0 + .25 * f, cornerUnits()) : null;
+  if (ob) y0 = ob.t - .25 * f - 4 * k;
+  t.setAttribute("y", String(y0));
+  return tween(ms || 1100, function (q) { t.setAttribute("y", String(y0 - rise * q)); t.setAttribute("opacity", String(q < .7 ? 1 : (1 - q) / .3)); }, EASE.lin).then(function () { t.remove(); });
+}
+/* The bottom of the caption bar in map units (0 when no playback runs). */
+function clearTop() { return (run && run.padTop) || 0; }
+/* The buttons over the map's corners (Map key, Drop pin): words and the odds tag keep clear of them (clarity pass,
+   21 Dec 2026). Rects are in the map frame's own pixels, {l, t, r, b}. */
+function cornerRects(host, map) {
+  var hr = host.getBoundingClientRect(), ml = map.offsetLeft, mt = map.offsetTop, mr = ml + map.offsetWidth, mb = mt + map.offsetHeight, out = [];
+  [].forEach.call(host.querySelectorAll(".mapkey > summary, .pinbtn, .mapbtns"), function (el) {
+    if (el.closest(".fxcap")) return;
+    var r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+    var o = {l: r.left - hr.left - host.clientLeft + host.scrollLeft, t: r.top - hr.top - host.clientTop + host.scrollTop};
+    o.r = o.l + r.width; o.b = o.t + r.height;
+    if (o.r > ml && o.l < mr && o.b > mt && o.t < mb) out.push(o);
+  });
+  return out;
+}
+function hitRect(l, t, r, b, list) { return (list || []).filter(function (o) { return r > o.l - 4 && l < o.r + 4 && b > o.t - 4 && t < o.b + 4; })[0] || null; }
+/* the same rects in map units, for the words drawn in the svg */
+function toUnits(list) {
+  if (!run || !list || !run.map) return [];
+  var k = run.k || 1, ml = run.map.offsetLeft, mt = run.map.offsetTop;
+  return list.map(function (o) { return {l: (o.l - ml) * k, t: (o.t - mt) * k, r: (o.r - ml) * k, b: (o.b - mt) * k}; });
+}
+function cornerUnits() { return toUnits(run && run.corners); }
+/* The island names on the map (read as the word is drawn, since the map may redraw during a playback). */
+function nameUnits() {
+  if (!run || !run.map) return [];
+  var map = run.map, mr = map.getBoundingClientRect(), out = [];
+  [].forEach.call(map.querySelectorAll(".iname"), function (el) {
+    var r = el.getBoundingClientRect(); if (!r.width) return;
+    out.push({l: r.left - mr.left + map.offsetLeft, t: r.top - mr.top + map.offsetTop, r: r.right - mr.left + map.offsetLeft, b: r.bottom - mr.top + map.offsetTop});
+  });
+  return toUnits(out);
 }
 /* The odds and the roll: "62% to hit" then the d100 spins and lands, HIT or MISS. Every number comes
    from the event the engine logged, so the picture always matches the log. */
+/* Playback clarity pass (Captain Russell, 21 Dec 2026): the tag is a readable pill beside the target cell (right of
+   it, or left near the right edge), never under the caption bar: a ROLL badge while the d100 spins, then a green HIT
+   or a grey MISS, with the percent and the roll. */
 function dice(layer, at, pct, roll, hit) {
-  if (pct == null || roll == null) return Promise.resolve();
-  var p = mid(at), x = Math.max(58, Math.min(W - 58, p[0])), y = p[1] < 70 ? p[1] + 44 : p[1] - 34;
-  var g = mk("g", {"class": "dice " + (hit ? "hit" : "miss")}, layer);
-  mk("rect", {x: x - 56, y: y - 14, width: 112, height: 26, rx: 7}, g);
-  var t = mk("text", {x: x, y: y + 4, "text-anchor": "middle"}, g);
-  var last = -1;
-  return tween(520, function (k) {
-    var n = k < 1 ? 1 + Math.floor(Math.random() * 100) : roll;
-    if (n !== last) { last = n; t.textContent = pct + "% · rolled " + n; }
+  if (pct == null || roll == null || !run || !run.map) return Promise.resolve();
+  var r = run, map = r.map, m = mid(at), k = r.k || 1, half = C / 2 / k + 6;
+  var cx = map.offsetLeft + m[0] / k, cy = map.offsetTop + m[1] / k;
+  var d = document.createElement("div"); d.className = "fxodds"; d.setAttribute("aria-hidden", "true");
+  d.innerHTML = '<b class="ob">Roll</b><span class="op">' + esc(pct) + '%</span><span class="or">rolled <i>' + esc(roll) + "</i></span>";
+  r.host.appendChild(d);
+  var w = d.offsetWidth, h = d.offsetHeight, vis = r.vis || [map.offsetLeft, map.offsetLeft + map.offsetWidth];
+  var x = cx + half;
+  if (x + w > vis[1] - 4) x = cx - half - w;
+  x = Math.max(vis[0] + 4, Math.min(vis[1] - w - 4, x));
+  var y = Math.max(map.offsetTop + r.padTop / k + 4, Math.min(map.offsetTop + map.offsetHeight - h - 4, cy - h / 2));
+  /* clear of the Map key and Drop pin: the other side of the cell first, else just above the button */
+  var ob = hitRect(x, y, x + w, y + h, r.corners);
+  if (ob) {
+    var x2 = x > cx ? Math.max(vis[0] + 4, cx - half - w) : Math.min(vis[1] - w - 4, cx + half);
+    if (!hitRect(x2, y, x2 + w, y + h, r.corners)) x = x2; else y = Math.max(map.offsetTop + r.padTop / k + 4, ob.t - h - 6);
+  }
+  d.style.left = x + "px"; d.style.top = y + "px";
+  var ri = d.querySelector(".or i"), ob = d.querySelector(".ob"), last = -1;
+  return tween(520, function (q) {
+    var n = q < 1 ? 1 + Math.floor(Math.random() * 100) : roll;
+    if (n !== last) { last = n; ri.textContent = n; }
   }, EASE.lin).then(function () {
-    t.textContent = pct + "% · " + roll + (hit ? " HIT" : " MISS");
-    g.setAttribute("class", "dice done " + (hit ? "hit" : "miss"));
-    return fade(g, 350, 650);
-  });
+    ri.textContent = roll; ob.textContent = hit ? "Hit" : "Miss";
+    d.classList.add("done", hit ? "hit" : "miss");
+    return wait(650);
+  }).then(function () { return tween(350, function (q) { d.style.opacity = String(1 - q); }); })
+    .then(function () { d.remove(); });
 }
 function box(layer, area, cls, ms, sweep) {
   var g = mk("g", {"class": "boxfx " + cls}, layer), d = "", x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -252,14 +323,17 @@ function cyReveal(layer, at, label, area) {
   var x0 = Math.min.apply(null, pts.map(function (q) { return q[0]; })) * C, x1 = Math.max.apply(null, pts.map(function (q) { return q[0]; })) * C;
   var ln = mk("line", {x1: x0, x2: x1, y1: y0, y2: y0}, g);
   /* the skull and the label sit just above the cell, on top of everything */
-  var top = mk("g", {"class": "cyrev"}, layer), sy = Math.max(14, y0 - 8);
+  /* clarity pass (21 Dec 2026): an area at the top of the map puts its skull and label under it, clear of the caption bar */
+  var top = mk("g", {"class": "cyrev"}, layer), below = y0 - 8 - 16 - 15 < clearTop(), sy = below ? y1 + 14 : y0 - 8;
   var sk = mk("path", {"class": "skull", d: "M0 -12C-7 -12 -10 -7 -10 -2C-10 2 -8 4 -6 5L-6 9L6 9L6 5C8 4 10 2 10 -2C10 -7 7 -12 0 -12ZM-4.5 -3A2.5 2.5 0 1 0 -4.49 -3ZM4.5 -3A2.5 2.5 0 1 0 4.51 -3Z"}, top);
-  var tx = mk("text", {"class": "fltxt cyber", x: p[0], y: sy - 16, "text-anchor": "middle"}, top); tx.textContent = label || "CYBER ATTACK";
+  var tx = mk("text", {"class": "fltxt cyber", x: p[0], y: below ? sy + 26 : sy - 16, "text-anchor": "middle"}, top); tx.textContent = label || "CYBER ATTACK";
+  var tw = 0; try { tw = tx.getComputedTextLength(); } catch (e) {}
+  var lx = tw ? Math.max(tw / 2 + 4, Math.min(W - tw / 2 - 4, p[0])) : p[0], sx = Math.max(14, Math.min(W - 14, p[0]));
   return tween(1800, function (k, raw) {
     var yy = y0 + (y1 - y0) * ((raw * 2) % 1); ln.setAttribute("y1", yy); ln.setAttribute("y2", yy);
     var j = raw < .8 && Math.floor(raw * 20) % 3 === 0 ? (Math.floor(raw * 37) % 2 ? 3 : -3) : 0;
-    sk.setAttribute("transform", "translate(" + (p[0] + j) + " " + sy + ") scale(" + (.9 + .2 * Math.sin(raw * Math.PI)) + ")");
-    tx.setAttribute("x", String(p[0] - j));
+    sk.setAttribute("transform", "translate(" + (sx + j) + " " + sy + ") scale(" + (.9 + .2 * Math.sin(raw * Math.PI)) + ")");
+    tx.setAttribute("x", String(lx - j));
     g.setAttribute("opacity", String(raw < .85 ? (Math.floor(raw * 16) % 4 === 0 ? .55 : 1) : 1));
   }, EASE.lin).then(function () { return Promise.all([fade(g, 400, 300), fade(top, 400, 300)]); });
 }
@@ -287,7 +361,73 @@ function ghostAt(layer, st, id, at) {
   var g = token(layer, unitInfo(st, id), at); g.setAttribute("opacity", ".55");
   return g;
 }
-function captionSet(text, side) { if (!run || !run.cap) return; run.cap.innerHTML = '<span class="dot ' + (side || "") + '"></span>' + esc(text); }
+/* ---------- the caption bar (playback clarity pass, Captain Russell, 21 Dec 2026) ----------
+   One icon per kind of event, white line art on a disc in the side's color (24 x 24). */
+var KIND_ICON = {
+  move: "M4 12h14M13 6l6 6-6 6",
+  air: "M12 5a7 7 0 1 0 .01 0zM12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6",
+  sam: "M12 2.5c2.6 2.4 3 7.5 1.6 12.5h-3.2C9 10 9.4 4.9 12 2.5zM10.4 15l-2.6 3.5 3.2-.6M13.6 15l2.6 3.5-3.2-.6M12 17v4.5",
+  strike: "M12 2.5c2.4 0 3.8 3 3.8 6.8s-1.4 6.7-3.8 6.7-3.8-2.9-3.8-6.7S9.6 2.5 12 2.5zM9.5 15.3l-1.3 3.2h7.6l-1.3-3.2M5 21.5h14",
+  missile: "M3 12h12.5M15.5 9l5.5 3-5.5 3zM3 8.5l3.5 3.5L3 15.5M9.5 12l-2-4M9.5 12l-2 4",
+  sead: "M4.5 18a10 10 0 0 1 15 0M8 18a5.5 5.5 0 0 1 8 0M12 18v3.5M3.5 3.5l17 17",
+  cyber: "M13.5 2L5 13.5h6.5L10.5 22 19 10.5h-6.5z",
+  vp: "M5.5 21.5v-19M5.5 3.5h12l-2.5 4.2 2.5 4.3h-12",
+  kill: "M12 2l2 6.2 6.3-2-4.2 5 5.4 3.1-6.3.8.8 6.4L12 16.8 8 21.5l.8-6.4-6.3-.8 5.4-3.1-4.2-5 6.3 2z",
+  fuel: "M12 2.5c3.4 4.4 6.2 8.2 6.2 11.6a6.2 6.2 0 0 1-12.4 0C5.8 10.7 8.6 6.9 12 2.5z",
+  damaged: "M12 3l10 18H2zM12 10v5M12 18v.4",
+  garrison: "M2.5 10.5a9.5 7.5 0 0 1 19 0zM3.5 10.5l8.5 9 8.5-9M12 10.5v9",
+  repair: "M15.5 3.5a5 5 0 0 0-5.3 6.6L3.5 16.8l3.7 3.7 6.7-6.7a5 5 0 0 0 6.6-5.3l-3 3-3.4-.6-.6-3.4z",
+  inject: "M5.5 2.5h13v19h-13zM12 7v7M12 17.2v.3",
+  sat: "M9.5 9.5l5 5M3.5 8l4.5-4.5 4 4L7.5 12zM12 16.5l4.5-4.5 4 4-4.5 4.5zM15.5 2.5a6 6 0 0 1 6 6",
+  income: "M12 2.5a9.5 9.5 0 1 0 .01 0zM15.2 8.6c-1-1.6-6.4-1.8-6.4.6 0 2.8 6.6 1.2 6.6 4.2 0 2.3-5.4 2.4-6.6.6M12 5.5v13",
+  build: "M3.5 21.5V9.5l8.5-6 8.5 6v12zM9 21.5V15h6v6.5",
+  arrive: "M12 4.5v15M4.5 12h15",
+  research: "M9 2.5h6M10 2.5v6.5L4.6 19.4A1.4 1.4 0 0 0 5.8 21.5h12.4a1.4 1.4 0 0 0 1.2-2.1L14 9V2.5M7.5 15h9",
+  end: "M5 21.5v-19M5 3.5h14v9H5M5 8h14M9.7 3.5v9M14.3 3.5v9",
+  info: "M12 2.5a9.5 9.5 0 1 0 .01 0zM12 10.5v6.5M12 7v.3"
+};
+var KIND_OF = {move: "move", shot: "air", sam: "sam", intercept: "sam", strike: "strike", crater: "strike", launch: "missile", salvo: "missile",
+  sead: "sead", cyber: "cyber", vp: "vp", kill: "kill", lost: "fuel", refuel: "fuel", damaged: "damaged", drop: "garrison", ground: "garrison",
+  repair: "repair", inject: "inject", sat: "sat", income: "income", buy: "income", build: "build", arrive: "arrive", upgrade: "research", end: "end"};
+function kindOf(e) { return KIND_OF[e && e.k] || "info"; }
+function captionSet(text, side, kind) {
+  if (!run || !run.cap) return;
+  var c = run.cap, ic = c.querySelector(".fxk"), k = KIND_ICON[kind] ? kind : "info";
+  if (ic) {
+    ic.className = "fxk " + (side === "usa" || side === "china" ? side : kind === "inject" ? "inj" : "none");
+    ic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + KIND_ICON[k] + '"/></svg>';
+  }
+  var tx = c.querySelector(".fxtxt"); if (tx) tx.textContent = text || "";
+  var n = c.querySelector(".fxn"); if (n) n.textContent = run.total ? run.n + " of " + run.total : "";
+  run.padTop = (c.offsetHeight || 36) * (run.k || 1);   /* a two-line caption pushes the labels below it */
+}
+/* The bar sits over the top rows of the map: while an event plays there, its background thins so the effect shows through. */
+function capUnder(cells) {
+  if (!run || !run.cap) return;
+  var lim = clearTop() + C * .35, under = (cells || []).some(function (c) { return c && mid(c)[1] - C * .5 < lim; });
+  run.cap.classList.toggle("under", under);
+}
+
+/* Before each event plays, the cells where it happens are ringed so the eye goes there (clarity pass, 21 Dec 2026):
+   the target cell's hexagon closes in from wide and glows, the cell it comes from is outlined in the side's color,
+   then both fade out on their own while the effect plays. */
+function hexD(c) { return "M" + E.hexPts(c[0], c[1]).map(function (q) { return (q[0] * C).toFixed(1) + " " + (q[1] * C).toFixed(1); }).join("L") + "Z"; }
+function focusOn(layer, cells, from, side) {
+  cells = (cells || []).filter(Boolean); if (!cells.length && !from) return null;
+  var g = mk("g", {"class": "fxfocus", opacity: "0"}); layer.insertBefore(g, layer.firstChild);
+  if (from && !cells.some(function (c) { return same(c, from); })) mk("path", {d: hexD(from), "class": "src " + (side || "")}, g);
+  var parts = cells.map(function (c) { return [mk("path", {d: hexD(c), "class": "tgt"}, g), mid(c)]; });
+  tween(300, function (q) {
+    g.setAttribute("opacity", String(Math.min(1, q * 1.6)));
+    parts.forEach(function (p) { var s = 1.9 - .9 * q, m = p[1]; p[0].setAttribute("transform", "translate(" + m[0] + " " + m[1] + ") scale(" + s.toFixed(3) + ") translate(" + (-m[0]) + " " + (-m[1]) + ")"); });
+  }, EASE.out).then(function () { return fade(g, 450, 520); });
+  return g;
+}
+/* Every cell of the island a line names (an island's points), for the ring. */
+function islandCells(text) {
+  var isl = SC.islands.filter(function (i) { return (text || "").indexOf(i.name) >= 0; })[0];
+  return isl ? isl.cells.map(function (c) { return [c[0], c[1]]; }) : null;
+}
 
 /* ---------- reading the events ---------- */
 function unitInfo(st, id, e) {
@@ -315,27 +455,55 @@ function injectCard(host, e, side) {
 }
 
 /* ---------- the day playback ---------- */
-function stop() { if (run) run.skip = true; }
+var cardEnd = null;   /* closes the end-of-day card while one is up */
+function stop() { if (run) run.skip = true; if (cardEnd) cardEnd(); }
 function playing() { return !!run; }
 function play(map, events, opts) {
   opts = opts || {};
   if (run) { run.skip = true; }
+  if (cardEnd) cardEnd();
   if (calm() || !map || !events || !events.length) { flush(); if (opts.done) opts.done(); return Promise.resolve(); }
+  W = E.mapW() * C; H = E.mapH() * C;
   var layer = layerFor(map), host = map.parentNode, st = opts.state, side = opts.side || null;
+  layer.setAttribute("viewBox", "0 0 " + W + " " + H);
   while (layer.firstChild) layer.removeChild(layer.firstChild);
+  host.querySelectorAll(":scope > .fxctl, :scope > .fxodds, :scope > .fxday").forEach(function (d) { d.remove(); });
+  /* Playback clarity pass (Captain Russell, 21 Dec 2026): the caption is a slim bar across the top of the map, with the
+     side's color and an icon for the kind of event, the log line, a step counter, and 2x and Skip at its right end. */
   var cap = host.querySelector(":scope > .fxcap") || host.appendChild(Object.assign(document.createElement("div"), {className: "fxcap"}));
-  var ctl = host.querySelector(":scope > .fxctl") || host.appendChild(Object.assign(document.createElement("div"), {className: "fxctl"}));
-  cap.style.left = map.offsetLeft + "px"; cap.style.width = map.offsetWidth + "px"; cap.style.top = (map.offsetTop + map.offsetHeight - 30) + "px";
-  ctl.style.left = (map.offsetLeft + map.offsetWidth - 8) + "px"; ctl.style.top = (map.offsetTop + 8) + "px";
-  ctl.innerHTML = '<button type="button" data-fx="fast" aria-pressed="false" title="Play faster">2x</button><button type="button" data-fx="skip">Skip</button>';
-  cap.hidden = false; ctl.hidden = false;
+  cap.className = "fxcap";
+  cap.innerHTML = '<span class="fxk none" aria-hidden="true"></span><span class="fxtxt"></span><span class="fxn"></span>' +
+    '<span class="fxctl"><button type="button" data-fx="fast" aria-pressed="false" title="Play faster">2x</button><button type="button" data-fx="skip">Skip</button></span>';
+  var ctl = cap.querySelector(".fxctl");
+  cap.hidden = false;
   /* Normal speed is half the old pace (Captain Russell, 13 Dec 2026: slow enough to follow what happens); 2x is about the old pace. */
   var SLOW = .5, FAST = 1.1;
-  var me = run = {speed: SLOW, skip: false, layer: layer, cap: cap, ctl: ctl, tokens: {}, dim: []};
+  var me = run = {speed: SLOW, skip: false, layer: layer, cap: cap, ctl: ctl, tokens: {}, dim: [], map: map, host: host, k: 1, padTop: 0, vis: null, n: 0, total: 0};
+  /* The bar spans the part of the map in view (a phone can scroll the map sideways) and follows a scroll or resize. */
+  function place() {
+    if (!map.isConnected) return;
+    layerFor(map);
+    var l = Math.max(map.offsetLeft, host.scrollLeft), r = Math.min(map.offsetLeft + map.offsetWidth, host.scrollLeft + host.clientWidth);
+    if (r - l < 200) { l = map.offsetLeft; r = map.offsetLeft + map.offsetWidth; }
+    cap.style.left = l + "px"; cap.style.width = (r - l) + "px"; cap.style.top = map.offsetTop + "px";
+    me.vis = [l, r]; me.k = W / (map.offsetWidth || W); me.padTop = (cap.offsetHeight || 36) * me.k;
+    me.corners = cornerRects(host, map);
+  }
+  place();
+  host.addEventListener("scroll", place, {passive: true}); root.addEventListener("resize", place);
+  /* On a narrow screen the map scrolls sideways: an event off the visible part slides into view first (clarity pass). */
+  function into(cells) {
+    if (!cells.length || host.scrollWidth <= host.clientWidth + 2) return false;
+    var k = me.k || 1, xs = cells.map(function (c) { return map.offsetLeft + mid(c)[0] / k; }), pad = C / k;
+    var lo = Math.min.apply(null, xs) - pad, hi = Math.max.apply(null, xs) + pad, l = host.scrollLeft, w = host.clientWidth;
+    if (lo >= l && hi <= l + w) return false;
+    host.scrollTo({left: Math.max(0, Math.min(host.scrollWidth - w, (lo + hi) / 2 - w / 2)), behavior: "smooth"});
+    return true;
+  }
   setDim([]);
   ctl.onclick = function (ev) {
     var b = ev.target.closest("[data-fx]"); if (!b) return;
-    if (b.dataset.fx === "skip") me.skip = true;
+    if (b.dataset.fx === "skip") { me.skip = true; if (cardEnd) cardEnd(); }
     if (b.dataset.fx === "fast") { me.speed = me.speed === SLOW ? FAST : SLOW; b.setAttribute("aria-pressed", String(me.speed > SLOW)); }
   };
 
@@ -367,9 +535,7 @@ function play(map, events, opts) {
   setHidden(hidden);
 
   function release(id) { var t = tok[id]; if (!t) return; if (t.g.parentNode) t.g.remove(); delete tok[id]; hidden = hidden.filter(function (h) { return h !== id; }); setHidden(hidden); }
-  function step(e) {
-    if (opts.onStep) opts.onStep(e);
-    captionSet(e.text, e.side);
+  function effect(e) {
     var at = e.at, from = e.from, hitOne;
     switch (e.k) {
       case "shot":
@@ -466,12 +632,29 @@ function play(map, events, opts) {
       default: return wait(at ? 600 : 700);
     }
   }
+  /* One event: the caption bar reads it, its cells are ringed, then the effect plays (clarity pass, 21 Dec 2026). The
+     short wait before the effect comes out of the gap after it, so a day takes about as long as before. */
+  function step(e) {
+    if (opts.onStep) opts.onStep(e);
+    me.n++;
+    captionSet(e.text, e.side, kindOf(e));
+    var cells = e.at ? [e.at] : e.k === "vp" ? islandCells(e.text) : null;
+    if (e.k === "inject" || (e.k === "cyber" && e.attack)) cells = null;   /* these draw their own area */
+    capUnder((cells || []).concat(e.from ? [e.from] : []));
+    var slid = into(cells || (e.at ? [e.at] : e.area ? [[e.area[0], e.area[1]]] : []));
+    var ring1 = cells ? focusOn(layer, cells, e.from, e.side) : null;
+    return (slid ? wait(300) : ring1 ? wait(110) : Promise.resolve()).then(function () { return effect(e); }).then(function () { return !!ring1; });
+  }
 
   var moves = list.filter(function (e) { return e.k === "move"; });
   var rest = list.filter(function (e) { return e.k !== "move"; });
+  me.total = (moves.length ? 1 : 0) + rest.length;
   var chain = Promise.resolve();
   if (moves.length) chain = chain.then(function () {
-    captionSet(moves.length === 1 ? moves[0].text : "Aircraft and units move (" + moves.length + ").", side);
+    var ms = moves.reduce(function (a, e) { if (a.indexOf(e.side) < 0) a.push(e.side); return a; }, []);
+    me.n = 1;
+    captionSet(moves.length === 1 ? moves[0].text : "Aircraft and units move (" + moves.length + ").", ms.length === 1 ? ms[0] : side, "move");
+    capUnder([]);
     return Promise.all(moves.map(function (e, i) {
       return wait(Math.min(i * 120, 1500)).then(function () { var t = tok[e.unit]; return t ? moveTok(t.g, e.from, e.at, 1000) : null; });
     })).then(function () {
@@ -479,19 +662,88 @@ function play(map, events, opts) {
     });
   });
   rest.forEach(function (e) {
-    chain = chain.then(function () { if (me.skip) return; return step(e).then(function () { return wait(e.k === "refuel" ? 120 : 160); }); });
+    chain = chain.then(function () { if (me.skip) return; return step(e).then(function (rung) { return wait(rung ? (e.k === "refuel" ? 10 : 50) : (e.k === "refuel" ? 120 : 160)); }); });
   });
   function finish() {
+    host.removeEventListener("scroll", place); root.removeEventListener("resize", place);
     if (run && run !== me) { if (opts.done) opts.done(); return; }
     run = null;
     setHidden([]); setDim([]);
     while (layer.firstChild) layer.removeChild(layer.firstChild);
-    host.querySelectorAll(":scope > .fxcard").forEach(function (d) { d.remove(); });
-    cap.hidden = true; ctl.hidden = true;
+    host.querySelectorAll(":scope > .fxcard, :scope > .fxodds").forEach(function (d) { d.remove(); });
+    cap.classList.remove("under");
     flush();
-    if (opts.done) opts.done();
+    /* The day ends on a short summary card unless the playback was skipped (clarity pass, 21 Dec 2026). */
+    if (me.skip || !list.length) { cap.hidden = true; if (opts.done) opts.done(); return; }
+    return dayCard(me, events, side, st).then(function () { if (!run) cap.hidden = true; if (opts.done) opts.done(); });
   }
   return chain.then(finish, function (err) { finish(); if (root.console) console.error(err); });
+}
+
+/* ---------- the end-of-day card (playback clarity pass, Captain Russell, 21 Dec 2026) ----------
+   About 3 seconds over the map once a day has played: the Victory Points the day brought, enemy destroyed, losses and
+   islands held, counted only from the events this screen just played (a seat's own side's events, or everything for the
+   White Cell). A click, Skip or the next playback closes it. Drawing only. */
+function ownerOf(t) { t = t || ""; return t.indexOf(NAME.usa + " ") === 0 ? "usa" : t.indexOf(NAME.china + " ") === 0 ? "china" : null; }
+function dayStats(events, sides) {
+  var out = {}, turns = {}, day = null;
+  sides.forEach(function (s) { out[s] = {vp: 0, kills: 0, lost: 0, isl: {}}; });
+  events.forEach(function (e) {
+    if (e.turn) { turns[e.turn] = (turns[e.turn] || 0) + 1; if (day == null || turns[e.turn] > turns[day]) day = e.turn; }
+    var owner = ownerOf(e.text), decoy = /was a decoy/.test(e.text || "");
+    sides.forEach(function (s) {
+      var o = out[s];
+      if ((e.k === "vp" || e.k === "kill") && e.side === s && e.vp) o.vp += e.vp;
+      if (e.k === "kill" && !decoy) { if (e.side === s && owner && owner !== s) o.kills++; if (owner === s) o.lost++; }
+      if (e.k === "lost" && e.side === s) o.lost++;
+      if (e.k === "vp" && e.side === s && e.vp > 0) { var m = /holds (.+?)(?: at the end)?: \+/.exec(e.text || ""); if (m) o.isl[m[1]] = 1; }
+    });
+  });
+  return {day: day, s: out};
+}
+function dayCard(r, events, side, st) {
+  var host = r.host, map = r.map, cap = r.cap, sides = side ? [side] : E.SIDES;
+  var d = dayStats(events, sides), day = d.day || (st && st.turn ? st.turn - 1 : null);
+  var title = day ? "Day " + day + " done" : "Day done";
+  var sg = function (n) { return n > 0 ? "+" + n : String(n); };
+  var stat = function (n, label, cls, i) { return '<div class="ds ' + (cls || "") + '" style="--i:' + i + '"><b>' + esc(n) + "</b><span>" + esc(label) + "</span></div>"; };
+  var html = '<b class="dt">' + esc(title) + "</b>";
+  if (side) {
+    var o = d.s[side];
+    html += '<div class="dg">' + stat(sg(o.vp), "Victory Points", "vp", 0) + stat(o.kills, "Enemy destroyed", "", 1) +
+      stat(o.lost, "Your losses", "", 2) + stat(Object.keys(o.isl).length, "Islands held", "", 3) + "</div>";
+  } else {
+    html += '<div class="dg two"><span></span><small>VP</small><small>Destroyed</small><small>Lost</small><small>Islands</small>' +
+      sides.map(function (s, j) { var o = d.s[s];
+        return '<span class="dn ' + s + '"><i class="dot ' + s + '"></i>' + esc(NAME[s]) + "</span>" + stat(sg(o.vp), "", "vp " + s, j * 4) + stat(o.kills, "", "", j * 4 + 1) +
+          stat(o.lost, "", "", j * 4 + 2) + stat(Object.keys(o.isl).length, "", "", j * 4 + 3);
+      }).join("") + "</div>";
+  }
+  var card = document.createElement("div");
+  card.className = "fxday " + (side || "both"); card.setAttribute("role", "status"); card.title = "Click to close";
+  card.innerHTML = html;
+  host.appendChild(card);
+  var vis = r.vis || [map.offsetLeft, map.offsetLeft + map.offsetWidth];
+  card.style.left = ((vis[0] + vis[1]) / 2) + "px"; card.style.top = (map.offsetTop + map.offsetHeight / 2) + "px";
+  card.style.maxWidth = Math.max(240, vis[1] - vis[0] - 24) + "px";
+  /* the bar reads the card's title while it is up, with Skip to close it */
+  var ic = cap.querySelector(".fxk"); if (ic) { ic.className = "fxk " + (side || "none"); ic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + KIND_ICON.end + '"/></svg>'; }
+  var tx = cap.querySelector(".fxtxt"); if (tx) tx.textContent = title;
+  var nn = cap.querySelector(".fxn"); if (nn) nn.textContent = "";
+  var fb = cap.querySelector('[data-fx="fast"]'); if (fb) fb.hidden = true;
+  requestAnimationFrame(function () { card.classList.add("in"); });
+  return new Promise(function (res) {
+    var t = setTimeout(end, 3000);
+    function end() {
+      if (cardEnd !== end) return;
+      cardEnd = null; clearTimeout(t);
+      card.classList.remove("in"); card.classList.add("out");
+      setTimeout(function () { card.remove(); }, 320);
+      res();
+    }
+    cardEnd = end;
+    card.addEventListener("click", end);
+  });
 }
 
 /* The satellite photo, the moment it is taken (Captain Russell, 20 Dec 2026: the old effect showed little): the

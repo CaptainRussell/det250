@@ -205,10 +205,13 @@ function forceList(side) {
     return "<tr><td>" + esc(b ? b.name : "Space and cyberspace") + "</td><td>" + Object.keys(by[k]).map(function (t) { return (by[k][t] > 1 ? by[k][t] + " x " : "") + esc(U[t].name); }).join(", ") + "</td></tr>";
   }).join("");
 }
-var TRAITS = {
-  usa: ["Upgrades work the day you buy them (China's the next day).", "Unique unit: the CCA drone wingman."],
-  china: ["Units cost 1 less supply.", "Unique unit: the DF-26 missile battery (8 cells, every 2 days).", "Unique building: the underground hangar (aircraft inside can't be struck).", "Trait, integrated air defense: SAMs on your bases reach 1 cell farther."]
-};
+/* Each side's traits and unique pieces come from the game's own list (SF_DATA.TRAITS in data.js, the one the Traits
+   tabs show), so the packet never falls behind the game (Captain Russell, 21 Dec 2026). */
+function traitsOf(side) { return ((root.SF_DATA && root.SF_DATA.TRAITS) || {})[side] || []; }
+function traitItems(side) {
+  return traitsOf(side).map(function (t) { return "<li><b>" + esc(t.name) + "</b> <small>(" + esc(t.kind.toLowerCase()) + ")</small>: " + esc(t.text) + "</li>"; }).join("");
+}
+var TRAITS = {usa: traitsOf("usa").map(function (t) { return t.name + ": " + t.text; }), china: traitsOf("china").map(function (t) { return t.name + ": " + t.text; })};
 function nearest(side, id) {
   var best = null;
   SC.bases.filter(function (b) { return b.side === side; }).forEach(function (b) {
@@ -235,11 +238,11 @@ function packetHtml(side) {
       return "<tr><td>" + esc(i.name) + "</td><td>" + esc(a.b.name) + ", " + a.d + " cells</td></tr>"; }).join("") + "</tbody></table>" + groundHtml() + "</section>";
   h += '<section class="ppage"><h3>2. Intelligence report</h3><p class="note">Prepared for the ' + NAME[side] + " staff. Assessed from before the crisis: expect it to be out of date once the match starts.</p>" +
     "<h4>Enemy forces (" + NAME[them] + ")</h4><table class=\"gtable\"><tbody>" + forceList(them) + "</tbody></table>" +
-    "<h4>Enemy strengths</h4><ul>" + TRAITS[them].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
+    "<h4>Enemy strengths</h4><ul>" + traitItems(them) + "</ul>" +
     "<h4>Enemy space</h4><p>Their recon satellite is overhead every day, as yours is. Each photo shows the cell they pick and the ring around it as it is at that moment, and their cyber team can take your SAMs offline or stop a base for a day.</p>" +
     "<h4>Questions for your A2</h4><ul><li>Which island will they go for first, and how fast can they get a garrison there?</li><li>Where will their SAMs and early warning jet be, and which routes do their SAMs cover?</li><li>What is their most dangerous course of action against our nearest island?</li></ul></section>";
   h += '<section class="ppage"><h3>3. Your force laydown (' + NAME[side] + ")</h3><table class=\"gtable\"><tbody>" + forceList(side) + "</tbody></table>" +
-    "<h4>What makes your side different</h4><ul>" + TRAITS[side].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
+    "<h4>What makes your side different</h4><ul>" + traitItems(side) + "</ul>" +
     "<p>Your force starts small; the tech tree unlocks the rest. Each seat asks for its own: the A3 Squadron Operations (fighters), the A2 an ISR Operations Center (drones, early warning), the DIRMOBFOR an Air Mobility Hangar (tankers, airlift), the A6 a Cyber Operations Center (both cyber tasks a day) and the A4/A7 a Civil Engineer Squadron (SAMs, support buildings), then a Weapons Storage Area after Squadron Operations (bombers). The A4/A7 approves each building, ready the next day; each seat then asks for its own units (the JFACC approves), which arrive at that building's base. You start with " + SC.startSupply[side] + " supply. Income each day: " + SC.income.main + " from the Main Base, " + SC.income.forward + " from each Outpost with an open runway, and " + SC.income.island + " for each island held, plus that island's own bonus (dealt at random each game, listed with the islands). Research points come from your bases too: 1 a day from the Main Base and 1 from each Outpost with an open runway, which the directorates spend on upgrades (1 or 2 each, approved by the A5/A9).</p></section>";
   h += '<section class="ppage"><h3>4. Objectives and scoring</h3><p>The game decides the winner by points after ' + SC.turns + " days. Nothing anyone writes or says changes the score.</p><ul>" +
     "<li>+" + E.SCORE.island + " points each day for each island you hold (" + E.SCORE.capital + " for the regional capital): your garrison on it, none of theirs, and no enemy fighters next to it unless yours are there too.</li><li>+" + E.SCORE.end + " points for each island you hold at the end.</li><li>Points for kills: a quarter of the unit's cost, rounded up.</li><li>+2 points each day the enemy Main Base runway is cratered.</li>" +
