@@ -260,7 +260,7 @@ The old one-sided cards (runway cratered, tanker grounded, comms, intel windfall
 
 ## Starting forces (each side)
 
-Since the tech tree (16 Dec 2026): scouts and defenders only, 10 units.
+Since the tech tree (16 Dec 2026): scouts and defenders only, 11 units (a tanker from day 1 since 21 Dec 2026).
 
 - 2 air superiority fighters (F-22 / J-20) and 1 airlift (C-17 / Y-20) at the Main Base.
 - 2 ISR drones, one at each Outpost (Captain Russell, 20 Dec 2026); every other aircraft starts at the Main Base.

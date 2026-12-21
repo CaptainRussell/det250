@@ -284,7 +284,8 @@
       T.d(function (a) { a.cls("[data-pill]", "on"); }).w(1300).d(function (a) { a.cls("[data-pill]", "yes"); a.set("[data-pill] b", "approved"); }).w(1000)
         .d(function (a) { a.cls("[data-pill]", "on", false); a.curOff(); a.move("c17", [4, 5, -14, 0], 1800); }).w(1900)
         .d(function (a) { a.drop("c17", [4, 5, 18, 2], "gar"); }).w(1400)
-        .d(function (a) { a.tint([[4, 5], [5, 6]], "held"); a.float([4, 5], "Island taken", "#60a5fa"); a.move("c17", [2, 5], 1600); }).w(2200);
+        .d(function (a) { a.tint([[4, 5], [5, 6]], "held"); a.float([4, 5], "Island taken", "#60a5fa"); }).w(1200)
+        .d(function (a) { a.float("c17", "Back to base tomorrow to load", "#93c5fd"); }).w(2000);
     }
   };
 
