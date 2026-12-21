@@ -801,6 +801,7 @@ function make(cfg) {
     if (k !== "bview") ui.bview = null;
     if (k !== "rview") ui.rview = null;
     if (k !== "trait") ui.trait = null;
+    if (k !== "cell") ui.cellv = null;
     /* the Upgrades / Build / Main effort action stays picked while its own tiles are used (Captain Russell, 14 Dec 2026) */
     if (k !== "atab" && k !== "buy" && k !== "focus") ui.atab = null;
   }
@@ -830,11 +831,33 @@ function make(cfg) {
     }
     var here = unitsAt(x, y);
     if (lastTouch && mine(sel) && !here.some(mine)) { var c = commandAt(sel, x, y); if (c.k !== "no" && c.k !== "hold") return command(x, y); }
-    if (!here.length) { var hb = seenBaseAt(x, y); if (hb) { only("base"); ui.base = hb.id; return redraw(); } only("ground"); ui.ground = [x, y]; return redraw(); }
-    ui.ground = null;
-    /* Several units in one cell: a small window lists them to pick from (Captain Russell, 13 Dec 2026: not cycling). */
-    if (here.length > 1) return showPicker(here, x, y, pt);
+    /* One way to select on the map (Captain Russell, 21 Dec 2026, from the base card): a click shows what is there in
+       the selection box at the left, the base card on a base, the list of units when a cell holds more than one, the
+       unit itself when it holds one. A second click on the same thing, or a click on empty ground while something is
+       selected, deselects it. */
+    closePicker();
+    var same = function (c) { return c && c[0] === x && c[1] === y; }, hb = seenBaseAt(x, y);
+    var picked = (sel && sel.x === x && sel.y === y) || (ui.base && hb && ui.base === hb.id) || same(ui.cellv) || same(ui.ground);
+    if (picked) { only(""); return redraw(); }
+    if (!here.length && !hb && somethingPicked()) { only(""); return redraw(); }
+    if (hb) { only("base"); ui.base = hb.id; return redraw(); }
+    if (!here.length) { only("ground"); ui.ground = [x, y]; return redraw(); }
+    if (here.length > 1) { only("cell"); ui.cellv = [x, y]; return redraw(); }
     selectUnit(here[0].id);
+  }
+  function somethingPicked() { return !!(ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait || (ui.buy && ui.buy.item)); }
+  /* the units in one cell, in the selection box: tap one to select it */
+  function cellCard(c) {
+    var x = c[0], y = c[1], sd = cfg.side(), list = unitsAt(x, y);
+    if (!list.length) return groundCard(c);
+    return '<section class="card ucard sel bdet cellc"><div class="uht"><b>' + esc(groundName(x, y)) + "</b><small>" + list.length + " units here · " + sec(c) + "</small></div>" + cyAtkNote(x, y) +
+      '<div class="bunits">' + list.map(function (u) {
+        var d = U[u.type], o = O() && O().units[u.id], own = sd && u.side === sd, looks = d.kind === "decoy" && own ? u.looks : u.type;
+        var state = !own ? (sd ? "Enemy" : NAME[u.side]) : !mine(u) ? (d.seat ? SEAT_NAME[d.seat] || d.seat : "") : o && Object.keys(o).length ? "Has orders" : "No orders yet";
+        return '<button type="button" class="cp-row ' + u.side + '" data-sel="' + u.id + '">' + thumb(looks, u.side) +
+          '<span class="cp-t"><b>' + esc((own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short)) + " <small>" + esc(U[looks] ? U[looks].name : d.name) + "</small></b><small class=\"cp-s" + (own && mine(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked ? " · on the ramp" : "")) + "</small></span></button>";
+      }).join("") + "</div>" + groundCard(c).replace('<section class="card ground">', '<div class="cellgr">').replace(/<\/section>$/, "</div>") +
+      '<div class="bdrow"><button type="button" class="lnk" data-act="baseclose">Close</button></div></section>';
   }
   /* Picking your own satellite or cyber team opens its action, Satellite or Cyber, in the selection box
      (Captain Russell, 14 Dec 2026), so the A6 uses it straight from the unit. */
@@ -937,7 +960,7 @@ function make(cfg) {
     var bviewOn = sd && O() && ui.tabNow === "blds" && ui.bview, rviewOn = sd && O() && ui.tabNow === "research" && ui.rview;
     var baseOn = ui.base && st().bases && st().bases[ui.base];
     var traitOn = ui.tabNow === "traits" && ui.trait;
-    var selH = baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.ground ? groundCard(ui.ground) : traitOn ? traitDetail(traitOn) : els.sel ? dayCard(sd) : hintCard(sd);
+    var selH = baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.cellv ? cellCard(ui.cellv) : ui.ground ? groundCard(ui.ground) : traitOn ? traitDetail(traitOn) : els.sel ? dayCard(sd) : hintCard(sd);
     if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground || baseOn) h += selH;
     if (els.cmd) { els.cmd.innerHTML = cmdH; var box = els.cmd.closest(".cb") || els.cmd; box.classList.toggle("apicked", !!ui.atab && ui.tabNow === ui.atab); }
     else if (sd && O()) h += (sel && sel.alive && sel.side === sd ? '<section class="card">' + unitOrders(sel, sd) + "</section>" : "") + unitList(sd);
@@ -1117,6 +1140,12 @@ function make(cfg) {
     return h + "</section>";
   }
   /* The command card: everything the selected unit can be told to do today. */
+  /* the tanker that plans to refuel this aircraft today, if any */
+  function plannedTanker(id) {
+    var us = O() && O().units || {};
+    for (var k in us) if (us[k] && us[k].tank && us[k].tank.indexOf(id) >= 0) return unit(k);
+    return null;
+  }
   function unitOrders(u, sd) {
     var d = U[u.type], o = O().units[u.id] || {}, e = endOf(u), g = st(), can = mine(u), h = "", acts = [];
     if (!can) {
@@ -1130,7 +1159,9 @@ function make(cfg) {
       h += '<p class="mvline">' + (o.to ? "Moving to <b>" + sec(o.to) + "</b>" + (o.drop ? ", landing a garrison" : "") + ' <button type="button" class="btn xs" data-act="hold" title="H">Hold</button>'
         : al ? '<span class="hint-mouse">Right click a dotted cell to move (up to ' + al + ")</span><span class=\"hint-touch\">Tap a dotted cell to move (up to " + al + ")</span>" : u.rest === g.turn ? "Sitting out today" : "Can't move today (cratered runway or grounded)") + "</p>";
       var fc = E.fuelCheck(g, u, e);
-      if (fc && !fc.ok) h += '<p class="warn">Fuel: ends ' + fc.near + " cells from your nearest base (fuel range " + fc.reach + "). Needs a tanker within " + TREACH + " cells, or it is lost.</p>";
+      var tkr = !d.refuel && plannedTanker(u.id);
+      if (fc && !fc.ok) h += '<p class="warn">Fuel: ends ' + fc.near + " cells from your nearest base (fuel range " + fc.reach + "). " + (tkr ? esc(tkr.label) + " plans to refuel it; it must end within " + TREACH + " cells of it." : "Needs a tanker within " + TREACH + " cells, or it is lost.") + "</p>";
+      else if (tkr) h += '<p class="note">' + esc(tkr.label) + " plans to refuel it today.</p>";
     }
     var lo = o.loadout || u.loadout || (d.multirole ? "aa" : null);
     /* one choice each, explained in one short line (Captain Russell, 21 Dec 2026, gameplay review): the multirole
@@ -1140,6 +1171,17 @@ function make(cfg) {
     if (E.taskable(u) && (!d.multirole || lo === "aa")) { var tk = o.task || E.taskOf(u), tko = E.TASKS[tk] || {};
       acts.push('<div class="fpick" title="' + esc(tko.text || "") + '">' + segRow("Task", "task", Object.keys(E.TASKS).map(function (k) { return [k, E.TASKS[k].name]; }), tk) +
         '<small class="fnote">' + esc(TASK_FX[tk] || tko.fx || "") + "</small></div>"); }
+    /* the tanker's refuel plan (Captain Russell, 21 Dec 2026): pick the aircraft it means to refuel; they are served
+       first if they end the day within reach of it. Anyone left over still gets fuel from the nearest tanker. */
+    if (d.refuel && u.x != null) {
+      var cap = E.tankCap(g, sd, u), tl = o.tank || [], air = st().units.filter(function (q) { return q.alive && q.side === sd && q.x != null && E.isAir(q) && !U[q.type].refuel; });
+      air.sort(function (p, q) { var a = endOf(p), b = endOf(q); return E.dist(e[0], e[1], a[0], a[1]) - E.dist(e[0], e[1], b[0], b[1]) || (p.id < q.id ? -1 : 1); });
+      acts.push('<div class="tankp"><p class="gsl">Refuel plan <small>' + tl.length + " of " + cap + "</small></p>" + (air.length ? '<div class="tankl">' + air.map(function (q) {
+        var a = endOf(q), dd = E.dist(e[0], e[1], a[0], a[1]), on = tl.indexOf(q.id) >= 0, fc2 = E.fuelCheck(g, q, a), need = fc2 && !fc2.ok, other = !on && plannedTanker(q.id);
+        return '<button type="button" class="tankr' + (on ? " on" : "") + (need ? " need" : "") + '" data-act="tank" data-val="' + q.id + '" aria-pressed="' + on + '"' + (!on && (tl.length >= cap || other) ? " disabled" : "") + ">" + thumb(q.type, sd) +
+          "<span><b>" + esc(q.label) + "</b><small>" + (other ? "Planned by " + esc(other.label) : (need ? "Needs fuel · " : "") + (dd <= TREACH ? (dd ? "In reach (" + dd + (dd === 1 ? " cell)" : " cells)") : "In reach (same cell)") : dd + " cells away, out of reach")) + "</small></span>" + (on ? "<i>✓</i>" : "") + "</button>"; }).join("") + "</div>" : '<p class="note">No aircraft to refuel.</p>') +
+        '<small class="fnote">Planned aircraft get fuel first if they end the day within ' + TREACH + " cells. Anyone else short of fuel still gets the nearest tanker with fuel left.</small></div>");
+    }
     /* SAM posture, missiles and reloads (A4/A7, Captain Russell, 21 Dec 2026) */
     if (d.sam && u.type !== "decoy") { var pm = E.samMode({mode: o.mode || u.mode}), mag = d.mag || 4, ammo = E.magOf(u), rl = O().reload || [], rOn = rl.indexOf(u.id) >= 0, rMax = E.reloadsFor(g, sd);
       h += '<div class="mags"><span class="gsl">Missiles</span>' + Array.apply(null, Array(mag)).map(function (_, i) { return '<i class="mag' + (i < ammo ? " full" : "") + '"></i>'; }).join("") +
@@ -1940,7 +1982,9 @@ function make(cfg) {
     /* a base or outpost tag opens what is stationed there (Captain Russell, 21 Dec 2026) */
     var bt = e.target.closest("[data-base]");
     if (bt && !ui.pick && !(cfg.pin && (pinMode || e.altKey))) { closePicker(); var was = ui.base === bt.dataset.base; only(was ? "" : "base"); if (!was) ui.base = bt.dataset.base; return redraw(); }
-    var c = e.target.closest(".cell"); if (!c) return;
+    var c = e.target.closest(".cell");
+    /* a click on the map off every cell deselects (Captain Russell, 21 Dec 2026) */
+    if (!c) { if (!ui.pick && somethingPicked()) { closePicker(); only(""); redraw(); } return; }
     if (cfg.pin && (pinMode || e.altKey)) { e.preventDefault(); return dropPin(+c.dataset.x, +c.dataset.y); }
     onCell(+c.dataset.x, +c.dataset.y, [e.clientX, e.clientY]); });
   els.map.addEventListener("contextmenu", function (e) {
@@ -1998,6 +2042,9 @@ function make(cfg) {
     if (act === "ace" && u && mine(u) && !locked()) { if (okOf(E.spendKey("ace", u.id)) != null) return redraw(); var oa = ord(u.id); if (oa.ace) delete oa.ace; else { oa.ace = true; delete oa.to; } changedUnit(u.id); return redraw(); }
     if (act === "modelock" && u && mine(u) && !locked() && !E.postureLocked(st(), u)) { var om = ord(u.id); om.mode = om.mode || E.samMode(u); om.modeLock = true; changedUnit(u.id); return redraw(); }
     if (act === "lift" && u && mine(u) && !locked()) { var ol = ord(u.id); if (ol.lift === val) delete ol.lift; else { ol.lift = val; delete ol.drop; } changedUnit(u.id); return redraw(); }
+    if (act === "tank" && u && mine(u) && !locked() && U[u.type].refuel) { var ot = ord(u.id), tl = (ot.tank || []).slice(), ti = tl.indexOf(val);
+      if (ti >= 0) tl.splice(ti, 1); else if (tl.length < E.tankCap(st(), u.side, u) && !plannedTanker(val)) tl.push(val);
+      if (tl.length) ot.tank = tl; else delete ot.tank; changedUnit(u.id); return redraw(); }
     if (act === "reload" && u && canTeam("reload")) { var rl = (O().reload || []).slice(), ri = rl.indexOf(u.id); if (ri >= 0) rl.splice(ri, 1); else if (rl.length < E.reloadsFor(st(), u.side)) rl.push(u.id); O().reload = rl; changedTeam("reload"); return redraw(); }
     var unitActs = ["hold", "loadout", "task", "mode", "n", "clear-strike", "clear-salvo", "clear-fire", "clear"];
     if (unitActs.indexOf(act) >= 0 && mine(u)) {
@@ -2334,5 +2381,5 @@ function prizeHtml(isl) {
   return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>Hold ' + esc(isl.name) + " to get</small><b>" + esc(SFEngine.islandPerk(isl)) + "</b>" +
     (isl.note ? "<em>" + esc(isl.note) + "</em>" : "") + "</span></div>";
 }
-root.SFUI = {make: make, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt};
+root.SFUI = {make: make, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
 })(window);

@@ -92,7 +92,7 @@ var PL = SFPlan.screen({
   /* the COA takes effect at once in test mode, so its odds show on the map before turn 1 */
   send: function (sd, path, v) {
     /* bases and the COA take effect at once in test mode, so the map shows them before day 1 */
-    if (path === "step" && v === 2) E.setBases(S.game, sd, SFPlan.basesOf(S.plans[sd], sd));
+    if (path === "step" && v === SFPlan.SI.bases + 1) E.setBases(S.game, sd, SFPlan.basesOf(S.plans[sd], sd));
     if (path === "pick.coa") E.setCoa(S.game, sd, SFPlan.activeCoa(S.plans[sd]), SFPlan.activeScheme(S.plans[sd]));
     save(); ui.redraw(); },
   redraw: function () { ui.redraw(); },

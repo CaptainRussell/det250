@@ -1963,8 +1963,6 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .prhead .prtools .fdplan,.prhead .prtools .prhelp{margin-left:0}
 .planroom .prtabs{gap:6px}
 /* the Traits tab: not a step, so no number and a dashed edge */
-.prtab.trtab{border-style:dashed}
-.prtab.trtab.on{border-style:solid}
 .prtab .trtl{display:inline-flex;align-items:center;gap:6px}
 .prtab .trtl img{width:18px;height:12px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 /* the Traits page: big picture cards, one row, the same card size for both sides */
@@ -1988,11 +1986,6 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 @media (max-width:640px){.trcards{--tg:10px}.trcard{flex-basis:calc((100% - var(--tg)) / 2)}.trtop h3{font-size:21px}.trtx{padding:10px 11px 12px}.trtx b{font-size:16px}.trtx > span{font-size:13.5px}}
 @media (max-width:440px){.trcard{flex-basis:100%;flex-direction:row}.trpic{flex:0 0 42%;aspect-ratio:auto;min-height:100%}.trseg{width:100%}.trseg button{flex:1 1 0;justify-content:center;padding:6px 8px;font-size:13.5px}}
 /* Mission analysis: the way to the Traits tab */
-.trlink{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2);color:var(--d250-ink);font:inherit;font-weight:800;font-size:14px;text-align:left;cursor:pointer}
-.trlink img{width:22px;height:15px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
-.trlink span{flex:1}
-.trlink i{font-style:normal;font-size:20px;line-height:1;color:var(--d250-gold)}
-.trlink:hover{border-color:var(--d250-pick)}
 /* the planning room's foot: no greyed out button while the map can't open, a short status line instead, and it no
    longer floats over the steps */
 .sfdoc-in > .row > [hidden]{display:none !important}
@@ -2134,3 +2127,38 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .ttpop .ct .ctp{aspect-ratio:2/1}
 .ttpop .ct .ctn{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15;height:2.3em;padding:3px 6px 4px;font-size:10.5px}
 @media (max-width:999.98px){.ctabl{flex-wrap:wrap} .ctabl button{padding:6px 10px 7px}}
+
+/* ---------- Wave 23 (Captain Russell, 21 Dec 2026) ---------- */
+/* a day 1 unit's card in the planning room's right panel */
+.d1u[aria-pressed="true"]{border-color:var(--d250-pick,#f1be48);box-shadow:0 0 0 2px var(--d250-pick,#f1be48) inset}
+.upanel{padding:10px;border:1px solid var(--d250-line-strong,#4a4a55);border-radius:12px;background:var(--d250-surface-2,#26262d);gap:6px}
+.upanel .upic{display:block;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#0d1320}
+.upanel .upic img,.upanel .upic svg{width:100%;height:100%;object-fit:cover;display:block}
+.upanel .ukind{margin:4px 0 0;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-soft,#b2b3b8)}
+.upanel h4{margin:0;font-size:17px}
+.upanel h4 small{font-size:13px;color:var(--d250-gold,#f1be48)}
+.upanel .uat{margin:0;font-size:12.5px;color:var(--d250-soft,#b2b3b8)}
+.upanel .utx{margin:0;font-size:14px;line-height:1.35}
+.upanel .lnk{align-self:flex-start}
+/* the detail panes are scrolling flex columns: nothing in them may shrink, or the unit stats get cut off when the
+   browser is zoomed in (Captain Russell, 21 Dec 2026) */
+.ttdet>*,.tpanel>*,.srows{flex-shrink:0}
+/* the units in one cell, in the selection box (replaces the pop-up list on the map) */
+.cellc .bunits{display:grid;gap:6px;margin:8px 0 4px}
+.cellc .bunits .cp-row{width:100%}
+.cellc .cellgr{margin-top:10px;padding-top:8px;border-top:1px solid var(--d250-line)}
+.cellc .cellgr h3{font-size:14px;margin:0 0 4px}
+.cellc .cellgr p{margin:0 0 4px;font-size:12.5px}
+/* the tanker's refuel plan */
+.tankp{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.tankp .gsl small{opacity:.7;margin-left:6px}
+.tankl{display:grid;gap:4px}
+.tankr{display:flex;align-items:center;gap:8px;width:100%;padding:4px 8px 4px 4px;border-radius:9px;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2);color:var(--d250-ink);font:inherit;text-align:left;cursor:pointer}
+.tankr .uthumb{width:46px;height:30px;flex:none;border-radius:6px;overflow:hidden}
+.tankr .uthumb img{width:100%;height:100%;object-fit:cover}
+.tankr span:not(.uthumb){display:flex;flex-direction:column;min-width:0;flex:1}
+.tankr b{font-size:13px} .tankr small{font-size:11.5px;color:var(--d250-soft)}
+.tankr.need small{color:var(--d250-gold)}
+.tankr i{font-style:normal;font-weight:900;color:var(--d250-pick)}
+.tankr.on{border-color:var(--d250-pick);box-shadow:0 0 0 1px var(--d250-pick) inset}
+.tankr:disabled{opacity:.5;cursor:default}

@@ -108,7 +108,7 @@ function onMsg(cid, m) {
     if (H.phase === "lobby") return err(cid, "Planning starts when the White Cell starts the clock.");
     if (!SFPlan.applyPatch(H.plans[sd], mine.map(function (k) { return k.split(":")[1]; }), H.phase, m.path, m.value, sd)) return err(cid, "That part of the plan isn't yours to change right now.");
     /* the bases show on the White Cell map once the staff locks them in, never before (Captain Russell, 20 Dec 2026) */
-    if (m.path === "step" && H.game.turn === 1 && SFPlan.fix(H.plans[sd]).step >= 2) E.setBases(H.game, sd, SFPlan.basesOf(H.plans[sd], sd));
+    if (m.path === "step" && H.game.turn === 1 && SFPlan.fix(H.plans[sd]).step > SFPlan.SI.bases) E.setBases(H.game, sd, SFPlan.basesOf(H.plans[sd], sd));
     tpPick();
     return pushAll();
   }
@@ -180,22 +180,23 @@ function tpPick() {
     if (p.pick.coa != null) return;
     /* planning runs step by step (19 Dec 2026): a test player A5/A9 keeps the scenario's base spots, builds the
        COAs and finishes its steps (bases, COAs, enemy COAs); a test player JFACC finishes mission analysis */
-    if (isTP(s + ":A5") && p.step <= 2) { p.bases = E.defaultBases(s); }
-    if (isTP(s + ":A5") && p.step <= 2 && !p.coas.some(Boolean)) {
+    var SI = SFPlan.SI;
+    if (isTP(s + ":A5") && p.step <= SI.coas) { p.bases = E.defaultBases(s); }
+    if (isTP(s + ":A5") && p.step <= SI.coas && !p.coas.some(Boolean)) {
       var ks = [SFBot.pickCoa(sty)].concat(["air", "seize", "strike", "defend"].filter(function (k) { return k !== SFBot.pickCoa(sty); })).slice(0, 3);
       ks.forEach(function (k, i) { p.coas[i] = SFPlan.newCoa(s, k); });
       p.coas[0].sch = SFBot.pickScheme(sty); p.coas[0].opt = SFPlan.SCH[p.coas[0].sch].opt[1][0][0];
       p.pick.rec = 0;
     }
-    if (isTP(s + ":A5") && p.step < 3) p.step = 3;
-    if (isTP(s + ":JFACC") && p.step === 0) p.step = 1;
-    if (isTP(s + ":A5") && p.step === 3) p.step = 4;
+    if (isTP(s + ":A5") && p.step < SI.enemy) p.step = SI.enemy;
+    if (isTP(s + ":JFACC") && p.step < SI.bases) p.step = SI.bases;
+    if (isTP(s + ":A5") && p.step === SI.enemy) p.step = SI.decide;
     if (isTP(s + ":JFACC")) {
       var idx = p.pick.rec != null ? p.pick.rec : null;
       if (idx == null || !p.coas[idx]) return;
       p.pick.coa = idx; p.step = SFPlan.STEPS.length - 1;
     }
-    if (H.game && H.game.turn === 1 && p.step >= 2) E.setBases(H.game, s, SFPlan.basesOf(p, s));
+    if (H.game && H.game.turn === 1 && p.step > SI.bases) E.setBases(H.game, s, SFPlan.basesOf(p, s));
   });
 }
 /* At the start of a day the computer staff (bot.js, from its side's own view) writes the orders for the seats
@@ -251,7 +252,7 @@ function startTurn() {
     var P = SFPlan.fix(H.plans[s]), k = SFPlan.activeCoa(P), sch = SFPlan.activeScheme(P), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
     if (k == null && isTP(s + ":JFACC")) { k = SFBot.pickCoa(sty); sch = SFBot.pickScheme(sty); }
     /* the staff's own base spots first, so the COA's extra unit lands at the chosen Main Base */
-    if (P.step >= 2) E.setBases(H.game, s, SFPlan.basesOf(P, s));
+    if (P.step > SFPlan.SI.bases) E.setBases(H.game, s, SFPlan.basesOf(P, s));
     E.setCoa(H.game, s, k, sch);
   });
   H.phase = "orders"; H.left = null; H.deadline = now() + H.secs * 1000;

@@ -60,6 +60,14 @@
   /* o: {units, fog(c,r) -> true, bases: [ids], hidBases: [ids], labels} */
   function mapSvg(o) {
     o = o || {};
+    /* fog "auto" (Captain Russell, 21 Dec 2026: every staff slide shows the fog of war): your home land and 2 cells
+       around each of your units are clear, plus the cell around each enemy unit shown (something of yours found it);
+       the rest is fogged */
+    if (o.fog === "auto") {
+      var clear = {}, mark = function (c, k) { near(c, k).forEach(function (x) { clear[x[0] + "," + x[1]] = 1; }); };
+      (o.units || []).forEach(function (u) { if (u.hid && u.s !== "usa") return; mark([u.at[0], u.at[1]], u.s === "usa" ? 2 : 1); if (u.s === "usa" && u.at.length > 2) mark([u.at[2], u.at[3]], 2); });
+      o.fog = function (c, r) { return c > 1 && !clear[c + "," + r]; };
+    }
     var h = '<svg class="msvg" viewBox="0 0 ' + VW + " " + VH + '" aria-hidden="true"><rect width="' + VW + '" height="' + VH + '" class="seabg"/>';
     var fog = "";
     for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
@@ -258,7 +266,7 @@
   }
   S.a3 = {
     html: function () {
-      return bar({who: "A3", face: faceOf("A3"), vp: 12}) + '<div class="mmap">' + mapSvg({units: [
+      return bar({who: "A3", face: faceOf("A3"), vp: 12}) + '<div class="mmap">' + mapSvg({fog: "auto", units: [
         {id: "f22", t: "fighter", s: "usa", at: [1, 2], lb: "F-22"}, {id: "f35", t: "fighter", s: "usa", at: [4, 6], lb: "F-35A"},
         {id: "b2", t: "wing", s: "usa", at: [6, 7], lb: "B-2"},
         {id: "h6k", t: "bomber", s: "china", at: [4, 1], lb: "H-6K"}, {id: "j20", t: "fighter", s: "china", at: [6, 2], lb: "J-20"},
@@ -297,7 +305,7 @@
   /* DIRMOBFOR: the tanker refuels the fighter and the bomber, the airlifter lands a garrison on Tavu Atoll */
   S.mob = {
     html: function () {
-      return bar({who: "DIRMOBFOR", face: faceOf("DIRMOBFOR")}) + '<div class="mmap">' + mapSvg({units: [
+      return bar({who: "DIRMOBFOR", face: faceOf("DIRMOBFOR")}) + '<div class="mmap">' + mapSvg({fog: "auto", units: [
         {id: "kc46", t: "tanker", s: "usa", at: [1, 3], lb: "KC-46"}, {id: "c17", t: "heavy", s: "usa", at: [1, 5], lb: "C-17"},
         {id: "f22", t: "fighter", s: "usa", at: [4, 2], lb: "F-22", fuel: 0.2}, {id: "b2", t: "wing", s: "usa", at: [3, 4], lb: "B-2", fuel: 0.3},
         {id: "gar", t: "flag", s: "usa", at: [4, 5, 18, 2], lb: "Garrison", hid: 1}]}) + "</div>" +
@@ -349,7 +357,7 @@
      the A4/A7 hands it a reload, then approves the A3's building request. Moves are real: a Patriot moves 1 cell. */
   S.a4 = {
     html: function () {
-      return bar({who: "A4/A7", face: faceOf("A4/A7")}) + '<div class="mmap">' + mapSvg({units: [
+      return bar({who: "A4/A7", face: faceOf("A4/A7")}) + '<div class="mmap">' + mapSvg({fog: "auto", units: [
         {id: "pat", t: "sam", s: "usa", at: [1, 4, 0, 6], lb: "Patriot"}, {id: "j20", t: "fighter", s: "china", at: [7, 1], lb: "J-20"}]}) + "</div>" +
         '<div class="mover sampos"><p class="sph">Patriot posture</p><div class="spc">' +
           '<span data-p="s"><b>Enhanced Sensors</b><small>+1 vision</small></span><span data-p="t"><b>Stealth</b><small>Hidden until it shoots</small></span><span data-p="h"><b>Hit and Run</b><small>Moves after it fires</small></span></div>' +
@@ -457,7 +465,7 @@
     ["f22", "F-22 Raptor", "A3", 7, 1], ["cca", "CCA wingman", "A3", 3, 0]];
   S.jf = {
     html: function () {
-      return bar({who: "JFACC", face: faceOf("JFACC"), sup: 20}) + '<div class="mmap dim">' + mapSvg({units: [
+      return bar({who: "JFACC", face: faceOf("JFACC"), sup: 20}) + '<div class="mmap dim">' + mapSvg({fog: "auto", units: [
         {id: "c17", t: "heavy", s: "usa", at: [3, 5], lb: "C-17"}, {id: "f22", t: "fighter", s: "usa", at: [3, 2], lb: "F-22"}]}) + "</div>" +
         '<div class="mover apcard on wide"><div class="aph">Awaiting Approval/Denial</div>' +
         REQ.map(function (q, i) {

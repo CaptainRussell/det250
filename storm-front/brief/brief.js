@@ -1,6 +1,6 @@
 /* Storm Front intro brief (Captain Russell, 18 Dec 2026; reworked 20 Dec 2026): a quick reference for "What role am I,
    and what can each role do?". The title, the 4.3 Training Objective and the Commander's Intent roles sentence from
-   AFROTCI 36-2011 V1 (26 Oct 2026) word for word, one slide per seat with a random cadet in it and a mock game that
+   AFROTCI 36-2011 V1 (26 Oct 2026) word for word, one slide per seat and a mock game that
    plays the seat's key actions (mock.js), the dual hatted slide, then a snapshot playthrough of the main screens.
    Arrow keys, Space, Page Up/Down or a click move; F is full screen; #<n> opens a slide. */
 (function () {
@@ -23,7 +23,7 @@
   /* the seven seats (the A5/A9 added 18 Dec 2026, last so the earlier slide numbers hold), the same titles on both sides (what each does: SFGuide.GUIDE in guide.js) */
   /* the seven seats, the same titles on both sides, in the order of the role slides (Captain Russell, 20 Dec 2026:
      A2, A3, DIRMOBFOR, A4/A7, A6, A5/A9, then the JFACC last, since it approves what the others asked for).
-     Each role slide plays its own mock game (mock.js, key `mock`) beside the cadet holding the seat. */
+     Each role slide plays its own mock game (mock.js, key `mock`) beside the seat's duties. */
   var ROLES = [
     {id: "A2", icon: "seat-a2.svg", mock: "a2", name: "Intelligence",
       real: "Finds the enemy and tells the commander what it will do next.",
@@ -48,18 +48,12 @@
       acts: ["Lock in the COA for the mission", "Read each request from the staff", "Approve or deny, then confirm"]}
   ];
 
-  /* a random cadet in each seat, fresh every load (Captain Russell, 20 Dec 2026): AS 200s on the staff, an AS 300 as the JFACC, no one twice */
-  var PEOPLE = (window.D250_ROSTER && window.D250_ROSTER.people) || {};
-  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function pool(c) { return shuffle(Object.keys(PEOPLE).filter(function (k) { return PEOPLE[k] && PEOPLE[k][2] === c; })); }
-  var P200 = pool("AS200"), P300 = pool("AS300"), WHO = {};
-  ROLES.forEach(function (r) { WHO[r.id] = r.id === "JFACC" ? P300.shift() : P200.shift(); });
-  function cname(seat) { var k = WHO[seat]; return k ? "C/" + PEOPLE[k][0] : "Cadet"; }
+  /* no example cadets (Captain Russell, 21 Dec 2026): each seat shows its own icon; the dual hatted slide says Cadet 1 to 4 */
   function face(seat, cls) {
-    var r = ROLES.filter(function (x) { return x.id === seat; })[0], k = WHO[seat], fb = ART + (r ? r.icon : "seat-jfacc.svg");
-    return '<img class="' + (cls || "face") + (k ? "" : " nf") + '" src="' + (k ? "../../org-chart/photos/" + k + ".jpg" : fb) + '" alt="" onerror="this.onerror=null;this.src=\'' + fb + '\';this.classList.add(\'nf\')">';
+    var r = ROLES.filter(function (x) { return x.id === seat; })[0];
+    return '<img class="' + (cls || "face") + ' nf" src="' + ART + (r ? r.icon : "seat-jfacc.svg") + '" alt="">';
   }
-  if (window.SFMock) ROLES.forEach(function (r) { SFMock.face(r.id, function () { return '<span class="mface">' + face(r.id, "mf") + "<span>" + cname(r.id) + "</span></span>"; }); });
+  if (window.SFMock) ROLES.forEach(function (r) { SFMock.face(r.id, function () { return '<span class="mface">' + face(r.id, "mf") + "</span>"; }); });
   var M = function (k, seat, cls) { return window.SFMock ? SFMock.html(k, seat, cls) : ""; };
 
   var SL = [
@@ -80,22 +74,21 @@
         tile("exec", "Execution", "", 7, "") + arrow(8) +
         tile("debrief", "Debriefing", "", 9, "") + "</div></div>";
     },
-    /* 3 the seven seats, with today's cadets */
+    /* 3 the seven seats */
     function (n) {
       return '<div class="slide">' + kick("Commander's Intent", n) +
         '<h2 class="t in" style="--i:1">Seven roles on every staff</h2>' +
         '<div class="quote sm in" style="--i:2">All participants will be <mark>assigned specific roles</mark> (e.g., Commander, Ops, Intel) and must have access to relevant reference materials.' + SRC + "</div>" +
         '<div class="roles">' + ROLES.map(function (r, i) {
-          return '<div class="role in" style="--i:' + (3 + i) + ";--st:" + SFTone(r.id) + '"><img src="' + ART + r.icon + '" alt=""><div><b>' + r.id + "</b><em>" + r.name + '</em><span class="who">' + face(r.id, "rf") + cname(r.id) + "</span></div></div>";
+          return '<div class="role in" style="--i:' + (3 + i) + ";--st:" + SFTone(r.id) + '"><img src="' + ART + r.icon + '" alt=""><div><b>' + r.id + "</b><em>" + r.name + "</em></div></div>";
         }).join("") + "</div></div>";
     }
   ].concat(ROLES.map(function (r, k) {
-    /* 4 to 10: one slide per seat, with its cadet and its own mock game */
+    /* 4 to 10: one slide per seat, with its own mock game */
     return function (n) {
       return '<div class="slide rs">' + kick("The staff &middot; " + (k + 1) + " of " + ROLES.length, n) +
         '<div class="rgrid"><div class="rleft">' +
         '<div class="rh in" style="--i:1;--st:' + SFTone(r.id) + '"><img src="' + ART + r.icon + '" alt=""><div><h2 class="t">' + r.id + '</h2><div class="rname">' + r.name + "</div></div></div>" +
-        '<div class="cadet in" style="--i:2">' + face(r.id) + "<div><small>Your " + r.id + "</small><b>" + cname(r.id) + "</b></div></div>" +
         '<div class="rreal in" style="--i:3">' + r.real + "</div>" +
         '<ol class="acts in" style="--i:4">' + r.acts.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ol></div>" +
         '<div class="rright in" style="--i:2">' + M(r.mock, r.id) + "</div></div></div>";
@@ -110,11 +103,11 @@
     return '<div class="slide rs">' + kick("The staff &middot; dual hatted", n) +
       '<div class="rgrid"><div class="rleft">' +
       '<h2 class="t in" style="--i:1">One cadet, two seats<small>4 to 6 players? Some cadets wear two hats.</small></h2>' +
-      '<div class="t4 in" style="--i:2"><small>A team of 4</small>' + TEAM4.map(function (g) {
-        return '<div class="t4r">' + face(g[0], "rf") + "<b>" + cname(g[0]) + "</b><span>" + g.map(function (s) { return '<i style="--st:' + SFTone(s) + '">' + s + "</i>"; }).join("+") + "</span></div>";
+      '<div class="t4 in" style="--i:2"><small>A team of 4</small>' + TEAM4.map(function (g, i) {
+        return '<div class="t4r">' + face(g[0], "rf") + "<b>Cadet " + (i + 1) + "</b><span>" + g.map(function (s) { return '<i style="--st:' + SFTone(s) + '">' + s + "</i>"; }).join("+") + "</span></div>";
       }).join("") + "</div></div>" +
       '<div class="rright in" style="--i:2"><div class="mock hatbox" data-hat="A2">' +
-      '<div class="mbar"><div class="mwho"><span class="mface">' + face("A2", "mf") + "<span>" + cname("A2") + '</span></span></div>' +
+      '<div class="mbar"><div class="mwho"><span class="mface">' + face("A2", "mf") + '<span>Cadet 2</span></span></div>' +
       '<div class="hat" role="group" aria-label="Seat"><button type="button" data-h="A2" aria-pressed="true">A2</button><button type="button" data-h="A6" aria-pressed="false">A6</button></div>' +
       '<div class="mres"><span class="hint">Tap to switch hats</span></div></div>' +
       ["A2", "A6"].map(function (s) {
