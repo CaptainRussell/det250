@@ -36,7 +36,7 @@
       acts: ["Move the tanker up", "Refuel the fighter and the bomber", "Airlift a garrison to an island"]},
     {id: "A4/A7", icon: "seat-a4.svg", mock: "a4", name: "Logistics and Mission Support",
       real: "Keeps the bases running: supply, construction and defense.",
-      acts: ["Move a SAM to cover the coast", "A seat asks for a building", "Approve it in Force Development"]},
+      acts: ["Lock in each SAM's posture", "Hand out the day's reloads", "A seat asks for a building", "Approve it in Force Development"]},
     {id: "A6", icon: "seat-a6.svg", mock: "a6", name: "Communication and Cyber",
       real: "Keeps networks and communications running, and fights in cyberspace and space.",
       acts: ["Pick the satellite", "Aim it at a patch of hexes", "Once the JFACC approves, the photo shows the enemy there now", "Cyber Attack: aircraft flying in that cell crash"]},

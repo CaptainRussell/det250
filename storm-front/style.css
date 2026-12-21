@@ -1881,3 +1881,20 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .stf.inl .stft{min-width:58px;padding:3px 2px}
 .stf.inl .stft b{font-size:10px}
 .stf.inl .stfi,.stf.inl .stfe{width:26px;height:26px;font-size:10px}
+/* SAM posture, missiles and reloads (A4/A7, Captain Russell, 21 Dec 2026) */
+.mags{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:6px 0}
+.mags .mag{width:8px;height:20px;border-radius:4px 4px 2px 2px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--d250-line-strong)}
+.mags .mag.full{background:var(--d250-pick);box-shadow:none}
+.mags b{font-size:12.5px;margin-left:2px}
+.mags .warn{flex-basis:100%;font-style:normal;font-size:12px;margin:0}
+.pcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%}
+.pcard{display:flex;flex-direction:column;gap:2px;padding:6px 7px;border:1px solid var(--d250-line-strong);border-radius:9px;background:rgba(255,255,255,.03);color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.pcard b{font-size:12.5px;line-height:1.15}
+.pcard small{font-size:11px;color:var(--d250-soft);line-height:1.2}
+.pcard[aria-pressed="true"]{border-color:var(--d250-pick);box-shadow:inset 0 0 0 1px var(--d250-pick);background:rgba(241,190,72,.1)}
+.pcard[aria-pressed="true"] b{color:var(--d250-pick)}
+.uacts .btn.on{background:var(--d250-pick);color:var(--d250-on-pick,#1b1b1d);border-color:transparent}
+.uacts .btn small{font-weight:600;opacity:.8}
+.pcard:disabled{cursor:default} .pcard.dimc{opacity:.45}
+.uacts .plock{grid-column:1/-1}
+.uacts .plnote{color:var(--d250-soft);font-size:11.5px}

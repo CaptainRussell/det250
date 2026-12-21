@@ -24,7 +24,7 @@ function upgrade(s) {
 }
 function phase() { return S.game.over ? "over" : S.snaps.length < 2 ? "plan" : "orders"; }
 var ALL_SEATS = E.SEATS.map(function (q) { return q.id; });
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], approve: {}, decoys: [], branch: null}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], approve: {}, decoys: [], branch: null}; }
 function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.game.upgrades ? upgrade(s) : null; } catch (e) { return null; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 var $ = function (id) { return document.getElementById(id); };
@@ -43,7 +43,7 @@ var ui = SFUI.make({
   can: function (u) { return !S.watch && (!S.seat || E.seatOrders(S.seat, u)); },
   get team() { return S.watch ? [] : S.seat ? E.seatTeam(S.seat) : ALL_TEAM; },
   locked: function () { return S.game.over || !!S.watch; },
-  changed: function () { save(); },
+  changed: function (p) { Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); }); save(); },
   events: function () { return S.events; },
   panelTop: function () {
     var sd = side(), g = S.game;

@@ -8,7 +8,7 @@
 var E = window.SFEngine, NAME = E.SIDE_NAME, esc = SFUI.esc;
 var KEY = "d250-storm-front-practice-v1";
 var $ = function (id) { return document.getElementById(id); };
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], approve: {}, decoys: []}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], approve: {}, decoys: []}; }
 var S = load();
 function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.side ? s : null; } catch (e) { return null; } }
 function save() { try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); } catch (e) {} }
@@ -27,7 +27,7 @@ var ui = SFUI.make({
   locked: function () { return S.game.over; },
   /* a stand-in approves for a seat nobody plays */
   autoApprove: function (by) { return seats().indexOf(by || "JFACC") < 0; },
-  changed: function () { save(); },
+  changed: function (p) { Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); }); save(); },
   events: function () { return S.events; },
   listTitle: "Your side's units",
   seatNote: function (id) { return seats().indexOf(id) >= 0 ? " (you)" : ""; },

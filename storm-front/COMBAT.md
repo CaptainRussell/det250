@@ -63,7 +63,7 @@ Captain Russell, 13 Dec 2026: more than land and sea. Tap any empty cell to see 
 | High ground | 3 cells on each coast | A ground unit there sees 1 cell farther; a SAM there reaches 1 cell farther. |
 | City | Lianshan (China), Port Halden (USA), Selang town (Port Selang) | A strike or missile aimed at the cell costs the side that fires it 2 points, hit or miss (collateral damage). An intercepted missile never arrives, so it costs nothing. |
 | Beach | Island cells that are not jungle or town | Airlift can land a garrison. |
-| Jungle | One cell each on Banoka Island and Port Selang | Airlift can't land. A ground unit there (SAM, garrison, decoy) is seen only from the next cell; a satellite photo still sees it and an active SAM still gives itself away. |
+| Jungle | One cell each on Banoka Island and Port Selang | Airlift can't land. A ground unit there (SAM, garrison, decoy) is seen only from the next cell; a satellite photo still sees it and a SAM in Enhanced Sensors still gives itself away. |
 | Air base | The six bases | As before. |
 
 Airlift can't land a garrison on jungle or high ground.
@@ -111,7 +111,12 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 
 - **The F-22 is very low observable.** Every sensor sees it 1 cell closer than other stealth units, so most units spot it only in the same cell. The J-20, J-35A and HQ-9 see it only in the same cell, and the KJ-500 from 2.
 - **Aircraft parked on a base** count as ordinary units, because a jet on the ramp can be seen.
-- **An Active SAM gives itself away.** It radiates, so the enemy sees it from 2 cells beyond its sensors' normal range. A Silent SAM counts as stealthy and doesn't fire.
+- **SAM posture (A4/A7, Captain Russell, 21 Dec 2026).** Each SAM has one posture a day (`SAM_MODES` in `engine.js`; every posture fires):
+  - **Enhanced Sensors (+1 Vision):** it sees and shoots 1 cell farther. It radiates, so the enemy sees it from 2 cells beyond its sensors' normal range. A SAM starts here.
+  - **Stealth (Hidden from all enemy sensors until it shoots):** no sensor, satellite photo, signals intelligence or inject reveals it. Once it fires (at an aircraft or a missile) the enemy sees it at the end of that day and through the next day (`samHidden`).
+  - **Hit and Run (after it fires, it moves to an adjacent tile for free):** right after the SAM step, and again after intercepts, a SAM that fired moves to a random next cell of its own land, so a strike on the cell it fired from finds nothing.
+  - Old saves: Active reads as Enhanced Sensors and Silent as Stealth.
+- **Missiles.** A SAM carries 4 missiles (`mag` in `data.js`). Each shot at an aircraft and each intercept uses one; an empty SAM can't fire.
 - **JFACC approval for space and cyber** (Captain Russell, 19 Dec 2026): the A6 picks a satellite or cyber target and it goes to the JFACC at once (since 20 Dec 2026 there is no Lock in target step); the A6 may change it until the JFACC approves, and nothing happens until then. An approved photo is taken at once; an approved Cyber Attack or Cyber Protection works that day; one never approved by the end of the day doesn't happen, and a denied one is cleared.
 - **Satellites** are overhead every turn (Captain Russell, 13 Dec 2026). A6 picks a cell and, once the JFACC approves, the photo covers that cell and the ring around it (7 cells; 19 with the Satellite constellation upgrade). At the map's edge the cells off the map are simply missing. A decoy in the photo still looks like the unit it imitates: only a hit or the enemy's Pattern analysis gives it away.
 - **The photo is immediate intel** (Captain Russell, 13 Dec 2026): it is taken the moment A6 clicks (`satShot`; in a match the White Cell laptop takes it when the aim arrives), and the side sees the enemy in that square where they are right now for the rest of the day. It never shows where they move: when the day resolves, the photo is not taken again after the move. One photo a day; it can't be moved once taken. An aim nobody took is taken at the start of the resolve, before anything moves.
@@ -123,7 +128,7 @@ Both sides' orders resolve together, in this order:
 
 0. **Purchases.** Everything on the buy list is paid now, upgrades in research points and the rest in supply. A US upgrade works this turn; a Chinese one is ready next turn; units, buildings and decoys arrive at the end of the turn (step 9).
 1. **Postures and cyber.**
-   - SAM radar mode and fighter loadouts take effect.
+   - SAM posture and fighter loadouts take effect.
    - **Cyber teams** (Captain Russell, 14 Dec 2026: two options; one task a day from day 1, both with a Cyber Operations Center or the cable station island):
      - **Cyber Protection:** pick one of your aircraft. Enemy fire (air-to-air, SAMs, strikes, missiles) can't destroy it this turn: a hit that would kill it leaves it at 1 hit point. With Hardened networks it covers every one of your aircraft that ends the turn in the protected aircraft's cell.
      - **Cyber Attack:** pick one cell. It goes off after the fuel check (step 7b).
@@ -145,7 +150,7 @@ Both sides' orders resolve together, in this order:
    - A strike-loaded F-35A or J-35A doesn't fire in air combat.
    - Each hit does 1 damage.
 5. **SAMs.**
-   - Each Active SAM fires up to 2 shots at enemy aircraft within 2 cells (3 with Extended-range interceptors).
+   - Each SAM with missiles left fires up to 2 shots at enemy aircraft within 2 cells (3 with Extended-range interceptors; +1 in Enhanced Sensors).
    - **Integrated air defense (China):** a Chinese SAM fires at any aircraft its side sees, and reaches 1 cell farther while it stands on a Chinese base. A US SAM fires only at aircraft its own radar sees (2 cells, stealth jets only next to it).
    - Its order of targets: bomber, multirole jet, early warning, tanker, airlift, fighter, drone.
 6. **Strikes, then cruise missiles.**
@@ -159,11 +164,13 @@ Both sides' orders resolve together, in this order:
      - Each hit does 1 damage, or 2 from a bomber.
    - **Cruise missiles:**
      - Each salvo flies to a cell within the bomber's salvo range: 4 for the JASSM-ER, 5 for the CJ-20 (6 until the tech tree tuning, 16 Dec 2026).
-     - Every enemy Active SAM within its SAM reach of the target gets one try to intercept it, until one succeeds. A SAM has 2 intercepts a turn.
+     - Every enemy SAM with missiles left within its SAM reach of the target gets one try to intercept it, until one succeeds. A SAM has 2 intercepts a turn.
      - A salvo that gets through rolls to hit and does 2 damage.
    - **DF-26 (China):** the battery stands on a Chinese base and fires at any cell within 8, then reloads for 2 turns. It flies and is intercepted like a salvo (Patriot gets +1 against it), rolls at step 4 and does 2 damage. Enemy home bases need the ROE inject, as for strikes.
    - **Shipping lane:** a strike or salvo into a cell of a shipping lane inject costs the striking side 5 VP.
 7. **Logistics.**
+   - **Reloads (A4/A7, 21 Dec 2026):** the side gets 2 reloads a day, +1 for each Munitions Storage on its own ground (`reloadsFor`). A reload fills a SAM's 4 missiles, or puts 1 salvo on a bomber parked at a base or strip. Free, no approval.
+   - **Airlifting a SAM (DIRMOBFOR, 21 Dec 2026):** an airlifter that starts the day on one of its bases in the same cell as a SAM may carry that SAM (in place of a garrison, using its load) to an island its side holds, landing on a cell airlift can land on. The SAM moves with it after movement; the airlifter must go home to load again. Free, no approval.
    - **Fuel:**
      - Each airborne aircraft must end within its fuel range of a friendly field: a base, an airstrip on an island its garrison holds, or (with Forward refueling points) any island it holds.
      - If it doesn't, a friendly tanker within 2 cells must refuel it. Each tanker refuels 2 aircraft a turn (4 with the tanker boom upgrade).

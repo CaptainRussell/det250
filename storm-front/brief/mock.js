@@ -314,28 +314,36 @@
       }).join("") + "</div>";
   }
 
-  /* A4/A7: a Patriot moves up to cover the coast, then the A4/A7 approves the A3's building request */
+  /* A4/A7 (Captain Russell, 21 Dec 2026): lock in a SAM's posture (Hit and Run), it fires and slips to the next cell,
+     the A4/A7 hands it a reload, then approves the A3's building request. Moves are real: a Patriot moves 1 cell. */
   S.a4 = {
     html: function () {
       return bar({who: "A4/A7", face: faceOf("A4/A7")}) + '<div class="mmap">' + mapSvg({units: [
         {id: "pat", t: "sam", s: "usa", at: [1, 4, 0, 6], lb: "Patriot"}, {id: "j20", t: "fighter", s: "china", at: [7, 1], lb: "J-20"}]}) + "</div>" +
-        '<div class="mblist"><span>Main Base</span><i>ISR</i><i>CES</i><i class="new">SQOPS</i></div>' +
+        '<div class="mover sampos"><p class="sph">Patriot posture</p><div class="spc">' +
+          '<span data-p="s"><b>Enhanced Sensors</b><small>+1 vision</small></span><span data-p="t"><b>Stealth</b><small>Hidden until it shoots</small></span><span data-p="h"><b>Hit and Run</b><small>Moves after it fires</small></span></div>' +
+          '<button type="button" class="lockp" tabindex="-1">Lock in Hit and Run</button>' +
+          '<div class="mpips"><span>Missiles</span><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><em data-mis>4 of 4</em><button type="button" class="rl" tabindex="-1">Reload today</button></div></div>' +
         '<div class="mover fdpop">' + fdHtml(false) +
         '<div class="fdask"><div class="req"><img src="' + ART + 'seat-a3.svg" alt=""><span>The A3 asks for</span><b>Squadron Operations</b><em>' + COIN + ' 6</em></div>' +
         '<div class="btns"><button type="button" class="ok" tabindex="-1">Approve</button><button type="button" class="no" tabindex="-1">Deny</button></div></div></div>';
     },
     tl: function (T) {
-      T.d(function (a) { a.act(0); }).w(300);
-      order(T, "pat", [2, 4]);
-      T.d(function (a) { a.curOff(); a.move("pat", [2, 4], 1000); }).w(1500).d(function (a) { a.ring("pat", 2, null, "grow sam"); }).w(700)
-        .d(function (a) { a.move("j20", [3, 3], 1500); }).w(1300).d(function (a) { a.tracer("pat", "j20", "#93c5fd"); }).w(300)
-        .d(function (a) { a.boom("j20"); a.kill("j20"); a.float("j20", "Shot down", "#4ade80"); }).w(1500)
-        .d(function (a) { a.act(1); a.cls(".fdpop", "on"); }).w(900)
+      T.d(function (a) { a.act(0); a.cls(".sampos", "on"); }).w(700)
+        .d(function (a) { a.cur('.sampos [data-p="h"]'); }).w(800).d(function (a) { a.click(); a.cls('.sampos [data-p="h"]', "pick"); }).w(600)
+        .d(function (a) { a.cur(".sampos .lockp"); }).w(700).d(function (a) { a.click(); a.cls(".sampos .lockp", "done"); a.cls('.sampos [data-p="s"],.sampos [data-p="t"]', "dim"); a.curOff(); }).w(900)
+        .d(function (a) { a.ring("pat", 2, null, "grow sam"); a.move("j20", [3, 3], 1500); }).w(1500)
+        .d(function (a) { a.tracer("pat", "j20", "#93c5fd"); a.cls(".sampos .mpips i:nth-of-type(4)", "on", false); a.html("[data-mis]", "3 of 4"); }).w(300)
+        .d(function (a) { a.boom("j20"); a.kill("j20"); a.float("j20", "Shot down", "#4ade80"); }).w(1000)
+        .d(function (a) { a.move("pat", [1, 5], 700); a.float("pat", "Hit and Run", "#f1be48"); }).w(1300)
+        .d(function (a) { a.act(1); a.cur(".sampos .rl"); }).w(900).d(function (a) { a.click(); a.cls(".sampos .rl", "done"); }).w(600)
+        .d(function (a) { a.cls(".sampos .mpips i", "on"); a.html("[data-mis]", "4 of 4"); a.float("pat", "Reloaded", "#4ade80"); }).w(1200)
+        .d(function (a) { a.curOff(); a.cls(".sampos", "on", false); a.act(2); a.cls(".fdpop", "on"); }).w(900)
         .d(function (a) { a.cls('.fdpop .ft[data-t="b-sqops"]', "ask"); a.cls(".fdask", "on"); }).w(1300)
-        .d(function (a) { a.act(2); a.cur(".fdask .ok"); }).w(900).d(function (a) { a.click(); a.cls(".fdask .ok", "pick"); }).w(500)
+        .d(function (a) { a.act(3); a.cur(".fdask .ok"); }).w(900).d(function (a) { a.click(); a.cls(".fdask .ok", "pick"); }).w(500)
         .d(function (a) { a.cls('.fdpop .ft[data-t="b-sqops"]', "ask", false); a.cls('.fdpop .ft[data-t="b-sqops"]', "onl"); a.count("[data-sup]", 14, 700); a.pop(".mbar .msup", "-6", "#f1be48"); }).w(1100)
         .d(function (a) { a.cls('.fdpop .fdr[data-row="A3"] .fdc .ft', "unl"); }).w(1500)
-        .d(function (a) { a.curOff(); a.cls(".fdpop", "on", false); a.cls(".mblist .new", "on"); }).w(2200);
+        .d(function (a) { a.curOff(); a.cls(".fdpop", "on", false); }).w(1800);
     }
   };
 

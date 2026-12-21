@@ -108,7 +108,7 @@ function icon(type, side) {
 function chip(u, side, ghost, picked, ctl) {
   var d = U[u.type], s = u.side || side, cyp = !!ctl && / cypro|^cypro/.test(" " + ctl);
   var hp = !ghost && u.hp < d.hp ? '<i class="hp">' + u.hp + "</i>" : "";
-  var t = (ghost ? "Last seen day " + u.turn + ": " : "") + NAME[s] + " " + (u.label || d.short) + (u.parked ? ", on the ramp" : "") + (d.sam ? ", " + (u.mode === "silent" ? "silent" : "active") : "");
+  var t = (ghost ? "Last seen day " + u.turn + ": " : "") + NAME[s] + " " + (u.label || d.short) + (u.parked ? ", on the ramp" : "") + (d.sam && u.mode ? ", " + E.SAM_MODES[E.samMode(u)].name : "");
   return '<span' + (u.id ? ' data-u="' + esc(u.id) + '"' : "") + ' class="chip ' + s + (ghost ? " ghost" : "") + (picked ? " picked" : "") + (ctl ? " " + ctl : "") + (u.parked ? " parked" : "") +
     '" title="' + esc(t + (cyp ? ", cyber protected today" : "")) + '">' + (cyp ? CYSH : "") + icon(u.type, s) + esc(d.tag || d.short) + hp + (ghost ? '<i class="age">D' + u.turn + "</i>" : "") + "</span>";
 }
@@ -133,8 +133,8 @@ var UNIT_TEXT = {
   kj500: "A flying radar. Sees far, and spots stealth aircraft from 3 cells.",
   rq4: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
   wz7: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
-  patriot: "A surface-to-air missile battery. Shoots enemy aircraft and missiles that come within reach of its base or island.",
-  hq9: "A surface-to-air missile battery. Shoots enemy aircraft and missiles that come within reach of its base or island.",
+  patriot: "A surface-to-air missile battery with 4 missiles. Shoots enemy aircraft and missiles in reach. The A4/A7 sets its posture each day (Enhanced Sensors, Stealth or Hit and Run) and reloads it; the DIRMOBFOR can airlift it to a held island.",
+  hq9: "A surface-to-air missile battery with 4 missiles. Shoots enemy aircraft and missiles in reach. The A4/A7 sets its posture each day (Enhanced Sensors, Stealth or Hit and Run) and reloads it; the DIRMOBFOR can airlift it to a held island.",
   cca: "An unmanned drone wingman. Flies with a US fighter and takes a hit meant for it.",
   df26: "A land-based ballistic missile battery. Hits a target cell far across the sea every few days."
 };
@@ -1005,7 +1005,19 @@ function make(cfg) {
     }
     var lo = o.loadout || u.loadout;
     if (d.multirole) acts.push(segRow("Loadout", "loadout", [["aa", "Air-to-air"], ["strike", "Strike"]], lo));
-    if (d.sam) acts.push(segRow("Radar", "mode", [["active", "Active"], ["silent", "Silent"]], o.mode || u.mode));
+    /* SAM posture, missiles and reloads (A4/A7, Captain Russell, 21 Dec 2026) */
+    if (d.sam && u.type !== "decoy") { var pm = E.samMode({mode: o.mode || u.mode}), mag = d.mag || 4, ammo = E.magOf(u), rl = O().reload || [], rOn = rl.indexOf(u.id) >= 0, rMax = E.reloadsFor(g, sd);
+      h += '<div class="mags"><span class="gsl">Missiles</span>' + Array.apply(null, Array(mag)).map(function (_, i) { return '<i class="mag' + (i < ammo ? " full" : "") + '"></i>'; }).join("") +
+        "<b>" + ammo + " of " + mag + "</b>" + (ammo ? "" : '<em class="warn">Empty: it can\'t fire until the A4/A7 reloads it</em>') + "</div>";
+      /* locked in like the main effort: it takes effect at once and holds for the day (Captain Russell, 21 Dec 2026) */
+      var plk = E.postureLocked(g, u); if (plk) pm = E.samMode(u);
+      acts.push('<div class="pcards" role="group" aria-label="SAM posture">' + E.SAM_MODE_KEYS.map(function (k) { var m = E.SAM_MODES[k];
+        return '<button type="button" class="pcard' + (plk && pm !== k ? " dimc" : "") + '" data-act="mode" data-val="' + k + '" aria-pressed="' + (pm === k) + '" title="' + esc(m.text) + '"' + (plk ? " disabled" : "") + "><b>" + esc(m.name) + "</b><small>" + esc(plk && pm === k ? "✓ Locked in today" : m.fx) + "</small></button>"; }).join("") + "</div>" +
+        (plk ? "" : '<button type="button" class="btn go sm plock" data-act="modelock">Lock in ' + esc(E.SAM_MODES[pm].name) + "</button><small class=\"plnote\">Takes effect now and holds until tomorrow.</small>"));
+      if (canTeam("reload") && ammo < mag) acts.push('<button type="button" class="btn sm' + (rOn ? " on" : "") + '" data-act="reload" aria-pressed="' + rOn + '"' + (!rOn && rl.length >= rMax ? " disabled" : "") + ">" + (rOn ? "✓ Reloading today" : "Reload today") + " <small>(" + rl.length + " of " + rMax + " used)</small></button>");
+    }
+    if (d.salvos && canTeam("reload") && u.parked && (u.salvos || 0) < d.salvos) { var rl2 = O().reload || [], rOn2 = rl2.indexOf(u.id) >= 0, rMax2 = E.reloadsFor(g, sd);
+      acts.push('<button type="button" class="btn sm' + (rOn2 ? " on" : "") + '" data-act="reload" aria-pressed="' + rOn2 + '"' + (!rOn2 && rl2.length >= rMax2 ? " disabled" : "") + ">" + (rOn2 ? "✓ Reloading 1 salvo" : "Reload 1 salvo") + " <small>(" + rl2.length + " of " + rMax2 + " used)</small></button>"); }
     if (d.strike && d.kind === "air" && (!d.multirole || lo === "strike"))
       acts.push(cmdBtn("pick-strike", "strike", o.strike ? "Strike " + sec([o.strike.x, o.strike.y]) : "Strike", "clear-strike", !!o.strike, "Right click a target, or press this and click one"));
     if (u.salvos) acts.push(cmdBtn("pick-salvo", "salvo", o.salvo ? "Salvo " + sec([o.salvo.x, o.salvo.y]) : "Missile salvo", "clear-salvo", !!o.salvo, "Range " + d.salvoRange) +
@@ -1026,6 +1038,12 @@ function make(cfg) {
       var dOk = okOf(dk), dis = !!why || dOk != null;
       acts.push('<button type="button" class="gcard' + (o.drop ? " on" : "") + '" data-act="drop" aria-pressed="' + !!o.drop + '"' + (dis && !o.drop ? " disabled" : dOk != null ? " disabled" : "") + ">" + img(gArt, "", "") +
         "<span><b>" + (o.drop ? "✓ Landing a garrison" : "Land a garrison") + "</b><small>" + amt(E.garrisonCost(g, sd)) + " · JFACC approves</small>" + (why && !o.drop ? '<em class="gwhy">' + esc(why) + "</em>" : okNote(dk) ? "<em>" + okNote(dk) + "</em>" : "") + "</span></button>");
+      /* or carry a SAM from this base to an island your side holds (Captain Russell, 21 Dec 2026): free, no approval */
+      var hb = E.baseAt(g, u.x, u.y), sams = hb && hb.side === sd ? g.units.filter(function (q) { return q.alive && q.side === sd && q.x === u.x && q.y === u.y && U[q.type].sam && q.type !== "decoy"; }) : [];
+      sams.forEach(function (q) { var on = o.lift === q.id, heldIsl = onIsl && E.friendlyLand(g, sd, e[0], e[1]);
+        var lw = !left ? "No room: fly back to a base first." : o.drop ? "Landing a garrison today." : !onIsl ? "End the move on an island your side holds." : !heldIsl ? "Your side must hold " + onIsl.name + " first." : !flat ? "Pick a beach cell." : "";
+        acts.push('<button type="button" class="gcard' + (on ? " on" : "") + '" data-act="lift" data-val="' + esc(q.id) + '" aria-pressed="' + on + '"' + (lw && !on ? " disabled" : "") + ">" + img(unitArt(q.type, sd), "", "") +
+          "<span><b>" + (on ? "✓ Carrying " : "Carry ") + esc(q.label) + "</b><small>Free · moves the SAM to the island</small>" + (lw && !on ? '<em class="gwhy">' + esc(lw) + "</em>" : "") + "</span></button>"); });
     }
     if (acts.length) h += '<div class="uacts">' + acts.join("") + "</div>";
     var odds = "";
@@ -1033,7 +1051,7 @@ function make(cfg) {
     if (o.strike && d.strike && (!d.multirole || lo === "strike")) odds += targetOdds(u, sd, [o.strike.x, o.strike.y], "strike");
     if (o.salvo) odds += targetOdds(u, sd, [o.salvo.x, o.salvo.y], "salvo");
     if (d.aa && (!d.multirole || lo !== "strike")) odds += airOdds(u, sd, e);
-    if (d.sam && (o.mode || u.mode) !== "silent") odds += samOdds(u, sd);
+    if (d.sam && E.magOf(u) > 0) odds += samOdds(u, sd);
     if (odds) h += '<div class="oddsbox">' + odds + "</div>";
     if (Object.keys(o).length) h += '<p class="clr"><button type="button" class="lnk" data-act="clear">Clear this unit\'s orders</button> <kbd>Del</kbd></p>';
     return h;
@@ -1129,7 +1147,7 @@ function make(cfg) {
       .forEach(function (q) { rows.push(oddsLine(E.odds(g, me, {x: cell[0], y: cell[1], type: "garrison"}, kind, ctx), "to destroy the " + B[q.kind].name)); });
     var b = E.baseAt(g, cell[0], cell[1]);
     if (!tg.length && b && b.side !== sd) rows.push(oddsLine(E.odds(g, me, {x: cell[0], y: cell[1], type: "garrison"}, kind, ctx), "to crater " + b.name));
-    if (kind === "salvo") v.enemies.filter(function (q) { return U[q.type].sam && q.mode !== "silent" && E.dist(q.x, q.y, cell[0], cell[1]) <= E.samRangeOf(g, q); })
+    if (kind === "salvo") v.enemies.filter(function (q) { return U[q.type].sam && E.dist(q.x, q.y, cell[0], cell[1]) <= E.samRangeOf(g, q); })
       .forEach(function (q) { var io = E.odds(g, q, me, "intercept", {salvoStealth: U[u.type].salvoStealth}); rows.push('<li class="them"><b>' + io.pct + "%</b> " + esc(q.label) + " intercepts each missile</li>"); });
     if (E.noStrikeAt(g, cell[0], cell[1])) rows.unshift('<li class="none">Inside the no-strike area today (ROE inject).</li>');
     var city = E.cityAt(cell[0], cell[1]);
@@ -1178,7 +1196,7 @@ function make(cfg) {
     if (o.to) bits.push("to " + sec(o.to));
     if (o.strike) bits.push("strike " + sec([o.strike.x, o.strike.y])); if (o.salvo) bits.push("salvo " + sec([o.salvo.x, o.salvo.y]));
     if (o.drop) bits.push("garrison"); if (o.ace) bits.push("ACE strip"); if (o.fire) bits.push("DF-26 " + sec([o.fire.x, o.fire.y]));
-    if (d.kind === "decoy") bits.push("looks like " + U[u.looks].short); if (d.sam) bits.push((o.mode || u.mode) === "silent" ? "silent" : "active");
+    if (d.kind === "decoy") bits.push("looks like " + U[u.looks].short); if (d.sam && u.type !== "decoy") bits.push(E.SAM_MODES[E.samMode({mode: o.mode || u.mode})].name);
     if (o.loadout && !o.strike) bits.push(o.loadout === "strike" ? "strike loadout" : "air-to-air");
     return bits;
   }
@@ -1327,9 +1345,12 @@ function make(cfg) {
       h += '<div class="ucards">' + mineU.map(function (u) {
         var d = U[u.type], bits = ordBits(u), none = !(O().units[u.id] && Object.keys(O().units[u.id]).length), ai = offMap(u) ? aiOf(u) : null;
         if (ai) { none = !ai.done; bits = [String(ai.status).replace(/<[^>]*>/g, "")]; }
+        /* a SAM waits on its posture until it is locked in (21 Dec 2026) */
+        var samWait = d.sam && u.type !== "decoy" && !lk && !E.postureLocked(g, u);
+        if (samWait) { ai = {urgent: true}; none = true; bits = ["Lock in its posture"]; }
         return '<button type="button" class="ucard2 ' + sd + (ui.sel === u.id || (ai && ui.act === ai.k) ? " on" : "") + (none ? " idle" : " has") + (ai && ai.urgent ? " urgent" : "") + '" data-sel="' + u.id + '" title="' + esc(u.label + ", " + d.name + (u.x != null ? ", " + sec([u.x, u.y]) : "")) + '">' +
           '<span class="uimg">' + (img(unitArt(u.type, sd), "", "") || icon(u.type, sd)) + (u.hp < d.hp ? '<i class="uhp">' + u.hp + "/" + d.hp + "</i>" : "") + ((O().cyber || {}).protect === u.id ? '<i class="ucy" title="Cyber protected today">' + CYSH + "</i>" : "") + "</span>" +
-          '<b><span class="uic">' + icon(u.type, sd) + "</span>" + esc(u.label) + "</b><small>" + (none ? (u.rest === g.turn ? "Sitting out today" : "No orders") : esc(bits.join(", ") || "Orders set")) + "</small></button>";
+          '<b><span class="uic">' + icon(u.type, sd) + "</span>" + esc(u.label) + "</b><small>" + (samWait ? "Lock in its posture" : none ? (u.rest === g.turn ? "Sitting out today" : "No orders") : esc(bits.join(", ") || "Orders set")) + "</small></button>";
       }).join("") + "</div>";
     }
     if (has("mainEffort")) { var fo = E.focusOf(o.mainEffort);
@@ -1619,7 +1640,7 @@ function make(cfg) {
         var o = (O() && O().units[u.id]) || {}, d = U[u.type], bits = [];
         if (o.to) bits.push("to " + sec(o.to));
         if (o.strike) bits.push("strike " + sec([o.strike.x, o.strike.y])); if (o.salvo) bits.push("salvo " + sec([o.salvo.x, o.salvo.y]));
-        if (o.drop) bits.push("garrison"); if (o.ace) bits.push("ACE strip"); if (o.fire) bits.push("DF-26 " + sec([o.fire.x, o.fire.y])); if (d.kind === "decoy") bits.push("looks like " + U[u.looks].short); if (d.sam) bits.push((o.mode || u.mode) === "silent" ? "silent" : "active");
+        if (o.drop) bits.push("garrison"); if (o.ace) bits.push("ACE strip"); if (o.fire) bits.push("DF-26 " + sec([o.fire.x, o.fire.y])); if (d.kind === "decoy") bits.push("looks like " + U[u.looks].short); if (d.sam && u.type !== "decoy") bits.push(E.SAM_MODES[E.samMode({mode: o.mode || u.mode})].name);
         var has = Object.keys(o).length > 0, c2 = ctl(u), art = unitArt(d.kind === "decoy" ? u.looks : u.type, sd);
         /* the satellite and cyber team act through their A6 tasks, not unit orders (Captain Russell, 21 Dec 2026) */
         if (d.kind === "space") has = !!(O() && (O().sat || E.satUsed(st(), sd)));
@@ -1754,12 +1775,15 @@ function make(cfg) {
     if (act === "apick") { var was = ui.act === val; only("act"); ui.act = was ? null : val; return redraw(); }
     if (act === "bpick") { var bw = ui.buy && ui.buy.item === val; only("buy"); ui.buy = {item: bw ? "" : val, at: "", unit: ""}; ui.ctab = "build"; return drawPanel(); }
     if (act === "drop" && u && mine(u) && !locked()) { if (okOf(E.spendKey("drop", u.id)) != null) return redraw(); var od = ord(u.id); if (od.drop) delete od.drop; else od.drop = true; changedUnit(u.id); return redraw(); }
+    if (act === "modelock" && u && mine(u) && !locked() && !E.postureLocked(st(), u)) { var om = ord(u.id); om.mode = om.mode || E.samMode(u); om.modeLock = true; changedUnit(u.id); return redraw(); }
+    if (act === "lift" && u && mine(u) && !locked()) { var ol = ord(u.id); if (ol.lift === val) delete ol.lift; else { ol.lift = val; delete ol.drop; } changedUnit(u.id); return redraw(); }
+    if (act === "reload" && u && canTeam("reload")) { var rl = (O().reload || []).slice(), ri = rl.indexOf(u.id); if (ri >= 0) rl.splice(ri, 1); else if (rl.length < E.reloadsFor(st(), u.side)) rl.push(u.id); O().reload = rl; changedTeam("reload"); return redraw(); }
     var unitActs = ["hold", "loadout", "mode", "n", "clear-strike", "clear-salvo", "clear-fire", "clear"];
     if (unitActs.indexOf(act) >= 0 && mine(u)) {
       var o = ord(u.id);
       if (act === "hold") delete o.to;
       if (act === "loadout") { o.loadout = val; if (val === "aa") delete o.strike; }
-      if (act === "mode") o.mode = val;
+      if (act === "mode") { if (E.postureLocked(st(), u)) return redraw(); o.mode = val; }
       if (act === "n") o.salvo.n = +val;
       if (act === "clear-strike") delete o.strike;
       if (act === "clear-salvo") delete o.salvo;

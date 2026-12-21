@@ -581,7 +581,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
           const cells = E.moveCells(g, u); if (!cells.length) continue;
           const to = cells[Math.floor(rnd() * cells.length)], c = { to };
           if (E.UNITS[u.type].carry && E.islandAt(to[0], to[1])) { c.drop = true; if (E.validate(g, side, { units: { [u.id]: c } }).errors.length) delete c.drop; }
-          if (E.UNITS[u.type].sam) c.mode = rnd() < .8 ? "active" : "silent";
+          if (E.UNITS[u.type].sam) c.mode = E.SAM_MODE_KEYS[Math.floor(rnd() * E.SAM_MODE_KEYS.length)];
           o.units[u.id] = c;
         }
         o.cyber = rnd() < .5 ? { attack: [Math.floor(rnd() * 16), Math.floor(rnd() * 12)] } : { protect: (g.units.filter((u) => u.alive && u.side === side && E.isAir(u))[0] || {}).id };
@@ -802,8 +802,9 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   g.units.forEach(u => { if (u.side === "china" && u.x != null) { u.x = 0; u.y = 0; u.parked = true; } });
   const wz = place(g, "china", "WZ-7 1", 7, 6);
   ok(!E.visibility(g, "china").units[pat.id], "a silent SAM in jungle is hidden 2 cells away");
-  wz.x = 8; ok(E.visibility(g, "china").units[pat.id], "but seen from the next cell");
-  pat.mode = "active"; wz.x = 6; ok(E.visibility(g, "china").units[pat.id], "an active SAM's radar still gives it away");
+  wz.x = 8; ok(!E.visibility(g, "china").units[pat.id], "a Stealth SAM stays hidden even from the next cell");
+  pat.shot = g.turn; ok(E.visibility(g, "china").units[pat.id], "until it shoots");
+  delete pat.shot; pat.mode = "active"; wz.x = 6; ok(E.visibility(g, "china").units[pat.id], "an Enhanced Sensors SAM's radar still gives it away");
   // shallows: an aircraft over the coastal shallows is seen from 1 cell closer
   g = pin(E.newGame({ seed: 52 }));
   g.units.forEach(u => { if (u.side === "china" && u.x != null) { u.x = 0; u.y = 0; u.parked = true; } });
@@ -1065,5 +1066,65 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(!vo.errors.some(e => /one task a day/.test(e)), "a cable station allows both cyber tasks");
   ok(E.islandPerk(SC.islands[1]).indexOf("Stockpile") === 0 && E.islandPerk(SC.islands[0]).indexOf("Cable") === 0, "labels name each bonus");
 }
+
+// A4/A7 work (Captain Russell, 21 Dec 2026): SAM posture, munitions and airlifting a SAM
+{
+  const pin = (g) => { g.lastInject = 99; return g; };
+  ok(E.SAM_MODE_KEYS.join() === "sensors,stealth,scoot" && /Enhanced Sensors/.test(E.SAM_MODES.sensors.name) && /Stealth/.test(E.SAM_MODES.stealth.name) && /Hit and Run/.test(E.SAM_MODES.scoot.name), "three SAM postures with his names");
+  const g = pin(E.newGame({ seed: 31 })), pat = byLabel(g, "usa", "Patriot 1");
+  ok(pat.mode === "sensors" && E.magOf(pat) === (E.UNITS.patriot.mag || 4), "a SAM starts in Enhanced Sensors with a full magazine");
+  ok(E.samMode({ mode: "silent" }) === "stealth" && E.samMode({ mode: "active" }) === "sensors", "old Active / Silent read as Enhanced Sensors / Stealth");
+  ok(!E.validate(g, "usa", { units: { [pat.id]: { mode: "stealth" } } }).errors.length && E.validate(g, "usa", { units: { [byLabel(g, "usa", "F-22 1").id]: { mode: "stealth" } } }).errors.length, "only a SAM takes a posture");
+  const r1 = E.resolve(g, { usa: { units: { [pat.id]: { mode: "stealth" } } } });
+  const p1 = r1.state.units.find(u => u.id === pat.id);
+  ok(p1.mode === "stealth" && E.samHidden(r1.state, p1), "a Stealth SAM is hidden");
+  p1.shot = r1.state.turn - 1;
+  ok(!E.samHidden(r1.state, p1), "a Stealth SAM that fired is seen through the next day");
+  // a posture is locked in like the main effort: at once, and only once a day
+  const g5 = pin(E.newGame({ seed: 35 })), p5 = byLabel(g5, "usa", "Patriot 2");
+  ok(E.lockPosture(g5, "usa", p5.id, "stealth") && p5.mode === "stealth" && E.samHidden(g5, p5), "a locked-in Stealth posture hides the SAM at once");
+  ok(!E.lockPosture(g5, "usa", p5.id, "sensors") && p5.mode === "stealth", "a locked posture can't change the same day");
+  ok(!E.validate(g5, "usa", { units: { [p5.id]: { mode: "sensors" } } }).orders.units[p5.id] || !E.validate(g5, "usa", { units: { [p5.id]: { mode: "sensors" } } }).orders.units[p5.id].mode, "an order can't undo a locked posture");
+  ok(!E.lockPosture(g5, "china", p5.id, "scoot") && !E.lockPosture(g5, "usa", byLabel(g5, "usa", "F-22 1").id, "scoot"), "only your own SAMs lock a posture");
+  const r5 = E.resolve(g5, { usa: { units: {} } }), q5 = r5.state.units.find(u => u.id === p5.id);
+  ok(q5.mode === "stealth" && !E.postureLocked(r5.state, q5) && E.lockPosture(r5.state, "usa", q5.id, "scoot"), "the next day the posture can change again");
+  // ammo: a SAM out of missiles can't fire; a reload fills it
+  const g2 = pin(E.newGame({ seed: 32 })), p2 = byLabel(g2, "usa", "Patriot 1");
+  p2.ammo = 0;
+  ok(E.magOf(p2) === 0, "a SAM can run dry");
+  ok(E.reloadsFor(g2, "usa") === 2, "two reloads a day with no munitions storage");
+  const v2 = E.validate(g2, "usa", { units: {}, reload: [p2.id] });
+  ok(!v2.errors.length && v2.orders.reload.length === 1, "the A4/A7 reloads an empty SAM");
+  ok(E.validate(g2, "usa", { units: {}, reload: [byLabel(g2, "usa", "Patriot 2").id] }).errors.length, "a full SAM takes no reload");
+  ok(E.validate(g2, "usa", { units: {}, reload: [p2.id, p2.id] }).errors.length, "one reload per unit a day");
+  const r2 = E.resolve(g2, { usa: { units: {}, reload: [p2.id] } });
+  ok(E.magOf(r2.state.units.find(u => u.id === p2.id)) === (E.UNITS.patriot.mag || 4), "the reload fills the SAM at day end");
+  ok(E.SEATS.find(q => q.id === "A4/A7").team.indexOf("reload") >= 0, "reloads are the A4/A7's");
+  // airlift a SAM to a held island
+  const g3 = pin(E.newGame({ seed: 33 })), c17 = byLabel(g3, "usa", "C-17 1"), p3 = byLabel(g3, "usa", "Patriot 1");
+  const spot = E.moveCells(g3, c17).find(([x, y]) => E.islandAt(x, y) && E.landingOk(x, y, g3)), isl = spot && E.islandAt(spot[0], spot[1]);
+  if (spot) {
+    ok(E.validate(g3, "usa", { units: { [c17.id]: { to: spot, lift: p3.id } } }).errors.length, "a SAM goes only to an island your side holds");
+    g3.islands[isl.id].holder = "usa";
+    const v3 = E.validate(g3, "usa", { units: { [c17.id]: { to: spot, lift: p3.id } } });
+    ok(!v3.errors.length && v3.orders.units[c17.id].lift === p3.id, "the DIRMOBFOR airlifts a SAM to a held island");
+    ok(E.validate(g3, "usa", { units: { [c17.id]: { to: spot, lift: p3.id }, [p3.id]: { to: E.moveCells(g3, p3)[0] } } }).errors.length || !E.moveCells(g3, p3).length, "an airlifted SAM can't also move itself");
+    const r3 = E.resolve(g3, { usa: { units: { [c17.id]: { to: spot, lift: p3.id } } } });
+    const q3 = r3.state.units.find(u => u.id === p3.id);
+    ok(q3.x === spot[0] && q3.y === spot[1], "the SAM lands with the airlifter");
+    ok(E.validate(r3.state, "usa", { units: { [c17.id]: { lift: byLabel(r3.state, "usa", "Patriot 2").id } } }).errors.length, "the airlifter must go home to load again");
+  } else ok(false, "found an island cell for the airlift test");
+  // Hit and Run: a SAM that fires moves to a next cell
+  const g4 = pin(E.newGame({ seed: 34 })), p4 = byLabel(g4, "usa", "Patriot 1"), j = byLabel(g4, "china", "J-20 1");
+  const nb = E.hexNeighbors ? E.hexNeighbors(p4.x, p4.y) : [];
+  const tgt = nb.find(([x, y]) => x >= 0 && y >= 0) || [p4.x, p4.y];
+  j.x = tgt[0]; j.y = tgt[1]; j.parked = false;
+  const r4 = E.resolve(g4, { usa: { units: { [p4.id]: { mode: "scoot" } } } });
+  const q4 = r4.state.units.find(u => u.id === p4.id);
+  const fired = r4.events.some(e => e.k === "sam" && e.side === "usa") || q4.shot != null;
+  ok(!fired || q4.x !== p4.x || q4.y !== p4.y, "a Hit and Run SAM moves to a next cell after it fires");
+  ok(!fired || E.magOf(q4) < (E.UNITS.patriot.mag || 4), "each shot uses a missile");
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

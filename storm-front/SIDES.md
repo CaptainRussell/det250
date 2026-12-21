@@ -7,7 +7,7 @@ A near mirror match: both sides share the core rules, seats, buildings, upgrades
 - Seven staff seats with the same titles (JFACC, A2, A3, DIRMOBFOR, A4/A7, A5/A9, A6).
 - Starting force: 11 units (2 air superiority fighters, 1 airlifter, 1 tanker, 2 ISR drones, 3 SAM batteries, the satellite, the cyber team), 20 supply, 5 research points, no buildings.
 - Income from bases: Main Base 6 supply and 1 research point, each open Outpost 2 supply and 1 research point, plus islands and Agile logistics.
-- The same production buildings, support buildings, 14 upgrades (same research point costs) and decoys.
+- The same production buildings, support buildings, 14 upgrades (same research point costs) and decoys. The same SAM postures (Enhanced Sensors, Stealth, Hit and Run), 4 missiles a SAM, reloads (2 a day, +1 per Munitions Storage) and SAM airlift.
 - The same six COA types (each gives one extra unit and one building at the Main Base on day 1), the same schemes of maneuver and the same five main efforts.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), satellite (KH-11 / Yaogan) and cyber team (CMT / CSF) have the same numbers. The SAM batteries are the same except against missiles (below).
 - Kill points use the unit's listed cost before China's discount, so a kill is worth the same whoever bought the unit.
