@@ -517,7 +517,7 @@
     html: function () {
       return '<div class="ptabs">' + STEPS.map(function (s, i) { return '<div class="ptab" data-st="' + i + '"><i>' + (i + 1) + "</i><b>" + s[0] + "</b><small>" + s[1] + "</small></div>"; }).join("") + "</div>" +
         '<div class="mmap plan">' + mapSvg({bases: ["umain", "uo1", "uo2"], hidBases: ["umain", "uo1", "uo2"], names: 1}) + "</div>" +
-        '<img class="pflag u" src="' + ART + 'flag-usa.svg" alt=""><img class="pflag c" src="' + ART + 'flag-china.webp" alt="">' +
+        '<img class="pflag u" src="' + ART + 'flag-usa.webp" alt=""><img class="pflag c" src="' + ART + 'flag-china.webp" alt="">' +
         '<div class="mover pmis"><small>Mission</small><b>Hold the islands through day 10</b></div>' +
         '<div class="mover pcoas">' + [["Island hop", "#22d3ee"], ["Strike their base", "#a78bfa"], ["Turtle defense", "#b9d45a"]].map(function (c, i) {
           return '<div class="pcoa" data-coa="' + i + '" style="--cc:' + c[1] + '"><img src="' + ART + ["c17", "b2", "patriot"][i] + '.webp" alt=""><b>' + c[0] + "</b>" + (i === 0 ? "<em>Recommended</em>" : "") + "</div>";

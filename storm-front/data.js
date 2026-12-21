@@ -299,7 +299,7 @@ var TRAITS = {
     {k:"ace", kind:"Unique building", name:"ACE strip", art:"b-ace", text:"A US garrison on a held island builds it for 3 supply. US aircraft refuel and park there."}
   ],
   china: [
-    {k:"mass", kind:"Trait", name:"Mass production", art:"t-mass", text:"Every Chinese unit costs 1 less supply (2 at least)."},
+    {k:"mass", kind:"Trait", name:"Mass production", art:"t-mass.svg", text:"Every Chinese unit costs 1 less supply (2 at least)."},
     {k:"iads", kind:"Trait", name:"Integrated air defense", art:"t-iads", text:"A Chinese SAM fires at any aircraft China sees, and reaches 1 cell farther on a Chinese base."},
     {k:"df26", kind:"Unique unit", name:"DF-26 battery", art:"df26", text:"Fires from a Chinese base at any cell within 8, then reloads for 2 days."},
     {k:"hangar", kind:"Unique building", name:"Underground hangar", art:"b-hangar", text:"Aircraft parked there can't be struck, but move 1 less the day they launch."}

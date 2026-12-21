@@ -71,10 +71,10 @@ function countFloat(n, box, from, d) {
 }
 /* Call before drawing a just-resolved day, so the score waits for its playback. */
 function hold() { if (!calm()) holding = true; }
-function wait(ms) { return new Promise(function (res) { if (!run || run.skip) return res(); setTimeout(res, ms / run.speed); }); }
+function wait(ms) { return new Promise(function (res) { if (!run || run.skip || run.ff) return res(); setTimeout(res, ms / run.speed); }); }
 function tween(ms, fn, ease) {
   return new Promise(function (res) {
-    var r = run; if (!r || r.skip) { fn(1, 1); return res(); }
+    var r = run; if (!r || r.skip || r.ff) { fn(1, 1); return res(); }
     var t0 = performance.now(), ez = ease || EASE.out;
     (function f(now) {
       var t = r.skip ? 1 : Math.min(1, (now - t0) / (ms / r.speed));
@@ -123,7 +123,7 @@ var ICON = {
 };
 function token(layer, info, at) {
   var g = mk("g", {"class": "tok " + info.side}, layer), p = mid(at);
-  mk("rect", {x: -17, y: -9, width: 34, height: 18, rx: 5}, g);
+  mk("rect", {x: -17, y: -9, width: 34, height: 18, rx: info.side === "china" ? 0 : 9}, g);   /* shape as well as colour */
   var ic = mk("path", {d: info.kind === "air" ? ICON.air : info.type === "garrison" ? ICON.flag : ICON.ground, transform: "translate(-15 -7) scale(.58)" + (info.kind === "air" ? " rotate(" + (root.SFUI && SFUI.faceAngle ? SFUI.faceAngle(info.side) : info.side === "usa" ? -90 : 90) + " 12 12)" : "")}, g);
   ic.setAttribute("class", "ti");
   var tx = mk("text", {x: 6, y: 4, "text-anchor": "middle"}, g); tx.textContent = (info.tag || "").slice(0, 5);
@@ -460,7 +460,7 @@ function stop() { if (run) run.skip = true; if (cardEnd) cardEnd(); }
 function playing() { return !!run; }
 function play(map, events, opts) {
   opts = opts || {};
-  if (run) { run.skip = true; }
+  if (run) { run.skip = true; if (opts.from != null) run.restart = true; }
   if (cardEnd) cardEnd();
   if (calm() || !map || !events || !events.length) { flush(); if (opts.done) opts.done(); return Promise.resolve(); }
   W = E.mapW() * C; H = E.mapH() * C;
@@ -473,12 +473,14 @@ function play(map, events, opts) {
   var cap = host.querySelector(":scope > .fxcap") || host.appendChild(Object.assign(document.createElement("div"), {className: "fxcap"}));
   cap.className = "fxcap";
   cap.innerHTML = '<span class="fxk none" aria-hidden="true"></span><span class="fxtxt"></span><span class="fxn"></span>' +
-    '<span class="fxctl"><button type="button" data-fx="fast" aria-pressed="false" title="Play faster">2x</button><button type="button" data-fx="skip">Skip</button></span>';
+    '<span class="fxctl"><button type="button" data-fx="back" title="Back one step">&#9664; Back</button><button type="button" data-fx="fast" title="Playback speed: click for faster or slower. This computer remembers it.">1x</button><button type="button" data-fx="skip">Skip</button><button type="button" data-fx="again" hidden title="Watch the day again from the start">Replay</button></span>';
   var ctl = cap.querySelector(".fxctl");
   cap.hidden = false;
   /* Normal speed is half the old pace (Captain Russell, 13 Dec 2026: slow enough to follow what happens); 2x is about the old pace. */
-  var SLOW = .5, FAST = 1.1;
-  var me = run = {speed: SLOW, skip: false, layer: layer, cap: cap, ctl: ctl, tokens: {}, dim: [], map: map, host: host, k: 1, padTop: 0, vis: null, n: 0, total: 0};
+  /* playback speed (21 Dec 2026): 1x, 2x or 4x, remembered on this computer (localStorage d250-storm-front-speed) */
+  var SLOW = .5, SPEEDS = [1, 2, 4], sp = 0;
+  try { sp = Math.max(0, SPEEDS.indexOf(+localStorage.getItem("d250-storm-front-speed"))); } catch (e) {}
+  var me = run = {from: Math.max(0, opts.from || 0), ff: (opts.from || 0) > 1, speed: SLOW * SPEEDS[sp], skip: false, layer: layer, cap: cap, ctl: ctl, tokens: {}, dim: [], map: map, host: host, k: 1, padTop: 0, vis: null, n: 0, total: 0};
   /* The bar spans the part of the map in view (a phone can scroll the map sideways) and follows a scroll or resize. */
   function place() {
     if (!map.isConnected) return;
@@ -501,10 +503,15 @@ function play(map, events, opts) {
     return true;
   }
   setDim([]);
+  function showSpeed() { var fb = ctl.querySelector('[data-fx="fast"]'); if (fb) { fb.textContent = SPEEDS[sp] + "x"; fb.setAttribute("aria-pressed", String(sp > 0)); } }
+  showSpeed();
   ctl.onclick = function (ev) {
     var b = ev.target.closest("[data-fx]"); if (!b) return;
     if (b.dataset.fx === "skip") { me.skip = true; if (cardEnd) cardEnd(); }
-    if (b.dataset.fx === "fast") { me.speed = me.speed === SLOW ? FAST : SLOW; b.setAttribute("aria-pressed", String(me.speed > SLOW)); }
+    /* Back and Replay (deep dive, 21 Dec 2026): the day plays again from the start, racing through to the step asked for */
+    if (b.dataset.fx === "back") { if (run !== me || me.ff) return; var to = Math.max(1, me.n - 1); var o2 = {}; Object.keys(opts).forEach(function (k) { o2[k] = opts[k]; }); o2.from = to; return play(map, events, o2); }
+    if (b.dataset.fx === "again") { if (cardEnd) cardEnd(); var o3 = {}; Object.keys(opts).forEach(function (k) { o3[k] = opts[k]; }); o3.from = 0; o3.again = true; return play(map, events, o3); }
+    if (b.dataset.fx === "fast") { sp = (sp + 1) % SPEEDS.length; me.speed = SLOW * SPEEDS[sp]; showSpeed(); try { localStorage.setItem("d250-storm-front-speed", String(SPEEDS[sp])); } catch (e) {} }
   };
 
   /* What to show: everything placed on the map, plus the few unplaced lines worth reading. */
@@ -517,7 +524,7 @@ function play(map, events, opts) {
     return true;
   });
   var long = list.filter(function (e) { return e.k !== "move" && e.k !== "refuel"; }).length;
-  if (long > 40) me.speed = Math.min(1, SLOW * long / 40);   /* only a very busy day speeds up, and never past the old pace */
+  if (long > 40) me.speed = Math.max(me.speed, Math.min(1, SLOW * long / 40));   /* only a very busy day speeds up, and never past the old pace */
 
   /* Tokens for everything that moves or dies; their real chips hide until they land. */
   var hidden = [], tok = me.tokens;
@@ -634,9 +641,16 @@ function play(map, events, opts) {
   }
   /* One event: the caption bar reads it, its cells are ringed, then the effect plays (clarity pass, 21 Dec 2026). The
      short wait before the effect comes out of the gap after it, so a day takes about as long as before. */
+  function ffAt(n) {
+    if (!me.ff || n < me.from) return;
+    me.ff = false;
+    /* back at normal speed: clear what the race left over, keeping the tokens */
+    Array.prototype.slice.call(layer.childNodes).forEach(function (c) { if (!(c.classList && c.classList.contains("tok"))) c.remove(); });
+    host.querySelectorAll(":scope > .fxcard, :scope > .fxodds").forEach(function (d) { d.remove(); });
+  }
   function step(e) {
     if (opts.onStep) opts.onStep(e);
-    me.n++;
+    me.n++; ffAt(me.n);
     captionSet(e.text, e.side, kindOf(e));
     var cells = e.at ? [e.at] : e.k === "vp" ? islandCells(e.text) : null;
     if (e.k === "inject" || (e.k === "cyber" && e.attack)) cells = null;   /* these draw their own area */
@@ -652,7 +666,7 @@ function play(map, events, opts) {
   var chain = Promise.resolve();
   if (moves.length) chain = chain.then(function () {
     var ms = moves.reduce(function (a, e) { if (a.indexOf(e.side) < 0) a.push(e.side); return a; }, []);
-    me.n = 1;
+    me.n = 1; ffAt(1);
     captionSet(moves.length === 1 ? moves[0].text : "Aircraft and units move (" + moves.length + ").", ms.length === 1 ? ms[0] : side, "move");
     capUnder([]);
     return Promise.all(moves.map(function (e, i) {
@@ -666,7 +680,7 @@ function play(map, events, opts) {
   });
   function finish() {
     host.removeEventListener("scroll", place); root.removeEventListener("resize", place);
-    if (run && run !== me) { if (opts.done) opts.done(); return; }
+    if (run && run !== me) { if (opts.done && !me.restart) opts.done(); return; }
     run = null;
     setHidden([]); setDim([]);
     while (layer.firstChild) layer.removeChild(layer.firstChild);
@@ -704,7 +718,8 @@ function dayStats(events, sides) {
 function dayCard(r, events, side, st) {
   var host = r.host, map = r.map, cap = r.cap, sides = side ? [side] : E.SIDES;
   var d = dayStats(events, sides), day = d.day || (st && st.turn ? st.turn - 1 : null);
-  var title = day ? "Day " + day + " done" : "Day done";
+  /* a match ended mid-day scores what stands; it isn't a day that played (deep dive, 21 Dec 2026) */
+  var title = events.some(function (e) { return e.k === "end"; }) && !events.some(function (e) { return e.k === "move"; }) ? "Final score" : day ? "Day " + day + " done" : "Day done";
   var sg = function (n) { return n > 0 ? "+" + n : String(n); };
   var stat = function (n, label, cls, i) { return '<div class="ds ' + (cls || "") + '" style="--i:' + i + '"><b>' + esc(n) + "</b><span>" + esc(label) + "</span></div>"; };
   var html = '<b class="dt">' + esc(title) + "</b>";
@@ -719,6 +734,8 @@ function dayCard(r, events, side, st) {
           stat(o.lost, "", "", j * 4 + 2) + stat(Object.keys(o.isl).length, "", "", j * 4 + 3);
       }).join("") + "</div>";
   }
+  /* a seat sees only its own side's picture: say so, so a quiet day doesn't read as an idle enemy (deep dive) */
+  if (side) html += '<small class="dnote">Only what your side saw. The enemy may have moved out of sight.</small>';
   var card = document.createElement("div");
   card.className = "fxday " + (side || "both"); card.setAttribute("role", "status"); card.title = "Click to close";
   card.innerHTML = html;
@@ -730,10 +747,11 @@ function dayCard(r, events, side, st) {
   var ic = cap.querySelector(".fxk"); if (ic) { ic.className = "fxk " + (side || "none"); ic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + KIND_ICON.end + '"/></svg>'; }
   var tx = cap.querySelector(".fxtxt"); if (tx) tx.textContent = title;
   var nn = cap.querySelector(".fxn"); if (nn) nn.textContent = "";
-  var fb = cap.querySelector('[data-fx="fast"]'); if (fb) fb.hidden = true;
+  ["fast", "back"].forEach(function (k) { var fb = cap.querySelector('[data-fx="' + k + '"]'); if (fb) fb.hidden = true; });
+  var ag = cap.querySelector('[data-fx="again"]'); if (ag) ag.hidden = false;
   requestAnimationFrame(function () { card.classList.add("in"); });
   return new Promise(function (res) {
-    var t = setTimeout(end, 3000);
+    var t = setTimeout(end, 4500);
     function end() {
       if (cardEnd !== end) return;
       cardEnd = null; clearTimeout(t);

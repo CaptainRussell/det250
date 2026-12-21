@@ -112,7 +112,7 @@ button,input,select{font:inherit;color:inherit}
 .log li[data-at]{cursor:pointer}
 .log li.kill{font-weight:800}
 .log li.none{border-left-color:transparent;color:var(--d250-soft)}
-.roll{display:inline-block;min-width:26px;margin-right:6px;padding:0 4px;border-radius:4px;background:var(--d250-page);font-size:11px;font-weight:800;text-align:center;color:var(--d250-soft)}
+.roll{display:inline-block;min-width:44px;margin-right:6px;padding:0 4px;border-radius:4px;background:var(--d250-page);font-size:11px;font-weight:800;text-align:center;color:var(--d250-soft)}
 .log li.hit .roll{color:#fde68a}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--d250-soft);cursor:pointer}
 
@@ -882,7 +882,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .fxname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;
   font:800 11px/1.25 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;color:#0f172a;background:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .fxname.typhoon,.fxname.seafog{background:#e2e8f0}.fxname.quake{background:#f59e0b}.fxname.ash{background:#a8a29e}.fxname.gps,.fxname.nostrike{background:var(--d250-pick)}
-.fxname.fishing{background:#5eead4}.fxname.monsoon{background:#93c5fd}.fxname.depotfire{background:#fb923c}.fxname.cache{background:var(--d250-pick)}.fxname.wave{background:#7dd3fc}.fxname.shipping{background:#f1f5f9}
+.fxname.fishing{background:#5eead4}.fxname.monsoon{background:#93c5fd}.fxname.depotfire{background:#d6b48f}.fxname.cache{background:var(--d250-pick)}.fxname.wave{background:#7dd3fc}.fxname.shipping{background:#f1f5f9}
 .fxname{transform:translate(-50%,calc(-50% + var(--n,0) * 115%))}
 .fxname.monsoon,.fxname.depotfire,.fxname.cache,.fxname.wave{transform:translate(-50%,calc(40% + var(--n,0) * 115%))}
 @media (prefers-reduced-motion:reduce){.iname.cap{animation:none}}
@@ -932,7 +932,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .cell.fish{--ol:#5eead4;--olw:2px;background-image:radial-gradient(circle,rgba(94,234,212,.22) 0 2px,transparent 3px);background-size:12px 12px}
 .cell.seafog{background-image:linear-gradient(rgba(226,232,240,.32),rgba(226,232,240,.32))}
 .cell.monsoon{--ol:#60a5fa;--olw:2.5px;background-image:repeating-linear-gradient(100deg,rgba(96,165,250,.3) 0 1.5px,transparent 1.5px 6px)}
-.cell.fire{--ol:#f97316;--olw:2.5px;background-image:radial-gradient(circle at 50% 70%,rgba(249,115,22,.4),transparent 70%)}
+.cell.fire{--ol:#a8673a;--olw:2.5px;background-image:radial-gradient(circle at 50% 70%,rgba(168,103,58,.45),transparent 70%)}
 .cell.cache{--ol:var(--d250-pick);--olw:3px}
 .cell.wave{--ol:#38bdf8;--olw:2.5px}
 .cell.ash,.cell.seafog,.cell.fish{animation:fxdrift 6s ease-in-out infinite alternate}
@@ -942,7 +942,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .lg.seafog{background:#cbd5e1}
 .lg.fish{background:var(--sea);box-shadow:inset 0 0 0 2px #5eead4}
 .lg.monsoon{background:repeating-linear-gradient(100deg,#60a5fa 0 2px,var(--sea) 2px 5px)}
-.lg.fire{background:#f97316}
+.lg.fire{background:#a8673a}
 .lg.cache{background:var(--sea);box-shadow:inset 0 0 0 2px var(--d250-pick)}
 @media (prefers-reduced-motion:reduce){.cell.ash,.cell.seafog,.cell.fish{animation:none}}
 .cell.ship{--ol:#e2e8f0;--olw:3px}
@@ -2047,7 +2047,7 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .fxl .fxfocus .src{fill:none;stroke:#e2e8f0;stroke-width:3;stroke-dasharray:6 4}
 .fxl .fxfocus .src.usa{stroke:var(--usa)} .fxl .fxfocus .src.china{stroke:var(--china)}
 /* The end-of-day card: a few big numbers for about 3 seconds; a click or Skip closes it. */
-.fxday{position:absolute;z-index:27;box-sizing:border-box;width:max-content;transform:translate(-50%,-50%) scale(.92);opacity:0;transition:transform .3s cubic-bezier(.2,.9,.3,1.25),opacity .25s;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 22px 16px;border-radius:16px;background:rgba(12,16,28,.95);border:2px solid #34343c;border-top:5px solid #94a3b8;box-shadow:0 18px 50px rgba(0,0,0,.6);color:#f8fafc;cursor:pointer}
+.fxday{position:absolute;z-index:45;box-sizing:border-box;width:max-content;transform:translate(-50%,-50%) scale(.92);opacity:0;transition:transform .3s cubic-bezier(.2,.9,.3,1.25),opacity .25s;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 22px 16px;border-radius:16px;background:#0c101c;border:2px solid #34343c;border-top:5px solid #94a3b8;box-shadow:0 18px 50px rgba(0,0,0,.6);color:#f8fafc;cursor:pointer}
 .fxday.usa{border-top-color:var(--usa)} .fxday.china{border-top-color:var(--china)}
 .fxday.in{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .fxday.out{opacity:0;transform:translate(-50%,-56%) scale(.97)}
@@ -2165,3 +2165,120 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .tankr i{font-style:normal;font-weight:900;color:var(--d250-pick)}
 .tankr.on{border-color:var(--d250-pick);box-shadow:0 0 0 1px var(--d250-pick) inset}
 .tankr:disabled{opacity:.5;cursor:default}
+/* Lost the White Cell (21 Dec 2026): a banner over the top of a seat's screen while the host link is down */
+.netlost{position:fixed;left:50%;top:calc(var(--d250-bar-h,42px) + 10px);transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;padding:10px 18px;border-radius:12px;background:#3a2a06;border:2px solid var(--d250-gold,#f1be48);color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.5);max-width:min(560px,92vw)}
+.netlost b{color:var(--d250-gold,#f1be48);font-size:15px}
+.netlost span{font-size:13px}
+/* White Cell screens (21 Dec 2026) */
+.wgate{display:flex;justify-content:center;padding:40px 16px}
+.wgate[hidden]{display:none}
+.wgate .card{max-width:520px;width:100%}
+.wclist{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.wclist .sbrow{display:flex;align-items:center;gap:8px}
+.wclist .sbrow b{flex:1}
+.wcok{color:var(--d250-go)}
+.sfhost .layout[hidden]{display:none}
+@media (min-width:1500px){.wrap.sfhost{max-width:none;padding-left:24px;padding-right:24px}}
+/* The White Cell console and its extra screens are the projector view (21 Dec 2026): from 1100 px the map takes the
+   room the window allows, by height and width, and the panel keeps the rest */
+@media (min-width:1100px){
+  .sfhost{--c:max(40px,min(calc((100vh - var(--d250-bar-h,42px) - 150px) / 10.9),calc((100vw - 500px) / 16.8)))}
+  .sfhost .layout{grid-template-columns:minmax(0,auto) minmax(340px,1fr)}
+}
+/* ---------- Map first (Captain Russell, 21 Dec 2026: a bigger map, fewer boxes to confuse new players) ----------
+   One sidebar at the left: Your staff and supply on top, the selection box (Your day when nothing is picked), then
+   one tabbed box whose first tab is Actions available. The map takes the rest of the window, full height. */
+@media (min-width:1000px){
+  .sfgame{--sw:clamp(300px,23vw,400px);--pw:0px}
+  .sfgame:has(.layout.game.wide){--sw:clamp(360px,30vw,520px)}
+  .sfgame .layout.game,.sfgame .layout.game:not(.wide),.sfplay .layout.game:not(.wide){--mapfull:1;
+    grid-template-columns:var(--sw) minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1.15fr) minmax(0,1fr);
+    grid-template-areas:"staff map" "sup map" "sel map" "cmd map";gap:8px 12px}
+  .sfgame .layout.game.wide{grid-template-areas:"staff map" "sup map" "cmd map" "cmd map"}
+  .sfgame .layout.game.picked:not(.wide){grid-template-rows:auto auto minmax(0,2.3fr) minmax(0,1fr)}
+  .sfgame .layout.game>.supply .rpt small{font-size:9.5px;letter-spacing:.02em}
+  .sfgame .layout.game>.mapcol{grid-area:map;align-items:center;justify-content:center}
+  .sfgame .layout.game>.supply{grid-area:sup;gap:6px}
+  .sfgame .layout.game>.cb-staff{grid-area:staff;padding:6px 8px}
+  .sfgame .layout.game.wide>.cb-staff{display:block}
+  .sfgame .layout.game>.cb-sel{grid-area:sel}
+  .sfgame .layout.game>.cb-cmd{grid-area:cmd;display:flex;flex-direction:column}
+  .sfgame .layout.game>.cb-cmd>.panel{padding:0 0 6px}
+  .sfgame .layout.game>.cb-cmd>.panel>.card{border:0;padding:0;background:none;margin:0 0 10px}
+  .sfgame .layout.game>.cb-cmd>.panel[hidden]{display:none}
+  .sfgame .toolbar>.score,.sfgame .toolbar>.scorewrap{left:calc(var(--sw) + 12px + (100% - var(--sw) - 12px) / 2)}
+  /* the compact supply strip */
+  .sfgame .layout.game>.supply .sup{padding:4px 10px;border-radius:11px;border-left-width:5px;gap:8px}
+  .sfgame .layout.game>.supply .sup .coin{width:26px;height:26px;font-size:15px}
+  .sfgame .layout.game>.supply .sup b{font-size:22px}
+  .sfgame .layout.game>.supply .sup small{font-size:10.5px}
+  .sfgame .layout.game>.supply .sup em,.sfgame .layout.game>.supply .inc{font-size:11px}
+  .sfgame .layout.game>.supply .rpt{padding:3px 10px;border-radius:11px;border-left-width:5px;flex-direction:row;gap:8px}
+  .sfgame .layout.game>.supply .rpt .rtop .ico-rp{width:24px;height:24px;border-radius:7px}
+  .sfgame .layout.game>.supply .rpt b{font-size:20px}
+  .sfgame .layout.game>.supply .rpt small{font-size:9.5px;text-align:left}
+  .sfgame .layout.game>.supply .rpt>small,.sfgame .layout.game>.supply .rpt>.inc{display:block}
+  /* staff row: one line of faces */
+  .sfgame .layout.game>.cb-staff .stfh{margin:0 0 4px;font-size:12px}
+  .sfgame .layout.game>.cb-staff .stfg{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+  .sfgame .layout.game>.cb-staff .stfe,.sfgame .layout.game>.cb-staff .stfi,.sfgame .layout.game>.cb-staff .stft img{width:28px;height:28px}
+  .sfgame .layout.game>.cb-staff .stft b{font-size:9.5px}
+  .lnk.dayback{display:inline-block;margin:0 0 6px;font-size:12.5px;font-weight:800}
+}
+@media (min-width:1000px){
+  .sfgame .layout.game>.cb-cmd .ctabl{flex-wrap:wrap;gap:0 2px;align-items:stretch}
+  .sfgame .layout.game>.cb-cmd .ctabl button{padding:6px 8px 6px;font-size:12.5px;white-space:nowrap}
+  .sfgame .layout.game>.supply .sup,.sfgame .layout.game>.supply .rpt{flex:1 1 0;min-width:0}
+  .sfgame .layout.game>.supply .rpt .rtop{flex:none}
+  .sfgame .layout.game>.supply .rpt>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sfgame .layout.game>.supply .rpt{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:8px;row-gap:0}
+  .sfgame .layout.game>.supply .rpt .rtop{grid-row:1 / 3}
+}
+@media (min-width:1000px){
+  .sfgame .layout.game>.supply .sup{flex:1.25 1 0}
+  .sfgame .layout.game>.supply .inc{white-space:nowrap;font-size:10.5px}
+  .sfgame .layout.game>.supply .rpt>small{font-size:9px}
+}
+/* the odds tip lists each bonus and penalty (deep dive, 21 Dec 2026) */
+.maptip .tipwhy{display:flex;flex-wrap:wrap;gap:3px 5px;margin-top:4px;white-space:nowrap;font-size:11px;font-weight:700}
+.maptip .tipwhy span{padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.08)}
+.maptip .tipwhy .up{color:#86efac} .maptip .tipwhy .dn{color:#fca5a5} .maptip .tipwhy .eq{background:none;color:#fff;font-weight:900}
+/* the threat overlay (deep dive, 21 Dec 2026): enemy colour, hatched for SAM reach, a dotted edge for fighter reach */
+.cell.thr{background-image:repeating-linear-gradient(135deg,rgba(var(--thr),.34) 0 3px,transparent 3px 8px)}
+.cell.thr.thr-air{background-image:repeating-linear-gradient(135deg,rgba(var(--thr),.18) 0 2px,transparent 2px 9px)}
+.cell.thr.china{--thr:249,115,22} .cell.thr.usa{--thr:59,130,246}
+.thrbtn{display:inline-flex;align-items:center;gap:6px} .thrbtn .thri{width:15px;height:15px}
+.thrbtn.on{background:var(--d250-pick);color:var(--d250-on-pick);border-color:var(--d250-pick)}
+.mapbtns{display:flex;gap:6px}
+/* White Cell balance strip and VP by day (deep dive, 21 Dec 2026) */
+.balc{padding:10px 12px}
+.bal{display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,1.2fr) minmax(0,1fr);align-items:center;gap:10px}
+.bal-s b{display:block;font-size:20px;font-weight:900;line-height:1.1} .bal-s small{font-size:11px;color:var(--d250-soft)}
+.bal-s span{display:block;font-size:11.5px;color:var(--d250-soft)}
+.bal-s.usa b{color:#93c5fd} .bal-s.china{text-align:right} .bal-s.china b{color:#fdba74}
+.bal-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:#f97316}
+.bal-bar i{display:block;height:100%} .bal-bar i.usa{background:#3b82f6;transition:width .6s ease} .bal-bar i.china{flex:1;background:#f97316}
+.vpg{display:block;width:100%;height:auto;margin-top:8px}
+.vpg .ax{stroke:var(--d250-line-strong);stroke-width:1}
+.vpg .ln{fill:none;stroke-width:2.5;stroke-linejoin:round} .vpg .ln.usa{stroke:#3b82f6} .vpg .ln.china{stroke:#f97316;stroke-dasharray:6 3}
+.vpg text{font:700 10px system-ui;fill:var(--d250-soft);text-anchor:middle}
+abbr.term{text-decoration:underline dotted var(--d250-soft);text-underline-offset:3px;cursor:help}
+abbr.term:hover,abbr.term:focus-visible{text-decoration-color:var(--d250-pick);color:var(--d250-ink)}
+.dayrow .dwhy{display:block;font-style:normal;font-size:11px;color:var(--d250-soft);opacity:.85;line-height:1.3}
+.dayrow .dtx small{display:block}
+/* shape as well as colour (deep dive, 21 Dec 2026): USA units are rounded pills, China units square-cornered tags */
+.chip.usa{border-radius:999px;padding:0 5px}
+.chip.china{border-radius:0;padding:0 4px}
+.layout.game .chip.usa{padding:0 calc(var(--c) * .07)}
+.lg.thrk{background:repeating-linear-gradient(135deg,rgba(249,115,22,.55) 0 3px,transparent 3px 8px)}
+.fxday .dnote{font-size:11px;color:#94a3b8;font-weight:600;max-width:320px;text-align:center}
+@media (min-width:1000px){
+  .sfgame .layout.game>.cb-staff .stft b{font-size:8.5px;letter-spacing:-.02em;text-overflow:clip;overflow:visible}
+}
+/* picture cards for SAM posture, loadout and fighter task (deep dive, 21 Dec 2026: drawn pictures, same look as the photos) */
+.pcards.pic .pcard{padding:4px 4px 6px}
+.pcards.pic .pcard img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;margin-bottom:3px}
+.pcards.pic.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fpick .pcards.pic{margin-top:4px}
+.dmgnote .dmgi{display:block;width:100%;max-width:220px;aspect-ratio:16/9;object-fit:cover;border-radius:7px;margin-bottom:4px}

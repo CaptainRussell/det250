@@ -62,7 +62,7 @@
       return '<div class="slide title"><img class="art in" src="../../shared/card-art/storm-front.webp" alt="">' +
         '<h1 class="in" style="--i:1">Storm Front</h1>' +
         '<div class="sub in" style="--i:2">Training Objective 4.3 &middot; Wargaming</div>' +
-        '<div class="vs in" style="--i:3"><img src="' + ART + 'flag-usa.svg" alt=""><span class="u">USA</span><i>vs</i><span class="c">China</span><img src="' + ART + 'flag-china.webp" alt=""></div></div>';
+        '<div class="vs in" style="--i:3"><img src="' + ART + 'flag-usa.webp" alt=""><span class="u">USA</span><i>vs</i><span class="c">China</span><img src="' + ART + 'flag-china.webp" alt=""></div></div>';
     },
     /* 2 the objective */
     function (n) {

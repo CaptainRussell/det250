@@ -172,6 +172,46 @@ def icons():
         '<path d="M98 154 L136 192 L206 112" %s/>' % S +
         missile(-60, 40, 70, "#ef4054", 30) + '<path d="M40 70 L58 86" %s/>' % sa("#ef4054"))
     # the six production buildings use photos since 16 Dec 2026 (Captain Russell; tools/storm-front-art.py)
+    # 21 Dec 2026 (deep dive; Captain Russell: draw what has no photo, in the same style): SAM postures, fighter tasks and
+    # loadouts, base cards, a damaged aircraft and the Mass production trait
+    a = T["a4"]
+    LAUNCH = ('<rect x="70" y="196" width="160" height="34" rx="6" fill="#1d2a3f" stroke="%s" stroke-width="7"/>'
+              '<circle cx="100" cy="240" r="16" fill="#121621" stroke="%s" stroke-width="7"/><circle cx="200" cy="240" r="16" fill="#121621" stroke="%s" stroke-width="7"/>'
+              '<g transform="rotate(-32 130 196)"><rect x="110" y="120" width="120" height="30" rx="5" fill="%s" stroke="%s" stroke-width="7"/><rect x="110" y="150" width="120" height="30" rx="5" fill="%s" stroke="%s" stroke-width="7"/></g>') % (INK, INK, INK, a, INK, a, INK)
+    d["sam-sensors"] = (a, LAUNCH + '<path d="M196 96 Q236 66 262 92 M210 62 Q258 22 292 70 M222 30 Q282 -18 316 48" %s/>' % sa(a) + '<circle cx="186" cy="110" r="12" fill="%s"/>' % INK)
+    d["sam-stealth"] = (a, LAUNCH + '<path d="M30 200 Q90 104 150 120 Q210 104 270 200" fill="none" stroke="#7bcf6a" stroke-width="9" stroke-linecap="round"/>'
+        '<path d="M50 196 L250 120 M50 120 L250 196 M100 108 L100 206 M150 100 L150 210 M200 108 L200 206" stroke="#7bcf6a" stroke-width="4" stroke-opacity=".75"/>'
+        '<g transform="translate(226 10)"><path d="M0 40 Q40 4 80 40 Q40 76 0 40 Z" %s/><circle cx="40" cy="40" r="12" fill="%s"/><path d="M6 76 L74 4" stroke="#121621" stroke-width="18" stroke-linecap="round"/><path d="M6 76 L74 4" %s/></g>' % (S, INK, S))
+    d["sam-hitrun"] = (a, '<g transform="translate(40 0)">' + LAUNCH + '</g>' + missile(170, 70, 90, a, -60) +
+        '<path d="M14 214 H70 M24 184 H76 M34 244 H80" %s/>' % sa(a) + '<path d="M232 270 Q262 250 286 214" %s stroke-dasharray="2 18"/>' % S)
+    a = T["a3"]
+    d["task-sweep"] = (a, jet(20, 70, .55, a) + jet(150, 120, .55, a) + '<path d="M30 40 Q150 -10 270 40" %s/><path d="M250 22 L272 40 L246 56" %s/>' % (sa(a), sa(a)) +
+        '<circle cx="150" cy="150" r="138" fill="none" stroke="%s" stroke-width="5" stroke-dasharray="3 16"/>' % INK)
+    d["task-hunt"] = (a, jet(16, 84, .55, a) + '<g transform="translate(180 70)"><rect x="0" y="40" width="100" height="40" rx="18" fill="#1d2a3f" stroke="%s" stroke-width="7"/><path d="M14 40 L50 8 L86 40 M50 80 V110" %s/></g>' % (INK, S) +
+        '<circle cx="230" cy="130" r="64" %s/><path d="M230 52 V82 M230 178 V208 M152 130 H182 M278 130 H308" %s/>' % (sa("#ef4054"), sa("#ef4054")))
+    d["lo-aa"] = (a, jet(110, 90, .62, a) + missile(18, 60, 110, "#e9edf5", -20) + missile(18, 250, 110, "#e9edf5", 20))
+    d["lo-strike"] = (a, jet(60, 10, .62, a) + '<path d="M150 186 V232" %s/>' % S + '<path d="M134 232 h32 l-16 28 z" fill="%s" stroke="%s" stroke-width="6" stroke-linejoin="round"/>' % (a, INK) +
+        '<path d="M30 286 H270" %s/><path d="M100 286 L150 262 L200 286" fill="#ef4054" stroke="%s" stroke-width="6" stroke-linejoin="round"/>' % (S, INK))
+    d["lo-sead"] = (a, jet(10, 10, .48, a) + missile(130, 120, 80, "#e9edf5", 38) +
+        '<g transform="translate(196 196)"><path d="M0 70 L40 10 L80 70 Z" fill="#1d2a3f" stroke="%s" stroke-width="7" stroke-linejoin="round"/><path d="M14 0 Q40 -26 66 0" %s/></g>' % (INK, sa("#ef4054")) +
+        '<path d="M200 168 L290 260 M290 168 L200 260" stroke="#ef4054" stroke-width="10" stroke-linecap="round" stroke-opacity=".85"/>')
+    for sd, tone in (("usa", "#3b82f6"), ("china", "#f97316")):
+        RUN = '<rect x="20" y="210" width="260" height="46" rx="6" fill="#1d2a3f" stroke="%s" stroke-width="7"/><path d="M40 233 H80 M110 233 H150 M180 233 H220 M250 233 H262" stroke="%s" stroke-width="6" stroke-linecap="round"/>' % (INK, tone)
+        d["base-main-" + sd] = (tone, RUN + '<rect x="40" y="110" width="110" height="78" rx="8" fill="%s" stroke="%s" stroke-width="7"/><path d="M40 136 Q95 92 150 136" %s/>' % (tone, INK, S) +
+            '<rect x="182" y="70" width="26" height="118" fill="#1d2a3f" stroke="%s" stroke-width="7"/><rect x="170" y="46" width="50" height="30" rx="5" fill="%s" stroke="%s" stroke-width="7"/>' % (INK, tone, INK) +
+            '<path d="M232 188 V96 M232 96 H282 V128 H232" %s/>' % S + '<rect x="234" y="98" width="46" height="28" fill="%s"/>' % tone)
+        d["base-op-" + sd] = (tone, RUN + '<path d="M60 188 L100 130 L140 188 Z" fill="%s" stroke="%s" stroke-width="7" stroke-linejoin="round"/>' % (tone, INK) +
+            '<path d="M200 188 V110 M200 110 L262 126 L200 142" %s/>' % S + '<circle cx="190" cy="70" r="12" fill="%s"/>' % tone +
+            '<path d="M24 290 Q90 270 150 290 Q210 310 276 290" %s stroke-dasharray="2 18"/>' % S)
+    d["dmg"] = ("#f59e0b", jet(40, 20, .74, "#1d2a3f", "#f59e0b", 7, "14 10") +
+        '<path d="M188 86 Q214 40 196 6 M206 98 Q248 54 236 14" fill="none" stroke="#9aa6bd" stroke-width="9" stroke-linecap="round" stroke-opacity=".8"/>' +
+        '<g transform="translate(268 236) rotate(45) scale(.8)"><path d="M0 -30 a22 22 0 1 0 0 0.1 M-8 -50 v26 h16 v-26" fill="none" stroke="#f59e0b" stroke-width="9" stroke-linejoin="round"/><rect x="-9" y="-6" width="18" height="70" rx="8" fill="#f59e0b"/></g>')
+    a = "#f97316"
+    LINE = '<path d="M10 250 H290" %s/><path d="M10 270 H290" %s stroke-dasharray="14 12"/>' % (S, sa(a))
+    d["t-mass"] = (a, LINE + jet(14, 130, .38, a) + jet(110, 130, .38, a) + jet(206, 130, .38, a) +
+        '<path d="M40 40 H260 M70 40 V110 M150 40 V110 M230 40 V110" %s/>' % S +
+        '<path d="M58 110 h24 M138 110 h24 M218 110 h24" %s/>' % sa(a) +
+        '<circle cx="150" cy="40" r="14" fill="%s" stroke="%s" stroke-width="6"/>' % (a, INK))
     return d
 
 def svg(name, tone, body):

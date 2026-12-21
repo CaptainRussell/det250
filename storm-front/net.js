@@ -40,7 +40,18 @@
       });
     };
     start();
-    api.send = (cid, m) => { const c = api.conns[cid]; if (c && c.open) try { c.send({ m }); } catch (e) {} };
+    /* a big message (a White Cell screen's whole match, an after action review) goes in 48 KB parts, since a
+       WebRTC data channel message tops out near 256 KB (21 Dec 2026) */
+    let partId = 0;
+    api.send = (cid, m) => {
+      const c = api.conns[cid]; if (!c || !c.open) return;
+      try {
+        const s = JSON.stringify(m);
+        if (s.length < 48000) return c.send({ m });
+        const id = ++partId, n = Math.ceil(s.length / 48000);
+        for (let i = 0; i < n; i++) c.send({ p: { id, i, n, s: s.slice(i * 48000, (i + 1) * 48000) } });
+      } catch (e) {}
+    };
     api.all = (m) => { for (const k in api.conns) api.send(k, m); };
     return api;
   }
@@ -50,15 +61,19 @@
     const st = (s) => h.onStatus && h.onStatus(s);
     if (local()) {
       const bc = new BroadcastChannel('sf-room-' + code);
-      bc.onmessage = (e) => { const d = e.data; if (d && (d.to === cid || d.to === '*') && d.m) h.onMsg(d.m); };
+      /* local test mode (21 Dec 2026): 'live' only once the host answers, and a host that goes quiet for 25 s
+         reads as lost, the same as over PeerJS */
+      let heard = 0;
+      bc.onmessage = (e) => { const d = e.data; if (d && (d.to === cid || d.to === '*') && d.m) { if (!heard || Date.now() - heard > 25000) st('live'); heard = Date.now(); h.onMsg(d.m); } };
       api.send = (m) => bc.postMessage({ to: 'host', cid, m });
-      setTimeout(() => st('live'), 0);
+      setTimeout(() => h.onOpen && h.onOpen(), 0);
+      setInterval(() => { api.send({ t: 'hi' }); if (heard && Date.now() - heard > 25000) st('reconnecting'); }, 10000);
       return api;
     }
     // Reliability (Captain Russell, 29 Nov 2026): a connect that never opens is retried after 12 s,
     // a silent link (no reply for 25 s) is rebuilt, and a phone coming back from sleep, a locked screen
     // or a network switch reconnects at once. The host answers every message, so pings get replies.
-    let peer = null, conn = null, timer = 0, wait = 0, lastRx = 0;
+    let peer = null, conn = null, timer = 0, wait = 0, lastRx = 0, parts = {};
     const fresh = () => { try { if (conn) conn.close(); } catch (e) {} conn = null; try { if (peer) peer.destroy(); } catch (e) {} peer = null; };
     const retry = (ms) => { clearTimeout(timer); clearTimeout(wait); st('reconnecting'); timer = setTimeout(connect, ms); };
     const connect = () => {
@@ -77,7 +92,12 @@
       const c = conn = peer.connect(PREFIX + code.toLowerCase(), { reliable: true, serialization: 'json' });
       wait = setTimeout(() => { if (c === conn && !c.open) { fresh(); retry(500); } }, 12000);
       c.on('open', () => { if (c !== conn) return; clearTimeout(wait); lastRx = Date.now(); st('live'); h.onOpen && h.onOpen(); });
-      c.on('data', (d) => { if (c !== conn) return; lastRx = Date.now(); if (d && d.m) h.onMsg(d.m); });
+      c.on('data', (d) => {
+        if (c !== conn) return; lastRx = Date.now(); if (!d) return;
+        if (d.m) return h.onMsg(d.m);
+        if (d.p && d.p.n > 0 && d.p.n < 400) { const q = d.p; if (!parts[q.id]) parts = { [q.id]: [] }; parts[q.id][q.i] = q.s;
+          if (parts[q.id].filter((x) => x != null).length === q.n) { const txt = parts[q.id].join(''); parts = {}; try { h.onMsg(JSON.parse(txt)); } catch (e) {} } }
+      });
       c.on('close', () => { if (c === conn) retry(2000); });
       c.on('error', () => { if (c === conn) { fresh(); retry(2000); } });
     };

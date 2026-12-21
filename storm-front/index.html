@@ -50,7 +50,7 @@
   <p class="motto">Optimi In Medio Patrae</p>
   <p class="tagline">We Are The Storm</p>
   <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
-  <p class="source-line">Storm Front is a training wargame for AFROTCI 36-2011 V1 TO 4.3. The islands and scenario are fictional; units are named after real aircraft and systems, simplified for play. Pictures: US aircraft from af.mil (U.S. Air Force photos, public domain); Chinese aircraft and systems and the cyber unit emblems from Wikipedia and Wikimedia Commons, used under their Creative Commons licenses; other photos from open sources; seat and main effort icons and two upgrade icons drawn for Storm Front.</p>
+  <p class="source-line">Storm Front is a training wargame for AFROTCI 36-2011 V1 TO 4.3. The islands and scenario are fictional; units are named after real aircraft and systems, simplified for play. Pictures: US aircraft from af.mil (U.S. Air Force photos, public domain); Chinese aircraft and systems and the cyber unit emblems from Wikipedia and Wikimedia Commons, used under their Creative Commons licenses; other photos from open sources; seat icons drawn for Storm Front.</p>
   <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
 </footer>
 
@@ -59,11 +59,11 @@
    own devices, the White Cell laptop hosts it, and the test mode puts both sides on one screen. */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const WAYS = [
-  {tone:"#3b82f6", icon:"art/way-join.svg", who:"Player", name:"Join Game", blurb:"Take your seat on your side's staff with the room code from the White Cell.", href:"play/", go:"Join with a room code",
+  {tone:"#14b8a6", icon:"art/way-join.svg", who:"Player", name:"Join Game", blurb:"Take your seat on your side's staff with the room code from the White Cell.", href:"play/", go:"Join with a room code",
    subs:[["brief/", "Intro brief", "TO 4.3 and why we wargame"], ["practice/", "Practice a seat", "Against the computer"], ["packet/", "Team packet", "Print your side's packet"]]},
   {tone:"#f1be48", icon:"art/way-host.svg", who:"White Cell", name:"Host Game", blurb:"Open a room on the White Cell laptop, run planning and the turns, and show the results.", href:"host/", go:"Open a room",
-   subs:[["brief/", "Intro brief", "Project it before planning"], ["packet/?side=usa", "USA packet", "Print 24 hours ahead"], ["packet/?side=china", "China packet", "Print 24 hours ahead"]]},
-  {tone:"#f97316", icon:"art/way-test.svg", who:"Admin", name:"Test Game", blurb:"Both sides on one screen, to try rules and check the balance.", href:"test/", go:"Open test mode",
+   subs:[["brief/", "Intro brief", "Project it before planning"], ["packet/?side=usa", "USA packet", "Print 24 hours ahead"], ["packet/?side=china", "China packet", "Print 24 hours ahead"], ["host/?watch", "White Cell screen", "Watch on a second laptop"]]},
+  {tone:"#94a3b8", icon:"art/way-test.svg", who:"Admin", name:"Test Game", blurb:"Both sides on one screen, to try rules and check the balance.", href:"test/", go:"Open test mode",
    subs:[["host/", "Solo test with test players", "In the console's Seats card"]]}
 ];
 document.getElementById("cards").innerHTML = WAYS.map(w => `<section class="way" style="--tone:${w.tone}">
