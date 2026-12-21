@@ -90,6 +90,7 @@ function whiteState(cid) {
   return {t: "wstate", ok: true, code: H.code, phase: H.phase, secs: H.secs, planSecs: H.planSecs, left: leftMs(), paused: H.left != null,
     game: lightGame(H.game), drafts: H.drafts, events: H.events, plans: H.plans, seats: H.seats, people: people, mapPick: H.mapPick || null,
     devs: Object.keys(H.clients).filter(function (k) { return k !== TP && !H.clients[k].white; }).length,
+    vpHist: H.snaps.map(function (q) { return [q.t, q.vp]; }),
     snaps: over ? H.snaps : null, turns: over ? H.turns.map(function (t) { return {turn: t.turn, events: t.events}; }) : null};
 }
 var wT = {};
@@ -333,8 +334,8 @@ function watch(list, fresh) {
   var g = H.game, sd = H.view === "white" ? null : H.view;
   if (sd) list = E.eventsFor(g, list, sd);
   SFFX.play($("map"), list, {state: g, side: sd, onStep: function (e) { litLog(H.events.indexOf(e)); }, done: function () {
-    litLog(-1);
-    if (fresh && g.over) { SFFX.gameOver(g.winner, g.vp); PL.aarFocus(SFFX.calm() ? 0 : 1400); }
+    litLog(-1); setTimeout(function () { ui.redraw(); }, 0);
+    if (fresh && g.over) { SFFX.gameOver(g.winner, g.vp); PL.aarFocus(SFFX.calm() ? 0 : 3700); }
   }});
 }
 $("replayBtn").addEventListener("click", function () { watch(H.events, false); });
@@ -353,7 +354,7 @@ function endMatch() {
   H.turns.push({turn: H.game.turn, orders: {}, events: r.events, ended: true});
   H.snaps.push(SFPlan.snap(H.game));
   H.phase = "over"; H.deadline = null; H.left = null;
-  pushAll(); SFFX.gameOver(H.game.winner, H.game.vp); PL.aarFocus(SFFX.calm() ? 0 : 1400);
+  pushAll(); SFFX.gameOver(H.game.winner, H.game.vp); PL.aarFocus(SFFX.calm() ? 0 : 3700);
 }
 
 /* ---------- the console ---------- */
@@ -419,7 +420,9 @@ function phaseCard() {
     '<p class="note">Every seat goes straight to Mission analysis. No one sees the game map until day 1.</p>';
   if (ph === "plan") h += planProg() + '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div>' +
     secsSel() + '<div class="row"><button type="button" class="btn go" data-act="start">Start day 1</button></div>';
-  if (ph === "replay") h += secsSel() + '<div class="row"><button type="button" class="btn go" data-act="start">Start day ' + H.game.turn + "</button></div>";
+  /* the clock holds while the day plays on this laptop (Captain Russell, 21 Dec 2026): the next day can't start until the
+     playback ends (Skip on the caption bar ends it at once) */
+  if (ph === "replay") h += secsSel() + '<div class="row">' + (!WATCHING && SFFX.busy() ? '<button type="button" class="btn go" disabled>Playing back day ' + (H.game.turn - 1) + "...</button></div><p class=\"note\">Start day " + H.game.turn + " opens when the playback ends. Skip on the caption bar ends it now.</p>" : '<button type="button" class="btn go" data-act="start">Start day ' + H.game.turn + "</button></div>");
   if (ph === "orders") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more">+1 minute</button>' +
     '<button type="button" class="btn sm go" data-act="resolve">Resolve now</button></div><p class="note">The day resolves when the clock runs out.</p>';
   if (ph === "over") h += '<p class="note">' + esc(H.game.winner === "draw" ? "A draw" : NAME[H.game.winner] + " wins") + ", " + H.game.vp.usa + " to " + H.game.vp.china + ".</p>";
@@ -508,15 +511,36 @@ function whiteCard() {
 }
 function phaseTitle() { var ph = H.phase; return ph === "lobby" ? "Lobby" : ph === "plan" ? "Mission planning" : ph === "over" ? "Game over" : "Day " + H.game.turn + " of " + H.game.turns; }
 /* A White Cell screen's panel: what is happening, read only (the host laptop runs the clock and the match). */
+/* The balance strip and Victory Points by day (deep dive, 21 Dec 2026: what a projector needs at a glance, like a
+   caster's bar): each side's VP as a share of the total, islands held, aircraft flying and supply, then a line per side
+   of the VP after each day. Drawing only. */
+function balanceCard() {
+  var g = H.game; if (!g || H.phase === "lobby" || H.phase === "plan") return "";
+  var vp = g.vp || {usa: 0, china: 0}, tot = (vp.usa || 0) + (vp.china || 0), share = tot ? (vp.usa || 0) / tot : .5;
+  var isl = function (s) { return Object.keys(g.islands || {}).filter(function (k) { return g.islands[k].holder === s; }).length; };
+  var air = function (s) { return g.units.filter(function (u) { return u.alive && u.side === s && E.UNITS[u.type] && E.UNITS[u.type].kind === "air"; }).length; };
+  var cell = function (s) { return '<div class="bal-s ' + s + '"><b>' + esc(NAME[s]) + " " + (vp[s] || 0) + ' <small>VP</small></b><span>' + isl(s) + " islands · " + air(s) + " aircraft · " + (g.supply[s] || 0) + " supply</span></div>"; };
+  var h = '<section class="card balc"><div class="bal">' + cell("usa") + '<div class="bal-bar" title="Share of all Victory Points"><i class="usa" style="width:' + (share * 100).toFixed(1) + '%"></i><i class="china"></i></div>' + cell("china") + "</div>";
+  var hist = (WATCHING ? H.vpHist : H.snaps.map(function (q) { return [q.t, q.vp]; })) || [];
+  if (hist.length) {
+    var pts = [[0, {usa: 0, china: 0}]].concat(hist), max = Math.max(4, Math.max.apply(null, pts.map(function (p) { return Math.max(p[1].usa || 0, p[1].china || 0); })));
+    var n = Math.max(pts.length - 1, 1), Wd = 300, Ht = 70;
+    var line = function (s) { return pts.map(function (p, i) { return (i ? "L" : "M") + (i / n * Wd).toFixed(1) + " " + (Ht - (p[1][s] || 0) / max * Ht).toFixed(1); }).join(" "); };
+    h += '<svg class="vpg" viewBox="-4 -6 ' + (Wd + 8) + " " + (Ht + 22) + '" role="img" aria-label="Victory Points after each day">' +
+      '<path class="ax" d="M0 ' + Ht + "H" + Wd + '"/>' + E.SIDES.map(function (s) { return '<path class="ln ' + s + '" d="' + line(s) + '"/>'; }).join("") +
+      pts.map(function (p, i) { return '<text x="' + (i / n * Wd).toFixed(1) + '" y="' + (Ht + 14) + '">' + (i ? "D" + i : "Start") + "</text>"; }).join("") + "</svg>";
+  }
+  return h + "</section>";
+}
 function watchPanel() {
-  var ph = H.phase, h = '<section class="card"><h3>' + phaseTitle() + '</h3><p class="note">A White Cell screen: it watches both staffs. The host laptop runs the clock and the match.</p>' + (ph !== "lobby" ? planProg() : "") + "</section>";
+  var ph = H.phase, h = balanceCard() + '<section class="card"><h3>' + phaseTitle() + '</h3><p class="note">A White Cell screen: it watches both staffs. The host laptop runs the clock and the match.</p>' + (ph !== "lobby" ? planProg() : "") + "</section>";
   if (!H.game.over && ph !== "lobby" && ph !== "plan") h += '<section class="card"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + " cards left. The deck picks which one.</p></section>";
   if (ph !== "lobby" && ph !== "plan") h += '<section class="card"><h3>Seats</h3>' + seatBoard(true) + "</section>";
   return h;
 }
 function panelHtml() {
   if (WATCHING) return watchPanel();
-  var h = H.phase !== "over" ? roomCard() : "";
+  var h = balanceCard() + (H.phase !== "over" ? roomCard() : "");
   h += phaseCard();
   if (H.phase === "lobby") h += mapCard();
   if (!H.game.over && H.phase !== "lobby" && H.phase !== "plan") h += '<section class="card"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + ' cards left. The deck picks which one.</p>' +
@@ -567,6 +591,7 @@ function onPanel(act, t) {
     /* a staff with people at the JFACC seat and no COA locked in plays without its extra unit: ask once more (21 Dec 2026) */
     var noCoa = H.game.turn === 1 && H.phase === "plan" ? E.SIDES.filter(function (sd) { return !isTP(sd + ":JFACC") && SFPlan.activeCoa(SFPlan.fix(H.plans[sd])) == null; }) : [];
     if (noCoa.length && now() - (onPanel.startArmed || 0) > 4000) { onPanel.startArmed = now(); t.textContent = "No COA locked in for " + noCoa.map(function (sd) { return NAME[sd]; }).join(" and ") + ". Press again to start anyway"; return; }
+    if (H.phase === "replay" && SFFX.busy()) return;
     onPanel.startArmed = 0; return startTurn();
   }
   if (act === "plan") { H.phase = "plan"; H.left = null; H.deadline = now() + H.planSecs * 1000;
@@ -671,14 +696,14 @@ function wMsg(m) {
   var prevPhase = H.phase, prevTurn = H.game.turn, prevN = H.events.length;
   H.code = m.code; H.phase = m.phase; H.secs = m.secs; H.planSecs = m.planSecs; H.game = m.game; H.drafts = m.drafts; H.events = m.events || [];
   H.plans = m.plans; H.seats = m.seats || {}; H.clients = m.people || {}; if (m.mapPick) H.mapPick = m.mapPick;
-  if (m.snaps) H.snaps = m.snaps; if (m.turns) H.turns = m.turns;
+  if (m.snaps) H.snaps = m.snaps; if (m.turns) H.turns = m.turns; H.vpHist = m.vpHist || null;
   /* the same effects the host laptop plays: the day's playback once it resolves, the day banner, the end */
   var resolved = !first && prevPhase === "orders" && (H.phase === "replay" || H.phase === "over");
   if (resolved) SFFX.hold();
   ui.sel = null; render();
   if (first) { if (H.phase === "over") PL.aarFocus(250); return; }
   if (resolved) return watch(H.events, true);
-  if (H.phase === "over" && prevPhase !== "over") { SFFX.gameOver(H.game.winner, H.game.vp); return PL.aarFocus(SFFX.calm() ? 0 : 1400); }
+  if (H.phase === "over" && prevPhase !== "over") { SFFX.gameOver(H.game.winner, H.game.vp); return PL.aarFocus(SFFX.calm() ? 0 : 3700); }
   if (H.phase === "orders" && (prevPhase !== "orders" || prevTurn !== H.game.turn)) return SFFX.banner("Day " + H.game.turn + " of " + H.game.turns, "Orders are open", "gold");
   if (H.phase === "orders" && H.events.length > prevN) return watch(H.events.slice(prevN), false);
   if (H.phase === "plan" && prevPhase !== "plan") SFFX.banner("Mission planning", "Both staffs are planning", "gold");

@@ -23,7 +23,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'u-sigint':('Signals Intelligence.avif',.5,.5),'u-lraam':('Long range air to air AIM-120.jpg',.5,.5),'u-lift':('C-5 Loaded Strategic Airlift.jpg',.5,.6),
  'u-farp':('Forward Fueling Points.jpg',.5,.5),'it-resupply':('Ammo Trailers.avif',.5,.55),'u-agile':('Agile Logistics.webp',.5,.5),
  'u-rrr':('CE Patching a Crater.jpg',.5,.55),'u-erint':('Patriot Launch.jpg',.5,.4),'u-hardnet':('Hardened Networks.jpg',.5,.5),
- 'u-cybertool':('Cyber Ops.jpg',.4,.5),'it-decoy':('Decoy Jet.webp',.5,.55),'it-surge':('Surge Sortie.jpg',.5,.5),
+ 'u-cybertool':('Cyber Ops.jpg',.4,.5),'it-surge':('Surge Sortie.jpg',.5,.5),
  'b-airstrip':('Expeditionary Airstrip.jpg',.5,.5),'b-hangar':('Underground Hanger.webp',.5,.5),'b-ace':('ACE Strip.jpeg',.5,.55),
  'i-typhoon':('Typhoon.webp',.5,.45),'i-crater':('Runway Cratered.jpg',.5,.6),'i-tanker':('Tanker Grounded.jpg',.5,.5),
  'i-gps':('GPS Jamming.jpg',.5,.5),'i-comms':('Cyber Attack.jpg',.5,.4),'i-windfall-usa':('Intel Windfall USA.jpg',.5,.5),
@@ -41,6 +41,8 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'i-quake':('Earthquake.webp',.5,.55),'i-ash':('Volcanic Ash.jpg',.5,.45),'i-solar':('Solar Storm.jpg',.35,.5),
  'i-fishing':('Fishing Fleet.webp',.5,.6),'i-seafog':('Sea Fog.jpg',.5,.55),'i-monsoon':('Monsoon.jpg',.5,.5),'i-wave':('Giant Wave.jpg',.4,.5),
  'i-evac':('Civilian Evacuation.jpg',.5,.6),'i-debris':('Space Debris.jpg',.5,.45),'i-depotfire':('Fuel Depot Fire.png',.55,.4),'i-cache':('Military Supply Cache.jpg',.6,.45),
+ # Captain Russell, 21 Dec 2026: target designation (a targeting pod) and a clean decoy photo; his USA flag is cut to 90 x 60 like China's
+ 'a-mark':('Targeting Pod.webp',.5,.5),'it-decoy':('Decoy Aircraft.webp',.5,.55),
  'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','cmt':'United States Cyber Command.webp','csf':'PLA Cyberspace Force.png','i-defector':'Defector.jpg'}
@@ -69,4 +71,6 @@ for k,f in emblem.items():
     if k=='i-defector':  # silhouette is black: draw it in light grey on navy
         a=im.split()[3]; im=Image.new('RGBA',im.size,(200,206,220,255)); im.putalpha(a)
     bg.paste(im,((W-im.width)//2,(H-im.height)//2),im); bg.save(OUT+k+'.webp',quality=75,method=6)
+im=Image.open(S+'USA Flag.webp').convert('RGB'); fw,fh=im.size
+im.crop((0,0,min(int(fh*1.5),fw),fh)).resize((180,120),Image.LANCZOS).save(OUT+'flag-usa.webp',quality=85,method=6)
 print(len(os.listdir(OUT)))

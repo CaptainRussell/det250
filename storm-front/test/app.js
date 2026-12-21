@@ -185,7 +185,7 @@ function watch(fresh) {
   SFFX.play($("map"), list, {state: g, side: side(), onStep: function (e) { litLog(S.events.indexOf(e)); }, done: function () {
     litLog(-1);
     /* the match is over: the after action review comes to the top once the burst has played (Captain Russell, 21 Dec 2026) */
-    if (fresh && g.over) { SFFX.gameOver(g.winner, g.vp); PL.aarFocus(SFFX.calm() ? 0 : 1400); } else if (fresh) SFFX.banner("Day " + g.turn + " of " + g.turns, "Give orders on both sides", "gold");
+    if (fresh && g.over) { SFFX.gameOver(g.winner, g.vp); PL.aarFocus(SFFX.calm() ? 0 : 3700); } else if (fresh) SFFX.banner("Day " + g.turn + " of " + g.turns, "Give orders on both sides", "gold");
   }});
 }
 $("replayBtn").addEventListener("click", function () { watch(false); });

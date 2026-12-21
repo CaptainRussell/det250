@@ -115,7 +115,7 @@ function effects(was) {
   var newTurn = S.lastTurn && S.lastTurn !== was.last && (S.events || []).length;
   var after = function () {
     /* the match is over: the after action review comes to the top once the burst has played (Captain Russell, 21 Dec 2026) */
-    if (S.phase === "over" && was.phase !== "over") { SFFX.gameOver(S.winner, S.view.vp); return PL.aarFocus(SFFX.calm() ? 0 : 1400); }
+    if (S.phase === "over" && was.phase !== "over") { SFFX.gameOver(S.winner, S.view.vp); return PL.aarFocus(SFFX.calm() ? 0 : 3700); }
     if (S.phase === "orders" && (was.phase !== "orders" || was.turn !== S.turn)) SFFX.banner("Day " + S.turn + " of " + S.turns, "Orders are open", S.side);
     if (S.phase === "plan" && was.phase !== "plan") SFFX.banner("Mission planning", "Step 1: Mission analysis", "gold");
   };
@@ -274,7 +274,7 @@ function drawTop() {
   $("roomTxt").textContent = "Room " + S.code;
   /* who this screen is: your face, your seats and your side's flag; the name is already in the sign-in box (Captain Russell, 16 Dec 2026) */
   var yk = (prof && prof.key) || "", ids = allIds(), yseats = ids.join(", ");
-  var yflag = S.side ? '<img class="flag" src="../art/flag-' + S.side + (S.side === "usa" ? ".svg" : ".webp") + '" alt="' + esc(NAME[S.side]) + '" title="' + esc(NAME[S.side]) + '">' : "";
+  var yflag = S.side ? '<img class="flag" src="../art/flag-' + S.side + ".webp" + '" alt="' + esc(NAME[S.side]) + '" title="' + esc(NAME[S.side]) + '">' : "";
   /* the hat you wear: its seat icon big, and a switch of your seats when you hold more than one (Captain Russell, 20 Dec 2026) */
   var hn = hatNow(), hname = function (id) { return esc(SEAT[id] ? SEAT[id].split(" /")[0] : id); };
   /* the hat switch lives in Your staff now (Captain Russell, 21 Dec 2026): the toolbar keeps your face, flag and the hat's icon */
