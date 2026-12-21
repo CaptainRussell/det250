@@ -33,7 +33,7 @@ var UNITS = {
          move:4, reach:5, see:1, seeStealth:1, stealth:1, aa:3, aaRange:1, evade:1, strike:4, dmg:1, multirole:true},
   /* ---- A3: bombers ---- */
   b2:   {name:"B-2 Spirit", short:"B-2", needs:"wsa", side:"usa", role:"Bomber", seat:"A3", cost:9, hp:3, kind:"air",
-         move:3, reach:8, see:1, seeStealth:1, stealth:1, aa:0, evade:0, strike:3, dmg:2, salvos:2, salvoRange:4, salvoStealth:true},
+         move:3, reach:8, see:1, seeStealth:1, stealth:1, aa:0, evade:0, strike:4, dmg:2, salvos:2, salvoRange:4, salvoStealth:true},
   h6k:  {name:"H-6K", short:"H-6K", needs:"wsa", side:"china", role:"Bomber", seat:"A3", cost:5, hp:3, kind:"air",
          move:3, reach:6, see:1, seeStealth:1, stealth:0, aa:0, evade:0, strike:2, dmg:2, salvos:1, salvoRange:5, salvoStealth:false},
   /* ---- DIRMOBFOR: tankers and airlift ---- */
@@ -109,7 +109,7 @@ var BUILDINGS = {
   wsa:      {name:"Weapons Storage Area", short:"WSA", cost:7, where:"base", prod:"A3", needs:"sqops", text:"Stores bombs and cruise missiles. Bombers you buy arrive at this base (and China's DF-26 battery)."},
   depot:    {name:"Supply depot", short:"DEP", cost:6, where:"base", text:"Off sale (kept for old saves). +2 supply a day."},
   shelters: {name:"Hardened shelters", short:"SHL", cost:5, where:"place", needs:"ces", text:"Aircraft parked here take half damage from strikes and missiles (rounded down)."},
-  maint:    {name:"Maintenance hangar", short:"MX", cost:5, where:"place", needs:"ces", text:"Repairs 1 hit point a day on each aircraft parked here."},
+  maint:    {name:"Maintenance hangar", short:"MX", cost:5, where:"place", needs:"ces", text:"A damaged squadron that lands here is repaired the same day (elsewhere it needs a full day parked)."},
   fuelfarm: {name:"Fuel farm", short:"FUEL", cost:4, where:"place", needs:"ces", text:"Aircraft that launch from here move 1 more."},
   munitions:{name:"Munitions storage", short:"MUN", cost:4, where:"base", needs:"wsa", text:"Adds 1 spare salvo here every 2 days."},
   radar:    {name:"Radar site", short:"RAD", cost:4, where:"place", needs:"ces", text:"Sees 4 cells around it (a base alone sees 2)."},
@@ -135,7 +135,7 @@ var UPGRADES = {
   rrr:      {seat:"A4/A7", needs:"ces", name:"Rapid runway repair", cost:1, text:"Runway repairs cost 1 and open at the end of the same day."},
   erint:    {seat:"A4/A7", needs:"ces", name:"Extended-range interceptors", cost:2, text:"SAMs reach 3 cells."},
   constellation:{seat:"A6", needs:"cyops", name:"Satellite constellation", cost:2, text:"Your satellite photo covers two rings around the cell you pick (19 cells) instead of one (7 cells)."},
-  hardnet:  {seat:"A6", needs:"cyops", name:"Hardened networks", cost:1, text:"Cyber Protection covers every one of your aircraft that ends the day in the protected aircraft's cell."}
+  hardnet:  {seat:"A6", needs:"cyops", name:"Hardened networks", cost:1, text:"Cyber Protection guards two rings of cells around the cell you pick, not one."}
 };
 var ITEMS = {
   /* resupply and surge are off sale (catalog in the engine); kept for old saves */
@@ -281,7 +281,7 @@ var ISLAND_PERKS = {
   radar:     {name:"Radar site", label:"Radar: sees 3 cells", note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
   fuel:      {name:"Fuel depot", label:"Fuel depot: rearms bombers", note:"Fuel depot: an airstrip here also rearms bombers, 1 salvo a day."},
   lab:       {name:"Research station", label:"Research station: +1 research a day", note:"Research station: 1 extra research point a day for the holder."},
-  capital:   {name:"Regional capital", label:"Capital: 2 VP a day", note:"Regional capital: worth 2 VP a day to the holder instead of 1."},
+  capital:   {name:"Regional capital", label:"Capital: 3 VP a day", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
   ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", note:"Satellite ground station: the holder's satellite photo covers one more ring of cells."},
   cable:     {name:"Cable landing station", label:"Cable station: both cyber tasks", note:"Undersea cable landing station: the holder's cyber team may do Cyber Attack and Cyber Protection on the same day."},
   stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply once", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}

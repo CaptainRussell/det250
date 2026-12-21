@@ -471,6 +471,7 @@ b.bump{color:#f1be48}
 .awb th{text-align:left;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#b2b3b8;padding:4px 6px;border-bottom:1px solid #3a3d48}
 .awb td{padding:6px;border-bottom:1px solid #23262f}
 .msvg .hx.cyhit{fill:#5a1a24!important;stroke:#ef4054!important;stroke-width:2.5}
+.msvg [data-u].off{opacity:.5;filter:grayscale(1)}
 .mapfd{top:66px}
 /* A4/A7 mock (21 Dec 2026): the SAM posture card, missiles and reload */
 .sampos{right:14px;top:70px;width:470px;padding:12px 14px;border-radius:14px;background:#161a24;border:1px solid #2a2f3c;box-shadow:0 10px 30px rgba(0,0,0,.45)}

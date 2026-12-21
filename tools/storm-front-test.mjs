@@ -188,7 +188,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   const s = r.state;
   ok(s.units.some(u => u.type === "garrison" && u.side === "usa"), "garrison landed");
   ok(s.islands.center.holder === "usa", "USA holds the center island");
-  ok(s.vp.usa === 1, "+1 VP for holding, got " + s.vp.usa);
+  ok(s.vp.usa === E.SCORE.island, "+" + E.SCORE.island + " VP a day for holding, got " + s.vp.usa);
   ok(s.supply.usa === 4 - 2 + 10 + 1 + 2, "income adds the island and the port, got " + s.supply.usa);
   // an enemy fighter next to the island stops the hold
   const j = s.units.find(u => u.label === "J-20 1"); j.x = 7; j.y = 5; j.parked = false;
@@ -505,56 +505,55 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(end.over && end.winner === "draw", "ending early scores it as it stands");
 }
 
-// Cyber (Captain Russell, 14 Dec 2026): Cyber Attack on one cell, Cyber Protection on one aircraft
+// Cyber (gameplay review, Captain Russell, 21 Dec 2026): Cyber Attack takes down the enemy's networks in a hex area for the
+// day (SAMs there can't fire, bases there are under a ground stop); Cyber Protection guards an area from it
 {
   const pin = (g) => { g.lastInject = 99; return g; };
-  let g = pin(E.newGame({ seed: 61 }));
-  const j = place(g, "china", "J-20 1", 6, 3);
-  let r = E.resolve(g, { usa: { cyber: { attack: [6, 3] } } });
-  ok(!byLabel(r.state, "china", "J-20 1").alive && r.state.vp.usa >= 3, "an enemy jet ending the day in the attacked cell crashes; the attacker scores it");
-  g = pin(E.newGame({ seed: 61 })); place(g, "china", "J-20 1", 6, 3);
-  r = E.resolve(g, { usa: { cyber: { attack: [6, 3] } }, china: { cyber: { protect: j.id } } });
-  ok(byLabel(r.state, "china", "J-20 1").alive, "cyber protection stops the crash");
-  g = pin(E.newGame({ seed: 61 })); place(g, "china", "J-20 1", 6, 3);
-  r = E.resolve(g, { usa: { cyber: { attack: [5, 3] } } });
-  ok(byLabel(r.state, "china", "J-20 1").alive, "an attack on another cell does nothing");
-  g = pin(E.newGame({ seed: 61 })); place(g, "usa", "F-22 1", 6, 3);
-  { const vp0 = g.vp.usa, vc0 = g.vp.china; r = E.resolve(g, { usa: { cyber: { attack: [6, 3] } } });
-    ok(!byLabel(r.state, "usa", "F-22 1").alive && r.state.vp.china === vc0, "a cyber attack also crashes your own aircraft in that cell, and nobody scores it"); }
-  g = pin(E.newGame({ seed: 61 })); place(g, "china", "J-20 1", 6, 3); place(g, "china", "J-20 2", 6, 3);
-  r = E.resolve(g, { usa: { cyber: { attack: [6, 3] } } });
-  { const head = (side) => E.eventsFor(r.state, r.events, side).find((e) => e.k === "cyber" && e.attack);
-    ok(head("china") && head("usa") && head("china").seen.length === 2, "both sides see the cyber attack and every aircraft in the cell"); }
-  g = pin(E.newGame({ seed: 61 })); place(g, "usa", "F-22 1", 11, 6);
-  r = E.resolve(g, { usa: { cyber: { attack: [11, 6] } } });
-  ok(E.eventsFor(r.state, r.events, "china").some((e) => e.k === "cyber" && /USA F-22 loses/.test(e.text) && !/F-22 1/.test(e.text)), "the other side also sees an aircraft crash to its own side's cyber attack");
+  const ap = (o) => { o.approve = {}; if (o.cyber && o.cyber.attack) o.approve["cyatk:" + o.cyber.attack] = true; if (o.cyber && o.cyber.protect) o.approve["cypro:" + o.cyber.protect] = true; return o; };
+  // a US tanker next to HQ-9 2 at China Outpost 1 (2,2): the SAM shoots unless the attack takes it offline
+  const samShots = (r) => r.events.filter(e => e.k === "sam" && e.unit === byLabel(r.state, "china", "HQ-9 2").id).length;
+  let g = pin(E.newGame({ seed: 61 })); place(g, "usa", "KC-46 1", 3, 2);
+  let r = E.resolve(g, {});
+  ok(samShots(r) > 0, "without a cyber attack the HQ-9 fires at the jet next to it");
+  g = pin(E.newGame({ seed: 61 })); place(g, "usa", "KC-46 1", 3, 2);
+  r = E.resolve(g, { usa: ap({ cyber: { attack: [2, 2] } }) });
+  ok(samShots(r) === 0, "a Cyber Attack takes the SAM's network offline: it can't fire today");
+  ok(E.eventsFor(r.state, r.events, "china").some(e => e.k === "cyber" && /offline/.test(e.text)), "the defender is told its SAM is offline");
+  ok(!E.eventsFor(r.state, r.events, "usa").some(e => /HQ-9 2/.test(e.text) && e.k === "cyber"), "the attacker isn't told which SAM it hit");
+  g = pin(E.newGame({ seed: 61 })); place(g, "usa", "KC-46 1", 3, 2);
+  r = E.resolve(g, { usa: ap({ cyber: { attack: [3, 2] } }) });
+  ok(samShots(r) === 0, "the attack covers the cell picked and the ring around it");
+  g = pin(E.newGame({ seed: 61 })); place(g, "usa", "KC-46 1", 3, 2);
+  r = E.resolve(g, { usa: ap({ cyber: { attack: [2, 2] } }), china: ap({ cyber: { protect: [2, 3] } }) });
+  ok(samShots(r) > 0 && E.eventsFor(r.state, r.events, "china").some(e => e.saved), "Cyber Protection around the SAM turns the attack back");
+  g = pin(E.newGame({ seed: 61 })); place(g, "usa", "KC-46 1", 3, 2);
+  r = E.resolve(g, { usa: ap({ cyber: { attack: [2, 2] } }), china: ap({ cyber: { protect: [2, 5] } }) });
+  ok(samShots(r) === 0, "protection three cells away doesn't cover it");
+  g = pin(E.newGame({ seed: 61 })); place(g, "usa", "KC-46 1", 3, 2); g.upgrades.china.done.hardnet = true;
+  r = E.resolve(g, { usa: ap({ cyber: { attack: [2, 2] } }), china: ap({ cyber: { protect: [2, 4] } }) });
+  ok(samShots(r) > 0, "Hardened networks: protection covers two rings");
+  // ground stop: nothing launches from the attacked base, and it sends no supply or research
   g = pin(E.newGame({ seed: 61 }));
-  r = E.resolve(g, { usa: { cyber: { attack: [1, 5] } } });
-  ok(byLabel(r.state, "china", "J-20 1").alive, "aircraft parked on the ramp aren't flying, so they don't crash");
+  const j1 = byLabel(g, "china", "J-20 1");
+  const go = { units: { [j1.id]: { to: [3, 5] } } };
+  let base = E.resolve(g, { china: go }).state, hit = E.resolve(g, { china: go, usa: ap({ cyber: { attack: [1, 5] } }) });
+  ok(byLabel(base, "china", "J-20 1").x === 3 && byLabel(hit.state, "china", "J-20 1").x === 1 && byLabel(hit.state, "china", "J-20 1").parked, "ground stop: the J-20 can't launch from the attacked Main Base");
+  ok(base.supply.china - hit.state.supply.china === E.SCENARIO.income.main && base.research.china - hit.state.research.china === 1, "ground stop: the base sends no supply or research today");
+  ok(E.eventsFor(hit.state, hit.events, "usa").some(e => e.k === "cyber" && e.attack && /ground stop/.test(e.text)), "the attacker learns its attack stopped an enemy base");
+  ok(byLabel(hit.state, "usa", "F-22 1").alive && byLabel(hit.state, "china", "J-20 1").alive, "a cyber attack destroys nothing");
+  // one task a day; a Cyber Operations Center does both
   g = pin(E.newGame({ seed: 61 }));
-  const f = byLabel(g, "usa", "F-22 1");
   g.buildings = g.buildings.filter(b => !(b.side === "usa" && b.kind === "cyops"));
-  let v = E.validate(g, "usa", { cyber: { attack: [8, 3], protect: f.id } });
+  let v = E.validate(g, "usa", ap({ cyber: { attack: [8, 3], protect: [14, 6] } }));
   ok(v.orders.cyber.attack && !v.orders.cyber.protect && /one task/.test(v.errors.join(" ")), "one cyber task a day");
   g.buildings.push({ id: "b950", side: "usa", kind: "cyops", place: "usa-main", x: 14, y: 6, alive: true });
-  v = E.validate(g, "usa", { cyber: { attack: [8, 3], protect: f.id } });
+  v = E.validate(g, "usa", ap({ cyber: { attack: [8, 3], protect: [14, 6] } }));
   ok(v.orders.cyber.attack && v.orders.cyber.protect && !v.errors.length, "a Cyber Operations Center does both");
-  ok(E.validate(g, "usa", { cyber: { protect: byLabel(g, "usa", "Patriot 1").id } }).errors.length === 1, "protection goes on an aircraft");
-  // protection: shot at until it would die, it stays at 1 hit point; Hardened networks cover its cell
-  {
-    let hitP = 0, aliveP = 0, hitK = 0, aliveK = 0;
-    for (let n = 0; n < 20; n++) {
-      const h = pin(E.newGame({ seed: "cp" + n })); if (n % 2) h.upgrades.usa.done.hardnet = true;
-      const a = place(h, "usa", "C-17 1", 11, 3), k = n % 2 ? place(h, "usa", "KC-46 1", 11, 3) : byLabel(h, "usa", "KC-46 1"); a.hp = 1; k.hp = 1;
-      place(h, "china", "J-20 1", 11, 3); place(h, "china", "J-20 2", 11, 3);
-      const rr = E.resolve(h, { usa: { cyber: { protect: a.id } } });
-      const shotAt = (u) => rr.events.some(e => (e.k === "shot" || e.k === "sam") && e.target === u.id && e.hit);
-      if (shotAt(a)) { hitP++; if (byLabel(rr.state, "usa", "C-17 1").alive) aliveP++; }
-      if (n % 2 && shotAt(k)) { hitK++; if (byLabel(rr.state, "usa", "KC-46 1").alive) aliveK++; }
-    }
-    ok(hitP > 0 && hitP === aliveP, "a protected aircraft can't be destroyed by enemy fire (" + hitP + " hit)");
-    ok(hitK > 0 && hitK === aliveK, "Hardened networks: protection covers every aircraft in its cell (" + hitK + " hit)");
-  }
+  ok(E.validate(g, "usa", ap({ cyber: { protect: "u1" } })).errors.some(e => /pick a cell/.test(e)), "protection goes on a cell of the map");
+}
+{
+  const pin = (g) => { g.lastInject = 99; return g; };
+  let g, r;
   g = pin(E.newGame({ seed: 62 }));
   const p1 = byLabel(g, "usa", "C-17 1"), p2 = byLabel(g, "usa", "KC-46 1");
   // no escort order any more; the ACE strip and every upgrade need the JFACC
@@ -585,7 +584,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
           if (E.UNITS[u.type].sam) c.mode = E.SAM_MODE_KEYS[Math.floor(rnd() * E.SAM_MODE_KEYS.length)];
           o.units[u.id] = c;
         }
-        o.cyber = rnd() < .5 ? { attack: [Math.floor(rnd() * 16), Math.floor(rnd() * 12)] } : { protect: (g.units.filter((u) => u.alive && u.side === side && E.isAir(u))[0] || {}).id };
+        o.cyber = rnd() < .5 ? { attack: [Math.floor(rnd() * 16), Math.floor(rnd() * 12)] } : { protect: [Math.floor(rnd() * 16), Math.floor(rnd() * 12)] };
         if (E.satTurn(g, side)) o.sat = [Math.floor(rnd() * 13), Math.floor(rnd() * 9)];
         // week 3: random purchases and decoys, kept only when they are legal
         if (rnd() < .6) {
@@ -827,7 +826,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(E.samRangeOf(g, p2) === r0 + 1, "a SAM on high ground reaches 1 farther");
   // city: a strike into a city costs the striker 2 points
   g = pin(E.newGame({ seed: 54 }));
-  const hq = byLabel(g, "china", "HQ-9 1"); hq.x = 2; hq.y = 6;
+  const hq = byLabel(g, "china", "HQ-9 1"); hq.x = 2; hq.y = 6; g.units.forEach(u => { if (E.UNITS[u.type].sam) u.ammo = 0; });   /* SAMs out of missiles, so none can damage the striker first */
   const f = place(g, "usa", "F-35A 1", 3, 6); f.loadout = "strike";
   const rr = E.resolve(g, { usa: { units: { [f.id]: { strike: { x: 2, y: 6, target: hq.id } } } } });
   ok(rr.events.some(e => e.k === "vp" && e.side === "usa" && e.vp === -2 && /Lianshan/.test(e.text)), "striking into Lianshan costs 2 points");
@@ -963,8 +962,8 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(!v0.orders.sat && !v0.orders.cyber && v0.errors.some(e => /Satellite photo needs the JFACC/.test(e)) && v0.errors.some(e => /Cyber Attack needs the JFACC/.test(e)), "without approval neither goes through");
   const v1 = rawValidate(g, "usa", {...o, approve: {"sat:8,6": true, "cyatk:7,5": false}});
   ok(v1.orders.sat && v1.orders.sat.join() === "8,6" && !v1.orders.cyber && !v1.errors.some(e => /Cyber/.test(e)), "approved fires; denied drops quietly");
-  const v2 = rawValidate(g, "usa", {cyber: {attack: null, protect: air.id}, approve: {["cypro:" + air.id]: true}});
-  ok(v2.orders.cyber && v2.orders.cyber.protect === air.id, "an approved Cyber Protection goes through");
+  const v2 = rawValidate(g, "usa", {cyber: {attack: null, protect: [14, 6]}, approve: {"cypro:14,6": true}});
+  ok(v2.orders.cyber && v2.orders.cyber.protect.join() === "14,6", "an approved Cyber Protection goes through");
   const r = rawResolve(g, {usa: {sat: [1, 5]}, china: {}});
   ok(!E.satUsed(r.state, "usa") && Object.keys(r.state.known.usa).length === Object.keys(E.resolve(g, {}).state.known.usa).length, "an unapproved photo is never taken at day end");
 }
@@ -1166,6 +1165,73 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(!Object.keys(E.autoKeys(g, "usa", { approve: { [E.spendKey("decoy", small.decoys[0])]: false }, decoys: [small.decoys[0]] })).length, "a denied spend stays denied");
   g.supply.usa = 0;
   ok(!Object.keys(E.autoKeys(g, "usa", small)).length, "nothing is auto-approved past the supply left");
+}
+
+// Gameplay review core package (Captain Russell, 21 Dec 2026)
+{
+  const pin = (g) => { g.lastInject = 99; return g; };
+  const noSams = (g) => g.units.forEach(u => { if (E.UNITS[u.type].sam) u.ammo = 0; });
+  // damaged aircraft: can't shoot or strike, fly home by themselves, repaired after a full day parked
+  let g = pin(E.newGame({ seed: 71 })); noSams(g);
+  const f = place(g, "usa", "F-35A 1", 10, 4); f.hp = 1; f.loadout = "strike";
+  ok(E.damaged(f) && !E.shootsAir(f), "a hit aircraft is damaged and can't shoot");
+  let v = E.validate(g, "usa", { units: { [f.id]: { to: [9, 4], strike: { x: 9, y: 5 } } } });
+  ok(v.errors.some(e => /damaged/.test(e)) && !v.orders.units[f.id].strike && v.orders.units[f.id].to, "a damaged aircraft can't strike; its only order is home");
+  const home = E.rtbCell(g, f, {});
+  ok(E.fieldAt(g, "usa", home[0], home[1]), "it heads for a friendly field it can reach (" + home + ")");
+  let r = E.resolve(g, { usa: { units: { [f.id]: { to: [6, 4] } } } });
+  let f2 = r.state.units.find(u => u.id === f.id);
+  ok(f2.parked && f2.x === home[0] && f2.y === home[1] && f2.hp === 1, "it flies home whatever it was ordered, and is still damaged the day it lands");
+  ok(E.moveAllowance(r.state, f2, {}) === 0, "a damaged aircraft on the ramp can't launch");
+  r = E.resolve(pin(r.state), {});
+  f2 = r.state.units.find(u => u.id === f.id);
+  ok(f2.hp === E.UNITS.f35.hp && !E.damaged(f2), "after a full day parked it is repaired");
+  // a maintenance hangar repairs it the day it lands
+  g = pin(E.newGame({ seed: 71 })); noSams(g);
+  const f3 = place(g, "usa", "F-35A 1", 12, 6); f3.hp = 1;
+  g.buildings.push({ id: "b960", side: "usa", kind: "maint", place: "usa-main", x: 14, y: 6, alive: true });
+  r = E.resolve(g, {});
+  ok(r.state.units.find(u => u.id === f3.id).hp === E.UNITS.f35.hp, "a maintenance hangar repairs it the day it lands");
+  // one hit damages a fighter; a damaged fighter isn't a screen any more
+  g = pin(E.newGame({ seed: 72 })); noSams(g);
+  const ja = place(g, "china", "J-20 1", 8, 3); ja.hp = 1;
+  const fb = place(g, "usa", "F-22 1", 8, 4);
+  r = E.resolve(g, {});
+  ok(!r.events.some(e => e.k === "shot" && e.unit === ja.id), "a damaged fighter doesn't fire");
+  // the B-2 is the best striker
+  ok(E.UNITS.b2.strike >= E.UNITS.f35.strike, "the B-2 strikes at least as well as the F-35A");
+  // scoring: kills a quarter of the cost, islands 2 a day (capital 3), 8 at the end
+  ok(E.killPts("f22") === 2 && E.killPts("b2") === 3 && E.killPts("garrison") === 1 && E.SCORE.end === 8, "kills are worth a quarter of the cost, rounded up");
+  // ground fight on a contested island
+  g = pin(E.newGame({ seed: 73 })); noSams(g);
+  const mk = (gg, side, at, id) => { const u = { id, side, type: "garrison", label: "Garrison 1", x: at[0], y: at[1], hp: 2, alive: true }; gg.units.push(u); return u; };
+  mk(g, "usa", [9, 6], "gu"); mk(g, "china", [8, 7], "gc");
+  r = E.resolve(g, {});
+  const gf = r.events.filter(e => e.k === "ground");
+  ok(gf.length === 2 && gf.every(e => e.pct === 40) && gf.every(e => e.both), "both garrisons fight (40%), and both sides see it");
+  ok(r.state.islands.center.holder === null, "a contested island has no holder");
+  g = pin(E.newGame({ seed: 73 })); noSams(g);
+  mk(g, "usa", [9, 6], "gu"); mk(g, "china", [8, 7], "gc");
+  const b2 = place(g, "usa", "B-2 1", 10, 6);
+  r = E.resolve(g, {});
+  ok(r.events.find(e => e.k === "ground" && e.side === "usa").pct === 55 && r.events.find(e => e.k === "ground" && e.side === "china").pct === 40, "a strike aircraft next to the island adds close air support");
+  // over a few days the fight ends with one holder
+  g = pin(E.newGame({ seed: 74 })); noSams(g);
+  mk(g, "usa", [9, 6], "gu"); mk(g, "china", [8, 7], "gc");
+  for (let d = 0; d < 8 && g.units.filter(u => u.type === "garrison" && u.alive && E.islandAt(u.x, u.y) && E.islandAt(u.x, u.y).id === "center").length > 1; d++) g = pin(E.resolve(g, {}).state);
+  ok(g.units.filter(u => u.type === "garrison" && u.alive && E.islandAt(u.x, u.y) && E.islandAt(u.x, u.y).id === "center").length <= 1, "a ground fight ends within a few days");
+  // whoever holds the air: enemy fighters near the island stop a hold only while none of yours are there
+  g = pin(E.newGame({ seed: 75 })); noSams(g);
+  mk(g, "usa", [9, 6], "gu");
+  place(g, "china", "J-20 1", 7, 6);
+  r = E.resolve(g, {});
+  ok(r.state.islands.center.holder === null, "an enemy fighter next to the island stops the hold");
+  g = pin(E.newGame({ seed: 75 })); noSams(g);
+  mk(g, "usa", [9, 6], "gu");
+  place(g, "china", "J-20 1", 7, 6); place(g, "usa", "F-22 1", 10, 6); place(g, "usa", "F-22 2", 10, 7);
+  r = E.resolve(g, {});
+  const still = r.state.units.filter(u => u.side === "usa" && u.type === "f22" && u.alive && E.shootsAir(u)).some(u => [[8,6],[9,6],[8,7],[9,7]].some(c => E.dist(c[0], c[1], u.x, u.y) <= 1));
+  ok(!still || r.state.islands.center.holder === "usa", "with your own fighters there too, the garrison still holds it");
 }
 
 console.log(`${pass} passed, ${fail} failed`);

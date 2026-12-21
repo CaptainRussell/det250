@@ -192,20 +192,19 @@ function orders(game, side, opts) {
   o.reload = sams.filter(function (u) { return E.magOf(u) < (U[u.type].mag || 4); }).sort(function (a, b) { return E.magOf(a) - E.magOf(b); })
     .slice(0, E.reloadsFor(st, side)).map(function (u) { return u.id; });
 
-  /* cyber: attack the cell of the enemy fighter nearest the island it wants (or the island itself), and, with the
-     Second cyber team, protect its most costly aircraft on the move; without it, protect when it sees no enemy jets */
-  var jets = foes.filter(function (q) { return U[q.type] && U[q.type].kind === "air" && !q.parked; })
-    .sort(function (a, b) { return d2([a.x, a.y], focusCell) - d2([b.x, b.y], focusCell) || (a.id < b.id ? -1 : 1); });
-  var guard = mine.filter(function (u) { return U[u.type].kind === "air" && o.units[u.id] && o.units[u.id].to; })
-    .sort(function (a, b) { return U[b.type].cost - U[a.type].cost || (a.id < b.id ? -1 : 1); })[0];
+  /* cyber (gameplay review, 21 Dec 2026): attack the networks around the enemy SAM nearest the island it wants (its
+     strikes go in there), else an enemy base it has seen; protect its own SAM nearest the front, else its Main Base */
   var both = E.buildings(st, side, "cyops").length > 0;
-  /* the attack hits our own aircraft too, so skip a cell where one of ours will end the day flying */
-  var ownEnd = {}; mine.forEach(function (u) { if (U[u.type].kind !== "air") return; var t = o.units[u.id] && o.units[u.id].to; var e = t || [u.x, u.y]; if (t || !u.parked) ownEnd[e[0] + "," + e[1]] = 1; });
-  jets = jets.filter(function (q) { return !ownEnd[q.x + "," + q.y]; });
-  var atk = jets.length ? [jets[0].x, jets[0].y] : ownEnd[focusCell[0] + "," + focusCell[1]] ? null : [focusCell[0], focusCell[1]];
-  var cyOk = true;   /* one cyber task a day from day 1; the Cyber Operations Center adds the second */
-  if (cyOk && atk && (jets.length || !guard || both)) o.cyber = {attack: atk};
-  if (cyOk && guard && (both || !o.cyber)) (o.cyber = o.cyber || {}).protect = guard.id;
+  var eSams = foes.filter(function (q) { return U[q.type] && U[q.type].sam; })
+    .sort(function (a, b) { return d2([a.x, a.y], focusCell) - d2([b.x, b.y], focusCell) || (a.id < b.id ? -1 : 1); });
+  var eBases = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side !== side; })
+    .sort(function (a, b) { return d2([a.x, a.y], focusCell) - d2([b.x, b.y], focusCell) || (a.id < b.id ? -1 : 1); });
+  var atk = eSams.length ? [eSams[0].x, eSams[0].y] : eBases.length ? [eBases[0].x, eBases[0].y] : null;
+  var mySam = mine.filter(function (u) { return U[u.type].sam; }).sort(function (a, b) { return d2([a.x, a.y], focusCell) - d2([b.x, b.y], focusCell) || (a.id < b.id ? -1 : 1); })[0];
+  var mb = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === side && b.kind === "main"; })[0];
+  var pro = mySam ? [mySam.x, mySam.y] : mb ? [mb.x, mb.y] : null;
+  if (atk && (both || style !== "defensive" || !pro)) o.cyber = {attack: atk};
+  if (pro && (both || !o.cyber)) (o.cyber = o.cyber || {}).protect = pro;
 
   /* buying: income first, then upgrades with research points, then fighters and SAMs */
   var bid = 0, cat = E.catalog(game, side);
@@ -240,6 +239,8 @@ function orders(game, side, opts) {
   for (var pass = 0; pass < 2 && nu < 3; pass++) want.forEach(function (it) {
     if (nu >= 3) return; var at = E.arrivalsFor(st, side, it.slice(5))[0]; if (at && tryBuy(it, at)) nu++;
   });
+  /* a damaged aircraft flies home by itself (gameplay review, 21 Dec 2026): no orders for it */
+  mine.forEach(function (u) { if (E.damaged(u)) delete o.units[u.id]; });
   return okAll(o);
 }
 

@@ -10,7 +10,7 @@ A near mirror match: both sides share the core rules, seats, buildings, upgrades
 - The same production buildings, support buildings, 14 upgrades (same research point costs) and decoys. The same SAM postures (Enhanced Sensors, Stealth, Hit and Run), 4 missiles a SAM, reloads (2 a day, +1 per Munitions Storage) and SAM airlift.
 - The same six COA types (each gives one extra unit and one building at the Main Base on day 1), the same schemes of maneuver and the same five main efforts.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), satellite (KH-11 / Yaogan) and cyber team (CMT / CSF) have the same numbers. The SAM batteries are the same except against missiles (below).
-- Kill points use the unit's listed cost before China's discount, so a kill is worth the same whoever bought the unit.
+- Kill points are a quarter of the unit's listed cost before China's discount, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.
 
 ## Aircraft that differ
 
@@ -18,7 +18,7 @@ A near mirror match: both sides share the core rules, seats, buildings, upgrades
 |---|---|---|
 | Air superiority | F-22: cost 7, move 4, very low observable (stealth 2), air-to-air 5 at 1 cell, evade 2 | J-20: cost 6, move 5, stealthy (stealth 1), air-to-air 4 at 2 cells, evade 1, strike 2 |
 | Stealth multirole | F-35A: cost 6, sees 2, sees stealth 2, air-to-air 4 | J-35A: cost 5, sees 1, sees stealth 1, air-to-air 3 |
-| Bomber | B-2: cost 9, stealthy, fuel range 8, strike 3, 2 stealthy JASSM-ER salvos at 4 cells | H-6K: cost 5, not stealthy, fuel range 6, strike 2, 1 CJ-20 salvo at 5 cells (SAMs shoot normally) |
+| Bomber | B-2: cost 9, stealthy, fuel range 8, strike 4, 2 stealthy JASSM-ER salvos at 4 cells | H-6K: cost 5, not stealthy, fuel range 6, strike 2, 1 CJ-20 salvo at 5 cells (SAMs shoot normally) |
 | Early warning | E-3G: sees stealth 2 cells away | KJ-500: sees stealth 3 cells away |
 
 In short: US jets are the better dogfighters and the stealthier ones; Chinese jets fly farther in a day, shoot from farther, and cost less.

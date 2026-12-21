@@ -1010,7 +1010,6 @@ details.acard[open] .ago{transform:rotate(90deg)}
 @keyframes cyScan{0%{top:-22%}100%{top:100%}}
 @media (prefers-reduced-motion: reduce){.cell.cyatk,.cell.cyatk::after,.cell.cyatk::before{animation:none}.cell.cyatk::before{display:none}}
 .cell.satprev.cyprev{--ol:#c4b5fd;background-color:rgba(167,139,250,.3)}
-.chip.cypro{box-shadow:0 0 0 2px #a78bfa,0 0 8px 2px rgba(167,139,250,.7)}
 .cyrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
 .cyrow .cyl{font-weight:800;font-size:13px;min-width:118px}
 .cyrow select{padding:6px 8px;border-radius:9px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:var(--d250-ink);max-width:100%}
@@ -1026,12 +1025,9 @@ details.acard[open] .ago{transform:rotate(90deg)}
 @keyframes sfUrgent{0%,100%{box-shadow:0 0 0 2px rgba(241,190,72,.9),0 0 6px 1px rgba(241,190,72,.5)}50%{box-shadow:0 0 0 3px #f1be48,0 0 22px 7px rgba(241,190,72,.85)}}
 @media (prefers-reduced-motion:reduce){.acard.urgent{animation:none;box-shadow:0 0 0 3px var(--d250-pick),0 0 14px 3px rgba(241,190,72,.6)}}
 /* Cyber Protection (Captain Russell, 14 Dec 2026): a shield on the protected aircraft's token, and a box on its card */
-.chip .cysh{width:9px;height:11px;flex:none;margin-right:1px}
-.chip.cypro{box-shadow:0 0 0 2px #a78bfa,0 0 9px 3px rgba(167,139,250,.75)}
 .cynote{display:flex;gap:10px;align-items:flex-start;margin:8px 0 0;padding:9px 11px;border-radius:10px;border:1px solid #a78bfa;background:rgba(167,139,250,.14);font-size:13px;line-height:1.4}
 .cynote .cysh{width:22px;height:26px;flex:none}
 .cynote b{display:block;color:#c4b5fd}
-.ucard2 .ucy{position:absolute;left:4px;top:4px;width:20px;height:24px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))} .ucard2 .ucy .cysh{width:100%;height:100%}
 /* a planned Cyber Attack cell explains itself (Captain Russell, 14 Dec 2026) */
 .cyatknote{display:flex;flex-direction:column;gap:4px;margin:6px 0 8px;padding:9px 11px;border-radius:10px;border:1px solid #ef4444;background:rgba(239,68,68,.12);font-size:12.5px;line-height:1.4}
 .cyatknote b{color:#fca5a5} .cyatknote .warn{color:#fde68a;font-weight:700}
@@ -1909,3 +1905,22 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .trait .trk{font-style:normal;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--side)}
 .dexnote{display:flex;gap:8px;align-items:center;font-size:12.5px;margin:6px 0;padding:6px 8px;border:1px solid #2f6fd6;border-radius:8px;background:rgba(47,111,214,.12)}
 .dexnote img{width:56px;height:32px;object-fit:cover;border-radius:4px;flex:none}
+
+/* Gameplay review core package (Captain Russell, 21 Dec 2026) */
+/* Cyber Attack ring and Cyber Protection area */
+.cell.cyring{--ol:#ef4444;--olw:2px;background-color:rgba(239,68,68,.16)!important}
+.cell.cypzone{--ol:#a78bfa;--olw:2.5px;background-color:rgba(167,139,250,.18)!important}
+.cell.cyatk.cypzone,.cell.cyring.cypzone{--ol:#ef4444}
+.cell.satprev.cypprev{--ol:#c4b5fd;background-color:rgba(167,139,250,.3)}
+/* a damaged squadron: amber, and its flight home */
+.chip.dmg{outline:2px dashed #f59e0b;outline-offset:1px}
+.chip.dmg.picked{outline:2px solid var(--d250-pick)}
+.dmgnote{display:flex;flex-direction:column;gap:3px;margin:8px 0 0;padding:9px 11px;border-radius:10px;border:1px solid #f59e0b;background:rgba(245,158,11,.12);font-size:13px;line-height:1.4}
+.dmgnote b{color:#fcd34d}
+.ucard2 .udmg{position:absolute;left:3px;top:3px;padding:0 5px;border-radius:4px;background:#f59e0b;color:#111;font:900 10px/14px system-ui;font-style:normal;text-transform:uppercase;letter-spacing:.02em}
+.plan.rtb{border-color:#f59e0b;border-style:dashed;color:#fde68a;box-shadow:0 0 6px rgba(245,158,11,.5)}
+/* ground fight on an island's ground card */
+.gfight{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:9px 11px;border-radius:10px;border:1.5px solid #f59e0b;background:rgba(245,158,11,.10);font-size:12.5px;line-height:1.4}
+.gfight>b{color:#fcd34d;font-size:13.5px}
+.gfight .gfr{margin:0;font-size:13px}
+.gfight .gfr.usa b{color:#60a5fa} .gfight .gfr.china b{color:#fb923c}

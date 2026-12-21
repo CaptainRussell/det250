@@ -39,7 +39,7 @@
       acts: ["Lock in each SAM's posture", "Hand out the day's reloads", "A seat asks for a building", "Approve it in Force Development"]},
     {id: "A6", icon: "seat-a6.svg", mock: "a6", name: "Communication and Cyber",
       real: "Keeps networks and communications running, and fights in cyberspace and space.",
-      acts: ["Pick the satellite", "Aim it at a patch of hexes", "Once the JFACC approves, the photo shows the enemy there now", "Cyber Attack: aircraft flying in that cell crash"]},
+      acts: ["Pick the satellite", "Aim it at a patch of hexes", "Once the JFACC approves, the photo shows the enemy there now", "Cyber Attack: enemy SAMs in that area go offline for the day"]},
     {id: "A5/A9", icon: "seat-a5.svg", mock: "a5", name: "Plans and Assessment",
       real: "Leads planning, sets the main effort each day and leads the debrief.",
       acts: ["Pick and lock in the main effort", "Approve research requests", "Analysis Window: track the fight every day"]},

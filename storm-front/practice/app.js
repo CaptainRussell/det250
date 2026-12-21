@@ -57,8 +57,8 @@ function botOrders(g, side, seed) {
     if (!E.validate(g, side, t).errors.length) o.units[u.id] = c;
     else if (c.drop) { delete c.drop; if (!E.validate(g, side, t).errors.length) o.units[u.id] = c; }
   });
-  var air = g.units.filter(function (u) { return u.alive && u.side === side && E.isAir(u); });
-  o.cyber = rnd() < .5 || !air.length ? {attack: [Math.floor(rnd() * 16), Math.floor(rnd() * 12)]} : {protect: air[Math.floor(rnd() * air.length)].id};
+  var mb = Object.keys(g.bases).map(function (k) { return g.bases[k]; }).filter(function (b) { return b.side === side && b.kind === "main"; })[0];
+  o.cyber = rnd() < .5 || !mb ? {attack: [Math.floor(rnd() * 16), Math.floor(rnd() * 12)]} : {protect: [mb.x, mb.y]};
   if (E.satTurn(g, side)) o.sat = [Math.floor(rnd() * 16), Math.floor(rnd() * 12)];
   if (rnd() < .5) {
     var cat = E.catalog(g, side).filter(function (q) { return q.item.indexOf("unit:") === 0; });

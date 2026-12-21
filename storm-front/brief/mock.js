@@ -256,10 +256,11 @@
       T.d(function (a) { a.act(1); });
       order(T, "b2", [9, 5], {aim: [9, 6]});
       T.d(function (a) { a.act(2); a.curOff(); a.cls(".mday", "on"); }).w(1300).d(function (a) { a.cls(".mday", "on", false); a.move("f22", [5, 2], 1700); a.move("b2", [9, 5], 2000); }).w(1800)
-        .d(function (a) { a.tracer("f22", "j20"); }).w(300).d(function (a) { a.boom("j20"); a.kill("j20"); }).w(400)
-        .d(function (a) { a.float("j20", "+3 VP", "#4ade80"); a.count("[data-vp]", 15, 700); }).w(1000)
+        .d(function (a) { a.tracer("f22", "j20"); }).w(300).d(function (a) { a.boom("j20"); }).w(400)
+        /* one hit damages a squadron and it heads home (21 Dec 2026, gameplay review) */
+        .d(function (a) { a.float("j20", "J-20 damaged: heads home", "#fcd34d"); a.move("j20", [8, 2], 900); }).w(1100)
         .d(function (a) { a.tracer("b2", "hq9", "#fca5a5"); }).w(300).d(function (a) { a.boom("hq9", 1); a.rm1(".ret"); a.kill("hq9"); }).w(500)
-        .d(function (a) { a.float("hq9", "HQ-9 destroyed, +2 VP", "#4ade80"); a.count("[data-vp]", 17, 700); }).w(2200);
+        .d(function (a) { a.float("hq9", "HQ-9 destroyed, +1 VP", "#4ade80"); a.count("[data-vp]", 13, 700); }).w(2200);
     }
   };
 
@@ -347,7 +348,8 @@
     }
   };
 
-  /* A6: the satellite photo of a hex patch shows the enemy there right now */
+  /* A6: the satellite photo of a hex patch shows the enemy there right now, then a Cyber Attack takes the HQ-9
+     offline for the day (Captain Russell, 21 Dec 2026, gameplay review: cyber shuts networks down, it doesn't crash jets) */
   S.a6 = {
     html: function () {
       return bar({who: "A6", face: faceOf("A6")}) + '<div class="mmap">' + mapSvg({fog: function (c) { return c >= 5; }, units: [
@@ -368,11 +370,11 @@
         .d(function (a) { a.clear(near([8, 3], 1)); }).w(700)
         .d(function (a) { a.float([8, 3], "3 enemy units, right now", "#e07ad0", -26); }).w(1800)
         .d(function (a) { a.act(3); a.cur('[data-yc="cy"]'); }).w(900).d(function (a) { a.click(); a.cls('[data-yc="cy"]', "on"); a.html("[data-pill]", 'Cyber Attack: <b>sent to the JFACC</b>'); a.cls("[data-pill]", "yes", false); }).w(600)
-        .d(function (a) { a.cur("u:j20"); }).w(900).d(function (a) { a.click(); a.tint([[8, 3]], "cyhit"); a.cls("[data-pill]", "on"); }).w(1200)
+        .d(function (a) { a.cur("u:hq9"); }).w(900).d(function (a) { a.click(); a.tint(near([9, 2], 1), "cyhit"); a.cls("[data-pill]", "on"); }).w(1200)
         .d(function (a) { a.cls("[data-pill]", "yes"); a.set("[data-pill] b", "approved"); }).w(900)
         .d(function (a) { a.curOff(); a.cls("[data-pill]", "on", false); a.cls('[data-yc="cy"]', "on", false); a.cls(".mday", "on"); }).w(1300)
-        .d(function (a) { a.cls(".mday", "on", false); a.float([8, 3], "CYBER ATTACK", "#ef4054", -30); }).w(700)
-        .d(function (a) { a.boom("j20"); a.kill("j20"); a.float("j20", "Instruments down: +3 VP", "#4ade80"); }).w(2600);
+        .d(function (a) { a.cls(".mday", "on", false); a.float([9, 2], "CYBER ATTACK", "#ef4054", -30); }).w(700)
+        .d(function (a) { a.cls('[data-u="hq9"]', "off"); a.float("hq9", "SAM offline today", "#e07ad0"); }).w(2600);
     }
   };
 

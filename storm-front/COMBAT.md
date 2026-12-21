@@ -23,7 +23,7 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 
 ## Island bonuses (Captain Russell, 20 Dec 2026)
 
-Every island held gives +1 supply a day and 1 VP a day (5 more at the end). On top of that each island has one bonus, dealt at random to the islands at the start of every game (`dealPerks` from the game's seed, kept in `st.perks`, island id to bonus; no two islands get the same one). The list is `ISLAND_PERKS` in `data.js`:
+Every island held gives +1 supply a day and 2 VP a day (8 more at the end). On top of that each island has one bonus, dealt at random to the islands at the start of every game (`dealPerks` from the game's seed, kept in `st.perks`, island id to bonus; no two islands get the same one). The list is `ISLAND_PERKS` in `data.js`:
 
 | Bonus | What the holder gets |
 |---|---|
@@ -31,7 +31,7 @@ Every island held gives +1 supply a day and 1 VP a day (5 more at the end). On t
 | Radar site | Sees everything within 3 cells of the island. |
 | Fuel depot | An airstrip there also rearms bombers, 1 salvo a day. |
 | Research station | 1 more research point a day. |
-| Regional capital | 2 VP a day instead of 1. |
+| Regional capital | 3 VP a day instead of 2. |
 | Satellite ground station | The satellite photo covers one more ring of cells. |
 | Cable landing station | The cyber team may do Cyber Attack and Cyber Protection on the same day, as with a Cyber Operations Center. |
 | Supply stockpile | 6 supply, once, to the first side to hold the island (`looted`). |
@@ -85,6 +85,7 @@ The net step is the attacker's step, plus or minus the modifiers below. Each ord
 | Strike by an aircraft | The aircraft's strike | +1 with Targeting pods, -1 under GPS jamming |
 | Cruise missile hits its target | 4 | The same as a strike |
 | SAM intercepts a cruise missile | 3 | Patriot +1 against missiles. -1 against the stealthy JASSM-ER |
+| Ground fight (garrison at garrison) | 2 | +1 for each of its side's strike aircraft next to the island (close air support), up to +2 |
 
 Worked examples:
 
@@ -129,12 +130,13 @@ Both sides' orders resolve together, in this order:
 0. **Purchases.** Everything on the buy list is paid now, upgrades in research points and the rest in supply. A US upgrade works this turn; a Chinese one is ready next turn; units, buildings and decoys arrive at the end of the turn (step 9).
 1. **Postures and cyber.**
    - SAM posture and fighter loadouts take effect.
-   - **Cyber teams** (Captain Russell, 14 Dec 2026: two options; one task a day from day 1, both with a Cyber Operations Center or the cable station island):
-     - **Cyber Protection:** pick one of your aircraft. Enemy fire (air-to-air, SAMs, strikes, missiles) can't destroy it this turn: a hit that would kill it leaves it at 1 hit point. With Hardened networks it covers every one of your aircraft that ends the turn in the protected aircraft's cell.
-     - **Cyber Attack:** pick one cell. It goes off after the fuel check (step 7b).
+   - **Cyber teams** (one task a day from day 1, both with a Cyber Operations Center or the cable station island; reworked 21 Dec 2026 in Captain Russell's gameplay review: cyber shuts networks down, it doesn't crash jets):
+     - **Cyber Attack:** pick a cell. The enemy's networks in it and the six cells around it go down for the day: enemy SAMs there can't fire or intercept (steps 5 and 6), and an enemy base there is under a ground stop (nothing launches from it in step 2, no salvo or DF-26 fires from it, and it pays no supply or research in step 8). Nothing is destroyed and your own units are not touched. The defender learns which SAMs and bases were hit; the attacker learns the attack went in and which enemy base it stopped, if that base has been found.
+     - **Cyber Protection:** pick a cell. Your networks in it and the six around it (two rings with Hardened networks) are guarded today: an enemy Cyber Attack can't take your SAMs offline or ground-stop your bases there.
 2. **Movement.**
    - Every unit moves at the same time to its ordered cell. Units do not fight along the way.
-   - Aircraft can't launch from a cratered runway.
+   - Aircraft can't launch from a cratered runway, or from a base under a cyber ground stop.
+   - **Damaged aircraft** (Captain Russell, 21 Dec 2026, gameplay review: one token is a squadron, and a squadron that takes a hit goes home): an aircraft below its full hit points is damaged. It can't shoot, strike, fire salvos, refuel others, land a garrison or carry a SAM. Airborne, it flies home by itself to the nearest friendly field it can reach (`rtbCell`); its orders are dropped. Parked, it stays on the ramp until it is repaired (step 7). A second hit destroys it as before.
    - Launching from an underground hangar costs 1 cell of move. A fuel farm adds 1. The Afterburners main effort adds 1.
    - A garrison moves 1 cell a day on its own island (the DIRMOBFOR orders it).
    - A typhoon's area is closed to aircraft: none may end its move there.
@@ -147,10 +149,10 @@ Both sides' orders resolve together, in this order:
    - A fighter can only fire at an enemy aircraft its side can see, within its range: 1 cell for most fighters, 2 for the J-20, 1 more with Long-range air-to-air missiles.
    - **Fighters screen:** if any armed enemy fighter is in range, the shooter must fire at one of those first. It picks the most damaged one.
    - Otherwise it fires at the most valuable target in range, in this order: bomber, early warning, tanker, multirole jet, airlift, fighter, drone.
-   - A strike-loaded F-35A or J-35A doesn't fire in air combat.
+   - A strike-loaded F-35A or J-35A doesn't fire in air combat, and a damaged aircraft doesn't fire at all.
    - Each hit does 1 damage.
 5. **SAMs.**
-   - Each SAM with missiles left fires up to 2 shots at enemy aircraft within 2 cells (3 with Extended-range interceptors; +1 in Enhanced Sensors).
+   - Each SAM with missiles left that is not offline from a Cyber Attack fires up to 2 shots at enemy aircraft within 2 cells (3 with Extended-range interceptors; +1 in Enhanced Sensors).
    - **Integrated air defense (China):** a Chinese SAM fires at any aircraft its side sees, and reaches 1 cell farther while it stands on a Chinese base. A US SAM fires only at aircraft its own radar sees (2 cells, stealth jets only next to it).
    - Its order of targets: bomber, multirole jet, early warning, tanker, airlift, fighter, drone.
 6. **Strikes, then cruise missiles.**
@@ -164,7 +166,7 @@ Both sides' orders resolve together, in this order:
      - Each hit does 1 damage, or 2 from a bomber.
    - **Cruise missiles:**
      - Each salvo flies to a cell within the bomber's salvo range: 4 for the JASSM-ER, 5 for the CJ-20 (6 until the tech tree tuning, 16 Dec 2026).
-     - Every enemy SAM with missiles left within its SAM reach of the target gets one try to intercept it, until one succeeds. A SAM has 2 intercepts a turn.
+     - Every enemy SAM with missiles left, not offline from a Cyber Attack, within its SAM reach of the target gets one try to intercept it, until one succeeds. A SAM has 2 intercepts a turn.
      - A salvo that gets through rolls to hit and does 2 damage.
    - **DF-26 (China):** the battery stands on a Chinese base and fires at any cell within 8, then reloads for 2 turns. It flies and is intercepted like a salvo (Patriot gets +1 against it), rolls at step 4 and does 2 damage. Enemy home bases need the ROE inject, as for strikes.
    - **Shipping lane:** a strike or salvo into a cell of a shipping lane inject costs the striking side 5 VP.
@@ -177,22 +179,24 @@ Both sides' orders resolve together, in this order:
      - If it doesn't, a friendly tanker within 2 cells must refuel it. Each tanker refuels 2 aircraft a turn (4 with the tanker boom upgrade).
      - If neither happens, the aircraft is lost. A fuel loss gives no points to the other side.
      - Fuel range (`reach` in `data.js`) is 5 for the F-22, J-20, F-35A, J-35A and CCA (the J-20 was 6 until the tech tree balance run). It is 6 for the H-6K, airlift and early warning, 8 for the B-2 and tankers, and 10 for drones.
-   - **Landing and reloading:** an aircraft that ends on its own field parks there. A bomber parked on a base reloads salvos from the base's spare stock (munitions storage adds 1 every 2 turns; Deep magazines refill it on any field; an airstrip on the fuel depot island adds 1 a turn). A maintenance hangar repairs 1 hit point a turn on parked aircraft.
+   - **Landing and reloading:** an aircraft that ends on its own field parks there. A bomber parked on a base reloads salvos from the base's spare stock (munitions storage adds 1 every 2 turns; Deep magazines refill it on any field; an airstrip on the fuel depot island adds 1 a turn). A damaged aircraft parked on its own field is fully repaired if it started the day parked there (a full day on the ramp), or the same day it lands at a field with a Maintenance hangar.
    - **Garrisons:**
      - An airlift ordered to land a garrison on an island lands one there for 2 supply, unless enemy troops are already there.
      - If both sides land on the same island in the same turn, both get ashore and nobody holds it.
      - A garrison on an island can move 1 cell a turn, only to cells of that same island (Captain Russell, 20 Dec 2026).
    - **ACE strips (USA):** no longer offered on the airlifter's card (Captain Russell, 20 Dec 2026: removed for the C-17); the engine still reads one. A US airlift that ends on its own coast or an island its garrison holds can set up an ACE strip there for 3 supply, with the JFACC's approval. With Strategic airlift it can land a garrison and set up a strip in one turn.
    - **Runway repair:** costs 2 supply, and the runway opens at the end of the next turn (1 supply and the same turn with Rapid runway repair).
-7b. **Cyber Attack.** Every aircraft that ends the turn airborne on the attacked cell, enemy or friendly, loses its instruments and crashes (Captain Russell, 14 Dec 2026). An enemy crash counts as a kill, so the attacker scores it; your own crash scores for no one. Parked aircraft, ground units and an aircraft under Cyber Protection are safe.
+7b. **Ground fight** (Captain Russell, 21 Dec 2026, gameplay review: two garrisons used to share an island forever). On an island where both sides have a garrison, each side's weakest garrison fires once at the other side's weakest: step 2, +1 for each of its side's strike aircraft (strike 2 or more, a multirole jet on its strike loadout, not damaged) that ends the day airborne within 1 cell of the island, up to +2 (close air support). A hit does 1 damage; both shots land together. Both sides see the fight.
 8. **Points and income.**
 
 | Points | How |
 |---|---|
-| +1 a turn | For each island you hold: your garrison is on it, no enemy garrison is, and no armed enemy fighter is within 1 cell of it |
-| Half the unit's listed cost, rounded up | For each enemy unit you destroy, using the cost before China's discount, so a kill is worth the same whoever bought the unit |
+| +2 a turn (+3 for the regional capital) | For each island you hold: your garrison is on it, no enemy garrison is, and no armed enemy fighter is within 1 cell of it unless one of yours is too (whoever holds the air) |
+| A quarter of the unit's listed cost, rounded up | For each enemy unit you destroy, using the cost before China's discount, so a kill is worth the same whoever bought the unit |
 | +2 a turn | While the enemy's Main Base runway is cratered |
-| +5 | For each island you hold at the end of turn 10 |
+| +8 | For each island you hold at the end of turn 10 |
+
+Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score the mission, not the body count). Islands were +1 a turn and +5 at the end, and kills half the cost; kills were about 60% of all points. The numbers are `SCORE` in `engine.js`.
 
 **Start:** each side has 20 supply on day 1 (Captain Russell, 16 Dec 2026, with the tech tree; it was 10), so it can build before the first income.
 
@@ -208,7 +212,7 @@ Both sides' orders resolve together, in this order:
 9. **Arrivals.** Bought units appear on the base named in the buy list (aircraft parked), buildings appear at their place (refunded if the place was lost this turn), decoys appear on their cell.
 10. **Next turn.** A Chinese upgrade bought last turn is ready. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
 
-The game ends after turn 10. Most points wins, and a tie is a draw. The White Cell may end it early; it is then scored as if that turn were the last (islands held get their +5).
+The game ends after turn 10. Most points wins, and a tie is a draw. The White Cell may end it early; it is then scored as if that turn were the last (islands held get their +8).
 
 ## The economy (week 3)
 
