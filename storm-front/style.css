@@ -1320,12 +1320,13 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .mpin{position:absolute;z-index:40;width:0;height:0;pointer-events:none;animation:pindrop .45s cubic-bezier(.2,1.5,.4,1) both}
 .mpin svg{position:absolute;left:-15px;top:-38px;width:30px;height:40px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}
 .mpin svg path{fill:var(--st);stroke:#05080f;stroke-width:1.4} .mpin svg circle{fill:#05080f}
-.mpin::after{content:"";position:absolute;left:-16px;top:-16px;width:32px;height:32px;border-radius:50%;border:3px solid var(--st);animation:pinring 1.2s ease-out 3}
+.mpin::after{content:"";position:absolute;left:-16px;top:-16px;width:32px;height:32px;border-radius:50%;border:3px solid var(--st);opacity:0;animation:pinring 1.2s ease-out 3 both}
 .mpin span{position:absolute;left:50%;top:6px;transform:translateX(-50%);white-space:nowrap;padding:2px 8px;border-radius:999px;background:rgba(5,8,15,.88);border:1px solid var(--st);color:#fff;font-size:12px;font-weight:800}
-.mpin.out{opacity:0;transition:opacity 1.1s ease}
+.mpin.out{animation:pinout 1.1s ease forwards}
+@keyframes pinout{from{opacity:1}to{opacity:0}}
 @keyframes pindrop{from{transform:translateY(-26px);opacity:0}to{transform:none;opacity:1}}
 @keyframes pinring{from{transform:scale(.4);opacity:1}to{transform:scale(1.8);opacity:0}}
-@media (prefers-reduced-motion:reduce){.mpin,.mpin::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.mpin,.mpin::after,.mpin.out{animation:none} .mpin.out{opacity:0}}
 
 /* Map frame (Captain Russell, 19 Dec 2026: the edges felt squished): a dark bezel with an inner line around
    every map, and the off-board slivers filled like the fog (terrain SVG .t-off). */
@@ -1570,7 +1571,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 @media (min-width:1000px){.sfgame.sftest .toolbar>.scorewrap{position:static;transform:none;margin:0 auto}}
 /* test mode: the toolbar has no room to the right of the score, so the main effort badge sits in the row, compact
    (it was off the screen) (Captain Russell, 20 Dec 2026) */
-@media (min-width:1000px){.sfgame.sftest .metop{position:static;transform:none;margin-left:8px} .sfgame.sftest .coatop{position:static;transform:none;margin-right:8px;min-width:0;flex-shrink:1!important;overflow:hidden} .sfgame.sftest .coabadge img{display:none} .sfgame.sftest .coabadge{padding:2px 10px;max-width:170px} .sfgame.sftest .coabadge b{font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:1000px){.sfgame.sftest .metop{position:static;transform:none;margin-left:8px} .sfgame.sftest .coatop{position:static;transform:none;margin-right:8px;min-width:0;flex-shrink:1!important;overflow:hidden} .sfgame.sftest .coabadge{width:66px;height:34px} .sfgame.sftest .coabadge b{font-size:15px}
   .sfgame.sftest .mebadge{padding:2px 10px 2px 2px;gap:6px} .sfgame.sftest .mebadge img{width:40px;height:28px}
   .sfgame.sftest .mebadge small{font-size:9.5px}
   .sfgame.sftest .toolbar{flex-wrap:nowrap;column-gap:10px} .sfgame.sftest .toolbar>*{flex-shrink:0;white-space:nowrap} .sfgame.sftest .toolbar .sc small{white-space:nowrap} .sfgame.sftest .toolbar .asbox{display:flex;min-width:0;flex:0 1 auto}
@@ -1696,3 +1697,136 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .ttr .ttc{padding:4px 8px 6px}
 .ttpop .ct{width:84px}
 .matrix .mxew td{padding:2px 10px 8px;text-align:center} .matrix .mxew th{border:0}
+/* Wave 18: map screen (Captain Russell, 20 Dec 2026) */
+/* the locked-in COA badge: its picture fills it, with just COA over it */
+button.mebadge.coabadge{position:relative;display:block;width:92px;height:42px;padding:0;overflow:hidden;text-align:center}
+.mebadge.coabadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
+.mebadge.coabadge::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.55))}
+.mebadge.coabadge b{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;letter-spacing:.08em;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.9)}
+.mebadge.coabadge.usa{border-color:#4f8df5} .mebadge.coabadge.china{border-color:#f08a3c}
+/* unit stats: one row per attribute, a click opens what it does */
+.srows{display:flex;flex-direction:column;border:1px solid var(--d250-line);border-radius:10px;overflow:hidden;background:var(--d250-surface-2);margin:6px 0}
+.srow+.srow{border-top:1px solid var(--d250-line)}
+.srow>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto 14px;align-items:center;gap:8px;padding:4px 10px;cursor:pointer;font-size:13px}
+.srow>summary::-webkit-details-marker{display:none}
+.srow>summary:hover{background:rgba(255,255,255,.04)} .srow>summary:focus-visible{outline:2px solid var(--d250-pick);outline-offset:-2px}
+.srow .sk{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--d250-soft)}
+.srow b{font-weight:900;color:var(--d250-ink);text-align:right}
+.srow .srch{width:12px;height:12px;fill:none;stroke:var(--d250-soft);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.srow[open] .srch{transform:rotate(180deg);stroke:var(--d250-pick)} .srow[open]>summary .sk{color:var(--d250-pick)}
+.srow>p{margin:0;padding:2px 10px 8px;font-size:12.5px;line-height:1.45;color:var(--d250-ink)}
+.ttdet.std .srows{margin:0 14px}
+/* the map key sits in the bottom right corner of the map itself, in any map wrapper (.mapscroll) */
+.mapscroll{position:relative}
+.mapscroll>.mapkey{position:absolute;right:calc(var(--mframe,10px) + 8px);bottom:calc(var(--mframe,10px) + 8px);z-index:30}
+.mapscroll>.mapkey>summary{box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.mapscroll>.mapkey[open]>.legend{top:auto;bottom:calc(100% + 6px);right:0;width:min(520px,80vw);max-height:min(70vh,calc(var(--c,44px) * 8.5));overflow:auto}
+@media (prefers-reduced-motion:reduce){.srow .srch{transition:none}}
+/* Wave 18: lobby and seats (Captain Russell, 20 Dec 2026): the staff on the left of the seat screen, the hat switch,
+   the White Cell's lobby board in place of the map before day 1, and the full screen room code. */
+.cb-staff:empty{display:none}
+.stf{display:flex;flex-direction:column;gap:6px}
+.stfh{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--d250-soft)}
+.stfh .lnk{margin-left:auto;text-transform:none;letter-spacing:0;font-size:12px}
+.stfg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px}
+.stft{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 2px;border-radius:9px;min-width:0}
+.stft b{font-size:10.5px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--d250-soft)}
+.stft.mine{box-shadow:inset 0 0 0 1px var(--d250-line-strong)} .stft.mine b{color:var(--d250-ink)}
+.stft.hat{box-shadow:inset 0 0 0 2px var(--d250-pick)} .stft.hat b{color:var(--d250-pick)}
+.stfe,.stfi{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;flex:none}
+.stfe{border:2px dashed var(--d250-line-strong);background:rgba(255,255,255,.03)}
+.stfi{background:var(--d250-surface-2);box-shadow:0 0 0 1.5px var(--d250-line-strong);font-size:11px;font-weight:900;color:var(--d250-soft)}
+.gate .stf{margin-top:10px}
+@media (min-width:1000px){
+  .sfplay .layout.game:not(.wide){grid-template-areas:"staff map sup" "sel map panel" "sel cmd panel";grid-template-rows:minmax(var(--sup),auto) minmax(0,1fr) var(--bar)}
+  .sfplay .layout.game>.cb-staff{grid-area:staff;padding:8px 10px}
+  .sfplay .layout.game.wide>.cb-staff{display:none}
+}
+.you .hatico{display:inline-flex;width:44px;height:44px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px var(--d250-pick),0 0 12px rgba(241,190,72,.45);flex:none}
+.you .hatico img,.you .hatico svg{width:100%;height:100%;object-fit:cover;display:block}
+.hatseg button{padding:4px 11px;min-height:32px;font-size:13px}
+.joinas{display:flex;align-items:center;gap:8px;font-size:16px;margin-top:4px}
+.lobbywait{margin:12px 0 0}
+/* the White Cell console before day 1: the room and seats, never the map */
+.lobbyb{min-width:0;display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:14px;border:1px solid var(--d250-line);background:var(--d250-surface)}
+.lbhead{display:flex;align-items:center;gap:22px}
+.lbhead .qr{width:180px;height:180px;border-radius:10px;background:#fff;image-rendering:pixelated;flex:none}
+.lbhead small{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--d250-soft)}
+.lbcode{display:block;font-size:72px;line-height:1;font-weight:900;letter-spacing:.14em;color:var(--d250-pick)}
+.lbhead p{margin:6px 0 0;font-size:15px;color:var(--d250-ink);word-break:break-all}
+.lbhead .lbph{font-weight:800;color:var(--d250-soft)}
+.bigcode{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:#0b0d13;cursor:pointer;outline:0}
+.bigcode .bcin{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:20px}
+.bigcode b{font-size:min(22vw,30vh);line-height:1;font-weight:900;letter-spacing:.12em;color:var(--d250-pick)}
+.bigcode img{width:min(38vh,60vw);height:min(38vh,60vw);background:#fff;border-radius:14px;image-rendering:pixelated}
+.bigcode p{margin:0;font-size:min(4vw,30px);font-weight:800;color:var(--d250-ink);word-break:break-all}
+.bigcode small{font-size:16px;font-weight:700;color:var(--d250-soft);letter-spacing:.06em}
+.sfhost .mapcol[hidden],.lobbyb[hidden]{display:none}
+
+/* Wave 18: Analysis Window */
+.sfdoc.assessdoc{max-width:min(1280px,96vw)}
+.assess.aw .awhead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.assess.aw .awhead h2{margin:2px 0 0}
+.awrange{display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:12px;background:var(--d250-surface-2);border:1px solid var(--d250-line-strong)}
+.awrange label{display:flex;align-items:center;gap:6px} .awrange small{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--d250-soft)}
+.awrange input[type=range]{width:130px;accent-color:var(--d250-pick)}
+.awrout{min-width:112px;text-align:center;font-weight:800;color:var(--d250-ink);font-variant-numeric:tabular-nums}
+.awtabs{display:flex;gap:4px;margin:12px 0 10px;border-bottom:1px solid var(--d250-line-strong)}
+.awtabs button{border:0;background:transparent;color:var(--d250-soft);font-weight:800;font-size:14.5px;padding:9px 14px;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;border-radius:8px 8px 0 0}
+.awtabs button:hover{color:var(--d250-ink);background:var(--d250-surface-2)}
+.awtabs button[aria-selected="true"]{color:var(--d250-pick);border-bottom-color:var(--d250-pick)}
+.awbody{min-height:600px}
+.awfilt{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.awgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+.awgrid2.wide{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.awcard{padding:10px 14px;border-radius:12px;border:1px solid var(--d250-line);background:var(--d250-surface-2);min-width:0}
+.awcard h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:8px} .awcard h3 small{font-weight:700;color:var(--d250-soft);font-size:12px}
+.awchk,.awsince,.awlist,.awbars{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.awchk li{display:grid;grid-template-columns:26px 120px 1fr;gap:8px;align-items:start;font-size:13.5px}
+.awchk li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px}
+.awchk li.ok i{background:rgba(20,184,166,.18);color:#5eead4} .awchk li.watch i{background:rgba(245,158,11,.2);color:#fcd34d}
+.awchk li b{color:var(--d250-ink)} .awchk li span{color:var(--d250-soft)}
+.awsince li{font-size:13.5px;padding:5px 10px;border-radius:8px;background:var(--d250-surface);border-left:4px solid var(--d250-line-strong)}
+.awsince li.good{border-left-color:#14b8a6} .awsince li.bad{border-left-color:#f59e0b}
+.awme{display:flex;gap:6px;flex-wrap:wrap}
+.awme span{display:flex;flex-direction:column;padding:5px 10px;border-radius:8px;background:var(--d250-surface);font-weight:800;font-size:13px;min-width:92px}
+.awme span small{font-size:10.5px;color:var(--d250-soft);font-weight:800} .awme span.none{color:var(--d250-soft);font-weight:600}
+.awfig{margin:10px 0;padding:10px 14px;border-radius:12px;border:1px solid var(--d250-line);background:var(--d250-surface-2);min-width:0}
+.awgrid2 > .awfig{margin:0}
+.awfig figcaption{font-weight:800;font-size:15px;margin-bottom:6px}
+.awleg{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.awchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--d250-line-strong);background:var(--d250-surface);color:var(--d250-soft);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer}
+.awchip i{width:10px;height:10px;border-radius:50%;border:2px solid var(--sc);background:transparent}
+.awchip[aria-pressed="true"]{color:var(--d250-ink);border-color:var(--sc)} .awchip[aria-pressed="true"] i{background:var(--sc)}
+.awchart{display:block;width:100%;height:auto;max-height:260px}
+.awchart .grid{stroke:var(--d250-line);stroke-width:1} .awchart .ax{font-size:11px;fill:var(--d250-soft)} .awchart .ax.big{font-size:15px}
+.awchart .awl{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.awchart .awd{stroke:var(--d250-surface-2);stroke-width:1.5}
+.awbars li{display:grid;grid-template-columns:minmax(110px,170px) 1fr 70px;gap:10px;align-items:center;font-size:13.5px}
+.awbl{display:flex;align-items:center;gap:8px;min-width:0} .awbl span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.awbt{display:flex;height:14px;border-radius:7px;background:var(--d250-surface);overflow:hidden}
+.awbt i{display:block;height:100%} .awbb{background:repeating-linear-gradient(135deg,#64748b 0 4px,#475569 4px 8px)}
+.awbn{text-align:right;font-variant-numeric:tabular-nums} .awbn small{font-weight:600;color:var(--d250-soft)}
+.awpic{display:inline-flex;width:40px;height:24px;flex:0 0 40px;border-radius:5px;overflow:hidden;background:#0b1220;vertical-align:middle;margin-right:6px}
+.awpic img,.awpic svg{width:100%;height:100%;object-fit:cover}
+.awlist li{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:5px 8px;border-radius:8px;background:var(--d250-surface)}
+.awlist li small{color:var(--d250-soft);margin-left:auto;text-align:right} .awlist li.wip b{color:var(--d250-soft)}
+.awt th,.awt td{text-align:center;font-variant-numeric:tabular-nums} .awt tbody th{text-align:left;white-space:nowrap}
+.awt td small{color:var(--d250-soft)}
+.awsort{border:0;background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:2px 4px;border-radius:6px;white-space:nowrap}
+.awsort:hover{background:var(--d250-surface)} .awsort[aria-sort]{color:var(--d250-pick)}
+.awsw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.awisls{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:10px 0}
+.awisl{border-left:5px solid var(--d250-line-strong)} .awisl.usa{border-left-color:var(--usa)} .awisl.china{border-left-color:var(--china)}
+.awisl h3 .prz-i{width:22px;height:22px}
+.awhold{margin-left:auto;font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--d250-surface);color:var(--d250-soft)}
+.awisl.usa .awhold{color:#bfdbfe} .awisl.china .awhold{color:#fed7aa}
+.awperk{margin:0 0 8px;font-size:13px;color:var(--d250-soft)}
+.awdl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 8px}
+.awdl div{padding:5px 8px;border-radius:8px;background:var(--d250-surface)} .awdl dt{font-size:10.5px;font-weight:800;color:var(--d250-soft);text-transform:uppercase;letter-spacing:.03em} .awdl dd{margin:0;font-size:20px;font-weight:900}
+.awtl small{display:block;font-size:11px;font-weight:800;color:var(--d250-soft);margin-bottom:3px}
+.awtl div{display:flex;gap:3px} .awtl i{flex:1;height:14px;border-radius:3px;background:var(--d250-line)} .awtl i.usa{background:var(--usa)} .awtl i.china{background:var(--china)}
+.awhint{margin:0 0 6px}
+@media (max-width:1000px){.awgrid2,.awgrid2.wide{grid-template-columns:1fr} .awtabs{overflow-x:auto} .awrange{flex-wrap:wrap} .awchk li{grid-template-columns:26px 1fr} .awchk li span{grid-column:2}}
+.sfdoc.assessdoc{height:min(900px,94vh)}
+.assess.aw .awt tbody th{text-transform:none;letter-spacing:0;color:var(--d250-ink);font-size:13.5px;font-weight:800}

@@ -713,8 +713,10 @@ function playCard(plan, o) {
      the planning card stays on the panel only until a COA is locked in */
   var top = typeof document !== "undefined" ? document.getElementById("coaTop") : null;
   if (top) {
-    var th = c ? '<button type="button" class="mebadge coabadge ' + sd + '" data-act="' + (planning ? "p-brief" : "p-read") + '" data-side="' + sd + '" title="Open the COA brief">' + img(li ? li.art : "") +
-      "<span><small>Our COA</small><b>" + esc(coaTitle(c, plan.pick.coa, sd)) + "</b></span></button>" : "";
+    /* the badge is the COA's picture with just COA over it (Captain Russell, 20 Dec 2026); a click opens it as on the Decision step */
+    var cn = c ? esc(coaTitle(c, plan.pick.coa, sd)) : "";
+    var th = c ? '<button type="button" class="mebadge coabadge ' + sd + '" data-act="p-read" data-side="' + sd + '" title="Our COA: ' + cn + '" aria-label="Our COA: ' + cn + '">' + img(li ? li.art : "") +
+      "<b>COA</b></button>" : "";
     if (top.innerHTML !== th) top.innerHTML = th;
   }
   if (!c || !top) out.push(acard({side: sd, act: planning ? "p-brief" : "p-read", art: img(li ? li.art : root.SFUI ? root.SFUI.seatArt("A5") : ""), done: !!c, todo: !c && planning,
@@ -726,33 +728,300 @@ function playCard(plan, o) {
   return out.join("");
 }
 /* The A5/A9's Analysis Window (Captain Russell, 19 Dec 2026: only the A5/A9 sees the measures of effectiveness during
-   the operation, in detail, since setting the main effort is its one other job): today's numbers with the change
-   from yesterday, the islands, the exchange, what is in sight, every measure as a chart and the whole table. */
+   the operation, in detail, since setting the main effort is its one other job). Wave 18 (20 Dec 2026): a full
+   analysis desk with tabs (Overview, Forces, Economy, Islands, Combat, Intel, Trends, Table), a day range, seat and
+   unit kind filters, charts with series toggles, sortable tables and a since yesterday list. Fog of war holds: it
+   reads only the side's own view and its own measures (SFEngine.moeOf), never hidden enemy truth.
+   o.aw is the screen's local state (st.aw), changed by the p-aw* acts, so it survives every redraw. */
+var AW_TABS = [["over", "Overview"], ["forces", "Forces"], ["econ", "Economy"], ["isl", "Islands"], ["combat", "Combat"], ["intel", "Intel"], ["trend", "Trends"], ["table", "Table"]];
+var AW_SEATS = [["all", "All seats"], ["A2", "A2"], ["A3", "A3"], ["DIRMOBFOR", "DIRMOBFOR"], ["A4/A7", "A4/A7"], ["A6", "A6"]];
+var AW_KINDS = [["all", "All kinds"], ["air", "Aircraft"], ["ground", "Ground"], ["other", "Space and cyber"]];
+var AW_SEAT_C = {A2: "#14b8a6", A3: "#ec4899", DIRMOBFOR: "#84cc16", "A4/A7": "#a855f7", A6: "#38bdf8"};
+/* every measure a chart or the table can show; own / enemy take the side colors */
+var AW_SER = [
+  {k: "vp", l: "Victory Points", c: "own"}, {k: "evp", l: "Enemy VP", c: "enemy"}, {k: "isl", l: "Islands held", c: "#14b8a6"},
+  {k: "air", l: "Aircraft left", c: "#22d3ee"}, {k: "force", l: "Own units", c: "#94a3b8"}, {k: "kills", l: "Enemy destroyed", c: "#a855f7"},
+  {k: "airKills", l: "Enemy aircraft destroyed", c: "#818cf8"}, {k: "lost", l: "Own units lost", c: "#ec4899"}, {k: "airLost", l: "Own aircraft lost", c: "#fda4af"},
+  {k: "sup", l: "Supply on hand", c: "#84cc16"}, {k: "inc", l: "Supply income", c: "#d9f99d"}, {k: "rp", l: "Research points", c: "#e879f9"},
+  {k: "rinc", l: "Research income", c: "#f5d0fe"}, {k: "seen", l: "Enemy in sight", c: "#a7f3d0"}, {k: "bld", l: "Buildings", c: "#a8a29e"}, {k: "upg", l: "Upgrades done", c: "#7dd3fc"}
+];
+function awSer(k) { for (var i = 0; i < AW_SER.length; i++) if (AW_SER[i].k === k) return AW_SER[i]; return null; }
+function awVal(q, k) {
+  if (!q) return 0;
+  if (k === "force") { var t = q.units || {}, n = 0; Object.keys(t).forEach(function (x) { n += t[x]; }); return n; }
+  return q[k] != null ? q[k] : 0;
+}
+function awColor(s, sd) { return s.c === "own" ? "var(--" + sd + ")" : s.c === "enemy" ? "var(--" + E.OTHER[sd] + ")" : s.c; }
+function awState(aw, m) {
+  aw = aw || {};
+  if (!aw.tab) aw.tab = "over";
+  if (!aw.seat) aw.seat = "all";
+  if (!aw.kind) aw.kind = "all";
+  if (!aw.on) aw.on = {vp: 1, evp: 1, isl: 1};
+  if (!aw.off) aw.off = {};
+  if (!aw.sort) aw.sort = {table: {k: "d", dir: 1}, forces: {k: "alive", dir: -1}};
+  var lo = m.length ? m[0].d : 1, hi = m.length ? m[m.length - 1].d : 1;
+  var from = aw.from == null ? lo : Math.max(lo, Math.min(hi, aw.from)), to = aw.to == null ? hi : Math.max(lo, Math.min(hi, aw.to));
+  if (from > to) { var x = from; from = to; to = x; }
+  return {aw: aw, lo: lo, hi: hi, from: from, to: to};
+}
+/* does a unit type pass the seat and kind filters */
+function awPass(type, aw) {
+  var d = U[type]; if (!d) return false;
+  if (aw.seat !== "all" && d.seat !== aw.seat) return false;
+  if (aw.kind === "air") return d.kind === "air";
+  if (aw.kind === "ground") return d.kind === "ground";
+  if (aw.kind === "other") return d.kind === "space" || d.kind === "cyber" || d.kind === "decoy";
+  return true;
+}
+function awName(type) { var d = U[type]; return d ? d.short || d.name : type; }
+function awPic(type, side) { var S = root.SFUI; if (!S) return ""; var n = S.unitArt(type, side); return n ? S.img(n, "", "") : S.icon ? S.icon(type, side) : ""; }
+function awSeg(act, list, cur, extra) {
+  return '<div class="seg sm awseg">' + list.map(function (q) { return '<button type="button" data-act="' + act + '" data-k="' + esc(q[0]) + '"' + (extra || "") + ' aria-pressed="' + (q[0] === cur) + '">' + esc(q[1]) + "</button>"; }).join("") + "</div>";
+}
+/* A line chart: series [{k, l, color, vals}] over the days in mr. */
+function awChart(mr, series, o) {
+  o = o || {};
+  var W = o.w || 760, Hh = o.h || 230, L = 40, R = 14, T = 12, B = 26;
+  var vals = []; series.forEach(function (s) { vals = vals.concat(s.vals); });
+  var max = Math.max(1, Math.max.apply(null, vals.length ? vals : [1])), min = Math.min(0, Math.min.apply(null, vals.length ? vals : [0]));
+  var span = max - min || 1, n = mr.length;
+  var X = function (i) { return n < 2 ? (L + W - R) / 2 : L + i * (W - L - R) / (n - 1); }, Y = function (v) { return T + (max - v) * (Hh - T - B) / span; };
+  var h = '<svg class="awchart" viewBox="0 0 ' + W + " " + Hh + '" role="img" aria-label="' + esc(o.label || "Chart") + '">';
+  [min, min + span / 2, max].forEach(function (v) { var r = Math.round(v * 10) / 10; h += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text class="ax" x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + r + "</text>"; });
+  var step = Math.max(1, Math.ceil(n / 12));
+  mr.forEach(function (q, i) { if (i % step === 0 || i === n - 1) h += '<text class="ax" x="' + X(i) + '" y="' + (Hh - 6) + '" text-anchor="middle">D' + q.d + "</text>"; });
+  if (!series.length) h += '<text class="ax big" x="' + W / 2 + '" y="' + Hh / 2 + '" text-anchor="middle">Pick a measure to draw</text>';
+  series.forEach(function (s) {
+    if (n > 1) h += '<polyline class="awl" style="stroke:' + s.color + '" points="' + s.vals.map(function (v, i) { return X(i) + "," + Y(v); }).join(" ") + '"/>';
+    s.vals.forEach(function (v, i) { h += '<circle class="awd" style="fill:' + s.color + '" cx="' + X(i) + '" cy="' + Y(v) + '" r="' + (i === n - 1 ? 4.5 : 3) + '"><title>' + esc(s.l + ", day " + mr[i].d + ": " + v) + "</title></circle>"; });
+  });
+  return h + "</svg>";
+}
+/* chart with its own toggle chips (a hidden series stays in the legend, greyed out) */
+function awToggleChart(mr, keys, sd, aw, label, map, act, half) {
+  map = map || aw.off; act = act || "p-awser";
+  var isOn = function (k) { return act === "p-awtr" ? !!map[k] : !map[k]; };
+  var shown = keys.map(awSer).filter(function (s) { return s && isOn(s.k); }).map(function (s) { return {k: s.k, l: s.l, color: awColor(s, sd), vals: mr.map(function (q) { return awVal(q, s.k); })}; });
+  var chips = '<div class="awleg">' + keys.map(awSer).filter(Boolean).map(function (s) {
+    return '<button type="button" class="awchip" data-act="' + act + '" data-k="' + s.k + '" aria-pressed="' + isOn(s.k) + '" style="--sc:' + awColor(s, sd) + '"><i></i>' + esc(s.l) + "</button>"; }).join("") + "</div>";
+  return '<figure class="awfig">' + (label ? "<figcaption>" + esc(label) + "</figcaption>" : "") + chips + awChart(mr, shown, {label: label, w: half ? 520 : 760, h: half ? 250 : 230}) + "</figure>";
+}
+/* horizontal bars: rows [{l, v, b (second value, drawn hatched), pic, tone}] */
+function awBars(rows, o) {
+  o = o || {};
+  if (!rows.length) return '<p class="note">' + esc(o.empty || "Nothing to show.") + "</p>";
+  var max = Math.max(1, Math.max.apply(null, rows.map(function (r) { return (r.v || 0) + (r.b || 0); })));
+  return '<ul class="awbars">' + rows.map(function (r) {
+    return '<li><span class="awbl">' + (r.pic ? '<span class="awpic">' + r.pic + "</span>" : "") + "<span>" + esc(r.l) + '</span></span><span class="awbt"><i class="awbv" style="width:' + (100 * (r.v || 0) / max) + "%;background:" + (r.tone || "var(--d250-soft)") + '"></i>' +
+      (r.b ? '<i class="awbb" style="width:' + (100 * r.b / max) + '%"></i>' : "") + '</span><b class="awbn">' + (r.v || 0) + (r.b != null && o.bl ? "<small> " + esc(o.bl) + " " + r.b + "</small>" : "") + "</b></li>"; }).join("") + "</ul>";
+}
+function awTile(label, val, sub, cls) { return '<div class="mtile' + (cls ? " " + cls : "") + '"><small>' + esc(label) + "</small><b>" + val + "</b><span>" + (sub || "") + "</span></div>"; }
+function awDiffTile(last, prev, k, label, good, of) {
+  var a = awVal(last, k), d = prev ? a - awVal(prev, k) : null, cls = d == null || d === 0 ? "" : (d > 0) === good ? "up" : "down";
+  return awTile(label, a + (of ? "<i>/" + of + "</i>" : ""), d == null ? "day " + last.d : d === 0 ? "no change" : sgn(d) + " since day " + prev.d, cls);
+}
+/* a map value of a moe row (units, lostBy, killsBy, bldBy, seenBy, hold) */
+function awMap(q, k) { return (q && q[k]) || {}; }
+function awMapDiff(a, b) { var out = {}; Object.keys(a).concat(Object.keys(b)).forEach(function (k) { var d = (a[k] || 0) - (b[k] || 0); if (d) out[k] = d; }); return out; }
+/* what changed from one day to the next, in plain lines: [{t, good}] */
+function awSince(last, prev, sd) {
+  var out = [], them = E.OTHER[sd];
+  if (!prev) return out;
+  var dv = awVal(last, "vp") - awVal(prev, "vp"), de = awVal(last, "evp") - awVal(prev, "evp");
+  if (dv) out.push({t: sgn(dv) + " Victory Points for us", good: dv > 0});
+  if (de) out.push({t: sgn(de) + " Victory Points for the enemy", good: false});
+  var ha = awMap(last, "hold"), hb = awMap(prev, "hold");
+  SC.islands.forEach(function (i) {
+    var a = ha[i.id] || null, b = hb[i.id] || null; if (a === b) return;
+    if (a === sd) out.push({t: "We took " + i.name, good: true});
+    else if (b === sd) out.push({t: "We lost " + i.name + (a ? " to the enemy" : ""), good: false});
+    else if (a === them) out.push({t: "The enemy took " + i.name, good: false});
+    else out.push({t: i.name + " is held by nobody now", good: true});
+  });
+  var ud = awMapDiff(awMap(last, "units"), awMap(prev, "units")), ld = awMapDiff(awMap(last, "lostBy"), awMap(prev, "lostBy")), kd = awMapDiff(awMap(last, "killsBy"), awMap(prev, "killsBy"));
+  Object.keys(ud).forEach(function (k) { var arrived = ud[k] + (ld[k] || 0); if (arrived > 0) out.push({t: arrived + " " + awName(k) + " joined the force", good: true}); });
+  Object.keys(ld).forEach(function (k) { out.push({t: "Lost " + ld[k] + " " + awName(k), good: false}); });
+  Object.keys(kd).forEach(function (k) { out.push({t: "Destroyed " + kd[k] + " enemy " + awName(k), good: true}); });
+  var bd = awMapDiff(awMap(last, "bldBy"), awMap(prev, "bldBy"));
+  Object.keys(bd).forEach(function (k) { var nm = BLD[k] ? BLD[k].name : k; out.push({t: (bd[k] > 0 ? "Built " : "Lost ") + Math.abs(bd[k]) + " " + nm, good: bd[k] > 0}); });
+  var bk = awVal(last, "bldKills") - awVal(prev, "bldKills"); if (bk > 0) out.push({t: "Destroyed " + bk + " enemy building" + (bk > 1 ? "s" : ""), good: true});
+  var ug = awVal(last, "upg") - awVal(prev, "upg"); if (ug > 0) out.push({t: ug + " upgrade" + (ug > 1 ? "s" : "") + " ready", good: true});
+  var ds = awVal(last, "sup") - awVal(prev, "sup"); if (ds) out.push({t: "Supply " + sgn(ds) + " (now " + awVal(last, "sup") + ")", good: ds > 0});
+  var di = awVal(last, "inc") - awVal(prev, "inc"); if (di && last.inc != null && prev.inc != null) out.push({t: "Supply income " + sgn(di) + " a day", good: di > 0});
+  var dn = awVal(last, "seen") - awVal(prev, "seen"); if (dn && last.seen != null && prev.seen != null) out.push({t: "Enemy units in sight " + sgn(dn) + " (now " + awVal(last, "seen") + ")", good: dn > 0});
+  return out;
+}
+function awPlace(v, place) {
+  if (!place) return "";
+  var b = (v.bases || []).filter(function (q) { return q.id === place; })[0]; if (b) return b.name;
+  if (String(place).indexOf("isl:") === 0) { var i = SC.islands.filter(function (q) { return q.id === place.slice(4); })[0]; return i ? i.name : place; }
+  return "the coast";
+}
+function awIslVp(isl) { return isl.bonus === "capital" ? 2 : 1; }
+function onIsl(isl, x, y) { return isl.cells.some(function (c) { return c[0] === x && c[1] === y; }); }
+
 function assessHtml(plan, o) {
   fix(plan);
-  var v = o.view || {}, m = v.moe || [], sd = o.side, last = m[m.length - 1] || null, prev = m[m.length - 2] || null;
-  var h = '<div class="assess"><p class="kick"><span class="dot ' + sd + '"></span>' + NAME[sd] + " A5/A9</p><h2>Analysis Window</h2>" +
-    '<p class="note">Measures of effectiveness: only your A5/A9 sees this during the operation. Use it to pick tomorrow\'s main effort.</p>';
-  if (!last) return h + '<p class="note">The first numbers come in after day 1.</p></div>';
-  var tile = function (k, label, good, of) {
-    var d = prev ? (last[k] || 0) - (prev[k] || 0) : null, cls = d == null || d === 0 ? "" : (d > 0) === good ? " up" : " down";
-    return '<div class="mtile' + cls + '"><small>' + label + "</small><b>" + (last[k] || 0) + (of ? "<i>/" + of + "</i>" : "") + "</b><span>" + (d == null ? "day " + last.d : d === 0 ? "no change" : (d > 0 ? "+" : "") + d + " since day " + prev.d) + "</span></div>";
-  };
-  var ratio = last.lost ? (last.kills / last.lost) : null;
-  h += '<div class="mtiles">' + tile("vp", "Victory Points", true) + (last.evp != null ? tile("evp", "Enemy Victory Points", false) : "") + tile("isl", "Islands held", true, SC.islands.length) + tile("air", "Aircraft left", true) +
-    tile("kills", "Enemy destroyed", true) + tile("lost", "Own units lost", false) + tile("sup", "Supply", true) +
-    '<div class="mtile"><small>Exchange ratio</small><b>' + (ratio == null ? (last.kills ? last.kills + ":0" : "0:0") : ratio.toFixed(1) + ":1") + "</b><span>enemy destroyed for each loss</span></div></div>";
-  h += '<div class="mgrid2"><div><h3>The islands</h3><ul class="isls">' + SC.islands.map(function (i) {
-    var hd = v.islands && v.islands[i.id] ? v.islands[i.id].holder : null;
-    return '<li class="' + (hd || "none") + '"><b>' + esc(i.name) + "</b><span>" + (hd === sd ? "Ours" : hd ? "Enemy holds it" : "Nobody holds it") + "</span></li>"; }).join("") + "</ul></div>";
-  var seen = {}; (v.enemies || []).forEach(function (q) { var d = U[q.type]; if (d && d.kind !== "decoy") { var n = d.short || d.name; seen[n] = (seen[n] || 0) + 1; } });
-  var sk = Object.keys(seen).sort(function (a, b) { return seen[b] - seen[a]; });
-  h += "<div><h3>Enemy in sight now</h3>" + (sk.length ? '<ul class="seen">' + sk.map(function (k) { return "<li><b>" + seen[k] + "</b> " + esc(k) + "</li>"; }).join("") + "</ul>" : '<p class="note">Nothing in sight. Ask the A2 for a satellite photo or a drone.</p>') + "</div></div>";
-  if (m.length > 1) h += "<h3>Every day so far</h3>" + '<div class="moecs">' + moeChart(m, "vp", "Victory Points") + (last.evp != null ? moeChart(m, "evp", "Enemy Victory Points") : "") + moeChart(m, "isl", "Islands held") + moeChart(m, "air", "Aircraft left") +
-    moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + moeChart(m, "sup", "Supply") + "</div>";
-  h += '<div class="mxwrap"><table class="matrix moet"><thead><tr><th>Day</th><th>VP</th><th>Enemy VP</th><th>Islands held</th><th>Aircraft left</th><th>Aircraft lost</th><th>Own units lost</th><th>Enemy destroyed</th><th>Supply</th></tr></thead><tbody>' +
-    m.map(function (q) { return "<tr><th>" + q.d + "</th><td>" + q.vp + "</td><td>" + (q.evp != null ? q.evp : "") + "</td><td>" + q.isl + "</td><td>" + q.air + "</td><td>" + (q.airLost || 0) + "</td><td>" + q.lost + "</td><td>" + q.kills + "</td><td>" + q.sup + "</td></tr>"; }).join("") + "</tbody></table></div>";
-  return h + "</div>";
+  var v = o.view || {}, m = v.moe || [], sd = o.side, them = E.OTHER[sd], last = m[m.length - 1] || null, prev = m[m.length - 2] || null;
+  var h = '<div class="assess aw"><div class="awhead"><div><p class="kick"><span class="dot ' + sd + '"></span>' + NAME[sd] + " A5/A9</p><h2>Analysis Window</h2></div>";
+  if (!last) return h + '</div><p class="note">The first numbers come in after day 1. Only your A5/A9 sees this window during the operation.</p></div>';
+  var R = awState(o.aw, m), aw = R.aw, mr = m.filter(function (q) { return q.d >= R.from && q.d <= R.to; });
+  var rl = mr[mr.length - 1] || last, rb = null;   /* last day in range, and the day before the range (for range totals) */
+  m.forEach(function (q) { if (q.d < R.from) rb = q; });
+  /* the toolbar: day range (two sliders) */
+  h += '<div class="awrange">' + (R.hi > R.lo ?
+    '<label><small>From</small><input type="range" data-act="p-awfrom" min="' + R.lo + '" max="' + R.hi + '" value="' + R.from + '" aria-label="First day"></label>' +
+    '<output class="awrout">Day ' + R.from + " to " + R.to + "</output>" +
+    '<label><small>To</small><input type="range" data-act="p-awto" min="' + R.lo + '" max="' + R.hi + '" value="' + R.to + '" aria-label="Last day"></label>' +
+    '<button type="button" class="btn sm" data-act="p-awall">All days</button>' : '<output class="awrout">Day ' + R.lo + "</output>") + "</div></div>";
+  h += '<nav class="awtabs" role="tablist">' + AW_TABS.map(function (t) { return '<button type="button" role="tab" data-act="p-awtab" data-k="' + t[0] + '" aria-selected="' + (aw.tab === t[0]) + '">' + t[1] + "</button>"; }).join("") + "</nav>";
+  var filt = '<div class="awfilt">' + awSeg("p-awseat", AW_SEATS, aw.seat) + awSeg("p-awkind", AW_KINDS, aw.kind) + "</div>";
+  var body = "", tab = aw.tab;
+  var units = (v.units || []).filter(function (u) { return u.type !== "decoy"; }), enemies = v.enemies || [];
+  var daysLeft = v.over ? 0 : Math.max(0, (v.turns || SC.turns) - (v.turn || last.d) + 1);
+  var myIsl = SC.islands.filter(function (i) { return v.islands && v.islands[i.id] && v.islands[i.id].holder === sd; });
+  var theirIsl = SC.islands.filter(function (i) { return v.islands && v.islands[i.id] && v.islands[i.id].holder === them; });
+  var myMain = (v.bases || []).filter(function (b) { return b.side === sd && b.kind === "main"; })[0];
+
+  if (tab === "over") {
+    var ratio = last.lost ? (last.kills / last.lost) : null;
+    body += '<div class="mtiles">' + awDiffTile(last, prev, "vp", "Victory Points", true) + awDiffTile(last, prev, "evp", "Enemy VP", false) +
+      awDiffTile(last, prev, "isl", "Islands held", true, SC.islands.length) + awDiffTile(last, prev, "air", "Aircraft left", true) +
+      awDiffTile(last, prev, "sup", "Supply", true) + awDiffTile(last, prev, "rp", "Research", true) +
+      awDiffTile(last, prev, "seen", "Enemy in sight", true) +
+      awTile("Exchange ratio", ratio == null ? (last.kills ? last.kills + ":0" : "0:0") : ratio.toFixed(1) + ":1", "destroyed for each loss") + "</div>";
+    /* sustainment check: what supports continued operations */
+    var chk = [];
+    var supEnd = (v.supply || 0) + (v.income ? v.income.total : awVal(last, "inc")) * daysLeft, rpEnd = (v.research || 0) + (v.researchInc || awVal(last, "rinc")) * daysLeft;
+    chk.push({ok: supEnd >= 10, h: "Supply", t: (v.supply || 0) + " on hand, +" + (v.income ? v.income.total : awVal(last, "inc")) + " a day: about " + supEnd + " to spend through day " + (v.turns || SC.turns) + "."});
+    chk.push({ok: rpEnd >= 2, h: "Research", t: (v.research || 0) + " on hand, +" + (v.researchInc || 0) + " a day: about " + rpEnd + " by the last day."});
+    var airLoss = m.length ? awVal(last, "airLost") / m.length : 0, airEnd = Math.max(0, Math.round(awVal(last, "air") - airLoss * daysLeft));
+    chk.push({ok: airEnd >= 3, h: "Aircraft", t: awVal(last, "air") + " aircraft, losing " + airLoss.toFixed(1) + " a day: about " + airEnd + " left at the end at this rate."});
+    var pd = myIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0) - theirIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0);
+    var endM = (v.vp ? v.vp[sd] - v.vp[them] : 0) + pd * Math.max(0, daysLeft) + 5 * (myIsl.length - theirIsl.length);
+    chk.push({ok: endM > 0, h: "Islands", t: "We hold " + myIsl.length + ", the enemy " + theirIsl.length + ". If nothing changes the final margin is about " + sgn(endM) + " VP."});
+    chk.push({ok: enemies.length > 0, h: "Eyes on the enemy", t: enemies.length ? enemies.length + " enemy units in sight now." : "Nothing in sight. Ask the A2 for a satellite photo or a drone."});
+    var have = {}; (v.buildings || []).forEach(function (b) { if (b.side === sd) have[b.kind] = (have[b.kind] || 0) + 1; });
+    var miss = Object.keys(BLD).filter(function (k) { return BLD[k].prod && !have[k] && !(BLD[k].side && BLD[k].side !== sd); });
+    chk.push({ok: !miss.length, h: "Production", t: miss.length ? "Not built yet: " + miss.map(function (k) { return BLD[k].name; }).join(", ") + "." : "Every production building stands."});
+    var bad = (v.bases || []).filter(function (b) { return b.side === sd && b.runway && b.runway !== "open"; });
+    chk.push({ok: !bad.length, h: "Runways", t: bad.length ? bad.map(function (b) { return b.name + " " + b.runway; }).join(", ") + "." : "Every runway is open."});
+    var since = awSince(last, prev, sd);
+    body += '<div class="awgrid2"><section class="awcard"><h3>Sustainment check</h3><ul class="awchk">' + chk.map(function (c) { return '<li class="' + (c.ok ? "ok" : "watch") + '"><i aria-hidden="true">' + (c.ok ? "✓" : "!") + "</i><b>" + esc(c.h) + "</b><span>" + esc(c.t) + "</span></li>"; }).join("") + "</ul></section>" +
+      '<section class="awcard"><h3>Since yesterday' + (prev ? " <small>day " + prev.d + " to day " + last.d + "</small>" : "") + '</h3>' +
+      (prev ? (since.length ? '<ul class="awsince">' + since.map(function (q) { return '<li class="' + (q.good ? "good" : "bad") + '">' + esc(q.t) + "</li>"; }).join("") + "</ul>" : '<p class="note">No change.</p>') : '<p class="note">Day ' + last.d + " is the first day of numbers.</p>") + "</section></div>";
+    body += '<section class="awcard"><h3>Main effort by day</h3><div class="awme">' + mr.map(function (q) { return '<span' + (q.me ? "" : ' class="none"') + "><small>D" + q.d + "</small>" + esc(q.me ? focusName(q.me) : "None") + "</span>"; }).join("") + "</div></section>";
+  }
+
+  if (tab === "forces") {
+    body += filt;
+    var by = {};
+    units.forEach(function (u) { if (!awPass(u.type, aw)) return; var d = U[u.type], r = by[u.type] = by[u.type] || {type: u.type, alive: 0, dmg: 0, air: 0, park: 0, salvos: 0, lost: 0};
+      r.alive++; if (u.hp < d.hp) r.dmg++; if (d.kind === "air") { if (u.parked) r.park++; else r.air++; } if (u.salvos) r.salvos += u.salvos; });
+    var lb = awMap(rl, "lostBy"); Object.keys(lb).forEach(function (k) { if (!awPass(k, aw)) return; (by[k] = by[k] || {type: k, alive: 0, dmg: 0, air: 0, park: 0, salvos: 0, lost: 0}).lost = lb[k]; });
+    var rows = Object.keys(by).map(function (k) { return by[k]; }), so = aw.sort.forces;
+    rows.sort(function (a, b) { var x = so.k === "name" ? awName(a.type).localeCompare(awName(b.type)) : so.k === "seat" ? String(U[a.type].seat).localeCompare(String(U[b.type].seat)) : (a[so.k] || 0) - (b[so.k] || 0); return x * so.dir || awName(a.type).localeCompare(awName(b.type)); });
+    var th = function (k, l) { return '<th><button type="button" class="awsort" data-act="p-awsort" data-t="forces" data-k="' + k + '"' + (so.k === k ? ' aria-sort="' + (so.dir > 0 ? "ascending" : "descending") + '"' : "") + ">" + l + (so.k === k ? (so.dir > 0 ? " ▲" : " ▼") : "") + "</button></th>"; };
+    body += '<div class="awgrid2 wide"><section class="awcard"><h3>Your force now <small>' + rows.reduce(function (a, r) { return a + r.alive; }, 0) + " units</small></h3>" +
+      (rows.length ? '<div class="mxwrap"><table class="matrix awt"><thead><tr>' + th("name", "Unit") + th("seat", "Seat") + th("alive", "Alive") + th("dmg", "Damaged") + th("air", "Airborne") + th("park", "Parked") + th("salvos", "Salvos") + th("lost", "Lost") + "</tr></thead><tbody>" +
+        rows.map(function (r) { return '<tr><th><span class="awpic">' + awPic(r.type, sd) + "</span>" + esc(awName(r.type)) + "</th><td>" + esc(SEAT_NAME[U[r.type].seat] ? U[r.type].seat : "") + "</td><td><b>" + r.alive + "</b></td><td>" + (r.dmg || "") + "</td><td>" + (r.air || "") + "</td><td>" + (r.park || "") + "</td><td>" + (r.salvos || "") + "</td><td>" + (r.lost || "") + "</td></tr>"; }).join("") + "</tbody></table></div>"
+        : '<p class="note">No units match these filters.</p>') + "</section>" +
+      '<section class="awcard"><h3>Alive and lost</h3>' + awBars(rows.map(function (r) { return {l: awName(r.type), v: r.alive, b: r.lost, pic: awPic(r.type, sd), tone: "var(--" + sd + ")"}; }), {bl: "lost", empty: "No units match these filters."}) + "</section></div>";
+    /* force size by seat over the days, with the kind filter */
+    var seatSer = AW_SEATS.slice(1).filter(function (s) { return aw.seat === "all" || aw.seat === s[0]; }).map(function (s, i) {
+      return {k: s[0], l: s[1], color: AW_SEAT_C[s[0]], vals: mr.map(function (q) { var t = awMap(q, "units"), n = 0; Object.keys(t).forEach(function (k) { if (U[k] && U[k].seat === s[0] && awPass(k, aw)) n += t[k]; }); return n; })};
+    }).filter(function (s) { return !aw.off["seat:" + s.k]; });
+    var allSeats = AW_SEATS.slice(1).filter(function (s) { return aw.seat === "all" || aw.seat === s[0]; });
+    body += '<figure class="awfig"><figcaption>Units by seat, each day</figcaption><div class="awleg">' + allSeats.map(function (s, i) {
+      return '<button type="button" class="awchip" data-act="p-awser" data-k="seat:' + esc(s[0]) + '" aria-pressed="' + !aw.off["seat:" + s[0]] + '" style="--sc:' + AW_SEAT_C[s[0]] + '"><i></i>' + esc(s[1]) + "</button>"; }).join("") + "</div>" +
+      awChart(mr, seatSer, {label: "Units by seat"}) + "</figure>";
+  }
+
+  if (tab === "econ") {
+    var inc = v.income || {total: awVal(last, "inc"), parts: []};
+    var upDone = Object.keys((v.upgrades && v.upgrades.done) || {}), upDoing = ((v.upgrades && v.upgrades.doing) || []);
+    if (!Array.isArray(upDoing)) upDoing = upDoing ? [upDoing] : [];
+    var supEnd2 = (v.supply || 0) + inc.total * daysLeft;
+    body += '<div class="mtiles">' + awTile("Supply now", v.supply || 0, "on hand") + awTile("Supply income", "+" + inc.total, "a day") + awTile("Research now", v.research || 0, "points") + awTile("Research income", "+" + (v.researchInc || 0), "a day") +
+      awTile("Supply to the end", supEnd2, "if income holds") + awTile("Days left", daysLeft, "of " + (v.turns || SC.turns)) + awTile("Upgrades", upDone.length, upDoing.length ? upDoing.length + " in work" : "done") + awTile("Buildings", (v.buildings || []).filter(function (b) { return b.side === sd; }).length, "standing") + "</div>";
+    body += '<div class="awgrid2"><section class="awcard"><h3>Where tomorrow\'s supply comes from</h3>' + awBars((inc.parts || []).map(function (p) { var mm = /^(.*) (\d+)(?: \((.*)\))?$/.exec(p) || [p, p, 0];
+      return {l: mm[1].charAt(0).toUpperCase() + mm[1].slice(1) + (mm[3] ? " (" + mm[3] + ")" : ""), v: +mm[2], tone: "var(--d250-gold,#f1be48)"}; }).filter(function (r) { return r.v || /fire/.test(r.l); }), {empty: "No income."}) + "</section>" +
+      awToggleChart(mr, ["sup", "inc", "rp", "rinc"], sd, aw, "Supply and research, each day", null, null, true) + "</div>";
+    var bk = {}; (v.buildings || []).forEach(function (b) { if (b.side !== sd) return; (bk[b.kind] = bk[b.kind] || []).push(awPlace(v, b.place)); });
+    body += '<div class="awgrid2"><section class="awcard"><h3>Buildings</h3>' + (Object.keys(bk).length ? '<ul class="awlist">' + Object.keys(bk).sort().map(function (k) {
+        var S = root.SFUI, pic = S ? S.img((root.SF_DATA && root.SF_DATA.ART && root.SF_DATA.ART.buildings[k]) || "b-" + k, "", "") : "";
+        return '<li><span class="awpic">' + pic + "</span><b>" + esc(BLD[k] ? BLD[k].name : k) + (bk[k].length > 1 ? " x" + bk[k].length : "") + "</b><small>" + esc(bk[k].join(", ")) + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No buildings yet.</p>') + "</section>" +
+      '<section class="awcard"><h3>Upgrades</h3>' + (upDone.length || upDoing.length ? '<ul class="awlist">' + upDone.map(function (k) { var u = (E.UPGRADES || {})[k]; return "<li><b>" + esc(u ? u.name : k) + "</b><small>Done" + (u ? ": " + esc(u.text) : "") + "</small></li>"; }).join("") +
+        upDoing.map(function (dg) { var k = dg.k || dg, u = (E.UPGRADES || {})[k]; return '<li class="wip"><b>' + esc(u ? u.name : k) + "</b><small>In work" + (dg.ready ? ", ready day " + dg.ready : "") + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No upgrades yet. The A5/A9 approves research.</p>') + "</section></div>";
+  }
+
+  if (tab === "isl") {
+    var pdx = myIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0), pdt = theirIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0);
+    body += '<div class="mtiles">' + awTile("Islands held", myIsl.length + "<i>/" + SC.islands.length + "</i>", "ours") + awTile("Enemy holds", theirIsl.length, "islands") +
+      awTile("Island VP a day", "+" + pdx, "enemy +" + pdt) + awTile("End bonus now", "+" + 5 * myIsl.length, "enemy +" + 5 * theirIsl.length) + "</div>";
+    body += '<div class="awisls">' + SC.islands.map(function (i) {
+      var hd = v.islands && v.islands[i.id] ? v.islands[i.id].holder : null;
+      var gar = units.filter(function (u) { return u.type === "garrison" && onIsl(i, u.x, u.y); }).length;
+      var eh = enemies.filter(function (u) { return onIsl(i, u.x, u.y); });
+      var far = myMain ? Math.min.apply(null, i.cells.map(function (c) { return E.dist(myMain.x, myMain.y, c[0], c[1]); })) : null;
+      var tl = mr.map(function (q) { var x = awMap(q, "hold")[i.id]; return '<i class="' + (x || "none") + '" title="Day ' + q.d + ": " + (x === sd ? "ours" : x ? "enemy" : "nobody") + '"></i>'; }).join("");
+      return '<section class="awcard awisl ' + (hd || "none") + '"><h3>' + (root.SFUI && root.SFUI.prizeIcon ? root.SFUI.prizeIcon(i) : "") + esc(i.name) + '<span class="awhold">' + (hd === sd ? "Ours" : hd ? "Enemy" : "Nobody") + "</span></h3>" +
+        '<p class="awperk">' + esc(E.islandPerk(i)) + (i.bonus === "capital" ? "" : ", 1 VP a day") + "</p>" +
+        '<dl class="awdl"><div><dt>Steps from our Main Base</dt><dd>' + (far == null ? "?" : far) + "</dd></div><div><dt>Our garrisons there</dt><dd>" + gar + "</dd></div><div><dt>Enemy in sight there</dt><dd>" + eh.length + "</dd></div></dl>" +
+        (mr.some(function (q) { return q.hold; }) ? '<div class="awtl"><small>Who held it, day by day</small><div>' + tl + "</div></div>" : "") + "</section>"; }).join("") + "</div>";
+    body += awToggleChart(mr, ["isl", "vp", "evp"], sd, aw, "Islands and points, each day");
+  }
+
+  if (tab === "combat") {
+    var rk = function (k) { return awVal(rl, k) - (rb ? awVal(rb, k) : 0); };
+    var ratio2 = rk("lost") ? rk("kills") / rk("lost") : null;
+    body += '<div class="mtiles">' + awTile("Enemy destroyed", rk("kills"), "day " + R.from + " to " + R.to) + awTile("Own units lost", rk("lost"), "day " + R.from + " to " + R.to) +
+      awTile("Enemy aircraft", rk("airKills"), "destroyed") + awTile("Own aircraft", rk("airLost"), "lost") +
+      awTile("Exchange ratio", ratio2 == null ? (rk("kills") ? rk("kills") + ":0" : "0:0") : ratio2.toFixed(1) + ":1", "in these days") +
+      awTile("Enemy buildings", rk("bldKills"), "destroyed") + awTile("Own buildings", rk("bldLost"), "lost") +
+      awTile("Loss rate", (rk("lost") / Math.max(1, mr.length)).toFixed(1), "own units a day") + "</div>";
+    var kb = awMapDiff(awMap(rl, "killsBy"), awMap(rb, "killsBy")), lb2 = awMapDiff(awMap(rl, "lostBy"), awMap(rb, "lostBy"));
+    var brs = function (t, side) { return Object.keys(t).filter(function (k) { return awPass(k, aw); }).sort(function (a, b) { return t[b] - t[a]; }).map(function (k) { return {l: awName(k), v: t[k], pic: awPic(k, side), tone: "var(--" + side + ")"}; }); };
+    body += filt + '<div class="awgrid2"><section class="awcard"><h3>We destroyed</h3>' + awBars(brs(kb, them), {empty: "No enemy units destroyed in these days."}) + "</section>" +
+      '<section class="awcard"><h3>We lost</h3>' + awBars(brs(lb2, sd), {empty: "No losses in these days."}) + "</section></div>";
+    body += awToggleChart(mr, ["kills", "lost", "airKills", "airLost"], sd, aw, "Running totals, each day");
+  }
+
+  if (tab === "intel") {
+    body += filt;
+    var sn = {}; enemies.forEach(function (u) { if (!awPass(u.type, aw)) return; sn[u.type] = (sn[u.type] || 0) + 1; });
+    var gh = {}; (v.ghosts || []).forEach(function (g) { if (!awPass(g.type, aw)) return; var r = gh[g.type] = gh[g.type] || {n: 0, t: 0}; r.n++; r.t = Math.max(r.t, g.turn || 0); });
+    var ebases = (v.bases || []).filter(function (b) { return b.side === them; }), eblds = (v.buildings || []).filter(function (b) { return b.side === them; });
+    body += '<div class="mtiles">' + awTile("In sight now", enemies.length, "enemy units") + awTile("Last seen", (v.ghosts || []).length, "out of sight now") +
+      awTile("Enemy bases known", ebases.length, "of 3") + awTile("Enemy buildings seen", eblds.length, "") + awDiffTile(last, prev, "evp", "Enemy VP", false) +
+      awTile("Enemy islands", theirIsl.length, "held now") + awTile("Enemy killed", awVal(last, "kills"), "units so far") + awTile("Photo today", v.sat ? "Taken" : "Not yet", "satellite") + "</div>";
+    body += '<div class="awgrid2"><section class="awcard"><h3>Enemy in sight now</h3>' + awBars(Object.keys(sn).sort(function (a, b) { return sn[b] - sn[a]; }).map(function (k) { return {l: awName(k), v: sn[k], pic: awPic(k, them), tone: "var(--" + them + ")"}; }), {empty: "Nothing in sight that matches. Ask the A2 for a satellite photo or a drone."}) + "</section>" +
+      '<section class="awcard"><h3>Last seen, out of sight now</h3>' + (Object.keys(gh).length ? '<ul class="awlist">' + Object.keys(gh).sort(function (a, b) { return gh[b].n - gh[a].n; }).map(function (k) { return '<li><span class="awpic">' + awPic(k, them) + "</span><b>" + gh[k].n + " " + esc(awName(k)) + "</b><small>last seen day " + gh[k].t + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No old sightings.</p>') + "</section></div>";
+    body += '<div class="awgrid2"><section class="awcard"><h3>Enemy bases and buildings</h3>' + (ebases.length || eblds.length ? '<ul class="awlist">' + ebases.map(function (b) { return "<li><b>" + esc(b.name) + "</b><small>Runway " + esc(b.runway === "unknown" ? "not seen today" : b.runway) + "</small></li>"; }).join("") +
+        eblds.map(function (b) { return "<li><b>" + esc(BLD[b.kind] ? BLD[b.kind].name : b.kind) + "</b><small>" + esc(E.placeOf ? E.placeOf(b.x, b.y) : "") + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No enemy base or building found yet.</p>') + "</section>" +
+      awToggleChart(mr, ["seen", "evp", "kills"], sd, aw, "What we see, each day", null, null, true) + "</div>";
+  }
+
+  if (tab === "trend") {
+    body += '<p class="note awhint">Pick the measures to draw. The range above sets the days.</p>' + awToggleChart(mr, AW_SER.map(function (s) { return s.k; }), sd, aw, "", aw.on, "p-awtr");
+    var on = AW_SER.filter(function (s) { return aw.on[s.k]; }), first = mr[0];
+    if (on.length) body += '<div class="mxwrap"><table class="matrix awt"><thead><tr><th>Measure</th><th>Day ' + first.d + "</th><th>Day " + rl.d + "</th><th>Change</th><th>Highest</th><th>Lowest</th></tr></thead><tbody>" + on.map(function (s) {
+      var vs = mr.map(function (q) { return awVal(q, s.k); }), a = vs[0], z = vs[vs.length - 1], mx = Math.max.apply(null, vs), mn = Math.min.apply(null, vs);
+      var dmx = mr[vs.indexOf(mx)].d, dmn = mr[vs.indexOf(mn)].d;
+      return '<tr><th><i class="awsw" style="background:' + awColor(s, sd) + '"></i>' + esc(s.l) + "</th><td>" + a + "</td><td>" + z + "</td><td>" + sgn(z - a) + "</td><td>" + mx + " <small>day " + dmx + "</small></td><td>" + mn + " <small>day " + dmn + "</small></td></tr>"; }).join("") + "</tbody></table></div>";
+  }
+
+  if (tab === "table") {
+    var cols = [["d", "Day"], ["me", "Main effort"], ["vp", "VP"], ["evp", "Enemy VP"], ["isl", "Islands"], ["air", "Aircraft"], ["force", "Units"], ["airLost", "Aircraft lost"], ["lost", "Units lost"], ["kills", "Destroyed"],
+      ["sup", "Supply"], ["inc", "Income"], ["rp", "Research"], ["seen", "In sight"], ["bld", "Buildings"], ["upg", "Upgrades"]];
+    var ts = aw.sort.table, rows2 = mr.slice();
+    rows2.sort(function (a, b) { var x = ts.k === "me" ? focusName(a.me).localeCompare(focusName(b.me)) : awVal(a, ts.k) - awVal(b, ts.k); return x * ts.dir || a.d - b.d; });
+    body += '<p class="note awhint">Click a heading to sort.</p><div class="mxwrap"><table class="matrix moet awt"><thead><tr>' + cols.map(function (c) {
+      return '<th><button type="button" class="awsort" data-act="p-awsort" data-t="table" data-k="' + c[0] + '"' + (ts.k === c[0] ? ' aria-sort="' + (ts.dir > 0 ? "ascending" : "descending") + '"' : "") + ">" + c[1] + (ts.k === c[0] ? (ts.dir > 0 ? " ▲" : " ▼") : "") + "</button></th>"; }).join("") + "</tr></thead><tbody>" +
+      rows2.map(function (q) { return "<tr><th>" + q.d + "</th><td>" + esc(q.me ? focusName(q.me) : "") + "</td>" + cols.slice(2).map(function (c) { return "<td>" + (c[0] in q || c[0] === "force" && q.units ? awVal(q, c[0]) : "") + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+  }
+  return h + '<div class="awbody">' + body + "</div></div>";
 }
 /* A line on the main effort: what the plan says for today. */
 function callNote(plan, o) {
@@ -880,7 +1149,7 @@ function planDefs() { return "<defs>" + E.SIDES.map(function (s) { return '<mark
 /* ---------- the screen glue shared by the seat screen, the White Cell console and test mode ----------
    o: {plan(side), seats(side), phase(), side(), send(side, path, value), redraw(), aarEl, aarData(turn),
        view(side) (the side's engine view), orders(side) (its draft), setOrder(side, field, value) (a team order, for the
-       branch), noGate(), onBriefClose()} */
+       branch), noGate(), onBriefClose(), hold() (text for the planning room's disabled button while it may not close)} */
 function screen(o) {
   var st = {turn: null, tab: null, slot: "main", msg: "", cell: null, tkey: null, ew: "ml", tent: {coa: null, backup: null, trigger: null}}, pending = {}, timers = {}, TER = null;
   function ter() { return root.SFUI && root.SFUI.terrainSvg ? root.SFUI.terrainSvg() : ""; }
@@ -920,11 +1189,14 @@ function screen(o) {
     el.addEventListener("input", function (e) { var t = e.target; if (!t.dataset) return;
       if ((t.dataset.pf || t.dataset.coa != null) && t.tagName !== "SELECT") onField(t, false);
       if (t.dataset.act === "p-turn") { st.turn = +t.value; drawAar(); }
+      if (t.dataset.act === "p-awfrom" || t.dataset.act === "p-awto") { var ro = t.closest(".awrange"), oth = ro && ro.querySelector('[data-act="' + (t.dataset.act === "p-awfrom" ? "p-awto" : "p-awfrom") + '"]'), out = ro && ro.querySelector(".awrout");
+        if (out && oth) { var f = t.dataset.act === "p-awfrom" ? +t.value : +oth.value, z = t.dataset.act === "p-awto" ? +t.value : +oth.value; out.textContent = "Day " + Math.min(f, z) + " to " + Math.max(f, z); } }
     });
     el.addEventListener("change", function (e) { var t = e.target; if (!t.dataset) return;
       if (t.dataset.pf || t.dataset.coa != null) onField(t, true);
       if (t.dataset.act === "p-bk") { st.tent.backup = t.value || null; refresh(); }
-      if (t.dataset.act === "p-tg") { st.tent.trigger = t.value || null; refresh(); } });
+      if (t.dataset.act === "p-tg") { st.tent.trigger = t.value || null; refresh(); }
+      if (t.dataset.act === "p-awfrom" || t.dataset.act === "p-awto") awAct(t.dataset.act, t); });
   }
   /* Planning: the planning room fills the screen on every seat. */
   var briefAt = null;
@@ -942,9 +1214,11 @@ function screen(o) {
     briefAt = {side: side, only: !!only, kind: "plan"};
     gate();
   }
+  /* close the planning room (day 1 began): the held room only, a read view opened from the map stays */
+  function closeRoom() { var dl = document.getElementById("sfDoc"); if (dl && dl.open && briefAt && briefAt.kind === "plan") dl.close(); }
   function assess(side) {
     var plan = o.plan(side); if (!plan) return;
-    showDoc(assessHtml(plan, {side: side, seats: o.seats(side), phase: o.phase(), view: o.view ? o.view(side) : null}), "assessdoc", "Close");
+    showDoc(assessHtml(plan, {side: side, seats: o.seats(side), phase: o.phase(), view: o.view ? o.view(side) : null, aw: st.aw || (st.aw = {})}), "assessdoc", "Close");
     briefAt = {side: side, only: true, kind: "assess"};
   }
   /* A new copy of the plan arrived: redraw the open planning room (or assessment) in place, keeping the caret. */
@@ -964,7 +1238,7 @@ function screen(o) {
     }
     var a = document.activeElement, keep = a && dl.contains(a) && a.dataset && (a.dataset.pf || a.dataset.coa != null) && a.tagName !== "SELECT" ? {sel: a.dataset.pf ? '[data-pf="' + a.dataset.pf + '"]' : '[data-coa="' + a.dataset.coa + '"][data-k="' + a.dataset.k + '"]', s: a.selectionStart, v: a.value} : null;
     var box = dl.querySelector(".sfdoc-in"), scr = dl.scrollTop;
-    var html = briefAt.kind === "plan" ? briefBody(briefAt.side, briefAt.only) : assessHtml(o.plan(briefAt.side), {side: briefAt.side, seats: o.seats(briefAt.side), phase: o.phase(), view: o.view ? o.view(briefAt.side) : null});
+    var html = briefAt.kind === "plan" ? briefBody(briefAt.side, briefAt.only) : assessHtml(o.plan(briefAt.side), {side: briefAt.side, seats: o.seats(briefAt.side), phase: o.phase(), view: o.view ? o.view(briefAt.side) : null, aw: st.aw || (st.aw = {})});
     var inner = box && box.firstElementChild; if (!inner) return;
     var tmp = document.createElement("div"); tmp.innerHTML = html;
     inner.replaceWith(tmp.firstElementChild);
@@ -976,17 +1250,44 @@ function screen(o) {
   /* Start planning opens once the JFACC has locked in a COA (the planning room closes by itself then). */
   function gate() {
     var dl = document.getElementById("sfDoc"), b = dl && dl.querySelector("[data-close]");
+    /* o.hold(): while the White Cell's planning clock runs, the planning room stays open on every seat and has no way
+       to the map; the button says why (Captain Russell, 20 Dec 2026: no map until day 1) */
+    var hd = b && briefAt && briefAt.kind === "plan" && o.hold ? o.hold() : "";
+    if (hd) { b.disabled = true; b.title = ""; b.textContent = hd; return; }
     if (!b || !briefAt || briefAt.only || briefAt.kind !== "plan") return;
     b.textContent = "Start planning";
     if (o.noGate && o.noGate()) { b.disabled = false; b.title = ""; return; }
     var pk = activeCoa(o.plan(briefAt.side));
     b.disabled = !pk; b.title = pk ? "" : "The JFACC locks in a COA first";
   }
+  /* Analysis Window controls: tabs, filters, series toggles, sorting and the day range; kept in st.aw */
+  function awAct(a, t) {
+    var aw = st.aw || (st.aw = {}), k = t.dataset.k;
+    if (a === "p-awtab") aw.tab = k;
+    else if (a === "p-awseat") aw.seat = k;
+    else if (a === "p-awkind") aw.kind = k;
+    else if (a === "p-awser") { aw.off = aw.off || {}; aw.off[k] = !aw.off[k]; }
+    else if (a === "p-awtr") { aw.on = aw.on || {}; aw.on[k] = !aw.on[k]; }
+    else if (a === "p-awall") { aw.from = null; aw.to = null; }
+    else if (a === "p-awfrom" || a === "p-awto") {
+      var lo = +t.min, hi = +t.max, val = +t.value;
+      if (a === "p-awfrom") { aw.from = val <= lo ? null : val; if (aw.to != null && val > aw.to) aw.to = val; }
+      else { aw.to = val >= hi ? null : val; if (aw.from != null && val < aw.from) aw.from = val; }
+    } else if (a === "p-awsort") {
+      var tb = t.dataset.t; aw.sort = aw.sort || {}; var cur = aw.sort[tb] || {};
+      aw.sort[tb] = {k: k, dir: cur.k === k ? -cur.dir : (k === "d" || k === "name" || k === "seat" || k === "me" ? 1 : -1)};
+    }
+    var sel = '[data-act="' + a + '"]' + (k != null ? '[data-k="' + k + '"]' : "") + (t.dataset.t ? '[data-t="' + t.dataset.t + '"]' : "");
+    refresh();
+    var dl = document.getElementById("sfDoc"), el = dl && dl.querySelector(sel); if (el && el.focus) el.focus();
+  }
   function act(a, t) {
     var side = sd(t), plan = side && o.plan(side), n = t.dataset && t.dataset.n !== undefined && t.dataset.n !== "" ? +t.dataset.n : null;
     if (a === "p-brief") { brief(side); return true; }
     if (a === "p-read") { brief(side, true); return true; }
     if (a === "p-a5") { assess(side); return true; }
+    /* the Analysis Window's own controls (wave 18): screen state only, never sent */
+    if (/^p-aw/.test(a)) { awAct(a, t); return true; }
     if (!plan) return false;
     fix(plan);
     if (a === "p-tab") { st.tab = t.dataset.tab; st.msg = ""; st.cell = null; refresh(); return true; }
@@ -1050,6 +1351,7 @@ function screen(o) {
       dl.addEventListener("mouseover", function (e) { var c = e.target.closest && e.target.closest(".pmap.insp [data-x]"); if (c) tshow([+c.dataset.x, +c.dataset.y]); });
       dl.addEventListener("mouseout", function (e) { var m = e.target.closest && e.target.closest(".pmap.insp"); if (m && !(e.relatedTarget && m.contains(e.relatedTarget))) tshow(null); });
       dl.addEventListener("close", function () { briefAt = null; if (o.onBriefClose) o.onBriefClose(); });
+      dl.addEventListener("cancel", function (e) { if (briefAt && briefAt.kind === "plan" && o.hold && o.hold()) e.preventDefault(); });
       listen(dl);
     }
     briefAt = null;
@@ -1074,7 +1376,7 @@ function screen(o) {
   return {st: st, panel: function () { var side = o.side(); return playCard(o.plan(side), popts(side)); },
     card: function () { var side = o.side(); return playCard(o.plan(side), popts(side)); },
     callNote: function () { var side = o.side(); return side && o.plan(side) ? callNote(o.plan(side), popts(side)) : ""; },
-    listen: listen, act: act, brief: brief, refresh: refresh, briefOpen: function () { return briefAt && briefAt.kind === "plan" ? briefAt : null; }, mapClick: function () { return false; }, overlay: function () { return ""; }, merge: merge, showDoc: showDoc, drawAar: drawAar};
+    listen: listen, act: act, brief: brief, refresh: refresh, closeRoom: closeRoom, briefOpen: function () { return briefAt && briefAt.kind === "plan" ? briefAt : null; }, mapClick: function () { return false; }, overlay: function () { return ""; }, merge: merge, showDoc: showDoc, drawAar: drawAar};
 }
 
 var api = {blank: blank, fix: fix, checkDps: function () { return []; }, field: field, canEdit: canEdit, applyPatch: applyPatch, getPath: getPath,
