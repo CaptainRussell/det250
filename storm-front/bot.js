@@ -85,8 +85,11 @@ function orders(game, side, opts) {
   mine.filter(function (u) { return U[u.type].carry; }).forEach(function (u) {
     var open = wanted.filter(function (i) { return !lifting[i.id]; });
     var target = open.filter(function (i) { return !theirGar(i); })[0];   /* troops can't land where enemy troops are */
-    /* an airlifter that landed its garrison flies back to a base to load the next one */
-    if ((u.lifted || 0) >= 1 + (E.has(st, side, "lift") ? 1 : 0)) {
+    /* an empty airlifter loads garrisons on a base (locked in like a person would) or flies back to one */
+    var cg = u.cargo === undefined ? "garrison" : u.cargo, cap = 1 + (E.has(st, side, "lift") ? 1 : 0);
+    if (cg && cg !== "garrison") return;   /* carrying a SAM: the computer staff never loads one, so this is a person's */
+    var empty = !cg || (u.lifted || 0) >= cap, onBase = E.baseAt(st, u.x, u.y), load = empty && onBase && onBase.side === side && !E.damaged(u);
+    if (empty && !load) {
       var bh = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === side; })
         .sort(function (a, b) { return E.dist(u.x, u.y, a.x, a.y) - E.dist(u.x, u.y, b.x, b.y); })[0];
       if (bh && !E.baseAt(st, u.x, u.y)) setMove(u, best(u, function (p) { return -d2(p, [bh.x, bh.y]) - (samThreat(p[0], p[1]) ? 5 : 0); }));
@@ -100,9 +103,9 @@ function orders(game, side, opts) {
     var beach = target.cells.filter(function (c) { return E.landingOk(c[0], c[1], st); });
     var reach = cellsFor(u).filter(function (p) { return beach.some(function (c) { return c[0] === p[0] && c[1] === p[1]; }); });
     if (reach.length) {
-      var p = reach[0]; o.units[u.id] = {to: p, drop: true};
+      var p = reach[0]; o.units[u.id] = {to: p, drop: true}; if (load) o.units[u.id].load = "garrison";
       if (!ok(function () {})) { delete o.units[u.id].drop; } else { lifting[target.id] = true; spent += E.garrisonCost(st, side); }
-    } else setMove(u, best(u, function (p) { return -nearCell(target, p) - (samThreat(p[0], p[1]) ? 4 : 0); }));
+    } else { setMove(u, best(u, function (p) { return -nearCell(target, p) - (samThreat(p[0], p[1]) ? 4 : 0); })); if (load) { o.units[u.id] = o.units[u.id] || {}; o.units[u.id].load = "garrison"; } }
   });
 
   /* USA: a garrison on a held island builds an ACE strip when supply allows (21 Dec 2026) */

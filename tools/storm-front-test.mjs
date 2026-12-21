@@ -182,7 +182,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 // 9. Garrisons, holding an island, income and points
 {
   const g = E.newGame({ seed: 9 });
-  const c = place(g, "usa", "C-17 1", 9, 5);
+  const c = place(g, "usa", "C-17 1", 9, 5); c.cargo = "garrison";
   g.supply.usa = 4;
   const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 6], drop: true } } } });
   const s = r.state;
@@ -199,7 +199,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
 // 9b. Both sides land on one island in the same turn: both get ashore, nobody holds it
 {
   const g = E.newGame({ seed: 91 });
-  const c = place(g, "usa", "C-17 1", 9, 5), y = place(g, "china", "Y-20 1", 6, 5);
+  const c = place(g, "usa", "C-17 1", 9, 5), y = place(g, "china", "Y-20 1", 6, 5); c.cargo = y.cargo = "garrison";
   g.supply.usa = 4; g.supply.china = 4;
   const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 6], drop: true } } }, china: { units: { [y.id]: { to: [8, 7], drop: true } } } });
   ok(r.state.units.filter(u => u.type === "garrison").length === 2 && r.state.islands.center.holder === null, "same-turn landings are contested");
@@ -388,11 +388,13 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   // no ACE strips (19 Dec 2026); an airlifter that lands its garrison goes back to a base for the next one
   ok(E.BUILDINGS.ace && E.BUILDINGS.ace.where === "airlift" && !E.catalog(E.newGame(1), "usa").some(c => c.item === "bld:ace"), "no ACE strip from an airlifter or Force Development");
   g = pin(E.newGame({ seed: 35 })); g.supply.usa = 10;
-  { const c = byLabel(g, "usa", "C-17 1"); c.lifted = 1;
+  { const c = byLabel(g, "usa", "C-17 1"); c.cargo = "garrison"; c.lifted = 1;
     const tav = E.SCENARIO.islands.find(i => i.id === "south").cells.find(q => E.landingOk(q[0], q[1]));
-    ok(/Fly back to one of your bases/.test(rawValidate(g, "usa", { units: { [c.id]: { to: tav, drop: true } }, approve: { ["drop:" + c.id]: true } }).errors.join(" ")), "an empty airlifter can't land another garrison");
+    ok(/no garrison aboard/.test(rawValidate(g, "usa", { units: { [c.id]: { to: tav, drop: true } }, approve: { ["drop:" + c.id]: true } }).errors.join(" ")), "an empty airlifter can't land another garrison");
     c.x = 14; c.y = 6; c.parked = true;
-    ok(!byLabel(E.resolve(g, {}).state, "usa", "C-17 1").lifted, "back on a base, it loads the next garrison"); }
+    ok(E.cargoEmpty(E.resolve(g, {}).state, byLabel(E.resolve(g, {}).state, "usa", "C-17 1")), "back on a base it does NOT load by itself");
+    ok(E.lockCargo(g, "usa", c.id, "garrison") && E.garrisonsAboard(g, c) === E.cargoCap(g, c), "on a base the DIRMOBFOR locks in garrisons as the cargo");
+    ok(!E.lockCargo(g, "usa", c.id, byLabel(g, "usa", "Patriot 1").id), "once locked in, the cargo can't change"); }
 
   // underground hangar: aircraft there can't be struck, move 1 less
   g = pin(E.newGame({ seed: 36 }));
@@ -580,6 +582,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
         for (const u of g.units.filter(u => u.alive && u.side === side)) {
           const cells = E.moveCells(g, u); if (!cells.length) continue;
           const to = cells[Math.floor(rnd() * cells.length)], c = { to };
+          if (E.UNITS[u.type].carry && !E.loadWhy(g, side, u, "garrison")) c.load = "garrison";
           if (E.UNITS[u.type].carry && E.islandAt(to[0], to[1])) { c.drop = true; if (E.validate(g, side, { units: { [u.id]: c } }).errors.length) delete c.drop; }
           if (E.UNITS[u.type].sam) c.mode = E.SAM_MODE_KEYS[Math.floor(rnd() * E.SAM_MODE_KEYS.length)];
           o.units[u.id] = c;
@@ -795,7 +798,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(near("china", "north") === 3 && near("usa", "south") === 3 && near("china", "center") === 5 && near("usa", "center") === 5, "island distances are fair, just not the same islands");
   // jungle: no landings; ground units hidden except from next door
   let g = pin(E.newGame({ seed: 51 }));
-  const c17 = place(g, "usa", "C-17 1", 10, 6); g.supply.usa = 6;
+  const c17 = place(g, "usa", "C-17 1", 10, 6); c17.cargo = "garrison"; g.supply.usa = 6;
   ok(/jungle/.test(E.validate(g, "usa", { units: { [c17.id]: { to: [9, 6], drop: true } } }).errors[0] || ""), "airlift can't land a garrison in jungle");
   ok(E.validate(g, "usa", { units: { [c17.id]: { to: [9, 7], drop: true } } }).errors.length === 0, "a beach is fine");
   const pat = byLabel(g, "usa", "Patriot 1"); pat.x = 9; pat.y = 6; pat.mode = "silent";
@@ -1126,14 +1129,22 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const g3 = pin(E.newGame({ seed: 33 })), c17 = byLabel(g3, "usa", "C-17 1"), p3 = byLabel(g3, "usa", "Patriot 1");
   const spot = E.moveCells(g3, c17).find(([x, y]) => E.islandAt(x, y) && E.landingOk(x, y, g3)), isl = spot && E.islandAt(spot[0], spot[1]);
   if (spot) {
-    ok(E.validate(g3, "usa", { units: { [c17.id]: { to: spot, lift: p3.id } } }).errors.length, "a SAM goes only to an island your side holds");
+    ok(E.validate(g3, "usa", { units: { [c17.id]: { to: spot, lift: p3.id } } }).errors.some(e => /load the SAM first/.test(e)), "a SAM must be loaded and locked in first");
+    ok(E.validate(g3, "usa", { units: { [c17.id]: { to: spot, load: p3.id, lift: p3.id } } }).errors.length, "a SAM goes only to an island your side holds");
     g3.islands[isl.id].holder = "usa";
-    const v3 = E.validate(g3, "usa", { units: { [c17.id]: { to: spot, lift: p3.id } } });
+    const v3 = E.validate(g3, "usa", { units: { [c17.id]: { to: spot, load: p3.id, lift: p3.id } } });
     ok(!v3.errors.length && v3.orders.units[c17.id].lift === p3.id, "the DIRMOBFOR airlifts a SAM to a held island");
-    ok(E.validate(g3, "usa", { units: { [c17.id]: { to: spot, lift: p3.id }, [p3.id]: { to: E.moveCells(g3, p3)[0] } } }).errors.length || !E.moveCells(g3, p3).length, "an airlifted SAM can't also move itself");
-    const r3 = E.resolve(g3, { usa: { units: { [c17.id]: { to: spot, lift: p3.id } } } });
+    ok(E.validate(g3, "usa", { units: { [c17.id]: { to: spot, load: p3.id, lift: p3.id }, [p3.id]: { to: E.moveCells(g3, p3)[0] } } }).errors.length || !E.moveCells(g3, p3).length, "an airlifted SAM can't also move itself");
+    const r3 = E.resolve(g3, { usa: { units: { [c17.id]: { to: spot, load: p3.id, lift: p3.id } } } });
     const q3 = r3.state.units.find(u => u.id === p3.id);
-    ok(q3.x === spot[0] && q3.y === spot[1], "the SAM lands with the airlifter");
+    ok(q3.x === spot[0] && q3.y === spot[1] && !q3.aboard, "the SAM lands with the airlifter");
+    { const g5 = pin(E.newGame({ seed: 33 })), a5 = byLabel(g5, "usa", "C-17 1"), s5 = byLabel(g5, "usa", "Patriot 1");
+      ok(E.lockCargo(g5, "usa", a5.id, s5.id) && s5.aboard === a5.id, "locking in a SAM packs it aboard at once");
+      ok(E.validate(g5, "usa", { units: { [a5.id]: { to: spot, drop: true } } }).errors.some(e => /no garrison aboard/.test(e)), "with a SAM aboard there is no garrison to land");
+      ok(E.validate(g5, "usa", { units: { [s5.id]: { mode: "stealth" } } }).errors.length, "a packed SAM takes no orders");
+      const r5 = E.resolve(g5, { usa: { units: { [a5.id]: { to: spot } } } }), q5 = r5.state.units.find(u => u.id === s5.id);
+      ok(q5.x === spot[0] && q5.y === spot[1] && q5.aboard === a5.id, "without a deliver order it stays aboard and rides along");
+      ok(!E.visibility(r5.state, "china", null).units[s5.id], "a packed SAM can't be seen"); }
     ok(E.validate(r3.state, "usa", { units: { [c17.id]: { lift: byLabel(r3.state, "usa", "Patriot 2").id } } }).errors.length, "the airlifter must go home to load again");
   } else ok(false, "found an island cell for the airlift test");
   // Hit and Run: a SAM that fires moves to a next cell
@@ -1384,6 +1395,21 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(sA && sB && sB.pct === Math.min(95, sA.pct + 15), "a designated target gives the strike +1 (" + (sA && sA.pct) + "% to " + (sB && sB.pct) + "%)");
   v = E.validate(g, "usa", { mark: [ta.id, tb.id, eye.id] });
   ok(v.orders.mark.length <= 2, "two designations a day at most");
+}
+
+// Logistics and Research pay out the moment they are locked in (Captain Russell, 21 Dec 2026)
+{
+  const g = E.newGame({ seed: 77 }), s0 = g.supply.usa, r0 = E.researchOf(g, "usa");
+  ok(E.payFocus(g, "usa", "logistics") && g.supply.usa === s0 + 4, "locking in Logistics adds 4 supply at once");
+  ok(!E.payFocus(g, "usa", "logistics") && g.supply.usa === s0 + 4, "only once a day");
+  ok(!E.incomeFor(g, "usa", "logistics").parts.some(p => /logistics/.test(p)), "and not again at day end");
+  const g2 = E.newGame({ seed: 77 });
+  ok(!E.payFocus(g2, "usa", "isr") && !E.payFocus(g2, "usa", "camo"), "other main efforts pay nothing");
+  const base = E.resolve(E.newGame({ seed: 78 }), {}).state.supply.usa, withMe = E.resolve(E.newGame({ seed: 78 }), { usa: { units: {}, mainEffort: "logistics", meLock: true } }).state.supply.usa;
+  ok(withMe === base + 4, "a computer staff's Logistics pays once in resolve, got " + (withMe - base));
+  const g3 = E.newGame({ seed: 79 }); E.payFocus(g3, "usa", "logistics");
+  ok(E.resolve(g3, { usa: { units: {}, mainEffort: "logistics", meLock: true } }).state.supply.usa === E.resolve(E.newGame({ seed: 79 }), {}).state.supply.usa + 4, "paid at lock-in, not paid twice at resolve");
+  const g4 = E.newGame({ seed: 80 }); ok(E.payFocus(g4, "usa", "research") && E.researchOf(g4, "usa") === r0 + 2, "Research adds 2 research points at once");
 }
 
 console.log(`${pass} passed, ${fail} failed`);

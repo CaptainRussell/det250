@@ -182,7 +182,7 @@ Both sides' orders resolve together, in this order:
 7. **Logistics.**
    - **Reloads (A4/A7, 21 Dec 2026):** the side gets 2 reloads a day, +1 for each Munitions Storage on its own ground (`reloadsFor`). A reload fills a SAM's 4 missiles, or puts 1 salvo on a bomber parked at a base or strip. Free, no approval.
    - **ACE strip (USA, 21 Dec 2026):** a US garrison ordered to build one, that stays put and is still alive on an island the USA still holds at this step, builds an ACE strip there for 3 supply (JFACC approves, key `ace:<garrison>`). It is a field for US aircraft (refuel and park) while the island is held. One strip (ACE or airstrip) an island.
-   - **Airlifting a SAM (DIRMOBFOR, 21 Dec 2026):** an airlifter that starts the day on one of its bases in the same cell as a SAM may carry that SAM (in place of a garrison, using its load) to an island its side holds, landing on a cell airlift can land on. The SAM moves with it after movement; the airlifter must go home to load again. Free, no approval.
+   - **Cargo (DIRMOBFOR, 21 Dec 2026):** an airlifter starts empty. On one of its own bases the DIRMOBFOR picks its cargo, garrisons (every slot) or one SAM battery in that cell, and locks it in: it loads at once and can't change until it lands (`lockCargo`, `u.cargo`; an order's `load` does the same at the start of resolve for computer staffs). A packed SAM (`aboard`) rides with the airlifter, can't fire, intercept or be seen, and is lost if the airlifter is shot down. The Land <SAM> order sets it up on an island its side holds, on a cell airlift can land on. Free, no approval. Older saves read an airlifter with no cargo field as loaded with garrisons.
    - **Fuel:**
      - Each airborne aircraft must end within its fuel range of a friendly field: a base, an airstrip on an island its garrison holds, or (with Forward refueling points) any island it holds.
      - If it doesn't, a friendly tanker within 3 cells (`TANKER_REACH`; 2 until 21 Dec 2026) must refuel it. Each tanker refuels 2 aircraft a turn (4 with the tanker boom upgrade).
@@ -215,9 +215,9 @@ Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score th
 - 2 from each outpost with an open runway.
 - 1 from each island held. The deep-water port island adds 2 more.
 - 2 with Agile logistics (supply depots are off sale).
-- 4 with the Logistics main effort that day.
+- 4 with the Logistics main effort, paid when it is locked in, not at day end (21 Dec 2026).
 
-**Research points each turn** (Captain Russell, 20 Dec 2026: tied to the bases, not given for existing): 1 from the Main Base, 1 from each outpost with an open runway, 1 from the research station island, and 2 more with the Research main effort that day (`researchFor`). Every screen shows the projected supply and research for the end of the day under its balances (`projected`).
+**Research points each turn** (Captain Russell, 20 Dec 2026: tied to the bases, not given for existing): 1 from the Main Base, 1 from each outpost with an open runway, 1 from the research station island, and 2 more with the Research main effort, paid when it is locked in (`payFocus`). Every screen shows the projected supply and research for the end of the day under its balances (`projected`).
 
 9. **Arrivals.** Bought units appear on the base named in the buy list (aircraft parked), buildings appear at their place (refunded if the place was lost this turn), decoys appear on their cell.
 10. **Next turn.** A Chinese upgrade bought last turn is ready. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
@@ -343,7 +343,7 @@ Schemes carry no main effort since 19 Dec 2026: the A5/A9 picks and locks in the
 
 ## Playtest wave 7 rules (Captain Russell, 19 Dec 2026)
 - **No ACE strips** and **no base posture**.
-- **Airlift:** an airlifter carries 1 garrison (2 with Strategic airlift). After landing its last one it must end a day on one of its own bases to load again (`u.lifted`).
+- **Airlift:** an airlifter carries 1 garrison (2 with Strategic airlift) or one SAM. It loads only on one of its own bases, by locking in the cargo (see Cargo above); once empty it must go back to a base.
 - **Decoys** cost 2 supply, belong to the A2 and last the whole match; nothing exposes them except taking a hit or the enemy's Pattern analysis.
 - **Cyber:** the cyber team does one task a day (Cyber Attack or Cyber Protection) from day 1; with a Cyber Operations Center it can do both. The Second cyber team upgrade is gone.
 - **Research:** each side starts with 5 research points.
@@ -360,9 +360,9 @@ Captain Russell, 13 Dec 2026: one focus area each turn instead of a map sector. 
 | Focus | Effect this turn |
 |---|---|
 | Afterburners | Every one of your aircraft moves 1 cell farther and its fuel range is 1 longer |
-| Research | +2 research points at the end of the turn |
+| Research | +2 research points the moment the A5/A9 locks it in (21 Dec 2026), so they can be spent today |
 | Intelligence | Everything that spots for you sees 2 cells farther: every aircraft, drone, SAM and garrison, and your three bases |
-| Logistics | +4 supply at the end of the turn |
+| Logistics | +4 supply the moment the A5/A9 locks it in (21 Dec 2026), so it can be spent today; a computer staff gets it at the start of resolve (`payFocus`) |
 | Force protection | Camouflage and dispersal: at the end of the day the enemy forgets where your units were (only what they see live stays), and their satellite photo the next day shows none of your units (`st.camo`) |
 
 (Old comms card, out of the deck since 20 Dec 2026; kept for old saves.)

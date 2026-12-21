@@ -33,7 +33,7 @@
       acts: ["Send a fighter: Sweep or Hunt", "Fly SEAD to silence a SAM", "Aim a bomber at the SAM", "Watch the day play out"]},
     {id: "DIRMOBFOR", icon: "seat-mob.svg", mock: "mob", name: "Director of Mobility Forces",
       real: "Directs the tankers and airlift that move and refuel the force.",
-      acts: ["Move the tanker up", "Refuel the fighter and the bomber", "Airlift a garrison to an island"]},
+      acts: ["Move the tanker up", "Refuel the fighter and the bomber", "Lock in the cargo, then airlift a garrison to an island"]},
     {id: "A4/A7", icon: "seat-a4.svg", mock: "a4", name: "Logistics and Mission Support",
       real: "Keeps the bases running: supply, construction and defense.",
       acts: ["Lock in each SAM's posture", "Hand out the day's reloads", "A seat asks for a building", "Approve it in Force Development"]},

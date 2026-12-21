@@ -136,6 +136,8 @@ function onMsg(cid, m) {
       if (o && typeof o === "object") D.units[id] = JSON.parse(JSON.stringify(o)); else delete D.units[id];
       /* a SAM posture locked in takes effect at once and holds for the day (Captain Russell, 21 Dec 2026) */
       if (o && o.modeLock && o.mode) E.lockPosture(H.game, sd, id, o.mode);
+      /* the airlifter's cargo locked in loads at once (Captain Russell, 21 Dec 2026) */
+      if (o && o.loadLock && o.load) E.lockCargo(H.game, sd, id, o.load);
     });
     var team = [];
     seatIds.forEach(function (s) { team = team.concat(E.seatTeam(s)); });
@@ -153,6 +155,8 @@ function onMsg(cid, m) {
       E.trimApprovals(H.game, sd, D, was); }
     /* Decentralized execution (USA): a seat's spends within 4 supply a day are approved at once (Captain Russell, 21 Dec 2026) */
     E.syncAuto(H.game, sd, D);
+    /* Logistics and Research pay out the moment they are locked in (Captain Russell, 21 Dec 2026) */
+    if (D.meLock) E.payFocus(H.game, sd, D.mainEffort);
     satNow(sd); tpApprove(sd);
     return pushAll();
   }
