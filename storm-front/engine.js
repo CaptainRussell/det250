@@ -1010,14 +1010,32 @@ var SAM_PRIORITY = ["Bomber", "Stealth multirole", "Early warning", "Tanker", "A
 function rank(list, u) { var i = list.indexOf(def(u).role); return i < 0 ? 99 : i; }
 
 /* The A5/A9's measures of effectiveness (Captain Russell, 18 Dec 2026), recorded for each side at the end of every
-   day: points, islands held, own aircraft flying, own units (and aircraft) lost and enemy units destroyed so far, supply on hand. */
-function moeOf(st, s) {
-  var o = OTHER[s], real = function (u) { return u.type !== "decoy"; };
+   day: points, islands held, own aircraft flying, own units (and aircraft) lost and enemy units destroyed so far, supply on hand.
+   Wave 18 (20 Dec 2026, the Analysis Window): more per day, fields only added, all from what the side itself knows:
+   rp research on hand, inc / rinc tomorrow's supply and research income, me the main effort used, units / lostBy /
+   killsBy counts by unit type (own alive, own lost, enemy destroyed), bld / bldBy own buildings, bldLost own buildings
+   lost, bldKills enemy buildings destroyed, upg upgrades done, hold island id -> holder, seen / seenBy the enemy units
+   in sight at day end (as the side sees them: an unexposed decoy counts as what it imitates). ctx = {vis, me}. */
+function moeOf(st, s, ctx) {
+  var o = OTHER[s], real = function (u) { return u.type !== "decoy"; }, cx = ctx || {};
+  var tally = function (list, f) { var t = {}; list.forEach(function (u) { var k = f ? f(u) : u.type; t[k] = (t[k] || 0) + 1; }); return t; };
+  var mine = st.units.filter(function (u) { return u.side === s && real(u); }), theirs = st.units.filter(function (u) { return u.side === o && real(u); });
+  var bl = (st.buildings || []), hold = {};
+  SC.islands.forEach(function (i) { hold[i.id] = st.islands[i.id].holder || null; });
+  var seenU = cx.vis ? st.units.filter(function (u) { return u.side === o && u.alive && cx.vis.units[u.id] && !(u.type === "decoy" && exposed(st, s, u)); }) : [];
   return {d: st.turn, vp: st.vp[s], evp: st.vp[o], isl: SC.islands.filter(function (i) { return st.islands[i.id].holder === s; }).length,
-    air: st.units.filter(function (u) { return u.side === s && u.alive && real(u) && isAir(u); }).length,
-    lost: st.units.filter(function (u) { return u.side === s && !u.alive && real(u); }).length,
-    airLost: st.units.filter(function (u) { return u.side === s && !u.alive && real(u) && isAir(u); }).length,
-    kills: st.units.filter(function (u) { return u.side === o && !u.alive && real(u); }).length, sup: st.supply[s]};
+    air: mine.filter(function (u) { return u.alive && isAir(u); }).length,
+    lost: mine.filter(function (u) { return !u.alive; }).length,
+    airLost: mine.filter(function (u) { return !u.alive && isAir(u); }).length,
+    kills: theirs.filter(function (u) { return !u.alive; }).length, sup: st.supply[s],
+    airKills: theirs.filter(function (u) { return !u.alive && isAir(u); }).length,
+    rp: researchOf(st, s), inc: incomeFor(st, s).total, rinc: researchFor(st, s).total, me: cx.me || null,
+    units: tally(mine.filter(function (u) { return u.alive; })), lostBy: tally(mine.filter(function (u) { return !u.alive; })),
+    killsBy: tally(theirs.filter(function (u) { return !u.alive; })),
+    bld: bl.filter(function (b) { return b.side === s && b.alive; }).length, bldBy: tally(bl.filter(function (b) { return b.side === s && b.alive; }), function (b) { return b.kind; }),
+    bldLost: bl.filter(function (b) { return b.side === s && !b.alive; }).length, bldKills: bl.filter(function (b) { return b.side === o && !b.alive; }).length,
+    upg: Object.keys((st.upgrades && st.upgrades[s] && st.upgrades[s].done) || {}).length,
+    hold: hold, seen: seenU.length, seenBy: tally(seenU, function (u) { return shownType(st, s, u); })};
 }
 function resolve(prev, rawOrders) {
   if (prev.over) throw new Error("The game is over.");
@@ -1448,7 +1466,7 @@ function resolve(prev, rawOrders) {
     st.camo[s] = st.turn + 1;
     log({k: "info", side: s, text: SIDE_NAME[s] + " force protection: units camouflage and disperse. The enemy's satellite won't see them tomorrow."});
   });
-  SIDES.forEach(function (s) { st.moe[s].push(moeOf(st, s)); });
+  SIDES.forEach(function (s) { st.moe[s].push(moeOf(st, s, {vis: vis[s], me: ME[s]})); });
   st.history.push({turn: st.turn, orders: O, errors: errors, events: ev});
   if (st.turn >= st.turns) {
     finish(st, log);

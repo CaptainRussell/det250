@@ -1,6 +1,7 @@
-/* Storm Front intro brief (Captain Russell, 18 Dec 2026): the introduction to the wargaming environment.
-   The 4.3 Training Objective, Commander's Intent and Additional Information from AFROTCI 36-2011 V1 (26 Oct 2026),
-   word for word, then one slide per staff role (Captain Russell, 18 Dec 2026: slides 1, 2, the roles slide, then the six roles). Clear graphics, little text. Then how a match runs: the phases and how you win.
+/* Storm Front intro brief (Captain Russell, 18 Dec 2026; reworked 20 Dec 2026): a quick reference for "What role am I,
+   and what can each role do?". The title, the 4.3 Training Objective and the Commander's Intent roles sentence from
+   AFROTCI 36-2011 V1 (26 Oct 2026) word for word, one slide per seat with a random cadet in it and a mock game that
+   plays the seat's key actions (mock.js), the dual hatted slide, then a snapshot playthrough of the main screens.
    Arrow keys, Space, Page Up/Down or a click move; F is full screen; #<n> opens a slide. */
 (function () {
   "use strict";
@@ -11,26 +12,6 @@
     coa: '<circle cx="5" cy="19" r="2"/><path d="M5 17v-4c0-3 3-4 6-4h2M13 9l-2-2M13 9l-2 2M5 13c0-3 3-4 6-4M11 9c3 0 6 1 6 4v2M17 15l-2-2M17 15l2-2"/>',
     exec: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
     debrief: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
-    table: '<path d="M3 10h18M5 10v9M19 10v9M8 10V7h8v3"/><path d="M2 19h4M18 19h4"/>',
-    packet: '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 11h6M10 15h6M4 6v15h11"/>',
-    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
-    chess: '<path d="M7 21h10M8 18h8l-1-6 2-3-3-5-2 2-2-1-2 4 2 3z"/>',
-    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-    laydown: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
-    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
-    monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 12l3-3 2 2 4-4"/>',
-    scales: '<path d="M12 4v16M7 20h10M4 8h16M6 8l-3 6a3 3 0 0 0 6 0zM18 8l-3 6a3 3 0 0 0 6 0z"/>',
-    fog: '<path d="M6 15a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.5A3.5 3.5 0 0 1 17 15z"/><path d="M4 19h16M7 22h10"/>',
-    route: '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>',
-    people: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M15 14c3 0 6 1.5 6 5"/>',
-    book: '<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 1h13M9 7h6"/>',
-    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
-    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
-    coin: '<circle cx="12" cy="12" r="9"/><path d="M15 9c-.5-1-1.6-1.5-3-1.5-1.8 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.5 0-2.6-.6-3-1.6M12 6v1.5M12 16.5V18"/>',
-    adapt: '<path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',
-    swords: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/>',
-    lead: '<path d="M4 21V4M4 4h12l-2 4 2 4H4"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
   };
   function ic(k, i) { return '<svg class="draw" style="--i:' + (i || 0) + '" viewBox="0 0 24 24" ' + S + ' aria-hidden="true">' + IC[k] + "</svg>"; }
@@ -40,37 +21,46 @@
   var SRC = '<span class="src">AFROTCI 36-2011 Volume 1, 26 Oct 2026 &middot; TO 4.3</span>';
 
   /* the seven seats (the A5/A9 added 18 Dec 2026, last so the earlier slide numbers hold), the same titles on both sides (what each does: SFGuide.GUIDE in guide.js) */
+  /* the seven seats, the same titles on both sides, in the order of the role slides (Captain Russell, 20 Dec 2026:
+     A2, A3, DIRMOBFOR, A4/A7, A6, A5/A9, then the JFACC last, since it approves what the others asked for).
+     Each role slide plays its own mock game (mock.js, key `mock`) beside the cadet holding the seat. */
   var ROLES = [
-    /* Captain Russell's slide edits of 18 Dec 2026 are written in here (edits.json emptied); the JFACC approves, the A5/A9 sets the main effort (Captain Russell, 18 Dec 2026). */
-    {id: "JFACC", icon: "seat-jfacc.svg", name: "Joint Force Air Component Commander", short: "Commands the air campaign",
-      real: "Commands every air force in the theater and owns the air campaign.",
-      game: "Approves the Course of Action and every purchase, reads the day with the staff, and Commands their Team.",
-      tiles: [["coa", "Approves COA", "Locked in for the match"], ["coin", "Approves Spending", "Every buy and upgrade", "go"], ["monitor", "Reads the Day", "What changed, what we lost"], ["br-command.webp", "Commands their Team", "Commits the day's orders"]]},
-    {id: "A2", icon: "seat-a2.svg", name: "Intelligence", short: "Finds the enemy",
+    {id: "A2", icon: "seat-a2.svg", mock: "a2", name: "Intelligence",
       real: "Finds the enemy and tells the commander what it will do next.",
-      game: "Directs the drones and the early warning jet, places decoys, and reports enemy movements.",
-      tiles: [["rq4.webp", "Directs ISR Assets", "Cover the islands"], ["e3.webp", "Finds Hidden Enemy Assets", "See farther"], ["b-isr.webp", "Tracks Enemy SAM Sites", "Unlocks more sensors"], ["it-decoy.webp", "Identifies Enemy Decoy Systems", "Pattern analysis"]]},
-    {id: "A3", icon: "seat-a3.svg", name: "Combat Operations", short: "Runs the fight",
+      acts: ["Fly the ISR drone to find the enemy", "Move the E-3G: it sees 3 cells", "Place a decoy on home land"]},
+    {id: "A3", icon: "seat-a3.svg", mock: "a3", name: "Combat Operations",
       real: "Runs the fight: who flies, where they go and what they hit.",
-      game: "Directs fighters, bombers, CCA Wingmen, and Launches Cruise Missiles",
-      tiles: [["f22.webp", "Directs Fighters", "Sweep and cover", "usa"], ["b2.webp", "Directs Bombers", "Strike targets"], ["cca.webp", "Directs Wingman Drones", "Fly with the fighters"], ["jassm.webp", "Launches Cruise Missiles", "Hit from range"]]},
-    {id: "DIRMOBFOR", icon: "seat-mob.svg", name: "Director of Mobility Forces", short: "Moves and refuels the force",
+      acts: ["Send a fighter to the island", "Aim a bomber at the enemy base", "Watch the day play out"]},
+    {id: "DIRMOBFOR", icon: "seat-mob.svg", mock: "mob", name: "Director of Mobility Forces",
       real: "Directs the tankers and airlift that move and refuel the force.",
-      game: "Places tankers, flies airlift and lands the garrisons to take islands.",
-      tiles: [["kc46.webp", "Tankers", "Stretch fuel range"], ["c17.webp", "Airlift", "Move the force"], ["garrison-usa.webp", "Garrisons", "Take and hold islands", "usa"], ["it-resupply.webp", "Resupply", "Back to base to reload"]]},
-    {id: "A4/A7", icon: "seat-a4.svg", name: "Logistics and Mission Support", short: "Builds and sustains the bases",
-      real: "Keeps the bases running: supply, construction, defense and repair.",
-      game: "Builds every building, places the SAMs and repairs cratered runways.",
-      tiles: [["b-sqops.webp", "Buildings", "Unlock what you can buy"], ["patriot.webp", "SAMs", "Defend bases and islands"], ["i-crater.webp", "Runway repair", "Get jets flying again"], ["b-depot.webp", "Depots", "More supply each day", "go"]]},
-    {id: "A5/A9", icon: "seat-a5.svg", name: "Plans and Assessment", short: "Plans the fight and measures it",
-      real: "Plans the next fight, then measures how the current one is going.",
-      game: "Picks the COAs, gives each a scheme of maneuver and recommends one; each day tracks the measures of effectiveness and sets the Main Effort; leads the debrief as the A9.",
-      tiles: [["br-coa.webp", "Pick the COAs", "Build three of six"], ["coa", "Scheme of maneuver", "Hop, sweep, strike, turtle, feint"], ["f-strike.webp", "Sets the Main Effort", "Every day of the fight"], ["br-debrief.webp", "Lead the debrief", "As the A9"]]},
-    {id: "A6", icon: "seat-a6.svg", name: "Communication and Cyber", short: "Fights in cyberspace and space",
-      real: "Focuses on keeping networks, communications, and cyber operations running in contested environments",
-      game: "Tasks the cyber team in offensive and defensive operations, and directs satellite usage.",
-      tiles: [["cy-attack.webp", "Offensive Cyber", "Down jets in one cell"], ["cy-protect.webp", "Defensive Cyber", "Save one aircraft"], ["kh11.webp", "Satellite Usage", "See them right now"], ["monitor", "Networks and comms", "Keep the links up"]]}
+      acts: ["Move the tanker up", "Refuel the fighter and the bomber", "Airlift a garrison to an island"]},
+    {id: "A4/A7", icon: "seat-a4.svg", mock: "a4", name: "Logistics and Mission Support",
+      real: "Keeps the bases running: supply, construction and defense.",
+      acts: ["Move a SAM to cover the coast", "A seat asks for a building", "Approve it in Force Development"]},
+    {id: "A6", icon: "seat-a6.svg", mock: "a6", name: "Communication and Cyber",
+      real: "Keeps networks and communications running, and fights in cyberspace and space.",
+      acts: ["Pick the satellite", "Aim it at a patch of hexes", "The photo shows the enemy there now"]},
+    {id: "A5/A9", icon: "seat-a5.svg", mock: "a5", name: "Plans and Assessment",
+      real: "Leads planning, sets the main effort each day and leads the debrief.",
+      acts: ["Pick and lock in the main effort", "Approve research requests"]},
+    {id: "JFACC", icon: "seat-jfacc.svg", mock: "jf", name: "Joint Force Air Component Commander",
+      real: "Commands the air campaign and owns every decision to spend.",
+      acts: ["Read each request from the staff", "Approve or deny", "Confirm: the day ends on the clock"]}
   ];
+
+  /* a random cadet in each seat, fresh every load (Captain Russell, 20 Dec 2026): AS 200s on the staff, an AS 300 as the JFACC, no one twice */
+  var PEOPLE = (window.D250_ROSTER && window.D250_ROSTER.people) || {};
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function pool(c) { return shuffle(Object.keys(PEOPLE).filter(function (k) { return PEOPLE[k] && PEOPLE[k][2] === c; })); }
+  var P200 = pool("AS200"), P300 = pool("AS300"), WHO = {};
+  ROLES.forEach(function (r) { WHO[r.id] = r.id === "JFACC" ? P300.shift() : P200.shift(); });
+  function cname(seat) { var k = WHO[seat]; return k ? "C/" + PEOPLE[k][0] : "Cadet"; }
+  function face(seat, cls) {
+    var r = ROLES.filter(function (x) { return x.id === seat; })[0], k = WHO[seat], fb = ART + (r ? r.icon : "seat-jfacc.svg");
+    return '<img class="' + (cls || "face") + (k ? "" : " nf") + '" src="' + (k ? "../../org-chart/photos/" + k + ".jpg" : fb) + '" alt="" onerror="this.onerror=null;this.src=\'' + fb + '\';this.classList.add(\'nf\')">';
+  }
+  if (window.SFMock) ROLES.forEach(function (r) { SFMock.face(r.id, function () { return '<span class="mface">' + face(r.id, "mf") + "<span>" + cname(r.id) + "</span></span>"; }); });
+  var M = function (k, seat, cls) { return window.SFMock ? SFMock.html(k, seat, cls) : ""; };
 
   var SL = [
     /* 1 title */
@@ -90,76 +80,74 @@
         tile("exec", "Execution", "", 7, "") + arrow(8) +
         tile("debrief", "Debriefing", "", 9, "") + "</div></div>";
     },
-    /* 3 intent: roles */
+    /* 3 the seven seats, with today's cadets */
     function (n) {
       return '<div class="slide">' + kick("Commander's Intent", n) +
         '<h2 class="t in" style="--i:1">Seven roles on every staff</h2>' +
         '<div class="quote sm in" style="--i:2">All participants will be <mark>assigned specific roles</mark> (e.g., Commander, Ops, Intel) and must have access to relevant reference materials.' + SRC + "</div>" +
         '<div class="roles">' + ROLES.map(function (r, i) {
-          return '<div class="role in" style="--i:' + (3 + i) + '"><img src="' + ART + r.icon + '" alt=""><div><b>' + r.id + "</b><em>" + r.name + "</em></div></div>";
+          return '<div class="role in" style="--i:' + (3 + i) + ";--st:" + SFTone(r.id) + '"><img src="' + ART + r.icon + '" alt=""><div><b>' + r.id + "</b><em>" + r.name + '</em><span class="who">' + face(r.id, "rf") + cname(r.id) + "</span></div></div>";
         }).join("") + "</div></div>";
     }
   ].concat(ROLES.map(function (r, k) {
-    /* 4 to 10: one slide per role */
+    /* 4 to 10: one slide per seat, with its cadet and its own mock game */
     return function (n) {
-      return '<div class="slide">' + kick("The staff &middot; " + (k + 1) + " of " + ROLES.length, n) +
-        '<div class="rhead in" style="--i:1"><img src="' + ART + r.icon + '" alt=""><div><h2 class="t">' + r.id + "</h2><div class=\"rname\">" + r.name + "</div></div></div>" +
-        '<div class="rline in" style="--i:2"><span>In the real world</span>' + r.real + "</div>" +
-        '<div class="rline game in" style="--i:3"><span>In Storm Front</span>' + r.game + "</div>" +
-        '<div class="row pics" style="grid-template-columns:repeat(4,1fr)">' + r.tiles.map(function (t, i) { return tile(t[0], t[1], "", 4 + i, t[3] || ""); }).join("") + "</div></div>";
+      return '<div class="slide rs">' + kick("The staff &middot; " + (k + 1) + " of " + ROLES.length, n) +
+        '<div class="rgrid"><div class="rleft">' +
+        '<div class="rh in" style="--i:1;--st:' + SFTone(r.id) + '"><img src="' + ART + r.icon + '" alt=""><div><h2 class="t">' + r.id + '</h2><div class="rname">' + r.name + "</div></div></div>" +
+        '<div class="cadet in" style="--i:2">' + face(r.id) + "<div><small>Your " + r.id + "</small><b>" + cname(r.id) + "</b></div></div>" +
+        '<div class="rreal in" style="--i:3">' + r.real + "</div>" +
+        '<ol class="acts in" style="--i:4">' + r.acts.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ol></div>" +
+        '<div class="rright in" style="--i:2">' + M(r.mock, r.id) + "</div></div></div>";
     };
   }));
 
-  /* how a match runs (Captain Russell, 18 Dec 2026: the brief also walks the phases of the game), after the roles so the earlier slide numbers hold */
-  var PHASES = [
-    {id: "setup", icon: "people", name: "Set up", lead: "Before day 1 &middot; White Cell",
-      line: "Read the packet, join the room, and take your seats.",
-      tiles: [["packet-cover.webp", "Scenario packet", "24 hours ahead"], ["way-join.svg", "Join the room", "Code or QR"], ["people", "Take your seats", "4 to 7 per team"], ["way-test.svg", "Practice a seat", "Against the computer", "go"]]},
-    {id: "plan", icon: "coa", name: "Mission planning and COA development", lead: "15 to 30 minutes &middot; the A5/A9 leads",
-      line: "Read the mission, pick and build three of six courses of action, give each a scheme of maneuver and pick one.",
-      tiles: [["plan", "Mission", "JFACC: the mission and the map"], ["br-coa.webp", "Pick the COAs", "Extra unit and building"], ["chess", "Scheme of maneuver", "Pre-filled, with options"], ["lead", "Decide", "JFACC locks in the COA", "go"]]},
-    {id: "day", icon: "exec", name: "Execution: one day", lead: "10 days &middot; 3 minutes of orders each",
-      line: "Every seat orders its own units at the same time. Both sides resolve at once.",
-      tiles: [["target", "Give orders", "Right click on the map"], ["coin", "Approve spending", "JFACC: Approve or Deny", "go"], ["bolt", "Commit", "JFACC sends the day"], ["eye", "Watch the day", "Under fog of war"]]},
-    {id: "adapt", icon: "adapt", name: "Adapt", lead: "Every day &middot; the whole staff",
-      line: "The enemy and the White Cell change the problem. Adjust the plan, not just the moves.",
-      tiles: [["i-typhoon.webp", "Injects", "About every other day"], ["chess", "New orders", "Every day, from the day log"], ["monitor", "Measures", "A5/A9 tracks them daily"], ["f-strike.webp", "Main effort", "The A5/A9 sets it each day"]]},
-    {id: "debrief", icon: "debrief", name: "Debriefing", lead: "After day 10 &middot; the A9 leads",
-      line: "The after action review: what happened, why, and what you would do next time.",
-      tiles: [["chess", "The result", "The game decides"], ["route", "Plan vs reality", "Scheme over real tracks"], ["fog", "What each side saw", "Replay against the truth"], ["br-debrief.webp", "Went well, didn't", "Team notes, not scored"]]}
+  /* dual hatted (Captain Russell, 18 and 20 Dec 2026): with 4 to 6 cadets one cadet holds several seats; a hat switch in the top bar swaps them */
+  var TEAM4 = [["JFACC", "A5/A9"], ["A2", "A6"], ["A3"], ["DIRMOBFOR", "A4/A7"]];
+  var HATS = {A2: [["rq4.webp", "ISR drones"], ["e3.webp", "E-3G Sentry"], ["it-decoy.webp", "Decoys"]],
+    A6: [["kh11.webp", "Satellite photo"], ["cy-attack.webp", "Cyber Attack"], ["cy-protect.webp", "Cyber Protection"]]};
+  SL.push(function (n) {
+    return '<div class="slide rs">' + kick("The staff &middot; dual hatted", n) +
+      '<div class="rgrid"><div class="rleft">' +
+      '<h2 class="t in" style="--i:1">One cadet, two seats<small>4 to 6 players? Some cadets wear two hats.</small></h2>' +
+      '<div class="t4 in" style="--i:2"><small>A team of 4</small>' + TEAM4.map(function (g) {
+        return '<div class="t4r">' + face(g[0], "rf") + "<b>" + cname(g[0]) + "</b><span>" + g.map(function (s) { return '<i style="--st:' + SFTone(s) + '">' + s + "</i>"; }).join("+") + "</span></div>";
+      }).join("") + "</div></div>" +
+      '<div class="rright in" style="--i:2"><div class="mock hatbox" data-hat="A2">' +
+      '<div class="mbar"><div class="mwho"><span class="mface">' + face("A2", "mf") + "<span>" + cname("A2") + '</span></span></div>' +
+      '<div class="hat" role="group" aria-label="Seat"><button type="button" data-h="A2" aria-pressed="true">A2</button><button type="button" data-h="A6" aria-pressed="false">A6</button></div>' +
+      '<div class="mres"><span class="hint">Tap to switch hats</span></div></div>' +
+      ["A2", "A6"].map(function (s) {
+        var r = ROLES.filter(function (x) { return x.id === s; })[0];
+        return '<div class="hatp" data-p="' + s + '" style="--st:' + SFTone(s) + '"><div class="hbig"><img src="' + ART + r.icon + '" alt=""><div><small>Wearing the hat of</small><b>' + s + "</b><span>" + r.name + "</span></div></div>" +
+          '<small class="hlab">Actions available</small><div class="hacts">' + HATS[s].map(function (h) { return '<div class="ha"><img src="' + ART + h[0] + '" alt=""><b>' + h[1] + "</b></div>"; }).join("") + "</div></div>";
+      }).join("") + "</div></div></div></div>";
+  });
+
+  /* snapshot playthrough (Captain Russell, 20 Dec 2026): the main screens, playing */
+  var SNAP = [
+    {id: "plan", title: "Mission planning", line: "Before day 1. Five steps, each locked in once done.",
+      acts: ["Mission analysis: the JFACC", "Bases: the A5/A9", "Build COAs: the A5/A9", "Enemy COAs: the A5/A9", "Decision: the JFACC locks one in"]},
+    {id: "map", title: "The game map", line: "10 days. Every seat orders its own units at the same time.",
+      acts: ["Victory Points: most after day 10 wins", "Supply buys units and buildings", "Research points buy upgrades", "Left click selects, right click orders", "Force Development: everything you can buy"]},
+    {id: "fd", title: "Force Development", line: "One window for every building, unit and upgrade.",
+      acts: ["One row per directorate", "Buildings unlock units and research", "Ask for it, then the approver decides", "Approvers: A4/A7, JFACC and A5/A9"]},
+    {id: "fog", title: "Fog of war", line: "You only see what your units see.",
+      acts: ["The clock runs out: the day resolves", "The jets fly and the fog clears where they see", "Enemies they spot show for the whole staff"]},
+    {id: "debrief", title: "The debrief", line: "After day 10 the A9 leads the after action review.",
+      acts: ["The result: the game decides", "Victory Points day by day", "The plan against what happened", "Went well, didn't go well"]}
   ];
-  SL = SL.concat([
-    /* 11 overview */
-    function (n) {
-      return '<div class="slide why">' + kick("How a match runs", n) +
-        '<h2 class="t in" style="--i:1">One match, start to finish<small>The same steps as the training objective</small></h2>' +
-        '<div class="lede in" style="--i:2">Execution repeats for 10 days: orders, approvals, commit, watch, adapt.</div>' +
-        '<div class="flow">' + tile("people", "Set up", "Join and take seats", 2, "") + arrow(3) +
-        tile("coa", "Plan", "Mission and COAs", 4, "") + arrow(5) +
-        tile("exec", "Execute", "10 days", 6, "go") + arrow(7) +
-        tile("debrief", "Debrief", "The after action review", 8, "") + "</div></div>";
-    }
-  ]).concat(PHASES.map(function (p, k) {
-    /* 12 to 16: one slide per phase */
+  SL = SL.concat(SNAP.map(function (p, k) {
     return function (n) {
-      return '<div class="slide">' + kick("How a match runs &middot; " + (k + 1) + " of " + PHASES.length, n) +
-        '<div class="rhead in" style="--i:1"><div class="phic">' + ic(p.icon, 1) + '</div><div><h2 class="t">' + p.name + '</h2><div class="rname">' + p.lead + "</div></div></div>" +
-        '<div class="rline game in" style="--i:2">' + p.line + "</div>" +
-        '<div class="row pics" style="grid-template-columns:repeat(4,1fr)">' + p.tiles.map(function (t, i) { return tile(t[0], t[1], t[2], 3 + i, t[3] || ""); }).join("") + "</div></div>";
+      return '<div class="slide rs">' + kick("Snapshot playthrough &middot; " + (k + 1) + " of " + SNAP.length, n) +
+        '<div class="rgrid"><div class="rleft">' +
+        '<h2 class="t in" style="--i:1">' + p.title + "</h2>" +
+        '<div class="rreal in" style="--i:2">' + p.line + "</div>" +
+        '<ol class="acts in" style="--i:3">' + p.acts.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ol></div>" +
+        '<div class="rright in" style="--i:2">' + M(p.id, "", "snap s-" + p.id) + "</div></div></div>";
     };
-  })).concat([
-    /* 17 how you win */
-    function (n) {
-      return '<div class="slide">' + kick("How a match runs", n) +
-        '<h2 class="t in" style="--i:1">How you win<small>Most Victory Points (VP) after day 10. The game decides, nothing else.</small></h2>' +
-        '<div class="lede in" style="--i:2">No votes and no judges. The White Cell runs the clock and never changes the score.</div>' +
-        '<div class="row pics" style="grid-template-columns:repeat(4,1fr)">' +
-        tile("garrison-usa.webp", "+1 a day", "Each island you hold", 2, "usa") +
-        tile("swords", "Kills", "Half the unit's cost", 3, "") +
-        tile("i-crater.webp", "+2 a day", "Enemy Main Base runway cratered", 4, "") +
-        tile("garrison-china.webp", "+5 each", "Islands held at the end", 5, "china") + "</div></div>";
-    }
-  ]);
+  }));
+  function SFTone(id) { return (window.SFMock && SFMock.TONE[id]) || "#f1be48"; }
 
   var stage = document.getElementById("stage"), dots = document.getElementById("dots"), num = document.getElementById("num");
   var prev = document.getElementById("prevBtn"), next = document.getElementById("nextBtn"), fs = document.getElementById("fsBtn");
@@ -175,17 +163,40 @@
   }
   function show(i) {
     at = Math.max(0, Math.min(SL.length - 1, i));
+    if (window.SFMock) SFMock.stop();
+    stopHat();
     stage.innerHTML = SL[at](at + 1 + " / " + SL.length);
     [].forEach.call(dots.children, function (b, j) { b.classList.toggle("on", j === at); });
     num.textContent = at + 1 + " of " + SL.length;
     prev.disabled = at === 0; next.disabled = at === SL.length - 1;
     history.replaceState(null, "", "#" + (at + 1));
     HOOK.forEach(function (f) { f(); });
+    if (window.SFMock) SFMock.start(stage, function () { HOOK.forEach(function (f) { f(); }); });
+    startHat();
+  }
+  /* the dual hatted slide: the hat switch flips by itself every few seconds; a click picks one and holds it a while */
+  var hatT = null;
+  function stopHat() { clearInterval(hatT); clearTimeout(hatT); hatT = null; }
+  function setHat(box, s) {
+    box.setAttribute("data-hat", s);
+    [].forEach.call(box.querySelectorAll(".hat button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-h") === s ? "true" : "false"); });
+  }
+  function startHat() {
+    var box = stage.querySelector(".hatbox"); if (!box) return;
+    box.querySelector(".hat").addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return; e.stopPropagation();
+      setHat(box, b.getAttribute("data-h")); stopHat(); hatT = setTimeout(function () { autoHat(box); }, 8000);
+    });
+    autoHat(box);
+  }
+  function autoHat(box) {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    hatT = setInterval(function () { setHat(box, box.getAttribute("data-hat") === "A2" ? "A6" : "A2"); }, 3500);
   }
   prev.onclick = function () { show(at - 1); };
   next.onclick = function () { show(at + 1); };
   dots.onclick = function (e) { var b = e.target.closest("button"); if (b) show([].indexOf.call(dots.children, b)); };
-  stage.onclick = function () { if (!document.documentElement.classList.contains("editing")) show(at + 1); };
+  stage.onclick = function (e) { if (e.target.closest && e.target.closest(".hat")) return; if (!document.documentElement.classList.contains("editing")) show(at + 1); };
   function full() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
   fs.onclick = full;
   document.addEventListener("fullscreenchange", function () { fs.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; setTimeout(fit, 50); });
@@ -200,7 +211,7 @@
     else if (k === "f" || k === "F") full();
   });
   /* for edit.js: each slide's id (edits are kept per slide id, so a slide keeps its edits if slides move) */
-  var SID = ["title", "objective", "roles"].concat(ROLES.map(function (r) { return "role-" + r.id; }), ["phases"], PHASES.map(function (p) { return "phase-" + p.id; }), ["win"]);
+  var SID = ["title", "objective", "roles"].concat(ROLES.map(function (r) { return "role-" + r.id; }), ["dual"], SNAP.map(function (p) { return "snap-" + p.id; }));
   var HOOK = [];
   window.SFBrief = { stage: stage, id: function () { return SID[at]; }, num: function () { return at + 1; }, onShow: function (f) { HOOK.push(f); } };
   window.addEventListener("resize", fit);

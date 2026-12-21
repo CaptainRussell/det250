@@ -26,7 +26,7 @@ var REFS = {
     ideas: ["The JFACC plans, coordinates, allocates and tasks joint air operations for the joint force commander, through an air operations center.",
       "Air tasking runs on a cycle: objectives and guidance, target development, weaponeering and allocation, the air tasking order, execution, and assessment.",
       "Assessment feeds the next cycle: what worked last cycle shapes the next set of tasks."],
-    game: "Every day is one tasking cycle: guidance (main effort), orders, the JFACC commits, the day resolves, and the log is your assessment."},
+    game: "Every day is one tasking cycle: guidance (main effort), orders, the clock runs out, the day resolves, and the log is your assessment."},
   "afdp2-0": {num: "AFDP 2-0", title: "Intelligence", site: AF, seats: ["A2", "JFACC"],
     ideas: ["Intelligence supports the commander's decisions; collection is planned against the commander's questions, not just what sensors happen to see.",
       "Analysts estimate the adversary's most likely and most dangerous courses of action so the commander can plan for both.",
@@ -66,8 +66,8 @@ var REFS = {
 
 /* ---------- seat guides ---------- */
 var GUIDE = {
-  "JFACC": {job: "Command the air campaign. You approve every unit buy and every other use of supply (the A4/A7 approves buildings, the A5/A9 research) and commit your side's orders each day; the A5/A9 sets the main effort.",
-    turn: ["Planning: hear the A5/A9's COAs and schemes of maneuver, then lock in one on the Decision step.", "Read the day log with the staff: what changed, what did we lose, what did A2 see?", "Check the main effort the A5/A9 set for today, and talk it over if you disagree.", "Set the build order: which building the A4/A7 puts up first decides what your staff can buy from the next day (fighters, bombers, tankers, more drones, a working cyber team).", "Approve the staff's spending: every unit, one-time item, garrison, runway repair and decoy needs your approval. Buildings are the A4/A7's to approve, research the A5/A9's.", "Check every seat is Done, look over the plan on the map, then commit or send it back with a note."],
+  "JFACC": {job: "Command the air campaign. You approve every unit buy and every other use of supply (the A4/A7 approves buildings, the A5/A9 research); the day ends when the clock runs out; the A5/A9 sets the main effort.",
+    turn: ["Planning: hear the A5/A9's COAs and schemes of maneuver, then lock in one on the Decision step.", "Read the day log with the staff: what changed, what did we lose, what did A2 see?", "Check the main effort the A5/A9 set for today, and talk it over if you disagree.", "Set the build order: which building the A4/A7 puts up first decides what your staff can buy from the next day (fighters, bombers, tankers, more drones, a working cyber team).", "Approve the staff's spending: every unit, one-time item, garrison, runway repair and decoy needs your approval. Buildings are the A4/A7's to approve, research the A5/A9's.", "Look over the plan on the map with the staff before the clock runs out."],
     watch: ["Your COA: play to it, since its edge holds all match.", "The score: island points every day, and +5 per island at the end.", "Cities and shipping lanes: firing into them costs points."],
     talk: "Everyone, but mostly A2 (what's out there) and A3 (what we can hit).",
     tips: ["Decide the build order before day 1: rush fighters, build toward bombers, or put the economy first.", "Give intent before day 1, so the staff keeps working when comms go down.", "A plan with no main effort spreads the force thin."]},
@@ -77,7 +77,7 @@ var GUIDE = {
     talk: "JFACC and A3 every day; A6 for satellite photos.",
     tips: ["Park the early warning jet behind your fighters, not in front of them.", "High ground gives a ground sensor 1 more cell of sight.", "Three decoys in a row look like a real buildup."]},
   "A3": {job: "Run combat operations: fighters, bombers, cruise missile salvos, and the side's unique strike unit. You start with 2 fighters; you buy more once Squadron Operations stands, and bombers once a Weapons Storage Area does.",
-    turn: ["Set each multirole fighter's loadout: air-to-air or strike.", "Move fighters to sweep or cover the islands. A CCA that ends the day in a fighter's cell flies as its wingman.", "Pick strike and salvo targets; check the odds the game shows before you commit.", "Keep every aircraft within its fuel range of a base, or near a tanker."],
+    turn: ["Set each multirole fighter's loadout: air-to-air or strike.", "Move fighters to sweep or cover the islands. A CCA that ends the day in a fighter's cell flies as its wingman.", "Pick strike and salvo targets; check the odds the game shows before the clock runs out.", "Keep every aircraft within its fuel range of a base, or near a tanker."],
     watch: ["Enemy SAM rings: an active SAM shows itself, a silent one may be waiting.", "Home bases are off limits until an ROE inject allows strikes there.", "Cities: a strike or missile into one costs 2 points, hit or miss."],
     talk: "A2 for targets, DIRMOBFOR for tankers, A5/A9 for the main effort.",
     tips: ["Enemy buildings at their outposts are targets: knocking one out locks what it builds.", "An enemy fighter next to an island stops the enemy holding it.", "Missiles fired over enemy SAMs can be shot down before they arrive."]},
