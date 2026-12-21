@@ -14,7 +14,7 @@
    may switch to the backup scheme once after the trigger; the A5/A9 tracks the measures of effectiveness and
    recommends each day's main effort; after the match it leads the debrief as the A9. Nothing typed here is scored
    (his rule: nothing subjective affects play). Who writes what: each field names the seats that may edit it; the
-   JFACC may edit every plan field. The White Cell laptop checks every edit again (applyPatch).
+   Only a field's own seat may edit it (21 Dec 2026). The White Cell laptop checks every edit again (applyPatch).
    Loaded after engine.js and ui.js; runs in the browser and in Node. */
 (function (root) {
 "use strict";
@@ -222,7 +222,7 @@ function fix(plan) {
 /* ---------- who may edit what, and the limits ---------- */
 function field(path, side) {
   var p = path.split(".");
-  if (path === "step") return {own: ["A5"], kind: "step", when: "plan"};
+  if (path === "step") return {own: ["A5", "JFACC"], kind: "step", when: "plan"};   /* stepWho decides which step */
   if (p[0] === "bases" && p.length === 2 && SLOTS.some(function (q) { return q[0] === p[1]; })) return {own: ["A5"], kind: "spot", when: "plan"};
   if (p[0] === "intel" && (p[1] === "likely" || p[1] === "dangerous") && p.length === 2) return {own: ["A5"], max: 240, when: "plan"};
   if (p[0] === "intel" && (p[1] === "ml" || p[1] === "md") && p.length === 2) return {own: ["A5"], kind: "esch", when: "plan"};
@@ -239,7 +239,9 @@ function field(path, side) {
 function stage(phase) { return phase === "lobby" || phase === "plan" ? "plan" : phase === "over" ? "over" : "play"; }
 function canEdit(path, seats, phase) {
   var f = field(path); if (!f || f.when !== stage(phase)) return false;
-  return seats.indexOf("JFACC") >= 0 && f.when !== "over" ? true : seats.some(function (s) { return f.own.indexOf(s) >= 0; });
+  /* only the seat that owns a field changes it (Captain Russell, 21 Dec 2026: bases, COAs and the enemy picture are
+     the A5/A9's alone; the rest of the staff gives input out loud) */
+  return seats.some(function (s) { return f.own.indexOf(s) >= 0; });
 }
 function clean(f, v, side) {
   if (f.max) return v == null ? "" : String(v).slice(0, f.max);
@@ -283,7 +285,7 @@ function pathStep(path) {
   if (path === "pick.coa" || path === "pick.backup" || path === "pick.trigger") return [4];
   return null;
 }
-function stepWho(n, seats) { var s = STEPS[n]; return !!s && (seats.indexOf("JFACC") >= 0 || seats.some(function (q) { return s.who.indexOf(q) >= 0; })); }
+function stepWho(n, seats) { var s = STEPS[n]; return !!s && seats.some(function (q) { return s.who.indexOf(q) >= 0; }); }
 /* why the step can't be finished yet, or null */
 function stepBlock(plan, side) {
   if (plan.step === 1) { var B = {}; SLOTS.forEach(function (q) { B[q[0]] = plan.bases[q[0]]; }); return E.basesOk(side || "usa", B); }
@@ -593,7 +595,7 @@ function helpPop() {
     "<li><b>Step 3, A5/A9:</b> pick and build three of the six COAs, give each a scheme of maneuver and recommend one.</li>" +
     "<li><b>Step 4, A5/A9:</b> pick the enemy\'s most likely and most dangerous scheme of maneuver (ask the A2); it is drawn on the map.</li>" +
     "<li><b>Step 5, JFACC:</b> compare them, with the A5/A9\'s recommendation marked, and lock one in. A3, DIRMOBFOR, A4/A7 and A6 check each COA works for their units.</li>" +
-    "<li>A JFACC sandwich: the JFACC opens and closes planning, the A5/A9 does the middle. Each step locks when it is done, and the JFACC can do any step.</li></ul>" +
+    "<li>A JFACC sandwich: the JFACC opens and closes planning, the A5/A9 does the middle. Each step locks when it is done. Only the step's own seat can work it; the rest of the staff gives input out loud.</li></ul>" +
     '<p class="note">Short a player? One cadet can hold more than one seat (dual hatted).</p></div></details>';
 }
 /* The button that finishes the step on screen (or why it can't yet). */
@@ -610,7 +612,7 @@ function stepGo(plan, side, n, seats, ph) {
   if (n !== plan.step || n >= LAST) return n < plan.step ? '<p class="steplock">✓ ' + esc(STEPS[n].name) + " is locked in.</p>" : "";
   var who = stepWho(n, seats) && stage(ph) === "plan", why = stepBlock(plan, side);
   return '<div class="row stepgo"><button type="button" class="btn go" data-act="p-step"' + (who && !why ? "" : " disabled") + ">" + esc(STEPS[n].go) + "</button><small>" +
-    esc(!who ? "The " + STEPS[n].who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(" or ") + (STEPS[n].who.indexOf("JFACC") < 0 ? " (or the JFACC)" : "") + " finishes this step." : why || "This locks the step: it can't be changed after.") + "</small></div>";
+    esc(!who ? "The " + STEPS[n].who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(" or ") + " finishes this step." : why || "This locks the step: it can't be changed after.") + "</small></div>";
 }
 /* The whole planning room. o: {seats, phase, tab, tent, terrain, slot} */
 function planHtml(plan, side, o) {
@@ -623,7 +625,7 @@ function planHtml(plan, side, o) {
     '<div class="prtabs" role="tablist">' + STEPS.map(function (t, i) {
       var st = i < plan.step ? " done" : i > plan.step ? " later" : "";
       return '<button type="button" role="tab" class="prtab' + (ti === i ? " on" : "") + st + '" data-act="p-tab" data-tab="' + t.k + '" aria-selected="' + (ti === i) + '"' + (i > plan.step ? " disabled" : "") + ">" + (i < plan.step ? "✓ " : "") + (i + 1) + ". " + esc(t.name) +
-        "<small>" + (i > plan.step ? "Locked until step " + i + " is done" : t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ")) + "</small></button>"; }).join("") + "</div>" + helpPop() + "</div>";
+        "<small>" + (i > plan.step ? "Locked until step " + i + " is done" : t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ")) + "</small></button>"; }).join("") + "</div>" + (o.hat || "") + helpPop() + "</div>";
   var B = basesOf(plan, side);
   if (tab === "mission") {
     h += stdView(missionHtml(side) +
@@ -672,7 +674,7 @@ function planHtml(plan, side, o) {
 function q0(v) { return !!v; }
 function ta(plan, path, seats, phase, label, rows, ph) {
   var f = field(path), v = getPath(plan, path) || "", ok = canNow(plan, path, seats, phase);
-  var who = f.own.length === SEATS.length ? "" : f.own.map(function (s) { return SEAT_NAME[s].split(" /")[0]; }).join(" or ") + (f.own.indexOf("JFACC") < 0 && f.when !== "over" ? " (or JFACC)" : "");
+  var who = f.own.length === SEATS.length ? "" : f.own.map(function (s) { return SEAT_NAME[s].split(" /")[0]; }).join(" or ");
   return '<label class="fld pf"><span>' + esc(label) + (who ? ' <small class="own">' + esc(who) + "</small>" : "") + "</span>" +
     '<textarea class="textin" rows="' + rows + '" maxlength="' + f.max + '" data-pf="' + esc(path) + '"' + (ok ? "" : " readonly") + ' placeholder="' + esc(ph || "") + '">' + esc(v) + "</textarea></label>";
 }
@@ -1202,7 +1204,7 @@ function screen(o) {
   var briefAt = null;
   function briefBody(side, only) {
     var plan = o.plan(side);
-    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, nofog: st.nofog, ew: st.ew});
+    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, nofog: st.nofog, ew: st.ew, hat: !only && o.hatBar ? o.hatBar() : ""});
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;

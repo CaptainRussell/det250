@@ -486,7 +486,11 @@ function onPanel(act, t) {
     endArmed = 0; return endMatch();
   }
   if (act === "start") return startTurn();
-  if (act === "plan") { H.phase = "plan"; H.left = null; H.deadline = now() + H.planSecs * 1000; tpPick(); return pushAll(); }
+  if (act === "plan") { H.phase = "plan"; H.left = null; H.deadline = now() + H.planSecs * 1000;
+    /* the A5/A9 alone plans bases, COAs and the enemy picture: an A5/A9 seat nobody holds goes to a test player
+       so planning can't stall (Captain Russell, 21 Dec 2026) */
+    E.SIDES.forEach(function (s) { var k = s + ":A5"; if (!H.clients[H.seats[k]]) { H.clients[TP] = H.clients[TP] || {name: "Test player", key: "", seen: now(), bot: true}; H.seats[k] = TP; } });
+    tpPick(); return pushAll(); }
   if (act === "bigcode") return bigCode();
   if (act === "plansecs") { H.planSecs = +t.value; save(); return; }
   if (act === "more5") { if (H.left != null) H.left += 300000; else H.deadline += 300000; return pushAll(); }

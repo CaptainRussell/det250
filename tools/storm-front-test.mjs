@@ -649,10 +649,10 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   p.step = 3;
   ok(P.applyPatch(p, ["A5"], "lobby", "intel.likely", "x") && !P.applyPatch(p, ["A2"], "lobby", "intel.likely", "x2"), "the A5/A9 writes the enemy COAs, not the A2");
   ok(!P.applyPatch(p, ["A3"], "lobby", "intel.likely", "y"), "A3 can't write the intel estimate");
-  ok(P.applyPatch(p, ["JFACC"], "plan", "intel.dangerous", "m"), "JFACC writes any plan field");
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "intel.dangerous", "m") && !P.applyPatch(p, ["JFACC"], "plan", "bases.main", [15, 4], "usa"), "the JFACC can't do the A5/A9's planning (bases, COAs, enemy picture)");
   p.step = 2;
   ok(P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "seize"), "usa") && p.coas[0].k === "seize", "the A5/A9 builds a COA");
-  ok(!P.applyPatch(p, ["A3"], "plan", "coas.1", P.newCoa("usa", "air"), "usa"), "only the A5/A9 (or the JFACC) builds COAs");
+  ok(!P.applyPatch(p, ["A3"], "plan", "coas.1", P.newCoa("usa", "air"), "usa"), "only the A5/A9 builds COAs");
   ok(!P.applyPatch(p, ["A3"], "plan", "pick.coa", 0), "only the JFACC picks the COA");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 2) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", "seize"), "the COA must be one the A5/A9 built");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0), "the JFACC can't pick before the Decision step");
@@ -661,7 +661,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.activeCoa(p) === "seize", "the JFACC picks a COA");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "opord.mission", "m"), "the OPORD is gone");
   const p9 = P.blank(); p9.step = 3;
-  ok(P.applyPatch(p9, ["JFACC"], "plan", "intel.likely", "x".repeat(900)) && p9.intel.likely.length === 240, "text is cut to its limit");
+  ok(P.applyPatch(p9, ["A5"], "plan", "intel.likely", "x".repeat(900)) && p9.intel.likely.length === 240, "text is cut to its limit");
   const old = {intel: {likely: "a", dangerous: "b"}, coas: [], pick: {coa: 0, why: ""}, opord: {}, dps: []};
   P.fix(old);
   ok(old.pick.coa === null && !old.opord && old.intel.likely === "a" && old.aar, "an old plan becomes the new shape");

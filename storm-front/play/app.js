@@ -178,7 +178,9 @@ function pinSeat() { return (S && seatIds()[0]) || "JFACC"; }
 /* Planning, decision points and the debrief (week 4, ../plan.js). Edits go to the White Cell laptop, which checks them again. */
 var PL = SFPlan.screen({
   plan: function () { return S.plan; },
-  seats: function () { return allIds(); },
+  /* planning goes by the hat you wear too, and its switch sits in the planning room's head (Captain Russell, 21 Dec 2026) */
+  seats: function () { return seatIds(); },
+  hatBar: function () { return hatSeg(); },
   /* while the White Cell's planning clock runs, the planning room stays open and never leads to the map */
   hold: function () { return S && S.phase === "plan" ? "The map opens at day 1" : ""; },
   onBriefClose: function () { if (S && S.phase === "plan" && S.side && !picking) setTimeout(roomCheck, 0); },
@@ -250,7 +252,7 @@ function drawTop() {
   /* the hat you wear: its seat icon big, and a switch of your seats when you hold more than one (Captain Russell, 20 Dec 2026) */
   var hn = hatNow(), hname = function (id) { return esc(SEAT[id] ? SEAT[id].split(" /")[0] : id); };
   var yh = ids.length ? (yk ? faceOf(yk, 28) : "") + yflag + '<span class="hatico" title="' + esc(SEAT[hn] || hn) + '">' + SFUI.img(SFUI.seatArt(hn), "", "") + "</span>" +
-    (ids.length > 1 ? '<span class="seg hatseg" role="group" aria-label="Your hat">' + ids.map(function (id) { return '<button type="button" data-hat="' + esc(id) + '" aria-pressed="' + (id === hn) + '">' + hname(id) + "</button>"; }).join("") + "</span>" : "<b>" + hname(hn) + "</b>") : "";
+    (ids.length > 1 ? hatSeg() : "<b>" + hname(hn) + "</b>") : "";
   $("youTxt").title = myName() + (yseats ? ", " + yseats : "") + (S.side ? ", " + NAME[S.side] : "");
   if ($("youTxt").dataset.sig !== yh) { $("youTxt").innerHTML = yh; $("youTxt").dataset.sig = yh; }
   $("turnTxt").textContent = S.over ? "Game over" : "Day " + S.turn + " of " + S.turns;
@@ -261,9 +263,14 @@ function drawTop() {
   else { $("score").innerHTML = ""; $("score")._html = null; $("supply").innerHTML = ""; $("supply")._html = null; }
 }
 setInterval(function () { if (S && (S.phase === "orders" || S.phase === "plan")) drawTop(); }, 500);
-$("youTxt").addEventListener("click", function (e) {
+/* the gold switch of your seats (toolbar and planning room) */
+function hatSeg() {
+  var ids = allIds(), hn = hatNow(); if (ids.length < 2) return "";
+  return '<span class="seg hatseg" role="group" aria-label="Your hat">' + ids.map(function (id) { return '<button type="button" data-hat="' + esc(id) + '" aria-pressed="' + (id === hn) + '">' + esc(SEAT[id] ? SEAT[id].split(" /")[0] : id) + "</button>"; }).join("") + "</span>";
+}
+document.addEventListener("click", function (e) {
   var b = e.target.closest("[data-hat]"); if (!b || b.dataset.hat === hatNow()) return;
-  hatSet(b.dataset.hat); ui.sel = null; ui.pick = null; ui.atab = null; draw(); drawTop();
+  hatSet(b.dataset.hat); ui.sel = null; ui.pick = null; ui.atab = null; draw(); drawTop(); if (PL.briefOpen()) PL.refresh();
 });
 
 
