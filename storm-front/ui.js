@@ -116,7 +116,7 @@ var CHOICE_ART = {aa: "lo-aa.svg", strike: "lo-strike.svg", sead: "lo-sead.svg",
 /* picture cards for a one-of choice (loadout, fighter task), the look of the SAM posture cards */
 function picRow(label, act, opts, cur) {
   return '<div class="fld"><span>' + label + '</span><div class="pcards pic n' + opts.length + '" role="group" aria-label="' + esc(label) + '">' + opts.map(function (q) {
-    return '<button type="button" class="pcard" data-act="' + act + '" data-val="' + q[0] + '" aria-pressed="' + String(String(cur) === String(q[0])) + '">' + img(CHOICE_ART[q[0]] || "", "", "") + "<b>" + esc(q[1]) + "</b></button>"; }).join("") + "</div></div>";
+    return '<button type="button" class="pcard" data-act="' + act + '" data-val="' + q[0] + '"' + (q[2] ? ' title="' + esc(q[2]) + '"' : "") + ' aria-pressed="' + String(String(cur) === String(q[0])) + '">' + img(CHOICE_ART[q[0]] || "", "", "") + "<b>" + esc(q[1]) + "</b></button>"; }).join("") + "</div></div>";
 }
 var THR_SVG = '<svg class="thri" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 14L2.5 4.5a8 8 0 0 1 11 0z"/><path d="M8 14L5.6 6.4M8 14l2.4-7.6"/></svg>';
 var XHAIR = '<svg class="mkx" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="8" cy="8" r="4.6"/><path d="M8 .8v4M8 11.2v4M.8 8h4M11.2 8h4"/></svg>';
@@ -200,9 +200,13 @@ var STAT_DEF = {
   hp: "Hits it can take before it is destroyed. A destroyed enemy unit scores a quarter of its cost in Victory Points, rounded up."
 };
 var STAT_OPEN = {};
-if (typeof document !== "undefined") document.addEventListener("toggle", function (e) {
-  var t = e.target; if (t && t.classList && t.classList.contains("srow") && t.dataset.k) STAT_OPEN[t.dataset.k] = t.open;
-}, true);
+if (typeof document !== "undefined") document.addEventListener("click", function (e) {
+  var t = e.target && e.target.closest && e.target.closest(".stile"); if (!t) return;
+  var box = t.closest(".stiles"), k = t.dataset.k, on = STAT_OPEN.k !== k;
+  STAT_OPEN.k = on ? k : "";
+  box.querySelectorAll(".stile").forEach(function (b) { b.setAttribute("aria-pressed", String(on && b === t)); });
+  var p = box.querySelector(".sdef"); p.hidden = !on; p.textContent = on ? STAT_DEF[k] || "" : "";
+});
 /* An aircraft token is a squadron, not one jet (Captain Russell, 21 Dec 2026, gameplay review). */
 function roleOf(d) { return d.kind === "air" && !d.wingman ? d.role + " squadron" : d.role; }
 function stats(d) {
@@ -220,9 +224,12 @@ function stats(d) {
   if (d.missile) s.push(["missile", "Missile", d.missile.range + " cells, every " + d.missile.every + " days"]);
   if (d.sam) s.push(["sam", "SAM", d.sam + ", " + d.samRange + " cells" + (d.vsMissile ? ", +1 vs missiles" : "")]);
   if (d.hp) s.push(["hp", "Hit points", d.hp]);
-  return '<div class="srows">' + s.map(function (q) {
-    return '<details class="srow" data-k="' + q[0] + '"' + (STAT_OPEN[q[0]] ? " open" : "") + '><summary><span class="sk">' + q[1] + '</span><b>' + q[2] + '</b><svg class="srch" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary><p>' + esc(STAT_DEF[q[0]] || "") + "</p></details>";
-  }).join("") + "</div>";
+  /* condensed (Captain Russell, 21 Dec 2026: the rows took too much room): a grid of small tiles; a click shows what
+     that number does in one line under the grid */
+  var k = s.some(function (q) { return q[0] === STAT_OPEN.k; }) ? STAT_OPEN.k : "";
+  return '<div class="stiles">' + s.map(function (q) {
+    return '<button type="button" class="stile' + (String(q[2]).length > 4 ? " wide" : "") + '" data-k="' + q[0] + '" aria-pressed="' + String(q[0] === k) + '" title="' + esc(STAT_DEF[q[0]] || "") + '"><span class="sk">' + q[1] + '</span><b>' + q[2] + "</b></button>";
+  }).join("") + '<p class="sdef"' + (k ? "" : " hidden") + ">" + esc(k ? STAT_DEF[k] || "" : "") + "</p></div>";
 }
 function segRow(label, act, opts, cur, dis) {
   return '<div class="fld"><span>' + label + '</span><div class="seg sm">' + opts.map(function (q) {
@@ -1197,6 +1204,11 @@ function make(cfg) {
     var list = (v ? v.buildings : (g.buildings || []).filter(function (q) { return q.alive; })).filter(function (q) { return E.islandAt(q.x, q.y) === isl; });
     return list.length ? '<p class="blk2">Buildings on this island</p><ul class="bprov">' + list.map(function (q) { return "<li>" + esc(NAME[q.side] + " " + (B[q.kind] ? B[q.kind].name : q.kind)) + (q.side !== cfg.side() ? markMini(q.id) : "") + "</li>"; }).join("") + "</ul>" : "";
   }
+  /* the owning seat's icon on the corner of a unit's picture */
+  function seatPic(th, seat, role) {
+    var a = seat && seatArt(seat);
+    return a ? th.replace(/<\/span>$/, '<span class="useat" title="' + esc((role ? role + ", " : "") + "ordered by the " + (SEAT_NAME[seat] || seat)) + '">' + img(a, "", SEAT_NAME[seat] || seat) + "</span></span>") : th;
+  }
   function thumb(type, side) {
     var n = unitArt(type, side);
     return n ? '<span class="uthumb' + ((ART.emblem || {})[type] ? " emblem" : "") + '">' + img(n, "", U[type] ? U[type].name : "") + "</span>" : '<span class="uthumb none">' + icon(type, side) + "</span>";
@@ -1204,11 +1216,12 @@ function make(cfg) {
   /* The selection box: picture, name, health and the numbers that matter. */
   function unitSel(u, sd, orders) {
     var d = U[u.type], g = st(), e = endOf(u), h = '<section class="card ucard sel">';
-    h += '<div class="uhead">' + thumb(d.kind === "decoy" ? u.looks : u.type, sd) + '<div class="uht"><b>' + esc(u.label) + "</b><small>" + esc(d.name) + "</small>" +
-      '<small>' + esc(roleOf(d)) + " · " + esc(SEAT_NAME[d.seat] || d.seat || "") + "</small>" +
-      '<span class="hpbar" title="' + u.hp + " of " + d.hp + ' hits left">' + Array.apply(null, Array(d.hp)).map(function (_, i) { return "<i" + (i < u.hp ? ' class="on"' : "") + "></i>"; }).join("") + "</span>" +
-      "<small>" + (u.x != null ? sec([u.x, u.y]) + (u.parked ? ", on the ramp" : d.kind === "air" ? ", airborne" : "") : "") + (u.salvos != null ? " · " + u.salvos + " salvo" + (u.salvos === 1 ? "" : "s") : "") + "</small></div></div>";
-    h += stats(d);
+    /* (Captain Russell, 21 Dec 2026) no repeated type, owner or place lines: the owning seat's icon sits on the picture,
+       the map shows where it is, and the orders come before the numbers */
+    h += '<div class="uhead">' + seatPic(thumb(d.kind === "decoy" ? u.looks : u.type, sd), d.seat, roleOf(d)) + '<div class="uht"><b>' + esc(u.label) +
+      '<span class="hpbar" title="' + u.hp + " of " + d.hp + ' hits left">' + Array.apply(null, Array(d.hp)).map(function (_, i) { return "<i" + (i < u.hp ? ' class="on"' : "") + "></i>"; }).join("") + "</span></b>" +
+      (u.salvos != null ? "<small>" + u.salvos + " salvo" + (u.salvos === 1 ? "" : "s") + " aboard</small>" : "") + "</div></div>";
+    if (orders) h += '<div class="uord"><p class="uordh">Orders</p>' + orders + "</div>";
     var bon = unitBonuses(u, sd);
     if (bon.length) h += '<div class="ubon"><p class="uordh">Bonuses today</p>' + bon.map(function (q) { return '<p class="ub"><i class="ubk">' + esc(q[0]) + "</i><b>" + esc(q[1]) + "</b> " + esc(q[2]) + "</p>"; }).join("") + "</div>";
     var notes = [];
@@ -1225,8 +1238,7 @@ function make(cfg) {
     if (sd && O() && u.side === sd && u.x != null && (d.sam || E.baseAt(g, u.x, u.y))) h += cyAtkNote(u.x, u.y, "pro");
     /* a damaged squadron flies home on its own (Captain Russell, 21 Dec 2026, gameplay review) */
     if (E.damaged(u)) h += '<div class="dmgnote">' + img("dmg.svg", "dmgi", "") + '<b>Damaged</b><span>' + (u.parked ? "Parked for repair: it can't launch today." : "It flies home on its own today for repair.") + " It can't shoot, strike, refuel or carry until it is repaired: after a full day parked on its own field, or the day it lands at a field with a Maintenance hangar. One more hit destroys it.</span></div>";
-    if (orders) h += '<div class="uord"><p class="uordh">Orders</p>' + orders + "</div>";
-    return h + "</section>";
+    return h + stats(d) + "</section>";
   }
   /* The command card: everything the selected unit can be told to do today. */
   /* the tanker that plans to refuel this aircraft today, if any */
@@ -1260,7 +1272,7 @@ function make(cfg) {
     if (d.multirole) acts.push('<div class="fpick">' + picRow("Loadout", "loadout", [["aa", "Air-to-air"], ["strike", "Strike"], ["sead", "SEAD"]], lo) +
       '<small class="fnote">' + esc(LOADOUT_FX[lo] || "") + "</small></div>");
     if (E.taskable(u) && (!d.multirole || lo === "aa")) { var tk = o.task || E.taskOf(u), tko = E.TASKS[tk] || {};
-      acts.push('<div class="fpick" title="' + esc(tko.text || "") + '">' + picRow("Task", "task", Object.keys(E.TASKS).map(function (k) { return [k, E.TASKS[k].name]; }), tk) +
+      acts.push('<div class="fpick">' + picRow("Task", "task", Object.keys(E.TASKS).map(function (k) { return [k, E.TASKS[k].name, E.TASKS[k].text]; }), tk) +
         '<small class="fnote">' + esc(TASK_FX[tk] || tko.fx || "") + "</small></div>"); }
     /* the tanker's refuel plan (Captain Russell, 21 Dec 2026): pick the aircraft it means to refuel; they are served
        first if they end the day within reach of it. Anyone left over still gets fuel from the nearest tanker. */
@@ -1501,8 +1513,8 @@ function make(cfg) {
   }
   function enemyCard(u) {
     var d = U[u.type], sd = cfg.side(), theirs = sd && u.side !== sd;
-    return '<section class="card ucard sel">' + '<div class="uhead">' + thumb(u.type === "decoy" ? u.looks : u.type, u.side) + '<div class="uht"><b>' + NAME[u.side] + " " + esc(u.label) + "</b><small>" + esc(d.name) + "</small><small>" + esc(roleOf(d)) + "</small>" +
-      '<span class="hpbar">' + Array.apply(null, Array(d.hp)).map(function (_, i) { return "<i" + (i < u.hp ? ' class="on"' : "") + "></i>"; }).join("") + "</span>" +
+    return '<section class="card ucard sel">' + '<div class="uhead">' + thumb(u.type === "decoy" ? u.looks : u.type, u.side) + '<div class="uht"><b>' + NAME[u.side] + " " + esc(u.label) +
+      '<span class="hpbar">' + Array.apply(null, Array(d.hp)).map(function (_, i) { return "<i" + (i < u.hp ? ' class="on"' : "") + "></i>"; }).join("") + "</span></b><small>" + esc(roleOf(d)) + "</small>" +
 "</div></div>" + (theirs ? markBox(u.id) : "") + stats(d) + (u.x != null ? cyAtkNote(u.x, u.y, "atk") : "") + (E.damaged(u) ? '<div class="dmgnote"><b>Damaged</b><span>It is heading home for repair and can\'t shoot or strike until then.</span></div>' : "") + (theirs ? '<p class="note">Select one of your units, then right click here to attack it.</p>' : "") + "</section>";
   }
   /* the compact version for an enemy building row (base and island cards) */
