@@ -623,7 +623,7 @@ function make(cfg) {
       if (bv) {
         cls.push("base", b.side);
         if (ui.base === b.id && cls.indexOf("selcell") < 0) cls.push("selcell");
-        inner += '<span class="btag' + (bv.runway === "cratered" ? " crater" : "") + (ui.base === b.id ? " on" : "") + '" data-base="' + b.id + '" title="' + esc(b.name) + ': click to see what is stationed here">' + (b.kind === "main" ? "MAIN" : /north$/.test(b.id) ? "OP 1" : "OP 2") + "</span>";
+        inner += '<span class="btag' + (bv.runway === "cratered" ? " crater" : "") + (ui.base === b.id ? " on" : "") + '" title="' + esc(b.name) + '">' + (b.kind === "main" ? "MAIN" : /north$/.test(b.id) ? "OP 1" : "OP 2") + "</span>";
         if (b.kind === "main") inner += '<span class="bflag' + (yy === 0 ? " low" : "") + '">' + img(flagArt(b.side), "", NAME[b.side] + " flag") + "</span>";
       }
       if (isl && isl.cells[0][0] === xx && isl.cells[0][1] === yy) {
@@ -2108,9 +2108,7 @@ function make(cfg) {
       mc.appendChild(pinBtn); }
   }
   els.map.addEventListener("click", function (e) {
-    /* a base or outpost tag opens what is stationed there (Captain Russell, 21 Dec 2026) */
-    var bt = e.target.closest("[data-base]");
-    if (bt && !ui.pick && !(cfg.pin && (pinMode || e.altKey))) { closePicker(); var was = ui.base === bt.dataset.base; only(was ? "" : "base"); if (!was) ui.base = bt.dataset.base; return redraw(); }
+    /* a base's tag is only a label: a click on its cell opens the base card (Captain Russell, 21 Dec 2026) */
     var c = e.target.closest(".cell");
     /* a click on the map off every cell deselects (Captain Russell, 21 Dec 2026) */
     if (!c) { if (!ui.pick && somethingPicked()) { closePicker(); only(""); redraw(); } return; }
