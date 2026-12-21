@@ -1026,8 +1026,6 @@ function make(cfg) {
     else if (sd && O()) h += (sel && sel.alive && sel.side === sd ? '<section class="card">' + unitOrders(sel, sd) + "</section>" : "") + unitList(sd);
     if (els.log) els.log.hidden = ui.tabNow !== "log";
     els.panel.hidden = merged() && ui.tabNow !== "acts";
-    /* a picked thing gets most of the sidebar, Your day and the tabs the rest */
-    var lay = els.panel.closest && els.panel.closest(".layout"); if (lay) lay.classList.toggle("picked", !!(merged() && somethingPicked()));
     /* the detail has a way back to the seat's list for the day */
     if (els.sel && merged() && sd && O() && !locked() && !st().over && somethingPicked()) els.sel.insertAdjacentHTML("afterbegin", '<button type="button" class="lnk dayback" data-act="dayback">\u2039 Your day</button>');
     if (sd && O()) h += actionsCard(sd);
