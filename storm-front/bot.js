@@ -48,7 +48,7 @@ function orders(game, side, opts) {
   var PLN = opts.plan || null;
   if (PLN && PLN.isl && PLN.isl.length) isl.sort(function (a, b) { var i = PLN.isl.indexOf(a.id), j = PLN.isl.indexOf(b.id); return (i < 0 ? 9 : i) - (j < 0 ? 9 : j); });
   var held = function (i) { return st.islands[i.id].holder === side; };
-  var ourGar = function (i) { return mine.some(function (u) { return u.type === "garrison" && E.islandAt(u.x, u.y) === i; }); };
+  var ourGar = function (i) { return mine.some(function (u) { return u.type === "garrison" && !u.aboard && E.islandAt(u.x, u.y) === i; }); };
   var theirGar = function (i) { return foes.some(function (u) { return u.type === "garrison" && E.islandAt(u.x, u.y) === i; }); };
   var wanted = isl.filter(function (i) { return !ourGar(i); });
   if (style === "defensive") wanted = wanted.slice(0, 2);
@@ -81,18 +81,25 @@ function orders(game, side, opts) {
   function nearCell(i, p) { return i.cells.reduce(function (m, c) { return Math.min(m, d2(p, c)); }, 99); }
 
   /* DIRMOBFOR: airlift lands garrisons on beaches of the islands it wants */
-  var lifting = {};
+  var lifting = {}, claimed = {};
   mine.filter(function (u) { return U[u.type].carry; }).forEach(function (u) {
     var open = wanted.filter(function (i) { return !lifting[i.id]; });
     var target = open.filter(function (i) { return !theirGar(i); })[0];   /* troops can't land where enemy troops are */
-    /* an airlifter that landed its garrison flies back to a base to load the next one */
-    if ((u.lifted || 0) >= 1 + (E.has(st, side, "lift") ? 1 : 0)) {
-      var bh = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === side; })
+    /* an empty airlifter loads the garrisons waiting on its base (locked in like a person would) or flies back to one;
+       garrisons are bought units since 21 Dec 2026, so it may have to wait for one */
+    if (E.aboardSam(st, u)) return;   /* carrying a SAM: the computer staff never loads one, so this is a person's */
+    var cap = E.cargoCap(st, u), empty = E.cargoEmpty(st, u), onBase = E.baseAt(st, u.x, u.y);
+    var waiting = empty && onBase && onBase.side === side && !E.damaged(u) ? E.loadable(st, u).filter(function (q) { return q.type === "garrison" && !claimed[q.id]; }).slice(0, cap) : [];
+    waiting.forEach(function (q) { claimed[q.id] = true; });
+    var load = waiting.length ? waiting.map(function (q) { return q.id; }) : null;
+    if (empty && !load) {
+      var gb = mine.filter(function (q) { return q.type === "garrison" && !q.aboard && !E.islandAt(q.x, q.y) && E.baseAt(st, q.x, q.y); })[0];
+      var bh = gb ? E.baseAt(st, gb.x, gb.y) : Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === side; })
         .sort(function (a, b) { return E.dist(u.x, u.y, a.x, a.y) - E.dist(u.x, u.y, b.x, b.y); })[0];
-      if (bh && !E.baseAt(st, u.x, u.y)) setMove(u, best(u, function (p) { return -d2(p, [bh.x, bh.y]) - (samThreat(p[0], p[1]) ? 5 : 0); }));
+      if (bh && !(u.x === bh.x && u.y === bh.y) && (gb || !E.baseAt(st, u.x, u.y))) setMove(u, best(u, function (p) { return -d2(p, [bh.x, bh.y]) - (samThreat(p[0], p[1]) ? 5 : 0); }));
       return;
     }
-    if (!target || supply - spent < E.garrisonCost(st, side)) {      /* nothing to carry: go home and park */
+    if (!target) {      /* nothing to carry to: go home and park */
       var home = fieldsOf(side).slice().sort(function (a, b) { return E.dist(u.x, u.y, a.x, a.y) - E.dist(u.x, u.y, b.x, b.y); })[0];
       if (!E.baseAt(st, u.x, u.y)) setMove(u, best(u, function (p) { return -d2(p, [home.x, home.y]) - (samThreat(p[0], p[1]) ? 5 : 0); }));
       return;
@@ -100,14 +107,14 @@ function orders(game, side, opts) {
     var beach = target.cells.filter(function (c) { return E.landingOk(c[0], c[1], st); });
     var reach = cellsFor(u).filter(function (p) { return beach.some(function (c) { return c[0] === p[0] && c[1] === p[1]; }); });
     if (reach.length) {
-      var p = reach[0]; o.units[u.id] = {to: p, drop: true};
-      if (!ok(function () {})) { delete o.units[u.id].drop; } else { lifting[target.id] = true; spent += E.garrisonCost(st, side); }
-    } else setMove(u, best(u, function (p) { return -nearCell(target, p) - (samThreat(p[0], p[1]) ? 4 : 0); }));
+      var p = reach[0]; o.units[u.id] = {to: p, drop: true}; if (load) o.units[u.id].load = load;
+      if (!ok(function () {})) { delete o.units[u.id].drop; } else lifting[target.id] = true;
+    } else { setMove(u, best(u, function (p) { return -nearCell(target, p) - (samThreat(p[0], p[1]) ? 4 : 0); })); if (load) { o.units[u.id] = o.units[u.id] || {}; o.units[u.id].load = load; } }
   });
 
   /* USA: a garrison on a held island builds an ACE strip when supply allows (21 Dec 2026) */
   if (side === "usa") mine.filter(function (u) { return u.type === "garrison"; }).forEach(function (u) {
-    if (supply - spent < 3 + E.garrisonCost(st, side)) return;
+    if (u.aboard || !E.islandAt(u.x, u.y) || supply - spent < 3 + E.garrisonCost(st, side)) return;
     o.units[u.id] = {ace: true}; if (ok(function () {})) spent += 3; else delete o.units[u.id]; });
 
   /* A3: fighters cover the focus island and contest islands the enemy holds */
@@ -264,6 +271,9 @@ function orders(game, side, opts) {
   var want = style === "aggressive" ? [T("f35", "j35"), T("b2", "h6k"), T("f22", "j20"), T("kc46", "yy20")]
     : style === "defensive" ? [T("patriot", "hq9"), T("f22", "j20"), T("e3", "kj500"), T("f35", "j35")]
     : [T("f35", "j35"), T("kc46", "yy20"), T("b2", "h6k"), T("e3", "kj500"), T("patriot", "hq9")];
+  /* garrisons (bought units since 21 Dec 2026): keep one waiting on a base while an island is still wanted */
+  var spare = mine.filter(function (q) { return q.type === "garrison" && !E.islandAt(q.x, q.y); }).length;
+  if (wanted.length && spare < 1) { var ga = E.arrivalsFor(st, side, "garrison")[0]; if (ga) tryBuy("unit:garrison", ga); }
   var nu = 0;
   for (var pass = 0; pass < 2 && nu < 3; pass++) want.forEach(function (it) {
     if (nu >= 3) return; var at = E.arrivalsFor(st, side, it.slice(5))[0]; if (at && tryBuy(it, at)) nu++;

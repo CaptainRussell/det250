@@ -59,8 +59,9 @@ var UNITS = {
          move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:1, mag:4},
   hq9:  {name:"HQ-9 battery", short:"HQ-9", needs:"ces", side:"china", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
          move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:0, mag:4},
-  /* ---- DIRMOBFOR lands and moves it, the JFACC approves: island garrison ---- */
-  garrison:{name:"Island garrison", short:"GAR", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:2, hp:2, kind:"ground",
+  /* ---- DIRMOBFOR buys, airlifts and moves it, the JFACC approves: island garrison. Bought in Force Development, it
+     waits on a base until an airlifter loads it (Captain Russell, 21 Dec 2026: no troops from thin air) ---- */
+  garrison:{name:"Island garrison", short:"GAR", needs:"amh", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:2, hp:2, kind:"ground",
          move:1, islandOnly:true, see:1, seeStealth:1, stealth:0, evade:0},
   /* ---- A6 Communication and Cyber ---- */
   kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A6", cost:6, hp:1, kind:"space"},
@@ -103,7 +104,7 @@ var APPROVE = 0;   /* the JFACC approves every use of supply (Captain Russell, 1
 var BUILDINGS = {
   sqops:    {name:"Squadron Operations", short:"SQOPS", cost:6, where:"base", prod:"A3", text:"Builds and bases your fighters. Fighters you buy arrive at this base."},
   isr:      {name:"ISR Operations Center", short:"ISR", cost:5, where:"base", prod:"A2", text:"Runs your intelligence, surveillance and reconnaissance. Drones and early warning jets you buy arrive at this base."},
-  amh:      {name:"Air Mobility Hangar", short:"AMH", cost:5, where:"base", prod:"DIRMOBFOR", text:"Home of your tankers and airlifters. Those you buy arrive at this base."},
+  amh:      {name:"Air Mobility Hangar", short:"AMH", cost:5, where:"base", prod:"DIRMOBFOR", text:"Home of your tankers, airlifters and island garrisons. Those you buy arrive at this base."},
   cyops:    {name:"Cyber Operations Center", short:"CYOC", cost:5, where:"base", prod:"A6", text:"Lets your cyber team do both tasks each day: a Cyber Attack and a Cyber Protection."},
   ces:      {name:"Civil Engineer Squadron", short:"CES", cost:4, where:"base", prod:"A4/A7", text:"Builds and defends your bases. SAM batteries you buy arrive at this base."},
   wsa:      {name:"Weapons Storage Area", short:"WSA", cost:7, where:"base", prod:"A3", needs:"sqops", text:"Stores bombs and cruise missiles. Bombers you buy arrive at this base (and China's DF-26 battery)."},
@@ -238,9 +239,9 @@ var SCENARIO = {
   /* Starting force for each side (Captain Russell, 16 Dec 2026, tech tree: a small force of scouts and defenders;
      everything else is built; a tanker from day 1 so the DIRMOBFOR has two aircraft to run, Captain Russell, 21 Dec 2026): unit type, base. */
   start: {
-    usa: [["f22","usa-main"],["f22","usa-main"],["c17","usa-main"],["kc46","usa-main"],["rq4","usa-north"],["rq4","usa-south"],
+    usa: [["f22","usa-main"],["f22","usa-main"],["c17","usa-main"],["kc46","usa-main"],["garrison","usa-main"],["rq4","usa-north"],["rq4","usa-south"],
           ["patriot","usa-main"],["patriot","usa-north"],["patriot","usa-south"],["kh11",null],["cmt",null]],
-    china: [["j20","cn-main"],["j20","cn-main"],["y20","cn-main"],["yy20","cn-main"],["wz7","cn-north"],["wz7","cn-south"],
+    china: [["j20","cn-main"],["j20","cn-main"],["y20","cn-main"],["yy20","cn-main"],["garrison","cn-main"],["wz7","cn-north"],["wz7","cn-south"],
           ["hq9","cn-main"],["hq9","cn-north"],["hq9","cn-south"],["yaogan",null],["csf",null]]
   },
   salvoStock: {},

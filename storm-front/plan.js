@@ -1023,7 +1023,7 @@ function assessHtml(plan, o) {
       awTile("Island VP a day", "+" + pdx, "enemy +" + pdt) + awTile("End bonus now", "+" + E.SCORE.end * myIsl.length, "enemy +" + E.SCORE.end * theirIsl.length) + "</div>";
     body += '<div class="awisls">' + SC.islands.map(function (i) {
       var hd = v.islands && v.islands[i.id] ? v.islands[i.id].holder : null;
-      var gar = units.filter(function (u) { return u.type === "garrison" && onIsl(i, u.x, u.y); }).length;
+      var gar = units.filter(function (u) { return u.type === "garrison" && !u.aboard && onIsl(i, u.x, u.y); }).length;
       var eh = enemies.filter(function (u) { return onIsl(i, u.x, u.y); });
       var far = myMain ? Math.min.apply(null, i.cells.map(function (c) { return E.dist(myMain.x, myMain.y, c[0], c[1]); })) : null;
       var tl = mr.map(function (q) { var x = awMap(q, "hold")[i.id]; return '<i class="' + (x || "none") + '" title="Day ' + q.d + ": " + (x === sd ? "ours" : x ? "enemy" : "nobody") + '"></i>'; }).join("");

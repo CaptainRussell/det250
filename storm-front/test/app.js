@@ -43,7 +43,7 @@ var ui = SFUI.make({
   can: function (u) { return !S.watch && (!S.seat || E.seatOrders(S.seat, u)); },
   get team() { return S.watch ? [] : S.seat ? E.seatTeam(S.seat) : ALL_TEAM; },
   locked: function () { return S.game.over || !!S.watch; },
-  changed: function (p) { Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); }); save(); },
+  changed: function (p) { if (p && p.team && p.team.meLock && side()) E.payFocus(S.game, side(), (S.orders[side()] || {}).mainEffort); Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load); }); save(); },
   events: function () { return S.events; },
   panelTop: function () {
     var sd = side(), g = S.game;
