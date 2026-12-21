@@ -49,10 +49,11 @@
     cmain: {at: [10, 5], s: "china", name: "Main Base"}
   };
 
+  function sightOf(u) { return u.see != null ? u.see : u.t === "awacs" || u.t === "drone" ? 3 : 2; }
   function tok(u) {
     var p = xy(u.at), air = AIR[u.t], ang = air ? (u.s === "usa" ? 90 : -90) : 0;
     return '<g class="u ' + u.s + (u.hid ? " hid" : "") + (u.dec ? " dec" : "") + (u.cls ? " " + u.cls : "") + '" data-u="' + u.id + '" data-c="' + u.at[0] + "," + u.at[1] + '"' +
-      ' data-x="' + p[0] + '" data-y="' + p[1] + '"' + (air ? ' data-air="1"' : "") + ' style="transform:translate(' + p[0] + "px," + p[1] + 'px)">' +
+      ' data-x="' + p[0] + '" data-y="' + p[1] + '"' + (air ? ' data-air="1"' : "") + ' data-see="' + sightOf(u) + '" style="transform:translate(' + p[0] + "px," + p[1] + 'px)">' +
       '<circle class="selr" r="25"/><g class="rot" style="transform:rotate(' + ang + 'deg)"><circle class="bg" r="18"/><g class="ico" transform="translate(-10.8 -10.8) scale(.9)">' + ICON[u.t] + "</g></g>" +
       '<text class="lb" y="35">' + u.lb + "</text>" + (u.tag ? '<text class="tg" y="-27">' + u.tag + "</text>" : "") +
       (u.fuel != null ? '<g class="fuel"><rect class="fb" x="-18" y="-31" width="36" height="6" rx="3"/><rect class="ff" x="-18" y="-31" width="36" height="6" rx="3" style="transform:scaleX(' + u.fuel + ')"/></g>' : "") + "</g>";
@@ -63,12 +64,17 @@
     /* fog "auto" (Captain Russell, 21 Dec 2026: every staff slide shows the fog of war): your home land and 2 cells
        around each of your units are clear, plus the cell around each enemy unit shown (something of yours found it);
        the rest is fogged */
-    if (o.fog === "auto") {
+    /* the fog moves with the play (Captain Russell, 21 Dec 2026): only what your units see at the start is clear,
+       every move clears what the unit sees where it lands (A.move), and enemy units stay hidden until something of
+       yours sees their cell, unless marked seen (already found, e.g. by the A2) */
+    var auto = o.fog === "auto";
+    if (auto) {
       var clear = {}, mark = function (c, k) { near(c, k).forEach(function (x) { clear[x[0] + "," + x[1]] = 1; }); };
-      (o.units || []).forEach(function (u) { if (u.hid && u.s !== "usa") return; mark([u.at[0], u.at[1]], u.s === "usa" ? 2 : 1); if (u.s === "usa" && u.at.length > 2) mark([u.at[2], u.at[3]], 2); });
+      (o.units || []).forEach(function (u) { if (u.s === "usa" && !u.hid) mark([u.at[0], u.at[1]], sightOf(u)); if (u.s !== "usa" && u.seen) mark([u.at[0], u.at[1]], 0); });
+      (o.units || []).forEach(function (u) { if (u.s !== "usa" && !u.seen && !clear[u.at[0] + "," + u.at[1]]) u.hid = 1; });
       o.fog = function (c, r) { return c > 1 && !clear[c + "," + r]; };
     }
-    var h = '<svg class="msvg" viewBox="0 0 ' + VW + " " + VH + '" aria-hidden="true"><rect width="' + VW + '" height="' + VH + '" class="seabg"/>';
+    var h = '<svg class="msvg' + (auto ? " autofog" : "") + '" viewBox="0 0 ' + VW + " " + VH + '" aria-hidden="true"><rect width="' + VW + '" height="' + VH + '" class="seabg"/>';
     var fog = "";
     for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
       h += '<polygon class="hx k-' + kind(c, r) + '" data-c="' + c + "," + r + '" points="' + pts(c, r, 0.985) + '"/>';
@@ -152,6 +158,15 @@
       var g = u(id), q = cellXY(to); A.unorder(id); A.face(id, to);
       g.style.transitionDuration = (ms || 1600) + "ms"; g.style.transform = "translate(" + q[0] + "px," + q[1] + "px)";
       g.setAttribute("data-x", q[0]); g.setAttribute("data-y", q[1]); if (typeof to !== "string") g.setAttribute("data-c", to[0] + "," + to[1]);
+      if (svg.classList.contains("autofog")) setTimeout(A.sight, Math.round((ms || 1600) * 0.6));
+    };
+    /* auto fog: clear what every living unit of yours sees now and show the enemy units standing there */
+    A.sight = function () {
+      var cells = [];
+      [].forEach.call(svg.querySelectorAll(".u.usa:not(.hid):not(.dead)"), function (g) {
+        var c = g.getAttribute("data-c").split(",").map(Number); cells = cells.concat(near(c, +g.getAttribute("data-see") || 2));
+      });
+      A.clear(cells);
     };
     A.clear = function (cells) {
       var hit = {};
@@ -270,7 +285,7 @@
         {id: "f22", t: "fighter", s: "usa", at: [1, 2], lb: "F-22"}, {id: "f35", t: "fighter", s: "usa", at: [4, 6], lb: "F-35A"},
         {id: "b2", t: "wing", s: "usa", at: [6, 7], lb: "B-2"},
         {id: "h6k", t: "bomber", s: "china", at: [4, 1], lb: "H-6K"}, {id: "j20", t: "fighter", s: "china", at: [6, 2], lb: "J-20"},
-        {id: "hq9", t: "sam", s: "china", at: [10, 6], lb: "HQ-9"}]}) + "</div>" +
+        {id: "hq9", t: "sam", s: "china", at: [10, 6], lb: "HQ-9", seen: 1}]}) + "</div>" +
         '<div class="mover sampos taskc" data-card="task"><p class="sph">F-22 task</p><div class="spc two">' +
           '<span data-p="s" class="pick"><b>Sweep</b><small>Enemy fighters first</small></span><span data-p="h"><b>Hunt</b><small>Bombers and support first</small></span></div></div>' +
         '<div class="mover sampos taskc" data-card="load"><p class="sph">F-35A loadout</p><div class="spc">' +
