@@ -308,7 +308,8 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   let v = E.validate(g, "usa", { buyA3: [{ id: "b", item: "unit:f22", at: "usa-main" }], approve: {} });
   ok(v.orders.buy.length === 0 && /approval/.test(v.errors[0]), "an F-22 (7) needs the JFACC's approval");
   // every use of supply needs the JFACC (Captain Russell, 13 Dec 2026): decoys, garrisons, repairs too
-  v = rawValidate(g, "usa", { decoys: [{ at: [15, 3], looks: E.DECOY_LOOKS.usa[0] }], approve: {} });
+  // (China: the USA's Decentralized execution approves a 2 supply decoy at once since 21 Dec 2026)
+  v = rawValidate(g, "china", { decoys: [{ at: [1, 3], looks: E.DECOY_LOOKS.china[0] }], approve: {} });
   ok(v.orders.decoys.length === 0 && /approval/.test(v.errors[0] || ""), "a decoy needs the JFACC's approval");
   v = rawValidate(g, "usa", { decoys: [{ at: [15, 3], looks: E.DECOY_LOOKS.usa[0] }], approve: { [E.spendKey("decoy", { at: [15, 3], looks: E.DECOY_LOOKS.usa[0] })]: true } });
   ok(v.orders.decoys.length === 1 && !v.errors.length, "approved, the decoy goes out");
@@ -385,7 +386,7 @@ function place(g, side, label, x, y) { const u = byLabel(g, side, label); u.x = 
   ok(E.validate(pin(r.state), "china", { units: { [df.id]: { fire: { x: 7, y: 2 } } } }).errors.some(e => /reloading/.test(e)), "then reloads for 2 turns");
 
   // no ACE strips (19 Dec 2026); an airlifter that lands its garrison goes back to a base for the next one
-  ok(!("ace" in E.BUILDINGS), "no ACE strips");
+  ok(E.BUILDINGS.ace && E.BUILDINGS.ace.where === "airlift" && !E.catalog(E.newGame(1), "usa").some(c => c.item === "bld:ace"), "no ACE strip from an airlifter or Force Development");
   g = pin(E.newGame({ seed: 35 })); g.supply.usa = 10;
   { const c = byLabel(g, "usa", "C-17 1"); c.lifted = 1;
     const tav = E.SCENARIO.islands.find(i => i.id === "south").cells.find(q => E.landingOk(q[0], q[1]));
@@ -1124,6 +1125,47 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const fired = r4.events.some(e => e.k === "sam" && e.side === "usa") || q4.shot != null;
   ok(!fired || q4.x !== p4.x || q4.y !== p4.y, "a Hit and Run SAM moves to a next cell after it fires");
   ok(!fired || E.magOf(q4) < (E.UNITS.patriot.mag || 4), "each shot uses a missile");
+}
+
+
+// USA ACE strip (Captain Russell, 21 Dec 2026): a US garrison builds it on its island, 3 supply, JFACC approves
+{
+  const pin = (g) => { g.lastInject = 99; return g; };
+  const g = pin(E.newGame({ seed: 41 })), isl = E.SCENARIO.islands[0], cell = isl.cells.find(([x, y]) => E.landingOk(x, y)) || isl.cells[0];
+  const mk = (gg, side, at) => { const u = { id: "tg" + (gg.nextId++), side, type: "garrison", label: "Garrison 1", x: at[0], y: at[1], hp: 2, alive: true }; gg.units.push(u); return u; };
+  const gu = mk(g, "usa", cell); g.islands[isl.id].holder = "usa";
+  ok(E.BUILDINGS.ace && E.BUILDINGS.ace.cost === 3 && !E.catalog(g, "usa").some(c => c.item === "bld:ace"), "the ACE strip costs 3 and isn't in Force Development");
+  const v = E.validate(g, "usa", { units: { [gu.id]: { ace: true } } });
+  ok(!v.errors.length && v.orders.units[gu.id].ace, "a US garrison on a held island builds an ACE strip");
+  ok(E.spendsOf(g, "usa", { units: { [gu.id]: { ace: true } } }).some(x => x.key === E.spendKey("ace", gu.id) && x.cost === 3), "the JFACC approves it like a garrison");
+  ok(E.validate(g, "usa", { units: { [gu.id]: { ace: true, to: (E.moveCells(g, gu)[0] || cell) } } }).errors.length, "the garrison must stay put to build");
+  const sup = g.supply.usa, r = E.resolve(g, { usa: { units: { [gu.id]: { ace: true } } } });
+  ok(r.state.buildings.some(b => b.kind === "ace" && b.side === "usa" && b.place === "isl:" + isl.id) && r.state.supply.usa <= sup + 50, "the strip stands after the day");
+  ok(E.fieldAt(r.state, "usa", cell[0], cell[1]) === "isl:" + isl.id, "US aircraft can refuel and park there");
+  ok(E.validate(r.state, "usa", { units: { [gu.id]: { ace: true } } }).errors.length, "one strip an island");
+  const g2 = pin(E.newGame({ seed: 42 })), cg = mk(g2, "china", cell); g2.islands[isl.id].holder = "china";
+  ok(E.validate(g2, "china", { units: { [cg.id]: { ace: true } } }).errors.length, "China can't build ACE strips");
+}
+
+// USA Decentralized execution (Captain Russell, 21 Dec 2026): each US seat spends up to 4 supply a day with no approval
+{
+  const g = E.newGame({ seed: 43 }); g.lastInject = 99; g.supply.usa = 30; g.supply.china = 30;
+  const base = Object.keys(g.bases).find(k => g.bases[k].side === "usa");
+  const o = { buy: [{ id: "b1", item: "bld:ces", at: base }], buyA3: [{ id: "b2", item: "bld:sqops", at: base }] };
+  const c1 = E.buyInfo(g, "usa", { item: "bld:ces" }).cost, c2 = E.buyInfo(g, "usa", { item: "bld:sqops" }).cost;
+  const k = E.autoKeys(g, "usa", o);
+  ok(E.DECENTRAL === 4, "the allowance is 4 supply a seat a day");
+  ok(!!k.b1 === (c1 <= 4) && !!k.b2 === (c2 <= 4), "a spend within a seat's 4 supply is approved at once");
+  const small = { decoys: [{ at: [g.bases[base].x, g.bases[base].y], looks: "f22" }, { at: [g.bases[base].x, g.bases[base].y + 1], looks: "f22" }, { at: [g.bases[base].x + 1, g.bases[base].y], looks: "f22" }] };
+  const dc = E.ITEMS.decoy.cost, ks = Object.keys(E.autoKeys(g, "usa", small)).length;
+  ok(ks === Math.min(3, Math.floor(4 / dc)), "a seat's auto approvals stop at 4 supply");
+  const s2 = JSON.parse(JSON.stringify(small)); E.syncAuto(g, "usa", s2);
+  ok(Object.keys(s2.autoOk || {}).length === ks && Object.keys(s2.approve).every(x => s2.approve[x] === true), "syncAuto writes the approvals and marks them auto");
+  ok(E.autoLeft(g, "usa", s2, "A2") === 4 - ks * dc, "autoLeft counts what the seat has used");
+  ok(!Object.keys(E.autoKeys(g, "china", small)).length, "China has no Decentralized execution");
+  ok(!Object.keys(E.autoKeys(g, "usa", { approve: { [E.spendKey("decoy", small.decoys[0])]: false }, decoys: [small.decoys[0]] })).length, "a denied spend stays denied");
+  g.supply.usa = 0;
+  ok(!Object.keys(E.autoKeys(g, "usa", small)).length, "nothing is auto-approved past the supply left");
 }
 
 console.log(`${pass} passed, ${fail} failed`);

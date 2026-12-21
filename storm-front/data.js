@@ -114,6 +114,9 @@ var BUILDINGS = {
   munitions:{name:"Munitions storage", short:"MUN", cost:4, where:"base", needs:"wsa", text:"Adds 1 spare salvo here every 2 days."},
   radar:    {name:"Radar site", short:"RAD", cost:4, where:"place", needs:"ces", text:"Sees 4 cells around it (a base alone sees 2)."},
   airstrip: {name:"Expeditionary airstrip", short:"STRIP", cost:6, where:"island", needs:"ces", text:"Aircraft refuel and park on this island while your garrison holds it."},
+  /* ACE strip (Captain Russell, 21 Dec 2026): the USA's unique building, built by a US garrison on its own island
+     (an order on the garrison, 3 supply, JFACC approves), never bought in Force Development */
+  ace:      {name:"ACE strip", short:"ACE", cost:3, where:"airlift", side:"usa", text:"Agile Combat Employment: a US garrison builds it on its island. US aircraft refuel and park there while the island is held."},
   hangar:   {name:"Underground hangar", short:"UGH", cost:6, where:"base", needs:"ces", side:"china", text:"Aircraft parked here can't be struck, but move 1 less the day they launch."}
 };
 /* Upgrades by seat, each asked for by its own seat and approved by the A5/A9 with research points (cost = RP, 1 or 2;
@@ -283,7 +286,25 @@ var ISLAND_PERKS = {
   cable:     {name:"Cable landing station", label:"Cable station: both cyber tasks", note:"Undersea cable landing station: the holder's cyber team may do Cyber Attack and Cyber Protection on the same day."},
   stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply once", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}
 };
-var SF = {ISLAND_PERKS: ISLAND_PERKS, TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
+/* Each side's traits and unique pieces, for the Traits tab (Captain Russell, 21 Dec 2026: show the gameplay effects a
+   player could not know existed). art: a name under art/ (a trait's own picture, t-<key>; drawn stand-ins until his
+   pictures come). Change the engine and SIDES.md with these. */
+var TRAITS = {
+  usa: [
+    {k:"decentral", kind:"Trait", name:"Decentralized execution", art:"t-decentral.svg", text:"Each US seat spends up to 4 supply a day with no approval. Research and A6 tasks still need it."},
+    {k:"fastres", kind:"Trait", name:"Rapid fielding", art:"t-fastres.svg", text:"A US upgrade works the day it is bought. China's is ready the next day."},
+    {k:"patriot", kind:"Trait", name:"Missile defense", art:"patriot", text:"The Patriot gets +1 to intercept cruise missiles and the DF-26."},
+    {k:"cca", kind:"Unique unit", name:"CCA wingman", art:"cca", text:"Ends its move with a US fighter: +1 to the fighter's odds, and it takes the first hit."},
+    {k:"ace", kind:"Unique building", name:"ACE strip", art:"b-ace", text:"A US garrison on a held island builds it for 3 supply. US aircraft refuel and park there."}
+  ],
+  china: [
+    {k:"mass", kind:"Trait", name:"Mass production", art:"t-mass.svg", text:"Every Chinese unit costs 1 less supply (2 at least)."},
+    {k:"iads", kind:"Trait", name:"Integrated air defense", art:"t-iads.svg", text:"A Chinese SAM fires at any aircraft China sees, and reaches 1 cell farther on a Chinese base."},
+    {k:"df26", kind:"Unique unit", name:"DF-26 battery", art:"df26", text:"Fires from a Chinese base at any cell within 8, then reloads for 2 days."},
+    {k:"hangar", kind:"Unique building", name:"Underground hangar", art:"b-hangar", text:"Aircraft parked there can't be struck, but move 1 less the day they launch."}
+  ]
+};
+var SF = {ISLAND_PERKS: ISLAND_PERKS, TRAITS: TRAITS, TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
 root.SF_DATA = SF;
 if (typeof module !== "undefined" && module.exports) module.exports = SF;
 })(typeof window !== "undefined" ? window : globalThis);

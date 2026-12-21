@@ -759,6 +759,7 @@ function spendsOf(st, side, orders) {
     var o = orders.units[id] || {}, u = unitById(st, id); if (!u || u.side !== side) return;
     var nm = UNITS[u.type].name;
     if (o.drop) out.push({key: spendKey("drop", id), name: "Garrison (" + nm + ")", cost: garrisonCost(st, side), seat: "DIRMOBFOR"});
+    if (o.ace) out.push({key: spendKey("ace", id), name: "ACE strip (" + u.label + ")", cost: BLD.ace.cost, seat: "DIRMOBFOR"});
   });
   var rc = has(st, side, "rrr") ? 1 : 2;
   (orders.repair || []).forEach(function (bid) { var b = st.bases[bid]; if (b) out.push({key: spendKey("repair", bid), name: "Runway repair, " + b.name, cost: rc, seat: "A4/A7"}); });
@@ -772,6 +773,36 @@ function spendsOf(st, side, orders) {
   /* approve[key] is true once the JFACC approves (locked in) and false once denied (removed) (Captain Russell, 14 Dec 2026) */
   var ok = orders.approve || {};
   return out.filter(function (x) { return (x.cost > APPROVE || x.act) && ok[x.key] !== false; });
+}
+/* Decentralized execution, the USA's mission command trait (Captain Russell, 21 Dec 2026, his pick on a decision card):
+   each US seat may spend up to DECENTRAL supply a day without anyone's approval. Its spends are approved at once, in
+   the order they were asked for, while the seat's total stays within DECENTRAL and the supply left covers it; research
+   points and the A6's tasks still need their approver. Once approved it is locked in like any approval. Returns the
+   keys newly approved this way (orders.approve and orders.autoOk are written). */
+var DECENTRAL = 4;
+function autoKeys(st, side, orders) {
+  var out = {}; if (side !== "usa" || !orders) return out;
+  var ap = orders.approve || {}, was = orders.autoOk || {}, used = {}, xs = spendsOf(st, side, orders), sup = budgetLeft(st, side, orders).sup;
+  xs.forEach(function (x) { if (was[x.key] && ap[x.key] === true) used[x.seat] = (used[x.seat] || 0) + x.cost; });
+  xs.forEach(function (x) {
+    if (x.res || x.act || !x.cost || ap[x.key] != null) return;
+    if ((used[x.seat] || 0) + x.cost > DECENTRAL || x.cost > sup) return;
+    used[x.seat] = (used[x.seat] || 0) + x.cost; sup -= x.cost; out[x.key] = true;
+  });
+  return out;
+}
+function syncAuto(st, side, orders) {
+  var k = autoKeys(st, side, orders), ks = Object.keys(k); if (!ks.length) return [];
+  orders.approve = orders.approve || {}; orders.autoOk = orders.autoOk || {};
+  ks.forEach(function (key) { orders.approve[key] = true; orders.autoOk[key] = true; });
+  return ks;
+}
+/* What a seat has left of its Decentralized execution allowance today. */
+function autoLeft(st, side, orders, seat) {
+  if (side !== "usa") return 0;
+  var ap = (orders && orders.approve) || {}, was = (orders && orders.autoOk) || {}, n = 0;
+  spendsOf(st, side, orders).forEach(function (x) { if (x.seat === seat && was[x.key] && ap[x.key] === true) n += x.cost; });
+  return Math.max(0, DECENTRAL - n);
 }
 /* Research points the JFACC has already approved for today (upgrades). */
 function approvedResearch(st, side, orders) {
@@ -887,7 +918,7 @@ function validate(st, side, orders) {
     else if (schemeOf(st, side) !== orders.branch) out.branch = orders.branch;
   }
   /* every use of supply needs the JFACC's approval (Captain Russell, 13 Dec 2026): buys by their id, the rest by spendKey */
-  var okd = orders.approve || {}, needOk = function (key, cost, label) {
+  var okd = Object.assign({}, autoKeys(st, side, orders), orders.approve || {}), needOk = function (key, cost, label) {
     if (cost > APPROVE && okd[key] === false) return false;   /* the JFACC denied it: dropped, no error */
     if (cost > APPROVE && !okd[key]) { errors.push(label + " (" + cost + " supply) needs the JFACC's approval."); return false; }
     if (cost > APPROVE) out.approve[key] = true; return true;
@@ -896,7 +927,7 @@ function validate(st, side, orders) {
     if (!okd[key]) { errors.push(label + " needs the JFACC's approval."); return false; }
     out.approve[key] = true; return true;
   };
-  var spend = 0, have = st.supply[side] || 0, rspend = 0, rhave = researchOf(st, side);
+  var spend = 0, have = st.supply[side] || 0, rspend = 0, rhave = researchOf(st, side); var aceIsl = {};
   Object.keys(orders.units || {}).forEach(function (id) {
     var o = orders.units[id] || {}, u = unitById(st, id);
     if (!u || !u.alive || u.side !== side) { errors.push("No unit " + id + " to order."); return; }
@@ -940,6 +971,15 @@ function validate(st, side, orders) {
       else if (!landingOk(end[0], end[1])) errors.push(name + ": airlift can't land in jungle; pick a beach cell.");
       else if (!landingOk(end[0], end[1], st)) errors.push(name + ": monsoon rains close " + islandAt(end[0], end[1]).name + " to airlift landings.");
       else if (needOk(spendKey("drop", id), garrisonCost(st, side), name + ": the garrison")) { c.drop = true; loads++; spend += garrisonCost(st, side); }
+    }
+    /* ACE strip (USA, Captain Russell, 21 Dec 2026): a garrison that stays put on an island its side holds builds one */
+    if (o.ace) {
+      var ai = islandAt(u.x, u.y);
+      if (u.type !== "garrison" || side !== "usa") errors.push(name + ": only a US garrison builds an ACE strip.");
+      else if (c.to) errors.push(name + ": the garrison must stay put to build the ACE strip.");
+      else if (!ai || islandOwner(st, ai) !== side) errors.push(name + ": your side must hold the island first.");
+      else if (hasB(st, side, "ace", "isl:" + ai.id) || hasB(st, side, "airstrip", "isl:" + ai.id) || aceIsl[ai.id]) errors.push(name + ": " + ai.name + " already has a strip.");
+      else if (needOk(spendKey("ace", id), BLD.ace.cost, name + ": the ACE strip")) { c.ace = true; aceIsl[ai.id] = true; spend += BLD.ace.cost; }
     }
     /* airlift a SAM (Captain Russell, 21 Dec 2026): the airlifter starts the day on one of its bases in the SAM's cell
        and flies it to an island its side holds, in place of a garrison */
@@ -1012,7 +1052,7 @@ function validate(st, side, orders) {
     else if (needOk(spendKey("decoy", dc), ITEMS.decoy.cost, "Decoy")) { out.decoys.push({at: [dc.at[0], dc.at[1]], looks: dc.looks}); spend += ITEMS.decoy.cost; }
   });
   /* the buy list, in order: each entry must be legal, approved if it is over APPROVE, and affordable */
-  var approve = orders.approve || {}, seen = {}, surged = {};
+  var approve = okd, seen = {}, surged = {};
   allBuys(orders).forEach(function (q) {
     var b = q.b || {}, info = buyInfo(st, side, b), label = info ? info.name : "That item";
     if (!info || !b.id || seen[b.id]) { errors.push("Buy list: " + label + " isn't something you can buy."); return; }
@@ -1442,6 +1482,15 @@ function resolve(prev, rawOrders) {
       a.lifted = (a.lifted || 0) + 1;
       log({k: "drop", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " lands a garrison on " + isl.name + " (-" + gc + " supply)."});
     });
+    /* ACE strips (USA, 21 Dec 2026): a garrison still alive on an island its side still holds builds it; ready the next day */
+    Object.keys(O[s].units).forEach(function (id) {
+      var o = O[s].units[id], gq = unitById(st, id); if (!o.ace || !gq || !gq.alive) return;
+      var isl = islandAt(gq.x, gq.y); if (!isl || islandOwner(st, isl) !== s || hasB(st, s, "ace", "isl:" + isl.id)) return;
+      if (st.supply[s] < BLD.ace.cost) { log({k: "info", side: s, text: SIDE_NAME[s] + " couldn't pay " + BLD.ace.cost + " supply for an ACE strip."}); return; }
+      st.supply[s] -= BLD.ace.cost;
+      st.buildings.push({id: "b" + (st.nextId++), side: s, kind: "ace", place: "isl:" + isl.id, x: gq.x, y: gq.y, alive: true, built: st.turn});
+      log({k: "build", side: s, at: [gq.x, gq.y], text: SIDE_NAME[s] + " " + gq.label + " builds an ACE strip on " + isl.name + " (-" + BLD.ace.cost + " supply). Aircraft can refuel and park there from tomorrow."});
+    });
     /* an airlifter that landed its garrison loads the next one only back on one of its own bases (Captain Russell, 19 Dec 2026) */
     living(st, s).forEach(function (u) {
       if (!u.lifted || !def(u).carry) return;
@@ -1839,7 +1888,7 @@ var Engine = {
   newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, moveCells: moveCells, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
+  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, DECENTRAL: DECENTRAL, autoKeys: autoKeys, syncAuto: syncAuto, autoLeft: autoLeft, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost, SCHEMES: SCHEMES, schemeOf: schemeOf, switchBranch: switchBranch, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,

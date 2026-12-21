@@ -31,7 +31,7 @@ In short: US jets are the better dogfighters and the stealthier ones; Chinese je
 ## Unique building
 
 - **China, Underground hangar** (6 supply, needs Civil Engineer Squadron): aircraft parked there can't be struck, but move 1 less the day they launch.
-- **USA, ACE strips**: the engine still reads them, but the C-17 no longer offers one (20 Dec 2026), so in play the USA has no unique building today.
+- **USA, ACE strip** (3 supply, JFACC approves; Captain Russell, 21 Dec 2026): a US garrison that stays put on an island the USA holds builds it (an order on the garrison, not Force Development). From the next day US aircraft refuel and park there, one strip an island.
 
 ## Traits
 
@@ -39,7 +39,9 @@ In short: US jets are the better dogfighters and the stealthier ones; Chinese je
 - **Upgrades, USA:** a US upgrade works the day it is bought; China's is ready the next day.
 - **Integrated air defense, China:** a Chinese SAM fires at any aircraft its side sees, and reaches 1 cell farther on a Chinese base. A US SAM fires only at what its own radar sees.
 - **Patriot vs HQ-9:** the Patriot gets +1 against missiles (cruise missiles and the DF-26); the HQ-9 gets nothing extra.
-- **Mission command, USA:** in the rules, an uncommitted US draft still goes through when the clock runs out, and an enemy cyber cut on comms can't remove the US main effort. In the current host every side's draft goes through at the clock, and the comms inject is out of the deck, so today this trait has no effect in play. Open question for Captain Russell: a new US trait, or leave it for the playtest.
+- **Decentralized execution, USA** (mission command; Captain Russell, 21 Dec 2026): each US staff seat may spend up to 4 supply a day with no approval. Its spends are approved at once, in the order asked, while the seat's total stays within 4 and supply covers it; research points and the A6's tasks still need their approver. Once approved it is locked in like any approval (`DECENTRAL`, `autoKeys`, `syncAuto` in the engine; the host writes them, `autoOk` in the draft marks them).
+
+The in-game Traits tab (bottom bar, `TRAITS` in `data.js`) shows each side's traits, unique unit and unique building.
 
 ## COAs (same six types, side's own unit)
 

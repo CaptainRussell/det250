@@ -105,6 +105,11 @@ function orders(game, side, opts) {
     } else setMove(u, best(u, function (p) { return -nearCell(target, p) - (samThreat(p[0], p[1]) ? 4 : 0); }));
   });
 
+  /* USA: a garrison on a held island builds an ACE strip when supply allows (21 Dec 2026) */
+  if (side === "usa") mine.filter(function (u) { return u.type === "garrison"; }).forEach(function (u) {
+    if (supply - spent < 3 + E.garrisonCost(st, side)) return;
+    o.units[u.id] = {ace: true}; if (ok(function () {})) spent += 3; else delete o.units[u.id]; });
+
   /* A3: fighters cover the focus island and contest islands the enemy holds */
   var contest = isl.filter(function (i) { return theirGar(i) || st.islands[i.id].holder === them; });
   var covers = [focus].concat(contest).concat(isl);

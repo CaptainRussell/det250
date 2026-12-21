@@ -170,6 +170,7 @@ Both sides' orders resolve together, in this order:
    - **Shipping lane:** a strike or salvo into a cell of a shipping lane inject costs the striking side 5 VP.
 7. **Logistics.**
    - **Reloads (A4/A7, 21 Dec 2026):** the side gets 2 reloads a day, +1 for each Munitions Storage on its own ground (`reloadsFor`). A reload fills a SAM's 4 missiles, or puts 1 salvo on a bomber parked at a base or strip. Free, no approval.
+   - **ACE strip (USA, 21 Dec 2026):** a US garrison ordered to build one, that stays put and is still alive on an island the USA still holds at this step, builds an ACE strip there for 3 supply (JFACC approves, key `ace:<garrison>`). It is a field for US aircraft (refuel and park) while the island is held. One strip (ACE or airstrip) an island.
    - **Airlifting a SAM (DIRMOBFOR, 21 Dec 2026):** an airlifter that starts the day on one of its bases in the same cell as a SAM may carry that SAM (in place of a garrison, using its load) to an island its side holds, landing on a cell airlift can land on. The SAM moves with it after movement; the airlifter must go home to load again. Free, no approval.
    - **Fuel:**
      - Each airborne aircraft must end within its fuel range of a friendly field: a base, an airstrip on an island its garrison holds, or (with Forward refueling points) any island it holds.
@@ -219,7 +220,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 - China's units cost 1 less (2 at least). The USA's upgrades work the turn they are bought; China's are ready the next turn.
 - No limit per directorate: a seat may buy as many upgrades in one turn as research points allow, each only once (Captain Russell, 13 Dec 2026). Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
 - Decoys are placed by A2 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate all match, unless hit or the enemy has Pattern analysis.
-- **Mission command (USA):** no effect in play today (there is no commit step since 20 Dec 2026). Open question for Captain Russell.
+- **Decentralized execution (USA, mission command, 21 Dec 2026):** each US seat's supply spends are approved at once while that seat's total for the day stays within 4 supply and the supply left covers it (in the order asked). Research points and the A6's tasks still need their approver. China has no allowance: every spend waits for its approver.
 
 ## The tech tree (16 Dec 2026)
 
