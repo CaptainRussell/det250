@@ -471,6 +471,7 @@ b.bump{color:#f1be48}
 .awb th{text-align:left;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#b2b3b8;padding:4px 6px;border-bottom:1px solid #3a3d48}
 .awb td{padding:6px;border-bottom:1px solid #23262f}
 .msvg .hx.cyhit{fill:#5a1a24!important;stroke:#ef4054!important;stroke-width:2.5}
+.msvg [data-u].off{opacity:.5;filter:grayscale(1)}
 .mapfd{top:66px}
 /* A4/A7 mock (21 Dec 2026): the SAM posture card, missiles and reload */
 .sampos{right:14px;top:70px;width:470px;padding:12px 14px;border-radius:14px;background:#161a24;border:1px solid #2a2f3c;box-shadow:0 10px 30px rgba(0,0,0,.45)}
@@ -490,3 +491,7 @@ b.bump{color:#f1be48}
 .mpips em{font-style:normal;font-weight:800;margin-left:4px}
 .mpips .rl{margin-left:auto;padding:6px 12px;border-radius:9px;border:1.5px solid #3a4152;background:transparent;color:#ececee;font:inherit;font-weight:700}
 .mpips .rl.done{background:#f1be48;color:#1b1b1d;border-color:#f1be48}
+/* A3 mock (21 Dec 2026, gameplay review): the fighter task and the multirole loadout cards, top right of the map */
+.sampos.taskc{width:410px}
+.taskc .sph{color:#a984f0}
+.taskc .spc.two{grid-template-columns:repeat(2,1fr)}

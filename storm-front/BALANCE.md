@@ -2,6 +2,26 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Gameplay review core package (21 Dec 2026)
+
+Captain Russell asked for a review of realism, fun and combat. The core package changed the combat and the score: Cyber Attack takes enemy SAMs offline and ground-stops enemy bases in a 7-cell area (no more crashed jets), Cyber Protection guards an area, garrisons on a contested island fight each day with close air support, a damaged squadron flies home for repair, kills are worth a quarter of the unit's cost (was half), islands pay 2 a day (3 for the regional capital) and 8 each at the end (was 1 and 5), the hold rule is "whoever holds the air" (enemy fighters near an island stop a hold only if none of yours are there), and the B-2 strikes at 4.
+
+`node tools/storm-front-balance.mjs 150` (Classic map): 1,350 matches, **USA 43%, China 55%, draw 2%** (before: 43% / 54% / 4%). The winner split barely moved, but what decides a match did:
+
+| Points per game | Before | After |
+|---|---|---|
+| Islands each day (USA / China) | 9.5 / 9.1 | 21.0 / 22.1 |
+| Islands at the end | 3.1 / 4.1 | 6.1 / 10.0 |
+| Kills | 19.0 / 20.6 | 7.2 / 8.0 |
+
+Kills were about 60% of the points and are now about 20%: the islands win the match. Port Selang ended with no holder in 96% of games before and 56% now (USA 8%, China 35%), because contested garrisons now fight it out and a hold needs only control of the air near the island. Bot styles still swing single pairings hard (a balanced USA beats a defensive China 97% of the time), which is the computer staffs, not the rules. No numbers were tuned for balance: that is left to the cadet playtest.
+
+### Deeper options (21 Dec 2026)
+
+Captain Russell picked the core package plus all the deeper options, each kept to one simple choice (cadets get one 2 hour block to learn and practice, then a 90 minute game; the AS 300 JFACC knows the rules deeper): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, a SEAD loadout on the F-35A and J-35A, up to 2 A2 designated targets a day (+1 to strikes, missiles and SEAD on them), and tankers that refuel within 3 cells (was 2). The computer staffs use all of them: aggressive staffs hunt, balanced staffs send one fighter in two hunting, one multirole jet a day flies SEAD when it sees an enemy SAM it may fire at, and the A2 marks the day's targets.
+
+`node tools/storm-front-balance.mjs 150` (Classic map): 1,350 matches, **USA 40%, China 58%, draw 2%** (after the core package: 43% / 55% / 2%). Average score USA 33.7, China 40.4; points from islands each day 20.8 / 22.2, islands at the end 5.9 / 10.0, kills 6.9 / 8.1. Port Selang ended with no holder in 58% of games. In 54 sample matches each game averaged about 8 Hunt shots (of 36 air-to-air shots), 4 designations and half a flight path SAM shot, with about 1 SEAD shot every 9 games and 2 refuels from 3 cells every 10 games: the computer staffs rarely find a SEAD target that isn't on an enemy home base, so cadets will use it more than the bots do. No numbers were tuned; the cadet playtest decides.
+
 ## Random maps (19 Dec 2026)
 
 `node tools/storm-front-balance.mjs 60 --random`: 540 computer-run matches, each on its own random map. **USA 47%, China 52%, draws 1%**; 0 orders rejected. By island count: 2 islands USA 54% / China 44%, 3 islands 41% / 56%, 4 islands 44% / 56%. By layout: East / West 50% / 49%, North / South 51% / 48%, Northeast / Southwest 37% / 61%, Northwest / Southeast 48% / 50% (about 130 games each, so a swing of about 9 points either way is noise). Single maps can lean one way on purpose (loose fairness check, Captain Russell); across many maps the two sides come out even. No numbers changed; the cadet playtest decides.

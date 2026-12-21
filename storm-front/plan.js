@@ -878,7 +878,7 @@ function awPlace(v, place) {
   if (String(place).indexOf("isl:") === 0) { var i = SC.islands.filter(function (q) { return q.id === place.slice(4); })[0]; return i ? i.name : place; }
   return "the coast";
 }
-function awIslVp(isl) { return isl.bonus === "capital" ? 2 : 1; }
+function awIslVp(isl) { return isl.bonus === "capital" ? E.SCORE.capital : E.SCORE.island; }
 function onIsl(isl, x, y) { return isl.cells.some(function (c) { return c[0] === x && c[1] === y; }); }
 
 function assessHtml(plan, o) {
@@ -919,7 +919,7 @@ function assessHtml(plan, o) {
     var airLoss = m.length ? awVal(last, "airLost") / m.length : 0, airEnd = Math.max(0, Math.round(awVal(last, "air") - airLoss * daysLeft));
     chk.push({ok: airEnd >= 3, h: "Aircraft", t: awVal(last, "air") + " aircraft, losing " + airLoss.toFixed(1) + " a day: about " + airEnd + " left at the end at this rate."});
     var pd = myIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0) - theirIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0);
-    var endM = (v.vp ? v.vp[sd] - v.vp[them] : 0) + pd * Math.max(0, daysLeft) + 5 * (myIsl.length - theirIsl.length);
+    var endM = (v.vp ? v.vp[sd] - v.vp[them] : 0) + pd * Math.max(0, daysLeft) + E.SCORE.end * (myIsl.length - theirIsl.length);
     chk.push({ok: endM > 0, h: "Islands", t: "We hold " + myIsl.length + ", the enemy " + theirIsl.length + ". If nothing changes the final margin is about " + sgn(endM) + " VP."});
     chk.push({ok: enemies.length > 0, h: "Eyes on the enemy", t: enemies.length ? enemies.length + " enemy units in sight now." : "Nothing in sight. Ask the A6 for a satellite photo or the A2 for a drone."});
     var have = {}; (v.buildings || []).forEach(function (b) { if (b.side === sd) have[b.kind] = (have[b.kind] || 0) + 1; });
@@ -979,7 +979,7 @@ function assessHtml(plan, o) {
   if (tab === "isl") {
     var pdx = myIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0), pdt = theirIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0);
     body += '<div class="mtiles">' + awTile("Islands held", myIsl.length + "<i>/" + SC.islands.length + "</i>", "ours") + awTile("Enemy holds", theirIsl.length, "islands") +
-      awTile("Island VP a day", "+" + pdx, "enemy +" + pdt) + awTile("End bonus now", "+" + 5 * myIsl.length, "enemy +" + 5 * theirIsl.length) + "</div>";
+      awTile("Island VP a day", "+" + pdx, "enemy +" + pdt) + awTile("End bonus now", "+" + E.SCORE.end * myIsl.length, "enemy +" + E.SCORE.end * theirIsl.length) + "</div>";
     body += '<div class="awisls">' + SC.islands.map(function (i) {
       var hd = v.islands && v.islands[i.id] ? v.islands[i.id].holder : null;
       var gar = units.filter(function (u) { return u.type === "garrison" && onIsl(i, u.x, u.y); }).length;
@@ -987,7 +987,7 @@ function assessHtml(plan, o) {
       var far = myMain ? Math.min.apply(null, i.cells.map(function (c) { return E.dist(myMain.x, myMain.y, c[0], c[1]); })) : null;
       var tl = mr.map(function (q) { var x = awMap(q, "hold")[i.id]; return '<i class="' + (x || "none") + '" title="Day ' + q.d + ": " + (x === sd ? "ours" : x ? "enemy" : "nobody") + '"></i>'; }).join("");
       return '<section class="awcard awisl ' + (hd || "none") + '"><h3>' + (root.SFUI && root.SFUI.prizeIcon ? root.SFUI.prizeIcon(i) : "") + esc(i.name) + '<span class="awhold">' + (hd === sd ? "Ours" : hd ? "Enemy" : "Nobody") + "</span></h3>" +
-        '<p class="awperk">' + esc(E.islandPerk(i)) + (i.bonus === "capital" ? "" : ", 1 VP a day") + "</p>" +
+        '<p class="awperk">' + esc(E.islandPerk(i)) + (i.bonus === "capital" ? "" : ", " + E.SCORE.island + " VP a day") + "</p>" +
         '<dl class="awdl"><div><dt>Steps from our Main Base</dt><dd>' + (far == null ? "?" : far) + "</dd></div><div><dt>Our garrisons there</dt><dd>" + gar + "</dd></div><div><dt>Enemy in sight there</dt><dd>" + eh.length + "</dd></div></dl>" +
         (mr.some(function (q) { return q.hold; }) ? '<div class="awtl"><small>Who held it, day by day</small><div>' + tl + "</div></div>" : "") + "</section>"; }).join("") + "</div>";
     body += awToggleChart(mr, ["isl", "vp", "evp"], sd, aw, "Islands and points, each day");

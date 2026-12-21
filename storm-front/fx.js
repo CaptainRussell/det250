@@ -2,7 +2,8 @@
    follow and more fun to watch, not just the moves between rounds).
 
    SFFX.play(mapEl, events, opts) -> Promise   plays a resolved turn on the map, one event at a time:
-     moves glide with contrails, air-to-air tracers, SAM launches, bomb runs, missile arcs and intercepts,
+     moves glide with contrails, air-to-air tracers (Hunt fighters tagged), SAM launches (fly-by shots drawn where the
+     aircraft passed), SEAD anti-radiation missiles that silence a SAM, bomb runs, missile arcs and intercepts,
      the odds and the roll on every shot, explosions and the points a kill is worth, fuel losses,
      cratered and repaired runways, garrisons by parachute, ACE strips, satellite passes, jamming,
      island points and inject cards. A caption under the map reads the log line as it plays.
@@ -103,6 +104,12 @@ function hideStyle() {
 }
 function setHidden(ids) {
   hideStyle().textContent = ids.length ? ids.map(function (id) { return '.map .chip[data-u="' + String(id).replace(/"/g, "") + '"]:not(.ghost)'; }).join(",") + "{visibility:hidden}" : "";
+}
+/* A SAM silenced by an anti-radiation missile stays greyed out on the map for the rest of the playback (21 Dec 2026). */
+function setDim(ids) {
+  var s = document.getElementById("fx-dim");
+  if (!s) { s = document.createElement("style"); s.id = "fx-dim"; document.head.appendChild(s); }
+  s.textContent = ids.length ? ids.map(function (id) { return '.map .chip[data-u="' + String(id).replace(/"/g, "") + '"]:not(.ghost)'; }).join(",") + "{opacity:.45;filter:grayscale(1)}" : "";
 }
 
 /* ---------- drawing pieces ---------- */
@@ -232,11 +239,15 @@ function box(layer, area, cls, ms, sweep) {
     else g.setAttribute("opacity", String(raw < .9 ? (Math.floor(raw * 14) % 2 ? .35 : 1) : 1 - (raw - .9) * 10));
   }, EASE.lin).then(function () { return fade(g, 300); });
 }
-/* The attacked cell: a red hex that glitches, a skull and a scan line, for both sides. */
-function cyReveal(layer, at, label) {
-  var g = mk("g", {"class": "cyrev"}, layer), pts = E.hexPts(at[0], at[1]), p = mid(at);
-  layer.insertBefore(g, layer.firstChild);   /* under every token, so the aircraft it reveals stay readable */
-  mk("path", {d: "M" + pts.map(function (q) { return (q[0] * C).toFixed(1) + " " + (q[1] * C).toFixed(1); }).join("L") + "Z"}, g);
+/* The attacked area: red hexes that glitch, a skull and a scan line (the cell and the six around it since
+   21 Dec 2026, gameplay review). */
+function cyReveal(layer, at, label, area) {
+  var g = mk("g", {"class": "cyrev"}, layer), p = mid(at), pts = [];
+  layer.insertBefore(g, layer.firstChild);   /* under every token, so the units in it stay readable */
+  (area ? E.zoneCells(area, 4) : [at]).forEach(function (c) {
+    var hp = E.hexPts(c[0], c[1]); pts = pts.concat(hp);
+    mk("path", {d: "M" + hp.map(function (q) { return (q[0] * C).toFixed(1) + " " + (q[1] * C).toFixed(1); }).join("L") + "Z"}, g);
+  });
   var y0 = Math.min.apply(null, pts.map(function (q) { return q[1]; })) * C, y1 = Math.max.apply(null, pts.map(function (q) { return q[1]; })) * C;
   var x0 = Math.min.apply(null, pts.map(function (q) { return q[0]; })) * C, x1 = Math.max.apply(null, pts.map(function (q) { return q[0]; })) * C;
   var ln = mk("line", {x1: x0, x2: x1, y1: y0, y2: y0}, g);
@@ -259,6 +270,22 @@ function chute(layer, at) {
   mk("rect", {x: -4, y: 12, width: 8, height: 7, rx: 1.5}, g);
   return tween(800, function (k) { g.setAttribute("transform", "translate(" + (p[0] + Math.sin(k * 6) * 3) + " " + (p[1] - 40 + 36 * k) + ")"); }, EASE.out)
     .then(function () { return fade(g, 300); }).then(function () { return ring(layer, at, "go", 18, 450); });
+}
+/* SEAD (21 Dec 2026, gameplay review): a small radar-off badge that stays on a silenced SAM until the playback ends.
+   Drawn in grey and white, not red (red is the cyber attack). */
+function silencedBadge(layer, at) {
+  var p = mid(at), g = mk("g", {transform: "translate(" + (p[0] + 14) + " " + (p[1] + 12) + ")", opacity: "0"}, layer);
+  mk("circle", {r: 8.5, fill: "rgba(15,23,42,.92)", stroke: "#e5e7eb", "stroke-width": 1.6}, g);
+  mk("path", {d: "M-4 2A4.5 4.5 0 0 1 4 2M-2 2A2 2 0 0 1 2 2", fill: "none", stroke: "#e5e7eb", "stroke-width": 1.3, "stroke-linecap": "round"}, g);
+  mk("path", {d: "M-5.5 -5.5L5.5 5.5", stroke: "#e5e7eb", "stroke-width": 1.8, "stroke-linecap": "round"}, g);
+  return tween(300, function (k) { g.setAttribute("opacity", String(k)); });
+}
+/* A ghost of an aircraft where a SAM engaged it on its way past (Run the gauntlet): the real token has already
+   flown on to where it ended the day, so the shot is drawn at the cell of its path. */
+function ghostAt(layer, st, id, at) {
+  var u = id && st ? E.unitById(st, id) : null; if (!u) return null;
+  var g = token(layer, unitInfo(st, id), at); g.setAttribute("opacity", ".55");
+  return g;
 }
 function captionSet(text, side) { if (!run || !run.cap) return; run.cap.innerHTML = '<span class="dot ' + (side || "") + '"></span>' + esc(text); }
 
@@ -304,7 +331,8 @@ function play(map, events, opts) {
   cap.hidden = false; ctl.hidden = false;
   /* Normal speed is half the old pace (Captain Russell, 13 Dec 2026: slow enough to follow what happens); 2x is about the old pace. */
   var SLOW = .5, FAST = 1.1;
-  var me = run = {speed: SLOW, skip: false, layer: layer, cap: cap, ctl: ctl, tokens: {}};
+  var me = run = {speed: SLOW, skip: false, layer: layer, cap: cap, ctl: ctl, tokens: {}, dim: []};
+  setDim([]);
   ctl.onclick = function (ev) {
     var b = ev.target.closest("[data-fx]"); if (!b) return;
     if (b.dataset.fx === "skip") me.skip = true;
@@ -317,7 +345,7 @@ function play(map, events, opts) {
     if (e.k === "income" || e.k === "buy") return false;
     /* The satellite photo was taken during the day, when A6 clicked, so the playback skips it (Captain Russell, 14 Dec 2026). */
     if (e.k === "sat") return false;
-    if (e.k === "build" && e.quiet) return false;
+    if ((e.k === "build" || e.k === "cyber") && e.quiet) return false;
     return true;
   });
   var long = list.filter(function (e) { return e.k !== "move" && e.k !== "refuel"; }).length;
@@ -345,11 +373,31 @@ function play(map, events, opts) {
     var at = e.at, from = e.from, hitOne;
     switch (e.k) {
       case "shot":
-        return shoot(layer, from, at, "aa " + e.side, 420, 8).then(function () {
+        /* a fighter on Hunt (21 Dec 2026) is tagged where it fires from */
+        return Promise.all([shoot(layer, from, at, "aa " + e.side, 420, 8), e.hunt ? floatText(layer, from, "HUNT", e.side, 800) : null]).then(function () {
           return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
       case "sam":
+        if (e.gauntlet) {
+          /* Run the gauntlet (21 Dec 2026): the SAM fires at the cell where the aircraft flew past, not where it ended */
+          var gh = ghostAt(layer, st, e.target, at);
+          return Promise.all([shoot(layer, from, at, "sam " + e.side, 480, 26), floatText(layer, at, "FLY-BY SHOT", e.side, 900)]).then(function () {
+            return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); })
+            .then(function () { return gh ? fade(gh, 300) : null; });
+        }
         return shoot(layer, from, at, "sam " + e.side, 480, 26).then(function () {
           return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
+      case "sead":
+        /* SEAD (21 Dec 2026): a fast anti-radiation missile from the jet to the SAM; a hit silences its radar for the
+           day, so the SAM stays greyed out for the rest of the playback. A hit on a decoy is followed by its kill line. */
+        return shoot(layer, from, at, "msl " + e.side, 460, 14).then(function () {
+          /* the roll first, then the result, so the label never sits on the odds box */
+          return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]);
+        }).then(function () {
+          if (!e.hit) return floatText(layer, at, "MISS", "loss", 800);
+          if (!/silenced/.test(e.text || "")) return null;
+          if (e.target && me.dim.indexOf(e.target) < 0) { me.dim.push(e.target); setDim(me.dim); }
+          return Promise.all([ring(layer, at, e.side, 22, 650), floatText(layer, at, "SILENCED", "", 1100), silencedBadge(layer, at)]);
+        });
       case "strike":
         hitOne = [];
         for (var i = 0; i < 3; i++) hitOne.push(wait(i * 90).then(function () { return shoot(layer, from, at, "bomb " + e.side, 380, -6); }));
@@ -380,38 +428,26 @@ function play(map, events, opts) {
         return floatText(layer, at, "OUT OF FUEL", "gold", 900);
       }
       case "crater": return Promise.all([burst(layer, at, true, "ground"), floatText(layer, at, "RUNWAY CRATERED", "gold", 1000)]);
-      case "repair": return Promise.all([ring(layer, at, "go", 20, 600), floatText(layer, at, "REPAIR", "go", 900)]);
+      case "repair": return Promise.all([ring(layer, at, "go", 20, 600), floatText(layer, at, e.unit ? "REPAIRED" : "REPAIR", "go", 900)]);
       case "drop": return chute(layer, at).then(function () { return floatText(layer, at, "GARRISON ASHORE", e.side, 900); });
       case "build": return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, /ACE strip/.test(e.text) ? "ACE STRIP" : "BUILT", e.side, 900)]);
       case "arrive": return Promise.all([ring(layer, at, e.side, 18, 550), floatText(layer, at, "NEW", e.side, 800)]);
       case "refuel": return refuel(layer, from, at, e.side);
       case "sat": return e.area ? box(layer, e.area, "sat", 900, true) : wait(500);
       case "cyber": {
-        /* The Cyber Attack at the end of the day (Captain Russell, 14 Dec 2026): the cell is revealed to both
-           sides with every aircraft that was in it, then each one crashes or is saved by cyber protection. */
-        if (e.attack) {
-          var seen = e.seen || [], n = seen.length, rev = cyReveal(layer, at, n ? "CYBER ATTACK" : "CYBER ATTACK: NO AIRCRAFT");
-          seen.forEach(function (q, i) {
-            var p0 = mid(at), off = n > 1 ? (i - (n - 1) / 2) * Math.min(16, 44 / n) : 0, t = tok[q.id];
-            if (!t) { var d = U[q.type] || {};
-              t = tok[q.id] = {g: token(layer, {side: q.side, type: q.type, kind: d.kind || "air", tag: d.tag || d.short || "", alive: true}, at), info: {side: q.side}};
-              t.g.setAttribute("opacity", "0");
-              (function (g) { wait(350 + i * 120).then(function () { return tween(250, function (k) { g.setAttribute("opacity", String(k)); }); }); })(t.g); }
-            t.g.setAttribute("transform", "translate(" + (p0[0] + off) + " " + (p0[1] + off * .3) + ")");
-          });
-          return rev;
-        }
-        if (e.target && /crashes/.test(e.text)) {
-          var tc = tok[e.target];
-          var down = tc ? tween(800, function (k) { var tr = tc.g.getAttribute("transform") || "", m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(tr);
-              if (!tc.x0) { tc.x0 = m ? +m[1] : mid(at)[0]; tc.y0 = m ? +m[2] : mid(at)[1]; }
-              tc.g.setAttribute("transform", "translate(" + (tc.x0 + Math.sin(k * 9) * 8 * (1 - k)) + " " + (tc.y0 + 16 * k) + ") rotate(" + (k * 300) + ") scale(" + (1 - .7 * k) + ")"); }, EASE.inq)
-              .then(function () { release(e.target); }) : Promise.resolve();
-          return Promise.all([down, ring(layer, at, "cyber", 20, 700), floatText(layer, at, "INSTRUMENTS DOWN", "cyber", 1000)]);
-        }
-        if (e.target) return Promise.all([ring(layer, at, "go", 20, 700), floatText(layer, at, "CYBER PROTECTED", "go", 1000)]).then(function () { release(e.target); });
+        /* Cyber (Captain Russell, 21 Dec 2026, gameplay review): the attack lights its area, then the victim sees each
+           SAM go offline and each base stopped; a guarded area turns it back. */
+        if (e.attack) return cyReveal(layer, at, "CYBER ATTACK", e.area);
+        if (e.off) return Promise.all([ring(layer, at, "cyber", 18, 650), floatText(layer, at, "SAM OFFLINE", "cyber", 1000)]);
+        if (e.stop) return Promise.all([ring(layer, at, "cyber", 24, 700), floatText(layer, at, "GROUND STOP", "cyber", 1100)]);
+        if (e.saved) return Promise.all([ring(layer, at, "go", 22, 700), floatText(layer, at, "CYBER PROTECTED", "go", 1000)]);
         return e.at ? Promise.all([ring(layer, at, "warn", 20, 700), floatText(layer, at, "CYBER", "gold", 900)]) : wait(700);
       }
+      case "ground":
+        /* a ground fight between the two garrisons on a contested island */
+        return shoot(layer, from, at, "aa " + e.side, 360, 4).then(function () {
+          return Promise.all([e.hit ? burst(layer, at, true, "ground") : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
+      case "damaged": return Promise.all([ring(layer, at, "warn", 18, 600), floatText(layer, at, "DAMAGED", "gold", 900)]);
       case "vp": {
         var where = at || placeOf(e.text);
         if (e.vp && e.side) liveVp(e.side, e.vp);
@@ -448,7 +484,7 @@ function play(map, events, opts) {
   function finish() {
     if (run && run !== me) { if (opts.done) opts.done(); return; }
     run = null;
-    setHidden([]);
+    setHidden([]); setDim([]);
     while (layer.firstChild) layer.removeChild(layer.firstChild);
     host.querySelectorAll(":scope > .fxcard").forEach(function (d) { d.remove(); });
     cap.hidden = true; ctl.hidden = true;
