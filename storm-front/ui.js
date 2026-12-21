@@ -1955,10 +1955,14 @@ function make(cfg) {
     body = tt.el.querySelector(".ttbody"); if (body) body.scrollTop = keep;
     det = tt.el.querySelector(".ttdet"); if (det) det.scrollTop = dkeep;
   }
-  function ttToggle(on) {
+  function ttToggle(on, pick) {
     tt.open = on == null ? !tt.open : !!on;
+    if (tt.open && pick) tt.pick = pick;
     var fb = document.querySelectorAll(".fdbtn"); for (var i = 0; i < fb.length; i++) fb[i].classList.toggle("on", tt.open);
     if (!tt.wrap) return;
+    /* over an open modal (the planning room) the pop-up must sit inside it to show on top (21 Dec 2026) */
+    var dlg = tt.open && document.querySelector("dialog[open]");
+    if (dlg && tt.wrap.parentNode !== dlg) dlg.appendChild(tt.wrap); else if (!dlg && tt.wrap.parentNode !== document.body) document.body.appendChild(tt.wrap);
     tt.wrap.hidden = !tt.open; document.documentElement.classList.toggle("ttopen", tt.open);
     if (!tt.open && tt.pick && ui.buy && ui.buy.item === tt.pick) { ui.buy = {item: "", at: "", unit: ""}; drawPanel(); }
     if (tt.open) { ttDraw(); var x = tt.el.querySelector(".ttx"); if (x) x.focus({preventScroll: true}); }

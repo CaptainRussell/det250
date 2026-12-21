@@ -1854,3 +1854,30 @@ button.mebadge.coabadge{position:relative;display:block;width:92px;height:42px;p
 .basec .blk2 small{opacity:.7;font-weight:700;margin-left:4px}
 /* Units always draw above names and inject labels (Captain Russell, 21 Dec 2026): labels sit at z 1, planned ghosts 2, units and base tags 3 */
 .cl .chips{z-index:2}
+/* Planning: Force Development view only, and the day 1 forces strip on Mission analysis (Captain Russell, 21 Dec 2026) */
+.prhead .fdplan{display:inline-flex;align-items:center;gap:6px;background:var(--d250-go,#1f9d55);border-color:transparent;color:#fff;font-weight:800}
+.prhead .fdplan svg{width:18px;height:18px}
+.prhead .fdplan + .prhelp{margin-left:0}
+.prhead:has(.fdplan) .fdplan{margin-left:auto}
+.d1force{margin-top:10px;border:1px solid var(--line,#34343c);border-radius:12px;background:var(--surface,#1f1f25);padding:8px 10px}
+.d1head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:6px}
+.d1head b{font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.d1head span{color:var(--soft,#b2b3b8);font-size:12px}
+.d1head .d1plus{color:var(--d250-gold,#f1be48)}
+.d1cols{display:flex;flex-wrap:wrap;gap:6px 12px}
+.d1s{margin:0 0 3px;font-size:10.5px;font-weight:800;color:var(--soft,#b2b3b8);text-transform:uppercase;letter-spacing:.04em}
+.d1row{display:flex;gap:4px}
+.d1u{display:flex;flex-direction:column;align-items:stretch;width:64px;padding:3px;border:1px solid var(--line,#34343c);border-radius:7px;background:rgba(255,255,255,.03);color:inherit;text-align:left;cursor:pointer;font:inherit}
+.d1u:hover,.d1u:focus-visible{border-color:var(--d250-pick,#f1be48)}
+.d1p{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:4px;overflow:hidden;background:#0d0f14}
+.d1p img,.d1p svg{width:100%;height:100%;object-fit:cover;display:block}
+.d1p i{position:absolute;right:2px;bottom:2px;font-style:normal;font-weight:800;font-size:10.5px;background:rgba(0,0,0,.75);border-radius:4px;padding:0 4px}
+.d1u b{font-size:10px;margin-top:2px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d1u small{display:none}
+/* Your staff is also the hat switch (21 Dec 2026) */
+button.stft{border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+button.stft.sw:hover{background:rgba(255,255,255,.06)}
+.stf.inl .stfg{display:flex;gap:2px}
+.stf.inl .stft{min-width:58px;padding:3px 2px}
+.stf.inl .stft b{font-size:10px}
+.stf.inl .stfi,.stf.inl .stfe{width:26px;height:26px;font-size:10px}

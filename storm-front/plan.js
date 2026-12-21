@@ -438,6 +438,24 @@ function planMap(side, x, o) {
 }
 /* One layout for every step with one big map (Captain Russell, 20 Dec 2026: steps 1, 2, 4 and a locked-in COA put
    the map at the same size and place): the step's own controls left, the interactive map middle, the ground card right. */
+/* Day 1 forces (Captain Russell, 21 Dec 2026): what the staff starts with, by seat, so the COA pick is made knowing
+   the force. A tile opens Force Development (view only in planning) on that unit. */
+var SPOT_NAME = {main: "Main Base", north: "Outpost 1", south: "Outpost 2"};
+function forcesHtml(side, fd) {
+  var by = {};
+  (SC.start[side] || []).forEach(function (q) {
+    var seat = E.seatOfType(q[0]) || "A4/A7", key = q[0], w = q[1] ? SPOT_NAME[q[1].split("-").pop()] || q[1] : (U[q[0]] && U[q[0]].kind === "space" ? "In orbit" : "Cyberspace");
+    var m = (by[seat] = by[seat] || {}); m[key] = m[key] || {n: 0, at: []}; m[key].n++; if (m[key].at.indexOf(w) < 0) m[key].at.push(w);
+  });
+  var cols = E.SEATS.filter(function (st) { return by[st.id]; }).map(function (st) {
+    return '<div class="d1seat"><p class="d1s">' + esc(st.name.split(" /")[0]) + '</p><div class="d1row">' + Object.keys(by[st.id]).map(function (k) {
+      var u = by[st.id][k], nm = U[k] ? U[k].name : k;
+      return '<button type="button" class="d1u"' + (fd ? ' data-act="p-fd" data-item="unit:' + esc(k) + '"' : "") + ' title="' + esc(nm + ": " + u.at.join(", ") + (fd ? ". Click to see what it does." : "")) + '">' +
+        '<span class="d1p">' + awPic(k, side) + (u.n > 1 ? "<i>×" + u.n + "</i>" : "") + "</span><b>" + esc(U[k] && U[k].short || nm) + "</b><small>" + esc(u.at.join(", ")) + "</small></button>"; }).join("") + "</div></div>";
+  }).join("");
+  var sup = (SC.startSupply || {})[side] || 0, rp = (SC.startResearch || {})[side] || 0;
+  return '<section class="d1force"><div class="d1head"><b>Your day 1 forces</b><span>' + sup + " supply · " + rp + ' research points · no buildings</span><span class="d1plus">+ one unit and one building from the COA</span></div><div class="d1cols">' + cols + "</div></section>";
+}
 function stdView(sideHtml, mapHtml, panel) { return '<div class="pstd"><div class="pside">' + sideHtml + '</div><div class="pmapc">' + mapHtml + "</div>" + panel + "</div>"; }
 /* the interactive map of steps 1 and 2, reused on 3, 4 and 5: shaded home lands, cells to point at, the ground key */
 function imap(side, x, o, B, more) {
@@ -625,12 +643,12 @@ function planHtml(plan, side, o) {
     '<div class="prtabs" role="tablist">' + STEPS.map(function (t, i) {
       var st = i < plan.step ? " done" : i > plan.step ? " later" : "";
       return '<button type="button" role="tab" class="prtab' + (ti === i ? " on" : "") + st + '" data-act="p-tab" data-tab="' + t.k + '" aria-selected="' + (ti === i) + '"' + (i > plan.step ? " disabled" : "") + ">" + (i < plan.step ? "✓ " : "") + (i + 1) + ". " + esc(t.name) +
-        "<small>" + (i > plan.step ? "Locked until step " + i + " is done" : t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ")) + "</small></button>"; }).join("") + "</div>" + (o.hat || "") + helpPop() + "</div>";
+        "<small>" + (i > plan.step ? "Locked until step " + i + " is done" : t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ")) + "</small></button>"; }).join("") + "</div>" + (o.hat || "") + (o.fd ? '<button type="button" class="btn sm fdplan" data-act="p-fd" title="Every building, unit and research and what each does. Nothing can be bought until day 1.">' + (root.SFUI ? root.SFUI.TREE_SVG : "") + "Force Development</button>" : "") + helpPop() + "</div>";
   var B = basesOf(plan, side);
   if (tab === "mission") {
     h += stdView(missionHtml(side) +
       '<div class="shadekey"><span><i class="hl ' + side + '"></i>Your home land</span><span><i class="hl ' + E.OTHER[side] + '"></i>Enemy home land</span></div><p class="note">Enemy bases are hidden until your sensors find them.</p>' + stepGo(plan, side, 0, seats, ph),
-      imap(side, null, o, plan.step >= 2 ? B : {}, {flags: true, big: true}),
+      imap(side, null, o, plan.step >= 2 ? B : {}, {flags: true, big: true}) + forcesHtml(side, o.fd),
       terrainPanel(side, "mission", o.cell, o.tkey, plan.step >= 2 ? B.main : null));
   }
   if (tab === "bases") {
@@ -1204,7 +1222,7 @@ function screen(o) {
   var briefAt = null;
   function briefBody(side, only) {
     var plan = o.plan(side);
-    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, nofog: st.nofog, ew: st.ew, hat: !only && o.hatBar ? o.hatBar() : ""});
+    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, nofog: st.nofog, ew: st.ew, hat: !only && o.hatBar ? o.hatBar() : "", fd: !only && !!o.forceDev});
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;
@@ -1288,6 +1306,7 @@ function screen(o) {
     if (a === "p-brief") { brief(side); return true; }
     if (a === "p-read") { brief(side, true); return true; }
     if (a === "p-a5") { assess(side); return true; }
+    if (a === "p-fd") { if (o.forceDev) o.forceDev(t.dataset.item || null); return true; }
     /* the Analysis Window's own controls (wave 18): screen state only, never sent */
     if (/^p-aw/.test(a)) { awAct(a, t); return true; }
     if (!plan) return false;

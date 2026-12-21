@@ -84,6 +84,7 @@ var PL = SFPlan.screen({
   seats: function () { return S.watch ? [] : S.seat ? [S.seat] : ALL_SEATS; },
   /* playing one staff seat alone, nobody here can pick, so Start planning stays open */
   noGate: function () { return !!S.seat && S.seat !== "JFACC"; },
+  forceDev: function (pick) { ui.techTree(true, pick); },
   phase: phase,
   side: side,
   /* the COA takes effect at once in test mode, so its odds show on the map before turn 1 */

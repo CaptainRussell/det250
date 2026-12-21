@@ -180,7 +180,9 @@ var PL = SFPlan.screen({
   plan: function () { return S.plan; },
   /* planning goes by the hat you wear too, and its switch sits in the planning room's head (Captain Russell, 21 Dec 2026) */
   seats: function () { return seatIds(); },
-  hatBar: function () { return hatSeg(); },
+  hatBar: function () { return staffBox(true); },
+  /* Force Development opens view only during planning (Captain Russell, 21 Dec 2026) */
+  forceDev: function (pick) { if (G) ui.techTree(true, pick); },
   /* while the White Cell's planning clock runs, the planning room stays open and never leads to the map */
   hold: function () { return S && S.phase === "plan" ? "The map opens at day 1" : ""; },
   onBriefClose: function () { if (S && S.phase === "plan" && S.side && !picking) setTimeout(roomCheck, 0); },
@@ -225,13 +227,16 @@ function staffHtml() {
 /* Your staff, on the left (Captain Russell, 20 Dec 2026): every seat with its holder's face, an empty photo for an
    open seat, yours outlined, the hat you wear in gold. */
 function initials(n) { return String(n || "").split(/\s+/).filter(function (w) { return /^[A-Za-z]/.test(w); }).map(function (w) { return w[0]; }).slice(-2).join("").toUpperCase(); }
-function staffBox() {
+/* One place for seats and hats (Captain Russell, 21 Dec 2026): click one of your own seats here to wear that hat.
+   inl: the one-row copy in the planning room's head. */
+function staffBox(inl) {
   if (!S || !S.side) return "";
-  var sd = S.side, hat = allIds().length > 1 ? hatNow() : "";
-  return '<div class="stf"><p class="stfh"><span class="dot ' + sd + '"></span>' + NAME[sd] + ' staff<button type="button" class="lnk" data-act="seats">Change seats</button></p><div class="stfg">' + E.SEATS.map(function (st) {
+  var sd = S.side, multi = allIds().length > 1, hat = multi ? hatNow() : "";
+  return '<div class="stf' + (inl ? " inl" : "") + '">' + (inl ? "" : '<p class="stfh"><span class="dot ' + sd + '"></span>' + NAME[sd] + ' staff<button type="button" class="lnk" data-act="seats">Change seats</button></p>') + '<div class="stfg">' + E.SEATS.map(function (st) {
     var k = sd + ":" + st.id, holder = S.seats[k], mine = S.mine.indexOf(k) >= 0, key = S.seatKeys && S.seatKeys[k], tp = holder === "Test player";
-    var f = holder ? (key ? faceOf(key, 32) : '<span class="stfi">' + esc(tp ? "TP" : initials(holder)) + "</span>") : '<span class="stfe" aria-hidden="true"></span>';
-    return '<span class="stft' + (mine ? " mine" : "") + (hat === st.id ? " hat" : "") + '" title="' + esc(st.long + ": " + (holder ? holder + (mine ? " (you)" : "") : "open")) + '">' + f + "<b>" + esc(st.name.split(" /")[0]) + "</b></span>";
+    var f = holder ? (key ? faceOf(key, inl ? 26 : 32) : '<span class="stfi">' + esc(tp ? "TP" : initials(holder)) + "</span>") : '<span class="stfe" aria-hidden="true"></span>';
+    var sw = mine && multi, tag = sw ? "button" : "span";
+    return "<" + tag + (sw ? ' type="button" data-hat="' + esc(st.id) + '" aria-pressed="' + (hat === st.id) + '"' : "") + ' class="stft' + (mine ? " mine" : "") + (sw ? " sw" : "") + (hat === st.id ? " hat" : "") + '" title="' + esc(st.long + ": " + (holder ? holder + (mine ? " (you)" : "") : "open") + (sw ? (hat === st.id ? ". The hat you wear now." : ". Click to wear this hat.") : "")) + '">' + f + "<b>" + esc(st.name.split(" /")[0]) + "</b></" + tag + ">";
   }).join("") + "</div></div>";
 }
 function drawStaff() { var h = staffBox(); if ($("staff").dataset.sig !== h) { $("staff").innerHTML = h; $("staff").dataset.sig = h; } }
@@ -251,8 +256,8 @@ function drawTop() {
   var yflag = S.side ? '<img class="flag" src="../art/flag-' + S.side + (S.side === "usa" ? ".svg" : ".webp") + '" alt="' + esc(NAME[S.side]) + '" title="' + esc(NAME[S.side]) + '">' : "";
   /* the hat you wear: its seat icon big, and a switch of your seats when you hold more than one (Captain Russell, 20 Dec 2026) */
   var hn = hatNow(), hname = function (id) { return esc(SEAT[id] ? SEAT[id].split(" /")[0] : id); };
-  var yh = ids.length ? (yk ? faceOf(yk, 28) : "") + yflag + '<span class="hatico" title="' + esc(SEAT[hn] || hn) + '">' + SFUI.img(SFUI.seatArt(hn), "", "") + "</span>" +
-    (ids.length > 1 ? hatSeg() : "<b>" + hname(hn) + "</b>") : "";
+  /* the hat switch lives in Your staff now (Captain Russell, 21 Dec 2026): the toolbar keeps your face, flag and the hat's icon */
+  var yh = ids.length ? (yk ? faceOf(yk, 28) : "") + yflag + '<span class="hatico" title="' + esc(SEAT[hn] || hn) + '">' + SFUI.img(SFUI.seatArt(hn), "", "") + "</span><b>" + hname(hn) + "</b>" : "";
   $("youTxt").title = myName() + (yseats ? ", " + yseats : "") + (S.side ? ", " + NAME[S.side] : "");
   if ($("youTxt").dataset.sig !== yh) { $("youTxt").innerHTML = yh; $("youTxt").dataset.sig = yh; }
   $("turnTxt").textContent = S.over ? "Game over" : "Day " + S.turn + " of " + S.turns;
@@ -263,14 +268,9 @@ function drawTop() {
   else { $("score").innerHTML = ""; $("score")._html = null; $("supply").innerHTML = ""; $("supply")._html = null; }
 }
 setInterval(function () { if (S && (S.phase === "orders" || S.phase === "plan")) drawTop(); }, 500);
-/* the gold switch of your seats (toolbar and planning room) */
-function hatSeg() {
-  var ids = allIds(), hn = hatNow(); if (ids.length < 2) return "";
-  return '<span class="seg hatseg" role="group" aria-label="Your hat">' + ids.map(function (id) { return '<button type="button" data-hat="' + esc(id) + '" aria-pressed="' + (id === hn) + '">' + esc(SEAT[id] ? SEAT[id].split(" /")[0] : id) + "</button>"; }).join("") + "</span>";
-}
 document.addEventListener("click", function (e) {
   var b = e.target.closest("[data-hat]"); if (!b || b.dataset.hat === hatNow()) return;
-  hatSet(b.dataset.hat); ui.sel = null; ui.pick = null; ui.atab = null; draw(); drawTop(); if (PL.briefOpen()) PL.refresh();
+  hatSet(b.dataset.hat); ui.sel = null; ui.pick = null; ui.atab = null; draw(); drawTop(); drawStaff(); if (PL.briefOpen()) PL.refresh();
 });
 
 
