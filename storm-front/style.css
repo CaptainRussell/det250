@@ -1700,7 +1700,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 /* Wave 18: map screen (Captain Russell, 20 Dec 2026) */
 /* the locked-in COA badge: its picture fills it, with just COA over it */
 button.mebadge.coabadge{position:relative;display:block;width:92px;height:42px;padding:0;overflow:hidden;text-align:center}
-.mebadge.coabadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
+.mebadge.coabadge img,.sfgame.sftest .mebadge.coabadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
 .mebadge.coabadge::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.55))}
 .mebadge.coabadge b{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;letter-spacing:.08em;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.9)}
 .mebadge.coabadge.usa{border-color:#4f8df5} .mebadge.coabadge.china{border-color:#f08a3c}
@@ -1830,3 +1830,16 @@ button.mebadge.coabadge{position:relative;display:block;width:92px;height:42px;p
 @media (max-width:1000px){.awgrid2,.awgrid2.wide{grid-template-columns:1fr} .awtabs{overflow-x:auto} .awrange{flex-wrap:wrap} .awchk li{grid-template-columns:26px 1fr} .awchk li span{grid-column:2}}
 .sfdoc.assessdoc{height:min(900px,94vh)}
 .assess.aw .awt tbody th{text-transform:none;letter-spacing:0;color:var(--d250-ink);font-size:13.5px;font-weight:800}
+/* a requested decoy on the map (Captain Russell, 21 Dec 2026): dashed in the A2's color, pulsing while it awaits the JFACC */
+.plan.dplan{border-style:dashed;background:rgba(18,21,29,.85)}
+.plan.dplan::before{content:"\25C7"}
+.plan.dplan.wait{animation:dplanPulse 1.4s ease-in-out infinite}
+@keyframes dplanPulse{50%{box-shadow:0 0 14px var(--st,#f1be48);opacity:1}}
+@media (prefers-reduced-motion:reduce){.plan.dplan.wait{animation:none}}
+.plan.dplan{max-width:none}
+/* the Intelligence main effort reveal (Captain Russell, 21 Dec 2026) */
+.intfx .intping{fill:none;stroke:#b9d45a;stroke-width:3}
+.intfx .intwedge{fill:rgba(185,212,90,.22);stroke:none}
+.intfx .inthex{fill:rgba(185,212,90,.28);stroke:#d9f99d;stroke-width:2}
+.intfx .intlbl{fill:#ecfccb;font:900 13px system-ui;letter-spacing:.14em;paint-order:stroke;stroke:#0b1220;stroke-width:4px}
+.intfx{transition:opacity .6s} .intfx.out{opacity:0}

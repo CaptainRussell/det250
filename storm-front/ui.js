@@ -493,8 +493,12 @@ function make(cfg) {
     var hit = {};
     (cfg.events ? cfg.events() : []).forEach(function (ev) { if ((ev.k === "kill" || ev.k === "lost" || ev.k === "crater") && ev.at) hit[ev.at[0] + "," + ev.at[1]] = ev.k; });
     /* Week 7 effects: what changed since the last draw (selection, newly seen cells, island holders). */
-    var fogNow = {}, mem = ui.mem || (ui.mem = {}), fogKey = (sd || "white") + ":" + g.turn;
+    /* locking in the Intelligence main effort widens the view at once: the cells it adds play an intel reveal
+       (Captain Russell, 21 Dec 2026) */
+    var intelOn = !!(sd && O() && O().meLock && O().mainEffort === "isr");
+    var fogNow = {}, mem = ui.mem || (ui.mem = {}), fogKey = (sd || "white") + ":" + g.turn + (intelOn ? ":isr" : "");
     var unfog = mem.fog && mem.fogSide === (sd || "white") && mem.fogKey !== fogKey ? mem.fog : null;
+    var intelNew = unfog && intelOn && mem.fogKey === (sd || "white") + ":" + g.turn ? [] : null;
     var fresh = mem.sel !== ui.sel; mem.sel = ui.sel;
     var holdPrev = mem.hold || null; mem.hold = {};
     var html = "", inames = "", tops = "";
@@ -504,7 +508,7 @@ function make(cfg) {
       if (isLand(g, xx, yy)) cls.push("land");
       if (tile === "shallow") cls.push("shallow");
       if (isl) cls.push("island");
-      if (v && !v.cells[k]) { cls.push("fog"); fogNow[k] = 1; } else if (unfog && unfog[k]) cls.push("unfog");
+      if (v && !v.cells[k]) { cls.push("fog"); fogNow[k] = 1; } else if (unfog && unfog[k]) { cls.push("unfog"); if (intelNew) intelNew.push([xx, yy]); }
       if (reach[k]) cls.push("reach");
       if (pickable[k]) cls.push("pickable");
       if (ui.hl && ui.hl[0] === xx && ui.hl[1] === yy) cls.push("hl");
@@ -555,6 +559,10 @@ function make(cfg) {
       setTimeout(function () { root.SFFX.satPhoto(els.map, sa, hits); }, 30);
     }
     mem.satKey = satKey; mem.satTurn = g.turn;
+    if (intelNew && intelNew.length && root.SFFX && root.SFFX.intelReveal) {
+      var orig = (v ? v.units : []).filter(function (q) { return q.x != null; }).map(function (q) { return [q.x, q.y]; });
+      setTimeout(function () { root.SFFX.intelReveal(els.map, intelNew, orig); }, 30);
+    }
     els.map.classList.toggle("fresh", fresh);
     els.map.classList.toggle("aiming", ui.pick === "sat" || ui.pick === "cyatk" || ui.pick === "cypro" || ui.pick === "decoy");
     var mfo = O() ? E.focusOf(O().mainEffort) : null, mlk = !!(O() && O().meLock);
@@ -616,6 +624,18 @@ function make(cfg) {
         var dr = ordOf[u.id].units[u.id] && ordOf[u.id].units[u.id].drop;
         out += '<span class="plan ' + s + (on ? " on" : "") + (dr ? " drop" : "") + (right ? " right" : "") + (up ? " up" : "") + '" data-u="' + esc(u.id) + '" style="--px:' + E.hexLeft(+p[0], +p[1]) + ";--py:" +  (E.hexTop(+p[0], +p[1]) + E.HEX_H * .75 - 1) + ";--pi:" + i + ";--st:" + (white ? SIDE_TONE[u.side] : seatTone(E.seatOfType(u.type))) + ";--rx:" + (E.mapW() - 1 - E.hexLeft(+p[0], +p[1])) + '" title="' + esc(u.label + " is moving here") + '">' +
           icon(u.type, s) + (dr ? "Island Takeover" : esc((d.tag || d.short) + " " + String(u.label).split(" ").pop())) + "</span>";
+      });
+    });
+    /* a requested decoy shows where it would go, in the A2's color, so the JFACC sees what it approves; it pulses
+       while it waits (Captain Russell, 21 Dec 2026) */
+    sets.forEach(function (set) {
+      (set.o.decoys || []).forEach(function (dc) {
+        if (!dc || !dc.at) return;
+        var k = dc.at[0] + "," + dc.at[1], i = (by[k] = by[k] || []).length, wait = (set.o.approve || {})[E.spendKey("decoy", dc)] !== true;
+        by[k].push(null);
+        var right = dc.at[0] >= SC.w - 1, up = dc.at[1] + i + 1 > SC.h - 1, lk = U[dc.looks] || {};
+        out += '<span class="plan dplan ' + set.s + (wait ? " wait" : "") + (right ? " right" : "") + (up ? " up" : "") + '" style="--px:' + E.hexLeft(dc.at[0], dc.at[1]) + ";--py:" + (E.hexTop(dc.at[0], dc.at[1]) + E.HEX_H * .75 - 1) + ";--pi:" + i + ";--st:" + (white ? SIDE_TONE[set.s] : seatTone("A2")) + ";--rx:" + (E.mapW() - 1 - E.hexLeft(dc.at[0], dc.at[1])) + '" title="' + esc("Decoy planned here, looks like " + (lk.short || dc.looks) + (wait ? ", awaiting JFACC" : "")) + '">' +
+          icon(dc.looks, set.s) + "Decoy " + esc(lk.tag || lk.short || "") + "</span>";
       });
     });
     return out ? '<div class="plans" aria-hidden="true">' + out + "</div>" : "";
@@ -1143,7 +1163,7 @@ function make(cfg) {
     if (k[0] === "drop") return "The airlifter lands a garrison on the island it ends the day on, so your side can take and hold that island.";
     if (k[0] === "ace") return B.ace ? B.ace.text : "";
     if (k[0] === "repair") { var bs = g.bases[k[1]]; return "Fixes the cratered runway" + (bs ? " at " + bs.name : "") + ", so aircraft can launch and land there again."; }
-    if (k[0] === "decoy") return E.ITEMS.decoy.text;
+    if (k[0] === "decoy") { var lk = U[k[1].split(",")[2]]; return "Placed at " + sec(k[1].split(",").slice(0, 2).map(Number)) + ", shown on the map, looking like a " + (lk ? lk.short : "unit") + " to the enemy. " + E.ITEMS.decoy.text; }
     if (k[0] === "sat") return "Photographs the enemy around that cell the moment you approve it. One photo a day.";
     if (k[0] === "cyatk") return "Every aircraft that ends the day flying in that cell crashes, ours too.";
     if (k[0] === "cypro") return "Enemy attacks can't destroy that aircraft today.";
@@ -1562,6 +1582,9 @@ function make(cfg) {
         if (o.strike) bits.push("strike " + sec([o.strike.x, o.strike.y])); if (o.salvo) bits.push("salvo " + sec([o.salvo.x, o.salvo.y]));
         if (o.drop) bits.push("garrison"); if (o.ace) bits.push("ACE strip"); if (o.fire) bits.push("DF-26 " + sec([o.fire.x, o.fire.y])); if (d.kind === "decoy") bits.push("looks like " + U[u.looks].short); if (d.sam) bits.push((o.mode || u.mode) === "silent" ? "silent" : "active");
         var has = Object.keys(o).length > 0, c2 = ctl(u), art = unitArt(d.kind === "decoy" ? u.looks : u.type, sd);
+        /* the satellite and cyber team act through their A6 tasks, not unit orders (Captain Russell, 21 Dec 2026) */
+        if (d.kind === "space") has = !!(O() && (O().sat || E.satUsed(st(), sd)));
+        if (d.kind === "cyber") has = !!(O() && O().cyber && (O().cyber.attack || O().cyber.protect));
         var badge = c2 === "mine" ? (has ? '<i class="cts">✓ Orders</i>' : '<i class="cts q">No orders</i>') : "";
         return '<button type="button" class="ct unit' + (ui.sel === u.id ? " on" : "") + (c2 === "other" ? " other" : "") + '" data-sel="' + u.id + '" title="' + esc(u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (bits.length ? ": " + bits.join(", ") : "")) + '">' +
           '<span class="ctp">' + (art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>") + badge + '</span><span class="ctn"><span class="uic ' + sd + '">' + icon(u.type, sd) + "</span>" + esc(u.label) + "</span></button>";

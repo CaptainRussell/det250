@@ -490,6 +490,42 @@ function satPhoto(map, area, hits) {
   })(t0);
 }
 
+/* The Intelligence main effort locked in (Captain Russell, 21 Dec 2026: a cool intel animation that reveals the extra
+   vision): a radar ping rolls out from each of your units, a sweep arm turns, and every cell it newly sees flashes
+   green as the ping reaches it, under an INTELLIGENCE label. Drawing only. */
+function intelReveal(map, cells, origins) {
+  if (calm() || !map || !cells || !cells.length) return;
+  W = E.mapW() * C; H = E.mapH() * C;
+  var svg = layerFor(map); svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  var g = mk("g", {"class": "intfx"}, svg), t0 = performance.now(), dur = 2200, R = 4.2 * C, pings = [], hx = [];
+  (origins || []).slice(0, 12).forEach(function (o) {
+    var m = mid(o), arm = mk("g", {"class": "intarm", transform: "translate(" + m[0] + " " + m[1] + ")"}, g);
+    mk("path", {d: "M0 0L" + R + " 0A" + R + " " + R + " 0 0 1 " + (R * Math.cos(.55)).toFixed(1) + " " + (R * Math.sin(.55)).toFixed(1) + "Z", "class": "intwedge"}, arm);
+    pings.push({m: m, arm: arm, c1: mk("circle", {cx: m[0], cy: m[1], r: 0, "class": "intping"}, g), c2: mk("circle", {cx: m[0], cy: m[1], r: 0, "class": "intping"}, g)});
+  });
+  cells.forEach(function (c) {
+    var m = mid(c), d = 1e9;
+    pings.forEach(function (p) { d = Math.min(d, Math.hypot(p.m[0] - m[0], p.m[1] - m[1])); });
+    var pts = E.hexPts(c[0], c[1]).map(function (q) { return (q[0] * C).toFixed(1) + " " + (q[1] * C).toFixed(1); }).join("L");
+    hx.push({p: mk("path", {d: "M" + pts + "Z", "class": "inthex", opacity: "0"}, g), at: Math.min(.85, (d === 1e9 ? .3 : d / R) * .75)});
+  });
+  var top = cells.reduce(function (a, c) { var m = mid(c); return m[1] < a[1] ? m : a; }, [W / 2, H]);
+  var lbl = mk("text", {x: Math.min(W - 120, Math.max(120, top[0])), y: Math.max(18, top[1] - C * .6), "class": "intlbl", "text-anchor": "middle"}, g);
+  lbl.textContent = "INTELLIGENCE: SEES 2 FARTHER";
+  (function f(now) {
+    var k = Math.min(1, (now - t0) / dur);
+    pings.forEach(function (p) {
+      p.c1.setAttribute("r", String(R * Math.min(1, k / .75))); p.c1.setAttribute("opacity", String(Math.max(0, 1 - k / .8)));
+      var k2 = Math.max(0, k - .2); p.c2.setAttribute("r", String(R * Math.min(1, k2 / .75))); p.c2.setAttribute("opacity", String(k2 ? Math.max(0, 1 - k2 / .8) : 0));
+      p.arm.setAttribute("transform", "translate(" + p.m[0] + " " + p.m[1] + ") rotate(" + (k * 540).toFixed(1) + ")");
+      p.arm.setAttribute("opacity", String(k < .85 ? .9 : Math.max(0, (1 - k) / .15)));
+    });
+    hx.forEach(function (h) { var q = (k - h.at) / .25; h.p.setAttribute("opacity", String(q <= 0 ? 0 : q < 1 ? q : Math.max(.35, 1 - (q - 1) * .4))); });
+    if (k < 1) requestAnimationFrame(f);
+    else setTimeout(function () { g.classList.add("out"); setTimeout(function () { g.remove(); }, 700); }, 1200);
+  })(t0);
+}
+
 /* ---------- screen effects ---------- */
 var bannerT = 0;
 function banner(title, sub, kind) {
@@ -584,5 +620,5 @@ function gameOver(winner, vp) {
   setTimeout(function () { o.classList.add("out"); setTimeout(function () { o.remove(); }, 500); }, 3600);
 }
 
-root.SFFX = {hold: hold, onIdle: onIdle, busy: busy, satPhoto: satPhoto, play: play, stop: stop, playing: playing, banner: banner, stamp: stamp, score: score, supply: supply, gameOver: gameOver, calm: calm};
+root.SFFX = {hold: hold, onIdle: onIdle, busy: busy, satPhoto: satPhoto, intelReveal: intelReveal, play: play, stop: stop, playing: playing, banner: banner, stamp: stamp, score: score, supply: supply, gameOver: gameOver, calm: calm};
 })(window);

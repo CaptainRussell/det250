@@ -39,13 +39,13 @@
       acts: ["Move a SAM to cover the coast", "A seat asks for a building", "Approve it in Force Development"]},
     {id: "A6", icon: "seat-a6.svg", mock: "a6", name: "Communication and Cyber",
       real: "Keeps networks and communications running, and fights in cyberspace and space.",
-      acts: ["Pick the satellite", "Aim it at a patch of hexes", "The photo shows the enemy there now"]},
+      acts: ["Pick the satellite", "Aim it at a patch of hexes", "The photo shows the enemy there now", "Cyber Attack: enemy aircraft in that cell crash"]},
     {id: "A5/A9", icon: "seat-a5.svg", mock: "a5", name: "Plans and Assessment",
       real: "Leads planning, sets the main effort each day and leads the debrief.",
-      acts: ["Pick and lock in the main effort", "Approve research requests"]},
+      acts: ["Pick and lock in the main effort", "Approve research requests", "Analysis Window: track the fight every day"]},
     {id: "JFACC", icon: "seat-jfacc.svg", mock: "jf", name: "Joint Force Air Component Commander",
       real: "Commands the air campaign and owns every decision to spend.",
-      acts: ["Read each request from the staff", "Approve or deny", "Confirm: the day ends on the clock"]}
+      acts: ["Lock in the COA for the mission", "Read each request from the staff", "Approve or deny, then confirm"]}
   ];
 
   /* a random cadet in each seat, fresh every load (Captain Russell, 20 Dec 2026): AS 200s on the staff, an AS 300 as the JFACC, no one twice */
