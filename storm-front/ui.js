@@ -566,7 +566,10 @@ function make(cfg) {
       if (pickable[k]) cls.push("pickable");
       if (ui.hl && ui.hl[0] === xx && ui.hl[1] === yy) cls.push("hl");
       /* the selected unit's cell, and where its move ends (Captain Russell, 13 Dec 2026: make it plain) */
-      if (sel && sel.x === xx && sel.y === yy) cls.push("selcell");
+      /* a picked ground cell or stack glows like a picked unit's cell, so it is plain what a click off will clear
+         (Captain Russell, 21 Dec 2026) */
+      var cellOn = [ui.ground, ui.cellv].some(function (q) { return q && q[0] === xx && q[1] === yy; });
+      if ((sel && sel.x === xx && sel.y === yy) || cellOn) cls.push("selcell");
       else if (sel && O() && O().units[sel.id] && O().units[sel.id].to && O().units[sel.id].to[0] === xx && O().units[sel.id].to[1] === yy) cls.push("selto");
       if (fx[k]) cls = cls.concat(fx[k].c);
       if (cyA && E.inZone(cyA, xx, yy)) { cls.push(cyAt[0] === xx && cyAt[1] === yy ? "cyatk" : "cyring"); tipsX.push("Your Cyber Attack: enemy SAMs here go offline today and an enemy base here gets a ground stop. Click to read more"); }
@@ -577,6 +580,7 @@ function make(cfg) {
       var bv = b && (v ? v.bases.filter(function (q) { return q.id === b.id; })[0] : unset(b.side) ? null : b);
       if (bv) {
         cls.push("base", b.side);
+        if (ui.base === b.id && cls.indexOf("selcell") < 0) cls.push("selcell");
         inner += '<span class="btag' + (bv.runway === "cratered" ? " crater" : "") + (ui.base === b.id ? " on" : "") + '" data-base="' + b.id + '" title="' + esc(b.name) + ': click to see what is stationed here">' + (b.kind === "main" ? "MAIN" : /north$/.test(b.id) ? "OP 1" : "OP 2") + "</span>";
         if (b.kind === "main") inner += '<span class="bflag' + (yy === 0 ? " low" : "") + '">' + img(flagArt(b.side), "", NAME[b.side] + " flag") + "</span>";
       }
@@ -1521,7 +1525,9 @@ function make(cfg) {
         else return "";
         return r + "</div>";
       };
-      out.push({k: "cyber", art: img(unitArt(cyType, sd), "", ""), title: "Cyber", done: !!(cy.attack || cy.protect), urgent: cyTeam && cyOc && cc && !lk && !cy.attack && !cy.protect, status: !cyTeam ? "Your cyber team is gone" : !cyOc ? "Needs a Cyber Operations Center" : stat || "No cyber task today",
+      out.push({k: "cyber", art: img(unitArt(cyType, sd), "", ""), title: "Cyber", done: !!(cy.attack || cy.protect), urgent: cyTeam && cyOc && cc && !lk && !cy.attack && !cy.protect,
+        /* short line for its Your units card (Captain Russell, 21 Dec 2026: Pending, not a run-on sentence) */
+        card: !cyTeam ? "Gone" : aState === "waiting" || pState === "waiting" ? "Pending approval" : cy.attack || cy.protect ? "✓ Approved" : "", status: !cyTeam ? "Your cyber team is gone" : !cyOc ? "Needs a Cyber Operations Center" : stat || "No cyber task today",
         text: (two ? "Both tasks each day (" + (E.hasB(g, sd, "cyops") ? "Cyber Operations Center" : "cable station island") + ")." : "One task a day: picking one clears the other. A Cyber Operations Center or a cable station island lets the team do both.") + " You can change a pick until the JFACC approves it." + (E.has(g, sd, "hardnet") ? " Hardened networks: Cyber Protection guards two rings of cells." : ""),
         body: !cyTeam ? "" : '<ol class="aimsteps"><li>A6 picks a task</li><li>A6 picks a target: it goes to the JFACC</li><li>JFACC approves: it locks in</li></ol>' +
           /* two picture cards to choose the task first; nothing is picked by default (Captain Russell, 19 Dec 2026) */
@@ -1540,6 +1546,7 @@ function make(cfg) {
         : sAim ? '<span class="aimst">Target ' + sec(o.sat) + '</span><span class="tag wait">Awaiting JFACC</span>' + (cs && !lk ? '<button type="button" class="lnk" data-act="pick-sat">Change</button><button type="button" class="lnk" data-act="satclear">Cancel</button>' : "")
         : '<button type="button" class="btn sm" data-act="pick-sat"' + (cs && !lk ? "" : " disabled") + ">Pick a target on the map</button>") + "</div>";
       out.push({k: "sat", art: img(unitArt(satType, sd), "", ""), title: "Satellite", done: !over || !!took, todo: over && !took && !lk, urgent: over && !took && !sAim && !lk && cs,
+        card: took ? "Photo taken" : sAim ? (sOk === true ? "✓ Approved" : "Pending approval") : over ? "" : "No photo today",
         status: took ? "Photo taken around " + E.placeOf(took.at[0], took.at[1]) : sAim ? "Aimed at " + E.placeOf(o.sat[0], o.sat[1]) + ", awaiting JFACC" : over ? "Overhead today: aim it" : "No photo today (satellite outage)",
         text: "One photo a day. The A6 picks the center and it goes to the JFACC; the photo is taken the moment the JFACC approves it. The cell and " + ({1: "the ring around it (7 cells)", 2: "the two rings around it (19 cells)", 3: "the three rings around it (37 cells)"}[E.satBox(g, sd, [0, 0])[2]] || "the ring around it (7 cells)") + " show where the enemy is right then (not where they will move), except stealth aircraft in the air. It stays on the map for the rest of the day.",
         body: sBody}); }
@@ -1547,9 +1554,11 @@ function make(cfg) {
       out.push({k: "decoys", art: img(itemArt("item:decoy", sd), "", ""), title: "Decoys", status: "Cost " + amt(2) + (dl.length ? ", " + dl.length + " placed today" : ""), done: dl.length > 0,
         thtml: true, text: "Cost " + amt(2) + " each, up to 3 a day on your own land. A decoy looks like the unit you pick to the enemy and lasts the whole match, until it is hit or Pattern analysis exposes it.",
         body: dl.map(function (q, i) {
-          var dok = q && q.at ? okOf(E.spendKey("decoy", q)) === true : false;
+          /* a decoy approved by Decentralized execution keeps its look open all day, so the A2 can still pick the
+             airframe it imitates (Captain Russell, 21 Dec 2026); a JFACC approval locks it */
+          var dkey = q && q.at ? E.spendKey("decoy", q) : "", dok = dkey ? okOf(dkey) === true && !(o.autoOk || {})[dkey] : false;
           return '<span class="dec">' + sec(q.at) + ' <select data-act="dlooks" data-i="' + i + '"' + (cd && !dok ? "" : " disabled") + ">" + E.DECOY_LOOKS[sd].map(function (t) {
-            return '<option value="' + t + '"' + (q.looks === t ? " selected" : "") + ">" + esc(U[t].short) + "</option>"; }).join("") + "</select>" + (dok ? '<span class="tag go">✓ Approved</span>' : "") + (cd && !dok ? '<button type="button" class="lnk" data-act="ddel" data-i="' + i + '" aria-label="Remove">×</button>' : "") + "</span>";
+            return '<option value="' + t + '"' + (q.looks === t ? " selected" : "") + ">" + esc(U[t].short) + "</option>"; }).join("") + "</select>" + (dok ? '<span class="tag go">✓ Approved</span>' : dkey && (o.autoOk || {})[dkey] && okOf(dkey) === true ? '<span class="tag go">✓ Auto-approved</span>' : "") + (cd && !dok ? '<button type="button" class="lnk" data-act="ddel" data-i="' + i + '" aria-label="Remove">×</button>' : "") + "</span>";
         }).join("") + (cd && dl.length < 3 ? '<button type="button" class="btn sm' + (ui.pick === "decoy" ? " on" : "") + '" data-act="pick-decoy">' + (ui.pick === "decoy" ? "Click your land" : "Place a decoy") + "</button>" : "")}); }
     /* A2 target designation (Captain Russell, 21 Dec 2026, gameplay review) */
     if (has("mark")) { var ml = (o.mark || []).slice(), cm = canTeam("mark"), mmax = E.MARKS || 2;
@@ -1592,13 +1601,13 @@ function make(cfg) {
     if (mineU.length) {
       h += '<p class="agh"><span>Your units</span><small>' + (lk ? "" : idle.length ? idle.length + " without orders · <kbd>N</kbd> next" : "every unit has orders") + "</small></p>";
       h += '<div class="ucards">' + mineU.map(function (u) {
-        var d = U[u.type], bits = ordBits(u), none = !(O().units[u.id] && Object.keys(O().units[u.id]).length), ai = offMap(u) ? aiOf(u) : null;
-        if (ai) { none = !ai.done; bits = [String(ai.status).replace(/<[^>]*>/g, "")]; }
+        var d = U[u.type], bits = ordBits(u), pend = false, none = !(O().units[u.id] && Object.keys(O().units[u.id]).length), ai = offMap(u) ? aiOf(u) : null;
+        if (ai) { none = !ai.done; bits = [String(ai.card != null ? ai.card : ai.status).replace(/<[^>]*>/g, "")]; if (ai.card === "") none = true; else if (ai.card === "Pending approval") { none = false; pend = true; } }
         if (E.damaged(u)) { none = false; bits = [u.parked ? "Parked for repair" : "Heading home for repair"]; }
         /* a SAM waits on its posture until it is locked in (21 Dec 2026) */
         var samWait = d.sam && u.type !== "decoy" && !lk && !E.postureLocked(g, u);
         if (samWait) { ai = {urgent: true}; none = true; bits = ["Lock in its posture"]; }
-        return '<button type="button" class="ucard2 ' + sd + (ui.sel === u.id || (ai && ui.act === ai.k) ? " on" : "") + (none ? " idle" : " has") + (ai && ai.urgent ? " urgent" : "") + '" data-sel="' + u.id + '" title="' + esc(u.label + ", " + d.name + (u.x != null ? ", " + sec([u.x, u.y]) : "")) + '">' +
+        return '<button type="button" class="ucard2 ' + sd + (ui.sel === u.id || (ai && ui.act === ai.k) ? " on" : "") + (none ? " idle" : " has") + (pend ? " pend" : "") + (ai && ai.urgent ? " urgent" : "") + '" data-sel="' + u.id + '" title="' + esc(u.label + ", " + d.name + (u.x != null ? ", " + sec([u.x, u.y]) : "")) + '">' +
           '<span class="uimg">' + (img(unitArt(u.type, sd), "", "") || icon(u.type, sd)) + (u.hp < d.hp ? '<i class="uhp">' + u.hp + "/" + d.hp + "</i>" : "") + (E.damaged(u) ? '<i class="udmg">Damaged</i>' : "") + "</span>" +
           '<b><span class="uic">' + icon(u.type, sd) + "</span>" + esc(u.label) + "</b><small>" + (samWait ? "Lock in its posture" : none ? (u.rest === g.turn ? "Sitting out today" : "No orders") : esc(bits.join(", ") || "Orders set")) + "</small></button>";
       }).join("") + "</div>";
@@ -2103,7 +2112,7 @@ function make(cfg) {
     if ((act === "drop" || act === "ace") && u && okOf(E.spendKey(act, u.id)) != null) return redraw();   /* decided by the JFACC */
     if (act === "drop" && mine(u)) { if (t.checked) ord(u.id).drop = true; else delete ord(u.id).drop; changedUnit(u.id); }
     else if (act === "ace" && mine(u)) { if (t.checked) ord(u.id).ace = true; else delete ord(u.id).ace; changedUnit(u.id); }
-    else if (act === "dlooks" && O().decoys[+t.dataset.i] && okOf(E.spendKey("decoy", O().decoys[+t.dataset.i])) === true) redraw();
+    else if (act === "dlooks" && O().decoys[+t.dataset.i] && okOf(E.spendKey("decoy", O().decoys[+t.dataset.i])) === true && !(O().autoOk || {})[E.spendKey("decoy", O().decoys[+t.dataset.i])]) redraw();
     else if (act === "dlooks" && canTeam("decoys")) { O().decoys[+t.dataset.i].looks = t.value; changedTeam("decoys"); }
     else if (act === "bat") { ui.buy.at = t.value; }
     else if (act === "bunit") { ui.buy.unit = t.value; }

@@ -813,6 +813,7 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
 .ucard2 .uic{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;background:var(--sd);color:#fff;flex:none} .ucard2 .uic .ico{width:12px;height:12px}
 .ucard2 small{padding:1px 6px 5px;font-size:11px;color:var(--d250-go);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ucard2.idle small{color:var(--d250-gold);font-weight:800}
+.ucard2.pend small{color:#fcd34d;font-weight:800}
 .ucard2:hover{border-color:#fff}
 .ucard2.on{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick)}
 .acards{display:flex;flex-direction:column;gap:6px;margin-top:4px}

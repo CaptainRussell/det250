@@ -110,6 +110,7 @@
       '<div class="mbar"><div class="mwho"><span class="mface">' + face("A2", "mf") + '<span>Cadet 2</span></span></div>' +
       '<div class="hat" role="group" aria-label="Seat"><button type="button" data-h="A2" aria-pressed="true">A2</button><button type="button" data-h="A6" aria-pressed="false">A6</button></div>' +
       '<div class="mres"><span class="hint">Tap to switch hats</span></div></div>' +
+      '<div class="mcur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v18l4.6-4.2 3.1 6.6 3-1.4-3.1-6.5H18z"/></svg></div>' +
       ["A2", "A6"].map(function (s) {
         var r = ROLES.filter(function (x) { return x.id === s; })[0];
         return '<div class="hatp" data-p="' + s + '" style="--st:' + SFTone(s) + '"><div class="hbig"><img src="' + ART + r.icon + '" alt=""><div><small>Wearing the hat of</small><b>' + s + "</b><span>" + r.name + "</span></div></div>" +
@@ -167,9 +168,9 @@
     if (window.SFMock) SFMock.start(stage, function () { HOOK.forEach(function (f) { f(); }); });
     startHat();
   }
-  /* the dual hatted slide: the hat switch flips by itself every few seconds; a click picks one and holds it a while */
+  /* the dual hatted slide: a cursor clicks the other hat every few seconds; a click picks one and holds it a while */
   var hatT = null;
-  function stopHat() { clearInterval(hatT); clearTimeout(hatT); hatT = null; }
+  function stopHat() { clearInterval(hatT); clearTimeout(hatT); hatT = null; var c = stage.querySelector(".hatbox .mcur"); if (c) c.classList.remove("on"); }
   function setHat(box, s) {
     box.setAttribute("data-hat", s);
     [].forEach.call(box.querySelectorAll(".hat button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-h") === s ? "true" : "false"); });
@@ -184,7 +185,22 @@
   }
   function autoHat(box) {
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    hatT = setInterval(function () { setHat(box, box.getAttribute("data-hat") === "A2" ? "A6" : "A2"); }, 3500);
+    /* a cursor glides to the other hat and clicks it (Captain Russell, 21 Dec 2026) */
+    var cur = box.querySelector(".mcur");
+    function aim(b) {
+      var a = box.getBoundingClientRect(), k = a.width / box.offsetWidth || 1, r = b.getBoundingClientRect();
+      return [(r.left - a.left) / k + r.width / k / 2, (r.top - a.top) / k + r.height / k / 2 + 4];
+    }
+    function step() {
+      var to = box.getAttribute("data-hat") === "A2" ? "A6" : "A2", b = box.querySelector('.hat button[data-h="' + to + '"]'), p = aim(b);
+      cur.classList.add("on"); cur.style.transform = "translate(" + p[0] + "px," + p[1] + "px)";
+      hatT = setTimeout(function () {
+        var r = document.createElement("i"); r.className = "rip"; r.style.left = p[0] + "px"; r.style.top = p[1] + "px"; box.appendChild(r);
+        setTimeout(function () { if (r.parentNode) r.parentNode.removeChild(r); }, 900);
+        setHat(box, to); hatT = setTimeout(step, 2600);
+      }, 900);
+    }
+    hatT = setTimeout(step, 1200);
   }
   prev.onclick = function () { show(at - 1); };
   next.onclick = function () { show(at + 1); };
