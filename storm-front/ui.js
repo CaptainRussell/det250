@@ -391,12 +391,52 @@ function make(cfg) {
     notesEl = document.createElement("div"); notesEl.className = "mapnotes"; notesEl.setAttribute("aria-live", "polite");
     els.map.closest(".mapcol").appendChild(notesEl);
   }
+  /* Each note is its own gold tag, as many side by side as fit on the row; only the ones that don't fit go behind
+     "+N more", which opens the whole list over the map (Captain Russell, 22 Dec 2026). */
+  var notesKey = "[]";
   function drawNotes(list) {
     if (!notesEl) return;
-    var was = notesEl.querySelector("details"), open = !!(was && was.open), li = function (e) { return "<li>" + esc(e) + "</li>"; };
-    var h = !list.length ? "" : list.length === 1 ? '<p class="mnote" title="' + esc(list[0]) + '">' + esc(list[0]) + "</p>" :
-      '<details class="mnote"' + (open ? " open" : "") + '><summary><span>' + esc(list[0]) + "</span><b>+" + (list.length - 1) + " more</b></summary><ul>" + list.map(li).join("") + "</ul></details>";
-    if (notesEl.innerHTML !== h) notesEl.innerHTML = h;
+    var key = JSON.stringify(list); if (key === notesKey) return;
+    var was = notesEl.querySelector("details"), open = !!(was && was.open); notesKey = key;
+    notesEl.innerHTML = list.map(function (e) { return '<p class="mnote" title="' + esc(e) + '">' + esc(e) + "</p>"; }).join("") +
+      (list.length > 1 ? '<details class="mmore"' + (open ? " open" : "") + " hidden><summary></summary><ul>" + list.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul></details>" : "");
+    packNotes();
+  }
+  function packNotes() {
+    var more = notesEl && notesEl.querySelector(".mmore"); if (!more) return;
+    var tags = [].slice.call(notesEl.querySelectorAll(".mnote")), row = window.matchMedia && window.matchMedia("(min-width:1000px)").matches, n = tags.length;
+    tags.forEach(function (t) { t.hidden = false; }); more.hidden = true; notesEl.classList.remove("full");
+    if (!row || notesEl.scrollWidth <= notesEl.clientWidth) return;
+    more.hidden = false;
+    do { n--; tags[n].hidden = true; more.firstChild.textContent = "+" + (tags.length - n) + " more"; } while (n > 1 && notesEl.scrollWidth > notesEl.clientWidth);
+    /* one long note left on its own: it shortens with an ellipsis */
+    if (n === 1) notesEl.classList.add("full");
+  }
+  /* The score, main effort, supply and research points above the map grow into the room the window has to spare (Captain
+     Russell, 22 Dec 2026): the space over a map that is already as wide as it can be, and the width between the toolbar's
+     own controls. They follow the window, not their content, so a new number never resizes them. */
+  var HEAD = null;
+  function fitHead(lay, w, pad) {
+    var tb = lay.parentNode.querySelector(".toolbar"), sw = tb && tb.querySelector(".scorewrap"); if (!sw || !tb.offsetWidth) return;
+    var key = innerWidth + "x" + innerHeight; if (lay.classList.contains("wide") && HEAD) return;
+    var cs = getComputedStyle(sw), box = tb.getBoundingClientRect(), mid = sw.getBoundingClientRect(), test = !!tb.closest(".sftest"), free;
+    var kids = [].slice.call(tb.children).filter(function (k) { return k !== sw && k.offsetWidth; }).map(function (k) { return k.getBoundingClientRect(); });
+    if (cs.position === "absolute") {
+      var c = (mid.left + mid.right) / 2, l = box.left, r = box.right;
+      kids.forEach(function (k) { if ((k.left + k.right) / 2 < c) l = Math.max(l, k.right); else r = Math.min(r, k.left); });
+      free = 2 * Math.min(c - l, r - c) - 24;
+    } else if (cs.flexBasis === "100%") free = box.width;
+    else free = box.width - kids.reduce(function (a, k) { return a + k.width + 12; }, 0);
+    /* the widest the first row gets at its normal size: COA badge, Victory Points and the longest main effort */
+    var need = innerWidth < 1200 || (test && innerWidth < 1600) ? 400 : 545;
+    var under = Math.max(0, lay.getBoundingClientRect().top - box.bottom), top = box.top + (window.scrollY || 0);
+    var spare = innerHeight - 10 - top - under - (w / E.mapW() * E.mapH() + 2 + pad) - (notesEl ? notesEl.offsetHeight + 8 : 0);
+    var tall = Math.max(108, Math.min(160, spare)), snap = function (v) { return Math.floor(v * 20) / 20; };
+    var a = snap(Math.max(1, Math.min(1.9, free / (need + 20), (tall - 6) / 80)));
+    if (HEAD && HEAD.key === key && a >= HEAD.a && a < HEAD.a + .15) return;
+    var b = snap(Math.max(1, Math.min(2, a * 1.4, (tall - 6 - 42 * a) / 38)));
+    HEAD = {key: key, a: a};
+    tb.style.setProperty("--hz", a); tb.style.setProperty("--hzs", b); tb.style.setProperty("--hh", Math.ceil(42 * a + 6 + 38 * b) + "px");
   }
   (function fitMap() {
     var lay = els.map && els.map.closest(".layout.game"), col = lay && els.map.closest(".mapcol");
@@ -404,7 +444,9 @@ function make(cfg) {
     var mq = window.matchMedia("(min-width:1000px)"), busy = false;
     function fit() {
       if (busy) return; busy = true;
+      packNotes();
       if (!mq.matches) { lay.style.removeProperty("--lh"); lay.style.removeProperty("--c"); lay.style.removeProperty("--mrow"); busy = false; return; }
+      if (String(getComputedStyle(lay).getPropertyValue("--mapfull")).trim() === "1") fitHead(lay, col.clientWidth - 2 - 20, 20);
       var top = lay.getBoundingClientRect().top + (window.scrollY || 0), lh = Math.max(520, Math.floor(innerHeight - top - 10));
       lay.style.setProperty("--lh", lh + "px");
       /* the map's height follows its width: the map rows shrink to the map and the command bar under it takes the

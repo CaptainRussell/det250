@@ -2350,6 +2350,9 @@ abbr.term:hover,abbr.term:focus-visible{text-decoration-color:var(--d250-pick);c
   .sfgame.sftest .toolbar>.tb-right{margin-left:auto}
   .sfgame.sftest .toolbar>.scorewrap{order:3;flex:0 0 100%;margin:0}
 }
+/* test mode's two pickers stack beside the score, which leaves it the width */
+.tb-picks{display:contents}
+@media (min-width:1200px){.tb-picks{display:flex}}
 /* in a match: no Storm HQ bar and no footer, so the game has the whole window (Captain Russell, 21 Dec 2026) */
 .gexit{display:none}
 html.ingame{--d250-bar-h:0px}
@@ -2361,14 +2364,25 @@ html.bench .gexit{display:none!important}
 html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 /* the gold order notes: a strip under the map, its height always kept so the map never moves (22 Dec 2026) */
 .mapnotes{position:relative;width:100%;box-sizing:border-box;margin-top:8px}
-.mnote{box-sizing:border-box;margin:0;padding:0 14px;border-radius:10px;background:var(--d250-gold-bg);border:1px solid var(--d250-gold);font-size:14px;font-weight:600;line-height:34px}
-details.mnote>summary{display:flex;gap:12px;cursor:pointer;list-style:none} details.mnote>summary::-webkit-details-marker{display:none}
-details.mnote>summary b{margin-left:auto;flex:none;color:var(--d250-pick)}
-.mnote ul{margin:0;padding:6px 0 10px 18px;line-height:1.45}
+.mnote,.mmore>summary{box-sizing:border-box;margin:0;padding:0 11px;border-radius:10px;background:var(--d250-gold-bg);border:1px solid var(--d250-gold);font-size:13px;font-weight:600;line-height:34px}
+.mnote[hidden],.mmore[hidden]{display:none}
+.mmore>summary{cursor:pointer;list-style:none;white-space:nowrap;font-weight:800;color:var(--d250-pick)} .mmore>summary::-webkit-details-marker{display:none}
+.mmore>summary:hover,.mmore[open]>summary{background:var(--d250-pick);color:var(--d250-on-pick)}
+@media (max-width:999px){.mapnotes{display:flex;flex-wrap:wrap;gap:6px} .mnote{line-height:1.4;padding:6px 11px}}
 @media (min-width:1000px){
   .sfgame .layout.game>.mapcol{flex-direction:column}
-  .mapnotes{flex:none;height:36px;margin-top:0}
   .layout.game>.mapcol{gap:8px}
-  p.mnote,details.mnote>summary>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  details.mnote>ul{position:absolute;left:0;right:0;bottom:calc(100% + 4px);z-index:40;max-height:40vh;overflow:auto;padding:10px 14px 10px 32px;border-radius:10px;border:1px solid var(--d250-gold);background:#26210f;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  .mapnotes{flex:none;height:36px;margin-top:0;display:flex;gap:8px}
+  .mnote,.mmore{flex:none;white-space:nowrap}
+  .mnote:only-child,.mapnotes.full .mnote{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .mmore>ul{position:absolute;left:0;right:0;bottom:calc(100% + 4px);z-index:40;margin:0;max-height:40vh;overflow:auto;padding:10px 14px 10px 32px;border-radius:10px;border:1px solid var(--d250-gold);background:#26210f;box-shadow:0 8px 24px rgba(0,0,0,.5);white-space:normal;font-size:14px;font-weight:600;line-height:1.5}
+  /* the numbers above the map, sized to the room the window has (fitHead in ui.js, 22 Dec 2026) */
+  .sfgame .toolbar .coatop,.sfgame .toolbar .score,.sfgame .toolbar .metop{zoom:var(--hz,1)}
+  .sfgame .toolbar .mewrap>.supply{zoom:var(--hzs,1)}
+  .sfgame .toolbar .sc small{white-space:nowrap}
+  .sfgame .mewrap>.supply .supl{line-height:1.15} .sfgame .mewrap>.supply .supl em{line-height:1.15}
+  .sfgame .toolbar .score{justify-self:center} .sfgame .toolbar .coatop{justify-self:end} .sfgame .toolbar .metop{justify-self:start}
+  .sfgame .toolbar>.scorewrap:has(>.coatop:empty):has(.metop:empty)>.score{grid-column:1 / -1}
 }
+@media (min-width:1200px){.sfgame:not(.sftest) .toolbar{min-height:var(--hh,82px)} .sfgame:not(.sftest) .toolbar>.scorewrap{width:max-content} .tb-picks{flex-direction:column;align-items:flex-end;gap:4px!important}}
+@media (min-width:1900px){.sfgame.sftest .toolbar{min-height:var(--hh,82px)} .sfgame.sftest .toolbar>.scorewrap{width:max-content}}
