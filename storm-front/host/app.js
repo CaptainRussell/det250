@@ -461,7 +461,7 @@ function mapCard() {
   h += '<p class="note"><b>' + esc(SCN.random ? SCN.layoutName + ", " + SCN.islands.length + " islands" : "Classic map, 3 islands") + "</b>: " + esc(window.SFMap ? SFMap.islandList(SCN) : "") + ".</p>" +
     '<p class="note">Steps from each Main Base to each island: USA ' + steps("usa").join(", ") + "; China " + steps("china").join(", ") + "." + (SCN.random ? " Map " + esc(g.map.seed) + "." : "") + "</p>" +
     /* the island bonuses are dealt at random each game (Captain Russell, 20 Dec 2026) */
-    '<div class="mperks">' + SCN.islands.map(function (i) { return '<span class="mperk-row">' + SFUI.prizeIcon(i) + "<b>" + esc(i.name) + "</b> " + esc(E.islandPerk(i)) + "</span>"; }).join("") + "</div>" +
+    '<div class="mperks">' + SCN.islands.map(function (i) { return '<span class="mperk-row">' + SFUI.prizeIcon(i) + "<b>" + esc(i.name) + "</b> " + SFUI.vpx(esc(E.islandPerk(i))) + "</span>"; }).join("") + "</div>" +
     '<div class="row"><button type="button" class="btn sm go" data-act="map-deal">Deal new island bonuses</button></div>' +
     '<div class="row"><a class="btn sm" href="' + packetUrl("usa") + '" target="_blank" rel="noopener">USA packet</a><a class="btn sm" href="' + packetUrl("china") + '" target="_blank" rel="noopener">China packet</a></div>' +
     '<p class="note">Print the packets for this map and these bonuses 24 hours ahead; they stay the same until you change them here. Changing either starts planning over.</p></section>';
@@ -531,7 +531,7 @@ function balanceCard() {
   var vp = g.vp || {usa: 0, china: 0}, tot = (vp.usa || 0) + (vp.china || 0), share = tot ? (vp.usa || 0) / tot : .5;
   var isl = function (s) { return Object.keys(g.islands || {}).filter(function (k) { return g.islands[k].holder === s; }).length; };
   var air = function (s) { return g.units.filter(function (u) { return u.alive && u.side === s && E.UNITS[u.type] && E.UNITS[u.type].kind === "air"; }).length; };
-  var cell = function (s) { return '<div class="bal-s ' + s + '"><b>' + esc(NAME[s]) + " " + (vp[s] || 0) + ' <small>VP</small></b><span>' + isl(s) + " islands · " + air(s) + " aircraft · " + (g.supply[s] || 0) + " supply</span></div>"; };
+  var cell = function (s) { return '<div class="bal-s ' + s + '"><b>' + esc(NAME[s]) + " " + SFUI.vpi(s) + " " + (vp[s] || 0) + "</b><span>" + isl(s) + " islands · " + air(s) + " aircraft · " + (g.supply[s] || 0) + " supply</span></div>"; };
   var h = '<section class="card balc"><div class="bal">' + cell("usa") + '<div class="bal-bar" title="Share of all Victory Points"><i class="usa" style="width:' + (share * 100).toFixed(1) + '%"></i><i class="china"></i></div>' + cell("china") + "</div>";
   var hist = (WATCHING ? H.vpHist : H.snaps.map(function (q) { return [q.t, q.vp]; })) || [];
   if (hist.length) {

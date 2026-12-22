@@ -1785,8 +1785,8 @@ button.mebadge.coabadge{position:relative;display:block;width:92px;height:42px;p
 .awcard h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:8px} .awcard h3 small{font-weight:700;color:var(--d250-soft);font-size:12px}
 .awchk,.awsince,.awlist,.awbars{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .awchk li{display:grid;grid-template-columns:26px 120px 1fr;gap:8px;align-items:start;font-size:13.5px}
-.awchk li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px}
-.awchk li.ok i{background:rgba(20,184,166,.18);color:#5eead4} .awchk li.watch i{background:rgba(245,158,11,.2);color:#fcd34d}
+.awchk li>i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px}
+.awchk li.ok>i{background:rgba(20,184,166,.18);color:#5eead4} .awchk li.watch>i{background:rgba(245,158,11,.2);color:#fcd34d}
 .awchk li b{color:var(--d250-ink)} .awchk li span{color:var(--d250-soft)}
 .awsince li{font-size:13.5px;padding:5px 10px;border-radius:8px;background:var(--d250-surface);border-left:4px solid var(--d250-line-strong)}
 .awsince li.good{border-left-color:#14b8a6} .awsince li.bad{border-left-color:#f59e0b}
@@ -2551,3 +2551,21 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .plan.oplan .opi{display:block;width:calc(var(--c) * .56);aspect-ratio:16/9;object-fit:cover;border-radius:5px;border:1.5px dashed var(--st)}
 .cl .opb{position:absolute;left:50%;top:56%;width:62%;transform:translate(-50%,-50%);aspect-ratio:16/9;object-fit:cover;border-radius:5px;opacity:.95}
 .aimrow>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px} .aimrow .btn.on{border-color:var(--d250-pick);background:var(--d250-pick);color:var(--d250-on-pick,#1b1b1d)}
+
+/* ---------- the Victory Points mark (Captain Russell, 22 Dec 2026): a shield with a trophy, blue for the USA, red for China ---------- */
+.ico-vp{--vpc:#64748b;display:inline-block;flex:none;width:1.3em;height:1.3em;vertical-align:-.28em;font-style:normal;line-height:0}
+.ico-vp svg{display:block;width:100%;height:100%}
+.ico-vp.usa,.vpfx.usa{--vpc:#2563eb} .ico-vp.china,.vpfx.china{--vpc:#dc2626}
+.ico-vp .vps,.vpfx .vps{fill:var(--vpc,#64748b);stroke:rgba(255,255,255,.55);stroke-width:1.1} .ico-vp .vpt,.vpfx .vpt{fill:#fff} .ico-vp .vph,.vpfx .vph{fill:none;stroke:#fff;stroke-width:1.5}
+.score .sc .ico-vp{width:34px;height:34px;vertical-align:middle}
+.stcard .stn .ico-vp{width:34px;height:34px} .stcard .strows b .ico-vp{width:17px;height:17px;margin-right:4px}
+.fxday .ds .ico-vp{width:.95em;height:.95em;vertical-align:-.12em;margin-right:.14em}
+.amt.vpa{gap:.22em;vertical-align:baseline} .vplab{display:inline-flex;align-items:center;gap:5px} .awt .ico-vp,.matrix th .ico-vp{width:16px;height:16px}
+.prize span .amt.vpa{display:inline;margin:0 1px;white-space:nowrap} .prize span .amt.vpa b{display:inline;margin:0;font:inherit}
+.amt.vpa,.amt.vpa b{display:inline!important;grid-column:auto} .amt.vpa .ico-vp{margin-right:.2em}
+.awchip .vplab .ico-vp{width:15px;height:15px;border:0;border-radius:0;background:none}
+/* cargo badge on a loaded airlifter (22 Dec 2026) */
+.cgo{position:absolute;top:0;right:-2%;z-index:2;display:inline-flex;align-items:center;gap:1px;padding:calc(var(--c) * .025) calc(var(--c) * .04);border-radius:999px;background:#0b1220;border:1px solid #fff;color:#fff;font-style:normal;line-height:1}
+.cgo svg,.chip.mt.picked .cgo svg{display:block;width:calc(var(--c) * .27);height:calc(var(--c) * .27);fill:#fff!important}
+.cgo em{font:900 calc(var(--c) * .22)/1 system-ui,sans-serif;font-style:normal}
+.fxl .cgob circle{fill:#0b1220;stroke:#fff;stroke-width:1} .fxl .cgob path,.fxl .cgob rect{fill:#fff;stroke:none} .fxl .cgob .cgn{font:900 9px system-ui;fill:#fff;stroke:#0b1220;stroke-width:2px;paint-order:stroke}

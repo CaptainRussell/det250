@@ -1218,6 +1218,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
     const r3 = E.resolve(g3, { usa: { units: { [c17.id]: { to: spot, load: p3.id, lift: p3.id } } } });
     const q3 = r3.state.units.find(u => u.id === p3.id);
     ok(q3.x === spot[0] && q3.y === spot[1] && !q3.aboard, "the SAM lands with the airlifter");
+    ok(r3.events.filter(e => e.unit === p3.id && e.k === "move").every(e => e.carrier === c17.id) && r3.events.some(e => e.unit === p3.id && e.land), "a carried SAM's events name its airlifter, so the playback never flies it by itself");
     { const g5 = pin(E.newGame({ seed: 33 })), a5 = byLabel(g5, "usa", "C-17 1"), s5 = byLabel(g5, "usa", "Patriot 1");
       ok(E.lockCargo(g5, "usa", a5.id, s5.id) && s5.aboard === a5.id, "locking in a SAM packs it aboard at once");
       ok(E.validate(g5, "usa", { units: { [a5.id]: { to: spot, drop: true } } }).errors.some(e => /no garrison aboard/.test(e)), "with a SAM aboard there is no garrison to land");
