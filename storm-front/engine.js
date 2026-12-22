@@ -1453,12 +1453,12 @@ function resolve(prev, rawOrders) {
   /* packed SAMs ride with their airlifter; a deliver order unpacks it where the airlifter ends */
   st.units.forEach(function (q) { var a = q.alive && q.aboard && unitById(st, q.aboard); if (!a || !a.alive) return;
     var from = [q.x, q.y]; q.x = a.x; q.y = a.y;
-    if (from[0] !== q.x || from[1] !== q.y) log({k: "move", side: q.side, unit: q.id, from: from, at: [q.x, q.y], quiet: true, text: SIDE_NAME[q.side] + " " + a.label + " carries " + q.label + " to " + placeOf(q.x, q.y) + "."}); });
+    if (from[0] !== q.x || from[1] !== q.y) log({k: "move", side: q.side, unit: q.id, carrier: a.id, from: from, at: [q.x, q.y], quiet: true, text: SIDE_NAME[q.side] + " " + a.label + " carries " + q.label + " to " + placeOf(q.x, q.y) + "."}); });
   SIDES.forEach(function (s) {
     Object.keys(O[s].units).forEach(function (id) {
       var o = O[s].units[id], a = unitById(st, id), q = o.lift && unitById(st, o.lift); if (!q || !a.alive || !q.alive || q.aboard !== a.id) return;
       unload(st, a, q);
-      log({k: "move", side: s, unit: q.id, from: [q.x, q.y], at: [q.x, q.y], text: SIDE_NAME[s] + " " + a.label + " lands " + q.label + " on " + placeOf(q.x, q.y) + "."});
+      log({k: "move", land: true, carrier: a.id, side: s, unit: q.id, from: [q.x, q.y], at: [q.x, q.y], text: SIDE_NAME[s] + " " + a.label + " lands " + q.label + " on " + placeOf(q.x, q.y) + "."});
     });
   });
   /* CCA wingmen: a CCA that ends its move in the same cell as one of its side's airborne fighters flies as that
@@ -1821,7 +1821,7 @@ function resolve(prev, rawOrders) {
       if (onIsl(OTHER[s])) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " couldn't land a garrison: " + SIDE_NAME[OTHER[s]] + " troops are on " + isl.name + "."}); return; }
       var gq = garrisonUnitsAboard(st, a)[0]; if (!gq) return;
       landed[s + isl.id] = true; unload(st, a, gq); gq.landed = st.turn;
-      log({k: "drop", side: s, at: [a.x, a.y], unit: gq.id, text: SIDE_NAME[s] + " " + a.label + " lands " + gq.label + " on " + isl.name + "."});
+      log({k: "drop", side: s, at: [a.x, a.y], unit: gq.id, carrier: a.id, text: SIDE_NAME[s] + " " + a.label + " lands " + gq.label + " on " + isl.name + "."});
     });
     /* ACE strips (USA, 21 Dec 2026): a garrison still alive on an island its side still holds builds it; ready the next day */
     Object.keys(O[s].units).forEach(function (id) {

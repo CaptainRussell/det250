@@ -493,3 +493,10 @@ b.bump{color:#f1be48}
 .sampos.taskc{width:410px}
 .taskc .sph{color:#a984f0}
 .taskc .spc.two{grid-template-columns:repeat(2,1fr)}
+
+/* ---------- the Victory Points mark (Captain Russell, 22 Dec 2026): a shield with a trophy, blue for the USA, red for China ---------- */
+.ico-vp{--vpc:#64748b;display:inline-block;flex:none;width:1.3em;height:1.3em;vertical-align:-.28em;font-style:normal;line-height:0}
+.ico-vp svg{display:block;width:100%;height:100%}
+.ico-vp.usa,.vpfx.usa{--vpc:#2563eb} .ico-vp.china,.vpfx.china{--vpc:#dc2626}
+.ico-vp .vps,.vpfx .vps{fill:var(--vpc,#64748b);stroke:rgba(255,255,255,.55);stroke-width:1.1} .ico-vp .vpt,.vpfx .vpt{fill:#fff} .ico-vp .vph,.vpfx .vph{fill:none;stroke:#fff;stroke-width:1.5}
+.mvp{flex-direction:row;gap:8px} .mvp .ico-vp{width:30px;height:30px}

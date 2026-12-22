@@ -208,15 +208,22 @@ function ring(layer, at, cls, R, ms) {
 }
 /* A word that floats up off a cell. Playback clarity pass (21 Dec 2026): at least 15 px on screen whatever the map's
    size, kept clear of the caption bar at the top and inside the left and right edges of the map. */
-function floatText(layer, at, text, cls, ms) {
+function floatText(layer, at, text, cls, ms, vpBy) {
   var p = mid(at), k = (run && run.k) || 1, rise = 24 * Math.max(1, k), top = clearTop() + 15 * k + rise;
   var y0 = Math.max(p[1] - 10, top);
   var t = mk("text", {"class": "fltxt " + (cls || ""), x: p[0], y: y0, "text-anchor": "middle"}, layer);
-  t.textContent = text;
+  /* a score floats as its number with the Victory Points mark beside it (Captain Russell, 22 Dec 2026) */
+  var vm = /^([+\-]?\d+) VP$/.exec(text), ic = null;
+  t.textContent = vm ? vm[1] : text;
   if (run && run.k) t.style.fontSize = Math.max(15, 16 * k).toFixed(1) + "px";
   var w = 0; try { w = t.getComputedTextLength(); } catch (e) {}
   var x = w ? Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, p[0])) : p[0], f = Math.max(15, 16 * k);
   if (w) t.setAttribute("x", String(x));
+  if (vm && w) {
+    ic = mk("svg", {"class": "vpfx " + (vpBy || (/usa|china/.test(cls) ? cls : "")), viewBox: "0 0 24 24", width: 1.2 * f, height: 1.2 * f, x: x + w / 2 + 6 * k}, layer);
+    ic.innerHTML = (root.SFUI && root.SFUI.VP_PATHS) || "";
+  }
+  var icy = function (y) { if (ic) ic.setAttribute("y", String(y - .95 * f)); };
   /* a word that would rise through an island's name starts below the name instead (or above it at the map's foot) */
   var nm = w ? hitRect(x - w / 2, y0 - rise - .8 * f, x + w / 2, y0 + .25 * f, nameUnits()) : null;
   if (nm) {
@@ -226,8 +233,8 @@ function floatText(layer, at, text, cls, ms) {
   /* a word that would start under the Map key or Drop pin starts just above it instead */
   var ob = w ? hitRect(x - w / 2, y0 - .8 * f, x + w / 2, y0 + .25 * f, cornerUnits()) : null;
   if (ob) y0 = ob.t - .25 * f - 4 * k;
-  t.setAttribute("y", String(y0));
-  return tween(ms || 1100, function (q) { t.setAttribute("y", String(y0 - rise * q)); t.setAttribute("opacity", String(q < .7 ? 1 : (1 - q) / .3)); }, EASE.lin).then(function () { t.remove(); });
+  t.setAttribute("y", String(y0)); icy(y0);
+  return tween(ms || 1100, function (q) { var o = String(q < .7 ? 1 : (1 - q) / .3); t.setAttribute("y", String(y0 - rise * q)); t.setAttribute("opacity", o); icy(y0 - rise * q); if (ic) ic.setAttribute("opacity", o); }, EASE.lin).then(function () { t.remove(); if (ic) ic.remove(); });
 }
 /* The bottom of the caption bar in map units (0 when no playback runs). */
 function clearTop() { return (run && run.padTop) || 0; }
@@ -462,6 +469,8 @@ var KIND_ICON = {
 var KIND_OF = {move: "move", shot: "air", sam: "sam", intercept: "sam", strike: "strike", crater: "strike", basehit: "base", basefall: "base", burn: "burn", ace: "ace", launch: "missile", salvo: "missile",
   sead: "sead", adapt: "adapt", hold: "adapt", cyber: "cyber", vp: "vp", kill: "kill", lost: "fuel", refuel: "fuel", damaged: "damaged", drop: "garrison", ground: "garrison",
   repair: "repair", inject: "inject", sat: "sat", income: "income", buy: "income", build: "build", arrive: "arrive", upgrade: "research", end: "end"};
+function vpx(html, s) { return root.SFUI && root.SFUI.vpx ? root.SFUI.vpx(html, s) : html; }
+function vpi(s, q) { return root.SFUI && root.SFUI.vpi ? root.SFUI.vpi(s, q) : ""; }
 function kindOf(e) { return KIND_OF[e && e.k] || "info"; }
 function captionSet(text, side, kind) {
   if (!run || !run.cap) return;
@@ -470,7 +479,7 @@ function captionSet(text, side, kind) {
     ic.className = "fxk " + (side === "usa" || side === "china" ? side : kind === "inject" ? "inj" : "none");
     ic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + KIND_ICON[k] + '"/></svg>';
   }
-  var tx = c.querySelector(".fxtxt"); if (tx) tx.textContent = text || "";
+  var tx = c.querySelector(".fxtxt"); if (tx) tx.innerHTML = vpx(esc(text || ""), side);
   var n = c.querySelector(".fxn"); if (n) n.textContent = run.total ? run.n + " of " + run.total : "";
   run.padTop = (c.offsetHeight || 36) * (run.k || 1);   /* a two-line caption pushes the labels below it */
 }
@@ -592,7 +601,12 @@ function play(map, events, opts) {
   };
 
   /* What to show: everything placed on the map, plus the few unplaced lines worth reading. */
+  /* cargo rides inside its airlifter: no token of its own, a badge on the airlifter, and it appears where it lands (22 Dec 2026) */
+  var carried = {}, landing = {};
+  events.forEach(function (e) { if (e.carrier && e.k === "move" && !e.land) carried[e.unit] = e.carrier; if (e.carrier && (e.k === "drop" || e.land)) { landing[e.unit] = 1; carried[e.unit] = e.carrier; } });
   var list = events.filter(function (e) {
+    if (e.land) return true;
+    if (e.k === "move" && e.carrier) return false;
     if (e.k === "move") return e.from && e.at && !same(e.from, e.at);
     if (e.k === "income" || e.k === "buy") return false;
     /* The satellite photo was taken during the day, when A6 clicked, so the playback skips it (Captain Russell, 14 Dec 2026). */
@@ -612,11 +626,22 @@ function play(map, events, opts) {
     if (info.alive) hidden.push(id);
   }
   list.forEach(function (e) {
-    if (e.k === "move") need(e.unit, e, e.from);
-    if ((e.k === "kill" || e.k === "lost") && e.unit) need(e.unit, e, e.at);
+    if (e.k === "move" && !e.land) need(e.unit, e, e.from);
+    if (!carried[e.unit] && !/lost aboard/.test(e.text || "") && (e.k === "kill" || e.k === "lost") && e.unit) need(e.unit, e, e.at);
     if (e.k === "arrive" && e.unit) { /* arrivals pop in when their day comes */ }
   });
+  Object.keys(landing).forEach(function (id) { if (hidden.indexOf(id) < 0) hidden.push(id); });
+  Object.keys(carried).forEach(function (id) {
+    var t = tok[carried[id]], ci = unitInfo(st, id, null); if (!t || (side && ci.side !== side)) return;   /* the enemy never sees what it carries */
+    t.n = (t.n || 0) + 1;
+    if (t.n > 1) { t.g.querySelector(".cgn").textContent = t.n; return; }
+    var b = mk("g", {"class": "cgob", transform: "translate(14 -14)"}, t.g);
+    mk("circle", {r: 9.5}, b);
+    var sv = mk("svg", {viewBox: "0 0 24 24", x: -6.5, y: -6.5, width: 13, height: 13}, b); sv.innerHTML = ((root.SFUI && root.SFUI.CARGO_G) || {})[ci && ci.type === "garrison" ? "garrison" : "sam"] || "";
+    mk("text", {"class": "cgn", x: 11, y: 3}, b);
+  });
   setHidden(hidden);
+  function ashore(id) { hidden = hidden.filter(function (h) { return h !== id; }); setHidden(hidden); }
 
   function release(id) { var t = tok[id]; if (!t) return; if (t.g.parentNode) t.g.remove(); delete tok[id]; hidden = hidden.filter(function (h) { return h !== id; }); setHidden(hidden); }
   function effect(e) {
@@ -693,7 +718,8 @@ function play(map, events, opts) {
       case "repair": return Promise.all([ring(layer, at, "go", 20, 600), floatText(layer, at, e.unit ? "REPAIRED" : "REPAIR", "go", 900)]);
       case "adapt": return Promise.all([ring(layer, at, e.side, 20, 700), floatText(layer, at, "NEW TARGET", e.side, 1000)]);
       case "hold": return Promise.all([ring(layer, at, e.side, 18, 600), floatText(layer, at, "HOLDS FIRE", e.side, 1000)]);
-      case "drop": return chute(layer, at).then(function () { return floatText(layer, at, "GARRISON ASHORE", e.side, 900); });
+      case "move": return e.land ? chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, "SAM ASHORE", e.side, 900); }) : wait(300);
+      case "drop": return chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, "GARRISON ASHORE", e.side, 900); });
       case "build":
         if (/Outpost \d+ is open/.test(e.text || "")) return outpostOpen(layer, at, e.side);
         return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, /ACE strip/.test(e.text) ? "ACE STRIP" : "BUILT", e.side, 900)]);
@@ -718,7 +744,7 @@ function play(map, events, opts) {
         var where = at || placeOf(e.text);
         if (e.vp && e.side) liveVp(e.side, e.vp, e);
         if (!where) return wait(700);
-        return Promise.all([floatText(layer, where, (e.vp > 0 ? "+" : "") + e.vp + " VP", e.vp > 0 ? e.side : "loss"), e.vp > 0 ? ring(layer, where, e.side, 22, 700) : Promise.resolve()]);
+        return Promise.all([floatText(layer, where, (e.vp > 0 ? "+" : "") + e.vp + " VP", e.vp > 0 ? e.side : "loss", null, e.side), e.vp > 0 ? ring(layer, where, e.side, 22, 700) : Promise.resolve()]);
       }
       case "inject": {
         /* the card, and the place it lands flashing on the map (side-neutral injects, 20 Dec 2026) */
@@ -756,8 +782,8 @@ function play(map, events, opts) {
     return (slid ? wait(300) : ring1 ? wait(110) : Promise.resolve()).then(function () { return effect(e); }).then(function () { return !!ring1; });
   }
 
-  var moves = list.filter(function (e) { return e.k === "move"; });
-  var rest = list.filter(function (e) { return e.k !== "move"; });
+  var moves = list.filter(function (e) { return e.k === "move" && !e.land; });
+  var rest = list.filter(function (e) { return e.k !== "move" || e.land; });
   me.total = (moves.length ? 1 : 0) + rest.length;
   var chain = Promise.resolve();
   if (moves.length) chain = chain.then(function () {
@@ -817,14 +843,14 @@ function dayCard(r, events, side, st) {
   /* a match ended mid-day scores what stands; it isn't a day that played (deep dive, 21 Dec 2026) */
   var title = events.some(function (e) { return e.k === "end"; }) && !events.some(function (e) { return e.k === "move"; }) ? "Final score" : day ? "Day " + day + " done" : "Day done";
   var sg = function (n) { return n > 0 ? "+" + n : String(n); };
-  var stat = function (n, label, cls, i) { return '<div class="ds ' + (cls || "") + '" style="--i:' + i + '"><b>' + esc(n) + "</b><span>" + esc(label) + "</span></div>"; };
+  var stat = function (n, label, cls, i) { return '<div class="ds ' + (cls || "") + '" style="--i:' + i + '"><b>' + (/^vp/.test(cls || "") ? vpi(cls.slice(3) || side, true) : "") + esc(n) + "</b><span>" + esc(label) + "</span></div>"; };
   var html = '<b class="dt">' + esc(title) + "</b>";
   if (side) {
     var o = d.s[side];
     html += '<div class="dg">' + stat(sg(o.vp), "Victory Points", "vp", 0) + stat(o.kills, "Enemy destroyed", "", 1) +
       stat(o.lost, "Your losses", "", 2) + stat(Object.keys(o.isl).length, "Islands held", "", 3) + "</div>";
   } else {
-    html += '<div class="dg two"><span></span><small>VP</small><small>Destroyed</small><small>Lost</small><small>Islands</small>' +
+    html += '<div class="dg two"><span></span><small>Points</small><small>Destroyed</small><small>Lost</small><small>Islands</small>' +
       sides.map(function (s, j) { var o = d.s[s];
         return '<span class="dn ' + s + '"><i class="dot ' + s + '"></i>' + esc(NAME[s]) + "</span>" + stat(sg(o.vp), "", "vp " + s, j * 4) + stat(o.kills, "", "", j * 4 + 1) +
           stat(o.lost, "", "", j * 4 + 2) + stat(Object.keys(o.isl).length, "", "", j * 4 + 3);
@@ -952,7 +978,7 @@ function score(el, vp, extra, sides) {
   sides = sides || E.SIDES;
   var doIt = function () {
     var prev = el._vp, html = sides.map(function (s) {
-      return '<span class="sc ' + s + '" role="button" tabindex="0" data-stat="vp:' + s + '" title="What Victory Points are and how to earn them"><b>' + NAME[s] + '</b> <span class="vpn" data-s="' + s + '">' + vp[s] + "</span> <small>Victory Points (VP)</small>" + ((extra && extra[s]) || "") + "</span>";
+      return '<span class="sc ' + s + '" role="button" tabindex="0" data-stat="vp:' + s + '" title="What Victory Points are and how to earn them"><b>' + NAME[s] + "</b> " + vpi(s, true) + '<span class="vpn" data-s="' + s + '">' + vp[s] + "</span>" + ((extra && extra[s]) || "") + "</span>";
     }).join("");
     if (html === el._html) return;
     el._html = html; el.innerHTML = html; el._vp = {usa: vp.usa, china: vp.china};
@@ -1013,7 +1039,7 @@ function gameOver(winner, vp) {
   var old = document.querySelector(".fxbanner"); if (old) old.classList.remove("in");
   var o = document.createElement("div");
   o.className = "fxover " + (winner || "draw"); o.setAttribute("role", "status");
-  o.innerHTML = "<div><small>Game over</small><b>" + (winner === "draw" || !winner ? "A draw" : esc(NAME[winner]) + " wins") + "</b><span>" + esc(NAME.usa) + " " + vp.usa + " · " + esc(NAME.china) + " " + vp.china + "</span></div>";
+  o.innerHTML = "<div><small>Game over</small><b>" + (winner === "draw" || !winner ? "A draw" : esc(NAME[winner]) + " wins") + "</b><span>" + esc(NAME.usa) + " " + vpi("usa", true) + " " + vp.usa + " · " + esc(NAME.china) + " " + vpi("china", true) + " " + vp.china + "</span></div>";
   for (var i = 0; i < 36; i++) {
     var p = document.createElement("i"); p.style.setProperty("--a", (i / 36 * 360) + "deg"); p.style.setProperty("--d", (120 + (i * 37) % 160) + "px"); p.style.animationDelay = ((i % 6) * 40) + "ms"; o.appendChild(p);
   }

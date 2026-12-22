@@ -12,6 +12,10 @@
   var COIN = '<i class="coin">$</i>';
   var BEAKER = '<i class="beaker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 15h9"/></svg></i>';
 
+  /* the game's Victory Points mark (ui.js VP_PATHS): blue for the USA, red for China */
+  var VPP = '<path class="vps" d="M12 1.2 21.6 4v8.2c0 5.4-4.2 8.8-9.6 10.8-5.4-2-9.6-5.4-9.6-10.8V4z"/><path class="vph" d="M8.2 6.6H5.8c0 2.5.9 3.9 2.7 4.2M15.8 6.6h2.4c0 2.5-.9 3.9-2.7 4.2"/><path class="vpt" d="M7.8 5.2h8.4v4.6a4.2 4.2 0 0 1-3.1 4v1.9h2.2v2.1H8.7v-2.1h2.2v-1.9a4.2 4.2 0 0 1-3.1-4z"/>';
+  function vpi(s) { return '<i class="ico-vp ' + s + '" title="Victory Points"><svg viewBox="0 0 24 24" aria-hidden="true">' + VPP + "</svg></i>"; }
+
   /* a small hex map, pointy top, odd rows shifted right (like the game), 12 x 8 */
   var R0 = 40, W = Math.sqrt(3) * R0, COLS = 12, ROWS = 8, VW = Math.round(W * 12.5), VH = 500;
   function mid(c, r) { return [W * (c + 0.5 + (r & 1 ? 0.5 : 0)), R0 + 1.5 * R0 * r]; }
@@ -85,7 +89,7 @@
     o = o || {};
     return '<div class="mbar">' +
       (o.who ? '<div class="mwho" style="--st:' + (TONE[o.who] || "#f1be48") + '"><img src="' + ART + SEATICON[o.who] + '" alt=""><b>' + o.who + "</b>" + (o.face || "") + "</div>" : "<div class=\"mwho\"></div>") +
-      '<div class="mvp"><small>Victory Points (VP)</small><b data-vp>' + (o.vp == null ? 12 : o.vp) + "</b></div>" +
+      '<div class="mvp">' + vpi("usa") + '<b data-vp>' + (o.vp == null ? 12 : o.vp) + "</b></div>" +
       '<div class="mres"><div class="msup">' + COIN + '<b data-sup>' + (o.sup == null ? 20 : o.sup) + '</b></div><div class="mrp">' + BEAKER + '<b data-rp>' + (o.rp == null ? 3 : o.rp) + "</b></div></div></div>";
   }
 
@@ -173,9 +177,10 @@
       if (rm) return; var p = cellXY(a), q = cellXY(b);
       var e = el("path", {"class": "trc", d: "M" + p[0] + " " + p[1] + "L" + q[0] + " " + q[1], pathLength: "100", style: "--tc:" + (col || "#fde68a")}, fxt); later(e, 900);
     };
-    A.float = function (at, txt, col, dy) {
+    A.float = function (at, txt, col, dy, vp) {
       if (rm) return; var q = cellXY(at);
       var e = el("text", {"class": "flt", x: q[0], y: q[1] - 30 + (dy || 0), style: "--tc:" + (col || "#f1be48")}, fxt); e.textContent = txt; later(e, 2200);
+      if (vp) { var w = 0; try { w = e.getComputedTextLength(); } catch (x) {} var g = el("svg", {"class": "flt vpfx " + vp, viewBox: "0 0 24 24", width: 26, height: 26, x: q[0] + w / 2 + 5, y: q[1] - 50 + (dy || 0)}, fxt); g.innerHTML = VPP; later(g, 2200); }
     };
     A.ring = function (at, k, col, cls) {
       var q = cellXY(at);
@@ -302,7 +307,7 @@
         .d(function (a) { a.tracer("f35", "hq9", "#e2e8f0"); }).w(300).d(function (a) { a.cls('[data-u="hq9"]', "off"); a.float("hq9", "SILENCED", "#e5e7eb"); }).w(2300)
         /* the silenced SAM can't shoot at the B-2 on its way in */
         .d(function (a) { a.tracer("b2", "hq9", "#fde68a"); }).w(300).d(function (a) { a.boom("hq9", 1); a.rm1(".ret"); a.cls('[data-u="hq9"]', "off", false); a.kill("hq9"); }).w(500)
-        .d(function (a) { a.float("hq9", "HQ-9 destroyed: 1 VP", "#4ade80"); a.count("[data-vp]", 13, 700); }).w(2200);
+        .d(function (a) { a.float("hq9", "HQ-9 destroyed: +1", "#4ade80", 0, "usa"); a.count("[data-vp]", 13, 700); }).w(2200);
     }
   };
 
@@ -430,7 +435,7 @@
     return '<div class="mover awwin"><div class="awh"><b>Analysis Window</b><span>Days 1 to 5</span></div>' +
       '<div class="awt"><i data-aw="trends" class="t1">Trends</i><i data-aw="forces" class="t2">Forces</i><i>Economy</i><i>Islands</i><i>Intel</i></div>' +
       '<div class="awb t1"><svg viewBox="0 0 420 165"><line x1="10" y1="150" x2="410" y2="150" stroke="#3a3d48"/>' + line(cn, "#fb923c") + line(us, "#60a5fa") + "</svg>" +
-      '<div class="awk"><span style="--c:#60a5fa">Our VP 22</span><span style="--c:#fb923c">Enemy VP 21</span></div></div>' +
+      '<div class="awk"><span style="--c:#60a5fa">' + vpi("usa") + ' Ours 22</span><span style="--c:#fb923c">' + vpi("china") + ' Enemy 21</span></div></div>' +
       '<div class="awb t2"><table><tr><th>Type</th><th>Alive</th><th>Lost</th><th>Destroyed</th></tr><tr><td>Fighters</td><td>3</td><td>1</td><td>2</td></tr><tr><td>Bombers</td><td>1</td><td>0</td><td>0</td></tr><tr><td>ISR</td><td>2</td><td>0</td><td>1</td></tr><tr><td>SAMs</td><td>3</td><td>1</td><td>0</td></tr></table></div></div>';
   }
 
@@ -537,7 +542,7 @@
   S.map = {
     html: function () {
       return '<div class="mover fdpop mapfd">' + fdHtml(false) + '</div><div class="gtop"><button type="button" class="fdbtn" tabindex="-1" data-h="fd">Force Development</button>' +
-        '<div class="mvp" data-h="vp"><small>Victory Points (VP)</small><b data-vp>12</b></div>' +
+        '<div class="mvp" data-h="vp">' + vpi("usa") + '<b data-vp>12</b></div>' +
         '<div class="mres"><div class="msup" data-h="sup">' + COIN + '<b data-sup>20</b></div><div class="mrp" data-h="rp">' + BEAKER + '<b data-rp>3</b></div></div></div>' +
         '<div class="gbody"><div class="gsel" data-h="sel"><small>Selected</small><div class="gs0">Left click a unit</div><div class="gs1"><img src="' + ART + 'f22.webp" alt=""><b>F-22 Raptor</b><span>Move 4 &middot; Fuel range 5</span><span>Vision 2</span></div></div>' +
         '<div class="mmap">' + mapSvg({fog: function (c) { return c >= 7; }, units: [
@@ -598,7 +603,7 @@
       var us = [12, 14, 17, 18, 22, 24, 27, 31, 35, 41], cn = [12, 15, 16, 19, 21, 25, 27, 29, 33, 36];
       function line(v) { return v.map(function (y, i) { return (i ? "L" : "M") + (20 + i * 46) + " " + (190 - y * 4); }).join(""); }
       return '<div class="aar"><div class="aarh"><b>After action review</b><span>Led by the A9</span></div>' +
-        '<div class="aarres" data-k="0"><span class="u">USA 41</span><i>vs</i><span class="c">China 36</span><em>USA wins</em></div>' +
+        '<div class="aarres" data-k="0"><span class="u">USA ' + vpi("usa") + ' 41</span><i>vs</i><span class="c">China ' + vpi("china") + ' 36</span><em>USA wins</em></div>' +
         '<div class="aarg"><div class="aarc" data-k="1"><small>Victory Points by day</small><svg viewBox="0 0 450 200"><path class="ax" d="M20 190H440"/>' +
         '<path class="lu" pathLength="100" d="' + line(us) + '"/><path class="lc" pathLength="100" d="' + line(cn) + '"/></svg></div>' +
         '<div class="aarm" data-k="2"><small>Plan vs what happened</small><div class="mmap">' + mapSvg({}) + "</div></div></div>" +

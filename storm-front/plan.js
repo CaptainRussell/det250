@@ -936,7 +936,7 @@ function awToggleChart(mr, keys, sd, aw, label, map, act, half) {
   var isOn = function (k) { return act === "p-awtr" ? !!map[k] : !map[k]; };
   var shown = keys.map(awSer).filter(function (s) { return s && isOn(s.k); }).map(function (s) { return {k: s.k, l: s.l, color: awColor(s, sd), vals: mr.map(function (q) { return awVal(q, s.k); })}; });
   var chips = '<div class="awleg">' + keys.map(awSer).filter(Boolean).map(function (s) {
-    return '<button type="button" class="awchip" data-act="' + act + '" data-k="' + s.k + '" aria-pressed="' + isOn(s.k) + '" style="--sc:' + awColor(s, sd) + '"><i></i>' + esc(s.l) + "</button>"; }).join("") + "</div>";
+    return '<button type="button" class="awchip" data-act="' + act + '" data-k="' + s.k + '" aria-pressed="' + isOn(s.k) + '" style="--sc:' + awColor(s, sd) + '"><i></i>' + vpLabel(s.k, s.l, sd) + "</button>"; }).join("") + "</div>";
   return '<figure class="awfig">' + (label ? "<figcaption>" + esc(label) + "</figcaption>" : "") + chips + awChart(mr, shown, {label: label, w: half ? 520 : 760, h: half ? 250 : 230}) + "</figure>";
 }
 /* horizontal bars: rows [{l, v, b (second value, drawn hatched), pic, tone}] */
@@ -948,10 +948,15 @@ function awBars(rows, o) {
     return '<li><span class="awbl">' + (r.pic ? '<span class="awpic">' + r.pic + "</span>" : "") + "<span>" + esc(r.l) + '</span></span><span class="awbt"><i class="awbv" style="width:' + (100 * (r.v || 0) / max) + "%;background:" + (r.tone || "var(--d250-soft)") + '"></i>' +
       (r.b ? '<i class="awbb" style="width:' + (100 * r.b / max) + '%"></i>' : "") + '</span><b class="awbn">' + (r.v || 0) + (r.b != null && o.bl ? "<small> " + esc(o.bl) + " " + r.b + "</small>" : "") + "</b></li>"; }).join("") + "</ul>";
 }
-function awTile(label, val, sub, cls) { return '<div class="mtile' + (cls ? " " + cls : "") + '"><small>' + esc(label) + "</small><b>" + val + "</b><span>" + (sub || "") + "</span></div>"; }
-function awDiffTile(last, prev, k, label, good, of) {
+/* the Victory Points mark (ui.js) in planning, the Analysis Window and the debrief */
+function vpx(html, s) { return root.SFUI && root.SFUI.vpx ? root.SFUI.vpx(html, s) : html; }
+function vpi(s, q) { return root.SFUI && root.SFUI.vpi ? root.SFUI.vpi(s, q) : ""; }
+/* a measure's label with the mark: own points in the side's color, the enemy's in theirs */
+function vpLabel(k, l, sd) { return k === "vp" || k === "evp" ? '<span class="vplab">' + vpi(k === "vp" ? sd : E.OTHER[sd], true) + esc(k === "vp" ? "Victory Points" : "Enemy points") + "</span>" : esc(l); }
+function awTile(label, val, sub, cls, raw) { return '<div class="mtile' + (cls ? " " + cls : "") + '"><small>' + (raw || esc(label)) + "</small><b>" + val + "</b><span>" + (sub || "") + "</span></div>"; }
+function awDiffTile(last, prev, k, label, good, of) {   /* awDiffTile.sd: the side whose window is being drawn */
   var a = awVal(last, k), d = prev ? a - awVal(prev, k) : null, cls = d == null || d === 0 ? "" : (d > 0) === good ? "up" : "down";
-  return awTile(label, a + (of ? "<i>/" + of + "</i>" : ""), d == null ? "day " + last.d : d === 0 ? "no change" : sgn(d) + " since day " + prev.d, cls);
+  return awTile(label, a + (of ? "<i>/" + of + "</i>" : ""), d == null ? "day " + last.d : d === 0 ? "no change" : sgn(d) + " since day " + prev.d, cls, vpLabel(k, label, awDiffTile.sd));
 }
 /* a map value of a moe row (units, lostBy, killsBy, bldBy, seenBy, hold) */
 function awMap(q, k) { return (q && q[k]) || {}; }
@@ -995,7 +1000,7 @@ function onIsl(isl, x, y) { return isl.cells.some(function (c) { return c[0] ===
 
 function assessHtml(plan, o) {
   fix(plan);
-  var v = o.view || {}, m = v.moe || [], sd = o.side, them = E.OTHER[sd], last = m[m.length - 1] || null, prev = m[m.length - 2] || null;
+  var v = o.view || {}, m = v.moe || [], sd = o.side, them = E.OTHER[sd], last = m[m.length - 1] || null, prev = m[m.length - 2] || null; awDiffTile.sd = sd;
   var h = '<div class="assess aw"><div class="awhead"><div><p class="kick"><span class="dot ' + sd + '"></span>' + NAME[sd] + " A5/A9</p><h2>Analysis Window</h2></div>";
   if (!last) return h + '</div><p class="note">The first numbers come in after day 1. Only your A5/A9 sees this window during the operation.</p></div>';
   var R = awState(o.aw, m), aw = R.aw, mr = m.filter(function (q) { return q.d >= R.from && q.d <= R.to; });
@@ -1040,9 +1045,9 @@ function assessHtml(plan, o) {
     var bad = (v.bases || []).filter(function (b) { return b.side === sd && b.runway && b.runway !== "open"; });
     chk.push({ok: !bad.length, h: "Runways", t: bad.length ? bad.map(function (b) { return b.name + " " + b.runway; }).join(", ") + "." : "Every runway is open."});
     var since = awSince(last, prev, sd);
-    body += '<div class="awgrid2"><section class="awcard"><h3>Sustainment check</h3><ul class="awchk">' + chk.map(function (c) { return '<li class="' + (c.ok ? "ok" : "watch") + '"><i aria-hidden="true">' + (c.ok ? "✓" : "!") + "</i><b>" + esc(c.h) + "</b><span>" + esc(c.t) + "</span></li>"; }).join("") + "</ul></section>" +
+    body += '<div class="awgrid2"><section class="awcard"><h3>Sustainment check</h3><ul class="awchk">' + chk.map(function (c) { return '<li class="' + (c.ok ? "ok" : "watch") + '"><i aria-hidden="true">' + (c.ok ? "✓" : "!") + "</i><b>" + esc(c.h) + "</b><span>" + vpx(esc(c.t), sd) + "</span></li>"; }).join("") + "</ul></section>" +
       '<section class="awcard"><h3>Since yesterday' + (prev ? " <small>day " + prev.d + " to day " + last.d + "</small>" : "") + '</h3>' +
-      (prev ? (since.length ? '<ul class="awsince">' + since.map(function (q) { return '<li class="' + (q.good ? "good" : "bad") + '">' + esc(q.t) + "</li>"; }).join("") + "</ul>" : '<p class="note">No change.</p>') : '<p class="note">Day ' + last.d + " is the first day of numbers.</p>") + "</section></div>";
+      (prev ? (since.length ? '<ul class="awsince">' + since.map(function (q) { return '<li class="' + (q.good ? "good" : "bad") + '">' + vpx(esc(q.t), / for the enemy$/.test(q.t) ? them : sd) + "</li>"; }).join("") + "</ul>" : '<p class="note">No change.</p>') : '<p class="note">Day ' + last.d + " is the first day of numbers.</p>") + "</section></div>";
     body += '<section class="awcard"><h3>Main effort by day</h3><div class="awme">' + mr.map(function (q) { return '<span' + (q.me ? "" : ' class="none"') + "><small>D" + q.d + "</small>" + esc(q.me ? focusName(q.me) : "None") + "</span>"; }).join("") + "</div></section>";
   }
 
@@ -1091,7 +1096,7 @@ function assessHtml(plan, o) {
   if (tab === "isl") {
     var pdx = myIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0), pdt = theirIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0);
     body += '<div class="mtiles">' + awTile("Islands held", myIsl.length + "<i>/" + SC.islands.length + "</i>", "ours") + awTile("Enemy holds", theirIsl.length, "islands") +
-      awTile("Island VP a day", "+" + pdx, "enemy +" + pdt) + awTile("End bonus now", "+" + E.SCORE.end * myIsl.length, "enemy +" + E.SCORE.end * theirIsl.length) + "</div>";
+      awTile("", "+" + pdx, "enemy +" + pdt, "", "Island " + vpi(sd) + " a day") + awTile("", "+" + E.SCORE.end * myIsl.length, "enemy +" + E.SCORE.end * theirIsl.length, "", "End bonus " + vpi(sd)) + "</div>";
     body += '<div class="awisls">' + SC.islands.map(function (i) {
       var hd = v.islands && v.islands[i.id] ? v.islands[i.id].holder : null;
       var gar = units.filter(function (u) { return u.type === "garrison" && !u.aboard && onIsl(i, u.x, u.y); }).length;
@@ -1099,7 +1104,7 @@ function assessHtml(plan, o) {
       var far = myMain ? Math.min.apply(null, i.cells.map(function (c) { return E.dist(myMain.x, myMain.y, c[0], c[1]); })) : null;
       var tl = mr.map(function (q) { var x = awMap(q, "hold")[i.id]; return '<i class="' + (x || "none") + '" title="Day ' + q.d + ": " + (x === sd ? "ours" : x ? "enemy" : "nobody") + '"></i>'; }).join("");
       return '<section class="awcard awisl ' + (hd || "none") + '"><h3>' + (root.SFUI && root.SFUI.prizeIcon ? root.SFUI.prizeIcon(i) : "") + esc(i.name) + '<span class="awhold">' + (hd === sd ? "Ours" : hd ? "Enemy" : "Nobody") + "</span></h3>" +
-        '<p class="awperk">' + esc(E.islandPerk(i)) + "</p>" +
+        '<p class="awperk">' + vpx(esc(E.islandPerk(i)), sd) + "</p>" +
         '<dl class="awdl"><div><dt>Steps from our Main Base</dt><dd>' + (far == null ? "?" : far) + "</dd></div><div><dt>Our garrisons there</dt><dd>" + gar + "</dd></div><div><dt>Enemy in sight there</dt><dd>" + eh.length + "</dd></div></dl>" +
         (mr.some(function (q) { return q.hold; }) ? '<div class="awtl"><small>Who held it, day by day</small><div>' + tl + "</div></div>" : "") + "</section>"; }).join("") + "</div>";
     body += awToggleChart(mr, ["isl", "vp", "evp"], sd, aw, "Islands and points, each day");
@@ -1141,7 +1146,7 @@ function assessHtml(plan, o) {
     if (on.length) body += '<div class="mxwrap"><table class="matrix awt"><thead><tr><th>Measure</th><th>Day ' + first.d + "</th><th>Day " + rl.d + "</th><th>Change</th><th>Highest</th><th>Lowest</th></tr></thead><tbody>" + on.map(function (s) {
       var vs = mr.map(function (q) { return awVal(q, s.k); }), a = vs[0], z = vs[vs.length - 1], mx = Math.max.apply(null, vs), mn = Math.min.apply(null, vs);
       var dmx = mr[vs.indexOf(mx)].d, dmn = mr[vs.indexOf(mn)].d;
-      return '<tr><th><i class="awsw" style="background:' + awColor(s, sd) + '"></i>' + esc(s.l) + "</th><td>" + a + "</td><td>" + z + "</td><td>" + sgn(z - a) + "</td><td>" + mx + " <small>day " + dmx + "</small></td><td>" + mn + " <small>day " + dmn + "</small></td></tr>"; }).join("") + "</tbody></table></div>";
+      return '<tr><th><i class="awsw" style="background:' + awColor(s, sd) + '"></i>' + vpLabel(s.k, s.l, sd) + "</th><td>" + a + "</td><td>" + z + "</td><td>" + sgn(z - a) + "</td><td>" + mx + " <small>day " + dmx + "</small></td><td>" + mn + " <small>day " + dmn + "</small></td></tr>"; }).join("") + "</tbody></table></div>";
   }
 
   if (tab === "table") {
@@ -1150,7 +1155,7 @@ function assessHtml(plan, o) {
     var ts = aw.sort.table, rows2 = mr.slice();
     rows2.sort(function (a, b) { var x = ts.k === "me" ? focusName(a.me).localeCompare(focusName(b.me)) : awVal(a, ts.k) - awVal(b, ts.k); return x * ts.dir || a.d - b.d; });
     body += '<p class="note awhint">Click a heading to sort.</p><div class="mxwrap"><table class="matrix moet awt"><thead><tr>' + cols.map(function (c) {
-      return '<th><button type="button" class="awsort" data-act="p-awsort" data-t="table" data-k="' + c[0] + '"' + (ts.k === c[0] ? ' aria-sort="' + (ts.dir > 0 ? "ascending" : "descending") + '"' : "") + ">" + c[1] + (ts.k === c[0] ? (ts.dir > 0 ? " ▲" : " ▼") : "") + "</button></th>"; }).join("") + "</tr></thead><tbody>" +
+      return '<th><button type="button" class="awsort" data-act="p-awsort" data-t="table" data-k="' + c[0] + '"' + (ts.k === c[0] ? ' aria-sort="' + (ts.dir > 0 ? "ascending" : "descending") + '"' : "") + ">" + (c[0] === "vp" ? vpi(sd) : c[0] === "evp" ? "Enemy " + vpi(E.OTHER[sd]) : c[1]) + (ts.k === c[0] ? (ts.dir > 0 ? " ▲" : " ▼") : "") + "</button></th>"; }).join("") + "</tr></thead><tbody>" +
       rows2.map(function (q) { return "<tr><th>" + q.d + "</th><td>" + esc(q.me ? focusName(q.me) : "") + "</td>" + cols.slice(2).map(function (c) { return "<td>" + (c[0] in q || c[0] === "force" && q.units ? awVal(q, c[0]) : "") + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
   }
   return h + '<div class="awbody">' + body + "</div></div>";
@@ -1169,7 +1174,7 @@ function snap(g) {
     for (var y = 0; y < SC.h; y++) for (var x = 0; x < SC.w; x++) bits += v.cells[x + "," + y] ? "1" : "0";
     see[s] = bits; gh[s] = v.ghosts.map(function (q) { return [q.type, q.x, q.y]; });
   });
-  return {t: g.turn, vp: clone(g.vp), u: g.units.filter(function (u) { return u.alive && u.x != null; }).map(function (u) { return [u.id, u.type, u.side, u.x, u.y]; }),
+  return {t: g.turn, vp: clone(g.vp), u: g.units.filter(function (u) { return u.alive && u.x != null && !u.aboard; }).map(function (u) { return [u.id, u.type, u.side, u.x, u.y]; }),
     isl: SC.islands.map(function (i) { return g.islands[i.id].holder; }), see: see, gh: gh};
 }
 function short(type) { var d = U[type]; return d ? d.tag || d.short : type; }
@@ -1251,7 +1256,7 @@ function a9Html(g, plan, s) {
   var won = g.winner === s ? "Won" : g.winner === "draw" ? "Draw" : "Lost", margin = g.vp[s] - g.vp[E.OTHER[s]];
   var h = '<div class="a9side"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, pk.coa, s)) + " <small>(" + esc(schLine(c.sch, c.opt)) + ")</small>" : "no COA locked in") + "</p>";
   var dash = function (v) { return v != null ? v : "–"; };
-  h += '<div class="mxwrap"><table class="matrix a9t"><thead><tr><th>Result</th><th>VP margin</th><th>Islands at the end</th><th>Own units lost</th><th>Enemy destroyed</th></tr></thead><tbody>' +
+  h += '<div class="mxwrap"><table class="matrix a9t"><thead><tr><th>Result</th><th>' + vpi(s) + ' margin</th><th>Islands at the end</th><th>Own units lost</th><th>Enemy destroyed</th></tr></thead><tbody>' +
     "<tr><td><b>" + won + "</b></td><td>" + sgn(margin) + "</td><td>" + dash(last.isl) + "</td><td>" + dash(last.lost) + "</td><td>" + dash(last.kills) + "</td></tr></tbody></table></div>";
   if (m.length > 1) h += '<div class="moecs">' + moeChart(m, "isl", "Islands held") + moeChart(m, "air", "Aircraft left") + moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + "</div>";
   if (m.length) h += '<div class="mxwrap"><table class="matrix a9t calls"><thead><tr><th>Day</th>' + m.map(function (q) { return "<th>" + q.d + "</th>"; }).join("") + "</tr></thead><tbody>" +
@@ -1264,7 +1269,7 @@ function aarHtml(d) {
   sides.forEach(function (s) { fix(d.plans[s]); });
   var h = '<div class="aarhead"><h2>After action review</h2><div class="row"><button type="button" class="btn go" data-act="p-print">Print or save as PDF</button></div></div>';
   h += '<div class="aargrid">';
-  h += '<section class="card"><h3>Result</h3><p class="big">' + esc(g.winner === "draw" ? "A draw" : NAME[g.winner] + " wins") + "</p><p>" + E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + g.vp[s] + " Victory Points (VP)</span>"; }).join(" ") +
+  h += '<section class="card"><h3>Result</h3><p class="big">' + esc(g.winner === "draw" ? "A draw" : NAME[g.winner] + " wins") + "</p><p>" + E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + vpi(s) + " " + g.vp[s] + "</span>"; }).join(" ") +
     '</p><p class="note">Decided by the game, by the rules: points for islands held each day and at the end, for kills, and for a cratered enemy Main Base runway. ' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder; return esc(i.name) + ": " + (hd ? NAME[hd] : "not held"); }).join(". ") + ".</p></section>";
   h += '<section class="card"><h3>Points over time</h3>' + (snaps.length > 1 ? vpChart(snaps) : '<p class="note">No days played.</p>') + "</section>";
   h += "</div>";
