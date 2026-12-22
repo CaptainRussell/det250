@@ -1064,7 +1064,9 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .okrow{flex-wrap:wrap} .okrow .okw{flex-basis:100%;font-size:12.5px;line-height:1.4;color:var(--d250-ink);opacity:.85}
 .okrow{align-items:flex-start} .okrow .okbtns{margin-top:2px}
 /* ---------- the planning room (COA development phase, 18 Dec 2026: the A5/A9 leads it) ---------- */
-.sfdoc.full .sfdoc-in:has(.planroom){justify-content:flex-start;max-width:1320px}
+/* the planning room uses the whole window, so its map is the size of the game map (Captain Russell, 21 Dec 2026) */
+.sfdoc.full .sfdoc-in:has(.planroom){justify-content:flex-start;max-width:1960px;padding:14px 22px 16px}
+@media (max-width:760px){.sfdoc.full .sfdoc-in:has(.planroom){padding:14px 16px}}
 .planroom{display:flex;flex-direction:column;gap:10px}
 .prhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .prhead .kick{display:flex;align-items:center;gap:6px;margin:0;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
@@ -1607,12 +1609,12 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .prizes .prize{padding:6px 10px} .prizes .prize em{display:none} .prizes .prize b{font-size:14px} .prizes .prize .prz-i{width:26px;height:26px}
 /* One planning layout (Captain Russell, 20 Dec 2026): steps 1, 2, 4 and a locked-in COA put the interactive map at
    the same size and place: the step's controls left, the map middle, the ground card right. */
-.pstd{display:grid;grid-template-columns:300px minmax(0,1fr) 290px;gap:14px;align-items:start;margin-top:10px}
+.pstd{display:grid;grid-template-columns:clamp(270px,20vw,380px) minmax(0,1fr) clamp(270px,20vw,380px);gap:14px;align-items:start;margin-top:10px}
 .pside{display:flex;flex-direction:column;gap:8px;min-width:0}
 .pside .mission{margin:0} .pside .prizes{grid-template-columns:1fr;margin:0} .pside .shadekey{margin:0}
 .pside .stepgo{margin-top:4px} .pside .fld{margin:0} .pside .enemyline{grid-template-columns:1fr;margin:0}
 .pmapc{min-width:0}
-.pstd .pmap.big{width:calc(100% - 20px);max-width:calc((100vh - 230px) * 1.545);aspect-ratio:16.5/10.6811;margin:10px auto}
+.pstd .pmap.big{width:calc(100% - 20px);max-width:calc((100vh - 190px) * 1.545);aspect-ratio:16.5/10.6811;margin:10px auto}
 .pstd .tpanel,.pwith .tpanel{margin-top:10px}
 .pstd .coaslot.solo{display:block;padding:12px 14px}
 .pwith{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start}
@@ -1859,7 +1861,7 @@ button.mebadge.coabadge{position:relative;display:block;width:92px;height:42px;p
 .prhead .fdplan svg{width:18px;height:18px}
 .prhead .fdplan + .prhelp{margin-left:0}
 .prhead:has(.fdplan) .fdplan{margin-left:auto}
-.d1force{margin-top:10px;border:1px solid var(--line,#34343c);border-radius:12px;background:var(--surface,#1f1f25);padding:8px 10px}
+.d1force{margin-top:20px;border:1px solid var(--line,#34343c);border-radius:12px;background:var(--surface,#1f1f25);padding:8px 10px}
 .d1head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:6px}
 .d1head b{font-size:13px;text-transform:uppercase;letter-spacing:.04em}
 .d1head span{color:var(--soft,#b2b3b8);font-size:12px}
