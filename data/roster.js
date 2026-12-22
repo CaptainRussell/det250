@@ -11,7 +11,8 @@
               flip: person key during Flip Week (leave out to hide the seat in Flip Week)
               flipDes / flipTitle: only if the seat is labeled differently during Flip Week
               dir: A-staff directorate (A1...A9); cadre: true for cadre seats
-   flights  : GMC flight members, keyed by the flight's FLT/CC seat id (Fall 2026: afl..dfl;
+   flights  : flight members in training (GMC, plus a POC cadet training with a BCL flight, e.g.
+              C/Tu in Foxtrot, Captain Russell, 22 Dec 2026), keyed by the flight's FLT/CC seat id (Fall 2026: afl..dfl;
               Spring 2027: bc-a, bc-b (BC squadron), bcl-e, bcl-f (BCL squadron))
    flightsPoc: POC flight members, same keys (the FLT/CC and FTO come from their seats).
               Spring 2027: Echo and Foxtrot from the BCL flight roster (10 Dec 2026); Alpha and
@@ -138,7 +139,7 @@ window.D250_ROSTER = {
   {"id":"a9","des":"A9/DT","title":"Director of Efficiency","poc":["AshbackerMiloK","C/Maj"],"parent":"wgcos","dir":"A9"},
   {"id":"ro","des":"RO","title":"Recruiting Officer","poc":["BarszczCadenN","C/Capt"],"parent":"a1"},
   {"id":"pa","des":"PA","title":"Public Affairs","poc":["AlbertJosephI","C/Capt"],"parent":"a1"},
-  {"id":"wello","des":"WELLO","title":"Wellness Officer","poc":["TuMicahJ","C/Capt"],"parent":"a1"},
+  {"id":"wello","des":"WELLO","title":"Wellness Officer","poc":["TuMicahJ","C/2d Lt"],"parent":"a1"},
   {"id":"devo","des":"DEVO","title":"Development Officer","poc":["CollierJonathanG","C/Capt"],"parent":"a1"},
   {"id":"fso","des":"FSO","title":"Flight Simulator Officer","poc":["",""],"pocVacant":true,"parent":"a2"},
   {"id":"spo","des":"SPO","title":"Special Projects Officer","poc":["DavisMartiG","C/Capt"],"parent":"a3"},
@@ -165,11 +166,11 @@ window.D250_ROSTER = {
   "bc-a": ["AldanaCastroGeorgioF","BurdickNathanielB","DobbsPaxtonJ","GeorgeWilliamD","JohnsonZariahA","MafnasMaxC","McCarthyCalumJ","MillerMasonD","OTooleFinnP","PhanTaraT","SheldonElijahD","TheisJakeA","WheelerAndrewT"],
   "bc-b": ["AndersenSamuelE","ChandlerAmeliaM","GardnerLaceyI","GoodinEleanorK","KluesnerAidenC","MalinLanceA","McJannetMiloG","NelsenOliverU","PetersonMadelineM","RuehleMayIsaiahH","SinclairHaydenH","TidgewellCharlesA"],
   "bcl-e": ["FennelHarperR","PeterJulia","McNamaraZacharyA","ReidElijahB","BendingerMatthewS","MartinezToddM","CondonMatzkeIsabella","CallTysonD","MorenoRyanA","JonsErickL","HemauerJulia","SandersonWyattE","SchnuteIanW"],
-  "bcl-f": ["StatesEricD","MuellerCyR","RamseyKyleT","EstesIsellaM","UtterbackChristopherD","WentholdAddisonE","BuddeCashJ","TjadenAndrewJ","KasparekCamdenL","JordanCooperS","UrbanowiczCharlesL","BradyLoraleiD","BennettLiamB"]
+  "bcl-f": ["TuMicahJ","StatesEricD","MuellerCyR","RamseyKyleT","EstesIsellaM","UtterbackChristopherD","WentholdAddisonE","BuddeCashJ","TjadenAndrewJ","KasparekCamdenL","JordanCooperS","UrbanowiczCharlesL","BradyLoraleiD","BennettLiamB"]
 },
 "flightsPoc": {
   "bc-a": ["AlbertJosephI","BienfangMitchell","EdwardsonClaytonM","SalasAlfredoE","KingeryAlexL","AshbackerMiloK","BourekAkrynJ","CollierJonathanG","CoulthardNikalo","BarszczCadenN","MarschangAllissaA"],
-  "bc-b": ["AltTyceW","ChienJohnJ","GrossDylanG","HymanNathanT","LuhringBlayneD","HelleNicolasD","BradleeColinR","CooperTylerL","DavisMartiG","JalodiaAnika","TuMicahJ"],
+  "bc-b": ["AltTyceW","ChienJohnJ","GrossDylanG","HymanNathanT","LuhringBlayneD","HelleNicolasD","BradleeColinR","CooperTylerL","DavisMartiG","JalodiaAnika"],
   "bcl-e": ["CerfogliCeliaA"],
   "bcl-f": []
 },
