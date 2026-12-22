@@ -947,15 +947,19 @@ function positionDescription(seat){
   if(!role){
     return `<section class="role-description" aria-label="Position description"><h3 class="dh">Position description</h3><p class="role-note">No separate duty description for this position is listed in the Fall 2026 OPLAN. Confirm assigned responsibilities with the position’s supervisor.</p></section>`;
   }
-  const localDuties = (role.primaryDuties || []).length + (role.alternateDuties || []).length;
+  /* a cadre Flight Mentor (mentors in data/roster.js) has it listed first under Alternate duties */
+  const mentor = seat.cadre && holder(seat, "poc"), mentored = mentor ? Object.keys(MENTOR).filter(fl => MENTOR[fl] === mentor.key && byId[fl]) : [];
+  const alternate = [...mentored.map(fl => `Flight Mentor, ${flightName(fl)} Flight`), ...(role.alternateDuties || [])];
+  const note = [role.note, mentored.length ? `Flight Mentor is a ${R.term} assignment.` : ""].filter(Boolean).join(" ");
+  const localDuties = (role.primaryDuties || []).length + alternate.length;
   const dutyCount = localDuties + role.responsibilities.length;
   const dutyList = texts => `<ul>${texts.map(text => `<li>${esc(text)}</li>`).join("")}</ul>`;
   return `<section class="role-description" aria-label="Position description">
     ${role.critical ? `<h3 class="dh">Critical role</h3><p>${esc(role.critical)}</p>` : `<h3 class="dh">Position description</h3>`}
-    ${role.note ? `<p class="role-note">${esc(role.note)}</p>` : ""}
+    ${note ? `<p class="role-note">${esc(note)}</p>` : ""}
     ${dutyCount ? `<details><summary>Responsibilities (${dutyCount})</summary>
       ${role.primaryDuties?.length ? `<h4>Primary duties</h4>${dutyList(role.primaryDuties)}` : ""}
-      ${role.alternateDuties?.length ? `<h4>Alternate duties</h4>${dutyList(role.alternateDuties)}` : ""}
+      ${alternate.length ? `<h4>Alternate duties</h4>${dutyList(alternate)}` : ""}
       ${role.responsibilities.length ? `${localDuties ? "<h4>Program responsibilities</h4>" : ""}${dutyList(role.responsibilities)}` : ""}
     </details>` : ""}
     <div class="role-source">${seat.cadre ? "Sources" : "Source"}: ${role.sources.map(sourceLink).join("<br>")}</div>
