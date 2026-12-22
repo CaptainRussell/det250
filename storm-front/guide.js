@@ -144,7 +144,7 @@ function drawDlg() {
   var body = cur.tab === "ref" ? refHtml(cur.seats.reduce(function (a, s) { refsFor(s).forEach(function (k) { if (a.indexOf(k) < 0) a.push(k); }); return a; }, [])) :
     cur.tab === "ground" ? groundHtml() : guideHtml(cur.tab, cur.side);
   dlg.innerHTML = '<div class="gdhead"><div class="seg sm" role="tablist">' + tabs.map(function (t) { return '<button type="button" data-gtab="' + esc(t[0]) + '" aria-pressed="' + (cur.tab === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") +
-    '</div><button type="button" class="btn sm go" data-gclose>Close</button></div><div class="gdbody">' + body + "</div>";
+    '</div><button type="button" class="btn sm go" data-gclose>Close</button></div><div class="gdbody">' + (root.SFUI && root.SFUI.vpx ? root.SFUI.vpx(body, cur.side) : body) + "</div>";
 }
 function open(seats, side) {
   if (!dlg) {

@@ -950,9 +950,11 @@ function awBars(rows, o) {
 }
 /* the Victory Points mark (ui.js) in planning, the Analysis Window and the debrief */
 function vpx(html, s) { return root.SFUI && root.SFUI.vpx ? root.SFUI.vpx(html, s) : html; }
+function ecx(html) { return root.SFUI && root.SFUI.ecx ? root.SFUI.ecx(html) : html; }
 function vpi(s, q) { return root.SFUI && root.SFUI.vpi ? root.SFUI.vpi(s, q) : ""; }
 /* a measure's label with the mark: own points in the side's color, the enemy's in theirs */
-function vpLabel(k, l, sd) { return k === "vp" || k === "evp" ? '<span class="vplab">' + vpi(k === "vp" ? sd : E.OTHER[sd], true) + esc(k === "vp" ? "Victory Points" : "Enemy points") + "</span>" : esc(l); }
+function vpLabel(k, l, sd) { return k === "vp" || k === "evp" ? '<span class="vplab">' + vpi(k === "vp" ? sd : E.OTHER[sd], true) + esc(k === "vp" ? "Victory Points" : "Enemy points") + "</span>" :
+  /^(sup|inc|rp|rinc)$/.test(k) && root.SFUI ? '<span class="vplab">' + (/^r/.test(k) ? root.SFUI.RP_I : root.SFUI.SUP_I) + esc(l) + "</span>" : esc(l); }
 function awTile(label, val, sub, cls, raw) { return '<div class="mtile' + (cls ? " " + cls : "") + '"><small>' + (raw || esc(label)) + "</small><b>" + val + "</b><span>" + (sub || "") + "</span></div>"; }
 function awDiffTile(last, prev, k, label, good, of) {   /* awDiffTile.sd: the side whose window is being drawn */
   var a = awVal(last, k), d = prev ? a - awVal(prev, k) : null, cls = d == null || d === 0 ? "" : (d > 0) === good ? "up" : "down";
@@ -984,8 +986,8 @@ function awSince(last, prev, sd) {
   Object.keys(bd).forEach(function (k) { var nm = BLD[k] ? BLD[k].name : k; out.push({t: (bd[k] > 0 ? "Built " : "Lost ") + Math.abs(bd[k]) + " " + nm, good: bd[k] > 0}); });
   var bk = awVal(last, "bldKills") - awVal(prev, "bldKills"); if (bk > 0) out.push({t: "Destroyed " + bk + " enemy building" + (bk > 1 ? "s" : ""), good: true});
   var ug = awVal(last, "upg") - awVal(prev, "upg"); if (ug > 0) out.push({t: ug + " upgrade" + (ug > 1 ? "s" : "") + " ready", good: true});
-  var ds = awVal(last, "sup") - awVal(prev, "sup"); if (ds) out.push({t: "Supply " + sgn(ds) + " (now " + awVal(last, "sup") + ")", good: ds > 0});
-  var di = awVal(last, "inc") - awVal(prev, "inc"); if (di && last.inc != null && prev.inc != null) out.push({t: "Supply income " + sgn(di) + " a day", good: di > 0});
+  var ds = awVal(last, "sup") - awVal(prev, "sup"); if (ds) out.push({t: sgn(ds) + " supply (now " + awVal(last, "sup") + ")", good: ds > 0});
+  var di = awVal(last, "inc") - awVal(prev, "inc"); if (di && last.inc != null && prev.inc != null) out.push({t: "Income " + sgn(di) + " supply a day", good: di > 0});
   var dn = awVal(last, "seen") - awVal(prev, "seen"); if (dn && last.seen != null && prev.seen != null) out.push({t: "Enemy units in sight " + sgn(dn) + " (now " + awVal(last, "seen") + ")", good: dn > 0});
   return out;
 }
@@ -1080,8 +1082,8 @@ function assessHtml(plan, o) {
     var upDone = Object.keys((v.upgrades && v.upgrades.done) || {}), upDoing = ((v.upgrades && v.upgrades.doing) || []);
     if (!Array.isArray(upDoing)) upDoing = upDoing ? [upDoing] : [];
     var supEnd2 = (v.supply || 0) + inc.total * daysLeft;
-    body += '<div class="mtiles">' + awTile("Supply now", v.supply || 0, "on hand") + awTile("Supply income", "+" + inc.total, "a day") + awTile("Research now", v.research || 0, "points") + awTile("Research income", "+" + (v.researchInc || 0), "a day") +
-      awTile("Supply to the end", supEnd2, "if income holds") + awTile("Days left", daysLeft, "of " + (v.turns || SC.turns)) + awTile("Upgrades", upDone.length, upDoing.length ? upDoing.length + " in work" : "done") + awTile("Buildings", (v.buildings || []).filter(function (b) { return b.side === sd; }).length, "standing") + "</div>";
+    body += '<div class="mtiles">' + awTile("", v.supply || 0, "on hand", "", vpLabel("sup", "Supply now", sd)) + awTile("", "+" + inc.total, "a day", "", vpLabel("inc", "Supply income", sd)) + awTile("", v.research || 0, "points", "", vpLabel("rp", "Research now", sd)) + awTile("", "+" + (v.researchInc || 0), "a day", "", vpLabel("rinc", "Research income", sd)) +
+      awTile("", supEnd2, "if income holds", "", vpLabel("sup", "Supply to the end", sd)) + awTile("Days left", daysLeft, "of " + (v.turns || SC.turns)) + awTile("Upgrades", upDone.length, upDoing.length ? upDoing.length + " in work" : "done") + awTile("Buildings", (v.buildings || []).filter(function (b) { return b.side === sd; }).length, "standing") + "</div>";
     body += '<div class="awgrid2"><section class="awcard"><h3>Where tomorrow\'s supply comes from</h3>' + awBars((inc.parts || []).map(function (p) { var mm = /^(.*) (\d+)(?: \((.*)\))?$/.exec(p) || [p, p, 0];
       return {l: mm[1].charAt(0).toUpperCase() + mm[1].slice(1) + (mm[3] ? " (" + mm[3] + ")" : ""), v: +mm[2], tone: "var(--d250-gold,#f1be48)"}; }).filter(function (r) { return r.v || /fire/.test(r.l); }), {empty: "No income."}) + "</section>" +
       awToggleChart(mr, ["sup", "inc", "rp", "rinc"], sd, aw, "Supply and research, each day", null, null, true) + "</div>";
@@ -1155,7 +1157,7 @@ function assessHtml(plan, o) {
     var ts = aw.sort.table, rows2 = mr.slice();
     rows2.sort(function (a, b) { var x = ts.k === "me" ? focusName(a.me).localeCompare(focusName(b.me)) : awVal(a, ts.k) - awVal(b, ts.k); return x * ts.dir || a.d - b.d; });
     body += '<p class="note awhint">Click a heading to sort.</p><div class="mxwrap"><table class="matrix moet awt"><thead><tr>' + cols.map(function (c) {
-      return '<th><button type="button" class="awsort" data-act="p-awsort" data-t="table" data-k="' + c[0] + '"' + (ts.k === c[0] ? ' aria-sort="' + (ts.dir > 0 ? "ascending" : "descending") + '"' : "") + ">" + (c[0] === "vp" ? vpi(sd) : c[0] === "evp" ? "Enemy " + vpi(E.OTHER[sd]) : c[1]) + (ts.k === c[0] ? (ts.dir > 0 ? " ▲" : " ▼") : "") + "</button></th>"; }).join("") + "</tr></thead><tbody>" +
+      return '<th><button type="button" class="awsort" data-act="p-awsort" data-t="table" data-k="' + c[0] + '"' + (ts.k === c[0] ? ' aria-sort="' + (ts.dir > 0 ? "ascending" : "descending") + '"' : "") + ">" + (c[0] === "vp" ? vpi(sd) : c[0] === "evp" ? "Enemy " + vpi(E.OTHER[sd]) : c[0] === "sup" ? '<span role="img" aria-label="Supply" title="Supply">' + root.SFUI.SUP_I + "</span>" : c[0] === "inc" ? root.SFUI.SUP_I + " income" : c[0] === "rp" ? '<span role="img" aria-label="Research points" title="Research points">' + root.SFUI.RP_I + "</span>" : c[1]) + (ts.k === c[0] ? (ts.dir > 0 ? " ▲" : " ▼") : "") + "</button></th>"; }).join("") + "</tr></thead><tbody>" +
       rows2.map(function (q) { return "<tr><th>" + q.d + "</th><td>" + esc(q.me ? focusName(q.me) : "") + "</td>" + cols.slice(2).map(function (c) { return "<td>" + (c[0] in q || c[0] === "force" && q.units ? awVal(q, c[0]) : "") + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
   }
   return h + '<div class="awbody">' + body + "</div></div>";
@@ -1403,7 +1405,7 @@ function screen(o) {
     var box = dl.querySelector(".sfdoc-in"), scr = dl.scrollTop;
     var html = briefAt.kind === "plan" ? briefBody(briefAt.side, briefAt.only) : assessHtml(o.plan(briefAt.side), {side: briefAt.side, seats: o.seats(briefAt.side), phase: o.phase(), view: o.view ? o.view(briefAt.side) : null, aw: st.aw || (st.aw = {})});
     var inner = box && box.firstElementChild; if (!inner) return;
-    var tmp = document.createElement("div"); tmp.innerHTML = html;
+    var tmp = document.createElement("div"); tmp.innerHTML = ecx(html);
     inner.replaceWith(tmp.firstElementChild);
     dl.scrollTop = scr;
     if (keep) { var el = dl.querySelector(keep.sel); if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
@@ -1534,7 +1536,7 @@ function screen(o) {
     briefAt = null;
     var reopen = dl.open && dl.className.replace(/ still/, "") === "sfdoc " + (cls || "");
     dl.className = "sfdoc " + (cls || "") + (reopen ? " still" : "");
-    dl.innerHTML = '<div class="sfdoc-in">' + html + '<div class="row"><button type="button" class="btn go" data-close>' + esc(closeTxt || "Close") + '</button><p class="prwait" role="status" hidden></p></div></div>';
+    dl.innerHTML = '<div class="sfdoc-in">' + ecx(html) + '<div class="row"><button type="button" class="btn go" data-close>' + esc(closeTxt || "Close") + '</button><p class="prwait" role="status" hidden></p></div></div>';
     if (!dl.open) { if (dl.showModal) dl.showModal(); else dl.setAttribute("open", ""); }
   }
   function drawAar() {
@@ -1542,7 +1544,7 @@ function screen(o) {
     var d = o.aarData && o.aarData(st.turn);
     o.aarEl.hidden = !d; if (!d) { aarSeen = false; return; }
     var a = document.activeElement, keep = a && o.aarEl.contains(a) && a.dataset.pf ? {pf: a.dataset.pf, side: a.dataset.side, s: a.selectionStart} : null;
-    o.aarEl.innerHTML = aarHtml(d);
+    o.aarEl.innerHTML = ecx(aarHtml(d));
     if (keep) { var el = o.aarEl.querySelector('[data-pf="' + keep.pf + '"][data-side="' + keep.side + '"]'); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
   }
   /* At the end of the match the after action review comes to the top of the screen once, so the result is the first

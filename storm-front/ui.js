@@ -38,7 +38,14 @@ function vpSide(s) { return s || (vpFn && vpFn()) || ""; }
 function vpi(s, quiet) { return '<i class="ico-vp ' + vpSide(s) + '"' + (quiet ? ' aria-hidden="true"' : ' role="img" aria-label="Victory Points" title="Victory Points"') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + VP_PATHS + "</svg></i>"; }
 function vpAmt(n, s) { return '<span class="amt vpa">' + vpi(s) + "<b>" + n + "</b></span>"; }
 function vpx(html, s) {
-  return String(html).replace(/([+\-\u2212]?\d+) (?:VP|Victory Points)\b/g, function (m, n) { return vpAmt(n, s); }).replace(/\bVP\b/g, function () { return vpi(s); });
+  return ecx(html).replace(/([+\-\u2212]?\d+) (?:VP|Victory Points)\b/g, function (m, n) { return vpAmt(n, s); }).replace(/\bVP\b/g, function () { return vpi(s); });
+}
+/* Supply and research points read the same way (Captain Russell, 22 Dec 2026: the icon instead of the words): ecx() swaps
+   "+2 supply", "3 research points" and "4 RP" in finished markup for the coin or beaker and the number. Tags, and text a
+   person can edit or pick from a list, are left alone. */
+var ECX = /<(textarea|option|title)\b[\s\S]*?<\/\1>|<[^>]*>|([+\-\u2212]?\d+)( (?:more|extra|less))? (?:(supply)(?! (?:cache|stockpile|depot))|research points?|RP|research(?= a day))\b/g;
+function ecx(html) {
+  return String(html).replace(ECX, function (m, tag, n, w, sup) { return n == null ? m : '<span class="amt eca' + (sup ? "" : " rp") + '" title="' + (sup ? "Supply" : "Research points") + '">' + (sup ? SUP_I : RP_I) + "<b>" + n + "</b></span>" + (w || ""); });
 }
 function amt(n, res, sign) { return '<span class="amt' + (res ? " rp" : "") + '" aria-label="' + (sign && n > 0 ? "plus " : "") + n + (res ? " research point" + (Math.abs(n) === 1 ? "" : "s") : " supply") + '">' + (res ? RP_I : SUP_I) + "<b>" + (sign && n > 0 ? "+" : "") + n + "</b></span>"; }
 /* Force Development's mark: a branching tech tree (Captain Russell, 20 Dec 2026) */
@@ -425,7 +432,7 @@ function make(cfg) {
     if (!notesEl) return;
     var key = JSON.stringify(list); if (key === notesKey) return;
     var was = notesEl.querySelector("details"), open = !!(was && was.open); notesKey = key;
-    notesEl.innerHTML = list.map(function (e) { return '<p class="mnote" title="' + esc(e) + '">' + esc(e) + "</p>"; }).join("") +
+    notesEl.innerHTML = list.map(function (e) { return '<p class="mnote" title="' + esc(e) + '">' + vpx(esc(e)) + "</p>"; }).join("") +
       (list.length > 1 ? '<details class="mmore"' + (open ? " open" : "") + " hidden><summary></summary><ul>" + list.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul></details>" : "");
     packNotes();
   }
@@ -1048,7 +1055,7 @@ function make(cfg) {
     if (!c || !els.sel || somethingPicked() || ui.pick || (tt && tt.open) || (cfg.panelOnly && cfg.panelOnly() != null) || (root.SFFX && SFFX.busy && SFFX.busy())) return;
     var x = +c.dataset.x, y = +c.dataset.y;
     if (ui.hov && ui.hov[0] === x && ui.hov[1] === y) return;
-    ui.hov = [x, y]; els.sel.innerHTML = hoverCard(ui.hov); els.sel.scrollTop = 0; termify(els.sel);
+    ui.hov = [x, y]; els.sel.innerHTML = ecx(hoverCard(ui.hov)); els.sel.scrollTop = 0; termify(els.sel);
   }
   /* the units in one cell, in the selection box: tap one to select it */
   function cellCard(c) {
@@ -1147,7 +1154,7 @@ function make(cfg) {
     if (lay) lay.classList.toggle("wide", only != null);
     if (cfg.panelOnly) { if (only != null) {
       drawNotes([]);
-      els.panel.innerHTML = only; if (els.sel) els.sel.innerHTML = "";
+      els.panel.innerHTML = ecx(only); if (els.sel) els.sel.innerHTML = "";
       /* the planning and game over panels: the command bar keeps only the turn log (with the panel as its own tab
          where the panel sits in the sidebar) */
       var lt = !hasLog() || (merged() && ui.ctab !== "log") ? "acts" : "log";
@@ -1177,8 +1184,8 @@ function make(cfg) {
     var coaH = ui.coav && cfg.coaCard ? cfg.coaCard() : "", statH = ui.stat ? statCard(ui.stat) : "";
     ["score", "supply"].forEach(function (id) { var e = document.getElementById(id); if (e) e.dataset.on = ui.stat || ""; });
     var selH = tt && tt.open && ttDock() ? ttDetail(ttSide(), E.catalog(g, ttSide())) : coaH ? coaH : statH ? statH : baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : mePickOn ? mePanel(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.cellv ? cellCard(ui.cellv) : ui.ground ? groundCard(ui.ground) : traitOn ? traitDetail(traitOn) : ui.hov ? hoverCard(ui.hov) : hintCard(sd);
-    if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground || baseOn || coaH || statH) h += selH;
-    if (els.cmd) { els.cmd.innerHTML = cmdH; var box = els.cmd.closest(".cb") || els.cmd; box.classList.toggle("apicked", !!ui.atab && ui.tabNow === ui.atab); }
+    if (els.sel) els.sel.innerHTML = ecx(selH); else if (sel || ui.ground || baseOn || coaH || statH) h += selH;
+    if (els.cmd) { els.cmd.innerHTML = ecx(cmdH); var box = els.cmd.closest(".cb") || els.cmd; box.classList.toggle("apicked", !!ui.atab && ui.tabNow === ui.atab); }
     else if (sd && O()) h += (sel && sel.alive && sel.side === sd ? '<section class="card">' + unitOrders(sel, sd) + "</section>" : "") + unitList(sd);
     if (els.log) els.log.hidden = ui.tabNow !== "log";
     els.panel.hidden = merged() && ui.tabNow !== "acts";
@@ -1186,7 +1193,7 @@ function make(cfg) {
     /* today's inject sits over Actions available; older ones, the plan and the Analysis Window under it (21 Dec 2026) */
     h += injectCard(sd, "old");
     h += cfg.panelEnd ? cfg.panelEnd() : "";
-    els.panel.innerHTML = h;
+    els.panel.innerHTML = ecx(h);
     if (els.sel) termify(els.sel);
   }
   function logName() { return cfg.logName ? cfg.logName() : "Last day"; }
@@ -1262,7 +1269,7 @@ function make(cfg) {
     if (sd && s !== sd) return "";
     var o = sd ? O() : (cfg.allOrders && cfg.allOrders() || {})[s], P = g.over ? null : E.projected(g, s, o), F = {};
     E.FOCUS.forEach(function (f) { F[f.k] = f.name; });
-    var row = function (t, v, note, bad) { return '<li><span>' + esc(t) + (note ? "<small>" + esc(note) + "</small>" : "") + '</span><b class="' + (bad ? "bad" : "up") + '">' + (k === "vp" ? vpi(s, true) : "") + esc(v) + "</b></li>"; };
+    var row = function (t, v, note, bad) { return '<li><span>' + esc(t) + (note ? "<small>" + esc(note) + "</small>" : "") + '</span><b class="' + (bad ? "bad" : "up") + '">' + (k === "vp" ? vpi(s, true) : /^[+\-\u2212]?\d/.test(v) ? (k === "sup" ? SUP_I : RP_I) + " " : "") + esc(v) + "</b></li>"; };
     var list = function (t, rows) { return '<p class="blk2">' + esc(t) + '</p><ul class="strows">' + rows.join("") + "</ul>"; };
     var parts = function (a) { return a.map(function (q) { var m = q.match(/^(.*?) (\d+)( \(.*\))?$/); return m && +m[2] ? row(m[1].charAt(0).toUpperCase() + m[1].slice(1), "+" + m[2]) : m && m[3] ? row(m[1], "0", m[3].slice(2, -1)) : ""; }); };
     var held = SC.islands.filter(function (i) { return g.islands[i.id].holder === s; });
@@ -1929,7 +1936,7 @@ function make(cfg) {
     return h;
   }
   /* the main effort's effect in a few words, with the $ or beaker mark where it pays out */
-  function fxHtml(f) { return f.fxRes ? amt(f.fxRes, true, true) + " research points" : f.fxSup ? amt(f.fxSup, false, true) + " supply" : esc(f.fx || ""); }
+  function fxHtml(f) { return f.fxRes ? amt(f.fxRes, true, true) : f.fxSup ? amt(f.fxSup, false, true) : esc(f.fx || ""); }
   function focusDetail(sd, bare) {
     var o = O(), can = canTeam("mainEffort"), k = ui.fview, fo = E.focusOf(k);
     if (!fo) return hintCard(sd);
@@ -2527,7 +2534,7 @@ function make(cfg) {
     var who = function (id) { return '<span class="tdwho">' + seatWho(sd, id, 22) + esc((SEAT_NAME[id] || id).split(" /")[0]) + "</span>"; };
     var h = '<div class="ttdet std"><div class="tdpic">' + pic + '<span class="tdkind">' + KIND + "</span></div>" +
       '<div class="tdname"><b>' + esc(c.name) + '</b><span class="tdst ' + s2[0] + '">' + esc(STATE) + "</span></div>" +
-      '<div class="tdfacts"><span><small>Cost</small><em class="tdcost">' + amt(c.cost, c.res) + "<i>" + (c.res ? "research" : "supply") + "</i></em></span>" +
+      '<div class="tdfacts"><span><small>Cost</small><em class="tdcost">' + amt(c.cost, c.res) + "</em></span>" +
       "<span><small>Bought by</small>" + who(seat) + "</span><span><small>Approved by</small>" + who(appr) + "</span></div>" +
       '<p class="blk2">What it does</p><p class="tdtx">' + esc(tx) + "</p>";
     if (kind === "unit" && U[k]) h += '<p class="blk2">Numbers</p>' + stats(U[k]);
@@ -2570,7 +2577,7 @@ function make(cfg) {
         /* each column names who approves it (Captain Russell, 19 Dec 2026) */
         return '<div class="ttc">' + seatWho(sd, q[1], 40) + "<span><b>" + q[0] + "</b><small>" + esc((SEAT_NAME[q[1]] || q[1]).split(" /")[0]) + " approves</small></span></div>"; }).join("") + "</div>" + rows + "</div>" +
       (ttDock() ? "" : ttDetail(sd, cat)) + "</div>";
-    tt.el.innerHTML = h;
+    tt.el.innerHTML = ecx(h);
     body = tt.el.querySelector(".ttbody"); if (body) body.scrollTop = keep;
     det = tt.el.querySelector(".ttdet"); if (det) det.scrollTop = dkeep;
   }
@@ -2742,5 +2749,5 @@ function inGame(on) {
   h.classList.toggle("ingame", !!on);
   window.dispatchEvent(new Event("resize"));
 }
-root.SFUI = {make: make, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
+root.SFUI = {make: make, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
 })(window);

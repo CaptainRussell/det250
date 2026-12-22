@@ -1695,7 +1695,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .tdfacts{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;margin-top:6px}
 .tdfacts>span{display:flex;flex-direction:column;gap:3px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04);min-width:0}
 .tdfacts small{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-soft)}
-.tdcost{font-style:normal;font-size:17px;font-weight:900;display:flex;align-items:baseline;gap:4px} .tdcost i{font-style:normal;font-size:11px;font-weight:700;color:var(--d250-soft)}
+.tdcost{font-style:normal;font-size:17px;font-weight:900;display:flex;align-items:baseline;gap:4px} .tdcost>i{font-style:normal;font-size:11px;font-weight:700;color:var(--d250-soft)}
 .tdwho{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tdtx{font-size:13.5px;line-height:1.45;color:var(--d250-ink)}
 .ttdet.std .blk2{margin-top:6px}
@@ -2569,3 +2569,13 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .cgo svg,.chip.mt.picked .cgo svg{display:block;width:calc(var(--c) * .27);height:calc(var(--c) * .27);fill:#fff!important}
 .cgo em{font:900 calc(var(--c) * .22)/1 system-ui,sans-serif;font-style:normal}
 .fxl .cgob circle{fill:#0b1220;stroke:#fff;stroke-width:1} .fxl .cgob path,.fxl .cgob rect{fill:#fff;stroke:none} .fxl .cgob .cgn{font:900 9px system-ui;fill:#fff;stroke:#0b1220;stroke-width:2px;paint-order:stroke}
+/* a supply or research amount inside a sentence (22 Dec 2026): it reads and wraps like a word */
+.amt.eca,.amt.eca b{display:inline!important;grid-column:auto;font:inherit;font-weight:800;margin:0;color:inherit} .amt.eca{white-space:nowrap}
+.amt.eca .ico-sup,.amt.eca .ico-rp{display:inline-grid!important;width:1.25em;height:1.25em;margin-right:.22em;font-size:.9em;font-weight:900}
+.amt.eca .ico-sup,.amt.eca .ico-rp,.strows b .ico-sup,.strows b .ico-rp,.vplab .ico-sup,.vplab .ico-rp{vertical-align:middle;position:relative;top:-.08em}
+.stcard .stn .ico-sup,.stcard .stn .ico-rp{width:30px;height:30px;font-size:19px} .tdcost .ico-sup,.tdcost .ico-rp{width:20px;height:20px;font-size:13px}
+.mtile .vplab{display:inline} .mtile .vplab>i{margin-right:4px} .awt .ico-sup,.awt .ico-rp{width:16px;height:16px;font-size:11px}
+.awchip .vplab .ico-sup{background:var(--d250-gold);border:0;color:#1b1b1d;border-radius:50%} .awchip .vplab .ico-rp{background:#c4b5fd;border:0;color:#2e1065;border-radius:4px}
+.strows b .ico-sup,.strows b .ico-rp{width:17px;height:17px;font-size:12px}
+.vplab .ico-sup,.vplab .ico-rp,.awchip .vplab .ico-sup,.awchip .vplab .ico-rp{width:15px;height:15px;font-size:11px}
+@media print{.ico-sup,.ico-rp{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
