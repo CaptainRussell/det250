@@ -1014,11 +1014,24 @@ function make(cfg) {
     selectUnit(here[0].id);
   }
   function somethingPicked() { return !!(ui.stat || ui.coav || ui.mePick || ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait || (ui.buy && ui.buy.item)); }
+  /* With nothing selected, the selection box reads the cell under the pointer, as the planning maps do (Captain Russell,
+     22 Dec 2026): the base, the units there or the ground, exactly what a click on it would show. It stays on the last cell
+     when the pointer leaves the map, so its list can be read and clicked; a click on the map keeps a cell selected. */
+  function hoverCard(c) {
+    var b = seenBaseAt(c[0], c[1]);
+    return (b ? baseCard(b.id) : cellCard(c)).replace(/<div class="bdrow"><button type="button" class="lnk" data-act="baseclose">Close<\/button><\/div>/, "") + hintCard(cfg.side(), true);
+  }
+  function hoverRead(c) {
+    if (!c || !els.sel || somethingPicked() || ui.pick || (tt && tt.open) || (cfg.panelOnly && cfg.panelOnly() != null) || (root.SFFX && SFFX.busy && SFFX.busy())) return;
+    var x = +c.dataset.x, y = +c.dataset.y;
+    if (ui.hov && ui.hov[0] === x && ui.hov[1] === y) return;
+    ui.hov = [x, y]; els.sel.innerHTML = hoverCard(ui.hov); els.sel.scrollTop = 0; termify(els.sel);
+  }
   /* the units in one cell, in the selection box: tap one to select it */
   function cellCard(c) {
     var x = c[0], y = c[1], sd = cfg.side(), list = unitsAt(x, y);
     if (!list.length) return groundCard(c);
-    return '<section class="card ucard sel bdet cellc"><div class="uht"><b>' + esc(groundName(x, y)) + "</b><small>" + list.length + " units here · " + sec(c) + "</small></div>" + cyAtkNote(x, y) +
+    return '<section class="card ucard sel bdet cellc"><div class="uht"><b>' + esc(groundName(x, y)) + "</b><small>" + list.length + (list.length === 1 ? " unit here · " : " units here · ") + sec(c) + "</small></div>" + cyAtkNote(x, y) +
       '<div class="bunits">' + list.map(function (u) {
         var d = U[u.type], o = O() && O().units[u.id], own = sd && u.side === sd, looks = d.kind === "decoy" && own ? u.looks : u.type;
         var state = !own ? (sd ? "Enemy" : NAME[u.side]) : !mine(u) ? (d.seat ? SEAT_NAME[d.seat] || d.seat : "") : o && Object.keys(o).length ? "Has orders" : "No orders yet";
@@ -1140,7 +1153,7 @@ function make(cfg) {
     var traitOn = ui.tabNow === "traits" && ui.trait;
     var coaH = ui.coav && cfg.coaCard ? cfg.coaCard() : "", statH = ui.stat ? statCard(ui.stat) : "";
     ["score", "supply"].forEach(function (id) { var e = document.getElementById(id); if (e) e.dataset.on = ui.stat || ""; });
-    var selH = tt && tt.open && ttDock() ? ttDetail(ttSide(), E.catalog(g, ttSide())) : coaH ? coaH : statH ? statH : baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : mePickOn ? mePanel(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.cellv ? cellCard(ui.cellv) : ui.ground ? groundCard(ui.ground) : traitOn ? traitDetail(traitOn) : hintCard(sd);
+    var selH = tt && tt.open && ttDock() ? ttDetail(ttSide(), E.catalog(g, ttSide())) : coaH ? coaH : statH ? statH : baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : mePickOn ? mePanel(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.cellv ? cellCard(ui.cellv) : ui.ground ? groundCard(ui.ground) : traitOn ? traitDetail(traitOn) : ui.hov ? hoverCard(ui.hov) : hintCard(sd);
     if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground || baseOn || coaH || statH) h += selH;
     if (els.cmd) { els.cmd.innerHTML = cmdH; var box = els.cmd.closest(".cb") || els.cmd; box.classList.toggle("apicked", !!ui.atab && ui.tabNow === ui.atab); }
     else if (sd && O()) h += (sel && sel.alive && sel.side === sd ? '<section class="card">' + unitOrders(sel, sd) + "</section>" : "") + unitList(sd);
@@ -1197,7 +1210,7 @@ function make(cfg) {
     return '<section class="card hintc"><p class="hint-mouse"><b>Left click</b> a unit to select it. <b>Right click</b> to move or attack.</p>' +
       '<p class="hint-touch"><b>Tap</b> a unit to select it, then <b>tap</b> where it should go or what it should hit.</p>' +
       '<p class="keys"><kbd>N</kbd> next unit <kbd>H</kbd> hold <kbd>Del</kbd> clear orders <kbd>Esc</kbd> cancel</p>' +
-      (sd ? '<p class="note">Click an empty cell to read its ground.</p>' : "") + "</section>";
+      (sd ? '<p class="note">Point at any cell to read it. Click it to keep it here.</p>' : "") + "</section>";
   }
   /* A cell under your own planned Cyber Attack explains itself wherever it is picked (Captain Russell, 14 Dec 2026):
      the ground card, the stack pick list and the selected aircraft's card. */
@@ -2283,7 +2296,7 @@ function make(cfg) {
       var q = els.map.querySelector('.cell[data-x="' + c[0] + '"][data-y="' + c[1] + '"]'); if (q) { q.classList.add("satprev"); if (ui.pick === "cyatk") q.classList.add("cyprev"); if (ui.pick === "cypro") q.classList.add("cypprev"); }
     });
   }
-  els.map.addEventListener("mousemove", function (e) { if (lastTouch) return; var c = e.target.closest(".cell"); satPreview(c); showTip(c, e); });
+  els.map.addEventListener("mousemove", function (e) { if (lastTouch) return; var c = e.target.closest(".cell"); satPreview(c); showTip(c, e); hoverRead(c); });
   els.map.addEventListener("mouseleave", function () { satPreview(null); hideTip(); });
   function onClick(e) {
     var tm = e.target.closest && e.target.closest("abbr.term");
@@ -2407,7 +2420,7 @@ function make(cfg) {
     if (!typing && (e.key.toLowerCase() === "f" || e.key.toLowerCase() === "t")) { e.preventDefault(); return ttToggle(); }
     if (e.key === "Escape" && pickEl) { closePicker(); return; }
     if (e.key === "Escape" && pinMode) { setPinMode(false); return; }
-    if (e.key === "Escape") { if (ui.pick) ui.pick = null; else if (ui.stat || ui.sel || ui.ground || ui.act || ui.fview || ui.coav || (ui.buy && ui.buy.item)) only(""); else return; hideTip(); return redraw(); }
+    if (e.key === "Escape") { if (ui.pick) ui.pick = null; else if (somethingPicked()) only(""); else return; hideTip(); return redraw(); }
     if (!typing && e.key.toLowerCase() === "p" && cfg.pin) { e.preventDefault(); return setPinMode(!pinMode); }
     if (typing || locked()) return;
     var k = e.key.toLowerCase(), u = ui.sel ? unit(ui.sel) : null;
@@ -2695,7 +2708,7 @@ function seaLabel() { var p = seaSpot(); return '<span class="seaname" style="--
 function prizeIcon(isl) { return '<i class="prz-i b-' + esc((isl && isl.bonus) || "none") + '">' + (PRIZE_I[isl && isl.bonus] || PRIZE_I.none) + "</i>"; }
 function prizeHtml(isl) {
   if (!isl) return "";
-  return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>Hold ' + esc(isl.name) + " to get</small><b>" + esc(SFEngine.islandPerk(isl)) + "</b>" +
+  return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>Hold ' + esc(isl.name) + " to get</small><b class=\"pvp\">" + SFEngine.islandVp(isl) + " VP a day, plus " + SFEngine.SCORE.end + " VP if you hold it at the end</b><b>" + esc(SFEngine.islandBonus(isl)) + "</b>" +
     (isl.note ? "<em>" + esc(isl.note) + "</em>" : "") + "</span></div>";
 }
 /* During a match the Storm HQ bar and the footer step aside, as on Practicum Adventure's game screen, and a small arrow in
