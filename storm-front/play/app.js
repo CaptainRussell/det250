@@ -186,6 +186,7 @@ var ui = SFUI.make({
   panelOnly: function () { return S.phase === "over" ? staffHtml() : null; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
   overlayExtra: function (c) { return PL.overlay(c); },
+  coaOn: function () { return PL.coaOn(); }, coaCard: function () { return PL.coaCard(); },
   focusNote: function () { return S && S.plan ? PL.callNote() : ""; },
   onPanel: onPanel,
   /* a pin the whole staff sees (19 Dec 2026): in this seat's color, relayed by the White Cell laptop */

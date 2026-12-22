@@ -731,7 +731,7 @@ function make(cfg) {
       if (!meEl._wired) { meEl._wired = true; meEl.addEventListener("click", function () { var f = O() && O().mainEffort; if (!f) return; var was = ui.meTop && ui.fview === f; only(was ? "" : "focus"); if (!was) { ui.fview = f; ui.meTop = true; if (els.sel) ui.mePick = true; } redraw(); }); } }
     var wfl = !sd ? '<div class="wflags" aria-hidden="true">' + E.SIDES.map(function (q) { var p = flagClear(q, Object.keys(g.bases || {}).map(function (id) { return g.bases[id]; }).filter(function (b) { return b.side === q; }).map(function (b) { return [b.x, b.y]; }));
       return '<span class="wflag ' + q + '" style="--ix:' + p[0].toFixed(3) + ";--iy:" + p[1].toFixed(3) + '">' + img(flagArt(q), "", "") + "<b>" + esc(NAME[q]) + "</b></span>"; }).join("") + "</div>" : "";
-    els.map.innerHTML = terrainSvg() + html + wfl + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + seaLabel() + inames + fxLabs + "</div>" + overlay() + plans() + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "");
+    els.map.innerHTML = terrainSvg() + html + wfl + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + seaLabel() + inames + fxLabs + "</div>" + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "") + overlay() + plans();
   }
   /* The threat overlay (deep dive, 21 Dec 2026): where the enemy units this side sees could shoot today, SAM reach
      and fighter missile reach from where they are now. Drawing only, from the side's own view. */
@@ -916,7 +916,7 @@ function make(cfg) {
     if (k !== "buy" && ui.buy) ui.buy.item = "";
     if (k !== "focus" && k !== "me") ui.fview = null;
     if (k !== "focus" && k !== "me") ui.mePick = false;
-    ui.meTop = false;
+    ui.meTop = false; ui.coav = false;
     if (k !== "bview") ui.bview = null;
     if (k !== "rview") ui.rview = null;
     if (k !== "trait") ui.trait = null;
@@ -964,7 +964,7 @@ function make(cfg) {
     if (here.length > 1) { only("cell"); ui.cellv = [x, y]; return redraw(); }
     selectUnit(here[0].id);
   }
-  function somethingPicked() { return !!(ui.mePick || ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait || (ui.buy && ui.buy.item)); }
+  function somethingPicked() { return !!(ui.coav || ui.mePick || ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait || (ui.buy && ui.buy.item)); }
   /* the units in one cell, in the selection box: tap one to select it */
   function cellCard(c) {
     var x = c[0], y = c[1], sd = cfg.side(), list = unitsAt(x, y);
@@ -1087,8 +1087,9 @@ function make(cfg) {
     var bviewOn = sd && O() && ui.tabNow === "blds" && ui.bview, rviewOn = sd && O() && ui.tabNow === "research" && ui.rview;
     var baseOn = ui.base && st().bases && st().bases[ui.base];
     var traitOn = ui.tabNow === "traits" && ui.trait;
-    var selH = baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : mePickOn ? mePanel(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.cellv ? cellCard(ui.cellv) : ui.ground ? groundCard(ui.ground) : traitOn ? traitDetail(traitOn) : hintCard(sd);
-    if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground || baseOn) h += selH;
+    var coaH = ui.coav && cfg.coaCard ? cfg.coaCard() : "";
+    var selH = coaH ? coaH : baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : mePickOn ? mePanel(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.cellv ? cellCard(ui.cellv) : ui.ground ? groundCard(ui.ground) : traitOn ? traitDetail(traitOn) : hintCard(sd);
+    if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground || baseOn || coaH) h += selH;
     if (els.cmd) { els.cmd.innerHTML = cmdH; var box = els.cmd.closest(".cb") || els.cmd; box.classList.toggle("apicked", !!ui.atab && ui.tabNow === ui.atab); }
     else if (sd && O()) h += (sel && sel.alive && sel.side === sd ? '<section class="card">' + unitOrders(sel, sd) + "</section>" : "") + unitList(sd);
     if (els.log) els.log.hidden = ui.tabNow !== "log";
@@ -2260,6 +2261,8 @@ function make(cfg) {
     if (act === "aimdrop") { ui.aim = null; return redraw(); }
     if (act === "satclear" && canTeam("sat") && !locked()) { var so = O().sat; if (so && okOf(E.spendKey("sat", so)) !== true && !E.satUsed(st(), cfg.side())) { O().sat = null; changedTeam("sat"); } return redraw(); }
     if (act === "posture" && canTeam("posture")) { O().posture = O().posture || {}; O().posture[t.dataset.base] = val; changedTeam("posture"); return redraw(); }
+    /* the COA button draws the locked-in COA over the live map, its steps in the selection box (22 Dec 2026) */
+    if (act === "p-read" && cfg.coaCard) { cfg.onPanel(act, t); var cv = cfg.coaOn(); if (cv || ui.coav) only(""); ui.coav = cv; return redraw(); }
     if (cfg.onPanel) cfg.onPanel(act, t);
   }
   function onChange(e) {
@@ -2277,7 +2280,7 @@ function make(cfg) {
     redraw();
   }
   [els.panel, els.sel, els.cmd].forEach(function (el) { if (el) { el.addEventListener("click", onClick); el.addEventListener("change", onChange); } });
-  /* the locked-in COA badge left of the Victory Points opens the COA as on the Decision step (Captain Russell, 20 Dec 2026: the click did nothing) */
+  /* the locked-in COA badge left of the Victory Points draws the COA over the live map (Captain Russell, 22 Dec 2026) */
   var coaTopEl = document.getElementById("coaTop"); if (coaTopEl && !coaTopEl._wired) { coaTopEl._wired = true; coaTopEl.addEventListener("click", onClick); }
   document.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("afold")) ui.basesOpen = e.target.open; }, true);
   document.addEventListener("keydown", function (e) {
@@ -2287,7 +2290,7 @@ function make(cfg) {
     if (!typing && (e.key.toLowerCase() === "f" || e.key.toLowerCase() === "t")) { e.preventDefault(); return ttToggle(); }
     if (e.key === "Escape" && pickEl) { closePicker(); return; }
     if (e.key === "Escape" && pinMode) { setPinMode(false); return; }
-    if (e.key === "Escape") { if (ui.pick) ui.pick = null; else if (ui.sel || ui.ground || ui.act || ui.fview || (ui.buy && ui.buy.item)) only(""); else return; hideTip(); return redraw(); }
+    if (e.key === "Escape") { if (ui.pick) ui.pick = null; else if (ui.sel || ui.ground || ui.act || ui.fview || ui.coav || (ui.buy && ui.buy.item)) only(""); else return; hideTip(); return redraw(); }
     if (!typing && e.key.toLowerCase() === "p" && cfg.pin) { e.preventDefault(); return setPinMode(!pinMode); }
     if (typing || locked()) return;
     var k = e.key.toLowerCase(), u = ui.sel ? unit(ui.sel) : null;
