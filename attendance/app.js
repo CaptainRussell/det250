@@ -359,12 +359,13 @@ function drawGrid(){
       const s = mark(e.id, k), q = !s && pendingFor(k, e.id);
       return `<td class="c${cuts[i] ? " cut" : ""}"><button type="button" data-open="${e.id}" title="${esc(shortName(k))}: ${esc(dShort(e.date))} ${e.kind}${s ? ", " + markTxt(e.id, k) + (byOf(e.id, k) ? ", " + byTxt(e.id, k) : "") : q ? ", excusal pending" : ""}"><span class="${s || (q ? "Q" : "")}">${s || (q ? "?" : "")}</span></button></td>`; }).join("")}</tr>`; }).join("");
   const off = S.events.filter(e => e.off);
-  $("#view").innerHTML = `<div class="card"><div class="sortbar"><b>Sort</b><div class="seg" role="group" aria-label="Sort">${SORTS.map(([v, n]) => `<button type="button" data-sort="${v}" aria-pressed="${srt === v}">${v === "az" ? `POC, ${/^bcl-/.test(ui.flight) ? "BCL" : /^bc-/.test(ui.flight) ? "BC" : "GMC"} by name` : n}</button>`).join("")}</div></div><div class="gridwrap"><table class="g"><thead><tr><th class="nm">${esc(flightLabel(ui.flight))} · ${list.length}</th><th>LLAB</th><th>PT</th>${heads}</tr></thead><tbody>${rows || `<tr><td class="nm" colspan="3">No cadets in this flight yet.</td></tr>`}</tbody></table></div>
+  $("#view").innerHTML = `<div class="card"><div class="sortbar"><b>Sort</b><div class="seg" role="group" aria-label="Sort">${SORTS.map(([v, n]) => `<button type="button" data-sort="${v}" aria-pressed="${srt === v}">${v === "az" ? `POC, ${/^bcl-/.test(ui.flight) ? "BCL" : /^bc-/.test(ui.flight) ? "BC" : "GMC"} by name` : n}</button>`).join("")}</div>${S.me.cadre && list.length ? `<button class="btn primary" type="button" id="printPdf" title="A fixed copy of ${ui.flight === "all" ? "every flight" : esc(flightLabel(ui.flight).split(" · ")[0])}: pick Save as PDF as the printer">Print ${ui.flight === "all" ? "all flights" : esc(flightName(ui.flight))} to PDF</button>` : ""}</div><div class="gridwrap"><table class="g"><thead><tr><th class="nm">${esc(flightLabel(ui.flight))} · ${list.length}</th><th>LLAB</th><th>PT</th>${heads}</tr></thead><tbody>${rows || `<tr><td class="nm" colspan="3">No cadets in this flight yet.</td></tr>`}</tbody></table></div>
     ${S.me.cadre ? `<div class="sched"><b>Schedule</b><input type="date" id="addD" aria-label="Date"><select id="addK" aria-label="PT or LLAB"><option>PT</option><option>LLAB</option></select><button class="btn" type="button" id="addEv">Add event</button>
       ${off.length ? `<span class="muted">Cancelled:</span>${off.map(e => `<button class="btn" type="button" data-restore="${e.id}">${esc(dShort(e.date))} ${e.kind} · Restore</button>`).join("")}` : ""}</div>` : ""}</div>
     <div class="legend"><span><i style="--c:var(--st-p)"></i>P Present</span><span><i style="--c:var(--st-u)"></i>U Unexcused</span><span><i style="--c:var(--st-e)"></i>E Excused</span><span>? Excusal pending</span><span>Percentages are over every PT or LLAB this semester; only Unexcused counts against. <span class="pcw">Yellow</span>: 2 misses or fewer from dropping below 80%. <span class="pcb">Red</span>: below 80%. Tap a cell to open that event, or a name to open that cadet's record.</span></div>`;
   $("#view").querySelectorAll("[data-open]").forEach(b => b.onclick = () => { ui.ev = b.dataset.open; ui.view = "take"; draw(); });
   $("#view").querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { ui.sort = b.dataset.sort; draw(); });
+  const pr = $("#printPdf"); if (pr) pr.onclick = () => printRecord(pr);
   const add = $("#addEv");
   if (add) add.onclick = async () => {
     const d = $("#addD").value; if (!d) return status("Pick a date first.");
@@ -478,6 +479,71 @@ function drawCadet(){
   drawMe(k, head);
   $("#cBack").onclick = () => { ui.view = ui.back || "grid"; draw(); };
   $("#cPick").onchange = e => openCadet(e.target.value);
+}
+
+/* ---------- Print to PDF (Captain Russell, 22 Dec 2026) ----------
+   A fixed copy of the semester for inspections, cadre only, from the Semester view: the flight on screen, or every flight
+   from the All tab. It reads the Sheet again first, so the copy is never older than the record. Pages: the summary (every
+   cadet's LLAB and PT counts and percentages against 80%), each flight's LLAB and PT marks by date, then every Unexcused
+   and every excusal (no reasons: some are medical). It lists the cadets on the roster today, so print before the roster moves to the next semester. */
+const STAMP = () => { const t = new Date(); return `${t.getDate()} ${MON[t.getMonth()]} ${t.getFullYear()}, ${String(t.getHours()).padStart(2, "0")}${String(t.getMinutes()).padStart(2, "0")}`; };
+const dLong = d => `${dShort(d)} ${d.slice(0, 4)}`;
+function recordHtml(scope){
+  const evs = liveEvents(), off = S.events.filter(e => e.off), last = evs.length ? evs[evs.length - 1].date : "";
+  const term = last ? `${+last.slice(5, 7) <= 6 ? "Spring" : "Fall"} ${last.slice(0, 4)}` : R.term || "";
+  const byLast = (a, b) => PEOPLE[a][0].localeCompare(PEOPLE[b][0]) || PEOPLE[a][1].localeCompare(PEOPLE[b][1]);
+  const groups = (scope === "all" ? [...FLIGHTS, "none"] : [scope]).map(f => [f, (f === "none" ? noFlight() : members(f)).sort(byLast)]).filter(g => g[1].length);
+  const people = groups.flatMap(g => g[1]).sort(byLast), inIt = new Set(people), flightTxt = f => f === "none" ? "No flight" : flightName(f) + " Flight";
+  const KINDS = ["LLAB", "PT"], KN = {LLAB:"Leadership Laboratory (LLAB)", PT:"Physical Training (PT)"};
+  const evK = Object.fromEntries(KINDS.map(x => [x, evs.filter(e => e.kind === x)]));
+  const count = (k, kind) => { const c = {P:0, E:0, U:0, "":0}; evK[kind].forEach(e => c[mark(e.id, k)]++); return c; };
+  const ahead = evs.filter(e => e.date > today).length;
+  const open = evs.filter(e => e.date <= today).reduce((n, e) => n + people.filter(k => !mark(e.id, k)).length, 0);
+  const pend = S.excusals.filter(x => x.status === "Pending" && inIt.has(x.who)).length;
+  const todo = [ahead ? `${ahead} event${ahead > 1 ? "s" : ""} still to come` : "", open ? `${open} blank mark${open > 1 ? "s" : ""} on past events` : "", pend ? `${pend} excusal${pend > 1 ? "s" : ""} waiting on cadre` : ""].filter(Boolean);
+  const title = `${term} LLAB and PT Attendance Record`;
+  const nums = (k, kind) => { const c = count(k, kind), r = rates(k)[kind], bad = r.lvl === "bad";
+    return `<td class="cut">${c.P}</td><td>${c.E}</td><td${c.U ? ' class="u"' : ""}>${c.U}</td><td>${c[""]}</td><td class="pc${bad ? " bad" : ""}">${pct(r.v)}</td><td${bad ? ' class="bad"' : ""}>${r.v == null ? "–" : bad ? "Below" : "Met"}</td>`; };
+  const cls = k => CLS[PEOPLE[k][2]] || PEOPLE[k][2];
+  const sum = `<section><h1>${esc(title)}</h1>
+    <p class="sub">AFROTC Detachment 250, Iowa State University · ${scope === "all" ? "All flights" : esc(flightTxt(scope))} · ${people.length} cadets · ${evK.LLAB.length} LLAB and ${evK.PT.length} PT${evs.length ? ` · ${esc(dLong(evs[0].date))} to ${esc(dLong(last))}` : ""}</p>
+    <p class="sub">Printed ${esc(STAMP())} by ${esc(nameOf(S.me.key))} from the Storm HQ Attendance record.</p>
+    ${todo.length ? `<p class="todo"><b>Not final:</b> ${esc(todo.join(", "))}.</p>` : ""}
+    <p class="note">P = Present, E = Excused, U = Unexcused, Blank = not marked. Each percentage is the share of the semester's scheduled LLAB or PT that was not an Unexcused absence. Excused and blank marks do not count against a cadet. The minimum is 80% in LLAB and 80% in PT.${off.length ? ` Cancelled and not counted: ${esc(off.map(e => `${dShort(e.date)} ${e.kind}`).join(", "))}.` : ""}</p>
+    <table class="sum"><thead><tr><th rowspan="2" class="l">Cadet</th><th rowspan="2" class="l">Class</th><th rowspan="2" class="l">Flight</th>${KINDS.map(x => `<th colspan="6" class="cut">${x} (${evK[x].length} scheduled)</th>`).join("")}</tr>
+      <tr>${KINDS.map(() => `<th class="cut">P</th><th>E</th><th>U</th><th>Blank</th><th>%</th><th>80% min</th>`).join("")}</tr></thead>
+      <tbody>${people.map(k => `<tr><td class="l">${esc(nameOf(k))}</td><td class="l">${esc(cls(k))}</td><td class="l">${esc(FLIGHT_OF[k] ? flightName(FLIGHT_OF[k]) : "None")}</td>${KINDS.map(x => nums(k, x)).join("")}</tr>`).join("")}</tbody></table></section>`;
+  const grid = (f, list, kind) => { const es = evK[kind]; if (!es.length) return "";
+    const months = []; es.forEach(e => { const m = MON[dParts(e.date).getMonth()], l = months[months.length - 1]; if (l && l[0] === m) l[1]++; else months.push([m, 1]); });
+    const cut = es.map((e, i) => !i || es[i - 1].date.slice(0, 7) !== e.date.slice(0, 7) ? "cut" : "");
+    return `<section><h2>${esc(flightTxt(f))} · ${esc(KN[kind])}</h2><table class="marks"><thead><tr><th rowspan="2" class="l nm">Cadet</th>${months.map(m => `<th colspan="${m[1]}" class="cut">${m[0]}</th>`).join("")}<th rowspan="2" class="cut pcx">${kind} %</th></tr>
+      <tr>${es.map((e, i) => `<th class="${cut[i]}">${DOW[dParts(e.date).getDay()].slice(0, 2)}<br>${dParts(e.date).getDate()}</th>`).join("")}</tr></thead>
+      <tbody>${list.map(k => { const r = rates(k)[kind]; return `<tr><td class="l nm">${esc(nameOf(k))}</td>${es.map((e, i) => { const s = mark(e.id, k); return `<td class="${[cut[i], s.toLowerCase()].filter(Boolean).join(" ")}">${s}</td>`; }).join("")}<td class="cut pc${r.lvl === "bad" ? " bad" : ""}">${pct(r.v)}</td></tr>`; }).join("")}</tbody></table></section>`; };
+  const un = evs.flatMap(e => people.filter(k => mark(e.id, k) === "U").map(k => [e, k]));
+  const xs = S.excusals.filter(x => inIt.has(x.who) && x.status !== "Withdrawn").sort((a, b) => byLast(a.who, b.who) || (a.at < b.at ? -1 : 1));
+  const when = s => { s = String(s || ""); return s ? `${dShort(s.slice(0, 10))} ${s.slice(11, 16).replace(":", "")}` : ""; };
+  const detail = `<section><h2>Unexcused absences (${un.length})</h2>${un.length ? `<table class="list"><thead><tr><th>Date</th><th>Event</th><th>Cadet</th><th>Why</th><th>Marked by</th></tr></thead><tbody>${un.map(([e, k]) => { const b = byOf(e.id, k);
+      return `<tr><td>${esc(dShort(e.date))}</td><td>${e.kind}</td><td>${esc(nameOf(k))}</td><td>${esc(whyShow(whyOf(e.id, k)) || "Not given")}</td><td>${esc(b ? [byName(b), when(b[1])].filter(Boolean).join(", ") : "")}</td></tr>`; }).join("")}</tbody></table>` : `<p>None.</p>`}</section>
+    <section><h2>Excusals (${xs.length})</h2>${xs.length ? `<p>Reasons stay in the live record because some are medical.</p>` : ""}${xs.length ? `<table class="list"><thead><tr><th>Cadet</th><th>PT and LLAB</th><th>Asked</th><th>Decision</th></tr></thead><tbody>${xs.map(x => `<tr><td>${esc(nameOf(x.who))}</td><td>${x.events.map(id => S.events.find(e => e.id === id)).filter(Boolean).map(e => `<span class="nb">${esc(dShort(e.date))} ${e.kind}</span>`).join(", ")}</td><td>${esc(when(x.at))}</td><td>${esc(x.status)}${x.decidedBy ? ` by ${esc(x.decidedBy)}, ${esc(when(x.decidedAt))}` : ""}</td></tr>`).join("")}</tbody></table>` : `<p>None.</p>`}</section>`;
+  return {title, html:sum + groups.map(([f, list]) => KINDS.map(x => grid(f, list, x)).join("")).join("") + detail};
+}
+async function printRecord(btn){
+  btn.disabled = true; status("Getting the latest record…");
+  const scope = ui.flight;
+  try{
+    await flush();
+    const r = await call({action:"att-load"});
+    if (!r.ok){ status(r.error || "Couldn't load the record, so nothing was printed."); return; }
+    S = Object.assign(r, {by:r.by || {}}); S.me.mark = S.me.mark || S.me.flights;
+  }catch(_){ status("No connection, so nothing was printed. Try again."); return; }
+  finally{ btn.disabled = false; }
+  status("");
+  const rec = recordHtml(scope), was = document.title, box = document.createElement("div");
+  box.id = "record"; box.innerHTML = rec.html; document.body.appendChild(box);
+  document.documentElement.classList.add("printrec");
+  document.title = `${rec.title}${scope === "all" ? "" : " - " + flightName(scope)}`;   // the PDF's file name
+  addEventListener("afterprint", () => { box.remove(); document.documentElement.classList.remove("printrec"); document.title = was; }, {once:true});
+  window.print();
 }
 
 /* ---------- start ---------- */
