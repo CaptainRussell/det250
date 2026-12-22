@@ -920,6 +920,7 @@ function make(cfg) {
     if (k !== "bview") ui.bview = null;
     if (k !== "rview") ui.rview = null;
     if (k !== "trait") ui.trait = null;
+    if (k !== "stat") ui.stat = null;
     if (k !== "cell") ui.cellv = null;
     /* the Upgrades / Build / Main effort action stays picked while its own tiles are used (Captain Russell, 14 Dec 2026) */
     if (k !== "atab" && k !== "buy" && k !== "focus") ui.atab = null;
@@ -964,7 +965,7 @@ function make(cfg) {
     if (here.length > 1) { only("cell"); ui.cellv = [x, y]; return redraw(); }
     selectUnit(here[0].id);
   }
-  function somethingPicked() { return !!(ui.coav || ui.mePick || ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait || (ui.buy && ui.buy.item)); }
+  function somethingPicked() { return !!(ui.stat || ui.coav || ui.mePick || ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait || (ui.buy && ui.buy.item)); }
   /* the units in one cell, in the selection box: tap one to select it */
   function cellCard(c) {
     var x = c[0], y = c[1], sd = cfg.side(), list = unitsAt(x, y);
@@ -1088,9 +1089,10 @@ function make(cfg) {
     var bviewOn = sd && O() && ui.tabNow === "blds" && ui.bview, rviewOn = sd && O() && ui.tabNow === "research" && ui.rview;
     var baseOn = ui.base && st().bases && st().bases[ui.base];
     var traitOn = ui.tabNow === "traits" && ui.trait;
-    var coaH = ui.coav && cfg.coaCard ? cfg.coaCard() : "";
-    var selH = tt && tt.open && ttDock() ? ttDetail(ttSide(), E.catalog(g, ttSide())) : coaH ? coaH : baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : mePickOn ? mePanel(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.cellv ? cellCard(ui.cellv) : ui.ground ? groundCard(ui.ground) : traitOn ? traitDetail(traitOn) : hintCard(sd);
-    if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground || baseOn || coaH) h += selH;
+    var coaH = ui.coav && cfg.coaCard ? cfg.coaCard() : "", statH = ui.stat ? statCard(ui.stat) : "";
+    ["score", "supply"].forEach(function (id) { var e = document.getElementById(id); if (e) e.dataset.on = ui.stat || ""; });
+    var selH = tt && tt.open && ttDock() ? ttDetail(ttSide(), E.catalog(g, ttSide())) : coaH ? coaH : statH ? statH : baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : mePickOn ? mePanel(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.cellv ? cellCard(ui.cellv) : ui.ground ? groundCard(ui.ground) : traitOn ? traitDetail(traitOn) : hintCard(sd);
+    if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground || baseOn || coaH || statH) h += selH;
     if (els.cmd) { els.cmd.innerHTML = cmdH; var box = els.cmd.closest(".cb") || els.cmd; box.classList.toggle("apicked", !!ui.atab && ui.tabNow === ui.atab); }
     else if (sd && O()) h += (sel && sel.alive && sel.side === sd ? '<section class="card">' + unitOrders(sel, sd) + "</section>" : "") + unitList(sd);
     if (els.log) els.log.hidden = ui.tabNow !== "log";
@@ -1164,6 +1166,61 @@ function make(cfg) {
   }
   /* The base card (Captain Russell, 21 Dec 2026: no building names on the map; click a base or outpost to see the
      units and buildings stationed there). An enemy base lists only what your side sees. */
+  /* Victory Points, supply and research points explain themselves in the selection box when clicked in the toolbar
+     (Captain Russell, 22 Dec 2026): what it is for, what this side has and earns now, and every way to gain or lose it.
+     The numbers come from the engine and the scenario, so the card can't drift from the rules. key: "vp:usa", "sup:usa", "rp:usa". */
+  function statCard(key) {
+    var p = key.split(":"), k = p[0], s = p[1], sd = cfg.side(), g = st(), K = E.SCORE;
+    if (sd && s !== sd) return "";
+    var o = sd ? O() : (cfg.allOrders && cfg.allOrders() || {})[s], P = g.over ? null : E.projected(g, s, o), F = {};
+    E.FOCUS.forEach(function (f) { F[f.k] = f.name; });
+    var row = function (t, v, note, bad) { return '<li><span>' + esc(t) + (note ? "<small>" + esc(note) + "</small>" : "") + '</span><b class="' + (bad ? "bad" : "up") + '">' + esc(v) + "</b></li>"; };
+    var list = function (t, rows) { return '<p class="blk2">' + esc(t) + '</p><ul class="strows">' + rows.join("") + "</ul>"; };
+    var parts = function (a) { return a.map(function (q) { var m = q.match(/^(.*?) (\d+)( \(.*\))?$/); return m && +m[2] ? row(m[1].charAt(0).toUpperCase() + m[1].slice(1), "+" + m[2]) : m && m[3] ? row(m[1], "0", m[3].slice(2, -1)) : ""; }); };
+    var held = SC.islands.filter(function (i) { return g.islands[i.id].holder === s; });
+    var perk = function (b) { return SC.islands.some(function (i) { return i.bonus === b; }); };
+    var name, art, n, fx, h = "";
+    if (k === "vp") {
+      name = "Victory Points"; art = unitArt("garrison", s); n = "<b>" + g.vp[s] + "</b>"; fx = "The most Victory Points after day " + g.turns + " wins.";
+      if (!g.over) h += list("Islands you hold now", held.length ? held.map(function (i) { return row(i.name, "+" + (i.bonus === "capital" ? K.capital : K.island) + " a day"); }) : [row("None yet", "0", "Land a garrison on one.")]);
+      var ks = Object.keys(U).filter(function (t) { return U[t].cost && U[t].kind !== "decoy"; }).map(E.killPts);
+      h += list("How you gain them", [
+        row("Hold an island at the end of a day", "+" + K.island, "Your garrison alone on it, and enemy fighters nearby only if yours are there too." + (perk("capital") ? " The regional capital pays " + K.capital + "." : "")),
+        row("Hold an island when the game ends", "+" + K.end, "For each island, on top of that day's points."),
+        row("Destroy an enemy unit", "+" + Math.min.apply(null, ks) + " to +" + Math.max.apply(null, ks), "The costlier the unit, the more it pays. Decoys pay nothing."),
+        row("Enemy Main Base runway cratered at the end of a day", "+2")]);
+      h += list("How you lose them", [row("Strike into a city", "\u22122", "", true), row("Strike in a civilian shipping lane", "\u22125", "", true)]);
+    } else if (k === "sup") {
+      var ps = o ? E.approvedSpend(g, s, o) : 0;
+      name = "Supply"; art = "f-logistics.webp"; n = SUP_I + "<b>" + Math.max(0, g.supply[s] - ps) + "</b>"; fx = "Buys units, buildings, decoys and runway repairs.";
+      if (P) h += list("Coming at the end of today: +" + P.sup, parts(P.supParts));
+      h += list("How you gain more", [
+        row("Main Base / each outpost", "+" + SC.income.main + " / +" + SC.income.forward + " a day", "An outpost pays only while its runway is open."),
+        row("Each island you hold", "+" + SC.income.island + " a day", perk("port") ? "The deep-water port pays 2 more." : ""),
+        perk("stockpile") ? row("Supply stockpile island", "+6 once", "To the first side to hold it.") : "",
+        row(F.logistics + " main effort", "+4", "The moment the A5/A9 locks it in."),
+        row("Agile logistics", "+2 a day", "An A4/A7 upgrade in Force Development.")]);
+      h += list("How you spend it", [row("Buildings", "A4/A7 approves"), row("Everything else", "JFACC approves", s === "usa" ? "Each seat may spend " + E.DECENTRAL + " a day without approval." : "")]).replace(/class="up"/g, "");
+    } else {
+      var pr = o ? E.approvedResearch(g, s, o) : 0;
+      name = "Research points"; art = "f-research.webp"; n = RP_I + "<b>" + Math.max(0, E.researchOf(g, s) - pr) + "</b>"; fx = "Buys upgrades, 1 or 2 points each.";
+      if (P) h += list("Coming at the end of today: +" + P.rp, parts(P.rpParts));
+      h += list("How you gain more", [
+        row("Main Base / each outpost", "+" + SC.researchFrom.main + " / +" + SC.researchFrom.forward + " a day", "An outpost pays only while its runway is open."),
+        perk("lab") ? row("Research station island", "+1 a day", "While you hold it.") : "",
+        row(F.research + " main effort", "+2", "The moment the A5/A9 locks it in.")]);
+      h += list("How you spend it", [row("Upgrades in Force Development", "A5/A9 approves", "They work " + (s === "usa" ? "the day you buy them." : "the day after you buy them.")) ]).replace(/class="up"/g, "");
+    }
+    if (k !== "vp") h += '<p class="note">A base under an enemy Cyber Attack pays nothing that day.</p>';
+    return '<section class="card ucard sel bdet stcard"><div class="uhead bigpic"><span class="uthumb">' + img(art, "", "") + "</span>" +
+      '<div class="uht"><b>' + esc(name) + '</b><span class="stn">' + n + "</span></div></div>" + '<p class="mefx">' + esc(fx) + "</p>" + h + "</section>";
+  }
+  ["score", "supply"].forEach(function (id) {
+    var e = document.getElementById(id); if (!e) return;
+    var pick = function (t) { var b = t.closest("[data-stat]"); if (!b) return false; var was = ui.stat === b.dataset.stat; closePicker(); ui.pick = null; only("stat"); ui.stat = was ? null : b.dataset.stat; redraw(); return true; };
+    e.addEventListener("click", function (ev) { pick(ev.target); });
+    e.addEventListener("keydown", function (ev) { if ((ev.key === "Enter" || ev.key === " ") && pick(ev.target)) ev.preventDefault(); });
+  });
   function baseCard(id) {
     var g = st(), b = g.bases[id], sd = cfg.side(), v = cfg.view(); if (!b) return "";
     var own = !sd || b.side === sd, bv = v ? v.bases.filter(function (q) { return q.id === id; })[0] || b : b;
@@ -2291,7 +2348,7 @@ function make(cfg) {
     if (!typing && (e.key.toLowerCase() === "f" || e.key.toLowerCase() === "t")) { e.preventDefault(); return ttToggle(); }
     if (e.key === "Escape" && pickEl) { closePicker(); return; }
     if (e.key === "Escape" && pinMode) { setPinMode(false); return; }
-    if (e.key === "Escape") { if (ui.pick) ui.pick = null; else if (ui.sel || ui.ground || ui.act || ui.fview || ui.coav || (ui.buy && ui.buy.item)) only(""); else return; hideTip(); return redraw(); }
+    if (e.key === "Escape") { if (ui.pick) ui.pick = null; else if (ui.stat || ui.sel || ui.ground || ui.act || ui.fview || ui.coav || (ui.buy && ui.buy.item)) only(""); else return; hideTip(); return redraw(); }
     if (!typing && e.key.toLowerCase() === "p" && cfg.pin) { e.preventDefault(); return setPinMode(!pinMode); }
     if (typing || locked()) return;
     var k = e.key.toLowerCase(), u = ui.sel ? unit(ui.sel) : null;
@@ -2426,7 +2483,7 @@ function make(cfg) {
     return !!(els.sel && merged() && ttMq && ttMq.matches && !document.querySelector("dialog[open]") && !(cfg.panelOnly && cfg.panelOnly() != null));
   }
   /* something else on the game screen was picked, so the selection box and the map belong to that */
-  function ttElse() { return !!(ui.pick || ui.coav || ui.mePick || ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait); }
+  function ttElse() { return !!(ui.pick || ui.stat || ui.coav || ui.mePick || ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait); }
   function ttSync() {
     if (!tt.wrap) return;
     var dock = ttDock(); if (tt.open && dock && ttElse()) tt.open = false;
