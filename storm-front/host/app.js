@@ -634,6 +634,7 @@ function drawLog() {
   $("log").innerHTML = SFUI.logHtml(H.events, H.showMoves, "Nothing has happened yet. Each seat will see only what its own side saw.");
 }
 function render() {
+  SFUI.inGame(H.phase !== "lobby" && H.phase !== "over");
   var prep = H.phase === "lobby" || H.phase === "plan";
   $("mapcol").hidden = prep; $("lobby").hidden = !prep; $("viewSeg").hidden = prep;
   if (prep) { var lb = lobbyBoard(); if ($("lobby").dataset.sig !== lb) { $("lobby").innerHTML = lb; $("lobby").dataset.sig = lb; } }

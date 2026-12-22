@@ -1609,7 +1609,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .prizes .prize{padding:6px 10px} .prizes .prize em{display:none} .prizes .prize b{font-size:14px} .prizes .prize .prz-i{width:26px;height:26px}
 /* One planning layout (Captain Russell, 20 Dec 2026): steps 1, 2, 4 and a locked-in COA put the interactive map at
    the same size and place: the step's controls left, the map middle, the ground card right. */
-.pstd{display:grid;grid-template-columns:clamp(270px,20vw,380px) minmax(0,1fr) clamp(270px,20vw,380px);gap:14px;align-items:start;margin-top:10px}
+.pstd{display:grid;grid-template-columns:clamp(270px,20vw,320px) minmax(0,1fr) clamp(270px,20vw,320px);gap:14px;align-items:start;margin-top:10px}
 .pside{display:flex;flex-direction:column;gap:8px;min-width:0}
 .pside .mission{margin:0} .pside .prizes{grid-template-columns:1fr;margin:0} .pside .shadekey{margin:0}
 .pside .stepgo{margin-top:4px} .pside .fld{margin:0} .pside .enemyline{grid-template-columns:1fr;margin:0}
@@ -2198,7 +2198,7 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
    one side felt cramped, so two sides): left, Your staff over the selection box (Your day when nothing is picked);
    right, supply over one tabbed box whose first tab is Actions available. The map takes the middle at full height. */
 @media (min-width:1000px){
-  .sfgame{--sw:clamp(270px,21vw,380px);--rw:clamp(280px,22vw,400px);--pw:0px}
+  .sfgame{--sw:clamp(270px,21vw,330px);--rw:clamp(280px,22vw,330px);--pw:0px}
   .sfgame:has(.layout.game.wide){--rw:clamp(400px,34vw,620px)}
   .sfgame .layout.game,.sfgame .layout.game:not(.wide),.sfplay .layout.game:not(.wide),.sfgame .layout.game.wide{--mapfull:1;
     grid-template-columns:var(--sw) minmax(0,1fr) var(--rw);
@@ -2336,7 +2336,6 @@ abbr.term:hover,abbr.term:focus-visible{text-decoration-color:var(--d250-pick);c
   .sfgame.sftest .toolbar{min-height:82px}
   .sfgame.sftest .toolbar>.scorewrap{position:absolute;top:0;margin:0;transform:translateX(-50%)}
   .sfgame.sftest .toolbar>.tb-right{margin-left:auto}
-  .sftest .toolbar #asSel{width:190px}
 }
 /* phones and tablets: the group wraps inside the page instead of running off its right edge */
 @media (max-width:999px){
@@ -2350,3 +2349,12 @@ abbr.term:hover,abbr.term:focus-visible{text-decoration-color:var(--d250-pick);c
   .sfgame.sftest .toolbar>.tb-right{margin-left:auto}
   .sfgame.sftest .toolbar>.scorewrap{order:3;flex:0 0 100%;margin:0}
 }
+/* in a match: no Storm HQ bar and no footer, so the game has the whole window (Captain Russell, 21 Dec 2026) */
+.gexit{display:none}
+html.ingame{--d250-bar-h:0px}
+html.ingame .pf-who,html.ingame .d250-bar,html.ingame .d250-foot,html.ingame .d250-head{display:none!important}
+html.ingame .gexit{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:999px;border:1px solid var(--d250-line);background:var(--d250-surface,#1f1f25);color:var(--d250-ink);transition:background .2s,border-color .2s}
+html.ingame .gexit:hover{background:#c8102e;border-color:#c8102e;color:#fff}
+html.ingame .gexit:focus-visible{outline:3px solid #f1be48;outline-offset:2px}
+html.bench .gexit{display:none!important}
+html.ingame main.wrap{padding-bottom:0;margin-bottom:0}

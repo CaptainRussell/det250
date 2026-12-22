@@ -340,6 +340,7 @@ $("log").addEventListener("keydown", function (e) { if (e.key === "Enter") { var
 /* A redraw from someone else's edit must not close an open dropdown or drop what is being typed. */
 function draw() {
   if (!S) return;
+  SFUI.inGame(!picking && !!S.side && S.phase !== "lobby" && S.phase !== "over");
   drawTop();
   if (picking || !S.side || S.phase === "lobby") return drawPicker();
   if (S.phase === "plan" || !S.view) { drawPlanGate(); return roomCheck(); }

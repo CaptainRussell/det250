@@ -106,7 +106,7 @@ function drawLog() {
   $("replayBtn").hidden = SFFX.calm() || !S.events.some(function (e) { return e.at; });
   $("log").innerHTML = SFUI.logHtml(S.events, S.showMoves, "Give your orders, then press End the day.");
 }
-function render() { drawPick(); if (S) { ui.redraw(); drawLog(); } }
+function render() { SFUI.inGame(!!S && !S.game.over); drawPick(); if (S) { ui.redraw(); drawLog(); } }
 
 $("resolveBtn").addEventListener("click", function () {
   if (!S || S.game.over) return;
