@@ -2494,5 +2494,13 @@ function prizeHtml(isl) {
   return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>Hold ' + esc(isl.name) + " to get</small><b>" + esc(SFEngine.islandPerk(isl)) + "</b>" +
     (isl.note ? "<em>" + esc(isl.note) + "</em>" : "") + "</span></div>";
 }
-root.SFUI = {make: make, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
+/* During a match the Storm HQ bar and the footer step aside, as on Practicum Adventure's game screen, and a small arrow in
+   the toolbar leads back (Captain Russell, 21 Dec 2026: the game gets the whole window) */
+function inGame(on) {
+  var h = document.documentElement;
+  if (h.classList.contains("ingame") === !!on) return;
+  h.classList.toggle("ingame", !!on);
+  window.dispatchEvent(new Event("resize"));
+}
+root.SFUI = {make: make, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
 })(window);
