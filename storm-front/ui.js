@@ -384,6 +384,20 @@ function make(cfg) {
   var els = cfg.els;
   /* The map fits its box with no scroll bars (Captain Russell, 14 Dec 2026): on the desktop game screen the
      layout fills the window under the toolbar, and the cell size --c is the largest that fits the map column. */
+  /* The gold order notes sit in a strip under the map (Captain Russell, 22 Dec 2026: they are meaningful). The strip's
+     height is always kept, so a note coming or going never resizes or moves the map. */
+  var notesEl = null;
+  if (els.cmd && els.map && els.map.closest(".mapcol")) {
+    notesEl = document.createElement("div"); notesEl.className = "mapnotes"; notesEl.setAttribute("aria-live", "polite");
+    els.map.closest(".mapcol").appendChild(notesEl);
+  }
+  function drawNotes(list) {
+    if (!notesEl) return;
+    var was = notesEl.querySelector("details"), open = !!(was && was.open), li = function (e) { return "<li>" + esc(e) + "</li>"; };
+    var h = !list.length ? "" : list.length === 1 ? '<p class="mnote" title="' + esc(list[0]) + '">' + esc(list[0]) + "</p>" :
+      '<details class="mnote"' + (open ? " open" : "") + '><summary><span>' + esc(list[0]) + "</span><b>+" + (list.length - 1) + " more</b></summary><ul>" + list.map(li).join("") + "</ul></details>";
+    if (notesEl.innerHTML !== h) notesEl.innerHTML = h;
+  }
   (function fitMap() {
     var lay = els.map && els.map.closest(".layout.game"), col = lay && els.map.closest(".mapcol");
     if (!lay || !col || !window.matchMedia) return;
@@ -400,7 +414,7 @@ function make(cfg) {
       var sc = els.map.parentNode, pad = sc ? (parseFloat(getComputedStyle(sc).paddingLeft) || 0) * 2 : 0;
       /* map first (Captain Russell, 21 Dec 2026): the map column spans the layout's whole height, beside one sidebar */
       var full = String(cs.getPropertyValue("--mapfull")).trim() === "1";
-      var w = col.clientWidth - 2 - pad, h = (full ? lh : lh - bar - gap) - 2 - pad;
+      var w = col.clientWidth - 2 - pad, h = (full ? lh - (notesEl ? notesEl.offsetHeight + 8 : 0) : lh - bar - gap) - 2 - pad;
       if (w > 0 && h > 0) {
         var c = Math.max(22, Math.floor(Math.min(w / E.mapW(), h / E.mapH()) * 10) / 10);
         lay.style.setProperty("--c", c + "px");
@@ -1003,6 +1017,7 @@ function make(cfg) {
     var only = cfg.panelOnly ? cfg.panelOnly() : null, lay = els.panel.closest && els.panel.closest(".layout.game");
     if (lay) lay.classList.toggle("wide", only != null);
     if (cfg.panelOnly) { if (only != null) {
+      drawNotes([]);
       els.panel.innerHTML = only; if (els.sel) els.sel.innerHTML = "";
       /* the planning and game over panels: the command bar keeps only the turn log (with the panel as its own tab
          where the panel sits in the sidebar) */
@@ -1011,12 +1026,12 @@ function make(cfg) {
       if (els.log) els.log.hidden = lt !== "log";
       els.panel.hidden = lt !== "acts" && merged();
       return; } }
-    var h = cfg.panelTop ? cfg.panelTop() : "", notes = "";
+    var h = cfg.panelTop ? cfg.panelTop() : "", notes = [];
     if (sd && O() && !locked()) {
       var V = E.validate(g, sd, O());
-      var errs = V.errors.filter(function (e) { return !/^No unit/.test(e); });
-      if (errs.length) notes = '<ul class="errs">' + errs.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul>";
+      notes = V.errors.filter(function (e) { return !/^No unit/.test(e); });
     }
+    drawNotes(notes);
     h += injectCard(sd, "now");
     var cmdH = sd && O() ? cmdArea(sd, sel) : els.log ? tabsHtml([["log", logName()]], "log") : "";
     if (!(sd && O())) ui.tabNow = "log";
@@ -1040,8 +1055,6 @@ function make(cfg) {
     /* today's inject sits over Actions available; older ones, the plan and the Analysis Window under it (21 Dec 2026) */
     h += injectCard(sd, "old");
     h += cfg.panelEnd ? cfg.panelEnd() : "";
-    /* order notes go last, so they never push the action cards down (Captain Russell, 22 Dec 2026) */
-    h += notes;
     els.panel.innerHTML = h;
     if (els.sel) termify(els.sel);
   }
