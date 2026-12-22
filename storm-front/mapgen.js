@@ -34,7 +34,7 @@ var SEA = ["Halvara Sea", "Marau Sea", "Kelita Sea", "Selang Sea", "Orun Sea", "
 var BONUS_NOTE = {
   radar: "Radar site: the holder sees everything within 3 cells of it.",
   port: "Deep-water port: 2 extra supply a day on top of the 1 every island gives.",
-  fuel: "Fuel depot: an airstrip here also rearms bombers, 1 salvo a day.",
+  fuel: "Fuel depot: an Outpost or ACE strip here also rearms bombers, 1 salvo a day.",
   none: "No extra bonus: +1 supply a day to the holder, like every island."
 };
 
@@ -117,9 +117,9 @@ function attempt(spec, tryNo) {
   var landNear = function (x, y) { var b = 99; ["usa", "china"].forEach(function (s) { home[s].forEach(function (c) { b = Math.min(b, dist(x, y, c[0], c[1])); }); }); return b; };
   var seaNext = function (x, y) { return nbrs(x, y).some(function (q) { return inBoard(q[0], q[1]) && !owner[key(q[0], q[1])]; }); };
 
-  /* bases: the Main Base at the middle of the side's front, set back from the water when it can be; the two
+  /* sites: the Main Base at the middle of the side's front, set back from the water when it can be; the two
      outposts out toward each end of the coast */
-  var bases = [], taken = [];
+  var bases = [], taken = [], spots = {};
   var span = function (s, c) { var a = A[s], m = mid(c[0], c[1]); return (m[0] - CX) * -a[1] + (m[1] - CY) * a[0]; };
   ["usa", "china"].forEach(function (s) {
     if (!bases) return;
@@ -141,8 +141,7 @@ function attempt(spec, tryNo) {
     /* Outpost 1 is the one further north (or west on a north / south map) */
     var flipO = layout === "ns" ? o1[0] > o2[0] : o1[1] > o2[1]; if (flipO) { var t = o1; o1 = o2; o2 = t; }
     bases.push({id: pre + "main", side: s, kind: "main", name: nm + " Main Base", x: M[0], y: M[1]});
-    bases.push({id: pre + "north", side: s, kind: "forward", name: nm + " Outpost 1", x: o1[0], y: o1[1]});
-    bases.push({id: pre + "south", side: s, kind: "forward", name: nm + " Outpost 2", x: o2[0], y: o2[1]});
+    spots[s] = [o1, o2];   /* good Outpost sites, for the computer staff (a side starts with its Main Base only) */
     taken.push(M, o1, o2);
   });
   if (!bases) return null;
@@ -189,11 +188,11 @@ function attempt(spec, tryNo) {
   /* list them in reading order along the gap, so names and slices read the same way on every screen */
 
   /* ground: cities on each coast and in the port, high ground inland, jungle on the bigger islands */
-  var isBase = function (c) { return bases.some(function (q) { return q.x === c[0] && q.y === c[1]; }); };
+  var isBase = function (c) { return taken.some(function (q) { return q[0] === c[0] && q[1] === c[1]; }); };
   var cityNames = {usa: shuffle(CITY.usa, r), china: shuffle(CITY.china, r)}, tiles = {hills: [], city: [], jungle: []}, busy = {};
-  bases.forEach(function (q) { busy[key(q.x, q.y)] = 1; });
+  taken.forEach(function (q) { busy[key(q[0], q[1])] = 1; });
   ["usa", "china"].forEach(function (s) {
-    var coastC = shuffle(home[s].filter(function (c) { return seaNext(c[0], c[1]) && !isBase(c) && bases.every(function (q) { return dist(q.x, q.y, c[0], c[1]) >= 2; }); }), r);
+    var coastC = shuffle(home[s].filter(function (c) { return seaNext(c[0], c[1]) && !isBase(c) && taken.every(function (q) { return dist(q[0], q[1], c[0], c[1]) >= 2; }); }), r);
     var nCity = home[s].length >= 34 ? 2 : 1, ci = 0;
     coastC.forEach(function (c) { if (ci >= nCity || busy[key(c[0], c[1])]) return;
       if (tiles.city.some(function (q) { return dist(q[0], q[1], c[0], c[1]) < 3; })) return;
@@ -222,7 +221,7 @@ function attempt(spec, tryNo) {
   if (closerU === n || closerC === n) return null;
   var ratio = home.usa.length / home.china.length; if (ratio < .7 || ratio > 1.43) return null;
 
-  return {owner: owner, home: home, bases: bases, islands: islands, tiles: tiles, fair: fair, r: r, A: A, sea: pick(SEA, r)};
+  return {owner: owner, home: home, bases: bases, spots: spots, islands: islands, tiles: tiles, fair: fair, r: r, A: A, sea: pick(SEA, r)};
 }
 
 /* ---------- drawing: smooth coastlines traced around the hexes ---------- */
@@ -326,7 +325,7 @@ function generate(spec) {
   var sc = base;
   sc.id = "random-" + k; sc.name = "Random map"; sc.random = true; sc.spec = spec; sc.tries = tries;
   sc.layout = spec.layout; sc.layoutName = LAYOUT_NAME[spec.layout]; sc.seaName = g.sea; sc.fair = g.fair;
-  sc.bases = g.bases; sc.coast = coast; sc.islands = g.islands; sc.tiles = g.tiles;
+  sc.bases = g.bases; sc.spots = g.spots; sc.coast = coast; sc.islands = g.islands; sc.tiles = g.tiles;
   /* each side's aircraft face the other side on the map tokens */
   var mu = g.bases.filter(function (b) { return b.id === "usa-main"; })[0], mc = g.bases.filter(function (b) { return b.id === "cn-main"; })[0];
   sc.face = {usa: mc.x < mu.x ? -1 : 1, china: mu.x < mc.x ? -1 : 1};

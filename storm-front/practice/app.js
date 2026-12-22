@@ -10,7 +10,7 @@ var KEY = "d250-storm-front-practice-v1";
 var $ = function (id) { return document.getElementById(id); };
 function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, decoys: []}; }
 var S = load();
-function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.side ? s : null; } catch (e) { return null; } }
+function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.side && E.mapFits(s.game) ? s : null; } catch (e) { return null; } }
 function save() { try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); } catch (e) {} }
 var pick = {side: "usa", seat: "A3"};
 function seats() { return S.seat === "all" ? E.SEATS.map(function (q) { return q.id; }) : [S.seat]; }
@@ -38,6 +38,8 @@ var ui = SFUI.make({
         '<p class="note">You give orders for your ' + (S.seat === "all" ? "whole staff" : "seat") + "; " + (S.seat === "all" ? "" : "the rest of your staff holds in place, and ") + "the computer staff plays the other side. Press End the day when you're done.</p>");
   },
   onPanel: function () {},
+  /* the photo of an approved aim; on the ISR COA a second one is left, so the aim clears for the next target (22 Dec 2026) */
+  satShot: function (sd, c) { var o = S.orders, k = E.spendKey("sat", c); if (!E.satShot(S.game, sd, c)) o.sat = null; else if (E.satLeft(S.game, sd) > 0) { o.sat = null; delete (o.approve || {})[k]; } save(); },
   pin: function () {}, pinSeat: function () { return S && S.seat && S.seat !== "all" ? S.seat : "JFACC"; },
   after: function () { drawTop(); save(); }
 });
@@ -58,8 +60,8 @@ function botOrders(g, side, seed) {
     else if (c.drop) { delete c.drop; if (!E.validate(g, side, t).errors.length) o.units[u.id] = c; }
   });
   var mb = Object.keys(g.bases).map(function (k) { return g.bases[k]; }).filter(function (b) { return b.side === side && b.kind === "main"; })[0];
-  o.cyber = rnd() < .5 || !mb ? {attack: [Math.floor(rnd() * 16), Math.floor(rnd() * 12)]} : {protect: [mb.x, mb.y]};
-  if (E.satTurn(g, side)) o.sat = [Math.floor(rnd() * 16), Math.floor(rnd() * 12)];
+  o.cyber = rnd() < .5 || !mb ? {attack: [Math.floor(rnd() * E.SCENARIO.w), Math.floor(rnd() * E.SCENARIO.h)]} : {protect: [mb.x, mb.y]};
+  if (E.satTurn(g, side)) o.sat = [Math.floor(rnd() * E.SCENARIO.w), Math.floor(rnd() * E.SCENARIO.h)];
   if (rnd() < .5) {
     var cat = E.catalog(g, side).filter(function (q) { return q.item.indexOf("unit:") === 0; });
     if (cat.length) { var q = cat[Math.floor(rnd() * cat.length)], base = Object.keys(g.bases).filter(function (k) { return g.bases[k].side === side; })[0];

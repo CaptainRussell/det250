@@ -24,7 +24,7 @@ var WATCH = (QS.get("watch") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, autoOk: {}, decoys: [], branch: null}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, decoys: [], branch: null}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function fresh(secs, map) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9), map: map || null}), phase: "lobby", secs: secs || 180, mapPick: map ? {kind: "random", layout: map.layout || "", n: map.n || ""} : {kind: "classic", layout: "", n: ""},
@@ -144,7 +144,7 @@ function onMsg(cid, m) {
     if (!c || !mine.length) return;
     if (H.phase === "lobby") return err(cid, "Planning starts when the White Cell starts the clock.");
     if (!SFPlan.applyPatch(H.plans[sd], mine.map(function (k) { return k.split(":")[1]; }), H.phase, m.path, m.value, sd)) return err(cid, "That part of the plan isn't yours to change right now.");
-    /* the bases show on the White Cell map once the staff locks them in, never before (Captain Russell, 20 Dec 2026) */
+    /* the Main Base shows on the White Cell map once the staff locks it in, never before (Captain Russell, 20 Dec 2026) */
     if (m.path === "step" && H.game.turn === 1 && SFPlan.fix(H.plans[sd]).step > SFPlan.SI.bases) E.setBases(H.game, sd, SFPlan.basesOf(H.plans[sd], sd));
     tpPick();
     return pushAll();
@@ -190,8 +190,6 @@ function onMsg(cid, m) {
       Object.keys(was).forEach(function (k) { if (was[k] === true || was[k] === false) D.approve[k] = was[k]; });
       /* an approval past what is left is taken back (Captain Russell, 19 Dec 2026: funding never goes negative) */
       E.trimApprovals(H.game, sd, D, was); }
-    /* Decentralized execution (USA): a seat's spends within 4 supply a day are approved at once (Captain Russell, 21 Dec 2026) */
-    E.syncAuto(H.game, sd, D);
     /* Logistics and Research pay out the moment they are locked in (Captain Russell, 21 Dec 2026) */
     if (D.meLock) E.payFocus(H.game, sd, D.mainEffort);
     satNow(sd); tpApprove(sd);
@@ -219,8 +217,8 @@ function tpPick() {
   E.SIDES.forEach(function (s) {
     var p = H.plans[s] = SFPlan.fix(H.plans[s]), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
     if (p.pick.coa != null) return;
-    /* planning runs step by step (19 Dec 2026): a test player A5/A9 keeps the scenario's base spots, builds the
-       COAs and finishes its steps (bases, COAs, enemy COAs); a test player JFACC finishes mission analysis */
+    /* planning runs step by step (19 Dec 2026): a test player A5/A9 keeps the scenario's Main Base spot, builds the
+       COAs and finishes its steps (Main Base, COAs, enemy COAs); a test player JFACC finishes mission analysis */
     var SI = SFPlan.SI;
     if (isTP(s + ":A5") && p.step <= SI.coas) { p.bases = E.defaultBases(s); }
     if (isTP(s + ":A5") && p.step <= SI.coas && !p.coas.some(Boolean)) {
@@ -247,7 +245,8 @@ function tpPick() {
 /* At the start of a day the computer staff (bot.js, from its side's own view) writes the orders for the seats
    test players hold; seats held by people are left alone. */
 /* The satellite photo is immediate intel: the A6 locks in the aim, and the host takes it the moment the JFACC
-   approves it (Captain Russell, 19 Dec 2026); it can't be moved after. A denied aim is cleared. */
+   approves it (Captain Russell, 19 Dec 2026); it can't be moved after. A denied aim is cleared. On the ISR COA there are two photos a day (22 Dec 2026): after the
+   first, the aim and its approval clear so the A6 can pick again, while the photo stays in the side's view. */
 function satNow(sd) {
   var D = H.drafts[sd], took = E.satUsed(H.game, sd);
   if (took) { D.sat = [took.at[0], took.at[1]]; return; }
@@ -256,7 +255,20 @@ function satNow(sd) {
   if (!D.sat) return;
   var ok = (D.approve || {})[E.spendKey("sat", D.sat)];
   if (ok === false) { D.sat = null; return; }
-  if (ok === true) { if (E.satShot(H.game, sd, D.sat)) save(); else D.sat = null; }
+  if (ok !== true) return;
+  var c = D.sat, shot = E.satShot(H.game, sd, c);
+  if (!shot) { D.sat = null; return; }
+  if (E.satLeft(H.game, sd) > 0) {
+    D.sat = null; delete D.approve[E.spendKey("sat", c)];
+    /* a test player A6 takes its second photo 3 cells farther from its own Main Base */
+    if (isTP(sd + ":A6")) {
+      var mb = Object.keys(H.game.bases).map(function (k) { return H.game.bases[k]; }).filter(function (b) { return b.side === sd && b.kind === "main"; })[0];
+      var dx = mb ? c[0] - mb.x : 1, dy = mb ? c[1] - mb.y : 0, n = Math.sqrt(dx * dx + dy * dy) || 1;
+      var lim = function (v, m) { return Math.max(0, Math.min(m - 1, Math.round(v))); }, nx = [lim(c[0] + dx / n * 3, E.SCENARIO.w), lim(c[1] + dy / n * 3, E.SCENARIO.h)];
+      if (nx[0] !== c[0] || nx[1] !== c[1]) { D.sat = nx; satNow(sd); }
+    }
+  }
+  save();
 }
 var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], decoys: [], mark: []};
 function botDraft() {
@@ -298,7 +310,7 @@ function startTurn() {
   if (H.game.turn === 1) E.SIDES.forEach(function (s) {
     var P = SFPlan.fix(H.plans[s]), k = SFPlan.activeCoa(P), sch = SFPlan.activeScheme(P), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
     if (k == null && isTP(s + ":JFACC")) { k = SFBot.pickCoa(sty); sch = SFBot.pickScheme(sty); }
-    /* the staff's own base spots first, so the COA's extra unit lands at the chosen Main Base */
+    /* the staff's own Main Base spot first, then its COA's ability */
     if (P.step > SFPlan.SI.bases) E.setBases(H.game, s, SFPlan.basesOf(P, s));
     E.setCoa(H.game, s, k, sch);
   });
@@ -399,7 +411,7 @@ PL.st.show = true;
 /* the White Cell sees each staff's finalized COA once its JFACC locks it in (Captain Russell, 20 Dec 2026) */
 function coaLine(p, s) {
   var k = SFPlan.activeCoa(p), c = k && E.COAS[s].filter(function (q) { return q.k === k; })[0], sc = E.SCHEMES[SFPlan.activeScheme(p)];
-  return c ? '<span class="coal">' + SFUI.img(c.art, "", "") + "<span><small>COA locked in</small><b>" + esc(c.name) + "</b><small>" + esc(sc ? sc.name : "") + " · " + esc(c.effect) + "</small></span></span>"
+  return c ? '<span class="coal">' + SFUI.img(c.art, "", "") + "<span><small>COA locked in</small><b>" + esc(c.name) + "</b><small>" + esc(sc ? sc.name : "") + " · " + esc(c.ab) + "</small></span></span>"
     : '<span class="coal none"><small>COA not locked in yet</small></span>';
 }
 /* The phase card (trimmed 20 Dec 2026, Captain Russell: only what running the White Cell needs): lobby, planning,
@@ -432,7 +444,7 @@ function phaseCard() {
 /* ---------- the map (random maps, Captain Russell, 19 Dec 2026) ----------
    In the lobby the White Cell plays the Classic map or a random one: pick the layout and the number of islands or
    leave either to chance, and Reroll for a new map. The map is a seed, so every seat, the packet and a saved
-   match file draw the same one. Changing it starts planning over, since bases and COAs are drawn on the map. */
+   match file draw the same one. Changing it starts planning over, since the Main Bases and COAs are drawn on the map. */
 var LAYOUT_OPTS = [["", "Random"], ["ew", "E / W"], ["ns", "N / S"], ["nesw", "NE / SW"], ["nwse", "NW / SE"]];
 function mapPick() { return H.mapPick || (H.mapPick = {kind: H.game.map ? "random" : "classic", layout: "", n: ""}); }
 function mapCard() {
@@ -588,7 +600,7 @@ function onPanel(act, t) {
     endArmed = 0; return endMatch();
   }
   if (act === "start") {
-    /* a staff with people at the JFACC seat and no COA locked in plays without its extra unit: ask once more (21 Dec 2026) */
+    /* a staff with people at the JFACC seat and no COA locked in plays without a COA ability: ask once more (21 Dec 2026) */
     var noCoa = H.game.turn === 1 && H.phase === "plan" ? E.SIDES.filter(function (sd) { return !isTP(sd + ":JFACC") && SFPlan.activeCoa(SFPlan.fix(H.plans[sd])) == null; }) : [];
     if (noCoa.length && now() - (onPanel.startArmed || 0) > 4000) { onPanel.startArmed = now(); t.textContent = "No COA locked in for " + noCoa.map(function (sd) { return NAME[sd]; }).join(" and ") + ". Press again to start anyway"; return; }
     if (H.phase === "replay" && SFFX.busy()) return;

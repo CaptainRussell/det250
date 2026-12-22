@@ -10,7 +10,7 @@
      and the arrows on the map all come from the scheme and its option (expand).
    · Decision: one comparison matrix and the A5/A9's recommendation. The JFACC locks in one COA and may plan a
      branch: a backup scheme of maneuver and the trigger the game checks.
-   Only the locked COA changes play: its extra unit and building on day 1 (SFEngine.setCoa). During play the JFACC
+   Only the locked COA changes play: its one ability, all match long (SFEngine.setCoa). During play the JFACC
    may switch to the backup scheme once after the trigger; the A5/A9 tracks the measures of effectiveness and
    recommends each day's main effort; after the match it leads the debrief as the A9. Nothing typed here is scored
    (his rule: nothing subjective affects play). Who writes what: each field names the seats that may edit it; the
@@ -58,8 +58,8 @@ var SCH = {
     build: ["sqops", "amh"]},
   base: {art: "f-strike.webp", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
     build: ["wsa", "sqops"]},
-  turtle: {art: "f-protect.webp", opt: ["Hold", [["home", "Home bases only"], ["near", "Home and the nearest island"]]],
-    build: ["ces", "shelters"]},
+  turtle: {art: "f-protect.webp", opt: ["Hold", [["home", "Home coast only"], ["near", "Home and the nearest island"]]],
+    build: ["ces", "outpost"]},
   feint: {art: "f-isr.webp", opt: ["Land on", [["far", "The farthest island"], ["port", "The port island"], ["near", "The nearest island"]]],
     build: ["isr", "amh"]}
 };
@@ -96,9 +96,9 @@ function islName(id) { var i = SC.islands.filter(function (q) { return q.id === 
 function islCell(id) { return SC.islands.filter(function (q) { return q.id === id; })[0].cells[0]; }
 function bldOk(side, k) { var b = BLD[k]; return !!b && (!b.side || b.side === side); }
 function focusName(k) { var f = E.focusOf(k); return f ? f.name : "None"; }
-/* The staff picks its Main Base and two outposts on step 2 (Captain Russell, 19 Dec 2026). B = {main, o1, o2},
-   each [x, y]; a slot not picked yet stands where the scenario puts it. */
-var SLOTS = [["main", "Main Base", "M"], ["o1", "Outpost 1", "1"], ["o2", "Outpost 2", "2"]];
+/* The staff picks its Main Base on step 3 (Captain Russell, 22 Dec 2026: Outposts are built during the match, so a
+   side starts with the Main Base alone). B = {main: [x, y]}; not picked yet, it stands where the scenario puts it. */
+var SLOTS = [["main", "Main Base", "M"]];
 function basesOf(plan, side) {
   var d = E.defaultBases(side), b = plan && plan.bases || {}, o = {};
   SLOTS.forEach(function (q) { o[q[0]] = b[q[0]] || d[q[0]]; }); return o;
@@ -109,6 +109,13 @@ function islByDist(side, B) {
   var fields = spots(B || E.defaultBases(side));
   var d = function (i) { return Math.min.apply(null, i.cells.map(function (c) { return Math.min.apply(null, fields.map(function (f) { return E.dist(f[0], f[1], c[0], c[1]); })); })); };
   return SC.islands.slice().sort(function (a, b) { return d(a) - d(b) || (b.income || 0) - (a.income || 0); }).map(function (i) { return i.id; });
+}
+/* Two good places for an Outpost on the side's own coast, away from its Main Base: the scenario's own sites when they
+   still fit, else the home cells farthest from the Main Base. The turtle scheme's arrows point at them. */
+function outpostSites(side, M) {
+  var out = [], ok = function (c) { return E.dist(c[0], c[1], M[0], M[1]) >= 3 && !E.baseSpotOk(side, c[0], c[1], [M].concat(out)); };
+  ((SC.spots || {})[side] || []).concat(homeCells(side).slice().sort(function (a, b) { return E.dist(b[0], b[1], M[0], M[1]) - E.dist(a[0], a[1], M[0], M[1]); })).forEach(function (c) { if (out.length < 2 && ok(c)) out.push(c); });
+  return out;
 }
 /* the enemy's home land, whose bases a staff can't see while planning: its middle, and its cell nearest a point */
 var HOME = {}, HOME_KEY = null;
@@ -148,9 +155,9 @@ function optText(side, B, sch, o) {
    enemy's most likely and most dangerous scheme of maneuver from the same five schemes, drawn on the map from where the
    enemy's bases probably are: a staff can't see them yet, so their Main Base is an estimate, marked ?. ---------- */
 var EW = [["ml", "Most likely enemy COA", "likely"], ["md", "Most dangerous enemy COA", "dangerous"]];
-function estBases(en) { var d = E.defaultBases(en); return {main: homeMid(en), o1: d.o1, o2: d.o2}; }
+function estBases(en) { return {main: homeMid(en)}; }
 function enemyX(side, e) { var en = E.OTHER[side]; return e && SCH[e.sch] ? expand(en, {k: null, sch: e.sch, opt: e.opt}, estBases(en)) : null; }
-var EOPT = {gar: "Our garrisons", sam: "Our SAMs", main: "Our Main Base", home: "Their home bases only", near: "Home and their nearest island"};
+var EOPT = {gar: "Our garrisons", sam: "Our SAMs", main: "Our Main Base", home: "Their home coast only", near: "Home and their nearest island"};
 function eOptLabel(side, sch, k) { var i = ISL_SCH[sch] && islOpt(k); if (i) return i.name; var p = optOf(sch, k); return EOPT[k] || (p ? p[1] : ""); }
 function eLine(side, e) { return e && SCH[e.sch] ? schName(e.sch) + ": " + eOptLabel(side, e.sch, e.opt) : ""; }
 /* the arrows for the map: [{x, w}] */
@@ -173,10 +180,9 @@ function expand(side, c, B) {
     else if (o === "sam") q(homeNear(en, M));
     q(homeMid(en));
   }
-  else if (c.sch === "turtle") { A(M, B.o1); A(M, B.o2); if (o === "near") A(M, at(d[0])); }
+  else if (c.sch === "turtle") { outpostSites(side, M).forEach(function (p) { A(M, p); }); if (o === "near") A(M, at(d[0])); }
   else if (c.sch === "feint") { var land = pick(o), show = d.filter(function (q) { return q !== land; })[0]; isl = first(land); A(M, at(show)); A(M, at(land)); }
-  /* the COA's own building is already standing on day 1, so the scheme's build order skips it */
-  var cb = coaInfo(side, c.k), build = s.build.filter(function (b) { return bldOk(side, b) && !(cb && cb.bld === b); });
+  var build = s.build.filter(function (b) { return bldOk(side, b); });
   return {isl: isl, me: [], build: build, arrows: arrows};
 }
 function newCoa(side, k) { var c = coaInfo(side, k); if (!c) return null; var s = DFLT[k] || "hop"; return {k: k, sch: s, opt: SCH[s].opt[1][0][0], risk: c.risk}; }
@@ -193,7 +199,7 @@ function shuffled() { var a = [0, 1, 2, 3, 4, 5]; for (var i = a.length - 1; i >
 function ordOk(o) { return Array.isArray(o) && o.length === 6 && o.slice().sort().join() === "0,1,2,3,4,5"; }
 function blank() {
   var aar = {}; AAR_AREAS.forEach(function (a) { aar[a[0]] = {good: "", bad: ""}; });
-  return {v: 2, step: 0, ord: shuffled(), bases: {main: null, o1: null, o2: null}, intel: {likely: "", dangerous: "", ml: null, md: null}, coas: [null, null, null], pick: {coa: null, backup: null, trigger: null, rec: null}, calls: {}, aar: aar};
+  return {v: 2, step: 0, ord: shuffled(), bases: {main: null}, intel: {likely: "", dangerous: "", ml: null, md: null}, coas: [null, null, null], pick: {coa: null, backup: null, trigger: null, rec: null}, calls: {}, aar: aar};
 }
 /* Older plans (the pre-baked COA cards, the OPORD, the block-built COAs with a war-game) become the new shape;
    the intel and debrief notes stay. */
@@ -271,9 +277,9 @@ function getPath(plan, path) {
 /* ---------- the planning steps, in order ---------- */
 var STEPS = [
   {k: "mission", name: "Mission analysis", who: ["JFACC"], go: "Mission analysis done"},
-  /* its own step since 21 Dec 2026 (Captain Russell): read with the staff, then the JFACC moves on to the bases */
+  /* its own step since 21 Dec 2026 (Captain Russell): read with the staff, then the JFACC moves on to the Main Base */
   {k: "traits", name: "Traits", who: ["JFACC"], go: "Traits read"},
-  {k: "bases", name: "Bases", who: ["A5"], go: "Lock in locations"},
+  {k: "bases", name: "Main Base", who: ["A5"], go: "Lock in the Main Base"},
   {k: "coas", name: "Build COAs", who: ["A5"], go: "COAs done"},
   {k: "enemy", name: "Enemy COAs", who: ["A5"], go: "Lock in the enemy picture"},
   {k: "decide", name: "Decision", who: ["JFACC"], go: ""}
@@ -325,7 +331,7 @@ function applyPatch(plan, seats, phase, path, value, side) {
       if (E.baseSpotOk(side || "usa", v[0], v[1], others)) return false; }
     plan.bases[slot] = v; return true;
   }
-  /* the COA locks once picked: it puts its extra unit and building on the map on day 1 (Captain Russell, 13 Dec 2026) */
+  /* the COA locks once picked: its ability holds for the whole match */
   if (path === "pick.coa") { if (locked) return plan.pick.coa === v; if (!plan.coas[v]) return false; plan.pick.coa = v; if (plan.pick.backup === plan.coas[v].sch) plan.pick.backup = null; return true; }
   if (locked && f.when === "plan" && path.indexOf("intel.") !== 0) return false;
   if (path === "pick.rec" && v != null && !plan.coas[v]) return false;
@@ -347,7 +353,7 @@ function progress(plan) {
   fix(plan);
   var b = built(plan);
   return [
-    {k: "bases", label: "Bases locked", done: plan.step > SI.bases},
+    {k: "bases", label: "Main Base locked", done: plan.step > SI.bases},
     {k: "coas", label: "A5/A9 COAs (" + b.length + ")", done: plan.step > SI.coas},
     {k: "intel", label: "A5/A9 enemy COAs", done: plan.step > SI.enemy},
     {k: "pick", label: "JFACC's decision", done: plan.pick.coa != null}
@@ -446,7 +452,7 @@ function planMap(side, x, o) {
    the map at the same size and place): the step's own controls left, the interactive map middle, the ground card right. */
 /* Day 1 forces (Captain Russell, 21 Dec 2026): what the staff starts with, by seat, so the COA pick is made knowing
    the force. A tile opens Force Development (view only in planning) on that unit. */
-var SPOT_NAME = {main: "Main Base", north: "Outpost 1", south: "Outpost 2"};
+var SPOT_NAME = {main: "Main Base"};
 function forcesHtml(side, fd) {
   var by = {};
   (SC.start[side] || []).forEach(function (q) {
@@ -460,7 +466,7 @@ function forcesHtml(side, fd) {
         '<span class="d1p">' + awPic(k, side) + (u.n > 1 ? "<i>×" + u.n + "</i>" : "") + "</span><b>" + esc(U[k] && U[k].short || nm) + "</b><small>" + esc(u.at.join(", ")) + "</small></button>"; }).join("") + "</div></div>";
   }).join("");
   var sup = (SC.startSupply || {})[side] || 0, rp = (SC.startResearch || {})[side] || 0;
-  return '<section class="d1force"><div class="d1head"><b>Your day 1 forces</b><span>' + sup + " supply · " + rp + ' research points · no buildings</span><span class="d1plus">+ one unit and one building from the COA</span></div><div class="d1cols">' + cols + "</div></section>";
+  return '<section class="d1force"><div class="d1head"><b>Your day 1 forces</b><span>' + sup + " supply · " + rp + ' research points · no buildings, no Outposts yet</span></div><div class="d1cols">' + cols + "</div></section>";
 }
 /* A day 1 unit's card in the right panel, where the ground card sits (Captain Russell, 21 Dec 2026: a tap on Your
    day 1 forces shows the unit there instead of opening Force Development). Tap it again or Close to go back. */
@@ -483,7 +489,7 @@ function imap(side, x, o, B, more) {
 function isBaseCell(x, y) { return SC.bases.some(function (b) { return b.x === x && b.y === y; }); }
 /* The ground card beside the planning map: what a cell is, what its ground does, and (on Bases) what a base there
    would get. mode "bases" adds the base advice. */
-var TKEY = [["hills", "High ground"], ["jungle", "Jungle"], ["city", "City"], ["beach", "Beach"], ["shallow", "Shallows"], ["coast", "Coast"]];
+var TKEY = [["hills", "High ground"], ["jungle", "Jungle"], ["city", "City"], ["beach", "Beach"], ["coast", "Coast"]];
 function steps(side, x, y, main) {
   var isl = SC.islands.map(function (i) { return [i.short || i.name, Math.min.apply(null, i.cells.map(function (q) { return E.dist(x, y, q[0], q[1]); }))]; });
   var en = homeCells(E.OTHER[side]).reduce(function (m, q) { return Math.min(m, E.dist(x, y, q[0], q[1])); }, 99);
@@ -521,11 +527,10 @@ function tinfoBody(side, c, mode, k, main) {
 /* What the placed bases see on day 1: each base's own radar (2 cells) or the best sensor among the units that start
    there (a ground unit on high ground sees 1 farther). An estimate: aircraft see more once they fly. */
 function fogSeen(side, B) {
-  var slotOf = function (id) { return /-main$/.test(id) ? "main" : /-north$/.test(id) ? "o1" : /-south$/.test(id) ? "o2" : null; };
   return SLOTS.map(function (q) {
     var p = B[q[0]]; if (!p) return null;
     var see = 2;
-    (SC.start[side] || []).forEach(function (r) { var d = U[r[0]]; if (r[1] && slotOf(r[1]) === q[0] && d && d.see)
+    (SC.start[side] || []).forEach(function (r) { var d = U[r[0]]; if (r[1] && /-main$/.test(r[1]) && d && d.see)
       see = Math.max(see, d.see + (d.kind === "ground" && E.tileAt(p[0], p[1]) === "hills" ? 1 : 0)); });
     return {x: p[0], y: p[1], see: see};
   }).filter(Boolean);
@@ -549,7 +554,7 @@ function coaPicker(plan, side, ok) {
     return '<button type="button" class="coa6 ' + side + (on ? " on" : "") + (lk != null && lk !== n ? " dimc" : "") + '" data-act="p-coa" data-k="' + q.k + '"' + (ok && (on || !full) ? "" : " disabled") + ">" +
       '<span class="c6art">' + art(q.art) + (on ? '<b class="c6n">COA ' + (n + 1) + "</b>" : "") + "</span>" +
       '<span class="c6name">' + esc(q.name) + "</span>" +
-      '<span class="c6get"><span>' + esc(unitName(q.grant[0])) + "</span><span>" + esc(BLD[q.bld] ? BLD[q.bld].name : "") + "</span></span></button>";
+      '<span class="c6get"><b>' + esc(q.ab) + "</b>" + esc(q.fx) + "</span></button>";
   }).join("") + "</div>";
 }
 /* One proposed COA on the Build COAs tab: the COA, its scheme of maneuver and option, the map and the risk. */
@@ -560,12 +565,12 @@ function coaSlot(plan, side, n, ok, o) {
   var h = '<div class="cshead"><span class="cnum2">COA ' + (n + 1) + "</span><b>" + esc(q.name) + "</b>" +
     (lk === n ? '<span class="tag go">✓ Locked in</span>' : "") +
     (ok ? '<button type="button" class="lnk" data-act="p-del" data-n="' + n + '" title="Take this COA off">Remove</button>' : "") + "</div>" +
-    '<p class="c6eff">' + esc(q.effect) + "</p>";
+    '<p class="c6eff"><b>' + esc(q.ab) + ".</b> " + esc(q.effect) + "</p>";
   h += '<p class="blk">Scheme of maneuver</p><div class="schs">' + SCH_KEYS.filter(function (k) { return !solo || k === c.sch; }).map(function (k) {
     return '<button type="button" class="sch' + (c.sch === k ? " on" : "") + '" data-act="p-sch" data-n="' + n + '" data-k="' + k + '"' + dis + ">" + art(SCH[k].art) +
       "<span><b>" + esc(schName(k)) + "</b><small>" + esc(E.SCHEMES[k].text) + "</small></span>" +
-      /* the scheme that fits this COA's extra unit and building (Captain Russell, 19 Dec 2026) */
-      (DFLT[c.k] === k ? '<i class="schrec" title="Fits this COA\'s extra unit and building">Recommended</i>' : "") + "</button>"; }).join("") + "</div>";
+      /* the scheme that fits this COA's ability (Captain Russell, 19 Dec 2026) */
+      (DFLT[c.k] === k ? '<i class="schrec" title="Fits this COA\'s ability">Recommended</i>' : "") + "</button>"; }).join("") + "</div>";
   /* island name only (Captain Russell, 20 Dec 2026): two options that mean the same island show once */
   var seen = {}, cur = islPick(side, B, c.opt), opts = optsFor(side, B, c.sch).filter(function (p) { var id = islPick(side, B, p[0]); if (!id) return true; if (seen[id]) return false; seen[id] = 1; return true; });
   h += '<p class="blk">' + esc(s.opt[0]) + '</p><div class="seg sm schopt">' + opts.filter(function (p) { return !solo || p[0] === c.opt || (cur && islPick(side, B, p[0]) === cur); }).map(function (p) {
@@ -605,8 +610,7 @@ function matrix(plan, side, o) {
     return '<th class="' + (main === n ? "main" : "") + (locked && pk.coa !== n ? " dimc" : "") + '"><span class="mxart">' + art(q.art) + "</span>COA " + (n + 1) + "<b>" + esc(q.name) + "</b>" +
       (rec === n ? '<span class="tag rec mxrec">★ Recommended by the A5/A9</span>' : "") +
       (locked && pk.coa === n ? '<span class="tag go">✓ Locked in</span>' : "") + "</th>"; }).join("") + "</tr></thead><tbody>";
-  h += "<tr><th>Extra unit</th>" + col(function (c, n, q) { return esc(unitName(q.grant[0])); }) + "</tr>";
-  h += "<tr><th>Building on day 1</th>" + col(function (c, n, q) { return esc(BLD[q.bld] ? BLD[q.bld].name : ""); }) + "</tr>";
+  h += "<tr><th>Ability<small>All match long</small></th>" + col(function (c, n, q) { return "<b>" + esc(q.ab) + "</b><small>" + esc(q.effect) + "</small>"; }) + "</tr>";
   h += "<tr><th>Scheme of maneuver</th>" + col(function (c) { return "<b>" + esc(schName(c.sch)) + "</b><small>" + esc(optText(side, B, c.sch, c.opt)) + "</small>"; }) + "</tr>";
   h += '<tr class="mxmap"><th>Map<small>? on their land: a guess at their Main Base</small></th>' + col(function (c, n, q, x) { return imap(side, x, o, B); }) + "</tr>";
   /* the Most likely / Most dangerous switch sits right under the maps (Captain Russell, 20 Dec 2026) */
@@ -619,7 +623,7 @@ function matrix(plan, side, o) {
   h += '<div class="branch">';
   if (canPick) {
     h += '<div class="row lockrow"><button type="button" class="btn go" data-act="p-lock"' + (tent.coa == null ? " disabled" : "") + ">Lock in " + (tent.coa == null ? "the COA" : "COA " + (tent.coa + 1)) + "</button>" +
-      '<small>' + (tent.coa == null ? "Select a COA first." : "Locks it for the whole match: its extra unit and building are there on day 1.") + "</small></div>";
+      '<small>' + (tent.coa == null ? "Select a COA first." : "Locks it for the whole match. Its ability works from day 1.") + "</small></div>";
   }
   return h + "</div>";
 }
@@ -628,7 +632,7 @@ function helpPop() {
   return '<details class="prhelp"><summary>Who does what?</summary><div class="prhelp-in"><ul>' +
     "<li><b>Step 1, JFACC:</b> reads the mission and the map with the staff. Your home land is shaded.</li>" +
     "<li><b>Step 2, JFACC:</b> read your side's traits, and the enemy's, with the staff.</li>" +
-    "<li><b>Step 3, A5/A9:</b> place the Main Base and two outposts on your home land, then lock them in. Your aircraft start at the Main Base.</li>" +
+    "<li><b>Step 3, A5/A9:</b> place your Main Base on your home land and lock it in. Every unit starts there. You build Outposts during the match.</li>" +
     "<li><b>Step 4, A5/A9:</b> pick and build three of the six COAs, give each a scheme of maneuver and recommend one.</li>" +
     "<li><b>Step 5, A5/A9:</b> pick the enemy\'s most likely and most dangerous scheme of maneuver (ask the A2); it is drawn on the map.</li>" +
     "<li><b>Step 6, JFACC:</b> compare them, with the A5/A9\'s recommendation marked, and lock one in. A3, DIRMOBFOR, A4/A7 and A6 check each COA works for their units.</li>" +
@@ -695,18 +699,18 @@ function planHtml(plan, side, o) {
     var can = canNow(plan, "bases.main", seats, ph), slot = o.slot || "main", picked = {};
     SLOTS.forEach(function (q) { picked[q[0]] = plan.bases[q[0]]; });
     var bcell = o.cell || (o.tkey ? null : picked[slot]) || null;
-    h += stdView('<div class="bpside"><p class="note">' + (plan.step > SI.bases ? "Your bases are locked in." : can ? "Pick a spot, then click a cell on your home land. Bases sit at least 2 cells apart and not in a city. The enemy can't see them until it finds them." : "The A5/A9 places the bases.") + "</p>" +
+    h += stdView('<div class="bpside"><p class="note">' + (plan.step > SI.bases ? "Your Main Base is locked in." : can ? "Click a cell on your home land, not in a city. The enemy can't see it until it finds it. From day 6 it can be struck, so leave room for SAMs. You build Outposts later, during the match." : "The A5/A9 places the Main Base.") + "</p>" +
       SLOTS.map(function (q) { var p = picked[q[0]];
         return '<button type="button" class="bslot ' + side + (slot === q[0] && can && plan.step === SI.bases ? " on" : "") + '" data-act="p-slot" data-k="' + q[0] + '"' + (can && plan.step === SI.bases ? "" : " disabled") + '><b class="bmk">' + q[2] + "</b><span>" + esc(q[1]) + "<small>" + (p ? esc(E.placeOf(p[0], p[1])) + " (" + p[0] + ", " + p[1] + ")" : "Not placed") + "</small></span></button>"; }).join("") +
       (q0(o.msg) ? '<p class="bperr">' + esc(o.msg) + "</p>" : "") +
-      '<div class="fogkey"><button type="button" class="tkb' + (o.nofog ? "" : " on") + '" data-act="p-fog" aria-pressed="' + !o.nofog + '"><i class="lg fogsw"></i>Fog estimate</button><small>Day 1: what your bases and the units that start there can see. Dark cells stay hidden until something flies there.</small></div>' +
+      '<div class="fogkey"><button type="button" class="tkb' + (o.nofog ? "" : " on") + '" data-act="p-fog" aria-pressed="' + !o.nofog + '"><i class="lg fogsw"></i>Fog estimate</button><small>Day 1: what your Main Base and the units that start there can see. Dark cells stay hidden until something flies there.</small></div>' +
       stepGo(plan, side, SI.bases, seats, ph) + "</div>",
       imap(side, null, {terrain: o.terrain, cell: bcell, tkey: o.tkey}, picked, {big: true, pick: can && plan.step === SI.bases ? slot : null, fog: o.nofog ? null : fogSeen(side, picked)}),
       terrainPanel(side, "bases", bcell, o.tkey, picked.main));
   }
   if (tab === "coas") {
     var canCoa = canNow(plan, "coas.0", seats, ph) && plan.pick.coa == null, b = built(plan);
-    var cnote = '<p class="note">' + (canCoa ? "Pick and build three COAs. Each one puts an extra unit and a building at your Main Base on day 1. Then give each a scheme of maneuver, and recommend one to the JFACC." : plan.step > SI.coas ? "The COAs are locked in." : "The A5/A9 picks the COAs. Check that each one works for your seat.") + "</p>";
+    var cnote = '<p class="note">' + (canCoa ? "Pick and build three COAs. Each one gives your side one ability for the whole match. Then give each a scheme of maneuver, and recommend one to the JFACC." : plan.step > SI.coas ? "The COAs are locked in." : "The A5/A9 picks the COAs. Check that each one works for your seat.") + "</p>";
     if (plan.pick.coa != null) h += coaSlot(plan, side, plan.pick.coa, false, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, solo: true, after: cnote + stepGo(plan, side, SI.coas, seats, ph)});
     else h += cnote + '<div class="pwith"><div>' + coaPicker(plan, side, canCoa) +
       (b.length ? '<div class="coaslots">' + b.map(function (n) { return coaSlot(plan, side, n, canCoa, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, canRec: canCoa && canNow(plan, "pick.rec", seats, ph)}); }).join("") + "</div>" : "") + stepGo(plan, side, SI.coas, seats, ph) + "</div>" +
@@ -739,7 +743,7 @@ function briefDoc(plan, side) {
   return '<article class="opord"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " plan</p>" +
     "<h4>Mission objective</h4><p>" + esc(MISSION[side] || "") + "</p>" +
     "<h4>Enemy COAs (A5/A9)</h4><p><b>Most likely:</b> " + (plan.intel.ml ? esc(eLine(side, plan.intel.ml)) + ". " : para("")) + esc(String(plan.intel.likely || "").trim()) + "</p><p><b>Most dangerous:</b> " + (plan.intel.md ? esc(eLine(side, plan.intel.md)) + ". " : para("")) + esc(String(plan.intel.dangerous || "").trim()) + "</p>" +
-    "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(coaTitle(c, pk.coa, side)) + ".</b> " + esc(q.effect) + "</p>" +
+    "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(coaTitle(c, pk.coa, side)) + ".</b> " + esc(q.ab) + ": " + esc(q.effect) + "</p>" +
       "<p><b>Scheme of maneuver:</b> " + esc(schLine(c.sch, c.opt)) + ". <b>Islands:</b> " + x.isl.map(islName).map(esc).join(" → ") + ".</p>" +
       "<p><b>Risk Consideration:</b> " + esc(q.risk) + "</p>"
       : '<p><span class="blank">No COA locked in</span></p>') + "</article>";
@@ -765,7 +769,11 @@ function liveSteps(plan, side, v) {
     } else if (a[4]) {
       var last = i === L - 1; q.name = last ? "Strike their Main Base" : "Strike their SAMs";
       if (last && found) { q.to = [found.x, found.y]; q.state = "Found"; } else { q.unk = true; q.state = last ? "Not found yet" : "Along their coast"; }
-    } else { q.name = "Defend Outpost " + (B.o2 && to[0] === B.o2[0] && to[1] === B.o2[1] ? 2 : 1); q.state = "Hold"; }
+    } else {
+      /* turtle: an Outpost on our own coast, done once one stands near the spot */
+      q.done = ((v && v.bases) || []).some(function (b) { return b.side === side && b.kind === "forward" && E.dist(b.x, b.y, to[0], to[1]) <= 2; });
+      q.name = "Outpost " + (i + 1) + " on our coast"; q.state = q.done ? "Standing: defend it" : "Not built yet";
+    }
     if (!q.done && !next) q.next = next = true;
     return q;
   });
@@ -836,7 +844,7 @@ function playCard(plan, o) {
     if (top.innerHTML !== th) top.innerHTML = th;
   }
   if (!c || !top) out.push(acard({side: sd, act: planning ? "p-brief" : "p-read", art: img(li ? li.art : root.SFUI ? root.SFUI.seatArt("A5") : ""), done: !!c, todo: !c && planning,
-    title: c ? esc(coaTitle(c, plan.pick.coa, sd)) : "Planning", status: c ? "Scheme: " + esc(schName(schemeNow(plan, o.view))) : planning ? "Open planning: the A5/A9 builds the COAs, the JFACC decides" : "No COA locked in: no extra unit this match"}));
+    title: c ? esc(coaTitle(c, plan.pick.coa, sd)) : "Planning", status: c ? "Scheme: " + esc(schName(schemeNow(plan, o.view))) : planning ? "Open planning: the A5/A9 builds the COAs, the JFACC decides" : "No COA locked in: no ability this match"}));
   /* the Analysis Window is the A5/A9's alone during the operation (the White Cell, with no seat, sees it too) */
   if (!planning && (!seats.length || seats.indexOf("A5") >= 0)) {
     out.push(acard({side: sd, act: "p-a5", art: img(root.SFUI ? root.SFUI.seatArt("A5") : ""), title: "Analysis Window", status: "Measures of effectiveness (A5/A9 only)"}));
@@ -1110,11 +1118,11 @@ function assessHtml(plan, o) {
     var gh = {}; (v.ghosts || []).forEach(function (g) { if (!awPass(g.type, aw)) return; var r = gh[g.type] = gh[g.type] || {n: 0, t: 0}; r.n++; r.t = Math.max(r.t, g.turn || 0); });
     var ebases = (v.bases || []).filter(function (b) { return b.side === them; }), eblds = (v.buildings || []).filter(function (b) { return b.side === them; });
     body += '<div class="mtiles">' + awTile("In sight now", enemies.length, "enemy units") + awTile("Last seen", (v.ghosts || []).length, "out of sight now") +
-      awTile("Enemy bases known", ebases.length, "of 3") + awTile("Enemy buildings seen", eblds.length, "") + awDiffTile(last, prev, "evp", "Enemy VP", false) +
-      awTile("Enemy islands", theirIsl.length, "held now") + awTile("Enemy killed", awVal(last, "kills"), "units so far") + awTile("Photo today", v.sat ? "Taken" : "Not yet", "satellite") + "</div>";
+      awTile("Enemy bases known", ebases.length, "Main Base and Outposts") + awTile("Enemy buildings seen", eblds.length, "") + awDiffTile(last, prev, "evp", "Enemy VP", false) +
+      awTile("Enemy islands", theirIsl.length, "held now") + awTile("Enemy killed", awVal(last, "kills"), "units so far") + awTile("Photos left today", v.satLeft != null ? v.satLeft : v.sat ? 0 : 1, "satellite") + "</div>";
     body += '<div class="awgrid2"><section class="awcard"><h3>Enemy in sight now</h3>' + awBars(Object.keys(sn).sort(function (a, b) { return sn[b] - sn[a]; }).map(function (k) { return {l: awName(k), v: sn[k], pic: awPic(k, them), tone: "var(--" + them + ")"}; }), {empty: "Nothing in sight that matches. Ask the A6 for a satellite photo or the A2 for a drone."}) + "</section>" +
       '<section class="awcard"><h3>Last seen, out of sight now</h3>' + (Object.keys(gh).length ? '<ul class="awlist">' + Object.keys(gh).sort(function (a, b) { return gh[b].n - gh[a].n; }).map(function (k) { return '<li><span class="awpic">' + awPic(k, them) + "</span><b>" + gh[k].n + " " + esc(awName(k)) + "</b><small>last seen day " + gh[k].t + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No old sightings.</p>') + "</section></div>";
-    body += '<div class="awgrid2"><section class="awcard"><h3>Enemy bases and buildings</h3>' + (ebases.length || eblds.length ? '<ul class="awlist">' + ebases.map(function (b) { return "<li><b>" + esc(b.name) + "</b><small>Runway " + esc(b.runway === "unknown" ? "not seen today" : b.runway) + "</small></li>"; }).join("") +
+    body += '<div class="awgrid2"><section class="awcard"><h3>Enemy bases and buildings</h3>' + (ebases.length || eblds.length ? '<ul class="awlist">' + ebases.map(function (b) { return "<li><b>" + esc(b.name) + "</b><small>" + esc(b.out ? "Knocked out" : "Runway " + (b.runway === "unknown" ? "not seen today" : b.runway)) + "</small></li>"; }).join("") +
         eblds.map(function (b) { return "<li><b>" + esc(BLD[b.kind] ? BLD[b.kind].name : b.kind) + "</b><small>" + esc(E.placeOf ? E.placeOf(b.x, b.y) : "") + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No enemy base or building found yet.</p>') + "</section>" +
       awToggleChart(mr, ["seen", "evp", "kills"], sd, aw, "What we see, each day", null, null, true) + "</div>";
   }
