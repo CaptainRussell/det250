@@ -1055,6 +1055,7 @@ function make(cfg) {
      and Units. els.panel: Actions available, every decision your seats owe today. Pages that pass only
      els.panel (the White Cell console) get all of it there. */
   function drawPanel() {
+    if (tt && tt.open) ttSync();
     var sd = cfg.side(), g = st(), sel = ui.sel ? seen(ui.sel) : null;
     var only = cfg.panelOnly ? cfg.panelOnly() : null, lay = els.panel.closest && els.panel.closest(".layout.game");
     if (lay) lay.classList.toggle("wide", only != null);
@@ -1088,7 +1089,7 @@ function make(cfg) {
     var baseOn = ui.base && st().bases && st().bases[ui.base];
     var traitOn = ui.tabNow === "traits" && ui.trait;
     var coaH = ui.coav && cfg.coaCard ? cfg.coaCard() : "";
-    var selH = coaH ? coaH : baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : mePickOn ? mePanel(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.cellv ? cellCard(ui.cellv) : ui.ground ? groundCard(ui.ground) : traitOn ? traitDetail(traitOn) : hintCard(sd);
+    var selH = tt && tt.open && ttDock() ? ttDetail(ttSide(), E.catalog(g, ttSide())) : coaH ? coaH : baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : mePickOn ? mePanel(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.cellv ? cellCard(ui.cellv) : ui.ground ? groundCard(ui.ground) : traitOn ? traitDetail(traitOn) : hintCard(sd);
     if (els.sel) els.sel.innerHTML = selH; else if (sel || ui.ground || baseOn || coaH) h += selH;
     if (els.cmd) { els.cmd.innerHTML = cmdH; var box = els.cmd.closest(".cb") || els.cmd; box.classList.toggle("apicked", !!ui.atab && ui.tabNow === ui.atab); }
     else if (sd && O()) h += (sel && sel.alive && sel.side === sd ? '<section class="card">' + unitOrders(sel, sd) + "</section>" : "") + unitList(sd);
@@ -2191,7 +2192,7 @@ function make(cfg) {
       if (!canTeam("mainEffort") || O().meLock) return drawPanel();
       O().mainEffort = val || null; changedTeam("mainEffort"); return redraw();
     }
-    if (act === "fdopen") { ttToggle(true); return; }
+    if (act === "fdopen") { ttToggle(!(tt.open && ttDock())); return; }
     if (act === "trait") { var tw = ui.trait === val; only("trait"); ui.trait = tw ? null : val; return drawPanel(); }
     if (act === "apick") { var was = ui.act === val; only("act"); ui.act = was ? null : val; return redraw(); }
     if (act === "bpick") { var bw = ui.buy && ui.buy.item === val; only("buy"); ui.buy = {item: bw ? "" : val, at: "", unit: ""}; ui.ctab = "build"; return drawPanel(); }
@@ -2299,10 +2300,13 @@ function make(cfg) {
     if ((e.key === "Delete" || e.key === "Backspace") && mine(u) && O().units[u.id]) { e.preventDefault(); delete O().units[u.id]; changedUnit(u.id); return redraw(); }
   });
 
-  /* Force Development (Captain Russell, 19 Dec 2026; first called the Tech tree): every building, unit and research item in one pop-up over the map, and
+  /* On the desktop game screen the window covers only the map, and the picked item is explained in the selection box at
+     the left like everything else (Captain Russell, 22 Dec 2026). In the planning room, on the White Cell console and on
+     a phone it is still a pop-up with its own detail pane, since the selection box isn't on screen there.
+     Force Development (Captain Russell, 19 Dec 2026; first called the Tech tree): every building, unit and research item in one pop-up over the map, and
      the one window where they are bought. Three columns (Buildings, Units, Research) with one row per starting
      building, so each row reads left to right as the progression: the building, then the units and research it
-     unlocks. A tap picks a tile, outlines what it needs and what it unlocks (dashed gold), and the right pane explains it with its
+     unlocks. A tap picks a tile, outlines what it needs and what it unlocks (dashed gold), and the detail box explains it with its
      Add to the buy list, Research it or Request button. Opened by the big Force Development button at the head of the bottom bar, its action card, or the F key (T too).
      The Build and Research tabs were removed: this is the one place to buy. */
   var tt = {open: false, side: null, pick: null, el: null, btn: null};
@@ -2356,6 +2360,8 @@ function make(cfg) {
      numbers, what it needs and unlocks, and the buy controls last. */
   function ttDetail(sd, cat) {
     var c = cat.filter(function (q) { return q.item === tt.pick; })[0];
+    /* keep the picked tile in the shared buy box, so Add, Request and the place picker work on it */
+    if (c && tt.pick.indexOf("upg:") !== 0 && ttBuyable(sd, tt.pick) && (!ui.buy || ui.buy.item !== tt.pick)) ui.buy = {item: tt.pick, at: "", unit: ""};
     if (!c) return '<div class="ttdet"><p class="tthint">Each row is one directorate: its building, then the units and research it unlocks. Tap any tile to see what it does, what it costs and who approves it.</p>' +
       '<div class="clegend ttleg">' + LEG.sup + LEG.rp + LEG.lock + LEG.list + LEG.have + "</div></div>";
     var kind = c.item.split(":")[0], k = c.item.slice(c.item.indexOf(":") + 1), s2 = ttState(sd, c, ttLeft(sd));
@@ -2386,8 +2392,6 @@ function make(cfg) {
     if (!tt.open || !tt.el) return;
     var sd = ttSide(), cat = E.catalog(st(), sd), left = ttLeft(sd), rel = ttRel(cat);
     var body = tt.el.querySelector(".ttbody"), det = tt.el.querySelector(".ttdet"), keep = body ? body.scrollTop : 0, dkeep = det ? det.scrollTop : 0;
-    /* keep the picked tile in the shared buy box, so Add, Request and the place picker work as on the Build tab */
-    if (tt.pick && tt.pick.indexOf("upg:") !== 0 && ttBuyable(sd, tt.pick) && (!ui.buy || ui.buy.item !== tt.pick)) ui.buy = {item: tt.pick, at: "", unit: ""};
     var rows = TT_ROOTS.concat([""]).map(function (r) {
       var mine = cat.filter(function (c) { return ttRoot(c) === r; });
       var cell = function (f, label) { var ts = mine.filter(f);
@@ -2411,22 +2415,51 @@ function make(cfg) {
       '<div class="ttmain"><div class="ttbody"><div class="ttr tthd">' + TT_HEAD.map(function (q) {
         /* each column names who approves it (Captain Russell, 19 Dec 2026) */
         return '<div class="ttc">' + seatWho(sd, q[1], 40) + "<span><b>" + q[0] + "</b><small>" + esc((SEAT_NAME[q[1]] || q[1]).split(" /")[0]) + " approves</small></span></div>"; }).join("") + "</div>" + rows + "</div>" +
-      ttDetail(sd, cat) + "</div>";
+      (ttDock() ? "" : ttDetail(sd, cat)) + "</div>";
     tt.el.innerHTML = h;
     body = tt.el.querySelector(".ttbody"); if (body) body.scrollTop = keep;
     det = tt.el.querySelector(".ttdet"); if (det) det.scrollTop = dkeep;
   }
-  function ttToggle(on, pick) {
-    tt.open = on == null ? !tt.open : !!on;
-    if (tt.open && pick) tt.pick = pick;
-    var fb = document.querySelectorAll(".fdbtn"); for (var i = 0; i < fb.length; i++) fb[i].classList.toggle("on", tt.open);
+  /* docked: over the map, with the selection box at the left as its detail pane */
+  var ttMq = window.matchMedia ? window.matchMedia("(min-width:1000px)") : null;
+  function ttDock() {
+    return !!(els.sel && merged() && ttMq && ttMq.matches && !document.querySelector("dialog[open]") && !(cfg.panelOnly && cfg.panelOnly() != null));
+  }
+  /* something else on the game screen was picked, so the selection box and the map belong to that */
+  function ttElse() { return !!(ui.pick || ui.coav || ui.mePick || ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait); }
+  function ttSync() {
     if (!tt.wrap) return;
+    var dock = ttDock(); if (tt.open && dock && ttElse()) tt.open = false;
     /* over an open modal (the planning room) the pop-up must sit inside it to show on top (21 Dec 2026) */
-    var dlg = tt.open && document.querySelector("dialog[open]");
-    if (dlg && tt.wrap.parentNode !== dlg) dlg.appendChild(tt.wrap); else if (!dlg && tt.wrap.parentNode !== document.body) document.body.appendChild(tt.wrap);
+    var home = tt.open && dock ? els.map.parentNode : (tt.open && document.querySelector("dialog[open]")) || document.body;
+    if (tt.wrap.parentNode !== home) home.appendChild(tt.wrap);
+    tt.wrap.classList.toggle("dock", tt.open && dock); tt.el.setAttribute("aria-modal", String(!dock));
     tt.wrap.hidden = !tt.open; document.documentElement.classList.toggle("ttopen", tt.open);
-    if (!tt.open && tt.pick && ui.buy && ui.buy.item === tt.pick) { ui.buy = {item: "", at: "", unit: ""}; drawPanel(); }
-    if (tt.open) { ttDraw(); var x = tt.el.querySelector(".ttx"); if (x) x.focus({preventScroll: true}); }
+    if (!tt.open && tt.pick && ui.buy && ui.buy.item === tt.pick) ui.buy = {item: "", at: "", unit: ""};
+    var fb = document.querySelectorAll(".fdbtn"); for (var i = 0; i < fb.length; i++) fb[i].classList.toggle("on", tt.open);
+  }
+  function ttToggle(on, pick) {
+    var was = tt.open; tt.open = on == null ? !tt.open : !!on;
+    if (tt.open && pick) tt.pick = pick;
+    if (tt.open && ttDock()) { only(""); ui.pick = null; closePicker(); }
+    ttSync();
+    if (ttDock() ? was || tt.open : was && !tt.open) redraw(); else ttDraw();
+    if (tt.open) { var x = tt.el && tt.el.querySelector(".ttx"); if (x) x.focus({preventScroll: true}); }
+  }
+  /* a pick inside the window or its detail box; true when it was handled here */
+  function ttClick(e) {
+    var b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
+    var a = b.dataset.act, v = b.dataset.val, sd = ttSide();
+    var pick = function (it) {
+      tt.pick = it; ui.buy = {item: it && it.indexOf("upg:") !== 0 && ttBuyable(sd, it) ? it : "", at: "", unit: ""}; e.stopImmediatePropagation();
+      if (ttDock()) { drawPanel(); els.sel.scrollTop = 0; }
+      ttDraw(); };
+    if (a === "ttclose") { e.stopImmediatePropagation(); return ttToggle(false); }
+    if (a === "ttside") { tt.side = v; return pick(null); }
+    /* the buy box's "Show the building" button moves the pick inside the tree */
+    if (a === "ttpick" || a === "bpick") return pick(tt.pick === v ? null : v);
+    if (a === "rview") return pick(tt.pick === "upg:" + v ? null : "upg:" + v);
+    /* Add, Research it and Request run the shared onClick */
   }
   ui.techTree = ttToggle;
   (function () {
@@ -2447,20 +2480,12 @@ function make(cfg) {
     tt.el = document.createElement("div"); tt.el.className = "ttpop"; tt.el.hidden = true;
     tt.el.setAttribute("aria-modal", "true");
     tt.el.setAttribute("role", "dialog"); tt.el.setAttribute("aria-label", "Force Development");
-    tt.el.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-act]"); if (!b || !tt.el.contains(b) || b.disabled) return;
-      var a = b.dataset.act, v = b.dataset.val, sd = ttSide();
-      var pick = function (it) { tt.pick = it; ui.buy = {item: it && it.indexOf("upg:") !== 0 && ttBuyable(sd, it) ? it : "", at: "", unit: ""}; e.stopImmediatePropagation(); ttDraw(); };
-      if (a === "ttclose") { e.stopImmediatePropagation(); return ttToggle(false); }
-      if (a === "ttside") { tt.side = v; e.stopImmediatePropagation(); return pick(null); }
-      if (a === "ttpick") return pick(tt.pick === v ? null : v);
-      /* the buy box's Close and "Show the building" buttons move the pick inside the tree */
-      if (a === "bpick") return pick(tt.pick === v ? null : v);
-      if (a === "rview") return pick(tt.pick === "upg:" + v ? null : "upg:" + v);
-      /* Add, Research it and Request run the same code as the Build and Research tabs (onClick below) */
-    });
+    tt.el.addEventListener("click", ttClick);
+    if (els.sel) els.sel.addEventListener("click", function (e) { if (tt.open && ttDock()) ttClick(e); }, true);
+    /* the window can't cover the day's playback */
+    document.addEventListener("sf-playback", function () { if (tt.open && ttDock()) ttToggle(false); });
+    if (ttMq && ttMq.addEventListener) ttMq.addEventListener("change", function () { if (tt.open) redraw(); });
     tt.el.addEventListener("click", onClick); tt.el.addEventListener("change", onChange);
-    /* over the whole game screen, so the tree has room to branch (it still sits over the map) */
     tt.wrap = document.createElement("div"); tt.wrap.className = "ttwrap"; tt.wrap.hidden = true; tt.wrap.appendChild(tt.el);
     tt.wrap.addEventListener("click", function (e) { if (e.target === tt.wrap) ttToggle(false); });
     document.body.appendChild(tt.wrap); tt.el.hidden = false;

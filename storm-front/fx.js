@@ -459,6 +459,7 @@ var cardEnd = null;   /* closes the end-of-day card while one is up */
 function stop() { if (run) run.skip = true; if (cardEnd) cardEnd(); }
 function playing() { return !!run; }
 function play(map, events, opts) {
+  try { document.dispatchEvent(new Event("sf-playback")); } catch (e) {}
   opts = opts || {};
   if (run) { run.skip = true; if (opts.from != null) run.restart = true; }
   if (cardEnd) cardEnd();
