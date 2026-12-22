@@ -533,7 +533,7 @@ function injectCard(host, e, side) {
   /* home strikes open on a fixed day (22 Dec 2026): that card is headed by the day, not Inject */
   var dy = /^(Day \d+): /.exec(e.text || ""), body = (e.text || "").replace(/^Inject for day \d+, [^:]+: /, ""), nm = dy ? dy[0] + e.name + ". " : "";
   if (nm && body.indexOf(nm) === 0) body = body.slice(nm.length);
-  d.innerHTML = (a ? '<img src="' + BASE + a + '.webp" alt="">' : "") + "<div><small>" + (dy ? esc(dy[1]) : "Inject") + "</small><b>" + esc(e.name || "") + "</b><p>" + esc(body) + "</p></div>";
+  d.innerHTML = (a ? '<img src="' + BASE + a + '.webp" alt="">' : "") + "<div><small>" + (dy ? esc(dy[1]) : "Inject") + "</small><b>" + esc(e.name || "") + "</b><p>" + vpx(esc(body), side) + "</p></div>";
   host.appendChild(d);
   requestAnimationFrame(function () { d.classList.add("in"); });
   return wait(2600).then(function () { d.classList.remove("in"); d.classList.add("out"); return wait(380); }).then(function () { d.remove(); });

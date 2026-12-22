@@ -180,7 +180,7 @@
     A.float = function (at, txt, col, dy, vp) {
       if (rm) return; var q = cellXY(at);
       var e = el("text", {"class": "flt", x: q[0], y: q[1] - 30 + (dy || 0), style: "--tc:" + (col || "#f1be48")}, fxt); e.textContent = txt; later(e, 2200);
-      if (vp) { var w = 0; try { w = e.getComputedTextLength(); } catch (x) {} var g = el("svg", {"class": "flt vpfx " + vp, viewBox: "0 0 24 24", width: 26, height: 26, x: q[0] + w / 2 + 5, y: q[1] - 50 + (dy || 0)}, fxt); g.innerHTML = VPP; later(g, 2200); }
+      if (vp) { var w = 0; try { w = e.getComputedTextLength(); } catch (x) {} var g = el("svg", {"class": "flt vpfx " + vp, viewBox: "0 0 24 24", width: 26, height: 26, x: q[0] + w / 2 + 5, y: q[1] - 50 + (dy || 0)}, fxt); g.innerHTML = vp === "sup" ? '<circle cx="12" cy="12" r="10.5" fill="#f1be48"/><text x="12" y="17.5" text-anchor="middle" font-size="16" font-weight="900" fill="#1b1b1d" stroke="none">$</text>' : VPP; later(g, 2200); }
     };
     A.ring = function (at, k, col, cls) {
       var q = cellXY(at);
@@ -259,7 +259,7 @@
         .d(function (a) { a.act(2); a.cur("u:hq9"); }).w(900)
         .d(function (a) { a.click(); a.reticle("hq9", TONE.A2); }).w(500)
         .d(function (a) { a.float("hq9", "Designated: 70% becomes 85%", TONE.A2, 86); }).w(2000)
-        .d(function (a) { a.act(3); a.cur([1, 5]); }).w(900).d(function (a) { a.click(); a.reveal("dec"); a.float([1, 5], "Decoy: 2 supply", "#f1be48", -18); }).w(1600)
+        .d(function (a) { a.act(3); a.cur([1, 5]); }).w(900).d(function (a) { a.click(); a.reveal("dec"); a.float([1, 5], "Decoy: 2", "#f1be48", -18, "sup"); }).w(1600)
         .d(function (a) { a.float([1, 5], "China sees an F-22", "#fb923c", -18); a.curOff(); }).w(1400);
     }
   };
@@ -394,7 +394,7 @@
         .d(function (a) { a.cls('.fdpop .fdr[data-row="A3"] .fdc .ft', "unl"); }).w(1500)
         .d(function (a) { a.curOff(); a.cls(".fdpop", "on", false); a.act(3); a.tint([[0, 0], [0, 1], [1, 1], [0, 5], [0, 6], [1, 6], [0, 7]], "okc"); }).w(900)
         .d(function (a) { a.cur([1, 1]); }).w(900).d(function (a) { a.click(); a.cls(".hx.okc", "okc", false); a.base("uo1"); a.count("[data-sup]", 11, 700); a.pop(".mbar .msup", "-5", "#f1be48"); }).w(1200)
-        .d(function (a) { a.curOff(); a.float([1, 1], "2 supply a day", "#f1be48", -24); }).w(2400);
+        .d(function (a) { a.curOff(); a.float([1, 1], "+2 a day", "#f1be48", -24, "sup"); }).w(2400);
     }
   };
 
