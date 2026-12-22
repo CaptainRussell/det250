@@ -186,5 +186,5 @@ window.D250_ROSTER = {
   "DonahoeWilliamJ": ["Donahoe","William","Graybeard",{"mi":"J.","as":"AS800","left":"2026-12-17","reason":"Commissioned"}],
   "WarnerNicole": ["Warner","Nicole","Graybeard",{"as":"AS800","left":"2026-12-17","reason":"Commissioned"}]
 },
-"pending": {"mentors": true, "flights": ["bc-a", "bc-b", "bcl-e", "bcl-f"]}
+"pending": {"mentors": false, "flights": ["bc-a", "bc-b", "bcl-e", "bcl-f"]}
 };
