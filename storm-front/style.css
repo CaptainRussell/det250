@@ -2386,3 +2386,18 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 }
 @media (min-width:1200px){.sfgame:not(.sftest) .toolbar{min-height:var(--hh,82px)} .sfgame:not(.sftest) .toolbar>.scorewrap{width:max-content} .tb-picks{flex-direction:column;align-items:flex-end;gap:4px!important}}
 @media (min-width:1900px){.sfgame.sftest .toolbar{min-height:var(--hh,82px)} .sfgame.sftest .toolbar>.scorewrap{width:max-content}}
+
+/* the locked-in COA over the live map (Captain Russell, 22 Dec 2026): numbered steps under the units, the next one bright,
+   the held ones faded */
+.coaov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.coaov .lstep{opacity:.72} .coaov .lstep.next{opacity:1} .coaov .lstep.done{opacity:.38}
+.coaov .lcase{stroke:#05080f;stroke-width:2.7;stroke-linecap:round;opacity:.5}
+.coaov .carrow{stroke-width:1.5} .coaov .next .carrow{stroke-width:2} .coaov .carrow.ecoa{opacity:1}
+.coaov .lnum{stroke:#fff;stroke-width:.7} .coaov .usa .lnum{fill:var(--usa)} .coaov .china .lnum{fill:var(--china)} .coaov .done .lnum{fill:#15803d}
+.coaov .lnt{font:900 4.4px system-ui;fill:#fff;text-anchor:middle}
+.lsteps{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+.lsteps li{display:grid;grid-template-columns:26px 1fr;column-gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--d250-line);border-radius:8px}
+.lsteps li.next{border-color:#fff} .lsteps li.done{opacity:.65}
+.lsteps i{grid-row:1/3;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:900 13px system-ui;color:#fff;background:var(--usa)} .lsteps i.china{background:var(--china)} .lsteps .done i{background:#15803d}
+.lsteps b{font-size:14px;line-height:1.2} .lsteps small{font-size:12px;color:var(--d250-soft)} .lsteps small.usa{color:#7fb2ff} .lsteps small.china{color:#ffae6b}
+.lew{display:flex} .lew button{flex:1;padding-left:4px;padding-right:4px}

@@ -748,6 +748,67 @@ function briefDoc(plan, side) {
 function schemeNow(plan, v) { var c = pickedCoa(plan); if (!c) return null; var k = v && v.scheme; return SCH[k] ? k : c.sch; }
 function planNow(plan, side, v) { var c = pickedCoa(plan); if (!c) return null; var k = schemeNow(plan, v); return expand(side, k === c.sch ? c : {k: c.k, sch: k, opt: null}, basesOf(plan, side)); }
 
+/* ---------- the locked-in COA over the live game map (Captain Russell, 22 Dec 2026: the planning map gets the team its
+   bearings; once the COA is locked in, its button draws the plan on the map the game is played on). Each step is numbered
+   and reads the side's own view: an island you hold is done, the next one is bright, and their Main Base moves from a
+   guess (?) to its real cell once your sensors find it. ---------- */
+function mainOf(v, sd) { return ((v && v.bases) || []).filter(function (b) { return b.side === sd && b.kind === "main"; })[0] || null; }
+function liveSteps(plan, side, v) {
+  var c = pickedCoa(plan), x = c && planNow(plan, side, v); if (!x) return [];
+  var sch = schemeNow(plan, v), B = basesOf(plan, side), en = E.OTHER[side], found = mainOf(v, en), next = false, L = x.arrows.length;
+  return x.arrows.map(function (a, i) {
+    var to = [a[2], a[3]], q = {from: [a[0], a[1]], to: to}, isl = SC.islands.filter(function (s) { return s.cells.some(function (k) { return k[0] === to[0] && k[1] === to[1]; }); })[0];
+    if (isl) {
+      var h = v && v.islands && v.islands[isl.id] ? v.islands[isl.id].holder : null, hit = sch === "base", show = sch === "feint" && !i;
+      q.name = (hit ? "Strike garrisons: " : show ? "Feint: " : sch === "feint" ? "Land: " : "") + isl.name;
+      q.state = h === side ? "We hold it" : h === en ? NAME[en] + " holds it" : hit ? "No garrison" : "Open"; q.by = h; q.done = !show && h === side;
+    } else if (a[4]) {
+      var last = i === L - 1; q.name = last ? "Strike their Main Base" : "Strike their SAMs";
+      if (last && found) { q.to = [found.x, found.y]; q.state = "Found"; } else { q.unk = true; q.state = last ? "Not found yet" : "Along their coast"; }
+    } else { q.name = "Defend Outpost " + (B.o2 && to[0] === B.o2[0] && to[1] === B.o2[1] ? 2 : 1); q.state = "Hold"; }
+    if (!q.done && !next) q.next = next = true;
+    return q;
+  });
+}
+/* off: how far the line sits to one side, so an enemy arrow on the same path never covers ours */
+function liveLine(p, q, cls, sd, off) {
+  var a = E.hexMid(p[0], p[1]), b = E.hexMid(q[0], q[1]), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.sqrt(dx * dx + dy * dy) || 1; off = off || 0;
+  a = [a[0] - dy / L * off, a[1] + dx / L * off]; b = [b[0] - dy / L * off, b[1] + dx / L * off];
+  var f = Math.min(.45, L * .2), g = Math.min(.6, L * .25);
+  var P = [a[0] + dx / L * f, a[1] + dy / L * f], Q = [b[0] - dx / L * g, b[1] - dy / L * g], n = function (k) { return (k * MC).toFixed(1); };
+  var at = 'x1="' + n(P[0]) + '" y1="' + n(P[1]) + '" x2="' + n(Q[0]) + '" y2="' + n(Q[1]) + '"';
+  return {svg: '<line class="lcase" ' + at + '/><line class="carrow ' + sd + " " + cls + '" ' + at + ' marker-end="url(#ah-' + sd + ')"/>', mid: [(P[0] * .45 + Q[0] * .55) * MC, (P[1] * .45 + Q[1] * .55) * MC], end: [b[0] * MC, b[1] * MC]};
+}
+/* w: null, "ml" or "md", the enemy COA drawn with ours */
+function liveOverlay(plan, side, v, w) {
+  var h = planDefs(), en = E.OTHER[side], ours = mainOf(v, side), theirs = mainOf(v, en), t1 = function (k) { return k.toFixed(1); };
+  if (w) enemyArrows(plan, side, w).forEach(function (it) {
+    it.x.arrows.forEach(function (a, i) {
+      var p = theirs ? [theirs.x, theirs.y] : [a[0], a[1]], q = a[4] && i === it.x.arrows.length - 1 && ours ? [ours.x, ours.y] : [a[2], a[3]], l = liveLine(p, q, "ecoa " + w, en, .45);
+      h += '<g class="lstep">' + l.svg + '<text class="etag" x="' + t1(l.mid[0]) + '" y="' + t1(l.mid[1] + 1.8) + '">' + w.toUpperCase() + "</text></g>";
+    });
+    if (!theirs) { var m = E.hexMid.apply(null, estBases(en).main); h += '<text class="cunk" x="' + t1(m[0] * MC) + '" y="' + t1(m[1] * MC + 2.6) + '">?</text>'; }
+  });
+  /* the next step is drawn last, on top */
+  liveSteps(plan, side, v).map(function (q, i) { q.i = i; return q; }).sort(function (a, b) { return (a.next ? 1 : 0) - (b.next ? 1 : 0); }).forEach(function (q) {
+    var l = liveLine(q.from, q.to, q.unk ? "unk" : "", side);
+    h += '<g class="lstep ' + side + (q.done ? " done" : q.next ? " next" : "") + '">' + l.svg + '<circle class="lnum" cx="' + t1(l.mid[0]) + '" cy="' + t1(l.mid[1]) + '" r="3"/><text class="lnt" x="' + t1(l.mid[0]) + '" y="' + t1(l.mid[1] + 1.5) + '">' + (q.done ? "✓" : q.i + 1) + "</text>" +
+      (q.unk ? '<text class="cunk" x="' + t1(l.end[0]) + '" y="' + t1(l.end[1] + 2.6) + '">?</text>' : "") + "</g>";
+  });
+  return '<svg class="mov coaov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '" aria-hidden="true">' + h + "</svg>";
+}
+/* the same steps in the selection box at the left, with a switch for the enemy COA */
+function liveCard(plan, side, v, w) {
+  var c = pickedCoa(plan), li = c && coaInfo(side, c.k); if (!li) return "";
+  var sch = schemeNow(plan, v), h = '<section class="card ucard sel bdet coacard"><div class="uhead"><span class="uthumb">' + art(li.art) + '</span><div class="uht"><b>' + esc(coaTitle(c, plan.pick.coa, side)) + "</b><small>" + esc(schName(sch)) + "</small></div></div>";
+  h += '<ol class="lsteps">' + liveSteps(plan, side, v).map(function (q, i) {
+    return '<li class="' + (q.done ? "done" : q.next ? "next" : "") + '"><i class="' + side + '">' + (q.done ? "✓" : i + 1) + "</i><b>" + esc(q.name) + "</b><small" + (q.by ? ' class="' + q.by + '"' : "") + ">" + esc(q.state) + "</small></li>"; }).join("") + "</ol>";
+  var has = EW.filter(function (q) { return enemyX(side, plan.intel[q[0]]); });
+  if (has.length) h += '<p class="bgh">Enemy COA on the map</p><div class="seg sm lew" role="group" aria-label="Enemy COA on the map">' + [["", "Off"]].concat(has.map(function (q) { return [q[0], q[0] === "ml" ? "Most likely" : "Most dangerous"]; })).map(function (q) {
+    return '<button type="button" data-act="p-lew" data-side="' + side + '" data-w="' + q[0] + '" aria-pressed="' + ((w || "") === q[0]) + '">' + q[1] + "</button>"; }).join("") + "</div>" + (w ? '<p class="note">' + esc(eLine(side, plan.intel[w])) + "</p>" : "");
+  return h + "</section>";
+}
+
 /* ---------- during play: the COA, the planned branch and the A5/A9's assessment ---------- */
 /* o: {side, seats, phase, view (the side's engine view), orders (the side's draft)} */
 function branchState(plan, o) {
@@ -768,9 +829,9 @@ function playCard(plan, o) {
      the planning card stays on the panel only until a COA is locked in */
   var top = typeof document !== "undefined" ? document.getElementById("coaTop") : null;
   if (top) {
-    /* the badge is the COA's picture with just COA over it (Captain Russell, 20 Dec 2026); a click opens it as on the Decision step */
+    /* the badge is the COA's picture with just COA over it (Captain Russell, 20 Dec 2026); a click draws it over the live map (22 Dec 2026) */
     var cn = c ? esc(coaTitle(c, plan.pick.coa, sd)) : "";
-    var th = c ? '<button type="button" class="mebadge coabadge ' + sd + '" data-act="p-read" data-side="' + sd + '" title="Our COA: ' + cn + '" aria-label="Our COA: ' + cn + '">' + img(li ? li.art : "") +
+    var th = c ? '<button type="button" class="mebadge coabadge ' + sd + (o.cov ? " on" : "") + '" data-act="p-read" data-side="' + sd + '" title="Show our COA on the map: ' + cn + '" aria-pressed="' + !!o.cov + '" aria-label="Show our COA on the map: ' + cn + '">' + img(li ? li.art : "") +
       "<b>COA</b></button>" : "";
     if (top.innerHTML !== th) top.innerHTML = th;
   }
@@ -1373,7 +1434,9 @@ function screen(o) {
   function act(a, t) {
     var side = sd(t), plan = side && o.plan(side), n = t.dataset && t.dataset.n !== undefined && t.dataset.n !== "" ? +t.dataset.n : null;
     if (a === "p-brief") { brief(side); return true; }
-    if (a === "p-read") { brief(side, true); return true; }
+    /* the locked-in COA over the live map, on and off (Captain Russell, 22 Dec 2026); the page redraws */
+    if (a === "p-read") { st.cov = !st.cov; return true; }
+    if (a === "p-lew") { st.lew = t.dataset.w || null; o.redraw(); return true; }
     if (a === "p-a5") { assess(side); return true; }
     if (a === "p-fd") { if (o.forceDev) o.forceDev(t.dataset.item || null); return true; }
     /* the Analysis Window's own controls (wave 18): screen state only, never sent */
@@ -1478,17 +1541,19 @@ function screen(o) {
     listen(o.aarEl);
     o.aarEl.addEventListener("click", function (e) { var t = e.target.closest("[data-act]"); if (t && t.dataset.act === "p-print") { document.body.classList.add("print-aar"); window.print(); setTimeout(function () { document.body.classList.remove("print-aar"); }, 500); } });
   }
-  function popts(side) { return {side: side, seats: o.seats(side), phase: o.phase(), view: o.view ? o.view(side) : null, orders: o.orders ? o.orders(side) : null}; }
+  function popts(side) { return {side: side, seats: o.seats(side), phase: o.phase(), view: o.view ? o.view(side) : null, orders: o.orders ? o.orders(side) : null, cov: st.cov}; }
   return {st: st, panel: function () { var side = o.side(); return playCard(o.plan(side), popts(side)); },
     card: function () { var side = o.side(); return playCard(o.plan(side), popts(side)); },
     callNote: function () { var side = o.side(); return side && o.plan(side) ? callNote(o.plan(side), popts(side)) : ""; },
-    listen: listen, act: act, brief: brief, refresh: refresh, closeRoom: closeRoom, briefOpen: function () { return briefAt && briefAt.kind === "plan" ? briefAt : null; }, mapClick: function () { return false; }, overlay: function () { return ""; }, merge: merge, showDoc: showDoc, drawAar: drawAar, aarFocus: aarFocus};
+    listen: listen, act: act, brief: brief, refresh: refresh, closeRoom: closeRoom, briefOpen: function () { return briefAt && briefAt.kind === "plan" ? briefAt : null; }, mapClick: function () { return false; }, coaOn: function () { return !!st.cov; },
+    overlay: function () { var s = st.cov && o.side(), p = s && o.plan(s); return p && pickedCoa(p) ? liveOverlay(p, s, o.view ? o.view(s) : null, st.lew) : ""; },
+    coaCard: function () { var s = st.cov && o.side(), p = s && o.plan(s); return p ? liveCard(p, s, o.view ? o.view(s) : null, st.lew) : ""; }, merge: merge, showDoc: showDoc, drawAar: drawAar, aarFocus: aarFocus};
 }
 
 var api = {blank: blank, fix: fix, checkDps: function () { return []; }, field: field, canEdit: canEdit, applyPatch: applyPatch, getPath: getPath,
   progress: progress, briefDoc: briefDoc, planHtml: planHtml, playCard: playCard, assessHtml: assessHtml, callNote: callNote, snap: snap, aarHtml: aarHtml,
   activeCoa: activeCoa, pickedCoa: pickedCoa, coaName: coaName, coaTitle: coaTitle, MISSION: MISSION, coaInfo: coaInfo, stage: stage, AAR_AREAS: AAR_AREAS, screen: screen,
-  activeScheme: activeScheme, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SI: SI, SLOTS: SLOTS, stepBlock: stepBlock, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, schLine: schLine, planNow: planNow, coaList: coaList,
+  activeScheme: activeScheme, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SI: SI, SLOTS: SLOTS, stepBlock: stepBlock, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, schLine: schLine, planNow: planNow, liveSteps: liveSteps, coaList: coaList,
   TRIG: TRIG, trigFired: trigFired, PHASES: PHASES, phaseOf: phaseOf};
 root.SFPlan = api;
 if (typeof module !== "undefined" && module.exports) module.exports = api;
