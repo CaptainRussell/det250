@@ -428,7 +428,7 @@ function make(cfg) {
     } else if (cs.flexBasis === "100%") free = box.width;
     else free = box.width - kids.reduce(function (a, k) { return a + k.width + 12; }, 0);
     /* the widest the first row gets at its normal size: COA badge, Victory Points and the longest main effort */
-    var need = innerWidth < 1200 || (test && innerWidth < 1600) ? 400 : 545;
+    var need = innerWidth < 1200 || (test && innerWidth < 1600) ? 380 : 490;
     var under = Math.max(0, lay.getBoundingClientRect().top - box.bottom), top = box.top + (window.scrollY || 0);
     var spare = innerHeight - 10 - top - under - (w / E.mapW() * E.mapH() + 2 + pad) - (notesEl ? notesEl.offsetHeight + 8 : 0);
     var tall = Math.max(108, Math.min(160, spare)), snap = function (v) { return Math.floor(v * 20) / 20; };
@@ -726,7 +726,7 @@ function make(cfg) {
     /* the main effort sits beside the Victory Points for the whole staff, off the map (Captain Russell, 19 Dec 2026),
        as soon as the A5/A9 picks it (20 Dec 2026): dashed until it is locked in */
     var meEl = document.getElementById("meTop");
-    if (meEl) { var meH = mfo && !st().over ? '<button type="button" class="mebadge' + (mlk ? "" : " pend") + (ui.meTop ? " on" : "") + '" title="What ' + esc(mfo.name) + ' does">' + img(focusArt(mfo), "", "") + "<span><small>" + (mlk ? "Main effort, day " + st().turn : "Main effort, not locked in") + "</small><b>" + esc(mfo.name) + "</b></span></button>" : ""; if (meEl.innerHTML !== meH) meEl.innerHTML = meH;
+    if (meEl) { var meH = mfo && !st().over ? '<button type="button" class="mebadge' + (mlk ? "" : " pend") + (ui.meTop ? " on" : "") + '" title="What ' + esc(mfo.name) + ' does. ' + (mlk ? "Locked in for today" : "Not locked in yet") + '">' + img(focusArt(mfo), "", "") + "<span><small>Main effort</small><b>" + esc(mfo.name) + "</b></span></button>" : ""; if (meEl.innerHTML !== meH) meEl.innerHTML = meH;
       /* a click on it explains the main effort in the selection box at the left (Captain Russell, 20 Dec 2026) */
       if (!meEl._wired) { meEl._wired = true; meEl.addEventListener("click", function () { var f = O() && O().mainEffort; if (!f) return; var was = ui.meTop && ui.fview === f; only(was ? "" : "focus"); if (!was) { ui.fview = f; ui.meTop = true; if (els.sel) ui.mePick = true; } redraw(); }); } }
     var wfl = !sd ? '<div class="wflags" aria-hidden="true">' + E.SIDES.map(function (q) { var p = flagClear(q, Object.keys(g.bases || {}).map(function (id) { return g.bases[id]; }).filter(function (b) { return b.side === q; }).map(function (b) { return [b.x, b.y]; }));
