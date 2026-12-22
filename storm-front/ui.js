@@ -2480,9 +2480,9 @@ function make(cfg) {
   }
   function ttTile(sd, c, left, rel) {
     var s2 = ttState(sd, c, left), kind = c.item.split(":")[0], r = rel[c.item];
-    return ctile({act: "ttpick", val: c.item, art: img(itemArt(c.item, sd), "", ""), ico: kind === "unit" ? icon(c.item.slice(5), sd) : "", name: c.name, bare: true,
+    return ctile({act: "ttpick", val: c.item, art: img(itemArt(c.item, sd), "", ""), ico: kind === "unit" ? icon(c.item.slice(5), sd) : "", name: c.name, bare: true, cost: c.cost, res: c.res,   /* cost at the bottom right (Captain Russell, 22 Dec 2026) */
       state: s2[0], badge: s2[1].replace(/^✓.*/, "✓").replace("Have ", "×"), on: tt.pick === c.item, attrs: r ? ' data-rel="' + r + '"' : "",
-      title: c.name + (s2[0] === "lockd" ? " (needs a " + B[c.needs].name + ")" : s2[0] === "poor" ? " (not enough " + (c.res ? "research points" : "supply") + " left today)" : "")});
+      title: c.name + ", " + c.cost + (c.res ? " research point" + (c.cost === 1 ? "" : "s") : " supply") + (s2[0] === "lockd" ? " (needs a " + B[c.needs].name + ")" : s2[0] === "poor" ? " (not enough " + (c.res ? "research points" : "supply") + " left today)" : "")});
   }
   /* what this screen can do with the picked tile: buy it, research it, or ask the A4/A7 for it */
   function ttBuyable(sd, item) { return !!cfg.side() && !!ttOrders() && shownCatalog(sd).some(function (q) { return q.item === item; }); }

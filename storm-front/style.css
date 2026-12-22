@@ -2516,8 +2516,11 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .ttpop .ct .ctp{aspect-ratio:auto;height:clamp(50px,calc((100cqh - 372px) / 6),150px)}
 .ttpop .ct .cts{font-size:12px;line-height:18px;padding:0 7px}
 .ttpop .ct .ctl{width:26px;height:26px} .ttpop .ct .ctl svg{width:16px;height:16px}
+/* the cost, small, at the bottom right of every Force Development tile (Captain Russell, 22 Dec 2026); the state badge goes to the top left so the two never meet on a small tile */
+.ttpop .ct .ctc{top:auto;right:3px;bottom:3px;gap:3px;padding:1px 6px 1px 2px;font-size:12px;line-height:16px}
+.ttpop .ct :is(.cts,.ctl){top:3px;left:3px;bottom:auto}
 @container fd (max-height:640px){.tthead{padding:4px 10px}.ttr.tthd .ttc{padding:2px 10px}.ttr.tthd .ttc .swho{--sz:28px!important;width:28px;height:28px}.ttband{padding:1px 8px;margin-top:1px}.ttband .swho{--sz:18px!important;width:18px;height:18px}.ttband b{font-size:12px}.ttr .ttc{padding:2px 6px 3px}.ttpop .ttrow{row-gap:4px}.ttpop .ct .ctp{height:clamp(36px,calc((100cqh - 266px) / 6),60px)}}
-@container fd (max-width:900px){.ttpop .ttrow{gap:5px}.ttpop .ct .cts{font-size:11px;line-height:16px;padding:0 5px}}
+@container fd (max-width:900px){.ttpop .ttrow{gap:5px}.ttpop .ct .cts{font-size:11px;line-height:16px;padding:0 5px}.ttpop .ct .ctl{width:22px;height:22px}.ttpop .ct .ctl svg{width:14px;height:14px}}
 @container fd (max-width:520px){.ttr,.ttr.tthd{grid-template-columns:repeat(3,minmax(0,1fr))!important}.ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.ttpop .ct .ctp{height:52px}}
 @media (max-width:760px){.ttpop{container-type:inline-size}}
 @media (max-width:760px){.mewrap,.mewrap #supply,.mewrap>*{flex-wrap:wrap}}
