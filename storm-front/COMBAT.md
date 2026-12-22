@@ -6,7 +6,7 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 
 ## The map
 
-- The map is a grid 16 cells wide and 12 tall. China holds the west edge and the USA holds the east edge.
+- The map is a grid 16 cells wide and 14 tall (it was 12 tall until 22 Dec 2026, Captain Russell: the board now fills a normal screen's height; the two new rows are in the south, so every distance between bases and islands stayed the same). China holds the west edge and the USA holds the east edge.
 - **Not mirrored** (Captain Russell, 13 Dec 2026). The bases, coasts and islands sit differently on each side, but the distances are kept fair:
   - At the scenario's default spots, China Outpost 1 is 3 cells from Banoka Island and USA Outpost 2 is 3 cells from Tavu Atoll. Each side has one island close to home, and they are not the same kind of island.
   - Port Selang sits east of the centre line, 5 cells from China Outpost 2 and 5 from USA Outpost 1 (default spots).
@@ -44,7 +44,7 @@ On the game map each island shows its bonus as one icon under its name; a click 
 Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`SFMap.generate(spec)`) builds a whole scenario map from one seed spec `{seed, layout, n, flip}`; the same spec always gives the same map, so the host, every seat, the packet (`packet/?map=seed.layout.n.flip`) and a saved match file draw the same one. A game keeps its spec in `st.map` (null = Classic); `SFEngine.useMap(spec)` swaps the scenario's contents in place, and every engine call that gets a state or a view switches to that state's map first.
 
 - **Layout** (`ew`, `ns`, `nesw`, `nwse`): the two sides east and west, north and south, or in opposite corners; which side gets which edge is random (`flip`).
-- **Home land:** everything past a noisy line in from the side's edge, kept in one piece. Each side's coast is drawn on its own, never mirrored. North / south home lands are thinner (1 to 2 rows; Captain Russell, 19 Dec 2026), so the sea between the sides stays about as wide as on a landscape east / west map.
+- **Home land:** everything past a noisy line in from the side's edge, kept in one piece. Each side's coast is drawn on its own, never mirrored. North / south home lands are thinner (about 2 rows; Captain Russell, 19 Dec 2026), so the sea between the sides stays about as wide as on a landscape east / west map.
 - **Bases:** the Main Base near the middle of the side's front, set back from the water when it can be; Outpost 1 and 2 on the coast toward each end, at least 3 apart. Ids and names are the Classic ones, so staffs still move them in planning.
 - **Islands:** 2 to 4, one in each slice across the gap, at least 3 steps from either coast. One island has 3 or 4 cells and a town, the rest 2 or 3. The bonuses are dealt by the game, not the map (Island bonuses above). Names come from a large made-up pool (Island, Atoll, Isle or Key; no "Port X", since any island may get any bonus).
 - **Ground:** 1 or 2 coastal cities on each side and a town on the port island, 2 or 3 high ground cells inland on each side, jungle on the bigger islands (always leaving a landable cell), a river on a bigger home land.

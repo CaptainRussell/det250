@@ -39,7 +39,7 @@ function upgrade(s) {
   if (!s.snaps) s.snaps = [SFPlan.snap(s.game)];
   return s;
 }
-function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2 && s.game && s.game.upgrades) { s.requests = s.requests || {usa: [], china: []}; return upgrade(s); } return null; } catch (e) { return null; } }
+function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2 && s.game && s.game.upgrades && E.mapFits(s.game)) { s.requests = s.requests || {usa: [], china: []}; return upgrade(s); } return null; } catch (e) { return null; } }
 var H = WATCHING ? upgrade(fresh()) : load() || upgrade(fresh());
 if (WATCHING) H.code = WATCH;
 function save() { if (WATCHING) return; try { localStorage.setItem(KEY, JSON.stringify(H)); } catch (e) {} }

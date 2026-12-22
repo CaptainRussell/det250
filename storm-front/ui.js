@@ -261,7 +261,7 @@ function rough(pts, amp, seed) {
   for (var i = 0; i < n; i++) {
     var a = pts[i], b = pts[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
     out.push(a);
-    if (Math.abs(a[0]) > 16 || Math.abs(b[0]) > 16 || a[0] < 0 || b[0] < 0 || a[1] > 12 || b[1] > 12 || a[1] < 0 || b[1] < 0) continue;
+    if (a[0] > SC.w || b[0] > SC.w || a[0] < 0 || b[0] < 0 || a[1] > SC.h || b[1] > SC.h || a[1] < 0 || b[1] < 0) continue;
     [1 / 3, 2 / 3].forEach(function (t) { var k = rnd() * amp * Math.min(1, len); out.push([a[0] + dx * t - dy / len * k, a[1] + dy * t + dx / len * k]); });
   }
   return out;
@@ -1011,11 +1011,11 @@ function make(cfg) {
       if (els.log) els.log.hidden = lt !== "log";
       els.panel.hidden = lt !== "acts" && merged();
       return; } }
-    var h = cfg.panelTop ? cfg.panelTop() : "";
+    var h = cfg.panelTop ? cfg.panelTop() : "", notes = "";
     if (sd && O() && !locked()) {
       var V = E.validate(g, sd, O());
       var errs = V.errors.filter(function (e) { return !/^No unit/.test(e); });
-      if (errs.length) h += '<ul class="errs">' + errs.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul>";
+      if (errs.length) notes = '<ul class="errs">' + errs.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul>";
     }
     h += injectCard(sd, "now");
     var cmdH = sd && O() ? cmdArea(sd, sel) : els.log ? tabsHtml([["log", logName()]], "log") : "";
@@ -1040,6 +1040,8 @@ function make(cfg) {
     /* today's inject sits over Actions available; older ones, the plan and the Analysis Window under it (21 Dec 2026) */
     h += injectCard(sd, "old");
     h += cfg.panelEnd ? cfg.panelEnd() : "";
+    /* order notes go last, so they never push the action cards down (Captain Russell, 22 Dec 2026) */
+    h += notes;
     els.panel.innerHTML = h;
     if (els.sel) termify(els.sel);
   }
@@ -1352,7 +1354,7 @@ function make(cfg) {
   }
   /* Traits tab (Captain Russell, 21 Dec 2026): each side's traits and unique pieces, the effects a player could not
      otherwise know existed. Your side first; a chip shows the other side's. */
-  /* One row of picture cards (Captain Russell, 21 Dec 2026): a tap opens the trait in the selection box at the left,
+  /* One large picture card per row (Captain Russell, 22 Dec 2026), sized so all of them fit the tab: a tap opens the trait in the selection box at the left,
      like every other tile. */
   function traitsCard(sd) {
     var own = sd === "china" ? "china" : "usa", sides = [own, own === "usa" ? "china" : "usa"], nm = {usa: "USA", china: "China"};
@@ -1361,7 +1363,7 @@ function make(cfg) {
     return h + '<div class="trow1" style="--n:' + TRAITS[cur].length + '">' + TRAITS[cur].map(function (q) {
       var on = ui.trait === cur + ":" + q.k;
       return '<button type="button" class="trc ' + cur + (on ? " on" : "") + '" data-act="trait" data-val="' + cur + ":" + q.k + '" aria-pressed="' + on + '" title="' + esc(q.name + ": " + q.text) + '">' +
-        '<span class="trp">' + img(traitArt(cur, q.k), "", "") + '</span><i class="trk">' + esc(q.kind) + "</i><b>" + esc(q.name) + "</b></button>"; }).join("") + "</div>";
+        '<span class="trp">' + img(traitArt(cur, q.k), "", "") + '</span><span class="trt"><i class="trk">' + esc(q.kind) + "</i><b>" + esc(q.name) + "</b></span></button>"; }).join("") + "</div>";
   }
   function traitDetail(key) {
     var p = String(key).split(":"), sd = p[0], q = (TRAITS[sd] || []).filter(function (t) { return t.k === p[1]; })[0];

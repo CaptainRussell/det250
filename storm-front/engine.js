@@ -50,6 +50,9 @@ function useMap(spec, perks) {
   }
   return SC;
 }
+/* A saved match on a random map made before the board grew to 14 rows (22 Dec 2026) would redraw as a different
+   map, so the pages start fresh instead. Classic only gained rows in the south and still loads. */
+function mapFits(st) { return !st.map || st.rows === SC.h; }
 function mapKey() { return MAP_KEY + (PERK_KEY ? "|" + PERK_KEY : ""); }
 var SIDES = ["usa", "china"];
 var OTHER = {usa: "china", china: "usa"};
@@ -414,7 +417,7 @@ function newGame(opts) {
   var perks = opts.perks === "map" ? null : opts.perks && typeof opts.perks === "object" ? opts.perks : dealPerks(opts.seed != null ? String(opts.seed) : String(Date.now()));
   useMap(map, perks);
   var st = {
-    v: 1, scenario: SC.id, map: map, perks: perks, turn: 1, turns: SC.turns, over: false, winner: null,
+    v: 1, scenario: SC.id, rows: SC.h, map: map, perks: perks, turn: 1, turns: SC.turns, over: false, winner: null,
     seed: opts.seed != null ? String(opts.seed) : String(Date.now()),
     supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), vp: {usa: 0, china: 0}, coa: {usa: null, china: null}, basesSet: {usa: false, china: false}, scheme: {usa: null, china: null}, branched: {usa: false, china: false}, moe: {usa: [], china: []},
     roe: {homeStrikes: false}, shipping: [],
@@ -1893,7 +1896,7 @@ function drawInject(st, log) {
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   /* Every card is side-neutral (Captain Russell, 20 Dec 2026): it lands on the map, and whoever is there feels it. */
   var side = null, text = "", to = "both", e = null;
-  function area(r) { var ax = 3 + Math.floor(rnd() * 10), ay = 2 + Math.floor(rnd() * 8); return [ax, ay, r, "hex"]; }
+  function area(r) { var ax = 3 + Math.floor(rnd() * 10), ay = 2 + Math.floor(rnd() * (SC.h - 4)); return [ax, ay, r, "hex"]; }
   /* a spot at sea, for the fishing fleet */
   function seaSpot() { for (var i = 0; i < 40; i++) { var a = area(2); var t = tileAt(a[0], a[1]); if ((t === "sea" || t === "shallow") && !islandAt(a[0], a[1])) return a; } return area(2); }
   /* a drift of n days, one cell a day in a random direction, kept on the map */
@@ -2125,7 +2128,7 @@ function stateFromView(v) {
 var Engine = {
   useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, PERKS: PERKS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk,
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
-  newGame: newGame, resolve: resolve, validate: validate, view: view, visibility: visibility,
+  newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, TANKER_REACH: TANKER_REACH, tankCap: tankCap, MARKS: MARKS, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, markable: markable, moveCells: moveCells, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, DECENTRAL: DECENTRAL, autoKeys: autoKeys, syncAuto: syncAuto, autoLeft: autoLeft, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,

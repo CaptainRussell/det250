@@ -25,7 +25,7 @@ function upgrade(s) {
 function phase() { return S.game.over ? "over" : S.snaps.length < 2 ? "plan" : "orders"; }
 var ALL_SEATS = E.SEATS.map(function (q) { return q.id; });
 function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, decoys: [], branch: null}; }
-function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.game.upgrades ? upgrade(s) : null; } catch (e) { return null; } }
+function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.game.upgrades && E.mapFits(s.game) ? upgrade(s) : null; } catch (e) { return null; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 var $ = function (id) { return document.getElementById(id); };
 function side() { return S.view === "white" ? null : S.view; }
