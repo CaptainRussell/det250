@@ -2294,16 +2294,18 @@ abbr.term:hover,abbr.term:focus-visible{text-decoration-color:var(--d250-pick);c
 
 /* Main effort picker in the selection box (Captain Russell, 21 Dec 2026) */
 .mepick .melist{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
-.merow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:5px 8px 5px 5px;border-radius:11px;border:1px solid var(--d250-line);background:var(--d250-page);color:var(--d250-ink);cursor:pointer;font:inherit}
+.merow{position:relative;display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:5px 8px 5px 5px;border-radius:11px;border:1px solid var(--d250-line);background:var(--d250-page);color:var(--d250-ink);cursor:pointer;font:inherit}
 .merow:hover{border-color:var(--d250-pick)}
 .merow.view{border-color:var(--d250-pick);box-shadow:inset 0 0 0 1px var(--d250-pick)}
 .merow.on{border-color:var(--d250-pick);background:color-mix(in srgb,var(--d250-pick) 16%,var(--d250-page))}
 .merow.dimc{opacity:.45}
-.merow .mart{flex:none;width:64px;height:36px;border-radius:8px;overflow:hidden;background:#0b0f1a}
+.merow .mart{flex:none;width:clamp(112px,15vh,150px);aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#0b0f1a}
+/* short screens: smaller pictures, so the Lock in button stays in view */
+@media (max-height:860px){.merow .mart{width:88px}}
 .merow .mart img{width:100%;height:100%;object-fit:cover;display:block}
 .merow .mtx{display:flex;flex-direction:column;min-width:0;flex:1}
-.merow .mtx b{font-size:13.5px}.merow .mtx small{font-size:11.5px;color:var(--d250-soft)}
-.merow .mck{flex:none;font-style:normal;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--d250-pick);color:var(--d250-on-pick)}
+.merow .mtx{gap:3px}.merow .mtx b{font-size:14.5px;line-height:1.2}.merow .mtx small{font-size:12px;line-height:1.3;color:var(--d250-soft)}
+.merow .mck{position:absolute;left:10px;top:10px;font-style:normal;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--d250-pick);color:var(--d250-on-pick)}
 .sfgame .mewrap>.supply .sup .supl>small,.sfgame .mewrap>.supply .rpt>small{display:none}
 .sfgame .mewrap>.supply .rpt{display:flex}
 @media (min-width:1000px) and (max-width:1599px){.sfgame.sftest .toolbar .sc small{display:none}}
