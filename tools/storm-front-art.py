@@ -71,6 +71,8 @@ for k,f in emblem.items():
     if k=='i-defector':  # silhouette is black: draw it in light grey on navy
         a=im.split()[3]; im=Image.new('RGBA',im.size,(200,206,220,255)); im.putalpha(a)
     bg.paste(im,((W-im.width)//2,(H-im.height)//2),im); bg.save(OUT+k+'.webp',quality=75,method=6)
-im=Image.open(S+'USA Flag.webp').convert('RGB'); fw,fh=im.size
-im.crop((0,0,min(int(fh*1.5),fw),fh)).resize((180,120),Image.LANCZOS).save(OUT+'flag-usa.webp',quality=85,method=6)
+# both flags are 3:2 and sharp enough to head the Victory Points card
+for k,f in (('usa','USA Flag.webp'),('china','Chinese Flag.webp')):
+    im=Image.open(S+f).convert('RGB'); fw,fh=im.size
+    im.crop((0,0,min(int(fh*1.5),fw),fh)).resize((720,480),Image.LANCZOS).save(OUT+'flag-'+k+'.webp',quality=85,method=6)
 print(len(os.listdir(OUT)))

@@ -1181,7 +1181,7 @@ function make(cfg) {
     var perk = function (b) { return SC.islands.some(function (i) { return i.bonus === b; }); };
     var name, art, n, fx, h = "";
     if (k === "vp") {
-      name = "Victory Points"; art = unitArt("garrison", s); n = "<b>" + g.vp[s] + "</b>"; fx = "The most Victory Points after day " + g.turns + " wins.";
+      name = "Victory Points"; art = flagArt(s); n = "<b>" + g.vp[s] + "</b>"; fx = "The most Victory Points after day " + g.turns + " wins.";
       if (!g.over) h += list("Islands you hold now", held.length ? held.map(function (i) { return row(i.name, "+" + (i.bonus === "capital" ? K.capital : K.island) + " a day"); }) : [row("None yet", "0", "Land a garrison on one.")]);
       var ks = Object.keys(U).filter(function (t) { return U[t].cost && U[t].kind !== "decoy"; }).map(E.killPts);
       h += list("How you gain them", [
