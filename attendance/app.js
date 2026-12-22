@@ -26,6 +26,10 @@ const flightName = f => f === "all" ? "All" : f === "none" ? "No flight" : (FN[f
 const CLS = {AS100:"AS 100", AS200:"AS 200", AS250:"AS 250", AS300:"AS 300", AS400:"AS 400", AS500:"AS 500", Graybeard:"Graybeard"};
 const ORDER = ["AS400", "Graybeard", "AS300", "AS500", "AS250", "AS200", "AS100"];
 const POC = c => c === "AS300" || c === "AS400" || c === "Graybeard";
+/* Row groups in one flight: its trainees are BC (Alpha, Bravo) or BCL (Echo, Foxtrot), the rest POC; the All roster says GMC and POC (Captain Russell, 22 Dec 2026). */
+const inFlightList = k => ui.flight !== "all" && ((R.flights || {})[ui.flight] || []).includes(k);
+const isPoc = k => POC(PEOPLE[k][2]) && !inFlightList(k);
+const grpOf = k => isPoc(k) ? "POC" : /^bcl-/.test(ui.flight) ? "BCL" : /^bc-/.test(ui.flight) ? "BC" : "GMC";
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dParts = d => { const p = d.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); };
 const dShort = d => { const t = dParts(d); return `${DOW[t.getDay()]} ${t.getDate()} ${MON[t.getMonth()]}`; };
@@ -48,7 +52,7 @@ const cadets = () => Object.keys(PEOPLE).filter(inTracker);
 const noFlight = () => cadets().filter(k => !FLIGHT_OF[k]);
 /* All: every cadet this profile can mark, on one roster (Captain Russell, 11 Dec 2026). */
 const allOf = () => [...new Set([...S.me.flights.flatMap(members), ...(S.me.cadre ? noFlight() : [])])];
-const listOf = f => (f === "all" ? allOf() : f === "none" ? noFlight() : members(f)).sort(byCls);
+const listOf = f => (f === "all" ? allOf() : f === "none" ? noFlight() : members(f)).sort((a, b) => (f === ui.flight && f !== "none" ? isPoc(b) - isPoc(a) : 0) || byCls(a, b));
 function byCls(a, b){ const A = PEOPLE[a], B = PEOPLE[b]; return ORDER.indexOf(A[2]) - ORDER.indexOf(B[2]) || A[0].localeCompare(B[0]) || A[1].localeCompare(B[1]); }
 const seatOf = k => SEATS.find(s => !s.cadre && s.poc && s.poc[0] === k);
 const nameOf = k => PEOPLE[k] ? P.pName(k) : k;
@@ -249,7 +253,7 @@ function drawTake(){
   if (e.off){ $("#view").innerHTML = `<div class="card">${head}<div class="off"><b>No ${esc(e.kind)} this day</b><span class="muted">Cadre cancelled it, so it doesn't count.</span></div></div>`; return wireTake(e, list); }
   let html = "", grp = "";
   list.forEach(k => {
-    const g = flightName(ui.flight) && ui.flight !== "none" ? (POC(PEOPLE[k][2]) ? "POC" : "GMC") : CLS[PEOPLE[k][2]];
+    const g = flightName(ui.flight) && ui.flight !== "none" ? grpOf(k) : CLS[PEOPLE[k][2]];
     if (g !== grp){ grp = g; html += `<div class="grp">${esc(g)}</div>`; }
     const s = mark(e.id, k), appr = approvedFor(k, e.id), pend = pendingFor(k, e.id), lockE = !S.me.cadre, self = k === S.me.key, ro = !canMark(k);
     html += `<div class="row"><span class="who">${face(k)}<span class="nm"><button type="button" class="open" data-who="${k}" title="Open ${esc(nameOf(k))}'s record">${esc(nameOf(k))}</button><small>${esc(sub(k))}${pend ? ' · <span class="tag">Excusal pending</span>' : appr ? ' · <span class="tag">Excused by cadre</span>' : ""}<span class="why" data-why="${k}">${s === "U" ? whyTag(e.id, k) : ""}</span><span class="by" data-by="${k}">${byTag(e.id, k)}</span></small></span></span>
@@ -333,10 +337,10 @@ function tally(e, list){
 
 const SORTS = [["az", "POC, GMC by name"], ["low", "Lowest attendance"]];
 function drawGrid(){
-  /* Semester grid: POC then GMC, each by last name (Captain Russell, 11 Dec 2026). */
+  /* Semester grid: POC then GMC (BC or BCL in one flight), each by last name (Captain Russell, 11 Dec 2026). */
   /* Sort (Captain Russell, 11 Dec 2026): POC then GMC by last name, or Lowest attendance (cadets of concern): each cadet's
      lower of LLAB % and PT % first, then the other %, then last name. */
-  const isP = k => POC(PEOPLE[k][2]) ? 0 : 1, byLast = (a, b) => PEOPLE[a][0].localeCompare(PEOPLE[b][0]) || PEOPLE[a][1].localeCompare(PEOPLE[b][1]);
+  const isP = k => isPoc(k) ? 0 : 1, byLast = (a, b) => PEOPLE[a][0].localeCompare(PEOPLE[b][0]) || PEOPLE[a][1].localeCompare(PEOPLE[b][1]);
   const srt = SORTS.some(x => x[0] === ui.sort) ? ui.sort : "az", R8 = {};
   const pv = (k, kind) => { const x = (R8[k] = R8[k] || rates(k))[kind]; return x.v == null ? 2 : x.v; };
   const lo = k => Math.min(pv(k, "LLAB"), pv(k, "PT")), hi = k => Math.max(pv(k, "LLAB"), pv(k, "PT"));
@@ -349,13 +353,13 @@ function drawGrid(){
   const cuts = evs.map(e => { const m = e.date.slice(0, 7), c = m !== month; month = m; return c; });
   let grp = "";
   const rows = list.map(k => { const r = rates(k);
-    const g = srt === "az" && ui.flight !== "none" ? (POC(PEOPLE[k][2]) ? "POC" : "GMC") : "";
+    const g = srt === "az" && ui.flight !== "none" ? grpOf(k) : "";
     const sep = g && g !== grp ? `<tr class="sep"><td class="nm">${g}</td><td colspan="${evs.length + 2}"></td></tr>` : ""; grp = g;
     return `${sep}<tr><td class="nm"><button type="button" class="who" data-who="${k}" title="Open ${esc(nameOf(k))}'s record">${face(k, 24)}<span class="gn">${esc(gridName(k))}</span>${ui.flight === "all" ? `<small class="fl">${esc(FLIGHT_OF[k] ? flightName(FLIGHT_OF[k]) : "None")}</small>` : ""}</button></td><td class="pc${lvlCls(r.LLAB)}" title="${esc(leftTxt(r.LLAB))}">${pct(r.LLAB.v)}</td><td class="pc${lvlCls(r.PT)}" title="${esc(leftTxt(r.PT))}">${pct(r.PT.v)}</td>${evs.map((e, i) => {
       const s = mark(e.id, k), q = !s && pendingFor(k, e.id);
       return `<td class="c${cuts[i] ? " cut" : ""}"><button type="button" data-open="${e.id}" title="${esc(shortName(k))}: ${esc(dShort(e.date))} ${e.kind}${s ? ", " + markTxt(e.id, k) + (byOf(e.id, k) ? ", " + byTxt(e.id, k) : "") : q ? ", excusal pending" : ""}"><span class="${s || (q ? "Q" : "")}">${s || (q ? "?" : "")}</span></button></td>`; }).join("")}</tr>`; }).join("");
   const off = S.events.filter(e => e.off);
-  $("#view").innerHTML = `<div class="card"><div class="sortbar"><b>Sort</b><div class="seg" role="group" aria-label="Sort">${SORTS.map(([v, n]) => `<button type="button" data-sort="${v}" aria-pressed="${srt === v}">${n}</button>`).join("")}</div></div><div class="gridwrap"><table class="g"><thead><tr><th class="nm">${esc(flightLabel(ui.flight))} · ${list.length}</th><th>LLAB</th><th>PT</th>${heads}</tr></thead><tbody>${rows || `<tr><td class="nm" colspan="3">No cadets in this flight yet.</td></tr>`}</tbody></table></div>
+  $("#view").innerHTML = `<div class="card"><div class="sortbar"><b>Sort</b><div class="seg" role="group" aria-label="Sort">${SORTS.map(([v, n]) => `<button type="button" data-sort="${v}" aria-pressed="${srt === v}">${v === "az" ? `POC, ${/^bcl-/.test(ui.flight) ? "BCL" : /^bc-/.test(ui.flight) ? "BC" : "GMC"} by name` : n}</button>`).join("")}</div></div><div class="gridwrap"><table class="g"><thead><tr><th class="nm">${esc(flightLabel(ui.flight))} · ${list.length}</th><th>LLAB</th><th>PT</th>${heads}</tr></thead><tbody>${rows || `<tr><td class="nm" colspan="3">No cadets in this flight yet.</td></tr>`}</tbody></table></div>
     ${S.me.cadre ? `<div class="sched"><b>Schedule</b><input type="date" id="addD" aria-label="Date"><select id="addK" aria-label="PT or LLAB"><option>PT</option><option>LLAB</option></select><button class="btn" type="button" id="addEv">Add event</button>
       ${off.length ? `<span class="muted">Cancelled:</span>${off.map(e => `<button class="btn" type="button" data-restore="${e.id}">${esc(dShort(e.date))} ${e.kind} · Restore</button>`).join("")}` : ""}</div>` : ""}</div>
     <div class="legend"><span><i style="--c:var(--st-p)"></i>P Present</span><span><i style="--c:var(--st-u)"></i>U Unexcused</span><span><i style="--c:var(--st-e)"></i>E Excused</span><span>? Excusal pending</span><span>Percentages are over every PT or LLAB this semester; only Unexcused counts against. <span class="pcw">Yellow</span>: 2 misses or fewer from dropping below 80%. <span class="pcb">Red</span>: below 80%. Tap a cell to open that event, or a name to open that cadet's record.</span></div>`;

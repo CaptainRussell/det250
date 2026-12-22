@@ -626,11 +626,15 @@ const FL_NAME = R.flightNames || {}, MENTOR = R.mentors || {}, PEND = R.pending 
 const pendFlight = fl => (PEND.flights || []).includes(fl), PEND_TAG = `<span class="pend">Pending</span>`;
 const FLIGHTS = R.flights || {};
 const FLIGHTS_POC = R.flightsPoc || {};
+/* a flight member who is a POC cadet (C/Tu, training with Foxtrot) keeps the rank of their position */
+const seatRank = k => /^(AS300|AS400|Graybeard)$/.test(PEOPLE[k][2]) ? (SEATS.find(s => !s.member && !s.cadre && s.poc && s.poc[0] === k) || {poc:[]}).poc[1] : "";
+/* what a flight's trainees are called: BC (Alpha, Bravo) or BCL (Echo, Foxtrot); older semesters say GMC (Captain Russell, 22 Dec 2026) */
+const trainees = fl => /^bcl-/.test(fl) ? "BCL" : /^bc-/.test(fl) ? "BC" : "GMC";
 for(const [fl, keys] of Object.entries(FLIGHTS)){
   if(!SEATS.some(x => x.id === fl)) continue;   // the roster's seats are the next semester's (a frozen semester reads its own copy)
   const name = FL_NAME[fl] || SEATS.find(x => x.id === fl).title.split(" ")[0];
   keys.forEach(k => SEATS.push({id:`m-${fl}-${k}`, member:true, des:`${name} FLT`, title:`${name} Flight Member`,
-    poc:[k, PEOPLE[k][2] === "AS100" ? "C/4C" : "C/3C"], parent:fl}));
+    poc:[k, seatRank(k) || (PEOPLE[k][2] === "AS100" ? "C/4C" : "C/3C")], parent:fl}));
 
   /* POC with no position (e.g. Graybeards) still need a seat so the flight window can show them */
   (FLIGHTS_POC[fl] || []).filter(k => PEOPLE[k] && !SEATS.some(x => !x.cadre && x.poc && x.poc[0] === k)).forEach(k => SEATS.push({id:`m-${fl}-${k}`, member:true, des:`${name} FLT`, title:`${name} Flight Member`,
@@ -723,10 +727,10 @@ function roster(seat){
   if(!FLIGHTS[seat.id]) return "";
   const gmc = flightGMC(seat.id), poc = flightPOC(seat.id), all = [...poc.slice(0, 2), ...gmc.slice(0, 3)], total = gmc.length + poc.length;
   if(!total) return "";
-  return `<button type="button" class="flightbtn po" data-flight="${seat.id}" aria-haspopup="dialog" aria-label="View ${esc(flightName(seat.id))} Flight: ${gmc.length} GMC and ${poc.length} POC">
+  return `<button type="button" class="flightbtn po" data-flight="${seat.id}" aria-haspopup="dialog" aria-label="View ${esc(flightName(seat.id))} Flight: ${gmc.length} ${trainees(seat.id)} and ${poc.length} POC">
     <span class="ft"><span class="fn">${esc(flightName(seat.id))} Flight</span><span class="fc">${total} total</span></span>
     <span class="stack" aria-hidden="true">${all.map(k => img(k)).join("")}${total > all.length ? `<span class="more">+${total - all.length}</span>` : ""}</span>
-    <span class="split" aria-hidden="true"><span class="cls r200">${gmc.length} GMC</span><span class="cls rpoc">${poc.length} POC</span></span>
+    <span class="split" aria-hidden="true"><span class="cls r200">${gmc.length} ${trainees(seat.id)}</span><span class="cls rpoc">${poc.length} POC</span></span>
     <span class="fv" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>View flight</span>
   </button>`;
 }
@@ -747,14 +751,14 @@ function openFlight(fl, pulseId, tab = "gmc"){
   let n = 0;
   const grp = (label, list) => list.length ? `<div class="fgh"><b>${label}</b> ${list.length}${pendFlight(fl) ? PEND_TAG : ""}</div><div class="ggrid">${list.map(k => gcard(k, n++)).join("")}</div>` : "";
   $("#f-title").textContent = `${flightName(fl)} Flight`;
-  $("#f-sub").textContent = `${gmc.length} GMC · ${poc.length} POC · led by ${fullName(ccH)}` + (mentorName(fl) ? ` · Flight Mentor ${mentorName(fl)}${PEND.mentors ? " (pending)" : ""}` : "") + (pendFlight(fl) ? " · Members pending" : "");
+  $("#f-sub").textContent = `${gmc.length} ${trainees(fl)} · ${poc.length} POC · led by ${fullName(ccH)}` + (mentorName(fl) ? ` · Flight Mentor ${mentorName(fl)}${PEND.mentors ? " (pending)" : ""}` : "") + (pendFlight(fl) ? " · Members pending" : "");
   const ms = mentorSeat(fl);
-  const gmcHTML = grp("AS200 / AS250 / AS500", upper) + grp("AS100", lower);
+  const gmcHTML = grp(upper.some(k => PEOPLE[k][2] === "AS300") ? "AS200 / AS250 / AS300 / AS500" : "AS200 / AS250 / AS500", upper) + grp("AS100", lower);
   n = 0;
   const pocHTML = grp("POC", poc);
   $("#fbody").innerHTML = `<div class="flead">${card(cc, "rcard lead", 0, 0)}${cd ? card(cd, "rcard lead", 1, 0) : ""}${ms ? `<div class="fmentor"><span class="fml">Flight Mentor${PEND.mentors ? " · Pending" : ""}</span>${card(ms, "rcard lead", 2, 0)}</div>` : ""}</div>
     <div class="ftabs" role="tablist" aria-label="${esc(flightName(fl))} Flight members" data-tab="${tab}">
-      <button type="button" role="tab" id="tab-gmc" aria-controls="pane-gmc" data-tab="gmc"><b>GMC Cadets</b><span>${gmc.length}</span></button>
+      <button type="button" role="tab" id="tab-gmc" aria-controls="pane-gmc" data-tab="gmc"><b>${trainees(fl)} Cadets</b><span>${gmc.length}</span></button>
       <button type="button" role="tab" id="tab-poc" aria-controls="pane-poc" data-tab="poc"><b>POC Cadets</b><span>${poc.length}</span></button>
     </div>
     <div class="fpane" role="tabpanel" id="pane-gmc" aria-labelledby="tab-gmc">${gmcHTML}</div>
@@ -921,10 +925,10 @@ function flightRow(key){
   const label = `${esc(flightName(fl))} Flight`;
   return `<dt>Flight</dt><dd>${MODE === "poc" ? `<button type="button" class="linkbtn" data-flight="${fl}">${label}</button>` : label}</dd>`;
 }
-/* who a seat reports to; GMC with a wing position also report to their flight commander */
+/* who a seat reports to; a flight member (GMC, or a POC cadet training with a BCL flight) with a wing position also reports to their flight commander */
 function supervisorsOf(seat){
   const h = holder(seat) || holder(seat, "poc"), up = byId[seat.parent], flt = FLIGHT_OF[h.key];
-  if(seat.proposal) return [up].filter(Boolean);
+  if(seat.proposal) return [up, flt && seat.parent !== flt && FLIGHTS[flt].includes(h.key) ? byId[flt] : null].filter(Boolean);
   const fltCC = MODE === "poc" && flt && !seat.member && !seat.cadre && /AS(100|200|250|500)/.test(h.cls) && seat.parent !== flt ? byId[flt] : null;
   return [up, fltCC].filter(s => s && inMode(s));
 }
@@ -994,10 +998,10 @@ function openSeat(id, refresh){
   /* FLT/CC and FLT/CD get a shortcut to their whole flight */
   const ledFlight = FLIGHTS[id] ? id : (FLIGHTS[seat.parent] && !seat.member ? seat.parent : null);
   if(MODE === "poc" && ledFlight)
-    html += `<button type="button" class="flightbtn wide" data-flight="${ledFlight}"><span class="ft"><span class="fn">${esc(flightName(ledFlight))} Flight</span><span class="fc">${flightGMC(ledFlight).length} GMC · ${flightPOC(ledFlight).length} POC${pendFlight(ledFlight) ? " · pending" : ""}</span></span><span class="fv">View flight</span></button>`;
+    html += `<button type="button" class="flightbtn wide" data-flight="${ledFlight}"><span class="ft"><span class="fn">${esc(flightName(ledFlight))} Flight</span><span class="fc">${flightGMC(ledFlight).length} ${trainees(ledFlight)} · ${flightPOC(ledFlight).length} POC${pendFlight(ledFlight) ? " · pending" : ""}</span></span><span class="fv">View flight</span></button>`;
   /* cadre: the flight they mentor (Flight Mentor, Spring 2027) */
   if(MODE === "poc" && seat.cadre) Object.keys(MENTOR).filter(fl => MENTOR[fl] === h.key && byId[fl]).forEach(fl => {
-    html += `<div class="dh">Flight Mentor${PEND.mentors ? " (pending)" : ""}</div><button type="button" class="flightbtn wide" data-flight="${fl}"><span class="ft"><span class="fn">${esc(flightName(fl))} Flight</span><span class="fc">${flightGMC(fl).length} GMC · ${flightPOC(fl).length} POC</span></span><span class="fv">View flight</span></button>`;
+    html += `<div class="dh">Flight Mentor${PEND.mentors ? " (pending)" : ""}</div><button type="button" class="flightbtn wide" data-flight="${fl}"><span class="ft"><span class="fn">${esc(flightName(fl))} Flight</span><span class="fc">${flightGMC(fl).length} ${trainees(fl)} · ${flightPOC(fl).length} POC</span></span><span class="fv">View flight</span></button>`;
   });
   /* GMC: the seat they hold during Flip Week (opens the Flip Week view) */
   if(MODE === "poc" && !seat.cadre && !seat.proposal && window.D250_HAS_FLIP){

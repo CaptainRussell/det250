@@ -534,7 +534,9 @@ function savePerson(key){
   R().people[k] = entry;
   // flight
   const oldFl = key ? flightOf(key) : "", newFl = cls === "Cadre" ? "" : val("pFl");
-  const list = POC(cls) ? R().flightsPoc : R().flights, other = POC(cls) ? R().flights : R().flightsPoc;
+  // a POC cadet training with a BCL flight sits in its flights list; keep them there unless the flight changes
+  const stays = newFl && newFl === oldFl && (R().flights[newFl] || []).includes(k);
+  const list = POC(cls) && !stays ? R().flightsPoc : R().flights, other = list === R().flights ? R().flightsPoc : R().flights;
   for (const L of [list, other]) for (const f of Object.keys(L)) L[f] = L[f].filter(x => x !== k);
   if (newFl){ (list[newFl] = list[newFl] || []).push(k); }
   if (CROP) PHOTOS[k] = cropOut();
