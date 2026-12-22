@@ -177,7 +177,8 @@ var ROLES = [
   ["Recon satellite", "kh11", "yaogan"], ["Cyber team", "cmt", "csf"]
 ];
 
-/* Scenario 1. The map is 16 x 12; x runs west (0) to east (15), y north (0) to south (11).
+/* Scenario 1. The map is 16 x 14 (two rows added in the south on 22 Dec 2026, Captain Russell:
+   the board fills a normal screen's height); x runs west (0) to east (15), y north (0) to south (13).
    China holds the west edge, the USA the east edge. Not mirrored (Captain Russell, 13 Dec 2026): the bases,
    coasts and islands sit differently on each side. Each side has one island near it (Banoka Island near
    China, Tavu Atoll near the USA) and Port Selang, east of centre, sits about as far from each side's
@@ -186,7 +187,7 @@ var ROLES = [
 var SCENARIO = {
   id: "island-chain-1",
   name: "Island Chain",
-  w: 16, h: 12, turns: 10,
+  w: 16, h: 14, turns: 10,
   income: {main: 6, forward: 2, island: 1},
   satPass: {usa: 1, china: 0},          /* pass on turns where turn % 2 equals this */
   bases: [
@@ -199,7 +200,7 @@ var SCENARIO = {
   ],
   /* Each side's home land (x1, y1, x2, y2 boxes) beside its bases; SAMs and decoys may stand on land only.
      China's coast bulges out south of its main base; the USA's juts out at its north and centre. */
-  coast: {usa: [[15,0,15,11],[14,0,14,11],[13,3,13,6],[12,4,12,5]], china: [[0,0,0,11],[1,0,1,11],[2,5,2,11],[3,7,3,10]]},
+  coast: {usa: [[15,0,15,13],[14,0,14,13],[13,3,13,6],[12,4,12,5]], china: [[0,0,0,13],[1,0,1,13],[2,5,2,12],[3,7,3,10]]},
   islands: [
     {id:"north",  name:"Banoka Island", short:"Banoka", bonus:"radar", cells:[[5,2],[6,2]],
      note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
@@ -211,7 +212,7 @@ var SCENARIO = {
   /* Ground that changes play (Captain Russell, 13 Dec 2026: more than land and sea). The rules are in TILES below
      and COMBAT.md. Any other island cell is beach; any other sea cell next to land is shallows. */
   tiles: {
-    hills:  [[1,3],[0,7],[2,9],[14,2],[13,5],[15,9]],
+    hills:  [[1,3],[0,7],[2,9],[1,12],[14,2],[13,5],[15,9],[15,12]],
     city:   [[2,6,"Lianshan"],[14,7,"Port Halden"],[8,7,"Selang town"]],
     jungle: [[6,2],[9,6]]
   },
@@ -222,9 +223,9 @@ var SCENARIO = {
     land: [
       {id:"china", pts:[[1.6,-0.6],[1.85,0.4],[1.75,1.2],[2.3,1.6],[2.95,1.85],[3.0,2.5],[2.6,3.0],[1.9,3.2],[1.8,4.0],[2.05,4.5],
         [2.6,4.9],[2.95,5.6],[2.9,6.3],[3.3,6.75],[3.95,7.1],[4.0,7.6],[4.95,7.8],[5.0,8.6],[4.4,9.05],[3.95,9.4],[4.0,10.2],[3.85,10.9],
-        [3.1,11.3],[2.95,12.6],[-1,12.6],[-1,-0.6]]},
+        [3.15,11.35],[2.95,12.1],[2.85,12.75],[2.25,13.1],[1.85,13.5],[2.0,14.6],[-1,14.6],[-1,-0.6]]},
       {id:"usa", pts:[[13.7,-0.6],[13.75,0.5],[13.9,1.45],[13.25,1.85],[12.85,2.3],[12.9,2.9],[12.95,3.3],[12.3,3.7],[11.95,4.05],[11.9,4.9],
-        [12.05,5.75],[12.6,6.05],[12.95,6.4],[13.1,6.9],[13.8,7.15],[13.95,7.6],[13.95,8.3],[13.85,9.3],[13.9,10.2],[13.75,11.0],[13.9,12.6],[17,12.6],[17,-0.6]]},
+        [12.05,5.75],[12.6,6.05],[12.95,6.4],[13.1,6.9],[13.8,7.15],[13.95,7.6],[13.95,8.3],[13.85,9.3],[13.9,10.2],[13.75,11.0],[13.85,11.8],[13.6,12.4],[13.7,13.1],[13.95,13.7],[13.85,14.6],[17,14.6],[17,-0.6]]},
       {id:"north", isle:true, pts:[[4.75,2.6],[5.0,2.05],[5.6,1.85],[6.3,1.8],[7.0,2.0],[7.25,2.4],[6.9,2.9],[6.2,3.05],[5.5,3.15],[4.95,3.0]]},
       {id:"center", isle:true, pts:[[7.75,6.2],[8.2,5.75],[9.0,5.75],[9.7,5.88],[10.25,6.3],[10.2,6.85],[9.8,6.95],[9.8,7.12],[10.3,7.3],
         [10.1,7.9],[9.4,8.3],[8.6,8.25],[8.0,7.95],[7.65,7.3]]},
@@ -233,8 +234,8 @@ var SCENARIO = {
     ],
     rivers: [[[-0.5,7.9],[0.4,7.35],[0.9,6.7],[1.6,6.85],[2.85,6.45]], [[16.6,7.9],[15.7,7.4],[15.2,7.75],[14.5,7.45],[13.95,7.5]]],
     roads: [[[2.5,2.5],[1.3,3.8],[1.5,5.5],[2.4,6.6],[3.3,7.8],[4.5,8.5]], [[13.5,2.5],[14.4,3.6],[13.6,5.0],[14.5,6.5],[14.6,8.0],[14.5,9.5]]],
-    shoals: [[4.3,4.6,.7,.3,-20],[11.0,8.6,.8,.32,25],[10.6,1.2,.55,.25,10],[6.0,10.6,.7,.28,-8],[6.4,8.9,.45,.22,40],[11.0,3.4,.4,.2,-30]],
-    labels: [["Halvara Sea",9.6,0.75],["Selang Strait",5.4,5.9],["Marau Gulf",7.0,11.45]]
+    shoals: [[4.3,4.6,.7,.3,-20],[11.0,8.6,.8,.32,25],[10.6,1.2,.55,.25,10],[6.0,10.6,.7,.28,-8],[6.4,8.9,.45,.22,40],[11.0,3.4,.4,.2,-30],[8.3,12.6,.65,.27,15]],
+    labels: [["Halvara Sea",9.6,0.75],["Selang Strait",5.4,5.9],["Marau Gulf",7.0,13.2]]
   },
   /* Starting force for each side (Captain Russell, 16 Dec 2026, tech tree: a small force of scouts and defenders;
      everything else is built; a tanker from day 1 so the DIRMOBFOR has two aircraft to run, Captain Russell, 21 Dec 2026): unit type, base. */

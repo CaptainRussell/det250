@@ -11,7 +11,7 @@
 "use strict";
 
 var SF = root.SF_DATA || (typeof require === "function" ? require("./data.js") : null);
-var W = 16, H = 12;
+var W = 16, H = 14;   /* the same board size as SF_DATA.SCENARIO */
 var HEX_H = 2 / Math.sqrt(3), ROW_H = 1.5 / Math.sqrt(3);
 var LAYOUTS = ["ew", "ns", "nesw", "nwse"];
 var LAYOUT_NAME = {ew: "East / West", ns: "North / South", nesw: "Northeast / Southwest", nwse: "Northwest / Southeast"};
@@ -83,7 +83,7 @@ function anchors(layout, flip) {
   return flip ? {usa: a[1], china: a[0]} : {usa: a[0], china: a[1]};
 }
 /* how deep each layout's home land runs in from its edge (map units): north / south is thinner on purpose */
-var DEPTH = {ew: [2.55, .8], ns: [1.2, .42], nesw: [4.35, 1.0], nwse: [4.35, 1.0]};
+var DEPTH = {ew: [2.55, .8], ns: [1.7, .5], nesw: [4.6, 1.0], nwse: [4.6, 1.0]};
 
 /* ---------- one attempt at a map ---------- */
 function attempt(spec, tryNo) {

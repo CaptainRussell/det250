@@ -2,6 +2,10 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Taller map (22 Dec 2026)
+
+The board grew from 12 to 14 rows. A short check of 90 matches on each kind of map (10 per pairing): Classic USA 37% / China 62%, random maps USA 43% / China 54%. No numbers were changed; the cadet playtest decides.
+
 ## Gameplay review core package (21 Dec 2026)
 
 Captain Russell asked for a review of realism, fun and combat. The core package changed the combat and the score: Cyber Attack takes enemy SAMs offline and ground-stops enemy bases in a 7-cell area (no more crashed jets), Cyber Protection guards an area, garrisons on a contested island fight each day with close air support, a damaged squadron flies home for repair, kills are worth a quarter of the unit's cost (was half), islands pay 2 a day (3 for the regional capital) and 8 each at the end (was 1 and 5), the hold rule is "whoever holds the air" (enemy fighters near an island stop a hold only if none of yours are there), and the B-2 strikes at 4.

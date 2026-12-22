@@ -261,7 +261,7 @@ function rough(pts, amp, seed) {
   for (var i = 0; i < n; i++) {
     var a = pts[i], b = pts[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
     out.push(a);
-    if (Math.abs(a[0]) > 16 || Math.abs(b[0]) > 16 || a[0] < 0 || b[0] < 0 || a[1] > 12 || b[1] > 12 || a[1] < 0 || b[1] < 0) continue;
+    if (a[0] > SC.w || b[0] > SC.w || a[0] < 0 || b[0] < 0 || a[1] > SC.h || b[1] > SC.h || a[1] < 0 || b[1] < 0) continue;
     [1 / 3, 2 / 3].forEach(function (t) { var k = rnd() * amp * Math.min(1, len); out.push([a[0] + dx * t - dy / len * k, a[1] + dy * t + dx / len * k]); });
   }
   return out;
@@ -384,13 +384,69 @@ function make(cfg) {
   var els = cfg.els;
   /* The map fits its box with no scroll bars (Captain Russell, 14 Dec 2026): on the desktop game screen the
      layout fills the window under the toolbar, and the cell size --c is the largest that fits the map column. */
+  /* The gold order notes sit in a strip under the map (Captain Russell, 22 Dec 2026: they are meaningful). The strip's
+     height is always kept, so a note coming or going never resizes or moves the map. */
+  var notesEl = null;
+  if (els.cmd && els.map && els.map.closest(".mapcol")) {
+    notesEl = document.createElement("div"); notesEl.className = "mapnotes"; notesEl.setAttribute("aria-live", "polite");
+    els.map.closest(".mapcol").appendChild(notesEl);
+  }
+  /* Each note is its own gold tag, as many side by side as fit on the row; only the ones that don't fit go behind
+     "+N more", which opens the whole list over the map (Captain Russell, 22 Dec 2026). */
+  var notesKey = "[]";
+  function drawNotes(list) {
+    if (!notesEl) return;
+    var key = JSON.stringify(list); if (key === notesKey) return;
+    var was = notesEl.querySelector("details"), open = !!(was && was.open); notesKey = key;
+    notesEl.innerHTML = list.map(function (e) { return '<p class="mnote" title="' + esc(e) + '">' + esc(e) + "</p>"; }).join("") +
+      (list.length > 1 ? '<details class="mmore"' + (open ? " open" : "") + " hidden><summary></summary><ul>" + list.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul></details>" : "");
+    packNotes();
+  }
+  function packNotes() {
+    var more = notesEl && notesEl.querySelector(".mmore"); if (!more) return;
+    var tags = [].slice.call(notesEl.querySelectorAll(".mnote")), row = window.matchMedia && window.matchMedia("(min-width:1000px)").matches, n = tags.length;
+    tags.forEach(function (t) { t.hidden = false; }); more.hidden = true; notesEl.classList.remove("full");
+    if (!row || notesEl.scrollWidth <= notesEl.clientWidth) return;
+    more.hidden = false;
+    do { n--; tags[n].hidden = true; more.firstChild.textContent = "+" + (tags.length - n) + " more"; } while (n > 1 && notesEl.scrollWidth > notesEl.clientWidth);
+    /* one long note left on its own: it shortens with an ellipsis */
+    if (n === 1) notesEl.classList.add("full");
+  }
+  /* The score, main effort, supply and research points above the map grow into the room the window has to spare (Captain
+     Russell, 22 Dec 2026): the space over a map that is already as wide as it can be, and the width between the toolbar's
+     own controls. They follow the window, not their content, so a new number never resizes them. */
+  var HEAD = null;
+  function fitHead(lay, w, pad) {
+    var tb = lay.parentNode.querySelector(".toolbar"), sw = tb && tb.querySelector(".scorewrap"); if (!sw || !tb.offsetWidth) return;
+    var key = innerWidth + "x" + innerHeight; if (lay.classList.contains("wide") && HEAD) return;
+    var cs = getComputedStyle(sw), box = tb.getBoundingClientRect(), mid = sw.getBoundingClientRect(), test = !!tb.closest(".sftest"), free;
+    var kids = [].slice.call(tb.children).filter(function (k) { return k !== sw && k.offsetWidth; }).map(function (k) { return k.getBoundingClientRect(); });
+    if (cs.position === "absolute") {
+      var c = (mid.left + mid.right) / 2, l = box.left, r = box.right;
+      kids.forEach(function (k) { if ((k.left + k.right) / 2 < c) l = Math.max(l, k.right); else r = Math.min(r, k.left); });
+      free = 2 * Math.min(c - l, r - c) - 24;
+    } else if (cs.flexBasis === "100%") free = box.width;
+    else free = box.width - kids.reduce(function (a, k) { return a + k.width + 12; }, 0);
+    /* the widest the first row gets at its normal size: COA badge, Victory Points and the longest main effort */
+    var need = innerWidth < 1200 || (test && innerWidth < 1600) ? 400 : 545;
+    var under = Math.max(0, lay.getBoundingClientRect().top - box.bottom), top = box.top + (window.scrollY || 0);
+    var spare = innerHeight - 10 - top - under - (w / E.mapW() * E.mapH() + 2 + pad) - (notesEl ? notesEl.offsetHeight + 8 : 0);
+    var tall = Math.max(108, Math.min(160, spare)), snap = function (v) { return Math.floor(v * 20) / 20; };
+    var a = snap(Math.max(1, Math.min(1.9, free / (need + 20), (tall - 6) / 80)));
+    if (HEAD && HEAD.key === key && a >= HEAD.a && a < HEAD.a + .15) return;
+    var b = snap(Math.max(1, Math.min(2, a * 1.4, (tall - 6 - 42 * a) / 38)));
+    HEAD = {key: key, a: a};
+    tb.style.setProperty("--hz", a); tb.style.setProperty("--hzs", b); tb.style.setProperty("--hh", Math.ceil(42 * a + 6 + 38 * b) + "px");
+  }
   (function fitMap() {
     var lay = els.map && els.map.closest(".layout.game"), col = lay && els.map.closest(".mapcol");
     if (!lay || !col || !window.matchMedia) return;
     var mq = window.matchMedia("(min-width:1000px)"), busy = false;
     function fit() {
       if (busy) return; busy = true;
+      packNotes();
       if (!mq.matches) { lay.style.removeProperty("--lh"); lay.style.removeProperty("--c"); lay.style.removeProperty("--mrow"); busy = false; return; }
+      if (String(getComputedStyle(lay).getPropertyValue("--mapfull")).trim() === "1") fitHead(lay, col.clientWidth - 2 - 20, 20);
       var top = lay.getBoundingClientRect().top + (window.scrollY || 0), lh = Math.max(520, Math.floor(innerHeight - top - 10));
       lay.style.setProperty("--lh", lh + "px");
       /* the map's height follows its width: the map rows shrink to the map and the command bar under it takes the
@@ -400,7 +456,7 @@ function make(cfg) {
       var sc = els.map.parentNode, pad = sc ? (parseFloat(getComputedStyle(sc).paddingLeft) || 0) * 2 : 0;
       /* map first (Captain Russell, 21 Dec 2026): the map column spans the layout's whole height, beside one sidebar */
       var full = String(cs.getPropertyValue("--mapfull")).trim() === "1";
-      var w = col.clientWidth - 2 - pad, h = (full ? lh : lh - bar - gap) - 2 - pad;
+      var w = col.clientWidth - 2 - pad, h = (full ? lh - (notesEl ? notesEl.offsetHeight + 8 : 0) : lh - bar - gap) - 2 - pad;
       if (w > 0 && h > 0) {
         var c = Math.max(22, Math.floor(Math.min(w / E.mapW(), h / E.mapH()) * 10) / 10);
         lay.style.setProperty("--c", c + "px");
@@ -1003,6 +1059,7 @@ function make(cfg) {
     var only = cfg.panelOnly ? cfg.panelOnly() : null, lay = els.panel.closest && els.panel.closest(".layout.game");
     if (lay) lay.classList.toggle("wide", only != null);
     if (cfg.panelOnly) { if (only != null) {
+      drawNotes([]);
       els.panel.innerHTML = only; if (els.sel) els.sel.innerHTML = "";
       /* the planning and game over panels: the command bar keeps only the turn log (with the panel as its own tab
          where the panel sits in the sidebar) */
@@ -1011,12 +1068,12 @@ function make(cfg) {
       if (els.log) els.log.hidden = lt !== "log";
       els.panel.hidden = lt !== "acts" && merged();
       return; } }
-    var h = cfg.panelTop ? cfg.panelTop() : "";
+    var h = cfg.panelTop ? cfg.panelTop() : "", notes = [];
     if (sd && O() && !locked()) {
       var V = E.validate(g, sd, O());
-      var errs = V.errors.filter(function (e) { return !/^No unit/.test(e); });
-      if (errs.length) h += '<ul class="errs">' + errs.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul>";
+      notes = V.errors.filter(function (e) { return !/^No unit/.test(e); });
     }
+    drawNotes(notes);
     h += injectCard(sd, "now");
     var cmdH = sd && O() ? cmdArea(sd, sel) : els.log ? tabsHtml([["log", logName()]], "log") : "";
     if (!(sd && O())) ui.tabNow = "log";
@@ -1352,7 +1409,7 @@ function make(cfg) {
   }
   /* Traits tab (Captain Russell, 21 Dec 2026): each side's traits and unique pieces, the effects a player could not
      otherwise know existed. Your side first; a chip shows the other side's. */
-  /* One row of picture cards (Captain Russell, 21 Dec 2026): a tap opens the trait in the selection box at the left,
+  /* One large picture card per row (Captain Russell, 22 Dec 2026), sized so all of them fit the tab: a tap opens the trait in the selection box at the left,
      like every other tile. */
   function traitsCard(sd) {
     var own = sd === "china" ? "china" : "usa", sides = [own, own === "usa" ? "china" : "usa"], nm = {usa: "USA", china: "China"};
@@ -1361,7 +1418,7 @@ function make(cfg) {
     return h + '<div class="trow1" style="--n:' + TRAITS[cur].length + '">' + TRAITS[cur].map(function (q) {
       var on = ui.trait === cur + ":" + q.k;
       return '<button type="button" class="trc ' + cur + (on ? " on" : "") + '" data-act="trait" data-val="' + cur + ":" + q.k + '" aria-pressed="' + on + '" title="' + esc(q.name + ": " + q.text) + '">' +
-        '<span class="trp">' + img(traitArt(cur, q.k), "", "") + '</span><i class="trk">' + esc(q.kind) + "</i><b>" + esc(q.name) + "</b></button>"; }).join("") + "</div>";
+        '<span class="trp">' + img(traitArt(cur, q.k), "", "") + '</span><span class="trt"><i class="trk">' + esc(q.kind) + "</i><b>" + esc(q.name) + "</b></span></button>"; }).join("") + "</div>";
   }
   function traitDetail(key) {
     var p = String(key).split(":"), sd = p[0], q = (TRAITS[sd] || []).filter(function (t) { return t.k === p[1]; })[0];

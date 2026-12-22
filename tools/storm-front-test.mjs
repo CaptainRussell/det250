@@ -57,6 +57,7 @@ function pack(g, c) {
     if (E.dist(a[0], a[1], b[0], b[1]) !== E.dist(b[0], b[1], a[0], a[1])) sym = false;
     if (E.dist(a[0], a[1], c[0], c[1]) > E.dist(a[0], a[1], b[0], b[1]) + E.dist(b[0], b[1], c[0], c[1])) tri = false;
   }
+  { const m = require("../storm-front/mapgen.js").generate({ seed: "size" }); ok(m.h === SC.h && Math.max(...m.coast.usa.concat(m.coast.china).map(c => c[1])) === SC.h - 1, "random maps use the whole board, the same size as Classic"); }
   ok(sym && tri, "hex distance is symmetric and obeys the triangle rule");
   let ring = 0; for (let y = 0; y < 12; y++) for (let x = 0; x < 16; x++) if (E.dist(7, 6, x, y) <= 2) ring++;
   ok(ring === 19, "hex: 19 cells within 2 steps of the centre, got " + ring);
@@ -680,7 +681,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   g.islands.center.holder = "china";
   ok(P.applyPatch(p, ["A6"], "over", "aar.comms.good", "chat worked") && !P.applyPatch(p, ["A6"], "orders", "aar.comms.good", "x"), "debrief notes only after the match");
   const sn = P.snap(g);
-  ok(sn.see.usa.length === 192 && sn.u.length > 20 && sn.isl[1] === "china", "a snapshot keeps positions, what each side saw and the islands");
+  ok(sn.see.usa.length === SC.w * SC.h && sn.u.length > 20 && sn.isl[1] === "china", "a snapshot keeps positions, what each side saw and the islands");
   ok(JSON.stringify(sn).length < 4000, "a snapshot stays small enough to send to every seat");
 }
 
@@ -1028,7 +1029,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
     if (m.islands.length !== n || m.bases.length !== 6 || m.layout !== layout) shapeOk = false;
     const f = m.fair, sum = a => a.reduce((x, y) => x + y, 0);
     if (Math.abs(sum(f.usa) - sum(f.china)) > n + 1 || f.usa.concat(f.china).some(d => d < 3 || d > 12)) fairOk = false;
-    if (layout === "ns" && (f.land.usa > 30 || f.land.china > 30)) nsThin = false;
+    if (layout === "ns" && (f.land.usa > 35 || f.land.china > 35)) nsThin = false;
     E.useMap({ seed: "rt" + s, layout, n });
     const land = {}; ["usa", "china"].forEach(sd => m.coast[sd].forEach(c => { land[keyOf(c)] = sd; }));
     for (const b of m.bases) if (land[keyOf([b.x, b.y])] !== b.side) groundOk = false;
@@ -1040,7 +1041,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(sameTwice, "the same seed always makes the same map");
   ok(shapeOk, "each random map has the asked layout, island count and six bases");
   ok(fairOk, "every island is 3 to 12 steps from each Main Base and the totals stay within the loose fairness limit");
-  ok(nsThin, "north / south home lands are thinner (30 cells or fewer)");
+  ok(nsThin, "north / south home lands are thinner (35 cells or fewer)");
   ok(groundOk, "bases sit on their own home land, islands at sea, cities where the engine reads them");
   ok(E.SCENARIO.islands.length === 3 && E.SCENARIO.islands[0].name === "Banoka Island" && E.mapKey() === "classic", "switching back puts the Classic map back exactly");
   const spec = { seed: "rt-play", layout: "nwse", n: 4 };
