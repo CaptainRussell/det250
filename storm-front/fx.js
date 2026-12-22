@@ -365,6 +365,7 @@ var KIND_ICON = {
   sam: "M12 2.5c2.6 2.4 3 7.5 1.6 12.5h-3.2C9 10 9.4 4.9 12 2.5zM10.4 15l-2.6 3.5 3.2-.6M13.6 15l2.6 3.5-3.2-.6M12 17v4.5",
   strike: "M12 2.5c2.4 0 3.8 3 3.8 6.8s-1.4 6.7-3.8 6.7-3.8-2.9-3.8-6.7S9.6 2.5 12 2.5zM9.5 15.3l-1.3 3.2h7.6l-1.3-3.2M5 21.5h14",
   missile: "M3 12h12.5M15.5 9l5.5 3-5.5 3zM3 8.5l3.5 3.5L3 15.5M9.5 12l-2-4M9.5 12l-2 4",
+  adapt: "M4 20.5v-6a5 5 0 0 1 5-5h10M14.5 4.5l5 5-5 5",
   sead: "M4.5 18a10 10 0 0 1 15 0M8 18a5.5 5.5 0 0 1 8 0M12 18v3.5M3.5 3.5l17 17",
   cyber: "M13.5 2L5 13.5h6.5L10.5 22 19 10.5h-6.5z",
   vp: "M5.5 21.5v-19M5.5 3.5h12l-2.5 4.2 2.5 4.3h-12",
@@ -383,7 +384,7 @@ var KIND_ICON = {
   info: "M12 2.5a9.5 9.5 0 1 0 .01 0zM12 10.5v6.5M12 7v.3"
 };
 var KIND_OF = {move: "move", shot: "air", sam: "sam", intercept: "sam", strike: "strike", crater: "strike", launch: "missile", salvo: "missile",
-  sead: "sead", cyber: "cyber", vp: "vp", kill: "kill", lost: "fuel", refuel: "fuel", damaged: "damaged", drop: "garrison", ground: "garrison",
+  sead: "sead", adapt: "adapt", hold: "adapt", cyber: "cyber", vp: "vp", kill: "kill", lost: "fuel", refuel: "fuel", damaged: "damaged", drop: "garrison", ground: "garrison",
   repair: "repair", inject: "inject", sat: "sat", income: "income", buy: "income", build: "build", arrive: "arrive", upgrade: "research", end: "end"};
 function kindOf(e) { return KIND_OF[e && e.k] || "info"; }
 function captionSet(text, side, kind) {
@@ -599,6 +600,8 @@ function play(map, events, opts) {
       }
       case "crater": return Promise.all([burst(layer, at, true, "ground"), floatText(layer, at, "RUNWAY CRATERED", "gold", 1000)]);
       case "repair": return Promise.all([ring(layer, at, "go", 20, 600), floatText(layer, at, e.unit ? "REPAIRED" : "REPAIR", "go", 900)]);
+      case "adapt": return Promise.all([ring(layer, at, e.side, 20, 700), floatText(layer, at, "NEW TARGET", e.side, 1000)]);
+      case "hold": return Promise.all([ring(layer, at, e.side, 18, 600), floatText(layer, at, "HOLDS FIRE", e.side, 1000)]);
       case "drop": return chute(layer, at).then(function () { return floatText(layer, at, "GARRISON ASHORE", e.side, 900); });
       case "build": return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, /ACE strip/.test(e.text) ? "ACE STRIP" : "BUILT", e.side, 900)]);
       case "arrive": return Promise.all([ring(layer, at, e.side, 18, 550), floatText(layer, at, "NEW", e.side, 800)]);

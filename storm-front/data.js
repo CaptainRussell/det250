@@ -292,7 +292,7 @@ var ISLAND_PERKS = {
    pictures come). Change the engine and SIDES.md with these. */
 var TRAITS = {
   usa: [
-    {k:"decentral", kind:"Trait", name:"Decentralized execution", art:"t-decentral", text:"Each US seat spends up to 4 supply a day with no approval."},
+    {k:"decentral", kind:"Trait", name:"Decentralized execution", art:"t-decentral", text:"A US strike or salvo whose target is gone picks another in reach, or keeps its missile. China's is wasted."},
     {k:"fastres", kind:"Trait", name:"Rapid fielding", art:"t-fastres", text:"A US upgrade works the day it is bought. China's is ready the next day."},
     {k:"patriot", kind:"Trait", name:"Missile defense", art:"patriot", text:"The Patriot gets +1 to intercept cruise missiles and the DF-26."},
     {k:"cca", kind:"Unique unit", name:"CCA wingman", art:"cca", text:"Ends its move with a US fighter: +1 to the fighter's odds, and it takes the first hit."},

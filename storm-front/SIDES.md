@@ -40,7 +40,7 @@ In short: US jets are the better dogfighters and the stealthier ones; Chinese je
 - **Upgrades, USA:** a US upgrade works the day it is bought; China's is ready the next day.
 - **Integrated air defense, China:** a Chinese SAM fires at any aircraft its side sees, and reaches 1 cell farther on a Chinese base. A US SAM fires only at what its own radar sees.
 - **Patriot vs HQ-9:** the Patriot gets +1 against missiles (cruise missiles and the DF-26); the HQ-9 gets nothing extra.
-- **Decentralized execution, USA** (mission command; Captain Russell, 21 Dec 2026): each US staff seat may spend up to 4 supply a day with no approval. Its spends are approved at once, in the order asked, while the seat's total stays within 4 and supply covers it; research points and the A6's tasks still need their approver. Once approved it is locked in like any approval (`DECENTRAL`, `autoKeys`, `syncAuto` in the engine; the host writes them, `autoOk` in the draft marks them).
+- **Decentralized execution, USA** (mission command; Captain Russell, 22 Dec 2026): a US strike or salvo whose target is gone picks another target in reach by itself, and a bomber with nothing in range keeps its salvo; China's finds nothing and the missile is spent (`adapt` in the engine; rules in COMBAT.md). It replaced a daily supply allowance.
 
 The in-game Traits tab (bottom bar, `TRAITS` in `data.js`) shows each side's traits, unique unit and unique building.
 

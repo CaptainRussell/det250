@@ -223,6 +223,8 @@ Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score th
 
 The game ends after turn 10. Most points wins, and a tie is a draw. The White Cell may end it early; it is then scored as if that turn were the last (islands held get their +8).
 
+**Decentralized execution (USA trait, Captain Russell, 22 Dec 2026).** When a US strike or salvo comes up in the resolve and nothing its side can see is left in the target cell (it moved, or an earlier shot destroyed it), the crew picks another target by itself: within 1 cell of a striking aircraft, or within salvo range of the bomber. An A2 designated target comes first, then the most costly, then the nearest to the old one. The strike rules still hold (no home bases before the ROE inject, no no-strike area), and it never picks a cell in a city or a shipping lane. A bomber firing 2 salvos checks before each one, and with nothing else in range it keeps the salvo for another day. An order at an enemy base stays there and hits the runway. A Chinese aircraft, salvo or DF-26 follows its order: it finds nothing, and the missile is spent (`adapt` in `engine.js`).
+
 ## The economy (week 3)
 
 - Who asks for what (Captain Russell, 20 Dec 2026): each seat asks for the items on its own Force Development row (the A3 fighters, bombers, the CCA and the DF-26; the A2 drones and early warning jets; the DIRMOBFOR tankers and airlift; the A4/A7 SAMs; each row's buildings and upgrades). The JFACC and the A5/A9 have no row: they approve. Each seat's asks go on its own list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`, `buyA6`; `SFEngine.BUY_FIELD`).
@@ -233,7 +235,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 - China's units cost 1 less (2 at least). The USA's upgrades work the turn they are bought; China's are ready the next turn.
 - No limit per directorate: a seat may buy as many upgrades in one turn as research points allow, each only once (Captain Russell, 13 Dec 2026). Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
 - Decoys are placed by A2 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate all match, unless hit or the enemy has Pattern analysis.
-- **Decentralized execution (USA, mission command, 21 Dec 2026):** each US seat's supply spends are approved at once while that seat's total for the day stays within 4 supply and the supply left covers it (in the order asked). Research points and the A6's tasks still need their approver. China has no allowance: every spend waits for its approver.
+- Every spend waits for its approver on both sides (the USA's 4 supply allowance was dropped on 22 Dec 2026).
 
 ## The tech tree (16 Dec 2026)
 

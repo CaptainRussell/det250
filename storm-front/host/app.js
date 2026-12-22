@@ -24,7 +24,7 @@ var WATCH = (QS.get("watch") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, autoOk: {}, decoys: [], branch: null}; }
+function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, decoys: [], branch: null}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function fresh(secs, map) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9), map: map || null}), phase: "lobby", secs: secs || 180, mapPick: map ? {kind: "random", layout: map.layout || "", n: map.n || ""} : {kind: "classic", layout: "", n: ""},
@@ -190,8 +190,6 @@ function onMsg(cid, m) {
       Object.keys(was).forEach(function (k) { if (was[k] === true || was[k] === false) D.approve[k] = was[k]; });
       /* an approval past what is left is taken back (Captain Russell, 19 Dec 2026: funding never goes negative) */
       E.trimApprovals(H.game, sd, D, was); }
-    /* Decentralized execution (USA): a seat's spends within 4 supply a day are approved at once (Captain Russell, 21 Dec 2026) */
-    E.syncAuto(H.game, sd, D);
     /* Logistics and Research pay out the moment they are locked in (Captain Russell, 21 Dec 2026) */
     if (D.meLock) E.payFocus(H.game, sd, D.mainEffort);
     satNow(sd); tpApprove(sd);

@@ -220,7 +220,7 @@ function pack(g, c) {
   const h = byLabel(g, "china", "H-6K 1"), p = byLabel(g, "usa", "Patriot 1");
   ok(E.odds(g, p, h, "intercept", { salvoStealth: false }).pct === 70, "Patriot vs CJ-20 is 70%");
   // a salvo at an island garrison
-  g.units.push({ id: "gx", type: "garrison", side: "china", label: "Garrison 1", hp: 2, x: 8, y: 5, parked: false, alive: true });
+  g.units.push({ id: "gx", type: "garrison", side: "china", label: "Garrison 1", hp: 5, x: 8, y: 5, parked: false, alive: true });
   place(g, "usa", "RQ-4 1", 9, 5);
   const r = E.resolve(g, { usa: { units: { [b.id]: { salvo: { x: 8, y: 5, n: 2 } } } } });
   ok(r.events.filter(e => e.k === "launch").length === 2 && byLabel(r.state, "usa", "B-2 1").salvos === 0, "two salvos fired");
@@ -315,7 +315,6 @@ function pack(g, c) {
   let v = E.validate(g, "usa", { buyA3: [{ id: "b", item: "unit:f22", at: "usa-main" }], approve: {} });
   ok(v.orders.buy.length === 0 && /approval/.test(v.errors[0]), "an F-22 (7) needs the JFACC's approval");
   // every use of supply needs the JFACC (Captain Russell, 13 Dec 2026): decoys, garrisons, repairs too
-  // (China: the USA's Decentralized execution approves a 2 supply decoy at once since 21 Dec 2026)
   v = rawValidate(g, "china", { decoys: [{ at: [1, 3], looks: E.DECOY_LOOKS.china[0] }], approve: {} });
   ok(v.orders.decoys.length === 0 && /approval/.test(v.errors[0] || ""), "a decoy needs the JFACC's approval");
   v = rawValidate(g, "usa", { decoys: [{ at: [15, 3], looks: E.DECOY_LOOKS.usa[0] }], approve: { [E.spendKey("decoy", { at: [15, 3], looks: E.DECOY_LOOKS.usa[0] })]: true } });
@@ -1173,25 +1172,40 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(E.validate(g2, "china", { units: { [cg.id]: { ace: true } } }).errors.length, "China can't build ACE strips");
 }
 
-// USA Decentralized execution (Captain Russell, 21 Dec 2026): each US seat spends up to 4 supply a day with no approval
+// USA Decentralized execution (Captain Russell, 22 Dec 2026): a US strike or salvo whose target is gone picks another in reach
 {
-  const g = E.newGame({ seed: 43 }); g.lastInject = 99; g.supply.usa = 30; g.supply.china = 30;
-  const base = Object.keys(g.bases).find(k => g.bases[k].side === "usa");
-  const o = { buy: [{ id: "b1", item: "bld:ces", at: base }], buyA3: [{ id: "b2", item: "bld:sqops", at: base }] };
-  const c1 = E.buyInfo(g, "usa", { item: "bld:ces" }).cost, c2 = E.buyInfo(g, "usa", { item: "bld:sqops" }).cost;
-  const k = E.autoKeys(g, "usa", o);
-  ok(E.DECENTRAL === 4, "the allowance is 4 supply a seat a day");
-  ok(!!k.b1 === (c1 <= 4) && !!k.b2 === (c2 <= 4), "a spend within a seat's 4 supply is approved at once");
-  const small = { decoys: [{ at: [g.bases[base].x, g.bases[base].y], looks: "f22" }, { at: [g.bases[base].x, g.bases[base].y + 1], looks: "f22" }, { at: [g.bases[base].x + 1, g.bases[base].y], looks: "f22" }] };
-  const dc = E.ITEMS.decoy.cost, ks = Object.keys(E.autoKeys(g, "usa", small)).length;
-  ok(ks === Math.min(3, Math.floor(4 / dc)), "a seat's auto approvals stop at 4 supply");
-  const s2 = JSON.parse(JSON.stringify(small)); E.syncAuto(g, "usa", s2);
-  ok(Object.keys(s2.autoOk || {}).length === ks && Object.keys(s2.approve).every(x => s2.approve[x] === true), "syncAuto writes the approvals and marks them auto");
-  ok(E.autoLeft(g, "usa", s2, "A2") === 4 - ks * dc, "autoLeft counts what the seat has used");
-  ok(!Object.keys(E.autoKeys(g, "china", small)).length, "China has no Decentralized execution");
-  ok(!Object.keys(E.autoKeys(g, "usa", { approve: { [E.spendKey("decoy", small.decoys[0])]: false }, decoys: [small.decoys[0]] })).length, "a denied spend stays denied");
-  g.supply.usa = 0;
-  ok(!Object.keys(E.autoKeys(g, "usa", small)).length, "nothing is auto-approved past the supply left");
+  const run = (side, foes, mark, kind) => {
+    const g = E.newGame({ seed: 43 }); g.lastInject = 99; g.injects = [];
+    const them = side === "usa" ? "china" : "usa", type = kind === "salvo" ? (side === "usa" ? "b2" : "h6k") : side === "usa" ? "f35" : "j35";
+    g.units.forEach(u => { if (E.UNITS[u.type].kind !== "sat" && E.UNITS[u.type].move) u.alive = false; });
+    const a = { id: "shooter", side, type, label: "Shooter 1", hp: E.UNITS[type].hp, alive: true, salvos: 2 }; g.units.push(a);
+    a.x = 8; a.y = 7; a.parked = false; a.loadout = "strike";
+    foes.forEach((c, i) => g.units.push({ id: "foe" + i, side: them, type: c[2] || "garrison", label: "Foe " + i, x: c[0], y: c[1], hp: 2, alive: true, parked: false }));
+    const o = { units: { [a.id]: kind === "salvo" ? { salvo: { x: 9, y: 7, target: "gone", n: 1 } } : { loadout: "strike", strike: { x: 9, y: 7, target: "gone" } } }, mark: mark || [], approve: {} };
+    const r = E.resolve(g, { [side]: o });
+    return { ev: r.events, a: a.id, salvos: (r.state.units.find(u => u.id === a.id) || {}).salvos };
+  };
+  const ad = r => r.ev.filter(e => e.k === "adapt"), st = r => r.ev.filter(e => e.k === "strike" && e.unit === r.a);
+  let r = run("usa", [[7, 7]]);
+  ok(ad(r).length === 1 && st(r).length === 1 && st(r)[0].target === "foe0", "a US strike with its target gone hits another target in reach");
+  r = run("china", [[7, 7]]);
+  ok(!ad(r).length && !st(r).length && r.ev.some(e => /found nothing it could see/.test(e.text || "")), "a Chinese strike with its target gone finds nothing");
+  r = run("usa", [[9, 7], [7, 7]]);
+  ok(!ad(r).length && st(r)[0].target === "foe0", "a US strike never leaves a cell that still holds a target");
+  r = run("usa", [[8, 9]]);
+  ok(!ad(r).length && !st(r).length, "a US strike never reaches past 1 cell");
+  r = run("usa", []);
+  ok(!ad(r).length && !st(r).length, "with nothing else in reach a US strike finds nothing too");
+  r = run("usa", [[7, 7], [8, 6]], ["foe1"]);
+  ok(st(r)[0].target === "foe1", "it takes an A2 designated target first");
+  r = run("usa", [[7, 7]], [], "salvo");
+  ok(ad(r).length === 1 && r.ev.some(e => e.k === "launch" && e.at[0] === 7 && e.at[1] === 7), "a US salvo is retargeted before it launches");
+  r = run("usa", [], [], "salvo");
+  ok(!r.ev.some(e => e.k === "launch") && r.ev.some(e => e.k === "hold") && r.salvos === 2, "with nothing in range a US bomber keeps its salvo");
+  r = run("china", [], [], "salvo");
+  ok(r.ev.some(e => e.k === "launch") && r.salvos === 1, "a Chinese bomber spends it");
+  r = run("china", [[7, 7]], [], "salvo");
+  ok(!ad(r).length && r.ev.some(e => e.k === "launch" && e.at[0] === 9), "a Chinese salvo flies to the empty cell");
 }
 
 // Gameplay review core package (Captain Russell, 21 Dec 2026)

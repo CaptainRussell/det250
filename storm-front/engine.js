@@ -884,36 +884,6 @@ function spendsOf(st, side, orders) {
   var ok = orders.approve || {};
   return out.filter(function (x) { return (x.cost > APPROVE || x.act) && ok[x.key] !== false; });
 }
-/* Decentralized execution, the USA's mission command trait (Captain Russell, 21 Dec 2026, his pick on a decision card):
-   each US seat may spend up to DECENTRAL supply a day without anyone's approval. Its spends are approved at once, in
-   the order they were asked for, while the seat's total stays within DECENTRAL and the supply left covers it; research
-   points and the A6's tasks still need their approver. Once approved it is locked in like any approval. Returns the
-   keys newly approved this way (orders.approve and orders.autoOk are written). */
-var DECENTRAL = 4;
-function autoKeys(st, side, orders) {
-  var out = {}; if (side !== "usa" || !orders) return out;
-  var ap = orders.approve || {}, was = orders.autoOk || {}, used = {}, xs = spendsOf(st, side, orders), sup = budgetLeft(st, side, orders).sup;
-  xs.forEach(function (x) { if (was[x.key] && ap[x.key] === true) used[x.seat] = (used[x.seat] || 0) + x.cost; });
-  xs.forEach(function (x) {
-    if (x.res || x.act || !x.cost || ap[x.key] != null) return;
-    if ((used[x.seat] || 0) + x.cost > DECENTRAL || x.cost > sup) return;
-    used[x.seat] = (used[x.seat] || 0) + x.cost; sup -= x.cost; out[x.key] = true;
-  });
-  return out;
-}
-function syncAuto(st, side, orders) {
-  var k = autoKeys(st, side, orders), ks = Object.keys(k); if (!ks.length) return [];
-  orders.approve = orders.approve || {}; orders.autoOk = orders.autoOk || {};
-  ks.forEach(function (key) { orders.approve[key] = true; orders.autoOk[key] = true; });
-  return ks;
-}
-/* What a seat has left of its Decentralized execution allowance today. */
-function autoLeft(st, side, orders, seat) {
-  if (side !== "usa") return 0;
-  var ap = (orders && orders.approve) || {}, was = (orders && orders.autoOk) || {}, n = 0;
-  spendsOf(st, side, orders).forEach(function (x) { if (x.seat === seat && was[x.key] && ap[x.key] === true) n += x.cost; });
-  return Math.max(0, DECENTRAL - n);
-}
 /* Research points the JFACC has already approved for today (upgrades). */
 function approvedResearch(st, side, orders) {
   var ok = (orders && orders.approve) || {};
@@ -1043,7 +1013,7 @@ function validate(st, side, orders) {
     else if (schemeOf(st, side) !== orders.branch) out.branch = orders.branch;
   }
   /* every use of supply needs the JFACC's approval (Captain Russell, 13 Dec 2026): buys by their id, the rest by spendKey */
-  var okd = Object.assign({}, autoKeys(st, side, orders), orders.approve || {}), needOk = function (key, cost, label) {
+  var okd = orders.approve || {}, needOk = function (key, cost, label) {
     if (cost > APPROVE && okd[key] === false) return false;   /* the JFACC denied it: dropped, no error */
     if (cost > APPROVE && !okd[key]) { errors.push(label + " (" + cost + " supply) needs the JFACC's approval."); return false; }
     if (cost > APPROVE) out.approve[key] = true; return true;
@@ -1592,6 +1562,25 @@ function resolve(prev, rawOrders) {
     all.sort(function (p, q) { return (q.cost - p.cost) || ((p.u || p.b).id < (q.u || q.b).id ? -1 : 1); });
     return all[0] || null;
   }
+  /* Decentralized execution, the USA's mission command trait (Captain Russell, 22 Dec 2026, his pick on a decision card;
+     it replaced a supply allowance): when nothing the side can see is left in the cell a US aircraft was sent against,
+     its crew picks another target within its reach by itself (a bomber with nothing else in range keeps its salvo) (what the A2 designated first, then the most costly), under
+     the same rules as any strike. A Chinese aircraft follows its order and finds nothing. */
+  function adapt(s, a, x, y, rg, what) {
+    if (s !== "usa") return null;
+    var b = baseAt(st, x, y); if (pickGround(s, x, y) || (b && b.side !== s)) return null;
+    var best = null;
+    for (var cy = 0; cy < SC.h; cy++) for (var cx = 0; cx < SC.w; cx++) {
+      if (dist(a.x, a.y, cx, cy) > rg || !seadOk(s, cx, cy)) continue;
+      var t = pickGround(s, cx, cy); if (!t) continue;
+      var q = {x: cx, y: cy, t: t, m: marked(s, (t.u || t.b).id) ? 1 : 0, d: dist(x, y, cx, cy)};
+      if (!best || q.m - best.m > 0 || (q.m === best.m && (q.t.cost > best.t.cost || (q.t.cost === best.t.cost && q.d < best.d)))) best = q;
+    }
+    if (!best) return null;
+    log({k: "adapt", side: s, from: [a.x, a.y], at: [best.x, best.y], unit: a.id,
+      text: "Decentralized execution: " + SIDE_NAME[s] + " " + a.label + " finds its target gone and " + what + " " + thingName(best.t) + " at " + placeOf(best.x, best.y) + " instead."});
+    return best;
+  }
   function hitThing(tg, n, by, how) {
     if (tg.b) { tg.b.alive = false; log({k: "kill", side: by, at: [tg.b.x, tg.b.y], text: SIDE_NAME[tg.b.side] + " " + BLD[tg.b.kind].name + " at " + placeName(st, tg.b.place) + " destroyed (" + how + ")."}); return; }
     var t = tg.u;
@@ -1614,6 +1603,7 @@ function resolve(prev, rawOrders) {
       if (damaged(a)) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " was damaged and turns back without striking."}); return; }
       if (dist(a.x, a.y, o.strike.x, o.strike.y) > 1) { log({k: "info", side: s, text: SIDE_NAME[s] + " " + a.label + " ended too far from its target to strike."}); return; }
       for (var n = 0; n < (surge[a.id] ? 2 : 1); n++) {
+        var ad = adapt(s, a, o.strike.x, o.strike.y, 1, "strikes"); if (ad) o.strike = {x: ad.x, y: ad.y, target: (ad.t.u || ad.t.b).id};
         var t = pickGround(s, o.strike.x, o.strike.y, o.strike.target), b = baseAt(st, o.strike.x, o.strike.y);
         if (!t && !(b && b.side !== s)) { log({k: "info", side: s, at: [o.strike.x, o.strike.y], text: SIDE_NAME[s] + " " + a.label + " found nothing it could see to strike."}); return; }
         var od = odds(st, a, t && t.u ? t.u : {x: o.strike.x, y: o.strike.y, type: "garrison"}, "strike", {mainEffort: ME[s], theirFocus: ME[OTHER[s]], target: [o.strike.x, o.strike.y], wing: !!wingOf(a), marked: !!t && marked(s, (t.u || t.b).id)});
@@ -1656,7 +1646,11 @@ function resolve(prev, rawOrders) {
       if (a.parked && sb && st.cyStop.bases[sb.id]) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " can't fire: ground stop at " + sb.name + "."}); return; }
       if (dist(a.x, a.y, o.salvo.x, o.salvo.y) > d.salvoRange) { log({k: "info", side: s, text: SIDE_NAME[s] + " " + a.label + " ended out of range of its salvo target."}); return; }
       var n = Math.min(o.salvo.n, a.salvos);
-      for (var i = 0; i < n; i++) { a.salvos--; missile(s, a, o.salvo.x, o.salvo.y, o.salvo.target, "a " + (s === "usa" ? "JASSM-ER" : "CJ-20") + " salvo", d.salvoStealth, 2, "cruise missile"); }
+      for (var i = 0; i < n; i++) {
+        var ad = adapt(s, a, o.salvo.x, o.salvo.y, d.salvoRange, "fires at"); if (ad) o.salvo = {x: ad.x, y: ad.y, target: (ad.t.u || ad.t.b).id, n: o.salvo.n};
+        else if (s === "usa" && !pickGround(s, o.salvo.x, o.salvo.y) && !((baseAt(st, o.salvo.x, o.salvo.y) || {side: s}).side !== s)) {
+          log({k: "hold", side: s, at: [a.x, a.y], unit: a.id, text: "Decentralized execution: " + SIDE_NAME[s] + " " + a.label + " finds its target gone and nothing else in range, so it keeps its salvo."}); break; }
+        a.salvos--; missile(s, a, o.salvo.x, o.salvo.y, o.salvo.target, "a " + (s === "usa" ? "JASSM-ER" : "CJ-20") + " salvo", d.salvoStealth, 2, "cruise missile"); }
     });
     Object.keys(O[s].units).forEach(function (id) {
       var o = O[s].units[id], a = unitById(st, id); if (!o.fire || !a.alive) return;
@@ -2147,7 +2141,7 @@ var Engine = {
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, TANKER_REACH: TANKER_REACH, tankCap: tankCap, MARKS: MARKS, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, markable: markable, moveCells: moveCells, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, DECENTRAL: DECENTRAL, autoKeys: autoKeys, syncAuto: syncAuto, autoLeft: autoLeft, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
+  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost, SCHEMES: SCHEMES, schemeOf: schemeOf, switchBranch: switchBranch, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
