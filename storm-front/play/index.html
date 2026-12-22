@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="../../shared/det250-patch-icon.png">
 <meta name="description" content="Storm Front: a turn-based air campaign wargame for TO 4.3, played by two cadet staffs.">
 <link rel="stylesheet" href="../../shared/det250.css?v=r2">
-<link rel="stylesheet" href="../style.css?v=w123">
+<link rel="stylesheet" href="../style.css?v=w124">
 </head>
 <body>
 <a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: back to Storm Front"><img src="../../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Storm Front</span><span class="d250-tool"><img src="../../shared/card-art/storm-front.webp" alt="" width="24" height="24"><span>Storm Front</span></span></a>
@@ -28,7 +28,7 @@
   <div class="toolbar" id="topbar">
     <div class="tb-left"><a class="gexit" href="../" aria-label="Leave the game: back to Storm Front" title="Leave the game: back to Storm Front"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
       <span class="pill test" id="roomTxt">Room</span>
-      <span class="turn" id="turnTxt"></span>
+      <span class="turn" id="turnTxt"></span><button type="button" class="btn sm" id="replayBtn" title="Play the last day again" hidden>Replay</button>
       <span class="clock" id="clock" aria-live="off"></span>
     </div>
     <div class="scorewrap"><div class="coatop" id="coaTop"></div><div class="score" id="score" aria-live="polite"></div><div class="mewrap"><div class="metop" id="meTop"></div><div class="supply" id="supply" aria-live="polite" aria-label="Supply"></div></div></div>
@@ -42,12 +42,11 @@
     </section>
     <section class="cb cb-staff" id="staff" aria-label="Your staff"></section>
     <section class="cb cb-sel" id="sel" aria-label="Selected"></section>
-    <section class="cb cb-cmd" aria-label="Orders, build and the day's log">
+    <section class="cb cb-cmd" aria-label="Actions and orders">
       <div id="cmd"></div>
       <aside class="panel" id="panel" aria-label="Actions available"></aside>
       <section class="logbox" id="logbox" hidden>
         <div class="loghead"><h2 id="logTitle">Last day</h2>
-          <button type="button" class="btn sm" id="replayBtn" hidden>Watch the day</button>
           <label class="chk"><input type="checkbox" id="showMoves"> Show moves, refuels and income</label></div>
         <ol class="log" id="log"></ol>
       </section>
@@ -69,15 +68,16 @@
 <script src="../../shared/signin.js"></script>
 <script src="../../shared/profile.js?v=10"></script>
 <script src="../../financial-readiness/live/vendor/peerjs.min.js"></script>
-<script src="../data.js?v=w123"></script>
-<script src="../mapgen.js?v=w123"></script>
-<script src="../engine.js?v=w123"></script>
-<script src="../ui.js?v=w123"></script>
-<script src="../fx.js?v=w123"></script>
+<script src="../data.js?v=w124"></script>
+<script src="../mapgen.js?v=w124"></script>
+<script src="../engine.js?v=w124"></script>
+<script src="../shapes.js?v=w124"></script>
+<script src="../ui.js?v=w124"></script>
+<script src="../fx.js?v=w124"></script>
 <script src="../plan.js?v=43"></script>
-<script src="../guide.js?v=w123"></script>
-<script src="../bot.js?v=w123"></script>
+<script src="../guide.js?v=w124"></script>
+<script src="../bot.js?v=w124"></script>
 <script src="../net.js?v=11"></script>
-<script src="app.js?v=w123"></script>
+<script src="app.js?v=w124"></script>
 </body>
 </html>

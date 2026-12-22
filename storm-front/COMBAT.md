@@ -57,8 +57,7 @@ Captain Russell, 13 Dec 2026: more than land and sea. Tap any empty cell to see 
 
 | Ground | Where | Rule |
 |---|---|---|
-| Open sea | Water away from land | No effect. |
-| Shallows | Every sea cell next to land (coasts and islands) | An airborne aircraft there is seen by enemy sensors from 1 cell closer (low in the coastal clutter). Stacks with stealth. |
+| Open sea | Every water cell | No effect (the shallows rule was removed 22 Dec 2026). |
 | Coast | Each side's home land | SAMs and decoys go here. |
 | High ground | 3 cells on each coast | A ground unit there sees 1 cell farther; a SAM there reaches 1 cell farther. |
 | City | Lianshan (China), Port Halden (USA), Selang town (Port Selang) | A strike or missile aimed at the cell costs the side that fires it 2 points, hit or miss (collateral damage). An intercepted missile never arrives, so it costs nothing. |
@@ -140,7 +139,7 @@ Both sides' orders resolve together, in this order:
    - **Cyber teams** (one task a day from day 1, both with a Cyber Operations Center or the cable station island; reworked 21 Dec 2026 in Captain Russell's gameplay review: cyber shuts networks down, it doesn't crash jets):
      - **Cyber Attack:** pick a cell. The enemy's networks in it and the six cells around it go down for the day: enemy SAMs there can't fire or intercept (steps 5 and 6), and an enemy base there is under a ground stop (nothing launches from it in step 2, no salvo or DF-26 fires from it, and it pays no supply or research in step 8). Nothing is destroyed and your own units are not touched. The defender learns which SAMs and bases were hit; the attacker learns the attack went in and which enemy base it stopped, if that base has been found.
      - **Cyber Protection:** pick a cell. Your networks in it and the six around it (two rings with Hardened networks) are guarded today: an enemy Cyber Attack can't take your SAMs offline or ground-stop your bases there.
-2. **Movement.**
+2. **Movement.** One aircraft a side to an open cell (Captain Russell, 22 Dec 2026): two of your aircraft can't end the day in the same cell unless it holds one of your bases or airstrips, where any number park. A CCA may share its fighter's cell, ground units and enemy aircraft don't count, and a damaged aircraft flying itself home is exempt. If two orders ask for one cell, the unit listed first keeps it and the other holds.
    - Every unit moves at the same time to its ordered cell. Units do not fight along the way.
    - Aircraft can't launch from a cratered runway, or from a base under a cyber ground stop.
    - **Damaged aircraft** (Captain Russell, 21 Dec 2026, gameplay review: one token is a squadron, and a squadron that takes a hit goes home): an aircraft below its full hit points is damaged. It can't shoot, strike, fire salvos, refuel others, land a garrison or carry a SAM. Airborne, it flies home by itself to the nearest friendly field it can reach (`rtbCell`); its orders are dropped. Parked, it stays on the ramp until it is repaired (step 7). A second hit destroys it as before.

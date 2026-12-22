@@ -589,7 +589,7 @@ function pack(g, c) {
       for (const side of E.SIDES) {
         const o = { units: {} };
         for (const u of g.units.filter(u => u.alive && u.side === side)) {
-          const cells = E.moveCells(g, u); if (!cells.length) continue;
+          const cells = E.moveCells(g, u, o, true); if (!cells.length) continue;
           const to = cells[Math.floor(rnd() * cells.length)], c = { to };
           if (E.UNITS[u.type].carry) { const lg = E.loadable(g, u).filter(q => q.type === "garrison").slice(0, E.cargoCap(g, u)).map(q => q.id); if (lg.length && !E.loadWhy(g, side, u, lg)) c.load = lg; }
           if (E.UNITS[u.type].carry && E.islandAt(to[0], to[1])) { c.drop = true; if (E.validate(g, side, { units: { [u.id]: c } }).errors.length) delete c.drop; }
@@ -797,7 +797,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const pin = (g) => { g.lastInject = 99; return g; };
   const T = E.tileAt;
   ok(T(6, 2) === "jungle" && T(5, 2) === "beach" && T(2, 6) === "city" && T(1, 3) === "hills" && T(1, 5) === "coast", "tile types read from the scenario (a base is where the staff puts it, on coast)");
-  ok(T(2, 3) === "shallow" && T(7, 7) === "shallow" && T(7, 8) === "sea" && T(6, 10) === "sea" && T(0, 0) === "coast", "shallows are the sea cells next to land");
+  ok(T(2, 3) === "sea" && T(7, 7) === "sea" && T(7, 8) === "sea" && T(0, 0) === "coast" && !E.TILES.shallow, "water next to land is open sea (no shallows)");
   const SC = E.SCENARIO, mir = SC.bases.filter(b => b.side === "usa").every(b => SC.bases.some(c => c.side === "china" && c.x === 15 - b.x && c.y === b.y));
   ok(!mir, "the bases are not a mirror image");
   const cx = SC.islands.map(i => i.cells.reduce((n, c) => n + c[0], 0) / i.cells.length);
@@ -817,21 +817,6 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   wz.x = 8; ok(!E.visibility(g, "china").units[pat.id], "a Stealth SAM stays hidden even from the next cell");
   pat.shot = g.turn; ok(E.visibility(g, "china").units[pat.id], "until it shoots");
   delete pat.shot; pat.mode = "active"; wz.x = 6; ok(E.visibility(g, "china").units[pat.id], "an Enhanced Sensors SAM's radar still gives it away");
-  // shallows: an aircraft over the coastal shallows is seen from 1 cell closer
-  g = pin(E.newGame({ seed: 52 }));
-  g.units.forEach(u => { if (u.side === "china" && u.x != null) { u.x = 0; u.y = 0; u.parked = true; } });
-  const see = E.UNITS.wz7.see, sensor = place(g, "china", "WZ-7 1", 6, 4), kc = place(g, "usa", "KC-46 1", 0, 0);
-  let pair = null;
-  for (let x = 0; x < 16 && !pair; x++) for (let y = 0; y < 12 && !pair; y++) {
-    if (E.dist(6, 4, x, y) !== see || T(x, y) !== "shallow") continue;
-    for (let x2 = 0; x2 < 16 && !pair; x2++) for (let y2 = 0; y2 < 12; y2++) if (E.dist(6, 4, x2, y2) === see && T(x2, y2) === "sea" && E.dist(x2, y2, 0, 5) > 3 && E.dist(x, y, 0, 5) > 3) { pair = [[x, y], [x2, y2]]; break; }
-  }
-  ok(!!pair, "found a shallow and an open sea cell at the same range");
-  if (pair) {
-    kc.x = pair[1][0]; kc.y = pair[1][1]; const seenSea = !!E.visibility(g, "china").units[kc.id];
-    kc.x = pair[0][0]; kc.y = pair[0][1]; const seenShallow = !!E.visibility(g, "china").units[kc.id];
-    ok(seenSea && !seenShallow, "a tanker over open sea is seen at full range, over shallows it is not (" + pair + ")");
-  }
   // high ground: +1 SAM reach
   g = pin(E.newGame({ seed: 53 }));
   const p2 = byLabel(g, "usa", "Patriot 1"), r0 = E.samRangeOf(g, p2); p2.x = 13; p2.y = 5;
@@ -1449,6 +1434,24 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const sam = byLabel(s3, "usa", "Patriot 1"), c4 = byLabel(s3, "usa", "C-17 1"); c4.cargo = null; s3.units.forEach(u => { if (u.aboard === c4.id) u.aboard = null; });
   c4.x = sam.x; c4.y = sam.y; const g4 = E.addUnit(s3, "usa", "garrison", [sam.x, sam.y]);
   ok(/fills the whole/.test(E.loadWhy(s3, "usa", c4, [sam.id, g4.id])), "a SAM fills the airlifter alone");
+}
+
+// one aircraft a side to an open cell; bases and a CCA with its fighter are the exceptions (22 Dec 2026)
+{
+  const g = E.newGame({ seed: 91 }), f1 = byLabel(g, "usa", "F-22 1"), f2 = byLabel(g, "usa", "F-22 2"), base = [f1.x, f1.y];
+  const open = E.moveCells(g, f1).find(c => !E.fieldAt(g, "usa", c[0], c[1])), O = { units: { [f1.id]: { to: open } } };
+  const has = (u, o, c) => E.moveCells(g, u, o).some(q => q[0] === c[0] && q[1] === c[1]);
+  ok(has(f2, {}, open) && !has(f2, O, open), "a second fighter can't end the day in an open cell the first one took");
+  const V = E.validate(g, "usa", { units: { [f1.id]: { to: open }, [f2.id]: { to: open } } });
+  ok(V.errors.length === 1 && /One aircraft to an open tile/.test(V.errors[0]) && V.orders.units[f1.id].to && !(V.orders.units[f2.id] || {}).to, "two orders into one open cell: the first keeps it, the second is refused");
+  f1.x = open[0]; f1.y = open[1]; f1.parked = false; f2.x = f1.x + 1; f2.y = f1.y; f2.parked = false;
+  ok(!has(f2, {}, open), "an aircraft that stays put keeps its cell"); 
+  ok(has(f1, {}, base) && has(f2, { units: { [f1.id]: { to: base } } }, base), "any number may land on a base");
+  ok(has(f2, { units: { [f1.id]: { to: base } } }, open), "a cell is free once its aircraft is ordered away");
+  const cca = E.addUnit(g, "usa", "cca", base); cca.parked = true;
+  ok(has(cca, {}, open), "a CCA may join its fighter's cell");
+  const j = byLabel(g, "china", "J-20 1"); j.x = open[0] - 1; j.y = open[1]; j.parked = false;
+  ok(has(j, {}, open), "the enemy's aircraft don't block a cell");
 }
 
 console.log(`${pass} passed, ${fail} failed`);

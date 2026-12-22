@@ -116,17 +116,13 @@ function setDim(ids) {
 }
 
 /* ---------- drawing pieces ---------- */
-var ICON = {
-  air: "M12 1l1.5 6 7.5 7v2l-7-1.5-.5 3.5 2.5 3v1l-4-1-4 1v-1l2.5-3-.5-3.5-7 1.5v-2l7.5-7z",
-  ground: "M2 16h20v3H2zM6 15l9-10 4 3-9 7z",
-  flag: "M5 2h2v20H5zM7 3h12l-3 4 3 4H7z"
-};
 function token(layer, info, at) {
   var g = mk("g", {"class": "tok " + info.side}, layer), p = mid(at);
-  mk("rect", {x: -17, y: -9, width: 34, height: 18, rx: info.side === "china" ? 0 : 9}, g);   /* shape as well as colour */
-  var ic = mk("path", {d: info.kind === "air" ? ICON.air : info.type === "garrison" ? ICON.flag : ICON.ground, transform: "translate(-15 -7) scale(.58)" + (info.kind === "air" ? " rotate(" + (root.SFUI && SFUI.faceAngle ? SFUI.faceAngle(info.side) : info.side === "usa" ? -90 : 90) + " 12 12)" : "")}, g);
-  ic.setAttribute("class", "ti");
-  var tx = mk("text", {x: 6, y: 4, "text-anchor": "middle"}, g); tx.textContent = (info.tag || "").slice(0, 5);
+  var shp = root.SFShape && SFShape.known(info.type) ? info.type : null, air = info.kind === "air";
+  var sg = mk("g", {transform: air ? "translate(-17 -20) scale(.34)" : "translate(-13 -17) scale(.26)"}, g);
+  sg.innerHTML = root.SFShape ? SFShape.art(shp || (air ? "f35" : info.type === "garrison" ? "garrison" : "patriot"), air && root.SFUI && SFUI.faceAngle ? SFUI.faceAngle(info.side) : 0) : "";
+  mk("rect", {x: -14, y: 9, width: 28, height: 9, rx: info.side === "china" ? 0 : 4.5}, g);   /* shape as well as colour */
+  var tx = mk("text", {x: 0, y: 16, "text-anchor": "middle"}, g); tx.textContent = (info.tag || "").slice(0, 5);
   g.setAttribute("transform", "translate(" + p[0] + " " + p[1] + ")");
   return g;
 }

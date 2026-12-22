@@ -87,7 +87,6 @@ var UNITS = {
 /* Ground types (Captain Russell, 13 Dec 2026: shoreline and other tiles change the game). Every rule is a fixed number. */
 var TILES = {
   sea:     {name:"Open sea", text:"No effect."},
-  shallow: {name:"Shallows", text:"Sea next to land. An aircraft that ends its move here flies low in the coastal clutter: enemy sensors see it from 1 cell closer."},
   coast:   {name:"Coast", text:"Home land. SAMs and decoys can go here."},
   hills:   {name:"High ground", text:"A ground unit here sees 1 cell farther, and a SAM here reaches 1 cell farther."},
   city:    {name:"City", text:"People live here. A strike or missile aimed at this cell costs the side that fires it 2 points, whatever it hits."},
@@ -210,7 +209,7 @@ var SCENARIO = {
      note:"Fuel depot: an airstrip here also rearms bombers, 1 salvo a day."}
   ],
   /* Ground that changes play (Captain Russell, 13 Dec 2026: more than land and sea). The rules are in TILES below
-     and COMBAT.md. Any other island cell is beach; any other sea cell next to land is shallows. */
+     and COMBAT.md. Any other island cell is beach. */
   tiles: {
     hills:  [[1,3],[0,7],[2,9],[1,12],[14,2],[13,5],[15,9],[15,12]],
     city:   [[2,6,"Lianshan"],[14,7,"Port Halden"],[8,7,"Selang town"]],

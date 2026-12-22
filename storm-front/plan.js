@@ -483,7 +483,7 @@ function imap(side, x, o, B, more) {
 function isBaseCell(x, y) { return SC.bases.some(function (b) { return b.x === x && b.y === y; }); }
 /* The ground card beside the planning map: what a cell is, what its ground does, and (on Bases) what a base there
    would get. mode "bases" adds the base advice. */
-var TKEY = [["hills", "High ground"], ["jungle", "Jungle"], ["city", "City"], ["beach", "Beach"], ["shallow", "Shallows"], ["coast", "Coast"]];
+var TKEY = [["hills", "High ground"], ["jungle", "Jungle"], ["city", "City"], ["beach", "Beach"], ["coast", "Coast"]];
 function steps(side, x, y, main) {
   var isl = SC.islands.map(function (i) { return [i.short || i.name, Math.min.apply(null, i.cells.map(function (q) { return E.dist(x, y, q[0], q[1]); }))]; });
   var en = homeCells(E.OTHER[side]).reduce(function (m, q) { return Math.min(m, E.dist(x, y, q[0], q[1])); }, 99);

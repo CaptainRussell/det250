@@ -143,13 +143,12 @@ b.bump{color:#f1be48}
 .msvg .fg{fill:#06080e;fill-opacity:.88;stroke:#06080e;stroke-opacity:.88;transition:fill-opacity .8s,stroke-opacity .8s}
 .msvg .fg.clr{fill-opacity:0;stroke-opacity:0}
 .msvg .u{transition:transform 1.6s cubic-bezier(.45,.05,.35,1),opacity .5s}
-.msvg .u .bg{stroke-width:2.5}
-.msvg .u.usa .bg{fill:#3b82f6;stroke:#dbeafe}.msvg .u.china .bg{fill:#f97316;stroke:#ffedd5}
-.msvg .u .ico path,.msvg .u .ico circle:not([fill]){fill:#fff}
+.msvg .u.usa{--ua:#a5d0ff;--ub:#3d86ee;--uk:#071326}.msvg .u.china{--ua:#ffc48f;--ub:#ec7413;--uk:#241003}
+.msvg .u[data-air] .bg{filter:drop-shadow(3px 7px 4px rgba(0,0,0,.5))}
 .msvg .u .rot{transition:transform .45s}
 .msvg .u .lb{fill:#fff;font:800 13px system-ui,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#0b1220;stroke-width:4px;stroke-linejoin:round}
 .msvg .u .tg{fill:#f1be48;font:900 11px system-ui,sans-serif;letter-spacing:.08em;text-anchor:middle;paint-order:stroke;stroke:#0b1220;stroke-width:4px}
-.msvg .u.dec .bg{stroke-dasharray:5 4;fill-opacity:.6;stroke:#f1be48}
+.msvg .u.dec .bg{opacity:.65}.msvg .u.dec .ue{stroke-dasharray:8 6;stroke:#f1be48}
 .msvg .u.hid{opacity:0}
 .msvg .u.pop .selr{opacity:1;stroke:#fb923c;animation:mkSpot 1s ease-out}
 .msvg .u.dead{opacity:0;transition:opacity .6s .15s}

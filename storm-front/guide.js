@@ -73,7 +73,7 @@ var GUIDE = {
     tips: ["Decide the build order before day 1: rush fighters, build toward bombers, or put the economy first.", "Give intent before day 1, so the staff keeps working when plans change.", "A plan with no main effort spreads the force thin."]},
   "A2": {job: "Find the enemy and tell the JFACC what they are likely to do. You fly the drones and, once an ISR Operations Center stands, buy more drones and the early warning jet. You designate targets for the A3 and place decoys to fool their A2.",
     turn: ["Move the drones and early warning jet to cover the islands and where the fight will be.", "Report what you saw to the staff, with the day it was seen.", "Watch for enemy buildings: Squadron Operations means fighters are coming, a Weapons Storage Area means bombers.", "Give the A5/A9 and the JFACC your read of what the enemy will most likely do, and the most dangerous thing it could do, and update it when the picture changes.", "Designate up to 2 enemy units or buildings your side sees now: strikes, missiles and SEAD on them get +1. Your sensors make that possible.", "Place decoys on your own land to draw fire and confuse their A2."],
-    watch: ["Last seen markers age: a D2 marker on day 5 is old news.", "Decoys look real all match. Only a hit or Pattern analysis gives one away.", "Jungle hides ground units; shallows hide low aircraft 1 cell closer."],
+    watch: ["Last seen markers age: a D2 marker on day 5 is old news.", "Decoys look real all match. Only a hit or Pattern analysis gives one away.", "Jungle hides ground units."],
     talk: "JFACC and A3 every day; A6 for satellite photos.",
     tips: ["Park the early warning jet behind your fighters, not in front of them.", "Designate the SAM in the bombers' path, or what the A3 strikes today.", "High ground gives a ground sensor 1 more cell of sight.", "Three decoys in a row look like a real buildup."]},
   "A3": {job: "Run combat operations: fighters, bombers, cruise missile salvos, and the side's unique unit (the CCA wingman or the DF-26). You start with 2 fighters; you buy more once Squadron Operations stands, and bombers once a Weapons Storage Area does.",
@@ -164,7 +164,7 @@ if (typeof document !== "undefined") document.addEventListener("click", function
 
 /* ---------- the map and ground table (packet and dialog) ---------- */
 function groundHtml() {
-  var order = ["sea", "shallow", "coast", "hills", "city", "beach", "jungle", "base"];
+  var order = ["sea", "coast", "hills", "city", "beach", "jungle", "base"];
   return '<table class="gtable"><thead><tr><th>Ground</th><th>Rule</th></tr></thead><tbody>' + order.map(function (k) {
     return '<tr><td><i class="lg t-' + k + '"></i> ' + esc(E.TILES[k].name) + "</td><td>" + esc(E.TILES[k].text) + "</td></tr>"; }).join("") + "</tbody></table>" +
     '<ul class="isles">' + SC.islands.map(function (i) { return "<li><b>" + esc(i.name) + "</b>: " + esc(i.note) + "</li>"; }).join("") + "</ul>";

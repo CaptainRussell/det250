@@ -1,0 +1,50 @@
+/* Storm Front unit shapes (Captain Russell, 22 Dec 2026: the boxed chips were hard to tell apart). One shaded,
+   top-down picture per airframe and one per ground system, drawn from code so it stays sharp at any size.
+   Used by the game map (ui.js), the day's playback (fx.js) and the brief's mock games (brief/mock.js).
+   SFShape.art(type, turn) is svg markup in a 100 x 100 box; the colors are the CSS variables --ua (lit side),
+   --ub (shaded side) and --uk (edge), set by the side's class. */
+(function (root) {
+"use strict";
+/* Half an outline, nose to tail: [distance from the centre line, distance from the top]. The other half is its mirror. */
+var AIR = {
+  f22: [[0,3],[5,22],[10,33],[40,56],[40,66],[15,68],[22,84],[22,92],[6,84],[0,87]],
+  f35: [[0,6],[7,22],[13,36],[38,58],[38,68],[16,68],[26,84],[26,91],[7,88],[0,92]],
+  j20: [[0,1],[5,19],[7,27],[24,36],[24,42],[9,41],[13,49],[40,72],[40,80],[13,82],[19,95],[6,90],[0,92]],
+  j35: [[0,5],[6,20],[12,34],[37,55],[37,64],[14,66],[24,82],[24,89],[7,85],[0,88]],
+  cca: [[0,14],[6,34],[9,46],[34,64],[34,71],[9,68],[17,84],[17,89],[0,82]],
+  b2:  [[0,20],[8,26],[49,61],[43,69],[33,60],[22,72],[11,61],[0,73]],
+  h6k: [[0,3],[5,9],[6,30],[13,36],[46,64],[46,71],[12,58],[7,60],[4,82],[19,90],[19,96],[0,94]],
+  c17: [[0,3],[6,9],[7,32],[46,50],[46,57],[7,51],[5,80],[23,87],[23,94],[0,91]],
+  kc46:[[0,2],[5,9],[6,34],[45,60],[45,66],[6,54],[4,80],[19,88],[19,94],[0,91]],
+  e3:  [[0,2],[5,9],[6,34],[45,60],[45,66],[6,54],[4,80],[19,88],[19,94],[0,91]],
+  rq4: [[0,12],[5,17],[6,30],[5,43],[48,47],[48,53],[5,54],[3,74],[17,88],[14,92],[0,82]]
+};
+var SAME = {y20: "c17", yy20: "kc46", kj500: "e3", wz7: "rq4"};
+function pts(h, s) { return h.map(function (p) { return (50 + s * p[0]) + " " + p[1]; }); }
+function engines(xs, y) { return xs.map(function (q) { return '<rect x="' + (50 + q[0] - 3) + '" y="' + (y + q[1]) + '" width="6" height="13" rx="3" fill="var(--uk)"/><rect x="' + (50 - q[0] - 3) + '" y="' + (y + q[1]) + '" width="6" height="13" rx="3" fill="var(--uk)"/>'; }).join(""); }
+var UNDER = {c17: engines([[17, 0], [31, 5]], 30), kc46: engines([[21, 0]], 35), e3: engines([[16, 0], [30, 8]], 33)};
+var OVER = {
+  kc46: '<path d="M50 88v12" stroke="var(--uk)" stroke-width="7"/><path d="M50 88v11" stroke="#f1be48" stroke-width="4"/>',
+  e3: '<ellipse cx="50" cy="59" rx="18" ry="17" fill="var(--uk)"/><ellipse cx="50" cy="59" rx="15.5" ry="14.5" fill="var(--ua)"/><path d="M36 53l28 12" stroke="var(--uk)" stroke-width="5"/>'
+};
+function air(k, turn) {
+  var h = AIR[k], nose = h[0][1];
+  return '<g' + (turn ? ' transform="rotate(' + turn + ' 50 50)"' : "") + ">" + (UNDER[k] || "") +
+    '<path class="ue" d="M' + pts(h, 1).concat(pts(h, -1).reverse()).join("L") + 'Z" fill="var(--ub)" stroke="var(--uk)" stroke-width="6" stroke-linejoin="round"/>' +
+    '<path d="M' + pts(h, -1).join("L") + 'Z" fill="var(--ua)"/><path d="M' + pts(h, 1).join("L") + 'Z" fill="var(--ub)"/>' +
+    (k === "rq4" ? "" : '<ellipse cx="50" cy="' + (nose + (k === "b2" ? 12 : 17)) + '" rx="3" ry="6" fill="var(--uk)"/>') + (OVER[k] || "") + "</g>";
+}
+var WHEELS = '<circle cx="24" cy="80" r="8"/><circle cx="50" cy="80" r="8"/><circle cx="76" cy="80" r="8"/>';
+var GROUND = {
+  sam: '<path class="ue" d="M10 76V56l8-6h22L70 16l18 14-22 24h24v22z" fill="var(--ub)" stroke="var(--uk)" stroke-width="6" stroke-linejoin="round"/><path d="M12 58l7-6h20l-4 12H12z" fill="var(--ua)"/><path d="M38 54L70 18l9 7-32 34z" fill="var(--ua)"/><g fill="var(--uk)">' + WHEELS + "</g>",
+  df26: '<path class="ue" d="M6 76V54h12L84 26l10 10v40z" fill="var(--ub)" stroke="var(--uk)" stroke-width="6" stroke-linejoin="round"/><path d="M14 58L82 28l6 6-68 32z" fill="var(--ua)"/><g fill="var(--uk)">' + WHEELS + "</g>",
+  garrison: '<path class="ue" d="M12 86L32 48h36l20 38z" fill="var(--ub)" stroke="var(--uk)" stroke-width="6" stroke-linejoin="round"/><path d="M12 86l20-38h18l-6 38z" fill="var(--ua)"/><path d="M40 86l10-26 10 26z" fill="var(--uk)"/><path d="M50 50V10" stroke="var(--uk)" stroke-width="8"/><path d="M50 50V10" stroke="#fff" stroke-width="4"/><path d="M52 9h28l-7 10 7 10H52z" fill="#fff" stroke="var(--uk)" stroke-width="3"/>'
+};
+function known(t) { return !!(AIR[SAME[t] || t] || GROUND[t] || t === "patriot" || t === "hq9"); }
+function art(t, turn) {
+  var k = SAME[t] || t;
+  return AIR[k] ? air(k, turn || 0) : t === "patriot" || t === "hq9" ? GROUND.sam : GROUND[t] || "";
+}
+function svg(t, turn, cls) { return known(t) ? '<svg class="ushape' + (cls ? " " + cls : "") + '" viewBox="0 0 100 100" aria-hidden="true">' + art(t, turn) + "</svg>" : ""; }
+root.SFShape = {art: art, svg: svg, known: known};
+})(typeof window !== "undefined" ? window : globalThis);

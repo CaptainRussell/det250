@@ -303,7 +303,6 @@ function drawLog() {
   $("logTitle").textContent = S.lastTurn ? "Day " + S.lastTurn + ": what your side saw" : "Last day";
   $("showMoves").checked = showMoves;
   $("replayBtn").hidden = !ev.some(function (e) { return e.at; });
-  $("replayBtn").textContent = SFFX.calm() ? "Replay" : "Watch the day";
   $("log").innerHTML = SFUI.logHtml(ev, showMoves, "Nothing yet. After each day this shows what your side saw happen.");
 }
 /* The turn plays on the map (fx.js); with reduced motion it steps through the log lines instead. */

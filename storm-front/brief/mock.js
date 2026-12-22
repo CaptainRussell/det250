@@ -8,20 +8,6 @@
   var TONE = {JFACC: "#f1be48", A2: "#3fc1ae", A3: "#a984f0", DIRMOBFOR: "#7bcf6a", "A4/A7": "#d9a15a", A6: "#e07ad0", "A5/A9": "#b9d45a"};
   var SEATICON = {JFACC: "seat-jfacc.svg", A2: "seat-a2.svg", A3: "seat-a3.svg", DIRMOBFOR: "seat-mob.svg", "A4/A7": "seat-a4.svg", A6: "seat-a6.svg", "A5/A9": "seat-a5.svg"};
 
-  /* the game's own map token icons (ICON in ../ui.js) */
-  var HEAVY = "M11 1.5h2l.4 7 10 3.5v2l-10-1.5-.4 6 3.5 2.5v1.5l-4.5-1-4.5 1v-1.5l3.5-2.5-.4-6-10 1.5v-2l10-3.5z";
-  var ICON = {
-    fighter: '<path d="M12 1l1.5 6 7.5 7v2l-7-1.5-.5 3.5 2.5 3v1l-4-1-4 1v-1l2.5-3-.5-3.5-7 1.5v-2l7.5-7z"/>',
-    wing: '<path d="M12 4l11 11-3 2-2-2-2 2-2-2-2 2-2-2-2 2-2-2-2 2-3-2z"/>',
-    bomber: '<path d="M11 1h2v6l9 6v2l-9-2v6l3 2.5V23l-4-1-4 1v-1.5l3-2.5v-6l-9 2v-2l9-6z"/>',
-    heavy: '<path d="' + HEAVY + '"/>',
-    tanker: '<path d="' + HEAVY + '"/><path d="M11 19h2v5h-2z"/>',
-    awacs: '<path d="' + HEAVY + '"/><circle cx="12" cy="13" r="4.2" fill="none" stroke="#fff" stroke-width="2"/>',
-    drone: '<path d="M11.2 2h1.6l.4 8 10 1.5V13l-10 .5-.3 6 3 3-.5.8-3.4-1.8-3.4 1.8-.5-.8 3-3-.3-6-10-.5v-1.5l10-1.5z"/>',
-    sam: '<path d="M2 16h20v3H2zM6 15l9-10 4 3-9 7z"/><circle cx="6" cy="20.5" r="2"/><circle cx="18" cy="20.5" r="2"/>',
-    sat: '<path d="M10 8h4v8h-4zM1 10h8v4H1zM15 10h8v4h-8z"/>',
-    flag: '<path d="M5 2h2v20H5zM7 3h12l-3 4 3 4H7z"/>'
-  };
   var AIR = {fighter: 1, wing: 1, bomber: 1, heavy: 1, tanker: 1, awacs: 1, drone: 1};
   var COIN = '<i class="coin">$</i>';
   var BEAKER = '<i class="beaker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 15h9"/></svg></i>';
@@ -49,12 +35,15 @@
     cmain: {at: [10, 5], s: "china", name: "Main Base"}
   };
 
+  /* the game's own unit shapes (shapes.js), picked by the label under the token */
+  var TYPE = {"F-22": "f22", "F-35A": "f35", "J-20": "j20", "J-35A": "j35", "B-2": "b2", "H-6K": "h6k", "C-17": "c17", "Y-20": "c17", "KC-46": "kc46", "YY-20": "kc46", "E-3G": "e3", "KJ-500": "e3", "RQ-4": "rq4", "WZ-7": "rq4", "Patriot": "patriot", "HQ-9": "hq9", "Garrison": "garrison"};
+  function typeOf(u) { return TYPE[u.lb] || (AIR[u.t] ? "f22" : "patriot"); }
   function sightOf(u) { return u.see != null ? u.see : u.t === "awacs" || u.t === "drone" ? 3 : 2; }
   function tok(u) {
     var p = xy(u.at), air = AIR[u.t], ang = air ? (u.s === "usa" ? 90 : -90) : 0;
     return '<g class="u ' + u.s + (u.hid ? " hid" : "") + (u.dec ? " dec" : "") + (u.cls ? " " + u.cls : "") + '" data-u="' + u.id + '" data-c="' + u.at[0] + "," + u.at[1] + '"' +
       ' data-x="' + p[0] + '" data-y="' + p[1] + '"' + (air ? ' data-air="1"' : "") + ' data-see="' + sightOf(u) + '" style="transform:translate(' + p[0] + "px," + p[1] + 'px)">' +
-      '<circle class="selr" r="25"/><g class="rot" style="transform:rotate(' + ang + 'deg)"><circle class="bg" r="18"/><g class="ico" transform="translate(-10.8 -10.8) scale(.9)">' + ICON[u.t] + "</g></g>" +
+      '<circle class="selr" r="25"/><g class="rot" style="transform:rotate(' + ang + 'deg)"><g class="bg" transform="translate(-25 -25) scale(.5)">' + SFShape.art(typeOf(u)) + "</g></g>" +
       '<text class="lb" y="35">' + u.lb + "</text>" + (u.tag ? '<text class="tg" y="-27">' + u.tag + "</text>" : "") +
       (u.fuel != null ? '<g class="fuel"><rect class="fb" x="-18" y="-31" width="36" height="6" rx="3"/><rect class="ff" x="-18" y="-31" width="36" height="6" rx="3" style="transform:scaleX(' + u.fuel + ')"/></g>' : "") + "</g>";
   }

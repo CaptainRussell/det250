@@ -517,13 +517,12 @@ function landCell(x, y) {
   if (SC.bases.some(function (b) { return b.x === x && b.y === y; }) || islandAt(x, y)) return true;
   return isCoast("usa", x, y) || isCoast("china", x, y);
 }
-/* One of: base, city, hills, jungle, beach (island), coast (home land), shallow (sea next to land), sea. */
+/* One of: base, city, hills, jungle, beach (island), coast (home land), sea. */
 function tileAt(x, y) {
   if (!inBoard(x, y)) return "sea";
   var t = tileMap()[key(x, y)]; if (t) return t;
   if (islandAt(x, y)) return "beach";
   if (landCell(x, y)) return "coast";
-  if (hexNeighbors(x, y).some(function (n) { return inBoard(n[0], n[1]) && landCell(n[0], n[1]); })) return "shallow";
   return "sea";
 }
 function cityAt(x, y) { var c = ((SC.tiles || {}).city || []).filter(function (q) { return q[0] === x && q[1] === y; })[0]; return c ? c[2] : null; }
@@ -624,9 +623,8 @@ function sees(s, u) {
   var dd = dist(s.x, s.y, u.x, u.y), d = def(u), st = stealthNow(u), t = tileAt(u.x, u.y);
   if (d.sam) return dd <= s.see + 2;
   if (t === "jungle" && !isAir(u)) return dd <= Math.min(1, s.see);       /* hidden under the canopy */
-  var low = airborne(u) && t === "shallow" ? 1 : 0;                       /* low in the coastal clutter */
-  if (st === 0) return dd <= s.see - low;
-  var r = Math.min(s.see, s.seeStealth) - low;
+  if (st === 0) return dd <= s.see;
+  var r = Math.min(s.see, s.seeStealth);
   if (st === 2) r -= 1;
   return dd <= r;
 }
@@ -700,8 +698,24 @@ function moveAllowance(st, u, orders) {
 }
 /* Cells a unit may end its move on today (its own cell included). Pass the side's orders so a
    surge sortie counts. */
-function moveCells(st, u, orders) {
-  var out = [], m = moveAllowance(st, u, orders), d = def(u);
+/* One aircraft a side in an open cell (Captain Russell, 22 Dec 2026: stacks crowded the map): where another of the
+   side's aircraft ends the day, by its order or by staying put. Fields (bases, airstrips) hold any number, and a CCA
+   may share its fighter's cell. first: only units listed before u count as holding a cell they both ordered. */
+function airTaken(st, u, orders, first) {
+  var out = {}, os = (orders && orders.units) || {}, w = !!def(u).wingman, past = false;
+  if (!isAir(u)) return out;
+  st.units.forEach(function (q) {
+    if (q.id === u.id) { past = true; return; }
+    if (!q.alive || q.side !== u.side || q.x == null || !isAir(q) || !!def(q).wingman !== w || damaged(q)) return;
+    var to = os[q.id] && os[q.id].to;
+    if (first && to && past) return;
+    var x = to ? to[0] : q.x, y = to ? to[1] : q.y;
+    if (!fieldAt(st, u.side, x, y)) out[key(x, y)] = q;
+  });
+  return out;
+}
+function moveCells(st, u, orders, first) {
+  var out = [], m = moveAllowance(st, u, orders), d = def(u), taken = airTaken(st, u, orders, first);
   if (u.x == null) return out;
   for (var x = u.x - m; x <= u.x + m; x++) for (var y = u.y - m; y <= u.y + m; y++) {
     if (!inBoard(x, y) || dist(u.x, u.y, x, y) > m) continue;
@@ -709,6 +723,7 @@ function moveCells(st, u, orders) {
     if (u.type === "garrison" && !here && (u.aboard || !islandAt(u.x, u.y) || islandAt(x, y) !== islandAt(u.x, u.y))) continue;   /* on a base it waits for an airlifter */
     if (d.kind === "ground" && u.type !== "garrison" && !here && !friendlyLand(st, u.side, x, y)) continue;
     if (d.kind === "air" && !here && closedToAir(st, x, y)) continue;
+    if (!here && taken[key(x, y)]) continue;
     out.push([x, y]);
   }
   return out;
@@ -1043,8 +1058,9 @@ function validate(st, side, orders) {
     if (!u || !u.alive || u.side !== side) { errors.push("No unit " + id + " to order."); return; }
     var d = def(u), c = {}, name = u.label;
     if (o.to) {
-      var ok = moveCells(st, u, orders).some(function (p) { return p[0] === o.to[0] && p[1] === o.to[1]; });
-      if (ok) c.to = [o.to[0], o.to[1]]; else errors.push(name + ": can't reach " + o.to + ".");
+      var ok = moveCells(st, u, orders, true).some(function (p) { return p[0] === o.to[0] && p[1] === o.to[1]; });
+      var tkn = !ok && airTaken(st, u, orders, true)[key(o.to[0], o.to[1])];
+      if (ok) c.to = [o.to[0], o.to[1]]; else if (tkn) errors.push(name + ": " + tkn.label + " already ends the day in that tile. One aircraft to an open tile."); else errors.push(name + ": can't reach " + o.to + ".");
     }
     if (o.loadout) { if (d.multirole && (o.loadout === "aa" || o.loadout === "strike" || o.loadout === "sead")) c.loadout = o.loadout; else errors.push(name + ": no loadout choice."); }
     if (o.task) { if (taskable(u) && TASKS[o.task]) c.task = o.task; else errors.push(name + ": no fighter task to set."); }
@@ -1898,7 +1914,7 @@ function drawInject(st, log) {
   var side = null, text = "", to = "both", e = null;
   function area(r) { var ax = 3 + Math.floor(rnd() * 10), ay = 2 + Math.floor(rnd() * (SC.h - 4)); return [ax, ay, r, "hex"]; }
   /* a spot at sea, for the fishing fleet */
-  function seaSpot() { for (var i = 0; i < 40; i++) { var a = area(2); var t = tileAt(a[0], a[1]); if ((t === "sea" || t === "shallow") && !islandAt(a[0], a[1])) return a; } return area(2); }
+  function seaSpot() { for (var i = 0; i < 40; i++) { var a = area(2); var t = tileAt(a[0], a[1]); if (t === "sea" && !islandAt(a[0], a[1])) return a; } return area(2); }
   /* a drift of n days, one cell a day in a random direction, kept on the map */
   function drift(a, n) { var p = [[a[0], a[1], a[2]]], dx = pick([-1, 0, 1]), dy = pick([-1, 1]);
     for (var i = 1; i < n; i++) { var q = p[i - 1]; p.push([clamp(q[0] + dx, 1, SC.w - 2), clamp(q[1] + dy, 1, SC.h - 2), a[2]]); } return p; }
@@ -2129,7 +2145,7 @@ var Engine = {
   useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, PERKS: PERKS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk,
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
-  odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, TANKER_REACH: TANKER_REACH, tankCap: tankCap, MARKS: MARKS, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, markable: markable, moveCells: moveCells, moveAllowance: moveAllowance,
+  odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, TANKER_REACH: TANKER_REACH, tankCap: tankCap, MARKS: MARKS, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, markable: markable, moveCells: moveCells, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, DECENTRAL: DECENTRAL, autoKeys: autoKeys, syncAuto: syncAuto, autoLeft: autoLeft, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
   /* week 3 */
