@@ -2316,3 +2316,37 @@ abbr.term:hover,abbr.term:focus-visible{text-decoration-color:var(--d250-pick);c
   .sfgame .coatop{margin-right:10px}
   .sfgame .toolbar>.tb-left,.sfgame .toolbar>.tb-right{flex:none}
 }
+/* two rows (Captain Russell, 21 Dec 2026: one row was cramped): the COA badge, the Victory Points and the main effort,
+   then supply and research points centered under them */
+@media (min-width:1000px){
+  .sfgame .toolbar,.sfgame.sftest .toolbar{align-items:flex-start}
+  .sfgame .toolbar>.tb-left,.sfgame .toolbar>.tb-right,.sfgame .toolbar>.asbox{min-height:42px;align-items:center}
+  .sfgame .toolbar>.scorewrap,.sfgame.sftest .toolbar>.scorewrap{display:grid;grid-template-columns:auto auto auto;justify-content:center;align-items:center;gap:6px 10px}
+  .sfgame .mewrap,.sfgame.sftest .mewrap{display:contents}
+  .sfgame .coatop,.sfgame.sftest .coatop{margin:0}
+  .sfgame .mewrap>.supply{grid-column:1 / -1;justify-self:center;align-self:center;gap:10px}
+}
+/* with room to spare, the two rows sit centered over the map; test mode needs a wider window for its two pickers */
+@media (min-width:1200px){
+  .sfgame:not(.sftest) .toolbar{min-height:82px}
+  .sfgame:not(.sftest) .toolbar>.scorewrap{position:absolute;top:0;margin:0;transform:translateX(-50%)}
+  .sfgame:not(.sftest) .toolbar>.tb-right{margin-left:auto}
+}
+@media (min-width:1900px){
+  .sfgame.sftest .toolbar{min-height:82px}
+  .sfgame.sftest .toolbar>.scorewrap{position:absolute;top:0;margin:0;transform:translateX(-50%)}
+  .sfgame.sftest .toolbar>.tb-right{margin-left:auto}
+  .sftest .toolbar #asSel{width:190px}
+}
+/* phones and tablets: the group wraps inside the page instead of running off its right edge */
+@media (max-width:999px){
+  .sfgame .toolbar>.scorewrap{flex-wrap:wrap;gap:8px;max-width:100%}
+  .sfgame .mewrap,.sfgame .coatop{position:static;transform:none;margin:0;flex-wrap:wrap}
+}
+/* narrow desktop windows: a shorter Victory Points box, and test mode puts the group under its pickers */
+@media (min-width:1000px) and (max-width:1199px){.sfgame .toolbar .sc small{display:none}}
+@media (min-width:1000px) and (max-width:1299px){
+  .sfgame.sftest .toolbar{flex-wrap:wrap;row-gap:6px}
+  .sfgame.sftest .toolbar>.tb-right{margin-left:auto}
+  .sfgame.sftest .toolbar>.scorewrap{order:3;flex:0 0 100%;margin:0}
+}

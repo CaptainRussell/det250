@@ -637,14 +637,14 @@ function helpPop() {
     '<p class="note">Short a player? One cadet can hold more than one seat (dual hatted).</p></div></details>';
 }
 /* The button that finishes the step on screen (or why it can't yet). */
-function enemyCard(plan, side, q, can, seats, ph) {
+function enemyCard(plan, side, q, can) {
   var e = plan.intel[q[0]], en = E.OTHER[side], dis = can ? "" : " disabled";
   var h = '<div class="ecard ' + q[0] + '"><p class="blk"><span class="etag2 ' + q[0] + '">' + (q[0] === "ml" ? "ML" : "MD") + "</span>" + esc(q[1]) + "</p>" +
     '<div class="eschs">' + SCH_KEYS.map(function (k) {
       return '<button type="button" class="esch' + (e && e.sch === k ? " on" : "") + '" data-act="p-esch" data-w="' + q[0] + '" data-k="' + k + '" title="' + esc(E.SCHEMES[k].text) + '"' + dis + ">" + art(SCH[k].art) + "<b>" + esc(schName(k)) + "</b></button>"; }).join("") + "</div>";
   if (e) h += '<div class="seg sm schopt">' + optsFor(en, estBases(en), e.sch).map(function (p) {
     return '<button type="button" aria-pressed="' + (e.opt === p[0]) + '" data-act="p-eopt" data-w="' + q[0] + '" data-k="' + p[0] + '"' + dis + ">" + esc(eOptLabel(side, e.sch, p[0])) + "</button>"; }).join("") + "</div>";
-  return h + ta(plan, "intel." + q[2], seats, ph, "Notes (optional)", 1, "Anything else the A2 expects") + "</div>";
+  return h + "</div>"; /* no notes box (Captain Russell, 21 Dec 2026) */
 }
 function stepGo(plan, side, n, seats, ph) {
   if (n !== plan.step || n >= LAST) return n < plan.step ? '<p class="steplock">✓ ' + esc(STEPS[n].name) + " is locked in.</p>" : "";
@@ -715,7 +715,7 @@ function planHtml(plan, side, o) {
   if (tab === "enemy") {
     var canE = canNow(plan, "intel.ml", seats, ph);
     h += stdView('<p class="note">How will the enemy fight? Pick the scheme you expect for each, ask the A2. Their bases are hidden, so the ? on their land is a guess at their Main Base.</p>' +
-      EW.map(function (q) { return enemyCard(plan, side, q, canE, seats, ph); }).join("") + stepGo(plan, side, SI.enemy, seats, ph),
+      EW.map(function (q) { return enemyCard(plan, side, q, canE); }).join("") + stepGo(plan, side, SI.enemy, seats, ph),
       imap(side, null, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, enemy: enemyArrows(plan, side, o.ew || "ml")}, B, {big: true, ewTog: o.ew || "ml"}),
       terrainPanel(side, "mission", o.cell, o.tkey, B.main));
   }
@@ -731,12 +731,6 @@ function planHtml(plan, side, o) {
   return h + "</div>";
 }
 function q0(v) { return !!v; }
-function ta(plan, path, seats, phase, label, rows, ph) {
-  var f = field(path), v = getPath(plan, path) || "", ok = canNow(plan, path, seats, phase);
-  var who = f.own.length === SEATS.length ? "" : f.own.map(function (s) { return SEAT_NAME[s].split(" /")[0]; }).join(" or ");
-  return '<label class="fld pf"><span>' + esc(label) + (who ? ' <small class="own">' + esc(who) + "</small>" : "") + "</span>" +
-    '<textarea class="textin" rows="' + rows + '" maxlength="' + f.max + '" data-pf="' + esc(path) + '"' + (ok ? "" : " readonly") + ' placeholder="' + esc(ph || "") + '">' + esc(v) + "</textarea></label>";
-}
 /* The read view of a side's plan (the White Cell's projector and the debrief). */
 function para(t) { return filled(t) ? esc(String(t).trim()) : '<span class="blank">Not written</span>'; }
 function briefDoc(plan, side) {
@@ -744,7 +738,7 @@ function briefDoc(plan, side) {
   var c = pickedCoa(plan), pk = plan.pick, q = c && coaInfo(side, c.k), x = c && expand(side, c, basesOf(plan, side));
   return '<article class="opord"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " plan</p>" +
     "<h4>Mission objective</h4><p>" + esc(MISSION[side] || "") + "</p>" +
-    "<h4>Enemy COAs (A5/A9)</h4><p><b>Most likely:</b> " + (plan.intel.ml ? esc(eLine(side, plan.intel.ml)) + ". " : "") + para(plan.intel.likely) + "</p><p><b>Most dangerous:</b> " + (plan.intel.md ? esc(eLine(side, plan.intel.md)) + ". " : "") + para(plan.intel.dangerous) + "</p>" +
+    "<h4>Enemy COAs (A5/A9)</h4><p><b>Most likely:</b> " + (plan.intel.ml ? esc(eLine(side, plan.intel.ml)) + ". " : para("")) + esc(String(plan.intel.likely || "").trim()) + "</p><p><b>Most dangerous:</b> " + (plan.intel.md ? esc(eLine(side, plan.intel.md)) + ". " : para("")) + esc(String(plan.intel.dangerous || "").trim()) + "</p>" +
     "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(coaTitle(c, pk.coa, side)) + ".</b> " + esc(q.effect) + "</p>" +
       "<p><b>Scheme of maneuver:</b> " + esc(schLine(c.sch, c.opt)) + ". <b>Islands:</b> " + x.isl.map(islName).map(esc).join(" → ") + ".</p>" +
       "<p><b>Risk Consideration:</b> " + esc(q.risk) + "</p>"
