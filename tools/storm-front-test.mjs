@@ -669,8 +669,8 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(!P.applyPatch(p, ["A3"], "lobby", "intel.likely", "y"), "A3 can't write the intel estimate");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "intel.dangerous", "m") && !P.applyPatch(p, ["JFACC"], "plan", "bases.main", [15, 4], "usa"), "the JFACC can't do the A5/A9's planning (bases, COAs, enemy picture)");
   p.step = 3;
-  ok(P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "seize"), "usa") && p.coas[0].k === "seize", "the A5/A9 builds a COA");
-  ok(!P.applyPatch(p, ["A3"], "plan", "coas.1", P.newCoa("usa", "air"), "usa"), "only the A5/A9 builds COAs");
+  ok(P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "seize", true), "usa") && p.coas[0].k === "seize", "the A5/A9 builds a COA");
+  ok(!P.applyPatch(p, ["A3"], "plan", "coas.1", P.newCoa("usa", "air", true), "usa"), "only the A5/A9 builds COAs");
   ok(!P.applyPatch(p, ["A3"], "plan", "pick.coa", 0), "only the JFACC picks the COA");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 2) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", "seize"), "the COA must be one the A5/A9 built");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0), "the JFACC can't pick before the Decision step");
@@ -713,7 +713,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const r = E.resolve(g, {usa: {units: {}}, china: {units: {}}}).state;
   ok(r.coa.china === "strike", "the COA holds turn to turn");
   const P = require("../storm-front/plan.js"), p = P.blank(); p.step = 3;
-  P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "air"), "usa"); P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "strike"), "usa");
+  P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "air", true), "usa"); P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "strike", true), "usa");
   p.step = 5;
   ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "air", "the plan's COA locks once picked");
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.1", null) && p.coas[1], "the COAs lock with the pick");
@@ -746,8 +746,10 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(P.trigFired("noIsl4", [{d: 4, isl: 0}]) && !P.trigFired("noIsl4", [{d: 3, isl: 0}]) && P.trigFired("air3", [{d: 2, airLost: 3}]), "triggers: no island after day 4, 3 aircraft lost");
   // a COA: one of the six plus a scheme and its option
   const p = P.blank(); p.step = 3;
-  const t = P.newCoa("china", "strike");
-  ok(t.k === "strike" && t.sch === "base" && t.opt === "gar", "a new COA starts with its usual scheme and the first option");
+  const t = P.newCoa("china", "strike", true);
+  ok(t.k === "strike" && t.sch === "base" && t.opt === "gar", "a test player's COA comes with a scheme and its first option");
+  const nb = P.newCoa("usa", "strike");
+  ok(nb.sch === null && nb.opt === null && P.expand("usa", nb).arrows.length === 0, "a new COA starts with no scheme of maneuver and draws nothing (22 Dec 2026)");
   ok(Object.keys(P.SCH).length === 5 && Object.values(P.SCH).every(s => s.opt[1].length >= 2), "five schemes of maneuver, each with a few options");
   let allOk = true;
   E.SIDES.forEach(sd => E.COAS[sd].forEach(c => Object.keys(P.SCH).forEach(k => P.SCH[k].opt[1].forEach(o => {
@@ -758,9 +760,9 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(P.expand("usa", {k: "seize", sch: "hop", opt: "port"}).isl[0] === "center" && P.expand("usa", {k: "seize", sch: "hop", opt: "far"}).isl[0] !== "center", "the option picks the first island");
   ok(P.expand("usa", {k: "air", sch: "sweep", opt: "port"}).arrows.every(a => a[0] === 14 && a[1] === 6), "every arrow starts at the Main Base");
   const bad = P.cleanCoa("usa", {k: "seize", sch: "nope", opt: "zzz", risk: "x".repeat(400)});
-  ok(bad.sch === "hop" && bad.opt === "near" && bad.risk.length === 200 && P.cleanCoa("usa", {k: "bogus", sch: "hop"}) === undefined, "a COA is cleaned: a real COA, a real scheme and option, a short risk");
-  ok(P.applyPatch(p, ["A5"], "plan", "coas.0", t, "china") && P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("china", "air"), "china"), "the A5/A9 proposes two COAs");
-  ok(!P.applyPatch(p, ["A5"], "plan", "coas.2", P.newCoa("china", "air"), "china"), "the same COA can't be proposed twice");
+  ok(bad.sch === null && bad.opt === null && bad.risk.length === 200 && P.cleanCoa("usa", {k: "bogus", sch: "hop"}) === undefined, "a COA is cleaned: a real COA, a real scheme and option, a short risk");
+  ok(P.applyPatch(p, ["A5"], "plan", "coas.0", t, "china") && P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("china", "air", true), "china"), "the A5/A9 proposes two COAs");
+  ok(!P.applyPatch(p, ["A5"], "plan", "coas.2", P.newCoa("china", "air", true), "china"), "the same COA can't be proposed twice");
   ok(!P.applyPatch(p, ["A5"], "plan", "wgReq", 0) && !("wg" in p), "the war-game is gone");
   // an old plan with block-built COAs becomes the new shape
   const old = {coas: [{name: "x", loe: "air", isl: [], me: [], build: [], arrows: []}, null, null], wg: [null, null, null], wgRun: null, pick: {coa: 0, backup: 1, rec: 0, trigger: "air3"}};
@@ -889,7 +891,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 {
   const P = require("../storm-front/plan.js"), p = P.blank();
   ok(p.step === 0 && P.STEPS.map(s => s.k).join() === "mission,traits,bases,coas,enemy,decide", "six planning steps, starting at Mission analysis");
-  ok(!P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "air"), "usa") && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 4], "usa"), "nothing past the current step can change");
+  ok(!P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "air", true), "usa") && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 4], "usa"), "nothing past the current step can change");
   ok(!P.applyPatch(p, ["A3"], "plan", "step", 1) && !P.applyPatch(p, ["A5"], "plan", "step", 1) && !P.applyPatch(p, ["JFACC"], "plan", "step", 2) && P.applyPatch(p, ["JFACC"], "plan", "step", 1) && p.step === 1, "the JFACC finishes mission analysis; steps can't be skipped");
   ok(!P.applyPatch(p, ["A5"], "plan", "step", 2) && P.applyPatch(p, ["JFACC"], "plan", "step", 2) && p.step === 2 && /trpage/.test(P.planHtml(P.blank(), "usa", {seats: ["JFACC"], phase: "plan", tab: "traits"})) === false, "Traits is step 2, the JFACC's, and opens only once reached");
   { const t = P.blank(); t.step = 1; const th = P.planHtml(t, "usa", {seats: ["JFACC"], phase: "plan", tab: "traits"});
@@ -900,13 +902,17 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(!P.applyPatch(p, ["A4/A7"], "plan", "bases.main", [15, 4], "usa") && P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 4], "usa") && !P.applyPatch(p, ["A5"], "plan", "bases.o1", [15, 9], "usa"), "only the A5/A9 places the Main Base, and no Outposts in planning");
   ok(P.applyPatch(p, ["A5"], "plan", "step", 3, "usa") && p.step === 3 && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 7], "usa"), "lock in locations: the bases can't change after");
   ok(!P.applyPatch(p, ["A5"], "plan", "step", 4, "usa"), "Build COAs needs at least one COA");
-  P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "air"), "usa");
+  P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "air", true), "usa");
   ok(!P.applyPatch(p, ["A5"], "plan", "step", 4, "usa") && P.stepBlock(p, "usa") === "Build all three COAs.", "Build COAs needs all three COAs");
-  P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "seize"), "usa"); P.applyPatch(p, ["A5"], "plan", "coas.2", P.newCoa("usa", "isr"), "usa");
+  P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "seize", true), "usa"); P.applyPatch(p, ["A5"], "plan", "coas.2", P.newCoa("usa", "isr", true), "usa");
+  P.applyPatch(p, ["A5"], "plan", "coas.2", P.newCoa("usa", "isr"), "usa");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 4, "usa") && P.stepBlock(p, "usa") === "Pick a scheme of maneuver for COA 3.", "Build COAs needs a scheme of maneuver for each COA");
+  ok(!/schrec|Fits this COA/.test(P.planHtml(p, "usa", {seats: ["A5"], phase: "plan", tab: "coas"})), "no scheme of maneuver is recommended");
+  P.applyPatch(p, ["A5"], "plan", "coas.2", P.newCoa("usa", "isr", true), "usa");
   ok(!P.applyPatch(p, ["A5"], "plan", "step", 4, "usa") && P.stepBlock(p, "usa") === "Recommend one COA to the JFACC.", "Build COAs needs a recommendation");
   ok(!P.applyPatch(p, ["A2"], "plan", "pick.rec", 0) && P.applyPatch(p, ["A5"], "plan", "pick.rec", 0) && /★ Recommended/.test(P.planHtml(p, "usa", {seats: ["A5"], phase: "plan", tab: "coas"})), "the A5/A9 recommends on Build COAs");
   ok(!P.applyPatch(p, ["A5"], "plan", "intel.likely", "x") && P.applyPatch(p, ["A5"], "plan", "step", 4, "usa"), "the enemy picture waits for the COAs");
-  ok(!P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "strike"), "usa") && P.applyPatch(p, ["A5"], "plan", "intel.likely", "x"), "the COAs lock; the A5/A9 writes the enemy COAs");
+  ok(!P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "strike", true), "usa") && P.applyPatch(p, ["A5"], "plan", "intel.likely", "x"), "the COAs lock; the A5/A9 writes the enemy COAs");
   {
     // the Intelligence main effort shows as soon as it is locked in, and ends when the day resolves (21 Dec 2026)
     const g0 = E.newGame({seed: 77}), base = Object.keys(E.view(g0, "usa").cells).length;
@@ -934,13 +940,13 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const mh = P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "mission"});
   ok(/hland usa/.test(mh) && /hland china/.test(mh) && !/pbase china/.test(mh), "mission analysis shades both home lands and shows no enemy base");
   const dh = P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide"});
-  const dq = P.blank(); dq.step = 5; dq.coas[0] = P.newCoa("usa", "air"); dq.coas[1] = P.newCoa("usa", "seize"); dq.pick.rec = 1;
+  const dq = P.blank(); dq.step = 5; dq.coas[0] = P.newCoa("usa", "air", true); dq.coas[1] = P.newCoa("usa", "seize", true); dq.pick.rec = 1;
   const dqh = P.planHtml(dq, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide", tent: {}});
   ok(!/✓ Selected/.test(dqh) && /Select a COA first/.test(dqh) && /★ Recommended/.test(dqh) && !/data-act="p-rec"/.test(dqh), "the JFACC starts with nothing selected; the recommendation is read only");
   ok((dqh.match(/<col>/g) || []).length === 3 && (dqh.match(/mxnone/g) || []).length >= 2, "two COAs still take two thirds of the matrix");
   ok(p.pick.coa == null || (/coaslot solo/.test(dh) && !/<table class="matrix/.test(dh) && (dh.match(/<article class="coaslot/g) || []).length === 1), "once locked in, only the picked COA shows, full screen");
   ok(!/Islands:/.test(dqh) && !/<th>Islands<\/th>/.test(dqh), "no Islands line in the matrix");
-  const q = P.blank(); q.step = 3; q.coas[0] = P.newCoa("usa", "air");
+  const q = P.blank(); q.step = 3; q.coas[0] = P.newCoa("usa", "air", true);
   ok(P.planHtml(q, "usa", {seats: ["A3"], phase: "plan", tab: "decide"}).indexOf("matrix cmp") < 0, "a later step's tab can't be opened");
 }
 // Tanker refuel plans (Captain Russell, 21 Dec 2026): a tanker picks the aircraft it means to refuel; they are served first
@@ -1163,7 +1169,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   hold(g, "north", "usa");
   const vo = E.validate(g, "usa", { cyber: { attack: [8, 6], protect: g.units.find(u => u.side === "usa" && E.UNITS[u.type].kind === "air").id } });
   ok(!vo.errors.some(e => /one task a day/.test(e)), "a cable station allows both cyber tasks");
-  ok(E.islandPerk(SC.islands[1]).indexOf("Stockpile") === 0 && E.islandPerk(SC.islands[0]).indexOf("Cable") === 0, "labels name each bonus");
+  ok(E.islandBonus(SC.islands[1]).indexOf("Stockpile") === 0 && E.islandBonus(SC.islands[0]).indexOf("Cable") === 0 && SC.islands.every(i => E.islandPerk(i).indexOf(E.islandVp(i) + " VP a day, ") === 0), "labels name each bonus");
 }
 
 // A4/A7 work (Captain Russell, 21 Dec 2026): SAM posture, munitions and airlifting a SAM

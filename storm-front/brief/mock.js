@@ -482,7 +482,7 @@
         }).join("") +
         '<div class="apf"><span class="left">' + COIN + ' <b data-left>20</b> left</span><button type="button" class="confirm" tabindex="-1">Confirm 5 decisions</button></div></div>' +
         '<div class="mover coapick on"><small>Decision: lock in one COA for the mission</small><div class="cpr">' +
-        [["f22", "Air Dominance", "Aces"], ["c17", "Island Hop", "Hold on landing"], ["b2", "Long-Range Strike", "Burn their stockpile"]].map(function (c, i) { return '<div class="cpc" data-coa="' + i + '"><img src="' + ART + c[0] + '.webp" alt=""><b>COA ' + (i + 1) + ": " + c[1] + "</b><small>" + c[2] + "</small></div>"; }).join("") +
+        [["coa-air-usa", "Air Dominance", "Aces"], ["coa-seize-usa", "Island Hop", "Hold on landing"], ["coa-strike-usa", "Long-Range Strike", "Burn their stockpile"]].map(function (c, i) { return '<div class="cpc" data-coa="' + i + '"><img src="' + ART + c[0] + '.svg" alt=""><b>COA ' + (i + 1) + ": " + c[1] + "</b><small>" + c[2] + "</small></div>"; }).join("") +
         '</div><button type="button" class="lockin" tabindex="-1">Lock in COA</button></div>' +
         '<div class="stamp">COA locked in</div>';
     },
@@ -512,7 +512,7 @@
         '<img class="pflag u" src="' + ART + 'flag-usa.webp" alt=""><img class="pflag c" src="' + ART + 'flag-china.webp" alt="">' +
         '<div class="mover pmis"><small>Mission</small><b>Hold the islands through day 10</b></div>' +
         '<div class="mover pcoas">' + [["Island Hop", "#22d3ee", "Hold on landing"], ["Long-Range Strike", "#a78bfa", "Burn their stockpile"], ["Fortress Bases", "#b9d45a", "Scramble"]].map(function (c, i) {
-          return '<div class="pcoa" data-coa="' + i + '" style="--cc:' + c[1] + '"><img src="' + ART + ["c17", "b2", "patriot"][i] + '.webp" alt=""><b>' + c[0] + "<small>" + c[2] + "</small></b>" + (i === 0 ? "<em>Recommended</em>" : "") + "</div>";
+          return '<div class="pcoa" data-coa="' + i + '" style="--cc:' + c[1] + '"><img src="' + ART + ["coa-seize-usa", "coa-strike-usa", "coa-defend-usa"][i] + '.svg" alt=""><b>' + c[0] + "<small>" + c[2] + "</small></b>" + (i === 0 ? "<em>Recommended</em>" : "") + "</div>";
         }).join("") + '<button type="button" class="lockin" tabindex="-1">Lock in COA</button></div>' +
         '<div class="mover ptr">' + [["t-decentral.webp", "Decentralized execution"], ["t-fastres.webp", "Rapid fielding"], ["patriot.webp", "Missile defense"]].map(function (c) { return '<div class="pcoa" style="--cc:#60a5fa"><img src="' + ART + c[0] + '" alt=""><b>' + c[1] + "</b></div>"; }).join("") + "</div>" +
         '<div class="mover pew"><span class="ml">Most likely</span><span class="md">Most dangerous</span></div>';

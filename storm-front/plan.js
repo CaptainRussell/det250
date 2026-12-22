@@ -50,21 +50,23 @@ function coaList(side) { return E.COAS[side] || E.COAS.usa; }
 function coaInfo(side, k) { return coaList(side).filter(function (c) { return c.k === k; })[0] || null; }
 var COA_KEYS = coaList("usa").map(function (c) { return c.k; });
 /* The pre-filled schemes of maneuver (names and one-line text from SFEngine.SCHEMES), each with a few options.
-   build: the buildings to stand up first; dflt: the scheme each COA starts with. */
+   build: the buildings to stand up first. art: a drawn map sketch of the scheme (tools/storm-front-coa-art.mjs), never a main
+   effort's photo. A COA starts with no scheme and none is recommended: the A5/A9 picks one (Captain Russell, 22 Dec 2026).
+   FIT is only for the test players, who need one. */
 var SCH = {
-  hop: {art: "f-logistics.webp", opt: ["First island", [["near", "Nearest first"], ["port", "The port island first"], ["far", "Farthest first"]]],
+  hop: {art: "sch-hop.svg", opt: ["First island", [["near", "Nearest first"], ["port", "The port island first"], ["far", "Farthest first"]]],
     build: ["amh", "ces"]},
-  sweep: {art: "f-air.webp", opt: ["Clear the sky over", [["port", "The port island"], ["near", "The nearest island"], ["far", "The farthest island"]]],
+  sweep: {art: "sch-sweep.svg", opt: ["Clear the sky over", [["port", "The port island"], ["near", "The nearest island"], ["far", "The farthest island"]]],
     build: ["sqops", "amh"]},
-  base: {art: "f-strike.webp", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
+  base: {art: "sch-base.svg", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
     build: ["wsa", "sqops"]},
-  turtle: {art: "f-protect.webp", opt: ["Hold", [["home", "Home coast only"], ["near", "Home and the nearest island"]]],
+  turtle: {art: "sch-turtle.svg", opt: ["Hold", [["home", "Home coast only"], ["near", "Home and the nearest island"]]],
     build: ["ces", "outpost"]},
-  feint: {art: "f-isr.webp", opt: ["Land on", [["far", "The farthest island"], ["port", "The port island"], ["near", "The nearest island"]]],
+  feint: {art: "sch-feint.svg", opt: ["Land on", [["far", "The farthest island"], ["port", "The port island"], ["near", "The nearest island"]]],
     build: ["isr", "amh"]}
 };
 var SCH_KEYS = Object.keys(E.SCHEMES).filter(function (k) { return SCH[k]; });
-var DFLT = {air: "sweep", seize: "hop", strike: "base", isr: "feint", defend: "turtle", sustain: "hop"};
+var FIT = {air: "sweep", seize: "hop", strike: "base", isr: "feint", defend: "turtle", sustain: "hop"};
 function schName(k) { return E.SCHEMES[k] ? E.SCHEMES[k].name : "None"; }
 /* schemes whose option is an island: every island on the map is a choice, nearest first (Captain Russell, 20 Dec 2026:
    list them all, 4 when there are 4). Kept as "i:<island id>"; the older near / port / far keys still read. */
@@ -168,8 +170,9 @@ function expand(side, c, B) {
   var d = islByDist(side, B), port = ((E.islandByBonus && E.islandByBonus("port")) || {}).id || d[Math.floor(d.length / 2)], o = (optOf(c.sch, c.opt) || [""])[0], en = E.OTHER[side];
   var pick = function (k) { return islPick(side, B, k); };
   var first = function (id) { return [id].concat(d.filter(function (q) { return q !== id; })); };
+  if (!SCH[c.sch]) return {isl: d.slice(), me: [], build: [], arrows: []};   /* no scheme picked yet: nothing to draw */
   var isl = d.slice(), arrows = [], at = function (id) { return islCell(id); }, A = function (p, q) { arrows.push([p[0], p[1], q[0], q[1]]); };
-  var M = B.main, s = SCH[c.sch] || SCH.hop;
+  var M = B.main, s = SCH[c.sch];
   /* every arrow starts at the Main Base, where the air assets start (Captain Russell, 19 Dec 2026) */
   if (c.sch === "hop") { isl = first(pick(o)); isl.forEach(function (id) { A(M, at(id)); }); }
   else if (c.sch === "sweep") { var t = pick(o); isl = first(t); A(M, at(t)); A(M, at(isl[1])); }
@@ -185,12 +188,13 @@ function expand(side, c, B) {
   var build = s.build.filter(function (b) { return bldOk(side, b); });
   return {isl: isl, me: [], build: build, arrows: arrows};
 }
-function newCoa(side, k) { var c = coaInfo(side, k); if (!c) return null; var s = DFLT[k] || "hop"; return {k: k, sch: s, opt: SCH[s].opt[1][0][0], risk: c.risk}; }
+/* fit: with a scheme already picked (test players only) */
+function newCoa(side, k, fit) { var c = coaInfo(side, k), s = fit ? FIT[k] || "hop" : null; return c ? {k: k, sch: s, opt: s ? SCH[s].opt[1][0][0] : null, risk: c.risk} : null; }
 function cleanCoa(side, v) {
   if (v === null) return null;
   if (!v || typeof v !== "object" || !coaInfo(side, v.k)) return undefined;
-  var sch = SCH[v.sch] ? v.sch : DFLT[v.k] || "hop";
-  return {k: v.k, sch: sch, opt: optOf(sch, v.opt)[0], risk: String(v.risk == null ? "" : v.risk).slice(0, 200)};
+  var sch = SCH[v.sch] ? v.sch : null;
+  return {k: v.k, sch: sch, opt: sch ? optOf(sch, v.opt)[0] : null, risk: String(v.risk == null ? "" : v.risk).slice(0, 200)};
 }
 
 /* The six COAs in a new random order each match, so the first one listed isn't always the same (Captain Russell,
@@ -210,7 +214,8 @@ function fix(plan) {
   ["ml", "md"].forEach(function (w) { var v = plan.intel[w]; if (!(v && SCH[v.sch])) plan.intel[w] = null; });
   if (!ordOk(plan.ord)) plan.ord = b.ord;
   if (!Array.isArray(plan.coas) || plan.coas.length !== NCOA) plan.coas = b.coas;
-  plan.coas = plan.coas.map(function (c) { return c && typeof c === "object" && COA_KEYS.indexOf(c.k) >= 0 && SCH[c.sch] ? c : null; });
+  plan.coas = plan.coas.map(function (c) { return c && typeof c === "object" && COA_KEYS.indexOf(c.k) >= 0 ? c : null; });
+  plan.coas.forEach(function (c) { if (c && !SCH[c.sch]) { c.sch = null; c.opt = null; } });
   if (!plan.pick || typeof plan.pick !== "object") plan.pick = b.pick;
   ["coa", "rec"].forEach(function (k) { var v = plan.pick[k]; if (typeof v !== "number" || !plan.coas[v]) plan.pick[k] = null; });
   if (!SCH[plan.pick.backup]) plan.pick.backup = null;
@@ -298,10 +303,12 @@ function pathStep(path) {
   return null;
 }
 function stepWho(n, seats) { var s = STEPS[n]; return !!s && seats.some(function (q) { return s.who.indexOf(q) >= 0; }); }
+/* the first COA still without a scheme of maneuver, or "" */
+function noScheme(plan) { var n = built(plan).filter(function (i) { return !plan.coas[i].sch; })[0]; return n == null ? "" : "COA " + (n + 1); }
 /* why the step can't be finished yet, or null */
 function stepBlock(plan, side) {
   if (plan.step === SI.bases) { var B = {}; SLOTS.forEach(function (q) { B[q[0]] = plan.bases[q[0]]; }); return E.basesOk(side || "usa", B); }
-  if (plan.step === SI.coas) return built(plan).length < NCOA ? "Build all three COAs." : recOf(plan) == null ? "Recommend one COA to the JFACC." : null;
+  if (plan.step === SI.coas) return built(plan).length < NCOA ? "Build all three COAs." : noScheme(plan) ? "Pick a scheme of maneuver for " + noScheme(plan) + "." : recOf(plan) == null ? "Recommend one COA to the JFACC." : null;
   if (plan.step === SI.enemy) return !plan.intel.ml || !plan.intel.md ? "Pick the enemy's most likely and most dangerous scheme." : null;
   return null;
 }
@@ -566,17 +573,18 @@ function coaSlot(plan, side, n, ok, o) {
     (lk === n ? '<span class="tag go">✓ Locked in</span>' : "") +
     (ok ? '<button type="button" class="lnk" data-act="p-del" data-n="' + n + '" title="Take this COA off">Remove</button>' : "") + "</div>" +
     '<p class="c6eff"><b>' + esc(q.ab) + ".</b> " + esc(q.effect) + "</p>";
-  h += '<p class="blk">Scheme of maneuver</p><div class="schs">' + SCH_KEYS.filter(function (k) { return !solo || k === c.sch; }).map(function (k) {
+  h += '<p class="blk">Scheme of maneuver' + (s ? "" : ' <small class="schpick">Pick one</small>') + '</p><div class="schs">' + SCH_KEYS.filter(function (k) { return !solo || k === c.sch; }).map(function (k) {
     return '<button type="button" class="sch' + (c.sch === k ? " on" : "") + '" data-act="p-sch" data-n="' + n + '" data-k="' + k + '"' + dis + ">" + art(SCH[k].art) +
       "<span><b>" + esc(schName(k)) + "</b><small>" + esc(E.SCHEMES[k].text) + "</small></span>" +
-      /* the scheme that fits this COA's ability (Captain Russell, 19 Dec 2026) */
-      (DFLT[c.k] === k ? '<i class="schrec" title="Fits this COA\'s ability">Recommended</i>' : "") + "</button>"; }).join("") + "</div>";
+"</button>"; }).join("") + "</div>";
   /* island name only (Captain Russell, 20 Dec 2026): two options that mean the same island show once */
-  var seen = {}, cur = islPick(side, B, c.opt), opts = optsFor(side, B, c.sch).filter(function (p) { var id = islPick(side, B, p[0]); if (!id) return true; if (seen[id]) return false; seen[id] = 1; return true; });
+  if (s) { var seen = {}, cur = islPick(side, B, c.opt), opts = optsFor(side, B, c.sch).filter(function (p) { var id = islPick(side, B, p[0]); if (!id) return true; if (seen[id]) return false; seen[id] = 1; return true; });
   h += '<p class="blk">' + esc(s.opt[0]) + '</p><div class="seg sm schopt">' + opts.filter(function (p) { return !solo || p[0] === c.opt || (cur && islPick(side, B, p[0]) === cur); }).map(function (p) {
     var on = c.opt === p[0] || (!!cur && islPick(side, B, p[0]) === cur);
     return '<button type="button" aria-pressed="' + on + '" data-act="p-opt" data-n="' + n + '" data-k="' + p[0] + '"' + dis + ">" + (function () { var t = optIsl(side, B, p[0]);
-      return t ? "<b>" + esc(t.name) + "</b>" : esc(p[1]); })() + "</button>"; }).join("") + "</div>";
+      return t ? "<b>" + esc(t.name) + "</b>" : esc(p[1]); })() + "</button>"; }).join("") + "</div>"; }
+  /* the row keeps its place before a scheme is picked, so nothing below it moves */
+  else h += '<p class="blk">Where</p><div class="seg sm schopt wait">Pick a scheme first</div>';
   /* no Islands line: the map's arrows show the path (Captain Russell, 19 Dec 2026) */
   /* locked in, the map carries the enemy switch like the Enemy COAs step (Captain Russell, 20 Dec 2026) */
   var map = imap(side, x, o, B, solo ? {big: true, ewTog: o.ewTog} : null);
@@ -1091,7 +1099,7 @@ function assessHtml(plan, o) {
       var far = myMain ? Math.min.apply(null, i.cells.map(function (c) { return E.dist(myMain.x, myMain.y, c[0], c[1]); })) : null;
       var tl = mr.map(function (q) { var x = awMap(q, "hold")[i.id]; return '<i class="' + (x || "none") + '" title="Day ' + q.d + ": " + (x === sd ? "ours" : x ? "enemy" : "nobody") + '"></i>'; }).join("");
       return '<section class="awcard awisl ' + (hd || "none") + '"><h3>' + (root.SFUI && root.SFUI.prizeIcon ? root.SFUI.prizeIcon(i) : "") + esc(i.name) + '<span class="awhold">' + (hd === sd ? "Ours" : hd ? "Enemy" : "Nobody") + "</span></h3>" +
-        '<p class="awperk">' + esc(E.islandPerk(i)) + (i.bonus === "capital" ? "" : ", " + E.SCORE.island + " VP a day") + "</p>" +
+        '<p class="awperk">' + esc(E.islandPerk(i)) + "</p>" +
         '<dl class="awdl"><div><dt>Steps from our Main Base</dt><dd>' + (far == null ? "?" : far) + "</dd></div><div><dt>Our garrisons there</dt><dd>" + gar + "</dd></div><div><dt>Enemy in sight there</dt><dd>" + eh.length + "</dd></div></dl>" +
         (mr.some(function (q) { return q.hold; }) ? '<div class="awtl"><small>Who held it, day by day</small><div>' + tl + "</div></div>" : "") + "</section>"; }).join("") + "</div>";
     body += awToggleChart(mr, ["isl", "vp", "evp"], sd, aw, "Islands and points, each day");

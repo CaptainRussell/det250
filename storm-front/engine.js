@@ -240,23 +240,25 @@ var COA_AB = {
   sustain: {ab: "Fast builders", fx: "Outposts cost 3 supply, not 5",
     effect: "An Outpost costs 3 supply. Normally it costs 5."}
 };
-function coaDef(k, name, art, tactic, risk) { var a = COA_AB[k]; return {k: k, name: name, art: art, ab: a.ab, fx: a.fx, effect: a.effect, tactic: tactic, risk: risk}; }
+/* each COA has its own drawn picture per side (Captain Russell, 22 Dec 2026: no unit photos, a COA gives no unit now;
+   tools/storm-front-coa-art.mjs) */
+function coaDef(side, k, name, tactic, risk) { var a = COA_AB[k]; return {k: k, name: name, art: "coa-" + k + "-" + side + ".svg", ab: a.ab, fx: a.fx, effect: a.effect, tactic: tactic, risk: risk}; }
 var COAS = {
   usa: [
-    coaDef("air", "Air Dominance", "f22", "Win the air first. Each fighter that scores a kill gets better, so early wins build on each other.", "Fighters can't take islands. Lose an ace and its edge is gone."),
-    coaDef("seize", "Island Hop", "c17", "Grab the islands early. Every landing counts the same day, before the enemy can answer.", "The C-17 has no weapons. If the sky isn't clear, it gets shot down on the way in."),
-    coaDef("strike", "Long-Range Strike", "b2", "Hit their bases from far away. Every hit also takes supply they planned to spend.", "Bases on their home land are off limits until day 6."),
-    coaDef("isr", "Eyes Forward", "kh11", "See them first. Two photos a day show both where they are and what they left behind.", "A photo can't shoot. Someone still has to act on it the same day."),
-    coaDef("defend", "Fortress Bases", "patriot", "Make your bases too costly to hit. Fighters on the ramp help the SAMs defend.", "Defense doesn't take islands. Defend too long and the enemy holds them."),
-    coaDef("sustain", "Sustain the Fight", "kc46", "Outlast them. Build Outposts early, and each one adds supply and a place to refuel.", "Slow to pay off. The enemy may move first while you build up.")
+    coaDef("usa", "air", "Air Dominance", "Win the air first. Each fighter that scores a kill gets better, so early wins build on each other.", "Fighters can't take islands. Lose an ace and its edge is gone."),
+    coaDef("usa", "seize", "Island Hop", "Grab the islands early. Every landing counts the same day, before the enemy can answer.", "The C-17 has no weapons. If the sky isn't clear, it gets shot down on the way in."),
+    coaDef("usa", "strike", "Long-Range Strike", "Hit their bases from far away. Every hit also takes supply they planned to spend.", "Bases on their home land are off limits until day 6."),
+    coaDef("usa", "isr", "Eyes Forward", "See them first. Two photos a day show both where they are and what they left behind.", "A photo can't shoot. Someone still has to act on it the same day."),
+    coaDef("usa", "defend", "Fortress Bases", "Make your bases too costly to hit. Fighters on the ramp help the SAMs defend.", "Defense doesn't take islands. Defend too long and the enemy holds them."),
+    coaDef("usa", "sustain", "Sustain the Fight", "Outlast them. Build Outposts early, and each one adds supply and a place to refuel.", "Slow to pay off. The enemy may move first while you build up.")
   ],
   china: [
-    coaDef("air", "Fighter Sweep", "j20", "Win the air first. Each fighter that scores a kill gets better, so early wins build on each other.", "Fighters can't take islands, and up close the F-22 still wins."),
-    coaDef("seize", "Island Grab", "y20", "Grab the islands early. Every landing counts the same day, before the enemy can answer.", "The Y-20 has no weapons. If the sky isn't clear, it gets shot down on the way in."),
-    coaDef("strike", "Missile Barrage", "df26", "Hit their bases from far away. Every hit also takes supply they planned to spend.", "Bases on their home land are off limits until day 6, and US Patriots are built to stop missiles."),
-    coaDef("isr", "Eyes Forward", "yaogan", "See them first. Two photos a day show both where they are and what they left behind.", "A photo can't shoot. Someone still has to act on it the same day."),
-    coaDef("defend", "Home Fortress", "hq9", "Make your bases too costly to hit. Fighters on the ramp help the SAMs defend.", "Defense doesn't take islands. Defend too long and the enemy holds them."),
-    coaDef("sustain", "Sustain the Fight", "yy20", "Outlast them. Build Outposts early, and each one adds supply and a place to refuel.", "Slow to pay off. The enemy may move first while you build up.")
+    coaDef("china", "air", "Fighter Sweep", "Win the air first. Each fighter that scores a kill gets better, so early wins build on each other.", "Fighters can't take islands, and up close the F-22 still wins."),
+    coaDef("china", "seize", "Island Grab", "Grab the islands early. Every landing counts the same day, before the enemy can answer.", "The Y-20 has no weapons. If the sky isn't clear, it gets shot down on the way in."),
+    coaDef("china", "strike", "Missile Barrage", "Hit their bases from far away. Every hit also takes supply they planned to spend.", "Bases on their home land are off limits until day 6, and US Patriots are built to stop missiles."),
+    coaDef("china", "isr", "Eyes Forward", "See them first. Two photos a day show both where they are and what they left behind.", "A photo can't shoot. Someone still has to act on it the same day."),
+    coaDef("china", "defend", "Home Fortress", "Make your bases too costly to hit. Fighters on the ramp help the SAMs defend.", "Defense doesn't take islands. Defend too long and the enemy holds them."),
+    coaDef("china", "sustain", "Sustain the Fight", "Outlast them. Build Outposts early, and each one adds supply and a place to refuel.", "Slow to pay off. The enemy may move first while you build up.")
   ]
 };
 /* Does this side fight on this COA (so its ability works)? */
@@ -335,11 +337,16 @@ function islandOwner(st, isl) {
 }
 /* What holding an island gives, in a few words for labels (Captain Russell, 20 Dec 2026: the benefits of each
    island were not apparent). The full rule stays in the island's note. */
-function islandPerk(isl) {
+/* What holding an island gives, in two parts: the Victory Points every island scores (islandVp, a day and at the end) and
+   its own benefit (islandBonus). islandPerk is both on one line, points first (Captain Russell, 22 Dec 2026: every place
+   that says what an island gives shows its Victory Points too). */
+function islandVp(isl) { return isl && isl.bonus === "capital" ? SCORE.capital : SCORE.island; }
+function islandBonus(isl) {
   if (!isl) return "";
   var d = PERKS[isl.bonus], sup = "+" + (SC.income.island + (isl.income || 0)) + " supply a day";
   return !d ? sup : isl.bonus === "port" ? d.label : d.label + ", " + sup;
 }
+function islandPerk(isl) { return isl ? islandVp(isl) + " VP a day, " + islandBonus(isl) : ""; }
 function holdsBonus(st, side, b) { return SC.islands.some(function (i) { return i.bonus === b && st.islands[i.id] && st.islands[i.id].holder === side; }); }
 function islandByBonus(b) { return SC.islands.filter(function (q) { return q.bonus === b; })[0] || null; }
 function islandById(id) { return SC.islands.filter(function (q) { return q.id === id; })[0] || null; }
@@ -2238,7 +2245,7 @@ function stateFromView(v) {
 }
 
 var Engine = {
-  useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, PERKS: PERKS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk,
+  useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, PERKS: PERKS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk, islandVp: islandVp, islandBonus: islandBonus,
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, TANKER_REACH: TANKER_REACH, tankCap: tankCap, MARKS: MARKS, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, markable: markable, moveCells: moveCells, airTaken: airTaken, moveAllowance: moveAllowance,

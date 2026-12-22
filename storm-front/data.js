@@ -280,7 +280,7 @@ var ISLAND_PERKS = {
   radar:     {name:"Radar site", label:"Radar: sees 3 cells", note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
   fuel:      {name:"Fuel depot", label:"Fuel depot: rearms bombers", note:"Fuel depot: an Outpost or ACE strip here also rearms bombers, 1 salvo a day."},
   lab:       {name:"Research station", label:"Research station: +1 research a day", note:"Research station: 1 extra research point a day for the holder."},
-  capital:   {name:"Regional capital", label:"Capital: 3 VP a day", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
+  capital:   {name:"Regional capital", label:"Regional capital: 1 VP a day more than other islands", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
   ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", note:"Satellite ground station: the holder's satellite photo covers one more ring of cells."},
   cable:     {name:"Cable landing station", label:"Cable station: both cyber tasks", note:"Undersea cable landing station: the holder's cyber team may do Cyber Attack and Cyber Protection on the same day."},
   stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply once", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}

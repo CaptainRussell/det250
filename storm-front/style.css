@@ -1092,8 +1092,8 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .c6get b{color:var(--d250-gold);font-weight:900}
 .c6eff{margin:4px 0 0;font-size:12.5px;color:var(--d250-soft)}
 .schs{display:grid;gap:9px}
-.sch{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:8px;padding:4px 8px 4px 4px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:var(--d250-ink);cursor:pointer;text-align:left}
-.sch img,.sch .noart{width:46px;height:34px;object-fit:contain;border-radius:6px;background:#141824}
+.sch{display:grid;grid-template-columns:60px minmax(0,1fr);align-items:center;gap:8px;padding:4px 8px 4px 4px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:var(--d250-ink);cursor:pointer;text-align:left}
+.sch img,.sch .noart{width:60px;height:45px;object-fit:cover;border-radius:6px;background:#141824}
 .sch b{display:block;font-size:13px} .sch small{display:block;font-size:11.5px;color:var(--d250-soft);line-height:1.25}
 .sch.on{border-color:var(--d250-pick);background:var(--d250-pick);color:var(--d250-on-pick)} .sch.on small{color:var(--d250-on-pick)}
 .sch:disabled{cursor:default} .sch:disabled:not(.on){opacity:.6}
@@ -1165,8 +1165,9 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .panel > .acard{flex:none}
 .moec svg{max-height:84px}
 /* the scheme that fits the COA, and the two COAs not locked in (Captain Russell, 19 Dec 2026) */
-.sch{position:relative}
-.schrec{position:absolute;top:-8px;right:8px;font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:1px 7px;border-radius:999px;background:var(--d250-go);color:#fff;box-shadow:0 0 0 2px var(--d250-surface)}
+.schopt.wait{min-height:39px;box-sizing:border-box;align-items:center;justify-content:center;border-style:dashed;color:var(--d250-soft);font-size:12.5px}
+.matrix.cmp tbody th small{display:block}
+.schpick{padding:0 8px;line-height:15px;margin:-2px 0;border-radius:999px;border:1.5px dashed var(--d250-pick);color:var(--d250-pick)!important}
 .dimc{opacity:.32;filter:grayscale(1)}
 .coa6.dimc:disabled{opacity:.32}
 .coaslot.lockd{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick),0 0 18px rgba(241,190,72,.35)}
@@ -1592,7 +1593,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .prize .prz-i{flex:none;width:34px;height:34px;color:var(--pc,#f1be48)}
 .prize span{display:flex;flex-direction:column;min-width:0}
 .prize small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--d250-soft,#b2b3b8)}
-.prize b{font-size:16px;line-height:1.2;color:#f1be48}
+.prize b{font-size:15px;line-height:1.2;color:var(--d250-ink,#ececee)} .prize b.pvp{font-size:16px;color:#f1be48}
 .prize em{font-style:normal;font-size:12px;line-height:1.35;color:var(--d250-ink,#ececee);margin-top:2px}
 .prz-i{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.18em;margin-right:4px}
 .prz-i svg{width:100%;height:100%;display:block}
@@ -1600,9 +1601,11 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .prizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:8px 0}
 .prizes .prize{margin:0}
 .mov .mperk{font:800 3.6px system-ui;fill:#f1be48;text-anchor:middle;paint-order:stroke;stroke:#05080f;stroke-width:1.2;pointer-events:none}
-.prizes .prize{padding:6px 10px} .prizes .prize em{display:none} .prizes .prize b{font-size:14px} .prizes .prize .prz-i{width:26px;height:26px}
+.prizes .prize{padding:6px 10px} .prizes .prize em{display:none} .prizes .prize b{font-size:13px} .prizes .prize b.pvp{font-size:14px} .prizes .prize .prz-i{width:26px;height:26px}
 /* One planning layout (Captain Russell, 20 Dec 2026): steps 1, 2, 4 and a locked-in COA put the interactive map at
-   the same size and place: the step's controls left, the map middle, the ground card right. */
+   the same size and place: the ground card left (since 22 Dec 2026, Captain Russell:
+   the detail pane is on the left everywhere, as in the game), the map middle, the step's controls right. Under 1000 px
+   they stack: controls, map, ground card. */
 .pstd{display:grid;grid-template-columns:clamp(270px,20vw,320px) minmax(0,1fr) clamp(270px,20vw,320px);gap:14px;align-items:start;margin-top:10px}
 .pside{display:flex;flex-direction:column;gap:8px;min-width:0}
 .pside .mission{margin:0} .pside .prizes{grid-template-columns:1fr;margin:0} .pside .shadekey{margin:0}
@@ -1611,7 +1614,8 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .pstd .pmap.big{width:calc(100% - 20px);max-width:calc((100vh - 210px) * 1.3293);aspect-ratio:16.5/12.413;margin:10px auto}
 .pstd .tpanel,.pwith .tpanel{margin-top:10px}
 .pstd .coaslot.solo{display:block;padding:12px 14px}
-.pwith{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start}
+@media (min-width:1001px){.pstd>.tpanel,.pwith>.tpanel{order:-1} .pstd>.pside{order:1}}
+.pwith{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
 .pwith .tpanel{position:sticky;top:0}
 @media (max-width:1000px){.pstd,.pwith{grid-template-columns:1fr}}
 .pside .shadekey{gap:14px} .pside .shadekey span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--d250-soft)} .pside .shadekey .hl{margin:0}
@@ -1652,7 +1656,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .ecard .blk{display:flex;align-items:center;gap:6px;margin:0 0 6px}
 .eschs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px}
 .esch{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;border:1.5px solid var(--d250-line,#34343c);background:var(--d250-surface,#1f1f25);color:var(--d250-ink,#ececee);font:inherit;font-size:12px;text-align:left;cursor:pointer}
-.esch img{width:30px;height:20px;object-fit:cover;border-radius:4px;flex:none}
+.esch img{width:44px;height:33px;object-fit:cover;border-radius:4px;flex:none}
 .esch b{font-weight:800;line-height:1.15}
 .esch.on{border-color:var(--d250-pick,#f1be48);background:var(--d250-pick,#f1be48);color:var(--d250-on-pick,#1b1b1d)}
 .esch:disabled{cursor:default} .esch:disabled:not(.on){opacity:.55}

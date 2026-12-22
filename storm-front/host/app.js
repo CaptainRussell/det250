@@ -223,7 +223,7 @@ function tpPick() {
     if (isTP(s + ":A5") && p.step <= SI.coas) { p.bases = E.defaultBases(s); }
     if (isTP(s + ":A5") && p.step <= SI.coas && !p.coas.some(Boolean)) {
       var ks = [SFBot.pickCoa(sty)].concat(["air", "seize", "strike", "defend"].filter(function (k) { return k !== SFBot.pickCoa(sty); })).slice(0, 3);
-      ks.forEach(function (k, i) { p.coas[i] = SFPlan.newCoa(s, k); });
+      ks.forEach(function (k, i) { p.coas[i] = SFPlan.newCoa(s, k, true); });
       p.coas[0].sch = SFBot.pickScheme(sty); p.coas[0].opt = SFPlan.SCH[p.coas[0].sch].opt[1][0][0];
       p.pick.rec = 0;
     }
