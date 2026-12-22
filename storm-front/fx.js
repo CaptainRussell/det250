@@ -459,6 +459,7 @@ var cardEnd = null;   /* closes the end-of-day card while one is up */
 function stop() { if (run) run.skip = true; if (cardEnd) cardEnd(); }
 function playing() { return !!run; }
 function play(map, events, opts) {
+  try { document.dispatchEvent(new Event("sf-playback")); } catch (e) {}
   opts = opts || {};
   if (run) { run.skip = true; if (opts.from != null) run.restart = true; }
   if (cardEnd) cardEnd();
@@ -856,7 +857,7 @@ function score(el, vp, extra, sides) {
   sides = sides || E.SIDES;
   var doIt = function () {
     var prev = el._vp, html = sides.map(function (s) {
-      return '<span class="sc ' + s + '"><b>' + NAME[s] + '</b> <span class="vpn" data-s="' + s + '">' + vp[s] + "</span> <small>Victory Points (VP)</small>" + ((extra && extra[s]) || "") + "</span>";
+      return '<span class="sc ' + s + '" role="button" tabindex="0" data-stat="vp:' + s + '" title="What Victory Points are and how to earn them"><b>' + NAME[s] + '</b> <span class="vpn" data-s="' + s + '">' + vp[s] + "</span> <small>Victory Points (VP)</small>" + ((extra && extra[s]) || "") + "</span>";
     }).join("");
     if (html === el._html) return;
     el._html = html; el.innerHTML = html; el._vp = {usa: vp.usa, china: vp.china};
@@ -891,9 +892,9 @@ function supply(el, sup, sides, pend, res, inc) {
       var rl = r ? Math.max(0, r.have - (r.pend || 0)) : 0;
       /* what the day's end will bring, from the bases and islands held and the main effort (Captain Russell, 20 Dec 2026) */
       var up = function (v, parts, what) { return n ? '<i class="inc" title="' + esc("At the end of today: " + (parts || []).join(", ")) + '">+' + v + "</i>" : ""; };
-      return '<span class="sup ' + s + (p ? " pend" : "") + '" title="Supply">' + SI.replace('class="ico-sup"', 'class="ico-sup coin"') + "<b class=\"supn\" data-s=\"" + s + "\">" + left + "</b><span class=\"supl\"><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small>" +
+      return '<span class="sup ' + s + (p ? " pend" : "") + '" role="button" tabindex="0" data-stat="sup:' + s + '" title="What supply is and how to earn it">' + SI.replace('class="ico-sup"', 'class="ico-sup coin"') + "<b class=\"supn\" data-s=\"" + s + "\">" + left + "</b><span class=\"supl\"><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small>" +
         (p ? '<em>' + sup[s] + " \u2212 " + p + " approved</em>" : "") + (n ? up(n.sup, n.supParts, "") : "") + "</span></span>" +
-        (r ? '<span class="rpt ' + s + (r.pend ? " pend" : "") + '" title="Research points: upgrades cost 1 or 2"><span class="rtop">' + RI + "<b class=\"rpn\" data-s=\"" + s + "\">" + rl + "</b></span><small>" + (sides.length > 1 ? esc(NAME[s]) + " research" : "Research points") + (r.pend ? " <em>" + r.have + " \u2212 " + r.pend + " approved</em>" : "") + "</small>" + (n ? up(n.rp, n.rpParts, "") : "") + "</span>" : "");
+        (r ? '<span class="rpt ' + s + (r.pend ? " pend" : "") + '" role="button" tabindex="0" data-stat="rp:' + s + '" title="What research points are and how to earn them"><span class="rtop">' + RI + "<b class=\"rpn\" data-s=\"" + s + "\">" + rl + "</b></span><small>" + (sides.length > 1 ? esc(NAME[s]) + " research" : "Research points") + (r.pend ? " <em>" + r.have + " \u2212 " + r.pend + " approved</em>" : "") + "</small>" + (n ? up(n.rp, n.rpParts, "") : "") + "</span>" : "");
     }).join("");
     if (html === el._html) return;
     var prev = el._num, now = {};

@@ -2401,3 +2401,56 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .lsteps i{grid-row:1/3;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:900 13px system-ui;color:#fff;background:var(--usa)} .lsteps i.china{background:var(--china)} .lsteps .done i{background:#15803d}
 .lsteps b{font-size:14px;line-height:1.2} .lsteps small{font-size:12px;color:var(--d250-soft)} .lsteps small.usa{color:#7fb2ff} .lsteps small.china{color:#ffae6b}
 .lew{display:flex} .lew button{flex:1;padding-left:4px;padding-right:4px}
+
+/* Force Development fits the map (Captain Russell, 22 Dec 2026): on the desktop game screen it covers only the map frame,
+   and the selection box at the left explains the picked item. As a pop-up (planning room, console, phone) its detail
+   pane sits at the left too. */
+.ttmain{grid-template-columns:370px minmax(0,1fr)}
+.ttmain>.ttdet{order:-1;border-left:0;border-right:1px solid var(--d250-line)}
+.ttpop{container-type:inline-size;container-name:fd}
+.ttwrap.dock{position:absolute;inset:0;z-index:40;padding:0;background:none;display:block}
+.ttwrap.dock[hidden]{display:none}
+.ttwrap.dock .ttpop{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}
+.ttwrap.dock .ttmain{grid-template-columns:minmax(0,1fr)}
+.cb-sel>.ttdet{border:0;padding:0;overflow:visible}
+.cb-sel>.ttdet.std>*:not(.tdpic){margin-left:0;margin-right:0}
+.cb-sel>.ttdet .tdpic{border-radius:12px;overflow:hidden}
+/* the supply and research left already show above the map and on the Force Development button */
+.ttwrap.dock .ttleft{display:none} .ttwrap.dock .ttx{margin-left:auto}
+.cb-sel>.ttdet .tdfacts{grid-template-columns:1fr 1fr} .cb-sel>.ttdet .tdfacts>span:first-child{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}
+/* two whole lines for a tile's name, and room for four units on one row */
+.ttpop .ct .ctn{height:28px;line-height:12.5px;padding-bottom:0;margin-bottom:5px}
+@container fd (min-width:1000px){.ttr{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.9fr)}}
+@container fd (max-width:900px){
+  .tthead{padding:6px 10px;gap:10px} .tthead>b{font-size:18px;white-space:nowrap} .tti{width:34px;height:34px} .ttsub{font-size:11.5px}
+  .ttleft{gap:12px} .ttleft .amt b{font-size:24px} .ttleft .amt .ico-sup,.ttleft .amt .ico-rp{width:28px;height:28px;font-size:16px} .ttleft small{display:none}
+  .ttbody{padding:0 8px 6px} .ttr.tthd .tthimg{display:none} .ttr.tthd .ttc b{font-size:15px} .ttr.tthd .ttc small{font-size:11.5px}
+}
+@media (max-width:760px){.ttmain{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.ttmain>.ttdet{order:0;border-right:0;border-top:1px solid var(--d250-line);max-height:44vh}}
+@container fd (max-width:520px){
+  .tthead>b{font-size:14px} .tti,.ttsub{display:none} .ttx{flex:none} .ttr.tthd .ttc .swho{display:none!important} .ttr.tthd .ttc{padding:4px 6px} .ttr.tthd .ttc b{font-size:12px;letter-spacing:.02em} .ttr.tthd .ttc small{font-size:10px}
+  .ttleft{margin-left:auto} .ttx{margin-left:0} .ttr .ttc{padding:4px 5px 6px}
+}
+/* three tiles across a column, so most directorates stay on one row */
+@container fd (min-width:521px) and (max-width:900px){.ttpop .ct{width:calc((100% - 12px) / 3)} .ttpop .ct .ctn{padding-left:4px;padding-right:2px;font-size:10px} .ttr .ttc{padding:4px 5px 6px}}
+
+/* Victory Points, supply and research points open their explanation in the selection box (Captain Russell, 22 Dec 2026) */
+[data-stat]{cursor:pointer}
+[data-stat]:hover,[data-stat]:focus-visible,[data-on="vp:usa"] [data-stat="vp:usa"],[data-on="vp:china"] [data-stat="vp:china"],[data-on="sup:usa"] [data-stat="sup:usa"],[data-on="sup:china"] [data-stat="sup:china"],[data-on="rp:usa"] [data-stat="rp:usa"],[data-on="rp:china"] [data-stat="rp:china"]{outline:2px solid var(--d250-pick);outline-offset:0}
+.stcard .stn{display:flex;align-items:center;gap:8px;margin-top:2px} .stcard .stn b{font-size:26px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.stcard .mefx{color:var(--d250-ink);background:rgba(255,255,255,.05);border-color:var(--d250-line);font-size:15px;font-weight:700}
+.strows{list-style:none;margin:0 0 6px;padding:0}
+.strows li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--d250-line);font-size:13.5px;line-height:1.3}
+.strows li:last-child{border-bottom:0}
+.strows small{display:block;color:var(--d250-soft);font-size:12px;line-height:1.35}
+.strows b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums} .strows b.up{color:#7fd6a0} .strows b.bad{color:#e6a23c}
+/* the five trait cards share the panel's height, so the tab never scrolls (Captain Russell, 22 Dec 2026) */
+@media (min-width:1000px){
+  .sfgame .layout.game>.cb-cmd:has(.trow1){overflow:hidden}
+  .sfgame .layout.game>.cb-cmd:has(.trow1)>#cmd{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+  .sfgame #cmd>:has(.trow1){flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+  .sfgame #cmd .trow1{flex:1 1 0;min-height:0;grid-template-rows:repeat(var(--n,5),minmax(0,132px));align-content:start}
+  .sfgame #cmd .trc{height:auto;min-height:0}
+  .sfgame #cmd .trc .trt{padding-top:14px}
+}
+@media (min-width:1000px) and (max-height:940px){.stcard .uhead.bigpic .uthumb{display:none}}
