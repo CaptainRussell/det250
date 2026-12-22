@@ -27,16 +27,16 @@
   var ROLES = [
     {id: "A2", icon: "seat-a2.svg", mock: "a2", name: "Intelligence",
       real: "Finds the enemy and tells the commander what it will do next.",
-      acts: ["Fly the ISR drone to find the enemy", "Move the E-3G: it sees 3 cells", "Designate up to 2 targets: strikes on them get +1", "Place a decoy on home land"]},
+      acts: ["Fly the ISR drone to find the enemy", "Move the E-3G: it sees 3 cells", "Designate up to 2 targets: a 70% strike becomes 85%", "Place a decoy on home land"]},
     {id: "A3", icon: "seat-a3.svg", mock: "a3", name: "Combat Operations",
       real: "Runs the fight: who flies, where they go and what they hit.",
       acts: ["Send a fighter: Sweep or Hunt", "Fly SEAD to silence a SAM", "Aim a bomber at the SAM", "Watch the day play out"]},
     {id: "DIRMOBFOR", icon: "seat-mob.svg", mock: "mob", name: "Director of Mobility Forces",
       real: "Directs the tankers and airlift that move and refuel the force.",
-      acts: ["Move the tanker up", "Refuel the fighter and the bomber", "Lock in a bought garrison as cargo, then land it on an island"]},
+      acts: ["Move the tanker up", "Refuel the fighter and the bomber", "Lock in a garrison as cargo, then land it: it holds the island the next day"]},
     {id: "A4/A7", icon: "seat-a4.svg", mock: "a4", name: "Logistics and Mission Support",
       real: "Keeps the bases running: supply, construction and defense.",
-      acts: ["Lock in each SAM's posture", "Hand out the day's reloads", "A seat asks for a building", "Approve it in Force Development"]},
+      acts: ["Lock in each SAM's posture", "Hand out the day's reloads", "Approve the building a seat asks for", "Place an Outpost: 2 supply a day"]},
     {id: "A6", icon: "seat-a6.svg", mock: "a6", name: "Communication and Cyber",
       real: "Keeps networks and communications running, and fights in cyberspace and space.",
       acts: ["Pick the satellite", "Aim it at a patch of hexes", "Once the JFACC approves, the photo shows the enemy there now", "Cyber Attack: enemy SAMs in that area go offline for the day"]},
@@ -120,8 +120,8 @@
 
   /* snapshot playthrough (Captain Russell, 20 Dec 2026): the main screens, playing */
   var SNAP = [
-    {id: "plan", title: "Mission planning", line: "Before day 1. Five steps, each locked in once done.",
-      acts: ["Mission analysis: the JFACC", "Bases: the A5/A9", "Build COAs: the A5/A9", "Enemy COAs: the A5/A9", "Decision: the JFACC locks one in"]},
+    {id: "plan", title: "Mission planning", line: "Before day 1. Six steps, each locked in once done.",
+      acts: ["Mission analysis: the JFACC", "Traits: the JFACC", "Main Base: the A5/A9", "Build COAs: the A5/A9", "Enemy COAs: the A5/A9", "Decision: the JFACC locks one in"]},
     {id: "map", title: "The game map", line: "10 days. Every seat orders its own units at the same time.",
       acts: ["Victory Points: most after day 10 wins", "Supply buys units and buildings", "Research points buy upgrades", "Left click selects, right click orders", "Force Development: everything you can buy"]},
     {id: "fd", title: "Force Development", line: "One window for every building, unit and upgrade.",

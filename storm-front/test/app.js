@@ -63,6 +63,8 @@ var ui = SFUI.make({
     if (act === "watch") { S.view = t.dataset.val; S.seat = null; S.watch = true; ui.sel = null; ui.pick = null; save(); return render(); }
     if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); render(); }
   },
+  /* the photo of an approved aim; on the ISR COA a second one is left, so the aim clears for the next target (22 Dec 2026) */
+  satShot: function (sd, c) { var o = S.orders[sd], k = E.spendKey("sat", c); if (!E.satShot(S.game, sd, c)) o.sat = null; else if (E.satLeft(S.game, sd) > 0) { o.sat = null; delete (o.approve || {})[k]; } save(); },
   /* map pins show here only (no staff to share them with) */
   pin: function () {}, pinSeat: function () { return S.seat || "JFACC"; },
   after: function () { drawTop(); save(); }
@@ -92,7 +94,7 @@ var PL = SFPlan.screen({
   side: side,
   /* the COA takes effect at once in test mode, so its odds show on the map before turn 1 */
   send: function (sd, path, v) {
-    /* bases and the COA take effect at once in test mode, so the map shows them before day 1 */
+    /* the Main Base and the COA take effect at once in test mode, so the map shows them before day 1 */
     if (path === "step" && v === SFPlan.SI.bases + 1) E.setBases(S.game, sd, SFPlan.basesOf(S.plans[sd], sd));
     if (path === "pick.coa") E.setCoa(S.game, sd, SFPlan.activeCoa(S.plans[sd]), SFPlan.activeScheme(S.plans[sd]));
     save(); ui.redraw(); },
@@ -110,7 +112,7 @@ PL.listen($("panel")); PL.listen($("coaTop"));
 function whiteHtml() {
   var g = S.game, h = '<h2 class="ph">White Cell view</h2><p class="note">Everything, with no fog. In a real match only the White Cell laptop shows this; each seat sees only its own side. Orders are given in the USA and China views.</p>';
   h += '<section class="card"><h3>Rules of engagement</h3><label class="chk"><input type="checkbox" data-act="roe"' + (g.roe.homeStrikes ? " checked" : "") +
-    "> Strikes on home bases allowed</label><p class=\"note\">Off at the start. In a match only the random ROE inject turns it on; this switch is for testing.</p></section>";
+    "> Strikes on home bases allowed</label><p class=\"note\">Off at the start. They open for both sides on day " + E.HOME_DAY + "; this switch opens them early, for testing.</p></section>";
   h += '<section class="card"><h3>Inject deck</h3><p class="note">The game draws an inject about every other day. ' + (g.deck || []).length + ' cards left; the next is hidden.</p><div class="row"><button type="button" class="btn sm" data-act="inject"' + (g.over ? " disabled" : "") + ">Release the next inject now</button></div></section>";
   h += whiteCoas();
   h += whiteSupply(g);
@@ -122,9 +124,9 @@ function whiteHtml() {
 function whiteCoas() {
   return '<section class="card"><h3>Courses of action</h3>' + E.SIDES.map(function (sd) {
     var p = S.plans[sd], k = SFPlan.activeCoa(p), c = k && E.COAS[sd].filter(function (q) { return q.k === k; })[0], sc = E.SCHEMES[SFPlan.activeScheme(p)];
-    var bases = !S.game.basesSet || S.game.basesSet[sd] ? "Bases placed." : "Bases not placed yet, so the map doesn't show them.";
+    var bases = !S.game.basesSet || S.game.basesSet[sd] ? "Main Base placed." : "Main Base not placed yet, so the map doesn't show it.";
     return '<div class="coal ' + sd + (c ? "" : " none") + '">' + (c ? SFUI.img(c.art, "", "") : "") + '<span><small><span class="dot ' + sd + '"></span>' + NAME[sd] + (c ? ", locked in" : "") + "</small><b>" + (c ? esc(c.name) : "No COA locked in yet") + "</b>" +
-      (c ? "<small>" + esc(sc ? sc.name : "") + " · " + esc(c.effect) + "</small>" : "") + "<small>" + bases + '</small></span><button type="button" class="btn xs" data-act="watch" data-val="' + sd + '">View as ' + NAME[sd] + "</button></div>";
+      (c ? "<small>" + esc(sc ? sc.name : "") + " · " + esc(c.ab) + "</small>" : "") + "<small>" + bases + '</small></span><button type="button" class="btn xs" data-act="watch" data-val="' + sd + '">View as ' + NAME[sd] + "</button></div>";
   }).join("") + "</section>";
 }
 function whiteSupply(g) {

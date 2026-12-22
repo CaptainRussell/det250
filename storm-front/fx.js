@@ -5,6 +5,7 @@
      moves glide with contrails, air-to-air tracers (Hunt fighters tagged), SAM launches (fly-by shots drawn where the
      aircraft passed), SEAD anti-radiation missiles that silence a SAM, bomb runs, missile arcs and intercepts,
      the odds and the roll on every shot, explosions and the points a kill is worth, fuel losses,
+     bases hit, destroyed or knocked out, supply burned, aces, scrambles and new Outposts (22 Dec 2026),
      cratered and repaired runways, garrisons by parachute, ACE strips, satellite passes, jamming,
      island points and inject cards. A bar across the top of the map reads the log line as it plays, with the
      side's color, an icon for the kind of event, a step counter, and the 2x and Skip buttons; each event first rings
@@ -31,7 +32,8 @@ var BASE = (function () { var c = root.document && root.document.currentScript; 
 function calm() { return !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
 function mk(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
-function mid(p) { var m = E.hexMid(p[0], p[1]); return [m[0] * C, m[1] * C]; }
+/* p is a cell [x, y], or {px: [x, y]} for a spot already in map units */
+function mid(p) { if (p.px) return p.px; var m = E.hexMid(p[0], p[1]); return [m[0] * C, m[1] * C]; }
 function same(a, b) { return a && b && a[0] === b[0] && a[1] === b[1]; }
 var EASE = {
   out: function (t) { return 1 - Math.pow(1 - t, 3); },
@@ -44,19 +46,23 @@ var EASE = {
 var run = null;   /* {id, speed, skip, layer, cap, ctl, hidden, tokens, pending} */
 var pendingScore = [], holding = false;
 var idle = [];
-function flush() { holding = false; var p = pendingScore; pendingScore = []; p.forEach(function (f) { f(); }); idle.forEach(function (f) { try { f(); } catch (e) {} }); }
+var lived = [];
+function flush() { holding = false; lived = []; var p = pendingScore; pendingScore = []; p.forEach(function (f) { f(); }); idle.forEach(function (f) { try { f(); } catch (e) {} }); }
 /* Screens that keep something back during a playback (an island's new holder) redraw when it ends. */
 function onIdle(f) { if (idle.indexOf(f) < 0) idle.push(f); }
 function busy() { return !!run || holding; }
 /* A Victory Points change counts on the score strip the moment its +VP shows on the map (Captain Russell, 20 Dec 2026:
    the total moves with the animation, not after it). The held score then has nothing left to count. */
-function liveVp(side, d) {
+function liveVp(side, d, e) {
+  /* only while the score waits for this playback, and once per event: Back and Replay never count it again (22 Dec 2026) */
+  if (!holding || (e && lived.indexOf(e) >= 0)) return;
+  if (e) lived.push(e);
   [].forEach.call(document.querySelectorAll('.vpn[data-s="' + side + '"]'), function (n) {
     var sc = n.closest(".sc"), box = sc && sc.parentNode; if (!sc) return;
     var from = +n.textContent || 0, to = from + d;
     if (box && box._vp) box._vp[side] = to;
     var t0 = performance.now();
-    (function f(now) { var k = Math.min(1, (now - t0) / 1000); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
+    (function f(now) { var k = Math.min(1, Math.max(0, now - t0) / 1000); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
     sc.classList.remove("bump"); void sc.offsetWidth; sc.classList.add("bump"); setTimeout(function () { sc.classList.remove("bump"); }, 1800);
     var fl = document.createElement("i"); fl.className = "vpfloat"; fl.textContent = (d > 0 ? "+" : "") + d; sc.appendChild(fl);
     setTimeout(function () { fl.remove(); }, 2800);
@@ -64,7 +70,7 @@ function liveVp(side, d) {
 }
 function countFloat(n, box, from, d) {
   var t0 = performance.now();
-  (function f(now) { var k = Math.min(1, (now - t0) / 1400); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
+  (function f(now) { var k = Math.min(1, Math.max(0, now - t0) / 1400); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
   box.classList.remove("bump"); void box.offsetWidth; box.classList.add("bump"); setTimeout(function () { box.classList.remove("bump"); }, 1800);
   var fl = document.createElement("i"); fl.className = "vpfloat numfloat"; fl.textContent = (d > 0 ? "+" : "") + d; box.appendChild(fl);
   setTimeout(function () { fl.remove(); }, 2800);
@@ -77,7 +83,7 @@ function tween(ms, fn, ease) {
     var r = run; if (!r || r.skip || r.ff) { fn(1, 1); return res(); }
     var t0 = performance.now(), ez = ease || EASE.out;
     (function f(now) {
-      var t = r.skip ? 1 : Math.min(1, (now - t0) / (ms / r.speed));
+      var t = r.skip ? 1 : Math.max(0, Math.min(1, (now - t0) / (ms / r.speed)));
       fn(ez(t), t);
       if (t < 1) requestAnimationFrame(f); else res();
     })(t0);
@@ -357,6 +363,73 @@ function ghostAt(layer, st, id, at) {
   var g = token(layer, unitInfo(st, id), at); g.setAttribute("opacity", ".55");
   return g;
 }
+/* ---------- bases, stockpiles and aces (Captain Russell, 22 Dec 2026) ---------- */
+/* Hit points left as a row of pips over the base, in the owner's color: the ones just lost flash, then empty. */
+function hpPips(layer, at, left, max, side) {
+  var p = mid(at), w = 7, gap = 2, tw = max * (w + gap) - gap, g = mk("g", {"class": "hpp " + side}, layer), last = [];
+  var x = Math.max(6, Math.min(W - tw - 6, p[0] - tw / 2)), y = p[1] + 24 > H - 6 ? p[1] - 34 : p[1] + 18;
+  mk("rect", {"class": "bg", x: x - 4, y: y - 4, width: tw + 8, height: 16, rx: 4}, g);
+  for (var i = 0; i < max; i++) { var r = mk("rect", {"class": i < left ? "on" : "", x: x + i * (w + gap), y: y, width: w, height: 8, rx: 1.5}, g); if (i === left) last.push(r); }
+  return tween(700, function (k) { last.forEach(function (r) { r.setAttribute("class", k < 1 && Math.floor(k * 6) % 2 === 0 ? "hit" : ""); }); }, EASE.lin)
+    .then(function () { return wait(500); }).then(function () { return fade(g, 300); });
+}
+/* A base falls: its plate shakes under a chain of explosions, then breaks up (an Outpost) or stays, greyed out, until the
+   playback moves on (a Main Base, which fights on). */
+function baseFall(layer, at, side, main, label) {
+  var p = mid(at), g = mk("g", {"class": "bfall " + side}, layer), pw = main ? 46 : 30;
+  mk("rect", {x: -pw / 2, y: -8, width: pw, height: 16, rx: 3}, g);
+  var t = mk("text", {x: 0, y: 4, "text-anchor": "middle"}, g); t.textContent = main ? "MAIN" : "OP";
+  function put(dx, dy, rot, s) { g.setAttribute("transform", "translate(" + (p[0] + dx) + " " + (p[1] + dy) + ") rotate(" + rot + ") scale(" + s + ")"); }
+  put(0, 0, 0, 1);
+  var booms = (main ? [[0, 0], [-15, 7], [14, -8], [3, 13]] : [[0, 0], [-10, 6], [11, -5]]).map(function (d, i) {
+    return wait(i * 170).then(function () { return burst(layer, {px: [p[0] + d[0], p[1] + d[1]]}, true, "ground kill"); }); });
+  return Promise.all(booms.concat([tween(700, function (k) { put(Math.sin(k * 40) * 3 * (1 - k), 0, Math.sin(k * 33) * 5 * (1 - k), 1); }, EASE.lin)
+    .then(function () { if (main) g.setAttribute("class", "bfall out"); return tween(450, function (k) { if (main) put(0, 0, 0, 1); else { put(0, 14 * k, 24 * k, 1 - .7 * k); g.setAttribute("opacity", String(1 - k)); } }, EASE.inq); }),
+    ring(layer, at, "blast", main ? 62 : 44, 900)]))
+    .then(function () { return floatText(layer, at, label, "gold", 1300); }).then(function () { fade(g, 300); });
+}
+/* Supply crates on fire beside the base, and what was lost. */
+function burnCrates(layer, at, n) {
+  var p = mid(at), g = mk("g", {"class": "crates"}, layer), fl = [];
+  [[-13, 8], [1, 8], [-6, -4]].forEach(function (c, i) {
+    var x = p[0] + c[0], y = p[1] + c[1];
+    mk("path", {"class": "crate", d: "M" + x + " " + y + "h12v11h-12zM" + x + " " + y + "l12 11M" + (x + 12) + " " + y + "l-12 11"}, g);
+    fl.push([x + 6, y + 2, i, mk("path", {"class": "flame"}, g), mk("path", {"class": "flame in"}, g)]);
+  });
+  function flame(x, y, h, w) { return "M" + (x - w) + " " + y + "Q" + (x - w) + " " + (y - h * .5) + " " + x + " " + (y - h) + "Q" + (x + w) + " " + (y - h * .5) + " " + (x + w) + " " + y + "Z"; }
+  return Promise.all([floatText(layer, at, "-" + n + " SUPPLY", "gold", 1300), tween(1400, function (k) {
+    fl.forEach(function (f) { var h = (9 + 4 * Math.sin(k * 30 + f[2] * 2)) * Math.min(1, k * 5); f[3].setAttribute("d", flame(f[0], f[1], h * 1.5, 5)); f[4].setAttribute("d", flame(f[0], f[1], h * .8, 2.6)); });
+    g.setAttribute("opacity", String(k < .75 ? 1 : 1 - (k - .75) * 3));
+  }, EASE.lin)]).then(function () { return fade(g, 250); });
+}
+/* A gold star rising off a fighter that just became an ace. */
+function aceStar(layer, at) {
+  var p = mid(at), d = "", i; for (i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 5 : 12; d += (i ? "L" : "M") + (Math.cos(a) * r).toFixed(1) + " " + (Math.sin(a) * r).toFixed(1); }
+  var s = mk("path", {"class": "acestar", d: d + "Z"}, layer), y0 = Math.max(p[1] - 4, clearTop() + 62);
+  return Promise.all([ring(layer, at, "warn", 22, 700), floatText(layer, at, "ACE", "gold", 1300), tween(1300, function (k, raw) {
+    s.setAttribute("transform", "translate(" + p[0] + " " + (y0 - 24 - 22 * k) + ") rotate(" + (72 * k) + ") scale(" + (.4 + .9 * Math.min(1, raw * 3)) + ")");
+    s.setAttribute("opacity", String(raw < .7 ? 1 : (1 - raw) / .3)); }, EASE.out)]).then(function () { s.remove(); });
+}
+/* A scramble: the fighter lifts off its base toward the target and fires from where it got to, then goes home. */
+function scramble(layer, st, e) {
+  var a = mid(e.from), b = mid(e.at), dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy) || 1, run1 = Math.min(len * .4, 34);
+  var to = [a[0] + dx / len * run1, a[1] + dy / len * run1], g = ghostAt(layer, st, e.unit, e.from);
+  if (g) g.setAttribute("opacity", "1");
+  function fly(p, q, ms) { return tween(ms, function (k) { if (g) g.setAttribute("transform", "translate(" + (p[0] + (q[0] - p[0]) * k) + " " + (p[1] + (q[1] - p[1]) * k) + ")"); }, EASE.io); }
+  return Promise.all([ring(layer, e.from, e.side, 20, 500), floatText(layer, e.from, "SCRAMBLE", e.side, 1000), fly(a, to, 520)])
+    .then(function () { return shoot(layer, {px: to}, e.at, "aa " + e.side, 420, 8); })
+    .then(function () { return Promise.all([e.hit ? burst(layer, e.at, false) : puff(layer, e.at), dice(layer, e.at, e.pct, e.roll, e.hit)]); })
+    .then(function () { return fly(to, a, 300); }).then(function () { return g ? fade(g, 200) : null; });
+}
+/* An Outpost opens: the runway rolls out and the side's flag goes up. */
+function outpostOpen(layer, at, side) {
+  var p = mid(at), g = mk("g", {"class": "opopen " + side}, layer);
+  var rw = mk("rect", {"class": "rw", x: p[0] - 17, y: p[1] + 5, width: 0, height: 7, rx: 1.5}, g), cl = mk("line", {"class": "cl", x1: p[0] - 14, x2: p[0] - 14, y1: p[1] + 8.5, y2: p[1] + 8.5}, g);
+  mk("line", {"class": "pole", x1: p[0] - 5, x2: p[0] - 5, y1: p[1] + 5, y2: p[1] - 18}, g);
+  var fg = mk("path", {"class": "fg", d: "M0 0h15l-4 4.5 4 4.5h-15z"}, g);
+  return Promise.all([ring(layer, at, side, 30, 900), tween(800, function (k) { rw.setAttribute("width", String(34 * k)); cl.setAttribute("x2", String(p[0] - 14 + 28 * k)); fg.setAttribute("transform", "translate(" + (p[0] - 5) + " " + (p[1] - 4 - 14 * k) + ")"); })])
+    .then(function () { return floatText(layer, at, "OUTPOST OPEN", side, 1100); }).then(function () { return fade(g, 300); });
+}
 /* ---------- the caption bar (playback clarity pass, Captain Russell, 21 Dec 2026) ----------
    One icon per kind of event, white line art on a disc in the side's color (24 x 24). */
 var KIND_ICON = {
@@ -380,10 +453,13 @@ var KIND_ICON = {
   build: "M3.5 21.5V9.5l8.5-6 8.5 6v12zM9 21.5V15h6v6.5",
   arrive: "M12 4.5v15M4.5 12h15",
   research: "M9 2.5h6M10 2.5v6.5L4.6 19.4A1.4 1.4 0 0 0 5.8 21.5h12.4a1.4 1.4 0 0 0 1.2-2.1L14 9V2.5M7.5 15h9",
+  base: "M3.5 21.5h17M5.5 21.5v-9h6v9M14.5 21.5V9.5M14.5 9.5h4v12M12.5 6l2-3 1.5 2.2 2.8-1.7-.6 3M8.5 12.5V8",
+  burn: "M12 2.5c1 3.6 5.8 6 5.8 11.4a5.8 5.8 0 0 1-11.6 0c0-2.4 1.2-3.9 2.4-5 .2 1.8 1 2.7 1.9 3C10 8.5 10.4 5 12 2.5zM9 21.5h6",
+  ace: "M12 2.5l2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.4 9.5l6.7-.9z",
   end: "M5 21.5v-19M5 3.5h14v9H5M5 8h14M9.7 3.5v9M14.3 3.5v9",
   info: "M12 2.5a9.5 9.5 0 1 0 .01 0zM12 10.5v6.5M12 7v.3"
 };
-var KIND_OF = {move: "move", shot: "air", sam: "sam", intercept: "sam", strike: "strike", crater: "strike", launch: "missile", salvo: "missile",
+var KIND_OF = {move: "move", shot: "air", sam: "sam", intercept: "sam", strike: "strike", crater: "strike", basehit: "base", basefall: "base", burn: "burn", ace: "ace", launch: "missile", salvo: "missile",
   sead: "sead", adapt: "adapt", hold: "adapt", cyber: "cyber", vp: "vp", kill: "kill", lost: "fuel", refuel: "fuel", damaged: "damaged", drop: "garrison", ground: "garrison",
   repair: "repair", inject: "inject", sat: "sat", income: "income", buy: "income", build: "build", arrive: "arrive", upgrade: "research", end: "end"};
 function kindOf(e) { return KIND_OF[e && e.k] || "info"; }
@@ -445,7 +521,10 @@ function placeOf(text) {
 function injectCard(host, e, side) {
   var a = (ART.injects || {})[e.inject]; if (a && typeof a === "object") a = a[e.to && e.to !== "both" ? e.to : side || "usa"];
   var d = document.createElement("div"); d.className = "fxcard"; d.setAttribute("role", "status");
-  d.innerHTML = (a ? '<img src="' + BASE + a + '.webp" alt="">' : "") + "<div><small>Inject</small><b>" + esc(e.name || "") + "</b><p>" + esc(e.text.replace(/^Inject for day \d+, [^:]+: /, "")) + "</p></div>";
+  /* home strikes open on a fixed day (22 Dec 2026): that card is headed by the day, not Inject */
+  var dy = /^(Day \d+): /.exec(e.text || ""), body = (e.text || "").replace(/^Inject for day \d+, [^:]+: /, ""), nm = dy ? dy[0] + e.name + ". " : "";
+  if (nm && body.indexOf(nm) === 0) body = body.slice(nm.length);
+  d.innerHTML = (a ? '<img src="' + BASE + a + '.webp" alt="">' : "") + "<div><small>" + (dy ? esc(dy[1]) : "Inject") + "</small><b>" + esc(e.name || "") + "</b><p>" + esc(body) + "</p></div>";
   host.appendChild(d);
   requestAnimationFrame(function () { d.classList.add("in"); });
   return wait(2600).then(function () { d.classList.remove("in"); d.classList.add("out"); return wait(380); }).then(function () { d.remove(); });
@@ -544,6 +623,7 @@ function play(map, events, opts) {
     var at = e.at, from = e.from, hitOne;
     switch (e.k) {
       case "shot":
+        if (e.cap) return scramble(layer, st, e);
         /* a fighter on Hunt (21 Dec 2026) is tagged where it fires from */
         return Promise.all([shoot(layer, from, at, "aa " + e.side, 420, 8), e.hunt ? floatText(layer, from, "HUNT", e.side, 800) : null]).then(function () {
           return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
@@ -599,11 +679,24 @@ function play(map, events, opts) {
         return floatText(layer, at, "OUT OF FUEL", "gold", 900);
       }
       case "crater": return Promise.all([burst(layer, at, true, "ground"), floatText(layer, at, "RUNWAY CRATERED", "gold", 1000)]);
+      case "basehit": {
+        var hp = /(\d+) of (\d+) hit points/.exec(e.text || "");
+        return Promise.all([burst(layer, at, true, "ground"), ring(layer, at, e.side, 30, 700), hp ? hpPips(layer, at, +hp[1], +hp[2], OTHER[e.side]) : null,
+          floatText(layer, at, hp ? "HIT: " + hp[1] + " OF " + hp[2] + " LEFT" : "HIT", "gold", 1300)]);
+      }
+      case "basefall":
+        return baseFall(layer, at, OTHER[e.side], e.main, e.main ? "MAIN BASE KNOCKED OUT" : "OUTPOST DESTROYED").then(function () {
+          if (!e.vp) return null;
+          liveVp(e.side, e.vp, e); return Promise.all([floatText(layer, at, "+" + e.vp + " VP", e.side, 1100), ring(layer, at, e.side, 24, 700)]); });
+      case "burn": return burnCrates(layer, at, (/burns (\d+)/.exec(e.text || "") || [0, 2])[1]);
+      case "ace": return aceStar(layer, at);
       case "repair": return Promise.all([ring(layer, at, "go", 20, 600), floatText(layer, at, e.unit ? "REPAIRED" : "REPAIR", "go", 900)]);
       case "adapt": return Promise.all([ring(layer, at, e.side, 20, 700), floatText(layer, at, "NEW TARGET", e.side, 1000)]);
       case "hold": return Promise.all([ring(layer, at, e.side, 18, 600), floatText(layer, at, "HOLDS FIRE", e.side, 1000)]);
       case "drop": return chute(layer, at).then(function () { return floatText(layer, at, "GARRISON ASHORE", e.side, 900); });
-      case "build": return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, /ACE strip/.test(e.text) ? "ACE STRIP" : "BUILT", e.side, 900)]);
+      case "build":
+        if (/Outpost \d+ is open/.test(e.text || "")) return outpostOpen(layer, at, e.side);
+        return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, /ACE strip/.test(e.text) ? "ACE STRIP" : "BUILT", e.side, 900)]);
       case "arrive": return Promise.all([ring(layer, at, e.side, 18, 550), floatText(layer, at, "NEW", e.side, 800)]);
       case "refuel": return refuel(layer, from, at, e.side);
       case "sat": return e.area ? box(layer, e.area, "sat", 900, true) : wait(500);
@@ -623,7 +716,7 @@ function play(map, events, opts) {
       case "damaged": return Promise.all([ring(layer, at, "warn", 18, 600), floatText(layer, at, "DAMAGED", "gold", 900)]);
       case "vp": {
         var where = at || placeOf(e.text);
-        if (e.vp && e.side) liveVp(e.side, e.vp);
+        if (e.vp && e.side) liveVp(e.side, e.vp, e);
         if (!where) return wait(700);
         return Promise.all([floatText(layer, where, (e.vp > 0 ? "+" : "") + e.vp + " VP", e.vp > 0 ? e.side : "loss"), e.vp > 0 ? ring(layer, where, e.side, 22, 700) : Promise.resolve()]);
       }
@@ -632,6 +725,9 @@ function play(map, events, opts) {
         var spots = [];
         if (e.area) spots.push(box(layer, e.area, "inj", 2400));
         if (e.cells) e.cells.forEach(function (c) { spots.push(box(layer, [c[0], c[1], 0, "hex"], "inj", 2400)); });
+        /* strikes on home bases open: every Main Base this screen knows of is ringed */
+        if (e.inject === "roe-home" && st) Object.keys(st.bases || {}).forEach(function (k) { var b = st.bases[k];
+          if (b.kind === "main") [0, 700, 1400].forEach(function (w) { spots.push(wait(w).then(function () { return ring(layer, [b.x, b.y], "warn", 40, 900); })); }); });
         return Promise.all([injectCard(host, e, side)].concat(spots));
       }
       case "upgrade": return wait(900);
@@ -707,7 +803,7 @@ function dayStats(events, sides) {
     var owner = ownerOf(e.text), decoy = /was a decoy/.test(e.text || "");
     sides.forEach(function (s) {
       var o = out[s];
-      if ((e.k === "vp" || e.k === "kill") && e.side === s && e.vp) o.vp += e.vp;
+      if ((e.k === "vp" || e.k === "kill" || e.k === "basefall") && e.side === s && e.vp) o.vp += e.vp;
       if (e.k === "kill" && !decoy) { if (e.side === s && owner && owner !== s) o.kills++; if (owner === s) o.lost++; }
       if (e.k === "lost" && e.side === s) o.lost++;
       if (e.k === "vp" && e.side === s && e.vp > 0) { var m = /holds (.+?)(?: at the end)?: \+/.exec(e.text || ""); if (m) o.isl[m[1]] = 1; }
@@ -787,7 +883,7 @@ function satPhoto(map, area, hits) {
   var t0 = performance.now(), dur = 1500, rings = [];
   (hits || []).forEach(function (h, i) { var m = mid(h); rings.push({c: mk("circle", {cx: m[0], cy: m[1], r: 0, "class": "satring"}, g), at: .55 + i * .05}); });
   (function f(now) {
-    var k = Math.min(1, (now - t0) / dur);
+    var k = Math.min(1, Math.max(0, now - t0) / dur);
     bar.setAttribute("y", String(y - 14 + (bh + 14) * Math.min(1, k / .6)));
     flash.setAttribute("opacity", String(k > .6 && k < .8 ? 1 - Math.abs(k - .7) * 10 : 0));
     rings.forEach(function (r) { var q = Math.max(0, Math.min(1, (k - r.at) / .3)); r.c.setAttribute("r", String(6 + 16 * q)); r.c.setAttribute("opacity", String(q < 1 ? 1 : 1)); });
@@ -819,7 +915,7 @@ function intelReveal(map, cells, origins) {
   var lbl = mk("text", {x: Math.min(W - 120, Math.max(120, top[0])), y: Math.max(18, top[1] - C * .6), "class": "intlbl", "text-anchor": "middle"}, g);
   lbl.textContent = "INTELLIGENCE: SEES 2 FARTHER";
   (function f(now) {
-    var k = Math.min(1, (now - t0) / dur);
+    var k = Math.min(1, Math.max(0, now - t0) / dur);
     pings.forEach(function (p) {
       p.c1.setAttribute("r", String(R * Math.min(1, k / .75))); p.c1.setAttribute("opacity", String(Math.max(0, 1 - k / .8)));
       var k2 = Math.max(0, k - .2); p.c2.setAttribute("r", String(R * Math.min(1, k2 / .75))); p.c2.setAttribute("opacity", String(k2 ? Math.max(0, 1 - k2 / .8) : 0));
@@ -865,7 +961,7 @@ function score(el, vp, extra, sides) {
       var d = vp[s] - prev[s]; if (!d) return;
       var n = el.querySelector('.vpn[data-s="' + s + '"]'), sc = n && n.closest(".sc"); if (!n) return;
       var t0 = performance.now(), from = prev[s];
-      (function f(now) { var k = Math.min(1, (now - t0) / 1400); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
+      (function f(now) { var k = Math.min(1, Math.max(0, now - t0) / 1400); n.textContent = Math.round(from + d * EASE.out(k)); if (k < 1) requestAnimationFrame(f); })(t0);
       sc.classList.add("bump"); setTimeout(function () { sc.classList.remove("bump"); }, 1800);
       var fl = document.createElement("i"); fl.className = "vpfloat"; fl.textContent = (d > 0 ? "+" : "") + d; sc.appendChild(fl);
       setTimeout(function () { fl.remove(); }, 2800);

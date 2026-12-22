@@ -217,7 +217,7 @@ b.bump{color:#f1be48}
 .fdtop{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .fdtop>b{font-size:19px;margin-right:auto;color:#4ade80}
 .fdtop .msup,.fdtop .mrp{padding:2px 10px 2px 3px}.fdtop .msup b,.fdtop .mrp b{font-size:16px}
-.fdh,.fdr{display:grid;grid-template-columns:92px 1fr 2fr 2fr;gap:8px;align-items:center}
+.fdh,.fdr{display:grid;grid-template-columns:92px 104px 1fr 1fr;gap:8px;align-items:center}
 .fdh b{font-size:13px;text-align:center;padding:3px;border-radius:8px;transition:box-shadow .3s,background .3s}
 .fdh small{display:block;font-size:11px;color:#8b8d96;font-weight:700}
 .fdh b.hl{background:rgba(241,190,72,.14);box-shadow:0 0 0 2px #f1be48}
@@ -295,7 +295,7 @@ b.bump{color:#f1be48}
 .yc.on{border-color:#f1be48;box-shadow:0 0 16px rgba(241,190,72,.5)}
 
 /* snapshot: mission planning */
-.ptabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px;background:#161a24;border-bottom:1px solid #2a2f3c}
+.ptabs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px;background:#161a24;border-bottom:1px solid #2a2f3c}
 .ptab{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;border:2px solid #2a2d38;background:#1b1e27;transition:border-color .3s,background .3s}
 .ptab i{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#2a2c35;font-style:normal;font-weight:900;font-size:14px}
 .ptab b{font-size:14px;line-height:1.1}
@@ -310,11 +310,12 @@ b.bump{color:#f1be48}
 .pmis{left:50%;top:44%;margin-left:-230px;width:460px;text-align:center;padding:16px 20px;border-radius:14px;background:rgba(18,21,29,.94);border:2px solid #f1be48}
 .pmis small{display:block;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#f1be48}
 .pmis b{font-size:26px}
-.pcoas{left:14px;right:14px;bottom:14px;display:flex;gap:10px;align-items:center}
-.pcoa{flex:1;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(18,21,29,.95);border:2px solid var(--cc);transition:opacity .4s}
+.pcoas,.ptr{left:14px;right:14px;bottom:14px;display:flex;gap:10px;align-items:center}
+.pcoa{position:relative;flex:1;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(18,21,29,.95);border:2px solid var(--cc);transition:opacity .4s}
 .pcoa img{width:70px;height:40px;object-fit:cover;border-radius:6px}
 .pcoa b{font-size:16px;color:var(--cc)}
-.pcoa em{margin-left:auto;font-style:normal;font-size:11px;font-weight:900;padding:2px 7px;border-radius:999px;background:#f1be48;color:#16161a}
+.pcoa b small{display:block;font-size:13px;color:#ececee}
+.pcoa em{position:absolute;right:10px;top:-11px;font-style:normal;font-size:11px;font-weight:900;padding:2px 7px;border-radius:999px;background:#f1be48;color:#16161a}
 .pcoas .lockin{display:none}
 .pcoas.dec .lockin{display:inline-block}
 .pcoas.locked .lockin{display:none}
@@ -346,7 +347,7 @@ b.bump{color:#f1be48}
 /* snapshot: Force Development */
 .fdwrap{display:grid;grid-template-columns:1fr 250px;gap:12px;padding:14px;background:#0f121a}
 .fdwin.full{padding:12px 14px}
-.fdwin.full .fdh,.fdwin.full .fdr{grid-template-columns:118px 1fr 2fr 2fr}
+.fdwin.full .fdh,.fdwin.full .fdr{grid-template-columns:118px 104px 1fr 1fr}
 .fdwin.full .fdr{padding:6px 0}
 .fdwin.full .fdband{font-size:14px}
 .fddet{border-radius:14px;background:#12151d;border:1px solid #3a3d48;padding:12px;font-size:14px}
@@ -437,6 +438,8 @@ b.bump{color:#f1be48}
 .fdpop .ft{width:64px;padding:2px}
 .fdpop .ft img{width:58px;height:33px}
 .fdpop .ft span{display:none}
+/* the A4/A7's row holds two buildings, the Civil Engineers and the Outpost */
+.fdc.two{gap:4px}.fdc.two .ft{width:50px}.fdc.two .ft img{width:42px;height:24px}.fdc.two .ft em{font-size:9px;padding:0 2px}
 .fdpop .fdr{padding:2px 0}
 .fdpop .fdh small{font-size:10px}
 .meb{left:calc(50% + 80px);padding-right:10px}
@@ -448,6 +451,7 @@ b.bump{color:#f1be48}
 .cpc{display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:12px;border:2px solid #2a2d38;background:#1b1e27;transition:border-color .3s,box-shadow .3s,opacity .4s}
 .cpc img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
 .cpc b{font-size:15px;text-align:center}
+.cpc small{font-size:14px;font-weight:800;text-align:center;color:#f1be48}
 .cpc.pick{border-color:#f1be48;box-shadow:0 0 18px rgba(241,190,72,.55)}
 .cpc.dimc{opacity:.3}
 .awwin{right:14px;top:72px;width:460px;padding:12px 14px;border-radius:14px;background:#12151d;border:2px solid #c4b5fd;box-shadow:0 16px 40px rgba(0,0,0,.55)}

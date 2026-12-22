@@ -2,6 +2,12 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Outposts, knockable bases and COA abilities (22 Dec 2026)
+
+Each side starts with 7 units and only a Main Base, builds its own Outposts, can lose bases, and gets one ability from its COA instead of a unit and a building. Research starts at 3 with doubled costs, and home bases can be struck from day 6.
+
+180 matches on each kind of map (20 per pairing): Classic **USA 62%, China 36%, draw 3%**, random maps **USA 52%, China 45%**. Just before this change it was USA 38% / China 60%. A second run of 90 each gave 61% / 36% and 54% / 43%. The Classic map now favors the USA: it holds Tavu Atoll at the end in 86% of games and Port Selang in 51%, against China's 62% on Banoka Island. The computer staff almost never knocks out a Main Base (0 in the second Classic run), so that rule is still untested by play. No numbers were tuned; the cadet playtest decides.
+
 ## Taller map (22 Dec 2026)
 
 The board grew from 12 to 14 rows. A short check of 90 matches on each kind of map (10 per pairing): Classic USA 37% / China 62%, random maps USA 43% / China 54%. No numbers were changed; the cadet playtest decides.

@@ -60,8 +60,9 @@ for (const us of STY) for (const cn of STY) {
         if (e.k === "kill" && e.vp) add(src[e.side], "kills", e.vp);
         if (e.k === "kill" && e.unit && byId[e.unit] && byId[e.unit].type !== "decoy") add(lost[byId[e.unit].side], byId[e.unit].type);
         if (e.k === "lost" && e.unit && byId[e.unit]) { fuel[byId[e.unit].side]++; add(lost[byId[e.unit].side], byId[e.unit].type); }
+        if (e.k === "basefall") add(src[e.side], e.main ? "Main Base knocked out" : "Outposts destroyed", e.vp);
         if (e.k === "vp") {
-          const why = /at the end/.test(e.text) ? "island at the end" : /holds/.test(e.text) ? "island each turn" : /out of action/.test(e.text) ? "enemy main base out" : "penalties";
+          const why = /at the end/.test(e.text) ? "island at the end" : /holds/.test(e.text) ? "island each turn" : "penalties";
           add(src[e.side], why, e.vp);
         }
       }
@@ -84,7 +85,7 @@ if (RANDOM) { L.push(`| **Random maps** | | | |`); for (const [k, p] of Object.e
 const m = tot.margin.slice().sort((a, b) => a - b);
 L.push(``, `Average score USA ${avg(tot.vp.usa)}, China ${avg(tot.vp.china)}. Median margin (USA minus China) ${m[m.length >> 1]}. Orders the engine rejected: ${tot.rejected}.`, ``);
 L.push(`## Where the points come from (average per game)`, ``, `| Source | USA | China |`, `|---|---|---|`);
-for (const k of ["island each turn", "island at the end", "kills", "enemy main base out", "penalties"]) L.push(`| ${k} | ${avg(src.usa[k] || 0)} | ${avg(src.china[k] || 0)} |`);
+for (const k of ["island each turn", "island at the end", "kills", "Outposts destroyed", "Main Base knocked out", "penalties"]) L.push(`| ${k} | ${avg(src.usa[k] || 0)} | ${avg(src.china[k] || 0)} |`);
 L.push(``, `## Who holds each island at the end`, ``, `| Island | USA | China | Nobody |`, `|---|---|---|---|`);
 for (const nm of (RANDOM ? Object.keys(Object.assign({}, held.usa, held.china, held.none)).sort() : E.SCENARIO.islands.map(i => i.name))) L.push(`| ${nm} | ${pct(held.usa[nm] || 0)} | ${pct(held.china[nm] || 0)} | ${pct(held.none[nm] || 0)} |`);
 if (false) for (const i of E.SCENARIO.islands) L.push(`| ${i.name} | ${pct(held.usa[i.name] || 0)} | ${pct(held.china[i.name] || 0)} | ${pct(held.none[i.name] || 0)} |`);
