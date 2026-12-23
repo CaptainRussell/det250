@@ -265,7 +265,7 @@ function pack(g, c) {
   ok(own("DIRMOBFOR").includes("kc46") && own("DIRMOBFOR").includes("c17"), "DIRMOBFOR orders tankers and airlift");
   ok(own("A4/A7").includes("patriot"), "A4/A7 orders the SAMs");
   ok(own("A6").length === 0 && E.seatTeam("A6").includes("sat") && E.seatTeam("A6").includes("cyber"), "A6 gives satellite and cyber team orders");
-  ok(E.seatTeam("JFACC").join() === "approve,buyJ" && !E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").includes("decoys") && !E.seatTeam("A6").includes("decoys"), "team orders split by seat");
+  ok(E.seatTeam("JFACC").join() === "approve,buyJ" && !E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").join() === "mark,buyA2", "team orders split by seat");
   // every unit with a move belongs to exactly one seat
   ok(g.units.filter(u => E.UNITS[u.type].move && E.UNITS[u.type].kind !== "space" && E.UNITS[u.type].kind !== "cyber" && u.type !== "garrison")
     .every(u => E.SEATS.filter(s => E.seatOrders(s.id, u)).length === 1), "each movable unit has one seat");
@@ -319,15 +319,16 @@ function pack(g, c) {
   g = pin(E.newGame({ seed: 30 })); g.supply.usa = 20;
   let v = E.validate(g, "usa", { buyA3: [{ id: "b", item: "unit:f22", at: "usa-main" }], approve: {} });
   ok(v.orders.buy.length === 0 && /approval/.test(v.errors[0]), "an F-22 (7) needs the JFACC's approval");
-  // every use of supply needs the JFACC (Captain Russell, 13 Dec 2026): decoys, garrisons, repairs too
-  v = rawValidate(g, "china", { decoys: [{ at: [1, 3], looks: E.DECOY_LOOKS.china[0] }], approve: {} });
-  ok(v.orders.decoys.length === 0 && /approval/.test(v.errors[0] || ""), "a decoy needs the JFACC's approval");
-  v = rawValidate(g, "usa", { decoys: [{ at: [15, 3], looks: E.DECOY_LOOKS.usa[0] }], approve: { [E.spendKey("decoy", { at: [15, 3], looks: E.DECOY_LOOKS.usa[0] })]: true } });
-  ok(v.orders.decoys.length === 1 && !v.errors.length, "approved, the decoy goes out");
+  // every use of supply needs the JFACC (Captain Russell, 13 Dec 2026): garrisons, repairs too; a decoy is a unit since 23 Dec 2026
+  const dbuy = { id: "k", item: "unit:decoy", at: "usa-main" };
+  ok(/ISR Operations Center/.test(rawValidate(E.newGame({ seed: 30, }), "china", { buyA2: [{ ...dbuy, at: "cn-main" }], approve: { k: true } }).errors[0] || "") === !E.hasB(E.newGame({ seed: 30 }), "china", "isr"), "a decoy needs an ISR Operations Center");
+  v = rawValidate(g, "usa", { buyA2: [dbuy], approve: {} });
+  ok(v.orders.buy.length === 0 && /approval/.test(v.errors[0] || ""), "a decoy needs the JFACC's approval");
+  v = rawValidate(g, "usa", { buyA2: [dbuy], approve: { k: true } });
+  ok(v.orders.buy.length === 1 && v.spend === 2 && !v.errors.length, "approved, the decoy goes on order for 2");
   {
-    const dk = E.spendKey("decoy", { at: [15, 3], looks: E.DECOY_LOOKS.usa[0] });
-    const dv = rawValidate(g, "usa", { decoys: [{ at: [15, 3], looks: E.DECOY_LOOKS.usa[0] }], buyA3: [{ id: "d1", item: "unit:f22", at: "usa-main" }], approve: { [dk]: false, d1: false } });
-    ok(!dv.orders.decoys.length && !dv.orders.buy.length && !dv.errors.length, "denied by the JFACC: the decoy and the buy are dropped with no error");
+    const dv = rawValidate(g, "usa", { buyA2: [dbuy], buyA3: [{ id: "d1", item: "unit:f22", at: "usa-main" }], approve: { k: false, d1: false } });
+    ok(!dv.orders.buy.length && !dv.errors.length, "denied by the JFACC: the decoy and the buy are dropped with no error");
     ok(!E.spendsOf(g, "usa", { buyA3: [{ id: "d1", item: "unit:f22", at: "usa-main" }], approve: { d1: false } }).length, "a denied buy leaves the approval list");
   }
   v = E.validate(g, "usa", { buyA3: [{ id: "b", item: "unit:f22", at: "usa-main" }], approve: { b: true } });
@@ -414,14 +415,30 @@ function pack(g, c) {
 
   // decoys: look real to the enemy until exposed
   g = pin(E.newGame({ seed: 38 })); g.supply.usa = 10;
-  r = E.resolve(g, { usa: { decoys: [{ at: [14, 10], looks: "f22" }] } });
+  r = E.resolve(g, { usa: { buyA2: [{ id: "k", item: "unit:decoy", at: "usa-main" }], approve: { k: true } } });
   g = pin(r.state);
-  const dcy = g.units.find(u => u.type === "decoy");
+  const dcy = g.units.find(u => u.type === "decoy"), hq = g.bases["usa-main"];
+  ok(dcy && dcy.x === hq.x && dcy.y === hq.y && dcy.looks === "patriot", "a decoy arrives at the ISR Operations Center's base, looking like a SAM");
+  ok(E.seatOrders("A2", dcy) && !E.seatOrders("A3", dcy), "the A2 orders decoys");
+  // SAMs drive 2 cells a day and decoys 3, over their own land only (23 Dec 2026)
+  for (const [w, n] of [[dcy, 3], [byLabel(g, "usa", "Patriot 1"), 2]]) {
+    const cs = E.moveCells(g, w, {}), far = Math.max(...cs.map(c => E.dist(w.x, w.y, c[0], c[1])));
+    ok(far === n && cs.every(c => E.friendlyLand(g, "usa", c[0], c[1])), w.label + " drives up to " + n + " cells, on land only");
+  }
+  { const h = pin(E.newGame({ seed: 38 })), p = byLabel(h, "usa", "Patriot 1");
+    SC.islands.forEach(i => { h.islands[i.id].holder = "usa"; });
+    let hop = false; for (let x = 0; x < SC.w; x++) for (let y = 0; y < SC.h; y++) if (E.friendlyLand(h, "usa", x, y) && !E.islandAt(x, y)) { p.x = x; p.y = y; p.type = "decoy"; p.looks = "patriot"; if (E.moveCells(h, p, {}).some(c => E.islandAt(c[0], c[1]))) hop = true; }
+    p.type = "patriot"; ok(!hop, "a decoy never drives across the sea to an island"); }
+  ok(E.UNITS.decoy.see === 2 && E.UNITS.decoy.move === 3 && E.UNITS.decoy.cost === 2, "a decoy costs 2, moves 3 and sees 2 cells");
+  ok(/look like/.test(E.validate(g, "usa", { units: { [dcy.id]: { looks: "j20" } } }).errors[0] || ""), "a decoy can't look like the enemy's types");
+  g = pin(E.resolve(g, { usa: { units: { [dcy.id]: { looks: "f22" } } } }).state);
+  place(g, "usa", "Decoy 1", 14, 10);
   ok(dcy && r.state.supply.usa === 10 - 2 + 12, "a decoy costs 2");
   place(g, "china", "WZ-7 1", 12, 10);
   let cv = E.view(g, "china").enemies.find(e => e.id === dcy.id);
   ok(cv && cv.type === "f22" && /^F-22/.test(cv.label), "China sees the decoy as an F-22");
   place(g, "china", "WZ-7 1", 13, 10);
+  g.units.forEach(u => { if (u.side === "usa" && u.type !== "decoy") u.alive = false; });   // nothing left to shoot the drone down
   g = pin(E.resolve(g, {}).state);
   cv = E.view(g, "china").enemies.find(e => e.id === dcy.id);
   ok(cv && cv.type === "f22" && cv.label === "F-22", "decoys last: even next to it China still sees an F-22, with no number (19 Dec 2026)");
@@ -564,12 +581,13 @@ function pack(g, c) {
   ok(!rawValidate(g, "usa", { units: { [p1.id]: { escort: p2.id } } }).orders.units[p1.id].escort, "no escort order");
   // decoys: a satellite photo shows them as the unit they imitate; only a unit next to one exposes it
   g = pin(E.newGame({ seed: 64 }));
-  r = E.resolve(g, { china: { decoys: [{ at: [0, 9], looks: "j20" }] } });
+  r = E.resolve(g, { china: { buyA2: [{ id: "k", item: "unit:decoy", at: "cn-main" }], approve: { k: true } } });
   g = r.state; g.lastInject = 99;
-  const dc = g.units.find(u => u.type === "decoy");
+  const dc = g.units.find(u => u.type === "decoy"); dc.x = 0; dc.y = 9;
+  g = E.resolve(g, { china: { units: { [dc.id]: { looks: "j20" } } } }).state; g.lastInject = 99;
   E.satShot(g, "usa", [0, 9]);
   const seen = E.view(g, "usa").enemies.find(e => e.id === dc.id);
-  ok(seen && seen.type === "j20" && !dc.exposed, "the satellite sees a decoy as the unit it imitates");
+  ok(seen && seen.type === "j20" && !g.units.find(u => u.id === dc.id).exposed, "the satellite sees a decoy as the unit it imitates");
 }
 
 // 12. Random games to the end: no crashes, scores stay sane
@@ -591,7 +609,7 @@ function pack(g, c) {
         }
         o.cyber = rnd() < .5 ? { attack: [Math.floor(rnd() * 16), Math.floor(rnd() * 12)] } : { protect: [Math.floor(rnd() * 16), Math.floor(rnd() * 12)] };
         if (E.satTurn(g, side)) o.sat = [Math.floor(rnd() * 13), Math.floor(rnd() * 9)];
-        // week 3: random purchases and decoys, kept only when they are legal
+        // week 3: random purchases, kept only when they are legal
         if (rnd() < .6) {
           const cat = E.catalog(g, side), c = cat[Math.floor(rnd() * cat.length)];
           const b = { id: "r" + g.turn, item: c.item };
@@ -601,7 +619,6 @@ function pack(g, c) {
           const f = E.buyField(E.itemSeat(c.item)), t = { ...o, [f]: [b], approve: { [b.id]: true } };
           if (!E.validate(g, side, t).errors.length) { o[f] = t[f]; o.approve = t.approve; }
         }
-        if (rnd() < .2) { const t = { ...o, decoys: [{ at: side === "usa" ? [15, 3] : [0, 3], looks: E.DECOY_LOOKS[side][0] }] }; if (!E.validate(g, side, t).errors.length) o.decoys = t.decoys; }
         const v = E.validate(g, side, o);
         if (v.errors.length) { ok(false, "random orders rejected: " + v.errors[0]); }
         orders[side] = o;
@@ -981,18 +998,18 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 }
 // Funding never goes negative (Captain Russell, 19 Dec 2026): no approval past what is left
 {
-  const g = E.newGame({seed: 6}), have = g.supply.usa, dc = E.ITEMS.decoy.cost, n = Math.floor(have / dc) + 2;
-  const decoys = Array.from({length: n}, (_, i) => ({at: [i % 16, 1 + Math.floor(i / 16)], looks: "f22"}));
-  const o = {decoys, approve: {}};
+  const g = E.newGame({seed: 6}), have = g.supply.usa, dc = E.UNITS.decoy.cost, n = Math.floor(have / dc) + 2;
+  const buyA2 = Array.from({length: n}, (_, i) => ({id: "d" + i, item: "unit:decoy", at: "usa-main"}));
+  const o = {buyA2, approve: {}};
   const xs = E.spendsOf(g, "usa", o);
   xs.forEach(x => { if (!E.approveBlock(g, "usa", o, x)) o.approve[x.key] = true; });
   ok(E.approvedSpend(g, "usa", o) <= have && E.budgetLeft(g, "usa", o).sup >= 0, "approving one by one stops at the supply left");
   ok(/Not enough supply/.test(E.approveBlock(g, "usa", o, xs[xs.length - 1])), "the next one says there isn't enough supply");
-  const o2 = {decoys, approve: {}}; xs.forEach(x => { o2.approve[x.key] = true; });
+  const o2 = {buyA2, approve: {}}; xs.forEach(x => { o2.approve[x.key] = true; });
   const keep = {}; keep[xs[0].key] = true;
   const back = E.trimApprovals(g, "usa", o2, keep);
   ok(back.length && E.approvedSpend(g, "usa", o2) <= have && o2.approve[xs[0].key] === true, "the host takes back approvals past the budget and keeps the locked-in ones");
-  ok(/Not enough supply/.test(E.approveBlock(g, "usa", {decoys, approve: {}}, xs[0], {sup: have})), "promised but unconfirmed picks count against what is left");
+  ok(/Not enough supply/.test(E.approveBlock(g, "usa", {buyA2, approve: {}}, xs[0], {sup: have})), "promised but unconfirmed picks count against what is left");
 }
 // ---------- 22 Dec 2026: Outposts are built, bases can be destroyed, COA abilities, odds in percent ----------
 {

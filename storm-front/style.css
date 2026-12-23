@@ -1826,7 +1826,7 @@ button.mebadge.coabadge,.sfgame.sftest button.mebadge.coabadge{gap:9px;height:42
 @media (max-width:1000px){.awgrid2,.awgrid2.wide{grid-template-columns:1fr} .awtabs{overflow-x:auto} .awrange{flex-wrap:wrap} .awchk li{grid-template-columns:26px 1fr} .awchk li span{grid-column:2}}
 .sfdoc.assessdoc{height:min(900px,94vh)}
 .assess.aw .awt tbody th{text-transform:none;letter-spacing:0;color:var(--d250-ink);font-size:13.5px;font-weight:800}
-/* a requested decoy on the map (Captain Russell, 21 Dec 2026): dashed in the A2's color, pulsing while it awaits the JFACC */
+/* a requested Outpost on the map: dashed in its seat's color, pulsing while it awaits the JFACC */
 .plan.dplan{border-style:dashed;background:rgba(18,21,29,.85)}
 .plan.dplan::before{content:"\25C7"}
 .plan.dplan.wait{animation:dplanPulse 1.4s ease-in-out infinite}
@@ -2572,6 +2572,10 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 /* cargo badge on a loaded airlifter (22 Dec 2026) */
 .cgo{position:absolute;top:0;right:-2%;z-index:2;display:inline-flex;align-items:center;gap:1px;padding:calc(var(--c) * .025) calc(var(--c) * .04);border-radius:999px;background:#0b1220;border:1px solid #fff;color:#fff;font-style:normal;line-height:1}
 .cgo svg,.chip.mt.picked .cgo svg{display:block;width:calc(var(--c) * .27);height:calc(var(--c) * .27);fill:#fff!important}
+/* the cargo on a planned move too (Captain Russell, 23 Dec 2026): beside the ghost, or beside its name in a stack */
+.plan .cgo{left:calc(50% + var(--c) * .12);right:auto} .plan:not(.lone):not(.fly) .cgo{left:calc(100% - var(--c) * .06);top:50%;transform:translateY(-50%)}
+.fld:has(.dlooks){display:block} .fld:has(.dlooks)>span{display:block;margin-bottom:4px}
+.pcards.pic.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cgo em{font:900 calc(var(--c) * .22)/1 system-ui,sans-serif;font-style:normal}
 .fxl .cgob circle{fill:#0b1220;stroke:#fff;stroke-width:1} .fxl .cgob path,.fxl .cgob rect{fill:#fff;stroke:none} .fxl .cgob .cgn{font:900 9px system-ui;fill:#fff;stroke:#0b1220;stroke-width:2px;paint-order:stroke}
 /* a supply or research amount inside a sentence (22 Dec 2026): it reads and wraps like a word */

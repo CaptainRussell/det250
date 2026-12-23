@@ -27,7 +27,7 @@
   var ROLES = [
     {id: "A2", icon: "seat-a2.svg", mock: "a2", name: "Intelligence",
       real: "Finds the enemy and tells the commander what it will do next.",
-      acts: ["Fly the ISR drone to find the enemy", "Move the E-3G: it sees 3 cells", "Designate up to 2 targets: a 70% strike becomes 85%", "Place a decoy on home land"]},
+      acts: ["Fly the ISR drone to find the enemy", "Move the E-3G: it sees 3 cells", "Designate up to 2 targets: a 70% strike becomes 85%", "Move a decoy over land: the enemy sees a real unit"]},
     {id: "A3", icon: "seat-a3.svg", mock: "a3", name: "Combat Operations",
       real: "Runs the fight: who flies, where they go and what they hit.",
       acts: ["Send a fighter: Sweep or Hunt", "Fly SEAD to silence a SAM", "Aim a bomber at the SAM", "Watch the day play out"]},
@@ -44,7 +44,7 @@
       real: "Leads planning, sets the main effort each day and leads the debrief.",
       acts: ["Pick and lock in the main effort", "Approve research requests", "Analysis Window: track the fight every day"]},
     {id: "JFACC", icon: "seat-jfacc.svg", mock: "jf", name: "Joint Force Air Component Commander",
-      real: "Commands the air campaign and approves units, garrisons, repairs, decoys and A6 tasks.",
+      real: "Commands the air campaign and approves units, repairs and A6 tasks.",
       acts: ["Lock in the COA for the mission", "Read each request from the staff", "Approve or deny, then confirm"]}
   ];
 

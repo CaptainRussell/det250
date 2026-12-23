@@ -239,14 +239,15 @@
   var S = {};
 
   /* A2: the ISR drone and the early warning jet push the fog back, the A2 designates the HQ-9 it found (strikes on it
-     hit more often; 21 Dec 2026, gameplay review), then a decoy goes down on home land */
+     hit more often; 21 Dec 2026, gameplay review), then a decoy leaves the ISR Operations Center and drives over
+     home land (a unit since 23 Dec 2026) */
   S.a2 = {
     html: function () {
       return bar({who: "A2", face: faceOf("A2")}) + '<div class="mmap">' + mapSvg({fog: overUsa, units: [
         {id: "rq4", t: "drone", s: "usa", at: [1, 4, 0, 6], lb: "RQ-4"}, {id: "e3", t: "awacs", s: "usa", at: [1, 2], lb: "E-3G"},
         {id: "hq9", t: "sam", s: "china", at: [7, 2], lb: "HQ-9", hid: 1}, {id: "j20", t: "fighter", s: "china", at: [5, 0], lb: "J-20", hid: 1},
         {id: "j20b", t: "fighter", s: "china", at: [8, 4], lb: "J-20", hid: 1},
-        {id: "dec", t: "fighter", s: "usa", at: [1, 5, 0, 4], lb: "F-22", tag: "DECOY", dec: 1, hid: 1}]}) + "</div>";
+        {id: "dec", t: "sam", s: "usa", at: [1, 3, 0, 6], lb: "Patriot", tag: "DECOY", dec: 1, hid: 1}]}) + "</div>";
     },
     tl: function (T) {
       T.d(function (a) { a.act(0); }).w(300);
@@ -259,8 +260,10 @@
         .d(function (a) { a.act(2); a.cur("u:hq9"); }).w(900)
         .d(function (a) { a.click(); a.reticle("hq9", TONE.A2); }).w(500)
         .d(function (a) { a.float("hq9", "Designated: 70% becomes 85%", TONE.A2, 86); }).w(2000)
-        .d(function (a) { a.act(3); a.cur([1, 5]); }).w(900).d(function (a) { a.click(); a.reveal("dec"); a.float([1, 5], "Decoy: 2", "#f1be48", -18, "sup"); }).w(1600)
-        .d(function (a) { a.float([1, 5], "China sees an F-22", "#fb923c", -18); a.curOff(); }).w(1400);
+        .d(function (a) { a.act(3); a.reveal("dec"); }).w(900);
+      order(T, "dec", [1, 6]);
+      T.d(function (a) { a.move("dec", [1, 6], 1800); }).w(2000)
+        .d(function (a) { a.float([1, 6], "China sees a Patriot", "#fb923c", -18); a.curOff(); }).w(1800);
     }
   };
 
@@ -340,7 +343,7 @@
 
   /* a small Force Development window (rows A2, A3, DIRMOBFOR, A4/A7, A6; columns Buildings, Units, Research) */
   var FD = [
-    ["A2", "b-isr", "ISR Ops Center", [["rq4", "RQ-4"], ["e3", "E-3G"]], [["u-sensor", "Sensor fusion"], ["u-pattern", "Pattern analysis"]]],
+    ["A2", "b-isr", "ISR Ops Center", [["rq4", "RQ-4"], ["e3", "E-3G"], ["it-decoy", "Decoy"]], [["u-sensor", "Sensor fusion"], ["u-pattern", "Pattern analysis"]]],
     ["A3", "b-sqops", "Squadron Ops", [["f22", "F-22"], ["cca", "CCA"]], [["u-lraam", "Long-range missiles"], ["u-pods", "Targeting pods"]]],
     ["DIRMOBFOR", "b-amh", "Air Mobility Hangar", [["c17", "C-17"], ["garrison-usa", "Garrison"]], [["u-boom", "Tanker boom"], ["u-lift", "Strategic airlift"]]],
     ["A4/A7", "b-ces", "Civil Engineers", [["patriot", "Patriot"]], [["u-agile", "Agile logistics"], ["u-erint", "Longer-range SAMs"]]],
@@ -364,7 +367,7 @@
   }
 
   /* A4/A7 (Captain Russell, 21 Dec 2026): lock in a SAM's posture (Hit and Run), it fires and slips to the next cell,
-     the A4/A7 hands it a reload, approves the A3's building request, then places an Outpost (22 Dec 2026). Moves are real: a Patriot moves 1 cell. */
+     the A4/A7 hands it a reload, approves the A3's building request, then places an Outpost (22 Dec 2026). Moves are real: a Patriot moves up to 2 cells. */
   S.a4 = {
     html: function () {
       return bar({who: "A4/A7", face: faceOf("A4/A7")}) + '<div class="mmap">' + mapSvg({fog: "auto", bases: ["umain", "uo1", "cmain"], hidBases: ["uo1"], units: [
@@ -473,7 +476,7 @@
   };
 
   /* JFACC: the Awaiting Approval/Denial card with the other seats' requests, after locking in the COA */
-  var REQ = [["garrison-usa", "Island garrison at the USA Main Base", "DIRMOBFOR", 2, 1], ["it-decoy", "Decoy on home land, looks like F-22", "A2", 2, 1], ["kh11", "Satellite photo", "A6", 0, 1],
+  var REQ = [["garrison-usa", "Island garrison at the USA Main Base", "DIRMOBFOR", 2, 1], ["it-decoy", "Decoy at the USA Main Base", "A2", 2, 1], ["kh11", "Satellite photo", "A6", 0, 1],
     ["f22", "F-22 Raptor", "A3", 7, 1], ["cca", "CCA wingman", "A3", 3, 0]];
   S.jf = {
     html: function () {
@@ -548,7 +551,7 @@
         '<div class="mmap">' + mapSvg({fog: function (c) { return c >= 7; }, units: [
           {id: "f22", t: "fighter", s: "usa", at: [2, 3], lb: "F-22"}, {id: "rq4", t: "drone", s: "usa", at: [3, 5], lb: "RQ-4"}, {id: "pat", t: "sam", s: "usa", at: [1, 1], lb: "Patriot"},
           {id: "gar", t: "flag", s: "usa", at: [4, 5, 16, 0], lb: "Garrison"}, {id: "j20", t: "fighter", s: "china", at: [6, 0], lb: "J-20"}]}) + "</div>" +
-        '<div class="gact"><small>Actions available</small>' + [["f-isr", "Main effort"], ["kh11", "Satellite"], ["cmt", "Cyber"], ["it-decoy", "Decoys"]].map(function (x) { return '<div class="ga"><img src="' + ART + x[0] + '.webp" alt=""><b>' + x[1] + "</b></div>"; }).join("") + "</div></div>";
+        '<div class="gact"><small>Actions available</small>' + [["f-isr", "Main effort"], ["kh11", "Satellite"], ["cmt", "Cyber"], ["a-mark", "Target designation"]].map(function (x) { return '<div class="ga"><img src="' + ART + x[0] + '.webp" alt=""><b>' + x[1] + "</b></div>"; }).join("") + "</div></div>";
     },
     tl: function (T) {
       function hl(k, i) { return function (a) { a.act(i); a.cls("[data-h]", "hl", false); if (k) a.cls('[data-h="' + k + '"]', "hl"); }; }

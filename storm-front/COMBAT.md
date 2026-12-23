@@ -77,7 +77,7 @@ Captain Russell, 13 Dec 2026: more than land and sea. Tap any empty cell to see 
 | Ground | Where | Rule |
 |---|---|---|
 | Open sea | Every water cell | No effect (the shallows rule was removed 22 Dec 2026). |
-| Coast | Each side's home land | SAMs and decoys go here. |
+| Coast | Each side's home land | SAMs and decoys can move here. |
 | High ground | 3 cells on each coast | A ground unit there sees 1 cell farther; a SAM there reaches 1 cell farther. |
 | City | Lianshan (China), Port Halden (USA), Selang town (Port Selang) | A strike or missile aimed at the cell costs the side that fires it 2 points, hit or miss (collateral damage). An intercepted missile never arrives, so it costs nothing. |
 | Beach | Island cells that are not jungle or town | Airlift can land a garrison. |
@@ -151,7 +151,7 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 
 Both sides' orders resolve together, in this order:
 
-0. **Purchases.** Everything on the buy list is paid now, upgrades in research points and the rest in supply. A US upgrade works this turn; a Chinese one is ready next turn; units, buildings and decoys arrive at the end of the turn (step 9).
+0. **Purchases.** Everything on the buy list is paid now, upgrades in research points and the rest in supply. A US upgrade works this turn; a Chinese one is ready next turn; units and buildings arrive at the end of the turn (step 9).
 1. **Postures and cyber.**
    - SAM posture, fighter loadouts and fighter tasks take effect.
    - **Deeper options** (Captain Russell, 21 Dec 2026, gameplay review; each is one simple choice, or none, because cadets get one 2 hour block to learn the rules and the AS 300 JFACC knows them deeper):
@@ -170,7 +170,7 @@ Both sides' orders resolve together, in this order:
    - A typhoon's area is closed to aircraft: none may end its move there.
    - A tanker inside a volcanic ash cloud (inject) refuels no one.
    - **CCA wingman (USA):** there is no escort order (Captain Russell, 14 Dec 2026). A CCA that ends its move airborne in the same cell as a US fighter (F-22 or F-35A) flies as its wingman this turn: the fighter gets 1 step on its air-to-air and strike odds (for example 55% becomes 70%), and the first hit meant for the fighter (air-to-air or SAM) hits the CCA instead.
-   - SAMs move 1 cell, onto their own coast, their own bases or an island their side holds.
+   - SAMs move up to 2 cells a day and decoys up to 3 (Captain Russell, 23 Dec 2026), only over land: every cell on the way must be their own coast, their own base or an island their side holds, so they never cross the sea (`roadCells`).
 3. **Sensors.** Each side's picture is worked out after the move, from its aircraft, drones, radar planes, SAMs and islands (the satellite photo was taken before the move).
 4. **Air combat.**
    - Every fighter armed for air-to-air fires once, all at the same moment, so a jet that is shot down still fires this turn.
@@ -243,7 +243,7 @@ Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score th
 
 **Research points each turn** (Captain Russell, 22 Dec 2026): 2 from the Main Base, none from Outposts, 1 from the research station island, and 2 more with the Research main effort, paid when it is locked in (`payFocus`). Each side starts with 3. Every screen shows the projected supply and research for the end of the day under its balances (`projected`).
 
-9. **Arrivals.** Bought units appear on the base named in the buy list (aircraft parked; at the Main Base if that Outpost fell today), Outposts open on their cell, buildings appear at their place (refunded if the place was lost this turn), decoys appear on their cell.
+9. **Arrivals.** Bought units appear on the base named in the buy list (aircraft parked; at the Main Base if that Outpost fell today), Outposts open on their cell, buildings appear at their place (refunded if the place was lost this turn).
 10. **Next turn.** A Chinese upgrade bought last turn is ready. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
 
 The game ends after turn 10. Most points wins, and a tie is a draw. The White Cell may end it early; it is then scored as if that turn were the last (islands held get their +8).
@@ -254,12 +254,12 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
 - Who asks for what (Captain Russell, 20 Dec 2026): each seat asks for the items on its own Force Development row (the A3 fighters, bombers, the CCA and the DF-26; the A2 drones and early warning jets; the DIRMOBFOR tankers and airlift; the A4/A7 SAMs; each row's buildings and upgrades). The JFACC and the A5/A9 have no row: they approve. Each seat's asks go on its own list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`, `buyA6`; `SFEngine.BUY_FIELD`).
 - On screen a turn is a day: 10 turns = 10 days (Captain Russell, 13 Dec 2026). This appendix keeps the word turn.
-- Approvals (`approverOf`): buildings by the A4/A7, upgrades (research points) by the A5/A9, and units, garrisons, runway repairs, decoys and the A6's photo and cyber tasks by the JFACC. Spends other than buys use a key (`spendKey`: `repair:<base>`, `decoy:<x>,<y>,<looks>`, `sat:<x>,<y>`, `cyatk:<x>,<y>`, `cypro:<unit>`); `spendsOf` lists them for each approver's card. An approval can't pass the supply or research points left (`budgetLeft`).
+- Approvals (`approverOf`): buildings by the A4/A7, upgrades (research points) by the A5/A9, and units, garrisons, runway repairs and the A6's photo and cyber tasks by the JFACC. Spends other than buys use a key (`spendKey`: `repair:<base>`, `sat:<x>,<y>`, `cyatk:<x>,<y>`, `cypro:<unit>`); `spendsOf` lists them for each approver's card. An approval can't pass the supply or research points left (`budgetLeft`).
 - **Approve or deny** (Captain Russell, 14 Dec 2026): each approver picks Approve or Deny for each spend, then presses Confirm. An approved spend is locked in for the day (the seat can't take it off and the host keeps it); a denied one is dropped from the orders with no error and taken off the seat's list.
 - **Research points** (Captain Russell, 14 Dec 2026): upgrades cost research points (RP), not supply. Each upgrade costs 2 or 4 RP; each side starts with 3 RP and earns 2 a day from its Main Base (see Research points each turn). Supply buys units, buildings, decoys, garrisons and runway repairs. Upgrades are approved by the A5/A9.
 - China's units cost 1 less (2 at least). The USA's upgrades work the turn they are bought; China's are ready the next turn.
 - No limit per directorate: a seat may buy as many upgrades in one turn as research points allow, each only once (Captain Russell, 13 Dec 2026). Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
-- Decoys are placed by A2 (2 supply, up to 3 a turn, on its own land). They look like the unit they imitate all match, unless hit or the enemy has Pattern analysis.
+- A decoy is an A2 unit (2 supply, needs an ISR Operations Center and arrives at that base; Captain Russell, 23 Dec 2026). It moves 3 cells a day over land and sees 2 cells. The A2 picks what it looks like on the unit card (`looks`; a new one looks like a SAM), and a change shows from that day on. Decoys look like the unit they imitate all match, unless hit or the enemy has Pattern analysis.
 - Every spend waits for its approver on both sides (the USA's 4 supply allowance was dropped on 22 Dec 2026).
 
 ## The tech tree (16 Dec 2026)
@@ -281,7 +281,7 @@ Buildings that need the Civil Engineer Squadron: Hardened shelters 4, Maintenanc
 - Each seat asks for its own row's buildings and the A4/A7 approves them. A building is ready the next day.
 - A production building goes on one of your bases, one of each kind per base. A unit it unlocks arrives at a base where that building stands (`arrivalsFor`), so building at an Outpost puts new units closer to the fight.
 - An item is unlocked while its building stands anywhere on your side (`needsOf`, `unlocked`). A building that is destroyed (strikes and missiles can hit buildings in the cell) or whose base is lost locks its items again until another stands. Enemy buildings show only in cells your side sees, so scouting shows the enemy's plan. Buildings at a home base stay off limits until day 6.
-- Outposts, decoys and runway repairs need no building. The satellite works from day 1.
+- Outposts and runway repairs need no building. The satellite works from day 1.
 - **Tuning** (16 Dec 2026): with the small opening the J-20's fuel range of 6 and the CJ-20's 6-cell salvos swung computer matches to China 84%. The J-20's fuel range is now 5 (it keeps its move of 5 and air-to-air range of 2) and the CJ-20 flies 5 cells: USA 44%, China 53% (BALANCE.md).
 
 ## Injects
@@ -371,7 +371,7 @@ Schemes carry no main effort since 19 Dec 2026: the A5/A9 picks and locks in the
 ## Playtest wave 7 rules (Captain Russell, 19 Dec 2026)
 - **No base posture**.
 - **Airlift:** an airlifter carries 1 garrison (2 with Strategic airlift) or one SAM, bought units waiting on the base. It loads only on one of its own bases, by locking in the cargo (see Cargo above); once empty it must go back to a base.
-- **Decoys** cost 2 supply, belong to the A2 and last the whole match; nothing exposes them except taking a hit or the enemy's Pattern analysis.
+- **Decoys** are A2 units: 2 supply, unlocked by the ISR Operations Center, 3 cells a day over land, vision 2. They last the whole match; nothing exposes them except taking a hit or the enemy's Pattern analysis.
 - **Cyber:** the cyber team does one task a day (Cyber Attack or Cyber Protection) from day 1; with a Cyber Operations Center it can do both. The Second cyber team upgrade is gone.
 - **Buildings** are bought by the seat they serve (`itemSeat`).
 - **Main effort:** the A5/A9 picks one a day and locks it in (`meLock`); after that the host ignores changes that day.
