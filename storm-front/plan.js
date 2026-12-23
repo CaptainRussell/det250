@@ -302,6 +302,9 @@ function pathStep(path) {
   if (path === "pick.coa" || path === "pick.backup" || path === "pick.trigger") return [SI.decide];
   return null;
 }
+/* the seat in charge of the step the staff is on, or "" once a COA is locked in: it glows in Your staff
+   (Captain Russell, 23 Dec 2026: make it clear who runs each step) */
+function stepSeat(plan) { var p = plan && plan.step != null ? plan : null; return p && p.pick && p.pick.coa == null && STEPS[p.step] ? STEPS[p.step].who[0] : ""; }
 function stepWho(n, seats) { var s = STEPS[n]; return !!s && seats.some(function (q) { return s.who.indexOf(q) >= 0; }); }
 /* the first COA still without a scheme of maneuver, or "" */
 function noScheme(plan) { var n = built(plan).filter(function (i) { return !plan.coas[i].sch; })[0]; return n == null ? "" : "COA " + (n + 1); }
@@ -573,10 +576,12 @@ function coaSlot(plan, side, n, ok, o) {
     (lk === n ? '<span class="tag go">✓ Locked in</span>' : "") +
     (ok ? '<button type="button" class="lnk" data-act="p-del" data-n="' + n + '" title="Take this COA off">Remove</button>' : "") + "</div>" +
     '<p class="c6eff"><b>' + esc(q.ab) + ".</b> " + esc(q.effect) + "</p>";
-  h += '<p class="blk">Scheme of maneuver' + (s ? "" : ' <small class="schpick">Pick one</small>') + '</p><div class="schs">' + SCH_KEYS.filter(function (k) { return !solo || k === c.sch; }).map(function (k) {
-    return '<button type="button" class="sch' + (c.sch === k ? " on" : "") + '" data-act="p-sch" data-n="' + n + '" data-k="' + k + '"' + dis + ">" + art(SCH[k].art) +
+  h += '<p class="blk">Scheme of maneuver' + (s ? "" : ' <small class="schpick">Pick one</small>') + '</p><div class="schs' + (solo ? "" : " tiles") + '">' + SCH_KEYS.filter(function (k) { return !solo || k === c.sch; }).map(function (k) {
+    return '<button type="button" class="sch' + (c.sch === k ? " on" : "") + '" data-act="p-sch" data-n="' + n + '" data-k="' + k + '" title="' + esc(E.SCHEMES[k].text) + '"' + dis + ">" + art(SCH[k].art) +
       "<span><b>" + esc(schName(k)) + "</b><small>" + esc(E.SCHEMES[k].text) + "</small></span>" +
-"</button>"; }).join("") + "</div>";
+"</button>"; }).join("") + "</div>" +
+    /* five small tiles and one line on the picked one, so three COAs fit one screen (Captain Russell, 23 Dec 2026) */
+    (solo ? "" : '<p class="schline">' + (s ? esc(E.SCHEMES[c.sch].text) : "&nbsp;") + "</p>");
   /* island name only (Captain Russell, 20 Dec 2026): two options that mean the same island show once */
   if (s) { var seen = {}, cur = islPick(side, B, c.opt), opts = optsFor(side, B, c.sch).filter(function (p) { var id = islPick(side, B, p[0]); if (!id) return true; if (seen[id]) return false; seen[id] = 1; return true; });
   h += '<p class="blk">' + esc(s.opt[0]) + '</p><div class="seg sm schopt">' + opts.filter(function (p) { return !solo || p[0] === c.opt || (cur && islPick(side, B, p[0]) === cur); }).map(function (p) {
@@ -628,12 +633,11 @@ function matrix(plan, side, o) {
     return '<button type="button" class="btn ' + (tent.coa === n ? "sm on" : "go sm") + '" data-act="p-pick" data-n="' + n + '">' + (tent.coa === n ? "✓ Selected" : "Select") + "</button>"; }) + "</tr>";
   h += "</tbody></table></div>";
   /* no planned branch since 19 Dec 2026 (Captain Russell: too complex for this scenario) */
-  h += '<div class="branch">';
   if (canPick) {
-    h += '<div class="row lockrow"><button type="button" class="btn go" data-act="p-lock"' + (tent.coa == null ? " disabled" : "") + ">Lock in " + (tent.coa == null ? "the COA" : "COA " + (tent.coa + 1)) + "</button>" +
-      '<small>' + (tent.coa == null ? "Select a COA first." : "Locks it for the whole match. Its ability works from day 1.") + "</small></div>";
+    h += '<div class="branch"><div class="row lockrow"><button type="button" class="btn go" data-act="p-lock"' + (tent.coa == null ? " disabled" : "") + ">Lock in " + (tent.coa == null ? "the COA" : "COA " + (tent.coa + 1)) + "</button>" +
+      '<small>' + (tent.coa == null ? "Select a COA first." : "Locks it for the whole match. Its ability works from day 1.") + "</small></div></div>";
   }
-  return h + "</div>";
+  return h;
 }
 /* Who does what, behind a help button so the map gets the room (Captain Russell, 19 Dec 2026). */
 function helpPop() {
@@ -1577,7 +1581,7 @@ function screen(o) {
 var api = {blank: blank, fix: fix, checkDps: function () { return []; }, field: field, canEdit: canEdit, applyPatch: applyPatch, getPath: getPath,
   progress: progress, briefDoc: briefDoc, planHtml: planHtml, playCard: playCard, assessHtml: assessHtml, callNote: callNote, snap: snap, aarHtml: aarHtml,
   activeCoa: activeCoa, pickedCoa: pickedCoa, coaName: coaName, coaTitle: coaTitle, MISSION: MISSION, coaInfo: coaInfo, stage: stage, AAR_AREAS: AAR_AREAS, screen: screen,
-  activeScheme: activeScheme, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SI: SI, SLOTS: SLOTS, stepBlock: stepBlock, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, schLine: schLine, planNow: planNow, liveSteps: liveSteps, coaList: coaList,
+  activeScheme: activeScheme, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SI: SI, SLOTS: SLOTS, stepBlock: stepBlock, stepSeat: stepSeat, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, schLine: schLine, planNow: planNow, liveSteps: liveSteps, coaList: coaList,
   TRIG: TRIG, trigFired: trigFired, PHASES: PHASES, phaseOf: phaseOf};
 root.SFPlan = api;
 if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -33,9 +33,10 @@ var ui = SFUI.make({
   seatNote: function (id) { return seats().indexOf(id) >= 0 ? " (you)" : ""; },
   panelTop: function () {
     var g = S.game;
-    return '<div class="phrow"><h2 class="ph"><span class="dot ' + S.side + '"></span>' + NAME[S.side] + ", " + esc(S.seat === "all" ? "whole staff" : SFUI.SEAT_NAME[S.seat] || S.seat) + "</h2>" + SFGuide.button(seats(), S.side, "Guide") + "</div>" +
-      (g.over ? '<p class="banner ok">Practice over: ' + esc(g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") + ". Reset Everything starts another.</p>" :
-        '<p class="note">You give orders for your ' + (S.seat === "all" ? "whole staff" : "seat") + "; " + (S.seat === "all" ? "" : "the rest of your staff holds in place, and ") + "the computer staff plays the other side. Press End the day when you're done.</p>");
+    return '<div class="phrow"><h2 class="ph"><span class="dot ' + S.side + '"></span>' + NAME[S.side] + ", " + esc(S.seat === "all" ? "whole staff" : SFUI.SEAT_NAME[S.seat] || S.seat) + "</h2>" + SFGuide.button(seats(), S.side, "Guide") + "</div>";
+  },
+  mapNotes: function () { var g = S.game;
+    return [g.over ? "Practice over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") + ". Reset Everything starts another." : g.turn === 1 ? "The computer plays the other side" + (S.seat === "all" ? "" : " and the rest of your staff holds") + ". Press End the day when you're done." : ""];
   },
   onPanel: function () {},
   /* the photo of an approved aim; on the ISR COA a second one is left, so the aim clears for the next target (22 Dec 2026) */

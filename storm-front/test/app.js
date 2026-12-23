@@ -48,9 +48,10 @@ var ui = SFUI.make({
   panelTop: function () {
     var sd = side(), g = S.game;
     if (!sd) { var ct = $("coaTop"); if (ct) ct.innerHTML = ""; return whiteHtml(); }
-    if (S.watch) return headHtml(sd) + '<p class="note watchn">White Cell, watching only: this is what the ' + NAME[sd] + ' whole staff sees. Pick a seat under Playing as to give its orders.</p>';
-    return headHtml(sd) + (g.over ? '<p class="note">The game is over; the after action review is under the map. Reset Everything starts a new one.</p>' : "");
+    if (S.watch) return headHtml(sd);
+    return headHtml(sd);
   },
+  mapNotes: function () { var sd = side(); return !sd ? [] : [S.game.over ? "The game is over. The after action review is under the map." : "", S.watch ? "Watching only: what the " + NAME[sd] + " staff sees. Pick a seat under Playing as to give orders." : ""]; },
   /* the plan and the Analysis Window sit under Actions available (21 Dec 2026, usability pass) */
   panelEnd: function () { return side() ? PL.card() : ""; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },

@@ -409,10 +409,10 @@ var PL = SFPlan.screen({
 });
 PL.st.show = true;
 /* the White Cell sees each staff's finalized COA once its JFACC locks it in (Captain Russell, 20 Dec 2026) */
-function coaLine(p, s) {
+function coaLine(p, s, btn) {
   var k = SFPlan.activeCoa(p), c = k && E.COAS[s].filter(function (q) { return q.k === k; })[0], sc = E.SCHEMES[SFPlan.activeScheme(p)];
-  return c ? '<span class="coal">' + SFUI.img(c.art, "", "") + "<span><small>COA locked in</small><b>" + esc(c.name) + "</b><small>" + esc(sc ? sc.name : "") + " · " + esc(c.ab) + "</small></span></span>"
-    : '<span class="coal none"><small>COA not locked in yet</small></span>';
+  return c ? '<span class="coal">' + SFUI.img(c.art, "", "") + "<span><small>COA locked in</small><b>" + esc(c.name) + "</b><small>" + esc(sc ? sc.name : "") + " · " + esc(c.ab) + "</small></span>" + (btn || "") + "</span>"
+    : '<span class="coal none"><small>COA not locked in yet</small>' + (btn || "") + "</span>";
 }
 /* The phase card (trimmed 20 Dec 2026, Captain Russell: only what running the White Cell needs): lobby, planning,
    each day and the end, with the clock buttons for whatever is running. */
@@ -420,16 +420,14 @@ function planProg() {
   return E.SIDES.map(function (s) {
     var p = SFPlan.fix(H.plans[s]);
     var tags = H.phase === "plan" ? SFPlan.progress(p).map(function (q) { return '<span class="tag' + (q.done ? " go" : "") + '">' + (q.done ? "✓ " : "") + esc(q.label) + "</span>"; }).join("") : "";
-    return '<div class="brow"><span><span class="dot ' + s + '"></span><b>' + NAME[s] + '</b><div class="pprog">' + tags + coaLine(p, s) + '</div></span>' +
-      (H.phase !== "lobby" ? '<button type="button" class="btn sm" data-act="opord" data-side="' + s + '">Show the plan</button>' : "") + "</div>";
+    return '<div class="brow"><span><span class="dot ' + s + '"></span><b>' + NAME[s] + '</b><div class="pprog">' + tags + coaLine(p, s, H.phase !== "lobby" ? '<button type="button" class="btn sm" data-act="opord" data-side="' + s + '">Show the plan</button>' : "") + "</div></span></div>";
   }).join("");
 }
 function secsSel() { return '<label class="fld">Order time per day <select data-act="secs">' + [120, 180, 240, 300].map(function (s) { return '<option value="' + s + '"' + (H.secs === s ? " selected" : "") + ">" + s / 60 + " minutes</option>"; }).join("") + "</select></label>"; }
 function phaseCard() {
   var ph = H.phase, h = '<section class="card"><h3>' + phaseTitle() + "</h3>";
   if (ph === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + "</select></label>" +
-    '<div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Intro brief</a></div>' +
-    '<p class="note">Every seat goes straight to Mission analysis.</p>';
+    '<div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Intro brief</a></div>';
   if (ph === "plan") h += planProg() + '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div>' +
     secsSel() + '<div class="row"><button type="button" class="btn go" data-act="start">Start day 1</button></div>';
   /* the clock holds while the day plays on this laptop (Captain Russell, 21 Dec 2026): the next day can't start until the
@@ -461,10 +459,10 @@ function mapCard() {
   h += '<p class="note"><b>' + esc(SCN.random ? SCN.layoutName + ", " + SCN.islands.length + " islands" : "Classic map, 3 islands") + "</b>: " + esc(window.SFMap ? SFMap.islandList(SCN) : "") + ".</p>" +
     '<p class="note">Steps from each Main Base to each island: USA ' + steps("usa").join(", ") + "; China " + steps("china").join(", ") + "." + (SCN.random ? " Map " + esc(g.map.seed) + "." : "") + "</p>" +
     /* the island bonuses are dealt at random each game (Captain Russell, 20 Dec 2026) */
-    '<div class="mperks">' + SCN.islands.map(function (i) { return '<span class="mperk-row">' + SFUI.prizeIcon(i) + "<b>" + esc(i.name) + "</b> " + SFUI.vpx(esc(E.islandPerk(i))) + "</span>"; }).join("") + "</div>" +
+    '<div class="mperks">' + SCN.islands.map(function (i) { return '<span class="mperk-row">' + SFUI.prizeIcon(i) + "<b>" + esc(i.name) + "</b><span>" + SFUI.vpx(esc(E.islandPerk(i))) + "</span></span>"; }).join("") + "</div>" +
     '<div class="row"><button type="button" class="btn sm go" data-act="map-deal">Deal new island bonuses</button></div>' +
     '<div class="row"><a class="btn sm" href="' + packetUrl("usa") + '" target="_blank" rel="noopener">USA packet</a><a class="btn sm" href="' + packetUrl("china") + '" target="_blank" rel="noopener">China packet</a></div>' +
-    '<p class="note">Print the packets for this map and these bonuses 24 hours ahead; they stay the same until you change them here. Changing either starts planning over.</p></section>';
+    '<p class="note">Print the packets for this map and these bonuses 24 hours ahead. Changing the map or the bonuses starts planning over.</p></section>';
   return h;
 }
 function packetUrl(side) {
@@ -504,17 +502,17 @@ function seatBoard(ro) {
     }).join("") + "</div>";
   }).join("") + "</div>";
 }
+function codeRow() { return '<div class="row"><button type="button" class="btn sm go" data-act="bigcode">Full screen room code</button><button type="button" class="btn sm" data-act="copy">Copy join link</button></div>'; }
 function roomCard() {
   var url = joinUrl();
-  return '<section class="card room"><h3>Room ' + esc(H.code) + "</h3>" +
-    '<p class="note">Join at <b>' + esc(url.replace(/^https?:\/\//, "").replace(/\?.*$/, "")) + "</b> with room <b>" + esc(H.code) + "</b>.</p>" +
-    '<div class="row"><button type="button" class="btn sm go" data-act="bigcode">Full screen room code</button><button type="button" class="btn sm" data-act="copy">Copy join link</button></div></section>';
+  return '<section class="card room wroom"><h3>Room ' + esc(H.code) + "</h3>" +
+    '<p class="note">Join at <b>' + esc(url.replace(/^https?:\/\//, "").replace(/\?.*$/, "")) + "</b> with room <b>" + esc(H.code) + "</b>.</p>" + codeRow() + "</section>";
 }
 function watchUrl() { var u = new URL("./", location.href); u.search = "?watch=" + H.code + (LOCAL ? "&local=1" : ""); return u.href; }
 /* The host's White Cell screens card: who is waiting to watch, who is watching, and the link to open another screen. */
 function whiteCard() {
   var ws = Object.keys(H.clients).filter(function (k) { return H.clients[k].white; });
-  return '<section class="card"><h3>White Cell screens</h3><p class="note">Another laptop can watch both staffs with you: open <b>' + esc(watchUrl().replace(/^https?:\/\//, "").replace(/&local=1/, "")) + "</b> there, then let it in here.</p>" +
+  return '<section class="card wroom"><h3>White Cell screens</h3><p class="note">Another laptop can watch both staffs with you: open <b>' + esc(watchUrl().replace(/^https?:\/\//, "").replace(/&local=1/, "")) + "</b> there, then let it in here.</p>" +
     (ws.length ? '<div class="wclist">' + ws.map(function (k) { var c = H.clients[k];
       return '<div class="sbrow">' + (c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + esc(c.name) + "</b>" +
         (c.ok ? '<small class="wcok">Watching</small><button type="button" class="lnk" data-act="wc-drop" data-cid="' + esc(k) + '">Remove</button>'
@@ -531,42 +529,58 @@ function balanceCard() {
   var vp = g.vp || {usa: 0, china: 0}, tot = (vp.usa || 0) + (vp.china || 0), share = tot ? (vp.usa || 0) / tot : .5;
   var isl = function (s) { return Object.keys(g.islands || {}).filter(function (k) { return g.islands[k].holder === s; }).length; };
   var air = function (s) { return g.units.filter(function (u) { return u.alive && u.side === s && E.UNITS[u.type] && E.UNITS[u.type].kind === "air"; }).length; };
-  var cell = function (s) { return '<div class="bal-s ' + s + '"><b>' + esc(NAME[s]) + " " + SFUI.vpi(s) + " " + (vp[s] || 0) + "</b><span>" + isl(s) + " islands · " + air(s) + " aircraft · " + SFUI.ecx((g.supply[s] || 0) + " supply") + "</span></div>"; };
+  var cell = function (s) { return '<div class="bal-s ' + s + '"><b>' + esc(NAME[s]) + " " + SFUI.vpi(s) + " " + (vp[s] || 0) + "</b><span>" + isl(s) + " islands · " + air(s) + " aircraft</span></div>"; };
   var h = '<section class="card balc"><div class="bal">' + cell("usa") + '<div class="bal-bar" title="Share of all Victory Points"><i class="usa" style="width:' + (share * 100).toFixed(1) + '%"></i><i class="china"></i></div>' + cell("china") + "</div>";
   var hist = (WATCHING ? H.vpHist : H.snaps.map(function (q) { return [q.t, q.vp]; })) || [];
   if (hist.length) {
     var pts = [[0, {usa: 0, china: 0}]].concat(hist), max = Math.max(4, Math.max.apply(null, pts.map(function (p) { return Math.max(p[1].usa || 0, p[1].china || 0); })));
-    var n = Math.max(pts.length - 1, 1), Wd = 300, Ht = 70;
+    var n = Math.max(pts.length - 1, 1), Wd = 300, Ht = 46;
     var line = function (s) { return pts.map(function (p, i) { return (i ? "L" : "M") + (i / n * Wd).toFixed(1) + " " + (Ht - (p[1][s] || 0) / max * Ht).toFixed(1); }).join(" "); };
     h += '<svg class="vpg" viewBox="-4 -6 ' + (Wd + 8) + " " + (Ht + 22) + '" role="img" aria-label="Victory Points after each day">' +
       '<path class="ax" d="M0 ' + Ht + "H" + Wd + '"/>' + E.SIDES.map(function (s) { return '<path class="ln ' + s + '" d="' + line(s) + '"/>'; }).join("") +
-      pts.map(function (p, i) { return '<text x="' + (i / n * Wd).toFixed(1) + '" y="' + (Ht + 14) + '">' + (i ? "D" + i : "Start") + "</text>"; }).join("") + "</svg>";
+      pts.map(function (p, i) { return '<text x="' + (i / n * Wd).toFixed(1) + '" y="' + (Ht + 14) + '"' + (i === 0 ? ' class="s"' : i === n ? ' class="e"' : "") + ">" + (i ? "D" + i : "Start") + "</text>"; }).join("") + "</svg>";
   }
   return h + "</section>";
 }
 function watchPanel() {
   var ph = H.phase, h = balanceCard() + '<section class="card"><h3>' + phaseTitle() + '</h3><p class="note">A White Cell screen: it watches both staffs. The host laptop runs the clock and the match.</p>' + (ph !== "lobby" ? planProg() : "") + "</section>";
   if (!H.game.over && ph !== "lobby" && ph !== "plan") h += '<section class="card"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + " cards left.</p></section>";
-  if (ph !== "lobby" && ph !== "plan") h += '<section class="card"><h3>Seats</h3>' + seatBoard(true) + "</section>";
+  if (ph !== "lobby" && ph !== "plan") h += '<section class="card wroom"><h3>Seats</h3>' + seatBoard(true) + "</section>";
   return h;
 }
-function panelHtml() {
-  if (WATCHING) return watchPanel();
-  var h = balanceCard() + (H.phase !== "over" ? roomCard() : "");
-  h += phaseCard();
-  if (H.phase === "lobby") h += mapCard();
-  if (!H.game.over && H.phase !== "lobby" && H.phase !== "plan") h += '<section class="card"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + ' cards left.</p>' +
-    '<div class="row"><button type="button" class="btn sm" data-act="inject">Release the next inject now</button></div></section>';
+/* One screen, no page scroll (Captain Russell, 23 Dec 2026): before day 1 the cards sit in two columns beside the room
+   board; from day 1 the panel beside the map has three tabs, Match (the clock, the COAs, injects and whatever is picked
+   on the map), Room (seats, screens, saving) and Log. The cards of the Room tab carry .wroom; style.css shows one tab. */
+var wtab = "match";
+function drawTabs() {
+  var prep = H.phase === "lobby" || H.phase === "plan", el = $("wctabs"), side = $("side");
+  el.hidden = prep; side.dataset.tab = prep ? "" : wtab;
+  el.innerHTML = [["match", "Match"], ["room", "Room"], ["log", "Log"]].map(function (q) {
+    return '<button type="button" role="tab" data-wt="' + q[0] + '" aria-selected="' + (wtab === q[0]) + '" aria-pressed="' + (wtab === q[0]) + '">' + q[1] + "</button>"; }).join("");
+}
+$("wctabs").addEventListener("click", function (e) { var b = e.target.closest("[data-wt]"); if (!b) return; wtab = b.dataset.wt; drawTabs(); $("side").scrollTop = 0; });
+/* a click on the map or the scores is explained on the Match tab */
+[$("map"), $("score"), $("supply")].forEach(function (el) { el.addEventListener("click", function () { if (wtab !== "match") { wtab = "match"; drawTabs(); } }); });
+$("lobby").addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (b) onPanel(b.dataset.act, b); });
+function seatsCard(prep) {
   var devs = Object.keys(H.clients).filter(function (k) { return k !== TP && !H.clients[k].white; }).length, anyTP = Object.keys(H.seats).some(isTP);
   /* before day 1 the seat board is on the lobby board beside this panel */
-  h += '<section class="card"><h3>Seats</h3>' + (H.phase === "lobby" || H.phase === "plan" ? "" : seatBoard()) + '<p class="note">' + devs + " device" + (devs === 1 ? "" : "s") + " in the room.</p>" +
+  return '<section class="card wroom"><h3>Seats</h3>' + (prep ? "" : seatBoard()) + '<p class="note">' + devs + " device" + (devs === 1 ? "" : "s") + " in the room.</p>" +
     '<div class="row"><button type="button" class="btn sm" data-act="tp-on">Fill open seats with test players</button>' + (anyTP ? '<button type="button" class="btn sm" data-act="tp-off">Remove test players</button>' : "") + "</div>" +
     '<div class="tpstyle">' + E.SIDES.map(function (sd) { var cur = (H.tpStyle && H.tpStyle[sd]) || "balanced";
       return '<label class="fld"><span><span class="dot ' + sd + '"></span>' + NAME[sd] + ' test players</span><select data-act="tp-style" data-side="' + sd + '">' +
         [["balanced", "Balanced"], ["aggressive", "Aggressive"], ["defensive", "Defensive"]].map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>"; }).join("") + "</div>" +
-    '<div class="row"><a class="lnk" href="' + esc(benchUrl()) + '" target="_blank" rel="noopener">Play every seat yourself</a></div></section>' + whiteCard();
-  if (!H.game.over) h += '<div class="row"><button type="button" class="lnk" data-act="end">End the match now</button></div>';
-  return h;
+    '<div class="row"><a class="lnk" href="' + esc(benchUrl()) + '" target="_blank" rel="noopener">Play every seat yourself</a></div></section>';
+}
+function panelHtml() {
+  if (WATCHING) return watchPanel();
+  var ph = H.phase, prep = ph === "lobby" || ph === "plan", over = H.game.over;
+  var end = over ? "" : '<button type="button" class="lnk" data-act="end">End the match now</button>';
+  if (prep) return '<div class="wcols"><div>' + phaseCard() + (ph === "lobby" ? seatsCard(true) + whiteCard() : "") + "</div><div>" + (ph === "lobby" ? mapCard() : seatsCard(true) + whiteCard()) + '<div class="row">' + end + "</div></div></div>";
+  var h = balanceCard() + phaseCard();
+  if (!over) h += '<section class="card injc"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + ' cards left.</p>' +
+    '<button type="button" class="btn sm" data-act="inject">Release the next inject now</button></section>';
+  return h + (over ? "" : roomCard()) + seatsCard() + whiteCard() + '<div class="row wroom"><button type="button" class="btn sm" data-act="savefile" title="Every day\'s orders and the seed, for a playtest report">Save match file</button>' + end + "</div>";
 }
 /* The lobby board (20 Dec 2026): before day 1 the White Cell screen shows the room, not the map, so a projector never
    shows the map early. */
@@ -574,7 +588,7 @@ function lobbyBoard() {
   var url = joinUrl(), plan = H.phase === "plan";
   return '<div class="lbhead"><img class="qr" src="' + qr(url) + '" alt="QR code for the join link" width="180" height="180"><div><small>Room code</small><b class="lbcode">' + esc(H.code) + "</b>" +
     "<p>" + esc(url.replace(/^https?:\/\//, "").replace(/\?.*$/, "")) + "</p>" +
-    '<p class="lbph">' + (plan ? "Mission planning" : "Waiting for the White Cell to start planning") + "</p></div></div>" + seatBoard();
+    (WATCHING ? '<p class="lbph">' + (plan ? "Mission planning" : "Waiting for the White Cell to start planning") + "</p>" : "") + (WATCHING ? "" : codeRow()) + "</div></div>" + seatBoard();
 }
 /* Full screen room code (20 Dec 2026): the code, the QR code and the join link, big, for the projector. Esc or a click closes it. */
 function bigCode() {
@@ -595,6 +609,7 @@ function onPanel(act, t) {
     return pushAll(); }
   if (act === "wc-copy") { try { navigator.clipboard.writeText(watchUrl()); t.textContent = "Copied"; } catch (e) {} return; }
   if (act === "inject") return releaseInject();
+  if (act === "savefile") return $("saveBtn").click();
   if (act === "end") {
     if (now() - endArmed > 3000) { endArmed = now(); t.textContent = "Press again to end and score the match"; setTimeout(function () { if (t.isConnected) t.textContent = "End the match now"; }, 3000); return; }
     endArmed = 0; return endMatch();
@@ -636,7 +651,10 @@ function drawTop() {
   $("turnTxt").textContent = g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
   $("roomTxt").textContent = "Room " + H.code + (WATCHING ? " · White Cell screen" : "");
   [].forEach.call(document.querySelectorAll("#viewSeg button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === H.view)); });
-  SFFX.score($("score"), g.vp, {usa: " <small>" + SFUI.amt(g.supply.usa) + "</small>", china: " <small>" + SFUI.amt(g.supply.china) + "</small>"});
+  /* one row per side: Victory Points, supply and research points (Captain Russell, 23 Dec 2026) */
+  var pend = {}, rp = {}, inc = {};
+  E.SIDES.forEach(function (s) { var o = H.drafts[s]; pend[s] = E.approvedSpend(g, s, o); rp[s] = {have: E.researchOf(g, s), pend: E.approvedResearch(g, s, o)}; inc[s] = E.projected(g, s, o); });
+  SFFX.score($("score"), g.vp, null); SFFX.supply($("supply"), g.supply, E.SIDES, pend, rp, g.over ? null : inc);
   drawClock();
 }
 function drawLog() {
@@ -649,9 +667,23 @@ function render() {
   SFUI.inGame(H.phase !== "lobby" && H.phase !== "over");
   var prep = H.phase === "lobby" || H.phase === "plan";
   $("mapcol").hidden = prep; $("lobby").hidden = !prep; $("viewSeg").hidden = prep;
+  document.querySelector(".sfhost").classList.toggle("prep", prep); drawTabs(); fitHost();
   if (prep) { var lb = lobbyBoard(); if ($("lobby").dataset.sig !== lb) { $("lobby").innerHTML = lb; $("lobby").dataset.sig = lb; } }
   ui.redraw(); drawLog(); if (H.phase === "over" || !$("aar").hidden) PL.drawAar();
 }
+
+/* The map takes the height the window has under the toolbar, and the panel beside it is exactly as tall, scrolling inside
+   itself only when a card needs it (Captain Russell, 23 Dec 2026: no page to scroll). Under 1000 px it all stacks. */
+function fitHost() {
+  var lay = document.querySelector(".sfhost .layout"), wide = window.matchMedia("(min-width:1000px)").matches;
+  if (!wide || $("mapcol").hidden || lay.hidden) { lay.style.removeProperty("--lh"); lay.style.removeProperty("--c"); return; }
+  var top = lay.getBoundingClientRect().top + (window.scrollY || 0), lh = Math.max(480, Math.floor(innerHeight - top - 10)), sc = $("map").parentNode;
+  var pad = (parseFloat(getComputedStyle(sc).paddingLeft) || 0) * 2 + 4, side = Math.max(330, Math.min(420, lay.clientWidth * .25));
+  lay.style.setProperty("--lh", lh + "px");
+  lay.style.setProperty("--c", Math.max(22, Math.floor(Math.min((lh - pad) / E.mapH(), (lay.clientWidth - side - 12 - pad) / E.mapW()) * 10) / 10) + "px");
+}
+window.addEventListener("resize", fitHost);
+if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(fitHost); }).observe(document.querySelector(".sfhost .toolbar"));
 
 $("viewSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; H.view = b.dataset.v; ui.sel = null; save(); render(); });
 $("showMoves").addEventListener("change", function () { H.showMoves = this.checked; save(); drawLog(); });
