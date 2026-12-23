@@ -899,7 +899,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(!P.applyPatch(p, ["A3"], "plan", "step", 1) && !P.applyPatch(p, ["A5"], "plan", "step", 1) && !P.applyPatch(p, ["JFACC"], "plan", "step", 2) && P.applyPatch(p, ["JFACC"], "plan", "step", 1) && p.step === 1, "the JFACC finishes mission analysis; steps can't be skipped");
   ok(!P.applyPatch(p, ["A5"], "plan", "step", 2) && P.applyPatch(p, ["JFACC"], "plan", "step", 2) && p.step === 2 && /trpage/.test(P.planHtml(P.blank(), "usa", {seats: ["JFACC"], phase: "plan", tab: "traits"})) === false, "Traits is step 2, the JFACC's, and opens only once reached");
   { const t = P.blank(); t.step = 1; const th = P.planHtml(t, "usa", {seats: ["JFACC"], phase: "plan", tab: "traits"});
-    ok(/trpage usa/.test(th) && /Traits read/.test(th) && !/See China/.test(P.planHtml(t, "usa", {seats: ["A5"], phase: "plan", tab: "mission"})), "the Traits step shows your side with a switch to the enemy's; no traits links on other steps");
+    ok(/trpage usa/.test(th) && /Next: Main Base/.test(th) && !/See China/.test(P.planHtml(t, "usa", {seats: ["A5"], phase: "plan", tab: "mission"})), "the Traits step shows your side with a switch to the enemy's; no traits links on other steps");
     const old = {step: 3, coas: [null, null, null]}; ok(P.fix(old).step === 4, "an older plan moves up one step past Mission analysis"); }
   ok(!P.applyPatch(p, ["A5"], "plan", "step", 3, "usa"), "the Main Base step needs its spot");
   ok(!P.applyPatch(p, ["A5"], "plan", "bases.main", [2, 4], "usa"), "a base must be on your own home land");
@@ -946,7 +946,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const dh = P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide"});
   const dq = P.blank(); dq.step = 5; dq.coas[0] = P.newCoa("usa", "air", true); dq.coas[1] = P.newCoa("usa", "seize", true); dq.pick.rec = 1;
   const dqh = P.planHtml(dq, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide", tent: {}});
-  ok(!/✓ Selected/.test(dqh) && /Select a COA first/.test(dqh) && /★ Recommended/.test(dqh) && !/data-act="p-rec"/.test(dqh), "the JFACC starts with nothing selected; the recommendation is read only");
+  ok(!/✓ Selected/.test(dqh) && /Select a COA\./.test(dqh) && /★ Recommended/.test(dqh) && !/data-act="p-rec"/.test(dqh), "the JFACC starts with nothing selected; the recommendation is read only");
   ok((dqh.match(/<col>/g) || []).length === 3 && (dqh.match(/mxnone/g) || []).length >= 2, "two COAs still take two thirds of the matrix");
   ok(p.pick.coa == null || (/coaslot solo/.test(dh) && !/<table class="matrix/.test(dh) && (dh.match(/<article class="coaslot/g) || []).length === 1), "once locked in, only the picked COA shows, full screen");
   ok(!/Islands:/.test(dqh) && !/<th>Islands<\/th>/.test(dqh), "no Islands line in the matrix");

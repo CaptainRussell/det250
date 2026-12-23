@@ -1286,7 +1286,7 @@ function make(cfg) {
     var V = E.validate(st(), sd, O()), left = (st().supply[sd] || 0) - V.spend, rl = E.researchOf(st(), sd) - V.research;
     var ready = shownCatalog(sd).filter(function (c) { return !c.locked && !c.ask && (c.res ? c.cost <= rl : c.cost <= left) && !(c.item.indexOf("bld:") === 0 && builtOf(sd, c.item.slice(4)).length); }).length;
     return '<button type="button" class="fdbtn' + (tt && tt.open ? " on" : "") + '" data-act="fdopen" title="Buy buildings, units and research (F)"><span class="fdi">' + TREE_SVG + "</span>" +
-      '<span class="fdt"><b>' + "Force Development" + "</b><small>Buildings · Units · Research</small><span class=\"fdl\">" + amt(left) + amt(rl, true) + "</span></span>" +
+      '<span class="fdt"><b>' + "Force Development" + "</b><span class=\"fdl\">" + amt(left) + amt(rl, true) + "</span></span>" +
       (ready ? '<i class="fdn" title="' + ready + ' you can buy now">' + ready + "</i>" : "") + "</button>";
   }
   function hintCard(sd, inner) {
@@ -1640,7 +1640,7 @@ function make(cfg) {
     var cur = ui.ccat.traits || own;
     return h + '<div class="trow1" style="--n:' + TRAITS[cur].length + '">' + TRAITS[cur].map(function (q) {
       var on = ui.trait === cur + ":" + q.k;
-      return '<button type="button" class="trc ' + cur + (on ? " on" : "") + '" data-act="trait" data-val="' + cur + ":" + q.k + '" aria-pressed="' + on + '" title="' + esc(q.name + ": " + q.text) + '">' +
+      return '<button type="button" class="trc ' + cur + (on ? " on" : "") + '" data-act="trait" data-val="' + cur + ":" + q.k + '" aria-pressed="' + on + '">' +
         '<span class="trp">' + img(traitArt(cur, q.k), "", "") + '</span><span class="trt"><i class="trk">' + esc(q.kind) + "</i><b>" + esc(q.name) + "</b></span></button>"; }).join("") + "</div>";
   }
   function traitDetail(key) {
@@ -1665,7 +1665,7 @@ function make(cfg) {
   /* One tile look for every catalog: picture, cost at the top right, one state badge at the bottom left, the name under it. */
   function ctile(o) {
     var badge = o.state === "lockd" ? '<i class="ctl" aria-label="Locked">' + LOCK_SVG + "</i>" : o.badge ? '<i class="cts' + (o.state === "queued" || o.state === "doing" ? " q" : "") + '">' + esc(o.badge) + "</i>" : "";
-    return '<button type="button" class="ct ' + (o.state || "open") + (o.on ? " on" : "") + '" data-act="' + o.act + '" data-val="' + esc(o.val) + '"' + (o.attrs || "") + (o.bare ? ' aria-label="' + esc(o.title || o.name) + '"' : "") + ' title="' + esc(o.title || o.name) + '">' +
+    return '<button type="button" class="ct ' + (o.state || "open") + (o.on ? " on" : "") + '" data-act="' + o.act + '" data-val="' + esc(o.val) + '"' + (o.attrs || "") + (o.bare ? ' aria-label="' : ' title="') + esc(o.title || o.name) + '">' +
       '<span class="ctp">' + (o.art || '<span class="noart">' + (o.ico || "") + "</span>") + (o.cost != null ? '<b class="ctc' + (o.res ? " rp" : "") + '">' + (o.res ? RP_I : SUP_I) + o.cost + "</b>" : "") + badge + "</span>" +
       (o.bare ? "" : '<span class="ctn">' + esc(o.name) + "</span>") + "</button>";
   }
@@ -2626,15 +2626,19 @@ function make(cfg) {
       title: c.name + ", " + c.cost + (c.res ? " research point" + (c.cost === 1 ? "" : "s") : " supply") + (s2[0] === "lockd" ? " (needs a " + B[c.needs].name + ")" : s2[0] === "poor" ? " (not enough " + (c.res ? "research points" : "supply") + " left today)" : "")});
   }
   /* what this screen can do with the picked tile: buy it, research it, or ask the A4/A7 for it */
-  function ttBuyable(sd, item) { return !!cfg.side() && !!ttOrders() && shownCatalog(sd).some(function (q) { return q.item === item; }); }
+  /* opened from the planning room it is only there to look at: nothing is bought or asked for before day 1 (Captain
+     Russell, 23 Dec 2026) */
+  function ttLook() { return !!document.querySelector("dialog[open] .planroom"); }
+  function ttBuyable(sd, item) { return !ttLook() && !!cfg.side() && !!ttOrders() && shownCatalog(sd).some(function (q) { return q.item === item; }); }
   /* One standard card for every building, unit and research (Captain Russell, 20 Dec 2026): a big picture that fills the
      pane, the name, the cost in supply or research, who buys and who approves, then what it does in plain words, its
      numbers, what it needs and unlocks, and the buy controls last. */
   function ttDetail(sd, cat) {
-    var c = cat.filter(function (q) { return q.item === tt.pick; })[0];
+    /* pointing at a tile reads it here; a click keeps it and adds the buy controls (Captain Russell, 23 Dec 2026) */
+    var hov = tt.hov && tt.hov !== tt.pick ? tt.hov : null, c = cat.filter(function (q) { return q.item === (hov || tt.pick); })[0];
     /* keep the picked tile in the shared buy box, so Add, Request and the place picker work on it */
-    if (c && tt.pick.indexOf("upg:") !== 0 && ttBuyable(sd, tt.pick) && (!ui.buy || ui.buy.item !== tt.pick)) ui.buy = {item: tt.pick, at: "", unit: ""};
-    if (!c) return '<div class="ttdet"><p class="tthint">Each row is one directorate: its building, then the units and research it unlocks. Tap any tile to see what it does, what it costs and who approves it.</p>' +
+    if (c && !hov && tt.pick.indexOf("upg:") !== 0 && ttBuyable(sd, tt.pick) && (!ui.buy || ui.buy.item !== tt.pick)) ui.buy = {item: tt.pick, at: "", unit: ""};
+    if (!c) return '<div class="ttdet"><p class="tthint">Point at a tile to read it.' + (ttLook() ? " Buying opens on day 1." : cfg.side() && canBuyAny() ? " Click it to buy it." : "") + "</p>" +
       '<div class="clegend ttleg">' + LEG.sup + LEG.rp + LEG.lock + LEG.list + LEG.have + "</div></div>";
     var kind = c.item.split(":")[0], k = c.item.slice(c.item.indexOf(":") + 1), s2 = ttState(sd, c, ttLeft(sd));
     var seat = rowSeat(c.item), appr = E.approverOf ? E.approverOf(c.item) : "JFACC";
@@ -2656,8 +2660,9 @@ function make(cfg) {
     else if (kind === "bld") h += '<p class="blk2">Needs</p><p class="ttneed ok">Nothing: buy it from day 1</p>';
     if (kind === "bld") { var un = cat.filter(function (q) { return q.needs === k; });
       if (un.length) h += '<p class="blk2">Unlocks</p><p class="tdtx">' + esc(un.map(function (q) { return q.name; }).join(", ")) + "</p>"; }
-    if (ttBuyable(sd, c.item)) h += kind === "upg" ? resDetail(sd, k, true) : buyDetail(sd, true);
-    else if (cfg.side() && (s2[0] === "open" || s2[0] === "poor")) h += '<p class="tdnote">Only the ' + esc(byName(rowSeat(c.item))) + " can ask for this.</p>";
+    if (hov) { if (ttBuyable(sd, c.item) && s2[0] === "open") h += '<p class="tdnote">Click the tile to buy it.</p>'; }
+    else if (ttBuyable(sd, c.item)) h += kind === "upg" ? resDetail(sd, k, true) : buyDetail(sd, true);
+    else if (!ttLook() && cfg.side() && (s2[0] === "open" || s2[0] === "poor")) h += '<p class="tdnote">Only the ' + esc(byName(rowSeat(c.item))) + " can ask for this.</p>";
     return h + "</div>";
   }
   function ttDraw() {
@@ -2675,18 +2680,16 @@ function make(cfg) {
       var uh = cell(isK("unit:")) + cell(isK("item:"), "One-time items"), rh = cell(isK("upg:"));
       if (!r && !uh && !rh && !bh) return "";
       /* each directorate gets a clear band with its name and the face of whoever holds it (Captain Russell, 20 Dec 2026) */
-      var band = '<div class="ttband">' + (r ? seatWho(sd, seat, 30) + "<b>" + esc(seatLong(seat)) + "</b>" : "<b>No building needed</b>") + "</div>";
-      return '<div class="ttr">' + band + '<div class="ttc">' + (bh || '<p class="ttnone">None</p>') + '</div><div class="ttc">' + (uh || '<p class="ttnone">None</p>') + '</div><div class="ttc">' + (rh || '<p class="ttnone">None</p>') + "</div></div>";
+      var band = '<div class="ttband" title="' + esc(r ? seatLong(seat) : "No building needed") + '">' + (r ? seatWho(sd, seat, 38) + "<b>" + esc(seatLong(seat).split(" /")[0]) + "</b>" : "<b>Any</b>") + "</div>";
+      return '<div class="ttr">' + band + '<div class="ttc">' + (bh || "") + '</div><div class="ttc">' + (uh || "") + '</div><div class="ttc">' + (rh || "") + "</div></div>";
     }).join("");
-    var nb = cat.filter(function (c) { return c.item.indexOf("bld:") === 0 && builtOf(sd, c.item.slice(4)).length; }).length;
-    var nbt = cat.filter(function (c) { return c.item.indexOf("bld:") === 0; }).length;
-    var h = '<div class="tthead"><span class="tti">' + TREE_SVG + '</span><b>Force Development</b><span class="ttsub">' + esc(NAME[sd]) + " · " + nb + " of " + nbt + " buildings standing</span>" +
+    var h = '<div class="tthead"><span class="tti">' + TREE_SVG + '</span><b>Force Development</b>' + (ttLook() ? '<span class="ttsub">Look only. Buying opens on day 1.</span>' : "") +
       (left ? '<span class="ttleft"><span title="Supply left today, after everything on the buy lists">' + amt(left.sup) + "<small>supply left</small></span><span title=\"Research points left today\">" + amt(left.rp, true) + "<small>research left</small></span></span>" : "") +
       (cfg.side() ? "" : '<span class="seg ttsw">' + E.SIDES.map(function (q) { return '<button type="button" class="' + (q === sd ? "on" : "") + '" data-act="ttside" data-val="' + q + '">' + esc(NAME[q]) + "</button>"; }).join("") + "</span>") +
       '<button type="button" class="ttx" data-act="ttclose" aria-label="Close Force Development (F or Esc)" title="Close (F or Esc)">×</button></div>' +
-      '<div class="ttmain"><div class="ttbody"><div class="ttr tthd">' + TT_HEAD.map(function (q) {
+      '<div class="ttmain"><div class="ttbody"><div class="ttr tthd"><div class="ttband"></div>' + TT_HEAD.map(function (q) {
         /* each column names who approves it (Captain Russell, 19 Dec 2026) */
-        return '<div class="ttc">' + seatWho(sd, q[1], 40) + "<span><b>" + q[0] + "</b><small>" + esc((SEAT_NAME[q[1]] || q[1]).split(" /")[0]) + " approves</small></span></div>"; }).join("") + "</div>" + rows + "</div>" +
+        var ap = esc((SEAT_NAME[q[1]] || q[1]).split(" /")[0]); return '<div class="ttc" title="The ' + ap + ' approves these"><b>' + q[0] + "</b><small>" + seatWho(sd, q[1], 26) + "✓ " + ap + "</small></div>"; }).join("") + "</div>" + rows + "</div>" +
       (ttDock() ? "" : ttDetail(sd, cat)) + "</div>";
     tt.el.innerHTML = ecx(h);
     body = tt.el.querySelector(".ttbody"); if (body) body.scrollTop = keep;
@@ -2711,7 +2714,7 @@ function make(cfg) {
     var fb = document.querySelectorAll(".fdbtn"); for (var i = 0; i < fb.length; i++) fb[i].classList.toggle("on", tt.open);
   }
   function ttToggle(on, pick) {
-    var was = tt.open; tt.open = on == null ? !tt.open : !!on;
+    var was = tt.open; tt.hov = null; tt.open = on == null ? !tt.open : !!on;
     if (tt.open && pick) tt.pick = pick;
     if (tt.open && ttDock()) { only(""); ui.pick = null; closePicker(); }
     ttSync();
@@ -2733,6 +2736,29 @@ function make(cfg) {
     if (a === "rview") return pick(tt.pick === "upg:" + v ? null : "upg:" + v);
     /* Add, Research it and Request run the shared onClick */
   }
+  /* pointing at a tile fills the detail pane, docked or in the pop-up */
+  function ttHover(e) {
+    var t = e.type === "mouseleave" ? null : e.target.closest && e.target.closest(".ct[data-act='ttpick']"), k = t ? t.dataset.val : null;
+    if ((tt.hov || null) === k || !tt.open) return;
+    tt.hov = k;
+    var h = ecx(ttDetail(ttSide(), E.catalog(st(), ttSide())));
+    if (ttDock()) { els.sel.innerHTML = h; els.sel.scrollTop = 0; termify(els.sel); }
+    else { var d = tt.el.querySelector(".ttdet"); if (d) d.outerHTML = h; }
+  }
+  /* the strip under the map and the Traits tab read the same way while nothing is picked */
+  function tileHover(e) {
+    if (!els.sel || lastTouch || somethingPicked() || ui.pick || (tt && tt.open)) return;
+    var t = e.type === "mouseleave" ? null : e.target.closest && e.target.closest("[data-act='trait'],.fst"), sd = cfg.side(), h = "";
+    if (!t) { if (!ui.thov) return; ui.thov = null; h = ui.hov ? hoverCard(ui.hov) : hintCard(sd); }
+    else {
+      var d = t.dataset, k = d.act + (d.sel || d.val || "") + (d.id || ""); if (ui.thov === k) return; ui.thov = k;
+      var u = d.sel ? seen(d.sel) : null;
+      h = d.act === "trait" ? traitDetail(d.val) : d.act === "bview" ? bldDetail(sd, {k: d.val, id: d.id, where: d.where}) : u ? unitSel(u, sd, "") : "";
+      if (!h) return;
+    }
+    els.sel.innerHTML = ecx(h); els.sel.scrollTop = 0; termify(els.sel);
+  }
+  [els.cmd, stripEl].forEach(function (el) { if (el) { el.addEventListener("mouseover", tileHover); el.addEventListener("mouseleave", tileHover); } });
   ui.techTree = ttToggle;
   (function () {
     var mc = els.map.closest(".mapcol") || els.map.parentNode; if (!mc) return;
@@ -2753,6 +2779,7 @@ function make(cfg) {
     tt.el.setAttribute("aria-modal", "true");
     tt.el.setAttribute("role", "dialog"); tt.el.setAttribute("aria-label", "Force Development");
     tt.el.addEventListener("click", ttClick);
+    tt.el.addEventListener("mouseover", ttHover); tt.el.addEventListener("mouseleave", ttHover);
     if (els.sel) els.sel.addEventListener("click", function (e) { if (tt.open && ttDock()) ttClick(e); }, true);
     /* the window can't cover the day's playback */
     document.addEventListener("sf-playback", function () { if (tt.open && ttDock()) ttToggle(false); });
@@ -2853,7 +2880,7 @@ function prizeIcon(isl) { return '<i class="prz-i b-' + esc((isl && isl.bonus) |
 function prizeHtml(isl, named) {
   if (!isl) return "";
   var E = SFEngine, d = E.PERKS[isl.bonus], sup = E.SCENARIO.income.island + (isl.income || 0);
-  return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>Hold ' + esc(isl.name) + ' to get</small><b class="pvp">' +
+  return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>' + (named ? "Hold " + esc(isl.name) + " to get" : esc(isl.name)) + '</small><b class="pvp">' +
     vpAmt(E.islandVp(isl)) + " " + ecx(sup + " supply") + (isl.bonus === "lab" ? " " + ecx("1 research point") : "") + " a day</b>" + (d && named ? "<b>" + esc(d.name) + "</b>" : "") + (d && d.card ? "<b" + (named ? ' class="pfx"' : "") + ">" + ecx(esc(d.card)) + "</b>" : "") + "</span></div>";
 }
 /* During a match the Storm HQ bar and the footer step aside, as on Practicum Adventure's game screen, and a small arrow in

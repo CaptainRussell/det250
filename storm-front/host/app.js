@@ -151,6 +151,7 @@ function onMsg(cid, m) {
   }
   var playing = H.phase === "orders";
   if (m.t === "request") {
+    if (H.phase === "lobby" || H.phase === "plan") return err(cid, "Buying opens on day 1.");
     var en = m.entry || {};
     if (!E.buyInfo(H.game, sd, en)) return err(cid, "That isn't something your side can buy.");
     H.requests[sd].push({id: "q" + now().toString(36) + Math.floor(Math.random() * 99), item: String(en.item), at: en.at ? String(en.at) : null, unit: en.unit ? String(en.unit) : null,
