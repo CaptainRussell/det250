@@ -126,14 +126,17 @@ function token(layer, info, at) {
   var g = mk("g", {"class": "tok " + info.side}, layer), p = mid(at);
   var shp = root.SFShape && SFShape.known(info.type) ? info.type : null, air = info.kind === "air";
   var sg = mk("g", {transform: air ? "translate(-17 -20) scale(.34)" : "translate(-13 -17) scale(.26)"}, g);
-  sg.innerHTML = root.SFShape ? SFShape.art(shp || (air ? "f35" : info.type === "garrison" ? "garrison" : "patriot"), air && root.SFUI && SFUI.faceAngle ? SFUI.faceAngle(info.side) : 0) : "";
+  /* an aircraft points the way it flies (Captain Russell, 23 Dec 2026), and faces the enemy until it moves */
+  g._head = function (h) { sg.innerHTML = root.SFShape ? SFShape.art(shp || (air ? "f35" : info.type === "garrison" ? "garrison" : "patriot"), air && h != null ? h : 0) : ""; };
+  g._head(root.SFUI && SFUI.faceAngle ? SFUI.faceAngle(info.side) : 0);
   mk("rect", {x: -14, y: 9, width: 28, height: 9, rx: info.side === "china" ? 0 : 4.5}, g);   /* shape as well as colour */
   var tx = mk("text", {x: 0, y: 16, "text-anchor": "middle"}, g); tx.textContent = (info.tag || "").slice(0, 5);
   g.setAttribute("transform", "translate(" + p[0] + " " + p[1] + ")");
   return g;
 }
 function moveTok(g, from, to, ms) {
-  var a = mid(from), b = mid(to), layer = g.parentNode;
+  var a = mid(from), b = mid(to), layer = g.parentNode, h = root.SFUI && SFUI.headAngle ? SFUI.headAngle(from, to) : null;
+  if (h != null && g._head) g._head(h);
   var trail = mk("line", {"class": "trail " + (g.getAttribute("class") || "").split(" ")[1], x1: a[0], y1: a[1], x2: a[0], y2: a[1]}, layer);
   layer.insertBefore(trail, g);
   return tween(ms, function (k) {
@@ -624,7 +627,7 @@ function play(map, events, opts) {
     if (info.alive) hidden.push(id);
   }
   list.forEach(function (e) {
-    if (e.k === "move" && !e.land) need(e.unit, e, e.from);
+    if (e.k === "move" && !e.land) { need(e.unit, e, e.from); var hd = root.SFUI && SFUI.headAngle ? SFUI.headAngle(e.from, e.at) : null; if (hd != null && tok[e.unit]) tok[e.unit].g._head(hd); }
     if (!carried[e.unit] && !/lost aboard/.test(e.text || "") && (e.k === "kill" || e.k === "lost") && e.unit) need(e.unit, e, e.at);
     if (e.k === "arrive" && e.unit) { /* arrivals pop in when their day comes */ }
   });
@@ -977,6 +980,8 @@ function score(el, vp, extra, sides) {
     }).join("");
     if (html === el._html) return;
     el._html = html; el.innerHTML = html; el._vp = {usa: vp.usa, china: vp.china};
+    /* two sides on screen: room for the longer score on both, so the shields and numbers line up (Captain Russell, 23 Dec 2026) */
+    el.style.setProperty("--vpd", Math.max(2, String(vp.usa).length, String(vp.china).length) + "ch");
     if (!prev || calm()) return;
     sides.forEach(function (s) {
       var d = vp[s] - prev[s]; if (!d) return;
