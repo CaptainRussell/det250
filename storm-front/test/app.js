@@ -59,7 +59,6 @@ var ui = SFUI.make({
   focusNote: function () { return side() ? PL.callNote() : ""; },
   onPanel: function (act, t) {
     if (act && act.indexOf("p-") === 0) { PL.act(act, t); save(); return; }
-    if (act === "roe") { S.game.roe.homeStrikes = t.checked; save(); ui.redraw(); }
     if (act === "watch") { S.view = t.dataset.val; S.seat = null; S.watch = true; ui.sel = null; ui.pick = null; save(); return render(); }
     if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); render(); }
   },
@@ -111,8 +110,6 @@ var PL = SFPlan.screen({
 PL.listen($("panel")); PL.listen($("coaTop"));
 function whiteHtml() {
   var g = S.game, h = '<h2 class="ph">White Cell view</h2><p class="note">Everything, with no fog. In a real match only the White Cell laptop shows this; each seat sees only its own side. Orders are given in the USA and China views.</p>';
-  h += '<section class="card"><h3>Rules of engagement</h3><label class="chk"><input type="checkbox" data-act="roe"' + (g.roe.homeStrikes ? " checked" : "") +
-    "> Strikes on home bases allowed</label><p class=\"note\">Off at the start. They open for both sides on day " + E.HOME_DAY + "; this switch opens them early, for testing.</p></section>";
   h += '<section class="card"><h3>Inject deck</h3><p class="note">The game draws an inject about every other day. ' + (g.deck || []).length + ' cards left; the next is hidden.</p><div class="row"><button type="button" class="btn sm" data-act="inject"' + (g.over ? " disabled" : "") + ">Release the next inject now</button></div></section>";
   h += whiteCoas();
   h += whiteSupply(g);

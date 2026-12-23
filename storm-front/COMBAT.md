@@ -66,7 +66,7 @@ Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`S
 - **When it opens:** at the end of the day it is bought (step 9), so it pays from the next day. If the spot was lost during the day, the supply comes back.
 - **What it is:** a full base. Aircraft refuel and park there, its radar sees 2 cells, and any building that goes on a base can stand there. It needs no building first.
 - **Hitting a base:** a strike or missile hits the base itself when the player names the base, or when nothing else can be seen in the cell. A hit takes the attacker's damage (1 from a fighter, 2 from a bomber, salvo or DF-26) off its hit points and craters the runway. Lost hit points don't come back; the runway is repaired as before.
-- **Home land is off limits until day 6** (`HOME_DAY`): from day 6 both sides may strike bases on the enemy's home land, every match. It replaced the random ROE card. An Outpost on an island can be struck from day 1.
+- **Bases can be struck from day 1** (Captain Russell, 23 Dec 2026; home land was off limits until day 6 before). The side still has to find a base first.
 - **Overrun:** an enemy Outpost on an island you now hold falls at once, for the same 8 VP.
 - The Expeditionary airstrip is off sale (an Outpost does its job). The ACE strip stays as the USA's cheaper version (step 7).
 
@@ -165,7 +165,7 @@ Both sides' orders resolve together, in this order:
    - Every unit moves at the same time to its ordered cell. Units do not fight along the way.
    - Aircraft can't launch from a cratered runway, or from a base under a cyber ground stop.
    - **Damaged aircraft** (Captain Russell, 21 Dec 2026, gameplay review: one token is a squadron, and a squadron that takes a hit goes home): an aircraft below its full hit points is damaged. It can't shoot, strike, fire salvos, refuel others, land a garrison or carry a SAM. Airborne, it flies home by itself to the nearest friendly field it can reach (`rtbCell`); its orders are dropped. Parked, it stays on the ramp until it is repaired (step 7). A second hit destroys it as before.
-   - Launching from an underground hangar costs 1 cell of move. A fuel farm adds 1. The Afterburners main effort adds 1.
+   - A fuel farm adds 1. The Afterburners main effort adds 1.
    - A garrison moves 1 cell a day on its own island (the DIRMOBFOR orders it).
    - A typhoon's area is closed to aircraft: none may end its move there.
    - A tanker inside a volcanic ash cloud (inject) refuels no one.
@@ -181,7 +181,7 @@ Both sides' orders resolve together, in this order:
    - Each hit does 1 damage.
    - **Scramble** (the Defend COA, 22 Dec 2026): a fighter parked at one of its side's bases also shoots, at an enemy aircraft its side sees within 2 cells (farther if its own range is). The base's runway must be open and not under a ground stop, the fighter undamaged, and a multirole jet on its air-to-air loadout. A CCA doesn't scramble. Without this COA a parked fighter never shoots.
    - **Aces** (the Air COA, 22 Dec 2026): a fighter whose hit helps shoot down an enemy aircraft is an ace from then on (`u.ace`): 1 step on its air-to-air odds (55% becomes 70%) for the rest of the match. A unit is an ace once; it doesn't add up.
-4b. **SEAD** (Captain Russell, 21 Dec 2026, gameplay review). Each airborne multirole jet on its SEAD loadout, not damaged, fires one anti-radiation missile at an enemy SAM its side sees within 2 cells (`SEAD_RANGE`) of where it ends the day: an A2 designated SAM first, then one not already offline, then the nearest. A hit silences the SAM for the day: it fires at no aircraft in step 5 and intercepts no missiles in step 6. Nothing is destroyed. A decoy that looks like a SAM is destroyed by a hit and gives no points. The strike rules hold: no SAM on an enemy home base until day 6, none in a no-strike area, a city or a shipping lane. A SAM on Stealth that hasn't fired is hidden, so it can't be targeted; Enhanced Sensors keeps the radar on, so SEAD hits it 70% of the time, not 55%. On SEAD the jet does no air-to-air and no strike.
+4b. **SEAD** (Captain Russell, 21 Dec 2026, gameplay review). Each airborne multirole jet on its SEAD loadout, not damaged, fires one anti-radiation missile at an enemy SAM its side sees within 2 cells (`SEAD_RANGE`) of where it ends the day: an A2 designated SAM first, then one not already offline, then the nearest. A hit silences the SAM for the day: it fires at no aircraft in step 5 and intercepts no missiles in step 6. Nothing is destroyed. A decoy that looks like a SAM is destroyed by a hit and gives no points. The strike rules hold: none in a no-strike area, a city or a shipping lane. A SAM on Stealth that hasn't fired is hidden, so it can't be targeted; Enhanced Sensors keeps the radar on, so SEAD hits it 70% of the time, not 55%. On SEAD the jet does no air-to-air and no strike.
 5. **SAMs.**
    - Each SAM with missiles left that is not offline from a Cyber Attack or SEAD fires up to 2 shots at enemy aircraft within 2 cells (3 with Extended-range interceptors; 1 farther in Enhanced Sensors).
    - **Integrated air defense (China):** a Chinese SAM fires at any aircraft its side sees, and reaches 1 cell farther while it stands on a Chinese base. A US SAM fires only at aircraft its own radar sees (2 cells, stealth jets only next to it).
@@ -191,17 +191,17 @@ Both sides' orders resolve together, in this order:
    - **Strikes:**
      - A strike aircraft must end its move on the target cell or next to it.
      - It hits the unit or building the player picked, if its side can see it. Otherwise it hits the most expensive enemy ground unit, parked aircraft or building its side can see in that cell. One strike hits one thing.
-     - Aircraft in an underground hangar can't be struck. Aircraft in hardened shelters take half damage, rounded down.
+     - Aircraft in hardened shelters take half damage, rounded down.
      - A building is destroyed by one hit. A decoy is destroyed by one hit and gives no points.
      - Targeting pods add 1 step (70% becomes 85%). GPS jamming (inject) takes 1 off. A no-strike area (the civilian evacuation inject) can't be targeted.
-     - With nothing else seen in an enemy base's cell, or when the base itself is the target, the strike hits the base (Bases and Outposts above). Bases on the enemy's home land can't be struck until day 6.
+     - With nothing else seen in an enemy base's cell, or when the base itself is the target, the strike hits the base (Bases and Outposts above).
      - **Burn their stockpile** (the Strike COA, 22 Dec 2026): every hit by a strike, salvo or DF-26 in an enemy base's cell also destroys 2 of the enemy's supply, whatever it hit.
      - Each hit does 1 damage, or 2 from a bomber.
    - **Cruise missiles:**
      - Each salvo flies to a cell within the bomber's salvo range: 4 for the JASSM-ER, 5 for the CJ-20 (6 until the tech tree tuning, 16 Dec 2026).
      - Every enemy SAM with missiles left, not offline from a Cyber Attack or SEAD, within its SAM reach of the target gets one try to intercept it, until one succeeds. A SAM has 2 intercepts a turn.
      - A salvo that gets through rolls to hit and does 2 damage.
-   - **DF-26 (China):** the battery stands on a Chinese base and fires at any cell within 8, then fires again two days later (every other day: day 1, day 3, day 5). It flies and is intercepted like a salvo (a Patriot stops it 70% of the time), rolls at step 4 (70%) and does 2 damage. Enemy home bases are off limits until day 6, as for strikes.
+   - **DF-26 (China):** the battery stands on a Chinese base and fires at any cell within 8, then fires again two days later (every other day: day 1, day 3, day 5). It flies and is intercepted like a salvo (a Patriot stops it 70% of the time), rolls at step 4 (70%) and does 2 damage.
    - **Shipping lane:** a strike or salvo into a cell of a shipping lane inject costs the striking side 5 VP.
 7. **Logistics.**
    - **Reloads (A4/A7, 21 Dec 2026):** the side gets 2 reloads a day and 1 more for each Munitions Storage on its own ground (`reloadsFor`). A reload fills a SAM's 4 missiles, or puts 1 salvo on a bomber parked at a base or strip. Free, no approval.
@@ -244,11 +244,11 @@ Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score th
 **Research points each turn** (Captain Russell, 22 Dec 2026): 2 from the Main Base, none from Outposts, 1 from the research station island, and 2 more with the Research main effort, paid when it is locked in (`payFocus`). Each side starts with 3. Every screen shows the projected supply and research for the end of the day under its balances (`projected`).
 
 9. **Arrivals.** Bought units appear on the base named in the buy list (aircraft parked; at the Main Base if that Outpost fell today), Outposts open on their cell, buildings appear at their place (refunded if the place was lost this turn), decoys appear on their cell.
-10. **Next turn.** A Chinese upgrade bought last turn is ready. On day 6 home bases open to strikes for both sides. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
+10. **Next turn.** A Chinese upgrade bought last turn is ready. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
 
 The game ends after turn 10. Most points wins, and a tie is a draw. The White Cell may end it early; it is then scored as if that turn were the last (islands held get their +8).
 
-**Decentralized execution (USA trait, Captain Russell, 22 Dec 2026).** When a US strike or salvo comes up in the resolve and nothing its side can see is left in the target cell (it moved, or an earlier shot destroyed it), the crew picks another target by itself: within 1 cell of a striking aircraft, or within salvo range of the bomber. An A2 designated target comes first, then the most costly, then the nearest to the old one. The strike rules still hold (no home bases before day 6, no no-strike area), and it never picks a cell in a city or a shipping lane. A bomber firing 2 salvos checks before each one, and with nothing else in range it keeps the salvo for another day. An order at an enemy base stays there and hits the base; it never picks a base as the new target. A Chinese aircraft, salvo or DF-26 follows its order: it finds nothing, and the missile is spent (`adapt` in `engine.js`).
+**Decentralized execution (USA trait, Captain Russell, 22 Dec 2026).** When a US strike or salvo comes up in the resolve and nothing its side can see is left in the target cell (it moved, or an earlier shot destroyed it), the crew picks another target by itself: within 1 cell of a striking aircraft, or within salvo range of the bomber. An A2 designated target comes first, then the most costly, then the nearest to the old one. The strike rules still hold (no no-strike area), and it never picks a cell in a city or a shipping lane. A bomber firing 2 salvos checks before each one, and with nothing else in range it keeps the salvo for another day. An order at an enemy base stays there and hits the base; it never picks a base as the new target. A Chinese aircraft, salvo or DF-26 follows its order: it finds nothing, and the missile is spent (`adapt` in `engine.js`).
 
 ## The economy (week 3)
 
@@ -272,11 +272,11 @@ Captain Russell, 16 Dec 2026: like Command & Conquer, units and upgrades unlock 
 | ISR Operations Center | A2 | 3 | | ISR drones, the early warning jet, the A2 upgrades |
 | Air Mobility Hangar | DIRMOBFOR | 3 | | Tankers, airlift, garrisons, the DIRMOBFOR upgrades |
 | Cyber Operations Center | A6 | 3 | | Both cyber tasks on the same day, the A6 upgrades |
-| Civil Engineer Squadron | A4/A7 | 3 | | SAM batteries, shelters, maintenance hangar, fuel farm, radar site, underground hangar, the A4/A7 upgrades |
+| Civil Engineer Squadron | A4/A7 | 3 | | SAM batteries, shelters, maintenance hangar, fuel farm, radar site, the A4/A7 upgrades |
 | Weapons Storage Area | A3 | 5 | Squadron Operations | Bombers, munitions storage, Targeting pods, Deep magazines, the DF-26 battery |
 | Outpost | A4/A7 | 5 | | Nothing: a small base (Bases and Outposts above) |
 
-Buildings that need the Civil Engineer Squadron: Hardened shelters 4, Maintenance hangar 4, Fuel farm 3, Radar site 3, Underground hangar 5 (China). Munitions storage 3 needs the Weapons Storage Area. The Supply depot and Expeditionary airstrip are off sale (old saves only). The production buildings got cheaper and Outposts were added on 22 Dec 2026.
+Buildings that need the Civil Engineer Squadron: Hardened shelters 4, Maintenance hangar 4, Fuel farm 3, Radar site 3. Munitions storage 3 needs the Weapons Storage Area. The Supply depot and Expeditionary airstrip are off sale (old saves only). The production buildings got cheaper and Outposts were added on 22 Dec 2026.
 
 - Each seat asks for its own row's buildings and the A4/A7 approves them. A building is ready the next day.
 - A production building goes on one of your bases, one of each kind per base. A unit it unlocks arrives at a base where that building stands (`arrivalsFor`), so building at an Outpost puts new units closer to the fight.
@@ -305,7 +305,7 @@ A seeded deck of 14 cards (`INJECTS` in `data.js`, reworked 20 Dec 2026, Captain
 | Monsoon | No airlift can land a garrison on one island for 2 days |
 | Rogue wave | Garrisons on the beach cells of one island (one with garrisons if any) lose 1 hit point |
 
-The ROE change card left the deck on 22 Dec 2026: home bases now open on day 6 in every match, shown to both sides like a card. The old one-sided cards (runway cratered, tanker grounded, comms, intel windfall, defector, reinforcements, fuel shortage) are out of the deck; their rules stay in the engine so an old saved match still loads.
+The old one-sided cards (runway cratered, tanker grounded, comms, intel windfall, defector, reinforcements, fuel shortage) are out of the deck; their rules stay in the engine so an old saved match still loads.
 
 ## Starting forces (each side)
 
@@ -319,7 +319,7 @@ Since 22 Dec 2026 (Captain Russell: the opening days are about what to build): 7
 
 Before the tech tree each side also started with 2 stealth multirole jets, 1 bomber with 2 salvos, 2 tankers and 1 early warning jet. The engine tests still play that opening (with every production building standing) for the rules they check.
 
-The test mode's White Cell view has a switch that allows strikes on home bases and a button that releases the next inject, for testing.
+The test mode's White Cell view has a button that releases the next inject, for testing.
 
 ## Checking the engine
 
@@ -350,7 +350,7 @@ Captain Russell, 18 Dec 2026: COA development is its own phase, led by a seventh
 |---|---|
 | Island hop: take the islands one at a time | Which island first (every island is an option) |
 | Sweep, then seize: win the air, then land | Which island to clear the sky over |
-| Strike their base: garrisons now, home bases from day 6 | Hit their garrisons, SAMs or Main Base first |
+| Strike their base: their garrisons and their Main Base | Hit their garrisons, SAMs or Main Base first |
 | Turtle defense: hold close to home | The home coast only, or home and the nearest island |
 | Feint and land: show force at one island, land on another | Which island to land on |
 

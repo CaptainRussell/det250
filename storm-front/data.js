@@ -118,8 +118,7 @@ var BUILDINGS = {
   airstrip: {name:"Expeditionary airstrip", short:"STRIP", cost:6, where:"island", needs:"ces", text:"Off sale (an Outpost does its job; kept for old saves). Aircraft refuel and park on this island while your garrison holds it."},
   /* ACE strip (Captain Russell, 21 Dec 2026): the USA's unique building, built by a US garrison on its own island
      (an order on the garrison, 3 supply, JFACC approves), never bought in Force Development */
-  ace:      {name:"ACE strip", short:"ACE", cost:3, where:"airlift", side:"usa", text:"Agile Combat Employment: a US garrison builds it on its island. US aircraft refuel and park there while the island is held."},
-  hangar:   {name:"Underground hangar", short:"UGH", cost:5, where:"base", needs:"ces", side:"china", text:"Aircraft parked here can't be struck, but move 1 less the day they launch."}
+  ace:      {name:"ACE strip", short:"ACE", cost:3, where:"airlift", side:"usa", text:"Agile Combat Employment: a US garrison builds it on its island. US aircraft refuel and park there while the island is held."}
 };
 /* Upgrades by seat, each asked for by its own seat and approved by the A5/A9 with research points (cost = RP, 2 or 4;
    Captain Russell, 14 Dec 2026). Ready the day after purchase (the USA's the same day); a seat may buy several a day. */
@@ -254,10 +253,10 @@ var ART = {
   unitArt: {garrison: {usa: "garrison-usa", china: "garrison-china"}},
   emblem: {cmt: 1, csf: 1},
   buildings: {outpost: "b-airstrip", depot: "b-depot", shelters: "b-shelters", maint: "b-maint", fuelfarm: "b-fuelfarm", munitions: "b-munitions",
-    radar: "b-radar", airstrip: "b-airstrip", hangar: "b-hangar", ace: "b-ace",
+    radar: "b-radar", airstrip: "b-airstrip", ace: "b-ace",
     sqops: "b-sqops", isr: "b-isr", amh: "b-amh", cyops: "b-cyops", ces: "b-ces", wsa: "b-wsa"},
   injects: {typhoon: "i-typhoon", crater: "i-crater", tanker: "i-tanker", gps: "i-gps", comms: "i-comms",
-    windfall: {usa: "i-windfall-usa", china: "i-windfall-china"}, defector: "i-defector", "roe-home": "i-roe", "roe-sector": "i-roe",
+    windfall: {usa: "i-windfall-usa", china: "i-windfall-china"}, defector: "i-defector", "roe-sector": "i-roe",
     shipping: "i-shipping", reinforce: "i-reinforce", satout: "i-satout", fuel: "i-fuel",
     quake: "i-quake", ash: "i-ash", solar: "i-solar", fishing: "i-fishing", seafog: "i-seafog", monsoon: "i-monsoon", wave: "i-wave",
     evac: "i-evac", debris: "i-debris", depotfire: "i-depotfire",
@@ -290,17 +289,16 @@ var ISLAND_PERKS = {
    pictures come). Change the engine and SIDES.md with these. */
 var TRAITS = {
   usa: [
-    {k:"decentral", kind:"Trait", name:"Decentralized execution", art:"t-decentral", text:"A US strike or salvo whose target is gone picks another in reach, or keeps its missile. China's is wasted."},
-    {k:"fastres", kind:"Trait", name:"Rapid fielding", art:"t-fastres", text:"A US upgrade works the day it is bought. China's is ready the next day."},
-    {k:"patriot", kind:"Trait", name:"Missile defense", art:"patriot", text:"The Patriot stops a cruise missile or DF-26 70% of the time. China's HQ-9 stops 55%."},
-    {k:"cca", kind:"Unique unit", name:"CCA wingman", art:"cca", text:"Ends its move with a US fighter: the fighter hits 15 points more often, for example 55% becomes 70%, and the CCA takes the first hit."},
+    {k:"decentral", kind:"Trait", name:"Decentralized execution", art:"t-decentral", text:"A US strike or salvo whose target is gone picks another in reach, or keeps its missile."},
+    {k:"fastres", kind:"Trait", name:"Rapid fielding", art:"t-fastres", text:"US upgrades work the day they are bought, not the next day."},
+    {k:"patriot", kind:"Trait", name:"Missile defense", art:"patriot", text:"US SAM sites are 15% better at stopping cruise missiles."},
+    {k:"cca", kind:"Unique unit", name:"CCA wingman", art:"cca", text:"CCA wingmen supporting fighters increase their accuracy by 15%."},
     {k:"ace", kind:"Unique building", name:"ACE strip", art:"b-ace", text:"A US garrison on a held island builds it for 3 supply. US aircraft refuel and park there."}
   ],
   china: [
-    {k:"mass", kind:"Trait", name:"Mass production", art:"t-mass.svg", text:"Every Chinese unit costs 1 less supply (2 at least)."},
+    {k:"mass", kind:"Trait", name:"Mass production", art:"t-mass.svg", text:"Every Chinese unit costs 1 less supply."},
     {k:"iads", kind:"Trait", name:"Integrated air defense", art:"t-iads", text:"A Chinese SAM fires at any aircraft China sees, and reaches 1 cell farther on a Chinese base."},
-    {k:"df26", kind:"Unique unit", name:"DF-26 battery", art:"df26", text:"Fires from a Chinese base at any cell within 8, then fires again every other day."},
-    {k:"hangar", kind:"Unique building", name:"Underground hangar", art:"b-hangar", text:"Aircraft parked there can't be struck, but move 1 less the day they launch."}
+    {k:"df26", kind:"Unique unit", name:"DF-26 battery", art:"df26", text:"Fires from a Chinese base at any cell within 8, then fires again every other day."}
   ]
 };
 var SF = {ISLAND_PERKS: ISLAND_PERKS, TRAITS: TRAITS, TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};

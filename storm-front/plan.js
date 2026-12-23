@@ -473,7 +473,7 @@ function forcesHtml(side, fd) {
         '<span class="d1p">' + awPic(k, side) + (u.n > 1 ? "<i>×" + u.n + "</i>" : "") + "</span><b>" + esc(U[k] && U[k].short || nm) + "</b><small>" + esc(u.at.join(", ")) + "</small></button>"; }).join("") + "</div></div>";
   }).join("");
   var sup = (SC.startSupply || {})[side] || 0, rp = (SC.startResearch || {})[side] || 0;
-  return '<section class="d1force"><div class="d1head"><b>Your day 1 forces</b><span>' + sup + " supply · " + rp + ' research points · no buildings, no Outposts yet</span></div><div class="d1cols">' + cols + "</div></section>";
+  return '<section class="d1force"><div class="d1head"><b>Your day 1 forces</b><span>' + sup + " supply · " + rp + ' research points</span></div><div class="d1cols">' + cols + "</div></section>";
 }
 /* A day 1 unit's card in the right panel, where the ground card sits (Captain Russell, 21 Dec 2026: a tap on Your
    day 1 forces shows the unit there instead of opening Force Development). Tap it again or Close to go back. */
@@ -561,7 +561,7 @@ function coaPicker(plan, side, ok) {
     return '<button type="button" class="coa6 ' + side + (on ? " on" : "") + (lk != null && lk !== n ? " dimc" : "") + '" data-act="p-coa" data-k="' + q.k + '"' + (ok && (on || !full) ? "" : " disabled") + ">" +
       '<span class="c6art">' + art(q.art) + (on ? '<b class="c6n">COA ' + (n + 1) + "</b>" : "") + "</span>" +
       '<span class="c6name">' + esc(q.name) + "</span>" +
-      '<span class="c6get"><b>' + esc(q.ab) + "</b>" + esc(q.fx) + "</span></button>";
+      '<span class="c6get"><b>' + esc(q.ab) + "</b><span>" + esc(q.fx) + "</span></span></button>";
   }).join("") + "</div>";
 }
 /* One proposed COA on the Build COAs tab: the COA, its scheme of maneuver and option, the map and the risk. */
@@ -662,7 +662,7 @@ function stepGo(plan, side, n, seats, ph) {
   if (n !== plan.step || n >= LAST) return n < plan.step ? '<p class="steplock">✓ ' + esc(STEPS[n].name) + " is locked in.</p>" : "";
   var who = stepWho(n, seats) && stage(ph) === "plan", why = stepBlock(plan, side);
   return '<div class="row stepgo"><button type="button" class="btn go" data-act="p-step"' + (who && !why ? "" : " disabled") + ">" + esc(STEPS[n].go) + "</button><small>" +
-    esc(!who ? "The " + STEPS[n].who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(" or ") + " finishes this step." : why || "This locks the step: it can't be changed after.") + "</small></div>";
+    esc(!who ? "The " + STEPS[n].who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(" or ") + " finishes this step." : why || "") + "</small></div>";
 }
 /* The Traits tab (Captain Russell, 21 Dec 2026: explain the traits of the side the staff plays, with an option to see
    the enemy's). Read only for every seat, open at every step, never numbered or locked, and it never changes the
@@ -671,11 +671,10 @@ function stepGo(plan, side, n, seats, ph) {
 function flagArt(sd) { return art("flag-" + sd + ".webp"); }
 function traitPic(sd, q) { var S = root.SFUI; if (!S || !S.img) return ""; var n = U[q.art] && S.unitArt ? S.unitArt(q.art, sd) : q.art; return n ? S.img(n, "", q.name) : ""; }
 function traitsHtml(side, o, go) {
-  var T = (root.SF_DATA && root.SF_DATA.TRAITS) || {}, en = E.OTHER[side], cur = o.trs === "enemy" ? en : side, mine = cur === side;
+  var T = (root.SF_DATA && root.SF_DATA.TRAITS) || {}, en = E.OTHER[side], cur = o.trs === "enemy" ? en : side;
   var sw = '<div class="seg trseg" role="group" aria-label="Whose traits">' + [[side, "own", "you"], [en, "enemy", "enemy"]].map(function (q) {
     return '<button type="button" data-act="p-trs" data-w="' + q[1] + '" aria-pressed="' + (cur === q[0]) + '">' + flagArt(q[0]) + esc(NAME[q[0]]) + " (" + q[2] + ")</button>"; }).join("") + "</div>";
-  return '<section class="trpage ' + cur + '"><div class="trtop"><div><h3>' + (mine ? "What makes your side different" : "What makes the enemy different") + "</h3>" +
-    '<p class="note">' + (mine ? "Both staffs play by the same rules, except these. Build your COAs around them." : "Expect these from " + esc(NAME[en]) + ". Plan against them.") + "</p></div>" + sw + "</div>" +
+  return '<section class="trpage ' + cur + '"><div class="trtop"><h3>Traits</h3>' + sw + "</div>" +
     '<div class="trcards">' + (T[cur] || []).map(function (q) {
       return '<article class="trcard ' + cur + '"><span class="trpic">' + traitPic(cur, q) + '</span><span class="trtx"><i class="trkind">' + esc(q.kind) + "</i><b>" + esc(q.name) + "</b><span>" + esc(q.text) + "</span></span></article>"; }).join("") + "</div>" + (go || "") + "</section>";
 }
@@ -698,7 +697,7 @@ function planHtml(plan, side, o) {
   if (tab === "traits") h += traitsHtml(side, o, stepGo(plan, side, SI.traits, seats, ph));
   if (tab === "mission") {
     h += stdView(missionHtml(side) +
-      '<div class="shadekey"><span><i class="hl ' + side + '"></i>Your home land</span><span><i class="hl ' + E.OTHER[side] + '"></i>Enemy home land</span></div><p class="note">Enemy bases are hidden until your sensors find them.</p>' +
+      '<div class="shadekey"><span><i class="hl ' + side + '"></i>Your home land</span><span><i class="hl ' + E.OTHER[side] + '"></i>Enemy home land</span></div>' +
       stepGo(plan, side, SI.mission, seats, ph),
       imap(side, null, o, plan.step > SI.bases ? B : {}, {flags: true, big: true}) + forcesHtml(side, o.unit || true),
       o.unit ? unitPanel(side, o.unit) : terrainPanel(side, "mission", o.cell, o.tkey, plan.step > SI.bases ? B.main : null));
@@ -707,18 +706,18 @@ function planHtml(plan, side, o) {
     var can = canNow(plan, "bases.main", seats, ph), slot = o.slot || "main", picked = {};
     SLOTS.forEach(function (q) { picked[q[0]] = plan.bases[q[0]]; });
     var bcell = o.cell || (o.tkey ? null : picked[slot]) || null;
-    h += stdView('<div class="bpside"><p class="note">' + (plan.step > SI.bases ? "Your Main Base is locked in." : can ? "Click a cell on your home land, not in a city. The enemy can't see it until it finds it. From day 6 it can be struck, so leave room for SAMs. You build Outposts later, during the match." : "The A5/A9 places the Main Base.") + "</p>" +
+    h += stdView('<div class="bpside">' +
       SLOTS.map(function (q) { var p = picked[q[0]];
         return '<button type="button" class="bslot ' + side + (slot === q[0] && can && plan.step === SI.bases ? " on" : "") + '" data-act="p-slot" data-k="' + q[0] + '"' + (can && plan.step === SI.bases ? "" : " disabled") + '><b class="bmk">' + q[2] + "</b><span>" + esc(q[1]) + "<small>" + (p ? esc(E.placeOf(p[0], p[1])) + " (" + p[0] + ", " + p[1] + ")" : "Not placed") + "</small></span></button>"; }).join("") +
       (q0(o.msg) ? '<p class="bperr">' + esc(o.msg) + "</p>" : "") +
-      '<div class="fogkey"><button type="button" class="tkb' + (o.nofog ? "" : " on") + '" data-act="p-fog" aria-pressed="' + !o.nofog + '"><i class="lg fogsw"></i>Fog estimate</button><small>Day 1: what your Main Base and the units that start there can see. Dark cells stay hidden until something flies there.</small></div>' +
+      '<div class="fogkey"><button type="button" class="tkb' + (o.nofog ? "" : " on") + '" data-act="p-fog" aria-pressed="' + !o.nofog + '"><i class="lg fogsw"></i>Fog estimate</button><small>What you can see on day 1.</small></div>' +
       stepGo(plan, side, SI.bases, seats, ph) + "</div>",
       imap(side, null, {terrain: o.terrain, cell: bcell, tkey: o.tkey}, picked, {big: true, pick: can && plan.step === SI.bases ? slot : null, fog: o.nofog ? null : fogSeen(side, picked)}),
       terrainPanel(side, "bases", bcell, o.tkey, picked.main));
   }
   if (tab === "coas") {
     var canCoa = canNow(plan, "coas.0", seats, ph) && plan.pick.coa == null, b = built(plan);
-    var cnote = '<p class="note">' + (canCoa ? "Pick and build three COAs. Each one gives your side one ability for the whole match. Then give each a scheme of maneuver, and recommend one to the JFACC." : plan.step > SI.coas ? "The COAs are locked in." : "The A5/A9 picks the COAs. Check that each one works for your seat.") + "</p>";
+    var cnote = canCoa ? '<p class="note">Pick three COAs, give each a scheme of maneuver, then recommend one.</p>' : "";
     if (plan.pick.coa != null) h += coaSlot(plan, side, plan.pick.coa, false, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, solo: true, after: cnote + stepGo(plan, side, SI.coas, seats, ph)});
     else h += cnote + '<div class="pwith"><div>' + coaPicker(plan, side, canCoa) +
       (b.length ? '<div class="coaslots">' + b.map(function (n) { return coaSlot(plan, side, n, canCoa, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, canRec: canCoa && canNow(plan, "pick.rec", seats, ph)}); }).join("") + "</div>" : "") + stepGo(plan, side, SI.coas, seats, ph) + "</div>" +
@@ -726,7 +725,7 @@ function planHtml(plan, side, o) {
   }
   if (tab === "enemy") {
     var canE = canNow(plan, "intel.ml", seats, ph);
-    h += stdView('<p class="note">How will the enemy fight? Pick the scheme you expect for each, ask the A2. Their bases are hidden, so the ? on their land is a guess at their Main Base.</p>' +
+    h += stdView('<p class="note">Pick the scheme you expect for each. The ? is a guess at their Main Base.</p>' +
       EW.map(function (q) { return enemyCard(plan, side, q, canE); }).join("") + stepGo(plan, side, SI.enemy, seats, ph),
       imap(side, null, {terrain: o.terrain, cell: o.cell, tkey: o.tkey, enemy: enemyArrows(plan, side, o.ew || "ml")}, B, {big: true, ewTog: o.ew || "ml"}),
       terrainPanel(side, "mission", o.cell, o.tkey, B.main));
@@ -735,9 +734,8 @@ function planHtml(plan, side, o) {
     var en = '<div class="enemyline">' + EW.map(function (q) { var e = plan.intel[q[0]], t = plan.intel[q[2]];
       return '<p><span class="etag2 ' + q[0] + '">' + (q[0] === "ml" ? "ML" : "MD") + "</span><b>" + esc(q[1]) + ":</b> " + (e ? esc(eLine(side, e)) : '<span class="blank">Not picked</span>') + (filled(t) ? '<small>' + esc(String(t).trim()) + "</small>" : "") + "</p>"; }).join("") +
       "</div>";
-    var enNote = '<p class="note">Their base locations are an estimate: you haven\'t seen their bases yet.</p>';
     var mo = {terrain: o.terrain, cell: o.cell, tkey: o.tkey, tent: o.tent, canPick: canNow(plan, "pick.coa", seats, ph), enemy: enemyArrows(plan, side, o.ew || "ml"), ewTog: o.ew || "ml"};
-    if (plan.pick.coa != null) { mo.after = en.replace(/<\/div>$/, enNote + "</div>"); h += matrix(plan, side, mo); }
+    if (plan.pick.coa != null) { mo.after = en; h += matrix(plan, side, mo); }
     else h += '<div class="pwith"><div>' + en + matrix(plan, side, mo) + "</div>" + terrainPanel(side, "mission", o.cell, o.tkey, B.main) + "</div>";
   }
   return h + "</div>";
@@ -816,7 +814,8 @@ function liveOverlay(plan, side, v, w) {
 /* the same steps in the selection box at the left, with a switch for the enemy COA */
 function liveCard(plan, side, v, w) {
   var c = pickedCoa(plan), li = c && coaInfo(side, c.k); if (!li) return "";
-  var sch = schemeNow(plan, v), h = '<section class="card ucard sel bdet coacard"><div class="uhead"><span class="uthumb">' + art(li.art) + '</span><div class="uht"><b>' + esc(coaTitle(c, plan.pick.coa, side)) + "</b><small>" + esc(schName(sch)) + "</small></div></div>";
+  var sch = schemeNow(plan, v), h = '<section class="card ucard sel bdet coacard"><div class="uhead"><span class="uthumb">' + art(li.art) + '</span><div class="uht"><b>' + esc(coaTitle(c, plan.pick.coa, side)) + "</b><small>" + esc(schName(sch)) + "</small></div></div>" +
+    '<p class="cobene"><small>Your benefit: ' + esc(li.ab) + "</small>" + esc(li.effect) + "</p>";
   h += '<ol class="lsteps">' + liveSteps(plan, side, v).map(function (q, i) {
     return '<li class="' + (q.done ? "done" : q.next ? "next" : "") + '"><i class="' + side + '">' + (q.done ? "✓" : i + 1) + "</i><b>" + esc(q.name) + "</b><small" + (q.by ? ' class="' + q.by + '"' : "") + ">" + esc(q.state) + "</small></li>"; }).join("") + "</ol>";
   var has = EW.filter(function (q) { return enemyX(side, plan.intel[q[0]]); });
@@ -1272,14 +1271,14 @@ function aarHtml(d) {
   var h = '<div class="aarhead"><h2>After action review</h2><div class="row"><button type="button" class="btn go" data-act="p-print">Print or save as PDF</button></div></div>';
   h += '<div class="aargrid">';
   h += '<section class="card"><h3>Result</h3><p class="big">' + esc(g.winner === "draw" ? "A draw" : NAME[g.winner] + " wins") + "</p><p>" + E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + vpi(s) + " " + g.vp[s] + "</span>"; }).join(" ") +
-    '</p><p class="note">Decided by the game, by the rules: points for islands held each day and at the end, for kills, and for a cratered enemy Main Base runway. ' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder; return esc(i.name) + ": " + (hd ? NAME[hd] : "not held"); }).join(". ") + ".</p></section>";
+    '</p><p class="note">' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder; return esc(i.name) + ": " + (hd ? NAME[hd] : "not held"); }).join(". ") + ".</p></section>";
   h += '<section class="card"><h3>Points over time</h3>' + (snaps.length > 1 ? vpChart(snaps) : '<p class="note">No days played.</p>') + "</section>";
   h += "</div>";
-  h += '<section class="card a9"><h3>A9 assessment: the plan against what happened</h3><p class="note">The A5/A9 leads this part: the COA and scheme, what really happened, the measures of effectiveness and the main effort each day.</p>' +
+  h += '<section class="card a9"><h3>A9 assessment: the plan against what happened</h3>' +
     sides.map(function (s) { return a9Html(g, d.plans[s], s); }).join("") + "</section>";
   if (snaps.length > 1) {
     var last = snaps[snaps.length - 1];
-    h += '<section class="card aartrk"><h3>The scheme of maneuver against what happened</h3><p class="note">Each staff\'s COA arrows, and where its units really went day to day. Did the play follow the plan?</p>' + trackKey() + '<div class="aarmaps">' + sides.map(function (s) {
+    h += '<section class="card aartrk"><h3>The scheme of maneuver against what happened</h3><p class="note">Did the play follow the plan?</p>' + trackKey() + '<div class="aarmaps">' + sides.map(function (s) {
       var c = pickedCoa(d.plans[s]);
       return '<figure><figcaption><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, d.plans[s].pick.coa, s)) : "no COA locked in") + "</figcaption>" +
         miniMap({u: [], see: last.see, gh: {}}, "truth", terrain, tracks(snaps, s, 10) + planDefs() + arrowSvg(c && expand(s, c, basesOf(d.plans[s], s)), s, "ghost")) + "</figure>";
@@ -1292,8 +1291,8 @@ function aarHtml(d) {
   }
   var inj = g.injects || [];
   h += '<section class="card"><h3>Injects</h3>' + (inj.length ? '<ul class="injlist">' + inj.map(function (i) { return "<li><b>Day " + i.turn + ":</b> " + esc(i.name) + (i.to && i.to !== "both" ? " (" + NAME[i.to] + ")" : "") + "</li>"; }).join("") + "</ul>" : '<p class="note">No injects this match.</p>');
-  h += '<p class="note">Talk it through: how did your play change after each inject?</p></section>';
-  h += '<section class="card"><h3>Team discussion</h3><p class="note">High level and not scored: what went well, what didn\'t, and why. Any seat can type; it saves with the AAR.</p>';
+  h += '<p class="note">How did your play change after each inject?</p></section>';
+  h += '<section class="card"><h3>Team discussion</h3><p class="note">What went well, what didn\'t, and why. Not scored.</p>';
   sides.forEach(function (s) {
     var p = d.plans[s];
     h += '<div class="aardisc"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + "</p>" + AAR_AREAS.map(function (a) {
@@ -1420,7 +1419,9 @@ function screen(o) {
     var wait = function (txt) {
       if (!b) return;
       b.hidden = !!txt; if (txt) b.disabled = true;
-      if (w) { w.hidden = !txt; w.textContent = txt || ""; }
+      /* said once, on the last step, not under every step (Captain Russell, 23 Dec 2026) */
+      var say = txt && o.plan(briefAt.side).step >= LAST;
+      if (w) { w.hidden = !say; w.textContent = say ? txt : ""; }
       if (b.parentNode && b.parentNode.classList) b.parentNode.classList.toggle("waiting", !!txt);
     };
     /* o.hold(): while the White Cell's planning clock runs, the planning room stays open on every seat and has no way

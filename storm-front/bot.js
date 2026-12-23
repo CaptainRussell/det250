@@ -42,7 +42,7 @@ function orders(game, side, opts) {
   function samThreat(x, y) {
     return foes.some(function (q) { var d = U[q.type]; return d && d.sam && E.dist(q.x, q.y, x, y) <= d.samRange + (q.side === "china" && E.baseAt(st, q.x, q.y) ? 1 : 0); });
   }
-  function hostileAt(x, y) { return E.cityAt(x, y) || (E.enemyBaseCell(st, side, x, y) && !st.roe.homeStrikes) || (st.shipping || []).some(function (c) { return c[0] === x && c[1] === y; }); }
+  function hostileAt(x, y) { return E.cityAt(x, y) || (st.shipping || []).some(function (c) { return c[0] === x && c[1] === y; }); }
 
   /* islands in the order this staff wants them: closest to its own fields first, the port next */
   var isl = SC.islands.slice().sort(function (a, b) { return islandDist(side, a) - islandDist(side, b) || (b.income || 0) - (a.income || 0); });
@@ -194,7 +194,7 @@ function orders(game, side, opts) {
     }
     /* no shot today: close on the island the enemy holds (or the focus), out of SAM reach and away from fighters */
     var goal = (contest[0] || focus).cells[0], hb = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === them && !b.out; })[0];
-    if (hb && st.turn >= E.HOME_DAY - 2 && !contest.length) goal = [hb.x, hb.y];
+    if (hb && !contest.length) goal = [hb.x, hb.y];
     setMove(u, best(u, function (p) { return -Math.abs(d2(p, goal) - d.salvoRange) * 2 - (samThreat(p[0], p[1]) ? 8 : 0) - (foes.some(function (q) { return U[q.type] && U[q.type].aa && !q.parked && E.dist(p[0], p[1], q.x, q.y) <= 2; }) ? 5 : 0); }));
   });
   /* DF-26: fire at the best visible target in range */
@@ -216,11 +216,11 @@ function orders(game, side, opts) {
   });
   var eMain = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === them && b.kind === "main"; })[0];
   var guess = SC.bases.filter(function (b) { return b.side === them && b.kind === "main"; })[0];
-  var scout = game.turn >= 4 && !eMain && guess && style !== "defensive" ? {at: [guess.x, guess.y]} : null;
+  var scout = !eMain && guess && style !== "defensive" ? {at: [guess.x, guess.y]} : null;
   /* A2: drones and the early warning jet look toward the focus island, out of SAM reach */
   mine.filter(function (u) { var d = U[u.type]; return d.kind === "air" && d.see && !d.aa && !d.carry && !d.salvos && !d.refuel; }).forEach(function (u, i) {
     var c = i % 2 ? (contest[0] || focus).cells[0] : focusCell, ew = U[u.type].role === "Early warning";
-    /* from day 4 a spare drone looks for the enemy Main Base, so the strikers have it once home bases open */
+    /* a spare drone looks for the enemy Main Base, so the strikers have it */
     if (!ew && i > 0 && scout && !scout.sent) { scout.sent = true; setMove(u, best(u, function (p) { return -Math.abs(d2(p, scout.at) - 2) * 2 - (samThreat(p[0], p[1]) ? 3 : 0); })); return; }
     setMove(u, best(u, function (p) { return -Math.abs(d2(p, c) - (ew ? 3 : 1)) * 2 - (samThreat(p[0], p[1]) ? 6 : 0) - (foes.some(function (q) { return U[q.type] && U[q.type].aa && !q.parked && E.dist(p[0], p[1], q.x, q.y) <= 2; }) ? 4 : 0); }));
   });

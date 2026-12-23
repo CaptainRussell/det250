@@ -429,14 +429,14 @@ function phaseCard() {
   var ph = H.phase, h = '<section class="card"><h3>' + phaseTitle() + "</h3>";
   if (ph === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + "</select></label>" +
     '<div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Intro brief</a></div>' +
-    '<p class="note">Every seat goes straight to Mission analysis. No one sees the game map until day 1.</p>';
+    '<p class="note">Every seat goes straight to Mission analysis.</p>';
   if (ph === "plan") h += planProg() + '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div>' +
     secsSel() + '<div class="row"><button type="button" class="btn go" data-act="start">Start day 1</button></div>';
   /* the clock holds while the day plays on this laptop (Captain Russell, 21 Dec 2026): the next day can't start until the
      playback ends (Skip on the caption bar ends it at once) */
   if (ph === "replay") h += secsSel() + '<div class="row">' + (!WATCHING && SFFX.busy() ? '<button type="button" class="btn go" disabled>Playing back day ' + (H.game.turn - 1) + "...</button></div><p class=\"note\">Start day " + H.game.turn + " opens when the playback ends. Skip on the caption bar ends it now.</p>" : '<button type="button" class="btn go" data-act="start">Start day ' + H.game.turn + "</button></div>");
   if (ph === "orders") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more">+1 minute</button>' +
-    '<button type="button" class="btn sm go" data-act="resolve">Resolve now</button></div><p class="note">The day resolves when the clock runs out.</p>';
+    '<button type="button" class="btn sm go" data-act="resolve">Resolve now</button></div>';
   if (ph === "over") h += '<p class="note">' + esc(H.game.winner === "draw" ? "A draw" : NAME[H.game.winner] + " wins") + ", " + H.game.vp.usa + " to " + H.game.vp.china + ".</p>";
   if (ph === "orders" || ph === "replay") h += planProg();
   return h + "</section>";
@@ -546,7 +546,7 @@ function balanceCard() {
 }
 function watchPanel() {
   var ph = H.phase, h = balanceCard() + '<section class="card"><h3>' + phaseTitle() + '</h3><p class="note">A White Cell screen: it watches both staffs. The host laptop runs the clock and the match.</p>' + (ph !== "lobby" ? planProg() : "") + "</section>";
-  if (!H.game.over && ph !== "lobby" && ph !== "plan") h += '<section class="card"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + " cards left. The deck picks which one.</p></section>";
+  if (!H.game.over && ph !== "lobby" && ph !== "plan") h += '<section class="card"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + " cards left.</p></section>";
   if (ph !== "lobby" && ph !== "plan") h += '<section class="card"><h3>Seats</h3>' + seatBoard(true) + "</section>";
   return h;
 }
@@ -555,7 +555,7 @@ function panelHtml() {
   var h = balanceCard() + (H.phase !== "over" ? roomCard() : "");
   h += phaseCard();
   if (H.phase === "lobby") h += mapCard();
-  if (!H.game.over && H.phase !== "lobby" && H.phase !== "plan") h += '<section class="card"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + ' cards left. The deck picks which one.</p>' +
+  if (!H.game.over && H.phase !== "lobby" && H.phase !== "plan") h += '<section class="card"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + ' cards left.</p>' +
     '<div class="row"><button type="button" class="btn sm" data-act="inject">Release the next inject now</button></div></section>';
   var devs = Object.keys(H.clients).filter(function (k) { return k !== TP && !H.clients[k].white; }).length, anyTP = Object.keys(H.seats).some(isTP);
   /* before day 1 the seat board is on the lobby board beside this panel */

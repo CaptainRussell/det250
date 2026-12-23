@@ -53,7 +53,7 @@ function useMap(spec, perks) {
 /* A saved match on a random map made before the board grew to 14 rows (22 Dec 2026) would redraw as a different
    map, so the pages start fresh instead. Classic only gained rows in the south and still loads. */
 /* Matches saved under older rules (starting outposts, COA units; before 22 Dec 2026) start fresh too. */
-var RULES = 2;
+var RULES = 3;
 function mapFits(st) { return st.rules === RULES && (!st.map || st.rows === SC.h); }
 function mapKey() { return MAP_KEY + (PERK_KEY ? "|" + PERK_KEY : ""); }
 var SIDES = ["usa", "china"];
@@ -247,7 +247,7 @@ var COAS = {
   usa: [
     coaDef("usa", "air", "Air Dominance", "Win the air first. Each fighter that scores a kill gets better, so early wins build on each other.", "Fighters can't take islands. Lose an ace and its edge is gone."),
     coaDef("usa", "seize", "Island Hop", "Grab the islands early. Every landing counts the same day, before the enemy can answer.", "The C-17 has no weapons. If the sky isn't clear, it gets shot down on the way in."),
-    coaDef("usa", "strike", "Long-Range Strike", "Hit their bases from far away. Every hit also takes supply they planned to spend.", "Bases on their home land are off limits until day 6."),
+    coaDef("usa", "strike", "Long-Range Strike", "Hit their bases from far away. Every hit also takes supply they planned to spend.", "Their bases stay hidden until you find them."),
     coaDef("usa", "isr", "Eyes Forward", "See them first. Two photos a day show both where they are and what they left behind.", "A photo can't shoot. Someone still has to act on it the same day."),
     coaDef("usa", "defend", "Fortress Bases", "Make your bases too costly to hit. Fighters on the ramp help the SAMs defend.", "Defense doesn't take islands. Defend too long and the enemy holds them."),
     coaDef("usa", "sustain", "Sustain the Fight", "Outlast them. Build Outposts early, and each one adds supply and a place to refuel.", "Slow to pay off. The enemy may move first while you build up.")
@@ -255,7 +255,7 @@ var COAS = {
   china: [
     coaDef("china", "air", "Fighter Sweep", "Win the air first. Each fighter that scores a kill gets better, so early wins build on each other.", "Fighters can't take islands, and up close the F-22 still wins."),
     coaDef("china", "seize", "Island Grab", "Grab the islands early. Every landing counts the same day, before the enemy can answer.", "The Y-20 has no weapons. If the sky isn't clear, it gets shot down on the way in."),
-    coaDef("china", "strike", "Missile Barrage", "Hit their bases from far away. Every hit also takes supply they planned to spend.", "Bases on their home land are off limits until day 6, and US Patriots are built to stop missiles."),
+    coaDef("china", "strike", "Missile Barrage", "Hit their bases from far away. Every hit also takes supply they planned to spend.", "Their bases stay hidden until you find them, and US Patriots are built to stop missiles."),
     coaDef("china", "isr", "Eyes Forward", "See them first. Two photos a day show both where they are and what they left behind.", "A photo can't shoot. Someone still has to act on it the same day."),
     coaDef("china", "defend", "Home Fortress", "Make your bases too costly to hit. Fighters on the ramp help the SAMs defend.", "Defense doesn't take islands. Defend too long and the enemy holds them."),
     coaDef("china", "sustain", "Sustain the Fight", "Outlast them. Build Outposts early, and each one adds supply and a place to refuel.", "Slow to pay off. The enemy may move first while you build up.")
@@ -269,7 +269,7 @@ function onCoa(st, side, k) { return !!(st && st.coa && st.coa[side] === k); }
 var SCHEMES = {
   hop: {name: "Island hop", text: "Take the islands one at a time, in order."},
   sweep: {name: "Sweep, then seize", text: "Win the air first, then land garrisons."},
-  base: {name: "Strike their base", text: "Hit their garrisons now and their home bases from day 6."},
+  base: {name: "Strike their base", text: "Hit their garrisons and their Main Base."},
   turtle: {name: "Turtle defense", text: "Hold close to home and let them come to you."},
   feint: {name: "Feint and land", text: "Show force at one island, land on another."}
 };
@@ -416,7 +416,7 @@ function newGame(opts) {
     v: 1, rules: RULES, scenario: SC.id, rows: SC.h, map: map, perks: perks, turn: 1, turns: SC.turns, over: false, winner: null,
     seed: opts.seed != null ? String(opts.seed) : String(Date.now()),
     supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), vp: {usa: 0, china: 0}, coa: {usa: null, china: null}, basesSet: {usa: false, china: false}, scheme: {usa: null, china: null}, branched: {usa: false, china: false}, moe: {usa: [], china: []},
-    roe: {homeStrikes: false}, shipping: [],
+    shipping: [],
     bases: {}, islands: {}, units: [], known: {usa: {}, china: {}}, satNow: {}, satBlind: {},
     upgrades: {usa: {done: {}, doing: []}, china: {done: {}, doing: []}},
     buildings: [], effects: [], injects: [], deck: [], lastInject: 0,
@@ -626,10 +626,7 @@ function samRangeOf(st, u) {
   var d = def(u), b = baseAt(st, u.x, u.y);
   return d.samRange + (has(st, u.side, "erint") ? 1 : 0) + (u.side === "china" && b && b.side === "china" ? 1 : 0) + (tileAt(u.x, u.y) === "hills" ? 1 : 0);
 }
-/* An enemy base cell on its home land: off limits until HOME_DAY (Captain Russell, 22 Dec 2026: a fixed day in place of a
-   random ROE inject, so both staffs can plan for it). An Outpost on an island can be struck from day 1. */
-var HOME_DAY = 6;
-function enemyBaseCell(st, side, x, y) { var b = baseAt(st, x, y); return !!(b && b.side !== side && !islandAt(x, y)); }
+/* Every enemy base can be struck from day 1 (Captain Russell, 23 Dec 2026; home bases were off limits until day 6). */
 function noStrikeAt(st, x, y) { return inEffect(st, "nostrike", x, y); }
 
 /* ---------- what each side can see ---------- */
@@ -727,7 +724,6 @@ function moveAllowance(st, u, orders) {
     if (b && b.runway !== "open") return 0;          /* can't launch off a cratered runway */
     if (closedToAir(st, u.x, u.y)) return 0;        /* grounded under the typhoon */
     if (b && b.posture === "dispersed") m -= 1;
-    if (place && hasB(st, u.side, "hangar", place)) m -= 1;
     if (place && hasB(st, u.side, "fuelfarm", place)) m += 1;
   }
   m = Math.max(0, m);
@@ -1090,7 +1086,6 @@ function validate(st, side, orders) {
     }
     var end = c.to || [u.x, u.y];
     function strikeOk(x, y) {
-      if (enemyBaseCell(st, side, x, y) && !st.roe.homeStrikes) { errors.push(name + ": home bases are off limits until day " + HOME_DAY + "."); return false; }
       if (noStrikeAt(st, x, y)) { errors.push(name + ": " + placeOf(x, y) + " is inside today's no-strike area (ROE inject)."); return false; }
       return true;
     }
@@ -1542,9 +1537,9 @@ function resolve(prev, rawOrders) {
      SAM first, then one not already offline, then the nearest). A hit silences the SAM for the day: no shots at
      aircraft and no intercepts. A Stealth SAM that hasn't fired can't be seen, so it can't be targeted. */
   var marks = {usa: O.usa.mark || [], china: O.china.mark || []};
-  /* the strike rules hold for SEAD too: no enemy home base before day 6, nothing in a no-strike area, a city or a shipping lane */
+  /* the strike rules hold for SEAD too: nothing in a no-strike area, a city or a shipping lane */
   function seadOk(side, x, y) {
-    return !(enemyBaseCell(st, side, x, y) && !st.roe.homeStrikes) && !noStrikeAt(st, x, y) && !cityAt(x, y) &&
+    return !noStrikeAt(st, x, y) && !cityAt(x, y) &&
       !st.shipping.some(function (c) { return c[0] === x && c[1] === y; });
   }
   function marked(side, id) { return !!id && marks[side].indexOf(id) >= 0; }
@@ -1612,12 +1607,11 @@ function resolve(prev, rawOrders) {
 
   /* 6. Strikes by aircraft, then cruise missile salvos and DF-26 shots */
   /* What a strike at a cell hits: the named target if the side can see it, else the most costly thing it can
-     see there (parked aircraft, ground units, buildings); aircraft in an underground hangar can't be struck. */
+     see there (parked aircraft, ground units, buildings). */
   function pickGround(side, x, y, want) {
     var them = OTHER[side];
     var here = st.units.filter(function (t) {
       if (!t.alive || t.side !== them || t.x !== x || t.y !== y || (isAir(t) && !t.parked)) return false;
-      if (isAir(t)) { var pl = fieldAt(st, them, x, y); if (pl && hasB(st, them, "hangar", pl)) return false; }
       return vis[side].units[t.id];
     });
     var blds = buildings(st, them).filter(function (b) { return b.x === x && b.y === y && vis[side].cells[key(x, y)]; });
@@ -1969,12 +1963,6 @@ function resolve(prev, rawOrders) {
       st.upgrades[s].doing = keep;
     });
     refreshEffects(st);
-    if (st.turn >= HOME_DAY && !st.roe.homeStrikes) {
-      st.roe.homeStrikes = true;
-      var hr = {turn: st.turn, k: "roe-home", name: "Home bases are open", side: null, to: "both", text: "From today, both sides may strike bases on the enemy's home land."};
-      st.injects.push(hr);
-      log({k: "inject", side: null, to: "both", inject: "roe-home", name: hr.name, area: null, cells: null, text: "Day " + st.turn + ": " + hr.name + ". " + hr.text});
-    }
     /* about one inject every other turn: a 65% chance two turns after the last one, certain after three */
     var since = st.turn - (st.lastInject || 0), ir = rngFor(st.seed, "inject-roll:" + st.turn)();
     if (since >= 3 || (since === 2 && ir < 0.65)) drawInject(st, log);
@@ -2048,7 +2036,6 @@ function drawInject(st, log) {
     text = "A fishing fleet works the sea within 2 cells of " + placeOf(fa[0], fa[1]) + " today and reports what it sees: every unit there is visible to both sides."; }
   if (k === "seafog") { var sf = area(3); e = {k: "seafog", area: sf, from: T, to: T};
     text = "A sea fog bank covers 3 cells around " + placeOf(sf[0], sf[1]) + " today: units inside are seen only from their own cell, and sensors inside see nothing beyond it."; }
-  if (k === "roe-home") { st.roe.homeStrikes = true; text = "ROE change: strikes on enemy home bases are now allowed, for the rest of the game."; }
   if (k === "evac") {
     var spots = ((SC.tiles || {}).city || []).map(function (c) { return [c[0], c[1], c[2]]; });
     var sp = spots.length ? pick(spots) : null, ea = sp ? [sp[0], sp[1], 2, "hex"] : area(2);
@@ -2145,7 +2132,7 @@ function view(st, side, draft) {
   var took = satTaken(st, side), vis = visNow(st, side, draft), them = OTHER[side];
   return {
     turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, side: side, map: st.map || null, perks: st.perks || null,
-    camo: !!(st.camo && st.camo[side] === st.turn), mePaid: focusPaid(st, side), supply: st.supply[side], research: researchOf(st, side), researchInc: researchFor(st, side).total, vp: clone(st.vp), roe: clone(st.roe), shipping: clone(st.shipping),
+    camo: !!(st.camo && st.camo[side] === st.turn), mePaid: focusPaid(st, side), supply: st.supply[side], research: researchOf(st, side), researchInc: researchFor(st, side).total, vp: clone(st.vp), shipping: clone(st.shipping),
     satTurn: satTurn(st, side), sat: took ? clone(took) : null, satLeft: satLeft(st, side), income: incomeFor(st, side), coa: st.coa ? st.coa[side] || null : null,
     scheme: schemeOf(st, side), branched: !!(st.branched && st.branched[side]), moe: clone((st.moe || {})[side] || []),
     upgrades: clone(st.upgrades[side]),
@@ -2232,7 +2219,7 @@ function stateFromView(v) {
   v.bases.forEach(function (b) { bases[b.id] = {id: b.id, side: b.side, kind: b.kind, name: b.name, x: b.x, y: b.y, hp: b.hp == null ? BASE_HP[b.kind] : b.hp, out: !!b.out,
     runway: b.runway === "unknown" ? "open" : b.runway, posture: b.posture || "ready", stock: b.stock || 0, repair: b.repair || 0}; });
   var ups = {usa: {done: {}, doing: []}, china: {done: {}, doing: []}}; ups[v.side] = clone(v.upgrades || ups[v.side]);
-  return {map: v.map || null, perks: v.perks || null, turn: v.turn, turns: v.turns, over: v.over, roe: v.roe, shipping: v.shipping, bases: bases, islands: v.islands,
+  return {map: v.map || null, perks: v.perks || null, turn: v.turn, turns: v.turns, over: v.over, shipping: v.shipping, bases: bases, islands: v.islands,
     units: v.units.concat(v.enemies.map(function (e) { var c = clone(e); c.alive = true; return c; })),
     upgrades: ups, buildings: clone(v.buildings || []), effects: clone(v.effects || []), injects: clone(v.injects || []),
     supply: {usa: v.side === "usa" ? v.supply : 0, china: v.side === "china" ? v.supply : 0},
@@ -2250,7 +2237,7 @@ var Engine = {
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, TANKER_REACH: TANKER_REACH, tankCap: tankCap, MARKS: MARKS, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, markable: markable, moveCells: moveCells, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, enemyBaseCell: enemyBaseCell, friendlyLand: friendlyLand,
+  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost, SCHEMES: SCHEMES, schemeOf: schemeOf, switchBranch: switchBranch, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
@@ -2260,7 +2247,7 @@ var Engine = {
   closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, samHidden: samHidden, postureLocked: postureLocked, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, isAir: isAir,
   /* bases, COA abilities and percent (22 Dec 2026) */
-  BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, HOME_DAY: HOME_DAY, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts,
+  BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts,
   onCoa: onCoa, stepsOf: stepsOf, satTaken: satTaken, satShots: satShots, satLeft: satLeft, satAreas: satAreas, satCap: satCap,
   /* gameplay review (21 Dec 2026) */
   damaged: damaged, rtbCell: rtbCell, SCORE: SCORE, killPts: killPts, cyArea: cyArea, casOk: casOk,

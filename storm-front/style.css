@@ -1090,6 +1090,8 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .c6name{padding:6px 8px 2px;font-size:14px;font-weight:900;line-height:1.15}
 .c6get{display:flex;flex-direction:column;gap:1px;padding:0 8px 8px;font-size:11.5px;font-weight:700;color:var(--d250-soft);line-height:1.25}
 .c6get b{color:var(--d250-gold);font-weight:900}
+.cobene{margin:0;padding:9px 11px;border-radius:10px;border:1px solid var(--d250-line,#34343c);background:rgba(127,140,170,.12);font-size:14px;line-height:1.4}
+.cobene small{display:block;margin-bottom:3px;font-size:12.5px;font-weight:800;color:#f1be48}
 .c6eff{margin:4px 0 0;font-size:12.5px;color:var(--d250-soft)}
 .schs{display:grid;gap:9px}
 .sch{display:grid;grid-template-columns:60px minmax(0,1fr);align-items:center;gap:8px;padding:4px 8px 4px 4px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:var(--d250-ink);cursor:pointer;text-align:left}
@@ -1878,7 +1880,7 @@ button.mebadge.coabadge,.sfgame.sftest button.mebadge.coabadge{gap:9px;height:42
 button.stft{border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .stf.inl .stfg{display:flex;gap:2px}
-.stf.inl .stft{min-width:58px;padding:3px 2px}
+.stf.inl .stft{flex:none;min-width:58px;padding:3px 2px}
 .stf.inl .stft b{font-size:10px}
 .stf.inl .stfi,.stf.inl .stfe{width:26px;height:26px;font-size:10px}
 /* SAM posture, missiles and reloads (A4/A7, Captain Russell, 21 Dec 2026) */
@@ -1976,8 +1978,7 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 /* the Traits page: big picture cards, one row, the same card size for both sides */
 .trpage{margin-top:14px;display:flex;flex-direction:column;gap:16px}
 .trtop{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:10px 18px}
-.trtop h3{margin:0 0 4px;font-size:26px;line-height:1.15}
-.trtop .note{font-size:14.5px;color:var(--d250-soft)}
+.trtop{align-items:center}.trtop h3{margin:0;font-size:26px;line-height:1.15}
 .trseg button{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:14.5px;padding:6px 16px}
 .trseg img{width:22px;height:15px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .trcards{--tg:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--tg)}
@@ -2227,7 +2228,7 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
   .sfgame .mewrap>.supply .rpt>small,.sfgame .mewrap>.supply .rpt>.inc{display:block}
   /* staff row: one line of faces */
   .sfgame .layout.game>.cb-staff .stfh{margin:0 0 4px;font-size:12px}
-  .sfgame .layout.game>.cb-staff .stfg{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+  .sfgame .layout.game>.cb-staff .stfg{grid-template-columns:repeat(7,auto);gap:2px}
   .sfgame .layout.game>.cb-staff .stfe,.sfgame .layout.game>.cb-staff .stfi,.sfgame .layout.game>.cb-staff .stft img{width:28px;height:28px}
   .sfgame .layout.game>.cb-staff .stft b{font-size:9.5px}
 }
@@ -2281,7 +2282,8 @@ abbr.term:hover,abbr.term:focus-visible{text-decoration-color:var(--d250-pick);c
 .lg.thrk{background:repeating-linear-gradient(135deg,rgba(249,115,22,.55) 0 3px,transparent 3px 8px)}
 .fxday .dnote{font-size:11px;color:#94a3b8;font-weight:600;max-width:320px;text-align:center}
 @media (min-width:1000px){
-  .sfgame .layout.game>.cb-staff .stft b{font-size:8.5px;letter-spacing:-.02em;text-overflow:clip;overflow:visible}
+  .sfgame .layout.game>.cb-staff .stft b{letter-spacing:-.02em;text-overflow:clip;overflow:visible}
+  .sfgame .layout.game>.cb-staff .stft{padding-left:1px;padding-right:1px}
 }
 /* picture cards for SAM posture, loadout and fighter task (deep dive, 21 Dec 2026: drawn pictures, same look as the photos) */
 .pcards.pic .pcard{padding:4px 4px 6px}
@@ -2502,6 +2504,8 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .plan:not(.lone) .ico{display:none} .plan:not(.lone)>b{margin-top:0}
 .plan.lone,.plan.lone.up{top:calc((var(--py) + .24) * var(--c))}
 .plan::before{display:none}
+/* in flight to its new cell: the shape alone, solid; the name plate shows once it is there */
+.plan.fly{z-index:3;pointer-events:none} .plan.fly .ico{display:block;opacity:1} .plan.fly>b{visibility:hidden}
 .plan .ico{width:calc(var(--c) * .58);height:calc(var(--c) * .58);opacity:.6} .plan .ue{stroke-dasharray:8 6;stroke:#fff}
 .plan>b{margin-top:calc(var(--c) * -.05);padding:.2em .5em;border-radius:5px;border:1.5px dashed var(--st,var(--d250-pick));background:rgba(12,16,26,.88);color:#fff;font-weight:900;line-height:1;box-shadow:0 0 6px color-mix(in srgb,var(--st,#f1be48) 55%,transparent)}
 .plan.on{background:none;color:inherit} .plan.on>b{background:var(--d250-pick);color:var(--d250-on-pick);border-style:solid} .plan.on .ico{opacity:.9}
@@ -2579,3 +2583,10 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .strows b .ico-sup,.strows b .ico-rp{width:17px;height:17px;font-size:12px}
 .vplab .ico-sup,.vplab .ico-rp,.awchip .vplab .ico-sup,.awchip .vplab .ico-rp{width:15px;height:15px;font-size:11px}
 @media print{.ico-sup,.ico-rp{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* the staff row on a small laptop: smaller faces leave room for DIRMOBFOR's name (Captain Russell, 23 Dec 2026) */
+@media (min-width:1000px) and (max-width:1365px){
+  .sfgame .layout.game>.cb-staff .stfe,.sfgame .layout.game>.cb-staff .stfi,.sfgame .layout.game>.cb-staff .stft img{width:24px;height:24px}
+  .sfgame .layout.game>.cb-staff .stft b{font-size:9px}
+  .sfgame .layout.game>.cb-staff .stfg{gap:1px}
+}

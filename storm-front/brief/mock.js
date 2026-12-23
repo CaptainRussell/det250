@@ -266,7 +266,7 @@
 
   /* A3 (21 Dec 2026, gameplay review): the F-22 goes on Hunt (bombers and support first), the F-35A flies SEAD and
      silences the HQ-9, and the B-2 strikes it. Moves are real: F-22 and F-35A 4 cells, B-2 3, H-6K 3. The HQ-9 sits
-     next to China's Main Base, not on it (home bases are off limits until day 6). */
+     next to China's Main Base. */
   function pick(T, card, opt) {
     T.d(function (a) { a.cls(card, "on"); }).w(700)
       .d(function (a) { a.cur(card + ' [data-p="' + opt + '"]'); }).w(800)
