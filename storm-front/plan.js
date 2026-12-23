@@ -93,7 +93,7 @@ var MISSION = {};
 function missionHtml(side) { return '<div class="mission ' + side + '"><b>Mission objective</b><p>' + esc(MISSION[side] || MISSION.usa) + "</p></div>" + prizesHtml(); }
 /* What each island gives, on Mission analysis (Captain Russell, 20 Dec 2026: the island bonuses must be obvious) */
 function prizesHtml() { return '<div class="prizes">' + SC.islands.map(function (i) { return prize(i); }).join("") + "</div>"; }
-function prize(i) { return root.SFUI && root.SFUI.prizeHtml ? root.SFUI.prizeHtml(i) : ""; }
+function prize(i, named) { return root.SFUI && root.SFUI.prizeHtml ? root.SFUI.prizeHtml(i, named) : ""; }
 function islName(id) { var i = SC.islands.filter(function (q) { return q.id === id; })[0]; return i ? i.name : id; }
 function islCell(id) { return SC.islands.filter(function (q) { return q.id === id; })[0].cells[0]; }
 function bldOk(side, k) { var b = BLD[k]; return !!b && (!b.side || b.side === side); }
@@ -524,7 +524,7 @@ function tinfoBody(side, c, mode, k, main) {
   var x = c[0], y = c[1], t = E.tileAt(x, y), info = E.TILES[t] || {}, isl = E.islandAt(x, y), city = E.cityAt(x, y);
   var nm = city ? city + " (city)" : isl ? isl.name + ", " + (info.name || t).toLowerCase() : info.name || t;
   var h = '<div class="tihead"><i class="lg t-' + t + '"></i><b>' + esc(nm) + "</b><small>(" + x + ", " + y + ")</small></div><p>" + esc(info.text) + "</p>";
-  if (isl) h += prize(isl);
+  if (isl) h += prize(isl, true);
   if (mode === "bases") {
     var bad = E.homeCell(side, x, y) ? E.baseSpotOk(side, x, y, []) : null, own = E.homeCell(side, x, y);
     var adv = !own ? "Not your home land: no base here." : bad ? bad
@@ -714,9 +714,9 @@ function planHtml(plan, side, o) {
       SLOTS.map(function (q) { var p = picked[q[0]];
         return '<button type="button" class="bslot ' + side + (slot === q[0] && can && plan.step === SI.bases ? " on" : "") + '" data-act="p-slot" data-k="' + q[0] + '"' + (can && plan.step === SI.bases ? "" : " disabled") + '><b class="bmk">' + q[2] + "</b><span>" + esc(q[1]) + "<small>" + (p ? esc(E.placeOf(p[0], p[1])) + " (" + p[0] + ", " + p[1] + ")" : "Not placed") + "</small></span></button>"; }).join("") +
       (q0(o.msg) ? '<p class="bperr">' + esc(o.msg) + "</p>" : "") +
-      '<div class="fogkey"><button type="button" class="tkb' + (o.nofog ? "" : " on") + '" data-act="p-fog" aria-pressed="' + !o.nofog + '"><i class="lg fogsw"></i>Fog estimate</button><small>What you can see on day 1.</small></div>' +
+      '<div class="fogkey"><i class="lg fogsw"></i><small>Fog of war on day 1</small></div>' +
       stepGo(plan, side, SI.bases, seats, ph) + "</div>",
-      imap(side, null, {terrain: o.terrain, cell: bcell, tkey: o.tkey}, picked, {big: true, pick: can && plan.step === SI.bases ? slot : null, fog: o.nofog ? null : fogSeen(side, picked)}),
+      imap(side, null, {terrain: o.terrain, cell: bcell, tkey: o.tkey}, picked, {big: true, pick: can && plan.step === SI.bases ? slot : null, fog: fogSeen(side, picked)}),
       terrainPanel(side, "bases", bcell, o.tkey, picked.main));
   }
   if (tab === "coas") {
@@ -1370,7 +1370,7 @@ function screen(o) {
   var briefAt = null;
   function briefBody(side, only) {
     var plan = o.plan(side);
-    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, nofog: st.nofog, ew: st.ew, trs: st.trs, unit: st.unit, hat: !only && o.hatBar ? o.hatBar() : "", fd: !only && !!o.forceDev});
+    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, ew: st.ew, trs: st.trs, unit: st.unit, hat: !only && o.hatBar ? o.hatBar() : "", fd: !only && !!o.forceDev});
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;
@@ -1477,7 +1477,6 @@ function screen(o) {
     if (a === "p-ew") { st.ew = t.dataset.w; refresh(); return true; }
     /* the Traits tab's own side switch: screen state only, never sent */
     if (a === "p-trs") { st.trs = t.dataset.w === "enemy" ? "enemy" : null; refresh(); return true; }
-    if (a === "p-fog") { st.nofog = !st.nofog; refresh(); return true; }
     if (a === "p-tkey") { st.tkey = st.tkey === t.dataset.k ? null : t.dataset.k; st.cell = null; refresh(); return true; }
     /* the planning steps (Captain Russell, 19 Dec 2026): one after another, each locked when done */
     if (a === "p-step") { var nx = plan.step + 1; put(side, "step", nx, true); st.tab = null; st.msg = ""; refresh(); return true; }

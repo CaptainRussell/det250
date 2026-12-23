@@ -1382,7 +1382,6 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 @media (prefers-reduced-motion:reduce){.mov .hok{animation:none}}
 .bpmap{min-width:0} .bpmap .pmap.big{margin-bottom:16px}
 .fogkey{display:flex;align-items:center;gap:10px;margin:0 10px} .fogkey small{color:var(--d250-soft);font-size:12.5px}
-.fogkey .tkb{flex:none}
 .lg.fogsw{background:repeating-linear-gradient(45deg,#0b0f19 0 3px,#1f2937 3px 6px)}
 /* the A6 locks in a satellite or cyber target, then the JFACC approves (Captain Russell, 19 Dec 2026) */
 .cell.sataim{--ol:#7dd3fc;--olw:2px;background-color:rgba(125,211,252,.14);background-image:repeating-linear-gradient(45deg,rgba(125,211,252,.22) 0 3px,transparent 3px 9px)}
@@ -1588,6 +1587,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .prize span{display:flex;flex-direction:column;min-width:0}
 .prize small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--d250-soft,#b2b3b8)}
 .prize b{font-size:15px;line-height:1.2;color:var(--d250-ink,#ececee)} .prize b.pvp{display:flex;flex-wrap:wrap;align-items:center;gap:2px 9px;font-size:16px;color:#f1be48;margin:2px 0}
+.prize b.pfx{font-size:13px;font-weight:600;color:var(--d250-soft,#b2b3b8);margin-top:2px}
 .prz-i{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.18em;margin-right:4px}
 .prz-i svg{width:100%;height:100%;display:block}
 .prize .prz-i{margin:0}

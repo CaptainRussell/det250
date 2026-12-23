@@ -1420,7 +1420,7 @@ function make(cfg) {
   function groundCard(c) {
     var t = E.tileAt(c[0], c[1]), info = E.TILES[t], isl = E.islandAt(c[0], c[1]), b = E.baseAt(st(), c[0], c[1]);
     return '<section class="card ground">' + cyAtkNote(c[0], c[1]) + '<h3><i class="lg t-' + t + '"></i> ' + esc(groundName(c[0], c[1])) + ' <small>' + sec(c) + "</small></h3><p>" + esc(info.text) + "</p>" +
-      (isl ? fightHtml(isl) + prizeHtml(isl) + islBlds(c) : b ? '<p class="note">' + esc(b.name) + "</p>" : "") + "</section>";
+      (isl ? fightHtml(isl) + prizeHtml(isl, true) + islBlds(c) : b ? '<p class="note">' + esc(b.name) + "</p>" : "") + "</section>";
   }
   /* Ground fight (Captain Russell, 21 Dec 2026, gameplay review): with both sides' garrisons on an island, each side's
      garrison fights once a day, and strike aircraft next to the island add close air support. The card shows the odds. */
@@ -2879,11 +2879,12 @@ function seaLabel() { var p = seaSpot(); return '<span class="seaname" style="--
 function prizeIcon(isl) { return '<i class="prz-i b-' + esc((isl && isl.bonus) || "none") + '">' + (PRIZE_I[isl && isl.bonus] || PRIZE_I.none) + "</i>"; }
 /* one row of what it pays each day, then its special effect (Captain Russell, 23 Dec 2026: the full sentences and the end
    of match points were too wordy); the Victory Points card and the packet keep the rest */
-function prizeHtml(isl) {
+/* named: the detail pane also names what the island is; the Mission analysis list leaves it out (Captain Russell, 23 Dec 2026) */
+function prizeHtml(isl, named) {
   if (!isl) return "";
   var E = SFEngine, d = E.PERKS[isl.bonus], sup = E.SCENARIO.income.island + (isl.income || 0);
   return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>Hold ' + esc(isl.name) + ' to get</small><b class="pvp">' +
-    vpAmt(E.islandVp(isl)) + " " + ecx(sup + " supply") + (isl.bonus === "lab" ? " " + ecx("1 research point") : "") + " a day</b>" + (d ? "<b>" + ecx(esc(d.card)) + "</b>" : "") + "</span></div>";
+    vpAmt(E.islandVp(isl)) + " " + ecx(sup + " supply") + (isl.bonus === "lab" ? " " + ecx("1 research point") : "") + " a day</b>" + (d && named ? "<b>" + esc(d.name) + "</b>" : "") + (d && d.card ? "<b" + (named ? ' class="pfx"' : "") + ">" + ecx(esc(d.card)) + "</b>" : "") + "</span></div>";
 }
 /* During a match the Storm HQ bar and the footer step aside, as on Practicum Adventure's game screen, and a small arrow in
    the toolbar leads back (Captain Russell, 21 Dec 2026: the game gets the whole window) */
