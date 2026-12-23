@@ -351,7 +351,7 @@
   ];
   var BUILT = {"b-isr": 1, "b-ces": 1};
   function fdTile(k, name, st, cls) {
-    return '<div class="ft ' + (cls || "") + '" data-t="' + k + '"><img src="' + ART + (/^base-/.test(k) ? k + ".svg" : k + ".webp") + '" alt=""><span>' + name + "</span>" +
+    return '<div class="ft ' + (cls || "") + '" data-t="' + k + '"><img src="' + ART + k + ".webp" + '" alt=""><span>' + name + "</span>" +
       (st === "lock" ? '<em class="lk">&#128274;</em>' : st === "built" ? '<em class="bt">&#10003; Built</em>' : "") + '<em class="ol">On list</em></div>';
   }
   function fdHtml(full) {
@@ -490,7 +490,7 @@
         }).join("") +
         '<div class="apf"><span class="left">' + COIN + ' <b data-left>20</b> left</span><button type="button" class="confirm" tabindex="-1">Confirm 5 decisions</button></div></div>' +
         '<div class="mover coapick on"><small>Decision: lock in one COA for the mission</small><div class="cpr">' +
-        [["coa-sweep", "Sweep, then seize", "Port Selang"], ["coa-hop", "Island hop", "Tavu Atoll first"], ["coa-base", "Strike their base", "Their Main Base"]].map(function (c, i) { return '<div class="cpc" data-coa="' + i + '"><img src="' + ART + c[0] + '.svg" alt=""><b>COA ' + (i + 1) + ": " + c[1] + "</b><small>" + c[2] + "</small></div>"; }).join("") +
+        [["coa-sweep", "Sweep, then seize", "Port Selang"], ["coa-hop", "Island hop", "Tavu Atoll first"], ["coa-base", "Strike their base", "Their Main Base"]].map(function (c, i) { return '<div class="cpc" data-coa="' + i + '"><img src="' + ART + c[0] + '.webp" alt=""><b>COA ' + (i + 1) + ": " + c[1] + "</b><small>" + c[2] + "</small></div>"; }).join("") +
         '</div><button type="button" class="lockin" tabindex="-1">Lock in COA</button></div>' +
         '<div class="stamp">COA locked in</div>';
     },
@@ -520,10 +520,10 @@
         '<img class="pflag u" src="' + ART + 'flag-usa.webp" alt=""><img class="pflag c" src="' + ART + 'flag-china.webp" alt="">' +
         '<div class="mover pmis"><small>Mission</small><b>Hold the islands through day 10</b></div>' +
         '<div class="mover pcoas">' + [["Island hop", "#22d3ee", "coa-hop"], ["Strike their base", "#a78bfa", "coa-base"], ["Turtle defense", "#b9d45a", "coa-turtle"]].map(function (c, i) {
-          return '<div class="pcoa" data-coa="' + i + '" style="--cc:' + c[1] + '"><img src="' + ART + c[2] + '.svg" alt=""><b>' + c[0] + "</b>" + (i === 0 ? "<em>Recommended</em>" : "") + "</div>";
+          return '<div class="pcoa" data-coa="' + i + '" style="--cc:' + c[1] + '"><img src="' + ART + c[2] + '.webp" alt=""><b>' + c[0] + "</b>" + (i === 0 ? "<em>Recommended</em>" : "") + "</div>";
         }).join("") + '<button type="button" class="lockin" tabindex="-1">Lock in COA</button></div>' +
         '<div class="mover ptr">' + [["t-decentral.webp", "Decentralized execution"], ["t-fastres.webp", "Rapid fielding"], ["patriot.webp", "Missile defense"]].map(function (c) { return '<div class="pcoa" style="--cc:#60a5fa"><img src="' + ART + c[0] + '" alt=""><b>' + c[1] + "</b></div>"; }).join("") + "</div>" +
-        '<div class="mover ptr pperk">' + [["perk-seize-usa", "Hold on landing"], ["perk-air-usa", "Aces"], ["perk-isr-usa", "Second look"]].map(function (c, i) { return '<div class="pcoa" data-perk="' + i + '" style="--cc:#60a5fa"><img src="' + ART + c[0] + '.svg" alt=""><b>' + c[1] + "</b></div>"; }).join("") + "</div>" +
+        '<div class="mover ptr pperk">' + [["perk-seize-usa", "Hold on landing"], ["perk-air-usa", "Aces"], ["perk-isr-usa", "Second look"]].map(function (c, i) { return '<div class="pcoa" data-perk="' + i + '" style="--cc:#60a5fa"><img src="' + ART + c[0] + '.webp" alt=""><b>' + c[1] + "</b></div>"; }).join("") + "</div>" +
         '<div class="mover pew"><span class="ml">Most likely</span><span class="md">Most dangerous</span></div>';
     },
     tl: function (T) {

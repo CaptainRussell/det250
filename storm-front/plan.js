@@ -31,18 +31,18 @@ function phaseOf(day) { for (var i = 0; i < PHASES.length; i++) if (day <= PHASE
 var FOCUS_KEYS = E.FOCUS.map(function (f) { return f.k; });
 /* ---------- the five COAs and the six perks ---------- */
 /* The COAs (names, text and risk from SFEngine.COAS), each with its targets. build: the buildings to stand up first.
-   art: a drawn map sketch (tools/storm-front-coa-art.mjs), never a main effort's photo. None is recommended by the
+   art: its own 3D render (23 Dec 2026), never a main effort's photo. None is recommended by the
    game: the A5/A9 picks (Captain Russell, 22 Dec 2026). */
 var SCH = {
-  hop: {art: "coa-hop.svg", opt: ["First island", [["near", "Nearest first"], ["port", "The port island first"], ["far", "Farthest first"]]],
+  hop: {art: "coa-hop.webp", opt: ["First island", [["near", "Nearest first"], ["port", "The port island first"], ["far", "Farthest first"]]],
     build: ["amh", "ces"]},
-  sweep: {art: "coa-sweep.svg", opt: ["Clear the sky over", [["port", "The port island"], ["near", "The nearest island"], ["far", "The farthest island"]]],
+  sweep: {art: "coa-sweep.webp", opt: ["Clear the sky over", [["port", "The port island"], ["near", "The nearest island"], ["far", "The farthest island"]]],
     build: ["sqops", "amh"]},
-  base: {art: "coa-base.svg", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
+  base: {art: "coa-base.webp", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
     build: ["wsa", "sqops"]},
-  turtle: {art: "coa-turtle.svg", opt: ["Hold", [["home", "Home coast only"], ["near", "Home and the nearest island"]]],
+  turtle: {art: "coa-turtle.webp", opt: ["Hold", [["home", "Home coast only"], ["near", "Home and the nearest island"]]],
     build: ["ces", "outpost"]},
-  feint: {art: "coa-feint.svg", opt: ["Land on", [["far", "The farthest island"], ["port", "The port island"], ["near", "The nearest island"]]],
+  feint: {art: "coa-feint.webp", opt: ["Land on", [["far", "The farthest island"], ["port", "The port island"], ["near", "The nearest island"]]],
     build: ["isr", "amh"]}
 };
 var SCH_KEYS = Object.keys(E.COAS).filter(function (k) { return SCH[k]; });

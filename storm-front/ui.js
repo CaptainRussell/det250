@@ -125,8 +125,8 @@ function icon(type, side, head) {
    takes the place of the unit's icon, so the chip keeps its size */
 /* the threat overlay's button icon: a radar warning wedge */
 /* drawn pictures for choices that have no photo (deep dive, 21 Dec 2026; tools/storm-front-icons.py) */
-var POSTURE_ART = {sensors: "sam-sensors.svg", stealth: "sam-stealth.svg", scoot: "sam-hitrun.svg"};
-var CHOICE_ART = {aa: "lo-aa.svg", strike: "lo-strike.svg", sead: "lo-sead.svg", sweep: "task-sweep.svg", hunt: "task-hunt.svg"};
+var POSTURE_ART = {sensors: "sam-sensors.webp", stealth: "sam-stealth.webp", scoot: "sam-hitrun.webp"};
+var CHOICE_ART = {aa: "lo-aa.webp", strike: "lo-strike.webp", sead: "lo-sead.webp", sweep: "task-sweep.webp", hunt: "task-hunt.webp"};
 /* picture cards for a one-of choice (loadout, fighter task), the look of the SAM posture cards */
 function picRow(label, act, opts, cur) {
   return '<div class="fld"><span>' + label + '</span><div class="pcards pic n' + opts.length + '" role="group" aria-label="' + esc(label) + '">' + opts.map(function (q) {
@@ -1498,7 +1498,7 @@ function make(cfg) {
     var units = (own ? g.units.filter(function (u) { return u.alive && u.side === b.side; }) : (v ? v.enemies : []))
       .filter(function (u) { return u.x === b.x && u.y === b.y; });
     var blds = (v ? v.buildings : (g.buildings || []).filter(function (q) { return q.alive; })).filter(function (q) { return q.x === b.x && q.y === b.y && q.side === b.side; });
-    var main = b.kind === "main", art = "base-" + (main ? "main" : "op") + "-" + b.side + ".svg";
+    var main = b.kind === "main", art = "base-" + (main ? "main" : "op") + "-" + b.side + ".webp";
     var h = '<section class="card ucard sel bdet basec ' + b.side + '"><div class="uhead"><span class="uthumb">' + img(art, "", (main ? "Main Base" : "Outpost")) + "</span>" +
       '<div class="uht"><b>' + esc(b.name) + "</b><small>" + esc(main ? "Main Base" : "Outpost") + " · " + esc(NAME[b.side]) + "</small><small" + (bv.out || bv.runway === "cratered" ? ' class="todo"' : "") + ">" +
       (bv.out ? "Knocked out" : bv.runway === "cratered" ? "Runway cratered: no launches or landings" : bv.runway === "unknown" ? "Runway: not seen" : "Runway open") + "</small></div></div>";

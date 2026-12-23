@@ -240,7 +240,7 @@ function setCoa(st, side, k) {
   if (!st.coa[side]) st.coa[side] = k;
   return st.coa[side] === k;
 }
-/* The side's perk: one ability that lasts the whole match, picked by the A5/A9 before the Decision and locked. The same six on both sides, each with its own drawn picture (tools/storm-front-coa-art.mjs). The White Cell
+/* The side's perk: one ability that lasts the whole match, picked by the A5/A9 before the Decision and locked. The same six on both sides, each with its own picture, one per side (3D renders since 23 Dec 2026). The White Cell
    laptop sets it when day 1 starts; test mode at the pick. The enemy never sees which one you picked. st.sidePerk, not
    st.perks, which holds the islands' bonuses. */
 var PERKS = [
@@ -258,7 +258,7 @@ var PERKS = [
     effect: "An Outpost costs 3 supply. Normally it costs 5."}
 ];
 function perkInfo(k) { return PERKS.filter(function (p) { return p.k === k; })[0] || null; }
-function perkArt(k, side) { return "perk-" + k + "-" + side + ".svg"; }
+function perkArt(k, side) { return "perk-" + k + "-" + side + ".webp"; }
 function perkOf(st, side) { return st && st.sidePerk ? st.sidePerk[side] || null : null; }
 function hasPerk(st, side, k) { return perkOf(st, side) === k; }
 function setPerk(st, side, k) {
