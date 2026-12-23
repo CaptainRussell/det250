@@ -490,7 +490,7 @@
         }).join("") +
         '<div class="apf"><span class="left">' + COIN + ' <b data-left>20</b> left</span><button type="button" class="confirm" tabindex="-1">Confirm 5 decisions</button></div></div>' +
         '<div class="mover coapick on"><small>Decision: lock in one COA for the mission</small><div class="cpr">' +
-        [["coa-air-usa", "Air Dominance", "Aces"], ["coa-seize-usa", "Island Hop", "Hold on landing"], ["coa-strike-usa", "Long-Range Strike", "Burn their stockpile"]].map(function (c, i) { return '<div class="cpc" data-coa="' + i + '"><img src="' + ART + c[0] + '.svg" alt=""><b>COA ' + (i + 1) + ": " + c[1] + "</b><small>" + c[2] + "</small></div>"; }).join("") +
+        [["coa-sweep", "Sweep, then seize", "Port Selang"], ["coa-hop", "Island hop", "Tavu Atoll first"], ["coa-base", "Strike their base", "Their Main Base"]].map(function (c, i) { return '<div class="cpc" data-coa="' + i + '"><img src="' + ART + c[0] + '.svg" alt=""><b>COA ' + (i + 1) + ": " + c[1] + "</b><small>" + c[2] + "</small></div>"; }).join("") +
         '</div><button type="button" class="lockin" tabindex="-1">Lock in COA</button></div>' +
         '<div class="stamp">COA locked in</div>';
     },
@@ -512,24 +512,25 @@
   };
 
   /* ---------- snapshot playthrough ---------- */
-  var STEPS = [["Mission analysis", "JFACC"], ["Traits", "JFACC"], ["Main Base", "A5/A9"], ["Build COAs", "A5/A9"], ["Enemy COAs", "A5/A9"], ["Decision", "JFACC"]];
+  var STEPS = [["Mission analysis", "A5/A9"], ["Traits", "A5/A9"], ["Main Base", "A5/A9"], ["Build COAs", "A5/A9"], ["Enemy COAs", "A5/A9"], ["Decision", "JFACC"], ["Perk", "A5/A9"]];
   S.plan = {
     html: function () {
       return '<div class="ptabs">' + STEPS.map(function (s, i) { return '<div class="ptab" data-st="' + i + '"><i>' + (i + 1) + "</i><b>" + s[0] + "</b><small>" + s[1] + "</small></div>"; }).join("") + "</div>" +
         '<div class="mmap plan">' + mapSvg({bases: ["umain"], hidBases: ["umain"], names: 1}) + "</div>" +
         '<img class="pflag u" src="' + ART + 'flag-usa.webp" alt=""><img class="pflag c" src="' + ART + 'flag-china.webp" alt="">' +
         '<div class="mover pmis"><small>Mission</small><b>Hold the islands through day 10</b></div>' +
-        '<div class="mover pcoas">' + [["Island Hop", "#22d3ee", "Hold on landing"], ["Long-Range Strike", "#a78bfa", "Burn their stockpile"], ["Fortress Bases", "#b9d45a", "Scramble"]].map(function (c, i) {
-          return '<div class="pcoa" data-coa="' + i + '" style="--cc:' + c[1] + '"><img src="' + ART + ["coa-seize-usa", "coa-strike-usa", "coa-defend-usa"][i] + '.svg" alt=""><b>' + c[0] + "<small>" + c[2] + "</small></b>" + (i === 0 ? "<em>Recommended</em>" : "") + "</div>";
+        '<div class="mover pcoas">' + [["Island hop", "#22d3ee", "coa-hop"], ["Strike their base", "#a78bfa", "coa-base"], ["Turtle defense", "#b9d45a", "coa-turtle"]].map(function (c, i) {
+          return '<div class="pcoa" data-coa="' + i + '" style="--cc:' + c[1] + '"><img src="' + ART + c[2] + '.svg" alt=""><b>' + c[0] + "</b>" + (i === 0 ? "<em>Recommended</em>" : "") + "</div>";
         }).join("") + '<button type="button" class="lockin" tabindex="-1">Lock in COA</button></div>' +
         '<div class="mover ptr">' + [["t-decentral.webp", "Decentralized execution"], ["t-fastres.webp", "Rapid fielding"], ["patriot.webp", "Missile defense"]].map(function (c) { return '<div class="pcoa" style="--cc:#60a5fa"><img src="' + ART + c[0] + '" alt=""><b>' + c[1] + "</b></div>"; }).join("") + "</div>" +
+        '<div class="mover ptr pperk">' + [["perk-seize-usa", "Hold on landing"], ["perk-air-usa", "Aces"], ["perk-isr-usa", "Second look"]].map(function (c, i) { return '<div class="pcoa" data-perk="' + i + '" style="--cc:#60a5fa"><img src="' + ART + c[0] + '.svg" alt=""><b>' + c[1] + "</b></div>"; }).join("") + "</div>" +
         '<div class="mover pew"><span class="ml">Most likely</span><span class="md">Most dangerous</span></div>';
     },
     tl: function (T) {
       function tab(i) { return function (a) { a.act(i); a.cls(".ptab", "on", false); a.cls('.ptab[data-st="' + i + '"]', "on"); for (var j = 0; j < i; j++) a.cls('.ptab[data-st="' + j + '"]', "done"); }; }
       T.d(tab(0)).w(300).d(function (a) { a.tint(near([0, 3], 1).concat([[0, 0], [0, 1], [0, 2], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [0, 4], [0, 5], [0, 6], [0, 7], [2, 3]]).filter(function (c) { return kind(c[0], c[1]) === "usa"; }), "home-u"); }).w(200)
         .d(function (a) { var cs = []; for (var r = 0; r < ROWS; r++) for (var c = 8; c < COLS; c++) if (kind(c, r) === "china") cs.push([c, r]); a.tint(cs, "home-c"); a.cls(".pflag", "on"); a.cls(".pmis", "on"); }).w(2200)
-        .d(tab(1)).d(function (a) { a.cls(".pmis", "on", false); a.cls(".ptr", "on"); }).w(2000)
+        .d(tab(1)).d(function (a) { a.cls(".pmis", "on", false); a.cls(".ptr:not(.pperk)", "on"); }).w(2000)
         .d(tab(2)).d(function (a) { a.cls(".ptr", "on", false); var cs = []; for (var r = 0; r < ROWS; r++) for (var c = 0; c < 3; c++) if (kind(c, r) === "usa") cs.push([c, r]); a.tint(cs, "okc"); }).w(900)
         .d(function (a) { a.cur([1, 3]); }).w(900).d(function (a) { a.click(); a.base("umain"); }).w(900).d(function (a) { a.curOff(); })
         .d(function (a) { a.cls(".hx.okc", "okc", false); }).w(600)
@@ -538,7 +539,9 @@
         .d(tab(4)).d(function (a) { a.cls(".pcoas", "on", false); a.cls(".pew", "on"); a.float([10, 4], "?", "#fb923c", 34); a.line([10, 4], [7, 2], "earr ml"); }).w(600)
         .d(function (a) { a.line([10, 4], [5, 6], "earr md"); }).w(1900)
         .d(tab(5)).d(function (a) { a.cls(".pew", "on", false); a.cls(".pcoas", "on"); a.cls(".pcoas", "dec"); a.cur(".pcoas .lockin"); }).w(1100)
-        .d(function (a) { a.click(); a.cls(".pcoas", "locked"); a.rm1(".carr.b"); a.rm1(".carr.c"); a.rm1(".earr"); a.curOff(); }).w(2600);
+        .d(function (a) { a.click(); a.cls(".pcoas", "locked"); a.rm1(".carr.b"); a.rm1(".carr.c"); a.rm1(".earr"); a.curOff(); }).w(1800)
+        .d(tab(6)).d(function (a) { a.cls(".pcoas", "on", false); a.cls(".pperk", "on"); }).w(700)
+        .d(function (a) { a.cur('.pperk [data-perk="0"]'); }).w(900).d(function (a) { a.click(); a.cls(".pperk", "locked"); a.curOff(); }).w(2400);
     }
   };
 

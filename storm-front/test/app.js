@@ -63,7 +63,7 @@ var ui = SFUI.make({
     if (act === "watch") { S.view = t.dataset.val; S.seat = null; S.watch = true; ui.sel = null; ui.pick = null; save(); return render(); }
     if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); if (S.turnEvents.length > 1) S.turnEvents[S.turnEvents.length - 1] = S.events; render(); }
   },
-  /* the photo of an approved aim; on the ISR COA a second one is left, so the aim clears for the next target (22 Dec 2026) */
+  /* the photo of an approved aim; with the Second look perk a second one is left, so the aim clears for the next target (22 Dec 2026) */
   satShot: function (sd, c) { var o = S.orders[sd], k = E.spendKey("sat", c); if (!E.satShot(S.game, sd, c)) o.sat = null; else if (E.satLeft(S.game, sd) > 0) { o.sat = null; delete (o.approve || {})[k]; } save(); },
   /* map pins show here only (no staff to share them with) */
   pin: function () {}, pinSeat: function () { return S.seat || "JFACC"; },
@@ -80,23 +80,24 @@ function briefCheck() {
   if (PL.briefOpen()) return PL.refresh();
   if (S.briefSeen[k]) return;
   S.briefSeen[k] = true; save();
-  /* the JFACC already locked in the COA: this seat goes straight to the map (Captain Russell, 14 Dec 2026) */
-  if (SFPlan.activeCoa(S.plans[sd])) return;
+  /* the JFACC already locked in the COA and the perk: this seat goes straight to the map (Captain Russell, 14 Dec 2026) */
+  if (SFPlan.planDone(SFPlan.fix(S.plans[sd]))) return;
   PL.brief(sd);
 }
 var PL = SFPlan.screen({
   plan: function (sd) { return S.plans[sd]; },
   seats: function () { return S.watch ? [] : S.seat ? [S.seat] : ALL_SEATS; },
   /* playing one staff seat alone, nobody here can pick, so Start planning stays open */
-  noGate: function () { return !!S.seat && S.seat !== "JFACC"; },
+  noGate: function () { return !!S.seat; },
   forceDev: function (pick) { ui.techTree(true, pick); },
   phase: phase,
   side: side,
-  /* the COA takes effect at once in test mode, so its odds show on the map before turn 1 */
+  /* the perk takes effect at once in test mode, so its odds show on the map before day 1 */
   send: function (sd, path, v) {
-    /* the Main Base and the COA take effect at once in test mode, so the map shows them before day 1 */
+    /* the Main Base, the COA and the perk take effect at once in test mode, so the map shows them before day 1 */
     if (path === "step" && v === SFPlan.SI.bases + 1) E.setBases(S.game, sd, SFPlan.basesOf(S.plans[sd], sd));
-    if (path === "pick.coa") E.setCoa(S.game, sd, SFPlan.activeCoa(S.plans[sd]), SFPlan.activeScheme(S.plans[sd]));
+    if (path === "pick.coa") E.setCoa(S.game, sd, SFPlan.activeCoa(S.plans[sd]));
+    if (path === "pick.perk") E.setPerk(S.game, sd, SFPlan.activePerk(S.plans[sd]));
     save(); ui.redraw(); },
   redraw: function () { ui.redraw(); },
   view: function (sd) { return E.view(S.game, sd, S.orders[sd]); },
@@ -118,13 +119,13 @@ function whiteHtml() {
     return '<p class="brow"><span><b>' + esc(i.name) + "</b> <small>" + esc(i.note) + "</small></span><span class=\"hold " + (hd || "") + '">' + (hd ? NAME[hd] : "Not held") + "</span></p>"; }).join("") + "</section>";
   return h + '<section class="card"><h3>Match</h3><p class="note">Seed ' + esc(g.seed) + ". The same seed and the same orders always play out the same way.</p></section>";
 }
-/* each staff's finalized COA, once its JFACC locks it in, and whether its bases are placed (Captain Russell, 20 Dec 2026) */
+/* each staff's COA and perk, once they are locked in, and whether its bases are placed (Captain Russell, 20 Dec 2026) */
 function whiteCoas() {
   return '<section class="card"><h3>Courses of action</h3>' + E.SIDES.map(function (sd) {
-    var p = S.plans[sd], k = SFPlan.activeCoa(p), c = k && E.COAS[sd].filter(function (q) { return q.k === k; })[0], sc = E.SCHEMES[SFPlan.activeScheme(p)];
+    var p = SFPlan.fix(S.plans[sd]), c = SFPlan.pickedCoa(p), pk = E.perkInfo(SFPlan.activePerk(p));
     var bases = !S.game.basesSet || S.game.basesSet[sd] ? "Main Base placed." : "Main Base not placed yet, so the map doesn't show it.";
-    return '<div class="coal ' + sd + (c ? "" : " none") + '">' + (c ? SFUI.img(c.art, "", "") : "") + '<span><small><span class="dot ' + sd + '"></span>' + NAME[sd] + (c ? ", locked in" : "") + "</small><b>" + (c ? esc(c.name) : "No COA locked in yet") + "</b>" +
-      (c ? "<small>" + esc(sc ? sc.name : "") + " · " + esc(c.ab) + "</small>" : "") + "<small>" + bases + '</small></span><button type="button" class="btn xs" data-act="watch" data-val="' + sd + '">View as ' + NAME[sd] + "</button></div>";
+    return '<div class="coal ' + sd + (c ? "" : " none") + '">' + (c ? SFUI.img(SFPlan.SCH[c.sch].art, "", "") : "") + '<span><small><span class="dot ' + sd + '"></span>' + NAME[sd] + (c ? ", locked in" : "") + "</small><b>" + (c ? esc(SFPlan.schName(c.sch)) : "No COA locked in yet") + "</b>" +
+      (c ? "<small>" + esc(SFPlan.optText(sd, SFPlan.basesOf(p, sd), c.sch, c.opt)) + " · " + (pk ? "Perk: " + esc(pk.name) : "No perk yet") + "</small>" : "") + "<small>" + bases + '</small></span><button type="button" class="btn xs" data-act="watch" data-val="' + sd + '">View as ' + NAME[sd] + "</button></div>";
   }).join("") + "</section>";
 }
 function whiteSupply(g) {

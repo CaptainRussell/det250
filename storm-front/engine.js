@@ -17,17 +17,17 @@ var MAPGEN = root.SFMap || (typeof require === "function" ? require("./mapgen.js
 var CLASSIC = JSON.parse(JSON.stringify(SC)), MAP_KEY = "classic";
 /* Island bonuses are dealt at random each game (Captain Russell, 20 Dec 2026) and kept in st.perks
    ({island id: bonus key}, null = the map's own). useMap writes them onto SCENARIO.islands. */
-var PERKS = SF.ISLAND_PERKS || {};
+var ISL_BONUS = SF.ISLAND_PERKS || {};
 function perkKey(perks) { return perks ? Object.keys(perks).sort().map(function (k) { return k + ":" + perks[k]; }).join(",") : ""; }
 function applyPerks(perks) {
   if (!perks) return;
   SC.islands.forEach(function (isl) {
-    var p = perks[isl.id], d = p && PERKS[p]; if (!d) return;
+    var p = perks[isl.id], d = p && ISL_BONUS[p]; if (!d) return;
     isl.bonus = p; isl.note = d.note; if (d.income) isl.income = d.income; else delete isl.income;
   });
 }
 function dealPerks(seed) {
-  var keys = shuffled(Object.keys(PERKS), rngFor(seed, "perks")), out = {};
+  var keys = shuffled(Object.keys(ISL_BONUS), rngFor(seed, "perks")), out = {};
   SC.islands.forEach(function (isl, i) { out[isl.id] = keys[i % keys.length]; });
   return out;
 }
@@ -52,8 +52,8 @@ function useMap(spec, perks) {
 }
 /* A saved match on a random map made before the board grew to 14 rows (22 Dec 2026) would redraw as a different
    map, so the pages start fresh instead. Classic only gained rows in the south and still loads. */
-/* Matches saved under older rules (starting outposts, COA units; before 22 Dec 2026) start fresh too. */
-var RULES = 3;
+/* Matches saved under older rules (before the COA and perk split, 23 Dec 2026) start fresh too. */
+var RULES = 4;
 function mapFits(st) { return st.rules === RULES && (!st.map || st.rows === SC.h); }
 function mapKey() { return MAP_KEY + (PERK_KEY ? "|" + PERK_KEY : ""); }
 var SIDES = ["usa", "china"];
@@ -221,80 +221,54 @@ var FOCUS = [
   {k: "protect", name: "Force protection", fx: "The enemy loses track of your units, and its photo tomorrow misses them", text: "Camouflage for tomorrow: at the end of today the enemy loses track of your units, and tomorrow the enemy's satellite photo shows none of them. It does nothing today."}
 ];
 var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
-/* The staff's course of action. Each side has the same six, and since 22 Dec 2026 (Captain Russell) a COA is one
-   ability that lasts the whole match, not an extra unit and building: ab names it, fx says it in a few words, effect in
-   full. The A5/A9 builds three, each with a scheme of maneuver (SCHEMES), and the JFACC locks one in: once picked it
-   can't change. The White Cell laptop sets it when day 1 starts (setCoa); test mode sets it at the pick. The enemy
-   never sees which one you picked. */
-var COA_AB = {
-  air: {ab: "Aces", fx: "A fighter that shoots down an aircraft hits more often",
-    effect: "A fighter that shoots down an enemy aircraft becomes an ace. Its hit chance goes up 15% for the rest of the match, for example from 55% to 70%."},
-  seize: {ab: "Hold on landing", fx: "Garrisons hold an island the day they land",
-    effect: "A garrison holds an island, and scores it, the day it lands. Normally it takes until the next day."},
-  strike: {ab: "Burn their stockpile", fx: "Every hit on an enemy base burns 2 supply",
-    effect: "Every hit on an enemy Main Base or Outpost also destroys 2 of the enemy's supply."},
-  isr: {ab: "Second look", fx: "2 satellite photos a day",
-    effect: "Your satellite takes 2 photos every day. Normally it takes 1."},
-  defend: {ab: "Scramble", fx: "Parked fighters shoot at aircraft within 2 cells",
-    effect: "Fighters parked at a base shoot at enemy aircraft that end the day within 2 cells. Normally a parked fighter can't shoot."},
-  sustain: {ab: "Fast builders", fx: "Outposts cost 3 supply, not 5",
-    effect: "An Outpost costs 3 supply. Normally it costs 5."}
-};
-/* each COA has its own drawn picture per side (Captain Russell, 22 Dec 2026: no unit photos, a COA gives no unit now;
-   tools/storm-front-coa-art.mjs) */
-function coaDef(side, k, name, tactic, risk) { var a = COA_AB[k]; return {k: k, name: name, art: "coa-" + k + "-" + side + ".svg", ab: a.ab, fx: a.fx, effect: a.effect, tactic: tactic, risk: risk}; }
+/* The staff's course of action (Captain Russell, 23 Dec 2026: the schemes of maneuver are the COAs, and the six
+   abilities that used to be called COAs are perks). Both sides pick from the same five, the ones they also read the
+   enemy by (most likely and most dangerous). A COA never changes the dice: it is the plan the staff briefs and follows,
+   and the computer staff's game plan. The target of each one and its arrows are in plan.js (SCH). */
 var COAS = {
-  usa: [
-    coaDef("usa", "air", "Air Dominance", "Win the air first. Each fighter that scores a kill gets better, so early wins build on each other.", "Fighters can't take islands. Lose an ace and its edge is gone."),
-    coaDef("usa", "seize", "Island Hop", "Grab the islands early. Every landing counts the same day, before the enemy can answer.", "The C-17 has no weapons. If the sky isn't clear, it gets shot down on the way in."),
-    coaDef("usa", "strike", "Long-Range Strike", "Hit their bases from far away. Every hit also takes supply they planned to spend.", "Their bases stay hidden until you find them."),
-    coaDef("usa", "isr", "Eyes Forward", "See them first. Two photos a day show both where they are and what they left behind.", "A photo can't shoot. Someone still has to act on it the same day."),
-    coaDef("usa", "defend", "Fortress Bases", "Make your bases too costly to hit. Fighters on the ramp help the SAMs defend.", "Defense doesn't take islands. Defend too long and the enemy holds them."),
-    coaDef("usa", "sustain", "Sustain the Fight", "Outlast them. Build Outposts early, and each one adds supply and a place to refuel.", "Slow to pay off. The enemy may move first while you build up.")
-  ],
-  china: [
-    coaDef("china", "air", "Fighter Sweep", "Win the air first. Each fighter that scores a kill gets better, so early wins build on each other.", "Fighters can't take islands, and up close the F-22 still wins."),
-    coaDef("china", "seize", "Island Grab", "Grab the islands early. Every landing counts the same day, before the enemy can answer.", "The Y-20 has no weapons. If the sky isn't clear, it gets shot down on the way in."),
-    coaDef("china", "strike", "Missile Barrage", "Hit their bases from far away. Every hit also takes supply they planned to spend.", "Their bases stay hidden until you find them, and US Patriots are built to stop missiles."),
-    coaDef("china", "isr", "Eyes Forward", "See them first. Two photos a day show both where they are and what they left behind.", "A photo can't shoot. Someone still has to act on it the same day."),
-    coaDef("china", "defend", "Home Fortress", "Make your bases too costly to hit. Fighters on the ramp help the SAMs defend.", "Defense doesn't take islands. Defend too long and the enemy holds them."),
-    coaDef("china", "sustain", "Sustain the Fight", "Outlast them. Build Outposts early, and each one adds supply and a place to refuel.", "Slow to pay off. The enemy may move first while you build up.")
-  ]
+  hop: {name: "Island hop", text: "Take the islands one at a time, in order.", risk: "Airlifters have no weapons. If the sky isn't clear, they get shot down on the way in."},
+  sweep: {name: "Sweep, then seize", text: "Win the air first, then land garrisons.", risk: "Fighters can't take islands. Sweep too long and the enemy lands first."},
+  base: {name: "Strike their base", text: "Hit their garrisons, their SAMs and their Main Base.", risk: "Their bases stay hidden until you find them, and SAMs guard them."},
+  turtle: {name: "Turtle defense", text: "Hold close to home and let them come to you.", risk: "Defense doesn't take islands. Hold too long and the enemy scores them."},
+  feint: {name: "Feint and land", text: "Show force at one island, land on another.", risk: "Your force is split. If they see through it, you are weaker at both islands."}
 };
-/* Does this side fight on this COA (so its ability works)? */
-function onCoa(st, side, k) { return !!(st && st.coa && st.coa[side] === k); }
-/* The schemes of maneuver a COA follows (Captain Russell, 18 Dec 2026: pre-filled schemes with a few options; the
-   options and what each scheme means for the plan are in plan.js). The scheme never changes the dice: it is the plan
-   the staff briefs and the computer staff's game plan. switchBranch is kept for old saves only (no screen offers a branch). */
-var SCHEMES = {
-  hop: {name: "Island hop", text: "Take the islands one at a time, in order."},
-  sweep: {name: "Sweep, then seize", text: "Win the air first, then land garrisons."},
-  base: {name: "Strike their base", text: "Hit their garrisons and their Main Base."},
-  turtle: {name: "Turtle defense", text: "Hold close to home and let them come to you."},
-  feint: {name: "Feint and land", text: "Show force at one island, land on another."}
-};
-function schemeOf(st, side) { return st && st.scheme ? st.scheme[side] || null : null; }
-/* The JFACC takes the planned branch: the scheme changes to the branch's, once a match. */
-function switchBranch(st, side, k) {
-  if (!SCHEMES[k]) return false;
-  if (!st.scheme) st.scheme = {usa: null, china: null};
-  if (!st.branched) st.branched = {usa: false, china: false};
-  if (st.branched[side] || !st.coa || !st.coa[side] || st.scheme[side] === k) return false;
-  st.scheme[side] = k; st.branched[side] = true; return true;
-}
-function coaOf(st, side) { var k = st && st.coa && st.coa[side]; return k ? (COAS[side] || []).filter(function (c) { return c.k === k; })[0] || null : null; }
-function mainBase(st, side) { var id = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind === "main"; })[0]; return id ? st.bases[id] : null; }
-/* Picks the side's COA and its scheme of maneuver. Locked: once a side has a COA it can't change. */
-function setCoa(st, side, k, sch) {
-  var c = (COAS[side] || []).filter(function (q) { return q.k === k; })[0];
-  if (!c) return false;
+function coaOf(st, side) { return st && st.coa ? st.coa[side] || null : null; }
+/* Sets the side's COA. Locked: once a side has one it can't change. */
+function setCoa(st, side, k) {
+  if (!COAS[k]) return false;
   if (!st.coa) st.coa = {usa: null, china: null};
-  if (st.coa[side]) return st.coa[side] === k;
-  st.coa[side] = k;
-  if (!st.scheme) st.scheme = {usa: null, china: null};
-  st.scheme[side] = SCHEMES[sch] ? sch : "hop";
-  return true;
+  if (!st.coa[side]) st.coa[side] = k;
+  return st.coa[side] === k;
 }
+/* The side's perk: one ability that lasts the whole match, picked by the JFACC after the COA (the last planning step)
+   and locked. The same six on both sides, each with its own drawn picture (tools/storm-front-coa-art.mjs). The White Cell
+   laptop sets it when day 1 starts; test mode at the pick. The enemy never sees which one you picked. st.sidePerk, not
+   st.perks, which holds the islands' bonuses. */
+var PERKS = [
+  {k: "air", name: "Aces", fx: "A fighter that shoots down an aircraft hits more often",
+    effect: "A fighter that shoots down an enemy aircraft becomes an ace. Its hit chance goes up 15% for the rest of the match, for example from 55% to 70%."},
+  {k: "seize", name: "Hold on landing", fx: "Garrisons hold an island the day they land",
+    effect: "A garrison holds an island, and scores it, the day it lands. Normally it takes until the next day."},
+  {k: "strike", name: "Burn their stockpile", fx: "Every hit on an enemy base burns 2 supply",
+    effect: "Every hit on an enemy Main Base or Outpost also destroys 2 of the enemy's supply."},
+  {k: "isr", name: "Second look", fx: "2 satellite photos a day",
+    effect: "Your satellite takes 2 photos every day. Normally it takes 1."},
+  {k: "defend", name: "Scramble", fx: "Parked fighters shoot at aircraft within 2 cells",
+    effect: "Fighters parked at a base shoot at enemy aircraft that end the day within 2 cells. Normally a parked fighter can't shoot."},
+  {k: "sustain", name: "Fast builders", fx: "Outposts cost 3 supply, not 5",
+    effect: "An Outpost costs 3 supply. Normally it costs 5."}
+];
+function perkInfo(k) { return PERKS.filter(function (p) { return p.k === k; })[0] || null; }
+function perkArt(k, side) { return "perk-" + k + "-" + side + ".svg"; }
+function perkOf(st, side) { return st && st.sidePerk ? st.sidePerk[side] || null : null; }
+function hasPerk(st, side, k) { return perkOf(st, side) === k; }
+function setPerk(st, side, k) {
+  if (!perkInfo(k)) return false;
+  if (!st.sidePerk) st.sidePerk = {usa: null, china: null};
+  if (!st.sidePerk[side]) st.sidePerk[side] = k;
+  return st.sidePerk[side] === k;
+}
+function mainBase(st, side) { var id = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind === "main"; })[0]; return id ? st.bases[id] : null; }
 function garrisonCost(st, side) { return unitCost(side, "garrison"); }
 
 var FOCUS_NOW = null; /* set only while a day resolves its sensors */
@@ -343,7 +317,7 @@ function islandOwner(st, isl) {
 function islandVp(isl) { return isl && isl.bonus === "capital" ? SCORE.capital : SCORE.island; }
 function islandBonus(isl) {
   if (!isl) return "";
-  var d = PERKS[isl.bonus], sup = "+" + (SC.income.island + (isl.income || 0)) + " supply a day";
+  var d = ISL_BONUS[isl.bonus], sup = "+" + (SC.income.island + (isl.income || 0)) + " supply a day";
   return !d ? sup : isl.bonus === "port" ? d.label : d.label + ", " + sup;
 }
 function islandPerk(isl) { return isl ? islandVp(isl) + " VP a day, " + islandBonus(isl) : ""; }
@@ -423,7 +397,7 @@ function newGame(opts) {
   var st = {
     v: 1, rules: RULES, scenario: SC.id, rows: SC.h, map: map, perks: perks, turn: 1, turns: SC.turns, over: false, winner: null,
     seed: opts.seed != null ? String(opts.seed) : String(Date.now()),
-    supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), vp: {usa: 0, china: 0}, coa: {usa: null, china: null}, basesSet: {usa: false, china: false}, scheme: {usa: null, china: null}, branched: {usa: false, china: false}, moe: {usa: [], china: []},
+    supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), vp: {usa: 0, china: 0}, coa: {usa: null, china: null}, basesSet: {usa: false, china: false}, sidePerk: {usa: null, china: null}, moe: {usa: [], china: []},
     shipping: [],
     bases: {}, islands: {}, units: [], known: {usa: {}, china: {}}, satNow: {}, satBlind: {},
     upgrades: {usa: {done: {}, doing: []}, china: {done: {}, doing: []}},
@@ -581,7 +555,7 @@ function satTurn(st, side) {
 /* The satellite photo is immediate intel (Captain Russell, 13 Dec 2026): the moment A6 aims it, the side sees the
    enemy where they are right now, for the rest of the day; never where they move next. One photo a day (satCap).
    satShot takes it (returns the area, or null if it can't). */
-function satCap(st, side) { return onCoa(st, side, "isr") ? 2 : 1; }   /* the ISR COA's second photo (22 Dec 2026) */
+function satCap(st, side) { return hasPerk(st, side, "isr") ? 2 : 1; }   /* the Second look perk's extra photo (22 Dec 2026) */
 /* Today's photos so far: {turn, at, area (the latest), shots: [{at, area}]} or null */
 function satTaken(st, side) { var n = st.satNow && st.satNow[side]; return n && n.turn === st.turn ? n : null; }
 function satShots(n) { return n ? n.shots || [{at: n.at, area: n.area}] : []; }
@@ -893,7 +867,7 @@ function arrivalsFor(st, side, type) {
 function buyInfo(st, side, b) {
   var p = String(b && b.item || "").split(":"), kind = p[0], k = p[1];
   if (kind === "unit" && UNITS[k]) return {kind: kind, k: k, name: UNITS[k].name, cost: unitCost(side, k)};
-  if (kind === "bld" && BLD[k]) return {kind: kind, k: k, name: BLD[k].name, cost: BLD[k].cost - (k === "outpost" && onCoa(st, side, "sustain") ? 2 : 0)};
+  if (kind === "bld" && BLD[k]) return {kind: kind, k: k, name: BLD[k].name, cost: BLD[k].cost - (k === "outpost" && hasPerk(st, side, "sustain") ? 2 : 0)};
   if (kind === "upg" && UPG[k]) return {kind: kind, k: k, name: UPG[k].name, cost: upgCost(side, k), res: true};
   if (kind === "item" && ITEMS[k]) return {kind: kind, k: k, name: ITEMS[k].name, cost: ITEMS[k].cost};
   return null;
@@ -1085,14 +1059,7 @@ function researchFor(st, side, me) {
    Returns {orders (only what is legal), errors: [text], spend: the supply it will cost, research: the research points}. */
 function validate(st, side, orders) {
   orders = orders || {};
-  var out = {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}, branch: null}, errors = [];
-  /* the planned branch (JFACC): switch to the branch's scheme of maneuver, once a match */
-  if (orders.branch) {
-    if (!SCHEMES[orders.branch]) errors.push("Branch: pick a scheme of maneuver.");
-    else if (st.branched && st.branched[side]) errors.push("Branch: already taken this match.");
-    else if (!st.coa || !st.coa[side]) errors.push("Branch: no COA locked in.");
-    else if (schemeOf(st, side) !== orders.branch) out.branch = orders.branch;
-  }
+  var out = {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}}, errors = [];
   /* every use of supply needs the JFACC's approval (Captain Russell, 13 Dec 2026): buys by their id, the rest by spendKey */
   var okd = orders.approve || {}, needOk = function (key, cost, label) {
     if (cost > APPROVE && okd[key] === false) return false;   /* the JFACC denied it: dropped, no error */
@@ -1361,7 +1328,6 @@ function resolve(prev, rawOrders) {
   /* a Logistics or Research main effort not paid when it was locked in (computer staffs) pays now, before any spend */
   SIDES.forEach(function (s) { if (payFocus(st, s, O[s].mainEffort)) log({k: "income", side: s, quiet: true, text: SIDE_NAME[s] + " main effort " + (O[s].mainEffort === "logistics" ? "Logistics: +4 supply" : "Research: +2 research points") + "."}); });
   if (!st.moe) st.moe = {usa: [], china: []};
-  SIDES.forEach(function (s) { if (O[s].branch && switchBranch(st, s, O[s].branch)) log({k: "info", side: s, text: SIDE_NAME[s] + " JFACC takes the planned branch: the scheme of maneuver is now " + SCHEMES[O[s].branch].name + "."}); });
   function roll(pct) { var r = Math.floor(rnd() * 100) + 1; return {roll: r, hit: r <= pct}; }
   function byIdF(p, q) { return p.id < q.id ? -1 : 1; }
   var dmg = {};   /* damage taken this step, applied together */
@@ -1521,12 +1487,12 @@ function resolve(prev, rawOrders) {
   });
   FOCUS_NOW = null;
 
-  /* 4. Air combat: every armed fighter shoots once (twice on a surge), at the same moment. On the Defend COA (Scramble,
+  /* 4. Air combat: every armed fighter shoots once (twice on a surge), at the same moment. With the Scramble perk (
      Captain Russell, 22 Dec 2026) a fighter parked at one of its bases also shoots, at enemy aircraft within 2 cells. */
   var shots = [], SCRAMBLE = 2;
   function scrambles(a) {
     var d = def(a), b = a.x != null && baseAt(st, a.x, a.y);
-    return onCoa(st, a.side, "defend") && a.alive && isAir(a) && a.parked && !!d.aa && !d.wingman && !damaged(a) && (!d.multirole || (a.loadout || "aa") === "aa") &&
+    return hasPerk(st, a.side, "defend") && a.alive && isAir(a) && a.parked && !!d.aa && !d.wingman && !damaged(a) && (!d.multirole || (a.loadout || "aa") === "aa") &&
       !!b && b.side === a.side && b.runway === "open" && !st.cyStop.bases[b.id];
   }
   st.units.forEach(function (a) {
@@ -1561,9 +1527,9 @@ function resolve(prev, rawOrders) {
     var t = unitById(st, id), w = wingOf(t); hurtAir(t, dmg[id], OTHER[t.side], "air-to-air");
     if (!t.alive || (w && !w.alive)) hitBy[id].forEach(function (a) { newAces[a.id] = a; });
   });
-  /* Aces (the Air COA, Captain Russell, 22 Dec 2026): a fighter that shoots one down hits more often from now on */
+  /* Aces (a perk, Captain Russell, 22 Dec 2026): a fighter that shoots one down hits more often from now on */
   Object.keys(newAces).sort().forEach(function (id) { var a = newAces[id];
-    if (!onCoa(st, a.side, "air") || a.ace || !a.alive) return;
+    if (!hasPerk(st, a.side, "air") || a.ace || !a.alive) return;
     a.ace = true; log({k: "ace", side: a.side, at: [a.x, a.y], unit: a.id, text: SIDE_NAME[a.side] + " " + a.label + " is an ace: its hit chance is 15% higher from now on."}); });
   dmg = {};
 
@@ -1700,9 +1666,9 @@ function resolve(prev, rawOrders) {
     b.out = true; st.vp[by] += SCORE.main;
     log({k: "basefall", side: by, both: true, main: true, at: [b.x, b.y], vp: SCORE.main, text: b.name + " is knocked out. It fights on with half its supply. " + SIDE_NAME[by] + " +" + SCORE.main + " VP."});
   }
-  /* Burn their stockpile (the Strike COA, Captain Russell, 22 Dec 2026): any hit on an enemy base destroys 2 supply */
+  /* Burn their stockpile (a perk, Captain Russell, 22 Dec 2026): any hit on an enemy base destroys 2 supply */
   function burnStock(s, x, y) {
-    var b = baseAt(st, x, y), o = OTHER[s]; if (!onCoa(st, s, "strike") || !b || b.side !== o) return;
+    var b = baseAt(st, x, y), o = OTHER[s]; if (!hasPerk(st, s, "strike") || !b || b.side !== o) return;
     var n = Math.min(2, st.supply[o]); if (!n) return;
     st.supply[o] -= n;
     log({k: "burn", side: s, both: true, at: [x, y], text: SIDE_NAME[s] + " burns " + n + " of " + SIDE_NAME[o] + "'s supply at " + b.name + "."});
@@ -1909,11 +1875,11 @@ function resolve(prev, rawOrders) {
   /* 8. Islands, points and income */
   SC.islands.forEach(function (isl) {
     var on = {};
-    /* a garrison holds from the day after it lands (Captain Russell, 22 Dec 2026), the same day on the Seize COA */
+    /* a garrison holds from the day after it lands (Captain Russell, 22 Dec 2026), the same day with the Hold on landing perk */
     var ready = {};
     SIDES.forEach(function (s) {
       var g = living(st, s).filter(function (q) { return q.type === "garrison" && !q.aboard && islandAt(q.x, q.y) === isl; });
-      on[s] = g.length > 0; ready[s] = g.some(function (q) { return q.landed !== st.turn || onCoa(st, s, "seize"); });
+      on[s] = g.length > 0; ready[s] = g.some(function (q) { return q.landed !== st.turn || hasPerk(st, s, "seize"); });
     });
     var holder = null;
     SIDES.forEach(function (s) {
@@ -2169,8 +2135,8 @@ function view(st, side, draft) {
   return {
     turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, side: side, map: st.map || null, perks: st.perks || null,
     camo: !!(st.camo && st.camo[side] === st.turn), mePaid: focusPaid(st, side), supply: st.supply[side], research: researchOf(st, side), researchInc: researchFor(st, side).total, vp: clone(st.vp), shipping: clone(st.shipping),
-    satTurn: satTurn(st, side), sat: took ? clone(took) : null, satLeft: satLeft(st, side), income: incomeFor(st, side), coa: st.coa ? st.coa[side] || null : null,
-    scheme: schemeOf(st, side), branched: !!(st.branched && st.branched[side]), moe: clone((st.moe || {})[side] || []),
+    satTurn: satTurn(st, side), sat: took ? clone(took) : null, satLeft: satLeft(st, side), income: incomeFor(st, side), coa: coaOf(st, side),
+    sidePerk: perkOf(st, side), moe: clone((st.moe || {})[side] || []),
     upgrades: clone(st.upgrades[side]),
     units: living(st, side).map(clone),
     enemies: living(st, them).filter(function (u) { return vis.units[u.id]; })
@@ -2270,28 +2236,27 @@ function stateFromView(v) {
     camo: (function () { var c = {}; if (v.camo) c[v.side] = v.turn; return c; })(),
     mePaid: (function () { var c = {usa: 0, china: 0}; if (v.mePaid) c[v.side] = v.turn; return c; })(),
     satNow: (function () { var n = {}; if (v.sat) n[v.side] = clone(v.sat); return n; })(), satBlind: (function () { var n = {}; if (v.satTurn === false) n[v.side] = v.turn; return n; })(), coa: (function () { var c = {usa: null, china: null}; c[v.side] = v.coa || null; return c; })(),
-    scheme: (function () { var c = {usa: null, china: null}; c[v.side] = v.scheme || null; return c; })(),
-    branched: (function () { var c = {usa: false, china: false}; c[v.side] = !!v.branched; return c; })()};
+    sidePerk: (function () { var c = {usa: null, china: null}; c[v.side] = v.sidePerk || null; return c; })()};
 }
 
 var Engine = {
-  useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, PERKS: PERKS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk, islandVp: islandVp, islandBonus: islandBonus,
+  useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, ISL_BONUS: ISL_BONUS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk, islandVp: islandVp, islandBonus: islandBonus,
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, TANKER_REACH: TANKER_REACH, tankCap: tankCap, MARKS: MARKS, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, markable: markable, moveCells: moveCells, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
   /* week 3 */
-  FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, garrisonCost: garrisonCost, SCHEMES: SCHEMES, schemeOf: schemeOf, switchBranch: switchBranch, moeOf: moeOf,
+  FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, PERKS: PERKS, perkInfo: perkInfo, perkArt: perkArt, perkOf: perkOf, setPerk: setPerk, garrisonCost: garrisonCost, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
   unitCost: unitCost, upgCost: upgCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, researchFor: researchFor, projected: projected, fieldAt: fieldAt, islandOwner: islandOwner, isCoast: isCoast,
   closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, samHidden: samHidden, postureLocked: postureLocked, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, isAir: isAir,
-  /* bases, COA abilities and percent (22 Dec 2026) */
+  /* bases, perks and percent (22 Dec 2026) */
   BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts,
-  onCoa: onCoa, stepsOf: stepsOf, satTaken: satTaken, satShots: satShots, satLeft: satLeft, satAreas: satAreas, satCap: satCap,
+  hasPerk: hasPerk, stepsOf: stepsOf, satTaken: satTaken, satShots: satShots, satLeft: satLeft, satAreas: satAreas, satCap: satCap,
   /* gameplay review (21 Dec 2026) */
   damaged: damaged, rtbCell: rtbCell, SCORE: SCORE, killPts: killPts, cyArea: cyArea, casOk: casOk,
   /* week 5: ground types */
