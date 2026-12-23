@@ -1061,7 +1061,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     const j = z && byLabel(z.state, "china", "J-20 1"), a = z && byLabel(z.state, "usa", "F-22 1");
     if (j) { j.alive = true; j.x = 7; j.y = 4; j.parked = false; }
     const o = z && E.odds(z.state, a, j, "aa", {}), n = z && (a.ace = false, E.odds(z.state, a, j, "aa", {}));
-    ok(z && o.pct - n.pct === 15, "Air COA: an ace hits 15 points more often (" + (n && n.pct) + "% to " + (o && o.pct) + "%), " + p0);
+    ok(z && o.pct - n.pct === 15, "Air COA: an ace hits 15% more often (" + (n && n.pct) + "% to " + (o && o.pct) + "%), " + p0);
   }
   // odds explain themselves in percent
   {

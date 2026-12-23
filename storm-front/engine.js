@@ -228,7 +228,7 @@ var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
    never sees which one you picked. */
 var COA_AB = {
   air: {ab: "Aces", fx: "A fighter that shoots down an aircraft hits more often",
-    effect: "A fighter that shoots down an enemy aircraft becomes an ace. Its hit chance goes up 15 points for the rest of the match, for example from 55% to 70%."},
+    effect: "A fighter that shoots down an enemy aircraft becomes an ace. Its hit chance goes up 15% for the rest of the match, for example from 55% to 70%."},
   seize: {ab: "Hold on landing", fx: "Garrisons hold an island the day they land",
     effect: "A garrison holds an island, and scores it, the day it lands. Normally it takes until the next day."},
   strike: {ab: "Burn their stockpile", fx: "Every hit on an enemy base burns 2 supply",
@@ -615,7 +615,7 @@ var SEAD_RANGE = 2, TANKER_REACH = 3, MARKS = 2;
    other support aircraft first, at -1 when it has to slip past enemy fighters to do it. */
 var TASKS = {
   sweep: {name: "Sweep", fx: "Fight fighters first", text: "Fights the enemy fighters first, so they can't reach your bombers and support planes."},
-  hunt: {name: "Hunt", fx: "Bombers and support first", text: "Goes for bombers, tankers, radar planes and drones first. Hits 15 points less often when it has to slip past enemy fighters."}
+  hunt: {name: "Hunt", fx: "Bombers and support first", text: "Goes for bombers, tankers, radar planes and drones first. Hits 15% less often when it has to slip past enemy fighters."}
 };
 function taskOf(u) { return u && u.task === "hunt" ? "hunt" : "sweep"; }
 /* Can this unit take a fighter task? Air superiority fighters and multirole jets (on any loadout; it counts on air-to-air). */
@@ -1529,7 +1529,7 @@ function resolve(prev, rawOrders) {
   /* Aces (the Air COA, Captain Russell, 22 Dec 2026): a fighter that shoots one down hits more often from now on */
   Object.keys(newAces).sort().forEach(function (id) { var a = newAces[id];
     if (!onCoa(st, a.side, "air") || a.ace || !a.alive) return;
-    a.ace = true; log({k: "ace", side: a.side, at: [a.x, a.y], unit: a.id, text: SIDE_NAME[a.side] + " " + a.label + " is an ace: its hit chance is 15 points higher from now on."}); });
+    a.ace = true; log({k: "ace", side: a.side, at: [a.x, a.y], unit: a.id, text: SIDE_NAME[a.side] + " " + a.label + " is an ace: its hit chance is 15% higher from now on."}); });
   dmg = {};
 
   /* 4b. SEAD (Captain Russell, 21 Dec 2026, gameplay review): a multirole jet on its SEAD loadout fires one
@@ -2029,7 +2029,7 @@ function drawInject(st, log) {
     text = "A volcanic ash cloud drifts over " + places(ap) + " for 2 days: tankers inside can't refuel, and aircraft ending the day inside lose 1 fuel range.";
   }
   if (k === "gps") { var gp = drift(area(2), 2); e = {k: "gps", path: gp, from: T, to: T + 1};
-    text = "GPS jamming within 2 cells of " + places(gp) + " for 2 days, drifting 1 cell a day: every strike and missile there hits 15 points less often."; }
+    text = "GPS jamming within 2 cells of " + places(gp) + " for 2 days, drifting 1 cell a day: every strike and missile there hits 15% less often."; }
   if (k === "solar") { e = {k: "solar", from: T, to: T};
     text = "A solar storm: today both satellite photos show a single cell, and both sides' cyber tasks fail."; }
   if (k === "fishing") { var fa = seaSpot(); e = {k: "fishing", area: fa, from: T, to: T};

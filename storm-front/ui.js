@@ -137,14 +137,14 @@ var XHAIR = '<svg class="mkx" viewBox="0 0 16 16" aria-hidden="true" fill="none"
 /* the ace's gold star (the Air COA, Captain Russell, 22 Dec 2026) */
 var ACE_SVG = '<svg class="aces" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z" fill="#f1be48" stroke="#1b1b1d" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 /* what one bonus is worth, always with a reference point (Captain Russell, 22 Dec 2026: a flat +1 means little to a cadet) */
-var BETTER = "hit 15 points better (55% becomes 70%)";
+var BETTER = "hit 15% better (55% becomes 70%)";
 /* the chance to hit a unit starts from before anything is added or taken away */
 function startPct(n) { return Math.min(95, 10 + 15 * Math.max(0, n)); }
 function chip(u, side, ghost, picked, ctl, cg, head) {
   var d = U[u.type], s = u.side || side, dmg = !ghost && E.damaged(u), mk = !ghost && / marked\b/.test(" " + (ctl || ""));
   var hp = !ghost && u.hp < d.hp ? '<i class="hp">' + u.hp + "</i>" : "";
   var t = (ghost ? "Last seen day " + u.turn + ": " : "") + NAME[s] + " " + (u.label || d.short) + (u.parked ? ", on the ramp" : "") + (d.sam && u.mode ? ", " + E.SAM_MODES[E.samMode(u)].name : "") + (u.ace ? ", ace" : "") + (cg ? ", " + cg.what : "");
-  if (mk) t += ", A2 designated target: strikes, missiles and SEAD on it hit 15 points better (55% becomes 70%)";
+  if (mk) t += ", A2 designated target: strikes, missiles and SEAD on it hit 15% better (55% becomes 70%)";
   if (!ghost && / seadt\b/.test(" " + (ctl || ""))) t += ", in reach of your SEAD jet";
   /* a unit on the map is its shaded shape over a small name plate (Captain Russell, 22 Dec 2026; it was a boxed chip) */
   return '<span' + (u.id ? ' data-u="' + esc(u.id) + '"' : "") + ' class="chip mt ' + (d.kind === "air" ? "air " : "gnd ") + s + (ghost ? " ghost" : "") + (picked ? " picked" : "") + (ctl ? " " + ctl : "") + (u.parked ? " parked" : "") + (u.type === "decoy" ? " dcy" : "") + (dmg ? " dmg" : "") +
@@ -204,7 +204,7 @@ var TASK_FX = {sweep: "Fights enemy fighters first.", hunt: "Bombers and support
 function unitText(k) { var d = U[k]; return UNIT_TEXT[k] || (d ? d.role + "." : ""); }
 /* Unit stats (Captain Russell, 20 Dec 2026): one row per attribute; a click on a row opens what it does in the game,
    from COMBAT.md, under the row. Open rows stay open across redraws (STAT_OPEN). */
-var ODDS_LINE = "Every attack is one roll of 1 to 100. Each bonus or penalty is worth 15 points, never below 10% or above 95%.";
+var ODDS_LINE = "Every attack is one roll of 1 to 100. Each bonus or penalty is worth 15%, never below 10% or above 95%.";
 /* Game terms explain themselves where they appear in the side panels (deep dive, 21 Dec 2026: terms become tooltips that
    lead to the rules): a dotted underline, a hover or focus tip, and a click opens the seat guide and reference. */
 var GLOSSARY = [
@@ -217,9 +217,9 @@ var GLOSSARY = [
   ["research points", "Pay for upgrades. The bases bring them in each day."],
   ["Hunt", "A fighter task: go for bombers, tankers, radar planes and drones first."],
   ["Sweep", "A fighter task: go for armed enemy fighters first."],
-  ["designated", "The A2 marked this target: strikes, missiles and SEAD on it hit 15 points better."],
+  ["designated", "The A2 marked this target: strikes, missiles and SEAD on it hit 15% better."],
   ["Outpost", "A small base you build on your coast or an island you hold: a runway, 2 supply a day and radar. The enemy can destroy it."],
-  ["ace", "A fighter that shot down an enemy aircraft. On the Air COA it hits 15 points better from then on."],
+  ["ace", "A fighter that shot down an enemy aircraft. On the Air COA it hits 15% better from then on."],
   ["garrison", "Troops that hold an island. An airlifter carries them from a base and lands them on a beach."],
   ["Cyber Attack", "The A6 takes down enemy networks in a cell and the six around it: SAMs there can't fire and a base gets a ground stop."],
   ["Cyber Protection", "The A6 guards the networks in an area against an enemy Cyber Attack today."],
@@ -231,12 +231,12 @@ var STAT_DEF = {
   see: "How far its sensors see enemy units. What any unit sees, the whole side sees. Stealth aircraft are seen only from the smaller stealth number (usually next to it). A ground unit on high ground sees 1 farther.",
   stealth: "Enemy sensors see it only from close in: most units spot a stealth aircraft only from the next cell. Very low observable (the F-22) is seen 1 cell closer still, so most units spot it only in the same cell.",
   evade: "How much it takes off the chance of any fighter or SAM shooting at it, so it is harder to hit.",
-  aa: "Its chance to hit another aircraft, before that aircraft's evade comes off. Each fighter armed for air-to-air fires once a day at an enemy aircraft its side can see in range, all at the same moment: armed enemy fighters first on Sweep, bombers and support first on Hunt (15 points harder when enemy fighters are close). " + ODDS_LINE,
-  strike: "Its chance to hit a ground target. It must end its move on the target cell or next to it, and hits what the player picked if the side sees it, or the most expensive thing seen there. A building falls to one hit; a hit does 1 damage, 2 from a bomber. An Outpost takes 3 damage, a Main Base 8. Targeting pods add 15 points, GPS jamming takes 15 off. " + ODDS_LINE,
+  aa: "Its chance to hit another aircraft, before that aircraft's evade comes off. Each fighter armed for air-to-air fires once a day at an enemy aircraft its side can see in range, all at the same moment: armed enemy fighters first on Sweep, bombers and support first on Hunt (15% less likely to hit when enemy fighters are close). " + ODDS_LINE,
+  strike: "Its chance to hit a ground target. It must end its move on the target cell or next to it, and hits what the player picked if the side sees it, or the most expensive thing seen there. A building falls to one hit; a hit does 1 damage, 2 from a bomber. An Outpost takes 3 damage, a Main Base 8. Targeting pods add 15%, GPS jamming takes 15% off. " + ODDS_LINE,
   salvo: "How far its cruise missile salvo flies. Each salvo hits 70% of the time and does 2 damage if it gets through; every enemy SAM within its reach of the target gets one try to intercept it first. A parked bomber reloads from its base's spare salvos (Munitions storage), or fully with Deep magazines.",
   refuel: "How many aircraft it refuels a day. An aircraft past its fuel range ending within " + TREACH + " cells of this tanker is refueled instead of lost. A volcanic ash cloud stops it.",
   carry: "How many garrisons it carries. It lands one on an island beach (not jungle or high ground) for supply, with the JFACC's approval, then must end a day on one of its own bases to load the next.",
-  missile: "A ballistic missile from a Chinese base at any cell in range, then it reloads. It is intercepted like a salvo (the Patriot is 15 points better against it), hits 70% of the time and does 2 damage.",
+  missile: "A ballistic missile from a Chinese base at any cell in range, then it reloads. It is intercepted like a salvo (the Patriot is 15% better against it), hits 70% of the time and does 2 damage.",
   sam: "Its chance to hit and its reach against enemy aircraft. It fires at enemy aircraft that end the day in reach and tries to intercept enemy missiles, then takes one shot at each enemy aircraft its radar sees fly through its reach. Each shot or intercept uses one of its 4 missiles. The A4/A7 sets its posture each day. On high ground it reaches 1 farther.",
   hp: "Hits it can take before it is destroyed. A destroyed enemy unit scores a quarter of its cost in Victory Points, rounded up."
 };
@@ -666,7 +666,7 @@ function make(cfg) {
       }
       if (q.k === "windfall") for (xx = q.area[0]; xx < q.area[0] + 4; xx++) for (yy = q.area[1]; yy < q.area[1] + 4; yy++) fxAdd(xx, yy, "wind", "Intel windfall");
       if (q.k === "shipping") q.cells.forEach(function (c) { fxAdd(c[0], c[1], "ship", "Shipping lane: a strike here costs 5 VP"); });
-      if (q.k === "gps" && za) zc("gps", "GPS jamming: strikes and missiles here hit 15 points less (55% becomes 40%)");
+      if (q.k === "gps" && za) zc("gps", "GPS jamming: strikes and missiles here hit 15% less (55% becomes 40%)");
       if (q.k === "nostrike" && za) zc("nostrike", q.evac ? "Civilian evacuation: no strikes or missiles here" : "No-strike area (ROE)");
       if (q.k === "quake" && za) zc("quake", "Earthquake: runways here closed until repaired");
       if (q.k === "ash" && za) zc("ash", "Volcanic ash: tankers can't refuel here, aircraft lose 1 fuel range");
@@ -1473,7 +1473,7 @@ function make(cfg) {
     if (d.kind === "space") notes.push("A6 aims it in Actions available. Overhead every day.");
     if (d.kind === "cyber") notes.push("A6 gives its task in Actions available.");
     if (d.kind === "decoy") notes.push("Looks like a " + U[u.looks].short + " to the enemy for the whole match, unless it is hit or the enemy has Pattern analysis." + (u.exposed ? " The enemy knows it's a decoy." : ""));
-    if (d.wingman) notes.push("End the day in the same cell as one of your fighters and it flies as its wingman: the fighter hits 15 points better (55% becomes 70%), and the CCA takes the first hit meant for it.");
+    if (d.wingman) notes.push("End the day in the same cell as one of your fighters and it flies as its wingman: the fighter hits 15% better (55% becomes 70%), and the CCA takes the first hit meant for it.");
 
     if (u.type === "garrison") notes.push("Holds the island " + (E.onCoa(g, u.side, "seize") ? "the day it lands" : "from the day after it lands") + " and while it stands, unless enemy fighters are within 1 cell and none of yours are. With an enemy garrison on the island it fights each day.");
     if (u.ace) notes.push("Ace: it shot down an enemy aircraft, so its air-to-air chance now starts at " + startPct(d.aa + 1) + "%, not " + startPct(d.aa) + "%.");
@@ -1781,7 +1781,7 @@ function make(cfg) {
     var sd = cfg.side(); if (!sd || !O()) return "";
     var on = isMarked(id), can = canTeam("mark"), n = marks().length, max = E.MARKS || 2;
     if (!can && !on) return "";
-    if (!can) return '<div class="mkbox on ro">' + XHAIR + "<span><b>A2 designated target</b> Strikes, missiles and SEAD on it hit 15 points better today (55% becomes 70%).</span></div>";
+    if (!can) return '<div class="mkbox on ro">' + XHAIR + "<span><b>A2 designated target</b> Strikes, missiles and SEAD on it hit 15% better today (55% becomes 70%).</span></div>";
     var why = on ? "" : n >= max ? max + " of " + max + " used: remove one first." : !markOk(id) ? "Not seen right now." : "";
     return '<div class="mkbox' + (on ? " on" : "") + (small ? " sm" : "") + '"><button type="button" class="btn sm mkbtn' + (on ? " on" : "") + '" data-act="mark" data-val="' + esc(id) + '" aria-pressed="' + on + '"' + (why ? " disabled" : "") + ">" + XHAIR +
       (on ? "Remove designation" : "Designate target") + "</button><small>" + (why ? esc(why) : "Strikes, missiles and SEAD on it " + BETTER + " today. " + n + " of " + max + " used.") + "</small></div>";

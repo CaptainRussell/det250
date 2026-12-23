@@ -94,13 +94,13 @@ Every attack is one roll of 1 to 100. The roll hits if it is at or under the cha
 |---|---|---|---|---|---|---|---|
 | Chance to hit | 10% | 25% | 40% | 55% | 70% | 85% | 95% |
 
-So one step is worth 15 points between 10% and 85%, and 10 points from 85% to 95%. **Cadets never see steps** (Captain Russell, 22 Dec 2026: a flat +1 means little without a reference point). Every screen shows percent: `odds()` also returns `steps`, a list of `[label, points]` whose first entry is the chance to start from and each later one the points it adds or takes away; they add up to the final chance (`stepsOf`). The tables here give the engine's steps with the percent beside them.
+So one step is worth 15% between 10% and 85%, and 10% from 85% to 95%. **Cadets never see steps** (Captain Russell, 22 Dec 2026: a flat +1 means little without a reference point). Every screen shows percent: `odds()` also returns `steps`, a list of `[label, points]` whose first entry is the chance to start from and each later one the points it adds or takes away; they add up to the final chance (`stepsOf`). The tables here give the engine's steps with the percent beside them.
 
 The net step is the attacker's step, plus or minus the modifiers below. Each order screen shows the chance and every part of the net step before the cadet commits.
 
 | Attack | Starts at | Modifiers |
 |---|---|---|
-| Air-to-air | The shooter's air-to-air: F-22 step 5 (85%); J-20 and F-35A 4 (70%); J-35A 3 (55%); CCA 2 (40%) | Minus the target's evade: F-22 2 steps (-30 points); J-20, F-35A, J-35A 1 (-15); everything else 0. Hunt past enemy fighters in range: -1 (-15). Ace: +1 (+15). CCA wingman: +1 (+15) |
+| Air-to-air | The shooter's air-to-air: F-22 step 5 (85%); J-20 and F-35A 4 (70%); J-35A 3 (55%); CCA 2 (40%) | Minus the target's evade: F-22 2 steps (-30%); J-20, F-35A, J-35A 1 (-15); everything else 0. Hunt past enemy fighters in range: -1 (-15). Ace: +1 (+15). CCA wingman: +1 (+15) |
 | SAM at an aircraft | Step 3 (55%) | Minus the target's evade |
 | Strike by an aircraft | The aircraft's strike: B-2, F-35A, J-35A step 4 (70%); H-6K, J-20 2 (40%); F-22 1 (25%) | Targeting pods +1 (+15), A2 designated target +1 (+15), CCA wingman +1 (+15), GPS jamming -1 (-15) |
 | Cruise missile or DF-26 hits its target | Step 4 (70%) | A2 designated target +1 (+15), GPS jamming -1 (-15) |
@@ -157,7 +157,7 @@ Both sides' orders resolve together, in this order:
    - **Deeper options** (Captain Russell, 21 Dec 2026, gameplay review; each is one simple choice, or none, because cadets get one 2 hour block to learn the rules and the AS 300 JFACC knows them deeper):
      - **Fighter task (A3):** each air superiority fighter, and each multirole jet on air-to-air, is on Sweep (the default) or Hunt (`task`, it stays set until changed). See step 4.
      - **SEAD loadout (A3):** the F-35A and J-35A pick Air-to-air, Strike or SEAD each day. See step 4b.
-     - **Target designation (A2):** the A2 marks up to 2 enemy units or buildings its side sees at the start of the day (team field `mark`, `MARKS`). Strikes, cruise missiles, DF-26 missiles and SEAD on a marked target get 1 step (15 points, for example 70% becomes 85%), and a strike or missile at a cell with no target named goes for the marked one there. Marks last the day.
+     - **Target designation (A2):** the A2 marks up to 2 enemy units or buildings its side sees at the start of the day (team field `mark`, `MARKS`). Strikes, cruise missiles, DF-26 missiles and SEAD on a marked target get 1 step (15%, for example 70% becomes 85%), and a strike or missile at a cell with no target named goes for the marked one there. Marks last the day.
    - **Cyber teams** (one task a day from day 1, both with a Cyber Operations Center or the cable station island; reworked 21 Dec 2026 in Captain Russell's gameplay review: cyber shuts networks down, it doesn't crash jets):
      - **Cyber Attack:** pick a cell. The enemy's networks in it and the six cells around it go down for the day: enemy SAMs there can't fire or intercept (steps 5 and 6), and an enemy base there is under a ground stop (nothing launches from it in step 2, no salvo or DF-26 fires from it, and it pays no supply or research in step 8). Nothing is destroyed and your own units are not touched. The defender learns which SAMs and bases were hit; the attacker learns the attack went in and which enemy base it stopped, if that base has been found.
      - **Cyber Protection:** pick a cell. Your networks in it and the six around it (two rings with Hardened networks) are guarded today: an enemy Cyber Attack can't take your SAMs offline or ground-stop your bases there.
@@ -176,7 +176,7 @@ Both sides' orders resolve together, in this order:
    - Every fighter armed for air-to-air fires once, all at the same moment, so a jet that is shot down still fires this turn.
    - A fighter can only fire at an enemy aircraft its side can see, within its range: 1 cell for most fighters, 2 for the J-20, 1 more with Long-range air-to-air missiles.
    - **Sweep (the default): fighters screen.** If any armed enemy fighter is in range, the shooter must fire at one of those first. It picks the most damaged one. Otherwise it fires at the most valuable target in range, in this order: bomber, early warning, tanker, multirole jet, airlift, fighter, drone.
-   - **Hunt** (21 Dec 2026): the shooter fires at the most valuable aircraft in range that isn't an armed fighter (bomber, early warning, tanker, a multirole jet on strike or SEAD, airlift, drone), 1 step lower (15 points) if armed enemy fighters are also in its range. With none of those in range it fights the fighters as on Sweep, with no penalty.
+   - **Hunt** (21 Dec 2026): the shooter fires at the most valuable aircraft in range that isn't an armed fighter (bomber, early warning, tanker, a multirole jet on strike or SEAD, airlift, drone), 1 step lower (15%) if armed enemy fighters are also in its range. With none of those in range it fights the fighters as on Sweep, with no penalty.
    - A multirole jet fires in air combat only on its air-to-air loadout, and a damaged aircraft doesn't fire at all.
    - Each hit does 1 damage.
    - **Scramble** (the Defend COA, 22 Dec 2026): a fighter parked at one of its side's bases also shoots, at an enemy aircraft its side sees within 2 cells (farther if its own range is). The base's runway must be open and not under a ground stop, the fighter undamaged, and a multirole jet on its air-to-air loadout. A CCA doesn't scramble. Without this COA a parked fighter never shoots.
@@ -219,7 +219,7 @@ Both sides' orders resolve together, in this order:
      - If both sides land on the same island in the same turn, both get ashore and nobody holds it.
      - A garrison on an island can move 1 cell a turn, only to cells of that same island (Captain Russell, 20 Dec 2026).
    - **Runway repair:** costs 2 supply, and the runway opens at the end of the next turn (1 supply and the same turn with Rapid runway repair).
-7b. **Ground fight** (Captain Russell, 21 Dec 2026, gameplay review: two garrisons used to share an island forever). On an island where both sides have a garrison, each side's weakest garrison fires once at the other side's weakest: step 2 (40%), 1 step (15 points) more for each of its side's strike aircraft (strike 2 or more, a multirole jet on its strike loadout, not damaged) that ends the day airborne within 1 cell of the island, up to 2 steps (close air support). A hit does 1 damage; both shots land together. Both sides see the fight.
+7b. **Ground fight** (Captain Russell, 21 Dec 2026, gameplay review: two garrisons used to share an island forever). On an island where both sides have a garrison, each side's weakest garrison fires once at the other side's weakest: step 2 (40%), 1 step (15%) more for each of its side's strike aircraft (strike 2 or more, a multirole jet on its strike loadout, not damaged) that ends the day airborne within 1 cell of the island, up to 2 steps (close air support). A hit does 1 damage; both shots land together. Both sides see the fight.
 8. **Points and income.**
 
 | Points | How |
@@ -293,7 +293,7 @@ A seeded deck of 14 cards (`INJECTS` in `data.js`, reworked 20 Dec 2026, Captain
 | Typhoon | Forms at the north or south edge and tracks 2 cells a day for 3 days, radius 2, then 1, then the eye. No aircraft may end a day in it, and nothing launches from under it |
 | Earthquake | Every open runway within 2 cells of a random spot is cratered until repaired, and island strips there are wrecked, either side's |
 | Volcanic ash | A radius 1 cloud drifting 1 cell a day for 2 days: tankers inside refuel no one, aircraft ending the day inside have 1 less fuel range |
-| GPS jamming | Strikes and missiles within 2 cells of a spot are 1 step lower (15 points less likely to hit) for 2 days; the spot drifts 1 cell a day |
+| GPS jamming | Strikes and missiles within 2 cells of a spot are 1 step lower (15% less likely to hit) for 2 days; the spot drifts 1 cell a day |
 | Solar storm | For one day both satellite photos are a single cell and both sides' cyber tasks fail |
 | Fishing fleet | Every unit within 2 cells of a sea spot is visible to both sides today |
 | Sea fog | Within 3 cells of a spot, units are seen only from their own cell and sensors inside see nothing beyond it, today |
@@ -337,7 +337,7 @@ Captain Russell, 18 Dec 2026: COA development is its own phase, led by a seventh
 
 | COA | USA name | China name | Ability |
 |---|---|---|---|
-| Air | Air Dominance | Fighter Sweep | **Aces:** a fighter that shoots down an enemy aircraft hits 15 points more often from then on, for example 70%, not 55% |
+| Air | Air Dominance | Fighter Sweep | **Aces:** a fighter that shoots down an enemy aircraft hits 15% more often from then on, for example 70%, not 55% |
 | Seize | Island Hop | Island Grab | **Hold on landing:** a garrison holds an island, and scores it, the day it lands, not the next day |
 | Strike | Long-Range Strike | Missile Barrage | **Burn their stockpile:** every hit on an enemy base also destroys 2 of the enemy's supply |
 | ISR | Eyes Forward | Eyes Forward | **Second look:** 2 satellite photos a day, not 1 |
