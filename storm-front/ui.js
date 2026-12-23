@@ -2040,7 +2040,7 @@ function make(cfg) {
     if (on && !meNow()) h += '<p class="warn">Comms are down today: the main effort gives no bonus.</p>';
     /* once locked in, the main effort can't change today (Captain Russell, 19 Dec 2026) */
     if (on && o.meLock && !bare) h += '<p class="melk"><span class="tag go">✓ Locked in</span></p>';
-    else if (on && can && !locked()) h += '<div class="bdrow"><button type="button" class="btn go" data-act="melock">Lock in ' + esc(fo.name) + '</button><button type="button" class="lnk" data-act="focus" data-val="">Clear the main effort</button></div>';
+    else if (on && can && !o.meLock && !locked()) h += '<div class="bdrow"><button type="button" class="btn go" data-act="melock">Lock in ' + esc(fo.name) + '</button><button type="button" class="lnk" data-act="focus" data-val="">Clear the main effort</button></div>';
     return bare && /bdet">$/.test(h) ? "" : h + "</section>";
   }
   /* the five main efforts as one list in the selection box, the picked one explained under it (Captain Russell, 21 Dec 2026) */
