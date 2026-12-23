@@ -105,8 +105,16 @@ function faceAngle(side) {
   var a = m(side), b = m(side === "usa" ? "china" : "usa"); if (!a || !b) return side === "usa" ? -90 : 90;
   return Math.round(Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180 / Math.PI / 45) * 45;
 }
-function icon(type, side) {
-  var turn = U[type] && U[type].kind === "air" ? faceAngle(side) : 0;
+/* the way an aircraft flying from one cell to another points, in degrees from straight up (Captain Russell, 23 Dec 2026:
+   the airframe matches the direction it is flying); null when it isn't going anywhere */
+function headAngle(from, to) {
+  if (!from || !to || (from[0] === to[0] && from[1] === to[1])) return null;
+  var a = E.hexMid(from[0], from[1]), b = E.hexMid(to[0], to[1]);
+  return Math.round(Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180 / Math.PI);
+}
+/* head: the direction it is flying; without one an aircraft faces the enemy */
+function icon(type, side, head) {
+  var turn = U[type] && U[type].kind === "air" ? (head == null ? faceAngle(side) : head) : 0;
   if (root.SFShape && SFShape.known(type)) return SFShape.svg(type, turn, "ico " + (side || ""));
   var k = ICON_OF[type]; if (!k) return "";
   return '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"' + (turn ? ' style="transform:rotate(' + turn + 'deg)"' : "") + ">" + ICON[k] + "</svg>";
@@ -132,7 +140,7 @@ var ACE_SVG = '<svg class="aces" viewBox="0 0 20 20" aria-hidden="true"><path d=
 var BETTER = "hit 15 points better (55% becomes 70%)";
 /* the chance to hit a unit starts from before anything is added or taken away */
 function startPct(n) { return Math.min(95, 10 + 15 * Math.max(0, n)); }
-function chip(u, side, ghost, picked, ctl, cg) {
+function chip(u, side, ghost, picked, ctl, cg, head) {
   var d = U[u.type], s = u.side || side, dmg = !ghost && E.damaged(u), mk = !ghost && / marked\b/.test(" " + (ctl || ""));
   var hp = !ghost && u.hp < d.hp ? '<i class="hp">' + u.hp + "</i>" : "";
   var t = (ghost ? "Last seen day " + u.turn + ": " : "") + NAME[s] + " " + (u.label || d.short) + (u.parked ? ", on the ramp" : "") + (d.sam && u.mode ? ", " + E.SAM_MODES[E.samMode(u)].name : "") + (u.ace ? ", ace" : "") + (cg ? ", " + cg.what : "");
@@ -140,7 +148,7 @@ function chip(u, side, ghost, picked, ctl, cg) {
   if (!ghost && / seadt\b/.test(" " + (ctl || ""))) t += ", in reach of your SEAD jet";
   /* a unit on the map is its shaded shape over a small name plate (Captain Russell, 22 Dec 2026; it was a boxed chip) */
   return '<span' + (u.id ? ' data-u="' + esc(u.id) + '"' : "") + ' class="chip mt ' + (d.kind === "air" ? "air " : "gnd ") + s + (ghost ? " ghost" : "") + (picked ? " picked" : "") + (ctl ? " " + ctl : "") + (u.parked ? " parked" : "") + (u.type === "decoy" ? " dcy" : "") + (dmg ? " dmg" : "") +
-    '" title="' + esc(t + (dmg ? ", damaged: heading home for repair" : "")) + '">' + icon(u.type === "decoy" && u.looks ? u.looks : u.type, s) + (mk ? XHAIR : "") + (u.ace && !ghost ? ACE_SVG : "") + cargoBadge(cg) + "<b>" + esc(d.tag || d.short) + hp + (ghost ? '<i class="age">D' + u.turn + "</i>" : "") + "</b></span>";
+    '" title="' + esc(t + (dmg ? ", damaged: heading home for repair" : "")) + '">' + icon(u.type === "decoy" && u.looks ? u.looks : u.type, s, head) + (mk ? XHAIR : "") + (u.ace && !ghost ? ACE_SVG : "") + cargoBadge(cg) + "<b>" + esc(d.tag || d.short) + hp + (ghost ? '<i class="age">D' + u.turn + "</i>" : "") + "</b></span>";
 }
 /* the Cyber Protection shield (Captain Russell, 14 Dec 2026), shown on its note */
 var CYSH = '<svg class="cysh" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 .6 11 2.4v4.2c0 3.2-2.2 5.6-5 6.8-2.8-1.2-5-3.6-5-6.8V2.4z" fill="#a78bfa" stroke="#fff" stroke-width="1.1"/><path d="M3.6 7.1 5.3 8.8 8.6 5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -682,11 +690,17 @@ function make(cfg) {
        could fire at get a dashed ring (Captain Russell, 21 Dec 2026, gameplay review) */
     var mkd = markSet(), sdT = {};
     if (sel && sd && seadOn(sel)) seadTargets(sel).forEach(function (q) { if (!q.why) sdT[q.t.id] = 1; });
+    /* which way each aircraft points: along today's move, else the way it flew in on the last day */
+    var heads = {};
+    (cfg.events ? cfg.events() : []).forEach(function (ev) { if (ev.k === "move" && !ev.land && !ev.carrier) { var h = headAngle(ev.from, ev.at); if (h != null) heads[ev.unit] = h; } });
+    orderSets().forEach(function (set) { shown.forEach(function (u) { if (u.side !== set.s || u.x == null) return; var h = headAngle([u.x, u.y], endOf(u, set.o)); if (h != null) heads[u.id] = h; }); });
+    /* where each aircraft pointed on the last draw: a new move order turns it from there first (flyPlans) */
+    ui.headsWas = ui.heads || {}; ui.heads = heads;
     shown.forEach(function (u) {
       if (u.x == null || u.aboard) return;   /* packed aboard an airlifter: the airlifter wears a badge (22 Dec 2026) */
       var o = sd && O() && u.side === sd && O().units[u.id], go = o && o.to && (o.to[0] !== u.x || o.to[1] !== u.y);
       var ex = (mkd[u.id] && mkd[u.id] !== u.side ? " marked" : "") + (sdT[u.id] ? " seadt" : "");
-      put(u.x, u.y, chip(u, sd, false, sel && sel.id === u.id, ctl(u) + (go ? " going" : "") + ex, !sd || u.side === sd ? cargoOf(g, u) : null));
+      put(u.x, u.y, chip(u, sd, false, sel && sel.id === u.id, ctl(u) + (go ? " going" : "") + ex, !sd || u.side === sd ? cargoOf(g, u) : null, heads[u.id]));
     });
     if (v) v.ghosts.forEach(function (gh) { put(gh.x, gh.y, chip(gh, E.OTHER[sd], true)); });
     var hit = {};
@@ -785,8 +799,8 @@ function make(cfg) {
     els.map.innerHTML = terrainSvg() + html + wfl + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + seaLabel() + inames + fxLabs + "</div>" + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "") + overlay() + plans();
     flyPlans();
   }
-  /* A new move order flies its ghost from the unit's cell to the ordered one, then the name plate shows (Captain
-     Russell, 23 Dec 2026). The map is redrawn often (every edit comes back from the host), so a flight keeps its start
+  /* A new move order first turns the aircraft to its new heading, then flies its ghost from the unit's cell to the
+     ordered one, then the name plate shows (Captain Russell, 23 Dec 2026). The map is redrawn often (every edit comes back from the host), so a flight keeps its start
      time and carries on where it was. Nothing flies on the first draw of a day or of another side's screen. */
   function flyPlans() {
     var who = (cfg.side() || "white") + ":" + st().turn, first = ui.flyFor !== who, was = first ? {} : ui.flyEnds || {}, now = {}, fl = first ? {} : ui.flights || {}, t = Date.now();
@@ -796,11 +810,18 @@ function make(cfg) {
       now[id] = to;
       if (!first && !calm && was[id] !== to) {
         var p = to.split(","), a = E.hexMid(u.x, u.y), b = E.hexMid(+p[0], +p[1]);
-        fl[id] = {to: to, t0: t, ms: Math.min(1000, 380 + 110 * E.dist(u.x, u.y, +p[0], +p[1])), dx: a[0] - b[0], dy: a[1] - b[1]};
+        var h0 = ui.headsWas[id], h1 = headAngle([u.x, u.y], [+p[0], +p[1]]), tw = 0;
+        if (U[u.type].kind === "air" && h1 != null) { tw = ((h0 == null ? faceAngle(u.side) : h0) - h1) % 360; if (tw > 180) tw -= 360; if (tw < -180) tw += 360; }
+        fl[id] = {to: to, t0: t, tw: tw, turn: Math.abs(tw) < 4 ? 0 : 160 + 1.6 * Math.abs(tw), ms: Math.min(1000, 380 + 110 * E.dist(u.x, u.y, +p[0], +p[1])), dx: a[0] - b[0], dy: a[1] - b[1]};
       }
-      var f = fl[id]; if (!f || f.to !== to || t - f.t0 >= f.ms || !el.animate) { delete fl[id]; return; }
+      var f = fl[id]; if (!f || f.to !== to || t - f.t0 >= f.turn + f.ms || !el.animate) { delete fl[id]; return; }
       el.classList.add("fly");
-      var an = el.animate([{transform: "translate(calc(-50% + var(--c) * " + f.dx.toFixed(3) + "), calc(var(--c) * " + f.dy.toFixed(3) + "))"}, {transform: "translate(-50%, 0)"}], {duration: f.ms, easing: "cubic-bezier(.35,.05,.3,1)"});
+      /* the turn: the ghost and the unit it leaves from swing round together, by the short way */
+      if (f.turn) [el, els.map.querySelector('.chip[data-u="' + id + '"]:not(.ghost)')].forEach(function (n) {
+        var pic = n && n.querySelector("svg.ushape"); if (!pic) return;
+        pic.animate([{transform: "rotate(" + f.tw + "deg)"}, {transform: "rotate(0deg)"}], {duration: f.turn, easing: "ease-in-out"}).currentTime = t - f.t0;
+      });
+      var an = el.animate([{transform: "translate(calc(-50% + var(--c) * " + f.dx.toFixed(3) + "), calc(var(--c) * " + f.dy.toFixed(3) + "))"}, {transform: "translate(-50%, 0)"}], {duration: f.ms, delay: f.turn, fill: "backwards", easing: "cubic-bezier(.35,.05,.3,1)"});
       an.currentTime = t - f.t0;
       an.onfinish = function () { el.classList.remove("fly"); };
     });
@@ -884,7 +905,7 @@ function make(cfg) {
         var dr = ordOf[u.id].units[u.id] && ordOf[u.id].units[u.id].drop;
         var rtb = E.damaged(u) && !u.parked;
         out += '<span class="plan ' + s + (on ? " on" : "") + (dr ? " drop" : "") + (rtb ? " rtb" : "") + (right ? " right" : "") + (up ? " up" : "") + (lone ? " lone" : "") + '" data-u="' + esc(u.id) + '" data-to="' + k + '" style="--px:' + E.hexLeft(+p[0], +p[1]) + ";--py:" +  (E.hexTop(+p[0], +p[1]) + E.HEX_H * .75 - 1) + ";--pi:" + i + ";--st:" + (white ? SIDE_TONE[u.side] : seatTone(E.seatOfType(u.type))) + ";--rx:" + (E.mapW() - 1 - E.hexLeft(+p[0], +p[1])) + '" title="' + esc(u.label + " is moving here") + '">' +
-          icon(u.type, s) + "<b>" + (dr ? "Island Takeover" : rtb ? "Home for repair" : esc((d.tag || d.short) + " " + String(u.label).split(" ").pop())) + "</b></span>";
+          icon(u.type, s, headAngle([u.x, u.y], [+p[0], +p[1]])) + "<b>" + (dr ? "Island Takeover" : rtb ? "Home for repair" : esc((d.tag || d.short) + " " + String(u.label).split(" ").pop())) + "</b></span>";
       });
     });
     /* a requested decoy shows where it would go, in the A2's color, so the JFACC sees what it approves; it pulses
@@ -2855,5 +2876,5 @@ function inGame(on) {
   h.classList.toggle("ingame", !!on);
   window.dispatchEvent(new Event("resize"));
 }
-root.SFUI = {make: make, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
+root.SFUI = {make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
 })(window);
