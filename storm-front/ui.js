@@ -1033,7 +1033,12 @@ function make(cfg) {
     if (k !== "buy" && ui.buy) ui.buy.item = "";
     if (k !== "focus" && k !== "me") ui.fview = null;
     if (k !== "focus" && k !== "me") ui.mePick = false;
-    ui.meTop = false; ui.coav = false;
+    ui.meTop = false;
+    /* the COA drawing is on the map only while the COA is in the selection box (Captain Russell, 23 Dec 2026) */
+    if (ui.coav) {
+      ui.coav = false; if (cfg.coaOff) cfg.coaOff();
+      els.map.querySelectorAll(".coaov").forEach(function (e) { e.remove(); });
+    }
     if (k !== "bview") ui.bview = null;
     if (k !== "rview") ui.rview = null;
     if (k !== "trait") ui.trait = null;
@@ -1861,18 +1866,22 @@ function make(cfg) {
     var ap0 = o.approve || {}, needs = E.spendsOf(g, sd, o).filter(function (x) { return holds(x.by) || (cfg.autoApprove && cfg.autoApprove(x.by)); }), waiting = needs.filter(function (x) { return !ap0[x.key]; }), cok = !lk;
     var pend = ui.okPend = ui.okPend || {}, npend = waiting.filter(function (x) { return pend[x.key]; }).length;
     var aSeat = ["JFACC", "A4/A7", "A5"].filter(function (q) { return holds(q); })[0] || "JFACC";
+    var doneOk = needs.filter(function (x) { return ap0[x.key]; });
+    var okRow = function (x) {
+      var okd = ap0[x.key], p = pend[x.key], lbl = img(spendArt(sd, x), "okimg", "") + '<span class="okn"><b>' + esc(x.name) + "</b> <small>" + (x.act ? "No cost" : amt(x.cost, x.res)) + " · asked by the " + esc(byName(x.seat)) + "</small>" + "</span>", wt = spendText(sd, x) ? '<span class="okw">' + esc(spendText(sd, x)) + "</span>" : "";
+      if (okd) return '<div class="okrow done" title="' + esc(spendText(sd, x)) + '">' + img(spendArt(sd, x), "okimg", "") + '<span class="okn"><b>' + esc(x.name) + '</b></span><span class="okc">' + (x.act ? "" : amt(x.cost, x.res)) + '</span><span class="oktick" role="img" aria-label="Approved">✓</span></div>';
+      /* no approving past what is left (Captain Russell, 19 Dec 2026) */
+      var blk = p === "ok" ? "" : E.approveBlock(g, sd, o, x, pendCost(g, sd, o, x.key));
+      return '<div class="okrow' + (p ? " " + p : "") + (blk ? " short" : "") + '">' + lbl + '<span class="okbtns">' +
+        '<button type="button" class="btn xs okyes' + (p === "ok" ? " on" : "") + '" data-act="okpick" data-v="ok" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "ok") + '"' + (cok && !blk ? "" : " disabled") + (blk ? ' title="' + esc(blk) + '"' : "") + ">Approve</button>" +
+        '<button type="button" class="btn xs okno' + (p === "no" ? " on" : "") + '" data-act="okpick" data-v="no" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "no") + '"' + (cok ? "" : " disabled") + ">Deny</button></span>" + (blk ? '<span class="okshort">' + esc(blk) + "</span>" : "") + wt + "</div>";
+    };
     /* always on the approvers' screens (JFACC, A4/A7, A5/A9); it glows only while something waits (Captain Russell, 20 Dec 2026) */
     if (has("approve")) out.push({k: "approve", art: img(seatArt(aSeat), "", ""), title: "Awaiting Approval/Denial", status: waiting.length ? waiting.length + " waiting for you" : needs.length ? "All approved" : "Nothing waiting", done: !waiting.length, todo: !!waiting.length, urgent: !!waiting.length && cok,
       text: "",
-      body: needs.length ? '<div class="oklist">' + needs.map(function (x) {
-        var okd = ap0[x.key], p = pend[x.key], lbl = img(spendArt(sd, x), "okimg", "") + '<span class="okn"><b>' + esc(x.name) + "</b> <small>" + (x.act ? "No cost" : amt(x.cost, x.res)) + " · asked by the " + esc(byName(x.seat)) + "</small>" + "</span>", wt = spendText(sd, x) ? '<span class="okw">' + esc(spendText(sd, x)) + "</span>" : "";
-        if (okd) return '<div class="okrow done">' + lbl + '<span class="tag go">' + "✓ Approved" + "</span>" + wt + "</div>";
-        /* no approving past what is left (Captain Russell, 19 Dec 2026) */
-        var blk = p === "ok" ? "" : E.approveBlock(g, sd, o, x, pendCost(g, sd, o, x.key));
-        return '<div class="okrow' + (p ? " " + p : "") + (blk ? " short" : "") + '">' + lbl + '<span class="okbtns">' +
-          '<button type="button" class="btn xs okyes' + (p === "ok" ? " on" : "") + '" data-act="okpick" data-v="ok" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "ok") + '"' + (cok && !blk ? "" : " disabled") + (blk ? ' title="' + esc(blk) + '"' : "") + ">Approve</button>" +
-          '<button type="button" class="btn xs okno' + (p === "no" ? " on" : "") + '" data-act="okpick" data-v="no" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "no") + '"' + (cok ? "" : " disabled") + ">Deny</button></span>" + (blk ? '<span class="okshort">' + esc(blk) + "</span>" : "") + wt + "</div>";
-      }).join("") + "</div>" + (cok && waiting.length ? '<button type="button" class="btn go okgo" data-act="okconfirm"' + (npend ? "" : " disabled") + ">Confirm" + (npend ? " " + npend + (npend > 1 ? " decisions" : " decision") : "") + "</button>" : "") : ""});
+      /* what still waits comes first with Confirm right under it; approved rows fold to one line below (Captain Russell, 23 Dec 2026) */
+      body: (waiting.length ? '<div class="oklist">' + waiting.map(okRow).join("") + "</div>" + (cok ? '<button type="button" class="btn go okgo" data-act="okconfirm"' + (npend ? "" : " disabled") + ">Confirm" + (npend ? " " + npend + (npend > 1 ? " decisions" : " decision") : "") + "</button>" : "") : "") +
+        (doneOk.length ? '<h4 class="okh">Approved today</h4><div class="oklist">' + doneOk.map(okRow).join("") + "</div>" : "")});
     if (has("cyber")) { var cy = o.cyber || {}, cyType = sd === "usa" ? "cmt" : "csf", cc = canTeam("cyber"), two = E.hasB(g, sd, "cyops") || E.holdsBonus(g, sd, "cable");
       var cyTeam = g.units.some(function (u) { return u.alive && u.side === sd && U[u.type].kind === "cyber"; });
       var cyOc = true;   /* one task a day from day 1; the Cyber Operations Center adds the second (Captain Russell, 19 Dec 2026) */

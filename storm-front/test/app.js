@@ -56,7 +56,7 @@ var ui = SFUI.make({
   panelEnd: function () { return side() ? PL.card() : ""; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
   overlayExtra: function (c) { return PL.overlay(c); },
-  coaOn: function () { return PL.coaOn(); }, coaCard: function () { return PL.coaCard(); },
+  coaOn: function () { return PL.coaOn(); }, coaOff: function () { PL.coaOff(); }, coaCard: function () { return PL.coaCard(); },
   focusNote: function () { return side() ? PL.callNote() : ""; },
   onPanel: function (act, t) {
     if (act && act.indexOf("p-") === 0) { PL.act(act, t); save(); return; }

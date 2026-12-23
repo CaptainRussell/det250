@@ -1598,7 +1598,7 @@ function screen(o) {
   return {st: st, panel: function () { var side = o.side(); return playCard(o.plan(side), popts(side)); },
     card: function () { var side = o.side(); return playCard(o.plan(side), popts(side)); },
     callNote: function () { var side = o.side(); return side && o.plan(side) ? callNote(o.plan(side), popts(side)) : ""; },
-    listen: listen, act: act, brief: brief, refresh: refresh, closeRoom: closeRoom, briefOpen: function () { return briefAt && briefAt.kind === "plan" ? briefAt : null; }, mapClick: function () { return false; }, coaOn: function () { return !!st.cov; },
+    listen: listen, act: act, brief: brief, refresh: refresh, closeRoom: closeRoom, briefOpen: function () { return briefAt && briefAt.kind === "plan" ? briefAt : null; }, mapClick: function () { return false; }, coaOn: function () { return !!st.cov; }, coaOff: function () { st.cov = false; },
     overlay: function () { var s = st.cov && o.side(), p = s && o.plan(s); return p && pickedCoa(p) ? liveOverlay(p, s, o.view ? o.view(s) : null, st.lew) : ""; },
     coaCard: function () { var s = st.cov && o.side(), p = s && o.plan(s); return p ? liveCard(p, s, o.view ? o.view(s) : null, st.lew) : ""; }, merge: merge, showDoc: showDoc, drawAar: drawAar, aarFocus: aarFocus};
 }

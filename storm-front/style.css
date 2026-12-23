@@ -2775,3 +2775,12 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 @container fd (max-width:520px){.ttr,.ttr.tthd{grid-template-columns:44px repeat(3,minmax(0,1fr))!important}.ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow,.ttr .ttc:nth-child(4) .ttrow{grid-template-columns:minmax(0,1fr)}.ttr .ttband .swho{--sz:26px!important;width:26px;height:26px}.ttr .ttband b{font-size:8px}.ttr.tthd .ttc small{display:none}.ttpop .ct .ctp{height:52px}.ttr .ttc{padding:4px}}
 .ttr.tthd .ttc small{white-space:nowrap}
 @container fd (max-width:800px){.ttr.tthd .ttc{padding:4px 8px} .ttr.tthd .ttc b{font-size:15px} .ttr.tthd .ttc small{font-size:12px;gap:4px} .ttr.tthd .ttc small .swho{width:22px;height:22px} .ttpop .ct .cts{font-size:9px;padding:1px 4px;letter-spacing:0;max-width:none}}
+
+/* approvals: waiting rows on top, Confirm in view once something is picked, approved rows on one line (Captain Russell, 23 Dec 2026) */
+.okgo:not(:disabled){position:sticky;bottom:0;z-index:2}
+.okh{margin:14px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-soft)}
+.okrow.done{flex-wrap:nowrap;align-items:center;padding:4px 8px}
+.okrow.done .okimg{width:43px;height:24px;border-radius:4px}
+.okrow.done .okn{flex:1 1 0;font-size:13px;line-height:1.25}
+.okrow.done .okc{flex:none;font-size:13px}
+.oktick{flex:none;font-weight:800;color:var(--d250-go)}
