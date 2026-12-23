@@ -1150,7 +1150,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .callnote{margin:6px 0;padding:6px 9px;border-radius:9px;border:1px solid var(--d250-line);background:var(--d250-surface-2);font-size:12.5px}
 .a9side{margin:12px 0 4px;padding-top:6px;border-top:1px solid var(--d250-line)}
 .a9side .ph{display:flex;align-items:center;gap:6px;font-weight:800}
-.matrix.a9t{max-width:680px} .matrix.a9t.calls{max-width:none;font-size:12px} .matrix.a9t.calls td{text-align:center} .matrix.a9t td.same{color:var(--d250-go);font-weight:800}
+.matrix.a9t{max-width:680px} .matrix.a9t.calls{max-width:none;font-size:12px} .matrix.a9t.calls td,.matrix.a9t.calls thead th:not(:first-child){text-align:center} .matrix.a9t td.same{color:var(--d250-go);font-weight:800}
 .moecs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
 .moec{margin:0;padding:6px 8px;border-radius:10px;border:1px solid var(--d250-line);background:var(--d250-surface-2)} .moec figcaption{font-size:11.5px;font-weight:800;color:var(--d250-soft)} .moec svg{display:block;width:100%}
 .moec .moel{stroke:var(--d250-pick);fill:none;stroke-width:2}
@@ -2712,7 +2712,7 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 }
 @media (min-width:1001px){
   /* the Decision table's heads: the picture beside the name */
-  .matrix thead th:not(:first-child):not(.mxnone){position:relative;padding-left:88px;min-height:52px;height:52px}
+  .matrix.cmp thead th:not(:first-child):not(.mxnone){position:relative;padding-left:88px;min-height:52px;height:52px}
   .matrix thead th .mxart{position:absolute;left:10px;top:6px;width:70px;margin:0} .matrix thead th .mxart img{width:70px}
   .branch{padding:6px 14px} .branch .lockrow{margin-top:0}
 }

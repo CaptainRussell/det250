@@ -315,6 +315,8 @@ function startTurn() {
     if (P.step > SFPlan.SI.bases) E.setBases(H.game, s, SFPlan.basesOf(P, s));
     E.setCoa(H.game, s, k, sch);
   });
+  /* the after action review starts from where the staffs put their Main Bases */
+  if (H.game.turn === 1) H.snaps = [SFPlan.snap(H.game)];
   H.phase = "orders"; H.left = null; H.deadline = now() + H.secs * 1000;
   H.drafts = {usa: blank(), china: blank()};
   botDraft();
@@ -360,6 +362,7 @@ setInterval(function () {
 function releaseInject() {
   if (H.game.over) return;
   var r = E.releaseInject(H.game); H.game = r.state; H.events = H.events.concat(r.events);
+  if (H.turns.length) H.turns[H.turns.length - 1].events = H.events;   /* the after action review lists it too */
   pushAll(); watch(r.events, false);
 }
 function endMatch() {
@@ -530,16 +533,16 @@ function balanceCard() {
   var vp = g.vp || {usa: 0, china: 0}, tot = (vp.usa || 0) + (vp.china || 0), share = tot ? (vp.usa || 0) / tot : .5;
   var isl = function (s) { return Object.keys(g.islands || {}).filter(function (k) { return g.islands[k].holder === s; }).length; };
   var air = function (s) { return g.units.filter(function (u) { return u.alive && u.side === s && E.UNITS[u.type] && E.UNITS[u.type].kind === "air"; }).length; };
-  var cell = function (s) { return '<div class="bal-s ' + s + '"><b>' + esc(NAME[s]) + " " + SFUI.vpi(s) + " " + (vp[s] || 0) + "</b><span>" + isl(s) + " islands · " + air(s) + " aircraft</span></div>"; };
+  var cell = function (s) { return '<div class="bal-s ' + s + '"><b>' + esc(NAME[s]) + " " + SFUI.vpi(s) + " " + (vp[s] || 0) + "</b><span>" + isl(s) + (isl(s) === 1 ? " island · " : " islands · ") + air(s) + " aircraft</span></div>"; };
   var h = '<section class="card balc"><div class="bal">' + cell("usa") + '<div class="bal-bar" title="Share of all Victory Points"><i class="usa" style="width:' + (share * 100).toFixed(1) + '%"></i><i class="china"></i></div>' + cell("china") + "</div>";
   var hist = (WATCHING ? H.vpHist : H.snaps.map(function (q) { return [q.t, q.vp]; })) || [];
-  if (hist.length) {
-    var pts = [[0, {usa: 0, china: 0}]].concat(hist), max = Math.max(4, Math.max.apply(null, pts.map(function (p) { return Math.max(p[1].usa || 0, p[1].china || 0); })));
+  if (hist.length) {   /* the first entry is the start, before day 1 */
+    var pts = hist, max = Math.max(4, Math.max.apply(null, pts.map(function (p) { return Math.max(p[1].usa || 0, p[1].china || 0); })));
     var n = Math.max(pts.length - 1, 1), Wd = 300, Ht = 46;
     var line = function (s) { return pts.map(function (p, i) { return (i ? "L" : "M") + (i / n * Wd).toFixed(1) + " " + (Ht - (p[1][s] || 0) / max * Ht).toFixed(1); }).join(" "); };
     h += '<svg class="vpg" viewBox="-4 -6 ' + (Wd + 8) + " " + (Ht + 22) + '" role="img" aria-label="Victory Points after each day">' +
       '<path class="ax" d="M0 ' + Ht + "H" + Wd + '"/>' + E.SIDES.map(function (s) { return '<path class="ln ' + s + '" d="' + line(s) + '"/>'; }).join("") +
-      pts.map(function (p, i) { return '<text x="' + (i / n * Wd).toFixed(1) + '" y="' + (Ht + 14) + '"' + (i === 0 ? ' class="s"' : i === n ? ' class="e"' : "") + ">" + (i ? "D" + i : "Start") + "</text>"; }).join("") + "</svg>";
+      pts.map(function (p, i) { return i === 1 && n > 6 ? "" : '<text x="' + (i / n * Wd).toFixed(1) + '" y="' + (Ht + 14) + '"' + (i === 0 ? ' class="s"' : i === n ? ' class="e"' : "") + ">" + (i ? "D" + i : "Start") + "</text>"; }).join("") + "</svg>";
   }
   return h + "</section>";
 }

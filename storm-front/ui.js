@@ -954,7 +954,7 @@ function make(cfg) {
   /* Where each move ends (Captain Russell, 13 Dec 2026: with several units stacked on a base it was hard to see
      which one goes where): a dashed ghost of the unit sits on its end cell, one per unit, stacked under each other. */
   function plans() {
-    var sets = orderSets(); if (!sets.length) return "";
+    var sets = orderSets(); if (!sets.length || st().over) return "";   /* nobody flies after the last day */
     var sd = cfg.side(), by = {}, out = "", ordOf = {}, white = !sd;
     sets.forEach(function (set) {
       Object.keys(set.o.units).forEach(function (id) {
@@ -1065,7 +1065,7 @@ function make(cfg) {
       if (d.missile && (!u.ready || u.ready <= g.turn) && E.dist(u.x, u.y, x, y) <= d.missile.range) return {k: "fire", label: "Fire the DF-26", from: [u.x, u.y]};
     }
     if (d.move && reachable(u, x, y)) {
-      var isl = E.islandAt(x, y), drop = !!(d.carry && isl && E.landingOk(x, y, g) && !(g.islands[isl.id] || {}).holder);
+      var isl = E.islandAt(x, y), drop = !!(!moveOnly && d.carry && E.garrisonUnitsAboard(g, u).length && isl && E.landingOk(x, y, g) && !(g.islands[isl.id] || {}).holder);
       return {k: "move", label: drop ? "Move and land a garrison" : "Move here", drop: drop};
     }
     var tk = d.kind === "air" && E.airTaken(g, u, O())[x + "," + y];
@@ -1079,18 +1079,25 @@ function make(cfg) {
     return E.odds(g, {type: u.type, side: u.side, x: c.from[0], y: c.from[1]}, t, c.k === "strike" ? "strike" : "salvo",
       {mainEffort: meNow(), target: [x, y], from: c.from, missile: c.k === "fire" ? "DF-26 missile" : null, marked: isMarked(id)});
   }
+  /* after a new move or a hold: orders the unit can't carry out from where it now ends the day come off */
+  function fitOrders(u, o) {
+    var d = U[u.type], e = o.to || [u.x, u.y], g = st(), isl = E.islandAt(e[0], e[1]), flat = isl && E.landingOk(e[0], e[1], g);
+    if (o.drop && !flat) delete o.drop;
+    if (o.lift && !(flat && E.friendlyLand(g, u.side, e[0], e[1]))) delete o.lift;
+    if (o.strike && E.dist(e[0], e[1], o.strike.x, o.strike.y) > 1) delete o.strike;
+    if (o.salvo && E.dist(e[0], e[1], o.salvo.x, o.salvo.y) > (d.salvoRange || 0)) delete o.salvo;
+  }
   function command(x, y, moveOnly) {
     var sd = cfg.side(), sel = ui.sel ? unit(ui.sel) : null;
     if (!mine(sel)) return false;
     var c = commandAt(sel, x, y, moveOnly), o = ord(sel.id), d = U[sel.type];
     if (c.k === "no") { nope(x, y); return true; }
-    if (c.k === "hold") delete o.to;
+    if (c.k === "hold") { delete o.to; fitOrders(sel, o); }
     if (c.k === "move") {
       o.to = [x, y];
-      if (c.drop) o.drop = true; else if (o.drop && !(E.islandAt(x, y) && E.landingOk(x, y, st()))) delete o.drop;
+      if (c.drop) o.drop = true;
       if (o.ace) delete o.ace;   /* a garrison builds its ACE strip only while it stays put */
-      if (o.strike && E.dist(x, y, o.strike.x, o.strike.y) > 1) delete o.strike;
-      if (o.salvo && E.dist(x, y, o.salvo.x, o.salvo.y) > (d.salvoRange || 0)) delete o.salvo;
+      fitOrders(sel, o);
     }
     if (c.k === "strike") { if (c.loadout) o.loadout = c.loadout; if (c.to) o.to = c.to; o.strike = {x: x, y: y, target: firstTarget(x, y)}; }
     if (c.k === "salvo") o.salvo = {x: x, y: y, target: firstTarget(x, y), n: (o.salvo && o.salvo.n) || 1};
@@ -1614,7 +1621,7 @@ function make(cfg) {
     if (d.salvos && canTeam("reload") && u.parked && (u.salvos || 0) < d.salvos) { var rl2 = O().reload || [], rOn2 = rl2.indexOf(u.id) >= 0, rMax2 = E.reloadsFor(g, sd);
       acts.push('<button type="button" class="btn sm' + (rOn2 ? " on" : "") + '" data-act="reload" aria-pressed="' + rOn2 + '"' + (!rOn2 && rl2.length >= rMax2 ? " disabled" : "") + ">" + (rOn2 ? "✓ Reloading 1 salvo" : "Reload 1 salvo") + " <small>(" + rl2.length + " of " + rMax2 + " used)</small></button>"); }
     if (d.strike && d.kind === "air" && (!d.multirole || lo === "strike"))
-      acts.push(cmdBtn("pick-strike", "strike", o.strike ? "Strike " + sec([o.strike.x, o.strike.y]) : "Strike", "clear-strike", !!o.strike, "Right click a target, or press this and click one"));
+      acts.push(cmdBtn("pick-strike", "strike", o.strike ? "Strike " + sec([o.strike.x, o.strike.y]) : "Strike", "clear-strike", !!o.strike, "Right click a target, or press this first"));
     if (u.salvos) acts.push(cmdBtn("pick-salvo", "salvo", o.salvo ? "Salvo " + sec([o.salvo.x, o.salvo.y]) : "Missile salvo", "clear-salvo", !!o.salvo, "Range " + d.salvoRange) +
       (o.salvo && u.salvos > 1 ? segRow("Salvos", "n", [[1, "1"], [2, "2"]], o.salvo.n || 1) : ""));
     if (o.strike || o.salvo || o.fire) acts.push(aimRow(o, can));
@@ -2584,7 +2591,7 @@ function make(cfg) {
     var unitActs = ["hold", "loadout", "task", "mode", "n", "clear-strike", "clear-salvo", "clear-fire", "clear"];
     if (unitActs.indexOf(act) >= 0 && mine(u)) {
       var o = ord(u.id);
-      if (act === "hold") delete o.to;
+      if (act === "hold") { delete o.to; fitOrders(u, o); }
       if (act === "loadout") { o.loadout = val; if (val !== "strike") delete o.strike; }
       if (act === "task" && E.TASKS[val]) o.task = val;
       if (act === "mode") { if (E.postureLocked(st(), u)) return redraw(); o.mode = val; }
@@ -2663,7 +2670,7 @@ function make(cfg) {
     if (typing || locked()) return;
     var k = e.key.toLowerCase(), u = ui.sel ? unit(ui.sel) : null;
     if (k === "n") { e.preventDefault(); return nextUnit(e.shiftKey ? -1 : 1); }
-    if (k === "h" && mine(u) && O().units[u.id]) { delete O().units[u.id].to; changedUnit(u.id); return redraw(); }
+    if (k === "h" && mine(u) && O().units[u.id]) { delete O().units[u.id].to; fitOrders(u, O().units[u.id]); changedUnit(u.id); return redraw(); }
     if ((e.key === "Delete" || e.key === "Backspace") && mine(u) && O().units[u.id]) { e.preventDefault(); delete O().units[u.id]; changedUnit(u.id); return redraw(); }
   });
 
@@ -2735,7 +2742,7 @@ function make(cfg) {
     var hov = tt.hov && tt.hov !== tt.pick ? tt.hov : null, c = cat.filter(function (q) { return q.item === (hov || tt.pick); })[0];
     /* keep the picked tile in the shared buy box, so Add, Request and the place picker work on it */
     if (c && !hov && tt.pick.indexOf("upg:") !== 0 && ttBuyable(sd, tt.pick) && (!ui.buy || ui.buy.item !== tt.pick)) ui.buy = {item: tt.pick, at: "", unit: ""};
-    if (!c) return '<div class="ttdet"><p class="tthint">Point at a tile to read it.' + (ttLook() ? " Buying opens on day 1." : cfg.side() && canBuyAny() ? " Click it to buy it." : "") + "</p>" +
+    if (!c) return '<div class="ttdet"><p class="tthint">Point at a tile to read it.' + (ttLook() ? " Buying opens on day 1." : cat.some(function (q) { return ttBuyable(sd, q.item); }) ? " Click it to buy it." : "") + "</p>" +
       '<div class="clegend ttleg">' + LEG.sup + LEG.rp + LEG.lock + LEG.list + LEG.have + "</div></div>";
     var kind = c.item.split(":")[0], k = c.item.slice(c.item.indexOf(":") + 1), s2 = ttState(sd, c, ttLeft(sd));
     var seat = rowSeat(c.item), appr = E.approverOf ? E.approverOf(c.item) : "JFACC";

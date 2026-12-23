@@ -121,7 +121,7 @@ function def(u) { return UNITS[u.type]; }
    (then seen through the next day). scoot: Hit and Run, after it fires it moves to a next cell for free.
    Old saves: "active" reads as sensors, "silent" as stealth. */
 var SAM_MODES = {
-  sensors: {name: "Enhanced Sensors", fx: "Sees 1 cell farther", text: "Its radar reaches 1 cell farther, so it sees and shoots at more. The enemy can see it from 2 cells farther than usual."},
+  sensors: {name: "Enhanced Sensors", fx: "Sees 1 cell farther", text: "Its radar sees 1 cell farther. The enemy can see it from 2 cells farther than usual."},
   stealth: {name: "Stealth", fx: "Hidden until it shoots", text: "Hidden from every enemy sensor, satellite photo included, until it shoots. Once it fires, the enemy sees it through the next day."},
   scoot: {name: "Hit and Run", fx: "Moves after it fires", text: "After it fires, it moves to a next cell for free, so a strike aimed at where it fired from finds nothing."}
 };
@@ -399,6 +399,14 @@ function fieldCells(st, side) {
   buildings(st, side, "ace").forEach(function (b) { if (b.place.indexOf("cell:") === 0 && placeIsOwn(st, side, b.place)) out.push(placeXY(st, b.place)); });
   return out;
 }
+/* Aircraft parked where their side has no field any more (its strip was destroyed, or the garrison holding the island is
+   gone) are in the air again and need fuel like any other. A burning fuel depot only stops the refueling. */
+function offFields(st) {
+  living(st).forEach(function (u) {
+    if (!isAir(u) || !u.parked || u.x == null || fieldAt(st, u.side, u.x, u.y) || islandEffect(st, "depotfire", islandAt(u.x, u.y))) return;
+    u.parked = false;
+  });
+}
 function nearField(st, side, x, y) {
   return fieldCells(st, side).reduce(function (m, c) { return Math.min(m, dist(x, y, c[0], c[1])); }, 99);
 }
@@ -657,7 +665,7 @@ function stealthNow(u) {
 }
 function sees(s, u) {
   var dd = dist(s.x, s.y, u.x, u.y), d = def(u), st = stealthNow(u), t = tileAt(u.x, u.y);
-  if (d.sam) return dd <= s.see + 2;
+  if (d.sam && samMode(u) !== "scoot") return dd <= s.see + 2;   /* its radar gives it away; a Hit and Run one keeps it off */
   if (t === "jungle" && !isAir(u)) return dd <= Math.min(1, s.see);       /* hidden under the canopy */
   if (st === 0) return dd <= s.see;
   var r = Math.min(s.see, s.seeStealth);
@@ -678,7 +686,7 @@ function visibility(st, side, satArea) {
   var fish = active(st, "fishing").map(function (e) { return effectArea(e, st.turn); });
   ss.forEach(function (s) {
     for (var x = s.x - s.see; x <= s.x + s.see; x++) for (var y = s.y - s.see; y <= s.y + s.see; y++)
-      if (inBoard(x, y)) cells[key(x, y)] = true;
+      if (inBoard(x, y) && dist(s.x, s.y, x, y) <= s.see) cells[key(x, y)] = true;   /* hex steps, the same reach that spots units */
   });
   sat.concat(wind).concat(fish).forEach(function (a) { zoneCells(a, 4).forEach(function (c) { cells[key(c[0], c[1])] = true; }); });
   living(st, OTHER[side]).forEach(function (u) {
@@ -688,7 +696,7 @@ function visibility(st, side, satArea) {
     if (fogged) { if (ss.some(function (s) { return s.x === u.x && s.y === u.y; })) vis[u.id] = true; return; }
     if ((sat.some(function (a) { return inSat(a, u); }) && !(st.camo && st.camo[u.side] === st.turn)) || ss.some(function (s) { return sees(s, u); }) ||
         wind.some(function (a) { return inArea(a, u.x, u.y, 4); }) ||
-        (sigint && def(u).sam)) vis[u.id] = true;
+        (sigint && def(u).sam && samMode(u) !== "scoot")) vis[u.id] = true;
   });
   return {units: vis, cells: cells};
 }
@@ -701,16 +709,17 @@ function dress(st, u, looks) {
 function exposed(st, side, u) { return !!u.exposed || has(st, side, "pattern"); }
 function shownType(st, side, u) { return u.type === "decoy" && !exposed(st, side, u) ? u.looks : u.type; }
 function shownLabel(st, side, u) { return u.type === "decoy" && !exposed(st, side, u) ? u.fake : u.label; }
-function remember(st, side, vis) {
+/* sawAt (optional): {unit id: [x, y]} for units that moved after they were seen */
+function remember(st, side, vis, sawAt) {
   var mem = st.known[side];
   /* an enemy base stays hidden in the fog until one of your sensors has seen its cell (Captain Russell, 19 Dec 2026) */
   st.seenBases = st.seenBases || {usa: {}, china: {}};
   Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side !== side && vis.cells[key(b.x, b.y)]) st.seenBases[side][k] = true; });
   Object.keys(vis.units).forEach(function (id) {
-    var u = unitById(st, id);
+    var u = unitById(st, id), was = (sawAt && sawAt[id]) || [u.x, u.y];
     /* decoys last the whole match: only a hit or Pattern analysis gives one away (Captain Russell, 19 Dec 2026) */
     var fake = u.type === "decoy" && !exposed(st, side, u);
-    mem[id] = {type: shownType(st, side, u), label: shownLabel(st, side, u), x: u.x, y: u.y, hp: u.hp, parked: !!u.parked || (fake && UNITS[u.looks].kind === "air"), turn: st.turn};
+    mem[id] = {type: shownType(st, side, u), label: shownLabel(st, side, u), x: was[0], y: was[1], hp: u.hp, parked: !!u.parked || (fake && UNITS[u.looks].kind === "air"), turn: st.turn};
   });
   Object.keys(mem).forEach(function (id) { var u = unitById(st, id); if (!u || !u.alive) delete mem[id]; });
 }
@@ -795,8 +804,19 @@ function stepToward(x, y, tx, ty, n) {
 }
 
 /* Where a damaged airborne aircraft flies today: the nearest friendly field it can reach, else as close to one as it can get. */
+/* Damaged aircraft pick in roster order and keep out of each other's open cells, so one cell never holds two of them. */
 function rtbCell(st, u, orders) {
-  var cells = moveCells(st, u, orders); if (!cells.length) return [u.x, u.y];
+  var used = {}, at = null;
+  st.units.some(function (q) {
+    if (q.id !== u.id && (!q.alive || q.side !== u.side || q.x == null || q.parked || !damaged(q))) return false;
+    at = rtbPick(st, q.id === u.id ? u : q, orders, used);
+    if (!fieldAt(st, u.side, at[0], at[1])) used[key(at[0], at[1])] = 1;
+    return q.id === u.id;
+  });
+  return at || [u.x, u.y];
+}
+function rtbPick(st, u, orders, used) {
+  var cells = moveCells(st, u, orders).filter(function (c) { return !used[key(c[0], c[1])]; }); if (!cells.length) return [u.x, u.y];
   var fl = fieldCells(st, u.side), best = null, bd = Infinity;
   cells.forEach(function (c) {
     var f = fieldAt(st, u.side, c[0], c[1]);
@@ -1346,14 +1366,14 @@ function resolve(prev, rawOrders) {
   function byIdF(p, q) { return p.id < q.id ? -1 : 1; }
   var dmg = {};   /* damage taken this step, applied together */
   /* a SAM shot uses a missile and marks the battery as having fired today (a Stealth one is then seen; a Hit and Run one moves) */
-  var scoots = {};
+  var scoots = {}, sawAt = {};   /* sawAt: where a Hit and Run SAM stood when the enemy last saw it */
   function samFired(q) {
     q.ammo = magOf(q) - 1; q.shot = st.turn;
     if (samMode(q) === "scoot") scoots[q.id] = true;
     if (q.ammo === 0) log({k: "info", side: q.side, at: [q.x, q.y], quiet: true, text: SIDE_NAME[q.side] + " " + q.label + " is out of missiles until the A4/A7 reloads it."});
   }
   /* Hit and Run: each SAM that fired moves to a next cell of its side's land, picked by the seeded roll,
-     away from where it fired (never onto a cell another of its SAMs just took). */
+     away from where it fired. */
   function scootAll() {
     Object.keys(scoots).sort().forEach(function (id) {
       var q = unitById(st, id); delete scoots[id];
@@ -1361,6 +1381,7 @@ function resolve(prev, rawOrders) {
       var opts = hexNeighbors(q.x, q.y).filter(function (c) { return inBoard(c[0], c[1]) && friendlyLand(st, q.side, c[0], c[1]); });
       if (!opts.length) { log({k: "info", side: q.side, at: [q.x, q.y], quiet: true, text: SIDE_NAME[q.side] + " " + q.label + " has no land next to it to move to."}); return; }
       var to = opts[Math.floor(rnd() * opts.length)], from = [q.x, q.y];
+      if (!sawAt[q.id]) sawAt[q.id] = from;
       q.x = to[0]; q.y = to[1];
       log({k: "move", side: q.side, unit: q.id, from: from, at: [q.x, q.y], scoot: true, text: SIDE_NAME[q.side] + " " + q.label + " fires and moves (Hit and Run) to " + placeOf(q.x, q.y) + "."});
     });
@@ -1581,11 +1602,15 @@ function resolve(prev, rawOrders) {
      Run the gauntlet (Captain Russell, 21 Dec 2026, gameplay review): after that, a SAM also takes one shot at each
      enemy aircraft its own radar saw fly through its reach today (any cell of the flight after the start), as long
      as it has missiles left. */
+  function radarSees(own, t) {   /* sea fog: a radar inside sees nothing past its own cell, and nothing else sees in */
+    if (inEffect(st, "seafog", own.x, own.y) || inEffect(st, "seafog", t.x, t.y)) return own.x === t.x && own.y === t.y;
+    return sees(own, t);
+  }
   function passCell(s, own, rg, t) {
     var p = path[t.id]; if (!p) return null;
     for (var i = 1; i < p.length; i++) {
       var c = p[i]; if (dist(s.x, s.y, c[0], c[1]) > rg) continue;
-      if (sees(own, {type: t.type, side: t.side, alive: true, parked: false, x: c[0], y: c[1]})) return c;
+      if (radarSees(own, {type: t.type, side: t.side, alive: true, parked: false, x: c[0], y: c[1]})) return c;
     }
     return null;
   }
@@ -1595,7 +1620,7 @@ function resolve(prev, rawOrders) {
     var them = OTHER[s.side], rg = samRangeOf(st, s), own = {x: s.x, y: s.y, see: Math.max(d.see + (samMode(s) === "sensors" ? 1 : 0), rg), seeStealth: d.seeStealth || 1};
     var tgts = st.units.filter(function (t) {
       if (t.side !== them || !airborne(t) || dist(s.x, s.y, t.x, t.y) > rg) return false;
-      return s.side === "china" ? vis[s.side].units[t.id] : sees(own, t);
+      return s.side === "china" ? vis[s.side].units[t.id] : radarSees(own, t);
     }).sort(function (p, q) { return (rank(SAM_PRIORITY, p) - rank(SAM_PRIORITY, q)) || (p.id < q.id ? -1 : 1); });
     var fired = 0;
     for (var pass = 0; pass < 2 && fired < d.samShots && magOf(s) > 0; pass++)
@@ -1763,6 +1788,7 @@ function resolve(prev, rawOrders) {
   });
 
   scootAll();   /* Hit and Run SAMs that intercepted a missile move too */
+  offFields(st);   /* a strip that was just destroyed strands what was parked on it: those need fuel now */
 
   /* 7. Logistics: fuel, landing, reloads, garrisons, ACE strips, repairs */
   var garrisonsBefore = st.units.filter(function (g) { return g.type === "garrison" && !g.aboard; }), landed = {};
@@ -1944,8 +1970,9 @@ function resolve(prev, rawOrders) {
     });
   });
 
+  offFields(st);
   /* 10. Remember what each side saw; next day or the end */
-  SIDES.forEach(function (s) { remember(st, s, vis[s]); });
+  SIDES.forEach(function (s) { remember(st, s, vis[s], sawAt); });
   /* Force protection main effort (Captain Russell, 19 Dec 2026): camouflage and dispersal. The enemy forgets where
      this side's units were (only what they see live stays), and their satellite photo tomorrow shows none of them. */
   st.camo = st.camo || {};
@@ -2081,6 +2108,7 @@ function drawInject(st, log) {
     text = card ? card.text : "";
   if (e) st.effects.push(e);
   refreshEffects(st);
+  if (k === "quake" || k === "wave") offFields(st);
   var rec = {turn: T, k: k, name: card.name, side: side, to: to, text: text};
   st.injects.push(rec); st.lastInject = T;
   /* where it lands, for the day's playback: a hex patch, or the island's cells */
@@ -2202,7 +2230,14 @@ function hideCounts(st, side, e) {
   labs.sort(function (a, b) { return b.length - a.length; });
   var re = new RegExp("(" + SIDE_NAME[them] + " )(" + labs.map(function (l) { return l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")(?!\\d)", "g");
   var c = clone(e);
-  if (c.text) c.text = c.text.replace(re, function (m, a, l) { return a + noCount(l); });
+  if (c.text) {
+    c.text = c.text.replace(re, function (m, a, l) { return a + noCount(l); });
+    /* named without its side ("fires at J-20 2"): the types differ by side; both sides have garrisons, so only a target there */
+    var alt = function (ls) { return ls.map(function (l) { return l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|"); };
+    var gar = labs.filter(function (l) { return /^Garrison /.test(l); }), own = labs.filter(function (l) { return gar.indexOf(l) < 0; });
+    if (own.length) c.text = c.text.replace(new RegExp("(^|[^\\w-])(" + alt(own) + ")(?!\\d)", "g"), function (m, a, l) { return a + noCount(l); });
+    if (gar.length && e.side === side) c.text = c.text.replace(new RegExp("((?:strikes|hits at|fires at) )(" + alt(gar) + ")(?!\\d)", "g"), function (m, a, l) { return a + noCount(l); });
+  }
   if (c.seen) c.seen.forEach(function (q) { if (q.side === them) q.label = noCount(q.label); });
   return c;
 }
