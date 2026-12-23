@@ -39,7 +39,7 @@ var ui = SFUI.make({
     return [g.over ? "Practice over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") + ". Reset Everything starts another." : g.turn === 1 ? "The computer plays the other side" + (S.seat === "all" ? "" : " and the rest of your staff holds") + ". Press End the day when you're done." : ""];
   },
   onPanel: function () {},
-  /* the photo of an approved aim; on the ISR COA a second one is left, so the aim clears for the next target (22 Dec 2026) */
+  /* the photo of an approved aim; with the Second look perk a second one is left, so the aim clears for the next target (22 Dec 2026) */
   satShot: function (sd, c) { var o = S.orders, k = E.spendKey("sat", c); if (!E.satShot(S.game, sd, c)) o.sat = null; else if (E.satLeft(S.game, sd) > 0) { o.sat = null; delete (o.approve || {})[k]; } save(); },
   pin: function () {}, pinSeat: function () { return S && S.seat && S.seat !== "all" ? S.seat : "JFACC"; },
   after: function () { drawTop(); save(); }
@@ -90,8 +90,8 @@ $("pick").addEventListener("click", function (e) {
   else if (b.dataset.pseat) { pick.seat = b.dataset.pseat; drawPick(); }
   else if (b.id === "startBtn") {
     S = {game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), side: pick.side, seat: pick.seat, botSeed: Math.floor(Math.random() * 1e6) + 1, botStyle: ["balanced", "aggressive", "defensive"][Math.floor(Math.random() * 3)], orders: blank(), events: [], showMoves: false};
-    /* the computer staff plays its own COA (the player's side has none in practice) */
-    if (window.SFBot) E.setCoa(S.game, E.OTHER[S.side], SFBot.pickCoa(S.botStyle), SFBot.pickScheme(S.botStyle));
+    /* the computer staff plays its own COA and perk (the player's side has none in practice) */
+    if (window.SFBot) { E.setCoa(S.game, E.OTHER[S.side], SFBot.pickCoa(S.botStyle)); E.setPerk(S.game, E.OTHER[S.side], SFBot.pickPerk(S.botStyle)); }
     save(); render();
   }
 });

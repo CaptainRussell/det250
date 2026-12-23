@@ -56,7 +56,7 @@ Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`S
 | | Main Base | Outpost |
 |---|---|---|
 | At the start | 1 a side | None |
-| Cost | | 5 supply (3 on the Sustain the Fight COA), approved by the A4/A7 |
+| Cost | | 5 supply (3 with the Fast builders perk), approved by the A4/A7 |
 | Supply a day | 8 (4 once knocked out) | 2 while its runway is open |
 | Research points a day | 2 | None |
 | Hit points (`BASE_HP`) | 8 | 3 |
@@ -179,8 +179,8 @@ Both sides' orders resolve together, in this order:
    - **Hunt** (21 Dec 2026): the shooter fires at the most valuable aircraft in range that isn't an armed fighter (bomber, early warning, tanker, a multirole jet on strike or SEAD, airlift, drone), 1 step lower (15%) if armed enemy fighters are also in its range. With none of those in range it fights the fighters as on Sweep, with no penalty.
    - A multirole jet fires in air combat only on its air-to-air loadout, and a damaged aircraft doesn't fire at all.
    - Each hit does 1 damage.
-   - **Scramble** (the Defend COA, 22 Dec 2026): a fighter parked at one of its side's bases also shoots, at an enemy aircraft its side sees within 2 cells (farther if its own range is). The base's runway must be open and not under a ground stop, the fighter undamaged, and a multirole jet on its air-to-air loadout. A CCA doesn't scramble. Without this COA a parked fighter never shoots.
-   - **Aces** (the Air COA, 22 Dec 2026): a fighter whose hit helps shoot down an enemy aircraft is an ace from then on (`u.ace`): 1 step on its air-to-air odds (55% becomes 70%) for the rest of the match. A unit is an ace once; it doesn't add up.
+   - **Scramble** (a perk, 22 Dec 2026): a fighter parked at one of its side's bases also shoots, at an enemy aircraft its side sees within 2 cells (farther if its own range is). The base's runway must be open and not under a ground stop, the fighter undamaged, and a multirole jet on its air-to-air loadout. A CCA doesn't scramble. Without this COA a parked fighter never shoots.
+   - **Aces** (a perk, 22 Dec 2026): a fighter whose hit helps shoot down an enemy aircraft is an ace from then on (`u.ace`): 1 step on its air-to-air odds (55% becomes 70%) for the rest of the match. A unit is an ace once; it doesn't add up.
 4b. **SEAD** (Captain Russell, 21 Dec 2026, gameplay review). Each airborne multirole jet on its SEAD loadout, not damaged, fires one anti-radiation missile at an enemy SAM its side sees within 2 cells (`SEAD_RANGE`) of where it ends the day: an A2 designated SAM first, then one not already offline, then the nearest. A hit silences the SAM for the day: it fires at no aircraft in step 5 and intercepts no missiles in step 6. Nothing is destroyed. A decoy that looks like a SAM is destroyed by a hit and gives no points. The strike rules hold: none in a no-strike area, a city or a shipping lane. A SAM on Stealth that hasn't fired is hidden, so it can't be targeted; Enhanced Sensors keeps the radar on, so SEAD hits it 70% of the time, not 55%. On SEAD the jet does no air-to-air and no strike.
 5. **SAMs.**
    - Each SAM with missiles left that is not offline from a Cyber Attack or SEAD fires up to 2 shots at enemy aircraft within 2 cells (3 with Extended-range interceptors). A US SAM on Enhanced Sensors sees 1 cell farther, but its missiles still reach 2.
@@ -195,7 +195,7 @@ Both sides' orders resolve together, in this order:
      - A building is destroyed by one hit. A decoy is destroyed by one hit and gives no points.
      - Targeting pods add 1 step (70% becomes 85%). GPS jamming (inject) takes 1 off. A no-strike area (the civilian evacuation inject) can't be targeted.
      - With nothing else seen in an enemy base's cell, or when the base itself is the target, the strike hits the base (Bases and Outposts above).
-     - **Burn their stockpile** (the Strike COA, 22 Dec 2026): every hit by a strike, salvo or DF-26 in an enemy base's cell also destroys 2 of the enemy's supply, whatever it hit.
+     - **Burn their stockpile** (a perk, 22 Dec 2026): every hit by a strike, salvo or DF-26 in an enemy base's cell also destroys 2 of the enemy's supply, whatever it hit.
      - Each hit does 1 damage, or 2 from a bomber.
    - **Cruise missiles:**
      - Each salvo flies to a cell within the bomber's salvo range: 4 for the JASSM-ER, 5 for the CJ-20 (6 until the tech tree tuning, 16 Dec 2026).
@@ -327,40 +327,38 @@ The test mode's White Cell view has a button that releases the next inject, for 
 
 ## Planning, COA development and the debrief (reworked 18 Dec 2026)
 
-Captain Russell, 18 Dec 2026: COA development is its own phase, led by a seventh seat, the A5/A9 (Plans and Assessment). A team plays with 4 to 7 cadets; one cadet can hold several seats ("dual hatted"; with 4: JFACC + A5/A9, A2 + A6, A3, DIRMOBFOR + A4/A7). Reworked the same day (Captain Russell): no war-game; the six COAs are the main choice, then a pre-filled scheme of maneuver. The plan never scores; it changes play only through the COA's ability.
+The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 7 cadets; one cadet can hold several seats ("dual hatted"; with 4: JFACC + A5/A9, A2 + A6, A3, DIRMOBFOR + A4/A7). On 23 Dec 2026 (Captain Russell) the old schemes of maneuver became the COAs, so our COAs and the enemy's most likely and most dangerous come from the same list, and the six old COA abilities became perks. The plan never scores; it changes play only through the perk.
 
-- **Planning room** (`plan.js`, in the lobby and the White Cell's planning time), in steps:
-  - Planning steps: 1 Mission analysis and 2 Traits (JFACC), 3 Main Base, 4 Build COAs and 5 Enemy COAs (A5/A9), 6 Decision (JFACC). Only a step's own seat can work it.
-  - Build COAs (A5/A9): the side's six COAs as picture cards; the A5/A9 picks three (the same COA can't be picked twice). Each picked COA gets a scheme of maneuver from a pre-filled list, one option for that scheme and a risk line. The island order, the build order and the arrows on the map all follow from the scheme and its option (`SCH`, `expand`).
-  - Decision: one comparison matrix (ability, scheme, risk), the A5/A9's recommendation, then the JFACC picks the COA and locks it in. Mission analysis and Decision show the map too (Decision one per COA), and every arrow starts at the Main Base.
-- **The six COAs** (`COAS` and `COA_AB` in `engine.js`, the same abilities for both sides; Captain Russell, 22 Dec 2026): a COA gives one ability for the whole match (`onCoa`). It no longer brings an extra unit or building.
+- **Planning room** (`plan.js`, in the lobby and the White Cell's planning time), seven steps: 1 Mission analysis, 2 Traits, 3 Main Base, 4 Build COAs, 5 Enemy COAs, 6 Decision, 7 Perk. The A5/A9 works every step but the Decision, which is the JFACC's. Only a step's own seat can work it.
+  - Build COAs: the A5/A9 picks three of the five COAs, gives each a target and recommends one. The island order, the build order and the arrows on the map all follow from the COA and its target (`SCH`, `expand` in `plan.js`).
+  - Decision: one comparison matrix (target, map, risk) with the A5/A9's recommendation; the JFACC locks in one COA.
+  - Perk: the A5/A9 picks one of six perks to back that COA and locks it in. Planning is then done.
+- **The five COAs** (`COAS` in `engine.js`, the same for both sides):
 
-| COA | USA name | China name | Ability |
-|---|---|---|---|
-| Air | Air Dominance | Fighter Sweep | **Aces:** a fighter that shoots down an enemy aircraft hits 15% more often from then on, for example 70%, not 55% |
-| Seize | Island Hop | Island Grab | **Hold on landing:** a garrison holds an island, and scores it, the day it lands, not the next day |
-| Strike | Long-Range Strike | Missile Barrage | **Burn their stockpile:** every hit on an enemy base also destroys 2 of the enemy's supply |
-| ISR | Eyes Forward | Eyes Forward | **Second look:** 2 satellite photos a day, not 1 |
-| Defend | Fortress Bases | Home Fortress | **Scramble:** fighters parked at a base shoot at enemy aircraft that end the day within 2 cells |
-| Sustain | Sustain the Fight | Sustain the Fight | **Fast builders:** an Outpost costs 3 supply, not 5 |
-
-- **Schemes of maneuver** (`SCHEMES` in `engine.js`, options in `SCH` in `plan.js`):
-
-| Scheme | Options |
+| COA | Target |
 |---|---|
 | Island hop: take the islands one at a time | Which island first (every island is an option) |
 | Sweep, then seize: win the air, then land | Which island to clear the sky over |
-| Strike their base: their garrisons and their Main Base | Hit their garrisons, SAMs or Main Base first |
+| Strike their base: their garrisons, SAMs and Main Base | Hit their garrisons, SAMs or Main Base first |
 | Turtle defense: hold close to home | The home coast only, or home and the nearest island |
 | Feint and land: show force at one island, land on another | Which island to land on |
 
-Schemes carry no main effort since 19 Dec 2026: the A5/A9 picks and locks in the main effort each day.
+- **The six perks** (`PERKS` in `engine.js`, `hasPerk`, the same for both sides): one ability for the whole match.
 
-- **No planned branch** since 19 Dec 2026 (Captain Russell: too complex for this scenario). The engine still knows `switchBranch` and the `branch` order, but no screen offers it.
+| Perk | What it does |
+|---|---|
+| Aces | A fighter that shoots down an enemy aircraft hits 15% more often from then on, for example 70%, not 55% |
+| Hold on landing | A garrison holds an island, and scores it, the day it lands, not the next day |
+| Burn their stockpile | Every hit on an enemy base also destroys 2 of the enemy's supply |
+| Second look | 2 satellite photos a day, not 1 |
+| Scramble | Fighters parked at a base shoot at enemy aircraft that end the day within 2 cells |
+| Fast builders | An Outpost costs 3 supply, not 5 |
+
+- COAs carry no main effort: the A5/A9 picks and locks in the main effort each day. There is no planned branch.
 - **Measures of effectiveness** (`moeOf`, `st.moe`): after each day the engine records each side's VP, islands held, aircraft airborne and lost, kills and supply. During play the A5/A9 tracks them and sets the main effort each day (since 18 Dec 2026; before that it was only a call to the JFACC).
-- Computer staffs follow the scheme in effect (`opts.plan` in `bot.js` gets `planNow`: island order and build order). A test player A5/A9 proposes three COAs, the first its style's COA and scheme (`pickCoa`, `pickScheme`), and recommends it; a test player JFACC locks it in.
-- The plan locks when the COA is locked in. The enemy never sees your COA.
-- **Debrief** (after action review) at the end of the match shows the result as the game decided it, points over time, each side's scheme of maneuver over the paths its units really took, a day-by-day replay of what each side saw next to the truth, the injects, and the A9 assessment led by the A5/A9: the COA and scheme, what happened, the measures of effectiveness by day, and the A5/A9's main effort for each day. The team adds its own went well and didn't go well notes. Seats see their own side; the White Cell sees both and prints it or saves it as a PDF.
+- Computer staffs follow the locked-in COA (`opts.plan` in `bot.js` gets `planNow`: island order and build order). A test player A5/A9 proposes three COAs, recommends its style's COA (`pickCoa`) and picks its style's perk (`pickPerk`); a test player JFACC locks in the recommendation.
+- The COA and the perk lock once picked. The enemy never sees either.
+- **Debrief** (after action review) at the end of the match shows the result as the game decided it, points over time, each side's COA over the paths its units really took, a day-by-day replay of what each side saw next to the truth, the injects, and the A9 assessment led by the A5/A9: the COA and perk, what happened, the measures of effectiveness by day, and the A5/A9's main effort for each day. The team adds its own went well and didn't go well notes. Seats see their own side; the White Cell sees both and prints it or saves it as a PDF.
 
 ## Balance runs (week 6)
 

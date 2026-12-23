@@ -2796,3 +2796,15 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .okrow.done .okn{flex:1 1 0;font-size:13px;line-height:1.25}
 .okrow.done .okc{flex:none;font-size:13px}
 .oktick{flex:none;font-weight:800;color:var(--d250-go)}
+
+/* wave 142 (Captain Russell, 23 Dec 2026): five COAs, then a perk as the last planning step */
+.coasix.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pkline{display:flex;align-items:center;gap:10px}
+.pkline img{width:72px;height:40px;object-fit:cover;border-radius:7px;flex:none}
+.pkline b{display:block;font-size:14px;line-height:1.2} .pkline small{display:block;font-size:12.5px;line-height:1.3;color:var(--d250-ink-soft)}
+.pkcoa{padding:4px 12px 4px 4px;border-radius:10px;border:1px solid var(--d250-line-strong);background:var(--d250-surface-2)}
+.trcard.dimc{opacity:.35}
+@media (max-width:640px){.coasix.five{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.coasix.five .c6art img{height:auto;aspect-ratio:16/9;max-height:17vh;object-fit:cover}
+.coaslot.solo .csart{display:block} .coaslot.solo .csart img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:10px}
+@media (max-height:850px){.coaslot.solo .csart img{aspect-ratio:auto;height:84px}}

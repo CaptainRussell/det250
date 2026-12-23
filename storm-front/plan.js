@@ -1,20 +1,18 @@
-/* Storm Front: planning and the debrief (week 4; reworked 13 Dec 2026, Captain Russell: no OPORD; COA development
-   phase 18 Dec 2026, Captain Russell: the A5/A9 leads it; COA rework 18 Dec 2026, Captain Russell: no war-game,
-   six COAs to pick from, then a pre-filled scheme of maneuver).
+/* Storm Front: planning and the debrief. The A5/A9 leads COA development (Captain Russell, 18 Dec 2026); since
+   23 Dec 2026 (Captain Russell) a COA is what used to be called a scheme of maneuver, the same five plans the staff
+   reads the enemy by, and the six abilities are perks, picked in their own last step.
    SFPlan holds one side's plan:
-   · Mission analysis (JFACC): the mission and the map; the A5/A9 writes the enemy COAs (most likely and most dangerous enemy COA).
-   · Build COAs: the A5/A9 builds three COAs. Each starts from one of the side's six COAs (SFEngine.COAS:
-     an extra starting unit and a building at the Main Base on day 1), then gets a scheme of maneuver from a list
-     of pre-filled schemes (SCH: island hop, sweep then seize, strike their base, turtle defense, feint and land),
-     each with a few options, and a risk note. The island order, the main effort for each phase, the build order
-     and the arrows on the map all come from the scheme and its option (expand).
-   · Decision: one comparison matrix and the A5/A9's recommendation. The JFACC locks in one COA and may plan a
-     branch: a backup scheme of maneuver and the trigger the game checks.
-   Only the locked COA changes play: its one ability, all match long (SFEngine.setCoa). During play the JFACC
-   may switch to the backup scheme once after the trigger; the A5/A9 tracks the measures of effectiveness and
-   recommends each day's main effort; after the match it leads the debrief as the A9. Nothing typed here is scored
-   (his rule: nothing subjective affects play). Who writes what: each field names the seats that may edit it; the
-   Only a field's own seat may edit it (21 Dec 2026). The White Cell laptop checks every edit again (applyPatch).
+   The A5/A9 leads every step but the Decision (Captain Russell, 23 Dec 2026).
+   · Mission analysis, Traits and the Main Base.
+   · Build COAs: the A5/A9 picks three of the five COAs (SFEngine.COAS; SCH here has each one's art and targets), gives
+     each a target and recommends one. The island order, the build order and the arrows on the map come from the COA and
+     its target (expand).
+   · Enemy COAs: the enemy's most likely and most dangerous, from the same five.
+   · Decision: one comparison matrix and the A5/A9's recommendation. The JFACC locks in one COA.
+   · Perk: the A5/A9 picks one of six perks (SFEngine.PERKS) and locks it in; planning is done.
+   Only the perk changes play. Nothing typed here is scored (his rule: nothing subjective affects play). Only a field's
+   own seat may edit it (21 Dec 2026). The White Cell laptop checks every edit again (applyPatch).
+   In the data a COA is {sch: its key in SFEngine.COAS, opt: its target}, for us and for the enemy.
    Loaded after engine.js and ui.js; runs in the browser and in Node. */
 (function (root) {
 "use strict";
@@ -30,45 +28,25 @@ var NCOA = 3;
 var PHASES = [["Days 1 to 3", 1, 3], ["Days 4 to 7", 4, 7], ["Days 8 to " + SC.turns, 8, SC.turns]];
 function phaseOf(day) { for (var i = 0; i < PHASES.length; i++) if (day <= PHASES[i][2]) return i; return PHASES.length - 1; }
 var FOCUS_KEYS = E.FOCUS.map(function (f) { return f.k; });
-/* The branch triggers the game checks from the side's own measures of effectiveness. */
-var TRIG = [
-  {k: "islandLost", name: "We lose an island we held"},
-  {k: "air3", name: "We lose 3 aircraft"},
-  {k: "noIsl4", name: "We hold no island after day 4"}
-];
-function trigInfo(k) { return TRIG.filter(function (t) { return t.k === k; })[0] || null; }
-function trigFired(k, moe) {
-  moe = moe || []; var last = moe[moe.length - 1];
-  if (k === "islandLost") { var hi = 0; for (var i = 0; i < moe.length; i++) { if (moe[i].isl < hi) return true; hi = Math.max(hi, moe[i].isl); } return false; }
-  if (k === "air3") return !!last && (last.airLost || 0) >= 3;
-  if (k === "noIsl4") return moe.some(function (m) { return m.d >= 4 && m.isl === 0; });
-  return false;
-}
-
-/* ---------- the six COAs and the schemes of maneuver ---------- */
-function coaList(side) { return E.COAS[side] || E.COAS.usa; }
-function coaInfo(side, k) { return coaList(side).filter(function (c) { return c.k === k; })[0] || null; }
-var COA_KEYS = coaList("usa").map(function (c) { return c.k; });
-/* The pre-filled schemes of maneuver (names and one-line text from SFEngine.SCHEMES), each with a few options.
-   build: the buildings to stand up first. art: a drawn map sketch of the scheme (tools/storm-front-coa-art.mjs), never a main
-   effort's photo. A COA starts with no scheme and none is recommended: the A5/A9 picks one (Captain Russell, 22 Dec 2026).
-   FIT is only for the test players, who need one. */
+/* ---------- the five COAs and the six perks ---------- */
+/* The COAs (names, text and risk from SFEngine.COAS), each with its targets. build: the buildings to stand up first.
+   art: a drawn map sketch (tools/storm-front-coa-art.mjs), never a main effort's photo. None is recommended by the
+   game: the A5/A9 picks (Captain Russell, 22 Dec 2026). */
 var SCH = {
-  hop: {art: "sch-hop.svg", opt: ["First island", [["near", "Nearest first"], ["port", "The port island first"], ["far", "Farthest first"]]],
+  hop: {art: "coa-hop.svg", opt: ["First island", [["near", "Nearest first"], ["port", "The port island first"], ["far", "Farthest first"]]],
     build: ["amh", "ces"]},
-  sweep: {art: "sch-sweep.svg", opt: ["Clear the sky over", [["port", "The port island"], ["near", "The nearest island"], ["far", "The farthest island"]]],
+  sweep: {art: "coa-sweep.svg", opt: ["Clear the sky over", [["port", "The port island"], ["near", "The nearest island"], ["far", "The farthest island"]]],
     build: ["sqops", "amh"]},
-  base: {art: "sch-base.svg", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
+  base: {art: "coa-base.svg", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
     build: ["wsa", "sqops"]},
-  turtle: {art: "sch-turtle.svg", opt: ["Hold", [["home", "Home coast only"], ["near", "Home and the nearest island"]]],
+  turtle: {art: "coa-turtle.svg", opt: ["Hold", [["home", "Home coast only"], ["near", "Home and the nearest island"]]],
     build: ["ces", "outpost"]},
-  feint: {art: "sch-feint.svg", opt: ["Land on", [["far", "The farthest island"], ["port", "The port island"], ["near", "The nearest island"]]],
+  feint: {art: "coa-feint.svg", opt: ["Land on", [["far", "The farthest island"], ["port", "The port island"], ["near", "The nearest island"]]],
     build: ["isr", "amh"]}
 };
-var SCH_KEYS = Object.keys(E.SCHEMES).filter(function (k) { return SCH[k]; });
-var FIT = {air: "sweep", seize: "hop", strike: "base", isr: "feint", defend: "turtle", sustain: "hop"};
-function schName(k) { return E.SCHEMES[k] ? E.SCHEMES[k].name : "None"; }
-/* schemes whose option is an island: every island on the map is a choice, nearest first (Captain Russell, 20 Dec 2026:
+var SCH_KEYS = Object.keys(E.COAS).filter(function (k) { return SCH[k]; });
+function schName(k) { return E.COAS[k] ? E.COAS[k].name : "None"; }
+/* COAs whose target is an island: every island on the map is a choice, nearest first (Captain Russell, 20 Dec 2026:
    list them all, 4 when there are 4). Kept as "i:<island id>"; the older near / port / far keys still read. */
 var ISL_SCH = {hop: 1, sweep: 1, feint: 1};
 function islOpt(o) { var id = typeof o === "string" && o.slice(0, 2) === "i:" ? o.slice(2) : null; return id && SC.islands.filter(function (q) { return q.id === id; })[0] || null; }
@@ -76,7 +54,6 @@ function optOf(k, o) { var s = SCH[k]; if (!s) return null; var i = ISL_SCH[k] &
   return s.opt[1].filter(function (q) { return q[0] === o; })[0] || s.opt[1][0]; }
 function optsFor(side, B, k) { var s = SCH[k]; if (!s) return [];
   return ISL_SCH[k] ? islByDist(side, B || E.defaultBases(side)).map(function (id) { return ["i:" + id, SC.islands.filter(function (q) { return q.id === id; })[0].name]; }) : s.opt[1]; }
-function schLine(k, o) { var p = optOf(k, o); return schName(k) + (p ? ": " + p[1].charAt(0).toLowerCase() + p[1].slice(1) : ""); }
 
 /* The mission objective at the top of planning (Captain Russell, 13 Dec 2026): what every COA is for. */
 /* Named from the match's own map (random maps, 19 Dec 2026): its sea and its islands. */
@@ -113,7 +90,7 @@ function islByDist(side, B) {
   return SC.islands.slice().sort(function (a, b) { return d(a) - d(b) || (b.income || 0) - (a.income || 0); }).map(function (i) { return i.id; });
 }
 /* Two good places for an Outpost on the side's own coast, away from its Main Base: the scenario's own sites when they
-   still fit, else the home cells farthest from the Main Base. The turtle scheme's arrows point at them. */
+   still fit, else the home cells farthest from the Main Base. The turtle defense's arrows point at them. */
 function outpostSites(side, M) {
   var out = [], ok = function (c) { return E.dist(c[0], c[1], M[0], M[1]) >= 3 && !E.baseSpotOk(side, c[0], c[1], [M].concat(out)); };
   ((SC.spots || {})[side] || []).concat(homeCells(side).slice().sort(function (a, b) { return E.dist(b[0], b[1], M[0], M[1]) - E.dist(a[0], a[1], M[0], M[1]); })).forEach(function (c) { if (out.length < 2 && ok(c)) out.push(c); });
@@ -131,8 +108,8 @@ function homeMid(side) { var c = homeCells(side), sx = 0, sy = 0; c.forEach(func
   return c.slice().sort(function (a, b) { return E.dist(a[0], a[1], Math.round(m[0]), Math.round(m[1])) - E.dist(b[0], b[1], Math.round(m[0]), Math.round(m[1])); })[0]; }
 function homeNear(side, p) { return homeCells(side).slice().sort(function (a, b) { return E.dist(a[0], a[1], p[0], p[1]) - E.dist(b[0], b[1], p[0], p[1]); })[0]; }
 
-/* ---------- a COA: one of the six, a scheme of maneuver and its option, and a risk note ---------- */
-/* Stored as {k, sch, opt, risk}. expand(side, c) gives everything the scheme means:
+/* ---------- a COA: one of the five and its target ---------- */
+/* expand(side, c) gives everything {sch, opt} means:
    {isl: island ids in order, me: main effort for each phase, build: buildings first, arrows: [[x1, y1, x2, y2]]}. */
 /* Which island an option means for this side and bases: the nearest, the port or the farthest. */
 function islPick(side, B, k) {
@@ -154,11 +131,11 @@ function optText(side, B, sch, o) {
   var t = optIsl(side, B, p[0]); return t ? t.name : p[1];
 }
 /* ---------- the enemy's expected COAs (Captain Russell, 20 Dec 2026): more than two text boxes. The A5/A9 picks the
-   enemy's most likely and most dangerous scheme of maneuver from the same five schemes, drawn on the map from where the
+   enemy's most likely and most dangerous COA from the same five, drawn on the map from where the
    enemy's bases probably are: a staff can't see them yet, so their Main Base is an estimate, marked ?. ---------- */
 var EW = [["ml", "Most likely enemy COA", "likely"], ["md", "Most dangerous enemy COA", "dangerous"]];
 function estBases(en) { return {main: homeMid(en)}; }
-function enemyX(side, e) { var en = E.OTHER[side]; return e && SCH[e.sch] ? expand(en, {k: null, sch: e.sch, opt: e.opt}, estBases(en)) : null; }
+function enemyX(side, e) { var en = E.OTHER[side]; return e && SCH[e.sch] ? expand(en, {sch: e.sch, opt: e.opt}, estBases(en)) : null; }
 var EOPT = {gar: "Our garrisons", sam: "Our SAMs", main: "Our Main Base", home: "Their home coast only", near: "Home and their nearest island"};
 /* seen from our side, their "Strike their base" is a strike on ours */
 function eSchName(k) { return k === "base" ? "Strike our base" : schName(k); }
@@ -172,7 +149,7 @@ function expand(side, c, B) {
   var d = islByDist(side, B), port = ((E.islandByBonus && E.islandByBonus("port")) || {}).id || d[Math.floor(d.length / 2)], o = (optOf(c.sch, c.opt) || [""])[0], en = E.OTHER[side];
   var pick = function (k) { return islPick(side, B, k); };
   var first = function (id) { return [id].concat(d.filter(function (q) { return q !== id; })); };
-  if (!SCH[c.sch]) return {isl: d.slice(), me: [], build: [], arrows: []};   /* no scheme picked yet: nothing to draw */
+  if (!SCH[c.sch]) return {isl: d.slice(), me: [], build: [], arrows: []};   /* nothing picked: nothing to draw */
   var isl = d.slice(), arrows = [], at = function (id) { return islCell(id); }, A = function (p, q) { arrows.push([p[0], p[1], q[0], q[1]]); };
   var M = B.main, s = SCH[c.sch];
   /* every arrow starts at the Main Base, where the air assets start (Captain Russell, 19 Dec 2026) */
@@ -190,22 +167,21 @@ function expand(side, c, B) {
   var build = s.build.filter(function (b) { return bldOk(side, b); });
   return {isl: isl, me: [], build: build, arrows: arrows};
 }
-/* fit: with a scheme already picked (test players only) */
-function newCoa(side, k, fit) { var c = coaInfo(side, k), s = fit ? FIT[k] || "hop" : null; return c ? {k: k, sch: s, opt: s ? SCH[s].opt[1][0][0] : null, risk: c.risk} : null; }
+function newCoa(side, k, B) { return SCH[k] ? {sch: k, opt: optsFor(side, B, k)[0][0]} : null; }
 function cleanCoa(side, v) {
   if (v === null) return null;
-  if (!v || typeof v !== "object" || !coaInfo(side, v.k)) return undefined;
-  var sch = SCH[v.sch] ? v.sch : null;
-  return {k: v.k, sch: sch, opt: sch ? optOf(sch, v.opt)[0] : null, risk: String(v.risk == null ? "" : v.risk).slice(0, 200)};
+  if (!v || typeof v !== "object" || !SCH[v.sch]) return undefined;
+  return {sch: v.sch, opt: optOf(v.sch, v.opt)[0]};
 }
 
-/* The six COAs in a new random order each match, so the first one listed isn't always the same (Captain Russell,
+/* The COAs and the perks in a new random order each match, so the first one listed isn't always the same (Captain Russell,
    19 Dec 2026). The White Cell's copy of the plan carries it, so the whole staff sees one order. */
 function shuffled() { var a = [0, 1, 2, 3, 4, 5]; for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function ordOk(o) { return Array.isArray(o) && o.length === 6 && o.slice().sort().join() === "0,1,2,3,4,5"; }
+function inOrder(plan, list) { var o = ordOk(plan.ord) ? plan.ord : [0, 1, 2, 3, 4, 5]; return o.map(function (i) { return list[i]; }).filter(Boolean); }
 function blank() {
   var aar = {}; AAR_AREAS.forEach(function (a) { aar[a[0]] = {good: "", bad: ""}; });
-  return {v: 2, step: 0, ord: shuffled(), bases: {main: null}, intel: {likely: "", dangerous: "", ml: null, md: null}, coas: [null, null, null], pick: {coa: null, backup: null, trigger: null, rec: null}, calls: {}, aar: aar};
+  return {v: 3, step: 0, ord: shuffled(), bases: {main: null}, intel: {likely: "", dangerous: "", ml: null, md: null}, coas: [null, null, null], pick: {coa: null, rec: null, perk: null}, calls: {}, aar: aar};
 }
 /* Older plans (the pre-baked COA cards, the OPORD, the block-built COAs with a war-game) become the new shape;
    the intel and debrief notes stay. */
@@ -216,20 +192,22 @@ function fix(plan) {
   ["ml", "md"].forEach(function (w) { var v = plan.intel[w]; if (!(v && SCH[v.sch])) plan.intel[w] = null; });
   if (!ordOk(plan.ord)) plan.ord = b.ord;
   if (!Array.isArray(plan.coas) || plan.coas.length !== NCOA) plan.coas = b.coas;
-  plan.coas = plan.coas.map(function (c) { return c && typeof c === "object" && COA_KEYS.indexOf(c.k) >= 0 ? c : null; });
-  plan.coas.forEach(function (c) { if (c && !SCH[c.sch]) { c.sch = null; c.opt = null; } });
+  plan.coas = plan.coas.map(function (c) { return c && typeof c === "object" && SCH[c.sch] ? {sch: c.sch, opt: optOf(c.sch, c.opt)[0]} : null; });
+  plan.coas.forEach(function (c, i) { if (c && plan.coas.some(function (d, j) { return d && j < i && d.sch === c.sch; })) plan.coas[i] = null; });
   if (!plan.pick || typeof plan.pick !== "object") plan.pick = b.pick;
   ["coa", "rec"].forEach(function (k) { var v = plan.pick[k]; if (typeof v !== "number" || !plan.coas[v]) plan.pick[k] = null; });
-  if (!SCH[plan.pick.backup]) plan.pick.backup = null;
-  if (!trigInfo(plan.pick.trigger)) plan.pick.trigger = null;
+  if (!E.perkInfo(plan.pick.perk) || plan.pick.coa == null) plan.pick.perk = null;
+  delete plan.pick.backup; delete plan.pick.trigger;
   if (!plan.calls || typeof plan.calls !== "object") plan.calls = {};
   if (!plan.aar) plan.aar = b.aar;
   if (!plan.bases || typeof plan.bases !== "object") plan.bases = b.bases;
   SLOTS.forEach(function (q) { var v = plan.bases[q[0]]; if (!(Array.isArray(v) && v.length === 2 && v.every(function (n) { return n === (n | 0); }))) plan.bases[q[0]] = null; });
   /* Traits became step 2 on 21 Dec 2026 (Captain Russell): an older plan past Mission analysis moves up one */
-  if (plan.v !== 2) { if (typeof plan.step === "number" && plan.step >= 1) plan.step++; plan.v = 2; }
+  if (!(plan.v >= 2) && typeof plan.step === "number" && plan.step >= 1) plan.step++;
+  plan.v = 3;
   if (typeof plan.step !== "number" || plan.step < 0 || plan.step > LAST) plan.step = 0;
-  if (plan.pick.coa != null) plan.step = LAST;
+  /* Perk, the last step, opens as soon as the COA is locked in, and not before */
+  if (plan.pick.coa != null) plan.step = SI.perk; else if (plan.step === SI.perk) plan.step = SI.decide;
   ["opord", "dps", "active", "wg", "wgRun"].forEach(function (k) { delete plan[k]; });
   return plan;
 }
@@ -237,15 +215,14 @@ function fix(plan) {
 /* ---------- who may edit what, and the limits ---------- */
 function field(path, side) {
   var p = path.split(".");
-  if (path === "step") return {own: ["A5", "JFACC"], kind: "step", when: "plan"};   /* stepWho decides which step */
+  if (path === "step") return {own: ["A5"], kind: "step", when: "plan"};   /* stepWho decides which step */
   if (p[0] === "bases" && p.length === 2 && SLOTS.some(function (q) { return q[0] === p[1]; })) return {own: ["A5"], kind: "spot", when: "plan"};
   if (p[0] === "intel" && (p[1] === "likely" || p[1] === "dangerous") && p.length === 2) return {own: ["A5"], max: 240, when: "plan"};
   if (p[0] === "intel" && (p[1] === "ml" || p[1] === "md") && p.length === 2) return {own: ["A5"], kind: "esch", when: "plan"};
   if (p[0] === "coas" && p.length === 2 && /^[0-2]$/.test(p[1])) return {own: ["A5"], kind: "coa", when: "plan", side: side};
   if (path === "pick.rec") return {own: ["A5"], kind: "idxn", when: "plan"};
   if (path === "pick.coa") return {own: ["JFACC"], kind: "idx", when: "plan"};
-  if (path === "pick.backup") return {own: ["JFACC"], kind: "sch", when: "plan"};
-  if (path === "pick.trigger") return {own: ["JFACC"], kind: "trig", when: "plan"};
+  if (path === "pick.perk") return {own: ["A5"], kind: "perk", when: "plan"};
   if (p[0] === "calls" && p.length === 2 && /^\d{1,2}$/.test(p[1])) return {own: ["A5"], kind: "focus", when: "play"};
   if (p[0] === "aar" && AAR_AREAS.some(function (a) { return a[0] === p[1]; }) && (p[2] === "good" || p[2] === "bad")) return {own: SEATS.slice(), max: 400, when: "over"};
   return null;
@@ -264,8 +241,7 @@ function clean(f, v, side) {
   if (f.kind === "esch") return v == null ? null : v && typeof v === "object" && SCH[v.sch] ? {sch: v.sch, opt: optOf(v.sch, v.opt)[0]} : undefined;
   if (f.kind === "idx") return typeof v === "number" && v >= 0 && v < NCOA && v === (v | 0) ? v : undefined;
   if (f.kind === "idxn") return v == null ? null : typeof v === "number" && v >= 0 && v < NCOA && v === (v | 0) ? v : undefined;
-  if (f.kind === "sch") return v == null ? null : SCH[v] ? v : undefined;
-  if (f.kind === "trig") return v == null ? null : trigInfo(v) ? v : undefined;
+  if (f.kind === "perk") return E.perkInfo(v) ? v : undefined;
   if (f.kind === "focus") return v == null ? null : FOCUS_KEYS.indexOf(v) >= 0 ? v : undefined;
   if (f.kind === "step") return typeof v === "number" && v === (v | 0) && v >= 1 && v <= LAST ? v : undefined;
   if (f.kind === "spot") return v == null ? null : Array.isArray(v) && v.length === 2 && v.every(function (n) { return typeof n === "number" && n === (n | 0); }) ? [v[0], v[1]] : undefined;
@@ -283,13 +259,15 @@ function getPath(plan, path) {
 }
 /* ---------- the planning steps, in order ---------- */
 var STEPS = [
-  {k: "mission", name: "Mission analysis", who: ["JFACC"], go: "Next: Traits"},
-  /* its own step since 21 Dec 2026 (Captain Russell): read with the staff, then the JFACC moves on to the Main Base */
-  {k: "traits", name: "Traits", who: ["JFACC"], go: "Next: Main Base"},
+  {k: "mission", name: "Mission analysis", who: ["A5"], go: "Next: Traits"},
+  /* its own step since 21 Dec 2026 (Captain Russell): read with the staff, then the A5/A9 moves on to the Main Base */
+  {k: "traits", name: "Traits", who: ["A5"], go: "Next: Main Base"},
   {k: "bases", name: "Main Base", who: ["A5"], go: "Next: Build COAs"},
   {k: "coas", name: "Build COAs", who: ["A5"], go: "Next: Enemy COAs"},
   {k: "enemy", name: "Enemy COAs", who: ["A5"], go: "Next: Decision"},
-  {k: "decide", name: "Decision", who: ["JFACC"], go: ""}
+  {k: "decide", name: "Decision", who: ["JFACC"], go: "Next: Perk"},
+  /* one ability for the whole match, picked to back the COA (Captain Russell, 23 Dec 2026) */
+  {k: "perk", name: "Perk", who: ["A5"], go: ""}
 ];
 var LAST = STEPS.length - 1;
 /* each step's number, by key */
@@ -301,27 +279,26 @@ function pathStep(path) {
   if (path.indexOf("coas.") === 0) return [SI.coas];
   if (path.indexOf("intel.") === 0) return [SI.enemy];
   if (path === "pick.rec") return [SI.coas];
-  if (path === "pick.coa" || path === "pick.backup" || path === "pick.trigger") return [SI.decide];
+  if (path === "pick.coa") return [SI.decide];
+  if (path === "pick.perk") return [SI.perk];
   return null;
 }
-/* the seat in charge of the step the staff is on, or "" once a COA is locked in: it glows in Your staff
+/* the seat in charge of the step the staff is on, or "" once planning is done: it glows in Your staff
    (Captain Russell, 23 Dec 2026: make it clear who runs each step) */
-function stepSeat(plan) { var p = plan && plan.step != null ? plan : null; return p && p.pick && p.pick.coa == null && STEPS[p.step] ? STEPS[p.step].who[0] : ""; }
+function stepSeat(plan) { var p = plan && plan.step != null ? plan : null; return p && p.pick && !planDone(p) && STEPS[p.step] ? STEPS[p.step].who[0] : ""; }
 function stepWho(n, seats) { var s = STEPS[n]; return !!s && seats.some(function (q) { return s.who.indexOf(q) >= 0; }); }
-/* the first COA still without a scheme of maneuver, or "" */
-function noScheme(plan) { var n = built(plan).filter(function (i) { return !plan.coas[i].sch; })[0]; return n == null ? "" : "COA " + (n + 1); }
 /* why the step can't be finished yet, or null */
 function stepBlock(plan, side) {
   if (plan.step === SI.bases) { var B = {}; SLOTS.forEach(function (q) { B[q[0]] = plan.bases[q[0]]; }); return E.basesOk(side || "usa", B); }
-  if (plan.step === SI.coas) return built(plan).length < NCOA ? "Build all three COAs." : noScheme(plan) ? "Pick a scheme of maneuver for " + noScheme(plan) + "." : recOf(plan) == null ? "Recommend one COA to the JFACC." : null;
-  if (plan.step === SI.enemy) return !plan.intel.ml || !plan.intel.md ? "Pick the enemy's most likely and most dangerous scheme." : null;
+  if (plan.step === SI.coas) return built(plan).length < NCOA ? "Build all three COAs." : recOf(plan) == null ? "Recommend one COA to the JFACC." : null;
+  if (plan.step === SI.enemy) return !plan.intel.ml || !plan.intel.md ? "Pick the enemy's most likely and most dangerous COA." : null;
+  if (plan.step === SI.decide) return plan.pick.coa == null ? "Lock in a COA." : null;
   return null;
 }
 /* can these seats change this field now (role, phase and step)? */
 function canNow(plan, path, seats, phase) { var n = pathStep(path); return canEdit(path, seats, phase) && (n == null || n.indexOf(plan.step) >= 0); }
 
-/* The White Cell laptop's check on every edit. Returns true if it kept the change. side is the plan's side (it
-   picks the side's six COAs). */
+/* The White Cell laptop's check on every edit. Returns true if it kept the change. side is the plan's side. */
 function applyPatch(plan, seats, phase, path, value, side) {
   if (typeof path !== "string" || !canEdit(path, seats, phase)) return false;
   fix(plan);
@@ -343,14 +320,15 @@ function applyPatch(plan, seats, phase, path, value, side) {
       if (E.baseSpotOk(side || "usa", v[0], v[1], others)) return false; }
     plan.bases[slot] = v; return true;
   }
-  /* the COA locks once picked: its ability holds for the whole match */
-  if (path === "pick.coa") { if (locked) return plan.pick.coa === v; if (!plan.coas[v]) return false; plan.pick.coa = v; if (plan.pick.backup === plan.coas[v].sch) plan.pick.backup = null; return true; }
+  /* the COA and the perk lock once picked; locking the COA opens the Perk step */
+  if (path === "pick.perk") { if (!locked) return false; if (plan.pick.perk) return plan.pick.perk === v; plan.pick.perk = v; return true; }
+  if (path === "pick.coa") { if (locked) return plan.pick.coa === v; if (!plan.coas[v]) return false; plan.pick.coa = v; plan.step = SI.perk; return true; }
   if (locked && f.when === "plan" && path.indexOf("intel.") !== 0) return false;
   if (path === "pick.rec" && v != null && !plan.coas[v]) return false;
   if (f.kind === "coa") {
     var n = +path.split(".")[1];
     /* the same COA can't be proposed twice */
-    if (v && plan.coas.some(function (c, i) { return c && i !== n && c.k === v.k; })) return false;
+    if (v && plan.coas.some(function (c, i) { return c && i !== n && c.sch === v.sch; })) return false;
     plan.coas[n] = v;
     if (!v && plan.pick.rec === n) plan.pick.rec = null;
     return true;
@@ -368,21 +346,24 @@ function progress(plan) {
     {k: "bases", label: "Main Base locked", done: plan.step > SI.bases},
     {k: "coas", label: "A5/A9 COAs (" + b.length + ")", done: plan.step > SI.coas},
     {k: "intel", label: "A5/A9 enemy COAs", done: plan.step > SI.enemy},
-    {k: "pick", label: "JFACC's decision", done: plan.pick.coa != null}
+    {k: "pick", label: "JFACC's COA", done: plan.pick.coa != null},
+    {k: "perk", label: "A5/A9's perk", done: planDone(plan)}
   ];
 }
 /* the A5/A9 recommends one COA on Build COAs; nothing is recommended until they do (Captain Russell, 19 Dec 2026) */
 function recOf(plan) { var b = built(plan); return plan.pick && plan.pick.rec != null && b.indexOf(plan.pick.rec) >= 0 ? plan.pick.rec : null; }
 function pickedCoa(plan) { return plan && plan.pick && plan.pick.coa != null && plan.coas ? plan.coas[plan.pick.coa] || null : null; }
-/* The COA and the scheme the engine gets at turn 1 (setCoa), or null. */
-function activeCoa(plan) { var c = pickedCoa(plan); return c ? c.k : null; }
-function activeScheme(plan) { var c = pickedCoa(plan); return c ? c.sch : null; }
-function coaTitle(c, n, side) { var i = c && coaInfo(side || "usa", c.k); return "COA " + (n + 1) + (i ? ": " + i.name : ""); }
-function coaName(plan, side) { var c = pickedCoa(plan); return c ? coaTitle(c, plan.pick.coa, side) : "No COA locked in"; }
+/* The COA and the perk the engine gets at day 1 (setCoa, setPerk), or null. */
+function activeCoa(plan) { var c = pickedCoa(plan); return c ? c.sch : null; }
+function activePerk(plan) { return pickedCoa(plan) ? plan.pick.perk || null : null; }
+/* planning is finished once both are locked in */
+function planDone(plan) { return !!activePerk(plan); }
+function coaTitle(c, n) { return "COA " + (n + 1) + (c ? ": " + schName(c.sch) : ""); }
+function coaName(plan) { var c = pickedCoa(plan); return c ? coaTitle(c, plan.pick.coa) : "No COA locked in"; }
 
 /* ---------- the planning room (full screen on every seat; tabs for each step) ---------- */
 function art(name, cls) { return root.SFUI && root.SFUI.img ? root.SFUI.img(name, cls || "", "") : ""; }
-/* The planning map: the terrain, both Main Bases, the islands and a COA's arrows (drawn from its scheme). */
+/* The planning map: the terrain, both Main Bases, the islands and a COA's arrows (from expand). */
 var MC = 10;
 function arrowSvg(x, side, cls) {
   return (x && x.arrows || []).map(function (a, i) {
@@ -552,10 +533,9 @@ function tipCard(kind, name, pic, body) {
 }
 function tipHtml(side, key) {
   var p = String(key || "").split(":"), k = p[1], q;
-  if (p[0] === "coa" && (q = coaInfo(side, k))) return tipCard("Course of action", q.name, art(q.art),
-    '<p class="utx"><b class="tipab">' + esc(q.ab) + ".</b> " + esc(q.effect) + '</p><p class="tisub">The idea</p><p class="utx">' + esc(q.tactic) + '</p><p class="tisub">Risk</p><p class="utx">' + esc(q.risk) + "</p>");
-  if (p[0] === "sch" && SCH[k]) return tipCard("Scheme of maneuver", schName(k), art(SCH[k].art), '<p class="utx">' + esc(E.SCHEMES[k].text) + "</p>");
-  if (p[0] === "esch" && SCH[k]) return tipCard("Enemy scheme of maneuver", eSchName(k), art(SCH[k].art), '<p class="utx">' + esc(k === "base" ? "They hit our garrisons, our SAMs or our Main Base." : k === "turtle" ? "They hold close to home and let us come to them." : E.SCHEMES[k].text) + "</p>");
+  if (p[0] === "coa" && SCH[k]) return tipCard("Course of action", schName(k), art(SCH[k].art), '<p class="utx">' + esc(E.COAS[k].text) + '</p><p class="tisub">Risk Consideration</p><p class="utx">' + esc(E.COAS[k].risk) + "</p>");
+  if (p[0] === "perk" && (q = E.perkInfo(k))) return tipCard("Perk", q.name, art(E.perkArt(k, side)), '<p class="utx">' + esc(q.effect) + "</p>");
+  if (p[0] === "esch" && SCH[k]) return tipCard("Enemy COA", eSchName(k), art(SCH[k].art), '<p class="utx">' + esc(k === "base" ? "They hit our garrisons, our SAMs or our Main Base." : k === "turtle" ? "They hold close to home and let us come to them." : E.COAS[k].text) + "</p>");
   if (p[0] === "unit" && U[k]) return unitBody(side, k);
   if (p[0] === "isl") { q = SC.islands.filter(function (i) { return i.id === k; })[0]; return q ? "<h4>" + esc(q.name) + "</h4>" + prize(q, true) : ""; }
   if (p[0] === "trait") { q = traitsOf(k).filter(function (t) { return t.k === p[2]; })[0];
@@ -573,48 +553,56 @@ function sel(attrs, opts, v, ok) {
 }
 function sgn(v) { return (v > 0 ? "+" : "") + v; }
 function unitName(t) { return U[t] ? U[t].name : t; }
-/* The six COAs at the top of Build COAs: the main choice (Captain Russell, 18 Dec 2026). */
+/* The five COAs at the top of Build COAs: the main choice. */
 function coaPicker(plan, side, ok) {
   var full = built(plan).length >= NCOA;
-  var L = coaList(side), ord = ordOk(plan.ord) ? plan.ord : [0, 1, 2, 3, 4, 5];
-  return '<div class="coasix">' + ord.map(function (i) { return L[i]; }).filter(Boolean).map(function (q) {
-    var n = plan.coas.map(function (c) { return c && c.k; }).indexOf(q.k), on = n >= 0, lk = plan.pick.coa;
-    return '<button type="button" class="coa6 ' + side + (on ? " on" : "") + (lk != null && lk !== n ? " dimc" : "") + '" data-act="p-coa" data-tip="coa:' + q.k + '" data-k="' + q.k + '"' + (ok && (on || !full) ? "" : ' aria-disabled="true"') + ">" +
-      '<span class="c6art">' + art(q.art) + (on ? '<b class="c6n">COA ' + (n + 1) + "</b>" : "") + "</span>" +
-      '<span class="c6name">' + esc(q.name) + "</span></button>";
+  return '<div class="coasix five">' + inOrder(plan, SCH_KEYS).map(function (k) {
+    var n = plan.coas.map(function (c) { return c && c.sch; }).indexOf(k), on = n >= 0;
+    return '<button type="button" class="coa6 ' + side + (on ? " on" : "") + '" data-act="p-coa" data-tip="coa:' + k + '" data-k="' + k + '" aria-pressed="' + on + '"' + (ok && (on || !full) ? "" : ' aria-disabled="true"') + ">" +
+      '<span class="c6art">' + art(SCH[k].art) + (on ? '<b class="c6n">COA ' + (n + 1) + "</b>" : "") + "</span>" +
+      '<span class="c6name">' + esc(schName(k)) + "</span></button>";
   }).join("") + "</div>";
 }
-/* One proposed COA on the Build COAs tab: the COA, its scheme of maneuver and option, the map and the risk. */
+/* One proposed COA on Build COAs: its name, its target, the map and the A5/A9's recommendation. o.solo: the locked-in
+   COA, full screen, with its risk and the perk. */
 function coaSlot(plan, side, n, ok, o) {
   var c = plan.coas[n]; if (!c) return "";
-  var q = coaInfo(side, c.k), B = basesOf(plan, side), x = expand(side, c, B), dis = ok ? "" : " disabled", s = SCH[c.sch];
-  var lk = plan.pick.coa, solo = lk === n && o.solo;
-  var h = '<div class="cshead" data-tip="coa:' + c.k + '"><span class="cnum2">COA ' + (n + 1) + "</span><b>" + esc(q.name) + "</b>" +
-    (lk === n ? '<span class="tag go">✓ Locked in</span>' : "") +
-    (ok ? '<button type="button" class="lnk" data-act="p-del" data-n="' + n + '" title="Take this COA off">Remove</button>' : "") + "</div>" + (solo ? '<p class="c6eff"><b>' + esc(q.ab) + ".</b> " + esc(q.fx) + "</p>" : "");
-  h += '<p class="blk">Scheme of maneuver' + (s ? "" : ' <small class="schpick">Pick one</small>') + '</p><div class="schs' + (solo ? "" : " tiles") + '">' + SCH_KEYS.filter(function (k) { return !solo || k === c.sch; }).map(function (k) {
-    return '<button type="button" class="sch' + (c.sch === k ? " on" : "") + '" data-act="p-sch" data-n="' + n + '" data-tip="sch:' + k + '" data-k="' + k + '"' + (dis ? ' aria-disabled="true"' : "") + ">" + art(SCH[k].art) +
-      "<span><b>" + esc(schName(k)) + "</b></span></button>"; }).join("") + "</div>";
+  var B = basesOf(plan, side), x = expand(side, c, B), dis = ok ? "" : " disabled", s = SCH[c.sch], solo = plan.pick.coa === n && o.solo;
+  var h = '<div class="cshead" data-tip="coa:' + c.sch + '"><span class="cnum2">COA ' + (n + 1) + "</span><b>" + esc(schName(c.sch)) + "</b>" +
+    (solo ? '<span class="tag go">✓ Locked in</span>' : "") +
+    (ok ? '<button type="button" class="lnk" data-act="p-del" data-n="' + n + '" title="Take this COA off">Remove</button>' : "") + "</div>";
+  if (solo) h += '<span class="csart">' + art(s.art) + "</span>";
   /* island name only (Captain Russell, 20 Dec 2026): two options that mean the same island show once */
-  if (s) { var seen = {}, cur = islPick(side, B, c.opt), opts = optsFor(side, B, c.sch).filter(function (p) { var id = islPick(side, B, p[0]); if (!id) return true; if (seen[id]) return false; seen[id] = 1; return true; });
-  h += '<p class="blk">' + esc(s.opt[0]) + '</p><div class="seg sm schopt">' + opts.filter(function (p) { return !solo || p[0] === c.opt || (cur && islPick(side, B, p[0]) === cur); }).map(function (p) {
-    var on = c.opt === p[0] || (!!cur && islPick(side, B, p[0]) === cur);
-    return '<button type="button" aria-pressed="' + on + '" data-act="p-opt" data-n="' + n + '" data-k="' + p[0] + '"' + dis + ">" + (function () { var t = optIsl(side, B, p[0]);
-      return t ? "<b>" + esc(t.name) + "</b>" : esc(p[1]); })() + "</button>"; }).join("") + "</div>"; }
-  /* the row keeps its place before a scheme is picked, so nothing below it moves */
-  else h += '<p class="blk">Where</p><div class="seg sm schopt wait">Pick a scheme first</div>';
+  var seen = {}, cur = islPick(side, B, c.opt), opts = optsFor(side, B, c.sch).filter(function (p) { var id = islPick(side, B, p[0]); if (!id) return true; if (seen[id]) return false; seen[id] = 1; return true; });
+  var isOn = function (p) { return p[0] === c.opt || (!!cur && islPick(side, B, p[0]) === cur); };
+  h += '<p class="blk">' + esc(s.opt[0]) + '</p><div class="seg sm schopt">' + opts.filter(function (p) { return !solo || isOn(p); }).map(function (p) {
+    var t = optIsl(side, B, p[0]);
+    return '<button type="button" aria-pressed="' + isOn(p) + '" data-act="p-opt" data-n="' + n + '" data-k="' + p[0] + '"' + dis + ">" + (t ? "<b>" + esc(t.name) + "</b>" : esc(p[1])) + "</button>"; }).join("") + "</div>";
   /* no Islands line: the map's arrows show the path (Captain Russell, 19 Dec 2026) */
   /* locked in, the map carries the enemy switch like the Enemy COAs step (Captain Russell, 20 Dec 2026) */
   var map = imap(side, x, o, B, solo ? {big: true, ewTog: o.ewTog} : null);
-  if (!solo) h += map;
-  /* fixed for each COA, not written by the staff (Captain Russell, 19 Dec 2026) */
-  if (solo) h += '<p class="blk">Risk Consideration</p><p class="riskc">' + esc(q.risk) + "</p>";
+  if (solo) {
+    var pk = E.perkInfo(plan.pick.perk);
+    h += '<p class="blk">Risk Consideration</p><p class="riskc">' + esc(E.COAS[c.sch].risk) + "</p>";
+    if (pk) h += '<p class="blk">Perk</p><div class="pkline" data-tip="perk:' + pk.k + '">' + art(E.perkArt(pk.k, side)) + "<span><b>" + esc(pk.name) + "</b><small>" + esc(pk.fx) + "</small></span></div>";
+    return stdView('<article class="coaslot solo ' + side + ' lockd">' + h + "</article>" + (o.after || ""), map, terrainPanel(side, "mission", o.cell, o.tkey, B.main, o.tip));
+  }
+  h += map;
   /* the A5/A9's recommendation, at the very bottom of the card (Captain Russell, 19 Dec 2026); it locks with the step */
   h += recOf(plan) === n ? '<p class="crec"><span class="tag rec">★ Recommended to the JFACC</span></p>'
     : o.canRec ? '<p class="crec"><button type="button" class="btn sm" data-act="p-rec" data-n="' + n + '">Recommend this COA</button></p>' : "";
-  /* once locked in, the picked COA fills the screen: details left, a big map right (Captain Russell, 19 Dec 2026) */
-  if (solo) return stdView('<article class="coaslot solo ' + side + ' lockd">' + h + "</article>" + (o.after || ""), map, terrainPanel(side, "mission", o.cell, o.tkey, B.main, o.tip));
-  return '<article class="coaslot ' + side + (lk != null && lk !== n ? " dimc" : lk === n ? " lockd" : "") + '">' + h + "</article>";
+  return '<article class="coaslot ' + side + '">' + h + "</article>";
+}
+/* The Perk step: six pictures, read in the pane at the left, and the A5/A9 locks one in (Captain Russell, 23 Dec 2026).
+   The locked-in COA sits above them, since the perk should back it. */
+function perkHtml(plan, side, o) {
+  var c = pickedCoa(plan), B = basesOf(plan, side), done = plan.pick.perk, cur = done || (o.tent || {}).perk || null;
+  var can = !done && canNow(plan, "pick.perk", o.seats || [], o.phase);
+  return '<div class="pwith trw pkw"><section class="trpage ' + side + '"><div class="trtop"><h3>Pick a perk</h3>' +
+    (c ? '<div class="pkline pkcoa" data-tip="coa:' + c.sch + '">' + art(SCH[c.sch].art) + "<span><small>Your COA</small><b>" + esc(schName(c.sch) + ": " + optText(side, B, c.sch, c.opt)) + "</b></span></div>" : "") + "</div>" +
+    '<div class="trcards">' + inOrder(plan, E.PERKS).map(function (q) {
+      return '<button type="button" class="trcard ' + side + (cur === q.k ? " on" : done ? " dimc" : "") + '" data-act="p-perk" data-tip="perk:' + q.k + '" data-k="' + q.k + '" aria-pressed="' + (cur === q.k) + '"' + (can ? "" : ' aria-disabled="true"') + '><span class="trpic">' + art(E.perkArt(q.k, side)) + '</span><span class="trtx"><b>' + esc(q.name) + "</b></span></button>"; }).join("") + "</div></section>" +
+    terrainPanel(side, "tip", null, null, null, o.tip || (cur ? "perk:" + cur : null)) + "</div>";
 }
 /* The comparison matrix (the Decision step). Always three equal columns, so one or two COAs never stretch
    (Captain Russell, 19 Dec 2026). */
@@ -626,39 +614,37 @@ function matrix(plan, side, o) {
   var B = basesOf(plan, side), slots = b.concat([null, null, null]).slice(0, NCOA);
   /* the recommendation is locked in from Build COAs; the JFACC starts with nothing selected (Captain Russell, 19 Dec 2026) */
   var rec = recOf(plan);
-  var main = locked ? pk.coa : tent.coa, dim = function (n) { return locked && pk.coa !== n ? ' class="dimc"' : ""; };
-  var col = function (fn) { return slots.map(function (n) { if (n == null) return '<td class="mxnone"></td>'; var c = plan.coas[n]; return "<td" + dim(n) + ">" + fn(c, n, coaInfo(side, c.k), expand(side, c, B)) + "</td>"; }).join(""); };
+  var main = tent.coa;
+  var col = function (fn) { return slots.map(function (n) { if (n == null) return '<td class="mxnone"></td>'; var c = plan.coas[n]; return "<td>" + fn(c, n, expand(side, c, B)) + "</td>"; }).join(""); };
   var h = '<div class="mxwrap"><table class="matrix cmp fixed ' + side + '"><colgroup><col class="mxh">' + slots.map(function () { return "<col>"; }).join("") + "</colgroup><thead><tr><th></th>" + slots.map(function (n) {
     if (n == null) return '<th class="mxnone"></th>';
-    var q = coaInfo(side, plan.coas[n].k);
+    var k = plan.coas[n].sch;
     /* the A5/A9's recommendation sits on the COA's head, where the JFACC looks first (21 Dec 2026: it had its own row
        near the bottom, which pushed Lock in below the screen) */
-    return '<th data-tip="coa:' + plan.coas[n].k + '" class="' + (main === n ? "main" : "") + (locked && pk.coa !== n ? " dimc" : "") + '"><span class="mxart">' + art(q.art) + "</span>COA " + (n + 1) + "<b>" + esc(q.name) + "</b>" +
-      (rec === n ? '<span class="tag rec mxrec">★ Recommended by the A5/A9</span>' : "") +
-      (locked && pk.coa === n ? '<span class="tag go">✓ Locked in</span>' : "") + "</th>"; }).join("") + "</tr></thead><tbody>";
-  h += "<tr><th>Ability<small>All match long</small></th>" + col(function (c, n, q) { return "<b>" + esc(q.ab) + "</b><small>" + esc(q.fx) + "</small>"; }) + "</tr>";
-  h += "<tr><th>Scheme of maneuver</th>" + col(function (c) { return "<b>" + esc(schName(c.sch)) + "</b><small>" + esc(optText(side, B, c.sch, c.opt)) + "</small>"; }) + "</tr>";
-  h += '<tr class="mxmap"><th>Map</th>' + col(function (c, n, q, x) { return imap(side, x, o, B); }) + "</tr>";
+    return '<th data-tip="coa:' + k + '" class="' + (main === n ? "main" : "") + '"><span class="mxart">' + art(SCH[k].art) + "</span>COA " + (n + 1) + "<b>" + esc(schName(k)) + "</b>" +
+      (rec === n ? '<span class="tag rec mxrec">★ Recommended by the A5/A9</span>' : "") + "</th>"; }).join("") + "</tr></thead><tbody>";
+  h += "<tr><th>Target</th>" + col(function (c) { return "<small>" + esc(SCH[c.sch].opt[0]) + "</small><b>" + esc(optText(side, B, c.sch, c.opt)) + "</b>"; }) + "</tr>";
+  h += '<tr class="mxmap"><th>Map</th>' + col(function (c, n, x) { return imap(side, x, o, B); }) + "</tr>";
   /* the Most likely / Most dangerous switch sits right under the maps (Captain Russell, 20 Dec 2026) */
   h += '<tr class="mxew"><th></th><td colspan="' + NCOA + '">' + ewToggle(o.ewTog || "ml") + "</td></tr>";
-  h += "<tr><th>Risk Consideration</th>" + col(function (c, n, q) { return esc(q.risk); }) + "</tr>";
+  h += "<tr><th>Risk Consideration</th>" + col(function (c) { return esc(E.COAS[c.sch].risk); }) + "</tr>";
   if (canPick) h += '<tr class="pickrow"><th>JFACC</th>' + col(function (c, n) {
     return '<button type="button" class="btn ' + (tent.coa === n ? "sm on" : "go sm") + '" data-act="p-pick" data-n="' + n + '">' + (tent.coa === n ? "✓ Selected" : "Select") + "</button>"; }) + "</tr>";
   h += "</tbody></table></div>";
-  /* no planned branch since 19 Dec 2026 (Captain Russell: too complex for this scenario) */
   /* Lock in sits in the planning room's bottom bar, where every step's button is */
   return h;
 }
 /* Who does what, behind a help button so the map gets the room (Captain Russell, 19 Dec 2026). */
 function helpPop() {
   return '<details class="prhelp"><summary>Who does what?</summary><div class="prhelp-in"><ul>' +
-    "<li><b>Step 1, JFACC:</b> reads the mission and the map with the staff. Your home land is shaded.</li>" +
-    "<li><b>Step 2, JFACC:</b> read your side's traits, and the enemy's, with the staff.</li>" +
+    "<li><b>Step 1, A5/A9:</b> reads the mission and the map with the staff. Your home land is shaded.</li>" +
+    "<li><b>Step 2, A5/A9:</b> read your side's traits, and the enemy's, with the staff.</li>" +
     "<li><b>Step 3, A5/A9:</b> place your Main Base on your home land and lock it in. Every unit starts there. You build Outposts during the match.</li>" +
-    "<li><b>Step 4, A5/A9:</b> pick and build three of the six COAs, give each a scheme of maneuver and recommend one.</li>" +
-    "<li><b>Step 5, A5/A9:</b> pick the enemy\'s most likely and most dangerous scheme of maneuver (ask the A2); it is drawn on the map.</li>" +
+    "<li><b>Step 4, A5/A9:</b> pick three of the five COAs, give each a target and recommend one.</li>" +
+    "<li><b>Step 5, A5/A9:</b> pick the enemy\'s most likely and most dangerous COA (ask the A2); it is drawn on the map.</li>" +
     "<li><b>Step 6, JFACC:</b> compare them, with the A5/A9\'s recommendation marked, and lock one in. A3, DIRMOBFOR, A4/A7 and A6 check each COA works for their units.</li>" +
-    "<li>A JFACC sandwich: the JFACC opens and closes planning, the A5/A9 does the middle. Each step locks when it is done. Only the step's own seat can work it; the rest of the staff gives input out loud.</li>" +
+    "<li><b>Step 7, A5/A9:</b> pick one of the six perks to back that COA. It lasts the whole match.</li>" +
+    "<li>The A5/A9 leads planning and the JFACC makes the one decision, the COA. Each step locks when it is done. Only the step's own seat can work it; the rest of the staff gives input out loud.</li>" +
     "</ul>" +
     '<p class="note">Short a player? One cadet can hold more than one seat (dual hatted).</p></div></details>';
 }
@@ -675,17 +661,21 @@ function enemyCard(plan, side, q, can) {
    every step): one button, always in the bottom right corner, with what is still missing beside it. */
 function stepBar(plan, side, n, seats, ph, tent) {
   var live = stage(ph) === "plan", names = function (i) { return STEPS[i].who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(" or "); };
-  var hint = "", btn = "", locked = plan.pick.coa != null;
+  var hint = "", btn = "", done = planDone(plan), t = null, can = false;
   var go = function (act, txt, ok, more) { return '<button type="button" class="btn go prgo" data-act="' + act + '"' + (more || "") + (ok ? "" : " disabled") + ">" + esc(txt) + "</button>"; };
-  if (locked) hint = "✓ COA " + (plan.pick.coa + 1) + " is locked in.";
+  if (done) hint = "✓ COA " + (plan.pick.coa + 1) + " and your perk are locked in.";
   else if (n < plan.step) { hint = "✓ " + STEPS[n].name + " is locked in."; btn = go("p-tab", "Back to " + STEPS[plan.step].name, true, ' data-tab="' + STEPS[plan.step].k + '"'); }
-  else if (n < LAST) {
+  else if (n === SI.decide) {
+    t = tent.coa; can = canNow(plan, "pick.coa", seats, ph);
+    hint = !can ? "The " + names(n) + " locks in a COA." : t == null ? "Select a COA." : "";
+    btn = go("p-lock", t == null || !can ? "Lock in a COA" : "Lock in COA " + (t + 1), can && t != null);
+  } else if (n < LAST) {
     var who = stepWho(n, seats) && live, why = stepBlock(plan, side);
     hint = !who ? "The " + names(n) + " finishes this step." : why || ""; btn = go("p-step", STEPS[n].go, who && !why);
   } else {
-    var can = canNow(plan, "pick.coa", seats, ph), t = tent.coa;
-    hint = !can ? "The " + names(n) + " locks in a COA." : t == null ? "Select a COA." : "";
-    btn = go("p-lock", t == null || !can ? "Lock in a COA" : "Lock in COA " + (t + 1), can && t != null);
+    t = E.perkInfo(tent.perk); can = canNow(plan, "pick.perk", seats, ph);
+    hint = !can ? "The " + names(n) + " locks in a perk." : !t ? "Select a perk." : "";
+    btn = go("p-lockperk", t && can ? "Lock in " + t.name : "Lock in a perk", can && !!t);
   }
   return '<div class="prbar"><span class="prhint" role="status">' + esc(hint) + "</span>" + btn + "</div>";
 }
@@ -762,6 +752,7 @@ function planHtml(plan, side, o) {
     if (plan.pick.coa != null) { mo.after = en; h += matrix(plan, side, mo); }
     else h += '<div class="pwith"><div>' + en + matrix(plan, side, mo) + "</div>" + terrainPanel(side, "enemy", o.cell, o.tkey, B.main, o.tip) + "</div>";
   }
+  if (tab === "perk") h += perkHtml(plan, side, o);
   return h + stepBar(plan, side, ti, seats, ph, o.tent || {}) + "</div>";
 }
 function q0(v) { return !!v; }
@@ -769,18 +760,15 @@ function q0(v) { return !!v; }
 function para(t) { return filled(t) ? esc(String(t).trim()) : '<span class="blank">Not written</span>'; }
 function briefDoc(plan, side) {
   fix(plan);
-  var c = pickedCoa(plan), pk = plan.pick, q = c && coaInfo(side, c.k), x = c && expand(side, c, basesOf(plan, side));
+  var c = pickedCoa(plan), pk = E.perkInfo(plan.pick.perk), x = c && expand(side, c, basesOf(plan, side));
   return '<article class="opord"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " plan</p>" +
     "<h4>Mission objective</h4><p>" + esc(MISSION[side] || "") + "</p>" +
     "<h4>Enemy COAs (A5/A9)</h4><p><b>Most likely:</b> " + (plan.intel.ml ? esc(eLine(side, plan.intel.ml)) + ". " : para("")) + esc(String(plan.intel.likely || "").trim()) + "</p><p><b>Most dangerous:</b> " + (plan.intel.md ? esc(eLine(side, plan.intel.md)) + ". " : para("")) + esc(String(plan.intel.dangerous || "").trim()) + "</p>" +
-    "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(coaTitle(c, pk.coa, side)) + ".</b> " + esc(q.ab) + ": " + esc(q.effect) + "</p>" +
-      "<p><b>Scheme of maneuver:</b> " + esc(schLine(c.sch, c.opt)) + ". <b>Islands:</b> " + x.isl.map(islName).map(esc).join(" → ") + ".</p>" +
-      "<p><b>Risk Consideration:</b> " + esc(q.risk) + "</p>"
+    "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(coaTitle(c, plan.pick.coa)) + ".</b> " + esc(E.COAS[c.sch].text) + " <b>" + esc(SCH[c.sch].opt[0]) + ":</b> " + esc(optText(side, basesOf(plan, side), c.sch, c.opt)) + ". <b>Islands:</b> " + x.isl.map(islName).map(esc).join(" → ") + ".</p>" +
+      "<p><b>Risk Consideration:</b> " + esc(E.COAS[c.sch].risk) + "</p><h4>Perk</h4><p>" + (pk ? "<b>" + esc(pk.name) + ".</b> " + esc(pk.effect) : '<span class="blank">No perk locked in</span>') + "</p>"
       : '<p><span class="blank">No COA locked in</span></p>') + "</article>";
 }
-/* The scheme in effect: the backup's once the branch is taken. */
-function schemeNow(plan, v) { var c = pickedCoa(plan); if (!c) return null; var k = v && v.scheme; return SCH[k] ? k : c.sch; }
-function planNow(plan, side, v) { var c = pickedCoa(plan); if (!c) return null; var k = schemeNow(plan, v); return expand(side, k === c.sch ? c : {k: c.k, sch: k, opt: null}, basesOf(plan, side)); }
+function planNow(plan, side) { var c = pickedCoa(plan); return c ? expand(side, c, basesOf(plan, side)) : null; }
 
 /* ---------- the locked-in COA over the live game map (Captain Russell, 22 Dec 2026: the planning map gets the team its
    bearings; once the COA is locked in, its button draws the plan on the map the game is played on). Each step is numbered
@@ -788,8 +776,8 @@ function planNow(plan, side, v) { var c = pickedCoa(plan); if (!c) return null; 
    guess (?) to its real cell once your sensors find it. ---------- */
 function mainOf(v, sd) { return ((v && v.bases) || []).filter(function (b) { return b.side === sd && b.kind === "main"; })[0] || null; }
 function liveSteps(plan, side, v) {
-  var c = pickedCoa(plan), x = c && planNow(plan, side, v); if (!x) return [];
-  var sch = schemeNow(plan, v), B = basesOf(plan, side), en = E.OTHER[side], found = mainOf(v, en), next = false, L = x.arrows.length;
+  var c = pickedCoa(plan), x = c && planNow(plan, side); if (!x) return [];
+  var sch = c.sch, B = basesOf(plan, side), en = E.OTHER[side], found = mainOf(v, en), next = false, L = x.arrows.length;
   return x.arrows.map(function (a, i) {
     var to = [a[2], a[3]], q = {from: [a[0], a[1]], to: to}, isl = SC.islands.filter(function (s) { return s.cells.some(function (k) { return k[0] === to[0] && k[1] === to[1]; }); })[0];
     if (isl) {
@@ -837,9 +825,9 @@ function liveOverlay(plan, side, v, w) {
 }
 /* the same steps in the selection box at the left, with a switch for the enemy COA */
 function liveCard(plan, side, v, w) {
-  var c = pickedCoa(plan), li = c && coaInfo(side, c.k); if (!li) return "";
-  var sch = schemeNow(plan, v), h = '<section class="card ucard sel bdet coacard"><div class="uhead"><span class="uthumb">' + art(li.art) + '</span><div class="uht"><b>' + esc(coaTitle(c, plan.pick.coa, side)) + "</b><small>" + esc(schName(sch)) + "</small></div></div>" +
-    '<p class="cobene"><small>Your benefit: ' + esc(li.ab) + "</small>" + esc(li.effect) + "</p>";
+  var c = pickedCoa(plan), pk = E.perkInfo(plan.pick.perk); if (!c) return "";
+  var h = '<section class="card ucard sel bdet coacard"><div class="uhead"><span class="uthumb">' + art(SCH[c.sch].art) + '</span><div class="uht"><b>' + esc(coaTitle(c, plan.pick.coa)) + "</b><small>" + esc(SCH[c.sch].opt[0]) + ": " + esc(optText(side, basesOf(plan, side), c.sch, c.opt)) + "</small></div></div>";
+  if (pk) h += '<p class="cobene"><small>Your perk: ' + esc(pk.name) + "</small>" + esc(pk.effect) + "</p>";
   h += '<ol class="lsteps">' + liveSteps(plan, side, v).map(function (q, i) {
     return '<li class="' + (q.done ? "done" : q.next ? "next" : "") + '"><i class="' + side + '">' + (q.done ? "✓" : i + 1) + "</i><b>" + esc(q.name) + "</b><small" + (q.by ? ' class="' + q.by + '"' : "") + ">" + esc(q.state) + "</small></li>"; }).join("") + "</ol>";
   var has = EW.filter(function (q) { return enemyX(side, plan.intel[q[0]]); });
@@ -848,13 +836,8 @@ function liveCard(plan, side, v, w) {
   return h + "</section>";
 }
 
-/* ---------- during play: the COA, the planned branch and the A5/A9's assessment ---------- */
+/* ---------- during play: the COA and the A5/A9's assessment ---------- */
 /* o: {side, seats, phase, view (the side's engine view), orders (the side's draft)} */
-function branchState(plan, o) {
-  var pk = plan.pick, v = o.view || {}, bk = pk.backup;
-  if (!pickedCoa(plan) || !bk || !pk.trigger) return null;
-  return {bk: bk, trig: trigInfo(pk.trigger), fired: trigFired(pk.trigger, v.moe), taken: !!v.branched, ordered: !!(o.orders && o.orders.branch)};
-}
 function acard(o) {
   return '<div class="acard coaplay' + (o.done ? " done" : "") + (o.todo ? " todo" : "") + (o.urgent ? " urgent" : "") + '"><button type="button" class="ahead" data-act="' + o.act + '" data-side="' + o.side + '">' +
     '<span class="aart">' + (o.art || "") + '</span><span class="atxt"><b>' + o.title + "</b><small" + (o.todo ? ' class="todo"' : "") + ">" + o.status + '</small></span><i class="ago" aria-hidden="true">›</i></button></div>';
@@ -863,19 +846,19 @@ function playCard(plan, o) {
   fix(plan);
   var c = pickedCoa(plan), planning = stage(o.phase) === "plan", sd = o.side, seats = o.seats || [], out = [];
   var img = function (n) { return root.SFUI ? root.SFUI.img(n, "", "") : ""; };
-  var li = c ? coaInfo(sd, c.k) : null;
+  var pic = c ? SCH[c.sch].art : null, pk = E.perkInfo(plan.pick.perk);
   /* the locked-in COA sits at the top, left of the Victory Points (Captain Russell, 20 Dec 2026: off the right panel);
      the planning card stays on the panel only until a COA is locked in */
   var top = typeof document !== "undefined" ? document.getElementById("coaTop") : null;
   if (top) {
     /* the badge reads COA beside the COA's picture (Captain Russell, 23 Dec 2026: no text over the art); a click draws it over the live map (22 Dec 2026) */
-    var cn = c ? esc(coaTitle(c, plan.pick.coa, sd)) : "";
-    var th = c ? '<button type="button" class="mebadge coabadge ' + sd + (o.cov ? " on" : "") + '" data-act="p-read" data-side="' + sd + '" title="Show our COA on the map: ' + cn + '" aria-pressed="' + !!o.cov + '" aria-label="Show our COA on the map: ' + cn + '"><b>COA</b>' + img(li ? li.art : "") +
+    var cn = c ? esc(coaTitle(c, plan.pick.coa)) : "";
+    var th = c ? '<button type="button" class="mebadge coabadge ' + sd + (o.cov ? " on" : "") + '" data-act="p-read" data-side="' + sd + '" title="Show our COA on the map: ' + cn + '" aria-pressed="' + !!o.cov + '" aria-label="Show our COA on the map: ' + cn + '"><b>COA</b>' + img(pic || "") +
       "</button>" : "";
     if (top.innerHTML !== th) top.innerHTML = th;
   }
-  if (!c || !top) out.push(acard({side: sd, act: planning ? "p-brief" : "p-read", art: img(li ? li.art : root.SFUI ? root.SFUI.seatArt("A5") : ""), done: !!c, todo: !c && planning,
-    title: c ? esc(coaTitle(c, plan.pick.coa, sd)) : "Planning", status: c ? "Scheme: " + esc(schName(schemeNow(plan, o.view))) : planning ? "Open planning: the A5/A9 builds the COAs, the JFACC decides" : "No COA locked in: no ability this match"}));
+  if (!c || !top) out.push(acard({side: sd, act: planning ? "p-brief" : "p-read", art: img(pic || (root.SFUI ? root.SFUI.seatArt("A5") : "")), done: planDone(plan), todo: planning && !planDone(plan),
+    title: c ? esc(coaTitle(c, plan.pick.coa)) : "Planning", status: pk ? "Perk: " + esc(pk.name) : c ? "No perk locked in" : planning ? "Open planning: the A5/A9 builds the COAs, the JFACC decides" : "No COA or perk locked in"}));
   /* the Analysis Window is the A5/A9's alone during the operation (the White Cell, with no seat, sees it too) */
   if (!planning && (!seats.length || seats.indexOf("A5") >= 0)) {
     out.push(acard({side: sd, act: "p-a5", art: img(root.SFUI ? root.SFUI.seatArt("A5") : ""), title: "Analysis Window", status: "Measures of effectiveness (A5/A9 only)"}));
@@ -1274,12 +1257,12 @@ function moeChart(m, k, label) {
     '<text class="ax" x="' + pad + '" y="' + (Hh - 2) + '">D' + (m[0] ? m[0].d : 1) + '</text><text class="ax" x="' + (W - 6) + '" y="' + (Hh - 2) + '" text-anchor="end">D' + (m.length ? m[m.length - 1].d : 1) + "</text></svg></figure>";
 }
 /* The A9's part of the debrief: the plan against what happened. g is the final game (full on the White Cell laptop;
-   a seat gets its own side's moe, mainEffort list and branch). */
+   a seat gets its own side's moe, and mainEffort list). */
 function a9Html(g, plan, s) {
   var c = pickedCoa(plan), pk = plan.pick, m = (g.moe && g.moe[s]) || [], last = m[m.length - 1] || {}, x = c ? expand(s, c) : null;
   var me = g.me && g.me[s] ? g.me[s] : (g.history || []).map(function (h) { return h.orders && h.orders[s] ? h.orders[s].mainEffort : null; });
   var won = g.winner === s ? "Won" : g.winner === "draw" ? "Draw" : "Lost", margin = g.vp[s] - g.vp[E.OTHER[s]];
-  var h = '<div class="a9side"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, pk.coa, s)) + " <small>(" + esc(schLine(c.sch, c.opt)) + ")</small>" : "no COA locked in") + "</p>";
+  var h = '<div class="a9side"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, pk.coa)) + " <small>(" + esc(optText(s, basesOf(plan, s), c.sch, c.opt)) + (pk.perk ? "; perk: " + esc(E.perkInfo(pk.perk).name) : "") + ")</small>" : "no COA locked in") + "</p>";
   var dash = function (v) { return v != null ? v : "–"; };
   h += '<div class="mxwrap"><table class="matrix a9t"><thead><tr><th>Result</th><th>' + vpi(s) + ' margin</th><th>Islands at the end</th><th>Own units lost</th><th>Enemy destroyed</th></tr></thead><tbody>' +
     "<tr><td><b>" + won + "</b></td><td>" + sgn(margin) + "</td><td>" + dash(last.isl) + "</td><td>" + dash(last.lost) + "</td><td>" + dash(last.kills) + "</td></tr></tbody></table></div>";
@@ -1302,9 +1285,9 @@ function aarHtml(d) {
     sides.map(function (s) { return a9Html(g, d.plans[s], s); }).join("") + "</section>";
   if (snaps.length > 1) {
     var last = snaps[snaps.length - 1];
-    h += '<section class="card aartrk"><h3>The scheme of maneuver against what happened</h3><p class="note">Did the play follow the plan?</p>' + trackKey() + '<div class="aarmaps">' + sides.map(function (s) {
+    h += '<section class="card aartrk"><h3>The COA against what happened</h3><p class="note">Did the play follow the plan?</p>' + trackKey() + '<div class="aarmaps">' + sides.map(function (s) {
       var c = pickedCoa(d.plans[s]);
-      return '<figure><figcaption><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, d.plans[s].pick.coa, s)) : "no COA locked in") + "</figcaption>" +
+      return '<figure><figcaption><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, d.plans[s].pick.coa)) : "no COA locked in") + "</figcaption>" +
         miniMap({u: [], see: last.see, gh: {}}, "truth", terrain, tracks(snaps, s, 10) + planDefs() + arrowSvg(c && expand(s, c, basesOf(d.plans[s], s)), s, "ghost")) + "</figure>";
     }).join("") + "</div></section>";
     var ti = Math.max(1, Math.min(snaps.length - 1, d.turn || snaps.length - 1)), sn = snaps[ti];
@@ -1336,10 +1319,9 @@ function planDefs() { return "<defs>" + E.SIDES.map(function (s) { return '<mark
 
 /* ---------- the screen glue shared by the seat screen, the White Cell console and test mode ----------
    o: {plan(side), seats(side), phase(), side(), send(side, path, value), redraw(), aarEl, aarData(turn),
-       view(side) (the side's engine view), orders(side) (its draft), setOrder(side, field, value) (a team order, for the
-       branch), noGate(), onBriefClose(), hold() (text for the planning room's disabled button while it may not close)} */
+       view(side) (the side's engine view), orders(side) (its draft), setOrder(side, field, value) (a team order), noGate(), onBriefClose(), hold() (text for the planning room's disabled button while it may not close)} */
 function screen(o) {
-  var st = {turn: null, tab: null, slot: "main", msg: "", cell: null, tkey: null, ew: "ml", tent: {coa: null, backup: null, trigger: null}}, pending = {}, timers = {}, TER = null;
+  var st = {turn: null, tab: null, slot: "main", msg: "", cell: null, tkey: null, ew: "ml", tent: {coa: null, perk: null}}, pending = {}, timers = {}, TER = null;
   function ter() { return root.SFUI && root.SFUI.terrainSvg ? root.SFUI.terrainSvg() : ""; }
   function sd(el) { return (el && el.dataset && el.dataset.side) || (briefAt && briefAt.side) || o.side(); }
   function put(side, path, v, now) {
@@ -1382,8 +1364,6 @@ function screen(o) {
     });
     el.addEventListener("change", function (e) { var t = e.target; if (!t.dataset) return;
       if (t.dataset.pf || t.dataset.coa != null) onField(t, true);
-      if (t.dataset.act === "p-bk") { st.tent.backup = t.value || null; refresh(); }
-      if (t.dataset.act === "p-tg") { st.tent.trigger = t.value || null; refresh(); }
       if (t.dataset.act === "p-awfrom" || t.dataset.act === "p-awto") awAct(t.dataset.act, t); });
   }
   /* Planning: the planning room fills the screen on every seat. */
@@ -1394,8 +1374,8 @@ function screen(o) {
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;
-    /* Once the JFACC has locked in a COA, the planning room only opens to read it. */
-    if (!only && activeCoa(plan)) only = true;
+    /* Once the COA and the perk are locked in, the planning room only opens to read them. */
+    if (!only && planDone(plan)) only = true;
     briefAt = {side: side, only: !!only, kind: "plan"};
     if (only) st.tab = "decide";
     showDoc(briefBody(side, only), "coabrief full", only ? "Close" : "Start planning");
@@ -1414,14 +1394,14 @@ function screen(o) {
     var dl = document.getElementById("sfDoc"); if (!dl || !dl.open || !briefAt) return;
     if (!o.plan(briefAt.side)) return;
     if (briefAt.kind === "plan") {
-      /* The JFACC locked in the COA: the planning room stays open on the locked COA, zoomed in with its scheme and map,
+      /* The perk is locked in: the planning room stays open on the locked COA, zoomed in with its perk and map,
          until the seat goes to the map (Captain Russell, 20 Dec 2026: it closed at once before). */
-      var lk = pickedCoa(o.plan(briefAt.side));
-      if (lk && !briefAt.only) {
-        var ls = briefAt.side, pn = o.plan(ls).pick.coa;
+      var ap = o.plan(briefAt.side);
+      if (planDone(ap) && !briefAt.only) {
+        var ls = briefAt.side;
         briefAt.only = true; st.tab = "decide";
         var cb = dl.querySelector("[data-close]"); if (cb) { cb.disabled = false; cb.title = ""; cb.textContent = "Go to the map"; }
-        if (root.SFFX) root.SFFX.banner("COA locked in", coaTitle(lk, pn, ls), ls);
+        if (root.SFFX) root.SFFX.banner("Planning done", schName(activeCoa(ap)) + " with " + E.perkInfo(activePerk(ap)).name, ls);
       }
     }
     var a = document.activeElement, keep = a && dl.contains(a) && a.dataset && (a.dataset.pf || a.dataset.coa != null) && a.tagName !== "SELECT" ? {sel: a.dataset.pf ? '[data-pf="' + a.dataset.pf + '"]' : '[data-coa="' + a.dataset.coa + '"][data-k="' + a.dataset.k + '"]', s: a.selectionStart, v: a.value} : null;
@@ -1435,7 +1415,7 @@ function screen(o) {
     dl.classList.add("still");
     gate();
   }
-  /* The way to the map opens once the JFACC has locked in a COA (the planning room closes by itself then). While it
+  /* The way to the map opens once a COA and a perk are locked in (the planning room closes by itself then). While it
      can't be used, the button is gone and a short status line says when the map opens (Captain Russell, 21 Dec 2026:
      a greyed out Start planning floating over the steps did nothing and confused). */
   function gate() {
@@ -1443,8 +1423,8 @@ function screen(o) {
     var wait = function (txt) {
       if (!b) return;
       b.hidden = !!txt; if (txt) b.disabled = true;
-      /* said once, in the bottom bar, when a COA is locked in and nothing else is left to do */
-      if (w && txt && o.plan(briefAt.side).pick.coa != null) w.textContent = txt;
+      /* said once, in the bottom bar, when planning is done and nothing else is left to do */
+      if (w && txt && planDone(o.plan(briefAt.side))) w.textContent = txt;
       if (b.parentNode && b.parentNode.classList) b.parentNode.classList.toggle("waiting", !!txt);
     };
     /* o.hold(): while the White Cell's planning clock runs, the planning room stays open on every seat and has no way
@@ -1452,10 +1432,10 @@ function screen(o) {
     var hd = b && briefAt && briefAt.kind === "plan" && o.hold ? o.hold() : "";
     if (hd) return wait(hd);
     if (!b || !briefAt || briefAt.only || briefAt.kind !== "plan") { if (b && b.hidden) { wait(""); b.disabled = false; } return; }
-    var pk = activeCoa(o.plan(briefAt.side));
-    /* test mode, one staff seat alone: nobody here can lock in a COA, so the way to the map stays open */
+    var pk = planDone(o.plan(briefAt.side));
+    /* test mode, one staff seat alone: nobody here can lock in a COA or a perk, so the way to the map stays open */
     if (pk || (o.noGate && o.noGate())) { wait(""); b.disabled = false; b.title = ""; b.textContent = "Go to the map"; return; }
-    wait("The map opens once the JFACC locks in a COA.");
+    wait("The map opens once a COA and a perk are locked in.");
   }
   /* Analysis Window controls: tabs, filters, series toggles, sorting and the day range; kept in st.aw */
   function awAct(a, t) {
@@ -1512,16 +1492,15 @@ function screen(o) {
       var nxt = SLOTS.filter(function (q) { return !plan.bases[q[0]]; })[0]; if (nxt) st.slot = nxt[0];
       refresh(); return true;
     }
-    /* A tap on one of the six COAs adds it to the first open slot, or takes it off again. */
+    /* A tap on one of the COAs adds it to the first open slot, or takes it off again. */
     if (a === "p-coa") {
       st.tip = t.dataset.tip;
-      var at = plan.coas.map(function (c) { return c && c.k; }).indexOf(t.dataset.k);
+      var at = plan.coas.map(function (c) { return c && c.sch; }).indexOf(t.dataset.k);
       if (at >= 0) put(side, "coas." + at, null, true);
-      else { var free = plan.coas.indexOf(null); if (free >= 0) put(side, "coas." + free, newCoa(side, t.dataset.k), true); }
+      else { var free = plan.coas.indexOf(null); if (free >= 0) put(side, "coas." + free, newCoa(side, t.dataset.k, basesOf(plan, side)), true); }
       refresh(); return true;
     }
     if (a === "p-del") { put(side, "coas." + n, null, true); refresh(); return true; }
-    if (a === "p-sch") { st.tip = t.dataset.tip; coaEdit(side, n, function (c) { if (c.sch !== t.dataset.k) { c.sch = t.dataset.k; c.opt = SCH[c.sch].opt[1][0][0]; } }, true); refresh(); return true; }
     if (a === "p-opt") { coaEdit(side, n, function (c) { c.opt = t.dataset.k; }, true); refresh(); return true; }
     if (a === "p-esch" || a === "p-eopt") {
       var w = t.dataset.w, cur = plan.intel[w], en = E.OTHER[side]; if (t.dataset.tip) st.tip = t.dataset.tip;
@@ -1529,17 +1508,17 @@ function screen(o) {
       if (nv) put(side, "intel." + w, nv, true); st.ew = w; refresh(); return true;
     }
     if (a === "p-rec") { put(side, "pick.rec", n, true); refresh(); return true; }
-    if (a === "p-pick") { st.tent.coa = n; if (plan.coas[n] && st.tent.backup === plan.coas[n].sch) st.tent.backup = null; refresh(); return true; }
+    if (a === "p-pick") { st.tent.coa = n; refresh(); return true; }
+    if (a === "p-perk") { st.tent.perk = t.dataset.k; st.tip = t.dataset.tip; refresh(); return true; }
     if (a === "p-lock") {
       if (st.tent.coa == null || !canEdit("pick.coa", o.seats(side), o.phase())) return true;
-      var mc = plan.coas[st.tent.coa], bk = st.tent.backup && mc && st.tent.backup !== mc.sch ? st.tent.backup : null, tg = bk ? st.tent.trigger : null;
-      put(side, "pick.backup", bk, true); put(side, "pick.trigger", tg, true); put(side, "pick.coa", st.tent.coa, true);
+      put(side, "pick.coa", st.tent.coa, true); st.tab = null; st.tip = null;
       o.redraw(); refresh(); return true;
     }
-    if (a === "p-branch" || a === "p-unbranch") {
-      var bc = plan.pick.backup;
-      if (o.setOrder && bc) o.setOrder(side, "branch", a === "p-branch" ? bc : null);
-      o.redraw(); return true;
+    if (a === "p-lockperk") {
+      if (!st.tent.perk || !canEdit("pick.perk", o.seats(side), o.phase())) return true;
+      put(side, "pick.perk", st.tent.perk, true); st.tip = null;
+      o.redraw(); refresh(); return true;
     }
     return false;
   }
@@ -1608,9 +1587,8 @@ function screen(o) {
 
 var api = {blank: blank, fix: fix, checkDps: function () { return []; }, field: field, canEdit: canEdit, applyPatch: applyPatch, getPath: getPath,
   progress: progress, briefDoc: briefDoc, planHtml: planHtml, playCard: playCard, assessHtml: assessHtml, callNote: callNote, snap: snap, aarHtml: aarHtml,
-  activeCoa: activeCoa, pickedCoa: pickedCoa, coaName: coaName, coaTitle: coaTitle, MISSION: MISSION, coaInfo: coaInfo, stage: stage, AAR_AREAS: AAR_AREAS, screen: screen,
-  activeScheme: activeScheme, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SI: SI, SLOTS: SLOTS, stepBlock: stepBlock, stepSeat: stepSeat, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, schLine: schLine, planNow: planNow, liveSteps: liveSteps, coaList: coaList,
-  TRIG: TRIG, trigFired: trigFired, PHASES: PHASES, phaseOf: phaseOf};
+  activeCoa: activeCoa, pickedCoa: pickedCoa, coaName: coaName, coaTitle: coaTitle, MISSION: MISSION, stage: stage, AAR_AREAS: AAR_AREAS, screen: screen,
+  activePerk: activePerk, planDone: planDone, optText: optText, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SI: SI, SLOTS: SLOTS, stepBlock: stepBlock, stepSeat: stepSeat, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, planNow: planNow, liveSteps: liveSteps, PHASES: PHASES, phaseOf: phaseOf};
 root.SFPlan = api;
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

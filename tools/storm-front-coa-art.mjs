@@ -1,8 +1,8 @@
-/* Storm Front: the drawn pictures for the six COAs and the icons for the five schemes of maneuver.
-   Captain Russell, 22 Dec 2026: a COA gives an ability now, not a unit, so it no longer borrows a unit's photo, and
-   a scheme no longer borrows a main effort's photo. Each picture shows what the COA's ability does (COA_AB in
-   engine.js), once per side in its color; the aircraft are the map's own shapes (storm-front/shapes.js).
-   Writes storm-front/art/coa-<key>-<side>.svg (800 x 450) and storm-front/art/sch-<key>.svg (160 x 120).
+/* Storm Front: the drawn pictures for the five COAs and the six perks (Captain Russell, 23 Dec 2026: the schemes of
+   maneuver became the COAs, and the abilities once called COAs became perks). Neither borrows a unit's or a main
+   effort's photo. A perk's picture shows what the perk does (PERKS in engine.js), once per side in its color; the
+   aircraft are the map's own shapes (storm-front/shapes.js). A COA's picture is a small map sketch, the same for both.
+   Writes storm-front/art/perk-<key>-<side>.svg and storm-front/art/coa-<key>.svg (800 x 450).
    Run: node tools/storm-front-coa-art.mjs */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -39,7 +39,7 @@ const waves = (y0) => [0, 1, 2, 3].map((i) => line(`M${40 + i * 190} ${y0 + (i %
 const tower = (x, y, c) => `<g transform="translate(${x} ${y})"><path d="M-16 0V-112H16V0Z" fill="#53627c" stroke="${DARK}" stroke-width="6"/><path d="M-34 -112L-42 -152H42L34 -112Z" fill="${c.a}" stroke="${DARK}" stroke-width="6" stroke-linejoin="round"/><path d="M-46 -152H46V-168H-46Z" fill="${c.b}" stroke="${DARK}" stroke-width="6" stroke-linejoin="round"/></g>`;
 const hangar = (x, y, w, c) => `<g transform="translate(${x} ${y})"><path d="M0 0V${-w * 0.34}C${w * 0.12} ${-w * 0.66} ${w * 0.88} ${-w * 0.66} ${w} ${-w * 0.34}V0Z" fill="${c.b}" stroke="${DARK}" stroke-width="7" stroke-linejoin="round"/><path d="M${w * 0.18} 0V${-w * 0.3}H${w * 0.82}V0Z" fill="#1a2436" stroke="${DARK}" stroke-width="5"/><path d="M${w * 0.1} ${-w * 0.4}C${w * 0.24} ${-w * 0.56} ${w * 0.5} ${-w * 0.56} ${w * 0.62} ${-w * 0.54}" stroke="${c.a}" stroke-width="8" fill="none" stroke-linecap="round"/></g>`;
 
-const COA = {
+const PERK = {
   /* Aces: a fighter on its star, an enemy going down */
   air: (s, c) => star(330, 224, 214, `fill="${GOLD}" fill-opacity=".95" stroke="#7a5510" stroke-width="10" stroke-linejoin="round"`) +
     star(330, 224, 166, 'fill="#ffe09a" fill-opacity=".55"') +
@@ -76,17 +76,17 @@ const COA = {
     `<path d="M500 66V152M500 152L452 188M500 152L548 188" stroke="${INK}" stroke-width="6" fill="none"/>` + crate(444, 186, 112, "#9b7741") + crate(490, 316, 92)
 };
 const SKY = { air: ["#20365c", "#0d1526"], seize: ["#1f4a6c", "#0e2740"], strike: ["#4a2514", "#15121a"], isr: ["#131d38", "#0a1020"], defend: ["#1b3152", "#0d1526"], sustain: ["#2c4a6e", "#16243a"] };
-function coaSvg(k, side) {
+function perkSvg(k, side) {
   const c = SIDE[side];
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SKY[k][0]}"/><stop offset="1" stop-color="${SKY[k][1]}"/></linearGradient><radialGradient id="g" cx="50%" cy="45%" r="62%"><stop offset="0" stop-color="${c.b}" stop-opacity=".38"/><stop offset="1" stop-color="${c.b}" stop-opacity="0"/></radialGradient><clipPath id="c"><rect width="800" height="450"/></clipPath></defs><g clip-path="url(#c)"><rect width="800" height="450" fill="url(#s)"/><rect width="800" height="450" fill="url(#g)"/>${COA[k](side, c)}</g></svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SKY[k][0]}"/><stop offset="1" stop-color="${SKY[k][1]}"/></linearGradient><radialGradient id="g" cx="50%" cy="45%" r="62%"><stop offset="0" stop-color="${c.b}" stop-opacity=".38"/><stop offset="1" stop-color="${c.b}" stop-opacity="0"/></radialGradient><clipPath id="c"><rect width="800" height="450"/></clipPath></defs><g clip-path="url(#c)"><rect width="800" height="450" fill="url(#s)"/><rect width="800" height="450" fill="url(#g)"/>${PERK[k](side, c)}</g></svg>\n`;
 }
 
-/* ---- the schemes of maneuver: small map sketches. White is our move, gold is where it ends; same for both sides. */
+/* ---- the COAs: small map sketches, widened to 16 x 9. White is our move, gold is where it ends; same for both sides. */
 const isle = (x, y, s, on) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-22 4C-24 -10 -8 -16 4 -14C18 -14 26 -4 22 6C18 16 -18 18 -22 4Z" fill="${on ? GOLD : "#8fae6a"}" stroke="${DARK}" stroke-width="3"/></g>`;
 const head = (x, y, a, c = INK, s = 1) => `<path transform="translate(${x} ${y}) rotate(${a}) scale(${s})" d="M4 0L-13 -10L-9 0L-13 10Z" fill="${c}" stroke="${DARK}" stroke-width="2.5" stroke-linejoin="round"/>`;
 const go = (d, c = INK, extra = "") => line(d, DARK, 11, extra) + line(d, c, 6.5, extra);
 const base = (x, y, c) => `<g transform="translate(${x} ${y})"><path d="M-22 14V-4C-18 -16 2 -16 6 -4V14ZM11 14V-20H22V14Z" fill="${c}" stroke="${DARK}" stroke-width="3" stroke-linejoin="round"/><path d="M-15 14V0H-1V14Z" fill="${DARK}"/></g>`;
-const SCH = {
+const COA = {
   hop: isle(28, 94, 1) + isle(80, 64, 1.05) + isle(132, 34, 1.1, 1) + go("M26 76C28 48 48 38 66 44") + head(76, 50, 32) + go("M80 46C84 20 100 12 114 14") + head(124, 19, 28),
   sweep: isle(112, 90, 1.35, 1) + go("M16 100C14 44 62 12 122 26") + head(136, 31, 20) + line("M36 104C38 70 62 46 96 48", INK, 4, 'stroke-dasharray="1 9"') +
     `<g transform="translate(112 58)"><path d="M-14 0L0 22L14 0" stroke="${INK}" stroke-width="2.5" fill="none"/><path d="M-16 1C-15 -18 15 -18 16 1C10 -3 5 -3 0 1C-5 -3 -10 -3 -16 1Z" fill="${INK}" stroke="${DARK}" stroke-width="2.5"/></g>`,
@@ -94,8 +94,8 @@ const SCH = {
   turtle: `<path d="M22 98A58 58 0 0 1 138 98Z" fill="${INK}" fill-opacity=".16"/>` + go("M22 98A58 58 0 0 1 138 98") + base(80, 82, GOLD) + line("M10 104H150", INK, 5) + line("M8 14L24 34M152 14L136 34M80 6V20", "#9aa6bd", 6, "") + head(30, 42, 52, "#9aa6bd", 0.9) + head(130, 42, 128, "#9aa6bd", 0.9) + head(80, 28, 90, "#9aa6bd", 0.9),
   feint: isle(126, 30, 1.15) + isle(126, 90, 1.25, 1) + line("M16 56C40 34 62 26 82 27", "#9aa6bd", 6.5, 'stroke-dasharray="9 10"') + head(97, 28, 4, "#9aa6bd") + go("M16 64C36 84 54 92 76 92") + head(91, 92, 0, INK, 1.1)
 };
-const schSvg = (k) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120" role="img"><rect width="160" height="120" fill="#17395a"/><path d="M0 40H160M0 80H160M40 0V120M80 0V120M120 0V120" stroke="#fff" stroke-opacity=".08" stroke-width="2"/>${SCH[k]}</svg>\n`;
+const coaSvg = (k) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26.7 0 213.4 120" width="800" height="450" role="img"><rect x="-27" width="214" height="120" fill="#17395a"/><path d="M-27 40H187M-27 80H187M0 0V120M160 0V120M40 0V120M80 0V120M120 0V120" stroke="#fff" stroke-opacity=".08" stroke-width="2"/>${COA[k]}</svg>\n`;
 
-for (const k of Object.keys(COA)) for (const s of ["usa", "china"]) writeFileSync(join(ROOT, "art", `coa-${k}-${s}.svg`), coaSvg(k, s));
-for (const k of Object.keys(SCH)) writeFileSync(join(ROOT, "art", `sch-${k}.svg`), schSvg(k));
-console.log("wrote", Object.keys(COA).length * 2, "COA pictures and", Object.keys(SCH).length, "scheme icons");
+for (const k of Object.keys(PERK)) for (const s of ["usa", "china"]) writeFileSync(join(ROOT, "art", `perk-${k}-${s}.svg`), perkSvg(k, s));
+for (const k of Object.keys(COA)) writeFileSync(join(ROOT, "art", `coa-${k}.svg`), coaSvg(k));
+console.log("wrote", Object.keys(PERK).length * 2, "perk pictures and", Object.keys(COA).length, "COA pictures");

@@ -67,7 +67,7 @@ function stateFor(cid) {
     s.lastTurn = H.events.length ? H.events[0].turn : null;
     s.plan = H.plans[sd];
     if (H.phase === "over") s.aar = {game: {winner: H.game.winner, vp: H.game.vp, islands: H.game.islands, injects: H.game.injects,
-        moe: (function () { var o = {}; o[sd] = (H.game.moe || {})[sd] || []; return o; })(), branched: (function () { var o = {}; o[sd] = !!(H.game.branched || {})[sd]; return o; })(),
+        moe: (function () { var o = {}; o[sd] = (H.game.moe || {})[sd] || []; return o; })(),
         me: (function () { var o = {}; o[sd] = H.game.history.map(function (h) { return h.orders[sd] ? h.orders[sd].mainEffort : null; }); return o; })()}, snaps: H.snaps,
       events: [null].concat(H.turns.map(function (t) { return E.eventsFor(H.game, t.events, sd); }))};
   }
@@ -210,43 +210,35 @@ function fillTestPlayers(on) {
   if (H.phase === "orders") botDraft();
   pushAll();
 }
-/* Test players in planning (COA rework, 18 Dec 2026): a test player A5/A9 proposes three of the six COAs, each
-   with its usual scheme of maneuver, and recommends the one of its style; a test player JFACC locks in the
-   recommendation, with the style's backup scheme if it loses an island. */
+/* Test players in planning (23 Dec 2026): a test player A5/A9 proposes three of the five COAs, recommends the one of
+   its style and picks its style's perk; a test player JFACC locks in the recommendation. */
 function tpPick() {
   if (H.phase !== "lobby" && H.phase !== "plan") return;
   E.SIDES.forEach(function (s) {
     var p = H.plans[s] = SFPlan.fix(H.plans[s]), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
-    if (p.pick.coa != null) return;
-    /* planning runs step by step (19 Dec 2026): a test player A5/A9 keeps the scenario's Main Base spot, builds the
-       COAs and finishes its steps (Main Base, COAs, enemy COAs); a test player JFACC finishes mission analysis */
-    var SI = SFPlan.SI;
-    if (isTP(s + ":A5") && p.step <= SI.coas) { p.bases = E.defaultBases(s); }
-    if (isTP(s + ":A5") && p.step <= SI.coas && !p.coas.some(Boolean)) {
-      var ks = [SFBot.pickCoa(sty)].concat(["air", "seize", "strike", "defend"].filter(function (k) { return k !== SFBot.pickCoa(sty); })).slice(0, 3);
-      ks.forEach(function (k, i) { p.coas[i] = SFPlan.newCoa(s, k, true); });
-      p.coas[0].sch = SFBot.pickScheme(sty); p.coas[0].opt = SFPlan.SCH[p.coas[0].sch].opt[1][0][0];
+    if (SFPlan.planDone(p)) return;
+    /* a test player finishes only its own steps: the A5/A9 every step but the Decision, the JFACC the Decision
+       (Captain Russell, 23 Dec 2026). It keeps the scenario's Main Base spot. */
+    var SI = SFPlan.SI, a5 = isTP(s + ":A5"), k0 = SFBot.pickCoa(sty);
+    if (a5 && p.step < SI.bases) p.step = SI.bases;
+    if (a5 && p.step <= SI.coas) p.bases = E.defaultBases(s);
+    if (a5 && p.step <= SI.coas && !p.coas.some(Boolean)) {
+      [k0].concat(["hop", "sweep", "base"].filter(function (k) { return k !== k0; })).slice(0, 3).forEach(function (k, i) { p.coas[i] = SFPlan.newCoa(s, k, p.bases); });
       p.pick.rec = 0;
     }
-    /* a test player finishes only its own steps: the A5/A9 waits until a person at the JFACC seat has finished
-       Mission analysis and Traits, and it picks the enemy's most likely and most dangerous schemes (21 Dec 2026) */
-    if (isTP(s + ":JFACC") && p.step < SI.bases) p.step = SI.bases;
-    if (isTP(s + ":A5") && p.step >= SI.bases && p.step <= SI.enemy) {
-      ["ml", "md"].forEach(function (w, i) { if (!p.intel[w]) { var k = SFBot.pickScheme(i ? "aggressive" : "balanced"); p.intel[w] = {sch: k, opt: SFPlan.SCH[k].opt[1][0][0]}; } });
+    if (a5 && p.step <= SI.enemy) {
+      ["ml", "md"].forEach(function (w, i) { if (!p.intel[w]) { var k = SFBot.pickCoa(i ? "aggressive" : "balanced"); p.intel[w] = {sch: k, opt: SFPlan.SCH[k].opt[1][0][0]}; } });
       p.step = SI.decide;
     }
-    if (isTP(s + ":JFACC")) {
-      var idx = p.pick.rec != null ? p.pick.rec : null;
-      if (idx == null || !p.coas[idx]) return;
-      p.pick.coa = idx; p.step = SFPlan.STEPS.length - 1;
-    }
+    if (isTP(s + ":JFACC") && p.step === SI.decide && p.pick.coa == null && p.coas[p.pick.rec]) { p.pick.coa = p.pick.rec; p.step = SI.perk; }
+    if (a5 && p.pick.coa != null && !p.pick.perk) p.pick.perk = SFBot.pickPerk(sty);
     if (H.game && H.game.turn === 1 && p.step > SI.bases) E.setBases(H.game, s, SFPlan.basesOf(p, s));
   });
 }
 /* At the start of a day the computer staff (bot.js, from its side's own view) writes the orders for the seats
    test players hold; seats held by people are left alone. */
 /* The satellite photo is immediate intel: the A6 locks in the aim, and the host takes it the moment the JFACC
-   approves it (Captain Russell, 19 Dec 2026); it can't be moved after. A denied aim is cleared. On the ISR COA there are two photos a day (22 Dec 2026): after the
+   approves it (Captain Russell, 19 Dec 2026); it can't be moved after. A denied aim is cleared. With the Second look perk there are two photos a day (22 Dec 2026): after the
    first, the aim and its approval clear so the A6 can pick again, while the photo stays in the side's view. */
 function satNow(sd) {
   var D = H.drafts[sd], took = E.satUsed(H.game, sd);
@@ -307,13 +299,15 @@ function tpTidy(s) {
 /* ---------- turns ---------- */
 function startTurn() {
   if (H.game.over) return;
-  /* Turn 1 locks the plans and hands each JFACC's COA to the engine (a test player JFACC picks one by its style). */
+  /* Turn 1 locks the plans and hands each staff's COA and perk to the engine (a test player picks its own by its style). */
   if (H.game.turn === 1) E.SIDES.forEach(function (s) {
-    var P = SFPlan.fix(H.plans[s]), k = SFPlan.activeCoa(P), sch = SFPlan.activeScheme(P), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
-    if (k == null && isTP(s + ":JFACC")) { k = SFBot.pickCoa(sty); sch = SFBot.pickScheme(sty); }
-    /* the staff's own Main Base spot first, then its COA's ability */
+    var P = SFPlan.fix(H.plans[s]), k = SFPlan.activeCoa(P), pk = SFPlan.activePerk(P), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
+    if (isTP(s + ":JFACC")) k = k || SFBot.pickCoa(sty);
+    if (isTP(s + ":A5")) pk = pk || SFBot.pickPerk(sty);
+    /* the staff's own Main Base spot first, then its COA and perk */
     if (P.step > SFPlan.SI.bases) E.setBases(H.game, s, SFPlan.basesOf(P, s));
-    E.setCoa(H.game, s, k, sch);
+    if (k) E.setCoa(H.game, s, k);
+    if (pk) E.setPerk(H.game, s, pk);
   });
   /* the after action review starts from where the staffs put their Main Bases */
   if (H.game.turn === 1) H.snaps = [SFPlan.snap(H.game)];
@@ -412,10 +406,10 @@ var PL = SFPlan.screen({
   }
 });
 PL.st.show = true;
-/* the White Cell sees each staff's finalized COA once its JFACC locks it in (Captain Russell, 20 Dec 2026) */
+/* the White Cell sees each staff's COA and perk once they are locked in (Captain Russell, 20 Dec 2026) */
 function coaLine(p, s, btn) {
-  var k = SFPlan.activeCoa(p), c = k && E.COAS[s].filter(function (q) { return q.k === k; })[0], sc = E.SCHEMES[SFPlan.activeScheme(p)];
-  return c ? '<span class="coal">' + SFUI.img(c.art, "", "") + "<span><small>COA locked in</small><b>" + esc(c.name) + "</b><small>" + esc(sc ? sc.name : "") + " · " + esc(c.ab) + "</small></span>" + (btn || "") + "</span>"
+  var c = SFPlan.pickedCoa(p), pk = E.perkInfo(SFPlan.activePerk(p));
+  return c ? '<span class="coal">' + SFUI.img(SFPlan.SCH[c.sch].art, "", "") + "<span><small>COA locked in</small><b>" + esc(SFPlan.schName(c.sch)) + "</b><small>" + esc(SFPlan.optText(s, SFPlan.basesOf(p, s), c.sch, c.opt)) + " · " + (pk ? "Perk: " + esc(pk.name) : "No perk yet") + "</small></span>" + (btn || "") + "</span>"
     : '<span class="coal none"><small>COA not locked in yet</small>' + (btn || "") + "</span>";
 }
 /* The phase card (trimmed 20 Dec 2026, Captain Russell: only what running the White Cell needs): lobby, planning,
@@ -619,9 +613,9 @@ function onPanel(act, t) {
     endArmed = 0; return endMatch();
   }
   if (act === "start") {
-    /* a staff with people at the JFACC seat and no COA locked in plays without a COA ability: ask once more (21 Dec 2026) */
-    var noCoa = H.game.turn === 1 && H.phase === "plan" ? E.SIDES.filter(function (sd) { return !isTP(sd + ":JFACC") && SFPlan.activeCoa(SFPlan.fix(H.plans[sd])) == null; }) : [];
-    if (noCoa.length && now() - (onPanel.startArmed || 0) > 4000) { onPanel.startArmed = now(); t.textContent = "No COA locked in for " + noCoa.map(function (sd) { return NAME[sd]; }).join(" and ") + ". Press again to start anyway"; return; }
+    /* a staff with people at the JFACC or A5/A9 seat and no COA or perk locked in plays without it: ask once more (21 Dec 2026) */
+    var noCoa = H.game.turn === 1 && H.phase === "plan" ? E.SIDES.filter(function (sd) { return !(isTP(sd + ":JFACC") && isTP(sd + ":A5")) && !SFPlan.planDone(SFPlan.fix(H.plans[sd])); }) : [];
+    if (noCoa.length && now() - (onPanel.startArmed || 0) > 4000) { onPanel.startArmed = now(); t.textContent = "No COA and perk locked in for " + noCoa.map(function (sd) { return NAME[sd]; }).join(" and ") + ". Press again to start anyway"; return; }
     if (H.phase === "replay" && SFFX.busy()) return;
     onPanel.startArmed = 0; return startTurn();
   }

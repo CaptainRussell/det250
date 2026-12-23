@@ -134,7 +134,7 @@ function picRow(label, act, opts, cur) {
 }
 var THR_SVG = '<svg class="thri" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 14L2.5 4.5a8 8 0 0 1 11 0z"/><path d="M8 14L5.6 6.4M8 14l2.4-7.6"/></svg>';
 var XHAIR = '<svg class="mkx" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="8" cy="8" r="4.6"/><path d="M8 .8v4M8 11.2v4M.8 8h4M11.2 8h4"/></svg>';
-/* the ace's gold star (the Air COA, Captain Russell, 22 Dec 2026) */
+/* the ace's gold star (the Aces perk, Captain Russell, 22 Dec 2026) */
 var ACE_SVG = '<svg class="aces" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z" fill="#f1be48" stroke="#1b1b1d" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 /* what one bonus is worth, always with a reference point (Captain Russell, 22 Dec 2026: a flat +1 means little to a cadet) */
 var BETTER = "hit 15% better (55% becomes 70%)";
@@ -220,7 +220,7 @@ var GLOSSARY = [
   ["Sweep", "A fighter task: go for armed enemy fighters first."],
   ["designated", "The A2 marked this target: strikes, missiles and SEAD on it hit 15% better."],
   ["Outpost", "A small base you build on your coast or an island you hold: a runway, 2 supply a day and radar. The enemy can destroy it."],
-  ["ace", "A fighter that shot down an enemy aircraft. On the Air COA it hits 15% better from then on."],
+  ["ace", "A fighter that shot down an enemy aircraft. With the Aces perk it hits 15% better from then on."],
   ["garrison", "Troops that hold an island. An airlifter carries them from a base and lands them on a beach."],
   ["Cyber Attack", "The A6 takes down enemy networks in a cell and the six around it: SAMs there can't fire and a base gets a ground stop."],
   ["Cyber Protection", "The A6 guards the networks in an area against an enemy Cyber Attack today."],
@@ -1351,7 +1351,7 @@ function make(cfg) {
   function termify(box) {
     if (!box || !document.createTreeWalker) return;
     var done = {}, w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, {acceptNode: function (n) {
-      var p = n.parentNode; return p && p.closest && !p.closest("button,a,abbr,kbd,label,select,option,summary,h1,h2,h3,.tag,.tn,.maptip") && /\w/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; }});
+      var p = n.parentNode; return p && p.closest && !p.closest("button,a,abbr,kbd,label,select,option,summary,h1,h2,h3,.tag,.tn,.maptip,.uht b") && /\w/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; }});
     var nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
     nodes.forEach(function (n) {
       GLOSSARY.forEach(function (g) {
@@ -1549,7 +1549,7 @@ function make(cfg) {
     if (d.kind === "decoy") notes.push(u.exposed ? "The enemy knows it's a decoy." : "The enemy sees a " + U[u.looks].short + " until it is hit or they have Pattern analysis.");
     if (d.wingman) notes.push("End the day in the same cell as one of your fighters and it flies as its wingman: the fighter hits 15% better (55% becomes 70%), and the CCA takes the first hit meant for it.");
 
-    if (u.type === "garrison") notes.push("Holds the island " + (E.onCoa(g, u.side, "seize") ? "the day it lands" : "from the day after it lands") + " and while it stands, unless enemy fighters are within 1 cell and none of yours are. With an enemy garrison on the island it fights each day.");
+    if (u.type === "garrison") notes.push("Holds the island " + (E.hasPerk(g, u.side, "seize") ? "the day it lands" : "from the day after it lands") + " and while it stands, unless enemy fighters are within 1 cell and none of yours are. With an enemy garrison on the island it fights each day.");
     if (u.ace) notes.push("Ace: it shot down an enemy aircraft, so its air-to-air chance now starts at " + startPct(d.aa + 1) + "%, not " + startPct(d.aa) + "%.");
     if (u.rest === g.turn) notes.push("Sitting out today after a surge sortie.");
     if (notes.length) h += '<p class="note">' + notes.map(esc).join(" ") + "</p>";
@@ -2895,7 +2895,7 @@ function make(cfg) {
   })();
 
   ui.drawMap = drawMap; ui.drawPanel = drawPanel; ui.redraw = redraw;
-  /* a team order set from outside the panel (the planned branch on the plan card) */
+  /* a team order set from outside the panel  */
   ui.setTeam = function (f, v) { if (!canTeam(f)) return false; O()[f] = v; changedTeam(f); redraw(); return true; };
   ui.showLog = function () { if (hasLog()) { ui.ctab = "log"; drawPanel(); } };
   ui.highlight = function (at) { ui.hl = at; drawMap(); };
@@ -2983,7 +2983,7 @@ function prizeIcon(isl) { return '<i class="prz-i b-' + esc((isl && isl.bonus) |
 /* named: the detail pane also names what the island is; the Mission analysis list leaves it out (Captain Russell, 23 Dec 2026) */
 function prizeHtml(isl, named) {
   if (!isl) return "";
-  var E = SFEngine, d = E.PERKS[isl.bonus], sup = E.SCENARIO.income.island + (isl.income || 0);
+  var E = SFEngine, d = E.ISL_BONUS[isl.bonus], sup = E.SCENARIO.income.island + (isl.income || 0);
   return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>' + (named ? "Hold " + esc(isl.name) + " to get" : esc(isl.name)) + '</small><b class="pvp">' +
     vpAmt(E.islandVp(isl)) + " " + ecx(sup + " supply") + (isl.bonus === "lab" ? " " + ecx("1 research point") : "") + " a day</b>" + (d && named ? "<b>" + esc(d.name) + "</b>" : "") + (d && d.card ? "<b" + (named ? ' class="pfx"' : "") + ">" + ecx(esc(d.card)) + "</b>" : "") + "</span></div>";
 }

@@ -9,7 +9,7 @@ A near mirror match: both sides share the core rules, seats, buildings, upgrades
 - Income: 8 supply and 2 research points a day from the Main Base, 2 supply from each open Outpost, plus islands and Agile logistics.
 - Bases: a Main Base has 8 hit points (15 VP once for knocking it out, then half its supply), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time. Bases can be struck from day 1.
 - The same production buildings, support buildings, 14 upgrades (same research point costs) and decoys. The same SAM postures (Enhanced Sensors, Stealth, Hit and Run), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs move 2 cells a day over land.
-- The same six COA types (each gives one ability for the whole match), the same schemes of maneuver and the same five main efforts.
+- The same five COAs, the same six perks (one ability for the whole match) and the same five main efforts.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), satellite (KH-11 / Yaogan) and cyber team (CMT / CSF) have the same numbers. The SAM batteries are the same except against missiles (below).
 - The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), up to 2 A2 designated targets a day, and tankers that refuel within 3 cells.
 - Kill points are a quarter of the unit's listed cost before China's discount, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.
@@ -46,16 +46,9 @@ With both seen and in range, an F-22 hits a J-20 70% of the time and a J-20 hits
 
 The in-game Traits tab (`TRAITS` in `data.js`) shows each side's traits, unique unit and unique building.
 
-## COAs (same six abilities, each side's own names)
+## COAs and perks
 
-| COA | USA | China | Ability for the whole match |
-|---|---|---|---|
-| Air | Air Dominance | Fighter Sweep | Aces: a fighter that shoots one down hits 15% more often |
-| Seize | Island Hop | Island Grab | Garrisons hold an island the day they land |
-| Strike | Long-Range Strike | Missile Barrage | Every hit on an enemy base burns 2 of its supply |
-| ISR | Eyes Forward | Eyes Forward | 2 satellite photos a day |
-| Defend | Fortress Bases | Home Fortress | Parked fighters shoot at aircraft within 2 cells |
-| Sustain | Sustain the Fight | Sustain the Fight | Outposts cost 3 supply, not 5 |
+Both sides pick from the same five COAs (Island hop; Sweep, then seize; Strike their base; Turtle defense; Feint and land) and the same six perks (Aces, Hold on landing, Burn their stockpile, Second look, Scramble, Fast builders). COMBAT.md says what each perk does.
 
 Where the sides feel different: a scrambling F-22 starts from better odds than a J-20, and burning supply suits China's DF-26, which reaches 8 cells every other day, or the B-2's two stealthy salvos.
 

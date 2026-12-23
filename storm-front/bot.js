@@ -10,9 +10,9 @@
 var E = root.SFEngine || (typeof require === "function" ? require("./engine.js") : null);
 var U = E.UNITS, SC = E.SCENARIO;
 
-/* The computer staff's COA and scheme of maneuver (Captain Russell, 13 and 18 Dec 2026): they follow its style. */
-function pickCoa(style) { return style === "aggressive" ? "strike" : style === "defensive" ? "defend" : "seize"; }
-function pickScheme(style) { return style === "aggressive" ? "base" : style === "defensive" ? "turtle" : "hop"; }
+/* The computer staff's perk and COA (Captain Russell, 13 and 23 Dec 2026): they follow its style. */
+function pickPerk(style) { return style === "aggressive" ? "strike" : style === "defensive" ? "defend" : "seize"; }
+function pickCoa(style) { return style === "aggressive" ? "base" : style === "defensive" ? "turtle" : "hop"; }
 function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}}; }
 function rng(seed) { var r = (Math.abs(seed | 0) % 2147483646) + 1; return function () { r = (r * 16807) % 2147483647; return r / 2147483647; }; }
 
@@ -279,7 +279,7 @@ function orders(game, side, opts) {
     return tryBuy("bld:outpost", "cell:" + cells[0].join(","));
   }
   var ops = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind !== "main"; }).length;
-  if (ops < (style === "aggressive" ? 1 : 2) && game.turn <= 7 || (E.onCoa(st, side, "sustain") && ops < E.OUTPOST_MAX && game.turn <= 7)) buyOutpost();
+  if (ops < (style === "aggressive" ? 1 : 2) && game.turn <= 7 || (E.hasPerk(st, side, "sustain") && ops < E.OUTPOST_MAX && game.turn <= 7)) buyOutpost();
   bOrder.forEach(function (k) { if (nb < 2 && !built[k] && tryBuy("bld:" + k, main)) nb++; });
   var upOrder = (style === "aggressive" ? ["lraam", "pods", "agile", "sensor", "mags", "erint", "boom", "farp"]
     : style === "defensive" ? ["erint", "agile", "hardnet", "sigint", "lraam", "pattern", "rrr", "sensor", "boom"]
@@ -301,6 +301,6 @@ function orders(game, side, opts) {
   return okAll(o);
 }
 
-root.SFBot = {orders: orders, pickCoa: pickCoa, pickScheme: pickScheme, STYLES: ["balanced", "aggressive", "defensive"]};
+root.SFBot = {orders: orders, pickCoa: pickCoa, pickPerk: pickPerk, STYLES: ["balanced", "aggressive", "defensive"]};
 if (typeof module !== "undefined" && module.exports) module.exports = root.SFBot;
 })(typeof window !== "undefined" ? window : globalThis);
