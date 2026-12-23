@@ -2715,4 +2715,5 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
   .sfhost .seg,.sfhost .scorewrap{max-width:100%}
 }
 @media (max-width:999px){.sfhost .mewrap,.sfhost .mewrap>*{flex-wrap:wrap;max-width:100%;min-width:0} .sfhost .mewrap .supply{white-space:normal}}
-@media (max-width:999px){.sfhost .scorewrap{flex-wrap:wrap;justify-content:center;gap:8px}}
+@media (max-width:999px){.sfhost.sfgame .toolbar>.scorewrap,.sfhost .toolbar>.scorewrap{flex-wrap:wrap;justify-content:center;gap:8px;min-width:0;max-width:100%}}
+@media (max-width:999px){.sfhost .scorewrap>.mewrap{position:static;transform:none;margin:0;justify-content:center}}
