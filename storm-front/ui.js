@@ -1061,15 +1061,18 @@ function make(cfg) {
     var i = list.map(function (u) { return u.id; }).indexOf(ui.sel);
     only("unit"); ui.sel = list[(i + dir + list.length) % list.length].id; ui.pick = null; ui.ground = null; redraw();
   }
-  function onCell(x, y, pt) {
+  function onCell(x, y, pt, place) {
     if (cfg.mapClick && cfg.mapClick(x, y)) return;
     var g = st(), sd = cfg.side(), sel = ui.sel ? unit(ui.sel) : null;
     ui.hl = null;
     if (ui.pick && sd) {
+      /* a right click places, like every other order; a left click only lets go of it (Captain Russell, 23 Dec 2026).
+         A tap or the keyboard has no right button, so it places. */
+      if (!place) { ui.pick = null; hideTip(); closePicker(); only(""); return redraw(); }
       /* the A6 picks a target and it goes to the JFACC at once (Captain Russell, 20 Dec 2026) */
       if (ui.pick === "sat") { ui.pick = null; aimAt("sat", {at: [x, y]}); return redraw(); }
-      if (ui.pick === "cyatk") { aimAt("cyatk", {at: [x, y]}); ui.pick = null; return redraw(); }
-      if (ui.pick === "cypro") { aimAt("cypro", {at: [x, y]}); ui.pick = null; return redraw(); }
+      if (ui.pick === "cyatk") { ui.cyLast = "cyatk"; aimAt("cyatk", {at: [x, y]}); ui.pick = null; return redraw(); }
+      if (ui.pick === "cypro") { ui.cyLast = "cypro"; aimAt("cypro", {at: [x, y]}); ui.pick = null; return redraw(); }
       if (ui.pick === "outpost") {
         var why = E.outpostWhy(g, sd, x, y, E.queuedOutposts(O())), en = {id: newId(), item: "bld:outpost", at: "cell:" + x + "," + y};
         if (why) return nope(x, y);
@@ -1101,6 +1104,15 @@ function make(cfg) {
     if (!here.length) { only("ground"); ui.ground = [x, y]; return redraw(); }
     if (here.length > 1) { only("cell"); ui.cellv = [x, y]; return redraw(); }
     selectUnit(here[0].id);
+  }
+  /* With the satellite or the cyber team selected and its target not yet approved, another right click moves the target,
+     as a second right click gives a unit a new order. */
+  function rePick() {
+    var sd = cfg.side(), o = sd && O(); if (!o || locked()) return null;
+    if (ui.act === "sat") return canTeam("sat") && !satLocked() && E.satTurn(st(), sd) ? "sat" : null;
+    if (ui.act !== "cyber" || !ui.cyLast || !canTeam("cyber")) return null;
+    var f = ui.cyLast === "cyatk" ? "attack" : "protect", at = (o.cyber || {})[f];
+    return at && (o.approve || {})[E.spendKey(ui.cyLast, at)] !== true ? ui.cyLast : null;
   }
   function somethingPicked() { return !!(ui.stat || ui.inj || ui.coav || ui.mePick || ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait || (ui.buy && ui.buy.item)); }
   /* With nothing selected, the selection box reads the cell under the pointer, as the planning maps do (Captain Russell,
@@ -1177,8 +1189,9 @@ function make(cfg) {
   function hideTip() { if (tipEl) tipEl.hidden = true; tipKey = ""; els.map.style.cursor = ""; }
   function tipFor(x, y, shift) {
     var sel = ui.sel ? unit(ui.sel) : null;
-    if (ui.pick === "outpost") { var ow = E.outpostWhy(st(), cfg.side(), x, y, E.queuedOutposts(O())); return ow ? {k: "no", t: ow} : {k: "pick", t: "Build an Outpost here · right click cancels"}; }
-    if (ui.pick) return {k: "pick", t: ({strike: "Click a target cell", salvo: "Click a target cell", fire: "Click a target cell", sat: "Click the center of the photo", cyatk: "Click the center of the attack", cypro: "Click the center of the area to guard", decoy: "Click your own land"}[ui.pick] || "Click a cell") + " · right click cancels"};
+    if (ui.pick === "outpost") { var ow = E.outpostWhy(st(), cfg.side(), x, y, E.queuedOutposts(O())); return ow ? {k: "no", t: ow} : {k: "pick", t: "Right click: build an Outpost here · left click cancels"}; }
+    if (ui.pick) return {k: "pick", t: "Right click: " + ({strike: "strike this cell", salvo: "fire the salvo here", fire: "fire here", sat: "take the photo here", cyatk: "attack here", cypro: "guard here", decoy: "place the decoy here"}[ui.pick] || "pick this cell") + " · left click cancels"};
+    var rp = rePick(); if (rp) return {k: "pick", t: "Right click: " + {sat: "aim the photo here", cyatk: "attack here instead", cypro: "guard here instead"}[rp]};
     if (!mine(sel)) return null;
     var c = commandAt(sel, x, y, shift);
     if (c.k === "no") return {k: "no", t: c.why};
@@ -1591,8 +1604,10 @@ function make(cfg) {
     if (Object.keys(o).length) h += '<p class="clr"><button type="button" class="lnk" data-act="clear">Clear this unit\'s orders</button> <kbd>Del</kbd></p>';
     return h;
   }
+  /* what places a pick: the right button, or a tap where there is none */
+  function CLK() { return root.matchMedia && root.matchMedia("(hover: none)").matches ? "Tap" : "Right click"; }
   function cmdBtn(act, pickName, label, clearAct, set, title) {
-    return '<span class="cbtn"><button type="button" class="btn sm' + (ui.pick === pickName ? " on" : set ? " set" : "") + '" data-act="' + act + '" title="' + esc(title || "") + '">' + (ui.pick === pickName ? "Click a target" : esc(label)) + "</button>" +
+    return '<span class="cbtn"><button type="button" class="btn sm' + (ui.pick === pickName ? " on" : set ? " set" : "") + '" data-act="' + act + '" title="' + esc(title || "") + '">' + (ui.pick === pickName ? CLK() + " a target" : esc(label)) + "</button>" +
       (set ? '<button type="button" class="lnk" data-act="' + clearAct + '" aria-label="Cancel">Cancel</button>' : "") + "</span>";
   }
   /* The middle of the command bar: Orders, Main effort (JFACC), Build, Units, and the day's log. */
@@ -1899,12 +1914,12 @@ function make(cfg) {
             return '<button type="button" class="cyc' + (on ? " on" : "") + '" data-act="pick-' + c[0] + '" aria-pressed="' + on + '"' + (cc && !lk && stt !== "approved" ? "" : " disabled") + ">" + img(c[2], "", "") +
               "<b>" + c[1] + "</b><span>" + c[3] + "</span>" + (c[4] ? '<i class="tag ' + stt + '">' + (stt === "approved" ? "✓ Approved" : "Awaiting JFACC") + "</i>" : "") + "</button>";
           }).join("") + "</div>" +
-          cyRow("Cyber Attack", "cyatk", "attack", !!cy.attack, aState, "Click the cell to attack", cy.attack ? "Target " + sec(cy.attack) : "") +
-          cyRow("Cyber Protection", "cypro", "protect", !!pu, pState, "Click the center of the area to guard", pu ? "Guarding " + sec(pu) : "") +
+          cyRow("Cyber Attack", "cyatk", "attack", !!cy.attack, aState, CLK() + " the center of the attack", cy.attack ? "Target " + sec(cy.attack) : "") +
+          cyRow("Cyber Protection", "cypro", "protect", !!pu, pState, CLK() + " the center of the area to guard", pu ? "Guarding " + sec(pu) : "") +
           ""}); }
     if (has("sat")) { var satType = sd === "usa" ? "kh11" : "yaogan", took = E.satUsed(g, sd), some = E.satTaken(g, sd), sLeft = E.satLeft(g, sd), over = !!took || E.satTurn(g, sd), sAim = !took && o.sat, sOk = sAim ? okOf(E.spendKey("sat", o.sat)) : null, sPick = (ui.aim || {}).k === "sat" ? ui.aim.at : null, cs = canTeam("sat");
       var sBody = !over || took ? "" : '<ol class="aimsteps"><li>A6 picks a target: it goes to the JFACC</li><li>JFACC approves: the photo is taken</li></ol><div class="cyrow"><span class="cyl">Photo</span>' +
-        (ui.pick === "sat" ? '<span class="aimst">Click the center of the photo</span><button type="button" class="lnk" data-act="pick-sat">Cancel</button>'
+        (ui.pick === "sat" ? '<span class="aimst">' + CLK() + ' the center of the photo</span><button type="button" class="lnk" data-act="pick-sat">Cancel</button>'
         : sAim ? '<span class="aimst">Target ' + sec(o.sat) + '</span><span class="tag wait">Awaiting JFACC</span>' + (cs && !lk ? '<button type="button" class="lnk" data-act="pick-sat">Change</button><button type="button" class="lnk" data-act="satclear">Cancel</button>' : "")
         : '<button type="button" class="btn sm" data-act="pick-sat"' + (cs && !lk ? "" : " disabled") + ">Pick a target on the map</button>") + "</div>";
       out.push({k: "sat", art: img(unitArt(satType, sd), "", ""), title: "Satellite", done: !over || !!took, todo: over && !took && !lk, urgent: over && !took && !some && !sAim && !lk && cs,
@@ -1920,7 +1935,7 @@ function make(cfg) {
           var dkey = q && q.at ? E.spendKey("decoy", q) : "", dok = dkey ? okOf(dkey) === true : false;
           return '<span class="dec">' + sec(q.at) + ' <select data-act="dlooks" data-i="' + i + '"' + (cd && !dok ? "" : " disabled") + ">" + E.DECOY_LOOKS[sd].map(function (t) {
             return '<option value="' + t + '"' + (q.looks === t ? " selected" : "") + ">" + esc(U[t].short) + "</option>"; }).join("") + "</select>" + (dok ? '<span class="tag go">✓ Approved</span>' : "") + (cd && !dok ? '<button type="button" class="lnk" data-act="ddel" data-i="' + i + '" aria-label="Remove">×</button>' : "") + "</span>";
-        }).join("") + (cd && dl.length < 3 ? '<button type="button" class="btn sm' + (ui.pick === "decoy" ? " on" : "") + '" data-act="pick-decoy">' + (ui.pick === "decoy" ? "Click your land" : "Place a decoy") + "</button>" : "")}); }
+        }).join("") + (cd && dl.length < 3 ? '<button type="button" class="btn sm' + (ui.pick === "decoy" ? " on" : "") + '" data-act="pick-decoy">' + (ui.pick === "decoy" ? CLK() + " your land" : "Place a decoy") + "</button>" : "")}); }
     /* A2 target designation (Captain Russell, 21 Dec 2026, gameplay review) */
     if (has("mark")) { var ml = (o.mark || []).slice(), cm = canTeam("mark"), mmax = E.MARKS || 2;
       var mName = function (id) { var t = ((cfg.view() || {}).enemies || []).filter(function (q) { return q.id === id; })[0] || unit(id);
@@ -2020,12 +2035,13 @@ function make(cfg) {
     /* under the picker list the picture and name are already on the row (bare) */
     var h = '<section class="card ucard sel bdet">' + (bare ? "" : '<div class="uhead"><span class="uthumb">' + img(focusArt(fo), "", fo.name) + "</span>" +
       '<div class="uht"><b>' + esc(fo.name) + "</b>" + (can ? "" : "<small>The A5/A9 picks the main effort</small>") + "</div></div>") +
-      '<p class="mefx">' + fxHtml(fo) + "</p>" + '<p class="bdtx">' + esc(fo.text) + "</p>" + (cfg.focusNote ? cfg.focusNote() : "");
+      /* under the list the row already says what it does (Captain Russell, 23 Dec 2026: don't explain it twice) */
+      (bare ? "" : '<p class="mefx">' + fxHtml(fo) + "</p>" + '<p class="bdtx">' + esc(fo.text) + "</p>") + (cfg.focusNote ? cfg.focusNote() : "");
     if (on && !meNow()) h += '<p class="warn">Comms are down today: the main effort gives no bonus.</p>';
     /* once locked in, the main effort can't change today (Captain Russell, 19 Dec 2026) */
-    if (on && o.meLock) h += '<p class="melk"><span class="tag go">✓ Locked in</span></p>';
+    if (on && o.meLock && !bare) h += '<p class="melk"><span class="tag go">✓ Locked in</span></p>';
     else if (on && can && !locked()) h += '<div class="bdrow"><button type="button" class="btn go" data-act="melock">Lock in ' + esc(fo.name) + '</button><button type="button" class="lnk" data-act="focus" data-val="">Clear the main effort</button></div>';
-    return h + "</section>";
+    return bare && /bdet">$/.test(h) ? "" : h + "</section>";
   }
   /* the five main efforts as one list in the selection box, the picked one explained under it (Captain Russell, 21 Dec 2026) */
   function mePanel(sd) {
@@ -2420,11 +2436,12 @@ function make(cfg) {
     /* a click on the map off every cell deselects (Captain Russell, 21 Dec 2026) */
     if (!c) { if (!ui.pick && somethingPicked()) { closePicker(); only(""); redraw(); } return; }
     if (cfg.pin && (pinMode || e.altKey)) { e.preventDefault(); return dropPin(+c.dataset.x, +c.dataset.y); }
-    onCell(+c.dataset.x, +c.dataset.y, [e.clientX, e.clientY]); });
+    onCell(+c.dataset.x, +c.dataset.y, [e.clientX, e.clientY], lastTouch || e.detail === 0); });
   els.map.addEventListener("contextmenu", function (e) {
     var c = e.target.closest(".cell"); if (!c) return;
     e.preventDefault(); lastTouch = false; closePicker();
-    if (ui.pick) { ui.pick = null; hideTip(); return redraw(); }
+    var pk = ui.pick || rePick();
+    if (pk && cfg.side()) { ui.pick = pk; hideTip(); return onCell(+c.dataset.x, +c.dataset.y, null, true); }
     if (locked()) return;
     command(+c.dataset.x, +c.dataset.y, e.shiftKey);
   });
