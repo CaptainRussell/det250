@@ -1580,7 +1580,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 @media (min-width:1000px){.sfgame.sftest .toolbar>.scorewrap{position:static;transform:none;margin:0 auto}}
 /* test mode: the toolbar has no room to the right of the score, so the main effort badge sits in the row, compact
    (it was off the screen) (Captain Russell, 20 Dec 2026) */
-@media (min-width:1000px){.sfgame.sftest .mewrap{position:static;transform:none;margin-left:8px} .sfgame.sftest .coatop{position:static;transform:none;margin-right:8px;min-width:0;flex-shrink:1!important;overflow:hidden} .sfgame.sftest .coabadge{width:66px;height:34px} .sfgame.sftest .coabadge b{font-size:15px}
+@media (min-width:1000px){.sfgame.sftest .mewrap{position:static;transform:none;margin-left:8px} .sfgame.sftest .coatop{position:static;transform:none;margin-right:8px;min-width:0;flex-shrink:1!important;overflow:hidden}
   .sfgame.sftest .mebadge{padding:2px 10px 2px 2px;gap:6px} .sfgame.sftest .mebadge img{width:40px;height:28px}
   .sfgame.sftest .mebadge small{font-size:9.5px}
   .sfgame.sftest .toolbar{flex-wrap:nowrap;column-gap:10px} .sfgame.sftest .toolbar>*{flex-shrink:0;white-space:nowrap} .sfgame.sftest .toolbar .sc small{white-space:nowrap} .sfgame.sftest .toolbar .asbox{display:flex;min-width:0;flex:0 1 auto}
@@ -1711,10 +1711,11 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .matrix .mxew td{padding:2px 10px 8px;text-align:center} .matrix .mxew th{border:0}
 /* Wave 18: map screen (Captain Russell, 20 Dec 2026) */
 /* the locked-in COA badge: its picture fills it, with just COA over it */
-button.mebadge.coabadge{position:relative;display:block;width:92px;height:42px;padding:0;overflow:hidden;text-align:center}
-.mebadge.coabadge img,.sfgame.sftest .mebadge.coabadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
-.mebadge.coabadge::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.55))}
-.mebadge.coabadge b{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;letter-spacing:.08em;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.9)}
+/* COA sits beside its picture, like USA beside the shield, so nothing covers the art (Captain Russell, 23 Dec 2026) */
+button.mebadge.coabadge,.sfgame.sftest button.mebadge.coabadge{gap:9px;height:42px;padding:0 0 0 12px;overflow:hidden}
+.mebadge.coabadge b,.sfgame.sftest .mebadge.coabadge b{font-size:15px;font-weight:800;letter-spacing:.04em;color:var(--d250-soft)}
+.mebadge.coabadge img,.sfgame.sftest .mebadge.coabadge img{width:70px;height:100%;border-radius:0}
+@media (max-width:1599px){.sfgame.sftest button.mebadge.coabadge{gap:7px;padding-left:8px} .sfgame.sftest .mebadge.coabadge img{width:50px}}
 .mebadge.coabadge.usa{border-color:#4f8df5} .mebadge.coabadge.china{border-color:#f08a3c}
 /* unit stats: one row per attribute, a click opens what it does */
 .ttdet.std .srows{margin:0 14px}

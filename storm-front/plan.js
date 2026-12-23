@@ -845,10 +845,10 @@ function playCard(plan, o) {
      the planning card stays on the panel only until a COA is locked in */
   var top = typeof document !== "undefined" ? document.getElementById("coaTop") : null;
   if (top) {
-    /* the badge is the COA's picture with just COA over it (Captain Russell, 20 Dec 2026); a click draws it over the live map (22 Dec 2026) */
+    /* the badge reads COA beside the COA's picture (Captain Russell, 23 Dec 2026: no text over the art); a click draws it over the live map (22 Dec 2026) */
     var cn = c ? esc(coaTitle(c, plan.pick.coa, sd)) : "";
-    var th = c ? '<button type="button" class="mebadge coabadge ' + sd + (o.cov ? " on" : "") + '" data-act="p-read" data-side="' + sd + '" title="Show our COA on the map: ' + cn + '" aria-pressed="' + !!o.cov + '" aria-label="Show our COA on the map: ' + cn + '">' + img(li ? li.art : "") +
-      "<b>COA</b></button>" : "";
+    var th = c ? '<button type="button" class="mebadge coabadge ' + sd + (o.cov ? " on" : "") + '" data-act="p-read" data-side="' + sd + '" title="Show our COA on the map: ' + cn + '" aria-pressed="' + !!o.cov + '" aria-label="Show our COA on the map: ' + cn + '"><b>COA</b>' + img(li ? li.art : "") +
+      "</button>" : "";
     if (top.innerHTML !== th) top.innerHTML = th;
   }
   if (!c || !top) out.push(acard({side: sd, act: planning ? "p-brief" : "p-read", art: img(li ? li.art : root.SFUI ? root.SFUI.seatArt("A5") : ""), done: !!c, todo: !c && planning,
