@@ -2717,3 +2717,6 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 @media (max-width:999px){.sfhost .mewrap,.sfhost .mewrap>*{flex-wrap:wrap;max-width:100%;min-width:0} .sfhost .mewrap .supply{white-space:normal}}
 @media (max-width:999px){.sfhost.sfgame .toolbar>.scorewrap,.sfhost .toolbar>.scorewrap{flex-wrap:wrap;justify-content:center;gap:8px;min-width:0;max-width:100%}}
 @media (max-width:999px){.sfhost .scorewrap>.mewrap{position:static;transform:none;margin:0;justify-content:center}}
+/* two scores on screen (White Cell): the shield and the number sit in the same place on the right of each card */
+.score .sc:not(:only-child)>.ico-vp{margin-left:auto}
+.score .sc:not(:only-child)>.vpn{min-width:var(--vpd,2ch);text-align:right}

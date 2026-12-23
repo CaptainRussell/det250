@@ -977,6 +977,8 @@ function score(el, vp, extra, sides) {
     }).join("");
     if (html === el._html) return;
     el._html = html; el.innerHTML = html; el._vp = {usa: vp.usa, china: vp.china};
+    /* two sides on screen: room for the longer score on both, so the shields and numbers line up (Captain Russell, 23 Dec 2026) */
+    el.style.setProperty("--vpd", Math.max(2, String(vp.usa).length, String(vp.china).length) + "ch");
     if (!prev || calm()) return;
     sides.forEach(function (s) {
       var d = vp[s] - prev[s]; if (!d) return;
