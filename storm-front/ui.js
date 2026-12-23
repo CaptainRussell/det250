@@ -218,7 +218,7 @@ var GLOSSARY = [
   ["decoy", "A fake unit that looks real to the enemy until it is hit or found by Pattern analysis."]
 ];
 var STAT_DEF = {
-  move: "How many cells it can travel in one day. All units move at the same time and don't fight along the way. Launching from an underground hangar costs 1 cell; a fuel farm adds 1; the Afterburners main effort adds 1 to every aircraft. A garrison moves 1 cell a day on its own island.",
+  move: "How many cells it can travel in one day. All units move at the same time and don't fight along the way. A fuel farm adds 1; the Afterburners main effort adds 1 to every aircraft. A garrison moves 1 cell a day on its own island.",
   reach: "How far from a friendly field (a base, or an Outpost, an ACE strip, or an island you hold with Forward refueling points) an aircraft may end the day. Past that, a friendly tanker within " + TREACH + " cells must refuel it, or it is lost (and the enemy scores nothing for it).",
   see: "How far its sensors see enemy units. What any unit sees, the whole side sees. Stealth aircraft are seen only from the smaller stealth number (usually next to it). A ground unit on high ground sees 1 farther.",
   stealth: "Enemy sensors see it only from close in: most units spot a stealth aircraft only from the next cell. Very low observable (the F-22) is seen 1 cell closer still, so most units spot it only in the same cell.",
@@ -420,19 +420,26 @@ function make(cfg) {
      layout fills the window under the toolbar, and the cell size --c is the largest that fits the map column. */
   /* The gold order notes sit in a strip under the map (Captain Russell, 22 Dec 2026: they are meaningful). The strip's
      height is always kept, so a note coming or going never resizes or moves the map. */
-  var notesEl = null;
+  var notesEl = null, stripEl = null;
+  /* what sits under the map in its column: the forces strip and the order notes */
+  function underMap() { return [stripEl, notesEl].reduce(function (a, e) { return a + (e && e.offsetHeight ? e.offsetHeight + 8 : 0); }, 0); }
   if (els.cmd && els.map && els.map.closest(".mapcol")) {
     notesEl = document.createElement("div"); notesEl.className = "mapnotes"; notesEl.setAttribute("aria-live", "polite");
     els.map.closest(".mapcol").appendChild(notesEl);
+    if (els.cmd) { stripEl = document.createElement("section"); stripEl.className = "fstrip"; stripEl.hidden = true; stripEl.setAttribute("aria-label", "Your units and buildings"); notesEl.before(stripEl);
+      stripEl.addEventListener("wheel", function (e) { var c = stripEl.firstChild; if (!c || c.scrollWidth <= c.clientWidth || !e.deltaY) return; c.scrollLeft += e.deltaY; e.preventDefault(); }, {passive: false}); }
   }
   /* Each note is its own gold tag, as many side by side as fit on the row; only the ones that don't fit go behind
      "+N more", which opens the whole list over the map (Captain Russell, 22 Dec 2026). */
   var notesKey = "[]";
-  function drawNotes(list) {
+  /* what is happening (the day is over, a request went out) comes first in green, then the gold order notes
+     (Captain Russell, 23 Dec 2026: key notifications go under the map, not in the right panel): cfg.mapNotes() */
+  function drawNotes(notes) {
     if (!notesEl) return;
-    var key = JSON.stringify(list); if (key === notesKey) return;
+    var info = (cfg.mapNotes ? cfg.mapNotes() || [] : []).filter(Boolean), list = info.concat(notes);
+    var key = JSON.stringify([info, notes]); if (key === notesKey) return;
     var was = notesEl.querySelector("details"), open = !!(was && was.open); notesKey = key;
-    notesEl.innerHTML = list.map(function (e) { return '<p class="mnote" title="' + esc(e) + '">' + vpx(esc(e)) + "</p>"; }).join("") +
+    notesEl.innerHTML = list.map(function (e, i) { return '<p class="mnote' + (i < info.length ? " info" : "") + '"' + (i < info.length ? ' role="status"' : "") + ' title="' + esc(e) + '">' + vpx(esc(e)) + "</p>"; }).join("") +
       (list.length > 1 ? '<details class="mmore"' + (open ? " open" : "") + " hidden><summary></summary><ul>" + list.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul></details>" : "");
     packNotes();
   }
@@ -446,32 +453,34 @@ function make(cfg) {
     /* one long note left on its own: it shortens with an ellipsis */
     if (n === 1) notesEl.classList.add("full");
   }
-  /* The score, main effort, supply and research points above the map grow into the room the window has to spare (Captain
-     Russell, 22 Dec 2026): the space over a map that is already as wide as it can be, and the width between the toolbar's
-     own controls. They follow the window, not their content, so a new number never resizes them. */
+  /* The row above the map (COA, Victory Points, supply, research points, main effort) grows into the room the window has to
+     spare (Captain Russell, 22 Dec 2026): the height a map as wide as it can be leaves over, and the width between the
+     toolbar's own controls. It is one row for a side and one row per side for the White Cell (23 Dec 2026). The size
+     follows the window, not the numbers, so a new number never resizes it. It sits over the middle of the map, or slides
+     clear of the controls in a narrow window. */
   var HEAD = null;
-  function fitHead(lay, w, pad) {
+  function fitHead(lay, col, w, pad) {
     var tb = lay.parentNode.querySelector(".toolbar"), sw = tb && tb.querySelector(".scorewrap"); if (!sw || !tb.offsetWidth) return;
-    var both = sw.querySelectorAll(".sup").length > 1; /* the White Cell reads both sides, so its supply row is twice as wide */
+    var both = sw.querySelectorAll(".sup").length > 1, rows = both ? 2 : 1, wide = innerWidth >= 1600;
     var key = innerWidth + "x" + innerHeight + (both ? "b" : ""); if (lay.classList.contains("wide") && HEAD) return;
-    var cs = getComputedStyle(sw), box = tb.getBoundingClientRect(), mid = sw.getBoundingClientRect(), test = !!tb.closest(".sftest"), free;
-    var kids = [].slice.call(tb.children).filter(function (k) { return k !== sw && k.offsetWidth; }).map(function (k) { return k.getBoundingClientRect(); });
-    if (cs.position === "absolute") {
-      var c = (mid.left + mid.right) / 2, l = box.left, r = box.right;
-      kids.forEach(function (k) { if ((k.left + k.right) / 2 < c) l = Math.max(l, k.right); else r = Math.min(r, k.left); });
-      free = 2 * Math.min(c - l, r - c) - 24;
-    } else if (cs.flexBasis === "100%") free = box.width;
-    else free = box.width - kids.reduce(function (a, k) { return a + k.width + 12; }, 0);
-    /* the widest the first row gets at its normal size: COA badge, Victory Points and the longest main effort */
-    var need = innerWidth < 1200 || (test && innerWidth < 1600) ? 430 : 520;
+    var box = tb.getBoundingClientRect(), cb = col.getBoundingClientRect(), c = (cb.left + cb.right) / 2, l = box.left, r = box.right;
+    /* the widest the row gets at its normal size: every badge, spending waiting on the day's end, the longest main effort */
+    var need = both ? 470 : wide ? 790 : 690, stack = getComputedStyle(sw).position !== "absolute";
+    if (!stack) [].forEach.call(tb.children, function (k) {
+      if (k === sw || !k.offsetWidth) return; var q = k.getBoundingClientRect();
+      if (k.compareDocumentPosition(sw) & 4) l = Math.max(l, q.right); else r = Math.min(r, q.left);
+    });
+    var full = r - l - 24, mid = stack ? full : 2 * Math.min(c - l, r - c) - 24;
     var under = Math.max(0, lay.getBoundingClientRect().top - box.bottom), top = box.top + (window.scrollY || 0);
-    var spare = innerHeight - 10 - top - under - (w / E.mapW() * E.mapH() + 2 + pad) - (notesEl ? notesEl.offsetHeight + 8 : 0);
-    var tall = Math.max(108, Math.min(160, spare)), snap = function (v) { return Math.floor(v * 20) / 20; };
-    var a = snap(Math.max(1, Math.min(1.9, free / (need + 20), (tall - 6) / 80)));
-    if (HEAD && HEAD.key === key && a >= HEAD.a && a < HEAD.a + .15) return;
-    var b = snap(Math.max(1, Math.min(2, a * 1.4, (tall - 6 - 42 * a) / 38, both ? free / 540 : 2)));
+    var spare = innerHeight - 10 - top - under - (w / E.mapW() * E.mapH() + 2 + pad) - underMap();
+    var a = Math.min(both ? 1.2 : 1.5, mid / need, Math.max(1, (spare - 6 * (rows - 1)) / (44 * rows)));
+    if (a < 1) a = Math.max(.7, Math.min(1, full / need));
+    a = Math.floor(a * 20) / 20;
+    if (HEAD && HEAD.key === key && a >= HEAD.a && a < HEAD.a + .15) a = HEAD.a;
     HEAD = {key: key, a: a};
-    tb.style.setProperty("--hz", a); tb.style.setProperty("--hzs", b); tb.style.setProperty("--hh", Math.ceil(42 * a + 6 + 38 * b) + "px");
+    var half = need * a / 2, x = Math.max(l + 12 + half, Math.min(r - 12 - half, c));
+    tb.style.setProperty("--hz", a); tb.style.setProperty("--hh", Math.ceil(44 * a * rows + 6 * (rows - 1)) + "px");
+    tb.style.setProperty("--hcx", Math.round(x - box.left) + "px");
   }
   (function fitMap() {
     var lay = els.map && els.map.closest(".layout.game"), col = lay && els.map.closest(".mapcol");
@@ -481,7 +490,7 @@ function make(cfg) {
       if (busy) return; busy = true;
       packNotes();
       if (!mq.matches) { lay.style.removeProperty("--lh"); lay.style.removeProperty("--c"); lay.style.removeProperty("--mrow"); busy = false; return; }
-      if (String(getComputedStyle(lay).getPropertyValue("--mapfull")).trim() === "1") fitHead(lay, col.clientWidth - 2 - 20, 20);
+      if (String(getComputedStyle(lay).getPropertyValue("--mapfull")).trim() === "1") fitHead(lay, col, col.clientWidth - 2 - 20, 20);
       var top = lay.getBoundingClientRect().top + (window.scrollY || 0), lh = Math.max(520, Math.floor(innerHeight - top - 10));
       lay.style.setProperty("--lh", lh + "px");
       /* the map's height follows its width: the map rows shrink to the map and the command bar under it takes the
@@ -491,7 +500,7 @@ function make(cfg) {
       var sc = els.map.parentNode, pad = sc ? (parseFloat(getComputedStyle(sc).paddingLeft) || 0) * 2 : 0;
       /* map first (Captain Russell, 21 Dec 2026): the map column spans the layout's whole height, beside one sidebar */
       var full = String(cs.getPropertyValue("--mapfull")).trim() === "1";
-      var w = col.clientWidth - 2 - pad, h = (full ? lh - (notesEl ? notesEl.offsetHeight + 8 : 0) : lh - bar - gap) - 2 - pad;
+      var w = col.clientWidth - 2 - pad, h = (full ? lh - underMap() : lh - bar - gap) - 2 - pad;
       if (w > 0 && h > 0) {
         var c = Math.max(22, Math.floor(Math.min(w / E.mapW(), h / E.mapH()) * 10) / 10);
         lay.style.setProperty("--c", c + "px");
@@ -500,7 +509,12 @@ function make(cfg) {
       busy = false;
     }
     window.addEventListener("resize", fit);
-    if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(col);
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(function () { requestAnimationFrame(fit); }); ro.observe(col);
+      /* the toolbar's own parts change width too (the clock, Replay, one side or both), and the row above the map keeps clear */
+      if (stripEl) ro.observe(stripEl);
+      var tbar = lay.parentNode.querySelector(".toolbar"); if (tbar) [].forEach.call(tbar.children, function (k) { ro.observe(k); });
+    }
     requestAnimationFrame(fit); setTimeout(fit, 300);
   })();
   /* the state's own map (random maps): switch to it before anything reads the scenario */
@@ -536,7 +550,7 @@ function make(cfg) {
     var v = cfg.view(), g = st(), sd = u.side; if (!v) return [];
     var e = endOf(u), me = {type: u.type, side: sd, x: e[0], y: e[1]};
     return v.enemies.filter(function (t) { return t.x != null && U[t.type] && U[t.type].sam && E.dist(e[0], e[1], t.x, t.y) <= E.SEAD_RANGE; }).map(function (t) {
-      var why = E.enemyBaseCell(g, sd, t.x, t.y) && !(g.roe && g.roe.homeStrikes) ? "On an enemy home base: off limits until day " + E.HOME_DAY : E.noStrikeAt(g, t.x, t.y) ? "In a no-strike area today" : E.cityAt(t.x, t.y) ? "In a city: off limits" :
+      var why = E.noStrikeAt(g, t.x, t.y) ? "In a no-strike area today" : E.cityAt(t.x, t.y) ? "In a city: off limits" :
         (g.shipping || []).some(function (c) { return c[0] === t.x && c[1] === t.y; }) ? "In a shipping lane: off limits" : "";
       return {t: t, why: why, mk: isMarked(t.id), d: E.dist(e[0], e[1], t.x, t.y), o: why ? null : E.odds(g, me, t, "sead", {marked: isMarked(t.id)})};
     }).sort(function (p, q) { return (p.why ? 1 : 0) - (q.why ? 1 : 0) || (q.mk ? 1 : 0) - (p.mk ? 1 : 0) || p.d - q.d; });
@@ -769,6 +783,29 @@ function make(cfg) {
     var wfl = !sd ? '<div class="wflags" aria-hidden="true">' + E.SIDES.map(function (q) { var p = flagClear(q, Object.keys(g.bases || {}).map(function (id) { return g.bases[id]; }).filter(function (b) { return b.side === q; }).map(function (b) { return [b.x, b.y]; }));
       return '<span class="wflag ' + q + '" style="--ix:' + p[0].toFixed(3) + ";--iy:" + p[1].toFixed(3) + '">' + img(flagArt(q), "", "") + "<b>" + esc(NAME[q]) + "</b></span>"; }).join("") + "</div>" : "";
     els.map.innerHTML = terrainSvg() + html + wfl + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + seaLabel() + inames + fxLabs + "</div>" + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "") + overlay() + plans();
+    flyPlans();
+  }
+  /* A new move order flies its ghost from the unit's cell to the ordered one, then the name plate shows (Captain
+     Russell, 23 Dec 2026). The map is redrawn often (every edit comes back from the host), so a flight keeps its start
+     time and carries on where it was. Nothing flies on the first draw of a day or of another side's screen. */
+  function flyPlans() {
+    var who = (cfg.side() || "white") + ":" + st().turn, first = ui.flyFor !== who, was = first ? {} : ui.flyEnds || {}, now = {}, fl = first ? {} : ui.flights || {}, t = Date.now();
+    var calm = !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    els.map.querySelectorAll(".plan[data-to]").forEach(function (el) {
+      var id = el.dataset.u, u = unit(id), to = el.dataset.to; if (!u) return;
+      now[id] = to;
+      if (!first && !calm && was[id] !== to) {
+        var p = to.split(","), a = E.hexMid(u.x, u.y), b = E.hexMid(+p[0], +p[1]);
+        fl[id] = {to: to, t0: t, ms: Math.min(1000, 380 + 110 * E.dist(u.x, u.y, +p[0], +p[1])), dx: a[0] - b[0], dy: a[1] - b[1]};
+      }
+      var f = fl[id]; if (!f || f.to !== to || t - f.t0 >= f.ms || !el.animate) { delete fl[id]; return; }
+      el.classList.add("fly");
+      var an = el.animate([{transform: "translate(calc(-50% + var(--c) * " + f.dx.toFixed(3) + "), calc(var(--c) * " + f.dy.toFixed(3) + "))"}, {transform: "translate(-50%, 0)"}], {duration: f.ms, easing: "cubic-bezier(.35,.05,.3,1)"});
+      an.currentTime = t - f.t0;
+      an.onfinish = function () { el.classList.remove("fly"); };
+    });
+    Object.keys(fl).forEach(function (id) { if (!now[id]) delete fl[id]; });
+    ui.flyFor = who; ui.flyEnds = now; ui.flights = fl;
   }
   /* The threat overlay (deep dive, 21 Dec 2026): where the enemy units this side sees could shoot today, SAM reach
      and fighter missile reach from where they are now. Drawing only, from the side's own view. */
@@ -846,7 +883,7 @@ function make(cfg) {
         var right = +p[0] >= SC.w - 1, up = +p[1] + list.length > SC.h - 1;
         var dr = ordOf[u.id].units[u.id] && ordOf[u.id].units[u.id].drop;
         var rtb = E.damaged(u) && !u.parked;
-        out += '<span class="plan ' + s + (on ? " on" : "") + (dr ? " drop" : "") + (rtb ? " rtb" : "") + (right ? " right" : "") + (up ? " up" : "") + (lone ? " lone" : "") + '" data-u="' + esc(u.id) + '" style="--px:' + E.hexLeft(+p[0], +p[1]) + ";--py:" +  (E.hexTop(+p[0], +p[1]) + E.HEX_H * .75 - 1) + ";--pi:" + i + ";--st:" + (white ? SIDE_TONE[u.side] : seatTone(E.seatOfType(u.type))) + ";--rx:" + (E.mapW() - 1 - E.hexLeft(+p[0], +p[1])) + '" title="' + esc(u.label + " is moving here") + '">' +
+        out += '<span class="plan ' + s + (on ? " on" : "") + (dr ? " drop" : "") + (rtb ? " rtb" : "") + (right ? " right" : "") + (up ? " up" : "") + (lone ? " lone" : "") + '" data-u="' + esc(u.id) + '" data-to="' + k + '" style="--px:' + E.hexLeft(+p[0], +p[1]) + ";--py:" +  (E.hexTop(+p[0], +p[1]) + E.HEX_H * .75 - 1) + ";--pi:" + i + ";--st:" + (white ? SIDE_TONE[u.side] : seatTone(E.seatOfType(u.type))) + ";--rx:" + (E.mapW() - 1 - E.hexLeft(+p[0], +p[1])) + '" title="' + esc(u.label + " is moving here") + '">' +
           icon(u.type, s) + "<b>" + (dr ? "Island Takeover" : rtb ? "Home for repair" : esc((d.tag || d.short) + " " + String(u.label).split(" ").pop())) + "</b></span>";
       });
     });
@@ -993,6 +1030,7 @@ function make(cfg) {
     if (k !== "rview") ui.rview = null;
     if (k !== "trait") ui.trait = null;
     if (k !== "stat") ui.stat = null;
+    if (k !== "inj") ui.inj = null;
     if (k !== "cell") ui.cellv = null;
     /* the Upgrades / Build / Main effort action stays picked while its own tiles are used (Captain Russell, 14 Dec 2026) */
     if (k !== "atab" && k !== "buy" && k !== "focus") ui.atab = null;
@@ -1043,7 +1081,7 @@ function make(cfg) {
     if (here.length > 1) { only("cell"); ui.cellv = [x, y]; return redraw(); }
     selectUnit(here[0].id);
   }
-  function somethingPicked() { return !!(ui.stat || ui.coav || ui.mePick || ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait || (ui.buy && ui.buy.item)); }
+  function somethingPicked() { return !!(ui.stat || ui.inj || ui.coav || ui.mePick || ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait || (ui.buy && ui.buy.item)); }
   /* With nothing selected, the selection box reads the cell under the pointer, as the planning maps do (Captain Russell,
      22 Dec 2026): the base, the units there or the ground, exactly what a click on it would show. It stays on the last cell
      when the pointer leaves the map, so its list can be read and clicked; a click on the map keeps a cell selected. */
@@ -1154,7 +1192,7 @@ function make(cfg) {
     if (lay) lay.classList.toggle("wide", only != null);
     if (cfg.panelOnly) { if (only != null) {
       drawNotes([]);
-      els.panel.innerHTML = ecx(only); if (els.sel) els.sel.innerHTML = "";
+      drawStrip(null); els.panel.innerHTML = ecx(only); if (els.sel) els.sel.innerHTML = "";
       /* the planning and game over panels: the command bar keeps only the turn log (with the panel as its own tab
          where the panel sits in the sidebar) */
       var lt = !hasLog() || (merged() && ui.ctab !== "log") ? "acts" : "log";
@@ -1168,6 +1206,7 @@ function make(cfg) {
       notes = V.errors.filter(function (e) { return !/^No unit/.test(e); });
     }
     drawNotes(notes);
+    drawStrip(sd && O() ? sd : null);
     h += injectCard(sd, "now");
     var cmdH = sd && O() ? cmdArea(sd, sel) : hasLog() ? tabsHtml([["log", logName()]], "log") : "";
     if (!(sd && O())) ui.tabNow = hasLog() ? "log" : "acts";
@@ -1178,10 +1217,10 @@ function make(cfg) {
     var mePickOn = sd && O() && els.sel && ui.mePick;
     var actOn = sd && O() && els.sel && ui.act && actionItems(sd).filter(function (q) { return q.k === ui.act; })[0];
     if (sd && O() && ui.act && !actOn) ui.act = null;
-    var bviewOn = sd && O() && ui.tabNow === "blds" && ui.bview, rviewOn = sd && O() && ui.tabNow === "research" && ui.rview;
+    var bviewOn = sd && O() && (ui.tabNow === "blds" || stripOn()) && ui.bview, rviewOn = sd && O() && ui.tabNow === "research" && ui.rview;
     var baseOn = ui.base && st().bases && st().bases[ui.base];
     var traitOn = ui.tabNow === "traits" && ui.trait;
-    var coaH = ui.coav && cfg.coaCard ? cfg.coaCard() : "", statH = ui.stat ? statCard(ui.stat) : "";
+    var coaH = ui.coav && cfg.coaCard ? cfg.coaCard() : "", statH = ui.stat ? statCard(ui.stat) : ui.inj ? injectDetail(ui.inj, sd) : "";
     ["score", "supply"].forEach(function (id) { var e = document.getElementById(id); if (e) e.dataset.on = ui.stat || ""; });
     var selH = tt && tt.open && ttDock() ? ttDetail(ttSide(), E.catalog(g, ttSide())) : coaH ? coaH : statH ? statH : baseOn ? baseCard(ui.base) : bviewOn ? bldDetail(sd, ui.bview) : rviewOn ? resDetail(sd, ui.rview) : buyOn ? buyDetail(sd) : mePickOn ? mePanel(sd) : focusOn ? focusDetail(sd) : actOn ? actDetail(actOn) : sel && sel.alive && sd && sel.side === sd ? unitSel(sel, sd, els.sel ? unitOrders(sel, sd) : "") : sel && sel.alive ? enemyCard(sel) : ui.cellv ? cellCard(ui.cellv) : ui.ground ? groundCard(ui.ground) : traitOn ? traitDetail(traitOn) : ui.hov ? hoverCard(ui.hov) : hintCard(sd);
     if (els.sel) els.sel.innerHTML = ecx(selH); else if (sel || ui.ground || baseOn || coaH || statH) h += selH;
@@ -1284,7 +1323,7 @@ function make(cfg) {
         row("Hold an island when the game ends", "+" + K.end, "For each island, on top of that day's points."),
         row("Destroy an enemy unit", "+" + Math.min.apply(null, ks) + " to +" + Math.max.apply(null, ks), "The costlier the unit, the more it pays. Decoys pay nothing."),
         row("Destroy an enemy Outpost", "+" + K.outpost, "Plus everything built there."),
-        row("Knock out the enemy Main Base", "+" + K.main, "Once. From day " + E.HOME_DAY + ", when strikes on home bases open.")]);
+        row("Knock out the enemy Main Base", "+" + K.main, "Once.")]);
       h += list("How you lose them", [row("Strike into a city", "\u22122", "", true), row("Strike in a civilian shipping lane", "\u22125", "", true)]);
     } else if (k === "sup") {
       var ps = o ? E.approvedSpend(g, s, o) : 0;
@@ -1330,7 +1369,7 @@ function make(cfg) {
       (bv.out ? "Knocked out" : bv.runway === "cratered" ? "Runway cratered: no launches or landings" : bv.runway === "unknown" ? "Runway: not seen" : "Runway open") + "</small></div></div>";
     var bmax = baseMax(b), K = E.SCORE;
     if (!bv.out) h += '<div class="bhealth"><span>Hit points</span><i class="bhp big"><i style="width:' + Math.round(100 * (bv.hp == null ? bmax : bv.hp) / bmax) + '%"></i></i><b>' + (bv.hp == null ? "?" : bv.hp) + " of " + bmax + "</b></div>";
-    h += '<p class="note">' + (bv.out ? "It pays half and scores nothing more." : (own ? "The enemy scores " : "Destroying it scores ") + vpAmt(main ? K.main : K.outpost, E.OTHER[b.side]) + (own ? " for destroying it" : "") + (main ? "" : ", plus everything built there") + "." + (main && !(g.roe && g.roe.homeStrikes) ? " Home bases can't be hit until day " + E.HOME_DAY + "." : "")) + "</p>";
+    h += '<p class="note">' + (bv.out ? "It pays half and scores nothing more." : (own ? "The enemy scores " : "Destroying it scores ") + vpAmt(main ? K.main : K.outpost, E.OTHER[b.side]) + (own ? " for destroying it" : "") + (main ? "" : ", plus everything built there") + ".") + "</p>";
     if (own) h += '<p class="bdtx">Each day: +' + (main ? SC.income.main / (bv.out ? 2 : 1) + " supply and +" + SC.researchFrom.main + " research points" : SC.income.forward + " supply while the runway is open") + "." + (bv.stock ? " Spare salvos here: " + bv.stock + "." : "") + "</p>";
     h += '<p class="blk2">Units here <small>' + units.length + "</small></p>";
     h += units.length ? '<div class="bunits">' + units.map(function (u) {
@@ -1545,7 +1584,8 @@ function make(cfg) {
       reqs = cfg.requests ? (cfg.requests() || []).length : 0, nt = n + reqs + todayItems(sd).length;
     var resOpen = Object.keys(UPG).filter(function (k) { return resState(sd, k)[0] === "open" && canBuyItem("upg:" + k); }).length;
     var tabsL = [].concat(merged() ? [["acts", tabLbl("Actions", "")]] : [], 
-      [["units", tabLbl("Units", "")], ["blds", tabLbl("Buildings", "")], ["today", tabLbl("Today", nt ? String(nt) : "")]],
+      stripOn() ? [] : [["units", tabLbl("Units", "")], ["blds", tabLbl("Buildings", "")]],
+      [["today", tabLbl("Today", nt ? String(nt) : "")]],
       [["traits", tabLbl(merged() ? "Traits" : (sd === "china" ? "China" : "USA") + " Traits", "")]],
       hasLog() ? [["log", tabLbl(logName(), "")]] : []);
     /* Units and Buildings are two tabs since 20 Dec 2026 (Captain Russell; they were one Forces tab with chips) */
@@ -1561,7 +1601,7 @@ function make(cfg) {
     if (t === "log" || t === "acts") return h;
     h += '<div class="cbody">';
     if (t === "focus") h += focusCard(sd);
-    else if (t === "today") h += '<div class="today2"><div>' + '<p class="bgh">Buy list and requests</p>' + buyListCard(sd) + "</div><div>" + todayCard(sd) + "</div></div>";
+    else if (t === "today") h += '<div class="today2' + (merged() ? " one" : "") + '"><div>' + '<p class="bgh">Buy list and requests</p>' + buyListCard(sd) + "</div><div>" + todayCard(sd) + "</div></div>";
     else if (t === "blds") h += bldsCard(sd);
     else if (t === "traits") h += traitsCard(sd);
     else h += unitList(sd);
@@ -1647,14 +1687,13 @@ function make(cfg) {
       .forEach(function (q) { rows.push(oddsLine(E.odds(g, me, {x: cell[0], y: cell[1], type: "garrison"}, kind, cx(q.id)), "to destroy the " + B[q.kind].name + (isMarked(q.id) ? " (designated)" : ""))); });
     var b = E.baseAt(g, cell[0], cell[1]);
     var sb = b && v.bases.filter(function (q) { return q.id === b.id; })[0];
-    if (sb && b.side !== sd && !(g.roe && g.roe.homeStrikes) && E.enemyBaseCell(g, sd, cell[0], cell[1])) rows.push('<li class="none">Home bases are off limits until day ' + E.HOME_DAY + ".</li>");
     if (sb && b.side !== sd) rows.push(oddsLine(E.odds(g, me, {x: cell[0], y: cell[1], type: "garrison"}, kind, ctx), "to hit " + b.name + (sb.hp != null ? " (" + sb.hp + " of " + baseMax(b) + " hit points left)" : "")));
     if (kind === "salvo") v.enemies.filter(function (q) { return U[q.type].sam && E.dist(q.x, q.y, cell[0], cell[1]) <= E.samRangeOf(g, q); })
       .forEach(function (q) { var io = E.odds(g, q, me, "intercept", {salvoStealth: U[u.type].salvoStealth}); rows.push('<li class="them"><b>' + io.pct + "%</b> " + esc(q.label) + " intercepts each missile</li>"); });
     if (E.noStrikeAt(g, cell[0], cell[1])) rows.unshift('<li class="none">Inside the no-strike area today (ROE inject).</li>');
     var city = E.cityAt(cell[0], cell[1]);
     if (city) rows.unshift('<li class="them">' + esc(city) + " is a city: firing here costs your side 2 points, hit or miss.</li>");
-    if (!rows.length) rows.push('<li class="none">Nothing your side can see there yet. Strikes need a target your side can see (an enemy base counts, from day ' + E.HOME_DAY + ').</li>');
+    if (!rows.length) rows.push('<li class="none">Nothing your side can see there yet. Strikes need a target your side can see.</li>');
     return '<ul class="odds">' + rows.join("") + "</ul>";
   }
   function airOdds(u, sd, e) {
@@ -1717,15 +1756,28 @@ function make(cfg) {
     if (sd !== "usa" || E.baseAt(g, at[0], at[1]) || !E.landingOk(at[0], at[1])) return false;
     return isl ? E.islandOwner(g, isl) === sd : E.isCoast(sd, at[0], at[1]);
   }
+  /* An inject shows only its picture and name; a click explains it in the selection box (Captain Russell, 23 Dec 2026). */
+  function injectList() { var v = cfg.view(); return (v ? v.injects : st().injects) || []; }
+  function injectKey(i) { return i.turn + ":" + i.k + ":" + i.to; }
+  function injectArt(i, sd) { return pick((ART.injects || {})[i.k], i.to === "both" ? sd || "usa" : i.to); }
   function injectCard(sd, part) {
-    var g = st(), v = cfg.view(), list = (v ? v.injects : g.injects) || [];
+    var g = st(), now = part === "now";
+    var list = injectList().filter(function (i) { return (i.turn === g.turn) === now; });
+    if (!now) list = list.slice(-2).reverse();
     if (!list.length) return "";
-    var now = list.filter(function (i) { return i.turn === g.turn; }), old = list.filter(function (i) { return i.turn !== g.turn; }).slice(-2).reverse();
-    if (part === "now" && !now.length) return "";
-    if (part === "old") return old.length ? '<p class="injold"><b>Earlier injects</b> ' + old.map(function (i) { return '<span>Day ' + i.turn + ": " + esc(i.name) + "</span>"; }).join("") + "</p>" : "";
-    if (part === "now") old = [];
-    return '<section class="card injects' + (part === "now" ? " today" : "") + '"><h3>' + (part === "now" ? "Inject today" : "Injects") + '</h3><ul class="inj">' + now.map(function (i) { return '<li class="now">' + img(pick((ART.injects || {})[i.k], i.to === "both" ? sd || "usa" : i.to), "ith", "") + "<div><b>" + esc(i.name) + "</b> " + esc(i.text) + (sd ? "" : ' <small>(told to ' + (i.to === "both" ? "both sides" : NAME[i.to]) + ")</small>") + "</div></li>"; }).join("") +
-      old.map(function (i) { return '<li><small>Day ' + i.turn + ":</small> " + esc(i.name) + "</li>"; }).join("") + "</ul></section>";
+    var btn = function (i, cls, inner) {
+      var on = ui.inj === injectKey(i);
+      return '<button type="button" class="' + cls + (on ? " on" : "") + '" data-act="inject" data-val="' + esc(injectKey(i)) + '" aria-pressed="' + on + '">' + inner + "</button>";
+    };
+    if (!now) return '<p class="injold"><b>Earlier injects</b> ' + list.map(function (i) { return btn(i, "lnk", "Day " + i.turn + ": " + esc(i.name)); }).join("") + "</p>";
+    return '<section class="card injects today"><h3>Inject today</h3>' + list.map(function (i) { return btn(i, "injb", img(injectArt(i, sd), "ith", "") + "<b>" + esc(i.name) + "</b>"); }).join("") + "</section>";
+  }
+  function injectDetail(key, sd) {
+    var i = injectList().filter(function (q) { return injectKey(q) === key; })[0];
+    if (!i) return "";
+    return '<section class="card ucard sel bdet injdet"><div class="uhead bigpic"><span class="uthumb">' + img(injectArt(i, sd), "", i.name) + "</span>" +
+      '<div class="uht"><i class="trk">Inject · Day ' + i.turn + "</i><b>" + esc(i.name) + "</b></div></div>" +
+      '<p class="mefx">' + esc(i.text) + "</p>" + (sd ? "" : '<p class="note">Told to ' + (i.to === "both" ? "both sides" : NAME[i.to]) + ".</p>") + "</section>";
   }
   /* Actions available (Captain Russell, 13 Dec 2026: in place of This turn): a picture card for everything this
      player can act on this day: each of their units, the main effort (JFACC), the buys, cyber, the satellite,
@@ -1887,7 +1939,9 @@ function make(cfg) {
     /* Force Development heads the panel on every seat's screen (Captain Russell, 20 Dec 2026: off the bottom bar) */
     var h = '<section class="card acts">' + (merged() ? "" : "<h3>Actions available</h3>") + fdBtn(sd);
     var cardsAt = h.length;
-    if (mineU.length) {
+    /* the strip under the map already shows every unit with its orders (Captain Russell, 23 Dec 2026: no repeats, less
+       scrolling); without the strip (a narrow window) the cards stay here */
+    if (mineU.length && !stripOn()) {
       h += '<p class="agh"><span>Your units</span><small>' + (lk ? "" : idle.length ? idle.length + " without orders · <kbd>N</kbd> next" : "every unit has orders") + "</small></p>";
       h += '<div class="ucards">' + mineU.map(function (u) {
         var d = U[u.type], bits = ordBits(u), pend = false, none = !(O().units[u.id] && Object.keys(O().units[u.id]).length), ai = offMap(u) ? aiOf(u) : null;
@@ -1949,7 +2003,7 @@ function make(cfg) {
     if (on && !meNow()) h += '<p class="warn">Comms are down today: the main effort gives no bonus.</p>';
     /* once locked in, the main effort can't change today (Captain Russell, 19 Dec 2026) */
     if (on && o.meLock) h += '<p class="melk"><span class="tag go">✓ Locked in</span></p>';
-    else if (on && can && !locked()) h += '<div class="bdrow"><button type="button" class="btn go" data-act="melock">Lock in ' + esc(fo.name) + '</button><button type="button" class="lnk" data-act="focus" data-val="">Clear the main effort</button></div><p class="note">Once locked in it can\'t change today.</p>';
+    else if (on && can && !locked()) h += '<div class="bdrow"><button type="button" class="btn go" data-act="melock">Lock in ' + esc(fo.name) + '</button><button type="button" class="lnk" data-act="focus" data-val="">Clear the main effort</button></div>';
     return h + "</section>";
   }
   /* the five main efforts as one list in the selection box, the picked one explained under it (Captain Russell, 21 Dec 2026) */
@@ -2059,8 +2113,9 @@ function make(cfg) {
   function builtOf(sd, k) { return (st().buildings || []).filter(function (b) { return b.alive && b.side === sd && (!k || b.kind === k); }); }
   function queuedOf(item) { return E.allBuys(O()).filter(function (q) { return q.b.item === item && (O().approve || {})[q.b.id] !== false; }).length; }
   /* Buildings: standing or bought today (Captain Russell, 19 Dec 2026; its own tab since 20 Dec 2026). */
+  function queuedBlds() { return E.allBuys(O()).filter(function (x) { return String(x.b.item).indexOf("bld:") === 0 && (O().approve || {})[x.b.id] !== false; }); }
   function bldsCard(sd) {
-    var have = builtOf(sd), q = E.allBuys(O()).filter(function (x) { return String(x.b.item).indexOf("bld:") === 0 && (O().approve || {})[x.b.id] !== false; }), h = "";
+    var have = builtOf(sd), q = queuedBlds(), h = "";
     if (!have.length && !q.length) return '<p class="note">No buildings yet. Ask for one in Force Development; the A4/A7 approves it.</p>';
     /* a tap on a building explains what it provides in the selection box (Captain Russell, 19 Dec 2026) */
     var tile = function (k, where, state, badge, id) { var d = B[k] || {};
@@ -2142,7 +2197,7 @@ function make(cfg) {
     if (g.camo && g.camo[sd] === g.turn) out.push(["Yesterday's main effort", "Force protection", "Camouflaged today: the enemy's satellite photo today shows none of your units."]);
     if (d.kind === "air" && u.parked) {
       var pl = E.fieldAt(g, sd, u.x, u.y);
-      ["shelters", "maint", "fuelfarm", "hangar"].forEach(function (k) { if (pl && B[k] && E.hasB(g, sd, k, pl)) out.push(["Building", B[k].name, B[k].text]); });
+      ["shelters", "maint", "fuelfarm"].forEach(function (k) { if (pl && B[k] && E.hasB(g, sd, k, pl)) out.push(["Building", B[k].name, B[k].text]); });
     }
     return out;
   }
@@ -2205,11 +2260,60 @@ function make(cfg) {
     return b;
   }
   /* Units: every unit as a small chip by seat; a chip with orders shows them in its tooltip and a tick. */
+  /* Units and buildings sit in one strip under the map, like Your day 1 forces in Mission analysis (Captain Russell,
+     23 Dec 2026: the space the one-row header freed). Narrow windows have no room under the map and keep the two tabs.
+     Its height never changes: the tiles get narrower as a side grows, and past that the strip scrolls sideways. */
+  var stripMq = window.matchMedia && window.matchMedia("(min-width:1000px)");
+  if (stripMq && stripMq.addEventListener) stripMq.addEventListener("change", function () { if (stripEl && st()) redraw(); });
+  function stripOn() { return !!(stripEl && merged() && stripMq && stripMq.matches); }
+  /* does this unit have its orders for the day (the satellite and cyber team act through their A6 tasks) */
+  function ordered(u) {
+    var o = O() || {}, k = U[u.type].kind;
+    if (k === "space") return !!(o.sat || E.satUsed(st(), u.side));
+    if (k === "cyber") return !!(o.cyber && (o.cyber.attack || o.cyber.protect));
+    return Object.keys((o.units || {})[u.id] || {}).length > 0;
+  }
+  function seatUnits(sd, id) { return st().units.filter(function (u) { return u.alive && u.side === sd && (U[u.type].seat === id || (id === "DIRMOBFOR" && u.type === "garrison")); }); }
+  function drawStrip(sd) {
+    if (!stripEl) return;
+    stripEl.hidden = !(sd && stripOn()); if (stripEl.hidden) { stripEl.innerHTML = ""; return; }
+    /* what a unit waits on, as its card on Actions says it: a SAM posture, an airlifter's cargo, a satellite or cyber task */
+    var AI = {}; if (O()) actionItems(sd).forEach(function (q) { AI[q.k] = q; });
+    var waits = function (u) {
+      var d = U[u.type], k = d.kind, g = st(), a = k === "space" ? AI.sat : k === "cyber" ? AI.cyber : null, b;
+      if (locked()) return "";
+      if (a) return a.urgent ? "waits on its task" : "";
+      if (d.sam && u.type !== "decoy" && !u.aboard && !E.postureLocked(g, u)) return "lock in its posture";
+      if (d.carry && E.cargoEmpty(g, u) && (b = E.baseAt(g, u.x, u.y)) && b.side === u.side && E.loadable(g, u).length) return "lock in its cargo";
+      return ""; };
+    /* a screen with no units of its own (the JFACC) shows them all at full strength */
+    var n = 0, cols = stripEl.querySelector(".fscols"), at = cols ? cols.scrollLeft : 0, some = myUnits().length > 0;
+    var group = function (name, yours, tiles) { n += tiles.length; return '<div class="fsg' + (yours ? " yours" : "") + '"><p class="fsh">' + esc(name) + '</p><div class="fsr">' + tiles.join("") + "</div></div>"; };
+    var tile = function (cls, attrs, title, art, mark, name) { return '<button type="button" class="fst' + cls + '"' + attrs + ' title="' + esc(title) + '"><span class="fsp">' + art + mark + "</span><b>" + esc(name) + "</b></button>"; };
+    var h = E.SEATS.map(function (s) {
+      var us = seatUnits(sd, s.id); if (!us.length) return "";
+      return group(s.name.split(" /")[0], us.some(function (u) { return ctl(u) === "mine"; }), us.map(function (u) {
+        var my = ctl(u) === "mine", wt = my ? waits(u) : "", has = my && !wt && ordered(u), art = unitArt(U[u.type].kind === "decoy" ? u.looks : u.type, sd);
+        return tile((ui.sel === u.id ? " on" : "") + (wt ? " urgent" : "") + (my || !some ? "" : " other"), ' data-sel="' + u.id + '"', u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (my ? wt ? ": " + wt : has ? ": orders set" : ": no orders yet" : ""),
+          art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>", my ? '<i class="fsm' + (has ? " ok" : "") + '" aria-hidden="true">' + (has ? "✓" : "") + "</i>" : "", u.label);
+      }));
+    }).join("");
+    var blds = builtOf(sd).map(function (b) { return {k: b.kind, id: b.id, where: E.placeName ? E.placeName(st(), b.place) : ""}; }).concat(queuedBlds().map(function (x) {
+      return {k: x.b.item.slice(4), id: x.b.id, where: x.b.at ? E.placeName(st(), x.b.at) : x.seat, q: true}; }));
+    if (blds.length) h += group("Buildings", false, blds.map(function (b) {
+      var name = (B[b.k] || {}).name || b.k;
+      return tile(" fbld" + (b.q ? " queued" : "") + (ui.bview && ui.bview.id === b.id ? " on" : ""), ' data-act="bview" data-val="' + esc(b.k) + '" data-id="' + esc(b.id) + '" data-where="' + esc(b.where) + '"',
+        name + ", " + b.where + (b.q ? ": on today's list" : ""), img(itemArt("bld:" + b.k, sd), "", ""), "", name);
+    }));
+    stripEl.innerHTML = '<div class="fscols" style="--n:' + n + ";--g:" + (h.split('class="fsg').length - 1) + '">' + h + "</div>";
+    cols = stripEl.firstChild; cols.scrollLeft = at;
+    cols.classList.toggle("fsmore", cols.scrollWidth > cols.clientWidth + 2);
+  }
   function unitList(sd) {
-    var g = st(), h = '<div class="ugrps">';
+    var h = '<div class="ugrps">';
     E.SEATS.forEach(function (s) {
       if (s.id === "JFACC") return;
-      var us = g.units.filter(function (u) { return u.alive && u.side === sd && (U[u.type].seat === s.id || (s.id === "DIRMOBFOR" && u.type === "garrison")); });
+      var us = seatUnits(sd, s.id);
       if (!us.length) return;
       var yours = us.some(function (u) { return ctl(u) === "mine"; });
       h += '<div class="ugrp' + (yours ? " yours" : "") + '"><p class="cgh">' + esc(s.name.split(" /")[0]) + (yours ? ' <span class="ytag">Yours</span>' : cfg.seatNote ? cfg.seatNote(s.id) : "") + '</p><div class="ugt">' + us.map(function (u) {
@@ -2217,10 +2321,7 @@ function make(cfg) {
         if (o.to) bits.push("to " + sec(o.to));
         if (o.strike) bits.push("strike " + sec([o.strike.x, o.strike.y])); if (o.salvo) bits.push("salvo " + sec([o.salvo.x, o.salvo.y]));
         if (o.drop) bits.push("garrison"); if (o.ace) bits.push("ACE strip"); if (o.fire) bits.push("DF-26 " + sec([o.fire.x, o.fire.y])); if (d.kind === "decoy") bits.push("looks like " + U[u.looks].short); if (d.sam && u.type !== "decoy") bits.push(E.SAM_MODES[E.samMode({mode: o.mode || u.mode})].name);
-        var has = Object.keys(o).length > 0, c2 = ctl(u), art = unitArt(d.kind === "decoy" ? u.looks : u.type, sd);
-        /* the satellite and cyber team act through their A6 tasks, not unit orders (Captain Russell, 21 Dec 2026) */
-        if (d.kind === "space") has = !!(O() && (O().sat || E.satUsed(st(), sd)));
-        if (d.kind === "cyber") has = !!(O() && O().cyber && (O().cyber.attack || O().cyber.protect));
+        var has = ordered(u), c2 = ctl(u), art = unitArt(d.kind === "decoy" ? u.looks : u.type, sd);
         var badge = c2 === "mine" ? (has ? '<i class="cts">✓ Orders</i>' : '<i class="cts q">No orders</i>') : "";
         return '<button type="button" class="ct unit' + (ui.sel === u.id ? " on" : "") + (c2 === "other" ? " other" : "") + '" data-sel="' + u.id + '" title="' + esc(u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (bits.length ? ": " + bits.join(", ") : "")) + '">' +
           '<span class="ctp">' + (art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>") + badge + '</span><span class="ctn"><span class="uic ' + sd + '">' + icon(u.type, sd) + "</span>" + esc(u.label) + "</span></button>";
@@ -2332,6 +2433,7 @@ function make(cfg) {
     var tm = e.target.closest && e.target.closest("abbr.term");
     if (tm && root.SFGuide) { var sd0 = cfg.side(); root.SFGuide.open(cfg.guideSeats ? cfg.guideSeats() : [], sd0 || "usa"); return; }
     var t = e.target.closest("[data-act],[data-sel]"); if (!t || t.tagName === "SELECT" || t.type === "checkbox" || t.disabled) return;
+    if (t.dataset.sel && ui.sel === t.dataset.sel && t.classList.contains("fst")) { only(""); return redraw(); }
     if (t.dataset.sel) { if (unitAction(t.dataset.sel)) return selectUnit(t.dataset.sel); only("unit"); ui.sel = t.dataset.sel; ui.pick = null; ui.ground = null; return redraw(); }
     var act = t.dataset.act, val = t.dataset.val, u = ui.sel ? unit(ui.sel) : null;
     if (act === "baseclose") { only(""); ui.pick = null; return redraw(); }
@@ -2350,6 +2452,7 @@ function make(cfg) {
       O().mainEffort = val || null; changedTeam("mainEffort"); return redraw();
     }
     if (act === "fdopen") { ttToggle(!(tt.open && ttDock())); return; }
+    if (act === "inject") { var iw = ui.inj === val; ui.pick = null; only("inj"); ui.inj = iw ? null : val; return redraw(); }
     if (act === "trait") { var tw = ui.trait === val; only("trait"); ui.trait = tw ? null : val; return drawPanel(); }
     if (act === "apick") { var was = ui.act === val; only("act"); ui.act = was ? null : val; return redraw(); }
     if (act === "bpick") { var bw = ui.buy && ui.buy.item === val; only("buy"); ui.buy = {item: bw ? "" : val, at: "", unit: ""}; ui.ctab = "build"; return drawPanel(); }
@@ -2439,7 +2542,7 @@ function make(cfg) {
     else if (cfg.onPanel) { cfg.onPanel(act, t); return; }
     redraw();
   }
-  [els.panel, els.sel, els.cmd].forEach(function (el) { if (el) { el.addEventListener("click", onClick); el.addEventListener("change", onChange); } });
+  [els.panel, els.sel, els.cmd, stripEl].forEach(function (el) { if (el) { el.addEventListener("click", onClick); el.addEventListener("change", onChange); } });
   /* the locked-in COA badge left of the Victory Points draws the COA over the live map (Captain Russell, 22 Dec 2026) */
   var coaTopEl = document.getElementById("coaTop"); if (coaTopEl && !coaTopEl._wired) { coaTopEl._wired = true; coaTopEl.addEventListener("click", onClick); }
   document.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("afold")) ui.basesOpen = e.target.open; }, true);
@@ -2587,7 +2690,7 @@ function make(cfg) {
     return !!(els.sel && merged() && ttMq && ttMq.matches && !document.querySelector("dialog[open]") && !(cfg.panelOnly && cfg.panelOnly() != null));
   }
   /* something else on the game screen was picked, so the selection box and the map belong to that */
-  function ttElse() { return !!(ui.pick || ui.stat || ui.coav || ui.mePick || ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait); }
+  function ttElse() { return !!(ui.pick || ui.stat || ui.inj || ui.coav || ui.mePick || ui.sel || ui.base || ui.cellv || ui.ground || ui.act || ui.fview || ui.bview || ui.rview || ui.trait); }
   function ttSync() {
     if (!tt.wrap) return;
     var dock = ttDock(); if (tt.open && dock && ttElse()) tt.open = false;
@@ -2736,10 +2839,13 @@ function seaSpot() {
 }
 function seaLabel() { var p = seaSpot(); return '<span class="seaname" style="--ix:' + p.x.toFixed(3) + ";--iy:" + p.y.toFixed(3) + '">' + esc(p.name) + "</span>"; }
 function prizeIcon(isl) { return '<i class="prz-i b-' + esc((isl && isl.bonus) || "none") + '">' + (PRIZE_I[isl && isl.bonus] || PRIZE_I.none) + "</i>"; }
+/* one row of what it pays each day, then its special effect (Captain Russell, 23 Dec 2026: the full sentences and the end
+   of match points were too wordy); the Victory Points card and the packet keep the rest */
 function prizeHtml(isl) {
   if (!isl) return "";
-  return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>Hold ' + esc(isl.name) + " to get</small><b class=\"pvp\">" + vpAmt(SFEngine.islandVp(isl)) + " a day, plus " + vpAmt(SFEngine.SCORE.end) + " if you hold it at the end</b><b>" + vpx(esc(SFEngine.islandBonus(isl))) + "</b>" +
-    (isl.note ? "<em>" + vpx(esc(isl.note)) + "</em>" : "") + "</span></div>";
+  var E = SFEngine, d = E.PERKS[isl.bonus], sup = E.SCENARIO.income.island + (isl.income || 0);
+  return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>Hold ' + esc(isl.name) + ' to get</small><b class="pvp">' +
+    vpAmt(E.islandVp(isl)) + " " + ecx(sup + " supply") + (isl.bonus === "lab" ? " " + ecx("1 research point") : "") + " a day</b>" + (d ? "<b>" + ecx(esc(d.card)) + "</b>" : "") + "</span></div>";
 }
 /* During a match the Storm HQ bar and the footer step aside, as on Practicum Adventure's game screen, and a small arrow in
    the toolbar leads back (Captain Russell, 21 Dec 2026: the game gets the whole window) */

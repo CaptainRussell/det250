@@ -7,7 +7,7 @@ A near mirror match: both sides share the core rules, seats, buildings, upgrades
 - Seven staff seats with the same titles (JFACC, A2, A3, DIRMOBFOR, A4/A7, A5/A9, A6).
 - Starting force: 7 units at the Main Base (1 air superiority fighter, 1 airlifter, 1 garrison, 1 ISR drone, 1 SAM battery, the satellite, the cyber team), 20 supply, 3 research points, no buildings and no Outposts.
 - Income: 8 supply and 2 research points a day from the Main Base, 2 supply from each open Outpost, plus islands and Agile logistics.
-- Bases: a Main Base has 8 hit points (15 VP once for knocking it out, then half its supply), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time. Home bases can be struck from day 6.
+- Bases: a Main Base has 8 hit points (15 VP once for knocking it out, then half its supply), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time. Bases can be struck from day 1.
 - The same production buildings, support buildings, 14 upgrades (same research point costs) and decoys. The same SAM postures (Enhanced Sensors, Stealth, Hit and Run), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift.
 - The same six COA types (each gives one ability for the whole match), the same schemes of maneuver and the same five main efforts.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), satellite (KH-11 / Yaogan) and cyber team (CMT / CSF) have the same numbers. The SAM batteries are the same except against missiles (below).
@@ -34,7 +34,6 @@ With both seen and in range, an F-22 hits a J-20 70% of the time and a J-20 hits
 
 ## Unique building
 
-- **China, Underground hangar** (5 supply, needs Civil Engineer Squadron): aircraft parked there can't be struck, but move 1 less the day they launch.
 - **USA, ACE strip** (3 supply, JFACC approves; Captain Russell, 21 Dec 2026): a US garrison that stays put on an island the USA holds builds it (an order on the garrison, not Force Development). From the next day US aircraft refuel and park there, one strip an island. It is the cheap version of an Outpost: no supply income, no radar and no other base buildings.
 
 ## Traits

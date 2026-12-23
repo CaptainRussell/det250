@@ -186,9 +186,7 @@ function pack(g, c) {
   const g = E.newGame({ seed: 8 });
   const b = place(g, "usa", "B-2 1", 5, 4);
   const v = E.validate(g, "usa", { units: { [b.id]: { salvo: { x: 2, y: 2 } } } });
-  ok(v.errors.length === 1 && /off limits/.test(v.errors[0]), "home-base salvo refused");
-  g.roe.homeStrikes = true;
-  ok(E.validate(g, "usa", { units: { [b.id]: { salvo: { x: 2, y: 2 } } } }).errors.length === 0, "allowed after the ROE change");
+  ok(v.errors.length === 0 && v.orders.units[b.id].salvo, "a home base can be struck from day 1");
 }
 
 // 9. Garrisons, holding an island, income and points
@@ -308,7 +306,7 @@ function pack(g, c) {
     ok(E.spendsOf(q, "usa", { buyA3: [{ id: "a", item: "upg:lraam" }] }).some(x => x.res && x.cost === E.UPGRADES.lraam.cost), "the JFACC approves upgrades too");
   }
   ok(E.catalog(E.newGame({ seed: 1 }), "usa").some(c => c.item === "unit:cca") && !E.catalog(E.newGame({ seed: 1 }), "usa").some(c => c.item === "unit:df26"), "only the USA buys CCAs");
-  ok(E.catalog(E.newGame({ seed: 1 }), "china").some(c => c.item === "bld:hangar") && !E.catalog(E.newGame({ seed: 1 }), "usa").some(c => c.item === "bld:hangar"), "only China builds underground hangars");
+  ok(!E.catalog(E.newGame({ seed: 1 }), "china").some(c => c.item === "bld:hangar"), "no underground hangar (23 Dec 2026)");
 
   // buying a unit: paid now, arrives at the base at the end of the turn
   let g = pin(E.newGame({ seed: 30 })); g.supply.usa = 20;
@@ -363,7 +361,6 @@ function pack(g, c) {
   r = E.resolve(g, { usa: { buy: [{ id: "d", item: "bld:depot", at: "usa-main" }] } });
   ok(E.buildings(r.state, "usa", "depot").length === 1 && E.incomeFor(r.state, "usa").total === 14, "supply depot: +2 income");
   ok(E.validate(r.state, "usa", { buy: [{ id: "d2", item: "bld:depot", at: "usa-main" }] }).errors.length === 1, "one depot per base");
-  ok(E.validate(r.state, "usa", { buy: [{ id: "d3", item: "bld:hangar", at: "usa-main" }] }).errors.length === 1, "the USA can't build an underground hangar");
 
   // CCA wingman: +1 to the fighter's odds and takes the first hit
   g = pin(E.newGame({ seed: 33 }));
@@ -411,16 +408,6 @@ function pack(g, c) {
     ok(E.loadable(g, c).some(q => q.id === gar.id) && E.lockCargo(g, "usa", c.id, [gar.id]) && E.garrisonsAboard(g, c) === 1 && gar.aboard === c.id, "on a base the DIRMOBFOR locks in a bought garrison as the cargo");
     ok(!E.lockCargo(g, "usa", c.id, byLabel(g, "usa", "Patriot 1").id), "once locked in, the cargo can't change"); }
 
-  // underground hangar: aircraft there can't be struck, move 1 less
-  g = pin(E.newGame({ seed: 36 }));
-  g.buildings.push({ id: "b900", side: "china", kind: "hangar", place: "cn-north", x: 2, y: 2, alive: true });
-  const jp = byLabel(g, "china", "J-20 1"); jp.x = 2; jp.y = 2; jp.parked = true;
-  ok(E.moveAllowance(g, jp) === 4, "a J-20 in an underground hangar moves 1 less");
-  g.roe.homeStrikes = true;
-  const f35 = place(g, "usa", "F-35A 1", 3, 2); f35.loadout = "strike";
-  r = E.resolve(g, { usa: { units: { [f35.id]: { strike: { x: 2, y: 2, target: jp.id } } } } });
-  ok(!r.events.some(e => e.k === "strike" && e.target === jp.id), "it can't be struck there");
-
   // integrated air defense: +1 SAM range on a Chinese base
   g = pin(E.newGame({ seed: 37 }));
   ok(E.samRangeOf(g, byLabel(g, "china", "HQ-9 1")) === 3 && E.samRangeOf(g, byLabel(g, "usa", "Patriot 1")) === 2, "HQ-9 on a base reaches 3, Patriot 2");
@@ -439,17 +426,17 @@ function pack(g, c) {
   cv = E.view(g, "china").enemies.find(e => e.id === dcy.id);
   ok(cv && cv.type === "f22" && cv.label === "F-22", "decoys last: even next to it China still sees an F-22, with no number (19 Dec 2026)");
 
-  // injects: about one every other turn, the same for the same seed, the ROE card opens home bases
-  let draws = 0, roe = 0;
+  // injects: about one every other turn, the same for the same seed
+  let draws = 0;
   for (let s = 0; s < 100; s++) {
     let h = E.newGame({ seed: "inj" + s });
     while (!h.over) h = E.resolve(h, {}).state;
     draws += h.injects.length;
-    if (h.injects.some(i => i.k === "roe-home")) { roe++; ok(h.roe.homeStrikes, "the ROE inject allows home-base strikes"); }
+    ok(!h.injects.some(i => i.k === "roe-home"), "no home-base card");
     ok(h.injects.every(i => i.turn >= 2), "no inject before turn 2");
   }
   ok(draws / 100 >= 3 && draws / 100 <= 5, "about one inject every other turn (" + draws / 100 + " a game)");
-  console.log(`injects: ${draws / 100} a game, ROE home-base change in ${roe} of 100 games`);
+  console.log(`injects: ${draws / 100} a game`);
   const a = E.newGame({ seed: "same-deck" }), b = E.newGame({ seed: "same-deck" });
   ok(JSON.stringify(E.releaseInject(a).state.injects) === JSON.stringify(E.releaseInject(b).state.injects), "the same seed draws the same inject");
   // the 20 Dec 2026 deck: 15 map-based cards, every one side-neutral
@@ -1026,13 +1013,9 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(many.orders.buy.length === E.OUTPOST_MAX, "at most " + E.OUTPOST_MAX + " Outposts, got " + many.orders.buy.length);
   const sc = quiet(real({ seed: 122 })); E.setCoa(sc, "usa", "sustain", "hop");
   ok(E.resolve(sc, { usa: buy("14,10") }).state.supply.usa === sc.supply.usa - 3 + 8, "Sustain the Fight: an Outpost costs 3");
-  // home strikes open on day 6
-  let h = quiet(real({ seed: 123 }));
-  while (h.turn < E.HOME_DAY) { ok(!h.roe.homeStrikes, "home bases closed on day " + h.turn); h = E.resolve(h, {}).state; h.lastInject = 99; }
-  ok(h.roe.homeStrikes && h.injects.some(i => i.k === "roe-home"), "home bases open on day " + E.HOME_DAY);
   // hitting an Outpost: 3 hit points, 8 VP, its buildings go with it
   const strike = (coa) => {
-    const q = quiet(E.newGame({ seed: 124 })); q.roe.homeStrikes = true; if (coa) E.setCoa(q, "usa", coa);
+    const q = quiet(E.newGame({ seed: 124 })); if (coa) E.setCoa(q, "usa", coa);
     const b = byLabel(q, "usa", "B-2 1"); clear(q, [b.id]); b.x = 4; b.y = 9; b.parked = false; b.salvos = 1;
     q.bases["cn-south"].hp = 1; q.buildings.push({ id: "bx", side: "china", kind: "radar", place: "cn-south", x: 4, y: 8, alive: true, built: 0 });
     q.supply.china = 10;
@@ -1046,7 +1029,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(rb && rb.events.some(e => e.k === "burn") && rb.state.supply.china === r.state.supply.china - 2, "Strike COA: a hit on an enemy base also burns 2 supply");
   // the Main Base is knocked out, not lost
   {
-    const q = quiet(E.newGame({ seed: 125 })); q.roe.homeStrikes = true;
+    const q = quiet(E.newGame({ seed: 125 }));
     const b = byLabel(q, "usa", "B-2 1"), m = q.bases["cn-main"]; clear(q, [b.id]); b.x = m.x + 1; b.y = m.y; b.parked = false; b.salvos = 1; m.hp = 1;
     let z = null;
     for (let sd = 0; sd < 30 && !z; sd++) { q.seed = "k" + sd; const y = E.resolve(q, { usa: { units: { [b.id]: { salvo: { x: m.x, y: m.y, target: "cn-main" } } } } }); if (y.events.some(e => e.k === "basefall")) z = y; }
@@ -1466,7 +1449,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   fx = place(g, "usa", "F-35A 1", 3, 5); hx = byLabel(g, "china", "HQ-9 1"); hx.ammo = 4;
   ok(E.baseAt(g, hx.x, hx.y) && E.baseAt(g, hx.x, hx.y).side === "china", "HQ-9 1 sits on China's Main Base");
   r = E.resolve(g, { usa: { units: { [fx.id]: { loadout: "sead" } } } });
-  ok(!r.events.some(e => e.k === "sead"), "SEAD keeps the strike rules: no home base before the ROE inject");
+  ok(r.events.some(e => e.k === "sead"), "SEAD can hit a SAM on a home base from day 1");
   // D4 A2 target designation
   ok(E.seatTeam("A2").indexOf("mark") >= 0, "the A2 writes the designations");
   g = pin(E.newGame({ seed: 85 })); noSams(g);

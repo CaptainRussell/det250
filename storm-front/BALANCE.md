@@ -4,7 +4,7 @@
 
 ## Outposts, knockable bases and COA abilities (22 Dec 2026)
 
-Each side starts with 7 units and only a Main Base, builds its own Outposts, can lose bases, and gets one ability from its COA instead of a unit and a building. Research starts at 3 with doubled costs, and home bases can be struck from day 6.
+Each side starts with 7 units and only a Main Base, builds its own Outposts, can lose bases, and gets one ability from its COA instead of a unit and a building. Research starts at 3 with doubled costs, and bases can be struck from day 1 (home bases were off limits until day 6 before 23 Dec 2026, so runs dated earlier used that rule).
 
 180 matches on each kind of map (20 per pairing): Classic **USA 62%, China 36%, draw 3%**, random maps **USA 52%, China 45%**. Just before this change it was USA 38% / China 60%. A second run of 90 each gave 61% / 36% and 54% / 43%. The Classic map now favors the USA: it holds Tavu Atoll at the end in 86% of games and Port Selang in 51%, against China's 62% on Banoka Island. The computer staff almost never knocks out a Main Base (0 in the second Classic run), so that rule is still untested by play. No numbers were tuned; the cadet playtest decides.
 

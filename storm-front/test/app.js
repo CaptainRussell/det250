@@ -48,9 +48,10 @@ var ui = SFUI.make({
   panelTop: function () {
     var sd = side(), g = S.game;
     if (!sd) { var ct = $("coaTop"); if (ct) ct.innerHTML = ""; return whiteHtml(); }
-    if (S.watch) return headHtml(sd) + '<p class="note watchn">White Cell, watching only: this is what the ' + NAME[sd] + ' whole staff sees. Pick a seat under Playing as to give its orders.</p>';
-    return headHtml(sd) + (g.over ? '<p class="note">The game is over; the after action review is under the map. Reset Everything starts a new one.</p>' : "");
+    if (S.watch) return headHtml(sd);
+    return headHtml(sd);
   },
+  mapNotes: function () { var sd = side(); return !sd ? [] : [S.game.over ? "The game is over. The after action review is under the map." : "", S.watch ? "Watching only: what the " + NAME[sd] + " staff sees. Pick a seat under Playing as to give orders." : ""]; },
   /* the plan and the Analysis Window sit under Actions available (21 Dec 2026, usability pass) */
   panelEnd: function () { return side() ? PL.card() : ""; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
@@ -59,7 +60,6 @@ var ui = SFUI.make({
   focusNote: function () { return side() ? PL.callNote() : ""; },
   onPanel: function (act, t) {
     if (act && act.indexOf("p-") === 0) { PL.act(act, t); save(); return; }
-    if (act === "roe") { S.game.roe.homeStrikes = t.checked; save(); ui.redraw(); }
     if (act === "watch") { S.view = t.dataset.val; S.seat = null; S.watch = true; ui.sel = null; ui.pick = null; save(); return render(); }
     if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); render(); }
   },
@@ -111,8 +111,6 @@ var PL = SFPlan.screen({
 PL.listen($("panel")); PL.listen($("coaTop"));
 function whiteHtml() {
   var g = S.game, h = '<h2 class="ph">White Cell view</h2><p class="note">Everything, with no fog. In a real match only the White Cell laptop shows this; each seat sees only its own side. Orders are given in the USA and China views.</p>';
-  h += '<section class="card"><h3>Rules of engagement</h3><label class="chk"><input type="checkbox" data-act="roe"' + (g.roe.homeStrikes ? " checked" : "") +
-    "> Strikes on home bases allowed</label><p class=\"note\">Off at the start. They open for both sides on day " + E.HOME_DAY + "; this switch opens them early, for testing.</p></section>";
   h += '<section class="card"><h3>Inject deck</h3><p class="note">The game draws an inject about every other day. ' + (g.deck || []).length + ' cards left; the next is hidden.</p><div class="row"><button type="button" class="btn sm" data-act="inject"' + (g.over ? " disabled" : "") + ">Release the next inject now</button></div></section>";
   h += whiteCoas();
   h += whiteSupply(g);

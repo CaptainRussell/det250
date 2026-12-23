@@ -126,7 +126,7 @@ function effects(was) {
 function drawPicker() {
   showGame(false);
   var ph = S.phase, prep = ph === "lobby" || ph === "plan";
-  var h = '<div class="card"><h2>' + (ph === "lobby" ? "Lobby: pick your seat" + (S.mine.length ? "s" : "") : "Change seats") + '</h2><p class="note">Seven seats a side. One device plays one side and may hold more than one seat (dual hatted). With 4: JFACC + A5/A9, A2 + A6, A3, DIRMOBFOR + A4/A7.</p><div class="pickcols">';
+  var h = '<div class="card"><h2>' + (ph === "lobby" ? "Lobby: pick your seat" + (S.mine.length ? "s" : "") : "Change seats") + '</h2><p class="note">One device can hold more than one seat on its side. With 4 cadets: JFACC + A5/A9, A2 + A6, A3, DIRMOBFOR + A4/A7.</p><div class="pickcols">';
   h += E.SIDES.map(function (sd) {
     return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
       var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, tp = S.seats[k] === "Test player", taken = S.seats[k] && !mine && !tp, other = S.side && S.side !== sd;
@@ -181,6 +181,7 @@ var ui = SFUI.make({
   satShot: function () {},   /* the White Cell laptop takes the photo when the aim arrives, then sends the new view */
   requestDone: function (id) { send({t: "reqdone", id: id}); },
   panelTop: function () { return staffHtml(); },
+  mapNotes: function () { return mapNotes(); },
   /* the plan and the Analysis Window sit under Actions available (21 Dec 2026, usability pass) */
   panelEnd: function () { return S.plan ? PL.card() : ""; },
   panelOnly: function () { return S.phase === "over" ? staffHtml() : null; },
@@ -239,11 +240,17 @@ function roomCheck() {
   if (roomOpen) { roomOpen = false; PL.closeRoom(); }
 }
 
-/* Banners over Actions available. */
+/* Key notifications, in the strip under the map (Captain Russell, 23 Dec 2026). */
+var flash = "", flashT = 0;
+function mapNotes() {
+  if (!S || !S.side) return [];
+  return [S.phase === "over" ? "Game over: " + (S.winner === "draw" ? "a draw" : NAME[S.winner] + " wins") + ", " + S.view.vp.usa + " to " + S.view.vp.china + ". The after action review is under the map."
+    : S.phase === "replay" ? "Day " + S.lastTurn + " is over. The White Cell starts the next day." : "", flash];
+}
+/* Over Actions available: only the seat guide. */
 function staffHtml() {
   var sd = S.side, h = "";
-  if (S.phase === "over") h += '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " staff</h2>" + '<p class="banner ok">Game over: ' + esc(S.winner === "draw" ? "a draw" : NAME[S.winner] + " wins") + ", " + S.view.vp.usa + " to " + S.view.vp.china + '. The after action review is under the map.</p>';
-  if (S.phase === "replay") h += '<p class="banner ok">Day ' + S.lastTurn + " is over. The White Cell starts the next day.</p>";
+  if (S.phase === "over") h += '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " staff</h2>";
   return h + '<div class="row">' + SFGuide.button(seatIds(), sd) + "</div>";
 }
 /* Your staff, on the left (Captain Russell, 20 Dec 2026): every seat with its holder's face, an empty photo for an
@@ -253,12 +260,12 @@ function initials(n) { return String(n || "").split(/\s+/).filter(function (w) {
    inl: the one-row copy in the planning room's head. */
 function staffBox(inl) {
   if (!S || !S.side) return "";
-  var sd = S.side, multi = allIds().length > 1, hat = multi ? hatNow() : "";
+  var sd = S.side, multi = allIds().length > 1, hat = multi ? hatNow() : "", lead = inl && S.plan && S.phase === "plan" ? SFPlan.stepSeat(S.plan) : "";
   return '<div class="stf' + (inl ? " inl" : "") + '">' + (inl ? "" : '<p class="stfh"><span class="dot ' + sd + '"></span>' + NAME[sd] + ' staff<button type="button" class="lnk" data-act="seats">Change seats</button></p>') + '<div class="stfg">' + E.SEATS.map(function (st) {
     var k = sd + ":" + st.id, holder = S.seats[k], mine = S.mine.indexOf(k) >= 0, key = S.seatKeys && S.seatKeys[k], tp = holder === "Test player";
     var f = holder ? (key ? faceOf(key, inl ? 26 : 32) : '<span class="stfi">' + esc(tp ? "TP" : initials(holder)) + "</span>") : '<span class="stfe" aria-hidden="true"></span>';
     var sw = mine && multi, tag = sw ? "button" : "span";
-    return "<" + tag + (sw ? ' type="button" data-hat="' + esc(st.id) + '" aria-pressed="' + (hat === st.id) + '"' : "") + ' class="stft' + (mine ? " mine" : "") + (sw ? " sw" : "") + (hat === st.id ? " hat" : "") + '" title="' + esc(st.long + ": " + (holder ? holder + (mine ? " (you)" : "") : "open") + (sw ? (hat === st.id ? ". The hat you wear now." : ". Click to wear this hat.") : "")) + '">' + f + "<b>" + esc(st.name.split(" /")[0]) + "</b></" + tag + ">";
+    return "<" + tag + (sw ? ' type="button" data-hat="' + esc(st.id) + '" aria-pressed="' + (hat === st.id) + '"' : "") + ' class="stft' + (mine ? " mine" : "") + (sw ? " sw" : "") + (hat === st.id ? " hat" : "") + (lead === st.id ? " lead" : "") + '" title="' + esc(st.long + ": " + (lead === st.id ? "in charge of this step. " : "") + (holder ? holder + (mine ? " (you)" : "") : "open") + (sw ? (hat === st.id ? ". The hat you wear now." : ". Click to wear this hat.") : "")) + '">' + (lead === st.id ? '<em class="ldtag">In charge</em>' : "") + f + "<b>" + esc(st.name.split(" /")[0]) + "</b></" + tag + ">";
   }).join("") + "</div></div>";
 }
 function drawStaff() { var h = staffBox(); if ($("staff").dataset.sig !== h) { $("staff").innerHTML = h; $("staff").dataset.sig = h; } }
@@ -342,6 +349,7 @@ function draw() {
   if (!S) return;
   SFUI.inGame(!picking && !!S.side && S.phase !== "lobby" && S.phase !== "over");
   drawTop();
+  document.querySelector(".sfplay").classList.toggle("lobbyon", S.phase === "lobby");
   if (picking || !S.side || S.phase === "lobby") return drawPicker();
   if (S.phase === "plan" || !S.view) { drawPlanGate(); return roomCheck(); }
   var a = document.activeElement;
@@ -357,6 +365,9 @@ function draw() {
 
 var tt = 0;
 function toast(text) {
+  /* in the game it shows with the other notifications under the map; before that, at the foot of the screen */
+  if (S && S.side && !picking && S.phase !== "lobby" && S.phase !== "plan") {
+    flash = text; clearTimeout(flashT); flashT = setTimeout(function () { flash = ""; ui.redraw(); }, 6000); ui.redraw(); return; }
   var el = document.querySelector(".toast") || document.body.appendChild(Object.assign(document.createElement("div"), {className: "toast", role: "status"}));
   el.textContent = text; el.hidden = false; clearTimeout(tt); tt = setTimeout(function () { el.hidden = true; }, 6000);
 }
