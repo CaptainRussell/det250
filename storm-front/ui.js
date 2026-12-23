@@ -463,7 +463,7 @@ function make(cfg) {
     } else if (cs.flexBasis === "100%") free = box.width;
     else free = box.width - kids.reduce(function (a, k) { return a + k.width + 12; }, 0);
     /* the widest the first row gets at its normal size: COA badge, Victory Points and the longest main effort */
-    var need = innerWidth < 1200 || (test && innerWidth < 1600) ? 380 : 490;
+    var need = innerWidth < 1200 || (test && innerWidth < 1600) ? 430 : 520;
     var under = Math.max(0, lay.getBoundingClientRect().top - box.bottom), top = box.top + (window.scrollY || 0);
     var spare = innerHeight - 10 - top - under - (w / E.mapW() * E.mapH() + 2 + pad) - (notesEl ? notesEl.offsetHeight + 8 : 0);
     var tall = Math.max(108, Math.min(160, spare)), snap = function (v) { return Math.floor(v * 20) / 20; };
