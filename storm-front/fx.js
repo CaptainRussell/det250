@@ -51,6 +51,17 @@ function flush() { holding = false; lived = []; var p = pendingScore; pendingSco
 /* Screens that keep something back during a playback (an island's new holder) redraw when it ends. */
 function onIdle(f) { if (idle.indexOf(f) < 0) idle.push(f); }
 function busy() { return !!run || holding; }
+/* What a new building or upgrade changes on the map waits for its own moment in the playback (Captain Russell,
+   23 Dec 2026): a map registers {map, start, open}; start puts the day's new sight back under the fog, open(e) shows
+   what event e added and returns {cells, origins, label, r} for the reveal, or null when e changes nothing on the map. An island
+   changes hands the same way, on its "holds" line. */
+var openers = [];
+function onOpen(o) { openers.push(o); }
+function openers_(map) { return openers.filter(function (o) { return o.map === map; }); }
+function openUp(map, e) {
+  var r = null; openers_(map).forEach(function (o) { r = o.open(e) || r; });
+  return r && !calm() ? intelReveal(map, r.cells, r.origins, r) : Promise.resolve();
+}
 /* A Victory Points change counts on the score strip the moment its +VP shows on the map (Captain Russell, 20 Dec 2026:
    the total moves with the animation, not after it). The held score then has nothing left to count. */
 function liveVp(side, d, e) {
@@ -591,6 +602,7 @@ function play(map, events, opts) {
     return true;
   }
   setDim([]);
+  openers_(map).forEach(function (o) { o.start(); });
   function showSpeed() { var fb = ctl.querySelector('[data-fx="fast"]'); if (fb) { fb.textContent = SPEEDS[sp] + "x"; fb.setAttribute("aria-pressed", String(sp > 0)); } }
   showSpeed();
   ctl.onclick = function (ev) {
@@ -723,8 +735,9 @@ function play(map, events, opts) {
       case "move": return e.land ? chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, "SAM ASHORE", e.side, 900); }) : wait(300);
       case "drop": return chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, "GARRISON ASHORE", e.side, 900); });
       case "build":
-        if (/Outpost \d+ is open/.test(e.text || "")) return outpostOpen(layer, at, e.side);
-        return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, /ACE strip/.test(e.text) ? "ACE STRIP" : "BUILT", e.side, 900)]);
+        if (/Outpost \d+ is open/.test(e.text || "")) return outpostOpen(layer, at, e.side).then(function () { return openUp(map, e); });
+        return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, /ACE strip/.test(e.text) ? "ACE STRIP" : (E.BUILDINGS[e.what] ? E.BUILDINGS[e.what].name.toUpperCase() + " " : "") + "BUILT", e.side, 1100)])
+          .then(function () { return openUp(map, e); });
       case "arrive": return Promise.all([ring(layer, at, e.side, 18, 550), floatText(layer, at, "NEW", e.side, 800)]);
       case "refuel": return refuel(layer, from, at, e.side);
       case "sat": return e.area ? box(layer, e.area, "sat", 900, true) : wait(500);
@@ -746,7 +759,7 @@ function play(map, events, opts) {
         var where = at || placeOf(e.text);
         if (e.vp && e.side) liveVp(e.side, e.vp, e);
         if (!where) return wait(700);
-        return Promise.all([floatText(layer, where, (e.vp > 0 ? "+" : "") + e.vp + " VP", e.vp > 0 ? e.side : "loss", null, e.side), e.vp > 0 ? ring(layer, where, e.side, 22, 700) : Promise.resolve()]);
+        return Promise.all([floatText(layer, where, (e.vp > 0 ? "+" : "") + e.vp + " VP", e.vp > 0 ? e.side : "loss", null, e.side), e.vp > 0 ? ring(layer, where, e.side, 22, 700) : Promise.resolve()]).then(function () { return openUp(map, e); });
       }
       case "inject": {
         /* the card, and the place it lands flashing on the map (side-neutral injects, 20 Dec 2026) */
@@ -755,7 +768,7 @@ function play(map, events, opts) {
         if (e.cells) e.cells.forEach(function (c) { spots.push(box(layer, [c[0], c[1], 0, "hex"], "inj", 2400)); });
         return Promise.all([injectCard(host, e, side)].concat(spots));
       }
-      case "upgrade": return wait(900);
+      case "upgrade": return wait(700).then(function () { return openUp(map, e); });
       case "end": return wait(400);
       default: return wait(at ? 600 : 700);
     }
@@ -920,11 +933,12 @@ function satPhoto(map, area, hits) {
 /* The Intelligence main effort locked in (Captain Russell, 21 Dec 2026: a cool intel animation that reveals the extra
    vision): a radar ping rolls out from each of your units, a sweep arm turns, and every cell it newly sees flashes
    green as the ping reaches it, under an INTELLIGENCE label. Drawing only. */
-function intelReveal(map, cells, origins) {
-  if (calm() || !map || !cells || !cells.length) return;
+function intelReveal(map, cells, origins, o) {
+  o = o || {};
+  if (calm() || !map || !cells || (!cells.length && !(origins || []).length)) return Promise.resolve();
   W = E.mapW() * C; H = E.mapH() * C;
   var svg = layerFor(map); svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-  var g = mk("g", {"class": "intfx"}, svg), t0 = performance.now(), dur = 2200, R = 4.2 * C, pings = [], hx = [];
+  var g = mk("g", {"class": "intfx"}, svg), t0 = performance.now(), me = run, pace = me ? Math.max(1, me.speed * 2) : 1, dur = 2200 / pace, R = ((o.r || 4) + .2) * C, pings = [], hx = [];
   (origins || []).slice(0, 12).forEach(function (o) {
     var m = mid(o), arm = mk("g", {"class": "intarm", transform: "translate(" + m[0] + " " + m[1] + ")"}, g);
     mk("path", {d: "M0 0L" + R + " 0A" + R + " " + R + " 0 0 1 " + (R * Math.cos(.55)).toFixed(1) + " " + (R * Math.sin(.55)).toFixed(1) + "Z", "class": "intwedge"}, arm);
@@ -938,9 +952,10 @@ function intelReveal(map, cells, origins) {
   });
   var top = cells.reduce(function (a, c) { var m = mid(c); return m[1] < a[1] ? m : a; }, [W / 2, H]);
   var lbl = mk("text", {x: Math.min(W - 120, Math.max(120, top[0])), y: Math.max(18, top[1] - C * .6), "class": "intlbl", "text-anchor": "middle"}, g);
-  lbl.textContent = "INTELLIGENCE: SEES 2 FARTHER";
+  lbl.textContent = o.label || "INTELLIGENCE: SEES 2 FARTHER";
+  return new Promise(function (res) {
   (function f(now) {
-    var k = Math.min(1, Math.max(0, now - t0) / dur);
+    var k = me && (me.skip || me.ff) ? 1 : Math.min(1, Math.max(0, now - t0) / dur);
     pings.forEach(function (p) {
       p.c1.setAttribute("r", String(R * Math.min(1, k / .75))); p.c1.setAttribute("opacity", String(Math.max(0, 1 - k / .8)));
       var k2 = Math.max(0, k - .2); p.c2.setAttribute("r", String(R * Math.min(1, k2 / .75))); p.c2.setAttribute("opacity", String(k2 ? Math.max(0, 1 - k2 / .8) : 0));
@@ -949,8 +964,9 @@ function intelReveal(map, cells, origins) {
     });
     hx.forEach(function (h) { var q = (k - h.at) / .25; h.p.setAttribute("opacity", String(q <= 0 ? 0 : q < 1 ? q : Math.max(.35, 1 - (q - 1) * .4))); });
     if (k < 1) requestAnimationFrame(f);
-    else setTimeout(function () { g.classList.add("out"); setTimeout(function () { g.remove(); }, 700); }, 1200);
+    else { setTimeout(res, me && !me.skip && !me.ff ? 1300 / pace : 0); setTimeout(function () { g.classList.add("out"); setTimeout(function () { g.remove(); }, me ? 400 : 700); }, me ? 900 / pace : 1200); }
   })(t0);
+  });
 }
 
 /* ---------- screen effects ---------- */
@@ -1049,5 +1065,5 @@ function gameOver(winner, vp) {
   setTimeout(function () { o.classList.add("out"); setTimeout(function () { o.remove(); }, 500); }, 3600);
 }
 
-root.SFFX = {hold: hold, onIdle: onIdle, busy: busy, satPhoto: satPhoto, intelReveal: intelReveal, play: play, stop: stop, playing: playing, banner: banner, stamp: stamp, score: score, supply: supply, gameOver: gameOver, calm: calm};
+root.SFFX = {hold: hold, onIdle: onIdle, onOpen: onOpen, busy: busy, satPhoto: satPhoto, intelReveal: intelReveal, play: play, stop: stop, playing: playing, banner: banner, stamp: stamp, score: score, supply: supply, gameOver: gameOver, calm: calm};
 })(window);

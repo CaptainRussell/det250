@@ -1391,7 +1391,7 @@ function resolve(prev, rawOrders) {
       if (info.res) st.research[s] -= b.cost; else st.supply[s] -= b.cost;
       log({k: "buy", side: s, quiet: true, text: SIDE_NAME[s] + " buys " + info.name + (b.at ? " (" + placeName(st, b.at) + ")" : "") + ": -" + b.cost + (info.res ? " research points." : " supply.")});
       /* the USA's upgrades work the day they are bought (its side difference since 14 Dec 2026); China's the next day */
-      if (info.kind === "upg" && s === "usa") { st.upgrades[s].done[info.k] = true; log({k: "upgrade", side: s, text: SIDE_NAME[s] + " upgrade ready today: " + UPG[info.k].name + "."}); }
+      if (info.kind === "upg" && s === "usa") { st.upgrades[s].done[info.k] = true; log({k: "upgrade", side: s, what: info.k, text: SIDE_NAME[s] + " upgrade ready today: " + UPG[info.k].name + "."}); }
       else if (info.kind === "upg") st.upgrades[s].doing = doingOf(st.upgrades[s]).concat([{k: info.k, ready: st.turn + 1}]);
       if (info.kind === "item" && info.k === "surge") surge[b.unit] = true;
     });
@@ -1838,7 +1838,7 @@ function resolve(prev, rawOrders) {
       if (st.supply[s] < BLD.ace.cost) { log({k: "info", side: s, text: SIDE_NAME[s] + " couldn't pay " + BLD.ace.cost + " supply for an ACE strip."}); return; }
       st.supply[s] -= BLD.ace.cost;
       st.buildings.push({id: "b" + (st.nextId++), side: s, kind: "ace", place: "isl:" + isl.id, x: gq.x, y: gq.y, alive: true, built: st.turn});
-      log({k: "build", side: s, at: [gq.x, gq.y], text: SIDE_NAME[s] + " " + gq.label + " builds an ACE strip on " + isl.name + " (-" + BLD.ace.cost + " supply). Aircraft can refuel and park there from tomorrow."});
+      log({k: "build", side: s, at: [gq.x, gq.y], what: "ace", text: SIDE_NAME[s] + " " + gq.label + " builds an ACE strip on " + isl.name + " (-" + BLD.ace.cost + " supply). Aircraft can refuel and park there from tomorrow."});
     });
     /* runway repairs: paid now, open at the end of the next day (the same day with Rapid runway repair) */
     bases.forEach(function (b) { if (b.runway === "cratered" && b.repair && st.turn >= b.repair) { b.runway = "open"; b.repair = 0; log({k: "repair", side: s, at: [b.x, b.y], text: b.name + " runway repaired."}); } });
@@ -1927,14 +1927,14 @@ function resolve(prev, rawOrders) {
         if (bad) { st.supply[s] += b.cost; log({k: "info", side: s, text: SIDE_NAME[s] + " couldn't build its Outpost at " + placeOf(oc[0], oc[1]) + ". Supply refunded."}); return; }
         var nb = addOutpost(st, s, oc[0], oc[1]);
         living(st, s).forEach(function (u) { if (isAir(u) && u.x === nb.x && u.y === nb.y) u.parked = true; });
-        log({k: "build", side: s, at: oc, text: nb.name + " is open at " + placeOf(oc[0], oc[1]) + "."});
+        log({k: "build", side: s, at: oc, what: "outpost", text: nb.name + " is open at " + placeOf(oc[0], oc[1]) + "."});
         return;
       }
       if (info.kind === "bld") {
         var xy = placeXY(st, b.at);
         if (!placeIsOwn(st, s, b.at)) { st.supply[s] += b.cost; log({k: "info", side: s, text: SIDE_NAME[s] + " couldn't build " + info.name + ": " + placeName(st, b.at) + " was lost. Supply refunded."}); return; }
         st.buildings.push({id: "b" + (st.nextId++), side: s, kind: info.k, place: b.at, x: xy[0], y: xy[1], alive: true, built: st.turn});
-        log({k: "build", side: s, at: xy, text: SIDE_NAME[s] + " builds " + info.name + " at " + placeName(st, b.at) + "."});
+        log({k: "build", side: s, at: xy, what: info.k, text: SIDE_NAME[s] + " builds " + info.name + " at " + placeName(st, b.at) + "."});
       }
       if (info.kind === "item" && info.k === "resupply") {
         living(st, s).forEach(function (u) { if (def(u).salvos) u.salvos = def(u).salvos; });
@@ -1967,7 +1967,7 @@ function resolve(prev, rawOrders) {
       doingOf(st.upgrades[s]).forEach(function (dg) {
         if (dg.ready > st.turn) { keep.push(dg); return; }
         st.upgrades[s].done[dg.k] = true;
-        log({k: "upgrade", side: s, text: SIDE_NAME[s] + " upgrade ready: " + UPG[dg.k].name + "."});
+        log({k: "upgrade", side: s, what: dg.k, text: SIDE_NAME[s] + " upgrade ready: " + UPG[dg.k].name + "."});
       });
       st.upgrades[s].doing = keep;
     });
