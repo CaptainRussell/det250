@@ -154,6 +154,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 .sortbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--d250-line)}
 .sortbar>b{font-size:13px;color:var(--d250-soft);text-transform:uppercase;letter-spacing:.05em}
 .sortbar .seg button{min-height:32px;padding:4px 12px;font-size:13.5px}
+.sortbar #printPdf{margin-left:auto}
 .g thead th.on{color:var(--d250-pick);box-shadow:inset 0 -3px 0 var(--d250-pick)}
 .sched{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-top:1px solid var(--d250-line)}
 .sched input,.sched select{background:var(--d250-page);border:1px solid var(--d250-line-strong);border-radius:10px;padding:7px 10px}
@@ -169,6 +170,33 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
   .evbar .acts .btn{flex:1;justify-content:center}
   .mine{gap:8px}.tile{padding:10px 10px}.tile .v{font-size:24px!important}.tile .s{font-size:11.5px}
   .right{margin-left:0}
+}
+/* Print to PDF: the semester record (recordHtml in app.js), built only for the printer */
+#record{display:none}
+@page{size:letter landscape;margin:.5in .45in .55in;
+  @bottom-left{content:"Det 250 LLAB and PT attendance · Contains cadet personal information";font:7.5pt system-ui,sans-serif;color:#444}
+  @bottom-right{content:"Page " counter(page) " of " counter(pages);font:7.5pt system-ui,sans-serif;color:#444}}
+@media print{
+  html.printrec body>:not(#record){display:none!important}
+  html.printrec body{background:#fff}
+  html.printrec #record{display:block;color:#000;font:8.5pt/1.3 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  #record section+section{break-before:page}
+  #record h1{font-size:17pt;margin:0 0 3pt}#record h2{font-size:13pt;margin:0 0 6pt}
+  #record p{margin:0 0 4pt}#record .sub{font-size:9.5pt}#record .note{margin-bottom:8pt;color:#333}
+  #record .todo{display:inline-block;padding:3pt 7pt;border:1pt solid #000}
+  #record table{border-collapse:collapse;width:100%}
+  #record thead{display:table-header-group}#record tr{break-inside:avoid}
+  #record th,#record td{border:.5pt solid #aaa;padding:2pt 3pt;text-align:center;font-variant-numeric:tabular-nums}
+  #record th{background:#e9e9ec;font-weight:700}
+  #record .l,#record .list th,#record .list td{text-align:left}
+  #record .list td{vertical-align:top}#record .nb,#record .sum .l,#record .nm{white-space:nowrap}
+  #record .cut{border-left:1.25pt solid #000}
+  #record .marks{table-layout:fixed;font-size:7.5pt}#record .marks th,#record .marks td{padding:2.6pt 0}
+  #record .marks .nm{width:1.75in;padding-left:3pt;overflow:hidden;text-overflow:ellipsis}#record .marks .pcx{width:.5in}
+  #record .marks td.p{color:#555}
+  #record .marks td.e{background:#cfe0fb;font-weight:700}
+  #record .marks td.u,#record td.bad{background:#b91c1c;color:#fff;font-weight:700}
+  #record .sum td.u,#record .pc{font-weight:700}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -214,6 +242,6 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 <script src="../data/roster.js"></script>
 <script src="../shared/signin.js"></script>
 <script src="../shared/profile.js?v=7"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
