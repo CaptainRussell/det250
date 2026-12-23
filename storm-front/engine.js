@@ -336,7 +336,7 @@ function islandOwner(st, isl) {
   return on.usa && !on.china ? "usa" : on.china && !on.usa ? "china" : null;
 }
 /* What holding an island gives, in a few words for labels (Captain Russell, 20 Dec 2026: the benefits of each
-   island were not apparent). The full rule stays in the island's note. */
+   island were not apparent). The full rule is the island's note, printed in the packet. */
 /* What holding an island gives, in two parts: the Victory Points every island scores (islandVp, a day and at the end) and
    its own benefit (islandBonus). islandPerk is both on one line, points first (Captain Russell, 22 Dec 2026: every place
    that says what an island gives shows its Victory Points too). */

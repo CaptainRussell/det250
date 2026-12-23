@@ -1593,15 +1593,14 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .prize .prz-i{flex:none;width:34px;height:34px;color:var(--pc,#f1be48)}
 .prize span{display:flex;flex-direction:column;min-width:0}
 .prize small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--d250-soft,#b2b3b8)}
-.prize b{font-size:15px;line-height:1.2;color:var(--d250-ink,#ececee)} .prize b.pvp{font-size:16px;color:#f1be48}
-.prize em{font-style:normal;font-size:12px;line-height:1.35;color:var(--d250-ink,#ececee);margin-top:2px}
+.prize b{font-size:15px;line-height:1.2;color:var(--d250-ink,#ececee)} .prize b.pvp{display:flex;flex-wrap:wrap;align-items:center;gap:2px 9px;font-size:16px;color:#f1be48;margin:2px 0}
 .prz-i{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.18em;margin-right:4px}
 .prz-i svg{width:100%;height:100%;display:block}
 .prize .prz-i{margin:0}
 .prizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:8px 0}
 .prizes .prize{margin:0}
 .mov .mperk{font:800 3.6px system-ui;fill:#f1be48;text-anchor:middle;paint-order:stroke;stroke:#05080f;stroke-width:1.2;pointer-events:none}
-.prizes .prize{padding:6px 10px} .prizes .prize em{display:none} .prizes .prize b{font-size:13px} .prizes .prize b.pvp{font-size:14px} .prizes .prize .prz-i{width:26px;height:26px}
+.prizes .prize{padding:6px 10px} .prizes .prize b{font-size:13px} .prizes .prize b.pvp{font-size:14px} .prizes .prize .prz-i{width:26px;height:26px}
 /* One planning layout (Captain Russell, 20 Dec 2026): steps 1, 2, 4 and a locked-in COA put the interactive map at
    the same size and place: the ground card left (since 22 Dec 2026, Captain Russell:
    the detail pane is on the left everywhere, as in the game), the map middle, the step's controls right. Under 1000 px

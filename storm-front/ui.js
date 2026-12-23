@@ -2736,10 +2736,13 @@ function seaSpot() {
 }
 function seaLabel() { var p = seaSpot(); return '<span class="seaname" style="--ix:' + p.x.toFixed(3) + ";--iy:" + p.y.toFixed(3) + '">' + esc(p.name) + "</span>"; }
 function prizeIcon(isl) { return '<i class="prz-i b-' + esc((isl && isl.bonus) || "none") + '">' + (PRIZE_I[isl && isl.bonus] || PRIZE_I.none) + "</i>"; }
+/* one row of what it pays each day, then its special effect (Captain Russell, 23 Dec 2026: the full sentences and the end
+   of match points were too wordy); the Victory Points card and the packet keep the rest */
 function prizeHtml(isl) {
   if (!isl) return "";
-  return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>Hold ' + esc(isl.name) + " to get</small><b class=\"pvp\">" + vpAmt(SFEngine.islandVp(isl)) + " a day, plus " + vpAmt(SFEngine.SCORE.end) + " if you hold it at the end</b><b>" + vpx(esc(SFEngine.islandBonus(isl))) + "</b>" +
-    (isl.note ? "<em>" + vpx(esc(isl.note)) + "</em>" : "") + "</span></div>";
+  var E = SFEngine, d = E.PERKS[isl.bonus], sup = E.SCENARIO.income.island + (isl.income || 0);
+  return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>Hold ' + esc(isl.name) + ' to get</small><b class="pvp">' +
+    vpAmt(E.islandVp(isl)) + " " + ecx(sup + " supply") + (isl.bonus === "lab" ? " " + ecx("1 research point") : "") + " a day</b>" + (d ? "<b>" + ecx(esc(d.card)) + "</b>" : "") + "</span></div>";
 }
 /* During a match the Storm HQ bar and the footer step aside, as on Practicum Adventure's game screen, and a small arrow in
    the toolbar leads back (Captain Russell, 21 Dec 2026: the game gets the whole window) */

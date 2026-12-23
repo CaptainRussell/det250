@@ -276,14 +276,14 @@ var ART = {
    Every island also gives +1 supply a day; label is the short line for the ground card, note the full rule.
    The engine deals them in newGame (st.perks) and writes bonus, note and income onto SCENARIO.islands. */
 var ISLAND_PERKS = {
-  port:      {name:"Deep-water port", label:"Port: +3 supply a day", income:2, note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
-  radar:     {name:"Radar site", label:"Radar: sees 3 cells", note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
-  fuel:      {name:"Fuel depot", label:"Fuel depot: rearms bombers", note:"Fuel depot: an Outpost or ACE strip here also rearms bombers, 1 salvo a day."},
-  lab:       {name:"Research station", label:"Research station: +1 research a day", note:"Research station: 1 extra research point a day for the holder."},
-  capital:   {name:"Regional capital", label:"Regional capital: 1 VP a day more than other islands", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
-  ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", note:"Satellite ground station: the holder's satellite photo covers one more ring of cells."},
-  cable:     {name:"Cable landing station", label:"Cable station: both cyber tasks", note:"Undersea cable landing station: the holder's cyber team may do Cyber Attack and Cyber Protection on the same day."},
-  stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply once", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}
+  port:      {name:"Deep-water port", label:"Port: +3 supply a day", card:"Port", income:2, note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
+  radar:     {name:"Radar site", label:"Radar: sees 3 cells around it", card:"Radar: sees 3 cells around it", note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
+  fuel:      {name:"Fuel depot", label:"Fuel depot: an Outpost here rearms bombers", card:"An Outpost here rearms bombers", note:"Fuel depot: an Outpost or ACE strip here also rearms bombers, 1 salvo a day."},
+  lab:       {name:"Research station", label:"Research station: +1 research a day", card:"Research station", note:"Research station: 1 extra research point a day for the holder."},
+  capital:   {name:"Regional capital", label:"Regional capital: the highest daily score", card:"Regional capital", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
+  ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", card:"Bigger satellite photo", note:"Satellite ground station: the holder's satellite photo covers one more ring of cells."},
+  cable:     {name:"Cable landing station", label:"Cable station: both cyber tasks each day", card:"Both cyber tasks each day", note:"Undersea cable landing station: the holder's cyber team may do Cyber Attack and Cyber Protection on the same day."},
+  stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply, first holder only", card:"+6 supply, first holder only", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}
 };
 /* Each side's traits and unique pieces, for the Traits tab (Captain Russell, 21 Dec 2026: show the gameplay effects a
    player could not know existed). art: a name under art/ (a trait's own picture, t-<key>; drawn stand-ins until his
