@@ -240,8 +240,7 @@ function setCoa(st, side, k) {
   if (!st.coa[side]) st.coa[side] = k;
   return st.coa[side] === k;
 }
-/* The side's perk: one ability that lasts the whole match, picked by the JFACC after the COA (the last planning step)
-   and locked. The same six on both sides, each with its own drawn picture (tools/storm-front-coa-art.mjs). The White Cell
+/* The side's perk: one ability that lasts the whole match, picked by the A5/A9 before the Decision and locked. The same six on both sides, each with its own drawn picture (tools/storm-front-coa-art.mjs). The White Cell
    laptop sets it when day 1 starts; test mode at the pick. The enemy never sees which one you picked. st.sidePerk, not
    st.perks, which holds the islands' bonuses. */
 var PERKS = [
@@ -568,6 +567,19 @@ function satShot(st, side, c) {
   var area = satBox(st, side, c), had = satShots(satTaken(st, side));
   st.satNow = st.satNow || {}; st.satNow[side] = {turn: st.turn, at: [c[0], c[1]], area: area, shots: had.concat([{at: [c[0], c[1]], area: area}])};
   remember(st, side, visibility(st, side, satAreas(st, side)));
+  return area;
+}
+/* The A6's aims for today, one per photo left (Captain Russell, 23 Dec 2026: with Second look both photos are aimed at
+   once). The first is orders.sat, the second orders.sat2. */
+var SAT_AIMS = ["sat", "sat2"];
+function satAims(orders) { return SAT_AIMS.filter(function (f) { return orders && orders[f]; }).map(function (f) { return {f: f, at: orders[f], key: "sat:" + orders[f]}; }); }
+/* Takes the photo of an approved aim and tidies the draft: that aim and its approval clear while a photo is left, and
+   the last photo stays as orders.sat, locked in. Returns the area, or null (the aim clears). */
+function satTake(st, side, orders, c) {
+  var at = [c[0], c[1]], k = "sat:" + at, area = satShot(st, side, at);
+  satAims(orders).forEach(function (q) { if (q.key === k) orders[q.f] = null; });
+  if (area && satLeft(st, side) > 0) { if (orders.approve) delete orders.approve[k]; }
+  else if (area) { orders.sat = at; orders.sat2 = null; }
   return area;
 }
 /* The photo is a hex patch centered on the cell A6 picked (Captain Russell, 14 Dec 2026: a radius on the hex grid):
@@ -912,7 +924,7 @@ function spendKey(kind, v) { return kind + ":" + v; }
    target, the JFACC approves, and only then does it fire. Keys sat:<x>,<y>, cyatk:<x>,<y>, cypro:<x>,<y>. */
 function actKeys(orders) {
   var out = [], cy = (orders && orders.cyber) || {};
-  if (orders && orders.sat) out.push({key: spendKey("sat", orders.sat), k: "sat", at: orders.sat});
+  satAims(orders).forEach(function (q, i, all) { if (!i || q.key !== all[0].key) out.push({key: q.key, k: "sat", at: q.at}); });
   if (cy.attack) out.push({key: spendKey("cyatk", cy.attack), k: "cyatk", at: cy.attack});
   if (Array.isArray(cy.protect)) out.push({key: spendKey("cypro", cy.protect), k: "cypro", at: cy.protect});
   return out;
@@ -1053,7 +1065,7 @@ function researchFor(st, side, me) {
 /* ---------- checking orders ---------- */
 /* orders = {units: {id: {to:[x,y], loadout:"aa"|"strike", strike:{x,y,target}, salvo:{x,y,target,n},
    fire:{x,y,target} (DF-26), mode:"sensors"|"stealth"|"scoot" (SAM posture), drop:true, lift:SAM id (airlift a SAM), looks:type (a decoy)}}, cyber:{attack:[x,y], protect:[x,y]},
-   sat:[x,y], mainEffort:focus key, meLock:true, repair:[baseId],
+   sat:[x,y], sat2:[x,y] (Second look), mainEffort:focus key, meLock:true, repair:[baseId],
    buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true|false} (JFACC: true approved and locked, false denied), reload:[unit id] (A4/A7),
    mark:[enemy unit or building id] (A2, up to MARKS)}. A unit's loadout may also be "sead" (multirole), and task "sweep"|"hunt" (fighters).
    Returns {orders (only what is legal), errors: [text], spend: the supply it will cost, research: the research points}. */
@@ -1204,11 +1216,16 @@ function validate(st, side, orders) {
       if (c2.attack || c2.protect) out.cyber = c2;
     }
   }
-  if (satUsed(st, side)) out.sat = null;   /* every photo is taken: nothing left to aim */
-  else if (orders.sat) {
-    if (!satTurn(st, side)) errors.push("Satellite: not overhead today.");
-    else if (inBoard(orders.sat[0], orders.sat[1])) { if (actOk(spendKey("sat", orders.sat), "Satellite photo")) out.sat = [orders.sat[0], orders.sat[1]]; }
-    else errors.push("Satellite: aim it at a cell on the map.");
+  /* once every photo is taken there is nothing left to aim */
+  if (!satUsed(st, side)) {
+    var aims = satAims(orders);
+    if (aims.length && !satTurn(st, side)) errors.push("Satellite: not overhead today.");
+    else aims.forEach(function (q, i) {
+      if (i && q.key === aims[0].key) return;
+      if (!inBoard(q.at[0], q.at[1])) return errors.push("Satellite: aim it at a cell on the map.");
+      if (satAims(out).length >= satLeft(st, side)) return;
+      if (actOk(q.key, i ? "Second satellite photo" : "Satellite photo")) out[q.f] = [q.at[0], q.at[1]];
+    });
   }
   if (orders.mainEffort) { if (FOCUS_KEYS.indexOf(orders.mainEffort) >= 0) out.mainEffort = orders.mainEffort; else errors.push("Main effort: pick one of the focus areas."); }
   /* A2 target designation (Captain Russell, 21 Dec 2026, gameplay review): up to MARKS enemy targets the side sees now */
@@ -1368,7 +1385,7 @@ function resolve(prev, rawOrders) {
   }
 
   /* The satellite photo is taken before anything moves (it is normally taken already, when A6 aimed it) */
-  SIDES.forEach(function (s) { if (O[s].sat && !satUsed(st, s)) satShot(st, s, O[s].sat); });
+  SIDES.forEach(function (s) { satAims(O[s]).forEach(function (q) { if (!satUsed(st, s)) satShot(st, s, q.at); }); });
 
   /* 0. Purchases are paid now; an upgrade starts; everything else arrives at the end of the turn */
   var surge = {};
@@ -2098,7 +2115,7 @@ function defectorText(st, side, seat) {
     if (b.length) bits.push(u.label + " " + b.join(", "));
   });
   allBuys(o).forEach(function (q) { if (itemSeat(q.b.item) !== seat) return; var i = buyInfo(st, them, q.b); if (i) bits.push("bought " + i.name); });
-  if (seat === "A6") { if (o.cyber && o.cyber.attack) bits.push("cyber attack at " + placeOf(o.cyber.attack[0], o.cyber.attack[1])); if (o.cyber && o.cyber.protect) bits.push("cyber protection at " + placeOf(o.cyber.protect[0], o.cyber.protect[1])); if (o.sat) bits.push("satellite photo at " + placeOf(o.sat[0], o.sat[1])); }
+  if (seat === "A6") { if (o.cyber && o.cyber.attack) bits.push("cyber attack at " + placeOf(o.cyber.attack[0], o.cyber.attack[1])); if (o.cyber && o.cyber.protect) bits.push("cyber protection at " + placeOf(o.cyber.protect[0], o.cyber.protect[1])); satAims(o).forEach(function (q) { bits.push("satellite photo at " + placeOf(q.at[0], q.at[1])); }); }
   return "A defector from " + SIDE_NAME[them] + "'s " + name + " seat reports their day " + h.turn + " orders: " + (bits.length ? bits.join("; ") : "nothing ordered that day") + ".";
 }
 /* The White Cell releases the next card now, for the current turn. It can't choose which card. */
@@ -2178,7 +2195,7 @@ var SEATS = [
   {id: "DIRMOBFOR", name: "DIRMOBFOR", long: "Director of Mobility Forces", team: ["buyMob"]},
   {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["repair", "buy", "approve", "reload"]},
   {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["mainEffort", "meLock", "approve", "buyA5"]},
-  {id: "A6", name: "A6 / Communication and Cyber", long: "Communication and cyber", team: ["cyber", "sat", "buyA6"]}
+  {id: "A6", name: "A6 / Communication and Cyber", long: "Communication and cyber", team: ["cyber", "sat", "sat2", "buyA6"]}
 ];
 function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
 /* A seat orders the units of its own seat (the DIRMOBFOR moves garrisons, 1 cell a day on their island; Captain Russell, 21 Dec 2026); satellites and cyber teams take no unit orders. */
@@ -2256,7 +2273,7 @@ var Engine = {
   releaseInject: releaseInject, endNow: endNow, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
   BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts,
-  hasPerk: hasPerk, stepsOf: stepsOf, satTaken: satTaken, satShots: satShots, satLeft: satLeft, satAreas: satAreas, satCap: satCap,
+  hasPerk: hasPerk, stepsOf: stepsOf, satTaken: satTaken, satShots: satShots, satLeft: satLeft, satAreas: satAreas, satCap: satCap, satAims: satAims, satTake: satTake,
   /* gameplay review (21 Dec 2026) */
   damaged: damaged, rtbCell: rtbCell, SCORE: SCORE, killPts: killPts, cyArea: cyArea, casOk: casOk,
   /* week 5: ground types */

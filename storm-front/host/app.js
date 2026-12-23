@@ -24,7 +24,7 @@ var WATCH = (QS.get("watch") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, branch: null}; }
+function blank() { return {units: {}, cyber: null, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, branch: null}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function fresh(secs, map) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9), map: map || null}), phase: "lobby", secs: secs || 180, mapPick: map ? {kind: "random", layout: map.layout || "", n: map.n || ""} : {kind: "classic", layout: "", n: ""},
@@ -228,39 +228,28 @@ function tpPick() {
     }
     if (a5 && p.step <= SI.enemy) {
       ["ml", "md"].forEach(function (w, i) { if (!p.intel[w]) { var k = SFBot.pickCoa(i ? "aggressive" : "balanced"); p.intel[w] = {sch: k, opt: SFPlan.SCH[k].opt[1][0][0]}; } });
-      p.step = SI.decide;
+      p.step = SI.perk;
     }
-    if (isTP(s + ":JFACC") && p.step === SI.decide && p.pick.coa == null && p.coas[p.pick.rec]) { p.pick.coa = p.pick.rec; p.step = SI.perk; }
-    if (a5 && p.pick.coa != null && !p.pick.perk) p.pick.perk = SFBot.pickPerk(sty);
+    if (a5 && p.step === SI.perk && !p.pick.perk) { p.pick.perk = SFBot.pickPerk(sty); p.step = SI.decide; }
+    if (isTP(s + ":JFACC") && p.step === SI.decide && p.pick.coa == null && p.coas[p.pick.rec]) p.pick.coa = p.pick.rec;
     if (H.game && H.game.turn === 1 && p.step > SI.bases) E.setBases(H.game, s, SFPlan.basesOf(p, s));
   });
 }
 /* At the start of a day the computer staff (bot.js, from its side's own view) writes the orders for the seats
    test players hold; seats held by people are left alone. */
 /* The satellite photo is immediate intel: the A6 locks in the aim, and the host takes it the moment the JFACC
-   approves it (Captain Russell, 19 Dec 2026); it can't be moved after. A denied aim is cleared. With the Second look perk there are two photos a day (22 Dec 2026): after the
-   first, the aim and its approval clear so the A6 can pick again, while the photo stays in the side's view. */
+   approves it (Captain Russell, 19 Dec 2026); it can't be moved after. A denied aim is cleared. With the Second look perk there are two photos a day,
+   aimed together (sat and sat2, 23 Dec 2026); each is taken when its own approval comes (SFEngine.satTake). */
 function satNow(sd) {
   var D = H.drafts[sd], took = E.satUsed(H.game, sd);
-  if (took) { D.sat = [took.at[0], took.at[1]]; return; }
+  if (took) { D.sat = [took.at[0], took.at[1]]; D.sat2 = null; return; }
   /* a test player JFACC approves the A6's locked-in tasks at once */
   if (isTP(sd + ":JFACC")) { D.approve = D.approve || {}; E.actKeys(D).forEach(function (q) { if (D.approve[q.key] == null) D.approve[q.key] = true; }); }
-  if (!D.sat) return;
-  var ok = (D.approve || {})[E.spendKey("sat", D.sat)];
-  if (ok === false) { D.sat = null; return; }
-  if (ok !== true) return;
-  var c = D.sat, shot = E.satShot(H.game, sd, c);
-  if (!shot) { D.sat = null; return; }
-  if (E.satLeft(H.game, sd) > 0) {
-    D.sat = null; delete D.approve[E.spendKey("sat", c)];
-    /* a test player A6 takes its second photo 3 cells farther from its own Main Base */
-    if (isTP(sd + ":A6")) {
-      var mb = Object.keys(H.game.bases).map(function (k) { return H.game.bases[k]; }).filter(function (b) { return b.side === sd && b.kind === "main"; })[0];
-      var dx = mb ? c[0] - mb.x : 1, dy = mb ? c[1] - mb.y : 0, n = Math.sqrt(dx * dx + dy * dy) || 1;
-      var lim = function (v, m) { return Math.max(0, Math.min(m - 1, Math.round(v))); }, nx = [lim(c[0] + dx / n * 3, E.SCENARIO.w), lim(c[1] + dy / n * 3, E.SCENARIO.h)];
-      if (nx[0] !== c[0] || nx[1] !== c[1]) { D.sat = nx; satNow(sd); }
-    }
-  }
+  E.satAims(D).forEach(function (q) {
+    var ok = (D.approve || {})[q.key];
+    if (ok === false) D[q.f] = null;
+    else if (ok === true && !E.satUsed(H.game, sd)) E.satTake(H.game, sd, D, q.at);
+  });
   save();
 }
 var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: []};
@@ -378,7 +367,7 @@ var ui = SFUI.make({
   /* the White Cell sees both staffs' planned moves at once, no fog (Captain Russell, 20 Dec 2026) */
   allOrders: function () { return H.drafts; },
   can: function () { return false; },
-  team: ["mainEffort", "meLock", "approve", "cyber", "sat", "mark", "posture", "repair", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyA6", "buyJ", "buyA5"],
+  team: ["mainEffort", "meLock", "approve", "cyber", "sat", "sat2", "mark", "posture", "repair", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyA6", "buyJ", "buyA5"],
   locked: function () { return true; },
   changed: function () {},
   events: function () { return H.events; },

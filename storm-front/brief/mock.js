@@ -512,7 +512,7 @@
   };
 
   /* ---------- snapshot playthrough ---------- */
-  var STEPS = [["Mission analysis", "A5/A9"], ["Traits", "A5/A9"], ["Main Base", "A5/A9"], ["Build COAs", "A5/A9"], ["Enemy COAs", "A5/A9"], ["Decision", "JFACC"], ["Perk", "A5/A9"]];
+  var STEPS = [["Mission analysis", "A5/A9"], ["Traits", "A5/A9"], ["Main Base", "A5/A9"], ["Build COAs", "A5/A9"], ["Enemy COAs", "A5/A9"], ["Perk", "A5/A9"], ["Decision", "JFACC"]];
   S.plan = {
     html: function () {
       return '<div class="ptabs">' + STEPS.map(function (s, i) { return '<div class="ptab" data-st="' + i + '"><i>' + (i + 1) + "</i><b>" + s[0] + "</b><small>" + s[1] + "</small></div>"; }).join("") + "</div>" +
@@ -538,10 +538,10 @@
         .d(function (a) { a.line([1, 3], [4, 5], "carr a"); }).w(400).d(function (a) { a.line([1, 3], [9, 4], "carr b"); }).w(400).d(function (a) { a.line([1, 3], [3, 2], "carr c"); }).w(1600)
         .d(tab(4)).d(function (a) { a.cls(".pcoas", "on", false); a.cls(".pew", "on"); a.float([10, 4], "?", "#fb923c", 34); a.line([10, 4], [7, 2], "earr ml"); }).w(600)
         .d(function (a) { a.line([10, 4], [5, 6], "earr md"); }).w(1900)
-        .d(tab(5)).d(function (a) { a.cls(".pew", "on", false); a.cls(".pcoas", "on"); a.cls(".pcoas", "dec"); a.cur(".pcoas .lockin"); }).w(1100)
-        .d(function (a) { a.click(); a.cls(".pcoas", "locked"); a.rm1(".carr.b"); a.rm1(".carr.c"); a.rm1(".earr"); a.curOff(); }).w(1800)
-        .d(tab(6)).d(function (a) { a.cls(".pcoas", "on", false); a.cls(".pperk", "on"); }).w(700)
-        .d(function (a) { a.cur('.pperk [data-perk="0"]'); }).w(900).d(function (a) { a.click(); a.cls(".pperk", "locked"); a.curOff(); }).w(2400);
+        .d(tab(5)).d(function (a) { a.cls(".pew", "on", false); a.rm1(".earr"); a.cls(".pperk", "on"); }).w(700)
+        .d(function (a) { a.cur('.pperk [data-perk="0"]'); }).w(900).d(function (a) { a.click(); a.cls(".pperk", "locked"); a.curOff(); }).w(1500)
+        .d(tab(6)).d(function (a) { a.cls(".pperk", "on", false); a.cls(".pcoas", "on"); a.cls(".pcoas", "dec"); a.cur(".pcoas .lockin"); }).w(1100)
+        .d(function (a) { a.click(); a.cls(".pcoas", "locked"); a.rm1(".carr.b"); a.rm1(".carr.c"); a.curOff(); }).w(2400);
     }
   };
 

@@ -13,7 +13,7 @@ var U = E.UNITS, SC = E.SCENARIO;
 /* The computer staff's perk and COA (Captain Russell, 13 and 23 Dec 2026): they follow its style. */
 function pickPerk(style) { return style === "aggressive" ? "strike" : style === "defensive" ? "defend" : "seize"; }
 function pickCoa(style) { return style === "aggressive" ? "base" : style === "defensive" ? "turtle" : "hop"; }
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}}; }
+function blank() { return {units: {}, cyber: null, sat: null, sat2: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}}; }
 function rng(seed) { var r = (Math.abs(seed | 0) % 2147483646) + 1; return function () { r = (r * 16807) % 2147483647; return r / 2147483647; }; }
 
 function orders(game, side, opts) {
@@ -62,7 +62,10 @@ function orders(game, side, opts) {
   o.mainEffort = style === "aggressive" ? "burn" : style === "defensive" ? "protect" : supply < 6 ? "logistics" : (st.turn % 3 === 0 ? "research" : "burn");
   var phaseMe = PLN && PLN.me ? PLN.me[game.turn <= 3 ? 0 : game.turn <= 7 ? 1 : 2] : null;
   if (phaseMe && E.FOCUS.some(function (f) { return f.k === phaseMe; })) o.mainEffort = phaseMe;
-  if (v.satTurn) { var tx = Math.max(0, Math.min(SC.w - 1, focusCell[0] + (side === "usa" ? -2 : 2))), ty = focusCell[1]; o.sat = [tx, ty]; }
+  if (v.satTurn) { var tx = Math.max(0, Math.min(SC.w - 1, focusCell[0] + (side === "usa" ? -2 : 2))), ty = focusCell[1]; o.sat = [tx, ty];
+    /* Second look: the second photo 3 cells farther toward the enemy */
+    if (E.satLeft(game, side) > 1) o.sat2 = [Math.max(0, Math.min(SC.w - 1, tx + (side === "usa" ? -3 : 3))), ty];
+    if (String(o.sat2) === String(o.sat)) o.sat2 = null; }
   Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side !== side) return; 
     if (b.runway === "cratered" && !b.repair && supply - spent >= 2) { o.repair.push(k); spent += E.has(st, side, "rrr") ? 1 : 2; } });
 

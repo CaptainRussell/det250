@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="../../shared/det250-patch-icon.png">
 <meta name="description" content="Storm Front: a turn-based air campaign wargame for TO 4.3, played by two cadet staffs.">
 <link rel="stylesheet" href="../../shared/det250.css?v=r2">
-<link rel="stylesheet" href="../style.css?v=w142">
+<link rel="stylesheet" href="../style.css?v=w143">
 <style>@media screen and (max-width:860px){.packet{grid-template-columns:minmax(0,1fr)}.packet .ppage{min-width:0;overflow-x:auto}.packet .pmapbox,.packet .pmap{max-width:100%}}</style>
 </head>
 <body>
@@ -48,13 +48,13 @@
 <script src="../../data/roster.js"></script>
 <script src="../../shared/signin.js"></script>
 <script src="../../shared/profile.js?v=10"></script>
-<script src="../data.js?v=w142"></script>
-<script src="../mapgen.js?v=w142"></script>
-<script src="../engine.js?v=w142"></script>
-<script src="../shapes.js?v=w142"></script>
-<script src="../ui.js?v=w142"></script>
-<script src="../plan.js?v=w142"></script>
-<script src="../guide.js?v=w142"></script>
+<script src="../data.js?v=w143"></script>
+<script src="../mapgen.js?v=w143"></script>
+<script src="../engine.js?v=w143"></script>
+<script src="../shapes.js?v=w143"></script>
+<script src="../ui.js?v=w143"></script>
+<script src="../plan.js?v=w143"></script>
+<script src="../guide.js?v=w143"></script>
 <script>
 /* Storm Front scenario packet (week 5): one per team, printed from the same scenario file the game plays.
    ?side=usa or ?side=china picks the team. */
@@ -63,7 +63,7 @@
   /* a random map's packet (the White Cell's map card links here with ?map=seed.layout.islands.flip) */
   var mp = (q.get("map") || "").split("."), spec = mp.length === 4 ? {seed: mp[0], layout: mp[1], n: +mp[2], flip: mp[3] === "1"} : null;
   /* the match's island bonuses (dealt at random each game): ?perks=island:bonus,island:bonus */
-  var perks = null; (q.get("perks") || "").split(",").forEach(function (p) { var kv = p.split(":"); if (kv.length === 2 && SFEngine.PERKS[kv[1]]) (perks = perks || {})[kv[0]] = kv[1]; });
+  var perks = null; (q.get("perks") || "").split(",").forEach(function (p) { var kv = p.split(":"); if (kv.length === 2 && SFEngine.ISL_BONUS[kv[1]]) (perks = perks || {})[kv[0]] = kv[1]; });
   SFEngine.useMap(spec, perks);
   function href() { return "?side=" + side + (spec ? "&map=" + encodeURIComponent(q.get("map")) : "") + (perks ? "&perks=" + encodeURIComponent(q.get("perks")) : ""); }
   function draw() {
