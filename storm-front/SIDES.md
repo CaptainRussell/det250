@@ -8,7 +8,7 @@ A near mirror match: both sides share the core rules, seats, buildings, upgrades
 - Starting force: 7 units at the Main Base (1 air superiority fighter, 1 airlifter, 1 garrison, 1 ISR drone, 1 SAM battery, the satellite, the cyber team), 20 supply, 3 research points, no buildings and no Outposts.
 - Income: 8 supply and 2 research points a day from the Main Base, 2 supply from each open Outpost, plus islands and Agile logistics.
 - Bases: a Main Base has 8 hit points (15 VP once for knocking it out, then half its supply), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time. Bases can be struck from day 1.
-- The same production buildings, support buildings, 14 upgrades (same research point costs) and decoys. The same SAM postures (Enhanced Sensors, Stealth, Hit and Run), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift.
+- The same production buildings, support buildings, 14 upgrades (same research point costs) and decoys. The same SAM postures (Enhanced Sensors, Stealth, Hit and Run), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs move 2 cells a day over land.
 - The same six COA types (each gives one ability for the whole match), the same schemes of maneuver and the same five main efforts.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), satellite (KH-11 / Yaogan) and cyber team (CMT / CSF) have the same numbers. The SAM batteries are the same except against missiles (below).
 - The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), up to 2 A2 designated targets a day, and tankers that refuel within 3 cells.
@@ -18,7 +18,7 @@ A near mirror match: both sides share the core rules, seats, buildings, upgrades
 
 | Role | USA | China |
 |---|---|---|
-| Air superiority | F-22: cost 7, move 4, very low observable (stealth 2), starts at 85% in air combat at 1 cell, enemy shots at it hit 30 points less often | J-20: cost 6, move 5, stealthy (stealth 1), starts at 70% in air combat at 2 cells, enemy shots at it hit 15 points less often, strikes at 40% (the F-22 at 25%) |
+| Air superiority | F-22: cost 7, move 4, very low observable (stealth 2), starts at 85% in air combat at 1 cell, enemy shots at it hit 30% less often | J-20: cost 6, move 5, stealthy (stealth 1), starts at 70% in air combat at 2 cells, enemy shots at it hit 15% less often, strikes at 40% (the F-22 at 25%) |
 | Stealth multirole | F-35A: cost 6, sees 2, sees stealth 2, starts at 70% in air combat | J-35A: cost 5, sees 1, sees stealth 1, starts at 55% in air combat |
 | Bomber | B-2: cost 9, stealthy, fuel range 8, strikes at 70%, 2 stealthy JASSM-ER salvos at 4 cells | H-6K: cost 5, not stealthy, fuel range 6, strikes at 40%, 1 CJ-20 salvo at 5 cells (SAMs shoot normally) |
 | Early warning | E-3G: sees stealth 2 cells away | KJ-500: sees stealth 3 cells away |
@@ -29,7 +29,7 @@ With both seen and in range, an F-22 hits a J-20 70% of the time and a J-20 hits
 
 ## Unique units
 
-- **USA, CCA wingman** (cost 3, A3, needs Squadron Operations): a drone that ends its move in a US fighter's cell flies as its wingman: the fighter hits 15 points more often in the air and on strikes (for example 55% becomes 70%), and it takes the first hit meant for the fighter.
+- **USA, CCA wingman** (cost 3, A3, needs Squadron Operations): a drone that ends its move in a US fighter's cell flies as its wingman: the fighter hits 15% more often in the air and on strikes (for example 55% becomes 70%), and it takes the first hit meant for the fighter.
 - **China, DF-26 battery** (cost 6, A3, needs Weapons Storage Area): stands on a Chinese base and fires at any cell within 8, then fires again two days later (every other day); 2 damage. Intercepted like a salvo.
 
 ## Unique building
@@ -50,7 +50,7 @@ The in-game Traits tab (`TRAITS` in `data.js`) shows each side's traits, unique 
 
 | COA | USA | China | Ability for the whole match |
 |---|---|---|---|
-| Air | Air Dominance | Fighter Sweep | Aces: a fighter that shoots one down hits 15 points more often |
+| Air | Air Dominance | Fighter Sweep | Aces: a fighter that shoots one down hits 15% more often |
 | Seize | Island Hop | Island Grab | Garrisons hold an island the day they land |
 | Strike | Long-Range Strike | Missile Barrage | Every hit on an enemy base burns 2 of its supply |
 | ISR | Eyes Forward | Eyes Forward | 2 satellite photos a day |
@@ -61,7 +61,7 @@ Where the sides feel different: a scrambling F-22 starts from better odds than a
 
 ## Decoys
 
-Each side's decoys imitate its own types: USA F-22, F-35A, B-2, Patriot; China J-20, J-35A, H-6K, HQ-9.
+Each side's decoys imitate its own types: USA Patriot, F-22, F-35A, B-2; China HQ-9, J-20, J-35A, H-6K. Both cost 2, arrive where the ISR Operations Center stands, move 3 cells a day over land and see 2.
 
 ## The map
 

@@ -517,7 +517,8 @@ function islandCells(text) {
 /* ---------- reading the events ---------- */
 function unitInfo(st, id, e) {
   var u = id && st ? E.unitById(st, id) : null;
-  if (u) { var d = U[u.type] || {}; return {side: u.side, type: u.type, kind: d.kind, tag: u.type === "decoy" ? (U[u.looks] || d).tag || (U[u.looks] || d).short : d.tag || d.short, alive: u.alive !== false}; }
+  if (u) { var d = U[u.type] || {}; if (u.type === "decoy" && U[u.looks]) d = U[u.looks];   /* a decoy plays as the unit it imitates */
+    return {side: u.side, type: u.type === "decoy" ? u.looks : u.type, kind: d.kind, tag: d.tag || d.short, alive: u.alive !== false}; }
   var m = /^(USA|China) (.+?)(?: (?:destroyed|was a decoy|ran out|moves|arrives))/.exec(e && e.text || "");
   var side = m ? (m[1] === "USA" ? "usa" : "china") : e && e.k === "kill" ? OTHER[e.side] : e && e.side;
   var tag = m ? m[2].replace(/ #\d+$/, "").replace(/\s+\d+$/, "") : "";

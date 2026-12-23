@@ -56,9 +56,9 @@ var UNITS = {
          move:5, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A4/A7: surface-to-air missiles ---- */
   patriot:{name:"Patriot battery", short:"Patriot", needs:"ces", tag:"PAC-3", side:"usa", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
-         move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:1, mag:4},
+         move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:1, mag:4},
   hq9:  {name:"HQ-9 battery", short:"HQ-9", needs:"ces", side:"china", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
-         move:1, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:0, mag:4},
+         move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:0, mag:4},
   /* ---- DIRMOBFOR buys, airlifts and moves it, the JFACC approves: island garrison. Bought in Force Development, it
      waits on a base until an airlifter loads it (Captain Russell, 21 Dec 2026: no troops from thin air) ---- */
   garrison:{name:"Island garrison", short:"GAR", needs:"amh", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:2, hp:2, kind:"ground",
@@ -75,19 +75,21 @@ var UNITS = {
   /* Stands on a Chinese base and fires at a base, a parked aircraft or a building up to 8 cells away, once every 2 turns. */
   df26: {name:"DF-26 battery", short:"DF-26", needs:"wsa", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground",
          move:0, see:1, seeStealth:1, stealth:0, evade:0, missile:{range:8, every:2, dmg:2}},
-  /* ---- A2: a decoy looks like a real unit on the enemy's map until it is hit or the enemy has Pattern analysis ---- */
-  decoy: {name:"Decoy", short:"Decoy", side:"both", role:"Decoy", seat:"A2", cost:2, hp:1, kind:"decoy"}
+  /* ---- A2: a decoy looks like a real unit on the enemy's map until it is hit or the enemy has Pattern analysis.
+     A unit since 23 Dec 2026 (Captain Russell): bought once the ISR Operations Center stands, it arrives at that base and drives over land ---- */
+  decoy: {name:"Decoy", short:"Decoy", needs:"isr", side:"both", role:"Decoy", seat:"A2", cost:2, hp:1, kind:"decoy",
+         move:3, see:2, seeStealth:1}
 };
 
 /* ---------- week 3: the economy ----------
    Each seat asks for the items on its own Force Development row (units once their building stands, its buildings,
    and its upgrades with research points). Buildings are approved by the A4/A7, upgrades by the A5/A9, and units,
-   garrisons, repairs, decoys and the A6's tasks by the JFACC (approverOf in the engine). Bought units, buildings and decoys arrive at the end of the turn, so they are ready the next day.
+   garrisons, repairs and the A6's tasks by the JFACC (approverOf in the engine). Bought units and buildings arrive at the end of the turn, so they are ready the next day.
    China's units cost 1 less (2 at least); the USA's upgrades work the day they are bought (China's the next day). */
 /* Ground types (Captain Russell, 13 Dec 2026: shoreline and other tiles change the game). Every rule is a fixed number. */
 var TILES = {
   sea:     {name:"Open sea", text:"No effect."},
-  coast:   {name:"Coast", text:"Home land. SAMs and decoys can go here."},
+  coast:   {name:"Coast", text:"Home land. SAMs and decoys can move here."},
   hills:   {name:"High ground", text:"A ground unit here sees 1 cell farther, and a SAM here reaches 1 cell farther."},
   city:    {name:"City", text:"People live here. A strike or missile aimed at this cell costs the side that fires it 2 points, whatever it hits."},
   beach:   {name:"Beach", text:"Open island ground. Airlift can land a garrison here."},
@@ -102,7 +104,7 @@ var APPROVE = 0;   /* the JFACC approves every use of supply (Captain Russell, 1
    its own row's buildings and the A4/A7 approves them. */
 var BUILDINGS = {
   sqops:    {name:"Squadron Operations", short:"SQOPS", cost:4, where:"base", prod:"A3", text:"Builds and bases your fighters. Fighters you buy arrive at this base."},
-  isr:      {name:"ISR Operations Center", short:"ISR", cost:3, where:"base", prod:"A2", text:"Runs your intelligence, surveillance and reconnaissance. Drones and early warning jets you buy arrive at this base."},
+  isr:      {name:"ISR Operations Center", short:"ISR", cost:3, where:"base", prod:"A2", text:"Runs your intelligence, surveillance and reconnaissance. Drones, early warning jets and decoys you buy arrive at this base."},
   amh:      {name:"Air Mobility Hangar", short:"AMH", cost:3, where:"base", prod:"DIRMOBFOR", text:"Home of your tankers, airlifters and island garrisons. Those you buy arrive at this base."},
   cyops:    {name:"Cyber Operations Center", short:"CYOC", cost:3, where:"base", prod:"A6", text:"Lets your cyber team do both tasks each day: a Cyber Attack and a Cyber Protection."},
   ces:      {name:"Civil Engineer Squadron", short:"CES", cost:3, where:"base", prod:"A4/A7", text:"Builds and defends your bases. SAM batteries you buy arrive at this base."},
@@ -127,7 +129,7 @@ var UPGRADES = {
   sigint:   {seat:"A2", needs:"isr", name:"Signals intelligence", cost:2, text:"Every enemy SAM on Enhanced Sensors shows on your map."},
   pattern:  {seat:"A2", needs:"isr", name:"Pattern analysis", cost:2, text:"Shows which spotted contacts are decoys."},
   lraam:    {seat:"A3", needs:"sqops", name:"Long-range air-to-air missiles", cost:4, text:"Fighters shoot from 1 cell farther."},
-  pods:     {seat:"A3", needs:"wsa", name:"Advanced targeting pods", cost:4, text:"Aircraft strikes hit 15 points more often, for example 70% becomes 85%."},
+  pods:     {seat:"A3", needs:"wsa", name:"Advanced targeting pods", cost:4, text:"Aircraft strikes hit 15% more often, for example 70% becomes 85%."},
   mags:     {seat:"A3", needs:"wsa", name:"Deep magazines", cost:2, text:"Bombers parked at a base or strip reload every salvo each day."},
   boom:     {seat:"DIRMOBFOR", needs:"amh", name:"Tanker boom upgrade", cost:2, text:"Each tanker refuels 2 more aircraft."},
   lift:     {seat:"DIRMOBFOR", needs:"amh", name:"Strategic airlift", cost:2, text:"Each airlifter carries 2 garrisons, so it can take two islands before it flies back to a base to load more."},
@@ -141,11 +143,10 @@ var UPGRADES = {
 var ITEMS = {
   /* resupply and surge are off sale (catalog in the engine); kept for old saves */
   resupply: {needs:"wsa", name:"Munitions resupply", cost:3, text:"Refills every bomber's salvos at the end of the day."},
-  surge:    {needs:"sqops", name:"Surge sortie", cost:3, text:"One aircraft moves twice as far and fires twice today, then sits out the next."},
-  decoy:    {name:"Decoy", cost:2, text:"The A2 places it on your own land. It looks like a real unit to the enemy for the whole match, unless it is hit or the enemy has Pattern analysis."}
+  surge:    {needs:"sqops", name:"Surge sortie", cost:3, text:"One aircraft moves twice as far and fires twice today, then sits out the next."}
 };
-/* What a decoy may look like (the side's own types). */
-var DECOY_LOOKS = {usa: ["f22", "f35", "b2", "patriot"], china: ["j20", "j35", "h6k", "hq9"]};
+/* What a decoy may look like (the side's own types); a new one starts as the first. */
+var DECOY_LOOKS = {usa: ["patriot", "f22", "f35", "b2"], china: ["hq9", "j20", "j35", "h6k"]};
 
 /* ---------- week 3: the inject deck ----------
    The game draws one about every other turn at random (seeded), and the White Cell may release the next
@@ -155,7 +156,7 @@ var INJECTS = [
   {k:"typhoon",   name:"Typhoon", text:"A storm forms at the map edge and tracks 2 cells a day for 3 days. Aircraft can't end a day in it or launch from under it."},
   {k:"quake",     name:"Earthquake", text:"Every runway within 2 cells of a random spot closes until repaired, either side's."},
   {k:"ash",       name:"Volcanic ash", text:"A drifting ash cloud for 2 days: tankers inside can't refuel, aircraft inside lose 1 fuel range."},
-  {k:"gps",       name:"GPS jamming", text:"Strikes and missiles within 2 cells of a drifting spot hit 15 points less often for 2 days."},
+  {k:"gps",       name:"GPS jamming", text:"Strikes and missiles within 2 cells of a drifting spot hit 15% less often for 2 days."},
   {k:"solar",     name:"Solar storm", text:"For one day both satellite photos are a single cell and both sides' cyber tasks fail."},
   {k:"fishing",   name:"Fishing fleet", text:"Every unit in a sea area is visible to both sides today."},
   {k:"seafog",    name:"Sea fog", text:"In a large area units are seen only from their own cell, and sensors inside are blind, today."},
@@ -250,7 +251,7 @@ var SCENARIO = {
 /* Pictures in storm-front/art/ (supplied by Captain Russell, 12 Dec 2026; made from his originals by
    tools/storm-front-art.py). A unit's picture is art/<unit key>.webp unless listed in unitArt; "contain" ones are emblems. */
 var ART = {
-  unitArt: {garrison: {usa: "garrison-usa", china: "garrison-china"}},
+  unitArt: {decoy: "it-decoy", garrison: {usa: "garrison-usa", china: "garrison-china"}},
   emblem: {cmt: 1, csf: 1},
   buildings: {outpost: "b-airstrip", depot: "b-depot", shelters: "b-shelters", maint: "b-maint", fuelfarm: "b-fuelfarm", munitions: "b-munitions",
     radar: "b-radar", airstrip: "b-airstrip", ace: "b-ace",
@@ -263,7 +264,7 @@ var ART = {
     cache: "i-cache"},
   /* Seats, upgrades and one-time items are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,
      13 Dec 2026: no career field badges, each one its own picture that fits the role). */
-  items: {resupply: "it-resupply", surge: "it-surge", decoy: "it-decoy"},
+  items: {resupply: "it-resupply", surge: "it-surge"},
   upgrades: {sensor: "u-sensor", sigint: "u-sigint", pattern: "u-pattern", lraam: "u-lraam", pods: "u-pods", mags: "u-mags",
     boom: "u-boom", lift: "u-lift", farp: "u-farp", agile: "u-agile", rrr: "u-rrr", erint: "u-erint",
     constellation: "u-constellation", hardnet: "u-hardnet"},
@@ -274,14 +275,15 @@ var ART = {
 /* Island bonuses (Captain Russell, 20 Dec 2026: a wide variety, dealt at random to the islands each game).
    Every island also gives +1 supply a day; label is the short line for the ground card, note the full rule.
    The engine deals them in newGame (st.perks) and writes bonus, note and income onto SCENARIO.islands. */
+/* card: the effect the daily row (Victory Points, supply, research) doesn't already show; empty when that row says it all */
 var ISLAND_PERKS = {
-  port:      {name:"Deep-water port", label:"Port: +3 supply a day", card:"Port", income:2, note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
-  radar:     {name:"Radar site", label:"Radar: sees 3 cells around it", card:"Radar: sees 3 cells around it", note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
-  fuel:      {name:"Fuel depot", label:"Fuel depot: an Outpost here rearms bombers", card:"An Outpost here rearms bombers", note:"Fuel depot: an Outpost or ACE strip here also rearms bombers, 1 salvo a day."},
-  lab:       {name:"Research station", label:"Research station: +1 research a day", card:"Research station", note:"Research station: 1 extra research point a day for the holder."},
-  capital:   {name:"Regional capital", label:"Regional capital: the highest daily score", card:"Regional capital", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
+  port:      {name:"Deep-water port", label:"Port: +3 supply a day", card:"", income:2, note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
+  radar:     {name:"Radar site", label:"Radar: sees 3 cells around it", card:"See 3 cells around the island", note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
+  fuel:      {name:"Fuel depot", label:"Fuel depot: an Outpost here rearms bombers", card:"Rearm bombers at an Outpost here", note:"Fuel depot: an Outpost or ACE strip here also rearms bombers, 1 salvo a day."},
+  lab:       {name:"Research station", label:"Research station: +1 research a day", card:"", note:"Research station: 1 extra research point a day for the holder."},
+  capital:   {name:"Regional capital", label:"Regional capital: the highest daily score", card:"", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
   ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", card:"Bigger satellite photo", note:"Satellite ground station: the holder's satellite photo covers one more ring of cells."},
-  cable:     {name:"Cable landing station", label:"Cable station: both cyber tasks each day", card:"Both cyber tasks each day", note:"Undersea cable landing station: the holder's cyber team may do Cyber Attack and Cyber Protection on the same day."},
+  cable:     {name:"Cable landing station", label:"Cable station: unlock both cyber actions each day", card:"Unlock both cyber actions each day", note:"Undersea cable landing station: the holder's cyber team may do Cyber Attack and Cyber Protection on the same day."},
   stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply, first holder only", card:"+6 supply, first holder only", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}
 };
 /* Each side's traits and unique pieces, for the Traits tab (Captain Russell, 21 Dec 2026: show the gameplay effects a
