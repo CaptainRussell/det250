@@ -160,8 +160,10 @@ var EW = [["ml", "Most likely enemy COA", "likely"], ["md", "Most dangerous enem
 function estBases(en) { return {main: homeMid(en)}; }
 function enemyX(side, e) { var en = E.OTHER[side]; return e && SCH[e.sch] ? expand(en, {k: null, sch: e.sch, opt: e.opt}, estBases(en)) : null; }
 var EOPT = {gar: "Our garrisons", sam: "Our SAMs", main: "Our Main Base", home: "Their home coast only", near: "Home and their nearest island"};
-function eOptLabel(side, sch, k) { var i = ISL_SCH[sch] && islOpt(k); if (i) return i.name; var p = optOf(sch, k); return EOPT[k] || (p ? p[1] : ""); }
-function eLine(side, e) { return e && SCH[e.sch] ? schName(e.sch) + ": " + eOptLabel(side, e.sch, e.opt) : ""; }
+/* seen from our side, their "Strike their base" is a strike on ours */
+function eSchName(k) { return k === "base" ? "Strike our base" : schName(k); }
+function eOptLabel(side, sch, k) { var en = E.OTHER[side], i = ISL_SCH[sch] && (islOpt(k) || islOpt("i:" + islPick(en, estBases(en), k))); if (i) return i.name; var p = optOf(sch, k); return EOPT[k] || (p ? p[1] : ""); }
+function eLine(side, e) { return e && SCH[e.sch] ? eSchName(e.sch) + ": " + eOptLabel(side, e.sch, e.opt) : ""; }
 /* the arrows for the map: [{x, w}] */
 function enemyArrows(plan, side, w) { return EW.filter(function (q) { return !w || q[0] === w; }).map(function (q) { var x = enemyX(side, plan.intel[q[0]]); return x ? {x: x, w: q[0]} : null; }).filter(Boolean); }
 function expand(side, c, B) {
@@ -553,6 +555,7 @@ function tipHtml(side, key) {
   if (p[0] === "coa" && (q = coaInfo(side, k))) return tipCard("Course of action", q.name, art(q.art),
     '<p class="utx"><b class="tipab">' + esc(q.ab) + ".</b> " + esc(q.effect) + '</p><p class="tisub">The idea</p><p class="utx">' + esc(q.tactic) + '</p><p class="tisub">Risk</p><p class="utx">' + esc(q.risk) + "</p>");
   if (p[0] === "sch" && SCH[k]) return tipCard("Scheme of maneuver", schName(k), art(SCH[k].art), '<p class="utx">' + esc(E.SCHEMES[k].text) + "</p>");
+  if (p[0] === "esch" && SCH[k]) return tipCard("Enemy scheme of maneuver", eSchName(k), art(SCH[k].art), '<p class="utx">' + esc(k === "base" ? "They hit our garrisons, our SAMs or our Main Base." : k === "turtle" ? "They hold close to home and let us come to them." : E.SCHEMES[k].text) + "</p>");
   if (p[0] === "unit" && U[k]) return unitBody(side, k);
   if (p[0] === "isl") { q = SC.islands.filter(function (i) { return i.id === k; })[0]; return q ? "<h4>" + esc(q.name) + "</h4>" + prize(q, true) : ""; }
   if (p[0] === "trait") { q = traitsOf(k).filter(function (t) { return t.k === p[2]; })[0];
@@ -663,7 +666,7 @@ function enemyCard(plan, side, q, can) {
   var e = plan.intel[q[0]], en = E.OTHER[side], dis = can ? "" : " disabled";
   var h = '<div class="ecard ' + q[0] + '"><p class="blk"><span class="etag2 ' + q[0] + '">' + (q[0] === "ml" ? "ML" : "MD") + "</span>" + esc(q[1]) + "</p>" +
     '<div class="eschs">' + SCH_KEYS.map(function (k) {
-      return '<button type="button" class="esch' + (e && e.sch === k ? " on" : "") + '" data-act="p-esch" data-w="' + q[0] + '" data-tip="sch:' + k + '" data-k="' + k + '"' + (dis ? ' aria-disabled="true"' : "") + ">" + art(SCH[k].art) + "<b>" + esc(schName(k)) + "</b></button>"; }).join("") + "</div>";
+      return '<button type="button" class="esch' + (e && e.sch === k ? " on" : "") + '" data-act="p-esch" data-w="' + q[0] + '" data-tip="esch:' + k + '" data-k="' + k + '"' + (dis ? ' aria-disabled="true"' : "") + ">" + art(SCH[k].art) + "<b>" + esc(eSchName(k)) + "</b></button>"; }).join("") + "</div>";
   if (e) h += '<div class="seg sm schopt">' + optsFor(en, estBases(en), e.sch).map(function (p) {
     return '<button type="button" aria-pressed="' + (e.opt === p[0]) + '" data-act="p-eopt" data-w="' + q[0] + '" data-k="' + p[0] + '"' + dis + ">" + esc(eOptLabel(side, e.sch, p[0])) + "</button>"; }).join("") + "</div>";
   return h + "</div>"; /* no notes box (Captain Russell, 21 Dec 2026) */
@@ -1598,7 +1601,7 @@ function screen(o) {
   return {st: st, panel: function () { var side = o.side(); return playCard(o.plan(side), popts(side)); },
     card: function () { var side = o.side(); return playCard(o.plan(side), popts(side)); },
     callNote: function () { var side = o.side(); return side && o.plan(side) ? callNote(o.plan(side), popts(side)) : ""; },
-    listen: listen, act: act, brief: brief, refresh: refresh, closeRoom: closeRoom, briefOpen: function () { return briefAt && briefAt.kind === "plan" ? briefAt : null; }, mapClick: function () { return false; }, coaOn: function () { return !!st.cov; },
+    listen: listen, act: act, brief: brief, refresh: refresh, closeRoom: closeRoom, briefOpen: function () { return briefAt && briefAt.kind === "plan" ? briefAt : null; }, mapClick: function () { return false; }, coaOn: function () { return !!st.cov; }, coaOff: function () { st.cov = false; },
     overlay: function () { var s = st.cov && o.side(), p = s && o.plan(s); return p && pickedCoa(p) ? liveOverlay(p, s, o.view ? o.view(s) : null, st.lew) : ""; },
     coaCard: function () { var s = st.cov && o.side(), p = s && o.plan(s); return p ? liveCard(p, s, o.view ? o.view(s) : null, st.lew) : ""; }, merge: merge, showDoc: showDoc, drawAar: drawAar, aarFocus: aarFocus};
 }

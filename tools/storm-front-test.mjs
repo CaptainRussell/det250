@@ -1556,5 +1556,36 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(has(j, {}, open), "the enemy's aircraft don't block a cell");
 }
 
+// full game review (23 Dec 2026): the fog, sea fog, Hit and Run, lost fields and what a log line tells the other side
+{
+  const g = E.newGame({ seed: 201 }), far = [];
+  const v = E.view(g, "usa"), eyes = g.units.filter(u => u.side === "usa" && u.alive && u.x != null && !u.aboard);
+  const most = Math.max(...eyes.map(u => (E.UNITS[u.type].see || 0) + 1), 2);
+  Object.keys(v.cells).forEach(k => { const [x, y] = k.split(",").map(Number); if (v.cells[k] && !eyes.some(u => E.dist(u.x, u.y, x, y) <= most)) far.push(k); });
+  ok(!far.length, "no cell clears farther off than a sensor reaches in hex steps " + far.join(" "));
+}
+{
+  const ev = [{ k: "shot", side: "usa", both: true, text: "USA F-22 1 fires at J-20 2 (55%): miss." }];
+  const g = E.newGame({ seed: 202 });
+  const us = E.eventsFor(g, ev, "usa").map(e => e.text).join(" "), cn = E.eventsFor(g, ev, "china").map(e => e.text).join(" ");
+  ok(/F-22 1 /.test(us) && !/J-20 2/.test(us), "the USA log keeps its own unit's number and hides the enemy's: " + us);
+  ok(!/F-22 1 /.test(cn) && /J-20 2/.test(cn), "and the China log the other way around: " + cn);
+}
+{
+  // an aircraft parked at an Outpost that has fallen is no longer parked there the next day
+  const g = E.newGame({ seed: 203 }), b = Object.values(g.bases).find(q => q.id === "usa-south"), f = byLabel(g, "usa", "F-22 1");
+  f.x = b.x; f.y = b.y; f.parked = true; delete g.bases[b.id];
+  const r = E.resolve(g, { usa: {}, china: {} }), f2 = r.state.units.find(u => u.id === f.id);
+  ok(!f2.alive || !f2.parked, "an aircraft can't stay parked where its side has no field");
+}
+
+{
+  // two damaged jets flying home the same way don't end the day in one open cell
+  const g = E.newGame({ seed: 204 }), a = byLabel(g, "usa", "F-22 1"), b = byLabel(g, "usa", "F-22 2");
+  a.x = 1; a.y = 6; b.x = 1; b.y = 7; a.hp = b.hp = 1; a.parked = b.parked = false;
+  const p = E.rtbCell(g, a, { units: {} }), q = E.rtbCell(g, b, { units: {} });
+  ok(E.fieldAt(g, "usa", p[0], p[1]) || p.join() !== q.join(), "two damaged jets keep to separate cells on the way home: " + p + " / " + q);
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

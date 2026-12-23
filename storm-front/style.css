@@ -536,8 +536,6 @@ html.bench .pf-who{display:none}
 @keyframes fxreach{from{transform:scale(0);opacity:0}}
 .cell.unfog::after{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(5,8,16,.55);animation:fxunfog .9s ease forwards}
 @keyframes fxunfog{to{background:rgba(125,211,252,0)}}
-.itag.cap{animation:fxcap 1.4s ease 2}
-@keyframes fxcap{30%{transform:scale(1.35);text-shadow:0 0 8px currentColor,0 1px 2px #000}}
 .cell.sat{background-image:linear-gradient(180deg,transparent 40%,rgba(125,211,252,.28) 50%,transparent 60%);background-size:100% 400%;animation:fxsat 3s linear infinite}
 @keyframes fxsat{from{background-position:0 100%}to{background-position:0 0}}
 .cell.storm::before{animation:fxstorm 1.6s linear infinite}
@@ -884,8 +882,12 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .mapcard .mperks{display:grid;gap:4px;margin-top:10px;font-size:12.5px;color:var(--d250-soft)}
 .mapcard .mperk-row{display:flex;align-items:center;gap:6px} .mapcard .mperk-row b{color:var(--d250-ink)}
 .mapcard .mperk-row .prz-i{width:20px;height:20px;color:var(--pc,#f1be48);margin:0}
-.iname.usa{color:#bfdbfe;box-shadow:inset 0 -2px 0 var(--usa)} .iname.china{color:#fed7aa;box-shadow:inset 0 -2px 0 var(--china)}
-.iname.cap{animation:fxcap 1.4s ease 2}
+/* control shows as color alone, never size (Captain Russell, 23 Dec 2026): the name, its fill and its line take the
+   holder's color, and a change of hands fades to it */
+.iname.usa{--hc:#93c5fd;--hb:rgba(23,58,120,.82);--hl:var(--usa)} .iname.china{--hc:#fdba74;--hb:rgba(122,52,12,.82);--hl:var(--china)}
+.iname.usa,.iname.china{color:var(--hc);background:var(--hb);box-shadow:inset 0 -2px 0 var(--hl)}
+.iname.cap{animation:inhold 1.6s ease}
+@keyframes inhold{0%,25%{color:#f4f8ee;background:rgba(8,18,36,.55);box-shadow:inset 0 -2px 0 transparent}}
 .fxname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;
   font:800 11px/1.25 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;color:#0f172a;background:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .fxname.typhoon,.fxname.seafog{background:#e2e8f0}.fxname.quake{background:#f59e0b}.fxname.ash{background:#a8a29e}.fxname.gps,.fxname.nostrike{background:var(--d250-pick)}
@@ -1148,7 +1150,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .callnote{margin:6px 0;padding:6px 9px;border-radius:9px;border:1px solid var(--d250-line);background:var(--d250-surface-2);font-size:12.5px}
 .a9side{margin:12px 0 4px;padding-top:6px;border-top:1px solid var(--d250-line)}
 .a9side .ph{display:flex;align-items:center;gap:6px;font-weight:800}
-.matrix.a9t{max-width:680px} .matrix.a9t.calls{max-width:none;font-size:12px} .matrix.a9t.calls td{text-align:center} .matrix.a9t td.same{color:var(--d250-go);font-weight:800}
+.matrix.a9t{max-width:680px} .matrix.a9t.calls{max-width:none;font-size:12px} .matrix.a9t.calls td,.matrix.a9t.calls thead th:not(:first-child){text-align:center} .matrix.a9t td.same{color:var(--d250-go);font-weight:800}
 .moecs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
 .moec{margin:0;padding:6px 8px;border-radius:10px;border:1px solid var(--d250-line);background:var(--d250-surface-2)} .moec figcaption{font-size:11.5px;font-weight:800;color:var(--d250-soft)} .moec svg{display:block;width:100%}
 .moec .moel{stroke:var(--d250-pick);fill:none;stroke-width:2}
@@ -2597,8 +2599,18 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 }
 /* units and buildings under the map (Captain Russell, 23 Dec 2026), the look of Your day 1 forces in Mission analysis */
 .fstrip{flex:none;width:100%;box-sizing:border-box;border:1px solid var(--d250-line);border-radius:12px;background:var(--d250-surface);padding:6px 10px 7px;container-type:inline-size}
+.fstrip:not([hidden]){display:flex;gap:12px;align-items:stretch}
+/* Units or Buildings, one at a time (Captain Russell, 23 Dec 2026); the strip keeps its height on both */
+.fstabs{flex:none;display:flex;flex-direction:column;gap:4px;width:108px}
+.fstabs button{position:relative;flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 9px;border:1px solid var(--d250-line-strong);border-radius:8px;background:var(--d250-surface-2);color:var(--d250-soft);font:700 12.5px/1 system-ui,sans-serif;cursor:pointer}
+.fstabs button:hover,.fstabs button:focus-visible{border-color:var(--d250-pick);color:var(--d250-ink)}
+.fstabs button[aria-selected=true]{background:var(--d250-pick);border-color:var(--d250-pick);color:var(--d250-on-pick)}
+.fstabs b{font-weight:800;font-variant-numeric:tabular-nums} .fsdot{position:absolute;right:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-surface)}
+.fscols{flex:1;min-width:0;min-height:80px;box-sizing:border-box}
+.fscols.blds{--tx:150px}
+.fsnone{margin:auto 0;color:var(--d250-soft);font-size:13px}
 .fstrip[hidden]{display:none}
-.fscols{--tw:clamp(46px,calc((100cqw - var(--g) * 10px) / var(--n) - 4px),84px);display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}
+.fscols{--tw:clamp(46px,calc((100cqw - 120px - var(--g) * 10px) / var(--n) - 4px),var(--tx,84px));display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}
 .fscols.fsmore{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:28px}
 .fsg{flex:none} .fsr{display:flex;gap:4px}
 .fsh{margin:0 0 3px;font-size:10.5px;line-height:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--d250-soft);white-space:nowrap} .fsg.yours .fsh{color:var(--d250-ink)}
@@ -2606,7 +2618,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .fst:hover,.fst:focus-visible{border-color:var(--d250-pick)}
 .fst.on{border-color:var(--d250-pick);box-shadow:0 0 0 1px var(--d250-pick)}
 .fst.other{opacity:.62} .fst.queued{border-style:dashed;opacity:.75}
-.fsp{position:relative;display:grid;place-items:center;height:42px;background:#141824} .fsp img{width:100%;height:100%;object-fit:cover;display:block}
+.fsp{position:relative;display:grid;grid-template:100%/100%;place-items:center;height:42px;overflow:hidden;background:#141824} .fsp img{width:100%;height:100%;object-fit:cover;display:block}
 .fsm{position:absolute;right:3px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--d250-pick);box-shadow:0 0 0 2px rgba(0,0,0,.6);font:900 9px/11px system-ui;text-align:center;color:#fff}
 .fsm.ok{background:var(--d250-go)}
 .fst b{display:block;padding:2px 5px 3px;font-size:10.5px;line-height:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2700,7 +2712,7 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 }
 @media (min-width:1001px){
   /* the Decision table's heads: the picture beside the name */
-  .matrix thead th:not(:first-child):not(.mxnone){position:relative;padding-left:88px;min-height:52px;height:52px}
+  .matrix.cmp thead th:not(:first-child):not(.mxnone){position:relative;padding-left:88px;min-height:52px;height:52px}
   .matrix thead th .mxart{position:absolute;left:10px;top:6px;width:70px;margin:0} .matrix thead th .mxart img{width:70px}
   .branch{padding:6px 14px} .branch .lockrow{margin-top:0}
 }
@@ -2775,3 +2787,12 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 @container fd (max-width:520px){.ttr,.ttr.tthd{grid-template-columns:44px repeat(3,minmax(0,1fr))!important}.ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow,.ttr .ttc:nth-child(4) .ttrow{grid-template-columns:minmax(0,1fr)}.ttr .ttband .swho{--sz:26px!important;width:26px;height:26px}.ttr .ttband b{font-size:8px}.ttr.tthd .ttc small{display:none}.ttpop .ct .ctp{height:52px}.ttr .ttc{padding:4px}}
 .ttr.tthd .ttc small{white-space:nowrap}
 @container fd (max-width:800px){.ttr.tthd .ttc{padding:4px 8px} .ttr.tthd .ttc b{font-size:15px} .ttr.tthd .ttc small{font-size:12px;gap:4px} .ttr.tthd .ttc small .swho{width:22px;height:22px} .ttpop .ct .cts{font-size:9px;padding:1px 4px;letter-spacing:0;max-width:none}}
+
+/* approvals: waiting rows on top, Confirm in view once something is picked, approved rows on one line (Captain Russell, 23 Dec 2026) */
+.okgo:not(:disabled){position:sticky;bottom:0;z-index:2}
+.okh{margin:14px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--d250-soft)}
+.okrow.done{flex-wrap:nowrap;align-items:center;padding:4px 8px}
+.okrow.done .okimg{width:43px;height:24px;border-radius:4px}
+.okrow.done .okn{flex:1 1 0;font-size:13px;line-height:1.25}
+.okrow.done .okc{flex:none;font-size:13px}
+.oktick{flex:none;font-weight:800;color:var(--d250-go)}

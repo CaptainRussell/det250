@@ -56,12 +56,12 @@ var ui = SFUI.make({
   panelEnd: function () { return side() ? PL.card() : ""; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
   overlayExtra: function (c) { return PL.overlay(c); },
-  coaOn: function () { return PL.coaOn(); }, coaCard: function () { return PL.coaCard(); },
+  coaOn: function () { return PL.coaOn(); }, coaOff: function () { PL.coaOff(); }, coaCard: function () { return PL.coaCard(); },
   focusNote: function () { return side() ? PL.callNote() : ""; },
   onPanel: function (act, t) {
     if (act && act.indexOf("p-") === 0) { PL.act(act, t); save(); return; }
     if (act === "watch") { S.view = t.dataset.val; S.seat = null; S.watch = true; ui.sel = null; ui.pick = null; save(); return render(); }
-    if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); render(); }
+    if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); if (S.turnEvents.length > 1) S.turnEvents[S.turnEvents.length - 1] = S.events; render(); }
   },
   /* the photo of an approved aim; on the ISR COA a second one is left, so the aim clears for the next target (22 Dec 2026) */
   satShot: function (sd, c) { var o = S.orders[sd], k = E.spendKey("sat", c); if (!E.satShot(S.game, sd, c)) o.sat = null; else if (E.satLeft(S.game, sd) > 0) { o.sat = null; delete (o.approve || {})[k]; } save(); },
@@ -166,6 +166,7 @@ $("asSel").addEventListener("change", function (e) {
 });
 $("resolveBtn").addEventListener("click", function () {
   if (S.game.over) return;
+  if (S.game.turn === 1) S.snaps = [SFPlan.snap(S.game)];   /* the review starts from the bases the staffs placed */
   var r = E.resolve(S.game, S.orders);
   S.game = r.state; S.events = r.events; S.orders = {usa: blank(), china: blank()}; ui.sel = null; ui.pick = null; ui.hl = null;
   E.SIDES.forEach(function (sd) { SFPlan.checkDps(S.plans[sd], S.game, sd); });

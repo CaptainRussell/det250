@@ -136,7 +136,7 @@ var UPGRADES = {
   farp:     {seat:"DIRMOBFOR", needs:"amh", name:"Forward refueling points", cost:4, text:"Aircraft refuel and park on any island you hold."},
   agile:    {seat:"A4/A7", needs:"ces", name:"Agile logistics", cost:4, text:"+2 supply a day."},
   rrr:      {seat:"A4/A7", needs:"ces", name:"Rapid runway repair", cost:2, text:"Runway repairs cost 1 and open at the end of the same day."},
-  erint:    {seat:"A4/A7", needs:"ces", name:"Extended-range interceptors", cost:4, text:"SAMs reach 3 cells."},
+  erint:    {seat:"A4/A7", needs:"ces", name:"Extended-range interceptors", cost:4, text:"SAMs reach 1 cell farther (3 cells, not 2)."},
   constellation:{seat:"A6", needs:"cyops", name:"Satellite constellation", cost:4, text:"Your satellite photo covers two rings around the cell you pick (19 cells) instead of one (7 cells)."},
   hardnet:  {seat:"A6", needs:"cyops", name:"Hardened networks", cost:2, text:"Cyber Protection guards two rings of cells around the cell you pick, not one."}
 };
@@ -160,7 +160,7 @@ var INJECTS = [
   {k:"solar",     name:"Solar storm", text:"For one day both satellite photos are a single cell and both sides' cyber tasks fail."},
   {k:"fishing",   name:"Fishing fleet", text:"Every unit in a sea area is visible to both sides today."},
   {k:"seafog",    name:"Sea fog", text:"In a large area units are seen only from their own cell, and sensors inside are blind, today."},
-  {k:"evac",      name:"Civilian evacuation", text:"No strikes or missiles within 2 cells of a city or port, today and next."},
+  {k:"evac",      name:"Civilian evacuation", text:"No strikes or missiles within 2 cells of a city, today and next."},
   {k:"shipping",  name:"Shipping lane", text:"A lane opens for 3 days: each island it passes gives its holder +1 supply a day; a strike in the lane costs 5 VP."},
   {k:"cache",     name:"Supply cache", text:"The first side with a garrison alone on a random island gets 5 supply."},
   {k:"debris",    name:"Space debris", text:"Both satellites are out for one day."},
