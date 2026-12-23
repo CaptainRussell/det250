@@ -227,7 +227,9 @@ if __name__ == "__main__":
     # these use Captain Russell's photos since 16 Dec 2026 (tools/storm-front-art.py)
     PHOTO = {"u-sigint", "u-pattern", "u-lraam", "u-pods", "u-boom", "u-lift", "u-farp", "u-agile", "u-rrr", "u-erint",
              "u-constellation", "u-hardnet", "u-cybertool", "it-resupply", "it-surge", "it-decoy",
-             "u-sensor", "u-mags", "f-air", "f-strike", "f-isr", "f-logistics", "f-protect"}  # photos since 18 Dec 2026
+             "u-sensor", "u-mags", "f-air", "f-strike", "f-isr", "f-logistics", "f-protect",  # photos since 18 Dec 2026
+             "sam-sensors", "sam-stealth", "sam-hitrun", "lo-aa", "lo-strike", "lo-sead", "task-sweep", "task-hunt",
+             "base-main-usa", "base-main-china", "t-mass"}  # 3D renders since 23 Dec 2026
     for name, (tone, body) in icons().items():
         if name in PHOTO: continue
         with open(os.path.join(out, name + ".svg"), "w") as f:

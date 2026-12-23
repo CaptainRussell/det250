@@ -678,10 +678,10 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(!P.applyPatch(p, ["A3"], "plan", "pick.coa", 0), "only the JFACC picks the COA");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 2) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", "seize"), "the COA must be one the A5/A9 built");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0), "the JFACC can't pick before the Decision step");
-  p.step = 5;
+  p.step = P.SI.perk;
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.perk", "air") && !P.applyPatch(p, ["A5"], "plan", "pick.perk", "nope") && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.applyPatch(p, ["A5"], "plan", "pick.perk", "air") && P.activePerk(p) === "air" && p.step === P.SI.decide && !P.planDone(p), "the A5/A9 picks the perk, not the JFACC, which opens the Decision");
   ok(!P.applyPatch(p, ["JFACC"], "orders", "pick.coa", 0), "the plan locks once play starts");
-  ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.activeCoa(p) === "hop" && p.step === P.SI.perk && !P.planDone(p), "the JFACC picks a COA, which opens the Perk step");
-  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.perk", "air") && !P.applyPatch(p, ["A5"], "plan", "pick.perk", "nope") && P.applyPatch(p, ["A5"], "plan", "pick.perk", "air") && P.planDone(p) && P.activePerk(p) === "air", "the A5/A9 picks the perk, not the JFACC, and planning is done");
+  ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.activeCoa(p) === "hop" && P.planDone(p), "the JFACC picks a COA, and planning is done");
   ok(!P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && p.pick.perk === "air", "the perk locks once picked");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "opord.mission", "m"), "the OPORD is gone");
   const p9 = P.blank(); p9.step = 4;
@@ -717,8 +717,8 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(r.coa.china === "base" && E.hasPerk(r, "china", "strike"), "the COA and the perk hold day to day");
   const P = require("../storm-front/plan.js"), p = P.blank(); p.step = 3;
   P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "sweep"), "usa"); P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "base"), "usa");
-  p.step = 5;
-  ok(!P.applyPatch(p, ["A5"], "plan", "pick.perk", "air") && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "sweep", "no perk before the COA; the COA locks once picked");
+  p.step = P.SI.perk;
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.applyPatch(p, ["A5"], "plan", "pick.perk", "air") && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "sweep", "no COA before the perk; the COA locks once picked");
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.1", null) && p.coas[1], "the COAs lock with the pick");
 }
 
@@ -765,8 +765,10 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(E.FOCUS.some(f => f.k === bo.mainEffort), "the computer staff picks a main effort itself");
   // the decision: recommend, lock
   ok(P.applyPatch(p, ["A5"], "plan", "pick.rec", 1) && !P.applyPatch(p, ["A3"], "plan", "pick.rec", 0), "the A5/A9 recommends a COA");
-  p.step = 5;
-  ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "sweep" && P.applyPatch(p, ["A5"], "plan", "pick.perk", "air") && P.planDone(p), "lock in the COA, then the perk");
+  p.step = P.SI.perk;
+  ok(P.applyPatch(p, ["A5"], "plan", "pick.perk", "air") && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "sweep" && P.planDone(p), "lock in the perk, then the COA");
+  const o3 = P.fix({v: 3, step: 6, coas: [{sch: "hop", opt: "port"}, null, null], pick: {coa: 0, rec: 0, perk: null}}), o4 = P.fix({v: 3, step: 6, coas: [{sch: "hop", opt: "port"}, null, null], pick: {coa: 0, rec: 0, perk: "isr"}});
+  ok(o3.step === P.SI.perk && o3.pick.coa === null && P.planDone(o4) && o4.step === P.SI.decide, "a plan saved before the Perk moved picks its perk first; a finished one stays finished");
   // daily calls during play
   ok(P.applyPatch(p, ["A5"], "orders", "calls.3", "research") && !P.applyPatch(p, ["A5"], "plan", "calls.3", "burn") && !P.applyPatch(p, ["A2"], "orders", "calls.3", "burn") && !P.applyPatch(p, ["A5"], "orders", "calls.3", "x"), "the A5/A9 makes the daily call during play");
   // the screens draw
@@ -879,7 +881,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 // Planning steps (Captain Russell, 19 Dec 2026): Mission analysis, Bases, Build COAs, Enemy COAs, Decision, in order, each locked once done
 {
   const P = require("../storm-front/plan.js"), p = P.blank();
-  ok(p.step === 0 && P.STEPS.map(s => s.k).join() === "mission,traits,bases,coas,enemy,decide,perk", "seven planning steps, starting at Mission analysis");
+  ok(p.step === 0 && P.STEPS.map(s => s.k).join() === "mission,traits,bases,coas,enemy,perk,decide", "seven planning steps, starting at Mission analysis");
   ok(P.STEPS.every(s => s.who.join() === (s.k === "decide" ? "JFACC" : "A5")), "the A5/A9 leads every step but the Decision");
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "sweep"), "usa") && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 4], "usa"), "nothing past the current step can change");
   ok(!P.applyPatch(p, ["A3"], "plan", "step", 1) && !P.applyPatch(p, ["JFACC"], "plan", "step", 1) && !P.applyPatch(p, ["A5"], "plan", "step", 2) && P.applyPatch(p, ["A5"], "plan", "step", 1) && p.step === 1, "the A5/A9 finishes mission analysis; steps can't be skipped");
@@ -911,7 +913,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(!P.applyPatch(p, ["A5"], "plan", "step", 5, "usa") && P.stepBlock(p, "usa") === "Pick the enemy's most likely and most dangerous COA.", "the enemy COAs need both picked");
   ok(P.applyPatch(p, ["A5"], "plan", "intel.ml", {sch: "hop", opt: "i:" + E.SCENARIO.islands[0].id}) && p.intel.ml.opt === "i:" + E.SCENARIO.islands[0].id && P.applyPatch(p, ["A5"], "plan", "intel.md", {sch: "base", opt: "nope"}) && p.intel.md.opt === "gar" && !P.applyPatch(p, ["A5"], "plan", "intel.md", {sch: "zzz"}), "enemy schemes are checked: any island, a bad option falls back");
   ok(P.enemyArrows(p, "usa").length === 2 && P.enemyArrows(p, "usa")[0].x.arrows.length > 0, "both enemy COAs draw arrows");
-  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["A2"], "plan", "step", 5) && P.applyPatch(p, ["A5"], "plan", "step", 5) && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.stepSeat(p) !== "" && P.applyPatch(p, ["A5"], "plan", "pick.perk", "defend"), "the JFACC decides, then the A5/A9 picks the perk");
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["A2"], "plan", "step", 5) && P.applyPatch(p, ["A5"], "plan", "step", 5) && !P.applyPatch(p, ["A5"], "plan", "step", 6) && P.stepSeat(p) === "A5" && P.applyPatch(p, ["A5"], "plan", "pick.perk", "defend") && P.stepSeat(p) === "JFACC" && /mxperk/.test(P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide"})) && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.stepSeat(p) === "", "the A5/A9 picks the perk, then the JFACC decides");
   ok(!P.applyPatch(p, ["A5"], "plan", "intel.likely", "y") && p.intel.likely === "x", "the enemy picture locks too");
   ok(!P.applyPatch(p, ["A5"], "plan", "pick.rec", 0), "the recommendation is locked after Build COAs");
   const B = P.basesOf(p, "usa"), x = P.expand("usa", {sch: "sweep", opt: "port"}, B);
@@ -926,7 +928,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const mh = P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "mission"});
   ok(/hland usa/.test(mh) && /hland china/.test(mh) && !/pbase china/.test(mh), "mission analysis shades both home lands and shows no enemy base");
   const dh = P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide"});
-  const dq = P.blank(); dq.step = 5; dq.coas[0] = P.newCoa("usa", "sweep"); dq.coas[1] = P.newCoa("usa", "hop"); dq.pick.rec = 1;
+  const dq = P.blank(); dq.step = P.SI.decide; dq.pick.perk = "air"; dq.coas[0] = P.newCoa("usa", "sweep"); dq.coas[1] = P.newCoa("usa", "hop"); dq.pick.rec = 1;
   const dqh = P.planHtml(dq, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide", tent: {}});
   ok(!/✓ Selected/.test(dqh) && /Select a COA\./.test(dqh) && /★ Recommended/.test(dqh) && !/data-act="p-rec"/.test(dqh), "the JFACC starts with nothing selected; the recommendation is read only");
   ok((dqh.match(/<col>/g) || []).length === 3 && (dqh.match(/mxnone/g) || []).length >= 2, "two COAs still take two thirds of the matrix");
@@ -972,6 +974,20 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const v0 = rawValidate(g, "usa", o);
   ok(!v0.orders.sat && !v0.orders.cyber && v0.errors.some(e => /Satellite photo needs the JFACC/.test(e)) && v0.errors.some(e => /Cyber Attack needs the JFACC/.test(e)), "without approval neither goes through");
   const v1 = rawValidate(g, "usa", {...o, approve: {"sat:8,6": true, "cyatk:7,5": false}});
+  {
+    // Second look: both photos aimed at once, each waiting on its own approval (Captain Russell, 23 Dec 2026)
+    const h = E.newGame({seed: 5}), one = rawValidate(h, "usa", {sat: [8, 6], sat2: [4, 4], approve: {"sat:8,6": true, "sat:4,4": true}});
+    ok(one.orders.sat && !one.orders.sat2, "one photo a day without Second look, even with two aims");
+    E.setPerk(h, "usa", "isr");
+    const d = {sat: [8, 6], sat2: [4, 4], approve: {}}, ks = E.spendsOf(h, "usa", d).map(x => x.key);
+    ok(ks.includes("sat:8,6") && ks.includes("sat:4,4") && rawValidate(h, "usa", d).errors.filter(e => /atellite photo needs/.test(e)).length === 2, "both aims wait on the JFACC together");
+    d.approve = {"sat:4,4": true, "sat:8,6": true};
+    const two = rawValidate(h, "usa", d); ok(two.orders.sat && two.orders.sat2, "both go through once approved");
+    ok(E.satTake(h, "usa", d, [4, 4]) && d.sat2 === null && d.sat.join() === "8,6" && E.satLeft(h, "usa") === 1 && !("sat:4,4" in d.approve), "the second aim can be taken first; the other stays aimed");
+    ok(E.satTake(h, "usa", d, [8, 6]) && E.satLeft(h, "usa") === 0 && d.sat.join() === "8,6" && E.satAreas(h, "usa").length === 2, "then the other, and both photos show");
+    const h2 = E.newGame({seed: 5}); E.setPerk(h2, "usa", "isr");
+    ok(rawResolve(h2, {usa: {sat: [8, 6], sat2: [4, 4], approve: {"sat:8,6": true, "sat:4,4": true}}, china: {}}).events.filter(e => e.k === "sat" && e.side === "usa").length === 2, "both approved aims are taken when the day resolves");
+  }
   ok(v1.orders.sat && v1.orders.sat.join() === "8,6" && !v1.orders.cyber && !v1.errors.some(e => /Cyber/.test(e)), "approved fires; denied drops quietly");
   const v2 = rawValidate(g, "usa", {cyber: {attack: null, protect: [14, 6]}, approve: {"cypro:14,6": true}});
   ok(v2.orders.cyber && v2.orders.cyber.protect.join() === "14,6", "an approved Cyber Protection goes through");

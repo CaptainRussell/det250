@@ -6,7 +6,7 @@
 "use strict";
 var E = window.SFEngine, SC = E.SCENARIO, NAME = E.SIDE_NAME, esc = SFUI.esc;
 var KEY = "d250-storm-front-test-v1";
-var ALL_TEAM = ["mainEffort", "meLock", "approve", "cyber", "sat", "mark", "posture", "repair", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyA6", "buyJ", "buyA5"];
+var ALL_TEAM = ["mainEffort", "meLock", "approve", "cyber", "sat", "sat2", "mark", "posture", "repair", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyA6", "buyJ", "buyA5"];
 
 var S = load() || fresh();
 /* test mode always opens as the White Cell (Captain Russell, 20 Dec 2026) */
@@ -24,7 +24,7 @@ function upgrade(s) {
 }
 function phase() { return S.game.over ? "over" : S.snaps.length < 2 ? "plan" : "orders"; }
 var ALL_SEATS = E.SEATS.map(function (q) { return q.id; });
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, branch: null}; }
+function blank() { return {units: {}, cyber: null, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, branch: null}; }
 function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.game.upgrades && E.mapFits(s.game) ? upgrade(s) : null; } catch (e) { return null; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 var $ = function (id) { return document.getElementById(id); };
@@ -63,8 +63,8 @@ var ui = SFUI.make({
     if (act === "watch") { S.view = t.dataset.val; S.seat = null; S.watch = true; ui.sel = null; ui.pick = null; save(); return render(); }
     if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); if (S.turnEvents.length > 1) S.turnEvents[S.turnEvents.length - 1] = S.events; render(); }
   },
-  /* the photo of an approved aim; with the Second look perk a second one is left, so the aim clears for the next target (22 Dec 2026) */
-  satShot: function (sd, c) { var o = S.orders[sd], k = E.spendKey("sat", c); if (!E.satShot(S.game, sd, c)) o.sat = null; else if (E.satLeft(S.game, sd) > 0) { o.sat = null; delete (o.approve || {})[k]; } save(); },
+  /* the photo of an approved aim; with the Second look perk both are aimed at once and each is taken when approved (23 Dec 2026) */
+  satShot: function (sd, c) { E.satTake(S.game, sd, S.orders[sd], c); save(); },
   /* map pins show here only (no staff to share them with) */
   pin: function () {}, pinSeat: function () { return S.seat || "JFACC"; },
   after: function () { drawTop(); save(); }

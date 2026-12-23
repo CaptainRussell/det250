@@ -8,7 +8,7 @@
 var E = window.SFEngine, NAME = E.SIDE_NAME, esc = SFUI.esc;
 var KEY = "d250-storm-front-practice-v1";
 var $ = function (id) { return document.getElementById(id); };
-function blank() { return {units: {}, cyber: null, sat: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}}; }
+function blank() { return {units: {}, cyber: null, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}}; }
 var S = load();
 function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.side && E.mapFits(s.game) ? s : null; } catch (e) { return null; } }
 function save() { try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); } catch (e) {} }
@@ -39,8 +39,8 @@ var ui = SFUI.make({
     return [g.over ? "Practice over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") + ". Reset Everything starts another." : g.turn === 1 ? "The computer plays the other side" + (S.seat === "all" ? "" : " and the rest of your staff holds") + ". Press End the day when you're done." : ""];
   },
   onPanel: function () {},
-  /* the photo of an approved aim; with the Second look perk a second one is left, so the aim clears for the next target (22 Dec 2026) */
-  satShot: function (sd, c) { var o = S.orders, k = E.spendKey("sat", c); if (!E.satShot(S.game, sd, c)) o.sat = null; else if (E.satLeft(S.game, sd) > 0) { o.sat = null; delete (o.approve || {})[k]; } save(); },
+  /* the photo of an approved aim; with the Second look perk both are aimed at once and each is taken when approved (23 Dec 2026) */
+  satShot: function (sd, c) { E.satTake(S.game, sd, S.orders, c); save(); },
   pin: function () {}, pinSeat: function () { return S && S.seat && S.seat !== "all" ? S.seat : "JFACC"; },
   after: function () { drawTop(); save(); }
 });

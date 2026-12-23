@@ -2808,3 +2808,12 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .coasix.five .c6art img{height:auto;aspect-ratio:16/9;max-height:17vh;object-fit:cover}
 .coaslot.solo .csart{display:block} .coaslot.solo .csart img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:10px}
 @media (max-height:850px){.coaslot.solo .csart img{aspect-ratio:auto;height:84px}}
+
+/* ---------- wave 143 (Captain Russell, 23 Dec 2026): both photos aimed at once, the perk on Traits, the Perk step before the Decision ---------- */
+.satrow .cyl{min-width:62px} .satrow .aimst{flex:1 1 calc(100% - 80px)}
+.satrow .aimst::first-letter{text-transform:uppercase}
+.satrow .tag.go{background:var(--d250-go,#2f8a4f);color:#fff}
+.matrix.cmp th.mxperk{text-align:center;vertical-align:middle;padding:8px}
+.mxperk small{display:block;font-size:12px;color:var(--d250-ink-soft);font-weight:700}
+.mxperk img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin:5px 0}
+.mxperk b{display:block;font-size:13.5px;line-height:1.2}

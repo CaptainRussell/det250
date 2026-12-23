@@ -1,6 +1,6 @@
 /* Storm Front: planning and the debrief. The A5/A9 leads COA development (Captain Russell, 18 Dec 2026); since
    23 Dec 2026 (Captain Russell) a COA is what used to be called a scheme of maneuver, the same five plans the staff
-   reads the enemy by, and the six abilities are perks, picked in their own last step.
+   reads the enemy by, and the six abilities are perks, picked in their own step.
    SFPlan holds one side's plan:
    The A5/A9 leads every step but the Decision (Captain Russell, 23 Dec 2026).
    · Mission analysis, Traits and the Main Base.
@@ -8,8 +8,9 @@
      each a target and recommends one. The island order, the build order and the arrows on the map come from the COA and
      its target (expand).
    · Enemy COAs: the enemy's most likely and most dangerous, from the same five.
-   · Decision: one comparison matrix and the A5/A9's recommendation. The JFACC locks in one COA.
-   · Perk: the A5/A9 picks one of six perks (SFEngine.PERKS) and locks it in; planning is done.
+   · Perk: the A5/A9 picks one of six perks (SFEngine.PERKS) and locks it in, before the Decision (Captain Russell,
+     23 Dec 2026).
+   · Decision: one comparison matrix and the A5/A9's recommendation. The JFACC locks in one COA; planning is done.
    Only the perk changes play. Nothing typed here is scored (his rule: nothing subjective affects play). Only a field's
    own seat may edit it (21 Dec 2026). The White Cell laptop checks every edit again (applyPatch).
    In the data a COA is {sch: its key in SFEngine.COAS, opt: its target}, for us and for the enemy.
@@ -30,18 +31,18 @@ function phaseOf(day) { for (var i = 0; i < PHASES.length; i++) if (day <= PHASE
 var FOCUS_KEYS = E.FOCUS.map(function (f) { return f.k; });
 /* ---------- the five COAs and the six perks ---------- */
 /* The COAs (names, text and risk from SFEngine.COAS), each with its targets. build: the buildings to stand up first.
-   art: a drawn map sketch (tools/storm-front-coa-art.mjs), never a main effort's photo. None is recommended by the
+   art: its own 3D render (23 Dec 2026), never a main effort's photo. None is recommended by the
    game: the A5/A9 picks (Captain Russell, 22 Dec 2026). */
 var SCH = {
-  hop: {art: "coa-hop.svg", opt: ["First island", [["near", "Nearest first"], ["port", "The port island first"], ["far", "Farthest first"]]],
+  hop: {art: "coa-hop.webp", opt: ["First island", [["near", "Nearest first"], ["port", "The port island first"], ["far", "Farthest first"]]],
     build: ["amh", "ces"]},
-  sweep: {art: "coa-sweep.svg", opt: ["Clear the sky over", [["port", "The port island"], ["near", "The nearest island"], ["far", "The farthest island"]]],
+  sweep: {art: "coa-sweep.webp", opt: ["Clear the sky over", [["port", "The port island"], ["near", "The nearest island"], ["far", "The farthest island"]]],
     build: ["sqops", "amh"]},
-  base: {art: "coa-base.svg", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
+  base: {art: "coa-base.webp", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
     build: ["wsa", "sqops"]},
-  turtle: {art: "coa-turtle.svg", opt: ["Hold", [["home", "Home coast only"], ["near", "Home and the nearest island"]]],
+  turtle: {art: "coa-turtle.webp", opt: ["Hold", [["home", "Home coast only"], ["near", "Home and the nearest island"]]],
     build: ["ces", "outpost"]},
-  feint: {art: "coa-feint.svg", opt: ["Land on", [["far", "The farthest island"], ["port", "The port island"], ["near", "The nearest island"]]],
+  feint: {art: "coa-feint.webp", opt: ["Land on", [["far", "The farthest island"], ["port", "The port island"], ["near", "The nearest island"]]],
     build: ["isr", "amh"]}
 };
 var SCH_KEYS = Object.keys(E.COAS).filter(function (k) { return SCH[k]; });
@@ -181,7 +182,7 @@ function ordOk(o) { return Array.isArray(o) && o.length === 6 && o.slice().sort(
 function inOrder(plan, list) { var o = ordOk(plan.ord) ? plan.ord : [0, 1, 2, 3, 4, 5]; return o.map(function (i) { return list[i]; }).filter(Boolean); }
 function blank() {
   var aar = {}; AAR_AREAS.forEach(function (a) { aar[a[0]] = {good: "", bad: ""}; });
-  return {v: 3, step: 0, ord: shuffled(), bases: {main: null}, intel: {likely: "", dangerous: "", ml: null, md: null}, coas: [null, null, null], pick: {coa: null, rec: null, perk: null}, calls: {}, aar: aar};
+  return {v: 4, step: 0, ord: shuffled(), bases: {main: null}, intel: {likely: "", dangerous: "", ml: null, md: null}, coas: [null, null, null], pick: {coa: null, rec: null, perk: null}, calls: {}, aar: aar};
 }
 /* Older plans (the pre-baked COA cards, the OPORD, the block-built COAs with a war-game) become the new shape;
    the intel and debrief notes stay. */
@@ -196,7 +197,7 @@ function fix(plan) {
   plan.coas.forEach(function (c, i) { if (c && plan.coas.some(function (d, j) { return d && j < i && d.sch === c.sch; })) plan.coas[i] = null; });
   if (!plan.pick || typeof plan.pick !== "object") plan.pick = b.pick;
   ["coa", "rec"].forEach(function (k) { var v = plan.pick[k]; if (typeof v !== "number" || !plan.coas[v]) plan.pick[k] = null; });
-  if (!E.perkInfo(plan.pick.perk) || plan.pick.coa == null) plan.pick.perk = null;
+  if (!E.perkInfo(plan.pick.perk)) plan.pick.perk = null;
   delete plan.pick.backup; delete plan.pick.trigger;
   if (!plan.calls || typeof plan.calls !== "object") plan.calls = {};
   if (!plan.aar) plan.aar = b.aar;
@@ -204,10 +205,13 @@ function fix(plan) {
   SLOTS.forEach(function (q) { var v = plan.bases[q[0]]; if (!(Array.isArray(v) && v.length === 2 && v.every(function (n) { return n === (n | 0); }))) plan.bases[q[0]] = null; });
   /* Traits became step 2 on 21 Dec 2026 (Captain Russell): an older plan past Mission analysis moves up one */
   if (!(plan.v >= 2) && typeof plan.step === "number" && plan.step >= 1) plan.step++;
-  plan.v = 3;
+  /* the Perk moved ahead of the Decision on 23 Dec 2026 (Captain Russell): an older plan past Enemy COAs with no perk
+     yet picks it first, then decides again */
+  if (!(plan.v >= 4) && plan.step >= SI.perk && !plan.pick.perk) { plan.pick.coa = null; plan.step = SI.perk; }
+  plan.v = 4;
   if (typeof plan.step !== "number" || plan.step < 0 || plan.step > LAST) plan.step = 0;
-  /* Perk, the last step, opens as soon as the COA is locked in, and not before */
-  if (plan.pick.coa != null) plan.step = SI.perk; else if (plan.step === SI.perk) plan.step = SI.decide;
+  /* the Decision, the last step, opens once the perk is locked in, and not before */
+  if (plan.step >= SI.perk) plan.step = plan.pick.perk ? SI.decide : SI.perk; else plan.pick.perk = null;
   ["opord", "dps", "active", "wg", "wgRun"].forEach(function (k) { delete plan[k]; });
   return plan;
 }
@@ -264,10 +268,10 @@ var STEPS = [
   {k: "traits", name: "Traits", who: ["A5"], go: "Next: Main Base"},
   {k: "bases", name: "Main Base", who: ["A5"], go: "Next: Build COAs"},
   {k: "coas", name: "Build COAs", who: ["A5"], go: "Next: Enemy COAs"},
-  {k: "enemy", name: "Enemy COAs", who: ["A5"], go: "Next: Decision"},
-  {k: "decide", name: "Decision", who: ["JFACC"], go: "Next: Perk"},
-  /* one ability for the whole match, picked to back the COA (Captain Russell, 23 Dec 2026) */
-  {k: "perk", name: "Perk", who: ["A5"], go: ""}
+  {k: "enemy", name: "Enemy COAs", who: ["A5"], go: "Next: Perk"},
+  /* one ability for the whole match, picked before the Decision so the JFACC decides with it known (Captain Russell, 23 Dec 2026) */
+  {k: "perk", name: "Perk", who: ["A5"], go: "Next: Decision"},
+  {k: "decide", name: "Decision", who: ["JFACC"], go: ""}
 ];
 var LAST = STEPS.length - 1;
 /* each step's number, by key */
@@ -292,6 +296,7 @@ function stepBlock(plan, side) {
   if (plan.step === SI.bases) { var B = {}; SLOTS.forEach(function (q) { B[q[0]] = plan.bases[q[0]]; }); return E.basesOk(side || "usa", B); }
   if (plan.step === SI.coas) return built(plan).length < NCOA ? "Build all three COAs." : recOf(plan) == null ? "Recommend one COA to the JFACC." : null;
   if (plan.step === SI.enemy) return !plan.intel.ml || !plan.intel.md ? "Pick the enemy's most likely and most dangerous COA." : null;
+  if (plan.step === SI.perk) return plan.pick.perk ? null : "Lock in a perk.";
   if (plan.step === SI.decide) return plan.pick.coa == null ? "Lock in a COA." : null;
   return null;
 }
@@ -320,9 +325,9 @@ function applyPatch(plan, seats, phase, path, value, side) {
       if (E.baseSpotOk(side || "usa", v[0], v[1], others)) return false; }
     plan.bases[slot] = v; return true;
   }
-  /* the COA and the perk lock once picked; locking the COA opens the Perk step */
-  if (path === "pick.perk") { if (!locked) return false; if (plan.pick.perk) return plan.pick.perk === v; plan.pick.perk = v; return true; }
-  if (path === "pick.coa") { if (locked) return plan.pick.coa === v; if (!plan.coas[v]) return false; plan.pick.coa = v; plan.step = SI.perk; return true; }
+  /* the perk and the COA lock once picked; locking the perk opens the Decision, and locking the COA ends planning */
+  if (path === "pick.perk") { plan.pick.perk = v; plan.step = SI.decide; return true; }
+  if (path === "pick.coa") { if (locked) return plan.pick.coa === v; if (!plan.coas[v]) return false; plan.pick.coa = v; return true; }
   if (locked && f.when === "plan" && path.indexOf("intel.") !== 0) return false;
   if (path === "pick.rec" && v != null && !plan.coas[v]) return false;
   if (f.kind === "coa") {
@@ -346,8 +351,8 @@ function progress(plan) {
     {k: "bases", label: "Main Base locked", done: plan.step > SI.bases},
     {k: "coas", label: "A5/A9 COAs (" + b.length + ")", done: plan.step > SI.coas},
     {k: "intel", label: "A5/A9 enemy COAs", done: plan.step > SI.enemy},
-    {k: "pick", label: "JFACC's COA", done: plan.pick.coa != null},
-    {k: "perk", label: "A5/A9's perk", done: planDone(plan)}
+    {k: "perk", label: "A5/A9's perk", done: !!plan.pick.perk},
+    {k: "pick", label: "JFACC's COA", done: planDone(plan)}
   ];
 }
 /* the A5/A9 recommends one COA on Build COAs; nothing is recommended until they do (Captain Russell, 19 Dec 2026) */
@@ -355,9 +360,9 @@ function recOf(plan) { var b = built(plan); return plan.pick && plan.pick.rec !=
 function pickedCoa(plan) { return plan && plan.pick && plan.pick.coa != null && plan.coas ? plan.coas[plan.pick.coa] || null : null; }
 /* The COA and the perk the engine gets at day 1 (setCoa, setPerk), or null. */
 function activeCoa(plan) { var c = pickedCoa(plan); return c ? c.sch : null; }
-function activePerk(plan) { return pickedCoa(plan) ? plan.pick.perk || null : null; }
+function activePerk(plan) { return (plan && plan.pick && plan.pick.perk) || null; }
 /* planning is finished once both are locked in */
-function planDone(plan) { return !!activePerk(plan); }
+function planDone(plan) { return !!(pickedCoa(plan) && activePerk(plan)); }
 function coaTitle(c, n) { return "COA " + (n + 1) + (c ? ": " + schName(c.sch) : ""); }
 function coaName(plan) { var c = pickedCoa(plan); return c ? coaTitle(c, plan.pick.coa) : "No COA locked in"; }
 
@@ -467,7 +472,7 @@ function unitBody(side, k) {
   var n = 0, at = []; (SC.start[side] || []).forEach(function (q) { if (q[0] !== k) return; n++; var w = q[1] ? SPOT_NAME[q[1].split("-").pop()] || q[1] : (d.kind === "space" ? "In orbit" : "Cyberspace"); if (at.indexOf(w) < 0) at.push(w); });
   return '<span class="upic">' + awPic(k, side) + "</span>" +
     '<p class="ukind">' + esc(S.roleOf ? S.roleOf(d) : d.role) + "</p><h4>" + esc(d.name) + (n > 1 ? " <small>×" + n + "</small>" : "") + "</h4>" +
-    '<p class="uat">Starts at ' + esc(at.join(", ")) + ". Belongs to the " + esc(SEAT_NAME[E.seatOfType(k) || "A4/A7"].split(" /")[0]) + ".</p>" +
+    '<p class="uat">' + (d.kind === "space" ? "In orbit" : d.kind === "cyber" ? "In cyberspace" : "Starts at " + esc(at.join(", "))) + ". Belongs to the " + esc(SEAT_NAME[E.seatOfType(k) || "A4/A7"].split(" /")[0]) + ".</p>" +
     '<p class="utx">' + esc(S.unitText ? S.unitText(k) : d.role) + "</p>" + (S.stats ? S.stats(d) : "");
 }
 function stdView(sideHtml, mapHtml, panel) { return '<div class="pstd"><div class="pside">' + sideHtml + '</div><div class="pmapc">' + mapHtml + "</div>" + panel + "</div>"; }
@@ -594,12 +599,12 @@ function coaSlot(plan, side, n, ok, o) {
   return '<article class="coaslot ' + side + '">' + h + "</article>";
 }
 /* The Perk step: six pictures, read in the pane at the left, and the A5/A9 locks one in (Captain Russell, 23 Dec 2026).
-   The locked-in COA sits above them, since the perk should back it. */
+   The A5/A9's recommended COA sits above them, since the perk should back it. */
 function perkHtml(plan, side, o) {
-  var c = pickedCoa(plan), B = basesOf(plan, side), done = plan.pick.perk, cur = done || (o.tent || {}).perk || null;
+  var c = pickedCoa(plan) || plan.coas[recOf(plan)], B = basesOf(plan, side), done = plan.pick.perk, cur = done || (o.tent || {}).perk || null;
   var can = !done && canNow(plan, "pick.perk", o.seats || [], o.phase);
   return '<div class="pwith trw pkw"><section class="trpage ' + side + '"><div class="trtop"><h3>Pick a perk</h3>' +
-    (c ? '<div class="pkline pkcoa" data-tip="coa:' + c.sch + '">' + art(SCH[c.sch].art) + "<span><small>Your COA</small><b>" + esc(schName(c.sch) + ": " + optText(side, B, c.sch, c.opt)) + "</b></span></div>" : "") + "</div>" +
+    (c ? '<div class="pkline pkcoa" data-tip="coa:' + c.sch + '">' + art(SCH[c.sch].art) + "<span><small>" + (pickedCoa(plan) ? "Your COA" : "Recommended COA") + "</small><b>" + esc(schName(c.sch) + ": " + optText(side, B, c.sch, c.opt)) + "</b></span></div>" : "") + "</div>" +
     '<div class="trcards">' + inOrder(plan, E.PERKS).map(function (q) {
       return '<button type="button" class="trcard ' + side + (cur === q.k ? " on" : done ? " dimc" : "") + '" data-act="p-perk" data-tip="perk:' + q.k + '" data-k="' + q.k + '" aria-pressed="' + (cur === q.k) + '"' + (can ? "" : ' aria-disabled="true"') + '><span class="trpic">' + art(E.perkArt(q.k, side)) + '</span><span class="trtx"><b>' + esc(q.name) + "</b></span></button>"; }).join("") + "</div></section>" +
     terrainPanel(side, "tip", null, null, null, o.tip || (cur ? "perk:" + cur : null)) + "</div>";
@@ -616,7 +621,9 @@ function matrix(plan, side, o) {
   var rec = recOf(plan);
   var main = tent.coa;
   var col = function (fn) { return slots.map(function (n) { if (n == null) return '<td class="mxnone"></td>'; var c = plan.coas[n]; return "<td>" + fn(c, n, expand(side, c, B)) + "</td>"; }).join(""); };
-  var h = '<div class="mxwrap"><table class="matrix cmp fixed ' + side + '"><colgroup><col class="mxh">' + slots.map(function () { return "<col>"; }).join("") + "</colgroup><thead><tr><th></th>" + slots.map(function (n) {
+  var pq = E.perkInfo(pk.perk);
+  /* the perk the A5/A9 locked in sits in the table's empty corner: it goes with whichever COA the JFACC picks */
+  var h = '<div class="mxwrap"><table class="matrix cmp fixed ' + side + '"><colgroup><col class="mxh">' + slots.map(function () { return "<col>"; }).join("") + "</colgroup><thead><tr>" + (pq ? '<th class="mxperk" data-tip="perk:' + pq.k + '"><small>Our perk</small>' + art(E.perkArt(pq.k, side)) + "<b>" + esc(pq.name) + "</b></th>" : "<th></th>") + slots.map(function (n) {
     if (n == null) return '<th class="mxnone"></th>';
     var k = plan.coas[n].sch;
     /* the A5/A9's recommendation sits on the COA's head, where the JFACC looks first (21 Dec 2026: it had its own row
@@ -642,8 +649,8 @@ function helpPop() {
     "<li><b>Step 3, A5/A9:</b> place your Main Base on your home land and lock it in. Every unit starts there. You build Outposts during the match.</li>" +
     "<li><b>Step 4, A5/A9:</b> pick three of the five COAs, give each a target and recommend one.</li>" +
     "<li><b>Step 5, A5/A9:</b> pick the enemy\'s most likely and most dangerous COA (ask the A2); it is drawn on the map.</li>" +
-    "<li><b>Step 6, JFACC:</b> compare them, with the A5/A9\'s recommendation marked, and lock one in. A3, DIRMOBFOR, A4/A7 and A6 check each COA works for their units.</li>" +
-    "<li><b>Step 7, A5/A9:</b> pick one of the six perks to back that COA. It lasts the whole match.</li>" +
+    "<li><b>Step 6, A5/A9:</b> pick one of the six perks. It lasts the whole match, whichever COA the JFACC picks.</li>" +
+    "<li><b>Step 7, JFACC:</b> compare the COAs, with the A5/A9\'s recommendation marked, and lock one in. A3, DIRMOBFOR, A4/A7 and A6 check each COA works for their units.</li>" +
     "<li>The A5/A9 leads planning and the JFACC makes the one decision, the COA. Each step locks when it is done. Only the step's own seat can work it; the rest of the staff gives input out loud.</li>" +
     "</ul>" +
     '<p class="note">Short a player? One cadet can hold more than one seat (dual hatted).</p></div></details>';
@@ -669,7 +676,7 @@ function stepBar(plan, side, n, seats, ph, tent) {
     t = tent.coa; can = canNow(plan, "pick.coa", seats, ph);
     hint = !can ? "The " + names(n) + " locks in a COA." : t == null ? "Select a COA." : "";
     btn = go("p-lock", t == null || !can ? "Lock in a COA" : "Lock in COA " + (t + 1), can && t != null);
-  } else if (n < LAST) {
+  } else if (n !== SI.perk) {
     var who = stepWho(n, seats) && live, why = stepBlock(plan, side);
     hint = !who ? "The " + names(n) + " finishes this step." : why || ""; btn = go("p-step", STEPS[n].go, who && !why);
   } else {
@@ -1394,7 +1401,7 @@ function screen(o) {
     var dl = document.getElementById("sfDoc"); if (!dl || !dl.open || !briefAt) return;
     if (!o.plan(briefAt.side)) return;
     if (briefAt.kind === "plan") {
-      /* The perk is locked in: the planning room stays open on the locked COA, zoomed in with its perk and map,
+      /* The COA is locked in: the planning room stays open on the locked COA, zoomed in with its perk and map,
          until the seat goes to the map (Captain Russell, 20 Dec 2026: it closed at once before). */
       var ap = o.plan(briefAt.side);
       if (planDone(ap) && !briefAt.only) {
@@ -1517,7 +1524,7 @@ function screen(o) {
     }
     if (a === "p-lockperk") {
       if (!st.tent.perk || !canEdit("pick.perk", o.seats(side), o.phase())) return true;
-      put(side, "pick.perk", st.tent.perk, true); st.tip = null;
+      put(side, "pick.perk", st.tent.perk, true); st.tab = null; st.tip = null;
       o.redraw(); refresh(); return true;
     }
     return false;

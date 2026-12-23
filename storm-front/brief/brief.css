@@ -347,9 +347,10 @@ b.bump{color:#f1be48}
 .mock.snap.s-map .gtop,.mock.snap.s-map .gsel{z-index:2;position:relative}
 
 /* snapshot: Force Development */
-.fdwrap{display:grid;grid-template-columns:1fr 250px;gap:12px;padding:14px;background:#0f121a}
+.fdwrap{display:grid;grid-template-columns:minmax(0,1fr) 234px;gap:12px;padding:14px;background:#0f121a}
 .fdwin.full{padding:12px 14px}
-.fdwin.full .fdh,.fdwin.full .fdr{grid-template-columns:118px 104px 1fr 1fr}
+.fdwin.full .fdh,.fdwin.full .fdr{grid-template-columns:118px 88px 1fr 1fr}
+.fdwin.full .fdc{gap:4px}.fdwin.full .ft{width:63px;padding:2px}.fdwin.full .ft img{width:56px;height:32px}
 .fdwin.full .fdr{padding:6px 0}
 .fdwin.full .fdband{font-size:14px}
 .fddet{border-radius:14px;background:#12151d;border:1px solid #3a3d48;padding:12px;font-size:14px}
@@ -437,11 +438,12 @@ b.bump{color:#f1be48}
 .msvg .base .star{fill:#f1be48}
 .fdpop{top:66px;width:560px}
 .fdpop .fdwin{padding:8px 10px}
-.fdpop .ft{width:64px;padding:2px}
-.fdpop .ft img{width:58px;height:33px}
+.fdpop .fdh,.fdpop .fdr{grid-template-columns:96px 84px 1fr 1fr;gap:6px}
+.fdpop .fdc{gap:3px}.fdpop .ft{width:54px;padding:2px}
+.fdpop .ft img{width:47px;height:27px}
 .fdpop .ft span{display:none}
 /* the A4/A7's row holds two buildings, the Civil Engineers and the Outpost */
-.fdc.two{gap:4px}.fdc.two .ft{width:50px}.fdc.two .ft img{width:42px;height:24px}.fdc.two .ft em{font-size:9px;padding:0 2px}
+.fdwin .fdc.two .ft{width:42px}.fdwin .fdc.two .ft img{width:36px;height:21px}.fdc.two .ft em{font-size:9px;padding:0 2px}
 .fdpop .fdr{padding:2px 0}
 .fdpop .fdh small{font-size:10px}
 .meb{left:calc(50% + 80px);padding-right:10px}

@@ -121,7 +121,7 @@
   /* snapshot playthrough (Captain Russell, 20 Dec 2026): the main screens, playing */
   var SNAP = [
     {id: "plan", title: "Mission planning", line: "Before day 1. Seven steps, led by the A5/A9.",
-      acts: ["Mission analysis: the mission and the map", "Traits: what each side does best", "Main Base: pick its spot", "Build COAs: three plans, one recommended", "Enemy COAs: most likely and most dangerous", "Decision: the JFACC locks in one COA", "Perk: one ability to back it"]},
+      acts: ["Mission analysis: the mission and the map", "Traits: what each side does best", "Main Base: pick its spot", "Build COAs: three plans, one recommended", "Enemy COAs: most likely and most dangerous", "Perk: one ability for the whole match", "Decision: the JFACC locks in one COA"]},
     {id: "map", title: "The game map", line: "10 days. Every seat orders its own units at the same time.",
       acts: ["Victory Points: most after day 10 wins", "Supply buys units and buildings", "Research points buy upgrades", "Left click selects, right click orders", "Force Development: everything you can buy"]},
     {id: "fd", title: "Force Development", line: "One window for every building, unit and upgrade.",
