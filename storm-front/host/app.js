@@ -24,7 +24,7 @@ var WATCH = (QS.get("watch") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
-function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, branch: null}; }
+function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, branch: null}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function fresh(secs, map) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9), map: map || null}), phase: "lobby", secs: secs || 180, mapPick: map ? {kind: "random", layout: map.layout || "", n: map.n || ""} : {kind: "classic", layout: "", n: ""},
@@ -252,7 +252,7 @@ function satNow(sd) {
   });
   save();
 }
-var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: []};
+var EMPTY = {posture: {}, approve: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: []};
 function botDraft() {
   if (!window.SFBot) return;
   E.SIDES.forEach(function (s) {
@@ -370,7 +370,7 @@ var ui = SFUI.make({
   /* the White Cell sees both staffs' planned moves at once, no fog (Captain Russell, 20 Dec 2026) */
   allOrders: function () { return H.drafts; },
   can: function () { return false; },
-  team: ["mainEffort", "meLock", "approve", "sat", "sat2", "mark", "posture", "repair", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyJ", "buyA5"],
+  team: ["mainEffort", "meLock", "approve", "sat", "sat2", "mark", "posture", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyJ", "buyA5"],
   locked: function () { return true; },
   changed: function () {},
   events: function () { return H.events; },

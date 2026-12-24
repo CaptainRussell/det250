@@ -65,7 +65,8 @@ Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`S
 - **Who builds it** (Captain Russell, 24 Dec 2026: an Outpost takes people and time, it doesn't appear the day it is bought): an engineer team, the RED HORSE team (USA) or Airfield engineers (China), an A4/A7 unit. Each side starts with one at its Main Base; another costs 3 supply from the Civil Engineer Squadron. 2 hit points, moves 2 cells a day over its own land like a SAM, sees 1. To reach an island it flies on the airlifter alone, like a SAM, and lands where a garrison already holds.
 - **Building:** the team ends the day where it stands and starts the Outpost there (order `op`, no move that day). The A4/A7 approves it like a building and the supply is paid when the work starts (step 7). The Outpost opens at the end of the next day (step 9) and pays from the day after. The team can't move or be loaded while it works (`work`). If it is destroyed first, the Outpost and the supply are lost. On an island, the work waits while no garrison of that side holds it. Then the team is free for the next site.
 - **What it is:** a full base. Aircraft refuel and park there, its radar sees 2 cells, and any building that goes on a base can stand there. It needs no building first.
-- **Hitting a base:** a strike or missile hits the base itself when the player names the base, or when nothing else can be seen in the cell. A hit takes the attacker's damage (1 from a fighter, 2 from a bomber, salvo or DF-26) off its hit points and craters the runway. Lost hit points don't come back; the runway is repaired as before.
+- **Hitting a base:** a strike or missile hits the base itself when the player names the base, or when nothing else can be seen in the cell. A hit takes the attacker's damage (1 from a fighter, 2 from a bomber, salvo or DF-26) off its hit points and craters the runway. Only engineers bring a base back (Repairs, next).
+- **Repairs** (Captain Russell, 24 Dec 2026: the engineers do them): an engineer team standing on one of its side's bases can repair it (order `fix`, no move that day; one team to a base; the JFACC approves). It costs 2 supply when the work starts, and at the end of the next day the runway opens and the base gets back up to 2 hit points (`FIX_HP`). With Rapid runway repair it costs 1 and is done the same day. A new hit during the work sets it back a day at no extra cost; if the team is destroyed, the work and the supply are lost. Nothing repairs itself: a side with no team needs to buy one. A destroyed building isn't repaired, it is built again.
 - **Bases can be struck from day 1** (Captain Russell, 23 Dec 2026; home land was off limits until day 6 before). The side still has to find a base first.
 - **Overrun:** an enemy Outpost on an island you now hold falls at once, for the same 8 VP.
 - The Expeditionary airstrip is off sale (an Outpost does its job). The ACE strip stays as the USA's cheaper version (step 7).
@@ -217,7 +218,7 @@ Both sides' orders resolve together, in this order:
      - An airlift ordered to land a garrison on an island lands the first garrison aboard there (already paid for, no approval), unless enemy troops are already there.
      - If both sides land on the same island in the same turn, both get ashore and nobody holds it.
      - A garrison on an island can move 1 cell a turn, only to cells of that same island (Captain Russell, 20 Dec 2026).
-   - **Runway repair:** costs 2 supply, and the runway opens at the end of the next turn (1 supply and the same turn with Rapid runway repair).
+   - **Base repairs:** engineer teams that started a repair yesterday finish it, then today's repairs are paid and start (Repairs, in Bases and Outposts).
 7b. **Ground fight** (Captain Russell, 21 Dec 2026, gameplay review: two garrisons used to share an island forever). On an island where both sides have a garrison, each side's weakest garrison fires once at the other side's weakest: step 2 (40%), 1 step (15%) more for each of its side's strike aircraft (strike 2 or more, a multirole jet on its strike loadout, not damaged) that ends the day airborne within 1 cell of the island, up to 2 steps (close air support). A hit does 1 damage; both shots land together. Both sides see the fight.
 8. **Points and income.**
 
@@ -258,9 +259,9 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
 - Who asks for what (Captain Russell, 20 Dec 2026): each seat asks for the items on its own Force Development row (the A3 fighters, bombers, the CCA and the DF-26; the A2/A6 drones, early warning jets and decoys; the DIRMOBFOR tankers and airlift; the A4/A7 SAMs; each row's buildings and upgrades). The JFACC and the A5/A9 have no row: they approve. Each seat's asks go on its own list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`; `SFEngine.BUY_FIELD`).
 - On screen a turn is a day: 10 turns = 10 days (Captain Russell, 13 Dec 2026). This appendix keeps the word turn.
-- Approvals (`approverOf`): buildings by the A4/A7, upgrades (research points) by the A5/A9, and units, garrisons, runway repairs and the A2/A6's photos by the JFACC. Spends other than buys use a key (`spendKey`: `repair:<base>`, `sat:<x>,<y>`); `spendsOf` lists them for each approver's card. An approval can't pass the supply or research points left (`budgetLeft`).
+- Approvals (`approverOf`): buildings by the A4/A7, upgrades (research points) by the A5/A9, and units, garrisons, base repairs and the A2/A6's photos by the JFACC. Spends other than buys use a key (`spendKey`: `fix:<engineer team>`, `sat:<x>,<y>`); `spendsOf` lists them for each approver's card. An approval can't pass the supply or research points left (`budgetLeft`).
 - **Approve or deny** (Captain Russell, 14 Dec 2026): each approver picks Approve or Deny for each spend, then presses Confirm. An approved spend is locked in for the day (the seat can't take it off and the host keeps it); a denied one is dropped from the orders with no error and taken off the seat's list.
-- **Research points** (Captain Russell, 14 Dec 2026): upgrades cost research points (RP), not supply. Each upgrade costs 2 or 4 RP; each side starts with 3 RP and earns 2 a day from its Main Base (see Research points each turn). Supply buys units, buildings, decoys, garrisons and runway repairs. Upgrades are approved by the A5/A9.
+- **Research points** (Captain Russell, 14 Dec 2026): upgrades cost research points (RP), not supply. Each upgrade costs 2 or 4 RP; each side starts with 3 RP and earns 2 a day from its Main Base (see Research points each turn). Supply buys units, buildings, decoys, garrisons, Outposts and base repairs. Upgrades are approved by the A5/A9.
 - China's units cost 1 less (2 at least). The USA's upgrades work the turn they are bought; China's are ready the next turn.
 - No limit per directorate: a seat may buy as many upgrades in one turn as research points allow, each only once (Captain Russell, 13 Dec 2026). Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
 - A decoy is an A2 unit (2 supply, needs an ISR Operations Center and arrives at that base; Captain Russell, 23 Dec 2026). It moves 3 cells a day over land and sees 2 cells. The A2 picks what it looks like on the unit card (`looks`; a new one looks like a SAM), and a change shows from that day on. Decoys look like the unit they imitate all match, unless hit.
@@ -284,7 +285,7 @@ Buildings that need the Civil Engineer Squadron: Hardened shelters 4, Maintenanc
 - Each seat asks for its own row's buildings and the A4/A7 approves them. A building is ready the next day.
 - A production building goes on one of your bases, one of each kind per base. A unit it unlocks arrives at a base where that building stands (`arrivalsFor`), so building at an Outpost puts new units closer to the fight.
 - An item is unlocked while its building stands anywhere on your side (`needsOf`, `unlocked`). A building that is destroyed (strikes and missiles can hit buildings in the cell) or whose base is lost locks its items again until another stands. Enemy buildings show only in cells your side sees, so scouting shows the enemy's plan.
-- Outposts (the starting engineer team builds them) and runway repairs need no building. The satellite works from day 1.
+- Outposts (the starting engineer team builds them) and base repairs (the same team does them) need no building. The satellite works from day 1.
 - **Tuning** (16 Dec 2026): with the small opening the J-20's fuel range of 6 and the CJ-20's 6-cell salvos swung computer matches to China 84%. The J-20's fuel range is now 5 (it keeps its move of 5 and air-to-air range of 2) and the CJ-20 flies 5 cells: USA 44%, China 53% (BALANCE.md).
 
 ## Injects
@@ -294,7 +295,7 @@ A seeded deck of 14 cards (`INJECTS` in `data.js`, reworked 20 Dec 2026, Captain
 | Card | Effect |
 |---|---|
 | Typhoon | Forms at the north or south edge and tracks 2 cells a day for 3 days, radius 2, then 1, then the eye. No aircraft may end a day in it, and nothing launches from under it |
-| Earthquake | Every open runway within 2 cells of a random spot is cratered until repaired, and island strips there are wrecked, either side's |
+| Earthquake | Every open runway within 2 cells of a random spot is cratered until engineers repair it, and island strips there are wrecked, either side's |
 | Volcanic ash | A radius 1 cloud drifting 1 cell a day for 2 days: tankers inside refuel no one, aircraft ending the day inside have 1 less fuel range |
 | GPS jamming | Strikes and missiles within 2 cells of a spot are 1 step lower (15% less likely to hit) for 2 days; the spot drifts 1 cell a day |
 | Solar storm | For one day both satellite photos are a single cell |

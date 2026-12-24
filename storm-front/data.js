@@ -138,7 +138,7 @@ var UPGRADES = {
   lift:     {seat:"DIRMOBFOR", needs:"amh", name:"Strategic airlift", cost:2, text:"Each airlifter carries 2 garrisons, so it can take two islands before it flies back to a base to load more."},
   farp:     {seat:"DIRMOBFOR", needs:"amh", name:"Forward refueling points", cost:4, text:"Aircraft refuel and park on any island you hold."},
   agile:    {seat:"A4/A7", needs:"ces", name:"Agile logistics", cost:4, text:"+2 supply a day."},
-  rrr:      {seat:"A4/A7", needs:"ces", name:"Rapid runway repair", cost:2, text:"Runway repairs cost 1 and open at the end of the same day."},
+  rrr:      {seat:"A4/A7", needs:"ces", name:"Rapid runway repair", cost:2, text:"Your engineers repair a base for 1 supply, not 2, and finish the same day."},
   erint:    {seat:"A4/A7", needs:"ces", name:"Extended-range interceptors", cost:4, text:"SAMs reach 1 cell farther (3 cells, not 2)."}
 };
 var ITEMS = {
@@ -155,7 +155,7 @@ var DECOY_LOOKS = {usa: ["patriot", "f22", "f35", "b2"], china: ["hq9", "j20", "
 var INJECTS = [
   /* Side-neutral and map-based (Captain Russell, 20 Dec 2026): each card lands on a place, and whoever is there feels it. */
   {k:"typhoon",   name:"Typhoon", text:"A storm forms at the map edge and tracks 2 cells a day for 3 days. Aircraft can't end a day in it or launch from under it."},
-  {k:"quake",     name:"Earthquake", text:"Every runway within 2 cells of a random spot closes until repaired, either side's."},
+  {k:"quake",     name:"Earthquake", text:"Every runway within 2 cells of a random spot closes until engineers repair it, either side's."},
   {k:"ash",       name:"Volcanic ash", text:"A drifting ash cloud for 2 days: tankers inside can't refuel, aircraft inside lose 1 fuel range."},
   {k:"gps",       name:"GPS jamming", text:"Strikes and missiles within 2 cells of a drifting spot hit 15% less often for 2 days."},
   {k:"solar",     name:"Solar storm", text:"For one day both satellite photos are a single cell."},

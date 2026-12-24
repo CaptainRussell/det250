@@ -181,7 +181,8 @@ function stepChips(s) {
 var TREACH = E.TANKER_REACH || 3;
 /* What each unit does, in a sentence (Captain Russell, 20 Dec 2026: one clear description for every item). */
 var SAT_TXT = "Photographs a patch of the map each day and shows the enemy there. It is never on the map, so nothing can hit it.";
-var ENG_TXT = "Builds Outposts. Drive it to a site on your own coast, or airlift it to an island your garrison holds, then keep it there: the Outpost opens at the end of the next day.";
+var WRENCH = '<svg class="opi wr" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5a5 5 0 0 0-5.3 6.6L3.5 16.8l3.7 3.7 6.7-6.7a5 5 0 0 0 6.6-5.3l-3 3-3.4-.6-.6-3.4z"/></svg>';
+var ENG_TXT = "Builds Outposts and repairs bases. Drive it to a site on your own coast, or airlift it to an island your garrison holds, and keep it there until the end of the next day. A repair opens a cratered runway and gives back up to " + E.FIX_HP + " hit points.";
 var UNIT_TEXT = {
   f22: "The best dogfighter in the sky and very hard to see. Wins air superiority and protects your other aircraft.",
   j20: "A stealth fighter with long-range missiles that shoots from 2 cells away. Wins air superiority.",
@@ -563,7 +564,7 @@ function make(cfg) {
      hit shows no damage and no way home, and a base or building still stands, each until its own event has played.
      ui.before is the state the day started from; the playback says which events are still to come. Drawing only. */
   var LATE = {kill: 1, lost: 1, damaged: 1, repair: 1, crater: 1, basehit: 1, basefall: 1, ace: 1};
-  function workEv(e) { return e.k === "build" && (e.what === "opwork" || e.what === "outpost"); }   /* an engineer team starts or finishes */
+  function workEv(e) { return (e.k === "build" && (e.what === "opwork" || e.what === "outpost")) || (e.k === "repair" && !!e.team); }   /* an engineer team starts or finishes */
   function lateWorthy(e) { return !!(LATE[e.k] || workEv(e) || (e.hit && e.target)); }
   function remember(x) {
     if (!x || !x.units) return;
@@ -580,12 +581,12 @@ function make(cfg) {
   function sameAt(e, x, y) { return !!e.at && e.at[0] === x && e.at[1] === y; }
   /* one unit as it still stands: u is what the day left of it, was how it began (null when this screen hadn't seen it) */
   function lateUnit(u, was, evs) {
-    var air = E.isAir(u), about = function (e) { return e.unit === u.id && (e.k === "kill" || e.k === "lost" || e.k === "damaged" || e.k === "repair" || e.k === "ace" || workEv(e)) || (!air && e.hit && e.target === u.id); };
+    var air = E.isAir(u), about = function (e) { return (e.unit || e.team) === u.id && (e.k === "kill" || e.k === "lost" || e.k === "damaged" || e.k === "repair" || e.k === "ace" || workEv(e)) || (!air && e.hit && e.target === u.id); };
     if (!evs.some(about)) return u;
     var took = ui.late.done.filter(function (e) { return air ? e.k === "damaged" && e.unit === u.id : e.hit && e.target === u.id; }).length;
     var c = Object.assign({}, u), full = was ? was.hp : U[u.type].hp;
     c.hp = Math.max(1, full - took);
-    if (was && evs.some(function (e) { return workEv(e) && e.unit === u.id; })) c.work = was.work;
+    if (was && evs.some(function (e) { return workEv(e) && (e.unit || e.team) === u.id; })) c.work = was.work;
     if (was && evs.some(function (e) { return e.k === "ace" && e.unit === u.id; })) c.ace = was.ace;
     /* gone by the day's end: the strip still lists it, and on the map its playback token stands for it */
     if (u.alive === false) { c.alive = true; c._gone = true; }
@@ -598,7 +599,7 @@ function make(cfg) {
     return out;
   }
   function lateBase(b, was, evs) {
-    if (!was || !evs.some(function (e) { return /^(crater|basehit|basefall|repair)$/.test(e.k) && !e.unit && sameAt(e, b.x, b.y); })) return b;
+    if (!was || !evs.some(function (e) { return /^(crater|basehit|basefall|repair)$/.test(e.k) && !e.unit && !e.start && sameAt(e, b.x, b.y); })) return b;
     var took = ui.late.done.filter(function (e) { return e.k === "basehit" && sameAt(e, b.x, b.y); }).length;
     var hit = ui.late.done.some(function (e) { return e.k === "crater" && sameAt(e, b.x, b.y); });
     return Object.assign({}, b, {hp: was.hp == null ? was.hp : Math.max(1, was.hp - took), out: was.out, runway: hit ? "cratered" : was.runway});
@@ -925,7 +926,7 @@ function make(cfg) {
       if (q.k === "shipping") q.cells.forEach(function (c) { fxAdd(c[0], c[1], "ship", "Shipping lane: a strike here costs 5 VP"); });
       if (q.k === "gps" && za) zc("gps", "GPS jamming: strikes and missiles here hit 15% less (55% becomes 40%)");
       if (q.k === "nostrike" && za) zc("nostrike", q.evac ? "Civilian evacuation: no strikes or missiles here" : "No-strike area (ROE)");
-      if (q.k === "quake" && za) zc("quake", "Earthquake: runways here closed until repaired");
+      if (q.k === "quake" && za) zc("quake", "Earthquake: runways here closed until engineers repair them");
       if (q.k === "ash" && za) zc("ash", "Volcanic ash: tankers can't refuel here, aircraft lose 1 fuel range");
       if (q.k === "fishing" && za) zc("fish", "Fishing fleet: every unit here is seen by both sides");
       if (q.k === "seafog" && za) zc("seafog", "Sea fog: units here are seen only from their own cell");
@@ -1343,11 +1344,11 @@ function make(cfg) {
     sets.forEach(function (set) {
       st().units.forEach(function (t) {
         if (!t.alive || t._gone || t.side !== set.s || !U[t.type].eng || t.aboard) return;
-        var op = !!((set.o.units || {})[t.id] || {}).op, key = E.spendKey("op", t.id); if (!t.work && (!op || (set.o.approve || {})[key] === false)) return;
+        var to = (set.o.units || {})[t.id] || {}, fix = !!(t.work ? t.work.fix : to.fix), op = !!(to.op || to.fix), key = E.spendKey(fix ? "fix" : "op", t.id); if (!t.work && (!op || (set.o.approve || {})[key] === false)) return;
         var c = [t.x, t.y], wait = !t.work && (set.o.approve || {})[key] !== true;
         var k = c.join(","), i = (by[k] = by[k] || []).length; by[k].push(null);
-        out += '<span class="plan dplan oplan ' + set.s + (wait ? " wait" : "") + (c[0] >= SC.w - 1 ? " right" : "") + (c[1] + i + 1 > SC.h - 1 ? " up" : "") + '" style="--px:' + E.hexLeft(c[0], c[1]) + ";--py:" + (E.hexTop(c[0], c[1]) + E.HEX_H * .75 - 1) + ";--pi:" + i + ";--st:" + (white ? SIDE_TONE[set.s] : seatTone("A4/A7")) + ";--rx:" + (E.mapW() - 1 - E.hexLeft(c[0], c[1])) + '" title="' + (wait ? "Outpost planned here, awaiting the A4/A7" : t.work ? "Outpost in work, opens at the end of the day" : "Work on an Outpost starts here today") + '">' +
-          img("base-op-" + set.s + ".svg", "opi", "") + "<b>Outpost</b></span>";
+        out += '<span class="plan dplan oplan ' + set.s + (wait ? " wait" : "") + (c[0] >= SC.w - 1 ? " right" : "") + (c[1] + i + 1 > SC.h - 1 ? " up" : "") + '" style="--px:' + E.hexLeft(c[0], c[1]) + ";--py:" + (E.hexTop(c[0], c[1]) + E.HEX_H * .75 - 1) + ";--pi:" + i + ";--st:" + (white ? SIDE_TONE[set.s] : seatTone("A4/A7")) + ";--rx:" + (E.mapW() - 1 - E.hexLeft(c[0], c[1])) + '" title="' + (fix ? wait ? "Repair planned here, awaiting the JFACC" : "Repairs in work here" : wait ? "Outpost planned here, awaiting the A4/A7" : t.work ? "Outpost in work, opens at the end of the day" : "Work on an Outpost starts here today") + '">' +
+          (fix ? WRENCH + "<b>Repair</b>" : img("base-op-" + set.s + ".svg", "opi", "") + "<b>Outpost</b>") + "</span>";
       });
     });
     return out ? '<div class="plans" aria-hidden="true">' + out + "</div>" : "";
@@ -1450,7 +1451,7 @@ function make(cfg) {
     if (c.k === "move") {
       o.to = [x, y];
       if (c.drop) o.drop = true;
-      if (o.op) delete o.op;     /* an engineer team builds only while it stays put */
+      delete o.op; delete o.fix;     /* an engineer team works only while it stays put */
       if (o.ace) delete o.ace;   /* a garrison builds its ACE strip only while it stays put */
       fitOrders(sel, o);
     }
@@ -1769,7 +1770,7 @@ function make(cfg) {
       h += list("How you lose them", [row("Strike into a city", "\u22122", "", true), row("Strike in a civilian shipping lane", "\u22125", "", true)]);
     } else if (k === "sup") {
       var ps = o ? E.approvedSpend(g, s, o) : 0;
-      name = "Supply"; art = focusArt({k: "logistics"}, s); n = SUP_I + "<b>" + Math.max(0, g.supply[s] - ps) + "</b>"; fx = "Buys units, buildings and runway repairs.";
+      name = "Supply"; art = focusArt({k: "logistics"}, s); n = SUP_I + "<b>" + Math.max(0, g.supply[s] - ps) + "</b>"; fx = "Buys units, buildings, Outposts and base repairs.";
       if (P) h += list("Coming at the end of today: +" + P.sup, parts(P.supParts));
       h += list("How you gain more", [
         row("Main Base", "+" + SC.income.main + " a day"),
@@ -1905,6 +1906,7 @@ function make(cfg) {
     }
     if (u.aboard) { var cr = unit(u.aboard); return '<p class="mvline">Packed aboard <b>' + esc(cr ? cr.label : "an airlifter") + "</b>. It rides along, can't fire and is hidden until the DIRMOBFOR lands it.</p>"; }
     if (waitsLift(u)) return '<p class="mvline">Waiting on this base for airlift. Select an airlifter here and pick this garrison as its cargo.</p>';
+    if (u.work && u.work.fix) return '<p class="mvline"><b>Repairing ' + esc((g.bases[u.work.fix] || {name: "the base"}).name) + ".</b> Done at the end of day " + Math.max(g.turn, u.work.turn + 1) + ". The team stays put until then, and a new hit sets it back a day.</p>";
     if (u.work) return '<p class="mvline"><b>Building an Outpost here.</b> It opens at the end of day ' + Math.max(g.turn, u.work.turn + 1) + ". The team stays put until then.</p>";
     if (E.damaged(u)) return '<p class="mvline">' + (u.parked ? "Parked for repair. No orders today." : E.fieldAt(g, sd, e[0], e[1]) ? "Flying home to <b>" + sec(e) + "</b> for repair. No other orders today." : "Heading home for repair. It can't reach a field today, so it ends the day at <b>" + sec(e) + "</b>.") + "</p>";
     if (u.x != null && d.move) {
@@ -2003,7 +2005,11 @@ function make(cfg) {
         "<span><b>" + (o.ace ? "✓ Building an ACE strip" : "Build an ACE strip") + "</b><small>" + amt(BLD_ACE_COST()) + " · JFACC approves · US aircraft refuel and park here</small>" + (aw && !o.ace ? '<em class="gwhy">' + esc(aw) + "</em>" : okNote(ak) ? "<em>" + okNote(ak) + "</em>" : "") + "</span></button>");
     }
     /* an engineer team builds an Outpost where it stands (Captain Russell, 24 Dec 2026): 5 supply, the A4/A7 approves */
-    if (d.eng) {
+    if (d.eng && E.baseHurt(E.baseAt(g, u.x, u.y))) {
+      var fk = E.spendKey("fix", u.id), fOk = okOf(fk), fw = o.to ? "Stay put to repair it (no move today)." : E.fixWhy(g, sd, u, O()), fb = E.baseAt(g, u.x, u.y), fh = Math.min(E.FIX_HP, E.BASE_HP[fb.kind] - fb.hp);
+      acts.push('<button type="button" class="gcard' + (o.fix ? " on" : "") + '" data-act="fix" aria-pressed="' + !!o.fix + '"' + ((fw && !o.fix) || fOk != null ? " disabled" : "") + ">" + img(itemArt("upg:rrr", sd), "", "") +
+        "<span><b>" + (o.fix ? "✓ Repairing " : "Repair ") + esc(fb.kind === "main" ? "the Main Base" : "the Outpost") + "</b><small>" + amt(E.fixCost(g, sd)) + "<span>" + [fb.runway === "cratered" ? "Runway open" : "", fh > 0 ? "+" + fh + " hit point" + (fh > 1 ? "s" : "") : ""].filter(Boolean).join(", ") + (E.has(g, sd, "rrr") ? " today" : ", end of day " + (g.turn + 1)) + "</span></small>" + (fw && !o.fix ? '<em class="gwhy">' + esc(fw) + "</em>" : okNote(fk) ? "<em>" + okNote(fk) + "</em>" : "") + "</span></button>");
+    } else if (d.eng) {
       var pk2 = E.spendKey("op", u.id), pOk = okOf(pk2), pw = o.to ? "Stay put to build it (no move today)." : E.outpostWhy(g, sd, u.x, u.y, E.queuedOutposts(g, sd, O(), u.id), u.id);
       acts.push('<button type="button" class="gcard' + (o.op ? " on" : "") + '" data-act="op" aria-pressed="' + !!o.op + '"' + ((pw && !o.op) || pOk != null ? " disabled" : "") + ">" + img("base-op-" + sd + ".webp", "", "") +
         "<span><b>" + (o.op ? "✓ Building an Outpost" : "Build an Outpost here") + "</b><small>" + amt(E.outpostCost(g, sd)) + "<span>Opens at the end of day " + (g.turn + 1) + "</span></small>" + (pw && !o.op ? '<em class="gwhy">' + esc(pw) + "</em>" : okNote(pk2) ? "<em>" + okNote(pk2) + "</em>" : "") + "</span></button>");
@@ -2246,7 +2252,7 @@ function make(cfg) {
     if (o.to) bits.push("to " + sec(o.to));
     if (o.strike) bits.push("strike " + sec([o.strike.x, o.strike.y])); if (o.salvo) bits.push("salvo " + sec([o.salvo.x, o.salvo.y]));
     if (o.lift) bits.push("land " + ((unit(o.lift) || {}).label || "SAM")); if (d.carry && E.cargoEmpty(st(), u)) { var hb2 = E.baseAt(st(), u.x, u.y); if (hb2 && hb2.side === u.side && E.loadable(st(), u).length) bits.push(o.load ? "Lock in its cargo" : "Pick its cargo"); } else if (d.carry) { var sa = E.aboardSam(st(), u); bits.push(sa ? "Carrying " + sa.label : E.garrisonsAboard(st(), u) + " garrison" + (E.garrisonsAboard(st(), u) > 1 ? "s" : "") + " aboard"); }
-    if (o.drop) bits.push("garrison"); if (o.ace) bits.push("ACE strip"); if (o.op) bits.push("starts an Outpost"); if (o.fire) bits.push("DF-26 " + sec([o.fire.x, o.fire.y]));
+    if (o.drop) bits.push("garrison"); if (o.ace) bits.push("ACE strip"); if (o.op) bits.push("starts an Outpost"); if (o.fix) bits.push("repairs the base"); if (o.fire) bits.push("DF-26 " + sec([o.fire.x, o.fire.y]));
     if (d.kind === "decoy") bits.push("looks like " + U[u.looks].short); if (d.sam && u.type !== "decoy") bits.push(E.SAM_MODES[E.samMode({mode: o.mode || u.mode})].name);
     if (o.loadout && !o.strike) bits.push(o.loadout === "strike" ? "strike loadout" : o.loadout === "sead" ? "SEAD loadout" : "air-to-air");
     if (E.taskable(u) && (o.task || E.taskOf(u)) === "hunt" && (!d.multirole || (o.loadout || u.loadout || "aa") === "aa")) bits.push("Hunt");
@@ -2272,7 +2278,7 @@ function make(cfg) {
     if (k[0] === "drop") return "The airlifter lands a garrison on the island it ends the day on, so your side can take and hold that island.";
     if (k[0] === "op") { var ot = E.unitById(g, k[1]); return "The team starts work" + (ot ? " at " + E.placeOf(ot.x, ot.y) : "") + ". It opens at the end of day " + (g.turn + 1) + ": +2 supply a day, a runway and radar."; }
     if (k[0] === "ace") return B.ace ? B.ace.text : "";
-    if (k[0] === "repair") { var bs = g.bases[k[1]]; return "Fixes the cratered runway" + (bs ? " at " + bs.name : "") + ", so aircraft can launch and land there again."; }
+    if (k[0] === "fix") { var ft = E.unitById(g, k[1]), fb = ft && E.baseAt(g, ft.x, ft.y); return "Opens " + (fb ? fb.name + "'s" : "the") + " runway and gives back up to " + E.FIX_HP + " hit points" + (E.has(g, sd, "rrr") ? " today." : " at the end of day " + (g.turn + 1) + "."); }
     if (k[0] === "sat") return "Photographs the enemy around that cell the moment you approve it.";
     return "";
   }
@@ -2280,7 +2286,7 @@ function make(cfg) {
   function spendArt(sd, x) {
     if (x.buy) return itemArt(x.item, sd);
     var k = String(x.key).split(":")[0];
-    return k === "drop" ? unitArt("garrison", sd) : k === "repair" ? "i-crater" : k === "ace" ? "b-ace" : k === "op" ? "base-op-" + sd + ".webp"
+    return k === "drop" ? unitArt("garrison", sd) : k === "fix" ? itemArt("upg:rrr", sd) : k === "ace" ? "b-ace" : k === "op" ? "base-op-" + sd + ".webp"
       : k === "sat" ? unitArt(sd === "usa" ? "kh11" : "yaogan", sd) : "";
   }
   /* What this screen has picked Approve on but not confirmed yet, so two picks can't spend the same supply. */
@@ -2337,17 +2343,16 @@ function make(cfg) {
         text: "Click an enemy unit or building your side sees, then press Designate target. Fighters and SAMs shoot at it first. Strikes, missiles and SEAD on it " + BETTER + " today.",
         body: ml.length ? ml.map(function (id) { return '<span class="dec mkrow">' + XHAIR + mName(id) + (cm ? '<button type="button" class="lnk" data-act="mark" data-val="' + esc(id) + '" aria-label="Remove designation">×</button>' : "") + "</span>"; }).join("")
           : '<p class="note">No target designated today.</p>'}); }
-    if (has("repair")) {
-      var bh = "", hurt = 0;
-      Object.keys(g.bases).forEach(function (k) {
-        var b = g.bases[k]; if (b.side !== sd) return;
-        var rep = (o.repair || []).indexOf(b.id) >= 0;
-        if (b.runway === "cratered" && !b.repair) hurt++;
-        bh += '<div class="brow"><span><b>' + esc(b.name.replace(NAME[sd] + " ", "")) + "</b> <small>" + (b.runway === "open" ? "open" : b.repair ? "repairing" : "cratered") + (b.stock ? ", " + b.stock + " spare salvo" : "") + "</small></span>" +
-          (b.runway === "cratered" && !b.repair ? '<label class="chk"><input type="checkbox" data-act="repair" data-base="' + b.id + '"' + (rep ? " checked" : "") + (canTeam("repair") && okOf(E.spendKey("repair", b.id)) == null ? "" : " disabled") + "> Repair (" + (E.has(g, sd, "rrr") ? 1 : 2) + ")" + okNote(E.spendKey("repair", b.id)) + "</label>" : "") + "</div>";
-      });
-      out.push({k: "bases", art: img(seatArt("A4/A7"), "", ""), title: "Bases", status: hurt ? hurt + " runway cratered" : "Runway repair", todo: !!hurt,
-        text: "A cratered runway grounds the field until the A4/A7 repairs it.", body: bh, wide: true});
+    /* the A4/A7 sees which bases need its engineers, only while one does (Captain Russell, 24 Dec 2026) */
+    var hurtB = has("reload") ? Object.keys(g.bases).map(function (k) { return g.bases[k]; }).filter(function (b) { return b.side === sd && E.baseHurt(b); }) : [];
+    if (hurtB.length) {
+      var rows = hurtB.map(function (b) {
+        var t = E.fixTeam(g, b), coming = !t && g.units.filter(function (u) { return u.alive !== false && u.side === sd && u.x === b.x && u.y === b.y && ((o.units || {})[u.id] || {}).fix; })[0];
+        return {b: b, t: t, open: !t && !coming, h: '<div class="brow"><span><b>' + esc(b.name.replace(NAME[sd] + " ", "")) + "</b> <small>" + (b.runway === "cratered" ? "cratered, " : "") + b.hp + " of " + baseMax(b) + " hit points</small></span><small>" +
+          (t ? "Repaired at the end of day " + Math.max(g.turn, t.work.turn + 1) : coming ? "Repairs start today" : "Needs an engineer team") + "</small></div>"};
+      }), need = rows.filter(function (r) { return r.open; }).length;
+      out.push({k: "bases", art: img(itemArt("upg:rrr", sd), "", ""), title: "Damaged bases", status: need ? need + " need" + (need > 1 ? "" : "s") + " engineers" : "Repairs in work", todo: !!need,
+        text: "Move an engineer team onto the base, then pick Repair on the team. Nothing launches from a cratered runway.", body: rows.map(function (r) { return r.h; }).join(""), wide: true});
     }
     return out;
   }
@@ -2376,7 +2381,7 @@ function make(cfg) {
         if (ai) { none = !ai.done; bits = [String(ai.card != null ? ai.card : ai.status).replace(/<[^>]*>/g, "")]; if (ai.card === "") none = true; else if (ai.card === "Pending approval") { none = false; pend = true; } }
         if (E.damaged(u)) { none = false; bits = [u.parked ? "Parked for repair" : "Heading home for repair"]; }
         if (u.aboard) { var cr = unit(u.aboard); none = false; bits = ["Aboard " + (cr ? cr.label : "airlift")]; }
-        else if (u.work) { none = false; bits = ["Building an Outpost"]; }
+        else if (u.work) { none = false; bits = [u.work.fix ? "Repairing the base" : "Building an Outpost"]; }
         else if (waitsLift(u)) { none = false; bits = ["Waiting for airlift"]; }
         /* a SAM waits on its posture until it is locked in (21 Dec 2026) */
         var samWait = d.sam && u.type !== "decoy" && !u.aboard && !lk && !E.postureLocked(g, u);
@@ -2525,7 +2530,6 @@ function make(cfg) {
       var at = t && t.x != null ? [t.x, t.y] : b ? [b.x, b.y] : null;
       add("A2", "Target designated: <b>" + esc(t ? t.label : b ? (B[b.kind] ? B[b.kind].name : b.kind) : id) + "</b>" + (at ? " at " + sec(at) : "") + " (strikes, missiles and SEAD on it " + BETTER + ").");
     });
-    (o.repair || []).forEach(function (bid) { var b = g.bases[bid]; if (b) add("A4/A7", "Runway repair at " + esc(b.name) + "."); });
     var ap = o.approve || {};
     E.spendsOf(g, sd, o).forEach(function (x) { if (ap[x.key] === true) add(x.by, "Approved: " + esc(x.name) + " (asked by the " + esc(byName(x.seat)) + ")."); else if (ap[x.key] === false) add(x.by, "Denied: " + esc(x.name) + " (asked by the " + esc(byName(x.seat)) + ")."); });
     return out;
@@ -2727,6 +2731,7 @@ function make(cfg) {
       if (a) return a.urgent ? "waits on its task" : "";
       if (d.sam && u.type !== "decoy" && !u.aboard && !E.postureLocked(g, u)) return "lock in its posture";
       if (d.carry && E.cargoEmpty(g, u) && (b = E.baseAt(g, u.x, u.y)) && b.side === u.side && E.loadable(g, u).length) return "lock in its cargo";
+      if (d.eng && !u.aboard && !u.work && !((O().units || {})[u.id] || {}).to && !((O().units || {})[u.id] || {}).fix && (b = E.baseAt(g, u.x, u.y)) && b.runway === "cratered" && !E.fixWhy(g, u.side, u, O())) return "can repair " + b.name;
       return ""; };
     /* a screen with no units of its own (the JFACC) shows them all at full strength */
     var tab = ui.fstab === "blds" ? "blds" : "units", nU = 0, open = 0;
@@ -2738,7 +2743,7 @@ function make(cfg) {
       return group(s.name.split(" /")[0], us.some(function (u) { return ctl(u) === "mine"; }), us.map(function (u) {
         var my = ctl(u) === "mine", wt = my ? waits(u) : "", no = my && !wt ? blockedWhy(u) : "", has = my && !wt && !no && ordered(u), art = unitArt(U[u.type].kind === "decoy" ? u.looks : u.type, sd);
         nU++; if (wt) open++;
-        return tile((ui.sel === u.id ? " on" : "") + (wt ? " urgent" : "") + (no ? " denied" : "") + (my || !some ? "" : " other"), ' data-sel="' + u.id + '"', u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (my ? wt ? ": " + wt : no ? ": " + no : u.aboard ? ": aboard " + ((unit(u.aboard) || {}).label || "an airlifter") : u.work ? ": building an Outpost" : E.damaged(u) ? ": heading home for repair" : has ? ": orders set" : waitsLift(u) ? ": waiting for airlift" : ": no orders yet" : ""),
+        return tile((ui.sel === u.id ? " on" : "") + (wt ? " urgent" : "") + (no ? " denied" : "") + (my || !some ? "" : " other"), ' data-sel="' + u.id + '"', u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (my ? wt ? ": " + wt : no ? ": " + no : u.aboard ? ": aboard " + ((unit(u.aboard) || {}).label || "an airlifter") : u.work ? u.work.fix ? ": repairing the base" : ": building an Outpost" : E.damaged(u) ? ": heading home for repair" : has ? ": orders set" : waitsLift(u) ? ": waiting for airlift" : ": no orders yet" : ""),
           art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>", my ? '<i class="fsm' + (has ? " ok" : no ? " no" : "") + '" aria-hidden="true">' + (has ? "✓" : "") + "</i>" : "", u.label);
       }));
     }).join("");
@@ -2771,7 +2776,7 @@ function make(cfg) {
         var o = (O() && O().units[u.id]) || {}, d = U[u.type], bits = [];
         if (o.to) bits.push("to " + sec(o.to));
         if (o.strike) bits.push("strike " + sec([o.strike.x, o.strike.y])); if (o.salvo) bits.push("salvo " + sec([o.salvo.x, o.salvo.y]));
-        if (o.drop) bits.push("garrison"); if (o.ace) bits.push("ACE strip"); if (o.op) bits.push("starts an Outpost"); if (o.fire) bits.push("DF-26 " + sec([o.fire.x, o.fire.y])); if (d.kind === "decoy") bits.push("looks like " + U[u.looks].short); if (d.sam && u.type !== "decoy") bits.push(E.SAM_MODES[E.samMode({mode: o.mode || u.mode})].name);
+        if (o.drop) bits.push("garrison"); if (o.ace) bits.push("ACE strip"); if (o.op) bits.push("starts an Outpost"); if (o.fix) bits.push("repairs the base"); if (o.fire) bits.push("DF-26 " + sec([o.fire.x, o.fire.y])); if (d.kind === "decoy") bits.push("looks like " + U[u.looks].short); if (d.sam && u.type !== "decoy") bits.push(E.SAM_MODES[E.samMode({mode: o.mode || u.mode})].name);
         var has = ordered(u), c2 = ctl(u), art = unitArt(d.kind === "decoy" ? u.looks : u.type, sd);
         var badge = c2 === "mine" ? (has ? '<i class="cts">✓ Orders</i>' : '<i class="cts q">No orders</i>') : "";
         return '<button type="button" class="ct unit' + (ui.sel === u.id ? " on" : "") + (c2 === "other" ? " other" : "") + '" data-sel="' + u.id + '" title="' + esc(u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (bits.length ? ": " + bits.join(", ") : "")) + '">' +
@@ -2793,7 +2798,7 @@ function make(cfg) {
          only a stand-in for a seat nobody plays approves by itself */
       if (!(cfg.autoApprove && cfg.autoApprove(x.by))) return;
       var own = x.buy ? E.allBuys(o).some(function (q) { return q.b.id === x.key && canTeam(q.f); })
-        : /^(drop|ace):/.test(x.key) ? mine(unit(x.key.split(":")[1])) : /^repair:/.test(x.key) ? canTeam("repair") : /^sat:/.test(x.key) ? canTeam("sat") : false;
+        : /^(drop|ace|op|fix):/.test(x.key) ? mine(unit(x.key.split(":")[1])) : /^sat:/.test(x.key) ? canTeam("sat") : false;
       if (own && !ap[x.key]) { if (E.approveBlock(st(), sd, o, x)) { seen[x.key] = false; return; } ap[x.key] = true; add = true; }
     });
     if (add) changedTeam("approve");
@@ -2807,8 +2812,7 @@ function make(cfg) {
     Object.keys(E.BUY_FIELD).forEach(function (k) { var f = E.BUY_FIELD[k]; if (!canTeam(f) || !o[f] || !o[f].length) return;
       var keep = o[f].filter(function (b) { return ap[b.id] !== false; }); if (keep.length !== o[f].length) { o[f] = keep; changedTeam(f); } });
     Object.keys(o.units || {}).forEach(function (id) { var c = o.units[id], u = unit(id), ch = false; if (!c || !mine(u)) return;
-      ["drop", "ace", "op"].forEach(function (k) { if (c[k] && ap[E.spendKey(k, id)] === false) { delete c[k]; ch = true; } }); if (ch) changedUnit(id); });
-    if (canTeam("repair") && o.repair && o.repair.length) { var r = o.repair.filter(function (b) { return ap[E.spendKey("repair", b)] !== false; }); if (r.length !== o.repair.length) { o.repair = r; changedTeam("repair"); } }
+      ["drop", "ace", "op", "fix"].forEach(function (k) { if (c[k] && ap[E.spendKey(k, id)] === false) { delete c[k]; ch = true; } }); if (ch) changedUnit(id); });
     if (canTeam("sat") && !E.satUsed(st(), cfg.side())) E.satAims(o).forEach(function (q) { if (ap[q.key] === false) { o[q.f] = null; changedTeam(q.f); } });
   }
   function redraw() { prevKey = ""; hideTip(); autoOk(); dropDenied(); satFire(); drawMap(); drawPanel(); if (tt && tt.open) ttDraw(); if (cfg.after) cfg.after(); }
@@ -2901,6 +2905,7 @@ function make(cfg) {
     if (act === "bpick") { var bw = ui.buy && ui.buy.item === val; only("buy"); ui.buy = {item: bw ? "" : val, at: "", unit: ""}; ui.ctab = "build"; return drawPanel(); }
     if (act === "drop" && u && mine(u) && !locked()) { if (okOf(E.spendKey("drop", u.id)) != null) return redraw(); var od = ord(u.id); if (od.drop) delete od.drop; else od.drop = true; changedUnit(u.id); return redraw(); }
     if (act === "op" && u && mine(u) && !locked()) { if (okOf(E.spendKey("op", u.id)) != null) return redraw(); var oe = ord(u.id); if (oe.op) delete oe.op; else { oe.op = true; delete oe.to; } changedUnit(u.id); return redraw(); }
+    if (act === "fix" && u && mine(u) && !locked()) { if (okOf(E.spendKey("fix", u.id)) != null) return redraw(); var of2 = ord(u.id); if (of2.fix) delete of2.fix; else { of2.fix = true; delete of2.to; delete of2.op; } changedUnit(u.id); return redraw(); }
     if (act === "ace" && u && mine(u) && !locked()) { if (okOf(E.spendKey("ace", u.id)) != null) return redraw(); var oa = ord(u.id); if (oa.ace) delete oa.ace; else { oa.ace = true; delete oa.to; } changedUnit(u.id); return redraw(); }
     if (act === "modelock" && u && mine(u) && !locked() && !E.postureLocked(st(), u)) { var om = ord(u.id); om.mode = om.mode || E.samMode(u); om.modeLock = true; changedUnit(u.id); return redraw(); }
     if (act === "lift" && u && mine(u) && !locked()) { var ol = ord(u.id); if (ol.lift === val) delete ol.lift; else { ol.lift = val; delete ol.drop; } changedUnit(u.id); return redraw(); }
@@ -2973,8 +2978,6 @@ function make(cfg) {
     else if (act === "ace" && mine(u)) { if (t.checked) ord(u.id).ace = true; else delete ord(u.id).ace; changedUnit(u.id); }
     else if (act === "bat") { ui.buy.at = t.value; }
     else if (act === "bunit") { ui.buy.unit = t.value; }
-    else if (act === "repair" && okOf(E.spendKey("repair", t.dataset.base)) != null) redraw();
-    else if (act === "repair" && canTeam("repair")) { var r = O().repair = O().repair || [], i = r.indexOf(t.dataset.base); if (t.checked && i < 0) r.push(t.dataset.base); if (!t.checked && i >= 0) r.splice(i, 1); changedTeam("repair"); }
     else if (cfg.onPanel) { cfg.onPanel(act, t); return; }
     redraw();
   }

@@ -13,7 +13,7 @@ var U = E.UNITS, SC = E.SCENARIO;
 /* The computer staff's perk and COA (Captain Russell, 13 and 23 Dec 2026): they follow its style. */
 function pickPerk(style) { return style === "aggressive" ? "strike" : style === "defensive" ? "defend" : "seize"; }
 function pickCoa(style) { return style === "aggressive" ? "base" : style === "defensive" ? "turtle" : "hop"; }
-function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}}; }
+function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, posture: {}, buy: [], approve: {}}; }
 function rng(seed) { var r = (Math.abs(seed | 0) % 2147483646) + 1; return function () { r = (r * 16807) % 2147483647; return r / 2147483647; }; }
 
 function orders(game, side, opts) {
@@ -68,8 +68,15 @@ function orders(game, side, opts) {
     /* Second look: the second photo 3 cells farther toward the enemy */
     if (E.satLeft(game, side) > 1) o.sat2 = [Math.max(0, Math.min(SC.w - 1, tx + (side === "usa" ? -3 : 3))), ty];
     if (String(o.sat2) === String(o.sat)) o.sat2 = null; }
-  Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side !== side) return; 
-    if (b.runway === "cratered" && !b.repair && supply - spent >= 2) { o.repair.push(k); spent += E.has(st, side, "rrr") ? 1 : 2; } });
+  /* a damaged base (24 Dec 2026): the engineer team on it repairs it, or the nearest free team drives back to it */
+  Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === side && (b.runway === "cratered" || (b.kind === "main" && E.baseHurt(b))) && !E.fixTeam(st, b); })
+    .sort(function (a, b) { return (b.kind === "main") - (a.kind === "main"); }).forEach(function (b) {
+      var away = function (u) { return E.dist(u.x, u.y, b.x, b.y); };
+      var t = mine.filter(function (u) { return U[u.type].eng && !u.aboard && !u.work && !o.units[u.id] && (!away(u) || b.runway === "cratered"); }).sort(function (p, q) { return away(p) - away(q); })[0]; if (!t) return;
+      if (!away(t)) { if (supply - spent >= E.fixCost(st, side)) { o.units[t.id] = {fix: true}; spent += E.fixCost(st, side); } return; }
+      var go = E.moveCells(game, t, o).slice().sort(function (p, q) { return E.dist(p[0], p[1], b.x, b.y) - E.dist(q[0], q[1], b.x, b.y); })[0];
+      if (go && E.dist(go[0], go[1], b.x, b.y) < away(t)) o.units[t.id] = {to: go};
+    });
 
   /* move helpers */
   function cellsFor(u) {
@@ -265,7 +272,7 @@ function orders(game, side, opts) {
   /* Outposts (24 Dec 2026): the engineer team drives to the best site on its own ground and builds there */
   function sendTeam() {
     mine.forEach(function (u) {
-      if (!U[u.type].eng || u.aboard || u.work) return;
+      if (!U[u.type].eng || u.aboard || u.work || o.units[u.id]) return;
       var isl = E.islandAt(u.x, u.y), here = [u.x, u.y];
       var cells = E.outpostCells(st, side, E.queuedOutposts(st, side, o, u.id)).filter(function (c) { return E.islandAt(c[0], c[1]) === isl; }); if (!cells.length) return;
       var sp = (SC.spots || {})[side] || [], near = function (c) { return Math.min.apply(null, sp.map(function (q) { return d2(c, q); }).concat([9])) + d2(c, focusCell) * .1 + d2(c, here) * .4; };
@@ -287,7 +294,7 @@ function orders(game, side, opts) {
     : style === "defensive" ? [T("patriot", "hq9"), T("f22", "j20"), T("e3", "kj500"), T("f35", "j35")]
     : [T("f35", "j35"), T("kc46", "yy20"), T("b2", "h6k"), T("e3", "kj500"), T("patriot", "hq9")];
   /* a lost engineer team is replaced while it still wants Outposts */
-  if (ops < 1 && game.turn <= 6 && !mine.some(function (q) { return U[q.type].eng; })) { var ea = E.arrivalsFor(st, side, side === "usa" ? "redhorse" : "cneng")[0]; if (ea) tryBuy(T("redhorse", "cneng"), ea); }
+  if ((ops < 1 && game.turn <= 6 || Object.keys(st.bases).some(function (k) { return st.bases[k].side === side && st.bases[k].runway === "cratered"; })) && !mine.some(function (q) { return U[q.type].eng; })) { var ea = E.arrivalsFor(st, side, side === "usa" ? "redhorse" : "cneng")[0]; if (ea) tryBuy(T("redhorse", "cneng"), ea); }
   /* garrisons (bought units since 21 Dec 2026): keep one waiting on a base while an island is still wanted */
   var spare = mine.filter(function (q) { return q.type === "garrison" && !E.islandAt(q.x, q.y); }).length;
   if (wanted.length && spare < 1) { var ga = E.arrivalsFor(st, side, "garrison")[0]; if (ga) tryBuy("unit:garrison", ga); }
