@@ -115,7 +115,7 @@ function effects(was) {
   var newTurn = S.lastTurn && S.lastTurn !== was.last && (S.events || []).length;
   var after = function () {
     /* the match is over: the after action review comes to the top once the burst has played (Captain Russell, 21 Dec 2026) */
-    if (S.phase === "over" && was.phase !== "over") { SFFX.gameOver(S.winner, S.view.vp); return PL.aarFocus(SFFX.calm() ? 0 : 3700); }
+    if (S.phase === "over" && was.phase !== "over") { draw(); SFFX.gameOver(S, S.view.vp); return PL.aarFocus(SFFX.calm() ? 0 : 3700); }
     if (S.phase === "orders" && (was.phase !== "orders" || was.turn !== S.turn)) SFFX.banner("Day " + S.turn + " of " + S.turns, "Orders are open", S.side);
     if (S.phase === "plan" && was.phase !== "plan") SFFX.banner("Mission planning", "Step 1: Mission analysis", "gold");
   };
@@ -247,7 +247,9 @@ function roomCheck() {
 var flash = "", flashT = 0;
 function mapNotes() {
   if (!S || !S.side) return [];
-  return [S.phase === "over" ? "Game over: " + (S.winner === "draw" ? "a draw" : NAME[S.winner] + " wins") + ", " + S.view.vp.usa + " to " + S.view.vp.china + ". The after action review is under the map."
+  /* the result waits for the last day's playback */
+  if (S.phase === "over" && SFFX.busy()) return ["Day " + S.lastTurn + " is over.", flash];
+  return [S.phase === "over" ? "Game over: " + E.resultOf(S) + ". " + S.view.vp.usa + " to " + S.view.vp.china + ". The after action review is under the map."
     : S.phase === "replay" ? "Day " + S.lastTurn + " is over. The White Cell starts the next day." : "", flash];
 }
 /* Over Actions available: only the seat guide. */

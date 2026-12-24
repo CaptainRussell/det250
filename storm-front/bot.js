@@ -26,8 +26,9 @@ function orders(game, side, opts) {
   var seenIds = {}; foes.forEach(function (q) { seenIds[q.id] = true; });
   var grounds = foes.filter(function (q) { var qd = U[q.type]; return qd && (qd.kind === "ground" || q.parked); })
     .concat((v.ghosts || []).filter(function (q) { return !seenIds[q.id] && q.x != null && U[q.type] && U[q.type].kind === "ground" && !U[q.type].move && v.turn - q.turn <= 3; }));
+  /* destroying the enemy Main Base wins the match (24 Dec 2026): the aggressive staff goes for it, the others once it is half down */
   /* enemy bases it has found are targets too, once they may be struck (Captain Russell, 22 Dec 2026: bases can fall) */
-  Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side === them && !b.out) grounds.push({id: b.id, type: null, base: true, x: b.x, y: b.y, worth: b.kind === "main" ? 5.5 : 6.5}); });
+  Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side === them && !b.out) grounds.push({id: b.id, type: null, base: true, x: b.x, y: b.y, worth: b.kind === "main" ? (style === "aggressive" || (b.hp != null && b.hp <= 4) ? 12 : 5.5) : 6.5}); });
   function worth(q) { return q.base ? q.worth : U[q.type].cost; }
   var supply = v.supply, spent = 0;
   /* the computer staff is its own JFACC: it approves every use of supply it plans */
@@ -60,6 +61,7 @@ function orders(game, side, opts) {
 
   /* main effort and the team orders */
   o.mainEffort = style === "aggressive" ? "burn" : style === "defensive" ? "protect" : supply < 6 ? "logistics" : (st.turn % 3 === 0 ? "research" : "burn");
+  if (st.turn >= st.turns) o.mainEffort = "show";   /* on the last day a Victory Point beats supply or research */
   var phaseMe = PLN && PLN.me ? PLN.me[game.turn <= 3 ? 0 : game.turn <= 7 ? 1 : 2] : null;
   if (phaseMe && E.FOCUS.some(function (f) { return f.k === phaseMe; })) o.mainEffort = phaseMe;
   if (v.satTurn) { var tx = Math.max(0, Math.min(SC.w - 1, focusCell[0] + (side === "usa" ? -2 : 2))), ty = focusCell[1]; o.sat = [tx, ty];

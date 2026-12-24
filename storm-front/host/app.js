@@ -56,7 +56,7 @@ function stateFor(cid) {
   var sd = sideOf(cid), seats = {}, keys = {};
   Object.keys(H.seats).forEach(function (k) { var c = H.clients[H.seats[k]]; seats[k] = c ? c.name : "Taken"; if (c && c.key) keys[k] = c.key; });
   var s = {t: "state", code: H.code, phase: H.phase, secs: H.secs, left: leftMs(), paused: H.left != null, seats: seats, seatKeys: keys, mine: seatsOf(cid),
-    turn: H.game.turn, turns: H.game.turns, over: H.game.over, winner: H.game.winner};
+    turn: H.game.turn, turns: H.game.turns, over: H.game.over, winner: H.game.winner, wonBy: H.game.wonBy};
   /* the lobby gets seats only: no map, units or plan until the White Cell starts planning (Captain Russell, 20 Dec 2026) */
   if (sd) s.side = sd;
   if (sd && H.phase !== "lobby") {
@@ -66,7 +66,7 @@ function stateFor(cid) {
     s.events = E.eventsFor(H.game, H.events, sd);
     s.lastTurn = H.events.length ? H.events[0].turn : null;
     s.plan = H.plans[sd];
-    if (H.phase === "over") s.aar = {game: {winner: H.game.winner, vp: H.game.vp, islands: H.game.islands, injects: H.game.injects,
+    if (H.phase === "over") s.aar = {game: {winner: H.game.winner, wonBy: H.game.wonBy, vp: H.game.vp, islands: H.game.islands, injects: H.game.injects,
         moe: (function () { var o = {}; o[sd] = (H.game.moe || {})[sd] || []; return o; })(),
         me: (function () { var o = {}; o[sd] = H.game.history.map(function (h) { return h.orders[sd] ? h.orders[sd].mainEffort : null; }); return o; })()}, snaps: H.snaps,
       events: [null].concat(H.turns.map(function (t) { return E.eventsFor(H.game, t.events, sd); }))};
@@ -333,7 +333,7 @@ function watch(list, fresh) {
   if (sd) list = E.eventsFor(g, list, sd);
   SFFX.play($("map"), list, {state: g, side: sd, onStep: function (e) { litLog(H.events.indexOf(e)); }, done: function () {
     litLog(-1); setTimeout(function () { ui.redraw(); }, 0);
-    if (fresh && g.over) { SFFX.gameOver(g.winner, g.vp); PL.aarFocus(SFFX.calm() ? 0 : 3700); }
+    if (fresh && g.over) { SFFX.gameOver(g, g.vp); PL.aarFocus(SFFX.calm() ? 0 : 3700); }
   }});
 }
 $("replayBtn").addEventListener("click", function () { watch(H.events, false); });
@@ -353,7 +353,7 @@ function endMatch() {
   H.turns.push({turn: H.game.turn, orders: {}, events: r.events, ended: true});
   H.snaps.push(SFPlan.snap(H.game));
   H.phase = "over"; H.deadline = null; H.left = null;
-  pushAll(); SFFX.gameOver(H.game.winner, H.game.vp); PL.aarFocus(SFFX.calm() ? 0 : 3700);
+  pushAll(); SFFX.gameOver(H.game, H.game.vp); PL.aarFocus(SFFX.calm() ? 0 : 3700);
 }
 
 /* ---------- the console ---------- */
@@ -422,7 +422,7 @@ function phaseCard() {
   if (ph === "replay") h += secsSel() + '<div class="row">' + (!WATCHING && SFFX.busy() ? '<button type="button" class="btn go" disabled>Playing back day ' + (H.game.turn - 1) + "...</button></div><p class=\"note\">Start day " + H.game.turn + " opens when the playback ends. Skip on the caption bar ends it now.</p>" : '<button type="button" class="btn go" data-act="start">Start day ' + H.game.turn + "</button></div>");
   if (ph === "orders") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more">+1 minute</button>' +
     '<button type="button" class="btn sm go" data-act="resolve">Resolve now</button></div>';
-  if (ph === "over") h += '<p class="note">' + esc(H.game.winner === "draw" ? "A draw" : NAME[H.game.winner] + " wins") + ", " + H.game.vp.usa + " to " + H.game.vp.china + ".</p>";
+  if (ph === "over") h += '<p class="note">' + esc(E.resultOf(H.game)) + ". " + H.game.vp.usa + " to " + H.game.vp.china + ".</p>";
   if (ph === "orders" || ph === "replay") h += planProg();
   return h + "</section>";
 }
@@ -735,7 +735,7 @@ function wMsg(m) {
   ui.sel = null; render();
   if (first) { if (H.phase === "over") PL.aarFocus(250); return; }
   if (resolved) return watch(H.events, true);
-  if (H.phase === "over" && prevPhase !== "over") { SFFX.gameOver(H.game.winner, H.game.vp); return PL.aarFocus(SFFX.calm() ? 0 : 3700); }
+  if (H.phase === "over" && prevPhase !== "over") { SFFX.gameOver(H.game, H.game.vp); return PL.aarFocus(SFFX.calm() ? 0 : 3700); }
   if (H.phase === "orders" && (prevPhase !== "orders" || prevTurn !== H.game.turn)) return SFFX.banner("Day " + H.game.turn + " of " + H.game.turns, "Orders are open", "gold");
   if (H.phase === "orders" && H.events.length > prevN) return watch(H.events.slice(prevN), false);
   if (H.phase === "plan" && prevPhase !== "plan") SFFX.banner("Mission planning", "Both staffs are planning", "gold");

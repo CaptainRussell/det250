@@ -29,6 +29,7 @@ for (const st of sets) {          // e.g. UNITS.h6k.salvoRange=5 or SCENARIO.bas
 }
 
 const tot = { games: 0, usa: 0, china: 0, draw: 0, vp: { usa: 0, china: 0 }, margin: [], rejected: 0 };
+const byBase = { usa: 0, china: 0 }, baseDays = [];   // matches won by destroying a Main Base, and on which day
 const src = { usa: {}, china: {} };            // VP by source
 const held = { usa: {}, china: {}, none: {} }; // island held at the end
 const lost = { usa: {}, china: {} };           // units lost by type
@@ -51,7 +52,7 @@ for (const us of STY) for (const cn of STY) {
       }
       g = E.resolve(g, orders).state;
     }
-    tot.games++; tot[g.winner]++; pair[key][g.winner]++;
+    tot.games++; tot[g.winner]++; if (g.wonBy === "base") { byBase[g.winner]++; baseDays.push(g.turn); } pair[key][g.winner]++;
     tot.vp.usa += g.vp.usa; tot.vp.china += g.vp.china; tot.margin.push(g.vp.usa - g.vp.china);
     const byId = Object.fromEntries(g.units.map(u => [u.id, u]));
     for (const h of g.history) {
@@ -60,7 +61,8 @@ for (const us of STY) for (const cn of STY) {
         if (e.k === "kill" && e.vp) add(src[e.side], "kills", e.vp);
         if (e.k === "kill" && e.unit && byId[e.unit] && byId[e.unit].type !== "decoy") add(lost[byId[e.unit].side], byId[e.unit].type);
         if (e.k === "lost" && e.unit && byId[e.unit]) { fuel[byId[e.unit].side]++; add(lost[byId[e.unit].side], byId[e.unit].type); }
-        if (e.k === "basefall") add(src[e.side], e.main ? "Main Base knocked out" : "Outposts destroyed", e.vp);
+        if (e.k === "basefall" && !e.main) add(src[e.side], "Outposts destroyed", e.vp);
+        if (e.k === "vp" && /Show of force/.test(e.text)) { add(src[e.side], "Show of force", e.vp); continue; }
         if (e.k === "vp") {
           const why = /at the end/.test(e.text) ? "island at the end" : /holds/.test(e.text) ? "island each turn" : "penalties";
           add(src[e.side], why, e.vp);
@@ -84,8 +86,9 @@ for (const [k, p] of Object.entries(pair)) { const n = p.usa + p.china + p.draw;
 if (RANDOM) { L.push(`| **Random maps** | | | |`); for (const [k, p] of Object.entries(lay).sort()) { const n = p.usa + p.china + p.draw; L.push(`| ${k} (${n}) | ${Math.round(100 * p.usa / n)}% | ${Math.round(100 * p.china / n)}% | ${Math.round(100 * p.draw / n)}% |`); } }
 const m = tot.margin.slice().sort((a, b) => a - b);
 L.push(``, `Average score USA ${avg(tot.vp.usa)}, China ${avg(tot.vp.china)}. Median margin (USA minus China) ${m[m.length >> 1]}. Orders the engine rejected: ${tot.rejected}.`, ``);
+L.push(`Won by destroying the Main Base: USA ${pct(byBase.usa)}, China ${pct(byBase.china)}` + (baseDays.length ? `, day ${Math.min(...baseDays)} at the earliest, day ${baseDays.sort((a, b) => a - b)[baseDays.length >> 1]} in the middle` : "") + ".", ``);
 L.push(`## Where the points come from (average per game)`, ``, `| Source | USA | China |`, `|---|---|---|`);
-for (const k of ["island each turn", "island at the end", "kills", "Outposts destroyed", "Main Base knocked out", "penalties"]) L.push(`| ${k} | ${avg(src.usa[k] || 0)} | ${avg(src.china[k] || 0)} |`);
+for (const k of ["island each turn", "island at the end", "kills", "Outposts destroyed", "Show of force", "penalties"]) L.push(`| ${k} | ${avg(src.usa[k] || 0)} | ${avg(src.china[k] || 0)} |`);
 L.push(``, `## Who holds each island at the end`, ``, `| Island | USA | China | Nobody |`, `|---|---|---|---|`);
 for (const nm of (RANDOM ? Object.keys(Object.assign({}, held.usa, held.china, held.none)).sort() : E.SCENARIO.islands.map(i => i.name))) L.push(`| ${nm} | ${pct(held.usa[nm] || 0)} | ${pct(held.china[nm] || 0)} | ${pct(held.none[nm] || 0)} |`);
 if (false) for (const i of E.SCENARIO.islands) L.push(`| ${i.name} | ${pct(held.usa[i.name] || 0)} | ${pct(held.china[i.name] || 0)} | ${pct(held.none[i.name] || 0)} |`);

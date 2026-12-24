@@ -5,7 +5,7 @@
      moves glide with contrails, air-to-air tracers (Hunt fighters tagged), SAM launches (fly-by shots drawn where the
      aircraft passed), SEAD anti-radiation missiles that silence a SAM, bomb runs, missile arcs and intercepts,
      the odds and the roll on every shot, explosions and the points a kill is worth, fuel losses,
-     bases hit, destroyed or knocked out, supply burned, aces, scrambles and new Outposts (22 Dec 2026),
+     bases hit, destroyed, supply burned, aces, scrambles and new Outposts (22 Dec 2026),
      cratered and repaired runways, garrisons by parachute, ACE strips, satellite passes, jamming,
      island points and inject cards. A bar across the top of the map reads the log line as it plays, with the
      side's color, an icon for the kind of event, a step counter, and the 2x and Skip buttons; each event first rings
@@ -20,7 +20,7 @@
    SFFX.stamp(text, side)         a stamp over the map (Orders committed)
    SFFX.score(el, vp, extra, sides) the score strip (only the sides given): counts up and floats the change; waits for a playback
    SFFX.supply(el, sup, sides)    the big supply box with a $ coin; waits for a playback
-   SFFX.gameOver(winner, vp)      the end of match banner with a burst in the winner's color
+   SFFX.gameOver(game, vp)      the end of match banner with a burst in the winner's color
    Nothing here changes the game: it only draws. With reduced motion every call returns at once. */
 (function (root) {
 "use strict";
@@ -746,7 +746,7 @@ function play(map, events, opts) {
           floatText(layer, at, hp ? "HIT: " + hp[1] + " OF " + hp[2] + " LEFT" : "HIT", "gold", 1300)]);
       }
       case "basefall":
-        return baseFall(layer, at, OTHER[e.side], e.main, e.main ? "MAIN BASE KNOCKED OUT" : "OUTPOST DESTROYED").then(function () {
+        return baseFall(layer, at, OTHER[e.side], e.main, e.main ? "MAIN BASE DESTROYED" : "OUTPOST DESTROYED").then(function () {
           if (!e.vp) return null;
           liveVp(e.side, e.vp, e); return Promise.all([floatText(layer, at, "+" + e.vp + " VP", e.side, 1100), ring(layer, at, e.side, 24, 700)]); });
       case "burn": return burnCrates(layer, at, (/burns (\d+)/.exec(e.text || "") || [0, 2])[1]);
@@ -1065,12 +1065,14 @@ function supply(el, sup, sides, pend, res, inc) {
     });
   });
 }
-function gameOver(winner, vp) {
+/* res: the game or state it ended in (winner, wonBy) */
+function gameOver(res, vp) {
+  var winner = res.winner;
   if (calm()) return;
   var old = document.querySelector(".fxbanner"); if (old) old.classList.remove("in");
   var o = document.createElement("div");
   o.className = "fxover " + (winner || "draw"); o.setAttribute("role", "status");
-  o.innerHTML = "<div><small>Game over</small><b>" + (winner === "draw" || !winner ? "A draw" : esc(NAME[winner]) + " wins") + "</b><span>" + esc(NAME.usa) + " " + vpi("usa", true) + " " + vp.usa + " · " + esc(NAME.china) + " " + vpi("china", true) + " " + vp.china + "</span></div>";
+  o.innerHTML = "<div><small>Game over</small><b>" + (winner === "draw" || !winner ? "A draw" : esc(NAME[winner]) + " wins") + "</b>" + (res.wonBy === "base" ? "<em>" + esc(NAME[E.OTHER[winner]]) + " Main Base destroyed</em>" : "") + "<span>" + esc(NAME.usa) + " " + vpi("usa", true) + " " + vp.usa + " · " + esc(NAME.china) + " " + vpi("china", true) + " " + vp.china + "</span></div>";
   for (var i = 0; i < 36; i++) {
     var p = document.createElement("i"); p.style.setProperty("--a", (i / 36 * 360) + "deg"); p.style.setProperty("--d", (120 + (i * 37) % 160) + "px"); p.style.animationDelay = ((i % 6) * 40) + "ms"; o.appendChild(p);
   }

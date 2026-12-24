@@ -419,8 +419,8 @@
       '<div class="awb t2"><table><tr><th>Type</th><th>Alive</th><th>Lost</th><th>Destroyed</th></tr><tr><td>Fighters</td><td>3</td><td>1</td><td>2</td></tr><tr><td>Bombers</td><td>1</td><td>0</td><td>0</td></tr><tr><td>ISR</td><td>2</td><td>0</td><td>1</td></tr><tr><td>SAMs</td><td>3</td><td>1</td><td>0</td></tr></table></div></div>';
   }
 
-  /* the five main efforts (the game's tiles) */
-  var ME = [["f-burn", "Afterburners"], ["f-research", "Research"], ["f-isr", "Intelligence"], ["f-logistics", "Logistics"], ["f-protect", "Force protection"]];
+  /* the main efforts (the game's tiles) */
+  var ME = [["f-burn", "Afterburners"], ["f-research", "Research"], ["f-isr", "Intelligence"], ["f-logistics", "Logistics"], ["f-show", "Show of force"], ["f-protect", "Force protection"]];
   /* A5/A9: picks and locks the main effort, then approves a research request */
   S.a5 = {
     html: function () {

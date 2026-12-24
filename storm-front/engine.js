@@ -53,7 +53,7 @@ function useMap(spec, perks) {
 /* A saved match on a random map made before the board grew to 14 rows (22 Dec 2026) would redraw as a different
    map, so the pages start fresh instead. Classic only gained rows in the south and still loads. */
 /* Matches saved under older rules (before cyber left the game and the A6 joined the A2, 24 Dec 2026) start fresh too. */
-var RULES = 6;
+var RULES = 7;
 function mapFits(st) { return st.rules === RULES && (!st.map || st.rows === SC.h); }
 function mapKey() { return MAP_KEY + (PERK_KEY ? "|" + PERK_KEY : ""); }
 var SIDES = ["usa", "china"];
@@ -218,6 +218,7 @@ var FOCUS = [
   {k: "research", name: "Research", fx: "+2 research points", fxRes: 2, text: "+2 research points the moment it is locked in."},
   {k: "isr", name: "Intelligence", fx: "Every unit and base sees 2 cells farther", text: "Everything that spots for you sees 2 cells farther today, on the map as soon as the A5/A9 locks it in: every aircraft, drone, SAM, garrison and base."},
   {k: "logistics", name: "Logistics", fx: "+4 supply", fxSup: 4, text: "+4 supply the moment it is locked in."},
+  {k: "show", name: "Show of force", fx: "+1 VP", text: "+1 VP the moment it is locked in."},
   {k: "protect", name: "Force protection", fx: "The enemy loses track of your units, and its photo tomorrow misses them", text: "Camouflage for tomorrow: at the end of today the enemy loses track of your units, and tomorrow the enemy's satellite photo shows none of them. It does nothing today."}
 ];
 var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
@@ -414,8 +415,8 @@ function newGame(opts) {
 }
 /* ---------- bases (Captain Russell, 22 Dec 2026) ----------
    Each side starts with its Main Base only and builds Outposts during the match. A base has hit points: strikes and
-   missiles wear it down. An Outpost that falls is gone with everything built on it; a Main Base is knocked out once
-   (SCORE.main) and fights on with half its supply. */
+   missiles wear it down. An Outpost that falls is gone with everything built on it. A Main Base destroyed ends the match on the
+   spot: the side that destroyed it wins, whatever the points say (Captain Russell, 24 Dec 2026). */
 var BASE_HP = {main: 8, forward: 3}, OUTPOST_MAX = 3;
 function addBase(st, b) {
   return (st.bases[b.id] = {id: b.id, side: b.side, kind: b.kind, name: b.name, x: b.x, y: b.y, hp: BASE_HP[b.kind], out: false,
@@ -812,7 +813,7 @@ function rtbPick(st, u, orders, used) {
   return best || [u.x, u.y];
 }
 /* Scoring (Captain Russell, 21 Dec 2026, gameplay review: score the mission, not the body count) */
-var SCORE = {killDiv: 4, island: 2, capital: 3, end: 8, outpost: 8, main: 15};
+var SCORE = {killDiv: 4, island: 2, capital: 3, end: 8, outpost: 8, show: 1};
 function killPts(type) { return Math.ceil(UNITS[type].cost / SCORE.killDiv); }
 /* Close air support for a ground fight: a strike aircraft (strike 2 or more, a multirole jet on its strike loadout) next to the island */
 function casOk(a) { var d = def(a); return isAir(a) && airborne(a) && !damaged(a) && (d.strike || 0) >= 2 && (!d.multirole || a.loadout === "strike"); }
@@ -1003,24 +1004,24 @@ function placesFor(st, side, kind) {
 }
 /* The supply a day will bring in, with the reasons (for the seat screens and the resolve step). */
 /* Income comes from what the side holds (Captain Russell, 20 Dec 2026: tied to the bases, not for existing):
-   supply from the Main Base (half once it is knocked out), each Outpost with an open runway, the islands, depots and
+   supply from the Main Base, each Outpost with an open runway, the islands, depots and
    Agile logistics; research points from the Main Base. Pass the day's main effort to count Logistics or Research. */
-/* Logistics and Research pay out the moment the A5/A9 locks them in (Captain Russell, 21 Dec 2026: like Afterburners and
+/* Logistics, Research and Show of force (1 Victory Point; Captain Russell, 24 Dec 2026) pay out the moment the A5/A9 locks them in (Captain Russell, 21 Dec 2026: like Afterburners and
    Intelligence, which work at once). Force protection still waits for the next day so it never races the satellite. */
 function focusPaid(st, side) { return !!(st.mePaid && st.mePaid[side] === st.turn); }
 function payFocus(st, side, me) {
-  if (me !== "logistics" && me !== "research") return false;
+  if (me !== "logistics" && me !== "research" && me !== "show") return false;
   if (side === "china" && active(st, "comms", "china").length) return false;
   if (focusPaid(st, side)) return false;
   st.mePaid = st.mePaid || {usa: 0, china: 0}; st.mePaid[side] = st.turn;
-  if (me === "logistics") st.supply[side] += 4; else { st.research = st.research || {usa: 0, china: 0}; st.research[side] = (st.research[side] || 0) + 2; }
+  if (me === "logistics") st.supply[side] += 4; else if (me === "show") st.vp[side] += SCORE.show; else { st.research = st.research || {usa: 0, china: 0}; st.research[side] = (st.research[side] || 0) + 2; }
   return true;
 }
 function incomeFor(st, side, me) {
   var inc = 0, parts = [];
   Object.keys(st.bases).forEach(function (k) {
     var b = st.bases[k]; if (b.side !== side) return;
-    if (b.kind === "main") inc += b.out ? Math.floor(SC.income.main / 2) : SC.income.main;
+    if (b.kind === "main") inc += SC.income.main;
     else if (b.runway === "open") inc += SC.income.forward;
   });
   parts.push("bases " + inc);
@@ -1321,8 +1322,10 @@ function resolve(prev, rawOrders) {
   var O = {}, errors = {};
   SIDES.forEach(function (s) { var v = validate(prev, s, (rawOrders || {})[s]); O[s] = v.orders; errors[s] = v.errors; });
   function log(e) { e.turn = st.turn; ev.push(e); }
-  /* a Logistics or Research main effort not paid when it was locked in (computer staffs) pays now, before any spend */
-  SIDES.forEach(function (s) { if (payFocus(st, s, O[s].mainEffort)) log({k: "income", side: s, quiet: true, text: SIDE_NAME[s] + " main effort " + (O[s].mainEffort === "logistics" ? "Logistics: +4 supply" : "Research: +2 research points") + "."}); });
+  /* a Logistics, Research or Show of force main effort not paid when it was locked in (computer staffs) pays now, before any spend */
+  SIDES.forEach(function (s) { if (!payFocus(st, s, O[s].mainEffort)) return;
+    if (O[s].mainEffort === "show") log({k: "vp", side: s, vp: SCORE.show, text: SIDE_NAME[s] + " main effort Show of force: +" + SCORE.show + " VP."});
+    else log({k: "income", side: s, quiet: true, text: SIDE_NAME[s] + " main effort " + (O[s].mainEffort === "logistics" ? "Logistics: +4 supply" : "Research: +2 research points") + "."}); });
   if (!st.moe) st.moe = {usa: [], china: []};
   function roll(pct) { var r = Math.floor(rnd() * 100) + 1; return {roll: r, hit: r <= pct}; }
   function byIdF(p, q) { return p.id < q.id ? -1 : 1; }
@@ -1656,8 +1659,8 @@ function resolve(prev, rawOrders) {
     if (b.hp > 0) { log({k: "basehit", side: by, both: true, at: [b.x, b.y], text: b.name + " takes damage (" + how + "): " + b.hp + " of " + BASE_HP[b.kind] + " hit points left."}); return; }
     if (b.kind !== "main") { fall(b, by, "destroyed"); return; }
     if (b.out) return;
-    b.out = true; st.vp[by] += SCORE.main;
-    log({k: "basefall", side: by, both: true, main: true, at: [b.x, b.y], vp: SCORE.main, text: b.name + " is knocked out. It fights on with half its supply. " + SIDE_NAME[by] + " +" + SCORE.main + " VP."});
+    b.out = true;
+    log({k: "basefall", side: by, both: true, main: true, at: [b.x, b.y], text: b.name + " is destroyed."});
   }
   /* Burn their stockpile (a perk, Captain Russell, 22 Dec 2026): any hit on an enemy base destroys 2 supply */
   function burnStock(s, x, y) {
@@ -1665,6 +1668,18 @@ function resolve(prev, rawOrders) {
     var n = Math.min(2, st.supply[o]); if (!n) return;
     st.supply[o] -= n;
     log({k: "burn", side: s, both: true, at: [x, y], text: SIDE_NAME[s] + " burns " + n + " of " + SIDE_NAME[o] + "'s supply at " + b.name + "."});
+  }
+  /* A Main Base destroyed ends the match on the spot (Captain Russell, 24 Dec 2026): nothing after that exchange of
+     fire is played, no island is scored and nothing arrives. Checked after the aircraft strikes and again after the
+     missiles, so both sides' shots in one exchange count; if both Main Bases fall in it, the points decide. */
+  function wonIt(s) { return !!(mainBase(st, OTHER[s]) || {}).out; }   /* this side holds its remaining fire */
+  function baseLost() { return SIDES.some(function (s) { return (mainBase(st, s) || {}).out; }); }
+  function endDay() {
+    SIDES.forEach(function (s) { remember(st, s, vis[s], sawAt); st.moe[s].push(moeOf(st, s, {vis: vis[s], me: ME[s]})); });
+    st.history.push({turn: st.turn, orders: O, errors: errors, events: ev});
+    var down = SIDES.filter(function (s) { return mainBase(st, s).out; });
+    if (down.length > 1) finish(st, log); else endGame(st, OTHER[down[0]], "base", log);
+    return {state: st, events: ev, errors: errors};
   }
   function hitThing(tg, n, by, how) {
     if (tg.base) { hitBase(tg.base, n, by, how); return; }
@@ -1685,10 +1700,10 @@ function resolve(prev, rawOrders) {
   }
   SIDES.forEach(function (s) {
     Object.keys(O[s].units).forEach(function (id) {
-      var o = O[s].units[id], a = unitById(st, id); if (!o.strike || !a.alive || !airborne(a) || a.rest === st.turn) return;
+      var o = O[s].units[id], a = unitById(st, id); if (!o.strike || !a.alive || !airborne(a) || a.rest === st.turn || wonIt(s)) return;
       if (damaged(a)) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " was damaged and turns back without striking."}); return; }
       if (dist(a.x, a.y, o.strike.x, o.strike.y) > 1) { log({k: "info", side: s, text: SIDE_NAME[s] + " " + a.label + " ended too far from its target to strike."}); return; }
-      for (var n = 0; n < (surge[a.id] ? 2 : 1); n++) {
+      for (var n = 0; n < (surge[a.id] ? 2 : 1) && !wonIt(s); n++) {
         var ad = adapt(s, a, o.strike.x, o.strike.y, 1, "strikes"); if (ad) o.strike = {x: ad.x, y: ad.y, target: (ad.t.u || ad.t.b).id};
         var t = pickGround(s, o.strike.x, o.strike.y, o.strike.target);
         if (!t) { log({k: "info", side: s, at: [o.strike.x, o.strike.y], text: SIDE_NAME[s] + " " + a.label + " found nothing it could see to strike."}); return; }
@@ -1701,6 +1716,7 @@ function resolve(prev, rawOrders) {
       }
     });
   });
+  if (baseLost()) return endDay();
   var intercepts = {};
   /* one missile on its way: SAMs in range try to intercept it, then it hits what is there */
   function missile(s, a, tx, ty, want, label, stealthy, dmgN, how) {
@@ -1726,24 +1742,25 @@ function resolve(prev, rawOrders) {
   }
   SIDES.forEach(function (s) {
     Object.keys(O[s].units).forEach(function (id) {
-      var o = O[s].units[id], a = unitById(st, id); if (!o.salvo || !a.alive || !a.salvos) return;
+      var o = O[s].units[id], a = unitById(st, id); if (!o.salvo || !a.alive || !a.salvos || wonIt(s)) return;
       var d = def(a), sb = baseAt(st, a.x, a.y);
       if (damaged(a)) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " was damaged and holds its salvo."}); return; }
       if (dist(a.x, a.y, o.salvo.x, o.salvo.y) > d.salvoRange) { log({k: "info", side: s, text: SIDE_NAME[s] + " " + a.label + " ended out of range of its salvo target."}); return; }
       var n = Math.min(o.salvo.n, a.salvos);
-      for (var i = 0; i < n; i++) {
+      for (var i = 0; i < n && !wonIt(s); i++) {
         var ad = adapt(s, a, o.salvo.x, o.salvo.y, d.salvoRange, "fires at"); if (ad) o.salvo = {x: ad.x, y: ad.y, target: (ad.t.u || ad.t.b).id, n: o.salvo.n};
         else if (s === "usa" && !pickGround(s, o.salvo.x, o.salvo.y) && !((baseAt(st, o.salvo.x, o.salvo.y) || {side: s}).side !== s)) {
           log({k: "hold", side: s, at: [a.x, a.y], unit: a.id, text: "Decentralized execution: " + SIDE_NAME[s] + " " + a.label + " finds its target gone and nothing else in range, so it keeps its salvo."}); break; }
         a.salvos--; missile(s, a, o.salvo.x, o.salvo.y, o.salvo.target, "a " + (s === "usa" ? "JASSM-ER" : "CJ-20") + " salvo", d.salvoStealth, 2, "cruise missile"); }
     });
     Object.keys(O[s].units).forEach(function (id) {
-      var o = O[s].units[id], a = unitById(st, id); if (!o.fire || !a.alive) return;
+      var o = O[s].units[id], a = unitById(st, id); if (!o.fire || !a.alive || wonIt(s)) return;
       a.ready = st.turn + def(a).missile.every;
       missile(s, a, o.fire.x, o.fire.y, o.fire.target, "a DF-26 missile", false, def(a).missile.dmg, "DF-26");
     });
   });
 
+  if (baseLost()) return endDay();
   scootAll();   /* Hit and Run SAMs that intercepted a missile move too */
   offFields(st);   /* a strip that was just destroyed strands what was parked on it: those need fuel now */
 
@@ -1967,9 +1984,17 @@ function finish(st, log) {
     var h = st.islands[isl.id].holder;
     if (h) { st.vp[h] += SCORE.end; log({k: "vp", side: h, vp: SCORE.end, text: SIDE_NAME[h] + " holds " + isl.name + " at the end: +" + SCORE.end + " VP."}); }
   });
-  st.over = true;
-  st.winner = st.vp.usa === st.vp.china ? "draw" : (st.vp.usa > st.vp.china ? "usa" : "china");
-  log({k: "end", text: "Game over: " + (st.winner === "draw" ? "a draw" : SIDE_NAME[st.winner] + " wins") + ", " + st.vp.usa + " to " + st.vp.china + "."});
+  endGame(st, st.vp.usa === st.vp.china ? "draw" : (st.vp.usa > st.vp.china ? "usa" : "china"), "points", log);
+}
+/* by: "points" after the last day (or when the White Cell ends it), "base" when a Main Base was destroyed */
+function endGame(st, winner, by, log) {
+  st.over = true; st.winner = winner; st.wonBy = by;
+  log({k: "end", text: "Game over: " + (winner === "draw" ? "a draw" : resultOf(st)) + (by === "base" ? "." : ", " + st.vp.usa + " to " + st.vp.china + ".")});
+}
+/* The result in words, for every screen: g needs only winner and wonBy */
+function resultOf(g) {
+  if (!g.winner || g.winner === "draw") return "A draw";
+  return SIDE_NAME[g.winner] + " wins" + (g.wonBy === "base" ? ", " + (g.winner === "usa" ? "China's" : "the USA's") + " Main Base is destroyed" : "");
 }
 /* The White Cell may end a match early (the LLAB is out of time); it is scored as if this were the last day. */
 function endNow(prev) {
@@ -2124,7 +2149,7 @@ function markable(st, side, id, draft, vis) {
 function view(st, side, draft) {
   var took = satTaken(st, side), vis = visNow(st, side, draft), them = OTHER[side];
   return {
-    turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, side: side, map: st.map || null, perks: st.perks || null,
+    turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, wonBy: st.wonBy || null, side: side, map: st.map || null, perks: st.perks || null,
     camo: !!(st.camo && st.camo[side] === st.turn), mePaid: focusPaid(st, side), supply: st.supply[side], research: researchOf(st, side), researchInc: researchFor(st, side).total, vp: clone(st.vp), shipping: clone(st.shipping),
     satTurn: satTurn(st, side), sat: took ? clone(took) : null, satLeft: satLeft(st, side), income: incomeFor(st, side), coa: coaOf(st, side),
     sidePerk: perkOf(st, side), moe: clone((st.moe || {})[side] || []),
@@ -2243,7 +2268,7 @@ var Engine = {
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, researchFor: researchFor, projected: projected, fieldAt: fieldAt, islandOwner: islandOwner, isCoast: isCoast,
   closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, samHidden: samHidden, postureLocked: postureLocked, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
-  releaseInject: releaseInject, endNow: endNow, isAir: isAir,
+  releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
   BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts,
   hasPerk: hasPerk, stepsOf: stepsOf, satTaken: satTaken, satShots: satShots, satLeft: satLeft, satAreas: satAreas, satCap: satCap, satAims: satAims, satTake: satTake,
