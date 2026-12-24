@@ -1425,6 +1425,31 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   r = E.resolve(g, {});
   sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
   ok(sh && sh.pct === E.odds(g, fa, byLabel(g, "china", "H-6K 1"), "aa", {}).pct, "with no enemy fighters near, Hunt has no penalty");
+  // focus fire (24 Dec 2026): the fighters in range put their shots on one aircraft until it is down
+  let spread = 0, wasted = 0, downed = 0;
+  for (let i = 0; i < 40; i++) {
+    g = pin(E.newGame({ seed: 900 + i })); noSams(g);
+    const f1 = place(g, "usa", "F-22 1", 8, 4), f2 = place(g, "usa", "F-22 2", 7, 4);
+    place(g, "china", "J-20 1", 8, 3); place(g, "china", "J-20 2", 7, 3);
+    const hp = {}; g.units.forEach(u => { hp[u.id] = u.hp; });
+    r = E.resolve(g, {});
+    const ss = r.events.filter(e => e.k === "shot" && e.side === "usa"); let cur = null; const seen = new Set();
+    ss.forEach(e => {
+      if (e.target !== cur) { if (cur && hp[cur] > 0) spread++; if (seen.has(e.target)) spread++; cur = e.target; seen.add(cur); }
+      if (hp[e.target] <= 0) wasted++;
+      if (e.hit && --hp[e.target] === 0) downed++;
+    });
+    if (ss.length !== 2 || !ss.some(e => e.unit === f1.id) || !ss.some(e => e.unit === f2.id)) wasted++;
+  }
+  ok(!spread && !wasted, "fighters focus one aircraft until it is down, and never shoot at one already down (" + spread + ", " + wasted + ")");
+  ok(downed > 0, "two fighters on one target shoot some down (" + downed + " of 40)");
+  // the A2's designated target comes first, for a fighter on Sweep and for a SAM (24 Dec 2026)
+  g = pin(E.newGame({ seed: 83 })); noSams(g);
+  fa = place(g, "usa", "F-22 1", 8, 4); place(g, "china", "J-20 1", 8, 3);
+  const dh = place(g, "china", "H-6K 1", 7, 3);
+  r = E.resolve(g, { usa: { mark: [dh.id] } });
+  sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
+  ok(sh && sh.target === dh.id && sh.pct === E.odds(g, fa, dh, "aa", { hunt: true }).pct, "a fighter goes for the A2's designated bomber first, past the enemy fighter");
   // D3 SEAD loadout
   g = pin(E.newGame({ seed: 84 })); noSams(g);
   const f35 = place(g, "usa", "F-35A 1", 6, 4);

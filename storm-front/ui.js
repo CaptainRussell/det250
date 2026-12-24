@@ -144,7 +144,7 @@ function chip(u, side, ghost, picked, ctl, cg, head) {
   var d = U[u.type], s = u.side || side, dmg = !ghost && E.damaged(u), mk = !ghost && / marked\b/.test(" " + (ctl || ""));
   var hp = !ghost && u.hp < d.hp ? '<i class="hp">' + u.hp + "</i>" : "";
   var t = (ghost ? "Last seen day " + u.turn + ": " : "") + NAME[s] + " " + (u.label || d.short) + (u.parked ? ", on the ramp" : "") + (d.sam && u.mode ? ", " + E.SAM_MODES[E.samMode(u)].name : "") + (u.ace ? ", ace" : "") + (cg ? ", " + cg.what : "");
-  if (mk) t += ", A2 designated target: strikes, missiles and SEAD on it hit 15% better (55% becomes 70%)";
+  if (mk) t += ", A2 designated target: fighters and SAMs shoot at it first; strikes, missiles and SEAD on it hit 15% better (55% becomes 70%)";
   if (!ghost && / seadt\b/.test(" " + (ctl || ""))) t += ", in reach of your SEAD jet";
   /* a unit on the map is its shaded shape over a small name plate (Captain Russell, 22 Dec 2026; it was a boxed chip) */
   return '<span' + (u.id ? ' data-u="' + esc(u.id) + '"' : "") + ' class="chip mt ' + (d.kind === "air" ? "air " : "gnd ") + s + (ghost ? " ghost" : "") + (picked ? " picked" : "") + (ctl ? " " + ctl : "") + (u.parked ? " parked" : "") + (u.type === "decoy" ? " dcy" : "") + (dmg ? " dmg" : "") +
@@ -221,7 +221,7 @@ var GLOSSARY = [
   ["research points", "Pay for upgrades. The bases bring them in each day."],
   ["Hunt", "A fighter task: go for bombers, tankers, radar planes and drones first."],
   ["Sweep", "A fighter task: go for armed enemy fighters first."],
-  ["designated", "The A2 marked this target: strikes, missiles and SEAD on it hit 15% better."],
+  ["designated", "The A2 marked this target: fighters and SAMs shoot at it first; strikes, missiles and SEAD on it hit 15% better."],
   ["Outpost", "A small base you build on your coast or an island you hold: a runway, 2 supply a day and radar. The enemy can destroy it."],
   ["ace", "A fighter that shot down an enemy aircraft. With the Aces perk it hits 15% better from then on."],
   ["garrison", "Troops that hold an island. An airlifter carries them from a base and lands them on a beach."],
@@ -235,7 +235,7 @@ var STAT_DEF = {
   see: "How far its sensors see enemy units. What any unit sees, the whole side sees. Stealth aircraft are seen only from the smaller stealth number (usually next to it). A ground unit on high ground sees 1 farther.",
   stealth: "Enemy sensors see it only from close in: most units spot a stealth aircraft only from the next cell. Very low observable (the F-22) is seen 1 cell closer still, so most units spot it only in the same cell.",
   evade: "How much it takes off the chance of any fighter or SAM shooting at it, so it is harder to hit.",
-  aa: "Its chance to hit another aircraft, before that aircraft's evade comes off. Each fighter armed for air-to-air fires once a day at an enemy aircraft its side can see in range, all at the same moment: armed enemy fighters first on Sweep, bombers and support first on Hunt (15% less likely to hit when enemy fighters are close). " + ODDS_LINE,
+  aa: "Its chance to hit another aircraft, before that aircraft's evade comes off. Each fighter armed for air-to-air fires once a day at an enemy aircraft its side can see in range. Fighters that can reach the same aircraft all shoot at it until it is down, then go for the next: armed enemy fighters first on Sweep, bombers and support first on Hunt (15% less likely to hit when enemy fighters are close). " + ODDS_LINE,
   strike: "Its chance to hit a ground target. It must end its move on the target cell or next to it, and hits what the player picked if the side sees it, or the most expensive thing seen there. A building falls to one hit; a hit does 1 damage, 2 from a bomber. An Outpost takes 3 damage, a Main Base 8. Targeting pods add 15%, GPS jamming takes 15% off. " + ODDS_LINE,
   salvo: "How far its cruise missile salvo flies. Each salvo hits 70% of the time and does 2 damage if it gets through; every enemy SAM within its reach of the target gets one try to intercept it first. A parked bomber reloads from its base's spare salvos (Munitions storage), or fully with Deep magazines.",
   refuel: "How many aircraft it refuels a day. An aircraft past its fuel range ending within " + TREACH + " cells of this tanker is refueled instead of lost. A volcanic ash cloud stops it.",
@@ -1893,10 +1893,10 @@ function make(cfg) {
     var sd = cfg.side(); if (!sd || !O()) return "";
     var on = isMarked(id), can = canTeam("mark"), n = marks().length, max = E.MARKS || 2;
     if (!can && !on) return "";
-    if (!can) return '<div class="mkbox on ro">' + XHAIR + "<span><b>A2 designated target</b> Strikes, missiles and SEAD on it hit 15% better today (55% becomes 70%).</span></div>";
+    if (!can) return '<div class="mkbox on ro">' + XHAIR + "<span><b>A2 designated target</b> Fighters and SAMs shoot at it first. Strikes, missiles and SEAD on it hit 15% better today (55% becomes 70%).</span></div>";
     var why = on ? "" : n >= max ? max + " of " + max + " used: remove one first." : !markOk(id) ? "Not seen right now." : "";
     return '<div class="mkbox' + (on ? " on" : "") + (small ? " sm" : "") + '"><button type="button" class="btn sm mkbtn' + (on ? " on" : "") + '" data-act="mark" data-val="' + esc(id) + '" aria-pressed="' + on + '"' + (why ? " disabled" : "") + ">" + XHAIR +
-      (on ? "Remove designation" : "Designate target") + "</button><small>" + (why ? esc(why) : "Strikes, missiles and SEAD on it " + BETTER + " today. " + n + " of " + max + " used.") + "</small></div>";
+      (on ? "Remove designation" : "Designate target") + "</button><small>" + (why ? esc(why) : "Fighters and SAMs shoot at it first. Strikes, missiles and SEAD on it " + BETTER + " today. " + n + " of " + max + " used.") + "</small></div>";
   }
   function BLD_ACE_COST() { return (B.ace || {}).cost || 3; }
   function aceOk(sd, at) {
@@ -2054,7 +2054,7 @@ function make(cfg) {
         if (t) return esc((t.label || (U[t.type] || {}).short || id)) + (t.x != null ? " <small>" + sec([t.x, t.y]) + "</small>" : "");
         var b = (st().buildings || []).filter(function (q) { return q.id === id; })[0]; return b ? esc(B[b.kind] ? B[b.kind].name : b.kind) + " <small>" + sec([b.x, b.y]) + "</small>" : esc(id); };
       out.push({k: "mark", art: img("a-mark", "", ""), title: "Target designation", status: ml.length + " of " + mmax + " marked", done: ml.length > 0,
-        text: "Click an enemy unit or building your side sees, then press Designate target. Strikes, missiles and SEAD on it " + BETTER + " today.",
+        text: "Click an enemy unit or building your side sees, then press Designate target. Fighters and SAMs shoot at it first. Strikes, missiles and SEAD on it " + BETTER + " today.",
         body: ml.length ? ml.map(function (id) { return '<span class="dec mkrow">' + XHAIR + mName(id) + (cm ? '<button type="button" class="lnk" data-act="mark" data-val="' + esc(id) + '" aria-label="Remove designation">×</button>' : "") + "</span>"; }).join("")
           : '<p class="note">No target designated today.</p>'}); }
     if (has("repair")) {

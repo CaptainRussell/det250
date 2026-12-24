@@ -2,6 +2,10 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Fighters focus fire (24 Dec 2026)
+
+A side's fighters now put their shots on one aircraft until it is down. 180 matches on the Classic map (20 per pairing): USA 68%, China 29%, draw 2% (before: 64% / 34% / 2%), kills per match a little higher. No numbers were changed; the cadet playtest decides.
+
 ## Outposts, knockable bases and COA abilities (22 Dec 2026)
 
 Each side starts with 7 units and only a Main Base, builds its own Outposts, can lose bases, and gets one ability from its COA instead of a unit and a building. Research starts at 3 with doubled costs, and bases can be struck from day 1 (home bases were off limits until day 6 before 23 Dec 2026, so runs dated earlier used that rule).
