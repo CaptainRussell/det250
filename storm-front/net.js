@@ -13,6 +13,34 @@
   const PREFIX = 'd250-stormfront-';
   const local = () => /[?&]local=1/.test(location.search) || !root.Peer;
 
+  /* PeerJS's JSON channel refuses any message of 16,300 bytes or more: it drops it with only an error event, so the
+     big states (a late day, the after action review, a White Cell screen's whole match) never arrived (Captain
+     Russell, 24 Dec 2026: a seat stuck on day 10 after the match ended). So a message over 12,000 bytes goes in
+     parts of 5,000 characters, which stay under the limit even when every quote is escaped or every letter takes 3 bytes. */
+  const MAX = 12000, PART = 5000, enc = new TextEncoder();
+  let partId = 0;
+  function post(c, head, m) {
+    try {
+      const s = JSON.stringify(m);
+      if (enc.encode(s).length < MAX) return void c.send(Object.assign({}, head, { m }));
+      const id = ++partId, n = Math.ceil(s.length / PART);
+      for (let i = 0; i < n; i++) c.send(Object.assign({}, head, { p: { id, i, n, s: s.slice(i * PART, (i + 1) * PART) } }));
+    } catch (e) {}
+  }
+  /* puts the parts of one link back together; returns the whole message once the last part is in */
+  function joiner() {
+    let id = null, got = [], left = 0;
+    return (d) => {
+      if (d.m) return d.m;
+      const q = d.p; if (!q || !(q.n > 0 && q.n < 4000) || !(q.i >= 0 && q.i < q.n)) return null;
+      if (id !== q.id) { id = q.id; got = []; left = q.n; }
+      if (got[q.i] == null) { got[q.i] = q.s; left--; }
+      if (left) return null;
+      const txt = got.join(''); id = null; got = [];
+      try { return JSON.parse(txt); } catch (e) { return null; }
+    };
+  }
+
   function host(code, h) {
     const api = { status: 'connecting', conns: {} };
     const st = (s) => { api.status = s; h.onStatus && h.onStatus(s); };
@@ -30,7 +58,8 @@
       peer = new root.Peer(PREFIX + code.toLowerCase(), { debug: 0 });
       peer.on('open', () => { st('live'); h.onOpen && h.onOpen(); });
       peer.on('connection', (conn) => {
-        conn.on('data', (d) => { if (d && d.cid) { api.conns[d.cid] = conn; h.onMsg(String(d.cid).slice(0, 40), d.m); } });
+        const whole = joiner();
+        conn.on('data', (d) => { if (!d || !d.cid) return; api.conns[d.cid] = conn; const m = whole(d); if (m) h.onMsg(String(d.cid).slice(0, 40), m); });
         conn.on('close', () => { for (const k in api.conns) if (api.conns[k] === conn) delete api.conns[k]; });
       });
       peer.on('disconnected', () => { st('reconnecting'); try { peer.reconnect(); } catch (e) {} });
@@ -40,18 +69,7 @@
       });
     };
     start();
-    /* a big message (a White Cell screen's whole match, an after action review) goes in 48 KB parts, since a
-       WebRTC data channel message tops out near 256 KB (21 Dec 2026) */
-    let partId = 0;
-    api.send = (cid, m) => {
-      const c = api.conns[cid]; if (!c || !c.open) return;
-      try {
-        const s = JSON.stringify(m);
-        if (s.length < 48000) return c.send({ m });
-        const id = ++partId, n = Math.ceil(s.length / 48000);
-        for (let i = 0; i < n; i++) c.send({ p: { id, i, n, s: s.slice(i * 48000, (i + 1) * 48000) } });
-      } catch (e) {}
-    };
+    api.send = (cid, m) => { const c = api.conns[cid]; if (c && c.open) post(c, {}, m); };
     api.all = (m) => { for (const k in api.conns) api.send(k, m); };
     return api;
   }
@@ -73,7 +91,7 @@
     // Reliability (Captain Russell, 29 Nov 2026): a connect that never opens is retried after 12 s,
     // a silent link (no reply for 25 s) is rebuilt, and a phone coming back from sleep, a locked screen
     // or a network switch reconnects at once. The host answers every message, so pings get replies.
-    let peer = null, conn = null, timer = 0, wait = 0, lastRx = 0, parts = {};
+    let peer = null, conn = null, timer = 0, wait = 0, lastRx = 0;
     const fresh = () => { try { if (conn) conn.close(); } catch (e) {} conn = null; try { if (peer) peer.destroy(); } catch (e) {} peer = null; };
     const retry = (ms) => { clearTimeout(timer); clearTimeout(wait); st('reconnecting'); timer = setTimeout(connect, ms); };
     const connect = () => {
@@ -90,13 +108,12 @@
     const open = () => {
       try { if (conn) conn.close(); } catch (e) {}
       const c = conn = peer.connect(PREFIX + code.toLowerCase(), { reliable: true, serialization: 'json' });
+      const whole = joiner();
       wait = setTimeout(() => { if (c === conn && !c.open) { fresh(); retry(500); } }, 12000);
       c.on('open', () => { if (c !== conn) return; clearTimeout(wait); lastRx = Date.now(); st('live'); h.onOpen && h.onOpen(); });
       c.on('data', (d) => {
         if (c !== conn) return; lastRx = Date.now(); if (!d) return;
-        if (d.m) return h.onMsg(d.m);
-        if (d.p && d.p.n > 0 && d.p.n < 400) { const q = d.p; if (!parts[q.id]) parts = { [q.id]: [] }; parts[q.id][q.i] = q.s;
-          if (parts[q.id].filter((x) => x != null).length === q.n) { const txt = parts[q.id].join(''); parts = {}; try { h.onMsg(JSON.parse(txt)); } catch (e) {} } }
+        const m = whole(d); if (m) h.onMsg(m);
       });
       c.on('close', () => { if (c === conn) retry(2000); });
       c.on('error', () => { if (c === conn) { fresh(); retry(2000); } });
@@ -108,7 +125,7 @@
     root.addEventListener('online', back);
     root.addEventListener('pageshow', (e) => { if (e.persisted) back(); });
     connect();
-    api.send = (m) => { if (conn && conn.open) try { conn.send({ cid, m }); } catch (e) {} };
+    api.send = (m) => { if (conn && conn.open) post(conn, { cid }, m); };
     return api;
   }
   root.SFNet = { host, join, local };

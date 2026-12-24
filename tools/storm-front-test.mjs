@@ -1,6 +1,8 @@
 // Storm Front rules engine tests: node tools/storm-front-test.mjs
 // Checks the rules in storm-front/COMBAT.md, then plays 300 random games to the end.
 import { createRequire } from "module";
+import vm from "vm";
+import fs from "fs";
 const require = createRequire(import.meta.url);
 require("../storm-front/data.js");
 const E = require("../storm-front/engine.js");
@@ -1609,6 +1611,25 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const p = E.rtbCell(g, a, { units: {} }), q = E.rtbCell(g, b, { units: {} });
   ok(E.fieldAt(g, "usa", p[0], p[1]) || p.join() !== q.join(), "two damaged jets keep to separate cells on the way home: " + p + " / " + q);
 }
+
+// Messages between the White Cell laptop and the seats (Captain Russell, 24 Dec 2026): PeerJS refuses a JSON message of
+// 16,300 bytes or more, so net.js must split big ones, in both directions, and put them back together
+{ let refused = 0; const hosts = {};
+  const emitter = () => { const f = {}; return { on: (k, fn) => { (f[k] = f[k] || []).push(fn); }, emit: (k, v) => (f[k] || []).forEach(fn => fn(v)) }; };
+  class Peer { constructor(id) { Object.assign(this, emitter()); this.open = true; if (typeof id === "string") hosts[id] = this; }
+    connect(id) { const a = emitter(), b = emitter(); a.open = b.open = true; a.close = b.close = () => {};
+      const link = (to) => (m) => { const s = JSON.stringify(m); if (new TextEncoder().encode(s).length >= 16300) refused++; else to.emit("data", JSON.parse(s)); };
+      a.send = link(b); b.send = link(a); hosts[id].emit("connection", b); this.conn = a; return a; } }
+  let last; const box = { Peer: class extends Peer { constructor(...x) { super(...x); last = this; } }, location: { search: "" }, document: { addEventListener() {}, visibilityState: "visible" },
+    addEventListener() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, TextEncoder, console };
+  box.window = box; vm.createContext(box); vm.runInContext(fs.readFileSync(new URL("../storm-front/net.js", import.meta.url), "utf8"), box);
+  const atHost = [], atSeat = [];
+  const H = box.SFNet.host("ABCD", { onMsg: (cid, m) => atHost.push(m) });
+  const S = box.SFNet.join("ABCD", "c1", { onMsg: m => atSeat.push(m), onOpen() {}, onStatus() {} });
+  last.emit("open"); last.conn.emit("open");
+  const msgs = [{ t: "hi" }, { t: "state", s: "x".repeat(17000) }, { t: "state", s: '"\\'.repeat(30000) }, { t: "state", s: "\u4e2d".repeat(40000) }, { t: "state", s: "y".repeat(900000) }];
+  msgs.forEach(m => S.send(m)); msgs.forEach(m => H.send("c1", m));
+  ok(refused === 0 && JSON.stringify(atHost) === JSON.stringify(msgs) && JSON.stringify(atSeat) === JSON.stringify(msgs), "big messages arrive whole both ways, under PeerJS's size limit"); }
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
