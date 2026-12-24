@@ -1070,7 +1070,7 @@ function assessHtml(plan, o) {
       awToggleChart(mr, ["sup", "inc", "rp", "rinc"], sd, aw, "Supply and research, each day", null, null, true) + "</div>";
     var bk = {}; (v.buildings || []).forEach(function (b) { if (b.side !== sd) return; (bk[b.kind] = bk[b.kind] || []).push(awPlace(v, b.place)); });
     body += '<div class="awgrid2"><section class="awcard"><h3>Buildings</h3>' + (Object.keys(bk).length ? '<ul class="awlist">' + Object.keys(bk).sort().map(function (k) {
-        var S = root.SFUI, pic = S ? S.img((root.SF_DATA && root.SF_DATA.ART && root.SF_DATA.ART.buildings[k]) || "b-" + k, "", "") : "";
+        var S = root.SFUI, pic = S ? S.img(S.itemArt("bld:" + k, sd) || "b-" + k, "", "") : "";
         return '<li><span class="awpic">' + pic + "</span><b>" + esc(BLD[k] ? BLD[k].name : k) + (bk[k].length > 1 ? " x" + bk[k].length : "") + "</b><small>" + esc(bk[k].join(", ")) + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No buildings yet.</p>') + "</section>" +
       '<section class="awcard"><h3>Upgrades</h3>' + (upDone.length || upDoing.length ? '<ul class="awlist">' + upDone.map(function (k) { var u = (E.UPGRADES || {})[k]; return "<li><b>" + esc(u ? u.name : k) + "</b><small>Done" + (u ? ": " + esc(u.text) : "") + "</small></li>"; }).join("") +
         upDoing.map(function (dg) { var k = dg.k || dg, u = (E.UPGRADES || {})[k]; return '<li class="wip"><b>' + esc(u ? u.name : k) + "</b><small>In work" + (dg.ready ? ", ready day " + dg.ready : "") + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No upgrades yet. The A5/A9 approves research.</p>') + "</section></div>";

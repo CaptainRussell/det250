@@ -46,10 +46,20 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'i-evac':('Civilian Evacuation.jpg',.5,.6),'i-debris':('Space Debris.jpg',.5,.45),'i-depotfire':('Fuel Depot Fire.png',.55,.4),'i-cache':('Military Supply Cache.jpg',.6,.45),
  # Captain Russell, 21 Dec 2026: target designation (a targeting pod) and a clean decoy photo; his USA flag is cut to 90 x 60 like China's
  'a-mark':('Targeting Pod.webp',.5,.5),'it-decoy':('Decoy Aircraft.webp',.5,.55),
+ # Captain Russell, 24 Dec 2026: China's own photos where both sides shared a US one (the crops leave out the decoy ad's
+ # banners and the engineers photo's watermark)
+ 'b-sqops-china':('China Squadron Ops.jpg',.5,.58),'b-amh-china':('Y-20 Hangar.jpg',.5,.5),'b-isr-china':('China ISR Ops Center.jpg',.5,.5),
+ 'b-ces-china':('China Civil Engineering.jpg',.5,.43),'u-boom-china':('YY-20 Boom Upgrade.png',.5,.5),'u-erint-china':('HQ-9 Launch.jpeg',.5,.459),
+ 'u-lraam-china':('PL-15 missile.jpg',.5,.5),'it-decoy-china':('China Jet Decoy.jpg',.5,.47),
  'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
+# cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: two have a thin line down their edges, and the J-20 sits
+# left of center, so Force Development's narrow tile would miss its nose
+CUT={'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995),'b-sqops-china':(0,.2,.8,.95)}
+def inset(im,k):
+    l,t,r,b=CUT.get(k,(0,0,1,1)); return im.crop((int(l*im.width),int(t*im.height),int(r*im.width),int(b*im.height)))
 def cover(im,fx,fy):
     r=W/H; w,h=im.size
     if w/h>r: nw=int(h*r); x=int(min(max(fx*w-nw/2,0),w-nw)); im=im.crop((x,0,x+nw,h))
@@ -66,7 +76,7 @@ def cutwhite(im, thr=235):
             px[x,y]=(0,0,0,0); q.extend([(x+1,y),(x-1,y),(x,y+1),(x,y-1)])
     return im.crop(im.getbbox())
 for k,(f,fx,fy) in photo.items():
-    cover(Image.open(S+f).convert('RGB'),fx,fy).save(OUT+k+'.webp',quality=72,method=6)
+    cover(inset(Image.open(S+f).convert('RGB'),k),fx,fy).save(OUT+k+'.webp',quality=72,method=6)
 for k,f in emblem.items():
     im=Image.open(S+f).convert('RGBA')
     if k=='i-defector': im=cutwhite(im.convert('RGB'))

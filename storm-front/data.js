@@ -246,11 +246,12 @@ var SCENARIO = {
 /* Pictures in storm-front/art/ (supplied by Captain Russell, 12 Dec 2026; made from his originals by
    tools/storm-front-art.py). A unit's picture is art/<unit key>.webp unless listed in unitArt; "contain" ones are emblems. */
 var ART = {
-  unitArt: {decoy: "it-decoy", garrison: {usa: "garrison-usa", china: "garrison-china"}},
+  unitArt: {decoy: {usa: "it-decoy", china: "it-decoy-china"}, garrison: {usa: "garrison-usa", china: "garrison-china"}},
   emblem: {},
   buildings: {outpost: "b-airstrip", depot: "b-depot", shelters: "b-shelters", maint: "b-maint", fuelfarm: "b-fuelfarm", munitions: "b-munitions",
     radar: "b-radar", airstrip: "b-airstrip", ace: "b-ace",
-    sqops: "b-sqops", isr: "b-isr", amh: "b-amh", ces: "b-ces", wsa: "b-wsa"},
+    sqops: {usa: "b-sqops", china: "b-sqops-china"}, isr: {usa: "b-isr", china: "b-isr-china"},
+    amh: {usa: "b-amh", china: "b-amh-china"}, ces: {usa: "b-ces", china: "b-ces-china"}, wsa: "b-wsa"},
   injects: {typhoon: "i-typhoon", crater: "i-crater", tanker: "i-tanker", gps: "i-gps", comms: "i-comms",
     windfall: {usa: "i-windfall-usa", china: "i-windfall-china"}, defector: "i-defector", "roe-sector": "i-roe",
     shipping: "i-shipping", reinforce: "i-reinforce", satout: "i-satout", fuel: "i-fuel",
@@ -260,8 +261,8 @@ var ART = {
   /* Seats, upgrades and one-time items are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,
      13 Dec 2026: no career field badges, each one its own picture that fits the role). */
   items: {resupply: "it-resupply", surge: "it-surge"},
-  upgrades: {sensor: "u-sensor", sigint: "u-sigint", lraam: "u-lraam", pods: "u-pods", mags: "u-mags",
-    boom: "u-boom", lift: "u-lift", farp: "u-farp", agile: "u-agile", rrr: "u-rrr", erint: "u-erint",
+  upgrades: {sensor: "u-sensor", sigint: "u-sigint", lraam: {usa: "u-lraam", china: "u-lraam-china"}, pods: "u-pods", mags: "u-mags",
+    boom: {usa: "u-boom", china: "u-boom-china"}, lift: "u-lift", farp: "u-farp", agile: "u-agile", rrr: "u-rrr", erint: {usa: "u-erint", china: "u-erint-china"},
     constellation: "u-constellation"},
   seats: {JFACC: "seat-jfacc.svg", A2: "seat-a2.svg", A3: "seat-a3.svg", DIRMOBFOR: "seat-mob.svg", "A4/A7": "seat-a4.svg", A5: "seat-a5.svg"},
   salvo: {usa: "jassm", china: "cj20"}
