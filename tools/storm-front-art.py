@@ -18,12 +18,12 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'b-depot':('Supply Depot.jpg',.5,.5),'b-shelters':('Hardened Shelters.jpg',.5,.5),'b-maint':('Maintenance Hanger.jpg',.5,.5),
  'b-fuelfarm':('Fueld Farm Bladders.jpg',.5,.5),'b-munitions':('Munitions Storage.jpg',.5,.5),'b-radar':('Radar Site.jpg',.5,.5),
  'b-sqops':('Squadron Operations.jpg',.5,.6),'b-isr':('ISR Ops Center.jpg',.5,.45),'b-amh':('C-17 in hanger Air Mobility Hanger.webp',.5,.5),
- 'b-cyops':('Cyber ops Center.webp',.5,.5),'b-ces':('Civil Engineering Squadron.avif',.5,.5),'b-wsa':('Weapons Storage Igloos.jpg',.6,.55),
- 'u-pattern':('Pattern Analysis.jpg',.5,.45),'u-pods':('Sniper Pod under Jet.avif',.5,.4),'u-boom':('Tanker Boom Upgrade.jpg',.5,.55),
+'b-ces':('Civil Engineering Squadron.avif',.5,.5),'b-wsa':('Weapons Storage Igloos.jpg',.6,.55),
+'u-pods':('Sniper Pod under Jet.avif',.5,.4),'u-boom':('Tanker Boom Upgrade.jpg',.5,.55),
  'u-sigint':('Signals Intelligence.avif',.5,.5),'u-lraam':('Long range air to air AIM-120.jpg',.5,.5),'u-lift':('C-5 Loaded Strategic Airlift.jpg',.5,.6),
  'u-farp':('Forward Fueling Points.jpg',.5,.5),'it-resupply':('Ammo Trailers.avif',.5,.55),'u-agile':('Agile Logistics.webp',.5,.5),
- 'u-rrr':('CE Patching a Crater.jpg',.5,.55),'u-erint':('Patriot Launch.jpg',.5,.4),'u-hardnet':('Hardened Networks.jpg',.5,.5),
- 'u-cybertool':('Cyber Ops.jpg',.4,.5),'it-surge':('Surge Sortie.jpg',.5,.5),
+ 'u-rrr':('CE Patching a Crater.jpg',.5,.55),'u-erint':('Patriot Launch.jpg',.5,.4),
+'it-surge':('Surge Sortie.jpg',.5,.5),
  'b-airstrip':('Expeditionary Airstrip.jpg',.5,.5),'b-hangar':('Underground Hanger.webp',.5,.5),'b-ace':('ACE Strip.jpeg',.5,.55),
  'i-typhoon':('Typhoon.webp',.5,.45),'i-crater':('Runway Cratered.jpg',.5,.6),'i-tanker':('Tanker Grounded.jpg',.5,.5),
  'i-gps':('GPS Jamming.jpg',.5,.5),'i-comms':('Cyber Attack.jpg',.5,.4),'i-windfall-usa':('Intel Windfall USA.jpg',.5,.5),
@@ -36,7 +36,6 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'f-logistics':('Pallets onto C-17.jpg',.5,.45),
  # Captain Russell, 20 Dec 2026: Afterburners and Research replaced the Air superiority and Strike main efforts
  'f-burn':('Afterburner.jpg',.45,.5),'f-research':('Research Lab.jpg',.45,.45),'f-protect':('Sec Fo Flight Line.jpg',.55,.5),
- 'cy-attack':('Offensive Cyber.jpg',.5,.5),'cy-protect':('Defensive Cyber.jpg',.3,.5),
  # Captain Russell, 20 Dec 2026: photos for the new inject cards
  'i-quake':('Earthquake.webp',.5,.55),'i-ash':('Volcanic Ash.jpg',.5,.45),'i-solar':('Solar Storm.jpg',.35,.5),
  'i-fishing':('Fishing Fleet.webp',.5,.6),'i-seafog':('Sea Fog.jpg',.5,.55),'i-monsoon':('Monsoon.jpg',.5,.5),'i-wave':('Giant Wave.jpg',.4,.5),
@@ -45,7 +44,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'a-mark':('Targeting Pod.webp',.5,.5),'it-decoy':('Decoy Aircraft.webp',.5,.55),
  'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-command':('Briefing Commander.webp',.6,.4),
 }
-emblem = {'u-constellation':'GPS in Orbit.jpg','cmt':'United States Cyber Command.webp','csf':'PLA Cyberspace Force.png','i-defector':'Defector.jpg'}
+emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
 def cover(im,fx,fy):
     r=W/H; w,h=im.size

@@ -8,7 +8,7 @@ Run: python3 tools/storm-front-icons.py storm-front/art
 import math, os, sys
 
 INK = "#eef0f4"
-SEAT_TONE = {"jfacc": "#f1be48", "a2": "#3fc1ae", "a3": "#a984f0", "mob": "#7bcf6a", "a4": "#d9a15a", "a6": "#e07ad0", "a5": "#b9d45a", "item": "#9aa6bd"}
+SEAT_TONE = {"jfacc": "#f1be48", "a2": "#3fc1ae", "a3": "#a984f0", "mob": "#7bcf6a", "a4": "#d9a15a", "a5": "#b9d45a", "item": "#9aa6bd"}
 
 def star(cx, cy, ro, ri, n=5, rot=-90):
     pts = []
@@ -74,9 +74,6 @@ def icons():
     a = T["a4"]
     d["seat-a4"] = (a, '<polygon points="%s" fill="none" stroke="%s" stroke-width="9" stroke-linejoin="round"/>' % (gear(150, 150, 132, 108, 12), INK) +
         '<rect x="96" y="104" width="108" height="92" rx="6" fill="%s" stroke="%s" stroke-width="7"/><path d="M96 134 H204 M150 104 V134" stroke="%s" stroke-width="7"/>' % (a, INK, INK))
-    a = T["a6"]
-    d["seat-a6"] = (a, sat(150, 110, 1.05, a) + '<path d="M40 286 V246 H110 V214 M260 286 V246 H190 V214 M150 286 V214" %s/>'
-        '<circle cx="110" cy="214" r="9" fill="%s"/><circle cx="190" cy="214" r="9" fill="%s"/><circle cx="150" cy="214" r="9" fill="%s"/>' % (S, a, a, a))
     a = T["a5"]
     # A5/A9: a plan board with a dashed scheme of maneuver and a rising assessment chart
     d["seat-a5"] = (a, '<rect x="30" y="40" width="240" height="220" rx="16" %s/>'
@@ -93,9 +90,6 @@ def icons():
         '<path d="M226 96 Q246 116 226 136 M244 70 Q284 116 244 162 M262 44 Q322 116 262 188" %s/>' % (a, INK, S, S, INK, sa(a)))
     d["u-sigint"] = (a, '<path d="M150 70 L100 286 M150 70 L200 286 M120 200 H180 M110 244 H190 M130 140 H170" %s/><circle cx="150" cy="60" r="14" fill="%s" stroke="%s" stroke-width="6"/>'
         '<path d="M108 30 Q88 60 108 90 M192 30 Q212 60 192 90 M76 8 Q46 60 76 112 M224 8 Q254 60 224 112" %s/>' % (S, a, INK, sa(a)))
-    d["u-pattern"] = (a, jet(0, 20, .34, "none") + jet(96, 20, .34, "none") + jet(190, 136, .34, "none", dash="10 10") +
-        '<path d="M226 176 L254 204 M254 176 L226 204" stroke="%s" stroke-width="10" stroke-linecap="round"/>' % a +
-        '<circle cx="240" cy="188" r="74" fill="none" stroke="%s" stroke-width="12"/><path d="M186 240 L130 292" stroke="%s" stroke-width="22" stroke-linecap="round"/>' % (a, a))
     # ---- A3 upgrades
     a = T["a3"]
     d["u-lraam"] = (a, missile(18, 210, 110, a, -18) + '<path d="M150 166 Q210 120 248 128" %s stroke-dasharray="2 18"/>' % sa(a) +
@@ -131,19 +125,11 @@ def icons():
         '<path d="M-22 -96 A26 26 0 1 0 22 -96 L12 -78 H-12 Z" fill="%s" stroke="%s" stroke-width="6" stroke-linejoin="round"/></g>' % (INK, a, INK))
     d["u-erint"] = (a, '<path d="M40 270 H180 M70 270 L110 210 L150 270" %s/>' % S + missile(110, 210, 90, a, -60) +
         '<path d="M190 210 A100 100 0 0 0 110 110 M220 210 A130 130 0 0 0 110 80 M250 210 A160 160 0 0 0 110 50" %s stroke-dasharray="3 16"/>' % sa(a))
-    # ---- A6 upgrades
-    a = T["a6"]
+    # ---- A2/A6 upgrade: the satellite
+    a = T["a2"]
     d["u-constellation"] = (a, '<circle cx="150" cy="160" r="70" fill="#1f3b56" stroke="%s" stroke-width="7"/><path d="M110 120 Q140 140 120 170 Q150 190 170 150 Q190 130 200 160" %s/>' % (INK, S) +
         '<ellipse cx="150" cy="160" rx="140" ry="60" transform="rotate(-18 150 160)" %s stroke-dasharray="3 16"/>' % sa(a) +
         sat(30, 214, .5, a, -20) + sat(272, 108, .5, a, -20) + sat(150, 40, .5, a, -20))
-    d["u-hardnet"] = (a, '<path d="M150 18 L262 58 V150 Q262 236 150 286 Q38 236 38 150 V58 Z" fill="%s" stroke="%s" stroke-width="8" stroke-linejoin="round"/>' % ("#2a1f34", a) +
-        '<path d="M150 90 L100 150 L150 210 L200 150 Z M100 150 H200 M150 90 V210" %s/>' % S +
-        "".join('<circle cx="%d" cy="%d" r="13" fill="%s" stroke="%s" stroke-width="5"/>' % (x, y, a, INK) for x, y in ((150, 90), (100, 150), (200, 150), (150, 210))))
-    d["u-cybertool"] = (a, '<rect x="16" y="40" width="268" height="200" rx="14" fill="#141824" stroke="%s" stroke-width="8"/><path d="M16 80 H284" stroke="%s" stroke-width="6"/>' % (INK, INK) +
-        '<circle cx="40" cy="60" r="7" fill="%s"/><circle cx="62" cy="60" r="7" fill="%s"/>' % (a, a) +
-        '<path d="M80 120 L46 160 L80 200 M220 120 L254 160 L220 200" %s/>' % S +
-        '<path d="M164 96 L118 172 H152 L134 226 L188 144 H152 Z" fill="%s" stroke="%s" stroke-width="5" stroke-linejoin="round"/>' % (a, INK) +
-        '<path d="M60 270 H240" %s/>' % S)
     # ---- items
     a = T["item"]
     d["it-resupply"] = (a, '<rect x="30" y="180" width="110" height="90" rx="6" fill="#59472c" stroke="%s" stroke-width="7"/><rect x="160" y="180" width="110" height="90" rx="6" fill="#59472c" stroke="%s" stroke-width="7"/>'
@@ -225,8 +211,8 @@ def svg(name, tone, body):
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "storm-front/art"
     # these use Captain Russell's photos since 16 Dec 2026 (tools/storm-front-art.py)
-    PHOTO = {"u-sigint", "u-pattern", "u-lraam", "u-pods", "u-boom", "u-lift", "u-farp", "u-agile", "u-rrr", "u-erint",
-             "u-constellation", "u-hardnet", "u-cybertool", "it-resupply", "it-surge", "it-decoy",
+    PHOTO = {"u-sigint", "u-lraam", "u-pods", "u-boom", "u-lift", "u-farp", "u-agile", "u-rrr", "u-erint",
+             "u-constellation", "it-resupply", "it-surge", "it-decoy",
              "u-sensor", "u-mags", "f-air", "f-strike", "f-isr", "f-logistics", "f-protect",  # photos since 18 Dec 2026
              "sam-sensors", "sam-stealth", "sam-hitrun", "lo-aa", "lo-strike", "lo-sead", "task-sweep", "task-hunt",
              "base-main-usa", "base-main-china", "t-mass"}  # 3D renders since 23 Dec 2026

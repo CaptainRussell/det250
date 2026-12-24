@@ -52,8 +52,8 @@ function useMap(spec, perks) {
 }
 /* A saved match on a random map made before the board grew to 14 rows (22 Dec 2026) would redraw as a different
    map, so the pages start fresh instead. Classic only gained rows in the south and still loads. */
-/* Matches saved under older rules (before the COA and perk split, 23 Dec 2026) start fresh too. */
-var RULES = 4;
+/* Matches saved under older rules (before cyber left the game and the A6 joined the A2, 24 Dec 2026) start fresh too. */
+var RULES = 5;
 function mapFits(st) { return st.rules === RULES && (!st.map || st.rows === SC.h); }
 function mapKey() { return MAP_KEY + (PERK_KEY ? "|" + PERK_KEY : ""); }
 var SIDES = ["usa", "china"];
@@ -211,7 +211,7 @@ function pctFor(net) { return net <= 0 ? 10 : Math.min(95, 10 + 15 * net); }
 var BLD = SF.BUILDINGS || {}, UPG = SF.UPGRADES || {}, ITEMS = SF.ITEMS || {}, INJ = SF.INJECTS || [];
 var APPROVE = SF.APPROVE != null ? SF.APPROVE : 6;   /* 0 = the JFACC approves every use of supply */
 /* The main effort (Captain Russell, 13 Dec 2026: an area of the fight, not a map sector): one focus a turn, each a
-   boost for that day only. A cyber attack on comms cuts it (not for the US: mission command). Since 18 Dec 2026
+   boost for that day only. Since 18 Dec 2026
    (Captain Russell) the A5/A9 sets it, its only job during execution, so the boosts are doubled. */
 var FOCUS = [
   {k: "burn", name: "Afterburners", fx: "Every aircraft moves 1 cell farther, with 1 more fuel range", text: "Every one of your aircraft moves 1 cell farther today, and its fuel range is 1 longer."},
@@ -551,7 +551,7 @@ function satTurn(st, side) {
   return !active(st, "satout", side).length && !(st.satBlind && st.satBlind[side] === st.turn) &&
     living(st, side).some(function (u) { return def(u).kind === "space"; });
 }
-/* The satellite photo is immediate intel (Captain Russell, 13 Dec 2026): the moment A6 aims it, the side sees the
+/* The satellite photo is immediate intel (Captain Russell, 13 Dec 2026): the moment the A2/A6 aims it, the side sees the
    enemy where they are right now, for the rest of the day; never where they move next. One photo a day (satCap).
    satShot takes it (returns the area, or null if it can't). */
 function satCap(st, side) { return hasPerk(st, side, "isr") ? 2 : 1; }   /* the Second look perk's extra photo (22 Dec 2026) */
@@ -569,7 +569,7 @@ function satShot(st, side, c) {
   remember(st, side, visibility(st, side, satAreas(st, side)));
   return area;
 }
-/* The A6's aims for today, one per photo left (Captain Russell, 23 Dec 2026: with Second look both photos are aimed at
+/* The A2/A6's aims for today, one per photo left (Captain Russell, 23 Dec 2026: with Second look both photos are aimed at
    once). The first is orders.sat, the second orders.sat2. */
 var SAT_AIMS = ["sat", "sat2"];
 function satAims(orders) { return SAT_AIMS.filter(function (f) { return orders && orders[f]; }).map(function (f) { return {f: f, at: orders[f], key: "sat:" + orders[f]}; }); }
@@ -582,7 +582,7 @@ function satTake(st, side, orders, c) {
   else if (area) { orders.sat = at; orders.sat2 = null; }
   return area;
 }
-/* The photo is a hex patch centered on the cell A6 picked (Captain Russell, 14 Dec 2026: a radius on the hex grid):
+/* The photo is a hex patch centered on the cell the A2/A6 picked (Captain Russell, 14 Dec 2026: a radius on the hex grid):
    that cell and the ring around it, 7 cells, or two rings, 19 cells, with the constellation upgrade.
    Returns [x, y, radius, "hex"]; zoneCells lists its cells. */
 function satBox(st, side, c) {
@@ -693,7 +693,7 @@ function dress(st, u, looks) {
   u.looks = looks; u.fake = UNITS[looks].short + " " + n;
 }
 /* What an enemy unit looks like to a side: a decoy shows as the unit it imitates until it is exposed. */
-function exposed(st, side, u) { return !!u.exposed || has(st, side, "pattern"); }
+function exposed(st, side, u) { return !!u.exposed; }
 function shownType(st, side, u) { return u.type === "decoy" && !exposed(st, side, u) ? u.looks : u.type; }
 function shownLabel(st, side, u) { return u.type === "decoy" && !exposed(st, side, u) ? u.fake : u.label; }
 /* sawAt (optional): {unit id: [x, y]} for units that moved after they were seen */
@@ -704,7 +704,7 @@ function remember(st, side, vis, sawAt) {
   Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side !== side && vis.cells[key(b.x, b.y)]) st.seenBases[side][k] = true; });
   Object.keys(vis.units).forEach(function (id) {
     var u = unitById(st, id), was = (sawAt && sawAt[id]) || [u.x, u.y];
-    /* decoys last the whole match: only a hit or Pattern analysis gives one away (Captain Russell, 19 Dec 2026) */
+    /* decoys last the whole match: only a hit gives one away (Captain Russell, 19 Dec 2026) */
     var fake = u.type === "decoy" && !exposed(st, side, u);
     mem[id] = {type: shownType(st, side, u), label: shownLabel(st, side, u), x: was[0], y: was[1], hp: u.hp, parked: !!u.parked || (fake && UNITS[u.looks].kind === "air"), turn: st.turn};
   });
@@ -719,7 +719,6 @@ function moveAllowance(st, u, orders) {
   if (active(st, "tanker").some(function (e) { return e.unit === u.id; })) return 0;
   var m = d.move;
   if (isAir(u) && u.parked && damaged(u)) return 0;               /* in for repair */
-  if (isAir(u) && u.parked && st.cyStop && st.cyStop.turn === st.turn && baseAt(st, u.x, u.y) && st.cyStop.bases[baseAt(st, u.x, u.y).id]) return 0;
   if (isAir(u) && u.parked) {
     var place = fieldAt(st, u.side, u.x, u.y), b = baseAt(st, u.x, u.y);
     if (b && b.runway !== "open") return 0;          /* can't launch off a cratered runway */
@@ -815,8 +814,6 @@ function rtbPick(st, u, orders, used) {
 /* Scoring (Captain Russell, 21 Dec 2026, gameplay review: score the mission, not the body count) */
 var SCORE = {killDiv: 4, island: 2, capital: 3, end: 8, outpost: 8, main: 15};
 function killPts(type) { return Math.ceil(UNITS[type].cost / SCORE.killDiv); }
-/* A Cyber Attack or Cyber Protection area: the cell picked and the ring around it (two rings for Protection with Hardened networks) */
-function cyArea(st, side, at, kind) { return at ? [at[0], at[1], kind === "protect" && has(st, side, "hardnet") ? 2 : 1, "hex"] : null; }
 /* Close air support for a ground fight: a strike aircraft (strike 2 or more, a multirole jet on its strike loadout) next to the island */
 function casOk(a) { var d = def(a); return isAir(a) && airborne(a) && !damaged(a) && (d.strike || 0) >= 2 && (!d.multirole || a.loadout === "strike"); }
 
@@ -887,14 +884,14 @@ function buyInfo(st, side, b) {
 }
 /* Who buys what (Captain Russell, 13 Dec 2026: each directorate buys the upgrades for its own area; the A4/A7 keeps
    units, buildings and munitions resupply). Each seat has its own buy list in the orders, so two seats never
-   overwrite each other: A4/A7 buy, A2 buyA2, A3 buyA3 (upgrades and the surge sortie), DIRMOBFOR buyMob, A6 buyA6. */
+   overwrite each other: A4/A7 buy, A2 buyA2, A3 buyA3 (upgrades and the surge sortie), DIRMOBFOR buyMob. */
 /* Every seat may ask for any item from Force Development (Captain Russell, 19 Dec 2026): it goes on that seat's own
    list (the JFACC buyJ, the A5/A9 buyA5) and waits for the item's approver (approverOf). itemSeat still names the
    directorate whose area an item is, for labels and the computer staff. */
-var BUY_FIELD = {"A4/A7": "buy", A2: "buyA2", A3: "buyA3", DIRMOBFOR: "buyMob", A6: "buyA6", JFACC: "buyJ", A5: "buyA5"};
+var BUY_FIELD = {"A4/A7": "buy", A2: "buyA2", A3: "buyA3", DIRMOBFOR: "buyMob", JFACC: "buyJ", A5: "buyA5"};
 function buyField(seat) { return BUY_FIELD[seat] || null; }
 /* Who approves a buy (Captain Russell, 19 Dec 2026): buildings the A4/A7, research the A5/A9, units (and the one-time
-   items, garrisons, repairs and the A6's tasks) the JFACC. All answers live in the one approve map; the host
+   items, garrisons, repairs and the A2/A6's satellite photos) the JFACC. All answers live in the one approve map; the host
    takes a new answer only from the seat that approves it. */
 function approverOf(item) {
   var k = String(item || "").split(":")[0];
@@ -908,7 +905,7 @@ function itemSeat(item) {
   /* each seat buys its own units once their building stands (Captain Russell, 16 Dec 2026) */
   if (p[0] === "unit" && UNITS[p[1]] && UNITS[p[1]].seat !== "JFACC") return UNITS[p[1]].seat;
   /* each staff member buys the buildings of its own work: Squadron Operations under the A3, the ISR Operations Center
-     under the A2, the Cyber Operations Center under the A6 (Captain Russell, 19 Dec 2026); the rest stay with the A4/A7 */
+     under the A2/A6 (Captain Russell, 19 Dec 2026); the rest stay with the A4/A7 */
   if (p[0] === "bld" && BLD[p[1]]) return BLD[p[1]].prod || BLD_SEAT[p[1]] || "A4/A7";
   return "A4/A7";
 }
@@ -921,13 +918,11 @@ function allBuys(orders) {
 /* The upgrades a side has in work (any number, each ready the day after purchase). Older saves kept one object or null. */
 /* The key the JFACC approves a non-buy spend under: drop:<unit>, ace:<unit>, repair:<base>. */
 function spendKey(kind, v) { return kind + ":" + v; }
-/* The A6's space and cyber tasks need the JFACC's approval too (Captain Russell, 19 Dec 2026): the A6 locks in a
-   target, the JFACC approves, and only then does it fire. Keys sat:<x>,<y>, cyatk:<x>,<y>, cypro:<x>,<y>. */
+/* The satellite photo needs the JFACC's approval too (Captain Russell, 19 Dec 2026): the A2/A6 picks a target, the JFACC
+   approves, and only then is it taken. Key sat:<x>,<y>. */
 function actKeys(orders) {
-  var out = [], cy = (orders && orders.cyber) || {};
+  var out = [];
   satAims(orders).forEach(function (q, i, all) { if (!i || q.key !== all[0].key) out.push({key: q.key, k: "sat", at: q.at}); });
-  if (cy.attack) out.push({key: spendKey("cyatk", cy.attack), k: "cyatk", at: cy.attack});
-  if (Array.isArray(cy.protect)) out.push({key: spendKey("cypro", cy.protect), k: "cypro", at: cy.protect});
   return out;
 }
 /* Every use of supply in a draft, for the JFACC's approval card: [{key, name, cost, seat}]. Not checked; validate does that. */
@@ -943,7 +938,7 @@ function spendsOf(st, side, orders) {
   (orders.repair || []).forEach(function (bid) { var b = st.bases[bid]; if (b) out.push({key: spendKey("repair", bid), name: "Runway repair, " + b.name, cost: rc, seat: "A4/A7"}); });
   allBuys(orders).forEach(function (q) { var i = buyInfo(st, side, q.b || {}); if (i && q.b.id) out.push({key: String(q.b.id), name: i.name, cost: i.cost, seat: q.seat, buy: true, res: !!i.res, item: q.b.item, by: approverOf(q.b.item)}); });
   actKeys(orders).forEach(function (a) {
-    out.push({key: a.key, cost: 0, seat: "A6", act: a.k, name: (a.k === "sat" ? "Satellite photo, " : a.k === "cyatk" ? "Cyber Attack, " : "Cyber Protection, ") + placeOf(a.at[0], a.at[1])});
+    out.push({key: a.key, cost: 0, seat: "A2", act: a.k, name: "Satellite photo, " + placeOf(a.at[0], a.at[1])});
   });
   out.forEach(function (x) { if (!x.by) x.by = "JFACC"; });
   /* approve[key] is true once the JFACC approves (locked in) and false once denied (removed) (Captain Russell, 14 Dec 2026) */
@@ -985,7 +980,7 @@ function doingOf(up) { var d = up && up.doing; return !d ? [] : Array.isArray(d)
 /* Everything a side may buy, for the seat screens: [{item, group, seat, name, cost, approve}]. */
 function catalog(st, side) {
   var out = [];
-  SF.ROLES.forEach(function (r) { var t = side === "usa" ? r[1] : r[2]; if (UNITS[t].kind === "space" || UNITS[t].kind === "cyber") return; out.push({item: "unit:" + t, group: "Units", seat: UNITS[t].seat}); });
+  SF.ROLES.forEach(function (r) { var t = side === "usa" ? r[1] : r[2]; if (UNITS[t].kind === "space") return; out.push({item: "unit:" + t, group: "Units", seat: UNITS[t].seat}); });
   var own = side === "usa" ? "cca" : "df26"; out.push({item: "unit:" + own, group: "Units", seat: UNITS[own].seat});
   out.push({item: "unit:decoy", group: "Units", seat: "A2"});   /* a unit since 23 Dec 2026 (Captain Russell) */
   out.push({item: "unit:garrison", group: "Units", seat: "DIRMOBFOR"});   /* bought, then airlifted (Captain Russell, 21 Dec 2026) */
@@ -1010,8 +1005,6 @@ function placesFor(st, side, kind) {
 /* Income comes from what the side holds (Captain Russell, 20 Dec 2026: tied to the bases, not for existing):
    supply from the Main Base (half once it is knocked out), each Outpost with an open runway, the islands, depots and
    Agile logistics; research points from the Main Base. Pass the day's main effort to count Logistics or Research. */
-/* a base under a cyber ground stop today sends no supply or research */
-function cyStopped(st, b) { return !!(st.cyStop && st.cyStop.turn === st.turn && st.cyStop.bases[b.id]); }
 /* Logistics and Research pay out the moment the A5/A9 locks them in (Captain Russell, 21 Dec 2026: like Afterburners and
    Intelligence, which work at once). Force protection still waits for the next day so it never races the satellite. */
 function focusPaid(st, side) { return !!(st.mePaid && st.mePaid[side] === st.turn); }
@@ -1026,7 +1019,7 @@ function payFocus(st, side, me) {
 function incomeFor(st, side, me) {
   var inc = 0, parts = [];
   Object.keys(st.bases).forEach(function (k) {
-    var b = st.bases[k]; if (b.side !== side || cyStopped(st, b)) return;
+    var b = st.bases[k]; if (b.side !== side) return;
     if (b.kind === "main") inc += b.out ? Math.floor(SC.income.main / 2) : SC.income.main;
     else if (b.runway === "open") inc += SC.income.forward;
   });
@@ -1054,7 +1047,7 @@ function projected(st, side, orders) {
 function researchFor(st, side, me) {
   var r = SC.researchFrom || {main: 2, forward: 0}, n = 0, parts = [];
   Object.keys(st.bases).forEach(function (k) {
-    var b = st.bases[k]; if (b.side !== side || cyStopped(st, b)) return;
+    var b = st.bases[k]; if (b.side !== side) return;
     if (b.kind === "main") { n += r.main; parts.push("Main Base " + r.main); }
     else if (b.runway === "open" && r.forward) { n += r.forward; parts.push(b.name.replace(/^(USA|China) /, "") + " " + r.forward); }
   });
@@ -1065,14 +1058,14 @@ function researchFor(st, side, me) {
 
 /* ---------- checking orders ---------- */
 /* orders = {units: {id: {to:[x,y], loadout:"aa"|"strike", strike:{x,y,target}, salvo:{x,y,target,n},
-   fire:{x,y,target} (DF-26), mode:"sensors"|"stealth"|"scoot" (SAM posture), drop:true, lift:SAM id (airlift a SAM), looks:type (a decoy)}}, cyber:{attack:[x,y], protect:[x,y]},
+   fire:{x,y,target} (DF-26), mode:"sensors"|"stealth"|"scoot" (SAM posture), drop:true, lift:SAM id (airlift a SAM), looks:type (a decoy)}},
    sat:[x,y], sat2:[x,y] (Second look), mainEffort:focus key, meLock:true, repair:[baseId],
    buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true|false} (JFACC: true approved and locked, false denied), reload:[unit id] (A4/A7),
    mark:[enemy unit or building id] (A2, up to MARKS)}. A unit's loadout may also be "sead" (multirole), and task "sweep"|"hunt" (fighters).
    Returns {orders (only what is legal), errors: [text], spend: the supply it will cost, research: the research points}. */
 function validate(st, side, orders) {
   orders = orders || {};
-  var out = {units: {}, cyber: null, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}}, errors = [];
+  var out = {units: {}, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}}, errors = [];
   /* every use of supply needs the JFACC's approval (Captain Russell, 13 Dec 2026): buys by their id, the rest by spendKey */
   var okd = orders.approve || {}, needOk = function (key, cost, label) {
     if (cost > APPROVE && okd[key] === false) return false;   /* the JFACC denied it: dropped, no error */
@@ -1202,21 +1195,6 @@ function validate(st, side, orders) {
     if (rd.salvos) { if (!r.parked || !fieldAt(st, side, r.x, r.y)) errors.push("Reload: " + r.label + " must be parked at a base or strip."); else if (r.salvos >= rd.salvos) errors.push("Reload: " + r.label + " is already full."); else out.reload.push(rid); return; }
     errors.push("Reload: " + r.label + " takes no reloads.");
   });
-  /* Cyber (Captain Russell, 14 Dec 2026): one task a day, both with a Cyber Operations Center (19 Dec 2026).
-     Cyber Attack (Captain Russell, 21 Dec 2026, gameplay review): a cell and the ring around it; for the day the enemy's
-     SAMs there can't fire and its bases there are under a ground stop (nothing launches, no supply or research).
-     Cyber Protection: a cell and the ring around it (two rings with Hardened networks) that enemy Cyber Attacks can't touch today. */
-  if (orders.cyber && (orders.cyber.attack || orders.cyber.protect)) {
-    var cy = orders.cyber, c2 = {attack: null, protect: null};
-    if (!living(st, side).some(function (q) { return def(q).kind === "cyber"; })) errors.push("Cyber: your cyber team is gone.");
-    else {
-      if (cy.attack) { if (cy.attack.length === 2 && inBoard(cy.attack[0], cy.attack[1])) { if (actOk(spendKey("cyatk", cy.attack), "Cyber Attack")) c2.attack = [cy.attack[0], cy.attack[1]]; } else errors.push("Cyber Attack: pick a cell on the map."); }
-      if (cy.protect) { if (Array.isArray(cy.protect) && cy.protect.length === 2 && inBoard(cy.protect[0], cy.protect[1])) { if (actOk(spendKey("cypro", cy.protect), "Cyber Protection")) c2.protect = [cy.protect[0], cy.protect[1]]; } else errors.push("Cyber Protection: pick a cell on the map."); }
-      /* one task a day from day 1; a Cyber Operations Center lets the team do both (Captain Russell, 19 Dec 2026) */
-      if (c2.attack && c2.protect && !hasB(st, side, "cyops") && !holdsBonus(st, side, "cable")) { errors.push("Cyber: one task a day (a Cyber Operations Center or a cable station island allows both)."); c2.protect = null; }
-      if (c2.attack || c2.protect) out.cyber = c2;
-    }
-  }
   /* once every photo is taken there is nothing left to aim */
   if (!satUsed(st, side)) {
     var aims = satAims(orders);
@@ -1257,7 +1235,7 @@ function validate(st, side, orders) {
     var e = {id: String(b.id), item: b.item};
     if (info.kind === "unit") {
       var ud = UNITS[info.k];
-      if ((ud.side !== side && ud.side !== "both") || ud.kind === "space" || ud.kind === "cyber") { errors.push("Buy list: " + label + " isn't yours to buy."); return; }
+      if ((ud.side !== side && ud.side !== "both") || ud.kind === "space") { errors.push("Buy list: " + label + " isn't yours to buy."); return; }
       var base = st.bases[b.at] || null;
       if (!base || base.side !== side) { errors.push("Buy list: " + label + " must arrive at one of your bases."); return; }
       if (arrivalsFor(st, side, info.k).indexOf(base.id) < 0) { errors.push("Buy list: " + label + " arrives at a base with a " + BLD[ud.needs].name + "."); return; }
@@ -1385,7 +1363,7 @@ function resolve(prev, rawOrders) {
     if (isAir(u)) log({k: "damaged", side: u.side, at: [u.x, u.y], unit: u.id, both: true, text: SIDE_NAME[u.side] + " " + u.label + " is damaged (" + how + ") and heads home for repair."});
   }
 
-  /* The satellite photo is taken before anything moves (it is normally taken already, when A6 aimed it) */
+  /* The satellite photo is taken before anything moves (it is normally taken already, when the A2/A6 aimed it) */
   SIDES.forEach(function (s) { satAims(O[s]).forEach(function (q) { if (!satUsed(st, s)) satShot(st, s, q.at); }); });
 
   /* 0. Purchases are paid now; an upgrade starts; everything else arrives at the end of the turn */
@@ -1402,7 +1380,7 @@ function resolve(prev, rawOrders) {
     });
   });
 
-  /* 1. Posture, SAM modes and loadouts take effect; cyber */
+  /* 1. Posture, SAM modes and loadouts take effect */
   SIDES.forEach(function (s) {
     Object.keys(O[s].posture).forEach(function (bid) { st.bases[bid].posture = O[s].posture[bid]; });
     Object.keys(O[s].units).forEach(function (id) {
@@ -1414,32 +1392,8 @@ function resolve(prev, rawOrders) {
       if (o.load) lockCargo(st, s, id, o.load);   /* a load order not yet locked in loads before the move */
     });
   });
-  /* a solar storm knocks out both sides' cyber tasks for the day */
-  if (solarStorm(st)) SIDES.forEach(function (s) { var cy = O[s].cyber;
-    if (cy && (cy.attack || cy.protect)) { log({k: "info", side: s, text: SIDE_NAME[s] + " cyber task fails: the solar storm scrambles the networks today."}); O[s].cyber = null; } });
-  /* Cyber (Captain Russell, 21 Dec 2026, gameplay review): a Cyber Attack takes down the enemy's networks in its area for
-     the day: SAMs there can't fire and bases there are under a ground stop (nothing launches, no supply or research).
-     Cyber Protection keeps the enemy's attack off its area. Each side learns only what the attack did to it; the
-     attacker learns whether it went in and which enemy base it stopped. */
-  var cyOff = {};
-  st.cyStop = {turn: st.turn, bases: {}};
-  SIDES.forEach(function (s) {
-    var cy = O[s].cyber; if (!cy) return;
-    if (cy.protect) log({k: "cyber", side: s, at: cy.protect, area: cyArea(st, s, cy.protect, "protect"), protect: true, quiet: true, text: SIDE_NAME[s] + " cyber team guards the networks around " + placeOf(cy.protect[0], cy.protect[1]) + " today."});
-  });
-  SIDES.forEach(function (s) {
-    var cy = O[s].cyber, at = cy && cy.attack; if (!at) return;
-    var o = OTHER[s], A = cyArea(st, s, at, "attack"), pc = O[o].cyber && O[o].cyber.protect, P = cyArea(st, o, pc, "protect");
-    var safe = function (x, y) { return !!P && inZone(P, x, y); };
-    var sams = living(st, o).filter(function (u) { return def(u).sam && u.type !== "decoy" && inZone(A, u.x, u.y); }).sort(byIdF);
-    var bs = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === o && inZone(A, b.x, b.y); });
-    var blocked = sams.some(function (u) { return safe(u.x, u.y); }) || bs.some(function (b) { return safe(b.x, b.y); });
-    var hitS = sams.filter(function (u) { return !safe(u.x, u.y); }), hitB = bs.filter(function (b) { return !safe(b.x, b.y); });
-    log({k: "cyber", side: s, at: at, area: A, attack: true, text: SIDE_NAME[s] + " cyber attack on the networks around " + placeOf(at[0], at[1]) + " goes in" + (hitB.length ? ": ground stop at " + hitB.map(function (b) { return st.seenBases && st.seenBases[s] && st.seenBases[s][b.id] ? b.name : "an enemy airfield"; }).join(" and ") + " today." : ".")});
-    hitS.forEach(function (u) { cyOff[u.id] = true; log({k: "cyber", side: o, at: [u.x, u.y], unit: u.id, off: true, text: SIDE_NAME[o] + " " + u.label + " is offline today: an enemy cyber attack took down its radar network."}); });
-    hitB.forEach(function (b) { st.cyStop.bases[b.id] = true; log({k: "cyber", side: o, at: [b.x, b.y], stop: true, text: "Enemy cyber attack: ground stop at " + b.name + " today. Nothing launches from it, and it sends no supply or research."}); });
-    if (blocked) log({k: "cyber", side: o, at: pc, saved: true, text: SIDE_NAME[o] + " cyber protection around " + placeOf(pc[0], pc[1]) + " turns back an enemy cyber attack."});
-  });
+  /* SAMs a SEAD missile silences today */
+  var offline = {};
 
   /* 2. Movement, all at once */
   var dest = {}, path = {}, startParked = {};
@@ -1450,10 +1404,6 @@ function resolve(prev, rawOrders) {
     if (!u.alive || !isAir(u)) return;
     if (u.parked) startParked[u.id] = true;
     if (damaged(u) && !u.parked) { dest[u.id] = rtbCell(st, u, O[u.side]); log({k: "info", side: u.side, at: [u.x, u.y], quiet: true, text: SIDE_NAME[u.side] + " " + u.label + " is damaged and flies home."}); }
-    if (u.parked && dest[u.id]) {
-      var gb = baseAt(st, u.x, u.y);
-      if (gb && st.cyStop.bases[gb.id]) { delete dest[u.id]; log({k: "info", side: u.side, at: [u.x, u.y], text: SIDE_NAME[u.side] + " " + u.label + " can't launch: ground stop at " + gb.name + "."}); }
-    }
   });
   st.units.forEach(function (u) {
     var to = dest[u.id]; if (!to || !u.alive) return;
@@ -1492,7 +1442,7 @@ function resolve(prev, rawOrders) {
     hurt(t, n, by, how);
   }
 
-  /* A cyber attack on comms cuts the side's main effort for the turn (the US keeps it: mission command). */
+  /* A comms outage cuts the side's main effort for the turn (the US keeps it: mission command). */
   var ME = {usa: O.usa.mainEffort, china: active(st, "comms", "china").length ? null : O.china.mainEffort};
   SIDES.forEach(function (s) { var f = focusOf(ME[s]); if (f) log({k: "info", side: s, quiet: true, text: SIDE_NAME[s] + " main effort: " + f.name + "."}); });
 
@@ -1515,7 +1465,7 @@ function resolve(prev, rawOrders) {
   function scrambles(a) {
     var d = def(a), b = a.x != null && baseAt(st, a.x, a.y);
     return hasPerk(st, a.side, "defend") && a.alive && isAir(a) && a.parked && !!d.aa && !d.wingman && !damaged(a) && (!d.multirole || (a.loadout || "aa") === "aa") &&
-      !!b && b.side === a.side && b.runway === "open" && !st.cyStop.bases[b.id];
+      !!b && b.side === a.side && b.runway === "open";
   }
   st.units.forEach(function (a) {
     var scr = scrambles(a);
@@ -1593,7 +1543,7 @@ function resolve(prev, rawOrders) {
     var cand = st.units.filter(function (t) {
       return t.alive && t.side === them && vis[a.side].units[t.id] && UNITS[shownType(st, a.side, t)].sam && dist(a.x, a.y, t.x, t.y) <= SEAD_RANGE && seadOk(a.side, t.x, t.y);
     }).sort(function (p, q) {
-      return ((marked(a.side, q.id) ? 1 : 0) - (marked(a.side, p.id) ? 1 : 0)) || ((cyOff[p.id] ? 1 : 0) - (cyOff[q.id] ? 1 : 0)) ||
+      return ((marked(a.side, q.id) ? 1 : 0) - (marked(a.side, p.id) ? 1 : 0)) || ((offline[p.id] ? 1 : 0) - (offline[q.id] ? 1 : 0)) ||
         (dist(a.x, a.y, p.x, p.y) - dist(a.x, a.y, q.x, q.y)) || (p.id < q.id ? -1 : 1);
     });
     var t = cand[0];
@@ -1603,7 +1553,7 @@ function resolve(prev, rawOrders) {
       text: SIDE_NAME[a.side] + " " + a.label + " fires an anti-radiation missile at " + tl + " (" + so.pct + "%): " + (sr.hit ? (t.type === "decoy" ? "hit." : "hit, its radar is silenced for the day.") : "miss.")});
     if (!sr.hit) return;
     if (t.type === "decoy") { kill(t, a.side, "anti-radiation missile"); return; }
-    cyOff[t.id] = true;
+    offline[t.id] = true;
   });
 
   /* 5. SAMs fire at aircraft. China's integrated air defense lets a SAM fire at anything its side sees;
@@ -1625,7 +1575,7 @@ function resolve(prev, rawOrders) {
   }
   st.units.forEach(function (s) {
     var d = def(s);
-    if (!s.alive || !d.sam || s.aboard || magOf(s) <= 0 || cyOff[s.id]) return;
+    if (!s.alive || !d.sam || s.aboard || magOf(s) <= 0 || offline[s.id]) return;
     var them = OTHER[s.side], rg = samRangeOf(st, s), own = {x: s.x, y: s.y, see: Math.max(d.see + (samMode(s) === "sensors" ? 1 : 0), rg), seeStealth: d.seeStealth || 1};
     var tgts = st.units.filter(function (t) {
       if (t.side !== them || !airborne(t) || dist(s.x, s.y, t.x, t.y) > rg) return false;
@@ -1756,7 +1706,7 @@ function resolve(prev, rawOrders) {
   function missile(s, a, tx, ty, want, label, stealthy, dmgN, how) {
     log({k: "launch", side: s, from: [a.x, a.y], at: [tx, ty], unit: a.id, text: SIDE_NAME[s] + " " + a.label + " launches " + label + " at " + placeOf(tx, ty) + "."});
     var defenders = st.units.filter(function (q) {
-      var qd = def(q); return q.alive && q.side !== s && qd.sam && !q.aboard && !cyOff[q.id] && magOf(q) > 0 && dist(q.x, q.y, tx, ty) <= samRangeOf(st, q);
+      var qd = def(q); return q.alive && q.side !== s && qd.sam && !q.aboard && !offline[q.id] && magOf(q) > 0 && dist(q.x, q.y, tx, ty) <= samRangeOf(st, q);
     }).sort(function (p, q) { return p.id < q.id ? -1 : 1; });
     for (var j = 0; j < defenders.length; j++) {
       var q = defenders[j], used = intercepts[q.id] || 0; if (used >= def(q).intercepts || magOf(q) <= 0) continue;
@@ -1779,7 +1729,6 @@ function resolve(prev, rawOrders) {
       var o = O[s].units[id], a = unitById(st, id); if (!o.salvo || !a.alive || !a.salvos) return;
       var d = def(a), sb = baseAt(st, a.x, a.y);
       if (damaged(a)) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " was damaged and holds its salvo."}); return; }
-      if (a.parked && sb && st.cyStop.bases[sb.id]) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " can't fire: ground stop at " + sb.name + "."}); return; }
       if (dist(a.x, a.y, o.salvo.x, o.salvo.y) > d.salvoRange) { log({k: "info", side: s, text: SIDE_NAME[s] + " " + a.label + " ended out of range of its salvo target."}); return; }
       var n = Math.min(o.salvo.n, a.salvos);
       for (var i = 0; i < n; i++) {
@@ -1790,7 +1739,6 @@ function resolve(prev, rawOrders) {
     });
     Object.keys(O[s].units).forEach(function (id) {
       var o = O[s].units[id], a = unitById(st, id); if (!o.fire || !a.alive) return;
-      var fb = baseAt(st, a.x, a.y); if (fb && st.cyStop.bases[fb.id]) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " can't fire: ground stop at " + fb.name + "."}); return; }
       a.ready = st.turn + def(a).missile.every;
       missile(s, a, o.fire.x, o.fire.y, o.fire.target, "a DF-26 missile", false, def(a).missile.dmg, "DF-26");
     });
@@ -2076,7 +2024,7 @@ function drawInject(st, log) {
   if (k === "gps") { var gp = drift(area(2), 2); e = {k: "gps", path: gp, from: T, to: T + 1};
     text = "GPS jamming within 2 cells of " + places(gp) + " for 2 days, drifting 1 cell a day: every strike and missile there hits 15% less often."; }
   if (k === "solar") { e = {k: "solar", from: T, to: T};
-    text = "A solar storm: today both satellite photos show a single cell, and both sides' cyber tasks fail."; }
+    text = "A solar storm: today both satellite photos show a single cell."; }
   if (k === "fishing") { var fa = seaSpot(); e = {k: "fishing", area: fa, from: T, to: T};
     text = "A fishing fleet works the sea within 2 cells of " + placeOf(fa[0], fa[1]) + " today and reports what it sees: every unit there is visible to both sides."; }
   if (k === "seafog") { var sf = area(3); e = {k: "seafog", area: sf, from: T, to: T};
@@ -2141,7 +2089,7 @@ function defectorText(st, side, seat) {
     if (b.length) bits.push(u.label + " " + b.join(", "));
   });
   allBuys(o).forEach(function (q) { if (itemSeat(q.b.item) !== seat) return; var i = buyInfo(st, them, q.b); if (i) bits.push("bought " + i.name); });
-  if (seat === "A6") { if (o.cyber && o.cyber.attack) bits.push("cyber attack at " + placeOf(o.cyber.attack[0], o.cyber.attack[1])); if (o.cyber && o.cyber.protect) bits.push("cyber protection at " + placeOf(o.cyber.protect[0], o.cyber.protect[1])); satAims(o).forEach(function (q) { bits.push("satellite photo at " + placeOf(q.at[0], q.at[1])); }); }
+  if (seat === "A2") satAims(o).forEach(function (q) { bits.push("satellite photo at " + placeOf(q.at[0], q.at[1])); });
   return "A defector from " + SIDE_NAME[them] + "'s " + name + " seat reports their day " + h.turn + " orders: " + (bits.length ? bits.join("; ") : "nothing ordered that day") + ".";
 }
 /* The White Cell releases the next card now, for the current turn. It can't choose which card. */
@@ -2211,25 +2159,24 @@ function fuelCheck(st, u, at, orders) {
 }
 
 /* ---------- seats (week 2): who may order what ---------- */
-/* The seven seats, the same titles on both sides (Captain Russell, 12 Dec 2026; the A5/A9 added 18 Dec 2026: it builds
-   the COAs in planning, then sets the main effort each day and leads the debrief. A seat orders no units of its own). */
-/* A5/A9 before A6: directorates in number order (Captain Russell, 19 Dec 2026) */
+/* The six seats, the same titles on both sides (Captain Russell, 12 Dec 2026; the A5/A9 added 18 Dec 2026: it builds
+   the COAs in planning, then sets the main effort each day and leads the debrief, and orders no units of its own; on
+   24 Dec 2026 the A6 joined the A2 as the A2/A6, which aims the satellite, and cyber left the game). The A2/A6 keeps the id A2. */
 var SEATS = [
   {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["approve", "buyJ"]},
-  {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: ["mark", "buyA2"]},
-  {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: ["buyA3"]},
   {id: "DIRMOBFOR", name: "DIRMOBFOR", long: "Director of Mobility Forces", team: ["buyMob"]},
+  {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: ["buyA3"]},
+  {id: "A2", name: "A2/A6 / ISR and Communications", long: "Intelligence, surveillance, reconnaissance and communications", team: ["mark", "sat", "sat2", "buyA2"]},
   {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["repair", "buy", "approve", "reload"]},
-  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["mainEffort", "meLock", "approve", "buyA5"]},
-  {id: "A6", name: "A6 / Communication and Cyber", long: "Communication and cyber", team: ["cyber", "sat", "sat2", "buyA6"]}
+  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["mainEffort", "meLock", "approve", "buyA5"]}
 ];
 function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
-/* A seat orders the units of its own seat (the DIRMOBFOR moves garrisons, 1 cell a day on their island; Captain Russell, 21 Dec 2026); satellites and cyber teams take no unit orders. */
-function seatOrders(seat, u) { var d = UNITS[u.type]; return d && d.seat === seat && d.kind !== "space" && d.kind !== "cyber"; }
+/* A seat orders the units of its own seat (the DIRMOBFOR moves garrisons, 1 cell a day on their island; Captain Russell, 21 Dec 2026); satellites take no unit orders. */
+function seatOrders(seat, u) { var d = UNITS[u.type]; return d && d.seat === seat && d.kind !== "space"; }
 function seatTeam(seat) { for (var i = 0; i < SEATS.length; i++) if (SEATS[i].id === seat) return SEATS[i].team; return []; }
 
 /* Which of a day's events a side would know about: its own actions, anything done to its units or
-   bases, cyber effects (jamming is noticed), and the end of the game. */
+   bases, and the end of the game. */
 /* A side never learns how many of a type the enemy has: an enemy "F-22 3" reads as "F-22" (Captain Russell, 19 Dec 2026). */
 function noCount(label) { return String(label == null ? "" : label).replace(/ \d+$/, ""); }
 function hideCounts(st, side, e) {
@@ -2301,7 +2248,7 @@ var Engine = {
   BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts,
   hasPerk: hasPerk, stepsOf: stepsOf, satTaken: satTaken, satShots: satShots, satLeft: satLeft, satAreas: satAreas, satCap: satCap, satAims: satAims, satTake: satTake,
   /* gameplay review (21 Dec 2026) */
-  damaged: damaged, rtbCell: rtbCell, SCORE: SCORE, killPts: killPts, cyArea: cyArea, casOk: casOk,
+  damaged: damaged, rtbCell: rtbCell, SCORE: SCORE, killPts: killPts, casOk: casOk,
   /* week 5: ground types */
   TILES: SF.TILES, tileAt: tileAt, cityAt: cityAt, landingOk: landingOk, effectArea: effectArea, inEffect: inEffect, islandEffect: islandEffect
 };

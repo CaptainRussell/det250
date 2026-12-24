@@ -8,7 +8,7 @@
 var E = window.SFEngine, NAME = E.SIDE_NAME, esc = SFUI.esc;
 var KEY = "d250-storm-front-practice-v1";
 var $ = function (id) { return document.getElementById(id); };
-function blank() { return {units: {}, cyber: null, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}}; }
+function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}}; }
 var S = load();
 function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.side && E.mapFits(s.game) ? s : null; } catch (e) { return null; } }
 function save() { try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); } catch (e) {} }
@@ -61,7 +61,6 @@ function botOrders(g, side, seed) {
     else if (c.drop) { delete c.drop; if (!E.validate(g, side, t).errors.length) o.units[u.id] = c; }
   });
   var mb = Object.keys(g.bases).map(function (k) { return g.bases[k]; }).filter(function (b) { return b.side === side && b.kind === "main"; })[0];
-  o.cyber = rnd() < .5 || !mb ? {attack: [Math.floor(rnd() * E.SCENARIO.w), Math.floor(rnd() * E.SCENARIO.h)]} : {protect: [mb.x, mb.y]};
   if (E.satTurn(g, side)) o.sat = [Math.floor(rnd() * E.SCENARIO.w), Math.floor(rnd() * E.SCENARIO.h)];
   if (rnd() < .5) {
     var cat = E.catalog(g, side).filter(function (q) { return q.item.indexOf("unit:") === 0; });

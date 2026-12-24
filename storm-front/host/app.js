@@ -24,7 +24,7 @@ var WATCH = (QS.get("watch") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
-function blank() { return {units: {}, cyber: null, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, branch: null}; }
+function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, branch: null}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function fresh(secs, map) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9), map: map || null}), phase: "lobby", secs: secs || 180, mapPick: map ? {kind: "random", layout: map.layout || "", n: map.n || ""} : {kind: "classic", layout: "", n: ""},
@@ -237,13 +237,13 @@ function tpPick() {
 }
 /* At the start of a day the computer staff (bot.js, from its side's own view) writes the orders for the seats
    test players hold; seats held by people are left alone. */
-/* The satellite photo is immediate intel: the A6 locks in the aim, and the host takes it the moment the JFACC
+/* The satellite photo is immediate intel: the A2/A6 aims it, and the host takes it the moment the JFACC
    approves it (Captain Russell, 19 Dec 2026); it can't be moved after. A denied aim is cleared. With the Second look perk there are two photos a day,
    aimed together (sat and sat2, 23 Dec 2026); each is taken when its own approval comes (SFEngine.satTake). */
 function satNow(sd) {
   var D = H.drafts[sd], took = E.satUsed(H.game, sd);
   if (took) { D.sat = [took.at[0], took.at[1]]; D.sat2 = null; return; }
-  /* a test player JFACC approves the A6's locked-in tasks at once */
+  /* a test player JFACC approves the A2/A6's photo aims at once */
   if (isTP(sd + ":JFACC")) { D.approve = D.approve || {}; E.actKeys(D).forEach(function (q) { if (D.approve[q.key] == null) D.approve[q.key] = true; }); }
   E.satAims(D).forEach(function (q) {
     var ok = (D.approve || {})[q.key];
@@ -252,7 +252,7 @@ function satNow(sd) {
   });
   save();
 }
-var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyA6: [], buyJ: [], buyA5: [], reload: [], mark: []};
+var EMPTY = {posture: {}, approve: {}, repair: [], buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: []};
 function botDraft() {
   if (!window.SFBot) return;
   E.SIDES.forEach(function (s) {
@@ -367,7 +367,7 @@ var ui = SFUI.make({
   /* the White Cell sees both staffs' planned moves at once, no fog (Captain Russell, 20 Dec 2026) */
   allOrders: function () { return H.drafts; },
   can: function () { return false; },
-  team: ["mainEffort", "meLock", "approve", "cyber", "sat", "sat2", "mark", "posture", "repair", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyA6", "buyJ", "buyA5"],
+  team: ["mainEffort", "meLock", "approve", "sat", "sat2", "mark", "posture", "repair", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyJ", "buyA5"],
   locked: function () { return true; },
   changed: function () {},
   events: function () { return H.events; },

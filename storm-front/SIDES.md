@@ -1,16 +1,16 @@
 # Storm Front: how the USA and China differ
 
-A near mirror match: both sides share the core rules, seats, buildings, upgrades and economy. What differs is listed here, taken from `data.js`, `engine.js`, `COMBAT.md` and `BALANCE.md` (22 Dec 2026). Change this file when one of those changes.
+A near mirror match: both sides share the core rules, seats, buildings, upgrades and economy. What differs is listed here, taken from `data.js`, `engine.js`, `COMBAT.md` and `BALANCE.md` (24 Dec 2026). Change this file when one of those changes.
 
 ## The same on both sides
 
-- Seven staff seats with the same titles (JFACC, A2, A3, DIRMOBFOR, A4/A7, A5/A9, A6).
-- Starting force: 7 units at the Main Base (1 air superiority fighter, 1 airlifter, 1 garrison, 1 ISR drone, 1 SAM battery, the satellite, the cyber team), 20 supply, 3 research points, no buildings and no Outposts.
+- Six staff seats with the same titles (JFACC, DIRMOBFOR, A3, A2/A6, A4/A7, A5/A9).
+- Starting force: 6 units at the Main Base (1 air superiority fighter, 1 airlifter, 1 garrison, 1 ISR drone, 1 SAM battery, the satellite), 20 supply, 3 research points, no buildings and no Outposts.
 - Income: 8 supply and 2 research points a day from the Main Base, 2 supply from each open Outpost, plus islands and Agile logistics.
 - Bases: a Main Base has 8 hit points (15 VP once for knocking it out, then half its supply), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time. Bases can be struck from day 1.
-- The same production buildings, support buildings, 14 upgrades (same research point costs) and decoys. The same SAM postures (Enhanced Sensors, Stealth, Hit and Run), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs move 2 cells a day over land.
+- The same production buildings, support buildings, 12 upgrades (same research point costs) and decoys. The same SAM postures (Enhanced Sensors, Stealth, Hit and Run), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs move 2 cells a day over land.
 - The same five COAs, the same six perks (one ability for the whole match) and the same five main efforts.
-- Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), satellite (KH-11 / Yaogan) and cyber team (CMT / CSF) have the same numbers. The SAM batteries are the same except against missiles (below).
+- Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries are the same except against missiles (below).
 - The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), up to 2 A2 designated targets a day, and tankers that refuel within 3 cells.
 - Kill points are a quarter of the unit's listed cost before China's discount, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.
 
