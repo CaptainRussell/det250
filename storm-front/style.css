@@ -2524,6 +2524,9 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .fsp{position:relative;display:grid;grid-template:100%/100%;place-items:center;height:42px;overflow:hidden;background:#141824} .fsp img{width:100%;height:100%;object-fit:cover;display:block}
 .fsm{position:absolute;right:3px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--d250-pick);box-shadow:0 0 0 2px rgba(0,0,0,.6);font:900 9px/11px system-ui;text-align:center;color:#fff}
 .fsm.ok{background:var(--d250-go)}
+/* can't act today: a "no" sign over a grey picture, never red (red is Reset Everything and the locked padlock) */
+.fsm.no{width:15px;height:15px;background:linear-gradient(45deg,transparent 43%,#fff 43% 57%,transparent 57%),#4a4e5a;border:2px solid #fff}
+.fst.denied .fsp img{filter:grayscale(1) brightness(.6)}
 .fst b{display:block;padding:2px 5px 3px;font-size:10.5px;line-height:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the lobby: the seats start right under the bar and fit one desktop screen; the room and connection sit beside them */
 .sfplay.lobbyon{padding-top:12px}

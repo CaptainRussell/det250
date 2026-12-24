@@ -1143,7 +1143,7 @@ function make(cfg) {
     c.classList.remove("nope"); void c.offsetWidth; c.classList.add("nope");
   }
   function myUnits() { var sd = cfg.side(); if (!sd || !O()) return []; return st().units.filter(function (u) { return u.alive && u.side === sd && u.x != null && mine(u); }); }
-  function idleUnits() { return myUnits().filter(function (u) { var o = O().units[u.id]; return !nothingToDo(u) && (!o || !Object.keys(o).length); }); }
+  function idleUnits() { return myUnits().filter(function (u) { var o = O().units[u.id]; return !nothingToDo(u) && !blockedWhy(u) && (!o || !Object.keys(o).length); }); }
   /* One thing is selected at a time, and the selection box at the bottom left explains it with its options
      (Captain Russell, 13 Dec 2026: a unit, a build tile, a main effort or an action card, all in one place). */
   function only(k) {
@@ -2003,7 +2003,7 @@ function make(cfg) {
       out.push({k: "sat", seat: "A2", art: img(unitArt(satType, sd), "", ""), title: "Satellite", done: !over || !!took, todo: over && !took && !lk, urgent: over && sFree && !lk && cs,
         card: took ? "Photo" + (E.satShots(some).length > 1 ? "s" : "") + " taken" : over && sFree && (some || sAim) ? "1 photo left" : sAim ? "Pending approval" : over ? "" : "No photo today",
         status: took ? "Photo taken around " + E.placeOf(took.at[0], took.at[1]) : sAim ? "Aimed at " + aims.map(function (q) { return E.placeOf(q.at[0], q.at[1]); }).join(" and ") + ", awaiting JFACC" : some ? "One more photo today: aim it" : over ? "Overhead today: aim it" : "No photo today (satellite outage)",
-        text: (E.satCap(g, sd) > 1 ? "Two photos a day (" + sLeft + " left today)." : "One photo a day.") + " The cell and " + ({1: "the ring around it (7 cells)", 2: "the two rings around it (19 cells)", 3: "the three rings around it (37 cells)"}[E.satBox(g, sd, [0, 0])[2]] || "the ring around it (7 cells)") + " show where the enemy is right then, except stealth aircraft in the air.",
+        text: (E.satCap(g, sd) > 1 ? "Two photos a day" + (over ? " (" + sLeft + " left today)" : "") + "." : "One photo a day.") + " The cell and " + ({1: "the ring around it (7 cells)", 2: "the two rings around it (19 cells)", 3: "the three rings around it (37 cells)"}[E.satBox(g, sd, [0, 0])[2]] || "the ring around it (7 cells)") + " show where the enemy is right then, except stealth aircraft in the air.",
         body: sBody, foot: st().units.filter(function (u) { return u.type === satType; }).slice(0, 1).map(function (u) { return bonusBox(unitBonuses(u, sd)); }).join("")}); }
     /* A2 target designation (Captain Russell, 21 Dec 2026, gameplay review) */
     if (has("mark")) { var ml = (o.mark || []).slice(), cm = canTeam("mark"), mmax = E.MARKS || 2;
@@ -2381,6 +2381,14 @@ function make(cfg) {
   /* a unit loaded on an airlifter, or flying home for repair, has nothing left to do, so it reads as done with a check
      (Captain Russell, 24 Dec 2026) */
   function nothingToDo(u) { return !!u.aboard || E.damaged(u); }
+  /* why a unit can't act today whatever its seat does: the satellite in an outage, an aircraft that can't take off
+     (Captain Russell, 24 Dec 2026) */
+  function blockedWhy(u) {
+    var d = U[u.type], g = st();
+    if (d.kind === "space") return E.satTurn(g, u.side) || E.satTaken(g, u.side) ? "" : "no photo today, satellite outage";
+    if (d.kind !== "air" || !u.parked || nothingToDo(u) || E.moveAllowance(g, u, O() || {}) > 0) return "";
+    return E.closedToAir(g, u.x, u.y) ? "grounded by the storm today" : "can't take off, the runway is cratered";
+  }
   /* does this unit have its orders for the day (the satellite acts through its photo aims) */
   function ordered(u) {
     var o = O() || {}, k = U[u.type].kind;
@@ -2409,10 +2417,10 @@ function make(cfg) {
     var h = E.SEATS.map(function (s) {
       var us = seatUnits(sd, s.id); if (!us.length) return "";
       return group(s.name.split(" /")[0], us.some(function (u) { return ctl(u) === "mine"; }), us.map(function (u) {
-        var my = ctl(u) === "mine", wt = my ? waits(u) : "", has = my && !wt && ordered(u), art = unitArt(U[u.type].kind === "decoy" ? u.looks : u.type, sd);
+        var my = ctl(u) === "mine", wt = my ? waits(u) : "", no = my && !wt ? blockedWhy(u) : "", has = my && !wt && !no && ordered(u), art = unitArt(U[u.type].kind === "decoy" ? u.looks : u.type, sd);
         nU++; if (wt) open++;
-        return tile((ui.sel === u.id ? " on" : "") + (wt ? " urgent" : "") + (my || !some ? "" : " other"), ' data-sel="' + u.id + '"', u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (my ? wt ? ": " + wt : u.aboard ? ": aboard " + ((unit(u.aboard) || {}).label || "an airlifter") : E.damaged(u) ? ": heading home for repair" : has ? ": orders set" : waitsLift(u) ? ": waiting for airlift" : ": no orders yet" : ""),
-          art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>", my ? '<i class="fsm' + (has ? " ok" : "") + '" aria-hidden="true">' + (has ? "✓" : "") + "</i>" : "", u.label);
+        return tile((ui.sel === u.id ? " on" : "") + (wt ? " urgent" : "") + (no ? " denied" : "") + (my || !some ? "" : " other"), ' data-sel="' + u.id + '"', u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (my ? wt ? ": " + wt : no ? ": " + no : u.aboard ? ": aboard " + ((unit(u.aboard) || {}).label || "an airlifter") : E.damaged(u) ? ": heading home for repair" : has ? ": orders set" : waitsLift(u) ? ": waiting for airlift" : ": no orders yet" : ""),
+          art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>", my ? '<i class="fsm' + (has ? " ok" : no ? " no" : "") + '" aria-hidden="true">' + (has ? "✓" : "") + "</i>" : "", u.label);
       }));
     }).join("");
     var blds = builtOf(sd).map(function (b) { return {k: b.kind, id: b.id, where: E.placeName ? E.placeName(st(), b.place) : ""}; }).concat(queuedBlds().map(function (x) {
