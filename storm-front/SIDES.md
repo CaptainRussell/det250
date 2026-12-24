@@ -7,9 +7,9 @@ A near mirror match: both sides share the core rules, seats, buildings, upgrades
 - Six staff seats with the same titles (JFACC, DIRMOBFOR, A3, A2/A6, A4/A7, A5/A9).
 - Starting force: 6 units at the Main Base (1 air superiority fighter, 1 airlifter, 1 garrison, 1 ISR drone, 1 SAM battery, the satellite), 20 supply, 3 research points, no buildings and no Outposts.
 - Income: 8 supply and 2 research points a day from the Main Base, 2 supply from each open Outpost, plus islands and Agile logistics.
-- Bases: a Main Base has 8 hit points (15 VP once for knocking it out, then half its supply), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time. Bases can be struck from day 1.
+- Bases: a Main Base has 8 hit points (destroying it wins the match at once), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time. Bases can be struck from day 1.
 - The same production buildings, support buildings, 12 upgrades (same research point costs) and decoys. The same SAM postures (Enhanced Sensors, Stealth, Hit and Run), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs move 2 cells a day over land.
-- The same five COAs, the same six perks (one ability for the whole match) and the same five main efforts.
+- The same five COAs, the same six perks (one ability for the whole match) and the same six main efforts.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries are the same except against missiles (below).
 - The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), up to 2 A2 designated targets a day, and tankers that refuel within 3 cells.
 - Kill points are a quarter of the unit's listed cost before China's discount, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.

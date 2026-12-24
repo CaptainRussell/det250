@@ -924,7 +924,7 @@ function make(cfg) {
   /* a base's health: a short bar on its tag once it is hurt, and the same words in its tooltip */
   function baseMax(b) { return E.BASE_HP[b.kind] || 1; }
   function baseBar(b) { return b.hp == null || b.hp >= baseMax(b) ? "" : '<i class="bhp"><i style="width:' + Math.round(100 * b.hp / baseMax(b)) + '%"></i></i>'; }
-  function baseState(b) { return b.out ? ", knocked out" : b.hp != null && b.hp < baseMax(b) ? ", " + b.hp + " of " + baseMax(b) + " hit points" : ""; }
+  function baseState(b) { return b.out ? ", destroyed" : b.hp != null && b.hp < baseMax(b) ? ", " + b.hp + " of " + baseMax(b) + " hit points" : ""; }
   function cellLabel(x, y, b, isl, n) {
     return "Cell (" + x + ", " + y + "), " + E.placeOf(x, y) + (b ? ", " + b.name : "") + (isl ? ", " + isl.name : "") + (n ? ", " + n + " units" : "");
   }
@@ -1316,7 +1316,7 @@ function make(cfg) {
     /* a picked build tile explains itself in the selection box (Captain Russell, 13 Dec 2026) */
     var buyOn = sd && O() && ui.tabNow === "build" && ui.buy && ui.buy.item;
     var focusOn = sd && O() && (ui.tabNow === "focus" || ui.meTop) && ui.fview;
-    /* the Main effort card on Actions lists the five options in the selection box (Captain Russell, 21 Dec 2026) */
+    /* the Main effort card on Actions lists the options in the selection box (Captain Russell, 21 Dec 2026) */
     var mePickOn = sd && O() && els.sel && ui.mePick;
     var actOn = sd && O() && els.sel && ui.act && actionItems(sd).filter(function (q) { return q.k === ui.act; })[0];
     if (sd && O() && ui.act && !actOn) ui.act = null;
@@ -1407,7 +1407,7 @@ function make(cfg) {
     var perk = function (b) { return SC.islands.some(function (i) { return i.bonus === b; }); };
     var name, art, n, fx, h = "";
     if (k === "vp") {
-      name = "Victory Points"; art = flagArt(s); n = vpi(s, true) + "<b>" + g.vp[s] + "</b>"; fx = "The most Victory Points after day " + g.turns + " wins.";
+      name = "Victory Points"; art = flagArt(s); n = vpi(s, true) + "<b>" + g.vp[s] + "</b>"; fx = "The most Victory Points after day " + g.turns + " wins. Destroying the enemy Main Base wins at once.";
       if (!g.over) h += list("Islands you hold now", held.length ? held.map(function (i) { return row(i.name, "+" + (i.bonus === "capital" ? K.capital : K.island) + " a day"); }) : [row("None yet", "0", "Land a garrison on one.")]);
       var ks = Object.keys(U).filter(function (t) { return U[t].cost && U[t].kind !== "decoy"; }).map(E.killPts);
       h += list("How you gain them", [
@@ -1415,14 +1415,14 @@ function make(cfg) {
         row("Hold an island when the game ends", "+" + K.end, "For each island, on top of that day's points."),
         row("Destroy an enemy unit", "+" + Math.min.apply(null, ks) + " to +" + Math.max.apply(null, ks), "The costlier the unit, the more it pays. Decoys pay nothing."),
         row("Destroy an enemy Outpost", "+" + K.outpost, "Plus everything built there."),
-        row("Knock out the enemy Main Base", "+" + K.main, "Once.")]);
+        row(F.show + " main effort", "+" + K.show, "The moment the A5/A9 locks it in.")]);
       h += list("How you lose them", [row("Strike into a city", "\u22122", "", true), row("Strike in a civilian shipping lane", "\u22125", "", true)]);
     } else if (k === "sup") {
       var ps = o ? E.approvedSpend(g, s, o) : 0;
       name = "Supply"; art = "f-logistics.webp"; n = SUP_I + "<b>" + Math.max(0, g.supply[s] - ps) + "</b>"; fx = "Buys units, buildings and runway repairs.";
       if (P) h += list("Coming at the end of today: +" + P.sup, parts(P.supParts));
       h += list("How you gain more", [
-        row("Main Base", "+" + SC.income.main + " a day", "Half once it is knocked out."),
+        row("Main Base", "+" + SC.income.main + " a day"),
         row("Each Outpost you build", "+" + SC.income.forward + " a day", "From the day after it opens, while its runway is open."),
         row("Each island you hold", "+" + SC.income.island + " a day", perk("port") ? "The deep-water port pays 2 more." : ""),
         perk("stockpile") ? row("Supply stockpile island", "+6 once", "To the first side to hold it.") : "",
@@ -1457,11 +1457,11 @@ function make(cfg) {
     var main = b.kind === "main", art = "base-" + (main ? "main" : "op") + "-" + b.side + ".webp";
     var h = '<section class="card ucard sel bdet basec ' + b.side + '"><div class="uhead"><span class="uthumb">' + img(art, "", (main ? "Main Base" : "Outpost")) + "</span>" +
       '<div class="uht"><b>' + esc(b.name) + "</b><small>" + esc(main ? "Main Base" : "Outpost") + " · " + esc(NAME[b.side]) + "</small><small" + (bv.out || bv.runway === "cratered" ? ' class="todo"' : "") + ">" +
-      (bv.out ? "Knocked out" : bv.runway === "cratered" ? "Runway cratered: no launches or landings" : bv.runway === "unknown" ? "Runway: not seen" : "Runway open") + "</small></div></div>";
+      (bv.out ? "Destroyed" : bv.runway === "cratered" ? "Runway cratered: no launches or landings" : bv.runway === "unknown" ? "Runway: not seen" : "Runway open") + "</small></div></div>";
     var bmax = baseMax(b), K = E.SCORE;
     if (!bv.out) h += '<div class="bhealth"><span>Hit points</span><i class="bhp big"><i style="width:' + Math.round(100 * (bv.hp == null ? bmax : bv.hp) / bmax) + '%"></i></i><b>' + (bv.hp == null ? "?" : bv.hp) + " of " + bmax + "</b></div>";
-    h += '<p class="note">' + (bv.out ? "It pays half and scores nothing more." : (own ? "The enemy scores " : "Destroying it scores ") + vpAmt(main ? K.main : K.outpost, E.OTHER[b.side]) + (own ? " for destroying it" : "") + (main ? "" : ", plus everything built there") + ".") + "</p>";
-    if (own) h += '<p class="bdtx">Each day: +' + (main ? SC.income.main / (bv.out ? 2 : 1) + " supply and +" + SC.researchFrom.main + " research points" : SC.income.forward + " supply while the runway is open") + "." + (bv.stock ? " Spare salvos here: " + bv.stock + "." : "") + "</p>";
+    h += '<p class="note">' + (main ? (own ? "If it is destroyed, you lose the match at once." : "Destroy it and you win the match at once.") : (own ? "The enemy scores " : "Destroying it scores ") + vpAmt(K.outpost, E.OTHER[b.side]) + (own ? " for destroying it" : "") + ", plus everything built there.") + "</p>";
+    if (own) h += '<p class="bdtx">Each day: +' + (main ? SC.income.main + " supply and +" + SC.researchFrom.main + " research points" : SC.income.forward + " supply while the runway is open") + "." + (bv.stock ? " Spare salvos here: " + bv.stock + "." : "") + "</p>";
     h += '<p class="blk2">Units here <small>' + units.length + "</small></p>";
     h += units.length ? '<div class="bunits">' + units.map(function (u) {
       var d = U[u.type], looks = d.kind === "decoy" && own ? u.looks : u.type;
@@ -2060,7 +2060,7 @@ function make(cfg) {
     return h;
   }
   /* the main effort's effect in a few words, with the $ or beaker mark where it pays out */
-  function fxHtml(f) { return f.fxRes ? amt(f.fxRes, true, true) : f.fxSup ? amt(f.fxSup, false, true) : esc(f.fx || ""); }
+  function fxHtml(f) { return f.k === "show" ? vpAmt("+" + E.SCORE.show, cfg.side()) : f.fxRes ? amt(f.fxRes, true, true) : f.fxSup ? amt(f.fxSup, false, true) : esc(f.fx || ""); }
   function focusDetail(sd, bare) {
     var o = O(), can = canTeam("mainEffort"), k = ui.fview, fo = E.focusOf(k);
     if (!fo) return hintCard(sd);
@@ -2077,7 +2077,7 @@ function make(cfg) {
     else if (on && can && !o.meLock && !locked()) h += '<div class="bdrow"><button type="button" class="btn go" data-act="melock">Lock in ' + esc(fo.name) + '</button><button type="button" class="lnk" data-act="focus" data-val="">Clear the main effort</button></div>';
     return bare && /bdet">$/.test(h) ? "" : h + "</section>";
   }
-  /* the five main efforts as one list in the selection box, the picked one explained under it (Captain Russell, 21 Dec 2026) */
+  /* the main efforts as one list in the selection box, the picked one explained under it (Captain Russell, 21 Dec 2026) */
   function mePanel(sd) {
     var o = O(), can = canTeam("mainEffort"), cur = ui.fview || o.mainEffort;
     var list = '<section class="card mepick"><p class="bgh">Main effort' + (can ? "" : " (the A5/A9 picks)") + '</p><div class="melist">' + E.FOCUS.map(function (f) {

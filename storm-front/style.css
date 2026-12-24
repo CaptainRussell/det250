@@ -510,6 +510,7 @@ html.bench .pf-who{display:none}
 .fxover.usa>div{border-color:var(--usa);box-shadow:0 0 60px rgba(59,130,246,.45)} .fxover.china>div{border-color:var(--china);box-shadow:0 0 60px rgba(249,115,22,.45)}
 .fxover small{letter-spacing:.12em;text-transform:uppercase;color:var(--d250-soft);font-weight:800}
 .fxover b{font-size:38px;letter-spacing:.03em}
+.fxover em{font-style:normal;font-weight:800;font-size:17px;color:var(--d250-ink)}
 .fxover span{font-weight:800;color:var(--d250-soft)}
 .fxover>i{position:absolute;left:50%;top:50%;width:8px;height:14px;border-radius:2px;background:var(--d250-gold,#f1be48);animation:fxconf 1.6s cubic-bezier(.1,.7,.3,1) forwards;opacity:0}
 .fxover.usa>i:nth-of-type(odd){background:var(--usa)} .fxover.china>i:nth-of-type(odd){background:var(--china)}
@@ -2111,7 +2112,7 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
   .sfgame .layout.game>.mapcol{grid-area:map;align-items:center;justify-content:flex-start}
   .sfgame .mewrap>.supply{grid-area:sup;gap:6px}
   .sfgame .layout.game>.cb-staff{grid-area:staff;padding:6px 8px}
-  .sfgame .layout.game.wide>.cb-staff{display:block}
+  .sfgame .layout.game.wide>.cb-staff,.sfgame .layout.game.wide>.cb-left,.sfgame .layout.game.wide>.cb-sel{display:none}
   .sfgame .mewrap>.supply{align-self:end}
   .sfgame .layout.game:not(:has(>.cb-staff))>.cb-sel{grid-row:1/3}
   .sfgame .layout.game>.cb-cmd>#cmd{position:sticky;top:0;z-index:3;background:var(--d250-surface)}

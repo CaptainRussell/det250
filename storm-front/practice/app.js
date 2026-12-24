@@ -36,7 +36,7 @@ var ui = SFUI.make({
     return '<div class="phrow"><h2 class="ph"><span class="dot ' + S.side + '"></span>' + NAME[S.side] + ", " + esc(S.seat === "all" ? "whole staff" : SFUI.SEAT_NAME[S.seat] || S.seat) + "</h2>" + SFGuide.button(seats(), S.side, "Guide") + "</div>";
   },
   mapNotes: function () { var g = S.game;
-    return [g.over ? "Practice over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") + ". Reset Everything starts another." : g.turn === 1 ? "The computer plays the other side" + (S.seat === "all" ? "" : " and the rest of your staff holds") + ". Press End the day when you're done." : ""];
+    return [g.over ? "Practice over: " + E.resultOf(g) + ". Reset Everything starts another." : g.turn === 1 ? "The computer plays the other side" + (S.seat === "all" ? "" : " and the rest of your staff holds") + ". Press End the day when you're done." : ""];
   },
   onPanel: function () {},
   /* the photo of an approved aim; with the Second look perk both are aimed at once and each is taken when approved (23 Dec 2026) */
@@ -130,7 +130,7 @@ function watch(fresh) {
   $("map").scrollIntoView({behavior: SFFX.calm() ? "auto" : "smooth", block: "nearest"});
   SFFX.play($("map"), S.events, {state: g, side: S.side, onStep: function (e) { litLog(S.events.indexOf(e)); }, done: function () {
     litLog(-1);
-    if (fresh && g.over) SFFX.gameOver(g.winner, g.vp); else if (fresh) SFFX.banner("Day " + g.turn + " of " + g.turns, "Your orders", S.side);
+    if (fresh && g.over) SFFX.gameOver(g, g.vp); else if (fresh) SFFX.banner("Day " + g.turn + " of " + g.turns, "Your orders", S.side);
   }});
 }
 $("replayBtn").addEventListener("click", function () { watch(false); });

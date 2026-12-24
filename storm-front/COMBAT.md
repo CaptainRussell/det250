@@ -56,10 +56,10 @@ Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`S
 |---|---|---|
 | At the start | 1 a side | None |
 | Cost | | 5 supply (3 with the Fast builders perk), approved by the A4/A7 |
-| Supply a day | 8 (4 once knocked out) | 2 while its runway is open |
+| Supply a day | 8 | 2 while its runway is open |
 | Research points a day | 2 | None |
 | Hit points (`BASE_HP`) | 8 | 3 |
-| When they are gone | Knocked out, once: 15 VP to the enemy, half its supply income from then on. It fights on and the match goes on | Destroyed, with every building on it: 8 VP to the enemy |
+| When they are gone | Destroyed: the match ends on the spot and the side that destroyed it wins (see Winning) | Destroyed, with every building on it: 8 VP to the enemy |
 
 - **Where an Outpost goes** (`outpostWhy`): the side's own home land, or an island its garrison holds. Not in a city, at least 2 cells from the side's other bases, and up to 3 standing at once (`OUTPOST_MAX`).
 - **When it opens:** at the end of the day it is bought (step 9), so it pays from the next day. If the spot was lost during the day, the supply comes back.
@@ -225,15 +225,20 @@ Both sides' orders resolve together, in this order:
 | +2 a turn (+3 for the regional capital) | For each island you hold: your garrison is on it, no enemy garrison is, and no armed enemy fighter is within 1 cell of it unless one of yours is too (whoever holds the air). A garrison counts from the day after it lands; on the Seize COA (Hold on landing) it counts the same day |
 | A quarter of the unit's listed cost, rounded up | For each enemy unit you destroy, using the cost before China's discount, so a kill is worth the same whoever bought the unit |
 | +8 | For each enemy Outpost destroyed or overrun |
-| +15 | Once, for knocking out the enemy's Main Base |
+| +1 | The moment the A5/A9 locks in the Show of force main effort |
 | +8 | For each island you hold at the end of turn 10 |
+
+**Winning** (Captain Russell, 24 Dec 2026): two ways.
+
+- **Points:** the most VP after day 10.
+- **Main Base:** destroy the enemy Main Base and the match ends right there, whatever the score. The engine checks after the aircraft strikes and again after the missiles (step 6, `baseLost`): nothing later that day is played, no island is scored and nothing arrives. If both Main Bases fall in the same exchange, the points decide. The state's `wonBy` is `"base"` or `"points"`. Before this a Main Base was knocked out once for 15 VP and the match went on.
 
 Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score the mission, not the body count). Islands were +1 a turn and +5 at the end, and kills half the cost; kills were about 60% of all points. On 22 Dec 2026 the 2 VP a day for a cratered Main Base runway was replaced by the points for bases. The numbers are `SCORE` in `engine.js`.
 
 **Start:** each side has 20 supply on day 1 (Captain Russell, 16 Dec 2026, with the tech tree; it was 10), so it can build before the first income.
 
 **Income each turn:**
-- 8 from the Main Base (4 once it is knocked out).
+- 8 from the Main Base.
 - 2 from each Outpost with an open runway.
 - 1 from each island held. The deep-water port island adds 2 more.
 - 2 with Agile logistics (supply depots are off sale).
@@ -383,6 +388,7 @@ Captain Russell, 13 Dec 2026: one focus area each turn instead of a map sector. 
 | Research | +2 research points the moment the A5/A9 locks it in (21 Dec 2026), so they can be spent today |
 | Intelligence | Everything that spots for you sees 2 cells farther: every aircraft, drone, SAM, garrison and base |
 | Logistics | +4 supply the moment the A5/A9 locks it in (21 Dec 2026), so it can be spent today; a computer staff gets it at the start of resolve (`payFocus`) |
+| Show of force | +1 VP the moment the A5/A9 locks it in (24 Dec 2026, `payFocus`); a computer staff gets it at the start of resolve |
 | Force protection | Camouflage and dispersal: at the end of the day the enemy forgets where your units were (only what they see live stays), and their satellite photo the next day shows none of your units (`st.camo`) |
 
 (Old comms card, out of the deck since 20 Dec 2026; kept for old saves.)

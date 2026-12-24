@@ -2,6 +2,10 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Main Base win and Show of force (24 Dec 2026)
+
+Destroying a Main Base now ends the match, and the A5/A9 can take 1 VP as the day's main effort. 180 matches on each kind of map (20 per pairing): Classic **USA 45%, China 53%, draw 2%**, random maps **USA 52%, China 44%, draw 3%**. No computer staff destroyed a Main Base, so that win is still untested by play. A separate check fired full salvos at a Main Base every day (200 tries each), the middle result: two B-2s need 2 days with no SAMs there, 3 with one HQ-9 and 4 with three; two H-6Ks need 3, 4 and 5 days. Bombers also have to be built and flown there first. No numbers were changed; the cadet playtest decides.
+
 ## Port Selang one column west (24 Dec 2026)
 
 Captain Russell spotted that two of the three Classic islands sat closer to the USA. Port Selang was 5 steps from the USA Main Base and 7 from China's; it is now 6 from each. 225 matches (25 per pairing): **USA 48%, China 50%, draw 2%**. Just before, 180 matches gave USA 67% / China 32%, and random maps USA 51% / China 46%. Port Selang now ends USA 28%, China 38%, nobody 34%. Moving Tavu Atoll west as well swung it too far (USA 33%).

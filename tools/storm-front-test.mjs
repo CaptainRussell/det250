@@ -990,14 +990,21 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(r && !r.events.some(e => e.k === "burn"), "no stockpile burned without the Strike COA");
   const rb = strike("strike");
   ok(rb && rb.events.some(e => e.k === "burn") && rb.state.supply.china === r.state.supply.china - 2, "Strike COA: a hit on an enemy base also burns 2 supply");
-  // the Main Base is knocked out, not lost
+  // a Main Base destroyed ends the match on the spot (Captain Russell, 24 Dec 2026)
   {
     const q = quiet(E.newGame({ seed: 125 }));
     const b = byLabel(q, "usa", "B-2 1"), m = q.bases["cn-main"]; clear(q, [b.id]); b.x = m.x + 1; b.y = m.y; b.parked = false; b.salvos = 1; m.hp = 1;
     let z = null;
     for (let sd = 0; sd < 30 && !z; sd++) { q.seed = "k" + sd; const y = E.resolve(q, { usa: { units: { [b.id]: { salvo: { x: m.x, y: m.y, target: "cn-main" } } } } }); if (y.events.some(e => e.k === "basefall")) z = y; }
-    ok(z && z.state.bases["cn-main"] && z.state.bases["cn-main"].out && z.events.find(e => e.k === "basefall").vp === E.SCORE.main && !z.state.over, "a Main Base at 0 is knocked out for " + E.SCORE.main + " VP and the match goes on");
-    if (z) { z.state.bases["cn-main"].runway = "open"; ok(E.incomeFor(z.state, "china").total === 4 + 2 + 2, "a knocked out Main Base sends half its supply, got " + E.incomeFor(z.state, "china").total); }
+    ok(z && z.state.over && z.state.winner === "usa" && z.state.wonBy === "base", "a Main Base at 0 ends the match and its attacker wins");
+    ok(z && z.state.turn === q.turn && z.events[z.events.length - 1].k === "end" && !z.events.some(e => e.k === "income" || e.k === "arrive" || /at the end/.test(e.text)), "nothing later that day is played or scored");
+    ok(z && /China's Main Base is destroyed/.test(E.resultOf(z.state)) && E.view(z.state, "china").wonBy === "base", "every screen can say how it was won");
+    { const p = JSON.parse(JSON.stringify(q)); p.vp.china = 90; const y = E.resolve(p, { usa: { units: { [b.id]: { salvo: { x: m.x, y: m.y, target: "cn-main" } } } } }); ok(y.state.winner === "usa", "even when it is behind on points"); }
+    { const p = quiet(E.newGame({ seed: 125 })), um = p.bases["usa-main"], cm = p.bases["cn-main"], u = byLabel(p, "usa", "B-2 1"), c = byLabel(p, "china", "H-6K 1"); clear(p, [u.id, c.id]);
+      u.x = cm.x + 1; u.y = cm.y; c.x = um.x - 1; c.y = um.y; u.parked = c.parked = false; u.salvos = c.salvos = 1; um.hp = cm.hp = 1; p.vp.china = 90; let y = null;
+      for (let sd = 0; sd < 60 && !(y && y.state.bases["usa-main"].out && y.state.bases["cn-main"].out); sd++) { p.seed = "b" + sd; y = E.resolve(p, { usa: { units: { [u.id]: { salvo: { x: cm.x, y: cm.y, target: "cn-main" } } } }, china: { units: { [c.id]: { salvo: { x: um.x, y: um.y, target: "usa-main" } } } } }); }
+      ok(y.state.over && y.state.wonBy === "points" && y.state.winner === "china", "both Main Bases down in one exchange: the points decide"); }
+    { const e = E.endNow(E.newGame({ seed: 3 })).state; ok(e.over && e.wonBy === "points", "a match ended early is won on points"); }
   }
   // Seize: a garrison holds the day it lands
   {
@@ -1474,6 +1481,10 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const g3 = E.newGame({ seed: 79 }); E.payFocus(g3, "usa", "logistics");
   ok(E.resolve(g3, { usa: { units: {}, mainEffort: "logistics", meLock: true } }).state.supply.usa === E.resolve(E.newGame({ seed: 79 }), {}).state.supply.usa + 4, "paid at lock-in, not paid twice at resolve");
   const g4 = E.newGame({ seed: 80 }); ok(E.payFocus(g4, "usa", "research") && E.researchOf(g4, "usa") === r0 + 2, "Research adds 2 research points at once");
+  const g5 = E.newGame({ seed: 81 }), v0 = g5.vp.usa;
+  ok(E.payFocus(g5, "usa", "show") && g5.vp.usa === v0 + 1 && !E.payFocus(g5, "usa", "show") && g5.vp.usa === v0 + 1, "Show of force adds 1 Victory Point at once, once a day");
+  ok(E.resolve(g5, { usa: { units: {}, mainEffort: "show", meLock: true } }).state.vp.usa === E.resolve(E.newGame({ seed: 81 }), {}).state.vp.usa + 1, "paid at lock-in, not again at resolve");
+  const r6 = E.resolve(E.newGame({ seed: 81 }), { usa: { units: {}, mainEffort: "show", meLock: true } }); ok(r6.state.vp.usa === E.resolve(E.newGame({ seed: 81 }), {}).state.vp.usa + 1 && r6.events.some(e => e.k === "vp" && /Show of force/.test(e.text)), "a computer staff's Show of force pays once in resolve");
 }
 
 // Garrisons are bought units (Captain Russell, 21 Dec 2026: no troops from thin air)
