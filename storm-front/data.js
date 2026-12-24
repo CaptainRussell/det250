@@ -47,9 +47,9 @@ var UNITS = {
          move:5, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:1},
   /* ---- A2 ISR ---- */
   e3:   {name:"E-3G Sentry", short:"E-3G", needs:"isr", side:"usa", role:"Early warning", seat:"A2", cost:5, hp:2, kind:"air",
-         move:3, reach:6, see:3, seeStealth:2, stealth:0, evade:0},
+         move:3, reach:6, see:4, seeStealth:4, stealth:0, evade:0},
   kj500:{name:"KJ-500", short:"KJ-500", needs:"isr", side:"china", role:"Early warning", seat:"A2", cost:5, hp:2, kind:"air",
-         move:3, reach:6, see:3, seeStealth:3, stealth:0, evade:0},
+         move:3, reach:6, see:4, seeStealth:4, stealth:0, evade:0},
   rq4:  {name:"RQ-4 Global Hawk", short:"RQ-4", needs:"isr", side:"usa", role:"ISR drone", seat:"A2", cost:3, hp:1, kind:"air",
          move:5, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
   wz7:  {name:"WZ-7 Soaring Dragon", short:"WZ-7", needs:"isr", side:"china", role:"ISR drone", seat:"A2", cost:3, hp:1, kind:"air",

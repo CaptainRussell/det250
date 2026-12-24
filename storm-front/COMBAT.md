@@ -127,13 +127,13 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 |---|---|---|
 | Most units (fighters, bombers, tankers, airlift, SAMs, garrisons) | Within its Sees range (1 or 2) | Within 1 (next to it) |
 | F-35A | 2 | 2 |
-| E-3G Sentry | 3 | 2 |
-| KJ-500 | 3 | 3 |
+| E-3G Sentry | 4 | 4 |
+| KJ-500 | 4 | 4 |
 | A base | 2 | 1 |
 | The radar site island (while held) | 3 | 1 |
 | Satellite photo | Everything in its 7 cells (19 with the constellation). A decoy shows as the unit it imitates | Not airborne stealth aircraft |
 
-- **The F-22 is very low observable.** Every sensor sees it 1 cell closer than other stealth units, so most units spot it only in the same cell. The J-20, J-35A and HQ-9 see it only in the same cell, and the KJ-500 from 2.
+- **The F-22 is very low observable.** Every sensor sees it 1 cell closer than other stealth units, so most units spot it only in the same cell. The J-20, J-35A and HQ-9 see it only in the same cell, and the KJ-500 from 3.
 - **Aircraft parked on a base** count as ordinary units, because a jet on the ramp can be seen.
 - **SAM posture (A4/A7, Captain Russell, 21 Dec 2026).** Each SAM has one posture a day (`SAM_MODES` in `engine.js`; every posture fires):
   - **Enhanced Sensors:** it sees 1 cell farther. It radiates, so the enemy sees it from 2 cells beyond its sensors' normal range. A SAM starts here.

@@ -1751,6 +1751,7 @@ button.mebadge.coabadge,.sfgame.sftest button.mebadge.coabadge{gap:9px;height:42
 .intfx .intwedge{fill:rgba(185,212,90,.22);stroke:none}
 .intfx .inthex{fill:rgba(185,212,90,.28);stroke:#d9f99d;stroke-width:2}
 .intfx .intlbl{fill:#ecfccb;font:900 13px system-ui;letter-spacing:.14em;paint-order:stroke;stroke:#0b1220;stroke-width:4px}
+.intfx .intpill{fill:rgba(11,18,32,.88);stroke:#b9d45a;stroke-width:1.2}
 .intfx{transition:opacity .6s} .intfx.out{opacity:0}
 /* Bases and outposts open a card of what is stationed there (Captain Russell, 21 Dec 2026) */
 .cl .btag.on{background:var(--d250-pick,#f1be48);color:#1b1b1d}
@@ -2767,3 +2768,7 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .ov .rt path{fill:none;stroke:var(--st);stroke-width:2.6}
 .lg.rbk{background:rgba(169,132,240,.3);box-shadow:inset 0 0 0 2px #a984f0}
 .lg.dryk{background:rgba(245,165,36,.25);box-shadow:inset 0 0 0 1.5px #f5a524}
+/* the fog closing behind a unit as it flies (Captain Russell, 24 Dec 2026) */
+@keyframes fxrefog{from{opacity:0}}
+.cell.refog::after{animation:fxrefog .5s ease}
+@media (prefers-reduced-motion:reduce){.cell.refog::after{animation:none}}

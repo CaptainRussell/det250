@@ -190,8 +190,8 @@ var UNIT_TEXT = {
   yy20: "An air refueling tanker. Refuels up to 2 aircraft a day that end within " + TREACH + " cells of it, so they can stay out past their fuel range.",
   c17: "A strategic airlifter. Loads garrisons or a SAM battery on a base and lands them on islands.",
   y20: "A strategic airlifter. Loads garrisons or a SAM battery on a base and lands them on islands.",
-  e3: "A flying radar. Sees far, including stealth aircraft, and shares what it sees.",
-  kj500: "A flying radar. Sees far, and spots stealth aircraft from 3 cells.",
+  e3: "A flying radar. Sees 4 cells, stealth aircraft too, and shares what it sees.",
+  kj500: "A flying radar. Sees 4 cells, stealth aircraft too, and shares what it sees.",
   rq4: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
   wz7: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
   patriot: "A surface-to-air missile battery with 4 missiles. Shoots enemy aircraft and missiles in reach, and takes one shot at each enemy aircraft its radar sees fly through its reach. The A4/A7 sets its posture each day (Enhanced Sensors, Stealth or Hit and Run) and reloads it; the DIRMOBFOR can airlift it to a held island.",
@@ -553,7 +553,7 @@ function make(cfg) {
   })();
   /* the state's own map (random maps): switch to it before anything reads the scenario */
   function st() { var x = cfg.state(); if (x && E.useMap) E.useMap(x.map || null, x.perks || null); return lateState(x); }
-  function view() { return lateView(cfg.view()); }
+  function view() { return isrView(fogView(lateView(cfg.view()))); }
   /* No spoilers (Captain Russell, 24 Dec 2026: the results showed before their animations). While a day plays back,
      everything on screen reads the day as far as it has played: a unit about to be shot down is still in the strip, a
      hit shows no damage and no way home, and a base or building still stands, each until its own event has played.
@@ -563,7 +563,7 @@ function make(cfg) {
   function remember(x) {
     if (!x || !x.units) return;
     var k = x.turn + (x.over ? "over" : "");
-    if (ui.nowKey != null && ui.nowKey !== k) { ui.before = ui.nowRaw && ui.nowRaw.turn <= x.turn ? ui.nowRaw : null; ui.late = null; }
+    if (ui.nowKey != null && ui.nowKey !== k) { ui.before = ui.nowRaw && ui.nowRaw.turn <= x.turn ? ui.nowRaw : null; ui.beforeIsr = ui.isrOn; ui.late = null; }
     ui.nowKey = k; ui.nowRaw = x;
   }
   /* the events of this playback that haven't played yet, null outside a playback */
@@ -621,8 +621,96 @@ function make(cfg) {
       buildings: lateBlds(v.buildings || [], evs).filter(function (b) { return b.side === v.side || v.cells[b.x + "," + b.y]; })});
   }
   /* the playback calls these: a new run starts from the day's beginning, and each event shows its result once it has played */
-  function lateStart(events) { ui.late = {all: events || [], done: []}; if (ui.before && events.some(lateWorthy)) lateDraw(); }
-  function latePlayed(e, quiet) { if (!ui.late || ui.late.done.indexOf(e) >= 0) return; ui.late.done.push(e); if (!quiet && ui.before && lateWorthy(e)) lateDraw(); }
+  function lateStart(events) { ui.late = {all: events || [], done: []}; if (ui.before) { if (els.map && els.map.isConnected) drawMap(); if (events.some(lateWorthy)) lateDraw(); } }
+  function latePlayed(e, quiet) { if (!ui.late || ui.late.done.indexOf(e) >= 0) return; ui.late.done.push(e); if (!quiet && ui.before && lateWorthy(e)) lateDraw(); else if (e.k === "arrive" || e.scoot) fogTick(); }
+  /* The fog of war moves with the units (Captain Russell, 24 Dec 2026). While a day plays back, a side sees what its
+     sensors see from where they are at that moment: each unit from its token's cell, closing the fog behind it, and one
+     that is lost that day keeps its sight until its own loss has played. An enemy shows once it comes into view.
+     late.pos holds where each of the side's units is now; the end of the playback is always the side's real view. */
+  function flight() {
+    lateEvents(); var q = ui.late; if (!q || q.pos) return q;
+    q.pos = {}; q.ride = {}; q.end = {};
+    q.all.forEach(function (e) {
+      if (e.unit && e.carrier) q.ride[e.unit] = e.carrier;
+      if (e.k !== "move" || !e.from || !e.at) return;
+      if (!q.pos[e.unit]) q.pos[e.unit] = e.from; q.end[e.unit] = e.at;
+    });
+    return q;
+  }
+  function flown(id, c) {
+    var q = busyFx() && ui.before ? flight() : null; if (!q) return;
+    q.pos[id] = c; Object.keys(q.ride).forEach(function (r) { if (q.ride[r] === id) q.pos[r] = c; }); fogTick();
+  }
+  function landed() { var q = busyFx() && ui.before ? flight() : null; if (!q) return; Object.keys(q.end).forEach(function (id) { q.pos[id] = q.end[id]; }); fogTick(); }
+  function fogView(v) {
+    if (!v || !busyFx()) return v;
+    var g = st(), sd = v.side, shut = stillShut().filter(function (e) { return e.side === sd; }), isl = oldHolders(g), q = ui.before ? flight() : null, now = g;
+    if (!q && !shut.length && !isl) return v;
+    if (q) {
+      var due = q.all.filter(function (e) { return e.k === "arrive" && e.side === sd && q.done.indexOf(e) < 0; }), old = {};
+      ui.before.units.forEach(function (u) { old[u.id] = 1; });
+      now = Object.assign({}, g, {units: g.units.filter(function (u) {
+        /* a new unit sees nothing until it arrives */
+        return u.side !== sd || old[u.id] || !due.some(function (e) { return sameAt(e, u.x, u.y) && (e.text || "").indexOf(" " + u.label + " arrives") >= 0; });
+      }).map(function (u) { var p = u.side === sd && q.pos[u.id]; return p && (p[0] !== u.x || p[1] !== u.y) ? Object.assign({}, u, {x: p[0], y: p[1]}) : u; })});
+    }
+    var end = E.sightOf(cfg.state(), sd), cur = seesWithout(now, sd, shut, isl, q && ui.beforeIsr === sd), vc = Object.assign({}, cur.cells);
+    Object.keys(v.cells).forEach(function (k) { if (!end.cells[k]) vc[k] = true; });   /* what no sensor explains, a satellite photo, stays */
+    var bases = (ui.mem && ui.mem.bases) || {}, noB = {};
+    shut.forEach(function (e) { if (e.what === "outpost") Object.keys(g.bases).forEach(function (k) { if (g.bases[k].side === sd && atXY(g.bases[k], e)) noB[k] = 1; }); });
+    return Object.assign({}, v, {cells: vc, enemies: v.enemies.filter(function (u) { return cur.units[u.id] || !end.units[u.id]; }),
+      buildings: v.buildings.filter(function (b) { return b.side === sd || vc[b.x + "," + b.y]; }),
+      bases: v.bases.filter(function (b) { var k = b.x + "," + b.y; return !noB[b.id] && (b.side === sd || vc[k] || !v.cells[k] || bases[b.id]); })});
+  }
+  /* Locking in the Intelligence main effort opens the extra sight one unit at a time (Captain Russell, 24 Dec 2026): ui.isr
+     holds the steps, nearest the Main Base first, and what a step adds stays under the fog until its turn. */
+  function isrSteps(v, fog) {
+    var g = st(), sd = v.side, by = {}, main = Object.keys(g.bases).map(function (k) { return g.bases[k]; }).filter(function (b) { return b.side === sd && b.kind === "main"; })[0];
+    var add = function (x, y, see, name) { var k = x + "," + y; if (see > 0 && !(by[k] && by[k].r >= see)) by[k] = {at: [x, y], r: see, name: name, cells: [], units: []}; };
+    g.units.forEach(function (u) { if (u.side === sd && u.alive !== false && !u.aboard && u.x != null && U[u.type].see) add(u.x, u.y, E.sensorOf(g, u, 2).see, u.label); });
+    Object.keys(g.bases).forEach(function (k) { var b = g.bases[k]; if (b.side === sd && !b.out) add(b.x, b.y, E.inEffect(g, "seafog", b.x, b.y) ? 0 : 4, b.kind === "main" ? "Main Base" : "Outpost"); });
+    var steps = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return main ? E.dist(main.x, main.y, a.at[0], a.at[1]) - E.dist(main.x, main.y, b.at[0], b.at[1]) : 0; });
+    var first = function (x, y) { return steps.filter(function (s) { return E.dist(s.at[0], s.at[1], x, y) <= s.r; })[0]; };
+    Object.keys(v.cells).forEach(function (k) { var c = xyOf(k), s = fog[k] && first(c[0], c[1]); if (s) s.cells.push(c); });
+    var plain = E.sightOf(g, sd, false).units;
+    v.enemies.forEach(function (u) { var s = !plain[u.id] && first(u.x, u.y); if (s) s.units.push(u.id); });
+    return steps.filter(function (s) { return s.cells.length || s.units.length; });
+  }
+  function isrView(v) {
+    var q = ui.isr; if (!v || !q || q.side !== v.side || q.turn !== v.turn || busyFx()) return v;
+    var vc = Object.assign({}, v.cells), hide = {};
+    q.steps.forEach(function (s) { s.cells.forEach(function (c) { delete vc[c[0] + "," + c[1]]; }); s.units.forEach(function (id) { hide[id] = 1; }); });
+    return Object.assign({}, v, {cells: vc, enemies: v.enemies.filter(function (u) { return !hide[u.id]; }),
+      buildings: v.buildings.filter(function (b) { return b.side === v.side || vc[b.x + "," + b.y]; }),
+      bases: v.bases.filter(function (b) { var k = b.x + "," + b.y; return b.side === v.side || vc[k] || !v.cells[k] || (ui.mem && ui.mem.bases && ui.mem.bases[b.id]); })});
+  }
+  function isrPlay(q) {
+    var gap = Math.max(600, Math.min(1000, 9000 / q.steps.length));
+    (function next() {
+      if (ui.isr !== q) return;
+      var s = q.steps[0], here = s && els.map && els.map.isConnected && cfg.side() === q.side && !busyFx() && st().turn === q.turn;
+      if (!here) { ui.isr = null; if (s && els.map && els.map.isConnected) drawMap(); return; }
+      root.SFFX.intelReveal(els.map, s.cells, [s.at], {r: s.r, quick: true, label: s.name.toUpperCase() + ": SEES " + s.r + " CELLS"});
+      setTimeout(function () { if (ui.isr !== q) return; q.steps.shift(); fogNowDraw(); }, 250);
+      setTimeout(next, gap);
+    })();
+  }
+  /* between full draws only the fog changes, unless an enemy, a base or a building came into view or left it */
+  function shownKey(v) { return v.enemies.concat(v.bases, v.buildings).map(function (q) { return q.id; }).join(); }
+  function fogTick() {
+    if (!ui.fogT) ui.fogT = root.requestAnimationFrame(function () { ui.fogT = 0; fogNowDraw(); });
+  }
+  function fogNowDraw() {
+    var v = els.map && els.map.isConnected && (busyFx() || ui.isr) ? view() : null, mem = ui.mem; if (!v || !mem || !mem.fog) return;
+    if (mem.shown !== shownKey(v)) return drawMap();
+    var fog = {};
+    els.map.querySelectorAll(".cell").forEach(function (c) {
+      var k = c.dataset.x + "," + c.dataset.y, on = !v.cells[k]; if (on) fog[k] = 1;
+      if (on !== !!mem.fog[k]) { c.classList.toggle("fog", on); c.classList.toggle("refog", on); c.classList.toggle("unfog", !on); }
+    });
+    els.map.querySelectorAll(".cl").forEach(function (c) { c.classList.toggle("fog", !!fog[c.dataset.k]); });
+    mem.fog = fog;
+  }
   function lateDraw() {
     if (ui.lateT) return;
     ui.lateT = root.requestAnimationFrame(function () { ui.lateT = 0; if (els.map && els.map.isConnected) { drawMap(); drawPanel(); } });
@@ -733,7 +821,7 @@ function make(cfg) {
   function dayOpens() { return (cfg.events ? cfg.events() : []).filter(function (e) { return (e.k === "build" || e.k === "upgrade") && OPENS[e.what]; }); }
   function stillShut() { var op = ui.opened || {}; return dayOpens().filter(function (e) { return !op[openKey(e)]; }); }
   function atXY(b, e) { return e.at && b.x === e.at[0] && b.y === e.at[1]; }
-  function seesWithout(g, s, evs, isl) {
+  function seesWithout(g, s, evs, isl, isr) {
     var q = Object.assign({}, g), mine = evs.filter(function (e) { return e.side === s; });
     q.buildings = (g.buildings || []).filter(function (b) { return !mine.some(function (e) { return b.side === s && b.kind === e.what && atXY(b, e); }); });
     q.bases = {}; Object.keys(g.bases || {}).forEach(function (k) { var b = g.bases[k]; if (!mine.some(function (e) { return e.what === "outpost" && b.side === s && atXY(b, e); })) q.bases[k] = b; });
@@ -741,7 +829,7 @@ function make(cfg) {
     if (up[s]) { up[s] = Object.assign({}, up[s], {done: Object.assign({}, up[s].done)}); mine.forEach(function (e) { delete up[s].done[e.what]; }); }
     q.upgrades = up;
     if (isl) q.islands = isl;
-    return E.visibility(q, s);
+    return E.sightOf(q, s, isr);
   }
   function gained(more, less) {
     return {cells: Object.keys(more.cells).filter(function (k) { return !less.cells[k]; }), units: Object.keys(more.units).filter(function (id) { return !less.units[id]; })};
@@ -755,7 +843,7 @@ function make(cfg) {
   }
   /* the day's "holds the island" line: the name takes the holder's color, and a radar island opens its sight */
   function islandNow(e) {
-    var g = st(), sd = cfg.side(), v = view(), h = (ui.mem || {}).hold;
+    var g = st(), sd = cfg.side(), v = cfg.view(), h = (ui.mem || {}).hold;
     var isl = h && SC.islands.filter(function (i) { return (e.text || "").indexOf(" holds " + i.name) >= 0 && g.islands[i.id].holder === e.side && h[i.id] != null && h[i.id] !== e.side; })[0];
     if (!isl) return null;
     var cells = null, was = isl.bonus === "radar" && (!sd || sd === e.side) ? oldHolders(g) : null, shut = stillShut();
@@ -766,7 +854,7 @@ function make(cfg) {
   function openedBy(e) {
     if (e.k === "vp") return els.map && els.map.isConnected ? islandNow(e) : null;
     if (!OPENS[e.what] || !els.map || !els.map.isConnected) return null;
-    var g = st(), sd = cfg.side(), v = view(), rest = stillShut().filter(function (q) { return openKey(q) !== openKey(e); });
+    var g = st(), sd = cfg.side(), v = cfg.view(), rest = stillShut().filter(function (q) { return openKey(q) !== openKey(e); });
     (ui.opened = ui.opened || {})[openKey(e)] = 1;
     if (sd && e.side !== sd) { drawMap(); return null; }
     var n = gained(seesWithout(g, e.side, rest, oldHolders(g)), seesWithout(g, e.side, rest.concat([e]), oldHolders(g)));
@@ -782,21 +870,12 @@ function make(cfg) {
   function drawMap() {
     if (!ui._open && els.map && root.SFFX && root.SFFX.onOpen) {
       ui._open = true;
-      root.SFFX.onOpen({map: els.map, open: openedBy, played: latePlayed, start: function (events) { lateStart(events || []); if (dayOpens().length) { ui.opened = {}; drawMap(); } }});
+      root.SFFX.onOpen({map: els.map, open: openedBy, played: latePlayed, flown: flown, landed: landed, lit: function (c) { var v = view(); return !v || !!v.cells[c[0] + "," + c[1]]; }, start: function (events) { lateStart(events || []); if (dayOpens().length) { ui.opened = {}; drawMap(); } }});
     }
     if (!ui._idle && root.SFFX && root.SFFX.onIdle) { ui._idle = true; root.SFFX.onIdle(function () { ui.late = null; if (els.map && els.map.isConnected) { drawMap(); drawPanel(); } }); }
     var g = st(), sd = cfg.side(), v = view(), sel = ui.sel ? unit(ui.sel) : null;
-    var shut = busyFx() ? stillShut().filter(function (e) { return !sd || e.side === sd; }) : [], oldIsl = oldHolders(g), noBase = {}, gone = {cells: [], units: []};
-    if (shut.length || oldIsl) {
-      shut.forEach(function (e) { if (e.what === "outpost") Object.keys(g.bases).forEach(function (k) { if (g.bases[k].side === e.side && atXY(g.bases[k], e)) noBase[k] = 1; }); });
-      if (v) {
-        gone = gained(seesWithout(g, sd, []), seesWithout(g, sd, shut, oldIsl));
-        var vc = Object.assign({}, v.cells); gone.cells.forEach(function (k) { delete vc[k]; });
-        v = Object.assign({}, v, {cells: vc, enemies: v.enemies.filter(function (u) { return gone.units.indexOf(u.id) < 0; }),
-          buildings: v.buildings.filter(function (b) { return b.side === sd || vc[b.x + "," + b.y]; }),
-          bases: v.bases.filter(function (b) { return !noBase[b.id] && (b.side === sd || vc[b.x + "," + b.y] || gone.cells.indexOf(b.x + "," + b.y) < 0 || (ui.mem && ui.mem.bases && ui.mem.bases[b.id])); })});
-      }
-    }
+    var shut = busyFx() ? stillShut().filter(function (e) { return !sd || e.side === sd; }) : [], oldIsl = oldHolders(g), noBase = {};
+    shut.forEach(function (e) { if (e.what === "outpost") Object.keys(g.bases).forEach(function (k) { if (g.bases[k].side === e.side && atXY(g.bases[k], e)) noBase[k] = 1; }); });
     var reach = {}, pickable = {}, satAll = sd ? E.satAreas(st(), sd) : [], satMore = sd && !E.satUsed(st(), sd);
     /* a satellite aim the A2/A6 picked or locked in, not yet approved: its photo area gets a dashed bubble (satSvg) */
     var satAimAreas = satMore && O() ? E.satAims(O()).map(function (q) { return E.satBox(g, sd, q.at); }) : [];
@@ -879,9 +958,13 @@ function make(cfg) {
     /* locking in the Intelligence main effort widens the view at once: the cells it adds play an intel reveal
        (Captain Russell, 21 Dec 2026) */
     var intelOn = !!(sd && O() && O().meLock && O().mainEffort === "isr");
+    if (!busyFx() && !g.over) ui.isrOn = intelOn ? sd : null;   /* the day's sensors keep the bonus while it plays back */
     var fogNow = {}, mem = ui.mem || (ui.mem = {}), fogKey = (sd || "white") + ":" + g.turn + (intelOn ? ":isr" : "");
-    var unfog = mem.fog && mem.fogSide === (sd || "white") && mem.fogKey !== fogKey ? mem.fog : null;
-    var intelNew = unfog && intelOn && mem.fogKey === (sd || "white") + ":" + g.turn ? [] : null;
+    var unfog = mem.fog && mem.fogSide === (sd || "white") && (mem.fogKey !== fogKey || busyFx() || ui.isr) ? mem.fog : null;
+    if (unfog && intelOn && v && !busyFx() && mem.fogKey === sd + ":" + g.turn && root.SFFX && root.SFFX.intelReveal && !(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      var isr = {side: sd, turn: g.turn, steps: isrSteps(v, mem.fog)};
+      if (isr.steps.length) { ui.isr = isr; mem.fogKey = fogKey; setTimeout(function () { isrPlay(isr); }, 30); return drawMap(); }
+    }
     var fresh = mem.sel !== ui.sel; mem.sel = ui.sel;
     var holdPrev = mem.hold || null; mem.hold = {};
     var html = "", inames = "", tops = "", thr = ui.threat && v && sd ? threatCells(g, v, sd) : null;
@@ -892,7 +975,7 @@ function make(cfg) {
       var tile = E.tileAt(xx, yy), tipsX = [];
       if (isLand(g, xx, yy)) cls.push("land");
       if (isl) cls.push("island");
-      if (v && !v.cells[k]) { cls.push("fog"); fogNow[k] = 1; } else if (unfog && unfog[k]) { cls.push("unfog"); if (intelNew) intelNew.push([xx, yy]); }
+      if (v && !v.cells[k]) { cls.push("fog"); if (mem.fog && mem.fogSide === sd && !mem.fog[k]) cls.push("refog"); fogNow[k] = 1; } else if (unfog && unfog[k]) cls.push("unfog");
       if (reach[k]) cls.push("reach");
       if (pickable[k]) cls.push("pickable");
       if (thr && thr[k]) { cls.push("thr", "thr-" + thr[k].k, E.OTHER ? E.OTHER[sd] : sd === "usa" ? "china" : "usa"); tipsX.push("Enemy threat: " + thr[k].t.join(", ")); }
@@ -939,14 +1022,14 @@ function make(cfg) {
          what stands on it (units, base and building tags) sits in a layer above that the hex shape doesn't clip */
       var pos = "--hx:" + E.hexLeft(xx, yy) + ";--hy:" + E.hexTop(xx, yy);
       html += '<button type="button" class="' + cls.join(" ") + '" style="' + pos + '" data-x="' + xx + '" data-y="' + yy + '" aria-label="' + cellLabel(xx, yy, b, isl, list.length) + ", " + esc(tips.join(", ")) + '"' + (ui.pick === "sat" ? "" : ' title="' + esc(tips.join(". ")) + '"') + '><i class="hx"></i></button>';
-      if (list.length || b || bat[k] || hit[k]) tops += '<div class="cl' + (cls.indexOf("fog") >= 0 ? " fog" : "") + '" style="' + pos + '">' + inner + "</div>";
+      if (list.length || b || bat[k] || hit[k]) tops += '<div class="cl' + (cls.indexOf("fog") >= 0 ? " fog" : "") + '" data-k="' + k + '" style="' + pos + '">' + inner + "</div>";
     }
     /* a radar island that changed hands widens the view as its name takes the new color */
     var islNew = v && mem.goneIsl && !oldIsl && mem.goneIsl.side === sd && mem.goneIsl.turn === g.turn ? mem.goneIsl : null;
     mem.goneIsl = v && oldIsl ? {side: sd, turn: g.turn, cells: gained(seesWithout(g, sd, []), seesWithout(g, sd, [], oldIsl)).cells,
       at: SC.islands.filter(function (i) { return i.bonus === "radar" && oldIsl[i.id] !== g.islands[i.id] && g.islands[i.id].holder === sd; }).map(function (i) { return i.cells[0]; })} : null;
     if (islNew && islNew.at.length && root.SFFX.intelReveal) setTimeout(function () { root.SFFX.intelReveal(els.map, islNew.cells.map(xyOf), islNew.at, {r: 3, label: "RADAR ISLAND: SEES 3 CELLS"}); }, 30);
-    if (v) { mem.bases = {}; v.bases.forEach(function (b) { mem.bases[b.id] = 1; }); }
+    if (v) { mem.bases = {}; v.bases.forEach(function (b) { mem.bases[b.id] = 1; }); mem.shown = shownKey(v); }
     if (v) { mem.fog = fogNow; mem.fogSide = sd || "white"; mem.fogKey = fogKey; }
     /* the photo plays on the map the moment it is taken, not only as shaded cells (Captain Russell, 20 Dec 2026) */
     if (mem.satSide !== sd) { mem.satKey = null; mem.satSide = sd; }   /* a view switch is not a new photo */
@@ -957,10 +1040,6 @@ function make(cfg) {
       setTimeout(function () { root.SFFX.satPhoto(els.map, sa, hits); }, 30 + i * 900);
     });
     mem.satKey = satN; mem.satTurn = g.turn;
-    if (intelNew && intelNew.length && root.SFFX && root.SFFX.intelReveal) {
-      var orig = (v ? v.units : []).filter(function (q) { return q.x != null; }).map(function (q) { return [q.x, q.y]; });
-      setTimeout(function () { root.SFFX.intelReveal(els.map, intelNew, orig); }, 30);
-    }
     els.map.classList.toggle("fresh", fresh);
     els.map.classList.toggle("aiming", ui.pick === "sat" || ui.pick === "outpost");
     var mfo = O() ? E.focusOf(O().mainEffort) : null, mlk = !!(O() && O().meLock);
