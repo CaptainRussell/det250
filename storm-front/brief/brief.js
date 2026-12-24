@@ -38,7 +38,7 @@
       acts: ["Fly the ISR drone to find the enemy", "Aim the satellite: once the JFACC approves, the photo shows the enemy there now", "Designate up to 2 targets: a 70% strike becomes 85%", "Move a decoy over land: the enemy sees a real unit"]},
     {id: "A4/A7", icon: "seat-a4.svg", mock: "a4", name: "Logistics and Mission Support",
       real: "Keeps the bases running: supply, construction and defense.",
-      acts: ["Lock in each SAM's posture", "Hand out the day's reloads", "Approve the building a seat asks for", "Place an Outpost: 2 supply a day"]},
+      acts: ["Lock in each SAM's posture", "Hand out the day's reloads", "Approve the building a seat asks for", "Send the RED HORSE team to build an Outpost: 2 supply a day"]},
     {id: "A5/A9", icon: "seat-a5.svg", mock: "a5", name: "Plans and Assessment",
       real: "Leads planning, sets the main effort each day and leads the debrief.",
       acts: ["Pick and lock in the main effort", "Approve research requests", "Analysis Window: track the fight every day"]}

@@ -781,7 +781,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 {
   const pin = (g) => { g.lastInject = 99; return g; };
   let g = pin(real({ seed: 70 }));
-  ok(g.units.filter(u => u.side === "usa").length === 6 && g.units.filter(u => u.side === "china").length === 6, "tech tree: 6 starting units a side");
+  ok(g.units.filter(u => u.side === "usa").length === 7 && g.units.filter(u => u.side === "china").length === 7, "tech tree: 7 starting units a side");
   ok(g.supply.usa === 20 && g.supply.china === 20 && !g.buildings.length, "tech tree: 20 supply and no buildings to start");
   ok(!g.units.some(u => E.UNITS[u.type].role === "Bomber"), "tech tree: no bombers to start");
   let cat = E.catalog(g, "usa");
@@ -966,18 +966,52 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   // building an Outpost
   let g = quiet(real({ seed: 120 }));
   ok(Object.keys(g.bases).length === 2 && g.research.usa === 3 && E.researchFor(g, "usa").total === 2 && E.incomeFor(g, "usa").total === 8, "a side starts with its Main Base alone: 8 supply and 2 RP a day, 3 RP on hand");
-  ok(E.outpostWhy(g, "usa", 14, 10) === "" && /home land/.test(E.outpostWhy(g, "usa", 8, 6)) && /2 cells/.test(E.outpostWhy(g, "usa", 14, 5) || E.outpostWhy(g, "usa", 15, 6)) && E.outpostCells(g, "usa").length > 5, "an Outpost goes on home land, 2 cells from another base, not on an island nobody holds");
-  const buy = (at, more) => ({ buy: [Object.assign({ id: "o" + at, item: "bld:outpost", at: "cell:" + at }, more)] });
-  let r = E.resolve(g, { usa: buy("14,10") });
-  const op = Object.values(r.state.bases).find(b => b.side === "usa" && b.kind === "forward");
-  ok(op && op.x === 14 && op.y === 10 && op.hp === E.BASE_HP.forward && r.state.supply.usa === g.supply.usa - 5 + 8 && E.incomeFor(r.state, "usa").total === 10, "an Outpost costs 5, opens at the end of the day and pays 2 supply a day after that");
+  ok(E.outpostWhy(g, "usa", 14, 10) === "" && /must hold/.test(E.outpostWhy(g, "usa", 8, 6)) && /home land/.test(E.outpostWhy(g, "usa", 6, 1)) && /2 cells/.test(E.outpostWhy(g, "usa", 14, 5) || E.outpostWhy(g, "usa", 15, 6)) && E.outpostCells(g, "usa").length > 5, "an Outpost goes on home land, 2 cells from another base, not on an island nobody holds");
+  // an engineer team builds it (24 Dec 2026): start one day, open at the end of the next
+  const team = (g, s = "usa") => g.units.find(u => u.side === s && E.UNITS[u.type].eng && u.alive);
+  const put = (g, x, y, s) => { const t = team(g, s); t.x = x; t.y = y; return t; };
+  const work = (g, s) => ({ [s || "usa"]: { units: { [team(g, s).id]: { op: true } } } });
+  ok(E.validate(g, "usa", { buy: [{ id: "o", item: "bld:outpost", at: "cell:14,10" }] }).errors.length === 1 && !E.catalog(g, "usa").some(c => c.item === "bld:outpost"), "an Outpost can't be bought");
+  ok(E.catalog(g, "usa").some(c => c.item === "unit:redhorse") && E.catalog(g, "china").some(c => c.item === "unit:cneng") && !E.catalog(g, "china").some(c => c.item === "unit:redhorse"), "each side buys its own engineer team");
+  ok(/base already/.test(E.validate(g, "usa", okAll(g, "usa", work(g).usa)).errors[0] || ""), "no Outpost beside the Main Base");
+  ok(E.seatOrders(g, "A4/A7", team(g).id) !== false && E.approverOf(E.spendsOf(g, "usa", work(g).usa)[0].item || "op") !== undefined, "the A4/A7 orders the team");
+  ok(E.moveCells(g, team(g)).every(c => E.dist(c[0], c[1], team(g).x, team(g).y) <= 2), "the team drives 2 cells over land");
+  put(g, 14, 10);
+  ok(E.spendsOf(g, "usa", work(g).usa)[0].cost === 5 && /approval/.test(E.validate(g, "usa", { units: work(g).usa.units, approve: {} }).errors[0]), "starting an Outpost costs 5 and waits for approval");
+  let r = E.resolve(g, work(g));
+  const fwd = (st, s = "usa") => Object.values(st.bases).filter(b => b.side === s && b.kind === "forward" && !b.out);
+  ok(team(r.state).work && !fwd(r.state).length && r.state.supply.usa === g.supply.usa - 5 + 8, "day 1: the work starts and is paid, nothing is open yet");
+  ok(E.moveCells(r.state, team(r.state)).every(c => c[0] === 14 && c[1] === 10) && E.validate(r.state, "usa", okAll(r.state, "usa", work(r.state).usa)).errors.length === 1, "a team at work can't drive off or start again");
+  const lost = structuredClone(r.state); team(lost).alive = false;
+  ok(!fwd(E.resolve(quiet(lost), {}).state).length, "no team, no Outpost");
+  const mid = r.state; r = E.resolve(quiet(mid), {});
+  const op = fwd(r.state)[0];
+  ok(op && op.x === 14 && op.y === 10 && op.hp === E.BASE_HP.forward && !team(r.state).work && E.incomeFor(r.state, "usa").total === 10, "day 2: the Outpost opens, pays 2 supply a day, and the team is free");
   ok(E.researchFor(r.state, "usa").total === 2, "an Outpost sends no research points");
-  ok(E.validate(r.state, "usa", buy("14,10")).errors.length === 1, "no second Outpost on the same cell");
-  const s2 = quiet(real({ seed: 121 })); s2.supply.usa = 40;
-  const many = E.validate(s2, "usa", { buy: [[14, 10], [13, 2], [15, 12], [15, 0]].map((c, i) => ({ id: "m" + i, item: "bld:outpost", at: "cell:" + c })) });
-  ok(many.orders.buy.length === E.OUTPOST_MAX, "at most " + E.OUTPOST_MAX + " Outposts, got " + many.orders.buy.length);
-  const sc = quiet(real({ seed: 122 })); E.setPerk(sc, "usa", "sustain");
-  ok(E.resolve(sc, { usa: buy("14,10") }).state.supply.usa === sc.supply.usa - 3 + 8, "Sustain the Fight: an Outpost costs 3");
+  ok(E.validate(r.state, "usa", okAll(r.state, "usa", work(r.state).usa)).errors.length === 1, "no second Outpost on the same cell");
+  const s2 = structuredClone(r.state); E.addOutpost(s2, "usa", 13, 2); E.addOutpost(s2, "usa", 15, 0); put(s2, 15, 13);
+  ok(E.validate(s2, "usa", okAll(s2, "usa", work(s2).usa)).errors.some(e => /at most|Three|3/.test(e)), "at most " + E.OUTPOST_MAX + " Outposts");
+  const sc = quiet(real({ seed: 122 })); E.setPerk(sc, "usa", "sustain"); put(sc, 14, 10);
+  ok(E.resolve(sc, work(sc)).state.supply.usa === sc.supply.usa - 3 + 8, "Fast builders: an Outpost costs 3");
+  // by air: the airlifter carries the team alone, to an island a garrison holds
+  for (const [s, home] of [["usa", "usa-main"], ["china", "cn-main"]]) {
+    const f = quiet(real({ seed: 123 })), t = team(f, s), al = f.units.find(u => u.side === s && E.UNITS[u.type].role === "Airlift"), gar = f.units.find(u => u.side === s && u.type === "garrison");
+    ok(E.loadWhy(f, s, al, [t.id]) === "" && /whole airlifter/.test(E.loadWhy(f, s, al, [t.id, gar.id])), s + ": the team flies alone");
+    E.lockCargo(f, s, al.id, [t.id]);
+    ok(t.aboard === al.id && E.aboardSam(f, al) === t, s + ": the team is aboard");
+    const isl = E.SCENARIO.islands[1], land = isl.cells.find(c => E.landingOk(c[0], c[1], f));
+    al.x = land[0]; al.y = land[1]; al.parked = false;
+    const lift = { [s]: { units: { [al.id]: { lift: t.id } } } };
+    ok(E.validate(f, s, lift[s]).errors.some(e => /must hold/.test(e)), s + ": not onto an island nobody holds");
+    gar.x = land[0]; gar.y = land[1]; f.islands[isl.id].holder = s;
+    let q = E.resolve(f, lift); const t2 = team(q.state, s);
+    ok(!t2.aboard && t2.x === land[0] && t2.y === land[1], s + ": the team lands");
+    q = E.resolve(quiet(q.state), work(q.state, s)); ok(team(q.state, s).work, s + ": it starts work on the island");
+    const g2 = structuredClone(q.state); g2.units.filter(u => u.type === "garrison").forEach(u => { u.alive = false; });
+    g2.islands[isl.id].holder = null;
+    const w = E.resolve(quiet(g2), {}).state; ok(!fwd(w, s).length && team(w, s).work, s + ": with the garrison gone the Outpost waits");
+    q = E.resolve(quiet(q.state), {}); ok(fwd(q.state, s).length === 1 && fwd(q.state, s)[0].x === land[0], s + ": the island Outpost opens");
+  }
   // hitting an Outpost: 3 hit points, 8 VP, its buildings go with it
   const strike = (coa) => {
     const q = quiet(E.newGame({ seed: 124 })); if (coa) E.setPerk(q, "usa", coa);
@@ -1161,7 +1195,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const g3 = pin(E.newGame({ seed: 33 })), c17 = byLabel(g3, "usa", "C-17 1"), p3 = byLabel(g3, "usa", "Patriot 1");
   const spot = E.moveCells(g3, c17).find(([x, y]) => E.islandAt(x, y) && E.landingOk(x, y, g3)), isl = spot && E.islandAt(spot[0], spot[1]);
   if (spot) {
-    ok(E.validate(g3, "usa", { units: { [c17.id]: { to: spot, lift: p3.id } } }).errors.some(e => /load the SAM first/.test(e)), "a SAM must be loaded and locked in first");
+    ok(E.validate(g3, "usa", { units: { [c17.id]: { to: spot, lift: p3.id } } }).errors.some(e => /load it first/.test(e)), "a SAM must be loaded and locked in first");
     ok(E.validate(g3, "usa", { units: { [c17.id]: { to: spot, load: p3.id, lift: p3.id } } }).errors.length, "a SAM goes only to an island your side holds");
     g3.islands[isl.id].holder = "usa";
     const v3 = E.validate(g3, "usa", { units: { [c17.id]: { to: spot, load: p3.id, lift: p3.id } } });

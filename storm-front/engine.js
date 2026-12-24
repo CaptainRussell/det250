@@ -149,13 +149,15 @@ function cargoUnits(st, u) { return cargoOf(u).map(function (id) { return unitBy
 function cargoCap(st, u) { var d = def(u); return d && d.carry ? d.carry + (has(st, u.side, "lift") ? 1 : 0) : 0; }
 function garrisonUnitsAboard(st, u) { return cargoUnits(st, u).filter(function (q) { return q.type === "garrison"; }); }
 function garrisonsAboard(st, u) { return garrisonUnitsAboard(st, u).length; }
-function aboardSam(st, u) { return cargoUnits(st, u).filter(function (q) { return def(q).sam; })[0] || null; }
+/* a SAM battery or an engineer team: it fills an airlifter alone and lands on an island its side holds */
+function bigLoad(q) { return !!q && q.type !== "decoy" && !!(def(q).sam || def(q).eng); }
+function aboardSam(st, u) { return cargoUnits(st, u).filter(bigLoad)[0] || null; }
 function cargoEmpty(st, u) { return !cargoUnits(st, u).length; }
 function loadList(what) { return (Array.isArray(what) ? what : what ? [what] : []).map(String).filter(function (id, i, a) { return a.indexOf(id) === i; }); }
 function sameLoad(a, b) { return loadList(a).slice().sort().join() === loadList(b).slice().sort().join(); }
 /* Units on this airlifter's cell that it could load: its side's garrisons and SAM batteries, not already aboard. */
 function loadable(st, u) {
-  return st.units.filter(function (q) { return q.alive && q.side === u.side && !q.aboard && q.x === u.x && q.y === u.y && q.type !== "decoy" && (q.type === "garrison" || def(q).sam); }).sort(function (p, q) { return +p.id.slice(1) - +q.id.slice(1); });
+  return st.units.filter(function (q) { return q.alive && q.side === u.side && !q.aboard && q.x === u.x && q.y === u.y && !q.work && (q.type === "garrison" || bigLoad(q)); }).sort(function (p, q) { return +p.id.slice(1) - +q.id.slice(1); });
 }
 function loadWhy(st, side, u, what) {
   var d = u && def(u), b = u && baseAt(st, u.x, u.y), ids = loadList(what);
@@ -163,16 +165,17 @@ function loadWhy(st, side, u, what) {
   if (damaged(u)) return "Damaged: it can't load until it is repaired.";
   if (!cargoEmpty(st, u)) return "Already loaded: land the cargo first.";
   if (!b || b.side !== side) return "Fly to one of your bases to load.";
-  if (!ids.length) return "Pick a garrison or a SAM battery on this base.";
+  if (!ids.length) return "Pick a garrison, a SAM battery or an engineer team on this base.";
   var qs = ids.map(function (id) { return unitById(st, id); });
   for (var i = 0; i < qs.length; i++) {
     var q = qs[i];
-    if (!q || !q.alive || q.side !== side || q.type === "decoy" || !(q.type === "garrison" || def(q).sam)) return "Pick your own garrisons or one SAM battery.";
+    if (!q || !q.alive || q.side !== side || !(q.type === "garrison" || bigLoad(q))) return "Pick your own garrisons, one SAM battery or one engineer team.";
+    if (q.work) return q.label + " is building an Outpost.";
     if (q.x !== u.x || q.y !== u.y) return q.label + " must be on this base.";
     if (q.aboard) return q.label + " is already aboard.";
   }
-  var sams = qs.filter(function (q) { return def(q).sam; });
-  if (sams.length && qs.length > 1) return "A SAM battery fills the whole airlifter.";
+  var big = qs.filter(bigLoad);
+  if (big.length && qs.length > 1) return (def(big[0]).sam ? "A SAM battery" : "An engineer team") + " fills the whole airlifter.";
   if (qs.length > cargoCap(st, u)) return "It carries " + cargoCap(st, u) + " garrison" + (cargoCap(st, u) > 1 ? "s" : "") + ".";
   return "";
 }
@@ -429,13 +432,14 @@ function addOutpost(st, side, x, y) {
   return addBase(st, {id: (side === "usa" ? "usa-o" : "cn-o") + n, side: side, kind: "forward", name: SIDE_NAME[side] + " Outpost " + n, x: x, y: y});
 }
 /* Why an Outpost can't go here, or "" if it can: the side's own home land or an island its garrison holds, not in a city,
-   at least 2 cells from its other bases, OUTPOST_MAX standing at once. queued: cells already on today's buy list. */
-function outpostWhy(st, side, x, y, queued) {
+   at least 2 cells from its other bases, OUTPOST_MAX standing or in work at once. queued: cells other teams start on
+   today; me: the team that asks, so its own site doesn't count against it. */
+function outpostWhy(st, side, x, y, queued, me) {
   if (!inBoard(x, y)) return "Pick a cell on the map.";
-  var isl = islandAt(x, y), q = queued || [];
+  var isl = islandAt(x, y), q = (queued || []).concat(living(st, side).filter(function (t) { return t.work && t.id !== me; }).map(function (t) { return [t.x, t.y]; }));
   var own = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === side; });
   if (own.filter(function (b) { return b.kind !== "main"; }).length + q.length >= OUTPOST_MAX) return OUTPOST_MAX + " Outposts at a time.";
-  if (isl ? islandOwner(st, isl) !== side : !homeCell(side, x, y)) return "Your own home land, or an island your garrison holds.";
+  if (isl ? islandOwner(st, isl) !== side : !homeCell(side, x, y)) return isl ? "Your garrison must hold " + isl.name + " first." : "Only on your own home land, or an island your garrison holds.";
   if (cityAt(x, y)) return "Not in a city.";
   if (baseAt(st, x, y)) return "A base already stands here.";
   if (own.some(function (b) { return dist(b.x, b.y, x, y) < 2; }) || q.some(function (c) { return dist(c[0], c[1], x, y) < 2; })) return "At least 2 cells from your other bases.";
@@ -446,10 +450,13 @@ function outpostCells(st, side, queued) {
   for (var y = 0; y < SC.h; y++) for (var x = 0; x < SC.w; x++) if (!outpostWhy(st, side, x, y, queued)) out.push([x, y]);
   return out;
 }
-/* The cells of the Outposts on a side's buy lists today */
-function queuedOutposts(orders) {
-  return allBuys(orders).filter(function (q) { return q.b && q.b.item === "bld:outpost" && /^cell:/.test(q.b.at || ""); }).map(function (q) { return q.b.at.slice(5).split(",").map(Number); });
+/* The cells where a side's engineer teams start an Outpost today (order op), but the team me */
+function queuedOutposts(st, side, orders, me) {
+  var us = (orders && orders.units) || {};
+  return Object.keys(us).filter(function (id) { return us[id] && us[id].op && id !== me; }).map(function (id) { return unitById(st, id); })
+    .filter(function (u) { return u && u.alive && u.side === side && !u.work; }).map(function (u) { return [u.x, u.y]; });
 }
+function outpostCost(st, side) { return BLD.outpost.cost - (hasPerk(st, side, "sustain") ? 2 : 0); }
 /* Each staff picks its Main Base in planning, on its own home land and not in a city. setBases moves it (and whatever
    stands on it) before day 1; with no pick it stays where the scenario puts it. */
 var BASE_SLOTS = [["main", "main"]];
@@ -722,6 +729,7 @@ function surging(orders, u) { return allBuys(orders).some(function (q) { return 
 function moveAllowance(st, u, orders) {
   var d = def(u); if (!d.move) return 0;
   if (u.rest === st.turn) return 0;                                   /* sits out after a surge */
+  if (u.work) return 0;                                               /* an engineer team building an Outpost stays put */
   if (active(st, "tanker").some(function (e) { return e.unit === u.id; })) return 0;
   var m = d.move;
   if (isAir(u) && u.parked && damaged(u)) return 0;               /* in for repair */
@@ -883,7 +891,7 @@ function arrivalsFor(st, side, type) {
 function buyInfo(st, side, b) {
   var p = String(b && b.item || "").split(":"), kind = p[0], k = p[1];
   if (kind === "unit" && UNITS[k]) return {kind: kind, k: k, name: UNITS[k].name, cost: unitCost(side, k)};
-  if (kind === "bld" && BLD[k]) return {kind: kind, k: k, name: BLD[k].name, cost: BLD[k].cost - (k === "outpost" && hasPerk(st, side, "sustain") ? 2 : 0)};
+  if (kind === "bld" && BLD[k]) return {kind: kind, k: k, name: BLD[k].name, cost: k === "outpost" ? outpostCost(st, side) : BLD[k].cost};
   if (kind === "upg" && UPG[k]) return {kind: kind, k: k, name: UPG[k].name, cost: upgCost(side, k), res: true};
   if (kind === "item" && ITEMS[k]) return {kind: kind, k: k, name: ITEMS[k].name, cost: ITEMS[k].cost};
   return null;
@@ -922,7 +930,7 @@ function allBuys(orders) {
   return out;
 }
 /* The upgrades a side has in work (any number, each ready the day after purchase). Older saves kept one object or null. */
-/* The key the JFACC approves a non-buy spend under: drop:<unit>, ace:<unit>, repair:<base>. */
+/* The key the JFACC approves a non-buy spend under: ace:<unit>, op:<engineer team>, repair:<base>. */
 function spendKey(kind, v) { return kind + ":" + v; }
 /* The satellite photo needs the JFACC's approval too (Captain Russell, 19 Dec 2026): the A2/A6 picks a target, the JFACC
    approves, and only then is it taken. Key sat:<x>,<y>. */
@@ -939,6 +947,7 @@ function spendsOf(st, side, orders) {
     var o = orders.units[id] || {}, u = unitById(st, id); if (!u || u.side !== side) return;
     var nm = UNITS[u.type].name;
     if (o.ace) out.push({key: spendKey("ace", id), name: "ACE strip (" + u.label + ")", cost: BLD.ace.cost, seat: "DIRMOBFOR"});
+    if (o.op) out.push({key: spendKey("op", id), name: "Outpost (" + u.label + ")", cost: outpostCost(st, side), seat: "A4/A7", by: "A4/A7"});   /* a base, so it is approved like a building */
   });
   var rc = has(st, side, "rrr") ? 1 : 2;
   (orders.repair || []).forEach(function (bid) { var b = st.bases[bid]; if (b) out.push({key: spendKey("repair", bid), name: "Runway repair, " + b.name, cost: rc, seat: "A4/A7"}); });
@@ -991,7 +1000,8 @@ function catalog(st, side) {
   out.push({item: "unit:decoy", group: "Units", seat: "A2"});   /* a unit since 23 Dec 2026 (Captain Russell) */
   out.push({item: "unit:garrison", group: "Units", seat: "DIRMOBFOR"});   /* bought, then airlifted (Captain Russell, 21 Dec 2026) */
   /* buildings come first: in the tech tree they unlock everything else */
-  var blds = []; Object.keys(BLD).forEach(function (k) { if (BLD[k].where === "airlift" || k === "depot" || k === "airstrip" || (BLD[k].side && BLD[k].side !== side)) return;   /* the supply depot is off sale (Captain Russell, 20 Dec 2026: five rows, one per directorate) */ blds.push({item: "bld:" + k, group: "Buildings", seat: itemSeat("bld:" + k)}); });
+  out.push({item: "unit:" + (side === "usa" ? "redhorse" : "cneng"), group: "Units", seat: "A4/A7"});   /* builds Outposts (24 Dec 2026) */
+  var blds = []; Object.keys(BLD).forEach(function (k) { if (BLD[k].where === "airlift" || BLD[k].where === "team" || k === "depot" || k === "airstrip" || (BLD[k].side && BLD[k].side !== side)) return;   /* the supply depot is off sale (Captain Russell, 20 Dec 2026: five rows, one per directorate) */ blds.push({item: "bld:" + k, group: "Buildings", seat: itemSeat("bld:" + k)}); });
   out = blds.concat(out);
   Object.keys(UPG).forEach(function (k) { out.push({item: "upg:" + k, group: "Upgrades", seat: UPG[k].seat}); });
   /* no one-time items on sale since 19 Dec 2026 (Captain Russell: munitions resupply and the surge sortie were cut so
@@ -1003,7 +1013,6 @@ function catalog(st, side) {
 function placesFor(st, side, kind) {
   var w = BLD[kind] && BLD[kind].where, out = [];
   if (w === "base" || w === "place") Object.keys(st.bases).forEach(function (k) { if (st.bases[k].side === side) out.push({place: k, name: st.bases[k].name}); });
-  if (w === "site") outpostCells(st, side).forEach(function (c) { out.push({place: "cell:" + c[0] + "," + c[1], name: placeOf(c[0], c[1]), at: c}); });
   if (w === "place" || w === "island") SC.islands.forEach(function (i) { if (islandOwner(st, i) === side) out.push({place: "isl:" + i.id, name: i.name}); });
   return out;
 }
@@ -1064,7 +1073,7 @@ function researchFor(st, side, me) {
 
 /* ---------- checking orders ---------- */
 /* orders = {units: {id: {to:[x,y], loadout:"aa"|"strike", strike:{x,y,target}, salvo:{x,y,target,n},
-   fire:{x,y,target} (DF-26), mode:"sensors"|"stealth"|"scoot" (SAM posture), drop:true, lift:SAM id (airlift a SAM), looks:type (a decoy)}},
+   fire:{x,y,target} (DF-26), mode:"sensors"|"stealth"|"scoot" (SAM posture), drop:true, lift:unit id (airlift a SAM or engineer team), op:true (an engineer team starts an Outpost), looks:type (a decoy)}},
    sat:[x,y], sat2:[x,y] (Second look), mainEffort:focus key, meLock:true, repair:[baseId],
    buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true|false} (JFACC: true approved and locked, false denied), reload:[unit id] (A4/A7),
    mark:[enemy unit or building id] (A2, up to MARKS)}. A unit's loadout may also be "sead" (multirole), and task "sweep"|"hunt" (fighters).
@@ -1073,16 +1082,16 @@ function validate(st, side, orders) {
   orders = orders || {};
   var out = {units: {}, sat: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}}, errors = [];
   /* every use of supply needs the JFACC's approval (Captain Russell, 13 Dec 2026): buys by their id, the rest by spendKey */
-  var okd = orders.approve || {}, needOk = function (key, cost, label) {
+  var okd = orders.approve || {}, needOk = function (key, cost, label, who) {
     if (cost > APPROVE && okd[key] === false) return false;   /* the JFACC denied it: dropped, no error */
-    if (cost > APPROVE && !okd[key]) { errors.push(label + " (" + cost + " supply) needs the JFACC's approval."); return false; }
+    if (cost > APPROVE && !okd[key]) { errors.push(label + " (" + cost + " supply) needs the " + (who || "JFACC") + "'s approval."); return false; }
     if (cost > APPROVE) out.approve[key] = true; return true;
   }, actOk = function (key, label) {
     if (okd[key] === false) return false;
     if (!okd[key]) { errors.push(label + " needs the JFACC's approval."); return false; }
     out.approve[key] = true; return true;
   };
-  var spend = 0, have = st.supply[side] || 0, rspend = 0, rhave = researchOf(st, side); var aceIsl = {};
+  var spend = 0, have = st.supply[side] || 0, rspend = 0, rhave = researchOf(st, side); var aceIsl = {}, opSites = [];
   Object.keys(orders.units || {}).forEach(function (id) {
     var o = orders.units[id] || {}, u = unitById(st, id);
     if (!u || !u.alive || u.side !== side) { errors.push("No unit " + id + " to order."); return; }
@@ -1135,10 +1144,10 @@ function validate(st, side, orders) {
       var lw = loadWhy(st, side, u, o.load);
       if (lw && !(u.loadDay === st.turn && sameLoad(o.load, cargoOf(u)))) errors.push(name + ": " + lw);
       else if (!lw) { c.load = loadList(o.load); var lq = c.load.map(function (q) { return unitById(st, q); });
-        gAboard = lq.filter(function (q) { return q.type === "garrison"; }).length; sAboard = lq.filter(function (q) { return def(q).sam; })[0] || null; }
+        gAboard = lq.filter(function (q) { return q.type === "garrison"; }).length; sAboard = lq.filter(bigLoad)[0] || null; }
     }
     if (u.aboard && unitById(st, u.aboard) && unitById(st, u.aboard).alive) {
-      if (o.to || o.fire || o.mode || o.ace) errors.push(name + " is packed aboard " + unitById(st, u.aboard).label + ": it moves with it and can't act.");
+      if (o.to || o.fire || o.mode || o.ace || o.op) errors.push(name + " is packed aboard " + unitById(st, u.aboard).label + ": it moves with it and can't act.");
       out.units[id] = {}; return;
     }
     if (o.drop) {
@@ -1158,14 +1167,23 @@ function validate(st, side, orders) {
       else if (hasB(st, side, "ace", "isl:" + ai.id) || hasB(st, side, "airstrip", "isl:" + ai.id) || aceIsl[ai.id]) errors.push(name + ": " + ai.name + " already has a strip.");
       else if (needOk(spendKey("ace", id), BLD.ace.cost, name + ": the ACE strip")) { c.ace = true; aceIsl[ai.id] = true; spend += BLD.ace.cost; }
     }
+    /* An engineer team that stays put starts an Outpost where it stands (Captain Russell, 24 Dec 2026) */
+    if (o.op) {
+      var ow = d.eng && !u.work ? outpostWhy(st, side, u.x, u.y, opSites, id) : "";
+      if (!d.eng) errors.push(name + ": only an engineer team builds an Outpost.");
+      else if (u.work) errors.push(name + ": already building an Outpost.");
+      else if (c.to) errors.push(name + ": the team must stay put to build the Outpost.");
+      else if (ow) errors.push(name + ": can't build an Outpost here. " + ow);
+      else if (needOk(spendKey("op", id), outpostCost(st, side), name + ": the Outpost", "A4/A7")) { c.op = true; opSites.push([u.x, u.y]); spend += outpostCost(st, side); }
+    }
     /* airlift a SAM (Captain Russell, 21 Dec 2026): the airlifter starts the day on one of its bases in the SAM's cell
        and flies it to an island its side holds, in place of garrisons */
     if (o.lift) {
       var sam = unitById(st, o.lift), li = islandAt(end[0], end[1]);
-      if (!d.carry) errors.push(name + ": can't carry a SAM.");
-      else if (!sam || !sAboard || sAboard.id !== sam.id) errors.push(name + ": load the SAM first: on one of your bases, pick it as the cargo and lock it in.");
+      if (!d.carry) errors.push(name + ": can't carry it.");
+      else if (!sam || !sAboard || sAboard.id !== sam.id) errors.push(name + ": load it first: on one of your bases, pick it as the cargo and lock it in.");
       else if (loads) errors.push(name + ": it has no room.");
-      else if (!li) errors.push(name + ": fly the SAM to an island your side holds.");
+      else if (!li) errors.push(name + ": fly " + sam.label + " to an island your side holds.");
       else if (!friendlyLand(st, side, end[0], end[1])) errors.push(name + ": your side must hold " + li.name + " first.");
       else if (!landingOk(end[0], end[1], st)) errors.push(name + ": airlift can't land there (jungle, high ground or monsoon).");
       else { c.lift = sam.id; loads++; }
@@ -1180,13 +1198,13 @@ function validate(st, side, orders) {
   var liftedSam = {}, loadedSam = {};
   Object.keys(out.units).forEach(function (id) {
     var c = out.units[id]; if (!c.load) return;
-    var bad = c.load.filter(function (q) { var sc = out.units[q]; return loadedSam[q] || (sc && (sc.to || sc.fire || sc.ace)); });
+    var bad = c.load.filter(function (q) { var sc = out.units[q]; return loadedSam[q] || (sc && (sc.to || sc.fire || sc.ace || sc.op)); });
     if (bad.length) { errors.push(unitById(st, id).label + ": " + unitById(st, bad[0]).label + " can't be loaded and also move or act today."); delete c.load; delete c.lift; delete c.drop; return; }
     c.load.forEach(function (q) { loadedSam[q] = true; });
   });
   Object.keys(out.units).forEach(function (id) {
     var c = out.units[id]; if (!c.lift) return;
-    if (liftedSam[c.lift]) { errors.push(unitById(st, id).label + ": that SAM is already moving today."); delete c.lift; return; }
+    if (liftedSam[c.lift]) { errors.push(unitById(st, id).label + ": " + unitById(st, c.lift).label + " is already moving today."); delete c.lift; return; }
     liftedSam[c.lift] = true;
   });
   /* SAM and bomber reloads (A4/A7, Captain Russell, 21 Dec 2026): a reload fills a SAM's missiles or puts one salvo
@@ -1231,7 +1249,6 @@ function validate(st, side, orders) {
   });
   /* the buy list, in order: each entry must be legal, approved if it is over APPROVE, and affordable */
   var approve = okd, seen = {}, surged = {};
-  var sites = [];
   allBuys(orders).forEach(function (q) {
     var b = q.b || {}, info = buyInfo(st, side, b), label = info ? info.name : "That item";
     if (!info || !b.id || seen[b.id]) { errors.push("Buy list: " + label + " isn't something you can buy."); return; }
@@ -1250,11 +1267,8 @@ function validate(st, side, orders) {
     if (info.kind === "bld") {
       var bd = BLD[info.k];
       if (bd.where === "airlift" || (bd.side && bd.side !== side)) { errors.push("Buy list: " + label + " isn't yours to buy."); return; }
-      if (bd.where === "site") {
-        var sc2 = /^cell:\d+,\d+$/.test(b.at || "") ? b.at.slice(5).split(",").map(Number) : [-1, -1], why = outpostWhy(st, side, sc2[0], sc2[1], sites);
-        if (why) { errors.push("Buy list: " + label + ": " + why); return; }
-        e.at = b.at;
-      } else if (!placesFor(st, side, info.k).some(function (q) { return q.place === b.at; })) { errors.push("Buy list: " + label + " can't go there."); return; }
+      if (bd.where === "team") { errors.push("Buy list: an engineer team builds an Outpost."); return; }
+      if (!placesFor(st, side, info.k).some(function (q) { return q.place === b.at; })) { errors.push("Buy list: " + label + " can't go there."); return; }
       if (buildings(st, side, info.k, b.at).length || out.buy.some(function (q) { return q.item === b.item && q.at === b.at; })) { errors.push("Buy list: there is already a " + label + " at " + placeName(st, b.at) + "."); return; }
       e.at = b.at;
     }
@@ -1277,7 +1291,6 @@ function validate(st, side, orders) {
       if (spend + info.cost > have) { errors.push("Buy list: not enough supply for " + label + " (" + info.cost + "); " + Math.max(0, have - spend) + " left."); return; }
       spend += info.cost;
     }
-    if (b.item === "bld:outpost") sites.push(e.at.slice(5).split(",").map(Number));
     e.cost = info.cost;
     if (info.cost > APPROVE) out.approve[e.id] = true;
     out.buy.push(e);
@@ -1845,6 +1858,15 @@ function resolve(prev, rawOrders) {
       st.buildings.push({id: "b" + (st.nextId++), side: s, kind: "ace", place: "isl:" + isl.id, x: gq.x, y: gq.y, alive: true, built: st.turn});
       log({k: "build", side: s, at: [gq.x, gq.y], what: "ace", text: SIDE_NAME[s] + " " + gq.label + " builds an ACE strip on " + isl.name + " (-" + BLD.ace.cost + " supply). Aircraft can refuel and park there from tomorrow."});
     });
+    /* An engineer team that lived through the day starts its Outpost: paid now, open at the end of the next day (24 Dec 2026) */
+    Object.keys(O[s].units).forEach(function (id) {
+      var o = O[s].units[id], t = unitById(st, id); if (!o.op || !t || !t.alive || t.work) return;
+      var cost = outpostCost(st, s), isl = islandAt(t.x, t.y);
+      if (isl && islandOwner(st, isl) !== s) { log({k: "info", side: s, at: [t.x, t.y], text: SIDE_NAME[s] + " " + t.label + " couldn't start its Outpost: your garrison no longer holds " + isl.name + "."}); return; }
+      if (st.supply[s] < cost) { log({k: "info", side: s, text: SIDE_NAME[s] + " couldn't pay " + cost + " supply for an Outpost."}); return; }
+      st.supply[s] -= cost; t.work = {turn: st.turn};
+      log({k: "build", side: s, at: [t.x, t.y], unit: t.id, what: "opwork", text: SIDE_NAME[s] + " " + t.label + " starts an Outpost at " + placeOf(t.x, t.y) + " (-" + cost + " supply). It opens at the end of day " + (st.turn + 1) + "."});
+    });
     /* runway repairs: paid now, open at the end of the next day (the same day with Rapid runway repair) */
     bases.forEach(function (b) { if (b.runway === "cratered" && b.repair && st.turn >= b.repair) { b.runway = "open"; b.repair = 0; log({k: "repair", side: s, at: [b.x, b.y], text: b.name + " runway repaired."}); } });
     var rrr = has(st, s, "rrr"), rc = rrr ? 1 : 2;
@@ -1917,8 +1939,17 @@ function resolve(prev, rawOrders) {
     log({k: "income", side: s, quiet: true, text: SIDE_NAME[s] + " income +" + inc.total + " supply (" + inc.parts.join(", ") + ") and +" + rs.total + " research points (" + rs.parts.join(", ") + ")."});
   });
 
-  /* 9. Arrivals: bought units and buildings are ready for the next day */
+  /* 9. Arrivals: Outposts, bought units and buildings are ready for the next day */
   SIDES.forEach(function (s) {
+    /* an Outpost opens the day after its team started, once its side still has the ground; on an island it waits for the garrison */
+    living(st, s).forEach(function (t) {
+      if (!t.work || t.work.turn >= st.turn) return;
+      if (outpostWhy(st, s, t.x, t.y, null, t.id)) { log({k: "info", side: s, at: [t.x, t.y], text: SIDE_NAME[s] + " " + t.label + "'s Outpost waits: your garrison must hold the island."}); return; }
+      t.work = null;
+      var nb = addOutpost(st, s, t.x, t.y);
+      living(st, s).forEach(function (u) { if (isAir(u) && u.x === nb.x && u.y === nb.y) u.parked = true; });
+      log({k: "build", side: s, at: [nb.x, nb.y], unit: t.id, what: "outpost", text: nb.name + " is open at " + placeOf(nb.x, nb.y) + "."});
+    });
     O[s].buy.forEach(function (b) {
       var info = buyInfo(st, s, b);
       if (info.kind === "unit") {
@@ -1926,14 +1957,6 @@ function resolve(prev, rawOrders) {
         if (info.k === "decoy") dress(st, u, SF.DECOY_LOOKS[s][0]);
         if (isAir(u)) u.parked = true;
         log({k: "arrive", side: s, at: [base.x, base.y], text: SIDE_NAME[s] + " " + u.label + " arrives at " + base.name + "."});
-      }
-      if (b.item === "bld:outpost") {
-        var oc = placeXY(st, b.at), bad = outpostWhy(st, s, oc[0], oc[1]);
-        if (bad) { st.supply[s] += b.cost; log({k: "info", side: s, text: SIDE_NAME[s] + " couldn't build its Outpost at " + placeOf(oc[0], oc[1]) + ". Supply refunded."}); return; }
-        var nb = addOutpost(st, s, oc[0], oc[1]);
-        living(st, s).forEach(function (u) { if (isAir(u) && u.x === nb.x && u.y === nb.y) u.parked = true; });
-        log({k: "build", side: s, at: oc, what: "outpost", text: nb.name + " is open at " + placeOf(oc[0], oc[1]) + "."});
-        return;
       }
       if (info.kind === "bld") {
         var xy = placeXY(st, b.at);
@@ -2115,7 +2138,7 @@ function defectorText(st, side, seat) {
     var b = [];
     if (c.to) b.push("to " + placeOf(c.to[0], c.to[1]));
     if (c.strike) b.push("strike at " + placeOf(c.strike.x, c.strike.y)); if (c.salvo) b.push("salvo at " + placeOf(c.salvo.x, c.salvo.y));
-    if (c.fire) b.push("DF-26 at " + placeOf(c.fire.x, c.fire.y)); if (c.drop) b.push("garrison drop"); if (c.ace) b.push("ACE strip"); if (c.mode) b.push(c.mode);
+    if (c.fire) b.push("DF-26 at " + placeOf(c.fire.x, c.fire.y)); if (c.drop) b.push("garrison drop"); if (c.ace) b.push("ACE strip"); if (c.op) b.push("starts an Outpost"); if (c.mode) b.push(c.mode);
     if (b.length) bits.push(u.label + " " + b.join(", "));
   });
   allBuys(o).forEach(function (q) { if (itemSeat(q.b.item) !== seat) return; var i = buyInfo(st, them, q.b); if (i) bits.push("bought " + i.name); });
@@ -2280,7 +2303,7 @@ var Engine = {
   closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, samHidden: samHidden, postureLocked: postureLocked, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
-  BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts,
+  BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,
   hasPerk: hasPerk, stepsOf: stepsOf, satTaken: satTaken, satShots: satShots, satLeft: satLeft, satAreas: satAreas, satCap: satCap, satAims: satAims, satTake: satTake,
   /* gameplay review (21 Dec 2026) */
   damaged: damaged, rtbCell: rtbCell, SCORE: SCORE, killPts: killPts, casOk: casOk,

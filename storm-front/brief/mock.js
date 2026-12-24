@@ -40,7 +40,7 @@
   };
 
   /* the game's own unit shapes (shapes.js), picked by the label under the token */
-  var TYPE = {"F-22": "f22", "F-35A": "f35", "J-20": "j20", "J-35A": "j35", "B-2": "b2", "H-6K": "h6k", "C-17": "c17", "Y-20": "c17", "KC-46": "kc46", "YY-20": "kc46", "E-3G": "e3", "KJ-500": "e3", "RQ-4": "rq4", "WZ-7": "rq4", "Patriot": "patriot", "HQ-9": "hq9", "Garrison": "garrison"};
+  var TYPE = {"F-22": "f22", "F-35A": "f35", "J-20": "j20", "J-35A": "j35", "B-2": "b2", "H-6K": "h6k", "C-17": "c17", "Y-20": "c17", "KC-46": "kc46", "YY-20": "kc46", "E-3G": "e3", "KJ-500": "e3", "RQ-4": "rq4", "WZ-7": "rq4", "Patriot": "patriot", "HQ-9": "hq9", "Garrison": "garrison", "RED HORSE": "redhorse"};
   function typeOf(u) { return TYPE[u.lb] || (AIR[u.t] ? "f22" : "patriot"); }
   function sightOf(u) { return u.see != null ? u.see : u.t === "awacs" || u.t === "drone" ? 3 : 2; }
   function tok(u) {
@@ -354,7 +354,7 @@
     ["DIRMOBFOR", "b-amh", "Air Mobility Hangar", [["c17", "C-17"], ["garrison-usa", "Garrison"]], [["u-boom", "Tanker boom"], ["u-lift", "Strategic airlift"]]],
     ["A3", "b-sqops", "Squadron Ops", [["f22", "F-22"], ["cca", "CCA"]], [["u-lraam", "Long-range missiles"], ["u-pods", "Targeting pods"]]],
     ["A2/A6", "b-isr", "ISR Ops Center", [["rq4", "RQ-4"], ["e3", "E-3G"], ["it-decoy", "Decoy"]], [["u-sensor", "Sensor fusion"], ["u-constellation", "Constellation"]]],
-    ["A4/A7", "b-ces", "Civil Engineers", [["patriot", "Patriot"]], [["u-agile", "Agile logistics"], ["u-erint", "Longer-range SAMs"]]]
+    ["A4/A7", "b-ces", "Civil Engineers", [["patriot", "Patriot"], ["redhorse", "RED HORSE"]], [["u-agile", "Agile logistics"], ["u-erint", "Longer-range SAMs"]]]
   ];
   var BUILT = {"b-isr": 1, "b-ces": 1};
   function fdTile(k, name, st, cls) {
@@ -367,18 +367,19 @@
       FD.map(function (r) {
         var built = BUILT[r[1]];
         return '<div class="fdr" data-row="' + r[0] + '" style="--st:' + TONE[r[0]] + '"><div class="fdband">' + (full ? faceOf(r[0]) : "") + "<b>" + r[0] + "</b></div>" +
-          '<div class="fdc' + (r[0] === "A4/A7" ? " two" : "") + '">' + fdTile(r[1], r[2], built ? "built" : "", "bld") + (r[0] === "A4/A7" ? fdTile("base-op-usa", "Outpost", "", "bld") : "") + "</div>" +
+          '<div class="fdc">' + fdTile(r[1], r[2], built ? "built" : "", "bld") + "</div>" +
           '<div class="fdc">' + r[3].map(function (t) { return fdTile(t[0], t[1], built ? "" : "lock"); }).join("") + "</div>" +
           '<div class="fdc">' + r[4].map(function (t) { return fdTile(t[0], t[1], built ? "" : "lock"); }).join("") + "</div></div>";
       }).join("") + "</div>";
   }
 
   /* A4/A7 (Captain Russell, 21 Dec 2026): lock in a SAM's posture (Hit and Run), it fires and slips to the next cell,
-     the A4/A7 hands it a reload, approves the A3's building request, then places an Outpost (22 Dec 2026). Moves are real: a Patriot moves up to 2 cells. */
+     the A4/A7 hands it a reload, approves the A3's building request, then sends the RED HORSE team to build an Outpost
+     (24 Dec 2026: it drives there, works a day, then it opens). Moves are real: a Patriot and the team move up to 2 cells. */
   S.a4 = {
     html: function () {
       return bar({who: "A4/A7", face: faceOf("A4/A7")}) + '<div class="mmap">' + mapSvg({fog: "auto", bases: ["umain", "uo1", "cmain"], hidBases: ["uo1"], units: [
-        {id: "pat", t: "sam", s: "usa", at: [1, 4, 0, 6], lb: "Patriot"}, {id: "wz7", t: "drone", s: "china", at: [6, 1], lb: "WZ-7"}]}) + "</div>" +
+        {id: "pat", t: "sam", s: "usa", at: [1, 4, 0, 6], lb: "Patriot"}, {id: "rh", t: "redhorse", s: "usa", at: [1, 3, 16, 14], lb: "RED HORSE"}, {id: "wz7", t: "drone", s: "china", at: [6, 1], lb: "WZ-7"}]}) + "</div>" +
         '<div class="mover sampos"><p class="sph">Patriot posture</p><div class="spc">' +
           '<span data-p="s"><b>Enhanced Sensors</b><small>Sees 1 cell farther</small></span><span data-p="t"><b>Stealth</b><small>Hidden until it shoots</small></span><span data-p="h"><b>Hit and Run</b><small>Moves after it fires</small></span></div>' +
           '<button type="button" class="lockp" tabindex="-1">Lock in Hit and Run</button>' +
@@ -402,8 +403,10 @@
         .d(function (a) { a.cur(".fdask .ok"); }).w(900).d(function (a) { a.click(); a.cls(".fdask .ok", "pick"); }).w(500)
         .d(function (a) { a.cls('.fdpop .ft[data-t="b-sqops"]', "ask", false); a.cls('.fdpop .ft[data-t="b-sqops"]', "onl"); a.count("[data-sup]", 16, 700); a.pop(".mbar .msup", "-4", "#f1be48"); }).w(1100)
         .d(function (a) { a.cls('.fdpop .fdr[data-row="A3"] .fdc .ft', "unl"); }).w(1500)
-        .d(function (a) { a.curOff(); a.cls(".fdpop", "on", false); a.act(3); a.tint([[0, 0], [0, 1], [1, 1], [0, 5], [0, 6], [1, 6], [0, 7]], "okc"); }).w(900)
-        .d(function (a) { a.cur([1, 1]); }).w(900).d(function (a) { a.click(); a.cls(".hx.okc", "okc", false); a.base("uo1"); a.count("[data-sup]", 11, 700); a.pop(".mbar .msup", "-5", "#f1be48"); }).w(1200)
+        .d(function (a) { a.curOff(); a.cls(".fdpop", "on", false); a.act(3); a.tint([[0, 1], [1, 1]], "okc"); }).w(900)
+        .d(function (a) { a.cur([1, 1]); }).w(900).d(function (a) { a.click(); a.cls(".hx.okc", "okc", false); a.curOff(); a.move("rh", [1, 1, 14, 10], 1500); }).w(1700)
+        .d(function (a) { a.float("rh", "Building an Outpost", "#f1be48"); a.count("[data-sup]", 11, 700); a.pop(".mbar .msup", "-5", "#f1be48"); }).w(1700)
+        .d(function (a) { a.base("uo1"); a.float([1, 1], "Next day: open", "#60a5fa"); }).w(1300)
         .d(function (a) { a.curOff(); a.float([1, 1], "+2 a day", "#f1be48", -24, "sup"); }).w(2400);
     }
   };

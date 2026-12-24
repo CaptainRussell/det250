@@ -2,6 +2,10 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Outposts built by engineer teams (24 Dec 2026)
+
+An Outpost now needs a RED HORSE team (USA) or an airfield engineer team (China) on the site for a day. 180 matches on the Classic map (20 per pairing): **USA 54%, China 46%, draw 1%**; 126 on random maps (14 per pairing): **USA 53%, China 45%, draw 2%**. In 30 more matches the first Outpost opened on day 4 on average, and the computer staffs opened 1 or 2 a side. They only drive their teams on land, so flying a team to an island is not tested by these runs. No other numbers were changed; the cadet playtest decides.
+
 ## Main Base win and Show of force (24 Dec 2026)
 
 Destroying a Main Base now ends the match, and the A5/A9 can take 1 VP as the day's main effort. 180 matches on each kind of map (20 per pairing): Classic **USA 45%, China 53%, draw 2%**, random maps **USA 52%, China 44%, draw 3%**. No computer staff destroyed a Main Base, so that win is still untested by play. A separate check fired full salvos at a Main Base every day (200 tries each), the middle result: two B-2s need 2 days with no SAMs there, 3 with one HQ-9 and 4 with three; two H-6Ks need 3, 4 and 5 days. Bombers also have to be built and flown there first. No numbers were changed; the cadet playtest decides.

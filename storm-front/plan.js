@@ -41,7 +41,7 @@ var SCH = {
   base: {art: "coa-base.webp", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
     build: ["wsa", "sqops"]},
   turtle: {art: "coa-turtle.webp", opt: ["Hold", [["home", "Home coast only"], ["near", "Home and the nearest island"]]],
-    build: ["ces", "outpost"]},
+    build: ["ces", "isr"]},
   feint: {art: "coa-feint.webp", opt: ["Land on", [["far", "The farthest island"], ["port", "The port island"], ["near", "The nearest island"]]],
     build: ["isr", "amh"]}
 };
@@ -1160,7 +1160,7 @@ function snap(g) {
   return {t: g.turn, vp: clone(g.vp), u: g.units.filter(function (u) { return u.alive && u.x != null && !u.aboard; }).map(function (u) { return [u.id, u.type, u.side, u.x, u.y]; }),
     isl: SC.islands.map(function (i) { return g.islands[i.id].holder; }), see: see, gh: gh};
 }
-function short(type) { var d = U[type]; return d ? d.tag || d.short : type; }
+function short(type) { var d = U[type]; return d ? d.eng ? "ENG" : d.tag || d.short : type; }
 function miniMap(sn, mode, terrain, extra) {
   /* mode: "truth", "usa" or "china" (what that side saw) */
   var c = 10, h = "", bits = mode === "truth" ? null : sn.see[mode];
