@@ -2752,3 +2752,11 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .tpanel.fd>*:not(.ttpane){display:none} .ttpane>.ttdet{border:0;padding:0;overflow:visible} .ttpane>.ttdet.std>*:not(.tdpic){margin-left:0;margin-right:0}
 .ttpane .tdpic{border-radius:12px;overflow:hidden} .ttpane .tdfacts{grid-template-columns:1fr 1fr} .ttpane .tdfacts>span:first-child{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}
 .pmap .ttwrap.dock{z-index:8;border-radius:6px;overflow:hidden} .fdplan.on{box-shadow:0 0 0 2px var(--d250-pick)}
+/* what a unit is for, beside its name (Captain Russell, 24 Dec 2026) */
+.jobt{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800;line-height:1.35;white-space:nowrap;background:rgba(255,255,255,.1);color:var(--d250-ink)}
+.ujob{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ucard .blk2,.ucard .tdtx{margin:8px 0 0} .ucard .tdtx{margin-top:2px}
+.ubon .ub.pk{display:flex;align-items:center;gap:8px} .ubon .ub.pk img{flex:none;width:76px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.ucard .blk2+.stiles{margin-top:3px}
+/* what an island pays above the normal amount (Captain Russell, 24 Dec 2026) */
+.prize .pxt{display:inline-flex;align-items:center;gap:3px;padding:1px 9px;border-radius:999px;font-style:normal;font-size:.88em;white-space:nowrap;background:#14532d;color:#bbf7d0}

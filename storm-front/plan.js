@@ -477,7 +477,7 @@ function unitBody(side, k) {
   var S = root.SFUI, d = U[k]; if (!d || !S) return "";
   var n = 0, at = []; (SC.start[side] || []).forEach(function (q) { if (q[0] !== k) return; n++; var w = q[1] ? SPOT_NAME[q[1].split("-").pop()] || q[1] : "In orbit"; if (at.indexOf(w) < 0) at.push(w); });
   return '<span class="upic">' + awPic(k, side) + "</span>" +
-    '<p class="ukind">' + esc(S.roleOf ? S.roleOf(d) : d.role) + "</p><h4>" + esc(d.name) + (n > 1 ? " <small>×" + n + "</small>" : "") + "</h4>" +
+    '<h4 class="ujob">' + esc(d.name) + (n > 1 ? " <small>×" + n + "</small>" : "") + (S.jobTag ? S.jobTag(k) : "") + "</h4>" +
     '<p class="uat">' + (d.kind === "space" ? "In orbit" : "Starts at " + esc(at.join(", "))) + ". Belongs to the " + esc(SEAT_NAME[E.seatOfType(k) || "A4/A7"].split(" /")[0]) + ".</p>" +
     '<p class="utx">' + esc(S.unitText ? S.unitText(k) : d.role) + "</p>" + (S.stats ? S.stats(d) : "");
 }
