@@ -8,7 +8,7 @@ S=sys.argv[1].rstrip('/')+'/'; OUT=sys.argv[2].rstrip('/')+'/'
 NAVY=(20,24,36)
 photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'f22':('F-22 Raptor.jpg',.5,.5),'j20':('J-20.jpg',.5,.5),'f35':('F-35.jpg',.5,.5),'j35':('J-35A.avif',.5,.45),
- 'b2':('B-2 Spirit.jpg',.5,.45),'h6k':('H-6K.jpg',.5,.5),'kc46':('KC 46-A.jpg',.5,.5),'yy20':('YY-20A.jpg',.5,.5),
+ 'b2':('B-2 Spirit.jpg',.5,.45),'h6k':('H-6K.jpg',.5,.5),'kc46':('KC 46-A.jpg',.5,.5),'yy20':('YY-20 Drogues.jpg',.5,.5),
  'c17':('C-17 Globemaster.jpg',.5,.35),'y20':('Y-20 Kunpeng.jpg',.5,.5),'e3':('E-3 Sentry.jpg',.5,.5),'kj500':('KJ-500.jpg',.5,.45),
  'rq4':('RQ-4.jpg',.5,.5),'wz7':('WZ-7 Soaring Dragon.webp',.6,.5),'patriot':('Patriot Battery Launcher.jpg',.55,.5),
  'hq9':('HQ-9 Launcher.jpg',.5,.6),'kh11':('HK-11.png',.5,.5),'yaogan':('Yaogan.jpg',.5,.5),'cca':('YFQ-42A.jpg',.5,.5),
@@ -59,6 +59,16 @@ emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
 # cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: these have a thin line down their edges
 CUT={'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
+# where the aircraft sits in its photo (left, top, right, bottom, 0 to 1): the crop centers on it and it fills about
+# 90% of the picture, like the J-20 (Captain Russell, 24 Dec 2026); a fifth number sets another share
+BOX={'b2':(.071,.418,.826,.697),'c17':(.133,.026,.92,.73,.93),'cca':(.095,.16,.848,.53),'e3':(.074,.098,.937,.873),
+ 'f22':(.063,.054,.97,.832),'f35':(.14,.37,.886,.642),'h6k':(.038,.285,.97,.693),'kc46':(.044,.218,.975,.764),
+ 'kj500':(.034,.2,.962,.743),'rq4':(.216,.288,.851,.691),'wz7':(.11,.51,.608,.782),'y20':(.186,.022,1,.778)}
+def frame(im,b):
+    fill=b[4] if len(b)>4 else .9; w,h=im.size; l,t,r,d=b[0]*w,b[1]*h,b[2]*w,b[3]*h
+    cw=min(max((r-l)/fill,(d-t)/fill*W/H),w,h*W/H); ch=cw*H/W
+    x=min(max((l+r-cw)/2,0),w-cw); y=min(max((t+d-ch)/2,0),h-ch)
+    return im.crop((int(x),int(y),int(x+cw),int(y+ch))).resize((W,H),Image.LANCZOS)
 def inset(im,k):
     l,t,r,b=CUT.get(k,(0,0,1,1)); return im.crop((int(l*im.width),int(t*im.height),int(r*im.width),int(b*im.height)))
 def cover(im,fx,fy):
@@ -77,7 +87,8 @@ def cutwhite(im, thr=235):
             px[x,y]=(0,0,0,0); q.extend([(x+1,y),(x-1,y),(x,y+1),(x,y-1)])
     return im.crop(im.getbbox())
 for k,(f,fx,fy) in photo.items():
-    cover(inset(Image.open(S+f).convert('RGB'),k),fx,fy).save(OUT+k+'.webp',quality=72,method=6)
+    im=Image.open(S+f).convert('RGB')
+    (frame(im,BOX[k]) if k in BOX else cover(inset(im,k),fx,fy)).save(OUT+k+'.webp',quality=72,method=6)
 for k,f in emblem.items():
     im=Image.open(S+f).convert('RGBA')
     if k=='i-defector': im=cutwhite(im.convert('RGB'))
