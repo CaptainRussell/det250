@@ -58,7 +58,7 @@ Each side's decoys imitate its own types: USA Patriot, F-22, F-35A, B-2; China H
 
 ## The map
 
-- Classic map: China holds the west edge, the USA the east. Not mirrored: the coasts, bases and islands sit differently, but the islands are shared out: from the default Main Bases Banoka Island is 5 steps from China and 10 from the USA, Tavu Atoll 5 from the USA and 11 from China, and Port Selang 5 from the USA and 7 from China. An Outpost can bring each side within 3 steps of its near island.
+- Classic map: China holds the west edge, the USA the east. Not mirrored: the coasts, bases and islands sit differently, but the islands are shared out: from the default Main Bases Banoka Island is 5 steps from China and 10 from the USA, Tavu Atoll 5 from the USA and 11 from China, and Port Selang 6 from both. An Outpost can bring each side within 3 steps of its near island.
 - Random maps are dealt with a loose fairness check, so one map can lean a little to either side.
 
 ## Balance so far (computer-run matches)

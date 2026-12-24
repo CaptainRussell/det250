@@ -194,9 +194,9 @@ function pack(g, c) {
 // 9. Garrisons, holding an island, income and points
 {
   const g = E.newGame({ seed: 9 });
-  const c = place(g, "usa", "C-17 1", 9, 5); pack(g, c);
+  const c = place(g, "usa", "C-17 1", 8, 5); pack(g, c);
   g.supply.usa = 4;
-  const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 6], drop: true } } } });
+  const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 7], drop: true } } } });
   const s = r.state;
   ok(s.units.some(u => u.type === "garrison" && u.side === "usa"), "garrison landed");
   ok(s.islands.center.holder !== "usa" && s.vp.usa === 0, "a garrison holds the island from the day after it lands");
@@ -205,7 +205,7 @@ function pack(g, c) {
     ok(q.vp.usa === E.SCORE.island, "+" + E.SCORE.island + " VP a day for holding, got " + q.vp.usa);
     ok(q.supply.usa === s.supply.usa + 12 + 1 + 2, "income adds the island and the port, got " + (q.supply.usa - s.supply.usa)); }
   // an enemy fighter next to the island stops the hold
-  const j = s.units.find(u => u.label === "J-20 1"); j.x = 7; j.y = 5; j.parked = false;
+  const j = s.units.find(u => u.label === "J-20 1"); j.x = 6; j.y = 5; j.parked = false;
   const r2 = E.resolve(s, {});
   ok(r2.state.islands.center.holder === null, "enemy fighter within 1 cell contests the island");
 }
@@ -213,9 +213,9 @@ function pack(g, c) {
 // 9b. Both sides land on one island in the same turn: both get ashore, nobody holds it
 {
   const g = E.newGame({ seed: 91 });
-  const c = place(g, "usa", "C-17 1", 9, 5), y = place(g, "china", "Y-20 1", 6, 5); pack(g, c); pack(g, y);
+  const c = place(g, "usa", "C-17 1", 8, 5), y = place(g, "china", "Y-20 1", 5, 5); pack(g, c); pack(g, y);
   g.supply.usa = 4; g.supply.china = 4;
-  const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 6], drop: true } } }, china: { units: { [y.id]: { to: [8, 7], drop: true } } } });
+  const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 7], drop: true } } }, china: { units: { [y.id]: { to: [7, 7], drop: true } } } });
   ok(r.state.units.filter(u => u.type === "garrison").length === 2 && r.state.islands.center.holder === null, "same-turn landings are contested");
 }
 
@@ -743,24 +743,24 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const pin = (g) => { g.lastInject = 99; return g; };
   const T = E.tileAt;
   ok(T(6, 2) === "jungle" && T(5, 2) === "beach" && T(2, 6) === "city" && T(1, 3) === "hills" && T(1, 5) === "coast", "tile types read from the scenario (a base is where the staff puts it, on coast)");
-  ok(T(2, 3) === "sea" && T(7, 7) === "sea" && T(7, 8) === "sea" && T(0, 0) === "coast" && !E.TILES.shallow, "water next to land is open sea (no shallows)");
+  ok(T(2, 3) === "sea" && T(6, 7) === "sea" && T(6, 8) === "sea" && T(0, 0) === "coast" && !E.TILES.shallow, "water next to land is open sea (no shallows)");
   const SC = E.SCENARIO, mir = SC.bases.filter(b => b.side === "usa").every(b => SC.bases.some(c => c.side === "china" && c.x === 15 - b.x && c.y === b.y));
   ok(!mir, "the bases are not a mirror image");
   const cx = SC.islands.map(i => i.cells.reduce((n, c) => n + c[0], 0) / i.cells.length);
   ok(cx.some(x => x < 7) && cx.some(x => x > 8.5), "the islands are not all in the middle columns");
-  // each side has one island 3 cells from a good Outpost site, and the port is 5 from each side's nearest field (hex grid)
+  // each side has one island 3 cells from a good Outpost site, and the port is 6 steps from each Main Base, 4 or 6 from each side's nearest field (hex grid)
   const near = (side, id) => Math.min(...SC.bases.concat(FORWARD).filter(b => b.side === side).map(b => Math.min(...SC.islands.find(i => i.id === id).cells.map(c => E.dist(b.x, b.y, c[0], c[1])))));
-  ok(near("china", "north") === 3 && near("usa", "south") === 3 && near("china", "center") === 5 && near("usa", "center") === 5, "island distances are fair, just not the same islands");
+  ok(near("china", "north") === 3 && near("usa", "south") === 3 && near("china", "center") === 4 && near("usa", "center") === 6, "island distances are fair, just not the same islands");
   // jungle: no landings; ground units hidden except from next door
   let g = pin(E.newGame({ seed: 51 }));
-  const c17 = place(g, "usa", "C-17 1", 10, 6); pack(g, c17); g.supply.usa = 6;
-  ok(/jungle/.test(E.validate(g, "usa", { units: { [c17.id]: { to: [9, 6], drop: true } } }).errors[0] || ""), "airlift can't land a garrison in jungle");
-  ok(E.validate(g, "usa", { units: { [c17.id]: { to: [9, 7], drop: true } } }).errors.length === 0, "a beach is fine");
-  const pat = byLabel(g, "usa", "Patriot 1"); pat.x = 9; pat.y = 6; pat.mode = "silent";
+  const c17 = place(g, "usa", "C-17 1", 9, 6); pack(g, c17); g.supply.usa = 6;
+  ok(/jungle/.test(E.validate(g, "usa", { units: { [c17.id]: { to: [8, 6], drop: true } } }).errors[0] || ""), "airlift can't land a garrison in jungle");
+  ok(E.validate(g, "usa", { units: { [c17.id]: { to: [8, 7], drop: true } } }).errors.length === 0, "a beach is fine");
+  const pat = byLabel(g, "usa", "Patriot 1"); pat.x = 8; pat.y = 6; pat.mode = "silent";
   g.units.forEach(u => { if (u.side === "china" && u.x != null) { u.x = 0; u.y = 0; u.parked = true; } });
-  const wz = place(g, "china", "WZ-7 1", 7, 6);
+  const wz = place(g, "china", "WZ-7 1", 6, 6);
   ok(!E.visibility(g, "china").units[pat.id], "a silent SAM in jungle is hidden 2 cells away");
-  wz.x = 8; ok(!E.visibility(g, "china").units[pat.id], "a Stealth SAM stays hidden even from the next cell");
+  wz.x = 7; ok(!E.visibility(g, "china").units[pat.id], "a Stealth SAM stays hidden even from the next cell");
   pat.shot = g.turn; ok(E.visibility(g, "china").units[pat.id], "until it shoots");
   delete pat.shot; pat.mode = "active"; wz.x = 6; ok(E.visibility(g, "china").units[pat.id], "an Enhanced Sensors SAM's radar still gives it away");
   // high ground: +1 SAM reach
@@ -1001,7 +1001,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   }
   // Seize: a garrison holds the day it lands
   {
-    const land = (coa) => { const q = quiet(E.newGame({ seed: 9 })); if (coa) E.setPerk(q, "usa", coa); const c = place(q, "usa", "C-17 1", 9, 5); pack(q, c); return E.resolve(q, { usa: { units: { [c.id]: { to: [8, 6], drop: true } } } }).state; };
+    const land = (coa) => { const q = quiet(E.newGame({ seed: 9 })); if (coa) E.setPerk(q, "usa", coa); const c = place(q, "usa", "C-17 1", 8, 5); pack(q, c); return E.resolve(q, { usa: { units: { [c.id]: { to: [8, 7], drop: true } } } }).state; };
     ok(land("seize").islands.center.holder === "usa" && land("air").islands.center.holder !== "usa", "Seize COA: the island is held, and scored, the day the garrison lands");
   }
   // ISR: two photos a day
@@ -1210,33 +1210,33 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
     const them = side === "usa" ? "china" : "usa", type = kind === "salvo" ? (side === "usa" ? "b2" : "h6k") : side === "usa" ? "f35" : "j35";
     g.units.forEach(u => { if (E.UNITS[u.type].kind !== "sat" && E.UNITS[u.type].move) u.alive = false; });
     const a = { id: "shooter", side, type, label: "Shooter 1", hp: E.UNITS[type].hp, alive: true, salvos: 2 }; g.units.push(a);
-    a.x = 8; a.y = 7; a.parked = false; a.loadout = "strike";
+    a.x = 7; a.y = 7; a.parked = false; a.loadout = "strike";
     foes.forEach((c, i) => g.units.push({ id: "foe" + i, side: them, type: c[2] || "garrison", label: "Foe " + i, x: c[0], y: c[1], hp: 2, alive: true, parked: false }));
-    const o = { units: { [a.id]: kind === "salvo" ? { salvo: { x: 9, y: 7, target: "gone", n: 1 } } : { loadout: "strike", strike: { x: 9, y: 7, target: "gone" } } }, mark: mark || [], approve: {} };
+    const o = { units: { [a.id]: kind === "salvo" ? { salvo: { x: 8, y: 7, target: "gone", n: 1 } } : { loadout: "strike", strike: { x: 8, y: 7, target: "gone" } } }, mark: mark || [], approve: {} };
     const r = E.resolve(g, { [side]: o });
     return { ev: r.events, a: a.id, salvos: (r.state.units.find(u => u.id === a.id) || {}).salvos };
   };
   const ad = r => r.ev.filter(e => e.k === "adapt"), st = r => r.ev.filter(e => e.k === "strike" && e.unit === r.a);
-  let r = run("usa", [[7, 7]]);
+  let r = run("usa", [[6, 7]]);
   ok(ad(r).length === 1 && st(r).length === 1 && st(r)[0].target === "foe0", "a US strike with its target gone hits another target in reach");
-  r = run("china", [[7, 7]]);
+  r = run("china", [[6, 7]]);
   ok(!ad(r).length && !st(r).length && r.ev.some(e => /found nothing it could see/.test(e.text || "")), "a Chinese strike with its target gone finds nothing");
-  r = run("usa", [[9, 7], [7, 7]]);
+  r = run("usa", [[8, 7], [6, 7]]);
   ok(!ad(r).length && st(r)[0].target === "foe0", "a US strike never leaves a cell that still holds a target");
-  r = run("usa", [[8, 9]]);
+  r = run("usa", [[7, 9]]);
   ok(!ad(r).length && !st(r).length, "a US strike never reaches past 1 cell");
   r = run("usa", []);
   ok(!ad(r).length && !st(r).length, "with nothing else in reach a US strike finds nothing too");
-  r = run("usa", [[7, 7], [8, 6]], ["foe1"]);
+  r = run("usa", [[6, 7], [7, 6]], ["foe1"]);
   ok(st(r)[0].target === "foe1", "it takes an A2 designated target first");
-  r = run("usa", [[7, 7]], [], "salvo");
-  ok(ad(r).length === 1 && r.ev.some(e => e.k === "launch" && e.at[0] === 7 && e.at[1] === 7), "a US salvo is retargeted before it launches");
+  r = run("usa", [[6, 7]], [], "salvo");
+  ok(ad(r).length === 1 && r.ev.some(e => e.k === "launch" && e.at[0] === 6 && e.at[1] === 7), "a US salvo is retargeted before it launches");
   r = run("usa", [], [], "salvo");
   ok(!r.ev.some(e => e.k === "launch") && r.ev.some(e => e.k === "hold") && r.salvos === 2, "with nothing in range a US bomber keeps its salvo");
   r = run("china", [], [], "salvo");
   ok(r.ev.some(e => e.k === "launch") && r.salvos === 1, "a Chinese bomber spends it");
-  r = run("china", [[7, 7]], [], "salvo");
-  ok(!ad(r).length && r.ev.some(e => e.k === "launch" && e.at[0] === 9), "a Chinese salvo flies to the empty cell");
+  r = run("china", [[6, 7]], [], "salvo");
+  ok(!ad(r).length && r.ev.some(e => e.k === "launch" && e.at[0] === 8), "a Chinese salvo flies to the empty cell");
 }
 
 // Gameplay review core package (Captain Russell, 21 Dec 2026)
@@ -1277,32 +1277,32 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   // ground fight on a contested island
   g = pin(E.newGame({ seed: 73 })); noSams(g);
   const mk = (gg, side, at, id) => { const u = { id, side, type: "garrison", label: "Garrison 1", x: at[0], y: at[1], hp: 2, alive: true }; gg.units.push(u); return u; };
-  mk(g, "usa", [9, 6], "gu"); mk(g, "china", [8, 7], "gc");
+  mk(g, "usa", [8, 6], "gu"); mk(g, "china", [7, 7], "gc");
   r = E.resolve(g, {});
   const gf = r.events.filter(e => e.k === "ground");
   ok(gf.length === 2 && gf.every(e => e.pct === 40) && gf.every(e => e.both), "both garrisons fight (40%), and both sides see it");
   ok(r.state.islands.center.holder === null, "a contested island has no holder");
   g = pin(E.newGame({ seed: 73 })); noSams(g);
-  mk(g, "usa", [9, 6], "gu"); mk(g, "china", [8, 7], "gc");
-  const b2 = place(g, "usa", "B-2 1", 10, 6);
+  mk(g, "usa", [8, 6], "gu"); mk(g, "china", [7, 7], "gc");
+  const b2 = place(g, "usa", "B-2 1", 9, 6);
   r = E.resolve(g, {});
   ok(r.events.find(e => e.k === "ground" && e.side === "usa").pct === 55 && r.events.find(e => e.k === "ground" && e.side === "china").pct === 40, "a strike aircraft next to the island adds close air support");
   // over a few days the fight ends with one holder
   g = pin(E.newGame({ seed: 74 })); noSams(g);
-  mk(g, "usa", [9, 6], "gu"); mk(g, "china", [8, 7], "gc");
+  mk(g, "usa", [8, 6], "gu"); mk(g, "china", [7, 7], "gc");
   for (let d = 0; d < 8 && g.units.filter(u => u.type === "garrison" && u.alive && E.islandAt(u.x, u.y) && E.islandAt(u.x, u.y).id === "center").length > 1; d++) g = pin(E.resolve(g, {}).state);
   ok(g.units.filter(u => u.type === "garrison" && u.alive && E.islandAt(u.x, u.y) && E.islandAt(u.x, u.y).id === "center").length <= 1, "a ground fight ends within a few days");
   // whoever holds the air: enemy fighters near the island stop a hold only while none of yours are there
   g = pin(E.newGame({ seed: 75 })); noSams(g);
-  mk(g, "usa", [9, 6], "gu");
-  place(g, "china", "J-20 1", 7, 6);
+  mk(g, "usa", [8, 6], "gu");
+  place(g, "china", "J-20 1", 6, 6);
   r = E.resolve(g, {});
   ok(r.state.islands.center.holder === null, "an enemy fighter next to the island stops the hold");
   g = pin(E.newGame({ seed: 75 })); noSams(g);
-  mk(g, "usa", [9, 6], "gu");
-  place(g, "china", "J-20 1", 7, 6); place(g, "usa", "F-22 1", 10, 6); place(g, "usa", "F-22 2", 10, 7);
+  mk(g, "usa", [8, 6], "gu");
+  place(g, "china", "J-20 1", 6, 6); place(g, "usa", "F-22 1", 9, 6); place(g, "usa", "F-22 2", 9, 7);
   r = E.resolve(g, {});
-  const still = r.state.units.filter(u => u.side === "usa" && u.type === "f22" && u.alive && E.shootsAir(u)).some(u => [[8,6],[9,6],[8,7],[9,7]].some(c => E.dist(c[0], c[1], u.x, u.y) <= 1));
+  const still = r.state.units.filter(u => u.side === "usa" && u.type === "f22" && u.alive && E.shootsAir(u)).some(u => [[7, 6],[8, 6],[7, 7],[8, 7]].some(c => E.dist(c[0], c[1], u.x, u.y) <= 1));
   ok(!still || r.state.islands.center.holder === "usa", "with your own fighters there too, the garrison still holds it");
 }
 
