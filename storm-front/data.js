@@ -4,9 +4,9 @@
    The combat math that uses these numbers is written up in storm-front/COMBAT.md.
 
    Unit fields
-   name, side ("usa" | "china"), role, seat (A2, A3, DIRMOBFOR, A4/A7, A6), cost (supply; China's
+   name, side ("usa" | "china"), role, seat (A2, A3, DIRMOBFOR, A4/A7), cost (supply; China's
    economy trait takes 1 off when it buys, 2 at least), hp (hit points), kind ("air" | "ground" |
-   "space" | "cyber"), move (cells a day on the hex grid, 6 directions), reach (shown as Fuel range: an airborne aircraft must end its
+   "space"), move (cells a day on the hex grid, 6 directions), reach (shown as Fuel range: an airborne aircraft must end its
    turn within this many cells of a friendly field, or within 3 cells of a tanker that refuels it), see (cells it
    sees ordinary units), seeStealth (cells it sees stealth units), stealth (0 none, 1 stealthy,
    2 very low observable: every sensor sees it 1 cell closer than other stealth units),
@@ -63,11 +63,9 @@ var UNITS = {
      waits on a base until an airlifter loads it (Captain Russell, 21 Dec 2026: no troops from thin air) ---- */
   garrison:{name:"Island garrison", short:"GAR", needs:"amh", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:2, hp:2, kind:"ground",
          move:1, islandOnly:true, see:1, seeStealth:1, stealth:0, evade:0},
-  /* ---- A6 Communication and Cyber ---- */
-  kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A6", cost:6, hp:1, kind:"space"},
-  yaogan:{name:"Yaogan", short:"Yaogan", side:"china", role:"Recon satellite", seat:"A6", cost:6, hp:1, kind:"space"},
-  cmt:  {name:"Cyber Mission Team", short:"CMT", side:"usa", role:"Cyber team", seat:"A6", cost:4, hp:1, kind:"cyber"},
-  csf:  {name:"Cyberspace Force team", short:"CSF", side:"china", role:"Cyber team", seat:"A6", cost:4, hp:1, kind:"cyber"},
+  /* ---- A2/A6 aims it: the recon satellite ---- */
+  kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
+  yaogan:{name:"Yaogan", short:"Yaogan", side:"china", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
   /* ---- side-only units (week 3) ---- */
   /* Flies with a fighter (end the day in its cell, no order needed): +1 to the fighter's odds, and it takes the first hit meant for it. */
   cca:  {name:"CCA wingman", short:"CCA", needs:"sqops", side:"usa", role:"Drone wingman", seat:"A3", cost:3, hp:1, kind:"air", wingman:true,
@@ -75,7 +73,7 @@ var UNITS = {
   /* Stands on a Chinese base and fires at a base, a parked aircraft or a building up to 8 cells away, once every 2 turns. */
   df26: {name:"DF-26 battery", short:"DF-26", needs:"wsa", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground",
          move:0, see:1, seeStealth:1, stealth:0, evade:0, missile:{range:8, every:2, dmg:2}},
-  /* ---- A2: a decoy looks like a real unit on the enemy's map until it is hit or the enemy has Pattern analysis.
+  /* ---- A2: a decoy looks like a real unit on the enemy's map until it is hit.
      A unit since 23 Dec 2026 (Captain Russell): bought once the ISR Operations Center stands, it arrives at that base and drives over land ---- */
   decoy: {name:"Decoy", short:"Decoy", needs:"isr", side:"both", role:"Decoy", seat:"A2", cost:2, hp:1, kind:"decoy",
          move:3, see:2, seeStealth:1}
@@ -84,7 +82,7 @@ var UNITS = {
 /* ---------- week 3: the economy ----------
    Each seat asks for the items on its own Force Development row (units once their building stands, its buildings,
    and its upgrades with research points). Buildings are approved by the A4/A7, upgrades by the A5/A9, and units,
-   garrisons, repairs and the A6's tasks by the JFACC (approverOf in the engine). Bought units and buildings arrive at the end of the turn, so they are ready the next day.
+   garrisons, repairs and the A2/A6's satellite photos by the JFACC (approverOf in the engine). Bought units and buildings arrive at the end of the turn, so they are ready the next day.
    China's units cost 1 less (2 at least); the USA's upgrades work the day they are bought (China's the next day). */
 /* Ground types (Captain Russell, 13 Dec 2026: shoreline and other tiles change the game). Every rule is a fixed number. */
 var TILES = {
@@ -106,7 +104,6 @@ var BUILDINGS = {
   sqops:    {name:"Squadron Operations", short:"SQOPS", cost:4, where:"base", prod:"A3", text:"Builds and bases your fighters. Fighters you buy arrive at this base."},
   isr:      {name:"ISR Operations Center", short:"ISR", cost:3, where:"base", prod:"A2", text:"Runs your intelligence, surveillance and reconnaissance. Drones, early warning jets and decoys you buy arrive at this base."},
   amh:      {name:"Air Mobility Hangar", short:"AMH", cost:3, where:"base", prod:"DIRMOBFOR", text:"Home of your tankers, airlifters and island garrisons. Those you buy arrive at this base."},
-  cyops:    {name:"Cyber Operations Center", short:"CYOC", cost:3, where:"base", prod:"A6", text:"Lets your cyber team do both tasks each day: a Cyber Attack and a Cyber Protection."},
   ces:      {name:"Civil Engineer Squadron", short:"CES", cost:3, where:"base", prod:"A4/A7", text:"Builds and defends your bases. SAM batteries you buy arrive at this base."},
   wsa:      {name:"Weapons Storage Area", short:"WSA", cost:5, where:"base", prod:"A3", needs:"sqops", text:"Stores bombs and cruise missiles. Bombers you buy arrive at this base (and China's DF-26 battery)."},
   /* An Outpost is a small base (Captain Russell, 22 Dec 2026): it becomes an entry in the match's bases when it opens */
@@ -127,7 +124,7 @@ var BUILDINGS = {
 var UPGRADES = {
   sensor:   {seat:"A2", needs:"isr", name:"Sensor fusion", cost:4, text:"Drones and early warning jets see 1 cell farther."},
   sigint:   {seat:"A2", needs:"isr", name:"Signals intelligence", cost:2, text:"Every enemy SAM on Enhanced Sensors shows on your map."},
-  pattern:  {seat:"A2", needs:"isr", name:"Pattern analysis", cost:2, text:"Shows which spotted contacts are decoys."},
+  constellation:{seat:"A2", needs:"isr", name:"Satellite constellation", cost:4, text:"Your satellite photo covers two rings around the cell you pick (19 cells) instead of one (7 cells)."},
   lraam:    {seat:"A3", needs:"sqops", name:"Long-range air-to-air missiles", cost:4, text:"Fighters shoot from 1 cell farther."},
   pods:     {seat:"A3", needs:"wsa", name:"Advanced targeting pods", cost:4, text:"Aircraft strikes hit 15% more often, for example 70% becomes 85%."},
   mags:     {seat:"A3", needs:"wsa", name:"Deep magazines", cost:2, text:"Bombers parked at a base or strip reload every salvo each day."},
@@ -136,9 +133,7 @@ var UPGRADES = {
   farp:     {seat:"DIRMOBFOR", needs:"amh", name:"Forward refueling points", cost:4, text:"Aircraft refuel and park on any island you hold."},
   agile:    {seat:"A4/A7", needs:"ces", name:"Agile logistics", cost:4, text:"+2 supply a day."},
   rrr:      {seat:"A4/A7", needs:"ces", name:"Rapid runway repair", cost:2, text:"Runway repairs cost 1 and open at the end of the same day."},
-  erint:    {seat:"A4/A7", needs:"ces", name:"Extended-range interceptors", cost:4, text:"SAMs reach 1 cell farther (3 cells, not 2)."},
-  constellation:{seat:"A6", needs:"cyops", name:"Satellite constellation", cost:4, text:"Your satellite photo covers two rings around the cell you pick (19 cells) instead of one (7 cells)."},
-  hardnet:  {seat:"A6", needs:"cyops", name:"Hardened networks", cost:2, text:"Cyber Protection guards two rings of cells around the cell you pick, not one."}
+  erint:    {seat:"A4/A7", needs:"ces", name:"Extended-range interceptors", cost:4, text:"SAMs reach 1 cell farther (3 cells, not 2)."}
 };
 var ITEMS = {
   /* resupply and surge are off sale (catalog in the engine); kept for old saves */
@@ -157,7 +152,7 @@ var INJECTS = [
   {k:"quake",     name:"Earthquake", text:"Every runway within 2 cells of a random spot closes until repaired, either side's."},
   {k:"ash",       name:"Volcanic ash", text:"A drifting ash cloud for 2 days: tankers inside can't refuel, aircraft inside lose 1 fuel range."},
   {k:"gps",       name:"GPS jamming", text:"Strikes and missiles within 2 cells of a drifting spot hit 15% less often for 2 days."},
-  {k:"solar",     name:"Solar storm", text:"For one day both satellite photos are a single cell and both sides' cyber tasks fail."},
+  {k:"solar",     name:"Solar storm", text:"For one day both satellite photos are a single cell."},
   {k:"fishing",   name:"Fishing fleet", text:"Every unit in a sea area is visible to both sides today."},
   {k:"seafog",    name:"Sea fog", text:"In a large area units are seen only from their own cell, and sensors inside are blind, today."},
   {k:"evac",      name:"Civilian evacuation", text:"No strikes or missiles within 2 cells of a city, today and next."},
@@ -174,7 +169,7 @@ var ROLES = [
   ["Air superiority", "f22", "j20"], ["Stealth multirole", "f35", "j35"], ["Bomber", "b2", "h6k"],
   ["Tanker", "kc46", "yy20"], ["Airlift", "c17", "y20"], ["Early warning", "e3", "kj500"],
   ["ISR drone", "rq4", "wz7"], ["Surface-to-air missiles", "patriot", "hq9"],
-  ["Recon satellite", "kh11", "yaogan"], ["Cyber team", "cmt", "csf"]
+  ["Recon satellite", "kh11", "yaogan"]
 ];
 
 /* Scenario 1. The map is 16 x 14 (two rows added in the south on 22 Dec 2026, Captain Russell:
@@ -236,11 +231,11 @@ var SCENARIO = {
     shoals: [[4.3,4.6,.7,.3,-20],[11.0,8.6,.8,.32,25],[10.6,1.2,.55,.25,10],[6.0,10.6,.7,.28,-8],[6.4,8.9,.45,.22,40],[11.0,3.4,.4,.2,-30],[8.3,12.6,.65,.27,15]],
     labels: [["Halvara Sea",9.6,0.75],["Selang Strait",5.4,5.9],["Marau Gulf",7.0,13.2]]
   },
-  /* Starting force for each side (Captain Russell, 22 Dec 2026: 7 units, so the opening days are about what to build):
+  /* Starting force for each side (Captain Russell, 22 Dec 2026: 7 units, 6 since cyber left on 24 Dec, so the opening days are about what to build):
      unit type, base. */
   start: {
-    usa: [["f22","usa-main"],["c17","usa-main"],["garrison","usa-main"],["rq4","usa-main"],["patriot","usa-main"],["kh11",null],["cmt",null]],
-    china: [["j20","cn-main"],["y20","cn-main"],["garrison","cn-main"],["wz7","cn-main"],["hq9","cn-main"],["yaogan",null],["csf",null]]
+    usa: [["f22","usa-main"],["c17","usa-main"],["garrison","usa-main"],["rq4","usa-main"],["patriot","usa-main"],["kh11",null]],
+    china: [["j20","cn-main"],["y20","cn-main"],["garrison","cn-main"],["wz7","cn-main"],["hq9","cn-main"],["yaogan",null]]
   },
   salvoStock: {},
   startSupply: {usa: 20, china: 20},
@@ -252,10 +247,10 @@ var SCENARIO = {
    tools/storm-front-art.py). A unit's picture is art/<unit key>.webp unless listed in unitArt; "contain" ones are emblems. */
 var ART = {
   unitArt: {decoy: "it-decoy", garrison: {usa: "garrison-usa", china: "garrison-china"}},
-  emblem: {cmt: 1, csf: 1},
+  emblem: {},
   buildings: {outpost: "b-airstrip", depot: "b-depot", shelters: "b-shelters", maint: "b-maint", fuelfarm: "b-fuelfarm", munitions: "b-munitions",
     radar: "b-radar", airstrip: "b-airstrip", ace: "b-ace",
-    sqops: "b-sqops", isr: "b-isr", amh: "b-amh", cyops: "b-cyops", ces: "b-ces", wsa: "b-wsa"},
+    sqops: "b-sqops", isr: "b-isr", amh: "b-amh", ces: "b-ces", wsa: "b-wsa"},
   injects: {typhoon: "i-typhoon", crater: "i-crater", tanker: "i-tanker", gps: "i-gps", comms: "i-comms",
     windfall: {usa: "i-windfall-usa", china: "i-windfall-china"}, defector: "i-defector", "roe-sector": "i-roe",
     shipping: "i-shipping", reinforce: "i-reinforce", satout: "i-satout", fuel: "i-fuel",
@@ -265,10 +260,10 @@ var ART = {
   /* Seats, upgrades and one-time items are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,
      13 Dec 2026: no career field badges, each one its own picture that fits the role). */
   items: {resupply: "it-resupply", surge: "it-surge"},
-  upgrades: {sensor: "u-sensor", sigint: "u-sigint", pattern: "u-pattern", lraam: "u-lraam", pods: "u-pods", mags: "u-mags",
+  upgrades: {sensor: "u-sensor", sigint: "u-sigint", lraam: "u-lraam", pods: "u-pods", mags: "u-mags",
     boom: "u-boom", lift: "u-lift", farp: "u-farp", agile: "u-agile", rrr: "u-rrr", erint: "u-erint",
-    constellation: "u-constellation", hardnet: "u-hardnet"},
-  seats: {JFACC: "seat-jfacc.svg", A2: "seat-a2.svg", A3: "seat-a3.svg", DIRMOBFOR: "seat-mob.svg", "A4/A7": "seat-a4.svg", A6: "seat-a6.svg", A5: "seat-a5.svg"},
+    constellation: "u-constellation"},
+  seats: {JFACC: "seat-jfacc.svg", A2: "seat-a2.svg", A3: "seat-a3.svg", DIRMOBFOR: "seat-mob.svg", "A4/A7": "seat-a4.svg", A5: "seat-a5.svg"},
   salvo: {usa: "jassm", china: "cj20"}
 };
 
@@ -283,7 +278,6 @@ var ISLAND_PERKS = {
   lab:       {name:"Research station", label:"Research station: +1 research a day", card:"", note:"Research station: 1 extra research point a day for the holder."},
   capital:   {name:"Regional capital", label:"Regional capital: the highest daily score", card:"", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
   ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", card:"Bigger satellite photo", note:"Satellite ground station: the holder's satellite photo covers one more ring of cells."},
-  cable:     {name:"Cable landing station", label:"Cable station: unlock both cyber actions each day", card:"Unlock both cyber actions each day", note:"Undersea cable landing station: the holder's cyber team may do Cyber Attack and Cyber Protection on the same day."},
   stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply, first holder only", card:"+6 supply, first holder only", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}
 };
 /* Each side's traits and unique pieces, for the Traits tab (Captain Russell, 21 Dec 2026: show the gameplay effects a

@@ -47,7 +47,7 @@ h2.t small{display:block;font-size:24px;color:#b2b3b8;font-weight:600;letter-spa
 .flow .tile{flex:1}
 
 /* roles */
-.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:auto}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:auto}
 .role{display:flex;align-items:center;gap:14px;padding:18px 18px;border-radius:16px;background:#1f2129;border:1px solid #34343c}
 .role img{width:110px;height:62px;object-fit:contain;flex:none}
 .role b{display:block;font-size:30px}
@@ -286,7 +286,7 @@ b.bump{color:#f1be48}
 .stamp{position:absolute;left:50%;top:50%;z-index:25;transform:translate(-50%,-50%) rotate(-8deg) scale(1.6);padding:14px 30px;border:6px solid #22c55e;border-radius:14px;color:#4ade80;background:rgba(6,30,16,.85);font-size:44px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
 .stamp.on{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(1);transition:opacity .2s,transform .3s cubic-bezier(.3,1.6,.5,1)}
 
-/* A6 your units */
+/* A2/A6 your units */
 .myu{position:absolute;left:12px;bottom:12px;z-index:6;display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:rgba(18,21,29,.92);border:1px solid #3a3d48}
 .myu small{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8b8d96}
 .yc{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;border-radius:9px;border:2px solid #2a2d38;background:#1b1e27;transition:border-color .3s,box-shadow .3s}
@@ -402,7 +402,7 @@ b.bump{color:#f1be48}
 .hint{font-size:13px;color:#8b8d96;font-weight:700}
 .hatbox{background:#121621}
 .hatp{padding:22px 24px 26px;display:flex;flex-direction:column;gap:14px;animation:mkFade .45s}
-.hatbox[data-hat="A2"] .hatp[data-p="A6"],.hatbox[data-hat="A6"] .hatp[data-p="A2"]{display:none}
+.hatbox[data-hat="DIRMOBFOR"] .hatp[data-p="A4/A7"],.hatbox[data-hat="A4/A7"] .hatp[data-p="DIRMOBFOR"]{display:none}
 .hbig{display:flex;align-items:center;gap:26px;padding:18px;border-radius:18px;background:#1a1d26;border:2px solid var(--st);box-shadow:0 0 34px color-mix(in srgb,var(--st) 35%,transparent)}
 .hbig img{width:300px;height:169px;object-fit:contain;border-radius:14px;background:#121621}
 .hbig small{display:block;font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8b8d96}
@@ -448,7 +448,7 @@ b.bump{color:#f1be48}
 .fdpop .fdh small{font-size:10px}
 .meb{left:calc(50% + 80px);padding-right:10px}
 .meb img{width:44px;height:30px}
-/* wave 19: JFACC locks in the COA, A5/A9 Analysis Window, A6 Cyber Attack cell, slide 13 Force Development pop-out */
+/* wave 19: JFACC locks in the COA, A5/A9 Analysis Window, slide 13 Force Development pop-out */
 .coapick{left:50%;top:84px;width:760px;margin-left:-380px;padding:14px 16px;border-radius:14px;background:rgba(18,21,29,.96);border:2px solid #f1be48;box-shadow:0 16px 40px rgba(0,0,0,.55);display:grid;gap:12px;justify-items:center}
 .coapick>small{justify-self:start;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#f1be48}
 .coapick .cpr{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
@@ -472,7 +472,6 @@ b.bump{color:#f1be48}
 .awb table{width:100%;border-collapse:collapse;font-size:15px}
 .awb th{text-align:left;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#b2b3b8;padding:4px 6px;border-bottom:1px solid #3a3d48}
 .awb td{padding:6px;border-bottom:1px solid #23262f}
-.msvg .hx.cyhit{fill:#5a1a24!important;stroke:#ef4054!important;stroke-width:2.5}
 .msvg [data-u].off{opacity:.5;filter:grayscale(1)}
 .mapfd{top:66px}
 /* A4/A7 mock (21 Dec 2026): the SAM posture card, missiles and reload */

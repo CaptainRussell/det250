@@ -337,33 +337,6 @@ function box(layer, area, cls, ms, sweep) {
     else g.setAttribute("opacity", String(raw < .9 ? (Math.floor(raw * 14) % 2 ? .35 : 1) : 1 - (raw - .9) * 10));
   }, EASE.lin).then(function () { return fade(g, 300); });
 }
-/* The attacked area: red hexes that glitch, a skull and a scan line (the cell and the six around it since
-   21 Dec 2026, gameplay review). */
-function cyReveal(layer, at, label, area) {
-  var g = mk("g", {"class": "cyrev"}, layer), p = mid(at), pts = [];
-  layer.insertBefore(g, layer.firstChild);   /* under every token, so the units in it stay readable */
-  (area ? E.zoneCells(area, 4) : [at]).forEach(function (c) {
-    var hp = E.hexPts(c[0], c[1]); pts = pts.concat(hp);
-    mk("path", {d: "M" + hp.map(function (q) { return (q[0] * C).toFixed(1) + " " + (q[1] * C).toFixed(1); }).join("L") + "Z"}, g);
-  });
-  var y0 = Math.min.apply(null, pts.map(function (q) { return q[1]; })) * C, y1 = Math.max.apply(null, pts.map(function (q) { return q[1]; })) * C;
-  var x0 = Math.min.apply(null, pts.map(function (q) { return q[0]; })) * C, x1 = Math.max.apply(null, pts.map(function (q) { return q[0]; })) * C;
-  var ln = mk("line", {x1: x0, x2: x1, y1: y0, y2: y0}, g);
-  /* the skull and the label sit just above the cell, on top of everything */
-  /* clarity pass (21 Dec 2026): an area at the top of the map puts its skull and label under it, clear of the caption bar */
-  var top = mk("g", {"class": "cyrev"}, layer), below = y0 - 8 - 16 - 15 < clearTop(), sy = below ? y1 + 14 : y0 - 8;
-  var sk = mk("path", {"class": "skull", d: "M0 -12C-7 -12 -10 -7 -10 -2C-10 2 -8 4 -6 5L-6 9L6 9L6 5C8 4 10 2 10 -2C10 -7 7 -12 0 -12ZM-4.5 -3A2.5 2.5 0 1 0 -4.49 -3ZM4.5 -3A2.5 2.5 0 1 0 4.51 -3Z"}, top);
-  var tx = mk("text", {"class": "fltxt cyber", x: p[0], y: below ? sy + 26 : sy - 16, "text-anchor": "middle"}, top); tx.textContent = label || "CYBER ATTACK";
-  var tw = 0; try { tw = tx.getComputedTextLength(); } catch (e) {}
-  var lx = tw ? Math.max(tw / 2 + 4, Math.min(W - tw / 2 - 4, p[0])) : p[0], sx = Math.max(14, Math.min(W - 14, p[0]));
-  return tween(1800, function (k, raw) {
-    var yy = y0 + (y1 - y0) * ((raw * 2) % 1); ln.setAttribute("y1", yy); ln.setAttribute("y2", yy);
-    var j = raw < .8 && Math.floor(raw * 20) % 3 === 0 ? (Math.floor(raw * 37) % 2 ? 3 : -3) : 0;
-    sk.setAttribute("transform", "translate(" + (sx + j) + " " + sy + ") scale(" + (.9 + .2 * Math.sin(raw * Math.PI)) + ")");
-    tx.setAttribute("x", String(lx - j));
-    g.setAttribute("opacity", String(raw < .85 ? (Math.floor(raw * 16) % 4 === 0 ? .55 : 1) : 1));
-  }, EASE.lin).then(function () { return Promise.all([fade(g, 400, 300), fade(top, 400, 300)]); });
-}
 function chute(layer, at) {
   var p = mid(at), g = mk("g", {"class": "chute"}, layer);
   mk("path", {d: "M-11 0Q0 -14 11 0Z"}, g);
@@ -373,7 +346,7 @@ function chute(layer, at) {
     .then(function () { return fade(g, 300); }).then(function () { return ring(layer, at, "go", 18, 450); });
 }
 /* SEAD (21 Dec 2026, gameplay review): a small radar-off badge that stays on a silenced SAM until the playback ends.
-   Drawn in grey and white, not red (red is the cyber attack). */
+   Drawn in grey and white, not red. */
 function silencedBadge(layer, at) {
   var p = mid(at), g = mk("g", {transform: "translate(" + (p[0] + 14) + " " + (p[1] + 12) + ")", opacity: "0"}, layer);
   mk("circle", {r: 8.5, fill: "rgba(15,23,42,.92)", stroke: "#e5e7eb", "stroke-width": 1.6}, g);
@@ -465,7 +438,6 @@ var KIND_ICON = {
   missile: "M3 12h12.5M15.5 9l5.5 3-5.5 3zM3 8.5l3.5 3.5L3 15.5M9.5 12l-2-4M9.5 12l-2 4",
   adapt: "M4 20.5v-6a5 5 0 0 1 5-5h10M14.5 4.5l5 5-5 5",
   sead: "M4.5 18a10 10 0 0 1 15 0M8 18a5.5 5.5 0 0 1 8 0M12 18v3.5M3.5 3.5l17 17",
-  cyber: "M13.5 2L5 13.5h6.5L10.5 22 19 10.5h-6.5z",
   vp: "M5.5 21.5v-19M5.5 3.5h12l-2.5 4.2 2.5 4.3h-12",
   kill: "M12 2l2 6.2 6.3-2-4.2 5 5.4 3.1-6.3.8.8 6.4L12 16.8 8 21.5l.8-6.4-6.3-.8 5.4-3.1-4.2-5 6.3 2z",
   fuel: "M12 2.5c3.4 4.4 6.2 8.2 6.2 11.6a6.2 6.2 0 0 1-12.4 0C5.8 10.7 8.6 6.9 12 2.5z",
@@ -485,7 +457,7 @@ var KIND_ICON = {
   info: "M12 2.5a9.5 9.5 0 1 0 .01 0zM12 10.5v6.5M12 7v.3"
 };
 var KIND_OF = {move: "move", shot: "air", sam: "sam", intercept: "sam", strike: "strike", crater: "strike", basehit: "base", basefall: "base", burn: "burn", ace: "ace", launch: "missile", salvo: "missile",
-  sead: "sead", adapt: "adapt", hold: "adapt", cyber: "cyber", vp: "vp", kill: "kill", lost: "fuel", refuel: "fuel", damaged: "damaged", drop: "garrison", ground: "garrison",
+  sead: "sead", adapt: "adapt", hold: "adapt", vp: "vp", kill: "kill", lost: "fuel", refuel: "fuel", damaged: "damaged", drop: "garrison", ground: "garrison",
   repair: "repair", inject: "inject", sat: "sat", income: "income", buy: "income", build: "build", arrive: "arrive", upgrade: "research", end: "end"};
 function vpx(html, s) { return root.SFUI && root.SFUI.vpx ? root.SFUI.vpx(html, s) : html; }
 function vpi(s, q) { return root.SFUI && root.SFUI.vpi ? root.SFUI.vpi(s, q) : ""; }
@@ -627,9 +599,9 @@ function play(map, events, opts) {
     if (e.k === "move" && e.carrier) return false;
     if (e.k === "move") return e.from && e.at && !same(e.from, e.at);
     if (e.k === "income" || e.k === "buy") return false;
-    /* The satellite photo was taken during the day, when A6 clicked, so the playback skips it (Captain Russell, 14 Dec 2026). */
+    /* The satellite photo was taken during the day, when the A2/A6 aimed it, so the playback skips it (Captain Russell, 14 Dec 2026). */
     if (e.k === "sat") return false;
-    if ((e.k === "build" || e.k === "cyber") && e.quiet) return false;
+    if (e.k === "build" && e.quiet) return false;
     return true;
   });
   var long = list.filter(function (e) { return e.k !== "move" && e.k !== "refuel"; }).length;
@@ -791,15 +763,6 @@ function play(map, events, opts) {
       case "arrive": return Promise.all([ring(layer, at, e.side, 18, 550), floatText(layer, at, "NEW", e.side, 800)]);
       case "refuel": return refuel(layer, from, at, e.side);
       case "sat": return e.area ? box(layer, e.area, "sat", 900, true) : wait(500);
-      case "cyber": {
-        /* Cyber (Captain Russell, 21 Dec 2026, gameplay review): the attack lights its area, then the victim sees each
-           SAM go offline and each base stopped; a guarded area turns it back. */
-        if (e.attack) return cyReveal(layer, at, "CYBER ATTACK", e.area);
-        if (e.off) return Promise.all([ring(layer, at, "cyber", 18, 650), floatText(layer, at, "SAM OFFLINE", "cyber", 1000)]);
-        if (e.stop) return Promise.all([ring(layer, at, "cyber", 24, 700), floatText(layer, at, "GROUND STOP", "cyber", 1100)]);
-        if (e.saved) return Promise.all([ring(layer, at, "go", 22, 700), floatText(layer, at, "CYBER PROTECTED", "go", 1000)]);
-        return e.at ? Promise.all([ring(layer, at, "warn", 20, 700), floatText(layer, at, "CYBER", "gold", 900)]) : wait(700);
-      }
       case "ground":
         /* a ground fight between the two garrisons on a contested island */
         return shoot(layer, from, at, "aa " + e.side, 360, 4).then(function () {
@@ -837,7 +800,7 @@ function play(map, events, opts) {
     me.n++; ffAt(me.n);
     captionSet(e.text, e.side, kindOf(e));
     var cells = e.at ? [e.at] : e.k === "vp" ? islandCells(e.text) : null;
-    if (e.k === "inject" || (e.k === "cyber" && e.attack)) cells = null;   /* these draw their own area */
+    if (e.k === "inject") cells = null;   /* these draw their own area */
     capUnder((cells || []).concat(e.from ? [e.from] : []));
     var slid = into(cells || (e.at ? [e.at] : e.area ? [[e.area[0], e.area[1]]] : []));
     var ring1 = cells ? focusOn(layer, cells, e.from, e.side) : null;

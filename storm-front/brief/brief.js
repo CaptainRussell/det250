@@ -20,32 +20,28 @@
   function kick(txt, n) { return '<div class="kick in"><img src="../../shared/card-art/storm-front.webp" alt="">' + txt + '<span class="pg">' + n + "</span></div>"; }
   var SRC = '<span class="src">AFROTCI 36-2011 Volume 1, 26 Oct 2026 &middot; TO 4.3</span>';
 
-  /* the seven seats (the A5/A9 added 18 Dec 2026, last so the earlier slide numbers hold), the same titles on both sides (what each does: SFGuide.GUIDE in guide.js) */
-  /* the seven seats, the same titles on both sides, in the order of the role slides (Captain Russell, 20 Dec 2026:
-     A2, A3, DIRMOBFOR, A4/A7, A6, A5/A9, then the JFACC last, since it approves what the others asked for).
+  /* the six seats, the same titles on both sides, in the staff order used everywhere (Captain Russell, 24 Dec 2026):
+     JFACC, DIRMOBFOR, A3, A2/A6 (the satellite joined it that day), A4/A7, A5/A9.
      Each role slide plays its own mock game (mock.js, key `mock`) beside the seat's duties. */
   var ROLES = [
-    {id: "A2", icon: "seat-a2.svg", mock: "a2", name: "Intelligence",
-      real: "Finds the enemy and tells the commander what it will do next.",
-      acts: ["Fly the ISR drone to find the enemy", "Move the E-3G: it sees 3 cells", "Designate up to 2 targets: a 70% strike becomes 85%", "Move a decoy over land: the enemy sees a real unit"]},
-    {id: "A3", icon: "seat-a3.svg", mock: "a3", name: "Combat Operations",
-      real: "Runs the fight: who flies, where they go and what they hit.",
-      acts: ["Send a fighter: Sweep or Hunt", "Fly SEAD to silence a SAM", "Aim a bomber at the SAM", "Watch the day play out"]},
+    {id: "JFACC", icon: "seat-jfacc.svg", mock: "jf", name: "Joint Force Air Component Commander",
+      real: "Commands the air campaign and approves units, repairs and satellite photos.",
+      acts: ["Lock in the COA for the mission", "Read each request from the staff", "Approve or deny, then confirm"]},
     {id: "DIRMOBFOR", icon: "seat-mob.svg", mock: "mob", name: "Director of Mobility Forces",
       real: "Directs the tankers and airlift that move and refuel the force.",
       acts: ["Move the tanker up", "Refuel the fighter and the bomber", "Lock in a garrison as cargo, then land it: it holds the island the next day"]},
+    {id: "A3", icon: "seat-a3.svg", mock: "a3", name: "Combat Operations",
+      real: "Runs the fight: who flies, where they go and what they hit.",
+      acts: ["Send a fighter: Sweep or Hunt", "Fly SEAD to silence a SAM", "Aim a bomber at the SAM", "Watch the day play out"]},
+    {id: "A2/A6", icon: "seat-a2.svg", mock: "a2", name: "Intelligence and Communications",
+      real: "Finds the enemy and tells the commander what it will do next.",
+      acts: ["Fly the ISR drone to find the enemy", "Aim the satellite: once the JFACC approves, the photo shows the enemy there now", "Designate up to 2 targets: a 70% strike becomes 85%", "Move a decoy over land: the enemy sees a real unit"]},
     {id: "A4/A7", icon: "seat-a4.svg", mock: "a4", name: "Logistics and Mission Support",
       real: "Keeps the bases running: supply, construction and defense.",
       acts: ["Lock in each SAM's posture", "Hand out the day's reloads", "Approve the building a seat asks for", "Place an Outpost: 2 supply a day"]},
-    {id: "A6", icon: "seat-a6.svg", mock: "a6", name: "Communication and Cyber",
-      real: "Keeps networks and communications running, and fights in cyberspace and space.",
-      acts: ["Pick the satellite", "Aim it at a patch of hexes", "Once the JFACC approves, the photo shows the enemy there now", "Cyber Attack: enemy SAMs in that area go offline for the day"]},
     {id: "A5/A9", icon: "seat-a5.svg", mock: "a5", name: "Plans and Assessment",
       real: "Leads planning, sets the main effort each day and leads the debrief.",
-      acts: ["Pick and lock in the main effort", "Approve research requests", "Analysis Window: track the fight every day"]},
-    {id: "JFACC", icon: "seat-jfacc.svg", mock: "jf", name: "Joint Force Air Component Commander",
-      real: "Commands the air campaign and approves units, repairs and A6 tasks.",
-      acts: ["Lock in the COA for the mission", "Read each request from the staff", "Approve or deny, then confirm"]}
+      acts: ["Pick and lock in the main effort", "Approve research requests", "Analysis Window: track the fight every day"]}
   ];
 
   /* no example cadets (Captain Russell, 21 Dec 2026): each seat shows its own icon; the dual hatted slide says Cadet 1 to 4 */
@@ -74,10 +70,10 @@
         tile("exec", "Execution", "", 7, "") + arrow(8) +
         tile("debrief", "Debriefing", "", 9, "") + "</div></div>";
     },
-    /* 3 the seven seats */
+    /* 3 the six seats */
     function (n) {
       return '<div class="slide">' + kick("Commander's Intent", n) +
-        '<h2 class="t in" style="--i:1">Seven roles on every staff</h2>' +
+        '<h2 class="t in" style="--i:1">Six roles on every staff</h2>' +
         '<div class="quote sm in" style="--i:2">All participants will be <mark>assigned specific roles</mark> (e.g., Commander, Ops, Intel) and must have access to relevant reference materials.' + SRC + "</div>" +
         '<div class="roles">' + ROLES.map(function (r, i) {
           return '<div class="role in" style="--i:' + (3 + i) + ";--st:" + SFTone(r.id) + '"><img src="' + ART + r.icon + '" alt=""><div><b>' + r.id + "</b><em>" + r.name + "</em></div></div>";
@@ -96,9 +92,9 @@
   }));
 
   /* dual hatted (Captain Russell, 18 and 20 Dec 2026): with 4 to 6 cadets one cadet holds several seats; a hat switch in the top bar swaps them */
-  var TEAM4 = [["JFACC", "A5/A9"], ["A2", "A6"], ["A3"], ["DIRMOBFOR", "A4/A7"]];
-  var HATS = {A2: [["rq4.webp", "ISR drones"], ["e3.webp", "E-3G Sentry"], ["it-decoy.webp", "Decoys"]],
-    A6: [["kh11.webp", "Satellite photo"], ["cy-attack.webp", "Cyber Attack"], ["cy-protect.webp", "Cyber Protection"]]};
+  var TEAM4 = [["JFACC", "A5/A9"], ["DIRMOBFOR", "A4/A7"], ["A3"], ["A2/A6"]];
+  var HATS = {DIRMOBFOR: [["c17.webp", "C-17 airlift"], ["kc46.webp", "KC-46 tanker"], ["garrison-usa.webp", "Garrisons"]],
+    "A4/A7": [["patriot.webp", "SAM postures"], ["b-ces.webp", "Buildings"], ["base-op-usa.webp", "Outposts"]]};
   SL.push(function (n) {
     return '<div class="slide rs">' + kick("The staff &middot; dual hatted", n) +
       '<div class="rgrid"><div class="rleft">' +
@@ -106,12 +102,12 @@
       '<div class="t4 in" style="--i:2"><small>A team of 4</small>' + TEAM4.map(function (g, i) {
         return '<div class="t4r">' + face(g[0], "rf") + "<b>Cadet " + (i + 1) + "</b><span>" + g.map(function (s) { return '<i style="--st:' + SFTone(s) + '">' + s + "</i>"; }).join("+") + "</span></div>";
       }).join("") + "</div></div>" +
-      '<div class="rright in" style="--i:2"><div class="mock hatbox" data-hat="A2">' +
-      '<div class="mbar"><div class="mwho"><span class="mface">' + face("A2", "mf") + '<span>Cadet 2</span></span></div>' +
-      '<div class="hat" role="group" aria-label="Seat"><button type="button" data-h="A2" aria-pressed="true">A2</button><button type="button" data-h="A6" aria-pressed="false">A6</button></div>' +
+      '<div class="rright in" style="--i:2"><div class="mock hatbox" data-hat="DIRMOBFOR">' +
+      '<div class="mbar"><div class="mwho"><span class="mface">' + face("DIRMOBFOR", "mf") + '<span>Cadet 2</span></span></div>' +
+      '<div class="hat" role="group" aria-label="Seat"><button type="button" data-h="DIRMOBFOR" aria-pressed="true">DIRMOBFOR</button><button type="button" data-h="A4/A7" aria-pressed="false">A4/A7</button></div>' +
       '<div class="mres"><span class="hint">Tap to switch hats</span></div></div>' +
       '<div class="mcur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v18l4.6-4.2 3.1 6.6 3-1.4-3.1-6.5H18z"/></svg></div>' +
-      ["A2", "A6"].map(function (s) {
+      ["DIRMOBFOR", "A4/A7"].map(function (s) {
         var r = ROLES.filter(function (x) { return x.id === s; })[0];
         return '<div class="hatp" data-p="' + s + '" style="--st:' + SFTone(s) + '"><div class="hbig"><img src="' + ART + r.icon + '" alt=""><div><small>Wearing the hat of</small><b>' + s + "</b><span>" + r.name + "</span></div></div>" +
           '<small class="hlab">Actions available</small><div class="hacts">' + HATS[s].map(function (h) { return '<div class="ha"><img src="' + ART + h[0] + '" alt=""><b>' + h[1] + "</b></div>"; }).join("") + "</div></div>";
@@ -192,7 +188,7 @@
       return [(r.left - a.left) / k + r.width / k / 2, (r.top - a.top) / k + r.height / k / 2 + 4];
     }
     function step() {
-      var to = box.getAttribute("data-hat") === "A2" ? "A6" : "A2", b = box.querySelector('.hat button[data-h="' + to + '"]'), p = aim(b);
+      var to = box.getAttribute("data-hat") === "DIRMOBFOR" ? "A4/A7" : "DIRMOBFOR", b = box.querySelector('.hat button[data-h="' + to + '"]'), p = aim(b);
       cur.classList.add("on"); cur.style.transform = "translate(" + p[0] + "px," + p[1] + "px)";
       hatT = setTimeout(function () {
         var r = document.createElement("i"); r.className = "rip"; r.style.left = p[0] + "px"; r.style.top = p[1] + "px"; box.appendChild(r);

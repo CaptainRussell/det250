@@ -126,7 +126,7 @@ function effects(was) {
 function drawPicker() {
   showGame(false);
   var ph = S.phase, prep = ph === "lobby" || ph === "plan";
-  var h = '<div class="card"><h2>' + (ph === "lobby" ? "Lobby: pick your seat" + (S.mine.length ? "s" : "") : "Change seats") + '</h2><p class="note">One device can hold more than one seat on its side. With 4 cadets: JFACC + A5/A9, A2 + A6, A3, DIRMOBFOR + A4/A7.</p><div class="pickcols">';
+  var h = '<div class="card"><h2>' + (ph === "lobby" ? "Lobby: pick your seat" + (S.mine.length ? "s" : "") : "Change seats") + '</h2><p class="note">One device can hold more than one seat on its side. With 4 cadets: JFACC + A5/A9, DIRMOBFOR + A4/A7, A3, A2/A6.</p><div class="pickcols">';
   h += E.SIDES.map(function (sd) {
     return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
       var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, tp = S.seats[k] === "Test player", taken = S.seats[k] && !mine && !tp, other = S.side && S.side !== sd;
@@ -205,7 +205,8 @@ var PL = SFPlan.screen({
   seats: function () { return seatIds(); },
   hatBar: function () { return staffBox(true); },
   /* Force Development opens view only during planning (Captain Russell, 21 Dec 2026) */
-  forceDev: function (pick) { if (G) ui.techTree(true, pick); },
+  forceDev: function (pick) { if (G) ui.techTree(pick ? true : null, pick); },
+  fdRoom: function () { if (G) ui.ttRoom(); }, fdClose: function () { if (G) ui.ttClose(); },
   /* the planning clock, beside the planning room's title (Captain Russell, 24 Dec 2026: the room covers the toolbar's) */
   clock: function () { return planClock(); },
   /* while the White Cell's planning clock runs, the planning room stays open and never leads to the map */

@@ -5,8 +5,8 @@
 (function () {
   "use strict";
   var ART = "../art/";
-  var TONE = {JFACC: "#f1be48", A2: "#3fc1ae", A3: "#a984f0", DIRMOBFOR: "#7bcf6a", "A4/A7": "#d9a15a", A6: "#e07ad0", "A5/A9": "#b9d45a"};
-  var SEATICON = {JFACC: "seat-jfacc.svg", A2: "seat-a2.svg", A3: "seat-a3.svg", DIRMOBFOR: "seat-mob.svg", "A4/A7": "seat-a4.svg", A6: "seat-a6.svg", "A5/A9": "seat-a5.svg"};
+  var TONE = {JFACC: "#f1be48", "A2/A6": "#3fc1ae", A3: "#a984f0", DIRMOBFOR: "#7bcf6a", "A4/A7": "#d9a15a", "A5/A9": "#b9d45a"};
+  var SEATICON = {JFACC: "seat-jfacc.svg", "A2/A6": "seat-a2.svg", A3: "seat-a3.svg", DIRMOBFOR: "seat-mob.svg", "A4/A7": "seat-a4.svg", "A5/A9": "seat-a5.svg"};
 
   var AIR = {fighter: 1, wing: 1, bomber: 1, heavy: 1, tanker: 1, awacs: 1, drone: 1};
   var COIN = '<i class="coin">$</i>';
@@ -59,7 +59,7 @@
        the rest is fogged */
     /* the fog moves with the play (Captain Russell, 21 Dec 2026): only what your units see at the start is clear,
        every move clears what the unit sees where it lands (A.move), and enemy units stay hidden until something of
-       yours sees their cell, unless marked seen (already found, e.g. by the A2) */
+       yours sees their cell, unless marked seen (already found, e.g. by the A2/A6) */
     var auto = o.fog === "auto";
     if (auto) {
       var clear = {}, mark = function (c, k) { near(c, k).forEach(function (x) { clear[x[0] + "," + x[1]] = 1; }); };
@@ -238,28 +238,36 @@
   function faceOf(seat) { return FACE[seat] ? FACE[seat]() : ""; }
   var S = {};
 
-  /* A2: the ISR drone and the early warning jet push the fog back, the A2 designates the HQ-9 it found (strikes on it
-     hit more often; 21 Dec 2026, gameplay review), then a decoy leaves the ISR Operations Center and drives over
-     home land (a unit since 23 Dec 2026) */
+  /* A2/A6: the ISR drone pushes the fog back, the satellite photographs a hex patch once the JFACC approves (the enemy
+     there right now), the A2/A6 designates the HQ-9 (strikes on it hit more often), then a decoy drives over home land.
+     The satellite came over from the A6 on 24 Dec 2026, Captain Russell. */
   S.a2 = {
     html: function () {
-      return bar({who: "A2", face: faceOf("A2")}) + '<div class="mmap">' + mapSvg({fog: overUsa, units: [
-        {id: "rq4", t: "drone", s: "usa", at: [1, 4, 0, 6], lb: "RQ-4"}, {id: "e3", t: "awacs", s: "usa", at: [1, 2], lb: "E-3G"},
-        {id: "hq9", t: "sam", s: "china", at: [7, 2], lb: "HQ-9", hid: 1}, {id: "j20", t: "fighter", s: "china", at: [5, 0], lb: "J-20", hid: 1},
+      return bar({who: "A2/A6", face: faceOf("A2/A6")}) + '<div class="mmap">' + mapSvg({fog: overUsa, units: [
+        {id: "rq4", t: "drone", s: "usa", at: [1, 4, 0, 6], lb: "RQ-4"},
+        {id: "hq9", t: "sam", s: "china", at: [7, 2], lb: "HQ-9", hid: 1},
+        {id: "kj", t: "awacs", s: "china", at: [9, 3], lb: "KJ-500", hid: 1}, {id: "h6k", t: "bomber", s: "china", at: [9, 4], lb: "H-6K", hid: 1},
         {id: "j20b", t: "fighter", s: "china", at: [8, 4], lb: "J-20", hid: 1},
-        {id: "dec", t: "sam", s: "usa", at: [1, 3, 0, 6], lb: "Patriot", tag: "DECOY", dec: 1, hid: 1}]}) + "</div>";
+        {id: "dec", t: "sam", s: "usa", at: [1, 3, 0, 6], lb: "Patriot", tag: "DECOY", dec: 1, hid: 1}]}) + "</div>" +
+        '<div class="myu"><small>Your units</small><div class="yc" data-yc="sat"><img src="' + ART + 'kh11.webp" alt=""><b>Satellite</b></div></div>' +
+        '<div class="mpill" data-pill>Satellite photo: <b>sent to the JFACC</b></div>';
     },
     tl: function (T) {
+      var prev;
       T.d(function (a) { a.act(0); }).w(300);
       order(T, "rq4", [5, 3]);
       T.d(function (a) { a.move("rq4", [5, 3], 2200); }).w(1100).d(function (a) { a.clear(near([3, 3], 2)); }).w(1100)
-        .d(function (a) { a.clear(near([5, 3], 2)); a.float("hq9", "Spotted", "#fb923c"); }).w(1200)
-        .d(function (a) { a.act(1); });
-      order(T, "e3", [3, 1]);
-      T.d(function (a) { a.move("e3", [3, 1], 1800); }).w(1800).d(function (a) { a.ring("e3", 3, null, "grow"); a.clear(near([3, 1], 3)); a.float("j20", "Spotted", "#fb923c"); }).w(1700)
+        .d(function (a) { a.clear(near([5, 3], 2)); a.float("hq9", "Spotted", "#fb923c"); }).w(1500)
+        .d(function (a) { a.act(1); a.cur('[data-yc="sat"]'); }).w(900).d(function (a) { a.click(); a.cls('[data-yc="sat"]', "on"); }).w(600)
+        .d(function (a) { a.cur([9, 3]); prev = a.patch([9, 3], 1, "prev"); }).w(1000)
+        .d(function (a) { a.click(); a.cls("[data-pill]", "on"); }).w(1300)
+        .d(function (a) { a.cls("[data-pill]", "yes"); a.set("[data-pill] b", "approved"); }).w(900)
+        .d(function (a) { a.curOff(); a.cls("[data-pill]", "on", false); a.cls('[data-yc="sat"]', "on", false); if (prev && prev.parentNode) prev.parentNode.removeChild(prev); a.patch([9, 3], 1, "shot"); }).w(900)
+        .d(function (a) { a.clear(near([9, 3], 1)); }).w(700)
+        .d(function (a) { a.float([9, 3], "3 enemy units, right now", TONE["A2/A6"], -26); }).w(1900)
         .d(function (a) { a.act(2); a.cur("u:hq9"); }).w(900)
-        .d(function (a) { a.click(); a.reticle("hq9", TONE.A2); }).w(500)
-        .d(function (a) { a.float("hq9", "Designated: 70% becomes 85%", TONE.A2, 86); }).w(2000)
+        .d(function (a) { a.click(); a.reticle("hq9", TONE["A2/A6"]); }).w(500)
+        .d(function (a) { a.float("hq9", "Designated: 70% becomes 85%", TONE["A2/A6"], 86); }).w(2000)
         .d(function (a) { a.act(3); a.reveal("dec"); }).w(900);
       order(T, "dec", [1, 6]);
       T.d(function (a) { a.move("dec", [1, 6], 1800); }).w(2000)
@@ -341,13 +349,12 @@
     }
   };
 
-  /* a small Force Development window (rows A2, A3, DIRMOBFOR, A4/A7, A6; columns Buildings, Units, Research) */
+  /* a small Force Development window (rows DIRMOBFOR, A3, A2/A6, A4/A7; columns Buildings, Units, Research) */
   var FD = [
-    ["A2", "b-isr", "ISR Ops Center", [["rq4", "RQ-4"], ["e3", "E-3G"], ["it-decoy", "Decoy"]], [["u-sensor", "Sensor fusion"], ["u-pattern", "Pattern analysis"]]],
-    ["A3", "b-sqops", "Squadron Ops", [["f22", "F-22"], ["cca", "CCA"]], [["u-lraam", "Long-range missiles"], ["u-pods", "Targeting pods"]]],
     ["DIRMOBFOR", "b-amh", "Air Mobility Hangar", [["c17", "C-17"], ["garrison-usa", "Garrison"]], [["u-boom", "Tanker boom"], ["u-lift", "Strategic airlift"]]],
-    ["A4/A7", "b-ces", "Civil Engineers", [["patriot", "Patriot"]], [["u-agile", "Agile logistics"], ["u-erint", "Longer-range SAMs"]]],
-    ["A6", "b-cyops", "Cyber Ops Center", [], [["u-constellation", "Constellation"], ["u-hardnet", "Hardened networks"]]]
+    ["A3", "b-sqops", "Squadron Ops", [["f22", "F-22"], ["cca", "CCA"]], [["u-lraam", "Long-range missiles"], ["u-pods", "Targeting pods"]]],
+    ["A2/A6", "b-isr", "ISR Ops Center", [["rq4", "RQ-4"], ["e3", "E-3G"], ["it-decoy", "Decoy"]], [["u-sensor", "Sensor fusion"], ["u-constellation", "Constellation"]]],
+    ["A4/A7", "b-ces", "Civil Engineers", [["patriot", "Patriot"]], [["u-agile", "Agile logistics"], ["u-erint", "Longer-range SAMs"]]]
   ];
   var BUILT = {"b-isr": 1, "b-ces": 1};
   function fdTile(k, name, st, cls) {
@@ -401,36 +408,6 @@
     }
   };
 
-  /* A6: the satellite photo of a hex patch shows the enemy there right now, then a Cyber Attack takes the HQ-9
-     offline for the day (Captain Russell, 21 Dec 2026, gameplay review: cyber shuts networks down, it doesn't crash jets) */
-  S.a6 = {
-    html: function () {
-      return bar({who: "A6", face: faceOf("A6")}) + '<div class="mmap">' + mapSvg({fog: function (c) { return c >= 5; }, units: [
-        {id: "f22", t: "fighter", s: "usa", at: [2, 3], lb: "F-22"},
-        {id: "kj", t: "awacs", s: "china", at: [8, 3], lb: "KJ-500", hid: 1}, {id: "hq9", t: "sam", s: "china", at: [9, 2], lb: "HQ-9", hid: 1},
-        {id: "h6k", t: "bomber", s: "china", at: [9, 4], lb: "H-6K", hid: 1}]}) + "</div>" +
-        '<div class="myu"><small>Your units</small><div class="yc" data-yc="sat"><img src="' + ART + 'kh11.webp" alt=""><b>Satellite</b></div><div class="yc" data-yc="cy"><img src="' + ART + 'cmt.webp" alt=""><b>Cyber team</b></div></div>' +
-        '<div class="mpill" data-pill>Satellite photo: <b>sent to the JFACC</b></div>' + '<div class="mday">The day resolves</div>';
-    },
-    tl: function (T) {
-      var prev;
-      T.d(function (a) { a.act(0); a.cur('[data-yc="sat"]'); }).w(900).d(function (a) { a.click(); a.cls('[data-yc="sat"]', "on"); }).w(600)
-        .d(function (a) { a.act(1); a.cur([6, 4]); prev = a.patch([6, 4], 1, "prev"); }).w(900)
-        .d(function (a) { if (prev && prev.parentNode) prev.parentNode.removeChild(prev); a.cur([8, 3]); prev = a.patch([8, 3], 1, "prev"); }).w(1000)
-        .d(function (a) { a.click(); a.cls("[data-pill]", "on"); }).w(1300)
-        .d(function (a) { a.cls("[data-pill]", "yes"); a.set("[data-pill] b", "approved"); }).w(900)
-        .d(function (a) { a.act(2); a.curOff(); a.cls("[data-pill]", "on", false); a.cls('[data-yc="sat"]', "on", false); a.rm1(".patch.prev"); a.patch([8, 3], 1, "shot"); }).w(900)
-        .d(function (a) { a.clear(near([8, 3], 1)); }).w(700)
-        .d(function (a) { a.float([8, 3], "3 enemy units, right now", "#e07ad0", -26); }).w(1800)
-        .d(function (a) { a.act(3); a.cur('[data-yc="cy"]'); }).w(900).d(function (a) { a.click(); a.cls('[data-yc="cy"]', "on"); a.html("[data-pill]", 'Cyber Attack: <b>sent to the JFACC</b>'); a.cls("[data-pill]", "yes", false); }).w(600)
-        .d(function (a) { a.cur("u:hq9"); }).w(900).d(function (a) { a.click(); a.tint(near([9, 2], 1), "cyhit"); a.cls("[data-pill]", "on"); }).w(1200)
-        .d(function (a) { a.cls("[data-pill]", "yes"); a.set("[data-pill] b", "approved"); }).w(900)
-        .d(function (a) { a.curOff(); a.cls("[data-pill]", "on", false); a.cls('[data-yc="cy"]', "on", false); a.cls(".mday", "on"); }).w(1300)
-        .d(function (a) { a.cls(".mday", "on", false); a.float([9, 2], "CYBER ATTACK", "#ef4054", -30); }).w(700)
-        .d(function (a) { a.cls('[data-u="hq9"]', "off"); a.float("hq9", "SAM offline today", "#e07ad0"); }).w(2600);
-    }
-  };
-
   /* a small Analysis Window: tabs, a VP trend (ours and theirs) and a forces table */
   function awHtml() {
     var us = [12, 14, 17, 18, 22], cn = [12, 15, 16, 19, 21];
@@ -456,7 +433,7 @@
         ME.map(function (m) { return '<div class="met" data-me="' + m[0] + '"><img src="' + ART + m[0] + '.webp" alt=""><b>' + m[1] + "</b></div>"; }).join("") +
         '</div><button type="button" class="lockin" tabindex="-1">Lock in</button></div>' +
         '<div class="mover apcard sm"><div class="aph">Awaiting Approval/Denial</div>' +
-        '<div class="apr" style="--st:' + TONE.A2 + '"><img src="' + ART + 'u-sensor.webp" alt=""><span><b>Sensor fusion</b><small>Research &middot; from A2</small></span><em class="rp">' + BEAKER + ' 4</em><button type="button" class="ok" tabindex="-1">Approve</button><button type="button" class="no" tabindex="-1">Deny</button></div>' +
+        '<div class="apr" style="--st:' + TONE["A2/A6"] + '"><img src="' + ART + 'u-sensor.webp" alt=""><span><b>Sensor fusion</b><small>Research &middot; from A2/A6</small></span><em class="rp">' + BEAKER + ' 4</em><button type="button" class="ok" tabindex="-1">Approve</button><button type="button" class="no" tabindex="-1">Deny</button></div>' +
         '<button type="button" class="confirm" tabindex="-1">Confirm 1 decision</button></div>' + awHtml();
     },
     tl: function (T) {
@@ -476,7 +453,7 @@
   };
 
   /* JFACC: the Awaiting Approval/Denial card with the other seats' requests, after locking in the COA */
-  var REQ = [["garrison-usa", "Island garrison at the USA Main Base", "DIRMOBFOR", 2, 1], ["it-decoy", "Decoy at the USA Main Base", "A2", 2, 1], ["kh11", "Satellite photo", "A6", 0, 1],
+  var REQ = [["garrison-usa", "Island garrison at the USA Main Base", "DIRMOBFOR", 2, 1], ["it-decoy", "Decoy at the USA Main Base", "A2/A6", 2, 1], ["kh11", "Satellite photo", "A2/A6", 0, 1],
     ["f22", "F-22 Raptor", "A3", 7, 1], ["cca", "CCA wingman", "A3", 3, 0]];
   S.jf = {
     html: function () {
@@ -554,7 +531,7 @@
         '<div class="mmap">' + mapSvg({fog: function (c) { return c >= 7; }, units: [
           {id: "f22", t: "fighter", s: "usa", at: [2, 3], lb: "F-22"}, {id: "rq4", t: "drone", s: "usa", at: [3, 5], lb: "RQ-4"}, {id: "pat", t: "sam", s: "usa", at: [1, 1], lb: "Patriot"},
           {id: "gar", t: "flag", s: "usa", at: [4, 5, 16, 0], lb: "Garrison"}, {id: "j20", t: "fighter", s: "china", at: [6, 0], lb: "J-20"}]}) + "</div>" +
-        '<div class="gact"><small>Actions available</small>' + [["f-isr", "Main effort"], ["kh11", "Satellite"], ["cmt", "Cyber"], ["a-mark", "Target designation"]].map(function (x) { return '<div class="ga"><img src="' + ART + x[0] + '.webp" alt=""><b>' + x[1] + "</b></div>"; }).join("") + "</div></div>";
+        '<div class="gact"><small>Actions available</small>' + [["f-isr", "Main effort"], ["kh11", "Satellite"], ["a-mark", "Target designation"]].map(function (x) { return '<div class="ga"><img src="' + ART + x[0] + '.webp" alt=""><b>' + x[1] + "</b></div>"; }).join("") + "</div></div>";
     },
     tl: function (T) {
       function hl(k, i) { return function (a) { a.act(i); a.cls("[data-h]", "hl", false); if (k) a.cls('[data-h="' + k + '"]', "hl"); }; }
@@ -564,7 +541,7 @@
         .d(hl("sel", 3)).d(function (a) { a.cur("u:f22"); }).w(800).d(function (a) { a.click(); a.sel("f22", true); a.cls(".gsel", "on"); }).w(700)
         .d(function (a) { a.cur([5, 2]); }).w(800).d(function (a) { a.click(1); a.arrow("f22", [5, 2], "#a984f0"); a.ghost("f22", [5, 2], "#a984f0"); }).w(1500)
         .d(hl("fd", 4)).d(function (a) { a.cur(".fdbtn"); a.sel("f22", false); }).w(1000).d(function (a) { a.click(); a.curOff(); a.cls(".mapfd", "on"); }).w(1800)
-        .d(function (a) { a.cls('.mapfd .fdr[data-row="A2"] .fdc .ft', "unl"); }).w(2400).d(function (a) { a.cls(".mapfd", "on", false); }).w(600);
+        .d(function (a) { a.cls('.mapfd .fdr[data-row="A2/A6"] .fdc .ft', "unl"); }).w(2400).d(function (a) { a.cls(".mapfd", "on", false); }).w(600);
     }
   };
 

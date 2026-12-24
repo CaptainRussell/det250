@@ -13,7 +13,7 @@ var U = E.UNITS, SC = E.SCENARIO;
 /* The computer staff's perk and COA (Captain Russell, 13 and 23 Dec 2026): they follow its style. */
 function pickPerk(style) { return style === "aggressive" ? "strike" : style === "defensive" ? "defend" : "seize"; }
 function pickCoa(style) { return style === "aggressive" ? "base" : style === "defensive" ? "turtle" : "hop"; }
-function blank() { return {units: {}, cyber: null, sat: null, sat2: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}}; }
+function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, posture: {}, repair: [], buy: [], approve: {}}; }
 function rng(seed) { var r = (Math.abs(seed | 0) % 2147483646) + 1; return function () { r = (r * 16807) % 2147483647; return r / 2147483647; }; }
 
 function orders(game, side, opts) {
@@ -240,20 +240,6 @@ function orders(game, side, opts) {
   o.reload = sams.filter(function (u) { return E.magOf(u) < (U[u.type].mag || 4); }).sort(function (a, b) { return E.magOf(a) - E.magOf(b); })
     .slice(0, E.reloadsFor(st, side)).map(function (u) { return u.id; });
 
-  /* cyber (gameplay review, 21 Dec 2026): attack the networks around the enemy SAM nearest the island it wants (its
-     strikes go in there), else an enemy base it has seen; protect its own SAM nearest the front, else its Main Base */
-  var both = E.buildings(st, side, "cyops").length > 0;
-  var eSams = foes.filter(function (q) { return U[q.type] && U[q.type].sam; })
-    .sort(function (a, b) { return d2([a.x, a.y], focusCell) - d2([b.x, b.y], focusCell) || (a.id < b.id ? -1 : 1); });
-  var eBases = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side !== side; })
-    .sort(function (a, b) { return d2([a.x, a.y], focusCell) - d2([b.x, b.y], focusCell) || (a.id < b.id ? -1 : 1); });
-  var atk = eSams.length ? [eSams[0].x, eSams[0].y] : eBases.length ? [eBases[0].x, eBases[0].y] : null;
-  var mySam = mine.filter(function (u) { return U[u.type].sam; }).sort(function (a, b) { return d2([a.x, a.y], focusCell) - d2([b.x, b.y], focusCell) || (a.id < b.id ? -1 : 1); })[0];
-  var mb = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === side && b.kind === "main"; })[0];
-  var pro = mySam ? [mySam.x, mySam.y] : mb ? [mb.x, mb.y] : null;
-  if (atk && (both || style !== "defensive" || !pro)) o.cyber = {attack: atk};
-  if (pro && (both || !o.cyber)) (o.cyber = o.cyber || {}).protect = pro;
-
   /* buying: income first, then upgrades with research points, then fighters and SAMs */
   var bid = 0, cat = E.catalog(game, side);
   function tryBuy(item, at, extra) {
@@ -269,9 +255,9 @@ function orders(game, side, opts) {
   /* the tech tree (16 Dec 2026): build the production buildings in an order that fits the style, a few a day,
      then upgrades, then units from whatever stands */
   var built = {}; E.buildings(st, side).forEach(function (b) { built[b.kind] = true; });
-  var bOrder = style === "aggressive" ? ["sqops", "amh", "wsa", "cyops", "isr", "ces"]
-    : style === "defensive" ? ["ces", "sqops", "cyops", "isr", "amh", "wsa"]
-    : ["sqops", "amh", "cyops", "isr", "wsa", "ces"];
+  var bOrder = style === "aggressive" ? ["sqops", "amh", "wsa", "isr", "ces"]
+    : style === "defensive" ? ["ces", "sqops", "isr", "amh", "wsa"]
+    : ["sqops", "amh", "isr", "wsa", "ces"];
   if (PLN && PLN.build && PLN.build.length) bOrder = PLN.build.filter(Boolean).concat(bOrder.filter(function (k) { return PLN.build.indexOf(k) < 0; }));
   var nb = 0;
   /* Outposts (22 Dec 2026): the first on day 1, more while supply allows, at the map's good sites or on a held island */
@@ -285,8 +271,8 @@ function orders(game, side, opts) {
   if (ops < (style === "aggressive" ? 1 : 2) && game.turn <= 7 || (E.hasPerk(st, side, "sustain") && ops < E.OUTPOST_MAX && game.turn <= 7)) buyOutpost();
   bOrder.forEach(function (k) { if (nb < 2 && !built[k] && tryBuy("bld:" + k, main)) nb++; });
   var upOrder = (style === "aggressive" ? ["lraam", "pods", "agile", "sensor", "mags", "erint", "boom", "farp"]
-    : style === "defensive" ? ["erint", "agile", "hardnet", "sigint", "lraam", "pattern", "rrr", "sensor", "boom"]
-    : ["agile", "lraam", "erint", "sensor", "pods", "pattern", "boom", "lift"]).map(function (k) { return "upg:" + k; });
+    : style === "defensive" ? ["erint", "agile", "sigint", "lraam", "rrr", "constellation", "sensor", "boom"]
+    : ["agile", "lraam", "erint", "sensor", "pods", "constellation", "boom", "lift"]).map(function (k) { return "upg:" + k; });
   upOrder.forEach(function (k) { if (!v.upgrades.done[k.slice(4)]) tryBuy(k); });
   var T = function (u, c) { return "unit:" + (side === "usa" ? u : c); };
   var want = style === "aggressive" ? [T("f35", "j35"), T("b2", "h6k"), T("f22", "j20"), T("kc46", "yy20")]

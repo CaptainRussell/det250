@@ -2,6 +2,10 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Cyber out, six seats (24 Dec 2026)
+
+Cyber Attack, Cyber Protection and the Cyber Operations Center left the game, and the A2/A6 took over the satellite. A short check of 90 matches on the Classic map (10 per pairing): USA 68%, China 31%, draw 1%, the same as just before. No numbers were changed; the cadet playtest decides.
+
 ## Fighters focus fire (24 Dec 2026)
 
 A side's fighters now put their shots on one aircraft until it is down. 180 matches on the Classic map (20 per pairing): USA 68%, China 29%, draw 2% (before: 64% / 34% / 2%), kills per match a little higher. No numbers were changed; the cadet playtest decides.
