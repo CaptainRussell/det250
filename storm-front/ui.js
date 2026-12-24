@@ -690,7 +690,7 @@ function make(cfg) {
       if (ui.isr !== q) return;
       var s = q.steps[0], here = s && els.map && els.map.isConnected && cfg.side() === q.side && !busyFx() && st().turn === q.turn;
       if (!here) { ui.isr = null; if (s && els.map && els.map.isConnected) drawMap(); return; }
-      root.SFFX.intelReveal(els.map, s.cells, [s.at], {r: s.r, quick: true, label: s.name.toUpperCase() + ": SEES " + s.r + " CELLS"});
+      root.SFFX.intelReveal(els.map, s.cells, [s.at], {r: s.r, quick: true, label: s.name.toUpperCase() + ": VISION " + s.r});
       setTimeout(function () { if (ui.isr !== q) return; q.steps.shift(); fogNowDraw(); }, 250);
       setTimeout(next, gap);
     })();
@@ -849,7 +849,7 @@ function make(cfg) {
     var cells = null, was = isl.bonus === "radar" && (!sd || sd === e.side) ? oldHolders(g) : null, shut = stillShut();
     if (was) cells = gained(seesWithout(g, e.side, shut), seesWithout(g, e.side, shut, was)).cells.map(xyOf).filter(function (c) { return !v || v.cells[c[0] + "," + c[1]]; });
     ui.islNow = isl.id; ui.mem.goneIsl = null; drawMap(); ui.islNow = null;
-    return cells ? {cells: cells, origins: [isl.cells[0]], r: 3, label: "RADAR ISLAND: SEES 3 CELLS"} : null;
+    return cells ? {cells: cells, origins: [isl.cells[0]], r: 3, label: "RADAR ISLAND: VISION 3"} : null;
   }
   function openedBy(e) {
     if (e.k === "vp") return els.map && els.map.isConnected ? islandNow(e) : null;
@@ -860,10 +860,10 @@ function make(cfg) {
     var n = gained(seesWithout(g, e.side, rest, oldHolders(g)), seesWithout(g, e.side, rest.concat([e]), oldHolders(g)));
     var cells = n.cells.map(xyOf).filter(function (c) { return !v || v.cells[c[0] + "," + c[1]]; });
     drawMap();
-    if (e.what === "radar") return {cells: cells, origins: [e.at], r: 4, label: "RADAR SITE: SEES 4 CELLS"};
-    if (e.what === "outpost") return {cells: cells, origins: [e.at], r: 2, label: "OUTPOST: SEES 2 CELLS"};
+    if (e.what === "radar") return {cells: cells, origins: [e.at], r: 4, label: "RADAR SITE: VISION 4"};
+    if (e.what === "outpost") return {cells: cells, origins: [e.at], r: 2, label: "OUTPOST: VISION 2"};
     var us = (v ? v.units.concat(v.enemies) : g.units.filter(function (u) { return u.alive; })).filter(function (u) { return u.x != null; });
-    if (e.what === "sensor") return cells.length ? {cells: cells, origins: us.filter(function (u) { return u.side === e.side && /ISR drone|Early warning/.test(U[u.type].role || ""); }).map(function (u) { return [u.x, u.y]; }), r: 4, label: "SENSOR FUSION: SEES 1 FARTHER"} : null;
+    if (e.what === "sensor") return cells.length ? {cells: cells, origins: us.filter(function (u) { return u.side === e.side && /ISR drone|Early warning/.test(U[u.type].role || ""); }).map(function (u) { return [u.x, u.y]; }), r: 4, label: "SENSOR FUSION: VISION 1 FARTHER"} : null;
     var found = us.filter(function (u) { return n.units.indexOf(u.id) >= 0; }).map(function (u) { return [u.x, u.y]; });
     return found.length ? {cells: found, origins: [], label: "SIGNALS INTELLIGENCE: SAM FOUND"} : null;
   }
@@ -1028,7 +1028,7 @@ function make(cfg) {
     var islNew = v && mem.goneIsl && !oldIsl && mem.goneIsl.side === sd && mem.goneIsl.turn === g.turn ? mem.goneIsl : null;
     mem.goneIsl = v && oldIsl ? {side: sd, turn: g.turn, cells: gained(seesWithout(g, sd, []), seesWithout(g, sd, [], oldIsl)).cells,
       at: SC.islands.filter(function (i) { return i.bonus === "radar" && oldIsl[i.id] !== g.islands[i.id] && g.islands[i.id].holder === sd; }).map(function (i) { return i.cells[0]; })} : null;
-    if (islNew && islNew.at.length && root.SFFX.intelReveal) setTimeout(function () { root.SFFX.intelReveal(els.map, islNew.cells.map(xyOf), islNew.at, {r: 3, label: "RADAR ISLAND: SEES 3 CELLS"}); }, 30);
+    if (islNew && islNew.at.length && root.SFFX.intelReveal) setTimeout(function () { root.SFFX.intelReveal(els.map, islNew.cells.map(xyOf), islNew.at, {r: 3, label: "RADAR ISLAND: VISION 3"}); }, 30);
     if (v) { mem.bases = {}; v.bases.forEach(function (b) { mem.bases[b.id] = 1; }); mem.shown = shownKey(v); }
     if (v) { mem.fog = fogNow; mem.fogSide = sd || "white"; mem.fogKey = fogKey; }
     /* the photo plays on the map the moment it is taken, not only as shaded cells (Captain Russell, 20 Dec 2026) */
@@ -1179,15 +1179,15 @@ function make(cfg) {
     if (own && (d.seat === "A2" || (d.seeStealth || 1) > 1)) {
       var set = orderSets().filter(function (q) { return q.s === u.side; })[0], isr = set && set.o.meLock && set.o.mainEffort === "isr";
       var s = E.sensorOf(g, me, isr ? 2 : 0), stl = Math.min(s.see, s.seeStealth);
-      if (d.seat === "A2") out.push({k: "see", r: s.see, name: stl === s.see && stl > 1 && d.seeStealth > 1 ? "Sees, stealth too" : "Sees"});
-      if (d.seeStealth > 1 && (d.seat !== "A2" || stl < s.see)) out.push({k: "stealth", r: stl, name: "Spots stealth"});
+      if (d.seat === "A2") out.push({k: "see", r: s.see, name: stl === s.see && stl > 1 && d.seeStealth > 1 ? "Stealth Vision" : "Vision"});
+      if (d.seeStealth > 1 && (d.seat !== "A2" || stl < s.see)) out.push({k: "stealth", r: stl, name: "Stealth Vision"});
     }
     return out.filter(function (q) { return q.r > 0; });
   }
   /* jobs with the same reach share one bubble and one label */
   function oneEach(list) {
     var by = {}, out = [];
-    list.forEach(function (q) { var b = by[q.r]; if (b) b.name += " + " + (/^[A-Z]{2}/.test(q.name) ? q.name : q.name.charAt(0).toLowerCase() + q.name.slice(1)); else out.push(by[q.r] = {r: q.r, name: q.name}); });
+    list.forEach(function (q) { var b = by[q.r]; if (b) b.name = (b.name + " + " + q.name).replace("Air-to-air + Strike", "Combat Range"); else out.push(by[q.r] = {r: q.r, name: q.name}); });
     return out;
   }
   /* what is in reach from a cell: {"x,y": the percent to hit, or "Fuel"}; the chances are the ones its odds list gives */

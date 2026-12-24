@@ -876,7 +876,7 @@ function play(map, events, opts) {
     captionSet(moves.length === 1 ? moves[0].text : "Aircraft and units move (" + moves.length + ").", ms.length === 1 ? ms[0] : side, "move");
     capUnder([]);
     return Promise.all(moves.map(function (e, i) {
-      return wait(Math.min(i * 120, 1500)).then(function () { var t = tok[e.unit]; return t ? moveTok(t.g, e.from, e.at, 1000, function (c) { flown(e.unit, c); }) : null; });
+      return wait(Math.min(i * 120, 1500)).then(function () { var t = tok[e.unit]; return t ? moveTok(t.g, e.from, e.at, 3000, function (c) { flown(e.unit, c); }) : null; });
     })).then(function () {
       openers_(map).forEach(function (o) { if (o.landed) o.landed(); });
       lurk(true);
@@ -1027,7 +1027,7 @@ function intelReveal(map, cells, origins, o) {
   });
   var top = cells.reduce(function (a, c) { var m = mid(c); return m[1] < a[1] ? m : a; }, [W / 2, H]);
   var lbl = mk("text", {x: Math.min(W - 120, Math.max(120, top[0])), y: Math.max(18, top[1] - C * .6), "class": "intlbl", "text-anchor": "middle"}, g);
-  lbl.textContent = o.label || "INTELLIGENCE: SEES 2 FARTHER";
+  lbl.textContent = o.label || "INTELLIGENCE: VISION 2 FARTHER";
   if (o.quick) {   /* one unit's own reveal: its label sits on a dark pill just over the unit, readable over an island name */
     var om = mid(origins[0]), lw = lbl.textContent.length * 9.4 + 18, lx = Math.min(W - lw / 2 - 4, Math.max(lw / 2 + 4, om[0])), ly = Math.max(20, om[1] - C * .62);
     lbl.setAttribute("x", lx); lbl.setAttribute("y", ly); g.insertBefore(mk("rect", {x: lx - lw / 2, y: ly - 14, width: lw, height: 20, rx: 10, "class": "intpill"}), lbl);
