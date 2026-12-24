@@ -2760,3 +2760,5 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .ucard .blk2+.stiles{margin-top:3px}
 /* what an island pays above the normal amount (Captain Russell, 24 Dec 2026) */
 .prize .pxt{display:inline-flex;align-items:center;gap:3px;padding:1px 9px;border-radius:999px;font-style:normal;font-size:.88em;white-space:nowrap;background:#14532d;color:#bbf7d0}
+/* the KC-46's boom reaches the corner where the seat icon sits, so its icon goes to the top (24 Dec 2026) */
+.uthumb:has(img[src$="kc46.webp"]) .useat{bottom:auto;top:6px}
