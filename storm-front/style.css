@@ -2762,3 +2762,6 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .prize .pxt{display:inline-flex;align-items:center;gap:3px;padding:1px 9px;border-radius:999px;font-style:normal;font-size:.88em;white-space:nowrap;background:#14532d;color:#bbf7d0}
 /* the KC-46's boom reaches the corner where the seat icon sits, so its icon goes to the top (24 Dec 2026) */
 .uthumb:has(img[src$="kc46.webp"]) .useat{bottom:auto;top:6px}
+
+/* the robot on a seat the computer plays (24 Dec 2026) */
+.robo{flex:none;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 1.5px var(--d250-line-strong,#4a4a55)}

@@ -53,9 +53,9 @@ function now() { return Date.now(); }
 function leftMs() { return H.left != null ? H.left : H.deadline ? Math.max(0, H.deadline - now()) : null; }
 
 function stateFor(cid) {
-  var sd = sideOf(cid), seats = {}, keys = {};
-  Object.keys(H.seats).forEach(function (k) { var c = H.clients[H.seats[k]]; seats[k] = c ? c.name : "Taken"; if (c && c.key) keys[k] = c.key; });
-  var s = {t: "state", code: H.code, phase: H.phase, secs: H.secs, left: leftMs(), paused: H.left != null, seats: seats, seatKeys: keys, mine: seatsOf(cid),
+  var sd = sideOf(cid), seats = {}, keys = {}, bots = {};
+  Object.keys(H.seats).forEach(function (k) { var c = H.clients[H.seats[k]]; seats[k] = c ? c.name : "Taken"; if (c && c.key) keys[k] = c.key; if (isTP(k)) { seats[k] = "Computer"; bots[k] = 1; } });
+  var s = {t: "state", code: H.code, phase: H.phase, secs: H.secs, left: leftMs(), paused: H.left != null, seats: seats, seatKeys: keys, seatBots: bots, mine: seatsOf(cid),
     turn: H.game.turn, turns: H.game.turns, over: H.game.over, winner: H.game.winner, wonBy: H.game.wonBy};
   /* the lobby gets seats only: no map, units or plan until the White Cell starts planning (Captain Russell, 20 Dec 2026) */
   if (sd) s.side = sd;
@@ -201,7 +201,7 @@ function onMsg(cid, m) {
 var TP = "tp";   /* the seats' holder id for a test player; it never sends anything */
 function isTP(k) { return H.seats[k] === TP; }
 function fillTestPlayers(on) {
-  H.clients[TP] = {name: "Test player", key: "", seen: now(), bot: true};
+  H.clients[TP] = {name: "Computer", key: "", seen: now(), bot: true};
   E.SIDES.forEach(function (s) { SEAT_IDS.forEach(function (id) { var k = s + ":" + id;
     if (on && !H.clients[H.seats[k]]) H.seats[k] = TP;
     if (!on && isTP(k)) delete H.seats[k]; }); });
@@ -484,7 +484,7 @@ function seatBoard(ro) {
   return '<div class="seatboard">' + E.SIDES.map(function (s) {
     return '<div class="sbcol"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + "</p>" + E.SEATS.map(function (st) {
       var k = s + ":" + st.id, c = H.clients[H.seats[k]];
-      return '<div class="sbrow"><span>' + esc(st.name.split(" /")[0]) + "</span>" + (c && c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + (c ? (c.bot ? '<small>Test player</small>' : esc(c.name)) : '<small>Open</small>') + "</b>" +
+      return '<div class="sbrow"><span>' + esc(st.name.split(" /")[0]) + "</span>" + (c && c.bot ? SFUI.robot(22) : c && c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + (c ? (c.bot ? "Computer" : esc(c.name)) : '<small>Open</small>') + "</b>" +
         (c && !ro && !WATCHING ? '<button type="button" class="lnk" data-act="kick" data-seat="' + esc(k) + '" title="Free this seat">Free</button>' : "") + "</div>";
     }).join("") + "</div>";
   }).join("") + "</div>";
@@ -553,9 +553,9 @@ function seatsCard(prep) {
   var devs = Object.keys(H.clients).filter(function (k) { return k !== TP && !H.clients[k].white; }).length, anyTP = Object.keys(H.seats).some(isTP);
   /* before day 1 the seat board is on the lobby board beside this panel */
   return '<section class="card wroom"><h3>Seats</h3>' + (prep ? "" : seatBoard()) + '<p class="note">' + devs + " device" + (devs === 1 ? "" : "s") + " in the room.</p>" +
-    '<div class="row"><button type="button" class="btn sm" data-act="tp-on">Fill open seats with test players</button>' + (anyTP ? '<button type="button" class="btn sm" data-act="tp-off">Remove test players</button>' : "") + "</div>" +
+    '<div class="row"><button type="button" class="btn sm" data-act="tp-on">Fill open seats with computers</button>' + (anyTP ? '<button type="button" class="btn sm" data-act="tp-off">Remove computers</button>' : "") + "</div>" +
     '<div class="tpstyle">' + E.SIDES.map(function (sd) { var cur = (H.tpStyle && H.tpStyle[sd]) || "balanced";
-      return '<label class="fld"><span><span class="dot ' + sd + '"></span>' + NAME[sd] + ' test players</span><select data-act="tp-style" data-side="' + sd + '">' +
+      return '<label class="fld"><span><span class="dot ' + sd + '"></span>' + NAME[sd] + ' computer style</span><select data-act="tp-style" data-side="' + sd + '">' +
         [["balanced", "Balanced"], ["aggressive", "Aggressive"], ["defensive", "Defensive"]].map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>"; }).join("") + "</div>" +
     '<div class="row"><a class="lnk" href="' + esc(benchUrl()) + '" target="_blank" rel="noopener">Play every seat yourself</a></div></section>';
 }
@@ -611,7 +611,7 @@ function onPanel(act, t) {
   if (act === "plan") { H.phase = "plan"; H.left = null; H.deadline = now() + H.planSecs * 1000;
     /* the A5/A9 alone plans bases, COAs and the enemy picture: an A5/A9 seat nobody holds goes to a test player
        so planning can't stall (Captain Russell, 21 Dec 2026) */
-    E.SIDES.forEach(function (s) { var k = s + ":A5"; if (!H.clients[H.seats[k]]) { H.clients[TP] = H.clients[TP] || {name: "Test player", key: "", seen: now(), bot: true}; H.seats[k] = TP; } });
+    E.SIDES.forEach(function (s) { var k = s + ":A5"; if (!H.clients[H.seats[k]]) { H.clients[TP] = H.clients[TP] || {name: "Computer", key: "", seen: now(), bot: true}; H.seats[k] = TP; } });
     tpPick(); return pushAll(); }
   if (act === "bigcode") return bigCode();
   if (act === "plansecs") { H.planSecs = +t.value; save(); return; }

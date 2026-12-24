@@ -64,7 +64,7 @@ const WAYS = [
   {tone:"#f1be48", icon:"art/way-host.svg", who:"White Cell", name:"Host Game", blurb:"Open a room on the White Cell laptop, run planning and the turns, and show the results.", href:"host/", go:"Open a room",
    subs:[["brief/", "Intro brief", "Project it before planning"], ["packet/?side=usa", "USA packet", "Print 24 hours ahead"], ["packet/?side=china", "China packet", "Print 24 hours ahead"], ["host/?watch", "White Cell screen", "Watch on a second laptop"]]},
   {tone:"#94a3b8", icon:"art/way-test.svg", who:"Admin", name:"Test Game", blurb:"Both sides on one screen, to try rules and check the balance.", href:"test/", go:"Open test mode",
-   subs:[["host/", "Solo test with test players", "In the console's Seats card"]]}
+   subs:[["host/", "Solo test against the computer", "In the console's Seats card"]]}
 ];
 document.getElementById("cards").innerHTML = WAYS.map(w => `<section class="way" style="--tone:${w.tone}">
   <a class="top" href="${esc(w.href)}"><img src="${esc(w.icon)}" alt="" width="56" height="56"><h2><small>${esc(w.who)}</small>${esc(w.name)}</h2></a>
