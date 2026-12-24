@@ -2677,8 +2677,27 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .ttr.tthd .ttc{justify-content:space-between;padding:4px 12px} .ttr.tthd .ttc small{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--d250-soft)} .ttr.tthd .ttc small .swho{display:inline-flex!important;width:26px;height:26px}
 .ttpop .ct .ctp{height:clamp(50px,min(calc((100cqh - 196px) / 5),10.4cqw),150px)}
 @container fd (max-width:520px){.ttr,.ttr.tthd{grid-template-columns:44px repeat(3,minmax(0,1fr))!important}.ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow,.ttr .ttc:nth-child(4) .ttrow{grid-template-columns:minmax(0,1fr)}.ttr .ttband .swho{--sz:26px!important;width:26px;height:26px}.ttr .ttband b{font-size:8px}.ttr.tthd .ttc small{display:none}.ttpop .ct .ctp{height:52px}.ttr .ttc{padding:4px}}
+/* Force Development: landscape tiles, 16:9 like the photos themselves, so nothing is cut off (Captain Russell, 24 Dec 2026).
+   3 + 2 + 2 across makes eight rows; the tile is the largest that fits both the width and the height of the window. */
+@container fd (min-width:521px){
+  .ttbody{--ttw:min(calc((100cqw - 172px) / 7),calc((100cqh - 196px) / 8 * 16 / 9))}
+  .ttr,.ttr.tthd{grid-template-columns:78px minmax(0,3fr) minmax(0,2fr) minmax(0,2fr)!important}
+  .ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow,.ttr .ttc:nth-child(4) .ttrow{grid-template-columns:repeat(3,var(--ttw));gap:6px;justify-content:start}
+  .ttr .ttc:nth-child(3) .ttrow,.ttr .ttc:nth-child(4) .ttrow{grid-template-columns:repeat(2,var(--ttw))}
+  .ttpop .ct .ctp{height:auto;aspect-ratio:16/9}
+}
+@container fd (min-width:521px) and (max-width:900px){
+  .ttbody{--ttw:min(calc((100cqw - 112px) / 7),calc((100cqh - 108px) / 8 * 16 / 9));padding:0 4px 2px}
+  .ttr,.ttr.tthd{grid-template-columns:50px minmax(0,3fr) minmax(0,2fr) minmax(0,2fr)!important}
+  .ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow,.ttr .ttc:nth-child(4) .ttrow{gap:3px}
+  .ttr:not(.tthd) .ttc{padding:3px 4px} .ttr.tthd .ttc .swho{display:none!important}
+  .tthead{padding:3px 10px} .tti{width:28px;height:28px} .ttx{width:28px;height:28px}
+  .ttr .ttband{padding:2px 0} .ttr .ttband .swho{--sz:26px!important;width:26px;height:26px} .ttr .ttband b{font-size:8.5px}
+  .ttpop .ct .ctl{width:18px;height:18px} .ttpop .ct .ctl svg{width:12px;height:12px}
+  .ttpop .ct .ctc{right:1px;bottom:1px;padding:0 4px 0 1px;font-size:10.5px;line-height:14px} .ttpop .ct .ctc :is(.ico-sup,.ico-rp){width:12px;height:12px;font-size:9px}
+}
 .ttr.tthd .ttc small{white-space:nowrap}
-@container fd (max-width:640px){.ttr.tthd .ttc small{font-size:0!important}}
+@container fd (max-width:740px){.ttr.tthd .ttc small{font-size:0!important}}
 @container fd (max-width:800px){.ttr.tthd .ttc{padding:4px 8px} .ttr.tthd .ttc b{font-size:15px} .ttr.tthd .ttc small{font-size:12px;gap:4px} .ttr.tthd .ttc small .swho{width:22px;height:22px} .ttpop .ct .cts{font-size:9px;padding:1px 4px;letter-spacing:0;max-width:none}}
 
 /* approvals: waiting rows on top, Confirm in view once something is picked, approved rows on one line (Captain Russell, 23 Dec 2026) */

@@ -261,8 +261,8 @@ var ART = {
   /* Seats, upgrades and one-time items are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,
      13 Dec 2026: no career field badges, each one its own picture that fits the role). */
   items: {resupply: "it-resupply", surge: "it-surge"},
-  upgrades: {sensor: "u-sensor", sigint: "u-sigint", lraam: {usa: "u-lraam", china: "u-lraam-china"}, pods: "u-pods", mags: "u-mags",
-    boom: {usa: "u-boom", china: "u-boom-china"}, lift: "u-lift", farp: "u-farp", agile: "u-agile", rrr: "u-rrr", erint: {usa: "u-erint", china: "u-erint-china"},
+  upgrades: {sensor: "u-sensor", sigint: "u-sigint", lraam: {usa: "u-lraam", china: "u-lraam-china"}, pods: {usa: "u-pods", china: "u-pods-china"}, mags: "u-mags",
+    boom: {usa: "u-boom", china: "u-boom-china"}, lift: {usa: "u-lift", china: "u-lift-china"}, farp: {usa: "u-farp", china: "u-farp-china"}, agile: "u-agile", rrr: {usa: "u-rrr", china: "u-rrr-china"}, erint: {usa: "u-erint", china: "u-erint-china"},
     constellation: "u-constellation"},
   seats: {JFACC: "seat-jfacc.svg", A2: "seat-a2.svg", A3: "seat-a3.svg", DIRMOBFOR: "seat-mob.svg", "A4/A7": "seat-a4.svg", A5: "seat-a5.svg"},
   salvo: {usa: "jassm", china: "cj20"}

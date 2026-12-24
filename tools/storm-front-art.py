@@ -22,7 +22,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
 'u-pods':('Sniper Pod under Jet.avif',.5,.4),'u-boom':('Tanker Boom Upgrade.jpg',.5,.55),
  'u-sigint':('Signals Intelligence.avif',.5,.5),'u-lraam':('Long range air to air AIM-120.jpg',.5,.5),'u-lift':('C-5 Loaded Strategic Airlift.jpg',.5,.6),
  'u-farp':('Forward Fueling Points.jpg',.5,.5),'it-resupply':('Ammo Trailers.avif',.5,.55),'u-agile':('Agile Logistics.webp',.5,.5),
- 'u-rrr':('CE Patching a Crater.jpg',.5,.55),'u-erint':('Patriot Launch.jpg',.5,.4),
+ 'u-rrr':('USA Runway Repair.jpg',.5,.6),'u-erint':('Patriot Launch.jpg',.5,.4),
 'it-surge':('Surge Sortie.jpg',.5,.5),
  'b-airstrip':('Expeditionary Airstrip.jpg',.5,.5),'b-hangar':('Underground Hanger.webp',.5,.5),'b-ace':('ACE Strip.jpeg',.5,.55),
  'i-typhoon':('Typhoon.webp',.5,.45),'i-crater':('Runway Cratered.jpg',.5,.6),'i-tanker':('Tanker Grounded.jpg',.5,.5),
@@ -50,14 +50,15 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  # banners and the engineers photo's watermark)
  'b-sqops-china':('China Squadron Ops.jpg',.5,.58),'b-amh-china':('Y-20 Hangar.jpg',.5,.5),'b-isr-china':('China ISR Ops Center.jpg',.5,.5),
  'b-ces-china':('China Civil Engineering.jpg',.5,.43),'u-boom-china':('YY-20 Boom Upgrade.png',.5,.5),'u-erint-china':('HQ-9 Launch.jpeg',.5,.459),
+ 'u-lift-china':('China Y-20 Airlift (CC0, King Rodriguez).jpg',.5,.33),
+ 'u-farp-china':('China J-10 Ground Refueling.jpg',.12,.5),'u-pods-china':('China Targeting Pod (CC BY-SA 4.0, Benlisquare).jpg',.5,.305),
  'u-lraam-china':('PL-15 missile.jpg',.5,.5),'it-decoy-china':('China Jet Decoy.jpg',.5,.47),
  'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
-# cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: two have a thin line down their edges, and the J-20 sits
-# left of center, so Force Development's narrow tile would miss its nose
-CUT={'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995),'b-sqops-china':(0,.2,.8,.95)}
+# cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: these have a thin line down their edges
+CUT={'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
 def inset(im,k):
     l,t,r,b=CUT.get(k,(0,0,1,1)); return im.crop((int(l*im.width),int(t*im.height),int(r*im.width),int(b*im.height)))
 def cover(im,fx,fy):
