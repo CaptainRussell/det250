@@ -626,14 +626,19 @@ function samRangeOf(st, u) {
 function noStrikeAt(st, x, y) { return inEffect(st, "nostrike", x, y); }
 
 /* ---------- what each side can see ---------- */
+/* How far one unit sees from where it is (intel: the Intelligence main effort's extra cells). The map's range bubbles read it too. */
+function sensorOf(st, u, intel) {
+  var d = def(u); intel = intel || 0;
+  if (inEffect(st, "seafog", u.x, u.y)) return {x: u.x, y: u.y, see: 0, seeStealth: 0};   /* blind in the fog */
+  var plus = (has(st, u.side, "sensor") && (d.role === "ISR drone" || d.role === "Early warning") ? 1 : 0) + ((d.kind === "ground" || d.kind === "decoy") && tileAt(u.x, u.y) === "hills" ? 1 : 0);
+  var es = d.sam && samMode(u) === "sensors" ? 1 : 0;   /* Enhanced Sensors */
+  return {x: u.x, y: u.y, see: d.see + plus + intel + es, seeStealth: (d.seeStealth || 1) + plus + intel};
+}
 function sensors(st, side) {
-  var out = [], fusion = has(st, side, "sensor") ? 1 : 0, intel = FOCUS_NOW && FOCUS_NOW[side] === "isr" ? 2 : 0;
+  var out = [], intel = FOCUS_NOW && FOCUS_NOW[side] === "isr" ? 2 : 0;
   living(st, side).forEach(function (u) {
     var d = def(u); if (u.x == null || !d.see) return;
-    var plus = (fusion && (d.role === "ISR drone" || d.role === "Early warning") ? 1 : 0) + ((d.kind === "ground" || d.kind === "decoy") && tileAt(u.x, u.y) === "hills" ? 1 : 0);
-    if (inEffect(st, "seafog", u.x, u.y)) { out.push({x: u.x, y: u.y, see: 0, seeStealth: 0}); return; }   /* blind in the fog */
-    var es = d.sam && samMode(u) === "sensors" ? 1 : 0;   /* Enhanced Sensors */
-    out.push({x: u.x, y: u.y, see: d.see + plus + intel + es, seeStealth: (d.seeStealth || 1) + plus + intel});
+    out.push(sensorOf(st, u, intel));
   });
   for (var k in st.bases) { var b = st.bases[k]; if (b.side === side) out.push(inEffect(st, "seafog", b.x, b.y) ? {x: b.x, y: b.y, see: 0, seeStealth: 0} : {x: b.x, y: b.y, see: 2 + intel, seeStealth: 1 + intel}); }
   SC.islands.forEach(function (i) {
@@ -2260,7 +2265,7 @@ var Engine = {
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, TANKER_REACH: TANKER_REACH, tankCap: tankCap, MARKS: MARKS, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, markable: markable, moveCells: moveCells, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
+  sensorOf: sensorOf, fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, PERKS: PERKS, perkInfo: perkInfo, perkArt: perkArt, perkOf: perkOf, setPerk: setPerk, garrisonCost: garrisonCost, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
