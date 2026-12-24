@@ -65,7 +65,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'sam-hitrun':('Hit and Run USA.webp',.5,.5),'sam-hitrun-china':('Hit and Run China.webp',.5,.5),
  'lo-aa':('Air to Air USA.webp',.5,.5),'lo-aa-china':('Air to Air China.webp',.5,.55),
  'lo-strike':('Loadout Strike.jpg',.5,0),'lo-sead':('SEAD USA.jpg',.5,.5),'lo-sead-china':('SEAD China.jpg',.5,.46),
- 'task-sweep':('Sweep USA.jpg',.5,.565),'task-sweep-china':('Sweep China.jpeg',.5,.5),
+ 'task-hunt':('Hunt Both.jpg',.5,.5),  # task-sweep is drawn to match Hunt: tools/art-src/storm-front-sweep.svg, rendered at 800 x 450
  't-mass':('Mass Production China.webp',.5,.5),
  'perk-air-usa':('Aces USA.jpg',.5,.5),'perk-air-china':('Aces China.webp',.5,.5),
  'perk-seize-usa':('Hold on Landing USA.jpg',.5,.45),'perk-seize-china':('Hold on Landing China.webp',.5,1),
@@ -80,13 +80,13 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
 # cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: a thin line down the edges, or a watermark at the foot
-CUT={'base-main-china':(.35,.08,1,.73),'sam-stealth':(0,0,1,.93),'sam-stealth-china':(0,.165,.748,.73),'sam-hitrun-china':(.005,.005,.995,.995),'perk-air-china':(.008,0,1,1),
+CUT={'task-hunt':(0,0,1,.985),'base-main-china':(.35,.08,1,.73),'sam-stealth':(0,0,1,.93),'sam-stealth-china':(0,.165,.748,.73),'sam-hitrun-china':(.005,.005,.995,.995),'perk-air-china':(.008,0,1,1),
      'lo-sead-china':(0,0,.885,1),'perk-seize-china':(0,0,1,.89),'perk-air-usa':(0,.155,1,.85),'u-rrr-china':(.17,.12,.985,.93),'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
 # where the aircraft sits in its photo (left, top, right, bottom, 0 to 1): the crop centers on it and it fills about
 # 90% of the picture, like the J-20 (Captain Russell, 24 Dec 2026); a fifth number sets another share
 BOX={'b2':(.071,.418,.826,.697),'c17':(.133,.026,.92,.73,.93),'cca':(.095,.16,.848,.53),'e3':(.074,.098,.937,.873),
  'f22':(.063,.054,.97,.832),'f35':(.14,.37,.886,.642),'h6k':(.038,.285,.97,.693),'kc46':(.04,.158,.822,.745),
- 'task-sweep-china':(.268,.285,.832,.745),'lo-sead':(.32,.225,1,.615),'perk-defend-usa':(.28,.36,.67,.57,.62),
+ 'lo-sead':(.32,.225,1,.615),'perk-defend-usa':(.28,.36,.67,.57,.62),
  'perk-defend-china':(.08,.28,.85,.84),'kj500':(.034,.2,.962,.743),'rq4':(.216,.288,.851,.691),'wz7':(.11,.51,.608,.782),'y20':(.017,.2,.985,.86)}
 def frame(im,b):
     fill=b[4] if len(b)>4 else .9; w,h=im.size; l,t,r,d=b[0]*w,b[1]*h,b[2]*w,b[3]*h
@@ -97,6 +97,10 @@ def inset(im,k):
     l,t,r,b=CUT.get(k,(0,0,1,1)); return im.crop((int(l*im.width),int(t*im.height),int(r*im.width),int(b*im.height)))
 # a portrait photo of an aircraft in open sky: the sky runs on past its sides, so the whole aircraft fits
 PAD={'perk-air-usa'}
+WHOLE={'task-hunt'}  # shown whole, black at its sides
+def whole(im):
+    s=min(W/im.width,H/im.height); im=im.resize((round(im.width*s),round(im.height*s)),Image.LANCZOS)
+    bg=Image.new('RGB',(W,H)); bg.paste(im,((W-im.width)//2,(H-im.height)//2)); return bg
 def widen(im):
     w,h=im.size; W2=round(h*16/9); x=(W2-w)//2; e=max(4,w//30)
     bg=Image.new('RGB',(W2,h))
@@ -126,7 +130,7 @@ ONLY=set(sys.argv[3:])  # names after the folders redo only those
 for k,(f,fx,fy) in photo.items():
     if ONLY and k not in ONLY: continue
     im=Image.open(S+f).convert('RGB')
-    (frame(im,BOX[k]) if k in BOX else cover(widen(inset(im,k)) if k in PAD else inset(im,k),fx,fy)).save(OUT+k+'.webp',quality=72,method=6)
+    (whole(inset(im,k)) if k in WHOLE else frame(im,BOX[k]) if k in BOX else cover(widen(inset(im,k)) if k in PAD else inset(im,k),fx,fy)).save(OUT+k+'.webp',quality=72,method=6)
 if ONLY: sys.exit()
 for k,f in emblem.items():
     im=Image.open(S+f).convert('RGBA')

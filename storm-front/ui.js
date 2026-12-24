@@ -130,7 +130,7 @@ function icon(type, side, head) {
    but the strike loadout (Captain Russell, 24 Dec 2026: each side sees its own systems, and the other side's as targets) */
 var POSTURE_ART = {sensors: "sam-sensors.webp", stealth: "sam-stealth.webp", scoot: "sam-hitrun.webp"};
 var CHOICE_ART = {aa: "lo-aa.webp", strike: "lo-strike.webp", sead: "lo-sead.webp", sweep: "task-sweep.webp", hunt: "task-hunt.webp"};
-function choiceArt(f, side) { return f && side === "china" && f !== CHOICE_ART.strike ? f.replace(".webp", "-china.webp") : f; }
+function choiceArt(f, side) { return f && side === "china" && !/^(lo-strike|task-)/.test(f) ? f.replace(".webp", "-china.webp") : f; }
 /* picture cards for a one-of choice (loadout, fighter task), the look of the SAM posture cards */
 function picRow(label, act, opts, cur, side) {
   return '<div class="fld"><span>' + label + '</span><div class="pcards pic n' + opts.length + '" role="group" aria-label="' + esc(label) + '">' + opts.map(function (q) {
