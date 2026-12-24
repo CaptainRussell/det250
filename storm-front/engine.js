@@ -2266,7 +2266,7 @@ var Engine = {
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
   unitCost: unitCost, upgCost: upgCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
-  placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, researchFor: researchFor, projected: projected, fieldAt: fieldAt, islandOwner: islandOwner, isCoast: isCoast,
+  placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, researchFor: researchFor, projected: projected, fieldAt: fieldAt, fieldCells: fieldCells, islandOwner: islandOwner, isCoast: isCoast,
   closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, samHidden: samHidden, postureLocked: postureLocked, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */

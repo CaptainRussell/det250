@@ -583,6 +583,8 @@ function make(cfg) {
       return {t: t, why: why, mk: isMarked(t.id), d: E.dist(e[0], e[1], t.x, t.y), o: why ? null : E.odds(g, me, t, "sead", {marked: isMarked(t.id)})};
     }).sort(function (p, q) { return (p.why ? 1 : 0) - (q.why ? 1 : 0) || (q.mk ? 1 : 0) - (p.mk ? 1 : 0) || p.d - q.d; });
   }
+  /* a damaged aircraft in the air flies home by itself: no orders, no movement range, only its path home (Captain Russell, 24 Dec 2026) */
+  function goesHome(u) { return !!(u && u.x != null && E.damaged(u)); }
   function endOf(u, ord) { ord = ord || O(); if (u.x != null && !u.parked && E.damaged(u)) return E.rtbCell(st(), u, ord); var o = ord && ord.units[u.id]; return o && o.to ? o.to : [u.x, u.y]; }
   /* Whose planned moves the map draws: a side's own orders, or for the White Cell both sides' at once, with no fog
      (Captain Russell, 20 Dec 2026; cfg.allOrders gives {usa, china}). In the White Cell view each line, arrow and
@@ -720,7 +722,7 @@ function make(cfg) {
     var satAimAreas = satMore && O() ? E.satAims(O()).map(function (q) { return E.satBox(g, sd, q.at); }) : [];
     /* a fuel mark on every cell where the selected aircraft would run dry without a tanker in reach (Captain Russell, 20 Dec 2026) */
     var dry = {};
-    if (sel && mine(sel) && !ui.pick) E.moveCells(g, sel, O()).forEach(function (c) { reach[c[0] + "," + c[1]] = true; var f = E.fuelCheck(g, sel, c, O()); if (f && !f.ok) dry[c[0] + "," + c[1]] = f; });
+    if (sel && mine(sel) && !ui.pick && !goesHome(sel)) E.moveCells(g, sel, O()).forEach(function (c) { reach[c[0] + "," + c[1]] = true; var f = E.fuelCheck(g, sel, c, O()); if (f && !f.ok) dry[c[0] + "," + c[1]] = f; });
     if ((ui.pick === "strike" || ui.pick === "salvo" || ui.pick === "fire") && sel) {
       var e = ui.pick === "fire" ? [sel.x, sel.y] : endOf(sel), r = ui.pick === "strike" ? 1 : ui.pick === "fire" ? U[sel.type].missile.range : (U[sel.type].salvoRange || 0);
       for (var x = 0; x < SC.w; x++) for (var y = 0; y < SC.h; y++) if (E.dist(e[0], e[1], x, y) <= r) pickable[x + "," + y] = true;
@@ -963,6 +965,12 @@ function make(cfg) {
   function cellLabel(x, y, b, isl, n) {
     return "Cell (" + x + ", " + y + "), " + E.placeOf(x, y) + (b ? ", " + b.name : "") + (isl ? ", " + isl.name : "") + (n ? ", " + n + " units" : "");
   }
+  /* the side's nearest standing field to a cell, null when it has none */
+  function nearField(sd, p) {
+    var best = null, bd = 99;
+    E.fieldCells(st(), sd).forEach(function (q) { var d = E.dist(p[0], p[1], q[0], q[1]); if (d < bd) { bd = d; best = q; } });
+    return best;
+  }
   function overlay() {
     var sets = orderSets(); if (!sets.length) return "";
     var lines = "", c = CELL, mid = function (p) { var m = E.hexMid(p[0], p[1]); return [m[0] * c, m[1] * c]; };
@@ -971,7 +979,7 @@ function make(cfg) {
     function nw(key) { now[key] = 1; return prev[key] ? "" : " new"; }
     sets.forEach(function (set) { var ORD = set.o;
     Object.keys(ORD.units).forEach(function (id) {
-      var u = unit(id), o = ORD.units[id]; if (!u || !u.alive || u.x == null) return;
+      var u = unit(id), o = ORD.units[id]; if (!u || !u.alive || u.x == null || goesHome(u)) return;
       var a = mid([u.x, u.y]), e = endOf(u, ORD), b = mid(e), so = E.seatOfType(u.type), tone = ' style="--st:' + (set.white ? SIDE_TONE[set.s] : seatTone(so)) + '"';
       if (o.to && (e[0] !== u.x || e[1] !== u.y)) lines += '<line pathLength="1" data-mv="' + id + '" class="mv' + nw(id + ":mv:" + e) + '"' + tone + ' x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" marker-end="url(#arr-' + (set.white ? set.s : SEAT_KEY[so] || "jf") + ')"/>';
       /* a garrison drop: an Island Takeover marker on the landing cell, so the whole staff sees it (Captain Russell, 19 Dec 2026) */
@@ -980,10 +988,17 @@ function make(cfg) {
       if (o.fire) { var f = mid([o.fire.x, o.fire.y]); var kf = nw(id + ":fi:" + o.fire.x + "," + o.fire.y); lines += '<line class="sv' + kf + '"' + tone + ' x1="' + a[0] + '" y1="' + a[1] + '" x2="' + f[0] + '" y2="' + f[1] + '"/><circle class="sv' + kf + '"' + tone + ' cx="' + f[0] + '" cy="' + f[1] + '" r="15"/>'; }
       if (o.salvo) { var s = mid([o.salvo.x, o.salvo.y]); var kv = nw(id + ":sv:" + o.salvo.x + "," + o.salvo.y + ":" + e); lines += '<line data-af="' + id + '" class="sv' + kv + '"' + tone + ' x1="' + b[0] + '" y1="' + b[1] + '" x2="' + s[0] + '" y2="' + s[1] + '"/><circle data-af="' + id + '" class="sv' + kv + '"' + tone + ' cx="' + s[0] + '" cy="' + s[1] + '" r="15"/>'; }
     });
+    /* the way home of every damaged aircraft: a solid arrow to where it ends today, dashed on to the field when that is farther */
+    if (!st().over) st().units.forEach(function (u) {
+      if (!u.alive || u.side !== set.s || u.parked || !goesHome(u)) return;
+      var e = endOf(u, ORD), a = mid([u.x, u.y]), b = mid(e), f = E.fieldAt(st(), u.side, e[0], e[1]) ? null : nearField(u.side, e);
+      if (f) { f = mid(f); lines += '<line class="home far" x1="' + b[0] + '" y1="' + b[1] + '" x2="' + f[0] + '" y2="' + f[1] + '"/>'; }
+      if (e[0] !== u.x || e[1] !== u.y) lines += '<line pathLength="1" data-mv="' + u.id + '" class="mv home' + nw(u.id + ":mv:" + e) + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" marker-end="url(#arr-home)"/>';
+    });
     });
     ui.ovPrev = now;
     var mk = function (id, fill) { return '<marker id="arr-' + id + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="' + fill + '"/></marker>'; };
-    return '<svg class="ov" viewBox="0 0 ' + E.mapW() * c + " " + E.mapH() * c + '" aria-hidden="true"><defs>' + Object.keys(SEAT_KEY).map(function (q) { return mk(SEAT_KEY[q], seatTone(q)); }).join("") + mk("usa", "#3b82f6") + mk("china", "#f97316") + "</defs>" + lines + "</svg>";
+    return '<svg class="ov" viewBox="0 0 ' + E.mapW() * c + " " + E.mapH() * c + '" aria-hidden="true"><defs>' + Object.keys(SEAT_KEY).map(function (q) { return mk(SEAT_KEY[q], seatTone(q)); }).join("") + mk("usa", "#3b82f6") + mk("china", "#f97316") + mk("home", "#f59e0b") + "</defs>" + lines + "</svg>";
   }
   /* Where each move ends (Captain Russell, 13 Dec 2026: with several units stacked on a base it was hard to see
      which one goes where): a dashed ghost of the unit sits on its end cell, one per unit, stacked under each other. */
@@ -1014,8 +1029,7 @@ function make(cfg) {
         /* kept inside the map: near the right edge the ghost lines up with its cell's right side, and near the
            bottom the stack grows upward (Captain Russell, 13 Dec 2026: no scrolling at the edge) */
         var right = +p[0] >= SC.w - 1, up = +p[1] + list.length > SC.h - 1;
-        var dr = ordOf[u.id].units[u.id] && ordOf[u.id].units[u.id].drop;
-        var rtb = E.damaged(u) && !u.parked;
+        var rtb = E.damaged(u) && !u.parked, dr = !rtb && ordOf[u.id].units[u.id] && ordOf[u.id].units[u.id].drop;
         out += '<span class="plan ' + s + (on ? " on" : "") + (dr ? " drop" : "") + (rtb ? " rtb" : "") + (right ? " right" : "") + (up ? " up" : "") + (lone ? " lone" : "") + '" data-u="' + esc(u.id) + '" data-to="' + k + '" style="--px:' + E.hexLeft(+p[0], +p[1]) + ";--py:" +  (E.hexTop(+p[0], +p[1]) + E.HEX_H * .75 - 1) + ";--pi:" + i + ";--st:" + (white ? SIDE_TONE[u.side] : seatTone(E.seatOfType(u.type))) + ";--rx:" + (E.mapW() - 1 - E.hexLeft(+p[0], +p[1])) + '" title="' + esc(u.label + " is moving here") + '">' +
           icon(u.looks || u.type, s, headAngle([u.x, u.y], [+p[0], +p[1]])) + cargoBadge(cargoOf(st(), u)) + "<b>" + (dr ? "Island Takeover" : rtb ? "Home for repair" : esc((d.tag || d.short) + " " + String(u.label).split(" ").pop())) + "</b></span>";
       });
