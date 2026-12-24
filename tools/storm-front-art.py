@@ -35,6 +35,10 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'f-air':('Air to Air Missile.jpg',.5,.5),'f-strike':('B-2 Carpet Bomb Drop.jpg',.5,.3),'f-isr':('Intel Analyst Screen.png',.5,.5),
  'f-logistics':('Pallets onto C-17.jpg',.5,.45),
  # Captain Russell, 20 Dec 2026: Afterburners and Research replaced the Air superiority and Strike main efforts
+ 'f-show':('USA Elephant walk Victory Points.jpg',.5,.75),'f-show-china':('China show of Force Victory Points.webp',.55,.45),
+ 'f-burn-china':('chinese J-20 afterburner.jpg',.5,.45),'f-research-china':('Chinese Research.avif',.5,.45),
+ 'f-isr-china':('Chinese Intelligence.jpg',.5,.4),'f-logistics-china':('chinese supply main effort.jpg',.5,.5),
+ 'f-protect-china':('force protection china.webp',.5,.5),
  'f-burn':('Afterburner.jpg',.45,.5),'f-research':('Research Lab.jpg',.45,.45),'f-protect':('Sec Fo Flight Line.jpg',.55,.5),
  # Captain Russell, 20 Dec 2026: photos for the new inject cards
  'i-quake':('Earthquake.webp',.5,.55),'i-ash':('Volcanic Ash.jpg',.5,.45),'i-solar':('Solar Storm.jpg',.35,.5),

@@ -62,7 +62,8 @@ var ART = (root.SF_DATA && root.SF_DATA.ART) || {}, ART_BASE = (function () {
   var c = root.document && root.document.currentScript; return c && c.src ? c.src.replace(/ui\.js(\?.*)?$/, "art/") : "../art/"; })();
 function pick(v, side) { return v && typeof v === "object" ? v[side] : v; }
 /* main effort focus areas use their own drawn icons (Captain Russell, 13 Dec 2026), art/f-<key>.webp, his photos since 18 Dec 2026 */
-function focusArt(f) { return "f-" + f.k + ".webp"; }
+/* each side has its own main effort photos (Captain Russell, 24 Dec 2026): f-<key>.webp is the USA's, f-<key>-china.webp China's */
+function focusArt(f, side) { return "f-" + f.k + (side === "china" ? "-china" : "") + ".webp"; }
 function unitArt(type, side) { return pick((ART.unitArt || {})[type], side) || type; }
 function img(name, cls, alt) {
   return name ? '<img class="' + (cls || "") + '" src="' + ART_BASE + name + (/\.\w+$/.test(name) ? "" : ".webp") + '" alt="' + esc(alt || "") + '" loading="lazy" decoding="async">' : "";
@@ -868,7 +869,7 @@ function make(cfg) {
     /* the main effort sits beside the Victory Points for the whole staff, off the map (Captain Russell, 19 Dec 2026),
        as soon as the A5/A9 picks it (20 Dec 2026): dashed until it is locked in */
     var meEl = document.getElementById("meTop");
-    if (meEl) { var meH = mfo && !st().over ? '<button type="button" class="mebadge' + (mlk ? "" : " pend") + (ui.meTop ? " on" : "") + '" title="What ' + esc(mfo.name) + ' does. ' + (mlk ? "Locked in for today" : "Not locked in yet") + '">' + img(focusArt(mfo), "", "") + "<span><small>Main effort</small><b>" + esc(mfo.name) + "</b></span></button>" : ""; if (meEl.innerHTML !== meH) meEl.innerHTML = meH;
+    if (meEl) { var meH = mfo && !st().over ? '<button type="button" class="mebadge' + (mlk ? "" : " pend") + (ui.meTop ? " on" : "") + '" title="What ' + esc(mfo.name) + ' does. ' + (mlk ? "Locked in for today" : "Not locked in yet") + '">' + img(focusArt(mfo, cfg.side()), "", "") + "<span><small>Main effort</small><b>" + esc(mfo.name) + "</b></span></button>" : ""; if (meEl.innerHTML !== meH) meEl.innerHTML = meH;
       /* a click on it explains the main effort in the selection box at the left (Captain Russell, 20 Dec 2026) */
       if (!meEl._wired) { meEl._wired = true; meEl.addEventListener("click", function () { var f = O() && O().mainEffort; if (!f) return; var was = ui.meTop && ui.fview === f; only(was ? "" : "focus"); if (!was) { ui.fview = f; ui.meTop = true; if (els.sel) ui.mePick = true; } redraw(); }); } }
     var wfl = !sd ? '<div class="wflags" aria-hidden="true">' + E.SIDES.map(function (q) { var p = flagClear(q, Object.keys(g.bases || {}).map(function (id) { return g.bases[id]; }).filter(function (b) { return b.side === q; }).map(function (b) { return [b.x, b.y]; }));
@@ -1419,7 +1420,7 @@ function make(cfg) {
       h += list("How you lose them", [row("Strike into a city", "\u22122", "", true), row("Strike in a civilian shipping lane", "\u22125", "", true)]);
     } else if (k === "sup") {
       var ps = o ? E.approvedSpend(g, s, o) : 0;
-      name = "Supply"; art = "f-logistics.webp"; n = SUP_I + "<b>" + Math.max(0, g.supply[s] - ps) + "</b>"; fx = "Buys units, buildings and runway repairs.";
+      name = "Supply"; art = focusArt({k: "logistics"}, s); n = SUP_I + "<b>" + Math.max(0, g.supply[s] - ps) + "</b>"; fx = "Buys units, buildings and runway repairs.";
       if (P) h += list("Coming at the end of today: +" + P.sup, parts(P.supParts));
       h += list("How you gain more", [
         row("Main Base", "+" + SC.income.main + " a day"),
@@ -1431,7 +1432,7 @@ function make(cfg) {
       h += list("How you spend it", [row("Buildings", "A4/A7 approves"), row("Everything else", "JFACC approves")]).replace(/class="up"/g, "");
     } else {
       var pr = o ? E.approvedResearch(g, s, o) : 0;
-      name = "Research points"; art = "f-research.webp"; n = RP_I + "<b>" + Math.max(0, E.researchOf(g, s) - pr) + "</b>"; fx = "Buys upgrades, 2 or 4 points each.";
+      name = "Research points"; art = focusArt({k: "research"}, s); n = RP_I + "<b>" + Math.max(0, E.researchOf(g, s) - pr) + "</b>"; fx = "Buys upgrades, 2 or 4 points each.";
       if (P) h += list("Coming at the end of today: +" + P.rp, parts(P.rpParts));
       h += list("How you gain more", [
         row("Main Base", "+" + SC.researchFrom.main + " a day"),
@@ -2031,7 +2032,7 @@ function make(cfg) {
       }).join("") + "</div>";
     }
     if (has("mainEffort")) { var fo = E.focusOf(o.mainEffort);
-      cards.push(acard({art: img(fo ? focusArt(fo) : seatArt("A5"), "", ""), title: "Main effort", act: "mepick", on: !!ui.mePick, done: !!fo && !!o.meLock, todo: !(fo && o.meLock) && !lk, urgent: !(fo && o.meLock) && !lk && canTeam("mainEffort"),
+      cards.push(acard({art: img(fo ? focusArt(fo, cfg.side()) : seatArt("A5"), "", ""), title: "Main effort", act: "mepick", on: !!ui.mePick, done: !!fo && !!o.meLock, todo: !(fo && o.meLock) && !lk, urgent: !(fo && o.meLock) && !lk && canTeam("mainEffort"),
         status: fo ? esc(fo.name) + (o.meLock ? ", locked in" : ": lock it in") + (meNow() ? "" : ", comms down") : "Pick one and lock it in"})); }
     /* The rest pick into the selection box, where their options live (Captain Russell, 13 Dec 2026). A screen
        without a selection box (the White Cell console) keeps the options on the card. */
@@ -2053,7 +2054,7 @@ function make(cfg) {
   function focusCard(sd) {
     var o = O(), can = canTeam("mainEffort");
     var h = '<div class="build one"><div class="bgrid"><p class="bgh">Main effort' + (can ? "" : " (the A5/A9 picks)") + '</p><div class="tiles ftiles">' + E.FOCUS.map(function (f) {
-      var art = focusArt(f);
+      var art = focusArt(f, cfg.side());
       return '<button type="button" class="tile' + (o.mainEffort === f.k ? " on" : "") + (o.meLock && o.mainEffort !== f.k ? " dimc" : "") + (!can && ui.fview === f.k ? " view" : "") + '" data-act="focus" data-val="' + f.k + '">' +
         img(art, "", "") + '<span class="tn">' + esc(f.name) + '<em class="tfx">' + fxHtml(f) + "</em></span>" + (o.mainEffort === f.k ? '<b class="tc">' + (o.meLock ? "✓ Locked" : "✓") + "</b>" : "") + "</button>";
     }).join("") + "</div>" + (cfg.focusNote ? cfg.focusNote() : "") + "</div></div>";
@@ -2067,7 +2068,7 @@ function make(cfg) {
     var on = o.mainEffort === fo.k;
     /* the effect itself is the headline (Captain Russell, 20 Dec 2026: no "Main effort" or "the A5/A9 picks" lines for the A5/A9) */
     /* under the picker list the picture and name are already on the row (bare) */
-    var h = '<section class="card ucard sel bdet">' + (bare ? "" : '<div class="uhead"><span class="uthumb">' + img(focusArt(fo), "", fo.name) + "</span>" +
+    var h = '<section class="card ucard sel bdet">' + (bare ? "" : '<div class="uhead"><span class="uthumb">' + img(focusArt(fo, cfg.side()), "", fo.name) + "</span>" +
       '<div class="uht"><b>' + esc(fo.name) + "</b>" + (can ? "" : "<small>The A5/A9 picks the main effort</small>") + "</div></div>") +
       /* under the list the row already says what it does (Captain Russell, 23 Dec 2026: don't explain it twice) */
       (bare ? "" : '<p class="mefx">' + fxHtml(fo) + "</p>" + '<p class="bdtx">' + esc(fo.text) + "</p>") + (cfg.focusNote ? cfg.focusNote() : "");
@@ -2083,7 +2084,7 @@ function make(cfg) {
     var list = '<section class="card mepick"><p class="bgh">Main effort' + (can ? "" : " (the A5/A9 picks)") + '</p><div class="melist">' + E.FOCUS.map(function (f) {
       var on = o.mainEffort === f.k, vw = cur === f.k;
       return '<button type="button" class="merow' + (on ? " on" : "") + (vw && !on ? " view" : "") + (o.meLock && !on ? " dimc" : "") + '" data-act="focus" data-val="' + f.k + '" aria-pressed="' + on + '">' +
-        '<span class="mart">' + img(focusArt(f), "", "") + '</span><span class="mtx"><b>' + esc(f.name) + "</b><small>" + fxHtml(f) + "</small></span>" + (on ? '<i class="mck">' + (o.meLock ? "✓ Locked" : "✓") + "</i>" : "") + "</button>";
+        '<span class="mart">' + img(focusArt(f, cfg.side()), "", "") + '</span><span class="mtx"><b>' + esc(f.name) + "</b><small>" + fxHtml(f) + "</small></span>" + (on ? '<i class="mck">' + (o.meLock ? "✓ Locked" : "✓") + "</i>" : "") + "</button>";
     }).join("") + "</div></section>";
     return list + (cur ? focusDetail(sd, true) : "");
   }
