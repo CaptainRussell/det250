@@ -54,12 +54,13 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'u-farp-china':('China J-10 Ground Refueling.jpg',.12,.5),'u-pods-china':('China Targeting Pod (CC BY-SA 4.0, Benlisquare).jpg',.5,.305),
  'u-lraam-china':('PL-15 missile.jpg',.5,.5),'it-decoy-china':('China Jet Decoy.jpg',.5,.47),
  'redhorse':('Red Horse USA.jpg',.5,.42),'cneng':('China Engineers.jpg',.5,.44),
+ 'u-rrr-china':('China Runway Repair.webp',.5,1),
  'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
-# cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: these have a thin line down their edges
-CUT={'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
+# cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: a thin line down the edges, or a watermark at the foot
+CUT={'u-rrr-china':(.17,.12,.985,.93),'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
 # where the aircraft sits in its photo (left, top, right, bottom, 0 to 1): the crop centers on it and it fills about
 # 90% of the picture, like the J-20 (Captain Russell, 24 Dec 2026); a fifth number sets another share
 BOX={'b2':(.071,.418,.826,.697),'c17':(.133,.026,.92,.73,.93),'cca':(.095,.16,.848,.53),'e3':(.074,.098,.937,.873),
