@@ -216,6 +216,37 @@ function burst(layer, at, big, cls) {
       b[1].setAttribute("x2", p[0] + Math.cos(b[0]) * r2); b[1].setAttribute("y2", p[1] + Math.sin(b[0]) * r2); b[1].setAttribute("opacity", String(1 - k)); });
   }).then(function () { fade(g, 250); });
 }
+/* Out of fuel (Captain Russell, 24 Dec 2026): the aircraft circles down over its own cell, shrinking slowly as it loses
+   height and pointing along its turn, with smoke behind it and its shadow closing in, until it hits the ground or the sea. */
+function spiralDown(layer, g, at) {
+  var p = mid(at), h0 = g._h || 0, turns = 3, R = 15, last = -1;
+  var sh = mk("ellipse", {"class": "fallsh", cx: p[0], cy: p[1] + 4, rx: 15, ry: 6, opacity: "0"}, layer); layer.insertBefore(sh, g);
+  g.querySelectorAll("rect,text").forEach(function (n) { n.style.transition = "opacity .4s"; n.style.opacity = "0"; });
+  return tween(1700, function (k) {
+    var a = turns * 2 * Math.PI * (k + k * k) / 2, r = R * Math.min(1, k * 6) * (1 - k), x = p[0] + Math.sin(a) * r, y = p[1] + (1 - Math.cos(a)) * r * .6 + 2 * k;   /* below its own label */
+    if (g._head) g._head(h0 + a * 180 / Math.PI + 20 * k);
+    g.setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ") scale(" + (1 - .78 * k).toFixed(3) + ")");
+    sh.setAttribute("opacity", String(.15 + .45 * k)); sh.setAttribute("rx", String(15 - 10 * k)); sh.setAttribute("ry", String(6 - 4 * k));
+    var n = Math.floor(k * 22);
+    if (n > last && k < .97 && run && !run.skip && !run.ff) { last = n; smoke(layer, g, x, y, 2 + 2.4 * (1 - k)); }
+  }, EASE.lin).then(function () { sh.remove(); });
+}
+function smoke(layer, before, x, y, r) {
+  var c = mk("circle", {"class": "fallsmoke", cx: x, cy: y, r: r}, layer); if (before && before.parentNode === layer) layer.insertBefore(c, before);
+  tween(600, function (k) { c.setAttribute("r", String(r + 5 * k)); c.setAttribute("opacity", String(.6 * (1 - k))); }).then(function () { c.remove(); });
+}
+/* the end of the fall: a splash on water, an explosion and rising smoke on land */
+function crash(layer, at, st) {
+  var land = !root.SFUI || !SFUI.isLand || SFUI.isLand(st, at[0], at[1]), p = mid(at);
+  if (land) { [0, 1, 2].forEach(function (i) { wait(120 + i * 110).then(function () { smoke(layer, null, p[0] + (i - 1) * 5, p[1] - 4 - i * 4, 5); }); }); return burst(layer, at, true, "ground"); }
+  var g = mk("g", {"class": "splash"}, layer), drops = [], rings = [];
+  for (var i = 0; i < 9; i++) drops.push({a: -Math.PI * (.12 + .76 * i / 8), v: 20 + (i % 3) * 8, c: mk("circle", {"class": "drop", cx: p[0], cy: p[1], r: 2.2}, g)});
+  for (i = 0; i < 3; i++) rings.push(mk("ellipse", {"class": "wave", cx: p[0], cy: p[1] + 2, rx: 0, ry: 0}, g));
+  return tween(900, function (k) {
+    drops.forEach(function (d) { d.c.setAttribute("cx", String(p[0] + Math.cos(d.a) * d.v * k)); d.c.setAttribute("cy", String(p[1] + Math.sin(d.a) * d.v * 1.7 * k + 44 * k * k)); d.c.setAttribute("opacity", String(1 - k)); });
+    rings.forEach(function (w, j) { var q = Math.max(0, Math.min(1, (k - j * .16) / .68)); w.setAttribute("rx", String(26 * q)); w.setAttribute("ry", String(12 * q)); w.setAttribute("opacity", String(q ? 1 - q : 0)); });
+  }, EASE.lin).then(function () { g.remove(); });
+}
 function puff(layer, at) {
   var p = mid(at), c = mk("circle", {"class": "puff", cx: p[0] + 6, cy: p[1] - 4, r: 3}, layer);
   return tween(450, function (k) { c.setAttribute("r", String(3 + 9 * k)); c.setAttribute("opacity", String(.8 * (1 - k))); }).then(function () { c.remove(); });
@@ -578,7 +609,7 @@ function play(map, events, opts) {
     return true;
   }
   setDim([]);
-  openers_(map).forEach(function (o) { o.start(); });
+  openers_(map).forEach(function (o) { o.start(events); });
   function showSpeed() { var fb = ctl.querySelector('[data-fx="fast"]'); if (fb) { fb.textContent = SPEEDS[sp] + "x"; fb.setAttribute("aria-pressed", String(sp > 0)); } }
   showSpeed();
   ctl.onclick = function (ev) {
@@ -733,9 +764,8 @@ function play(map, events, opts) {
       case "lost": {
         var tl = tok[e.unit];
         if (tl) {
-          var p0 = mid(at);
-          return tween(800, function (k) { tl.g.setAttribute("transform", "translate(" + (p0[0] + Math.sin(k * 9) * 8 * (1 - k)) + " " + (p0[1] + 16 * k) + ") rotate(" + (k * 300) + ") scale(" + (1 - .7 * k) + ")"); }, EASE.inq)
-            .then(function () { release(e.unit); return Promise.all([ring(layer, at, "sea", 16, 500), floatText(layer, at, "OUT OF FUEL", "gold", 900)]); });
+          return Promise.all([floatText(layer, at, "OUT OF FUEL", "gold", 1000), spiralDown(layer, tl.g, at)])
+            .then(function () { release(e.unit); return Promise.all([crash(layer, at, st), floatText(layer, at, "CRASHED", "loss", 900)]); });
         }
         return floatText(layer, at, "OUT OF FUEL", "gold", 900);
       }
@@ -804,7 +834,11 @@ function play(map, events, opts) {
     capUnder((cells || []).concat(e.from ? [e.from] : []));
     var slid = into(cells || (e.at ? [e.at] : e.area ? [[e.area[0], e.area[1]]] : []));
     var ring1 = cells ? focusOn(layer, cells, e.from, e.side) : null;
-    return (slid ? wait(300) : ring1 ? wait(110) : Promise.resolve()).then(function () { return effect(e); }).then(function () { return !!ring1; });
+    return (slid ? wait(300) : ring1 ? wait(110) : Promise.resolve()).then(function () { return effect(e); }).then(function () {
+      /* its result shows on the map and in the panels only now (Captain Russell, 24 Dec 2026: no spoilers) */
+      openers_(map).forEach(function (o) { if (o.played) o.played(e); });
+      return !!ring1;
+    });
   }
 
   var moves = list.filter(function (e) { return e.k === "move" && !e.land; });

@@ -51,7 +51,7 @@ var ui = SFUI.make({
     if (S.watch) return headHtml(sd);
     return headHtml(sd);
   },
-  mapNotes: function () { var sd = side(); return !sd ? [] : [S.game.over ? "The game is over. The after action review is under the map." : "", S.watch ? "Watching only: what the " + NAME[sd] + " staff sees. Pick a seat under Playing as to give orders." : ""]; },
+  mapNotes: function () { var sd = side(); return !sd ? [] : [S.game.over && !SFFX.busy() ? "The game is over. The after action review is under the map." : "", S.watch ? "Watching only: what the " + NAME[sd] + " staff sees. Pick a seat under Playing as to give orders." : ""]; },
   /* the plan and the Analysis Window sit under Actions available (21 Dec 2026, usability pass) */
   panelEnd: function () { return side() ? PL.card() : ""; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
@@ -111,12 +111,14 @@ var PL = SFPlan.screen({
   }
 });
 PL.listen($("panel")); PL.listen($("coaTop"));
+var islWas = null;
 function whiteHtml() {
   var g = S.game, h = '<h2 class="ph">White Cell view</h2><p class="note">Everything, with no fog. In a real match only the White Cell laptop shows this; each seat sees only its own side. Orders are given in the USA and China views.</p>';
   h += '<section class="card"><h3>Inject deck</h3><p class="note">The game draws an inject about every other day. ' + (g.deck || []).length + ' cards left; the next is hidden.</p><div class="row"><button type="button" class="btn sm" data-act="inject"' + (g.over ? " disabled" : "") + ">Release the next inject now</button></div></section>";
   h += whiteCoas();
   h += whiteSupply(g);
-  h += '<section class="card"><h3>Islands</h3>' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder;
+  if (!SFFX.busy()) islWas = JSON.parse(JSON.stringify(g.islands));   /* who holds what waits for the playback */
+  h += '<section class="card"><h3>Islands</h3>' + SC.islands.map(function (i) { var hd = ((islWas || g.islands)[i.id] || {}).holder;
     return '<p class="brow"><span><b>' + esc(i.name) + "</b> <small>" + esc(i.note) + "</small></span><span class=\"hold " + (hd || "") + '">' + (hd ? NAME[hd] : "Not held") + "</span></p>"; }).join("") + "</section>";
   return h + '<section class="card"><h3>Match</h3><p class="note">Seed ' + esc(g.seed) + ". The same seed and the same orders always play out the same way.</p></section>";
 }
@@ -139,7 +141,7 @@ function whiteSupply(g) {
 }
 function drawTop() {
   var g = S.game;
-  $("turnTxt").textContent = g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
+  $("turnTxt").textContent = g.over && SFFX.busy() ? "Day " + g.turn + " results" : g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
   $("asSel").value = S.view === "white" ? "white" : S.watch ? "watch:" + S.view : S.view + ":" + (S.seat || "");
   var who = S.view === "white" ? E.SIDES : [S.view];
   SFFX.score($("score"), g.vp, null, who); var pend = {}; who.forEach(function (s) { pend[s] = E.approvedSpend(g, s, S.orders[s]); }); var rp = {}; who.forEach(function (s) { rp[s] = {have: E.researchOf(g, s), pend: E.approvedResearch(g, s, S.orders[s])}; }); var ic = {}; who.forEach(function (s) { ic[s] = E.projected(g, s, S.orders[s]); }); SFFX.supply($("supply"), g.supply, who, pend, rp, g.over ? null : ic);
@@ -150,6 +152,7 @@ function drawLog() {
   $("showMoves").checked = S.showMoves;
   $("replayBtn").hidden = SFFX.calm() || !S.events.some(function (e) { return e.at; });
   $("log").innerHTML = SFUI.logHtml(S.events, S.showMoves, "Give orders on both sides, then Resolve day. Test mode lists every event; in a real match each seat sees only what its side saw.");
+  SFUI.logUpTo();
 }
 function render() { SFUI.inGame(phase() !== "over"); ui.redraw(); drawLog(); PL.drawAar(); briefCheck(); }
 
@@ -178,6 +181,7 @@ $("resolveBtn").addEventListener("click", function () {
 });
 /* Week 7: the turn plays on the map. A side view plays only what that side saw; the White Cell view plays everything. */
 function litLog(i) {
+  SFUI.logUpTo(i);
   document.querySelectorAll("#log li.on").forEach(function (li) { li.classList.remove("on"); });
   var li = i >= 0 && document.querySelector('#log li[data-i="' + i + '"]');
   /* scroll only the log's own box, never the page, so the map stays in view while the turn plays */
@@ -208,5 +212,7 @@ $("log").addEventListener("keydown", function (e) { if (e.key === "Enter") { var
 $("legend").innerHTML = SFUI.legendHtml();
 render();
 /* a finished match opens on its after action review */
+/* the result shows once the last day has played (Captain Russell, 24 Dec 2026: no spoilers) */
+SFFX.onIdle(function () { render(); });
 if (S.game.over) PL.aarFocus(250);
 })();

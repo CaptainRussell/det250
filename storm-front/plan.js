@@ -1533,6 +1533,8 @@ function screen(o) {
   function drawAar() {
     if (!o.aarEl) return;
     var d = o.aarData && o.aarData(st.turn);
+    /* the review waits for the last day's playback (Captain Russell, 24 Dec 2026: no spoilers) */
+    if (d && o.aarEl.hidden && window.SFFX && SFFX.busy()) return;
     o.aarEl.hidden = !d; if (!d) { aarSeen = false; return; }
     var a = document.activeElement, keep = a && o.aarEl.contains(a) && a.dataset.pf ? {pf: a.dataset.pf, side: a.dataset.side, s: a.selectionStart} : null;
     o.aarEl.innerHTML = ecx(aarHtml(d));

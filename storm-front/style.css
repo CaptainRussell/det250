@@ -66,8 +66,6 @@ button,input,select{font:inherit;color:inherit}
 .cell.base.usa{background:radial-gradient(circle at 50% 55%,rgba(59,130,246,.42),transparent 72%)}
 .cell.base.china{background:radial-gradient(circle at 50% 55%,rgba(249,115,22,.42),transparent 72%)}
 .cell.fog::after{content:"";position:absolute;inset:0;background:rgba(5,8,16,.55);pointer-events:none}
-.cell.reach{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75)}
-.cell.reach::before{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.7)}
 .cell.pickable{box-shadow:inset 0 0 0 2px var(--d250-pick)}
 .cell.sat{box-shadow:inset 0 0 0 2px #7dd3fc}
 .cell.hl{box-shadow:inset 0 0 0 3px #fff;animation:pulse 1s ease 3}
@@ -90,6 +88,7 @@ button,input,select{font:inherit;color:inherit}
 .ov{position:absolute;left:0;top:0;pointer-events:none}
 .ov line{stroke-width:2.5;stroke-linecap:round}
 .ov .mv{stroke:var(--d250-pick)}
+.ov .home{stroke:#f59e0b} .ov .home.far{stroke-dasharray:5 7;opacity:.7}
 .ov .st{stroke:#fde68a;stroke-dasharray:5 4;fill:none}
 .ov .sv{stroke:#fca5a5;stroke-dasharray:3 4;fill:none}
 .ov circle.sv{stroke:#fecaca}
@@ -459,6 +458,7 @@ html.bench .pf-who{display:none}
 .fxl .burst.kill .flash{fill:#fff;filter:drop-shadow(0 0 12px #f97316)}
 .fxl .burst.fizz .flash{fill:#e5e7eb;filter:none} .fxl .burst.fizz .ring,.fxl .burst.fizz .bit{stroke:#cbd5e1}
 .fxl .puff{fill:#cbd5e1}
+.fallsh{fill:#000} .fallsmoke{fill:#9aa3b2} .splash .drop{fill:#e0f2fe} .splash .wave{fill:none;stroke:#bae6fd;stroke-width:2}
 .fxl .ringfx{fill:none;stroke-width:3;stroke:#fff}
 .fxl .ringfx.usa{stroke:var(--usa)} .fxl .ringfx.china{stroke:var(--china)} .fxl .ringfx.go{stroke:var(--d250-go,#22c55e)}
 .fxl .ringfx.warn{stroke:var(--d250-gold,#f1be48);stroke-dasharray:4 4} .fxl .ringfx.sea{stroke:#7dd3fc}
@@ -528,8 +528,7 @@ html.bench .pf-who{display:none}
 @keyframes fxspin{to{transform:rotate(360deg)}}
 .chip.picked{animation:fxpick 1.4s ease-in-out infinite}
 @keyframes fxpick{50%{box-shadow:0 0 0 2px var(--d250-pick),0 0 10px var(--d250-pick)}}
-.map.fresh .cell.reach::before{animation:fxreach .35s ease both}
-@keyframes fxreach{from{transform:scale(0);opacity:0}}
+.map.fresh .ov .rngs{animation:fxfade .3s ease both}
 .cell.unfog::after{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(5,8,16,.55);animation:fxunfog .9s ease forwards}
 @keyframes fxunfog{to{background:rgba(125,211,252,0)}}
 .cell.sat{background-image:linear-gradient(180deg,transparent 40%,rgba(125,211,252,.28) 50%,transparent 60%);background-size:100% 400%;animation:fxsat 3s linear infinite}
@@ -547,7 +546,7 @@ html.bench .pf-who{display:none}
 @keyframes fxlog{from{transform:translateX(-6px);background:rgba(241,190,72,.25)}}
 @media (prefers-reduced-motion:reduce){
   .fxl,.fxcap,.fxctl,.fxcard,.fxbanner,.fxstamp,.fxover,.vpfloat{display:none!important}
-  .ov .new,.ov circle.st,.ov circle.sv,.chip.picked,.map.fresh .cell.reach::before,.cell.unfog::after,.itag.cap,.cell.sat,.cell.storm::before,.btag.crater::after,.boom,.clock.low,.clock.crit,.log li.on,.sc.bump{animation:none!important}
+  .ov .new,.ov circle.st,.ov circle.sv,.chip.picked,.map.fresh .ov .rngs,.cell.unfog::after,.itag.cap,.cell.sat,.cell.storm::before,.btag.crater::after,.boom,.clock.low,.clock.crit,.log li.on,.sc.bump{animation:none!important}
 }
 .fxbanner b{white-space:nowrap}
 @media (max-width:520px){.fxbanner{padding:8px 18px}.fxbanner b{font-size:16px}.fxstamp{font-size:19px}}
@@ -763,7 +762,7 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
 @media (max-width:700px){.asbox select{min-width:0;max-width:62vw}}
 
 /* ---------- playtest wave 1 (Captain Russell, 13 Dec 2026) ---------- */
-#logbox[hidden]{display:none!important}
+#logbox[hidden],#log li[hidden]{display:none!important}
 .cb-cmd #logbox .loghead h2{font-size:14px}
 /* what this player orders stands out; the rest of its side steps back */
 .chip.mine{box-shadow:0 0 0 1.5px #fff,0 0 7px 1px rgba(255,255,255,.55);z-index:1}
@@ -932,7 +931,6 @@ details.acard[open] .ago{transform:rotate(90deg)}
 @media (prefers-reduced-motion:reduce){.cell.ash,.cell.seafog,.cell.fish{animation:none}}
 .cell.ship{--ol:#e2e8f0;--olw:3px}
 .cell.sat{--ol:#7dd3fc;--olw:2px}
-.cell.reach{--ol:rgba(255,255,255,.75);--olw:1.5px}
 .cell.pickable{--ol:var(--d250-pick);--olw:2.5px}
 .cell.satprev{--ol:#7dd3fc;--olw:2.5px}
 .cell.selto{--ol:var(--d250-pick);--olw:2.5px;background:rgba(241,190,72,.12)}
@@ -942,7 +940,6 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .cell.selcell .hx{animation:hexring 1.4s ease-in-out infinite}
 @keyframes hexring{50%{opacity:.45}}
 .cell.hl{--ol:#fff;--olw:3px}
-.cell.reach::before{z-index:2}
 .cell.fog::after,.cell.unfog::after,.cell.storm::before{z-index:0}
 @media (prefers-reduced-motion:reduce){.cell.selcell .hx{animation:none}}
 /* what stands on a cell: same box as the hex, not clipped, never takes the click */
@@ -1469,9 +1466,6 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .gcard:hover:not(:disabled){border-color:var(--d250-pick)}
 .gcard.on{border-color:var(--d250-pick);background:rgba(241,190,72,.12)} .gcard.on b{color:var(--d250-pick)}
 .gcard:disabled{cursor:default;opacity:.6} .gcard.on:disabled{opacity:1}
-/* a fuel mark where the selected aircraft would run dry without a tanker */
-.fuelic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:calc(var(--c,44px)*.46);height:calc(var(--c,44px)*.46);border-radius:50%;background:rgba(245,165,36,.92);color:#1b1b1d;box-shadow:0 0 0 2px rgba(0,0,0,.35);pointer-events:none;z-index:1}
-.fuelic svg{width:70%;height:70%}
 /* the satellite photo as it is taken */
 .satfx .satglow{fill:rgba(125,211,252,.18);stroke:#7dd3fc;stroke-width:2;animation:satg 1.2s ease-out}
 .satfx .satbar{fill:rgba(186,230,253,.55)}
@@ -1852,8 +1846,6 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .chip .mkx{flex:0 0 auto;width:10px;height:10px;margin-right:1px;color:#3fc1ae;background:#0b1f1c;border-radius:50%}
 .layout.game .chip .mkx{width:calc(var(--c) * .23);height:calc(var(--c) * .23)}
 .chip.marked{box-shadow:0 0 0 1.5px #3fc1ae,0 0 7px 1px rgba(63,193,174,.85);z-index:2}
-.chip.seadt{outline:2px dashed #a984f0;outline-offset:1px;z-index:2}
-.chip.marked.seadt{box-shadow:0 0 0 1.5px #3fc1ae,0 0 7px 1px rgba(169,132,240,.9)}
 .cl .mkb{position:absolute;left:6%;bottom:18%;width:calc(var(--c) * .3);height:calc(var(--c) * .3);min-width:12px;min-height:12px;z-index:2;color:#3fc1ae;filter:drop-shadow(0 0 2px #000)}
 .cl .mkb .mkx{width:100%;height:100%;background:#0b1f1c;border-radius:50%;display:block}
 .mkbox{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:8px 0;padding:8px 10px;border-radius:10px;border:1.5px solid rgba(63,193,174,.55);background:rgba(63,193,174,.08);font-size:12.5px;line-height:1.35}
@@ -2393,11 +2385,11 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .chip.mt.picked .ico{filter:drop-shadow(0 0 5px rgba(241,190,72,.95)) drop-shadow(0 0 2px #fff)}
 .chip.mt.picked>b{background:var(--d250-pick);color:#16161a}
 /* damaged, designated and in SEAD reach: a ring round the shape */
-.chip.mt.dmg,.chip.mt.seadt{outline:0}
-.chip.mt.dmg::before,.chip.mt.seadt::before,.chip.mt.marked::before{content:"";position:absolute;left:50%;top:calc(var(--us) * .5);width:calc(var(--us) * .98);height:calc(var(--us) * .98);transform:translate(-50%,-50%);border-radius:50%;border:2px dashed #f59e0b;pointer-events:none}
+.chip.mt.dmg{outline:0}
+.chip.mt.dmg::before,.chip.mt.marked::before{content:"";position:absolute;left:50%;top:calc(var(--us) * .5);width:calc(var(--us) * .98);height:calc(var(--us) * .98);transform:translate(-50%,-50%);border-radius:50%;border:2px dashed #f59e0b;pointer-events:none}
 .chip.mt.gnd::before{top:calc(var(--us) * .4)!important}
-.chip.mt.seadt::before{border-color:#a984f0} .chip.mt.marked::before{border:2px solid #3fc1ae;box-shadow:0 0 7px 1px rgba(63,193,174,.85)}
-.chip.mt.marked,.chip.mt.marked.seadt{box-shadow:none;animation:none}
+.chip.mt.marked::before{border:2px solid #3fc1ae;box-shadow:0 0 7px 1px rgba(63,193,174,.85)}
+.chip.mt.marked{box-shadow:none;animation:none}
 .chip.mt .mkx,.layout.game .chip.mt .mkx{position:absolute;top:0;right:-4%;width:calc(var(--c) * .24);height:calc(var(--c) * .24);margin:0;z-index:2}
 .chip.mt.going::after{position:absolute;top:0;left:0;margin:0;font-size:calc(var(--c) * .2);text-shadow:0 0 3px #000}
 .chip.mt .hp{padding:0 .25em}
@@ -2416,7 +2408,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .plan>b{margin-top:calc(var(--c) * -.05);padding:.2em .5em;border-radius:5px;border:1.5px dashed var(--st,var(--d250-pick));background:rgba(12,16,26,.88);color:#fff;font-weight:900;line-height:1;box-shadow:0 0 6px color-mix(in srgb,var(--st,#f1be48) 55%,transparent)}
 .plan.on{background:none;color:inherit} .plan.on>b{background:var(--d250-pick);color:var(--d250-on-pick);border-style:solid} .plan.on .ico{opacity:.9}
 .plan.drop,.plan.dplan{background:none} .plan.drop>b{border-style:solid;background:rgba(20,60,30,.92);color:#d9f99d}
-.plan.rtb{border:0;box-shadow:none} .plan.rtb>b{border-color:#f59e0b;color:#fde68a}
+.plan.rtb{border:0;box-shadow:none} .plan.rtb>b{border-color:#f59e0b;color:#fde68a} .plan.rtb.on>b{color:var(--d250-on-pick)}
 /* Force Development: pictures only (Captain Russell, 22 Dec 2026), sized so every row fits the window */
 .ttpop{container-type:size}
 .ttr,.ttr.tthd{grid-template-columns:minmax(0,3fr) minmax(0,4fr) minmax(0,3fr)!important}
@@ -2524,6 +2516,9 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .fsp{position:relative;display:grid;grid-template:100%/100%;place-items:center;height:42px;overflow:hidden;background:#141824} .fsp img{width:100%;height:100%;object-fit:cover;display:block}
 .fsm{position:absolute;right:3px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--d250-pick);box-shadow:0 0 0 2px rgba(0,0,0,.6);font:900 9px/11px system-ui;text-align:center;color:#fff}
 .fsm.ok{background:var(--d250-go)}
+/* can't act today: a "no" sign over a grey picture, never red (red is Reset Everything and the locked padlock) */
+.fsm.no{width:15px;height:15px;background:linear-gradient(45deg,transparent 43%,#fff 43% 57%,transparent 57%),#4a4e5a;border:2px solid #fff}
+.fst.denied .fsp img{filter:grayscale(1) brightness(.6)}
 .fst b{display:block;padding:2px 5px 3px;font-size:10.5px;line-height:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the lobby: the seats start right under the bar and fit one desktop screen; the room and connection sit beside them */
 .sfplay.lobbyon{padding-top:12px}
@@ -2762,3 +2757,19 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .prize .pxt{display:inline-flex;align-items:center;gap:3px;padding:1px 9px;border-radius:999px;font-style:normal;font-size:.88em;white-space:nowrap;background:#14532d;color:#bbf7d0}
 /* the KC-46's boom reaches the corner where the seat icon sits, so its icon goes to the top (24 Dec 2026) */
 .uthumb:has(img[src$="kc46.webp"]) .useat{bottom:auto;top:6px}
+
+/* the robot on a seat the computer plays (24 Dec 2026) */
+.robo{flex:none;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 1.5px var(--d250-line-strong,#4a4a55)}
+/* range bubbles (Captain Russell, 24 Dec 2026): one line around the move, a bubble for what the unit can do, brackets on
+   what is in reach */
+.ov .mvz{fill:rgba(255,255,255,.05);stroke:#fff;stroke-opacity:.85;stroke-width:1.6}
+.ov .dryz{fill:rgba(245,165,36,.13);stroke:#f5a524;stroke-width:1.5;stroke-dasharray:5 4}
+.ov .dryi{color:#1b1b1d} .ov .dryi circle{fill:#f5a524}
+.ov .rb>path{fill:var(--st);fill-opacity:.15;stroke:var(--st);stroke-width:2.4}
+.ov .rb.more>path{fill-opacity:.05;stroke-width:1.6;stroke-dasharray:8 5}
+.ov .rb.now>path{fill-opacity:.05;stroke-opacity:.65;stroke-width:1.4;stroke-dasharray:4 4}
+.ov .rb rect,.ov .rt rect{fill:var(--st);stroke:#0b1220;stroke-opacity:.6}
+.ov .rb text,.ov .rt text{font-size:10.5px;font-weight:800;text-anchor:middle;fill:#12141b}
+.ov .rt path{fill:none;stroke:var(--st);stroke-width:2.6}
+.lg.rbk{background:rgba(169,132,240,.3);box-shadow:inset 0 0 0 2px #a984f0}
+.lg.dryk{background:rgba(245,165,36,.25);box-shadow:inset 0 0 0 1.5px #f5a524}

@@ -36,7 +36,7 @@ var ui = SFUI.make({
     return '<div class="phrow"><h2 class="ph"><span class="dot ' + S.side + '"></span>' + NAME[S.side] + ", " + esc(S.seat === "all" ? "whole staff" : SFUI.SEAT_NAME[S.seat] || S.seat) + "</h2>" + SFGuide.button(seats(), S.side, "Guide") + "</div>";
   },
   mapNotes: function () { var g = S.game;
-    return [g.over ? "Practice over: " + E.resultOf(g) + ". Reset Everything starts another." : g.turn === 1 ? "The computer plays the other side" + (S.seat === "all" ? "" : " and the rest of your staff holds") + ". Press End the day when you're done." : ""];
+    return [g.over && SFFX.busy() ? "" : g.over ? "Practice over: " + E.resultOf(g) + ". Reset Everything starts another." : g.turn === 1 ? "The computer plays the other side" + (S.seat === "all" ? "" : " and the rest of your staff holds") + ". Press End the day when you're done." : ""];
   },
   onPanel: function () {},
   /* the photo of an approved aim; with the Second look perk both are aimed at once and each is taken when approved (23 Dec 2026) */
@@ -97,7 +97,7 @@ $("pick").addEventListener("click", function (e) {
 function drawTop() {
   if (!S) return;
   var g = S.game, v = E.view(g, S.side);
-  $("turnTxt").textContent = g.over ? "Practice over" : "Day " + g.turn + " of " + g.turns;
+  $("turnTxt").textContent = g.over && SFFX.busy() ? "Day " + g.turn + " results" : g.over ? "Practice over" : "Day " + g.turn + " of " + g.turns;
   SFFX.score($("score"), g.vp, null, [S.side]); var pend = {}; pend[S.side] = E.approvedSpend(g, S.side, S.orders); var rq = {}; rq[S.side] = {have: E.researchOf(g, S.side), pend: E.approvedResearch(g, S.side, S.orders)}; var ic = {}; ic[S.side] = E.projected(g, S.side, S.orders); SFFX.supply($("supply"), g.supply, [S.side], pend, rq, ic);
   $("resolveBtn").disabled = g.over;
 }
@@ -107,6 +107,7 @@ function drawLog() {
   $("logTitle").textContent = S.events.length ? "Day " + S.events[0].turn + ": what your side saw" : "Last day";
   $("replayBtn").hidden = SFFX.calm() || !S.events.some(function (e) { return e.at; });
   $("log").innerHTML = SFUI.logHtml(S.events, S.showMoves, "Give your orders, then press End the day.");
+  SFUI.logUpTo();
 }
 function render() { SFUI.inGame(!!S && !S.game.over); drawPick(); if (S) { ui.redraw(); drawLog(); } }
 
@@ -120,6 +121,7 @@ $("resolveBtn").addEventListener("click", function () {
 });
 /* Week 7: the turn plays on the map, then a banner opens the next one. */
 function litLog(i) {
+  SFUI.logUpTo(i);
   document.querySelectorAll("#log li.on").forEach(function (li) { li.classList.remove("on"); });
   var li = i >= 0 && document.querySelector('#log li[data-i="' + i + '"]');
   /* scroll only the log's own box, never the page, so the map stays in view while the turn plays */
@@ -133,6 +135,8 @@ function watch(fresh) {
     if (fresh && g.over) SFFX.gameOver(g, g.vp); else if (fresh) SFFX.banner("Day " + g.turn + " of " + g.turns, "Your orders", S.side);
   }});
 }
+/* the result shows once the last day has played (Captain Russell, 24 Dec 2026: no spoilers) */
+SFFX.onIdle(function () { if (S) render(); });
 $("replayBtn").addEventListener("click", function () { watch(false); });
 var resetArmed = 0;
 $("resetBtn").addEventListener("click", function () {

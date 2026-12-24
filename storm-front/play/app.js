@@ -29,7 +29,8 @@ var room = ((new URLSearchParams(location.search)).get("room") || "").toUpperCas
 
 /* a seat holder's face: the org chart photo of the Storm HQ profile that joined with it (Captain Russell, 16 Dec 2026) */
 function faceOf(key, px) { return key && window.D250Profile && D250Profile.face ? D250Profile.face(key, px) : ""; }
-function seatFace(k, px) { return faceOf(S.seatKeys && S.seatKeys[k], px); }
+function isBot(k) { return !!(S.seatBots && S.seatBots[k]); }
+function seatFace(k, px) { return isBot(k) ? SFUI.robot(px) : faceOf(S.seatKeys && S.seatKeys[k], px); }
 var S = null, G = null, D = null, net = null, picking = false, got = 0, localAt = 0, note = "", lastSig = "", pendingDraw = false;
 
 /* ---------- joining ---------- */
@@ -129,9 +130,9 @@ function drawPicker() {
   var h = '<div class="card"><h2>' + (ph === "lobby" ? "Lobby: pick your seat" + (S.mine.length ? "s" : "") : "Change seats") + '</h2><p class="note">One device can hold more than one seat on its side. With 4 cadets: JFACC + A5/A9, DIRMOBFOR + A4/A7, A3, A2/A6.</p><div class="pickcols">';
   h += E.SIDES.map(function (sd) {
     return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
-      var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, tp = S.seats[k] === "Test player", taken = S.seats[k] && !mine && !tp, other = S.side && S.side !== sd;
-      return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + ">" + '<span class="sartw">' + SFUI.img(SFUI.seatArt(st.id), "sart", "") + (S.seats[k] && !tp ? '<span class="sface">' + seatFace(k, 34) + "</span>" : "") + "</span><b>" + esc(st.name) + "</b><small>" + esc(st.long) + "</small><small>" +
-        (mine ? "Your seat (tap to leave)" : tp ? "Test player (tap to take over)" : taken ? esc(S.seats[k]) : "Open") + "</small></button>";
+      var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, tp = isBot(k), taken = S.seats[k] && !mine && !tp, other = S.side && S.side !== sd;
+      return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + ">" + '<span class="sartw">' + SFUI.img(SFUI.seatArt(st.id), "sart", "") + (S.seats[k] ? '<span class="sface">' + seatFace(k, 34) + "</span>" : "") + "</span><b>" + esc(st.name) + "</b><small>" + esc(st.long) + "</small><small>" +
+        (mine ? "Your seat (tap to leave)" : tp ? "Computer (tap to take over)" : taken ? esc(S.seats[k]) : "Open") + "</small></button>";
     }).join("") + "</div>";
   }).join("");
   h += "</div>";
@@ -267,8 +268,8 @@ function staffBox(inl) {
   if (!S || !S.side) return "";
   var sd = S.side, multi = allIds().length > 1, hat = multi ? hatNow() : "", lead = inl && S.plan && S.phase === "plan" ? SFPlan.stepSeat(S.plan) : "";
   return '<div class="stf' + (inl ? " inl" : "") + '">' + (inl ? "" : '<p class="stfh"><span class="dot ' + sd + '"></span>' + NAME[sd] + ' staff<button type="button" class="lnk" data-act="seats">Change seats</button></p>') + '<div class="stfg">' + E.SEATS.map(function (st) {
-    var k = sd + ":" + st.id, holder = S.seats[k], mine = S.mine.indexOf(k) >= 0, key = S.seatKeys && S.seatKeys[k], tp = holder === "Test player";
-    var f = holder ? (key ? faceOf(key, inl ? 26 : 32) : '<span class="stfi">' + esc(tp ? "TP" : initials(holder)) + "</span>") : '<span class="stfe" aria-hidden="true"></span>';
+    var k = sd + ":" + st.id, holder = S.seats[k], mine = S.mine.indexOf(k) >= 0, key = S.seatKeys && S.seatKeys[k], tp = isBot(k);
+    var f = holder ? (key || tp ? seatFace(k, inl ? 26 : 32) : '<span class="stfi">' + esc(initials(holder)) + "</span>") : '<span class="stfe" aria-hidden="true"></span>';
     var sw = mine && multi, tag = sw ? "button" : "span";
     return "<" + tag + (sw ? ' type="button" data-hat="' + esc(st.id) + '" aria-pressed="' + (hat === st.id) + '"' : "") + ' class="stft' + (mine ? " mine" : "") + (sw ? " sw" : "") + (hat === st.id ? " hat" : "") + (lead === st.id ? " lead" : "") + '" title="' + esc(st.long + ": " + (lead === st.id ? "in charge of this step. " : "") + (holder ? holder + (mine ? " (you)" : "") : "open") + (sw ? (hat === st.id ? ". The hat you wear now." : ". Click to wear this hat.") : "")) + '">' + (lead === st.id ? '<em class="ldtag">In charge</em>' : "") + f + "<b>" + esc(st.name.split(" /")[0]) + "</b></" + tag + ">";
   }).join("") + "</div></div>";
@@ -306,7 +307,7 @@ function drawTop() {
   var yh = ids.length ? (yk ? faceOf(yk, 28) : "") + yflag + '<span class="hatico" title="' + esc(SEAT[hn] || hn) + '">' + SFUI.img(SFUI.seatArt(hn), "", "") + "</span><b>" + hname(hn) + "</b>" : "";
   $("youTxt").title = myName() + (yseats ? ", " + yseats : "") + (S.side ? ", " + NAME[S.side] : "");
   if ($("youTxt").dataset.sig !== yh) { $("youTxt").innerHTML = yh; $("youTxt").dataset.sig = yh; }
-  $("turnTxt").textContent = S.over ? "Game over" : "Day " + S.turn + " of " + S.turns;
+  $("turnTxt").textContent = S.over && SFFX.busy() ? "Day " + S.lastTurn + " results" : S.over ? "Game over" : "Day " + S.turn + " of " + S.turns;
   var el = $("clock"), ms = leftNow();
   el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "" : "Day " + (S.turn - 1) + " results";
   el.hidden = !el.textContent;
@@ -328,6 +329,7 @@ function drawLog() {
   $("showMoves").checked = showMoves;
   $("replayBtn").hidden = !ev.some(function (e) { return e.at; });
   $("log").innerHTML = SFUI.logHtml(ev, showMoves, "Nothing yet. After each day this shows what your side saw happen.");
+  SFUI.logUpTo();
 }
 /* The turn plays on the map (fx.js); with reduced motion it steps through the log lines instead. */
 function replay(then) {
@@ -350,11 +352,14 @@ function replay(then) {
   })();
 }
 function litLog(i) {
+  SFUI.logUpTo(i);
   document.querySelectorAll("#log li.on").forEach(function (li) { li.classList.remove("on"); });
   var li = i >= 0 && document.querySelector('#log li[data-i="' + i + '"]');
   /* scroll only the log's own box, never the page, so the map stays in view while the turn plays */
   if (li) { li.classList.add("on"); var box = document.getElementById("log"); if (box.scrollHeight > box.clientHeight) box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2; }
 }
+/* the result shows once the last day has played (Captain Russell, 24 Dec 2026: no spoilers) */
+SFFX.onIdle(function () { if (S && S.side && S.view && !picking) draw(); });
 $("replayBtn").addEventListener("click", function () { replay(); });
 $("showMoves").addEventListener("change", function () { showMoves = this.checked; drawLog(); });
 function hlFrom(li) { clearTimeout(replayT); ui.highlight(li.dataset.at.split(",").map(Number)); }
