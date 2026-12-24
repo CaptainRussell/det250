@@ -89,6 +89,7 @@ var PL = SFPlan.screen({
   seats: function () { return S.watch ? [] : S.seat ? [S.seat] : ALL_SEATS; },
   /* playing one staff seat alone, nobody here can pick, so Start planning stays open */
   noGate: function () { return !!S.seat; },
+  pin: function () {}, pinSeat: function () { return S.seat || "JFACC"; },
   forceDev: function (pick) { ui.techTree(pick ? true : null, pick); },
   fdRoom: function () { ui.ttRoom(); }, fdClose: function () { ui.ttClose(); },
   phase: phase,

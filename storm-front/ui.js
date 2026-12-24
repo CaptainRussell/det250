@@ -90,6 +90,22 @@ function seatArt(id) { return (ART.seats || {})[id]; }
 var SEAT_TONE = {JFACC: "#f1be48", A2: "#3fc1ae", A3: "#a984f0", DIRMOBFOR: "#7bcf6a", "A4/A7": "#d9a15a", A5: "#b9d45a"};
 var SEAT_KEY = {JFACC: "jf", A2: "a2", A3: "a3", DIRMOBFOR: "mob", "A4/A7": "a4", A5: "a5"};
 function seatTone(id) { return SEAT_TONE[id] || "#f1be48"; }
+/* A map pin in a seat's color, shared by the game map and the planning maps (plan.js): three pulses (3.6 s; the last
+   fades out), then the pin fades away (Captain Russell, 20 Dec 2026: it froze). */
+var PIN_MS = 3800;
+function makePin(x, y, seat, name) {
+  var el = document.createElement("div"); el.className = "mpin"; el.style.setProperty("--st", seatTone(seat));
+  el.innerHTML = '<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31C12 31 2 18.5 2 11a10 10 0 0 1 20 0c0 7.5-10 20-10 20z"/><circle cx="12" cy="11" r="4"/></svg>' +
+    '<span>' + esc((SEAT_NAME[seat] || seat || "").split(" /")[0] + (name ? " · " + name : "")) + "</span>";
+  el.setAttribute("role", "status"); el.setAttribute("aria-label", "Pin from " + (SEAT_NAME[seat] || seat) + " at cell " + x + ", " + y);
+  return el;
+}
+function placePin(el, host, cell) {
+  if (getComputedStyle(host).position === "static") host.style.position = "relative";
+  var r = cell.getBoundingClientRect(), h = host.getBoundingClientRect();
+  el.style.left = (r.left - h.left + host.scrollLeft + r.width / 2) + "px"; el.style.top = (r.top - h.top + host.scrollTop + r.height / 2) + "px";
+  host.appendChild(el); return el;
+}
 function seatDot(id) { return '<i class="sdot" style="--st:' + seatTone(id) + '" aria-hidden="true"></i>'; }
 function itemArt(item, side) { var p = String(item || "").split(":"); return buyArt({kind: p[0], k: p[1]}, side); }
 var CELL = 44;
@@ -578,6 +594,8 @@ function make(cfg) {
     var q = ui.late || (ui.late = {all: cfg.events ? cfg.events() || [] : [], done: []});
     return q.all.filter(function (e) { return lateWorthy(e) && q.done.indexOf(e) < 0; });
   }
+  /* the new day's inject waits for its card in the playback too: until then the map and the card show yesterday's */
+  function injectWait() { return !!lateEvents() && ui.late.all.some(function (e) { return e.k === "inject" && ui.late.done.indexOf(e) < 0; }); }
   function sameAt(e, x, y) { return !!e.at && e.at[0] === x && e.at[1] === y; }
   /* one unit as it still stands: u is what the day left of it, was how it began (null when this screen hadn't seen it) */
   function lateUnit(u, was, evs) {
@@ -628,8 +646,8 @@ function make(cfg) {
       buildings: lateBlds(v.buildings || [], evs).filter(function (b) { return b.side === v.side || v.cells[b.x + "," + b.y]; })});
   }
   /* the playback calls these: a new run starts from the day's beginning, and each event shows its result once it has played */
-  function lateStart(events) { ui.late = {all: events || [], done: []}; if (ui.before) { if (els.map && els.map.isConnected) drawMap(); if (events.some(lateWorthy)) lateDraw(); } }
-  function latePlayed(e, quiet) { if (!ui.late || ui.late.done.indexOf(e) >= 0) return; ui.late.done.push(e); if (!quiet && ui.before && lateWorthy(e)) lateDraw(); else if (e.k === "arrive" || e.scoot) fogTick(); }
+  function lateStart(events) { ui.late = {all: events || [], done: []}; if (ui.before) { if (els.map && els.map.isConnected) drawMap(); if (events.some(lateWorthy) || injectWait()) lateDraw(); } }
+  function latePlayed(e, quiet) { if (!ui.late || ui.late.done.indexOf(e) >= 0) return; ui.late.done.push(e); if (!quiet && ui.before && (lateWorthy(e) || e.k === "inject")) lateDraw(); else if (e.k === "arrive" || e.scoot) fogTick(); }
   /* The fog of war moves with the units (Captain Russell, 24 Dec 2026). While a day plays back, a side sees what its
      sensors see from where they are at that moment: each unit from its token's cell, closing the fog behind it, and one
      that is lost that day keeps its sight until its own loss has played. An enemy shows once it comes into view.
@@ -898,7 +916,7 @@ function make(cfg) {
     var et = ui.sel && sd && O() ? unit(ui.sel) : null;
     if (et && U[et.type].eng && mine(et) && !et.aboard && !et.work) { var ec = {}; E.moveCells(g, et, O()).concat([[et.x, et.y]]).forEach(function (c) { ec[c[0] + "," + c[1]] = 1; });
       E.outpostCells(g, sd, E.queuedOutposts(g, sd, O(), et.id)).forEach(function (c) { if (ec[c[0] + "," + c[1]]) pickable[c[0] + "," + c[1]] = true; }); }
-    var fx = {}, effs = (v ? v.effects : g.effects || []).filter(function (q) { return g.turn >= q.from && g.turn <= q.to; });
+    var fxDay = g.turn - (injectWait() ? 1 : 0), fx = {}, effs = (v ? v.effects : g.effects || []).filter(function (q) { return fxDay >= q.from && fxDay <= q.to; });
     function fxAdd(x, y, c, t) { var k = x + "," + y; (fx[k] = fx[k] || {c: [], t: []}); if (fx[k].c.indexOf(c) < 0) { fx[k].c.push(c); fx[k].t.push(t); } }
     /* each inject names itself on the map, at the centre of its area or its island (20 Dec 2026) */
     var fxLabs = "", FXNAME = {typhoon: "Typhoon", quake: "Earthquake", ash: "Ash cloud", gps: "GPS jamming", fishing: "Fishing fleet", seafog: "Sea fog",
@@ -912,14 +930,14 @@ function make(cfg) {
       else if (q.k === "shipping" && q.cells && q.cells.length) fxLab(q, q.cells[Math.floor(q.cells.length / 2)]);
       /* a hex area names itself at its bottom edge, not its middle, so the label stays off the island names and the
          units inside it (21 Dec 2026, usability pass); at the foot of the map it goes to the top edge */
-      else { var lc = E.effectArea(q, g.turn); if (lc && (q.path || q.area)) {
+      else { var lc = E.effectArea(q, fxDay); if (lc && (q.path || q.area)) {
         if (lc[3] === "hex" || q.path) { var lr = lc[2] || 1, ly2 = lc[1] + lr < SC.h ? lc[1] + lr : lc[1] - lr; fxLab(q, [lc[0], Math.max(0, ly2)], ly2 > lc[1] ? "low" : "high"); }
         else fxLab(q, [lc[0] + 1, lc[1] + 1]); } }
-      var za = E.effectArea(q, g.turn), zc = function (cls, tip, area) { E.zoneCells(area || za).forEach(function (c) { fxAdd(c[0], c[1], cls, tip); }); };
+      var za = E.effectArea(q, fxDay), zc = function (cls, tip, area) { E.zoneCells(area || za).forEach(function (c) { fxAdd(c[0], c[1], cls, tip); }); };
       var islC = function (cls, tip) { var isl = SC.islands.filter(function (i) { return i.id === q.island; })[0]; if (isl) isl.cells.forEach(function (c) { fxAdd(c[0], c[1], cls, tip); }); };
       if (q.k === "typhoon") {
         if (q.path) { zc("storm", "Typhoon: no aircraft may end the day here or launch from here");
-          var nxt = g.turn + 1 <= q.to ? E.effectArea(q, g.turn + 1) : null; if (nxt) zc("stormnext", "Typhoon tomorrow", nxt); }
+          var nxt = fxDay + 1 <= q.to ? E.effectArea(q, fxDay + 1) : null; if (nxt) zc("stormnext", "Typhoon tomorrow", nxt); }
         else for (xx = q.area[0]; xx < q.area[0] + 3; xx++) for (yy = q.area[1]; yy < q.area[1] + 3; yy++) fxAdd(xx, yy, "storm", "Typhoon: closed to aircraft");
       }
       if (q.k === "windfall") for (xx = q.area[0]; xx < q.area[0] + 4; xx++) for (yy = q.area[1]; yy < q.area[1] + 4; yy++) fxAdd(xx, yy, "wind", "Intel windfall");
@@ -2226,8 +2244,8 @@ function make(cfg) {
   function injectKey(i) { return i.turn + ":" + i.k + ":" + i.to; }
   function injectArt(i, sd) { return pick((ART.injects || {})[i.k], i.to === "both" ? sd || "usa" : i.to); }
   function injectCard(sd, part) {
-    var g = st(), now = part === "now";
-    var list = injectList().filter(function (i) { return (i.turn === g.turn) === now; });
+    var g = st(), now = part === "now", day = g.turn - (injectWait() ? 1 : 0);
+    var list = injectList().filter(function (i) { return i.turn <= day && (i.turn === day) === now; });
     if (!now) list = list.slice(-2).reverse();
     if (!list.length) return "";
     var btn = function (i, cls, inner) {
@@ -2684,6 +2702,8 @@ function make(cfg) {
       if (!air.some(function (u) { return u.id === p.unit; })) p.unit = air.length ? air[0].id : "";
       row += '<select data-act="bunit" aria-label="Which aircraft">' + air.map(function (u) { return '<option value="' + u.id + '"' + (p.unit === u.id ? " selected" : "") + ">" + esc(u.label) + "</option>"; }).join("") + "</select>";
     }
+    /* already on today's list, with nowhere left to put another: its state tag says so, so no warning and no dead button */
+    if (kind === "bld" && !c.ask && !places.length && queuedOf(p.item)) return h + '<div class="bdrow">' + CLOSE + "</div>" + END;
     var ready = !locked() && (kind !== "bld" || places.length);
     row += '<button type="button" class="btn sm go" data-act="' + (c.ask ? "askbuy" : "addbuy") + '"' + (ready ? "" : " disabled") + ">" + (c.ask ? "Request it from the A4/A7" : "Add to the buy list") + "</button>";
     return h + '<div class="bdrow">' + row + CLOSE + "</div>" + END;
@@ -2825,17 +2845,9 @@ function make(cfg) {
   function dropPin(x, y) { setPinMode(false); if (!E.inBoard || E.inBoard(x, y)) { ui.showPin(x, y, cfg.pinSeat ? cfg.pinSeat() : "JFACC", cfg.pinName ? cfg.pinName() : ""); cfg.pin(x, y); } }
   ui.showPin = function (x, y, seat, name) {
     var c = pinCell(x, y), host = els.map.closest(".mapcol") || els.map.parentNode; if (!c || !host) return;
-    if (getComputedStyle(host).position === "static") host.style.position = "relative";
-    var r = c.getBoundingClientRect(), h = host.getBoundingClientRect(), tone = seatTone(seat);
-    var el = document.createElement("div"); el.className = "mpin"; el.style.setProperty("--st", tone);
-    el.style.left = (r.left - h.left + host.scrollLeft + r.width / 2) + "px"; el.style.top = (r.top - h.top + host.scrollTop + r.height / 2) + "px";
-    el.innerHTML = '<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31C12 31 2 18.5 2 11a10 10 0 0 1 20 0c0 7.5-10 20-10 20z"/><circle cx="12" cy="11" r="4"/></svg>' +
-      '<span>' + esc((SEAT_NAME[seat] || seat || "").split(" /")[0] + (name ? " · " + name : "")) + "</span>";
-    el.setAttribute("role", "status"); el.setAttribute("aria-label", "Pin from " + (SEAT_NAME[seat] || seat) + " at cell " + x + ", " + y);
-    host.appendChild(el);
-    /* three pulses (3.6 s; the last fades out), then the pin fades away (Captain Russell, 20 Dec 2026: it froze) */
-    setTimeout(function () { el.classList.add("out"); }, 3800);
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 5000);
+    var p = placePin(makePin(x, y, seat, name), host, c);
+    setTimeout(function () { p.classList.add("out"); }, PIN_MS);
+    setTimeout(function () { if (p.parentNode) p.parentNode.removeChild(p); }, PIN_MS + 1200);
   };
   if (cfg.pin) {
     var mc = els.map.closest(".mapcol") || els.map.parentNode;
@@ -3346,5 +3358,5 @@ function inGame(on) {
   h.classList.toggle("ingame", !!on);
   window.dispatchEvent(new Event("resize"));
 }
-root.SFUI = {jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
+root.SFUI = {makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
 })(window);

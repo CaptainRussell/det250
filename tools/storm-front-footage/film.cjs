@@ -1,0 +1,195 @@
+/* Storm Front footage for the intro brief (Captain Russell, 24 Dec 2026: real in-game footage, not mock-ups).
+   Plays the real game (a White Cell laptop and one seat's screen, both in one local browser) with scripted clicks,
+   and films the seat's screen frame by frame, so the buttons and moves in the brief are the game's own.
+
+     python3 -m http.server 8765          (from the folder that holds det250/)
+     node tools/storm-front-footage/film.cjs            films every scene, 3 at a time
+     node tools/storm-front-footage/film.cjs jfacc a3   films only those
+     node tools/storm-front-footage/film.cjs --look a3  runs a scene fast, saving one picture per step to /tmp/ft
+
+   Film again after a change to the game's screens. Needs Playwright and ffmpeg. Scenes are in scenes.cjs; each writes
+   storm-front/brief/clips/<id>.mp4, its first picture <id>.jpg, and the time each step starts into clips.js. */
+"use strict";
+const fs = require("fs"), path = require("path"), { spawn } = require("child_process");
+const { chromium } = require("playwright");
+const SCENES = require("./scenes.cjs");
+const BASE = process.env.SF_URL || "http://localhost:8765/det250/storm-front/";
+const OUT = path.resolve(__dirname, "../../storm-front/brief/clips");
+const W = 1366, H = 768, OW = 1600, OH = 900, FPS = 25, DT = 1000 / FPS;
+
+/* in the page: a cursor that shows its clicks, and every CSS animation moved by the film's clock instead of real time */
+function inPage() {
+  const css = document.createElement("style");
+  css.textContent = `#ftc{position:fixed;inset:auto;left:0;top:0;margin:0;padding:0;border:0;background:none;overflow:visible;width:0;height:0;pointer-events:none;color:inherit}
+    #ftc svg{position:absolute;left:-3px;top:-2px;width:26px;height:26px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+    #ftc i{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid #f1be48;opacity:0}
+    #ftc b{position:absolute;left:24px;top:14px;white-space:nowrap;font:800 13px system-ui,sans-serif;color:#16161a;background:#fff;border-radius:999px;padding:3px 9px;opacity:0}`;
+  document.head.appendChild(css);
+  const c = document.createElement("div"); c.id = "ftc"; c.setAttribute("popover", "manual");
+  c.innerHTML = '<i></i><b></b><svg viewBox="0 0 24 24"><path d="M4 2v18l4.6-4.2 3.1 6.6 3-1.4-3.1-6.5H18z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+  document.body.appendChild(c); c.showPopover();
+  let top = "", rip = 1, msg = 1; const seen = new WeakSet();
+  window.FT = {
+    cur(x, y) { c.style.transform = `translate(${x}px,${y}px)`; },
+    click(right) { rip = 0; if (right) { c.querySelector("b").textContent = "Right click"; msg = 0; } },
+    tick(ms) {
+      /* stay above a dialog that opened since the last frame */
+      const now = [...document.querySelectorAll("dialog[open]")].map(d => d.id || d.className).join();
+      if (now !== top) { top = now; c.hidePopover(); c.showPopover(); }
+      rip = Math.min(1, rip + ms / 450); msg = Math.min(1, msg + ms / 1300);
+      const i = c.querySelector("i"), b = c.querySelector("b");
+      i.style.opacity = rip < 1 ? 1 - rip : 0; i.style.transform = `scale(${.3 + rip})`;
+      b.style.opacity = msg < 1 ? Math.min(1, (1 - msg) * 3) : 0;
+      document.getAnimations().forEach(a => {
+        const t = a.effect && a.effect.getComputedTiming(); if (!t) return;
+        if (!seen.has(a)) { seen.add(a); a.pause(); a.currentTime = 0; return; }
+        if (a.playState === "finished" || a.playState === "idle") return;
+        if (a.playState === "running") a.pause();
+        const n = (a.currentTime || 0) + ms;
+        if (n >= t.endTime) a.finish(); else a.currentTime = n;
+      });
+    }
+  };
+}
+
+const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+
+async function shoot(id, look) {
+  const sc = SCENES[id]; if (!sc) throw new Error("No scene " + id);
+  const b = await chromium.launch(), c = await b.newContext({ viewport: { width: W, height: H } });
+  const errs = [];
+  /* the same match every time it is filmed */
+  await c.addInitScript(([sp, seed]) => {
+    localStorage["d250-storm-front-speed"] = sp; let a = seed;
+    Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }, [String(sc.speed || 2), +process.env.SEED || sc.seed || 7]);
+  const host = await c.newPage(); host.on("pageerror", e => errs.push("host " + e.message));
+  host.on("console", m => { if (/^LUCK/.test(m.text())) console.log(id, m.text()); });
+  const real = ms => new Promise(r => setTimeout(r, ms));
+  const act = a => host.evaluate(q => { const e = document.querySelector('[data-act="' + q + '"]'); if (!e || e.disabled) return false; e.click(); return true; }, a);
+  await host.goto(BASE + "host/?local=1"); await real(500);
+  const code = await host.evaluate(() => (document.body.innerHTML.match(/room=([A-Z]{4})/) || [])[1]);
+  const p = await c.newPage(); p.on("pageerror", e => errs.push("seat " + e.message));
+  const url = BASE + "play/?local=1&room=" + code + "&cid=film&name=" + encodeURIComponent(sc.name || "You") + "&seat=" + encodeURIComponent(sc.seats.map(s => "usa:" + s).join());
+  if (!sc.late) { await p.goto(url); await real(500); }
+  await act("tp-on"); await real(200);
+  await act("plan"); await real(500);
+  if (!sc.planning) { await act("start"); await real(100); await act("start"); await real(400); }
+  /* real days played by the computer staffs first, so charts and the debrief have a match behind them */
+  const skip = () => Promise.all((sc.late ? [host] : [host, p]).map(x => x.evaluate(() => { const e = document.querySelector('[data-fx="skip"]'); if (e) e.click(); })));
+  for (let d = 0; d < (sc.days || 0); d++) {
+    await act("resolve"); await real(250);
+    for (let k = 0; k < 20; k++) { await skip(); await real(150); if (d + 1 === 10 ? !(await host.evaluate(() => document.querySelector("#aar").hidden)) : await act("start")) break; }
+    await real(150);
+  }
+  /* the scene's own situation, written into the White Cell's saved match */
+  const stage = async fn => {
+    await host.evaluate(([src, kit]) => {
+      const K = "d250-storm-front-host-v1", M = JSON.parse(localStorage[K]);
+      (0, eval)("({" + src + "})").stage(M, window.SFEngine, (0, eval)("(" + kit + ")")(M, window.SFEngine));
+      const s = JSON.stringify(M); localStorage[K] = s; addEventListener("pagehide", () => { localStorage[K] = s; }); addEventListener("beforeunload", () => { localStorage[K] = s; });
+    }, [fn.toString(), SCENES.__kit.toString()]);
+    await host.reload(); await real(500);
+  };
+  if (sc.stage) await stage(sc.stage);
+  await host.clock.install(); await p.clock.install();
+  await host.reload(); await real(400); await p.goto(url); await real(300);
+  for (let i = 0; i < 12; i++) { await host.clock.runFor(300); await p.clock.runFor(300); await real(60); }
+  /* stop both clocks at the same moment, with the day's clock where the scene wants it (sc.left, seconds) */
+  const T = await host.evaluate(l => { const d = (JSON.parse(localStorage["d250-storm-front-host-v1"]) || {}).deadline; return Math.max(l && d ? d - l * 1000 : 0, Date.now() + 1500); }, sc.left || 0);
+  await host.clock.pauseAt(T); await p.clock.pauseAt(T); await real(200);
+  await p.evaluate(inPage); await p.evaluate(([x, y]) => FT.cur(x, y), [W / 2, H * .62]);
+
+  const cdp = await c.newCDPSession(p);
+  let ff = null, frames = 0, t = 0; const cues = [];
+  if (!look) {
+    fs.mkdirSync(OUT, { recursive: true });
+    ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-r", String(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "28", "-tune", "animation", "-g", "50", "-pix_fmt", "yuv420p", "-movflags", "+faststart", path.join(OUT, id + ".mp4")], { stdio: ["pipe", "inherit", "inherit"] });
+  }
+  let cam = [0, 0, W, H], pos = [W / 2, H * .62];
+  /* the clip box counts from the top of the page, not of the window, so a scrolled page needs its scroll added */
+  const snap = async (q) => { const sy = await p.evaluate(() => window.scrollY); return Buffer.from((await cdp.send("Page.captureScreenshot", { format: "jpeg", quality: q || 90, clip: { x: cam[0], y: cam[1] + sy, width: cam[2], height: cam[3], scale: OW / cam[2] }, captureBeyondViewport: false })).data, "base64"); };
+  const frame = async () => {
+    await host.clock.runFor(DT); await p.clock.runFor(DT);
+    await p.evaluate(ms => FT.tick(ms), DT);
+    if (ff) { const im = await snap(); if (!frames) fs.writeFileSync(path.join(OUT, id + ".jpg"), im); if (!ff.stdin.write(im)) await new Promise(r => ff.stdin.once("drain", r)); }
+    frames++; t += DT / 1000;
+  };
+  /* what a scene can do */
+  const F = {
+    p, host, act, code,
+    /* pick the day's dice: of 400 seeds, the one that goes best for the USA (the clip shows what a good plan does) */
+    luck: () => host.evaluate(() => {
+      const E = window.SFEngine, real = E.resolve;
+      E.resolve = (game, orders) => {
+        let best = -1e9, out = null;
+        for (let i = 1; i <= 300; i++) {
+          const g = JSON.parse(JSON.stringify(game)); g.seed = "f" + i;
+          const r = real(g, orders), units = Object.values(r).find(x => x && x.units).units;
+          const n = r.events.reduce((a, e) => a + (e.hit ? (e.side === "usa" ? 1 : -2) : 0), 0) + game.units.reduce((a, u) => { const v = units.find(x => x.id === u.id); return a + (v && v.alive ? 0 : u.side === "usa" ? -5 : 4); }, 0);
+          if (n > best) { best = n; out = r; }
+        }
+        E.resolve = real; console.log("LUCK " + best + " " + out.events.map(e => e.k + (e.hit != null ? ":" + e.side + ":" + e.hit : "")).join(" ")); return out;
+      };
+    }),
+    log: (...a) => console.log(id, t.toFixed(1), ...a),
+    cue(n) { cues.push([+t.toFixed(2), n]); },
+    async wait(s) { for (let i = 0; i < Math.round(s * FPS); i++) await frame(); if (look && s >= .8) { F.n = (F.n || 0) + 1; fs.writeFileSync("/tmp/ft/" + id + "-" + String(F.n).padStart(2, "0") + ".jpg", await snap(80)); } },
+    async until(fn, max) { for (let i = 0; i < (max || 60) * FPS; i++) { if (i % 5 === 0 && await p.evaluate(fn)) return true; await frame(); } F.log("gave up waiting for", String(fn)); return false; },
+    /* [x, y] of a cell, a point, or an element (a selector, or a function run in the page that returns one) */
+    async at(q) {
+      const r = await F.box(q); return [r[0] + r[2] / 2, r[1] + r[3] / 2];
+    },
+    async box(q) {
+      if (Array.isArray(q)) return q.length === 4 ? q : p.evaluate(([x, y]) => {
+        const e = document.querySelector('#map [data-x="' + x + '"][data-y="' + y + '"]') || document.querySelector('#map [data-c="' + x + "," + y + '"]'); const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }, q);
+      const h = typeof q === "function" ? await p.evaluateHandle(q) : await p.evaluateHandle(s => {
+        const i = s.indexOf(" >> "); const l = [...document.querySelectorAll(i < 0 ? s : s.slice(0, i))].filter(e => e.getClientRects().length); return i < 0 ? l[0] : l.find(e => (e.innerText + " " + (e.title || "") + " " + (e.getAttribute("aria-label") || "")).includes(s.slice(i + 4))); }, q);
+      const r = await h.evaluate(e => { if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+      if (!r) throw new Error(id + ": nothing on screen for " + q);
+      return r;
+    },
+    async move(q, s) {
+      const to = await F.at(q), a = pos.slice(), n = Math.max(6, Math.round((s || .7) * FPS));
+      for (let i = 1; i <= n; i++) { const k = ease(i / n); pos = [a[0] + (to[0] - a[0]) * k, a[1] + (to[1] - a[1]) * k]; await p.evaluate(([x, y]) => FT.cur(x, y), pos); await p.mouse.move(pos[0], pos[1]); await frame(); }
+    },
+    async click(q, s) { await F.move(q, s); await F.press("left"); },
+    async rclick(q, s) { await F.move(q, s); await F.press("right"); },
+    async press(btn) { await F.wait(.16); await p.evaluate(r => FT.click(r), btn === "right"); await p.mouse.click(pos[0], pos[1], { button: btn }); await real(40); await F.wait(.3); },
+    /* camera: a box to fill the picture with (kept 16:9 and inside the window), or nothing for the whole screen */
+    async zoom(q, pad, s) {
+      let to = [0, 0, W, H];
+      if (q) {
+        let r = await F.box(q); pad = pad == null ? 24 : pad; r = [r[0] - pad, r[1] - pad, r[2] + 2 * pad, r[3] + 2 * pad];
+        let w = Math.min(W, Math.max(r[2], r[3] * W / H, 480)), h = w * H / W;
+        to = [Math.max(0, Math.min(W - w, r[0] + r[2] / 2 - w / 2)), Math.max(0, Math.min(H - h, r[1] + r[3] / 2 - h / 2)), w, h];
+      }
+      const a = cam.slice(), n = Math.round((s || .8) * FPS);
+      for (let i = 1; i <= n; i++) { const k = ease(i / n); cam = a.map((v, j) => v + (to[j] - v) * k); await frame(); }
+      cam = to;
+    },
+    async scroll(q, dy, s) { const n = Math.round((s || 1.2) * FPS), y0 = await p.evaluate(q => (q ? document.querySelector(q) : document.scrollingElement).scrollTop, q); for (let i = 1; i <= n; i++) { await p.evaluate(([q, y]) => { (q ? document.querySelector(q) : document.scrollingElement).scrollTop = y; }, [q, y0 + dy * ease(i / n)]); await frame(); } },
+    txt: q => p.evaluate(q => { const e = document.querySelector(q); return e ? e.innerText.replace(/\s*\n\s*/g, " | ") : "none"; }, q),
+    async cells(x0, y0, x1, y1) { const a = await F.box([x0, y0]), b = await F.box([x1, y1]); return [a[0], a[1], b[0] + b[2] - a[0], b[1] + b[3] - a[1]]; }
+  };
+  try { await sc.play(F); }
+  catch (e) { errs.push(e.stack); fs.writeFileSync("/tmp/ft/" + id + "-FAIL.jpg", await snap(80)); }
+  if (ff) { ff.stdin.end(); await new Promise(r => ff.on("close", r)); }
+  await b.close();
+  console.log(id, t.toFixed(1) + " s", JSON.stringify(cues), errs.length ? "ERRORS " + errs.join("\n") : "ok");
+  return { id, len: +t.toFixed(2), cues, bad: errs.length };
+}
+
+(async () => {
+  const look = process.argv.includes("--look"), ids = process.argv.slice(2).filter(a => a[0] !== "-");
+  const list = ids.length ? ids : Object.keys(SCENES), res = {}; let i = 0, bad = 0;
+  fs.mkdirSync("/tmp/ft", { recursive: true });
+  await Promise.all([0, 1, 2].map(async () => { while (i < list.length) { const k = list[i++], r = await shoot(k, look).catch(e => { console.log(k, "FAILED", e.stack); return { id: k, bad: 1 }; }); bad += r.bad; res[r.id] = { len: r.len, cues: r.cues }; } }));
+  if (!look) {
+    const f = path.join(OUT, "clips.js"), old = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8").replace(/^[^{]*/, "").replace(/;\s*$/, "")) : {};
+    const all = Object.assign(old, res), v = Date.now().toString(36);
+    list.forEach(k => { all[k].v = v; });
+    fs.writeFileSync(f, "/* written by tools/storm-front-footage/film.cjs: each clip's length and [seconds, step] marks */\nwindow.SF_CLIPS = {\n" + Object.keys(SCENES).filter(k => all[k]).map(k => JSON.stringify(k) + ": " + JSON.stringify(all[k])).join(",\n") + "\n};\n");
+  }
+  process.exit(bad ? 1 : 0);
+})();
