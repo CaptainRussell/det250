@@ -1143,7 +1143,7 @@ function make(cfg) {
     c.classList.remove("nope"); void c.offsetWidth; c.classList.add("nope");
   }
   function myUnits() { var sd = cfg.side(); if (!sd || !O()) return []; return st().units.filter(function (u) { return u.alive && u.side === sd && u.x != null && mine(u); }); }
-  function idleUnits() { return myUnits().filter(function (u) { var o = O().units[u.id]; return !E.damaged(u) && (!o || !Object.keys(o).length); }); }
+  function idleUnits() { return myUnits().filter(function (u) { var o = O().units[u.id]; return !nothingToDo(u) && (!o || !Object.keys(o).length); }); }
   /* One thing is selected at a time, and the selection box at the bottom left explains it with its options
      (Captain Russell, 13 Dec 2026: a unit, a build tile, a main effort or an action card, all in one place). */
   function only(k) {
@@ -2378,9 +2378,13 @@ function make(cfg) {
   var stripMq = window.matchMedia && window.matchMedia("(min-width:1000px)");
   if (stripMq && stripMq.addEventListener) stripMq.addEventListener("change", function () { if (stripEl && st()) redraw(); });
   function stripOn() { return !!(stripEl && merged() && stripMq && stripMq.matches); }
+  /* a unit loaded on an airlifter, or flying home for repair, has nothing left to do, so it reads as done with a check
+     (Captain Russell, 24 Dec 2026) */
+  function nothingToDo(u) { return !!u.aboard || E.damaged(u); }
   /* does this unit have its orders for the day (the satellite acts through its photo aims) */
   function ordered(u) {
     var o = O() || {}, k = U[u.type].kind;
+    if (nothingToDo(u)) return true;
     if (k === "space") return !!E.satUsed(st(), u.side) || (E.satAims(o).length > 0 && E.satAims(o).length >= E.satLeft(st(), u.side));
     return Object.keys((o.units || {})[u.id] || {}).length > 0;
   }
@@ -2407,7 +2411,7 @@ function make(cfg) {
       return group(s.name.split(" /")[0], us.some(function (u) { return ctl(u) === "mine"; }), us.map(function (u) {
         var my = ctl(u) === "mine", wt = my ? waits(u) : "", has = my && !wt && ordered(u), art = unitArt(U[u.type].kind === "decoy" ? u.looks : u.type, sd);
         nU++; if (wt) open++;
-        return tile((ui.sel === u.id ? " on" : "") + (wt ? " urgent" : "") + (my || !some ? "" : " other"), ' data-sel="' + u.id + '"', u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (my ? wt ? ": " + wt : has ? ": orders set" : ": no orders yet" : ""),
+        return tile((ui.sel === u.id ? " on" : "") + (wt ? " urgent" : "") + (my || !some ? "" : " other"), ' data-sel="' + u.id + '"', u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (my ? wt ? ": " + wt : u.aboard ? ": aboard " + ((unit(u.aboard) || {}).label || "an airlifter") : E.damaged(u) ? ": heading home for repair" : has ? ": orders set" : waitsLift(u) ? ": waiting for airlift" : ": no orders yet" : ""),
           art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>", my ? '<i class="fsm' + (has ? " ok" : "") + '" aria-hidden="true">' + (has ? "✓" : "") + "</i>" : "", u.label);
       }));
     }).join("");
