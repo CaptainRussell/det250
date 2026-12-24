@@ -879,8 +879,9 @@ function make(cfg) {
     els.map.innerHTML = terrainSvg() + html + wfl + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + seaLabel() + inames + fxLabs + "</div>" + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "") + overlay() + plans();
     flyPlans();
   }
-  /* A new move order first turns the aircraft to its new heading, then flies its ghost from the unit's cell to the
-     ordered one, then the name plate shows (Captain Russell, 23 Dec 2026). The map is redrawn often (every edit comes back from the host), so a flight keeps its start
+  /* A new move order plays in three steps (Captain Russell, 24 Dec 2026): the aircraft turns to its new heading, its
+     arrow draws to the ordered cell, then its ghost flies there and the name plate shows. Until its step starts, the
+     arrow, the ghost and whatever starts from the ordered cell (strike and salvo lines) stay hidden. The map is redrawn often (every edit comes back from the host), so a flight keeps its start
      time and carries on where it was. Nothing flies on the first draw of a day or of another side's screen. */
   function flyPlans() {
     var who = (cfg.side() || "white") + ":" + st().turn, first = ui.flyFor !== who, was = first ? {} : ui.flyEnds || {}, now = {}, fl = first ? {} : ui.flights || {}, t = Date.now();
@@ -892,21 +893,39 @@ function make(cfg) {
         var p = to.split(","), a = E.hexMid(u.x, u.y), b = E.hexMid(+p[0], +p[1]);
         var h0 = ui.headsWas[id], h1 = headAngle([u.x, u.y], [+p[0], +p[1]]), tw = 0;
         if (U[u.looks || u.type].kind === "air" && h1 != null) { tw = ((h0 == null ? faceAngle(u.side) : h0) - h1) % 360; if (tw > 180) tw -= 360; if (tw < -180) tw += 360; }
-        fl[id] = {to: to, t0: t, tw: tw, turn: Math.abs(tw) < 4 ? 0 : 160 + 1.6 * Math.abs(tw), ms: Math.min(1000, 380 + 110 * E.dist(u.x, u.y, +p[0], +p[1])), dx: a[0] - b[0], dy: a[1] - b[1]};
+        var hasLn = !!els.map.querySelector('.ov line.mv[data-mv="' + id + '"]'), far = E.dist(u.x, u.y, +p[0], +p[1]);
+        fl[id] = {to: to, t0: t, tw: tw, line: hasLn ? Math.min(480, 200 + 60 * far) : 0, turn: Math.abs(tw) < 4 ? 0 : 160 + 1.6 * Math.abs(tw), ms: Math.min(1000, 380 + 110 * far), dx: a[0] - b[0], dy: a[1] - b[1]};
       }
-      var f = fl[id]; if (!f || f.to !== to || t - f.t0 >= f.turn + f.ms || !el.animate) { delete fl[id]; return; }
+      var f = fl[id]; if (!f || f.to !== to || t - f.t0 >= f.turn + f.line + f.ms || !el.animate) { delete fl[id]; return; }
       el.classList.add("fly");
-      /* the turn: the ghost and the unit it leaves from swing round together, by the short way */
-      if (f.turn) [el, els.map.querySelector('.chip[data-u="' + id + '"]:not(.ghost)')].forEach(function (n) {
-        var pic = n && n.querySelector("svg.ushape"); if (!pic) return;
-        pic.animate([{transform: "rotate(" + f.tw + "deg)"}, {transform: "rotate(0deg)"}], {duration: f.turn, easing: "ease-in-out"}).currentTime = t - f.t0;
-      });
-      var an = el.animate([{transform: "translate(calc(-50% + var(--c) * " + f.dx.toFixed(3) + "), calc(var(--c) * " + f.dy.toFixed(3) + "))"}, {transform: "translate(-50%, 0)"}], {duration: f.ms, delay: f.turn, fill: "backwards", easing: "cubic-bezier(.35,.05,.3,1)"});
+      /* 1. the unit turns, by the short way */
+      var chip = els.map.querySelector('.chip[data-u="' + id + '"]:not(.ghost)'), pic = f.turn && chip && chip.querySelector("svg.ushape");
+      if (pic) pic.animate([{transform: "rotate(" + f.tw + "deg)"}, {transform: "rotate(0deg)"}], {duration: f.turn, easing: "ease-in-out"}).currentTime = t - f.t0;
+      /* 2. the arrow grows from the unit, then what starts at its end fades in */
+      if (f.line) {
+        growLine(els.map.querySelector('.ov line.mv[data-mv="' + id + '"]'), f.t0 + f.turn, f.line);
+        els.map.querySelectorAll('.ov [data-af="' + id + '"]').forEach(function (n) { n.classList.remove("new"); n.animate([{opacity: 0}, {opacity: 1}], {duration: 200, delay: f.turn + f.line, fill: "backwards"}).currentTime = t - f.t0; });
+      }
+      /* 3. the ghost flies along it */
+      var an = el.animate([{transform: "translate(calc(-50% + var(--c) * " + f.dx.toFixed(3) + "), calc(var(--c) * " + f.dy.toFixed(3) + "))", opacity: 0}, {opacity: 1, offset: .15}, {transform: "translate(-50%, 0)", opacity: 1}], {duration: f.ms, delay: f.turn + f.line, fill: "backwards", easing: "cubic-bezier(.35,.05,.3,1)"});
       an.currentTime = t - f.t0;
       an.onfinish = function () { el.classList.remove("fly"); };
     });
     Object.keys(fl).forEach(function (id) { if (!now[id]) delete fl[id]; });
     ui.flyFor = who; ui.flyEnds = now; ui.flights = fl;
+  }
+  /* an order arrow drawn from its start to its end, arrowhead at the tip; a redraw replaces the line and picks up here */
+  function growLine(ln, t0, ms) {
+    if (!ln) return;
+    var at = function (k) { return +ln.getAttribute(k); }, x1 = at("x1"), y1 = at("y1"), x2 = at("x2"), y2 = at("y2");
+    ln.classList.remove("new");
+    (function step() {
+      if (!ln.isConnected) return;
+      var k = Math.max(0, Math.min(1, (Date.now() - t0) / ms)), q = 1 - (1 - k) * (1 - k);
+      ln.style.display = k > 0 ? "" : "none";
+      ln.setAttribute("x2", x1 + (x2 - x1) * q); ln.setAttribute("y2", y1 + (y2 - y1) * q);
+      if (k < 1) root.requestAnimationFrame(step);
+    })();
   }
   /* The threat overlay (deep dive, 21 Dec 2026): where the enemy units this side sees could shoot today, SAM reach
      and fighter missile reach from where they are now. Drawing only, from the side's own view. */
@@ -941,12 +960,12 @@ function make(cfg) {
     Object.keys(ORD.units).forEach(function (id) {
       var u = unit(id), o = ORD.units[id]; if (!u || !u.alive || u.x == null) return;
       var a = mid([u.x, u.y]), e = endOf(u, ORD), b = mid(e), so = E.seatOfType(u.type), tone = ' style="--st:' + (set.white ? SIDE_TONE[set.s] : seatTone(so)) + '"';
-      if (o.to && (e[0] !== u.x || e[1] !== u.y)) lines += '<line pathLength="1" class="mv' + nw(id + ":mv:" + e) + '"' + tone + ' x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" marker-end="url(#arr-' + (set.white ? set.s : SEAT_KEY[so] || "jf") + ')"/>';
+      if (o.to && (e[0] !== u.x || e[1] !== u.y)) lines += '<line pathLength="1" data-mv="' + id + '" class="mv' + nw(id + ":mv:" + e) + '"' + tone + ' x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" marker-end="url(#arr-' + (set.white ? set.s : SEAT_KEY[so] || "jf") + ')"/>';
       /* a garrison drop: an Island Takeover marker on the landing cell, so the whole staff sees it (Captain Russell, 19 Dec 2026) */
-      if (o.drop) { var ik = nw(id + ":it:" + e); lines += '<g class="itk' + ik + '" transform="translate(' + b[0] + " " + b[1] + ')"><circle r="' + (c * .46) + '"/><path d="M-4 9V-10M-4 -10L9 -5L-4 0" /></g>'; }
-      if (o.strike) { var t = mid([o.strike.x, o.strike.y]); var ks = nw(id + ":st:" + o.strike.x + "," + o.strike.y + ":" + e); lines += '<line class="st' + ks + '"' + tone + ' x1="' + b[0] + '" y1="' + b[1] + '" x2="' + t[0] + '" y2="' + t[1] + '"/><circle class="st' + ks + '"' + tone + ' cx="' + t[0] + '" cy="' + t[1] + '" r="13"/>'; }
+      if (o.drop) { var ik = nw(id + ":it:" + e); lines += '<g data-af="' + id + '" class="itk' + ik + '" transform="translate(' + b[0] + " " + b[1] + ')"><circle r="' + (c * .46) + '"/><path d="M-4 9V-10M-4 -10L9 -5L-4 0" /></g>'; }
+      if (o.strike) { var t = mid([o.strike.x, o.strike.y]); var ks = nw(id + ":st:" + o.strike.x + "," + o.strike.y + ":" + e); lines += '<line data-af="' + id + '" class="st' + ks + '"' + tone + ' x1="' + b[0] + '" y1="' + b[1] + '" x2="' + t[0] + '" y2="' + t[1] + '"/><circle data-af="' + id + '" class="st' + ks + '"' + tone + ' cx="' + t[0] + '" cy="' + t[1] + '" r="13"/>'; }
       if (o.fire) { var f = mid([o.fire.x, o.fire.y]); var kf = nw(id + ":fi:" + o.fire.x + "," + o.fire.y); lines += '<line class="sv' + kf + '"' + tone + ' x1="' + a[0] + '" y1="' + a[1] + '" x2="' + f[0] + '" y2="' + f[1] + '"/><circle class="sv' + kf + '"' + tone + ' cx="' + f[0] + '" cy="' + f[1] + '" r="15"/>'; }
-      if (o.salvo) { var s = mid([o.salvo.x, o.salvo.y]); var kv = nw(id + ":sv:" + o.salvo.x + "," + o.salvo.y + ":" + e); lines += '<line class="sv' + kv + '"' + tone + ' x1="' + b[0] + '" y1="' + b[1] + '" x2="' + s[0] + '" y2="' + s[1] + '"/><circle class="sv' + kv + '"' + tone + ' cx="' + s[0] + '" cy="' + s[1] + '" r="15"/>'; }
+      if (o.salvo) { var s = mid([o.salvo.x, o.salvo.y]); var kv = nw(id + ":sv:" + o.salvo.x + "," + o.salvo.y + ":" + e); lines += '<line data-af="' + id + '" class="sv' + kv + '"' + tone + ' x1="' + b[0] + '" y1="' + b[1] + '" x2="' + s[0] + '" y2="' + s[1] + '"/><circle data-af="' + id + '" class="sv' + kv + '"' + tone + ' cx="' + s[0] + '" cy="' + s[1] + '" r="15"/>'; }
     });
     });
     ui.ovPrev = now;
