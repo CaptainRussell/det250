@@ -100,7 +100,9 @@ function pack(g, c) {
   ok(E.visibility(g, "china", null).units[byLabel(g, "usa", "F-22 1").id], "KJ-500 2 cells away sees the F-22");
   const e = E.newGame({ seed: 3 });
   place(e, "usa", "F-22 1", 8, 4); place(e, "china", "KJ-500 1", 5, 4);
-  ok(!E.visibility(e, "china", null).units[byLabel(e, "usa", "F-22 1").id], "KJ-500 3 cells away does not see the F-22");
+  ok(E.visibility(e, "china", null).units[byLabel(e, "usa", "F-22 1").id], "KJ-500 3 cells away sees the F-22");
+  place(e, "china", "KJ-500 1", 4, 4);
+  ok(!E.visibility(e, "china", null).units[byLabel(e, "usa", "F-22 1").id], "KJ-500 4 cells away does not see the F-22");
   place(e, "usa", "F-35A 1", 9, 4); place(e, "china", "J-35A 1", 7, 4);
   ok(E.visibility(e, "usa", null).units[byLabel(e, "china", "J-35A 1").id], "F-35A spots a stealth jet 2 cells away");
   ok(!E.visibility(e, "china", null).units[byLabel(e, "usa", "F-35A 1").id], "J-35A does not spot an F-35A 2 cells away");
