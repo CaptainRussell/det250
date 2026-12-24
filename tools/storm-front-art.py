@@ -73,6 +73,8 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'perk-isr-usa':('Second Look.jpg',1,.5),'perk-isr-china':('Second Look.jpg',1,.5),
  'perk-sustain-usa':('Fast Builders USA.avif',.5,.45),'perk-sustain-china':('Fast Builders China.webp',.5,.55),
  'perk-strike-usa':('Burn Stockpile USA.avif',.5,.6),'perk-strike-china':('Burn Stockpile China.webp',.5,.5),
+ 'coa-hop':('COA Island Hop.jpg',.5,.35),'coa-sweep':('COA Sweep.webp',.5,.8),'coa-base':('COA Strike.jpg',.5,.5),
+ 'coa-turtle':('COA Turtle.jpg',.5,.5),'coa-feint':('COA Feint.webp',.5,.35),
  'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
