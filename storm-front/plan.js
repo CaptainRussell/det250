@@ -713,7 +713,7 @@ function planHtml(plan, side, o) {
   tab = STEPS[ti].k;
   /* two rows (Captain Russell, 21 Dec 2026: one row wrapped Who does what? to the left, where its pop-out ran off
      the screen): the side and the tools on top, the steps under them */
-  var h = '<div class="planroom"><div class="prhead"><div class="prtop"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " planning</p>" +
+  var h = '<div class="planroom"><div class="prhead"><div class="prtop"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " planning" + (o.clock ? '<span class="' + o.clock.cls + ' prclock" data-planclock title="Planning time left">' + esc(o.clock.txt) + "</span>" : "") + "</p>" +
     '<div class="prtools">' + (o.hat || "") + (o.fd ? '<button type="button" class="btn sm fdplan" data-act="p-fd" title="Every building, unit and research and what each does. Nothing can be bought until day 1.">' + (root.SFUI ? root.SFUI.TREE_SVG : "") + "Force Development</button>" : "") + helpPop() + "</div></div>" +
     '<div class="prtabs" role="tablist">' + STEPS.map(function (t, i) {
       var st = i < plan.step ? " done" : i > plan.step ? " later" : "";
@@ -1377,7 +1377,7 @@ function screen(o) {
   var briefAt = null;
   function briefBody(side, only) {
     var plan = o.plan(side);
-    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, ew: st.ew, trs: st.trs, tip: st.tip, hat: !only && o.hatBar ? o.hatBar() : "", fd: !only && !!o.forceDev});
+    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, ew: st.ew, trs: st.trs, tip: st.tip, hat: !only && o.hatBar ? o.hatBar() : "", fd: !only && !!o.forceDev, clock: o.clock ? o.clock() : null});
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;

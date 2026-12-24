@@ -206,6 +206,8 @@ var PL = SFPlan.screen({
   hatBar: function () { return staffBox(true); },
   /* Force Development opens view only during planning (Captain Russell, 21 Dec 2026) */
   forceDev: function (pick) { if (G) ui.techTree(true, pick); },
+  /* the planning clock, beside the planning room's title (Captain Russell, 24 Dec 2026: the room covers the toolbar's) */
+  clock: function () { return planClock(); },
   /* while the White Cell's planning clock runs, the planning room stays open and never leads to the map */
   hold: function () { return S && S.phase === "plan" ? "The map opens when the White Cell starts day 1." : ""; },
   onBriefClose: function () { if (S && S.phase === "plan" && S.side && !picking) setTimeout(roomCheck, 0); },
@@ -277,8 +279,20 @@ function onPanel(act, t) {
 
 function clockTxt(ms) { if (ms == null) return "--:--"; var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 function leftNow() { return S.left == null ? null : S.paused ? S.left : Math.max(0, S.left - (Date.now() - localAt)); }
+function clockCls(ms) { return "clock" + (ms != null && ms < 30000 && !S.paused ? (ms < 10000 ? " low crit" : " low") : ""); }
+function planClock() {
+  if (!S || S.phase !== "plan") return null;
+  var ms = leftNow();
+  return {txt: clockTxt(ms) + (S.paused ? " paused" : ""), cls: clockCls(ms)};
+}
+function drawPlanClock() {
+  var c = planClock(), el = document.querySelector("[data-planclock]");
+  if (!c || !el) return;
+  el.textContent = c.txt; el.className = c.cls + " prclock";
+}
 function drawTop() {
   if (!S) return;
+  drawPlanClock();
   $("roomTxt").textContent = "Room " + S.code;
   /* who this screen is: your face, your seats and your side's flag; the name is already in the sign-in box (Captain Russell, 16 Dec 2026) */
   var yk = (prof && prof.key) || "", ids = allIds(), yseats = ids.join(", ");
@@ -293,7 +307,7 @@ function drawTop() {
   var el = $("clock"), ms = leftNow();
   el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "" : "Day " + (S.turn - 1) + " results";
   el.hidden = !el.textContent;
-  el.className = "clock" + (S.phase === "orders" && ms != null && ms < 30000 && !S.paused ? (ms < 10000 ? " low crit" : " low") : "");
+  el.className = S.phase === "orders" || S.phase === "plan" ? clockCls(ms) : "clock";
   if (S.view) { var sp = {}; sp[S.side] = S.view.supply; SFFX.score($("score"), S.view.vp, null, [S.side]); var pd = {}; pd[S.side] = G && D ? E.approvedSpend(G, S.side, D) : 0; var rq = {}; rq[S.side] = {have: S.view.research || 0, pend: G && D ? E.approvedResearch(G, S.side, D) : 0}; var ic = {}; if (G && !S.over) ic[S.side] = E.projected(G, S.side, D); SFFX.supply($("supply"), sp, [S.side], pd, rq, G ? ic : null); }
   else { $("score").innerHTML = ""; $("score")._html = null; $("supply").innerHTML = ""; $("supply")._html = null; }
 }

@@ -138,7 +138,7 @@ function token(layer, info, at) {
   var shp = root.SFShape && SFShape.known(info.type) ? info.type : null, air = info.kind === "air";
   var sg = mk("g", {transform: air ? "translate(-17 -20) scale(.34)" : "translate(-13 -17) scale(.26)"}, g);
   /* an aircraft points the way it flies (Captain Russell, 23 Dec 2026), and faces the enemy until it moves */
-  g._head = function (h) { sg.innerHTML = root.SFShape ? SFShape.art(shp || (air ? "f35" : info.type === "garrison" ? "garrison" : "patriot"), air && h != null ? h : 0) : ""; };
+  g._head = function (h) { g._h = h || 0; sg.innerHTML = root.SFShape ? SFShape.art(shp || (air ? "f35" : info.type === "garrison" ? "garrison" : "patriot"), air && h != null ? h : 0) : ""; };
   g._head(root.SFUI && SFUI.faceAngle ? SFUI.faceAngle(info.side) : 0);
   mk("rect", {x: -14, y: 9, width: 28, height: 9, rx: info.side === "china" ? 0 : 4.5}, g);   /* shape as well as colour */
   var tx = mk("text", {x: 0, y: 16, "text-anchor": "middle"}, g); tx.textContent = (info.tag || "").slice(0, 5);
@@ -156,6 +156,10 @@ function moveTok(g, from, to, ms) {
     trail.setAttribute("x2", x); trail.setAttribute("y2", y);
   }, EASE.io).then(function () { fade(trail, 500); });
 }
+/* Turning to a target (Captain Russell, 24 Dec 2026: an aircraft that shoots or refuels turns toward its target first).
+   The way from one point to another in degrees from straight up, and the short way round to it. */
+function degTo(p, q) { return Math.atan2(q[0] - p[0], -(q[1] - p[1])) * 180 / Math.PI; }
+function shortWay(d) { d %= 360; return d > 180 ? d - 360 : d < -180 ? d + 360 : d; }
 /* A projectile along a curve: lift > 0 arcs it (missiles), a short trail follows the head. */
 function shoot(layer, from, to, cls, ms, lift) {
   var a = mid(from), b = mid(to), dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -435,7 +439,7 @@ function aceStar(layer, at) {
 function scramble(layer, st, e) {
   var a = mid(e.from), b = mid(e.at), dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy) || 1, run1 = Math.min(len * .4, 34);
   var to = [a[0] + dx / len * run1, a[1] + dy / len * run1], g = ghostAt(layer, st, e.unit, e.from);
-  if (g) g.setAttribute("opacity", "1");
+  if (g) { g.setAttribute("opacity", "1"); if (len > 4) g._head(degTo(a, b)); }   /* it takes off toward its target */
   function fly(p, q, ms) { return tween(ms, function (k) { if (g) g.setAttribute("transform", "translate(" + (p[0] + (q[0] - p[0]) * k) + " " + (p[1] + (q[1] - p[1]) * k) + ")"); }, EASE.io); }
   return Promise.all([ring(layer, e.from, e.side, 20, 500), floatText(layer, e.from, "SCRAMBLE", e.side, 1000), fly(a, to, 520)])
     .then(function () { return shoot(layer, {px: to}, e.at, "aa " + e.side, 420, 8); })
@@ -658,7 +662,53 @@ function play(map, events, opts) {
   function ashore(id) { hidden = hidden.filter(function (h) { return h !== id; }); setHidden(hidden); }
 
   function release(id) { var t = tok[id]; if (!t) return; if (t.g.parentNode) t.g.remove(); delete tok[id]; hidden = hidden.filter(function (h) { return h !== id; }); setHidden(hidden); }
+  /* Aircraft turn toward what they shoot at, and a tanker and its receiver toward each other; the airframe swings back
+     to the way it flew once it is done. Ground units never turn. A unit's picture is its map chip, or its token when it
+     is about to be shot down. */
+  function picOf(id) { return map.querySelector('.chip[data-u="' + String(id).replace(/"/g, "") + '"]:not(.ghost) svg.ushape'); }
+  function spotOf(id, cell) {
+    var pic = id && !tok[id] && picOf(id), m = map.getBoundingClientRect(); if (!pic || !m.width) return mid(cell);
+    var b = pic.getBoundingClientRect(), k = W / m.width; return [(b.left + b.width / 2 - m.left) * k, (b.top + b.height / 2 - m.top) * k];
+  }
+  function swing(pic, to, ms) {
+    var a = pic.animate([{transform: "rotate(" + (pic._tw || 0) + "deg)"}, {transform: "rotate(" + to + "deg)"}], {duration: ms, easing: "ease-in-out", fill: "forwards"});
+    if (pic._an) pic._an.cancel(); pic._an = a; pic._tw = to; return a;
+  }
+  function aim(id, cell, p) {
+    var t = id && tok[id], info = id && (t ? t.info : unitInfo(st, id, null)); if (!info || info.kind !== "air" || !p) return 0;
+    var o = spotOf(id, cell); if (Math.hypot(p[0] - o[0], p[1] - o[1]) < 4) return 0;
+    var want = degTo(o, p), d, ms;
+    if (t) {
+      var h = t.g._h || 0; d = shortWay(want - h); if (Math.abs(d) < 3) return 0; ms = 160 + 1.6 * Math.abs(d);
+      tween(ms, function (k) { t.g._head(h + d * k); }, EASE.io); return ms;
+    }
+    var pic = picOf(id); if (!pic || !pic.animate) return 0;
+    var g = pic.querySelector("g[transform]"), base = g ? parseFloat((/rotate\((-?[\d.]+)/.exec(g.getAttribute("transform")) || [0, 0])[1]) : 0;
+    clearTimeout(pic._back);
+    d = shortWay(want - base - (pic._tw || 0)); ms = Math.abs(d) < 3 ? 0 : 160 + 1.6 * Math.abs(d);
+    if (ms) swing(pic, (pic._tw || 0) + d, ms / me.speed);
+    if (aimed.indexOf(pic) < 0) aimed.push(pic);
+    return ms;
+  }
+  var aimed = [];
+  function faceBack(pics, soon) {
+    pics.forEach(function (pic) {
+      clearTimeout(pic._back);
+      pic._back = setTimeout(function () { aimed = aimed.filter(function (q) { return q !== pic; });
+        var a = swing(pic, 360 * Math.round((pic._tw || 0) / 360), soon ? 250 : 450); a.onfinish = function () { a.cancel(); pic._tw = 0; pic._an = null; }; }, soon ? 0 : 700 / me.speed);
+    });
+  }
+  var TURNS = {shot: 1, sead: 1, strike: 1, launch: 1};
+  function turnTo(e) {
+    if (me.skip || me.ff || !e.from || !e.at) return Promise.resolve();
+    var ms = e.k === "refuel" ? Math.max(aim(e.tanker, e.from, spotOf(e.unit, e.at)), aim(e.unit, e.at, spotOf(e.tanker, e.from)))
+      : TURNS[e.k] && !e.cap ? aim(e.unit, e.from, mid(e.at)) : 0;
+    return ms ? wait(ms) : Promise.resolve();
+  }
   function effect(e) {
+    return turnTo(e).then(function () { return effectOf(e); }).then(function (r) { if (aimed.length) faceBack(aimed); return r; });
+  }
+  function effectOf(e) {
     var at = e.at, from = e.from, hitOne;
     switch (e.k) {
       case "shot":
@@ -816,6 +866,7 @@ function play(map, events, opts) {
     host.removeEventListener("scroll", place); root.removeEventListener("resize", place);
     if (run && run !== me) { if (opts.done && !me.restart) opts.done(); return; }
     run = null;
+    faceBack(aimed, true);
     setHidden([]); setDim([]);
     while (layer.firstChild) layer.removeChild(layer.firstChild);
     host.querySelectorAll(":scope > .fxcard, :scope > .fxodds").forEach(function (d) { d.remove(); });
