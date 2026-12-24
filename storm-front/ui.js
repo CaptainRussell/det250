@@ -75,9 +75,9 @@ function banner(type, side, tag) {
 function buyArt(info, side) {
   if (!info) return null;
   if (info.kind === "unit") return unitArt(info.k, side);
-  if (info.kind === "bld") return (ART.buildings || {})[info.k];
+  if (info.kind === "bld") return pick((ART.buildings || {})[info.k], side);
   if (info.kind === "item") return pick((ART.items || {})[info.k], side);
-  if (info.kind === "upg") return (ART.upgrades || {})[info.k];
+  if (info.kind === "upg") return pick((ART.upgrades || {})[info.k], side);
   return null;
 }
 var TRAITS = (root.SF_DATA && root.SF_DATA.TRAITS) || {usa: [], china: []};
@@ -124,13 +124,15 @@ function icon(type, side, head) {
 /* the A2's crosshair on a designated enemy target (Captain Russell, 21 Dec 2026, gameplay review); on a map chip it
    takes the place of the unit's icon, so the chip keeps its size */
 /* the threat overlay's button icon: a radar warning wedge */
-/* drawn pictures for choices that have no photo (deep dive, 21 Dec 2026; tools/storm-front-icons.py) */
+/* pictures for SAM postures, loadouts and fighter tasks; China has its own set, <name>-china.webp, for every one
+   but the strike loadout (Captain Russell, 24 Dec 2026: each side sees its own systems, and the other side's as targets) */
 var POSTURE_ART = {sensors: "sam-sensors.webp", stealth: "sam-stealth.webp", scoot: "sam-hitrun.webp"};
 var CHOICE_ART = {aa: "lo-aa.webp", strike: "lo-strike.webp", sead: "lo-sead.webp", sweep: "task-sweep.webp", hunt: "task-hunt.webp"};
+function choiceArt(f, side) { return f && side === "china" && f !== CHOICE_ART.strike ? f.replace(".webp", "-china.webp") : f; }
 /* picture cards for a one-of choice (loadout, fighter task), the look of the SAM posture cards */
-function picRow(label, act, opts, cur) {
+function picRow(label, act, opts, cur, side) {
   return '<div class="fld"><span>' + label + '</span><div class="pcards pic n' + opts.length + '" role="group" aria-label="' + esc(label) + '">' + opts.map(function (q) {
-    return '<button type="button" class="pcard" data-act="' + act + '" data-val="' + q[0] + '"' + (q[2] ? ' title="' + esc(q[2]) + '"' : "") + ' aria-pressed="' + String(String(cur) === String(q[0])) + '">' + img(CHOICE_ART[q[0]] || "", "", "") + "<b>" + esc(q[1]) + "</b></button>"; }).join("") + "</div></div>";
+    return '<button type="button" class="pcard" data-act="' + act + '" data-val="' + q[0] + '"' + (q[2] ? ' title="' + esc(q[2]) + '"' : "") + ' aria-pressed="' + String(String(cur) === String(q[0])) + '">' + img(choiceArt(CHOICE_ART[q[0]], side) || "", "", "") + "<b>" + esc(q[1]) + "</b></button>"; }).join("") + "</div></div>";
 }
 var THR_SVG = '<svg class="thri" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 14L2.5 4.5a8 8 0 0 1 11 0z"/><path d="M8 14L5.6 6.4M8 14l2.4-7.6"/></svg>';
 var XHAIR = '<svg class="mkx" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="8" cy="8" r="4.6"/><path d="M8 .8v4M8 11.2v4M.8 8h4M11.2 8h4"/></svg>';
@@ -1569,10 +1571,10 @@ function make(cfg) {
     var lo = o.loadout || u.loadout || (d.multirole ? "aa" : null);
     /* one choice each, explained in one short line (Captain Russell, 21 Dec 2026, gameplay review): the multirole
        loadout (air-to-air, strike or SEAD) and the fighter task (Sweep or Hunt, shown on the air-to-air loadout) */
-    if (d.multirole) acts.push('<div class="fpick">' + picRow("Loadout", "loadout", [["aa", "Air-to-air"], ["strike", "Strike"], ["sead", "SEAD"]], lo) +
+    if (d.multirole) acts.push('<div class="fpick">' + picRow("Loadout", "loadout", [["aa", "Air-to-air"], ["strike", "Strike"], ["sead", "SEAD"]], lo, sd) +
       '<small class="fnote">' + esc(LOADOUT_FX[lo] || "") + "</small></div>");
     if (E.taskable(u) && (!d.multirole || lo === "aa")) { var tk = o.task || E.taskOf(u), tko = E.TASKS[tk] || {};
-      acts.push('<div class="fpick">' + picRow("Task", "task", Object.keys(E.TASKS).map(function (k) { return [k, E.TASKS[k].name, E.TASKS[k].text]; }), tk) +
+      acts.push('<div class="fpick">' + picRow("Task", "task", Object.keys(E.TASKS).map(function (k) { return [k, E.TASKS[k].name, E.TASKS[k].text]; }), tk, sd) +
         '<small class="fnote">' + esc(TASK_FX[tk] || tko.fx || "") + "</small></div>"); }
     /* a decoy's look (the A2 picks it on the unit since 23 Dec 2026, when decoys became units) */
     if (d.kind === "decoy") { var lk = o.looks || u.looks;
@@ -1596,7 +1598,7 @@ function make(cfg) {
       /* locked in like the main effort: it takes effect at once and holds for the day (Captain Russell, 21 Dec 2026) */
       var plk = E.postureLocked(g, u); if (plk) pm = E.samMode(u);
       acts.push('<div class="pcards pic" role="group" aria-label="SAM posture">' + E.SAM_MODE_KEYS.map(function (k) { var m = E.SAM_MODES[k];
-        return '<button type="button" class="pcard' + (plk && pm !== k ? " dimc" : "") + '" data-act="mode" data-val="' + k + '" aria-pressed="' + (pm === k) + '" title="' + esc(m.text + (k === "sensors" ? " Radar on: an enemy SEAD shot hits it 70% of the time, not 55%." : "")) + '"' + (plk ? " disabled" : "") + ">" + img(POSTURE_ART[k] || "", "", "") + "<b>" + esc(m.name) + "</b><small>" + esc(plk && pm === k ? "✓ Locked in today" : m.fx) + "</small></button>"; }).join("") + "</div>" +
+        return '<button type="button" class="pcard' + (plk && pm !== k ? " dimc" : "") + '" data-act="mode" data-val="' + k + '" aria-pressed="' + (pm === k) + '" title="' + esc(m.text + (k === "sensors" ? " Radar on: an enemy SEAD shot hits it 70% of the time, not 55%." : "")) + '"' + (plk ? " disabled" : "") + ">" + img(choiceArt(POSTURE_ART[k], sd) || "", "", "") + "<b>" + esc(m.name) + "</b><small>" + esc(plk && pm === k ? "✓ Locked in today" : m.fx) + "</small></button>"; }).join("") + "</div>" +
         (plk ? "" : '<button type="button" class="btn go sm plock" data-act="modelock">Lock in ' + esc(E.SAM_MODES[pm].name) + "</button><small class=\"plnote\">Takes effect now and holds until tomorrow.</small>"));
       if (canTeam("reload") && ammo < mag) acts.push('<button type="button" class="btn sm' + (rOn ? " on" : "") + '" data-act="reload" aria-pressed="' + rOn + '"' + (!rOn && rl.length >= rMax ? " disabled" : "") + ">" + (rOn ? "✓ Reloading today" : "Reload today") + " <small>(" + rl.length + " of " + rMax + " used)</small></button>");
     }
