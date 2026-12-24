@@ -176,8 +176,8 @@ var ROLES = [
    the board fills a normal screen's height); x runs west (0) to east (15), y north (0) to south (13).
    China holds the west edge, the USA the east edge. Not mirrored (Captain Russell, 13 Dec 2026): the bases,
    coasts and islands sit differently on each side. Each side has one island near it (Banoka Island near
-   China, Tavu Atoll near the USA) and Port Selang, east of centre, sits about as far from each side's
-   nearest Outpost. No sectors since 19 Dec 2026: the log names places by
+   China, Tavu Atoll near the USA) and Port Selang in the middle, 6 steps from each default Main Base
+   (moved one column west on 24 Dec 2026, Captain Russell: it sat closer to the USA). No sectors since 19 Dec 2026: the log names places by
    island, coast or sea (placeOf in the engine). */
 var SCENARIO = {
   id: "island-chain-1",
@@ -198,7 +198,7 @@ var SCENARIO = {
   islands: [
     {id:"north",  name:"Banoka Island", short:"Banoka", bonus:"radar", cells:[[5,2],[6,2]],
      note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
-    {id:"center", name:"Port Selang", short:"Selang", bonus:"port",  cells:[[8,6],[9,6],[8,7],[9,7]], income:2,
+    {id:"center", name:"Port Selang", short:"Selang", bonus:"port",  cells:[[7,6],[8,6],[7,7],[8,7]], income:2,
      note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
     {id:"south",  name:"Tavu Atoll", short:"Tavu", bonus:"fuel",  cells:[[10,10],[11,10]],
      note:"Fuel depot: an Outpost or ACE strip here also rearms bombers, 1 salvo a day."}
@@ -207,8 +207,8 @@ var SCENARIO = {
      and COMBAT.md. Any other island cell is beach. */
   tiles: {
     hills:  [[1,3],[0,7],[2,9],[1,12],[14,2],[13,5],[15,9],[15,12]],
-    city:   [[2,6,"Lianshan"],[14,7,"Port Halden"],[8,7,"Selang town"]],
-    jungle: [[6,2],[9,6]]
+    city:   [[2,6,"Lianshan"],[14,7,"Port Halden"],[7,7,"Selang town"]],
+    jungle: [[6,2],[8,6]]
   },
   /* The drawn map (Captain Russell, 13 Dec 2026: a real looking map over the same grid). Points are in cell units
      (x right, y down; a cell's centre is x+0.5). Drawing only: the engine's land and sea cells above stay the rule,
@@ -221,8 +221,8 @@ var SCENARIO = {
       {id:"usa", pts:[[13.7,-0.6],[13.75,0.5],[13.9,1.45],[13.25,1.85],[12.85,2.3],[12.9,2.9],[12.95,3.3],[12.3,3.7],[11.95,4.05],[11.9,4.9],
         [12.05,5.75],[12.6,6.05],[12.95,6.4],[13.1,6.9],[13.8,7.15],[13.95,7.6],[13.95,8.3],[13.85,9.3],[13.9,10.2],[13.75,11.0],[13.85,11.8],[13.6,12.4],[13.7,13.1],[13.95,13.7],[13.85,14.6],[17,14.6],[17,-0.6]]},
       {id:"north", isle:true, pts:[[4.75,2.6],[5.0,2.05],[5.6,1.85],[6.3,1.8],[7.0,2.0],[7.25,2.4],[6.9,2.9],[6.2,3.05],[5.5,3.15],[4.95,3.0]]},
-      {id:"center", isle:true, pts:[[7.75,6.2],[8.2,5.75],[9.0,5.75],[9.7,5.88],[10.25,6.3],[10.2,6.85],[9.8,6.95],[9.8,7.12],[10.3,7.3],
-        [10.1,7.9],[9.4,8.3],[8.6,8.25],[8.0,7.95],[7.65,7.3]]},
+      {id:"center", isle:true, pts:[[6.75,6.2],[7.20,5.75],[8.00,5.75],[8.70,5.88],[9.25,6.3],[9.20,6.85],[8.80,6.95],[8.80,7.12],[9.30,7.3],
+        [9.10,7.9],[8.40,8.3],[7.60,8.25],[7.00,7.95],[6.65,7.3]]},
       {id:"south", isle:true, atoll:true, pts:[[9.85,10.6],[10.05,10.1],[10.6,9.9],[11.3,9.85],[12.0,10.05],[12.25,10.45],[12.05,10.95],[11.4,11.15],[10.6,11.12],[10.05,10.95]],
         lagoon:[[10.75,10.35],[11.1,10.25],[11.35,10.45],[11.2,10.7],[10.85,10.7]]}
     ],

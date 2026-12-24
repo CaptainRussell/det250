@@ -2,6 +2,10 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Port Selang one column west (24 Dec 2026)
+
+Captain Russell spotted that two of the three Classic islands sat closer to the USA. Port Selang was 5 steps from the USA Main Base and 7 from China's; it is now 6 from each. 225 matches (25 per pairing): **USA 48%, China 50%, draw 2%**. Just before, 180 matches gave USA 67% / China 32%, and random maps USA 51% / China 46%. Port Selang now ends USA 28%, China 38%, nobody 34%. Moving Tavu Atoll west as well swung it too far (USA 33%).
+
 ## Cyber out, six seats (24 Dec 2026)
 
 Cyber Attack, Cyber Protection and the Cyber Operations Center left the game, and the A2/A6 took over the satellite. A short check of 90 matches on the Classic map (10 per pairing): USA 68%, China 31%, draw 1%, the same as just before. No numbers were changed; the cadet playtest decides.

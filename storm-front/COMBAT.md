@@ -8,8 +8,8 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 
 - The map is a grid 16 cells wide and 14 tall (it was 12 tall until 22 Dec 2026, Captain Russell: the board now fills a normal screen's height; the two new rows are in the south, so every distance between bases and islands stayed the same). China holds the west edge and the USA holds the east edge.
 - **Not mirrored** (Captain Russell, 13 Dec 2026). The bases, coasts and islands sit differently on each side, but the distances are kept fair:
-  - Steps from each default Main Base to the islands (nearest cell): Banoka Island 5 from China and 10 from the USA, Port Selang 7 and 5, Tavu Atoll 11 and 5.
-  - Good Outpost sites (`SCENARIO.spots`, which the computer staff uses) close the gaps: China's are 3 cells from Banoka Island and 5 from Port Selang, the USA's 3 from Tavu Atoll and 6 from Port Selang.
+  - Steps from each default Main Base to the islands (nearest cell): Banoka Island 5 from China and 10 from the USA, Port Selang 6 and 6 (moved one column west on 24 Dec 2026; it was 7 and 5), Tavu Atoll 11 and 5.
+  - Good Outpost sites (`SCENARIO.spots`, which the computer staff uses) close the gaps: China's are 3 cells from Banoka Island and 4 from Port Selang, the USA's 3 from Tavu Atoll and 7 from Port Selang.
   - China's coast bulges out south of its Main Base (toward Port Selang); the USA's juts out at its north and centre.
 - **The map is a hex grid** (Captain Russell, 13 Dec 2026: on squares a diagonal step went as far as a straight one, so diagonal moves were too strong). Pointy-top hexes; odd rows sit half a cell to the right.
 - **Distance** is the number of hex steps between two cells. Every cell has 6 neighbours, all 1 step away, so a unit's move and fuel range reach about the same distance in every direction.
