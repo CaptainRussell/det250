@@ -187,6 +187,16 @@ function shoot(layer, from, to, cls, ms, lift) {
 }
 /* Air refueling (Captain Russell, 20 Dec 2026: make it clear): the tanker lights up, a boom reaches out to the
    receiver, fuel pulses down it, and the receiver fills with a gauge and REFUELED. */
+/* the datalink (Captain Russell, 24 Dec 2026): the sensor's track runs to the fighter, then on to the aircraft it sees */
+function datalink(layer, sensor, fighter, target, side, cell) {
+  if (!sensor || !fighter) return Promise.resolve();
+  var g = mk("g", {"class": "dlink " + (side || "")}, layer), a = sensor, b = fighter, c = mid(target);
+  var l1 = mk("line", {x1: a[0], y1: a[1], x2: a[0], y2: a[1]}, g), l2 = mk("line", {"class": "far", x1: a[0], y1: a[1], x2: a[0], y2: a[1]}, g);
+  return Promise.all([ring(layer, cell, side, 16, 600), floatText(layer, cell, "DATALINK", side, 1000),
+    tween(450, function (k) { l2.setAttribute("x2", String(a[0] + (c[0] - a[0]) * k)); l2.setAttribute("y2", String(a[1] + (c[1] - a[1]) * k)); })
+      .then(function () { return tween(450, function (k) { l1.setAttribute("x2", String(a[0] + (b[0] - a[0]) * k)); l1.setAttribute("y2", String(a[1] + (b[1] - a[1]) * k)); }); })])
+    .then(function () { fade(g, 700); });
+}
 function refuel(layer, from, to, side) {
   if (!from || !to) return Promise.resolve();
   var a = mid(from), b = mid(to), same = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 2;
@@ -502,7 +512,7 @@ var KIND_ICON = {
 };
 var KIND_OF = {move: "move", shot: "air", sam: "sam", intercept: "sam", strike: "strike", crater: "strike", basehit: "base", basefall: "base", burn: "burn", ace: "ace", launch: "missile", salvo: "missile",
   sead: "sead", adapt: "adapt", hold: "adapt", vp: "vp", kill: "kill", lost: "fuel", refuel: "fuel", damaged: "damaged", drop: "garrison", ground: "garrison",
-  repair: "repair", inject: "inject", sat: "sat", income: "income", buy: "income", build: "build", arrive: "arrive", upgrade: "research", end: "end"};
+  repair: "repair", inject: "inject", sat: "sat", income: "income", deliver: "income", goal: "vp", buy: "income", build: "build", arrive: "arrive", upgrade: "research", end: "end"};
 function vpx(html, s) { return root.SFUI && root.SFUI.vpx ? root.SFUI.vpx(html, s) : html; }
 function vpi(s, q) { return root.SFUI && root.SFUI.vpi ? root.SFUI.vpi(s, q) : ""; }
 function kindOf(e) { return KIND_OF[e && e.k] || "info"; }
@@ -645,7 +655,7 @@ function play(map, events, opts) {
     if (e.k === "income" || e.k === "buy") return false;
     /* The satellite photo was taken during the day, when the A2/A6 aimed it, so the playback skips it (Captain Russell, 14 Dec 2026). */
     if (e.k === "sat") return false;
-    if (e.k === "build" && e.quiet) return false;
+    if ((e.k === "build" || e.k === "info") && e.quiet) return false;
     return true;
   });
   var long = list.filter(function (e) { return e.k !== "move" && e.k !== "refuel"; }).length;
@@ -698,6 +708,7 @@ function play(map, events, opts) {
     var pic = id && !tok[id] && picOf(id), m = map.getBoundingClientRect(); if (!pic || !m.width) return mid(cell);
     var b = pic.getBoundingClientRect(), k = W / m.width; return [(b.left + b.width / 2 - m.left) * k, (b.top + b.height / 2 - m.top) * k];
   }
+  function linkCell(e) { var i = st && E.unitById(st, e.link); return i && i.x != null ? [i.x, i.y] : e.from; }
   function swing(pic, to, ms) {
     var a = pic.animate([{transform: "rotate(" + (pic._tw || 0) + "deg)"}, {transform: "rotate(" + to + "deg)"}], {duration: ms, easing: "ease-in-out", fill: "forwards"});
     if (pic._an) pic._an.cancel(); pic._an = a; pic._tw = to; return a;
@@ -742,8 +753,11 @@ function play(map, events, opts) {
       case "shot":
         if (e.cap) return scramble(layer, st, e);
         /* a fighter on Hunt (21 Dec 2026) is tagged where it fires from */
-        return Promise.all([shoot(layer, from, at, "aa " + e.side, 420, 8), e.hunt ? floatText(layer, from, "HUNT", e.side, 800) : null]).then(function () {
+        return (e.link && st && E.unitById(st, e.link) ? datalink(layer, spotOf(e.link, linkCell(e)), spotOf(e.unit, from), at, e.side, linkCell(e)) : Promise.resolve()).then(function () { return Promise.all([shoot(layer, from, at, "aa " + e.side, 420, 8), e.hunt ? floatText(layer, from, "HUNT", e.side, 800) : null]); }).then(function () {
           return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
+      /* the six-seat rework (24 Dec 2026): supplies under a parachute, and how the A5/A9's objective turned out */
+      case "deliver": return chute(layer, at).then(function () { return Promise.all([ring(layer, at, e.side, 20, 700), floatText(layer, at, "SUPPLIES +" + e.sup, "gold", 1200)]); });
+      case "goal": return Promise.all([ring(layer, at, e.met ? "go" : "warn", 26, 900), floatText(layer, at, e.met ? "OBJECTIVE MET" : "OBJECTIVE NOT MET", e.met ? "go" : "", 1300)]);
       case "sam":
         if (e.gauntlet) {
           /* Run the gauntlet (21 Dec 2026): the SAM fires at the cell where the aircraft flew past, not where it ended */

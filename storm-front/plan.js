@@ -848,7 +848,7 @@ function playCard(plan, o) {
   return out.join("");
 }
 /* The A5/A9's Analysis Window (Captain Russell, 19 Dec 2026: only the A5/A9 sees the measures of effectiveness during
-   the operation, in detail, since setting the main effort is its one other job). Wave 18 (20 Dec 2026): a full
+   the operation, in detail, beside picking tomorrow's objective and the lessons learned). Wave 18 (20 Dec 2026): a full
    analysis desk with tabs (Overview, Forces, Economy, Islands, Combat, Intel, Trends, Table), a day range, seat and
    unit kind filters, charts with series toggles, sortable tables and a since yesterday list. Fog of war holds: it
    reads only the side's own view and its own measures (SFEngine.moeOf), never hidden enemy truth.
@@ -1242,6 +1242,7 @@ function moeChart(m, k, label) {
    a seat gets its own side's moe, and mainEffort list). */
 function a9Html(g, plan, s) {
   var c = pickedCoa(plan), pk = plan.pick, m = (g.moe && g.moe[s]) || [], last = m[m.length - 1] || {}, x = c ? expand(s, c) : null;
+  var gl = (g.goalLog && g.goalLog[s]) || [], ls = E.lessonsNow(g, s).log || [];
   var me = g.me && g.me[s] ? g.me[s] : (g.history || []).map(function (h) { return h.orders && h.orders[s] ? h.orders[s].mainEffort : null; });
   var won = g.winner === s ? "Won" : g.winner === "draw" ? "Draw" : "Lost", margin = g.vp[s] - g.vp[E.OTHER[s]];
   var h = '<div class="a9side"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, pk.coa)) + " <small>(" + esc(optText(s, basesOf(plan, s), c.sch, c.opt)) + (pk.perk ? "; perk: " + esc(E.perkInfo(pk.perk).name) : "") + ")</small>" : "no COA locked in") + "</p>";
@@ -1250,7 +1251,10 @@ function a9Html(g, plan, s) {
     "<tr><td><b>" + won + "</b></td><td>" + sgn(margin) + "</td><td>" + dash(last.isl) + "</td><td>" + dash(last.lost) + "</td><td>" + dash(last.kills) + "</td></tr></tbody></table></div>";
   if (m.length > 1) h += '<div class="moecs">' + moeChart(m, "isl", "Islands held") + moeChart(m, "air", "Aircraft left") + moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + "</div>";
   if (m.length) h += '<div class="mxwrap"><table class="matrix a9t calls"><thead><tr><th>Day</th>' + m.map(function (q) { return "<th>" + q.d + "</th>"; }).join("") + "</tr></thead><tbody>" +
-    "<tr><th>Main effort</th>" + m.map(function (q, i) { return "<td>" + esc(focusName(me[i])) + "</td>"; }).join("") + "</tr></tbody></table></div>";
+    "<tr><th>Main effort</th>" + m.map(function (q, i) { return "<td>" + esc(focusName(me[i])) + "</td>"; }).join("") + "</tr>" +
+    /* the A5/A9's two jobs (24 Dec 2026): each day's objective and what the staff learned from the day before */
+    "<tr><th>Objective</th>" + m.map(function (q) { var o = gl.filter(function (x) { return x.day === q.d; })[0]; return "<td>" + (o ? esc(o.text.charAt(0).toUpperCase() + o.text.slice(1)) + "<br><b>" + (o.met ? "✓ Met" : "Not met") + "</b>" : "–") + "</td>"; }).join("") + "</tr>" +
+    "<tr><th>Lessons</th>" + m.map(function (q) { var l = ls.filter(function (x) { return x.day === q.d; }).map(function (x) { return esc(E.lessonOf(x.k).name); }); return "<td>" + (l.length ? l.join("<br>") : "–") + "</td>"; }).join("") + "</tr></tbody></table></div>";
   return h + "</div>";
 }
 /* d: {game (the final state), snaps, plans {usa, china}, side (null = White Cell), turn (replay turn index), edit (seats may type the team notes)} */

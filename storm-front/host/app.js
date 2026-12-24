@@ -24,7 +24,7 @@ var WATCH = (QS.get("watch") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0
 var $ = function (id) { return document.getElementById(id); };
 var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
-function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, branch: null}; }
+function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: [], link: null, goal: null, lesson: [], approve: {}, branch: null}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
 function fresh(secs, map) {
   return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9), map: map || null}), phase: "lobby", secs: secs || 180, mapPick: map ? {kind: "random", layout: map.layout || "", n: map.n || ""} : {kind: "classic", layout: "", n: ""},
@@ -68,6 +68,7 @@ function stateFor(cid) {
     s.plan = H.plans[sd];
     if (H.phase === "over") s.aar = {game: {winner: H.game.winner, wonBy: H.game.wonBy, vp: H.game.vp, islands: H.game.islands, injects: H.game.injects,
         moe: (function () { var o = {}; o[sd] = (H.game.moe || {})[sd] || []; return o; })(),
+        goalLog: (function () { var o = {}; o[sd] = (H.game.goalLog || {})[sd] || []; return o; })(), lessons: (function () { var o = {}; o[sd] = (H.game.lessons || {})[sd]; return o; })(),
         me: (function () { var o = {}; o[sd] = H.game.history.map(function (h) { return h.orders[sd] ? h.orders[sd].mainEffort : null; }); return o; })()}, snaps: H.snaps,
       events: [null].concat(H.turns.map(function (t) { return E.eventsFor(H.game, t.events, sd); }))};
   }
@@ -191,6 +192,8 @@ function onMsg(cid, m) {
       Object.keys(was).forEach(function (k) { if (was[k] === true || was[k] === false) D.approve[k] = was[k]; });
       /* an approval past what is left is taken back (Captain Russell, 19 Dec 2026: funding never goes negative) */
       E.trimApprovals(H.game, sd, D, was); }
+    /* a lesson works the moment the A5/A9 picks it (24 Dec 2026) */
+    [].concat(D.lesson || []).forEach(function (k) { E.takeLesson(H.game, sd, k); }); D.lesson = [];
     /* Logistics and Research pay out the moment they are locked in (Captain Russell, 21 Dec 2026) */
     if (D.meLock) E.payFocus(H.game, sd, D.mainEffort);
     satNow(sd); tpApprove(sd);
@@ -252,23 +255,24 @@ function satNow(sd) {
   });
   save();
 }
-var EMPTY = {posture: {}, approve: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: []};
+var EMPTY = {posture: {}, approve: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: [], lesson: []};
 function botDraft() {
   if (!window.SFBot) return;
   E.SIDES.forEach(function (s) {
     var bots = SEAT_IDS.filter(function (id) { return isTP(s + ":" + id); }); if (!bots.length) return;
-    var P = SFPlan.fix(H.plans[s]), B = SFBot.orders(H.game, s, {seed: H.game.turn * 131 + (s === "usa" ? 1 : 2), style: (H.tpStyle && H.tpStyle[s]) || "balanced", plan: SFPlan.planNow(P, s, E.view(H.game, s))}), D = H.drafts[s];
+    var P = SFPlan.fix(H.plans[s]), B = SFBot.orders(H.game, s, {seed: H.game.turn * 131 + (s === "usa" ? 1 : 2), style: (H.tpStyle && H.tpStyle[s]) || "balanced", me: isTP(s + ":JFACC") ? undefined : (H.drafts[s].mainEffort || null), plan: SFPlan.planNow(P, s, E.view(H.game, s))}), D = H.drafts[s];
     H.game.units.forEach(function (u) {
       if (!u.alive || u.side !== s || !bots.some(function (id) { return E.seatOrders(id, u); })) return;
       if (B.units[u.id]) D.units[u.id] = B.units[u.id]; else delete D.units[u.id];
     });
     bots.forEach(function (id) { E.seatTeam(id).forEach(function (f) { if (f !== "approve") D[f] = B[f] == null ? (f in EMPTY ? JSON.parse(JSON.stringify(EMPTY[f])) : null) : JSON.parse(JSON.stringify(B[f])); }); });
-    /* a test player A5/A9 calls the plan's main effort */
+    /* a test player JFACC calls the plan's main effort */
     var pv = E.view(H.game, s);
     var pc = SFPlan.planNow(P, s, pv);
-    if (isTP(s + ":A5") && pc && !P.calls[H.game.turn]) P.calls[H.game.turn] = pc.me[SFPlan.phaseOf(H.game.turn)] || null;
-    /* a test player A5/A9 locks its main effort in at once, as a person would (21 Dec 2026) */
-    if (isTP(s + ":A5") && D.mainEffort) { D.meLock = true; E.payFocus(H.game, s, D.mainEffort); }
+    if (isTP(s + ":JFACC") && pc && !P.calls[H.game.turn]) P.calls[H.game.turn] = pc.me[SFPlan.phaseOf(H.game.turn)] || null;
+    if (isTP(s + ":A5")) { [].concat(D.lesson || []).forEach(function (k) { E.takeLesson(H.game, s, k); }); D.lesson = []; }
+    /* a test player JFACC locks its main effort in at once, as a person would (21 Dec 2026) */
+    if (isTP(s + ":JFACC") && D.mainEffort) { D.meLock = true; E.payFocus(H.game, s, D.mainEffort); }
     satNow(s); tpApprove(s);
   });
 }
@@ -370,7 +374,7 @@ var ui = SFUI.make({
   /* the White Cell sees both staffs' planned moves at once, no fog (Captain Russell, 20 Dec 2026) */
   allOrders: function () { return H.drafts; },
   can: function () { return false; },
-  team: ["mainEffort", "meLock", "approve", "sat", "sat2", "mark", "posture", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyJ", "buyA5"],
+  team: ["mainEffort", "meLock", "approve", "sat", "sat2", "mark", "link", "goal", "lesson", "posture", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyJ", "buyA5"],
   locked: function () { return true; },
   changed: function () {},
   events: function () { return H.events; },

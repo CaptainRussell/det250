@@ -1199,7 +1199,7 @@ var LESSONS = [
   {k: "fuel", name: "Fuel planning", fx: "Every aircraft has 1 more fuel range", why: "Your aircraft needed fuel in the air.",
     on: function (x) { return x.any("refuel", true) || x.any("lost", true); }},
   {k: "stock", name: "Trim the waste", fx: "+3 supply now", why: "There is always something to save.", once: true, on: function () { return true; }},
-  {k: "study", name: "Write it up", fx: "+1 research points now", why: "Every day is worth writing up.", once: true, on: function () { return true; }}
+  {k: "study", name: "Write it up", fx: "+1 research point now", why: "Every day is worth writing up.", once: true, on: function () { return true; }}
 ];
 function lessonOf(k) { return LESSONS.filter(function (l) { return l.k === k; })[0] || null; }
 function lessonsNow(st, side) { return (st.lessons && st.lessons[side]) || {got: {}, offer: [], left: 0}; }
@@ -2198,6 +2198,7 @@ function resolve(prev, rawOrders) {
       var gt = g.k === "take" ? "take " + g.name : g.k === "defend" ? "defend " + g.name : "destroy " + g.name;
       log({k: "goal", side: s, at: [g.x, g.y], met: met, text: SIDE_NAME[s] + " objective, " + gt + ": " + (met ? "met. The A5/A9 picks two lessons." : g.k === "defend" && st.islands[isl.id].holder === s ? "not met, no enemy came near it." : "not met.")});
     }
+    if (g) { st.goalLog = st.goalLog || {usa: [], china: []}; st.goalLog[s].push({day: st.turn, text: gt, met: met}); }   /* for the debrief */
     offerLessons(st, s, ev, (O[s].mark || []).length, met);
     var n = O[s].goal; st.goal[s] = null; if (!n || st.turn >= st.turns) return;
     var p = goalPlace(prev, s, n), nu = unitById(st, n.id), nb = (st.buildings || []).filter(function (q) { return q.id === n.id; })[0];
@@ -2529,7 +2530,7 @@ var Engine = {
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, TANKER_REACH: TANKER_REACH, tankCap: tankCap, MARKS: MARKS, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, markable: markable, moveCells: moveCells, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  sensorOf: sensorOf, fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
+  sensorOf: sensorOf, sees: sees, RELOADS: RELOADS, fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, doingOf: doingOf, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, approvedResearch: approvedResearch, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, PERKS: PERKS, perkInfo: perkInfo, perkArt: perkArt, perkOf: perkOf, setPerk: setPerk, garrisonCost: garrisonCost, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
