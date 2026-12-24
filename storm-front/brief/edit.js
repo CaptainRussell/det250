@@ -49,7 +49,7 @@
   /* the panel and the pencil */
   var st = document.createElement("style");
   st.textContent = "html.editing #stage{cursor:text}" +
-    "html.editing #stage :is(h1,h2,b,span,div,em,mark,i):hover{outline:2px dashed #f1be48;outline-offset:3px}" +
+    "html.editing #stage :is(h1,h2,b,span,div:not(.clip,.clip *),em,mark,i,li):hover{outline:2px dashed #f1be48;outline-offset:3px}" +
     "#sfedit{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:90;width:min(760px,calc(100vw - 32px));background:#12182a;color:#ececee;border:2px solid #f1be48;border-radius:16px;padding:14px 16px;font:600 15px/1.4 system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.6)}" +
     "#sfedit[hidden]{display:none}#sfedit .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}" +
     "#sfedit .msg{flex:1;min-width:200px;color:#b2b3b8}#sfedit .msg b{color:#f1be48}" +
@@ -107,7 +107,7 @@
     return best || (nd < 24 ? near : null);
   }
   stage.addEventListener("click", function (e) {
-    if (!editing) return;
+    if (!editing || e.target.closest(".clip")) return;
     e.preventDefault(); e.stopPropagation();
     var n = textAt(e); if (n) openEditor(n);
   }, true);

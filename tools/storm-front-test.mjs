@@ -261,7 +261,7 @@ function pack(g, c) {
 {
   const g = E.newGame({ seed: 7 });
   ok(E.SEATS.map(s => s.id).join() === "JFACC,DIRMOBFOR,A3,A2,A4/A7,A5" && E.SEATS[3].name.indexOf("A2/A6") === 0, "six seats, same titles on both sides, the A2 is the A2/A6 (24 Dec 2026)");
-  ok(g.units.filter(u => u.side === "usa" && E.seatOrders("A5", u)).length === 0 && E.seatTeam("A5").join() === "mainEffort,meLock,approve,buyA5", "the A5/A9 orders no units, sets the main effort and locks it in");
+  ok(g.units.filter(u => u.side === "usa" && E.seatOrders("A5", u)).length === 0 && E.seatTeam("A5").join() === "goal,lesson,approve,buyA5" && E.seatTeam("JFACC").join() === "mainEffort,meLock,approve,buyJ", "the A5/A9 sets tomorrow's objective and the lessons; the JFACC sets the main effort (24 Dec 2026)");
   const own = (seat) => g.units.filter(u => u.side === "usa" && E.seatOrders(seat, u)).map(u => u.type);
   ok(own("JFACC").length === 0, "the JFACC orders no units itself");
   ok(own("A3").includes("f22") && own("A3").includes("b2") && !own("A3").includes("rq4"), "A3 orders fighters and bombers, not drones");
@@ -269,7 +269,7 @@ function pack(g, c) {
   ok(own("DIRMOBFOR").includes("kc46") && own("DIRMOBFOR").includes("c17"), "DIRMOBFOR orders tankers and airlift");
   ok(own("A4/A7").includes("patriot"), "A4/A7 orders the SAMs");
   ok(E.seatTeam("A2").includes("sat") && E.seatTeam("A2").includes("sat2") && !E.SEATS.some(s => s.team.includes("cyber")), "the A2/A6 aims the satellite and nobody has a cyber task");
-  ok(E.seatTeam("JFACC").join() === "approve,buyJ" && !E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").join() === "mark,sat,sat2,buyA2", "team orders split by seat");
+  ok(!E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").join() === "mark,link,sat,sat2,buyA2", "team orders split by seat");
   // every unit with a move belongs to exactly one seat
   ok(g.units.filter(u => E.UNITS[u.type].move && E.UNITS[u.type].kind !== "space" && u.type !== "garrison")
     .every(u => E.SEATS.filter(s => E.seatOrders(s.id, u)).length === 1), "each movable unit has one seat");
@@ -415,7 +415,7 @@ function pack(g, c) {
 
   // integrated air defense: +1 SAM range on a Chinese base
   g = pin(E.newGame({ seed: 37 }));
-  ok(E.samRangeOf(g, byLabel(g, "china", "HQ-9 1")) === 3 && E.samRangeOf(g, byLabel(g, "usa", "Patriot 1")) === 2, "HQ-9 on a base reaches 3, Patriot 2");
+  ok(E.samRangeOf(g, byLabel(g, "china", "HQ-9 1")) === 4 && E.samRangeOf(g, byLabel(g, "usa", "Patriot 1")) === 3, "HQ-9 on a base reaches 4, Patriot 3");
 
   // decoys: look real to the enemy until exposed
   g = pin(E.newGame({ seed: 38 })); g.supply.usa = 10;
@@ -781,7 +781,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 {
   const pin = (g) => { g.lastInject = 99; return g; };
   let g = pin(real({ seed: 70 }));
-  ok(g.units.filter(u => u.side === "usa").length === 7 && g.units.filter(u => u.side === "china").length === 7, "tech tree: 7 starting units a side");
+  ok(g.units.filter(u => u.side === "usa").length === 8 && g.units.filter(u => u.side === "china").length === 8, "tech tree: 8 starting units a side");
   ok(g.supply.usa === 20 && g.supply.china === 20 && !g.buildings.length, "tech tree: 20 supply and no buildings to start");
   ok(!g.units.some(u => E.UNITS[u.type].role === "Bomber"), "tech tree: no bombers to start");
   let cat = E.catalog(g, "usa");
@@ -1214,7 +1214,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(E.validate(g2, "usa", { units: {}, reload: [byLabel(g2, "usa", "Patriot 2").id] }).errors.length, "a full SAM takes no reload");
   ok(E.validate(g2, "usa", { units: {}, reload: [p2.id, p2.id] }).errors.length, "one reload per unit a day");
   const r2 = E.resolve(g2, { usa: { units: {}, reload: [p2.id] } });
-  ok(E.magOf(r2.state.units.find(u => u.id === p2.id)) === (E.UNITS.patriot.mag || 4), "the reload fills the SAM at day end");
+  ok(E.magOf(r2.state.units.find(u => u.id === p2.id)) === (E.UNITS.patriot.mag || 4), "the reload fills the SAM");
   ok(E.SEATS.find(q => q.id === "A4/A7").team.indexOf("reload") >= 0, "reloads are the A4/A7's");
   // airlift a SAM to a held island
   const g3 = pin(E.newGame({ seed: 33 })), c17 = byLabel(g3, "usa", "C-17 1"), p3 = byLabel(g3, "usa", "Patriot 1");
@@ -1383,11 +1383,11 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   // D1 run the gauntlet: a SAM shoots at an aircraft its radar sees fly through its reach
   let g = pin(E.newGame({ seed: 81 })); noSams(g);
   let p = add(g, "usa", "patriot", "Patriot 9", 9, 5, { ammo: 4 });
-  let h = add(g, "china", "h6k", "H-6K 9", 7, 3);
-  ok(E.dist(9, 5, 10, 2) > 2, "the bomber ends the day out of the SAM's reach");
-  let r = E.resolve(g, { china: { units: { [h.id]: { to: [10, 2] } } } });
+  let h = add(g, "china", "h6k", "H-6K 9", 9, 2);
+  ok(E.dist(9, 5, 12, 2) > 3, "the bomber ends the day out of the SAM's reach");
+  let r = E.resolve(g, { china: { units: { [h.id]: { to: [12, 2] } } } });
   let gs = r.events.filter(e => e.k === "sam" && e.gauntlet && e.unit === p.id);
-  ok(gs.length === 1 && gs[0].target === h.id && E.dist(9, 5, gs[0].at[0], gs[0].at[1]) <= 2, "a SAM takes one shot at an aircraft that flies through its reach");
+  ok(gs.length === 1 && gs[0].target === h.id && E.dist(9, 5, gs[0].at[0], gs[0].at[1]) <= 3, "a SAM takes one shot at an aircraft that flies through its reach");
   ok(r.state.units.find(u => u.id === p.id).ammo === 3, "the shot uses a missile");
   g = pin(E.newGame({ seed: 81 })); noSams(g);
   p = add(g, "usa", "patriot", "Patriot 9", 9, 5, { ammo: 0 });
@@ -1645,6 +1645,102 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const msgs = [{ t: "hi" }, { t: "state", s: "x".repeat(17000) }, { t: "state", s: '"\\'.repeat(30000) }, { t: "state", s: "\u4e2d".repeat(40000) }, { t: "state", s: "y".repeat(900000) }];
   msgs.forEach(m => S.send(m)); msgs.forEach(m => H.send("c1", m));
   ok(refused === 0 && JSON.stringify(atHost) === JSON.stringify(msgs) && JSON.stringify(atSeat) === JSON.stringify(msgs), "big messages arrive whole both ways, under PeerJS's size limit"); }
+
+// The six-seat rework (Captain Russell, 24 Dec 2026): fighter missiles, supply runs, tankers that extend range, the
+// datalink, tomorrow's objective and the day's lessons
+{
+  const pin = (g) => { g.lastInject = 99; g.deck = []; return g; };
+  const add = (g, side, type, label, x, y, extra) => { const u = Object.assign({ id: "w" + (g.nextId++), side, type, label, x, y, hp: E.UNITS[type].hp, alive: true, parked: false }, extra || {}); g.units.push(u); return u; };
+  const bare = (seed) => { const g = pin(E.newGame({ seed })); g.units = []; return g; };
+  const at = (st, id) => st.units.find(u => u.id === id);
+  // missiles: a fighter holds two, a shot uses one, an empty one can't fire, a parked one reloads before it takes off
+  let g = bare(301), f = add(g, "usa", "f22", "F-22 9", 8, 5, { ammo: 1 }), j = add(g, "china", "yy20", "YY-20 9", 8, 6);
+  let r = E.resolve(g, {});
+  ok(r.events.filter(e => e.k === "shot" && e.unit === f.id).length === 1 && at(r.state, f.id).ammo === 0, "a fighter's shot uses one of its missiles");
+  g = bare(301); f = add(g, "usa", "f22", "F-22 9", 8, 5, { ammo: 0 }); add(g, "china", "yy20", "YY-20 9", 8, 6);
+  ok(!E.resolve(g, {}).events.some(e => e.k === "shot"), "a fighter with no missiles can't shoot");
+  ok(E.validate(g, "usa", { units: {}, reload: [f.id] }).errors.length === 1, "a fighter in the air takes no reload");
+  const home = g.bases["usa-main"];
+  f.x = home.x; f.y = home.y; f.parked = true;
+  let v = E.validate(g, "usa", { units: {}, reload: [f.id] });
+  ok(!v.errors.length && v.orders.reload.length === 1, "a fighter parked on a base takes a reload");
+  r = E.resolve(g, { usa: { units: {}, reload: [f.id] } });
+  ok(at(r.state, f.id).ammo === 2, "the reload fills the fighter");
+  // reloaded before it moves: it fires the same day
+  g = bare(302); const hb = g.bases["usa-main"]; f = add(g, "usa", "f22", "F-22 9", hb.x, hb.y, { ammo: 0, parked: true });
+  const go = E.moveCells(g, f).find(c => E.dist(c[0], c[1], hb.x, hb.y) === 2), near = E.hexNeighbors(go[0], go[1]).find(c => E.dist(c[0], c[1], hb.x, hb.y) >= 2);
+  add(g, "china", "yy20", "YY-20 9", near[0], near[1]);
+  r = E.resolve(g, { usa: { units: { [f.id]: { to: go } }, reload: [f.id] } });
+  ok(r.events.some(e => e.k === "shot" && e.unit === f.id), "a reloaded fighter flies and fires the same day");
+  // tankers: an aircraft on the plan flies 2 cells farther, only near where its tanker ends the day
+  g = bare(303); f = add(g, "usa", "f22", "F-22 9", 4, 5); const t = add(g, "usa", "kc46", "KC-46 9", 7, 5);
+  const m = E.moveAllowance(g, f), far = (o) => E.moveCells(g, f, o).filter(c => E.dist(4, 5, c[0], c[1]) > m);
+  ok(!far({ units: {} }).length, "with no tanker plan a fighter keeps to its own move");
+  const plan = { units: { [t.id]: { tank: [f.id] } } }, cells = far(plan);
+  ok(cells.length > 0 && cells.every(c => E.dist(4, 5, c[0], c[1]) <= m + E.TANK_MOVE && E.dist(7, 5, c[0], c[1]) <= E.TANKER_REACH), "on a tanker's plan it flies up to 2 cells farther, near the tanker");
+  const to = cells[0], o3 = { units: { [t.id]: { tank: [f.id] }, [f.id]: { to } } };
+  ok(!E.validate(g, "usa", o3).errors.length && E.validate(g, "usa", { units: { [f.id]: { to } } }).errors.length > 0, "the longer move is legal only with the plan");
+  r = E.resolve(g, { usa: o3 });
+  ok(at(r.state, f.id).x === to[0] && r.events.some(e => e.k === "refuel" && e.leg && e.unit === f.id), "it flies the longer leg and uses a refuel");
+  ok(r.events.filter(e => e.k === "refuel" && e.unit === f.id).length === 1, "one refuel covers the whole day");
+  // supply runs: loaded at the Main Base, dropped at a held island
+  g = bare(304); const mb = g.bases["usa-main"], c = add(g, "usa", "c17", "C-17 9", mb.x, mb.y, { parked: true, cargo: null });
+  ok(!E.loadWhy(g, "usa", c, ["supply"]) && E.lockCargo(g, "usa", c.id, ["supply"]) && !E.cargoEmpty(g, c), "supplies load at the Main Base");
+  ok(!E.lockCargo(g, "usa", c.id, ["supply"]), "a loaded airlifter takes nothing more");
+  const isl = E.SCENARIO.islands.slice().reverse().find(i => i.cells.some(q => E.landingOk(q[0], q[1], g))), cell = isl.cells.find(q => E.landingOk(q[0], q[1], g));
+  c.x = cell[0]; c.y = cell[1]; c.parked = false;
+  ok(E.deliverWorth(g, "usa", cell[0], cell[1]) === 0, "no delivery to an island you don't hold");
+  add(g, "usa", "garrison", "Garrison 9", cell[0], cell[1]); g.islands[isl.id].holder = "usa";
+  ok(E.deliverWorth(g, "usa", cell[0], cell[1]) === E.SUPPLY_RUN.island && E.SUPPLY_RUN.island > E.SUPPLY_RUN.home, "an island delivery pays more than one along the coast");
+  r = E.resolve(g, { usa: { units: { [c.id]: { deliver: true } } } });
+  const dv = r.events.find(e => e.k === "deliver");
+  ok(dv && dv.sup === E.SUPPLY_RUN.island && !at(r.state, c.id).stores, "the airlifter delivers and is empty again");
+  ok(E.validate(r.state, "usa", { units: { [c.id]: { deliver: true } } }).errors.length > 0, "an empty airlifter has nothing to deliver");
+  // the datalink: one cell farther, only at what that sensor sees
+  g = bare(305); f = add(g, "usa", "f22", "F-22 9", 6, 5); const dr = add(g, "usa", "rq4", "RQ-4 9", 7, 6), tg = add(g, "china", "yy20", "YY-20 9", 8, 5);
+  ok(E.dist(6, 5, 8, 5) === 2 && !E.resolve(g, {}).events.some(e => e.k === "shot"), "an F-22 can't reach 2 cells by itself");
+  v = E.validate(g, "usa", { units: {}, link: { s: dr.id, f: f.id } });
+  ok(!v.errors.length && v.orders.link.f === f.id, "the A2/A6 links a drone to a fighter");
+  const lk = E.resolve(g, { usa: { units: {}, link: { s: dr.id, f: f.id } } }).events.find(e => e.k === "shot");
+  ok(lk && lk.link === dr.id && lk.target === tg.id, "through the datalink it fires from 1 cell farther");
+  dr.x = 1; dr.y = 9;
+  ok(!E.resolve(g, { usa: { units: {}, link: { s: dr.id, f: f.id } } }).events.some(e => e.k === "shot"), "the linked sensor must see the target");
+  ok(E.validate(g, "usa", { units: {}, link: { s: f.id, f: f.id } }).errors.length === 1, "only a drone or radar plane feeds the link");
+  // tomorrow's objective: set today, checked tomorrow
+  g = bare(306); const is2 = E.SCENARIO.islands[0], cc = is2.cells[0];
+  ok(E.goalWhy(g, "usa", { k: "defend", id: is2.id }) && !E.goalWhy(g, "usa", { k: "take", id: is2.id }), "you defend what you hold and take what you don't");
+  r = E.resolve(g, { usa: { units: {}, goal: { k: "take", id: is2.id } } });
+  ok(E.goalNow(r.state, "usa") && E.goalNow(r.state, "usa").id === is2.id && !r.events.some(e => e.k === "goal"), "the objective is for the next day");
+  add(r.state, "usa", "garrison", "Garrison 9", cc[0], cc[1]); r.state.islands[is2.id].holder = "usa"; pin(r.state);
+  let r2 = E.resolve(r.state, {}), ge = r2.events.find(e => e.k === "goal");
+  ok(ge && ge.met && ge.side === "usa" && r2.state.lessons.usa.left === 2 && r2.state.lessons.china.left === 1, "meeting it gives a second lesson");
+  ok(!E.eventsFor(r2.state, r2.events, "china").some(e => e.k === "goal") && !JSON.stringify(E.view(r.state, "china").goal || "").includes(is2.id), "the other side never sees your objective");
+  r2.state.goal.usa = { k: "defend", id: is2.id, day: r2.state.turn, name: is2.name, x: cc[0], y: cc[1] }; pin(r2.state);
+  ok(E.resolve(r2.state, {}).events.find(e => e.k === "goal").met === false, "holding an island nobody comes near doesn't count as defending it");
+  add(r2.state, "china", "yy20", "YY-20 9", E.hexNeighbors(cc[0], cc[1])[0][0], E.hexNeighbors(cc[0], cc[1])[0][1]);
+  ok(E.resolve(r2.state, {}).events.find(e => e.k === "goal").met === true, "it counts once an enemy your side sees comes close");
+  // lessons: up to three to pick from, one a day, permanent
+  g = r2.state; const L = g.lessons.china;
+  ok(L.offer.length === 2 && r2.state.lessons.usa.offer.length >= 2 && E.lessonsNow(E.newGame({ seed: 1 }), "usa").offer.length === 0, "a quiet day still offers two lessons, none before day 1 ends");
+  const sup = g.supply.china;
+  ok(E.takeLesson(g, "china", "stock") && g.supply.china === sup + 3 && !E.takeLesson(g, "china", "study"), "one lesson a day, and it pays at once");
+  // each lesson's effect
+  const has = (k) => { const q = bare(307); q.lessons.usa.got[k] = 1; return q; };
+  const pct = (q, a, b, kind) => E.odds(q, a, b, kind, {}).pct, base = bare(307);
+  const pair = (q, kind) => { const a = add(q, "china", kind === "sam" ? "hq9" : "j20", "A 9", 6, 5), b = add(q, "usa", "f35", "F-35A 9", 7, 5); return pct(q, a, b, kind); };
+  ok(pair(has("jink"), "sam") === pair(bare(307), "sam") - 15 && pair(has("tactics"), "aa") === pair(bare(307), "aa") - 15, "enemy SAMs and fighters hit 15% less often");
+  ok(E.reloadsFor(has("racks"), "usa") === 3 && E.marksFor(has("share"), "usa") === 3 && E.marksFor(base, "usa") === 2, "one more reload, one more designation");
+  const mv = (q, ty) => E.moveAllowance(q, add(q, "usa", ty, "X 9", 7, 5));
+  ok(mv(has("patrol"), "rq4") === mv(bare(307), "rq4") + 1 && mv(has("patrol"), "f22") === mv(bare(307), "f22") && mv(has("road"), "redhorse") === mv(bare(307), "redhorse") + 1, "wider patrols and ready convoys move 1 farther");
+  const fu = (q) => add(q, "usa", "f22", "F-22 9", 7, 5);
+  ok(E.magMax(has("rails"), fu(has("rails"))) === 3 && E.magMax(base, fu(base)) === 2, "full racks: 3 missiles, not 2");
+  const sees = (q) => { const s = E.sensorOf(q, add(q, "usa", "f22", "F-22 9", 7, 5), 0); return s.sams; };
+  ok(sees(has("radars")) && !sees(bare(307)), "aircraft spot SAMs from farther");
+  ok(E.LESSONS.every(l => l.name && l.fx && l.why && l.on), "every lesson has its words");
+  // Extended-range interceptors reach farther against missiles only
+  g = bare(308); const pt = add(g, "usa", "patriot", "Patriot 9", 3, 5); g.upgrades.usa.done.erint = true;
+  ok(E.samRangeOf(g, pt) === 3 && E.interceptRangeOf(g, pt) === 5, "extended-range interceptors: 5 cells against missiles, 3 against aircraft");
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -1,6 +1,6 @@
 /* Storm Front unit shapes (Captain Russell, 22 Dec 2026: the boxed chips were hard to tell apart). One shaded,
    top-down picture per airframe and one per ground system, drawn from code so it stays sharp at any size.
-   Used by the game map (ui.js), the day's playback (fx.js) and the brief's mock games (brief/mock.js).
+   Used by the game map (ui.js), the day's playback (fx.js) and the brief.
    SFShape.art(type, turn) is svg markup in a 100 x 100 box; the colors are the CSS variables --ua (lit side),
    --ub (shaded side) and --uk (edge), set by the side's class. */
 (function (root) {

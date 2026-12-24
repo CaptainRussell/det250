@@ -89,7 +89,7 @@ function send(m) { if (net) net.send(m); }
 function onMsg(m) {
   if (!m) return;
   if (m.t === "err") return toast(m.text);
-  if (m.t === "pin") { if (ui && typeof m.x === "number" && typeof m.y === "number") ui.showPin(m.x, m.y, m.seat, m.name); return; }
+  if (m.t === "pin") { if (ui && typeof m.x === "number" && typeof m.y === "number" && !PL.showPin(m.x, m.y, m.seat, m.name)) ui.showPin(m.x, m.y, m.seat, m.name); return; }
   if (m.t !== "state") return;
   var sig = JSON.stringify(Object.assign({}, m, {left: null}));
   var same = sig === lastSig; lastSig = sig;
@@ -205,6 +205,8 @@ var PL = SFPlan.screen({
   /* planning goes by the hat you wear too, and its switch sits in the planning room's head (Captain Russell, 21 Dec 2026) */
   seats: function () { return seatIds(); },
   hatBar: function () { return staffBox(true); },
+  /* pins on the planning maps, the same ones as on the game map (Captain Russell, 24 Dec 2026) */
+  pin: function (x, y) { send({t: "pin", x: x, y: y, seat: pinSeat()}); }, pinSeat: pinSeat, pinName: function () { return myName(); },
   /* Force Development opens view only during planning (Captain Russell, 21 Dec 2026) */
   forceDev: function (pick) { if (G) ui.techTree(pick ? true : null, pick); },
   fdRoom: function () { if (G) ui.ttRoom(); }, fdClose: function () { if (G) ui.ttClose(); },

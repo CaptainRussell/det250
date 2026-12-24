@@ -6,7 +6,7 @@
 "use strict";
 var E = window.SFEngine, SC = E.SCENARIO, NAME = E.SIDE_NAME, esc = SFUI.esc;
 var KEY = "d250-storm-front-test-v1";
-var ALL_TEAM = ["mainEffort", "meLock", "approve", "sat", "sat2", "mark", "posture", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyJ", "buyA5"];
+var ALL_TEAM = ["mainEffort", "meLock", "approve", "sat", "sat2", "mark", "link", "goal", "lesson", "posture", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyJ", "buyA5"];
 
 var S = load() || fresh();
 /* test mode always opens as the White Cell (Captain Russell, 20 Dec 2026) */
@@ -24,7 +24,7 @@ function upgrade(s) {
 }
 function phase() { return S.game.over ? "over" : S.snaps.length < 2 ? "plan" : "orders"; }
 var ALL_SEATS = E.SEATS.map(function (q) { return q.id; });
-function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: [], approve: {}, branch: null}; }
+function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: [], link: null, goal: null, lesson: [], approve: {}, branch: null}; }
 function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.game.upgrades && E.mapFits(s.game) ? upgrade(s) : null; } catch (e) { return null; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 var $ = function (id) { return document.getElementById(id); };
@@ -43,7 +43,7 @@ var ui = SFUI.make({
   can: function (u) { return !S.watch && (!S.seat || E.seatOrders(S.seat, u)); },
   get team() { return S.watch ? [] : S.seat ? E.seatTeam(S.seat) : ALL_TEAM; },
   locked: function () { return S.game.over || !!S.watch; },
-  changed: function (p) { if (p && p.team && p.team.meLock && side()) E.payFocus(S.game, side(), (S.orders[side()] || {}).mainEffort); Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load); }); save(); },
+  changed: function (p) { if (p && p.team && p.team.lesson) [].concat(p.team.lesson).forEach(function (k) { E.takeLesson(S.game, side(), k); }); if (p && p.team && p.team.meLock && side()) E.payFocus(S.game, side(), (S.orders[side()] || {}).mainEffort); Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load); }); save(); },
   events: function () { return S.events; },
   panelTop: function () {
     var sd = side(), g = S.game;
@@ -89,6 +89,7 @@ var PL = SFPlan.screen({
   seats: function () { return S.watch ? [] : S.seat ? [S.seat] : ALL_SEATS; },
   /* playing one staff seat alone, nobody here can pick, so Start planning stays open */
   noGate: function () { return !!S.seat; },
+  pin: function () {}, pinSeat: function () { return S.seat || "JFACC"; },
   forceDev: function (pick) { ui.techTree(pick ? true : null, pick); },
   fdRoom: function () { ui.ttRoom(); }, fdClose: function () { ui.ttClose(); },
   phase: phase,

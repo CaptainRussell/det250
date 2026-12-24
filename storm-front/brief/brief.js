@@ -1,7 +1,9 @@
 /* Storm Front intro brief (Captain Russell, 18 Dec 2026; reworked 20 Dec 2026): a quick reference for "What role am I,
    and what can each role do?". The title, the 4.3 Training Objective and the Commander's Intent roles sentence from
-   AFROTCI 36-2011 V1 (26 Oct 2026) word for word, one slide per seat and a mock game that
-   plays the seat's key actions (mock.js), the dual hatted slide, then a snapshot playthrough of the main screens.
+   AFROTCI 36-2011 V1 (26 Oct 2026) word for word, one slide per seat with footage of the
+   real game showing the seat's key actions, the dual hatted slide, then a snapshot playthrough of the main screens
+   (Captain Russell, 24 Dec 2026: real footage, not mock-ups, so the buttons match the game). The clips and their step
+   marks are in clips/ (window.SF_CLIPS); after a screen changes, film them again: node tools/storm-front-footage/film.cjs.
    Arrow keys, Space, Page Up/Down or a click move; F is full screen; #<n> opens a slide. */
 (function () {
   "use strict";
@@ -22,24 +24,25 @@
 
   /* the six seats, the same titles on both sides, in the staff order used everywhere (Captain Russell, 24 Dec 2026):
      JFACC, DIRMOBFOR, A3, A2/A6 (the satellite joined it that day), A4/A7, A5/A9.
-     Each role slide plays its own mock game (mock.js, key `mock`) beside the seat's duties. */
+     Each role slide plays the seat's clip (`clip`, a key of SF_CLIPS); its `acts` are the clip's steps. */
+  var TONE = {JFACC: "#f1be48", "A2/A6": "#3fc1ae", A3: "#a984f0", DIRMOBFOR: "#7bcf6a", "A4/A7": "#d9a15a", "A5/A9": "#b9d45a"};
   var ROLES = [
-    {id: "JFACC", icon: "seat-jfacc.svg", mock: "jf", name: "Joint Force Air Component Commander",
+    {id: "JFACC", icon: "seat-jfacc.svg", clip: "jfacc", name: "Joint Force Air Component Commander",
       real: "Commands the air campaign and approves units, repairs and satellite photos.",
       acts: ["Lock in the COA for the mission", "Read each request from the staff", "Approve or deny, then confirm"]},
-    {id: "DIRMOBFOR", icon: "seat-mob.svg", mock: "mob", name: "Director of Mobility Forces",
+    {id: "DIRMOBFOR", icon: "seat-mob.svg", clip: "mob", name: "Director of Mobility Forces",
       real: "Directs the tankers and airlift that move and refuel the force.",
-      acts: ["Move the tanker up", "Refuel the fighter and the bomber", "Lock in a garrison as cargo, then land it: it holds the island the next day"]},
-    {id: "A3", icon: "seat-a3.svg", mock: "a3", name: "Combat Operations",
+      acts: ["Move the tanker up", "Pick who it refuels", "Load a garrison and lock in the cargo", "Fly to an island and land it there"]},
+    {id: "A3", icon: "seat-a3.svg", clip: "a3", name: "Combat Operations",
       real: "Runs the fight: who flies, where they go and what they hit.",
       acts: ["Send a fighter: Sweep or Hunt", "Fly SEAD to silence a SAM", "Aim a bomber at the SAM", "Watch the day play out"]},
-    {id: "A2/A6", icon: "seat-a2.svg", mock: "a2", name: "Intelligence and Communications",
+    {id: "A2/A6", icon: "seat-a2.svg", clip: "a2", name: "Intelligence and Communications",
       real: "Finds the enemy and tells the commander what it will do next.",
-      acts: ["Fly the ISR drone to find the enemy", "Aim the satellite: once the JFACC approves, the photo shows the enemy there now", "Designate up to 2 targets: a 70% strike becomes 85%", "Move a decoy over land: the enemy sees a real unit"]},
-    {id: "A4/A7", icon: "seat-a4.svg", mock: "a4", name: "Logistics and Mission Support",
+      acts: ["Fly the ISR drone to find the enemy", "Aim the satellite: the JFACC approves, then the photo is taken", "Designate a target: a 55% shot becomes 70%", "Pick what a decoy looks like, then move it"]},
+    {id: "A4/A7", icon: "seat-a4.svg", clip: "a4", name: "Logistics and Mission Support",
       real: "Keeps the bases running: supply, construction and defense.",
-      acts: ["Lock in each SAM's posture", "Hand out the day's reloads", "Approve the building a seat asks for", "Send the RED HORSE team to build an Outpost: 2 supply a day"]},
-    {id: "A5/A9", icon: "seat-a5.svg", mock: "a5", name: "Plans and Assessment",
+      acts: ["Lock in each SAM's posture", "Hand out the day's reloads", "Approve the building a seat asks for", "RED HORSE builds an Outpost, which pays 2 supply a day"]},
+    {id: "A5/A9", icon: "seat-a5.svg", clip: "a5", name: "Plans and Assessment",
       real: "Leads planning, sets the main effort each day and leads the debrief.",
       acts: ["Pick and lock in the main effort", "Approve research requests", "Analysis Window: track the fight every day"]}
   ];
@@ -49,8 +52,14 @@
     var r = ROLES.filter(function (x) { return x.id === seat; })[0];
     return '<img class="' + (cls || "face") + ' nf" src="' + ART + (r ? r.icon : "seat-jfacc.svg") + '" alt="">';
   }
-  if (window.SFMock) ROLES.forEach(function (r) { SFMock.face(r.id, function () { return '<span class="mface">' + face(r.id, "mf") + "</span>"; }); });
-  var M = function (k, seat, cls) { return window.SFMock ? SFMock.html(k, seat, cls) : ""; };
+  /* a clip and its bar; the steps are the slide's own .acts list */
+  function clip(k) {
+    var c = (window.SF_CLIPS || {})[k]; if (!c) return "";
+    return '<div class="clip" data-clip="' + k + '"><video muted playsinline preload="auto" poster="clips/' + k + ".jpg?v=" + c.v + '" src="clips/' + k + ".mp4?v=" + c.v + '" aria-label="Game footage"></video>' +
+      '<div class="ccap"></div><div class="cbar"><button type="button" class="cplay">Pause</button><div class="ctrack">' + c.cues.map(function (q) { return '<i style="left:' + (q[0] / c.len * 100).toFixed(2) + '%"></i>'; }).join("") +
+      '<input type="range" min="0" max="' + c.len + '" step="0.05" value="0" aria-label="Position in the clip"></div><button type="button" class="cbig">Bigger</button></div></div>';
+  }
+  function acts(list, i) { return '<ol class="acts in' + (list.length > 5 ? " many" : "") + '" style="--i:' + i + '">' + list.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ol>"; }
 
   var SL = [
     /* 1 title */
@@ -80,38 +89,27 @@
         }).join("") + "</div></div>";
     }
   ].concat(ROLES.map(function (r, k) {
-    /* 4 to 10: one slide per seat, with its own mock game */
+    /* 4 to 10: one slide per seat, with its own footage */
     return function (n) {
       return '<div class="slide rs">' + kick("The staff &middot; " + (k + 1) + " of " + ROLES.length, n) +
         '<div class="rgrid"><div class="rleft">' +
         '<div class="rh in" style="--i:1;--st:' + SFTone(r.id) + '"><img src="' + ART + r.icon + '" alt=""><div><h2 class="t">' + r.id + '</h2><div class="rname">' + r.name + "</div></div></div>" +
         '<div class="rreal in" style="--i:3">' + r.real + "</div>" +
-        '<ol class="acts in" style="--i:4">' + r.acts.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ol></div>" +
-        '<div class="rright in" style="--i:2">' + M(r.mock, r.id) + "</div></div></div>";
+        acts(r.acts, 4) + "</div>" +
+        '<div class="rright in" style="--i:2">' + clip(r.clip) + "</div></div></div>";
     };
   }));
 
-  /* dual hatted (Captain Russell, 18 and 20 Dec 2026): with 4 to 6 cadets one cadet holds several seats; a hat switch in the top bar swaps them */
+  /* dual hatted (Captain Russell, 18 and 20 Dec 2026): with 4 to 6 cadets one cadet holds several seats; a click on your other seat in Your staff swaps them */
   var TEAM4 = [["JFACC", "A5/A9"], ["DIRMOBFOR", "A4/A7"], ["A3"], ["A2/A6"]];
-  var HATS = {DIRMOBFOR: [["c17.webp", "C-17 airlift"], ["kc46.webp", "KC-46 tanker"], ["garrison-usa.webp", "Garrisons"]],
-    "A4/A7": [["patriot.webp", "SAM postures"], ["b-ces.webp", "Buildings"], ["base-op-usa.webp", "Outposts"]]};
   SL.push(function (n) {
     return '<div class="slide rs">' + kick("The staff &middot; dual hatted", n) +
       '<div class="rgrid"><div class="rleft">' +
       '<h2 class="t in" style="--i:1">One cadet, two seats<small>4 to 6 players? Some cadets wear two hats.</small></h2>' +
       '<div class="t4 in" style="--i:2"><small>A team of 4</small>' + TEAM4.map(function (g, i) {
         return '<div class="t4r">' + face(g[0], "rf") + "<b>Cadet " + (i + 1) + "</b><span>" + g.map(function (s) { return '<i style="--st:' + SFTone(s) + '">' + s + "</i>"; }).join("+") + "</span></div>";
-      }).join("") + "</div></div>" +
-      '<div class="rright in" style="--i:2"><div class="mock hatbox" data-hat="DIRMOBFOR">' +
-      '<div class="mbar"><div class="mwho"><span class="mface">' + face("DIRMOBFOR", "mf") + '<span>Cadet 2</span></span></div>' +
-      '<div class="hat" role="group" aria-label="Seat"><button type="button" data-h="DIRMOBFOR" aria-pressed="true">DIRMOBFOR</button><button type="button" data-h="A4/A7" aria-pressed="false">A4/A7</button></div>' +
-      '<div class="mres"><span class="hint">Tap to switch hats</span></div></div>' +
-      '<div class="mcur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v18l4.6-4.2 3.1 6.6 3-1.4-3.1-6.5H18z"/></svg></div>' +
-      ["DIRMOBFOR", "A4/A7"].map(function (s) {
-        var r = ROLES.filter(function (x) { return x.id === s; })[0];
-        return '<div class="hatp" data-p="' + s + '" style="--st:' + SFTone(s) + '"><div class="hbig"><img src="' + ART + r.icon + '" alt=""><div><small>Wearing the hat of</small><b>' + s + "</b><span>" + r.name + "</span></div></div>" +
-          '<small class="hlab">Actions available</small><div class="hacts">' + HATS[s].map(function (h) { return '<div class="ha"><img src="' + ART + h[0] + '" alt=""><b>' + h[1] + "</b></div>"; }).join("") + "</div></div>";
-      }).join("") + "</div></div></div></div>";
+      }).join("") + "</div>" + acts(["The gold seat is the hat you wear", "Click your other seat to switch hats", "Now you order that seat's units"], 3) + "</div>" +
+      '<div class="rright in" style="--i:2">' + clip("dual") + "</div></div></div>";
   });
 
   /* snapshot playthrough (Captain Russell, 20 Dec 2026): the main screens, playing */
@@ -121,11 +119,11 @@
     {id: "map", title: "The game map", line: "10 days. Every seat orders its own units at the same time.",
       acts: ["Victory Points: most after day 10 wins", "Supply buys units and buildings", "Research points buy upgrades", "Left click selects, right click orders", "Force Development: everything you can buy"]},
     {id: "fd", title: "Force Development", line: "One window for every building, unit and upgrade.",
-      acts: ["One row per directorate", "Buildings unlock units and research", "Ask for it, then the approver decides", "Approvers: A4/A7, JFACC and A5/A9"]},
+      acts: ["One row per directorate", "Red padlock: it needs a building first", "Add the building to the buy list", "Its approver says yes: A4/A7 for buildings, JFACC for units, A5/A9 for research"]},
     {id: "fog", title: "Fog of war", line: "You only see what your units see.",
       acts: ["The clock runs out: the day resolves", "The jets fly and the fog clears where they see", "Enemies they spot show for the whole staff"]},
     {id: "debrief", title: "The debrief", line: "After day 10 the A9 leads the after action review.",
-      acts: ["The result: the game decides", "Victory Points day by day", "The plan against what happened", "Went well, didn't go well"]}
+      acts: ["The result, and Victory Points day by day", "The main effort and what it did", "The COA against what happened", "The team: went well, didn't go well"]}
   ];
   SL = SL.concat(SNAP.map(function (p, k) {
     return function (n) {
@@ -133,11 +131,11 @@
         '<div class="rgrid"><div class="rleft">' +
         '<h2 class="t in" style="--i:1">' + p.title + "</h2>" +
         '<div class="rreal in" style="--i:2">' + p.line + "</div>" +
-        '<ol class="acts in" style="--i:3">' + p.acts.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ol></div>" +
-        '<div class="rright in" style="--i:2">' + M(p.id, "", "snap s-" + p.id) + "</div></div></div>";
+        acts(p.acts, 3) + "</div>" +
+        '<div class="rright in" style="--i:2">' + clip(p.id) + "</div></div></div>";
     };
   }));
-  function SFTone(id) { return (window.SFMock && SFMock.TONE[id]) || "#f1be48"; }
+  function SFTone(id) { return TONE[id] || "#f1be48"; }
 
   var stage = document.getElementById("stage"), dots = document.getElementById("dots"), num = document.getElementById("num");
   var prev = document.getElementById("prevBtn"), next = document.getElementById("nextBtn"), fs = document.getElementById("fsBtn");
@@ -153,61 +151,51 @@
   }
   function show(i) {
     at = Math.max(0, Math.min(SL.length - 1, i));
-    if (window.SFMock) SFMock.stop();
-    stopHat();
     stage.innerHTML = SL[at](at + 1 + " / " + SL.length);
     [].forEach.call(dots.children, function (b, j) { b.classList.toggle("on", j === at); });
     num.textContent = at + 1 + " of " + SL.length;
     prev.disabled = at === 0; next.disabled = at === SL.length - 1;
     history.replaceState(null, "", "#" + (at + 1));
     HOOK.forEach(function (f) { f(); });
-    if (window.SFMock) SFMock.start(stage, function () { HOOK.forEach(function (f) { f(); }); });
-    startHat();
+    startClip();
   }
-  /* the dual hatted slide: a cursor clicks the other hat every few seconds; a click picks one and holds it a while */
-  var hatT = null;
-  function stopHat() { clearInterval(hatT); clearTimeout(hatT); hatT = null; var c = stage.querySelector(".hatbox .mcur"); if (c) c.classList.remove("on"); }
-  function setHat(box, s) {
-    box.setAttribute("data-hat", s);
-    [].forEach.call(box.querySelectorAll(".hat button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-h") === s ? "true" : "false"); });
-  }
-  function startHat() {
-    var box = stage.querySelector(".hatbox"); if (!box) return;
-    box.querySelector(".hat").addEventListener("click", function (e) {
-      var b = e.target.closest("button"); if (!b) return; e.stopPropagation();
-      setHat(box, b.getAttribute("data-h")); stopHat(); hatT = setTimeout(function () { autoHat(box); }, 8000);
-    });
-    autoHat(box);
-  }
-  function autoHat(box) {
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    /* a cursor glides to the other hat and clicks it (Captain Russell, 21 Dec 2026) */
-    var cur = box.querySelector(".mcur");
-    function aim(b) {
-      var a = box.getBoundingClientRect(), k = a.width / box.offsetWidth || 1, r = b.getBoundingClientRect();
-      return [(r.left - a.left) / k + r.width / k / 2, (r.top - a.top) / k + r.height / k / 2 + 4];
+  /* the footage: it plays by itself and starts over, each step lights as the clip reaches it, and a click on a step
+     goes to it. A click on the picture pauses. Bigger stays on from slide to slide. */
+  var big = false, still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function startClip() {
+    var box = stage.querySelector(".clip"); if (!box) return;
+    var c = window.SF_CLIPS[box.getAttribute("data-clip")], v = box.querySelector("video"), play = box.querySelector(".cplay"), bar = box.querySelector("input"), bg = box.querySelector(".cbig"), cap = box.querySelector(".ccap");
+    var li = [].slice.call(stage.querySelectorAll(".acts li")), sl = box.closest(".slide"), on = -1, again = null;
+    function mark() {
+      bar.value = v.currentTime; var n = 0; c.cues.forEach(function (q) { if (v.currentTime >= q[0] - .02) n = q[1]; });
+      if (n === on) return; on = n;
+      li.forEach(function (e, i) { e.classList.toggle("on", i === n - 1); e.classList.toggle("done", i < n - 1); });
+      cap.innerHTML = n && li[n - 1] ? "<b>" + n + "</b>" + li[n - 1].innerHTML : "&nbsp;";
     }
-    function step() {
-      var to = box.getAttribute("data-hat") === "DIRMOBFOR" ? "A4/A7" : "DIRMOBFOR", b = box.querySelector('.hat button[data-h="' + to + '"]'), p = aim(b);
-      cur.classList.add("on"); cur.style.transform = "translate(" + p[0] + "px," + p[1] + "px)";
-      hatT = setTimeout(function () {
-        var r = document.createElement("i"); r.className = "rip"; r.style.left = p[0] + "px"; r.style.top = p[1] + "px"; box.appendChild(r);
-        setTimeout(function () { if (r.parentNode) r.parentNode.removeChild(r); }, 900);
-        setHat(box, to); hatT = setTimeout(step, 2600);
-      }, 900);
-    }
-    hatT = setTimeout(step, 1200);
+    function go() { clearTimeout(again); if (v.ended) v.currentTime = 0; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    function flip() { if (v.paused) go(); else v.pause(); }
+    function to(t) { clearTimeout(again); v.currentTime = t; mark(); }
+    function size() { sl.classList.toggle("big", big); bg.textContent = big ? "Smaller" : "Bigger"; }
+    function frame() { if (!v.isConnected) { v.pause(); clearTimeout(again); return; } mark(); requestAnimationFrame(frame); }
+    ["play", "pause", "ended"].forEach(function (e) { v.addEventListener(e, function () { play.textContent = v.paused ? "Play" : "Pause"; }); });
+    v.addEventListener("ended", function () { again = setTimeout(go, 3000); });
+    v.addEventListener("click", function () { if (!editing()) flip(); });
+    play.onclick = flip; bg.onclick = function () { big = !big; size(); };
+    bar.oninput = function () { to(+bar.value); };
+    li.forEach(function (e, i) { e.addEventListener("click", function () { if (editing()) return; var q = c.cues.filter(function (q) { return q[1] === i + 1; })[0]; if (q) { to(q[0]); go(); } }); });
+    size(); mark(); frame(); if (still) play.textContent = "Play"; else go();
   }
+  function editing() { return document.documentElement.classList.contains("editing"); }
   prev.onclick = function () { show(at - 1); };
   next.onclick = function () { show(at + 1); };
   dots.onclick = function (e) { var b = e.target.closest("button"); if (b) show([].indexOf.call(dots.children, b)); };
-  stage.onclick = function (e) { if (e.target.closest && e.target.closest(".hat")) return; if (!document.documentElement.classList.contains("editing")) show(at + 1); };
+  stage.onclick = function (e) { if (e.target.closest && e.target.closest(".clip, .acts li")) return; if (!editing()) show(at + 1); };
   function full() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
   fs.onclick = full;
   document.addEventListener("fullscreenchange", function () { fs.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; setTimeout(fit, 50); });
   document.addEventListener("keydown", function (e) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.target.closest && e.target.closest("textarea, input, #sfedit")) return;
+    if (e.target.closest && e.target.closest("textarea, input:not([type=range]), #sfedit")) return;
     var k = e.key;
     if (k === "ArrowRight" || k === "PageDown" || k === " ") { e.preventDefault(); show(at + 1); }
     else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); show(at - 1); }

@@ -149,3 +149,5 @@ Average score USA 30.2, China 31.6. Median margin (USA minus China) -2. Orders t
 Rerun any time: `node tools/storm-front-balance.mjs 60`, and try a change without saving it: `--set UNITS.f35.cost=5`.
 
 _Note, 13 Dec 2026: since playtest wave 2 each side starts day 1 with 10 supply and the Logistics main effort is +2 supply; the numbers above were measured before that._
+
+_Note, 24 Dec 2026, after the six-seat rework: 162 Classic matches, USA 77, China 82, draws 3; 162 random maps, USA 91, China 66, draws 5. Fighters were out of missiles on about 1 in 7 days on Classic and 1 in 13 on random maps. About 4 to 6% of fighter shots went through the datalink. The A5/A9 met about 1 in 5 "take" objectives, 6 in 10 "defend" and 1 in 20 "destroy"._

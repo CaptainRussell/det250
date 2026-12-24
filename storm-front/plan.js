@@ -408,6 +408,13 @@ function coaToggle(plan, cur) {
 function shownCoa(plan, show) { var b = built(plan), r = recOf(plan); return b.indexOf(show) >= 0 ? show : r != null ? r : b.length ? b[0] : null; }
 function hexPath(x, y) { return "M" + E.hexPts(x, y).map(function (p) { return (p[0] * MC).toFixed(1) + " " + (p[1] * MC).toFixed(1); }).join("L") + "Z"; }
 /* o: {terrain, B (own base spots), shade (both sides' home land), pick (slot being placed: home cells clickable), big} */
+/* While the Main Base is being placed, Drop pin moves to a corner with none of your home land under it. */
+function pinCorner(side) {
+  var W = SC.w - 1, H = SC.h - 1, free = function (x0, y0) {
+    for (var y = y0; y < y0 + 2; y++) for (var x = x0; x < x0 + 5; x++) if (E.homeCell(side, x, y)) return false;
+    return true; };
+  return free(W - 4, H - 1) ? "" : free(0, H - 1) ? " bl" : free(0, 0) ? " tl" : " tr";
+}
 function planMap(side, x, o) {
   o = o || {};
   var h = planDefs(), B = o.B || E.defaultBases(side);
@@ -452,7 +459,7 @@ function planMap(side, x, o) {
   /* Mission analysis: each side's flag over its home land */
   var fl = o.flags ? E.SIDES.map(function (sd) { var m = root.SFUI && root.SFUI.flagSpot ? root.SFUI.flagSpot(sd) : E.hexMid.apply(null, homeMid(sd));
     return '<span class="pflag ' + sd + '" style="left:' + (m[0] / E.mapW() * 100).toFixed(2) + "%;top:" + (m[1] / E.mapH() * 100).toFixed(2) + '%">' + art("flag-" + sd + ".webp") + "<b>" + esc(NAME[sd]) + "</b></span>"; }).join("") : "";
-  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + '<div class="inames" style="--mw:' + E.mapW() + '">' + (root.SFUI && root.SFUI.seaLabel ? root.SFUI.seaLabel() : "") + nm + "</div>" + fl + (o.ewTog ? ewToggle(o.ewTog) : "") + (o.tog || "") + "</div>";
+  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + '<div class="inames" style="--mw:' + E.mapW() + '">' + (root.SFUI && root.SFUI.seaLabel ? root.SFUI.seaLabel() : "") + nm + "</div>" + fl + (o.pins ? '<button type="button" class="btn sm pinbtn pmpin' + (o.pick ? pinCorner(side) : "") + '" data-act="p-pin" aria-pressed="false" title="Drop a pin your staff sees (P, or Alt + click a cell)">&#128205; Drop pin</button>' : "") + (o.ewTog ? ewToggle(o.ewTog) : "") + (o.tog || "") + "</div>";
 }
 /* Day 1 forces (Captain Russell, 21 Dec 2026): what the staff starts with, by seat, so the COA pick is made knowing
    the force. A tile opens Force Development (view only in planning) on that unit. */
@@ -695,7 +702,7 @@ function planHtml(plan, side, o) {
         "<small>" + t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ") + "</small></button>"; }).join("") + "</div></div>";
   /* every step: the same map, with your day 1 forces under it (Captain Russell, 24 Dec 2026) */
   var B = basesOf(plan, side), known = plan.step > SI.bases ? B : {}, FH = forcesHtml(side, o.tip && o.tip.indexOf("unit:") === 0 ? o.tip.slice(5) : true);
-  var mapOf = function (x, more, bases) { more.big = true; return imap(side, x, {terrain: o.terrain, cell: o.cell, tkey: o.tkey}, bases || known, more) + FH; };
+  var mapOf = function (x, more, bases) { more.big = true; more.pins = o.pins; return imap(side, x, {terrain: o.terrain, cell: o.cell, tkey: o.tkey}, bases || known, more) + FH; };
   var pane = function (mode, tip) { return terrainPanel(side, mode, o.cell, o.tkey, known.main || null, o.tip || (o.cell || o.tkey ? null : tip)); };
   var ew = o.ew || "ml", tent = o.tent || {};
   if (tab === "mission") h += stdView(missionHtml(side), mapOf(null, {flags: true}), pane("mission"));
@@ -841,7 +848,7 @@ function playCard(plan, o) {
   return out.join("");
 }
 /* The A5/A9's Analysis Window (Captain Russell, 19 Dec 2026: only the A5/A9 sees the measures of effectiveness during
-   the operation, in detail, since setting the main effort is its one other job). Wave 18 (20 Dec 2026): a full
+   the operation, in detail, beside picking tomorrow's objective and the lessons learned). Wave 18 (20 Dec 2026): a full
    analysis desk with tabs (Overview, Forces, Economy, Islands, Combat, Intel, Trends, Table), a day range, seat and
    unit kind filters, charts with series toggles, sortable tables and a since yesterday list. Fog of war holds: it
    reads only the side's own view and its own measures (SFEngine.moeOf), never hidden enemy truth.
@@ -1235,6 +1242,7 @@ function moeChart(m, k, label) {
    a seat gets its own side's moe, and mainEffort list). */
 function a9Html(g, plan, s) {
   var c = pickedCoa(plan), pk = plan.pick, m = (g.moe && g.moe[s]) || [], last = m[m.length - 1] || {}, x = c ? expand(s, c) : null;
+  var gl = (g.goalLog && g.goalLog[s]) || [], ls = E.lessonsNow(g, s).log || [];
   var me = g.me && g.me[s] ? g.me[s] : (g.history || []).map(function (h) { return h.orders && h.orders[s] ? h.orders[s].mainEffort : null; });
   var won = g.winner === s ? "Won" : g.winner === "draw" ? "Draw" : "Lost", margin = g.vp[s] - g.vp[E.OTHER[s]];
   var h = '<div class="a9side"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, pk.coa)) + " <small>(" + esc(optText(s, basesOf(plan, s), c.sch, c.opt)) + (pk.perk ? "; perk: " + esc(E.perkInfo(pk.perk).name) : "") + ")</small>" : "no COA locked in") + "</p>";
@@ -1243,7 +1251,10 @@ function a9Html(g, plan, s) {
     "<tr><td><b>" + won + "</b></td><td>" + sgn(margin) + "</td><td>" + dash(last.isl) + "</td><td>" + dash(last.lost) + "</td><td>" + dash(last.kills) + "</td></tr></tbody></table></div>";
   if (m.length > 1) h += '<div class="moecs">' + moeChart(m, "isl", "Islands held") + moeChart(m, "air", "Aircraft left") + moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + "</div>";
   if (m.length) h += '<div class="mxwrap"><table class="matrix a9t calls"><thead><tr><th>Day</th>' + m.map(function (q) { return "<th>" + q.d + "</th>"; }).join("") + "</tr></thead><tbody>" +
-    "<tr><th>Main effort</th>" + m.map(function (q, i) { return "<td>" + esc(focusName(me[i])) + "</td>"; }).join("") + "</tr></tbody></table></div>";
+    "<tr><th>Main effort</th>" + m.map(function (q, i) { return "<td>" + esc(focusName(me[i])) + "</td>"; }).join("") + "</tr>" +
+    /* the A5/A9's two jobs (24 Dec 2026): each day's objective and what the staff learned from the day before */
+    "<tr><th>Objective</th>" + m.map(function (q) { var o = gl.filter(function (x) { return x.day === q.d; })[0]; return "<td>" + (o ? esc(o.text.charAt(0).toUpperCase() + o.text.slice(1)) + "<br><b>" + (o.met ? "✓ Met" : "Not met") + "</b>" : "–") + "</td>"; }).join("") + "</tr>" +
+    "<tr><th>Lessons</th>" + m.map(function (q) { var l = ls.filter(function (x) { return x.day === q.d; }).map(function (x) { return esc(E.lessonOf(x.k).name); }); return "<td>" + (l.length ? l.join("<br>") : "–") + "</td>"; }).join("") + "</tr></tbody></table></div>";
   return h + "</div>";
 }
 /* d: {game (the final state), snaps, plans {usa, china}, side (null = White Cell), turn (replay turn index), edit (seats may type the team notes)} */
@@ -1346,7 +1357,7 @@ function screen(o) {
   var briefAt = null;
   function briefBody(side, only) {
     var plan = o.plan(side);
-    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, ew: st.ew, show: st.show, trs: st.trs, tip: st.tip, hat: !only && o.hatBar ? o.hatBar() : "", fd: !only && !!o.forceDev, clock: o.clock ? o.clock() : null});
+    return planHtml(plan, side, {seats: only ? [] : o.seats(side), phase: o.phase(), tab: st.tab || (only ? "decide" : null), tent: st.tent, terrain: ter(), slot: st.slot, msg: st.msg, cell: st.cell, tkey: st.tkey, ew: st.ew, show: st.show, trs: st.trs, tip: st.tip, hat: !only && o.hatBar ? o.hatBar() : "", fd: !only && !!o.forceDev, pins: !!o.pin, clock: o.clock ? o.clock() : null});
   }
   function brief(side, only) {
     var plan = o.plan(side); if (!plan) return;
@@ -1389,6 +1400,7 @@ function screen(o) {
     dl.scrollTop = scr;
     if (keep) { var el = dl.querySelector(keep.sel); if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
     dl.classList.add("still");
+    replant();
     gate();
     if (o.fdRoom) o.fdRoom();
   }
@@ -1414,6 +1426,41 @@ function screen(o) {
     if (pk || (o.noGate && o.noGate())) { wait(""); b.disabled = false; b.title = ""; b.textContent = "Go to the map"; return; }
     wait("The map opens once a COA and a perk are locked in.");
   }
+  /* Pins on the planning maps (Captain Russell, 24 Dec 2026), as on the game map: Drop pin, the P key or Alt + click
+     drops one in the seat's color, the whole staff sees it whatever step they are on, and it fades by itself. A redraw
+     of the room puts the live pins back where they were in their fade. */
+  var pins = [];
+  function planRoom() { var dl = document.getElementById("sfDoc"); return dl && dl.open && briefAt && briefAt.kind === "plan" ? dl : null; }
+  function pinMode(on) {
+    st.pinning = !!on; var dl = planRoom(); if (!dl) return;
+    dl.classList.toggle("pinning", st.pinning);
+    dl.querySelectorAll(".pmpin").forEach(function (b) { b.setAttribute("aria-pressed", String(st.pinning)); b.classList.toggle("on", st.pinning); });
+  }
+  function plant(p) {
+    var dl = planRoom(), c = dl && dl.querySelector('.pmap.insp [data-x="' + p.x + '"][data-y="' + p.y + '"]'), host = c && c.closest(".pmapc");
+    if (!host) return false;
+    var age = Date.now() - p.at, out = age >= root.SFUI.PIN_MS;
+    p.el.style.setProperty("--age", (out ? age - root.SFUI.PIN_MS : age) / 1000 + "s");
+    p.el.classList.toggle("out", out);
+    root.SFUI.placePin(p.el, host, c); return true;
+  }
+  function replant() { pins.forEach(plant); if (st.pinning) pinMode(true); }
+  /* true when the planning room is open and took the pin; the page shows it on the game map otherwise */
+  function showPin(x, y, seat, name) {
+    if (!planRoom()) return false;
+    var p = {x: x, y: y, at: Date.now(), el: root.SFUI.makePin(x, y, seat, name)};
+    if (!plant(p)) return false;
+    pins.push(p);
+    setTimeout(function () { p.el.style.setProperty("--age", "0s"); p.el.classList.add("out"); }, root.SFUI.PIN_MS);
+    setTimeout(function () { pins.splice(pins.indexOf(p), 1); p.el.remove(); }, root.SFUI.PIN_MS + 1200);
+    return true;
+  }
+  if (o.pin) document.addEventListener("keydown", function (e) {
+    var t = e.target, typing = t && (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable);
+    if (!planRoom() || typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key.toLowerCase() === "p") { e.preventDefault(); e.stopImmediatePropagation(); pinMode(!st.pinning); }
+    else if (e.key === "Escape" && st.pinning) { e.preventDefault(); e.stopImmediatePropagation(); pinMode(false); }
+  }, true);
   /* Analysis Window controls: tabs, filters, series toggles, sorting and the day range; kept in st.aw */
   function awAct(a, t) {
     var aw = st.aw || (st.aw = {}), k = t.dataset.k;
@@ -1444,6 +1491,7 @@ function screen(o) {
     if (a === "p-a5") { assess(side); return true; }
     /* anything else picked in the room puts Force Development away, as on the game screen */
     if (o.fdClose && a !== "p-fd" && a.indexOf("p-") === 0) o.fdClose();
+    if (a === "p-pin") { pinMode(!st.pinning); return true; }
     if (a === "p-fd") { if (o.forceDev) o.forceDev(t.dataset.item || null); return true; }
     /* the Analysis Window's own controls (wave 18): screen state only, never sent */
     if (/^p-aw/.test(a)) { awAct(a, t); return true; }
@@ -1505,6 +1553,13 @@ function screen(o) {
     var dl = document.getElementById("sfDoc");
     if (!dl) {
       dl = document.createElement("dialog"); dl.id = "sfDoc"; document.body.appendChild(dl);
+      /* a click that drops a pin does nothing else on the map */
+      dl.addEventListener("click", function (e) {
+        if (!o.pin || !(st.pinning || e.altKey)) return;
+        var c = e.target.closest(".pmap.insp [data-x]"); if (!c) return;
+        e.preventDefault(); e.stopPropagation(); pinMode(false);
+        showPin(+c.dataset.x, +c.dataset.y, o.pinSeat(), o.pinName ? o.pinName() : ""); o.pin(+c.dataset.x, +c.dataset.y);
+      }, true);
       dl.addEventListener("click", function (e) {
         if ((e.target === dl && !dl.classList.contains("full")) || e.target.dataset.close != null) return dl.close();
         var b = e.target.closest("[data-act]"); if (b && b.tagName !== "SELECT" && b.tagName !== "INPUT" && /^p-/.test(b.dataset.act)) act(b.dataset.act, b);
@@ -1561,7 +1616,7 @@ function screen(o) {
   return {st: st, panel: function () { var side = o.side(); return playCard(o.plan(side), popts(side)); },
     card: function () { var side = o.side(); return playCard(o.plan(side), popts(side)); },
     callNote: function () { var side = o.side(); return side && o.plan(side) ? callNote(o.plan(side), popts(side)) : ""; },
-    listen: listen, act: act, brief: brief, refresh: refresh, closeRoom: closeRoom, briefOpen: function () { return briefAt && briefAt.kind === "plan" ? briefAt : null; }, mapClick: function () { return false; }, coaOn: function () { return !!st.cov; }, coaOff: function () { st.cov = false; },
+    listen: listen, act: act, brief: brief, showPin: showPin, refresh: refresh, closeRoom: closeRoom, briefOpen: function () { return briefAt && briefAt.kind === "plan" ? briefAt : null; }, mapClick: function () { return false; }, coaOn: function () { return !!st.cov; }, coaOff: function () { st.cov = false; },
     overlay: function () { var s = st.cov && o.side(), p = s && o.plan(s); return p && pickedCoa(p) ? liveOverlay(p, s, o.view ? o.view(s) : null, st.lew) : ""; },
     coaCard: function () { var s = st.cov && o.side(), p = s && o.plan(s); return p ? liveCard(p, s, o.view ? o.view(s) : null, st.lew) : ""; }, merge: merge, showDoc: showDoc, drawAar: drawAar, aarFocus: aarFocus};
 }
