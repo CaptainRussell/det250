@@ -9,7 +9,7 @@ NAVY=(20,24,36)
 photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'f22':('F-22 Raptor.jpg',.5,.5),'j20':('J-20.jpg',.5,.5),'f35':('F-35.jpg',.5,.5),'j35':('J-35A.avif',.5,.45),
  'b2':('B-2 Spirit.jpg',.5,.45),'h6k':('H-6K.jpg',.5,.5),'kc46':('KC 46-A.jpg',.5,.5),'yy20':('YY-20 Drogues.jpg',.5,.5),
- 'c17':('C-17 Globemaster.jpg',.5,.35),'y20':('Y-20 Kunpeng.jpg',.5,.5),'e3':('E-3 Sentry.jpg',.5,.5),'kj500':('KJ-500.jpg',.5,.45),
+ 'c17':('C-17 Globemaster.jpg',.5,.35),'y20':('Y-20 In Flight.jpg',.5,.5),'e3':('E-3 Sentry.jpg',.5,.5),'kj500':('KJ-500.jpg',.5,.45),
  'rq4':('RQ-4.jpg',.5,.5),'wz7':('WZ-7 Soaring Dragon.webp',.6,.5),'patriot':('Patriot Battery Launcher.jpg',.55,.5),
  'hq9':('HQ-9 Launcher.jpg',.5,.6),'kh11':('HK-11.png',.5,.5),'yaogan':('Yaogan.jpg',.5,.5),'cca':('YFQ-42A.jpg',.5,.5),
  'df26':('DF-26 Launcher.jpg',.5,.55),'garrison-usa':('Island Garrison (USA).jpg',.5,.4),'garrison-china':('Island Garrison (China).jpg',.5,.5),
@@ -63,7 +63,7 @@ CUT={'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
 # 90% of the picture, like the J-20 (Captain Russell, 24 Dec 2026); a fifth number sets another share
 BOX={'b2':(.071,.418,.826,.697),'c17':(.133,.026,.92,.73,.93),'cca':(.095,.16,.848,.53),'e3':(.074,.098,.937,.873),
  'f22':(.063,.054,.97,.832),'f35':(.14,.37,.886,.642),'h6k':(.038,.285,.97,.693),'kc46':(.044,.218,.975,.764),
- 'kj500':(.034,.2,.962,.743),'rq4':(.216,.288,.851,.691),'wz7':(.11,.51,.608,.782),'y20':(.186,.022,1,.778)}
+ 'kj500':(.034,.2,.962,.743),'rq4':(.216,.288,.851,.691),'wz7':(.11,.51,.608,.782),'y20':(.017,.2,.985,.86)}
 def frame(im,b):
     fill=b[4] if len(b)>4 else .9; w,h=im.size; l,t,r,d=b[0]*w,b[1]*h,b[2]*w,b[3]*h
     cw=min(max((r-l)/fill,(d-t)/fill*W/H),w,h*W/H); ch=cw*H/W
