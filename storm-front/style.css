@@ -2682,6 +2682,13 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
   .planroom .prtabs{order:1;flex:1 1 auto;flex-wrap:nowrap;margin:0} .planroom .prtools{order:2;flex-wrap:nowrap;margin:0}
   .pstd{--pmh:215px} .pstd:has(.d1force){--pmh:248px}
 }
+/* the planning clock: beside the room's title, and under it on a wide window, where the steps need the row */
+.prhead .prclock{margin-left:6px;font-size:18px;letter-spacing:0;text-transform:none;white-space:nowrap}
+@media (min-width:1860px){
+  .planroom .prhead .kick:has(.prclock){display:grid;grid-template-columns:auto auto;justify-content:start;gap:3px 6px}
+  .prhead .prclock{grid-column:1 / -1;justify-self:start;margin:0;padding:1px 10px;font-size:19px}
+}
+@media (max-width:640px){.planroom .prtools{width:100%;min-width:0;justify-content:flex-start} .prtools .stf.inl{width:100%;min-width:0} .prtools .stf.inl .stfg{flex-wrap:wrap}}
 .sfplay.lobbyon{padding-top:6px;padding-bottom:0}
 .sfplay.lobbyon .gate .card{padding-top:8px;padding-bottom:8px}
 /* Build COAs: the six COAs as slim cards, the schemes as five tiles, and each map as tall as the window has room for */
