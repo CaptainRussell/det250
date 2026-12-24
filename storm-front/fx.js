@@ -809,11 +809,11 @@ function play(map, events, opts) {
       case "repair": return Promise.all([ring(layer, at, "go", 20, 600), floatText(layer, at, e.unit ? "REPAIRED" : "REPAIR", "go", 900)]);
       case "adapt": return Promise.all([ring(layer, at, e.side, 20, 700), floatText(layer, at, "NEW TARGET", e.side, 1000)]);
       case "hold": return Promise.all([ring(layer, at, e.side, 18, 600), floatText(layer, at, "HOLDS FIRE", e.side, 1000)]);
-      case "move": return e.land ? chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, "SAM ASHORE", e.side, 900); }) : wait(300);
+      case "move": return e.land ? chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, /RED HORSE|engineers/i.test(String(e.text)) ? "ENGINEERS ASHORE" : "SAM ASHORE", e.side, 900); }) : wait(300);
       case "drop": return chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, "GARRISON ASHORE", e.side, 900); });
       case "build":
         if (/Outpost \d+ is open/.test(e.text || "")) return outpostOpen(layer, at, e.side).then(function () { return openUp(map, e); });
-        return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, /ACE strip/.test(e.text) ? "ACE STRIP" : (E.BUILDINGS[e.what] ? E.BUILDINGS[e.what].name.toUpperCase() + " " : "") + "BUILT", e.side, 1100)])
+        return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, /ACE strip/.test(e.text) ? "ACE STRIP" : e.what === "opwork" ? "OUTPOST STARTED" : (E.BUILDINGS[e.what] ? E.BUILDINGS[e.what].name.toUpperCase() + " " : "") + (e.what === "opwork" ? "" : "BUILT"), e.side, 1100)])
           .then(function () { return openUp(map, e); });
       case "arrive": return Promise.all([ring(layer, at, e.side, 18, 550), floatText(layer, at, "NEW", e.side, 800)]);
       case "refuel": return refuel(layer, from, at, e.side);
@@ -876,7 +876,7 @@ function play(map, events, opts) {
     captionSet(moves.length === 1 ? moves[0].text : "Aircraft and units move (" + moves.length + ").", ms.length === 1 ? ms[0] : side, "move");
     capUnder([]);
     return Promise.all(moves.map(function (e, i) {
-      return wait(Math.min(i * 120, 1500)).then(function () { var t = tok[e.unit]; return t ? moveTok(t.g, e.from, e.at, 1000, function (c) { flown(e.unit, c); }) : null; });
+      return wait(Math.min(i * 120, 1500)).then(function () { var t = tok[e.unit]; return t ? moveTok(t.g, e.from, e.at, 3000, function (c) { flown(e.unit, c); }) : null; });
     })).then(function () {
       openers_(map).forEach(function (o) { if (o.landed) o.landed(); });
       lurk(true);
@@ -1027,7 +1027,7 @@ function intelReveal(map, cells, origins, o) {
   });
   var top = cells.reduce(function (a, c) { var m = mid(c); return m[1] < a[1] ? m : a; }, [W / 2, H]);
   var lbl = mk("text", {x: Math.min(W - 120, Math.max(120, top[0])), y: Math.max(18, top[1] - C * .6), "class": "intlbl", "text-anchor": "middle"}, g);
-  lbl.textContent = o.label || "INTELLIGENCE: SEES 2 FARTHER";
+  lbl.textContent = o.label || "INTELLIGENCE: VISION 2 FARTHER";
   if (o.quick) {   /* one unit's own reveal: its label sits on a dark pill just over the unit, readable over an island name */
     var om = mid(origins[0]), lw = lbl.textContent.length * 9.4 + 18, lx = Math.min(W - lw / 2 - 4, Math.max(lw / 2 + 4, om[0])), ly = Math.max(20, om[1] - C * .62);
     lbl.setAttribute("x", lx); lbl.setAttribute("y", ly); g.insertBefore(mk("rect", {x: lx - lw / 2, y: ly - 14, width: lw, height: 20, rx: 10, "class": "intpill"}), lbl);

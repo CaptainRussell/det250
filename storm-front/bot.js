@@ -262,15 +262,21 @@ function orders(game, side, opts) {
     : ["sqops", "amh", "isr", "wsa", "ces"];
   if (PLN && PLN.build && PLN.build.length) bOrder = PLN.build.filter(Boolean).concat(bOrder.filter(function (k) { return PLN.build.indexOf(k) < 0; }));
   var nb = 0;
-  /* Outposts (22 Dec 2026): the first on day 1, more while supply allows, at the map's good sites or on a held island */
-  function buyOutpost() {
-    var cells = E.outpostCells(st, side, E.queuedOutposts(o)); if (!cells.length) return false;
-    var sp = (SC.spots || {})[side] || [], near = function (c) { return Math.min.apply(null, sp.map(function (q) { return d2(c, q); }).concat([9])) - (E.islandAt(c[0], c[1]) ? 1.5 : 0) + d2(c, focusCell) * .1; };
-    cells.sort(function (a, b) { return near(a) - near(b); });
-    return tryBuy("bld:outpost", "cell:" + cells[0].join(","));
+  /* Outposts (24 Dec 2026): the engineer team drives to the best site on its own ground and builds there */
+  function sendTeam() {
+    mine.forEach(function (u) {
+      if (!U[u.type].eng || u.aboard || u.work) return;
+      var isl = E.islandAt(u.x, u.y), here = [u.x, u.y];
+      var cells = E.outpostCells(st, side, E.queuedOutposts(st, side, o, u.id)).filter(function (c) { return E.islandAt(c[0], c[1]) === isl; }); if (!cells.length) return;
+      var sp = (SC.spots || {})[side] || [], near = function (c) { return Math.min.apply(null, sp.map(function (q) { return d2(c, q); }).concat([9])) + d2(c, focusCell) * .1 + d2(c, here) * .4; };
+      cells.sort(function (a, b) { return near(a) - near(b); });
+      var site = cells[0], go = E.moveCells(st, u, o).slice().sort(function (a, b) { return d2(a, site) - d2(b, site); })[0];
+      if (d2(here, site) > 0 && go && d2(go, site) < d2(here, site)) { o.units[u.id] = {to: go}; return; }
+      if (cells.some(function (c) { return d2(c, here) === 0; }) && ok(function (t) { t.units[u.id] = {op: true}; })) { o.units[u.id] = {op: true}; spent += E.outpostCost(st, side); }
+    });
   }
   var ops = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind !== "main"; }).length;
-  if (ops < (style === "aggressive" ? 1 : 2) && game.turn <= 7 || (E.hasPerk(st, side, "sustain") && ops < E.OUTPOST_MAX && game.turn <= 7)) buyOutpost();
+  if (ops < (style === "aggressive" ? 1 : 2) && game.turn <= 7 || (E.hasPerk(st, side, "sustain") && ops < E.OUTPOST_MAX && game.turn <= 7)) sendTeam();
   bOrder.forEach(function (k) { if (nb < 2 && !built[k] && tryBuy("bld:" + k, main)) nb++; });
   var upOrder = (style === "aggressive" ? ["lraam", "pods", "agile", "sensor", "mags", "erint", "boom", "farp"]
     : style === "defensive" ? ["erint", "agile", "sigint", "lraam", "rrr", "constellation", "sensor", "boom"]
@@ -280,6 +286,8 @@ function orders(game, side, opts) {
   var want = style === "aggressive" ? [T("f35", "j35"), T("b2", "h6k"), T("f22", "j20"), T("kc46", "yy20")]
     : style === "defensive" ? [T("patriot", "hq9"), T("f22", "j20"), T("e3", "kj500"), T("f35", "j35")]
     : [T("f35", "j35"), T("kc46", "yy20"), T("b2", "h6k"), T("e3", "kj500"), T("patriot", "hq9")];
+  /* a lost engineer team is replaced while it still wants Outposts */
+  if (ops < 1 && game.turn <= 6 && !mine.some(function (q) { return U[q.type].eng; })) { var ea = E.arrivalsFor(st, side, side === "usa" ? "redhorse" : "cneng")[0]; if (ea) tryBuy(T("redhorse", "cneng"), ea); }
   /* garrisons (bought units since 21 Dec 2026): keep one waiting on a base while an island is still wanted */
   var spare = mine.filter(function (q) { return q.type === "garrison" && !E.islandAt(q.x, q.y); }).length;
   if (wanted.length && spare < 1) { var ga = E.arrivalsFor(st, side, "garrison")[0]; if (ga) tryBuy("unit:garrison", ga); }

@@ -38,13 +38,16 @@ var WHEELS = '<circle cx="24" cy="80" r="8"/><circle cx="50" cy="80" r="8"/><cir
 var GROUND = {
   sam: '<path class="ue" d="M10 76V56l8-6h22L70 16l18 14-22 24h24v22z" fill="var(--ub)" stroke="var(--uk)" stroke-width="6" stroke-linejoin="round"/><path d="M12 58l7-6h20l-4 12H12z" fill="var(--ua)"/><path d="M38 54L70 18l9 7-32 34z" fill="var(--ua)"/><g fill="var(--uk)">' + WHEELS + "</g>",
   df26: '<path class="ue" d="M6 76V54h12L84 26l10 10v40z" fill="var(--ub)" stroke="var(--uk)" stroke-width="6" stroke-linejoin="round"/><path d="M14 58L82 28l6 6-68 32z" fill="var(--ua)"/><g fill="var(--uk)">' + WHEELS + "</g>",
+  /* the engineer team: a bulldozer from the side, blade forward (24 Dec 2026) */
+  eng: '<path class="ue" d="M26 56V24h26l6 20h20v18H26z" fill="var(--ub)" stroke="var(--uk)" stroke-width="6" stroke-linejoin="round"/><path d="M33 31h14l5 17H33z" fill="var(--uk)"/><path d="M56 50h22v7H56z" fill="var(--ua)"/><rect class="ue" x="16" y="62" width="60" height="22" rx="11" fill="var(--ua)" stroke="var(--uk)" stroke-width="6"/><g fill="var(--uk)"><circle cx="29" cy="73" r="4.5"/><circle cx="46" cy="73" r="4.5"/><circle cx="63" cy="73" r="4.5"/></g><path d="M74 66h12" stroke="var(--uk)" stroke-width="7" stroke-linecap="round"/><path class="ue" d="M84 46c8 10 8 24 2 36h9c5-13 5-26-2-36z" fill="var(--ub)" stroke="var(--uk)" stroke-width="5" stroke-linejoin="round"/>',
   /* a military helmet (Captain Russell, 23 Dec 2026; it was a tent): shell, rim and chin strap */
   garrison: '<path d="M74 62c2 12-4 22-15 26-8 3-17 2-23-3" fill="none" stroke="var(--uk)" stroke-width="12" stroke-linecap="round"/><path d="M74 62c2 12-4 22-15 26-8 3-17 2-23-3" fill="none" stroke="var(--ua)" stroke-width="5" stroke-linecap="round"/><path class="ue" d="M10 52C10 28 28 12 52 12c25 0 40 17 40 42v18c0 3-2 5-5 5H72c-3 0-5-2-6-5-2-8-7-12-15-12H10c-4 0-6-2-6-4s2-4 6-4z" fill="var(--ub)" stroke="var(--uk)" stroke-width="6" stroke-linejoin="round"/><path d="M10 52C10 28 28 12 52 12c9 0 17 2 23 6-22 0-38 12-42 34z" fill="var(--ua)"/><path d="M50 28c6-5 13-3 14 2s6 5 10 9-1 10-8 8-8-5-13-6-8-9-3-13zM74 52c5-2 9 2 8 7s-7 7-10 3-2-8 2-10zM30 30c4-3 8-1 7 3s-7 6-10 4 0-5 3-7z" fill="var(--uk)" opacity=".38"/>'
 };
-function known(t) { return !!(AIR[SAME[t] || t] || GROUND[t] || t === "patriot" || t === "hq9"); }
+var ENG = {redhorse: 1, cneng: 1};
+function known(t) { return !!(AIR[SAME[t] || t] || GROUND[t] || t === "patriot" || t === "hq9" || ENG[t]); }
 function art(t, turn) {
   var k = SAME[t] || t;
-  return AIR[k] ? air(k, turn || 0) : t === "patriot" || t === "hq9" ? GROUND.sam : GROUND[t] || "";
+  return AIR[k] ? air(k, turn || 0) : t === "patriot" || t === "hq9" ? GROUND.sam : ENG[t] ? GROUND.eng : GROUND[t] || "";
 }
 function svg(t, turn, cls) { return known(t) ? '<svg class="ushape' + (cls ? " " + cls : "") + '" viewBox="0 0 100 100" aria-hidden="true">' + art(t, turn) + "</svg>" : ""; }
 root.SFShape = {art: art, svg: svg, known: known};
