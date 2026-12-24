@@ -323,6 +323,7 @@ function resolveTurn() {
 /* Week 7: the White Cell screen plays the turn on the map (the projector view): every event in the
    White Cell view, or only what one side saw in that side's view. Seats play their own side on their screens. */
 function litLog(i) {
+  SFUI.logUpTo(i);
   document.querySelectorAll("#log li.on").forEach(function (li) { li.classList.remove("on"); });
   var li = i >= 0 && document.querySelector('#log li[data-i="' + i + '"]');
   /* scroll only the log's own box, never the page, so the map stays in view while the turn plays */
@@ -337,6 +338,8 @@ function watch(list, fresh) {
   }});
 }
 $("replayBtn").addEventListener("click", function () { watch(H.events, false); });
+/* the result shows once the last day has played (Captain Russell, 24 Dec 2026: no spoilers) */
+SFFX.onIdle(function () { if (H) render(); });
 setInterval(function () {
   if (!WATCHING && H.phase === "orders" && H.left == null && H.deadline && now() >= H.deadline) resolveTurn();
   drawClock();
@@ -422,7 +425,7 @@ function phaseCard() {
   if (ph === "replay") h += secsSel() + '<div class="row">' + (!WATCHING && SFFX.busy() ? '<button type="button" class="btn go" disabled>Playing back day ' + (H.game.turn - 1) + "...</button></div><p class=\"note\">Start day " + H.game.turn + " opens when the playback ends. Skip on the caption bar ends it now.</p>" : '<button type="button" class="btn go" data-act="start">Start day ' + H.game.turn + "</button></div>");
   if (ph === "orders") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more">+1 minute</button>' +
     '<button type="button" class="btn sm go" data-act="resolve">Resolve now</button></div>';
-  if (ph === "over") h += '<p class="note">' + esc(E.resultOf(H.game)) + ". " + H.game.vp.usa + " to " + H.game.vp.china + ".</p>";
+  if (ph === "over" && !SFFX.busy()) h += '<p class="note">' + esc(E.resultOf(H.game)) + ". " + H.game.vp.usa + " to " + H.game.vp.china + ".</p>";
   if (ph === "orders" || ph === "replay") h += planProg();
   return h + "</section>";
 }
@@ -506,13 +509,16 @@ function whiteCard() {
           : '<button type="button" class="btn sm go" data-act="wc-ok" data-cid="' + esc(k) + '">Let in</button><button type="button" class="lnk" data-act="wc-drop" data-cid="' + esc(k) + '">Turn away</button>') + "</div>"; }).join("") + "</div>" : "") +
     '<div class="row"><button type="button" class="btn sm" data-act="wc-copy">Copy White Cell link</button></div></section>';
 }
-function phaseTitle() { var ph = H.phase; return ph === "lobby" ? "Lobby" : ph === "plan" ? "Mission planning" : ph === "over" ? "Game over" : "Day " + H.game.turn + " of " + H.game.turns; }
+function phaseTitle() { var ph = H.phase; return ph === "over" && SFFX.busy() ? "Day " + H.game.turn + " results" : ph === "lobby" ? "Lobby" : ph === "plan" ? "Mission planning" : ph === "over" ? "Game over" : "Day " + H.game.turn + " of " + H.game.turns; }
 /* A White Cell screen's panel: what is happening, read only (the host laptop runs the clock and the match). */
 /* The balance strip and Victory Points by day (deep dive, 21 Dec 2026: what a projector needs at a glance, like a
    caster's bar): each side's VP as a share of the total, islands held, aircraft flying and supply, then a line per side
    of the VP after each day. Drawing only. */
+var balWas = "";
 function balanceCard() {
   var g = H.game; if (!g || H.phase === "lobby" || H.phase === "plan") return "";
+  /* the totals wait for the day's playback (Captain Russell, 24 Dec 2026: no spoilers) */
+  if (SFFX.busy() && balWas) return balWas;
   var vp = g.vp || {usa: 0, china: 0}, tot = (vp.usa || 0) + (vp.china || 0), share = tot ? (vp.usa || 0) / tot : .5;
   var isl = function (s) { return Object.keys(g.islands || {}).filter(function (k) { return g.islands[k].holder === s; }).length; };
   var air = function (s) { return g.units.filter(function (u) { return u.alive && u.side === s && E.UNITS[u.type] && E.UNITS[u.type].kind === "air"; }).length; };
@@ -527,7 +533,7 @@ function balanceCard() {
       '<path class="ax" d="M0 ' + Ht + "H" + Wd + '"/>' + E.SIDES.map(function (s) { return '<path class="ln ' + s + '" d="' + line(s) + '"/>'; }).join("") +
       pts.map(function (p, i) { return i === 1 && n > 6 ? "" : '<text x="' + (i / n * Wd).toFixed(1) + '" y="' + (Ht + 14) + '"' + (i === 0 ? ' class="s"' : i === n ? ' class="e"' : "") + ">" + (i ? "D" + i : "Start") + "</text>"; }).join("") + "</svg>";
   }
-  return h + "</section>";
+  return (balWas = h + "</section>");
 }
 function watchPanel() {
   var ph = H.phase, h = balanceCard() + '<section class="card"><h3>' + phaseTitle() + '</h3><p class="note">A White Cell screen: it watches both staffs. The host laptop runs the clock and the match.</p>' + (ph !== "lobby" ? planProg() : "") + "</section>";
@@ -635,7 +641,7 @@ function onPanel(act, t) {
 }
 function drawTop() {
   var g = H.game;
-  $("turnTxt").textContent = g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
+  $("turnTxt").textContent = g.over && SFFX.busy() ? "Day " + g.turn + " results" : g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
   $("roomTxt").textContent = "Room " + H.code + (WATCHING ? " · White Cell screen" : "");
   [].forEach.call(document.querySelectorAll("#viewSeg button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === H.view)); });
   /* one row per side: Victory Points, supply and research points (Captain Russell, 23 Dec 2026) */
@@ -649,6 +655,7 @@ function drawLog() {
   $("showMoves").checked = H.showMoves;
   $("replayBtn").hidden = SFFX.calm() || !H.events.some(function (e) { return e.at; });
   $("log").innerHTML = SFUI.logHtml(H.events, H.showMoves, "Nothing has happened yet. Each seat will see only what its own side saw.");
+  SFUI.logUpTo();
 }
 function render() {
   SFUI.inGame(H.phase !== "lobby" && H.phase !== "over");

@@ -460,6 +460,7 @@ html.bench .pf-who{display:none}
 .fxl .burst.kill .flash{fill:#fff;filter:drop-shadow(0 0 12px #f97316)}
 .fxl .burst.fizz .flash{fill:#e5e7eb;filter:none} .fxl .burst.fizz .ring,.fxl .burst.fizz .bit{stroke:#cbd5e1}
 .fxl .puff{fill:#cbd5e1}
+.fallsh{fill:#000} .fallsmoke{fill:#9aa3b2} .splash .drop{fill:#e0f2fe} .splash .wave{fill:none;stroke:#bae6fd;stroke-width:2}
 .fxl .ringfx{fill:none;stroke-width:3;stroke:#fff}
 .fxl .ringfx.usa{stroke:var(--usa)} .fxl .ringfx.china{stroke:var(--china)} .fxl .ringfx.go{stroke:var(--d250-go,#22c55e)}
 .fxl .ringfx.warn{stroke:var(--d250-gold,#f1be48);stroke-dasharray:4 4} .fxl .ringfx.sea{stroke:#7dd3fc}
@@ -764,7 +765,7 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
 @media (max-width:700px){.asbox select{min-width:0;max-width:62vw}}
 
 /* ---------- playtest wave 1 (Captain Russell, 13 Dec 2026) ---------- */
-#logbox[hidden]{display:none!important}
+#logbox[hidden],#log li[hidden]{display:none!important}
 .cb-cmd #logbox .loghead h2{font-size:14px}
 /* what this player orders stands out; the rest of its side steps back */
 .chip.mine{box-shadow:0 0 0 1.5px #fff,0 0 7px 1px rgba(255,255,255,.55);z-index:1}

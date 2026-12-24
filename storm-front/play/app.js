@@ -307,7 +307,7 @@ function drawTop() {
   var yh = ids.length ? (yk ? faceOf(yk, 28) : "") + yflag + '<span class="hatico" title="' + esc(SEAT[hn] || hn) + '">' + SFUI.img(SFUI.seatArt(hn), "", "") + "</span><b>" + hname(hn) + "</b>" : "";
   $("youTxt").title = myName() + (yseats ? ", " + yseats : "") + (S.side ? ", " + NAME[S.side] : "");
   if ($("youTxt").dataset.sig !== yh) { $("youTxt").innerHTML = yh; $("youTxt").dataset.sig = yh; }
-  $("turnTxt").textContent = S.over ? "Game over" : "Day " + S.turn + " of " + S.turns;
+  $("turnTxt").textContent = S.over && SFFX.busy() ? "Day " + S.lastTurn + " results" : S.over ? "Game over" : "Day " + S.turn + " of " + S.turns;
   var el = $("clock"), ms = leftNow();
   el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "" : "Day " + (S.turn - 1) + " results";
   el.hidden = !el.textContent;
@@ -329,6 +329,7 @@ function drawLog() {
   $("showMoves").checked = showMoves;
   $("replayBtn").hidden = !ev.some(function (e) { return e.at; });
   $("log").innerHTML = SFUI.logHtml(ev, showMoves, "Nothing yet. After each day this shows what your side saw happen.");
+  SFUI.logUpTo();
 }
 /* The turn plays on the map (fx.js); with reduced motion it steps through the log lines instead. */
 function replay(then) {
@@ -351,11 +352,14 @@ function replay(then) {
   })();
 }
 function litLog(i) {
+  SFUI.logUpTo(i);
   document.querySelectorAll("#log li.on").forEach(function (li) { li.classList.remove("on"); });
   var li = i >= 0 && document.querySelector('#log li[data-i="' + i + '"]');
   /* scroll only the log's own box, never the page, so the map stays in view while the turn plays */
   if (li) { li.classList.add("on"); var box = document.getElementById("log"); if (box.scrollHeight > box.clientHeight) box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2; }
 }
+/* the result shows once the last day has played (Captain Russell, 24 Dec 2026: no spoilers) */
+SFFX.onIdle(function () { if (S && S.side && S.view && !picking) draw(); });
 $("replayBtn").addEventListener("click", function () { replay(); });
 $("showMoves").addEventListener("change", function () { showMoves = this.checked; drawLog(); });
 function hlFrom(li) { clearTimeout(replayT); ui.highlight(li.dataset.at.split(",").map(Number)); }
