@@ -6,6 +6,7 @@ from PIL import Image, ImageDraw
 import os, sys, collections
 S=sys.argv[1].rstrip('/')+'/'; OUT=sys.argv[2].rstrip('/')+'/'
 NAVY=(20,24,36)
+Image.MAX_IMAGE_PIXELS=None  # the Main Base photo is 50 megapixels, his own file
 photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'f22':('F-22 Raptor.jpg',.5,.5),'j20':('J-20.jpg',.5,.5),'f35':('F-35.jpg',.5,.5),'j35':('J-35A.avif',.5,.45),
  'b2':('B-2 Spirit.jpg',.5,.45),'h6k':('H-6K.jpg',.5,.5),'kc46':('KC-46 Boom Out.jpg',.5,.5),'yy20':('YY-20 Drogues.jpg',.5,.5),
@@ -55,17 +56,36 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'u-lraam-china':('PL-15 missile.jpg',.5,.5),'it-decoy-china':('China Jet Decoy.jpg',.5,.47),
  'redhorse':('Red Horse USA.jpg',.5,.42),'cneng':('China Engineers.jpg',.5,.44),
  'u-rrr-china':('China Runway Repair.webp',.5,1),
+ # Captain Russell, 24 Dec 2026: his photos in place of the 3D renders (bases, SAM postures, loadouts, fighter tasks,
+ # Mass production, perks). The camouflage net photos are swapped: the one sent for the USA shows Chinese soldiers.
+ 'base-main-usa':('Main Base USA.jpg',.5,.5),
+ 'base-op-usa':('Outpost USA.jpg',.5,.5),'base-op-china':('Outpost China.webp',.5,.5),
+ 'sam-sensors':('Enhanced Sensors USA.webp',.5,.45),'sam-sensors-china':('Enhanced Sensors China.jpg',.5,.5),
+ 'sam-stealth':('SAM Stealth China.webp',.5,1),'sam-stealth-china':('SAM Stealth USA.jpg',.5,.5),
+ 'sam-hitrun':('Hit and Run USA.webp',.5,.5),'sam-hitrun-china':('Hit and Run China.webp',.5,.5),
+ 'lo-aa':('Air to Air USA.webp',.5,.5),'lo-aa-china':('Air to Air China.webp',.5,.55),
+ 'lo-sead':('SEAD USA.jpg',.5,.5),'lo-sead-china':('SEAD China.jpg',.5,.46),
+ 'task-sweep':('Sweep USA.jpg',.5,.565),'task-sweep-china':('Sweep China.jpeg',.5,.5),
+ 't-mass':('Mass Production China.webp',.5,.5),
+ 'perk-air-usa':('Aces USA.jpg',.5,.5),'perk-air-china':('Aces China.webp',.5,.5),
+ 'perk-seize-usa':('Hold on Landing USA.jpg',.5,.45),'perk-seize-china':('Hold on Landing China.webp',.5,1),
+ 'perk-defend-usa':('Scramble USA.webp',.5,.5),'perk-defend-china':('Scramble China.jpg',.5,.5),
+ 'perk-isr-usa':('Second Look.jpg',1,.5),'perk-isr-china':('Second Look.jpg',1,.5),
+ 'perk-sustain-usa':('Fast Builders USA.avif',.5,.45),'perk-sustain-china':('Fast Builders China.webp',.5,.55),
+ 'perk-strike-usa':('Burn Stockpile USA.avif',.5,.6),'perk-strike-china':('Burn Stockpile China.webp',.5,.5),
  'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
 # cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: a thin line down the edges, or a watermark at the foot
-CUT={'u-rrr-china':(.17,.12,.985,.93),'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
+CUT={'sam-stealth':(0,0,1,.93),'sam-stealth-china':(0,.165,.748,.73),'sam-hitrun-china':(.005,.005,.995,.995),'perk-air-china':(.008,0,1,1),
+     'lo-sead-china':(0,0,.885,1),'perk-seize-china':(0,0,1,.89),'perk-air-usa':(0,.155,1,.85),'u-rrr-china':(.17,.12,.985,.93),'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
 # where the aircraft sits in its photo (left, top, right, bottom, 0 to 1): the crop centers on it and it fills about
 # 90% of the picture, like the J-20 (Captain Russell, 24 Dec 2026); a fifth number sets another share
 BOX={'b2':(.071,.418,.826,.697),'c17':(.133,.026,.92,.73,.93),'cca':(.095,.16,.848,.53),'e3':(.074,.098,.937,.873),
  'f22':(.063,.054,.97,.832),'f35':(.14,.37,.886,.642),'h6k':(.038,.285,.97,.693),'kc46':(.04,.158,.822,.745),
- 'kj500':(.034,.2,.962,.743),'rq4':(.216,.288,.851,.691),'wz7':(.11,.51,.608,.782),'y20':(.017,.2,.985,.86)}
+ 'task-sweep-china':(.268,.285,.832,.745),'lo-sead':(.32,.225,1,.615),'perk-defend-usa':(.28,.36,.67,.57,.62),
+ 'perk-defend-china':(.08,.28,.85,.84),'kj500':(.034,.2,.962,.743),'rq4':(.216,.288,.851,.691),'wz7':(.11,.51,.608,.782),'y20':(.017,.2,.985,.86)}
 def frame(im,b):
     fill=b[4] if len(b)>4 else .9; w,h=im.size; l,t,r,d=b[0]*w,b[1]*h,b[2]*w,b[3]*h
     cw=min(max((r-l)/fill,(d-t)/fill*W/H),w,h*W/H); ch=cw*H/W
@@ -73,6 +93,18 @@ def frame(im,b):
     return im.crop((int(x),int(y),int(x+cw),int(y+ch))).resize((W,H),Image.LANCZOS)
 def inset(im,k):
     l,t,r,b=CUT.get(k,(0,0,1,1)); return im.crop((int(l*im.width),int(t*im.height),int(r*im.width),int(b*im.height)))
+# a portrait photo of an aircraft in open sky: the sky runs on past its sides, so the whole aircraft fits
+PAD={'perk-air-usa'}
+def widen(im):
+    w,h=im.size; W2=round(h*16/9); x=(W2-w)//2; e=max(4,w//30)
+    bg=Image.new('RGB',(W2,h))
+    for i in (0,1):
+        c=im.crop((0,0,e,h) if not i else (w-e,0,w,h)).resize((1,h),Image.BOX).resize((W2-x-w if i else x,h))
+        bg.paste(c,(x+w if i else 0,0))
+    m=Image.new('L',(w,1),255); m.putdata([min(255,int(255*min(j,w-1-j)/e/2)) for j in range(w)])
+    under=Image.new('RGB',(w,h)); L=im.crop((0,0,e,h)).resize((1,h),Image.BOX); R=im.crop((w-e,0,w,h)).resize((1,h),Image.BOX)
+    under.paste(L.resize((w//2,h)),(0,0)); under.paste(R.resize((w-w//2,h)),(w//2,0))
+    bg.paste(Image.composite(im,under,m.resize((w,h))),(x,0)); return bg
 def cover(im,fx,fy):
     r=W/H; w,h=im.size
     if w/h>r: nw=int(h*r); x=int(min(max(fx*w-nw/2,0),w-nw)); im=im.crop((x,0,x+nw,h))
@@ -88,9 +120,12 @@ def cutwhite(im, thr=235):
         if a==0 or (r>thr and g>thr and b>thr):
             px[x,y]=(0,0,0,0); q.extend([(x+1,y),(x-1,y),(x,y+1),(x,y-1)])
     return im.crop(im.getbbox())
+ONLY=set(sys.argv[3:])  # names after the folders redo only those
 for k,(f,fx,fy) in photo.items():
+    if ONLY and k not in ONLY: continue
     im=Image.open(S+f).convert('RGB')
-    (frame(im,BOX[k]) if k in BOX else cover(inset(im,k),fx,fy)).save(OUT+k+'.webp',quality=72,method=6)
+    (frame(im,BOX[k]) if k in BOX else cover(widen(inset(im,k)) if k in PAD else inset(im,k),fx,fy)).save(OUT+k+'.webp',quality=72,method=6)
+if ONLY: sys.exit()
 for k,f in emblem.items():
     im=Image.open(S+f).convert('RGBA')
     if k=='i-defector': im=cutwhite(im.convert('RGB'))
