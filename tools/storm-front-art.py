@@ -53,6 +53,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'u-lift-china':('China Y-20 Airlift (CC0, King Rodriguez).jpg',.5,.33),
  'u-farp-china':('China J-10 Ground Refueling.jpg',.12,.5),'u-pods-china':('China Targeting Pod (CC BY-SA 4.0, Benlisquare).jpg',.5,.305),
  'u-lraam-china':('PL-15 missile.jpg',.5,.5),'it-decoy-china':('China Jet Decoy.jpg',.5,.47),
+ 'redhorse':('Red Horse USA.jpg',.5,.42),
  'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
