@@ -806,7 +806,7 @@ function play(map, events, opts) {
           liveVp(e.side, e.vp, e); return Promise.all([floatText(layer, at, "+" + e.vp + " VP", e.side, 1100), ring(layer, at, e.side, 24, 700)]); });
       case "burn": return burnCrates(layer, at, (/burns (\d+)/.exec(e.text || "") || [0, 2])[1]);
       case "ace": return aceStar(layer, at);
-      case "repair": return Promise.all([ring(layer, at, "go", 20, 600), floatText(layer, at, e.unit ? "REPAIRED" : "REPAIR", "go", 900)]);
+      case "repair": return Promise.all([ring(layer, at, "go", 20, 600), floatText(layer, at, e.start ? "REPAIRS STARTED" : "REPAIRED", "go", 900)]);
       case "adapt": return Promise.all([ring(layer, at, e.side, 20, 700), floatText(layer, at, "NEW TARGET", e.side, 1000)]);
       case "hold": return Promise.all([ring(layer, at, e.side, 18, 600), floatText(layer, at, "HOLDS FIRE", e.side, 1000)]);
       case "move": return e.land ? chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, /RED HORSE|engineers/i.test(String(e.text)) ? "ENGINEERS ASHORE" : "SAM ASHORE", e.side, 900); }) : wait(300);

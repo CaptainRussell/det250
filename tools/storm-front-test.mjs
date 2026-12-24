@@ -1012,6 +1012,31 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     const w = E.resolve(quiet(g2), {}).state; ok(!fwd(w, s).length && team(w, s).work, s + ": with the garrison gone the Outpost waits");
     q = E.resolve(quiet(q.state), {}); ok(fwd(q.state, s).length === 1 && fwd(q.state, s)[0].x === land[0], s + ": the island Outpost opens");
   }
+  // engineers repair bases (24 Dec 2026)
+  for (const s of ["usa", "china"]) {
+    const fix = (g) => ({ [s]: { units: { [team(g, s).id]: { fix: true } } } }), errs = (g, o) => E.validate(g, s, okAll(g, s, o[s])).errors;
+    const h = quiet(real({ seed: 131 })), mb = h.bases[s === "usa" ? "usa-main" : "cn-main"]; put(h, mb.x, mb.y, s);
+    ok(/Nothing to repair/.test(errs(h, fix(h))[0] || ""), s + ": no repair on a healthy base");
+    mb.runway = "cratered"; mb.hp = 5;
+    const off = structuredClone(h); put(off, mb.x + (s === "usa" ? 1 : -1), mb.y, s); off.bases = structuredClone(h.bases);
+    ok(/on one of your bases/.test(errs(off, fix(off))[0] || ""), s + ": the team must stand on the base");
+    ok(E.spendsOf(h, s, fix(h)[s])[0].cost === 2 && E.spendsOf(h, s, fix(h)[s])[0].by === "JFACC" && !errs(h, fix(h)).length, s + ": a repair costs 2, approved by the JFACC");
+    const none = E.resolve(quiet(structuredClone(h)), {}).state;
+    ok(none.bases[mb.id].runway === "cratered" && none.bases[mb.id].hp === 5, s + ": nothing repairs itself without engineers");
+    let q = E.resolve(quiet(structuredClone(h)), fix(h)).state, b1 = q.bases[mb.id];
+    ok(b1.runway === "cratered" && team(q, s).work.fix === mb.id && q.supply[s] === h.supply[s] - 2 + 8 && E.moveCells(q, team(q, s)).length <= 1 && errs(q, fix(q)).length === 1, s + ": the first day the team works, is paid and stays put");
+    const gone = structuredClone(q); team(gone, s).alive = false;
+    ok(E.resolve(quiet(gone), {}).state.bases[mb.id].runway === "cratered", s + ": the repair is lost with the team");
+    const back = structuredClone(q); team(back, s).work.turn = back.turn;   // what a new hit does
+    ok(E.resolve(quiet(back), {}).state.bases[mb.id].runway === "cratered", s + ": work set back a day isn't done today");
+    q = E.resolve(quiet(q), {}).state;
+    ok(q.bases[mb.id].runway === "open" && q.bases[mb.id].hp === 7 && !team(q, s).work && Object.keys(q.bases).length === 2, s + ": the next day the runway opens, 2 hit points are back and the team is free");
+    q = E.resolve(quiet(E.resolve(quiet(q), fix(q)).state), {}).state;
+    ok(q.bases[mb.id].hp === E.BASE_HP.main, s + ": repairs never pass full hit points");
+    const fast = structuredClone(h); fast.upgrades[s].done.rrr = true;
+    const f1 = E.resolve(quiet(fast), fix(fast)).state;
+    ok(E.fixCost(fast, s) === 1 && f1.bases[mb.id].runway === "open" && f1.bases[mb.id].hp === 7 && !team(f1, s).work, s + ": Rapid runway repair finishes the same day for 1");
+  }
   // hitting an Outpost: 3 hit points, 8 VP, its buildings go with it
   const strike = (coa) => {
     const q = quiet(E.newGame({ seed: 124 })); if (coa) E.setPerk(q, "usa", coa);
