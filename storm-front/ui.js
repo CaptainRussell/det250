@@ -798,7 +798,7 @@ function make(cfg) {
       }
     }
     var reach = {}, pickable = {}, satAll = sd ? E.satAreas(st(), sd) : [], satMore = sd && !E.satUsed(st(), sd);
-    /* a satellite aim the A2/A6 picked or locked in, not yet approved: its photo area is outlined (Captain Russell, 19 Dec 2026) */
+    /* a satellite aim the A2/A6 picked or locked in, not yet approved: its photo area gets a dashed bubble (satSvg) */
     var satAimAreas = satMore && O() ? E.satAims(O()).map(function (q) { return E.satBox(g, sd, q.at); }) : [];
     /* the cells where the selected aircraft would run dry without a tanker in reach (Captain Russell, 20 Dec 2026); moveLines draws both */
     var dry = {};
@@ -904,8 +904,7 @@ function make(cfg) {
       if ((sel && sel.x === xx && sel.y === yy) || cellOn) cls.push("selcell");
       else if (sel && O() && O().units[sel.id] && O().units[sel.id].to && O().units[sel.id].to[0] === xx && O().units[sel.id].to[1] === yy) cls.push("selto");
       if (fx[k]) cls = cls.concat(fx[k].c);
-      if (satAll.some(function (q) { return E.inZone(q, xx, yy); })) cls.push("sat");
-      if (satAimAreas.some(function (q) { return E.inZone(q, xx, yy); })) { cls.push("sataim"); tipsX.push("Satellite aim, waiting on the JFACC's approval"); }
+      if (satAimAreas.some(function (q) { return E.inZone(q, xx, yy); })) { tipsX.push("Satellite aim, waiting on the JFACC's approval"); }
       /* an enemy base this side hasn't found stays off its map (19 Dec 2026) */
       var bv = b && (v ? v.bases.filter(function (q) { return q.id === b.id; })[0] : unset(b.side) ? null : b);
       if (bv) {
@@ -939,7 +938,7 @@ function make(cfg) {
       /* hex grid (Captain Russell, 13 Dec 2026): the button is the hex itself (its shape, colour and click area) and
          what stands on it (units, base and building tags) sits in a layer above that the hex shape doesn't clip */
       var pos = "--hx:" + E.hexLeft(xx, yy) + ";--hy:" + E.hexTop(xx, yy);
-      html += '<button type="button" class="' + cls.join(" ") + '" style="' + pos + '" data-x="' + xx + '" data-y="' + yy + '" aria-label="' + cellLabel(xx, yy, b, isl, list.length) + ", " + esc(tips.join(", ")) + '" title="' + esc(tips.join(". ")) + '"><i class="hx"></i></button>';
+      html += '<button type="button" class="' + cls.join(" ") + '" style="' + pos + '" data-x="' + xx + '" data-y="' + yy + '" aria-label="' + cellLabel(xx, yy, b, isl, list.length) + ", " + esc(tips.join(", ")) + '"' + (ui.pick === "sat" ? "" : ' title="' + esc(tips.join(". ")) + '"') + '><i class="hx"></i></button>';
       if (list.length || b || bat[k] || hit[k]) tops += '<div class="cl' + (cls.indexOf("fog") >= 0 ? " fog" : "") + '" style="' + pos + '">' + inner + "</div>";
     }
     /* a radar island that changed hands widens the view as its name takes the new color */
@@ -1169,6 +1168,16 @@ function make(cfg) {
     });
     return h;
   }
+  /* the satellite's photos wear the same bubble (Captain Russell, 24 Dec 2026): solid once taken, dashed while the JFACC
+     has yet to approve, and the one under the pointer (at) while the A2/A6 aims */
+  function satSvg(at) {
+    var sd = cfg.side(), g = st(), o = O(); if (!sd || g.over) return "";
+    var tone = seatTone("A2"), had = E.satAreas(g, sd), aims = o && !E.satUsed(g, sd) ? E.satAims(o) : [], many = had.length + E.satLeft(g, sd) > 1;
+    var name = function (n) { return many ? "Photo " + n : "Photo"; }, slot = function (f) { return had.length || f === "sat2" ? 2 : 1; }, one = function (box, n, cls, dash) { return bubble(box, {r: box[2], name: n}, tone, cls, dash); };
+    if (at) return one(at, name(slot(satOpen())), "end", 0);
+    return had.map(function (b, i) { return one(b, name(i + 1) + " taken", "took", 0); }).join("") +
+      aims.map(function (q) { return one(E.satBox(g, sd, q.at), name(slot(q.f)) + " waiting", "end", 1); }).join("");
+  }
   /* pointing at a cell shows the bubble from where a right click would leave the unit */
   var aimKey = "";
   function rangeAim(cell, shift) {
@@ -1180,7 +1189,7 @@ function make(cfg) {
     aimKey = box._aim = k; box.innerHTML = rangeSvg(to);
   }
   function overlay() {
-    var sets = orderSets(), rng = rangeSvg(null); if (!sets.length && !rng) return "";
+    var sets = orderSets(), rng = rangeSvg(null), sat = satSvg(); prevKey = ""; if (!sets.length && !rng && !sat) return "";
     var lines = "", c = CELL, mid = function (p) { var m = E.hexMid(p[0], p[1]); return [m[0] * c, m[1] * c]; };
     /* Lines and reticles that weren't there last draw get class "new" and draw in (week 7). */
     var prev = ui.ovPrev || {}, now = {};
@@ -1206,7 +1215,7 @@ function make(cfg) {
     });
     ui.ovPrev = now;
     var mk = function (id, fill) { return '<marker id="arr-' + id + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="' + fill + '"/></marker>'; };
-    return '<svg class="ov" viewBox="0 0 ' + E.mapW() * c + " " + E.mapH() * c + '" aria-hidden="true"><defs>' + Object.keys(SEAT_KEY).map(function (q) { return mk(SEAT_KEY[q], seatTone(q)); }).join("") + mk("usa", "#3b82f6") + mk("china", "#f97316") + mk("home", "#f59e0b") + '</defs><g class="rngs">' + rng + "</g>" + lines + "</svg>";
+    return '<svg class="ov" viewBox="0 0 ' + E.mapW() * c + " " + E.mapH() * c + '" aria-hidden="true"><defs>' + Object.keys(SEAT_KEY).map(function (q) { return mk(SEAT_KEY[q], seatTone(q)); }).join("") + mk("usa", "#3b82f6") + mk("china", "#f97316") + mk("home", "#f59e0b") + '</defs><g class="sats">' + sat + '</g><g class="satp"></g><g class="rngs">' + rng + "</g>" + lines + "</svg>";
   }
   /* Where each move ends (Captain Russell, 13 Dec 2026: with several units stacked on a base it was hard to see
      which one goes where): a dashed ghost of the unit sits on its end cell, one per unit, stacked under each other. */
@@ -2772,11 +2781,7 @@ function make(cfg) {
   function satPreview(c) {
     var box = c ? pickBox(+c.dataset.x, +c.dataset.y) : null, k = box ? ui.pick + box.join() : "";
     if (k === prevKey) return; prevKey = k;
-    els.map.querySelectorAll(".cell.satprev").forEach(function (q) { q.classList.remove("satprev"); });
-    if (!box) return;
-    E.zoneCells(box).forEach(function (c) {
-      var q = els.map.querySelector('.cell[data-x="' + c[0] + '"][data-y="' + c[1] + '"]'); if (q) { q.classList.add("satprev"); }
-    });
+    var g = els.map.querySelector(".ov .satp"); if (g) g.innerHTML = box ? satSvg(box) : "";
   }
   els.map.addEventListener("mousemove", function (e) { if (lastTouch) return; var c = e.target.closest(".cell"); satPreview(c); showTip(c, e); rangeAim(c, e.shiftKey); hoverRead(c); });
   els.map.addEventListener("mouseleave", function () { satPreview(null); hideTip(); rangeAim(null); });
