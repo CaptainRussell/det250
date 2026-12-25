@@ -712,10 +712,10 @@ function inMark(m, x, y) { return Array.isArray(m) && m.length === 2 && typeof m
 /* A tanker refuels aircraft this close: 3 cells, 4 with Tanker boom. */
 function tankerReach(st, side) { return has(st, side, "boom") ? 4 : 3; }
 /* Fighter tasking (A3): Sweep fights the enemy fighters first; Hunt goes for bombers, tankers, radar planes and
-   other support aircraft first, at -1 when it has to slip past enemy fighters to do it. */
+   other support aircraft first (no lower chance for it since 25 Dec 2026, Captain Russell). */
 var TASKS = {
-  sweep: {name: "Sweep", fx: "Fight fighters first", text: "Fights the enemy fighters first, so they can't reach your bombers and support planes."},
-  hunt: {name: "Hunt", fx: "Bombers and support first", text: "Goes for bombers, tankers, radar planes and drones first. Hits 15% less often when it has to slip past enemy fighters."}
+  sweep: {name: "Sweep"},
+  hunt: {name: "Hunt"}
 };
 function taskOf(u) { return u && u.task === "hunt" ? "hunt" : "sweep"; }
 /* Can this unit take a fighter task? Air superiority fighters and multirole jets (on any loadout; it counts on air-to-air). */
@@ -952,14 +952,14 @@ function swarmed(st, a, at) {
 /* kind: "aa" (air-to-air), "sam" (SAM at an aircraft), "strike" (an aircraft hits a ground target),
    "salvo" (a cruise missile or DF-26 hits its target), "intercept" (a SAM at a missile).
    ctx: {mainEffort (the shooter's focus key), theirFocus (the target side's focus), from: [x,y] for a salvo's bomber, target: [x,y], at: function (unit) giving where a unit will be, for a preview (Swarm),
-   missile: label for the DF-26, hunt: a Hunt fighter slipping past enemy fighters, marked: the target sits in the A2's designated area}.
+   missile: label for the DF-26, marked: the target sits in the A2's designated area}.
    kind "sead": a multirole jet's anti-radiation missile at a SAM. */
 function odds(st, a, t, kind, ctx) {
   ctx = ctx || {};
   var da = def(a), parts = [], net = 0;
   function add(label, n) { if (n) { parts.push([label, n]); net += n; } }
   var at = kind === "salvo" ? null : [a.x, a.y];
-  if (kind === "aa") { add(da.short + " air-to-air", da.aa); add(def(t).short + " evades", -(def(t).evade || 0)); if (ctx.hunt) add("Past enemy fighters", -1); if (swarmed(st, a, ctx.at)) add("Swarm", 1); }
+  if (kind === "aa") { add(da.short + " air-to-air", da.aa); add(def(t).short + " evades", -(def(t).evade || 0)); if (swarmed(st, a, ctx.at)) add("Swarm", 1); }
   if (kind === "sead") { add(da.short + " anti-radiation missile", 3); if (def(t).sam && samMode(t) === "sensors") add("Radar on (Enhanced Sensors)", 1); }
   if (kind === "sam") { if (a.type === "garrison") add("Island missiles", ISL_MSL.power); else add(da.short, da.sam); add(def(t).short + " evades", -(def(t).evade || 0)); }
   if (kind === "intercept") {
@@ -1548,8 +1548,8 @@ function resolve(prev, rawOrders) {
     if (!inRange.length) return;
     var fighters = inRange.filter(shootsAir), others = inRange.filter(function (t) { return !shootsAir(t); });
     /* Sweep (the default): escorts screen, fight the fighters first. Hunt: go for the support aircraft first. */
-    var hunt = taskOf(a) === "hunt" && others.length > 0, past = hunt && fighters.length > 0;
-    var sh = {a: a, past: past, near: fighters.length > 0, pools: [inRange.filter(function (t) { return marked(a.side, t); })].concat(hunt ? [others, fighters] : [fighters, others])};
+    var hunt = taskOf(a) === "hunt" && others.length > 0;
+    var sh = {a: a, pools: [inRange.filter(function (t) { return marked(a.side, t); })].concat(hunt ? [others, fighters] : [fighters, others])};
     shots.push(sh); if (surge[a.id]) shots.push(sh);
   });
   /* Focus fire (Captain Russell, 24 Dec 2026: put the shots on one aircraft and kill it, don't wound several). A side's
@@ -1558,7 +1558,7 @@ function resolve(prev, rawOrders) {
      What the A2 designated comes before Sweep and Hunt (Captain Russell, the same day). */
   function hitsLeft(t) { return t.hp - (dmg[t.id] || 0); }
   function poolOf(sh) { for (var i = 0; i < sh.pools.length; i++) { var p = sh.pools[i].filter(function (t) { return hitsLeft(t) > 0; }); if (p.length) return p; } return []; }
-  function aaPct(sh, t) { return odds(st, sh.a, t, "aa", {mainEffort: ME[sh.a.side], hunt: !shootsAir(t) && (sh.past || (sh.near && marked(sh.a.side, t)))}).pct; }
+  function aaPct(sh, t) { return odds(st, sh.a, t, "aa", {mainEffort: ME[sh.a.side]}).pct; }
   /* the chance that at least n of these shots hit */
   function chanceOf(pcts, n) {
     var d = [1];

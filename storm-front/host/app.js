@@ -497,7 +497,7 @@ function seatBoard(ro) {
     return '<div class="sbcol"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + "</p>" + E.SEATS.map(function (st) {
       var k = s + ":" + st.id, c = H.clients[H.seats[k]];
       return '<div class="sbrow"><span>' + esc(st.name.split(" /")[0]) + "</span>" + (c && c.bot ? SFUI.robot(22) : c && c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + (c ? (c.bot ? "Computer" : esc(c.name)) : '<small>Open</small>') + "</b>" +
-        (c && !ro && !WATCHING ? '<button type="button" class="lnk" data-act="kick" data-seat="' + esc(k) + '" title="Free this seat">Free</button>' : "") + "</div>";
+        (c && !ro && !WATCHING ? '<button type="button" class="lnk" data-act="kick" data-seat="' + esc(k) + '">Free</button>' : "") + "</div>";
     }).join("") + "</div>";
   }).join("") + "</div>";
 }

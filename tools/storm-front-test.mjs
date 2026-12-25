@@ -1474,8 +1474,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   r = E.resolve(g, { usa: { units: { [fa.id]: { task: "hunt" } } } });
   sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
   ok(sh && sh.target === byLabel(g, "china", "H-6K 1").id && sh.hunt, "on Hunt it goes for the bomber");
-  const o1 = E.odds(g, fa, byLabel(g, "china", "H-6K 1"), "aa", {}), o2 = E.odds(g, fa, byLabel(g, "china", "H-6K 1"), "aa", { hunt: true });
-  ok(sh.pct === o2.pct && o2.net === o1.net - 1, "slipping past the enemy fighter costs -1");
+  ok(sh.pct === E.odds(g, fa, byLabel(g, "china", "H-6K 1"), "aa", {}).pct, "Hunt past an enemy fighter hits as often as any other shot");
   ok(r.state.units.find(u => u.id === fa.id).task === "hunt", "the task stays set until the A3 changes it");
   g = pin(E.newGame({ seed: 83 })); noSams(g);
   fa = place(g, "usa", "F-22 1", 8, 4); fa.task = "hunt"; place(g, "china", "H-6K 1", 7, 3);
@@ -1506,7 +1505,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const dh = place(g, "china", "H-6K 1", 7, 3);
   r = E.resolve(g, { usa: { mark: [6, 3] } });
   sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
-  ok(sh && sh.target === dh.id && sh.pct === E.odds(g, fa, dh, "aa", { hunt: true }).pct, "a fighter goes for the bomber in the A2's area first, past the enemy fighter");
+  ok(sh && sh.target === dh.id && sh.pct === E.odds(g, fa, dh, "aa", {}).pct, "a fighter goes for the bomber in the A2's area first, past the enemy fighter");
   // D3 SEAD loadout
   g = pin(E.newGame({ seed: 84 })); noSams(g);
   const f35 = place(g, "usa", "F-35A 1", 6, 4);

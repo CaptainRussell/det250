@@ -440,7 +440,7 @@ function ewToggle(cur) {
 function coaToggle(plan, cur) {
   var b = built(plan), rec = recOf(plan); if (!b.length) return "";
   return '<div class="seg sm ewtog" role="group" aria-label="COA on the map">' + b.map(function (n) {
-    return '<button type="button" data-act="p-show" data-n="' + n + '" aria-pressed="' + (cur === n) + '"' + (rec === n ? ' title="Recommended to the JFACC"' : "") + ">COA " + (n + 1) + (rec === n ? " ★" : "") + "</button>"; }).join("") + "</div>";
+    return '<button type="button" data-act="p-show" data-n="' + n + '" aria-pressed="' + (cur === n) + '"' + ">COA " + (n + 1) + (rec === n ? " ★" : "") + "</button>"; }).join("") + "</div>";
 }
 /* the COA on the map: the one picked on the switch, else the recommended one, else the first built */
 function shownCoa(plan, show) { var b = built(plan), r = recOf(plan); return b.indexOf(show) >= 0 ? show : r != null ? r : b.length ? b[0] : null; }
@@ -464,7 +464,7 @@ function planMap(side, x, o) {
   var okGlow = "";
   if (o.pick) homeCells(side).forEach(function (c) {
     var bad = E.baseSpotOk(side, c[0], c[1], SLOTS.filter(function (q) { return q[0] !== o.pick; }).map(function (q) { return B[q[0]]; }));
-    h += '<path class="hpick' + (bad ? " bad" : "") + '" d="' + hexPath(c[0], c[1]) + '" data-act="p-spot" data-x="' + c[0] + '" data-y="' + c[1] + '"><title>' + esc(bad || "Put the " + SLOTS.filter(function (q) { return q[0] === o.pick; })[0][1] + " here") + "</title></path>";
+    h += '<path class="hpick' + (bad ? " bad" : "") + '" d="' + hexPath(c[0], c[1]) + '" data-act="p-spot" data-x="' + c[0] + '" data-y="' + c[1] + '">' + (bad ? "<title>" + esc(bad) + "</title>" : "") + "</path>";
     if (!bad) okGlow += hexPath(c[0], c[1]);
   });
   /* Terrain you can read (Captain Russell, 19 Dec 2026: terrain matters, so make it interactive on Mission analysis
@@ -497,7 +497,7 @@ function planMap(side, x, o) {
   /* Mission analysis: each side's flag over its home land */
   var fl = o.flags ? E.SIDES.map(function (sd) { var m = root.SFUI && root.SFUI.flagSpot ? root.SFUI.flagSpot(sd) : E.hexMid.apply(null, homeMid(sd));
     return '<span class="pflag ' + sd + '" style="left:' + (m[0] / E.mapW() * 100).toFixed(2) + "%;top:" + (m[1] / E.mapH() * 100).toFixed(2) + '%">' + art("flag-" + sd + ".webp") + "<b>" + esc(NAME[sd]) + "</b></span>"; }).join("") : "";
-  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + '<div class="inames" style="--mw:' + E.mapW() + '">' + (root.SFUI && root.SFUI.seaLabel ? root.SFUI.seaLabel() : "") + nm + "</div>" + fl + (o.pins ? '<button type="button" class="btn sm pinbtn pmpin' + (o.pick ? pinCorner(side) : "") + '" data-act="p-pin" aria-pressed="false" title="Drop a pin your staff sees (P, or Alt + click a cell)">&#128205; Drop pin</button>' : "") + (o.ewTog ? ewToggle(o.ewTog) : "") + (o.tog || "") + "</div>";
+  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + '<div class="inames" style="--mw:' + E.mapW() + '">' + (root.SFUI && root.SFUI.seaLabel ? root.SFUI.seaLabel() : "") + nm + "</div>" + fl + (o.pins ? '<button type="button" class="btn sm pinbtn pmpin' + (o.pick ? pinCorner(side) : "") + '" data-act="p-pin" aria-pressed="false" title="P, or Alt + click a cell">&#128205; Drop pin</button>' : "") + (o.ewTog ? ewToggle(o.ewTog) : "") + (o.tog || "") + "</div>";
 }
 /* Day 1 forces (Captain Russell, 21 Dec 2026): what the staff starts with, by seat, so the COA pick is made knowing
    the force. A tile opens Force Development (view only in planning) on that unit. */
@@ -641,7 +641,7 @@ function coaTargets(plan, side, n, ok, only) {
 function coaCard(plan, side, n, ok, on, canRec) {
   var c = plan.coas[n], rec = recOf(plan) === n;
   return '<article class="ecard ccard ' + side + (on ? " on" : "") + '" data-act="p-show" data-n="' + n + '"><div class="cchead"><button type="button" class="ccname" data-act="p-show" data-n="' + n + '" data-tip="coa:' + c.sch + '" aria-pressed="' + on + '"><span class="cnum2">COA ' + (n + 1) + "</span><b>" + esc(schName(c.sch)) + "</b></button>" +
-    (rec ? '<span class="tag rec" title="Recommended to the JFACC">★ Recommended</span>' : canRec ? '<button type="button" class="btn sm recb" data-act="p-rec" data-n="' + n + '" title="Recommend this COA to the JFACC">☆ Recommend</button>' : "") + "</div>" +
+    (rec ? '<span class="tag rec">★ Recommended</span>' : canRec ? '<button type="button" class="btn sm recb" data-act="p-rec" data-n="' + n + '">☆ Recommend</button>' : "") + "</div>" +
     coaTargets(plan, side, n, ok) + "</article>";
 }
 function perkLine(k, side, label) { var q = E.perkInfo(k); return q ? '<div class="pkline pkcoa" data-tip="perk:' + q.k + '">' + art(E.perkArt(q.k, side)) + "<span><small>" + esc(label) + "</small><b>" + esc(q.name) + "</b></span></div>" : ""; }
@@ -754,8 +754,8 @@ function planHtml(plan, side, o) {
   if (!ph0) tab = STEPS[ti].k;
   /* two rows (Captain Russell, 21 Dec 2026: one row wrapped Who does what? to the left, where its pop-out ran off
      the screen): the side and the tools on top, the steps under them */
-  var h = '<div class="planroom"><div class="prhead"><div class="prtop"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " planning" + (o.clock ? '<span class="' + o.clock.cls + ' prclock" data-planclock title="Planning time left">' + esc(o.clock.txt) + "</span>" : "") + "</p>" +
-    '<div class="prtools">' + (o.hat || "") + (o.fd ? '<button type="button" class="btn sm fdplan" data-act="p-fd" title="Every building and unit and what each does. Nothing can be bought until day 1.">' + (root.SFUI ? root.SFUI.TREE_SVG : "") + "Force Development</button>" : "") + helpPop() + "</div></div>" +
+  var h = '<div class="planroom"><div class="prhead"><div class="prtop"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " planning" + (o.clock ? '<span class="' + o.clock.cls + ' prclock" data-planclock>' + esc(o.clock.txt) + "</span>" : "") + "</p>" +
+    '<div class="prtools">' + (o.hat || "") + (o.fd ? '<button type="button" class="btn sm fdplan" data-act="p-fd">' + (root.SFUI ? root.SFUI.TREE_SVG : "") + "Force Development</button>" : "") + helpPop() + "</div></div>" +
     '<div class="prtabs" role="tablist">' + STEPS.map(function (t, i) {
       var st = i < plan.step ? " done" : i > plan.step ? " later" : "";
       return '<button type="button" role="tab" class="prtab' + (ti === i && !ph0 ? " on" : "") + st + '" data-act="p-tab" data-tab="' + t.k + '" aria-selected="' + (ti === i && !ph0) + '"' + (i > plan.step ? " disabled" : "") + (ti === i && !ph0 ? " autofocus" : "") + ">" + (i < plan.step ? "✓ " : "") + (i + 1) + ". " + esc(t.name) +
@@ -897,7 +897,7 @@ function playCard(plan, o) {
   if (top) {
     /* the badge reads COA beside the COA's picture (Captain Russell, 23 Dec 2026: no text over the art); a click draws it over the live map (22 Dec 2026) */
     var cn = c ? esc(coaTitle(c, plan.pick.coa)) : "";
-    var th = c ? '<button type="button" class="mebadge coabadge ' + sd + (o.cov ? " on" : "") + '" data-act="p-read" data-side="' + sd + '" title="Show our COA on the map: ' + cn + '" aria-pressed="' + !!o.cov + '" aria-label="Show our COA on the map: ' + cn + '"><b>COA</b>' + img(pic || "") +
+    var th = c ? '<button type="button" class="mebadge coabadge ' + sd + (o.cov ? " on" : "") + '" data-act="p-read" data-side="' + sd + '" aria-pressed="' + !!o.cov + '" aria-label="Show our COA on the map: ' + cn + '"><b>COA</b>' + img(pic || "") +
       "</button>" : "";
     if (top.innerHTML !== th) top.innerHTML = th;
   }

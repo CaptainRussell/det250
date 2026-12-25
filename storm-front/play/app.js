@@ -273,7 +273,7 @@ function staffBox(inl) {
     var k = sd + ":" + st.id, holder = S.seats[k], mine = S.mine.indexOf(k) >= 0, key = S.seatKeys && S.seatKeys[k], tp = isBot(k);
     var f = holder ? (key || tp ? seatFace(k, inl ? 26 : 32) : '<span class="stfi">' + esc(initials(holder)) + "</span>") : '<span class="stfe" aria-hidden="true"></span>';
     var sw = mine && multi, tag = sw ? "button" : "span";
-    return "<" + tag + (sw ? ' type="button" data-hat="' + esc(st.id) + '" aria-pressed="' + (hat === st.id) + '"' : "") + ' class="stft' + (mine ? " mine" : "") + (sw ? " sw" : "") + (hat === st.id ? " hat" : "") + (lead === st.id ? " lead" : "") + '" title="' + esc(st.long + ": " + (lead === st.id ? "leading this step. " : "") + (holder ? holder + (mine ? " (you)" : "") : "open") + (sw ? (hat === st.id ? ". The hat you wear now." : ". Click to wear this hat.") : "")) + '">' + (lead === st.id ? '<em class="ldtag">Leading</em>' : "") + f + "<b>" + esc(st.name.split(" /")[0]) + "</b></" + tag + ">";
+    return "<" + tag + (sw ? ' type="button" data-hat="' + esc(st.id) + '" aria-pressed="' + (hat === st.id) + '"' : "") + ' class="stft' + (mine ? " mine" : "") + (sw ? " sw" : "") + (hat === st.id ? " hat" : "") + (lead === st.id ? " lead" : "") + '" title="' + esc(st.long + ": " + (holder ? holder + (mine ? " (you)" : "") : "open")) + '">' + (lead === st.id ? '<em class="ldtag">Leading</em>' : "") + f + "<b>" + esc(st.name.split(" /")[0]) + "</b></" + tag + ">";
   }).join("") + "</div></div>";
 }
 function drawStaff() { var h = staffBox(); if ($("staff").dataset.sig !== h) { $("staff").innerHTML = h; $("staff").dataset.sig = h; } }
@@ -301,13 +301,12 @@ function drawTop() {
   drawPlanClock();
   $("roomTxt").textContent = "Room " + S.code;
   /* who this screen is: your face, your seats and your side's flag; the name is already in the sign-in box (Captain Russell, 16 Dec 2026) */
-  var yk = (prof && prof.key) || "", ids = allIds(), yseats = ids.join(", ");
-  var yflag = S.side ? '<img class="flag" src="../art/flag-' + S.side + ".webp" + '" alt="' + esc(NAME[S.side]) + '" title="' + esc(NAME[S.side]) + '">' : "";
+  var yk = (prof && prof.key) || "", ids = allIds();
+  var yflag = S.side ? '<img class="flag" src="../art/flag-' + S.side + ".webp" + '" alt="' + esc(NAME[S.side]) + '">' : "";
   /* the hat you wear: its seat icon big, and a switch of your seats when you hold more than one (Captain Russell, 20 Dec 2026) */
   var hn = hatNow(), hname = function (id) { return esc(SEAT[id] ? SEAT[id].split(" /")[0] : id); };
   /* the hat switch lives in Your staff now (Captain Russell, 21 Dec 2026): the toolbar keeps your face, flag and the hat's icon */
-  var yh = ids.length ? (yk ? faceOf(yk, 28) : "") + yflag + '<span class="hatico" title="' + esc(SEAT[hn] || hn) + '">' + SFUI.img(SFUI.seatArt(hn), "", "") + "</span><b>" + hname(hn) + "</b>" : "";
-  $("youTxt").title = myName() + (yseats ? ", " + yseats : "") + (S.side ? ", " + NAME[S.side] : "");
+  var yh = ids.length ? (yk ? faceOf(yk, 28) : "") + yflag + '<span class="hatico">' + SFUI.img(SFUI.seatArt(hn), "", "") + "</span><b>" + hname(hn) + "</b>" : "";
   if ($("youTxt").dataset.sig !== yh) { $("youTxt").innerHTML = yh; $("youTxt").dataset.sig = yh; }
   $("turnTxt").textContent = S.over && SFFX.busy() ? "Day " + S.lastTurn + " results" : S.over ? "Game over" : "Day " + S.turn + " of " + S.turns;
   var el = $("clock"), ms = leftNow();
