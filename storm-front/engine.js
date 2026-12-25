@@ -834,7 +834,7 @@ function moveAllowance(st, u, orders) {
   if (u.rest === st.turn) return 0;                                   /* sits out after a surge */
   if (u.work) return 0;                                               /* an engineer team at work stays put */
   if (active(st, "tanker").some(function (e) { return e.unit === u.id; })) return 0;
-  var m = d.move + (u.type === "f22" && has(st, u.side, "cruise") ? 1 : 0);
+  var m = d.move + ((u.type === "f22" || u.type === "f35") && has(st, u.side, "cruise") ? 1 : 0);
   if (isAir(u) && u.parked && damaged(u)) return 0;               /* in for repair */
   if (isAir(u) && u.parked) {
     var place = fieldAt(st, u.side, u.x, u.y), b = baseAt(st, u.x, u.y);

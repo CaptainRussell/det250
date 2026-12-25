@@ -263,7 +263,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
   | USA | Air Dominance | Global Reach | Information Advantage |
   |---|---|---|---|
-  | 1 | Supercruise: the F-22 moves 5, up from 4 | Rapid base build: a RED HORSE team opens an Outpost at the end of the same day | Missile defense: Patriots stop missiles 15% more often |
+  | 1 | Supercruise: the F-22 and F-35A move 5, up from 4 | Rapid base build: a RED HORSE team opens an Outpost at the end of the same day | Missile defense: Patriots stop missiles 15% more often |
   | 2 (2 ranks) | Targeting pods: aircraft strikes +15%, then cruise missiles | Tanker boom: 3 aircraft a tanker, up from 2, then a reach of 4 cells, up from 3 | Sensor fusion: drones see 3, up from 2, then radar planes 5, up from 4 |
   | 3 | Swing role: an F-35A fights other jets and still strikes or hits a SAM the same day | Strategic airlift: a C-17 carries any 2 garrisons or RED HORSE teams | Satellite constellation: the photo covers 19 cells, up from 7 |
   | 4 | First look, first shot: fighters shoot from 2 cells, up from 1 | Island bases: aircraft land, refuel and park on any island the USA holds | Signals intelligence: every Chinese SAM shows, all the time |

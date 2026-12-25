@@ -331,6 +331,8 @@ function pack(g, c) {
     const add = (g, side, type, label, x, y, o) => { const u = { id: "t" + (g.nextId++), side, type, label, hp: E.UNITS[type].hp, x, y, parked: false, alive: true, ...(o || {}) }; g.units.push(u); return u; };
     let g = N(40), a = byLabel(g, "usa", "F-22 1"), n0 = Math.max(...E.moveCells(g, a).map(c => E.dist(a.x, a.y, c[0], c[1])));
     give(g, "usa", { cruise: 1 }); ok(n0 === 4 && Math.max(...E.moveCells(g, a).map(c => E.dist(a.x, a.y, c[0], c[1]))) === 5, "Supercruise: the F-22 moves 5, up from 4");
+    { const q = E.newGame({ seed: 30 }), f = q.units.find(u => u.type === "f22"), far = () => Math.max(...E.moveCells(q, f).map(c => E.dist(f.x, f.y, c[0], c[1])));
+      f.type = "f35"; const before = far(); give(q, "usa", { cruise: 1 }); ok(before === 4 && far() === 5, "Supercruise: the F-35A moves 5 too, up from 4"); }
     { const f = place(g, "usa", "F-35A 1", 8, 4), t = byLabel(g, "china", "HQ-9 1"), b2 = place(g, "usa", "B-2 1", 8, 5), o = { target: [t.x, t.y] };
       const s0 = E.odds(g, f, t, "strike", o).pct, m0 = E.odds(g, b2, t, "salvo", o).pct; give(g, "usa", { pods: 1 });
       const s1 = E.odds(g, f, t, "strike", o).pct, m1 = E.odds(g, b2, t, "salvo", o).pct; give(g, "usa", { pods: 2 });

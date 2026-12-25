@@ -305,7 +305,7 @@ function resState(g, sd, k, foe) {
 function upgFits(k, d, t, n) {
   if (!d) return false;
   var hi = n == null || n > 1, sam = !!d.sam && t !== "decoy";
-  return k === "cruise" ? t === "f22" : k === "pods" ? (d.kind === "air" && !!d.strike) || (hi && !!d.salvos) : k === "swing" ? !!d.multirole : k === "firstlook" || k === "swarm" ? !!d.aa
+  return k === "cruise" ? t === "f22" || t === "f35" : k === "pods" ? (d.kind === "air" && !!d.strike) || (hi && !!d.salvos) : k === "swing" ? !!d.multirole : k === "firstlook" || k === "swarm" ? !!d.aa
     : k === "rapidbase" ? !!d.eng : k === "boom" ? !!d.refuel : k === "lift" ? !!d.carry : k === "islbase" ? d.kind === "air" : k === "mdef" ? sam
     : k === "sensor" ? d.role === "ISR drone" || (hi && d.role === "Early warning") : k === "constellation" ? d.kind === "space"
     : k === "sattgt" ? !!d.missile || (hi && !!d.salvos) : k === "relaunch" ? !!d.missile : k === "heavy" ? !!d.salvos
@@ -371,7 +371,7 @@ function stats(d, bar) {
 /* your own unit's numbers with your talents in them, so the Numbers match what it does today */
 function talented(g, u) {
   var d = Object.assign({}, U[u.type]), r = function (k) { return E.rank(g, u.side, k); };
-  if (u.type === "f22" && r("cruise")) d.move++;
+  if ((u.type === "f22" || u.type === "f35") && r("cruise")) d.move++;
   if (r("sensor") > (d.role === "ISR drone" ? 0 : d.role === "Early warning" ? 1 : 9)) { d.see++; if (d.role === "Early warning") d.seeStealth++; }
   if (d.sam) { d.samRange = E.samRangeOf(g, u); d.samTwo = E.rapidFire(g, u); if (E.sensing(g, u)) d.see++; }
   if (E.islMissiles(g, u)) { d.sam = E.ISL_MSL.power; d.samRange = E.ISL_MSL.range; }

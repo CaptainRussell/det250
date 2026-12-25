@@ -137,7 +137,7 @@ var BRANCHES = [
 ];
 var UPGRADES = {
   /* ---- USA: quality and reach ---- */
-  cruise:   {side:"usa", branch:"air", ranks:1, art:"tal-cruise", name:"Supercruise", text:"The F-22 moves 5 cells a day, up from 4."},
+  cruise:   {side:"usa", branch:"air", ranks:1, art:"tal-cruise", name:"Supercruise", text:"The F-22 and F-35A move 5 cells a day, up from 4."},
   pods:     {side:"usa", branch:"air", ranks:2, req:"cruise", art:"u-pods", name:"Targeting pods", text:"Strikes hit 15% more often.", rk:["Aircraft strikes hit 15% more often. The F-35A goes from 70% to 85%.", "Cruise missiles hit 15% more often too."]},
   swing:    {side:"usa", branch:"air", ranks:1, req:"pods", art:"tal-swing", name:"Swing role", text:"An F-35A can fight other jets and still strike or hit a SAM the same day."},
   firstlook:{side:"usa", branch:"air", ranks:1, req:"swing", art:"tal-firstlook", name:"First look, first shot", text:"US fighters shoot from 2 cells away, up from 1."},
