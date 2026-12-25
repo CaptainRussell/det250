@@ -86,6 +86,25 @@ function countFloat(n, box, from, d) {
   var fl = document.createElement("i"); fl.className = "vpfloat numfloat"; fl.textContent = (d > 0 ? "+" : "") + d; box.appendChild(fl);
   setTimeout(function () { fl.remove(); }, 2800);
 }
+/* XP coming in fills the bar one segment at a time while the research box glows and the gain floats off it; a full bar
+   flashes, adds its research point and starts over (Captain Russell, 25 Dec 2026: like Victory Points and supply). */
+function fillXp(box, from, d) {
+  var bar = box.querySelector(".xpb"), num = box.querySelector(".rpn"), max = E.XP.bar; if (!bar || !num) return;
+  var seg = bar.querySelectorAll(".xps i"), txt = bar.querySelector("b"), x = from.xp, rp = from.rp, left = d;
+  var show = function () { [].forEach.call(seg, function (n, i) { n.classList.toggle("on", i < x); if (i >= x) n.classList.remove("fill"); }); txt.textContent = x + "/" + max + " XP"; num.textContent = rp; };
+  var glow = function () { box.classList.remove("bump"); void box.offsetWidth; box.classList.add("bump"); setTimeout(function () { box.classList.remove("bump"); }, 1800); };
+  var rise = function (t, cls) { var fl = document.createElement("i"); fl.className = "vpfloat numfloat" + cls; fl.textContent = t; box.appendChild(fl); setTimeout(function () { fl.remove(); }, 2800); };
+  show(); glow(); rise("+" + d + " XP", "");
+  (function step() {
+    if (!box.isConnected) return;   /* the box was drawn again with the final numbers */
+    if (x >= max) {
+      bar.classList.add("full");
+      return setTimeout(function () { bar.classList.remove("full"); x = 0; rp++; show(); glow(); rise("+1", " rpup"); setTimeout(step, 250); }, 450);
+    }
+    if (!left) return;
+    left--; x++; show(); seg[x - 1].classList.add("fill"); setTimeout(step, 130);
+  })();
+}
 /* Call before drawing a just-resolved day, so the score waits for its playback. */
 function hold() { if (!calm()) holding = true; }
 function wait(ms) { return new Promise(function (res) { if (!run || run.skip || run.ff) return res(); setTimeout(res, ms / run.speed); }); }
@@ -1114,13 +1133,15 @@ function supply(el, sup, sides, pend, res, inc) {
     var prev = el._num, now = {};
     el._html = html; el.innerHTML = html;
     sides.forEach(function (s) { var p = (pend && pend[s]) || 0, r = res && res[s];
-      now[s] = {sup: Math.max(0, sup[s] - p), rp: r ? r.have : null}; });
+      now[s] = {sup: Math.max(0, sup[s] - p), rp: r ? r.have : null, xp: r ? r.xp || 0 : 0}; });
     el._num = now;
     /* supply and research points count and float their change like the Victory Points (Captain Russell, 20 Dec 2026) */
     if (!prev || calm()) return;
     sides.forEach(function (s) { if (!prev[s]) return;
+      var got = now[s].rp == null || prev[s].rp == null ? 0 : (now[s].rp - prev[s].rp) * E.XP.bar + now[s].xp - prev[s].xp;
+      if (got > 0) fillXp(el.querySelector('.rpn[data-s="' + s + '"]').closest(".rpt"), prev[s], got);
       [["supn", "sup"], ["rpn", "rp"]].forEach(function (q) {
-        var a = prev[s][q[1]], b = now[s][q[1]]; if (a == null || b == null || a === b) return;
+        var a = prev[s][q[1]], b = now[s][q[1]]; if (a == null || b == null || a === b || (got > 0 && q[1] === "rp")) return;
         var n = el.querySelector("." + q[0] + '[data-s="' + s + '"]'), box = n && n.closest(".sup,.rpt"); if (!box) return;
         countFloat(n, box, a, b - a);
       });

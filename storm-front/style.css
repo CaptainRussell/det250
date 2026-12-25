@@ -502,6 +502,21 @@ html.bench .pf-who{display:none}
 .sup.bump,.rpt.bump{animation:fxbumpc 1.8s ease}
 @keyframes fxbumpc{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--fx),0 0 18px var(--fx);transform:scale(1.04)}}
 .numfloat{color:var(--fx);font-size:18px;top:-6px}
+/* on the full-window game screen the header touches the top edge, so its gains float down over the map's edge, and the
+   day banner sits on the map, clear of the numbers while they count (Captain Russell, 25 Dec 2026) */
+@media (min-width:1000px){
+  html.ingame .fxbanner{top:clamp(120px,14vh,150px)}
+  html.ingame .scorewrap{position:relative;z-index:5}
+  html.ingame .scorewrap :is(.sc,.sup,.rpt):has(.vpfloat){z-index:5}
+  html.ingame .scorewrap .vpfloat{top:auto;bottom:-11px;padding:1px 8px;border-radius:999px;background:#0a0c12;border:1.5px solid currentColor;font-size:13px;line-height:1.25;white-space:nowrap;animation-name:fxfall}
+}
+@keyframes fxfall{0%{opacity:0;transform:translateY(-8px)}12%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(6px)}}
+/* XP coming in: each segment pops as it fills, and a full bar flashes before it gives its research point */
+.numfloat.rpup{right:auto;left:14px}
+.xps i.fill{animation:xpfill .6s ease-out}
+@keyframes xpfill{0%{background:#fff;box-shadow:0 0 10px #d9c8ff;transform:scaleY(1.6)}100%{box-shadow:none;transform:none}}
+.xpb.full .xps{animation:xpfull .45s ease-in-out}
+@keyframes xpfull{50%{box-shadow:0 0 0 2px #fff,0 0 16px #b99cff;filter:brightness(1.6)}}
 @keyframes fxfloat{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-22px)}}
 .fxover{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(5,8,16,.55);animation:fxfade .4s ease;cursor:pointer;overflow:hidden}
 .fxover.out{opacity:0;transition:opacity .5s}
