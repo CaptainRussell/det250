@@ -1513,9 +1513,12 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   g = pin(E.newGame({ seed: 83 })); noSams(g);
   fa = place(g, "usa", "F-22 1", 8, 4); place(g, "china", "J-20 1", 8, 3);
   const dh = place(g, "china", "H-6K 1", 7, 3);
-  r = E.resolve(g, { usa: { mark: [6, 3] } });
+  r = E.resolve(g, { usa: { mark: [dh.id] } });
   sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
-  ok(sh && sh.target === dh.id && sh.pct === E.odds(g, fa, dh, "aa", {}).pct, "a fighter goes for the bomber in the A2's area first, past the enemy fighter");
+  ok(sh && sh.target === dh.id && sh.pct === Math.min(95, E.odds(g, fa, dh, "aa", {}).pct + 15), "a fighter goes for the tracked bomber first, past the enemy fighter, 15% better");
+  r = E.resolve(g, { usa: { mark: [byLabel(g, "china", "J-20 1").id], units: { [fa.id]: { task: "hunt" } } } });
+  sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
+  ok(sh && sh.target === byLabel(g, "china", "J-20 1").id, "and for a tracked fighter on Hunt, past the bomber");
   // D3 SEAD loadout
   g = pin(E.newGame({ seed: 84 })); noSams(g);
   const f35 = place(g, "usa", "F-35A 1", 6, 4);
@@ -1553,41 +1556,57 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(E.baseAt(g, hx.x, hx.y) && E.baseAt(g, hx.x, hx.y).side === "china", "HQ-9 1 sits on China's Main Base");
   r = E.resolve(g, { usa: { units: { [fx.id]: { loadout: "sead" } } } });
   ok(r.events.some(e => e.k === "sead"), "SEAD can hit a SAM on a home base from day 1");
-  // D4 A2 target designation
-  ok(E.seatTeam("A2").indexOf("mark") >= 0, "the A2 writes the designations");
-  // one area of 7 cells a day, anywhere on the map (25 Dec 2026)
+  // D4 Track and Target (25 Dec 2026): one enemy unit the side sees
+  ok(E.seatTeam("A2").indexOf("mark") >= 0, "the A2/A6 picks the tracked unit");
   g = pin(E.newGame({ seed: 85 })); noSams(g);
-  v = E.validate(g, "usa", { mark: [0, 0] });
-  ok(v.orders.mark.join() === "0,0" && !v.errors.length, "the A2 can designate an area in the fog");
-  for (const bad of [[-1, 3], [16, 3], [4, 14], [1.5, 2], ["u1"], ["u1", "u2"], [1, 2, 3]]) {
+  const far = place(g, "china", "H-6K 1", 1, 6);
+  const seenU = place(g, "china", "J-35A 1", 9, 6); seenU.parked = true;
+  const sk = place(g, "usa", "B-2 1", 10, 6); place(g, "usa", "E-3G 1", 11, 6);
+  ok(E.visNow(g, "usa").units[seenU.id] && !E.visNow(g, "usa").units[far.id], "one enemy is in sight, one is not");
+  v = E.validate(g, "usa", { mark: [seenU.id] });
+  ok(v.orders.mark.join() === seenU.id && !v.errors.length, "a unit in sight can be tracked");
+  for (const bad of [[far.id], [sk.id], ["nope"], [3, 4], [seenU.id, far.id]]) {
     v = E.validate(g, "usa", { mark: bad });
-    ok(!v.orders.mark.length && v.errors.some(e => /Designation/.test(e)), "not an area: " + JSON.stringify(bad));
+    ok(!v.orders.mark.length && v.errors.some(e => /Track and Target/.test(e)), "can't be tracked: " + JSON.stringify(bad));
   }
   v = E.validate(g, "usa", { mark: [] });
-  ok(!v.orders.mark.length && !v.errors.length, "no area is fine");
-  let inside = 0;
-  for (let y = 0; y < 14; y++) for (let x = 0; x < 16; x++) if (E.inMark([8, 6], x, y)) inside++;
-  ok(inside === 7 && E.inMark([8, 6], 8, 6) && !E.inMark([8, 6], 10, 6) && !E.inMark([], 8, 6), "the area is 7 cells");
-  const ta = place(g, "china", "J-35A 1", 9, 6); ta.parked = true;
-  const sk = place(g, "usa", "B-2 1", 10, 6); place(g, "usa", "E-3G 1", 11, 6);
-  const hit = mark => E.resolve(g, { usa: { units: { [sk.id]: { strike: { x: 9, y: 6 } } }, mark } }).events.find(e => e.k === "strike" && e.unit === sk.id);
-  const s0 = hit([]), s1 = hit([9, 6]), s2 = hit([8, 6]), s3 = hit([5, 6]);
-  ok(s0 && s1.pct === Math.min(95, s0.pct + 15) && s1.pct > s0.pct, "a strike into the area hits 15% better (" + s0.pct + "% to " + s1.pct + "%)");
-  ok(s2.pct === s1.pct, "the ring around the center counts too");
-  ok(s3.pct === s0.pct, "a strike outside the area gets nothing");
-  // an aircraft that flies into the area today is in it: the A2 guesses where it will be
+  ok(!v.orders.mark.length && !v.errors.length, "tracking nobody is fine");
+  const key = "mark:" + seenU.id;
+  ok(E.actKeys({ mark: [seenU.id] })[0].key === key && !E.markOk({ mark: [seenU.id], approve: {} }) && E.markOk({ mark: [seenU.id], approve: { [key]: true } }), "it counts once the JFACC approves");
+  ok(E.spendsOf(g, "usa", { mark: [seenU.id] }).some(q => q.key === key && q.by === "JFACC" && q.name === "Track and Target, J-35A"), "the JFACC's row names the unit, not its number");
+  const hit = (mark, target) => E.resolve(g, { usa: { units: { [sk.id]: { strike: { x: 9, y: 6, target } } }, mark } }).events.find(e => e.k === "strike" && e.unit === sk.id);
+  const s0 = hit([]), s1 = hit([seenU.id]);
+  ok(s0 && s1.pct === Math.min(95, s0.pct + 15) && s1.pct > s0.pct, "a strike on it hits 15% better (" + s0.pct + "% to " + s1.pct + "%)");
+  const other = place(g, "china", "KJ-500 1", 9, 6); other.parked = true;
+  ok(hit([], other.id).target === other.id && hit([seenU.id], other.id).target === seenU.id, "it comes before another target named in the same cell");
+  // it flies off into the fog, and its side still sees where it went
   g = pin(E.newGame({ seed: 86 })); noSams(g);
-  const f22 = place(g, "usa", "F-22 1", 8, 4); place(g, "china", "J-20 1", 9, 3);
-  const h6 = place(g, "china", "H-6K 1", 6, 2);
-  ok(!E.inMark([7, 4], 6, 2) && E.inMark([7, 4], 7, 3), "the bomber starts the day outside the area");
-  r = E.resolve(g, { usa: { mark: [7, 4] }, china: { units: { [h6.id]: { to: [7, 3] } } } });
-  sh = r.events.find(e => e.k === "shot" && e.unit === f22.id);
-  ok(sh && sh.target === h6.id, "a bomber that flies into the area is shot at first");
-  // SEAD into the area
+  place(g, "usa", "F-22 1", 14, 12);
+  const h6 = place(g, "china", "H-6K 1", 4, 2), eye = place(g, "usa", "RQ-4 1", 5, 2);
+  const run = mark => E.resolve(g, { usa: { mark, units: { [eye.id]: { to: [8, 4] } } }, china: { units: { [h6.id]: { to: [2, 3] } } } });
+  const r0 = run([]), r1 = run([h6.id]);
+  const sees = (r, side, id) => E.view(r.state, side).enemies.some(u => u.id === id), moves = r => E.eventsFor(r.state, r.events, "usa").some(e => e.k === "move" && e.unit === h6.id);
+  ok(!sees(r0, "usa", h6.id) && !moves(r0), "untracked, it is lost in the fog");
+  ok(sees(r1, "usa", h6.id) && moves(r1), "tracked, it is in sight the next day and its flight shows");
+  const e1 = r1.state.units.find(u => u.id === h6.id), v1 = E.view(r1.state, "usa");
+  ok(v1.cells[e1.x + "," + e1.y] && E.stateFromView(v1).track.usa.id === h6.id && E.sightOf(E.stateFromView(v1), "usa").units[h6.id], "its cell is lit, on a seat's own screen too");
+  ok(!E.view(r1.state, "china").track && !E.eventsFor(r1.state, r1.events, "china").some(e => /Track/.test(e.text || "")), "the enemy never learns of it");
+  ok(!E.validate(r1.state, "usa", { mark: [h6.id] }).errors.length, "it can be tracked again the next day");
+  const r2 = E.resolve(r1.state, { china: { units: { [h6.id]: { to: [1, 5] } } } });
+  ok(!sees(r2, "usa", h6.id), "not tracked again, it is lost once it moves off");
+  // SEAD and a SAM at the tracked unit
   g = pin(E.newGame({ seed: 84 })); noSams(g);
   fx = place(g, "usa", "F-35A 1", 6, 4); hx = place(g, "china", "HQ-9 1", 4, 5); hx.ammo = 4;
   const sead = mark => E.resolve(g, { usa: { units: { [fx.id]: { loadout: "sead" } }, mark } }).events.find(e => e.k === "sead");
-  ok(sead([3, 5]).pct === sead([]).pct + 15, "SEAD into the area hits 15% better");
+  ok(sead([hx.id]).pct === sead([]).pct + 15, "SEAD at the tracked SAM hits 15% better");
+  ok(E.odds(g, hx, fx, "sam", { marked: true }).pct === E.odds(g, hx, fx, "sam", {}).pct + 15, "so does a SAM shot at the tracked aircraft");
+  // a decoy keeps its cover
+  g = pin(E.newGame({ seed: 87 }));
+  const base = g.units.find(u => u.side === "china" && u.type === "h6k") || g.units.find(u => u.side === "china" && u.x != null);
+  const dc = Object.assign(JSON.parse(JSON.stringify(base)), { id: "china-dcy", type: "decoy", label: "Decoy 1", looks: "hq9", fake: "HQ-9 9", x: 2, y: 5, parked: false, hp: 1, alive: true });
+  g.units.push(dc);
+  const dt = E.eventsFor(Object.assign({}, g, { track: { usa: { turn: g.turn, id: dc.id, x: 2, y: 5 } } }), [{ k: "move", side: "china", unit: dc.id, from: [1, 5], at: [2, 5], text: "China Decoy 1 moves to the coast." }], "usa");
+  ok(dt.length === 1 && dt[0].text === "China HQ-9 moves to the coast.", "a tracked decoy moves under its cover name: " + (dt[0] || {}).text);
 }
 
 // Logistics and Research pay out the moment they are locked in (Captain Russell, 21 Dec 2026)

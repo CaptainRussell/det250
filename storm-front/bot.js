@@ -212,16 +212,15 @@ function orders(game, side, opts) {
       .sort(function (a, b) { return worth(b) - worth(a); })[0];
     if (t) { o.units[u.id] = {fire: {x: t.x, y: t.y, target: t.id}}; if (!ok(function () {})) delete o.units[u.id]; }
   });
-  /* A2 target designation: the 7 cells that hold the most of today's strikes, salvos, missiles and SEAD, by cost */
-  var pts = [], costAt = function (id) { var q = foes.filter(function (f) { return f.id === id; })[0]; return (q && U[q.type] ? U[q.type].cost : 0) + 1; };
-  Object.keys(o.units).forEach(function (id) { var q = o.units[id]; [q.strike, q.salvo, q.fire].forEach(function (x) { if (x) pts.push({x: x.x, y: x.y, c: costAt(x.target)}); }); });
-  if (seadTgt) foes.forEach(function (f) { if (f.id === seadTgt && f.x != null) pts.push({x: f.x, y: f.y, c: costAt(f.id)}); });
-  o.mark = [];
-  var top = 0;
-  if (pts.length) for (var my = 0; my < SC.h; my++) for (var mx = 0; mx < SC.w; mx++) {
-    var sum = 0; pts.forEach(function (p) { if (E.inMark([mx, my], p.x, p.y)) sum += p.c + (p.x === mx && p.y === my ? .1 : 0); });
-    if (sum > top) { top = sum; o.mark = [mx, my]; }
-  }
+  /* Track and Target: the enemy unit most of today's strikes, missiles and SEAD go for, else an aircraft in the air near
+     our fighters, else the most valuable one in sight */
+  var aimed = {};
+  Object.keys(o.units).forEach(function (id) { var q = o.units[id]; [q.strike, q.salvo, q.fire].forEach(function (x) { if (x && x.target) aimed[x.target] = (aimed[x.target] || 0) + 1; }); });
+  if (seadTgt) aimed[seadTgt] = (aimed[seadTgt] || 0) + 1;
+  var guns = mine.filter(function (u) { return U[u.type].aa && u.x != null; }).map(function (u) { return (o.units[u.id] || {}).to || [u.x, u.y]; });
+  var val = function (f) { return (aimed[f.id] || 0) * 20 + (U[f.type].kind === "air" && !f.parked && guns.some(function (p) { return E.dist(p[0], p[1], f.x, f.y) <= 3; }) ? 10 : 0) + (U[f.type].cost || 0); };
+  var trk = foes.filter(function (f) { return U[f.type] && U[f.type].kind !== "sea"; }).sort(function (p, q) { return val(q) - val(p) || (p.id < q.id ? -1 : 1); })[0];
+  o.mark = trk ? [trk.id] : [];
   var eMain = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === them && b.kind === "main"; })[0];
   var guess = SC.bases.filter(function (b) { return b.side === them && b.kind === "main"; })[0];
   var scout = !eMain && guess && style !== "defensive" ? {at: [guess.x, guess.y]} : null;

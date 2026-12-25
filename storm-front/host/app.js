@@ -244,7 +244,7 @@ function tpPick() {
    aimed together (sat and sat2, 23 Dec 2026); each is taken when its own approval comes (SFEngine.satTake). */
 function satNow(sd) {
   var D = H.drafts[sd], took = E.satUsed(H.game, sd);
-  if (D.mark && D.mark.length && (D.approve || {})[E.spendKey("mark", D.mark)] === false) D.mark = [];   /* a denied area comes off */
+  if (D.mark && D.mark.length && (D.approve || {})[E.spendKey("mark", D.mark)] === false) D.mark = [];   /* a denied track comes off */
   if (took) { D.sat = [took.at[0], took.at[1]]; D.sat2 = null; return; }
   /* a test player JFACC approves the A2/A6's photo aims at once */
   if (isTP(sd + ":JFACC")) { D.approve = D.approve || {}; E.actKeys(D).forEach(function (q) { if (D.approve[q.key] == null) D.approve[q.key] = true; }); }

@@ -652,6 +652,8 @@ function play(map, events, opts) {
     var info = unitInfo(st, id, e); if (!info) return;
     tok[id] = {g: token(layer, info, at), info: info, at: at, flies: e.k === "move"};
     if (info.alive) hidden.push(id);
+    /* what the A2/A6 tracks wears its lock-on brackets as it flies: its own side sees them, and the White Cell */
+    if (e.k === "move" && root.SFUI && SFUI.lockOn) ["usa", "china"].forEach(function (s) { var tk = (!side || side === s) && E.trackOf(st, s); if (tk && tk.id === id) mk("path", {"class": "trk " + s, d: SFUI.lockOn(23, 9)}, tok[id].g); });
   }
   list.forEach(function (e) {
     if (e.k === "move" && !e.land) { need(e.unit, e, e.from); var hd = root.SFUI && SFUI.headAngle ? SFUI.headAngle(e.from, e.at) : null; if (hd != null && tok[e.unit]) tok[e.unit].g._head(hd); }

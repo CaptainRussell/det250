@@ -167,6 +167,8 @@ function picRow(label, act, opts, cur, side) {
 var THR_SVG = '<svg class="thri" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 14L2.5 4.5a8 8 0 0 1 11 0z"/><path d="M8 14L5.6 6.4M8 14l2.4-7.6"/></svg>';
 var XHAIR = '<svg class="mkx" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="8" cy="8" r="4.6"/><path d="M8 .8v4M8 11.2v4M.8 8h4M11.2 8h4"/></svg>';
 /* what one bonus is worth, always with a reference point (Captain Russell, 22 Dec 2026: a flat +1 means little to a cadet) */
+/* four corner brackets, r from the middle, c long */
+function lockOn(r, c) { return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (k) { var x = k[0] * r, y = k[1] * r; return "M" + (x - k[0] * c).toFixed(1) + " " + y.toFixed(1) + "H" + x.toFixed(1) + "V" + (y - k[1] * c).toFixed(1); }).join(""); }
 var BETTER = "hit 15% better (55% becomes 70%)";
 /* the chance to hit a unit starts from before anything is added or taken away */
 function startPct(n) { return Math.min(95, 10 + 15 * Math.max(0, n)); }
@@ -251,13 +253,13 @@ var GLOSSARY = [
   ["Victory Points", "The score: islands held each day and at the end, and enemy units destroyed."],
   ["research points", "The A5/A9 spends one on each talent in Modernization. Every full XP bar gives one."],
   ["XP", "Fills the bar that gives research points: some every day, more for islands held and enemies destroyed."],
-  ["designated", "Inside the area the A2/A6 picked today: strikes, missiles and SEAD there hit 15% better, and fighters and SAMs shoot first at enemy aircraft that end the day in it."],
+  ["Track and Target", "The A2/A6 follows one enemy unit a day. It stays in sight through tomorrow, attacks on it hit 15% better today, and every attack that can reach it goes for it first."],
   ["Outpost", "A small base your engineer team builds on your coast or an island you hold: a runway, 2 supply a day and radar. The enemy can destroy it."],
   ["garrison", "Troops that hold an island. An airlifter carries them from a base and lands them on an island."],
   ["decoy", "A fake unit that looks real to the enemy until it is hit."]
 ];
 var STAT_DEF = {
-  move: "How many cells it can travel in one day. All units move at the same time and don't fight along the way. A fuel farm adds 1; the Afterburners main effort adds 1 to every aircraft. A garrison moves 1 cell a day on its own island. SAMs and engineer teams (2 cells) and decoys (3) drive only over land your side holds.",
+  move: "How many cells it can travel in one day. All units move at the same time and don't fight along the way. A fuel farm adds 1; the Afterburners main effort adds 1 to every aircraft for that day. A garrison moves 1 cell a day on its own island. SAMs and engineer teams (2 cells) and decoys (3) drive only over land your side holds.",
   reach: "How far from a friendly field (a base, an Outpost, or any island you hold with Island bases) an aircraft may end the day. Past that, a friendly tanker within " + TREACH + " cells must refuel it, or it is lost (and the enemy scores nothing for it).",
   see: "How far its sensors see enemy units. What any unit sees, the whole side sees. Stealth aircraft are seen only from the smaller stealth number (usually next to it). A ground unit on high ground sees 1 farther.",
   stealth: "Enemy sensors see it only from close in: most units spot a stealth aircraft only from the next cell. Very low observable (the F-22) is seen 1 cell closer still, so most units spot it only in the same cell.",
@@ -651,7 +653,7 @@ function make(cfg) {
   function remember(x) {
     if (!x || !x.units) return;
     var k = x.turn + (x.over ? "over" : "");
-    if (ui.nowKey != null && ui.nowKey !== k) { ui.before = ui.nowRaw && ui.nowRaw.turn <= x.turn ? ui.nowRaw : null; ui.beforeIsr = ui.isrOn; ui.beforeMark = (ui.markOn || []).filter(function (q) { return q.ok; }); ui.late = null; }
+    if (ui.nowKey != null && ui.nowKey !== k) { ui.before = ui.nowRaw && ui.nowRaw.turn <= x.turn ? ui.nowRaw : null; ui.beforeIsr = ui.isrOn; ui.beforeMark = (ui.markOn || []).filter(function (q) { return q.ok && !q.old; }); ui.late = null; }
     ui.nowKey = k; ui.nowRaw = x;
   }
   /* the events of this playback that haven't played yet, null outside a playback */
@@ -737,15 +739,19 @@ function make(cfg) {
     var g = st(), sd = v.side, shut = stillShut().filter(function (e) { return e.side === sd; }), isl = oldHolders(g), q = ui.before ? flight() : null, now = g;
     if (!q && !shut.length && !isl) return v;
     if (q) {
+      var tk = E.trackOf(g, sd), tp = tk && q.pos[tk.id];
       var due = q.all.filter(function (e) { return e.k === "arrive" && e.side === sd && q.done.indexOf(e) < 0; }), old = {};
       ui.before.units.forEach(function (u) { old[u.id] = 1; });
       now = Object.assign({}, g, {units: g.units.filter(function (u) {
         /* a new unit sees nothing until it arrives */
         return u.side !== sd || old[u.id] || !due.some(function (e) { return sameAt(e, u.x, u.y) && (e.text || "").indexOf(" " + u.label + " arrives") >= 0; });
       }).map(function (u) { var p = u.side === sd && q.pos[u.id]; return p && (p[0] !== u.x || p[1] !== u.y) ? Object.assign({}, u, {x: p[0], y: p[1]}) : u; })
+        /* the unit the A2/A6 tracks is in sight all the way to where it ends the day */
+        .map(function (u) { return tk && u.id === tk.id && q.pos[u.id] ? Object.assign({}, u, {x: q.pos[u.id][0], y: q.pos[u.id][1]}) : u; })
         /* Enhanced Sensors lasts through the day's playback, then ends */
         .map(function (u) { return u.side === sd && U[u.type].sam && u.modeDay === ui.before.turn ? Object.assign({}, u, {modeDay: g.turn}) : u; })});
     }
+    if (tp) { now.track = Object.assign({}, g.track); now.track[sd] = Object.assign({}, tk, {x: tp[0], y: tp[1]}); }
     var end = E.sightOf(cfg.state(), sd), cur = seesWithout(now, sd, shut, isl, q && ui.beforeIsr === sd), vc = Object.assign({}, cur.cells);
     Object.keys(v.cells).forEach(function (k) { if (!end.cells[k]) vc[k] = true; });   /* what no sensor explains, a satellite photo, stays */
     var bases = (ui.mem && ui.mem.bases) || {}, noB = {};
@@ -823,16 +829,26 @@ function make(cfg) {
     if (!e) return null; var c = {}; Object.keys(e).forEach(function (k) { c[k] = e[k]; }); c.alive = true; return c;
   }
   function O() { return cfg.orders(); }
-  /* A2 target designation (Captain Russell, 25 Dec 2026): one area a day, a cell and the ring around it */
-  function mark() { var o = O(), m = o && o.mark; return m && m.length === 2 && typeof m[0] === "number" ? m : null; }
+  /* Track and Target (Captain Russell, 25 Dec 2026): one enemy unit a day, its id */
+  function mark() { return E.markId(O()); }
   /* it waits on the JFACC like the satellite photo (Captain Russell, 25 Dec 2026): the odds count it only once approved,
      and the approval locks it in */
   function markLocked() { return E.markOk(O()); }
-  function isMarked(x, y) { return markLocked() && E.inMark(mark(), x, y); }
-  /* every area the map should show: the side's own, or both sides' on the White Cell map */
-  function markSets() { return orderSets().filter(function (set) { var m = set.o.mark; return m && m.length === 2 && typeof m[0] === "number"; }).map(function (set) { return {at: set.o.mark, s: set.s, ok: E.markOk(set.o)}; }); }
+  function isTracked(t) { return !!t && !!t.id && markLocked() && t.id === mark(); }
+  function foe(id) { var v = view(); return v && id ? v.enemies.filter(function (u) { return u.id === id; })[0] || null : null; }
+  /* yesterday's tracked unit: in sight today because of it */
+  function wasTracked(t) { var k = cfg.side() && E.trackOf(st(), cfg.side()); return !!(k && t && k.id === t.id && k.x === t.x && k.y === t.y); }
+  /* the enemy units in a cell the A2/A6 can track, the most valuable first; asking again on the same cell gives the next one */
+  function foesAt(x, y) { var v = view(); return v ? v.enemies.filter(function (u) { return u.x === x && u.y === y; }).sort(function (p, q) { return (U[q.type].cost || 0) - (U[p.type].cost || 0) || (p.id < q.id ? -1 : 1); }) : []; }
+  function trackAt(x, y) { var l = foesAt(x, y), i = l.map(function (u) { return u.id; }).indexOf(mark()); return l.length ? l[(i + 1) % l.length] : null; }
+  /* every tracked unit the map should show: the side's own, or both sides' on the White Cell map; old: tracked yesterday */
+  function markSets() {
+    var g = st(), sd = cfg.side(), out = orderSets().filter(function (set) { return E.markId(set.o); }).map(function (set) { return {id: E.markId(set.o), s: set.s, ok: E.markOk(set.o)}; });
+    (sd ? [sd] : E.SIDES).forEach(function (s) { var k = E.trackOf(g, s); if (k && k.x != null && !out.some(function (q) { return q.s === s && q.id === k.id; })) out.push({id: k.id, s: s, ok: true, old: true}); });
+    return out;
+  }
   /* SEAD (Captain Russell, 21 Dec 2026, gameplay review): the enemy SAMs a multirole jet on its SEAD loadout could fire
-     its anti-radiation missile at from where it ends the day, in the A2's area first; why is set for one it may not hit */
+     its anti-radiation missile at from where it ends the day, the tracked one first; why is set for one it may not hit */
   function loOf(u) { var o = (O() && O().units[u.id]) || {}; return o.loadout || u.loadout || "aa"; }
   function seadOn(u) { return !!(u && U[u.type] && U[u.type].multirole && u.side === cfg.side() && loOf(u) === "sead" && !E.damaged(u)); }
   function seadTargets(u, from) {
@@ -841,7 +857,7 @@ function make(cfg) {
     return v.enemies.filter(function (t) { return t.x != null && U[t.type] && U[t.type].sam && E.dist(e[0], e[1], t.x, t.y) <= E.SEAD_RANGE; }).map(function (t) {
       var why = E.noStrikeAt(g, t.x, t.y) ? "In a no-strike area today" : E.cityAt(t.x, t.y) ? "In a city: off limits" :
         (g.shipping || []).some(function (c) { return c[0] === t.x && c[1] === t.y; }) ? "In a shipping lane: off limits" : "";
-      return {t: t, why: why, mk: isMarked(t.x, t.y), d: E.dist(e[0], e[1], t.x, t.y), o: why ? null : E.odds(g, me, t, "sead", {marked: isMarked(t.x, t.y)})};
+      return {t: t, why: why, mk: isTracked(t), d: E.dist(e[0], e[1], t.x, t.y), o: why ? null : E.odds(g, me, t, "sead", {marked: isTracked(t)})};
     }).sort(function (p, q) { return (p.why ? 1 : 0) - (q.why ? 1 : 0) || (q.mk ? 1 : 0) - (p.mk ? 1 : 0) || p.d - q.d; });
   }
   /* a damaged aircraft in the air flies home by itself: no orders, no movement range, only its path home (Captain Russell, 24 Dec 2026) */
@@ -1306,7 +1322,7 @@ function make(cfg) {
       if (q.k === "aa" || (q.k === "sam" && (u.type === "garrison" || E.magOf(u) > 0))) {
         var air = v.enemies.filter(function (t) { return U[t.type].kind === "air" && !t.parked && hot(t); });
         var o = (O() && O().units[u.id]) || {};
-        air.forEach(function (t) { put(t.x, t.y, E.odds(g, me, t, q.k, {at: endOf, mainEffort: meNow()}).pct); });
+        air.forEach(function (t) { put(t.x, t.y, E.odds(g, me, t, q.k, {at: endOf, mainEffort: meNow(), marked: isTracked(t)}).pct); });
       }
       if (q.k === "sead") seadTargets(u, p).forEach(function (t) { if (!t.why) put(t.t.x, t.t.y, t.o.pct); });
       if (q.k === "strike" || q.k === "salvo" || (q.k === "fire" && (!u.ready || u.ready <= g.turn))) near(p, q.r).forEach(function (k) {
@@ -1363,14 +1379,16 @@ function make(cfg) {
     return had.map(function (b, i) { return one(b, name(i + 1) + " taken", "took", 0); }).join("") +
       aims.map(function (q) { return one(E.satBox(g, sd, q.at), name(slot(q.f)) + " waiting", "end", 1); }).join("");
   }
-  /* the A2's designated area (Captain Russell, 25 Dec 2026), on every screen of its side and through the day's playback;
-     at: the one under the pointer while the A2/A6 picks it */
+  /* Track and Target (Captain Russell, 25 Dec 2026): lock-on brackets around the tracked enemy unit, dashed while it waits on
+     the JFACC, thin on the day after; at: the unit under the pointer while the A2/A6 picks. During a playback its token
+     wears the brackets as it flies (fx.js), so only one that stays put is drawn here. */
   function markSvg(at) {
-    if (st().over && !busyFx()) return "";
-    return (at ? [{at: at, s: cfg.side(), ok: true}] : busyFx() ? ui.beforeMark || [] : markSets()).map(function (q) {
-      var m = E.hexMid(q.at[0], q.at[1]), r = CELL * .3;
-      return bubble(q.at, {r: E.MARK_R, name: "Strikes +15%" + (q.ok ? "" : " waiting")}, cfg.side() ? seatTone("A2") : SIDE_TONE[q.s], "mk", q.ok ? 0 : 1) +
-        '<path class="mkc" style="--st:' + (cfg.side() ? seatTone("A2") : SIDE_TONE[q.s]) + '" transform="translate(' + (m[0] * CELL).toFixed(1) + " " + (m[1] * CELL).toFixed(1) + ')" d="M' + -r * .6 + " 0A" + r * .6 + " " + r * .6 + " 0 1 0 " + r * .6 + " 0A" + r * .6 + " " + r * .6 + " 0 1 0 " + -r * .6 + " 0M0 " + -r + "V" + -r * .3 + "M0 " + r + "V" + r * .3 + "M" + -r + " 0H" + -r * .3 + "M" + r + " 0H" + r * .3 + '"/>'; }).join("");
+    var fx = busyFx(); if (st().over && !fx) return "";
+    var v = view(), all = v ? v.enemies : st().units, end = fx && ui.before ? (flight() || {}).end || {} : {};
+    return (at ? [{id: at, s: cfg.side(), ok: true}] : fx ? ui.beforeMark || [] : markSets()).map(function (q) {
+      var u = all.filter(function (t) { return t.id === q.id && t.alive !== false && t.x != null && !t.aboard && !t._gone; })[0]; if (!u || end[q.id]) return "";
+      var m = E.hexMid(u.x, u.y);
+      return '<path class="trk' + (q.ok ? "" : " wait") + (q.old ? " old" : "") + '" style="--st:' + (cfg.side() ? seatTone("A2") : SIDE_TONE[q.s]) + '" transform="translate(' + (m[0] * CELL).toFixed(1) + " " + (m[1] * CELL).toFixed(1) + ')" d="' + lockOn(CELL * .4, CELL * .15) + '"/>'; }).join("");
   }
   /* pointing at a cell shows the bubble from where a right click would leave the unit */
   var aimKey = "";
@@ -1463,7 +1481,7 @@ function make(cfg) {
   function firstTarget(x, y) {
     var v = view(); if (!v) return null;
     var t = v.enemies.filter(function (u) { return u.x === x && u.y === y && groundTarget(u); })
-      .sort(function (a, b) { return U[b.type].cost - U[a.type].cost; })[0];
+      .sort(function (a, b) { return (isTracked(b) ? 1 : 0) - (isTracked(a) ? 1 : 0) || U[b.type].cost - U[a.type].cost; })[0];
     if (t) return t.id;
     var bl = (v.buildings || []).filter(function (b) { return b.side !== v.side && b.x === x && b.y === y; })[0];
     if (bl) return bl.id;
@@ -1481,7 +1499,8 @@ function make(cfg) {
   function aimRow(o, can) {
     var k = o.strike ? "strike" : o.salvo ? "salvo" : o.fire ? "fire" : null; if (!k) return "";
     var t = targetsIn(o[k].x, o[k].y); if (t.length < 2) return "";
-    var cur = o[k].target || firstTarget(o[k].x, o[k].y);
+    /* what the A2/A6 tracks comes before any pick */
+    var tk = t.filter(isTracked)[0], cur = tk ? tk.id : o[k].target || firstTarget(o[k].x, o[k].y); if (tk) can = false;
     return '<div class="aimrow"><p class="gsl">Aim at</p><div>' + t.map(function (q) { return '<button type="button" class="btn xs' + (q.id === cur ? " on" : "") + '" data-act="aimat" data-val="' + esc(q.id) + '" aria-pressed="' + (q.id === cur) + '"' + (can ? "" : " disabled") + ">" + esc(q.name) + "</button>"; }).join("") + "</div></div>";
   }
   /* ---------- RTS controls (Captain Russell, 13 Dec 2026: like other RTS games) ----------
@@ -1536,7 +1555,7 @@ function make(cfg) {
     var v = view(), g = st(); if (!v) return null;
     var id = firstTarget(x, y), t = v.enemies.filter(function (q) { return q.id === id; })[0] || {x: x, y: y, type: "garrison"};
     return E.odds(g, {type: u.type, side: u.side, x: c.from[0], y: c.from[1]}, t, c.k === "strike" ? "strike" : "salvo",
-      {mainEffort: meNow(), target: [x, y], from: c.from, missile: c.k === "fire" ? "DF-26 missile" : null, marked: isMarked(x, y)});
+      {mainEffort: meNow(), target: [x, y], from: c.from, missile: c.k === "fire" ? "DF-26 missile" : null, marked: isTracked(t)});
   }
   /* after a new move or a hold: orders the unit can't carry out from where it now ends the day come off */
   function fitOrders(u, o) {
@@ -1606,7 +1625,7 @@ function make(cfg) {
          A tap or the keyboard has no right button, so it places. */
       if (!place) { ui.pick = null; hideTip(); closePicker(); only(""); return redraw(); }
       /* the A2/A6 picks a target and it goes to the JFACC at once (Captain Russell, 20 Dec 2026) */
-      if (ui.pick === "mark") { ui.pick = null; if (canTeam("mark") && !markLocked()) { O().mark = [x, y]; changedTeam("mark"); } return redraw(); }
+      if (ui.pick === "mark") { var tf = trackAt(x, y); ui.pick = null; if (!tf) return; if (canTeam("mark") && !markLocked()) { O().mark = [tf.id]; changedTeam("mark"); only("act"); ui.act = "mark"; } return redraw(); }
       if (ui.pick === "sat") { ui.pick = null; aimAt("sat", {at: [x, y]}); return redraw(); }
       if (ui.pick === "fire") { var fe = endOf(sel); if (E.dist(fe[0], fe[1], x, y) <= U[sel.type].missile.range) ord(sel.id).fire = {x: x, y: y, target: firstTarget(x, y)}; ui.pick = null; changedUnit(sel.id); return redraw(); }
       var e = endOf(sel), o = ord(sel.id);
@@ -1713,8 +1732,10 @@ function make(cfg) {
   function hideTip() { if (tipEl) tipEl.hidden = true; tipKey = ""; els.map.style.cursor = ""; }
   function tipFor(x, y, shift) {
     var sel = ui.sel ? unit(ui.sel) : null;
-    if (ui.pick) return {k: "pick", t: "Right click: " + ({strike: "strike this cell", salvo: "fire the salvo here", fire: "fire here", mark: "center the area here", sat: ui.satF || E.satLeft(st(), cfg.side()) < 2 ? "take the photo here" : "take photo " + (O().sat && O().sat2 == null ? 2 : 1) + " here"}[ui.pick] || "pick this cell") + " · left click cancels"};
-    var rp = rePick(); if (rp) return {k: "pick", t: "Right click: " + {sat: "aim the photo here", mark: "move the area here"}[rp]};
+    var ak = aimKind();
+    if (ak === "mark") { var tf = trackAt(x, y); return tf ? {k: "pick", t: "Right click: track " + NAME[tf.side] + " " + (tf.label || U[tf.type].short)} : {k: "no", t: "No enemy in sight here"}; }
+    if (ui.pick) return {k: "pick", t: "Right click: " + ({strike: "strike this cell", salvo: "fire the salvo here", fire: "fire here", sat: ui.satF || E.satLeft(st(), cfg.side()) < 2 ? "take the photo here" : "take photo " + (O().sat && O().sat2 == null ? 2 : 1) + " here"}[ui.pick] || "pick this cell") + " · left click cancels"};
+    var rp = rePick(); if (rp) return {k: "pick", t: "Right click: " + {sat: "aim the photo here"}[rp]};
     if (!mine(sel)) return null;
     var c = commandAt(sel, x, y, shift);
     if (c.k === "no") return {k: "no", t: c.why};
@@ -2221,11 +2242,11 @@ function make(cfg) {
     var tg = v.enemies.filter(function (t) { return t.x === cell[0] && t.y === cell[1] && groundTarget(t); });
     var ctx = {mainEffort: meNow(), target: cell, from: e, missile: df ? "DF-26 missile" : null};
     var me = {type: u.type, side: u.side, x: e[0], y: e[1]};
-    /* a strike into the A2's designated area gets +1: each row passes it, so the cadet sees it before committing */
-    var inM = isMarked(cell[0], cell[1]); ctx.marked = inM;
-    var rows = tg.map(function (t) { return oddsLine(E.odds(g, me, t, kind, ctx), "to hit " + t.label + (inM ? " (designated)" : "")); });
+    /* the unit the A2/A6 tracks gets its +1 on its own row, first in the list */
+    tg.sort(function (p, q) { return (isTracked(q) ? 1 : 0) - (isTracked(p) ? 1 : 0); });
+    var rows = tg.map(function (t) { return oddsLine(E.odds(g, me, t, kind, Object.assign({marked: isTracked(t)}, ctx)), "to hit " + t.label + (isTracked(t) ? " (tracked)" : "")); });
     (v.buildings || []).filter(function (q) { return q.side !== sd && q.x === cell[0] && q.y === cell[1]; })
-      .forEach(function (q) { rows.push(oddsLine(E.odds(g, me, {x: cell[0], y: cell[1], type: "garrison"}, kind, ctx), "to destroy the " + B[q.kind].name + (inM ? " (designated)" : ""))); });
+      .forEach(function (q) { rows.push(oddsLine(E.odds(g, me, {x: cell[0], y: cell[1], type: "garrison"}, kind, ctx), "to destroy the " + B[q.kind].name)); });
     var b = E.baseAt(g, cell[0], cell[1]);
     var sb = b && v.bases.filter(function (q) { return q.id === b.id; })[0];
     if (sb && b.side !== sd) rows.push(oddsLine(E.odds(g, me, {x: cell[0], y: cell[1], type: "garrison"}, kind, ctx), "to hit " + b.name + (sb.hp != null ? " (" + sb.hp + " of " + baseMax(b) + " hit points left)" : "")));
@@ -2243,10 +2264,10 @@ function make(cfg) {
     if (!near.length) return "";
     /* Hunt (21 Dec 2026): bombers and support first */
     var o = (O() && O().units[u.id]) || {}, hunt = E.taskable(u) && (o.task || E.taskOf(u)) === "hunt", fgt = function (t) { return !!U[t.type].aa; };
-    if (hunt) near.sort(function (p, q) { return (fgt(p) ? 1 : 0) - (fgt(q) ? 1 : 0); });
+    near.sort(function (p, q) { return (isTracked(q) ? 1 : 0) - (isTracked(p) ? 1 : 0) || (hunt ? (fgt(p) ? 1 : 0) - (fgt(q) ? 1 : 0) : 0); });
     return '<p class="sub">Air-to-air against what you can see near where it ends (they may move too):</p><ul class="odds">' + near.map(function (t) {
-      var a = E.odds(g, me, t, "aa", {at: endOf, mainEffort: meNow()}), r = U[t.type].aa ? E.odds(g, t, me, "aa", {}) : null;
-      return oddsLine(a, "you hit " + t.label) + (r ? '<li class="them"><b>' + r.pct + "%</b> " + esc(t.label) + " hits you, if it can see you</li>" : "");
+      var a = E.odds(g, me, t, "aa", {at: endOf, mainEffort: meNow(), marked: isTracked(t)}), r = U[t.type].aa ? E.odds(g, t, me, "aa", {}) : null;
+      return oddsLine(a, "you hit " + t.label + (isTracked(t) ? " (tracked)" : "")) + (r ? '<li class="them"><b>' + r.pct + "%</b> " + esc(t.label) + " hits you, if it can see you</li>" : "");
     }).join("") + "</ul>";
   }
   /* SEAD (21 Dec 2026): the enemy SAMs in reach of where the jet ends the day; it fires at the first one listed */
@@ -2255,24 +2276,27 @@ function make(cfg) {
     if (!list.length) return '<p class="sub">SEAD shot:</p><ul class="odds"><li class="none">No enemy SAM in reach (' + E.SEAD_RANGE + " cells from where it ends).</li></ul>";
     return '<p class="sub">SEAD shot, at the first SAM listed:</p><ul class="odds">' + list.map(function (q, i) {
       if (q.why) return '<li class="none">' + esc(q.t.label) + ": " + esc(q.why) + ".</li>";
-      return oddsLine(q.o, (i === 0 ? "to silence " : "or ") + q.t.label + (q.mk ? " (designated)" : "") + " for the day");
+      return oddsLine(q.o, (i === 0 ? "to silence " : "or ") + q.t.label + (q.mk ? " (tracked)" : "") + " for the day");
     }).join("") + (ok.length ? "" : '<li class="none">Nothing it may fire at here.</li>') + "</ul>";
   }
   function samOdds(u, sd) {
     var v = view(), d = U[u.type], g = st();
     var near = v.enemies.filter(function (t) { return U[t.type].kind === "air" && !t.parked && E.dist(u.x, u.y, t.x, t.y) <= (d.sam ? E.samRangeOf(g, u) : E.ISL_MSL.range) + 1; });
     if (!near.length) return "";
-    return '<p class="sub">' + (E.rapidFire(g, u) ? "Each of the two missiles, if they stay in range:" : "If they stay in range:") + '</p><ul class="odds">' + near.map(function (t) { return oddsLine(E.odds(g, u, t, "sam", {mainEffort: meNow()}), "to hit " + t.label); }).join("") + "</ul>";
+    return '<p class="sub">' + (E.rapidFire(g, u) ? "Each of the two missiles, if they stay in range:" : "If they stay in range:") + '</p><ul class="odds">' + near.map(function (t) { return oddsLine(E.odds(g, u, t, "sam", {mainEffort: meNow(), marked: isTracked(t)}), "to hit " + t.label + (isTracked(t) ? " (tracked)" : "")); }).join("") + "</ul>";
   }
   function enemyCard(u) {
     var d = U[u.type], sd = cfg.side(), theirs = sd && u.side !== sd;
     return '<section class="card ucard sel">' + '<div class="uhead">' + thumb(u.type === "decoy" ? u.looks : u.type, u.side) + '<div class="uht"><b>' + NAME[u.side] + " " + esc(u.label) +
       (offBoard(d) ? "" : '<span class="hpbar">' + Array.apply(null, Array(d.hp)).map(function (_, i) { return "<i" + (i < u.hp ? ' class="on"' : "") + "></i>"; }).join("") + "</span>") + jobTag(u.type) + "</b>" +
-"</div></div>" + (theirs ? markBox(u.x, u.y) : "") + whatItDoes(u.type) + numbers(d, true) + (E.damaged(u) ? '<div class="dmgnote"><b>Damaged</b><span>It is heading home for repair and can\'t shoot or strike until then.</span></div>' : "") + (theirs && U[u.type].kind !== "sea" ? '<p class="note">Select one of your units, then right click here to attack it.</p>' : "") + "</section>";
+"</div></div>" + (theirs ? markBox(u) : "") + whatItDoes(u.type) + numbers(d, true) + (E.damaged(u) ? '<div class="dmgnote"><b>Damaged</b><span>It is heading home for repair and can\'t shoot or strike until then.</span></div>' : "") + (theirs && U[u.type].kind !== "sea" ? '<p class="note">Select one of your units, then right click here to attack it.</p>' : "") + "</section>";
   }
-  /* an enemy standing in the A2's designated area says so on its card */
-  function markBox(x, y) {
-    return cfg.side() && isMarked(x, y) ? '<div class="mkbox">' + XHAIR + "<span><b>In the A2/A6 designated area</b> Strikes, missiles and SEAD here " + BETTER + " today.</span></div>" : "";
+  /* the enemy unit the A2/A6 tracks says so on its card, and any other one can be picked from there */
+  function markBox(u) {
+    var can = canTeam("mark") && !locked() && !markLocked() && foe(u.id), box = function (b, t) { return '<div class="mkbox">' + XHAIR + "<span><b>" + b + "</b> " + t + "</span></div>"; };
+    if (isTracked(u)) return box("Tracked", "Attacks on it " + BETTER + " today, and every attack that can reach it goes for it first. In sight through tomorrow.");
+    if (mark() === u.id) return box("Track and Target", "Awaiting JFACC.");
+    return (wasTracked(u) ? box("Tracked yesterday", "In sight today, until it moves.") : "") + (can ? '<button type="button" class="btn sm trkb" data-act="track" data-val="' + esc(u.id) + '">' + XHAIR + " Track and Target</button>" : "");
   }
   /* An inject shows only its picture and name; a click explains it in the selection box (Captain Russell, 23 Dec 2026). */
   function injectList() { var v = view(); return (v ? v.injects : st().injects) || []; }
@@ -2331,7 +2355,7 @@ function make(cfg) {
     if (k[0] === "drop") return "The airlifter lands a garrison on the island it ends the day on, so your side can take and hold that island.";
     if (k[0] === "op") { var ot = E.unitById(g, k[1]); return "The team starts work" + (ot ? " at " + E.placeOf(ot.x, ot.y) : "") + ". It opens at the end of day " + (g.turn + (E.has(g, sd, "rapidbase") ? 0 : 1)) + ": +2 supply a day, a runway and radar."; }
     if (k[0] === "fix") { var ft = E.unitById(g, k[1]), fb = ft && E.baseAt(g, ft.x, ft.y); return "Opens " + (fb ? fb.name + "'s" : "the") + " runway and gives back up to " + E.FIX_HP + " hit points" + " at the end of day " + (g.turn + 1) + "."; }
-    if (k[0] === "mark") return "Strikes, missiles and SEAD into the area " + BETTER + " today, and your fighters and SAMs shoot first at enemy aircraft in it.";
+    if (k[0] === "mark") return "It stays in sight through tomorrow. Attacks on it " + BETTER + " today, and every attack that can reach it goes for it first.";
     if (k[0] === "sat") return "Photographs the enemy around that cell the moment you approve it.";
     return "";
   }
@@ -2340,7 +2364,7 @@ function make(cfg) {
     if (x.buy) return itemArt(x.item, sd);
     var k = String(x.key).split(":")[0];
     return k === "drop" ? unitArt("garrison", sd) : k === "fix" ? "u-rrr" + (sd === "china" ? "-china" : "") : k === "op" ? "base-op-" + sd + ".webp"
-      : k === "sat" ? unitArt(sd === "usa" ? "kh11" : "yaogan", sd) : k === "mark" ? "a-mark" : "";
+      : k === "sat" ? unitArt(sd === "usa" ? "kh11" : "yaogan", sd) : k === "mark" ? "a-track" : "";
   }
   /* What this screen has picked Approve on but not confirmed yet, so two picks can't spend the same supply. */
   function pendCost(g, sd, o, skip) {
@@ -2387,13 +2411,14 @@ function make(cfg) {
         status: took ? "Photo taken around " + E.placeOf(took.at[0], took.at[1]) : sAim ? "Aimed at " + aims.map(function (q) { return E.placeOf(q.at[0], q.at[1]); }).join(" and ") + ", awaiting JFACC" : some ? "One more photo today: aim it" : over ? "Overhead today: aim it" : "No photo today (satellite outage)",
         text: (E.satCap(g, sd) > 1 ? "Two photos a day" + (over ? " (" + sLeft + " left today)" : "") + "." : "One photo a day.") + " The cell and " + ({1: "the ring around it (7 cells)", 2: "the two rings around it (19 cells)", 3: "the three rings around it (37 cells)"}[E.satBox(g, sd, [0, 0])[2]] || "the ring around it (7 cells)") + " show where the enemy is right then, except stealth aircraft in the air.",
         body: sBody, foot: st().units.filter(function (u) { return u.type === satType; }).slice(0, 1).map(function (u) { return bonusBox(unitBonuses(u, sd)); }).join("")}); }
-    /* A2 target designation: one area a day, placed with a right click like the satellite photo (25 Dec 2026) */
-    if (has("mark")) { var ma = mark(), mok = markLocked(), cm = canTeam("mark") && !lk && !mok;
-      out.push({k: "mark", art: img("a-mark", "", ""), title: "Target designation", card: ma && !mok ? "Pending approval" : undefined, status: ma ? "Around " + E.placeOf(ma[0], ma[1]) + (mok ? "" : ", awaiting JFACC") : "Pick an area", done: !!ma, todo: !ma && cm, urgent: !ma && cm,
-        text: "One area a day, 7 cells, anywhere on the map. Put it where the enemy will be at the end of the day. Strikes, missiles and SEAD into it " + BETTER + ", and your fighters and SAMs shoot first at enemy aircraft in it.",
-        body: '<div class="aimrow satrow">' + (cm && ui.pick === "mark" ? '<span class="aimst">' + CLK() + ' its center</span><button type="button" class="lnk" data-act="pick-mark">Cancel</button>'
-          : ma ? '<span class="aimst">' + sec(ma) + '</span><span class="tag ' + (mok ? "go" : "wait") + '">' + (mok ? "✓ Approved" : "Awaiting JFACC") + "</span>" + (cm ? '<button type="button" class="lnk" data-act="pick-mark">Change</button><button type="button" class="lnk" data-act="markclear">Clear</button>' : "")
-          : '<button type="button" class="btn sm" data-act="pick-mark"' + (cm ? "" : " disabled") + ">Pick an area on the map</button>") + "</div>"}); }
+    /* Track and Target: one enemy unit a day, picked on the map with a right click, in the list here or on its card (25 Dec 2026) */
+    if (has("mark")) { var ma = mark(), mok = markLocked(), cm = canTeam("mark") && !lk && !mok, fs = view() ? view().enemies.filter(function (u) { return u.x != null; }).sort(function (p, q) { return (U[q.type].cost || 0) - (U[p.type].cost || 0) || (p.id < q.id ? -1 : 1); }) : [], mf = ma && fs.filter(function (u) { return u.id === ma; })[0];
+      out.push({k: "mark", art: img("a-track", "", ""), title: "Track and Target", card: ma && !mok ? "Pending approval" : !ma && !fs.length ? "No enemy in sight" : undefined, status: ma ? (mf ? mf.label : "One enemy unit") + (mok ? "" : ", awaiting JFACC") : fs.length ? "Pick an enemy unit" : "No enemy in sight", done: !!ma, todo: !ma && cm && !!fs.length, urgent: !ma && cm && !!fs.length,
+        text: "Pick one enemy unit you can see. It stays in sight through tomorrow, wherever it goes. Attacks on it " + BETTER + " today, and every attack that can reach it goes for it first, ahead of Sweep and Hunt.",
+        body: (ma ? '<div class="aimrow satrow"><span class="aimst">' + esc(mf ? mf.label : "One enemy unit") + '</span><span class="tag ' + (mok ? "go" : "wait") + '">' + (mok ? "✓ Approved" : "Awaiting JFACC") + "</span>" + (cm ? '<button type="button" class="lnk" data-act="markclear">Clear</button>' : "") + "</div>" : "") +
+          (cm ? fs.length ? '<div class="aimrow satrow"><span class="aimst">' + CLK() + ' it on the map, or pick here</span></div><div class="bunits trk">' + fs.map(function (u) {
+            return '<button type="button" class="cp-row ' + u.side + (u.id === ma ? " on" : "") + '" data-act="track" data-val="' + esc(u.id) + '" aria-pressed="' + (u.id === ma) + '">' + thumb(u.type, u.side) + '<span class="cp-t"><b>' + esc(u.label || U[u.type].short) + '</b><small class="cp-s">' + esc(E.placeOf(u.x, u.y)) + "</small></span></button>"; }).join("") + "</div>"
+            : '<p class="sub">Scout with your drones and the satellite first.</p>' : "")}); }
     /* the A4/A7 sees which bases need its engineers, only while one does (Captain Russell, 24 Dec 2026) */
     var hurtB = has("reload") ? Object.keys(g.bases).map(function (k) { return g.bases[k]; }).filter(function (b) { return b.side === sd && E.baseHurt(b); }) : [];
     if (hurtB.length) {
@@ -2590,7 +2615,7 @@ function make(cfg) {
       if (q.salvo) add(so, esc(u.label) + " fires a salvo at " + sec([q.salvo.x, q.salvo.y]) + ".");
       if (q.fire) add(so, esc(u.label) + " fires at " + sec([q.fire.x, q.fire.y]) + ".");
     });
-    if (mark()) add("A2", "Area designated around <b>" + sec(o.mark) + "</b> (" + (markLocked() ? "" : "awaiting JFACC; ") + "strikes, missiles and SEAD into it " + BETTER + ").");
+    if (mark()) add("A2", "Tracks and targets <b>" + esc((foe(mark()) || {label: "one enemy unit"}).label) + "</b>" + (markLocked() ? "" : " (awaiting JFACC)") + ".");
     var ap = o.approve || {};
     E.spendsOf(g, sd, o).forEach(function (x) { if (ap[x.key] === true) add(x.by, "Approved: " + esc(x.name) + " (asked by the " + esc(byName(x.seat)) + ")."); else if (ap[x.key] === false) add(x.by, "Denied: " + esc(x.name) + " (asked by the " + esc(byName(x.seat)) + ")."); });
     return out;
@@ -2910,19 +2935,20 @@ function make(cfg) {
   /* While the A2/A6 aims the satellite, the 7 (or 19) cells it would photograph follow the pointer
      (Captain Russell, 13 Dec 2026). */
   var prevKey = "";
-  /* what a right click would aim: the pick in hand, or the satellite or designation simply selected, exactly as the
+  /* what a right click would aim: the pick in hand, or the satellite or Track and Target simply selected, exactly as the
      cursor tip says it (Captain Russell, 25 Dec 2026: the tip offered to aim with no area shown) */
   function aimKind() { return ui.pick || rePick(); }
   function pickBox(x, y) {
     var sd = cfg.side(), k = sd && aimKind(); if (k !== "sat" && k !== "mark") return null;
     /* already aimed there: the map shows that area itself */
-    if ((k === "sat" ? E.satAims(O()).map(function (q) { return q.at; }) : mark() ? [mark()] : []).some(function (q) { return q[0] === x && q[1] === y; })) return null;
-    return k === "sat" ? E.satBox(st(), sd, [x, y]) : [x, y];
+    if (k === "mark") { var tf = trackAt(x, y); return tf && tf.id !== mark() ? [tf.id] : null; }
+    if (E.satAims(O()).map(function (q) { return q.at; }).some(function (q) { return q[0] === x && q[1] === y; })) return null;
+    return E.satBox(st(), sd, [x, y]);
   }
   function satPreview(c) {
     var box = c ? pickBox(+c.dataset.x, +c.dataset.y) : null, k = box ? aimKind() + box.join() : "";
     var g = els.map.querySelector(".ov .satp"); if (!g || (k === prevKey && !g.innerHTML === !box)) return; prevKey = k;   /* a redraw empties it */
-    g.innerHTML = !box ? "" : aimKind() === "mark" ? markSvg(box) : satSvg(box);
+    g.innerHTML = !box ? "" : aimKind() === "mark" ? markSvg(box[0]) : satSvg(box);
   }
   els.map.addEventListener("mousemove", function (e) { if (lastTouch) return; var c = e.target.closest(".cell"); satPreview(c); showTip(c, e); rangeAim(c, e.shiftKey); hoverRead(c); });
   els.map.addEventListener("mouseleave", function () { satPreview(null); hideTip(); rangeAim(null); });
@@ -2951,7 +2977,7 @@ function make(cfg) {
     if (act === "fdopen") { ttToggle(!(tt.open && ttDock() && tt.tab !== "tree"), null, "buy"); return; }
     if (act === "inject") { var iw = ui.inj === val; ui.pick = null; only("inj"); ui.inj = iw ? null : val; return redraw(); }
     if (act === "apick") { var was = ui.act === val; only("act"); ui.act = was ? null : val;
-      if (ui.act === "mark" && !mark() && canTeam("mark") && !locked()) ui.pick = "mark";   /* nothing placed yet: straight to the map */
+      if (ui.act === "mark" && !mark() && canTeam("mark") && !locked() && view().enemies.length) ui.pick = "mark";   /* nobody tracked yet: straight to the map */
       return redraw(); }
     if (act === "bpick") { var bw = ui.buy && ui.buy.item === val; only("buy"); ui.buy = {item: bw ? "" : val, at: "", unit: ""}; ui.ctab = "build"; return drawPanel(); }
     if (act === "drop" && u && mine(u) && !locked()) { if (okOf(E.spendKey("drop", u.id)) != null) return redraw(); var od = ord(u.id); if (od.drop) delete od.drop; else { od.drop = true; delete od.lift; }   /* one landing a day */
@@ -2992,7 +3018,7 @@ function make(cfg) {
     if (act === "dlook" && mine(u) && U[u.type].kind === "decoy") { if (val === u.looks) delete ord(u.id).looks; else ord(u.id).looks = val; changedUnit(u.id); return redraw(); }
     if (act === "aimat" && mine(u)) { var oq = ord(u.id), kq = oq.strike ? "strike" : oq.salvo ? "salvo" : "fire"; if (oq[kq]) { oq[kq].target = val; changedUnit(u.id); } return redraw(); }
     if (act === "pick-strike" || act === "pick-salvo" || act === "pick-fire") { if (mine(u)) ui.pick = ui.pick === act.slice(5) ? null : act.slice(5); return redraw(); }
-    if (act === "pick-mark" && canTeam("mark") && !locked() && !markLocked()) { ui.aim = null; ui.pick = ui.pick === "mark" ? null : "mark"; return redraw(); }
+    if (act === "track" && canTeam("mark") && !locked() && !markLocked() && foe(val)) { ui.pick = null; O().mark = [val]; changedTeam("mark"); return redraw(); }
     if (act === "markclear" && canTeam("mark") && !locked() && !markLocked()) { ui.pick = null; O().mark = []; changedTeam("mark"); return redraw(); }
     if (act === "addbuy" && ui.buy && canBuyItem(ui.buy.item)) { var bf = myBuyField(ui.buy.item); O()[bf] = (O()[bf] || []).concat([buyEntry()]); ui.buy = {item: "", at: "", unit: ""}; changedTeam(bf); return redraw(); }
     if (act === "unbuy" && (O().approve || {})[t.dataset.id]) return redraw();   /* approved: locked in */
@@ -3435,5 +3461,5 @@ function tileFx(mem, groups) {
   });
   return groups;
 }
-root.SFUI = {tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
+root.SFUI = {lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
 })(window);
