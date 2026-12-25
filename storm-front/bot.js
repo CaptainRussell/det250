@@ -22,10 +22,10 @@ function orders(game, side, opts) {
   var v = E.view(game, side), st = E.stateFromView(v), them = E.OTHER[side], o = blank();
   var mine = st.units.filter(function (u) { return u.side === side && u.alive !== false && u.x != null; });
   var foes = v.enemies.filter(function (q) { return q.x != null; });
-  /* ground targets: what it sees now, plus enemy garrisons and batteries it saw before (they don't move) */
+  /* ground targets: what it sees now, plus enemy garrisons and batteries it saw before (a DF-26 barely moves) */
   var seenIds = {}; foes.forEach(function (q) { seenIds[q.id] = true; });
   var grounds = foes.filter(function (q) { var qd = U[q.type]; return qd && (qd.kind === "ground" || q.parked); })
-    .concat((v.ghosts || []).filter(function (q) { return !seenIds[q.id] && q.x != null && U[q.type] && U[q.type].kind === "ground" && !U[q.type].move && v.turn - q.turn <= 3; }));
+    .concat((v.ghosts || []).filter(function (q) { return !seenIds[q.id] && q.x != null && U[q.type] && U[q.type].kind === "ground" && (!U[q.type].move || U[q.type].missile) && v.turn - q.turn <= 3; }));
   /* destroying the enemy Main Base wins the match (24 Dec 2026): the aggressive staff goes for it, the others once it is half down */
   /* enemy bases it has found are targets too, once they may be struck (Captain Russell, 22 Dec 2026: bases can fall) */
   Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side === them && !b.out) grounds.push({id: b.id, type: null, base: true, x: b.x, y: b.y, worth: b.kind === "main" ? (style === "aggressive" || (b.hp != null && b.hp <= 4) ? 12 : 5.5) : 6.5}); });

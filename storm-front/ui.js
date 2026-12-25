@@ -225,7 +225,7 @@ var UNIT_TEXT = {
   wz7: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
   patriot: "A surface-to-air missile battery with 4 missiles. Shoots enemy aircraft and missiles in reach, and takes one shot at each enemy aircraft its radar sees fly through its reach. The A4/A7 sets its posture each day (Enhanced Sensors or Rapid Deployment) and reloads it; the DIRMOBFOR can airlift it to a held island.",
   hq9: "A surface-to-air missile battery with 4 missiles. Shoots enemy aircraft and missiles in reach, and takes one shot at each enemy aircraft its radar sees fly through its reach. The A4/A7 sets its posture each day (Enhanced Sensors or Rapid Deployment) and reloads it; the DIRMOBFOR can airlift it to a held island.",
-  df26: "A land-based ballistic missile battery. Hits a target cell far across the sea every few days.",
+  df26: "A land-based ballistic missile battery. Drives over land and hits a target cell far across the sea every other day.",
   kh11: SAT_TXT, yaogan: SAT_TXT,
   decoy: "A fake unit. The enemy sees whatever you make it look like, all match, until it is hit. It drives over your own land and islands you hold.",
   redhorse: ENG_TXT, cneng: ENG_TXT,
@@ -269,7 +269,7 @@ var STAT_DEF = {
   salvo: "How far its cruise missile salvo flies. Each salvo hits 70% of the time and does 2 damage if it gets through; every enemy SAM within its reach of the target gets one try to intercept it first. A parked bomber reloads from its base's spare salvos (Munitions storage).",
   refuel: "How many aircraft it refuels a day. An aircraft past its fuel range ending within " + TREACH + " cells of this tanker is refueled instead of lost. A volcanic ash cloud stops it.",
   carry: "How many garrisons it carries. It lands one on an island, then loads the next wherever one is waiting in its cell.",
-  missile: "A ballistic missile from a Chinese base at any cell in range, then it reloads. It is intercepted like a salvo , hits 70% of the time and does 2 damage.",
+  missile: "A ballistic missile at any cell in range of where it ends the day, then it reloads. It is intercepted like a salvo, hits 70% of the time and does 2 damage.",
   imsl: "Its chance to hit and its reach against enemy aircraft. On an island it fires at one aircraft that ends the day in reach, every day, with no reloads. A hit does 1 damage.",
   sam: "Its chance to hit and its reach against enemy aircraft. It fires at enemy aircraft that end the day in reach and tries to intercept enemy missiles, then takes one shot at each enemy aircraft its radar sees fly through its reach. Each shot or intercept uses one of its 4 missiles. The A4/A7 sets its posture each day. On high ground it reaches 1 farther.",
   hp: "Hits it can take before it is destroyed. A destroyed enemy unit scores a quarter of its cost in Victory Points, rounded up."
@@ -985,7 +985,7 @@ function make(cfg) {
     if (sel && mine(sel) && !ui.pick && !goesHome(sel)) E.moveCells(g, sel, O()).forEach(function (c) { reach[c[0] + "," + c[1]] = true; var f = E.fuelCheck(g, sel, c, O()); if (f && !f.ok) dry[c[0] + "," + c[1]] = f; });
     ui.zone = {move: Object.keys(reach), dry: Object.keys(dry)};
     if ((ui.pick === "strike" || ui.pick === "salvo" || ui.pick === "fire") && sel) {
-      var e = ui.pick === "fire" ? [sel.x, sel.y] : endOf(sel), r = ui.pick === "strike" ? 1 : ui.pick === "fire" ? U[sel.type].missile.range : (U[sel.type].salvoRange || 0);
+      var e = endOf(sel), r = ui.pick === "strike" ? 1 : ui.pick === "fire" ? U[sel.type].missile.range : (U[sel.type].salvoRange || 0);
       for (var x = 0; x < SC.w; x++) for (var y = 0; y < SC.h; y++) if (E.dist(e[0], e[1], x, y) <= r) pickable[x + "," + y] = true;
     }
     /* the picked engineer team lights up the cells it can reach today where an Outpost may go (24 Dec 2026) */
@@ -1403,7 +1403,7 @@ function make(cfg) {
       /* a garrison drop: an Island Takeover marker on the landing cell, so the whole staff sees it (Captain Russell, 19 Dec 2026) */
       if (o.drop) { var ik = nw(id + ":it:" + e); lines += '<g data-af="' + id + '" class="itk' + ik + '" transform="translate(' + b[0] + " " + b[1] + ')"><circle r="' + (c * .46) + '"/><path d="M-4 9V-10M-4 -10L9 -5L-4 0" /></g>'; }
       if (o.strike) { var t = mid([o.strike.x, o.strike.y]); var ks = nw(id + ":st:" + o.strike.x + "," + o.strike.y + ":" + e); lines += '<line data-af="' + id + '" class="st' + ks + '"' + tone + ' x1="' + b[0] + '" y1="' + b[1] + '" x2="' + t[0] + '" y2="' + t[1] + '"/><circle data-af="' + id + '" class="st' + ks + '"' + tone + ' cx="' + t[0] + '" cy="' + t[1] + '" r="13"/>'; }
-      if (o.fire) { var f = mid([o.fire.x, o.fire.y]); var kf = nw(id + ":fi:" + o.fire.x + "," + o.fire.y); lines += '<line class="sv' + kf + '"' + tone + ' x1="' + a[0] + '" y1="' + a[1] + '" x2="' + f[0] + '" y2="' + f[1] + '"/><circle class="sv' + kf + '"' + tone + ' cx="' + f[0] + '" cy="' + f[1] + '" r="15"/>'; }
+      if (o.fire) { var f = mid([o.fire.x, o.fire.y]); var kf = nw(id + ":fi:" + o.fire.x + "," + o.fire.y + ":" + e); lines += '<line data-af="' + id + '" class="sv' + kf + '"' + tone + ' x1="' + b[0] + '" y1="' + b[1] + '" x2="' + f[0] + '" y2="' + f[1] + '"/><circle class="sv' + kf + '"' + tone + ' cx="' + f[0] + '" cy="' + f[1] + '" r="15"/>'; }
       if (o.salvo) { var s = mid([o.salvo.x, o.salvo.y]); var kv = nw(id + ":sv:" + o.salvo.x + "," + o.salvo.y + ":" + e); lines += '<line data-af="' + id + '" class="sv' + kv + '"' + tone + ' x1="' + b[0] + '" y1="' + b[1] + '" x2="' + s[0] + '" y2="' + s[1] + '"/><circle data-af="' + id + '" class="sv' + kv + '"' + tone + ' cx="' + s[0] + '" cy="' + s[1] + '" r="15"/>'; }
     });
     /* the way home of every damaged aircraft: a solid arrow to where it ends today, dashed on to the field when that is farther */
@@ -1527,7 +1527,7 @@ function make(cfg) {
         if (from) return {k: "strike", label: "Strike", from: from, to: from === e ? null : from, loadout: d.multirole && lo !== "strike" ? "strike" : null};
       }
       if (u.salvos && E.dist(e[0], e[1], x, y) <= d.salvoRange) return {k: "salvo", label: "Fire a cruise missile salvo", from: e};
-      if (d.missile && (!u.ready || u.ready <= g.turn) && E.dist(u.x, u.y, x, y) <= d.missile.range) return {k: "fire", label: "Fire the DF-26", from: [u.x, u.y]};
+      if (d.missile && (!u.ready || u.ready <= g.turn) && E.dist(e[0], e[1], x, y) <= d.missile.range) return {k: "fire", label: "Fire the DF-26", from: e};
     }
     if (d.move && reachable(u, x, y)) {
       var isl = E.islandAt(x, y), drop = !!(!moveOnly && d.carry && E.garrisonUnitsAboard(g, u).length && isl && E.landingOk(x, y, g) && !(g.islands[isl.id] || {}).holder);
@@ -1551,6 +1551,7 @@ function make(cfg) {
     if (o.lift && E.setDownWhy(g, u.side, unit(o.lift), e[0], e[1])) delete o.lift;
     if (o.strike && E.dist(e[0], e[1], o.strike.x, o.strike.y) > 1) delete o.strike;
     if (o.salvo && E.dist(e[0], e[1], o.salvo.x, o.salvo.y) > (d.salvoRange || 0)) delete o.salvo;
+    if (o.fire && E.dist(e[0], e[1], o.fire.x, o.fire.y) > (d.missile ? d.missile.range : 0)) delete o.fire;
   }
   function command(x, y, moveOnly) {
     var sd = cfg.side(), sel = ui.sel ? unit(ui.sel) : null;
@@ -1613,7 +1614,7 @@ function make(cfg) {
       /* the A2/A6 picks a target and it goes to the JFACC at once (Captain Russell, 20 Dec 2026) */
       if (ui.pick === "mark") { ui.pick = null; if (canTeam("mark") && !markLocked()) { O().mark = [x, y]; changedTeam("mark"); } return redraw(); }
       if (ui.pick === "sat") { ui.pick = null; aimAt("sat", {at: [x, y]}); return redraw(); }
-      if (ui.pick === "fire") { if (E.dist(sel.x, sel.y, x, y) <= U[sel.type].missile.range) ord(sel.id).fire = {x: x, y: y, target: firstTarget(x, y)}; ui.pick = null; changedUnit(sel.id); return redraw(); }
+      if (ui.pick === "fire") { var fe = endOf(sel); if (E.dist(fe[0], fe[1], x, y) <= U[sel.type].missile.range) ord(sel.id).fire = {x: x, y: y, target: firstTarget(x, y)}; ui.pick = null; changedUnit(sel.id); return redraw(); }
       var e = endOf(sel), o = ord(sel.id);
       if (ui.pick === "strike" && E.dist(e[0], e[1], x, y) <= 1) o.strike = {x: x, y: y, target: firstTarget(x, y)};
       if (ui.pick === "salvo" && E.dist(e[0], e[1], x, y) <= U[sel.type].salvoRange) o.salvo = {x: x, y: y, target: firstTarget(x, y), n: (o.salvo && o.salvo.n) || 1};
@@ -2219,7 +2220,7 @@ function make(cfg) {
     return a4 && up ? "Build" : a4 ? "Build" : "Upgrades";
   }
   function targetOdds(u, sd, cell, kind, df) {
-    var v = view(), e = df ? [u.x, u.y] : endOf(u), g = st();
+    var v = view(), e = endOf(u), g = st();
     var tg = v.enemies.filter(function (t) { return t.x === cell[0] && t.y === cell[1] && groundTarget(t); });
     var ctx = {mainEffort: meNow(), target: cell, from: e, missile: df ? "DF-26 missile" : null};
     var me = {type: u.type, side: u.side, x: e[0], y: e[1]};

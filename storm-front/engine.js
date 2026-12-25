@@ -271,7 +271,7 @@ var PERKS = [
   {k: "isr", side: "usa", name: "Second look", fx: "2 satellite photos a day",
     effect: "Your satellite takes 2 photos every day. Normally it takes 1."},
   {k: "fleet", side: "china", unit: "boat", name: "Fishing Fleet", fx: "A free boat that scouts at sea",
-    effect: "You start with a free fishing boat. It moves 2 cells a day at sea and sees 2 cells. The USA can see it but can't fire on it."}
+    effect: "You start with a free fishing boat. It moves 3 cells a day at sea and sees 2 cells. The USA can see it but can't fire on it."}
 ];
 function perkInfo(k, side) { return PERKS.filter(function (p) { return p.k === k && (!side || p.side === side); })[0] || null; }
 function perksFor(side) { return PERKS.filter(function (p) { return p.side === side; }); }
@@ -849,7 +849,7 @@ function moveAllowance(st, u, orders) {
   return surging(orders, u) ? m * 2 : m;
 }
 /* Land a SAM or decoy can drive to today: up to m cells, every one of them its side's own land, so it never crosses the
-   sea (Captain Russell, 23 Dec 2026: SAMs move 2 on land, decoys 3). */
+   sea (Captain Russell, 23 Dec 2026: SAMs move 2 on land, decoys 3; the DF-26 moves 1 since 25 Dec 2026). */
 function roadCells(st, u, m) { return spread(u.x, u.y, m, function (x, y) { return friendlyLand(st, u.side, x, y); }); }
 /* A boat's way: open sea all along, never over land (Captain Russell, 25 Dec 2026) */
 function seaCell(x, y) { return inBoard(x, y) && !landCell(x, y); }
@@ -1236,7 +1236,7 @@ function validate(st, side, orders) {
     if (o.fire) {
       if (!d.missile) errors.push(name + ": can't fire missiles.");
       else if (u.ready && u.ready > st.turn) errors.push(name + ": reloading, ready on day " + u.ready + ".");
-      else if (!inBoard(o.fire.x, o.fire.y) || dist(u.x, u.y, o.fire.x, o.fire.y) > d.missile.range) errors.push(name + ": that target is beyond " + d.missile.range + " cells.");
+      else if (!inBoard(o.fire.x, o.fire.y) || dist(end[0], end[1], o.fire.x, o.fire.y) > d.missile.range) errors.push(name + ": that target is beyond " + d.missile.range + " cells.");
       else if (strikeOk(o.fire.x, o.fire.y)) c.fire = {x: o.fire.x, y: o.fire.y, target: o.fire.target || null};
     }
     if (o.mode && postureLocked(st, u)) { /* locked in today: it stays as it is */ }

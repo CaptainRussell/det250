@@ -399,7 +399,7 @@ function pack(g, c) {
   v = rawValidate(g, "usa", { buyA2: [dbuy], approve: {} });
   ok(v.orders.buy.length === 0 && /approval/.test(v.errors[0] || ""), "a decoy needs the JFACC's approval");
   v = rawValidate(g, "usa", { buyA2: [dbuy], approve: { k: true } });
-  ok(v.orders.buy.length === 1 && v.spend === 2 && !v.errors.length, "approved, the decoy goes on order for 2");
+  ok(v.orders.buy.length === 1 && v.spend === 1 && !v.errors.length, "approved, the decoy goes on order for 1");
   {
     const dv = rawValidate(g, "usa", { buyA2: [dbuy], buyA3: [{ id: "d1", item: "unit:f22", at: "usa-main" }], approve: { k: false, d1: false } });
     ok(!dv.orders.buy.length && !dv.errors.length, "denied by the JFACC: the decoy and the buy are dropped with no error");
@@ -434,6 +434,15 @@ function pack(g, c) {
   r = E.resolve(g, { china: { units: { [df.id]: { fire: { x: 7, y: 2 } } } } });
   ok(r.events.some(e => e.k === "launch" && /DF-26/.test(e.text)), "the DF-26 fires");
   ok(E.validate(pin(r.state), "china", { units: { [df.id]: { fire: { x: 7, y: 2 } } } }).errors.some(e => /reloading/.test(e)), "then reloads for 2 turns");
+  // it drives 1 cell a day over its own land and fires from where it ends the day (Captain Russell, 25 Dec 2026)
+  { const go = E.moveCells(g, df).filter(c => c[0] !== df.x || c[1] !== df.y);
+    ok(go.length > 0 && go.every(c => E.dist(c[0], c[1], df.x, df.y) === 1 && E.friendlyLand(g, "china", c[0], c[1])), "the DF-26 can move 1 cell over its own land (" + go.length + " cells)");
+    let hit = null;
+    for (const c of go) for (let y = 0; y < SC.h && !hit; y++) for (let x = 0; x < SC.w && !hit; x++) if (E.dist(c[0], c[1], x, y) === 8 && E.dist(df.x, df.y, x, y) === 9) hit = { to: c, fire: { x, y } };
+    ok(hit && !E.validate(g, "china", { units: { [df.id]: hit } }).errors.length, "moving up puts a target 9 cells away in range");
+    ok(E.validate(g, "china", { units: { [df.id]: { fire: hit.fire } } }).errors.length === 1, "which is out of range if it stays put");
+    const z = E.resolve(g, { china: { units: { [df.id]: hit } } }), d2 = z.state.units.find(u => u.id === df.id);
+    ok(d2.x === hit.to[0] && d2.y === hit.to[1] && z.events.some(e => e.k === "launch" && /DF-26/.test(e.text)), "it moves, then fires the same day"); }
 
   // an airlifter that lands its garrison goes back to a base for the next one
   g = pin(E.newGame({ seed: 35 })); g.supply.usa = 10;
@@ -467,11 +476,11 @@ function pack(g, c) {
     SC.islands.forEach(i => { h.islands[i.id].holder = "usa"; });
     let hop = false; for (let x = 0; x < SC.w; x++) for (let y = 0; y < SC.h; y++) if (E.friendlyLand(h, "usa", x, y) && !E.islandAt(x, y)) { p.x = x; p.y = y; p.type = "decoy"; p.looks = "patriot"; if (E.moveCells(h, p, {}).some(c => E.islandAt(c[0], c[1]))) hop = true; }
     p.type = "patriot"; ok(!hop, "a decoy never drives across the sea to an island"); }
-  ok(E.UNITS.decoy.see === 2 && E.UNITS.decoy.move === 3 && E.UNITS.decoy.cost === 2, "a decoy costs 2, moves 3 and sees 2 cells");
+  ok(E.UNITS.decoy.see === 2 && E.UNITS.decoy.move === 3 && E.UNITS.decoy.cost === 1, "a decoy costs 1, moves 3 and sees 2 cells");
   ok(/look like/.test(E.validate(g, "usa", { units: { [dcy.id]: { looks: "j20" } } }).errors[0] || ""), "a decoy can't look like the enemy's types");
   g = pin(E.resolve(g, { usa: { units: { [dcy.id]: { looks: "f22" } } } }).state);
   place(g, "usa", "Decoy 1", 14, 10);
-  ok(dcy && r.state.supply.usa === 10 - 2 + 12, "a decoy costs 2");
+  ok(dcy && r.state.supply.usa === 10 - 1 + 12, "a decoy costs 1");
   place(g, "china", "WZ-7 1", 12, 10);
   let cv = E.view(g, "china").enemies.find(e => e.id === dcy.id);
   ok(cv && cv.type === "f22" && /^F-22/.test(cv.label), "China sees the decoy as an F-22");
@@ -1113,7 +1122,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     for (const layout of [null, "ew", "ns", "nesw", "nwse"]) for (let n = 0; n < (layout ? 6 : 1); n++) {
       const q = rawNew({ seed: "boat" + n, map: layout ? { seed: "m" + n, layout, n: 3 } : undefined }); E.setPerk(q, "china", "fleet");
       const b = boatOf(q), m = q.bases["cn-main"], cells = E.moveCells(q, b);
-      ok(b && sea([b.x, b.y]) && cells.length > 6 && cells.every(c => sea(c) && E.dist(c[0], c[1], b.x, b.y) <= 2), (layout || "classic") + " " + n + ": the boat starts at sea by the Main Base (" + E.dist(b.x, b.y, m.x, m.y) + " steps) and stays on the water");
+      ok(b && sea([b.x, b.y]) && cells.length > 6 && cells.every(c => sea(c) && E.dist(c[0], c[1], b.x, b.y) <= 3), (layout || "classic") + " " + n + ": the boat starts at sea by the Main Base (" + E.dist(b.x, b.y, m.x, m.y) + " steps) and stays on the water");
     }
     const q = quiet(rawNew({ seed: 131 })); E.setPerk(q, "china", "fleet"); E.setPerk(q, "china", "fleet");
     ok(q.units.filter(u => u.type === "boat").length === 1 && !E.catalog(q, "china").some(c => /boat/.test(c.item)) && E.validate(q, "china", { buyA2: [{ item: "unit:boat" }] }).errors.length > 0, "one boat, and no way to buy another");
@@ -1128,8 +1137,8 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
       const z = E.resolve(h, { usa: { units: o } }); ok(boatOf(z.state).alive && boatOf(z.state).hp === 1 && !z.events.some(e => e.target === bt.id), "nothing the USA fires hits the boat");
     }
     // its sight opens the fog, and it moves with the day
-    const s0 = E.visibility(h, "china"), to = E.moveCells(h, bt).find(c => c[0] !== bt.x || c[1] !== bt.y), z = E.resolve(h, { china: { units: { [bt.id]: { to } } } });
-    ok(boatOf(z.state).x === to[0] && boatOf(z.state).y === to[1] && s0.cells["7,3"], "the boat sees 2 cells and moves 2 cells a day at sea");
+    const s0 = E.visibility(h, "china"), to = E.moveCells(h, bt).find(c => E.dist(c[0], c[1], bt.x, bt.y) === 3), z = E.resolve(h, { china: { units: { [bt.id]: { to } } } });
+    ok(boatOf(z.state).x === to[0] && boatOf(z.state).y === to[1] && s0.cells["7,3"], "the boat sees 2 cells and moves 3 cells a day at sea");
     // an older save with a perk that is gone plays on without one
     const old = quiet(E.newGame({ seed: 133 })); old.sidePerk = { usa: "air", china: "sustain" };
     ok(!E.hasPerk(old, "usa", "air") && E.outpostCost(old, "china") === 5 && E.resolve(old, {}).state && E.view(old, "usa"), "a perk that left the game counts as none in an older save");

@@ -37,14 +37,14 @@ There are no starting traits (Captain Russell, 25 Dec 2026). What used to be a t
 | Branches | Air Dominance, Global Reach, Information Advantage | Rocket Force, Integrated Air Defense, Mass |
 | Top talents | First look, first shot; Island bases; Signals intelligence | Rapid relaunch; Layered defense; Swarm |
 
-Only China has a unit of its own, the **DF-26 battery** (cost 6, A3, needs the Weapons Storage Area and the DF-26 talent): it stands on a Chinese base and fires at any cell within 8 every other day, 2 damage, intercepted like a salvo. The CCA wingman, the ACE strip, Decentralized execution and Rapid fielding left the game the same day.
+Only China has a unit of its own, the **DF-26 battery** (cost 6, A3, needs the Weapons Storage Area and the DF-26 talent): it moves 1 cell a day over land and fires at any cell within 8 every other day, 2 damage, intercepted like a salvo. The CCA wingman, the ACE strip, Decentralized execution and Rapid fielding left the game the same day.
 
 ## COAs and perks
 
 Both sides pick from the same five COAs (Island hop; Sweep, then seize; Strike their base; Turtle defense; Feint and land). Each side has its own perk, one ability for the whole match (two more a side are still to come):
 
 - USA, Second look: 2 satellite photos a day, not 1.
-- China, Fishing Fleet: a free fishing boat that moves 2 cells a day at sea and sees 2. The USA can see it but can't fire on it.
+- China, Fishing Fleet: a free fishing boat that moves 3 cells a day at sea and sees 2. The USA can see it but can't fire on it.
 
 Both perks go to the A2/A6: the USA looks from orbit wherever it likes, China watches from the water, where the boat has to get there first.
 
