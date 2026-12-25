@@ -1007,12 +1007,15 @@ function allBuys(orders) {
 /* The key the JFACC approves a non-buy spend under: op:<engineer team>, fix:<engineer team>. */
 function spendKey(kind, v) { return kind + ":" + v; }
 /* The satellite photo needs the JFACC's approval too (Captain Russell, 19 Dec 2026): the A2/A6 picks a target, the JFACC
-   approves, and only then is it taken. Key sat:<x>,<y>. */
+   approves, and only then is it taken. Key sat:<x>,<y>. So does the A2/A6's designated area (25 Dec 2026), key mark:<x>,<y>. */
 function actKeys(orders) {
   var out = [];
   satAims(orders).forEach(function (q, i, all) { if (!i || q.key !== all[0].key) out.push({key: q.key, k: "sat", at: q.at}); });
+  var m = orders && orders.mark; if (m && m.length === 2) out.push({key: spendKey("mark", m), k: "mark", at: m});
   return out;
 }
+/* The designated area counts only once the JFACC approved it. */
+function markOk(orders) { var m = orders && orders.mark; return !!(m && m.length === 2 && (orders.approve || {})[spendKey("mark", m)] === true); }
 /* Every use of supply in a draft, for the JFACC's approval card: [{key, name, cost, seat}]. Not checked; validate does that. */
 function spendsOf(st, side, orders) {
   var out = [];
@@ -1025,7 +1028,7 @@ function spendsOf(st, side, orders) {
   });
   allBuys(orders).forEach(function (q) { var i = buyInfo(st, side, q.b || {}); if (i && q.b.id) out.push({key: String(q.b.id), name: i.name, cost: i.cost, seat: q.seat, buy: true, item: q.b.item, by: approverOf(q.b.item)}); });
   actKeys(orders).forEach(function (a) {
-    out.push({key: a.key, cost: 0, seat: "A2", act: a.k, name: "Satellite photo, " + placeOf(a.at[0], a.at[1])});
+    out.push({key: a.key, cost: 0, seat: "A2", act: a.k, name: (a.k === "mark" ? "Designated area, " : "Satellite photo, ") + placeOf(a.at[0], a.at[1])});
   });
   out.forEach(function (x) { if (!x.by) x.by = "JFACC"; });
   /* approve[key] is true once the JFACC approves (locked in) and false once denied (removed) (Captain Russell, 14 Dec 2026) */
@@ -1295,7 +1298,7 @@ function validate(st, side, orders) {
   out.mark = [];
   if (orders.mark && orders.mark.length) {
     var mq = orders.mark;
-    if (mq.length === 2 && mq[0] === Math.floor(mq[0]) && mq[1] === Math.floor(mq[1]) && inBoard(mq[0], mq[1])) out.mark = [mq[0], mq[1]];
+    if (mq.length === 2 && mq[0] === Math.floor(mq[0]) && mq[1] === Math.floor(mq[1]) && inBoard(mq[0], mq[1])) { if (actOk(spendKey("mark", mq), "Target designation")) out.mark = [mq[0], mq[1]]; }
     else errors.push("Designation: pick one cell on the map.");
   }
   /* no base posture since 19 Dec 2026 (Captain Russell): every base stays ready */
@@ -2269,7 +2272,7 @@ var Engine = {
   useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, ISL_BONUS: ISL_BONUS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk, islandVp: islandVp, islandBonus: islandBonus,
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
-  odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, tankCap: tankCap, MARK_R: MARK_R, inMark: inMark, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, airTaken: airTaken, moveAllowance: moveAllowance,
+  odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, tankCap: tankCap, MARK_R: MARK_R, inMark: inMark, markOk: markOk, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   sensorOf: sensorOf, fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, talentOf: talentOf, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
   /* week 3 */
