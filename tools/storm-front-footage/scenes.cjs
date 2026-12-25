@@ -1,6 +1,6 @@
 /* The brief's scenes: for each clip, who plays (seats), the situation on the board (stage) and what they do (play).
    Everything on screen is the real game; only the situation is set up so a clip can show its point in half a minute.
-   F (film.cjs): show (cut to one patch of the map or one element, everything else masked), click / rclick / move to a cell [x, y] or an element ("selector >> text"), wait, cue(step).
+   F (film.cjs): game (the detail pane beside the map), show (cut to a list of elements, everything else masked), click / rclick / move to a cell [x, y] or an element ("selector >> text"), wait, cue(step).
    Options: planning (stay in the planning room), ready (run on the seat page just before filming), days (real days played first), seed, speed (playback, 2 = 2x). */
 "use strict";
 /* set-up helpers, run in the White Cell's page */
@@ -30,21 +30,26 @@ const approvals = F => F.p.evaluate(() => [...document.querySelectorAll('[data-a
 /* a click that isn't part of the lesson: no cursor, between two shots */
 const tap = (F, sel) => F.p.evaluate(s => { const i = s.indexOf(" >> "), l = [...document.querySelectorAll(i < 0 ? s : s.slice(0, i))]; (i < 0 ? l[0] : l.find(e => (e.innerText + " " + (e.getAttribute("aria-label") || "")).includes(s.slice(i + 4)))).click(); }, sel);
 
-/* Each step shows only what it is about (Captain Russell, 25 Dec 2026: the full game screen was too much to take in):
-   F.show cuts to one patch of the map or one box of a panel, everything else is masked, and the board holds only the units
-   the clip needs. */
+/* Two asks from Captain Russell, 25 Dec 2026: the full game screen was too much to take in, but one card or button by itself
+   left out useful information. So the board holds only the units a clip needs, and F.game shows the detail pane beside the map
+   in one picture: what you press and what it does. F.show, for the other screens, takes a list, so a button stays with its cards. */
 const act2 = a => '[data-act="' + a + '"]';
 const scenes = {
   jfacc: {
     seats: ["JFACC"], planning: true, ready: begin,
+    /* then a satellite photo waits over Port Selang: the JFACC sees the area, approves it, and the photo clears the fog */
+    stage(M, E, K) {
+      K.clear(); K.day(3);
+      K.u("usa", "kh11"); K.u("usa", "f22", 11, 7).parked = false; K.u("usa", "e3", 13, 6).parked = false;
+      K.u("china", "garrison", 7, 6); K.u("china", "hq9", 7, 7);
+      M.drafts.usa.sat = [7, 7];
+    },
     async play(F) {
-      await F.show(".dcards", { cur: [.5, .95] }); F.cue(1); await F.wait(1);
-      await F.click(".dcard"); await F.wait(1);
-      await F.show(".prbar button", { min: 300, cur: [.75, .9] }); await F.wait(.3); await F.click(".prbar button");
-      await F.act("start"); await F.wait(.1); await F.act("start"); await F.wait(.3); await approvals(F);
-      await F.show("#sel .okrow", { cur: [.8, .9] }); F.cue(2); await F.wait(1);
-      await F.click('#sel [data-v="ok"]'); await F.wait(.6); await F.show("#sel " + act("okconfirm"), { min: 340, cur: [.75, .9] }); await F.wait(.3);
-      await F.click("#sel " + act("okconfirm")); await F.show([6, 8, 11, 12]); await F.wait(1.6);
+      await F.plan(".planroom .pmap"); F.cue(1); await F.wait(1.2);
+      await F.click(".dcard"); await F.wait(1.6); await F.click(".prbar button"); await F.wait(.5);
+      await F.act("start"); await F.wait(.1); await F.act("start"); await F.wait(.3); await F.restage();
+      await approvals(F); await F.game({ y: 1 }); F.cue(2); await F.wait(2);
+      await F.click('#sel [data-v="ok"]'); await F.wait(.8); await F.click("#sel " + act("okconfirm")); await F.wait(3.4);
     }
   },
   mob: {
@@ -55,13 +60,11 @@ const scenes = {
       const a = K.u("usa", "f22", 11, 6); a.parked = false; K.order("usa", a, { to: [9, 8] });
     },
     async play(F) {
-      await F.show([7, 5, 12, 9]); F.cue(1); await F.wait(1);
-      await F.click([12, 8]); await F.wait(.8); await F.rclick([10, 8]); await F.wait(1.8);
-      await F.show(".tankl"); F.cue(2); await F.wait(.8); await F.click(act("tank")); await F.wait(1.2);
-      await tap(F, FST("C-17"));
-      await F.show(".pcards.cargo", { min: 340 }); F.cue(3); await F.wait(.8); await F.click(act("load")); await F.wait(.5); await F.show([".pcards.cargo", act("loadlock")], { min: 340 });
-      await F.click(act("loadlock"));
-      await F.show([8, 5, 15, 11]); F.cue(4); await F.wait(.6); await F.rclick([11, 10]); await F.wait(2.2);
+      await F.game({ y: 2 }); F.cue(1); await F.wait(1);
+      await F.click([12, 8]); await F.wait(1.2); await F.rclick([10, 8]); await F.wait(1.8);
+      F.cue(2); await F.click(act("tank")); await F.wait(1.8);
+      F.cue(3); await F.click([14, 6]); await F.wait(.8); await F.click('#sel [data-sel] >> C-17'); await F.wait(.8); await F.click(act("load")); await F.wait(.6); await F.click(act("loadlock")); await F.wait(1);
+      F.cue(4); await F.rclick([11, 10]); await F.wait(2.4);
     }
   },
   a3: {
@@ -73,12 +76,11 @@ const scenes = {
       K.u("china", "garrison", 7, 6); K.u("china", "hq9", 8, 7); K.u("china", "j35", 8, 8).parked = false;
     },
     async play(F) {
-      const B = [7, 5, 12, 9];
-      await F.show(B); F.cue(1); await F.wait(1);
-      await F.click([11, 8]); await F.wait(.8); await F.rclick([9, 8]); await F.wait(1.8);
-      F.cue(2); await F.click([11, 7]); await F.wait(.4); await F.show("#sel .pcards.n3", { min: 340 }); await F.wait(.4); await F.click(act("loadout", "sead")); await F.wait(.8);
-      await F.show(B); await F.rclick([9, 7]); await F.wait(1.8);
-      F.cue(3); await F.click([11, 6]); await F.wait(.8); await F.rclick([8, 7]); await F.wait(2);
+      await F.game({ y: 1 }); F.cue(1); await F.wait(1);
+      await F.click([11, 8]); await F.wait(1.2); await F.rclick([9, 8]); await F.wait(2);
+      F.cue(2); await F.click([11, 7]); await F.wait(.8); await F.click(act("loadout", "sead")); await F.wait(.8);
+      await F.rclick([9, 7]); await F.wait(2);
+      F.cue(3); await F.click([11, 6]); await F.wait(1); await F.rclick([8, 7]); await F.wait(2);
       F.cue(4); await F.luck(); await F.act("resolve"); await F.wait(.4); await F.until(() => !SFFX.busy(), 40); await F.wait(1);
     }
   },
@@ -90,12 +92,11 @@ const scenes = {
       K.u("china", "garrison", 7, 6); K.u("china", "hq9", 7, 7); K.u("china", "j35", 11, 4).parked = false;
     },
     async play(F) {
-      await F.show([9, 3, 14, 7]); F.cue(1); await F.wait(1);
-      await F.click([13, 6]); await F.wait(.8); await F.rclick([11, 6]); await F.wait(2);
-      await tap(F, FST("KH-11")); await F.show([5, 5, 10, 9]); F.cue(2); await F.move([8, 8]); await F.wait(.3); await F.rclick([7, 7]); await F.wait(2.6);
-      await tap(F, FST("E-3G")); await F.show([9, 3, 14, 7]); F.cue(3); await F.wait(.6); await F.rclick([11, 4]); await F.wait(2);
-      await tap(F, FST("Decoy")); await F.show([".dlooks", act("dlock")]); F.cue(4); await F.wait(.8); await F.click(act("dlook") + " >> F-22"); await F.wait(.6); await F.click(act("dlock"));
-      await F.show([10, 6, 15, 10]); await F.wait(1.8);
+      await F.game({ y: 1 }); F.cue(1); await F.wait(1);
+      await F.click([13, 6]); await F.wait(1); await F.rclick([11, 6]); await F.wait(2);
+      await tap(F, FST("KH-11")); F.cue(2); await F.wait(.8); await F.move([8, 8]); await F.wait(.3); await F.rclick([7, 7]); await F.wait(2.8);
+      await tap(F, FST("E-3G")); F.cue(3); await F.wait(.8); await F.rclick([11, 4]); await F.wait(2.2);
+      await F.click([14, 8]); F.cue(4); await F.wait(.8); await F.click(act("dlook") + " >> F-22"); await F.wait(.6); await F.click(act("dlock")); await F.wait(2);
     }
   },
   a4: {
@@ -106,13 +107,12 @@ const scenes = {
       M.drafts.usa.buyA3 = [{ id: "q1", item: "bld:wsa", at: "usa-main" }];
     },
     async play(F) {
-      await tap(F, FST("Patriot"));
-      await F.show(['#sel [aria-label="SAM posture"]', act("modelock")]); F.cue(1); await F.wait(1); await F.click(act("mode", "rapid")); await F.wait(.6); await F.click(act("modelock"));
-      await F.show("#sel .mags", { min: 340 }); F.cue(2); await F.wait(1); await F.show(act("reload"), { min: 340, cur: [.8, .92] }); await F.click(act("reload")); await F.wait(1);
-      await approvals(F); await F.show(["#sel .okrow", "#sel " + act("okconfirm")], { cur: [.8, .9] }); F.cue(3); await F.wait(.8); await F.click('#sel [data-v="ok"]'); await F.wait(.8);
-      await F.click("#sel " + act("okconfirm")); await F.wait(.6);
-      await tap(F, FST("RED HORSE")); await F.show([10, 6, 15, 10]); F.cue(4); await F.wait(1); await F.show(act("op"), { min: 340 }); await F.click(act("op")); await F.wait(.8);
-      await approvals(F); await F.wait(.1); await tap(F, '#sel [data-v="ok"]'); await F.wait(.1); await tap(F, "#sel " + act("okconfirm")); await F.show([10, 6, 15, 10]); await F.wait(2);
+      await F.game({ y: 1 }); F.cue(1); await F.wait(.8); await F.click([13, 5]); await F.wait(1); await F.click(act("mode", "rapid")); await F.wait(.6); await F.click(act("modelock")); await F.wait(1);
+      F.cue(2); await F.wait(.4); await F.click(act("reload")); await F.wait(1.4);
+      await approvals(F); F.cue(3); await F.wait(1.2); await F.click('#sel [data-v="ok"]'); await F.wait(.8);
+      await F.click("#sel " + act("okconfirm")); await F.wait(1);
+      F.cue(4); await F.click([14, 9]); await F.wait(1); await F.click(act("op")); await F.wait(1.2);
+      await approvals(F); await F.wait(1); await F.click('#sel [data-v="ok"]'); await F.wait(.5); await F.click("#sel " + act("okconfirm")); await F.wait(2.4);
     }
   },
   a5: {
@@ -123,12 +123,11 @@ const scenes = {
       K.u("usa", "f22", 11, 7).parked = false; K.u("usa", "e3", 12, 5).parked = false; K.u("china", "j35", 8, 7).parked = false; K.u("china", "garrison", 7, 6);
     },
     async play(F) {
-      await tap(F, act("mepick")); await F.show(".melist"); F.cue(1); await F.wait(1);
-      await F.click(act("focus", "isr")); await F.wait(.6); await F.show([".melist", act("melock")]); await F.click(act("melock"), .5);
-      await F.show([7, 4, 14, 9]); await F.wait(3);
-      await tap(F, act("restree")); await F.wait(.1); await F.show(".ttwrap .rtree"); F.cue(2); await F.wait(1); await F.click(".rt.open"); await F.wait(.6);
-      await F.show(act("learn"), { min: 340, cur: [.75, .9] }); await F.click(act("learn")); await F.wait(.3); await F.show(".ttwrap .rtree"); await F.wait(1.4);
-      await tap(F, act("ttclose")); await tap(F, act("p-a5")); await F.wait(.1); await tap(F, '[data-act="p-awtab"][data-k="trend"]'); await F.wait(.1); await F.show(".awfig"); F.cue(3); await F.wait(3);
+      await tap(F, act("mepick")); await F.game({ y: 1 }); F.cue(1); await F.wait(1);
+      await F.click(act("focus", "isr")); await F.wait(.8); await F.click(act("melock")); await F.wait(3);
+      await tap(F, act("restree")); await F.wait(.1); await F.game({ whole: true }); F.cue(2); await F.wait(1.2); await F.click(".rt.open"); await F.wait(1.2);
+      await F.click(act("learn")); await F.wait(2);
+      await tap(F, act("ttclose")); await tap(F, act("p-a5")); await F.wait(.1); await tap(F, '[data-act="p-awtab"][data-k="trend"]'); await F.wait(.1); await F.show([".aw .awtabs", ".awfig"]); F.cue(3); await F.wait(3);
     }
   },
   dual: {
@@ -138,26 +137,25 @@ const scenes = {
       K.u("usa", "kc46", 12, 6).parked = false; K.u("usa", "patriot", 13, 7, { ammo: 2 });
     },
     async play(F) {
-      await F.show("#staff"); F.cue(1); await F.wait(1.4);
-      await F.show([9, 5, 14, 9]); await F.click([12, 6]); await F.wait(.4); await F.rclick([10, 6]); await F.wait(1.6);
-      await F.show("#staff"); F.cue(2); await F.wait(.4); await F.click('[data-hat="A4/A7"]'); await F.wait(1.4);
-      await F.show([9, 5, 14, 9]); F.cue(3); await F.click([13, 7]); await F.wait(.6); await F.rclick([14, 8]); await F.wait(2);
+      await F.game({ y: 1, staff: true }); F.cue(1); await F.wait(1.6);
+      await F.click([12, 6]); await F.wait(.8); await F.rclick([10, 6]); await F.wait(1.8);
+      F.cue(2); await F.click('[data-hat="A4/A7"]'); await F.wait(1.8);
+      F.cue(3); await F.click([13, 7]); await F.wait(1); await F.rclick([14, 8]); await F.wait(2);
     }
   },
   plan: {
     seats: ["JFACC", "A5"], planning: true, ready: begin,
     async play(F) {
-      const next = () => tap(F, ".prbar button"), up = (q, sel) => `${sel}:has(${q})`, O = { cur: [.5, .95] };
+      const next = () => F.click(".prbar button"), MAP = ".planroom .pmap";
       await F.p.evaluate(() => document.querySelector('.planroom [data-hat="A5"]').click()); await F.wait(.1);
-      await F.show(".planroom .pmap"); F.cue(1); await F.wait(2.4); await next();
-      await F.show(".planroom .rtree"); F.cue(2); await F.wait(.8); await F.click(act2("p-first") + ".open"); await F.wait(1.2); await next();
-      await F.show(".ptiles.perks", { pad: 6 }); F.cue(3); await F.wait(.6); await F.click(act2("p-perk")); await F.wait(1.2); await next();
-      await F.show(".planroom .pmap"); F.cue(4); await F.wait(.4); await F.rclick('[data-act="p-spot"][data-x="13"][data-y="5"]'); await F.wait(1.4); await next();
-      await F.show(".eschs", { min: 340 }); F.cue(5); await F.wait(.3); for (const k of ["hop", "sweep", "base"]) { await F.click('[data-act="p-coa"][data-k="' + k + '"]', .5); await F.wait(.4); }
-      await F.show(".ecard.ccard"); await F.click(act2("p-rec")); await F.wait(1); await next();
-      await F.show(".ecard.ml"); F.cue(6); await F.wait(.4); await F.click('[data-act="p-esch"][data-w="ml"][data-k="hop"]'); await F.wait(.6); await F.show(".ecard.md"); await F.click('[data-act="p-esch"][data-w="md"][data-k="base"]'); await F.wait(1); await next();
-      await F.p.evaluate(() => document.querySelector('.planroom [data-hat="JFACC"]').click()); await F.show(".dcards", O); F.cue(7); await F.wait(.6); await F.click(".dcard"); await F.wait(.8);
-      await F.show(".prbar button", { min: 300, cur: [.75, .9] }); await F.wait(.3); await F.click(".prbar button");
+      await F.plan(MAP); F.cue(1); await F.wait(2.4); await next();
+      await F.plan(".planroom .rtree", { pane: true }); F.cue(2); await F.wait(.8); await F.click(act2("p-first") + ".open"); await F.wait(1.2); await next();
+      await F.plan(MAP, { pane: true }); F.cue(3); await F.wait(.6); await F.click(act2("p-perk")); await F.wait(1.2); await next();
+      await F.plan(MAP); F.cue(4); await F.wait(.4); await F.rclick('[data-act="p-spot"][data-x="13"][data-y="5"]'); await F.wait(1.4); await next();
+      await F.plan(MAP); F.cue(5); await F.wait(.3); for (const k of ["hop", "sweep", "base"]) { await F.click('[data-act="p-coa"][data-k="' + k + '"]', .5); await F.wait(.6); }
+      await F.click(act2("p-rec")); await F.wait(1); await next();
+      await F.plan(MAP); F.cue(6); await F.wait(.4); await F.click('[data-act="p-esch"][data-w="ml"][data-k="hop"]'); await F.wait(1); await F.click('[data-act="p-esch"][data-w="md"][data-k="base"]'); await F.wait(1); await next();
+      await F.p.evaluate(() => document.querySelector('.planroom [data-hat="JFACC"]').click()); await F.plan(MAP); F.cue(7); await F.wait(.8); await F.click(".dcard"); await F.wait(1.2); await next(); await F.wait(.6);
     }
   },
   map: {
@@ -167,10 +165,10 @@ const scenes = {
       K.u("usa", "f22", 13, 7).parked = false; K.u("china", "j20", 1, 5);
     },
     async play(F) {
-      await F.show('[data-stat^="vp"]', { min: 300 }); F.cue(1); await F.wait(2.4);
-      await F.show('[data-stat^="sup"]', { min: 300 }); F.cue(2); await F.wait(2.4);
-      await F.show('[data-stat^="rp"]', { min: 300 }); F.cue(3); await F.wait(2.4);
-      await F.show([9, 5, 14, 9]); F.cue(4); await F.wait(.6); await F.click([13, 7]); await F.wait(1); await F.rclick([10, 7]); await F.wait(2.4);
+      await F.game({ x0: 3, head: true }); F.cue(1); await F.wait(1); await F.click('[data-stat^="vp"]'); await F.wait(2.4);
+      F.cue(2); await F.click('[data-stat^="sup"]'); await F.wait(2.4);
+      F.cue(3); await F.click('[data-stat^="rp"]'); await F.wait(2.4);
+      F.cue(4); await F.click([13, 7]); await F.wait(1.2); await F.rclick([10, 7]); await F.wait(2.4);
     }
   },
   fd: {
@@ -179,12 +177,10 @@ const scenes = {
       K.clear(); K.day(2); K.supply(14); K.b("usa", "ces", "usa-main"); K.u("usa", "f22", 14, 6);
     },
     async play(F) {
-      const row = '.ttwrap .ttr:has([data-val="bld:sqops"]) .ttc';
-      await tap(F, act("fdopen")); await F.wait(.2); await F.show(row, { gap: 0 }); F.cue(1); await F.wait(2);
-      F.cue(2); await F.click(act("ttpick", "bld:sqops")); await F.wait(.8);
-      await F.show(act("addbuy"), { min: 340, cur: [.75, .9] }); await F.click(act("addbuy")); await F.wait(.5); await F.show(row, { gap: 0 }); await F.wait(1.2);
-      await tap(F, act("ttclose")); await tap(F, '[data-hat="A4/A7"]'); await F.wait(.1); await approvals(F); await F.show(["#sel .okrow", "#sel " + act("okconfirm")], { cur: [.8, .9] }); F.cue(3); await F.wait(.8);
-      await F.click('#sel [data-v="ok"]'); await F.wait(.8); await F.click("#sel " + act("okconfirm")); await F.show("#sel .okrow.done", { min: 340 }); await F.wait(1.4);
+      await tap(F, act("fdopen")); await F.wait(.2); await F.game({ whole: true }); F.cue(1); await F.wait(2);
+      F.cue(2); await F.click(act("ttpick", "bld:sqops")); await F.wait(1.4); await F.click(act("addbuy")); await F.wait(1.8);
+      await tap(F, act("ttclose")); await tap(F, '[data-hat="A4/A7"]'); await F.wait(.1); await approvals(F); await F.game({ y: 1 }); F.cue(3); await F.wait(1);
+      await F.click('#sel [data-v="ok"]'); await F.wait(.8); await F.click("#sel " + act("okconfirm")); await F.wait(2);
     }
   },
   fog: {
@@ -195,7 +191,7 @@ const scenes = {
       K.u("china", "garrison", 7, 6); K.u("china", "hq9", 7, 7, { mode: "rapid" }); K.u("china", "kj500", 8, 5).parked = false;
     },
     async play(F) {
-      await F.luck(); await F.show([7, 4, 14, 9], { cur: [1.2, 1.2] }); F.cue(1); await F.wait(1);
+      await F.luck(); await F.show(".mapscroll", { gap: 0, cur: [1.2, 1.2] }); F.cue(1); await F.wait(1);
       await F.until(() => SFFX.busy(), 10); F.cue(2); await F.wait(3.2); F.cue(3); await F.until(() => !SFFX.busy(), 40); await F.wait(1.5);
     }
   },

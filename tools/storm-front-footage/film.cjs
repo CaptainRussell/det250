@@ -25,32 +25,40 @@ function inPage() {
     #ftc i{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid #f1be48;opacity:0}
     #ftm{position:fixed;inset:0;margin:0;padding:0;border:0;background:none;width:100vw;height:100vh;max-width:none;max-height:none;overflow:hidden;pointer-events:none}
     #ftm svg{position:absolute;inset:0;width:100%;height:100%}
-    /* only what the step is about (Captain Russell, 25 Dec 2026): the map without its buttons, notes and captions */
-    .mapbtns,.mapkey,[data-act="p-pin"],.fxcard,#map .iname,#map .seaname,.mapscroll .fxcap,.fxbanner,.fxday,.plnote,.fnote,.rngs .rb g,.rngs .dryz,.rngs .dryi,.rngs .now{visibility:hidden!important}
+    /* only what the step is about (Captain Russell, 25 Dec 2026): the map without its buttons and the inject card; names, ranges and the playback's words stay */
+    .mapbtns,.mapkey,[data-act="p-pin"],.fxcard{visibility:hidden!important}
+    html.ftg #sel{position:relative;z-index:60;transform:translate(var(--gx),var(--gy));height:var(--gh)!important;max-height:none!important;min-height:0!important;align-self:start;overflow:auto;scrollbar-width:none;box-shadow:0 0 0 1px #34343c,0 10px 30px rgba(0,0,0,.6)}
+    html.ftg #staff.fts{position:relative;z-index:61;transform:translate(var(--gx),var(--sy))}
+    html.ftg .mapscroll .fxcap{translate:0 var(--cy);padding-left:calc(var(--pad) + 10px)} html.ftg .mapscroll .fxday{margin-left:calc(var(--pad) / 2)}
+    html.ftp .pside{transform:translateX(var(--px))} html.ftp .prbar{transform:translate(var(--px),var(--py));background:none!important;border:0!important;box-shadow:none!important}
+    html.ftp .tpanel{transform:translateX(var(--qx))} html.ftp .pintro{display:none} html.ftp .d1force,html.ftp .prbar > :not(button){visibility:hidden} html.ftp .prbar button{box-shadow:0 0 0 14px #1a1a20}
     #aar section[data-ft]{max-width:660px}
-    .okw{display:none!important}.moecs{grid-template-columns:1fr 1fr!important}.awfig [aria-pressed="false"]{display:none!important}
+    .moecs{grid-template-columns:1fr 1fr!important}.awfig [aria-pressed="false"]{display:none!important}
     #ftc b{position:absolute;left:24px;top:14px;white-space:nowrap;font:800 13px system-ui,sans-serif;color:#16161a;background:#fff;border-radius:999px;padding:3px 9px;opacity:0}`;
   document.head.appendChild(css);
   const c = document.createElement("div"); c.id = "ftc"; c.setAttribute("popover", "manual");
   c.innerHTML = '<i></i><b></b><svg viewBox="0 0 24 24"><path d="M4 2v18l4.6-4.2 3.1 6.6 3-1.4-3.1-6.5H18z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg>';
   /* the mask: everything outside the shown boxes is one plain color, and f fades the whole picture between shots */
-  const m = document.createElement("div"); m.id = "ftm"; m.setAttribute("popover", "manual"); m.innerHTML = '<svg><path fill="#14161d" fill-rule="evenodd"/><rect width="100%" height="100%" fill="#14161d" opacity="0"/></svg>';
+  const m = document.createElement("div"); m.id = "ftm"; m.setAttribute("popover", "manual"); m.innerHTML = '<svg><mask id="ftk"><rect width="100%" height="100%" fill="#fff"/><path fill="#000"/></mask><rect width="100%" height="100%" fill="#14161d" mask="url(#ftk)" class="k"/><rect width="100%" height="100%" fill="#14161d" opacity="0"/></svg>';
   document.body.appendChild(m); m.showPopover();
   document.body.appendChild(c); c.showPopover();
+  /* a picture redrawn by a click is in the very next frame, never a blank box first */
+  const sync = r => { if (r.nodeName === "IMG") r.decoding = "sync"; else if (r.querySelectorAll) r.querySelectorAll("img").forEach(e => { e.decoding = "sync"; }); };
+  sync(document); new MutationObserver(l => l.forEach(q => q.addedNodes.forEach(sync))).observe(document.documentElement, { childList: true, subtree: true });
   let holes = [], cs = 1;
   const find = s => { const i = s.indexOf(" >> "), l = [...document.querySelectorAll(i < 0 ? s : s.slice(0, i))].filter(e => e.getClientRects().length); return i < 0 ? l[0] : l.find(e => (e.innerText + " " + (e.title || "") + " " + (e.getAttribute("aria-label") || "")).includes(s.slice(i + 4))); };
   const mask = () => {
     let d = "";
-    if (holes.length) { d = `M0 0H${innerWidth}V${innerHeight}H0Z`;
+    if (holes.length) { 
       holes.forEach(([q, p]) => { const e = find(q); if (!e) return; const b = e.getBoundingClientRect(), x = b.left - p, y = b.top - p, w = b.width + 2 * p, h = b.height + 2 * p, r = 8; d += `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}z`; }); }
-    m.querySelector("path").setAttribute("d", d);
+    m.querySelector("path").setAttribute("d", d); m.querySelector(".k").style.display = holes.length ? "" : "none";
   };
   let top = "", rip = 1, msg = 1; const seen = new WeakSet();
   window.FT = {
     cur(x, y) { c.style.transform = `translate(${x}px,${y}px) scale(${cs})`; c.style.transformOrigin = "0 0"; },
     holes(h, k) { holes = h; cs = k; mask(); },
     shift(x, y) { [document.body, ...document.querySelectorAll("dialog[open]")].forEach(e => { e.style.transform = x || y ? `translate(${x}px,${y}px)` : ""; }); },
-    fade(o) { m.querySelector("rect").setAttribute("opacity", o); },
+    fade(o) { m.querySelector("svg > rect:last-child").setAttribute("opacity", o); },
     click(right) { rip = 0; if (right) { c.querySelector("b").textContent = "Right click"; msg = 0; } },
     tick(ms) {
       /* stay above a dialog that opened since the last frame */
@@ -114,7 +122,7 @@ async function shoot(id, look) {
     }, [fn.toString(), SCENES.__kit.toString()]);
     await host.reload(); await real(500);
   };
-  if (sc.stage) await stage(sc.stage);
+  if (sc.stage && !sc.planning) await stage(sc.stage);
   await host.clock.install(); await p.clock.install();
   await host.reload(); await real(400); await p.goto(url); await real(300);
   for (let i = 0; i < 12; i++) { await host.clock.runFor(300); await p.clock.runFor(300); await real(60); }
@@ -157,6 +165,18 @@ async function shoot(id, look) {
         E.resolve = real; console.log("LUCK " + best + " " + out.events.map(e => e.k + (e.hit != null ? ":" + e.side + ":" + e.hit : "")).join(" ")); return out;
       };
     }),
+    /* a planning scene's own situation once the match has started, set up behind a dark picture */
+    async restage() {
+      for (let i = 1; i <= 5; i++) { await p.evaluate(v => FT.fade(v), i / 5); await frame(); }
+      await stage(sc.stage); await p.evaluate(() => document.documentElement.classList.remove("ftp"));
+      for (let i = 0; i < 25; i++) { await host.clock.runFor(300); await p.clock.runFor(300); await real(60); }
+    },
+    /* pictures on screen loaded and drawn */
+    async pics() {
+      for (let i = 0; i < 40 && await p.evaluate(() => [...document.images].some(e => e.getClientRects().length && !e.complete)); i++) await real(50);
+      await p.evaluate(() => { document.activeElement && document.activeElement.blur(); return Promise.race([Promise.all([...document.images].filter(e => e.getClientRects().length).map(e => e.decode().catch(() => 0))), new Promise(r => { const c = new MessageChannel(), t = performance.now(); let n = 0; c.port1.onmessage = () => { if (++n > 2e5) r(); else c.port2.postMessage(0); }; c.port2.postMessage(0); })]); });
+      await snap(); await real(150);
+    },
     log: (...a) => console.log(id, t.toFixed(1), ...a),
     cue(n) { cues.push([+t.toFixed(2), n]); },
     async wait(s) { for (let i = 0; i < Math.round(s * FPS); i++) await frame(); if (look && s >= .8) { F.n = (F.n || 0) + 1; fs.writeFileSync("/tmp/ft/" + id + "-" + String(F.n).padStart(2, "0") + ".jpg", await snap(80)); } },
@@ -198,7 +218,7 @@ async function shoot(id, look) {
     async show(q, o) {
       o = o || {}; const area = Array.isArray(q) && q.length === 4 && typeof q[0] === "number", first = !on, pad = o.pad == null ? 14 : o.pad;
       if (!first) for (let i = 1; i <= 5; i++) { await p.evaluate(v => FT.fade(v), i / 5); await frame(); }
-      await p.evaluate(() => FT.shift(0, 0));
+      await p.evaluate(() => { FT.shift(0, 0); document.documentElement.classList.remove("ftg"); });
       const list = area ? [] : [].concat(q); let r;
       if (area) r = await F.cells(...q);
       else { const b = []; for (const e of list) b.push(await F.box(e)); const x = Math.min(...b.map(v => v[0])), y = Math.min(...b.map(v => v[1])); r = [x, y, Math.max(...b.map(v => v[0] + v[2])) - x, Math.max(...b.map(v => v[1] + v[3])) - y]; if (o.top) r[3] = Math.min(r[3], o.top); r = [r[0] - pad, r[1] - pad, r[2] + 2 * pad, r[3] + 2 * pad]; }
@@ -208,11 +228,46 @@ async function shoot(id, look) {
       const dx = area ? 0 : Math.max(0, -cam[0]) - Math.max(0, cam[0] + w - W), dy = area ? 0 : Math.max(0, -cam[1]) - Math.max(0, cam[1] + h - H);
       cam[0] += dx; cam[1] += dy; await p.evaluate(([x, y]) => FT.shift(x, y), [dx, dy]);
       /* pictures that just came on screen finish loading before the shot starts */
-      for (let i = 0; i < 40 && await p.evaluate(() => [...document.images].some(e => e.getClientRects().length && !e.complete)); i++) await real(50);
+      await F.pics();
       on = true;
       const at = o.cur || [.7, .8]; pos = [cam[0] + w * at[0], cam[1] + h * at[1]];
       await p.evaluate(([l, k, x, y]) => { FT.holes(l, k); FT.cur(x, y); }, [area ? [[".mapscroll", 0]] : list.map(e => [e, o.gap == null ? 6 : o.gap]), w / W * 1.7, ...pos]);
       if (!first) { for (let i = 5; i >= 0; i--) { await frame(); await p.evaluate(v => FT.fade(v), i / 6); } await p.evaluate(() => FT.fade(0)); }
+    },
+    /* the game shot: the detail pane beside the map, together in one picture (Captain Russell, 25 Dec 2026: a button stays with
+       its cards, and an order with what it does on the map). The pane slides over the map's far left, up to column x0, so both are large;
+       y is the first row of the map in the picture */
+    async game(o) {
+      o = o || {}; const x0 = o.x0 == null ? 4 : o.x0, y0 = o.y == null ? 1 : o.y;
+      if (on) for (let i = 1; i <= 5; i++) { await p.evaluate(v => FT.fade(v), i / 5); await frame(); }
+      await p.evaluate(() => { FT.shift(0, 0); document.documentElement.classList.remove("ftg"); });
+      const S = "#sel", s = await F.box(S), a = await F.cells(x0, 0, 15, 13), ms = await F.box(".mapscroll"), g = 8;
+      const hd = o.head ? await F.box(".scorewrap") : null, st = o.staff ? await F.box("#staff") : null;
+      /* whole: the pane stands beside the whole map instead of over its left side */
+      if (o.whole) { a[0] = ms[0]; a[2] = ms[2]; }
+      let w = s[2] + a[2] + 2 * g, h = w * H / W;
+      if (o.whole) { const need = ms[3] + (hd ? ms[1] - hd[1] : 0) + 2 * g; if (h < need) { h = need; w = h * W / H; } }
+      const x = a[0] - s[2] - g;
+      const y = hd ? hd[1] - g : o.whole ? ms[1] - g : Math.min((await F.box([x0, y0]))[1], a[1] + a[3] - h);
+      const pt = (hd ? ms[1] : y + g) + (st ? st[3] + 8 : 0);
+      await p.evaluate(v => { const r = document.documentElement; ["--gx", "--gy", "--gh", "--sy", "--pad", "--cy"].forEach((k, i) => r.style.setProperty(k, v[i] + "px")); document.querySelector("#staff").classList.toggle("fts", v[6]); r.classList.add("ftg"); }, [x - s[0], pt - s[1], y + h - g - pt, st ? y + g - st[1] : 0, Math.max(0, x + s[2] - ms[0]), Math.max(0, y - ms[1]), !!st]);
+      cam = [x - g - (o.whole ? (w - s[2] - a[2] - 2 * g) / 2 : 0), y, w, h]; on || (o.first = 1); on = true;
+      await F.pics();
+      const at = o.cur || [.62, .85]; pos = [cam[0] + w * at[0], cam[1] + h * at[1]];
+      await p.evaluate(([k, x, y, hd, st]) => { FT.holes([[".mapscroll", 0], ["#sel", 0], [".scorewrap", 0], ["#staff", 0]].filter((q, i) => i < 2 || (i === 2 ? hd : st)), k); FT.cur(x, y); }, [w / W * 1.7, ...pos, !!hd, !!st]);
+      if (!o.first) for (let i = 5; i >= 0; i--) { await frame(); await p.evaluate(v => FT.fade(v), i / 6); }
+      await p.evaluate(() => FT.fade(0));
+    },
+    /* a planning step: what its middle shows, its choices and its one button, drawn together. pane: the detail pane at the left too */
+    async plan(mid, o) {
+      o = o || {};
+      const set = v => p.evaluate(v => { const r = document.documentElement; r.classList.toggle("ftp", !!v); if (v) ["--px", "--py", "--qx"].forEach((k, i) => r.style.setProperty(k, v[i] + "px")); }, v);
+      if (on) { for (let i = 1; i <= 5; i++) { await p.evaluate(v => FT.fade(v), i / 5); await frame(); } }
+      await p.evaluate(() => FT.shift(0, 0)); await set([0, 0, 0]);
+      const t = await F.box(".pstd > .tpanel"), m = await F.box(mid), d = await F.box(".pside"), b = await F.box(".prbar button");
+      const bottom = Math.max(m[1] + m[3], d[1] + d[3] + 12 + b[3]);
+      await set([Math.min(0, m[0] + m[2] + 16 - d[0]), Math.min(0, bottom - b[1] - b[3]), Math.max(0, m[0] - 16 - t[0] - t[2])]);
+      await F.show([mid, ".pside", ".prbar button"].concat(o.pane ? [".pstd > .tpanel"] : []), Object.assign({ cur: [.8, .9] }, o));
     },
     async scroll(q, dy, s) { const n = Math.round((s || 1.2) * FPS), y0 = await p.evaluate(q => (q ? document.querySelector(q) : document.scrollingElement).scrollTop, q); for (let i = 1; i <= n; i++) { await p.evaluate(([q, y]) => { (q ? document.querySelector(q) : document.scrollingElement).scrollTop = y; }, [q, y0 + dy * ease(i / n)]); await frame(); } },
     txt: q => p.evaluate(q => { const e = document.querySelector(q); return e ? e.innerText.replace(/\s*\n\s*/g, " | ") : "none"; }, q),

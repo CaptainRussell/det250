@@ -10,9 +10,10 @@
 <link rel="stylesheet" href="../shared/instructor.css?v=r3">
 <link rel="stylesheet" href="../shared/hub-cards.css?v=r3">
 <style>
-/* Three ways in (Captain Russell, 13 Dec 2026: Join, Host, Test; everything else is a sub-option of one of them) */
-.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
-@media (max-width:860px){.ways{grid-template-columns:1fr}}
+/* Four ways in (Captain Russell: Join, Host and Test, 13 Dec 2026; the intro brief got its own card, 25 Dec 2026) */
+.ways{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+@media (max-width:1180px){.ways{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.ways{grid-template-columns:1fr}}
 .way{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--d250-surface);border:1px solid var(--d250-line);border-top:4px solid var(--tone)}
 .way .top{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit}
 .way .top img{width:56px;height:56px;border-radius:14px}
@@ -59,17 +60,18 @@
    own devices, the White Cell laptop hosts it, and the test mode puts both sides on one screen. */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const WAYS = [
+  {tone:"#3b82f6", icon:"art/way-brief.svg", who:"Everyone", name:"Intro Brief", blurb:"What the wargame trains and what each seat does, with game footage.", href:"brief/", go:"Open the brief", subs:[]},
   {tone:"#14b8a6", icon:"art/way-join.svg", who:"Player", name:"Join Game", blurb:"Take your seat on your side's staff with the room code from the White Cell.", href:"play/", go:"Join with a room code",
-   subs:[["brief/", "Intro brief", "TO 4.3 and why we wargame"], ["practice/", "Practice a seat", "Against the computer"], ["packet/", "Team packet", "Print your side's packet"]]},
-  {tone:"#f1be48", icon:"art/way-host.svg", who:"White Cell", name:"Host Game", blurb:"Open a room on the White Cell laptop, run planning and the turns, and show the results.", href:"host/", go:"Open a room",
-   subs:[["brief/", "Intro brief", "Project it before planning"], ["packet/?side=usa", "USA packet", "Print 24 hours ahead"], ["packet/?side=china", "China packet", "Print 24 hours ahead"], ["host/?watch", "White Cell screen", "Watch on a second laptop"]]},
+   subs:[["practice/", "Practice a seat", "Against the computer"], ["packet/", "Team packet", "Print your side's packet"]]},
+  {tone:"#f1be48", icon:"art/way-host.svg", who:"White Cell", name:"Host Game", blurb:"Open a room, run planning and each day, and show the results.", href:"host/", go:"Open a room",
+   subs:[["packet/?side=usa", "USA packet", "Print 24 hours ahead"], ["packet/?side=china", "China packet", "Print 24 hours ahead"], ["host/?watch", "White Cell screen", "Watch on a second laptop"]]},
   {tone:"#94a3b8", icon:"art/way-test.svg", who:"Admin", name:"Test Game", blurb:"Both sides on one screen, to try rules and check the balance.", href:"test/", go:"Open test mode",
    subs:[["host/", "Solo test against the computer", "In the console's Seats card"]]}
 ];
 document.getElementById("cards").innerHTML = WAYS.map(w => `<section class="way" style="--tone:${w.tone}">
   <a class="top" href="${esc(w.href)}"><img src="${esc(w.icon)}" alt="" width="56" height="56"><h2><small>${esc(w.who)}</small>${esc(w.name)}</h2></a>
   <p>${esc(w.blurb)}</p><a class="go" href="${esc(w.href)}">${esc(w.go)}</a>
-  <div class="subs"><small>Also</small>${w.subs.map(q => `<a href="${esc(q[0])}">${esc(q[1])}<span>${esc(q[2])}</span></a>`).join("")}</div></section>`).join("");
+  ${w.subs.length ? `<div class="subs"><small>Also</small>${w.subs.map(q => `<a href="${esc(q[0])}">${esc(q[1])}<span>${esc(q[2])}</span></a>`).join("")}</div>` : ""}</section>`).join("");
 </script>
 <script src="../shared/profile.js?v=10" defer></script>
 </body>
