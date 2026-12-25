@@ -33,7 +33,7 @@ function side() { return S.view === "white" ? null : S.view; }
 var ui = SFUI.make({
   els: {map: $("map"), panel: $("panel"), sel: $("sel"), cmd: $("cmd"), log: $("logbox")},
   state: function () { return S.game; },
-  view: function () { return side() ? E.view(S.game, side(), S.orders[side()]) : null; },
+  view: function () { return side() ? E.view(S.game, side(), S.orders[side()], S.orders[E.OTHER[side()]]) : null; },
   side: side,
   orders: function () { return side() ? S.orders[side()] : null; },
   /* the White Cell sees both staffs' planned moves at once, no fog (Captain Russell, 20 Dec 2026) */
@@ -166,6 +166,7 @@ $("asSel").innerHTML = '<optgroup label="White Cell"><option value="white">White
 }).join("");
 $("asSel").addEventListener("change", function (e) {
   var v = e.target.value.split(":");
+  if (v[0].replace("watch", v[1]) !== S.view) SFFX.stop();   /* a playback belongs to the side it was started for */
   if (v[0] === "watch") { S.view = v[1]; S.seat = null; S.watch = true; }
   else { S.view = v[0]; S.seat = v[1] || null; S.watch = false; }
   ui.pick = null; save();
@@ -178,7 +179,7 @@ $("resolveBtn").addEventListener("click", function () {
   var r = E.resolve(S.game, S.orders);
   S.game = r.state; S.events = r.events; S.orders = {usa: blank(), china: blank()}; ui.sel = null; ui.pick = null; ui.hl = null;
   E.SIDES.forEach(function (sd) { SFPlan.checkDps(S.plans[sd], S.game, sd); });
-  S.snaps.push(SFPlan.snap(S.game)); S.turnEvents.push(r.events); save();
+  S.snaps.push(SFPlan.snap(S.game, r.events)); S.turnEvents.push(r.events); save();
   var dl = document.getElementById("sfDoc"); if (dl && dl.open) dl.close();
   SFFX.hold(); ui.showLog(); render(); watch(true);
 });

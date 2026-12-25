@@ -601,7 +601,7 @@ function tipCard(kind, name, pic, body) {
 function tipHtml(side, key) {
   var p = String(key || "").split(":"), k = p[1], q;
   if (p[0] === "coa" && SCH[k]) return tipCard("Course of action", schName(k), art(SCH[k].art), '<p class="utx">' + esc(E.COAS[k].text) + '</p><p class="tisub">Risk Consideration</p><p class="utx">' + esc(E.COAS[k].risk) + "</p>");
-  if (p[0] === "perk" && (q = E.perkInfo(k))) return tipCard("Perk", q.name, art(E.perkArt(k, side)), '<p class="utx">' + esc(q.effect) + "</p>");
+  if (p[0] === "perk" && (q = E.perkInfo(k))) return tipCard(q.side === side ? "Perk" : "Enemy perk", q.name, art(E.perkArt(k, q.side)), '<p class="utx">' + esc(q.side === side ? q.effect : q.foe) + "</p>");
   if (p[0] === "esch" && SCH[k]) return tipCard("Enemy COA", eSchName(k), art(SCH[k].art), '<p class="utx">' + esc(k === "base" ? "They hit our garrisons, our SAMs or our Main Base." : k === "turtle" ? "They hold close to home and let us come to them." : E.COAS[k].text) + "</p>");
   if (p[0] === "unit" && U[k]) return unitBody(side, k);
   if (p[0] === "isl") { q = SC.islands.filter(function (i) { return i.id === k; })[0]; return q ? "<h4>" + esc(q.name) + "</h4>" + prize(q, true) : ""; }
@@ -666,12 +666,20 @@ function decideCards(plan, side, cur) {
       (rec === n ? '<span class="tag rec">★ A5/A9 recommends</span>' : "") + "</span></button>"; }).join("") + "</div>";
 }
 /* The Perk step, at the right: the perks, read in the pane at the left, and the A5/A9 locks one in (Captain Russell, 23 Dec 2026). */
-function perkCards(plan, side, cur, can) {
+function perkCards(plan, side, cur, can, o) {
   var done = plan.pick.perk;
-  return '<div class="ptiles">' + E.perksFor(side).map(function (q) {
+  /* the enemy's list, to read only, behind the same two flags as Modernization (Captain Russell, 25 Dec 2026) */
+  if (o.trs === "enemy") {
+    var en = E.OTHER[side];
+    return modHtml(plan, side, o, "Whose perks") + '<div class="ptiles">' + E.perksFor(en).map(function (q) { var k = "perk:" + q.k;
+      return '<button type="button" class="ptile ' + en + (o.tip === k ? " on" : "") + '" data-act="p-foeperk" data-tip="' + k + '">' + art(E.perkArt(q.k, en)) + "<b>" + esc(q.name) + "</b></button>"; }).join("") + perkTbd(en) + "</div>";
+  }
+  return modHtml(plan, side, o, "Whose perks") + '<div class="ptiles">' + E.perksFor(side).map(function (q) {
     return '<button type="button" class="ptile ' + side + (cur === q.k ? " on" : done ? " dimc" : "") + '" data-act="p-perk" data-tip="perk:' + q.k + '" data-k="' + q.k + '" aria-pressed="' + (cur === q.k) + '"' + (can ? "" : ' aria-disabled="true"') + ">" + art(E.perkArt(q.k, side)) + "<b>" + esc(q.name) + "</b></button>"; }).join("") +
-    new Array(Math.max(0, E.PERK_SLOTS - E.perksFor(side).length) + 1).join('<div class="ptile tbd">TBD</div>') + "</div>";   /* the perks still to come (Captain Russell, 25 Dec 2026) */
+    perkTbd(side) + "</div>";
 }
+/* the perks still to come (Captain Russell, 25 Dec 2026) */
+function perkTbd(side) { return new Array(Math.max(0, E.PERK_SLOTS - E.perksFor(side).length) + 1).join('<div class="ptile tbd">TBD</div>'); }
 /* Who does what, behind a help button so the map gets the room (Captain Russell, 19 Dec 2026). */
 function helpPop() {
   return '<details class="prhelp"><summary>Who does what?</summary><div class="prhelp-in"><ul>' +
@@ -735,9 +743,9 @@ function treeState(plan, side) {
 }
 /* whose tree the middle shows: two flag cards. The talents are picked on the tree itself (Captain Russell, 25 Dec 2026:
    a second list of the first three at the right only repeated it) */
-function modHtml(plan, side, o) {
+function modHtml(plan, side, o, label) {
   var en = E.OTHER[side], cur = o.trs === "enemy" ? en : side;
-  return '<div class="ptiles one trtiles" role="group" aria-label="Whose talents">' + [[side, "own", "you"], [en, "enemy", "enemy"]].map(function (q) {
+  return '<div class="ptiles trtiles' + (label ? "" : " one") + '" role="group" aria-label="' + (label || "Whose talents") + '">' + [[side, "own", "you"], [en, "enemy", "enemy"]].map(function (q) {
     return '<button type="button" class="ptile ' + q[0] + (cur === q[0] ? " on" : "") + '" data-act="p-trs" data-w="' + q[1] + '" aria-pressed="' + (cur === q[0]) + '">' + flagArt(q[0]) + "<b>" + esc(NAME[q[0]]) + " (" + q[2] + ")</b></button>"; }).join("") + "</div>";
 }
 function modTree(plan, side, o) {
@@ -782,7 +790,7 @@ function planHtml(plan, side, o) {
   }
   if (tab === "perk") {
     var pc = plan.pick.perk || (E.perkInfo(tent.perk, side) ? tent.perk : null);
-    h += stdView(perkCards(plan, side, pc, !plan.pick.perk && canNow(plan, "pick.perk", seats, ph)), mapOf(null, {flags: true}), pane("mission", pc ? "perk:" + pc : null));
+    h += stdView(perkCards(plan, side, pc, !plan.pick.perk && canNow(plan, "pick.perk", seats, ph), o), mapOf(null, {flags: true}), pane("mission", o.trs === "enemy" ? "perk:" + E.perksFor(E.OTHER[side])[0].k : pc ? "perk:" + pc : null));
   }
   if (tab === "coas" || tab === "decide") {
     var lock = plan.pick.coa, sh = lock != null ? lock : tab === "decide" ? tent.coa : shownCoa(plan, o.show);
@@ -915,7 +923,7 @@ function playCard(plan, o) {
    unit kind filters, charts with series toggles, sortable tables and a since yesterday list. Fog of war holds: it
    reads only the side's own view and its own measures (SFEngine.moeOf), never hidden enemy truth.
    o.aw is the screen's local state (st.aw), changed by the p-aw* acts, so it survives every redraw. */
-var AW_TABS = [["over", "Overview"], ["forces", "Forces"], ["econ", "Economy"], ["isl", "Islands"], ["combat", "Combat"], ["intel", "Intel"], ["trend", "Trends"], ["table", "Table"]];
+var AW_TABS = [["over", "Overview"], ["forces", "Forces"], ["econ", "Economy"], ["isl", "Islands"], ["combat", "Combat"], ["intel", "Intel"], ["inj", "Injects"], ["trend", "Trends"], ["table", "Table"]];
 var AW_SEATS = [["all", "All seats"], ["DIRMOBFOR", "DIRMOBFOR"], ["A3", "A3"], ["A2", "A2/A6"], ["A4/A7", "A4/A7"]];
 var AW_KINDS = [["all", "All kinds"], ["air", "Aircraft"], ["ground", "Ground"], ["other", "Space, sea and decoys"]];
 var AW_SEAT_C = {A2: "#14b8a6", A3: "#ec4899", DIRMOBFOR: "#84cc16", "A4/A7": "#a855f7"};
@@ -1191,6 +1199,15 @@ function assessHtml(plan, o) {
       awToggleChart(mr, ["seen", "evp", "kills"], sd, aw, "What we see, each day", null, null, true) + "</div>";
   }
 
+  if (tab === "inj") {
+    /* every inject so far, the newest first (Captain Russell, 25 Dec 2026: they left the Actions list) */
+    var inj = (v.injects || []).slice().sort(function (a, b) { return b.turn - a.turn; });
+    body += inj.length ? '<div class="awinj">' + inj.map(function (i) {
+      var on = (v.effects || []).filter(function (q) { return q.k === i.k && q.to >= v.turn && q.from <= v.turn; })[0];
+      return '<article class="awcard">' + root.SFUI.img(root.SFUI.injectArt(i, sd), "", "") + '<div><small>Day ' + i.turn + (on ? ' <b class="awon">In effect through day ' + on.to + "</b>" : "") + "</small><h3>" + esc(i.name) + "</h3><p>" + esc(i.text) + "</p></div></article>"; }).join("") + "</div>"
+      : '<p class="note">No injects yet.</p>';
+  }
+
   if (tab === "trend") {
     body += '<p class="note awhint">Pick the measures to draw. The range above sets the days.</p>' + awToggleChart(mr, AW_SER.map(function (s) { return s.k; }), sd, aw, "", aw.on, "p-awtr");
     var on = AW_SER.filter(function (s) { return aw.on[s.k]; }), first = mr[0];
@@ -1218,15 +1235,17 @@ function callNote(plan, o) {
 }
 /* ---------- the debrief (after action review) ---------- */
 /* A small record of the game after each day, kept on the White Cell laptop for the replay. */
-function snap(g) {
-  var see = {}, gh = {};
+/* events: the day that led here, for the way each ground unit and boat went */
+function snap(g, events) {
+  var see = {}, gh = {}, way = {};
+  (events || []).forEach(function (e) { if (e.k === "move" && e.way && e.way.length > 2) way[e.unit] = e.way; });
   E.SIDES.forEach(function (s) {
     var v = E.view(g, s), bits = "";
     for (var y = 0; y < SC.h; y++) for (var x = 0; x < SC.w; x++) bits += v.cells[x + "," + y] ? "1" : "0";
     see[s] = bits; gh[s] = v.ghosts.map(function (q) { return [q.type, q.x, q.y]; });
   });
   return {t: g.turn, vp: clone(g.vp), u: g.units.filter(function (u) { return u.alive && u.x != null && !u.aboard; }).map(function (u) { return [u.id, u.type, u.side, u.x, u.y]; }),
-    isl: SC.islands.map(function (i) { return g.islands[i.id].holder; }), see: see, gh: gh};
+    isl: SC.islands.map(function (i) { return g.islands[i.id].holder; }), see: see, gh: gh, way: way};
 }
 function short(type) { var d = U[type]; return d ? d.eng ? "ENG" : d.tag || d.short : type; }
 function miniMap(sn, mode, terrain, extra) {
@@ -1265,20 +1284,19 @@ function tracks(snaps, side, c) {
   var P = function (x, y) { var m = E.hexMid(x, y); return [(m[0] * c).toFixed(1), (m[1] * c).toFixed(1)]; };
   snaps.forEach(function (s, d) { s.u.forEach(function (u) {
     if (u[2] !== side || !U[u[1]] || U[u[1]].kind === "space") return;
-    (by[u[0]] = by[u[0]] || {type: u[1], p: []}).p.push([u[3], u[4], d]); }); });
+    (by[u[0]] = by[u[0]] || {type: u[1], p: []}).p.push([u[3], u[4], d, s.way && s.way[u[0]]]); }); });
   Object.keys(by).forEach(function (id) {
     var p = by[id].p, air = U[by[id].type].kind === "air";
     for (var i = 1; i < p.length; i++) {
       var a = p[i - 1], b = p[i]; if (a[0] === b[0] && a[1] === b[1]) continue;
       var fw = a[1] * 100 + a[0] <= b[1] * 100 + b[0], k = (fw ? [a[0], a[1], b[0], b[1]] : [b[0], b[1], a[0], a[1]]).join(",") + (air ? "" : "g");
-      var g = legs[k] = legs[k] || {a: a, b: b, n: 0, d: 0, air: air}; g.n++; g.d = Math.max(g.d, b[2]);
+      var g = legs[k] = legs[k] || {way: b[3] || [a, b], n: 0, d: 0, air: air}; g.n++; g.d = Math.max(g.d, b[2]);
     }
     var e = p[p.length - 1]; if (e[2] === T) ends.push(e);
   });
   /* oldest first, so the latest legs sit on top */
   var h = Object.keys(legs).map(function (k) { return legs[k]; }).sort(function (x, y) { return x.d - y.d || x.n - y.n; }).map(function (g) {
-    var p = P(g.a[0], g.a[1]), q = P(g.b[0], g.b[1]);
-    return '<line class="trk2 ' + side + (g.air ? "" : " gnd") + '" x1="' + p[0] + '" y1="' + p[1] + '" x2="' + q[0] + '" y2="' + q[1] + '" style="stroke-width:' + (.3 + .16 * (Math.min(g.n, 6) - 1)).toFixed(2) + ";stroke-opacity:" + (.12 + .88 * g.d / T).toFixed(2) + '"/>';
+    return '<polyline class="trk2 ' + side + (g.air ? "" : " gnd") + '" points="' + g.way.map(function (c) { return P(c[0], c[1]); }).join(" ") + '" style="stroke-width:' + (.3 + .16 * (Math.min(g.n, 6) - 1)).toFixed(2) + ";stroke-opacity:" + (.12 + .88 * g.d / T).toFixed(2) + '"/>';
   }).join("");
   var seen = {};
   ends.forEach(function (e) { var k = e[0] + "," + e[1]; if (seen[k]) return; seen[k] = 1; var m = P(e[0], e[1]);
@@ -1559,7 +1577,7 @@ function screen(o) {
     fix(plan);
     /* a tile this seat can't change still explains itself */
     if (t.getAttribute && t.getAttribute("aria-disabled")) { if (t.dataset.tip) st.tip = t.dataset.tip; refresh(); return true; }
-    if (a === "p-tab") { if (st.tab === "phases") { st.met = true; phasesSeen(true); } st.tab = t.dataset.tab; st.msg = ""; st.cell = null; st.tip = null; refresh(); return true; }
+    if (a === "p-tab") { if (st.tab === "phases") { st.met = true; phasesSeen(true); } st.tab = t.dataset.tab; st.trs = null; st.msg = ""; st.cell = null; st.tip = null; refresh(); return true; }
     if (a === "p-tip" || a === "p-unit") { var tk = t.dataset.tip; st.tip = st.tip === tk ? null : tk; st.cell = null; refresh(); return true; }
     if (a === "p-cell") { st.tip = null; var cx = +t.dataset.x, cy = +t.dataset.y; st.cell = (st.cell && st.cell[0] === cx && st.cell[1] === cy) ? null : [cx, cy]; refresh(); return true; }
     if (a === "p-show") { var shc = (o.plan(side) || {coas: []}).coas[n]; st.show = n; st.cell = null; st.tkey = null; st.tip = shc && shc.sch ? "coa:" + shc.sch : null; refresh(); return true; }
@@ -1605,6 +1623,7 @@ function screen(o) {
       put(side, "pick.first", st.tent.first, true); st.tab = null; st.tip = null; st.trs = null;
       o.redraw(); refresh(); return true;
     }
+    if (a === "p-foeperk") { st.tip = t.dataset.tip; refresh(); return true; }
     if (a === "p-perk" && t.dataset.k) { st.tent.perk = t.dataset.k; st.tip = t.dataset.tip; refresh(); return true; }
     if (a === "p-lock") {
       if (st.tent.coa == null || !canEdit("pick.coa", o.seats(side), o.phase())) return true;

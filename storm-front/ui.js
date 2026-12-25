@@ -121,6 +121,7 @@ function placePin(el, host, cell) {
   host.appendChild(el); return el;
 }
 function seatDot(id) { return '<i class="sdot" style="--st:' + seatTone(id) + '" aria-hidden="true"></i>'; }
+function injectArt(i, sd) { return pick((ART.injects || {})[i.k], i.to === "both" ? sd || "usa" : i.to); }
 function itemArt(item, side) { var p = String(item || "").split(":"); return buyArt({kind: p[0], k: p[1]}, side); }
 var CELL = 44;
 
@@ -241,7 +242,7 @@ var TASK_FX = {sweep: "Fights enemy fighters first.", hunt: "Hunt for enemy Bomb
 function unitText(k) { var d = U[k]; return UNIT_TEXT[k] || (d ? d.role + "." : ""); }
 /* Unit stats (Captain Russell, 20 Dec 2026): one row per attribute; a click on a row opens what it does in the game,
    from COMBAT.md, under the row. Open rows stay open across redraws (STAT_OPEN). */
-var ODDS_LINE = "Every attack is one roll of 1 to 100. Each bonus or penalty is worth 15%, never below 10% or above 95%.";
+var ODDS_LINE = "Every attack is one roll of 1 to 100, and high rolls hit: a 10% shot needs 91 or better. Each bonus or penalty is worth 15%, never below 10% or above 95%.";
 /* Game terms explain themselves where they appear in the side panels (deep dive, 21 Dec 2026: terms become tooltips that
    lead to the rules): a dotted underline, a hover or focus tip, and a click opens the seat guide and reference. */
 var GLOSSARY = [
@@ -529,7 +530,7 @@ function logHtml(events, showMoves, empty) {
   if (!shown.length) return '<li class="none">' + esc(events.length ? "Nothing your side would notice happened. Tick Show moves, refuels and income to see the quiet events." : empty) + "</li>";
   return shown.map(function (e) {
     var cls = (e.side || "") + (e.hit === true ? " hit" : "") + (e.k === "kill" || e.k === "lost" ? " kill" : "");
-    return '<li data-i="' + idx(e) + '" class="' + cls + '"' + (e.at ? ' data-at="' + e.at.join(",") + '" tabindex="0"' : "") + ">" + (e.roll ? '<span class="roll" title="The d100 roll: a hit needs a roll at or under the odds">Roll ' + e.roll + (e.roll2 ? " and " + e.roll2 : "") + "</span>" : "") + vpx(esc(e.text), e.side) + "</li>";
+    return '<li data-i="' + idx(e) + '" class="' + cls + '"' + (e.at ? ' data-at="' + e.at.join(",") + '" tabindex="0"' : "") + ">" + (e.roll ? '<span class="roll" title="The roll of 1 to 100 it needed, then what it rolled">Target: ' + E.rollFor(e.pct) + "+, rolled " + e.roll + (e.roll2 ? " and " + e.roll2 : "") + "</span>" : "") + vpx(esc(e.text), e.side) + "</li>";
   }).join("");
 }
 
@@ -559,10 +560,10 @@ function make(cfg) {
      (Captain Russell, 23 Dec 2026: key notifications go under the map, not in the right panel): cfg.mapNotes() */
   function drawNotes(notes) {
     if (!notesEl) return;
-    var info = (cfg.mapNotes ? cfg.mapNotes() || [] : []).filter(Boolean), list = info.concat(notes);
-    var key = JSON.stringify([info, notes]); if (key === notesKey) return;
+    var warn = warnNotes(), info = (cfg.mapNotes ? cfg.mapNotes() || [] : []).filter(Boolean), list = warn.concat(info, notes), top = warn.length + info.length;
+    var key = JSON.stringify([warn, info, notes]); if (key === notesKey) return;
     var was = notesEl.querySelector("details"), open = !!(was && was.open); notesKey = key;
-    notesEl.innerHTML = list.map(function (e, i) { return '<p class="mnote' + (i < info.length ? " info" : "") + '"' + (i < info.length ? ' role="status"' : "") + ">" + vpx(esc(e)) + "</p>"; }).join("") +
+    notesEl.innerHTML = list.map(function (e, i) { return '<p class="mnote' + (i < warn.length ? " warn" : i < top ? " info" : "") + '"' + (i < warn.length ? ' style="--st:' + SIDE_TONE[E.OTHER[cfg.side()]] + '"' : "") + (i < top ? ' role="status"' : "") + ">" + vpx(esc(e)) + "</p>"; }).join("") +
       (list.length > 1 ? '<details class="mmore"' + (open ? " open" : "") + " hidden><summary></summary><ul>" + list.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul></details>" : "");
     packNotes();
   }
@@ -838,9 +839,27 @@ function make(cfg) {
   function foe(id) { var v = view(); return v && id ? v.enemies.filter(function (u) { return u.id === id; })[0] || null : null; }
   /* yesterday's tracked unit: in sight today because of it */
   function wasTracked(t) { var k = cfg.side() && E.trackOf(st(), cfg.side()); return !!(k && t && k.id === t.id && k.x === t.x && k.y === t.y); }
-  /* the enemy units in a cell the A2/A6 can track, the most valuable first; asking again on the same cell gives the next one */
+  /* the enemy units in a cell the A2/A6 can track, the most valuable first. A right click on a cell with several makes
+     them glow in the detail pane until one is picked there (Captain Russell, 25 Dec 2026; ui.mkAt is "turn:x,y") */
   function foesAt(x, y) { var v = view(); return v ? v.enemies.filter(function (u) { return u.x === x && u.y === y; }).sort(function (p, q) { return (U[q.type].cost || 0) - (U[p.type].cost || 0) || (p.id < q.id ? -1 : 1); }) : []; }
-  function trackAt(x, y) { var l = foesAt(x, y), i = l.map(function (u) { return u.id; }).indexOf(mark()); return l.length ? l[(i + 1) % l.length] : null; }
+  function trackAt(x, y) { return foesAt(x, y)[0] || null; }
+  /* The enemy's eyes on this side (Captain Russell, 25 Dec 2026): its own unit the enemy tracks, and the part of an enemy
+     satellite photo over cells it can see. In the enemy's color, and only once the day's playback is over. */
+  function warned() { var v = cfg.side() && !busyFx() && !st().over ? view() : null; return (v && v.warn) || {track: [], sat: []}; }
+  function warnOn(id) { return warned().track.filter(function (q) { return q.id === id; })[0] || null; }
+  function warnNotes() {
+    var w = warned(); if (!w.track.length && !w.sat.length) return [];
+    var them = NAME[E.OTHER[cfg.side()]];
+    return w.track.map(function (q) { var u = unit(q.id), n = u ? u.label : "unit"; return q.old ? them + " still sees your " + n + ". Move it to break the track." : them + " is tracking your " + n + "."; })
+      .concat(w.sat.map(function (cells) {
+        var n = view().units.filter(function (u) { return u.x != null && !u.aboard && cells.some(function (c) { return c[0] === u.x && c[1] === u.y; }); }).length;
+        return them + "'s satellite photographed " + sec(satSpot(cells)) + (n ? " with " + n + " of your units in it." : "."); }));
+  }
+  /* the cell nearest the middle of the part of the photo this side sees */
+  function satSpot(cells) {
+    var mx = 0, my = 0; cells.forEach(function (c) { var m = E.hexMid(c[0], c[1]); mx += m[0] / cells.length; my += m[1] / cells.length; });
+    return cells.slice().sort(function (a, b) { var p = E.hexMid(a[0], a[1]), q = E.hexMid(b[0], b[1]); return Math.hypot(p[0] - mx, p[1] - my) - Math.hypot(q[0] - mx, q[1] - my); })[0];
+  }
   /* every tracked unit the map should show: the side's own, or both sides' on the White Cell map; old: tracked yesterday */
   function markSets() {
     var g = st(), sd = cfg.side(), out = orderSets().filter(function (set) { return E.markId(set.o); }).map(function (set) { return {id: E.markId(set.o), s: set.s, ok: E.markOk(set.o)}; });
@@ -1076,7 +1095,7 @@ function make(cfg) {
     /* own SAMs with Enhanced Sensors locked in today: the extra vision opens the same way the moment one is locked in
        (Captain Russell, 25 Dec 2026) */
     var sense = sd ? g.units.filter(function (u) { return u.side === sd && u.alive !== false && !u.aboard && u.x != null && E.sensing(g, u); }).map(function (u) { return u.id; }) : [];
-    if (!busyFx()) ui.markOn = markSets();
+    if (!busyFx()) ui.markOn = markSets().concat(warned().track.map(function (q) { return {id: q.id, s: E.OTHER[cfg.side()], ok: true, old: q.old}; }));
     var fogNow = {}, mem = ui.mem || (ui.mem = {}), fogKey = (sd || "white") + ":" + g.turn + (intelOn ? ":isr" : "") + (sd ? ":" + +E.has(g, sd, "sensor") + "" + +E.has(g, sd, "sigint") + sense.join("") : "");
     /* research that sees farther opens the same way the moment the A5/A9 picks it (Captain Russell, 25 Dec 2026) */
     var upWas = mem.upg && mem.upgSide === sd ? mem.upg : null, upNow = sd && g.upgrades && g.upgrades[sd] && g.upgrades[sd].done || {};
@@ -1187,11 +1206,11 @@ function make(cfg) {
       var id = el.dataset.u, u = unit(id), to = el.dataset.to; if (!u) return;
       now[id] = to;
       if (!first && !calm && was[id] !== to) {
-        var p = to.split(","), a = E.hexMid(u.x, u.y), b = E.hexMid(+p[0], +p[1]);
+        var p = to.split(","), b = E.hexMid(+p[0], +p[1]);
         var h0 = ui.headsWas[id], h1 = headAngle([u.x, u.y], [+p[0], +p[1]]), tw = 0;
         if (U[u.looks || u.type].kind === "air" && h1 != null) { tw = ((h0 == null ? faceAngle(u.side) : h0) - h1) % 360; if (tw > 180) tw -= 360; if (tw < -180) tw += 360; }
-        var hasLn = !!els.map.querySelector('.ov line.mv[data-mv="' + id + '"]'), far = E.dist(u.x, u.y, +p[0], +p[1]);
-        fl[id] = {to: to, t0: t, tw: tw, line: hasLn ? Math.min(480, 200 + 60 * far) : 0, turn: Math.abs(tw) < 4 ? 0 : 160 + 1.6 * Math.abs(tw), ms: Math.min(1000, 380 + 110 * far), dx: a[0] - b[0], dy: a[1] - b[1]};
+        var hasLn = !!els.map.querySelector('.ov .mv[data-mv="' + id + '"]'), far = E.dist(u.x, u.y, +p[0], +p[1]);
+        fl[id] = {to: to, t0: t, tw: tw, line: hasLn ? Math.min(480, 200 + 60 * far) : 0, turn: Math.abs(tw) < 4 ? 0 : 160 + 1.6 * Math.abs(tw), ms: Math.min(1000, 380 + 110 * far), way: wayOf(u, [+p[0], +p[1]]).map(function (c) { var m = E.hexMid(c[0], c[1]); return [m[0] - b[0], m[1] - b[1]]; })};
       }
       var f = fl[id]; if (!f || f.to !== to || t - f.t0 >= f.turn + f.line + f.ms || !el.animate) { delete fl[id]; return; }
       el.classList.add("fly");
@@ -1200,11 +1219,11 @@ function make(cfg) {
       if (pic) pic.animate([{transform: "rotate(" + f.tw + "deg)"}, {transform: "rotate(0deg)"}], {duration: f.turn, easing: "ease-in-out"}).currentTime = t - f.t0;
       /* 2. the arrow grows from the unit, then what starts at its end fades in */
       if (f.line) {
-        growLine(els.map.querySelector('.ov line.mv[data-mv="' + id + '"]'), f.t0 + f.turn, f.line);
+        growLine(els.map.querySelector('.ov .mv[data-mv="' + id + '"]'), f.t0 + f.turn, f.line);
         els.map.querySelectorAll('.ov [data-af="' + id + '"]').forEach(function (n) { n.classList.remove("new"); n.animate([{opacity: 0}, {opacity: 1}], {duration: 200, delay: f.turn + f.line, fill: "backwards"}).currentTime = t - f.t0; });
       }
       /* 3. the ghost flies along it */
-      var an = el.animate([{transform: "translate(calc(-50% + var(--c) * " + f.dx.toFixed(3) + "), calc(var(--c) * " + f.dy.toFixed(3) + "))", opacity: 0}, {opacity: 1, offset: .15}, {transform: "translate(-50%, 0)", opacity: 1}], {duration: f.ms, delay: f.turn + f.line, fill: "backwards", easing: "cubic-bezier(.35,.05,.3,1)"});
+      var an = el.animate(f.way.map(function (q, i) { return {offset: i / (f.way.length - 1), transform: "translate(calc(-50% + var(--c) * " + q[0].toFixed(3) + "), calc(var(--c) * " + q[1].toFixed(3) + "))"}; }).concat([{offset: 0, opacity: 0}, {offset: .15, opacity: 1}, {offset: 1, opacity: 1}]).sort(function (p, q) { return p.offset - q.offset; }), {duration: f.ms, delay: f.turn + f.line, fill: "backwards", easing: "cubic-bezier(.35,.05,.3,1)"});
       an.currentTime = t - f.t0;
       an.onfinish = function () { el.classList.remove("fly"); };
     });
@@ -1212,15 +1231,18 @@ function make(cfg) {
     ui.flyFor = who; ui.flyEnds = now; ui.flights = fl;
   }
   /* an order arrow drawn from its start to its end, arrowhead at the tip; a redraw replaces the line and picks up here */
+  /* the cells a unit's order takes it through: straight for an aircraft, tile to tile for a ground unit or a boat */
+  function wayOf(u, to) { return U[u.type].kind === "air" ? [[u.x, u.y], to] : E.moveRoute(st(), u, to); }
   function growLine(ln, t0, ms) {
     if (!ln) return;
-    var at = function (k) { return +ln.getAttribute(k); }, x1 = at("x1"), y1 = at("y1"), x2 = at("x2"), y2 = at("y2");
+    var pts = ln.getAttribute("points").split(" ").map(function (p) { return p.split(",").map(Number); }), legs = pts.length - 1;
     ln.classList.remove("new");
     (function step() {
       if (!ln.isConnected) return;
       var k = Math.max(0, Math.min(1, (Date.now() - t0) / ms)), q = 1 - (1 - k) * (1 - k);
       ln.style.display = k > 0 ? "" : "none";
-      ln.setAttribute("x2", x1 + (x2 - x1) * q); ln.setAttribute("y2", y1 + (y2 - y1) * q);
+      var i = Math.min(legs - 1, Math.floor(q * legs)), f = q * legs - i, a = pts[i], b = pts[i + 1];
+      ln.setAttribute("points", pts.slice(0, i + 1).concat([[a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]]).join(" "));
       if (k < 1) root.requestAnimationFrame(step);
     })();
   }
@@ -1342,7 +1364,7 @@ function make(cfg) {
     var m = E.hexMid(p[0], p[1]), top = m[1] - q.r * E.ROW_H - .3, y = top < .3 ? m[1] + q.r * E.ROW_H + .3 : top, w = q.name.length * 6.4 + 14;
     if (y > E.mapH() - .3) y = Math.max(.3, m[1] - 1);
     var x = Math.max(w / 2 / CELL + .1, Math.min(E.mapW() - w / 2 / CELL - .1, m[0]));
-    return '<g class="rb ' + cls + (i ? " more" : "") + '" style="--st:' + tone + '"><path transform="translate(' + (m[0] * CELL * .04).toFixed(2) + " " + (m[1] * CELL * .04).toFixed(2) + ') scale(.96)" d="' + zonePath(near(p, q.r)) + '"/>' +   /* a touch small, so it never hides the move line at the same reach */
+    return '<g class="rb ' + cls + (i ? " more" : "") + '" style="--st:' + tone + '"><path transform="translate(' + (m[0] * CELL * .04).toFixed(2) + " " + (m[1] * CELL * .04).toFixed(2) + ') scale(.96)" d="' + zonePath(q.cells ? q.cells.map(function (c) { return c.join(); }) : near(p, q.r)) + '"/>' +   /* a touch small, so it never hides the move line at the same reach */
       (cls === "now" ? "" : '<g transform="translate(' + (x * CELL).toFixed(1) + " " + (y * CELL).toFixed(1) + ')"><rect x="' + -w / 2 + '" y="-8" width="' + w + '" height="16" rx="8"/><text y="3.8">' + q.name + "</text></g>") + "</g>";
   }
   /* aim: the cell the pointer would send the unit to, null to show what is ordered */
@@ -1377,18 +1399,19 @@ function make(cfg) {
     var name = function (n) { return many ? "Photo " + n : "Photo"; }, slot = function (f) { return had.length || f === "sat2" ? 2 : 1; }, one = function (box, n, cls, dash) { return bubble(box, {r: box[2], name: n}, tone, cls, dash); };
     if (at) return one(at, name(slot(satOpen())), "end", 0);
     return had.map(function (b, i) { return one(b, name(i + 1) + " taken", "took", 0); }).join("") +
-      aims.map(function (q) { return one(E.satBox(g, sd, q.at), name(slot(q.f)) + " waiting", "end", 1); }).join("");
+      aims.map(function (q) { return one(E.satBox(g, sd, q.at), name(slot(q.f)) + " waiting", "end", 1); }).join("") +
+      warned().sat.map(function (cells) { return bubble(satSpot(cells), {r: 1, name: NAME[E.OTHER[sd]] + " photo", cells: cells}, SIDE_TONE[E.OTHER[sd]], "took", 0); }).join("");
   }
   /* Track and Target (Captain Russell, 25 Dec 2026): lock-on brackets around the tracked enemy unit, dashed while it waits on
      the JFACC, thin on the day after; at: the unit under the pointer while the A2/A6 picks. During a playback its token
      wears the brackets as it flies (fx.js), so only one that stays put is drawn here. */
   function markSvg(at) {
     var fx = busyFx(); if (st().over && !fx) return "";
-    var v = view(), all = v ? v.enemies : st().units, end = fx && ui.before ? (flight() || {}).end || {} : {};
-    return (at ? [{id: at, s: cfg.side(), ok: true}] : fx ? ui.beforeMark || [] : markSets()).map(function (q) {
+    var v = view(), all = v ? v.enemies.concat(v.units) : st().units, sd = cfg.side(), end = fx && ui.before ? (flight() || {}).end || {} : {};
+    return (at ? [{id: at, s: cfg.side(), ok: true}] : fx ? ui.beforeMark || [] : ui.markOn || markSets()).map(function (q) {
       var u = all.filter(function (t) { return t.id === q.id && t.alive !== false && t.x != null && !t.aboard && !t._gone; })[0]; if (!u || end[q.id]) return "";
       var m = E.hexMid(u.x, u.y);
-      return '<path class="trk' + (q.ok ? "" : " wait") + (q.old ? " old" : "") + '" style="--st:' + (cfg.side() ? seatTone("A2") : SIDE_TONE[q.s]) + '" transform="translate(' + (m[0] * CELL).toFixed(1) + " " + (m[1] * CELL).toFixed(1) + ')" d="' + lockOn(CELL * .4, CELL * .15) + '"/>'; }).join("");
+      return '<path class="trk' + (q.ok ? "" : " wait") + (q.old ? " old" : "") + '" style="--st:' + (q.s === sd ? seatTone("A2") : SIDE_TONE[q.s]) + '" transform="translate(' + (m[0] * CELL).toFixed(1) + " " + (m[1] * CELL).toFixed(1) + ')" d="' + lockOn(CELL * .4, CELL * .15) + '"/>'; }).join("");
   }
   /* pointing at a cell shows the bubble from where a right click would leave the unit */
   var aimKey = "";
@@ -1410,7 +1433,7 @@ function make(cfg) {
     Object.keys(ORD.units).forEach(function (id) {
       var u = unit(id), o = ORD.units[id]; if (!u || !u.alive || u.x == null || goesHome(u)) return;
       var a = mid([u.x, u.y]), e = endOf(u, ORD), b = mid(e), so = E.seatOfType(u.type), tone = ' style="--st:' + (set.white ? SIDE_TONE[set.s] : seatTone(so)) + '"';
-      if (o.to && (e[0] !== u.x || e[1] !== u.y)) lines += '<line pathLength="1" data-mv="' + id + '" class="mv' + nw(id + ":mv:" + e) + '"' + tone + ' x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" marker-end="url(#arr-' + (set.white ? set.s : SEAT_KEY[so] || "jf") + ')"/>';
+      if (o.to && (e[0] !== u.x || e[1] !== u.y)) lines += '<polyline pathLength="1" data-mv="' + id + '" class="mv' + nw(id + ":mv:" + e) + '"' + tone + ' points="' + wayOf(u, e).map(mid).join(" ") + '" marker-end="url(#arr-' + (set.white ? set.s : SEAT_KEY[so] || "jf") + ')"/>';
       /* a garrison drop: an Island Takeover marker on the landing cell, so the whole staff sees it (Captain Russell, 19 Dec 2026) */
       if (o.drop) { var ik = nw(id + ":it:" + e); lines += '<g data-af="' + id + '" class="itk' + ik + '" transform="translate(' + b[0] + " " + b[1] + ')"><circle r="' + (c * .46) + '"/><path d="M-4 9V-10M-4 -10L9 -5L-4 0" /></g>'; }
       if (o.strike) { var t = mid([o.strike.x, o.strike.y]); var ks = nw(id + ":st:" + o.strike.x + "," + o.strike.y + ":" + e); lines += '<line data-af="' + id + '" class="st' + ks + '"' + tone + ' x1="' + b[0] + '" y1="' + b[1] + '" x2="' + t[0] + '" y2="' + t[1] + '"/><circle data-af="' + id + '" class="st' + ks + '"' + tone + ' cx="' + t[0] + '" cy="' + t[1] + '" r="13"/>'; }
@@ -1422,7 +1445,7 @@ function make(cfg) {
       if (!u.alive || u._gone || u.side !== set.s || u.parked || !goesHome(u)) return;
       var e = endOf(u, ORD), a = mid([u.x, u.y]), b = mid(e), f = E.fieldAt(st(), u.side, e[0], e[1]) ? null : nearField(u.side, e);
       if (f) { f = mid(f); lines += '<line class="home far" x1="' + b[0] + '" y1="' + b[1] + '" x2="' + f[0] + '" y2="' + f[1] + '"/>'; }
-      if (e[0] !== u.x || e[1] !== u.y) lines += '<line pathLength="1" data-mv="' + u.id + '" class="mv home' + nw(u.id + ":mv:" + e) + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" marker-end="url(#arr-home)"/>';
+      if (e[0] !== u.x || e[1] !== u.y) lines += '<polyline pathLength="1" data-mv="' + u.id + '" class="mv home' + nw(u.id + ":mv:" + e) + '" points="' + a + " " + b + '" marker-end="url(#arr-home)"/>';
     });
     });
     ui.ovPrev = now;
@@ -1594,7 +1617,7 @@ function make(cfg) {
   function only(k) {
     if (k !== "unit") { ui.sel = null; ui.ground = null; }
     if (k !== "base") ui.base = null;
-    if (k !== "act") { ui.act = null; ui.aim = null; }
+    if (k !== "act") { ui.act = null; ui.aim = null; ui.mkAt = null; }
     if (k !== "buy" && ui.buy) ui.buy.item = "";
     if (k !== "focus" && k !== "me") ui.fview = null;
     if (k !== "focus" && k !== "me") ui.mePick = false;
@@ -1625,7 +1648,7 @@ function make(cfg) {
          A tap or the keyboard has no right button, so it places. */
       if (!place) { ui.pick = null; hideTip(); closePicker(); only(""); return redraw(); }
       /* the A2/A6 picks a target and it goes to the JFACC at once (Captain Russell, 20 Dec 2026) */
-      if (ui.pick === "mark") { var tf = trackAt(x, y); ui.pick = null; if (!tf) return; if (canTeam("mark") && !markLocked()) { O().mark = [tf.id]; changedTeam("mark"); only("act"); ui.act = "mark"; } return redraw(); }
+      if (ui.pick === "mark") { var tf = trackAt(x, y); ui.pick = null; if (!tf) return; if (canTeam("mark") && !markLocked()) { if (foesAt(x, y).length > 1) ui.mkAt = st().turn + ":" + x + "," + y; else { ui.mkAt = null; O().mark = [tf.id]; changedTeam("mark"); } only("act"); ui.act = "mark"; } return redraw(); }
       if (ui.pick === "sat") { ui.pick = null; aimAt("sat", {at: [x, y]}); return redraw(); }
       if (ui.pick === "fire") { var fe = endOf(sel); if (E.dist(fe[0], fe[1], x, y) <= U[sel.type].missile.range) ord(sel.id).fire = {x: x, y: y, target: firstTarget(x, y)}; ui.pick = null; changedUnit(sel.id); return redraw(); }
       var e = endOf(sel), o = ord(sel.id);
@@ -1733,7 +1756,7 @@ function make(cfg) {
   function tipFor(x, y, shift) {
     var sel = ui.sel ? unit(ui.sel) : null;
     var ak = aimKind();
-    if (ak === "mark") { var tf = trackAt(x, y); return tf ? {k: "pick", t: "Right click: track " + NAME[tf.side] + " " + (tf.label || U[tf.type].short)} : {k: "no", t: "No enemy in sight here"}; }
+    if (ak === "mark") { var tf = trackAt(x, y); return foesAt(x, y).length > 1 ? {k: "pick", t: "Right click: pick one of the " + foesAt(x, y).length + " units here"} : tf ? {k: "pick", t: "Right click: track " + NAME[tf.side] + " " + (tf.label || U[tf.type].short)} : {k: "no", t: "No enemy in sight here"}; }
     if (ui.pick) return {k: "pick", t: "Right click: " + ({strike: "strike this cell", salvo: "fire the salvo here", fire: "fire here", sat: ui.satF || E.satLeft(st(), cfg.side()) < 2 ? "take the photo here" : "take photo " + (O().sat && O().sat2 == null ? 2 : 1) + " here"}[ui.pick] || "pick this cell") + " · left click cancels"};
     var rp = rePick(); if (rp) return {k: "pick", t: "Right click: " + {sat: "aim the photo here"}[rp]};
     if (!mine(sel)) return null;
@@ -1807,8 +1830,9 @@ function make(cfg) {
     if (els.log) els.log.hidden = ui.tabNow !== "log";
     els.panel.hidden = merged() && ui.tabNow !== "acts";
     if (sd && O()) h += actionsCard(sd);
-    /* today's inject sits over Actions available; older ones, the plan and the Analysis Window under it (21 Dec 2026) */
-    h += injectCard(sd, "old");
+    /* today's inject sits over Actions available, the plan and the Analysis Window under it. Earlier injects are on the
+       Analysis Window's Injects tab (Captain Russell, 25 Dec 2026); the White Cell, which has no such window, lists them here */
+    if (!sd) h += injectCard(sd, "old");
     h += cfg.panelEnd ? cfg.panelEnd() : "";
     els.panel.innerHTML = ecx(h);
     if (els.sel) termify(els.sel);
@@ -2013,6 +2037,8 @@ function make(cfg) {
     if (notes.length) h += '<p class="note">' + notes.map(esc).join(" ") + "</p>";
     /* a damaged squadron flies home on its own (Captain Russell, 21 Dec 2026, gameplay review) */
     if (E.damaged(u)) h += '<div class="dmgnote">' + img("dmg.svg", "dmgi", "") + '<b>Damaged</b><span>' + (u.parked ? "Parked for repair: it can't launch today." : "It flies home on its own today for repair.") + " It can't shoot, strike, refuel or carry until it is repaired: after a full day parked on its own field, or the day it lands at a field with a Maintenance hangar. One more hit destroys it.</span></div>";
+    var wt = warnOn(u.id);
+    if (wt) h += '<div class="dmgnote trknote" style="--st:' + SIDE_TONE[E.OTHER[sd]] + '"><b>Tracked by ' + NAME[E.OTHER[sd]] + "</b><span>" + (wt.old ? "They still see it from yesterday. Move it off this cell to break the track." : "It stays in their sight through tomorrow, and their attacks on it hit 15% better today.") + "</span></div>";
     return h + whatItDoes(d.kind === "decoy" ? "decoy" : u.type) + numbers(talented(g, u), true) + "</section>";
   }
   /* The command card: everything the selected unit can be told to do today. */
@@ -2301,7 +2327,6 @@ function make(cfg) {
   /* An inject shows only its picture and name; a click explains it in the selection box (Captain Russell, 23 Dec 2026). */
   function injectList() { var v = view(); return (v ? v.injects : st().injects) || []; }
   function injectKey(i) { return i.turn + ":" + i.k + ":" + i.to; }
-  function injectArt(i, sd) { return pick((ART.injects || {})[i.k], i.to === "both" ? sd || "usa" : i.to); }
   function injectCard(sd, part) {
     var g = st(), now = part === "now", day = g.turn - (injectWait() ? 1 : 0);
     var list = injectList().filter(function (i) { return i.turn <= day && (i.turn === day) === now; });
@@ -2413,11 +2438,12 @@ function make(cfg) {
         body: sBody, foot: st().units.filter(function (u) { return u.type === satType; }).slice(0, 1).map(function (u) { return bonusBox(unitBonuses(u, sd)); }).join("")}); }
     /* Track and Target: one enemy unit a day, picked on the map with a right click, in the list here or on its card (25 Dec 2026) */
     if (has("mark")) { var ma = mark(), mok = markLocked(), cm = canTeam("mark") && !lk && !mok, fs = view() ? view().enemies.filter(function (u) { return u.x != null; }).sort(function (p, q) { return (U[q.type].cost || 0) - (U[p.type].cost || 0) || (p.id < q.id ? -1 : 1); }) : [], mf = ma && fs.filter(function (u) { return u.id === ma; })[0];
+      var here = function (u) { return ui.mkAt === g.turn + ":" + u.x + "," + u.y; }, some = cm && fs.some(here); if (some) fs = fs.filter(here).concat(fs.filter(function (u) { return !here(u); }));
       out.push({k: "mark", art: img("a-track", "", ""), title: "Track and Target", card: ma && !mok ? "Pending approval" : !ma && !fs.length ? "No enemy in sight" : undefined, status: ma ? (mf ? mf.label : "One enemy unit") + (mok ? "" : ", awaiting JFACC") : fs.length ? "Pick an enemy unit" : "No enemy in sight", done: !!ma, todo: !ma && cm && !!fs.length, urgent: !ma && cm && !!fs.length,
         text: "Pick one enemy unit you can see. It stays in sight through tomorrow, wherever it goes. Attacks on it " + BETTER + " today, and every attack that can reach it goes for it first, ahead of Sweep and Hunt.",
         body: (ma ? '<div class="aimrow satrow"><span class="aimst">' + esc(mf ? mf.label : "One enemy unit") + '</span><span class="tag ' + (mok ? "go" : "wait") + '">' + (mok ? "✓ Approved" : "Awaiting JFACC") + "</span>" + (cm ? '<button type="button" class="lnk" data-act="markclear">Clear</button>' : "") + "</div>" : "") +
-          (cm ? fs.length ? '<div class="aimrow satrow"><span class="aimst">' + CLK() + ' it on the map, or pick here</span></div><div class="bunits trk">' + fs.map(function (u) {
-            return '<button type="button" class="cp-row ' + u.side + (u.id === ma ? " on" : "") + '" data-act="track" data-val="' + esc(u.id) + '" aria-pressed="' + (u.id === ma) + '">' + thumb(u.type, u.side) + '<span class="cp-t"><b>' + esc(u.label || U[u.type].short) + '</b><small class="cp-s">' + esc(E.placeOf(u.x, u.y)) + "</small></span></button>"; }).join("") + "</div>"
+          (cm ? fs.length ? '<div class="aimrow satrow"><span class="aimst">' + (some ? "Pick one of the units in that tile" : CLK() + " it on the map, or pick here") + '</span></div><div class="bunits trk">' + fs.map(function (u) {
+            return '<button type="button" class="cp-row ' + u.side + (u.id === ma ? " on" : "") + (some && here(u) ? " urgent" : "") + '" data-act="track" data-val="' + esc(u.id) + '" aria-pressed="' + (u.id === ma) + '">' + thumb(u.type, u.side) + '<span class="cp-t"><b>' + esc(u.label || U[u.type].short) + '</b><small class="cp-s">' + esc(E.placeOf(u.x, u.y)) + "</small></span></button>"; }).join("") + "</div>"
             : '<p class="sub">Scout with your drones and the satellite first.</p>' : "")}); }
     /* the A4/A7 sees which bases need its engineers, only while one does (Captain Russell, 24 Dec 2026) */
     var hurtB = has("reload") ? Object.keys(g.bases).map(function (k) { return g.bases[k]; }).filter(function (b) { return b.side === sd && E.baseHurt(b); }) : [];
@@ -2667,6 +2693,7 @@ function make(cfg) {
   function resDetail(sd, k, hov) {
     var g = st(), foe = !!cfg.side() && sd !== cfg.side();
     if (k === "perk") { var pk = E.perkInfo(E.perkOf(g, sd)); return pk ? '<div class="ttdet std"><div class="tdpic">' + img(E.perkArt(pk.k, sd), "", pk.name) + '<span class="tdkind">Perk</span></div><div class="tdname"><b>' + esc(pk.name) + '</b></div><p class="tdtx">' + esc(pk.effect) + "</p></div>" : ""; }
+    if (k.indexOf("perk:") === 0) { var fp = E.perkInfo(k.slice(5), sd); return fp ? '<div class="ttdet std"><div class="tdpic">' + img(E.perkArt(fp.k, sd), "", fp.name) + '<span class="tdkind">Enemy perk</span></div><div class="tdname"><b>' + esc(fp.name) + '</b></div><p class="tdtx">' + esc(fp.foe) + "</p></div>" : ""; }
     var q = resState(g, sd, k, foe), h = talentCard(g, sd, k, foe), END = "</div>";
     if (foe || ttLook() || !cfg.side() || q.s === "done" || q.s === "lockd") return h + END;
     if (!canTeam("learn")) return h + '<p class="tdnote">The A5/A9 picks talents.</p>' + END;
@@ -2800,7 +2827,7 @@ function make(cfg) {
         var my = ctl(u) === "mine", wt = my ? waits(u) : "", no = my && !wt ? blockedWhy(u) : "", has = my && !wt && !no && ordered(u), art = unitArt(U[u.type].kind === "decoy" ? u.looks : u.type, sd);
         nU++; if (wt) open++;
         return tile(u.id, (ui.sel === u.id ? " on" : "") + (wt ? " urgent" : "") + (no ? " denied" : "") + (my || !some ? "" : " other"), ' data-sel="' + u.id + '"', u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (my ? wt ? ": " + wt : no ? ": " + no : u.aboard ? ": aboard " + ((unit(u.aboard) || {}).label || "an airlifter") : u.work ? u.work.fix ? ": repairing the base" : ": building an Outpost" : E.damaged(u) ? ": heading home for repair" : has ? ": orders set" : waitsLift(u) ? ": waiting for airlift" : ": no orders yet" : ""),
-          art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>", my ? '<i class="fsm' + (has ? " ok" : no ? " no" : "") + '" aria-hidden="true">' + (has ? "✓" : "") + "</i>" : "", u.label, no && no.charAt(0).toUpperCase() + no.slice(1));
+          art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>", (my ? '<i class="fsm' + (has ? " ok" : no ? " no" : "") + '" aria-hidden="true">' + (has ? "✓" : "") + "</i>" : "") + (warnOn(u.id) ? '<svg class="fstrk" viewBox="-12 -12 24 24" style="--st:' + SIDE_TONE[E.OTHER[sd]] + '" aria-hidden="true"><path class="trk" d="' + lockOn(9, 5) + '"/></svg>' : ""), u.label, no && no.charAt(0).toUpperCase() + no.slice(1));
       }));
     }).filter(Boolean);
     var blds = builtOf(sd).map(function (b) { return {k: b.kind, id: b.id, where: E.placeName ? E.placeName(st(), b.place) : "", q: hold.bld(b), ok: hold.bld(b)}; }).concat(queuedBlds().map(function (x) {
@@ -3018,8 +3045,8 @@ function make(cfg) {
     if (act === "dlook" && mine(u) && U[u.type].kind === "decoy") { if (val === u.looks) delete ord(u.id).looks; else ord(u.id).looks = val; changedUnit(u.id); return redraw(); }
     if (act === "aimat" && mine(u)) { var oq = ord(u.id), kq = oq.strike ? "strike" : oq.salvo ? "salvo" : "fire"; if (oq[kq]) { oq[kq].target = val; changedUnit(u.id); } return redraw(); }
     if (act === "pick-strike" || act === "pick-salvo" || act === "pick-fire") { if (mine(u)) ui.pick = ui.pick === act.slice(5) ? null : act.slice(5); return redraw(); }
-    if (act === "track" && canTeam("mark") && !locked() && !markLocked() && foe(val)) { ui.pick = null; O().mark = [val]; changedTeam("mark"); return redraw(); }
-    if (act === "markclear" && canTeam("mark") && !locked() && !markLocked()) { ui.pick = null; O().mark = []; changedTeam("mark"); return redraw(); }
+    if (act === "track" && canTeam("mark") && !locked() && !markLocked() && foe(val)) { ui.pick = null; ui.mkAt = null; O().mark = [val]; changedTeam("mark"); return redraw(); }
+    if (act === "markclear" && canTeam("mark") && !locked() && !markLocked()) { ui.pick = null; ui.mkAt = null; O().mark = []; changedTeam("mark"); return redraw(); }
     if (act === "addbuy" && ui.buy && canBuyItem(ui.buy.item)) { var bf = myBuyField(ui.buy.item); O()[bf] = (O()[bf] || []).concat([buyEntry()]); ui.buy = {item: "", at: "", unit: ""}; changedTeam(bf); return redraw(); }
     if (act === "unbuy" && (O().approve || {})[t.dataset.id]) return redraw();   /* approved: locked in */
     if (act === "unbuy") { var uq = E.allBuys(O()).filter(function (q) { return q.b.id === t.dataset.id; })[0];
@@ -3202,6 +3229,9 @@ function make(cfg) {
       (tree && own ? '<span class="ttxp">' + amt(E.researchOf(st(), tsd), true) + xpBar(E.xpOf(st(), tsd)) + "</span>" : "") +
       /* the perk sits here since the Traits tab went (Captain Russell, 25 Dec 2026) */
       (pk ? '<button type="button" class="ttperk' + (tt.pick === "upg:perk" ? " on" : "") + '" data-act="ttpick" data-val="upg:perk">' + img(E.perkArt(pk.k, tsd), "", "") + "<span>" + esc(pk.name) + "</span></button>" : "") +
+      /* the enemy's list of perks, never which one they picked (Captain Russell, 25 Dec 2026) */
+      (tree && !own ? E.perksFor(tsd).map(function (q) { var k = "upg:perk:" + q.k;
+        return '<button type="button" class="ttperk' + (tt.pick === k ? " on" : "") + '" data-act="ttpick" data-val="' + k + '" aria-label="Enemy perk: ' + esc(q.name) + '">' + img(E.perkArt(q.k, tsd), "", "") + "<span>" + esc(q.name) + "</span></button>"; }).join("") : "") +
       (left && !tree ? '<span class="ttleft"><span>' + amt(left.sup) + "<small>supply left</small></span></span>" : "") +
       (cfg.side() ? "" : '<span class="seg ttsw">' + E.SIDES.map(function (q) { return '<button type="button" class="' + (q === sd ? "on" : "") + '" data-act="ttside" data-val="' + q + '">' + esc(NAME[q]) + "</button>"; }).join("") + "</span>") +
       '<button type="button" class="ttx" data-act="ttclose"  aria-label="Close ' + ttl + '" title="' + (tree ? "M" : "F") + ' or Esc">×</button></div>' +
@@ -3461,5 +3491,5 @@ function tileFx(mem, groups) {
   });
   return groups;
 }
-root.SFUI = {lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
+root.SFUI = {lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
 })(window);

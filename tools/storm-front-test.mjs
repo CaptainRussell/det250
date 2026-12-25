@@ -1556,6 +1556,8 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(E.baseAt(g, hx.x, hx.y) && E.baseAt(g, hx.x, hx.y).side === "china", "HQ-9 1 sits on China's Main Base");
   r = E.resolve(g, { usa: { units: { [fx.id]: { loadout: "sead" } } } });
   ok(r.events.some(e => e.k === "sead"), "SEAD can hit a SAM on a home base from day 1");
+  // high rolls win (25 Dec 2026): a 10% shot needs 91 or better
+  ok(E.rollFor(10) === 91 && E.rollFor(55) === 46 && E.rollFor(95) === 6, "the target to roll is 101 minus the chance");
   // D4 Track and Target (25 Dec 2026): one enemy unit the side sees
   ok(E.seatTeam("A2").indexOf("mark") >= 0, "the A2/A6 picks the tracked unit");
   g = pin(E.newGame({ seed: 85 })); noSams(g);
@@ -1579,14 +1581,38 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(s0 && s1.pct === Math.min(95, s0.pct + 15) && s1.pct > s0.pct, "a strike on it hits 15% better (" + s0.pct + "% to " + s1.pct + "%)");
   const other = place(g, "china", "KJ-500 1", 9, 6); other.parked = true;
   ok(hit([], other.id).target === other.id && hit([seenU.id], other.id).target === seenU.id, "it comes before another target named in the same cell");
+  // the side being tracked is told, once approved, and until the unit moves off its cell; so is one photographed where it can see (25 Dec 2026)
+  {
+    const w = E.newGame({ seed: 87 }), tg = place(w, "china", "J-35A 1", 9, 6), eyes = place(w, "usa", "E-3G 1", 11, 6);
+    const ap = { mark: [tg.id], approve: { ["mark:" + tg.id]: true } }, wn = (d, s = "china") => E.view(w, s, null, d).warn;
+    ok(!wn({ mark: [tg.id], approve: {} }).track.length && !wn(null).track.length, "no warning before the JFACC approves the track");
+    ok(wn(ap).track.length === 1 && wn(ap).track[0].id === tg.id && !wn(ap).track[0].old, "the tracked unit's side is told once it is approved");
+    ok(!wn(ap, "usa").track.length, "the tracking side gets no warning of its own");
+    w.track = { usa: { turn: w.turn, id: tg.id, x: 9, y: 6 } };
+    ok(wn(null).track[0].old, "and told the next day while the unit sits on that cell"); tg.x = 8;
+    ok(!wn(null).track.length, "moving off the cell ends it"); tg.x = 9;
+    const at = E.view(w, "china").cells;
+    ok(!wn(null).sat.length, "no photo, no warning");
+    ok(E.satShot(w, "usa", [9, 6]) && wn(null).sat.length === 1 && wn(null).sat[0].every(c => at[c[0] + "," + c[1]]), "a photo over cells the side sees warns it, and shows only those cells");
+    w.satNow = null; const dark = [];
+    for (let y = 1; y < 13; y++) for (let x = 1; x < 15; x++) if (E.zoneCells([x, y, 1, "hex"]).every(c => !at[c[0] + "," + c[1]])) dark.push([x, y]);
+    ok(dark.length && E.satShot(w, "usa", dark[0]) && !wn(null).sat.length, "a photo wholly in its fog tells it nothing");
+  }
   // it flies off into the fog, and its side still sees where it went
   g = pin(E.newGame({ seed: 86 })); noSams(g);
   place(g, "usa", "F-22 1", 14, 12);
   const h6 = place(g, "china", "H-6K 1", 4, 2), eye = place(g, "usa", "RQ-4 1", 5, 2);
   const run = mark => E.resolve(g, { usa: { mark, units: { [eye.id]: { to: [8, 4] } } }, china: { units: { [h6.id]: { to: [2, 3] } } } });
   const r0 = run([]), r1 = run([h6.id]);
-  const sees = (r, side, id) => E.view(r.state, side).enemies.some(u => u.id === id), moves = r => E.eventsFor(r.state, r.events, "usa").some(e => e.k === "move" && e.unit === h6.id);
+  const sees = (r, side, id) => E.view(r.state, side).enemies.some(u => u.id === id), moves = r => E.eventsFor(r.state, r.events, "usa").some(e => e.k === "move" && e.unit === h6.id && !e.foe);
   ok(!sees(r0, "usa", h6.id) && !moves(r0), "untracked, it is lost in the fog");
+  // an enemy that flies off is shown only as far as a sensor had it (Captain Russell, 25 Dec 2026)
+  { const gl = E.eventsFor(r0.state, r0.events, "usa").find(e => e.k === "move" && e.unit === h6.id), full = r0.events.find(e => e.k === "move" && e.unit === h6.id), last = full.course[Math.max(...full.seen)], gh = E.view(r0.state, "usa").ghosts.find(q => q.id === h6.id);
+    ok(gl && gl.foe && gl.way[0].join() === "4,2" && !/H-6K 1/.test(gl.text) && gl.course === undefined && gl.seen.every(i => i < gl.way.length), "a glimpse of an enemy move names no number and no route past the fog");
+    ok(gh && [gh.x, gh.y].join() === last.join(), "its last known spot is where it went into the fog");
+    const own = E.eventsFor(r0.state, r0.events, "china").find(e => e.k === "move" && e.unit === h6.id); ok(own && !own.foe && own.seen === undefined && own.course === undefined, "its own side is never told who saw it");
+    const g2 = pin(E.newGame({ seed: 86 })); noSams(g2); place(g2, "usa", "F-22 1", 14, 12); const far = place(g2, "china", "H-6K 1", 2, 2), z = E.resolve(g2, { china: { units: { [far.id]: { to: [2, 4] } } } });
+    ok(!E.eventsFor(z.state, z.events, "usa").some(e => e.k === "move" && e.unit === far.id), "a move nobody saw is never reported"); }
   ok(sees(r1, "usa", h6.id) && moves(r1), "tracked, it is in sight the next day and its flight shows");
   const e1 = r1.state.units.find(u => u.id === h6.id), v1 = E.view(r1.state, "usa");
   ok(v1.cells[e1.x + "," + e1.y] && E.stateFromView(v1).track.usa.id === h6.id && E.sightOf(E.stateFromView(v1), "usa").units[h6.id], "its cell is lit, on a seat's own screen too");
@@ -1748,6 +1774,26 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
 { const g = E.newGame({ seed: 207 }), m = Object.values(g.bases).find(q => q.side === "usa" && q.kind === "main"), u = E.addUnit(g, "usa", "b2", [m.x, m.y]); u.salvos = 0; m.stock = 0;
   ok(E.seatTeam("A4/A7").includes("reload") && !E.seatTeam("A3").includes("reload") && !E.seatOrders("A4/A7", u), "the reload belongs to the A4/A7, the bomber to the A3");
   const v = E.validate(g, "usa", { units: {}, reload: [u.id] }); ok(!v.errors.length && E.unitById(E.resolve(g, { usa: { units: {}, reload: [u.id] } }).state, u.id).salvos >= 1, "a parked bomber takes its reload"); }
+
+// Ground units and boats go tile to tile, never across what they can't cross (Captain Russell, 25 Dec 2026)
+{ let bent = 0, bad = 0, n = 0;
+  for (const map of [undefined, ...["ew", "ns", "nesw", "nwse"].map(layout => ({ seed: "way" + layout, layout, n: 3 }))]) {
+    const g = E.newGame({ seed: 208, map });
+    const sea = [];
+    for (let y = 0; y < E.SCENARIO.h; y++) for (let x = 0; x < E.SCENARIO.w; x++) if (E.tileAt(x, y) === "sea") sea.push([x, y]);
+    const walk = (u, ok) => E.moveCells(g, u).forEach(c => { if (c[0] === u.x && c[1] === u.y) return; n++;
+      const w = E.moveRoute(g, u, c), steps = w.length - 1;
+      if (w[0].join() !== [u.x, u.y].join() || w[steps].join() !== c.join() || steps > E.moveAllowance(g, u) || w.some((q, i) => i && E.dist(q[0], q[1], w[i - 1][0], w[i - 1][1]) !== 1) || !w.every(ok)) bad++;
+      if (steps > E.dist(u.x, u.y, c[0], c[1])) bent++; });
+    const boat = E.addUnit(g, "china", "boat", sea[0]); sea.forEach(c => { boat.x = c[0]; boat.y = c[1]; walk(boat, q => E.tileAt(q[0], q[1]) === "sea"); });
+    for (const [s, t] of [["usa", "patriot"], ["china", "hq9"], ["usa", "redhorse"], ["china", "decoy"]]) { const m = Object.values(g.bases).find(b => b.side === s), u = E.addUnit(g, s, t, [m.x, m.y]);
+      walk(u, q => E.tileAt(q[0], q[1]) !== "sea"); E.moveCells(g, u).slice().forEach(c => { const p = { ...u, x: c[0], y: c[1] }; walk(p, q => E.tileAt(q[0], q[1]) !== "sea"); }); } }
+  ok(n > 1000 && bad === 0 && bent > 0, `every ground and boat route is one cell at a time over cells it may use (${n} moves, ${bent} go around)`);
+  const g = E.newGame({ seed: 209 }), f = g.units.find(u => u.type === "f22"), to = E.moveCells(g, f).find(c => E.dist(f.x, f.y, c[0], c[1]) === 4);
+  ok(E.moveRoute(g, f, to).length === 5, "an aircraft still flies straight");
+  const s = g.units.find(u => u.type === "patriot"), t2 = E.moveCells(g, s).find(c => E.dist(s.x, s.y, c[0], c[1]) === 2), r = E.resolve(g, { usa: { units: { [s.id]: { to: t2 }, [f.id]: { to } } } });
+  const ev = id => r.events.find(e => e.k === "move" && e.unit === id);
+  ok(ev(s.id).way.length >= 3 && !ev(f.id).way && globalThis.SFPlan.snap(r.state, r.events).way[s.id].length >= 3, "the day's log and the debrief carry the ground route"); }
 
 // Messages between the White Cell laptop and the seats (Captain Russell, 24 Dec 2026): PeerJS refuses a JSON message of
 // 16,300 bytes or more, so net.js must split big ones, in both directions, and put them back together
