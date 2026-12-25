@@ -37,9 +37,9 @@ var UNITS = {
          move:3, reach:6, see:1, seeStealth:1, stealth:0, aa:0, evade:0, strike:2, dmg:2, salvos:1, salvoRange:5, salvoStealth:false},
   /* ---- DIRMOBFOR: tankers and airlift ---- */
   kc46: {name:"KC-46A Pegasus", short:"KC-46", needs:"amh", side:"usa", role:"Tanker", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
-         move:3, reach:8, see:1, seeStealth:1, stealth:0, evade:0, refuel:2},
+         move:5, reach:8, see:1, seeStealth:1, stealth:0, evade:0, refuel:2},
   yy20: {name:"YY-20A", short:"YY-20", needs:"amh", side:"china", role:"Tanker", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
-         move:3, reach:8, see:1, seeStealth:1, stealth:0, evade:0, refuel:2},
+         move:5, reach:8, see:1, seeStealth:1, stealth:0, evade:0, refuel:2},
   c17:  {name:"C-17 Globemaster III", short:"C-17", needs:"amh", side:"usa", role:"Airlift", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
          move:5, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:1},
   y20:  {name:"Y-20 Kunpeng", short:"Y-20", needs:"amh", side:"china", role:"Airlift", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
