@@ -1620,6 +1620,20 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(E.fieldAt(g, "usa", p[0], p[1]) || p.join() !== q.join(), "two damaged jets keep to separate cells on the way home: " + p + " / " + q);
 }
 
+// match length (Captain Russell, 25 Dec 2026): the White Cell sets 8 to 15 days before day 1
+{
+  const def = E.newGame({ seed: 205 });
+  ok(def.turns === 10 && E.SCENARIO.turns === 10, "a match is 10 days unless the White Cell changes it");
+  ok(E.newGame({ seed: 205, days: 3 }).turns === 8 && E.newGame({ seed: 205, days: 40 }).turns === 15, "never under 8 or over 15 days");
+  for (const n of [8, 15]) {
+    let g = E.newGame({ seed: 206 }); ok(E.setDays(g, n) && g.turns === n, n + " days set");
+    ok(E.view(g, "usa").turns === n && E.SCENARIO.turns === n, "a seat's view carries the " + n + " days");
+    let days = 0; while (!g.over && days < 20) { g = E.resolve(g, { usa: {}, china: {} }).state; days++; if (days === 1) ok(!E.setDays(g, 12) && g.turns === n, "the length is fixed once day 1 is played"); }
+    ok(days === n && g.over && g.wonBy === "points", "the match ends after day " + n + ": " + days);
+  }
+  E.view(def, "usa"); ok(E.SCENARIO.turns === 10, "each match reads its own length");
+}
+
 // Messages between the White Cell laptop and the seats (Captain Russell, 24 Dec 2026): PeerJS refuses a JSON message of
 // 16,300 bytes or more, so net.js must split big ones, in both directions, and put them back together
 { let refused = 0; const hosts = {};

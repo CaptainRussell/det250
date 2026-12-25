@@ -24,6 +24,13 @@
 (function (root) {
 "use strict";
 var E = root.SFEngine, U = E.UNITS, SC = E.SCENARIO, NAME = E.SIDE_NAME;
+/* the White Cell's match length slider, on the console and in test mode (Captain Russell, 25 Dec 2026) */
+function daysRow(n) {
+  return '<div class="mrow days"><span>Days</span><label><input type="range" data-act="days" min="' + E.DAYS.min + '" max="' + E.DAYS.max + '" step="1" value="' + n + '" aria-label="Days in the match"><output class="tnum">' + n + "</output></label></div>";
+}
+if (typeof document !== "undefined") document.addEventListener("input", function (e) {
+  if (e.target.matches && e.target.matches('input[data-act="days"]')) e.target.parentNode.querySelector("output").textContent = e.target.value;
+});
 /* a small closed padlock for locked build tiles (the tech tree, 16 Dec 2026) */
 /* One mark for each currency across the game (Captain Russell, 20 Dec 2026): a gold $ coin for supply and a beaker for
    research points, wherever a cost, a gain or a balance shows. */
@@ -637,7 +644,7 @@ function make(cfg) {
     requestAnimationFrame(fit); setTimeout(fit, 300);
   })();
   /* the state's own map (random maps): switch to it before anything reads the scenario */
-  function st() { var x = cfg.state(); if (x && E.useMap) E.useMap(x.map || null, x.perks || null); return lateState(x); }
+  function st() { var x = cfg.state(); if (x && E.useMap) E.useMap(x.map || null, x.perks || null, x.turns); return lateState(x); }
   function view() { return isrView(fogView(lateView(cfg.view()))); }
   /* No spoilers (Captain Russell, 24 Dec 2026: the results showed before their animations). While a day plays back,
      everything on screen reads the day as far as it has played: a unit about to be shot down is still in the strip, a
@@ -3356,5 +3363,5 @@ function inGame(on) {
   h.classList.toggle("ingame", !!on);
   window.dispatchEvent(new Event("resize"));
 }
-root.SFUI = {makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
+root.SFUI = {daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
 })(window);

@@ -32,7 +32,8 @@ function dealPerks(seed) {
   return out;
 }
 var PERK_KEY = "", BASE_ISL = null;
-function useMap(spec, perks) {
+var DAYS = {min: 8, max: 15, def: 10};
+function useMap(spec, perks, days) {
   var k = spec && MAPGEN ? MAPGEN.specKey(MAPGEN.resolveSpec(spec)) : "classic";
   if (k !== MAP_KEY) {
     var next = k === "classic" ? CLASSIC : MAPGEN.generate(spec);
@@ -48,6 +49,7 @@ function useMap(spec, perks) {
     SC.islands.forEach(function (isl, n) { var b = BASE_ISL[n] || {}; isl.bonus = b.bonus; isl.note = b.note; if (b.income) isl.income = b.income; else delete isl.income; });
     applyPerks(perks); PERK_KEY = pk;
   }
+  SC.turns = days || DAYS.def;   /* the match's own length, for the mission, the packet and the planning text */
   return SC;
 }
 /* A saved match on a random map made before the board grew to 14 rows (22 Dec 2026) would redraw as a different
@@ -439,13 +441,19 @@ function nearField(st, side, x, y) {
 
 /* ---------- a new game ---------- */
 function shuffled(list, rnd) { var a = list.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+/* How many days the match runs (Captain Russell, 25 Dec 2026): the White Cell sets it, 8 to 15, before day 1. */
+function cleanDays(n) { n = Math.round(+n); return n ? Math.max(DAYS.min, Math.min(DAYS.max, n)) : DAYS.def; }
+function setDays(st, n) {
+  if (st.turn !== 1 || st.over || (st.history || []).length) return false;
+  st.turns = SC.turns = cleanDays(n); return true;
+}
 function newGame(opts) {
   opts = opts || {};
   var map = opts.map && MAPGEN ? MAPGEN.resolveSpec(opts.map) : null;
   useMap(map);
   /* opts.perks: "map" keeps the map's own bonuses (the engine tests), an object sets them, else dealt */
   var perks = opts.perks === "map" ? null : opts.perks && typeof opts.perks === "object" ? opts.perks : dealPerks(opts.seed != null ? String(opts.seed) : String(Date.now()));
-  useMap(map, perks);
+  useMap(map, perks, cleanDays(opts.days));
   var st = {
     v: 1, rules: RULES, scenario: SC.id, rows: SC.h, map: map, perks: perks, turn: 1, turns: SC.turns, over: false, winner: null,
     seed: opts.seed != null ? String(opts.seed) : String(Date.now()),
@@ -2269,7 +2277,7 @@ function stateFromView(v) {
 }
 
 var Engine = {
-  useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, ISL_BONUS: ISL_BONUS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk, islandVp: islandVp, islandBonus: islandBonus,
+  DAYS: DAYS, cleanDays: cleanDays, setDays: setDays, useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, ISL_BONUS: ISL_BONUS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk, islandVp: islandVp, islandBonus: islandBonus,
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, tankCap: tankCap, MARK_R: MARK_R, inMark: inMark, markOk: markOk, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, airTaken: airTaken, moveAllowance: moveAllowance,
@@ -2295,7 +2303,7 @@ var Engine = {
 Object.keys(Engine).forEach(function (k) {
   var f = Engine[k];
   if (typeof f !== "function" || k === "useMap" || k === "mapKey" || k === "newGame") return;
-  Engine[k] = function (a) { if (a && typeof a === "object" && Array.isArray(a.units)) useMap(a.map || null, a.perks || null); return f.apply(this, arguments); };
+  Engine[k] = function (a) { if (a && typeof a === "object" && Array.isArray(a.units)) useMap(a.map || null, a.perks || null, a.turns); return f.apply(this, arguments); };
 });
 root.SFEngine = Engine;
 if (typeof module !== "undefined" && module.exports) module.exports = Engine;

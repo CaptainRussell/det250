@@ -226,11 +226,11 @@ Both sides' orders resolve together, in this order:
 | A quarter of the unit's listed cost, rounded up | For each enemy unit you destroy, using the cost before China's discount, so a kill is worth the same whoever bought the unit |
 | +8 | For each enemy Outpost destroyed or overrun |
 | +1 | The moment the A5/A9 locks in the Show of force main effort |
-| +8 | For each island you hold at the end of turn 10 |
+| +8 | For each island you hold at the end of the last day |
 
 **Winning** (Captain Russell, 24 Dec 2026): two ways.
 
-- **Points:** the most VP after day 10.
+- **Points:** the most VP after the last day (day 10 unless the White Cell changed it).
 - **Main Base:** destroy the enemy Main Base and the match ends right there, whatever the score. The engine checks after the aircraft strikes and again after the missiles (step 6, `baseLost`): nothing later that day is played, no island is scored and nothing arrives. If both Main Bases fall in the same exchange, the points decide. The state's `wonBy` is `"base"` or `"points"`. Before this a Main Base was knocked out once for 15 VP and the match went on.
 
 Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score the mission, not the body count). Islands were +1 a turn and +5 at the end, and kills half the cost; kills were about 60% of all points. On 22 Dec 2026 the 2 VP a day for a cratered Main Base runway was replaced by the points for bases. The numbers are `SCORE` in `engine.js`.
@@ -256,7 +256,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 ## The economy (week 3)
 
 - Who asks for what (Captain Russell, 20 Dec 2026): each seat asks for the items on its own Force Development row (the A3 fighters, bombers and the DF-26; the A2/A6 drones, early warning jets and decoys; the DIRMOBFOR tankers and airlift; the A4/A7 SAMs; each row's buildings). The JFACC and the A5/A9 have no row: the JFACC approves, and the A5/A9 has Modernization. Each seat's asks go on its own list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`; `SFEngine.BUY_FIELD`).
-- On screen a turn is a day: 10 turns = 10 days (Captain Russell, 13 Dec 2026). This appendix keeps the word turn.
+- On screen a turn is a day (Captain Russell, 13 Dec 2026). A match runs 10 days unless the White Cell sets 8 to 15 in the lobby (Captain Russell, 25 Dec 2026; `DAYS`, `setDays`, kept in the state's `turns`). Nothing else changes with the length: income, XP and the inject pace stay the same per day. This appendix keeps the word turn.
 - Approvals (`approverOf`): buildings by the A4/A7, and units, garrisons, base repairs and the A2/A6's photos by the JFACC. Spends other than buys use a key (`spendKey`: `fix:<engineer team>`, `sat:<x>,<y>`); `spendsOf` lists them for each approver's card. An approval can't pass the supply left (`budgetLeft`).
 - **Approve or deny** (Captain Russell, 14 Dec 2026): each approver picks Approve or Deny for each spend, then presses Confirm. An approved spend is locked in for the day (the seat can't take it off and the host keeps it); a denied one is dropped from the orders with no error and taken off the seat's list.
 - **Modernization** (Captain Russell, 25 Dec 2026; it replaced the shared research tree and every starting trait): each side has its own talent tree, on its own card under Force Development. The A5/A9 picks alone, with no request, no approval and no building; every seat may look (`learn`, `learnWhy`; order field `learn` for a computer staff). Every rank costs 1 research point and works at once, for both sides. A branch is worked down from the top, and a talent opens once the one above it is at its last rank (`req`, `ranks` in `UPGRADES`, `BRANCHES`). RULE: a tier has the same number of ranks in every branch of both trees: 1, 2, 1, 1.

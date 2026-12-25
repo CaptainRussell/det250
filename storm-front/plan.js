@@ -24,10 +24,10 @@ var SEAT_NAME = {}; E.SEATS.forEach(function (s) { SEAT_NAME[s.id] = s.name; });
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
+/* the three stretches of a match, whatever its length */
+function phaseOf(day) { return day <= 3 ? 0 : day <= 7 ? 1 : 2; }
 var AAR_AREAS = [["plan", "The plan"], ["team", "Teamwork"], ["comms", "Communication"], ["intel", "Use of intel"], ["injects", "Reaction to injects"]];
 var NCOA = 3;
-var PHASES = [["Days 1 to 3", 1, 3], ["Days 4 to 7", 4, 7], ["Days 8 to " + SC.turns, 8, SC.turns]];
-function phaseOf(day) { for (var i = 0; i < PHASES.length; i++) if (day <= PHASES[i][2]) return i; return PHASES.length - 1; }
 var FOCUS_KEYS = E.FOCUS.map(function (f) { return f.k; });
 /* ---------- the five COAs and the six perks ---------- */
 /* The COAs (names, text and risk from SFEngine.COAS), each with its targets. build: the buildings to stand up first.
@@ -1679,7 +1679,7 @@ function screen(o) {
 var api = {blank: blank, fix: fix, checkDps: function () { return []; }, field: field, canEdit: canEdit, applyPatch: applyPatch, getPath: getPath,
   progress: progress, briefDoc: briefDoc, planHtml: planHtml, playCard: playCard, assessHtml: assessHtml, callNote: callNote, snap: snap, aarHtml: aarHtml,
   activeCoa: activeCoa, pickedCoa: pickedCoa, coaName: coaName, coaTitle: coaTitle, MISSION: MISSION, stage: stage, AAR_AREAS: AAR_AREAS, screen: screen,
-  activePerk: activePerk, planDone: planDone, optText: optText, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SI: SI, SLOTS: SLOTS, stepBlock: stepBlock, stepSeat: stepSeat, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, planNow: planNow, liveSteps: liveSteps, PHASES: PHASES, phaseOf: phaseOf};
+  activePerk: activePerk, planDone: planDone, optText: optText, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SI: SI, SLOTS: SLOTS, stepBlock: stepBlock, stepSeat: stepSeat, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, planNow: planNow, liveSteps: liveSteps, phaseOf: phaseOf};
 root.SFPlan = api;
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

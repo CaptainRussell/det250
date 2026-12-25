@@ -13,7 +13,7 @@ var S = load() || fresh();
 S.view = "white"; S.seat = null; S.watch = false;
 /* random maps (19 Dec 2026): the Map pick in the toolbar; a new pick or Reset Everything deals a new map */
 function mapSpec(k) { return k ? {seed: String(Math.floor(Math.random() * 1e9)), layout: k === "any" ? undefined : k} : null; }
-function fresh(mk) { var g = E.newGame({seed: Math.floor(Math.random() * 1e9), map: mapSpec(mk)}); return upgrade({game: g, orders: {usa: blank(), china: blank()}, view: "white", events: [], showMoves: false}); }
+function fresh(mk, days) { var g = E.newGame({seed: Math.floor(Math.random() * 1e9), map: mapSpec(mk), days: days}); return upgrade({game: g, orders: {usa: blank(), china: blank()}, view: "white", events: [], showMoves: false}); }
 /* Week 4: both plans, the debrief snapshots and each day's events. Before day 1 resolves, each side's COA brief opens full screen. */
 function upgrade(s) {
   if (!s.plans) s.plans = {usa: SFPlan.blank(), china: SFPlan.blank()};
@@ -61,6 +61,7 @@ var ui = SFUI.make({
   onPanel: function (act, t) {
     if (act && act.indexOf("p-") === 0) { PL.act(act, t); save(); return; }
     if (act === "watch") { S.view = t.dataset.val; S.seat = null; S.watch = true; ui.sel = null; ui.pick = null; save(); return render(); }
+    if (act === "days") { if (E.setDays(S.game, t.value)) { save(); render(); } return; }
     if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); if (S.turnEvents.length > 1) S.turnEvents[S.turnEvents.length - 1] = S.events; render(); }
   },
   /* the photo of an approved aim; with the Second look perk both are aimed at once and each is taken when approved (23 Dec 2026) */
@@ -115,6 +116,7 @@ PL.listen($("panel")); PL.listen($("coaTop"));
 var islWas = null;
 function whiteHtml() {
   var g = S.game, h = '<h2 class="ph">White Cell view</h2><p class="note">Everything, with no fog. In a real match only the White Cell laptop shows this; each seat sees only its own side. Orders are given in the USA and China views.</p>';
+  if (phase() === "plan") h += '<section class="card mapcard"><h3>Match length</h3>' + SFUI.daysRow(g.turns) + "</section>";
   h += '<section class="card"><h3>Inject deck</h3><p class="note">The game draws an inject about every other day. ' + (g.deck || []).length + ' cards left; the next is hidden.</p><div class="row"><button type="button" class="btn sm" data-act="inject"' + (g.over ? " disabled" : "") + ">Release the next inject now</button></div></section>";
   h += whiteCoas();
   h += whiteSupply(g);
@@ -202,9 +204,9 @@ var resetArmed = 0;
 $("resetBtn").addEventListener("click", function () {
   var b = this;
   if (Date.now() - resetArmed > 3000) { resetArmed = Date.now(); b.textContent = "Press again to reset"; setTimeout(function () { b.textContent = "Reset Everything"; }, 3000); return; }
-  resetArmed = 0; b.textContent = "Reset Everything"; var v = S.view, mk = $("mapSel").value; S = fresh(mk); S.mapKind = mk; S.view = v; ui.sel = null; ui.pick = null; render();
+  resetArmed = 0; b.textContent = "Reset Everything"; var v = S.view, mk = $("mapSel").value; S = fresh(mk, S.game.turns); S.mapKind = mk; S.view = v; ui.sel = null; ui.pick = null; render();
 });
-$("mapSel").addEventListener("change", function () { var v = S.view, mk = this.value; S = fresh(mk); S.mapKind = mk; S.view = v; ui.sel = null; ui.pick = null; render(); });
+$("mapSel").addEventListener("change", function () { var v = S.view, mk = this.value; S = fresh(mk, S.game.turns); S.mapKind = mk; S.view = v; ui.sel = null; ui.pick = null; render(); });
 $("mapSel").value = S.mapKind || (S.game.map ? "any" : "");
 $("showMoves").addEventListener("change", function () { S.showMoves = this.checked; drawLog(); save(); });
 function hlFrom(li) { ui.highlight(li.dataset.at.split(",").map(Number)); }

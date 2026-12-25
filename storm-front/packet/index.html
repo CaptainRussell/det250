@@ -64,8 +64,10 @@
   var mp = (q.get("map") || "").split("."), spec = mp.length === 4 ? {seed: mp[0], layout: mp[1], n: +mp[2], flip: mp[3] === "1"} : null;
   /* the match's island bonuses (dealt at random each game): ?perks=island:bonus,island:bonus */
   var perks = null; (q.get("perks") || "").split(",").forEach(function (p) { var kv = p.split(":"); if (kv.length === 2 && SFEngine.ISL_BONUS[kv[1]]) (perks = perks || {})[kv[0]] = kv[1]; });
-  SFEngine.useMap(spec, perks);
-  function href() { return "?side=" + side + (spec ? "&map=" + encodeURIComponent(q.get("map")) : "") + (perks ? "&perks=" + encodeURIComponent(q.get("perks")) : ""); }
+  /* the match length the White Cell set: ?days=8 to 15 */
+  var days = SFEngine.cleanDays(q.get("days"));
+  SFEngine.useMap(spec, perks, days);
+  function href() { return "?side=" + side + (spec ? "&map=" + encodeURIComponent(q.get("map")) : "") + (days !== SFEngine.DAYS.def ? "&days=" + days : "") + (perks ? "&perks=" + encodeURIComponent(q.get("perks")) : ""); }
   function draw() {
     document.getElementById("packet").innerHTML = SFUI.ecx(SFGuide.packetHtml(side));
     [].forEach.call(document.querySelectorAll("#sideSeg button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.s === side)); });

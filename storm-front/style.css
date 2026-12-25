@@ -1411,6 +1411,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 /* the White Cell's map pick (random maps, 19 Dec 2026) */
 .mapcard .mseg{display:flex;flex-wrap:wrap;width:100%} .mapcard .mseg button{flex:1 1 auto}
 .mapcard .mrow{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;margin-top:8px}
+.mapcard .days label{display:flex;align-items:center;gap:10px} .mapcard .days input{flex:1;min-width:0;height:28px;accent-color:var(--d250-pick)} .mapcard .days output{min-width:24px;text-align:right;font-weight:800;font-size:18px}
 .mapcard .mrow>span{font-size:12.5px;color:var(--d250-soft);font-weight:700}
 
 /* ---------- wave 14 (Captain Russell, 20 Dec 2026) ---------- */
