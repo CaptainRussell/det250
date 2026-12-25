@@ -61,12 +61,14 @@ function optsFor(side, B, k) { var s = SCH[k]; if (!s) return [];
 /* Named from the match's own map (random maps, 19 Dec 2026): its sea and its islands. */
 function seaName() { return SC.seaName || "Halvara Sea"; }
 function islandsLine() { return root.SFMap ? root.SFMap.islandList(SC) : SC.islands.map(function (i) { return i.name; }).join(", "); }
+/* the two ways to win sit on their own lines (Captain Russell, 25 Dec 2026) */
+function missionHtml(side) { return esc(MISSION[side] || MISSION.usa).replace(/\n/g, "<br>"); }
 var MISSION = {};
 ["usa", "china"].forEach(function (side) {
   Object.defineProperty(MISSION, side, {enumerable: true, get: function () {
     return side === "usa"
-      ? "Restore control of the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", and keep the US air force in the fight. Alternatively, you may destroy the enemy Main Base to instantly win the wargame."
-      : "Secure China's claim to the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", and keep the PLA air force in the fight. Alternatively, you may destroy the enemy Main Base to instantly win the wargame.";
+      ? "Restore control of the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", and keep the US air force in the fight.\nAlternatively, you may destroy the enemy Main Base to instantly win the wargame."
+      : "Secure China's claim to the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", and keep the PLA air force in the fight.\nAlternatively, you may destroy the enemy Main Base to instantly win the wargame.";
   }});
 });
 /* What each island gives, on Mission analysis (Captain Russell, 20 Dec 2026: the island bonuses must be obvious) */
@@ -293,7 +295,7 @@ function introHtml(k, plan, side) {
   var t = planDone(plan) && k === "decide" ? ["Your plan is set.", "Day 1 begins when the White Cell starts it. Until then, talk through who does what on the first day."] : INTRO[k];
   if (k === "mission") t = ["Mission objective", MISSION[side] || MISSION.usa];   /* the mission itself (Captain Russell, 25 Dec 2026) */
   if (k === "phases") t = ["A match has three phases.", "You are about to start the first one."];
-  return '<div class="pintro' + (k === "mission" ? " obj" : "") + '"><h2>' + esc(t[0]) + "</h2><p>" + esc(t[1]) + "</p></div>";
+  return '<div class="pintro' + (k === "mission" ? " obj" : "") + '"><h2>' + esc(t[0]) + "</h2><p>" + (k === "mission" ? missionHtml(side) : esc(t[1])) + "</p></div>";
 }
 /* The first screen of planning (Captain Russell, 25 Dec 2026): the match's three phases, before step 1. It is only for
    reading, so it holds nobody up: each screen presses Start planning when it is ready. */
@@ -814,7 +816,7 @@ function briefDoc(plan, side) {
   fix(plan);
   var c = pickedCoa(plan), pk = E.perkInfo(plan.pick.perk), x = c && expand(side, c, basesOf(plan, side));
   return '<article class="opord"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " plan</p>" +
-    "<h4>Mission objective</h4><p>" + esc(MISSION[side] || "") + "</p>" +
+    "<h4>Mission objective</h4><p>" + missionHtml(side) + "</p>" +
     "<h4>Enemy COAs (A5/A9)</h4><p><b>Most likely:</b> " + (plan.intel.ml ? esc(eLine(side, plan.intel.ml)) + ". " : para("")) + esc(String(plan.intel.likely || "").trim()) + "</p><p><b>Most dangerous:</b> " + (plan.intel.md ? esc(eLine(side, plan.intel.md)) + ". " : para("")) + esc(String(plan.intel.dangerous || "").trim()) + "</p>" +
     "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(coaTitle(c, plan.pick.coa)) + ".</b> " + esc(E.COAS[c.sch].text) + " <b>" + esc(SCH[c.sch].opt[0]) + ":</b> " + esc(optText(side, basesOf(plan, side), c.sch, c.opt)) + ". <b>Islands:</b> " + x.isl.map(islName).map(esc).join(" → ") + ".</p>" +
       "<p><b>Risk Consideration:</b> " + esc(E.COAS[c.sch].risk) + "</p><h4>Perk</h4><p>" + (pk ? "<b>" + esc(pk.name) + ".</b> " + esc(pk.effect) : '<span class="blank">No perk locked in</span>') + "</p>"
@@ -1710,7 +1712,7 @@ function screen(o) {
 
 var api = {blank: blank, fix: fix, checkDps: function () { return []; }, field: field, canEdit: canEdit, applyPatch: applyPatch, getPath: getPath,
   progress: progress, briefDoc: briefDoc, planHtml: planHtml, playCard: playCard, assessHtml: assessHtml, callNote: callNote, snap: snap, aarHtml: aarHtml,
-  activeCoa: activeCoa, pickedCoa: pickedCoa, coaName: coaName, coaTitle: coaTitle, MISSION: MISSION, stage: stage, AAR_AREAS: AAR_AREAS, screen: screen,
+  activeCoa: activeCoa, pickedCoa: pickedCoa, coaName: coaName, coaTitle: coaTitle, MISSION: MISSION, missionHtml: missionHtml, stage: stage, AAR_AREAS: AAR_AREAS, screen: screen,
   activePerk: activePerk, planDone: planDone, optText: optText, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SI: SI, SLOTS: SLOTS, stepBlock: stepBlock, stepSeat: stepSeat, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, planNow: planNow, liveSteps: liveSteps, phaseOf: phaseOf};
 root.SFPlan = api;
 if (typeof module !== "undefined" && module.exports) module.exports = api;
