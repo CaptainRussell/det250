@@ -608,11 +608,6 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
 /* command card */
 .ctabs{display:flex;align-items:stretch;gap:10px;border-bottom:1px solid var(--d250-line);margin:-2px 0 8px}
 .ctabl{display:flex;gap:2px;align-items:flex-end}
-.fdbtn{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 11px;margin:0 4px 6px 0;border-radius:11px;border:2px solid var(--d250-go);background:var(--d250-go);color:#fff;cursor:pointer;text-align:left;box-shadow:0 0 0 0 rgba(46,160,90,.5);font:inherit}
-.fdbtn:hover{filter:brightness(1.1)} .fdbtn:focus-visible{outline:3px solid var(--d250-pick);outline-offset:2px}
-.fdbtn.on{background:var(--d250-pick);border-color:var(--d250-pick);color:var(--d250-on-pick)}
-.fdt{display:flex;flex-direction:column;line-height:1.15} .fdt b{font-size:16px;letter-spacing:.01em} .fdt small{font-size:11.5px;font-weight:700;opacity:.9}
-.fdn{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#fff;color:#16612f;font:800 13px/1 system-ui;font-style:normal}
 .ctabl button{border:0;background:none;padding:6px 14px 7px;font-weight:800;font-size:13px;color:var(--d250-soft);border-bottom:3px solid transparent;cursor:pointer}
 .ctabl button[aria-selected="true"]{color:var(--d250-ink);border-bottom-color:var(--d250-pick)}
 .ctabl button:disabled{opacity:.4;cursor:default}
@@ -1433,13 +1428,8 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .rpt b{font-size:24px}
 .inc{display:block;font-style:normal;font-size:11.5px;font-weight:800;color:#7ee2a8;white-space:nowrap;letter-spacing:0;text-transform:none}
 .rpt .inc{text-align:center}
-/* Force Development heads Actions available on every seat (off the bottom bar), with the tech tree mark */
-.acts .fdbtn{width:100%;margin:2px 0 10px;padding:9px 12px;gap:12px;border-radius:12px}
-.fdi{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:rgba(255,255,255,.16);flex:none}
-.fdi svg{width:32px;height:32px}
-.fdt b{font-size:17px} .fdl{display:flex;gap:10px;margin-top:3px;font-size:15px}
-.fdl .ico-sup,.fdl .ico-rp{width:20px;height:20px;font-size:12px}
-.acts .fdbtn .fdn{margin-left:auto}
+/* the Force Development card's line: supply left and how many things it can get */
+.fdl{display:inline-flex;align-items:center;gap:8px} .fdl .ico-sup{width:17px;height:17px;font-size:11px}
 /* Force Development window: big balances and big column titles */
 .tthead{padding:12px 16px;gap:14px}
 .tti{display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:var(--d250-go);color:#fff;flex:none}

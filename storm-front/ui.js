@@ -1802,14 +1802,14 @@ function make(cfg) {
     return '<div class="ctabs">' + (lead || "") + '<div class="ctabl" role="tablist">' + list.map(function (q) {
       return '<button type="button" role="tab" data-act="ctab" data-val="' + q[0] + '" aria-selected="' + (cur === q[0]) + '"' + (off && off[q[0]] ? " disabled" : "") + ">" + q[1] + "</button>"; }).join("") + "</div></div>";
   }
-  /* The Force Development button: what this screen can buy or research right now, with supply and RP left. */
-  function fdBtn(sd) {
+  /* The Force Development card: what this screen can buy or ask for, with the supply left. A plain picture card like
+     Modernization (Captain Russell, 25 Dec 2026: no color of its own). */
+  function fdCard(sd) {
     if (!sd || !O() || !(canBuyAny() || askable() || canTeam("learn"))) return "";
     var V = E.validate(st(), sd, O()), left = (st().supply[sd] || 0) - V.spend;
     var ready = shownCatalog(sd).filter(function (c) { return !c.locked && !c.ask && c.cost <= left && !(c.item.indexOf("bld:") === 0 && builtOf(sd, c.item.slice(4)).length); }).length;
-    return '<button type="button" class="fdbtn' + (tt && tt.open && tt.tab !== "tree" ? " on" : "") + '" data-act="fdopen" title="Buildings and units (F)"><span class="fdi">' + TREE_SVG + "</span>" +
-      '<span class="fdt"><b>' + "Force Development" + "</b><span class=\"fdl\">" + amt(left) + "</span></span>" +
-      (ready ? '<i class="fdn" title="' + ready + ' you can get now">' + ready + "</i>" : "") + "</button>";
+    return acard({art: img(itemArt("bld:sqops", sd), "", ""), title: "Force Development", act: "fdopen", on: !!(tt && tt.open && tt.tab !== "tree"),
+      status: '<span class="fdl">' + amt(left) + (ready ? "<span>" + ready + " available</span>" : "") + "</span>"});
   }
   function hintCard(sd, inner) {
     if (inner) return '<div class="hintc in"><p class="hint-mouse"><b>Left click</b> a unit to select it. <b>Right click</b> to move or attack.</p>' +
@@ -2414,8 +2414,7 @@ function make(cfg) {
     var AI = {}; actionItems(sd).forEach(function (q) { AI[q.k] = q; });
     var aiOf = function (u) { return AI.sat || null; };
     var idle = mineU.filter(function (u) { if (offMap(u) || E.damaged(u) || u.aboard || u.work || waitsLift(u)) return false; var q = O().units[u.id]; return !q || !Object.keys(q).length; });
-    /* Force Development heads the panel on every seat's screen (Captain Russell, 20 Dec 2026: off the bottom bar) */
-    var h = '<section class="card acts">' + (merged() ? "" : "<h3>Actions available</h3>") + fdBtn(sd);
+    var h = '<section class="card acts">' + (merged() ? "" : "<h3>Actions available</h3>");
     var cardsAt = h.length;
     /* the strip under the map already shows every unit with its orders (Captain Russell, 23 Dec 2026: no repeats, less
        scrolling); without the strip (a narrow window) the cards stay here */
@@ -2447,6 +2446,7 @@ function make(cfg) {
     var rpN = E.researchOf(g, sd), opn = learnable(sd).length, mdz = Object.keys(UPG).every(function (k) { return UPG[k].side !== sd || E.rank(g, sd, k) >= UPG[k].ranks; }), mdW = !!opn && !lk && canTeam("learn");
     cards.unshift(acard({art: img(sd === "china" ? "tal-tel" : "tal-firstlook", "", ""), title: "Modernization", act: "restree", on: !!(tt && tt.open && tt.tab === "tree"), done: canTeam("learn") && !opn, todo: mdW, urgent: mdW,
       status: mdz ? "Every talent picked" : opn && canTeam("learn") ? rpN + " point" + (rpN === 1 ? "" : "s") + " to spend" : xpBar(E.xpOf(g, sd))}));
+    var fdc = fdCard(sd); if (fdc) cards.unshift(fdc);
     /* The rest pick into the selection box, where their options live (Captain Russell, 13 Dec 2026). A screen
        without a selection box (the White Cell console) keeps the options on the card. */
     actionItems(sd).forEach(function (q) {
@@ -2988,7 +2988,7 @@ function make(cfg) {
     if (e.key === "Escape" && tt.open && ttLook()) { e.preventDefault(); e.stopImmediatePropagation(); return ttToggle(false); }
     if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && ttLook() && (e.key.toLowerCase() === "f" || e.key.toLowerCase() === "t")) { e.preventDefault(); return ttToggle(null, null, "buy"); }
     if (!els.map.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === "Escape" && tt.open) { ttToggle(false); var fb = document.querySelector(tt.tab === "tree" ? "[data-act='restree']" : ".fdbtn"); if (fb) fb.focus(); return; }
+    if (e.key === "Escape" && tt.open) { ttToggle(false); var fb = document.querySelector(tt.tab === "tree" ? "[data-act='restree']" : "[data-act='fdopen']"); if (fb) fb.focus(); return; }
     if (!typing && (e.key.toLowerCase() === "f" || e.key.toLowerCase() === "t")) { e.preventDefault(); return ttToggle(!(tt.open && tt.tab !== "tree"), null, "buy"); }
     if (!typing && !ttLook() && e.key.toLowerCase() === "m") { e.preventDefault(); return ttToggle(!(tt.open && tt.tab === "tree"), null, "tree"); }
     if (e.key === "Escape" && pickEl) { closePicker(); return; }
@@ -3009,7 +3009,7 @@ function make(cfg) {
      the one window where they are bought. Three columns (Buildings, Units, Research) with one row per starting
      building, so each row reads left to right as the progression: the building, then the units and research it
      unlocks. A tap picks a tile, outlines what it needs and what it unlocks (dashed gold), and the detail box explains it with its
-     Add to the buy list, Research it or Request button. Opened by the big Force Development button at the head of the bottom bar, its action card, or the F key (T too).
+     Add to the buy list, Research it or Request button. Opened by its action card or the F key (T too).
      The Build and Research tabs were removed: this is the one place to buy. */
   var tt = {open: false, side: null, pick: null, el: null, btn: null};
   var TT_ROOTS = ["amh", "sqops", "isr", "ces"];   /* DIRMOBFOR, A3, A2/A6, A4/A7 (Captain Russell, 24 Dec 2026) */
@@ -3165,7 +3165,7 @@ function make(cfg) {
     tt.wrap.classList.toggle("dock", tt.open && (dock || !!pm)); tt.el.setAttribute("aria-modal", String(!dock && !pm));
     tt.wrap.hidden = !tt.open; document.documentElement.classList.toggle("ttopen", tt.open);
     if (!tt.open && tt.pick && ui.buy && ui.buy.item === tt.pick) ui.buy = {item: "", at: "", unit: ""};
-    var fb = document.querySelectorAll(".fdbtn,.fdplan"); for (var i = 0; i < fb.length; i++) fb[i].classList.toggle("on", tt.open && tt.tab !== "tree");
+    var fb = document.querySelectorAll("[data-act='fdopen'],.fdplan"); for (var i = 0; i < fb.length; i++) (fb[i].closest(".acard") || fb[i]).classList.toggle("on", tt.open && tt.tab !== "tree");
     ttPane();
   }
   function ttToggle(on, pick, tab) {
