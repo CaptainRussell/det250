@@ -146,7 +146,7 @@ function cargoUnits(st, u) { return cargoOf(u).map(function (id) { return unitBy
 function cargoCap(st, u) { var d = def(u); return d && d.carry ? d.carry + rank(st, u.side, "lift") : 0; }
 function garrisonUnitsAboard(st, u) { return cargoUnits(st, u).filter(function (q) { return q.type === "garrison"; }); }
 function garrisonsAboard(st, u) { return garrisonUnitsAboard(st, u).length; }
-/* a SAM battery or an engineer team: it lands only on an island its side holds. A SAM fills the airlifter alone. */
+/* a SAM battery or an engineer team: it lands only on land its side holds. A SAM fills the airlifter alone. */
 function bigLoad(q) { return !!q && q.type !== "decoy" && !!(def(q).sam || def(q).eng); }
 function bigsAboard(st, u) { return cargoUnits(st, u).filter(bigLoad); }
 function aboardSam(st, u) { return bigsAboard(st, u)[0] || null; }
@@ -189,6 +189,22 @@ function unload(st, a, q) {
   q.aboard = null; q.x = a.x; q.y = a.y;
   var left = cargoOf(a).filter(function (id) { return id !== q.id; });
   a.cargo = left.length ? left : null;
+}
+/* Where an airlifter can set a unit down (Captain Russell, 25 Dec 2026: a loaded team was stuck aboard until it reached
+   an island). A SAM battery or an engineer team: any land its side holds, home coast included. A garrison: one of its
+   bases, or an island its side holds (an island nobody holds is a landing at day end, not this). */
+function setDownWhy(st, side, q, x, y) {
+  var b = baseAt(st, x, y), isl = islandAt(x, y);
+  if (b && b.side === side) return "";
+  if (!friendlyLand(st, side, x, y)) return isl ? "Your side must hold " + isl.name + " first." : "End the move on land your side holds.";
+  if (q.type === "garrison" && !isl) return "Take it to a base or an island.";
+  return landingOk(x, y, st) ? "" : "It can't land there (jungle, high ground or monsoon).";
+}
+/* Unload one unit right where the airlifter is, at once. */
+function unloadNow(st, side, id, qid) {
+  var a = unitById(st, id), q = unitById(st, qid);
+  if (!a || !a.alive || a.side !== side || !q || !q.alive || q.aboard !== a.id || setDownWhy(st, side, q, a.x, a.y)) return false;
+  unload(st, a, q); return true;
 }
 function magOf(u) { var d = def(u); return d && d.sam ? (u.ammo == null ? d.mag || 4 : u.ammo) : null; }
 function key(x, y) { return x + "," + y; }
@@ -1218,15 +1234,13 @@ function validate(st, side, orders) {
       else if (needOk(spendKey("fix", id), fixCost(st, side), name + ": the repair")) { c.fix = true; spend += fixCost(st, side); }
     }
     /* airlift a SAM (Captain Russell, 21 Dec 2026): the airlifter starts the day on one of its bases in the SAM's cell
-       and flies it to an island its side holds, in place of garrisons */
+       and flies it to land its side holds, home coast or island, in place of garrisons */
     if (o.lift) {
-      var sam = unitById(st, o.lift), li = islandAt(end[0], end[1]);
+      var sam = unitById(st, o.lift), sw = sam ? setDownWhy(st, side, sam, end[0], end[1]) : "";
       if (!d.carry) errors.push(name + ": can't carry it.");
       else if (!sam || big.indexOf(sam) < 0) errors.push(name + ": load it first: on one of your bases, pick it as the cargo and lock it in.");
       else if (loads) errors.push(name + ": it has no room.");
-      else if (!li) errors.push(name + ": fly " + sam.label + " to an island your side holds.");
-      else if (!friendlyLand(st, side, end[0], end[1])) errors.push(name + ": your side must hold " + li.name + " first.");
-      else if (!landingOk(end[0], end[1], st)) errors.push(name + ": airlift can't land there (jungle, high ground or monsoon).");
+      else if (sw) errors.push(name + ": can't land " + sam.label + ". " + sw);
       else { c.lift = sam.id; loads++; }
     }
     if (damaged(u)) {
@@ -2270,7 +2284,7 @@ var Engine = {
   unitCost: unitCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, xpFor: xpFor, xpOf: xpOf, gainXp: gainXp, XP: XP, rank: rank, learnWhy: learnWhy, learn: learn, rankText: rankText, BRANCHES: SF.BRANCHES, projected: projected, fieldAt: fieldAt, fieldCells: fieldCells, islandOwner: islandOwner, isCoast: isCoast,
-  closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, postureLocked: postureLocked, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
+  closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, postureLocked: postureLocked, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
   BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,

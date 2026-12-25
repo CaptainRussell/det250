@@ -1535,6 +1535,18 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const landed = r2.state.units.find(u => u.id === gq.id);
   ok(landed && !landed.aboard && landed.x === tav[0] && landed.y === tav[1] && E.cargoEmpty(r2.state, byLabel(r2.state, "usa", "C-17 1")), "the same garrison lands on the island and the airlifter is empty");
   ok(!r2.events.some(e => e.k === "drop" && /supply/.test(e.text)) && r2.state.units.filter(u => u.side === "usa" && u.type === "garrison").length === 1, "landing costs nothing more and makes no new troops");
+  // unloading (25 Dec 2026)
+  { const g = E.newGame({ seed: 84 }), c = byLabel(g, "usa", "C-17 1"), t = E.addUnit(g, "usa", "redhorse", [c.x, c.y]), gr = E.addUnit(g, "usa", "garrison", [c.x, c.y]);
+    ok(E.lockCargo(g, "usa", c.id, [t.id]) && E.unloadNow(g, "usa", c.id, t.id) && !t.aboard && E.cargoEmpty(g, c), "a loaded engineer team comes off again on the base");
+    ok(!E.unloadNow(g, "usa", c.id, t.id) && !E.unloadNow(g, "china", c.id, t.id), "nothing to unload twice, and never by the other side");
+    ok(E.lockCargo(g, "usa", c.id, [gr.id]) && E.unloadNow(g, "usa", c.id, gr.id) && E.lockCargo(g, "usa", c.id, [t.id]), "the garrison loads and unloads the same way");
+    const cells = E.moveCells(g, c), home = cells.find(p => !E.baseAt(g, p[0], p[1]) && E.friendlyLand(g, "usa", p[0], p[1]) && E.landingOk(p[0], p[1], g) && E.dist(p[0], p[1], c.x, c.y) > 2);
+    const sea = cells.find(p => !E.friendlyLand(g, "usa", p[0], p[1]) && !E.islandAt(p[0], p[1])), hold = cells.find(p => E.islandAt(p[0], p[1]) && E.landingOk(p[0], p[1], g));
+    const v = to => E.validate(g, "usa", { units: { [c.id]: { to, lift: t.id } } }).errors.length;
+    ok(home && !v(home) && v(sea) && v(hold), "an engineer team can be flown to the home coast, not to sea or an island nobody holds");
+    ok(E.setDownWhy(g, "usa", gr, home[0], home[1]) !== "", "a garrison can't be left on the home coast, where it couldn't move");
+    const r = E.resolve(g, { usa: { units: { [c.id]: { to: home, lift: t.id } } } }), t2 = r.state.units.find(u => u.id === t.id);
+    ok(!t2.aboard && t2.x === home[0] && t2.y === home[1], "it lands there at day end"); }
   // packed troops don't hold an island the airlifter flies over
   const s3 = E.newGame({ seed: 83 }), c3 = byLabel(s3, "usa", "C-17 1"), cen = E.SCENARIO.islands.find(i => i.id === "center").cells[0];
   c3.x = cen[0]; c3.y = cen[1]; pack(s3, c3);

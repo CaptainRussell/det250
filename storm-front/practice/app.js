@@ -27,7 +27,7 @@ var ui = SFUI.make({
   locked: function () { return S.game.over; },
   /* a stand-in approves for a seat nobody plays */
   autoApprove: function (by) { return seats().indexOf(by || "JFACC") < 0; },
-  changed: function (p) { if (p && p.team && p.team.meLock && S.side) E.payFocus(S.game, S.side, (S.orders || {}).mainEffort); if (p && p.team && p.team.learn && S.side) { p.team.learn.forEach(function (k) { E.learn(S.game, S.side, k); }); S.orders.learn = []; } Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load); }); save(); },
+  changed: function (p) { if (p && p.team && p.team.meLock && S.side) E.payFocus(S.game, S.side, (S.orders || {}).mainEffort); if (p && p.team && p.team.learn && S.side) { p.team.learn.forEach(function (k) { E.learn(S.game, S.side, k); }); S.orders.learn = []; } Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load); if (o && o.unload) { var uq = E.unitById(S.game, id); E.unloadNow(S.game, uq.side, id, o.unload); delete o.unload; } }); save(); },
   events: function () { return S.events; },
   listTitle: "Your side's units",
   seatNote: function (id) { return seats().indexOf(id) >= 0 ? " (you)" : ""; },

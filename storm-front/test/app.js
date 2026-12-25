@@ -43,7 +43,7 @@ var ui = SFUI.make({
   can: function (u) { return !S.watch && (!S.seat || E.seatOrders(S.seat, u)); },
   get team() { return S.watch ? [] : S.seat ? E.seatTeam(S.seat) : ALL_TEAM; },
   locked: function () { return S.game.over || !!S.watch; },
-  changed: function (p) { if (p && p.team && p.team.meLock && side()) E.payFocus(S.game, side(), (S.orders[side()] || {}).mainEffort); if (p && p.team && p.team.learn && side()) { p.team.learn.forEach(function (k) { E.learn(S.game, side(), k); }); S.orders[side()].learn = []; } Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load); }); save(); },
+  changed: function (p) { if (p && p.team && p.team.meLock && side()) E.payFocus(S.game, side(), (S.orders[side()] || {}).mainEffort); if (p && p.team && p.team.learn && side()) { p.team.learn.forEach(function (k) { E.learn(S.game, side(), k); }); S.orders[side()].learn = []; } Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load); if (o && o.unload) { var uq = E.unitById(S.game, id); E.unloadNow(S.game, uq.side, id, o.unload); delete o.unload; } }); save(); },
   events: function () { return S.events; },
   panelTop: function () {
     var sd = side(), g = S.game;
