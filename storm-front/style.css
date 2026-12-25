@@ -2801,3 +2801,14 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .cb-sel .tankl .uthumb,.cb-sel .bdet .tankl .uthumb{width:56px;height:34px;aspect-ratio:auto;border-radius:6px;flex:none}
 .gcard.dlv small{display:block;line-height:1.6}
 .gcard.dlv small .amt{display:inline-flex;flex-direction:row;align-items:center;gap:3px;vertical-align:middle}
+
+/* Decisive points (Captain Russell, 25 Dec 2026): the A5/A9's card and the staff's tracker in the map frame */
+.dpp{display:inline-flex;gap:3px;vertical-align:middle} .dpp i{width:14px;height:7px;border-radius:3px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)} .dpp i.on{background:var(--d250-go);box-shadow:none}
+.tankr .dpd{margin-top:1px;opacity:.8}
+.dpnow{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--d250-line);border-radius:10px;margin:6px 0}
+.dpnow>span:last-child{min-width:0;flex:1} .dpnow b,.dpnow small{display:block} .dpnow small{color:var(--d250-soft)} .dpnow .uthumb{width:84px!important;height:48px!important;flex:none}
+.dpr{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px} .dpr em{font-style:normal;color:var(--d250-soft);white-space:nowrap}
+.lnk.dpsw{margin:2px 0 6px}
+.mapbtns .dpbtn{max-width:min(380px,46vw)} .dpbtn[hidden]{display:none!important} .dpbtn img{width:18px;height:18px;border-radius:4px;flex:none} .dpbtn .dpn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} .dpbtn em{font-style:normal;font-weight:500;color:var(--d250-soft);white-space:nowrap}
+.dpbtn.urgent{border-color:var(--d250-gold);box-shadow:0 0 0 2px var(--d250-gold),0 0 14px rgba(241,190,72,.55)}
+.dpbtn.on,.dpbtn.on em{color:var(--d250-on-pick)} .dpbtn.on .dpp i{background:rgba(0,0,0,.12);box-shadow:inset 0 0 0 1px rgba(0,0,0,.45)} .dpbtn.on .dpp i.on{background:#14532d}

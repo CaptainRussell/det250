@@ -11,7 +11,7 @@ A near mirror match: both sides share the core rules, seats, buildings, upgrades
 - The same production buildings, support buildings, 12 upgrades (same research point costs) and decoys. The same SAM postures (Enhanced Sensors, Stealth, Hit and Run), 4 missiles a SAM and 2 a fighter, SAM reach 3 cells, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs and engineer teams move 2 cells a day over land.
 - The same five COAs, the same six perks (one ability for the whole match) and the same five main efforts.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries are the same except against missiles (below).
-- The same seat jobs from the six-seat rework (24 Dec 2026, COMBAT.md): the JFACC's main effort, supply runs, tankers that extend a planned aircraft's flight by 2 cells, the datalink, tomorrow's objective and lessons learned.
+- The same seat jobs from the six-seat rework (24 Dec 2026, COMBAT.md): the JFACC's main effort, supply runs, tankers that extend a planned aircraft's flight by 2 cells, the datalink, decisive points and advantages.
 - The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), up to 2 A2 designated targets a day, and tankers that refuel within 3 cells.
 - Kill points are a quarter of the unit's listed cost before China's discount, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.
 

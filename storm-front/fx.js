@@ -512,7 +512,7 @@ var KIND_ICON = {
 };
 var KIND_OF = {move: "move", shot: "air", sam: "sam", intercept: "sam", strike: "strike", crater: "strike", basehit: "base", basefall: "base", burn: "burn", ace: "ace", launch: "missile", salvo: "missile",
   sead: "sead", adapt: "adapt", hold: "adapt", vp: "vp", kill: "kill", lost: "fuel", refuel: "fuel", damaged: "damaged", drop: "garrison", ground: "garrison",
-  repair: "repair", inject: "inject", sat: "sat", income: "income", deliver: "income", goal: "vp", buy: "income", build: "build", arrive: "arrive", upgrade: "research", end: "end"};
+  repair: "repair", inject: "inject", sat: "sat", income: "income", deliver: "income", dp: "vp", buy: "income", build: "build", arrive: "arrive", upgrade: "research", end: "end"};
 function vpx(html, s) { return root.SFUI && root.SFUI.vpx ? root.SFUI.vpx(html, s) : html; }
 function vpi(s, q) { return root.SFUI && root.SFUI.vpi ? root.SFUI.vpi(s, q) : ""; }
 function kindOf(e) { return KIND_OF[e && e.k] || "info"; }
@@ -755,9 +755,9 @@ function play(map, events, opts) {
         /* a fighter on Hunt (21 Dec 2026) is tagged where it fires from */
         return (e.link && st && E.unitById(st, e.link) ? datalink(layer, spotOf(e.link, linkCell(e)), spotOf(e.unit, from), at, e.side, linkCell(e)) : Promise.resolve()).then(function () { return Promise.all([shoot(layer, from, at, "aa " + e.side, 420, 8), e.hunt ? floatText(layer, from, "HUNT", e.side, 800) : null]); }).then(function () {
           return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
-      /* the six-seat rework (24 Dec 2026): supplies under a parachute, and how the A5/A9's objective turned out */
+      /* the six-seat rework (24 Dec 2026): supplies under a parachute, and how the A5/A9's decisive point turned out */
       case "deliver": return chute(layer, at).then(function () { return Promise.all([ring(layer, at, e.side, 20, 700), floatText(layer, at, "SUPPLIES +" + e.sup, "gold", 1200)]); });
-      case "goal": return Promise.all([ring(layer, at, e.met ? "go" : "warn", 26, 900), floatText(layer, at, e.met ? "OBJECTIVE MET" : "OBJECTIVE NOT MET", e.met ? "go" : "", 1300)]);
+      case "dp": return Promise.all([ring(layer, at, e.met ? "go" : "warn", 26, 900), floatText(layer, at, e.met ? "DECISIVE POINT REACHED" : "NOT REACHED IN TIME", e.met ? "go" : "", 1300)]);
       case "sam":
         if (e.gauntlet) {
           /* Run the gauntlet (21 Dec 2026): the SAM fires at the cell where the aircraft flew past, not where it ended */

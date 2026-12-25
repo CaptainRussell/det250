@@ -53,7 +53,7 @@ function useMap(spec, perks) {
 /* A saved match on a random map made before the board grew to 14 rows (22 Dec 2026) would redraw as a different
    map, so the pages start fresh instead. Classic only gained rows in the south and still loads. */
 /* Matches saved under older rules (before cyber left the game and the A6 joined the A2, 24 Dec 2026) start fresh too. */
-var RULES = 8;
+var RULES = 9;
 function mapFits(st) { return st.rules === RULES && (!st.map || st.rows === SC.h); }
 function mapKey() { return MAP_KEY + (PERK_KEY ? "|" + PERK_KEY : ""); }
 var SIDES = ["usa", "china"];
@@ -425,7 +425,7 @@ function newGame(opts) {
   var st = {
     v: 1, rules: RULES, scenario: SC.id, rows: SC.h, map: map, perks: perks, turn: 1, turns: SC.turns, over: false, winner: null,
     seed: opts.seed != null ? String(opts.seed) : String(Date.now()),
-    supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), vp: {usa: 0, china: 0}, coa: {usa: null, china: null}, basesSet: {usa: false, china: false}, sidePerk: {usa: null, china: null}, goal: {usa: null, china: null}, lessons: {usa: {got: {}, offer: [], left: 0}, china: {got: {}, offer: [], left: 0}}, moe: {usa: [], china: []},
+    supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), vp: {usa: 0, china: 0}, coa: {usa: null, china: null}, basesSet: {usa: false, china: false}, sidePerk: {usa: null, china: null}, dp: {usa: freshDp(), china: freshDp()}, moe: {usa: [], china: []},
     shipping: [],
     bases: {}, islands: {}, units: [], known: {usa: {}, china: {}}, satNow: {}, satBlind: {},
     upgrades: {usa: {done: {}, doing: []}, china: {done: {}, doing: []}},
@@ -438,7 +438,7 @@ function newGame(opts) {
   });
   SC.islands.forEach(function (i) { st.islands[i.id] = {id: i.id, holder: null}; });
   SIDES.forEach(function (side) { SC.start[side].forEach(function (row) { addUnit(st, side, row[0], row[1] ? st.bases[row[1]] : null); }); });
-  SIDES.forEach(function (s) { remember(st, s, visibility(st, s, null)); });
+  SIDES.forEach(function (s) { remember(st, s, visibility(st, s, null)); st.dp[s].board = dpBoard(st, s); });
   return st;
 }
 /* ---------- bases (Captain Russell, 22 Dec 2026) ----------
@@ -716,7 +716,7 @@ function stealthNow(u) {
 }
 function sees(s, u) {
   var dd = dist(s.x, s.y, u.x, u.y), d = def(u), st = stealthNow(u), t = tileAt(u.x, u.y);
-  if (d.sam && s.sams) s = {see: s.see + 1, seeStealth: s.seeStealth + 1};   /* the lesson Map their radars */
+  if (d.sam && s.sams) s = {see: s.see + 1, seeStealth: s.seeStealth + 1};   /* the advantage Map their radars */
   if (d.sam && samMode(u) !== "scoot") return dd <= s.see + 2;   /* its radar gives it away; a Hit and Run one keeps it off */
   if (t === "jungle" && !isAir(u)) return dd <= Math.min(1, s.see);       /* hidden under the canopy */
   if (st === 0) return dd <= s.see;
@@ -1140,86 +1140,131 @@ function researchFor(st, side, me) {
   return {total: n, parts: parts};
 }
 
-/* ---------- the A5/A9: tomorrow's objective and the day's lessons (Captain Russell, 24 Dec 2026) ----------
-   Planners set an objective for the next day, the staff works toward it, and the engine checks it when that day ends.
-   take: hold an island you don't hold now. defend: hold one of yours on a day an enemy your side sees comes within
-   GOAL_NEAR cells of it (holding an island nobody wants teaches nothing). destroy: destroy an enemy unit or building
-   your side sees now.
-   st.goal[side] = {k, id, day, name, x, y}: the one being worked today. */
-var GOALS = {
-  take: {name: "Take an island", text: "Hold it at the end of tomorrow."},
-  defend: {name: "Defend an island", text: "Still hold it tomorrow after an enemy you can see comes within 3 cells."},
-  destroy: {name: "Destroy a target", text: "Destroy it by the end of tomorrow."}
-};
-var GOAL_NEAR = 3;
-function goalNow(st, side) { var g = st.goal && st.goal[side]; return g && g.day === st.turn ? g : null; }
-/* Why this can't be tomorrow's objective, or "" if it can. */
-function goalWhy(st, side, g, orders) {
-  if (!g || !GOALS[g.k]) return "Pick an objective.";
-  if (st.turn >= st.turns) return "This is the last day.";
-  if (g.k === "destroy") return markable(st, side, g.id, orders) ? "" : "Your side must see the target now.";
-  var isl = islandById(g.id), mine = isl && st.islands[isl.id].holder === side;
-  if (!isl) return "Pick an island.";
-  return g.k === "take" ? (mine ? "You already hold " + isl.name + "." : "") : mine ? "" : "You don't hold " + isl.name + ".";
-}
-/* What an objective points at: {name, at} */
-function goalPlace(st, side, g) {
-  if (g.k !== "destroy") { var i = islandById(g.id); return {name: i.name, at: i.cells[0].slice()}; }
-  var u = unitById(st, g.id), b = !u && (st.buildings || []).filter(function (q) { return q.id === g.id; })[0];
-  return u ? {name: noCount(shownLabel(st, side, u)), at: [u.x, u.y]} : b ? {name: BLD[b.kind].name, at: [b.x, b.y]} : {name: "the target", at: null};
-}
-/* Lessons learned: small permanent upgrades. Each comes up only after a day that teaches it (ev is that day's events). The
-   last two are always there, so even a quiet day teaches something. One a day, two when the day's objective was met. */
-var LESSONS = [
-  {k: "radars", name: "Map their radars", fx: "Your aircraft spot enemy SAMs from 1 cell farther", why: "An enemy SAM shot at your aircraft.",
-    on: function (x) { return x.any("sam", false); }},
-  {k: "jink", name: "Break the lock", fx: "Enemy SAMs hit your aircraft 15% less often", why: "An enemy SAM hit your aircraft.",
-    on: function (x) { return x.any("sam", false, true); }},
-  {k: "tactics", name: "Study their tactics", fx: "Enemy fighters hit your aircraft 15% less often", why: "Enemy fighters hit your aircraft.",
-    on: function (x) { return x.any("shot", false, true); }},
-  {k: "rails", name: "Full racks", fx: "Fighters carry 3 missiles, not 2", why: "Your fighters fired in combat.",
-    on: function (x) { return x.any("shot", true); }},
-  {k: "turn", name: "Fast turnaround", fx: "Damaged aircraft are repaired the day they land", why: "One of your aircraft was damaged.",
-    on: function (x) { return x.any("damaged", true) || x.any("repair", true); }},
-  {k: "route", name: "Known routes", fx: "Every supply run brings 1 more supply", why: "Your airlift made a delivery.",
-    on: function (x) { return x.any("deliver", true) || x.any("drop", true); }},
-  {k: "ground", name: "Learn the ground", fx: "Your garrisons win ground fights 15% more often", why: "Your garrison fought for an island.",
-    on: function (x) { return x.any("ground", true); }},
-  {k: "patrol", name: "Wider patrols", fx: "Drones and radar planes move 1 cell farther", why: "Your drones and radar planes flew a patrol.",
-    on: function (x) { return x.moved("A2"); }},
-  {k: "racks", name: "Faster loading", fx: "1 more reload every day", why: "Your SAMs or fighters used up missiles.",
-    on: function (x) { return x.any("sam", true) || x.any("intercept", true) || x.any("shot", true); }},
-  {k: "bda", name: "Damage assessment", fx: "Your strikes and missiles hit 15% more often", why: "Your aircraft struck a target.",
-    on: function (x) { return x.any("strike", true) || x.any("salvo", true) || x.any("sead", true); }},
-  {k: "road", name: "Ready convoys", fx: "Engineer teams move 1 cell farther", why: "Your engineers worked on a base.",
-    on: function (x) { return x.ev.some(function (e) { return e.side === x.side && ((e.k === "build" && (e.what === "opwork" || e.what === "outpost")) || (e.k === "repair" && e.team)); }); }},
-  {k: "share", name: "Share the picture", fx: "The A2/A6 designates 3 targets a day, not 2", why: "The A2/A6 fed your shooters targets.",
-    on: function (x) { return x.marks > 0 || x.ev.some(function (e) { return e.side === x.side && e.link; }); }},
-  {k: "fuel", name: "Fuel planning", fx: "Every aircraft has 1 more fuel range", why: "Your aircraft needed fuel in the air.",
-    on: function (x) { return x.any("refuel", true) || x.any("lost", true); }},
-  {k: "stock", name: "Trim the waste", fx: "+3 supply now", why: "There is always something to save.", once: true, on: function () { return true; }},
-  {k: "study", name: "Write it up", fx: "+1 research point now", why: "Every day is worth writing up.", once: true, on: function () { return true; }}
+/* ---------- the A5/A9: decisive points and advantages (Captain Russell, 25 Dec 2026) ----------
+   One job made of two: the A5/A9 picks a decisive point, a sub-objective on the way to the real ones (hold the islands
+   or destroy the enemy Main Base). The whole staff works toward it, the engine counts the progress when each day ends,
+   and reaching it lets the A5/A9 pick one of three advantages. A major point is harder and pays a major advantage.
+   n: how many it takes. days: how many days it stays open, today included. min: the fewest days it can take. how: "add"
+   counts up, "row" needs that many days in a row, "now" is measured fresh each day. seats: who it leans on.
+   count(x) reads one day; x comes from dpDay().
+   st.dp[side] = {now: {k, id, name, tier, from, until, have, n}, board: [k], got: {advantage: day}, wait: [{tier, name,
+   offer}], log: [{k, name, day, met}], took: [{k, day}]}. */
+var POINTS = [
+  {k: "sky", tier: "minor", name: "Contest the sky", text: "Hit 2 enemy aircraft.", n: 2, days: 3, min: 1, how: "add", seats: ["A3", "A2"], count: function (x) { return x.airHits; }},
+  {k: "home", tier: "minor", name: "Bring everyone home", text: "Two days in a row, fly 3 or more aircraft and lose no units.", n: 2, days: 4, min: 2, how: "row", seats: ["A3", "DIRMOBFOR"], count: function (x) { return x.flew >= 3 && !x.lost; }},
+  {k: "lift", tier: "minor", name: "Keep the bridge open", text: "Airlift 2 loads: garrisons, SAMs, engineers or supplies.", n: 2, days: 4, min: 1, how: "add", seats: ["DIRMOBFOR", "A4/A7"], count: function (x) { return x.lifts; }},
+  {k: "fuel", tier: "minor", name: "Extend our reach", text: "Refuel 2 aircraft in the air.", n: 2, days: 3, min: 1, how: "add", seats: ["DIRMOBFOR", "A3"], count: function (x) { return x.fuel; }},
+  {k: "mark", tier: "minor", name: "Find and finish", text: "Hit a target the A2/A6 designated that day.", n: 1, days: 3, min: 1, how: "add", seats: ["A2", "A3"], count: function (x) { return x.marked; }},
+  {k: "look", tier: "minor", name: "Find the enemy", text: "Have 5 enemy units in sight at the end of a day.", n: 5, days: 3, min: 1, how: "now", seats: ["A2"], count: function (x) { return x.seen; }},
+  {k: "build", tier: "minor", name: "Build up the base", text: "Finish 2 buildings.", n: 2, days: 3, min: 1, how: "add", seats: ["A4/A7"], count: function (x) { return x.built; }},
+  {k: "outpost", tier: "minor", name: "Open an Outpost", text: "Open one with an engineer team.", n: 1, days: 4, min: 2, how: "add", seats: ["A4/A7", "DIRMOBFOR"], count: function (x) { return x.outposts; }},
+  {k: "take", tier: "major", name: "Take an island", text: "Hold it for 2 days in a row.", n: 2, days: 5, min: 2, how: "row", seats: ["DIRMOBFOR", "A3"], count: function (x, id) { return x.holds(id); }},
+  {k: "hold2", tier: "major", name: "Hold two islands", text: "Hold both at the end of the same day.", n: 2, days: 5, min: 1, how: "now", seats: ["DIRMOBFOR", "A3"], count: function (x) { return x.islands; }},
+  {k: "air4", tier: "major", name: "Win air superiority", text: "Shoot down 2 enemy aircraft.", n: 2, days: 4, min: 1, how: "add", seats: ["A3", "A2"], count: function (x) { return x.jets; }},
+  {k: "sam", tier: "major", name: "Open a corridor", text: "Hit or silence an enemy SAM.", n: 1, days: 4, min: 1, how: "add", seats: ["A3", "A2"], count: function (x) { return x.sams; }},
+  {k: "base", tier: "major", name: "Hit their bases", text: "Hit an enemy base or Outpost twice.", n: 2, days: 5, min: 1, how: "add", seats: ["A3", "A4/A7"], count: function (x) { return x.hits; }}
 ];
-function lessonOf(k) { return LESSONS.filter(function (l) { return l.k === k; })[0] || null; }
-function lessonsNow(st, side) { return (st.lessons && st.lessons[side]) || {got: {}, offer: [], left: 0}; }
-function learned(st, side, k) { return !!(st && st.lessons && st.lessons[side] && st.lessons[side].got[k]); }
-/* Picks one of today's lessons. It works at once and for the rest of the match. */
-function takeLesson(st, side, k) {
-  var L = st.lessons && st.lessons[side], l = lessonOf(k); if (!L || !l || !L.left || L.offer.indexOf(k) < 0) return false;
-  L.left--; L.offer = L.offer.filter(function (q) { return q !== k; });
-  if (k === "stock") st.supply[side] += 3; else if (k === "study") { st.research = st.research || {usa: 0, china: 0}; st.research[side] = (st.research[side] || 0) + 1; }
-  else L.got[k] = st.turn;
-  (L.log = L.log || []).push({k: k, day: st.turn});
+function pointOf(k) { return POINTS.filter(function (p) { return p.k === k; })[0] || null; }
+/* Minor advantages: small upgrades that last the rest of the match (once: pays at once and can come up again). Major
+   ones are worth more and all work at once. */
+var ADVS = [
+  {k: "radars", tier: "minor", name: "Map their radars", fx: "Your aircraft spot enemy SAMs from 1 cell farther"},
+  {k: "jink", tier: "minor", name: "Break the lock", fx: "Enemy SAMs hit your aircraft 15% less often"},
+  {k: "tactics", tier: "minor", name: "Study their tactics", fx: "Enemy fighters hit your aircraft 15% less often"},
+  {k: "rails", tier: "minor", name: "Full racks", fx: "Fighters carry 3 missiles, not 2"},
+  {k: "turn", tier: "minor", name: "Fast turnaround", fx: "Damaged aircraft are repaired the day they land"},
+  {k: "route", tier: "minor", name: "Known routes", fx: "Every supply run brings 1 more supply"},
+  {k: "ground", tier: "minor", name: "Learn the ground", fx: "Your garrisons win ground fights 15% more often"},
+  {k: "patrol", tier: "minor", name: "Wider patrols", fx: "Drones and radar planes move 1 cell farther"},
+  {k: "racks", tier: "minor", name: "Faster loading", fx: "1 more reload every day"},
+  {k: "bda", tier: "minor", name: "Damage assessment", fx: "Your strikes and missiles hit 15% more often"},
+  {k: "road", tier: "minor", name: "Ready convoys", fx: "Engineer teams move 1 cell farther"},
+  {k: "share", tier: "minor", name: "Share the picture", fx: "The A2/A6 designates 3 targets a day, not 2"},
+  {k: "fuel", tier: "minor", name: "Fuel planning", fx: "Every aircraft has 1 more fuel range"},
+  {k: "stock", tier: "minor", name: "Extra supplies", fx: "+4 supply now", once: true, sup: 4},
+  {k: "study", tier: "minor", name: "Research notes", fx: "+2 research points now", once: true, res: 2},
+  {k: "jet", tier: "major", name: "Reinforcements", fx: "A free stealth multirole fighter lands at your Main Base now", once: true},
+  {k: "surge", tier: "major", name: "Full recovery", fx: "Every fighter, SAM and bomber is reloaded and every damaged aircraft is repaired now", once: true},
+  {k: "stock2", tier: "major", name: "Major resupply", fx: "+9 supply now", once: true, sup: 9},
+  {k: "study2", tier: "major", name: "Breakthrough", fx: "+4 research points now", once: true, res: 4},
+  {k: "news", tier: "major", name: "World opinion", fx: "+4 VP now", once: true, vp: 4}
+];
+var ADV_JET = {usa: "f35", china: "j35"};
+function advOf(k) { return ADVS.filter(function (l) { return l.k === k; })[0] || null; }
+function freshDp() { return {now: null, board: [], got: {}, wait: [], log: [], took: []}; }
+function dpNow(st, side) { return (st.dp && st.dp[side]) || freshDp(); }
+function learned(st, side, k) { return !!(st && st.dp && st.dp[side] && st.dp[side].got[k]); }
+/* Why this decisive point can't be picked now, or "" if it can. */
+function dpWhy(st, side, q) {
+  var p = q && pointOf(q.k), D = dpNow(st, side);
+  if (!p) return "Pick a decisive point.";
+  if (D.board.indexOf(p.k) < 0) return p.name + " isn't on today's list.";
+  if (p.k !== "take") return "";
+  var isl = islandById(q.id);
+  return !isl ? "Pick the island." : st.islands[isl.id].holder === side ? "You already hold " + isl.name + "." : "";
+}
+function dpName(q) { var i = q.k === "take" && islandById(q.id); return i ? "Take " + i.name : (pointOf(q.k) || {name: ""}).name; }
+/* The point the staff works on: the one picked today, else the one already under way. */
+function dpPlan(st, side, orders) {
+  var o = orders && orders.dp, now = dpNow(st, side).now;
+  if (!o || dpWhy(st, side, o) || (now && now.k === o.k && (now.id || null) === (o.id || null))) return now;
+  var p = pointOf(o.k); return {k: p.k, id: o.id || null, name: dpName(o), tier: p.tier, from: st.turn, until: Math.min(st.turns, st.turn + p.days - 1), have: 0, n: p.n};
+}
+/* Today's list: three minor and up to three major points that can still be reached, dealt from the seed. Taking an
+   island is always on it while there is one to take. */
+function dpBoard(st, side) {
+  var held = SC.islands.filter(function (i) { return st.islands[i.id].holder === side; }).length, last = dpNow(st, side).log.slice(-1)[0], left = st.turns - st.turn;
+  var can = POINTS.filter(function (p) {
+    if (p.min > left || (last && last.k === p.k && p.k !== "take")) return false;
+    if (p.k === "take") return held < SC.islands.length;
+    if (p.k === "hold2") return held < 2 && SC.islands.length > 1;
+    return p.k !== "outpost" || Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind !== "main" && !st.bases[k].out; }).length < OUTPOST_MAX;
+  });
+  var draw = function (tier, n) { var l = shuffled(can.filter(function (p) { return p.tier === tier; }), rngFor(st.seed, "dp:" + side + ":" + tier + ":" + st.turn));
+    l.sort(function (a, b) { return (b.k === "take") - (a.k === "take"); }); return l.slice(0, n).map(function (p) { return p.k; }); };
+  return draw("minor", 3).concat(draw("major", 3));
+}
+/* What one side did in a day, for the points to count. seen: the enemy units it has in sight as the day ends. */
+function dpDay(st, side, ev, marks, seen) {
+  var own = function (k, f) { return ev.filter(function (e) { return e.k === k && e.side === side && (!f || f(e)); }).length; }, by = function (e) { return e.unit ? unitById(st, e.unit) : null; };
+  var foe = function (f) { return function (e) { var u = by(e); return !!u && u.side !== side && u.type !== "decoy" && f(u); }; }, fl = {};
+  /* every shot, strike or missile of ours that hit an enemy unit of that kind (decoys don't count) */
+  var hits = function (f) { return ev.filter(function (e) { var u = e.side === side && e.hit && e.target && unitById(st, e.target); return !!u && u.side !== side && u.type !== "decoy" && f(u); }); };
+  ev.forEach(function (e) { var u = e.k === "move" && e.side === side && by(e); if (u && isAir(u)) fl[u.id] = 1; });
+  return {jets: own("kill", foe(isAir)), airHits: hits(isAir).length, sams: hits(function (u) { return !!def(u).sam; }).length, hits: own("basehit") + own("basefall"), lifts: own("drop") + own("deliver"), fuel: own("refuel"),
+    built: own("build", function (e) { return BLD[e.what] && e.what !== "ace"; }), outposts: own("build", function (e) { return e.what === "outpost"; }), flew: Object.keys(fl).length,
+    lost: ev.some(function (e) { var u = (e.k === "kill" || e.k === "lost") && by(e); return !!u && u.side === side && u.type !== "decoy"; }), marked: ev.filter(function (e) { return e.side === side && e.hit && (e.target ? marks.indexOf(e.target) >= 0 : (e.k === "strike" || e.k === "salvo") && st.buildings.some(function (b) { return marks.indexOf(b.id) >= 0 && b.x === e.at[0] && b.y === e.at[1]; })); }).length, seen: seen,
+    islands: SC.islands.filter(function (i) { return st.islands[i.id].holder === side; }).length, holds: function (id) { return !!st.islands[id] && st.islands[id].holder === side; }};
+}
+/* Takes one of the advantages waiting to be picked. It works at once. */
+function takeAdv(st, side, k) {
+  var D = st.dp && st.dp[side], w = D && D.wait[0], a = advOf(k); if (!w || !a || w.offer.indexOf(k) < 0 || st.over) return false;
+  D.wait.shift();
+  if (a.sup) st.supply[side] += a.sup;
+  if (a.res) st.research[side] = (st.research[side] || 0) + a.res;
+  if (a.vp) st.vp[side] += a.vp;
+  if (k === "jet") { var mb = mainBase(st, side), nu = addUnit(st, side, ADV_JET[side], mb); nu.parked = true; }
+  if (k === "surge") living(st, side).forEach(function (u) { var d = def(u); if (d.mag) u.ammo = magMax(st, u); if (d.salvos) u.salvos = d.salvos; if (isAir(u)) u.hp = d.hp; });
+  if (!a.once) D.got[k] = st.turn;
+  D.took.push({k: k, day: st.turn});
   return true;
 }
-function offerLessons(st, side, ev, marks, met) {
-  var L = st.lessons[side], x = {ev: ev, side: side, marks: marks,
-    any: function (k, own, hit) { return ev.some(function (e) { return e.k === k && (e.side === side) === own && (!hit || e.hit); }); },
-    moved: function (seat) { return ev.some(function (e) { var u = e.k === "move" && e.side === side && unitById(st, e.unit); return !!u && isAir(u) && def(u).seat === seat; }); }};
-  var open = LESSONS.filter(function (l) { return !l.once && !L.got[l.k] && l.on(x); }).map(function (l) { return l.k; });
-  L.offer = shuffled(open, rngFor(st.seed, "lesson:" + side + ":" + st.turn)).slice(0, 3);
-  LESSONS.forEach(function (l) { if (l.once && L.offer.length < 3) L.offer.push(l.k); });
-  L.left = met ? 2 : 1; L.met = !!met;
+/* The day is over: count the point under way, pay or close it, and deal tomorrow's list. */
+function dpClose(st, side, x, log) {
+  var D = st.dp[side], q = D.now, p = q && pointOf(q.k);
+  if (p) {
+    var c = p.count(x, q.id); q.have = p.how === "add" ? q.have + (+c || 0) : p.how === "row" ? (c ? q.have + 1 : 0) : +c || 0;
+    var met = q.have >= q.n, shut = !met && st.turn >= q.until;
+    if (met || shut) {
+      D.now = null; D.log.push({k: q.k, name: q.name, tier: q.tier, day: st.turn, met: met});
+      /* one reached on the last day has nothing left to use it on */
+      if (met && st.turn < st.turns) { var rnd = rngFor(st.seed, "adv:" + side + ":" + st.turn);
+        D.wait.push({tier: q.tier, name: q.name, offer: shuffled(ADVS.filter(function (a) { return a.tier === q.tier && !D.got[a.k]; }).map(function (a) { return a.k; }), rnd).slice(0, 3)}); }
+      var at = q.k === "take" ? islandById(q.id).cells[0] : null, mb = at ? null : mainBase(st, side); if (!at && mb) at = [mb.x, mb.y];
+      log({k: "dp", side: side, at: at ? at.slice() : null, met: met, text: SIDE_NAME[side] + " decisive point, " + q.name + ": " + (met ? "reached." : "not reached in time.")});
+    }
+  }
+  D.board = st.turn < st.turns ? (function () { st.turn++; try { return dpBoard(st, side); } finally { st.turn--; } })() : [];
 }
 function marksFor(st, side) { return MARKS + (learned(st, side, "share") ? 1 : 0); }
 
@@ -1228,7 +1273,7 @@ function marksFor(st, side) { return MARKS + (learned(st, side, "share") ? 1 : 0
    fire:{x,y,target} (DF-26), mode:"sensors"|"stealth"|"scoot" (SAM posture), drop:true, deliver:true (a supply run), lift:unit id (airlift a SAM or engineer team), op:true (an engineer team starts an Outpost), fix:true (it repairs the base it stands on), looks:type (a decoy)}},
    sat:[x,y], sat2:[x,y] (Second look), mainEffort:focus key, meLock:true,
    buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true|false} (JFACC: true approved and locked, false denied), reload:[unit id] (A4/A7: fighters, SAMs, bombers),
-   mark:[enemy unit or building id] (A2, up to marksFor), link:{s: sensor id, f: fighter id} (A2), goal:{k, id} (A5, for tomorrow), lesson:[key] (A5)}. A unit's loadout may also be "sead" (multirole), and task "sweep"|"hunt" (fighters).
+   mark:[enemy unit or building id] (A2, up to marksFor), link:{s: sensor id, f: fighter id} (A2), dp:{k, id} (A5, the decisive point), adv:[key] (A5)}. A unit's loadout may also be "sead" (multirole), and task "sweep"|"hunt" (fighters).
    Returns {orders (only what is legal), errors: [text], spend: the supply it will cost, research: the research points}. */
 function validate(st, side, orders) {
   orders = orders || {};
@@ -1412,13 +1457,13 @@ function validate(st, side, orders) {
     if (!linkSensor(st, side, ls) || !linkFighter(st, side, lf)) errors.push("Datalink: link one of your drones or radar planes to one of your fighters.");
     else out.link = {s: ls.id, f: lf.id};
   }
-  /* the A5/A9's objective for tomorrow */
-  out.goal = null;
-  if (orders.goal && orders.goal.k) {
-    var gw = goalWhy(st, side, orders.goal, orders); if (gw) errors.push("Objective: " + gw); else out.goal = {k: orders.goal.k, id: String(orders.goal.id)};
+  /* the A5/A9's decisive point for the staff to work on from today */
+  out.dp = null;
+  if (orders.dp && orders.dp.k) {
+    var gw = dpWhy(st, side, orders.dp); if (gw) errors.push("Decisive point: " + gw); else out.dp = {k: orders.dp.k, id: orders.dp.k === "take" ? String(orders.dp.id) : null};
   }
-  /* what the staff learned (a screen takes them at once; a computer staff's are taken as the day resolves) */
-  out.lesson = (orders.lesson || []).filter(function (k) { return lessonsNow(st, side).offer.indexOf(k) >= 0; });
+  /* the advantage picked (a screen takes it at once; a computer staff's is taken as the day resolves) */
+  out.adv = (orders.adv || []).filter(function (k) { var w = dpNow(st, side).wait[0]; return !!w && w.offer.indexOf(k) >= 0; });
   /* no base posture since 19 Dec 2026 (Captain Russell): every base stays ready */
   /* the buy list, in order: each entry must be legal, approved if it is over APPROVE, and affordable */
   var approve = okd, seen = {}, surged = {};
@@ -1557,8 +1602,9 @@ function resolve(prev, rawOrders) {
     if (isAir(u)) log({k: "damaged", side: u.side, at: [u.x, u.y], unit: u.id, both: true, text: SIDE_NAME[u.side] + " " + u.label + " is damaged (" + how + ") and heads home for repair."});
   }
 
-  /* a lesson picked but not taken yet (computer staffs) works from now */
-  SIDES.forEach(function (s) { O[s].lesson.forEach(function (k) { takeLesson(st, s, k); }); });
+  /* an advantage picked but not taken yet (computer staffs) works from now, and today's decisive point is under way */
+  st.dp = st.dp || {usa: freshDp(), china: freshDp()};
+  SIDES.forEach(function (s) { O[s].adv.forEach(function (k) { takeAdv(st, s, k); }); if (O[s].dp) st.dp[s].now = dpPlan(st, s, O[s]); });
   /* The satellite photo is taken before anything moves (it is normally taken already, when the A2/A6 aimed it) */
   SIDES.forEach(function (s) { satAims(O[s]).forEach(function (q) { if (!satUsed(st, s)) satShot(st, s, q.at); }); });
 
@@ -2186,24 +2232,9 @@ function resolve(prev, rawOrders) {
     });
   });
 
-  /* 9b. The A5/A9's objective for today is checked, tomorrow's is set, and the day's lessons are offered (24 Dec 2026) */
+  /* 9b. The A5/A9's decisive point is counted, and tomorrow's list is dealt (25 Dec 2026) */
   SIDES.forEach(function (s) {
-    var g = goalNow(st, s), met = false;
-    if (g) {
-      var isl = islandById(g.id), tu = unitById(st, g.id), tb = (st.buildings || []).filter(function (q) { return q.id === g.id; })[0];
-      if (g.k === "destroy") met = tu ? !tu.alive && tu.type !== "decoy" : !!tb && !tb.alive;
-      else met = !!isl && st.islands[isl.id].holder === s;
-      if (g.k === "defend" && met) met = st.units.some(function (u) { return u.side !== s && u.x != null && vis[s].units[u.id] && isl.cells.some(function (c) { return dist(c[0], c[1], u.x, u.y) <= GOAL_NEAR; }); });
-      var gt = g.k === "take" ? "take " + g.name : g.k === "defend" ? "defend " + g.name : "destroy " + g.name;
-      log({k: "goal", side: s, at: [g.x, g.y], met: met, text: SIDE_NAME[s] + " objective, " + gt + ": " + (met ? "met. The A5/A9 picks two lessons." : g.k === "defend" && st.islands[isl.id].holder === s ? "not met, no enemy came near it." : "not met.")});
-    }
-    if (g) { st.goalLog = st.goalLog || {usa: [], china: []}; st.goalLog[s].push({day: st.turn, text: gt, met: met}); }   /* for the debrief */
-    offerLessons(st, s, ev, (O[s].mark || []).length, met);
-    var n = O[s].goal; st.goal[s] = null; if (!n || st.turn >= st.turns) return;
-    var p = goalPlace(prev, s, n), nu = unitById(st, n.id), nb = (st.buildings || []).filter(function (q) { return q.id === n.id; })[0];
-    var done = n.k === "destroy" ? (nu ? !nu.alive : !nb || !nb.alive) : n.k === "take" && st.islands[n.id].holder === s;
-    if (done) { log({k: "info", side: s, at: p.at, text: SIDE_NAME[s] + " already did it: tomorrow's objective (" + p.name + ") is done a day early and doesn't count."}); return; }
-    st.goal[s] = {k: n.k, id: n.id, day: st.turn + 1, name: p.name, x: p.at[0], y: p.at[1]};
+    dpClose(st, s, dpDay(st, s, ev, O[s].mark || [], st.units.filter(function (u) { return u.alive && u.side !== s && u.x != null && !u.aboard && vis[s].units[u.id]; }).length), log);
   });
 
   offFields(st);
@@ -2409,7 +2440,7 @@ function view(st, side, draft) {
     turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, wonBy: st.wonBy || null, side: side, map: st.map || null, perks: st.perks || null,
     mePaid: focusPaid(st, side), supply: st.supply[side], research: researchOf(st, side), researchInc: researchFor(st, side).total, vp: clone(st.vp), shipping: clone(st.shipping),
     satTurn: satTurn(st, side), sat: took ? clone(took) : null, satLeft: satLeft(st, side), income: incomeFor(st, side), coa: coaOf(st, side),
-    sidePerk: perkOf(st, side), goal: clone((st.goal || {})[side] || null), lessons: clone(lessonsNow(st, side)), moe: clone((st.moe || {})[side] || []),
+    sidePerk: perkOf(st, side), dp: clone(dpNow(st, side)), moe: clone((st.moe || {})[side] || []),
     upgrades: clone(st.upgrades[side]),
     units: living(st, side).map(clone),
     enemies: living(st, them).filter(function (u) { return vis.units[u.id]; })
@@ -2442,7 +2473,7 @@ function fuelCheck(st, u, at, orders) {
 
 /* ---------- seats (week 2): who may order what ---------- */
 /* The six seats, the same titles on both sides (Captain Russell, 12 Dec 2026; the A5/A9 added 18 Dec 2026: it builds
-   the COAs in planning, then each day sets the next day's objective and picks what the staff learned, and leads the debrief; it orders no units of its own; on
+   the COAs in planning, then picks the decisive points and the advantages they bring, and leads the debrief; it orders no units of its own; on
    24 Dec 2026 the A6 joined the A2 as the A2/A6, which aims the satellite, and cyber left the game). The A2/A6 keeps the id A2. */
 var SEATS = [
   {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["mainEffort", "meLock", "approve", "buyJ"]},
@@ -2450,7 +2481,7 @@ var SEATS = [
   {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: ["buyA3"]},
   {id: "A2", name: "A2/A6 / ISR and Communications", long: "Intelligence, surveillance, reconnaissance and communications", team: ["mark", "link", "sat", "sat2", "buyA2"]},
   {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["buy", "approve", "reload"]},
-  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["goal", "lesson", "approve", "buyA5"]}
+  {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["dp", "adv", "approve", "buyA5"]}
 ];
 function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
 /* A seat orders the units of its own seat (the DIRMOBFOR moves garrisons, 1 cell a day on their island; Captain Russell, 21 Dec 2026); satellites take no unit orders. */
@@ -2508,8 +2539,7 @@ function stateFromView(v) {
     mePaid: (function () { var c = {usa: 0, china: 0}; if (v.mePaid) c[v.side] = v.turn; return c; })(),
     satNow: (function () { var n = {}; if (v.sat) n[v.side] = clone(v.sat); return n; })(), satBlind: (function () { var n = {}; if (v.satTurn === false) n[v.side] = v.turn; return n; })(), coa: (function () { var c = {usa: null, china: null}; c[v.side] = v.coa || null; return c; })(),
     sidePerk: (function () { var c = {usa: null, china: null}; c[v.side] = v.sidePerk || null; return c; })(),
-    goal: (function () { var c = {usa: null, china: null}; c[v.side] = v.goal || null; return c; })(),
-    lessons: (function () { var c = {usa: {got: {}, offer: [], left: 0}, china: {got: {}, offer: [], left: 0}}; if (v.lessons) c[v.side] = clone(v.lessons); return c; })()};
+dp: (function () { var c = {usa: freshDp(), china: freshDp()}; if (v.dp) c[v.side] = clone(v.dp); return c; })()};
 }
 
 var Engine = {
@@ -2527,7 +2557,7 @@ var Engine = {
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, researchFor: researchFor, projected: projected, fieldAt: fieldAt, fieldCells: fieldCells, islandOwner: islandOwner, isCoast: isCoast,
   closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, samHidden: samHidden, postureLocked: postureLocked, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, magMax: magMax, reloadWhy: reloadWhy, reloadsFor: reloadsFor, interceptRangeOf: interceptRangeOf, fighterUp: fighterUp,
   SUPPLY_RUN: SUPPLY_RUN, deliverWorth: deliverWorth, aboardList: aboardList, TANK_MOVE: TANK_MOVE, tankerFor: tankerFor, LINK_REACH: LINK_REACH, linkSensor: linkSensor, linkFighter: linkFighter,
-  GOALS: GOALS, GOAL_NEAR: GOAL_NEAR, goalNow: goalNow, goalWhy: goalWhy, goalPlace: goalPlace, LESSONS: LESSONS, lessonOf: lessonOf, lessonsNow: lessonsNow, learned: learned, takeLesson: takeLesson, marksFor: marksFor,
+  POINTS: POINTS, pointOf: pointOf, dpNow: dpNow, dpWhy: dpWhy, dpName: dpName, dpPlan: dpPlan, dpBoard: dpBoard, dpDay: dpDay, ADVS: ADVS, ADV_JET: ADV_JET, advOf: advOf, learned: learned, takeAdv: takeAdv, marksFor: marksFor,
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
   BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,

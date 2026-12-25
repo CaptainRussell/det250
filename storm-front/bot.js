@@ -13,7 +13,7 @@ var U = E.UNITS, SC = E.SCENARIO;
 /* The computer staff's perk and COA (Captain Russell, 13 and 23 Dec 2026): they follow its style. */
 function pickPerk(style) { return style === "aggressive" ? "strike" : style === "defensive" ? "defend" : "seize"; }
 function pickCoa(style) { return style === "aggressive" ? "base" : style === "defensive" ? "turtle" : "hop"; }
-function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, link: null, goal: null, lesson: [], reload: [], posture: {}, buy: [], approve: {}}; }
+function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, link: null, dp: null, adv: [], reload: [], posture: {}, buy: [], approve: {}}; }
 function rng(seed) { var r = (Math.abs(seed | 0) % 2147483646) + 1; return function () { r = (r * 16807) % 2147483647; return r / 2147483647; }; }
 
 function orders(game, side, opts) {
@@ -59,9 +59,9 @@ function orders(game, side, opts) {
   var focus = (wanted[0] || isl[0]);
   var focusCell = focus.cells[0];
 
-  /* what the A5/A9 learned: the lasting lessons first, supply or research when nothing else is on offer */
-  var LS = E.lessonsNow(st, side), keep = ["rails", "tactics", "jink", "bda", "turn", "racks", "radars", "fuel", "patrol", "ground", "route", "share", "road", "stock", "study"];
-  o.lesson = LS.offer.slice().sort(function (a, b) { return keep.indexOf(a) - keep.indexOf(b); }).slice(0, LS.left);
+  /* the A5/A9's advantage: the ones that last first */
+  var wait = E.dpNow(st, side).wait[0], keep = ["jet", "surge", "news", "stock2", "study2", "rails", "tactics", "jink", "bda", "turn", "stock", "racks", "radars", "fuel", "patrol", "ground", "route", "share", "road", "study"];
+  if (wait) o.adv = wait.offer.slice().sort(function (a, b) { return keep.indexOf(a) - keep.indexOf(b); }).slice(0, 1);
   /* main effort and the team orders */
   o.mainEffort = style === "aggressive" ? "burn" : style === "defensive" ? "show" : supply < 6 ? "logistics" : (st.turn % 3 === 0 ? "research" : "burn");
   if (st.turn >= st.turns) o.mainEffort = "show";   /* on the last day a Victory Point beats supply or research */
@@ -283,11 +283,15 @@ function orders(game, side, opts) {
     });
   });
   o.link = lk;
-  /* the A5/A9's objective for tomorrow: a landing under way, an island the enemy is close to, then a target in sight */
-  var ours = isl.filter(held), comes = isl.filter(function (i) { return lifting[i.id] && !held(i); })[0], pressed = ours.filter(function (i) { return foes.some(function (q) { return nearCell(i, [q.x, q.y]) <= E.GOAL_NEAR; }); })[0];
-  var prey = foes.filter(function (q) { return U[q.type] && q.type !== "decoy" && U[q.type].kind === "air" && !q.parked; }).sort(function (a, b) { return nearCell(focus, [a.x, a.y]) - nearCell(focus, [b.x, b.y]); })[0];
-  [comes && {k: "take", id: comes.id}, pressed && {k: "defend", id: pressed.id}, prey && {k: "destroy", id: prey.id}, !held(focus) && {k: "take", id: focus.id}, ours[0] && {k: "defend", id: ours[0].id}]
-    .some(function (g) { if (!g || E.goalWhy(st, side, g, o)) return false; o.goal = g; return true; });
+  /* the A5/A9's decisive point, once the last one is closed: an island a landing is under way to (or the focus island),
+     else one that fits the style, else any on the list */
+  var comes = isl.filter(function (i) { return lifting[i.id] && !held(i); })[0] || (!held(focus) && focus), D = E.dpNow(st, side);
+  if (!D.now) {
+    var fits = {aggressive: ["sky", "air4", "mark"], defensive: ["home", "look", "hold2"], balanced: ["home", "outpost", "sky"]}[style] || [], lp = D.log[D.log.length - 1];
+    if (lp && lp.k === "take" && !lp.met) comes = null;   /* it didn't work: try something else first */
+    [comes && {k: "take", id: comes.id}].concat(fits.concat(D.board).map(function (k) { return {k: k}; }))
+      .some(function (g) { if (!g || E.dpWhy(st, side, g)) return false; o.dp = g; return true; });
+  }
   /* tankers: orbit near the fighters' work, 2 cells short of the focus island */
   mine.filter(function (u) { return U[u.type].refuel; }).forEach(function (u) {
     setMove(u, best(u, function (p) { return -Math.abs(d2(p, focusCell) - 3) * 2 - (samThreat(p[0], p[1]) ? 6 : 0); }));

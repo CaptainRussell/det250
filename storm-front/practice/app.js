@@ -8,7 +8,7 @@
 var E = window.SFEngine, NAME = E.SIDE_NAME, esc = SFUI.esc;
 var KEY = "d250-storm-front-practice-v1";
 var $ = function (id) { return document.getElementById(id); };
-function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: [], link: null, goal: null, lesson: [], approve: {}}; }
+function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: [], link: null, dp: null, adv: [], approve: {}}; }
 var S = load();
 function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.side && E.mapFits(s.game) ? s : null; } catch (e) { return null; } }
 function save() { try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); } catch (e) {} }
@@ -27,7 +27,7 @@ var ui = SFUI.make({
   locked: function () { return S.game.over; },
   /* a stand-in approves for a seat nobody plays */
   autoApprove: function (by) { return seats().indexOf(by || "JFACC") < 0; },
-  changed: function (p) { if (p && p.team && p.team.lesson) [].concat(p.team.lesson).forEach(function (k) { E.takeLesson(S.game, S.side, k); }); if (p && p.team && p.team.meLock && S.side) E.payFocus(S.game, S.side, (S.orders || {}).mainEffort); Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load); }); save(); },
+  changed: function (p) { if (p && p.team && p.team.adv) [].concat(p.team.adv).forEach(function (k) { E.takeAdv(S.game, S.side, k); }); if (p && p.team && p.team.meLock && S.side) E.payFocus(S.game, S.side, (S.orders || {}).mainEffort); Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load); }); save(); },
   events: function () { return S.events; },
   listTitle: "Your side's units",
   seatNote: function (id) { return seats().indexOf(id) >= 0 ? " (you)" : ""; },

@@ -244,8 +244,8 @@ var GLOSSARY = [
   ["posture", "A SAM's stance for the day, locked in by the A4/A7: Enhanced Sensors, Stealth or Hit and Run."],
   ["Main effort", "The JFACC's one focus area for the day, locked in for the whole staff."],
   ["datalink", "The A2/A6 ties one sensor aircraft to one fighter for the day. The fighter can shoot 1 cell farther at anything that sensor sees."],
-  ["objective", "What the A5/A9 wants done by the end of the next day. Meeting it earns a second lesson."],
-  ["lesson", "A small upgrade the A5/A9 picks after each day, from what happened that day. It lasts the rest of the match."],
+  ["Decisive point", "A sub-objective the A5/A9 picks for the whole staff. Reach it in time and your side gains an advantage."],
+  ["advantage", "The reward for reaching a decisive point. The A5/A9 picks one of three, and it works at once."],
   ["Victory Points", "The score: islands held each day and at the end, and enemy units destroyed."],
   ["research points", "Pay for upgrades. The bases bring them in each day."],
   ["Hunt", "A fighter task: go for bombers, tankers, radar planes and drones first."],
@@ -637,7 +637,8 @@ function make(cfg) {
     return list.filter(function (b) { return b.alive !== false; }).concat((ui.before.buildings || []).filter(function (b) { return b.alive !== false && !up[b.id] && falls.some(function (e) { return sameAt(e, b.x, b.y); }); }));
   }
   function lateBusy() { return !!(root.SFFX && root.SFFX.busy && root.SFFX.busy()); }
-  function waitLessons(x, s) { return Object.assign({}, E.lessonsNow(x, s), {offer: [], left: 0, met: false}); }
+  /* the decisive point as it stood when the day began: how it went, its advantage and tomorrow's list wait for the playback */
+  function waitDp(x, s) { return Object.assign({}, E.dpNow(x, s), {now: ui.before ? E.dpNow(ui.before, s).now : null, board: [], wait: []}); }
   function lateState(x) {
     remember(x); var evs = x && lateEvents(); if (!evs) return x;
     if (ui.lateOf && ui.lateOf.x === x && ui.lateOf.q === ui.late && ui.lateOf.n === ui.late.done.length) return ui.lateOf.s;
@@ -645,8 +646,7 @@ function make(cfg) {
     Object.keys(x.bases).forEach(function (k) { bases[k] = lateBase(x.bases[k], was[k], evs); });
     Object.keys(was).forEach(function (k) { if (!bases[k] && evs.some(function (e) { return e.k === "basefall" && sameAt(e, was[k].x, was[k].y); })) bases[k] = was[k]; });
     var s = Object.assign({}, x, {units: lateUnits(x.units, null, evs), bases: bases, buildings: lateBlds(x.buildings || [], evs), vp: evs.length ? ui.before.vp || x.vp : x.vp,
-      /* the day's lessons and how the objective went wait for the end of the playback */
-      goal: {usa: null, china: null}, lessons: {usa: waitLessons(x, "usa"), china: waitLessons(x, "china")}});
+      dp: {usa: waitDp(x, "usa"), china: waitDp(x, "china")}});
     ui.lateOf = {x: x, q: ui.late, n: ui.late.done.length, s: s};
     return s;
   }
@@ -1010,6 +1010,7 @@ function make(cfg) {
     var holdPrev = mem.hold || null; mem.hold = {};
     var html = "", inames = "", tops = "", thr = ui.threat && v && sd ? threatCells(g, v, sd) : null;
     if (ui.thrBtn) ui.thrBtn.hidden = !sd || !v;
+    drawDp(sd);
     for (var yy = 0; yy < SC.h; yy++) for (var xx = 0; xx < SC.w; xx++) {
       var k = xx + "," + yy, cls = ["cell"], b = E.baseAt(g, xx, yy), isl = E.islandAt(xx, yy), inner = "";
       if (b && noBase[b.id]) b = null;   /* an Outpost appears as its opening plays */
@@ -1316,18 +1317,10 @@ function make(cfg) {
     if (!k && !box._aim) return void (aimKey = "");
     aimKey = box._aim = k; box.innerHTML = rangeSvg(to);
   }
-  /* today's objective (solid) and the one planned for tomorrow (dashed), where the side can see it */
+  /* the island of the decisive point, outlined for the whole staff */
   function goalMarks(set) {
-    var g = st(), out = [], v = view(); if (g.over) return out;
-    var put = function (q, next) { if (!q || !E.GOALS[q.k]) return;
-      var id = q.id, at = null, low = null;
-      if (q.k === "destroy") { var t = (v ? v.enemies : g.units).filter(function (u) { return u.id === id && u.alive !== false && u.x != null; })[0] || ((v ? v.buildings : g.buildings) || []).filter(function (b) { return b.id === id && b.alive !== false; })[0]; at = t ? [t.x, t.y] : next ? null : q.x != null ? [q.x, q.y] : null; }
-      else { var isl = SC.islands.filter(function (i) { return i.id === id; })[0]; at = E.goalPlace(g, set.s, q).at;
-        if (isl) low = isl.cells.reduce(function (a, c) { return c[1] > a[1] ? c : a; }); }
-      if (at) out.push({at: at, low: low || at, cells: q.k === "destroy" || !isl ? [at] : isl.cells, next: next, text: next ? "Objective, tomorrow" : "Objective"}); };
-    var a = E.goalNow(g, set.s), b = set.o.goal; put(a, false);
-    if (b && !(a && a.id === b.id)) put(b, true);
-    return out;
+    var g = st(), q = g.over ? null : E.dpPlan(g, set.s, set.o), isl = q && q.k === "take" && SC.islands.filter(function (i) { return i.id === q.id; })[0]; if (!isl) return [];
+    return [{at: isl.cells[0], low: isl.cells.reduce(function (a, c) { return c[1] > a[1] ? c : a; }), cells: isl.cells, text: "Decisive point"}];
   }
   function overlay() {
     var sets = orderSets(), rng = rangeSvg(null), sat = satSvg(); prevKey = ""; if (!sets.length && !rng && !sat) return "";
@@ -1355,7 +1348,7 @@ function make(cfg) {
     });
     });
     /* the new jobs, seen by the whole staff before the day ends (Captain Russell, 24 Dec 2026): the datalink as a dashed
-       line in the A2/A6's color, supplies landing as a crate ring, the objective as a flag on its cell */
+       line in the A2/A6's color, supplies landing as a crate ring, the decisive point's island outlined */
     sets.forEach(function (set) {
       var l = linkNow(set.o), tn = function (s) { return ' style="--st:' + (set.white ? SIDE_TONE[set.s] : seatTone(s)) + '"'; };
       if (l && l.s.x != null && l.f.x != null) { var a = mid(endOf(l.s, set.o)), b = mid(endOf(l.f, set.o)); lines += '<line class="lnk2' + nw("lk:" + l.s.id + l.f.id) + '"' + tn("A2") + ' x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/><circle class="lnk2"' + tn("A2") + ' cx="' + a[0] + '" cy="' + a[1] + '" r="' + (c * .4).toFixed(1) + '"/><circle class="lnk2"' + tn("A2") + ' cx="' + b[0] + '" cy="' + b[1] + '" r="' + (c * .4).toFixed(1) + '"/>'; }
@@ -2509,23 +2502,8 @@ function make(cfg) {
         body: low.length ? '<div class="tankl">' + low.map(function (u) { var on = rl.indexOf(u.id) >= 0, m = E.magMax(g, u), why = E.reloadWhy(g, sd, u), n = m ? E.magOf(u) : u.salvos || 0, mx = m || U[u.type].salvos;
           return rowBtn({act: "reload", val: u.id, on: on, off: !canTeam("reload") || (!on && (!!why || !rFree)), art: thumb(u.type, sd), name: u.label, sub: n + " of " + mx + (m ? " missiles" : " salvos") + (why ? " · must land at a base" : "")}); }).join("") + "</div>" : '<p class="note">Every fighter, SAM and bomber is full.</p>'});
     }
-    /* the A5/A9: lessons from the last day, then tomorrow's objective */
-    if (has("lesson")) {
-      var L = E.lessonsNow(g, sd), pickable = L.offer.length > 0 && L.left > 0 && !g.over, cl = canTeam("lesson"), lsv = L.offer.indexOf(ui.lsv) >= 0 ? ui.lsv : null, gotAll = Object.keys(L.got || {});
-      out.push({k: "lesson", seat: "A5", art: img("br-debrief", "", ""), title: "Lessons learned", status: pickable ? (L.met ? "Objective met: pick " + L.left + (L.left > 1 ? " lessons" : " more lesson") : "Pick " + L.left + " from yesterday") : g.turn === 1 ? "The first ones come after day 1" : L.offer.length || !lateBusy() ? "Picked for today" : "Coming after the playback", done: !pickable, todo: pickable && !lk, urgent: pickable && cl, wide: true,
-        text: pickable ? "Each one works at once. Most last the rest of the match." : "",
-        body: (pickable ? '<div class="tankl lsl">' + L.offer.map(function (k) { var l = E.lessonOf(k); return rowBtn({act: "lesson", val: k, on: lsv === k, off: !cl, name: l.name, sub: "<strong>" + esc(l.fx) + "</strong><em>" + esc(l.why) + "</em>"}); }).join("") + "</div>" + (cl ? '<button type="button" class="btn go okgo" data-act="lessonlock"' + (lsv ? "" : " disabled") + ">Lock in " + (lsv ? esc(E.lessonOf(lsv).name) : "a lesson") + "</button>" : "") : "") +
-          (gotAll.length ? '<p class="gsl">Learned so far</p><ul class="lsn">' + gotAll.map(function (k) { var l = E.lessonOf(k); return "<li><b>" + esc(l.name) + "</b> " + esc(l.fx) + "</li>"; }).join("") + "</ul>" : "")});
-    }
-    if (has("goal")) {
-      var gl = o.goal, cg = canTeam("goal"), today = E.goalNow(g, sd), last = g.turn >= g.turns, isGoal = function (k, id) { return !!gl && gl.k === k && gl.id === id; };
-      var v0 = view() || {enemies: [], buildings: []}, tg = v0.enemies.concat((v0.buildings || []).filter(function (b) { return b.side !== sd; })).filter(function (t) { return t.x != null && !E.goalWhy(g, sd, {k: "destroy", id: t.id}, o); });
-      out.push({k: "goal", seat: "A5", art: img("br-coa", "", ""), title: "Tomorrow's objective", status: last ? "This is the last day" : gl ? esc(goalTitle(gl)) : "Pick one", done: !!gl || last, todo: !gl && !last && !lk, urgent: !gl && !last && cg, wide: true,
-        text: last ? "" : "Tell the staff what tomorrow is for. Meet it and you pick two lessons, not one.",
-        body: (today ? '<p class="gsl">Today</p><p class="gtoday"><b>' + esc(goalTitle(today)) + "</b> " + esc(E.GOALS[today.k].text.replace("tomorrow", "today").replace("the end of today", "the end of today")) + "</p>" : "") +
-          (last ? "" : '<p class="gsl">Islands</p><div class="tankl">' + SC.islands.map(function (i) { var k = E.goalWhy(g, sd, {k: "take", id: i.id}, o) ? "defend" : "take"; return rowBtn({act: "goal", k: k, val: i.id, on: isGoal(k, i.id), off: !cg, name: (k === "take" ? "Take " : "Defend ") + i.name, sub: esc(E.GOALS[k].text)}); }).join("") + "</div>" +
-          '<p class="gsl">Destroy a target you can see</p>' + (tg.length ? '<div class="tankl">' + tg.slice(0, 8).map(function (t) { var b = !U[t.type]; return rowBtn({act: "goal", k: "destroy", val: t.id, on: isGoal("destroy", t.id), off: !cg, art: b ? '<span class="uthumb">' + img(itemArt("bld:" + t.kind, E.OTHER[sd]), "", "") + "</span>" : thumb(t.type === "decoy" ? t.looks : t.type, E.OTHER[sd]), name: b ? (B[t.kind] || {}).name || t.kind : t.label || U[t.type].short, sub: sec([t.x, t.y])}); }).join("") + "</div>" : '<p class="note">No enemy in sight right now.</p>'))});
-    }
+    /* the A5/A9's decisive point and its advantage. Every seat can open it from the map; only the A5/A9 has the card. */
+    out.push(dpItem(sd, has("dp"), lk));
     /* the A4/A7 sees which bases need its engineers, only while one does (Captain Russell, 24 Dec 2026) */
     var hurtB = has("reload") ? Object.keys(g.bases).map(function (k) { return g.bases[k]; }).filter(function (b) { return b.side === sd && E.baseHurt(b); }) : [];
     if (hurtB.length) {
@@ -2541,7 +2519,42 @@ function make(cfg) {
   }
   /* the A2/A6's half-made datalink pick stays on this screen until both ends are picked */
   function lkPick() { var o = O() || {}, l = o.link || (ui.lk && ui.lkDay === st().turn ? ui.lk : null) || {}, ok = function (id, f) { var u = id && unit(id); return u && u.side === cfg.side() && f(st(), u.side, u) ? id : null; }; ui.lkDay = st().turn; return {s: ok(l.s, E.linkSensor), f: ok(l.f, E.linkFighter)}; }
-  function goalTitle(q) { var p = E.goalPlace(st(), cfg.side(), q), n = q.name || p.name; if (q.k === "destroy") { var t = ((view() || {}).enemies || []).filter(function (e) { return e.id === q.id; })[0]; if (t) n = t.label || U[t.type].short; } return {take: "Take ", defend: "Defend ", destroy: "Destroy "}[q.k] + n; }
+  /* Decisive points (Captain Russell, 25 Dec 2026): a sub-objective for the whole staff, then an advantage for reaching it. */
+  function dpArt(q, sd) {
+    var k = q && q.k, two = function (f) { return f + (sd === "china" ? "-china.webp" : ".webp"); };
+    if (k === "take") return "garrison-" + sd;
+    return {sky: two("lo-aa"), home: two("b-amh"), lift: sd === "china" ? "y20" : "c17", fuel: two("u-boom"), mark: "a-mark", look: two("f-isr"), build: two("b-ces"), outpost: sd === "china" ? "cneng" : "redhorse", hold2: "coa-hop", air4: "task-sweep.webp", sam: two("lo-sead"), base: "coa-base"}[k] || "br-coa";
+  }
+  function dpPips(q) { var h = "", i; for (i = 0; i < q.n; i++) h += '<i class="' + (i < q.have ? "on" : "") + '"></i>'; return '<span class="dpp" role="img" aria-label="' + Math.min(q.have, q.n) + " of " + q.n + '">' + h + "</span>"; }
+  function dpLeft(q) { var n = Math.max(1, q.until - st().turn + 1); return n === 1 ? "Last day" : n + " days left"; }
+  function dpSeats(p) { return p.seats.map(function (s) { return s === "A2" ? "A2/A6" : byName(s); }).join(" and "); }
+  function dpItem(sd, mine, lk) {
+    var g = st(), o = O(), D = E.dpNow(g, sd), can = canTeam("dp"), q = E.dpPlan(g, sd, o), w = D.wait[0], last = !D.board.length && !lateBusy(), body = "";
+    var row = function (p, id, sub) { var on = !!q && q.k === p.k && (q.id || null) === (id || null) && !(D.now === q);
+      return '<button type="button" class="tankr' + (on ? " on" : "") + '" data-act="dp" data-k="' + p.k + '"' + (id ? ' data-val="' + esc(id) + '"' : "") + ' aria-pressed="' + on + '"' + (can ? "" : " disabled") + '><span class="uthumb">' + img(dpArt(p, sd), "", "") + "</span><span><b>" + esc(id ? E.dpName({k: p.k, id: id}) : p.name) + "</b><small>" + esc(sub || p.text) + "</small><small class=\"dpd\">" + p.days + " days · " + dpSeats(p) + "</small></span>" + (on ? "<i>✓</i>" : "") + "</button>"; };
+    if (w) body += '<p class="gsl">Reached: ' + esc(w.name) + '. ' + (can ? "Pick one advantage" : "One of these") + '</p><div class="tankl lsl">' + w.offer.map(function (k) { var a = E.advOf(k), on = ui.advv === k; return '<button type="button" class="tankr' + (on ? " on" : "") + '" data-act="adv" data-val="' + k + '" aria-pressed="' + on + '"' + (can ? "" : " disabled") + "><span><b>" + esc(a.name) + "</b><small><strong>" + esc(a.fx) + "</strong></small></span>" + (on ? "<i>✓</i>" : "") + "</button>"; }).join("") + "</div>" +
+      (can ? '<button type="button" class="btn go okgo" data-act="advlock"' + (w.offer.indexOf(ui.advv) >= 0 ? "" : " disabled") + ">Lock in " + (w.offer.indexOf(ui.advv) >= 0 ? esc(E.advOf(ui.advv).name) : "an advantage") + "</button>" : "");
+    /* a point picked today is the gold row in the list, so the box is for one already under way and for the other seats */
+    if (q && (q === D.now || !mine)) { var p = E.pointOf(q.k); body += '<div class="dpnow"><span class="uthumb">' + img(dpArt(q, sd), "", "") + "</span><span><b>" + esc(q.name) + "</b><small>" + esc(p.text) + '</small><span class="dpr">' + dpPips(q) + "<em>" + dpLeft(q) + "</em></span><small>" + dpSeats(p) + "</small></span></div>"; }
+    if (D.board.length && mine && !w) {
+      var open = !D.now || ui.dpsw, grp = function (t) { return D.board.map(E.pointOf).filter(function (p) { return p.tier === t; }).map(function (p) {
+        return p.k !== "take" ? row(p) : SC.islands.filter(function (i) { return g.islands[i.id].holder !== sd; }).map(function (i) { return row(p, i.id); }).join(""); }).join(""); };
+      if (D.now && can) body += '<button type="button" class="lnk dpsw" data-act="dpsw">' + (o.dp ? "Keep " + esc(D.now.name) : ui.dpsw ? "Hide the list" : "Switch to another (progress is lost)") + "</button>";
+      if (open) body += '<p class="gsl">Major: a major advantage</p><div class="tankl">' + grp("major") + '</div><p class="gsl">Minor: a small advantage</p><div class="tankl">' + grp("minor") + "</div>";
+    }
+    var got = Object.keys(D.got); if (got.length) body += '<p class="gsl">Advantages gained</p><ul class="lsn">' + got.map(function (k) { var a = E.advOf(k); return "<li><b>" + esc(a.name) + "</b> " + esc(a.fx) + "</li>"; }).join("") + "</ul>";
+    return {k: "dp", quiet: !mine, seat: "A5", art: img(q ? dpArt(q, sd) : "br-coa", "", ""), title: "Decisive point", status: w ? (mine ? "Reached: pick an advantage" : "Reached: the A5/A9 picks an advantage") : q ? esc(q.name) : last ? "Nothing left to pick" : mine ? "Pick one for the staff" : "The A5/A9 picks it",
+      done: !w && (!!q || last), todo: !lk && mine && (!!w || (!q && !last)), urgent: can && (!!w || (!q && !last)), wide: true, text: q || w || !mine ? "" : "A step toward the islands or their Main Base. Reach it in time and your side gains an advantage.", body: body};
+  }
+  /* the whole staff's tracker, inside the map frame beside Drop pin */
+  function drawDp(sd) {
+    var b = ui.dpBtn; if (!b || lateBusy()) return;
+    var g = st(), o = sd && O(), show = !!(o && g && !g.over && g.dp), D = show && E.dpNow(g, sd), q = show && E.dpPlan(g, sd, o), w = show && D.wait[0], can = canTeam("dp");
+    b.hidden = !show || !(q || w || (can && D.board.length)); if (b.hidden) return;
+    b.classList.toggle("urgent", can && !!(w || !q)); b.classList.toggle("on", ui.act === "dp");
+    b.innerHTML = img(seatArt("A5"), "", "") + '<span class="dpn">' + (w ? "Advantage gained" : q ? esc(q.name) : "Pick a decisive point") + "</span>" + (q && !w ? dpPips(q) + "<em>" + dpLeft(q) + "</em>" : "");
+    b.title = "Decisive point" + (q ? ": " + E.pointOf(q.k).text : "");
+  }
   function actDetail(q) {
     return '<section class="card ucard sel bdet adet"><div class="uhead">' + (q.seat ? seatPic('<span class="uthumb">' + q.art + "</span>", q.seat, q.title) : '<span class="uthumb">' + q.art + "</span>") + '<div class="uht"><b>' + q.title + "</b><small" + (q.todo ? ' class="todo"' : "") + ">" + q.status + "</small></div></div>" +
       (q.text ? '<p class="bdtx">' + (q.thtml ? q.text : esc(q.text)) + "</p>" : "") + (q.body ? '<div class="aopts' + (q.wide ? " wide" : "") + '">' + q.body + "</div>" : "") + (q.foot || "") +
@@ -2586,6 +2599,7 @@ function make(cfg) {
     /* The rest pick into the selection box, where their options live (Captain Russell, 13 Dec 2026). A screen
        without a selection box (the White Cell console) keeps the options on the card. */
     actionItems(sd).forEach(function (q) {
+      if (q.quiet) return;   /* the decisive point, for the seats that don't pick it: it opens from the map */
       /* The Satellite card shows no line under the title; the gold glow says when they wait (Captain Russell, 14 Dec 2026). */
       var qs = q.k === "sat" ? "" : q.status;
       if (q.k === "sat" && mineU.some(function (u) { var a = offMap(u) && aiOf(u); return a && a.k === q.k; })) return;   /* it is a unit card above */
@@ -2705,9 +2719,8 @@ function make(cfg) {
     var wt = function (key) { return (o.approve || {})[key] === true ? "" : " <small>(awaiting JFACC)</small>"; };
     if (!took) E.satAims(o).forEach(function (q) { add("A2", "Satellite aimed at <b>" + sec(q.at) + "</b>." + wt(q.key)); });
     var ln = linkNow(o); if (ln) add("A2", "Datalink: <b>" + esc(ln.s.label) + "</b> to <b>" + esc(ln.f.label) + "</b>.");
-    var gt0 = E.goalNow(g, sd); if (gt0) add("A5", "Today's objective: <b>" + esc(goalTitle(gt0)) + "</b>.");
-    if (o.goal) add("A5", "Tomorrow's objective: <b>" + esc(goalTitle(o.goal)) + "</b>.");
-    (E.lessonsNow(g, sd).log || []).filter(function (l) { return l.day === g.turn; }).forEach(function (l) { add("A5", "Lesson learned: <b>" + esc(E.lessonOf(l.k).name) + "</b>."); });
+    var dq = E.dpPlan(g, sd, o); if (dq) add("A5", "Decisive point: <b>" + esc(dq.name) + "</b>, " + Math.min(dq.have, dq.n) + " of " + dq.n + ".");
+    E.dpNow(g, sd).took.filter(function (l) { return l.day === g.turn; }).forEach(function (l) { add("A5", "Advantage gained: <b>" + esc(E.advOf(l.k).name) + "</b>."); });
     (o.reload || []).forEach(function (id) { var ru = unit(id); if (ru) add("A4/A7", "Reloads <b>" + esc(ru.label) + "</b>."); });
     Object.keys(o.units || {}).forEach(function (id) {
       var u = unit(id), q = o.units[id]; if (!u || !u.alive) return; var so = E.seatOfType(u.type), e = endOf(u);
@@ -2827,7 +2840,7 @@ function make(cfg) {
     if (fo && ((fo.k === "burn" && d.kind === "air") || (fo.k === "isr" && d.see))) out.push(["Main effort", fo.name, fo.text]);
     if (linkOf(u)) out.push(["Datalink", linkOf(u).label, "lets it shoot " + E.LINK_REACH + " cell farther at any aircraft the sensor sees."]);
     var le = {radars: d.kind === "air", jink: d.kind === "air", tactics: d.kind === "air", rails: !!d.aa && !!d.mag, turn: d.kind === "air", route: !!d.carry, ground: u.type === "garrison", patrol: d.kind === "air" && d.seat === "A2", bda: !!(d.strike || d.salvos || d.missile), road: !!d.eng, fuel: !!d.reach};
-    Object.keys(E.lessonsNow(g, sd).got || {}).forEach(function (k) { if (le[k]) { var l = E.lessonOf(k); out.push(["Lesson", l.name, l.fx + "."]); } });
+    Object.keys(E.dpNow(g, sd).got || {}).forEach(function (k) { if (le[k]) { var l = E.advOf(k); out.push(["Advantage", l.name, l.fx + "."]); } });
     if (d.kind === "air" && u.parked) {
       var pl = E.fieldAt(g, sd, u.x, u.y);
       ["shelters", "maint", "fuelfarm"].forEach(function (k) { if (pl && B[k] && E.hasB(g, sd, k, pl)) out.push(["Building", B[k].name, B[k].text]); });
@@ -3116,9 +3129,10 @@ function make(cfg) {
       if (tl.length) ot.tank = tl; else delete ot.tank; changedUnit(u.id); longMoves(u); return redraw(); }
     if (act === "reload" && canTeam("reload") && val) { var rsd = cfg.side(), rl = (O().reload || []).slice(), ri = rl.indexOf(val); if (ri >= 0) rl.splice(ri, 1); else if (rl.length < E.reloadsFor(st(), rsd) && !E.reloadWhy(st(), rsd, unit(val))) rl.push(val); O().reload = rl; changedTeam("reload"); return redraw(); }
     if (act === "linkpick" && canTeam("link")) { var lk0 = lkPick(), lf = t.dataset.k; lk0[lf] = lk0[lf] === val ? null : val; ui.lk = lk0; O().link = lk0.s && lk0.f ? {s: lk0.s, f: lk0.f} : null; changedTeam("link"); return redraw(); }
-    if (act === "goal" && canTeam("goal")) { var gk = t.dataset.k, gc = O().goal; O().goal = gc && gc.k === gk && gc.id === val ? null : {k: gk, id: val}; changedTeam("goal"); return redraw(); }
-    if (act === "lesson" && canTeam("lesson")) { ui.lsv = ui.lsv === val ? null : val; return redraw(); }
-    if (act === "lessonlock" && canTeam("lesson") && ui.lsv && E.lessonsNow(st(), cfg.side()).left > 0) { O().lesson = [ui.lsv]; ui.lsv = null; changedTeam("lesson"); O().lesson = []; return redraw(); }
+    if (act === "dp" && canTeam("dp")) { var dk = t.dataset.k, di = t.dataset.val || null, dc = O().dp, dw = E.dpNow(st(), cfg.side()).now, same = function (x) { return !!x && x.k === dk && (x.id || null) === di; }; O().dp = same(dc) || same(dw) ? null : {k: dk, id: di}; changedTeam("dp"); return redraw(); }
+    if (act === "dpsw") { if (O().dp && canTeam("dp")) { O().dp = null; ui.dpsw = false; changedTeam("dp"); } else ui.dpsw = !ui.dpsw; return redraw(); }
+    if (act === "adv" && canTeam("adv")) { ui.advv = ui.advv === val ? null : val; return redraw(); }
+    if (act === "advlock" && canTeam("adv") && ui.advv && E.dpNow(st(), cfg.side()).wait.length) { O().adv = [ui.advv]; ui.advv = null; changedTeam("adv"); O().adv = []; return redraw(); }
     var unitActs = ["hold", "loadout", "task", "mode", "n", "clear-strike", "clear-salvo", "clear-fire", "clear"];
     if (unitActs.indexOf(act) >= 0 && mine(u)) {
       var o = ord(u.id);
@@ -3419,7 +3433,10 @@ function make(cfg) {
     if (cfg.side && cfg.view) { var thb = document.createElement("button"); thb.type = "button"; thb.className = "btn sm thrbtn"; thb.setAttribute("aria-pressed", "false");
       thb.title = "Shade where the enemy SAMs and fighters you see could shoot today"; thb.innerHTML = THR_SVG + "Threats";
       thb.addEventListener("click", function () { ui.threat = !ui.threat; thb.setAttribute("aria-pressed", String(ui.threat)); thb.classList.toggle("on", ui.threat); redraw(); });
-      ui.thrBtn = thb; bar.appendChild(thb); }
+      ui.thrBtn = thb; bar.appendChild(thb);
+      var dpb = document.createElement("button"); dpb.type = "button"; dpb.className = "btn sm dpbtn"; dpb.hidden = true;
+      dpb.addEventListener("click", function () { var was = ui.act === "dp"; only("act"); ui.act = was ? null : "dp"; redraw(); });
+      ui.dpBtn = dpb; bar.appendChild(dpb); }
     /* on the desktop Drop pin sits inside the map frame at the bottom left, across from the Map key (21 Dec 2026,
        usability pass); on a phone the map scrolls sideways, so it stays on the map column */
     var bmq = window.matchMedia ? window.matchMedia("(min-width:1000px)") : null;

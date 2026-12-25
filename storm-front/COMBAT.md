@@ -142,7 +142,7 @@ Each side sees enemy units only through its own sensors. What any unit of a side
   - **Stealth (Hidden from all enemy sensors until it shoots):** no sensor, satellite photo, signals intelligence or inject reveals it. Once it fires (at an aircraft or a missile) the enemy sees it at the end of that day and through the next day (`samHidden`).
   - **Hit and Run (after it fires, it moves to an adjacent tile for free):** its radar stays off until then, so the enemy sees it only within its sensors' normal range and Signals intelligence misses it. Right after the SAM step, and again after intercepts, a SAM that fired moves to a random next cell of its own land, so a strike on the cell it fired from finds nothing.
   - Old saves: Active reads as Enhanced Sensors and Silent as Stealth.
-- **Missiles.** A SAM carries 4 missiles and, since 24 Dec 2026 (Captain Russell, six-seat rework), a fighter 2 (3 with the Full racks lesson) (`mag` in `data.js`, `magMax`, `magOf`). Each shot at an aircraft and each intercept uses one; an empty SAM or fighter can't fire. A CCA has none of its own to track.
+- **Missiles.** A SAM carries 4 missiles and, since 24 Dec 2026 (Captain Russell, six-seat rework), a fighter 2 (3 with the Full racks advantage) (`mag` in `data.js`, `magMax`, `magOf`). Each shot at an aircraft and each intercept uses one; an empty SAM or fighter can't fire. A CCA has none of its own to track.
 - **Satellite approval** (Captain Russell, 19 Dec 2026): the A2/A6 aims the photo and it goes to the JFACC at once; the A2/A6 may change it until the JFACC approves. An approved photo is taken at once, one never approved by the end of the day isn't taken, and a denied one is cleared.
 - **No cyber and six seats** (Captain Russell, 24 Dec 2026): Cyber Attack, Cyber Protection, the cyber team, the Cyber Operations Center, the A6 seat, the cable landing station and the Hardened networks and Pattern analysis upgrades are gone. The A2 became the A2/A6 and runs the satellite; Satellite constellation is its upgrade, in Pattern analysis's place.
 - **Satellites** are overhead every turn (Captain Russell, 13 Dec 2026). The A2/A6 picks a cell and, once the JFACC approves, the photo covers that cell and the ring around it (7 cells; 19 with the Satellite constellation upgrade). At the map's edge the cells off the map are simply missing. A decoy in the photo still looks like the unit it imitates: only a hit gives it away.
@@ -401,27 +401,51 @@ Captain Russell, 24 Dec 2026: every seat should have about the same number of ch
 
 - **JFACC: the main effort**, taken over from the A5/A9 (Main effort, above).
 - **DIRMOBFOR: tankers extend range.** An aircraft on a tanker's refuel plan can move 2 cells farther that day (`TANK_MOVE`) as long as it ends within 3 cells of where the tanker ends (`moveCells`, `tankerFor`). The refueling event says it flew farther.
-- **DIRMOBFOR: supply runs.** An empty airlifter on the Main Base can load supplies instead of units (cargo `supply`, alone). Delivered (order `deliver`) at the end of the day on an island its side holds they pay 4 supply, on an open Outpost 2 (`SUPPLY_RUN`), and 1 more with the Known routes lesson. Supplies are lost with the airlifter.
+- **DIRMOBFOR: supply runs.** An empty airlifter on the Main Base can load supplies instead of units (cargo `supply`, alone). Delivered (order `deliver`) at the end of the day on an island its side holds they pay 4 supply, on an open Outpost 2 (`SUPPLY_RUN`), and 1 more with the Known routes advantage. Supplies are lost with the airlifter.
 - **A3: two fighters at the start, and group orders** (a screen feature: several aircraft take one right click; every move is still its own order).
 - **A2/A6: the datalink** (team field `link`, {s: sensor, f: fighter}). For one day that fighter also shoots at aircraft 1 cell past its own range (`LINK_REACH`), if the sensor sees them from where it ends the day. The sensor must be a drone or a radar plane that is not damaged. Nothing else about the shot changes.
 - **A4/A7: missiles for the fighters** (Missiles, above), and SAMs that reach 3 cells.
-- **A5/A9: tomorrow's objective** (team field `goal`, {k, id}): take an island (hold it at the end of tomorrow), defend one (still hold it after an enemy the side can see comes within 3 cells, `GOAL_NEAR`) or destroy a target the side sees now. It is checked at the end of the next day (step 9b).
-- **A5/A9: lessons learned** (`LESSONS`). After each day the game offers up to three small upgrades that fit what happened that day; the A5/A9 takes one, or two if the day's objective was met. A lesson works at once. Most last the rest of the match and can be learned once; Trim the waste (+3 supply) and Write it up (+1 research point) pay once each time.
+- **A5/A9: decisive points and advantages** (Captain Russell, 25 Dec 2026; one job that replaced tomorrow's objective and the lessons learned). The A5/A9 picks a decisive point, a sub-objective on the way to holding the islands or destroying the enemy Main Base (team field `dp`, {k, id}; `POINTS`, `dpWhy`, `dpPlan`). It counts from the day it is picked, and the whole staff sees it with its progress.
+  - Each day's list has three minor and up to three major points, dealt from the match's seed (`dpBoard`); Take an island is always on it while there is one to take, for any island the side doesn't hold. Only one point is worked at a time. Switching starts the new one from zero.
+  - Progress is counted at the end of each day (step 9b, `dpDay`, `dpClose`). Decoys never count as hits. Points that need days in a row start over when a day misses. A point not reached by its last day closes with nothing.
+  - Reaching one offers three advantages of its size, and the A5/A9 picks one (`adv`, `takeAdv`). It works at once. Minor ones last the rest of the match and come up once, except the ones that pay "now". A point reached on day 10 brings no advantage.
+  - The other side never sees your point, your progress or your advantages.
 
-| Lesson | Offered after | Effect |
+| Point | Size | What it takes | Days open |
+|---|---|---|---|
+| Contest the sky | minor | Hit 2 enemy aircraft. | 3 |
+| Bring everyone home | minor | Two days in a row, fly 3 or more aircraft and lose no units. | 4 |
+| Keep the bridge open | minor | Airlift 2 loads: garrisons, SAMs, engineers or supplies. | 4 |
+| Extend our reach | minor | Refuel 2 aircraft in the air. | 3 |
+| Find and finish | minor | Hit a target the A2/A6 designated that day. | 3 |
+| Find the enemy | minor | Have 5 enemy units in sight at the end of a day. | 3 |
+| Build up the base | minor | Finish 2 buildings. | 3 |
+| Open an Outpost | minor | Open one with an engineer team. | 4 |
+| Take an island | major | Hold it for 2 days in a row. | 5 |
+| Hold two islands | major | Hold both at the end of the same day. | 5 |
+| Win air superiority | major | Shoot down 2 enemy aircraft. | 4 |
+| Open a corridor | major | Hit or silence an enemy SAM. | 4 |
+| Hit their bases | major | Hit an enemy base or Outpost twice. | 5 |
+
+| Advantage | Size | Effect |
 |---|---|---|
-| Map their radars | an enemy SAM shot at your aircraft | aircraft spot enemy SAMs from 1 cell farther |
-| Break the lock | an enemy SAM hit your aircraft | enemy SAMs hit your aircraft 15% less often |
-| Study their tactics | enemy fighters hit your aircraft | enemy fighters hit your aircraft 15% less often |
-| Full racks | your fighters fired | fighters carry 3 missiles |
-| Fast turnaround | an aircraft was damaged | damaged aircraft are repaired the day they land |
-| Known routes | your airlift made a delivery | every supply run brings 1 more supply |
-| Learn the ground | your garrison fought | garrisons win ground fights 15% more often |
-| Wider patrols | your drones or radar planes flew | drones and radar planes move 1 cell farther |
-| Faster loading | SAMs or fighters fired | 1 more reload every day |
-| Damage assessment | your aircraft struck a target | strikes and missiles hit 15% more often |
-| Ready convoys | engineers worked on a base | engineer teams move 1 cell farther |
-| Share the picture | the A2/A6 designated a target or its datalink was used | 3 designated targets a day |
-| Fuel planning | an aircraft needed fuel in the air | 1 more fuel range for every aircraft |
-| Trim the waste | any day | +3 supply now |
-| Write it up | any day | +1 research point now |
+| Map their radars | minor | Your aircraft spot enemy SAMs from 1 cell farther |
+| Break the lock | minor | Enemy SAMs hit your aircraft 15% less often |
+| Study their tactics | minor | Enemy fighters hit your aircraft 15% less often |
+| Full racks | minor | Fighters carry 3 missiles, not 2 |
+| Fast turnaround | minor | Damaged aircraft are repaired the day they land |
+| Known routes | minor | Every supply run brings 1 more supply |
+| Learn the ground | minor | Your garrisons win ground fights 15% more often |
+| Wider patrols | minor | Drones and radar planes move 1 cell farther |
+| Faster loading | minor | 1 more reload every day |
+| Damage assessment | minor | Your strikes and missiles hit 15% more often |
+| Ready convoys | minor | Engineer teams move 1 cell farther |
+| Share the picture | minor | The A2/A6 designates 3 targets a day, not 2 |
+| Fuel planning | minor | Every aircraft has 1 more fuel range |
+| Extra supplies | minor | +4 supply now |
+| Research notes | minor | +2 research points now |
+| Reinforcements | major | A free stealth multirole fighter lands at your Main Base now |
+| Full recovery | major | Every fighter, SAM and bomber is reloaded and every damaged aircraft is repaired now |
+| Major resupply | major | +9 supply now |
+| Breakthrough | major | +4 research points now |
+| World opinion | major | +4 VP now |
