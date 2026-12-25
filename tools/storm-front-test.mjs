@@ -674,23 +674,23 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 {
   const P = require("../storm-front/plan.js");
   const p = P.blank();
-  p.step = 4;
+  p.step = P.SI.enemy; p.pick.perk = "isr";
   ok(P.applyPatch(p, ["A5"], "lobby", "intel.likely", "x") && !P.applyPatch(p, ["A2"], "lobby", "intel.likely", "x2"), "the A5/A9 writes the enemy COAs, not the A2");
   ok(!P.applyPatch(p, ["A3"], "lobby", "intel.likely", "y"), "A3 can't write the intel estimate");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "intel.dangerous", "m") && !P.applyPatch(p, ["JFACC"], "plan", "bases.main", [15, 4], "usa"), "the JFACC can't do the A5/A9's planning (bases, COAs, enemy picture)");
-  p.step = 3;
+  p.step = P.SI.coas;
   ok(P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "hop"), "usa") && p.coas[0].sch === "hop", "the A5/A9 builds a COA");
   ok(!P.applyPatch(p, ["A3"], "plan", "coas.1", P.newCoa("usa", "sweep"), "usa"), "only the A5/A9 builds COAs");
   ok(!P.applyPatch(p, ["A3"], "plan", "pick.coa", 0), "only the JFACC picks the COA");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 2) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", "seize"), "the COA must be one the A5/A9 built");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0), "the JFACC can't pick before the Decision step");
-  p.step = P.SI.perk;
-  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.perk", "isr") && !P.applyPatch(p, ["A5"], "plan", "pick.perk", "nope") && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && P.activePerk(p) === "isr" && p.step === P.SI.decide && !P.planDone(p), "the A5/A9 picks the perk, not the JFACC, which opens the Decision");
+  p.step = P.SI.perk; p.pick.perk = null;
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.perk", "isr") && !P.applyPatch(p, ["A5"], "plan", "pick.perk", "nope") && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && P.activePerk(p) === "isr" && p.step === P.SI.bases && !P.planDone(p), "the A5/A9 picks the perk, not the JFACC, which opens Main Base"); p.step = P.SI.decide;
   ok(!P.applyPatch(p, ["JFACC"], "orders", "pick.coa", 0), "the plan locks once play starts");
   ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.activeCoa(p) === "hop" && P.planDone(p), "the JFACC picks a COA, and planning is done");
   ok(!P.applyPatch(p, ["A5"], "plan", "pick.perk", null) && p.pick.perk === "isr", "the perk locks once picked");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "opord.mission", "m"), "the OPORD is gone");
-  const p9 = P.blank(); p9.step = 4;
+  const p9 = P.blank(); p9.step = P.SI.enemy; p9.pick.perk = "isr";
   ok(P.applyPatch(p9, ["A5"], "plan", "intel.likely", "x".repeat(900)) && p9.intel.likely.length === 240, "text is cut to its limit");
   const old = {intel: {likely: "a", dangerous: "b"}, coas: [], pick: {coa: 0, why: ""}, opord: {}, dps: []};
   P.fix(old);
@@ -721,10 +721,10 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(v.coa === "hop" && !/"base"|"fleet"/.test(JSON.stringify([v.coa, v.sidePerk])) && JSON.stringify(v.sidePerk).includes("isr"), "each side sees only its own COA and perk");
   const r = E.resolve(g, {usa: {units: {}}, china: {units: {}}}).state;
   ok(r.coa.china === "base" && E.hasPerk(r, "china", "fleet"), "the COA and the perk hold day to day");
-  const P = require("../storm-front/plan.js"), p = P.blank(); p.step = 3;
+  const P = require("../storm-front/plan.js"), p = P.blank(); p.step = P.SI.coas; p.pick.perk = "isr";
   P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "sweep"), "usa"); P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "base"), "usa");
-  p.step = P.SI.perk;
-  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "sweep", "no COA before the perk; the COA locks once picked");
+  p.step = P.SI.perk; p.pick.perk = null;
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && (p.step = P.SI.decide) && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "sweep", "no COA before the perk; the COA locks once picked");
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.1", null) && p.coas[1], "the COAs lock with the pick");
 }
 
@@ -741,7 +741,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(m.length === 1 && m[0].d === 1 && "isl" in m[0] && "air" in m[0] && "kills" in m[0] && "airLost" in m[0], "a day records the side's measures of effectiveness");
   ok(E.view(r.state, "usa").moe.length === 1 && E.view(r.state, "china").moe.length === 1, "each side sees its own MOEs");
   // a COA: one of the five and its target
-  const p = P.blank(); p.step = 3;
+  const p = P.blank(); p.step = P.SI.coas; p.pick.perk = "isr";
   const t = P.newCoa("china", "base");
   ok(t.sch === "base" && t.opt === "gar" && P.newCoa("china", "air") === null, "a new COA comes with its first target; a perk is not a COA");
   ok(Object.keys(P.SCH).join() === Object.keys(E.COAS).join() && Object.values(P.SCH).every(s => s.opt[1].length >= 2), "five COAs, each with a few targets");
@@ -771,8 +771,8 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(E.FOCUS.some(f => f.k === bo.mainEffort), "the computer staff picks a main effort itself");
   // the decision: recommend, lock
   ok(P.applyPatch(p, ["A5"], "plan", "pick.rec", 1) && !P.applyPatch(p, ["A3"], "plan", "pick.rec", 0), "the A5/A9 recommends a COA");
-  p.step = P.SI.perk;
-  ok(P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "sweep" && P.planDone(p), "lock in the perk, then the COA");
+  p.step = P.SI.perk; p.pick.perk = null;
+  ok(P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && (p.step = P.SI.decide) && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "sweep" && P.planDone(p), "lock in the perk, then the COA");
   const o3 = P.fix({v: 3, step: 6, coas: [{sch: "hop", opt: "port"}, null, null], pick: {coa: 0, rec: 0, perk: null}}), o4 = P.fix({v: 3, step: 6, coas: [{sch: "hop", opt: "port"}, null, null], pick: {coa: 0, rec: 0, perk: "isr"}});
   ok(o3.step === P.SI.perk && o3.pick.coa === null && P.planDone(o4) && o4.step === P.SI.decide, "a plan saved before the Perk moved picks its perk first; a finished one stays finished");
   // daily calls during play
@@ -884,27 +884,32 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 // Planning steps (Captain Russell, 19 Dec 2026): Mission analysis, Bases, Build COAs, Enemy COAs, Decision, in order, each locked once done
 {
   const P = require("../storm-front/plan.js"), p = P.blank();
-  ok(p.step === 0 && P.STEPS.map(s => s.k).join() === "mission,mod,bases,coas,enemy,perk,decide", "seven planning steps, starting at Mission analysis");
+  ok(p.step === 0 && P.STEPS.map(s => s.k).join() === "mission,mod,perk,bases,coas,enemy,decide", "seven planning steps, starting at Mission analysis");
   ok(P.STEPS.every(s => s.who.join() === (s.k === "decide" ? "JFACC" : "A5")), "the A5/A9 leads every step but the Decision");
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "sweep"), "usa") && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 4], "usa"), "nothing past the current step can change");
   ok(!P.applyPatch(p, ["A3"], "plan", "step", 1) && !P.applyPatch(p, ["JFACC"], "plan", "step", 1) && !P.applyPatch(p, ["A5"], "plan", "step", 2) && P.applyPatch(p, ["A5"], "plan", "step", 1) && p.step === 1, "the A5/A9 finishes mission analysis; steps can't be skipped");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "step", 2) && !P.applyPatch(p, ["A5"], "plan", "step", 2, "usa") && p.step === 1, "Modernization is step 2, the A5/A9's, and waits for the first talent");
   ok(!P.applyPatch(p, ["A5"], "plan", "pick.first", "pods", "usa") && !P.applyPatch(p, ["A5"], "plan", "pick.first", "reserve", "usa") && !P.applyPatch(p, ["JFACC"], "plan", "pick.first", "cruise", "usa"), "the first talent is a top one from your own tree, picked by the A5/A9");
-  ok(P.applyPatch(p, ["A5"], "plan", "pick.first", "cruise", "usa") && p.pick.first === "cruise" && p.step === P.SI.bases && !P.applyPatch(p, ["A5"], "plan", "pick.first", "mdef", "usa"), "locking it in opens Main Base, and it can't change");
+  ok(P.applyPatch(p, ["A5"], "plan", "pick.first", "cruise", "usa") && p.pick.first === "cruise" && p.step === P.SI.perk && !P.applyPatch(p, ["A5"], "plan", "pick.first", "mdef", "usa"), "locking it in opens the Perk, and it can't change");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 3, "usa") && P.stepBlock(p, "usa") === "Lock in a perk." && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr", "usa") && p.step === P.SI.bases, "the Perk is step 3 and opens Main Base");
   { const t = P.blank(); t.step = 1; const th = P.planHtml(t, "usa", {seats: ["A5"], phase: "plan", tab: "mod"});
     ok(/Supercruise/.test(th) && /Lock in a talent/.test(th) && /China \(enemy\)/.test(th), "the step shows your side's tree with a switch to the enemy's");
-    const old = {step: 3, coas: [null, null, null]}; ok(P.fix(old).step === 4, "an older plan moves up one step past Mission analysis"); }
-  ok(!P.applyPatch(p, ["A5"], "plan", "step", 3, "usa"), "the Main Base step needs its spot");
+    const old = {step: 3, coas: [null, null, null]}; ok(P.fix(old).step === P.SI.perk, "an older plan past Modernization with no perk picks it now");
+    const o5 = P.fix({v: 4, step: 3, coas: [{sch: "hop", opt: "port"}, null, null], pick: {coa: null, rec: 0, perk: null}}), o6 = P.fix({v: 4, step: 6, coas: [{sch: "hop", opt: "port"}, null, null], pick: {coa: null, rec: 0, perk: "isr"}});
+    ok(o5.step === P.SI.perk && o5.coas[0].sch === "hop" && o6.step === P.SI.decide && P.fix(o6).step === P.SI.decide, "a plan saved before the Perk moved up picks it next and keeps its COAs; one at the Decision stays there");
+    const mb = P.planHtml(P.blank(), "usa", {seats: ["A5"], phase: "plan", tab: "mission"});
+    ok(/Mission objective<\/h2>/.test(mb) && mb.split("Alternatively, you may destroy the enemy Main Base to instantly win the wargame.").length === 2 && !/study the map/.test(mb), "Mission analysis opens on the mission objective, said once"); }
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 4, "usa"), "the Main Base step needs its spot");
   ok(!P.applyPatch(p, ["A5"], "plan", "bases.main", [2, 4], "usa"), "a base must be on your own home land");
   ok(!P.applyPatch(p, ["A4/A7"], "plan", "bases.main", [15, 4], "usa") && P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 4], "usa") && !P.applyPatch(p, ["A5"], "plan", "bases.o1", [15, 9], "usa"), "only the A5/A9 places the Main Base, and no Outposts in planning");
-  ok(P.applyPatch(p, ["A5"], "plan", "step", 3, "usa") && p.step === 3 && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 7], "usa"), "lock in locations: the bases can't change after");
-  ok(!P.applyPatch(p, ["A5"], "plan", "step", 4, "usa"), "Build COAs needs at least one COA");
+  ok(P.applyPatch(p, ["A5"], "plan", "step", 4, "usa") && p.step === 4 && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 7], "usa"), "lock in locations: the bases can't change after");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 5, "usa"), "Build COAs needs at least one COA");
   P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "sweep"), "usa");
-  ok(!P.applyPatch(p, ["A5"], "plan", "step", 4, "usa") && P.stepBlock(p, "usa") === "Build all three COAs.", "Build COAs needs all three COAs");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 5, "usa") && P.stepBlock(p, "usa") === "Build all three COAs.", "Build COAs needs all three COAs");
   P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "hop"), "usa"); P.applyPatch(p, ["A5"], "plan", "coas.2", P.newCoa("usa", "feint"), "usa");
-  ok(!P.applyPatch(p, ["A5"], "plan", "step", 4, "usa") && P.stepBlock(p, "usa") === "Recommend one COA to the JFACC.", "Build COAs needs a recommendation");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 5, "usa") && P.stepBlock(p, "usa") === "Recommend one COA to the JFACC.", "Build COAs needs a recommendation");
   ok(!P.applyPatch(p, ["A2"], "plan", "pick.rec", 0) && P.applyPatch(p, ["A5"], "plan", "pick.rec", 0) && /★ Recommended/.test(P.planHtml(p, "usa", {seats: ["A5"], phase: "plan", tab: "coas"})), "the A5/A9 recommends on Build COAs");
-  ok(!P.applyPatch(p, ["A5"], "plan", "intel.likely", "x") && P.applyPatch(p, ["A5"], "plan", "step", 4, "usa"), "the enemy picture waits for the COAs");
+  ok(!P.applyPatch(p, ["A5"], "plan", "intel.likely", "x") && P.applyPatch(p, ["A5"], "plan", "step", 5, "usa"), "the enemy picture waits for the COAs");
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "base"), "usa") && P.applyPatch(p, ["A5"], "plan", "intel.likely", "x"), "the COAs lock; the A5/A9 writes the enemy COAs");
   {
     // the Intelligence main effort shows as soon as it is locked in, and ends when the day resolves (21 Dec 2026)
@@ -915,10 +920,10 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     const nx = JSON.parse(JSON.stringify(r.state)); delete nx.meVis;
     ok(Object.keys(E.view(r.state, "usa").cells).length === Object.keys(E.view(nx, "usa").cells).length, "the Intelligence boost is gone the next day");
   }
-  ok(!P.applyPatch(p, ["A5"], "plan", "step", 5, "usa") && P.stepBlock(p, "usa") === "Pick the enemy's most likely and most dangerous COA.", "the enemy COAs need both picked");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 6, "usa") && P.stepBlock(p, "usa") === "Pick the enemy's most likely and most dangerous COA.", "the enemy COAs need both picked");
   ok(P.applyPatch(p, ["A5"], "plan", "intel.ml", {sch: "hop", opt: "i:" + E.SCENARIO.islands[0].id}) && p.intel.ml.opt === "i:" + E.SCENARIO.islands[0].id && P.applyPatch(p, ["A5"], "plan", "intel.md", {sch: "base", opt: "nope"}) && p.intel.md.opt === "gar" && !P.applyPatch(p, ["A5"], "plan", "intel.md", {sch: "zzz"}), "enemy schemes are checked: any island, a bad option falls back");
   ok(P.enemyArrows(p, "usa").length === 2 && P.enemyArrows(p, "usa")[0].x.arrows.length > 0, "both enemy COAs draw arrows");
-  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["A2"], "plan", "step", 5) && P.applyPatch(p, ["A5"], "plan", "step", 5) && !P.applyPatch(p, ["A5"], "plan", "step", 6) && P.stepSeat(p) === "A5" && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && P.stepSeat(p) === "JFACC" && /Our perk/.test(P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide"})) && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.stepSeat(p) === "", "the A5/A9 picks the perk, then the JFACC decides");
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["A2"], "plan", "step", 6) && P.stepSeat(p) === "A5" && P.applyPatch(p, ["A5"], "plan", "step", 6) && !P.applyPatch(p, ["A5"], "plan", "step", 7) && P.stepSeat(p) === "JFACC" && /Our perk/.test(P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide"})) && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.stepSeat(p) === "", "the A5/A9 finishes the enemy COAs, then the JFACC decides");
   ok(!P.applyPatch(p, ["A5"], "plan", "intel.likely", "y") && p.intel.likely === "x", "the enemy picture locks too");
   ok(!P.applyPatch(p, ["A5"], "plan", "pick.rec", 0), "the recommendation is locked after Build COAs");
   const B = P.basesOf(p, "usa"), x = P.expand("usa", {sch: "sweep", opt: "port"}, B);
@@ -939,7 +944,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok((dqh.match(/class="dcard usa/g) || []).length === 2 && /pmapc/.test(dqh), "the Decision has a card per COA beside the full map");
   ok(p.pick.coa == null || (/ccard lockd/.test(dh) && !/class="dcard/.test(dh)), "once locked in, only the picked COA shows");
   ok(!/Islands:/.test(dqh) && !/<th>Islands<\/th>/.test(dqh), "no Islands line in the matrix");
-  const q = P.blank(); q.step = 3; q.coas[0] = P.newCoa("usa", "sweep");
+  const q = P.blank(); q.step = P.SI.coas; q.pick.perk = "isr"; q.coas[0] = P.newCoa("usa", "sweep");
   ok(P.planHtml(q, "usa", {seats: ["A3"], phase: "plan", tab: "decide"}).indexOf("dcard") < 0, "a later step's tab can't be opened");
 }
 // Tanker refuel plans (Captain Russell, 21 Dec 2026): a tanker picks the aircraft it means to refuel; they are served first

@@ -223,7 +223,7 @@ function tpPick() {
     /* a test player finishes only its own steps: the A5/A9 every step but the Decision, the JFACC the Decision
        (Captain Russell, 23 Dec 2026). It keeps the scenario's Main Base spot. */
     var SI = SFPlan.SI, a5 = isTP(s + ":A5"), k0 = SFBot.pickCoa(sty);
-    if (a5 && p.step < SI.bases) { p.step = SI.bases; p.pick.first = p.pick.first || SFBot.pickTalent(sty, s); }
+    if (a5 && p.step < SI.bases) { p.step = SI.bases; p.pick.first = p.pick.first || SFBot.pickTalent(sty, s); p.pick.perk = p.pick.perk || SFBot.pickPerk(s); }
     if (a5 && p.step <= SI.coas) p.bases = E.defaultBases(s);
     if (a5 && p.step <= SI.coas && !p.coas.some(Boolean)) {
       [k0].concat(["hop", "sweep", "base"].filter(function (k) { return k !== k0; })).slice(0, 3).forEach(function (k, i) { p.coas[i] = SFPlan.newCoa(s, k, p.bases); });
@@ -231,9 +231,8 @@ function tpPick() {
     }
     if (a5 && p.step <= SI.enemy) {
       ["ml", "md"].forEach(function (w, i) { if (!p.intel[w]) { var k = SFBot.pickCoa(i ? "aggressive" : "balanced"); p.intel[w] = {sch: k, opt: SFPlan.SCH[k].opt[1][0][0]}; } });
-      p.step = SI.perk;
+      p.step = SI.decide;
     }
-    if (a5 && p.step === SI.perk && !p.pick.perk) { p.pick.perk = SFBot.pickPerk(s); p.step = SI.decide; }
     if (isTP(s + ":JFACC") && p.step === SI.decide && p.pick.coa == null && p.coas[p.pick.rec]) p.pick.coa = p.pick.rec;
     if (H.game && H.game.turn === 1 && p.step > SI.bases) E.setBases(H.game, s, SFPlan.basesOf(p, s));
   });

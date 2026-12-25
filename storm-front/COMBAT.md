@@ -347,9 +347,9 @@ The test mode's White Cell view has a button that releases the next inject, for 
 
 The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets; one cadet can hold several seats ("dual hatted"; with 4: JFACC + A5/A9, DIRMOBFOR + A4/A7, A3, A2/A6). On 23 Dec 2026 (Captain Russell) the old schemes of maneuver became the COAs, so our COAs and the enemy's most likely and most dangerous come from the same list, and the six old COA abilities became perks. The plan never scores; it changes play only through the perk.
 
-- **Planning room** (`plan.js`, in the lobby and the White Cell's planning time), seven steps: 1 Mission analysis, 2 Modernization (both sides' trees; the A5/A9 locks in the first talent, `pick.first`), 3 Main Base, 4 Build COAs, 5 Enemy COAs, 6 Perk, 7 Decision. The A5/A9 works every step but the Decision, which is the JFACC's. Only a step's own seat can work it.
+- **Planning room** (`plan.js`, in the lobby and the White Cell's planning time), seven steps: 1 Mission analysis, 2 Modernization (both sides' trees; the A5/A9 locks in the first talent, `pick.first`), 3 Perk, 4 Main Base, 5 Build COAs, 6 Enemy COAs, 7 Decision. The A5/A9 works every step but the Decision, which is the JFACC's. Only a step's own seat can work it.
   - Build COAs: the A5/A9 picks three of the five COAs, gives each a target and recommends one. The island order, the build order and the arrows on the map all follow from the COA and its target (`SCH`, `expand` in `plan.js`).
-  - Perk: the A5/A9 picks one perk and locks it in, before the Decision (Captain Russell, 23 Dec 2026). It holds whichever COA the JFACC picks.
+  - Perk: the A5/A9 picks one perk and locks it in, right after Modernization (Captain Russell, 25 Dec 2026). It holds whichever COA the JFACC picks.
   - Decision: one comparison matrix (target, map, risk) with the A5/A9's recommendation and the perk; the JFACC locks in one COA. Planning is then done.
 - **The five COAs** (`COAS` in `engine.js`, the same for both sides):
 

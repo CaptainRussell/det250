@@ -2789,7 +2789,8 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .pintro{display:flex;align-items:center;gap:6px 22px;min-height:56px;box-sizing:border-box;margin-top:10px;padding:7px 18px;border-radius:12px;background:var(--d250-surface-2);border:1px solid var(--d250-line-strong)}
 .pintro h2{flex:none;margin:0;font-size:24px;line-height:1.15;font-weight:800;color:var(--d250-ink)}
 .pintro p{margin:0;font-size:15.5px;line-height:1.3;color:var(--d250-ink)}
-@media (max-width:1599px){.pintro h2{font-size:21px;max-width:420px} .pintro p{font-size:14px}}
+.pintro.obj p{font-size:17px}
+@media (max-width:1599px){.pintro h2{font-size:21px;max-width:420px} .pintro p{font-size:14px} .pintro.obj p{font-size:14.5px}}
 @media (max-width:1000px){.pintro{flex-direction:column;align-items:flex-start} .pintro h2{max-width:none}}
 .phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1560px;margin:18px auto 0}
 .phase{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--d250-surface);border:1px solid var(--d250-line-strong)}
