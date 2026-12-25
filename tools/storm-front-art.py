@@ -80,7 +80,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'tal-reserve':('Reserve Force J-35A.jpg',.5,.5),'tal-layered':('Layered Defense HQ-9B.jpg',.5,.5),
  'tal-cstealth':('Counter Stealth Radar JY-27A.jpg',.5,.5),'tal-relaunch':('Rapid Relaunch Launch.webp',.5,.5),
  'tal-tel':('Rapid Relaunch Launchers.jpg',.5,.5),'tal-heavy':('Heavier Loads H-6K.jpg',.5,.5),'tal-sattgt':('Satellite Targeting.jpg',.5,.52),
- 'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-coa-china':('China Planning.jpeg',.5,.5),'br-debrief-china':('China Debrief.jpg',.5,1),'br-command':('Briefing Commander.webp',.6,.4),
+ 'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-coa-china':('China Planning Sand Table.jpg',.5,.45),'br-debrief-china':('China Debrief.jpg',.5,1),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
