@@ -262,14 +262,12 @@ function setCoa(st, side, k) {
   if (!st.coa[side]) st.coa[side] = k;
   return st.coa[side] === k;
 }
-/* The side's perk: one ability that lasts the whole match, picked by the A5/A9 before the Decision and locked. The same six on both sides, each with its own picture, one per side (3D renders since 23 Dec 2026). The White Cell
+/* The side's perk: one ability that lasts the whole match, picked by the A5/A9 before the Decision and locked. The same list on both sides, each with its own picture, one per side (3D renders since 23 Dec 2026). The White Cell
    laptop sets it when day 1 starts; test mode at the pick. The enemy never sees which one you picked. st.sidePerk, not
    st.perks, which holds the islands' bonuses. */
 var PERKS = [
   {k: "air", name: "Aces", fx: "A fighter that shoots down an aircraft hits more often",
     effect: "A fighter that shoots down an enemy aircraft becomes an ace. Its hit chance goes up 15% for the rest of the match, for example from 55% to 70%."},
-  {k: "seize", name: "Hold on landing", fx: "Garrisons hold an island the day they land",
-    effect: "A garrison holds an island, and scores it, the day it lands. Normally it takes until the next day."},
   {k: "strike", name: "Burn their stockpile", fx: "Every hit on an enemy base burns 2 supply",
     effect: "Every hit on an enemy Main Base or Outpost also destroys 2 of the enemy's supply."},
   {k: "isr", name: "Second look", fx: "2 satellite photos a day",
@@ -1853,7 +1851,7 @@ function resolve(prev, rawOrders) {
       if (onIsl(s) || landed[s + isl.id]) { log({k: "info", side: s, text: SIDE_NAME[s] + " already has a garrison on " + isl.name + "."}); return; }
       if (onIsl(OTHER[s])) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " couldn't land a garrison: " + SIDE_NAME[OTHER[s]] + " troops are on " + isl.name + "."}); return; }
       var gq = garrisonUnitsAboard(st, a)[0]; if (!gq) return;
-      landed[s + isl.id] = true; unload(st, a, gq); gq.landed = st.turn;
+      landed[s + isl.id] = true; unload(st, a, gq);
       log({k: "drop", side: s, at: [a.x, a.y], unit: gq.id, carrier: a.id, text: SIDE_NAME[s] + " " + a.label + " lands " + gq.label + " on " + isl.name + "."});
     });
     /* An engineer team that lived through the day starts its Outpost: paid now, open at the end of the next day (24 Dec 2026), or of the same day with Rapid base build */
@@ -1914,11 +1912,10 @@ function resolve(prev, rawOrders) {
   /* 8. Islands, points and income */
   SC.islands.forEach(function (isl) {
     var on = {};
-    /* a garrison holds from the day after it lands (Captain Russell, 22 Dec 2026), the same day with the Hold on landing perk */
-    var ready = {};
+    /* a garrison holds, and scores, the day it lands (Captain Russell, 25 Dec 2026: the rule for both sides, no longer a perk) */
     SIDES.forEach(function (s) {
       var g = living(st, s).filter(function (q) { return q.type === "garrison" && !q.aboard && islandAt(q.x, q.y) === isl; });
-      on[s] = g.length > 0; ready[s] = g.some(function (q) { return q.landed !== st.turn || hasPerk(st, s, "seize"); });
+      on[s] = g.length > 0;
     });
     var holder = null;
     SIDES.forEach(function (s) {
@@ -1927,7 +1924,7 @@ function resolve(prev, rawOrders) {
          only while none of yours are there to contest them */
       var near = function (sd) { return living(st, sd).some(function (f) { return shootsAir(f) && isl.cells.some(function (c) { return dist(c[0], c[1], f.x, f.y) <= 1; }); }); };
       var threatened = near(them) && !near(s);
-      if (ready[s] && !on[them] && !threatened) holder = s;
+      if (on[s] && !on[them] && !threatened) holder = s;
     });
     st.islands[isl.id].holder = holder;
     if (holder) { var hv = isl.bonus === "capital" ? SCORE.capital : SCORE.island; st.vp[holder] += hv; log({k: "vp", side: holder, vp: hv, text: SIDE_NAME[holder] + " holds " + isl.name + ": +" + hv + " VP."}); }

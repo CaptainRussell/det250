@@ -11,7 +11,7 @@ var E = root.SFEngine || (typeof require === "function" ? require("./engine.js")
 var U = E.UNITS, SC = E.SCENARIO;
 
 /* The computer staff's perk and COA (Captain Russell, 13 and 23 Dec 2026): they follow its style. */
-function pickPerk(style) { return style === "aggressive" ? "strike" : style === "defensive" ? "defend" : "seize"; }
+function pickPerk(style) { return style === "aggressive" ? "strike" : style === "defensive" ? "defend" : "air"; }
 function pickCoa(style) { return style === "aggressive" ? "base" : style === "defensive" ? "turtle" : "hop"; }
 function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, posture: {}, buy: [], approve: {}}; }
 function rng(seed) { var r = (Math.abs(seed | 0) % 2147483646) + 1; return function () { r = (r * 16807) % 2147483647; return r / 2147483647; }; }

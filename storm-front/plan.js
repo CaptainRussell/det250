@@ -1,6 +1,6 @@
 /* Storm Front: planning and the debrief. The A5/A9 leads COA development (Captain Russell, 18 Dec 2026); since
    23 Dec 2026 (Captain Russell) a COA is what used to be called a scheme of maneuver, the same five plans the staff
-   reads the enemy by, and the six abilities are perks, picked in their own step.
+   reads the enemy by, and the abilities are perks, picked in their own step.
    SFPlan holds one side's plan:
    The A5/A9 leads every step but the Decision (Captain Russell, 23 Dec 2026).
    · Mission analysis, Traits and the Main Base.
@@ -8,7 +8,7 @@
      each a target and recommends one. The island order, the build order and the arrows on the map come from the COA and
      its target (expand).
    · Enemy COAs: the enemy's most likely and most dangerous, from the same five.
-   · Perk: the A5/A9 picks one of six perks (SFEngine.PERKS) and locks it in, before the Decision (Captain Russell,
+   · Perk: the A5/A9 picks one perk (SFEngine.PERKS) and locks it in, before the Decision (Captain Russell,
      23 Dec 2026).
    · Decision: one comparison matrix and the A5/A9's recommendation. The JFACC locks in one COA; planning is done.
    Only the perk changes play. Nothing typed here is scored (his rule: nothing subjective affects play). Only a field's
@@ -29,7 +29,7 @@ function phaseOf(day) { return day <= 3 ? 0 : day <= 7 ? 1 : 2; }
 var AAR_AREAS = [["plan", "The plan"], ["team", "Teamwork"], ["comms", "Communication"], ["intel", "Use of intel"], ["injects", "Reaction to injects"]];
 var NCOA = 3;
 var FOCUS_KEYS = E.FOCUS.map(function (f) { return f.k; });
-/* ---------- the five COAs and the six perks ---------- */
+/* ---------- the five COAs and the perks ---------- */
 /* The COAs (names, text and risk from SFEngine.COAS), each with its targets. build: the buildings to stand up first.
    art: its own 3D render (23 Dec 2026), never a main effort's photo. None is recommended by the
    game: the A5/A9 picks (Captain Russell, 22 Dec 2026). */
@@ -660,7 +660,7 @@ function decideCards(plan, side, cur) {
     return '<button type="button" class="dcard ' + side + (cur === n ? " on" : "") + '" data-act="p-pick" data-tip="coa:' + c.sch + '" data-n="' + n + '" aria-pressed="' + (cur === n) + '"><span class="dcpic">' + art(SCH[c.sch].art) + '</span><span class="dctx"><small>COA ' + (n + 1) + "</small><b>" + esc(schName(c.sch)) + "</b><span>" + esc(optText(side, B, c.sch, c.opt)) + "</span>" +
       (rec === n ? '<span class="tag rec">★ A5/A9 recommends</span>' : "") + "</span></button>"; }).join("") + "</div>";
 }
-/* The Perk step, at the right: the six perks, read in the pane at the left, and the A5/A9 locks one in (Captain Russell, 23 Dec 2026). */
+/* The Perk step, at the right: the perks, read in the pane at the left, and the A5/A9 locks one in (Captain Russell, 23 Dec 2026). */
 function perkCards(plan, side, cur, can) {
   var done = plan.pick.perk;
   return '<div class="ptiles">' + inOrder(plan, E.PERKS).map(function (q) {
@@ -674,7 +674,7 @@ function helpPop() {
     "<li><b>Step 3, A5/A9:</b> place your Main Base on your home land and lock it in. Every unit starts there. You build Outposts during the match.</li>" +
     "<li><b>Step 4, A5/A9:</b> pick three of the five COAs, give each a target and recommend one.</li>" +
     "<li><b>Step 5, A5/A9:</b> pick the enemy\'s most likely and most dangerous COA (ask the A2/A6); it is drawn on the map.</li>" +
-    "<li><b>Step 6, A5/A9:</b> pick one of the six perks. It lasts the whole match, whichever COA the JFACC picks.</li>" +
+    "<li><b>Step 6, A5/A9:</b> pick one perk. It lasts the whole match, whichever COA the JFACC picks.</li>" +
     "<li><b>Step 7, JFACC:</b> compare the COAs, with the A5/A9\'s recommendation marked, and lock one in. The DIRMOBFOR, A3, A2/A6 and A4/A7 check each COA works for their units.</li>" +
     "<li>The A5/A9 leads planning and the JFACC makes the one decision, the COA. Each step locks when it is done. Only the step's own seat can work it; the rest of the staff gives input out loud.</li>" +
     "</ul>" +

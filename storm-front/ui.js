@@ -1989,7 +1989,7 @@ function make(cfg) {
     if (d.kind === "space") notes.push("The A2/A6 aims it.");
     if (d.kind === "decoy") notes.push(u.exposed ? "The enemy knows it's a decoy." : "The enemy sees a " + U[u.looks].short + ".");
 
-    if (u.type === "garrison") notes.push("Holds the island " + (E.hasPerk(g, u.side, "seize") ? "" : "from the day after it lands and ") + "while it stands, unless enemy fighters are within 1 cell and none of yours are. With an enemy garrison on the island it fights each day.");
+    if (u.type === "garrison") notes.push("Holds the island from the day it lands while it stands, unless enemy fighters are within 1 cell and none of yours are. With an enemy garrison on the island it fights each day.");
     if (u.ace) notes.push("Ace: it shot down an enemy aircraft, so its air-to-air chance now starts at " + startPct(d.aa + 1) + "%, not " + startPct(d.aa) + "%.");
     if (u.rest === g.turn) notes.push("Sitting out today after a surge sortie.");
     if (notes.length) h += '<p class="note">' + notes.map(esc).join(" ") + "</p>";
@@ -2645,7 +2645,7 @@ function make(cfg) {
      Second look, so the staff knows why it takes two photos) */
   function perkOn(u, d, pk) {
     return pk === "isr" ? d.kind === "space" : pk === "air" ? d.kind === "air" && d.aa && !u.ace : pk === "defend" ? d.kind === "air" && d.aa && !!u.parked :
-      pk === "seize" ? u.type === "garrison" : pk === "strike" ? !!(d.strike || d.missile || d.salvos) : false;
+      pk === "strike" ? !!(d.strike || d.missile || d.salvos) : false;
   }
   function bonusBox(bon) {
     return bon.length ? '<div class="ubon"><p class="uordh">Bonuses today</p>' + bon.map(function (q) { return '<p class="ub' + (q[3] ? " pk" : "") + '">' + (q[3] ? img(q[3], "", "") + "<span>" : "") + '<i class="ubk">' + esc(q[0]) + "</i><b>" + esc(q[1]) + "</b> " + esc(q[2]) + (q[3] ? "</span>" : "") + "</p>"; }).join("") + "</div>" : "";

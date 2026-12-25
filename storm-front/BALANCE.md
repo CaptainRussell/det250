@@ -180,3 +180,5 @@ _Note, 13 Dec 2026: since playtest wave 2 each side starts day 1 with 10 supply 
 _Note, 25 Dec 2026, after the six-seat rework was taken out and Force protection dropped: 162 Classic matches, USA 79, China 82, draws 1; 162 random maps, USA 87, China 74, draws 1._
 
 _Note, 25 Dec 2026, with the research tree and the XP bar: 162 Classic matches, USA 73, China 84, draws 5; 162 random maps, USA 78, China 82, draws 2. A side earned 6 to 10 research points in most matches._
+
+_Note, 25 Dec 2026, with garrisons holding an island the day they land (the base rule for both sides): 216 Classic matches, USA 79, China 135, draws 2; 108 random maps, USA 46, China 60, draws 2. About the same as just before it._

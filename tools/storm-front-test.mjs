@@ -200,10 +200,10 @@ function pack(g, c) {
   const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 7], drop: true } } } });
   const s = r.state;
   ok(s.units.some(u => u.type === "garrison" && u.side === "usa"), "garrison landed");
-  ok(s.islands.center.holder !== "usa" && s.vp.usa === 0, "a garrison holds the island from the day after it lands");
+  ok(s.islands.center.holder === "usa" && s.vp.usa === E.SCORE.island, "a garrison holds the island, and scores it, the day it lands");
   { const q = E.resolve(s, {}).state;
-    ok(q.islands.center.holder === "usa", "USA holds the center island the next day");
-    ok(q.vp.usa === E.SCORE.island, "+" + E.SCORE.island + " VP a day for holding, got " + q.vp.usa);
+    ok(q.islands.center.holder === "usa", "USA still holds the center island the next day");
+    ok(q.vp.usa === 2 * E.SCORE.island, "+" + E.SCORE.island + " VP each day for holding, got " + q.vp.usa);
     ok(q.supply.usa === s.supply.usa + 12 + 1 + 2, "income adds the island and the port, got " + (q.supply.usa - s.supply.usa)); }
   // an enemy fighter next to the island stops the hold
   const j = s.units.find(u => u.label === "J-20 1"); j.x = 6; j.y = 5; j.parked = false;
@@ -680,22 +680,22 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(JSON.stringify(sn).length < 4000, "a snapshot stays small enough to send to every seat");
 }
 
-// Five COAs and six perks (23 Dec 2026): the COA is the plan, the perk is one ability all match long; both lock
+// Five COAs and the perks (23 Dec 2026): the COA is the plan, the perk is one ability all match long; both lock
 {
   ok(Object.keys(E.COAS).join() === "hop,sweep,base,turtle,feint" && Object.values(E.COAS).every(c => c.name && c.text && c.risk), "five COAs, each with what it does and its risk");
-  ok(E.PERKS.length === 6 && new Set(E.PERKS.map(q => q.name)).size === 6 && E.PERKS.every(q => q.fx && q.effect && !q.grant), "six different perks");
+  ok(E.PERKS.length === 5 && new Set(E.PERKS.map(q => q.name)).size === 5 && E.PERKS.every(q => q.fx && q.effect && !q.grant), "five different perks");
   const g = E.newGame({seed: 11});
   const n0 = g.units.length, b0 = g.buildings.length;
   ok(!E.setCoa(g, "usa", "nope") && !E.setCoa(g, "usa", ["seize"][0]) && E.setCoa(g, "usa", "hop") && g.coa.usa === "hop", "setCoa takes only one of the five COAs");
-  ok(!E.setPerk(g, "usa", "nope") && !E.setPerk(g, "usa", "hop") && E.setPerk(g, "usa", "seize") && E.hasPerk(g, "usa", "seize") && !E.hasPerk(g, "china", "seize"), "setPerk takes only one of the six perks, for its own side");
+  ok(!E.setPerk(g, "usa", "nope") && !E.setPerk(g, "usa", "hop") && !E.setPerk(g, "usa", "seize") && E.setPerk(g, "usa", "isr") && E.hasPerk(g, "usa", "isr") && !E.hasPerk(g, "china", "isr"), "setPerk takes only one of the perks, for its own side");
   ok(g.units.length === n0 && g.buildings.length === b0, "a COA and a perk add no unit and no building");
-  ok(!E.setCoa(g, "usa", "sweep") && g.coa.usa === "hop" && !E.setPerk(g, "usa", "air") && E.hasPerk(g, "usa", "seize"), "both are locked once set");
+  ok(!E.setCoa(g, "usa", "sweep") && g.coa.usa === "hop" && !E.setPerk(g, "usa", "air") && E.hasPerk(g, "usa", "isr"), "both are locked once set");
   E.setCoa(g, "china", "base"); E.setPerk(g, "china", "strike");
   const g2 = E.newGame({seed: 11}); E.setPerk(g2, "usa", "air"); E.setPerk(g2, "china", "air");
   const us = g2.units.find(u => u.side === "usa" && u.type === "f22"), cn = g2.units.find(u => u.side === "china" && u.type === "j20");
   ok(E.odds(g2, us, cn, "aa", {}).parts.every(p => !/COA|[Pp]erk/.test(p[0])), "no COA or perk stat boost on a first shot");
   const v = E.view(g, "usa");
-  ok(v.coa === "hop" && !/"base"|"strike"/.test(JSON.stringify([v.coa, v.sidePerk])) && JSON.stringify(v.sidePerk).includes("seize"), "each side sees only its own COA and perk");
+  ok(v.coa === "hop" && !/"base"|"strike"/.test(JSON.stringify([v.coa, v.sidePerk])) && JSON.stringify(v.sidePerk).includes("isr"), "each side sees only its own COA and perk");
   const r = E.resolve(g, {usa: {units: {}}, china: {units: {}}}).state;
   ok(r.coa.china === "base" && E.hasPerk(r, "china", "strike"), "the COA and the perk hold day to day");
   const P = require("../storm-front/plan.js"), p = P.blank(); p.step = 3;
@@ -709,7 +709,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 {
   const P = require("../storm-front/plan.js");
   globalThis.SFBot = require("../storm-front/bot.js");
-  const g = E.newGame({seed: 21}); E.setCoa(g, "usa", "sweep"); E.setPerk(g, "china", "seize");
+  const g = E.newGame({seed: 21}); E.setCoa(g, "usa", "sweep"); E.setPerk(g, "china", "sustain");
   ok(E.garrisonCost(g, "china") === E.UNITS.garrison.cost, "garrisons cost the same whatever the perk");
   ok(!E.seatTeam("JFACC").includes("branch") && !("branch" in E.validate(g, "usa", {branch: "base"}).orders), "there is no branch");
   let r = E.resolve(g, {usa: {units: {}}, china: {units: {}}});
@@ -761,7 +761,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(/Risk Consideration/.test(P.planHtml(p, "usa", {seats: ["A5"], phase: "plan", tab: "coas", tip: "coa:sweep"})) && !/<textarea[^>]*risk/.test(P.planHtml(p, "usa", {seats: ["A5"], phase: "plan", tab: "coas"})), "Risk Consideration is read only");
   ok(["mission", "mod", "bases", "coas", "enemy", "decide", "perk"].every(tab => P.planHtml(p, "china", {seats: ["A5"], phase: "plan", tab}).length > 500), "every planning step draws");
   ok(!/War-game|war-game/.test(P.planHtml(p, "china", {seats: ["A5"], phase: "plan", tab: "coas"}) + P.planHtml(p, "china", {seats: ["A5"], phase: "plan", tab: "decide"})), "no war-game on the planning screens");
-  let fg = E.newGame({seed: 5}); E.setCoa(fg, "china", "sweep"); E.setPerk(fg, "china", "air"); E.setCoa(fg, "usa", "hop"); E.setPerk(fg, "usa", "seize");
+  let fg = E.newGame({seed: 5}); E.setCoa(fg, "china", "sweep"); E.setPerk(fg, "china", "air"); E.setCoa(fg, "usa", "hop"); E.setPerk(fg, "usa", "isr");
   const snaps = [P.snap(fg)];
   while (!fg.over) { fg = E.resolve(fg, {usa: globalThis.SFBot.orders(fg, "usa", {seed: 2}), china: globalThis.SFBot.orders(fg, "china", {seed: 2, plan: P.expand("china", p.coas[1])})}).state; snaps.push(P.snap(fg)); }
   const pc = {china: p, usa: P.blank()};
@@ -1096,10 +1096,10 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
       ok(y.state.over && y.state.wonBy === "points" && y.state.winner === "china", "both Main Bases down in one exchange: the points decide"); }
     { const e = E.endNow(E.newGame({ seed: 3 })).state; ok(e.over && e.wonBy === "points", "a match ended early is won on points"); }
   }
-  // Seize: a garrison holds the day it lands
+  // A garrison holds the day it lands
   {
     const land = (coa) => { const q = quiet(E.newGame({ seed: 9 })); if (coa) E.setPerk(q, "usa", coa); const c = place(q, "usa", "C-17 1", 8, 5); pack(q, c); return E.resolve(q, { usa: { units: { [c.id]: { to: [8, 7], drop: true } } } }).state; };
-    ok(land("seize").islands.center.holder === "usa" && land("air").islands.center.holder !== "usa", "Seize COA: the island is held, and scored, the day the garrison lands");
+    ok(["", "air"].every(k => land(k).islands.center.holder === "usa"), "the island is held, and scored, the day the garrison lands, whatever the perk");
   }
   // ISR: two photos a day
   {

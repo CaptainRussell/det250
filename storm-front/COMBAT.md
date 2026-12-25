@@ -224,7 +224,7 @@ Both sides' orders resolve together, in this order:
 
 | Points | How |
 |---|---|
-| +2 a turn (+3 for the regional capital) | For each island you hold: your garrison is on it, no enemy garrison is, and no armed enemy fighter is within 1 cell of it unless one of yours is too (whoever holds the air). A garrison counts from the day after it lands; on the Seize COA (Hold on landing) it counts the same day |
+| +2 a turn (+3 for the regional capital) | For each island you hold: your garrison is on it, no enemy garrison is, and no armed enemy fighter is within 1 cell of it unless one of yours is too (whoever holds the air). A garrison counts the day it lands (Captain Russell, 25 Dec 2026) |
 | A quarter of the unit's listed cost, rounded up | For each enemy unit you destroy, using the cost before China's discount, so a kill is worth the same whoever bought the unit |
 | +8 | For each enemy Outpost destroyed or overrun |
 | +1 | The moment the A5/A9 locks in the Show of force main effort |
@@ -351,7 +351,7 @@ The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets
 
 - **Planning room** (`plan.js`, in the lobby and the White Cell's planning time), seven steps: 1 Mission analysis, 2 Modernization (both sides' trees; the A5/A9 locks in the first talent, `pick.first`), 3 Main Base, 4 Build COAs, 5 Enemy COAs, 6 Perk, 7 Decision. The A5/A9 works every step but the Decision, which is the JFACC's. Only a step's own seat can work it.
   - Build COAs: the A5/A9 picks three of the five COAs, gives each a target and recommends one. The island order, the build order and the arrows on the map all follow from the COA and its target (`SCH`, `expand` in `plan.js`).
-  - Perk: the A5/A9 picks one of six perks and locks it in, before the Decision (Captain Russell, 23 Dec 2026). It holds whichever COA the JFACC picks.
+  - Perk: the A5/A9 picks one perk and locks it in, before the Decision (Captain Russell, 23 Dec 2026). It holds whichever COA the JFACC picks.
   - Decision: one comparison matrix (target, map, risk) with the A5/A9's recommendation and the perk; the JFACC locks in one COA. Planning is then done.
 - **The five COAs** (`COAS` in `engine.js`, the same for both sides):
 
@@ -363,12 +363,11 @@ The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets
 | Turtle defense: hold close to home | The home coast only, or home and the nearest island |
 | Feint and land: show force at one island, land on another | Which island to land on |
 
-- **The six perks** (`PERKS` in `engine.js`, `hasPerk`, the same for both sides): one ability for the whole match.
+- **The perks** (`PERKS` in `engine.js`, `hasPerk`, the same for both sides): one ability for the whole match.
 
 | Perk | What it does |
 |---|---|
 | Aces | A fighter that shoots down an enemy aircraft hits 15% more often from then on, for example 70%, not 55% |
-| Hold on landing | A garrison holds an island, and scores it, the day it lands, not the next day |
 | Burn their stockpile | Every hit on an enemy base also destroys 2 of the enemy's supply |
 | Second look | 2 satellite photos a day, not 1 |
 | Scramble | Fighters parked at a base shoot at enemy aircraft that end the day within 2 cells |
