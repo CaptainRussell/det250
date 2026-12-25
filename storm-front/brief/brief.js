@@ -10,14 +10,11 @@
   var ART = "../art/";
   var S = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
   var IC = {
-    plan: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>',
-    coa: '<circle cx="5" cy="19" r="2"/><path d="M5 17v-4c0-3 3-4 6-4h2M13 9l-2-2M13 9l-2 2M5 13c0-3 3-4 6-4M11 9c3 0 6 1 6 4v2M17 15l-2-2M17 15l2-2"/>',
-    exec: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
-    debrief: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
   };
   function ic(k, i) { return '<svg class="draw" style="--i:' + (i || 0) + '" viewBox="0 0 24 24" ' + S + ' aria-hidden="true">' + IC[k] + "</svg>"; }
-  function tile(k, b, s, i, cls) { return '<div class="tile in ' + (cls || "") + '" style="--i:' + i + '"><div class="ic">' + (k.indexOf(".") > 0 ? '<img src="' + ART + k + '" alt="">' : ic(k, i)) + "</div><b>" + b + "</b>" + (s ? "<span>" + s + "</span>" : "") + "</div>"; }
+  /* a phase card with the same photo as the game's three phases screen (Captain Russell, 25 Dec 2026) */
+  function photo(k, b, i) { return '<div class="tile ph in" style="--i:' + i + '"><img src="' + ART + k + '.webp" alt=""><b>' + b + "</b></div>"; }
   function arrow(i) { return '<div class="arrow in" style="--i:' + i + '">' + ic("arrow", i) + "</div>"; }
   function kick(txt, n) { return '<div class="kick in"><img src="../../shared/card-art/storm-front.webp" alt="">' + txt + '<span class="pg">' + n + "</span></div>"; }
   var SRC = '<span class="src">AFROTCI 36-2011 Volume 1, 26 Oct 2026 &middot; TO 4.3</span>';
@@ -74,10 +71,9 @@
       return '<div class="slide">' + kick("Training Objective", n) +
         '<h2 class="t in" style="--i:1">4.3 Training Objective</h2>' +
         '<div class="quote in" style="--i:2">Apply <mark>wargaming principles</mark> to analyze and solve a tactical problem, through <mark>mission planning</mark>, <mark>COA development</mark>, <mark>execution</mark>, and <mark>debriefing</mark>.' + SRC + "</div>" +
-        '<div class="flow">' + tile("plan", "Mission planning", "", 3, "") + arrow(4) +
-        tile("coa", "COA development", "", 5, "") + arrow(6) +
-        tile("exec", "Execution", "", 7, "") + arrow(8) +
-        tile("debrief", "Debriefing", "", 9, "") + "</div></div>";
+        '<div class="flow">' + photo("br-coa", "Mission planning<br>and COA development", 3) + arrow(4) +
+        photo("f22", "Execution", 5) + arrow(6) +
+        photo("br-debrief", "Debriefing", 7) + "</div></div>";
     },
     /* 3 the six seats */
     function (n) {
