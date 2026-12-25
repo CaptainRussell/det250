@@ -1810,15 +1810,6 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .pcard:disabled{cursor:default} .pcard.dimc{opacity:.45}
 .uacts .plock{grid-column:1/-1}
 .uacts .plnote{color:var(--d250-soft);font-size:11.5px}
-/* Traits tab (21 Dec 2026): picture left, kind, name, what it does */
-.traits{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;padding:6px 2px}
-.trait{display:flex;gap:10px;align-items:flex-start;background:var(--surface2,#26262e);border:1px solid var(--line,#34343c);border-left:4px solid var(--side,#2f6fd6);border-radius:10px;padding:8px}
-.trait.china{--side:#e07a2a}.trait.usa{--side:#2f6fd6}
-.trait .trp{flex:0 0 112px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#101016}
-.trait .trp img{width:100%;height:100%;object-fit:cover;display:block}
-.trait .trt{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:12.5px;line-height:1.35;color:var(--soft,#b2b3b8)}
-.trait .trt b{color:var(--ink,#ececee);font-size:14px}
-.trait .trk{font-style:normal;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--side)}
 
 /* Gameplay review core package (Captain Russell, 21 Dec 2026) */
 /* a damaged squadron: amber, and its flight home */
@@ -1996,20 +1987,6 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .dayrow .ago{font-style:normal;color:var(--d250-soft)}
 .hintc.in{margin-top:auto;padding-top:8px;border-top:1px solid var(--d250-line);display:flex;flex-direction:column;gap:4px}
 .hintc.in p{margin:0;font-size:12px;color:var(--d250-soft)} .hintc.in .keys{font-size:11.5px}
-/* Traits: one large card per row, all of them on screen; a tap opens the trait at the left */
-.trow1{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:6px 2px}
-.trc{--side:#2f6fd6;position:relative;display:block;height:clamp(92px,calc((100vh - 250px) / var(--n,5) - 8px),190px);min-width:0;padding:0;border-radius:10px;overflow:hidden;border:1px solid var(--d250-line);border-top:3px solid var(--side);background:var(--d250-surface-2,#26262e);color:var(--d250-ink);font:inherit;text-align:left;cursor:pointer}
-.trc.china{--side:#e07a2a}
-.trc:hover{border-color:var(--d250-pick);border-top-color:var(--side)}
-.trc.on{box-shadow:0 0 0 2px var(--d250-pick),0 0 14px rgba(241,190,72,.35)}
-.trc .trp{position:absolute;inset:0;background:#101016}
-.trc .trt{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;background:linear-gradient(transparent,rgba(8,8,12,.88) 55%);color:#fff}
-.trc .trp img{display:block;width:100%;height:100%;object-fit:cover}
-.trc .trk{display:block;font:800 11px/1.3 system-ui;font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:#8fb8ff} .trc.china .trk{color:#ffb27a}
-.trc b{display:block;font-size:17px;line-height:1.2}
-.trdet{--side:#2f6fd6} .trdet.china{--side:#e07a2a}
-.trdet .trk{display:block;font:800 11px/1.3 system-ui;font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:var(--side)}
-.trdet .mefx{color:var(--d250-ink);background:rgba(255,255,255,.05);border-color:var(--d250-line);font-size:15px;font-weight:700}
 /* inject cards: today's over Actions available, older ones one line under it */
 .card.injects.today{border-color:var(--d250-pick)}
 .injold{margin:4px 2px 10px;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--d250-soft)}
@@ -2341,15 +2318,6 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .strows li:last-child{border-bottom:0}
 .strows small{display:block;color:var(--d250-soft);font-size:12px;line-height:1.35}
 .strows b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums} .strows b.up{color:#7fd6a0} .strows b.bad{color:#e6a23c}
-/* the five trait cards share the panel's height, so the tab never scrolls (Captain Russell, 22 Dec 2026) */
-@media (min-width:1000px){
-  .sfgame .layout.game>.cb-cmd:has(.trow1){overflow:hidden}
-  .sfgame .layout.game>.cb-cmd:has(.trow1)>#cmd{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
-  .sfgame #cmd>:has(.trow1){flex:1 1 0;min-height:0;display:flex;flex-direction:column}
-  .sfgame #cmd .trow1{flex:1 1 0;min-height:0;grid-template-rows:repeat(var(--n,5),minmax(0,132px));align-content:start}
-  .sfgame #cmd .trc{height:auto;min-height:0}
-  .sfgame #cmd .trc .trt{padding-top:14px}
-}
 @media (min-width:1000px) and (max-height:940px){.stcard .uhead.bigpic .uthumb{display:none}}
 
 /* Unit shapes on the map (Captain Russell, 22 Dec 2026): no boxes. A shaded top-down shape in the side's color over a
@@ -2642,7 +2610,7 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .sfdoc.full .sfdoc-in:has(.planroom)>.row{position:fixed;z-index:6;right:max(22px,calc((100vw - 1960px) / 2 + 22px));bottom:0;height:60px;margin:0;padding:0;background:none;align-items:center}
 .sfdoc.full .sfdoc-in:has(.planroom)>.row.waiting{display:none}
 .sfdoc.full .sfdoc-in:has(.prbar .prgo)>.row{right:auto;left:22px}
-@media (max-width:640px){.prbar{gap:10px;padding:0 14px}.prhint{font-size:12.5px;line-height:1.2}}
+@media (max-width:640px){.prbar{gap:10px;padding:0 14px}.sfdoc.full .prbar .prgo,.sfdoc.full .sfdoc-in:has(.planroom)>.row .btn{width:calc(50vw - 19px);padding:4px 8px;font-size:14.5px;line-height:1.15}.sfdoc.full .sfdoc-in:has(.prbar .prgo)>.row{left:14px}.prhint{font-size:12.5px;line-height:1.2}}
 /* the detail pane: a tile's card takes the ground card's place */
 .tipbox{display:none;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--d250-line-strong);border-radius:12px;background:var(--d250-surface-2)}
 .tpanel.tip>.tipbox{display:flex}
@@ -2790,7 +2758,6 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
   .ttr,.ttr.tthd{grid-template-columns:50px minmax(0,1fr) minmax(0,1fr)!important}
 }
 @container fd (max-width:520px){.ttr,.ttr.tthd{grid-template-columns:44px repeat(2,minmax(0,1fr))!important}}
-.tttabs button{padding:5px 14px;min-height:32px;font-weight:700} .tttabs button.on{background:var(--d250-pick);color:var(--d250-on-pick)}
 .ttxp{display:inline-flex;align-items:center;gap:12px;margin-left:auto} .ttxp+.ttx,.ttwrap.dock .ttxp+.ttx{margin-left:0}
 .ttxp .amt b{font-size:22px} .ttxp .amt .ico-rp{width:28px;height:28px}
 /* the XP bar: ten segments to a research point */
@@ -2802,23 +2769,32 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .rpt .supl{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 /* the research tree */
 .ttbody.tree{display:grid;place-items:center;overflow:auto;padding:8px 14px 12px}
-.rtree{--rw:min(calc((100cqw - 100px) / 4),calc((100cqh - 184px) / 3 * 16 / 9));display:grid;grid-template-columns:repeat(4,var(--rw));gap:0 22px;justify-content:center}
+.rtree{--rw:min(calc((100cqw - 96px) / 3),calc((100cqh - 200px) / 4 * 16 / 9));display:grid;grid-template-columns:repeat(3,var(--rw));gap:0 34px;justify-content:center}
 .rbr{display:flex;flex-direction:column;align-items:center;min-width:0}
-.rbr h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px;white-space:nowrap} .rbr h4 img{width:26px;height:26px;border-radius:7px}
+.rbr h4{margin:0 0 8px;padding-bottom:3px;border-bottom:3px solid var(--usa);font-size:16px;white-space:nowrap} .rtree.china .rbr h4{border-color:var(--china)}
 .rln{width:4px;height:20px;border-radius:0;background:var(--d250-line-strong)} .rln.on{background:var(--d250-go,#22a35a)}
 .rt{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:2px solid var(--d250-line-strong);border-radius:11px;overflow:hidden;background:var(--d250-surface-2);cursor:pointer}
+.rnm{position:absolute;left:0;right:0;bottom:0;padding:22px 52px 7px 9px;font-size:14px;font-weight:800;line-height:1.15;color:#fff;text-align:left;background:linear-gradient(transparent,rgba(6,8,14,.92))}
 .rt>img{display:block;width:100%;height:100%;object-fit:cover}
 .rt.lockd>img{filter:grayscale(1) brightness(.5)} .rt.poor:not(.part)>img{filter:saturate(.55) brightness(.72)}
 .rt.done{border-color:#4ade80} .rt.open{border-color:var(--d250-go,#22a35a);box-shadow:0 0 0 1px #4ade80,0 0 16px rgba(74,222,128,.45)}
 .rt[data-rel=need]{outline:2px dashed var(--d250-pick);outline-offset:2px}
 .rt.on{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick)}
 .rt:hover{border-color:var(--d250-ink)} .rt:focus-visible{outline:3px solid var(--d250-pick);outline-offset:2px}
-.rt .ctl{position:absolute;left:6px;top:6px} .rt .rsoon{position:absolute;left:6px;top:6px;padding:2px 8px;border-radius:6px;background:rgba(10,12,18,.85);color:var(--d250-ink);font-size:11.5px;font-style:normal;font-weight:800}
+.rt .ctl{position:absolute;left:6px;top:6px}
 .rkn{position:absolute;right:6px;bottom:6px;min-width:26px;padding:1px 8px;border-radius:7px;background:rgba(10,12,18,.88);color:#fff;font-size:15px;line-height:22px;text-align:center;font-variant-numeric:tabular-nums} .rt.done .rkn{color:#7ee2a8}
 .rkl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px} .rkl li{display:flex;gap:9px;align-items:flex-start;color:var(--d250-soft);font-size:14px;line-height:1.35}
 .rkl li>i{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--d250-line-strong);font-style:normal;font-size:12px;font-weight:800;line-height:19px;text-align:center}
 .rkl li.on>i{background:#1d7a44;border-color:#4ade80;color:#fff} .rkl li.next{color:var(--d250-ink)} .rkl li.next>i{border-color:var(--d250-ink)} .rkl em{font-style:normal;color:var(--d250-pick)}
-@container fd (max-width:900px){.rtree{--rw:min(calc((100cqw - 52px) / 4),calc((100cqh - 138px) / 3 * 16 / 9));gap:0 10px}.rbr h4{font-size:12.5px;gap:5px;margin-bottom:5px}.rbr h4 img{width:20px;height:20px}.rln{height:12px}.ttbody.tree{padding:4px 8px 6px}.tttabs button{padding:3px 9px;min-height:28px;font-size:12.5px}.ttxp .xps i{width:7px;height:10px}.ttxp{gap:7px}.rkn{font-size:12.5px;line-height:18px;right:4px;bottom:4px;padding:0 6px}}
-@container fd (max-width:520px){.rtree{--rw:calc((100cqw - 34px) / 4);gap:0 6px}.rbr h4 img{display:none}.rbr h4{font-size:10.5px}.rkn{font-size:10.5px;line-height:15px;min-width:0;padding:0 4px}.rt{border-radius:7px}.tthead{flex-wrap:wrap}.tthead>b{display:none}.ttbody.tree{place-items:start center}}
-.rbr h4 img{flex:none;width:26px!important;height:26px!important;object-fit:cover}
-@container fd (min-width:901px){.rln{height:clamp(20px,calc((100cqh - 150px - var(--rw) * 27 / 16) / 2.6),54px)}}
+@container fd (max-width:900px){.rtree{--rw:min(calc((100cqw - 48px) / 3),calc((100cqh - 124px) / 4 * 16 / 9));gap:0 14px}.rbr h4{font-size:13px;margin-bottom:5px}.rln{height:12px}.ttbody.tree{padding:4px 8px 6px}.rnm{font-size:12px;padding:16px 40px 5px 7px}.ttxp .xps i{width:7px;height:10px}.ttxp{gap:7px}.rkn{font-size:12.5px;line-height:18px;right:4px;bottom:4px;padding:0 6px}}
+@container fd (max-width:520px){.rtree{--rw:calc((100cqw - 30px) / 3);gap:0 7px}.rbr h4{font-size:11px;white-space:normal;text-align:center;height:3em;display:flex;align-items:flex-end}.rkn{font-size:10.5px;line-height:15px;min-width:0;padding:0 4px;bottom:auto;top:4px}.rt{border-radius:7px;aspect-ratio:1.15}.rnm{font-size:10px;padding:14px 4px 4px}.tthead{flex-wrap:wrap}.ttbody.tree{place-items:start center}}
+/* the window's You / Enemy switch and the side's perk */
+.ttsw button{display:inline-flex;align-items:center;padding:5px 14px;min-height:32px;font-weight:700} .ttsw button.on{background:var(--d250-pick);color:var(--d250-on-pick)}
+.ttperk{display:inline-flex;align-items:center;gap:8px;padding:3px 10px 3px 3px;border-radius:9px;border:1.5px solid var(--d250-line-strong);background:var(--d250-surface-2);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.ttperk img{width:46px;height:28px;object-fit:cover;border-radius:6px} .ttperk:hover{border-color:var(--d250-ink)} .ttperk.on{border-color:var(--d250-pick)}
+@container fd (max-width:900px){.ttperk span{display:none}.ttperk{padding:2px}.ttsw button{padding:3px 9px;min-height:28px;font-size:12.5px}}
+/* the planning step's tree fills the spot the map has on the other steps */
+.modtree{container:fd/size;width:100%;max-width:calc((100vh - var(--pmh)) * 1.3293);aspect-ratio:16.5/12.413;margin:10px auto;display:grid;place-items:center}
+.modtree .rtree{--rw:min(calc((100cqw - 72px) / 3),calc((100cqh - 114px) / 4 * 16 / 9))}
+.ptiles.one{grid-template-columns:1fr}
+@media (max-width:1000px){.modtree{container-type:inline-size;aspect-ratio:auto}.modtree .rtree{--rw:calc((100cqw - 30px) / 3)}}

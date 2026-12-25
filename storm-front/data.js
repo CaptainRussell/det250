@@ -4,8 +4,7 @@
    The combat math that uses these numbers is written up in storm-front/COMBAT.md.
 
    Unit fields
-   name, side ("usa" | "china"), role, seat (A2, A3, DIRMOBFOR, A4/A7), cost (supply; China's
-   economy trait takes 1 off when it buys, 2 at least), hp (hit points), kind ("air" | "ground" |
+   name, side ("usa" | "china"), role, seat (A2, A3, DIRMOBFOR, A4/A7), cost (supply), hp (hit points), kind ("air" | "ground" |
    "space"), move (cells a day on the hex grid, 6 directions), reach (shown as Fuel range: an airborne aircraft must end its
    turn within this many cells of a friendly field, or within 3 cells of a tanker that refuels it), see (cells it
    sees ordinary units), seeStealth (cells it sees stealth units), stealth (0 none, 1 stealthy,
@@ -14,8 +13,8 @@
    strike (strike step), dmg (damage a strike does), salvos (cruise missile salvos it carries),
    salvoRange, salvoStealth (SAMs shoot at it at -1), refuel (aircraft it refuels a day),
    carry (loads it flies a day), sam (SAM step), samRange, samShots (shots at aircraft a day),
-   intercepts (shots at missiles a day), vsMissile (added to its step against missiles),
-   multirole (picks an air-to-air, strike or SEAD loadout), wingman (CCA), missile (DF-26: range,
+   intercepts (shots at missiles a day),
+   multirole (picks an air-to-air, strike or SEAD loadout), missile (DF-26: range,
    every (turns between shots), dmg). */
 (function (root) {
 "use strict";
@@ -56,9 +55,9 @@ var UNITS = {
          move:5, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A4/A7: surface-to-air missiles ---- */
   patriot:{name:"Patriot battery", short:"Patriot", needs:"ces", tag:"PAC-3", side:"usa", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
-         move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:1, mag:4},
+         move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, mag:4},
   hq9:  {name:"HQ-9 battery", short:"HQ-9", needs:"ces", side:"china", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
-         move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:0, mag:4},
+         move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, mag:4},
   /* ---- DIRMOBFOR buys, airlifts and moves it, the JFACC approves: island garrison. Bought in Force Development, it
      waits on a base until an airlifter loads it (Captain Russell, 21 Dec 2026: no troops from thin air) ---- */
   garrison:{name:"Island garrison", short:"GAR", needs:"amh", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:2, hp:2, kind:"ground",
@@ -73,11 +72,8 @@ var UNITS = {
   kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
   yaogan:{name:"Yaogan", short:"Yaogan", side:"china", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
   /* ---- side-only units (week 3) ---- */
-  /* Flies with a fighter (end the day in its cell, no order needed): +1 to the fighter's odds, and it takes the first hit meant for it. */
-  cca:  {name:"CCA wingman", short:"CCA", needs:"sqops", side:"usa", role:"Drone wingman", seat:"A3", cost:3, hp:1, kind:"air", wingman:true,
-         move:4, reach:5, see:1, seeStealth:1, stealth:1, aa:2, aaRange:1, evade:0},
   /* Stands on a Chinese base and fires at a base, a parked aircraft or a building up to 8 cells away, once every 2 turns. */
-  df26: {name:"DF-26 battery", short:"DF-26", needs:"wsa", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground",
+  df26: {name:"DF-26 battery", short:"DF-26", needs:"wsa", talent:"tel", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground",
          move:0, see:1, seeStealth:1, stealth:0, evade:0, missile:{range:8, every:2, dmg:2}},
   /* ---- A2: a decoy looks like a real unit on the enemy's map until it is hit.
      A unit since 23 Dec 2026 (Captain Russell): bought once the ISR Operations Center stands, it arrives at that base and drives over land ---- */
@@ -89,7 +85,7 @@ var UNITS = {
    Each seat asks for the items on its own Force Development row (units once their building stands, its buildings,
    its own). Buildings are approved by the A4/A7, and units,
    garrisons, repairs and the A2/A6's satellite photos by the JFACC (approverOf in the engine). Bought units and buildings arrive at the end of the turn, so they are ready the next day.
-   China's units cost 1 less (2 at least); the USA's research works the day it is picked (China's the next day). */
+   Each side's edges are talents in its own Modernization tree (UPGRADES). */
 /* Ground types (Captain Russell, 13 Dec 2026: shoreline and other tiles change the game). Every rule is a fixed number. */
 var TILES = {
   sea:     {name:"Open sea", text:"No effect."},
@@ -111,7 +107,7 @@ var BUILDINGS = {
   isr:      {name:"ISR Operations Center", short:"ISR", cost:3, where:"base", prod:"A2", text:"Runs your intelligence, surveillance and reconnaissance. Drones, early warning jets and decoys you buy arrive at this base."},
   amh:      {name:"Air Mobility Hangar", short:"AMH", cost:3, where:"base", prod:"DIRMOBFOR", text:"Home of your tankers, airlifters and island garrisons. Those you buy arrive at this base."},
   ces:      {name:"Civil Engineer Squadron", short:"CES", cost:3, where:"base", prod:"A4/A7", text:"Builds and defends your bases. SAM batteries you buy arrive at this base."},
-  wsa:      {name:"Weapons Storage Area", short:"WSA", cost:5, where:"base", prod:"A3", needs:"sqops", text:"Stores bombs and cruise missiles. Bombers you buy arrive at this base (and China's DF-26 battery)."},
+  wsa:      {name:"Weapons Storage Area", short:"WSA", cost:5, where:"base", prod:"A3", needs:"sqops", text:"Stores bombs and cruise missiles. Bombers you buy arrive at this base (and China's DF-26 battery, once it is researched)."},
   /* An Outpost is a small base (Captain Russell, 22 Dec 2026): it becomes an entry in the match's bases when it opens */
   outpost:  {name:"Outpost", short:"OP", cost:5, where:"team", text:"A small base an engineer team builds on your coast or an island you hold. +2 supply a day, a runway to refuel and park, and radar out to 2 cells. Up to 3 at a time."},
   depot:    {name:"Supply depot", short:"DEP", cost:6, where:"base", text:"Off sale (kept for old saves). +2 supply a day."},
@@ -120,31 +116,47 @@ var BUILDINGS = {
   fuelfarm: {name:"Fuel farm", short:"FUEL", cost:3, where:"place", needs:"ces", text:"Aircraft that launch from here move 1 more."},
   munitions:{name:"Munitions storage", short:"MUN", cost:3, where:"base", needs:"wsa", text:"Adds 1 spare salvo here every 2 days."},
   radar:    {name:"Radar site", short:"RAD", cost:3, where:"place", needs:"ces", text:"Sees 4 cells around it (a base alone sees 2)."},
-  airstrip: {name:"Expeditionary airstrip", short:"STRIP", cost:6, where:"island", needs:"ces", text:"Off sale (an Outpost does its job; kept for old saves). Aircraft refuel and park on this island while your garrison holds it."},
-  /* ACE strip (Captain Russell, 21 Dec 2026): the USA's unique building, built by a US garrison on its own island
-     (an order on the garrison, 3 supply, JFACC approves), never bought in Force Development */
-  ace:      {name:"ACE strip", short:"ACE", cost:3, where:"airlift", side:"usa", text:"Agile Combat Employment: a US garrison builds it on its island. US aircraft refuel and park there while the island is held."}
+  airstrip: {name:"Expeditionary airstrip", short:"STRIP", cost:6, where:"island", needs:"ces", text:"Off sale (an Outpost does its job; kept for old saves). Aircraft refuel and park on this island while your garrison holds it."}
 };
-/* Research (Captain Russell, 25 Dec 2026): a talent tree the A5/A9 works alone. No building, request or approval: every
-   rank costs one research point, and a side earns a point each time its XP bar fills (SCENARIO.xp). req is the item whose
-   every rank comes first; rk says what each rank does when there is more than one. Branches read left to right in staff order. */
+/* Modernization (Captain Russell, 25 Dec 2026): each side has its own talent tree, worked by the A5/A9 alone. What used to
+   be a side's starting traits are talents in it now, so the two trees share nothing. No building, request or approval:
+   every rank costs one research point, a side earns a point each time its XP bar fills (SCENARIO.xp), and a pick works at
+   once. Three branches a side, four tiers each; req is the talent above, whose every rank comes first. RULE: a tier has the
+   same number of ranks in every branch of both sides (tier 2 has two). rk says what each rank does when there are two.
+   art is a name under art/. */
 var BRANCHES = [
-  {k:"mob", name:"Mobility", seat:"DIRMOBFOR"}, {k:"air", name:"Air combat", seat:"A3"},
-  {k:"intel", name:"Intelligence", seat:"A2"}, {k:"sup", name:"Support", seat:"A4/A7"}
+  {k:"air", side:"usa", name:"Air Dominance", seat:"A3"}, {k:"reach", side:"usa", name:"Global Reach", seat:"DIRMOBFOR"},
+  {k:"info", side:"usa", name:"Information Advantage", seat:"A2"},
+  {k:"rocket", side:"china", name:"Rocket Force", seat:"A3"}, {k:"iads", side:"china", name:"Integrated Air Defense", seat:"A4/A7"},
+  {k:"mass", side:"china", name:"Mass", seat:"A5"}
 ];
 var UPGRADES = {
-  boom:     {branch:"mob", ranks:2, name:"Tanker boom upgrade", text:"Each tanker refuels 1 more aircraft per rank.", rk:["Each tanker refuels 1 more aircraft.", "Each tanker refuels 2 more aircraft."]},
-  lift:     {branch:"mob", ranks:1, req:"boom", name:"Strategic airlift", text:"Each airlifter carries 2 garrisons, so it can take two islands before it flies back to a base to load more."},
-  farp:     {branch:"mob", ranks:1, req:"lift", name:"Forward refueling points", text:"Aircraft refuel and park on any island you hold."},
-  pods:     {branch:"air", ranks:2, name:"Advanced targeting pods", text:"Strikes hit 15% more often, for example 70% becomes 85%.", rk:["Aircraft strikes hit 15% more often, for example 70% becomes 85%.", "Cruise missiles hit 15% more often too."]},
-  mags:     {branch:"air", ranks:1, req:"pods", name:"Deep magazines", text:"Bombers parked at a base or strip reload every salvo each day."},
-  lraam:    {branch:"air", ranks:1, req:"mags", name:"Long-range air-to-air missiles", text:"Fighters shoot from 1 cell farther."},
-  sigint:   {branch:"intel", ranks:1, name:"Signals intelligence", text:"Every enemy SAM on Enhanced Sensors shows on your map."},
-  sensor:   {branch:"intel", ranks:2, req:"sigint", name:"Sensor fusion", text:"Drones, then early warning jets, see 1 cell farther.", rk:["Drones see 1 cell farther.", "Early warning jets see 1 cell farther too."]},
-  constellation:{branch:"intel", ranks:1, req:"sensor", name:"Satellite constellation", text:"Your satellite photo covers two rings around the cell you pick (19 cells) instead of one (7 cells)."},
-  agile:    {branch:"sup", ranks:3, name:"Agile logistics", text:"+1 supply a day per rank.", rk:["+1 supply a day.", "+2 supply a day.", "+3 supply a day."]},
-  rrr:      {branch:"sup", ranks:1, req:"agile", name:"Rapid runway repair", text:"Your engineers repair a base for 1 supply, not 2, and finish the same day."},
-  erint:    {branch:"sup", ranks:1, req:"rrr", name:"Extended-range interceptors", text:"SAMs reach 1 cell farther (3 cells, not 2)."}
+  /* ---- USA: quality and reach ---- */
+  cruise:   {side:"usa", branch:"air", ranks:1, art:"tal-cruise", name:"Supercruise", text:"The F-22 moves 5 cells a day, up from 4."},
+  pods:     {side:"usa", branch:"air", ranks:2, req:"cruise", art:"u-pods", name:"Targeting pods", text:"Strikes hit 15% more often.", rk:["Aircraft strikes hit 15% more often. The F-35A goes from 70% to 85%.", "Cruise missiles hit 15% more often too."]},
+  swing:    {side:"usa", branch:"air", ranks:1, req:"pods", art:"tal-swing", name:"Swing role", text:"An F-35A can fight other jets and still strike or hit a SAM the same day."},
+  firstlook:{side:"usa", branch:"air", ranks:1, req:"swing", art:"tal-firstlook", name:"First look, first shot", text:"US fighters shoot from 2 cells away, up from 1."},
+  rapidbase:{side:"usa", branch:"reach", ranks:1, art:"u-rrr", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, not at the end of the next day."},
+  boom:     {side:"usa", branch:"reach", ranks:2, req:"rapidbase", art:"u-boom", name:"Tanker boom", text:"Tankers refuel more aircraft, then reach farther.", rk:["Each tanker refuels 3 aircraft a day, up from 2.", "Tankers refuel aircraft 4 cells away, up from 3."]},
+  lift:     {side:"usa", branch:"reach", ranks:1, req:"boom", art:"u-lift", name:"Strategic airlift", text:"A C-17 carries any 2 garrisons or RED HORSE teams, up from 1. A SAM battery still flies alone."},
+  islbase:  {side:"usa", branch:"reach", ranks:1, req:"lift", art:"b-ace", name:"Island bases", text:"US aircraft land, refuel and park on any island you hold. No Outpost needed."},
+  mdef:     {side:"usa", branch:"info", ranks:1, art:"u-erint", name:"Missile defense", text:"Patriots stop missiles 15% more often."},
+  sensor:   {side:"usa", branch:"info", ranks:2, req:"mdef", art:"u-sensor", name:"Sensor fusion", text:"Drones, then radar planes, see 1 cell farther.", rk:["Drones see 3 cells, up from 2.", "Radar planes see 5 cells, up from 4."]},
+  constellation:{side:"usa", branch:"info", ranks:1, req:"sensor", art:"u-constellation", name:"Satellite constellation", text:"Your satellite image covers 19 cells, up from 7."},
+  sigint:   {side:"usa", branch:"info", ranks:1, req:"constellation", art:"u-sigint", name:"Signals intelligence", text:"Every Chinese SAM shows on your map, all the time."},
+  /* ---- China: mass and home field ---- */
+  tel:      {side:"china", branch:"rocket", ranks:1, art:"tal-tel", name:"DF-26", text:"Unlocks the DF-26 battery in Force Development. It fires at any cell within 8, every other day."},
+  sattgt:   {side:"china", branch:"rocket", ranks:2, req:"tel", art:"tal-sattgt", name:"Satellite targeting", text:"Missiles hit 15% more often inside today's satellite image.", rk:["The DF-26 hits 15% more often inside today's satellite image.", "Cruise missiles hit 15% more often inside it too."]},
+  heavy:    {side:"china", branch:"rocket", ranks:1, req:"sattgt", art:"tal-heavy", name:"Heavier loads", text:"An H-6K carries 2 cruise missile salvos, up from 1."},
+  relaunch: {side:"china", branch:"rocket", ranks:1, req:"heavy", art:"tal-relaunch", name:"Rapid relaunch", text:"The DF-26 fires every day, not every other day."},
+  home:     {side:"china", branch:"iads", ranks:1, art:"u-erint-china", name:"Home defense", text:"An HQ-9 on a Chinese base reaches 3 cells, up from 2."},
+  netradar: {side:"china", branch:"iads", ranks:2, req:"home", art:"t-iads", name:"Shared radar", text:"HQ-9s fire at aircraft other units see, inside their own reach.", rk:["An HQ-9 can fire at aircraft your drones see, inside its own reach.", "An HQ-9 can fire at aircraft any Chinese unit sees, inside its own reach."]},
+  cstealth: {side:"china", branch:"iads", ranks:1, req:"netradar", art:"tal-cstealth", name:"Counter-stealth radar", text:"HQ-9s spot stealth aircraft 2 cells away, up from 1. The F-22 still has to get closer."},
+  layered:  {side:"china", branch:"iads", ranks:1, req:"cstealth", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
+  reserve:  {side:"china", branch:"mass", ranks:1, art:"tal-reserve", name:"Reserve force", text:"1 extra J-35A joins your Main Base at once."},
+  warres:   {side:"china", branch:"mass", ranks:2, req:"reserve", art:"tal-warres", name:"War reserves", text:"More supply every day.", rk:["+1 supply a day.", "+2 supply a day."]},
+  massprod: {side:"china", branch:"mass", ranks:1, req:"warres", art:"tal-massprod", name:"Mass production", text:"Every unit costs 1 less supply."},
+  swarm:    {side:"china", branch:"mass", ranks:1, req:"massprod", art:"tal-swarm", name:"Swarm", text:"A fighter hits 15% more often with another Chinese fighter in the next cell. The J-20 goes from 70% to 85%."}
 };
 var ITEMS = {
   /* resupply and surge are off sale (catalog in the engine); kept for old saves */
@@ -212,7 +224,7 @@ var SCENARIO = {
     {id:"center", name:"Port Selang", short:"Selang", bonus:"port",  cells:[[7,6],[8,6],[7,7],[8,7]], income:2,
      note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
     {id:"south",  name:"Tavu Atoll", short:"Tavu", bonus:"fuel",  cells:[[10,10],[11,10]],
-     note:"Fuel depot: an Outpost or ACE strip here also rearms bombers, 1 salvo a day."}
+     note:"Fuel depot: an Outpost here also rearms bombers, 1 salvo a day."}
   ],
   /* Ground that changes play (Captain Russell, 13 Dec 2026: more than land and sea). The rules are in TILES below
      and COMBAT.md. Any other island cell is beach. */
@@ -262,7 +274,7 @@ var ART = {
   unitArt: {decoy: {usa: "it-decoy", china: "it-decoy-china"}, garrison: {usa: "garrison-usa", china: "garrison-china"}, redhorse: "redhorse", cneng: "cneng"},
   emblem: {},
   buildings: {outpost: "b-airstrip", depot: "b-depot", shelters: "b-shelters", maint: "b-maint", fuelfarm: "b-fuelfarm", munitions: "b-munitions",
-    radar: "b-radar", airstrip: "b-airstrip", ace: "b-ace",
+    radar: "b-radar", airstrip: "b-airstrip",
     sqops: {usa: "b-sqops", china: "b-sqops-china"}, isr: {usa: "b-isr", china: "b-isr-china"},
     amh: {usa: "b-amh", china: "b-amh-china"}, ces: {usa: "b-ces", china: "b-ces-china"}, wsa: "b-wsa"},
   injects: {typhoon: "i-typhoon", crater: "i-crater", tanker: "i-tanker", gps: "i-gps", comms: "i-comms",
@@ -271,12 +283,9 @@ var ART = {
     quake: "i-quake", ash: "i-ash", solar: "i-solar", fishing: "i-fishing", seafog: "i-seafog", monsoon: "i-monsoon", wave: "i-wave",
     evac: "i-evac", debris: "i-debris", depotfire: "i-depotfire",
     cache: "i-cache"},
-  /* Seats, upgrades and one-time items are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,
+  /* Seats are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,
      13 Dec 2026: no career field badges, each one its own picture that fits the role). */
   items: {resupply: "it-resupply", surge: "it-surge"},
-  upgrades: {sensor: "u-sensor", sigint: "u-sigint", lraam: {usa: "u-lraam", china: "u-lraam-china"}, pods: {usa: "u-pods", china: "u-pods-china"}, mags: "u-mags",
-    boom: {usa: "u-boom", china: "u-boom-china"}, lift: {usa: "u-lift", china: "u-lift-china"}, farp: {usa: "u-farp", china: "u-farp-china"}, agile: "u-agile", rrr: {usa: "u-rrr", china: "u-rrr-china"}, erint: {usa: "u-erint", china: "u-erint-china"},
-    constellation: "u-constellation"},
   seats: {JFACC: "seat-jfacc.svg", A2: "seat-a2.svg", A3: "seat-a3.svg", DIRMOBFOR: "seat-mob.svg", "A4/A7": "seat-a4.svg", A5: "seat-a5.svg"},
   salvo: {usa: "jassm", china: "cj20"}
 };
@@ -288,30 +297,13 @@ var ART = {
 var ISLAND_PERKS = {
   port:      {name:"Deep-water port", label:"Port: +3 supply a day", card:"", income:2, note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
   radar:     {name:"Radar site", label:"Radar: sees 3 cells around it", card:"See 3 cells around the island", note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
-  fuel:      {name:"Fuel depot", label:"Fuel depot: an Outpost here rearms bombers", card:"Rearm bombers at an Outpost here", note:"Fuel depot: an Outpost or ACE strip here also rearms bombers, 1 salvo a day."},
+  fuel:      {name:"Fuel depot", label:"Fuel depot: an Outpost here rearms bombers", card:"Rearm bombers at an Outpost here", note:"Fuel depot: an Outpost here also rearms bombers, 1 salvo a day."},
   lab:       {name:"Research station", label:"Research station: +5 XP a day", card:"", note:"Research station: 5 extra XP a day for the holder, half a research point."},
   capital:   {name:"Regional capital", label:"Regional capital: the highest daily score", card:"", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
   ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", card:"Bigger satellite photo", note:"Satellite ground station: the holder's satellite photo covers one more ring of cells."},
   stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply, first holder only", card:"+6 supply, first holder only", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}
 };
-/* Each side's traits and unique pieces, for the Traits tab (Captain Russell, 21 Dec 2026: show the gameplay effects a
-   player could not know existed). art: a name under art/ (a trait's own picture, t-<key>; drawn stand-ins until his
-   pictures come). Change the engine and SIDES.md with these. */
-var TRAITS = {
-  usa: [
-    {k:"decentral", kind:"Trait", name:"Decentralized execution", art:"t-decentral", text:"A US strike or salvo whose target is gone picks another in reach, or keeps its missile."},
-    {k:"fastres", kind:"Trait", name:"Rapid fielding", art:"t-fastres", text:"US research works the day the A5/A9 picks it, not the next day."},
-    {k:"patriot", kind:"Trait", name:"Missile defense", art:"patriot", text:"US SAM sites are 15% better at stopping cruise missiles."},
-    {k:"cca", kind:"Unique unit", name:"CCA wingman", art:"cca", text:"CCA wingmen supporting fighters increase their accuracy by 15%."},
-    {k:"ace", kind:"Unique building", name:"ACE strip", art:"b-ace", text:"A US garrison on a held island builds it for 3 supply. US aircraft refuel and park there."}
-  ],
-  china: [
-    {k:"mass", kind:"Trait", name:"Mass production", art:"t-mass.webp", text:"Every Chinese unit costs 1 less supply."},
-    {k:"iads", kind:"Trait", name:"Integrated air defense", art:"t-iads", text:"A Chinese SAM fires at any aircraft China sees, and reaches 1 cell farther on a Chinese base."},
-    {k:"df26", kind:"Unique unit", name:"DF-26 battery", art:"df26", text:"Fires from a Chinese base at any cell within 8, then fires again every other day."}
-  ]
-};
-var SF = {ISLAND_PERKS: ISLAND_PERKS, TRAITS: TRAITS, TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, BRANCHES: BRANCHES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
+var SF = {ISLAND_PERKS: ISLAND_PERKS, TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, BRANCHES: BRANCHES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
 root.SF_DATA = SF;
 if (typeof module !== "undefined" && module.exports) module.exports = SF;
 })(typeof window !== "undefined" ? window : globalThis);

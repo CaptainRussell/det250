@@ -6,7 +6,7 @@
      aircraft passed), SEAD anti-radiation missiles that silence a SAM, bomb runs, missile arcs and intercepts,
      the odds and the roll on every shot, explosions and the points a kill is worth, fuel losses,
      bases hit, destroyed, supply burned, aces, scrambles and new Outposts (22 Dec 2026),
-     cratered and repaired runways, garrisons by parachute, ACE strips, satellite passes, jamming,
+     cratered and repaired runways, garrisons by parachute, satellite passes,
      island points and inject cards. A bar across the top of the map reads the log line as it plays, with the
      side's color, an icon for the kind of event, a step counter, and the 2x and Skip buttons; each event first rings
      the cells where it happens, every roll shows HIT or MISS beside its target, and the day ends on a short summary
@@ -480,7 +480,6 @@ var KIND_ICON = {
   sam: "M12 2.5c2.6 2.4 3 7.5 1.6 12.5h-3.2C9 10 9.4 4.9 12 2.5zM10.4 15l-2.6 3.5 3.2-.6M13.6 15l2.6 3.5-3.2-.6M12 17v4.5",
   strike: "M12 2.5c2.4 0 3.8 3 3.8 6.8s-1.4 6.7-3.8 6.7-3.8-2.9-3.8-6.7S9.6 2.5 12 2.5zM9.5 15.3l-1.3 3.2h7.6l-1.3-3.2M5 21.5h14",
   missile: "M3 12h12.5M15.5 9l5.5 3-5.5 3zM3 8.5l3.5 3.5L3 15.5M9.5 12l-2-4M9.5 12l-2 4",
-  adapt: "M4 20.5v-6a5 5 0 0 1 5-5h10M14.5 4.5l5 5-5 5",
   sead: "M4.5 18a10 10 0 0 1 15 0M8 18a5.5 5.5 0 0 1 8 0M12 18v3.5M3.5 3.5l17 17",
   vp: "M5.5 21.5v-19M5.5 3.5h12l-2.5 4.2 2.5 4.3h-12",
   kill: "M12 2l2 6.2 6.3-2-4.2 5 5.4 3.1-6.3.8.8 6.4L12 16.8 8 21.5l.8-6.4-6.3-.8 5.4-3.1-4.2-5 6.3 2z",
@@ -501,7 +500,7 @@ var KIND_ICON = {
   info: "M12 2.5a9.5 9.5 0 1 0 .01 0zM12 10.5v6.5M12 7v.3"
 };
 var KIND_OF = {move: "move", shot: "air", sam: "sam", intercept: "sam", strike: "strike", crater: "strike", basehit: "base", basefall: "base", burn: "burn", ace: "ace", launch: "missile", salvo: "missile",
-  sead: "sead", adapt: "adapt", hold: "adapt", vp: "vp", kill: "kill", lost: "fuel", refuel: "fuel", damaged: "damaged", drop: "garrison", ground: "garrison",
+  sead: "sead", vp: "vp", kill: "kill", lost: "fuel", refuel: "fuel", damaged: "damaged", drop: "garrison", ground: "garrison",
   repair: "repair", inject: "inject", sat: "sat", income: "income", buy: "income", build: "build", arrive: "arrive", upgrade: "research", end: "end"};
 function vpx(html, s) { return root.SFUI && root.SFUI.vpx ? root.SFUI.vpx(html, s) : html; }
 function vpi(s, q) { return root.SFUI && root.SFUI.vpi ? root.SFUI.vpi(s, q) : ""; }
@@ -807,13 +806,11 @@ function play(map, events, opts) {
       case "burn": return burnCrates(layer, at, (/burns (\d+)/.exec(e.text || "") || [0, 2])[1]);
       case "ace": return aceStar(layer, at);
       case "repair": return Promise.all([ring(layer, at, "go", 20, 600), floatText(layer, at, e.start ? "REPAIRS STARTED" : "REPAIRED", "go", 900)]);
-      case "adapt": return Promise.all([ring(layer, at, e.side, 20, 700), floatText(layer, at, "NEW TARGET", e.side, 1000)]);
-      case "hold": return Promise.all([ring(layer, at, e.side, 18, 600), floatText(layer, at, "HOLDS FIRE", e.side, 1000)]);
       case "move": return e.land ? chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, /RED HORSE|engineers/i.test(String(e.text)) ? "ENGINEERS ASHORE" : "SAM ASHORE", e.side, 900); }) : wait(300);
       case "drop": return chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, "GARRISON ASHORE", e.side, 900); });
       case "build":
         if (/Outpost \d+ is open/.test(e.text || "")) return outpostOpen(layer, at, e.side).then(function () { return openUp(map, e); });
-        return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, /ACE strip/.test(e.text) ? "ACE STRIP" : e.what === "opwork" ? "OUTPOST STARTED" : (E.BUILDINGS[e.what] ? E.BUILDINGS[e.what].name.toUpperCase() + " " : "") + (e.what === "opwork" ? "" : "BUILT"), e.side, 1100)])
+        return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, e.what === "opwork" ? "OUTPOST STARTED" : (E.BUILDINGS[e.what] ? E.BUILDINGS[e.what].name.toUpperCase() + " " : "") + (e.what === "opwork" ? "" : "BUILT"), e.side, 1100)])
           .then(function () { return openUp(map, e); });
       case "arrive": return Promise.all([ring(layer, at, e.side, 18, 550), floatText(layer, at, "NEW", e.side, 800)]);
       case "refuel": return refuel(layer, from, at, e.side);

@@ -97,7 +97,7 @@ var PL = SFPlan.screen({
   /* the perk takes effect at once in test mode, so its odds show on the map before day 1 */
   send: function (sd, path, v) {
     /* the Main Base, the COA and the perk take effect at once in test mode, so the map shows them before day 1 */
-    if (path === "step" && v === SFPlan.SI.bases + 1) E.setBases(S.game, sd, SFPlan.basesOf(S.plans[sd], sd));
+    if (path === "step" && v === SFPlan.SI.bases + 1) { E.setBases(S.game, sd, SFPlan.basesOf(S.plans[sd], sd)); var ft = S.plans[sd].pick.first; if (ft && !E.rank(S.game, sd, ft)) E.learn(S.game, sd, ft); }
     if (path === "pick.coa") E.setCoa(S.game, sd, SFPlan.activeCoa(S.plans[sd]));
     if (path === "pick.perk") E.setPerk(S.game, sd, SFPlan.activePerk(S.plans[sd]));
     save(); ui.redraw(); },
@@ -136,7 +136,7 @@ function whiteSupply(g) {
   return '<section class="card"><h3>Supply and upgrades</h3>' + E.SIDES.map(function (s) {
     var up = g.upgrades[s], done = Object.keys(up.done).map(function (k) { return E.UPGRADES[k].name + (E.UPGRADES[k].ranks > 1 ? " " + up.done[k] : ""); });
     var bl = E.buildings(g, s).map(function (b) { return E.BUILDINGS[b.kind].short; });
-    return '<p class="brow"><span><b>' + NAME[s] + "</b> " + g.supply[s] + " supply, +" + E.incomeFor(g, s).total + " a day<br><small>Research: " + esc(done.join(", ") || "none") + E.doingOf(up).map(function (q) { return "; " + esc(E.UPGRADES[q.k].name) + " starts day " + q.ready; }).join("") +
+    return '<p class="brow"><span><b>' + NAME[s] + "</b> " + g.supply[s] + " supply, +" + E.incomeFor(g, s).total + " a day<br><small>Talents: " + esc(done.join(", ") || "none") +
       "<br>Buildings: " + esc(bl.join(", ") || "none") + "</small></span></p>";
   }).join("") + "</section>";
 }
