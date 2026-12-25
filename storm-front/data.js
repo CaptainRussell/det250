@@ -13,7 +13,7 @@
    aa (air-to-air step 0 to 5), aaRange (cells it shoots from), evade (taken off an attacker's step),
    strike (strike step), dmg (damage a strike does), salvos (cruise missile salvos it carries),
    salvoRange, salvoStealth (SAMs shoot at it at -1), refuel (aircraft it refuels a day),
-   carry (loads it flies a day), mag (missiles a fighter or SAM holds), sam (SAM step), samRange, samShots (shots at aircraft a day),
+   carry (loads it flies a day), sam (SAM step), samRange, samShots (shots at aircraft a day),
    intercepts (shots at missiles a day), vsMissile (added to its step against missiles),
    multirole (picks an air-to-air, strike or SEAD loadout), wingman (CCA), missile (DF-26: range,
    every (turns between shots), dmg). */
@@ -23,14 +23,14 @@
 var UNITS = {
   /* ---- A3 Combat Ops: air superiority ---- */
   f22:  {name:"F-22 Raptor", short:"F-22", needs:"sqops", side:"usa", role:"Air superiority", seat:"A3", cost:7, hp:2, kind:"air",
-         move:4, reach:5, see:2, seeStealth:1, stealth:2, aa:5, aaRange:1, mag:2, evade:2, strike:1, dmg:1},
+         move:4, reach:5, see:2, seeStealth:1, stealth:2, aa:5, aaRange:1, evade:2, strike:1, dmg:1},
   j20:  {name:"J-20 Mighty Dragon", short:"J-20", needs:"sqops", side:"china", role:"Air superiority", seat:"A3", cost:6, hp:2, kind:"air",
-         move:5, reach:5, see:2, seeStealth:1, stealth:1, aa:4, aaRange:2, mag:2, evade:1, strike:2, dmg:1},
+         move:5, reach:5, see:2, seeStealth:1, stealth:1, aa:4, aaRange:2, evade:1, strike:2, dmg:1},
   /* ---- A3: stealth multirole ---- */
   f35:  {name:"F-35A Lightning II", short:"F-35A", needs:"sqops", side:"usa", role:"Stealth multirole", seat:"A3", cost:6, hp:2, kind:"air",
-         move:4, reach:5, see:2, seeStealth:2, stealth:1, aa:4, aaRange:1, mag:2, evade:1, strike:4, dmg:1, multirole:true},
+         move:4, reach:5, see:2, seeStealth:2, stealth:1, aa:4, aaRange:1, evade:1, strike:4, dmg:1, multirole:true},
   j35:  {name:"J-35A", short:"J-35A", needs:"sqops", side:"china", role:"Stealth multirole", seat:"A3", cost:5, hp:2, kind:"air",
-         move:4, reach:5, see:1, seeStealth:1, stealth:1, aa:3, aaRange:1, mag:2, evade:1, strike:4, dmg:1, multirole:true},
+         move:4, reach:5, see:1, seeStealth:1, stealth:1, aa:3, aaRange:1, evade:1, strike:4, dmg:1, multirole:true},
   /* ---- A3: bombers ---- */
   b2:   {name:"B-2 Spirit", short:"B-2", needs:"wsa", side:"usa", role:"Bomber", seat:"A3", cost:9, hp:3, kind:"air",
          move:3, reach:8, see:1, seeStealth:1, stealth:1, aa:0, evade:0, strike:4, dmg:2, salvos:2, salvoRange:4, salvoStealth:true},
@@ -56,9 +56,9 @@ var UNITS = {
          move:5, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A4/A7: surface-to-air missiles ---- */
   patriot:{name:"Patriot battery", short:"Patriot", needs:"ces", tag:"PAC-3", side:"usa", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
-         move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:3, samShots:2, intercepts:2, vsMissile:1, mag:4},
+         move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:1, mag:4},
   hq9:  {name:"HQ-9 battery", short:"HQ-9", needs:"ces", side:"china", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
-         move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:3, samShots:2, intercepts:2, vsMissile:0, mag:4},
+         move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, vsMissile:0, mag:4},
   /* ---- DIRMOBFOR buys, airlifts and moves it, the JFACC approves: island garrison. Bought in Force Development, it
      waits on a base until an airlifter loads it (Captain Russell, 21 Dec 2026: no troops from thin air) ---- */
   garrison:{name:"Island garrison", short:"GAR", needs:"amh", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:2, hp:2, kind:"ground",
@@ -139,7 +139,7 @@ var UPGRADES = {
   farp:     {seat:"DIRMOBFOR", needs:"amh", name:"Forward refueling points", cost:4, text:"Aircraft refuel and park on any island you hold."},
   agile:    {seat:"A4/A7", needs:"ces", name:"Agile logistics", cost:4, text:"+2 supply a day."},
   rrr:      {seat:"A4/A7", needs:"ces", name:"Rapid runway repair", cost:2, text:"Your engineers repair a base for 1 supply, not 2, and finish the same day."},
-  erint:    {seat:"A4/A7", needs:"ces", name:"Extended-range interceptors", cost:4, text:"SAMs stop cruise missiles from 2 cells farther (5 cells, not 3)."}
+  erint:    {seat:"A4/A7", needs:"ces", name:"Extended-range interceptors", cost:4, text:"SAMs reach 1 cell farther (3 cells, not 2)."}
 };
 var ITEMS = {
   /* resupply and surge are off sale (catalog in the engine); kept for old saves */
@@ -237,11 +237,11 @@ var SCENARIO = {
     shoals: [[4.3,4.6,.7,.3,-20],[11.0,8.6,.8,.32,25],[10.6,1.2,.55,.25,10],[6.0,10.6,.7,.28,-8],[6.4,8.9,.45,.22,40],[11.0,3.4,.4,.2,-30],[8.3,12.6,.65,.27,15]],
     labels: [["Halvara Sea",9.6,0.75],["Selang Strait",5.4,5.9],["Marau Gulf",7.0,13.2]]
   },
-  /* Starting force for each side (Captain Russell, 22 Dec 2026: a small force, 8 units since 24 Dec 2026, when a second fighter joined, so the opening days are about what to build):
+  /* Starting force for each side (Captain Russell, 22 Dec 2026: 7 units, 6 since cyber left on 24 Dec, so the opening days are about what to build):
      unit type, base. */
   start: {
-    usa: [["f22","usa-main"],["f22","usa-main"],["c17","usa-main"],["garrison","usa-main"],["rq4","usa-main"],["patriot","usa-main"],["redhorse","usa-main"],["kh11",null]],
-    china: [["j20","cn-main"],["j20","cn-main"],["y20","cn-main"],["garrison","cn-main"],["wz7","cn-main"],["hq9","cn-main"],["cneng","cn-main"],["yaogan",null]]
+    usa: [["f22","usa-main"],["c17","usa-main"],["garrison","usa-main"],["rq4","usa-main"],["patriot","usa-main"],["redhorse","usa-main"],["kh11",null]],
+    china: [["j20","cn-main"],["y20","cn-main"],["garrison","cn-main"],["wz7","cn-main"],["hq9","cn-main"],["cneng","cn-main"],["yaogan",null]]
   },
   salvoStock: {},
   startSupply: {usa: 20, china: 20},

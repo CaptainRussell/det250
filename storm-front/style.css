@@ -2777,38 +2777,3 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 @keyframes fxrefog{from{opacity:0}}
 .cell.refog::after{animation:fxrefog .5s ease}
 @media (prefers-reduced-motion:reduce){.cell.refog::after{animation:none}}
-
-/* The six-seat rework (Captain Russell, 24 Dec 2026): the datalink, supplies and objective on the map, the job cards'
-   lists, lessons, and a group of aircraft */
-.ov line.lnk2{stroke:var(--st,#3fc1ae);stroke-width:4;stroke-dasharray:2 8;filter:drop-shadow(0 0 2px #000);stroke-linecap:round;fill:none}
-.ov circle.lnk2{fill:none;stroke:var(--st,#3fc1ae);stroke-width:2.4}
-.ov .itk.sup circle{stroke:var(--d250-gold,#f1be48);fill:rgba(241,190,72,.14)}
-.ov .gmk .gz{fill:none;stroke:var(--st,#b9d45a);stroke-width:3}
-.ov .gmk.next .gz{stroke-dasharray:7 5}
-.ov .gmk rect{fill:#10141b;stroke:var(--st,#b9d45a);stroke-width:1.2}
-.ov .gmk.next rect{stroke-dasharray:4 3}
-.ov .gmk text{fill:#fff;font:700 11px system-ui,sans-serif;text-anchor:middle}
-.dlink line{stroke:#3fc1ae;stroke-width:3;stroke-dasharray:3 6;stroke-linecap:round}
-.dlink line.far{opacity:.55}
-.lsl .tankr{padding:8px 10px;align-items:flex-start}
-.lsl .tankr strong{display:block;color:var(--d250-ink);font-weight:600;font-size:12.5px}
-.lsl .tankr em{display:block;font-style:normal;margin-top:2px}
-.lsn{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:12.5px;color:var(--d250-soft)} .lsn b{color:var(--d250-ink)}
-.gtoday{margin:2px 0 8px;font-size:13px;color:var(--d250-soft)} .gtoday b{color:var(--d250-ink)}
-.grpc .tankr{cursor:default} .grpc .tankr .lnk{flex:none;font-size:18px;padding:0 8px}
-.tag.go{background:var(--d250-go);color:#fff}
-.gslot.sup img{object-fit:cover}
-.cb-sel .tankl .uthumb,.cb-sel .bdet .tankl .uthumb{width:56px;height:34px;aspect-ratio:auto;border-radius:6px;flex:none}
-.gcard.dlv small{display:block;line-height:1.6}
-.gcard.dlv small .amt{display:inline-flex;flex-direction:row;align-items:center;gap:3px;vertical-align:middle}
-
-/* Decisive points (Captain Russell, 25 Dec 2026): the A5/A9's card and the staff's tracker in the map frame */
-.dpp{display:inline-flex;gap:3px;vertical-align:middle} .dpp i{width:14px;height:7px;border-radius:3px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)} .dpp i.on{background:var(--d250-go);box-shadow:none}
-.tankr .dpd{margin-top:1px;opacity:.8}
-.dpnow{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--d250-line);border-radius:10px;margin:6px 0}
-.dpnow>span:last-child{min-width:0;flex:1} .dpnow b,.dpnow small{display:block} .dpnow small{color:var(--d250-soft)} .dpnow .uthumb{width:84px!important;height:48px!important;flex:none}
-.dpr{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px} .dpr em{font-style:normal;color:var(--d250-soft);white-space:nowrap}
-.lnk.dpsw{margin:2px 0 6px}
-.mapbtns .dpbtn{max-width:min(380px,46vw)} .dpbtn[hidden]{display:none!important} .dpbtn img{width:18px;height:18px;border-radius:4px;flex:none} .dpbtn .dpn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} .dpbtn em{font-style:normal;font-weight:500;color:var(--d250-soft);white-space:nowrap}
-.dpbtn.urgent{border-color:var(--d250-gold);box-shadow:0 0 0 2px var(--d250-gold),0 0 14px rgba(241,190,72,.55)}
-.dpbtn.on,.dpbtn.on em{color:var(--d250-on-pick)} .dpbtn.on .dpp i{background:rgba(0,0,0,.12);box-shadow:inset 0 0 0 1px rgba(0,0,0,.45)} .dpbtn.on .dpp i.on{background:#14532d}
