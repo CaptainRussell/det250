@@ -1,9 +1,8 @@
-/* Storm Front (Storm HQ, Det 250): seat guides, the Reference tab and the scenario packet (week 5).
-   The design doc (Captain Russell, 12 Dec 2026): every seat gets a one-page guide in the packet, a Reference
-   tab holds short doctrine excerpts for that seat's job, and the packet is printed from the same scenario file
-   the game plays (data.js). Doctrine excerpts are short plain-language summaries, not quotations: each one
-   links to the publication's official site so cadets read the current edition there.
-   SFGuide.button(seats, side) gives a button; any [data-guide] button opens the guide dialog. */
+/* Storm Front (Storm HQ, Det 250): the Guide and the scenario packet.
+   The Guide (Captain Russell, 25 Dec 2026: pictures, not pages of text): one tab per seat, a picture for every unit,
+   job and building that seat has, and the detail pane at the left for the one you point at or click. The packet prints
+   the same cards, plus the doctrine excerpts (short plain-language summaries, not quotations).
+   SFGuide.button(seats, side) gives a button; any [data-guide] button opens the Guide. */
 (function (root) {
 "use strict";
 var E = root.SFEngine, SC = E.SCENARIO, U = E.UNITS, NAME = E.SIDE_NAME;
@@ -59,42 +58,90 @@ var REFS = {
     game: "Your recon satellite is overhead every day and photographs the cell the A2 picks and the ring around it, 7 cells (two rings, 19 cells, with the USA's Satellite constellation talent): once the JFACC approves the pick, your side sees where the enemy is right now, not where they will move. You get one photo a day, two with the Second look perk. The enemy's works the same way. Solar storms (one-cell photos) and space debris (no photos) are injects that hit both sides."}
 };
 
-/* ---------- seat guides ---------- */
+/* ---------- the Guide: what each seat has, as picture cards ---------- */
+/* one line on the job, then what the seat does itself. Units, buildings and talents come from data.js. */
 var GUIDE = {
-  "JFACC": {job: "Command the air campaign. You approve every unit buy and every other use of supply (the A4/A7 approves buildings, and the A5/A9 picks the talents); the day ends when the clock runs out; the A5/A9 sets the main effort.",
-    turn: ["Planning: the A5/A9 leads it. Talk through the mission and the COAs with the staff, then make your one call: lock in a COA on the Decision step.", "Read the day log with the staff: what changed, what did we lose, what did the A2 see?", "Check the main effort the A5/A9 set for today, and talk it over if you disagree.", "Agree the build order: each directorate asks for its own building and the A4/A7 approves it. What stands first decides what your staff can buy from the next day (fighters, bombers, tankers, more drones).", "Approve the staff's requests: every unit, garrison, runway repair and satellite photo needs your approval. Buildings are the A4/A7's to approve.", "Look over the plan on the map with the staff before the clock runs out."],
-    watch: ["Your COA and the perk behind it: the perk lasts the whole match, so play to both.", "Enemy SAMs also shoot at aircraft flying through their reach: route around them, or send SEAD first.", "The score: island points every day, and +" + E.SCORE.end + " per island at the end. Islands win the match on points; kills only help.", "Bases can be struck from day 1. Destroying the enemy Main Base wins the match at once, and losing yours loses it; an Outpost destroyed is worth " + E.SCORE.outpost + ".", "Cities: firing into one costs points."],
-    talk: "Everyone, but mostly A2 (what's out there) and A3 (what we can hit).",
-    tips: ["Decide the build order before day 1: you start with 8 units and " + SC.startSupply.usa + " supply, so choose what comes first: fighters, garrisons or an Outpost.", "Give intent before day 1, so the staff keeps working when plans change.", "A plan with no main effort spreads the force thin."]},
-  "A2": {job: "Find the enemy and tell the JFACC what they are likely to do. You start with one radar plane and the recon satellite; once an ISR Operations Center stands you buy scout drones, decoys and more radar planes. The radar plane tracks one enemy unit a day for the A3, and decoys fool their A2.",
-    turn: ["Move your radar plane and drones to cover the islands and where the fight will be.", "Each day, aim the satellite: one photo of the cell you pick and the ring around it (two photos a day with the Second look perk, aimed together). Once the JFACC approves, it shows the enemy where they are at that moment.", "Report what you saw to the staff, with the day it was seen.", "Watch for enemy buildings: Squadron Operations means fighters are coming, a Weapons Storage Area means bombers.", "Give the A5/A9 and the JFACC your read of what the enemy will most likely do, and the most dangerous thing it could do, and update it when the picture changes.", "Use Track and Target on one enemy unit inside a radar plane's Vision: select the radar plane and right click the enemy. Once the JFACC approves it, you watch where it goes at the end of the day and keep it in sight all the next day. Attacks on it hit 15% more often, for example 70% becomes 85%, and every attack that can reach it goes for it first.", "Move your decoys (up to 3 cells a day over your own land) to draw fire and confuse their A2. Lock in what each new one looks like first; that lasts the whole match. They see 2 cells too."],
-    watch: ["Last seen markers age: a D2 marker on day 5 is old news.", "Once its look is locked in, a decoy looks real all match. Only a hit gives one away; a satellite photo can't tell one from the real thing.", "Jungle hides ground units, but not from the satellite."],
-    talk: "JFACC (approves your photos) and A3 (what to hit) every day; A5/A9 for the enemy's next move.",
-    tips: ["Save the photo for where your drones can't reach, such as their Main Base.", "Keep the radar plane behind your fighters. It can't shoot back, and you can't replace it until an ISR Operations Center stands.", "Take the satellite photo first, then fly the radar plane toward the most useful unit it shows, so you can track it the next day. Early on that may be an airlifter, to learn which island it is heading for.", "A ground unit on high ground sees 1 cell farther.", "Three decoys in a row look like a real buildup."]},
-  "A3": {job: "Run combat operations: fighters, bombers, cruise missile salvos, and China's DF-26 once its talent opens it. You start with 2 fighters, one built for air combat and one that can also strike or hit SAMs; you buy more once Squadron Operations stands, and bombers once a Weapons Storage Area does.",
-    turn: ["Pick each fighter's task, which stays set: Sweep (enemy fighters first) or Hunt (bombers, tankers, radar planes and drones first).", "Set each multirole jet's loadout: air-to-air, strike or SEAD (suppression of enemy air defenses: it fires at an enemy SAM within 2 cells and silences it for the day).", "Move fighters close together: every fighter in range shoots at the same enemy aircraft until it is down, then at the next.", "Pick strike and salvo targets; check the odds the game shows before the clock runs out.", "Plan routes around enemy SAM reach: a SAM also shoots at aircraft flying through, not just where they end the day.", "Keep every aircraft within its fuel range of a base, or near a tanker."],
-    watch: ["Enemy SAM rings: a SAM on Enhanced Sensors reaches 1 cell past its usual ring that day.", "Enemy bases can be struck from day 1, once your side has found them.", "Cities: a strike or missile into one costs 2 points, hit or miss.", "A squadron that takes a hit is damaged: it flies home on its own and can't fight until it is repaired (a full day parked, or one day at a Maintenance hangar). One more hit destroys it.", "Strike aircraft that end the day next to a contested island give your garrison close air support."],
-    talk: "A2 for targets, DIRMOBFOR for tankers, A5/A9 for the main effort.",
-    tips: ["Send SEAD in with the bombers: a silenced SAM can't shoot at them or at your missiles.", "Ask the A2 to track what you attack: a 70% strike becomes 85%, and your fighters go for it before anything else, on Sweep or Hunt.", "Destroy an enemy Outpost (" + E.BASE_HP.forward + " hit points) for " + E.SCORE.outpost + " points: every building on it goes too. A bomber hit does 2 damage, a fighter's 1.", "An enemy fighter next to an island stops the enemy holding it.", "Missiles fired over enemy SAMs can be shot down before they arrive."]},
-  "DIRMOBFOR": {job: "Move and sustain the force: tankers, airlift and island garrisons, which you also move (1 cell a day on their own island). You start with one airlifter and one garrison, and no tanker; you build the Air Mobility Hangar, which unlocks tankers, more airlift and more garrisons.",
-    turn: ["Place tankers within 3 cells of the aircraft that will end past their fuel range.", "Buy garrisons in Force Development (2 supply, needs your Air Mobility Hangar); they wait at that base.", "Pick each empty airlifter's cargo, a garrison, a SAM or an engineer team in its cell, and lock it in: it loads at once, on a base or anywhere else. You can unload it again on any land your side holds.", "Fly airlift to an island and land the garrison (already paid for). The map shows an Island Takeover marker so the staff knows.", "A SAM or engineer team aboard can't act or be seen; land it on any land your side holds, your home coast included (free). An empty airlifter loads again wherever a unit is waiting.", "USA: The Island bases talent lets your aircraft refuel and park on any island you hold."],
-    watch: ["A garrison loaded off an island no longer holds it.", "Two garrisons on one island means nobody holds it: they fight each day until one is gone, and strike aircraft next to the island help yours.", "A garrison holds an island, and scores it, from the day it lands, while enemy fighters stay away or yours are there too.", "A tanker caught by enemy fighters strands every aircraft counting on it."],
-    talk: "A3 every day (who needs fuel), A4/A7 for supply, JFACC for which island first.",
-    tips: ["Your airlifter and the garrison waiting at your Main Base can land on day 1 and score the island that same day; build the Air Mobility Hangar early for more troops.", "Land the garrison when your fighters can cover the island for two days.", "The USA's Strategic airlift lets a C-17 carry any 2 of garrisons and RED HORSE teams, so it takes two islands, or an island and its Outpost, before it flies back."]},
-  "A4/A7": {job: "Keep the force fighting: Outposts, the Civil Engineer Squadron, support buildings, the SAMs and base repairs are yours, and you approve every building. You start with 1 SAM and 1 engineer team. The other seats build their own production buildings.",
-    turn: ["Set each SAM's posture: Enhanced Sensors (sees and shoots 1 cell farther, but its radar is on, so enemy SEAD hits it 70% of the time, not 55%) or Rapid Deployment (fires two missiles at each target, about 80% instead of 55%, but runs out twice as fast).", "Hand out the day's reloads: each SAM carries 4 missiles and can't fire when empty; a reload fills a SAM or puts a salvo on a parked bomber (2 a day, 1 more for each Munitions Storage).", "Send the engineer team to build Outposts (" + E.BUILDINGS.outpost.cost + " supply each, up to " + E.OUTPOST_MAX + " at a time) on your coast, at least 2 cells from your other bases. It stays put while it works; the Outpost opens at the end of the next day and brings in " + SC.income.forward + " supply a day.", "For an Outpost on an island your garrison holds, ask the DIRMOBFOR to fly the team there.", "Read income and ask for your buildings: the Civil Engineer Squadron (SAMs) and support buildings. A building is ready the next day.", "Pick where each goes: your Main Base is the hardest to destroy; an Outpost puts new units closer to the fight, but falls after " + E.BASE_HP.forward + " damage and takes its buildings with it.", "Approve or deny the buildings each directorate asks for in Force Development.", "Keep an eye on your bases. To repair one, move the engineer team onto it and pick Repair (2 supply): by the end of the next day the runway is open and it has up to " + E.FIX_HP + " hit points back. The team can't build an Outpost while it does that.", "Move SAMs to cover bases, held islands and the routes enemy aircraft fly."],
-    watch: ["You approve every building, and the JFACC approves everything else. Once approved it is locked in; a denied item comes off the list.", "Only the seat whose Force Development row holds an item can ask for it: its buildings and units.", "Your SAMs also take one shot at each enemy aircraft their radar sees fly through their reach, while they have missiles.", "SAMs on high ground reach 1 cell farther.", "If the engineer team is destroyed while it builds, the Outpost and its supply are gone. The same goes for a repair, and nothing gets repaired until you buy another team."],
-    talk: "Each directorate asks for its own buildings and you approve them, so agree the build order with the JFACC.",
-    tips: ["Agree the build order with the JFACC before day 1.", "Income first: an Outpost pays back its cost in 3 days, and held islands pay every day.", "Don't send your only engineer team too far away. Repair your Main Base first: nothing launches from a cratered one, and enemy strikes will aim for it from day 1. It has " + E.BASE_HP.main + " hit points, and if it is destroyed the match is lost, so keep SAMs near it.", "A cratered main runway grounds every parked aircraft there."]},
-  "A5": {job: "Plan and assess. Before day 1 you lead planning: mission analysis, your side's first talent, its perk, the Main Base, three COAs with one recommended to the JFACC, the enemy's most likely and most dangerous COAs. The JFACC then locks in the COA. During play you are the A5/A9: track the measures of effectiveness, set each day's main effort and pick the talents in Modernization. After the match you lead the debrief.",
-    turn: ["Planning: build three of the five COAs (island hop, sweep then seize, strike their base, turtle defense, feint and land), give each a target, weigh its risk consideration, and recommend one.", "Before the JFACC decides: pick a perk to back your plan. Each side has its own. It lasts the whole match.", "Each day: read the measures of effectiveness (islands held, aircraft flying, losses, kills, supply) and set the main effort: afterburners (every aircraft moves 1 farther with 1 more fuel range), research (" + E.XP.effort + " more XP), intelligence (sensors see 2 farther), logistics (4 more supply) or show of force (" + E.SCORE.show + " Victory Point).", "Spend research points in Modernization, the card under Force Development. A pick is yours alone: no building, no request, no approval, and no taking it back. Ask each directorate what it needs before you go down a branch."],
-    watch: ["The perk is the only part of the plan the game enforces. The COA is your plan; your staff still has to fly it.", "The main effort is the strongest single choice of the day. A day without one wastes it."],
-    talk: "JFACC above all; A2 for the enemy picture; every seat to check that a COA works for them.",
-    tips: ["Make the COAs really different, or the decision means nothing.", "In the debrief, compare the COA with what really happened."]}
+  "JFACC": {job: "Pick the plan and approve what the staff asks for."},
+  "DIRMOBFOR": {job: "Move troops to the islands and keep aircraft fueled."},
+  "A2": {job: "Find the enemy and tell the staff where they are."},
+  "A3": {job: "Fly the fighters and bombers."},
+  "A4/A7": {job: "Build, supply, defend and repair your bases."},
+  "A5": {job: "Lead the planning, then set the main effort each day."}
 };
-function seatUnits(seat, side) {
-  return Object.keys(U).filter(function (k) { var d = U[k]; return d.seat === seat && (d.side === side || d.side === "both"); })
-    .map(function (k) { return U[k].name; });
+/* the jobs of a seat: [picture, name, when, what it does] */
+function jobs(seat, side) {
+  var cn = side === "china", v = function (f) { return cn ? f + "-china" : f; }, C = root.SFUI, ch = function (k) { return C.choiceArt(C.CHOICE_ART[k], side); };
+  var post = function (k) { return [C.choiceArt(C.POSTURE_ART[k], side), E.SAM_MODES[k].name, "SAM posture", E.SAM_MODES[k].text]; };
+  switch (seat) {
+  case "JFACC": return [
+    [v("br-coa"), "Lock in the COA", "Planning", "The A5/A9 builds three COAs. You pick the one your staff will fly, and it can't change after that."],
+    ["br-command", "Approve requests", "Every day", "Every unit, base repair, satellite photo and Track and Target waits for your yes or no. The A4/A7 approves buildings."],
+    [v("i-allies"), "Pick an ally", "When allies arrive", "If the Allied reinforcements inject is drawn, you choose what joins your Main Base."]];
+  case "DIRMOBFOR": return [
+    [v("u-lift"), "Load and fly cargo", "Every day", "Pick a garrison, a SAM or an engineer team waiting in the airlifter's cell and lock it in. Unload it on any land your side holds."],
+    [E.UNITS.garrison && C.unitArt("garrison", side), "Take an island", "Every day", "Land a garrison with none of theirs there and it scores " + E.SCORE.island + " VP that same day, as long as enemy fighters stay away or yours are there too."],
+    [v("u-boom"), "Refuel aircraft", "Every day", "End a tanker's move within " + C.TREACH + " cells of the aircraft that need fuel, and choose which ones it serves first."]];
+  case "A2": return [
+    [cn ? "yaogan" : "kh11", "Satellite photo", "Every day", "Aim it anywhere on the map. Once the JFACC approves, you see every enemy in those 7 cells right now."],
+    ["a-track", "Track and Target", "Every day", "Pick an enemy unit your radar plane can see. It stays in sight through tomorrow, and attacks on it today hit 15% more often: 70% becomes 85%."],
+    [C.unitArt("decoy", side), "Lock in a decoy", "When one arrives", "Choose what the enemy sees it as. It looks real for the rest of the match, until it is hit."]];
+  case "A3": return [
+    [ch("sweep"), "Sweep", "Fighter task", "This fighter shoots at enemy fighters first."],
+    [ch("hunt"), "Hunt", "Fighter task", "This fighter goes for bombers, tankers, radar planes and drones first."],
+    [ch("aa"), "Air-to-air", "Loadout", C.LOADOUT_FX.aa],
+    [ch("strike"), "Strike", "Loadout", C.LOADOUT_FX.strike],
+    [ch("sead"), "SEAD", "Loadout", C.LOADOUT_FX.sead],
+    [cn ? "cj20" : "jassm", "Cruise missiles", "Bombers", "A bomber fires a salvo from up to " + U[cn ? "h6k" : "b2"].salvoRange + " cells away. It hits 70% of the time for 2 damage, unless a SAM stops it."]];
+  case "A4/A7": return [
+    post("sensors"), post("rapid"),
+    ["u-mags", "Reload", "Every day", "A SAM holds 4 missiles. You have 2 reloads a day to fill a SAM or give a parked bomber a salvo."],
+    ["base-op-" + side, "Build an Outpost", "Engineer team", "Send the team to your coast or an island you hold. The Outpost opens at the end of the next day, costs " + E.BUILDINGS.outpost.cost + " supply and brings in " + SC.income.forward + " supply a day."],
+    [v("u-rrr"), "Repair a base", "Engineer team", "Park the team on a damaged base. By the end of the next day the runway is open and up to " + E.FIX_HP + " hit points are back."],
+    ["br-command", "Approve buildings", "Every day", "Every building the staff asks for waits for your yes or no."]];
+  case "A5": return [
+    [v("br-coa"), "Build three COAs", "Planning", "Lead the staff through the planning steps, build three COAs and recommend one to the JFACC."],
+    [E.perkArt(E.perksFor(side)[0].k, side), "Pick a perk", "Planning", "One advantage for the whole match. It can't change after planning."],
+    [v("br-debrief"), "Lead the debrief", "After the match", "Compare the plan with what happened."]];
+  }
+  return [];
+}
+/* every card of a seat, in groups: {id, name, items: [{id, art, name, kind, text, unit?, bld?}]} */
+function cards(seat, side) {
+  var C = root.SFUI, B = E.BUILDINGS, out = [];
+  var add = function (id, name, items) { if (items.length) out.push({id: id, name: name, items: items.map(function (q, n) { q.id = id + n; return q; })}); };
+  add("u", "Units you order", Object.keys(U).filter(function (k) { var d = U[k]; return d.seat === seat && d.kind !== "space" && (d.side === side || d.side === "both"); })
+    .map(function (k) { return {art: C.unitArt(k, side), name: U[k].name, kind: C.JOB[k] || U[k].role, text: C.unitText(k), unit: k}; }));
+  add("j", "What you do", jobs(seat, side).map(function (q) { return {art: q[0], name: q[1], kind: q[2], text: q[3]}; }));
+  if (seat === "A5") {
+    add("m", "Main effort, one a day", E.FOCUS.map(function (f) { return {art: C.focusArt(f, side), name: f.name, kind: "Main effort", text: f.text}; }));
+    E.BRANCHES.filter(function (b) { return b.side === side; }).forEach(function (b) {
+      add("t-" + b.k, "Talents: " + b.name, Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k].branch === b.k; })
+        .map(function (k) { var q = E.UPGRADES[k]; return {art: C.upgArt(k), name: q.name, kind: "Talent", text: q.text, after: q.req && E.UPGRADES[q.req].name}; }));
+    });
+  }
+  /* a building belongs to the seat whose production building it grows from, as in Force Development */
+  var home = function (k) { while (B[k].needs) k = B[k].needs; return E.itemSeat("bld:" + k); };
+  add("b", "Buildings you ask for", Object.keys(B).filter(function (k) { return (B[k].where === "base" || B[k].where === "place") && !/^Off sale/.test(B[k].text) && home(k) === seat; })
+    .map(function (k) { return {art: C.itemArt("bld:" + k, side), name: B[k].name, kind: "Building", text: B[k].text, bld: k}; }));
+  return out;
+}
+function findCard(seat, side, id) {
+  var all = cards(seat, side).reduce(function (a, g) { return a.concat(g.items); }, []);
+  return all.filter(function (q) { return q.id === id; })[0] || all[0];
+}
+/* the detail pane, the same block as Force Development's */
+function cardHtml(q, side) {
+  var C = root.SFUI, d = q.unit ? U[q.unit] : q.bld ? E.BUILDINGS[q.bld] : null, n = q.unit ? SC.start[side].filter(function (r) { return r[0] === q.unit; }).length : 0;
+  var h = '<div class="ttdet std"><div class="tdpic">' + C.img(q.art, "", q.name) + '<span class="tdkind">' + esc(q.kind) + '</span></div><div class="tdname"><b>' + esc(q.name) + "</b>" +
+    (n ? '<span class="tdst built">You start with ' + n + "</span>" : "") + '</div><p class="tdtx">' + esc(q.text) + "</p>";
+  if (q.unit) h += '<p class="blk2">Numbers</p>' + C.stats(d);
+  if (d && (d.cost || d.needs || d.talent)) {
+    h += '<p class="blk2">To get ' + (q.unit ? (n ? "another" : "one") : "it") + '</p><p class="tdtx gget">' + (d.cost ? C.amt(d.cost) : "Free") +
+      (d.needs ? "<span>Needs " + esc(E.BUILDINGS[d.needs].name) + "</span>" : "") + (d.talent ? "<span>and the " + esc(E.UPGRADES[d.talent].name) + " talent</span>" : "") + "</p>";
+  }
+  if (q.unit === "boat") h += '<p class="tdtx">Comes with the Fishing Fleet perk.</p>';
+  if (q.after) h += '<p class="blk2">Comes after</p><p class="tdtx">' + esc(q.after) + "</p>";
+  return h + "</div>";
 }
 /* A side's talent tree as a list, a branch at a time, each in the order it is worked */
 function treeList(side) {
@@ -105,18 +152,17 @@ function seatName(id) { var s = E.SEATS.filter(function (q) { return q.id === id
 function seatLong(id) { var s = E.SEATS.filter(function (q) { return q.id === id; })[0]; return s ? s.long : ""; }
 function refsFor(seat) { return Object.keys(REFS).filter(function (k) { return REFS[k].seats.indexOf(seat) >= 0; }); }
 
+/* a seat's page in the packet: the same cards with their one line, for print; a click opens the Guide on that card */
 function guideHtml(seat, side) {
-  var g = GUIDE[seat], units = seatUnits(seat, side), team = (E.SEATS.filter(function (q) { return q.id === seat; })[0] || {}).team || [];
-  var TEAM = {mainEffort: "Main effort", approve: "Approving requests: the JFACC units, repairs, satellite photos and Track and Target, the A4/A7 buildings", meLock: "Locking in the main effort", learn: "Modernization: the talents", buy: "Support buildings, SAMs and engineer teams (the A4/A7 row)", buyA2: "Your drones, radar planes and decoys", buyA3: "Your fighters and bombers", buyMob: "Your tankers and airlift", sat: "Satellite photo", mark: "Track and Target", reload: "Reloads for SAMs and bombers"};
-  var h = '<article class="sguide"><header>' + (root.SFUI ? root.SFUI.img(root.SFUI.seatArt(seat), "gimg") : "") + '<div><p class="kick">' + esc(NAME[side]) + " seat guide</p><h3>" + esc(seatName(seat)) + "</h3><p>" + esc(seatLong(seat)) + "</p></div></header>";
-  h += '<p class="job">' + esc(g.job) + "</p>";
-  h += '<div class="gcols"><section><h4>You order</h4><ul>' + (units.length ? units.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") : "<li>No units of your own</li>") + team.filter(function (t) { return TEAM[t]; }).map(function (t) { return "<li>" + esc(TEAM[t]) + "</li>"; }).join("") + "</ul></section>";
-  h += "<section><h4>Each day</h4><ol>" + g.turn.filter(function (t) { return t.indexOf("USA: ") !== 0 || side === "usa"; }).map(function (t) { return "<li>" + esc(t.replace(/^USA: /, "")) + "</li>"; }).join("") + "</ol></section></div>";
-  h += '<div class="gcols"><section><h4>Watch for</h4><ul>' + g.watch.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></section>";
-  h += "<section><h4>Talk to</h4><p>" + esc(g.talk) + "</p><h4>Tips</h4><ul>" + g.tips.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></section></div>";
-  if (seat === "A5") h += "<section><h4>Your side's talents (1 research point each)</h4><div class=\"gcols\">" + treeList(side) + "</div></section>";
-  h += '<p class="gref">Reference: ' + refsFor(seat).map(function (k) { return esc(REFS[k].num) + " " + esc(REFS[k].title); }).join(", ") + ".</p>";
-  return h + "</article>";
+  var C = root.SFUI;
+  var h = '<article class="sguide"><header>' + C.img(C.seatArt(seat), "gimg") + '<div><p class="kick">' + esc(NAME[side]) + " guide</p><h3>" + esc(seatName(seat)) + "</h3><p>" + esc(GUIDE[seat].job) + "</p></div></header>";
+  /* the talents are already listed in section 3 */
+  cards(seat, side).filter(function (g) { return g.id.indexOf("t-") !== 0; }).forEach(function (g) {
+    h += "<h4>" + esc(g.name) + '</h4><div class="gsheet">' + g.items.map(function (q) {
+      return '<button type="button" class="gsc" data-guide="' + esc(seat) + '" data-gside="' + esc(side) + '" data-gcard="' + q.id + '">' + C.img(q.art, "", "") + "<span><b>" + esc(q.name) + "</b>" + esc(q.text) + "</span></button>"; }).join("") + "</div>";
+  });
+  /* nothing in a printed packet may wait for a scroll */
+  return C.vpx(h + "</article>", side).replace(/ loading="lazy"/g, "");
 }
 function refHtml(keys) {
   return '<div class="refs">' + keys.map(function (k) {
@@ -126,36 +172,51 @@ function refHtml(keys) {
   }).join("") + '<p class="note">These are short summaries to point you at the right publication, not quotations. Joint publications are on the Joint Chiefs of Staff doctrine site; Air Force doctrine publications and notes are on the LeMay Center site.</p></div>';
 }
 
-/* ---------- the dialog (the Reference tab on every seat's screen) ---------- */
+/* ---------- the Guide dialog ---------- */
 function button(seats, side, label) {
-  return '<button type="button" class="btn sm" data-guide="' + esc(seats.join(",")) + '" data-gside="' + esc(side) + '">' + esc(label || "Seat guide and reference") + "</button>";
+  return '<button type="button" class="btn sm" data-guide="' + esc(seats.join(",")) + '" data-gside="' + esc(side) + '">' + esc(label || "Guide") + "</button>";
 }
-var dlg = null, cur = {seats: [], side: "usa", tab: null};
+var dlg = null, cur = {seat: "JFACC", side: "usa", pick: "", hov: ""};
+function pane() {
+  var id = cur.hov || cur.pick, box = dlg.querySelector(".gpane"); if (!box || box.dataset.at === cur.seat + id) return;
+  box.dataset.at = cur.seat + id; box.innerHTML = root.SFUI.vpx(cardHtml(findCard(cur.seat, cur.side, id), cur.side), cur.side); box.scrollTop = 0;
+}
 function drawDlg() {
-  var tabs = cur.seats.map(function (s) { return [s, seatName(s)]; }).concat([["ref", "Reference"], ["ground", "Map and ground"]]);
-  if (!cur.tab) cur.tab = tabs[0][0];
-  var body = cur.tab === "ref" ? refHtml(cur.seats.reduce(function (a, s) { refsFor(s).forEach(function (k) { if (a.indexOf(k) < 0) a.push(k); }); return a; }, [])) :
-    cur.tab === "ground" ? groundHtml() : guideHtml(cur.tab, cur.side);
-  dlg.innerHTML = '<div class="gdhead"><div class="seg sm" role="tablist">' + tabs.map(function (t) { return '<button type="button" data-gtab="' + esc(t[0]) + '" aria-pressed="' + (cur.tab === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") +
-    '</div><button type="button" class="btn sm go" data-gclose>Close</button></div><div class="gdbody">' + (root.SFUI && root.SFUI.vpx ? root.SFUI.vpx(body, cur.side) : body) + "</div>";
+  var C = root.SFUI, gs = cards(cur.seat, cur.side);
+  if (!cur.pick) cur.pick = gs[0].items[0].id;
+  dlg.innerHTML = '<div class="gdhead"><div class="gtabs" role="group" aria-label="Seats">' + E.SEATS.map(function (s) {
+      return '<button type="button" data-gtab="' + esc(s.id) + '" aria-pressed="' + (cur.seat === s.id) + '">' + C.img(C.seatArt(s.id), "", "") + "<b>" + esc(seatName(s.id).split(" /")[0]) + "</b></button>"; }).join("") +
+    '</div><button type="button" class="btn sm go" data-gclose>Close</button></div>' +
+    '<div class="gmain"><aside class="gpane" aria-live="polite"></aside><div class="gtiles"><header><h3>' + esc(seatLong(cur.seat)) + "</h3><p>" + esc(GUIDE[cur.seat].job) + "</p></header>" + gs.map(function (g) {
+      return "<section><h4>" + esc(g.name) + '</h4><div class="ggrid">' + g.items.map(function (q) {
+        return '<button type="button" class="gtile" data-gpick="' + q.id + '" aria-pressed="' + (cur.pick === q.id) + '">' + C.img(q.art, "", "") + "<b>" + esc(q.name) + "</b></button>"; }).join("") + "</div></section>"; }).join("") + "</div></div>";
+  pane();
 }
-function open(seats, side) {
+function open(seats, side, card) {
   if (!dlg) {
-    dlg = document.createElement("dialog"); dlg.className = "sfguide"; dlg.setAttribute("aria-label", "Seat guide and reference"); document.body.appendChild(dlg);
+    dlg = document.createElement("dialog"); dlg.className = "sfguide"; dlg.setAttribute("aria-label", "Guide"); document.body.appendChild(dlg);
     dlg.addEventListener("click", function (e) {
-      var t = e.target.closest("[data-gtab]"); if (t) { cur.tab = t.dataset.gtab; drawDlg(); dlg.querySelector(".gdbody").scrollTop = 0; return; }
+      var t = e.target.closest("[data-gtab]"), p = e.target.closest("[data-gpick]");
+      if (t) { cur.seat = t.dataset.gtab; cur.pick = cur.hov = ""; drawDlg(); dlg.querySelector('[data-gtab][aria-pressed="true"]').focus(); return; }
+      if (p) { cur.pick = p.dataset.gpick; cur.hov = ""; dlg.querySelectorAll("[data-gpick]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === p)); }); pane(); return; }
       if (e.target.closest("[data-gclose]") || e.target === dlg) dlg.close();
     });
+    /* pointing at a tile reads it at the left; a click keeps it */
+    dlg.addEventListener("pointerover", function (e) {
+      if (e.pointerType === "touch") return;
+      var p = e.target.closest("[data-gpick]"), id = p ? p.dataset.gpick : ""; if (id !== cur.hov) { cur.hov = id; pane(); }
+    });
+    dlg.addEventListener("focusin", function (e) { var p = e.target.closest("[data-gpick]"); if (p && p.matches(":focus-visible")) { cur.hov = p.dataset.gpick; pane(); } });
   }
-  cur = {seats: seats.length ? seats : E.SEATS.map(function (q) { return q.id; }), side: side || "usa", tab: null};
-  drawDlg(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  cur = {seat: seats[0] || E.SEATS[0].id, side: side || "usa", pick: card || "", hov: ""};
+  drawDlg(); if (dlg.showModal) { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
 }
 if (typeof document !== "undefined") document.addEventListener("click", function (e) {
   var b = e.target.closest && e.target.closest("[data-guide]"); if (!b) return;
-  open(b.dataset.guide ? b.dataset.guide.split(",") : [], b.dataset.gside);
+  open(b.dataset.guide ? b.dataset.guide.split(",") : [], b.dataset.gside, b.dataset.gcard);
 });
 
-/* ---------- the map and ground table (packet and dialog) ---------- */
+/* ---------- the map and ground table (packet) ---------- */
 function groundHtml() {
   var order = ["sea", "coast", "hills", "city", "beach", "jungle", "base"];
   return '<table class="gtable"><thead><tr><th>Ground</th><th>Rule</th></tr></thead><tbody>' + order.map(function (k) {
@@ -163,7 +224,8 @@ function groundHtml() {
     '<ul class="isles">' + SC.islands.map(function (i) { return "<li><b>" + esc(i.name) + "</b>: " + esc(i.note) + "</li>"; }).join("") + "</ul>";
 }
 /* A labelled map for print: the drawn terrain plus bases, islands and the side's own starting units. */
-function mapSvg(side) {
+/* example: the packet wasn't opened from a White Cell's room, so the match's own map will differ (Captain Russell, 25 Dec 2026) */
+function mapSvg(side, example) {
   var svg = root.SFUI ? root.SFUI.terrainSvg().replace('class="terrain"', 'class="terrain pmap"') : "";
   var MW = E.mapW(), MH = E.mapH(), mid = E.hexMid;
   var o = '<svg class="pmap-ov" viewBox="0 0 ' + MW + " " + MH + '" aria-hidden="true">';
@@ -173,6 +235,7 @@ function mapSvg(side) {
   });
   SC.islands.forEach(function (i) { var c = i.cells[0], m = mid(c[0], c[1]); o += '<text x="' + m[0] + '" y="' + (m[1] - .65) + '" class="it">' + esc(i.name) + "</text>"; });
   ((SC.tiles || {}).city || []).forEach(function (c) { if (!E.islandAt(c[0], c[1])) o += '<text x="' + mid(c[0], c[1])[0] + '" y="' + (mid(c[0], c[1])[1] + .8) + '" class="ct">' + esc(c[2]) + "</text>"; });
+  if (example) o += '<text x="' + MW / 2 + '" y="' + MH / 2 + '" class="exm" transform="rotate(-24 ' + MW / 2 + " " + MH / 2 + ')">EXAMPLE</text>';
   return '<div class="pmapbox">' + svg + o + "</svg></div>";
 }
 
@@ -217,11 +280,11 @@ function coastLine() {
 function talentLine(side) {
   return E.BRANCHES.filter(function (b) { return b.side === side; }).map(function (b) { return "<li><b>" + esc(b.name) + "</b>: " + Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k].branch === b.k; }).map(function (k) { return esc(E.UPGRADES[k].name); }).join(", ") + "</li>"; }).join("");
 }
-function packetHtml(side) {
+function packetHtml(side, example) {
   var them = E.OTHER[side], h = "";
   h += '<section class="ppage cover"><p class="kick">Storm Front · Scenario packet</p><h2>' + esc(SC.random ? "Random map: " + SC.layoutName + ", " + SC.islands.length + " islands" : SC.name) + "</h2><p class=\"for " + side + '">' + NAME[side] + " staff</p>" +
-    '<p>Read this before the match. It is printed from the same scenario file the game uses, so the map, bases and forces match what you will see on your screen.</p>' +
-    '<ol class="toc"><li>Situation: the operational environment and strategic context</li><li>Intelligence report</li><li>Your force laydown</li><li>Objectives and how the game is scored</li><li>Seat guides, one page per seat</li><li>Reference: doctrine excerpts</li></ol>' + mapSvg(side) + "</section>";
+    '<p>Read this before the match.' + (example ? " The map is an example: your match will have its own islands and coasts. The forces and the rules are the same." : " The map, the forces and the rules are the ones your match uses.") + "</p>" +
+    '<ol class="toc"><li>Situation: the operational environment and strategic context</li><li>Intelligence report</li><li>Your force laydown</li><li>Objectives and how the game is scored</li><li>Guide, one page per seat</li><li>Reference: doctrine excerpts</li></ol>' + mapSvg(side, example) + "</section>";
   h += '<section class="ppage"><h3>1. Situation</h3><h4>Strategic context</h4>' + context().map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
     "<h4>Operational environment</h4><p>The map is " + SC.w + " by " + SC.h + " hex cells. " + coastLine() + " Each side starts with one Main Base, marked M at its default spot; your staff picks where yours stands during planning, then builds up to " + E.OUTPOST_MAX + " Outposts during the match. Enemy bases stay hidden until you find them.</p>" + '<h4>How far the islands are</h4><table class="gtable"><thead><tr><th>Island</th><th>From your Main Base (default spot)</th></tr></thead><tbody>' + SC.islands.map(function (i) {
       var a = nearest(side, i.id);
@@ -239,12 +302,12 @@ function packetHtml(side) {
     "<li>+" + E.SCORE.island + " points each day for each island you hold (" + E.SCORE.capital + " for the regional capital): your garrison on it, none of theirs, and no enemy fighters next to it unless yours are there too. A garrison counts the day it lands.</li><li>+" + E.SCORE.end + " points for each island you hold at the end.</li><li>Points for kills: a quarter of the unit's cost, rounded up.</li><li>+" + E.SCORE.outpost + " points for each enemy Outpost destroyed or overrun.</li><li>+" + E.SCORE.show + " point each time the A5/A9 locks in the Show of force main effort.</li>" +
     "<li>-2 points for a strike or missile aimed into a city.</li></ul>" +
     "<h4>Rules of engagement</h4><p>Both sides may strike any enemy base from day 1. The White Cell runs the clock and answers rules questions; it never changes an outcome.</p>" +
-    "<h4>Before the match</h4><ol><li>Know your seat: read your page in section 5.</li><li>Try your seat in practice mode (Storm HQ, Storm Front, Practice a seat).</li><li>Planning comes first, in seven steps, led by the A5/A9: Mission analysis, Modernization, the Perk, Main Base, Build COAs, Enemy COAs, then the Decision, where the JFACC locks in one COA. The map opens on day 1.</li></ol>" +
-    "<h4>Mission objective</h4><p>" + (root.SFPlan && root.SFPlan.missionHtml ? root.SFPlan.missionHtml(side) : "") + "</p><h4>The five COAs</h4><p>Your A5/A9 builds three of these in planning, each with its own target, and the JFACC locks in one. The enemy picks from the same five.</p><table class=\"gtable\"><tbody>" + Object.keys(E.COAS).map(function (k) { var c = E.COAS[k]; return "<tr><td><b>" + esc(c.name) + "</b></td><td>" + esc(c.text) + "<br><b>Risk Consideration:</b> " + esc(c.risk) + "</td></tr>"; }).join("") + "</tbody></table><h4>The six perks</h4><p>Once the COA is locked in, your A5/A9 picks one perk to back it. It lasts the whole match.</p><table class=\"gtable\"><tbody>" + E.perksFor(side).map(function (q) { return "<tr><td><b>" + esc(q.name) + "</b></td><td>" + esc(q.effect) + "</td></tr>"; }).join("") + "</tbody></table></section>";
+    "<h4>Before the match</h4><ol><li>Know your seat: read your page in section 5.</li><li>Watch the Intro Brief (Storm HQ, Storm Front).</li><li>Planning comes first, in seven steps, led by the A5/A9: Mission analysis, Modernization, the Perk, Main Base, Build COAs, Enemy COAs, then the Decision, where the JFACC locks in one COA. The map opens on day 1.</li></ol>" +
+    "<h4>Mission objective</h4><p>" + (root.SFPlan && root.SFPlan.missionHtml ? root.SFPlan.missionHtml(side) : "") + "</p><h4>The five COAs</h4><p>Your A5/A9 builds three of these in planning, each with its own target, and the JFACC locks in one. The enemy picks from the same five.</p><table class=\"gtable\"><tbody>" + Object.keys(E.COAS).map(function (k) { var c = E.COAS[k]; return "<tr><td><b>" + esc(c.name) + "</b></td><td>" + esc(c.text) + "<br><b>Risk Consideration:</b> " + esc(c.risk) + "</td></tr>"; }).join("") + "</tbody></table><h4>Perk</h4><p>Your A5/A9 picks one perk during planning. It lasts the whole match.</p><table class=\"gtable\"><tbody>" + E.perksFor(side).map(function (q) { return "<tr><td><b>" + esc(q.name) + "</b></td><td>" + esc(q.effect) + "</td></tr>"; }).join("") + "</tbody></table></section>";
   h += E.SEATS.map(function (s) { return '<section class="ppage">' + guideHtml(s.id, side) + "</section>"; }).join("");
   h += '<section class="ppage"><h3>6. Reference: doctrine excerpts</h3>' + refHtml(Object.keys(REFS)) + "</section>";
   return h;
 }
 
-root.SFGuide = {REFS: REFS, GUIDE: GUIDE, guideHtml: guideHtml, refHtml: refHtml, refsFor: refsFor, button: button, open: open, packetHtml: packetHtml, mapSvg: mapSvg, groundHtml: groundHtml};
+root.SFGuide = {REFS: REFS, GUIDE: GUIDE, guideHtml: guideHtml, refHtml: refHtml, button: button, open: open, packetHtml: packetHtml, cards: cards, mapSvg: mapSvg, groundHtml: groundHtml};
 })(typeof window !== "undefined" ? window : globalThis);

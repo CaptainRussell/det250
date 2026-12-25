@@ -82,7 +82,7 @@ function drawPick() {
     '<div class="fld"><span>Side</span><div class="seg">' + E.SIDES.map(function (s) { return '<button type="button" data-ps="' + s + '" aria-pressed="' + (pick.side === s) + '">' + NAME[s] + "</button>"; }).join("") + "</div></div>" +
     '<div class="fld"><span>Seat</span><div class="seg wrapseg">' + opts.map(function (q) { return '<button type="button" data-pseat="' + esc(q[0]) + '" aria-pressed="' + (pick.seat === q[0]) + '">' + esc(q[1]) + "</button>"; }).join("") + "</div></div>" +
     '<div class="fld"><span>Computer</span><div class="seg">' + [["easy", "Easy"], ["normal", "Normal"]].map(function (q) { return '<button type="button" data-plevel="' + q[0] + '" aria-pressed="' + ((pick.level || "easy") === q[0]) + '">' + q[1] + "</button>"; }).join("") + "</div></div>" +
-    '<div class="row">' + SFGuide.button(pick.seat === "all" ? [] : [pick.seat], pick.side, "Read the seat guide") + '<button type="button" class="btn go" id="startBtn">Start practice</button></div>';
+    '<div class="row">' + SFGuide.button(pick.seat === "all" ? [] : [pick.seat], pick.side) + '<button type="button" class="btn go" id="startBtn">Start practice</button></div>';
 }
 $("pick").addEventListener("click", function (e) {
   var b = e.target.closest("button"); if (!b) return;

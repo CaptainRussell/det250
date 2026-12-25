@@ -269,7 +269,7 @@ function mapNotes() {
   return [S.phase === "over" ? "Game over: " + E.resultOf(S) + ". " + S.view.vp.usa + " to " + S.view.vp.china + ". The after action review is under the map."
     : S.phase === "replay" ? "Day " + S.lastTurn + " is over. The White Cell starts the next day." : "", flash];
 }
-/* Over Actions available: only the seat guide. */
+/* Over Actions available: only the Guide. */
 function staffHtml() {
   var sd = S.side, h = "";
   if (S.phase === "over") h += '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " staff</h2>";
