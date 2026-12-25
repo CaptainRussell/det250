@@ -235,7 +235,7 @@ function orders(game, side, opts) {
   /* the fishing boat watches the water by the focus island; nobody fires on it */
   mine.filter(function (u) { return U[u.type].kind === "sea"; }).forEach(function (u) { setMove(u, best(u, function (p) { return -d2(p, focusCell) * 2; })); });
   /* decoys: drive as far toward the focus island as their own land goes */
-  mine.filter(function (u) { return U[u.type].kind === "decoy"; }).forEach(function (u) { setMove(u, best(u, function (p) { return -d2(p, focusCell) * 2; })); });
+  mine.filter(function (u) { return U[u.type].kind === "decoy"; }).forEach(function (u) { if (E.plainDecoy(u)) (o.units[u.id] = o.units[u.id] || {}).looks = E.DECOY_LOOKS[side][0]; setMove(u, best(u, function (p) { return -d2(p, focusCell) * 2; })); });
   /* tankers: orbit near the fighters' work, 2 cells short of the focus island */
   mine.filter(function (u) { return U[u.type].refuel; }).forEach(function (u) {
     setMove(u, best(u, function (p) { return -Math.abs(d2(p, focusCell) - 3) * 2 - (samThreat(p[0], p[1]) ? 6 : 0); }));

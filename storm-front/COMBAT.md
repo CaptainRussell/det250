@@ -276,7 +276,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
   That is 12 talents a side, and a side usually earns 6 to 10 points in a match, so it can't have everything. The first point is spent in planning (step 2). The enemy sees your tree but never what you picked, nor your XP.
 - Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
-- A decoy is an A2 unit (1 supply since 25 Dec 2026, needs an ISR Operations Center and arrives at that base; Captain Russell, 23 Dec 2026). It moves 3 cells a day over land and sees 2 cells. The A2 picks what it looks like on the unit card (`looks`; a new one looks like a SAM), and a change shows from that day on. Decoys look like the unit they imitate all match, unless hit.
+- A decoy is an A2 unit (1 supply since 25 Dec 2026, needs an ISR Operations Center and arrives at that base; Captain Russell, 23 Dec 2026). It moves 3 cells a day over land and sees 2 cells. A new one is a plain decoy, packed up: it can't move and the enemy never sees it (`plainDecoy`). The A2 picks what it looks like on the unit card and locks it in (`looks`, `looksLock`, `lockLooks`; Captain Russell, 25 Dec 2026): that takes effect at once and holds for the rest of the match, unless it is hit. A look picked but not locked in is locked when the day resolves, before the move.
 - Every spend waits for its approver on both sides (the USA's 4 supply allowance was dropped on 22 Dec 2026).
 
 ## The tech tree (16 Dec 2026)
@@ -377,7 +377,7 @@ The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets
 ## Playtest wave 7 rules (Captain Russell, 19 Dec 2026)
 - **No base posture**.
 - **Airlift:** an airlifter carries 1 garrison, SAM or engineer team (a C-17 with Strategic airlift, any 2 garrisons or RED HORSE teams), bought units in its cell. It loads wherever they are, by locking in the cargo (see Cargo above).
-- **Decoys** are A2 units: 1 supply, unlocked by the ISR Operations Center, 3 cells a day over land, vision 2. They last the whole match; nothing exposes them except taking a hit.
+- **Decoys** are A2 units: 1 supply, unlocked by the ISR Operations Center, 3 cells a day over land, vision 2. They stay packed up until the A2 locks in what they look like, once, for the whole match; nothing exposes them except taking a hit.
 - **Buildings** are bought by the seat they serve (`itemSeat`).
 - **Main effort:** the A5/A9 picks one a day and locks it in (`meLock`); after that the host ignores changes that day.
 - **Unit numbers:** an enemy unit is never shown with its number (`noCount`, `hideCounts`).

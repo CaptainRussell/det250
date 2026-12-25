@@ -10,14 +10,11 @@
   var ART = "../art/";
   var S = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
   var IC = {
-    plan: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>',
-    coa: '<circle cx="5" cy="19" r="2"/><path d="M5 17v-4c0-3 3-4 6-4h2M13 9l-2-2M13 9l-2 2M5 13c0-3 3-4 6-4M11 9c3 0 6 1 6 4v2M17 15l-2-2M17 15l2-2"/>',
-    exec: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
-    debrief: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
   };
   function ic(k, i) { return '<svg class="draw" style="--i:' + (i || 0) + '" viewBox="0 0 24 24" ' + S + ' aria-hidden="true">' + IC[k] + "</svg>"; }
-  function tile(k, b, s, i, cls) { return '<div class="tile in ' + (cls || "") + '" style="--i:' + i + '"><div class="ic">' + (k.indexOf(".") > 0 ? '<img src="' + ART + k + '" alt="">' : ic(k, i)) + "</div><b>" + b + "</b>" + (s ? "<span>" + s + "</span>" : "") + "</div>"; }
+  /* a phase card with the same photo as the game's three phases screen (Captain Russell, 25 Dec 2026) */
+  function photo(k, b, i) { return '<div class="tile ph in" style="--i:' + i + '"><img src="' + ART + k + '.webp" alt=""><b>' + b + "</b></div>"; }
   function arrow(i) { return '<div class="arrow in" style="--i:' + i + '">' + ic("arrow", i) + "</div>"; }
   function kick(txt, n) { return '<div class="kick in"><img src="../../shared/card-art/storm-front.webp" alt="">' + txt + '<span class="pg">' + n + "</span></div>"; }
   var SRC = '<span class="src">AFROTCI 36-2011 Volume 1, 26 Oct 2026 &middot; TO 4.3</span>';
@@ -28,23 +25,23 @@
   var TONE = {JFACC: "#f1be48", A2: "#3fc1ae", A3: "#a984f0", DIRMOBFOR: "#7bcf6a", "A4/A7": "#d9a15a", "A5/A9": "#b9d45a"};
   var ROLES = [
     {id: "JFACC", icon: "seat-jfacc.svg", clip: "jfacc", name: "Joint Force Air Component Commander",
-      real: "Commands the air campaign and approves units, repairs, satellite photos and targets.",
-      acts: ["Lock in the COA for the mission", "Read each request from the staff", "Approve or deny, then confirm"]},
+      real: "Leads the staff and approves its spending.",
+      acts: ["Lock in the COA", "Approve or deny requests"]},
     {id: "DIRMOBFOR", icon: "seat-mob.svg", clip: "mob", name: "Director of Mobility Forces",
-      real: "Directs the tankers and airlift that move and refuel the force.",
-      acts: ["Move the tanker up", "Pick who it refuels", "Load a garrison and lock in the cargo", "Fly to an island and land it there"]},
+      real: "Moves and refuels the force.",
+      acts: ["Move the tanker", "Pick who it refuels", "Load a garrison", "Land it on an island"]},
     {id: "A2", icon: "seat-a2.svg", clip: "a2", name: "Intelligence, Surveillance and Reconnaissance",
-      real: "Finds the enemy and tells the commander what it will do next.",
-      acts: ["Fly the radar plane: it spots stealth aircraft", "Aim the satellite: the JFACC approves, then the photo is taken", "Track and Target: one enemy stays in sight, and a 55% shot at it becomes 70%", "Pick what a decoy looks like, then move it"]},
+      real: "Finds the enemy.",
+      acts: ["Move the radar plane", "Aim the satellite", "Track one enemy", "Disguise a decoy"]},
     {id: "A3", icon: "seat-a3.svg", clip: "a3", name: "Combat Operations",
-      real: "Runs the fight: who flies, where they go and what they hit.",
-      acts: ["Send a fighter: Sweep or Hunt", "Fly SEAD to silence a SAM", "Aim a bomber at the SAM", "Watch the day play out"]},
+      real: "Runs the fight.",
+      acts: ["Send a fighter", "Silence a SAM", "Strike it with a bomber", "Watch it play out"]},
     {id: "A4/A7", icon: "seat-a4.svg", clip: "a4", name: "Logistics and Mission Support",
-      real: "Keeps the bases running: supply, construction and defense.",
-      acts: ["Lock in each SAM's posture", "Hand out the day's reloads", "Approve the building a seat asks for", "RED HORSE builds an Outpost, which pays 2 supply a day"]},
+      real: "Keeps the bases running.",
+      acts: ["Lock in a SAM's posture", "Reload its missiles", "Approve a building", "Build an Outpost"]},
     {id: "A5/A9", icon: "seat-a5.svg", clip: "a5", name: "Plans and Assessment",
-      real: "Leads planning, sets the main effort, picks new talents and leads the debrief.",
-      acts: ["Pick and lock in the main effort", "Spend a research point on a talent in Modernization", "Analysis Window: track the fight every day"]}
+      real: "Leads the plan and the debrief.",
+      acts: ["Lock in the main effort", "Pick a talent", "Track the fight"]}
   ];
 
   /* no example cadets (Captain Russell, 21 Dec 2026): each seat shows its own icon; the dual hatted slide says Cadet 1 to 4 */
@@ -74,10 +71,9 @@
       return '<div class="slide">' + kick("Training Objective", n) +
         '<h2 class="t in" style="--i:1">4.3 Training Objective</h2>' +
         '<div class="quote in" style="--i:2">Apply <mark>wargaming principles</mark> to analyze and solve a tactical problem, through <mark>mission planning</mark>, <mark>COA development</mark>, <mark>execution</mark>, and <mark>debriefing</mark>.' + SRC + "</div>" +
-        '<div class="flow">' + tile("plan", "Mission planning", "", 3, "") + arrow(4) +
-        tile("coa", "COA development", "", 5, "") + arrow(6) +
-        tile("exec", "Execution", "", 7, "") + arrow(8) +
-        tile("debrief", "Debriefing", "", 9, "") + "</div></div>";
+        '<div class="flow">' + photo("br-coa", "Mission planning<br>and COA development", 3) + arrow(4) +
+        photo("f22", "Execution", 5) + arrow(6) +
+        photo("br-debrief", "Debriefing", 7) + "</div></div>";
     },
     /* 3 the six seats */
     function (n) {
@@ -105,25 +101,25 @@
   SL.push(function (n) {
     return '<div class="slide rs">' + kick("The staff &middot; dual hatted", n) +
       '<div class="rgrid"><div class="rleft">' +
-      '<h2 class="t in" style="--i:1">One cadet, two seats<small>Fewer than 6 players? Some cadets wear two hats.</small></h2>' +
+      '<h2 class="t in" style="--i:1">One cadet, two seats<small>With fewer than 6 players</small></h2>' +
       '<div class="t4 in" style="--i:2"><small>A team of 4</small>' + TEAM4.map(function (g, i) {
         return '<div class="t4r">' + face(g[0], "rf") + "<b>Cadet " + (i + 1) + "</b><span>" + g.map(function (s) { return '<i style="--st:' + SFTone(s) + '">' + s + "</i>"; }).join("+") + "</span></div>";
-      }).join("") + "</div>" + acts(["The gold seat is the hat you wear", "Click your other seat to switch hats", "Now you order that seat's units"], 3) + "</div>" +
+      }).join("") + "</div>" + acts(["Gold is the hat you wear", "Click to switch hats", "Order that seat's units"], 3) + "</div>" +
       '<div class="rright in" style="--i:2">' + clip("dual") + "</div></div></div>";
   });
 
   /* snapshot playthrough (Captain Russell, 20 Dec 2026): the main screens, playing */
   var SNAP = [
-    {id: "plan", title: "Mission planning", line: "Before day 1. Seven steps, led by the A5/A9.",
-      acts: ["Mission analysis: the mission and the map", "Modernization: pick your first talent", "Perk: one ability for the whole match", "Main Base: right click its spot", "Build COAs: three plans, one recommended", "Enemy COAs: most likely and most dangerous", "Decision: the JFACC locks in one COA"]},
-    {id: "map", title: "The game map", line: "Every seat orders its own units at the same time.",
-      acts: ["Victory Points: the most after the last day wins, or destroy the enemy Main Base", "Supply buys units and buildings", "A full XP bar gives a research point", "Left click selects, right click orders", "Force Development: buildings and units", "Modernization: your side's talents"]},
-    {id: "fd", title: "Force Development", line: "One window for every building and unit.",
-      acts: ["One row per directorate", "Red padlock: it needs a building first", "Add the building to the buy list", "Its approver says yes: A4/A7 for buildings, JFACC for units"]},
+    {id: "plan", title: "Mission planning", line: "Seven steps before day 1.",
+      acts: ["Mission analysis", "Modernization", "Perk", "Main Base", "Build COAs", "Enemy COAs", "Decision"]},
+    {id: "map", title: "The game map", line: "Every seat orders its units at the same time.",
+      acts: ["Victory Points win the match", "Supply buys units and buildings", "XP earns new talents", "Left click selects, right click orders"]},
+    {id: "fd", title: "Force Development", line: "Buy units and buildings here.",
+      acts: ["A row for each directorate", "Add it to the list", "Its approver says yes"]},
     {id: "fog", title: "Fog of war", line: "You only see what your units see.",
-      acts: ["The clock runs out: the day resolves", "The jets fly and the fog clears where they see", "Enemies they spot show for the whole staff"]},
-    {id: "debrief", title: "The debrief", line: "After the last day the A9 leads the after action review.",
-      acts: ["The result, and Victory Points day by day", "The main effort and what it did", "The COA against what happened", "The team: went well, didn't go well"]}
+      acts: ["The enemy is hidden", "Your units clear the fog", "What they see, everyone sees"]},
+    {id: "debrief", title: "The debrief", line: "The A9 leads it after the last day.",
+      acts: ["Points by day", "How the fight went", "The plan and what happened", "What the team learned"]}
   ];
   SL = SL.concat(SNAP.map(function (p, k) {
     return function (n) {
@@ -154,27 +150,30 @@
     stage.innerHTML = SL[at](at + 1 + " / " + SL.length);
     [].forEach.call(dots.children, function (b, j) { b.classList.toggle("on", j === at); });
     num.textContent = at + 1 + " of " + SL.length;
+    held = null; next.textContent = "Next"; next.setAttribute("aria-label", "Next slide");
     prev.disabled = at === 0; next.disabled = at === SL.length - 1;
     history.replaceState(null, "", "#" + (at + 1));
     HOOK.forEach(function (f) { f(); });
     startClip();
   }
-  /* the footage: it plays by itself and starts over, each step lights as the clip reaches it, and a click on a step
-     goes to it. A click on the picture pauses. Bigger stays on from slide to slide. */
-  var big = false, still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* the footage: it holds on its first frame with no step lit, so the class can take in the scene, and the next click
+     (or Next, or an arrow key) starts it (Captain Russell, 25 Dec 2026). Once it plays it starts over by itself, each
+     step lights as the clip reaches it, and a click on a step goes to it. A click on the picture pauses. Bigger stays on from slide to slide. */
+  var big = false, held = null;   /* held: starts the slide's clip while it still waits on its first frame */
   function startClip() {
     var box = stage.querySelector(".clip"); if (!box) return;
     var c = window.SF_CLIPS[box.getAttribute("data-clip")], v = box.querySelector("video"), play = box.querySelector(".cplay"), bar = box.querySelector("input"), bg = box.querySelector(".cbig"), cap = box.querySelector(".ccap");
     var li = [].slice.call(stage.querySelectorAll(".acts li")), sl = box.closest(".slide"), on = -1, again = null;
     function mark() {
-      bar.value = v.currentTime; var n = 0; c.cues.forEach(function (q) { if (v.currentTime >= q[0] - .02) n = q[1]; });
+      bar.value = v.currentTime; var n = 0; if (!held) c.cues.forEach(function (q) { if (v.currentTime >= q[0] - .02) n = q[1]; });
       if (n === on) return; on = n;
       li.forEach(function (e, i) { e.classList.toggle("on", i === n - 1); e.classList.toggle("done", i < n - 1); });
       cap.innerHTML = n && li[n - 1] ? "<b>" + n + "</b>" + li[n - 1].innerHTML : "&nbsp;";
     }
-    function go() { clearTimeout(again); if (v.ended) v.currentTime = 0; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    function begin() { held = null; next.disabled = at === SL.length - 1; next.textContent = "Next"; next.setAttribute("aria-label", "Next slide"); }
+    function go() { clearTimeout(again); begin(); if (v.ended) v.currentTime = 0; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
     function flip() { if (v.paused) go(); else v.pause(); }
-    function to(t) { clearTimeout(again); v.currentTime = t; mark(); }
+    function to(t) { clearTimeout(again); begin(); v.currentTime = t; mark(); }
     function size() { sl.classList.toggle("big", big); bg.textContent = big ? "Smaller" : "Bigger"; }
     function frame() { if (!v.isConnected) { v.pause(); clearTimeout(again); return; } mark(); requestAnimationFrame(frame); }
     ["play", "pause", "ended"].forEach(function (e) { v.addEventListener(e, function () { play.textContent = v.paused ? "Play" : "Pause"; }); });
@@ -183,13 +182,15 @@
     play.onclick = flip; bg.onclick = function () { big = !big; size(); };
     bar.oninput = function () { to(+bar.value); };
     li.forEach(function (e, i) { e.addEventListener("click", function () { if (editing()) return; var q = c.cues.filter(function (q) { return q[1] === i + 1; })[0]; if (q) { to(q[0]); go(); } }); });
-    size(); mark(); frame(); if (still) play.textContent = "Play"; else go();
+    held = go; next.disabled = false; next.textContent = play.textContent = "Play"; next.setAttribute("aria-label", "Play the clip");
+    size(); mark(); frame();
   }
   function editing() { return document.documentElement.classList.contains("editing"); }
   prev.onclick = function () { show(at - 1); };
-  next.onclick = function () { show(at + 1); };
+  function forward() { if (held) held(); else show(at + 1); }
+  next.onclick = forward;
   dots.onclick = function (e) { var b = e.target.closest("button"); if (b) show([].indexOf.call(dots.children, b)); };
-  stage.onclick = function (e) { if (e.target.closest && e.target.closest(".clip, .acts li")) return; if (!editing()) show(at + 1); };
+  stage.onclick = function (e) { if (e.target.closest && e.target.closest(".clip, .acts li")) return; if (!editing()) forward(); };
   function full() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
   fs.onclick = full;
   document.addEventListener("fullscreenchange", function () { fs.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; setTimeout(fit, 50); });
@@ -197,7 +198,7 @@
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.target.closest && e.target.closest("textarea, input:not([type=range]), #sfedit")) return;
     var k = e.key;
-    if (k === "ArrowRight" || k === "PageDown" || k === " ") { e.preventDefault(); show(at + 1); }
+    if (k === "ArrowRight" || k === "PageDown" || k === " ") { e.preventDefault(); forward(); }
     else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); show(at - 1); }
     else if (k === "Home") show(0);
     else if (k === "End") show(SL.length - 1);

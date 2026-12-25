@@ -385,7 +385,7 @@ function pack(g, c) {
       ok(!shots({}, "wz7") && shots({ netradar: 1 }, "wz7") && shots({ netradar: 1 }, "h6k") && !shots({ netradar: 1 }), "Shared radar: HQ-9s fire at what any unit sees"); }
     { const sh = (l) => { const h = N(48); if (l) give(h, "china", { layered: 1 }); h.units.forEach(u => { if (E.UNITS[u.type].sam) u.ammo = 0; }); const m = byLabel(h, "china", "HQ-9 1"); m.ammo = 4; [[0, 1], [1, 0], [1, 1], [2, 0]].forEach((c, i) => add(h, "usa", "kc46", "KC-46 " + (7 + i), m.x + c[0], m.y + c[1])); const r = E.resolve(h, {}); return [r.events.filter(x => x.k === "sam" && x.unit === m.id && !x.gauntlet).length, r.state.units.find(u => u.id === m.id).ammo]; };
       const a0 = sh(false), a1 = sh(true); ok(a0[0] === 2 && a1[0] === 3 && a1[1] === 4 && a0[1] < 4, "Layered defense: 3 aircraft a day and full missiles by morning (" + a0 + " | " + a1 + ")"); }
-    { const s1 = N(49), n = () => s1.units.filter(u => u.side === "china" && u.type === "decoy" && u.alive && u.looks && u.fake).length, z = n(); ok(E.learn(s1, "china", "ghost") && n() === z + 2 && E.baseAt(s1, s1.units[s1.units.length - 1].x, s1.units[s1.units.length - 1].y).kind === "main", "Decoy force: two dressed decoys at the Main Base at once");
+    { const s1 = N(49), n = () => s1.units.filter(u => u.side === "china" && u.type === "decoy" && u.alive && E.plainDecoy(u)).length, z = n(); ok(E.learn(s1, "china", "ghost") && n() === z + 2 && E.baseAt(s1, s1.units[s1.units.length - 1].x, s1.units[s1.units.length - 1].y).kind === "main", "Decoy force: two dressed decoys at the Main Base at once");
       const c0 = E.unitCost(s1, "china", "j20"); give(s1, "china", { massprod: 1 }); ok(E.unitCost(s1, "china", "j20") === c0 - 1 && E.unitCost(s1, "usa", "f22") === 7, "Mass production: every unit costs 1 less");
       ok(E.catalog(s1, "china").filter(c => /^unit:/.test(c.item)).every(c => c.cost >= 1) && E.unitCost(s1, "china", "decoy") === 1, "and none is free: a decoy still costs 1"); }
     { const s1 = N(50), j = place(s1, "china", "J-20 1", 8, 4), t = place(s1, "usa", "F-35A 1", 9, 4), w = place(s1, "china", "J-20 2", 7, 4), pc = () => E.odds(s1, j, t, "aa", {}).pct, z = pc(); give(s1, "china", { swarm: 1 }); const z1 = pc(); w.x = 5; ok(z1 === z + 15 && pc() === z, "Swarm: 15% more with another fighter in the next cell, nothing alone (" + z + " to " + z1 + ")"); }
@@ -476,11 +476,19 @@ function pack(g, c) {
   r = E.resolve(g, { usa: { buyA2: [{ id: "k", item: "unit:decoy", at: "usa-main" }], approve: { k: true } } });
   g = pin(r.state);
   const dcy = g.units.find(u => u.type === "decoy"), hq = g.bases["usa-main"];
-  ok(dcy && dcy.x === hq.x && dcy.y === hq.y && dcy.looks === "patriot", "a decoy arrives at the ISR Operations Center's base, looking like a SAM");
+  ok(dcy && dcy.x === hq.x && dcy.y === hq.y && E.plainDecoy(dcy), "a decoy arrives at the ISR Operations Center's base as a plain decoy");
+  // packed up until its look is locked in, once, for the match (Captain Russell, 25 Dec 2026)
+  { const h = JSON.parse(JSON.stringify(g)), q = h.units.find(u => u.id === dcy.id), at = u => E.addUnit(h, "china", "kj500", [u.x, u.y]), seen = () => E.view(h, "china").enemies.find(e => e.id === q.id); at(q).parked = false;
+    ok(E.moveCells(h, q, {}).length === 1, "a plain decoy can't move"); ok(!seen(), "and the enemy never sees it");
+    ok(E.moveCells(h, q, { units: { [q.id]: { looks: "f22" } } }).length > 1, "with a look picked it can");
+    ok(!E.lockLooks(h, "usa", q.id, "j20") && !E.lockLooks(h, "china", q.id, "hq9"), "only its own side locks in one of its own types");
+    ok(E.lockLooks(h, "usa", q.id, "f22") && q.looks === "f22" && seen() && seen().type === "f22", "locked in, it shows as an F-22 at once");
+    ok(!E.lockLooks(h, "usa", q.id, "b2") && q.looks === "f22", "and can't be changed again");
+    const z = E.resolve(h, { usa: { units: { [q.id]: { looks: "b2" } } } }).state.units.find(u => u.id === q.id); ok(!z || z.looks === "f22", "an order can't change it either"); }
   ok(E.seatOrders("A2", dcy) && !E.seatOrders("A3", dcy), "the A2 orders decoys");
   // SAMs drive 2 cells a day and decoys 3, over their own land only (23 Dec 2026)
   for (const [w, n] of [[dcy, 3], [byLabel(g, "usa", "Patriot 1"), 2]]) {
-    const cs = E.moveCells(g, w, {}), far = Math.max(...cs.map(c => E.dist(w.x, w.y, c[0], c[1])));
+    const cs = E.moveCells(g, w, { units: { [dcy.id]: { looks: "patriot" } } }), far = Math.max(...cs.map(c => E.dist(w.x, w.y, c[0], c[1])));
     ok(far === n && cs.every(c => E.friendlyLand(g, "usa", c[0], c[1])), w.label + " drives up to " + n + " cells, on land only");
   }
   { const h = pin(E.newGame({ seed: 38 })), p = byLabel(h, "usa", "Patriot 1");

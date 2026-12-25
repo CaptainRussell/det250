@@ -50,7 +50,7 @@ Both perks go to the A2: the USA looks from orbit wherever it likes, China watch
 
 ## Decoys
 
-Each side's decoys imitate its own types: USA Patriot, F-22, F-35A, B-2; China HQ-9, J-20, J-35A, H-6K. Both cost 2, arrive where the ISR Operations Center stands, move 3 cells a day over land and see 2.
+Each side's decoys imitate its own types: USA Patriot, F-22, F-35A, B-2; China HQ-9, J-20, J-35A, H-6K. The A2 locks in one of them once per decoy, for the whole match. Both cost 1, arrive where the ISR Operations Center stands, move 3 cells a day over land and see 2.
 
 ## The map
 
