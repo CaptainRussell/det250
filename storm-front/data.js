@@ -278,9 +278,8 @@ var ART = {
     radar: "b-radar", airstrip: "b-airstrip",
     sqops: {usa: "b-sqops", china: "b-sqops-china"}, isr: {usa: "b-isr", china: "b-isr-china"},
     amh: {usa: "b-amh", china: "b-amh-china"}, ces: {usa: "b-ces", china: "b-ces-china"}, wsa: "b-wsa"},
-  /* tailwind, funding, allies and spotlight borrow photos from cut cards until they get their own (25 Dec 2026) */
-  injects: {typhoon: "i-typhoon", quake: "i-quake", solar: "i-solar", seafog: "i-seafog", fishing: "i-fishing", tailwind: "i-wave", shortage: "i-fuel",
-    funding: "i-shipping", allies: "i-reinforce", spotlight: "i-gps"},
+  injects: {typhoon: "i-typhoon", quake: "i-quake", solar: "i-solar", seafog: "i-seafog", fishing: "i-fishing", tailwind: "i-tailwind", spotlight: "i-spotlight",
+    shortage: {usa: "i-shortage", china: "i-shortage-china"}, funding: {usa: "i-funding", china: "i-funding-china"}, allies: {usa: "i-allies", china: "i-allies-china"}},
   /* Seats are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,
      13 Dec 2026: no career field badges, each one its own picture that fits the role). */
   items: {resupply: "it-resupply", surge: "it-surge"},
