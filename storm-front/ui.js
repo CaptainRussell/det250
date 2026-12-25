@@ -1776,9 +1776,9 @@ function make(cfg) {
     return {k: c.k === "move" ? "move" : c.k === "track" ? "pick" : "attack", t: "Right click: " + t.charAt(0).toLowerCase() + t.slice(1), why: why};
   }
   function showTip(cell, ev) {
-    if (!cell || look() || locked() && !ui.pick) return hideTip();
-    var key = cell.dataset.x + "," + cell.dataset.y + ":" + (ev.shiftKey ? 1 : 0) + ":" + ui.sel + ":" + ui.pick;
-    if (key !== tipKey) { tipKey = key; tipVal = tipFor(+cell.dataset.x, +cell.dataset.y, ev.shiftKey); }
+    if (!cell || !pinMode && (look() || locked() && !ui.pick)) return hideTip();
+    var key = cell.dataset.x + "," + cell.dataset.y + ":" + (ev.shiftKey ? 1 : 0) + ":" + ui.sel + ":" + (pinMode ? "pin" : ui.pick);
+    if (key !== tipKey) { tipKey = key; tipVal = pinMode ? {k: "pick", t: "Drop the pin here"} : tipFor(+cell.dataset.x, +cell.dataset.y, ev.shiftKey); }
     if (!tipVal) { if (tipEl) tipEl.hidden = true; els.map.style.cursor = ""; return; }
     if (!tipEl) { tipEl = document.createElement("div"); tipEl.className = "maptip"; tipEl.setAttribute("aria-hidden", "true"); document.body.appendChild(tipEl); }
     tipEl.className = "maptip " + tipVal.k; tipEl.innerHTML = esc(tipVal.t) + (tipVal.why ? '<span class="tipwhy">' + tipVal.why + "</span>" : ""); tipEl.hidden = false;
@@ -2946,11 +2946,12 @@ function make(cfg) {
   }
   function redraw() { prevKey = ""; hideTip(); autoOk(); dropDenied(); satFire(); drawMap(); drawPanel(); if (tt && tt.open) ttDraw(); if (cfg.after) cfg.after(); }
 
-  /* Map pins (Captain Russell, 19 Dec 2026): anyone on the staff drops a pin in their seat color (Drop pin, the P
-     key, or Alt + click), every screen on the side shows it at once, and it fades after a few seconds. Drawing only. */
+  /* Map pins (Captain Russell, 19 Dec 2026): anyone on the staff drops a pin in their seat color (Drop pin or
+     the P key, then a right click; or Alt + right click), every screen on the side shows it at once, and it fades after
+     a few seconds. A left click puts the pin away, like any other pick (Captain Russell, 25 Dec 2026). Drawing only. */
   var pinMode = false, pinBtn = null;
   function pinCell(x, y) { return els.map.querySelector('.cell[data-x="' + x + '"][data-y="' + y + '"]'); }
-  function setPinMode(on) { pinMode = !!on; els.map.classList.toggle("pinning", pinMode); if (pinBtn) { pinBtn.setAttribute("aria-pressed", String(pinMode)); pinBtn.classList.toggle("on", pinMode); } }
+  function setPinMode(on) { pinMode = !!on; els.map.classList.toggle("pinning", pinMode); if (pinBtn) { pinBtn.setAttribute("aria-pressed", String(pinMode)); pinBtn.classList.toggle("on", pinMode); } hideTip(); if (pinMode) { satPreview(null); rangeAim(null); } }
   function dropPin(x, y) { setPinMode(false); if (!E.inBoard || E.inBoard(x, y)) { ui.showPin(x, y, cfg.pinSeat ? cfg.pinSeat() : "JFACC", cfg.pinName ? cfg.pinName() : ""); cfg.pin(x, y); } }
   ui.showPin = function (x, y, seat, name) {
     var c = pinCell(x, y), host = els.map.closest(".mapcol") || els.map.parentNode; if (!c || !host) return;
@@ -2961,7 +2962,7 @@ function make(cfg) {
   if (cfg.pin) {
     var mc = els.map.closest(".mapcol") || els.map.parentNode;
     if (mc) { pinBtn = document.createElement("button"); pinBtn.type = "button"; pinBtn.className = "btn sm pinbtn"; pinBtn.setAttribute("aria-pressed", "false");
-      pinBtn.title = "P, or Alt + click a cell"; pinBtn.innerHTML = "&#128205; Drop pin";
+      pinBtn.title = "P, or Alt + right click a cell"; pinBtn.innerHTML = "&#128205; Drop pin";
       pinBtn.addEventListener("click", function () { setPinMode(!pinMode); });
       if (getComputedStyle(mc).position === "static") mc.style.position = "relative";
       mc.appendChild(pinBtn); }
@@ -2969,13 +2970,15 @@ function make(cfg) {
   els.map.addEventListener("click", function (e) {
     /* a base's tag is only a label: a click on its cell opens the base card (Captain Russell, 21 Dec 2026) */
     var c = e.target.closest(".cell");
+    /* a left click cancels the pin; a tap or the keyboard, with no right click, still drops it */
+    if (cfg.pin && pinMode) { e.preventDefault(); if (c && (lastTouch || e.detail === 0)) dropPin(+c.dataset.x, +c.dataset.y); else setPinMode(false); return; }
     /* a click on the map off every cell deselects (Captain Russell, 21 Dec 2026) */
     if (!c) { if (!ui.pick && somethingPicked()) { closePicker(); only(""); redraw(); } return; }
-    if (cfg.pin && (pinMode || e.altKey)) { e.preventDefault(); return dropPin(+c.dataset.x, +c.dataset.y); }
     onCell(+c.dataset.x, +c.dataset.y, [e.clientX, e.clientY], lastTouch || e.detail === 0); });
   els.map.addEventListener("contextmenu", function (e) {
     var c = e.target.closest(".cell"); if (!c) return;
     e.preventDefault(); lastTouch = false; closePicker();
+    if (cfg.pin && (pinMode || e.altKey)) return dropPin(+c.dataset.x, +c.dataset.y);
     if (look()) return lookNo();
     var pk = ui.pick || rePick();
     if (pk && cfg.side()) { ui.pick = pk; hideTip(); return onCell(+c.dataset.x, +c.dataset.y, null, true); }
@@ -3001,7 +3004,7 @@ function make(cfg) {
     var g = els.map.querySelector(".ov .satp"); if (!g || (k === prevKey && !g.innerHTML === !box)) return; prevKey = k;   /* a redraw empties it */
     g.innerHTML = !box ? "" : aimKind() === "mark" ? markSvg(box[0]) : satSvg(box);
   }
-  els.map.addEventListener("mousemove", function (e) { if (lastTouch) return; var c = e.target.closest(".cell"); satPreview(c); showTip(c, e); rangeAim(c, e.shiftKey); hoverRead(c); });
+  els.map.addEventListener("mousemove", function (e) { if (lastTouch) return; var c = e.target.closest(".cell"); if (!pinMode) { satPreview(c); rangeAim(c, e.shiftKey); } showTip(c, e); hoverRead(c); });
   els.map.addEventListener("mouseleave", function () { satPreview(null); hideTip(); rangeAim(null); });
   function onClick(e) {
     var tm = e.target.closest && e.target.closest("abbr.term");

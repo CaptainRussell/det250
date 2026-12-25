@@ -499,7 +499,7 @@ function planMap(side, x, o) {
   /* Mission analysis: each side's flag over its home land */
   var fl = o.flags ? E.SIDES.map(function (sd) { var m = root.SFUI && root.SFUI.flagSpot ? root.SFUI.flagSpot(sd) : E.hexMid.apply(null, homeMid(sd));
     return '<span class="pflag ' + sd + '" style="left:' + (m[0] / E.mapW() * 100).toFixed(2) + "%;top:" + (m[1] / E.mapH() * 100).toFixed(2) + '%">' + art("flag-" + sd + ".webp") + "<b>" + esc(NAME[sd]) + "</b></span>"; }).join("") : "";
-  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + '<div class="inames" style="--mw:' + E.mapW() + '">' + (root.SFUI && root.SFUI.seaLabel ? root.SFUI.seaLabel() : "") + nm + "</div>" + fl + (o.pins ? '<button type="button" class="btn sm pinbtn pmpin' + (o.pick ? pinCorner(side) : "") + '" data-act="p-pin" aria-pressed="false" title="P, or Alt + click a cell">&#128205; Drop pin</button>' : "") + (o.ewTog ? ewToggle(o.ewTog) : "") + (o.tog || "") + "</div>";
+  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + '<div class="inames" style="--mw:' + E.mapW() + '">' + (root.SFUI && root.SFUI.seaLabel ? root.SFUI.seaLabel() : "") + nm + "</div>" + fl + (o.pins ? '<button type="button" class="btn sm pinbtn pmpin' + (o.pick ? pinCorner(side) : "") + '" data-act="p-pin" aria-pressed="false" title="P, or Alt + right click a cell">&#128205; Drop pin</button>' : "") + (o.ewTog ? ewToggle(o.ewTog) : "") + (o.tog || "") + "</div>";
 }
 /* Day 1 forces (Captain Russell, 21 Dec 2026): what the staff starts with, by seat, so the COA pick is made knowing
    the force. A tile opens Force Development (view only in planning) on that unit. */
@@ -1505,8 +1505,8 @@ function screen(o) {
     if (pk || (o.noGate && o.noGate())) { wait(""); b.disabled = false; b.title = ""; b.textContent = "Go to the map"; return; }
     wait("The map opens once a COA and a perk are locked in.");
   }
-  /* Pins on the planning maps (Captain Russell, 24 Dec 2026), as on the game map: Drop pin, the P key or Alt + click
-     drops one in the seat's color, the whole staff sees it whatever step they are on, and it fades by itself. A redraw
+  /* Pins on the planning maps (Captain Russell, 24 Dec 2026), as on the game map: Drop pin or the P key and then a
+     right click, or Alt + right click, drops one in the seat's color, the whole staff sees it whatever step they are on, and it fades by itself. A redraw
      of the room puts the live pins back where they were in their fade. */
   var pins = [];
   function planRoom() { var dl = document.getElementById("sfDoc"); return dl && dl.open && briefAt && briefAt.kind === "plan" ? dl : null; }
@@ -1642,13 +1642,21 @@ function screen(o) {
     var dl = document.getElementById("sfDoc");
     if (!dl) {
       dl = document.createElement("dialog"); dl.id = "sfDoc"; document.body.appendChild(dl);
-      /* a click that drops a pin does nothing else on the map */
+      /* a right click drops the pin and a left click cancels it (Captain Russell, 25 Dec 2026), and neither does
+         anything else on the map; a tap or the keyboard, with no right click, still drops it */
+      var ptouch = false, pinAt = function (c) { pinMode(false); showPin(+c.dataset.x, +c.dataset.y, o.pinSeat(), o.pinName ? o.pinName() : ""); o.pin(+c.dataset.x, +c.dataset.y); };
+      dl.addEventListener("pointerdown", function (e) { ptouch = e.pointerType === "touch" || e.pointerType === "pen"; }, true);
       dl.addEventListener("click", function (e) {
-        if (!o.pin || !(st.pinning || e.altKey)) return;
-        var c = e.target.closest(".pmap.insp [data-x]"); if (!c) return;
-        e.preventDefault(); e.stopPropagation(); pinMode(false);
-        showPin(+c.dataset.x, +c.dataset.y, o.pinSeat(), o.pinName ? o.pinName() : ""); o.pin(+c.dataset.x, +c.dataset.y);
+        if (!o.pin || !st.pinning || !e.target.closest(".pmap.insp") || e.target.closest("button")) return;
+        var c = e.target.closest(".pmap.insp [data-x]");
+        e.preventDefault(); e.stopPropagation();
+        if (c && (ptouch || e.detail === 0)) pinAt(c); else pinMode(false);
       }, true);
+      dl.addEventListener("contextmenu", function (e) {
+        var m = o.pin && e.target.closest(".pmap.insp"); if (!m) return;
+        e.preventDefault(); var c = e.target.closest("[data-x]");
+        if (c && m.contains(c) && (st.pinning || e.altKey)) pinAt(c);
+      });
       dl.addEventListener("click", function (e) {
         if ((e.target === dl && !dl.classList.contains("full")) || e.target.dataset.close != null) return dl.close();
         var b = e.target.closest("[data-act]"); if (b && b.tagName !== "SELECT" && b.tagName !== "INPUT" && /^p-/.test(b.dataset.act)) act(b.dataset.act, b);
