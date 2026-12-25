@@ -220,7 +220,7 @@ var SCENARIO = {
   coast: {usa: [[15,0,15,13],[14,0,14,13],[13,3,13,6],[12,4,12,5],[13,2,13,2]], china: [[0,0,0,13],[1,0,1,13],[2,5,2,12],[3,7,3,10],[2,2,2,2],[4,8,4,8]]},
   islands: [
     {id:"north",  name:"Banoka Island", short:"Banoka", bonus:"radar", cells:[[5,2],[6,2]],
-     note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
+     note:"Radar site: the holder sees every unit within 3 cells of it, stealth aircraft included."},
     {id:"center", name:"Port Selang", short:"Selang", bonus:"port",  cells:[[7,6],[8,6],[7,7],[8,7]], income:2,
      note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
     {id:"south",  name:"Tavu Atoll", short:"Tavu", bonus:"fuel",  cells:[[10,10],[11,10]],
@@ -296,7 +296,8 @@ var ART = {
 /* card: the effect the daily row (Victory Points, supply, research) doesn't already show; empty when that row says it all */
 var ISLAND_PERKS = {
   port:      {name:"Deep-water port", label:"Port: +3 supply a day", card:"", income:2, note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
-  radar:     {name:"Radar site", label:"Radar: sees 3 cells around it", card:"See 3 cells around the island", note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
+  radar:     {name:"Radar site", label:"Radar: sees 3 cells around it, stealth too", card:"See 3 cells around the island, stealth included", note:"Radar site: the holder sees every unit within 3 cells of it, stealth aircraft included."},
+  listen:    {name:"Listening post", label:"Listening post: finds a hidden enemy unit each day", card:"Finds one hidden enemy unit each morning", note:"Listening post: each morning the holder learns where one random enemy unit hidden in the fog is."},
   fuel:      {name:"Fuel depot", label:"Fuel depot: an Outpost here rearms bombers", card:"Rearm bombers at an Outpost here", note:"Fuel depot: an Outpost here also rearms bombers, 1 salvo a day."},
   lab:       {name:"Research station", label:"Research station: +5 XP a day", card:"", note:"Research station: 5 extra XP a day for the holder, half a research point."},
   capital:   {name:"Regional capital", label:"Regional capital: the highest daily score", card:"", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},

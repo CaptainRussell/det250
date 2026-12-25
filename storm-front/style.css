@@ -1545,7 +1545,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 
 /* each island bonus has its own color (Captain Russell, 20 Dec 2026: port anchor blue, stockpile brown, capital white) */
 .prz-i.b-port{--pc:#60a5fa} .prz-i.b-radar{--pc:#4ade80} .prz-i.b-fuel{--pc:#facc15} .prz-i.b-lab{--pc:#c084fc}
-.prz-i.b-capital{--pc:#ffffff} .prz-i.b-ground{--pc:#22d3ee} .prz-i.b-stockpile{--pc:#c08a50} .prz-i.b-none{--pc:#f1be48}
+.prz-i.b-capital{--pc:#ffffff} .prz-i.b-ground{--pc:#22d3ee} .prz-i.b-stockpile{--pc:#c08a50} .prz-i.b-listen{--pc:#f472b6} .prz-i.b-none{--pc:#f1be48}
 .seaname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;
   font:italic 600 max(11px,calc(var(--c) * .34)) Georgia,serif;letter-spacing:.32em;text-transform:uppercase;color:rgba(186,214,245,.55);text-shadow:0 1px 3px rgba(0,0,0,.6)}
 /* each side's flag over its Main Base, small enough to sit above the cell (Captain Russell, 20 Dec 2026) */
@@ -1848,15 +1848,9 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .prtools{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto}
 .prhead .prtools .fdplan,.prhead .prtools .prhelp{margin-left:0}
 .planroom .prtabs{gap:6px}
-/* the Traits tab: not a step, so no number and a dashed edge */
 
-/* the Traits page: big picture cards, one row, the same card size for both sides */
 
-.trseg button{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:14.5px;padding:6px 16px}
-.trseg img{width:22px;height:15px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 
-@media (max-width:440px){.trseg{width:100%}.trseg button{flex:1 1 0;justify-content:center;padding:6px 8px;font-size:13.5px}}
-/* Mission analysis: the way to the Traits tab */
 /* the planning room's foot: no greyed out button while the map can't open, a short status line instead, and it no
    longer floats over the steps */
 .sfdoc-in > .row > [hidden]{display:none !important}
@@ -2484,7 +2478,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 }
 
 /* ---------- less scrolling, and who runs each planning step (Captain Russell, 23 Dec 2026) ---------- */
-/* Your staff in the planning room: the seat in charge of the step glows green with a tag; gold stays the hat you wear */
+/* Your staff in the planning room: the seat leading the step glows green with a tag; gold stays the hat you wear */
 .stft{position:relative}
 .stft.lead{background:rgba(34,164,93,.2);box-shadow:inset 0 0 0 2px #34d399,0 0 14px 2px rgba(52,211,153,.55);animation:ldglow 2s ease-in-out infinite}
 .stft.lead.hat{box-shadow:inset 0 0 0 2px var(--d250-pick),0 0 0 2px #34d399,0 0 14px 3px rgba(52,211,153,.55);animation:none}
@@ -2688,7 +2682,6 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .dctx{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:8px 10px;min-width:0} .dctx small{font-size:11.5px;font-weight:900;color:var(--d250-soft)} .dctx b{font-size:15px;line-height:1.2} .dctx>span:not(.tag){font-size:13px;color:var(--d250-soft)} .dctx .tag{align-self:flex-start;margin-top:3px;font-size:11px}
 .ptile img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
 .ptile b{position:absolute;left:0;right:0;bottom:0;padding:26px 8px 7px;font-size:14px;line-height:1.15;color:#fff;background:linear-gradient(transparent,rgba(6,8,14,.92))}
-.pside .trseg{display:grid;grid-template-columns:1fr 1fr;width:100%} .pside .trseg button{justify-content:center;padding:6px 4px;font-size:13px}
 @media (min-width:1860px) and (min-height:950px){.pside .esch{min-height:52px} .pside .esch img{width:64px;height:42px} .pside .esch b{font-size:13px}}
 @media (min-width:1001px) and (max-width:1599px){.pstd{gap:12px} .ctgt{margin:3px 0 2px} .ccname{font-size:13.5px} .dcpic img{min-height:74px} .dctx b{font-size:13.5px} .dctx{padding:5px 8px}}
 @media (max-height:850px) and (min-width:1001px){.ptile img{aspect-ratio:16/8.4} .csart img{aspect-ratio:16/7}}
@@ -2781,6 +2774,9 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .modtree{container:fd/size;width:100%;max-width:calc((100vh - var(--pmh) - var(--pin,0px)) * 1.3293);aspect-ratio:16.5/12.413;margin:10px auto;display:grid;place-items:center}
 .modtree .rtree{--rw:min(calc((100cqw - 72px) / 3),calc((100cqh - 114px) / 4 * 16 / 9))}
 .ptiles.one{grid-template-columns:1fr}
+/* the two flag cards that switch the Modernization tree (Captain Russell, 25 Dec 2026) */
+.trtiles{gap:16px;margin-top:10px} .trtiles .ptile img{aspect-ratio:3/2} .trtiles .ptile b{padding:10px 14px 11px;font-size:19px;background:rgba(6,8,14,.82)}
+@media (max-width:1000px){.trtiles.one{grid-template-columns:1fr 1fr} .trtiles .ptile b{font-size:15px;padding:7px 9px}}
 @media (max-width:1000px){.modtree{container-type:inline-size;aspect-ratio:auto}.modtree .rtree{--rw:calc((100cqw - 30px) / 3)}}
 
 /* What a planning step is and what to do there, across its top (Captain Russell, 25 Dec 2026) */

@@ -28,7 +28,8 @@ Every island held gives +1 supply a day and 2 VP a day (8 more at the end). On t
 | Bonus | What the holder gets |
 |---|---|
 | Deep-water port | 2 more supply a day (3 in all). |
-| Radar site | Sees everything within 3 cells of the island. |
+| Radar site | Sees every unit within 3 cells of the island, stealth aircraft included, even an F-22 at the full 3 (Captain Russell, 25 Dec 2026). |
+| Listening post | Each morning, one random enemy unit its holder can't see is shown where it stands (`listenPosts`, seeded, kept in `st.heard`). It stays on the map until it moves off that cell, so it can be aimed at like a unit in a satellite photo. A decoy can be the one it finds. Satellites and units packed aboard an airlifter never are. (Captain Russell, 25 Dec 2026) |
 | Fuel depot | A bomber parked at a field there reloads 1 salvo a day. |
 | Research station | 5 more XP a day. |
 | Regional capital | 3 VP a day instead of 2. |
@@ -133,7 +134,7 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 | E-3G Sentry | 4 | 4 |
 | KJ-500 | 4 | 4 |
 | A base | 2 | 1 |
-| The radar site island (while held) | 3 | 1 |
+| The radar site island (while held) | 3 | 3 (an F-22 too) |
 | Satellite photo | Everything in its 7 cells (19 with the constellation). A decoy shows as the unit it imitates | Not airborne stealth aircraft |
 
 - **The F-22 is very low observable.** Every sensor sees it 1 cell closer than other stealth units, so most units spot it only in the same cell. The J-20, J-35A and HQ-9 see it only in the same cell, and the KJ-500 from 3.

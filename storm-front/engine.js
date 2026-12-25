@@ -728,7 +728,7 @@ function sensors(st, side) {
   for (var k in st.bases) { var b = st.bases[k]; if (b.side === side) out.push(inEffect(st, "seafog", b.x, b.y) ? {x: b.x, y: b.y, see: 0, seeStealth: 0} : {x: b.x, y: b.y, see: 2 + intel, seeStealth: 1 + intel}); }
   SC.islands.forEach(function (i) {
     if (i.bonus === "radar" && st.islands[i.id].holder === side)
-      i.cells.forEach(function (c) { out.push({x: c[0], y: c[1], see: 3, seeStealth: 1}); });
+      i.cells.forEach(function (c) { out.push({x: c[0], y: c[1], see: 3, seeStealth: 3, full: true}); });   /* full: even an F-22 (Captain Russell, 25 Dec 2026) */
   });
   buildings(st, side, "radar").forEach(function (b) { if (placeIsOwn(st, side, b.place)) out.push({x: b.x, y: b.y, see: 4, seeStealth: 1}); });
   return out;
@@ -747,7 +747,7 @@ function sees(s, u) {
   if (t === "jungle" && !isAir(u)) return dd <= Math.min(1, s.see);       /* hidden under the canopy */
   if (st === 0) return dd <= s.see;
   var r = Math.min(s.see, s.seeStealth);
-  if (st === 2) r -= 1;
+  if (st === 2 && !s.full) r -= 1;
   return dd <= r;
 }
 function inSat(area, u) {
@@ -762,6 +762,9 @@ function visibility(st, side, satArea) {
   var wind = active(st, "windfall", side).map(function (e) { return e.area; });
   var sigint = has(st, side, "sigint");
   var fish = active(st, "fishing").map(function (e) { return effectArea(e, st.turn); });
+  /* the Listening post's find: known where it was this morning, and lost again once it moves off that cell */
+  var ear = (st.heard || {})[side]; if (ear && ear.turn !== st.turn) ear = null;
+  if (ear) cells[key(ear.x, ear.y)] = true;
   ss.forEach(function (s) {
     for (var x = s.x - s.see; x <= s.x + s.see; x++) for (var y = s.y - s.see; y <= s.y + s.see; y++)
       if (inBoard(x, y) && dist(s.x, s.y, x, y) <= s.see) cells[key(x, y)] = true;   /* hex steps, the same reach that spots units */
@@ -770,6 +773,7 @@ function visibility(st, side, satArea) {
   living(st, OTHER[side]).forEach(function (u) {
     if (u.x == null || u.aboard) return;   /* a packed SAM rides inside its airlifter */
     if (sigint && UNITS[shownType(st, side, u)].sam) { vis[u.id] = true; return; }
+    if (ear && ear.id === u.id && ear.x === u.x && ear.y === u.y) { vis[u.id] = true; return; }
     var fogged = inEffect(st, "seafog", u.x, u.y);
     if (fish.some(function (a) { return inZone(a, u.x, u.y); })) { vis[u.id] = true; return; }   /* the fishing fleet reports everyone */
     if (fogged) { if (ss.some(function (s) { return s.x === u.x && s.y === u.y; })) vis[u.id] = true; return; }
@@ -1998,6 +2002,7 @@ function resolve(prev, rawOrders) {
   } else {
     st.turn++;
     refreshEffects(st);
+    listenPosts(st, log);
     /* about one inject every other turn: a 65% chance two turns after the last one, certain after three */
     var since = st.turn - (st.lastInject || 0), ir = rngFor(st.seed, "inject-roll:" + st.turn)();
     if (since >= 3 || (since === 2 && ir < 0.65)) drawInject(st, log);
@@ -2028,6 +2033,21 @@ function endNow(prev) {
   finish(st, function (e) { e.turn = st.turn; ev.push(e); });
   st.history.push({turn: st.turn, ended: true, orders: {}, events: ev});
   return {state: st, events: ev};
+}
+
+/* The Listening post island (Captain Russell, 25 Dec 2026): each morning its holder learns where one random enemy unit
+   its own sensors can't see is. A decoy can be the one it hears, and reads as what it imitates. */
+function listenPosts(st, log) {
+  st.heard = {};
+  SIDES.forEach(function (s) {
+    if (!holdsBonus(st, s, "listen")) return;
+    var vis = sightOf(st, s, false).units, isl = islandByBonus("listen");
+    var hid = living(st, OTHER[s]).filter(function (u) { return u.x != null && !u.aboard && !vis[u.id]; }).sort(function (p, q) { return p.id < q.id ? -1 : 1; });
+    if (!hid.length) return;
+    var u = hid[Math.floor(rngFor(st.seed, "listen:" + s + ":" + st.turn)() * hid.length)];
+    st.heard[s] = {turn: st.turn, id: u.id, x: u.x, y: u.y};
+    log({k: "listen", side: s, what: "listen", at: [u.x, u.y], text: SIDE_NAME[s] + " listening post on " + isl.name + " finds an enemy unit near " + placeOf(u.x, u.y) + ": " + UNITS[shownType(st, s, u)].name + "."});
+  });
 }
 
 /* ---------- injects ---------- */
@@ -2193,7 +2213,7 @@ function view(st, side, draft) {
     buildings: (st.buildings || []).filter(function (b) { return b.alive && (b.side === side || vis.cells[key(b.x, b.y)]); }).map(clone),
     effects: (st.effects || []).filter(function (e) { return !(e.k === "windfall" && e.side !== side); }).map(clone),
     injects: (st.injects || []).filter(function (i) { return i.to === "both" || i.to === side; }).map(clone),
-    islands: clone(st.islands)
+    islands: clone(st.islands), heard: clone((st.heard || {})[side] || null)
   };
 }
 
@@ -2271,6 +2291,7 @@ function stateFromView(v) {
     upgrades: ups, buildings: clone(v.buildings || []), effects: clone(v.effects || []), injects: clone(v.injects || []),
     supply: {usa: v.side === "usa" ? v.supply : 0, china: v.side === "china" ? v.supply : 0},
     research: {usa: v.side === "usa" ? v.research || 0 : 0, china: v.side === "china" ? v.research || 0 : 0}, xp: {usa: v.side === "usa" ? v.xp || 0 : 0, china: v.side === "china" ? v.xp || 0 : 0}, vp: v.vp, known: {usa: {}, china: {}},
+    heard: (function () { var c = {}; if (v.heard) c[v.side] = clone(v.heard); return c; })(),
     mePaid: (function () { var c = {usa: 0, china: 0}; if (v.mePaid) c[v.side] = v.turn; return c; })(),
     satNow: (function () { var n = {}; if (v.sat) n[v.side] = clone(v.sat); return n; })(), satBlind: (function () { var n = {}; if (v.satTurn === false) n[v.side] = v.turn; return n; })(), coa: (function () { var c = {usa: null, china: null}; c[v.side] = v.coa || null; return c; })(),
     sidePerk: (function () { var c = {usa: null, china: null}; c[v.side] = v.sidePerk || null; return c; })()};

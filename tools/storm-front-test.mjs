@@ -1184,7 +1184,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
 /* island bonuses dealt at random each game (Captain Russell, 20 Dec 2026) */
 {
   const keys = Object.keys(E.ISL_BONUS);
-  ok(keys.length === 7, "there are 7 island bonuses");
+  ok(keys.length === 8, "there are 8 island bonuses");
   const seen = {}; let dealtOk = true;
   for (let i = 0; i < 60; i++) {
     const g = rawNew({ seed: "perk" + i }); const p = g.perks;
@@ -1210,6 +1210,30 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(E.satBox(g, "usa", [8, 6])[2] === s0 + 1, "a ground station widens the satellite photo by one ring");
   g = rawNew({ seed: 5, perks: { north: "radar", center: "stockpile", south: "fuel" } });
   ok(E.islandBonus(SC.islands[1]).indexOf("Stockpile") === 0 && E.islandBonus(SC.islands[0]).indexOf("Radar") === 0 && SC.islands.every(i => E.islandPerk(i).indexOf(E.islandVp(i) + " VP a day, ") === 0), "labels name each bonus");
+  /* the radar island sees stealth, an F-22 too, at its full 3 cells (25 Dec 2026) */
+  hold(g, "north", "china");
+  const rc = SC.islands[0].cells[0], f22 = byLabel(g, "usa", "F-22 1");
+  g.units.filter(u => u.side === "china").forEach(u => { u.alive = false; });
+  const farOf = c => Math.min(...SC.islands[0].cells.map(q => E.dist(q[0], q[1], c[0], c[1])));
+  const at = n => { for (let x = 0; x < SC.w; x++) for (let y = 0; y < SC.h; y++) if (farOf([x, y]) === n && E.dist(x, y, g.bases["cn-main"].x, g.bases["cn-main"].y) > 4) return [x, y]; };
+  f22.parked = false; [f22.x, f22.y] = at(3);
+  ok(rc && E.visibility(g, "china", null).units[f22.id], "a radar island sees an F-22 3 cells away");
+  [f22.x, f22.y] = at(4);
+  ok(!E.visibility(g, "china", null).units[f22.id], "and not at 4");
+  /* the Listening post finds one hidden enemy unit each morning, for its holder only */
+  {
+    let h = rawNew({ seed: 9, perks: { north: "listen", center: "port", south: "fuel" } }); h.lastInject = 99;
+    const c = SC.islands[0].cells[0], u = Object.assign({}, h.units.find(q => q.side === "usa" && q.type === "garrison"), { x: c[0], y: c[1], landed: 0 });
+    h.units = h.units.map(q => q.id === u.id ? u : q);
+    const r1 = E.resolve(h, {}), s1 = r1.state, got = s1.heard.usa, ev = r1.events.find(e => e.k === "listen");
+    const tgt = got && s1.units.find(q => q.id === got.id);
+    ok(got && got.turn === 2 && tgt.side === "china" && tgt.x === got.x && !s1.heard.china && ev && !ev.target, "its holder hears one enemy unit the next morning");
+    ok(E.view(s1, "usa").enemies.some(q => q.id === got.id) && !E.sightOf(Object.assign({}, s1, { heard: null }), "usa").units[got.id], "it was hidden, and the view shows it");
+    ok(E.view(s1, "china").heard === null && !E.eventsFor(s1, r1.events, "china").some(e => e.k === "listen") && E.eventsFor(s1, r1.events, "usa").some(e => e.k === "listen"), "the other side is never told");
+    ok(E.sightOf(E.stateFromView(E.view(s1, "usa")), "usa").units[got.id], "a seat's own screen knows it too");
+    tgt.x += 1; ok(!E.sightOf(s1, "usa").units[got.id], "it is lost again once it moves off that cell");
+    ok(JSON.stringify(E.resolve(h, {}).state.heard) === JSON.stringify({ usa: got }), "the same seed hears the same unit");
+  }
 }
 
 // A4/A7 work (Captain Russell, 21 Dec 2026): SAM posture, munitions and airlifting a SAM

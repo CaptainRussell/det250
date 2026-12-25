@@ -320,7 +320,7 @@ function pathStep(path) {
   if (path === "pick.first") return [SI.mod];
   return null;
 }
-/* the seat in charge of the step the staff is on, or "" once planning is done: it glows in Your staff
+/* the seat leading the step the staff is on, or "" once planning is done: it glows in Your staff
    (Captain Russell, 23 Dec 2026: make it clear who runs each step) */
 function stepSeat(plan) { var p = plan && plan.step != null ? plan : null; return p && p.pick && !planDone(p) && STEPS[p.step] ? STEPS[p.step].who[0] : ""; }
 function stepWho(n, seats) { var s = STEPS[n]; return !!s && seats.some(function (q) { return s.who.indexOf(q) >= 0; }); }
@@ -721,12 +721,12 @@ function treeState(plan, side) {
   E.SIDES.forEach(function (s) { (SC.start[s] || []).forEach(function (r) { us.push({side: s, type: r[0], alive: true}); }); });
   return {turn: 1, upgrades: up, research: rp, xp: {usa: 0, china: 0}, units: us};
 }
-function modHtml(plan, side, o, can) {
-  var en = E.OTHER[side], cur = o.trs === "enemy" ? en : side, pick = plan.pick.first || (o.tent || {}).first;
-  return '<div class="seg trseg" role="group" aria-label="Whose talents">' + [[side, "own", "you"], [en, "enemy", "enemy"]].map(function (q) {
-    return '<button type="button" data-act="p-trs" data-w="' + q[1] + '" aria-pressed="' + (cur === q[0]) + '">' + flagArt(q[0]) + esc(NAME[q[0]]) + " (" + q[2] + ")</button>"; }).join("") + "</div>" +
-    '<div class="ecard"><p class="blk">Your first talent</p><div class="ptiles one">' + Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k].side === side && !E.UPGRADES[k].req; }).map(function (k) {
-      return '<button type="button" class="ptile ' + side + (pick === k ? " on" : plan.pick.first ? " dimc" : "") + '" data-act="p-first" data-tip="tal:' + k + '" data-k="' + k + '" aria-pressed="' + (pick === k) + '"' + (can ? "" : ' aria-disabled="true"') + ">" + art(S2().upgArt(k)) + "<b>" + esc(E.UPGRADES[k].name) + "</b></button>"; }).join("") + "</div></div>";
+/* whose tree the middle shows: two flag cards. The talents are picked on the tree itself (Captain Russell, 25 Dec 2026:
+   a second list of the first three at the right only repeated it) */
+function modHtml(plan, side, o) {
+  var en = E.OTHER[side], cur = o.trs === "enemy" ? en : side;
+  return '<div class="ptiles one trtiles" role="group" aria-label="Whose talents">' + [[side, "own", "you"], [en, "enemy", "enemy"]].map(function (q) {
+    return '<button type="button" class="ptile ' + q[0] + (cur === q[0] ? " on" : "") + '" data-act="p-trs" data-w="' + q[1] + '" aria-pressed="' + (cur === q[0]) + '">' + flagArt(q[0]) + "<b>" + esc(NAME[q[0]]) + " (" + q[2] + ")</b></button>"; }).join("") + "</div>";
 }
 function modTree(plan, side, o) {
   var en = E.OTHER[side], foe = o.trs === "enemy", tip = String(o.tip || "");
@@ -755,7 +755,7 @@ function planHtml(plan, side, o) {
   var pane = function (mode, tip) { return terrainPanel(side, mode, o.cell, o.tkey, known.main || null, o.tip || (o.cell || o.tkey ? null : tip)); };
   var ew = o.ew || "ml", tent = o.tent || {};
   if (tab === "mission") h += stdView(missionHtml(side), mapOf(null, {flags: true}), pane("mission"));
-  if (tab === "mod") h += stdView(modHtml(plan, side, o, !plan.pick.first && canNow(plan, "pick.first", seats, ph)), modTree(plan, side, o) + FH, pane("tip", "tal:" + (plan.pick.first || tent.first || (side === "usa" ? "cruise" : "tel"))));
+  if (tab === "mod") h += stdView(modHtml(plan, side, o), modTree(plan, side, o) + FH, pane("tip", "tal:" + (plan.pick.first || tent.first || (side === "usa" ? "cruise" : "tel"))));
   if (tab === "bases") {
     var can = canNow(plan, "bases.main", seats, ph), slot = o.slot || "main", picked = {};
     SLOTS.forEach(function (q) { picked[q[0]] = plan.bases[q[0]]; });

@@ -506,6 +506,7 @@ var KIND_ICON = {
   damaged: "M12 3l10 18H2zM12 10v5M12 18v.4",
   garrison: "M2.5 10.5a9.5 7.5 0 0 1 19 0zM3.5 10.5l8.5 9 8.5-9M12 10.5v9",
   repair: "M15.5 3.5a5 5 0 0 0-5.3 6.6L3.5 16.8l3.7 3.7 6.7-6.7a5 5 0 0 0 6.6-5.3l-3 3-3.4-.6-.6-3.4z",
+  listen: "M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zM20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z",
   inject: "M5.5 2.5h13v19h-13zM12 7v7M12 17.2v.3",
   sat: "M9.5 9.5l5 5M3.5 8l4.5-4.5 4 4L7.5 12zM12 16.5l4.5-4.5 4 4-4.5 4.5zM15.5 2.5a6 6 0 0 1 6 6",
   income: "M12 2.5a9.5 9.5 0 1 0 .01 0zM15.2 8.6c-1-1.6-6.4-1.8-6.4.6 0 2.8 6.6 1.2 6.6 4.2 0 2.3-5.4 2.4-6.6.6M12 5.5v13",
@@ -520,7 +521,7 @@ var KIND_ICON = {
 };
 var KIND_OF = {move: "move", shot: "air", sam: "sam", intercept: "sam", strike: "strike", crater: "strike", basehit: "base", basefall: "base", burn: "burn", ace: "ace", launch: "missile", salvo: "missile",
   sead: "sead", vp: "vp", kill: "kill", lost: "fuel", refuel: "fuel", damaged: "damaged", drop: "garrison", ground: "garrison",
-  repair: "repair", inject: "inject", sat: "sat", income: "income", buy: "income", build: "build", arrive: "arrive", upgrade: "research", end: "end"};
+  repair: "repair", inject: "inject", sat: "sat", income: "income", buy: "income", build: "build", arrive: "arrive", listen: "listen", upgrade: "research", end: "end"};
 function vpx(html, s) { return root.SFUI && root.SFUI.vpx ? root.SFUI.vpx(html, s) : html; }
 function vpi(s, q) { return root.SFUI && root.SFUI.vpi ? root.SFUI.vpi(s, q) : ""; }
 function kindOf(e) { return KIND_OF[e && e.k] || "info"; }
@@ -831,6 +832,7 @@ function play(map, events, opts) {
         if (/Outpost \d+ is open/.test(e.text || "")) return outpostOpen(layer, at, e.side).then(function () { return openUp(map, e); });
         return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, e.what === "opwork" ? "OUTPOST STARTED" : (E.BUILDINGS[e.what] ? E.BUILDINGS[e.what].name.toUpperCase() + " " : "") + (e.what === "opwork" ? "" : "BUILT"), e.side, 1100)])
           .then(function () { return openUp(map, e); });
+      case "listen": return ring(layer, at, "go", 26, 700).then(function () { return openUp(map, e); });
       case "arrive": return Promise.all([ring(layer, at, e.side, 18, 550), floatText(layer, at, "NEW", e.side, 800)]);
       case "refuel": return refuel(layer, from, at, e.side);
       case "sat": return e.area ? box(layer, e.area, "sat", 900, true) : wait(500);
