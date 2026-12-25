@@ -765,8 +765,8 @@ function planHtml(plan, side, o) {
   /* two rows (Captain Russell, 21 Dec 2026: one row wrapped Who does what? to the left, where its pop-out ran off
      the screen): the side and the tools on top, the steps under them */
   var h = '<div class="planroom"><div class="prhead"><div class="prtop"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " planning" + (o.clock ? '<span class="' + o.clock.cls + ' prclock" data-planclock>' + esc(o.clock.txt) + "</span>" : "") + "</p>" +
-    '<div class="prtools">' + (o.hat || "") + (o.fd ? '<button type="button" class="btn sm fdplan" data-act="p-fd">' + (root.SFUI ? root.SFUI.TREE_SVG : "") + "Force Development</button>" +
-      '<button type="button" class="btn sm fdplan mod" data-act="p-md">' + (root.SFUI ? root.SFUI.MOD_SVG : "") + "Modernization</button>" : "") + helpPop() + "</div></div>" +
+    '<div class="prtools">' + (o.hat || "") + (o.fd ? '<span class="fdpair"><button type="button" class="btn sm fdplan" data-act="p-fd">' + (root.SFUI ? root.SFUI.TREE_SVG : "") + "Force Development</button>" +
+      '<button type="button" class="btn sm fdplan mod" data-act="p-md">' + (root.SFUI ? root.SFUI.MOD_SVG : "") + "Modernization</button></span>" : "") + helpPop() + "</div></div>" +
     '<div class="prtabs" role="tablist">' + STEPS.map(function (t, i) {
       var st = i < plan.step ? " done" : i > plan.step ? " later" : "";
       return '<button type="button" role="tab" class="prtab' + (ti === i && !ph0 ? " on" : "") + st + '" data-act="p-tab" data-tab="' + t.k + '" aria-selected="' + (ti === i && !ph0) + '"' + (i > plan.step ? " disabled" : "") + (ti === i && !ph0 ? " autofocus" : "") + ">" + (i < plan.step ? "✓ " : "") + (i + 1) + ". " + esc(t.name) +

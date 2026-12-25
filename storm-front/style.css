@@ -2839,3 +2839,6 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
   .tthead .ttxp{gap:6px;min-width:0} .tthead .ttperk>span{display:none}
 }
 .pmap:has(.ttwrap.dock:not([hidden])) [data-act="p-pin"]{display:none}
+/* the two window buttons side by side, stacked where the steps share their row */
+.fdpair{display:inline-flex;gap:6px;flex:none} .fdpair .fdplan,.prhead .prhelp{white-space:nowrap}
+@media (min-width:1860px){.fdpair{flex-direction:column;gap:4px} .prhead .fdpair .fdplan{padding:3px 12px;min-height:0;font-size:13px;justify-content:flex-start}}
