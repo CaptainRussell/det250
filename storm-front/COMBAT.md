@@ -29,7 +29,7 @@ Every island held gives +1 supply a day and 2 VP a day (8 more at the end). On t
 |---|---|
 | Deep-water port | 2 more supply a day (3 in all). |
 | Radar site | Sees everything within 3 cells of the island. |
-| Fuel depot | A bomber parked at a field there (an Outpost or ACE strip) reloads 1 salvo a day. |
+| Fuel depot | A bomber parked at a field there reloads 1 salvo a day. |
 | Research station | 5 more XP a day. |
 | Regional capital | 3 VP a day instead of 2. |
 | Satellite ground station | The satellite photo covers one more ring of cells. |
@@ -66,10 +66,10 @@ Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`S
 - **Building:** the team ends the day where it stands and starts the Outpost there (order `op`, no move that day). The A4/A7 approves it like a building and the supply is paid when the work starts (step 7). The Outpost opens at the end of the next day (step 9) and pays from the day after. The team can't move or be loaded while it works (`work`). If it is destroyed first, the Outpost and the supply are lost. On an island, the work waits while no garrison of that side holds it. Then the team is free for the next site.
 - **What it is:** a full base. Aircraft refuel and park there, its radar sees 2 cells, and any building that goes on a base can stand there. It needs no building first.
 - **Hitting a base:** a strike or missile hits the base itself when the player names the base, or when nothing else can be seen in the cell. A hit takes the attacker's damage (1 from a fighter, 2 from a bomber, salvo or DF-26) off its hit points and craters the runway. Only engineers bring a base back (Repairs, next).
-- **Repairs** (Captain Russell, 24 Dec 2026: the engineers do them): an engineer team standing on one of its side's bases can repair it (order `fix`, no move that day; one team to a base; the JFACC approves). It costs 2 supply when the work starts, and at the end of the next day the runway opens and the base gets back up to 2 hit points (`FIX_HP`). With Rapid runway repair it costs 1 and is done the same day. A new hit during the work sets it back a day at no extra cost; if the team is destroyed, the work and the supply are lost. Nothing repairs itself: a side with no team needs to buy one. A destroyed building isn't repaired, it is built again.
+- **Repairs** (Captain Russell, 24 Dec 2026: the engineers do them): an engineer team standing on one of its side's bases can repair it (order `fix`, no move that day; one team to a base; the JFACC approves). It costs 2 supply when the work starts, and at the end of the next day the runway opens and the base gets back up to 2 hit points (`FIX_HP`). A new hit during the work sets it back a day at no extra cost; if the team is destroyed, the work and the supply are lost. Nothing repairs itself: a side with no team needs to buy one. A destroyed building isn't repaired, it is built again.
 - **Bases can be struck from day 1** (Captain Russell, 23 Dec 2026; home land was off limits until day 6 before). The side still has to find a base first.
 - **Overrun:** an enemy Outpost on an island you now hold falls at once, for the same 8 VP.
-- The Expeditionary airstrip is off sale (an Outpost does its job). The ACE strip stays as the USA's cheaper version (step 7).
+- The Expeditionary airstrip is off sale (an Outpost does its job). The ACE strip left the game on 25 Dec 2026 (the RED HORSE team does the building).
 
 ## Ground (week 5)
 
@@ -101,12 +101,12 @@ The net step is the attacker's step, plus or minus the modifiers below. Each ord
 
 | Attack | Starts at | Modifiers |
 |---|---|---|
-| Air-to-air | The shooter's air-to-air: F-22 step 5 (85%); J-20 and F-35A 4 (70%); J-35A 3 (55%); CCA 2 (40%) | Minus the target's evade: F-22 2 steps (-30%); J-20, F-35A, J-35A 1 (-15); everything else 0. Hunt past enemy fighters in range: -1 (-15). Ace: +1 (+15). CCA wingman: +1 (+15) |
+| Air-to-air | The shooter's air-to-air: F-22 step 5 (85%); J-20 and F-35A 4 (70%); J-35A 3 (55%) | Minus the target's evade: F-22 2 steps (-30%); J-20, F-35A, J-35A 1 (-15); everything else 0. Hunt past enemy fighters in range: -1 (-15). Ace: +1 (+15). China's Swarm: +1 (+15) with another Chinese fighter in the next cell |
 | SAM at an aircraft | Step 3 (55%) | Minus the target's evade |
-| Strike by an aircraft | The aircraft's strike: B-2, F-35A, J-35A step 4 (70%); H-6K, J-20 2 (40%); F-22 1 (25%) | Targeting pods +1 (+15), A2 designated target +1 (+15), CCA wingman +1 (+15), GPS jamming -1 (-15) |
-| Cruise missile or DF-26 hits its target | Step 4 (70%) | A2 designated target +1 (+15), GPS jamming -1 (-15) |
+| Strike by an aircraft | The aircraft's strike: B-2, F-35A, J-35A step 4 (70%); H-6K, J-20 2 (40%); F-22 1 (25%) | Targeting pods +1 (+15), A2 designated target +1 (+15), GPS jamming -1 (-15) |
+| Cruise missile or DF-26 hits its target | Step 4 (70%) | Targeting pods rank 2 +1 (+15, USA), Satellite targeting +1 (+15, China, inside today's satellite image: the DF-26, then cruise missiles too), A2 designated target +1 (+15), GPS jamming -1 (-15) |
 | SEAD: anti-radiation missile at a SAM | Step 3 (55%) | The SAM's radar is on (Enhanced Sensors, the default posture) +1 (+15), A2 designated target +1 (+15) |
-| SAM intercepts a missile | Step 3 (55%) | Patriot +1 (+15). The stealthy JASSM-ER -1 (-15) |
+| SAM intercepts a missile | Step 3 (55%) | The USA's Missile defense +1 (+15). The stealthy JASSM-ER -1 (-15) |
 | Ground fight (garrison at garrison) | Step 2 (40%) | Close air support: +1 (+15) for each of its side's strike aircraft next to the island, up to +2 (+30) |
 
 Worked examples:
@@ -117,7 +117,8 @@ Worked examples:
 | The same F-22 as an ace | 5 - 1 + 1 = 5 | 85 - 15 + 15 = 85% |
 | J-20 shooting back at the F-22 | 4 - 2 = 2 | 70 - 30 = 40% |
 | HQ-9 intercepting a JASSM-ER | 3 - 1 = 2 | 55 - 15 = 40% |
-| Patriot intercepting a CJ-20 | 3 + 1 = 4 | 55 + 15 = 70% |
+| Patriot intercepting a CJ-20 | 3 | 55% |
+| The same with Missile defense | 3 + 1 = 4 | 55 + 15 = 70% |
 | F-35A on SEAD at an HQ-9 with its radar on | 3 + 1 = 4 | 55 + 15 = 70% |
 | B-2 striking a designated target | 4 + 1 = 5 | 70 + 15 = 85% |
 
@@ -139,9 +140,8 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 - **Aircraft parked on a base** count as ordinary units, because a jet on the ramp can be seen.
 - **SAM posture (A4/A7, Captain Russell, 21 Dec 2026).** Each SAM has one posture a day (`SAM_MODES` in `engine.js`; every posture fires):
   - **Enhanced Sensors:** it sees 1 cell farther. It radiates, so the enemy sees it from 2 cells beyond its sensors' normal range. A SAM starts here.
-  - **Stealth (Hidden from all enemy sensors until it shoots):** no sensor, satellite photo, signals intelligence or inject reveals it. Once it fires (at an aircraft or a missile) the enemy sees it at the end of that day and through the next day (`samHidden`).
-  - **Hit and Run (after it fires, it moves to an adjacent tile for free):** its radar stays off until then, so the enemy sees it only within its sensors' normal range and Signals intelligence misses it. Right after the SAM step, and again after intercepts, a SAM that fired moves to a random next cell of its own land, so a strike on the cell it fired from finds nothing.
-  - Old saves: Active reads as Enhanced Sensors and Silent as Stealth.
+  - **Hit and Run (after it fires, it moves to an adjacent tile for free):** its radar stays off until then, so the enemy sees it only within its sensors' normal range. Right after the SAM step, and again after intercepts, a SAM that fired moves to a random next cell of its own land, so a strike on the cell it fired from finds nothing.
+  - The Stealth posture left the game on 25 Dec 2026 (Captain Russell); an old save's reads as Enhanced Sensors.
 - **Missiles.** A SAM carries 4 missiles (`mag` in `data.js`). Each shot at an aircraft and each intercept uses one; an empty SAM can't fire.
 - **Satellite approval** (Captain Russell, 19 Dec 2026): the A2/A6 aims the photo and it goes to the JFACC at once; the A2/A6 may change it until the JFACC approves. An approved photo is taken at once, one never approved by the end of the day isn't taken, and a denied one is cleared.
 - **No cyber and six seats** (Captain Russell, 24 Dec 2026): Cyber Attack, Cyber Protection, the cyber team, the Cyber Operations Center, the A6 seat, the cable landing station and the Hardened networks and Pattern analysis upgrades are gone. The A2 became the A2/A6 and runs the satellite; Satellite constellation is its upgrade, in Pattern analysis's place.
@@ -160,7 +160,7 @@ Both sides' orders resolve together, in this order:
      - **Fighter task (A3):** each air superiority fighter, and each multirole jet on air-to-air, is on Sweep (the default) or Hunt (`task`, it stays set until changed). See step 4.
      - **SEAD loadout (A3):** the F-35A and J-35A pick Air-to-air, Strike or SEAD each day. See step 4b.
      - **Target designation (A2):** the A2 marks up to 2 enemy units or buildings its side sees at the start of the day (team field `mark`, `MARKS`). Strikes, cruise missiles, DF-26 missiles and SEAD on a marked target get 1 step (15%, for example 70% becomes 85%), and a strike or missile at a cell with no target named goes for the marked one there. Fighters and SAMs shoot at a marked aircraft in their range before any other, Sweep or Hunt (Captain Russell, 24 Dec 2026), with no better odds. Marks last the day.
-2. **Movement.** One aircraft a side to an open cell (Captain Russell, 22 Dec 2026): two of your aircraft can't end the day in the same cell unless it holds one of your bases or strips, where any number park. A CCA may share its fighter's cell, ground units and enemy aircraft don't count, and a damaged aircraft flying itself home is exempt. If two orders ask for one cell, the unit listed first keeps it and the other holds.
+2. **Movement.** One aircraft a side to an open cell (Captain Russell, 22 Dec 2026): two of your aircraft can't end the day in the same cell unless it holds one of your bases or strips, where any number park. Ground units and enemy aircraft don't count, and a damaged aircraft flying itself home is exempt. If two orders ask for one cell, the unit listed first keeps it and the other holds.
    - Every unit moves at the same time to its ordered cell. Units do not fight along the way.
    - Aircraft can't launch from a cratered runway.
    - **Damaged aircraft** (Captain Russell, 21 Dec 2026, gameplay review: one token is a squadron, and a squadron that takes a hit goes home): an aircraft below its full hit points is damaged. It can't shoot, strike, fire salvos, refuel others, land a garrison or carry a SAM. Airborne, it flies home by itself to the nearest friendly field it can reach (`rtbCell`); its orders are dropped. Parked, it stays on the ramp until it is repaired (step 7). A second hit destroys it as before.
@@ -168,23 +168,22 @@ Both sides' orders resolve together, in this order:
    - A garrison moves 1 cell a day on its own island (the DIRMOBFOR orders it).
    - A typhoon's area is closed to aircraft: none may end its move there.
    - A tanker inside a volcanic ash cloud (inject) refuels no one.
-   - **CCA wingman (USA):** there is no escort order (Captain Russell, 14 Dec 2026). A CCA that ends its move airborne in the same cell as a US fighter (F-22 or F-35A) flies as its wingman this turn: the fighter gets 1 step on its air-to-air and strike odds (for example 55% becomes 70%), and the first hit meant for the fighter (air-to-air or SAM) hits the CCA instead.
    - SAMs move up to 2 cells a day and decoys up to 3 (Captain Russell, 23 Dec 2026), only over land: every cell on the way must be their own coast, their own base or an island their side holds, so they never cross the sea (`roadCells`).
 3. **Sensors.** Each side's picture is worked out after the move, from its aircraft, drones, radar planes, SAMs and islands (the satellite photo was taken before the move).
 4. **Air combat.**
    - Every fighter armed for air-to-air fires once, and a jet that is shot down still fires this turn.
-   - **Focus fire** (Captain Russell, 24 Dec 2026: kill one aircraft, don't wound several): a side's fighters work as one. They pick the enemy aircraft they have the best chance to shoot down with every fighter that has it in range (that chance times its listed cost; hits it already took and a CCA wingman count), and fire at it one after another until it is down. Fighters with the fewest other targets fire first, and whoever still has a shot goes for the next aircraft picked the same way. With no chance to shoot anything down, they go for the one with the fewest hits left, then the one the most fighters can reach. A fighter with nothing left to shoot at holds its fire. An aircraft the A2 designated comes before Sweep and Hunt; slipping past armed enemy fighters to reach one that isn't a fighter costs the same 1 step (15%) as on Hunt.
-   - A fighter can only fire at an enemy aircraft its side can see, within its range: 1 cell for most fighters, 2 for the J-20, 1 more with Long-range air-to-air missiles.
+   - **Focus fire** (Captain Russell, 24 Dec 2026: kill one aircraft, don't wound several): a side's fighters work as one. They pick the enemy aircraft they have the best chance to shoot down with every fighter that has it in range (that chance times its listed cost; hits it already took count), and fire at it one after another until it is down. Fighters with the fewest other targets fire first, and whoever still has a shot goes for the next aircraft picked the same way. With no chance to shoot anything down, they go for the one with the fewest hits left, then the one the most fighters can reach. A fighter with nothing left to shoot at holds its fire. An aircraft the A2 designated comes before Sweep and Hunt; slipping past armed enemy fighters to reach one that isn't a fighter costs the same 1 step (15%) as on Hunt.
+   - A fighter can only fire at an enemy aircraft its side can see, within its range: 1 cell for most fighters, 2 for the J-20, and 2 for US fighters with First look, first shot.
    - **Sweep (the default): fighters screen.** If any armed enemy fighter is in range, the shooter fires at one of those first. Otherwise it fires at the other aircraft in range. A tie goes to the more valuable one, in this order: bomber, early warning, tanker, multirole jet, airlift, fighter, drone.
    - **Hunt** (21 Dec 2026): the shooter fires first at the aircraft in range that aren't armed fighters (bomber, early warning, tanker, a multirole jet on strike or SEAD, airlift, drone), 1 step lower (15%) if armed enemy fighters are also in its range. With none of those in range it fights the fighters as on Sweep, with no penalty.
    - A multirole jet fires in air combat only on its air-to-air loadout, and a damaged aircraft doesn't fire at all.
    - Each hit does 1 damage.
-   - **Scramble** (a perk, 22 Dec 2026): a fighter parked at one of its side's bases also shoots, at an enemy aircraft its side sees within 2 cells (farther if its own range is). The base's runway must be open and not under a ground stop, the fighter undamaged, and a multirole jet on its air-to-air loadout. A CCA doesn't scramble. Without this perk a parked fighter never shoots.
+   - **Scramble** (a perk, 22 Dec 2026): a fighter parked at one of its side's bases also shoots, at an enemy aircraft its side sees within 2 cells (farther if its own range is). The base's runway must be open and not under a ground stop, the fighter undamaged, and a multirole jet on its air-to-air loadout. Without this perk a parked fighter never shoots.
    - **Aces** (a perk, 22 Dec 2026): a fighter whose hit helps shoot down an enemy aircraft is an ace from then on (`u.ace`): 1 step on its air-to-air odds (55% becomes 70%) for the rest of the match. A unit is an ace once; it doesn't add up.
 4b. **SEAD** (Captain Russell, 21 Dec 2026, gameplay review). Each airborne multirole jet on its SEAD loadout, not damaged, fires one anti-radiation missile at an enemy SAM its side sees within 2 cells (`SEAD_RANGE`) of where it ends the day: an A2 designated SAM first, then one not already offline, then the nearest. A hit silences the SAM for the day: it fires at no aircraft in step 5 and intercepts no missiles in step 6. Nothing is destroyed. A decoy that looks like a SAM is destroyed by a hit and gives no points. The strike rules hold: none in a no-strike area, a city or a shipping lane. A SAM on Stealth that hasn't fired is hidden, so it can't be targeted; Enhanced Sensors keeps the radar on, so SEAD hits it 70% of the time, not 55%. On SEAD the jet does no air-to-air and no strike.
 5. **SAMs.**
-   - Each SAM with missiles left that is not silenced by SEAD fires up to 2 shots at enemy aircraft within 2 cells (3 with Extended-range interceptors). A US SAM on Enhanced Sensors sees 1 cell farther, but its missiles still reach 2.
-   - **Integrated air defense (China):** a Chinese SAM fires at any aircraft its side sees, and reaches 1 cell farther while it stands on a Chinese base. A US SAM fires only at aircraft its own radar sees (2 cells, stealth jets only next to it).
+   - Each SAM with missiles left that is not silenced by SEAD fires up to 2 shots at enemy aircraft within 2 cells (3 for an HQ-9 on a Chinese base with Home defense). A US SAM on Enhanced Sensors sees 1 cell farther, but its missiles still reach 2.
+   - A SAM fires only at aircraft its own radar sees (stealth jets only next to it). China's Integrated Air Defense talents change that: Home defense (an HQ-9 on a Chinese base reaches 3), Shared radar (it fires inside its own reach at what the drones see, then at what any Chinese unit sees), Counter-stealth radar (it spots stealth 2 cells away) and Layered defense (3 aircraft a day, and full missiles every morning on a base).
    - Its order of targets: an A2 designated aircraft first, then bomber, multirole jet, early warning, tanker, airlift, fighter, drone.
    - **Run the gauntlet** (Captain Russell, 21 Dec 2026, gameplay review: aircraft used to fly through SAM reach for free if they ended outside it). After those shots, the SAM takes one more shot at each enemy aircraft its own radar saw fly through its reach today: any cell of the flight after the start, checked with the aircraft's stealth at that cell. Each uses a missile, so it stops when the SAM is empty. An aircraft already fired at in this step isn't shot again on the way.
 6. **Strikes, then cruise missiles.**
@@ -201,19 +200,18 @@ Both sides' orders resolve together, in this order:
      - Each salvo flies to a cell within the bomber's salvo range: 4 for the JASSM-ER, 5 for the CJ-20 (6 until the tech tree tuning, 16 Dec 2026).
      - Every enemy SAM with missiles left, not silenced by SEAD, within its SAM reach of the target gets one try to intercept it, until one succeeds. A SAM has 2 intercepts a turn.
      - A salvo that gets through rolls to hit and does 2 damage.
-   - **DF-26 (China):** the battery stands on a Chinese base and fires at any cell within 8, then fires again two days later (every other day: day 1, day 3, day 5). It flies and is intercepted like a salvo (a Patriot stops it 70% of the time), rolls at step 4 (70%) and does 2 damage.
+   - **DF-26 (China):** the battery stands on a Chinese base and fires at any cell within 8, then fires again two days later (every other day: day 1, day 3, day 5; every day with Rapid relaunch). The DF-26 talent unlocks buying it. It flies and is intercepted like a salvo (a Patriot stops it 55% of the time, 70% with Missile defense), rolls at step 4 (70%) and does 2 damage.
    - **Shipping lane:** a strike or salvo into a cell of a shipping lane inject costs the striking side 5 VP.
 7. **Logistics.**
    - **Reloads (A4/A7, 21 Dec 2026):** the side gets 2 reloads a day and 1 more for each Munitions Storage on its own ground (`reloadsFor`). A reload fills a SAM's 4 missiles, or puts 1 salvo on a bomber parked at a base or strip. Free, no approval.
-   - **ACE strip (USA, 21 Dec 2026):** a US garrison ordered to build one, that stays put and is still alive on an island the USA still holds at this step, builds an ACE strip there for 3 supply (JFACC approves, key `ace:<garrison>`). It is a field for US aircraft (refuel and park) while the island is held. One strip an island.
-   - **Cargo (DIRMOBFOR, 21 Dec 2026):** an airlifter starts empty. On one of its own bases the DIRMOBFOR picks its cargo, up to its slots of garrisons, one SAM battery or one engineer team waiting in that cell, and locks it in: it loads at once and can't change until it lands (`lockCargo`, `u.cargo`; an order's `load` does the same at the start of resolve for computer staffs). Garrisons are units bought in Force Development (Captain Russell, 21 Dec 2026: no troops from thin air): 2 supply, DIRMOBFOR row, needs an Air Mobility Hangar and arrives at a base that has one; each side starts with one garrison waiting at its Main Base. A garrison on a base can't move until an airlifter loads it. A packed unit (`aboard`) rides with the airlifter, can't fire, intercept, move, hold an island or be seen, and is lost if the airlifter is shot down. The Land <SAM> order sets it up on an island its side holds, on a cell airlift can land on. Free, no approval. `u.cargo` is the list of unit ids aboard.
+   - **Cargo (DIRMOBFOR, 21 Dec 2026):** an airlifter starts empty. On one of its own bases the DIRMOBFOR picks its cargo, one garrison, one SAM battery or one engineer team waiting (a C-17 with Strategic airlift takes any 2 garrisons or RED HORSE teams, a SAM still alone) in that cell, and locks it in: it loads at once and can't change until it lands (`lockCargo`, `u.cargo`; an order's `load` does the same at the start of resolve for computer staffs). Garrisons are units bought in Force Development (Captain Russell, 21 Dec 2026: no troops from thin air): 2 supply, DIRMOBFOR row, needs an Air Mobility Hangar and arrives at a base that has one; each side starts with one garrison waiting at its Main Base. A garrison on a base can't move until an airlifter loads it. A packed unit (`aboard`) rides with the airlifter, can't fire, intercept, move, hold an island or be seen, and is lost if the airlifter is shot down. The Land <SAM> order sets it up on an island its side holds, on a cell airlift can land on. Free, no approval. `u.cargo` is the list of unit ids aboard.
    - **Fuel:**
-     - Each airborne aircraft must end within its fuel range of a friendly field: a base (Main Base or Outpost), an ACE strip on an island its garrison holds, or (with Forward refueling points) any island it holds.
-     - If it doesn't, a friendly tanker within 3 cells (`TANKER_REACH`; 2 until 21 Dec 2026) must refuel it. Each tanker refuels 2 aircraft a turn (1 more per rank of Tanker boom).
-     - **Refuel plan (21 Dec 2026, Captain Russell):** the DIRMOBFOR may name the aircraft a tanker means to refuel today (order `tank`, up to its capacity; an aircraft can be on one tanker's plan). Planned aircraft are checked first and get their own tanker if it is within 3 cells and has fuel to give. Everyone else, and a plan that can't be met, falls back to the nearest tanker with fuel left, as before.
+     - Each airborne aircraft must end within its fuel range of a friendly field: a base (Main Base or Outpost) or, for the USA with Island bases, any island it holds.
+     - If it doesn't, a friendly tanker within 3 cells (`tankerReach`; 4 with Tanker boom rank 2) must refuel it. Each tanker refuels 2 aircraft a turn (3 with Tanker boom).
+     - **Refuel plan (21 Dec 2026, Captain Russell):** the DIRMOBFOR may name the aircraft a tanker means to refuel today (order `tank`, up to its capacity; an aircraft can be on one tanker's plan). Planned aircraft are checked first and get their own tanker if it is within reach and has fuel to give. Everyone else, and a plan that can't be met, falls back to the nearest tanker with fuel left, as before.
      - If neither happens, the aircraft is lost. A fuel loss gives no points to the other side.
-     - Fuel range (`reach` in `data.js`) is 5 for the F-22, J-20, F-35A, J-35A and CCA (the J-20 was 6 until the tech tree balance run). It is 6 for the H-6K, airlift and early warning, 8 for the B-2 and tankers, and 10 for drones.
-   - **Landing and reloading:** an aircraft that ends on its own field parks there. If its field is gone (the strip destroyed, or the garrison holding the island lost) it is in the air again and needs fuel like any other; a burning fuel depot only stops the refueling. A bomber parked on a base reloads salvos from the base's spare stock (munitions storage adds 1 every 2 turns; Deep magazines refill it on any field; any field on the fuel depot island adds 1 a turn). A damaged aircraft parked on its own field is fully repaired if it started the day parked there (a full day on the ramp), or the same day it lands at a field with a Maintenance hangar.
+     - Fuel range (`reach` in `data.js`) is 5 for the F-22, J-20, F-35A and J-35A (the J-20 was 6 until the tech tree balance run). It is 6 for the H-6K, airlift and early warning, 8 for the B-2 and tankers, and 10 for drones.
+   - **Landing and reloading:** an aircraft that ends on its own field parks there. If its field is gone (the strip destroyed, or the garrison holding the island lost) it is in the air again and needs fuel like any other; a burning fuel depot only stops the refueling. A bomber parked on a base reloads salvos from the base's spare stock (munitions storage adds 1 every 2 turns; any field on the fuel depot island adds 1 a turn). A damaged aircraft parked on its own field is fully repaired if it started the day parked there (a full day on the ramp), or the same day it lands at a field with a Maintenance hangar.
    - **Garrisons:**
      - An airlift ordered to land a garrison on an island lands the first garrison aboard there (already paid for, no approval), unless enemy troops are already there.
      - If both sides land on the same island in the same turn, both get ashore and nobody holds it.
@@ -243,50 +241,56 @@ Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score th
 - 8 from the Main Base.
 - 2 from each Outpost with an open runway.
 - 1 from each island held. The deep-water port island adds 2 more.
-- 2 with Agile logistics (supply depots are off sale).
+- 1 with War reserves, 2 at its second rank (China's talent; supply depots are off sale).
 - 4 with the Logistics main effort, paid when it is locked in, not at day end (21 Dec 2026).
 
 **XP each turn** (Captain Russell, 25 Dec 2026, his pick on a decision card): 5 every day, 2 for each island held, 5 more from the research station island, and 1 for each enemy unit or building destroyed that day (`xpFor`, `gainXp`, `SCENARIO.xp`). A full bar of 10 XP turns into 1 research point and what is left over stays on the bar. The Research main effort pays 5 XP the moment it is locked in (`payFocus`). Each side starts with 1 research point and an empty bar. Every screen shows the supply and XP coming at the end of the day (`projected`; kills aren't in it).
 
 9. **Arrivals.** Bought units appear on the base named in the buy list (aircraft parked; at the Main Base if that Outpost fell today), Outposts whose engineer team started them on an earlier day open under the team, buildings appear at their place (refunded if the place was lost this turn).
-10. **Next turn.** Chinese research picked last turn starts working. Then the inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
+10. **Next turn.** The inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
 
 The game ends after turn 10. Most points wins, and a tie is a draw. The White Cell may end it early; it is then scored as if that turn were the last (islands held get their +8).
 
-**Decentralized execution (USA trait, Captain Russell, 22 Dec 2026).** When a US strike or salvo comes up in the resolve and nothing its side can see is left in the target cell (it moved, or an earlier shot destroyed it), the crew picks another target by itself: within 1 cell of a striking aircraft, or within salvo range of the bomber. An A2 designated target comes first, then the most costly, then the nearest to the old one. The strike rules still hold (no no-strike area), and it never picks a cell in a city or a shipping lane. A bomber firing 2 salvos checks before each one, and with nothing else in range it keeps the salvo for another day. An order at an enemy base stays there and hits the base; it never picks a base as the new target. A Chinese aircraft, salvo or DF-26 follows its order: it finds nothing, and the missile is spent (`adapt` in `engine.js`).
+**No Decentralized execution** (it left the game on 25 Dec 2026, Captain Russell). When a strike or salvo from either side comes up and nothing its side can see is left in the target cell, it finds nothing, and the missile is spent.
 
 ## The economy (week 3)
 
-- Who asks for what (Captain Russell, 20 Dec 2026): each seat asks for the items on its own Force Development row (the A3 fighters, bombers, the CCA and the DF-26; the A2/A6 drones, early warning jets and decoys; the DIRMOBFOR tankers and airlift; the A4/A7 SAMs; each row's buildings). The JFACC and the A5/A9 have no row: the JFACC approves, and the A5/A9 has the research tree. Each seat's asks go on its own list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`; `SFEngine.BUY_FIELD`).
+- Who asks for what (Captain Russell, 20 Dec 2026): each seat asks for the items on its own Force Development row (the A3 fighters, bombers and the DF-26; the A2/A6 drones, early warning jets and decoys; the DIRMOBFOR tankers and airlift; the A4/A7 SAMs; each row's buildings). The JFACC and the A5/A9 have no row: the JFACC approves, and the A5/A9 has Modernization. Each seat's asks go on its own list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`; `SFEngine.BUY_FIELD`).
 - On screen a turn is a day: 10 turns = 10 days (Captain Russell, 13 Dec 2026). This appendix keeps the word turn.
 - Approvals (`approverOf`): buildings by the A4/A7, and units, garrisons, base repairs and the A2/A6's photos by the JFACC. Spends other than buys use a key (`spendKey`: `fix:<engineer team>`, `sat:<x>,<y>`); `spendsOf` lists them for each approver's card. An approval can't pass the supply left (`budgetLeft`).
 - **Approve or deny** (Captain Russell, 14 Dec 2026): each approver picks Approve or Deny for each spend, then presses Confirm. An approved spend is locked in for the day (the seat can't take it off and the host keeps it); a denied one is dropped from the orders with no error and taken off the seat's list.
-- **The research tree** (Captain Russell, 25 Dec 2026; it replaced upgrades that any seat asked for, cost 2 or 4 research points and needed a building): the A5/A9 picks research alone, with no request, no approval and no building (`learn`, `learnWhy`; order field `learn` for a computer staff). Every rank costs 1 research point. Each branch is worked down from the top, and an item opens once the one before it is at its last rank (`req`, `ranks` in `UPGRADES`, `BRANCHES`):
+- **Modernization** (Captain Russell, 25 Dec 2026; it replaced the shared research tree and every starting trait): each side has its own talent tree, on its own card under Force Development. The A5/A9 picks alone, with no request, no approval and no building; every seat may look (`learn`, `learnWhy`; order field `learn` for a computer staff). Every rank costs 1 research point and works at once, for both sides. A branch is worked down from the top, and a talent opens once the one above it is at its last rank (`req`, `ranks` in `UPGRADES`, `BRANCHES`). RULE: a tier has the same number of ranks in every branch of both trees: 1, 2, 1, 1.
 
-  | Branch | First | Then | Last |
+  | USA | Air Dominance | Global Reach | Information Advantage |
   |---|---|---|---|
-  | Mobility | Tanker boom (2 ranks: 1 more aircraft refueled each) | Strategic airlift | Forward refueling points |
-  | Air combat | Advanced targeting pods (2: aircraft strikes, then cruise missiles) | Deep magazines | Long-range air-to-air missiles |
-  | Intelligence | Signals intelligence | Sensor fusion (2: drones, then early warning jets) | Satellite constellation |
-  | Support | Agile logistics (3: +1 supply a day each) | Rapid runway repair | Extended-range interceptors |
+  | 1 | Supercruise: the F-22 moves 5, up from 4 | Rapid base build: a RED HORSE team opens an Outpost at the end of the same day | Missile defense: Patriots stop missiles 15% more often |
+  | 2 (2 ranks) | Targeting pods: aircraft strikes +15%, then cruise missiles | Tanker boom: 3 aircraft a tanker, up from 2, then a reach of 4 cells, up from 3 | Sensor fusion: drones see 3, up from 2, then radar planes 5, up from 4 |
+  | 3 | Swing role: an F-35A fights other jets and still strikes or hits a SAM the same day | Strategic airlift: a C-17 carries any 2 garrisons or RED HORSE teams | Satellite constellation: the photo covers 19 cells, up from 7 |
+  | 4 | First look, first shot: fighters shoot from 2 cells, up from 1 | Island bases: aircraft land, refuel and park on any island the USA holds | Signals intelligence: every Chinese SAM shows, all the time |
 
-  That is 17 ranks, and a side usually earns 6 to 10 points in a match, so it can't have everything. The enemy never sees your research or XP.
-- China's units cost 1 less (2 at least). The USA's research works the day it is picked; China's starts the next day.
+  | China | Rocket Force | Integrated Air Defense | Mass |
+  |---|---|---|---|
+  | 1 | DF-26: unlocks buying it | Home defense: an HQ-9 on a Chinese base reaches 3, up from 2 | Reserve force: 1 extra J-35A at the Main Base at once |
+  | 2 (2 ranks) | Satellite targeting: DF-26s +15% inside today's satellite image, then cruise missiles too | Shared radar: HQ-9s fire at what the drones see, then at what any Chinese unit sees, inside their own reach | War reserves: +1 supply a day, then +2 |
+  | 3 | Heavier loads: an H-6K carries 2 salvos, up from 1 | Counter-stealth radar: HQ-9s spot stealth 2 cells away, up from 1 | Mass production: every unit costs 1 less |
+  | 4 | Rapid relaunch: the DF-26 fires every day | Layered defense: an HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base | Swarm: fighters hit 15% more often with another Chinese fighter in the next cell |
+
+  That is 15 ranks a side, and a side usually earns 6 to 10 points in a match, so it can't have everything. The first point is spent in planning (step 2). The enemy sees your tree but never what you picked, nor your XP.
 - Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
 - A decoy is an A2 unit (2 supply, needs an ISR Operations Center and arrives at that base; Captain Russell, 23 Dec 2026). It moves 3 cells a day over land and sees 2 cells. The A2 picks what it looks like on the unit card (`looks`; a new one looks like a SAM), and a change shows from that day on. Decoys look like the unit they imitate all match, unless hit.
 - Every spend waits for its approver on both sides (the USA's 4 supply allowance was dropped on 22 Dec 2026).
 
 ## The tech tree (16 Dec 2026)
 
-Captain Russell, 16 Dec 2026: like Command & Conquer, units unlock through buildings (research has its own tree since 25 Dec 2026). Each side starts with a small force (below) and builds up.
+Captain Russell, 16 Dec 2026: like Command & Conquer, units unlock through buildings (talents have their own trees since 25 Dec 2026). Each side starts with a small force (below) and builds up.
 
 | Building | Seat it serves | Cost | Needs | Unlocks |
 |---|---|---|---|---|
-| Squadron Operations | A3 | 4 | | Fighters (F-22, F-35A, J-20, J-35A), the CCA, Long-range air-to-air missiles |
+| Squadron Operations | A3 | 4 | | Fighters (F-22, F-35A, J-20, J-35A) |
 | ISR Operations Center | A2/A6 | 3 | | ISR drones, the early warning jet, decoys |
 | Air Mobility Hangar | DIRMOBFOR | 3 | | Tankers, airlift, garrisons |
 | Civil Engineer Squadron | A4/A7 | 3 | | SAM batteries, engineer teams, shelters, maintenance hangar, fuel farm, radar site |
-| Weapons Storage Area | A3 | 5 | Squadron Operations | Bombers, munitions storage, Targeting pods, Deep magazines, the DF-26 battery |
+| Weapons Storage Area | A3 | 5 | Squadron Operations | Bombers, munitions storage, the DF-26 battery (with its talent) |
 | Outpost | A4/A7 | 5 | | Not in Force Development: an engineer team builds it (Bases and Outposts above) |
 
 Buildings that need the Civil Engineer Squadron: Hardened shelters 4, Maintenance hangar 4, Fuel farm 3, Radar site 3. Munitions storage 3 needs the Weapons Storage Area. The Supply depot and Expeditionary airstrip are off sale (old saves only). The production buildings got cheaper and Outposts were added on 22 Dec 2026.
@@ -343,7 +347,7 @@ The test mode's White Cell view has a button that releases the next inject, for 
 
 The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets; one cadet can hold several seats ("dual hatted"; with 4: JFACC + A5/A9, DIRMOBFOR + A4/A7, A3, A2/A6). On 23 Dec 2026 (Captain Russell) the old schemes of maneuver became the COAs, so our COAs and the enemy's most likely and most dangerous come from the same list, and the six old COA abilities became perks. The plan never scores; it changes play only through the perk.
 
-- **Planning room** (`plan.js`, in the lobby and the White Cell's planning time), seven steps: 1 Mission analysis, 2 Traits, 3 Main Base, 4 Build COAs, 5 Enemy COAs, 6 Perk, 7 Decision. The A5/A9 works every step but the Decision, which is the JFACC's. Only a step's own seat can work it.
+- **Planning room** (`plan.js`, in the lobby and the White Cell's planning time), seven steps: 1 Mission analysis, 2 Modernization (both sides' trees; the A5/A9 locks in the first talent, `pick.first`), 3 Main Base, 4 Build COAs, 5 Enemy COAs, 6 Perk, 7 Decision. The A5/A9 works every step but the Decision, which is the JFACC's. Only a step's own seat can work it.
   - Build COAs: the A5/A9 picks three of the five COAs, gives each a target and recommends one. The island order, the build order and the arrows on the map all follow from the COA and its target (`SCH`, `expand` in `plan.js`).
   - Perk: the A5/A9 picks one of six perks and locks it in, before the Decision (Captain Russell, 23 Dec 2026). It holds whichever COA the JFACC picks.
   - Decision: one comparison matrix (target, map, risk) with the A5/A9's recommendation and the perk; the JFACC locks in one COA. Planning is then done.
@@ -382,7 +386,7 @@ The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets
 
 ## Playtest wave 7 rules (Captain Russell, 19 Dec 2026)
 - **No base posture**.
-- **Airlift:** an airlifter carries 1 garrison (2 with Strategic airlift) or one SAM or engineer team, bought units waiting on the base. It loads only on one of its own bases, by locking in the cargo (see Cargo above); once empty it must go back to a base.
+- **Airlift:** an airlifter carries 1 garrison, SAM or engineer team (a C-17 with Strategic airlift, any 2 garrisons or RED HORSE teams), bought units waiting on the base. It loads only on one of its own bases, by locking in the cargo (see Cargo above); once empty it must go back to a base.
 - **Decoys** are A2 units: 2 supply, unlocked by the ISR Operations Center, 3 cells a day over land, vision 2. They last the whole match; nothing exposes them except taking a hit.
 - **Buildings** are bought by the seat they serve (`itemSeat`).
 - **Main effort:** the A5/A9 picks one a day and locks it in (`meLock`); after that the host ignores changes that day.

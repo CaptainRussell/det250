@@ -127,17 +127,12 @@ function orders(game, side, opts) {
     } else { setMove(u, best(u, function (p) { return -nearCell(target, p) - (samThreat(p[0], p[1]) ? 4 : 0); })); if (load) { o.units[u.id] = o.units[u.id] || {}; o.units[u.id].load = load; } }
   });
 
-  /* USA: a garrison on a held island builds an ACE strip when supply allows (21 Dec 2026) */
-  if (side === "usa") mine.filter(function (u) { return u.type === "garrison"; }).forEach(function (u) {
-    if (u.aboard || !E.islandAt(u.x, u.y) || supply - spent < 3 + E.garrisonCost(st, side)) return;
-    o.units[u.id] = {ace: true}; if (ok(function () {})) spent += 3; else delete o.units[u.id]; });
-
   /* A3: fighters cover the focus island and contest islands the enemy holds */
   var contest = isl.filter(function (i) { return theirGar(i) || st.islands[i.id].holder === them; });
   var covers = [focus].concat(contest).concat(isl);
   var fi = 0, seadTgt = null, hunters = 0;
   var support = foes.filter(function (q) { var qd = U[q.type]; return qd && qd.kind === "air" && !q.parked && !qd.aa && !qd.sam; });
-  mine.filter(function (u) { var d = U[u.type]; return d.kind === "air" && d.aa && !d.wingman; }).forEach(function (u) {
+  mine.filter(function (u) { var d = U[u.type]; return d.kind === "air" && d.aa; }).forEach(function (u) {
     var d = U[u.type];
     /* fighter tasking (deeper options, 21 Dec 2026): aggressive staffs hunt the enemy's support aircraft once they see
        any, balanced staffs send one fighter in two, defensive staffs sweep */
@@ -182,13 +177,6 @@ function orders(game, side, opts) {
       return s;
     }));
   });
-  /* CCA wingmen fly to where the first fighter ends its move (ending in its cell makes it the wingman) */
-  var lead = mine.filter(function (u) { return U[u.type].aa && U[u.type].kind === "air" && !U[u.type].wingman; })[0];
-  mine.filter(function (u) { return U[u.type].wingman; }).forEach(function (u) {
-    if (!lead) return; var lo = o.units[lead.id] && o.units[lead.id].to || [lead.x, lead.y];
-    setMove(u, best(u, function (p) { return -d2(p, lo) * 3 - (samThreat(p[0], p[1]) ? 2 : 0); }));
-  });
-
   /* bombers: fire salvos at the best visible target from a cell out of SAM reach; reload at home when empty */
   mine.filter(function (u) { return U[u.type].salvos; }).forEach(function (u) {
     var d = U[u.type];
@@ -240,12 +228,12 @@ function orders(game, side, opts) {
   mine.filter(function (u) { return U[u.type].refuel; }).forEach(function (u) {
     setMove(u, best(u, function (p) { return -Math.abs(d2(p, focusCell) - 3) * 2 - (samThreat(p[0], p[1]) ? 6 : 0); }));
   });
-  /* SAMs (21 Dec 2026): a posture by style (aggressive Hit and Run, defensive Stealth, else Enhanced Sensors; a SAM
+  /* SAMs (21 Dec 2026): a posture by style (aggressive Hit and Run, else Enhanced Sensors; a SAM
      facing enemy jets in reach goes Hit and Run), and the day's reloads go to the emptiest SAMs first */
   var sams = mine.filter(function (u) { return U[u.type].sam && u.type !== "decoy"; });
   sams.forEach(function (u) {
     var near = foes.some(function (q) { return U[q.type] && U[q.type].kind === "air" && E.dist(q.x, q.y, u.x, u.y) <= 3; });
-    (o.units[u.id] = o.units[u.id] || {}).mode = near || style === "aggressive" ? "scoot" : style === "defensive" ? "stealth" : "sensors"; });
+    (o.units[u.id] = o.units[u.id] || {}).mode = near || style === "aggressive" ? "scoot" : "sensors"; });
   o.reload = sams.filter(function (u) { return E.magOf(u) < (U[u.type].mag || 4); }).sort(function (a, b) { return E.magOf(a) - E.magOf(b); })
     .slice(0, E.reloadsFor(st, side)).map(function (u) { return u.id; });
 
@@ -285,13 +273,9 @@ function orders(game, side, opts) {
   var ops = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind !== "main"; }).length;
   if (ops < (style === "aggressive" ? 1 : 2) && game.turn <= 7 || (E.hasPerk(st, side, "sustain") && ops < E.OUTPOST_MAX && game.turn <= 7)) sendTeam();
   bOrder.forEach(function (k) { if (nb < 2 && !built[k] && tryBuy("bld:" + k, main)) nb++; });
-  /* research: its style's order down the tree, one rank for each point on hand */
+  /* talents: its style's branch first, then the rest, one rank for each point on hand */
   var tree = JSON.parse(JSON.stringify(game)); o.learn = [];
-  (style === "aggressive" ? ["pods", "pods", "mags", "lraam", "agile", "agile", "agile", "boom", "boom", "sigint", "sensor"]
-    : style === "defensive" ? ["agile", "agile", "agile", "rrr", "erint", "sigint", "sensor", "sensor", "constellation"]
-    : ["agile", "agile", "pods", "sigint", "sensor", "pods", "agile", "mags", "lraam", "boom", "sensor"]).forEach(function (k, i, all) {
-    /* the nth time an item is named is its nth rank */
-    if (all.slice(0, i + 1).filter(function (q) { return q === k; }).length > E.learned(tree, side, k) && E.learn(tree, side, k)) o.learn.push(k); });
+  talentOrder(style, side).forEach(function (k) { if (E.learn(tree, side, k)) o.learn.push(k); });
   var T = function (u, c) { return "unit:" + (side === "usa" ? u : c); };
   var want = style === "aggressive" ? [T("f35", "j35"), T("b2", "h6k"), T("f22", "j20"), T("kc46", "yy20")]
     : style === "defensive" ? [T("patriot", "hq9"), T("f22", "j20"), T("e3", "kj500"), T("f35", "j35")]
@@ -300,7 +284,9 @@ function orders(game, side, opts) {
   if ((ops < 1 && game.turn <= 6 || Object.keys(st.bases).some(function (k) { return st.bases[k].side === side && st.bases[k].runway === "cratered"; })) && !mine.some(function (q) { return U[q.type].eng; })) { var ea = E.arrivalsFor(st, side, side === "usa" ? "redhorse" : "cneng")[0]; if (ea) tryBuy(T("redhorse", "cneng"), ea); }
   /* garrisons (bought units since 21 Dec 2026): keep one waiting on a base while an island is still wanted */
   var spare = mine.filter(function (q) { return q.type === "garrison" && !E.islandAt(q.x, q.y); }).length;
-  if (wanted.length && spare < 1) { var ga = E.arrivalsFor(st, side, "garrison")[0]; if (ga) tryBuy("unit:garrison", ga); }
+  if (wanted.length && spare < (E.has(st, side, "lift") && wanted.length > 1 ? 2 : 1)) { var ga = E.arrivalsFor(st, side, "garrison")[0]; if (ga) tryBuy("unit:garrison", ga); }
+  /* China's DF-26, once its talent opens it */
+  if (side === "china" && mine.filter(function (q) { return q.type === "df26"; }).length < 1) { var da = E.arrivalsFor(st, side, "df26")[0]; if (da) tryBuy("unit:df26", da); }
   var nu = 0;
   for (var pass = 0; pass < 2 && nu < 3; pass++) want.forEach(function (it) {
     if (nu >= 3) return; var at = E.arrivalsFor(st, side, it.slice(5))[0]; if (at && tryBuy(it, at)) nu++;
@@ -310,6 +296,17 @@ function orders(game, side, opts) {
   return okAll(o);
 }
 
-root.SFBot = {orders: orders, pickCoa: pickCoa, pickPerk: pickPerk, STYLES: ["balanced", "aggressive", "defensive"]};
+/* the order a style works its side's three branches; each branch from the top down, two ranks where a talent has two */
+var BR_ORDER = {
+  usa: {balanced: ["info", "air", "reach"], aggressive: ["air", "info", "reach"], defensive: ["info", "reach", "air"]},
+  china: {balanced: ["mass", "rocket", "iads"], aggressive: ["rocket", "mass", "iads"], defensive: ["iads", "mass", "rocket"]}
+};
+function talentOrder(style, side) {
+  var o = [], by = (BR_ORDER[side][style] || BR_ORDER[side].balanced);
+  by.forEach(function (b) { Object.keys(E.UPGRADES).forEach(function (k) { var u = E.UPGRADES[k]; if (u.branch === b) for (var i = 0; i < u.ranks; i++) o.push(k); }); });
+  return o;
+}
+function pickTalent(style, side) { return talentOrder(style, side)[0]; }
+root.SFBot = {pickTalent: pickTalent, orders: orders, pickCoa: pickCoa, pickPerk: pickPerk, STYLES: ["balanced", "aggressive", "defensive"]};
 if (typeof module !== "undefined" && module.exports) module.exports = root.SFBot;
 })(typeof window !== "undefined" ? window : globalThis);

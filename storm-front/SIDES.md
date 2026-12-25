@@ -1,18 +1,18 @@
 # Storm Front: how the USA and China differ
 
-A near mirror match: both sides share the core rules, seats, buildings, research tree and economy. What differs is listed here, taken from `data.js`, `engine.js`, `COMBAT.md` and `BALANCE.md` (25 Dec 2026). Change this file when one of those changes.
+A near mirror match: both sides share the core rules, seats, buildings, planning and economy. What differs is listed here, taken from `data.js`, `engine.js`, `COMBAT.md` and `BALANCE.md` (25 Dec 2026). Change this file when one of those changes.
 
 ## The same on both sides
 
 - Six staff seats with the same titles (JFACC, DIRMOBFOR, A3, A2/A6, A4/A7, A5/A9).
 - Starting force: 7 units at the Main Base (1 air superiority fighter, 1 airlifter, 1 garrison, 1 ISR drone, 1 SAM battery, 1 engineer team, the satellite), 20 supply, 1 research point, no buildings and no Outposts.
-- Income: 8 supply a day from the Main Base, 2 from each open Outpost, plus islands and Agile logistics. 5 XP a day, more for islands held and enemies destroyed; 10 XP make 1 research point.
+- Income: 8 supply a day from the Main Base, 2 from each open Outpost, plus islands. 5 XP a day, more for islands held and enemies destroyed; 10 XP make 1 research point.
 - Bases: a Main Base has 8 hit points (destroying it wins the match at once), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time, and an engineer team (RED HORSE for the USA, Airfield engineers for China, same numbers) builds each one: it stays put and the Outpost opens at the end of the next day. The same team repairs damaged bases (2 supply: runway open and up to 2 hit points back by the end of the next day). Bases can be struck from day 1.
-- The same production buildings, support buildings, the same research tree (12 items, 17 ranks, 1 research point each) and decoys. The same SAM postures (Enhanced Sensors, Stealth, Hit and Run), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs and engineer teams move 2 cells a day over land.
+- The same production buildings, support buildings, and the same decoys. The same SAM postures (Enhanced Sensors, Hit and Run), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs and engineer teams move 2 cells a day over land.
 - The same five COAs, the same six perks (one ability for the whole match) and the same five main efforts.
-- Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries are the same except against missiles (below).
+- Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries (Patriot / HQ-9) start with the same numbers too.
 - The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), up to 2 A2 designated targets a day, and tankers that refuel within 3 cells.
-- Kill points are a quarter of the unit's listed cost before China's discount, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.
+- Kill points are a quarter of the unit's listed cost before Mass production, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.
 
 ## Aircraft that differ
 
@@ -27,30 +27,23 @@ In short: US jets are the better dogfighters and the stealthier ones; the J-20 f
 
 With both seen and in range, an F-22 hits a J-20 70% of the time and a J-20 hits an F-22 40%.
 
-## Unique units
+## Modernization: two different talent trees
 
-- **USA, CCA wingman** (cost 3, A3, needs Squadron Operations): a drone that ends its move in a US fighter's cell flies as its wingman: the fighter hits 15% more often in the air and on strikes (for example 55% becomes 70%), and it takes the first hit meant for the fighter.
-- **China, DF-26 battery** (cost 6, A3, needs Weapons Storage Area): stands on a Chinese base and fires at any cell within 8, then fires again two days later (every other day); 2 damage. Intercepted like a salvo.
+There are no starting traits (Captain Russell, 25 Dec 2026). What used to be a trait is a talent the A5/A9 picks, and the two trees share nothing. Each has three branches of four tiers, 15 ranks, 1 research point each. The full table is in COMBAT.md.
 
-## Unique building
+| | USA | China |
+|---|---|---|
+| Idea | Quality and reach: better jets, farther legs, more to see | Mass and home field: missiles, a wall of SAMs, more units |
+| Branches | Air Dominance, Global Reach, Information Advantage | Rocket Force, Integrated Air Defense, Mass |
+| Top talents | First look, first shot; Island bases; Signals intelligence | Rapid relaunch; Layered defense; Swarm |
 
-- **USA, ACE strip** (3 supply, JFACC approves; Captain Russell, 21 Dec 2026): a US garrison that stays put on an island the USA holds builds it (an order on the garrison, not Force Development). From the next day US aircraft refuel and park there, one strip an island. It is the cheap version of an Outpost: no supply income, no radar and no other base buildings.
-
-## Traits
-
-- **Economy, China:** every unit costs 1 less supply (2 at least).
-- **Research, USA:** US research works the day it is picked; China's starts the next day.
-- **Integrated air defense, China:** a Chinese SAM fires at any aircraft its side sees, and reaches 1 cell farther on a Chinese base. A US SAM fires only at what its own radar sees.
-- **Patriot vs HQ-9:** the Patriot stops a CJ-20 or a DF-26 70% of the time. The HQ-9 stops an ordinary missile 55% of the time, and the stealthy JASSM-ER only 40%.
-- **Decentralized execution, USA** (mission command; Captain Russell, 22 Dec 2026): a US strike or salvo whose target is gone picks another target in reach by itself, and a bomber with nothing in range keeps its salvo; China's finds nothing and the missile is spent (`adapt` in the engine; rules in COMBAT.md). It replaced a daily supply allowance.
-
-The in-game Traits tab (`TRAITS` in `data.js`) shows each side's traits, unique unit and unique building.
+Only China has a unit of its own, the **DF-26 battery** (cost 6, A3, needs the Weapons Storage Area and the DF-26 talent): it stands on a Chinese base and fires at any cell within 8 every other day, 2 damage, intercepted like a salvo. The CCA wingman, the ACE strip, Decentralized execution and Rapid fielding left the game the same day.
 
 ## COAs and perks
 
 Both sides pick from the same five COAs (Island hop; Sweep, then seize; Strike their base; Turtle defense; Feint and land) and the same six perks (Aces, Hold on landing, Burn their stockpile, Second look, Scramble, Fast builders). COMBAT.md says what each perk does.
 
-Where the sides feel different: a scrambling F-22 starts from better odds than a J-20, and burning supply suits China's DF-26, which reaches 8 cells every other day, or the B-2's two stealthy salvos.
+Where the sides feel different: a scrambling F-22 starts from better odds than a J-20, and burning supply suits China's DF-26, once its talent is picked, or the B-2's two stealthy salvos.
 
 ## Decoys
 
@@ -63,5 +56,6 @@ Each side's decoys imitate its own types: USA Patriot, F-22, F-35A, B-2; China H
 
 ## Balance so far (computer-run matches)
 
+- With the two talent trees (25 Dec 2026) see the top of `BALANCE.md`.
 - The rules changed a lot on 22 Dec 2026 (one starting base, Outposts, COA abilities, cheaper buildings), so older results no longer apply. The first check on the new rules (180 Classic matches, 22 Dec 2026): USA 62%, China 36%, draws 3%; 180 random maps: USA 52%, China 45%, draws 3%. Earlier reports are in `BALANCE.md`.
 - Earlier runs swung both ways (USA 51% / China 46% in Wave 6; China 84% before the J-20 and CJ-20 range tuning). No numbers are changed on bot results alone: the cadet playtest decides.

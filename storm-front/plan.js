@@ -182,7 +182,7 @@ function ordOk(o) { return Array.isArray(o) && o.length === 6 && o.slice().sort(
 function inOrder(plan, list) { var o = ordOk(plan.ord) ? plan.ord : [0, 1, 2, 3, 4, 5]; return o.map(function (i) { return list[i]; }).filter(Boolean); }
 function blank() {
   var aar = {}; AAR_AREAS.forEach(function (a) { aar[a[0]] = {good: "", bad: ""}; });
-  return {v: 4, step: 0, ord: shuffled(), bases: {main: null}, intel: {likely: "", dangerous: "", ml: null, md: null}, coas: [null, null, null], pick: {coa: null, rec: null, perk: null}, calls: {}, aar: aar};
+  return {v: 4, step: 0, ord: shuffled(), bases: {main: null}, intel: {likely: "", dangerous: "", ml: null, md: null}, coas: [null, null, null], pick: {coa: null, rec: null, perk: null, first: null}, calls: {}, aar: aar};
 }
 /* Older plans (the pre-baked COA cards, the OPORD, the block-built COAs with a war-game) become the new shape;
    the intel and debrief notes stay. */
@@ -198,6 +198,8 @@ function fix(plan) {
   if (!plan.pick || typeof plan.pick !== "object") plan.pick = b.pick;
   ["coa", "rec"].forEach(function (k) { var v = plan.pick[k]; if (typeof v !== "number" || !plan.coas[v]) plan.pick[k] = null; });
   if (!E.perkInfo(plan.pick.perk)) plan.pick.perk = null;
+  /* the talent the A5/A9 starts with (Captain Russell, 25 Dec 2026) */
+  if (!(E.UPGRADES[plan.pick.first] && !E.UPGRADES[plan.pick.first].req)) plan.pick.first = null;
   delete plan.pick.backup; delete plan.pick.trigger;
   if (!plan.calls || typeof plan.calls !== "object") plan.calls = {};
   if (!plan.aar) plan.aar = b.aar;
@@ -227,6 +229,7 @@ function field(path, side) {
   if (path === "pick.rec") return {own: ["A5"], kind: "idxn", when: "plan"};
   if (path === "pick.coa") return {own: ["JFACC"], kind: "idx", when: "plan"};
   if (path === "pick.perk") return {own: ["A5"], kind: "perk", when: "plan"};
+  if (path === "pick.first") return {own: ["A5"], kind: "first", when: "plan"};
   if (p[0] === "calls" && p.length === 2 && /^\d{1,2}$/.test(p[1])) return {own: ["A5"], kind: "focus", when: "play"};
   if (p[0] === "aar" && AAR_AREAS.some(function (a) { return a[0] === p[1]; }) && (p[2] === "good" || p[2] === "bad")) return {own: SEATS.slice(), max: 400, when: "over"};
   return null;
@@ -246,6 +249,7 @@ function clean(f, v, side) {
   if (f.kind === "idx") return typeof v === "number" && v >= 0 && v < NCOA && v === (v | 0) ? v : undefined;
   if (f.kind === "idxn") return v == null ? null : typeof v === "number" && v >= 0 && v < NCOA && v === (v | 0) ? v : undefined;
   if (f.kind === "perk") return E.perkInfo(v) ? v : undefined;
+  if (f.kind === "first") return E.UPGRADES[v] && E.UPGRADES[v].side === side && !E.UPGRADES[v].req ? v : undefined;
   if (f.kind === "focus") return v == null ? null : FOCUS_KEYS.indexOf(v) >= 0 ? v : undefined;
   if (f.kind === "step") return typeof v === "number" && v === (v | 0) && v >= 1 && v <= LAST ? v : undefined;
   if (f.kind === "spot") return v == null ? null : Array.isArray(v) && v.length === 2 && v.every(function (n) { return typeof n === "number" && n === (n | 0); }) ? [v[0], v[1]] : undefined;
@@ -263,9 +267,9 @@ function getPath(plan, path) {
 }
 /* ---------- the planning steps, in order ---------- */
 var STEPS = [
-  {k: "mission", name: "Mission analysis", who: ["A5"], go: "Next: Traits"},
-  /* its own step since 21 Dec 2026 (Captain Russell): read with the staff, then the A5/A9 moves on to the Main Base */
-  {k: "traits", name: "Traits", who: ["A5"], go: "Next: Main Base"},
+  {k: "mission", name: "Mission analysis", who: ["A5"], go: "Next: Modernization"},
+  /* both sides' talent trees, in place of the baseline traits; the A5/A9 locks in the side's first talent (Captain Russell, 25 Dec 2026) */
+  {k: "mod", name: "Modernization", who: ["A5"], go: "Next: Main Base"},
   {k: "bases", name: "Main Base", who: ["A5"], go: "Next: Build COAs"},
   {k: "coas", name: "Build COAs", who: ["A5"], go: "Next: Enemy COAs"},
   {k: "enemy", name: "Enemy COAs", who: ["A5"], go: "Next: Perk"},
@@ -285,6 +289,7 @@ function pathStep(path) {
   if (path === "pick.rec") return [SI.coas];
   if (path === "pick.coa") return [SI.decide];
   if (path === "pick.perk") return [SI.perk];
+  if (path === "pick.first") return [SI.mod];
   return null;
 }
 /* the seat in charge of the step the staff is on, or "" once planning is done: it glows in Your staff
@@ -293,6 +298,7 @@ function stepSeat(plan) { var p = plan && plan.step != null ? plan : null; retur
 function stepWho(n, seats) { var s = STEPS[n]; return !!s && seats.some(function (q) { return s.who.indexOf(q) >= 0; }); }
 /* why the step can't be finished yet, or null */
 function stepBlock(plan, side) {
+  if (plan.step === SI.mod) return plan.pick.first ? null : "Lock in your first talent.";
   if (plan.step === SI.bases) { var B = {}; SLOTS.forEach(function (q) { B[q[0]] = plan.bases[q[0]]; }); return E.basesOk(side || "usa", B); }
   if (plan.step === SI.coas) return built(plan).length < NCOA ? "Build all three COAs." : recOf(plan) == null ? "Recommend one COA to the JFACC." : null;
   if (plan.step === SI.enemy) return !plan.intel.ml || !plan.intel.md ? "Pick the enemy's most likely and most dangerous COA." : null;
@@ -326,6 +332,7 @@ function applyPatch(plan, seats, phase, path, value, side) {
     plan.bases[slot] = v; return true;
   }
   /* the perk and the COA lock once picked; locking the perk opens the Decision, and locking the COA ends planning */
+  if (path === "pick.first") { plan.pick.first = v; plan.step = SI.bases; return true; }
   if (path === "pick.perk") { plan.pick.perk = v; plan.step = SI.decide; return true; }
   if (path === "pick.coa") { if (locked) return plan.pick.coa === v; if (!plan.coas[v]) return false; plan.pick.coa = v; return true; }
   if (locked && f.when === "plan" && path.indexOf("intel.") !== 0) return false;
@@ -348,6 +355,7 @@ function progress(plan) {
   fix(plan);
   var b = built(plan);
   return [
+    {k: "first", label: "A5/A9's first talent", done: !!plan.pick.first},
     {k: "bases", label: "Main Base locked", done: plan.step > SI.bases},
     {k: "coas", label: "A5/A9 COAs (" + b.length + ")", done: plan.step > SI.coas},
     {k: "intel", label: "A5/A9 enemy COAs", done: plan.step > SI.enemy},
@@ -558,8 +566,7 @@ function tipHtml(side, key) {
   if (p[0] === "esch" && SCH[k]) return tipCard("Enemy COA", eSchName(k), art(SCH[k].art), '<p class="utx">' + esc(k === "base" ? "They hit our garrisons, our SAMs or our Main Base." : k === "turtle" ? "They hold close to home and let us come to them." : E.COAS[k].text) + "</p>");
   if (p[0] === "unit" && U[k]) return unitBody(side, k);
   if (p[0] === "isl") { q = SC.islands.filter(function (i) { return i.id === k; })[0]; return q ? "<h4>" + esc(q.name) + "</h4>" + prize(q, true) : ""; }
-  if (p[0] === "trait") { q = traitsOf(k).filter(function (t) { return t.k === p[2]; })[0];
-    return q ? tipCard(q.kind + " · " + NAME[k] + (k === side ? "" : " (enemy)"), q.name, traitPic(k, q), '<p class="utx">' + esc(q.text) + "</p>") : ""; }
+  if (p[0] === "tal" && (q = E.UPGRADES[k])) return S2().talentCard(treeState(null), q.side, k, q.side !== side, true) + "</div>";
   return "";
 }
 function terrainPanel(side, mode, cell, tkey, main, tip) {
@@ -629,7 +636,7 @@ function perkCards(plan, side, cur, can) {
 function helpPop() {
   return '<details class="prhelp"><summary>Who does what?</summary><div class="prhelp-in"><ul>' +
     "<li><b>Step 1, A5/A9:</b> reads the mission and the map with the staff. Your home land is shaded.</li>" +
-    "<li><b>Step 2, A5/A9:</b> read your side's traits, and the enemy's, with the staff.</li>" +
+    "<li><b>Step 2, A5/A9:</b> read both sides' talents with the staff, then lock in your first one. The rest open during the match as the XP bar fills.</li>" +
     "<li><b>Step 3, A5/A9:</b> place your Main Base on your home land and lock it in. Every unit starts there. You build Outposts during the match.</li>" +
     "<li><b>Step 4, A5/A9:</b> pick three of the five COAs, give each a target and recommend one.</li>" +
     "<li><b>Step 5, A5/A9:</b> pick the enemy\'s most likely and most dangerous COA (ask the A2/A6); it is drawn on the map.</li>" +
@@ -660,6 +667,10 @@ function stepBar(plan, side, n, seats, ph, tent) {
     t = tent.coa; can = canNow(plan, "pick.coa", seats, ph);
     hint = !can ? "The " + names(n) + " locks in a COA." : t == null ? "Select a COA." : "";
     btn = go("p-lock", t == null || !can ? "Lock in a COA" : "Lock in COA " + (t + 1), can && t != null);
+  } else if (n === SI.mod) {
+    t = E.UPGRADES[tent.first]; can = canNow(plan, "pick.first", seats, ph);
+    hint = !can ? "The " + names(n) + " locks in the first talent." : !t ? "Select your first talent." : "";
+    btn = go("p-lockfirst", t && can ? "Lock in " + t.name : "Lock in a talent", can && !!t);
   } else if (n !== SI.perk) {
     var who = stepWho(n, seats) && live, why = stepBlock(plan, side);
     hint = !who ? "The " + names(n) + " finishes this step." : why || ""; btn = go("p-step", STEPS[n].go, who && !why);
@@ -670,20 +681,27 @@ function stepBar(plan, side, n, seats, ph, tent) {
   }
   return '<div class="prbar"><span class="prhint" role="status">' + esc(hint) + "</span>" + btn + "</div>";
 }
-/* The Traits tab (Captain Russell, 21 Dec 2026: explain the traits of the side the staff plays, with an option to see
-   the enemy's). Read only for every seat, open at every step, never numbered or locked, and it never changes the
-   step. Your side by default; the switch (o.trs, screen state only) shows the enemy's. The pictures are the ones the
-   game's Traits tab shows: a trait whose art is a unit key shows that unit's picture. */
+/* The Modernization step (Captain Russell, 25 Dec 2026: each side has its own talents, no baseline traits): the whole
+   tree where the map sits, your side or the enemy's, and the three talents a match can start with at the right. */
 function flagArt(sd) { return art("flag-" + sd + ".webp"); }
-function traitPic(sd, q) { var S = root.SFUI; if (!S || !S.img) return ""; var n = U[q.art] && S.unitArt ? S.unitArt(q.art, sd) : q.art; return n ? S.img(n, "", q.name) : ""; }
-function traitsOf(sd) { var T = (root.SF_DATA && root.SF_DATA.TRAITS) || {}; return T[sd] || []; }
-function traitsHtml(side, o) {
-  var en = E.OTHER[side], cur = o.trs === "enemy" ? en : side;
-  var sw = '<div class="seg trseg" role="group" aria-label="Whose traits">' + [[side, "own", "you"], [en, "enemy", "enemy"]].map(function (q) {
-    return '<button type="button" data-act="p-trs" data-w="' + q[1] + '" aria-pressed="' + (cur === q[0]) + '">' + flagArt(q[0]) + esc(NAME[q[0]]) + " (" + q[2] + ")</button>"; }).join("") + "</div>";
-  /* a picture and a name; the pane at the left has the words (Captain Russell, 23 Dec 2026) */
-  return sw + '<div class="ptiles">' + traitsOf(cur).map(function (q) { var k = "trait:" + cur + ":" + q.k, on = o.tip === k;
-    return '<button type="button" class="ptile ' + cur + (on ? " on" : "") + '" data-act="p-tip" data-tip="' + k + '" aria-pressed="' + on + '">' + traitPic(cur, q) + "<b>" + esc(q.name) + "</b></button>"; }).join("") + "</div>";
+function S2() { return root.SFUI; }
+/* a match that hasn't begun, for the tree: one research point, or the first talent locked in */
+function treeState(plan, side) {
+  var up = {usa: {done: {}}, china: {done: {}}}, rp = {usa: 1, china: 1}, f = plan && plan.pick.first, us = [];
+  if (f) { up[side].done[f] = 1; rp[side] = 0; }
+  E.SIDES.forEach(function (s) { (SC.start[s] || []).forEach(function (r) { us.push({side: s, type: r[0], alive: true}); }); });
+  return {turn: 1, upgrades: up, research: rp, xp: {usa: 0, china: 0}, units: us};
+}
+function modHtml(plan, side, o, can) {
+  var en = E.OTHER[side], cur = o.trs === "enemy" ? en : side, pick = plan.pick.first || (o.tent || {}).first;
+  return '<div class="seg trseg" role="group" aria-label="Whose talents">' + [[side, "own", "you"], [en, "enemy", "enemy"]].map(function (q) {
+    return '<button type="button" data-act="p-trs" data-w="' + q[1] + '" aria-pressed="' + (cur === q[0]) + '">' + flagArt(q[0]) + esc(NAME[q[0]]) + " (" + q[2] + ")</button>"; }).join("") + "</div>" +
+    '<div class="ecard"><p class="blk">Your first talent</p><div class="ptiles one">' + Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k].side === side && !E.UPGRADES[k].req; }).map(function (k) {
+      return '<button type="button" class="ptile ' + side + (pick === k ? " on" : plan.pick.first ? " dimc" : "") + '" data-act="p-first" data-tip="tal:' + k + '" data-k="' + k + '" aria-pressed="' + (pick === k) + '"' + (can ? "" : ' aria-disabled="true"') + ">" + art(S2().upgArt(k)) + "<b>" + esc(E.UPGRADES[k].name) + "</b></button>"; }).join("") + "</div></div>";
+}
+function modTree(plan, side, o) {
+  var en = E.OTHER[side], foe = o.trs === "enemy", tip = String(o.tip || "");
+  return '<div class="modtree">' + S2().talentTree(treeState(plan, side), foe ? en : side, {foe: foe, act: "p-first", pick: tip.indexOf("tal:") === 0 ? tip.slice(4) : foe ? null : (o.tent || {}).first}) + "</div>";
 }
 /* The whole planning room. o: {seats, phase, tab, tent, terrain, slot, trs} */
 function planHtml(plan, side, o) {
@@ -695,7 +713,7 @@ function planHtml(plan, side, o) {
   /* two rows (Captain Russell, 21 Dec 2026: one row wrapped Who does what? to the left, where its pop-out ran off
      the screen): the side and the tools on top, the steps under them */
   var h = '<div class="planroom"><div class="prhead"><div class="prtop"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " planning" + (o.clock ? '<span class="' + o.clock.cls + ' prclock" data-planclock title="Planning time left">' + esc(o.clock.txt) + "</span>" : "") + "</p>" +
-    '<div class="prtools">' + (o.hat || "") + (o.fd ? '<button type="button" class="btn sm fdplan" data-act="p-fd" title="Every building, unit and research and what each does. Nothing can be bought until day 1.">' + (root.SFUI ? root.SFUI.TREE_SVG : "") + "Force Development</button>" : "") + helpPop() + "</div></div>" +
+    '<div class="prtools">' + (o.hat || "") + (o.fd ? '<button type="button" class="btn sm fdplan" data-act="p-fd" title="Every building and unit and what each does. Nothing can be bought until day 1.">' + (root.SFUI ? root.SFUI.TREE_SVG : "") + "Force Development</button>" : "") + helpPop() + "</div></div>" +
     '<div class="prtabs" role="tablist">' + STEPS.map(function (t, i) {
       var st = i < plan.step ? " done" : i > plan.step ? " later" : "";
       return '<button type="button" role="tab" class="prtab' + (ti === i ? " on" : "") + st + '" data-act="p-tab" data-tab="' + t.k + '" aria-selected="' + (ti === i) + '"' + (i > plan.step ? " disabled" : "") + (ti === i ? " autofocus" : "") + ">" + (i < plan.step ? "✓ " : "") + (i + 1) + ". " + esc(t.name) +
@@ -706,7 +724,7 @@ function planHtml(plan, side, o) {
   var pane = function (mode, tip) { return terrainPanel(side, mode, o.cell, o.tkey, known.main || null, o.tip || (o.cell || o.tkey ? null : tip)); };
   var ew = o.ew || "ml", tent = o.tent || {};
   if (tab === "mission") h += stdView(missionHtml(side), mapOf(null, {flags: true}), pane("mission"));
-  if (tab === "traits") h += stdView(traitsHtml(side, o), mapOf(null, {flags: true}), pane("mission"));
+  if (tab === "mod") h += stdView(modHtml(plan, side, o, !plan.pick.first && canNow(plan, "pick.first", seats, ph)), modTree(plan, side, o) + FH, pane("tip", "tal:" + (plan.pick.first || tent.first || (side === "usa" ? "cruise" : "tel"))));
   if (tab === "bases") {
     var can = canNow(plan, "bases.main", seats, ph), slot = o.slot || "main", picked = {};
     SLOTS.forEach(function (q) { picked[q[0]] = plan.bases[q[0]]; });
@@ -1067,11 +1085,10 @@ function assessHtml(plan, o) {
 
   if (tab === "econ") {
     var inc = v.income || {total: awVal(last, "inc"), parts: []};
-    var upDone = Object.keys((v.upgrades && v.upgrades.done) || {}), upDoing = ((v.upgrades && v.upgrades.doing) || []);
-    if (!Array.isArray(upDoing)) upDoing = upDoing ? [upDoing] : [];
+    var upDone = Object.keys((v.upgrades && v.upgrades.done) || {});
     var supEnd2 = (v.supply || 0) + inc.total * daysLeft;
     body += '<div class="mtiles">' + awTile("", v.supply || 0, "on hand", "", vpLabel("sup", "Supply now", sd)) + awTile("", "+" + inc.total, "a day", "", vpLabel("inc", "Supply income", sd)) + awTile("", v.research || 0, "points", "", vpLabel("rp", "Research now", sd)) + awTile("", "+" + (v.xpInc || 0) + " XP", "a day", "", vpLabel("rinc", "Research income", sd)) +
-      awTile("", supEnd2, "if income holds", "", vpLabel("sup", "Supply to the end", sd)) + awTile("Days left", daysLeft, "of " + (v.turns || SC.turns)) + awTile("Upgrades", upDone.length, upDoing.length ? upDoing.length + " in work" : "done") + awTile("Buildings", (v.buildings || []).filter(function (b) { return b.side === sd; }).length, "standing") + "</div>";
+      awTile("", supEnd2, "if income holds", "", vpLabel("sup", "Supply to the end", sd)) + awTile("Days left", daysLeft, "of " + (v.turns || SC.turns)) + awTile("Talents", upDone.length, "picked") + awTile("Buildings", (v.buildings || []).filter(function (b) { return b.side === sd; }).length, "standing") + "</div>";
     body += '<div class="awgrid2"><section class="awcard"><h3>Where tomorrow\'s supply comes from</h3>' + awBars((inc.parts || []).map(function (p) { var mm = /^(.*) (\d+)(?: \((.*)\))?$/.exec(p) || [p, p, 0];
       return {l: mm[1].charAt(0).toUpperCase() + mm[1].slice(1) + (mm[3] ? " (" + mm[3] + ")" : ""), v: +mm[2], tone: "var(--d250-gold,#f1be48)"}; }).filter(function (r) { return r.v || /fire/.test(r.l); }), {empty: "No income."}) + "</section>" +
       awToggleChart(mr, ["sup", "inc", "rp", "rinc"], sd, aw, "Supply and research, each day", null, null, true) + "</div>";
@@ -1079,8 +1096,8 @@ function assessHtml(plan, o) {
     body += '<div class="awgrid2"><section class="awcard"><h3>Buildings</h3>' + (Object.keys(bk).length ? '<ul class="awlist">' + Object.keys(bk).sort().map(function (k) {
         var S = root.SFUI, pic = S ? S.img(S.itemArt("bld:" + k, sd) || "b-" + k, "", "") : "";
         return '<li><span class="awpic">' + pic + "</span><b>" + esc(BLD[k] ? BLD[k].name : k) + (bk[k].length > 1 ? " x" + bk[k].length : "") + "</b><small>" + esc(bk[k].join(", ")) + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No buildings yet.</p>') + "</section>" +
-      '<section class="awcard"><h3>Research</h3>' + (upDone.length || upDoing.length ? '<ul class="awlist">' + upDone.map(function (k) { var u = (E.UPGRADES || {})[k]; return "<li><b>" + esc(u ? u.name : k) + (u && u.ranks > 1 ? " " + v.upgrades.done[k] + "/" + u.ranks : "") + "</b><small>" + (u ? esc(E.rankText(k, v.upgrades.done[k])) : "") + "</small></li>"; }).join("") +
-        upDoing.map(function (dg) { var k = dg.k || dg, u = (E.UPGRADES || {})[k]; return '<li class="wip"><b>' + esc(u ? u.name : k) + "</b><small>Starts on day " + dg.ready + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No research yet. The A5/A9 picks it in Force Development.</p>') + "</section></div>";
+      '<section class="awcard"><h3>Talents</h3>' + (upDone.length ? '<ul class="awlist">' + upDone.map(function (k) { var u = (E.UPGRADES || {})[k]; return "<li><b>" + esc(u ? u.name : k) + (u && u.ranks > 1 ? " " + v.upgrades.done[k] + "/" + u.ranks : "") + "</b><small>" + (u ? esc(E.rankText(k, v.upgrades.done[k])) : "") + "</small></li>"; }).join("") +
+        "</ul>" : '<p class="note">No talents yet. The A5/A9 picks them in Modernization.</p>') + "</section></div>";
   }
 
   if (tab === "isl") {
@@ -1303,7 +1320,7 @@ function planDefs() { return "<defs>" + E.SIDES.map(function (s) { return '<mark
    o: {plan(side), seats(side), phase(), side(), send(side, path, value), redraw(), aarEl, aarData(turn),
        view(side) (the side's engine view), orders(side) (its draft), setOrder(side, field, value) (a team order), noGate(), onBriefClose(), hold() (text for the planning room's disabled button while it may not close)} */
 function screen(o) {
-  var st = {turn: null, tab: null, slot: "main", msg: "", cell: null, tkey: null, ew: "ml", show: null, tent: {coa: null, perk: null}}, pending = {}, timers = {}, TER = null;
+  var st = {turn: null, tab: null, slot: "main", msg: "", cell: null, tkey: null, ew: "ml", show: null, tent: {coa: null, perk: null, first: null}}, pending = {}, timers = {}, TER = null;
   /* own ids for the planning maps' fills: the browser drops a fill whose twin sits in the hidden game map */
   function ter() { return root.SFUI && root.SFUI.terrainSvg ? root.SFUI.terrainSvg().replace(/(id="|url\(#)(t[A-Z]\w+)/g, "$1$2-p") : ""; }
   function sd(el) { return (el && el.dataset && el.dataset.side) || (briefAt && briefAt.side) || o.side(); }
@@ -1500,8 +1517,8 @@ function screen(o) {
     if (a === "p-cell") { st.tip = null; var cx = +t.dataset.x, cy = +t.dataset.y; st.cell = (st.cell && st.cell[0] === cx && st.cell[1] === cy) ? null : [cx, cy]; refresh(); return true; }
     if (a === "p-show") { var shc = (o.plan(side) || {coas: []}).coas[n]; st.show = n; st.cell = null; st.tkey = null; st.tip = shc && shc.sch ? "coa:" + shc.sch : null; refresh(); return true; }
     if (a === "p-ew") { st.ew = t.dataset.w; refresh(); return true; }
-    /* the Traits tab's own side switch: screen state only, never sent */
-    if (a === "p-trs") { st.trs = t.dataset.w === "enemy" ? "enemy" : null; refresh(); return true; }
+    /* the Modernization step's own side switch: screen state only, never sent */
+    if (a === "p-trs") { st.trs = t.dataset.w === "enemy" ? "enemy" : null; st.tip = null; refresh(); return true; }
     if (a === "p-tkey") { st.tkey = st.tkey === t.dataset.k ? null : t.dataset.k; st.cell = null; st.tip = null; refresh(); return true; }
     /* the planning steps (Captain Russell, 19 Dec 2026): one after another, each locked when done */
     if (a === "p-step") { var nx = plan.step + 1; put(side, "step", nx, true); st.tab = null; st.tip = null; st.cell = null; st.msg = ""; refresh(); return true; }
@@ -1532,6 +1549,15 @@ function screen(o) {
     }
     if (a === "p-rec") { st.show = n; put(side, "pick.rec", n, true); refresh(); return true; }
     if (a === "p-pick") { st.tent.coa = n; st.tip = null; st.cell = null; st.tkey = null; refresh(); return true; }
+    if (a === "p-first") {
+      var fk = t.dataset.val || t.dataset.k, fu = E.UPGRADES[fk]; st.tip = "tal:" + fk;
+      if (fu && fu.side === side && !fu.req && !plan.pick.first && canNow(plan, "pick.first", o.seats(side), o.phase())) st.tent.first = fk;
+      refresh(); return true; }
+    if (a === "p-lockfirst") {
+      if (!st.tent.first || !canEdit("pick.first", o.seats(side), o.phase())) return true;
+      put(side, "pick.first", st.tent.first, true); st.tab = null; st.tip = null; st.trs = null;
+      o.redraw(); refresh(); return true;
+    }
     if (a === "p-perk") { st.tent.perk = t.dataset.k; st.tip = t.dataset.tip; refresh(); return true; }
     if (a === "p-lock") {
       if (st.tent.coa == null || !canEdit("pick.coa", o.seats(side), o.phase())) return true;

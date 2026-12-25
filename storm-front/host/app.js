@@ -221,7 +221,7 @@ function tpPick() {
     /* a test player finishes only its own steps: the A5/A9 every step but the Decision, the JFACC the Decision
        (Captain Russell, 23 Dec 2026). It keeps the scenario's Main Base spot. */
     var SI = SFPlan.SI, a5 = isTP(s + ":A5"), k0 = SFBot.pickCoa(sty);
-    if (a5 && p.step < SI.bases) p.step = SI.bases;
+    if (a5 && p.step < SI.bases) { p.step = SI.bases; p.pick.first = p.pick.first || SFBot.pickTalent(sty, s); }
     if (a5 && p.step <= SI.coas) p.bases = E.defaultBases(s);
     if (a5 && p.step <= SI.coas && !p.coas.some(Boolean)) {
       [k0].concat(["hop", "sweep", "base"].filter(function (k) { return k !== k0; })).slice(0, 3).forEach(function (k, i) { p.coas[i] = SFPlan.newCoa(s, k, p.bases); });
@@ -301,6 +301,7 @@ function startTurn() {
     if (P.step > SFPlan.SI.bases) E.setBases(H.game, s, SFPlan.basesOf(P, s));
     if (k) E.setCoa(H.game, s, k);
     if (pk) E.setPerk(H.game, s, pk);
+    if (P.pick.first && !E.rank(H.game, s, P.pick.first)) E.learn(H.game, s, P.pick.first);
   });
   /* the after action review starts from where the staffs put their Main Bases */
   if (H.game.turn === 1) H.snaps = [SFPlan.snap(H.game)];

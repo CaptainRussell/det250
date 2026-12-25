@@ -34,7 +34,7 @@ var SEA = ["Halvara Sea", "Marau Sea", "Kelita Sea", "Selang Sea", "Orun Sea", "
 var BONUS_NOTE = {
   radar: "Radar site: the holder sees everything within 3 cells of it.",
   port: "Deep-water port: 2 extra supply a day on top of the 1 every island gives.",
-  fuel: "Fuel depot: an Outpost or ACE strip here also rearms bombers, 1 salvo a day.",
+  fuel: "Fuel depot: an Outpost here also rearms bombers, 1 salvo a day.",
   none: "No extra bonus: +1 supply a day to the holder, like every island."
 };
 

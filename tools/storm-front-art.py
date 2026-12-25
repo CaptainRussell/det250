@@ -74,16 +74,24 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'perk-strike-usa':('Burn Stockpile USA.avif',.5,.6),'perk-strike-china':('Burn Stockpile China.webp',.5,.5),
  'coa-hop':('COA Island Hop.jpg',.5,.35),'coa-sweep':('COA Sweep.webp',.5,.8),'coa-base':('COA Strike.jpg',.5,.5),
  'coa-turtle':('COA Turtle.jpg',.5,.5),'coa-feint':('COA Feint.webp',.5,.35),
+ # Captain Russell, 25 Dec 2026: the talent trees' own photos (the Swarm crop leaves out the photographer's marks)
+ 'tal-swing':('Swing Role F-35A.jpeg',.5,.5),'tal-cruise':('Supercruise F-22.jpg',.5,.5),'tal-firstlook':('First Look F-22.webp',.5,.5),
+ 'tal-massprod':('Mass Production J-20.jpg',.5,.5),'tal-swarm':('Swarm J-20.jpeg',.5,.5),'tal-warres':('War Reserves.jpg',.5,.6),
+ 'tal-reserve':('Reserve Force J-16.webp',.5,.5),'tal-layered':('Layered Defense HQ-9B.jpg',.5,.5),
+ 'tal-cstealth':('Counter Stealth Radar JY-27A.jpg',.5,.5),'tal-relaunch':('Rapid Relaunch Launch.webp',.5,.5),
+ 'tal-tel':('Rapid Relaunch Launchers.jpg',.5,.5),'tal-heavy':('Heavier Loads H-6K.jpg',.5,.5),'tal-sattgt':('Satellite Targeting.jpg',.5,.52),
  'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
 # cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: a thin line down the edges, or a watermark at the foot
-CUT={'task-hunt':(0,0,1,.985),'base-main-china':(.35,.08,1,.73),'sam-stealth':(0,0,1,.93),'sam-stealth-china':(0,.165,.748,.73),'sam-hitrun-china':(.005,.005,.995,.995),'perk-air-china':(.008,0,1,1),
+CUT={'tal-cruise':(0,.137,1,.816),'tal-massprod':(0,.128,1,.872),'tal-cstealth':(.005,.025,.995,.82),
+     'task-hunt':(0,0,1,.985),'base-main-china':(.35,.08,1,.73),'sam-stealth':(0,0,1,.93),'sam-stealth-china':(0,.165,.748,.73),'sam-hitrun-china':(.005,.005,.995,.995),'perk-air-china':(.008,0,1,1),
      'lo-sead-china':(0,0,.885,1),'perk-seize-china':(0,0,1,.89),'perk-air-usa':(0,.155,1,.85),'u-rrr-china':(.17,.12,.985,.93),'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
 # where the aircraft sits in its photo (left, top, right, bottom, 0 to 1): the crop centers on it and it fills about
 # 90% of the picture, like the J-20 (Captain Russell, 24 Dec 2026); a fifth number sets another share
-BOX={'b2':(.071,.418,.826,.697),'c17':(.133,.026,.92,.73,.93),'cca':(.095,.16,.848,.53),'e3':(.074,.098,.937,.873),
+BOX={'tal-swing':(.112,.302,.9,.82),'tal-firstlook':(.087,.01,.9,.99,1),'tal-swarm':(.462,.475,.93,.87),'tal-reserve':(.03,.165,.957,.845),'tal-heavy':(.04,.01,.96,.98,.98),
+ 'b2':(.071,.418,.826,.697),'c17':(.133,.026,.92,.73,.93),'cca':(.095,.16,.848,.53),'e3':(.074,.098,.937,.873),
  'f22':(.063,.054,.97,.832),'f35':(.14,.37,.886,.642),'h6k':(.038,.285,.97,.693),'kc46':(.04,.158,.822,.745),
  'lo-sead':(.32,.225,1,.615),'perk-defend-usa':(.28,.36,.67,.57,.82),
  'perk-defend-china':(.08,.28,.85,.84),'kj500':(.034,.2,.962,.743),'rq4':(.216,.288,.851,.691),'wz7':(.11,.51,.608,.782),'y20':(.017,.2,.985,.86)}
@@ -110,6 +118,12 @@ def widen(im):
     under=Image.new('RGB',(w,h)); L=im.crop((0,0,e,h)).resize((1,h),Image.BOX); R=im.crop((w-e,0,w,h)).resize((1,h),Image.BOX)
     under.paste(L.resize((w//2,h)),(0,0)); under.paste(R.resize((w-w//2,h)),(w//2,0))
     bg.paste(Image.composite(im,under,m.resize((w,h))),(x,0)); return bg
+# a portrait photo over hills and water: its clear edges (left, right, in shares of the width) stretch sideways
+STRETCH={'tal-cruise':(.075,.18)}
+def stretch(im,e):
+    w,h=im.size; W2=round(h*16/9); l,r=round(e[0]*w),round(e[1]*w); mid=w-l-r; add=(W2-w)//2; bg=Image.new('RGB',(W2,h))
+    bg.paste(im.crop((0,0,l,h)).resize((l+add,h),Image.BICUBIC),(0,0)); bg.paste(im.crop((l,0,w-r,h)),(l+add,0))
+    bg.paste(im.crop((w-r,0,w,h)).resize((W2-l-add-mid,h),Image.BICUBIC),(l+add+mid,0)); return bg
 def cover(im,fx,fy):
     r=W/H; w,h=im.size
     if w/h>r: nw=int(h*r); x=int(min(max(fx*w-nw/2,0),w-nw)); im=im.crop((x,0,x+nw,h))
@@ -129,7 +143,7 @@ ONLY=set(sys.argv[3:])  # names after the folders redo only those
 for k,(f,fx,fy) in photo.items():
     if ONLY and k not in ONLY: continue
     im=Image.open(S+f).convert('RGB')
-    (whole(inset(im,k)) if k in WHOLE else frame(im,BOX[k]) if k in BOX else cover(widen(inset(im,k)) if k in PAD else inset(im,k),fx,fy)).save(OUT+k+'.webp',quality=72,method=6)
+    (whole(inset(im,k)) if k in WHOLE else frame(im,BOX[k]) if k in BOX else cover(stretch(inset(im,k),STRETCH[k]) if k in STRETCH else widen(inset(im,k)) if k in PAD else inset(im,k),fx,fy)).save(OUT+k+'.webp',quality=72,method=6)
 if ONLY: sys.exit()
 for k,f in emblem.items():
     im=Image.open(S+f).convert('RGBA')

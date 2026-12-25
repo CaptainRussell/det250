@@ -2,6 +2,19 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Two talent trees, no starting traits (25 Dec 2026)
+
+Each side has its own tree in Modernization, and the starting traits, the CCA, the ACE strip and the Stealth posture are gone. Computer staffs, 162 matches a row, same seeds before and after:
+
+| Map | Version | USA wins | China wins | Draws |
+|---|---|---|---|---|
+| Classic | before | 40% | 57% | 2% |
+| Classic | now | 38% | 59% | 3% |
+| Random | before | 52% | 45% | 3% |
+| Random | now | 41% | 56% | 3% |
+
+On random maps, with nobody picking a talent it is still USA 41%, China 56%, and stopping only one side from picking moves the average final margin by less than 1 Victory Point. So the talents hardly show in computer matches, and the swing on random maps most likely comes from what the USA started with before (Patriots 15% better at stopping missiles, strikes that pick a new target, the CCA). This says little about how strong a talent is in a cadet's hands: the computer staffs pick a fixed order and don't plan around what they picked. No numbers were tuned; the cadet playtest decides.
+
 ## Main efforts compared, Force protection out (25 Dec 2026)
 
 One side took the same main effort every day and the other took none (108 matches per side and main effort on the Classic map, 72 on random maps, with the six-seat rework that was taken out later the same day). The numbers are the change in the final Victory Point margin against taking none, plus or minus about 2 on Classic and 3 on random maps.
