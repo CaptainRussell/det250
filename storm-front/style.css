@@ -1367,7 +1367,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .ct.lockd .ctp img{filter:grayscale(1) brightness(.55)} .ct.lockd .ctn{color:var(--d250-soft)}
 .ct.poor{opacity:.6}
 .ct.built{border-color:#4ade80} .ct.done{border-color:#4ade80}
-.ct.queued,.ct.doing{border-style:dashed;border-color:var(--d250-pick)}
+.ct.queued,.ct.doing{border-style:dashed;border-color:var(--d250-pick)} .ct.appr{border-color:#34d399}
 .today2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .today2.one{grid-template-columns:minmax(0,1fr);gap:10px}
 .today2 .blist .buylist{grid-template-columns:1fr}
@@ -1545,7 +1545,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 
 /* each island bonus has its own color (Captain Russell, 20 Dec 2026: port anchor blue, stockpile brown, capital white) */
 .prz-i.b-port{--pc:#60a5fa} .prz-i.b-radar{--pc:#4ade80} .prz-i.b-fuel{--pc:#facc15} .prz-i.b-lab{--pc:#c084fc}
-.prz-i.b-capital{--pc:#ffffff} .prz-i.b-ground{--pc:#22d3ee} .prz-i.b-stockpile{--pc:#c08a50} .prz-i.b-none{--pc:#f1be48}
+.prz-i.b-capital{--pc:#ffffff} .prz-i.b-ground{--pc:#22d3ee} .prz-i.b-stockpile{--pc:#c08a50} .prz-i.b-listen{--pc:#f472b6} .prz-i.b-none{--pc:#f1be48}
 .seaname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;
   font:italic 600 max(11px,calc(var(--c) * .34)) Georgia,serif;letter-spacing:.32em;text-transform:uppercase;color:rgba(186,214,245,.55);text-shadow:0 1px 3px rgba(0,0,0,.6)}
 /* each side's flag over its Main Base, small enough to sit above the cell (Captain Russell, 20 Dec 2026) */
@@ -1604,7 +1604,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .tdname{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .tdname b{font-size:18px;line-height:1.2}
 .tdst{padding:1px 8px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(255,255,255,.08);color:var(--d250-soft)}
-.tdst.built,.tdst.done{background:rgba(61,154,92,.25);color:#86efac} .tdst.queued,.tdst.doing{background:rgba(241,190,72,.18);color:var(--d250-pick)}
+.tdst.built,.tdst.done,.tdst.appr{background:rgba(61,154,92,.25);color:#86efac} .tdst.queued,.tdst.doing{background:rgba(241,190,72,.18);color:var(--d250-pick)}
 .tdst.lockd{background:rgba(200,16,46,.25);color:#fca5a5} .tdst.open{background:rgba(61,154,92,.18);color:#86efac}
 .tdfacts{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;margin-top:6px}
 .tdfacts>span{display:flex;flex-direction:column;gap:3px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04);min-width:0}
@@ -1848,15 +1848,9 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .prtools{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto}
 .prhead .prtools .fdplan,.prhead .prtools .prhelp{margin-left:0}
 .planroom .prtabs{gap:6px}
-/* the Traits tab: not a step, so no number and a dashed edge */
 
-/* the Traits page: big picture cards, one row, the same card size for both sides */
 
-.trseg button{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:14.5px;padding:6px 16px}
-.trseg img{width:22px;height:15px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 
-@media (max-width:440px){.trseg{width:100%}.trseg button{flex:1 1 0;justify-content:center;padding:6px 8px;font-size:13.5px}}
-/* Mission analysis: the way to the Traits tab */
 /* the planning room's foot: no greyed out button while the map can't open, a short status line instead, and it no
    longer floats over the steps */
 .sfdoc-in > .row > [hidden]{display:none !important}
@@ -2375,14 +2369,12 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 @media (max-width:760px){.ttpop{container-type:inline-size}}
 @media (max-width:760px){.mewrap,.mewrap #supply,.mewrap>*{flex-wrap:wrap}}
 
-/* ===== fx.js: bases, stockpiles, aces, scrambles and Outposts in the day's playback (22 Dec 2026) ===== */
+/* ===== fx.js: bases and Outposts in the day's playback (22 Dec 2026) ===== */
 .fxl .ringfx.blast{stroke:#fbbf24;stroke-width:5}
 .fxl .hpp .bg{fill:rgba(8,10,16,.88)} .fxl .hpp rect{fill:rgba(255,255,255,.16)}
 .fxl .hpp.usa .on{fill:var(--usa)} .fxl .hpp.china .on{fill:var(--china)} .fxl .hpp .hit{fill:#fff7cc}
 .fxl .bfall rect{stroke:#fff;stroke-width:1.5} .fxl .bfall.usa rect{fill:var(--usa)} .fxl .bfall.china rect{fill:var(--china)} .fxl .bfall.out rect{fill:#4b5563;stroke:#9ca3af}
 .fxl .bfall text{font:900 11px system-ui,sans-serif;fill:#fff}
-.fxl .crates .crate{fill:#a16207;stroke:#2b1b05;stroke-width:1.4} .fxl .crates .flame{fill:#f59e0b} .fxl .crates .flame.in{fill:#fef3c7}
-.fxl .acestar{fill:var(--d250-gold,#f1be48);stroke:#1b1405;stroke-width:1.6;filter:drop-shadow(0 0 6px rgba(241,190,72,.95))}
 .fxl .opopen .rw{fill:#1f2937;stroke:#cbd5e1;stroke-width:1} .fxl .opopen .cl{stroke:#fff;stroke-width:1.2;stroke-dasharray:4 3} .fxl .opopen .pole{stroke:#fff;stroke-width:1.8}
 .fxl .opopen.usa .fg{fill:var(--usa)} .fxl .opopen.china .fg{fill:var(--china)} .fxl .opopen .fg{stroke:#fff;stroke-width:.8}
 
@@ -2392,7 +2384,6 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .obar .dn{background:repeating-linear-gradient(135deg,#f59e0b 0 3px,rgba(245,158,11,.35) 3px 6px)}
 .odds li .osteps{display:flex;flex-wrap:wrap;gap:2px 8px} .osteps .up{color:#86efac} .osteps .dn{color:#fbbf24}
 .maptip .tipwhy .dn{color:#fbbf24}
-.aces{position:absolute;top:0;right:4%;width:calc(var(--c) * .3);height:calc(var(--c) * .3);filter:drop-shadow(0 1px 1px rgba(0,0,0,.7));z-index:1}
 .btag .bhp{position:absolute;left:0;right:0;bottom:-4px}
 .bhp{display:block;height:3px;border-radius:9px;overflow:hidden;background:rgba(0,0,0,.65)} .bhp>i{display:block;height:100%;background:#f59e0b}
 .bhp.big{flex:1;height:8px;background:rgba(255,255,255,.12)} .bhp.big>i{background:var(--d250-go,#22c55e)}
@@ -2461,7 +2452,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .fst{display:block;width:var(--tw);padding:0;border:1px solid var(--d250-line-strong);border-radius:8px;overflow:hidden;background:var(--d250-surface-2);color:var(--d250-ink);font:inherit;text-align:left;cursor:pointer}
 .fst:hover,.fst:focus-visible{border-color:var(--d250-pick)}
 .fst.on{border-color:var(--d250-pick);box-shadow:0 0 0 1px var(--d250-pick)}
-.fst.other{opacity:.62} .fst.queued{border-style:dashed;opacity:.75}
+.fst.other{opacity:.62} .fst.queued{border-style:dashed;opacity:.75} .fst.appr{border-color:#34d399}
 .fsp{position:relative;display:grid;grid-template:100%/100%;place-items:center;height:42px;overflow:hidden;background:#141824} .fsp img{width:100%;height:100%;object-fit:cover;display:block}
 .fsm{position:absolute;right:3px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--d250-pick);box-shadow:0 0 0 2px rgba(0,0,0,.6);font:900 9px/11px system-ui;text-align:center;color:#fff}
 .fsm.ok{background:var(--d250-go)}
@@ -2469,6 +2460,15 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .fsm.no{width:15px;height:15px;background:linear-gradient(45deg,transparent 43%,#fff 43% 57%,transparent 57%),#4a4e5a;border:2px solid #fff}
 .fst.denied .fsp img{filter:grayscale(1) brightness(.6)}
 .fst b{display:block;padding:2px 5px 3px;font-size:10.5px;line-height:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* a unit or building that joins or leaves (tileFx in ui.js): the tile opens its place and lands with a green flash, or
+   fades and closes it */
+.fsin{animation:fsIn .9s ease-out backwards} .fsout{animation:fsOut .6s ease-in forwards;pointer-events:none}
+.fst.urgent.fsin{animation:fsIn .9s ease-out backwards} .fst.urgent.fsout{animation:fsOut .6s ease-in forwards}
+@keyframes fsIn{0%{width:0;opacity:0;transform:scale(.5)}45%{width:var(--tw,64px);opacity:1;transform:scale(1.06);box-shadow:0 0 0 2px #34d399,0 0 16px 4px rgba(52,211,153,.8)}70%{transform:none}100%{width:var(--tw,64px);box-shadow:0 0 0 0 transparent}}
+@keyframes fsOut{0%{width:var(--tw,64px);opacity:1}45%{width:var(--tw,64px);opacity:.75;transform:scale(.92);filter:grayscale(1) brightness(.6)}100%{width:0;opacity:0;transform:scale(.5);filter:grayscale(1) brightness(.6);padding-left:0;padding-right:0;margin-right:-4px}}
+.fsbump{display:inline-block;animation:fsBump .7s ease-out} @keyframes fsBump{35%{transform:scale(1.7);color:#34d399}}
+.d1u.maybe{border-style:dashed;border-color:var(--d250-pick)}
+@media (prefers-reduced-motion:reduce){.fsin,.fsbump,.fst.urgent.fsin{animation:none}}
 /* the lobby: the seats start right under the bar and fit one desktop screen; the room and connection sit beside them */
 .sfplay.lobbyon{padding-top:12px}
 .sfplay.lobbyon .gate{max-width:900px;margin-top:0}
@@ -2484,7 +2484,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 }
 
 /* ---------- less scrolling, and who runs each planning step (Captain Russell, 23 Dec 2026) ---------- */
-/* Your staff in the planning room: the seat in charge of the step glows green with a tag; gold stays the hat you wear */
+/* Your staff in the planning room: the seat leading the step glows green with a tag; gold stays the hat you wear */
 .stft{position:relative}
 .stft.lead{background:rgba(34,164,93,.2);box-shadow:inset 0 0 0 2px #34d399,0 0 14px 2px rgba(52,211,153,.55);animation:ldglow 2s ease-in-out infinite}
 .stft.lead.hat{box-shadow:inset 0 0 0 2px var(--d250-pick),0 0 0 2px #34d399,0 0 14px 3px rgba(52,211,153,.55);animation:none}
@@ -2684,11 +2684,12 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .dcard.china,.ptile.china{--sd:var(--china)}
 :is(.dcard,.ptile):is(:hover,:focus-visible){border-color:var(--d250-pick)} :is(.dcard,.ptile).on{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick)}
 .ptile[aria-disabled]{cursor:default}
+/* a perk slot still open (Captain Russell, 25 Dec 2026) */
+.ptile.tbd{display:grid;place-items:center;aspect-ratio:16/10;border-style:dashed;background:none;cursor:default;color:var(--d250-ink-soft,#b2b3b8);font-weight:800;font-size:20px} .ptile.tbd:hover{border-color:var(--d250-line-strong)}
 .dcard{display:grid;grid-template-columns:44% minmax(0,1fr)} .dcpic img{display:block;width:100%;height:100%;min-height:92px;object-fit:cover}
 .dctx{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:8px 10px;min-width:0} .dctx small{font-size:11.5px;font-weight:900;color:var(--d250-soft)} .dctx b{font-size:15px;line-height:1.2} .dctx>span:not(.tag){font-size:13px;color:var(--d250-soft)} .dctx .tag{align-self:flex-start;margin-top:3px;font-size:11px}
 .ptile img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
 .ptile b{position:absolute;left:0;right:0;bottom:0;padding:26px 8px 7px;font-size:14px;line-height:1.15;color:#fff;background:linear-gradient(transparent,rgba(6,8,14,.92))}
-.pside .trseg{display:grid;grid-template-columns:1fr 1fr;width:100%} .pside .trseg button{justify-content:center;padding:6px 4px;font-size:13px}
 @media (min-width:1860px) and (min-height:950px){.pside .esch{min-height:52px} .pside .esch img{width:64px;height:42px} .pside .esch b{font-size:13px}}
 @media (min-width:1001px) and (max-width:1599px){.pstd{gap:12px} .ctgt{margin:3px 0 2px} .ccname{font-size:13.5px} .dcpic img{min-height:74px} .dctx b{font-size:13.5px} .dctx{padding:5px 8px}}
 @media (max-height:850px) and (min-width:1001px){.ptile img{aspect-ratio:16/8.4} .csart img{aspect-ratio:16/7}}
@@ -2781,6 +2782,9 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .modtree{container:fd/size;width:100%;max-width:calc((100vh - var(--pmh) - var(--pin,0px)) * 1.3293);aspect-ratio:16.5/12.413;margin:10px auto;display:grid;place-items:center}
 .modtree .rtree{--rw:min(calc((100cqw - 72px) / 3),calc((100cqh - 114px) / 4 * 16 / 9))}
 .ptiles.one{grid-template-columns:1fr}
+/* the two flag cards that switch the Modernization tree (Captain Russell, 25 Dec 2026) */
+.trtiles{gap:16px;margin-top:10px} .trtiles .ptile img{aspect-ratio:3/2} .trtiles .ptile b{padding:10px 14px 11px;font-size:19px;background:rgba(6,8,14,.82)}
+@media (max-width:1000px){.trtiles.one{grid-template-columns:1fr 1fr} .trtiles .ptile b{font-size:15px;padding:7px 9px}}
 @media (max-width:1000px){.modtree{container-type:inline-size;aspect-ratio:auto}.modtree .rtree{--rw:calc((100cqw - 30px) / 3)}}
 
 /* What a planning step is and what to do there, across its top (Captain Russell, 25 Dec 2026) */

@@ -8,8 +8,8 @@ A near mirror match: both sides share the core rules, seats, buildings, planning
 - Starting force: 7 units at the Main Base (1 air superiority fighter, 1 airlifter, 1 garrison, 1 ISR drone, 1 SAM battery, 1 engineer team, the satellite), 20 supply, 1 research point, no buildings and no Outposts.
 - Income: 8 supply a day from the Main Base, 2 from each open Outpost, plus islands. 5 XP a day, more for islands held and enemies destroyed; 10 XP make 1 research point.
 - Bases: a Main Base has 8 hit points (destroying it wins the match at once), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time, and an engineer team (RED HORSE for the USA, Airfield engineers for China, same numbers) builds each one: it stays put and the Outpost opens at the end of the next day. The same team repairs damaged bases (2 supply: runway open and up to 2 hit points back by the end of the next day). Bases can be struck from day 1.
-- The same production buildings, support buildings, and the same decoys. The same SAM postures (Enhanced Sensors, Hit and Run), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs and engineer teams move 2 cells a day over land.
-- The same five COAs, the same six perks (one ability for the whole match) and the same five main efforts.
+- The same production buildings, support buildings, and the same decoys. The same SAM postures (Enhanced Sensors, Rapid Deployment), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs and engineer teams move 2 cells a day over land.
+- The same five COAs and the same five main efforts.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries (Patriot / HQ-9) start with the same numbers too.
 - The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), one A2 designated area a day (7 cells), and tankers that refuel within 3 cells.
 - Kill points are a quarter of the unit's listed cost before Mass production, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.
@@ -41,9 +41,12 @@ Only China has a unit of its own, the **DF-26 battery** (cost 6, A3, needs the W
 
 ## COAs and perks
 
-Both sides pick from the same five COAs (Island hop; Sweep, then seize; Strike their base; Turtle defense; Feint and land) and the same six perks (Aces, Hold on landing, Burn their stockpile, Second look, Scramble, Fast builders). COMBAT.md says what each perk does.
+Both sides pick from the same five COAs (Island hop; Sweep, then seize; Strike their base; Turtle defense; Feint and land). Each side has its own perk, one ability for the whole match (two more a side are still to come):
 
-Where the sides feel different: a scrambling F-22 starts from better odds than a J-20, and burning supply suits China's DF-26, once its talent is picked, or the B-2's two stealthy salvos.
+- USA, Second look: 2 satellite photos a day, not 1.
+- China, Fishing Fleet: a free fishing boat that moves 2 cells a day at sea and sees 2. The USA can see it but can't fire on it.
+
+Both perks go to the A2/A6: the USA looks from orbit wherever it likes, China watches from the water, where the boat has to get there first.
 
 ## Decoys
 

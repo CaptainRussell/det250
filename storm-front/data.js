@@ -4,7 +4,7 @@
    The combat math that uses these numbers is written up in storm-front/COMBAT.md.
 
    Unit fields
-   name, side ("usa" | "china"), role, seat (A2, A3, DIRMOBFOR, A4/A7), cost (supply), hp (hit points), kind ("air" | "ground" |
+   name, side ("usa" | "china"), role, seat (A2, A3, DIRMOBFOR, A4/A7), cost (supply), hp (hit points), kind ("air" | "ground" | "sea" |
    "space"), move (cells a day on the hex grid, 6 directions), reach (shown as Fuel range: an airborne aircraft must end its
    turn within this many cells of a friendly field, or within 3 cells of a tanker that refuels it), see (cells it
    sees ordinary units), seeStealth (cells it sees stealth units), stealth (0 none, 1 stealthy,
@@ -37,9 +37,9 @@ var UNITS = {
          move:3, reach:6, see:1, seeStealth:1, stealth:0, aa:0, evade:0, strike:2, dmg:2, salvos:1, salvoRange:5, salvoStealth:false},
   /* ---- DIRMOBFOR: tankers and airlift ---- */
   kc46: {name:"KC-46A Pegasus", short:"KC-46", needs:"amh", side:"usa", role:"Tanker", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
-         move:3, reach:8, see:1, seeStealth:1, stealth:0, evade:0, refuel:2},
+         move:5, reach:8, see:1, seeStealth:1, stealth:0, evade:0, refuel:2},
   yy20: {name:"YY-20A", short:"YY-20", needs:"amh", side:"china", role:"Tanker", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
-         move:3, reach:8, see:1, seeStealth:1, stealth:0, evade:0, refuel:2},
+         move:5, reach:8, see:1, seeStealth:1, stealth:0, evade:0, refuel:2},
   c17:  {name:"C-17 Globemaster III", short:"C-17", needs:"amh", side:"usa", role:"Airlift", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
          move:5, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:1},
   y20:  {name:"Y-20 Kunpeng", short:"Y-20", needs:"amh", side:"china", role:"Airlift", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
@@ -68,6 +68,10 @@ var UNITS = {
          move:2, see:1, seeStealth:1, stealth:0, evade:0},
   cneng:{name:"Airfield engineers", short:"Engineers", needs:"ces", side:"china", role:"Engineer team", seat:"A4/A7", cost:3, hp:2, kind:"ground", eng:true,
          move:2, see:1, seeStealth:1, stealth:0, evade:0},
+  /* ---- China's Fishing Fleet perk brings it (Captain Russell, 25 Dec 2026): never bought. It moves over open sea only, and
+     the USA may see it but can't fire on it ---- */
+  boat: {name:"Fishing boat", short:"Fishing boat", tag:"BOAT", side:"china", role:"Fishing boat", seat:"A2", cost:0, hp:1, kind:"sea", free:true,
+         move:2, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A2/A6 aims it: the recon satellite ---- */
   kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
   yaogan:{name:"Yaogan", short:"Yaogan", side:"china", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
@@ -93,7 +97,7 @@ var TILES = {
   hills:   {name:"High ground", text:"A ground unit here sees 1 cell farther, and a SAM here reaches 1 cell farther."},
   city:    {name:"City", text:"People live here. A strike or missile aimed at this cell costs the side that fires it 2 points, whatever it hits."},
   beach:   {name:"Beach", text:"Open island ground. Airlift can land a garrison here."},
-  jungle:  {name:"Jungle", text:"Airlift can't land here. A ground unit here is hidden: enemy sensors see it only from the next cell (a satellite photo still sees it, and a SAM on Enhanced Sensors still gives itself away)."},
+  jungle:  {name:"Jungle", text:"A ground unit here is hidden: enemy sensors see it only from the next cell (a satellite photo still sees it, and a SAM on Enhanced Sensors still gives itself away)."},
   base:    {name:"Air base", text:"Runway, ramp and the base's own radar (sees 2 cells)."}
 };
 var APPROVE = 0;   /* the JFACC approves every use of supply (Captain Russell, 13 Dec 2026; it was over 6) */
@@ -151,9 +155,9 @@ var UPGRADES = {
   relaunch: {side:"china", branch:"rocket", ranks:1, req:"heavy", art:"tal-relaunch", name:"Rapid relaunch", text:"The DF-26 fires every day, not every other day."},
   home:     {side:"china", branch:"iads", ranks:1, art:"u-erint-china", name:"Home defense", text:"An HQ-9 on a Chinese base reaches 3 cells, up from 2."},
   netradar: {side:"china", branch:"iads", ranks:2, req:"home", art:"t-iads", name:"Shared radar", text:"HQ-9s fire at aircraft other units see, inside their own reach.", rk:["An HQ-9 can fire at aircraft your drones see, inside its own reach.", "An HQ-9 can fire at aircraft any Chinese unit sees, inside its own reach."]},
-  cstealth: {side:"china", branch:"iads", ranks:1, req:"netradar", art:"tal-cstealth", name:"Counter-stealth radar", text:"HQ-9s spot stealth aircraft 2 cells away, up from 1. The F-22 still has to get closer."},
-  layered:  {side:"china", branch:"iads", ranks:1, req:"cstealth", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
-  reserve:  {side:"china", branch:"mass", ranks:1, art:"tal-reserve", name:"Reserve force", text:"1 extra J-35A joins your Main Base at once."},
+  islmsl:   {side:"china", branch:"iads", ranks:1, req:"netradar", art:"garrison-china", name:"Island missiles", text:"Each garrison on an island fires at one US aircraft within 1 cell every day."},
+  layered:  {side:"china", branch:"iads", ranks:1, req:"islmsl", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
+  reserve:  {side:"china", branch:"mass", ranks:1, unit:"j35", art:"tal-reserve", name:"Reserve force", text:"1 extra J-35A joins your Main Base at once."},
   warres:   {side:"china", branch:"mass", ranks:2, req:"reserve", art:"tal-warres", name:"War reserves", text:"More supply every day.", rk:["+1 supply a day.", "+2 supply a day."]},
   massprod: {side:"china", branch:"mass", ranks:1, req:"warres", art:"tal-massprod", name:"Mass production", text:"Every unit costs 1 less supply."},
   swarm:    {side:"china", branch:"mass", ranks:1, req:"massprod", art:"tal-swarm", name:"Swarm", text:"A fighter hits 15% more often with another Chinese fighter in the next cell. The J-20 goes from 70% to 85%."}
@@ -220,7 +224,7 @@ var SCENARIO = {
   coast: {usa: [[15,0,15,13],[14,0,14,13],[13,3,13,6],[12,4,12,5],[13,2,13,2]], china: [[0,0,0,13],[1,0,1,13],[2,5,2,12],[3,7,3,10],[2,2,2,2],[4,8,4,8]]},
   islands: [
     {id:"north",  name:"Banoka Island", short:"Banoka", bonus:"radar", cells:[[5,2],[6,2]],
-     note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
+     note:"Radar site: the holder sees every unit within 3 cells of it, stealth aircraft included."},
     {id:"center", name:"Port Selang", short:"Selang", bonus:"port",  cells:[[7,6],[8,6],[7,7],[8,7]], income:2,
      note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
     {id:"south",  name:"Tavu Atoll", short:"Tavu", bonus:"fuel",  cells:[[10,10],[11,10]],
@@ -296,7 +300,8 @@ var ART = {
 /* card: the effect the daily row (Victory Points, supply, research) doesn't already show; empty when that row says it all */
 var ISLAND_PERKS = {
   port:      {name:"Deep-water port", label:"Port: +3 supply a day", card:"", income:2, note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
-  radar:     {name:"Radar site", label:"Radar: sees 3 cells around it", card:"See 3 cells around the island", note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
+  radar:     {name:"Radar site", label:"Radar: sees 3 cells around it, stealth too", card:"See 3 cells around the island, stealth included", note:"Radar site: the holder sees every unit within 3 cells of it, stealth aircraft included."},
+  listen:    {name:"Listening post", label:"Listening post: finds a hidden enemy unit each day", card:"Finds one hidden enemy unit each morning", note:"Listening post: each morning the holder learns where one random enemy unit hidden in the fog is."},
   fuel:      {name:"Fuel depot", label:"Fuel depot: an Outpost here rearms bombers", card:"Rearm bombers at an Outpost here", note:"Fuel depot: an Outpost here also rearms bombers, 1 salvo a day."},
   lab:       {name:"Research station", label:"Research station: +5 XP a day", card:"", note:"Research station: 5 extra XP a day for the holder, half a research point."},
   capital:   {name:"Regional capital", label:"Regional capital: the highest daily score", card:"", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},

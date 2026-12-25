@@ -1,6 +1,6 @@
 /* Storm Front: planning and the debrief. The A5/A9 leads COA development (Captain Russell, 18 Dec 2026); since
    23 Dec 2026 (Captain Russell) a COA is what used to be called a scheme of maneuver, the same five plans the staff
-   reads the enemy by, and the six abilities are perks, picked in their own step.
+   reads the enemy by, and the abilities are perks, picked in their own step.
    SFPlan holds one side's plan:
    The A5/A9 leads every step but the Decision (Captain Russell, 23 Dec 2026).
    · Mission analysis, Traits and the Main Base.
@@ -8,7 +8,7 @@
      each a target and recommends one. The island order, the build order and the arrows on the map come from the COA and
      its target (expand).
    · Enemy COAs: the enemy's most likely and most dangerous, from the same five.
-   · Perk: the A5/A9 picks one of six perks (SFEngine.PERKS) and locks it in, before the Decision (Captain Russell,
+   · Perk: the A5/A9 picks one perk (SFEngine.PERKS) and locks it in, before the Decision (Captain Russell,
      23 Dec 2026).
    · Decision: one comparison matrix and the A5/A9's recommendation. The JFACC locks in one COA; planning is done.
    Only the perk changes play. Nothing typed here is scored (his rule: nothing subjective affects play). Only a field's
@@ -29,7 +29,7 @@ function phaseOf(day) { return day <= 3 ? 0 : day <= 7 ? 1 : 2; }
 var AAR_AREAS = [["plan", "The plan"], ["team", "Teamwork"], ["comms", "Communication"], ["intel", "Use of intel"], ["injects", "Reaction to injects"]];
 var NCOA = 3;
 var FOCUS_KEYS = E.FOCUS.map(function (f) { return f.k; });
-/* ---------- the five COAs and the six perks ---------- */
+/* ---------- the five COAs and the perks ---------- */
 /* The COAs (names, text and risk from SFEngine.COAS), each with its targets. build: the buildings to stand up first.
    art: its own 3D render (23 Dec 2026), never a main effort's photo. None is recommended by the
    game: the A5/A9 picks (Captain Russell, 22 Dec 2026). */
@@ -248,7 +248,7 @@ function clean(f, v, side) {
   if (f.kind === "esch") return v == null ? null : v && typeof v === "object" && SCH[v.sch] ? {sch: v.sch, opt: optOf(v.sch, v.opt)[0]} : undefined;
   if (f.kind === "idx") return typeof v === "number" && v >= 0 && v < NCOA && v === (v | 0) ? v : undefined;
   if (f.kind === "idxn") return v == null ? null : typeof v === "number" && v >= 0 && v < NCOA && v === (v | 0) ? v : undefined;
-  if (f.kind === "perk") return E.perkInfo(v) ? v : undefined;
+  if (f.kind === "perk") return E.perkInfo(v, side) ? v : undefined;
   if (f.kind === "first") return E.UPGRADES[v] && E.UPGRADES[v].side === side && !E.UPGRADES[v].req ? v : undefined;
   if (f.kind === "focus") return v == null ? null : FOCUS_KEYS.indexOf(v) >= 0 ? v : undefined;
   if (f.kind === "step") return typeof v === "number" && v === (v | 0) && v >= 1 && v <= LAST ? v : undefined;
@@ -296,10 +296,11 @@ function introHtml(k, plan) {
 /* The first screen of planning (Captain Russell, 25 Dec 2026): the match's three phases, before step 1. It is only for
    reading, so it holds nobody up: each screen presses Start planning when it is ready. */
 function phasesHtml(side) {
+  var cn = side === "china" ? "-china" : "";   /* each side has its own photos */
   var cards = [
-    ["Planning", STEPS.length + " steps", "br-coa", "Your staff builds its plan before the first day.", ["The A5/A9 leads every step but the last.", "The JFACC picks the course of action (COA).", "Everyone else helps out loud: your units have to carry out the plan."]],
+    ["Planning", STEPS.length + " steps", "br-coa" + cn, "Your staff builds its plan before the first day.", ["The A5/A9 leads every step but the last.", "The JFACC picks the course of action (COA).", "Everyone else helps out loud: your units have to carry out the plan."]],
     ["Execution", SC.turns + " days", side === "china" ? "j20" : "f22", "You carry out the plan while the enemy carries out theirs.", ["Every seat gives its orders for the day before the clock runs out.", "The JFACC approves requests for units and spending.", "Both sides' orders then play out at the same time on the map.", "Win with the most Victory Points after day " + SC.turns + ", or by destroying the enemy Main Base."]],
-    ["Debrief", "After the last day", "br-debrief", "Both sides look back at the whole match together.", ["Replay any day and see what each side could and couldn't see.", "The A5/A9 compares the plan to what happened.", "Talk through what went well and what you would change."]]
+    ["Debrief", "After the last day", "br-debrief" + cn, "Both sides look back at the whole match together.", ["Replay any day and see what each side could and couldn't see.", "The A5/A9 compares the plan to what happened.", "Talk through what went well and what you would change."]]
   ];
   return '<div class="phases">' + cards.map(function (c, i) {
     return '<section class="phase' + (i ? "" : " now") + '">' + art(c[2]) + "<div><h3><i>" + (i + 1) + "</i>" + c[0] + "<small>" + c[1] + '</small></h3><p>' + esc(c[3]) + "</p><ul>" + c[4].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div></section>"; }).join("") + "</div>";
@@ -319,7 +320,7 @@ function pathStep(path) {
   if (path === "pick.first") return [SI.mod];
   return null;
 }
-/* the seat in charge of the step the staff is on, or "" once planning is done: it glows in Your staff
+/* the seat leading the step the staff is on, or "" once planning is done: it glows in Your staff
    (Captain Russell, 23 Dec 2026: make it clear who runs each step) */
 function stepSeat(plan) { var p = plan && plan.step != null ? plan : null; return p && p.pick && !planDone(p) && STEPS[p.step] ? STEPS[p.step].who[0] : ""; }
 function stepWho(n, seats) { var s = STEPS[n]; return !!s && seats.some(function (q) { return s.who.indexOf(q) >= 0; }); }
@@ -499,28 +500,37 @@ function planMap(side, x, o) {
 /* Day 1 forces (Captain Russell, 21 Dec 2026): what the staff starts with, by seat, so the COA pick is made knowing
    the force. A tile opens Force Development (view only in planning) on that unit. */
 var SPOT_NAME = {main: "Main Base"};
-function forcesHtml(side, fd) {
-  var by = {};
-  (SC.start[side] || []).forEach(function (q) {
-    var seat = E.seatOfType(q[0]) || "A4/A7", key = q[0], w = q[1] ? SPOT_NAME[q[1].split("-").pop()] || q[1] : "In orbit";
+/* first: the talent picked on Modernization; a unit it brings joins the row at once, dashed until it is locked in
+   (Captain Russell, 25 Dec 2026) */
+var D1FX = {};
+function forcesHtml(side, fd, plan, tent) {
+  tent = tent || {};
+  var by = {}, first = plan && plan.pick.first, t = E.UPGRADES[first || tent.first], extra = t && t.side === side && t.unit;
+  /* a perk can bring a unit too (Captain Russell, 25 Dec 2026: the fishing boat) */
+  var perk = plan && plan.pick.perk, pk = E.perkInfo(perk || tent.perk, side), boat = pk && pk.unit;
+  (SC.start[side] || []).concat(extra ? [[extra, side + "-main"]] : [], boat ? [[boat, null]] : []).forEach(function (q) {
+    var seat = E.seatOfType(q[0]) || "A4/A7", key = q[0], w = q[1] ? SPOT_NAME[q[1].split("-").pop()] || q[1] : U[q[0]].kind === "sea" ? "At sea" : "In orbit";
     var m = (by[seat] = by[seat] || {}); m[key] = m[key] || {n: 0, at: []}; m[key].n++; if (m[key].at.indexOf(w) < 0) m[key].at.push(w);
   });
   var cols = E.SEATS.filter(function (st) { return by[st.id]; }).map(function (st) {
-    return '<div class="d1seat"><p class="d1s">' + esc(st.name.split(" /")[0]) + '</p><div class="d1row">' + Object.keys(by[st.id]).map(function (k) {
+    return {name: st.name.split(" /")[0], tiles: Object.keys(by[st.id]).map(function (k) {
       var u = by[st.id][k], nm = U[k] ? U[k].name : k;
-      return '<button type="button" class="d1u"' + (fd ? ' data-act="p-unit" data-k="' + esc(k) + '"' : "") + (fd && fd === k ? ' aria-pressed="true"' : "") + ' data-tip="unit:' + esc(k) + '" aria-label="' + esc(nm) + '">' +
-        '<span class="d1p">' + awPic(k, side) + (u.n > 1 ? "<i>×" + u.n + "</i>" : "") + "</span><b>" + esc(U[k] && U[k].short || nm) + "</b><small>" + esc(u.at.join(", ")) + "</small></button>"; }).join("") + "</div></div>";
-  }).join("");
-  var sup = (SC.startSupply || {})[side] || 0, rp = (SC.startResearch || {})[side] || 0;
+      return {k: k, h: '<button type="button" class="d1u' + ((k === extra && !first) || (k === boat && !perk) ? " maybe" : "") + '"' + (fd ? ' data-act="p-unit" data-k="' + esc(k) + '"' : "") + (fd && fd === k ? ' aria-pressed="true"' : "") + ' data-tip="unit:' + esc(k) + '" aria-label="' + esc(nm) + '">' +
+        '<span class="d1p">' + awPic(k, side) + (u.n > 1 ? "<i>×" + u.n + "</i>" : "") + "</span><b>" + esc(U[k] && U[k].short || nm) + "</b><small>" + esc(u.at.join(", ")) + "</small></button>"}; })};
+  });
+  if (root.SFUI && root.SFUI.tileFx) cols = root.SFUI.tileFx(D1FX[side] = D1FX[side] || {}, cols);
+  cols = cols.map(function (g) { return '<div class="d1seat"><p class="d1s">' + esc(g.name) + '</p><div class="d1row">' + g.tiles.map(function (q) { return q.h; }).join("") + "</div></div>"; }).join("");
+  var sup = (SC.startSupply || {})[side] || 0, rp = Math.max(0, ((SC.startResearch || {})[side] || 0) - (first ? 1 : 0));
   return '<section class="d1force"><div class="d1head"><b>Your day 1 forces</b><span>' + sup + " supply · " + rp + ' research points</span></div><div class="d1cols">' + cols + "</div></section>";
 }
 /* A day 1 unit, in the detail pane */
 function unitBody(side, k) {
   var S = root.SFUI, d = U[k]; if (!d || !S) return "";
   var n = 0, at = []; (SC.start[side] || []).forEach(function (q) { if (q[0] !== k) return; n++; var w = q[1] ? SPOT_NAME[q[1].split("-").pop()] || q[1] : "In orbit"; if (at.indexOf(w) < 0) at.push(w); });
+  if (!n) at.push("Main Base"); /* the one a first talent brings */
   return '<span class="upic">' + awPic(k, side) + "</span>" +
     '<h4 class="ujob">' + esc(d.name) + (n > 1 ? " <small>×" + n + "</small>" : "") + (S.jobTag ? S.jobTag(k) : "") + "</h4>" +
-    '<p class="uat">' + (d.kind === "space" ? "In orbit" : "Starts at " + esc(at.join(", "))) + ". Belongs to the " + esc(SEAT_NAME[E.seatOfType(k) || "A4/A7"].split(" /")[0]) + ".</p>" +
+    '<p class="uat">' + (d.kind === "space" ? "In orbit" : d.kind === "sea" ? "Starts at sea, next to your home coast" : "Starts at " + esc(at.join(", "))) + ". Belongs to the " + esc(SEAT_NAME[E.seatOfType(k) || "A4/A7"].split(" /")[0]) + ".</p>" +
     '<p class="utx">' + esc(S.unitText ? S.unitText(k) : d.role) + "</p>" + (S.stats ? S.stats(d) : "");
 }
 /* One layout for every step (Captain Russell, 24 Dec 2026): the detail pane at the left, the big map with your day 1
@@ -653,11 +663,12 @@ function decideCards(plan, side, cur) {
     return '<button type="button" class="dcard ' + side + (cur === n ? " on" : "") + '" data-act="p-pick" data-tip="coa:' + c.sch + '" data-n="' + n + '" aria-pressed="' + (cur === n) + '"><span class="dcpic">' + art(SCH[c.sch].art) + '</span><span class="dctx"><small>COA ' + (n + 1) + "</small><b>" + esc(schName(c.sch)) + "</b><span>" + esc(optText(side, B, c.sch, c.opt)) + "</span>" +
       (rec === n ? '<span class="tag rec">★ A5/A9 recommends</span>' : "") + "</span></button>"; }).join("") + "</div>";
 }
-/* The Perk step, at the right: the six perks, read in the pane at the left, and the A5/A9 locks one in (Captain Russell, 23 Dec 2026). */
+/* The Perk step, at the right: the perks, read in the pane at the left, and the A5/A9 locks one in (Captain Russell, 23 Dec 2026). */
 function perkCards(plan, side, cur, can) {
   var done = plan.pick.perk;
-  return '<div class="ptiles">' + inOrder(plan, E.PERKS).map(function (q) {
-    return '<button type="button" class="ptile ' + side + (cur === q.k ? " on" : done ? " dimc" : "") + '" data-act="p-perk" data-tip="perk:' + q.k + '" data-k="' + q.k + '" aria-pressed="' + (cur === q.k) + '"' + (can ? "" : ' aria-disabled="true"') + ">" + art(E.perkArt(q.k, side)) + "<b>" + esc(q.name) + "</b></button>"; }).join("") + "</div>";
+  return '<div class="ptiles">' + E.perksFor(side).map(function (q) {
+    return '<button type="button" class="ptile ' + side + (cur === q.k ? " on" : done ? " dimc" : "") + '" data-act="p-perk" data-tip="perk:' + q.k + '" data-k="' + q.k + '" aria-pressed="' + (cur === q.k) + '"' + (can ? "" : ' aria-disabled="true"') + ">" + art(E.perkArt(q.k, side)) + "<b>" + esc(q.name) + "</b></button>"; }).join("") +
+    new Array(Math.max(0, E.PERK_SLOTS - E.perksFor(side).length) + 1).join('<div class="ptile tbd">TBD</div>') + "</div>";   /* the perks still to come (Captain Russell, 25 Dec 2026) */
 }
 /* Who does what, behind a help button so the map gets the room (Captain Russell, 19 Dec 2026). */
 function helpPop() {
@@ -667,7 +678,7 @@ function helpPop() {
     "<li><b>Step 3, A5/A9:</b> place your Main Base on your home land and lock it in. Every unit starts there. You build Outposts during the match.</li>" +
     "<li><b>Step 4, A5/A9:</b> pick three of the five COAs, give each a target and recommend one.</li>" +
     "<li><b>Step 5, A5/A9:</b> pick the enemy\'s most likely and most dangerous COA (ask the A2/A6); it is drawn on the map.</li>" +
-    "<li><b>Step 6, A5/A9:</b> pick one of the six perks. It lasts the whole match, whichever COA the JFACC picks.</li>" +
+    "<li><b>Step 6, A5/A9:</b> pick one perk. It lasts the whole match, whichever COA the JFACC picks.</li>" +
     "<li><b>Step 7, JFACC:</b> compare the COAs, with the A5/A9\'s recommendation marked, and lock one in. The DIRMOBFOR, A3, A2/A6 and A4/A7 check each COA works for their units.</li>" +
     "<li>The A5/A9 leads planning and the JFACC makes the one decision, the COA. Each step locks when it is done. Only the step's own seat can work it; the rest of the staff gives input out loud.</li>" +
     "</ul>" +
@@ -703,7 +714,7 @@ function stepBar(plan, side, n, seats, ph, tent) {
     var who = stepWho(n, seats) && live, why = stepBlock(plan, side);
     hint = !who ? "The " + names(n) + " finishes this step." : why || ""; btn = go("p-step", STEPS[n].go, who && !why);
   } else {
-    t = E.perkInfo(tent.perk); can = canNow(plan, "pick.perk", seats, ph);
+    t = E.perkInfo(tent.perk, side); can = canNow(plan, "pick.perk", seats, ph);
     hint = !can ? "The " + names(n) + " locks in a perk." : !t ? "Select a perk." : "";
     btn = go("p-lockperk", t && can ? "Lock in " + t.name : "Lock in a perk", can && !!t);
   }
@@ -720,12 +731,12 @@ function treeState(plan, side) {
   E.SIDES.forEach(function (s) { (SC.start[s] || []).forEach(function (r) { us.push({side: s, type: r[0], alive: true}); }); });
   return {turn: 1, upgrades: up, research: rp, xp: {usa: 0, china: 0}, units: us};
 }
-function modHtml(plan, side, o, can) {
-  var en = E.OTHER[side], cur = o.trs === "enemy" ? en : side, pick = plan.pick.first || (o.tent || {}).first;
-  return '<div class="seg trseg" role="group" aria-label="Whose talents">' + [[side, "own", "you"], [en, "enemy", "enemy"]].map(function (q) {
-    return '<button type="button" data-act="p-trs" data-w="' + q[1] + '" aria-pressed="' + (cur === q[0]) + '">' + flagArt(q[0]) + esc(NAME[q[0]]) + " (" + q[2] + ")</button>"; }).join("") + "</div>" +
-    '<div class="ecard"><p class="blk">Your first talent</p><div class="ptiles one">' + Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k].side === side && !E.UPGRADES[k].req; }).map(function (k) {
-      return '<button type="button" class="ptile ' + side + (pick === k ? " on" : plan.pick.first ? " dimc" : "") + '" data-act="p-first" data-tip="tal:' + k + '" data-k="' + k + '" aria-pressed="' + (pick === k) + '"' + (can ? "" : ' aria-disabled="true"') + ">" + art(S2().upgArt(k)) + "<b>" + esc(E.UPGRADES[k].name) + "</b></button>"; }).join("") + "</div></div>";
+/* whose tree the middle shows: two flag cards. The talents are picked on the tree itself (Captain Russell, 25 Dec 2026:
+   a second list of the first three at the right only repeated it) */
+function modHtml(plan, side, o) {
+  var en = E.OTHER[side], cur = o.trs === "enemy" ? en : side;
+  return '<div class="ptiles one trtiles" role="group" aria-label="Whose talents">' + [[side, "own", "you"], [en, "enemy", "enemy"]].map(function (q) {
+    return '<button type="button" class="ptile ' + q[0] + (cur === q[0] ? " on" : "") + '" data-act="p-trs" data-w="' + q[1] + '" aria-pressed="' + (cur === q[0]) + '">' + flagArt(q[0]) + "<b>" + esc(NAME[q[0]]) + " (" + q[2] + ")</b></button>"; }).join("") + "</div>";
 }
 function modTree(plan, side, o) {
   var en = E.OTHER[side], foe = o.trs === "enemy", tip = String(o.tip || "");
@@ -749,12 +760,12 @@ function planHtml(plan, side, o) {
         "<small>" + t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ") + "</small></button>"; }).join("") + "</div></div>" + introHtml(tab, plan);
   if (ph0) return h + phasesHtml(side) + '<div class="prbar"><button type="button" class="btn go prgo" data-act="p-tab" data-tab="" autofocus>' + (plan.step ? "Back to planning" : "Start planning") + "</button></div></div>";
   /* every step: the same map, with your day 1 forces under it (Captain Russell, 24 Dec 2026) */
-  var B = basesOf(plan, side), known = plan.step > SI.bases ? B : {}, FH = forcesHtml(side, o.tip && o.tip.indexOf("unit:") === 0 ? o.tip.slice(5) : true);
+  var B = basesOf(plan, side), known = plan.step > SI.bases ? B : {}, FH = forcesHtml(side, o.tip && o.tip.indexOf("unit:") === 0 ? o.tip.slice(5) : true, plan, o.tent);
   var mapOf = function (x, more, bases) { more.big = true; more.pins = o.pins; return imap(side, x, {terrain: o.terrain, cell: o.cell, tkey: o.tkey}, bases || known, more) + FH; };
   var pane = function (mode, tip) { return terrainPanel(side, mode, o.cell, o.tkey, known.main || null, o.tip || (o.cell || o.tkey ? null : tip)); };
   var ew = o.ew || "ml", tent = o.tent || {};
   if (tab === "mission") h += stdView(missionHtml(side), mapOf(null, {flags: true}), pane("mission"));
-  if (tab === "mod") h += stdView(modHtml(plan, side, o, !plan.pick.first && canNow(plan, "pick.first", seats, ph)), modTree(plan, side, o) + FH, pane("tip", "tal:" + (plan.pick.first || tent.first || (side === "usa" ? "cruise" : "tel"))));
+  if (tab === "mod") h += stdView(modHtml(plan, side, o), modTree(plan, side, o) + FH, pane("tip", "tal:" + (plan.pick.first || tent.first || (side === "usa" ? "cruise" : "tel"))));
   if (tab === "bases") {
     var can = canNow(plan, "bases.main", seats, ph), slot = o.slot || "main", picked = {};
     SLOTS.forEach(function (q) { picked[q[0]] = plan.bases[q[0]]; });
@@ -774,7 +785,7 @@ function planHtml(plan, side, o) {
       var canCoa = canNow(plan, "coas.0", seats, ph) && lock == null;
       h += stdView(coaBuild(plan, side, canCoa, sh, canCoa && canNow(plan, "pick.rec", seats, ph)), mapOf(x, {tog: coaToggle(plan, sh)}), pane("mission"));
     } else if (tab === "perk") {
-      var pc = plan.pick.perk || tent.perk || null;
+      var pc = plan.pick.perk || (E.perkInfo(tent.perk, side) ? tent.perk : null);
       h += stdView(perkCards(plan, side, pc, !plan.pick.perk && canNow(plan, "pick.perk", seats, ph)), mapOf(x, {tog: coaToggle(plan, sh)}), pane("mission", pc ? "perk:" + pc : null));
     } else h += stdView((lock != null ? lockedCoa(plan, side) : decideCards(plan, side, sh)) + perkLine(plan.pick.perk, side, "Our perk") + enemyLines(plan, side),
       mapOf(x, {enemy: enemyArrows(plan, side, ew), ewTog: ew}), pane("enemy", ct));
@@ -903,7 +914,7 @@ function playCard(plan, o) {
    o.aw is the screen's local state (st.aw), changed by the p-aw* acts, so it survives every redraw. */
 var AW_TABS = [["over", "Overview"], ["forces", "Forces"], ["econ", "Economy"], ["isl", "Islands"], ["combat", "Combat"], ["intel", "Intel"], ["trend", "Trends"], ["table", "Table"]];
 var AW_SEATS = [["all", "All seats"], ["DIRMOBFOR", "DIRMOBFOR"], ["A3", "A3"], ["A2", "A2/A6"], ["A4/A7", "A4/A7"]];
-var AW_KINDS = [["all", "All kinds"], ["air", "Aircraft"], ["ground", "Ground"], ["other", "Space and decoys"]];
+var AW_KINDS = [["all", "All kinds"], ["air", "Aircraft"], ["ground", "Ground"], ["other", "Space, sea and decoys"]];
 var AW_SEAT_C = {A2: "#14b8a6", A3: "#ec4899", DIRMOBFOR: "#84cc16", "A4/A7": "#a855f7"};
 /* every measure a chart or the table can show; own / enemy take the side colors */
 var AW_SER = [
@@ -939,7 +950,7 @@ function awPass(type, aw) {
   if (aw.seat !== "all" && d.seat !== aw.seat) return false;
   if (aw.kind === "air") return d.kind === "air";
   if (aw.kind === "ground") return d.kind === "ground";
-  if (aw.kind === "other") return d.kind === "space" || d.kind === "decoy";
+  if (aw.kind === "other") return d.kind === "space" || d.kind === "sea" || d.kind === "decoy";
   return true;
 }
 function awName(type) { var d = U[type]; return d ? d.short || d.name : type; }
@@ -1591,7 +1602,7 @@ function screen(o) {
       put(side, "pick.first", st.tent.first, true); st.tab = null; st.tip = null; st.trs = null;
       o.redraw(); refresh(); return true;
     }
-    if (a === "p-perk") { st.tent.perk = t.dataset.k; st.tip = t.dataset.tip; refresh(); return true; }
+    if (a === "p-perk" && t.dataset.k) { st.tent.perk = t.dataset.k; st.tip = t.dataset.tip; refresh(); return true; }
     if (a === "p-lock") {
       if (st.tent.coa == null || !canEdit("pick.coa", o.seats(side), o.phase())) return true;
       put(side, "pick.coa", st.tent.coa, true); st.tab = null; st.tip = null;

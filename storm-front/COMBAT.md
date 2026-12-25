@@ -14,6 +14,7 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 - **The map is a hex grid** (Captain Russell, 13 Dec 2026: on squares a diagonal step went as far as a straight one, so diagonal moves were too strong). Pointy-top hexes; odd rows sit half a cell to the right.
 - **Distance** is the number of hex steps between two cells. Every cell has 6 neighbours, all 1 step away, so a unit's move and fuel range reach about the same distance in every direction.
 - **ISR drones** (RQ-4, WZ-7) move 5 a turn (Captain Russell, 14 Dec 2026). On screen a unit's `see` is called Vision.
+- **Tankers** (KC-46A, YY-20A) move 5 a turn (Captain Russell, 25 Dec 2026; it was 3).
 - **Hex tuning** (13 Dec 2026): on hexes the far sides of an island are 1 step farther than on squares, so the C-17 and Y-20 move 5 (an island is 5 steps from each Main Base) and fighter fuel range went up by 1 (the J-20 went back to 5 with the tech tree, 16 Dec 2026). With that, computer-run matches came out USA 54%, China 43% (see BALANCE.md).
 - **Areas:** the satellite photo is a hex patch, the cell picked plus one ring (7 cells), or two rings (19 cells) with the Satellite constellation (Captain Russell, 14 Dec 2026: targeting effects have a radius around the target). Inject areas are hex patches too (radius 0 to 3), and the typhoon, ash cloud and GPS jamming move a little each day (no sectors since 19 Dec 2026, Captain Russell).
 - **No sectors** (Captain Russell, 19 Dec 2026): the log names a place by its island, city, coast or the nearest island at sea (`placeOf`).
@@ -28,7 +29,8 @@ Every island held gives +1 supply a day and 2 VP a day (8 more at the end). On t
 | Bonus | What the holder gets |
 |---|---|
 | Deep-water port | 2 more supply a day (3 in all). |
-| Radar site | Sees everything within 3 cells of the island. |
+| Radar site | Sees every unit within 3 cells of the island, stealth aircraft included, even an F-22 at the full 3 (Captain Russell, 25 Dec 2026). |
+| Listening post | Each morning, one random enemy unit its holder can't see is shown where it stands (`listenPosts`, seeded, kept in `st.heard`). It stays on the map until it moves off that cell, so it can be aimed at like a unit in a satellite photo. A decoy can be the one it finds. Satellites and units packed aboard an airlifter never are. (Captain Russell, 25 Dec 2026) |
 | Fuel depot | A bomber parked at a field there reloads 1 salvo a day. |
 | Research station | 5 more XP a day. |
 | Regional capital | 3 VP a day instead of 2. |
@@ -46,7 +48,7 @@ Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`S
 - **Home land:** everything past a noisy line in from the side's edge, kept in one piece. Each side's coast is drawn on its own, never mirrored. North / south home lands are thinner (about 2 rows; Captain Russell, 19 Dec 2026), so the sea between the sides stays about as wide as on a landscape east / west map.
 - **Bases:** the Main Base near the middle of the side's front, set back from the water when it can be, and two good Outpost sites (`spots`) on the coast toward each end, at least 3 apart. Each side still starts with its Main Base only.
 - **Islands:** 2 to 4, one in each slice across the gap, at least 3 steps from either coast. One island has 3 or 4 cells and a town, the rest 2 or 3. The bonuses are dealt by the game, not the map (Island bonuses above). Names come from a large made-up pool (Island, Atoll, Isle or Key; no "Port X", since any island may get any bonus).
-- **Ground:** 1 or 2 coastal cities on each side and a town on the port island, 2 or 3 high ground cells inland on each side, jungle on the bigger islands (always leaving a landable cell), a river on a bigger home land.
+- **Ground:** 1 or 2 coastal cities on each side and a town on the port island, 2 or 3 high ground cells inland on each side, jungle on the bigger islands, a river on a bigger home land.
 - **Fairness check (loose on purpose):** a map is dealt again if any island is under 3 or over 12 steps from either Main Base, if the two sides' total steps to the islands differ by more than the island count plus 1, if every island is 2 or more steps closer to the same side, or if one home land is over 1.43 times the other. A small edge is allowed (Captain Russell: "you got to adapt to the map").
 - Planning, the packet, the mission text and the fuel depot rule read the islands from the map (`islandByBonus`); aircraft tokens face the enemy Main Base. Practice mode stays on the Classic map.
 
@@ -55,7 +57,7 @@ Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`S
 | | Main Base | Outpost |
 |---|---|---|
 | At the start | 1 a side | None |
-| Cost | | 5 supply (3 with the Fast builders perk), approved by the A4/A7 |
+| Cost | | 5 supply, approved by the A4/A7 |
 | Supply a day | 8 | 2 while its runway is open |
 | XP a day | None: 5 XP come every day whatever stands | None |
 | Hit points (`BASE_HP`) | 8 | 3 |
@@ -81,11 +83,11 @@ Captain Russell, 13 Dec 2026: more than land and sea. Tap any empty cell to see 
 | Coast | Each side's home land | SAMs and decoys can move here. |
 | High ground | 3 cells on each coast | A ground unit there sees 1 cell farther; a SAM there reaches 1 cell farther. |
 | City | Lianshan (China), Port Halden (USA), Selang town (Port Selang) | A strike or missile aimed at the cell costs the side that fires it 2 points, hit or miss (collateral damage). An intercepted missile never arrives, so it costs nothing. |
-| Beach | Island cells that are not jungle or town | Airlift can land a garrison. |
-| Jungle | One cell each on Banoka Island and Port Selang | Airlift can't land. A ground unit there (SAM, garrison, decoy) is seen only from the next cell; a satellite photo still sees it and a SAM in Enhanced Sensors still gives itself away. |
+| Beach | Island cells that are not jungle or town | No effect. |
+| Jungle | One cell each on Banoka Island and Port Selang | A ground unit there (SAM, garrison, decoy) is seen only from the next cell; a satellite photo still sees it and a SAM in Enhanced Sensors still gives itself away. |
 | Air base | Main Bases and Outposts | Runway, ramp and the base's own radar (2 cells). |
 
-Airlift can't land a garrison on jungle or high ground.
+Airlift lands on any ground, jungle and high ground too (Captain Russell, 25 Dec 2026); only a monsoon closes an island.
 
 ## The odds table
 
@@ -133,14 +135,14 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 | E-3G Sentry | 4 | 4 |
 | KJ-500 | 4 | 4 |
 | A base | 2 | 1 |
-| The radar site island (while held) | 3 | 1 |
+| The radar site island (while held) | 3 | 3 (an F-22 too) |
 | Satellite photo | Everything in its 7 cells (19 with the constellation). A decoy shows as the unit it imitates | Not airborne stealth aircraft |
 
 - **The F-22 is very low observable.** Every sensor sees it 1 cell closer than other stealth units, so most units spot it only in the same cell. The J-20, J-35A and HQ-9 see it only in the same cell, and the KJ-500 from 3.
 - **Aircraft parked on a base** count as ordinary units, because a jet on the ramp can be seen.
 - **SAM posture (A4/A7, Captain Russell, 21 Dec 2026).** Each SAM has one posture a day (`SAM_MODES` in `engine.js`; every posture fires):
-  - **Enhanced Sensors:** it sees 1 cell farther for the day it is locked in (`sensing`, 25 Dec 2026): the extra vision opens on the map at lock in and ends when that day's playback ends. It radiates, so the enemy sees it from 2 cells beyond its sensors' normal range. A SAM starts here.
-  - **Hit and Run (after it fires, it moves to an adjacent tile for free):** its radar stays off until then, so the enemy sees it only within its sensors' normal range. Right after the SAM step, and again after intercepts, a SAM that fired moves to a random next cell of its own land, so a strike on the cell it fired from finds nothing.
+  - **Enhanced Sensors:** it sees and shoots 1 cell farther (reach 3, up from 2) for the day it is locked in (`sensing`, 25 Dec 2026): the extra vision opens on the map at lock in and ends when that day's playback ends. It radiates, so the enemy sees it from 2 cells beyond its sensors' normal range. A SAM starts here.
+  - **Rapid Deployment** (Captain Russell, 25 Dec 2026; it replaced Hit and Run): it fires two missiles at each target, aircraft or incoming missile, each with its own roll, so a 55% shot hits at least once about 80% of the time (`samFire`). Both leave at once and count as one shot, both missiles are used either way, and two hits do 2 damage. With one missile left it fires one. Its radar stays off, so the enemy sees it only within its sensors' normal range. It works only on the day it is locked in (`rapidFire`).
   - The Stealth posture left the game on 25 Dec 2026 (Captain Russell); an old save's reads as Enhanced Sensors.
 - **Missiles.** A SAM carries 4 missiles (`mag` in `data.js`). Each shot at an aircraft and each intercept uses one; an empty SAM can't fire.
 - **Satellite approval** (Captain Russell, 19 Dec 2026): the A2/A6 aims the photo and it goes to the JFACC at once; the A2/A6 may change it until the JFACC approves. An approved photo is taken at once, one never approved by the end of the day isn't taken, and a denied one is cleared.
@@ -178,14 +180,13 @@ Both sides' orders resolve together, in this order:
    - **Hunt** (21 Dec 2026): the shooter fires first at the aircraft in range that aren't armed fighters (bomber, early warning, tanker, a multirole jet on strike or SEAD, airlift, drone), 1 step lower (15%) if armed enemy fighters are also in its range. With none of those in range it fights the fighters as on Sweep, with no penalty.
    - A multirole jet fires in air combat only on its air-to-air loadout, and a damaged aircraft doesn't fire at all.
    - Each hit does 1 damage.
-   - **Scramble** (a perk, 22 Dec 2026): a fighter parked at one of its side's bases also shoots, at an enemy aircraft its side sees within 2 cells (farther if its own range is). The base's runway must be open and not under a ground stop, the fighter undamaged, and a multirole jet on its air-to-air loadout. Without this perk a parked fighter never shoots.
-   - **Aces** (a perk, 22 Dec 2026): a fighter whose hit helps shoot down an enemy aircraft is an ace from then on (`u.ace`): 1 step on its air-to-air odds (55% becomes 70%) for the rest of the match. A unit is an ace once; it doesn't add up.
 4b. **SEAD** (Captain Russell, 21 Dec 2026, gameplay review). Each airborne multirole jet on its SEAD loadout, not damaged, fires one anti-radiation missile at an enemy SAM its side sees within 2 cells (`SEAD_RANGE`) of where it ends the day: a SAM in the A2's designated area first, then one not already offline, then the nearest. A hit silences the SAM for the day: it fires at no aircraft in step 5 and intercepts no missiles in step 6. Nothing is destroyed. A decoy that looks like a SAM is destroyed by a hit and gives no points. The strike rules hold: none in a no-strike area, a city or a shipping lane. A SAM on Stealth that hasn't fired is hidden, so it can't be targeted; Enhanced Sensors keeps the radar on, so SEAD hits it 70% of the time, not 55%. On SEAD the jet does no air-to-air and no strike.
 5. **SAMs.**
-   - Each SAM with missiles left that is not silenced by SEAD fires up to 2 shots at enemy aircraft within 2 cells (3 for an HQ-9 on a Chinese base with Home defense). A SAM with Enhanced Sensors locked in sees 1 cell farther, but its missiles still reach 2.
-   - A SAM fires only at aircraft its own radar sees (stealth jets only next to it). China's Integrated Air Defense talents change that: Home defense (an HQ-9 on a Chinese base reaches 3), Shared radar (it fires inside its own reach at what the drones see, then at what any Chinese unit sees), Counter-stealth radar (it spots stealth 2 cells away) and Layered defense (3 aircraft a day, and full missiles every morning on a base).
+   - Each SAM with missiles left that is not silenced by SEAD fires up to 2 shots at enemy aircraft within 2 cells (3 for an HQ-9 on a Chinese base with Home defense). A SAM with Enhanced Sensors locked in reaches 1 cell farther (Captain Russell, 25 Dec 2026). With Rapid Deployment locked in, each shot is two missiles.
+   - A SAM fires only at aircraft its own radar sees (stealth jets only next to it). China's Integrated Air Defense talents change that: Home defense (an HQ-9 on a Chinese base reaches 3), Shared radar (it fires inside its own reach at what the drones see, then at what any Chinese unit sees) and Layered defense (3 aircraft a day, and full missiles every morning on a base).
    - Its order of targets: an aircraft in the A2's designated area first, then bomber, multirole jet, early warning, tanker, airlift, fighter, drone.
    - **Run the gauntlet** (Captain Russell, 21 Dec 2026, gameplay review: aircraft used to fly through SAM reach for free if they ended outside it). After those shots, the SAM takes one more shot at each enemy aircraft its own radar saw fly through its reach today: any cell of the flight after the start, checked with the aircraft's stealth at that cell. Each uses a missile, so it stops when the SAM is empty. An aircraft already fired at in this step isn't shot again on the way.
+   - **Island missiles** (a Chinese talent, 25 Dec 2026; it replaced Counter-stealth radar): after the SAMs, each garrison ashore on an island fires once at an enemy airborne aircraft it sees within 1 cell of it at the end of the flight, in the same order of targets. It starts at 55%, less for a hard target, and a hit does 1 damage. It has no radar for SEAD to silence, needs no reloads and takes no fly-by shot.
 6. **Strikes, then cruise missiles.**
    - **Strikes:**
      - A strike aircraft must end its move on the target cell or next to it.
@@ -194,7 +195,6 @@ Both sides' orders resolve together, in this order:
      - A building is destroyed by one hit. A decoy is destroyed by one hit and gives no points.
      - Targeting pods add 1 step (70% becomes 85%). GPS jamming (inject) takes 1 off. A no-strike area (the civilian evacuation inject) can't be targeted.
      - With nothing else seen in an enemy base's cell, or when the base itself is the target, the strike hits the base (Bases and Outposts above).
-     - **Burn their stockpile** (a perk, 22 Dec 2026): every hit by a strike, salvo or DF-26 in an enemy base's cell also destroys 2 of the enemy's supply, whatever it hit.
      - Each hit does 1 damage, or 2 from a bomber.
    - **Cruise missiles:**
      - Each salvo flies to a cell within the bomber's salvo range: 4 for the JASSM-ER, 5 for the CJ-20 (6 until the tech tree tuning, 16 Dec 2026).
@@ -204,7 +204,7 @@ Both sides' orders resolve together, in this order:
    - **Shipping lane:** a strike or salvo into a cell of a shipping lane inject costs the striking side 5 VP.
 7. **Logistics.**
    - **Reloads (A4/A7, 21 Dec 2026):** the side gets 2 reloads a day and 1 more for each Munitions Storage on its own ground (`reloadsFor`). A reload fills a SAM's 4 missiles, or puts 1 salvo on a bomber parked at a base or strip. Free, no approval.
-   - **Cargo (DIRMOBFOR, 21 Dec 2026):** an airlifter starts empty. On one of its own bases the DIRMOBFOR picks its cargo, one garrison, one SAM battery or one engineer team waiting (a C-17 with Strategic airlift takes any 2 garrisons or RED HORSE teams, a SAM still alone) in that cell, and locks it in: it loads at once; to change it, unload first (free, at once, `unloadNow`: anything on one of its bases or a held island, and a SAM or engineer team on any land its side holds, home coast included, 25 Dec 2026) (`lockCargo`, `u.cargo`; an order's `load` does the same at the start of resolve for computer staffs). Garrisons are units bought in Force Development (Captain Russell, 21 Dec 2026: no troops from thin air): 2 supply, DIRMOBFOR row, needs an Air Mobility Hangar and arrives at a base that has one; each side starts with one garrison waiting at its Main Base. A garrison on a base can't move until an airlifter loads it. A packed unit (`aboard`) rides with the airlifter, can't fire, intercept, move, hold an island or be seen, and is lost if the airlifter is shot down. The Land <SAM> order sets it up on an island its side holds, on a cell airlift can land on. Free, no approval. `u.cargo` is the list of unit ids aboard.
+   - **Cargo (DIRMOBFOR, 21 Dec 2026):** an airlifter starts empty. Anywhere, on a base or off one (Captain Russell, 25 Dec 2026), the DIRMOBFOR picks its cargo, one garrison, one SAM battery or one engineer team waiting (a C-17 with Strategic airlift takes any 2 garrisons or RED HORSE teams, a SAM still alone) in that cell, and locks it in: it loads at once; to change it, unload first (free, at once, `unloadNow`: anything, on any land its side holds, home coast included, 25 Dec 2026) (`lockCargo`, `u.cargo`; an order's `load` does the same at the start of resolve for computer staffs). Garrisons are units bought in Force Development (Captain Russell, 21 Dec 2026: no troops from thin air): 2 supply, DIRMOBFOR row, needs an Air Mobility Hangar and arrives at a base that has one; each side starts with one garrison waiting at its Main Base. A garrison off an island can't move until an airlifter loads it. A packed unit (`aboard`) rides with the airlifter, can't fire, intercept, move, hold an island or be seen, and is lost if the airlifter is shot down. The Land <SAM> order sets it up on an island its side holds, on a cell airlift can land on. Free, no approval. `u.cargo` is the list of unit ids aboard.
    - **Fuel:**
      - Each airborne aircraft must end within its fuel range of a friendly field: a base (Main Base or Outpost) or, for the USA with Island bases, any island it holds.
      - If it doesn't, a friendly tanker within 3 cells (`tankerReach`; 4 with Tanker boom rank 2) must refuel it. Each tanker refuels 2 aircraft a turn (3 with Tanker boom).
@@ -222,7 +222,7 @@ Both sides' orders resolve together, in this order:
 
 | Points | How |
 |---|---|
-| +2 a turn (+3 for the regional capital) | For each island you hold: your garrison is on it, no enemy garrison is, and no armed enemy fighter is within 1 cell of it unless one of yours is too (whoever holds the air). A garrison counts from the day after it lands; on the Seize COA (Hold on landing) it counts the same day |
+| +2 a turn (+3 for the regional capital) | For each island you hold: your garrison is on it, no enemy garrison is, and no armed enemy fighter is within 1 cell of it unless one of yours is too (whoever holds the air). A garrison counts the day it lands (Captain Russell, 25 Dec 2026) |
 | A quarter of the unit's listed cost, rounded up | For each enemy unit you destroy, using the cost before China's discount, so a kill is worth the same whoever bought the unit |
 | +8 | For each enemy Outpost destroyed or overrun |
 | +1 | The moment the A5/A9 locks in the Show of force main effort |
@@ -272,7 +272,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
   |---|---|---|---|
   | 1 | DF-26: unlocks buying it | Home defense: an HQ-9 on a Chinese base reaches 3, up from 2 | Reserve force: 1 extra J-35A at the Main Base at once |
   | 2 (2 ranks) | Satellite targeting: DF-26s +15% inside today's satellite image, then cruise missiles too | Shared radar: HQ-9s fire at what the drones see, then at what any Chinese unit sees, inside their own reach | War reserves: +1 supply a day, then +2 |
-  | 3 | Heavier loads: an H-6K carries 2 salvos, up from 1 | Counter-stealth radar: HQ-9s spot stealth 2 cells away, up from 1 | Mass production: every unit costs 1 less |
+  | 3 | Heavier loads: an H-6K carries 2 salvos, up from 1 | Island missiles: each garrison on an island fires at one US aircraft within 1 cell every day | Mass production: every unit costs 1 less |
   | 4 | Rapid relaunch: the DF-26 fires every day | Layered defense: an HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base | Swarm: fighters hit 15% more often with another Chinese fighter in the next cell |
 
   That is 15 ranks a side, and a side usually earns 6 to 10 points in a match, so it can't have everything. The first point is spent in planning (step 2). The enemy sees your tree but never what you picked, nor your XP.
@@ -349,7 +349,7 @@ The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets
 
 - **Planning room** (`plan.js`, in the lobby and the White Cell's planning time), seven steps: 1 Mission analysis, 2 Modernization (both sides' trees; the A5/A9 locks in the first talent, `pick.first`), 3 Main Base, 4 Build COAs, 5 Enemy COAs, 6 Perk, 7 Decision. The A5/A9 works every step but the Decision, which is the JFACC's. Only a step's own seat can work it.
   - Build COAs: the A5/A9 picks three of the five COAs, gives each a target and recommends one. The island order, the build order and the arrows on the map all follow from the COA and its target (`SCH`, `expand` in `plan.js`).
-  - Perk: the A5/A9 picks one of six perks and locks it in, before the Decision (Captain Russell, 23 Dec 2026). It holds whichever COA the JFACC picks.
+  - Perk: the A5/A9 picks one perk and locks it in, before the Decision (Captain Russell, 23 Dec 2026). It holds whichever COA the JFACC picks.
   - Decision: one comparison matrix (target, map, risk) with the A5/A9's recommendation and the perk; the JFACC locks in one COA. Planning is then done.
 - **The five COAs** (`COAS` in `engine.js`, the same for both sides):
 
@@ -361,20 +361,16 @@ The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets
 | Turtle defense: hold close to home | The home coast only, or home and the nearest island |
 | Feint and land: show force at one island, land on another | Which island to land on |
 
-- **The six perks** (`PERKS` in `engine.js`, `hasPerk`, the same for both sides): one ability for the whole match.
+- **The perks** (`PERKS` in `engine.js`, `perksFor`, `hasPerk`): one ability for the whole match. Each side has its own list (Captain Russell, 25 Dec 2026). One a side is settled; the other two slots on the Perk step read TBD until he picks them.
 
-| Perk | What it does |
-|---|---|
-| Aces | A fighter that shoots down an enemy aircraft hits 15% more often from then on, for example 70%, not 55% |
-| Hold on landing | A garrison holds an island, and scores it, the day it lands, not the next day |
-| Burn their stockpile | Every hit on an enemy base also destroys 2 of the enemy's supply |
-| Second look | 2 satellite photos a day, not 1 |
-| Scramble | Fighters parked at a base shoot at enemy aircraft that end the day within 2 cells |
-| Fast builders | An Outpost costs 3 supply, not 5 |
+| Side | Perk | What it does |
+|---|---|---|
+| USA | Second look | The satellite takes 2 photos every day, not 1 |
+| China | Fishing Fleet | A free fishing boat from day 1 |
 
-- COAs carry no main effort: the A5/A9 picks and locks in the main effort each day. There is no planned branch.
-- **Measures of effectiveness** (`moeOf`, `st.moe`): after each day the engine records each side's VP, islands held, aircraft airborne and lost, kills and supply. During play the A5/A9 tracks them and sets the main effort each day (since 18 Dec 2026; before that it was only a call to the JFACC).
-- Computer staffs follow the locked-in COA (`opts.plan` in `bot.js` gets `planNow`: island order and build order). A test player A5/A9 proposes three COAs, recommends its style's COA (`pickCoa`) and picks its style's perk (`pickPerk`); a test player JFACC locks in the recommendation.
+- **The fishing boat** (`UNITS.boat`, kind `sea`): the A2/A6 orders it. It moves 2 cells a day through open sea only (`seaCells`) and sees 2 cells, stealth aircraft at 1. It starts on the open water nearest China's Main Base (`launchCell`) and can't be bought. The USA sees it only when it comes into view, and nothing can be fired at it (`pickGround`, `groundTarget`). It holds no island and scores nothing.
+
+- Computer staffs follow the locked-in COA (`opts.plan` in `bot.js` gets `planNow`: island order and build order). A test player A5/A9 proposes three COAs, recommends its style's COA (`pickCoa`) and picks its side's perk (`pickPerk`); a test player JFACC locks in the recommendation.
 - The COA and the perk lock once picked. The enemy never sees either.
 - **Debrief** (after action review) at the end of the match shows the result as the game decided it, points over time, each side's COA over the paths its units really took, a day-by-day replay of what each side saw next to the truth, the injects, and the A9 assessment led by the A5/A9: the COA and perk, what happened, the measures of effectiveness by day, and the A5/A9's main effort for each day. The team adds its own went well and didn't go well notes. Seats see their own side; the White Cell sees both and prints it or saves it as a PDF.
 
@@ -386,7 +382,7 @@ The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets
 
 ## Playtest wave 7 rules (Captain Russell, 19 Dec 2026)
 - **No base posture**.
-- **Airlift:** an airlifter carries 1 garrison, SAM or engineer team (a C-17 with Strategic airlift, any 2 garrisons or RED HORSE teams), bought units waiting on the base. It loads only on one of its own bases, by locking in the cargo (see Cargo above); once empty it must go back to a base.
+- **Airlift:** an airlifter carries 1 garrison, SAM or engineer team (a C-17 with Strategic airlift, any 2 garrisons or RED HORSE teams), bought units in its cell. It loads wherever they are, by locking in the cargo (see Cargo above).
 - **Decoys** are A2 units: 2 supply, unlocked by the ISR Operations Center, 3 cells a day over land, vision 2. They last the whole match; nothing exposes them except taking a hit.
 - **Buildings** are bought by the seat they serve (`itemSeat`).
 - **Main effort:** the A5/A9 picks one a day and locks it in (`meLock`); after that the host ignores changes that day.

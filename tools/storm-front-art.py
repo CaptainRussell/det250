@@ -61,40 +61,36 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'base-op-usa':('Outpost USA.jpg',.5,.5),'base-op-china':('Outpost China.webp',.5,.5),
  'sam-sensors':('Enhanced Sensors USA.webp',.5,.45),'sam-sensors-china':('Enhanced Sensors China.jpg',.5,.5),
  'sam-stealth':('SAM Stealth China.webp',.5,1),'sam-stealth-china':('SAM Stealth USA.jpg',.5,.5),
- 'sam-hitrun':('Hit and Run USA.webp',.5,.5),'sam-hitrun-china':('Hit and Run China.webp',.5,.5),
+ 'sam-rapid':('Hit and Run USA.webp',.5,.5),'sam-rapid-china':('Hit and Run China.webp',.5,.5),
  'lo-aa':('Air to Air USA.webp',.5,.5),'lo-aa-china':('Air to Air China.webp',.5,.55),
  'lo-strike':('Loadout Strike.jpg',.5,0),'lo-sead':('SEAD USA.jpg',.5,.5),'lo-sead-china':('SEAD China.jpg',.5,.46),
  'task-hunt':('Hunt Both.jpg',.5,.5),  # task-sweep is drawn to match Hunt: tools/art-src/storm-front-sweep.svg, rendered at 800 x 450
  't-mass':('Mass Production China.webp',.5,.5),
- 'perk-air-usa':('Aces USA.jpg',.5,.5),'perk-air-china':('Aces China.webp',.5,.5),
- 'perk-seize-usa':('Hold on Landing USA.jpg',.5,.45),'perk-seize-china':('Hold on Landing China.webp',.5,1),
- 'perk-defend-usa':('Scramble USA.webp',.5,.5),'perk-defend-china':('Scramble China.jpg',.5,.5),
- 'perk-isr-usa':('Second Look.jpg',1,.5),'perk-isr-china':('Second Look.jpg',1,.5),
- 'perk-sustain-usa':('Fast Builders USA.avif',.5,.45),'perk-sustain-china':('Fast Builders China.webp',.5,.55),
- 'perk-strike-usa':('Burn Stockpile USA.avif',.5,.6),'perk-strike-china':('Burn Stockpile China.webp',.5,.5),
+ 'perk-isr-usa':('Second Look.jpg',1,.5),
+ # Captain Russell, 25 Dec 2026: one photo, the whole scene on the perk and the boat alone on the unit
+ 'perk-fleet-china':('China Fishing Boat.webp',.5,.5),'boat':('China Fishing Boat.webp',.5,.5),
  'coa-hop':('COA Island Hop.jpg',.5,.35),'coa-sweep':('COA Sweep.webp',.5,.8),'coa-base':('COA Strike.jpg',.5,.5),
  'coa-turtle':('COA Turtle.jpg',.5,.5),'coa-feint':('COA Feint.webp',.5,.35),
  # Captain Russell, 25 Dec 2026: the talent trees' own photos (the Swarm crop leaves out the photographer's marks)
  'tal-swing':('Swing Role F-35A.jpeg',.5,.5),'tal-cruise':('Supercruise F-22.jpg',.5,.5),'tal-firstlook':('First Look F-22.webp',.5,.5),
  'tal-massprod':('Mass Production J-20 2.jpg',.5,.5),'tal-swarm':('Swarm J-20.jpeg',.5,.5),'tal-warres':('War Reserves PLA Fuel Trucks.jpg',.5,.72),
  'tal-reserve':('Reserve Force J-35A.jpg',.5,.5),'tal-layered':('Layered Defense HQ-9B.jpg',.5,.5),
- 'tal-cstealth':('Counter Stealth Radar JY-27A.jpg',.5,.5),'tal-relaunch':('Rapid Relaunch Launch.webp',.5,.5),
+ 'tal-relaunch':('Rapid Relaunch Launch.webp',.5,.5),
  'tal-tel':('Rapid Relaunch Launchers.jpg',.5,.5),'tal-heavy':('Heavier Loads H-6K.jpg',.5,.5),'tal-sattgt':('Satellite Targeting.jpg',.5,.52),
- 'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-command':('Briefing Commander.webp',.6,.4),
+ 'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-coa-china':('China Planning Sand Table.jpg',.5,.45),'br-debrief-china':('China Debrief.jpg',.5,1),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
 # cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: a thin line down the edges, or a watermark at the foot
-CUT={'tal-cruise':(0,.137,1,.816),'tal-massprod':(0,.135,1,.865),'tal-cstealth':(.005,.025,.995,.82),
-     'task-hunt':(0,0,1,.985),'base-main-china':(.35,.08,1,.73),'sam-stealth':(0,0,1,.93),'sam-stealth-china':(0,.165,.748,.73),'sam-hitrun-china':(.005,.005,.995,.995),'perk-air-china':(.008,0,1,1),
-     'lo-sead-china':(0,0,.885,1),'perk-seize-china':(0,0,1,.89),'perk-air-usa':(0,.155,1,.85),'u-rrr-china':(.17,.12,.985,.93),'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
+CUT={'br-debrief-china':(0,.01,1,.895),'tal-cruise':(0,.137,1,.816),'tal-massprod':(0,.135,1,.865),
+     'task-hunt':(0,0,1,.985),'base-main-china':(.35,.08,1,.73),'sam-stealth':(0,0,1,.93),'sam-stealth-china':(0,.165,.748,.73),'sam-rapid-china':(.005,.005,.995,.995),
+     'lo-sead-china':(0,0,.885,1),'u-rrr-china':(.17,.12,.985,.93),'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
 # where the aircraft sits in its photo (left, top, right, bottom, 0 to 1): the crop centers on it and it fills about
 # 90% of the picture, like the J-20 (Captain Russell, 24 Dec 2026); a fifth number sets another share
 BOX={'tal-swing':(.112,.302,.9,.82),'tal-firstlook':(.087,.01,.9,.99,1),'tal-swarm':(.462,.475,.93,.87),'tal-reserve':(.05,.205,.94,.75),'tal-heavy':(.04,.01,.96,.98,.98),
  'b2':(.071,.418,.826,.697),'c17':(.133,.026,.92,.73,.93),'cca':(.095,.16,.848,.53),'e3':(.074,.098,.937,.873),
  'f22':(.063,.054,.97,.832),'f35':(.14,.37,.886,.642),'h6k':(.038,.285,.97,.693),'kc46':(.04,.158,.822,.745),
- 'lo-sead':(.32,.225,1,.615),'perk-defend-usa':(.28,.36,.67,.57,.82),
- 'perk-defend-china':(.08,.28,.85,.84),'kj500':(.034,.2,.962,.743),'rq4':(.216,.288,.851,.691),'wz7':(.11,.51,.608,.782),'y20':(.017,.2,.985,.86)}
+ 'lo-sead':(.32,.225,1,.615),'boat':(.22,.28,.9,.79,.97),'kj500':(.034,.2,.962,.743),'rq4':(.216,.288,.851,.691),'wz7':(.11,.51,.608,.782),'y20':(.017,.2,.985,.86)}
 def frame(im,b):
     fill=b[4] if len(b)>4 else .9; w,h=im.size; l,t,r,d=b[0]*w,b[1]*h,b[2]*w,b[3]*h
     cw=min(max((r-l)/fill,(d-t)/fill*W/H),w,h*W/H); ch=cw*H/W
@@ -103,7 +99,7 @@ def frame(im,b):
 def inset(im,k):
     l,t,r,b=CUT.get(k,(0,0,1,1)); return im.crop((int(l*im.width),int(t*im.height),int(r*im.width),int(b*im.height)))
 # a portrait photo of an aircraft in open sky: the sky runs on past its sides, so the whole aircraft fits
-PAD={'perk-air-usa'}
+PAD=set()
 WHOLE={'task-hunt'}  # shown whole, black at its sides
 def whole(im):
     s=min(W/im.width,H/im.height); im=im.resize((round(im.width*s),round(im.height*s)),Image.LANCZOS)
