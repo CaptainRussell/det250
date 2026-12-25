@@ -373,7 +373,7 @@ function pack(g, c) {
     { const s1 = N(49), n = () => s1.units.filter(u => u.side === "china" && u.type === "j35" && u.alive).length, z = n(); ok(E.learn(s1, "china", "reserve") && n() === z + 1 && E.baseAt(s1, s1.units[s1.units.length - 1].x, s1.units[s1.units.length - 1].y).kind === "main", "Reserve force: one more J-35A at the Main Base at once");
       const c0 = E.unitCost(s1, "china", "j20"); give(s1, "china", { massprod: 1 }); ok(E.unitCost(s1, "china", "j20") === c0 - 1 && E.unitCost(s1, "usa", "f22") === 7, "Mass production: every unit costs 1 less"); }
     { const s1 = N(50), j = place(s1, "china", "J-20 1", 8, 4), t = place(s1, "usa", "F-35A 1", 9, 4), w = place(s1, "china", "J-20 2", 7, 4), pc = () => E.odds(s1, j, t, "aa", {}).pct, z = pc(); give(s1, "china", { swarm: 1 }); const z1 = pc(); w.x = 5; ok(z1 === z + 15 && pc() === z, "Swarm: 15% more with another fighter in the next cell, nothing alone (" + z + " to " + z1 + ")"); }
-    { const s1 = N(51); ok(!E.UNITS.cca && !E.BUILDINGS.ace && E.SAM_MODE_KEYS.join() === "sensors,scoot" && E.catalog(s1, "usa").every(c => !/cca|ace/.test(c.item)), "the CCA, the ACE strip and the Stealth posture are gone"); }
+    { const s1 = N(51); ok(!E.UNITS.cca && !E.BUILDINGS.ace && E.SAM_MODE_KEYS.join() === "sensors,rapid" && E.catalog(s1, "usa").every(c => !/cca|ace/.test(c.item)), "the CCA, the ACE strip and the Stealth posture are gone"); }
   }
   ok(!E.catalog(E.newGame({ seed: 1 }), "china").some(c => c.item === "bld:hangar"), "no underground hangar (23 Dec 2026)");
 
@@ -786,10 +786,10 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const c17 = place(g, "usa", "C-17 1", 9, 6); pack(g, c17); g.supply.usa = 6;
   ok(!E.validate(g, "usa", { units: { [c17.id]: { to: [8, 6], drop: true } } }).errors.length, "airlift can land a garrison in jungle");
   ok(E.validate(g, "usa", { units: { [c17.id]: { to: [8, 7], drop: true } } }).errors.length === 0, "a beach is fine");
-  const pat = byLabel(g, "usa", "Patriot 1"); pat.x = 8; pat.y = 6; pat.mode = "scoot";
+  const pat = byLabel(g, "usa", "Patriot 1"); pat.x = 8; pat.y = 6; pat.mode = "rapid";
   g.units.forEach(u => { if (u.side === "china" && u.x != null) { u.x = 0; u.y = 0; u.parked = true; } });
   const wz = place(g, "china", "WZ-7 1", 6, 6);
-  ok(!E.visibility(g, "china").units[pat.id], "a Hit and Run SAM in jungle is hidden 2 cells away");
+  ok(!E.visibility(g, "china").units[pat.id], "a Rapid Deployment SAM in jungle is hidden 2 cells away");
   wz.x = 7; ok(!!E.visibility(g, "china").units[pat.id], "and seen from the next cell");
   pat.shot = g.turn; ok(E.visibility(g, "china").units[pat.id], "until it shoots");
   delete pat.shot; pat.mode = "active"; wz.x = 6; ok(E.visibility(g, "china").units[pat.id], "an Enhanced Sensors SAM's radar still gives it away");
@@ -1239,19 +1239,19 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
 // A4/A7 work (Captain Russell, 21 Dec 2026): SAM posture, munitions and airlifting a SAM
 {
   const pin = (g) => { g.lastInject = 99; return g; };
-  ok(E.SAM_MODE_KEYS.join() === "sensors,scoot" && /Enhanced Sensors/.test(E.SAM_MODES.sensors.name) && /Hit and Run/.test(E.SAM_MODES.scoot.name), "two SAM postures with his names");
+  ok(E.SAM_MODE_KEYS.join() === "sensors,rapid" && /Enhanced Sensors/.test(E.SAM_MODES.sensors.name) && /Rapid Deployment/.test(E.SAM_MODES.rapid.name), "two SAM postures with his names");
   const g = pin(E.newGame({ seed: 31 })), pat = byLabel(g, "usa", "Patriot 1");
   ok(pat.mode === "sensors" && E.magOf(pat) === (E.UNITS.patriot.mag || 4), "a SAM starts in Enhanced Sensors with a full magazine");
   ok(E.samMode({ mode: "stealth" }) === "sensors" && E.samMode({ mode: "active" }) === "sensors", "an old Stealth SAM reads as Enhanced Sensors");
-  ok(!E.validate(g, "usa", { units: { [pat.id]: { mode: "scoot" } } }).errors.length && E.validate(g, "usa", { units: { [byLabel(g, "usa", "F-22 1").id]: { mode: "scoot" } } }).errors.length, "only a SAM takes a posture");
+  ok(!E.validate(g, "usa", { units: { [pat.id]: { mode: "rapid" } } }).errors.length && E.validate(g, "usa", { units: { [byLabel(g, "usa", "F-22 1").id]: { mode: "rapid" } } }).errors.length, "only a SAM takes a posture");
   // a posture is locked in like the main effort: at once, and only once a day
   const g5 = pin(E.newGame({ seed: 35 })), p5 = byLabel(g5, "usa", "Patriot 2");
-  ok(E.lockPosture(g5, "usa", p5.id, "scoot") && p5.mode === "scoot", "a locked-in posture works at once");
-  ok(!E.lockPosture(g5, "usa", p5.id, "sensors") && p5.mode === "scoot", "a locked posture can't change the same day");
+  ok(E.lockPosture(g5, "usa", p5.id, "rapid") && p5.mode === "rapid", "a locked-in posture works at once");
+  ok(!E.lockPosture(g5, "usa", p5.id, "sensors") && p5.mode === "rapid", "a locked posture can't change the same day");
   ok(!E.validate(g5, "usa", { units: { [p5.id]: { mode: "sensors" } } }).orders.units[p5.id] || !E.validate(g5, "usa", { units: { [p5.id]: { mode: "sensors" } } }).orders.units[p5.id].mode, "an order can't undo a locked posture");
-  ok(!E.lockPosture(g5, "china", p5.id, "scoot") && !E.lockPosture(g5, "usa", byLabel(g5, "usa", "F-22 1").id, "scoot"), "only your own SAMs lock a posture");
+  ok(!E.lockPosture(g5, "china", p5.id, "rapid") && !E.lockPosture(g5, "usa", byLabel(g5, "usa", "F-22 1").id, "rapid"), "only your own SAMs lock a posture");
   const r5 = E.resolve(g5, { usa: { units: {} } }), q5 = r5.state.units.find(u => u.id === p5.id);
-  ok(q5.mode === "scoot" && !E.postureLocked(r5.state, q5) && E.lockPosture(r5.state, "usa", q5.id, "sensors"), "the next day the posture can change again");
+  ok(q5.mode === "rapid" && !E.postureLocked(r5.state, q5) && E.lockPosture(r5.state, "usa", q5.id, "sensors"), "the next day the posture can change again");
   // ammo: a SAM out of missiles can't fire; a reload fills it
   const g2 = pin(E.newGame({ seed: 32 })), p2 = byLabel(g2, "usa", "Patriot 1");
   p2.ammo = 0;
@@ -1281,21 +1281,33 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
     { const g5 = pin(E.newGame({ seed: 33 })), a5 = byLabel(g5, "usa", "C-17 1"), s5 = byLabel(g5, "usa", "Patriot 1");
       ok(E.lockCargo(g5, "usa", a5.id, s5.id) && s5.aboard === a5.id, "locking in a SAM packs it aboard at once");
       ok(E.validate(g5, "usa", { units: { [a5.id]: { to: spot, drop: true } } }).errors.some(e => /no garrison aboard/.test(e)), "with a SAM aboard there is no garrison to land");
-      ok(E.validate(g5, "usa", { units: { [s5.id]: { mode: "scoot" } } }).errors.length, "a packed SAM takes no orders");
+      ok(E.validate(g5, "usa", { units: { [s5.id]: { mode: "rapid" } } }).errors.length, "a packed SAM takes no orders");
       const r5 = E.resolve(g5, { usa: { units: { [a5.id]: { to: spot } } } }), q5 = r5.state.units.find(u => u.id === s5.id);
       ok(q5.x === spot[0] && q5.y === spot[1] && q5.aboard === a5.id, "without a deliver order it stays aboard and rides along");
       ok(!E.visibility(r5.state, "china", null).units[s5.id], "a packed SAM can't be seen"); }
     ok(E.validate(r3.state, "usa", { units: { [c17.id]: { lift: byLabel(r3.state, "usa", "Patriot 2").id } } }).errors.length, "the airlifter must go home to load again");
   } else ok(false, "found an island cell for the airlift test");
-  // Hit and Run: a SAM that fires moves to a next cell
+  // Rapid Deployment: two missiles at each target
   const g4 = pin(E.newGame({ seed: 34 })), p4 = byLabel(g4, "usa", "Patriot 1"), j = byLabel(g4, "china", "J-20 1");
   const nb = E.hexNeighbors ? E.hexNeighbors(p4.x, p4.y) : [];
   const tgt = nb.find(([x, y]) => x >= 0 && y >= 0) || [p4.x, p4.y];
   j.x = tgt[0]; j.y = tgt[1]; j.parked = false;
-  const r4 = E.resolve(g4, { usa: { units: { [p4.id]: { mode: "scoot" } } } });
+  const r4 = E.resolve(g4, { usa: { units: { [p4.id]: { mode: "rapid" } } } });
   const q4 = r4.state.units.find(u => u.id === p4.id);
   const fired = r4.events.some(e => e.k === "sam" && e.side === "usa") || q4.shot != null;
-  ok(!fired || q4.x !== p4.x || q4.y !== p4.y, "a Hit and Run SAM moves to a next cell after it fires");
+  ok(q4.x === p4.x && q4.y === p4.y, "a Rapid Deployment SAM stays where it is");
+  { const pair = (mode, ammo) => { const h = pin(E.newGame({ seed: 34 })), p = byLabel(h, "usa", "Patriot 1"), e = byLabel(h, "china", "J-20 1");
+      h.units.forEach(u => { if (u.id !== p.id && u.id !== e.id && u.x != null) u.alive = false; }); e.x = tgt[0]; e.y = tgt[1]; e.parked = false; p.ammo = ammo;
+      const r = E.resolve(h, { usa: { units: { [p.id]: { mode } } } }); return { ev: r.events.filter(q => q.k === "sam" && q.side === "usa"), left: E.magOf(r.state.units.find(u => u.id === p.id)) }; };
+    const two = pair("rapid", 4), one = pair("sensors", 4), last = pair("rapid", 1);
+    ok(two.ev.length && two.ev.every(q => q.roll2 > 0 && /two missiles/.test(q.text)) && two.left === 4 - 2 * two.ev.length, "Rapid Deployment fires two missiles at a target, each with its own roll: " + two.ev.length + " shots, " + two.left + " left");
+    ok(two.ev.every(q => q.hit === (q.hit1 || q.hit2)), "either missile can hit");
+    ok(one.ev.length && one.ev.every(q => !q.roll2) && one.left === 4 - one.ev.length, "Enhanced Sensors fires one at a time");
+    ok(last.ev.length === 1 && !last.ev[0].roll2 && last.left === 0, "with one missile left it fires one"); }
+  { const h = pin(E.newGame({ seed: 34 })), p = byLabel(h, "usa", "Patriot 1"), was = E.samRangeOf(h, p);
+    E.lockPosture(h, "usa", p.id, "sensors"); ok(E.samRangeOf(h, p) === was + 1, "Enhanced Sensors shoots 1 cell farther the day it is locked in");
+    const h2 = pin(E.newGame({ seed: 34 })), p2 = byLabel(h2, "usa", "Patriot 1"); E.lockPosture(h2, "usa", p2.id, "rapid"); ok(E.samRangeOf(h2, p2) === was, "Rapid Deployment keeps the usual reach");
+    ok(E.samMode({ mode: "scoot" }) === "rapid", "an old Hit and Run SAM reads as Rapid Deployment"); }
   ok(!fired || E.magOf(q4) < (E.UNITS.patriot.mag || 4), "each shot uses a missile");
 }
 
@@ -1575,7 +1587,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
     ok(!E.sensing(g, p) && E.lockPosture(g, "usa", p.id, "sensors") && E.sensorOf(g, p, 0).see === base + 1, "locking in Enhanced Sensors adds 1 vision at once");
     const n = E.resolve(g, {}).state, q = byLabel(n, "usa", "Patriot 1");
     ok(!E.sensing(n, q) && E.sensorOf(n, q, 0).see === base, "and it ends with the day");
-    const g2 = E.newGame({ seed: 85 }), p2 = byLabel(g2, "usa", "Patriot 1"); E.lockPosture(g2, "usa", p2.id, "scoot"); ok(E.sensorOf(g2, p2, 0).see === base, "Hit and Run adds none"); }
+    const g2 = E.newGame({ seed: 85 }), p2 = byLabel(g2, "usa", "Patriot 1"); E.lockPosture(g2, "usa", p2.id, "rapid"); ok(E.sensorOf(g2, p2, 0).see === base, "Rapid Deployment adds none"); }
   // unloading (25 Dec 2026)
   { const g = E.newGame({ seed: 84 }), c = byLabel(g, "usa", "C-17 1"), t = E.addUnit(g, "usa", "redhorse", [c.x, c.y]), gr = E.addUnit(g, "usa", "garrison", [c.x, c.y]);
     ok(E.lockCargo(g, "usa", c.id, [t.id]) && E.unloadNow(g, "usa", c.id, t.id) && !t.aboard && E.cargoEmpty(g, c), "a loaded engineer team comes off again on the base");
@@ -1620,7 +1632,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(has(j, {}, open), "the enemy's aircraft don't block a cell");
 }
 
-// full game review (23 Dec 2026): the fog, sea fog, Hit and Run, lost fields and what a log line tells the other side
+// full game review (23 Dec 2026): the fog, sea fog, Rapid Deployment, lost fields and what a log line tells the other side
 {
   const g = E.newGame({ seed: 201 }), far = [];
   const v = E.view(g, "usa"), eyes = g.units.filter(u => u.side === "usa" && u.alive && u.x != null && !u.aboard);

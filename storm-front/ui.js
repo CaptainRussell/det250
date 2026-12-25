@@ -156,7 +156,7 @@ function icon(type, side, head) {
 /* the threat overlay's button icon: a radar warning wedge */
 /* pictures for SAM postures, loadouts and fighter tasks; China has its own set, <name>-china.webp, for every one
    but the strike loadout (Captain Russell, 24 Dec 2026: each side sees its own systems, and the other side's as targets) */
-var POSTURE_ART = {sensors: "sam-sensors.webp", scoot: "sam-hitrun.webp"};
+var POSTURE_ART = {sensors: "sam-sensors.webp", rapid: "sam-rapid.webp"};
 var CHOICE_ART = {aa: "lo-aa.webp", strike: "lo-strike.webp", sead: "lo-sead.webp", sweep: "task-sweep.webp", hunt: "task-hunt.webp"};
 function choiceArt(f, side) { return f && side === "china" && !/^(lo-strike|task-)/.test(f) ? f.replace(".webp", "-china.webp") : f; }
 /* picture cards for a one-of choice (loadout, fighter task), the look of the SAM posture cards */
@@ -225,8 +225,8 @@ var UNIT_TEXT = {
   kj500: "A flying radar. Sees 4 cells, stealth aircraft too, and shares what it sees.",
   rq4: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
   wz7: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
-  patriot: "A surface-to-air missile battery with 4 missiles. Shoots enemy aircraft and missiles in reach, and takes one shot at each enemy aircraft its radar sees fly through its reach. The A4/A7 sets its posture each day (Enhanced Sensors or Hit and Run) and reloads it; the DIRMOBFOR can airlift it to a held island.",
-  hq9: "A surface-to-air missile battery with 4 missiles. Shoots enemy aircraft and missiles in reach, and takes one shot at each enemy aircraft its radar sees fly through its reach. The A4/A7 sets its posture each day (Enhanced Sensors or Hit and Run) and reloads it; the DIRMOBFOR can airlift it to a held island.",
+  patriot: "A surface-to-air missile battery with 4 missiles. Shoots enemy aircraft and missiles in reach, and takes one shot at each enemy aircraft its radar sees fly through its reach. The A4/A7 sets its posture each day (Enhanced Sensors or Rapid Deployment) and reloads it; the DIRMOBFOR can airlift it to a held island.",
+  hq9: "A surface-to-air missile battery with 4 missiles. Shoots enemy aircraft and missiles in reach, and takes one shot at each enemy aircraft its radar sees fly through its reach. The A4/A7 sets its posture each day (Enhanced Sensors or Rapid Deployment) and reloads it; the DIRMOBFOR can airlift it to a held island.",
   df26: "A land-based ballistic missile battery. Hits a target cell far across the sea every few days.",
   kh11: SAT_TXT, yaogan: SAT_TXT,
   decoy: "A fake unit. The enemy sees whatever you make it look like, all match, until it is hit. It drives over your own land and islands you hold.",
@@ -247,7 +247,7 @@ var GLOSSARY = [
   ["Fuel range", "How far from a friendly field an aircraft may end the day. Past it, a tanker must refuel it or it is lost."],
   ["Vision", "How far a unit's sensors see enemy units. What any unit sees, the whole side sees."],
   ["SEAD", "Suppression of Enemy Air Defenses: an anti-radiation missile at an enemy SAM within 2 cells. A hit silences it for the day."],
-  ["posture", "A SAM's stance for the day, locked in by the A4/A7: Enhanced Sensors or Hit and Run."],
+  ["posture", "A SAM's stance for the day, locked in by the A4/A7: Enhanced Sensors or Rapid Deployment."],
   ["Main effort", "The A5/A9's one focus area for the day, locked in for the whole staff."],
   ["Victory Points", "The score: islands held each day and at the end, and enemy units destroyed."],
   ["research points", "The A5/A9 spends one on each rank of a talent in Modernization. Every full XP bar gives one."],
@@ -357,7 +357,7 @@ function stats(d, bar) {
   if (d.refuel) s.push(["refuel", "Refuels", d.refuel]);
   if (d.carry) s.push(["carry", "Carries", d.carry]);
   if (d.missile) s.push(["missile", "Missile", d.missile.range + " cells, every " + (d.missile.every > 1 ? d.missile.every + " days" : "day")]);
-  if (d.sam) s.push(["sam", "SAM", startPct(d.sam) + "%, " + d.samRange + " cells"]);
+  if (d.sam) s.push(["sam", "SAM", startPct(d.sam) + "%" + (d.samTwo ? " x 2" : "") + ", " + d.samRange + " cells"]);
   /* the satellite is never on the map, so nothing can hit it (Captain Russell, 23 Dec 2026) */
   if (d.hp && !bar && !offBoard(d)) s.push(["hp", "Hit points", d.hp]);
   if (!s.length) return "";
@@ -373,7 +373,7 @@ function talented(g, u) {
   var d = Object.assign({}, U[u.type]), r = function (k) { return E.rank(g, u.side, k); };
   if (u.type === "f22" && r("cruise")) d.move++;
   if (r("sensor") > (d.role === "ISR drone" ? 0 : d.role === "Early warning" ? 1 : 9)) { d.see++; if (d.role === "Early warning") d.seeStealth++; }
-  if (d.sam) { d.samRange = E.samRangeOf(g, u); if (r("cstealth")) d.seeStealth++; }
+  if (d.sam) { d.samRange = E.samRangeOf(g, u); d.samTwo = E.rapidFire(g, u); if (r("cstealth")) d.seeStealth++; }
   if (d.aa) d.aaRange = E.aaRangeOf(g, u);
   if (d.strike && r("pods")) d.strike++;
   if (d.refuel) d.refuel = E.tankCap(g, u.side, u);
@@ -532,7 +532,7 @@ function logHtml(events, showMoves, empty) {
   if (!shown.length) return '<li class="none">' + esc(events.length ? "Nothing your side would notice happened. Tick Show moves, refuels and income to see the quiet events." : empty) + "</li>";
   return shown.map(function (e) {
     var cls = (e.side || "") + (e.hit === true ? " hit" : "") + (e.k === "kill" || e.k === "lost" ? " kill" : "");
-    return '<li data-i="' + idx(e) + '" class="' + cls + '"' + (e.at ? ' data-at="' + e.at.join(",") + '" tabindex="0"' : "") + ">" + (e.roll ? '<span class="roll" title="The d100 roll: a hit needs a roll at or under the odds">Roll ' + e.roll + "</span>" : "") + vpx(esc(e.text), e.side) + "</li>";
+    return '<li data-i="' + idx(e) + '" class="' + cls + '"' + (e.at ? ' data-at="' + e.at.join(",") + '" tabindex="0"' : "") + ">" + (e.roll ? '<span class="roll" title="The d100 roll: a hit needs a roll at or under the odds">Roll ' + e.roll + (e.roll2 ? " and " + e.roll2 : "") + "</span>" : "") + vpx(esc(e.text), e.side) + "</li>";
   }).join("");
 }
 
@@ -718,7 +718,7 @@ function make(cfg) {
   }
   /* the playback calls these: a new run starts from the day's beginning, and each event shows its result once it has played */
   function lateStart(events) { if (ui.late && ui.late.done.length) ui.fsFx = null; ui.late = {all: events || [], done: []}; if (ui.before) { if (els.map && els.map.isConnected) drawMap(); if (events.some(lateWorthy) || injectWait()) lateDraw(); } }
-  function latePlayed(e, quiet) { if (!ui.late || ui.late.done.indexOf(e) >= 0) return; ui.late.done.push(e); if (!quiet && ui.before && (lateWorthy(e) || e.k === "inject")) lateDraw(); else if (e.k === "arrive" || e.scoot) fogTick(); if (!quiet && (e.k === "arrive" || e.k === "build")) stripTick(); }
+  function latePlayed(e, quiet) { if (!ui.late || ui.late.done.indexOf(e) >= 0) return; ui.late.done.push(e); if (!quiet && ui.before && (lateWorthy(e) || e.k === "inject")) lateDraw(); else if (e.k === "arrive") fogTick(); if (!quiet && (e.k === "arrive" || e.k === "build")) stripTick(); }
   /* The fog of war moves with the units (Captain Russell, 24 Dec 2026). While a day plays back, a side sees what its
      sensors see from where they are at that moment: each unit from its token's cell, closing the fog behind it, and one
      that is lost that day keeps its sight until its own loss has played. An enemy shows once it comes into view.
@@ -2263,7 +2263,7 @@ function make(cfg) {
     var v = view(), d = U[u.type], g = st();
     var near = v.enemies.filter(function (t) { return U[t.type].kind === "air" && !t.parked && E.dist(u.x, u.y, t.x, t.y) <= E.samRangeOf(g, u) + 1; });
     if (!near.length) return "";
-    return '<p class="sub">If they stay in range:</p><ul class="odds">' + near.map(function (t) { return oddsLine(E.odds(g, u, t, "sam", {mainEffort: meNow()}), "to hit " + t.label); }).join("") + "</ul>";
+    return '<p class="sub">' + (E.rapidFire(g, u) ? "Each of the two missiles, if they stay in range:" : "If they stay in range:") + '</p><ul class="odds">' + near.map(function (t) { return oddsLine(E.odds(g, u, t, "sam", {mainEffort: meNow()}), "to hit " + t.label); }).join("") + "</ul>";
   }
   function enemyCard(u) {
     var d = U[u.type], sd = cfg.side(), theirs = sd && u.side !== sd;

@@ -385,6 +385,16 @@ function dice(layer, at, pct, roll, hit) {
   }).then(function () { return tween(350, function (q) { d.style.opacity = String(1 - q); }); })
     .then(function () { d.remove(); });
 }
+/* a SAM's missile, or the pair a Rapid Deployment one fires: both fly side by side, then each shows its own roll */
+function samShot(layer, from, at, e, ms, lift) {
+  if (!e.roll2) return shoot(layer, from, at, "sam " + e.side, ms, lift);
+  return Promise.all([shoot(layer, from, at, "sam " + e.side, ms, lift), wait(110).then(function () { return shoot(layer, from, at, "sam " + e.side, ms, -lift); })]);
+}
+function samDice(layer, at, e, kind) {
+  var first = e.roll2 ? e.hit1 : e.hit;
+  function one(roll, hit) { return Promise.all([hit ? burst(layer, at, false, kind) : puff(layer, at), dice(layer, at, e.pct, roll, hit)]); }
+  return one(e.roll, first).then(function () { return e.roll2 ? one(e.roll2, e.hit2) : null; });
+}
 function box(layer, area, cls, ms, sweep) {
   var g = mk("g", {"class": "boxfx " + cls}, layer), d = "", x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   E.zoneCells(area, 4).forEach(function (c) {
@@ -767,12 +777,11 @@ function play(map, events, opts) {
         if (e.gauntlet) {
           /* Run the gauntlet (21 Dec 2026): the SAM fires at the cell where the aircraft flew past, not where it ended */
           var gh = ghostAt(layer, st, e.target, at);
-          return Promise.all([shoot(layer, from, at, "sam " + e.side, 480, 26), floatText(layer, at, "FLY-BY SHOT", e.side, 900)]).then(function () {
-            return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); })
+          return Promise.all([samShot(layer, from, at, e, 480, 26), floatText(layer, at, "FLY-BY SHOT", e.side, 900)]).then(function () {
+            return samDice(layer, at, e); })
             .then(function () { return gh ? fade(gh, 300) : null; });
         }
-        return shoot(layer, from, at, "sam " + e.side, 480, 26).then(function () {
-          return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
+        return samShot(layer, from, at, e, 480, 26).then(function () { return samDice(layer, at, e); });
       case "sead":
         /* SEAD (21 Dec 2026): a fast anti-radiation missile from the jet to the SAM; a hit silences its radar for the
            day, so the SAM stays greyed out for the rest of the playback. A hit on a decoy is followed by its kill line. */
@@ -792,8 +801,7 @@ function play(map, events, opts) {
       case "launch":
         return shoot(layer, from, at, "msl " + e.side, 700, 60).then(function () { return ring(layer, at, "warn", 20, 400); });
       case "intercept":
-        return shoot(layer, from, at, "sam " + e.side, 420, 30).then(function () {
-          return Promise.all([e.hit ? burst(layer, at, false, "air") : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
+        return samShot(layer, from, at, e, 420, 30).then(function () { return samDice(layer, at, e, "air"); });
       case "salvo":
         return Promise.all([e.hit ? burst(layer, at, true, "ground") : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]);
       case "kill": {

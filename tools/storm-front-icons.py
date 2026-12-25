@@ -165,7 +165,7 @@ def icons():
     d["sam-stealth"] = (a, LAUNCH + '<path d="M30 200 Q90 104 150 120 Q210 104 270 200" fill="none" stroke="#7bcf6a" stroke-width="9" stroke-linecap="round"/>'
         '<path d="M50 196 L250 120 M50 120 L250 196 M100 108 L100 206 M150 100 L150 210 M200 108 L200 206" stroke="#7bcf6a" stroke-width="4" stroke-opacity=".75"/>'
         '<g transform="translate(226 10)"><path d="M0 40 Q40 4 80 40 Q40 76 0 40 Z" %s/><circle cx="40" cy="40" r="12" fill="%s"/><path d="M6 76 L74 4" stroke="#121621" stroke-width="18" stroke-linecap="round"/><path d="M6 76 L74 4" %s/></g>' % (S, INK, S))
-    d["sam-hitrun"] = (a, '<g transform="translate(40 0)">' + LAUNCH + '</g>' + missile(170, 70, 90, a, -60) +
+    d["sam-rapid"] = (a, '<g transform="translate(40 0)">' + LAUNCH + '</g>' + missile(170, 70, 90, a, -60) +
         '<path d="M14 214 H70 M24 184 H76 M34 244 H80" %s/>' % sa(a) + '<path d="M232 270 Q262 250 286 214" %s stroke-dasharray="2 18"/>' % S)
     a = T["a3"]
     d["task-sweep"] = (a, jet(20, 70, .55, a) + jet(150, 120, .55, a) + '<path d="M30 40 Q150 -10 270 40" %s/><path d="M250 22 L272 40 L246 56" %s/>' % (sa(a), sa(a)) +
@@ -211,7 +211,7 @@ if __name__ == "__main__":
     PHOTO = {"u-sigint", "u-lraam", "u-pods", "u-boom", "u-lift", "u-farp", "u-agile", "u-rrr", "u-erint",
              "u-constellation", "it-resupply", "it-surge", "it-decoy",
              "u-sensor", "u-mags", "f-air", "f-strike", "f-isr", "f-logistics",  # photos since 18 Dec 2026
-             "sam-sensors", "sam-stealth", "sam-hitrun", "lo-aa", "lo-strike", "lo-sead", "task-sweep", "task-hunt",
+             "sam-sensors", "sam-stealth", "sam-rapid", "lo-aa", "lo-strike", "lo-sead", "task-sweep", "task-hunt",
              "base-main-usa", "base-main-china", "t-mass"}  # 3D renders since 23 Dec 2026
     for name, (tone, body) in icons().items():
         if name in PHOTO: continue

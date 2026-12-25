@@ -119,22 +119,24 @@ function placeOf(x, y) {
 function focusOf(k) { for (var i = 0; i < FOCUS.length; i++) if (FOCUS[i].k === k) return FOCUS[i]; return null; }
 function def(u) { return UNITS[u.type]; }
 /* SAM posture, set by the A4/A7 each day (Captain Russell, 21 Dec 2026). Every posture fires.
-   sensors: Enhanced Sensors, +1 vision. scoot: Hit and Run, after it fires it moves to a next cell for free.
+   sensors: Enhanced Sensors, +1 vision and +1 reach. rapid: Rapid Deployment, two missiles at each target.
+   (Rapid Deployment replaced Hit and Run on 25 Dec 2026, Captain Russell; an old save's "scoot" reads as it.)
    (The Stealth posture left the game on 25 Dec 2026, Captain Russell.) */
 var SAM_MODES = {
-  sensors: {name: "Enhanced Sensors", fx: "Sees 1 cell farther", text: "Its radar sees 1 cell farther. The enemy can see it from 2 cells farther than usual."},
-  scoot: {name: "Hit and Run", fx: "Moves after it fires", text: "After it fires, it moves to a next cell for free, so a strike aimed at where it fired from finds nothing."}
+  sensors: {name: "Enhanced Sensors", fx: "Sees and shoots 1 cell farther", text: "It sees and shoots 1 cell farther. Its radar is on, so the enemy can see it from 2 cells farther than usual."},
+  rapid: {name: "Rapid Deployment", fx: "Two missiles at each target", text: "It fires two missiles at each target, so a 55% shot hits about 80% of the time, but it runs out of missiles twice as fast."}
 };
-var SAM_MODE_KEYS = ["sensors", "scoot"];
-function samMode(u) { var m = u && u.mode; return SAM_MODES[m] ? m : "sensors"; }
+var SAM_MODE_KEYS = ["sensors", "rapid"];
+function samMode(u) { var m = u && u.mode; if (m === "scoot") m = "rapid"; return SAM_MODES[m] ? m : "sensors"; }
 /* SAM missiles (Captain Russell, 21 Dec 2026): a battery holds magMax missiles; each shot or intercept uses one.
    The A4/A7 hands out the day's reloads. */
 function reloadsFor(st, side) { return 2 + buildings(st, side, "munitions").filter(function (b) { return placeIsOwn(st, side, b.place); }).length; }
 /* A posture is locked in like the main effort (Captain Russell, 21 Dec 2026): it takes effect the moment it is locked
    and can't change again until the next day. The host writes it onto the live game. */
-/* Enhanced Sensors sees farther only for the day it is locked in (or ordered), like the Intelligence main effort
+/* Enhanced Sensors sees and shoots farther only for the day it is locked in (or ordered), like the Intelligence main effort
    (Captain Russell, 25 Dec 2026); the next day it is picked again. */
 function sensing(st, u) { return postureLocked(st, u) && !!def(u).sam && samMode(u) === "sensors"; }
+function rapidFire(st, u) { return postureLocked(st, u) && !!def(u).sam && samMode(u) === "rapid"; }
 function postureLocked(st, u) { return !!(u && u.modeDay === st.turn); }
 function lockPosture(st, side, id, mode) {
   var u = unitById(st, id), d = u && def(u);
@@ -702,7 +704,7 @@ function aaRangeOf(st, u) { var d = def(u); return (d.aaRange || 1) + (d.aa && h
 /* SAM reach: +1 on a Chinese base with Home defense, +1 on high ground. */
 function samRangeOf(st, u) {
   var d = def(u), b = baseAt(st, u.x, u.y);
-  return d.samRange + (b && b.side === u.side && has(st, u.side, "home") ? 1 : 0) + (tileAt(u.x, u.y) === "hills" ? 1 : 0);
+  return d.samRange + (sensing(st, u) ? 1 : 0) + (b && b.side === u.side && has(st, u.side, "home") ? 1 : 0) + (tileAt(u.x, u.y) === "hills" ? 1 : 0);
 }
 /* Every enemy base can be struck from day 1 (Captain Russell, 23 Dec 2026; home bases were off limits until day 6). */
 function noStrikeAt(st, x, y) { return inEffect(st, "nostrike", x, y); }
@@ -741,7 +743,7 @@ function stealthNow(u) {
 }
 function sees(s, u) {
   var dd = dist(s.x, s.y, u.x, u.y), d = def(u), st = stealthNow(u), t = tileAt(u.x, u.y);
-  if (d.sam && samMode(u) !== "scoot") return dd <= s.see + 2;   /* its radar gives it away; a Hit and Run one keeps it off */
+  if (d.sam && samMode(u) !== "rapid") return dd <= s.see + 2;   /* its radar gives it away; a Rapid Deployment one keeps it off until it fires */
   if (t === "jungle" && !isAir(u)) return dd <= Math.min(1, s.see);       /* hidden under the canopy */
   if (st === 0) return dd <= s.see;
   var r = Math.min(s.see, s.seeStealth);
@@ -789,17 +791,16 @@ function dress(st, u, looks) {
 function exposed(st, side, u) { return !!u.exposed; }
 function shownType(st, side, u) { return u.type === "decoy" && !exposed(st, side, u) ? u.looks : u.type; }
 function shownLabel(st, side, u) { return u.type === "decoy" && !exposed(st, side, u) ? u.fake : u.label; }
-/* sawAt (optional): {unit id: [x, y]} for units that moved after they were seen */
-function remember(st, side, vis, sawAt) {
+function remember(st, side, vis) {
   var mem = st.known[side];
   /* an enemy base stays hidden in the fog until one of your sensors has seen its cell (Captain Russell, 19 Dec 2026) */
   st.seenBases = st.seenBases || {usa: {}, china: {}};
   Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side !== side && vis.cells[key(b.x, b.y)]) st.seenBases[side][k] = true; });
   Object.keys(vis.units).forEach(function (id) {
-    var u = unitById(st, id), was = (sawAt && sawAt[id]) || [u.x, u.y];
+    var u = unitById(st, id);
     /* decoys last the whole match: only a hit gives one away (Captain Russell, 19 Dec 2026) */
     var fake = u.type === "decoy" && !exposed(st, side, u);
-    mem[id] = {type: shownType(st, side, u), label: shownLabel(st, side, u), x: was[0], y: was[1], hp: u.hp, parked: !!u.parked || (fake && UNITS[u.looks].kind === "air"), turn: st.turn};
+    mem[id] = {type: shownType(st, side, u), label: shownLabel(st, side, u), x: u.x, y: u.y, hp: u.hp, parked: !!u.parked || (fake && UNITS[u.looks].kind === "air"), turn: st.turn};
   });
   Object.keys(mem).forEach(function (id) { var u = unitById(st, id); if (!u || !u.alive) delete mem[id]; });
 }
@@ -1148,7 +1149,7 @@ function xpFor(st, side, me) {
 
 /* ---------- checking orders ---------- */
 /* orders = {units: {id: {to:[x,y], loadout:"aa"|"strike", strike:{x,y,target}, salvo:{x,y,target,n},
-   fire:{x,y,target} (DF-26), mode:"sensors"|"scoot" (SAM posture), drop:true, lift:unit id (airlift a SAM or engineer team), op:true (an engineer team starts an Outpost), fix:true (it repairs the base it stands on), looks:type (a decoy)}},
+   fire:{x,y,target} (DF-26), mode:"sensors"|"rapid" (SAM posture), drop:true, lift:unit id (airlift a SAM or engineer team), op:true (an engineer team starts an Outpost), fix:true (it repairs the base it stands on), looks:type (a decoy)}},
    sat:[x,y], sat2:[x,y] (Second look), mainEffort:focus key, meLock:true,
    buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true|false} (JFACC: true approved and locked, false denied), reload:[unit id] (A4/A7),
    mark:[x, y] (A2, the center of the designated area, [] for none)}. A unit's loadout may also be "sead" (multirole), and task "sweep"|"hunt" (fighters).
@@ -1403,26 +1404,15 @@ function resolve(prev, rawOrders) {
   function roll(pct) { var r = Math.floor(rnd() * 100) + 1; return {roll: r, hit: r <= pct}; }
   function byIdF(p, q) { return p.id < q.id ? -1 : 1; }
   var dmg = {};   /* damage taken this step, applied together */
-  /* a SAM shot uses a missile and marks the battery as having fired today (a Hit and Run one then moves) */
-  var scoots = {}, sawAt = {};   /* sawAt: where a Hit and Run SAM stood when the enemy last saw it */
-  function samFired(q) {
-    q.ammo = magOf(q) - 1; q.shot = st.turn;
-    if (samMode(q) === "scoot") scoots[q.id] = true;
+  /* A SAM engagement: one missile, or two at once with Rapid Deployment while it has them, each with its own roll.
+     Returns {hits, hit, roll, hit1, roll2, hit2, n} for the log. */
+  function samFire(q, pct) {
+    var n = rapidFire(st, q) ? Math.min(2, magOf(q)) : 1, a = roll(pct), b = n > 1 ? roll(pct) : null;
+    q.ammo = magOf(q) - n; q.shot = st.turn;
     if (q.ammo === 0) log({k: "info", side: q.side, at: [q.x, q.y], quiet: true, text: SIDE_NAME[q.side] + " " + q.label + " is out of missiles until the A4/A7 reloads it."});
-  }
-  /* Hit and Run: each SAM that fired moves to a next cell of its side's land, picked by the seeded roll,
-     away from where it fired. */
-  function scootAll() {
-    Object.keys(scoots).sort().forEach(function (id) {
-      var q = unitById(st, id); delete scoots[id];
-      if (!q || !q.alive) return;
-      var opts = hexNeighbors(q.x, q.y).filter(function (c) { return inBoard(c[0], c[1]) && friendlyLand(st, q.side, c[0], c[1]); });
-      if (!opts.length) { log({k: "info", side: q.side, at: [q.x, q.y], quiet: true, text: SIDE_NAME[q.side] + " " + q.label + " has no land next to it to move to."}); return; }
-      var to = opts[Math.floor(rnd() * opts.length)], from = [q.x, q.y];
-      if (!sawAt[q.id]) sawAt[q.id] = from;
-      q.x = to[0]; q.y = to[1];
-      log({k: "move", side: q.side, unit: q.id, from: from, at: [q.x, q.y], scoot: true, text: SIDE_NAME[q.side] + " " + q.label + " fires and moves (Hit and Run) to " + placeOf(q.x, q.y) + "."});
-    });
+    var hits = (a.hit ? 1 : 0) + (b && b.hit ? 1 : 0);
+    return {n: n, hits: hits, hit: hits > 0, roll: a.roll, hit1: a.hit, roll2: b ? b.roll : undefined, hit2: b ? b.hit : undefined,
+      odds: pct + "%" + (n > 1 ? " each" : ""), how: n > 1 ? "fires two missiles at " : "fires at ", res: n < 2 ? (a.hit ? "hit." : "miss.") : hits === 2 ? "both hit." : hits ? "one hits." : "both miss."};
   }
   /* +1 XP for each enemy unit, building or Outpost destroyed; a full bar is a research point */
   function earn(s, n) { if (gainXp(st, s, n)) log({k: "income", side: s, quiet: true, text: SIDE_NAME[s] + " fills its XP bar: +1 research point."}); }
@@ -1648,23 +1638,21 @@ function resolve(prev, rawOrders) {
     for (var pass = 0; pass < 2 && fired < most && magOf(s) > 0; pass++)
       for (var i = 0; i < tgts.length && fired < most && magOf(s) > 0; i++) {
         var t = tgts[i]; if (!t.alive) continue;
-        var o = odds(st, s, t, "sam", {mainEffort: ME[s.side]}), r = roll(o.pct); fired++; samFired(s);
-        log({k: "sam", side: s.side, from: [s.x, s.y], at: [t.x, t.y], unit: s.id, target: t.id, pct: o.pct, roll: r.roll, hit: r.hit,
-          text: SIDE_NAME[s.side] + " " + s.label + " fires at " + t.label + " (" + o.pct + "%): " + (r.hit ? "hit." : "miss.")});
-        if (r.hit) hurt(t, 1, s.side, "SAM");
+        var o = odds(st, s, t, "sam", {mainEffort: ME[s.side]}), r = samFire(s, o.pct); fired++;
+        log({k: "sam", side: s.side, from: [s.x, s.y], at: [t.x, t.y], unit: s.id, target: t.id, pct: o.pct, roll: r.roll, hit: r.hit, hit1: r.hit1, roll2: r.roll2, hit2: r.hit2,
+          text: SIDE_NAME[s.side] + " " + s.label + " " + r.how + t.label + " (" + r.odds + "): " + r.res});
+        if (r.hit) hurt(t, r.hits, s.side, "SAM");
       }
     var shotAt = {}; tgts.forEach(function (t) { shotAt[t.id] = true; });
     st.units.filter(function (t) { return t.side === them && t.alive && isAir(t) && !shotAt[t.id] && path[t.id]; }).sort(byIdF).forEach(function (t) {
       if (!t.alive || magOf(s) <= 0) return;
       var c = passCell(s, own, rg, t); if (!c) return;
-      var o = odds(st, s, t, "sam", {mainEffort: ME[s.side]}), r = roll(o.pct); samFired(s);
-      log({k: "sam", side: s.side, from: [s.x, s.y], at: [c[0], c[1]], unit: s.id, target: t.id, pct: o.pct, roll: r.roll, hit: r.hit, gauntlet: true,
-        text: SIDE_NAME[s.side] + " " + s.label + " fires at " + t.label + " as it flies past (" + o.pct + "%): " + (r.hit ? "hit." : "miss.")});
-      if (r.hit) hurt(t, 1, s.side, "SAM");
+      var o = odds(st, s, t, "sam", {mainEffort: ME[s.side]}), r = samFire(s, o.pct);
+      log({k: "sam", side: s.side, from: [s.x, s.y], at: [c[0], c[1]], unit: s.id, target: t.id, pct: o.pct, roll: r.roll, hit: r.hit, hit1: r.hit1, roll2: r.roll2, hit2: r.hit2, gauntlet: true,
+        text: SIDE_NAME[s.side] + " " + s.label + " " + r.how + t.label + " as it flies past (" + r.odds + "): " + r.res});
+      if (r.hit) hurt(t, r.hits, s.side, "SAM");
     });
   });
-
-  scootAll();   /* Hit and Run SAMs that fired move now, before the strikes come in */
 
   /* 6. Strikes by aircraft, then cruise missile salvos and DF-26 shots */
   /* What a strike at a cell hits: the named target if the side can see it, else the most costly thing it can
@@ -1716,7 +1704,7 @@ function resolve(prev, rawOrders) {
   function wonIt(s) { return !!(mainBase(st, OTHER[s]) || {}).out; }   /* this side holds its remaining fire */
   function baseLost() { return SIDES.some(function (s) { return (mainBase(st, s) || {}).out; }); }
   function endDay() {
-    SIDES.forEach(function (s) { remember(st, s, vis[s], sawAt); st.moe[s].push(moeOf(st, s, {vis: vis[s], me: ME[s]})); });
+    SIDES.forEach(function (s) { remember(st, s, vis[s]); st.moe[s].push(moeOf(st, s, {vis: vis[s], me: ME[s]})); });
     st.history.push({turn: st.turn, orders: O, errors: errors, events: ev});
     var down = SIDES.filter(function (s) { return mainBase(st, s).out; });
     if (down.length > 1) finish(st, log); else endGame(st, OTHER[down[0]], "base", log);
@@ -1766,10 +1754,10 @@ function resolve(prev, rawOrders) {
     }).sort(function (p, q) { return p.id < q.id ? -1 : 1; });
     for (var j = 0; j < defenders.length; j++) {
       var q = defenders[j], used = intercepts[q.id] || 0; if (used >= def(q).intercepts || magOf(q) <= 0) continue;
-      intercepts[q.id] = used + 1; samFired(q);
-      var io = odds(st, q, a, "intercept", {salvoStealth: stealthy, mainEffort: ME[q.side]}), ir = roll(io.pct);
-      log({k: "intercept", side: q.side, from: [q.x, q.y], at: [tx, ty], unit: q.id, pct: io.pct, roll: ir.roll, hit: ir.hit,
-        text: SIDE_NAME[q.side] + " " + q.label + " tries to intercept (" + io.pct + "%): " + (ir.hit ? "shot down." : "missed.")});
+      intercepts[q.id] = used + 1;
+      var io = odds(st, q, a, "intercept", {salvoStealth: stealthy, mainEffort: ME[q.side]}), ir = samFire(q, io.pct);
+      log({k: "intercept", side: q.side, from: [q.x, q.y], at: [tx, ty], unit: q.id, pct: io.pct, roll: ir.roll, hit: ir.hit, hit1: ir.hit1, roll2: ir.roll2, hit2: ir.hit2,
+        text: SIDE_NAME[q.side] + " " + q.label + " tries to intercept" + (ir.n > 1 ? " with two missiles" : "") + " (" + ir.odds + "): " + (ir.hit ? "shot down." : "missed.")});
       if (ir.hit) return;
     }
     var t = pickGround(s, tx, ty, want);
@@ -1798,7 +1786,6 @@ function resolve(prev, rawOrders) {
   });
 
   if (baseLost()) return endDay();
-  scootAll();   /* Hit and Run SAMs that intercepted a missile move too */
   offFields(st);   /* a strip that was just destroyed strands what was parked on it: those need fuel now */
 
   /* 7. Logistics: fuel, landing, reloads, garrisons, Outposts, repairs */
@@ -1991,7 +1978,7 @@ function resolve(prev, rawOrders) {
 
   offFields(st);
   /* 10. Remember what each side saw; next day or the end */
-  SIDES.forEach(function (s) { remember(st, s, vis[s], sawAt); });
+  SIDES.forEach(function (s) { remember(st, s, vis[s]); });
   SIDES.forEach(function (s) { st.moe[s].push(moeOf(st, s, {vis: vis[s], me: ME[s]})); });
   st.history.push({turn: st.turn, orders: O, errors: errors, events: ev});
   if (st.turn >= st.turns) {
@@ -2307,7 +2294,7 @@ var Engine = {
   unitCost: unitCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, xpFor: xpFor, xpOf: xpOf, gainXp: gainXp, XP: XP, rank: rank, learnWhy: learnWhy, learn: learn, rankText: rankText, BRANCHES: SF.BRANCHES, projected: projected, fieldAt: fieldAt, fieldCells: fieldCells, islandOwner: islandOwner, isCoast: isCoast,
-  closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
+  closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, rapidFire: rapidFire, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
   BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,

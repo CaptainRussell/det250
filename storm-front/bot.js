@@ -121,6 +121,8 @@ function orders(game, side, opts) {
     }
     var beach = target.cells.filter(function (c) { return E.landingOk(c[0], c[1], st); });
     var reach = cellsFor(u).filter(function (p) { return beach.some(function (c) { return c[0] === p[0] && c[1] === p[1]; }); });
+    /* open ground first: the first cell in reach used to be Port Selang's jungle, next to where China lands */
+    reach.sort(function (a, b) { function rough(c) { return /jungle|hills/.test(E.tileAt(c[0], c[1])) ? 1 : 0; } return rough(a) - rough(b); });
     if (reach.length) {
       var p = reach[0]; o.units[u.id] = {to: p, drop: true}; if (load) o.units[u.id].load = load;
       if (!ok(function () {})) { delete o.units[u.id].drop; } else lifting[target.id] = true;
@@ -228,12 +230,12 @@ function orders(game, side, opts) {
   mine.filter(function (u) { return U[u.type].refuel; }).forEach(function (u) {
     setMove(u, best(u, function (p) { return -Math.abs(d2(p, focusCell) - 3) * 2 - (samThreat(p[0], p[1]) ? 6 : 0); }));
   });
-  /* SAMs (21 Dec 2026): a posture by style (aggressive Hit and Run, else Enhanced Sensors; a SAM
-     facing enemy jets in reach goes Hit and Run), and the day's reloads go to the emptiest SAMs first */
+  /* SAMs (21 Dec 2026): a posture by style (aggressive Rapid Deployment, else Enhanced Sensors; a SAM
+     with a full magazine facing enemy jets in reach goes Rapid Deployment), and the day's reloads go to the emptiest SAMs first */
   var sams = mine.filter(function (u) { return U[u.type].sam && u.type !== "decoy"; });
   sams.forEach(function (u) {
     var near = foes.some(function (q) { return U[q.type] && U[q.type].kind === "air" && E.dist(q.x, q.y, u.x, u.y) <= 3; });
-    (o.units[u.id] = o.units[u.id] || {}).mode = near || style === "aggressive" ? "scoot" : "sensors"; });
+    (o.units[u.id] = o.units[u.id] || {}).mode = E.magOf(u) >= 4 && (near || style === "aggressive") ? "rapid" : "sensors"; });
   o.reload = sams.filter(function (u) { return E.magOf(u) < (U[u.type].mag || 4); }).sort(function (a, b) { return E.magOf(a) - E.magOf(b); })
     .slice(0, E.reloadsFor(st, side)).map(function (u) { return u.id; });
 

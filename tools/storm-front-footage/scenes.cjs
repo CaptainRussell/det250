@@ -114,7 +114,7 @@ const scenes = {
     async play(F) {
       await F.wait(.8); F.cue(1);
       await F.click(FST("Patriot")); await F.wait(.6); await F.zoom(LEFT);
-      await F.click(act("mode", "scoot")); await F.wait(.8); await F.click(act("modelock")); await F.wait(1);
+      await F.click(act("mode", "rapid")); await F.wait(.8); await F.click(act("modelock")); await F.wait(1);
       F.cue(2);
       await F.click(act("reload")); await F.wait(1.4); await F.zoom();
       F.cue(3);

@@ -61,7 +61,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'base-op-usa':('Outpost USA.jpg',.5,.5),'base-op-china':('Outpost China.webp',.5,.5),
  'sam-sensors':('Enhanced Sensors USA.webp',.5,.45),'sam-sensors-china':('Enhanced Sensors China.jpg',.5,.5),
  'sam-stealth':('SAM Stealth China.webp',.5,1),'sam-stealth-china':('SAM Stealth USA.jpg',.5,.5),
- 'sam-hitrun':('Hit and Run USA.webp',.5,.5),'sam-hitrun-china':('Hit and Run China.webp',.5,.5),
+ 'sam-rapid':('Hit and Run USA.webp',.5,.5),'sam-rapid-china':('Hit and Run China.webp',.5,.5),
  'lo-aa':('Air to Air USA.webp',.5,.5),'lo-aa-china':('Air to Air China.webp',.5,.55),
  'lo-strike':('Loadout Strike.jpg',.5,0),'lo-sead':('SEAD USA.jpg',.5,.5),'lo-sead-china':('SEAD China.jpg',.5,.46),
  'task-hunt':('Hunt Both.jpg',.5,.5),  # task-sweep is drawn to match Hunt: tools/art-src/storm-front-sweep.svg, rendered at 800 x 450
@@ -86,7 +86,7 @@ emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
 # cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: a thin line down the edges, or a watermark at the foot
 CUT={'br-debrief-china':(0,.01,1,.895),'tal-cruise':(0,.137,1,.816),'tal-massprod':(0,.135,1,.865),'tal-cstealth':(.005,.025,.995,.82),
-     'task-hunt':(0,0,1,.985),'base-main-china':(.35,.08,1,.73),'sam-stealth':(0,0,1,.93),'sam-stealth-china':(0,.165,.748,.73),'sam-hitrun-china':(.005,.005,.995,.995),'perk-air-china':(.008,0,1,1),
+     'task-hunt':(0,0,1,.985),'base-main-china':(.35,.08,1,.73),'sam-stealth':(0,0,1,.93),'sam-stealth-china':(0,.165,.748,.73),'sam-rapid-china':(.005,.005,.995,.995),'perk-air-china':(.008,0,1,1),
      'lo-sead-china':(0,0,.885,1),'perk-seize-china':(0,0,1,.89),'perk-air-usa':(0,.155,1,.85),'u-rrr-china':(.17,.12,.985,.93),'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
 # where the aircraft sits in its photo (left, top, right, bottom, 0 to 1): the crop centers on it and it fills about
 # 90% of the picture, like the J-20 (Captain Russell, 24 Dec 2026); a fifth number sets another share
