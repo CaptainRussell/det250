@@ -90,7 +90,7 @@ $("pick").addEventListener("click", function (e) {
   else if (b.id === "startBtn") {
     S = {game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), side: pick.side, seat: pick.seat, botSeed: Math.floor(Math.random() * 1e6) + 1, botStyle: ["balanced", "aggressive", "defensive"][Math.floor(Math.random() * 3)], orders: blank(), events: [], showMoves: false};
     /* the computer staff plays its own COA and perk (the player's side has none in practice) */
-    if (window.SFBot) { E.setCoa(S.game, E.OTHER[S.side], SFBot.pickCoa(S.botStyle)); E.setPerk(S.game, E.OTHER[S.side], SFBot.pickPerk(S.botStyle)); }
+    if (window.SFBot) { E.setCoa(S.game, E.OTHER[S.side], SFBot.pickCoa(S.botStyle)); E.setPerk(S.game, E.OTHER[S.side], SFBot.pickPerk(E.OTHER[S.side])); }
     save(); render();
   }
 });

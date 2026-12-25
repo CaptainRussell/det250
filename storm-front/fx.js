@@ -5,7 +5,7 @@
      moves glide with contrails, air-to-air tracers (Hunt fighters tagged), SAM launches (fly-by shots drawn where the
      aircraft passed), SEAD anti-radiation missiles that silence a SAM, bomb runs, missile arcs and intercepts,
      the odds and the roll on every shot, explosions and the points a kill is worth, fuel losses,
-     bases hit, destroyed, supply burned, aces, scrambles and new Outposts (22 Dec 2026),
+     bases hit, destroyed and new Outposts (22 Dec 2026),
      cratered and repaired runways, garrisons by parachute, satellite passes,
      island points and inject cards. A bar across the top of the map reads the log line as it plays, with the
      side's color, an icon for the kind of event, a step counter, and the 2x and Skip buttons; each event first rings
@@ -459,39 +459,6 @@ function baseFall(layer, at, side, main, label) {
     ring(layer, at, "blast", main ? 62 : 44, 900)]))
     .then(function () { return floatText(layer, at, label, "gold", 1300); }).then(function () { fade(g, 300); });
 }
-/* Supply crates on fire beside the base, and what was lost. */
-function burnCrates(layer, at, n) {
-  var p = mid(at), g = mk("g", {"class": "crates"}, layer), fl = [];
-  [[-13, 8], [1, 8], [-6, -4]].forEach(function (c, i) {
-    var x = p[0] + c[0], y = p[1] + c[1];
-    mk("path", {"class": "crate", d: "M" + x + " " + y + "h12v11h-12zM" + x + " " + y + "l12 11M" + (x + 12) + " " + y + "l-12 11"}, g);
-    fl.push([x + 6, y + 2, i, mk("path", {"class": "flame"}, g), mk("path", {"class": "flame in"}, g)]);
-  });
-  function flame(x, y, h, w) { return "M" + (x - w) + " " + y + "Q" + (x - w) + " " + (y - h * .5) + " " + x + " " + (y - h) + "Q" + (x + w) + " " + (y - h * .5) + " " + (x + w) + " " + y + "Z"; }
-  return Promise.all([floatText(layer, at, "-" + n + " SUPPLY", "gold", 1300), tween(1400, function (k) {
-    fl.forEach(function (f) { var h = (9 + 4 * Math.sin(k * 30 + f[2] * 2)) * Math.min(1, k * 5); f[3].setAttribute("d", flame(f[0], f[1], h * 1.5, 5)); f[4].setAttribute("d", flame(f[0], f[1], h * .8, 2.6)); });
-    g.setAttribute("opacity", String(k < .75 ? 1 : 1 - (k - .75) * 3));
-  }, EASE.lin)]).then(function () { return fade(g, 250); });
-}
-/* A gold star rising off a fighter that just became an ace. */
-function aceStar(layer, at) {
-  var p = mid(at), d = "", i; for (i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 5 : 12; d += (i ? "L" : "M") + (Math.cos(a) * r).toFixed(1) + " " + (Math.sin(a) * r).toFixed(1); }
-  var s = mk("path", {"class": "acestar", d: d + "Z"}, layer), y0 = Math.max(p[1] - 4, clearTop() + 62);
-  return Promise.all([ring(layer, at, "warn", 22, 700), floatText(layer, at, "ACE", "gold", 1300), tween(1300, function (k, raw) {
-    s.setAttribute("transform", "translate(" + p[0] + " " + (y0 - 24 - 22 * k) + ") rotate(" + (72 * k) + ") scale(" + (.4 + .9 * Math.min(1, raw * 3)) + ")");
-    s.setAttribute("opacity", String(raw < .7 ? 1 : (1 - raw) / .3)); }, EASE.out)]).then(function () { s.remove(); });
-}
-/* A scramble: the fighter lifts off its base toward the target and fires from where it got to, then goes home. */
-function scramble(layer, st, e) {
-  var a = mid(e.from), b = mid(e.at), dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy) || 1, run1 = Math.min(len * .4, 34);
-  var to = [a[0] + dx / len * run1, a[1] + dy / len * run1], g = ghostAt(layer, st, e.unit, e.from);
-  if (g) { g.setAttribute("opacity", "1"); if (len > 4) g._head(degTo(a, b)); }   /* it takes off toward its target */
-  function fly(p, q, ms) { return tween(ms, function (k) { if (g) g.setAttribute("transform", "translate(" + (p[0] + (q[0] - p[0]) * k) + " " + (p[1] + (q[1] - p[1]) * k) + ")"); }, EASE.io); }
-  return Promise.all([ring(layer, e.from, e.side, 20, 500), floatText(layer, e.from, "SCRAMBLE", e.side, 1000), fly(a, to, 520)])
-    .then(function () { return shoot(layer, {px: to}, e.at, "aa " + e.side, 420, 8); })
-    .then(function () { return Promise.all([e.hit ? burst(layer, e.at, false) : puff(layer, e.at), dice(layer, e.at, e.pct, e.roll, e.hit)]); })
-    .then(function () { return fly(to, a, 300); }).then(function () { return g ? fade(g, 200) : null; });
-}
 /* An Outpost opens: the runway rolls out and the side's flag goes up. */
 function outpostOpen(layer, at, side) {
   var p = mid(at), g = mk("g", {"class": "opopen " + side}, layer);
@@ -524,12 +491,10 @@ var KIND_ICON = {
   arrive: "M12 4.5v15M4.5 12h15",
   research: "M9 2.5h6M10 2.5v6.5L4.6 19.4A1.4 1.4 0 0 0 5.8 21.5h12.4a1.4 1.4 0 0 0 1.2-2.1L14 9V2.5M7.5 15h9",
   base: "M3.5 21.5h17M5.5 21.5v-9h6v9M14.5 21.5V9.5M14.5 9.5h4v12M12.5 6l2-3 1.5 2.2 2.8-1.7-.6 3M8.5 12.5V8",
-  burn: "M12 2.5c1 3.6 5.8 6 5.8 11.4a5.8 5.8 0 0 1-11.6 0c0-2.4 1.2-3.9 2.4-5 .2 1.8 1 2.7 1.9 3C10 8.5 10.4 5 12 2.5zM9 21.5h6",
-  ace: "M12 2.5l2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.4 9.5l6.7-.9z",
   end: "M5 21.5v-19M5 3.5h14v9H5M5 8h14M9.7 3.5v9M14.3 3.5v9",
   info: "M12 2.5a9.5 9.5 0 1 0 .01 0zM12 10.5v6.5M12 7v.3"
 };
-var KIND_OF = {move: "move", shot: "air", sam: "sam", intercept: "sam", strike: "strike", crater: "strike", basehit: "base", basefall: "base", burn: "burn", ace: "ace", launch: "missile", salvo: "missile",
+var KIND_OF = {move: "move", shot: "air", sam: "sam", intercept: "sam", strike: "strike", crater: "strike", basehit: "base", basefall: "base", launch: "missile", salvo: "missile",
   sead: "sead", vp: "vp", kill: "kill", lost: "fuel", refuel: "fuel", damaged: "damaged", drop: "garrison", ground: "garrison",
   repair: "repair", inject: "inject", sat: "sat", income: "income", buy: "income", build: "build", arrive: "arrive", listen: "listen", upgrade: "research", end: "end"};
 function vpx(html, s) { return root.SFUI && root.SFUI.vpx ? root.SFUI.vpx(html, s) : html; }
@@ -759,7 +724,7 @@ function play(map, events, opts) {
   function turnTo(e) {
     if (me.skip || me.ff || !e.from || !e.at) return Promise.resolve();
     var ms = e.k === "refuel" ? Math.max(aim(e.tanker, e.from, spotOf(e.unit, e.at)), aim(e.unit, e.at, spotOf(e.tanker, e.from)))
-      : TURNS[e.k] && !e.cap ? aim(e.unit, e.from, mid(e.at)) : 0;
+      : TURNS[e.k] ? aim(e.unit, e.from, mid(e.at)) : 0;
     return ms ? wait(ms) : Promise.resolve();
   }
   function effect(e) {
@@ -769,7 +734,6 @@ function play(map, events, opts) {
     var at = e.at, from = e.from, hitOne;
     switch (e.k) {
       case "shot":
-        if (e.cap) return scramble(layer, st, e);
         /* a fighter on Hunt (21 Dec 2026) is tagged where it fires from */
         return Promise.all([shoot(layer, from, at, "aa " + e.side, 420, 8), e.hunt ? floatText(layer, from, "HUNT", e.side, 800) : null]).then(function () {
           return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
@@ -831,8 +795,6 @@ function play(map, events, opts) {
         return baseFall(layer, at, OTHER[e.side], e.main, e.main ? "MAIN BASE DESTROYED" : "OUTPOST DESTROYED").then(function () {
           if (!e.vp) return null;
           liveVp(e.side, e.vp, e); return Promise.all([floatText(layer, at, "+" + e.vp + " VP", e.side, 1100), ring(layer, at, e.side, 24, 700)]); });
-      case "burn": return burnCrates(layer, at, (/burns (\d+)/.exec(e.text || "") || [0, 2])[1]);
-      case "ace": return aceStar(layer, at);
       case "repair": return Promise.all([ring(layer, at, "go", 20, 600), floatText(layer, at, e.start ? "REPAIRS STARTED" : "REPAIRED", "go", 900)]);
       case "move": return e.land ? chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, /RED HORSE|engineers/i.test(String(e.text)) ? "ENGINEERS ASHORE" : "SAM ASHORE", e.side, 900); }) : wait(300);
       case "drop": return chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, "GARRISON ASHORE", e.side, 900); });

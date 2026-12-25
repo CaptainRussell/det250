@@ -11,7 +11,7 @@ var E = root.SFEngine || (typeof require === "function" ? require("./engine.js")
 var U = E.UNITS, SC = E.SCENARIO;
 
 /* The computer staff's perk and COA (Captain Russell, 13 and 23 Dec 2026): they follow its style. */
-function pickPerk(style) { return style === "aggressive" ? "strike" : style === "defensive" ? "defend" : "air"; }
+function pickPerk(side) { return E.perksFor(side)[0].k; }
 function pickCoa(style) { return style === "aggressive" ? "base" : style === "defensive" ? "turtle" : "hop"; }
 function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, posture: {}, buy: [], approve: {}}; }
 function rng(seed) { var r = (Math.abs(seed | 0) % 2147483646) + 1; return function () { r = (r * 16807) % 2147483647; return r / 2147483647; }; }
@@ -226,6 +226,8 @@ function orders(game, side, opts) {
     if (!ew && i > 0 && scout && !scout.sent) { scout.sent = true; setMove(u, best(u, function (p) { return -Math.abs(d2(p, scout.at) - 2) * 2 - (samThreat(p[0], p[1]) ? 3 : 0); })); return; }
     setMove(u, best(u, function (p) { return -Math.abs(d2(p, c) - (ew ? 3 : 1)) * 2 - (samThreat(p[0], p[1]) ? 6 : 0) - (foes.some(function (q) { return U[q.type] && U[q.type].aa && !q.parked && E.dist(p[0], p[1], q.x, q.y) <= 2; }) ? 4 : 0); }));
   });
+  /* the fishing boat watches the water by the focus island; nobody fires on it */
+  mine.filter(function (u) { return U[u.type].kind === "sea"; }).forEach(function (u) { setMove(u, best(u, function (p) { return -d2(p, focusCell) * 2; })); });
   /* tankers: orbit near the fighters' work, 2 cells short of the focus island */
   mine.filter(function (u) { return U[u.type].refuel; }).forEach(function (u) {
     setMove(u, best(u, function (p) { return -Math.abs(d2(p, focusCell) - 3) * 2 - (samThreat(p[0], p[1]) ? 6 : 0); }));
@@ -273,7 +275,7 @@ function orders(game, side, opts) {
     });
   }
   var ops = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind !== "main"; }).length;
-  if (ops < (style === "aggressive" ? 1 : 2) && game.turn <= 7 || (E.hasPerk(st, side, "sustain") && ops < E.OUTPOST_MAX && game.turn <= 7)) sendTeam();
+  if (ops < (style === "aggressive" ? 1 : 2) && game.turn <= 7) sendTeam();
   bOrder.forEach(function (k) { if (nb < 2 && !built[k] && tryBuy("bld:" + k, main)) nb++; });
   /* talents: its style's branch first, then the rest, one rank for each point on hand */
   var tree = JSON.parse(JSON.stringify(game)); o.learn = [];

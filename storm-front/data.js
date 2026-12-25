@@ -4,7 +4,7 @@
    The combat math that uses these numbers is written up in storm-front/COMBAT.md.
 
    Unit fields
-   name, side ("usa" | "china"), role, seat (A2, A3, DIRMOBFOR, A4/A7), cost (supply), hp (hit points), kind ("air" | "ground" |
+   name, side ("usa" | "china"), role, seat (A2, A3, DIRMOBFOR, A4/A7), cost (supply), hp (hit points), kind ("air" | "ground" | "sea" |
    "space"), move (cells a day on the hex grid, 6 directions), reach (shown as Fuel range: an airborne aircraft must end its
    turn within this many cells of a friendly field, or within 3 cells of a tanker that refuels it), see (cells it
    sees ordinary units), seeStealth (cells it sees stealth units), stealth (0 none, 1 stealthy,
@@ -68,6 +68,10 @@ var UNITS = {
          move:2, see:1, seeStealth:1, stealth:0, evade:0},
   cneng:{name:"Airfield engineers", short:"Engineers", needs:"ces", side:"china", role:"Engineer team", seat:"A4/A7", cost:3, hp:2, kind:"ground", eng:true,
          move:2, see:1, seeStealth:1, stealth:0, evade:0},
+  /* ---- China's Fishing Fleet perk brings it (Captain Russell, 25 Dec 2026): never bought. It moves over open sea only, and
+     the USA may see it but can't fire on it ---- */
+  boat: {name:"Fishing boat", short:"Fishing boat", tag:"BOAT", side:"china", role:"Fishing boat", seat:"A2", cost:0, hp:1, kind:"sea", free:true,
+         move:2, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A2/A6 aims it: the recon satellite ---- */
   kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
   yaogan:{name:"Yaogan", short:"Yaogan", side:"china", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},

@@ -233,7 +233,7 @@ function tpPick() {
       ["ml", "md"].forEach(function (w, i) { if (!p.intel[w]) { var k = SFBot.pickCoa(i ? "aggressive" : "balanced"); p.intel[w] = {sch: k, opt: SFPlan.SCH[k].opt[1][0][0]}; } });
       p.step = SI.perk;
     }
-    if (a5 && p.step === SI.perk && !p.pick.perk) { p.pick.perk = SFBot.pickPerk(sty); p.step = SI.decide; }
+    if (a5 && p.step === SI.perk && !p.pick.perk) { p.pick.perk = SFBot.pickPerk(s); p.step = SI.decide; }
     if (isTP(s + ":JFACC") && p.step === SI.decide && p.pick.coa == null && p.coas[p.pick.rec]) p.pick.coa = p.pick.rec;
     if (H.game && H.game.turn === 1 && p.step > SI.bases) E.setBases(H.game, s, SFPlan.basesOf(p, s));
   });
@@ -299,7 +299,7 @@ function startTurn() {
   if (H.game.turn === 1) E.SIDES.forEach(function (s) {
     var P = SFPlan.fix(H.plans[s]), k = SFPlan.activeCoa(P), pk = SFPlan.activePerk(P), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
     if (isTP(s + ":JFACC")) k = k || SFBot.pickCoa(sty);
-    if (isTP(s + ":A5")) pk = pk || SFBot.pickPerk(sty);
+    if (isTP(s + ":A5")) pk = pk || SFBot.pickPerk(s);
     /* the staff's own Main Base spot first, then its COA and perk */
     if (P.step > SFPlan.SI.bases) E.setBases(H.game, s, SFPlan.basesOf(P, s));
     if (k) E.setCoa(H.game, s, k);

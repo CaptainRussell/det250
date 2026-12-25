@@ -57,7 +57,7 @@ Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`S
 | | Main Base | Outpost |
 |---|---|---|
 | At the start | 1 a side | None |
-| Cost | | 5 supply (3 with the Fast builders perk), approved by the A4/A7 |
+| Cost | | 5 supply, approved by the A4/A7 |
 | Supply a day | 8 | 2 while its runway is open |
 | XP a day | None: 5 XP come every day whatever stands | None |
 | Hit points (`BASE_HP`) | 8 | 3 |
@@ -180,8 +180,6 @@ Both sides' orders resolve together, in this order:
    - **Hunt** (21 Dec 2026): the shooter fires first at the aircraft in range that aren't armed fighters (bomber, early warning, tanker, a multirole jet on strike or SEAD, airlift, drone), 1 step lower (15%) if armed enemy fighters are also in its range. With none of those in range it fights the fighters as on Sweep, with no penalty.
    - A multirole jet fires in air combat only on its air-to-air loadout, and a damaged aircraft doesn't fire at all.
    - Each hit does 1 damage.
-   - **Scramble** (a perk, 22 Dec 2026): a fighter parked at one of its side's bases also shoots, at an enemy aircraft its side sees within 2 cells (farther if its own range is). The base's runway must be open and not under a ground stop, the fighter undamaged, and a multirole jet on its air-to-air loadout. Without this perk a parked fighter never shoots.
-   - **Aces** (a perk, 22 Dec 2026): a fighter whose hit helps shoot down an enemy aircraft is an ace from then on (`u.ace`): 1 step on its air-to-air odds (55% becomes 70%) for the rest of the match. A unit is an ace once; it doesn't add up.
 4b. **SEAD** (Captain Russell, 21 Dec 2026, gameplay review). Each airborne multirole jet on its SEAD loadout, not damaged, fires one anti-radiation missile at an enemy SAM its side sees within 2 cells (`SEAD_RANGE`) of where it ends the day: a SAM in the A2's designated area first, then one not already offline, then the nearest. A hit silences the SAM for the day: it fires at no aircraft in step 5 and intercepts no missiles in step 6. Nothing is destroyed. A decoy that looks like a SAM is destroyed by a hit and gives no points. The strike rules hold: none in a no-strike area, a city or a shipping lane. A SAM on Stealth that hasn't fired is hidden, so it can't be targeted; Enhanced Sensors keeps the radar on, so SEAD hits it 70% of the time, not 55%. On SEAD the jet does no air-to-air and no strike.
 5. **SAMs.**
    - Each SAM with missiles left that is not silenced by SEAD fires up to 2 shots at enemy aircraft within 2 cells (3 for an HQ-9 on a Chinese base with Home defense). A SAM with Enhanced Sensors locked in reaches 1 cell farther (Captain Russell, 25 Dec 2026). With Rapid Deployment locked in, each shot is two missiles.
@@ -197,7 +195,6 @@ Both sides' orders resolve together, in this order:
      - A building is destroyed by one hit. A decoy is destroyed by one hit and gives no points.
      - Targeting pods add 1 step (70% becomes 85%). GPS jamming (inject) takes 1 off. A no-strike area (the civilian evacuation inject) can't be targeted.
      - With nothing else seen in an enemy base's cell, or when the base itself is the target, the strike hits the base (Bases and Outposts above).
-     - **Burn their stockpile** (a perk, 22 Dec 2026): every hit by a strike, salvo or DF-26 in an enemy base's cell also destroys 2 of the enemy's supply, whatever it hit.
      - Each hit does 1 damage, or 2 from a bomber.
    - **Cruise missiles:**
      - Each salvo flies to a cell within the bomber's salvo range: 4 for the JASSM-ER, 5 for the CJ-20 (6 until the tech tree tuning, 16 Dec 2026).
@@ -364,19 +361,16 @@ The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets
 | Turtle defense: hold close to home | The home coast only, or home and the nearest island |
 | Feint and land: show force at one island, land on another | Which island to land on |
 
-- **The perks** (`PERKS` in `engine.js`, `hasPerk`, the same for both sides): one ability for the whole match.
+- **The perks** (`PERKS` in `engine.js`, `perksFor`, `hasPerk`): one ability for the whole match. Each side has its own list (Captain Russell, 25 Dec 2026). One a side is settled; the other two slots on the Perk step read TBD until he picks them.
 
-| Perk | What it does |
-|---|---|
-| Aces | A fighter that shoots down an enemy aircraft hits 15% more often from then on, for example 70%, not 55% |
-| Burn their stockpile | Every hit on an enemy base also destroys 2 of the enemy's supply |
-| Second look | 2 satellite photos a day, not 1 |
-| Scramble | Fighters parked at a base shoot at enemy aircraft that end the day within 2 cells |
-| Fast builders | An Outpost costs 3 supply, not 5 |
+| Side | Perk | What it does |
+|---|---|---|
+| USA | Second look | The satellite takes 2 photos every day, not 1 |
+| China | Fishing Fleet | A free fishing boat from day 1 |
 
-- COAs carry no main effort: the A5/A9 picks and locks in the main effort each day. There is no planned branch.
-- **Measures of effectiveness** (`moeOf`, `st.moe`): after each day the engine records each side's VP, islands held, aircraft airborne and lost, kills and supply. During play the A5/A9 tracks them and sets the main effort each day (since 18 Dec 2026; before that it was only a call to the JFACC).
-- Computer staffs follow the locked-in COA (`opts.plan` in `bot.js` gets `planNow`: island order and build order). A test player A5/A9 proposes three COAs, recommends its style's COA (`pickCoa`) and picks its style's perk (`pickPerk`); a test player JFACC locks in the recommendation.
+- **The fishing boat** (`UNITS.boat`, kind `sea`): the A2/A6 orders it. It moves 2 cells a day through open sea only (`seaCells`) and sees 2 cells, stealth aircraft at 1. It starts on the open water nearest China's Main Base (`launchCell`) and can't be bought. The USA sees it only when it comes into view, and nothing can be fired at it (`pickGround`, `groundTarget`). It holds no island and scores nothing.
+
+- Computer staffs follow the locked-in COA (`opts.plan` in `bot.js` gets `planNow`: island order and build order). A test player A5/A9 proposes three COAs, recommends its style's COA (`pickCoa`) and picks its side's perk (`pickPerk`); a test player JFACC locks in the recommendation.
 - The COA and the perk lock once picked. The enemy never sees either.
 - **Debrief** (after action review) at the end of the match shows the result as the game decided it, points over time, each side's COA over the paths its units really took, a day-by-day replay of what each side saw next to the truth, the injects, and the A9 assessment led by the A5/A9: the COA and perk, what happened, the measures of effectiveness by day, and the A5/A9's main effort for each day. The team adds its own went well and didn't go well notes. Seats see their own side; the White Cell sees both and prints it or saves it as a PDF.
 

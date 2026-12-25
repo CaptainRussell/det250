@@ -42,7 +42,7 @@ for (const us of STY) for (const cn of STY) {
   const key = us + " vs " + cn; pair[key] = { usa: 0, china: 0, draw: 0 };
   for (let s = 0; s < N; s++) {
     let g = E.newGame({ seed: "bal-" + key + "-" + s, map: RANDOM ? { seed: "map-" + key + "-" + s } : null });
-    E.setCoa(g, "usa", Bot.pickCoa(us)); E.setCoa(g, "china", Bot.pickCoa(cn)); E.setPerk(g, "usa", Bot.pickPerk(us)); E.setPerk(g, "china", Bot.pickPerk(cn));
+    E.setCoa(g, "usa", Bot.pickCoa(us)); E.setCoa(g, "china", Bot.pickCoa(cn)); E.setPerk(g, "usa", Bot.pickPerk("usa")); E.setPerk(g, "china", Bot.pickPerk("china"));
     while (!g.over) {
       const orders = {};
       for (const side of E.SIDES) {
