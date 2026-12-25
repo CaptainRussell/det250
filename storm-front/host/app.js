@@ -60,7 +60,7 @@ function stateFor(cid) {
   /* the lobby gets seats only: no map, units or plan until the White Cell starts planning (Captain Russell, 20 Dec 2026) */
   if (sd) s.side = sd;
   if (sd && H.phase !== "lobby") {
-    s.view = E.view(H.game, sd, H.drafts[sd]);
+    s.view = E.view(H.game, sd, H.drafts[sd], H.drafts[E.OTHER[sd]]);
     s.draft = H.drafts[sd];
     s.requests = H.requests[sd];
     s.events = E.eventsFor(H.game, H.events, sd);
@@ -321,7 +321,7 @@ function resolveTurn() {
   H.game = r.state; H.events = r.events;
   H.turns.push({turn: t, orders: orders, events: H.events});
   E.SIDES.forEach(function (s) { SFPlan.checkDps(H.plans[s], H.game, s); });
-  H.snaps.push(SFPlan.snap(H.game));
+  H.snaps.push(SFPlan.snap(H.game, H.events));
   H.phase = H.game.over ? "over" : "replay"; H.deadline = null; H.left = null;
   H.drafts = {usa: blank(), china: blank()};
   ui.sel = null; ui.pick = null;
@@ -371,7 +371,7 @@ function hostSide() { return H.view === "white" ? null : H.view; }
 var ui = SFUI.make({
   els: {map: $("map"), panel: $("panel")},
   state: function () { return H.game; },
-  view: function () { return hostSide() ? E.view(H.game, hostSide()) : null; },
+  view: function () { return hostSide() ? E.view(H.game, hostSide(), H.drafts[hostSide()], H.drafts[E.OTHER[hostSide()]]) : null; },
   side: hostSide,
   orders: function () { return hostSide() ? H.drafts[hostSide()] : null; },
   /* the White Cell sees both staffs' planned moves at once, no fog (Captain Russell, 20 Dec 2026) */
@@ -693,7 +693,7 @@ function fitHost() {
 window.addEventListener("resize", fitHost);
 if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(fitHost); }).observe(document.querySelector(".sfhost .toolbar"));
 
-$("viewSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; H.view = b.dataset.v; ui.sel = null; save(); render(); });
+$("viewSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.dataset.v !== H.view) SFFX.stop(); H.view = b.dataset.v; ui.sel = null; save(); render(); });
 $("showMoves").addEventListener("change", function () { H.showMoves = this.checked; save(); drawLog(); });
 function hlFrom(li) { ui.highlight(li.dataset.at.split(",").map(Number)); }
 $("log").addEventListener("click", function (e) { var li = e.target.closest("li[data-at]"); if (li) hlFrom(li); });

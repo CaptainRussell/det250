@@ -19,7 +19,7 @@ function team() { var t = []; seats().forEach(function (s) { t = t.concat(E.seat
 var ui = SFUI.make({
   els: {map: $("map"), panel: $("panel"), sel: $("sel"), cmd: $("cmd"), log: $("logbox")},
   state: function () { return S.game; },
-  view: function () { return E.view(S.game, S.side, S.orders); },
+  view: function () { return E.view(S.game, S.side, S.orders, S.foe && S.foe.turn === S.game.turn ? S.foe.orders : null); },
   side: function () { return S.side; },
   orders: function () { return S.orders; },
   can: function (u) { return seats().some(function (s) { return E.seatOrders(s, u); }); },
@@ -111,12 +111,20 @@ function drawLog() {
   $("log").innerHTML = SFUI.logHtml(S.events, S.showMoves, "Give your orders, then press End the day.");
   SFUI.logUpTo();
 }
-function render() { SFUI.inGame(!!S && !S.game.over); drawPick(); if (S) { ui.redraw(); drawLog(); } }
+/* The computer side plans its day as the day opens, so its photo and its track warn you during the day (25 Dec 2026) */
+function foeDay() {
+  if (!S || S.game.over || !window.SFBot || (S.foe && S.foe.turn === S.game.turn)) return;
+  var g = S.game, them = E.OTHER[S.side], o = SFBot.orders(g, them, {seed: S.botSeed || 1, style: S.botStyle || "balanced", level: S.level || "normal"});
+  E.satAims(o).forEach(function (q) { E.satTake(g, them, o, q.at); });
+  o.approve = o.approve || {}; if (E.markId(o)) o.approve[E.spendKey("mark", E.markId(o))] = true;
+  S.foe = {turn: g.turn, orders: o}; save();
+}
+function render() { foeDay(); SFUI.inGame(!!S && !S.game.over); drawPick(); if (S) { ui.redraw(); drawLog(); } }
 
 $("resolveBtn").addEventListener("click", function () {
   if (!S || S.game.over) return;
   var g = S.game, them = E.OTHER[S.side], orders = {};
-  orders[S.side] = S.orders; orders[them] = window.SFBot ? SFBot.orders(g, them, {seed: S.botSeed || 1, style: S.botStyle || "balanced", level: S.level || "normal"}) : botOrders(g, them, (g.turn * 7919 + 17) % 2147483647 || 1);
+  orders[S.side] = S.orders; orders[them] = S.foe && S.foe.turn === g.turn ? S.foe.orders : botOrders(g, them, (g.turn * 7919 + 17) % 2147483647 || 1);
   var r = E.resolve(g, orders);
   S.game = r.state; S.events = E.eventsFor(r.state, r.events, S.side); S.orders = blank(); ui.sel = null; ui.pick = null; ui.hl = null;
   save(); SFFX.hold(); ui.showLog(); render(); watch(true);

@@ -141,8 +141,11 @@ function hideStyle() {
   if (!s) { s = document.createElement("style"); s.id = "fx-hide"; document.head.appendChild(s); }
   return s;
 }
-function setHidden(ids) {
-  hideStyle().textContent = ids.length ? ids.map(function (id) { return '.map .chip[data-u="' + String(id).replace(/"/g, "") + '"]:not(.ghost)'; }).join(",") + "{visibility:hidden}" : "";
+function setHidden(ids, all) {
+  /* all: an enemy on the move also hides its last known marker until it is out of sight */
+  var css = function (id, end) { return '.map .chip[data-u="' + String(id).replace(/"/g, "") + '"]' + end; };
+  var list = ids.map(function (id) { return css(id, ":not(.ghost)"); }).concat((all || []).map(function (id) { return css(id, ""); }));
+  hideStyle().textContent = list.length ? list.join(",") + "{visibility:hidden}" : "";
 }
 /* A SAM silenced by an anti-radiation missile stays greyed out on the map for the rest of the playback (21 Dec 2026). */
 function setDim(ids) {
@@ -174,18 +177,21 @@ function cellsOn(from, to) {
   }
   return out;
 }
-/* over(cell) is called as the token enters each cell on its way */
-function moveTok(g, from, to, ms, over) {
-  var a = mid(from), b = mid(to), layer = g.parentNode, h = root.SFUI && SFUI.headAngle ? SFUI.headAngle(from, to) : null;
+/* over(cell) is called as the token enters each cell on its way. path: the cells a ground unit or boat goes through, one by one.
+   steps: the same for a unit that flies straight past them; bare: no trail behind it */
+function moveTok(g, from, to, ms, over, path, steps, bare) {
+  var pts = (path && path.length > 1 ? path : [from, to]).map(mid), legs = pts.length - 1, layer = g.parentNode, h = root.SFUI && SFUI.headAngle ? SFUI.headAngle(from, to) : null;
   if (h != null && g._head) g._head(h);
-  var trail = mk("line", {"class": "trail " + (g.getAttribute("class") || "").split(" ")[1], x1: a[0], y1: a[1], x2: a[0], y2: a[1]}, layer);
-  layer.insertBefore(trail, g);
-  var way = over ? cellsOn(from, to) : [], at = 0;
+  var trail = mk("polyline", {"class": "trail " + (g.getAttribute("class") || "").split(" ")[1], points: pts[0].join()}, layer);
+  layer.insertBefore(trail, g); if (bare) trail.style.display = "none";
+  if (steps) path = steps;
+  var way = !over ? [] : path && path.length > 1 ? path.map(function (c, i) { return [i ? (i - .5) / (path.length - 1) : 0, c]; }) : cellsOn(from, to), at = 0;
   return tween(ms, function (k) {
     if (over) { var was = at; while (at + 1 < way.length && way[at + 1][0] <= k + 1e-6) at++; if (at !== was) over(way[at][1]); }
-    var x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k;
+    var i = Math.min(legs - 1, Math.floor(k * legs)), f = k * legs - i, a = pts[i], b = pts[i + 1];
+    var x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
     g.setAttribute("transform", "translate(" + x + " " + y + ")");
-    trail.setAttribute("x2", x); trail.setAttribute("y2", y);
+    trail.setAttribute("points", pts.slice(0, i + 1).concat([[x, y]]).join(" "));
   }, EASE.io).then(function () { fade(trail, 500); });
 }
 /* Turning to a target (Captain Russell, 24 Dec 2026: an aircraft that shoots or refuels turns toward its target first).
@@ -354,13 +360,15 @@ function nameUnits() {
    from the event the engine logged, so the picture always matches the log. */
 /* Playback clarity pass (Captain Russell, 21 Dec 2026): the tag is a readable pill beside the target cell (right of
    it, or left near the right edge), never under the caption bar: a ROLL badge while the d100 spins, then a green HIT
-   or a grey MISS, with the percent and the roll. */
-function dice(layer, at, pct, roll, hit) {
-  if (pct == null || roll == null || !run || !run.map) return Promise.resolve();
+   or a grey MISS, with the target and the roll. High rolls win (Captain Russell, 25 Dec 2026): a 10% shot reads
+   Target: 91+. The number spins fast, slows down and settles, and only then does the hit or miss show: land() plays
+   the explosion or the puff and finishes the caption, so nothing gives the roll away early. */
+function dice(layer, at, pct, roll, hit, land) {
+  if (pct == null || roll == null || !run || !run.map) return Promise.resolve(land && land());
   var r = run, map = r.map, m = mid(at), k = r.k || 1, half = C / 2 / k + 6;
   var cx = map.offsetLeft + m[0] / k, cy = map.offsetTop + m[1] / k;
   var d = document.createElement("div"); d.className = "fxodds"; d.setAttribute("aria-hidden", "true");
-  d.innerHTML = '<b class="ob">Roll</b><span class="op">' + esc(pct) + '%</span><span class="or">rolled <i>' + esc(roll) + "</i></span>";
+  d.innerHTML = '<b class="ob">Roll</b><span class="op">Target: ' + E.rollFor(pct) + '+</span><span class="or"><i>' + esc(roll) + "</i></span>";
   r.host.appendChild(d);
   var w = d.offsetWidth, h = d.offsetHeight, vis = r.vis || [map.offsetLeft, map.offsetLeft + map.offsetWidth];
   var x = cx + half;
@@ -375,15 +383,21 @@ function dice(layer, at, pct, roll, hit) {
   }
   d.style.left = x + "px"; d.style.top = y + "px";
   var ri = d.querySelector(".or i"), ob = d.querySelector(".ob"), last = -1;
-  return tween(520, function (q) {
-    var n = q < 1 ? 1 + Math.floor(Math.random() * 100) : roll;
-    if (n !== last) { last = n; ri.textContent = n; }
+  ri.textContent = "";
+  return tween(900, function (q, t) {
+    /* 26 numbers, each on screen a little longer than the one before */
+    var n = Math.floor((1 - Math.pow(1 - t, 2.4)) * 26);
+    if (n !== last) { last = n; ri.textContent = 1 + Math.floor(Math.random() * 100); }
   }, EASE.lin).then(function () {
     ri.textContent = roll; ob.textContent = hit ? "Hit" : "Miss";
     d.classList.add("done", hit ? "hit" : "miss");
-    return wait(650);
+    return Promise.all([wait(750), land && land()]);
   }).then(function () { return tween(350, function (q) { d.style.opacity = String(1 - q); }); })
     .then(function () { d.remove(); });
+}
+/* one attack's roll, then its explosion or puff and the end of the caption */
+function rollOut(layer, at, e, big, kind) {
+  return dice(layer, at, e.pct, e.roll, e.hit, function () { captionEnd(e); return e.hit ? burst(layer, at, big, kind) : puff(layer, at); });
 }
 /* a SAM's missile, or the pair a Rapid Deployment one fires: both fly side by side, then each shows its own roll */
 function samShot(layer, from, at, e, ms, lift) {
@@ -392,8 +406,8 @@ function samShot(layer, from, at, e, ms, lift) {
 }
 function samDice(layer, at, e, kind) {
   var first = e.roll2 ? e.hit1 : e.hit;
-  function one(roll, hit) { return Promise.all([hit ? burst(layer, at, false, kind) : puff(layer, at), dice(layer, at, e.pct, roll, hit)]); }
-  return one(e.roll, first).then(function () { return e.roll2 ? one(e.roll2, e.hit2) : null; });
+  function one(roll, hit, end) { return dice(layer, at, e.pct, roll, hit, function () { if (end) captionEnd(e); return hit ? burst(layer, at, false, kind) : puff(layer, at); }); }
+  return one(e.roll, first, !e.roll2).then(function () { return e.roll2 ? one(e.roll2, e.hit2, true) : null; });
 }
 function box(layer, area, cls, ms, sweep) {
   var g = mk("g", {"class": "boxfx " + cls}, layer), d = "", x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -500,6 +514,9 @@ var KIND_OF = {move: "move", shot: "air", sam: "sam", intercept: "sam", strike: 
 function vpx(html, s) { return root.SFUI && root.SFUI.vpx ? root.SFUI.vpx(html, s) : html; }
 function vpi(s, q) { return root.SFUI && root.SFUI.vpi ? root.SFUI.vpi(s, q) : ""; }
 function kindOf(e) { return KIND_OF[e && e.k] || "info"; }
+/* an attack's line stops before its result until the roll lands */
+function captionStart(e) { return e.roll == null ? e.text : String(e.text || "").replace(/%( each)?\): .*$/, "%$1)"); }
+function captionEnd(e) { var tx = e.roll != null && run && run.cap && run.cap.querySelector(".fxtxt"); if (tx) tx.innerHTML = vpx(esc(e.text || ""), e.side); }
 function captionSet(text, side, kind) {
   if (!run || !run.cap) return;
   var c = run.cap, ic = c.querySelector(".fxk"), k = KIND_ICON[kind] ? kind : "info";
@@ -544,6 +561,7 @@ function unitInfo(st, id, e) {
   var u = id && st ? E.unitById(st, id) : null;
   if (u) { var d = U[u.type] || {}; if (u.type === "decoy" && U[u.looks]) d = U[u.looks];   /* a decoy plays as the unit it imitates */
     return {side: u.side, type: u.type === "decoy" ? u.looks : u.type, kind: d.kind, tag: d.tag || d.short, alive: u.alive !== false}; }
+  if (e && e.looks && U[e.looks]) return {side: e.side, type: e.looks, kind: U[e.looks].kind, tag: U[e.looks].tag || U[e.looks].short, alive: true};
   var m = /^(USA|China) (.+?)(?: (?:destroyed|was a decoy|ran out|moves|arrives))/.exec(e && e.text || "");
   var side = m ? (m[1] === "USA" ? "usa" : "china") : e && e.k === "kill" ? OTHER[e.side] : e && e.side;
   var tag = m ? m[2].replace(/ #\d+$/, "").replace(/\s+\d+$/, "") : "";
@@ -646,14 +664,16 @@ function play(map, events, opts) {
   if (long > 40) me.speed = Math.max(me.speed, Math.min(1, SLOW * long / 40));   /* only a very busy day speeds up, and never past the old pace */
 
   /* Tokens for everything that moves or dies; their real chips hide until they land. */
-  var hidden = [], tok = me.tokens;
+  var hidden = [], foes = [], tok = me.tokens;
   function need(id, e, at) {
     if (!id || tok[id]) return;
     var info = unitInfo(st, id, e); if (!info) return;
-    tok[id] = {g: token(layer, info, at), info: info, at: at, flies: e.k === "move"};
+    if (e.foe) { info.alive = !events.some(function (q) { return (q.k === "kill" || q.k === "lost") && q.unit === id; }); foes.push(id); }
+    tok[id] = {g: token(layer, info, at), info: info, at: at, flies: e.k === "move" && !e.foe, foe: e.foe ? e.seen.map(function (i) { return e.way[i].join(); }) : null};
     if (info.alive) hidden.push(id);
-    /* what the A2/A6 tracks wears its lock-on brackets as it flies: its own side sees them, and the White Cell */
-    if (e.k === "move" && root.SFUI && SFUI.lockOn) ["usa", "china"].forEach(function (s) { var tk = (!side || side === s) && E.trackOf(st, s); if (tk && tk.id === id) mk("path", {"class": "trk " + s, d: SFUI.lockOn(23, 9)}, tok[id].g); });
+    /* what the A2/A6 tracks wears its lock-on brackets as it flies: its own side sees them, the White Cell,
+       and the side being tracked, in the enemy's color (25 Dec 2026) */
+    if (e.k === "move" && root.SFUI && SFUI.lockOn) ["usa", "china"].forEach(function (s) { var tk = E.trackOf(st, s); if (tk && tk.id === id) mk("path", {"class": "trk " + s, d: SFUI.lockOn(23, 9), style: !side || side === s ? "" : "--st:var(--" + s + ")"}, tok[id].g); });
   }
   list.forEach(function (e) {
     if (e.k === "move" && !e.land) { need(e.unit, e, e.from); var hd = root.SFUI && SFUI.headAngle ? SFUI.headAngle(e.from, e.at) : null; if (hd != null && tok[e.unit]) tok[e.unit].g._head(hd); }
@@ -670,22 +690,23 @@ function play(map, events, opts) {
     var sv = mk("svg", {viewBox: "0 0 24 24", x: -6.5, y: -6.5, width: 13, height: 13}, b); sv.innerHTML = ((root.SFUI && root.SFUI.CARGO_G) || {})[ci && ci.type === "garrison" ? "garrison" : "sam"] || "";
     mk("text", {"class": "cgn", x: 11, y: 3}, b);
   });
-  setHidden(hidden);
+  setHidden(hidden, foes);
   /* The fog of war moves with the units (Captain Russell, 24 Dec 2026): each cell a token enters is told to the map, and
      an enemy about to be shot down stays out of sight until one of this side's units can see its cell. */
   function lurk(all) {
     if (!side) return;
     Object.keys(tok).forEach(function (id) {
       var t = tok[id]; if (t.info.side === side || t.flies) return;
-      var lit = all || openers_(map).every(function (o) { return !o.lit || o.lit(t.at); });
+      /* an enemy on the move shows only while a sensor has it, and vanishes as it crosses into the fog (25 Dec 2026) */
+      var lit = all || (!t.foe || t.foe.indexOf(String(t.at)) >= 0) && openers_(map).every(function (o) { return !o.lit || o.lit(t.at); });
       t.g.style.visibility = lit ? "" : "hidden";
     });
   }
-  function flown(id, c) { openers_(map).forEach(function (o) { if (o.flown) o.flown(id, c); }); lurk(); }
+  function flown(id, c) { if (tok[id]) tok[id].at = c; openers_(map).forEach(function (o) { if (o.flown) o.flown(id, c); }); lurk(); }
   lurk();
-  function ashore(id) { hidden = hidden.filter(function (h) { return h !== id; }); setHidden(hidden); }
+  function ashore(id) { hidden = hidden.filter(function (h) { return h !== id; }); setHidden(hidden, foes); }
 
-  function release(id) { var t = tok[id]; if (!t) return; if (t.g.parentNode) t.g.remove(); delete tok[id]; hidden = hidden.filter(function (h) { return h !== id; }); setHidden(hidden); }
+  function release(id) { var t = tok[id]; if (!t) return; if (t.g.parentNode) t.g.remove(); delete tok[id]; hidden = hidden.filter(function (h) { return h !== id; }); foes = foes.filter(function (h) { return h !== id; }); setHidden(hidden, foes); }
   /* Aircraft turn toward what they shoot at, and a tanker and its receiver toward each other; the airframe swings back
      to the way it flew once it is done. Ground units never turn. A unit's picture is its map chip, or its token when it
      is about to be shot down. */
@@ -738,7 +759,7 @@ function play(map, events, opts) {
       case "shot":
         /* a fighter on Hunt (21 Dec 2026) is tagged where it fires from */
         return Promise.all([shoot(layer, from, at, "aa " + e.side, 420, 8), e.hunt ? floatText(layer, from, "HUNT", e.side, 800) : null]).then(function () {
-          return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
+          return rollOut(layer, at, e, false); });
       case "sam":
         if (e.gauntlet) {
           /* Run the gauntlet (21 Dec 2026): the SAM fires at the cell where the aircraft flew past, not where it ended */
@@ -753,7 +774,7 @@ function play(map, events, opts) {
            day, so the SAM stays greyed out for the rest of the playback. A hit on a decoy is followed by its kill line. */
         return shoot(layer, from, at, "msl " + e.side, 460, 14).then(function () {
           /* the roll first, then the result, so the label never sits on the odds box */
-          return Promise.all([e.hit ? burst(layer, at, false) : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]);
+          return rollOut(layer, at, e, false);
         }).then(function () {
           if (!e.hit) return floatText(layer, at, "MISS", "loss", 800);
           if (!/silenced/.test(e.text || "")) return null;
@@ -763,13 +784,13 @@ function play(map, events, opts) {
       case "strike":
         hitOne = [];
         for (var i = 0; i < 3; i++) hitOne.push(wait(i * 90).then(function () { return shoot(layer, from, at, "bomb " + e.side, 380, -6); }));
-        return Promise.all(hitOne).then(function () { return Promise.all([e.hit ? burst(layer, at, true, "ground") : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
+        return Promise.all(hitOne).then(function () { return rollOut(layer, at, e, true, "ground"); });
       case "launch":
         return shoot(layer, from, at, "msl " + e.side, 700, 60).then(function () { return ring(layer, at, "warn", 20, 400); });
       case "intercept":
         return samShot(layer, from, at, e, 420, 30).then(function () { return samDice(layer, at, e, "air"); });
       case "salvo":
-        return Promise.all([e.hit ? burst(layer, at, true, "ground") : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]);
+        return rollOut(layer, at, e, true, "ground");
       case "kill": {
         var t = tok[e.unit], decoy = /decoy/.test(e.text);
         if (t) { var g = t.g; tween(300, function (k) { g.setAttribute("opacity", String(1 - k)); }).then(function () { release(e.unit); }); }
@@ -811,7 +832,7 @@ function play(map, events, opts) {
       case "ground":
         /* a ground fight between the two garrisons on a contested island */
         return shoot(layer, from, at, "aa " + e.side, 360, 4).then(function () {
-          return Promise.all([e.hit ? burst(layer, at, true, "ground") : puff(layer, at), dice(layer, at, e.pct, e.roll, e.hit)]); });
+          return rollOut(layer, at, e, true, "ground"); });
       case "damaged": return Promise.all([ring(layer, at, "warn", 18, 600), floatText(layer, at, "DAMAGED", "gold", 900)]);
       case "vp": {
         var where = at || placeOf(e.text);
@@ -843,7 +864,7 @@ function play(map, events, opts) {
   function step(e) {
     if (opts.onStep) opts.onStep(e);
     me.n++; ffAt(me.n);
-    captionSet(e.text, e.side, kindOf(e));
+    captionSet(captionStart(e), e.side, kindOf(e));
     var cells = e.at ? [e.at] : e.k === "vp" ? islandCells(e.text) : null;
     if (e.k === "inject") cells = null;   /* these draw their own area */
     capUnder((cells || []).concat(e.from ? [e.from] : []));
@@ -861,14 +882,17 @@ function play(map, events, opts) {
   me.total = (moves.length ? 1 : 0) + rest.length;
   var chain = Promise.resolve();
   if (moves.length) chain = chain.then(function () {
+    var ours = moves.filter(function (e) { return !e.foe; });
     var ms = moves.reduce(function (a, e) { if (a.indexOf(e.side) < 0) a.push(e.side); return a; }, []);
     me.n = 1; ffAt(1);
-    captionSet(moves.length === 1 ? moves[0].text : "Aircraft and units move (" + moves.length + ").", ms.length === 1 ? ms[0] : side, "move");
+    captionSet(ours.length === 1 ? ours[0].text : ours.length ? "Aircraft and units move (" + ours.length + ")." : "Enemy units move in sight.", ms.length === 1 ? ms[0] : side, "move");
     capUnder([]);
     return Promise.all(moves.map(function (e, i) {
-      return wait(Math.min(i * 120, 1500)).then(function () { var t = tok[e.unit]; return t ? moveTok(t.g, e.from, e.at, 3000, function (c) { flown(e.unit, c); }) : null; });
+      return wait(Math.min(i * 120, 1500)).then(function () { var t = tok[e.unit]; return t ? moveTok(t.g, e.from, e.at, 3000, function (c) { flown(e.unit, c); }, e.foe && t.info.kind === "air" ? null : e.way, e.foe ? e.way : null, e.foe) : null; });
     })).then(function () {
       openers_(map).forEach(function (o) { if (o.landed) o.landed(); });
+      /* one shot down that day waits where it was hit */
+      events.forEach(function (e) { var t = (e.k === "kill" || e.k === "lost") && e.at && tok[e.unit]; if (t && t.foe && !same(t.at, e.at)) { t.at = e.at; var p = mid(e.at); t.g.setAttribute("transform", "translate(" + p[0] + " " + p[1] + ")"); } });
       lurk(true);
       Object.keys(tok).forEach(function (id) { if (tok[id].info.alive) release(id); });
     });
