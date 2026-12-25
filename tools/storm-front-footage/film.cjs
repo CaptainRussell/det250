@@ -87,6 +87,8 @@ async function shoot(id, look) {
     await host.evaluate(([src, kit]) => {
       const K = "d250-storm-front-host-v1", M = JSON.parse(localStorage[K]);
       (0, eval)("({" + src + "})").stage(M, window.SFEngine, (0, eval)("(" + kit + ")")(M, window.SFEngine));
+      /* an island belongs to whoever's garrison the scene put on it */
+      SFEngine.SCENARIO.islands.forEach(i => { M.game.islands[i.id].holder = SFEngine.islandOwner(M.game, i); });
       const s = JSON.stringify(M); localStorage[K] = s; addEventListener("pagehide", () => { localStorage[K] = s; }); addEventListener("beforeunload", () => { localStorage[K] = s; });
     }, [fn.toString(), SCENES.__kit.toString()]);
     await host.reload(); await real(500);
@@ -98,6 +100,7 @@ async function shoot(id, look) {
   /* stop both clocks at the same moment, with the day's clock where the scene wants it (sc.left, seconds) */
   const T = await host.evaluate(l => { const d = (JSON.parse(localStorage["d250-storm-front-host-v1"]) || {}).deadline; return Math.max(l && d ? d - l * 1000 : 0, Date.now() + 1500); }, sc.left || 0);
   await host.clock.pauseAt(T); await p.clock.pauseAt(T); await real(200);
+  if (sc.ready) { await sc.ready(p); for (let i = 0; i < 5; i++) { await host.clock.runFor(300); await p.clock.runFor(300); await real(40); } }
   await p.evaluate(inPage); await p.evaluate(([x, y]) => FT.cur(x, y), [W / 2, H * .62]);
 
   const cdp = await c.newCDPSession(p);
