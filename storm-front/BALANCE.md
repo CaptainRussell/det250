@@ -4,7 +4,7 @@
 
 ## Easy computer (25 Dec 2026)
 
-90 matches a row on the Classic map (10 per pairing of styles): an Easy USA wins 2% against a Normal China, and an Easy China wins 9% against a Normal USA. With both on Normal it is USA 39%, China 57% (a small sample).
+90 matches a row on the Classic map (10 per pairing of styles): an Easy USA wins 13% against a Normal China, and an Easy China wins 38% against a Normal USA. Easy uses every ability and only builds up slower; the first version, which skipped some, won 2% and 9%. With both on Normal it is USA 39%, China 57% (a small sample).
 
 ## Two talent trees, no starting traits (25 Dec 2026)
 

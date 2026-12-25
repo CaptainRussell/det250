@@ -78,7 +78,7 @@ function drawPick() {
   [$("resolveBtn"), $("resetBtn")].forEach(function (b) { b.hidden = on; });
   if (!on) return;
   var opts = E.SEATS.map(function (q) { return [q.id, q.name]; }).concat([["all", "Whole staff"]]);
-  $("pick").innerHTML = '<h2>Practice a seat</h2><p class="note">Try your seat before the match. Fog of war is on. The other side is a computer staff: it lands garrisons, covers its islands and strikes what it can see, from its own fogged view. Easy moves slower and leaves a lot unused, so start there.</p>' +
+  $("pick").innerHTML = '<h2>Practice a seat</h2><p class="note">Try your seat before the match. Fog of war is on. The other side is a computer staff: it lands garrisons, covers its islands and strikes what it can see, from its own fogged view. Easy uses everything Normal does but builds up slower, so start there.</p>' +
     '<div class="fld"><span>Side</span><div class="seg">' + E.SIDES.map(function (s) { return '<button type="button" data-ps="' + s + '" aria-pressed="' + (pick.side === s) + '">' + NAME[s] + "</button>"; }).join("") + "</div></div>" +
     '<div class="fld"><span>Seat</span><div class="seg wrapseg">' + opts.map(function (q) { return '<button type="button" data-pseat="' + esc(q[0]) + '" aria-pressed="' + (pick.seat === q[0]) + '">' + esc(q[1]) + "</button>"; }).join("") + "</div></div>" +
     '<div class="fld"><span>Computer</span><div class="seg">' + [["easy", "Easy"], ["normal", "Normal"]].map(function (q) { return '<button type="button" data-plevel="' + q[0] + '" aria-pressed="' + ((pick.level || "easy") === q[0]) + '">' + q[1] + "</button>"; }).join("") + "</div></div>" +
