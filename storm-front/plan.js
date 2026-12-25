@@ -296,10 +296,11 @@ function introHtml(k, plan) {
 /* The first screen of planning (Captain Russell, 25 Dec 2026): the match's three phases, before step 1. It is only for
    reading, so it holds nobody up: each screen presses Start planning when it is ready. */
 function phasesHtml(side) {
+  var cn = side === "china" ? "-china" : "";   /* each side has its own photos */
   var cards = [
-    ["Planning", STEPS.length + " steps", "br-coa", "Your staff builds its plan before the first day.", ["The A5/A9 leads every step but the last.", "The JFACC picks the course of action (COA).", "Everyone else helps out loud: your units have to carry out the plan."]],
+    ["Planning", STEPS.length + " steps", "br-coa" + cn, "Your staff builds its plan before the first day.", ["The A5/A9 leads every step but the last.", "The JFACC picks the course of action (COA).", "Everyone else helps out loud: your units have to carry out the plan."]],
     ["Execution", SC.turns + " days", side === "china" ? "j20" : "f22", "You carry out the plan while the enemy carries out theirs.", ["Every seat gives its orders for the day before the clock runs out.", "The JFACC approves requests for units and spending.", "Both sides' orders then play out at the same time on the map.", "Win with the most Victory Points after day " + SC.turns + ", or by destroying the enemy Main Base."]],
-    ["Debrief", "After the last day", "br-debrief", "Both sides look back at the whole match together.", ["Replay any day and see what each side could and couldn't see.", "The A5/A9 compares the plan to what happened.", "Talk through what went well and what you would change."]]
+    ["Debrief", "After the last day", "br-debrief" + cn, "Both sides look back at the whole match together.", ["Replay any day and see what each side could and couldn't see.", "The A5/A9 compares the plan to what happened.", "Talk through what went well and what you would change."]]
   ];
   return '<div class="phases">' + cards.map(function (c, i) {
     return '<section class="phase' + (i ? "" : " now") + '">' + art(c[2]) + "<div><h3><i>" + (i + 1) + "</i>" + c[0] + "<small>" + c[1] + '</small></h3><p>' + esc(c[3]) + "</p><ul>" + c[4].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div></section>"; }).join("") + "</div>";

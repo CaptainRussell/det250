@@ -80,12 +80,12 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'tal-reserve':('Reserve Force J-35A.jpg',.5,.5),'tal-layered':('Layered Defense HQ-9B.jpg',.5,.5),
  'tal-cstealth':('Counter Stealth Radar JY-27A.jpg',.5,.5),'tal-relaunch':('Rapid Relaunch Launch.webp',.5,.5),
  'tal-tel':('Rapid Relaunch Launchers.jpg',.5,.5),'tal-heavy':('Heavier Loads H-6K.jpg',.5,.5),'tal-sattgt':('Satellite Targeting.jpg',.5,.52),
- 'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-command':('Briefing Commander.webp',.6,.4),
+ 'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-coa-china':('China Planning.jpeg',.5,.5),'br-debrief-china':('China Debrief.jpg',.5,1),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
 # cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: a thin line down the edges, or a watermark at the foot
-CUT={'tal-cruise':(0,.137,1,.816),'tal-massprod':(0,.135,1,.865),'tal-cstealth':(.005,.025,.995,.82),
+CUT={'br-debrief-china':(0,.01,1,.895),'tal-cruise':(0,.137,1,.816),'tal-massprod':(0,.135,1,.865),'tal-cstealth':(.005,.025,.995,.82),
      'task-hunt':(0,0,1,.985),'base-main-china':(.35,.08,1,.73),'sam-stealth':(0,0,1,.93),'sam-stealth-china':(0,.165,.748,.73),'sam-hitrun-china':(.005,.005,.995,.995),'perk-air-china':(.008,0,1,1),
      'lo-sead-china':(0,0,.885,1),'perk-seize-china':(0,0,1,.89),'perk-air-usa':(0,.155,1,.85),'u-rrr-china':(.17,.12,.985,.93),'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
 # where the aircraft sits in its photo (left, top, right, bottom, 0 to 1): the crop centers on it and it fills about
