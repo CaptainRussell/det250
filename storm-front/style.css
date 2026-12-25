@@ -1831,35 +1831,13 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .gfight .gfr.usa b{color:#60a5fa} .gfight .gfr.china b{color:#fb923c}
 
 /* Deeper combat options (Captain Russell, 21 Dec 2026, gameplay review): each one simple choice with one short line.
-   The loadout and the fighter task keep a two-line note so changing them never resizes the card. A2 designations wear
-   a crosshair in the A2's color (teal); the enemy SAMs a selected SEAD jet can reach get a dashed ring in the A3's color. */
+   The loadout and the fighter task keep a two-line note so changing them never resizes the card. The A2's area
+   is a bubble in the A2's color (teal, .rb.mk); the enemy SAMs a selected SEAD jet can reach get a dashed ring in the A3's color. */
 .uacts .fpick{flex:1 1 100%;display:flex;flex-direction:column;gap:3px}
 .uacts .fpick .fnote{font-size:11.5px;line-height:1.3;color:var(--d250-soft);min-height:2.6em}
-.chip .mkx{flex:0 0 auto;width:10px;height:10px;margin-right:1px;color:#3fc1ae;background:#0b1f1c;border-radius:50%}
-.layout.game .chip .mkx{width:calc(var(--c) * .23);height:calc(var(--c) * .23)}
-.chip.marked{box-shadow:0 0 0 1.5px #3fc1ae,0 0 7px 1px rgba(63,193,174,.85);z-index:2}
-.cl .mkb{position:absolute;left:6%;bottom:18%;width:calc(var(--c) * .3);height:calc(var(--c) * .3);min-width:12px;min-height:12px;z-index:2;color:#3fc1ae;filter:drop-shadow(0 0 2px #000)}
-.cl .mkb .mkx{width:100%;height:100%;background:#0b1f1c;border-radius:50%;display:block}
-.mkbox{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:8px 0;padding:8px 10px;border-radius:10px;border:1.5px solid rgba(63,193,174,.55);background:rgba(63,193,174,.08);font-size:12.5px;line-height:1.35}
-.mkbox.on{border-color:#3fc1ae;background:rgba(63,193,174,.16);box-shadow:0 0 8px rgba(63,193,174,.35)}
-.mkbox small{color:var(--d250-soft);font-size:11.5px}
-.mkbox.ro{flex-direction:row;align-items:center;gap:8px}
-.mkbox.ro b{color:#5eead4;margin-right:4px}
+.mkbox{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 10px;border-radius:10px;border:1.5px solid rgba(63,193,174,.55);background:rgba(63,193,174,.08);font-size:12.5px;line-height:1.35}
+.mkbox b{color:#5eead4;margin-right:4px}
 .mkbox>.mkx{width:22px;height:22px;flex:none;color:#3fc1ae}
-.mkbtn{display:inline-flex;align-items:center;gap:6px;border-color:#3fc1ae}
-.mkbtn .mkx{width:15px;height:15px;flex:none;color:#3fc1ae}
-.mkbtn.on{border-color:var(--d250-line-strong)}
-.mkbtn:disabled{opacity:.5}
-.btn.xs.mkbtn{gap:4px;white-space:nowrap}
-.btn.xs.mkbtn .mkx{width:12px;height:12px}
-.bprov li .mkbtn,.bprov li .mktag{margin-left:6px;vertical-align:middle}
-.tag.mktag{display:inline-flex;align-items:center;gap:4px;border-color:#3fc1ae;color:#5eead4}
-.tag.mktag .mkx{width:11px;height:11px}
-.aopts .mkrow{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid #3fc1ae;border-radius:999px;font-size:12.5px}
-.aopts .mkrow .mkx{width:14px;height:14px;color:#3fc1ae}
-.aopts .mkrow small{color:var(--d250-soft)}
-@media (prefers-reduced-motion:no-preference){.chip.marked{animation:mkpulse 2.2s ease-in-out infinite}}
-@keyframes mkpulse{50%{box-shadow:0 0 0 1.5px #3fc1ae,0 0 2px 0 rgba(63,193,174,.4)}}
 
 /* ---------- Planning and AAR clarity pass (Captain Russell, 21 Dec 2026) ---------- */
 /* the planning room head: the side and its tools on one row, the step tabs under it, so Who does what? never wraps
@@ -2357,10 +2335,8 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .chip.mt.picked>b{background:var(--d250-pick);color:#16161a}
 /* damaged, designated and in SEAD reach: a ring round the shape */
 .chip.mt.dmg{outline:0}
-.chip.mt.dmg::before,.chip.mt.marked::before{content:"";position:absolute;left:50%;top:calc(var(--us) * .5);width:calc(var(--us) * .98);height:calc(var(--us) * .98);transform:translate(-50%,-50%);border-radius:50%;border:2px dashed #f59e0b;pointer-events:none}
+.chip.mt.dmg::before{content:"";position:absolute;left:50%;top:calc(var(--us) * .5);width:calc(var(--us) * .98);height:calc(var(--us) * .98);transform:translate(-50%,-50%);border-radius:50%;border:2px dashed #f59e0b;pointer-events:none}
 .chip.mt.gnd::before{top:calc(var(--us) * .4)!important}
-.chip.mt.marked::before{border:2px solid #3fc1ae;box-shadow:0 0 7px 1px rgba(63,193,174,.85)}
-.chip.mt.marked{box-shadow:none;animation:none}
 .chip.mt .mkx,.layout.game .chip.mt .mkx{position:absolute;top:0;right:-4%;width:calc(var(--c) * .24);height:calc(var(--c) * .24);margin:0;z-index:2}
 .chip.mt.going::after{position:absolute;top:0;left:0;margin:0;font-size:calc(var(--c) * .2);text-shadow:0 0 3px #000}
 .chip.mt .hp{padding:0 .25em}
@@ -2740,6 +2716,8 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .ov .rb>path{fill:var(--st);fill-opacity:.15;stroke:var(--st);stroke-width:2.4}
 .ov .rb.more>path{fill-opacity:.05;stroke-width:1.6;stroke-dasharray:8 5}
 .ov .rb.now>path{fill-opacity:.05;stroke-opacity:.65;stroke-width:1.4;stroke-dasharray:4 4}
+.ov .rb.mk>path{fill-opacity:.12;stroke-width:3}
+.ov .mkc{fill:none;stroke:var(--st);stroke-width:2.4;stroke-linecap:round;opacity:.9}
 .ov .rb.took>path{fill-opacity:.08;stroke-width:1.6}
 .ov .rb rect,.ov .rt rect{fill:var(--st);stroke:#0b1220;stroke-opacity:.6}
 .ov .rb text,.ov .rt text{font-size:10.5px;font-weight:800;text-anchor:middle;fill:#12141b}

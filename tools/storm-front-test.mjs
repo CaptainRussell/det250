@@ -1429,9 +1429,9 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   g = pin(E.newGame({ seed: 83 })); noSams(g);
   fa = place(g, "usa", "F-22 1", 8, 4); place(g, "china", "J-20 1", 8, 3);
   const dh = place(g, "china", "H-6K 1", 7, 3);
-  r = E.resolve(g, { usa: { mark: [dh.id] } });
+  r = E.resolve(g, { usa: { mark: [6, 3] } });
   sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
-  ok(sh && sh.target === dh.id && sh.pct === E.odds(g, fa, dh, "aa", { hunt: true }).pct, "a fighter goes for the A2's designated bomber first, past the enemy fighter");
+  ok(sh && sh.target === dh.id && sh.pct === E.odds(g, fa, dh, "aa", { hunt: true }).pct, "a fighter goes for the bomber in the A2's area first, past the enemy fighter");
   // D3 SEAD loadout
   g = pin(E.newGame({ seed: 84 })); noSams(g);
   const f35 = place(g, "usa", "F-35A 1", 6, 4);
@@ -1471,28 +1471,39 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(r.events.some(e => e.k === "sead"), "SEAD can hit a SAM on a home base from day 1");
   // D4 A2 target designation
   ok(E.seatTeam("A2").indexOf("mark") >= 0, "the A2 writes the designations");
+  // one area of 7 cells a day, anywhere on the map (25 Dec 2026)
   g = pin(E.newGame({ seed: 85 })); noSams(g);
-  const tgt = place(g, "china", "J-35A 1", 9, 6); tgt.parked = true;
-  const far = byLabel(g, "china", "J-20 1");
-  const seen = E.visNow(g, "usa", {}).units;
-  const sm = g.units.filter(u => u.side === "china" && u.alive && seen[u.id]).map(u => u.id);
-  v = E.validate(g, "usa", { mark: [far.id] });
-  ok(!seen[far.id] && !v.orders.mark.length && v.errors.some(e => /Designation/.test(e)), "the A2 can't mark a target the side doesn't see");
-  if (sm.length) { v = E.validate(g, "usa", { mark: sm.slice(0, 1) }); ok(v.orders.mark.length === 1 && !v.errors.length, "the A2 can mark a target the side sees"); }
-  // a strike on a designated target gets +1, and an unnamed strike goes for the designated target in the cell
-  g = pin(E.newGame({ seed: 85 })); noSams(g);
+  v = E.validate(g, "usa", { mark: [0, 0] });
+  ok(v.orders.mark.join() === "0,0" && !v.errors.length, "the A2 can designate an area in the fog");
+  for (const bad of [[-1, 3], [16, 3], [4, 14], [1.5, 2], ["u1"], ["u1", "u2"], [1, 2, 3]]) {
+    v = E.validate(g, "usa", { mark: bad });
+    ok(!v.orders.mark.length && v.errors.some(e => /Designation/.test(e)), "not an area: " + JSON.stringify(bad));
+  }
+  v = E.validate(g, "usa", { mark: [] });
+  ok(!v.orders.mark.length && !v.errors.length, "no area is fine");
+  let inside = 0;
+  for (let y = 0; y < 14; y++) for (let x = 0; x < 16; x++) if (E.inMark([8, 6], x, y)) inside++;
+  ok(inside === 7 && E.inMark([8, 6], 8, 6) && !E.inMark([8, 6], 10, 6) && !E.inMark([], 8, 6), "the area is 7 cells");
   const ta = place(g, "china", "J-35A 1", 9, 6); ta.parked = true;
-  const tb = place(g, "china", "J-35A 2", 9, 6); tb.parked = true;
-  const sk = place(g, "usa", "B-2 1", 10, 6), eye = place(g, "usa", "E-3G 1", 11, 6);
-  const sees2 = E.visNow(g, "usa", {}).units;
-  ok(sees2[ta.id] && sees2[tb.id], "the E-3G sees both jets");
-  let rA = E.resolve(g, { usa: { units: { [sk.id]: { strike: { x: 9, y: 6 } } } } });
-  let rB = E.resolve(g, { usa: { units: { [sk.id]: { strike: { x: 9, y: 6 } } }, mark: [tb.id] } });
-  const sA = rA.events.find(e => e.k === "strike" && e.unit === sk.id), sB = rB.events.find(e => e.k === "strike" && e.unit === sk.id);
-  ok(sB && sB.target === tb.id, "an unnamed strike goes for the designated target");
-  ok(sA && sB && sB.pct === Math.min(95, sA.pct + 15), "a designated target gives the strike +1 (" + (sA && sA.pct) + "% to " + (sB && sB.pct) + "%)");
-  v = E.validate(g, "usa", { mark: [ta.id, tb.id, eye.id] });
-  ok(v.orders.mark.length <= 2, "two designations a day at most");
+  const sk = place(g, "usa", "B-2 1", 10, 6); place(g, "usa", "E-3G 1", 11, 6);
+  const hit = mark => E.resolve(g, { usa: { units: { [sk.id]: { strike: { x: 9, y: 6 } } }, mark } }).events.find(e => e.k === "strike" && e.unit === sk.id);
+  const s0 = hit([]), s1 = hit([9, 6]), s2 = hit([8, 6]), s3 = hit([5, 6]);
+  ok(s0 && s1.pct === Math.min(95, s0.pct + 15) && s1.pct > s0.pct, "a strike into the area hits 15% better (" + s0.pct + "% to " + s1.pct + "%)");
+  ok(s2.pct === s1.pct, "the ring around the center counts too");
+  ok(s3.pct === s0.pct, "a strike outside the area gets nothing");
+  // an aircraft that flies into the area today is in it: the A2 guesses where it will be
+  g = pin(E.newGame({ seed: 86 })); noSams(g);
+  const f22 = place(g, "usa", "F-22 1", 8, 4); place(g, "china", "J-20 1", 9, 3);
+  const h6 = place(g, "china", "H-6K 1", 6, 2);
+  ok(!E.inMark([7, 4], 6, 2) && E.inMark([7, 4], 7, 3), "the bomber starts the day outside the area");
+  r = E.resolve(g, { usa: { mark: [7, 4] }, china: { units: { [h6.id]: { to: [7, 3] } } } });
+  sh = r.events.find(e => e.k === "shot" && e.unit === f22.id);
+  ok(sh && sh.target === h6.id, "a bomber that flies into the area is shot at first");
+  // SEAD into the area
+  g = pin(E.newGame({ seed: 84 })); noSams(g);
+  fx = place(g, "usa", "F-35A 1", 6, 4); hx = place(g, "china", "HQ-9 1", 4, 5); hx.ammo = 4;
+  const sead = mark => E.resolve(g, { usa: { units: { [fx.id]: { loadout: "sead" } }, mark } }).events.find(e => e.k === "sead");
+  ok(sead([3, 5]).pct === sead([]).pct + 15, "SEAD into the area hits 15% better");
 }
 
 // Logistics and Research pay out the moment they are locked in (Captain Russell, 21 Dec 2026)
