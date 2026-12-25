@@ -130,6 +130,9 @@ function samMode(u) { var m = u && u.mode; return SAM_MODES[m] ? m : "sensors"; 
 function reloadsFor(st, side) { return 2 + buildings(st, side, "munitions").filter(function (b) { return placeIsOwn(st, side, b.place); }).length; }
 /* A posture is locked in like the main effort (Captain Russell, 21 Dec 2026): it takes effect the moment it is locked
    and can't change again until the next day. The host writes it onto the live game. */
+/* Enhanced Sensors sees farther only for the day it is locked in (or ordered), like the Intelligence main effort
+   (Captain Russell, 25 Dec 2026); the next day it is picked again. */
+function sensing(st, u) { return postureLocked(st, u) && !!def(u).sam && samMode(u) === "sensors"; }
 function postureLocked(st, u) { return !!(u && u.modeDay === st.turn); }
 function lockPosture(st, side, id, mode) {
   var u = unitById(st, id), d = u && def(u);
@@ -703,7 +706,7 @@ function sensorOf(st, u, intel) {
   if (inEffect(st, "seafog", u.x, u.y)) return {x: u.x, y: u.y, see: 0, seeStealth: 0};   /* blind in the fog */
   var ew = d.role === "Early warning", fuse = rank(st, u.side, "sensor") >= (d.role === "ISR drone" ? 1 : ew ? 2 : 9) ? 1 : 0;   /* Sensor fusion */
   var plus = ((d.kind === "ground" || d.kind === "decoy") && tileAt(u.x, u.y) === "hills" ? 1 : 0);
-  var es = d.sam && samMode(u) === "sensors" ? 1 : 0;   /* Enhanced Sensors */
+  var es = sensing(st, u) ? 1 : 0;   /* Enhanced Sensors */
   return {x: u.x, y: u.y, see: d.see + plus + fuse + intel + es, seeStealth: (d.seeStealth || 1) + plus + (ew ? fuse : 0) + (d.sam && has(st, u.side, "cstealth") ? 1 : 0) + intel};
 }
 function sensors(st, side) {
@@ -1447,7 +1450,7 @@ function resolve(prev, rawOrders) {
     Object.keys(O[s].posture).forEach(function (bid) { st.bases[bid].posture = O[s].posture[bid]; });
     Object.keys(O[s].units).forEach(function (id) {
       var u = unitById(st, id), o = O[s].units[id];
-      if (o.mode) u.mode = o.mode;
+      if (o.mode) { u.mode = o.mode; u.modeDay = st.turn; }
       if (o.loadout) u.loadout = o.loadout;
       if (o.task) u.task = o.task;
       if (o.looks && o.looks !== u.looks) dress(st, u, o.looks);
@@ -1625,7 +1628,7 @@ function resolve(prev, rawOrders) {
   st.units.forEach(function (s) {
     var d = def(s);
     if (!s.alive || !d.sam || s.aboard || magOf(s) <= 0 || offline[s.id]) return;
-    var them = OTHER[s.side], rg = samRangeOf(st, s), own = {x: s.x, y: s.y, see: Math.max(d.see + (samMode(s) === "sensors" ? 1 : 0), rg), seeStealth: sensorOf(st, s, 0).seeStealth || 1}, most = d.samShots + (has(st, s.side, "layered") ? 1 : 0);
+    var them = OTHER[s.side], rg = samRangeOf(st, s), own = {x: s.x, y: s.y, see: Math.max(d.see + (sensing(st, s) ? 1 : 0), rg), seeStealth: sensorOf(st, s, 0).seeStealth || 1}, most = d.samShots + (has(st, s.side, "layered") ? 1 : 0);
     var tgts = st.units.filter(function (t) {
       if (t.side !== them || !airborne(t) || dist(s.x, s.y, t.x, t.y) > rg) return false;
       return radarSees(own, t) || sharedSees(s, t);
@@ -2284,7 +2287,7 @@ var Engine = {
   unitCost: unitCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, xpFor: xpFor, xpOf: xpOf, gainXp: gainXp, XP: XP, rank: rank, learnWhy: learnWhy, learn: learn, rankText: rankText, BRANCHES: SF.BRANCHES, projected: projected, fieldAt: fieldAt, fieldCells: fieldCells, islandOwner: islandOwner, isCoast: isCoast,
-  closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, postureLocked: postureLocked, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
+  closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
   BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,

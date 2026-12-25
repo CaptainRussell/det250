@@ -744,7 +744,9 @@ function make(cfg) {
       now = Object.assign({}, g, {units: g.units.filter(function (u) {
         /* a new unit sees nothing until it arrives */
         return u.side !== sd || old[u.id] || !due.some(function (e) { return sameAt(e, u.x, u.y) && (e.text || "").indexOf(" " + u.label + " arrives") >= 0; });
-      }).map(function (u) { var p = u.side === sd && q.pos[u.id]; return p && (p[0] !== u.x || p[1] !== u.y) ? Object.assign({}, u, {x: p[0], y: p[1]}) : u; })});
+      }).map(function (u) { var p = u.side === sd && q.pos[u.id]; return p && (p[0] !== u.x || p[1] !== u.y) ? Object.assign({}, u, {x: p[0], y: p[1]}) : u; })
+        /* Enhanced Sensors lasts through the day's playback, then ends */
+        .map(function (u) { return u.side === sd && U[u.type].sam && u.modeDay === ui.before.turn ? Object.assign({}, u, {modeDay: g.turn}) : u; })});
     }
     var end = E.sightOf(cfg.state(), sd), cur = seesWithout(now, sd, shut, isl, q && ui.beforeIsr === sd), vc = Object.assign({}, cur.cells);
     Object.keys(v.cells).forEach(function (k) { if (!end.cells[k]) vc[k] = true; });   /* what no sensor explains, a satellite photo, stays */
@@ -756,6 +758,8 @@ function make(cfg) {
   }
   /* Locking in the Intelligence main effort opens the extra sight one unit at a time (Captain Russell, 24 Dec 2026): ui.isr
      holds the steps, nearest the Main Base first, and what a step adds stays under the fog until its turn. */
+  /* was = {g: the state before the change, isr: whether Intelligence was already on, sam: the SAM just locked in}, or null
+     when the main effort itself is what changed */
   function isrSteps(v, fog, plus, was) {
     var g = st(), sd = v.side, by = {}, main = Object.keys(g.bases).map(function (k) { return g.bases[k]; }).filter(function (b) { return b.side === sd && b.kind === "main"; })[0];
     var add = function (x, y, see, name) { var k = x + "," + y; if (see > 0 && !(by[k] && by[k].r >= see)) by[k] = {at: [x, y], r: see, name: name, cells: [], units: []}; };
@@ -764,9 +768,12 @@ function make(cfg) {
     var steps = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return main ? E.dist(main.x, main.y, a.at[0], a.at[1]) - E.dist(main.x, main.y, b.at[0], b.at[1]) : 0; });
     var first = function (x, y) { return steps.filter(function (s) { return E.dist(s.at[0], s.at[1], x, y) <= s.r; })[0]; };
     Object.keys(v.cells).forEach(function (k) { var c = xyOf(k), s = fog[k] && first(c[0], c[1]); if (s) s.cells.push(c); });
-    var plain = E.sightOf(was ? Object.assign({}, g, {upgrades: Object.assign({}, g.upgrades, was)}) : g, sd, !!was && plus > 0).units;
+    var plain = E.sightOf(was ? was.g : g, sd, !!was && was.isr).units;
     v.enemies.forEach(function (u) { var s = !plain[u.id] && first(u.x, u.y); if (s) s.units.push(u.id); else if (was && !plain[u.id]) steps.push({at: [u.x, u.y], r: 1, name: "", cells: [], units: [u.id]}); });
-    return steps.filter(function (s) { return s.cells.length || s.units.length; });
+    var out = steps.filter(function (s) { return s.cells.length || s.units.length; });
+    /* a SAM whose extra cell was already in view still sweeps its radar once */
+    if (!out.length && was && was.sam) out.push({at: [was.sam.x, was.sam.y], r: E.sensorOf(g, was.sam, plus).see, name: was.sam.label, cells: [], units: []});
+    return out;
   }
   function isrView(v) {
     var q = ui.isr; if (!v || !q || q.side !== v.side || q.turn !== v.turn || busyFx()) return v;
@@ -1054,14 +1061,21 @@ function make(cfg) {
        (Captain Russell, 21 Dec 2026) */
     var intelOn = !!(sd && O() && O().meLock && O().mainEffort === "isr");
     if (!busyFx() && !g.over) ui.isrOn = intelOn ? sd : null;   /* the day's sensors keep the bonus while it plays back */
-    var fogNow = {}, mem = ui.mem || (ui.mem = {}), fogKey = (sd || "white") + ":" + g.turn + (intelOn ? ":isr" : "") + (sd ? ":" + E.rank(g, sd, "sensor") + E.rank(g, sd, "sigint") : "");
+    /* own SAMs with Enhanced Sensors locked in today: the extra vision opens the same way the moment one is locked in
+       (Captain Russell, 25 Dec 2026) */
+    var sense = sd ? g.units.filter(function (u) { return u.side === sd && u.alive !== false && !u.aboard && u.x != null && E.sensing(g, u); }).map(function (u) { return u.id; }) : [];
+    var fogNow = {}, mem = ui.mem || (ui.mem = {}), fogKey = (sd || "white") + ":" + g.turn + (intelOn ? ":isr" : "") + (sd ? ":" + E.rank(g, sd, "sensor") + E.rank(g, sd, "sigint") + sense.join("") : "");
     /* research that sees farther opens the same way the moment the A5/A9 picks it (Captain Russell, 25 Dec 2026) */
     var upWas = mem.upg && mem.upgSide === sd ? mem.upg : null, upNow = sd && g.upgrades && g.upgrades[sd] && g.upgrades[sd].done || {};
     var saw = upWas && ((upWas.sensor || 0) < (upNow.sensor || 0) || (upWas.sigint || 0) < (upNow.sigint || 0)), sawMe = intelOn && !!mem.fogKey && mem.fogKey.indexOf(sd + ":" + g.turn + ":isr") < 0;
-    if (!busyFx()) { mem.upg = Object.assign({}, upNow); mem.upgSide = sd; }
+    var newSam = mem.sense ? sense.filter(function (id) { return mem.sense.indexOf(id) < 0; }) : [];
+    if (!busyFx()) { mem.upg = Object.assign({}, upNow); mem.upgSide = sd; mem.sense = sense; }
     var unfog = mem.fog && mem.fogSide === (sd || "white") && (mem.fogKey !== fogKey || busyFx() || ui.isr) ? mem.fog : null;
-    if (unfog && (sawMe || saw) && v && !busyFx() && mem.fogKey.indexOf(sd + ":" + g.turn + ":") === 0 && root.SFFX && root.SFFX.intelReveal && !(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
-      var isr = {side: sd, turn: g.turn, steps: isrSteps(v, mem.fog, intelOn ? 2 : 0, saw && !sawMe ? (function () { var q = {}; q[sd] = Object.assign({}, g.upgrades[sd], {done: upWas}); return q; })() : null)};
+    if (unfog && (sawMe || saw || newSam.length) && v && !busyFx() && mem.fogKey.indexOf(sd + ":" + g.turn + ":") === 0 && root.SFFX && root.SFFX.intelReveal && !(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      var isr = {side: sd, turn: g.turn, steps: isrSteps(v, mem.fog, intelOn ? 2 : 0, sawMe ? null : (function () {
+        var q = Object.assign({}, g, {units: g.units.map(function (u) { return newSam.indexOf(u.id) >= 0 ? Object.assign({}, u, {modeDay: 0}) : u; })});
+        if (saw) { var up = {}; up[sd] = Object.assign({}, g.upgrades[sd], {done: upWas}); q.upgrades = Object.assign({}, g.upgrades, up); }
+        return {g: q, isr: intelOn, sam: newSam.length ? unit(newSam[0]) : null}; })())};
       if (isr.steps.length) { ui.isr = isr; mem.fogKey = fogKey; setTimeout(function () { isrPlay(isr); }, 30); return drawMap(); }
     }
     var fresh = mem.sel !== ui.sel; mem.sel = ui.sel;

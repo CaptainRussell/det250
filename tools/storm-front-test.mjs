@@ -1535,6 +1535,12 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const landed = r2.state.units.find(u => u.id === gq.id);
   ok(landed && !landed.aboard && landed.x === tav[0] && landed.y === tav[1] && E.cargoEmpty(r2.state, byLabel(r2.state, "usa", "C-17 1")), "the same garrison lands on the island and the airlifter is empty");
   ok(!r2.events.some(e => e.k === "drop" && /supply/.test(e.text)) && r2.state.units.filter(u => u.side === "usa" && u.type === "garrison").length === 1, "landing costs nothing more and makes no new troops");
+  // Enhanced Sensors sees farther only on the day it is locked in (25 Dec 2026)
+  { const g = E.newGame({ seed: 85 }), p = byLabel(g, "usa", "Patriot 1"), base = E.sensorOf(g, p, 0).see;
+    ok(!E.sensing(g, p) && E.lockPosture(g, "usa", p.id, "sensors") && E.sensorOf(g, p, 0).see === base + 1, "locking in Enhanced Sensors adds 1 vision at once");
+    const n = E.resolve(g, {}).state, q = byLabel(n, "usa", "Patriot 1");
+    ok(!E.sensing(n, q) && E.sensorOf(n, q, 0).see === base, "and it ends with the day");
+    const g2 = E.newGame({ seed: 85 }), p2 = byLabel(g2, "usa", "Patriot 1"); E.lockPosture(g2, "usa", p2.id, "scoot"); ok(E.sensorOf(g2, p2, 0).see === base, "Hit and Run adds none"); }
   // unloading (25 Dec 2026)
   { const g = E.newGame({ seed: 84 }), c = byLabel(g, "usa", "C-17 1"), t = E.addUnit(g, "usa", "redhorse", [c.x, c.y]), gr = E.addUnit(g, "usa", "garrison", [c.x, c.y]);
     ok(E.lockCargo(g, "usa", c.id, [t.id]) && E.unloadNow(g, "usa", c.id, t.id) && !t.aboard && E.cargoEmpty(g, c), "a loaded engineer team comes off again on the base");
