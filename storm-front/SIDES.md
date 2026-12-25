@@ -11,7 +11,7 @@ A near mirror match: both sides share the core rules, seats, buildings, planning
 - The same production buildings, support buildings, and the same decoys. The same SAM postures (Enhanced Sensors, Rapid Deployment), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs and engineer teams move 2 cells a day over land.
 - The same five COAs and the same five main efforts.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries (Patriot / HQ-9) start with the same numbers too.
-- The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), Track and Target (a scout drone follows one enemy unit a day), and tankers that refuel within 3 cells.
+- The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), Track and Target (a radar plane follows one enemy unit a day), and tankers that refuel within 3 cells.
 - Kill points are a quarter of the unit's listed cost before Mass production, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.
 
 ## Aircraft that differ
@@ -21,7 +21,7 @@ A near mirror match: both sides share the core rules, seats, buildings, planning
 | Air superiority | F-22: cost 7, move 4, very low observable (stealth 2), starts at 85% in air combat at 1 cell, enemy shots at it hit 30% less often | J-20: cost 6, move 5, stealthy (stealth 1), starts at 70% in air combat at 2 cells, enemy shots at it hit 15% less often, strikes at 40% (the F-22 at 25%) |
 | Stealth multirole | F-35A: cost 6, sees 2, sees stealth 2, starts at 70% in air combat | J-35A: cost 5, sees 1, sees stealth 1, starts at 55% in air combat |
 | Bomber | B-2: cost 9, stealthy, fuel range 8, strikes at 70%, 2 stealthy JASSM-ER salvos at 4 cells | H-6K: cost 5, not stealthy, fuel range 6, strikes at 40%, 1 CJ-20 salvo at 5 cells (SAMs shoot normally) |
-| Early warning | E-3G: sees 4 cells, stealth too | KJ-500: the same |
+| Early warning | E-3G: cost 4, sees 4 cells, stealth too, carries Track and Target | KJ-500: the same |
 
 In short: US jets are the better dogfighters and the stealthier ones; the J-20 flies farther in a day and shoots from farther, and Chinese jets cost less.
 
@@ -35,7 +35,7 @@ There are no starting traits (Captain Russell, 25 Dec 2026). What used to be a t
 |---|---|---|
 | Idea | Quality and reach: better jets, farther legs, more to see | Mass and home field: missiles, a wall of SAMs, more units |
 | Branches | Air Dominance, Global Reach, Information Advantage | Rocket Force, Integrated Air Defense, Mass |
-| Top talents | First look, first shot; Island bases; Signals intelligence | Rapid relaunch; Layered defense; Swarm |
+| Top talents | First look, first shot; Island bases; Signals intelligence | Rapid relaunch; Layered defense; Mass production |
 
 Only China has a unit of its own, the **DF-26 battery** (cost 6, A3, needs the Weapons Storage Area and the DF-26 talent): it moves 1 cell a day over land and fires at any cell within 8 every other day, 2 damage, intercepted like a salvo. The CCA wingman, the ACE strip, Decentralized execution and Rapid fielding left the game the same day.
 

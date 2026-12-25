@@ -220,7 +220,7 @@ function orders(game, side, opts) {
   if (seadTgt) aimed[seadTgt] = (aimed[seadTgt] || 0) + 1;
   var guns = mine.filter(function (u) { return U[u.type].aa && u.x != null; }).map(function (u) { return (o.units[u.id] || {}).to || [u.x, u.y]; });
   var val = function (f) { return (aimed[f.id] || 0) * 20 + (U[f.type].kind === "air" && !f.parked && guns.some(function (p) { return E.dist(p[0], p[1], f.x, f.y) <= 3; }) ? 10 : 0) + (U[f.type].cost || 0); };
-  var trk = foes.filter(function (f) { return U[f.type] && U[f.type].kind !== "sea" && E.trackDrone(st, side, f, o); }).sort(function (p, q) { return val(q) - val(p) || (p.id < q.id ? -1 : 1); })[0];
+  var trk = foes.filter(function (f) { return U[f.type] && U[f.type].kind !== "sea" && E.trackRadar(st, side, f, o); }).sort(function (p, q) { return val(q) - val(p) || (p.id < q.id ? -1 : 1); })[0];
   o.mark = trk ? [trk.id] : [];
   var eMain = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === them && b.kind === "main"; })[0];
   var guess = SC.bases.filter(function (b) { return b.side === them && b.kind === "main"; })[0];
@@ -288,8 +288,8 @@ function orders(game, side, opts) {
   if (!offDay) talentOrder(style, side).forEach(function (k) { if (!(easy && o.learn.length) && E.learn(tree, side, k)) o.learn.push(k); });
   var T = function (u, c) { return "unit:" + (side === "usa" ? u : c); };
   var want = style === "aggressive" ? [T("f35", "j35"), T("b2", "h6k"), T("f22", "j20"), T("kc46", "yy20")]
-    : style === "defensive" ? [T("patriot", "hq9"), T("f22", "j20"), T("e3", "kj500"), T("f35", "j35")]
-    : [T("f35", "j35"), T("kc46", "yy20"), T("b2", "h6k"), T("e3", "kj500"), T("patriot", "hq9")];
+    : style === "defensive" ? [T("patriot", "hq9"), T("f22", "j20"), T("f35", "j35")]
+    : [T("f35", "j35"), T("kc46", "yy20"), T("b2", "h6k"), T("patriot", "hq9")];
   /* a lost engineer team is replaced while it still wants Outposts */
   if ((ops < 1 && game.turn <= 6 || Object.keys(st.bases).some(function (k) { return st.bases[k].side === side && st.bases[k].runway === "cratered"; })) && !mine.some(function (q) { return U[q.type].eng; })) { var ea = E.arrivalsFor(st, side, side === "usa" ? "redhorse" : "cneng")[0]; if (ea) tryBuy(T("redhorse", "cneng"), ea); }
   /* garrisons (bought units since 21 Dec 2026): keep one waiting on a base while an island is still wanted */
@@ -297,6 +297,8 @@ function orders(game, side, opts) {
   if (wanted.length && spare < (E.has(st, side, "lift") && wanted.length > 1 ? 2 : 1)) { var ga = E.arrivalsFor(st, side, "garrison")[0]; if (ga) tryBuy("unit:garrison", ga); }
   /* China's DF-26, once its talent opens it */
   if (side === "china" && mine.filter(function (q) { return q.type === "df26"; }).length < 1) { var da = E.arrivalsFor(st, side, "df26")[0]; if (da) tryBuy("unit:df26", da); }
+  /* one radar plane, for Track and Target (Captain Russell, 25 Dec 2026) */
+  if (!mine.some(function (q) { return U[q.type].role === "Early warning"; })) { var ra = E.arrivalsFor(st, side, side === "usa" ? "e3" : "kj500")[0]; if (ra) tryBuy(T("e3", "kj500"), ra); }
   var nu = 0, most = easy ? 1 : 3;
   for (var pass = 0; pass < 2 && nu < most; pass++) want.forEach(function (it) {
     if (nu >= most) return; var at = E.arrivalsFor(st, side, it.slice(5))[0]; if (at && tryBuy(it, at)) nu++;

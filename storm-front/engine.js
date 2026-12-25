@@ -322,7 +322,7 @@ function garrisonCost(st, side) { return unitCost(st, side, "garrison"); }
 
 var FOCUS_NOW = null; /* set only while a day resolves its sensors */
 /* Modernization is the A5/A9's talent tree, one a side (Captain Russell, 25 Dec 2026): one research point a talent, earned by
-   filling the XP bar (xpFor). China's Mass production takes 1 off every unit. */
+   filling the XP bar (xpFor). China's Mass production takes 1 off every unit, never below 1: no unit is free (Captain Russell, 25 Dec 2026). */
 function unitCost(st, side, type) { return Math.max(1, UNITS[type].cost - (has(st, side, "massprod") ? 1 : 0)); }
 function researchOf(st, side) { return (st.research && st.research[side]) || 0; }
 /* Is this talent working? One point each, no ranks (Captain Russell, 25 Dec 2026). */
@@ -744,12 +744,13 @@ function shootsAir(u) {
    attack on it that day gets +1, and it comes first for anything that can reach it, ahead of Sweep, Hunt and named targets. */
 var SEAD_RANGE = 2;
 function markId(orders) { var m = orders && orders.mark; return Array.isArray(m) && m.length === 1 && typeof m[0] === "string" ? m[0] : null; }
-/* Track and Target belongs to the scout drone (Captain Russell, 25 Dec 2026): the first of a side's drones with the unit t
+/* Track and Target belongs to the radar plane (Captain Russell, 25 Dec 2026: it sees stealth, so the tracking fits it
+   better than the scout drone): the first of a side's radar planes with the unit t
    inside its Vision right now, or null. draft: the side's orders, for a locked-in Intelligence main effort. */
-function trackDrone(st, side, t, draft) {
+function trackRadar(st, side, t, draft) {
   if (!t || t.x == null) return null;
   return living(st, side).filter(function (u) {
-    return def(u).role === "ISR drone" && u.x != null && !damaged(u) && dist(u.x, u.y, t.x, t.y) <= sensorOf(st, u, meVisNow(st, side, draft) ? 2 : 0).see; })[0] || null;
+    return def(u).role === "Early warning" && u.x != null && !damaged(u) && dist(u.x, u.y, t.x, t.y) <= sensorOf(st, u, meVisNow(st, side, draft) ? 2 : 0).see; })[0] || null;
 }
 /* The unit a side tracked yesterday: {turn, id, x, y}, in sight on that cell until it moves off it */
 function trackOf(st, side) { var t = (st.track || {})[side]; return t && t.turn === st.turn ? t : null; }
@@ -821,7 +822,8 @@ function inSat(area, u) {
   return !(isAir(u) && !u.parked && (def(u).stealth || 0) > 0);
 }
 /* Returns {units: {id: true}, cells: {"x,y": true}} for one side. satArea is that side's photo today (or a list of them).
-   Signals intelligence shows every enemy SAM on any posture (and a decoy that looks like one). */
+   Signals intelligence shows every enemy SAM on any posture (and a decoy that looks like one) and every DF-26
+   (Captain Russell, 25 Dec 2026). */
 function visibility(st, side, satArea, onto) {
   var ss = sensors(st, side), vis = {}, cells = {}, sat = !satArea ? [] : Array.isArray(satArea[0]) ? satArea : [satArea];
   var sigint = has(st, side, "sigint");
@@ -843,7 +845,8 @@ function visibility(st, side, satArea, onto) {
   living(st, OTHER[side]).forEach(function (u) {
     if (u.x == null || u.aboard) return;   /* a packed SAM rides inside its airlifter */
     if (spots.some(function (c) { return c[0] === u.x && c[1] === u.y; })) { vis[u.id] = true; return; }
-    if (sigint && UNITS[shownType(st, side, u)].sam) { vis[u.id] = true; return; }
+    var as = sigint && UNITS[shownType(st, side, u)];
+    if (as && (as.sam || as.missile)) { vis[u.id] = true; return; }
     if (ears.some(function (q) { return q.id === u.id && q.x === u.x && q.y === u.y; })) { vis[u.id] = true; return; }
     if (fishSeen(st, u.x, u.y)) { vis[u.id] = true; return; }   /* the fishing boats report everyone */
     var fog = seaFog(st, u.x, u.y);
@@ -1427,7 +1430,7 @@ function validate(st, side, orders) {
   if (orders.mark && orders.mark.length) {
     var mq = markId(orders), mu = mq && unitById(st, mq);
     if (!mu || mu.side === side || !mu.alive || mu.aboard || (st.standIn !== side && !visNow(st, side, Object.assign({}, orders, {mark: []})).units[mq])) errors.push("Track and Target: pick one enemy unit your side sees.");
-    else if (!trackDrone(st, side, mu, orders)) errors.push("Track and Target: pick an enemy unit inside a scout drone's Vision.");
+    else if (!trackRadar(st, side, mu, orders)) errors.push("Track and Target: pick an enemy unit inside a radar plane's Vision.");
     else if (actOk(spendKey("mark", mq), "Track and Target")) out.mark = [mq];
   }
   /* no base posture since 19 Dec 2026 (Captain Russell): every base stays ready */
@@ -2386,7 +2389,7 @@ var Engine = {
   DAYS: DAYS, cleanDays: cleanDays, setDays: setDays, useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, ISL_BONUS: ISL_BONUS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk, islandVp: islandVp, islandBonus: islandBonus,
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
-  odds: odds, pctFor: pctFor, rollFor: rollFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, tankCap: tankCap, markId: markId, trackOf: trackOf, markOk: markOk, trackDrone: trackDrone, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, moveRoute: moveRoute, airTaken: airTaken, moveAllowance: moveAllowance,
+  odds: odds, pctFor: pctFor, rollFor: rollFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, tankCap: tankCap, markId: markId, trackOf: trackOf, markOk: markOk, trackRadar: trackRadar, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, moveRoute: moveRoute, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   sensorOf: sensorOf, fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, talentOf: talentOf, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
   /* week 3 */

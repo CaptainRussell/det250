@@ -220,10 +220,10 @@ var UNIT_TEXT = {
   yy20: "An air refueling tanker. Refuels up to 2 aircraft a day that end within " + TREACH + " cells of it, so they can stay out past their fuel range.",
   c17: "A strategic airlifter. Loads a garrison, a SAM battery or an engineer team in its cell and flies them to an island or, for a SAM or engineers, anywhere on your own coast.",
   y20: "A strategic airlifter. Loads a garrison, a SAM battery or an engineer team in its cell and flies them to an island or, for a SAM or engineers, anywhere on your own coast.",
-  e3: "A flying radar. Sees 4 cells, stealth aircraft too, and shares what it sees.",
-  kj500: "A flying radar. Sees 4 cells, stealth aircraft too, and shares what it sees.",
-  rq4: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war, and once a day one drone tracks an enemy unit inside its Vision.",
-  wz7: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war, and once a day one drone tracks an enemy unit inside its Vision.",
+  e3: "A flying radar. Sees 4 cells, stealth aircraft too, and once a day one radar plane tracks an enemy unit inside its Vision.",
+  kj500: "A flying radar. Sees 4 cells, stealth aircraft too, and once a day one radar plane tracks an enemy unit inside its Vision.",
+  rq4: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
+  wz7: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
   patriot: "A surface-to-air missile battery with 4 missiles. Shoots enemy aircraft and missiles in reach, and takes one shot at each enemy aircraft its radar sees fly through its reach. The A4/A7 sets its posture each day (Enhanced Sensors or Rapid Deployment) and reloads it; the DIRMOBFOR can airlift it to a held island.",
   hq9: "A surface-to-air missile battery with 4 missiles. Shoots enemy aircraft and missiles in reach, and takes one shot at each enemy aircraft its radar sees fly through its reach. The A4/A7 sets its posture each day (Enhanced Sensors or Rapid Deployment) and reloads it; the DIRMOBFOR can airlift it to a held island.",
   df26: "A land-based ballistic missile battery. Drives over land and hits a target cell far across the sea every other day.",
@@ -843,10 +843,10 @@ function make(cfg) {
   /* the enemy units in a cell the A2/A6 can track, the most valuable first. A right click on a cell with several makes
      them glow in the detail pane until one is picked there (Captain Russell, 25 Dec 2026; ui.mkAt is "turn:x,y") */
   function foesAt(x, y) { var v = view(); return v ? v.enemies.filter(function (u) { return u.x === x && u.y === y && inVision(u); }).sort(function (p, q) { return (U[q.type].cost || 0) - (U[p.type].cost || 0) || (p.id < q.id ? -1 : 1); }) : []; }
-  /* Track and Target is the scout drone's (Captain Russell, 25 Dec 2026): it reaches what a drone has in its Vision */
-  function isScout(u) { return U[u.type].role === "ISR drone"; }
-  function scouts() { var sd = cfg.side(); return sd ? st().units.filter(function (u) { return u.alive !== false && u.side === sd && u.x != null && isScout(u) && !u._gone; }) : []; }
-  function inVision(t) { var sd = cfg.side(); return !!(sd && O() && E.trackDrone(st(), sd, t, O())); }
+  /* Track and Target is the radar plane's (Captain Russell, 25 Dec 2026): it reaches what a radar plane has in its Vision */
+  function isRadar(u) { return U[u.type].role === "Early warning"; }
+  function radars() { var sd = cfg.side(); return sd ? st().units.filter(function (u) { return u.alive !== false && u.side === sd && u.x != null && isRadar(u) && !u._gone; }) : []; }
+  function inVision(t) { var sd = cfg.side(); return !!(sd && O() && E.trackRadar(st(), sd, t, O())); }
   function canTrack() { return canTeam("mark") && !markLocked(); }
   function trackPick(x, y) {   /* a right click on a cell: its enemy, or its enemies glowing in the detail pane */
     var f = foesAt(x, y); if (!f.length || !canTrack()) return;
@@ -1010,7 +1010,7 @@ function make(cfg) {
     var us = (v ? v.units.concat(v.enemies) : g.units.filter(function (u) { return u.alive; })).filter(function (u) { return u.x != null; });
     if (e.what === "sensor") return cells.length ? {cells: cells, origins: us.filter(function (u) { return u.side === e.side && /^(ISR drone|Early warning)$/.test(U[u.type].role || ""); }).map(function (u) { return [u.x, u.y]; }), r: 4, label: "SENSOR FUSION: VISION 1 FARTHER"} : null;
     var found = us.filter(function (u) { return n.units.indexOf(u.id) >= 0; }).map(function (u) { return [u.x, u.y]; });
-    return found.length ? {cells: found, origins: [], label: "SIGNALS INTELLIGENCE: SAM FOUND"} : null;
+    return found.length ? {cells: found, origins: [], label: "SIGNALS INTELLIGENCE: MISSILES FOUND"} : null;
   }
   function drawMap() {
     if (!ui._open && els.map && root.SFFX && root.SFFX.onOpen) {
@@ -1368,8 +1368,8 @@ function make(cfg) {
   }
   /* aim: the cell the pointer would send the unit to, null to show what is ordered */
   function rangeSvg(aim) {
-    /* with Track and Target open, the map shows what each drone can reach: its Vision where it is now */
-    if (ui.act === "mark" && !busyFx() && !st().over) return scouts().map(function (q) { return bubble([q.x, q.y], rangesOf(q, [q.x, q.y]).filter(function (r) { return r.k === "see"; })[0] || {r: 0, name: ""}, seatTone("A2"), "end", 0); }).join("");
+    /* with Track and Target open, the map shows what each radar plane can reach: its Vision where it is now */
+    if (ui.act === "mark" && !busyFx() && !st().over) return radars().map(function (q) { return bubble([q.x, q.y], rangesOf(q, [q.x, q.y]).filter(function (r) { return r.k === "see"; })[0] || {r: 0, name: ""}, seatTone("A2"), "end", 0); }).join("");
     var u = ui.sel ? seen(ui.sel) : null; if (!u || u.x == null || u.aboard || u._gone || ui.pick || busyFx() || st().over) return "";
     var sd = cfg.side(), own = !sd || u.side === sd, set = orderSets().filter(function (q) { return q.s === u.side; })[0];
     var here = [u.x, u.y], e = aim || (own && set ? endOf(u, set.o) : here), tone = !own ? SIDE_TONE[u.side] : seatTone(E.seatOfType(u.type)), h = "";
@@ -1552,7 +1552,7 @@ function make(cfg) {
     if (E.damaged(u)) return {k: "no", why: u.parked ? "Damaged: parked for repair today" : "Damaged: flying home for repair"};
     if (u.aboard) return {k: "no", why: "Packed aboard " + ((unit(u.aboard) || {}).label || "an airlifter")};
     if (u.x === x && u.y === y) return {k: "hold", label: o.to ? "Stay here" : "Already here"};
-    if (!moveOnly && isScout(u) && canTrack()) { var tf = trackAt(x, y); if (tf && tf.id !== mark()) return {k: "track", label: foesAt(x, y).length > 1 ? "Pick a unit here to track" : "Track " + (tf.label || U[tf.type].short)}; }
+    if (!moveOnly && isRadar(u) && canTrack()) { var tf = trackAt(x, y); if (tf && tf.id !== mark()) return {k: "track", label: foesAt(x, y).length > 1 ? "Pick a unit here to track" : "Track " + (tf.label || U[tf.type].short)}; }
     if (!moveOnly && targetAt(x, y)) {
       if (d.strike && d.kind === "air") {
         var from = null;
@@ -1760,7 +1760,7 @@ function make(cfg) {
   function tipFor(x, y, shift) {
     var sel = ui.sel ? unit(ui.sel) : null;
     var ak = aimKind();
-    if (ak === "mark") { var tf = trackAt(x, y); return foesAt(x, y).length > 1 ? {k: "pick", t: "Right click: pick one of the " + foesAt(x, y).length + " units here"} : tf ? {k: "pick", t: "Right click: track " + NAME[tf.side] + " " + (tf.label || U[tf.type].short)} : {k: "no", t: "No enemy in a scout drone's Vision here"}; }
+    if (ak === "mark") { var tf = trackAt(x, y); return foesAt(x, y).length > 1 ? {k: "pick", t: "Right click: pick one of the " + foesAt(x, y).length + " units here"} : tf ? {k: "pick", t: "Right click: track " + NAME[tf.side] + " " + (tf.label || U[tf.type].short)} : {k: "no", t: "No enemy in a radar plane's Vision here"}; }
     if (ui.pick) return {k: "pick", t: "Right click: " + ({strike: "strike this cell", salvo: "fire the salvo here", fire: "fire here", sat: ui.satF || E.satLeft(st(), cfg.side()) < 2 ? "take the photo here" : "take photo " + (O().sat && O().sat2 == null ? 2 : 1) + " here"}[ui.pick] || "pick this cell") + " · left click cancels"};
     var rp = rePick(); if (rp) return {k: "pick", t: "Right click: " + {sat: "aim the photo here"}[rp]};
     if (!mine(sel)) return null;
@@ -2086,8 +2086,8 @@ function make(cfg) {
     if (E.taskable(u) && (!d.multirole || lo === "aa" || u.swing)) { var tk = o.task || E.taskOf(u);
       acts.push('<div class="fpick">' + picRow("Task", "task", Object.keys(E.TASKS).map(function (k) { return [k, E.TASKS[k].name]; }), tk, sd) +
         '<small class="fnote">' + esc(TASK_FX[tk] || "") + "</small></div>"); }
-    /* the scout drone carries Track and Target, as the satellite carries the photo (Captain Russell, 25 Dec 2026) */
-    if (isScout(u) && (cfg.team || []).indexOf("mark") >= 0) { var tq = actionItems(sd).filter(function (q) { return q.k === "mark"; })[0];
+    /* the radar plane carries Track and Target, as the satellite carries the photo (Captain Russell, 25 Dec 2026) */
+    if (isRadar(u) && (cfg.team || []).indexOf("mark") >= 0) { var tq = actionItems(sd).filter(function (q) { return q.k === "mark"; })[0];
       if (tq) acts.push('<div class="trkp"><div class="uhead sm"><span class="uthumb">' + tq.art + '</span><div class="uht"><b>Track and Target</b><small' + (tq.todo ? ' class="todo"' : "") + ">" + tq.status + "</small></div></div>" + (tq.body ? '<div class="aopts">' + tq.body + "</div>" : "") + "</div>"); }
     /* a decoy's look (the A2 picks it on the unit since 23 Dec 2026, when decoys became units) */
     if (d.kind === "decoy") { var lk = o.looks || u.looks;
@@ -2457,14 +2457,14 @@ function make(cfg) {
         text: (E.satCap(g, sd) > 1 ? "Two photos a day" + (over ? " (" + sLeft + " left today)" : "") + "." : "One photo a day.") + (E.solarStorm(g) ? " In today's solar storm a photo is a single cell. It shows" : " The cell and " + ({1: "the ring around it (7 cells)", 2: "the two rings around it (19 cells)", 3: "the three rings around it (37 cells)"}[E.satBox(g, sd, [0, 0])[2]] || "the ring around it (7 cells)") + " show") + " where the enemy is right then, except stealth aircraft in the air.",
         body: sBody, foot: st().units.filter(function (u) { return u.type === satType; }).slice(0, 1).map(function (u) { return bonusBox(unitBonuses(u, sd)); }).join("")}); }
     /* Track and Target: one enemy unit a day, picked on the map with a right click, in the list here or on its card (25 Dec 2026) */
-    if (has("mark")) { var ma = mark(), mok = markLocked(), cm = canTeam("mark") && !lk && !mok, dr = scouts(), none = dr.length ? "No enemy in " + (dr.length > 1 ? "a drone's" : dr[0].label + "'s") + " Vision" : "Needs a scout drone", fs = view() ? view().enemies.filter(function (u) { return u.x != null && (u.id === ma || inVision(u)); }).sort(function (p, q) { return (U[q.type].cost || 0) - (U[p.type].cost || 0) || (p.id < q.id ? -1 : 1); }) : [], mf = ma && fs.filter(function (u) { return u.id === ma; })[0];
+    if (has("mark")) { var ma = mark(), mok = markLocked(), cm = canTeam("mark") && !lk && !mok, dr = radars(), none = dr.length ? "No enemy in " + (dr.length > 1 ? "a radar plane's" : dr[0].label + "'s") + " Vision" : "Needs a radar plane", fs = view() ? view().enemies.filter(function (u) { return u.x != null && (u.id === ma || inVision(u)); }).sort(function (p, q) { return (U[q.type].cost || 0) - (U[p.type].cost || 0) || (p.id < q.id ? -1 : 1); }) : [], mf = ma && fs.filter(function (u) { return u.id === ma; })[0];
       var here = function (u) { return ui.mkAt === g.turn + ":" + u.x + "," + u.y; }, some = cm && fs.some(here); if (some) fs = fs.filter(here).concat(fs.filter(function (u) { return !here(u); }));
       out.push({k: "mark", seat: "A2", art: img("a-track", "", ""), title: "Track and Target", card: ma && !mok ? "Pending approval" : !ma && !fs.length ? none : undefined, status: ma ? (mf ? mf.label : "One enemy unit") + (mok ? "" : ", awaiting JFACC") : fs.length ? "Pick an enemy unit" : none, done: !!ma, todo: !ma && cm && !!fs.length, urgent: !ma && cm && !!fs.length,
-        text: "Your scout drone tracks one enemy unit inside its Vision. It stays in sight through tomorrow, wherever it goes. Attacks on it " + BETTER + " today, and every attack that can reach it goes for it first, ahead of Sweep and Hunt.",
+        text: "Your radar plane tracks one enemy unit inside its Vision. It stays in sight through tomorrow, wherever it goes. Attacks on it " + BETTER + " today, and every attack that can reach it goes for it first, ahead of Sweep and Hunt.",
         body: (ma ? '<div class="aimrow satrow"><span class="aimst">' + esc(mf ? mf.label : "One enemy unit") + '</span><span class="tag ' + (mok ? "go" : "wait") + '">' + (mok ? "✓ Approved" : "Awaiting JFACC") + "</span>" + (cm ? '<button type="button" class="lnk" data-act="markclear">Clear</button>' : "") + "</div>" : "") +
           (cm ? fs.length ? '<div class="aimrow satrow"><span class="aimst">' + (some ? "Pick one of the units in that tile" : CLK() + " it on the map, or pick here") + '</span></div><div class="bunits trk">' + fs.map(function (u) {
             return '<button type="button" class="cp-row ' + u.side + (u.id === ma ? " on" : "") + (some && here(u) ? " urgent" : "") + '" data-act="track" data-val="' + esc(u.id) + '" aria-pressed="' + (u.id === ma) + '">' + thumb(u.type, u.side) + '<span class="cp-t"><b>' + esc(u.label || U[u.type].short) + '</b><small class="cp-s">' + esc(E.placeOf(u.x, u.y)) + "</small></span></button>"; }).join("") + "</div>"
-            : '<p class="sub">' + (dr.length ? "Fly a drone to where the enemy is. It can track what is in its Vision the next morning." : "Buy a drone in Force Development.") + '</p>' : "")}); }
+            : '<p class="sub">' + (dr.length ? "Fly a radar plane to where the enemy is. It can track what is in its Vision the next morning." : "Buy a radar plane in Force Development.") + '</p>' : "")}); }
     /* the A4/A7 sees which bases need its engineers, only while one does (Captain Russell, 24 Dec 2026) */
     var hurtB = has("reload") ? Object.keys(g.bases).map(function (k) { return g.bases[k]; }).filter(function (b) { return b.side === sd && E.baseHurt(b); }) : [];
     if (hurtB.length) {
