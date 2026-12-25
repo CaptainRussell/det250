@@ -690,7 +690,7 @@ function satTurn(st, side) {
   return !(st.satBlind && st.satBlind[side] === st.turn) &&
     living(st, side).some(function (u) { return def(u).kind === "space"; });
 }
-/* The satellite photo is immediate intel (Captain Russell, 13 Dec 2026): the moment the A2/A6 aims it, the side sees the
+/* The satellite photo is immediate intel (Captain Russell, 13 Dec 2026): the moment the A2 aims it, the side sees the
    enemy where they are right now, for the rest of the day; never where they move next. One photo a day (satCap).
    satShot takes it (returns the area, or null if it can't). */
 function satCap(st, side) { return hasPerk(st, side, "isr") ? 2 : 1; }   /* the USA's Second look perk: an extra photo (22 Dec 2026) */
@@ -708,7 +708,7 @@ function satShot(st, side, c) {
   remember(st, side, visibility(st, side, satAreas(st, side)));
   return area;
 }
-/* The A2/A6's aims for today, one per photo left (Captain Russell, 23 Dec 2026: with Second look both photos are aimed at
+/* The A2's aims for today, one per photo left (Captain Russell, 23 Dec 2026: with Second look both photos are aimed at
    once). The first is orders.sat, the second orders.sat2. */
 var SAT_AIMS = ["sat", "sat2"];
 function satAims(orders) { return SAT_AIMS.filter(function (f) { return orders && orders[f]; }).map(function (f) { return {f: f, at: orders[f], key: "sat:" + orders[f]}; }); }
@@ -721,7 +721,7 @@ function satTake(st, side, orders, c) {
   else if (area) { orders.sat = at; orders.sat2 = null; }
   return area;
 }
-/* The photo is a hex patch centered on the cell the A2/A6 picked (Captain Russell, 14 Dec 2026: a radius on the hex grid):
+/* The photo is a hex patch centered on the cell the A2 picked (Captain Russell, 14 Dec 2026: a radius on the hex grid):
    that cell and the ring around it, 7 cells, or two rings, 19 cells, with the constellation upgrade.
    Returns [x, y, radius, "hex"]; zoneCells lists its cells. */
 function satBox(st, side, c) {
@@ -743,7 +743,7 @@ function shootsAir(u) {
 }
 /* The deeper combat options (Captain Russell, 21 Dec 2026, gameplay review, each kept to one simple choice):
    SEAD_RANGE: a multirole jet on its SEAD loadout fires an anti-radiation missile at an enemy SAM this close.
-   Track and Target (Captain Russell, 25 Dec 2026, in place of the 7 cell area): the A2/A6 picks one enemy unit its side
+   Track and Target (Captain Russell, 25 Dec 2026, in place of the 7 cell area): the A2 picks one enemy unit its side
    sees, order mark = [unit id]. It stays in sight as the day plays out and, where it ends up, all the next day; every
    attack on it that day gets +1, and it comes first for anything that can reach it, ahead of Sweep, Hunt and named targets. */
 var SEAD_RANGE = 2;
@@ -1055,7 +1055,7 @@ function swarmed(st, a, at) {
 /* kind: "aa" (air-to-air), "sam" (SAM at an aircraft), "strike" (an aircraft hits a ground target),
    "salvo" (a cruise missile or DF-26 hits its target), "intercept" (a SAM at a missile).
    ctx: {mainEffort (the shooter's focus key), theirFocus (the target side's focus), from: [x,y] for a salvo's bomber, target: [x,y], at: function (unit) giving where a unit will be, for a preview (Swarm),
-   missile: label for the DF-26, marked: the target is the one the A2/A6 tracks today}.
+   missile: label for the DF-26, marked: the target is the one the A2 tracks today}.
    kind "sead": a multirole jet's anti-radiation missile at a SAM. */
 function odds(st, a, t, kind, ctx) {
   ctx = ctx || {};
@@ -1123,7 +1123,7 @@ function buyInfo(st, side, b) {
 var BUY_FIELD = {"A4/A7": "buy", A2: "buyA2", A3: "buyA3", DIRMOBFOR: "buyMob", JFACC: "buyJ"};
 function buyField(seat) { return BUY_FIELD[seat] || null; }
 /* Who approves a buy (Captain Russell, 19 Dec 2026): buildings the A4/A7, units (and the one-time
-   items, garrisons, repairs and the A2/A6's satellite photos) the JFACC. All answers live in the one approve map; the host
+   items, garrisons, repairs and the A2's satellite photos) the JFACC. All answers live in the one approve map; the host
    takes a new answer only from the seat that approves it. */
 function approverOf(item) {
   var k = String(item || "").split(":")[0];
@@ -1136,7 +1136,7 @@ function itemSeat(item) {
   /* each seat buys its own units once their building stands (Captain Russell, 16 Dec 2026) */
   if (p[0] === "unit" && UNITS[p[1]] && UNITS[p[1]].seat !== "JFACC") return UNITS[p[1]].seat;
   /* each staff member buys the buildings of its own work: Squadron Operations under the A3, the ISR Operations Center
-     under the A2/A6 (Captain Russell, 19 Dec 2026); the rest stay with the A4/A7 */
+     under the A2 (Captain Russell, 19 Dec 2026); the rest stay with the A4/A7 */
   if (p[0] === "bld" && BLD[p[1]]) return BLD[p[1]].prod || BLD_SEAT[p[1]] || "A4/A7";
   return "A4/A7";
 }
@@ -1148,8 +1148,8 @@ function allBuys(orders) {
 }
 /* The key the JFACC approves a non-buy spend under: op:<engineer team>, fix:<engineer team>. */
 function spendKey(kind, v) { return kind + ":" + v; }
-/* The satellite photo needs the JFACC's approval too (Captain Russell, 19 Dec 2026): the A2/A6 picks a target, the JFACC
-   approves, and only then is it taken. Key sat:<x>,<y>. So does the unit the A2/A6 tracks (25 Dec 2026), key mark:<unit id>. */
+/* The satellite photo needs the JFACC's approval too (Captain Russell, 19 Dec 2026): the A2 picks a target, the JFACC
+   approves, and only then is it taken. Key sat:<x>,<y>. So does the unit the A2 tracks (25 Dec 2026), key mark:<unit id>. */
 function actKeys(orders) {
   var out = [];
   satAims(orders).forEach(function (q, i, all) { if (!i || q.key !== all[0].key) out.push({key: q.key, k: "sat", at: q.at}); });
@@ -1560,7 +1560,7 @@ function resolve(prev, rawOrders) {
     if (isAir(u)) log({k: "damaged", side: u.side, at: [u.x, u.y], unit: u.id, both: true, text: SIDE_NAME[u.side] + " " + u.label + " is damaged (" + how + ") and heads home for repair."});
   }
 
-  /* The satellite photo is taken before anything moves (it is normally taken already, when the A2/A6 aimed it) */
+  /* The satellite photo is taken before anything moves (it is normally taken already, when the A2 aimed it) */
   SIDES.forEach(function (s) { satAims(O[s]).forEach(function (q) { if (!satUsed(st, s)) satShot(st, s, q.at); }); });
 
   /* 0. Purchases are paid now and arrive at the end of the turn; a computer staff's research picks are made */
@@ -1664,7 +1664,7 @@ function resolve(prev, rawOrders) {
   /* Focus fire (Captain Russell, 24 Dec 2026: put the shots on one aircraft and kill it, don't wound several). A side's
      fighters work as one: they pick the enemy aircraft they have the best chance to shoot down with everyone in range
      (weighed by what it costs), and keep firing at it until it is down. Whoever still has a shot then goes for the next one.
-     What the A2/A6 tracks comes before Sweep and Hunt (Captain Russell, the same day). */
+     What the A2 tracks comes before Sweep and Hunt (Captain Russell, the same day). */
   function hitsLeft(t) { return t.hp - (dmg[t.id] || 0); }
   function poolOf(sh) { for (var i = 0; i < sh.pools.length; i++) { var p = sh.pools[i].filter(function (t) { return hitsLeft(t) > 0; }); if (p.length) return p; } return []; }
   function aaPct(sh, t) { return odds(st, sh.a, t, "aa", {mainEffort: ME[sh.a.side], marked: marked(sh.a.side, t)}).pct; }
@@ -2306,12 +2306,13 @@ function fuelCheck(st, u, at, orders) {
 /* ---------- seats (week 2): who may order what ---------- */
 /* The six seats, the same titles on both sides (Captain Russell, 12 Dec 2026; the A5/A9 added 18 Dec 2026: it builds
    the COAs in planning, then sets the main effort each day and leads the debrief, and orders no units of its own; on
-   24 Dec 2026 the A6 joined the A2 as the A2/A6, which aims the satellite, and cyber left the game). The A2/A6 keeps the id A2. */
+   24 Dec 2026 the A6 joined the A2, which aims the satellite, and cyber left the game; it read A2/A6 until 25 Dec 2026). */
+/* The staff always reads JFACC, DIRMOBFOR, A2, A3, A4/A7, A5/A9 (Captain Russell, 25 Dec 2026). */
 var SEATS = [
   {id: "JFACC", name: "JFACC", long: "Joint Force Air Component Commander", team: ["approve", "buyJ", "ally"]},
   {id: "DIRMOBFOR", name: "DIRMOBFOR", long: "Director of Mobility Forces", team: ["buyMob"]},
+  {id: "A2", name: "A2 / ISR", long: "Intelligence, surveillance and reconnaissance", team: ["mark", "sat", "sat2", "buyA2"]},
   {id: "A3", name: "A3 / Combat Ops", long: "Combat operations", team: ["buyA3"]},
-  {id: "A2", name: "A2/A6 / ISR and Communications", long: "Intelligence, surveillance, reconnaissance and communications", team: ["mark", "sat", "sat2", "buyA2"]},
   {id: "A4/A7", name: "A4/A7 / Logistics and Mission Support", long: "Logistics, installations and base defense", team: ["buy", "approve", "reload"]},
   {id: "A5", name: "A5/A9 / Plans and Assessment", long: "Strategy, plans, assessment and analysis", team: ["mainEffort", "meLock", "learn"]}
 ];

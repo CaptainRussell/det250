@@ -690,8 +690,8 @@ function helpPop() {
     "<li><b>Step 3, A5/A9:</b> pick one perk. It lasts the whole match, whichever COA the JFACC picks.</li>" +
     "<li><b>Step 4, A5/A9:</b> place your Main Base on your home land and lock it in. Every unit starts there. You build Outposts during the match.</li>" +
     "<li><b>Step 5, A5/A9:</b> pick three of the five COAs, give each a target and recommend one.</li>" +
-    "<li><b>Step 6, A5/A9:</b> pick the enemy\'s most likely and most dangerous COA (ask the A2/A6); it is drawn on the map.</li>" +
-    "<li><b>Step 7, JFACC:</b> compare the COAs, with the A5/A9\'s recommendation marked, and lock one in. The DIRMOBFOR, A3, A2/A6 and A4/A7 check each COA works for their units.</li>" +
+    "<li><b>Step 6, A5/A9:</b> pick the enemy\'s most likely and most dangerous COA (ask the A2); it is drawn on the map.</li>" +
+    "<li><b>Step 7, JFACC:</b> compare the COAs, with the A5/A9\'s recommendation marked, and lock one in. The DIRMOBFOR, A2, A3 and A4/A7 check each COA works for their units.</li>" +
     "<li>The A5/A9 leads planning and the JFACC makes the one decision, the COA. Each step locks when it is done. Only the step's own seat can work it; the rest of the staff gives input out loud.</li>" +
     "</ul>" +
     '<button type="button" class="btn sm" data-act="p-tab" data-tab="phases">The three phases of a match</button>' +
@@ -927,7 +927,7 @@ function playCard(plan, o) {
    reads only the side's own view and its own measures (SFEngine.moeOf), never hidden enemy truth.
    o.aw is the screen's local state (st.aw), changed by the p-aw* acts, so it survives every redraw. */
 var AW_TABS = [["over", "Overview"], ["forces", "Forces"], ["econ", "Economy"], ["isl", "Islands"], ["combat", "Combat"], ["intel", "Intel"], ["inj", "Injects"], ["trend", "Trends"], ["table", "Table"]];
-var AW_SEATS = [["all", "All seats"], ["DIRMOBFOR", "DIRMOBFOR"], ["A3", "A3"], ["A2", "A2/A6"], ["A4/A7", "A4/A7"]];
+var AW_SEATS = [["all", "All seats"], ["DIRMOBFOR", "DIRMOBFOR"], ["A2", "A2"], ["A3", "A3"], ["A4/A7", "A4/A7"]];
 var AW_KINDS = [["all", "All kinds"], ["air", "Aircraft"], ["ground", "Ground"], ["other", "Space, sea and decoys"]];
 var AW_SEAT_C = {A2: "#14b8a6", A3: "#ec4899", DIRMOBFOR: "#84cc16", "A4/A7": "#a855f7"};
 /* every measure a chart or the table can show; own / enemy take the side colors */
@@ -1100,7 +1100,7 @@ function assessHtml(plan, o) {
     var pd = myIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0) - theirIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0);
     var endM = (v.vp ? v.vp[sd] - v.vp[them] : 0) + pd * Math.max(0, daysLeft) + E.SCORE.end * (myIsl.length - theirIsl.length);
     chk.push({ok: endM > 0, h: "Islands", t: "We hold " + myIsl.length + ", the enemy " + theirIsl.length + ". If nothing changes the final margin is about " + sgn(endM) + " VP."});
-    chk.push({ok: enemies.length > 0, h: "Eyes on the enemy", t: enemies.length ? enemies.length + " enemy units in sight now." : "Nothing in sight. Ask the A2/A6 for a drone or a satellite photo."});
+    chk.push({ok: enemies.length > 0, h: "Eyes on the enemy", t: enemies.length ? enemies.length + " enemy units in sight now." : "Nothing in sight. Ask the A2 for a drone or a satellite photo."});
     var have = {}; (v.buildings || []).forEach(function (b) { if (b.side === sd) have[b.kind] = (have[b.kind] || 0) + 1; });
     var miss = Object.keys(BLD).filter(function (k) { return BLD[k].prod && !have[k] && !(BLD[k].side && BLD[k].side !== sd); });
     chk.push({ok: !miss.length, h: "Production", t: miss.length ? "Not built yet: " + miss.map(function (k) { return BLD[k].name; }).join(", ") + "." : "Every production building stands."});
@@ -1194,7 +1194,7 @@ function assessHtml(plan, o) {
     body += '<div class="mtiles">' + awTile("In sight now", enemies.length, "enemy units") + awTile("Last seen", (v.ghosts || []).length, "out of sight now") +
       awTile("Enemy bases known", ebases.length, "Main Base and Outposts") + awTile("Enemy buildings seen", eblds.length, "") + awDiffTile(last, prev, "evp", "Enemy VP", false) +
       awTile("Enemy islands", theirIsl.length, "held now") + awTile("Enemy killed", awVal(last, "kills"), "units so far") + awTile("Photos left today", v.satLeft != null ? v.satLeft : v.sat ? 0 : 1, "satellite") + "</div>";
-    body += '<div class="awgrid2"><section class="awcard"><h3>Enemy in sight now</h3>' + awBars(Object.keys(sn).sort(function (a, b) { return sn[b] - sn[a]; }).map(function (k) { return {l: awName(k), v: sn[k], pic: awPic(k, them), tone: "var(--" + them + ")"}; }), {empty: "Nothing in sight that matches. Ask the A2/A6 for a drone or a satellite photo."}) + "</section>" +
+    body += '<div class="awgrid2"><section class="awcard"><h3>Enemy in sight now</h3>' + awBars(Object.keys(sn).sort(function (a, b) { return sn[b] - sn[a]; }).map(function (k) { return {l: awName(k), v: sn[k], pic: awPic(k, them), tone: "var(--" + them + ")"}; }), {empty: "Nothing in sight that matches. Ask the A2 for a drone or a satellite photo."}) + "</section>" +
       '<section class="awcard"><h3>Last seen, out of sight now</h3>' + (Object.keys(gh).length ? '<ul class="awlist">' + Object.keys(gh).sort(function (a, b) { return gh[b].n - gh[a].n; }).map(function (k) { return '<li><span class="awpic">' + awPic(k, them) + "</span><b>" + gh[k].n + " " + esc(awName(k)) + "</b><small>last seen day " + gh[k].t + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No old sightings.</p>') + "</section></div>";
     body += '<div class="awgrid2"><section class="awcard"><h3>Enemy bases and buildings</h3>' + (ebases.length || eblds.length ? '<ul class="awlist">' + ebases.map(function (b) { return "<li><b>" + esc(b.name) + "</b><small>" + esc(b.out ? "Destroyed" : "Runway " + (b.runway === "unknown" ? "not seen today" : b.runway)) + "</small></li>"; }).join("") +
         eblds.map(function (b) { return "<li><b>" + esc(BLD[b.kind] ? BLD[b.kind].name : b.kind) + "</b><small>" + esc(E.placeOf ? E.placeOf(b.x, b.y) : "") + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No enemy base or building found yet.</p>') + "</section>" +

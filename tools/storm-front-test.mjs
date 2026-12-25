@@ -259,7 +259,7 @@ function pack(g, c) {
 // Week 2: seats, what each side hears, and a seat's stand-in state
 {
   const g = E.newGame({ seed: 7 });
-  ok(E.SEATS.map(s => s.id).join() === "JFACC,DIRMOBFOR,A3,A2,A4/A7,A5" && E.SEATS[3].name.indexOf("A2/A6") === 0, "six seats, same titles on both sides, the A2 is the A2/A6 (24 Dec 2026)");
+  ok(E.SEATS.map(s => s.id).join() === "JFACC,DIRMOBFOR,A2,A3,A4/A7,A5" && E.SEATS[2].name === "A2 / ISR", "six seats, same titles on both sides, the A2 is plain A2 (25 Dec 2026)");
   ok(g.units.filter(u => u.side === "usa" && E.seatOrders("A5", u)).length === 0 && E.seatTeam("A5").join() === "mainEffort,meLock,learn", "the A5/A9 orders no units, sets the main effort and picks research");
   const own = (seat) => g.units.filter(u => u.side === "usa" && E.seatOrders(seat, u)).map(u => u.type);
   ok(own("JFACC").length === 0, "the JFACC orders no units itself");
@@ -267,7 +267,7 @@ function pack(g, c) {
   ok(own("A2").includes("rq4") && own("A2").includes("e3"), "A2 orders the drones and the E-3G");
   ok(own("DIRMOBFOR").includes("kc46") && own("DIRMOBFOR").includes("c17"), "DIRMOBFOR orders tankers and airlift");
   ok(own("A4/A7").includes("patriot"), "A4/A7 orders the SAMs");
-  ok(E.seatTeam("A2").includes("sat") && E.seatTeam("A2").includes("sat2") && !E.SEATS.some(s => s.team.includes("cyber")), "the A2/A6 aims the satellite and nobody has a cyber task");
+  ok(E.seatTeam("A2").includes("sat") && E.seatTeam("A2").includes("sat2") && !E.SEATS.some(s => s.team.includes("cyber")), "the A2 aims the satellite and nobody has a cyber task");
   ok(E.seatTeam("JFACC").join() === "approve,buyJ,ally" && !E.seatTeam("A4/A7").includes("posture") && E.seatTeam("A4/A7").includes("buy") && E.seatTeam("A2").join() === "mark,sat,sat2,buyA2", "team orders split by seat");
   // every unit with a move belongs to exactly one seat
   ok(g.units.filter(u => E.UNITS[u.type].move && E.UNITS[u.type].kind !== "space" && u.type !== "garrison")
@@ -1017,7 +1017,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const o = {sat: [8, 6]};
   const keys = E.spendsOf(g, "usa", o).map(x => x.key);
   ok(keys.join() === "sat:8,6", "the satellite aim waits on the JFACC");
-  ok(E.spendsOf(g, "usa", o).every(x => x.act && x.seat === "A2" && x.cost === 0), "it costs nothing and belongs to the A2/A6");
+  ok(E.spendsOf(g, "usa", o).every(x => x.act && x.seat === "A2" && x.cost === 0), "it costs nothing and belongs to the A2");
   const v0 = rawValidate(g, "usa", o);
   ok(!v0.orders.sat && v0.errors.some(e => /Satellite photo needs the JFACC/.test(e)), "without approval it isn't taken");
   const v1 = rawValidate(g, "usa", {...o, approve: {"sat:8,6": true}}), v2 = rawValidate(g, "usa", {...o, approve: {"sat:8,6": false}});
@@ -1587,7 +1587,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   // high rolls win (25 Dec 2026): a 10% shot needs 91 or better
   ok(E.rollFor(10) === 91 && E.rollFor(55) === 46 && E.rollFor(95) === 6, "the target to roll is 101 minus the chance");
   // D4 Track and Target (25 Dec 2026): one enemy unit the side sees
-  ok(E.seatTeam("A2").indexOf("mark") >= 0, "the A2/A6 picks the tracked unit");
+  ok(E.seatTeam("A2").indexOf("mark") >= 0, "the A2 picks the tracked unit");
   g = pin(E.newGame({ seed: 85 })); noSams(g);
   const far = place(g, "china", "H-6K 1", 1, 6);
   const seenU = place(g, "china", "J-35A 1", 9, 6); seenU.parked = true;

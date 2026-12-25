@@ -127,7 +127,7 @@ function effects(was) {
 function drawPicker() {
   showGame(false);
   var ph = S.phase, prep = ph === "lobby" || ph === "plan";
-  var h = '<div class="card"><h2>' + (ph === "lobby" ? "Lobby: pick your seat" + (S.mine.length ? "s" : "") : "Change seats") + '</h2><p class="note">One device can hold more than one seat on its side. With 4 cadets: JFACC + A5/A9, DIRMOBFOR + A4/A7, A3, A2/A6.</p><div class="pickcols">';
+  var h = '<div class="card"><h2>' + (ph === "lobby" ? "Lobby: pick your seat" + (S.mine.length ? "s" : "") : "Change seats") + '</h2><p class="note">One device can hold more than one seat on its side. With 4 cadets: JFACC + A5/A9, DIRMOBFOR + A4/A7, A2, A3.</p><div class="pickcols">';
   h += E.SIDES.map(function (sd) {
     return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
       var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, tp = isBot(k), taken = S.seats[k] && !mine && !tp, other = S.side && S.side !== sd;

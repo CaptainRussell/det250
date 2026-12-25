@@ -72,7 +72,7 @@ var UNITS = {
      the USA may see it but can't fire on it ---- */
   boat: {name:"Fishing boat", short:"Fishing boat", tag:"BOAT", side:"china", role:"Fishing boat", seat:"A2", cost:0, hp:1, kind:"sea", free:true,
          move:3, see:2, seeStealth:1, stealth:0, evade:0},
-  /* ---- A2/A6 aims it: the recon satellite ---- */
+  /* ---- A2 aims it: the recon satellite ---- */
   kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
   yaogan:{name:"Yaogan", short:"Yaogan", side:"china", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
   /* ---- side-only units (week 3) ---- */
@@ -89,7 +89,7 @@ var UNITS = {
 /* ---------- week 3: the economy ----------
    Each seat asks for the items on its own Force Development row (units once their building stands, its buildings,
    its own). Buildings are approved by the A4/A7, and units,
-   garrisons, repairs and the A2/A6's satellite photos by the JFACC (approverOf in the engine). Bought units and buildings arrive at the end of the turn, so they are ready the next day.
+   garrisons, repairs and the A2's satellite photos by the JFACC (approverOf in the engine). Bought units and buildings arrive at the end of the turn, so they are ready the next day.
    Each side's edges are talents in its own Modernization tree (UPGRADES). */
 /* Ground types (Captain Russell, 13 Dec 2026: shoreline and other tiles change the game). Every rule is a fixed number. */
 var TILES = {

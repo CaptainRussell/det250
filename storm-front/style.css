@@ -1322,7 +1322,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .bpmap{min-width:0} .bpmap .pmap.big{margin-bottom:16px}
 .fogkey{display:flex;align-items:center;gap:10px;margin:0 10px} .fogkey small{color:var(--d250-soft);font-size:12.5px}
 .lg.fogsw{background:repeating-linear-gradient(45deg,#0b0f19 0 3px,#1f2937 3px 6px)}
-/* the A2/A6 aims the satellite, then the JFACC approves (Captain Russell, 19 Dec 2026) */
+/* the A2 aims the satellite, then the JFACC approves (Captain Russell, 19 Dec 2026) */
 .aimsteps{display:flex;gap:6px;margin:2px 0 8px;padding:0;list-style:none;counter-reset:aim;font-size:11.5px;color:var(--d250-soft)}
 .aimsteps li{counter-increment:aim;flex:1;padding:4px 6px;border:1px solid var(--d250-line);border-radius:8px;line-height:1.2}
 .aimsteps li::before{content:counter(aim);display:inline-grid;place-items:center;width:16px;height:16px;margin-right:5px;border-radius:50%;background:var(--d250-line);color:var(--d250-ink);font-weight:800;font-size:10.5px}
@@ -1831,7 +1831,7 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 
 /* Deeper combat options (Captain Russell, 21 Dec 2026, gameplay review): each one simple choice with one short line.
    The loadout and the fighter task keep a two-line note so changing them never resizes the card. The unit the
-   A2/A6 tracks wears lock-on brackets in its color (teal, .trk); the enemy SAMs a selected SEAD jet can reach get a dashed ring in the A3's color. */
+   A2 tracks wears lock-on brackets in its color (teal, .trk); the enemy SAMs a selected SEAD jet can reach get a dashed ring in the A3's color. */
 .uacts .fpick{flex:1 1 100%;display:flex;flex-direction:column;gap:3px}
 .uacts .fpick .fnote{font-size:11.5px;line-height:1.3;color:var(--d250-soft);min-height:2.6em}
 .mkbox{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 10px;border-radius:10px;border:1.5px solid rgba(63,193,174,.55);background:rgba(63,193,174,.08);font-size:12.5px;line-height:1.35}
