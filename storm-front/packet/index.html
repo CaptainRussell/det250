@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="../../shared/det250-patch-icon.png">
 <meta name="description" content="Storm Front: a turn-based air campaign wargame for TO 4.3, played by two cadet staffs.">
 <link rel="stylesheet" href="../../shared/det250.css?v=r2">
-<link rel="stylesheet" href="../style.css?v=w180">
+<link rel="stylesheet" href="../style.css?v=w181">
 <style>@media screen and (max-width:860px){.packet{grid-template-columns:minmax(0,1fr)}.packet .ppage{min-width:0;overflow-x:auto}.packet .pmapbox,.packet .pmap{max-width:100%}}</style>
 </head>
 <body>
@@ -26,7 +26,7 @@
 </header>
 <main class="wrap">
   <div class="toolbar noprint">
-    <div class="tb-left"><span class="pill">Scenario packet</span><span class="turn">Hand out at least 24 hours before the match</span></div>
+    <div class="tb-left"><span class="pill">Scenario packet</span></div>
     <div class="seg" id="sideSeg" role="group" aria-label="Which team's packet">
       <button type="button" data-s="usa">USA</button>
       <button type="button" data-s="china">China</button>
@@ -48,13 +48,13 @@
 <script src="../../data/roster.js"></script>
 <script src="../../shared/signin.js"></script>
 <script src="../../shared/profile.js?v=10"></script>
-<script src="../data.js?v=w180"></script>
-<script src="../mapgen.js?v=w180"></script>
-<script src="../engine.js?v=w180"></script>
-<script src="../shapes.js?v=w180"></script>
-<script src="../ui.js?v=w180"></script>
-<script src="../plan.js?v=w180"></script>
-<script src="../guide.js?v=w180"></script>
+<script src="../data.js?v=w181"></script>
+<script src="../mapgen.js?v=w181"></script>
+<script src="../engine.js?v=w181"></script>
+<script src="../shapes.js?v=w181"></script>
+<script src="../ui.js?v=w181"></script>
+<script src="../plan.js?v=w181"></script>
+<script src="../guide.js?v=w181"></script>
 <script>
 /* Storm Front scenario packet (week 5): one per team, printed from the same scenario file the game plays.
    ?side=usa or ?side=china picks the team. */
@@ -69,7 +69,7 @@
   SFEngine.useMap(spec, perks, days);
   function href() { return "?side=" + side + (spec ? "&map=" + encodeURIComponent(q.get("map")) : "") + (days !== SFEngine.DAYS.def ? "&days=" + days : "") + (perks ? "&perks=" + encodeURIComponent(q.get("perks")) : ""); }
   function draw() {
-    document.getElementById("packet").innerHTML = SFUI.ecx(SFGuide.packetHtml(side));
+    document.getElementById("packet").innerHTML = SFUI.ecx(SFGuide.packetHtml(side, !spec && !perks));
     [].forEach.call(document.querySelectorAll("#sideSeg button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.s === side)); });
     document.title = "Storm Front packet, " + SFEngine.SIDE_NAME[side] + " · Storm HQ";
   }

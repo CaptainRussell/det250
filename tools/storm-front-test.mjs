@@ -1842,6 +1842,15 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const ev = id => r.events.find(e => e.k === "move" && e.unit === id);
   ok(ev(s.id).way.length >= 3 && !ev(f.id).way && globalThis.SFPlan.snap(r.state, r.events).way[s.id].length >= 3, "the day's log and the debrief carry the ground route"); }
 
+// An enemy that runs out of fuel in plain sight goes down on the other side's map too (Captain Russell, 25 Dec 2026: a jet his
+// fighter was shooting at had vanished); out of sight, nobody is told, unless the A2 tracks it
+{ const lone = (x, y, mark) => { const g = E.newGame({ seed: 5, perks: "map" }); g.units = []; g.turn = 4; Object.keys(g.bases).forEach(k => { if (g.bases[k].kind !== "main") delete g.bases[k]; });
+    E.addUnit(g, "usa", "e3", [11, 6]).parked = false; const j = E.addUnit(g, "china", "j35", [x, y]); j.parked = false;
+    const u = { units: {}, mark: mark ? [j.id] : [], approve: mark ? { ["mark:" + j.id]: true } : {} };
+    const r = E.resolve(g, { usa: u, china: { units: mark ? { [j.id]: { to: [7, 4] } } : {} } });
+    return [r.events.some(e => e.k === "lost" && e.unit === j.id), E.eventsFor(r.state, r.events, "usa").some(e => e.k === "lost" && e.unit === j.id)]; };
+  ok(String(lone(8, 8)) === "true,true" && String(lone(6, 10)) === "true,false" && String(lone(11, 4, true)) === "true,true", "an enemy out of fuel is seen going down only by a side that has it in sight or tracks it " + [lone(8, 8), lone(6, 10), lone(11, 4, true)].join(" ")); }
+
 // Messages between the White Cell laptop and the seats (Captain Russell, 24 Dec 2026): PeerJS refuses a JSON message of
 // 16,300 bytes or more, so net.js must split big ones, in both directions, and put them back together
 { let refused = 0; const hosts = {};

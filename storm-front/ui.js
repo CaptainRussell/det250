@@ -246,7 +246,7 @@ function unitText(k) { var d = U[k]; return UNIT_TEXT[k] || (d ? d.role + "." : 
    from COMBAT.md, under the row. Open rows stay open across redraws (STAT_OPEN). */
 var ODDS_LINE = "Every attack is one roll of 1 to 100, and high rolls hit: a 10% shot needs 91 or better. Each bonus or penalty is worth 15%, never below 10% or above 95%.";
 /* Game terms explain themselves where they appear in the side panels (deep dive, 21 Dec 2026: terms become tooltips that
-   lead to the rules): a dotted underline, a hover or focus tip, and a click opens the seat guide and reference. */
+   lead to the rules): a dotted underline, a hover or focus tip, and a click opens the Guide. */
 var GLOSSARY = [
   ["Fuel range", "How far from a friendly field an aircraft may end the day. Past it, a tanker must refuel it or it is lost."],
   ["Vision", "How far a unit's sensors see enemy units. What any unit sees, the whole side sees."],
@@ -3532,5 +3532,5 @@ function tileFx(mem, groups) {
   });
   return groups;
 }
-root.SFUI = {lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
+root.SFUI = {lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
 })(window);

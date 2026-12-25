@@ -1942,11 +1942,12 @@ function resolve(prev, rawOrders) {
       var tk = tankers.filter(function (t) { return t.alive && left[t.id] > 0 && dist(t.x, t.y, u.x, u.y) <= TR; })
         .sort(function (p, q) { return dist(p.x, p.y, u.x, u.y) - dist(q.x, q.y, u.x, u.y) || (p.id < q.id ? -1 : 1); })[0];
       if (tk) { left[tk.id]--; log({k: "refuel", side: s, from: [tk.x, tk.y], at: [u.x, u.y], tanker: tk.id, unit: u.id, quiet: true, text: SIDE_NAME[s] + " " + tk.label + " refuels " + u.label + "."}); return; }
-      log({k: "lost", side: s, unit: u.id, at: [u.x, u.y], text: SIDE_NAME[s] + " " + u.label + " ran out of fuel and was lost (no base or strip within " + rch(u) + " cells, no tanker within " + TR + ")."});
+      log({k: "lost", side: s, both: !!vis[OTHER[s]].units[u.id], unit: u.id, at: [u.x, u.y], text: SIDE_NAME[s] + " " + u.label + " ran out of fuel and was lost (no base or strip within " + rch(u) + " cells, no tanker within " + TR + ")."});
       kill(u, null);
     });
+    /* the other side is told too when it has the aircraft in sight (both), or it would vanish from its map halfway through a fight */
     tankers.forEach(function (t) {
-      if (t.alive && airborne(t) && near(t) > rch(t)) { log({k: "lost", side: s, unit: t.id, at: [t.x, t.y], text: SIDE_NAME[s] + " " + t.label + " ran out of fuel and was lost."}); kill(t, null); }
+      if (t.alive && airborne(t) && near(t) > rch(t)) { log({k: "lost", side: s, both: !!vis[OTHER[s]].units[t.id], unit: t.id, at: [t.x, t.y], text: SIDE_NAME[s] + " " + t.label + " ran out of fuel and was lost."}); kill(t, null); }
     });
     /* munitions storage adds a spare salvo every 2 turns; bombers on the ramp reload */
     buildings(st, s, "munitions").forEach(function (b) { if (st.turn % 2 === 0 && st.bases[b.place]) { st.bases[b.place].stock++; log({k: "info", side: s, quiet: true, text: st.bases[b.place].name + " munitions storage adds a spare salvo."}); } });
@@ -2354,7 +2355,7 @@ function hideCounts(st, side, e) {
   if (c.seen) c.seen.forEach(function (q) { if (q.side === them) q.label = noCount(q.label); });
   return c;
 }
-var TRACKED = {move: 1, drop: 1, shot: 1, sam: 1, sead: 1, strike: 1, launch: 1, salvo: 1};
+var TRACKED = {move: 1, drop: 1, shot: 1, sam: 1, sead: 1, strike: 1, launch: 1, salvo: 1, lost: 1};
 function eventsFor(st, events, side) {
   var tk = trackOf(st, side);
   return events.filter(function (e) {
