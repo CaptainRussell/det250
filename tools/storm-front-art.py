@@ -39,8 +39,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'f-show':('USA Elephant walk Victory Points.jpg',.5,.75),'f-show-china':('China show of Force Victory Points.webp',.55,.45),
  'f-burn-china':('chinese J-20 afterburner.jpg',.5,.45),'f-research-china':('Chinese Research.avif',.5,.45),
  'f-isr-china':('Chinese Intelligence.jpg',.5,.4),'f-logistics-china':('chinese supply main effort.jpg',.5,.5),
- 'f-protect-china':('force protection china.webp',.5,.5),
- 'f-burn':('Afterburner.jpg',.45,.5),'f-research':('Research Lab.jpg',.45,.45),'f-protect':('Sec Fo Flight Line.jpg',.55,.5),
+ 'f-burn':('Afterburner.jpg',.45,.5),'f-research':('Research Lab.jpg',.45,.45),
  # Captain Russell, 20 Dec 2026: photos for the new inject cards
  'i-quake':('Earthquake.webp',.5,.55),'i-ash':('Volcanic Ash.jpg',.5,.45),'i-solar':('Solar Storm.jpg',.35,.5),
  'i-fishing':('Fishing Fleet.webp',.5,.6),'i-seafog':('Sea Fog.jpg',.5,.55),'i-monsoon':('Monsoon.jpg',.5,.5),'i-wave':('Giant Wave.jpg',.4,.5),

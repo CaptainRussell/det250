@@ -6,7 +6,7 @@
 "use strict";
 var E = window.SFEngine, SC = E.SCENARIO, NAME = E.SIDE_NAME, esc = SFUI.esc;
 var KEY = "d250-storm-front-test-v1";
-var ALL_TEAM = ["mainEffort", "meLock", "approve", "sat", "sat2", "mark", "link", "goal", "lesson", "posture", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyJ", "buyA5"];
+var ALL_TEAM = ["mainEffort", "meLock", "approve", "sat", "sat2", "mark", "posture", "reload", "buy", "buyA2", "buyA3", "buyMob", "buyJ", "learn"];
 
 var S = load() || fresh();
 /* test mode always opens as the White Cell (Captain Russell, 20 Dec 2026) */
@@ -24,7 +24,7 @@ function upgrade(s) {
 }
 function phase() { return S.game.over ? "over" : S.snaps.length < 2 ? "plan" : "orders"; }
 var ALL_SEATS = E.SEATS.map(function (q) { return q.id; });
-function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], buyA5: [], reload: [], mark: [], link: null, goal: null, lesson: [], approve: {}, branch: null}; }
+function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], learn: [], reload: [], mark: [], approve: {}, branch: null}; }
 function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); return s && s.game && s.game.v === 1 && s.game.upgrades && E.mapFits(s.game) ? upgrade(s) : null; } catch (e) { return null; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 var $ = function (id) { return document.getElementById(id); };
@@ -43,7 +43,7 @@ var ui = SFUI.make({
   can: function (u) { return !S.watch && (!S.seat || E.seatOrders(S.seat, u)); },
   get team() { return S.watch ? [] : S.seat ? E.seatTeam(S.seat) : ALL_TEAM; },
   locked: function () { return S.game.over || !!S.watch; },
-  changed: function (p) { if (p && p.team && p.team.lesson) [].concat(p.team.lesson).forEach(function (k) { E.takeLesson(S.game, side(), k); }); if (p && p.team && p.team.meLock && side()) E.payFocus(S.game, side(), (S.orders[side()] || {}).mainEffort); Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load); }); save(); },
+  changed: function (p) { if (p && p.team && p.team.meLock && side()) E.payFocus(S.game, side(), (S.orders[side()] || {}).mainEffort); if (p && p.team && p.team.learn && side()) { p.team.learn.forEach(function (k) { E.learn(S.game, side(), k); }); S.orders[side()].learn = []; } Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load); }); save(); },
   events: function () { return S.events; },
   panelTop: function () {
     var sd = side(), g = S.game;
@@ -134,9 +134,9 @@ function whiteCoas() {
 }
 function whiteSupply(g) {
   return '<section class="card"><h3>Supply and upgrades</h3>' + E.SIDES.map(function (s) {
-    var up = g.upgrades[s], done = Object.keys(up.done).map(function (k) { return E.UPGRADES[k].name; });
+    var up = g.upgrades[s], done = Object.keys(up.done).map(function (k) { return E.UPGRADES[k].name + (E.UPGRADES[k].ranks > 1 ? " " + up.done[k] : ""); });
     var bl = E.buildings(g, s).map(function (b) { return E.BUILDINGS[b.kind].short; });
-    return '<p class="brow"><span><b>' + NAME[s] + "</b> " + g.supply[s] + " supply, +" + E.incomeFor(g, s).total + " a day<br><small>Upgrades: " + esc(done.join(", ") || "none") + E.doingOf(up).map(function (q) { return "; " + esc(E.UPGRADES[q.k].name) + " ready day " + q.ready; }).join("") +
+    return '<p class="brow"><span><b>' + NAME[s] + "</b> " + g.supply[s] + " supply, +" + E.incomeFor(g, s).total + " a day<br><small>Research: " + esc(done.join(", ") || "none") + E.doingOf(up).map(function (q) { return "; " + esc(E.UPGRADES[q.k].name) + " starts day " + q.ready; }).join("") +
       "<br>Buildings: " + esc(bl.join(", ") || "none") + "</small></span></p>";
   }).join("") + "</section>";
 }
@@ -145,7 +145,7 @@ function drawTop() {
   $("turnTxt").textContent = g.over && SFFX.busy() ? "Day " + g.turn + " results" : g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
   $("asSel").value = S.view === "white" ? "white" : S.watch ? "watch:" + S.view : S.view + ":" + (S.seat || "");
   var who = S.view === "white" ? E.SIDES : [S.view];
-  SFFX.score($("score"), g.vp, null, who); var pend = {}; who.forEach(function (s) { pend[s] = E.approvedSpend(g, s, S.orders[s]); }); var rp = {}; who.forEach(function (s) { rp[s] = {have: E.researchOf(g, s), pend: E.approvedResearch(g, s, S.orders[s])}; }); var ic = {}; who.forEach(function (s) { ic[s] = E.projected(g, s, S.orders[s]); }); SFFX.supply($("supply"), g.supply, who, pend, rp, g.over ? null : ic);
+  SFFX.score($("score"), g.vp, null, who); var pend = {}; who.forEach(function (s) { pend[s] = E.approvedSpend(g, s, S.orders[s]); }); var rp = {}; who.forEach(function (s) { rp[s] = {have: E.researchOf(g, s), xp: E.xpOf(g, s)}; }); var ic = {}; who.forEach(function (s) { ic[s] = E.projected(g, s, S.orders[s]); }); SFFX.supply($("supply"), g.supply, who, pend, rp, g.over ? null : ic);
   $("resolveBtn").disabled = g.over;
 }
 function drawLog() {

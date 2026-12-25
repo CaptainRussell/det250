@@ -848,7 +848,7 @@ function playCard(plan, o) {
   return out.join("");
 }
 /* The A5/A9's Analysis Window (Captain Russell, 19 Dec 2026: only the A5/A9 sees the measures of effectiveness during
-   the operation, in detail, beside picking tomorrow's objective and the lessons learned). Wave 18 (20 Dec 2026): a full
+   the operation, in detail, since setting the main effort is its one other job). Wave 18 (20 Dec 2026): a full
    analysis desk with tabs (Overview, Forces, Economy, Islands, Combat, Intel, Trends, Table), a day range, seat and
    unit kind filters, charts with series toggles, sortable tables and a since yesterday list. Fog of war holds: it
    reads only the side's own view and its own measures (SFEngine.moeOf), never hidden enemy truth.
@@ -863,7 +863,7 @@ var AW_SER = [
   {k: "air", l: "Aircraft left", c: "#22d3ee"}, {k: "force", l: "Own units", c: "#94a3b8"}, {k: "kills", l: "Enemy destroyed", c: "#a855f7"},
   {k: "airKills", l: "Enemy aircraft destroyed", c: "#818cf8"}, {k: "lost", l: "Own units lost", c: "#ec4899"}, {k: "airLost", l: "Own aircraft lost", c: "#fda4af"},
   {k: "sup", l: "Supply on hand", c: "#84cc16"}, {k: "inc", l: "Supply income", c: "#d9f99d"}, {k: "rp", l: "Research points", c: "#e879f9"},
-  {k: "rinc", l: "Research income", c: "#f5d0fe"}, {k: "seen", l: "Enemy in sight", c: "#a7f3d0"}, {k: "bld", l: "Buildings", c: "#a8a29e"}, {k: "upg", l: "Upgrades done", c: "#7dd3fc"}
+  {k: "rinc", l: "XP a day", c: "#f5d0fe"}, {k: "seen", l: "Enemy in sight", c: "#a7f3d0"}, {k: "bld", l: "Buildings", c: "#a8a29e"}, {k: "upg", l: "Research done", c: "#7dd3fc"}
 ];
 function awSer(k) { for (var i = 0; i < AW_SER.length; i++) if (AW_SER[i].k === k) return AW_SER[i]; return null; }
 function awVal(q, k) {
@@ -973,7 +973,7 @@ function awSince(last, prev, sd) {
   var bd = awMapDiff(awMap(last, "bldBy"), awMap(prev, "bldBy"));
   Object.keys(bd).forEach(function (k) { var nm = BLD[k] ? BLD[k].name : k; out.push({t: (bd[k] > 0 ? "Built " : "Lost ") + Math.abs(bd[k]) + " " + nm, good: bd[k] > 0}); });
   var bk = awVal(last, "bldKills") - awVal(prev, "bldKills"); if (bk > 0) out.push({t: "Destroyed " + bk + " enemy building" + (bk > 1 ? "s" : ""), good: true});
-  var ug = awVal(last, "upg") - awVal(prev, "upg"); if (ug > 0) out.push({t: ug + " upgrade" + (ug > 1 ? "s" : "") + " ready", good: true});
+  var ug = awVal(last, "upg") - awVal(prev, "upg"); if (ug > 0) out.push({t: ug + " research pick" + (ug > 1 ? "s" : "") + " working", good: true});
   var ds = awVal(last, "sup") - awVal(prev, "sup"); if (ds) out.push({t: sgn(ds) + " supply (now " + awVal(last, "sup") + ")", good: ds > 0});
   var di = awVal(last, "inc") - awVal(prev, "inc"); if (di && last.inc != null && prev.inc != null) out.push({t: "Income " + sgn(di) + " supply a day", good: di > 0});
   var dn = awVal(last, "seen") - awVal(prev, "seen"); if (dn && last.seen != null && prev.seen != null) out.push({t: "Enemy units in sight " + sgn(dn) + " (now " + awVal(last, "seen") + ")", good: dn > 0});
@@ -1020,9 +1020,9 @@ function assessHtml(plan, o) {
       awTile("Exchange ratio", ratio == null ? (last.kills ? last.kills + ":0" : "0:0") : ratio.toFixed(1) + ":1", "destroyed for each loss") + "</div>";
     /* sustainment check: what supports continued operations */
     var chk = [];
-    var supEnd = (v.supply || 0) + (v.income ? v.income.total : awVal(last, "inc")) * daysLeft, rpEnd = (v.research || 0) + (v.researchInc || awVal(last, "rinc")) * daysLeft;
+    var supEnd = (v.supply || 0) + (v.income ? v.income.total : awVal(last, "inc")) * daysLeft, rpEnd = (v.research || 0) + Math.floor(((v.xp || 0) + (v.xpInc || awVal(last, "rinc")) * daysLeft) / E.XP.bar);
     chk.push({ok: supEnd >= 10, h: "Supply", t: (v.supply || 0) + " on hand, +" + (v.income ? v.income.total : awVal(last, "inc")) + " a day: about " + supEnd + " to spend through day " + (v.turns || SC.turns) + "."});
-    chk.push({ok: rpEnd >= 2, h: "Research", t: (v.research || 0) + " on hand, +" + (v.researchInc || 0) + " a day: about " + rpEnd + " by the last day."});
+    chk.push({ok: rpEnd >= 2, h: "Research", t: (v.research || 0) + " on hand, +" + (v.xpInc || 0) + " XP a day: about " + rpEnd + " more picks by the last day."});
     var airLoss = m.length ? awVal(last, "airLost") / m.length : 0, airEnd = Math.max(0, Math.round(awVal(last, "air") - airLoss * daysLeft));
     chk.push({ok: airEnd >= 3, h: "Aircraft", t: awVal(last, "air") + " aircraft, losing " + airLoss.toFixed(1) + " a day: about " + airEnd + " left at the end at this rate."});
     var pd = myIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0) - theirIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0);
@@ -1070,7 +1070,7 @@ function assessHtml(plan, o) {
     var upDone = Object.keys((v.upgrades && v.upgrades.done) || {}), upDoing = ((v.upgrades && v.upgrades.doing) || []);
     if (!Array.isArray(upDoing)) upDoing = upDoing ? [upDoing] : [];
     var supEnd2 = (v.supply || 0) + inc.total * daysLeft;
-    body += '<div class="mtiles">' + awTile("", v.supply || 0, "on hand", "", vpLabel("sup", "Supply now", sd)) + awTile("", "+" + inc.total, "a day", "", vpLabel("inc", "Supply income", sd)) + awTile("", v.research || 0, "points", "", vpLabel("rp", "Research now", sd)) + awTile("", "+" + (v.researchInc || 0), "a day", "", vpLabel("rinc", "Research income", sd)) +
+    body += '<div class="mtiles">' + awTile("", v.supply || 0, "on hand", "", vpLabel("sup", "Supply now", sd)) + awTile("", "+" + inc.total, "a day", "", vpLabel("inc", "Supply income", sd)) + awTile("", v.research || 0, "points", "", vpLabel("rp", "Research now", sd)) + awTile("", "+" + (v.xpInc || 0) + " XP", "a day", "", vpLabel("rinc", "Research income", sd)) +
       awTile("", supEnd2, "if income holds", "", vpLabel("sup", "Supply to the end", sd)) + awTile("Days left", daysLeft, "of " + (v.turns || SC.turns)) + awTile("Upgrades", upDone.length, upDoing.length ? upDoing.length + " in work" : "done") + awTile("Buildings", (v.buildings || []).filter(function (b) { return b.side === sd; }).length, "standing") + "</div>";
     body += '<div class="awgrid2"><section class="awcard"><h3>Where tomorrow\'s supply comes from</h3>' + awBars((inc.parts || []).map(function (p) { var mm = /^(.*) (\d+)(?: \((.*)\))?$/.exec(p) || [p, p, 0];
       return {l: mm[1].charAt(0).toUpperCase() + mm[1].slice(1) + (mm[3] ? " (" + mm[3] + ")" : ""), v: +mm[2], tone: "var(--d250-gold,#f1be48)"}; }).filter(function (r) { return r.v || /fire/.test(r.l); }), {empty: "No income."}) + "</section>" +
@@ -1079,8 +1079,8 @@ function assessHtml(plan, o) {
     body += '<div class="awgrid2"><section class="awcard"><h3>Buildings</h3>' + (Object.keys(bk).length ? '<ul class="awlist">' + Object.keys(bk).sort().map(function (k) {
         var S = root.SFUI, pic = S ? S.img(S.itemArt("bld:" + k, sd) || "b-" + k, "", "") : "";
         return '<li><span class="awpic">' + pic + "</span><b>" + esc(BLD[k] ? BLD[k].name : k) + (bk[k].length > 1 ? " x" + bk[k].length : "") + "</b><small>" + esc(bk[k].join(", ")) + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No buildings yet.</p>') + "</section>" +
-      '<section class="awcard"><h3>Upgrades</h3>' + (upDone.length || upDoing.length ? '<ul class="awlist">' + upDone.map(function (k) { var u = (E.UPGRADES || {})[k]; return "<li><b>" + esc(u ? u.name : k) + "</b><small>Done" + (u ? ": " + esc(u.text) : "") + "</small></li>"; }).join("") +
-        upDoing.map(function (dg) { var k = dg.k || dg, u = (E.UPGRADES || {})[k]; return '<li class="wip"><b>' + esc(u ? u.name : k) + "</b><small>In work" + (dg.ready ? ", ready day " + dg.ready : "") + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No upgrades yet. The A5/A9 approves research.</p>') + "</section></div>";
+      '<section class="awcard"><h3>Research</h3>' + (upDone.length || upDoing.length ? '<ul class="awlist">' + upDone.map(function (k) { var u = (E.UPGRADES || {})[k]; return "<li><b>" + esc(u ? u.name : k) + (u && u.ranks > 1 ? " " + v.upgrades.done[k] + "/" + u.ranks : "") + "</b><small>" + (u ? esc(E.rankText(k, v.upgrades.done[k])) : "") + "</small></li>"; }).join("") +
+        upDoing.map(function (dg) { var k = dg.k || dg, u = (E.UPGRADES || {})[k]; return '<li class="wip"><b>' + esc(u ? u.name : k) + "</b><small>Starts on day " + dg.ready + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No research yet. The A5/A9 picks it in Force Development.</p>') + "</section></div>";
   }
 
   if (tab === "isl") {
@@ -1141,7 +1141,7 @@ function assessHtml(plan, o) {
 
   if (tab === "table") {
     var cols = [["d", "Day"], ["me", "Main effort"], ["vp", "VP"], ["evp", "Enemy VP"], ["isl", "Islands"], ["air", "Aircraft"], ["force", "Units"], ["airLost", "Aircraft lost"], ["lost", "Units lost"], ["kills", "Destroyed"],
-      ["sup", "Supply"], ["inc", "Income"], ["rp", "Research"], ["seen", "In sight"], ["bld", "Buildings"], ["upg", "Upgrades"]];
+      ["sup", "Supply"], ["inc", "Income"], ["rp", "Research"], ["seen", "In sight"], ["bld", "Buildings"], ["upg", "Research"]];
     var ts = aw.sort.table, rows2 = mr.slice();
     rows2.sort(function (a, b) { var x = ts.k === "me" ? focusName(a.me).localeCompare(focusName(b.me)) : awVal(a, ts.k) - awVal(b, ts.k); return x * ts.dir || a.d - b.d; });
     body += '<p class="note awhint">Click a heading to sort.</p><div class="mxwrap"><table class="matrix moet awt"><thead><tr>' + cols.map(function (c) {
@@ -1242,7 +1242,6 @@ function moeChart(m, k, label) {
    a seat gets its own side's moe, and mainEffort list). */
 function a9Html(g, plan, s) {
   var c = pickedCoa(plan), pk = plan.pick, m = (g.moe && g.moe[s]) || [], last = m[m.length - 1] || {}, x = c ? expand(s, c) : null;
-  var gl = (g.goalLog && g.goalLog[s]) || [], ls = E.lessonsNow(g, s).log || [];
   var me = g.me && g.me[s] ? g.me[s] : (g.history || []).map(function (h) { return h.orders && h.orders[s] ? h.orders[s].mainEffort : null; });
   var won = g.winner === s ? "Won" : g.winner === "draw" ? "Draw" : "Lost", margin = g.vp[s] - g.vp[E.OTHER[s]];
   var h = '<div class="a9side"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, pk.coa)) + " <small>(" + esc(optText(s, basesOf(plan, s), c.sch, c.opt)) + (pk.perk ? "; perk: " + esc(E.perkInfo(pk.perk).name) : "") + ")</small>" : "no COA locked in") + "</p>";
@@ -1251,10 +1250,7 @@ function a9Html(g, plan, s) {
     "<tr><td><b>" + won + "</b></td><td>" + sgn(margin) + "</td><td>" + dash(last.isl) + "</td><td>" + dash(last.lost) + "</td><td>" + dash(last.kills) + "</td></tr></tbody></table></div>";
   if (m.length > 1) h += '<div class="moecs">' + moeChart(m, "isl", "Islands held") + moeChart(m, "air", "Aircraft left") + moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + "</div>";
   if (m.length) h += '<div class="mxwrap"><table class="matrix a9t calls"><thead><tr><th>Day</th>' + m.map(function (q) { return "<th>" + q.d + "</th>"; }).join("") + "</tr></thead><tbody>" +
-    "<tr><th>Main effort</th>" + m.map(function (q, i) { return "<td>" + esc(focusName(me[i])) + "</td>"; }).join("") + "</tr>" +
-    /* the A5/A9's two jobs (24 Dec 2026): each day's objective and what the staff learned from the day before */
-    "<tr><th>Objective</th>" + m.map(function (q) { var o = gl.filter(function (x) { return x.day === q.d; })[0]; return "<td>" + (o ? esc(o.text.charAt(0).toUpperCase() + o.text.slice(1)) + "<br><b>" + (o.met ? "✓ Met" : "Not met") + "</b>" : "–") + "</td>"; }).join("") + "</tr>" +
-    "<tr><th>Lessons</th>" + m.map(function (q) { var l = ls.filter(function (x) { return x.day === q.d; }).map(function (x) { return esc(E.lessonOf(x.k).name); }); return "<td>" + (l.length ? l.join("<br>") : "–") + "</td>"; }).join("") + "</tr></tbody></table></div>";
+    "<tr><th>Main effort</th>" + m.map(function (q, i) { return "<td>" + esc(focusName(me[i])) + "</td>"; }).join("") + "</tr></tbody></table></div>";
   return h + "</div>";
 }
 /* d: {game (the final state), snaps, plans {usa, china}, side (null = White Cell), turn (replay turn index), edit (seats may type the team notes)} */
