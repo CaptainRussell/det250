@@ -307,10 +307,10 @@ function pack(g, c) {
     const q = pin(E.newGame({ seed: 30 })); q.research = { usa: 5, china: 5 };
     ok(!E.catalog(q, "usa").some(c => c.item.indexOf("upg:") === 0), "talents aren't bought");
     ok(E.learnWhy(q, "usa", "pods") === "req" && !E.learn(q, "usa", "pods") && q.research.usa === 5, "a locked talent can't be picked and costs nothing");
-    ok(E.learnWhy(q, "usa", "reserve") !== "" && !E.learn(q, "usa", "reserve") && !E.learn(q, "china", "cruise"), "a side can't pick from the other side's tree");
+    ok(E.learnWhy(q, "usa", "ghost") !== "" && !E.learn(q, "usa", "ghost") && !E.learn(q, "china", "cruise"), "a side can't pick from the other side's tree");
     ok(E.learn(q, "usa", "cruise") && E.learnWhy(q, "usa", "swing") === "req" && E.learn(q, "usa", "pods") && q.research.usa === 3 && E.learnWhy(q, "usa", "pods") === "max" && E.learnWhy(q, "usa", "swing") === "", "one point a talent, and it opens the next");
     const inc0 = E.incomeFor(q, "china").total;
-    ok(E.learn(q, "china", "reserve") && E.learn(q, "china", "warres") && E.incomeFor(q, "china").total === inc0 + 2, "China's talents work at once too: War reserves pays 2 supply a day");
+    ok(E.learn(q, "china", "ghost") && E.learn(q, "china", "warres") && E.incomeFor(q, "china").total === inc0 + 2, "China's talents work at once too: War reserves pays 2 supply a day");
     const n1 = E.resolve(q, {}).state;
     ok(E.has(n1, "china", "warres") && E.has(n1, "usa", "pods"), "for the rest of the match");
     q.research.usa = 0; ok(E.learnWhy(q, "usa", "mdef") === "points" && !E.learn(q, "usa", "mdef"), "no point, no pick");
@@ -321,8 +321,8 @@ function pack(g, c) {
     E.learn(b, "usa", "cruise");
     const v2 = E.view(b, "usa"), vc = E.view(b, "china");
     ok(v2.xp === 3 && v2.research === 2 && v2.xpInc === 5 && vc.xp === 0 && !JSON.stringify(vc.upgrades).includes("cruise"), "a side sees its own bar and talents only");
-    const o = E.resolve(pin(E.newGame({ seed: 30 })), { usa: { learn: ["cruise", "nothing", "reserve"] } });
-    ok(E.has(o.state, "usa", "cruise") && !E.has(o.state, "usa", "reserve") && o.events.some(e => e.k === "upgrade" && e.side === "usa"), "the computer staff's picks are made as the day starts");
+    const o = E.resolve(pin(E.newGame({ seed: 30 })), { usa: { learn: ["cruise", "nothing", "ghost"] } });
+    ok(E.has(o.state, "usa", "cruise") && !E.has(o.state, "usa", "ghost") && o.events.some(e => e.k === "upgrade" && e.side === "usa"), "the computer staff's picks are made as the day starts");
   }
   // what each talent does
   {
@@ -385,7 +385,7 @@ function pack(g, c) {
       ok(!shots({}, "wz7") && shots({ netradar: 1 }, "wz7") && shots({ netradar: 1 }, "h6k") && !shots({ netradar: 1 }), "Shared radar: HQ-9s fire at what any unit sees"); }
     { const sh = (l) => { const h = N(48); if (l) give(h, "china", { layered: 1 }); h.units.forEach(u => { if (E.UNITS[u.type].sam) u.ammo = 0; }); const m = byLabel(h, "china", "HQ-9 1"); m.ammo = 4; [[0, 1], [1, 0], [1, 1], [2, 0]].forEach((c, i) => add(h, "usa", "kc46", "KC-46 " + (7 + i), m.x + c[0], m.y + c[1])); const r = E.resolve(h, {}); return [r.events.filter(x => x.k === "sam" && x.unit === m.id && !x.gauntlet).length, r.state.units.find(u => u.id === m.id).ammo]; };
       const a0 = sh(false), a1 = sh(true); ok(a0[0] === 2 && a1[0] === 3 && a1[1] === 4 && a0[1] < 4, "Layered defense: 3 aircraft a day and full missiles by morning (" + a0 + " | " + a1 + ")"); }
-    { const s1 = N(49), n = () => s1.units.filter(u => u.side === "china" && u.type === "j35" && u.alive).length, z = n(); ok(E.learn(s1, "china", "reserve") && n() === z + 1 && E.baseAt(s1, s1.units[s1.units.length - 1].x, s1.units[s1.units.length - 1].y).kind === "main", "Reserve force: one more J-35A at the Main Base at once");
+    { const s1 = N(49), n = () => s1.units.filter(u => u.side === "china" && u.type === "decoy" && u.alive && u.looks && u.fake).length, z = n(); ok(E.learn(s1, "china", "ghost") && n() === z + 2 && E.baseAt(s1, s1.units[s1.units.length - 1].x, s1.units[s1.units.length - 1].y).kind === "main", "Decoy force: two dressed decoys at the Main Base at once");
       const c0 = E.unitCost(s1, "china", "j20"); give(s1, "china", { massprod: 1 }); ok(E.unitCost(s1, "china", "j20") === c0 - 1 && E.unitCost(s1, "usa", "f22") === 7, "Mass production: every unit costs 1 less");
       ok(E.catalog(s1, "china").filter(c => /^unit:/.test(c.item)).every(c => c.cost >= 1) && E.unitCost(s1, "china", "decoy") === 1, "and none is free: a decoy still costs 1"); }
     { const s1 = N(50), j = place(s1, "china", "J-20 1", 8, 4), t = place(s1, "usa", "F-35A 1", 9, 4), w = place(s1, "china", "J-20 2", 7, 4), pc = () => E.odds(s1, j, t, "aa", {}).pct, z = pc(); give(s1, "china", { swarm: 1 }); const z1 = pc(); w.x = 5; ok(z1 === z + 15 && pc() === z, "Swarm: 15% more with another fighter in the next cell, nothing alone (" + z + " to " + z1 + ")"); }
@@ -859,7 +859,10 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 {
   const pin = (g) => { g.lastInject = 99; return g; };
   let g = pin(real({ seed: 70 }));
-  ok(g.units.filter(u => u.side === "usa").length === 7 && g.units.filter(u => u.side === "china").length === 7, "tech tree: 7 starting units a side");
+  ok(g.units.filter(u => u.side === "usa").length === 8 && g.units.filter(u => u.side === "china").length === 8, "tech tree: 8 starting units a side");
+  { const F = globalThis.SF_DATA, aa = sd => g.units.filter(u => u.side === sd && F.UNITS[u.type].aa).map(u => u.type).join();
+    ok(aa("usa") === "f22,f35" && aa("china") === "j20,j35", "tech tree: each side starts with two fighters");
+    ok(Object.keys(F.UPGRADES).every(k => F.UPGRADES[k].req || !F.UPGRADES[k].unit || !F.UNITS[F.UPGRADES[k].unit].aa), "and no first talent adds a third"); }
   ok(["usa", "china"].every(sd => g.units.filter(u => u.side === sd && globalThis.SF_DATA.UNITS[u.type].role === "Early warning").length === 1 && !g.units.some(u => u.side === sd && globalThis.SF_DATA.UNITS[u.type].role === "ISR drone")), "tech tree: each side starts with a radar plane in place of the scout drone");
   ok(g.supply.usa === 10 && g.supply.china === 10 && !g.buildings.length, "tech tree: 10 supply and no buildings to start");
   ok(!g.units.some(u => E.UNITS[u.type].role === "Bomber"), "tech tree: no bombers to start");
@@ -927,7 +930,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "sweep"), "usa") && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 4], "usa"), "nothing past the current step can change");
   ok(!P.applyPatch(p, ["A3"], "plan", "step", 1) && !P.applyPatch(p, ["JFACC"], "plan", "step", 1) && !P.applyPatch(p, ["A5"], "plan", "step", 2) && P.applyPatch(p, ["A5"], "plan", "step", 1) && p.step === 1, "the A5/A9 finishes mission analysis; steps can't be skipped");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "step", 2) && !P.applyPatch(p, ["A5"], "plan", "step", 2, "usa") && p.step === 1, "Modernization is step 2, the A5/A9's, and waits for the first talent");
-  ok(!P.applyPatch(p, ["A5"], "plan", "pick.first", "pods", "usa") && !P.applyPatch(p, ["A5"], "plan", "pick.first", "reserve", "usa") && !P.applyPatch(p, ["JFACC"], "plan", "pick.first", "cruise", "usa"), "the first talent is a top one from your own tree, picked by the A5/A9");
+  ok(!P.applyPatch(p, ["A5"], "plan", "pick.first", "pods", "usa") && !P.applyPatch(p, ["A5"], "plan", "pick.first", "ghost", "usa") && !P.applyPatch(p, ["JFACC"], "plan", "pick.first", "cruise", "usa"), "the first talent is a top one from your own tree, picked by the A5/A9");
   ok(P.applyPatch(p, ["A5"], "plan", "pick.first", "cruise", "usa") && p.pick.first === "cruise" && p.step === P.SI.perk && !P.applyPatch(p, ["A5"], "plan", "pick.first", "mdef", "usa"), "locking it in opens the Perk, and it can't change");
   ok(!P.applyPatch(p, ["A5"], "plan", "step", 3, "usa") && P.stepBlock(p, "usa") === "Lock in a perk." && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr", "usa") && p.step === P.SI.bases, "the Perk is step 3 and opens Main Base");
   { const t = P.blank(); t.step = 1; const th = P.planHtml(t, "usa", {seats: ["A5"], phase: "plan", tab: "mod"});

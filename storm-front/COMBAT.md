@@ -269,7 +269,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
   | China | Rocket Force | Integrated Air Defense | Mass |
   |---|---|---|---|
-  | 1 | DF-26: unlocks buying it | Home defense: an HQ-9 on a Chinese base reaches 3, up from 2 | Reserve force: 1 extra J-35A at the Main Base at once |
+  | 1 | DF-26: unlocks buying it | Home defense: an HQ-9 on a Chinese base reaches 3, up from 2 | Decoy force: 2 decoys at the Main Base at once |
   | 2 | Satellite targeting: DF-26s and cruise missiles +15% inside today's satellite image | Shared radar: HQ-9s fire at what any Chinese unit sees, inside their own reach | War reserves: +2 supply a day |
   | 3 | Heavier loads: an H-6K carries 2 salvos, up from 1 | Island missiles: each garrison on an island fires at one US aircraft within 1 cell every day | Swarm: fighters hit 15% more often with another Chinese fighter in the next cell |
   | 4 | Rapid relaunch: the DF-26 fires every day | Layered defense: an HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base | Mass production: every unit costs 1 less, down to a minimum of 1 |
@@ -319,9 +319,9 @@ A seeded deck of ten cards (`INJECTS` in `data.js`, reworked 25 Dec 2026, Captai
 
 ## Starting forces (each side)
 
-Since 22 Dec 2026 (Captain Russell: the opening days are about what to build): 7 units (the engineer team was added on 24 Dec 2026), all at the Main Base, 10 supply, 1 research point and no buildings.
+Since 22 Dec 2026 (Captain Russell: the opening days are about what to build): 8 units (the engineer team was added on 24 Dec 2026, the second fighter on 25 Dec 2026), all at the Main Base, 10 supply, 1 research point and no buildings.
 
-- 1 air superiority fighter (F-22 / J-20) and 1 airlift (C-17 / Y-20).
+- 1 air superiority fighter (F-22 / J-20), 1 stealth multirole fighter (F-35A / J-35A; Captain Russell, 25 Dec 2026: more for the A3 to do from day 1) and 1 airlift (C-17 / Y-20).
 - 1 garrison, waiting for the airlifter.
 - 1 engineer team (RED HORSE / Airfield engineers), which builds the Outposts.
 - 1 radar plane (E-3G / KJ-500; Captain Russell, 25 Dec 2026: it replaced the scout drone, so Track and Target works from day 1 and the staff has a high-value aircraft to protect).

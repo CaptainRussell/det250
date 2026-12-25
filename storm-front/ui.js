@@ -2524,8 +2524,8 @@ function make(cfg) {
         var hbw = d.carry && !lk && E.cargoEmpty(g, u) && E.baseAt(g, u.x, u.y), cgWait = hbw && hbw.side === u.side && E.loadable(g, u).length > 0;
         if (cgWait) { ai = {urgent: true}; none = true; bits = ["Lock in its cargo"]; }
         return '<button type="button" class="ucard2 ' + sd + (ui.sel === u.id || (ai && ui.act === ai.k) ? " on" : "") + (none ? " idle" : " has") + (pend ? " pend" : "") + (ai && ai.urgent ? " urgent" : "") + '" data-sel="' + u.id + '">' +
-          '<span class="uimg">' + (img(unitArt(u.type, sd), "", "") || icon(u.type, sd)) + (u.hp < d.hp ? '<i class="uhp">' + u.hp + "/" + d.hp + "</i>" : "") + (E.damaged(u) ? '<i class="udmg">Damaged</i>' : "") + "</span>" +
-          '<b><span class="uic">' + icon(u.type, sd) + "</span>" + esc(u.label) + "</b><small>" + (samWait ? "Lock in its posture" : cgWait ? "Lock in its cargo" : none ? (u.rest === g.turn ? "Sitting out today" : noTxt) : esc(bits.join(", ") || "Orders set")) + "</small></button>";
+          '<span class="uimg">' + (img(unitArt(d.kind === "decoy" ? u.looks : u.type, sd), "", "") || icon(u.type, sd)) + (u.hp < d.hp ? '<i class="uhp">' + u.hp + "/" + d.hp + "</i>" : "") + (E.damaged(u) ? '<i class="udmg">Damaged</i>' : "") + "</span>" +
+          '<b><span class="uic">' + icon(d.kind === "decoy" ? u.looks : u.type, sd) + "</span>" + esc(u.label) + "</b><small>" + (samWait ? "Lock in its posture" : cgWait ? "Lock in its cargo" : none ? (u.rest === g.turn ? "Sitting out today" : noTxt) : esc(bits.join(", ") || "Orders set")) + "</small></button>";
       }).join("") + "</div>";
     }
     if (has("mainEffort")) { var fo = E.focusOf(o.mainEffort);
@@ -2908,7 +2908,7 @@ function make(cfg) {
         var has = ordered(u), c2 = ctl(u), art = unitArt(d.kind === "decoy" ? u.looks : u.type, sd);
         var badge = c2 === "mine" ? (has ? '<i class="cts">✓ Orders</i>' : '<i class="cts q">No orders</i>') : "";
         return '<button type="button" class="ct unit' + (ui.sel === u.id ? " on" : "") + (c2 === "other" ? " other" : "") + '" data-sel="' + u.id + '">' +
-          '<span class="ctp">' + (art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>") + badge + '</span><span class="ctn"><span class="uic ' + sd + '">' + icon(u.type, sd) + "</span>" + esc(u.label) + "</span></button>";
+          '<span class="ctp">' + (art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>") + badge + '</span><span class="ctn"><span class="uic ' + sd + '">' + icon(d.kind === "decoy" ? u.looks : u.type, sd) + "</span>" + esc(u.label) + "</span></button>";
       }).join("") + "</div></div>";
     });
     return h + "</div>";

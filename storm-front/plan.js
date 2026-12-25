@@ -512,7 +512,7 @@ function forcesHtml(side, fd, plan, tent) {
   var by = {}, first = plan && plan.pick.first, t = E.UPGRADES[first || tent.first], extra = t && t.side === side && t.unit;
   /* a perk can bring a unit too (Captain Russell, 25 Dec 2026: the fishing boat) */
   var perk = plan && plan.pick.perk, pk = E.perkInfo(perk || tent.perk, side), boat = pk && pk.unit;
-  (SC.start[side] || []).concat(extra ? [[extra, side + "-main"]] : [], boat ? [[boat, null]] : []).forEach(function (q) {
+  (SC.start[side] || []).concat(extra ? Array(t.count || 1).fill([extra, side + "-main"]) : [], boat ? [[boat, null]] : []).forEach(function (q) {
     var seat = E.seatOfType(q[0]) || "A4/A7", key = q[0], w = q[1] ? SPOT_NAME[q[1].split("-").pop()] || q[1] : U[q[0]].kind === "sea" ? "At sea" : "In orbit";
     var m = (by[seat] = by[seat] || {}); m[key] = m[key] || {n: 0, at: []}; m[key].n++; if (m[key].at.indexOf(w) < 0) m[key].at.push(w);
   });

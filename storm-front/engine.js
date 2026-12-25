@@ -342,7 +342,11 @@ function learn(st, side, k) {
   var up = st.upgrades[side]; st.research[side] -= 1;
   up.log = (up.log || []).concat([{k: k, turn: st.turn}]);   /* what was picked when, for the Today tab */
   up.done[k] = 1;
-  if (SF.UPGRADES[k].unit) addUnit(st, side, SF.UPGRADES[k].unit, mainBase(st, side));
+  /* a talent can bring units: count of them, 1 if it doesn't say */
+  for (var n = UPG[k].unit ? UPG[k].count || 1 : 0; n > 0; n--) {
+    var nu = addUnit(st, side, UPG[k].unit, mainBase(st, side));
+    if (nu.type === "decoy") dress(st, nu, SF.DECOY_LOOKS[side][0]);
+  }
   if (k === "heavy") living(st, side).forEach(function (u) { if (def(u).salvos) u.salvos = Math.min(salvoCap(st, u), (u.salvos || 0) + 1); });
   if (k === "swing") living(st, side).forEach(function (u) { if (def(u).multirole) u.swing = true; });
   return true;
