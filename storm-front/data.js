@@ -45,13 +45,13 @@ var UNITS = {
   y20:  {name:"Y-20 Kunpeng", short:"Y-20", needs:"amh", side:"china", role:"Airlift", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
          move:5, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:1},
   /* ---- A2 ISR ---- */
-  e3:   {name:"E-3G Sentry", short:"E-3G", needs:"isr", side:"usa", role:"Early warning", seat:"A2", cost:5, hp:2, kind:"air",
+  e3:   {name:"E-3G Sentry", short:"E-3G", needs:"isr", side:"usa", role:"Early warning", seat:"A2", cost:4, hp:2, kind:"air",
          move:3, reach:6, see:4, seeStealth:4, stealth:0, evade:0},
-  kj500:{name:"KJ-500", short:"KJ-500", needs:"isr", side:"china", role:"Early warning", seat:"A2", cost:5, hp:2, kind:"air",
+  kj500:{name:"KJ-500", short:"KJ-500", needs:"isr", side:"china", role:"Early warning", seat:"A2", cost:4, hp:2, kind:"air",
          move:3, reach:6, see:4, seeStealth:4, stealth:0, evade:0},
-  rq4:  {name:"RQ-4 Global Hawk", short:"RQ-4", needs:"isr", side:"usa", role:"ISR drone", seat:"A2", cost:3, hp:1, kind:"air",
+  rq4:  {name:"RQ-4 Global Hawk", short:"RQ-4", needs:"isr", side:"usa", role:"ISR drone", seat:"A2", cost:2, hp:1, kind:"air",
          move:5, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
-  wz7:  {name:"WZ-7 Soaring Dragon", short:"WZ-7", needs:"isr", side:"china", role:"ISR drone", seat:"A2", cost:3, hp:1, kind:"air",
+  wz7:  {name:"WZ-7 Soaring Dragon", short:"WZ-7", needs:"isr", side:"china", role:"ISR drone", seat:"A2", cost:2, hp:1, kind:"air",
          move:5, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A4/A7: surface-to-air missiles ---- */
   patriot:{name:"Patriot battery", short:"Patriot", needs:"ces", tag:"PAC-3", side:"usa", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
@@ -148,7 +148,7 @@ var UPGRADES = {
   mdef:     {side:"usa", branch:"info", art:"u-erint", name:"Missile defense", text:"Patriots stop missiles 15% more often."},
   sensor:   {side:"usa", branch:"info", req:"mdef", art:"u-sensor", name:"Sensor fusion", text:"Drones see 3 cells, up from 2, and radar planes see 5, up from 4."},
   constellation:{side:"usa", branch:"info", req:"sensor", art:"u-constellation", name:"Satellite constellation", text:"Your satellite image covers 19 cells, up from 7."},
-  sigint:   {side:"usa", branch:"info", req:"constellation", art:"u-sigint", name:"Signals intelligence", text:"Every Chinese SAM shows on your map, all the time."},
+  sigint:   {side:"usa", branch:"info", req:"constellation", art:"u-sigint", name:"Signals intelligence", text:"Every Chinese SAM and DF-26 missile battery shows on your map, all the time."},
   /* ---- China: mass and home field ---- */
   tel:      {side:"china", branch:"rocket", art:"df26", name:"DF-26", text:"Unlocks the DF-26 battery in Force Development. It fires at any cell within 8, every other day."},
   sattgt:   {side:"china", branch:"rocket", req:"tel", art:"tal-sattgt", name:"Satellite targeting", text:"The DF-26 and cruise missiles hit 15% more often inside today's satellite image."},
@@ -160,8 +160,8 @@ var UPGRADES = {
   layered:  {side:"china", branch:"iads", req:"islmsl", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
   reserve:  {side:"china", branch:"mass", unit:"j35", art:"tal-reserve", name:"Reserve force", text:"1 extra J-35A joins your Main Base at once."},
   warres:   {side:"china", branch:"mass", req:"reserve", art:"tal-warres", name:"War reserves", text:"+2 supply a day."},
-  massprod: {side:"china", branch:"mass", req:"warres", art:"tal-massprod", name:"Mass production", text:"Every unit costs 1 less supply."},
-  swarm:    {side:"china", branch:"mass", req:"massprod", art:"tal-swarm", name:"Swarm", text:"A fighter hits 15% more often with another Chinese fighter in the next cell. The J-20 goes from 70% to 85%."}
+  swarm:    {side:"china", branch:"mass", req:"warres", art:"tal-swarm", name:"Swarm", text:"A fighter hits 15% more often with another Chinese fighter in the next cell. The J-20 goes from 70% to 85%."},
+  massprod: {side:"china", branch:"mass", req:"swarm", art:"tal-massprod", name:"Mass production", text:"Every unit costs 1 less supply, down to a minimum of 1."}
 };
 var ITEMS = {
   /* resupply and surge are off sale (catalog in the engine); kept for old saves */

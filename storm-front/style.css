@@ -2800,6 +2800,7 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .pintro p{margin:0;font-size:15.5px;line-height:1.3;color:var(--d250-ink)}
 .pintro.obj p{font-size:17px}
 @media (max-width:1599px){.pintro h2{font-size:21px;max-width:420px} .pintro p{font-size:14px} .pintro.obj p{font-size:14.5px}}
+@media (min-width:1001px) and (max-width:1400px){.pintro{column-gap:18px} .pintro.obj p{font-size:13.5px}}   /* the first way to win stays on one line */
 @media (max-width:1000px){.pintro{flex-direction:column;align-items:flex-start} .pintro h2{max-width:none}}
 .phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1560px;margin:18px auto 0}
 .phase{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--d250-surface);border:1px solid var(--d250-line-strong)}
@@ -2829,3 +2830,15 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .pcard.urgent,.plock.urgent{border-color:var(--d250-pick);animation:sfUrgent 1.1s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.lookbar.nudge{animation:none} .pcard.urgent,.plock.urgent{animation:none;box-shadow:0 0 0 3px var(--d250-pick)}}
 .trkp{border-top:1px solid var(--d250-line);padding-top:10px;width:100%} .ucard .trkp>.uhead{display:flex;flex-direction:row;align-items:center;text-align:left;gap:10px;margin:0 0 8px} .ucard .trkp>.uhead>.uthumb{width:84px;flex:none;aspect-ratio:16/9;height:auto} .ucard .trkp>.uhead .uht{min-width:0;flex:1} .ucard .trkp>.uhead .uht b{font-size:15px}
+
+/* Modernization over a small planning map (Captain Russell, 25 Dec 2026): the header fits with its close button, and the
+   map's own Drop pin button steps aside while a window covers the map */
+.tthead .ttx{flex:none}
+@container fd (min-width:421px) and (max-width:640px){
+  .ttpop:has(.rtree) .tthead{gap:7px;padding:3px 8px} .ttpop:has(.rtree) .tti{display:none} .ttpop:has(.rtree) .tthead>b{font-size:15px}
+  .tthead .ttxp{gap:6px;min-width:0} .tthead .ttperk>span{display:none}
+}
+.pmap:has(.ttwrap.dock:not([hidden])) [data-act="p-pin"]{display:none}
+/* the two window buttons side by side, stacked where the steps share their row */
+.fdpair{display:inline-flex;gap:6px;flex:none} .fdpair .fdplan,.prhead .prhelp{white-space:nowrap}
+@media (min-width:1860px){.fdpair{flex-direction:column;gap:4px} .prhead .fdpair .fdplan{padding:3px 12px;min-height:0;font-size:13px;justify-content:flex-start}}

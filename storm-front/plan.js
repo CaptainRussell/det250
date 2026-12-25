@@ -61,12 +61,14 @@ function optsFor(side, B, k) { var s = SCH[k]; if (!s) return [];
 /* Named from the match's own map (random maps, 19 Dec 2026): its sea and its islands. */
 function seaName() { return SC.seaName || "Halvara Sea"; }
 function islandsLine() { return root.SFMap ? root.SFMap.islandList(SC) : SC.islands.map(function (i) { return i.name; }).join(", "); }
+/* the two ways to win sit on their own lines (Captain Russell, 25 Dec 2026) */
+function missionHtml(side) { return esc(MISSION[side] || MISSION.usa).replace(/\n/g, "<br>"); }
 var MISSION = {};
 ["usa", "china"].forEach(function (side) {
   Object.defineProperty(MISSION, side, {enumerable: true, get: function () {
     return side === "usa"
-      ? "Restore control of the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", and keep the US air force in the fight. Alternatively, you may destroy the enemy Main Base to instantly win the wargame."
-      : "Secure China's claim to the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", and keep the PLA air force in the fight. Alternatively, you may destroy the enemy Main Base to instantly win the wargame.";
+      ? "Restore control of the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", and keep the US air force in the fight.\nAlternatively, you may destroy the enemy Main Base to instantly win the wargame."
+      : "Secure China's claim to the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", and keep the PLA air force in the fight.\nAlternatively, you may destroy the enemy Main Base to instantly win the wargame.";
   }});
 });
 /* What each island gives, on Mission analysis (Captain Russell, 20 Dec 2026: the island bonuses must be obvious) */
@@ -284,7 +286,7 @@ var STEPS = [
 var INTRO = {
   mod: ["Pick your first talent.", "Modernization is your side's research tree, and each talent upgrades your forces for the rest of the match. You start with one, then earn more by gaining XP each day. The enemy has a different tree."],
   perk: ["Pick one perk for the whole match.", "A perk is a special ability only your side gets."],
-  bases: ["Click your home land to place the Main Base.", "Your aircraft start here and most of your supply comes from it. Closer to the islands means shorter flights, but if the enemy destroys it you lose the match."],
+  bases: ["Right click your home land to place the Main Base.", "Your aircraft start here and most of your supply comes from it. Closer to the islands means shorter flights, but if the enemy destroys it you lose the match."],
   coas: ["Build three courses of action (COAs).", "A COA is your plan for winning the islands. Choose a COA and a target for each of the three, look at the arrows on the map, then recommend one to the JFACC."],
   enemy: ["Predict what the enemy will do.", "Choose the COA they are most likely to use and the one that would hurt you most. The JFACC weighs your three COAs against both."],
   decide: ["The JFACC picks one COA.", "Compare the three on the map against the enemy's COAs. Once it's locked in it can't be changed, and you can bring it up on the map during the match."]
@@ -293,7 +295,7 @@ function introHtml(k, plan, side) {
   var t = planDone(plan) && k === "decide" ? ["Your plan is set.", "Day 1 begins when the White Cell starts it. Until then, talk through who does what on the first day."] : INTRO[k];
   if (k === "mission") t = ["Mission objective", MISSION[side] || MISSION.usa];   /* the mission itself (Captain Russell, 25 Dec 2026) */
   if (k === "phases") t = ["A match has three phases.", "You are about to start the first one."];
-  return '<div class="pintro' + (k === "mission" ? " obj" : "") + '"><h2>' + esc(t[0]) + "</h2><p>" + esc(t[1]) + "</p></div>";
+  return '<div class="pintro' + (k === "mission" ? " obj" : "") + '"><h2>' + esc(t[0]).replace(/^Right click/, '<span class="hint-mouse">Right click</span><span class="hint-touch">Tap</span>') + "</h2><p>" + (k === "mission" ? missionHtml(side) : esc(t[1])) + "</p></div>";
 }
 /* The first screen of planning (Captain Russell, 25 Dec 2026): the match's three phases, before step 1. It is only for
    reading, so it holds nobody up: each screen presses Start planning when it is ready. */
@@ -497,7 +499,7 @@ function planMap(side, x, o) {
   /* Mission analysis: each side's flag over its home land */
   var fl = o.flags ? E.SIDES.map(function (sd) { var m = root.SFUI && root.SFUI.flagSpot ? root.SFUI.flagSpot(sd) : E.hexMid.apply(null, homeMid(sd));
     return '<span class="pflag ' + sd + '" style="left:' + (m[0] / E.mapW() * 100).toFixed(2) + "%;top:" + (m[1] / E.mapH() * 100).toFixed(2) + '%">' + art("flag-" + sd + ".webp") + "<b>" + esc(NAME[sd]) + "</b></span>"; }).join("") : "";
-  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + '<div class="inames" style="--mw:' + E.mapW() + '">' + (root.SFUI && root.SFUI.seaLabel ? root.SFUI.seaLabel() : "") + nm + "</div>" + fl + (o.pins ? '<button type="button" class="btn sm pinbtn pmpin' + (o.pick ? pinCorner(side) : "") + '" data-act="p-pin" aria-pressed="false" title="P, or Alt + click a cell">&#128205; Drop pin</button>' : "") + (o.ewTog ? ewToggle(o.ewTog) : "") + (o.tog || "") + "</div>";
+  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + '<div class="inames" style="--mw:' + E.mapW() + '">' + (root.SFUI && root.SFUI.seaLabel ? root.SFUI.seaLabel() : "") + nm + "</div>" + fl + (o.pins ? '<button type="button" class="btn sm pinbtn pmpin' + (o.pick ? pinCorner(side) : "") + '" data-act="p-pin" aria-pressed="false" title="P, or Alt + right click a cell">&#128205; Drop pin</button>' : "") + (o.ewTog ? ewToggle(o.ewTog) : "") + (o.tog || "") + "</div>";
 }
 /* Day 1 forces (Captain Russell, 21 Dec 2026): what the staff starts with, by seat, so the COA pick is made knowing
    the force. A tile opens Force Development (view only in planning) on that unit. */
@@ -763,7 +765,8 @@ function planHtml(plan, side, o) {
   /* two rows (Captain Russell, 21 Dec 2026: one row wrapped Who does what? to the left, where its pop-out ran off
      the screen): the side and the tools on top, the steps under them */
   var h = '<div class="planroom"><div class="prhead"><div class="prtop"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " planning" + (o.clock ? '<span class="' + o.clock.cls + ' prclock" data-planclock>' + esc(o.clock.txt) + "</span>" : "") + "</p>" +
-    '<div class="prtools">' + (o.hat || "") + (o.fd ? '<button type="button" class="btn sm fdplan" data-act="p-fd">' + (root.SFUI ? root.SFUI.TREE_SVG : "") + "Force Development</button>" : "") + helpPop() + "</div></div>" +
+    '<div class="prtools">' + (o.hat || "") + (o.fd ? '<span class="fdpair"><button type="button" class="btn sm fdplan" data-act="p-fd">' + (root.SFUI ? root.SFUI.TREE_SVG : "") + "Force Development</button>" +
+      '<button type="button" class="btn sm fdplan mod" data-act="p-md">' + (root.SFUI ? root.SFUI.MOD_SVG : "") + "Modernization</button></span>" : "") + helpPop() + "</div></div>" +
     '<div class="prtabs" role="tablist">' + STEPS.map(function (t, i) {
       var st = i < plan.step ? " done" : i > plan.step ? " later" : "";
       return '<button type="button" role="tab" class="prtab' + (ti === i && !ph0 ? " on" : "") + st + '" data-act="p-tab" data-tab="' + t.k + '" aria-selected="' + (ti === i && !ph0) + '"' + (i > plan.step ? " disabled" : "") + (ti === i && !ph0 ? " autofocus" : "") + ">" + (i < plan.step ? "✓ " : "") + (i + 1) + ". " + esc(t.name) +
@@ -814,7 +817,7 @@ function briefDoc(plan, side) {
   fix(plan);
   var c = pickedCoa(plan), pk = E.perkInfo(plan.pick.perk), x = c && expand(side, c, basesOf(plan, side));
   return '<article class="opord"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " plan</p>" +
-    "<h4>Mission objective</h4><p>" + esc(MISSION[side] || "") + "</p>" +
+    "<h4>Mission objective</h4><p>" + missionHtml(side) + "</p>" +
     "<h4>Enemy COAs (A5/A9)</h4><p><b>Most likely:</b> " + (plan.intel.ml ? esc(eLine(side, plan.intel.ml)) + ". " : para("")) + esc(String(plan.intel.likely || "").trim()) + "</p><p><b>Most dangerous:</b> " + (plan.intel.md ? esc(eLine(side, plan.intel.md)) + ". " : para("")) + esc(String(plan.intel.dangerous || "").trim()) + "</p>" +
     "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(coaTitle(c, plan.pick.coa)) + ".</b> " + esc(E.COAS[c.sch].text) + " <b>" + esc(SCH[c.sch].opt[0]) + ":</b> " + esc(optText(side, basesOf(plan, side), c.sch, c.opt)) + ". <b>Islands:</b> " + x.isl.map(islName).map(esc).join(" → ") + ".</p>" +
       "<p><b>Risk Consideration:</b> " + esc(E.COAS[c.sch].risk) + "</p><h4>Perk</h4><p>" + (pk ? "<b>" + esc(pk.name) + ".</b> " + esc(pk.effect) : '<span class="blank">No perk locked in</span>') + "</p>"
@@ -1503,8 +1506,8 @@ function screen(o) {
     if (pk || (o.noGate && o.noGate())) { wait(""); b.disabled = false; b.title = ""; b.textContent = "Go to the map"; return; }
     wait("The map opens once a COA and a perk are locked in.");
   }
-  /* Pins on the planning maps (Captain Russell, 24 Dec 2026), as on the game map: Drop pin, the P key or Alt + click
-     drops one in the seat's color, the whole staff sees it whatever step they are on, and it fades by itself. A redraw
+  /* Pins on the planning maps (Captain Russell, 24 Dec 2026), as on the game map: Drop pin or the P key and then a
+     right click, or Alt + right click, drops one in the seat's color, the whole staff sees it whatever step they are on, and it fades by itself. A redraw
      of the room puts the live pins back where they were in their fade. */
   var pins = [];
   function planRoom() { var dl = document.getElementById("sfDoc"); return dl && dl.open && briefAt && briefAt.kind === "plan" ? dl : null; }
@@ -1567,9 +1570,11 @@ function screen(o) {
     if (a === "p-lew") { st.lew = t.dataset.w || null; o.redraw(); return true; }
     if (a === "p-a5") { assess(side); return true; }
     /* anything else picked in the room puts Force Development away, as on the game screen */
-    if (o.fdClose && a !== "p-fd" && a.indexOf("p-") === 0) o.fdClose();
+    if (o.fdClose && a !== "p-fd" && a !== "p-md" && a.indexOf("p-") === 0) o.fdClose();
     if (a === "p-pin") { pinMode(!st.pinning); return true; }
-    if (a === "p-fd") { if (o.forceDev) o.forceDev(t.dataset.item || null); return true; }
+    /* two buttons, one for each window (Captain Russell, 25 Dec 2026) */
+    if (a === "p-fd") { if (o.forceDev) o.forceDev(t.dataset.item || null, "buy"); return true; }
+    if (a === "p-md") { if (o.forceDev) o.forceDev(null, "tree"); return true; }
     /* the Analysis Window's own controls (wave 18): screen state only, never sent */
     if (/^p-aw/.test(a)) { awAct(a, t); return true; }
     if (!plan) return false;
@@ -1640,16 +1645,27 @@ function screen(o) {
     var dl = document.getElementById("sfDoc");
     if (!dl) {
       dl = document.createElement("dialog"); dl.id = "sfDoc"; document.body.appendChild(dl);
-      /* a click that drops a pin does nothing else on the map */
+      /* a right click drops the pin and a left click cancels it (Captain Russell, 25 Dec 2026), and neither does
+         anything else on the map; a tap or the keyboard, with no right click, still drops it */
+      var ptouch = false, pinAt = function (c) { pinMode(false); showPin(+c.dataset.x, +c.dataset.y, o.pinSeat(), o.pinName ? o.pinName() : ""); o.pin(+c.dataset.x, +c.dataset.y); };
+      dl.addEventListener("pointerdown", function (e) { ptouch = e.pointerType === "touch" || e.pointerType === "pen"; }, true);
       dl.addEventListener("click", function (e) {
-        if (!o.pin || !(st.pinning || e.altKey)) return;
-        var c = e.target.closest(".pmap.insp [data-x]"); if (!c) return;
-        e.preventDefault(); e.stopPropagation(); pinMode(false);
-        showPin(+c.dataset.x, +c.dataset.y, o.pinSeat(), o.pinName ? o.pinName() : ""); o.pin(+c.dataset.x, +c.dataset.y);
+        if (!o.pin || !st.pinning || !e.target.closest(".pmap.insp") || e.target.closest("button")) return;
+        var c = e.target.closest(".pmap.insp [data-x]");
+        e.preventDefault(); e.stopPropagation();
+        if (c && (ptouch || e.detail === 0)) pinAt(c); else pinMode(false);
       }, true);
+      dl.addEventListener("contextmenu", function (e) {
+        var m = e.target.closest(".pmap.insp"); if (!m) return;
+        e.preventDefault(); var c = e.target.closest("[data-x]"); if (!c || !m.contains(c)) return;
+        if (o.pin && (st.pinning || e.altKey)) return pinAt(c);
+        /* a right click places the Main Base, as it places everything else on the map (Captain Russell, 25 Dec 2026) */
+        if (c.dataset.act === "p-spot") act("p-spot", c);
+      });
       dl.addEventListener("click", function (e) {
         if ((e.target === dl && !dl.classList.contains("full")) || e.target.dataset.close != null) return dl.close();
-        var b = e.target.closest("[data-act]"); if (b && b.tagName !== "SELECT" && b.tagName !== "INPUT" && /^p-/.test(b.dataset.act)) act(b.dataset.act, b);
+        var b = e.target.closest("[data-act]"); if (b && b.tagName !== "SELECT" && b.tagName !== "INPUT" && /^p-/.test(b.dataset.act))
+          act(b.dataset.act === "p-spot" && !ptouch && e.detail !== 0 ? "p-cell" : b.dataset.act, b);   /* a left click only reads the cell */
       });
       /* pointing at a planning map cell reads its ground in the card beside it; leaving the map puts back the tapped one */
       var tshow = function (c) { var b = dl.querySelector(".tinfo"); if (!b) return;
@@ -1710,7 +1726,7 @@ function screen(o) {
 
 var api = {blank: blank, fix: fix, checkDps: function () { return []; }, field: field, canEdit: canEdit, applyPatch: applyPatch, getPath: getPath,
   progress: progress, briefDoc: briefDoc, planHtml: planHtml, playCard: playCard, assessHtml: assessHtml, callNote: callNote, snap: snap, aarHtml: aarHtml,
-  activeCoa: activeCoa, pickedCoa: pickedCoa, coaName: coaName, coaTitle: coaTitle, MISSION: MISSION, stage: stage, AAR_AREAS: AAR_AREAS, screen: screen,
+  activeCoa: activeCoa, pickedCoa: pickedCoa, coaName: coaName, coaTitle: coaTitle, MISSION: MISSION, missionHtml: missionHtml, stage: stage, AAR_AREAS: AAR_AREAS, screen: screen,
   activePerk: activePerk, planDone: planDone, optText: optText, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SI: SI, SLOTS: SLOTS, stepBlock: stepBlock, stepSeat: stepSeat, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, planNow: planNow, liveSteps: liveSteps, phaseOf: phaseOf};
 root.SFPlan = api;
 if (typeof module !== "undefined" && module.exports) module.exports = api;

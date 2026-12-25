@@ -210,7 +210,7 @@ var PL = SFPlan.screen({
   /* pins on the planning maps, the same ones as on the game map (Captain Russell, 24 Dec 2026) */
   pin: function (x, y) { send({t: "pin", x: x, y: y, seat: pinSeat()}); }, pinSeat: pinSeat, pinName: function () { return myName(); },
   /* Force Development opens view only during planning (Captain Russell, 21 Dec 2026) */
-  forceDev: function (pick) { if (G) ui.techTree(pick ? true : null, pick); },
+  forceDev: function (pick, tab) { if (G) ui.techTree(pick ? true : null, pick, tab); },
   fdRoom: function () { if (G) ui.ttRoom(); }, fdClose: function () { if (G) ui.ttClose(); },
   /* the planning clock, beside the planning room's title (Captain Russell, 24 Dec 2026: the room covers the toolbar's) */
   clock: function () { return planClock(); },

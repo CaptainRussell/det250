@@ -363,7 +363,8 @@ function pack(g, c) {
       ok(o0 === 55 && E.odds(g, p, h, "intercept", {}).pct === 70 && E.odds(g, p, h, "sam", {}).pct === a0, "Missile defense: Patriots stop missiles 70%, up from 55%, aircraft no better"); }
     { const s1 = N(31), dr = s1.units.find(u => u.type === "rq4"), ew = s1.units.find(u => u.type === "e3"), see = () => [E.sensorOf(s1, dr).see, E.sensorOf(s1, ew).see].join(); const z = [see()]; give(s1, "usa", { sensor: 1 }); z.push(see());
       ok(z.join(" ") === "2,4 3,5", "Sensor fusion: drones 3, radar planes 5 (" + z.join(" ") + ")"); }
-    { const s1 = N(44), hq = s1.units.filter(u => u.type === "hq9"), n = () => hq.filter(u => E.visibility(s1, "usa", null).units[u.id]).length, z = n(); give(s1, "usa", { sigint: 1 }); ok(z === 0 && n() === hq.length, "Signals intelligence: every Chinese SAM shows, all the time"); }
+    { const s1 = N(44), hq = s1.units.filter(u => u.type === "hq9"), n = () => hq.filter(u => E.visibility(s1, "usa", null).units[u.id]).length, z = n(); give(s1, "usa", { sigint: 1 }); ok(z === 0 && n() === hq.length, "Signals intelligence: every Chinese SAM shows, all the time");
+      const d9 = add(s1, "china", "df26", "DF-26 9", 1, 6), sees9 = () => !!E.visibility(s1, "usa", null).units[d9.id]; ok(sees9(), "and every DF-26"); s1.upgrades.usa.done.sigint = 0; ok(!sees9(), "which hides without it"); }
     // China
     g = N(45); ok(!E.unlocked(g, "china", "unit:df26"), "no DF-26 before its talent"); give(g, "china", { tel: 1 }); ok(E.unlocked(g, "china", "unit:df26"), "the DF-26 talent opens it");
     { const d = add(g, "china", "df26", "DF-26 9", 2, 5), h = byLabel(g, "china", "H-6K 1"), t = add(g, "usa", "garrison", "Garrison 9", 8, 5), o = { target: [8, 5] }, od = () => [E.odds(g, d, t, "salvo", o).pct, E.odds(g, h, t, "salvo", o).pct]; const z0 = od();
@@ -385,7 +386,8 @@ function pack(g, c) {
     { const sh = (l) => { const h = N(48); if (l) give(h, "china", { layered: 1 }); h.units.forEach(u => { if (E.UNITS[u.type].sam) u.ammo = 0; }); const m = byLabel(h, "china", "HQ-9 1"); m.ammo = 4; [[0, 1], [1, 0], [1, 1], [2, 0]].forEach((c, i) => add(h, "usa", "kc46", "KC-46 " + (7 + i), m.x + c[0], m.y + c[1])); const r = E.resolve(h, {}); return [r.events.filter(x => x.k === "sam" && x.unit === m.id && !x.gauntlet).length, r.state.units.find(u => u.id === m.id).ammo]; };
       const a0 = sh(false), a1 = sh(true); ok(a0[0] === 2 && a1[0] === 3 && a1[1] === 4 && a0[1] < 4, "Layered defense: 3 aircraft a day and full missiles by morning (" + a0 + " | " + a1 + ")"); }
     { const s1 = N(49), n = () => s1.units.filter(u => u.side === "china" && u.type === "j35" && u.alive).length, z = n(); ok(E.learn(s1, "china", "reserve") && n() === z + 1 && E.baseAt(s1, s1.units[s1.units.length - 1].x, s1.units[s1.units.length - 1].y).kind === "main", "Reserve force: one more J-35A at the Main Base at once");
-      const c0 = E.unitCost(s1, "china", "j20"); give(s1, "china", { massprod: 1 }); ok(E.unitCost(s1, "china", "j20") === c0 - 1 && E.unitCost(s1, "usa", "f22") === 7, "Mass production: every unit costs 1 less"); }
+      const c0 = E.unitCost(s1, "china", "j20"); give(s1, "china", { massprod: 1 }); ok(E.unitCost(s1, "china", "j20") === c0 - 1 && E.unitCost(s1, "usa", "f22") === 7, "Mass production: every unit costs 1 less");
+      ok(E.catalog(s1, "china").filter(c => /^unit:/.test(c.item)).every(c => c.cost >= 1) && E.unitCost(s1, "china", "decoy") === 1, "and none is free: a decoy still costs 1"); }
     { const s1 = N(50), j = place(s1, "china", "J-20 1", 8, 4), t = place(s1, "usa", "F-35A 1", 9, 4), w = place(s1, "china", "J-20 2", 7, 4), pc = () => E.odds(s1, j, t, "aa", {}).pct, z = pc(); give(s1, "china", { swarm: 1 }); const z1 = pc(); w.x = 5; ok(z1 === z + 15 && pc() === z, "Swarm: 15% more with another fighter in the next cell, nothing alone (" + z + " to " + z1 + ")"); }
     { const s1 = N(51); ok(!E.UNITS.cca && !E.BUILDINGS.ace && E.SAM_MODE_KEYS.join() === "sensors,rapid" && E.catalog(s1, "usa").every(c => !/cca|ace/.test(c.item)), "the CCA, the ACE strip and the Stealth posture are gone"); }
   }
@@ -397,7 +399,7 @@ function pack(g, c) {
   let r = E.resolve(g, { usa: { buyA2: [{ id: "a", item: "unit:rq4", at: "usa-north" }] } });
   const drone = r.state.units.find(u => u.side === "usa" && u.label === "RQ-4 3");
   ok(drone && drone.x === 13 && drone.y === 2 && drone.parked, "a bought drone waits at the base it was sent to");
-  ok(r.state.supply.usa === 20 - 3 + 12, "paid 3 and earned 12, got " + r.state.supply.usa);
+  ok(r.state.supply.usa === 20 - 2 + 12, "paid 2 and earned 12, got " + r.state.supply.usa);
   // over 6 supply needs the JFACC
   g = pin(E.newGame({ seed: 30 })); g.supply.usa = 20;
   let v = E.validate(g, "usa", { buyA3: [{ id: "b", item: "unit:f22", at: "usa-main" }], approve: {} });
@@ -1534,7 +1536,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   g = pin(E.newGame({ seed: 83 })); noSams(g);
   fa = place(g, "usa", "F-22 1", 8, 4); place(g, "china", "J-20 1", 8, 3);
   const dh = place(g, "china", "H-6K 1", 7, 3);
-  place(g, "usa", "RQ-4 1", 7, 5);   // tracking is the scout drone's (25 Dec 2026)
+  place(g, "usa", "E-3G 1", 7, 5);   // tracking is the radar plane's (25 Dec 2026)
   r = E.resolve(g, { usa: { mark: [dh.id] } });
   sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
   ok(sh && sh.target === dh.id && sh.pct === Math.min(95, E.odds(g, fa, dh, "aa", {}).pct + 15), "a fighter goes for the tracked bomber first, past the enemy fighter, 15% better");
@@ -1585,15 +1587,15 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   g = pin(E.newGame({ seed: 85 })); noSams(g);
   const far = place(g, "china", "H-6K 1", 1, 6);
   const seenU = place(g, "china", "J-35A 1", 9, 6); seenU.parked = true;
-  const sk = place(g, "usa", "B-2 1", 10, 6); place(g, "usa", "E-3G 1", 11, 6);
+  const sk = place(g, "usa", "B-2 1", 10, 6); place(g, "usa", "RQ-4 1", 11, 6);
   ok(E.visNow(g, "usa").units[seenU.id] && !E.visNow(g, "usa").units[far.id], "one enemy is in sight, one is not");
-  // it belongs to the scout drone: in sight of a radar plane isn't enough (Captain Russell, 25 Dec 2026)
-  const scout = place(g, "usa", "RQ-4 1", 14, 12); g.units.filter(u => u.type === "rq4" && u !== scout).forEach(u => { u.alive = false; });
+  // it belongs to the radar plane: in sight of a scout drone isn't enough (Captain Russell, 25 Dec 2026)
+  const radar = place(g, "usa", "E-3G 1", 14, 12); g.units.filter(u => u.type === "e3" && u !== radar).forEach(u => { u.alive = false; });
   v = E.validate(g, "usa", { mark: [seenU.id] });
-  ok(!v.orders.mark.length && v.errors.some(e => /scout drone's Vision/.test(e)) && !E.trackDrone(g, "usa", seenU, {}), "no drone near it, no track");
-  scout.x = 12; scout.y = 6;
-  ok(!E.trackDrone(g, "usa", seenU, {}) && E.trackDrone(g, "usa", seenU, { meLock: true, mainEffort: "isr" }) === scout, "three cells away is past its Vision, but not with the Intelligence main effort");
-  scout.x = 11; ok(E.trackDrone(g, "usa", seenU, {}) === scout, "two cells away is inside its Vision");
+  ok(!v.orders.mark.length && v.errors.some(e => /radar plane's Vision/.test(e)) && !E.trackRadar(g, "usa", seenU, {}), "no radar plane near it, no track");
+  radar.x = 14; radar.y = 6;
+  ok(!E.trackRadar(g, "usa", seenU, {}) && E.trackRadar(g, "usa", seenU, { meLock: true, mainEffort: "isr" }) === radar, "five cells away is past its Vision, but not with the Intelligence main effort");
+  radar.x = 13; ok(E.trackRadar(g, "usa", seenU, {}) === radar, "four cells away is inside its Vision");
   v = E.validate(g, "usa", { mark: [seenU.id] });
   ok(v.orders.mark.join() === seenU.id && !v.errors.length, "a unit in sight can be tracked");
   for (const bad of [[far.id], [sk.id], ["nope"], [3, 4], [seenU.id, far.id]]) {
@@ -1630,8 +1632,8 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   // it flies off into the fog, and its side still sees where it went
   g = pin(E.newGame({ seed: 86 })); noSams(g);
   place(g, "usa", "F-22 1", 14, 12);
-  const h6 = place(g, "china", "H-6K 1", 4, 2), eye = place(g, "usa", "RQ-4 1", 5, 2);
-  const run = mark => E.resolve(g, { usa: { mark, units: { [eye.id]: { to: [8, 4] } } }, china: { units: { [h6.id]: { to: [2, 3] } } } });
+  const h6 = place(g, "china", "H-6K 1", 4, 2), eye = place(g, "usa", "E-3G 1", 6, 2);
+  const run = mark => E.resolve(g, { usa: { mark, units: { [eye.id]: { to: [9, 2] } } }, china: { units: { [h6.id]: { to: [2, 3] } } } });
   const r0 = run([]), r1 = run([h6.id]);
   const sees = (r, side, id) => E.view(r.state, side).enemies.some(u => u.id === id), moves = r => E.eventsFor(r.state, r.events, "usa").some(e => e.k === "move" && e.unit === h6.id && !e.foe);
   ok(!sees(r0, "usa", h6.id) && !moves(r0), "untracked, it is lost in the fog");
@@ -1647,15 +1649,15 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(v1.cells[e1.x + "," + e1.y] && E.stateFromView(v1).track.usa.id === h6.id && E.sightOf(E.stateFromView(v1), "usa").units[h6.id], "its cell is lit, on a seat's own screen too");
   ok(!E.view(r1.state, "china").track && !E.eventsFor(r1.state, r1.events, "china").some(e => /Track/.test(e.text || "")), "the enemy never learns of it");
   const eye1 = r1.state.units.find(u => u.id === eye.id), was1 = [eye1.x, eye1.y, eye1.alive];
-  ok(E.validate(r1.state, "usa", { mark: [h6.id] }).errors.length > 0, "tracking it again needs a drone near it");
+  ok(E.validate(r1.state, "usa", { mark: [h6.id] }).errors.length > 0, "tracking it again needs a radar plane near it");
   eye1.alive = true; eye1.x = e1.x; eye1.y = e1.y + 1;
-  ok(!E.validate(r1.state, "usa", { mark: [h6.id] }).errors.length, "with a drone near it, it can be tracked again the next day");
+  ok(!E.validate(r1.state, "usa", { mark: [h6.id] }).errors.length, "with a radar plane near it, it can be tracked again the next day");
   [eye1.x, eye1.y, eye1.alive] = was1;
   const r2 = E.resolve(r1.state, { china: { units: { [h6.id]: { to: [1, 5] } } } });
   ok(!sees(r2, "usa", h6.id), "not tracked again, it is lost once it moves off");
   // SEAD and a SAM at the tracked unit
   g = pin(E.newGame({ seed: 84 })); noSams(g);
-  fx = place(g, "usa", "F-35A 1", 6, 4); hx = place(g, "china", "HQ-9 1", 4, 5); hx.ammo = 4; place(g, "usa", "RQ-4 1", 6, 5);
+  fx = place(g, "usa", "F-35A 1", 6, 4); hx = place(g, "china", "HQ-9 1", 4, 5); hx.ammo = 4; place(g, "usa", "E-3G 1", 6, 5);
   const sead = mark => E.resolve(g, { usa: { units: { [fx.id]: { loadout: "sead" } }, mark } }).events.find(e => e.k === "sead");
   ok(sead([hx.id]).pct === sead([]).pct + 15, "SEAD at the tracked SAM hits 15% better");
   ok(E.odds(g, hx, fx, "sam", { marked: true }).pct === E.odds(g, hx, fx, "sam", {}).pct + 15, "so does a SAM shot at the tracked aircraft");
