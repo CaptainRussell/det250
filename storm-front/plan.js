@@ -286,7 +286,7 @@ var STEPS = [
 var INTRO = {
   mod: ["Pick your first talent.", "Modernization is your side's research tree, and each talent upgrades your forces for the rest of the match. You start with one, then earn more by gaining XP each day. The enemy has a different tree."],
   perk: ["Pick one perk for the whole match.", "A perk is a special ability only your side gets."],
-  bases: ["Click your home land to place the Main Base.", "Your aircraft start here and most of your supply comes from it. Closer to the islands means shorter flights, but if the enemy destroys it you lose the match."],
+  bases: ["Right click your home land to place the Main Base.", "Your aircraft start here and most of your supply comes from it. Closer to the islands means shorter flights, but if the enemy destroys it you lose the match."],
   coas: ["Build three courses of action (COAs).", "A COA is your plan for winning the islands. Choose a COA and a target for each of the three, look at the arrows on the map, then recommend one to the JFACC."],
   enemy: ["Predict what the enemy will do.", "Choose the COA they are most likely to use and the one that would hurt you most. The JFACC weighs your three COAs against both."],
   decide: ["The JFACC picks one COA.", "Compare the three on the map against the enemy's COAs. Once it's locked in it can't be changed, and you can bring it up on the map during the match."]
@@ -295,7 +295,7 @@ function introHtml(k, plan, side) {
   var t = planDone(plan) && k === "decide" ? ["Your plan is set.", "Day 1 begins when the White Cell starts it. Until then, talk through who does what on the first day."] : INTRO[k];
   if (k === "mission") t = ["Mission objective", MISSION[side] || MISSION.usa];   /* the mission itself (Captain Russell, 25 Dec 2026) */
   if (k === "phases") t = ["A match has three phases.", "You are about to start the first one."];
-  return '<div class="pintro' + (k === "mission" ? " obj" : "") + '"><h2>' + esc(t[0]) + "</h2><p>" + (k === "mission" ? missionHtml(side) : esc(t[1])) + "</p></div>";
+  return '<div class="pintro' + (k === "mission" ? " obj" : "") + '"><h2>' + esc(t[0]).replace(/^Right click/, '<span class="hint-mouse">Right click</span><span class="hint-touch">Tap</span>') + "</h2><p>" + (k === "mission" ? missionHtml(side) : esc(t[1])) + "</p></div>";
 }
 /* The first screen of planning (Captain Russell, 25 Dec 2026): the match's three phases, before step 1. It is only for
    reading, so it holds nobody up: each screen presses Start planning when it is ready. */
@@ -1653,13 +1653,16 @@ function screen(o) {
         if (c && (ptouch || e.detail === 0)) pinAt(c); else pinMode(false);
       }, true);
       dl.addEventListener("contextmenu", function (e) {
-        var m = o.pin && e.target.closest(".pmap.insp"); if (!m) return;
-        e.preventDefault(); var c = e.target.closest("[data-x]");
-        if (c && m.contains(c) && (st.pinning || e.altKey)) pinAt(c);
+        var m = e.target.closest(".pmap.insp"); if (!m) return;
+        e.preventDefault(); var c = e.target.closest("[data-x]"); if (!c || !m.contains(c)) return;
+        if (o.pin && (st.pinning || e.altKey)) return pinAt(c);
+        /* a right click places the Main Base, as it places everything else on the map (Captain Russell, 25 Dec 2026) */
+        if (c.dataset.act === "p-spot") act("p-spot", c);
       });
       dl.addEventListener("click", function (e) {
         if ((e.target === dl && !dl.classList.contains("full")) || e.target.dataset.close != null) return dl.close();
-        var b = e.target.closest("[data-act]"); if (b && b.tagName !== "SELECT" && b.tagName !== "INPUT" && /^p-/.test(b.dataset.act)) act(b.dataset.act, b);
+        var b = e.target.closest("[data-act]"); if (b && b.tagName !== "SELECT" && b.tagName !== "INPUT" && /^p-/.test(b.dataset.act))
+          act(b.dataset.act === "p-spot" && !ptouch && e.detail !== 0 ? "p-cell" : b.dataset.act, b);   /* a left click only reads the cell */
       });
       /* pointing at a planning map cell reads its ground in the card beside it; leaving the map puts back the tapped one */
       var tshow = function (c) { var b = dl.querySelector(".tinfo"); if (!b) return;

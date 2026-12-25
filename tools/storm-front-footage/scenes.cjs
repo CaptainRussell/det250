@@ -160,7 +160,7 @@ const scenes = {
       await F.p.evaluate(() => document.querySelector('.planroom [data-hat="A5"]').click());
       F.cue(1); await F.wait(1); await F.move('[data-tip^="isl"]'); await F.wait(1.4); await F.move('.hcell[data-x="7"][data-y="6"]'); await F.wait(1); await next();
       F.cue(2); await F.click(".ptile"); await F.wait(1.4); await F.click(act2("p-trs") + " >> enemy"); await F.wait(1.2); await next();
-      F.cue(3); await F.click('[data-act="p-spot"][data-x="13"][data-y="5"]'); await F.wait(1.4); await next();
+      F.cue(3); await F.rclick('[data-act="p-spot"][data-x="13"][data-y="5"]'); await F.wait(1.4); await next();
       F.cue(4); for (const k of ["hop", "sweep", "base"]) { await F.click('[data-act="p-coa"][data-k="' + k + '"]', .5); await F.wait(.8); } await F.click('[data-act="p-rec"]', .5); await F.wait(1); await next();
       F.cue(5); await F.click('[data-act="p-esch"][data-w="ml"][data-k="hop"]'); await F.wait(1.2); await F.click('[data-act="p-esch"][data-w="md"][data-k="base"]'); await F.wait(1.2); await next();
       F.cue(6); await F.move('[data-act="p-perk"]'); await F.wait(1); await F.click('[data-act="p-perk"] >> Hold'); await F.wait(1.2); await next();
