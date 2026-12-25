@@ -174,10 +174,12 @@ function onMsg(cid, m) {
       if (o && typeof o === "object") D.units[id] = JSON.parse(JSON.stringify(o)); else delete D.units[id];
       /* a SAM posture locked in takes effect at once and holds for the day (Captain Russell, 21 Dec 2026) */
       if (o && o.modeLock && o.mode) E.lockPosture(H.game, sd, id, o.mode);
+      /* a decoy's look locked in shows at once and lasts the match (Captain Russell, 25 Dec 2026) */
+      if (o && o.looksLock && o.looks) { E.lockLooks(H.game, sd, id, o.looks); delete D.units[id].looks; delete D.units[id].looksLock; if (!Object.keys(D.units[id]).length) delete D.units[id]; }
       /* the airlifter's cargo locked in loads at once (Captain Russell, 21 Dec 2026) */
       if (o && o.loadLock && o.load) E.lockCargo(H.game, sd, id, o.load, D);
       /* and a unit unloaded comes off at once (Captain Russell, 25 Dec 2026) */
-      if (o && o.unload) { E.unloadNow(H.game, sd, id, o.unload); delete D.units[id].unload; if (!Object.keys(D.units[id]).length) delete D.units[id]; }
+      if (o && o.unload && D.units[id]) { E.unloadNow(H.game, sd, id, o.unload); delete D.units[id].unload; if (!Object.keys(D.units[id]).length) delete D.units[id]; }
     });
     var team = [];
     seatIds.forEach(function (s) { team = team.concat(E.seatTeam(s)); });

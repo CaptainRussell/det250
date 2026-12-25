@@ -344,8 +344,7 @@ function learn(st, side, k) {
   up.done[k] = 1;
   /* a talent can bring units: count of them, 1 if it doesn't say */
   for (var n = UPG[k].unit ? UPG[k].count || 1 : 0; n > 0; n--) {
-    var nu = addUnit(st, side, UPG[k].unit, mainBase(st, side));
-    if (nu.type === "decoy") dress(st, nu, SF.DECOY_LOOKS[side][0]);
+    addUnit(st, side, UPG[k].unit, mainBase(st, side));
   }
   if (k === "heavy") living(st, side).forEach(function (u) { if (def(u).salvos) u.salvos = Math.min(salvoCap(st, u), (u.salvos || 0) + 1); });
   if (k === "swing") living(st, side).forEach(function (u) { if (def(u).multirole) u.swing = true; });
@@ -847,7 +846,7 @@ function visibility(st, side, satArea, onto) {
   sat.forEach(function (a) { zoneCells(a, 4).forEach(function (c) { cells[key(c[0], c[1])] = true; }); });
   if (active(st, "fishing").length) for (var fx = 0; fx < SC.w; fx++) for (var fy = 0; fy < SC.h; fy++) if (seaCell(fx, fy)) cells[key(fx, fy)] = true;
   living(st, OTHER[side]).forEach(function (u) {
-    if (u.x == null || u.aboard) return;   /* a packed SAM rides inside its airlifter */
+    if (u.x == null || u.aboard || plainDecoy(u)) return;   /* a packed SAM rides inside its airlifter; a decoy with no look yet is still packed up */
     if (spots.some(function (c) { return c[0] === u.x && c[1] === u.y; })) { vis[u.id] = true; return; }
     var as = sigint && UNITS[shownType(st, side, u)];
     if (as && (as.sam || as.missile)) { vis[u.id] = true; return; }
@@ -857,6 +856,15 @@ function visibility(st, side, satArea, onto) {
     if (sat.some(function (a) { return inSat(a, u); }) || ss.some(function (s) { return sees(s, u) && (!fog || dist(s.x, s.y, u.x, u.y) <= 1); })) vis[u.id] = true;
   });
   return {units: vis, cells: cells};
+}
+/* A decoy arrives as a plain decoy (Captain Russell, 25 Dec 2026): the A2 picks what it looks like and locks it in, which takes effect
+   at once and holds for the rest of the match. Until then it stays packed up: it doesn't move and the enemy never sees it. */
+function plainDecoy(u) { return !!u && u.type === "decoy" && !u.looks; }
+function looksOk(side, looks) { return ((SF.DECOY_LOOKS || {})[side] || []).indexOf(looks) >= 0; }
+function lockLooks(st, side, id, looks) {
+  var u = unitById(st, id);
+  if (!plainDecoy(u) || !u.alive || u.side !== side || !looksOk(side, looks)) return false;
+  dress(st, u, looks); return true;
 }
 /* A decoy takes on a real unit's look, with the number the next real one would have */
 function dress(st, u, looks) {
@@ -990,6 +998,7 @@ function airTaken(st, u, orders, first) {
 function moveCells(st, u, orders, first) {
   var out = [], m = moveAllowance(st, u, orders), d = def(u), taken = airTaken(st, u, orders, first);
   if (u.x == null) return out;
+  if (plainDecoy(u) && !(((orders && orders.units) || {})[u.id] || {}).looks) return [[u.x, u.y]];   /* packed up until it has a look */
   var road = (d.kind === "ground" && u.type !== "garrison") || d.kind === "decoy" ? roadCells(st, u, m) : d.kind === "sea" ? seaCells(u, m) : null;
   for (var x = u.x - m; x <= u.x + m; x++) for (var y = u.y - m; y <= u.y + m; y++) {
     if (!inBoard(x, y) || dist(u.x, u.y, x, y) > m) continue;
@@ -1306,8 +1315,8 @@ function validate(st, side, orders) {
     }
     if (o.loadout) { if (d.multirole && (o.loadout === "aa" || o.loadout === "strike" || o.loadout === "sead")) c.loadout = o.loadout; else errors.push(name + ": no loadout choice."); }
     if (o.task) { if (taskable(u) && TASKS[o.task]) c.task = o.task; else errors.push(name + ": no fighter task to set."); }
-    /* what a decoy looks like to the enemy from today on (the A2 picks) */
-    if (o.looks) { if (d.kind === "decoy" && ((SF.DECOY_LOOKS || {})[side] || []).indexOf(o.looks) >= 0) c.looks = o.looks; else errors.push(name + ": can't look like that."); }
+    /* what a plain decoy looks like for the rest of the match (the A2 picks); one already locked in keeps its look */
+    if (o.looks) { if (d.kind === "decoy" && looksOk(side, o.looks)) { if (plainDecoy(u)) c.looks = o.looks; } else errors.push(name + ": can't look like that."); }
     /* a tanker's refuel plan (Captain Russell, 21 Dec 2026): the aircraft it means to refuel today, served first */
     if (o.tank) {
       var cap = tankCap(st, side, u);
@@ -1550,7 +1559,7 @@ function resolve(prev, rawOrders) {
     u.alive = false; u.hp = 0;
     var d = def(u);
     if (d.carry) st.units.forEach(function (q) { if (q.alive && q.aboard === u.id) kill(q, by, "lost aboard " + u.label); });
-    if (u.type === "decoy") { u.exposed = true; log({k: "kill", side: by || u.side, at: [u.x, u.y], unit: u.id, text: SIDE_NAME[u.side] + " " + u.fake + " was a decoy" + (how ? " (" + how + ")" : "") + ". No points."}); return; }
+    if (u.type === "decoy") { u.exposed = true; log({k: "kill", side: by || u.side, at: [u.x, u.y], unit: u.id, text: SIDE_NAME[u.side] + " " + (u.fake || u.label) + " was a decoy" + (how ? " (" + how + ")" : "") + ". No points."}); return; }
     if (by) { var pts = killPts(u.type); st.vp[by] += pts; if (by !== u.side) earn(by, XP.kill);
       log({k: "kill", side: by, at: [u.x, u.y], unit: u.id, text: SIDE_NAME[u.side] + " " + u.label + " destroyed" + (how ? " (" + how + ")" : "") + ". " + SIDE_NAME[by] + " +" + pts + " VP.", vp: pts}); }
   }
@@ -1589,7 +1598,7 @@ function resolve(prev, rawOrders) {
       if (o.mode) { u.mode = o.mode; u.modeDay = st.turn; }
       if (o.loadout) u.loadout = o.loadout;
       if (o.task) u.task = o.task;
-      if (o.looks && o.looks !== u.looks) dress(st, u, o.looks);
+      if (o.looks) lockLooks(st, s, id, o.looks);   /* picked but not locked in: it takes the look before the move */
       if (o.load) lockCargo(st, s, id, o.load);   /* a load order not yet locked in loads before the move */
     });
   });
@@ -1794,7 +1803,7 @@ function resolve(prev, rawOrders) {
     });
     var tkd = here.filter(function (t) { return marked(side, t); })[0]; if (tkd) return {u: tkd};
     var blds = buildings(st, them).filter(function (b) { return b.x === x && b.y === y && vis[side].cells[key(x, y)]; });
-    var all = here.map(function (t) { return {u: t, cost: UNITS[t.type === "decoy" ? t.looks : t.type].cost}; })
+    var all = here.map(function (t) { return {u: t, cost: UNITS[t.type === "decoy" && t.looks || t.type].cost}; })
       .concat(blds.map(function (b) { return {b: b, cost: BLD[b.kind].cost - 1}; }));
     var bs = baseAt(st, x, y), base = bs && bs.side === them ? {base: bs, cost: 0} : null;
     if (want && base && bs.id === want) return base;   /* the base itself was named */
@@ -1838,7 +1847,7 @@ function resolve(prev, rawOrders) {
     if (n <= 0) { log({k: "info", side: by, at: [t.x, t.y], text: t.label + " was in a hardened shelter and took no damage."}); return; }
     hurt(t, n, by, how);
   }
-  function thingName(tg) { return tg.base ? tg.base.name : tg.b ? BLD[tg.b.kind].name : tg.u.type === "decoy" ? tg.u.fake : tg.u.label; }
+  function thingName(tg) { return tg.base ? tg.base.name : tg.b ? BLD[tg.b.kind].name : tg.u.type === "decoy" && tg.u.fake || tg.u.label; }
   function crater(b, s) { b.runway = "cratered"; log({k: "crater", side: s, of: b.side, at: [b.x, b.y], text: b.name + " runway cratered."}); }
   function collateral(side, x, y) {
     var city = cityAt(x, y);
@@ -2072,7 +2081,6 @@ function resolve(prev, rawOrders) {
       var info = buyInfo(st, s, b);
       if (info.kind === "unit") {
         var base = st.bases[b.at] || mainBase(st, s), u = addUnit(st, s, info.k, base);
-        if (info.k === "decoy") dress(st, u, SF.DECOY_LOOKS[s][0]);
         if (isAir(u)) u.parked = true;
         log({k: "arrive", side: s, at: [base.x, base.y], text: SIDE_NAME[s] + " " + u.label + " arrives at " + base.name + "."});
       }
@@ -2156,7 +2164,7 @@ function listenPosts(st, log) {
   SIDES.forEach(function (s) {
     if (!holdsBonus(st, s, "listen")) return;
     var vis = sightOf(st, s, false).units, isl = islandByBonus("listen");
-    var hid = living(st, OTHER[s]).filter(function (u) { return u.x != null && !u.aboard && !vis[u.id]; }).sort(function (p, q) { return p.id < q.id ? -1 : 1; });
+    var hid = living(st, OTHER[s]).filter(function (u) { return u.x != null && !u.aboard && !plainDecoy(u) && !vis[u.id]; }).sort(function (p, q) { return p.id < q.id ? -1 : 1; });
     if (!hid.length) return;
     var r = rngFor(st.seed, "listen:" + s + ":" + st.turn);
     for (var n = 0; n < spotOf(st, isl) && hid.length; n++) {   /* the World spotlight: two */
@@ -2403,7 +2411,7 @@ var Engine = {
   unitCost: unitCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, xpFor: xpFor, xpOf: xpOf, gainXp: gainXp, XP: XP, learnWhy: learnWhy, learn: learn, BRANCHES: SF.BRANCHES, projected: projected, fieldAt: fieldAt, fieldCells: fieldCells, islandOwner: islandOwner, isCoast: isCoast,
-  inStorm: inStorm, solarStorm: solarStorm, seaFog: seaFog, seaCell: seaCell, windMove: windMove, windFuel: windFuel, spotOf: spotOf, middleIsland: middleIsland, islandSupply: islandSupply, islandXp: islandXp, alliesOf: alliesOf, allyPick: allyPick, ALLIES: ALLIES, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, islMissiles: islMissiles, ISL_MSL: ISL_MSL, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, rapidFire: rapidFire, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, cargoRoom: cargoRoom, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
+  inStorm: inStorm, solarStorm: solarStorm, seaFog: seaFog, seaCell: seaCell, windMove: windMove, windFuel: windFuel, spotOf: spotOf, middleIsland: middleIsland, islandSupply: islandSupply, islandXp: islandXp, alliesOf: alliesOf, allyPick: allyPick, ALLIES: ALLIES, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, islMissiles: islMissiles, ISL_MSL: ISL_MSL, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, rapidFire: rapidFire, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, plainDecoy: plainDecoy, lockLooks: lockLooks, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, cargoRoom: cargoRoom, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
   BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,

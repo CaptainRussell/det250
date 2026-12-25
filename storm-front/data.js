@@ -159,7 +159,7 @@ var UPGRADES = {
   islmsl:   {side:"china", branch:"iads", req:"netradar", art:"garrison-china", name:"Island missiles", text:"Each garrison on an island fires at one US aircraft within 1 cell every day."},
   layered:  {side:"china", branch:"iads", req:"islmsl", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
   /* no fighter here (Captain Russell, 25 Dec 2026): one more jet on day 1 can't be answered until day 3 */
-  ghost:    {side:"china", branch:"mass", unit:"decoy", count:2, art:"it-decoy-china", name:"Decoy force", text:"2 decoys join your Main Base at once. Pick what each one looks like to the enemy."},
+  ghost:    {side:"china", branch:"mass", unit:"decoy", count:2, art:"it-decoy-china", name:"Decoy force", text:"2 decoys join your Main Base at once. Lock in what each one looks like to the enemy."},
   warres:   {side:"china", branch:"mass", req:"ghost", art:"tal-warres", name:"War reserves", text:"+2 supply a day."},
   swarm:    {side:"china", branch:"mass", req:"warres", art:"tal-swarm", name:"Swarm", text:"A fighter hits 15% more often with another Chinese fighter in the next cell. The J-20 goes from 70% to 85%."},
   massprod: {side:"china", branch:"mass", req:"swarm", art:"tal-massprod", name:"Mass production", text:"Every unit costs 1 less supply, down to a minimum of 1."}
@@ -169,7 +169,7 @@ var ITEMS = {
   resupply: {needs:"wsa", name:"Munitions resupply", cost:3, text:"Refills every bomber's salvos at the end of the day."},
   surge:    {needs:"sqops", name:"Surge sortie", cost:3, text:"One aircraft moves twice as far and fires twice today, then sits out the next."}
 };
-/* What a decoy may look like (the side's own types); a new one starts as the first. */
+/* What a decoy may look like (the side's own types); the A2 locks one in. */
 var DECOY_LOOKS = {usa: ["patriot", "f22", "f35", "b2"], china: ["hq9", "j20", "j35", "h6k"]};
 
 /* ---------- week 3: the inject deck ----------

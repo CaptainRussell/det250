@@ -85,9 +85,9 @@ h2.t small{display:block;font-size:24px;color:#b2b3b8;font-weight:600;letter-spa
 .rleft h2.t{margin-top:4px;font-size:46px}
 .rleft .rh h2.t{margin:0;font-size:40px}
 .face.nf,.mf.nf,.rf.nf{object-fit:contain}
-.rreal{font-size:20px;line-height:1.35;color:#b2b3b8;padding-left:16px;border-left:5px solid #34343c}
+.rreal{font-size:23px;line-height:1.35;color:#b2b3b8;padding-left:16px;border-left:5px solid #34343c}
 .acts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;counter-reset:a}
-.acts li{counter-increment:a;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#1a1c23;border:2px solid #2a2c35;cursor:pointer;font-size:19px;font-weight:700;line-height:1.25;color:#b2b3b8;transition:border-color .3s,background .3s,color .3s}
+.acts li{counter-increment:a;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#1a1c23;border:2px solid #2a2c35;cursor:pointer;font-size:23px;font-weight:700;line-height:1.25;color:#b2b3b8;transition:border-color .3s,background .3s,color .3s}
 .acts li::before{content:counter(a);flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#2a2c35;color:#ececee;font-size:18px;font-weight:900}
 .acts li.on{border-color:#f1be48;background:rgba(241,190,72,.1);color:#fff;box-shadow:0 0 22px rgba(241,190,72,.22)}
 .acts li.on::before{background:#f1be48;color:#16161a}
@@ -100,8 +100,10 @@ h2.t small{display:block;font-size:24px;color:#b2b3b8;font-weight:600;letter-spa
 
 /* the footage: a clip of the real game (tools/storm-front-footage films it), its steps lit in time at the left */
 .clip{position:relative}
-.clip video{display:block;width:1112px;height:625.5px;border-radius:14px;background:#0d1017;border:1px solid #34343c;box-shadow:0 20px 50px rgba(0,0,0,.45);cursor:pointer;box-sizing:border-box}
-.cbar{display:flex;align-items:center;gap:12px;margin-top:10px}
+.clip video{display:block;width:1112px;height:625.5px;border-radius:14px;background:#14161d;border:1px solid #34343c;box-shadow:0 20px 50px rgba(0,0,0,.45);cursor:pointer;box-sizing:border-box}
+/* the bar under a clip stays out of the way until the pointer is on the footage (Captain Russell, 25 Dec 2026: less clutter) */
+.cbar{display:flex;align-items:center;gap:12px;margin-top:10px;opacity:0;transition:opacity .2s}
+.clip:hover .cbar,.cbar:focus-within{opacity:1}
 .cbar button{padding:7px 16px;border-radius:999px;border:1px solid #34343c;background:#1f2129;color:#ececee;font:800 16px system-ui,sans-serif;cursor:pointer}
 .cbar .cplay{min-width:92px}
 .cbar button:hover,.cbar button:focus-visible{border-color:#f1be48}
@@ -110,7 +112,7 @@ h2.t small{display:block;font-size:24px;color:#b2b3b8;font-weight:600;letter-spa
 .ctrack i{position:absolute;top:0;width:3px;height:8px;margin-left:-1px;border-radius:2px;background:#f1be48;pointer-events:none}
 .ccap{display:none}
 .acts li:hover{border-color:#5b5e69}
-.acts.many{gap:7px}.acts.many li{padding:7px 12px;font-size:18px}
+.acts.many{gap:7px}.acts.many li{padding:8px 12px;font-size:22px}
 /* Bigger: the footage fills the slide, with the current step under it */
 .slide.rs.big{padding:12px 44px 0}
 .big .kick,.big .rleft{display:none}

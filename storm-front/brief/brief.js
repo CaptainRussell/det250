@@ -25,23 +25,23 @@
   var TONE = {JFACC: "#f1be48", A2: "#3fc1ae", A3: "#a984f0", DIRMOBFOR: "#7bcf6a", "A4/A7": "#d9a15a", "A5/A9": "#b9d45a"};
   var ROLES = [
     {id: "JFACC", icon: "seat-jfacc.svg", clip: "jfacc", name: "Joint Force Air Component Commander",
-      real: "Commands the air campaign and approves units, repairs, satellite photos and targets.",
-      acts: ["Lock in the COA for the mission", "Read each request from the staff", "Approve or deny, then confirm"]},
+      real: "Leads the staff and approves its spending.",
+      acts: ["Lock in the COA", "Approve or deny requests"]},
     {id: "DIRMOBFOR", icon: "seat-mob.svg", clip: "mob", name: "Director of Mobility Forces",
-      real: "Directs the tankers and airlift that move and refuel the force.",
-      acts: ["Move the tanker up", "Pick who it refuels", "Load a garrison and lock in the cargo", "Fly to an island and land it there"]},
+      real: "Moves and refuels the force.",
+      acts: ["Move the tanker", "Pick who it refuels", "Load a garrison", "Land it on an island"]},
     {id: "A2", icon: "seat-a2.svg", clip: "a2", name: "Intelligence, Surveillance and Reconnaissance",
-      real: "Finds the enemy and tells the commander what it will do next.",
-      acts: ["Fly the radar plane: it spots stealth aircraft", "Aim the satellite: the JFACC approves, then the photo is taken", "Track and Target: one enemy stays in sight, and a 55% shot at it becomes 70%", "Pick what a decoy looks like, then move it"]},
+      real: "Finds the enemy.",
+      acts: ["Move the radar plane", "Aim the satellite", "Track one enemy", "Disguise a decoy"]},
     {id: "A3", icon: "seat-a3.svg", clip: "a3", name: "Combat Operations",
-      real: "Runs the fight: who flies, where they go and what they hit.",
-      acts: ["Send a fighter: Sweep or Hunt", "Fly SEAD to silence a SAM", "Aim a bomber at the SAM", "Watch the day play out"]},
+      real: "Runs the fight.",
+      acts: ["Send a fighter", "Silence a SAM", "Strike it with a bomber", "Watch it play out"]},
     {id: "A4/A7", icon: "seat-a4.svg", clip: "a4", name: "Logistics and Mission Support",
-      real: "Keeps the bases running: supply, construction and defense.",
-      acts: ["Lock in each SAM's posture", "Hand out the day's reloads", "Approve the building a seat asks for", "RED HORSE builds an Outpost, which pays 2 supply a day"]},
+      real: "Keeps the bases running.",
+      acts: ["Lock in a SAM's posture", "Reload its missiles", "Approve a building", "Build an Outpost"]},
     {id: "A5/A9", icon: "seat-a5.svg", clip: "a5", name: "Plans and Assessment",
-      real: "Leads planning, sets the main effort, picks new talents and leads the debrief.",
-      acts: ["Pick and lock in the main effort", "Spend a research point on a talent in Modernization", "Analysis Window: track the fight every day"]}
+      real: "Leads the plan and the debrief.",
+      acts: ["Lock in the main effort", "Pick a talent", "Track the fight"]}
   ];
 
   /* no example cadets (Captain Russell, 21 Dec 2026): each seat shows its own icon; the dual hatted slide says Cadet 1 to 4 */
@@ -101,25 +101,25 @@
   SL.push(function (n) {
     return '<div class="slide rs">' + kick("The staff &middot; dual hatted", n) +
       '<div class="rgrid"><div class="rleft">' +
-      '<h2 class="t in" style="--i:1">One cadet, two seats<small>Fewer than 6 players? Some cadets wear two hats.</small></h2>' +
+      '<h2 class="t in" style="--i:1">One cadet, two seats<small>With fewer than 6 players</small></h2>' +
       '<div class="t4 in" style="--i:2"><small>A team of 4</small>' + TEAM4.map(function (g, i) {
         return '<div class="t4r">' + face(g[0], "rf") + "<b>Cadet " + (i + 1) + "</b><span>" + g.map(function (s) { return '<i style="--st:' + SFTone(s) + '">' + s + "</i>"; }).join("+") + "</span></div>";
-      }).join("") + "</div>" + acts(["The gold seat is the hat you wear", "Click your other seat to switch hats", "Now you order that seat's units"], 3) + "</div>" +
+      }).join("") + "</div>" + acts(["Gold is the hat you wear", "Click to switch hats", "Order that seat's units"], 3) + "</div>" +
       '<div class="rright in" style="--i:2">' + clip("dual") + "</div></div></div>";
   });
 
   /* snapshot playthrough (Captain Russell, 20 Dec 2026): the main screens, playing */
   var SNAP = [
-    {id: "plan", title: "Mission planning", line: "Before day 1. Seven steps, led by the A5/A9.",
-      acts: ["Mission analysis: the mission and the map", "Modernization: pick your first talent", "Perk: one ability for the whole match", "Main Base: right click its spot", "Build COAs: three plans, one recommended", "Enemy COAs: most likely and most dangerous", "Decision: the JFACC locks in one COA"]},
-    {id: "map", title: "The game map", line: "Every seat orders its own units at the same time.",
-      acts: ["Victory Points: the most after the last day wins, or destroy the enemy Main Base", "Supply buys units and buildings", "A full XP bar gives a research point", "Left click selects, right click orders", "Force Development: buildings and units", "Modernization: your side's talents"]},
-    {id: "fd", title: "Force Development", line: "One window for every building and unit.",
-      acts: ["One row per directorate", "Red padlock: it needs a building first", "Add the building to the buy list", "Its approver says yes: A4/A7 for buildings, JFACC for units"]},
+    {id: "plan", title: "Mission planning", line: "Seven steps before day 1.",
+      acts: ["Mission analysis", "Modernization", "Perk", "Main Base", "Build COAs", "Enemy COAs", "Decision"]},
+    {id: "map", title: "The game map", line: "Every seat orders its units at the same time.",
+      acts: ["Victory Points win the match", "Supply buys units and buildings", "XP earns new talents", "Left click selects, right click orders"]},
+    {id: "fd", title: "Force Development", line: "Buy units and buildings here.",
+      acts: ["A row for each directorate", "Add it to the list", "Its approver says yes"]},
     {id: "fog", title: "Fog of war", line: "You only see what your units see.",
-      acts: ["The clock runs out: the day resolves", "The jets fly and the fog clears where they see", "Enemies they spot show for the whole staff"]},
-    {id: "debrief", title: "The debrief", line: "After the last day the A9 leads the after action review.",
-      acts: ["The result, and Victory Points day by day", "The main effort and what it did", "The COA against what happened", "The team: went well, didn't go well"]}
+      acts: ["The enemy is hidden", "Your units clear the fog", "What they see, everyone sees"]},
+    {id: "debrief", title: "The debrief", line: "The A9 leads it after the last day.",
+      acts: ["Points by day", "How the fight went", "The plan and what happened", "What the team learned"]}
   ];
   SL = SL.concat(SNAP.map(function (p, k) {
     return function (n) {

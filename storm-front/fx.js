@@ -560,7 +560,7 @@ function islandCells(text) {
 function unitInfo(st, id, e) {
   var u = id && st ? E.unitById(st, id) : null;
   if (u) { var d = U[u.type] || {}; if (u.type === "decoy" && U[u.looks]) d = U[u.looks];   /* a decoy plays as the unit it imitates */
-    return {side: u.side, type: u.type === "decoy" ? u.looks : u.type, kind: d.kind, tag: d.tag || d.short, alive: u.alive !== false}; }
+    return {side: u.side, type: u.type === "decoy" && u.looks || u.type, kind: d.kind, tag: d.tag || d.short, alive: u.alive !== false}; }
   if (e && e.looks && U[e.looks]) return {side: e.side, type: e.looks, kind: U[e.looks].kind, tag: U[e.looks].tag || U[e.looks].short, alive: true};
   var m = /^(USA|China) (.+?)(?: (?:destroyed|was a decoy|ran out|moves|arrives))/.exec(e && e.text || "");
   var side = m ? (m[1] === "USA" ? "usa" : "china") : e && e.k === "kill" ? OTHER[e.side] : e && e.side;
