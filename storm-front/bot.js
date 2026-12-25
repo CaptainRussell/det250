@@ -49,7 +49,7 @@ function orders(game, side, opts) {
   function samThreat(x, y) {
     return foes.some(function (q) { var d = U[q.type]; return d && d.sam && E.dist(q.x, q.y, x, y) <= d.samRange + (q.side === "china" && E.baseAt(st, q.x, q.y) ? 1 : 0); });
   }
-  function hostileAt(x, y) { return E.cityAt(x, y) || (st.shipping || []).some(function (c) { return c[0] === x && c[1] === y; }); }
+  function hostileAt(x, y) { return E.cityAt(x, y); }
 
   /* islands in the order this staff wants them: closest to its own fields first, the port next */
   var isl = SC.islands.slice().sort(function (a, b) { return islandDist(side, a) - islandDist(side, b) || (b.income || 0) - (a.income || 0); });
@@ -87,6 +87,7 @@ function orders(game, side, opts) {
   /* move helpers */
   function cellsFor(u) {
     return E.moveCells(game, u, o).filter(function (p) {
+      if (E.isAir(u) && E.inStorm(game, p[0], p[1])) return false;   /* never end the day in the typhoon */
       if (E.isAir(u)) { var f = E.fuelCheck(game, u, p); if (f && !f.ok) return false; }
       return true;
     });
@@ -125,7 +126,7 @@ function orders(game, side, opts) {
       if (!E.baseAt(st, u.x, u.y)) setMove(u, best(u, function (p) { return -d2(p, [home.x, home.y]) - (samThreat(p[0], p[1]) ? 5 : 0); }));
       return;
     }
-    var beach = target.cells.filter(function (c) { return E.landingOk(c[0], c[1], st); });
+    var beach = target.cells;
     var reach = cellsFor(u).filter(function (p) { return beach.some(function (c) { return c[0] === p[0] && c[1] === p[1]; }); });
     /* open ground first: the first cell in reach used to be Port Selang's jungle, next to where China lands */
     reach.sort(function (a, b) { function rough(c) { return /jungle|hills/.test(E.tileAt(c[0], c[1])) ? 1 : 0; } return rough(a) - rough(b); });
@@ -219,7 +220,7 @@ function orders(game, side, opts) {
   if (seadTgt) aimed[seadTgt] = (aimed[seadTgt] || 0) + 1;
   var guns = mine.filter(function (u) { return U[u.type].aa && u.x != null; }).map(function (u) { return (o.units[u.id] || {}).to || [u.x, u.y]; });
   var val = function (f) { return (aimed[f.id] || 0) * 20 + (U[f.type].kind === "air" && !f.parked && guns.some(function (p) { return E.dist(p[0], p[1], f.x, f.y) <= 3; }) ? 10 : 0) + (U[f.type].cost || 0); };
-  var trk = foes.filter(function (f) { return U[f.type] && U[f.type].kind !== "sea"; }).sort(function (p, q) { return val(q) - val(p) || (p.id < q.id ? -1 : 1); })[0];
+  var trk = foes.filter(function (f) { return U[f.type] && U[f.type].kind !== "sea" && E.trackDrone(st, side, f, o); }).sort(function (p, q) { return val(q) - val(p) || (p.id < q.id ? -1 : 1); })[0];
   o.mark = trk ? [trk.id] : [];
   var eMain = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === them && b.kind === "main"; })[0];
   var guess = SC.bases.filter(function (b) { return b.side === them && b.kind === "main"; })[0];
@@ -309,7 +310,23 @@ function orders(game, side, opts) {
     if (!b || b.side !== side || d.refuel) return;
     if (d.carry ? game.turn < EASY.liftDay : rnd() < EASY.idle) delete o.units[u.id];
   });
+  /* nothing stays where the typhoon will be tonight */
+  if (E.active(game, "typhoon").length) mine.forEach(function (u) {
+    var c = o.units[u.id], e = (c && c.to) || [u.x, u.y];
+    if (!E.isAir(u) || u.x == null || E.damaged(u) || !E.inStorm(game, e[0], e[1])) return;
+    if (c) { delete c.to; delete c.drop; }
+    setMove(u, best(u, function (p) { return -d2(p, [u.x, u.y]) - (samThreat(p[0], p[1]) ? 3 : 0); }));
+    if (!ok(function () {})) delete o.units[u.id];
+  });
   return okAll(o);
+}
+
+/* the Allied reinforcements pick: airlift for a side with none left, else the costliest */
+function pickAlly(game, side) {
+  var a = E.alliesOf(game, side); if (!a || a.pick) return null;
+  var have = function (t) { return game.units.some(function (u) { return u.alive && u.side === side && u.type === t; }); };
+  var lift = a.opts.filter(function (t) { return U[t].carry && !have(t); })[0];
+  return lift || a.opts.slice().sort(function (p, q) { return (U[q].cost || 0) - (U[p].cost || 0); })[0];
 }
 
 /* the order a style works its side's three branches; each branch from the top down */
@@ -323,6 +340,6 @@ function talentOrder(style, side) {
   return o;
 }
 function pickTalent(style, side) { return talentOrder(style, side)[0]; }
-root.SFBot = {pickTalent: pickTalent, orders: orders, pickCoa: pickCoa, pickPerk: pickPerk, STYLES: ["balanced", "aggressive", "defensive"], LEVELS: ["easy", "normal"]};
+root.SFBot = {pickAlly: pickAlly, pickTalent: pickTalent, orders: orders, pickCoa: pickCoa, pickPerk: pickPerk, STYLES: ["balanced", "aggressive", "defensive"], LEVELS: ["easy", "normal"]};
 if (typeof module !== "undefined" && module.exports) module.exports = root.SFBot;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -43,7 +43,7 @@ var ui = SFUI.make({
   can: function (u) { return !S.watch && (!S.seat || E.seatOrders(S.seat, u)); },
   get team() { return S.watch ? [] : S.seat ? E.seatTeam(S.seat) : ALL_TEAM; },
   locked: function () { return S.game.over || !!S.watch; },
-  changed: function (p) { if (p && p.team && p.team.meLock && side()) E.payFocus(S.game, side(), (S.orders[side()] || {}).mainEffort); if (p && p.team && p.team.learn && side()) { p.team.learn.forEach(function (k) { E.learn(S.game, side(), k); }); S.orders[side()].learn = []; } Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load, S.orders[c.side]); if (o && o.unload) { var uq = E.unitById(S.game, id); E.unloadNow(S.game, uq.side, id, o.unload); delete o.unload; } }); save(); },
+  changed: function (p) { if (p && p.team && p.team.ally && side()) { E.allyPick(S.game, side(), p.team.ally); S.orders[side()].ally = null; } if (p && p.team && p.team.meLock && side()) E.payFocus(S.game, side(), (S.orders[side()] || {}).mainEffort); if (p && p.team && p.team.learn && side()) { p.team.learn.forEach(function (k) { E.learn(S.game, side(), k); }); S.orders[side()].learn = []; } Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load, S.orders[c.side]); if (o && o.unload) { var uq = E.unitById(S.game, id); E.unloadNow(S.game, uq.side, id, o.unload); delete o.unload; } }); save(); },
   events: function () { return S.events; },
   panelTop: function () {
     var sd = side(), g = S.game;
@@ -62,7 +62,7 @@ var ui = SFUI.make({
     if (act && act.indexOf("p-") === 0) { PL.act(act, t); save(); return; }
     if (act === "watch") { S.view = t.dataset.val; S.seat = null; S.watch = true; ui.sel = null; ui.pick = null; save(); return render(); }
     if (act === "days") { if (E.setDays(S.game, t.value)) { save(); render(); } return; }
-    if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); if (S.turnEvents.length > 1) S.turnEvents[S.turnEvents.length - 1] = S.events; render(); }
+    if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); if (S.turnEvents.length > 1) S.turnEvents[S.turnEvents.length - 1] = S.events; if (S.game.over) S.snaps.push(SFPlan.snap(S.game)); save(); render(); if (S.game.over) watch(true); }
   },
   /* the photo of an approved aim; with the Second look perk both are aimed at once and each is taken when approved (23 Dec 2026) */
   satShot: function (sd, c) { E.satTake(S.game, sd, S.orders[sd], c); save(); },

@@ -2,7 +2,8 @@
 Crops each photo to 16:9 (800 x 450 webp), and puts emblems on navy.
 Seats, upgrades and items are drawn icons now (tools/storm-front-icons.py; Captain Russell, 13 Dec 2026: no career field badges).
 The originals stay outside the repo (project files storm-front/graphics/)."""
-from PIL import Image, ImageDraw
+import io
+from PIL import Image, ImageCms, ImageDraw
 import os, sys, collections
 S=sys.argv[1].rstrip('/')+'/'; OUT=sys.argv[2].rstrip('/')+'/'
 NAVY=(20,24,36)
@@ -77,12 +78,17 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'tal-reserve':('Reserve Force J-35A.jpg',.5,.5),'tal-layered':('Layered Defense HQ-9B.jpg',.5,.5),
  'tal-relaunch':('Rapid Relaunch Launch.webp',.5,.5),
  'tal-tel':('Rapid Relaunch Launchers.jpg',.5,.5),'tal-heavy':('Heavier Loads H-6K.jpg',.5,.5),'tal-sattgt':('Satellite Targeting.jpg',.5,.52),
+ # Captain Russell, 25 Dec 2026: the last five inject cards, by side where he sent both (the China crops leave out the watermarks)
+ 'i-tailwind':('Jet Stream Tailwinds.jpg',.5,.45),'i-spotlight':('World Spotlight.jpg',.5,.4),
+ 'i-shortage':('Fuel Truck USA.jpg',.5,.6),'i-shortage-china':('Fuel Truck China.webp',.5,.75),
+ 'i-funding':('Emergency Funds USA.jpg',.5,.35),'i-funding-china':('Emergency Funds China.jpg',.5,.6),
+ 'i-allies':('Allied Reinforcements USA.jpg',.5,.6),'i-allies-china':('Allied Reinforcements China.jpg',.5,.6),
  'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-coa-china':('China Planning Sand Table.jpg',.5,.45),'br-debrief-china':('China Debrief.jpg',.5,1),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
 # cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: a thin line down the edges, or a watermark at the foot
-CUT={'br-debrief-china':(0,.01,1,.895),'tal-cruise':(0,.137,1,.816),'tal-massprod':(0,.135,1,.865),
+CUT={'i-shortage-china':(0,0,1,.95),'i-allies-china':(0,0,1,.87),'br-debrief-china':(0,.01,1,.895),'tal-cruise':(0,.137,1,.816),'tal-massprod':(0,.135,1,.865),
      'task-hunt':(0,0,1,.985),'base-main-china':(.35,.08,1,.73),'sam-stealth':(0,0,1,.93),'sam-stealth-china':(0,.165,.748,.73),'sam-rapid-china':(.005,.005,.995,.995),
      'lo-sead-china':(0,0,.885,1),'u-rrr-china':(.17,.12,.985,.93),'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
 # where the aircraft sits in its photo (left, top, right, bottom, 0 to 1): the crop centers on it and it fills about
@@ -135,10 +141,14 @@ def cutwhite(im, thr=235):
         if a==0 or (r>thr and g>thr and b>thr):
             px[x,y]=(0,0,0,0); q.extend([(x+1,y),(x-1,y),(x,y+1),(x,y-1)])
     return im.crop(im.getbbox())
+def srgb(im):  # a photo saved in another color space (Adobe RGB) looks washed out on the web without this
+    p=im.info.get('icc_profile')
+    if p and im.mode=='RGB': return ImageCms.profileToProfile(im,ImageCms.ImageCmsProfile(io.BytesIO(p)),ImageCms.createProfile('sRGB'))
+    return im.convert('RGB')
 ONLY=set(sys.argv[3:])  # names after the folders redo only those
 for k,(f,fx,fy) in photo.items():
     if ONLY and k not in ONLY: continue
-    im=Image.open(S+f).convert('RGB')
+    im=srgb(Image.open(S+f))
     (whole(inset(im,k)) if k in WHOLE else frame(im,BOX[k]) if k in BOX else cover(stretch(inset(im,k),STRETCH[k]) if k in STRETCH else widen(inset(im,k)) if k in PAD else inset(im,k),fx,fy)).save(OUT+k+'.webp',quality=72,method=6)
 if ONLY: sys.exit()
 for k,f in emblem.items():

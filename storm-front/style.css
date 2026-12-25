@@ -214,7 +214,6 @@ button,input,select{font:inherit;color:inherit}
 .cell.storm::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(203,213,225,.38) 0 4px,transparent 4px 9px);pointer-events:none}
 .cell.ship{box-shadow:inset 0 -4px 0 #e2e8f0}
 .cell.gps,.cell.nostrike{background-image:repeating-linear-gradient(45deg,rgba(241,190,72,.16) 0 3px,transparent 3px 8px)}
-.cell.wind{box-shadow:inset 0 0 0 2px #a78bfa}
 .lg.storm{background:repeating-linear-gradient(135deg,#cbd5e1 0 3px,var(--sea) 3px 7px)}
 .lg.ship{background:var(--sea);box-shadow:inset 0 -4px 0 #e2e8f0}
 .lg.nostrike{background:repeating-linear-gradient(45deg,rgba(241,190,72,.55) 0 3px,var(--sea) 3px 7px)}
@@ -874,10 +873,8 @@ details.acard[open] .ago{transform:rotate(90deg)}
 @keyframes inhold{0%,25%{color:#f4f8ee;background:rgba(8,18,36,.55);box-shadow:inset 0 -2px 0 transparent}}
 .fxname{position:absolute;left:calc(var(--ix) * var(--c));top:calc(var(--iy) * var(--c));transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;
   font:800 11px/1.25 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;color:#0f172a;background:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.5)}
-.fxname.typhoon,.fxname.seafog{background:#e2e8f0}.fxname.quake{background:#f59e0b}.fxname.ash{background:#a8a29e}.fxname.gps,.fxname.nostrike{background:var(--d250-pick)}
-.fxname.fishing{background:#5eead4}.fxname.monsoon{background:#93c5fd}.fxname.depotfire{background:#d6b48f}.fxname.cache{background:var(--d250-pick)}.fxname.wave{background:#7dd3fc}.fxname.shipping{background:#f1f5f9}
-.fxname{transform:translate(-50%,calc(-50% + var(--n,0) * 115%))}
-.fxname.monsoon,.fxname.depotfire,.fxname.cache,.fxname.wave{transform:translate(-50%,calc(40% + var(--n,0) * 115%))}
+.fxname.typhoon.next{background:rgba(15,23,42,.8);color:#e2e8f0;box-shadow:inset 0 0 0 1.5px #cbd5e1}
+.fxname.spotlight{background:#fff}.fxname.foot{transform:translate(-50%,60%)}
 @media (prefers-reduced-motion:reduce){.iname.cap{animation:none}}
 /* ghosts stay inside the map (Captain Russell, 13 Dec 2026) */
 .plans{overflow:hidden}
@@ -914,27 +911,18 @@ details.acard[open] .ago{transform:rotate(90deg)}
     50% calc(100% - var(--olw) * 1.155),var(--olw) calc(75% - var(--olw) * .577),var(--olw) calc(25% + var(--olw) * .577),50% calc(var(--olw) * 1.155))}
 .cell:hover{--ol:rgba(255,255,255,.4);--olw:2px}
 .cell.wind{--ol:#a78bfa;--olw:2px}
-/* the 20 Dec 2026 injects (side-neutral, on the map) */
+/* the injects that sit on the map */
 .cell.stormnext{--ol:rgba(203,213,225,.85);--olw:2px}
 .cell.stormnext::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(203,213,225,.16) 0 3px,transparent 3px 10px);pointer-events:none}
-.cell.quake{--ol:#d97706;--olw:2.5px;background-image:repeating-linear-gradient(60deg,rgba(217,119,6,.22) 0 2px,transparent 2px 9px)}
-.cell.ash{--ol:#a8a29e;--olw:1.5px;background-image:radial-gradient(circle at 40% 40%,rgba(120,113,108,.7),rgba(87,83,78,.45) 70%)}
 .cell.fish{--ol:#5eead4;--olw:2px;background-image:radial-gradient(circle,rgba(94,234,212,.22) 0 2px,transparent 3px);background-size:12px 12px}
+.cell.spot{--ol:#fff;--olw:2.5px;background-image:radial-gradient(circle,rgba(255,255,255,.3),transparent 75%)}
+.lg.spot{background:var(--island,#6b7f4a);box-shadow:inset 0 0 0 2px #fff}
 .cell.seafog{background-image:linear-gradient(rgba(226,232,240,.32),rgba(226,232,240,.32))}
-.cell.monsoon{--ol:#60a5fa;--olw:2.5px;background-image:repeating-linear-gradient(100deg,rgba(96,165,250,.3) 0 1.5px,transparent 1.5px 6px)}
-.cell.fire{--ol:#a8673a;--olw:2.5px;background-image:radial-gradient(circle at 50% 70%,rgba(168,103,58,.45),transparent 70%)}
-.cell.cache{--ol:var(--d250-pick);--olw:3px}
-.cell.wave{--ol:#38bdf8;--olw:2.5px}
-.cell.ash,.cell.seafog,.cell.fish{animation:fxdrift 6s ease-in-out infinite alternate}
+.cell.seafog,.cell.fish{animation:fxdrift 6s ease-in-out infinite alternate}
 @keyframes fxdrift{from{background-position:0 0}to{background-position:6px 3px}}
-.lg.quake{background:repeating-linear-gradient(60deg,#d97706 0 2px,var(--sea) 2px 6px)}
-.lg.ash{background:#78716c}
 .lg.seafog{background:#cbd5e1}
 .lg.fish{background:var(--sea);box-shadow:inset 0 0 0 2px #5eead4}
-.lg.monsoon{background:repeating-linear-gradient(100deg,#60a5fa 0 2px,var(--sea) 2px 5px)}
-.lg.fire{background:#a8673a}
-.lg.cache{background:var(--sea);box-shadow:inset 0 0 0 2px var(--d250-pick)}
-@media (prefers-reduced-motion:reduce){.cell.ash,.cell.seafog,.cell.fish{animation:none}}
+@media (prefers-reduced-motion:reduce){.cell.seafog,.cell.fish{animation:none}}
 .cell.ship{--ol:#e2e8f0;--olw:3px}
 .cell.pickable{--ol:var(--d250-pick);--olw:2.5px}
 .cell.selto{--ol:var(--d250-pick);--olw:2.5px;background:rgba(241,190,72,.12)}
@@ -1034,6 +1022,10 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .blk small{font-weight:700;letter-spacing:0;text-transform:none;color:var(--d250-soft)} .blk .lnk{margin-left:auto;text-transform:none;letter-spacing:0;font-size:12px}
 /* Build COAs (COA rework, Captain Russell, 18 Dec 2026): the six COAs, then a scheme of maneuver for each one picked */
 
+.cobene.pk{display:grid;grid-template-columns:112px 1fr;gap:10px;align-items:center}
+.cobene.pk img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:7px}
+.allies{display:grid;gap:8px;width:100%}
+.prize .pspot{color:#fff}
 .cobene{margin:0;padding:9px 11px;border-radius:10px;border:1px solid var(--d250-line,#34343c);background:rgba(127,140,170,.12);font-size:14px;line-height:1.4}
 .cobene small{display:block;margin-bottom:3px;font-size:12.5px;font-weight:800;color:#f1be48}
 
@@ -2693,6 +2685,9 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .dcard.china,.ptile.china{--sd:var(--china)}
 :is(.dcard,.ptile):is(:hover,:focus-visible){border-color:var(--d250-pick)} :is(.dcard,.ptile).on{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick)}
 .ptile[aria-disabled]{cursor:default}
+/* one perk to a row, sized from the window so all three fit without scrolling (Captain Russell, 25 Dec 2026) */
+.ptiles.perks{grid-template-columns:1fr}
+@media (min-width:1001px){ .ptiles.perks .ptile{aspect-ratio:auto;height:clamp(84px,calc((100vh - var(--pkh,392px)) / 3),190px)} .ptiles.perks .ptile img{height:100%;aspect-ratio:auto} }
 /* a perk slot still open (Captain Russell, 25 Dec 2026) */
 .ptile.tbd{display:grid;place-items:center;aspect-ratio:16/10;border-style:dashed;background:none;cursor:default;color:var(--d250-ink-soft,#b2b3b8);font-weight:800;font-size:20px} .ptile.tbd:hover{border-color:var(--d250-line-strong)}
 .dcard{display:grid;grid-template-columns:44% minmax(0,1fr)} .dcpic img{display:block;width:100%;height:100%;min-height:92px;object-fit:cover}
@@ -2822,3 +2817,15 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
   .pstd:has(.modtree){--pmh:232px} .pstd:has(.modtree) .d1force{display:none}
   .phases{margin-top:10px} .phase>img{max-height:27vh} .phase>div{padding:10px 16px 12px} .phase p{margin:6px 0 4px;font-size:15.5px} .phase ul{font-size:14px} .phase li{margin:3px 0}}
 @media (max-width:1000px){.phases{grid-template-columns:1fr}}
+
+/* the game map before day 1, to look at only (Captain Russell, 25 Dec 2026) */
+.lookbar{position:absolute;z-index:26;left:50%;top:8px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;box-sizing:border-box;max-width:calc(100% - 40px);width:max-content;padding:5px 6px 5px 14px;border-radius:10px;border:2px solid var(--d250-pick,#f1be48);background:rgba(12,14,22,.92);color:#f8fafc;font-size:14px;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.lookbar[hidden]{display:none} .lookbar b{color:var(--d250-pick,#f1be48)} .lookbar .btn{flex:none}
+@media (max-width:760px){.lookbar{position:static;transform:none;width:auto;max-width:none;margin:0 0 8px;flex-wrap:wrap;gap:8px}}
+/* a tap on an order while only looking around: the banner answers */
+.lookbar.nudge{animation:sfUrgent .55s ease-in-out 2}
+.looking .urgent{animation:none!important;box-shadow:none!important}
+/* what an airlifter can load glows until it is picked, then its Lock in button does (Captain Russell, 25 Dec 2026) */
+.pcard.urgent,.plock.urgent{border-color:var(--d250-pick);animation:sfUrgent 1.1s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.lookbar.nudge{animation:none} .pcard.urgent,.plock.urgent{animation:none;box-shadow:0 0 0 3px var(--d250-pick)}}
+.trkp{border-top:1px solid var(--d250-line);padding-top:10px;width:100%} .ucard .trkp>.uhead{display:flex;flex-direction:row;align-items:center;text-align:left;gap:10px;margin:0 0 8px} .ucard .trkp>.uhead>.uthumb{width:84px;flex:none;aspect-ratio:16/9;height:auto} .ucard .trkp>.uhead .uht{min-width:0;flex:1} .ucard .trkp>.uhead .uht b{font-size:15px}

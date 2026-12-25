@@ -65,8 +65,8 @@ var MISSION = {};
 ["usa", "china"].forEach(function (side) {
   Object.defineProperty(MISSION, side, {enumerable: true, get: function () {
     return side === "usa"
-      ? "Restore control of the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", keep the US air force in the fight, and avoid harm to civilian cities and shipping. Alternatively, you may destroy the enemy Main Base to instantly win the wargame."
-      : "Secure China's claim to the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", keep the PLA air force in the fight, and avoid harm to civilian cities and shipping. Alternatively, you may destroy the enemy Main Base to instantly win the wargame.";
+      ? "Restore control of the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", and keep the US air force in the fight. Alternatively, you may destroy the enemy Main Base to instantly win the wargame."
+      : "Secure China's claim to the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", and keep the PLA air force in the fight. Alternatively, you may destroy the enemy Main Base to instantly win the wargame.";
   }});
 });
 /* What each island gives, on Mission analysis (Captain Russell, 20 Dec 2026: the island bonuses must be obvious) */
@@ -300,8 +300,8 @@ function introHtml(k, plan, side) {
 function phasesHtml(side) {
   var cn = side === "china" ? "-china" : "";   /* each side has its own photos */
   var cards = [
-    ["Planning", STEPS.length + " steps", "br-coa" + cn, "Your staff builds its plan before the first day.", ["The A5/A9 leads every step but the last.", "The JFACC picks the course of action (COA).", "Everyone else helps out loud: your units have to carry out the plan."]],
-    ["Execution", SC.turns + " days", side === "china" ? "j20" : "f22", "You carry out the plan while the enemy carries out theirs.", ["Every seat gives its orders for the day before the clock runs out.", "The JFACC approves requests for units and spending.", "Both sides' orders then play out at the same time on the map.", "Win with the most Victory Points after day " + SC.turns + ", or by destroying the enemy Main Base."]],
+    ["Planning", STEPS.length + " steps", "br-coa" + cn, "Your staff builds its plan before the first day.", ["The A5/A9 leads every step but the last.", "The JFACC picks the course of action (COA).", "Work as a team to develop your plan."]],
+    ["Execution", SC.turns + " days", side === "china" ? "j20" : "f22", "You carry out the plan while the enemy carries out theirs.", ["Every staff member has a unique role and works together to accomplish the objective.", "The JFACC approves requests for units and spending.", "Both sides' orders then play out at the same time on the map.", "Victory Condition #1 - Have the Most Victory Points after " + SC.turns + " Days.", "Victory Condition #2 - Destroy the enemy's Main Base."]],
     ["Debrief", "After the last day", "br-debrief" + cn, "Both sides look back at the whole match together.", ["Replay any day and see what each side could and couldn't see.", "The A5/A9 compares the plan to what happened.", "Talk through what went well and what you would change."]]
   ];
   return '<div class="phases">' + cards.map(function (c, i) {
@@ -671,10 +671,10 @@ function perkCards(plan, side, cur, can, o) {
   /* the enemy's list, to read only, behind the same two flags as Modernization (Captain Russell, 25 Dec 2026) */
   if (o.trs === "enemy") {
     var en = E.OTHER[side];
-    return modHtml(plan, side, o, "Whose perks") + '<div class="ptiles">' + E.perksFor(en).map(function (q) { var k = "perk:" + q.k;
+    return modHtml(plan, side, o, "Whose perks") + '<div class="ptiles perks">' + E.perksFor(en).map(function (q) { var k = "perk:" + q.k;
       return '<button type="button" class="ptile ' + en + (o.tip === k ? " on" : "") + '" data-act="p-foeperk" data-tip="' + k + '">' + art(E.perkArt(q.k, en)) + "<b>" + esc(q.name) + "</b></button>"; }).join("") + perkTbd(en) + "</div>";
   }
-  return modHtml(plan, side, o, "Whose perks") + '<div class="ptiles">' + E.perksFor(side).map(function (q) {
+  return modHtml(plan, side, o, "Whose perks") + '<div class="ptiles perks">' + E.perksFor(side).map(function (q) {
     return '<button type="button" class="ptile ' + side + (cur === q.k ? " on" : done ? " dimc" : "") + '" data-act="p-perk" data-tip="perk:' + q.k + '" data-k="' + q.k + '" aria-pressed="' + (cur === q.k) + '"' + (can ? "" : ' aria-disabled="true"') + ">" + art(E.perkArt(q.k, side)) + "<b>" + esc(q.name) + "</b></button>"; }).join("") +
     perkTbd(side) + "</div>";
 }
@@ -879,7 +879,7 @@ function liveOverlay(plan, side, v, w) {
 function liveCard(plan, side, v, w) {
   var c = pickedCoa(plan), pk = E.perkInfo(plan.pick.perk); if (!c) return "";
   var h = '<section class="card ucard sel bdet coacard"><div class="uhead"><span class="uthumb">' + art(SCH[c.sch].art) + '</span><div class="uht"><b>' + esc(coaTitle(c, plan.pick.coa)) + "</b><small>" + esc(SCH[c.sch].opt[0]) + ": " + esc(optText(side, basesOf(plan, side), c.sch, c.opt)) + "</small></div></div>";
-  if (pk) h += '<p class="cobene"><small>Your perk: ' + esc(pk.name) + "</small>" + esc(pk.effect) + "</p>";
+  if (pk) h += '<div class="cobene pk">' + art(E.perkArt(pk.k, side)) + "<span><small>Your perk: " + esc(pk.name) + "</small>" + esc(pk.effect) + "</span></div>";
   h += '<ol class="lsteps">' + liveSteps(plan, side, v).map(function (q, i) {
     return '<li class="' + (q.done ? "done" : q.next ? "next" : "") + '"><i class="' + side + '">' + (q.done ? "✓" : i + 1) + "</i><b>" + esc(q.name) + "</b><small" + (q.by ? ' class="' + q.by + '"' : "") + ">" + esc(q.state) + "</small></li>"; }).join("") + "</ol>";
   var has = EW.filter(function (q) { return enemyX(side, plan.intel[q[0]]); });
@@ -1055,7 +1055,6 @@ function awPlace(v, place) {
   if (String(place).indexOf("isl:") === 0) { var i = SC.islands.filter(function (q) { return q.id === place.slice(4); })[0]; return i ? i.name : place; }
   return "the coast";
 }
-function awIslVp(isl) { return isl.bonus === "capital" ? E.SCORE.capital : E.SCORE.island; }
 function onIsl(isl, x, y) { return isl.cells.some(function (c) { return c[0] === x && c[1] === y; }); }
 
 function assessHtml(plan, o) {
@@ -1095,7 +1094,7 @@ function assessHtml(plan, o) {
     chk.push({ok: rpEnd >= 2, h: "Research", t: (v.research || 0) + " on hand, +" + (v.xpInc || 0) + " XP a day: about " + rpEnd + " more picks by the last day."});
     var airLoss = m.length ? awVal(last, "airLost") / m.length : 0, airEnd = Math.max(0, Math.round(awVal(last, "air") - airLoss * daysLeft));
     chk.push({ok: airEnd >= 3, h: "Aircraft", t: awVal(last, "air") + " aircraft, losing " + airLoss.toFixed(1) + " a day: about " + airEnd + " left at the end at this rate."});
-    var pd = myIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0) - theirIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0);
+    var pd = myIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0) - theirIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0);
     var endM = (v.vp ? v.vp[sd] - v.vp[them] : 0) + pd * Math.max(0, daysLeft) + E.SCORE.end * (myIsl.length - theirIsl.length);
     chk.push({ok: endM > 0, h: "Islands", t: "We hold " + myIsl.length + ", the enemy " + theirIsl.length + ". If nothing changes the final margin is about " + sgn(endM) + " VP."});
     chk.push({ok: enemies.length > 0, h: "Eyes on the enemy", t: enemies.length ? enemies.length + " enemy units in sight now." : "Nothing in sight. Ask the A2/A6 for a drone or a satellite photo."});
@@ -1153,7 +1152,7 @@ function assessHtml(plan, o) {
   }
 
   if (tab === "isl") {
-    var pdx = myIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0), pdt = theirIsl.reduce(function (a, i) { return a + awIslVp(i); }, 0);
+    var pdx = myIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0), pdt = theirIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0);
     body += '<div class="mtiles">' + awTile("Islands held", myIsl.length + "<i>/" + SC.islands.length + "</i>", "ours") + awTile("Enemy holds", theirIsl.length, "islands") +
       awTile("", "+" + pdx, "enemy +" + pdt, "", "Island " + vpi(sd) + " a day") + awTile("", "+" + E.SCORE.end * myIsl.length, "enemy +" + E.SCORE.end * theirIsl.length, "", "End bonus " + vpi(sd)) + "</div>";
     body += '<div class="awisls">' + SC.islands.map(function (i) {
@@ -1163,7 +1162,7 @@ function assessHtml(plan, o) {
       var far = myMain ? Math.min.apply(null, i.cells.map(function (c) { return E.dist(myMain.x, myMain.y, c[0], c[1]); })) : null;
       var tl = mr.map(function (q) { var x = awMap(q, "hold")[i.id]; return '<i class="' + (x || "none") + '" title="Day ' + q.d + ": " + (x === sd ? "ours" : x ? "enemy" : "nobody") + '"></i>'; }).join("");
       return '<section class="awcard awisl ' + (hd || "none") + '"><h3>' + (root.SFUI && root.SFUI.prizeIcon ? root.SFUI.prizeIcon(i) : "") + esc(i.name) + '<span class="awhold">' + (hd === sd ? "Ours" : hd ? "Enemy" : "Nobody") + "</span></h3>" +
-        '<p class="awperk">' + vpx(esc(E.islandPerk(i)), sd) + "</p>" +
+        '<p class="awperk">' + vpx(esc(E.islandPerk(i, v)), sd) + "</p>" +
         '<dl class="awdl"><div><dt>Steps from our Main Base</dt><dd>' + (far == null ? "?" : far) + "</dd></div><div><dt>Our garrisons there</dt><dd>" + gar + "</dd></div><div><dt>Enemy in sight there</dt><dd>" + eh.length + "</dd></div></dl>" +
         (mr.some(function (q) { return q.hold; }) ? '<div class="awtl"><small>Who held it, day by day</small><div>' + tl + "</div></div>" : "") + "</section>"; }).join("") + "</div>";
     body += awToggleChart(mr, ["isl", "vp", "evp"], sd, aw, "Islands and points, each day");
@@ -1204,7 +1203,7 @@ function assessHtml(plan, o) {
     var inj = (v.injects || []).slice().sort(function (a, b) { return b.turn - a.turn; });
     body += inj.length ? '<div class="awinj">' + inj.map(function (i) {
       var on = (v.effects || []).filter(function (q) { return q.k === i.k && q.to >= v.turn && q.from <= v.turn; })[0];
-      return '<article class="awcard">' + root.SFUI.img(root.SFUI.injectArt(i, sd), "", "") + '<div><small>Day ' + i.turn + (on ? ' <b class="awon">In effect through day ' + on.to + "</b>" : "") + "</small><h3>" + esc(i.name) + "</h3><p>" + esc(i.text) + "</p></div></article>"; }).join("") + "</div>"
+      return '<article class="awcard">' + root.SFUI.img(root.SFUI.injectArt(i, sd), "", "") + '<div><small>Day ' + i.turn + (on ? ' <b class="awon">In effect through day ' + Math.min(on.to, v.turns || SC.turns) + "</b>" : "") + "</small><h3>" + esc(i.name) + "</h3><p>" + esc(i.text) + "</p></div></article>"; }).join("") + "</div>"
       : '<p class="note">No injects yet.</p>';
   }
 
@@ -1380,7 +1379,7 @@ function planDefs() { return "<defs>" + E.SIDES.map(function (s) { return '<mark
 
 /* ---------- the screen glue shared by the seat screen, the White Cell console and test mode ----------
    o: {plan(side), seats(side), phase(), side(), send(side, path, value), redraw(), aarEl, aarData(turn),
-       view(side) (the side's engine view), orders(side) (its draft), setOrder(side, field, value) (a team order), noGate(), onBriefClose(), hold() (text for the planning room's disabled button while it may not close)} */
+       view(side) (the side's engine view), orders(side) (its draft), setOrder(side, field, value) (a team order), noGate(), onBriefClose(), toMap() (true when closing the planning room leads to the map before day 1), hold() (text for the planning room's disabled button while it may not close)} */
 function screen(o) {
   var st = {turn: null, tab: null, slot: "main", msg: "", cell: null, tkey: null, ew: "ml", show: null, tent: {coa: null, perk: null, first: null}}, pending = {}, timers = {}, TER = null;
   /* own ids for the planning maps' fills: the browser drops a fill whose twin sits in the hidden game map */
@@ -1443,7 +1442,7 @@ function screen(o) {
     if (only) st.tab = "decide";
     /* the three phases come up first, once per tab */
     else if (!st.tab && !phasesSeen()) st.tab = "phases";
-    showDoc(briefBody(side, only), "coabrief full", only ? "Close" : "Start planning");
+    showDoc(briefBody(side, only), "coabrief full", only ? (o.toMap && o.toMap() ? "Go to the map" : "Close") : "Start planning");
     briefAt = {side: side, only: !!only, kind: "plan"};
     gate();
   }

@@ -60,7 +60,7 @@ function stateFor(cid) {
   /* the lobby gets seats only: no map, units or plan until the White Cell starts planning (Captain Russell, 20 Dec 2026) */
   if (sd) s.side = sd;
   if (sd && H.phase !== "lobby") {
-    s.view = E.view(H.game, sd, H.drafts[sd], H.drafts[E.OTHER[sd]]);
+    s.view = E.view(lookGame(sd), sd, H.drafts[sd], H.drafts[E.OTHER[sd]]);
     s.draft = H.drafts[sd];
     s.requests = H.requests[sd];
     s.events = E.eventsFor(H.game, H.events, sd);
@@ -196,6 +196,7 @@ function onMsg(cid, m) {
     /* Logistics and Research pay out the moment they are locked in (Captain Russell, 21 Dec 2026) */
     if (D.meLock) E.payFocus(H.game, sd, D.mainEffort);
     learnNow(sd);
+    allyNow(sd);
     satNow(sd); tpApprove(sd);
     return pushAll();
   }
@@ -257,11 +258,18 @@ function satNow(sd) {
 }
 /* The A5/A9's research picks are made at once and for good (Captain Russell, 25 Dec 2026) */
 function learnNow(sd) { var D = H.drafts[sd]; (D.learn || []).forEach(function (k) { E.learn(H.game, sd, k); }); D.learn = []; }
+/* The JFACC's Allied reinforcements pick is at the Main Base at once, for good; a computer JFACC picks as the day opens */
+function allyNow(sd) {
+  var D = H.drafts[sd], k = isTP(sd + ":JFACC") && window.SFBot ? SFBot.pickAlly(H.game, sd) : D.ally;
+  if (k) E.allyPick(H.game, sd, k);
+  D.ally = null;
+}
 var EMPTY = {posture: {}, approve: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], learn: [], reload: [], mark: []};
 function botDraft() {
   if (!window.SFBot) return;
   E.SIDES.forEach(function (s) {
     var bots = SEAT_IDS.filter(function (id) { return isTP(s + ":" + id); }); if (!bots.length) return;
+    allyNow(s);
     var P = SFPlan.fix(H.plans[s]), B = SFBot.orders(H.game, s, {seed: H.game.turn * 131 + (s === "usa" ? 1 : 2), style: (H.tpStyle && H.tpStyle[s]) || "balanced", level: (H.tpLevel && H.tpLevel[s]) || "normal", plan: SFPlan.planNow(P, s, E.view(H.game, s))}), D = H.drafts[s];
     H.game.units.forEach(function (u) {
       if (!u.alive || u.side !== s || !bots.some(function (id) { return E.seatOrders(id, u); })) return;
@@ -292,6 +300,20 @@ function tpTidy(s) {
 }
 
 /* ---------- turns ---------- */
+/* a staff's plan becomes its side of the game: its Main Base spot first, then its COA, its perk and its first talent */
+function planInto(g, s, P, k, pk) {
+  if (P.step > SFPlan.SI.bases) E.setBases(g, s, SFPlan.basesOf(P, s));
+  if (k) E.setCoa(g, s, k);
+  if (pk) E.setPerk(g, s, pk);
+  if (P.pick.first && !E.has(g, s, P.pick.first)) E.learn(g, s, P.pick.first);
+}
+/* Once a staff's COA is locked in, its seats may look over the game map before day 1 (Captain Russell, 25 Dec 2026).
+   They see a copy with their own plan in it; the match itself doesn't change until the White Cell starts day 1. */
+function lookGame(sd) {
+  var P = H.phase === "plan" && H.game.turn === 1 ? SFPlan.fix(H.plans[sd]) : null;
+  if (!P || !SFPlan.planDone(P)) return H.game;
+  var g = JSON.parse(JSON.stringify(H.game)); planInto(g, sd, P, SFPlan.activeCoa(P), SFPlan.activePerk(P)); return g;
+}
 function startTurn() {
   if (H.game.over) return;
   /* Turn 1 locks the plans and hands each staff's COA and perk to the engine (a test player picks its own by its style). */
@@ -299,11 +321,7 @@ function startTurn() {
     var P = SFPlan.fix(H.plans[s]), k = SFPlan.activeCoa(P), pk = SFPlan.activePerk(P), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
     if (isTP(s + ":JFACC")) k = k || SFBot.pickCoa(sty);
     if (isTP(s + ":A5")) pk = pk || SFBot.pickPerk(s);
-    /* the staff's own Main Base spot first, then its COA and perk */
-    if (P.step > SFPlan.SI.bases) E.setBases(H.game, s, SFPlan.basesOf(P, s));
-    if (k) E.setCoa(H.game, s, k);
-    if (pk) E.setPerk(H.game, s, pk);
-    if (P.pick.first && !E.has(H.game, s, P.pick.first)) E.learn(H.game, s, P.pick.first);
+    planInto(H.game, s, P, k, pk);
   });
   /* the after action review starts from where the staffs put their Main Bases */
   if (H.game.turn === 1) H.snaps = [SFPlan.snap(H.game)];
@@ -356,7 +374,10 @@ function releaseInject() {
   if (H.game.over) return;
   var r = E.releaseInject(H.game); H.game = r.state; H.events = H.events.concat(r.events);
   if (H.turns.length) H.turns[H.turns.length - 1].events = H.events;   /* the after action review lists it too */
-  pushAll(); watch(r.events, false);
+  E.SIDES.forEach(allyNow);
+  /* an earthquake can take a Main Base, which ends the match */
+  if (H.game.over) { H.snaps.push(SFPlan.snap(H.game)); H.phase = "over"; H.deadline = null; H.left = null; }
+  pushAll(); watch(r.events, !!H.game.over);
 }
 function endMatch() {
   var r = E.endNow(H.game); H.game = r.state; H.events = r.events;
