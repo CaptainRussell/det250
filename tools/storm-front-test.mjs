@@ -781,10 +781,10 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   // each side has one island 3 cells from a good Outpost site, and the port is 6 steps from each Main Base, 4 or 6 from each side's nearest field (hex grid)
   const near = (side, id) => Math.min(...SC.bases.concat(FORWARD).filter(b => b.side === side).map(b => Math.min(...SC.islands.find(i => i.id === id).cells.map(c => E.dist(b.x, b.y, c[0], c[1])))));
   ok(near("china", "north") === 3 && near("usa", "south") === 3 && near("china", "center") === 4 && near("usa", "center") === 6, "island distances are fair, just not the same islands");
-  // jungle: no landings; ground units hidden except from next door
+  // jungle: airlift lands (Captain Russell, 25 Dec 2026); ground units hidden except from next door
   let g = pin(E.newGame({ seed: 51 }));
   const c17 = place(g, "usa", "C-17 1", 9, 6); pack(g, c17); g.supply.usa = 6;
-  ok(/jungle/.test(E.validate(g, "usa", { units: { [c17.id]: { to: [8, 6], drop: true } } }).errors[0] || ""), "airlift can't land a garrison in jungle");
+  ok(!E.validate(g, "usa", { units: { [c17.id]: { to: [8, 6], drop: true } } }).errors.length, "airlift can land a garrison in jungle");
   ok(E.validate(g, "usa", { units: { [c17.id]: { to: [8, 7], drop: true } } }).errors.length === 0, "a beach is fine");
   const pat = byLabel(g, "usa", "Patriot 1"); pat.x = 8; pat.y = 6; pat.mode = "scoot";
   g.units.forEach(u => { if (u.side === "china" && u.x != null) { u.x = 0; u.y = 0; u.parked = true; } });
@@ -1585,7 +1585,14 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
     const sea = cells.find(p => !E.friendlyLand(g, "usa", p[0], p[1]) && !E.islandAt(p[0], p[1])), hold = cells.find(p => E.islandAt(p[0], p[1]) && E.landingOk(p[0], p[1], g));
     const v = to => E.validate(g, "usa", { units: { [c.id]: { to, lift: t.id } } }).errors.length;
     ok(home && !v(home) && v(sea) && v(hold), "an engineer team can be flown to the home coast, not to sea or an island nobody holds");
-    ok(E.setDownWhy(g, "usa", gr, home[0], home[1]) !== "", "a garrison can't be left on the home coast, where it couldn't move");
+    ok(E.setDownWhy(g, "usa", gr, home[0], home[1]) === "", "a garrison can be set down on the home coast too");
+    { /* Captain Russell, 25 Dec 2026: no base needed to load, and any ground will do */
+      const w = JSON.parse(JSON.stringify(g)), c5 = w.units.find(u => u.id === c.id), t5 = w.units.find(u => u.id === t.id), sam5 = byLabel(w, "usa", "Patriot 1");
+      c5.x = home[0]; c5.y = home[1];
+      ok(E.unloadNow(w, "usa", c5.id, t5.id) && E.loadable(w, c5).some(q => q.id === t5.id) && E.lockCargo(w, "usa", c5.id, [t5.id]) && t5.aboard === c5.id, "off a base it unloads and loads again");
+      ok(E.loadWhy(w, "usa", c5, [sam5.id]) !== "", "but only what is in its own cell");
+      const T = E.SCENARIO.tiles; ok([...T.jungle, ...T.hills].every(q => E.landingOk(q[0], q[1], w)), "jungle and high ground take a landing");
+      ok(E.setDownWhy(w, "usa", t5, T.hills.find(q => E.friendlyLand(w, "usa", q[0], q[1]))[0], T.hills.find(q => E.friendlyLand(w, "usa", q[0], q[1]))[1]) === "", "an engineer team sets down on its own high ground"); }
     const r = E.resolve(g, { usa: { units: { [c.id]: { to: home, lift: t.id } } } }), t2 = r.state.units.find(u => u.id === t.id);
     ok(!t2.aboard && t2.x === home[0] && t2.y === home[1], "it lands there at day end"); }
   // packed troops don't hold an island the airlifter flies over

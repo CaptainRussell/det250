@@ -500,25 +500,31 @@ function planMap(side, x, o) {
 /* Day 1 forces (Captain Russell, 21 Dec 2026): what the staff starts with, by seat, so the COA pick is made knowing
    the force. A tile opens Force Development (view only in planning) on that unit. */
 var SPOT_NAME = {main: "Main Base"};
-function forcesHtml(side, fd) {
-  var by = {};
-  (SC.start[side] || []).forEach(function (q) {
+/* first: the talent picked on Modernization; a unit it brings joins the row at once, dashed until it is locked in
+   (Captain Russell, 25 Dec 2026) */
+var D1FX = {};
+function forcesHtml(side, fd, plan, tent) {
+  var by = {}, first = plan && plan.pick.first, t = E.UPGRADES[first || tent], extra = t && t.side === side && t.unit;
+  (SC.start[side] || []).concat(extra ? [[extra, side + "-main"]] : []).forEach(function (q) {
     var seat = E.seatOfType(q[0]) || "A4/A7", key = q[0], w = q[1] ? SPOT_NAME[q[1].split("-").pop()] || q[1] : "In orbit";
     var m = (by[seat] = by[seat] || {}); m[key] = m[key] || {n: 0, at: []}; m[key].n++; if (m[key].at.indexOf(w) < 0) m[key].at.push(w);
   });
   var cols = E.SEATS.filter(function (st) { return by[st.id]; }).map(function (st) {
-    return '<div class="d1seat"><p class="d1s">' + esc(st.name.split(" /")[0]) + '</p><div class="d1row">' + Object.keys(by[st.id]).map(function (k) {
+    return {name: st.name.split(" /")[0], tiles: Object.keys(by[st.id]).map(function (k) {
       var u = by[st.id][k], nm = U[k] ? U[k].name : k;
-      return '<button type="button" class="d1u"' + (fd ? ' data-act="p-unit" data-k="' + esc(k) + '"' : "") + (fd && fd === k ? ' aria-pressed="true"' : "") + ' data-tip="unit:' + esc(k) + '" aria-label="' + esc(nm) + '">' +
-        '<span class="d1p">' + awPic(k, side) + (u.n > 1 ? "<i>×" + u.n + "</i>" : "") + "</span><b>" + esc(U[k] && U[k].short || nm) + "</b><small>" + esc(u.at.join(", ")) + "</small></button>"; }).join("") + "</div></div>";
-  }).join("");
-  var sup = (SC.startSupply || {})[side] || 0, rp = (SC.startResearch || {})[side] || 0;
+      return {k: k, h: '<button type="button" class="d1u' + (k === extra && !first ? " maybe" : "") + '"' + (fd ? ' data-act="p-unit" data-k="' + esc(k) + '"' : "") + (fd && fd === k ? ' aria-pressed="true"' : "") + ' data-tip="unit:' + esc(k) + '" aria-label="' + esc(nm) + '">' +
+        '<span class="d1p">' + awPic(k, side) + (u.n > 1 ? "<i>×" + u.n + "</i>" : "") + "</span><b>" + esc(U[k] && U[k].short || nm) + "</b><small>" + esc(u.at.join(", ")) + "</small></button>"}; })};
+  });
+  if (root.SFUI && root.SFUI.tileFx) cols = root.SFUI.tileFx(D1FX[side] = D1FX[side] || {}, cols);
+  cols = cols.map(function (g) { return '<div class="d1seat"><p class="d1s">' + esc(g.name) + '</p><div class="d1row">' + g.tiles.map(function (q) { return q.h; }).join("") + "</div></div>"; }).join("");
+  var sup = (SC.startSupply || {})[side] || 0, rp = Math.max(0, ((SC.startResearch || {})[side] || 0) - (first ? 1 : 0));
   return '<section class="d1force"><div class="d1head"><b>Your day 1 forces</b><span>' + sup + " supply · " + rp + ' research points</span></div><div class="d1cols">' + cols + "</div></section>";
 }
 /* A day 1 unit, in the detail pane */
 function unitBody(side, k) {
   var S = root.SFUI, d = U[k]; if (!d || !S) return "";
   var n = 0, at = []; (SC.start[side] || []).forEach(function (q) { if (q[0] !== k) return; n++; var w = q[1] ? SPOT_NAME[q[1].split("-").pop()] || q[1] : "In orbit"; if (at.indexOf(w) < 0) at.push(w); });
+  if (!n) at.push("Main Base"); /* the one a first talent brings */
   return '<span class="upic">' + awPic(k, side) + "</span>" +
     '<h4 class="ujob">' + esc(d.name) + (n > 1 ? " <small>×" + n + "</small>" : "") + (S.jobTag ? S.jobTag(k) : "") + "</h4>" +
     '<p class="uat">' + (d.kind === "space" ? "In orbit" : "Starts at " + esc(at.join(", "))) + ". Belongs to the " + esc(SEAT_NAME[E.seatOfType(k) || "A4/A7"].split(" /")[0]) + ".</p>" +
@@ -750,7 +756,7 @@ function planHtml(plan, side, o) {
         "<small>" + t.who.map(function (q) { return SEAT_NAME[q].split(" /")[0]; }).join(", ") + "</small></button>"; }).join("") + "</div></div>" + introHtml(tab, plan);
   if (ph0) return h + phasesHtml(side) + '<div class="prbar"><button type="button" class="btn go prgo" data-act="p-tab" data-tab="" autofocus>' + (plan.step ? "Back to planning" : "Start planning") + "</button></div></div>";
   /* every step: the same map, with your day 1 forces under it (Captain Russell, 24 Dec 2026) */
-  var B = basesOf(plan, side), known = plan.step > SI.bases ? B : {}, FH = forcesHtml(side, o.tip && o.tip.indexOf("unit:") === 0 ? o.tip.slice(5) : true);
+  var B = basesOf(plan, side), known = plan.step > SI.bases ? B : {}, FH = forcesHtml(side, o.tip && o.tip.indexOf("unit:") === 0 ? o.tip.slice(5) : true, plan, (o.tent || {}).first);
   var mapOf = function (x, more, bases) { more.big = true; more.pins = o.pins; return imap(side, x, {terrain: o.terrain, cell: o.cell, tkey: o.tkey}, bases || known, more) + FH; };
   var pane = function (mode, tip) { return terrainPanel(side, mode, o.cell, o.tkey, known.main || null, o.tip || (o.cell || o.tkey ? null : tip)); };
   var ew = o.ew || "ml", tent = o.tent || {};

@@ -141,7 +141,7 @@ function lockPosture(st, side, id, mode) {
   if (!u || !u.alive || u.side !== side || !d || !d.sam || u.type === "decoy" || !SAM_MODES[mode] || postureLocked(st, u)) return false;
   u.mode = mode; u.modeDay = st.turn; return true;
 }
-/* Airlift cargo (Captain Russell, 21 Dec 2026): an airlifter starts empty. On one of its own bases it loads garrisons
+/* Airlift cargo (Captain Russell, 21 Dec 2026): an airlifter starts empty. On or off a base it loads garrisons
    (up to its slots) or one SAM battery from that cell, and the choice is LOCKED IN like a SAM posture: it takes effect
    at once and stays aboard until it lands. Garrisons are real units bought in Force Development (Captain Russell,
    21 Dec 2026: no troops from thin air); a packed unit rides with the airlifter and can't fire, move or be seen.
@@ -158,23 +158,22 @@ function aboardSam(st, u) { return bigsAboard(st, u)[0] || null; }
 function cargoEmpty(st, u) { return !cargoUnits(st, u).length; }
 function loadList(what) { return (Array.isArray(what) ? what : what ? [what] : []).map(String).filter(function (id, i, a) { return a.indexOf(id) === i; }); }
 function sameLoad(a, b) { return loadList(a).slice().sort().join() === loadList(b).slice().sort().join(); }
-/* Units on this airlifter's cell that it could load: its side's garrisons and SAM batteries, not already aboard. */
+/* Units on this airlifter's cell that it could load, on a base or off one (Captain Russell, 25 Dec 2026): its side's garrisons and SAM batteries, not already aboard. */
 function loadable(st, u) {
   return st.units.filter(function (q) { return q.alive && q.side === u.side && !q.aboard && q.x === u.x && q.y === u.y && !q.work && (q.type === "garrison" || bigLoad(q)); }).sort(function (p, q) { return +p.id.slice(1) - +q.id.slice(1); });
 }
 function loadWhy(st, side, u, what) {
-  var d = u && def(u), b = u && baseAt(st, u.x, u.y), ids = loadList(what);
+  var d = u && def(u), ids = loadList(what);
   if (!u || !u.alive || u.side !== side || !d || !d.carry) return "Only an airlifter loads cargo.";
   if (damaged(u)) return "Damaged: it can't load until it is repaired.";
   if (!cargoEmpty(st, u)) return "Already loaded: land the cargo first.";
-  if (!b || b.side !== side) return "Fly to one of your bases to load.";
-  if (!ids.length) return "Pick a garrison, a SAM battery or an engineer team on this base.";
+  if (!ids.length) return "Pick a garrison, a SAM battery or an engineer team in this cell.";
   var qs = ids.map(function (id) { return unitById(st, id); });
   for (var i = 0; i < qs.length; i++) {
     var q = qs[i];
     if (!q || !q.alive || q.side !== side || !(q.type === "garrison" || bigLoad(q))) return "Pick your own garrisons, one SAM battery or one engineer team.";
-    if (q.work) return q.label + " is at work on this base.";
-    if (q.x !== u.x || q.y !== u.y) return q.label + " must be on this base.";
+    if (q.work) return q.label + " is at work.";
+    if (q.x !== u.x || q.y !== u.y) return q.label + " must be in the same cell.";
     if (q.aboard) return q.label + " is already aboard.";
   }
   var cap = cargoCap(st, u);
@@ -202,8 +201,7 @@ function setDownWhy(st, side, q, x, y) {
   var b = baseAt(st, x, y), isl = islandAt(x, y);
   if (b && b.side === side) return "";
   if (!friendlyLand(st, side, x, y)) return isl ? "Your side must hold " + isl.name + " first." : "End the move on land your side holds.";
-  if (q.type === "garrison" && !isl) return "Take it to a base or an island.";
-  return landingOk(x, y, st) ? "" : "It can't land there (jungle, high ground or monsoon).";
+  return landingOk(x, y, st) ? "" : "Monsoon rains close it to airlift.";
 }
 /* Unload one unit right where the airlifter is, at once. */
 function unloadNow(st, side, id, qid) {
@@ -318,7 +316,7 @@ function learn(st, side, k) {
   var up = st.upgrades[side]; st.research[side] -= 1;
   up.log = (up.log || []).concat([{k: k, turn: st.turn}]);   /* what was picked when, for the Today tab */
   up.done[k] = rank(st, side, k) + 1;
-  if (k === "reserve") addUnit(st, side, "j35", mainBase(st, side));
+  if (SF.UPGRADES[k].unit) addUnit(st, side, SF.UPGRADES[k].unit, mainBase(st, side));
   if (k === "heavy") living(st, side).forEach(function (u) { if (def(u).salvos) u.salvos = Math.min(salvoCap(st, u), (u.salvos || 0) + 1); });
   if (k === "swing") living(st, side).forEach(function (u) { if (def(u).multirole) u.swing = true; });
   return true;
@@ -617,8 +615,8 @@ function tileAt(x, y) {
   return "sea";
 }
 function cityAt(x, y) { var c = ((SC.tiles || {}).city || []).filter(function (q) { return q[0] === x && q[1] === y; })[0]; return c ? c[2] : null; }
-/* Airlift can land a garrison anywhere but jungle and high ground. */
-function landingOk(x, y, st) { var t = tileAt(x, y); if (t === "jungle" || t === "hills") return false; return !(st && islandEffect(st, "monsoon", islandAt(x, y))); }
+/* Airlift can land on any ground, jungle and high ground too (Captain Russell, 25 Dec 2026); only a monsoon closes an island. */
+function landingOk(x, y, st) { return !(st && islandEffect(st, "monsoon", islandAt(x, y))); }
 
 /* Land a side's SAMs and decoys may stand on: its own coast and bases, and islands it holds. */
 function friendlyLand(st, side, x, y) {
@@ -1229,9 +1227,8 @@ function validate(st, side, orders) {
     }
     if (o.drop) {
       if (!d.carry) errors.push(name + ": can't carry a garrison.");
-      else if (!gAboard) errors.push(name + ": no garrison aboard. Buy one in Force Development, then load it on a base and lock it in.");
+      else if (!gAboard) errors.push(name + ": no garrison aboard. Buy one in Force Development, then load it and lock it in.");
       else if (!islandAt(end[0], end[1])) errors.push(name + ": a garrison drops only on an island.");
-      else if (!landingOk(end[0], end[1])) errors.push(name + ": airlift can't land in jungle; pick a beach cell.");
       else if (!landingOk(end[0], end[1], st)) errors.push(name + ": monsoon rains close " + islandAt(end[0], end[1]).name + " to airlift landings.");
       else { c.drop = true; loads++; }   /* the garrison was paid for when it was bought */
     }
@@ -1258,7 +1255,7 @@ function validate(st, side, orders) {
     if (o.lift) {
       var sam = unitById(st, o.lift), sw = sam ? setDownWhy(st, side, sam, end[0], end[1]) : "";
       if (!d.carry) errors.push(name + ": can't carry it.");
-      else if (!sam || big.indexOf(sam) < 0) errors.push(name + ": load it first: on one of your bases, pick it as the cargo and lock it in.");
+      else if (!sam || big.indexOf(sam) < 0) errors.push(name + ": load it first: in its cell, pick it as the cargo and lock it in.");
       else if (loads) errors.push(name + ": it has no room.");
       else if (sw) errors.push(name + ": can't land " + sam.label + ". " + sw);
       else { c.lift = sam.id; loads++; }

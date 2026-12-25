@@ -93,7 +93,7 @@ var TILES = {
   hills:   {name:"High ground", text:"A ground unit here sees 1 cell farther, and a SAM here reaches 1 cell farther."},
   city:    {name:"City", text:"People live here. A strike or missile aimed at this cell costs the side that fires it 2 points, whatever it hits."},
   beach:   {name:"Beach", text:"Open island ground. Airlift can land a garrison here."},
-  jungle:  {name:"Jungle", text:"Airlift can't land here. A ground unit here is hidden: enemy sensors see it only from the next cell (a satellite photo still sees it, and a SAM on Enhanced Sensors still gives itself away)."},
+  jungle:  {name:"Jungle", text:"A ground unit here is hidden: enemy sensors see it only from the next cell (a satellite photo still sees it, and a SAM on Enhanced Sensors still gives itself away)."},
   base:    {name:"Air base", text:"Runway, ramp and the base's own radar (sees 2 cells)."}
 };
 var APPROVE = 0;   /* the JFACC approves every use of supply (Captain Russell, 13 Dec 2026; it was over 6) */
@@ -153,7 +153,7 @@ var UPGRADES = {
   netradar: {side:"china", branch:"iads", ranks:2, req:"home", art:"t-iads", name:"Shared radar", text:"HQ-9s fire at aircraft other units see, inside their own reach.", rk:["An HQ-9 can fire at aircraft your drones see, inside its own reach.", "An HQ-9 can fire at aircraft any Chinese unit sees, inside its own reach."]},
   cstealth: {side:"china", branch:"iads", ranks:1, req:"netradar", art:"tal-cstealth", name:"Counter-stealth radar", text:"HQ-9s spot stealth aircraft 2 cells away, up from 1. The F-22 still has to get closer."},
   layered:  {side:"china", branch:"iads", ranks:1, req:"cstealth", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
-  reserve:  {side:"china", branch:"mass", ranks:1, art:"tal-reserve", name:"Reserve force", text:"1 extra J-35A joins your Main Base at once."},
+  reserve:  {side:"china", branch:"mass", ranks:1, unit:"j35", art:"tal-reserve", name:"Reserve force", text:"1 extra J-35A joins your Main Base at once."},
   warres:   {side:"china", branch:"mass", ranks:2, req:"reserve", art:"tal-warres", name:"War reserves", text:"More supply every day.", rk:["+1 supply a day.", "+2 supply a day."]},
   massprod: {side:"china", branch:"mass", ranks:1, req:"warres", art:"tal-massprod", name:"Mass production", text:"Every unit costs 1 less supply."},
   swarm:    {side:"china", branch:"mass", ranks:1, req:"massprod", art:"tal-swarm", name:"Swarm", text:"A fighter hits 15% more often with another Chinese fighter in the next cell. The J-20 goes from 70% to 85%."}
