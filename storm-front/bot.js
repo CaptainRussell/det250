@@ -60,7 +60,7 @@ function orders(game, side, opts) {
   var focusCell = focus.cells[0];
 
   /* main effort and the team orders */
-  o.mainEffort = style === "aggressive" ? "burn" : style === "defensive" ? "protect" : supply < 6 ? "logistics" : (st.turn % 3 === 0 ? "research" : "burn");
+  o.mainEffort = style === "aggressive" ? "burn" : style === "defensive" ? "show" : supply < 6 ? "logistics" : (st.turn % 3 === 0 ? "research" : "burn");
   if (st.turn >= st.turns) o.mainEffort = "show";   /* on the last day a Victory Point beats supply or research */
   var phaseMe = PLN && PLN.me ? PLN.me[game.turn <= 3 ? 0 : game.turn <= 7 ? 1 : 2] : null;
   if (phaseMe && E.FOCUS.some(function (f) { return f.k === phaseMe; })) o.mainEffort = phaseMe;
