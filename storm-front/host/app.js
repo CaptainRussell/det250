@@ -26,8 +26,8 @@ var SEAT_IDS = E.SEATS.map(function (s) { return s.id; });
 
 function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, meLock: false, posture: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], learn: [], reload: [], mark: [], approve: {}, branch: null}; }
 function code4() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
-function fresh(secs, map) {
-  return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9), map: map || null}), phase: "lobby", secs: secs || 180, mapPick: map ? {kind: "random", layout: map.layout || "", n: map.n || ""} : {kind: "classic", layout: "", n: ""},
+function fresh(secs, map, days) {
+  return {v: 2, code: code4(), game: E.newGame({seed: Math.floor(Math.random() * 1e9), map: map || null, days: days}), phase: "lobby", secs: secs || 180, mapPick: map ? {kind: "random", layout: map.layout || "", n: map.n || ""} : {kind: "classic", layout: "", n: ""},
     clients: {}, seats: {}, drafts: {usa: blank(), china: blank()}, requests: {usa: [], china: []}, deadline: null, left: null, events: [], turns: [], view: "white", showMoves: false,
     planSecs: 1500, plans: {usa: SFPlan.blank(), china: SFPlan.blank()}};
 }
@@ -176,6 +176,8 @@ function onMsg(cid, m) {
       if (o && o.modeLock && o.mode) E.lockPosture(H.game, sd, id, o.mode);
       /* the airlifter's cargo locked in loads at once (Captain Russell, 21 Dec 2026) */
       if (o && o.loadLock && o.load) E.lockCargo(H.game, sd, id, o.load);
+      /* and a unit unloaded comes off at once (Captain Russell, 25 Dec 2026) */
+      if (o && o.unload) { E.unloadNow(H.game, sd, id, o.unload); delete D.units[id].unload; if (!Object.keys(D.units[id]).length) delete D.units[id]; }
     });
     var team = [];
     seatIds.forEach(function (s) { team = team.concat(E.seatTeam(s)); });
@@ -243,6 +245,7 @@ function tpPick() {
    aimed together (sat and sat2, 23 Dec 2026); each is taken when its own approval comes (SFEngine.satTake). */
 function satNow(sd) {
   var D = H.drafts[sd], took = E.satUsed(H.game, sd);
+  if (D.mark && D.mark.length && (D.approve || {})[E.spendKey("mark", D.mark)] === false) D.mark = [];   /* a denied area comes off */
   if (took) { D.sat = [took.at[0], took.at[1]]; D.sat2 = null; return; }
   /* a test player JFACC approves the A2/A6's photo aims at once */
   if (isTP(sd + ":JFACC")) { D.approve = D.approve || {}; E.actKeys(D).forEach(function (q) { if (D.approve[q.key] == null) D.approve[q.key] = true; }); }
@@ -442,13 +445,14 @@ var LAYOUT_OPTS = [["", "Random"], ["ew", "E / W"], ["ns", "N / S"], ["nesw", "N
 function mapPick() { return H.mapPick || (H.mapPick = {kind: H.game.map ? "random" : "classic", layout: "", n: ""}); }
 function mapCard() {
   var mp = mapPick(), SCN = E.SCENARIO, g = H.game, seg = function (act, val, cur, label) { return '<button type="button" class="' + (cur === val ? "on" : "") + '" data-act="' + act + '" data-v="' + val + '" aria-pressed="' + (cur === val) + '">' + label + "</button>"; };
-  E.useMap(g.map, g.perks);
-  var h = '<section class="card mapcard"><h3>Map</h3><div class="seg sm mseg">' + seg("map-kind", "classic", mp.kind, "Classic") + seg("map-kind", "random", mp.kind, "Random") + "</div>";
+  E.useMap(g.map, g.perks, g.turns);
+  var h = '<section class="card mapcard"><h3>Map and match length</h3><div class="seg sm mseg">' + seg("map-kind", "classic", mp.kind, "Classic") + seg("map-kind", "random", mp.kind, "Random") + "</div>";
   if (mp.kind === "random") {
     h += '<div class="mrow"><span>Layout</span><div class="seg sm mseg">' + LAYOUT_OPTS.map(function (o) { return seg("map-layout", o[0], mp.layout, o[1]); }).join("") + "</div></div>" +
       '<div class="mrow"><span>Islands</span><div class="seg sm mseg">' + [["", "Random"], ["2", "2"], ["3", "3"], ["4", "4"]].map(function (o) { return seg("map-n", o[0], String(mp.n), o[1]); }).join("") + "</div></div>" +
       '<div class="row"><button type="button" class="btn sm go" data-act="map-roll">Reroll the map</button></div>';
   }
+  h += SFUI.daysRow(g.turns);
   var main = function (s) { return g.bases[s === "usa" ? "usa-main" : "cn-main"]; };
   var steps = function (s) { var b = main(s); return SCN.islands.map(function (i) { return Math.min.apply(null, i.cells.map(function (c) { return E.dist(b.x, b.y, c[0], c[1]); })); }); };
   h += '<p class="note"><b>' + esc(SCN.random ? SCN.layoutName + ", " + SCN.islands.length + " islands" : "Classic map, 3 islands") + "</b>: " + esc(window.SFMap ? SFMap.islandList(SCN) : "") + ".</p>" +
@@ -457,18 +461,19 @@ function mapCard() {
     '<div class="mperks">' + SCN.islands.map(function (i) { return '<span class="mperk-row">' + SFUI.prizeIcon(i) + "<b>" + esc(i.name) + "</b><span>" + SFUI.vpx(esc(E.islandPerk(i))) + "</span></span>"; }).join("") + "</div>" +
     '<div class="row"><button type="button" class="btn sm go" data-act="map-deal">Deal new island bonuses</button></div>' +
     '<div class="row"><a class="btn sm" href="' + packetUrl("usa") + '" target="_blank" rel="noopener">USA packet</a><a class="btn sm" href="' + packetUrl("china") + '" target="_blank" rel="noopener">China packet</a></div>' +
-    '<p class="note">Print the packets for this map and these bonuses 24 hours ahead. Changing the map or the bonuses starts planning over.</p></section>';
+    '<p class="note">Print the packets for this setup 24 hours ahead. Changing the map or the bonuses starts planning over.</p></section>';
   return h;
 }
 function packetUrl(side) {
   var m = H.game.map, p = H.game.perks; return "../packet/?side=" + side + (m ? "&map=" + encodeURIComponent([m.seed, m.layout, m.n, m.flip ? 1 : 0].join(".")) : "") +
+    (H.game.turns !== E.DAYS.def ? "&days=" + H.game.turns : "") +
     (p ? "&perks=" + encodeURIComponent(Object.keys(p).map(function (k) { return k + ":" + p[k]; }).join(",")) : "");
 }
 function setMap(keep) {
   if (H.phase !== "lobby") return;
   var mp = mapPick(), spec = keep ? H.game.map : mp.kind === "random" ? {seed: String(Math.floor(Math.random() * 1e9)), layout: mp.layout || undefined, n: mp.n ? +mp.n : undefined} : null;
   if (spec && !keep) spec = SFMap.resolveSpec(spec);
-  H.game = E.newGame({seed: Math.floor(Math.random() * 1e9), map: spec});
+  H.game = E.newGame({seed: Math.floor(Math.random() * 1e9), map: spec, days: H.game.turns});
   H.plans = {usa: SFPlan.blank(), china: SFPlan.blank()}; H.snaps = [SFPlan.snap(H.game)];
   H.drafts = {usa: blank(), china: blank()}; H.requests = {usa: [], china: []};
   ui.sel = null; pushAll();
@@ -536,7 +541,7 @@ function balanceCard() {
     var line = function (s) { return pts.map(function (p, i) { return (i ? "L" : "M") + (i / n * Wd).toFixed(1) + " " + (Ht - (p[1][s] || 0) / max * Ht).toFixed(1); }).join(" "); };
     h += '<svg class="vpg" viewBox="-4 -6 ' + (Wd + 8) + " " + (Ht + 22) + '" role="img" aria-label="Victory Points after each day">' +
       '<path class="ax" d="M0 ' + Ht + "H" + Wd + '"/>' + E.SIDES.map(function (s) { return '<path class="ln ' + s + '" d="' + line(s) + '"/>'; }).join("") +
-      pts.map(function (p, i) { return i === 1 && n > 6 ? "" : '<text x="' + (i / n * Wd).toFixed(1) + '" y="' + (Ht + 14) + '"' + (i === 0 ? ' class="s"' : i === n ? ' class="e"' : "") + ">" + (i ? "D" + i : "Start") + "</text>"; }).join("") + "</svg>";
+      pts.map(function (p, i) { return (i === 1 && n > 6) || (i && n > 10 && (n - i) % 2) ? "" : '<text x="' + (i / n * Wd).toFixed(1) + '" y="' + (Ht + 14) + '"' + (i === 0 ? ' class="s"' : i === n ? ' class="e"' : "") + ">" + (i ? "D" + i : "Start") + "</text>"; }).join("") + "</svg>";
   }
   return (balWas = h + "</section>");
 }
@@ -637,6 +642,7 @@ function onPanel(act, t) {
   if (act === "map-layout") { mapPick().layout = t.dataset.v; return setMap(); }
   if (act === "map-n") { mapPick().n = t.dataset.v; return setMap(); }
   if (act === "map-roll") return setMap();
+  if (act === "days") { if (H.phase === "lobby" && E.setDays(H.game, t.value)) pushAll(); return; }
   if (act === "secs") { H.secs = +t.value; save(); return; }
   if (act === "tp-on") return fillTestPlayers(true);
   if (act === "tp-off") return fillTestPlayers(false);
@@ -694,7 +700,7 @@ $("resetBtn").addEventListener("click", function () {
   if (now() - resetArmed > 3000) { resetArmed = now(); b.textContent = "Press again: new match and room"; setTimeout(function () { b.textContent = "Reset Everything"; }, 3000); return; }
   resetArmed = 0; b.textContent = "Reset Everything";
   var old = H, mp = old.mapPick && old.mapPick.kind === "random" ? old.mapPick : null;
-  H = upgrade(fresh(old.secs, mp ? SFMap.resolveSpec({seed: String(Math.floor(Math.random() * 1e9)), layout: mp.layout || undefined, n: mp.n ? +mp.n : undefined}) : null));
+  H = upgrade(fresh(old.secs, mp ? SFMap.resolveSpec({seed: String(Math.floor(Math.random() * 1e9)), layout: mp.layout || undefined, n: mp.n ? +mp.n : undefined}) : null, old.game.turns));
   if (mp) H.mapPick = {kind: "random", layout: mp.layout, n: mp.n};
   save(); location.reload();
 });

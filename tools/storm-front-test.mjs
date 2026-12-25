@@ -1429,9 +1429,9 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   g = pin(E.newGame({ seed: 83 })); noSams(g);
   fa = place(g, "usa", "F-22 1", 8, 4); place(g, "china", "J-20 1", 8, 3);
   const dh = place(g, "china", "H-6K 1", 7, 3);
-  r = E.resolve(g, { usa: { mark: [dh.id] } });
+  r = E.resolve(g, { usa: { mark: [6, 3] } });
   sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
-  ok(sh && sh.target === dh.id && sh.pct === E.odds(g, fa, dh, "aa", { hunt: true }).pct, "a fighter goes for the A2's designated bomber first, past the enemy fighter");
+  ok(sh && sh.target === dh.id && sh.pct === E.odds(g, fa, dh, "aa", { hunt: true }).pct, "a fighter goes for the bomber in the A2's area first, past the enemy fighter");
   // D3 SEAD loadout
   g = pin(E.newGame({ seed: 84 })); noSams(g);
   const f35 = place(g, "usa", "F-35A 1", 6, 4);
@@ -1471,28 +1471,39 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(r.events.some(e => e.k === "sead"), "SEAD can hit a SAM on a home base from day 1");
   // D4 A2 target designation
   ok(E.seatTeam("A2").indexOf("mark") >= 0, "the A2 writes the designations");
+  // one area of 7 cells a day, anywhere on the map (25 Dec 2026)
   g = pin(E.newGame({ seed: 85 })); noSams(g);
-  const tgt = place(g, "china", "J-35A 1", 9, 6); tgt.parked = true;
-  const far = byLabel(g, "china", "J-20 1");
-  const seen = E.visNow(g, "usa", {}).units;
-  const sm = g.units.filter(u => u.side === "china" && u.alive && seen[u.id]).map(u => u.id);
-  v = E.validate(g, "usa", { mark: [far.id] });
-  ok(!seen[far.id] && !v.orders.mark.length && v.errors.some(e => /Designation/.test(e)), "the A2 can't mark a target the side doesn't see");
-  if (sm.length) { v = E.validate(g, "usa", { mark: sm.slice(0, 1) }); ok(v.orders.mark.length === 1 && !v.errors.length, "the A2 can mark a target the side sees"); }
-  // a strike on a designated target gets +1, and an unnamed strike goes for the designated target in the cell
-  g = pin(E.newGame({ seed: 85 })); noSams(g);
+  v = E.validate(g, "usa", { mark: [0, 0] });
+  ok(v.orders.mark.join() === "0,0" && !v.errors.length, "the A2 can designate an area in the fog");
+  for (const bad of [[-1, 3], [16, 3], [4, 14], [1.5, 2], ["u1"], ["u1", "u2"], [1, 2, 3]]) {
+    v = E.validate(g, "usa", { mark: bad });
+    ok(!v.orders.mark.length && v.errors.some(e => /Designation/.test(e)), "not an area: " + JSON.stringify(bad));
+  }
+  v = E.validate(g, "usa", { mark: [] });
+  ok(!v.orders.mark.length && !v.errors.length, "no area is fine");
+  let inside = 0;
+  for (let y = 0; y < 14; y++) for (let x = 0; x < 16; x++) if (E.inMark([8, 6], x, y)) inside++;
+  ok(inside === 7 && E.inMark([8, 6], 8, 6) && !E.inMark([8, 6], 10, 6) && !E.inMark([], 8, 6), "the area is 7 cells");
   const ta = place(g, "china", "J-35A 1", 9, 6); ta.parked = true;
-  const tb = place(g, "china", "J-35A 2", 9, 6); tb.parked = true;
-  const sk = place(g, "usa", "B-2 1", 10, 6), eye = place(g, "usa", "E-3G 1", 11, 6);
-  const sees2 = E.visNow(g, "usa", {}).units;
-  ok(sees2[ta.id] && sees2[tb.id], "the E-3G sees both jets");
-  let rA = E.resolve(g, { usa: { units: { [sk.id]: { strike: { x: 9, y: 6 } } } } });
-  let rB = E.resolve(g, { usa: { units: { [sk.id]: { strike: { x: 9, y: 6 } } }, mark: [tb.id] } });
-  const sA = rA.events.find(e => e.k === "strike" && e.unit === sk.id), sB = rB.events.find(e => e.k === "strike" && e.unit === sk.id);
-  ok(sB && sB.target === tb.id, "an unnamed strike goes for the designated target");
-  ok(sA && sB && sB.pct === Math.min(95, sA.pct + 15), "a designated target gives the strike +1 (" + (sA && sA.pct) + "% to " + (sB && sB.pct) + "%)");
-  v = E.validate(g, "usa", { mark: [ta.id, tb.id, eye.id] });
-  ok(v.orders.mark.length <= 2, "two designations a day at most");
+  const sk = place(g, "usa", "B-2 1", 10, 6); place(g, "usa", "E-3G 1", 11, 6);
+  const hit = mark => E.resolve(g, { usa: { units: { [sk.id]: { strike: { x: 9, y: 6 } } }, mark } }).events.find(e => e.k === "strike" && e.unit === sk.id);
+  const s0 = hit([]), s1 = hit([9, 6]), s2 = hit([8, 6]), s3 = hit([5, 6]);
+  ok(s0 && s1.pct === Math.min(95, s0.pct + 15) && s1.pct > s0.pct, "a strike into the area hits 15% better (" + s0.pct + "% to " + s1.pct + "%)");
+  ok(s2.pct === s1.pct, "the ring around the center counts too");
+  ok(s3.pct === s0.pct, "a strike outside the area gets nothing");
+  // an aircraft that flies into the area today is in it: the A2 guesses where it will be
+  g = pin(E.newGame({ seed: 86 })); noSams(g);
+  const f22 = place(g, "usa", "F-22 1", 8, 4); place(g, "china", "J-20 1", 9, 3);
+  const h6 = place(g, "china", "H-6K 1", 6, 2);
+  ok(!E.inMark([7, 4], 6, 2) && E.inMark([7, 4], 7, 3), "the bomber starts the day outside the area");
+  r = E.resolve(g, { usa: { mark: [7, 4] }, china: { units: { [h6.id]: { to: [7, 3] } } } });
+  sh = r.events.find(e => e.k === "shot" && e.unit === f22.id);
+  ok(sh && sh.target === h6.id, "a bomber that flies into the area is shot at first");
+  // SEAD into the area
+  g = pin(E.newGame({ seed: 84 })); noSams(g);
+  fx = place(g, "usa", "F-35A 1", 6, 4); hx = place(g, "china", "HQ-9 1", 4, 5); hx.ammo = 4;
+  const sead = mark => E.resolve(g, { usa: { units: { [fx.id]: { loadout: "sead" } }, mark } }).events.find(e => e.k === "sead");
+  ok(sead([3, 5]).pct === sead([]).pct + 15, "SEAD into the area hits 15% better");
 }
 
 // Logistics and Research pay out the moment they are locked in (Captain Russell, 21 Dec 2026)
@@ -1535,6 +1546,24 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const landed = r2.state.units.find(u => u.id === gq.id);
   ok(landed && !landed.aboard && landed.x === tav[0] && landed.y === tav[1] && E.cargoEmpty(r2.state, byLabel(r2.state, "usa", "C-17 1")), "the same garrison lands on the island and the airlifter is empty");
   ok(!r2.events.some(e => e.k === "drop" && /supply/.test(e.text)) && r2.state.units.filter(u => u.side === "usa" && u.type === "garrison").length === 1, "landing costs nothing more and makes no new troops");
+  // Enhanced Sensors sees farther only on the day it is locked in (25 Dec 2026)
+  { const g = E.newGame({ seed: 85 }), p = byLabel(g, "usa", "Patriot 1"), base = E.sensorOf(g, p, 0).see;
+    ok(!E.sensing(g, p) && E.lockPosture(g, "usa", p.id, "sensors") && E.sensorOf(g, p, 0).see === base + 1, "locking in Enhanced Sensors adds 1 vision at once");
+    const n = E.resolve(g, {}).state, q = byLabel(n, "usa", "Patriot 1");
+    ok(!E.sensing(n, q) && E.sensorOf(n, q, 0).see === base, "and it ends with the day");
+    const g2 = E.newGame({ seed: 85 }), p2 = byLabel(g2, "usa", "Patriot 1"); E.lockPosture(g2, "usa", p2.id, "scoot"); ok(E.sensorOf(g2, p2, 0).see === base, "Hit and Run adds none"); }
+  // unloading (25 Dec 2026)
+  { const g = E.newGame({ seed: 84 }), c = byLabel(g, "usa", "C-17 1"), t = E.addUnit(g, "usa", "redhorse", [c.x, c.y]), gr = E.addUnit(g, "usa", "garrison", [c.x, c.y]);
+    ok(E.lockCargo(g, "usa", c.id, [t.id]) && E.unloadNow(g, "usa", c.id, t.id) && !t.aboard && E.cargoEmpty(g, c), "a loaded engineer team comes off again on the base");
+    ok(!E.unloadNow(g, "usa", c.id, t.id) && !E.unloadNow(g, "china", c.id, t.id), "nothing to unload twice, and never by the other side");
+    ok(E.lockCargo(g, "usa", c.id, [gr.id]) && E.unloadNow(g, "usa", c.id, gr.id) && E.lockCargo(g, "usa", c.id, [t.id]), "the garrison loads and unloads the same way");
+    const cells = E.moveCells(g, c), home = cells.find(p => !E.baseAt(g, p[0], p[1]) && E.friendlyLand(g, "usa", p[0], p[1]) && E.landingOk(p[0], p[1], g) && E.dist(p[0], p[1], c.x, c.y) > 2);
+    const sea = cells.find(p => !E.friendlyLand(g, "usa", p[0], p[1]) && !E.islandAt(p[0], p[1])), hold = cells.find(p => E.islandAt(p[0], p[1]) && E.landingOk(p[0], p[1], g));
+    const v = to => E.validate(g, "usa", { units: { [c.id]: { to, lift: t.id } } }).errors.length;
+    ok(home && !v(home) && v(sea) && v(hold), "an engineer team can be flown to the home coast, not to sea or an island nobody holds");
+    ok(E.setDownWhy(g, "usa", gr, home[0], home[1]) !== "", "a garrison can't be left on the home coast, where it couldn't move");
+    const r = E.resolve(g, { usa: { units: { [c.id]: { to: home, lift: t.id } } } }), t2 = r.state.units.find(u => u.id === t.id);
+    ok(!t2.aboard && t2.x === home[0] && t2.y === home[1], "it lands there at day end"); }
   // packed troops don't hold an island the airlifter flies over
   const s3 = E.newGame({ seed: 83 }), c3 = byLabel(s3, "usa", "C-17 1"), cen = E.SCENARIO.islands.find(i => i.id === "center").cells[0];
   c3.x = cen[0]; c3.y = cen[1]; pack(s3, c3);
@@ -1589,6 +1618,20 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   a.x = 1; a.y = 6; b.x = 1; b.y = 7; a.hp = b.hp = 1; a.parked = b.parked = false;
   const p = E.rtbCell(g, a, { units: {} }), q = E.rtbCell(g, b, { units: {} });
   ok(E.fieldAt(g, "usa", p[0], p[1]) || p.join() !== q.join(), "two damaged jets keep to separate cells on the way home: " + p + " / " + q);
+}
+
+// match length (Captain Russell, 25 Dec 2026): the White Cell sets 8 to 15 days before day 1
+{
+  const def = E.newGame({ seed: 205 });
+  ok(def.turns === 10 && E.SCENARIO.turns === 10, "a match is 10 days unless the White Cell changes it");
+  ok(E.newGame({ seed: 205, days: 3 }).turns === 8 && E.newGame({ seed: 205, days: 40 }).turns === 15, "never under 8 or over 15 days");
+  for (const n of [8, 15]) {
+    let g = E.newGame({ seed: 206 }); ok(E.setDays(g, n) && g.turns === n, n + " days set");
+    ok(E.view(g, "usa").turns === n && E.SCENARIO.turns === n, "a seat's view carries the " + n + " days");
+    let days = 0; while (!g.over && days < 20) { g = E.resolve(g, { usa: {}, china: {} }).state; days++; if (days === 1) ok(!E.setDays(g, 12) && g.turns === n, "the length is fixed once day 1 is played"); }
+    ok(days === n && g.over && g.wonBy === "points", "the match ends after day " + n + ": " + days);
+  }
+  E.view(def, "usa"); ok(E.SCENARIO.turns === 10, "each match reads its own length");
 }
 
 // Messages between the White Cell laptop and the seats (Captain Russell, 24 Dec 2026): PeerJS refuses a JSON message of

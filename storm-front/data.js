@@ -205,7 +205,7 @@ var ROLES = [
 var SCENARIO = {
   id: "island-chain-1",
   name: "Island Chain",
-  w: 16, h: 14, turns: 10,
+  w: 16, h: 14, turns: 10,             /* days in a match; the White Cell sets 8 to 15 (DAYS in engine.js) */
   income: {main: 8, forward: 2, island: 1},
   satPass: {usa: 1, china: 0},          /* pass on turns where turn % 2 equals this */
   bases: [
