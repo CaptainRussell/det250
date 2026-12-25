@@ -235,7 +235,7 @@ Both sides' orders resolve together, in this order:
 
 Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score the mission, not the body count). Islands were +1 a turn and +5 at the end, and kills half the cost; kills were about 60% of all points. On 22 Dec 2026 the 2 VP a day for a cratered Main Base runway was replaced by the points for bases. The numbers are `SCORE` in `engine.js`.
 
-**Start:** each side has 20 supply on day 1 (Captain Russell, 16 Dec 2026, with the tech tree; it was 10), so it can build before the first income.
+**Start:** each side has 10 supply on day 1 (Captain Russell, 25 Dec 2026; it was 20).
 
 **Income each turn:**
 - 8 from the Main Base.
@@ -326,7 +326,7 @@ The old one-sided cards (runway cratered, tanker grounded, comms, intel windfall
 
 ## Starting forces (each side)
 
-Since 22 Dec 2026 (Captain Russell: the opening days are about what to build): 7 units (the engineer team was added on 24 Dec 2026), all at the Main Base, 20 supply, 1 research point and no buildings.
+Since 22 Dec 2026 (Captain Russell: the opening days are about what to build): 7 units (the engineer team was added on 24 Dec 2026), all at the Main Base, 10 supply, 1 research point and no buildings.
 
 - 1 air superiority fighter (F-22 / J-20) and 1 airlift (C-17 / Y-20).
 - 1 garrison, waiting for the airlifter.

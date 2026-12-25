@@ -265,7 +265,7 @@ var SCENARIO = {
     china: [["j20","cn-main"],["y20","cn-main"],["garrison","cn-main"],["wz7","cn-main"],["hq9","cn-main"],["cneng","cn-main"],["yaogan",null]]
   },
   salvoStock: {},
-  startSupply: {usa: 20, china: 20},
+  startSupply: {usa: 10, china: 10},
   /* the XP bar (Captain Russell, 25 Dec 2026): every full bar is one research point. day: earned every day, island: for each
      island held at day end, kill: for each enemy unit, building or Outpost destroyed, lab: the research station, effort: the
      Research main effort. Each side starts with one point to spend. */
