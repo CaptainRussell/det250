@@ -25,9 +25,9 @@ window.D250_HUB = {
   {"href":"ribbon-rack/","name":"Ribbon Rack Builder","tone":"#4338ca","icon":"ribbons","section":"career","blurb":"Build your ribbon rack in order."},
   {"href":"afsc/","name":"Officer Classification Directory","tone":"#1d4ed8","icon":"chart","section":"career","blurb":"Officer jobs, and which fit your major."},
   {"href":"spin-the-wheel/","name":"Spin the Wheel","tone":"#b45309","icon":"wheel","section":"instructors","blurb":"Seating chart and a name wheel for class."},
-  {"href":"activities/","name":"Class Activities","tone":"#0e7490","icon":"dice","section":"instructors","blurb":"Lessons played live on cadets' phones."},
   {"href":"storm-front/","name":"Storm Front","tone":"#1e3a8a","icon":"dice","section":"instructors","blurb":"Digital Wargame"},
   {"href":"practicum-adventure/","hidden":true,"name":"Practicum Adventure","tone":"#6d28d9","icon":"dice","section":"instructors","blurb":"Leadership RPG played on cadets' phones. Opened from Class Activities, not the hub."},
+  {"href":"activities/","name":"Class Activities","tone":"#0e7490","icon":"dice","section":"admin","role":"cadre","blurb":"Lessons played live on cadets' phones."},
   {"href":"admin-hub/","name":"Admin","tone":"#475569","icon":"shield","section":"admin","role":"cadre","blurb":"How to change Storm HQ, step by step."}
 ]
 };
