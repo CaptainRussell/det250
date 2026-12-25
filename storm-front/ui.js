@@ -249,7 +249,7 @@ var GLOSSARY = [
   ["posture", "A SAM's stance for the day, locked in by the A4/A7: Enhanced Sensors or Rapid Deployment."],
   ["Main effort", "The A5/A9's one focus area for the day, locked in for the whole staff."],
   ["Victory Points", "The score: islands held each day and at the end, and enemy units destroyed."],
-  ["research points", "The A5/A9 spends one on each rank of a talent in Modernization. Every full XP bar gives one."],
+  ["research points", "The A5/A9 spends one on each talent in Modernization. Every full XP bar gives one."],
   ["XP", "Fills the bar that gives research points: some every day, more for islands held and enemies destroyed."],
   ["Hunt", "A fighter task: go for bombers, tankers, radar planes and drones first."],
   ["Sweep", "A fighter task: go for armed enemy fighters first."],
@@ -295,34 +295,31 @@ function whatItDoes(k) { return '<p class="blk2">What it does</p><p class="tdtx"
 function roleOf(d) { return d.kind === "air" ? d.role + " squadron" : d.role; }
 /* ---------- the talent trees (Captain Russell, 25 Dec 2026): each side has its own three branches of four tiers.
    Shared by the Modernization window and the planning step. foe: the enemy's tree, which never shows what it picked. */
-/* done = every rank picked, open = a point can go in, poor = open but no point to spend, lockd = finish the one before it */
+/* done = picked, open = a point can go in, poor = open but no point to spend, lockd = the one before it comes first */
 function resState(g, sd, k, foe) {
-  if (foe) return {n: 0, max: E.UPGRADES[k].ranks, s: "see"};
-  var n = E.rank(g, sd, k), w = E.learnWhy(g, sd, k), m = E.UPGRADES[k].ranks;
-  return {n: n, max: m, s: n >= m ? "done" : w === "req" ? "lockd" : w ? "poor" : "open"};
+  if (foe) return {s: "see"};
+  var w = E.learnWhy(g, sd, k);
+  return {s: E.has(g, sd, k) ? "done" : w === "req" ? "lockd" : w ? "poor" : "open"};
 }
-/* which units a talent changes; n: the rank that counts, all of them when it isn't given */
-function upgFits(k, d, t, n) {
+/* which units a talent changes */
+function upgFits(k, d, t) {
   if (!d) return false;
-  var hi = n == null || n > 1, sam = !!d.sam && t !== "decoy";
-  return k === "cruise" ? t === "f22" || t === "f35" : k === "pods" ? (d.kind === "air" && !!d.strike) || (hi && !!d.salvos) : k === "swing" ? !!d.multirole : k === "firstlook" || k === "swarm" ? !!d.aa
+  var sam = !!d.sam && t !== "decoy";
+  return k === "cruise" ? t === "f22" || t === "f35" : k === "pods" ? (d.kind === "air" && !!d.strike) || !!d.salvos : k === "swing" ? !!d.multirole : k === "firstlook" || k === "swarm" ? !!d.aa
     : k === "rapidbase" ? !!d.eng : k === "boom" ? !!d.refuel : k === "lift" ? !!d.carry : k === "islbase" ? d.kind === "air" : k === "mdef" ? sam
-    : k === "sensor" ? d.role === "ISR drone" || (hi && d.role === "Early warning") : k === "constellation" ? d.kind === "space"
-    : k === "sattgt" ? !!d.missile || (hi && !!d.salvos) : k === "relaunch" ? !!d.missile : k === "heavy" ? !!d.salvos
+    : k === "sensor" ? d.role === "ISR drone" || d.role === "Early warning" : k === "constellation" ? d.kind === "space"
+    : k === "sattgt" ? !!d.missile || !!d.salvos : k === "relaunch" ? !!d.missile : k === "heavy" ? !!d.salvos
     : k === "home" || k === "netradar" || k === "layered" ? sam : k === "islmsl" ? t === "garrison" : false;
 }
-/* the talent in a detail pane: its ranks, what comes first, the units it changes (left open for a button) */
+/* the talent in a detail pane: what it does, what comes first, the units it changes (left open for a button) */
 function talentCard(g, sd, k, foe, noState) {
   var UP = E.UPGRADES, u = UP[k], q = resState(g, sd, k, foe), fits = [], seen = {}, br = E.BRANCHES.filter(function (b) { return b.k === u.branch; })[0];
   var ST = {done: "✓ Unlocked", open: "Available", poor: "Fill the XP bar", lockd: "Locked", see: ""}[q.s];
   g.units.forEach(function (x) { if (x.alive && x.side === sd && !foe && upgFits(k, U[x.type], x.type) && !seen[x.type]) { seen[x.type] = 1; fits.push(x.type === "garrison" ? "Garrison" : U[x.type].short); } });
   var h = '<div class="ttdet std"><div class="tdpic">' + img(upgArt(k), "", u.name) + '<span class="tdkind">' + esc(br.name) + "</span></div>" +
     '<div class="tdname"><b>' + esc(u.name) + "</b>" + (ST && !noState ? '<span class="tdst ' + q.s + '">' + ST + "</span>" : "") + "</div>";
-  if (u.ranks > 1) { h += '<ol class="rkl">';
-    for (var i = 1; i <= u.ranks; i++) h += '<li class="' + (i <= q.n ? "on" : i === q.n + 1 && !foe ? "next" : "") + '"><i>' + (i <= q.n ? "✓" : i) + "</i><span>" + esc(E.rankText(k, i)) + "</span></li>";
-    h += "</ol>"; }
-  else h += '<p class="tdtx">' + esc(u.text) + "</p>";
-  if (u.req && !foe) { var n = E.rank(g, sd, u.req), m = UP[u.req].ranks, ok = n >= m; h += '<p class="blk2">Comes after</p><p class="ttneed ' + (ok ? "ok" : "no") + '">' + (ok ? "✓ " : LOCK_SVG) + esc(UP[u.req].name) + (m > 1 && !ok ? " (" + n + " of " + m + ")" : "") + "</p>"; }
+  h += '<p class="tdtx">' + esc(u.text) + "</p>";
+  if (u.req && !foe) { var ok = E.has(g, sd, u.req); h += '<p class="blk2">Comes after</p><p class="ttneed ' + (ok ? "ok" : "no") + '">' + (ok ? "✓ " : LOCK_SVG) + esc(UP[u.req].name) + "</p>"; }
   if (fits.length) h += '<p class="blk2">Your units it changes</p><p class="tdtx">' + esc(fits.join(", ")) + "</p>";
   return h;
 }
@@ -332,11 +329,11 @@ function talentTree(g, sd, o) {
   var UP = E.UPGRADES, before = {}, p = UP[o.pick] && UP[o.pick].req; while (p) { before[p] = 1; p = UP[p].req; }
   return '<div class="rtree ' + sd + '">' + E.BRANCHES.filter(function (b) { return b.side === sd; }).map(function (b) {
     return '<section class="rbr"><h4>' + esc(b.name) + "</h4>" + Object.keys(UP).filter(function (k) { return UP[k].branch === b.k; }).map(function (k) {
-      var u = UP[k], q = resState(g, sd, k, o.foe), link = u.req ? '<i class="rln' + (!o.foe && E.rank(g, sd, u.req) >= UP[u.req].ranks ? " on" : "") + '"></i>' : "";
-      return link + '<button type="button" class="rt ' + q.s + (o.pick === k ? " on" : "") + (o.first === k ? " first" : "") + (q.n && q.s !== "done" ? " part" : "") + '" data-act="' + (o.act || "ttpick") + '" data-val="' + (o.act ? k : "upg:" + k) + '" data-tip="tal:' + k + '"' + (before[k] && q.s !== "done" ? ' data-rel="need"' : "") +
-        ' aria-label="' + esc(u.name + (o.foe ? "" : ", " + q.n + " of " + q.max) + (q.s === "lockd" ? ", locked: finish " + UP[u.req].name + " first" : "")) + '">' + img(upgArt(k), "", "") +
+      var u = UP[k], q = resState(g, sd, k, o.foe), link = u.req ? '<i class="rln' + (!o.foe && E.has(g, sd, u.req) ? " on" : "") + '"></i>' : "";
+      return link + '<button type="button" class="rt ' + q.s + (o.pick === k ? " on" : "") + (o.first === k ? " first" : "") + '" data-act="' + (o.act || "ttpick") + '" data-val="' + (o.act ? k : "upg:" + k) + '" data-tip="tal:' + k + '"' + (before[k] && q.s !== "done" ? ' data-rel="need"' : "") +
+        ' aria-label="' + esc(u.name + (q.s === "done" ? ", unlocked" : q.s === "lockd" ? ", locked: " + UP[u.req].name + " comes first" : "")) + '">' + img(upgArt(k), "", "") +
         '<span class="rnm">' + esc(u.name) + "</span>" + (q.s === "lockd" ? '<i class="ctl">' + LOCK_SVG + "</i>" : "") +
-        (o.foe ? (q.max > 1 ? '<b class="rkn">×' + q.max + "</b>" : "") : '<b class="rkn">' + (q.s === "done" ? "✓" : "") + (q.max > 1 || q.s !== "done" ? q.n + "/" + q.max : "") + "</b>") + "</button>";
+        (q.s === "done" ? '<b class="rkn">✓</b>' : "") + "</button>";
     }).join("") + "</section>";
   }).join("") + "</div>";
 }
@@ -370,9 +367,9 @@ function stats(d, bar) {
 }
 /* your own unit's numbers with your talents in them, so the Numbers match what it does today */
 function talented(g, u) {
-  var d = Object.assign({}, U[u.type]), r = function (k) { return E.rank(g, u.side, k); };
+  var d = Object.assign({}, U[u.type]), r = function (k) { return E.has(g, u.side, k); };
   if ((u.type === "f22" || u.type === "f35") && r("cruise")) d.move++;
-  if (r("sensor") > (d.role === "ISR drone" ? 0 : d.role === "Early warning" ? 1 : 9)) { d.see++; if (d.role === "Early warning") d.seeStealth++; }
+  if (r("sensor") && (d.role === "ISR drone" || d.role === "Early warning")) { d.see++; if (d.role === "Early warning") d.seeStealth++; }
   if (d.sam) { d.samRange = E.samRangeOf(g, u); d.samTwo = E.rapidFire(g, u); if (E.sensing(g, u)) d.see++; }
   if (E.islMissiles(g, u)) { d.sam = E.ISL_MSL.power; d.samRange = E.ISL_MSL.range; }
   if (d.aa) d.aaRange = E.aaRangeOf(g, u);
@@ -964,7 +961,7 @@ function make(cfg) {
     if (e.what === "radar") return {cells: cells, origins: [e.at], r: 4, label: "RADAR SITE: VISION 4"};
     if (e.what === "outpost") return {cells: cells, origins: [e.at], r: 2, label: "OUTPOST: VISION 2"};
     var us = (v ? v.units.concat(v.enemies) : g.units.filter(function (u) { return u.alive; })).filter(function (u) { return u.x != null; });
-    if (e.what === "sensor") return cells.length ? {cells: cells, origins: us.filter(function (u) { return u.side === e.side && (U[u.type].role || "") === (E.rank(g, e.side, "sensor") > 1 ? "Early warning" : "ISR drone"); }).map(function (u) { return [u.x, u.y]; }), r: 4, label: "SENSOR FUSION: VISION 1 FARTHER"} : null;
+    if (e.what === "sensor") return cells.length ? {cells: cells, origins: us.filter(function (u) { return u.side === e.side && /^(ISR drone|Early warning)$/.test(U[u.type].role || ""); }).map(function (u) { return [u.x, u.y]; }), r: 4, label: "SENSOR FUSION: VISION 1 FARTHER"} : null;
     var found = us.filter(function (u) { return n.units.indexOf(u.id) >= 0; }).map(function (u) { return [u.x, u.y]; });
     return found.length ? {cells: found, origins: [], label: "SIGNALS INTELLIGENCE: SAM FOUND"} : null;
   }
@@ -1067,7 +1064,7 @@ function make(cfg) {
        (Captain Russell, 25 Dec 2026) */
     var sense = sd ? g.units.filter(function (u) { return u.side === sd && u.alive !== false && !u.aboard && u.x != null && E.sensing(g, u); }).map(function (u) { return u.id; }) : [];
     if (!busyFx()) ui.markOn = markSets();
-    var fogNow = {}, mem = ui.mem || (ui.mem = {}), fogKey = (sd || "white") + ":" + g.turn + (intelOn ? ":isr" : "") + (sd ? ":" + E.rank(g, sd, "sensor") + E.rank(g, sd, "sigint") + sense.join("") : "");
+    var fogNow = {}, mem = ui.mem || (ui.mem = {}), fogKey = (sd || "white") + ":" + g.turn + (intelOn ? ":isr" : "") + (sd ? ":" + +E.has(g, sd, "sensor") + "" + +E.has(g, sd, "sigint") + sense.join("") : "");
     /* research that sees farther opens the same way the moment the A5/A9 picks it (Captain Russell, 25 Dec 2026) */
     var upWas = mem.upg && mem.upgSide === sd ? mem.upg : null, upNow = sd && g.upgrades && g.upgrades[sd] && g.upgrades[sd].done || {};
     var saw = upWas && ((upWas.sensor || 0) < (upNow.sensor || 0) || (upWas.sigint || 0) < (upNow.sigint || 0)), sawMe = intelOn && !!mem.fogKey && mem.fogKey.indexOf(sd + ":" + g.turn + ":isr") < 0;
@@ -1888,11 +1885,11 @@ function make(cfg) {
         row("Each island you hold", "+" + SC.income.island + " a day", perk("port") ? "The deep-water port pays 2 more." : ""),
         perk("stockpile") ? row("Supply stockpile island", "+6 once", "To the first side to hold it.") : "",
         row(F.logistics + " main effort", "+4", "The moment the A5/A9 locks it in."),
-        row("Agile logistics", "+1 a day", "For each rank the A5/A9 picks in the research tree.")]);
+        s === "china" ? row("War reserves talent", "+2 a day", "Once the A5/A9 picks it in Modernization.") : ""]);
       h += list("How you spend it", [row("Buildings", "A4/A7 approves"), row("Everything else", "JFACC approves")]).replace(/class="up"/g, "");
     } else {
       var X = E.XP, bx = E.xpOf(g, s);
-      name = "Research points"; art = focusArt({k: "research"}, s); n = RP_I + "<b>" + E.researchOf(g, s) + "</b>"; fx = "Each full XP bar gives 1. The A5/A9 spends one on each rank of a talent in Modernization.";
+      name = "Research points"; art = focusArt({k: "research"}, s); n = RP_I + "<b>" + E.researchOf(g, s) + "</b>"; fx = "Each full XP bar gives 1. The A5/A9 spends one on each talent in Modernization.";
       h += '<p class="blk2">XP bar</p>' + xpBar(bx);
       var xr = function (t, v, note) { return "<li><span>" + esc(t) + (note ? "<small>" + esc(note) + "</small>" : "") + '</span><b class="up">' + esc(v) + "</b></li>"; };
       if (P) h += list("Coming at the end of today: +" + P.xp + " XP", P.xpParts.map(function (q) { var m = q.match(/^(.*?) (\d+)( \(.*\))?$/); return m && +m[2] ? xr(m[1].charAt(0).toUpperCase() + m[1].slice(1), "+" + m[2] + " XP") : ""; }));
@@ -2470,7 +2467,7 @@ function make(cfg) {
         status: fo ? esc(fo.name) + (o.meLock ? ", locked in" : ": lock it in") + (meNow() ? "" : ", comms down") : "Pick one and lock it in"})); }
     /* Modernization: the side's talent tree, its own card right under Force Development (Captain Russell, 25 Dec 2026).
        Every seat can look; it glows for the A5/A9 while a point waits. */
-    var rpN = E.researchOf(g, sd), opn = learnable(sd).length, mdz = Object.keys(UPG).every(function (k) { return UPG[k].side !== sd || E.rank(g, sd, k) >= UPG[k].ranks; }), mdW = !!opn && !lk && canTeam("learn");
+    var rpN = E.researchOf(g, sd), opn = learnable(sd).length, mdz = Object.keys(UPG).every(function (k) { return UPG[k].side !== sd || E.has(g, sd, k); }), mdW = !!opn && !lk && canTeam("learn");
     cards.unshift(acard({art: img(sd === "china" ? "tal-tel" : "tal-firstlook", "", ""), title: "Modernization", act: "restree", on: !!(tt && tt.open && tt.tab === "tree"), done: canTeam("learn") && !opn, todo: mdW, urgent: mdW,
       status: mdz ? "Every talent picked" : opn && canTeam("learn") ? rpN + " point" + (rpN === 1 ? "" : "s") + " to spend" : xpBar(E.xpOf(g, sd))}));
     var fdc = fdCard(sd); if (fdc) cards.unshift(fdc);
@@ -2654,7 +2651,7 @@ function make(cfg) {
     if (foe || ttLook() || !cfg.side() || q.s === "done" || q.s === "lockd") return h + END;
     if (!canTeam("learn")) return h + '<p class="tdnote">The A5/A9 picks talents.</p>' + END;
     if (hov) return h + (q.s === "open" ? '<p class="tdnote">Click the tile to pick it.</p>' : "") + END;
-    return h + '<div class="tdacts"><div class="bdrow"><button type="button" class="btn sm go" data-act="learn" data-val="' + k + '"' + (q.s === "open" && !learnWait() ? "" : " disabled") + ">Unlock" + (UPG[k].ranks > 1 ? " rank " + (q.n + 1) : "") + " " + amt(1, true) + "</button></div></div>" + END;
+    return h + '<div class="tdacts"><div class="bdrow"><button type="button" class="btn sm go" data-act="learn" data-val="' + k + '"' + (q.s === "open" && !learnWait() ? "" : " disabled") + ">Unlock" + " " + amt(1, true) + "</button></div></div>" + END;
   }
   /* a pick is on its way to the White Cell laptop */
   function learnWait() { return !!(O() && O().learn && O().learn.length); }
@@ -2670,7 +2667,7 @@ function make(cfg) {
   function unitBonuses(u, sd) {
     var g = st(), d = U[u.type], out = [], fo = E.focusOf(meNow()), pk = E.perkInfo(E.perkOf(g, sd));
     if (pk && perkOn(u, d, pk.k)) out.push(["Perk", pk.name, pk.fx + ".", E.perkArt(pk.k, sd)]);
-    Object.keys(UPG).forEach(function (k) { var rn = E.rank(g, sd, k); if (rn && upgFits(k, d, u.type, rn)) out.push(["Talent", UPG[k].name, k === "sensor" ? "Sees 1 cell farther." : k === "pods" ? "Hits 15% more often." : k === "sattgt" ? "Hits 15% more often inside today's satellite image." : E.rankText(k, rn)]); });
+    Object.keys(UPG).forEach(function (k) { if (E.has(g, sd, k) && upgFits(k, d, u.type)) out.push(["Talent", UPG[k].name, k === "sensor" ? "Sees 1 cell farther." : k === "pods" ? "Hits 15% more often." : k === "sattgt" ? "Hits 15% more often inside today's satellite image." : UPG[k].text]); });
     if (fo && ((fo.k === "burn" && d.kind === "air") || (fo.k === "isr" && d.see))) out.push(["Main effort", fo.name, fo.text]);
     if (d.kind === "air" && u.parked) {
       var pl = E.fieldAt(g, sd, u.x, u.y);

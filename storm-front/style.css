@@ -2761,16 +2761,13 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .rt{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:2px solid var(--d250-line-strong);border-radius:11px;overflow:hidden;background:var(--d250-surface-2);cursor:pointer}
 .rnm{position:absolute;left:0;right:0;bottom:0;padding:22px 52px 7px 9px;font-size:14px;font-weight:800;line-height:1.15;color:#fff;text-align:left;background:linear-gradient(transparent,rgba(6,8,14,.92))}
 .rt>img{display:block;width:100%;height:100%;object-fit:cover}
-.rt.lockd>img{filter:grayscale(1) brightness(.5)} .rt.poor:not(.part)>img{filter:saturate(.55) brightness(.72)}
+.rt.lockd>img{filter:grayscale(1) brightness(.5)} .rt.poor>img{filter:saturate(.55) brightness(.72)}
 .rt.done{border-color:#4ade80} .rt.open{border-color:var(--d250-go,#22a35a);box-shadow:0 0 0 1px #4ade80,0 0 16px rgba(74,222,128,.45)}
 .rt[data-rel=need]{outline:2px dashed var(--d250-pick);outline-offset:2px}
 .rt.on{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick)}
 .rt:hover{border-color:var(--d250-ink)} .rt:focus-visible{outline:3px solid var(--d250-pick);outline-offset:2px}
 .rt .ctl{position:absolute;left:6px;top:6px}
 .rkn{position:absolute;right:6px;bottom:6px;min-width:26px;padding:1px 8px;border-radius:7px;background:rgba(10,12,18,.88);color:#fff;font-size:15px;line-height:22px;text-align:center;font-variant-numeric:tabular-nums} .rt.done .rkn{color:#7ee2a8}
-.rkl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px} .rkl li{display:flex;gap:9px;align-items:flex-start;color:var(--d250-soft);font-size:14px;line-height:1.35}
-.rkl li>i{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--d250-line-strong);font-style:normal;font-size:12px;font-weight:800;line-height:19px;text-align:center}
-.rkl li.on>i{background:#1d7a44;border-color:#4ade80;color:#fff} .rkl li.next{color:var(--d250-ink)} .rkl li.next>i{border-color:var(--d250-ink)} .rkl em{font-style:normal;color:var(--d250-pick)}
 @container fd (max-width:900px){.rtree{--rw:min(calc((100cqw - 48px) / 3),calc((100cqh - 124px) / 4 * 16 / 9));gap:0 14px}.rbr h4{font-size:13px;margin-bottom:5px}.rln{height:12px}.ttbody.tree{padding:4px 8px 6px}.rnm{font-size:12px;padding:16px 40px 5px 7px}.ttxp .xps i{width:7px;height:10px}.ttxp{gap:7px}.rkn{font-size:12.5px;line-height:18px;right:4px;bottom:4px;padding:0 6px}}
 @container fd (max-width:520px){.rtree{--rw:calc((100cqw - 30px) / 3);gap:0 7px}.rbr h4{font-size:11px;white-space:normal;text-align:center;height:3em;display:flex;align-items:flex-end}.rkn{font-size:10.5px;line-height:15px;min-width:0;padding:0 4px;bottom:auto;top:4px}.rt{border-radius:7px;aspect-ratio:1.15}.rnm{font-size:10px;padding:14px 4px 4px}.tthead{flex-wrap:wrap}.ttbody.tree{place-items:start center}}
 /* the window's You / Enemy switch and the side's perk */

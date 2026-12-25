@@ -29,7 +29,7 @@ With both seen and in range, an F-22 hits a J-20 70% of the time and a J-20 hits
 
 ## Modernization: two different talent trees
 
-There are no starting traits (Captain Russell, 25 Dec 2026). What used to be a trait is a talent the A5/A9 picks, and the two trees share nothing. Each has three branches of four tiers, 15 ranks, 1 research point each. The full table is in COMBAT.md.
+There are no starting traits (Captain Russell, 25 Dec 2026). What used to be a trait is a talent the A5/A9 picks, and the two trees share nothing. Each has three branches of four talents, 12 in all, 1 research point each. The full table is in COMBAT.md.
 
 | | USA | China |
 |---|---|---|

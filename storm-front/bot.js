@@ -277,7 +277,7 @@ function orders(game, side, opts) {
   var ops = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind !== "main"; }).length;
   if (ops < (style === "aggressive" ? 1 : 2) && game.turn <= 7) sendTeam();
   bOrder.forEach(function (k) { if (nb < 2 && !built[k] && tryBuy("bld:" + k, main)) nb++; });
-  /* talents: its style's branch first, then the rest, one rank for each point on hand */
+  /* talents: its style's branch first, then the rest, one for each point on hand */
   var tree = JSON.parse(JSON.stringify(game)); o.learn = [];
   talentOrder(style, side).forEach(function (k) { if (E.learn(tree, side, k)) o.learn.push(k); });
   var T = function (u, c) { return "unit:" + (side === "usa" ? u : c); };
@@ -300,14 +300,14 @@ function orders(game, side, opts) {
   return okAll(o);
 }
 
-/* the order a style works its side's three branches; each branch from the top down, two ranks where a talent has two */
+/* the order a style works its side's three branches; each branch from the top down */
 var BR_ORDER = {
   usa: {balanced: ["info", "air", "reach"], aggressive: ["air", "info", "reach"], defensive: ["info", "reach", "air"]},
   china: {balanced: ["mass", "rocket", "iads"], aggressive: ["rocket", "mass", "iads"], defensive: ["iads", "mass", "rocket"]}
 };
 function talentOrder(style, side) {
   var o = [], by = (BR_ORDER[side][style] || BR_ORDER[side].balanced);
-  by.forEach(function (b) { Object.keys(E.UPGRADES).forEach(function (k) { var u = E.UPGRADES[k]; if (u.branch === b) for (var i = 0; i < u.ranks; i++) o.push(k); }); });
+  by.forEach(function (b) { Object.keys(E.UPGRADES).forEach(function (k) { var u = E.UPGRADES[k]; if (u.branch === b) o.push(k); }); });
   return o;
 }
 function pickTalent(style, side) { return talentOrder(style, side)[0]; }

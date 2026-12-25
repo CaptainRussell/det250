@@ -150,7 +150,7 @@ function lockPosture(st, side, id, mode) {
    u.cargo is the list of unit ids aboard (null when empty); each packed unit has aboard = the airlifter's id. */
 function cargoOf(u) { return Array.isArray(u.cargo) ? u.cargo : u.cargo && u.cargo !== "garrison" ? [u.cargo] : []; }
 function cargoUnits(st, u) { return cargoOf(u).map(function (id) { return unitById(st, id); }).filter(function (q) { return q && q.alive && q.aboard === u.id; }); }
-function cargoCap(st, u) { var d = def(u); return d && d.carry ? d.carry + rank(st, u.side, "lift") : 0; }
+function cargoCap(st, u) { var d = def(u); return d && d.carry ? d.carry + (has(st, u.side, "lift") ? 1 : 0) : 0; }
 function garrisonUnitsAboard(st, u) { return cargoUnits(st, u).filter(function (q) { return q.type === "garrison"; }); }
 function garrisonsAboard(st, u) { return garrisonUnitsAboard(st, u).length; }
 /* a SAM battery or an engineer team: it lands only on land its side holds. A SAM fills the airlifter alone. */
@@ -317,31 +317,27 @@ function mainBase(st, side) { var id = Object.keys(st.bases).filter(function (k)
 function garrisonCost(st, side) { return unitCost(st, side, "garrison"); }
 
 var FOCUS_NOW = null; /* set only while a day resolves its sensors */
-/* Modernization is the A5/A9's talent tree, one a side (Captain Russell, 25 Dec 2026): one research point a rank, earned by
+/* Modernization is the A5/A9's talent tree, one a side (Captain Russell, 25 Dec 2026): one research point a talent, earned by
    filling the XP bar (xpFor). China's Mass production takes 1 off every unit. */
 function unitCost(st, side, type) { return Math.max(1, UNITS[type].cost - (has(st, side, "massprod") ? 1 : 0)); }
 function researchOf(st, side) { return (st.research && st.research[side]) || 0; }
-/* Ranks working now. An item in the tree is on once it has one. */
-function rank(st, side, k) { return +((st.upgrades && st.upgrades[side] && st.upgrades[side].done[k]) || 0); }
-function has(st, side, k) { return rank(st, side, k) > 0; }
-/* What an item does at a rank. */
-function rankText(k, n) { var u = UPG[k]; return u.rk ? u.rk[Math.max(1, Math.min(u.ranks, n)) - 1] : u.text; }
-/* Why the A5/A9 can't pick this talent now, or "": "side" (the other side's), "max", "req" (the one above it isn't finished) or "points". */
-function rankName(st, side, k) { return UPG[k].name + (UPG[k].ranks > 1 ? " rank " + rank(st, side, k) : ""); }
+/* Is this talent working? One point each, no ranks (Captain Russell, 25 Dec 2026). */
+function has(st, side, k) { return !!(st.upgrades && st.upgrades[side] && st.upgrades[side].done[k]); }
+/* Why the A5/A9 can't pick this talent now, or "": "side" (the other side's), "max", "req" (the one above it comes first) or "points". */
 function learnWhy(st, side, k) {
   var u = UPG[k]; if (!u || st.over) return "max";
   if (u.side !== side) return "side";
-  if (rank(st, side, k) >= u.ranks) return "max";
-  if (u.req && rank(st, side, u.req) < UPG[u.req].ranks) return "req";
+  if (has(st, side, k)) return "max";
+  if (u.req && !has(st, side, u.req)) return "req";
   return researchOf(st, side) < 1 ? "points" : "";
 }
-/* The A5/A9 picks a talent: one research point, one rank, at once and for good, on either side. It needs no building, no
+/* The A5/A9 picks a talent: one research point, at once and for good, on either side. It needs no building, no
    request and no approval (Captain Russell, 25 Dec 2026). */
 function learn(st, side, k) {
   if (learnWhy(st, side, k)) return false;
   var up = st.upgrades[side]; st.research[side] -= 1;
   up.log = (up.log || []).concat([{k: k, turn: st.turn}]);   /* what was picked when, for the Today tab */
-  up.done[k] = rank(st, side, k) + 1;
+  up.done[k] = 1;
   if (SF.UPGRADES[k].unit) addUnit(st, side, SF.UPGRADES[k].unit, mainBase(st, side));
   if (k === "heavy") living(st, side).forEach(function (u) { if (def(u).salvos) u.salvos = Math.min(salvoCap(st, u), (u.salvos || 0) + 1); });
   if (k === "swing") living(st, side).forEach(function (u) { if (def(u).multirole) u.swing = true; });
@@ -713,8 +709,8 @@ function shootsAir(u) {
    fighters and SAMs shoot first at enemy aircraft that end the day in it. */
 var SEAD_RANGE = 2, MARK_R = 1;
 function inMark(m, x, y) { return Array.isArray(m) && m.length === 2 && typeof m[0] === "number" && dist(m[0], m[1], x, y) <= MARK_R; }
-/* A tanker refuels aircraft this close: 3 cells, 4 with the second rank of Tanker boom. */
-function tankerReach(st, side) { return rank(st, side, "boom") > 1 ? 4 : 3; }
+/* A tanker refuels aircraft this close: 3 cells, 4 with Tanker boom. */
+function tankerReach(st, side) { return has(st, side, "boom") ? 4 : 3; }
 /* Fighter tasking (A3): Sweep fights the enemy fighters first; Hunt goes for bombers, tankers, radar planes and
    other support aircraft first, at -1 when it has to slip past enemy fighters to do it. */
 var TASKS = {
@@ -741,7 +737,7 @@ function noStrikeAt(st, x, y) { return inEffect(st, "nostrike", x, y); }
 function sensorOf(st, u, intel) {
   var d = def(u); intel = intel || 0;
   if (inEffect(st, "seafog", u.x, u.y)) return {x: u.x, y: u.y, see: 0, seeStealth: 0};   /* blind in the fog */
-  var ew = d.role === "Early warning", fuse = rank(st, u.side, "sensor") >= (d.role === "ISR drone" ? 1 : ew ? 2 : 9) ? 1 : 0;   /* Sensor fusion */
+  var ew = d.role === "Early warning", fuse = (d.role === "ISR drone" || ew) && has(st, u.side, "sensor") ? 1 : 0;   /* Sensor fusion */
   var plus = ((d.kind === "ground" || d.kind === "decoy") && tileAt(u.x, u.y) === "hills" ? 1 : 0);
   var es = sensing(st, u) ? 1 : 0;   /* Enhanced Sensors */
   return {x: u.x, y: u.y, see: d.see + plus + fuse + intel + es, seeStealth: (d.seeStealth || 1) + plus + (ew ? fuse : 0) + intel};
@@ -972,9 +968,9 @@ function odds(st, a, t, kind, ctx) {
   }
   if (kind === "strike" || kind === "salvo") {
     add(kind === "salvo" ? (ctx.missile || "Cruise missile") : da.short + " strike", kind === "salvo" ? 4 : da.strike);
-    if (rank(st, a.side, "pods") >= (kind === "strike" ? 1 : 2)) add("Targeting pods", 1);
+    if (has(st, a.side, "pods")) add("Targeting pods", 1);
     var tx = ctx.target ? ctx.target[0] : t.x, ty = ctx.target ? ctx.target[1] : t.y;
-    if (kind === "salvo" && rank(st, a.side, "sattgt") >= (da.missile ? 1 : 2) && satAreas(st, a.side).some(function (q) { return inZone(q, tx, ty); })) add("Satellite targeting", 1);
+    if (kind === "salvo" && has(st, a.side, "sattgt") && satAreas(st, a.side).some(function (q) { return inZone(q, tx, ty); })) add("Satellite targeting", 1);
     if (inEffect(st, "gps", tx, ty)) add("GPS jamming", -1);
     if (t && t.parked) { var b = baseAt(st, t.x, t.y); if (b && b.posture === "dispersed") add("Dispersed base", -1); }
   }
@@ -1159,7 +1155,7 @@ function incomeFor(st, side, me) {
     if (st.islands[id] && st.islands[id].holder === side) { inc += 1; parts.push("shipping lane 1"); } }); });
   var dep = buildings(st, side, "depot").filter(function (b) { return placeIsOwn(st, side, b.place); }).length;
   if (dep) { inc += 2 * dep; parts.push("supply depot" + (dep > 1 ? "s" : "") + " " + 2 * dep); }
-  var wr = rank(st, side, "warres"); if (wr) { inc += wr; parts.push("war reserves " + wr); }
+  if (has(st, side, "warres")) { inc += 2; parts.push("war reserves 2"); }
   if (me === "logistics" && !focusPaid(st, side)) { inc += 4; parts.push("main effort logistics 4"); }
   return {total: inc, parts: parts};
 }
@@ -1418,7 +1414,7 @@ function moeOf(st, s, ctx) {
     killsBy: tally(theirs.filter(function (u) { return !u.alive; })),
     bld: bl.filter(function (b) { return b.side === s && b.alive; }).length, bldBy: tally(bl.filter(function (b) { return b.side === s && b.alive; }), function (b) { return b.kind; }),
     bldLost: bl.filter(function (b) { return b.side === s && !b.alive; }).length, bldKills: bl.filter(function (b) { return b.side === o && !b.alive; }).length,
-    upg: Object.keys(UPG).reduce(function (n, k) { return n + rank(st, s, k); }, 0),
+    upg: Object.keys(UPG).reduce(function (n, k) { return n + (has(st, s, k) ? 1 : 0); }, 0),
     hold: hold, seen: seenU.length, seenBy: tally(seenU, function (u) { return shownType(st, s, u); })};
 }
 function resolve(prev, rawOrders) {
@@ -1468,7 +1464,7 @@ function resolve(prev, rawOrders) {
   SIDES.forEach(function (s) { satAims(O[s]).forEach(function (q) { if (!satUsed(st, s)) satShot(st, s, q.at); }); });
 
   /* 0. Purchases are paid now and arrive at the end of the turn; a computer staff's research picks are made */
-  SIDES.forEach(function (s) { O[s].learn.forEach(function (k) { if (learn(st, s, k)) log({k: "upgrade", side: s, what: k, text: SIDE_NAME[s] + " modernizes: " + rankName(st, s, k) + "."}); }); });
+  SIDES.forEach(function (s) { O[s].learn.forEach(function (k) { if (learn(st, s, k)) log({k: "upgrade", side: s, what: k, text: SIDE_NAME[s] + " modernizes: " + UPG[k].name + "."}); }); });
   var surge = {};
   SIDES.forEach(function (s) {
     O[s].buy.forEach(function (b) {
@@ -1622,8 +1618,8 @@ function resolve(prev, rawOrders) {
     offline[t.id] = true;
   });
 
-  /* 5. SAMs fire at aircraft their own radar sees. China's Shared radar adds what its drones see (rank 1), then what any
-     of its units sees (rank 2), inside the SAM's own reach.
+  /* 5. SAMs fire at aircraft their own radar sees. China's Shared radar adds what any
+     of its units sees, inside the SAM's own reach.
      Run the gauntlet (Captain Russell, 21 Dec 2026, gameplay review): after that, a SAM also takes one shot at each
      enemy aircraft its own radar saw fly through its reach today (any cell of the flight after the start), as long
      as it has missiles left. */
@@ -1632,8 +1628,7 @@ function resolve(prev, rawOrders) {
     return sees(own, t);
   }
   function sharedSees(s, t) {
-    var n = rank(st, s.side, "netradar"); if (n > 1) return !!vis[s.side].units[t.id];
-    return n === 1 && living(st, s.side).some(function (q) { return def(q).role === "ISR drone" && radarSees(sensorOf(st, q, ME[s.side] === "isr" ? 2 : 0), t); });
+    return has(st, s.side, "netradar") && !!vis[s.side].units[t.id];
   }
   function passCell(s, own, rg, t) {
     var p = path[t.id]; if (!p) return null;
@@ -2314,7 +2309,7 @@ var Engine = {
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
   unitCost: unitCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
-  placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, xpFor: xpFor, xpOf: xpOf, gainXp: gainXp, XP: XP, rank: rank, learnWhy: learnWhy, learn: learn, rankText: rankText, BRANCHES: SF.BRANCHES, projected: projected, fieldAt: fieldAt, fieldCells: fieldCells, islandOwner: islandOwner, isCoast: isCoast,
+  placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, xpFor: xpFor, xpOf: xpOf, gainXp: gainXp, XP: XP, learnWhy: learnWhy, learn: learn, BRANCHES: SF.BRANCHES, projected: projected, fieldAt: fieldAt, fieldCells: fieldCells, islandOwner: islandOwner, isCoast: isCoast,
   closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, islMissiles: islMissiles, ISL_MSL: ISL_MSL, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, rapidFire: rapidFire, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, cargoRoom: cargoRoom, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */

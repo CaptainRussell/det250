@@ -125,9 +125,9 @@ var BUILDINGS = {
 };
 /* Modernization (Captain Russell, 25 Dec 2026): each side has its own talent tree, worked by the A5/A9 alone. What used to
    be a side's starting traits are talents in it now, so the two trees share nothing. No building, request or approval:
-   every rank costs one research point, a side earns a point each time its XP bar fills (SCENARIO.xp), and a pick works at
-   once. Three branches a side, four tiers each; req is the talent above, whose every rank comes first. RULE: a tier has the
-   same number of ranks in every branch of both sides (tier 2 has two). rk says what each rank does when there are two.
+   every talent costs one research point, a side earns a point each time its XP bar fills (SCENARIO.xp), and a pick works
+   at once. Three branches a side, four tiers each; req is the talent above, which comes first. RULE (Captain Russell,
+   25 Dec 2026): a talent is a single point; none has ranks.
    art is a name under art/. */
 var BRANCHES = [
   {k:"air", side:"usa", name:"Air Dominance", seat:"A3"}, {k:"reach", side:"usa", name:"Global Reach", seat:"DIRMOBFOR"},
@@ -137,31 +137,31 @@ var BRANCHES = [
 ];
 var UPGRADES = {
   /* ---- USA: quality and reach ---- */
-  cruise:   {side:"usa", branch:"air", ranks:1, art:"tal-cruise", name:"Supercruise", text:"The F-22 and F-35A move 5 cells a day, up from 4."},
-  pods:     {side:"usa", branch:"air", ranks:2, req:"cruise", art:"u-pods", name:"Targeting pods", text:"Strikes hit 15% more often.", rk:["Aircraft strikes hit 15% more often. The F-35A goes from 70% to 85%.", "Cruise missiles hit 15% more often too."]},
-  swing:    {side:"usa", branch:"air", ranks:1, req:"pods", art:"tal-swing", name:"Swing role", text:"An F-35A can fight other jets and still strike or hit a SAM the same day."},
-  firstlook:{side:"usa", branch:"air", ranks:1, req:"swing", art:"tal-firstlook", name:"First look, first shot", text:"US fighters shoot from 2 cells away, up from 1."},
-  rapidbase:{side:"usa", branch:"reach", ranks:1, art:"u-rrr", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, not at the end of the next day."},
-  boom:     {side:"usa", branch:"reach", ranks:2, req:"rapidbase", art:"u-boom", name:"Tanker boom", text:"Tankers refuel more aircraft, then reach farther.", rk:["Each tanker refuels 3 aircraft a day, up from 2.", "Tankers refuel aircraft 4 cells away, up from 3."]},
-  lift:     {side:"usa", branch:"reach", ranks:1, req:"boom", art:"u-lift", name:"Strategic airlift", text:"A C-17 carries any 2 garrisons or RED HORSE teams, up from 1. A SAM battery still flies alone."},
-  islbase:  {side:"usa", branch:"reach", ranks:1, req:"lift", art:"b-ace", name:"Island bases", text:"US aircraft land, refuel and park on any island you hold. No Outpost needed."},
-  mdef:     {side:"usa", branch:"info", ranks:1, art:"u-erint", name:"Missile defense", text:"Patriots stop missiles 15% more often."},
-  sensor:   {side:"usa", branch:"info", ranks:2, req:"mdef", art:"u-sensor", name:"Sensor fusion", text:"Drones, then radar planes, see 1 cell farther.", rk:["Drones see 3 cells, up from 2.", "Radar planes see 5 cells, up from 4."]},
-  constellation:{side:"usa", branch:"info", ranks:1, req:"sensor", art:"u-constellation", name:"Satellite constellation", text:"Your satellite image covers 19 cells, up from 7."},
-  sigint:   {side:"usa", branch:"info", ranks:1, req:"constellation", art:"u-sigint", name:"Signals intelligence", text:"Every Chinese SAM shows on your map, all the time."},
+  cruise:   {side:"usa", branch:"air", art:"tal-cruise", name:"Supercruise", text:"The F-22 and F-35A move 5 cells a day, up from 4."},
+  pods:     {side:"usa", branch:"air", req:"cruise", art:"u-pods", name:"Targeting pods", text:"Aircraft strikes and cruise missiles hit 15% more often. An F-35A strike goes from 70% to 85%."},
+  swing:    {side:"usa", branch:"air", req:"pods", art:"tal-swing", name:"Swing role", text:"An F-35A can fight other jets and still strike or hit a SAM the same day."},
+  firstlook:{side:"usa", branch:"air", req:"swing", art:"tal-firstlook", name:"First look, first shot", text:"US fighters shoot from 2 cells away, up from 1."},
+  rapidbase:{side:"usa", branch:"reach", art:"u-rrr", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, not at the end of the next day."},
+  boom:     {side:"usa", branch:"reach", req:"rapidbase", art:"u-boom", name:"Tanker boom", text:"Each tanker refuels 3 aircraft a day, up from 2, and reaches 4 cells, up from 3."},
+  lift:     {side:"usa", branch:"reach", req:"boom", art:"u-lift", name:"Strategic airlift", text:"A C-17 carries any 2 garrisons or RED HORSE teams, up from 1. A SAM battery still flies alone."},
+  islbase:  {side:"usa", branch:"reach", req:"lift", art:"b-ace", name:"Island bases", text:"US aircraft land, refuel and park on any island you hold. No Outpost needed."},
+  mdef:     {side:"usa", branch:"info", art:"u-erint", name:"Missile defense", text:"Patriots stop missiles 15% more often."},
+  sensor:   {side:"usa", branch:"info", req:"mdef", art:"u-sensor", name:"Sensor fusion", text:"Drones see 3 cells, up from 2, and radar planes see 5, up from 4."},
+  constellation:{side:"usa", branch:"info", req:"sensor", art:"u-constellation", name:"Satellite constellation", text:"Your satellite image covers 19 cells, up from 7."},
+  sigint:   {side:"usa", branch:"info", req:"constellation", art:"u-sigint", name:"Signals intelligence", text:"Every Chinese SAM shows on your map, all the time."},
   /* ---- China: mass and home field ---- */
-  tel:      {side:"china", branch:"rocket", ranks:1, art:"tal-tel", name:"DF-26", text:"Unlocks the DF-26 battery in Force Development. It fires at any cell within 8, every other day."},
-  sattgt:   {side:"china", branch:"rocket", ranks:2, req:"tel", art:"tal-sattgt", name:"Satellite targeting", text:"Missiles hit 15% more often inside today's satellite image.", rk:["The DF-26 hits 15% more often inside today's satellite image.", "Cruise missiles hit 15% more often inside it too."]},
-  heavy:    {side:"china", branch:"rocket", ranks:1, req:"sattgt", art:"tal-heavy", name:"Heavier loads", text:"An H-6K carries 2 cruise missile salvos, up from 1."},
-  relaunch: {side:"china", branch:"rocket", ranks:1, req:"heavy", art:"tal-relaunch", name:"Rapid relaunch", text:"The DF-26 fires every day, not every other day."},
-  home:     {side:"china", branch:"iads", ranks:1, art:"u-erint-china", name:"Home defense", text:"An HQ-9 on a Chinese base reaches 3 cells, up from 2."},
-  netradar: {side:"china", branch:"iads", ranks:2, req:"home", art:"t-iads", name:"Shared radar", text:"HQ-9s fire at aircraft other units see, inside their own reach.", rk:["An HQ-9 can fire at aircraft your drones see, inside its own reach.", "An HQ-9 can fire at aircraft any Chinese unit sees, inside its own reach."]},
-  islmsl:   {side:"china", branch:"iads", ranks:1, req:"netradar", art:"garrison-china", name:"Island missiles", text:"Each garrison on an island fires at one US aircraft within 1 cell every day."},
-  layered:  {side:"china", branch:"iads", ranks:1, req:"islmsl", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
-  reserve:  {side:"china", branch:"mass", ranks:1, unit:"j35", art:"tal-reserve", name:"Reserve force", text:"1 extra J-35A joins your Main Base at once."},
-  warres:   {side:"china", branch:"mass", ranks:2, req:"reserve", art:"tal-warres", name:"War reserves", text:"More supply every day.", rk:["+1 supply a day.", "+2 supply a day."]},
-  massprod: {side:"china", branch:"mass", ranks:1, req:"warres", art:"tal-massprod", name:"Mass production", text:"Every unit costs 1 less supply."},
-  swarm:    {side:"china", branch:"mass", ranks:1, req:"massprod", art:"tal-swarm", name:"Swarm", text:"A fighter hits 15% more often with another Chinese fighter in the next cell. The J-20 goes from 70% to 85%."}
+  tel:      {side:"china", branch:"rocket", art:"tal-tel", name:"DF-26", text:"Unlocks the DF-26 battery in Force Development. It fires at any cell within 8, every other day."},
+  sattgt:   {side:"china", branch:"rocket", req:"tel", art:"tal-sattgt", name:"Satellite targeting", text:"The DF-26 and cruise missiles hit 15% more often inside today's satellite image."},
+  heavy:    {side:"china", branch:"rocket", req:"sattgt", art:"tal-heavy", name:"Heavier loads", text:"An H-6K carries 2 cruise missile salvos, up from 1."},
+  relaunch: {side:"china", branch:"rocket", req:"heavy", art:"tal-relaunch", name:"Rapid relaunch", text:"The DF-26 fires every day, not every other day."},
+  home:     {side:"china", branch:"iads", art:"u-erint-china", name:"Home defense", text:"An HQ-9 on a Chinese base reaches 3 cells, up from 2."},
+  netradar: {side:"china", branch:"iads", req:"home", art:"t-iads", name:"Shared radar", text:"An HQ-9 can fire at aircraft any Chinese unit sees, inside its own reach."},
+  islmsl:   {side:"china", branch:"iads", req:"netradar", art:"garrison-china", name:"Island missiles", text:"Each garrison on an island fires at one US aircraft within 1 cell every day."},
+  layered:  {side:"china", branch:"iads", req:"islmsl", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
+  reserve:  {side:"china", branch:"mass", unit:"j35", art:"tal-reserve", name:"Reserve force", text:"1 extra J-35A joins your Main Base at once."},
+  warres:   {side:"china", branch:"mass", req:"reserve", art:"tal-warres", name:"War reserves", text:"+2 supply a day."},
+  massprod: {side:"china", branch:"mass", req:"warres", art:"tal-massprod", name:"Mass production", text:"Every unit costs 1 less supply."},
+  swarm:    {side:"china", branch:"mass", req:"massprod", art:"tal-swarm", name:"Swarm", text:"A fighter hits 15% more often with another Chinese fighter in the next cell. The J-20 goes from 70% to 85%."}
 };
 var ITEMS = {
   /* resupply and surge are off sale (catalog in the engine); kept for old saves */

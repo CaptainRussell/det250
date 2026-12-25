@@ -304,7 +304,7 @@ function startTurn() {
     if (P.step > SFPlan.SI.bases) E.setBases(H.game, s, SFPlan.basesOf(P, s));
     if (k) E.setCoa(H.game, s, k);
     if (pk) E.setPerk(H.game, s, pk);
-    if (P.pick.first && !E.rank(H.game, s, P.pick.first)) E.learn(H.game, s, P.pick.first);
+    if (P.pick.first && !E.has(H.game, s, P.pick.first)) E.learn(H.game, s, P.pick.first);
   });
   /* the after action review starts from where the staffs put their Main Bases */
   if (H.game.turn === 1) H.snaps = [SFPlan.snap(H.game)];

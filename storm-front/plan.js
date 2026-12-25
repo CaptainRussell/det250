@@ -1137,7 +1137,7 @@ function assessHtml(plan, o) {
     body += '<div class="awgrid2"><section class="awcard"><h3>Buildings</h3>' + (Object.keys(bk).length ? '<ul class="awlist">' + Object.keys(bk).sort().map(function (k) {
         var S = root.SFUI, pic = S ? S.img(S.itemArt("bld:" + k, sd) || "b-" + k, "", "") : "";
         return '<li><span class="awpic">' + pic + "</span><b>" + esc(BLD[k] ? BLD[k].name : k) + (bk[k].length > 1 ? " x" + bk[k].length : "") + "</b><small>" + esc(bk[k].join(", ")) + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No buildings yet.</p>') + "</section>" +
-      '<section class="awcard"><h3>Talents</h3>' + (upDone.length ? '<ul class="awlist">' + upDone.map(function (k) { var u = (E.UPGRADES || {})[k]; return "<li><b>" + esc(u ? u.name : k) + (u && u.ranks > 1 ? " " + v.upgrades.done[k] + "/" + u.ranks : "") + "</b><small>" + (u ? esc(E.rankText(k, v.upgrades.done[k])) : "") + "</small></li>"; }).join("") +
+      '<section class="awcard"><h3>Talents</h3>' + (upDone.length ? '<ul class="awlist">' + upDone.map(function (k) { var u = (E.UPGRADES || {})[k]; return "<li><b>" + esc(u ? u.name : k) + "</b><small>" + (u ? esc(u.text) : "") + "</small></li>"; }).join("") +
         "</ul>" : '<p class="note">No talents yet. The A5/A9 picks them in Modernization.</p>') + "</section></div>";
   }
 
