@@ -373,7 +373,7 @@ function talented(g, u) {
   var d = Object.assign({}, U[u.type]), r = function (k) { return E.rank(g, u.side, k); };
   if (u.type === "f22" && r("cruise")) d.move++;
   if (r("sensor") > (d.role === "ISR drone" ? 0 : d.role === "Early warning" ? 1 : 9)) { d.see++; if (d.role === "Early warning") d.seeStealth++; }
-  if (d.sam) { d.samRange = E.samRangeOf(g, u); d.samTwo = E.rapidFire(g, u); if (r("cstealth")) d.seeStealth++; }
+  if (d.sam) { d.samRange = E.samRangeOf(g, u); d.samTwo = E.rapidFire(g, u); if (E.sensing(g, u)) d.see++; if (r("cstealth")) d.seeStealth++; }
   if (d.aa) d.aaRange = E.aaRangeOf(g, u);
   if (d.strike && r("pods")) d.strike++;
   if (d.refuel) d.refuel = E.tankCap(g, u.side, u);
