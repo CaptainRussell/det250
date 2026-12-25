@@ -1098,7 +1098,7 @@ function later(el, doIt) {
 /* The supply box at the top right: big, with a $ coin; one side, or both for the White Cell. Waits for a playback too. */
 /* pend[side]: supply the JFACC has approved for today; the big number shows what is left once it is spent
    (Captain Russell, 13 Dec 2026), with the start of the day and the approved amount under it. */
-/* res[side] = {have, pend}: research points for upgrades (Captain Russell, 14 Dec 2026), shown under the supply. */
+/* res[side] = {have, xp}: research points beside the XP bar that earns them (Captain Russell, 25 Dec 2026). */
 function supply(el, sup, sides, pend, res, inc) {
   if (!el) return;
   var U = root.SFUI || {}, SI = U.SUP_I || "$", RI = U.RP_I || "RP";
@@ -1106,18 +1106,18 @@ function supply(el, sup, sides, pend, res, inc) {
     var html = sides.map(function (s) {
       var p = (pend && pend[s]) || 0, left = Math.max(0, sup[s] - p), r = res && res[s], n = inc && inc[s];
       /* never shown below zero: approvals can't pass the budget (Captain Russell, 19 Dec 2026) */
-      var rl = r ? Math.max(0, r.have - (r.pend || 0)) : 0;
+      var rl = r ? r.have : 0;
       /* what the day's end will bring, from the bases and islands held and the main effort (Captain Russell, 20 Dec 2026) */
       var up = function (v, parts, what) { return n ? '<i class="inc" title="' + esc("At the end of today: " + (parts || []).join(", ")) + '">+' + v + "</i>" : ""; };
       return '<span class="sup ' + s + (p ? " pend" : "") + '" role="button" tabindex="0" data-stat="sup:' + s + '" title="What supply is and how to earn it">' + SI.replace('class="ico-sup"', 'class="ico-sup coin"') + "<b class=\"supn\" data-s=\"" + s + "\">" + left + "</b><span class=\"supl\"><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small>" +
         (p ? '<em>' + sup[s] + " \u2212 " + p + " approved</em>" : "") + (n ? up(n.sup, n.supParts, "") : "") + "</span></span>" +
-        (r ? '<span class="rpt ' + s + (r.pend ? " pend" : "") + '" role="button" tabindex="0" data-stat="rp:' + s + '" title="What research points are and how to earn them"><span class="rtop">' + RI + "<b class=\"rpn\" data-s=\"" + s + "\">" + rl + "</b></span><small>" + (sides.length > 1 ? esc(NAME[s]) + " research" : "Research points") + (r.pend ? " <em>" + r.have + " \u2212 " + r.pend + " approved</em>" : "") + "</small>" + (n ? up(n.rp, n.rpParts, "") : "") + "</span>" : "");
+        (r ? '<span class="rpt ' + s + '" role="button" tabindex="0" data-stat="rp:' + s + '" title="What research points and XP are, and how to earn them"><span class="rtop">' + RI + "<b class=\"rpn\" data-s=\"" + s + "\">" + rl + "</b></span><span class=\"supl\">" + (U.xpBar ? U.xpBar(r.xp || 0) : "") + (n ? up(n.xp + " XP", n.xpParts, "") : "") + "</span></span>" : "");
     }).join("");
     if (html === el._html) return;
     var prev = el._num, now = {};
     el._html = html; el.innerHTML = html;
     sides.forEach(function (s) { var p = (pend && pend[s]) || 0, r = res && res[s];
-      now[s] = {sup: Math.max(0, sup[s] - p), rp: r ? Math.max(0, r.have - (r.pend || 0)) : null}; });
+      now[s] = {sup: Math.max(0, sup[s] - p), rp: r ? r.have : null}; });
     el._num = now;
     /* supply and research points count and float their change like the Victory Points (Captain Russell, 20 Dec 2026) */
     if (!prev || calm()) return;

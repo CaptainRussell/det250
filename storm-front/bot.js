@@ -249,20 +249,20 @@ function orders(game, side, opts) {
   o.reload = sams.filter(function (u) { return E.magOf(u) < (U[u.type].mag || 4); }).sort(function (a, b) { return E.magOf(a) - E.magOf(b); })
     .slice(0, E.reloadsFor(st, side)).map(function (u) { return u.id; });
 
-  /* buying: income first, then upgrades with research points, then fighters and SAMs */
+  /* buying: income first, then fighters and SAMs */
   var bid = 0, cat = E.catalog(game, side);
   function tryBuy(item, at, extra) {
     var c = cat.filter(function (q) { return q.item === item; })[0]; if (!c) return false;
     var reserve = wanted.length && !Object.keys(lifting).length ? E.garrisonCost(st, side) : 0;
-    if (!c.res && supply - spent - c.cost < reserve) return false;
+    if (supply - spent - c.cost < reserve) return false;
     var e = {id: "bot" + game.turn + "-" + (bid++), item: item}; if (at) e.at = at; if (extra) e.unit = extra;
     var f = E.buyField(E.itemSeat(item)), t = JSON.parse(JSON.stringify(o)); t[f] = (o[f] || []).concat([e]); if (c.approve) t.approve[e.id] = true;
     if (E.validate(game, side, okAll(t)).errors.length) return false;
-    o[f] = (o[f] || []).concat([e]); if (c.approve) o.approve[e.id] = true; if (!c.res) spent += c.cost; return true;
+    o[f] = (o[f] || []).concat([e]); if (c.approve) o.approve[e.id] = true; spent += c.cost; return true;
   }
   var main = fieldsOf(side).filter(function (b) { return b.kind === "main"; })[0].id;
   /* the tech tree (16 Dec 2026): build the production buildings in an order that fits the style, a few a day,
-     then upgrades, then units from whatever stands */
+     then units from whatever stands */
   var built = {}; E.buildings(st, side).forEach(function (b) { built[b.kind] = true; });
   var bOrder = style === "aggressive" ? ["sqops", "amh", "wsa", "isr", "ces"]
     : style === "defensive" ? ["ces", "sqops", "isr", "amh", "wsa"]
@@ -285,10 +285,13 @@ function orders(game, side, opts) {
   var ops = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind !== "main"; }).length;
   if (ops < (style === "aggressive" ? 1 : 2) && game.turn <= 7 || (E.hasPerk(st, side, "sustain") && ops < E.OUTPOST_MAX && game.turn <= 7)) sendTeam();
   bOrder.forEach(function (k) { if (nb < 2 && !built[k] && tryBuy("bld:" + k, main)) nb++; });
-  var upOrder = (style === "aggressive" ? ["lraam", "pods", "agile", "sensor", "mags", "erint", "boom", "farp"]
-    : style === "defensive" ? ["erint", "agile", "sigint", "lraam", "rrr", "constellation", "sensor", "boom"]
-    : ["agile", "lraam", "erint", "sensor", "pods", "constellation", "boom", "lift"]).map(function (k) { return "upg:" + k; });
-  upOrder.forEach(function (k) { if (!v.upgrades.done[k.slice(4)]) tryBuy(k); });
+  /* research: its style's order down the tree, one rank for each point on hand */
+  var tree = JSON.parse(JSON.stringify(game)); o.learn = [];
+  (style === "aggressive" ? ["pods", "pods", "mags", "lraam", "agile", "agile", "agile", "boom", "boom", "sigint", "sensor"]
+    : style === "defensive" ? ["agile", "agile", "agile", "rrr", "erint", "sigint", "sensor", "sensor", "constellation"]
+    : ["agile", "agile", "pods", "sigint", "sensor", "pods", "agile", "mags", "lraam", "boom", "sensor"]).forEach(function (k, i, all) {
+    /* the nth time an item is named is its nth rank */
+    if (all.slice(0, i + 1).filter(function (q) { return q === k; }).length > E.learned(tree, side, k) && E.learn(tree, side, k)) o.learn.push(k); });
   var T = function (u, c) { return "unit:" + (side === "usa" ? u : c); };
   var want = style === "aggressive" ? [T("f35", "j35"), T("b2", "h6k"), T("f22", "j20"), T("kc46", "yy20")]
     : style === "defensive" ? [T("patriot", "hq9"), T("f22", "j20"), T("e3", "kj500"), T("f35", "j35")]

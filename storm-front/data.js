@@ -87,9 +87,9 @@ var UNITS = {
 
 /* ---------- week 3: the economy ----------
    Each seat asks for the items on its own Force Development row (units once their building stands, its buildings,
-   and its upgrades with research points). Buildings are approved by the A4/A7, upgrades by the A5/A9, and units,
+   its own). Buildings are approved by the A4/A7, and units,
    garrisons, repairs and the A2/A6's satellite photos by the JFACC (approverOf in the engine). Bought units and buildings arrive at the end of the turn, so they are ready the next day.
-   China's units cost 1 less (2 at least); the USA's upgrades work the day they are bought (China's the next day). */
+   China's units cost 1 less (2 at least); the USA's research works the day it is picked (China's the next day). */
 /* Ground types (Captain Russell, 13 Dec 2026: shoreline and other tiles change the game). Every rule is a fixed number. */
 var TILES = {
   sea:     {name:"Open sea", text:"No effect."},
@@ -125,21 +125,26 @@ var BUILDINGS = {
      (an order on the garrison, 3 supply, JFACC approves), never bought in Force Development */
   ace:      {name:"ACE strip", short:"ACE", cost:3, where:"airlift", side:"usa", text:"Agile Combat Employment: a US garrison builds it on its island. US aircraft refuel and park there while the island is held."}
 };
-/* Upgrades by seat, each asked for by its own seat and approved by the A5/A9 with research points (cost = RP, 2 or 4;
-   Captain Russell, 14 Dec 2026). Ready the day after purchase (the USA's the same day); a seat may buy several a day. */
+/* Research (Captain Russell, 25 Dec 2026): a talent tree the A5/A9 works alone. No building, request or approval: every
+   rank costs one research point, and a side earns a point each time its XP bar fills (SCENARIO.xp). req is the item whose
+   every rank comes first; rk says what each rank does when there is more than one. Branches read left to right in staff order. */
+var BRANCHES = [
+  {k:"mob", name:"Mobility", seat:"DIRMOBFOR"}, {k:"air", name:"Air combat", seat:"A3"},
+  {k:"intel", name:"Intelligence", seat:"A2"}, {k:"sup", name:"Support", seat:"A4/A7"}
+];
 var UPGRADES = {
-  sensor:   {seat:"A2", needs:"isr", name:"Sensor fusion", cost:4, text:"Drones and early warning jets see 1 cell farther."},
-  sigint:   {seat:"A2", needs:"isr", name:"Signals intelligence", cost:2, text:"Every enemy SAM on Enhanced Sensors shows on your map."},
-  constellation:{seat:"A2", needs:"isr", name:"Satellite constellation", cost:4, text:"Your satellite photo covers two rings around the cell you pick (19 cells) instead of one (7 cells)."},
-  lraam:    {seat:"A3", needs:"sqops", name:"Long-range air-to-air missiles", cost:4, text:"Fighters shoot from 1 cell farther."},
-  pods:     {seat:"A3", needs:"wsa", name:"Advanced targeting pods", cost:4, text:"Aircraft strikes hit 15% more often, for example 70% becomes 85%."},
-  mags:     {seat:"A3", needs:"wsa", name:"Deep magazines", cost:2, text:"Bombers parked at a base or strip reload every salvo each day."},
-  boom:     {seat:"DIRMOBFOR", needs:"amh", name:"Tanker boom upgrade", cost:2, text:"Each tanker refuels 2 more aircraft."},
-  lift:     {seat:"DIRMOBFOR", needs:"amh", name:"Strategic airlift", cost:2, text:"Each airlifter carries 2 garrisons, so it can take two islands before it flies back to a base to load more."},
-  farp:     {seat:"DIRMOBFOR", needs:"amh", name:"Forward refueling points", cost:4, text:"Aircraft refuel and park on any island you hold."},
-  agile:    {seat:"A4/A7", needs:"ces", name:"Agile logistics", cost:4, text:"+2 supply a day."},
-  rrr:      {seat:"A4/A7", needs:"ces", name:"Rapid runway repair", cost:2, text:"Your engineers repair a base for 1 supply, not 2, and finish the same day."},
-  erint:    {seat:"A4/A7", needs:"ces", name:"Extended-range interceptors", cost:4, text:"SAMs reach 1 cell farther (3 cells, not 2)."}
+  boom:     {branch:"mob", ranks:2, name:"Tanker boom upgrade", text:"Each tanker refuels 1 more aircraft per rank.", rk:["Each tanker refuels 1 more aircraft.", "Each tanker refuels 2 more aircraft."]},
+  lift:     {branch:"mob", ranks:1, req:"boom", name:"Strategic airlift", text:"Each airlifter carries 2 garrisons, so it can take two islands before it flies back to a base to load more."},
+  farp:     {branch:"mob", ranks:1, req:"lift", name:"Forward refueling points", text:"Aircraft refuel and park on any island you hold."},
+  pods:     {branch:"air", ranks:2, name:"Advanced targeting pods", text:"Strikes hit 15% more often, for example 70% becomes 85%.", rk:["Aircraft strikes hit 15% more often, for example 70% becomes 85%.", "Cruise missiles hit 15% more often too."]},
+  mags:     {branch:"air", ranks:1, req:"pods", name:"Deep magazines", text:"Bombers parked at a base or strip reload every salvo each day."},
+  lraam:    {branch:"air", ranks:1, req:"mags", name:"Long-range air-to-air missiles", text:"Fighters shoot from 1 cell farther."},
+  sigint:   {branch:"intel", ranks:1, name:"Signals intelligence", text:"Every enemy SAM on Enhanced Sensors shows on your map."},
+  sensor:   {branch:"intel", ranks:2, req:"sigint", name:"Sensor fusion", text:"Drones, then early warning jets, see 1 cell farther.", rk:["Drones see 1 cell farther.", "Early warning jets see 1 cell farther too."]},
+  constellation:{branch:"intel", ranks:1, req:"sensor", name:"Satellite constellation", text:"Your satellite photo covers two rings around the cell you pick (19 cells) instead of one (7 cells)."},
+  agile:    {branch:"sup", ranks:3, name:"Agile logistics", text:"+1 supply a day per rank.", rk:["+1 supply a day.", "+2 supply a day.", "+3 supply a day."]},
+  rrr:      {branch:"sup", ranks:1, req:"agile", name:"Rapid runway repair", text:"Your engineers repair a base for 1 supply, not 2, and finish the same day."},
+  erint:    {branch:"sup", ranks:1, req:"rrr", name:"Extended-range interceptors", text:"SAMs reach 1 cell farther (3 cells, not 2)."}
 };
 var ITEMS = {
   /* resupply and surge are off sale (catalog in the engine); kept for old saves */
@@ -245,8 +250,10 @@ var SCENARIO = {
   },
   salvoStock: {},
   startSupply: {usa: 20, china: 20},
-  /* research points for upgrades (Captain Russell, 14 Dec 2026): each side gains this many a day, from day 1 */
-  researchFrom: {main: 2, forward: 0}, startResearch: {usa: 3, china: 3}
+  /* the XP bar (Captain Russell, 25 Dec 2026): every full bar is one research point. day: earned every day, island: for each
+     island held at day end, kill: for each enemy unit, building or Outpost destroyed, lab: the research station, effort: the
+     Research main effort. Each side starts with one point to spend. */
+  xp: {bar: 10, day: 5, island: 2, kill: 1, lab: 5, effort: 5}, startResearch: {usa: 1, china: 1}
 };
 
 /* Pictures in storm-front/art/ (supplied by Captain Russell, 12 Dec 2026; made from his originals by
@@ -282,7 +289,7 @@ var ISLAND_PERKS = {
   port:      {name:"Deep-water port", label:"Port: +3 supply a day", card:"", income:2, note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
   radar:     {name:"Radar site", label:"Radar: sees 3 cells around it", card:"See 3 cells around the island", note:"Radar site: the holder sees units within 3 cells of it (stealth units only next to it)."},
   fuel:      {name:"Fuel depot", label:"Fuel depot: an Outpost here rearms bombers", card:"Rearm bombers at an Outpost here", note:"Fuel depot: an Outpost or ACE strip here also rearms bombers, 1 salvo a day."},
-  lab:       {name:"Research station", label:"Research station: +1 research a day", card:"", note:"Research station: 1 extra research point a day for the holder."},
+  lab:       {name:"Research station", label:"Research station: +5 XP a day", card:"", note:"Research station: 5 extra XP a day for the holder, half a research point."},
   capital:   {name:"Regional capital", label:"Regional capital: the highest daily score", card:"", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
   ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", card:"Bigger satellite photo", note:"Satellite ground station: the holder's satellite photo covers one more ring of cells."},
   stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply, first holder only", card:"+6 supply, first holder only", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}
@@ -293,7 +300,7 @@ var ISLAND_PERKS = {
 var TRAITS = {
   usa: [
     {k:"decentral", kind:"Trait", name:"Decentralized execution", art:"t-decentral", text:"A US strike or salvo whose target is gone picks another in reach, or keeps its missile."},
-    {k:"fastres", kind:"Trait", name:"Rapid fielding", art:"t-fastres", text:"US upgrades work the day they are bought, not the next day."},
+    {k:"fastres", kind:"Trait", name:"Rapid fielding", art:"t-fastres", text:"US research works the day the A5/A9 picks it, not the next day."},
     {k:"patriot", kind:"Trait", name:"Missile defense", art:"patriot", text:"US SAM sites are 15% better at stopping cruise missiles."},
     {k:"cca", kind:"Unique unit", name:"CCA wingman", art:"cca", text:"CCA wingmen supporting fighters increase their accuracy by 15%."},
     {k:"ace", kind:"Unique building", name:"ACE strip", art:"b-ace", text:"A US garrison on a held island builds it for 3 supply. US aircraft refuel and park there."}
@@ -304,7 +311,7 @@ var TRAITS = {
     {k:"df26", kind:"Unique unit", name:"DF-26 battery", art:"df26", text:"Fires from a Chinese base at any cell within 8, then fires again every other day."}
   ]
 };
-var SF = {ISLAND_PERKS: ISLAND_PERKS, TRAITS: TRAITS, TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
+var SF = {ISLAND_PERKS: ISLAND_PERKS, TRAITS: TRAITS, TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, BRANCHES: BRANCHES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
 root.SF_DATA = SF;
 if (typeof module !== "undefined" && module.exports) module.exports = SF;
 })(typeof window !== "undefined" ? window : globalThis);

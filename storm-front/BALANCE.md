@@ -165,3 +165,5 @@ Rerun any time: `node tools/storm-front-balance.mjs 60`, and try a change withou
 _Note, 13 Dec 2026: since playtest wave 2 each side starts day 1 with 10 supply and the Logistics main effort is +2 supply; the numbers above were measured before that._
 
 _Note, 25 Dec 2026, after the six-seat rework was taken out and Force protection dropped: 162 Classic matches, USA 79, China 82, draws 1; 162 random maps, USA 87, China 74, draws 1._
+
+_Note, 25 Dec 2026, with the research tree and the XP bar: 162 Classic matches, USA 73, China 84, draws 5; 162 random maps, USA 78, China 82, draws 2. A side earned 6 to 10 research points in most matches._

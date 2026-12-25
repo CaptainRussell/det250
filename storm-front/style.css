@@ -2777,3 +2777,48 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 @keyframes fxrefog{from{opacity:0}}
 .cell.refog::after{animation:fxrefog .5s ease}
 @media (prefers-reduced-motion:reduce){.cell.refog::after{animation:none}}
+
+/* Force Development since the research tree (Captain Russell, 25 Dec 2026): two tabs, so both get larger pictures.
+   Buildings and units: 3 + 3 across makes six rows. */
+@container fd (min-width:521px){
+  .ttbody{--ttw:min(calc((100cqw - 170px) / 6),calc((100cqh - 172px) / 6 * 16 / 9))}
+  .ttr,.ttr.tthd{grid-template-columns:78px minmax(0,1fr) minmax(0,1fr)!important}
+  .ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow{grid-template-columns:repeat(3,var(--ttw))}
+}
+@container fd (min-width:521px) and (max-width:900px){
+  .ttbody{--ttw:min(calc((100cqw - 104px) / 6),calc((100cqh - 112px) / 6 * 16 / 9))}
+  .ttr,.ttr.tthd{grid-template-columns:50px minmax(0,1fr) minmax(0,1fr)!important}
+}
+@container fd (max-width:520px){.ttr,.ttr.tthd{grid-template-columns:44px repeat(2,minmax(0,1fr))!important}}
+.tttabs button{padding:5px 14px;min-height:32px;font-weight:700} .tttabs button.on{background:var(--d250-pick);color:var(--d250-on-pick)}
+.ttxp{display:inline-flex;align-items:center;gap:12px;margin-left:auto} .ttxp+.ttx,.ttwrap.dock .ttxp+.ttx{margin-left:0}
+.ttxp .amt b{font-size:22px} .ttxp .amt .ico-rp{width:28px;height:28px}
+/* the XP bar: ten segments to a research point */
+.xpb{display:inline-flex;align-items:center;gap:7px;white-space:nowrap} .xpb b{font-size:11.5px!important;font-weight:800;color:var(--d250-soft)!important;font-variant-numeric:tabular-nums}
+.xps{display:inline-flex;gap:2px;padding:2px;border-radius:5px;background:#0a0c12;box-shadow:inset 0 0 0 1px var(--d250-line-strong)}
+.xps i{width:7px;height:10px;border-radius:1.5px;background:#2a2d38} .xps i.on{background:#b99cff}
+.ttxp .xps i{width:11px;height:14px}
+.stcard .xpb{margin:2px 0 6px} .stcard .xps i{width:16px;height:14px}
+.rpt .supl{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+/* the research tree */
+.ttbody.tree{display:grid;place-items:center;overflow:auto;padding:8px 14px 12px}
+.rtree{--rw:min(calc((100cqw - 100px) / 4),calc((100cqh - 184px) / 3 * 16 / 9));display:grid;grid-template-columns:repeat(4,var(--rw));gap:0 22px;justify-content:center}
+.rbr{display:flex;flex-direction:column;align-items:center;min-width:0}
+.rbr h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px;white-space:nowrap} .rbr h4 img{width:26px;height:26px;border-radius:7px}
+.rln{width:4px;height:20px;border-radius:0;background:var(--d250-line-strong)} .rln.on{background:var(--d250-go,#22a35a)}
+.rt{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:2px solid var(--d250-line-strong);border-radius:11px;overflow:hidden;background:var(--d250-surface-2);cursor:pointer}
+.rt>img{display:block;width:100%;height:100%;object-fit:cover}
+.rt.lockd>img{filter:grayscale(1) brightness(.5)} .rt.poor:not(.part)>img{filter:saturate(.55) brightness(.72)}
+.rt.done{border-color:#4ade80} .rt.open{border-color:var(--d250-go,#22a35a);box-shadow:0 0 0 1px #4ade80,0 0 16px rgba(74,222,128,.45)}
+.rt[data-rel=need]{outline:2px dashed var(--d250-pick);outline-offset:2px}
+.rt.on{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick)}
+.rt:hover{border-color:var(--d250-ink)} .rt:focus-visible{outline:3px solid var(--d250-pick);outline-offset:2px}
+.rt .ctl{position:absolute;left:6px;top:6px} .rt .rsoon{position:absolute;left:6px;top:6px;padding:2px 8px;border-radius:6px;background:rgba(10,12,18,.85);color:var(--d250-ink);font-size:11.5px;font-style:normal;font-weight:800}
+.rkn{position:absolute;right:6px;bottom:6px;min-width:26px;padding:1px 8px;border-radius:7px;background:rgba(10,12,18,.88);color:#fff;font-size:15px;line-height:22px;text-align:center;font-variant-numeric:tabular-nums} .rt.done .rkn{color:#7ee2a8}
+.rkl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px} .rkl li{display:flex;gap:9px;align-items:flex-start;color:var(--d250-soft);font-size:14px;line-height:1.35}
+.rkl li>i{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--d250-line-strong);font-style:normal;font-size:12px;font-weight:800;line-height:19px;text-align:center}
+.rkl li.on>i{background:#1d7a44;border-color:#4ade80;color:#fff} .rkl li.next{color:var(--d250-ink)} .rkl li.next>i{border-color:var(--d250-ink)} .rkl em{font-style:normal;color:var(--d250-pick)}
+@container fd (max-width:900px){.rtree{--rw:min(calc((100cqw - 52px) / 4),calc((100cqh - 138px) / 3 * 16 / 9));gap:0 10px}.rbr h4{font-size:12.5px;gap:5px;margin-bottom:5px}.rbr h4 img{width:20px;height:20px}.rln{height:12px}.ttbody.tree{padding:4px 8px 6px}.tttabs button{padding:3px 9px;min-height:28px;font-size:12.5px}.ttxp .xps i{width:7px;height:10px}.ttxp{gap:7px}.rkn{font-size:12.5px;line-height:18px;right:4px;bottom:4px;padding:0 6px}}
+@container fd (max-width:520px){.rtree{--rw:calc((100cqw - 34px) / 4);gap:0 6px}.rbr h4 img{display:none}.rbr h4{font-size:10.5px}.rkn{font-size:10.5px;line-height:15px;min-width:0;padding:0 4px}.rt{border-radius:7px}.tthead{flex-wrap:wrap}.tthead>b{display:none}.ttbody.tree{place-items:start center}}
+.rbr h4 img{flex:none;width:26px!important;height:26px!important;object-fit:cover}
+@container fd (min-width:901px){.rln{height:clamp(20px,calc((100cqh - 150px - var(--rw) * 27 / 16) / 2.6),54px)}}

@@ -1,14 +1,14 @@
 # Storm Front: how the USA and China differ
 
-A near mirror match: both sides share the core rules, seats, buildings, upgrades and economy. What differs is listed here, taken from `data.js`, `engine.js`, `COMBAT.md` and `BALANCE.md` (24 Dec 2026). Change this file when one of those changes.
+A near mirror match: both sides share the core rules, seats, buildings, research tree and economy. What differs is listed here, taken from `data.js`, `engine.js`, `COMBAT.md` and `BALANCE.md` (25 Dec 2026). Change this file when one of those changes.
 
 ## The same on both sides
 
 - Six staff seats with the same titles (JFACC, DIRMOBFOR, A3, A2/A6, A4/A7, A5/A9).
-- Starting force: 7 units at the Main Base (1 air superiority fighter, 1 airlifter, 1 garrison, 1 ISR drone, 1 SAM battery, 1 engineer team, the satellite), 20 supply, 3 research points, no buildings and no Outposts.
-- Income: 8 supply and 2 research points a day from the Main Base, 2 supply from each open Outpost, plus islands and Agile logistics.
+- Starting force: 7 units at the Main Base (1 air superiority fighter, 1 airlifter, 1 garrison, 1 ISR drone, 1 SAM battery, 1 engineer team, the satellite), 20 supply, 1 research point, no buildings and no Outposts.
+- Income: 8 supply a day from the Main Base, 2 from each open Outpost, plus islands and Agile logistics. 5 XP a day, more for islands held and enemies destroyed; 10 XP make 1 research point.
 - Bases: a Main Base has 8 hit points (destroying it wins the match at once), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time, and an engineer team (RED HORSE for the USA, Airfield engineers for China, same numbers) builds each one: it stays put and the Outpost opens at the end of the next day. The same team repairs damaged bases (2 supply: runway open and up to 2 hit points back by the end of the next day). Bases can be struck from day 1.
-- The same production buildings, support buildings, 12 upgrades (same research point costs) and decoys. The same SAM postures (Enhanced Sensors, Stealth, Hit and Run), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs and engineer teams move 2 cells a day over land.
+- The same production buildings, support buildings, the same research tree (12 items, 17 ranks, 1 research point each) and decoys. The same SAM postures (Enhanced Sensors, Stealth, Hit and Run), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs and engineer teams move 2 cells a day over land.
 - The same five COAs, the same six perks (one ability for the whole match) and the same five main efforts.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries are the same except against missiles (below).
 - The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), up to 2 A2 designated targets a day, and tankers that refuel within 3 cells.
@@ -39,7 +39,7 @@ With both seen and in range, an F-22 hits a J-20 70% of the time and a J-20 hits
 ## Traits
 
 - **Economy, China:** every unit costs 1 less supply (2 at least).
-- **Upgrades, USA:** a US upgrade works the day it is bought; China's is ready the next day.
+- **Research, USA:** US research works the day it is picked; China's starts the next day.
 - **Integrated air defense, China:** a Chinese SAM fires at any aircraft its side sees, and reaches 1 cell farther on a Chinese base. A US SAM fires only at what its own radar sees.
 - **Patriot vs HQ-9:** the Patriot stops a CJ-20 or a DF-26 70% of the time. The HQ-9 stops an ordinary missile 55% of the time, and the stealthy JASSM-ER only 40%.
 - **Decentralized execution, USA** (mission command; Captain Russell, 22 Dec 2026): a US strike or salvo whose target is gone picks another target in reach by itself, and a bomber with nothing in range keeps its salvo; China's finds nothing and the missile is spent (`adapt` in the engine; rules in COMBAT.md). It replaced a daily supply allowance.
