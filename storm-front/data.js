@@ -258,8 +258,8 @@ var SCENARIO = {
   /* Starting force for each side (Captain Russell, 22 Dec 2026: 7 units, 6 since cyber left on 24 Dec, so the opening days are about what to build):
      unit type, base. */
   start: {
-    usa: [["f22","usa-main"],["c17","usa-main"],["garrison","usa-main"],["rq4","usa-main"],["patriot","usa-main"],["redhorse","usa-main"],["kh11",null]],
-    china: [["j20","cn-main"],["y20","cn-main"],["garrison","cn-main"],["wz7","cn-main"],["hq9","cn-main"],["cneng","cn-main"],["yaogan",null]]
+    usa: [["f22","usa-main"],["c17","usa-main"],["garrison","usa-main"],["e3","usa-main"],["patriot","usa-main"],["redhorse","usa-main"],["kh11",null]],
+    china: [["j20","cn-main"],["y20","cn-main"],["garrison","cn-main"],["kj500","cn-main"],["hq9","cn-main"],["cneng","cn-main"],["yaogan",null]]
   },
   salvoStock: {},
   startSupply: {usa: 10, china: 10},

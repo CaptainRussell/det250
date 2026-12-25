@@ -324,7 +324,7 @@ Since 22 Dec 2026 (Captain Russell: the opening days are about what to build): 7
 - 1 air superiority fighter (F-22 / J-20) and 1 airlift (C-17 / Y-20).
 - 1 garrison, waiting for the airlifter.
 - 1 engineer team (RED HORSE / Airfield engineers), which builds the Outposts.
-- 1 ISR drone (RQ-4 / WZ-7).
+- 1 radar plane (E-3G / KJ-500; Captain Russell, 25 Dec 2026: it replaced the scout drone, so Track and Target works from day 1 and the staff has a high-value aircraft to protect).
 - 1 SAM (Patriot / HQ-9).
 - 1 recon satellite.
 

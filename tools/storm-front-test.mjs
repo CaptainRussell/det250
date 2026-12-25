@@ -860,6 +860,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const pin = (g) => { g.lastInject = 99; return g; };
   let g = pin(real({ seed: 70 }));
   ok(g.units.filter(u => u.side === "usa").length === 7 && g.units.filter(u => u.side === "china").length === 7, "tech tree: 7 starting units a side");
+  ok(["usa", "china"].every(sd => g.units.filter(u => u.side === sd && globalThis.SF_DATA.UNITS[u.type].role === "Early warning").length === 1 && !g.units.some(u => u.side === sd && globalThis.SF_DATA.UNITS[u.type].role === "ISR drone")), "tech tree: each side starts with a radar plane in place of the scout drone");
   ok(g.supply.usa === 10 && g.supply.china === 10 && !g.buildings.length, "tech tree: 10 supply and no buildings to start");
   ok(!g.units.some(u => E.UNITS[u.type].role === "Bomber"), "tech tree: no bombers to start");
   let cat = E.catalog(g, "usa");
