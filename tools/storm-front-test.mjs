@@ -331,6 +331,8 @@ function pack(g, c) {
     const add = (g, side, type, label, x, y, o) => { const u = { id: "t" + (g.nextId++), side, type, label, hp: E.UNITS[type].hp, x, y, parked: false, alive: true, ...(o || {}) }; g.units.push(u); return u; };
     let g = N(40), a = byLabel(g, "usa", "F-22 1"), n0 = Math.max(...E.moveCells(g, a).map(c => E.dist(a.x, a.y, c[0], c[1])));
     give(g, "usa", { cruise: 1 }); ok(n0 === 4 && Math.max(...E.moveCells(g, a).map(c => E.dist(a.x, a.y, c[0], c[1]))) === 5, "Supercruise: the F-22 moves 5, up from 4");
+    { const q = E.newGame({ seed: 30 }), f = q.units.find(u => u.type === "f22"), far = () => Math.max(...E.moveCells(q, f).map(c => E.dist(f.x, f.y, c[0], c[1])));
+      f.type = "f35"; const before = far(); give(q, "usa", { cruise: 1 }); ok(before === 4 && far() === 5, "Supercruise: the F-35A moves 5 too, up from 4"); }
     { const f = place(g, "usa", "F-35A 1", 8, 4), t = byLabel(g, "china", "HQ-9 1"), b2 = place(g, "usa", "B-2 1", 8, 5), o = { target: [t.x, t.y] };
       const s0 = E.odds(g, f, t, "strike", o).pct, m0 = E.odds(g, b2, t, "salvo", o).pct; give(g, "usa", { pods: 1 });
       const s1 = E.odds(g, f, t, "strike", o).pct, m1 = E.odds(g, b2, t, "salvo", o).pct; give(g, "usa", { pods: 2 });
@@ -349,7 +351,16 @@ function pack(g, c) {
       give(g, "usa", { lift: 1, boom: 1 }); ok(E.cargoCap(g, c) === 2 && E.tankCap(g, "usa", k) === 3 && E.tankerReach(g, "usa") === 3, "Strategic airlift carries 2; Tanker boom refuels 3");
       give(g, "usa", { boom: 2 }); ok(E.tankerReach(g, "usa") === 4 && E.tankerReach(g, "china") === 3, "then the tanker reaches 4");
       const q1 = E.addUnit(g, "usa", "garrison", [c.x, c.y]), q2 = E.addUnit(g, "usa", "redhorse", [c.x, c.y]), sm = g.units.find(u => u.type === "patriot" && u.x === c.x && u.y === c.y);
-      ok(E.loadWhy(g, "usa", c, [q1.id, sm.id]) !== "" && E.loadWhy(g, "usa", c, [q1.id, q2.id]) === "" && E.lockCargo(g, "usa", c.id, [q1.id, q2.id]) && q1.aboard === c.id && q2.aboard === c.id, "a garrison and a RED HORSE team ride together; a SAM flies alone"); }
+      ok(E.loadWhy(g, "usa", c, [q1.id, sm.id]) !== "" && E.loadWhy(g, "usa", c, [q1.id, q2.id]) === "" && E.lockCargo(g, "usa", c.id, [q1.id, q2.id]) && q1.aboard === c.id && q2.aboard === c.id, "a garrison and a RED HORSE team ride together; a SAM flies alone");
+      /* one at a time (his bug, 25 Dec 2026): the second slot was empty with no way to fill it */
+      E.unloadNow(g, "usa", c.id, q1.id); E.unloadNow(g, "usa", c.id, q2.id); E.lockCargo(g, "usa", c.id, [q2.id]);
+      ok(E.cargoRoom(g, c) === 1 && E.loadWhy(g, "usa", c, [sm.id]) !== "" && !E.lockCargo(g, "usa", c.id, [q2.id]), "one aboard, one slot open: no SAM, and not the same team twice");
+      const v = E.validate(g, "usa", { units: { [c.id]: { load: [q1.id] } } }), r = E.resolve(g, { usa: { units: { [c.id]: { load: [q1.id] } } } }).state;
+      ok(!v.errors.length && E.unitById(r, q1.id).aboard === c.id && E.unitById(r, q2.id).aboard === c.id, "a load order adds to what is aboard");
+      ok(E.lockCargo(g, "usa", c.id, [q1.id]) && q1.aboard === c.id && q2.aboard === c.id && E.cargoRoom(g, c) === 0 && !E.validate(g, "usa", { units: { [c.id]: { load: [q1.id], loadLock: true } } }).errors.length, "the garrison joins the RED HORSE team already aboard");
+      /* orders given before the unit was packed don't linger, and a packed unit has no moves (25 Dec 2026) */
+      E.unloadNow(g, "usa", c.id, q2.id); const od = { units: { [q2.id]: { to: [c.x, c.y] }, [c.id]: { load: [q2.id], loadLock: true } } };
+      ok(E.lockCargo(g, "usa", c.id, [q2.id], od) && !od.units[q2.id] && od.units[c.id] && E.moveCells(g, q2, od).length <= 1 && !E.validate(g, "usa", od).errors.length, "loading a unit drops its own orders, and it can't move while packed"); }
     { const p = byLabel(g, "usa", "Patriot 1"), h = byLabel(g, "china", "H-6K 1"), o0 = E.odds(g, p, h, "intercept", {}).pct, a0 = E.odds(g, p, h, "sam", {}).pct; give(g, "usa", { mdef: 1 });
       ok(o0 === 55 && E.odds(g, p, h, "intercept", {}).pct === 70 && E.odds(g, p, h, "sam", {}).pct === a0, "Missile defense: Patriots stop missiles 70%, up from 55%, aircraft no better"); }
     { const s1 = N(31), dr = s1.units.find(u => u.type === "rq4"), ew = s1.units.find(u => u.type === "e3"), see = () => [E.sensorOf(s1, dr).see, E.sensorOf(s1, ew).see].join(); const z = [see()]; give(s1, "usa", { sensor: 1 }); z.push(see()); give(s1, "usa", { sensor: 2 }); z.push(see());
@@ -399,7 +410,7 @@ function pack(g, c) {
   v = rawValidate(g, "usa", { buyA2: [dbuy], approve: {} });
   ok(v.orders.buy.length === 0 && /approval/.test(v.errors[0] || ""), "a decoy needs the JFACC's approval");
   v = rawValidate(g, "usa", { buyA2: [dbuy], approve: { k: true } });
-  ok(v.orders.buy.length === 1 && v.spend === 2 && !v.errors.length, "approved, the decoy goes on order for 2");
+  ok(v.orders.buy.length === 1 && v.spend === 1 && !v.errors.length, "approved, the decoy goes on order for 1");
   {
     const dv = rawValidate(g, "usa", { buyA2: [dbuy], buyA3: [{ id: "d1", item: "unit:f22", at: "usa-main" }], approve: { k: false, d1: false } });
     ok(!dv.orders.buy.length && !dv.errors.length, "denied by the JFACC: the decoy and the buy are dropped with no error");
@@ -434,6 +445,15 @@ function pack(g, c) {
   r = E.resolve(g, { china: { units: { [df.id]: { fire: { x: 7, y: 2 } } } } });
   ok(r.events.some(e => e.k === "launch" && /DF-26/.test(e.text)), "the DF-26 fires");
   ok(E.validate(pin(r.state), "china", { units: { [df.id]: { fire: { x: 7, y: 2 } } } }).errors.some(e => /reloading/.test(e)), "then reloads for 2 turns");
+  // it drives 1 cell a day over its own land and fires from where it ends the day (Captain Russell, 25 Dec 2026)
+  { const go = E.moveCells(g, df).filter(c => c[0] !== df.x || c[1] !== df.y);
+    ok(go.length > 0 && go.every(c => E.dist(c[0], c[1], df.x, df.y) === 1 && E.friendlyLand(g, "china", c[0], c[1])), "the DF-26 can move 1 cell over its own land (" + go.length + " cells)");
+    let hit = null;
+    for (const c of go) for (let y = 0; y < SC.h && !hit; y++) for (let x = 0; x < SC.w && !hit; x++) if (E.dist(c[0], c[1], x, y) === 8 && E.dist(df.x, df.y, x, y) === 9) hit = { to: c, fire: { x, y } };
+    ok(hit && !E.validate(g, "china", { units: { [df.id]: hit } }).errors.length, "moving up puts a target 9 cells away in range");
+    ok(E.validate(g, "china", { units: { [df.id]: { fire: hit.fire } } }).errors.length === 1, "which is out of range if it stays put");
+    const z = E.resolve(g, { china: { units: { [df.id]: hit } } }), d2 = z.state.units.find(u => u.id === df.id);
+    ok(d2.x === hit.to[0] && d2.y === hit.to[1] && z.events.some(e => e.k === "launch" && /DF-26/.test(e.text)), "it moves, then fires the same day"); }
 
   // an airlifter that lands its garrison goes back to a base for the next one
   g = pin(E.newGame({ seed: 35 })); g.supply.usa = 10;
@@ -467,11 +487,11 @@ function pack(g, c) {
     SC.islands.forEach(i => { h.islands[i.id].holder = "usa"; });
     let hop = false; for (let x = 0; x < SC.w; x++) for (let y = 0; y < SC.h; y++) if (E.friendlyLand(h, "usa", x, y) && !E.islandAt(x, y)) { p.x = x; p.y = y; p.type = "decoy"; p.looks = "patriot"; if (E.moveCells(h, p, {}).some(c => E.islandAt(c[0], c[1]))) hop = true; }
     p.type = "patriot"; ok(!hop, "a decoy never drives across the sea to an island"); }
-  ok(E.UNITS.decoy.see === 2 && E.UNITS.decoy.move === 3 && E.UNITS.decoy.cost === 2, "a decoy costs 2, moves 3 and sees 2 cells");
+  ok(E.UNITS.decoy.see === 2 && E.UNITS.decoy.move === 3 && E.UNITS.decoy.cost === 1, "a decoy costs 1, moves 3 and sees 2 cells");
   ok(/look like/.test(E.validate(g, "usa", { units: { [dcy.id]: { looks: "j20" } } }).errors[0] || ""), "a decoy can't look like the enemy's types");
   g = pin(E.resolve(g, { usa: { units: { [dcy.id]: { looks: "f22" } } } }).state);
   place(g, "usa", "Decoy 1", 14, 10);
-  ok(dcy && r.state.supply.usa === 10 - 2 + 12, "a decoy costs 2");
+  ok(dcy && r.state.supply.usa === 10 - 1 + 12, "a decoy costs 1");
   place(g, "china", "WZ-7 1", 12, 10);
   let cv = E.view(g, "china").enemies.find(e => e.id === dcy.id);
   ok(cv && cv.type === "f22" && /^F-22/.test(cv.label), "China sees the decoy as an F-22");
@@ -815,7 +835,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   const pin = (g) => { g.lastInject = 99; return g; };
   let g = pin(real({ seed: 70 }));
   ok(g.units.filter(u => u.side === "usa").length === 7 && g.units.filter(u => u.side === "china").length === 7, "tech tree: 7 starting units a side");
-  ok(g.supply.usa === 20 && g.supply.china === 20 && !g.buildings.length, "tech tree: 20 supply and no buildings to start");
+  ok(g.supply.usa === 10 && g.supply.china === 10 && !g.buildings.length, "tech tree: 10 supply and no buildings to start");
   ok(!g.units.some(u => E.UNITS[u.type].role === "Bomber"), "tech tree: no bombers to start");
   let cat = E.catalog(g, "usa");
   ok(cat.find(c => c.item === "unit:f35").locked && cat.find(c => c.item === "unit:f35").needs === "sqops", "fighters are locked until Squadron Operations stands");
@@ -1113,7 +1133,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     for (const layout of [null, "ew", "ns", "nesw", "nwse"]) for (let n = 0; n < (layout ? 6 : 1); n++) {
       const q = rawNew({ seed: "boat" + n, map: layout ? { seed: "m" + n, layout, n: 3 } : undefined }); E.setPerk(q, "china", "fleet");
       const b = boatOf(q), m = q.bases["cn-main"], cells = E.moveCells(q, b);
-      ok(b && sea([b.x, b.y]) && cells.length > 6 && cells.every(c => sea(c) && E.dist(c[0], c[1], b.x, b.y) <= 2), (layout || "classic") + " " + n + ": the boat starts at sea by the Main Base (" + E.dist(b.x, b.y, m.x, m.y) + " steps) and stays on the water");
+      ok(b && sea([b.x, b.y]) && cells.length > 6 && cells.every(c => sea(c) && E.dist(c[0], c[1], b.x, b.y) <= 3), (layout || "classic") + " " + n + ": the boat starts at sea by the Main Base (" + E.dist(b.x, b.y, m.x, m.y) + " steps) and stays on the water");
     }
     const q = quiet(rawNew({ seed: 131 })); E.setPerk(q, "china", "fleet"); E.setPerk(q, "china", "fleet");
     ok(q.units.filter(u => u.type === "boat").length === 1 && !E.catalog(q, "china").some(c => /boat/.test(c.item)) && E.validate(q, "china", { buyA2: [{ item: "unit:boat" }] }).errors.length > 0, "one boat, and no way to buy another");
@@ -1128,8 +1148,8 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
       const z = E.resolve(h, { usa: { units: o } }); ok(boatOf(z.state).alive && boatOf(z.state).hp === 1 && !z.events.some(e => e.target === bt.id), "nothing the USA fires hits the boat");
     }
     // its sight opens the fog, and it moves with the day
-    const s0 = E.visibility(h, "china"), to = E.moveCells(h, bt).find(c => c[0] !== bt.x || c[1] !== bt.y), z = E.resolve(h, { china: { units: { [bt.id]: { to } } } });
-    ok(boatOf(z.state).x === to[0] && boatOf(z.state).y === to[1] && s0.cells["7,3"], "the boat sees 2 cells and moves 2 cells a day at sea");
+    const s0 = E.visibility(h, "china"), to = E.moveCells(h, bt).find(c => E.dist(c[0], c[1], bt.x, bt.y) === 3), z = E.resolve(h, { china: { units: { [bt.id]: { to } } } });
+    ok(boatOf(z.state).x === to[0] && boatOf(z.state).y === to[1] && s0.cells["7,3"], "the boat sees 2 cells and moves 3 cells a day at sea");
     // an older save with a perk that is gone plays on without one
     const old = quiet(E.newGame({ seed: 133 })); old.sidePerk = { usa: "air", china: "sustain" };
     ok(!E.hasPerk(old, "usa", "air") && E.outpostCost(old, "china") === 5 && E.resolve(old, {}).state && E.view(old, "usa"), "a perk that left the game counts as none in an older save");
@@ -1692,6 +1712,11 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   }
   E.view(def, "usa"); ok(E.SCENARIO.turns === 10, "each match reads its own length");
 }
+
+// The A4/A7 reloads bombers it doesn't fly (25 Dec 2026)
+{ const g = E.newGame({ seed: 207 }), m = Object.values(g.bases).find(q => q.side === "usa" && q.kind === "main"), u = E.addUnit(g, "usa", "b2", [m.x, m.y]); u.salvos = 0; m.stock = 0;
+  ok(E.seatTeam("A4/A7").includes("reload") && !E.seatTeam("A3").includes("reload") && !E.seatOrders("A4/A7", u), "the reload belongs to the A4/A7, the bomber to the A3");
+  const v = E.validate(g, "usa", { units: {}, reload: [u.id] }); ok(!v.errors.length && E.unitById(E.resolve(g, { usa: { units: {}, reload: [u.id] } }).state, u.id).salvos >= 1, "a parked bomber takes its reload"); }
 
 // Messages between the White Cell laptop and the seats (Captain Russell, 24 Dec 2026): PeerJS refuses a JSON message of
 // 16,300 bytes or more, so net.js must split big ones, in both directions, and put them back together

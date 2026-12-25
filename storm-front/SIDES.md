@@ -5,7 +5,7 @@ A near mirror match: both sides share the core rules, seats, buildings, planning
 ## The same on both sides
 
 - Six staff seats with the same titles (JFACC, DIRMOBFOR, A3, A2/A6, A4/A7, A5/A9).
-- Starting force: 7 units at the Main Base (1 air superiority fighter, 1 airlifter, 1 garrison, 1 ISR drone, 1 SAM battery, 1 engineer team, the satellite), 20 supply, 1 research point, no buildings and no Outposts.
+- Starting force: 7 units at the Main Base (1 air superiority fighter, 1 airlifter, 1 garrison, 1 ISR drone, 1 SAM battery, 1 engineer team, the satellite), 10 supply, 1 research point, no buildings and no Outposts.
 - Income: 8 supply a day from the Main Base, 2 from each open Outpost, plus islands. 5 XP a day, more for islands held and enemies destroyed; 10 XP make 1 research point.
 - Bases: a Main Base has 8 hit points (destroying it wins the match at once), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time, and an engineer team (RED HORSE for the USA, Airfield engineers for China, same numbers) builds each one: it stays put and the Outpost opens at the end of the next day. The same team repairs damaged bases (2 supply: runway open and up to 2 hit points back by the end of the next day). Bases can be struck from day 1.
 - The same production buildings, support buildings, and the same decoys. The same SAM postures (Enhanced Sensors, Rapid Deployment), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs and engineer teams move 2 cells a day over land.
@@ -37,14 +37,14 @@ There are no starting traits (Captain Russell, 25 Dec 2026). What used to be a t
 | Branches | Air Dominance, Global Reach, Information Advantage | Rocket Force, Integrated Air Defense, Mass |
 | Top talents | First look, first shot; Island bases; Signals intelligence | Rapid relaunch; Layered defense; Swarm |
 
-Only China has a unit of its own, the **DF-26 battery** (cost 6, A3, needs the Weapons Storage Area and the DF-26 talent): it stands on a Chinese base and fires at any cell within 8 every other day, 2 damage, intercepted like a salvo. The CCA wingman, the ACE strip, Decentralized execution and Rapid fielding left the game the same day.
+Only China has a unit of its own, the **DF-26 battery** (cost 6, A3, needs the Weapons Storage Area and the DF-26 talent): it moves 1 cell a day over land and fires at any cell within 8 every other day, 2 damage, intercepted like a salvo. The CCA wingman, the ACE strip, Decentralized execution and Rapid fielding left the game the same day.
 
 ## COAs and perks
 
 Both sides pick from the same five COAs (Island hop; Sweep, then seize; Strike their base; Turtle defense; Feint and land). Each side has its own perk, one ability for the whole match (two more a side are still to come):
 
 - USA, Second look: 2 satellite photos a day, not 1.
-- China, Fishing Fleet: a free fishing boat that moves 2 cells a day at sea and sees 2. The USA can see it but can't fire on it.
+- China, Fishing Fleet: a free fishing boat that moves 3 cells a day at sea and sees 2. The USA can see it but can't fire on it.
 
 Both perks go to the A2/A6: the USA looks from orbit wherever it likes, China watches from the water, where the boat has to get there first.
 

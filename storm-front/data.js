@@ -71,17 +71,18 @@ var UNITS = {
   /* ---- China's Fishing Fleet perk brings it (Captain Russell, 25 Dec 2026): never bought. It moves over open sea only, and
      the USA may see it but can't fire on it ---- */
   boat: {name:"Fishing boat", short:"Fishing boat", tag:"BOAT", side:"china", role:"Fishing boat", seat:"A2", cost:0, hp:1, kind:"sea", free:true,
-         move:2, see:2, seeStealth:1, stealth:0, evade:0},
+         move:3, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A2/A6 aims it: the recon satellite ---- */
   kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
   yaogan:{name:"Yaogan", short:"Yaogan", side:"china", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
   /* ---- side-only units (week 3) ---- */
-  /* Stands on a Chinese base and fires at a base, a parked aircraft or a building up to 8 cells away, once every 2 turns. */
+  /* Arrives at a Chinese base, drives 1 cell a day over China's own land and fires from where it ends the day at a base, a
+     parked aircraft or a building up to 8 cells away, once every 2 turns (Captain Russell, 25 Dec 2026: it moves). */
   df26: {name:"DF-26 battery", short:"DF-26", needs:"wsa", talent:"tel", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground",
-         move:0, see:1, seeStealth:1, stealth:0, evade:0, missile:{range:8, every:2, dmg:2}},
+         move:1, see:1, seeStealth:1, stealth:0, evade:0, missile:{range:8, every:2, dmg:2}},
   /* ---- A2: a decoy looks like a real unit on the enemy's map until it is hit.
      A unit since 23 Dec 2026 (Captain Russell): bought once the ISR Operations Center stands, it arrives at that base and drives over land ---- */
-  decoy: {name:"Decoy", short:"Decoy", needs:"isr", side:"both", role:"Decoy", seat:"A2", cost:2, hp:1, kind:"decoy",
+  decoy: {name:"Decoy", short:"Decoy", needs:"isr", side:"both", role:"Decoy", seat:"A2", cost:1, hp:1, kind:"decoy",
          move:3, see:2, seeStealth:1}
 };
 
@@ -136,7 +137,7 @@ var BRANCHES = [
 ];
 var UPGRADES = {
   /* ---- USA: quality and reach ---- */
-  cruise:   {side:"usa", branch:"air", ranks:1, art:"tal-cruise", name:"Supercruise", text:"The F-22 moves 5 cells a day, up from 4."},
+  cruise:   {side:"usa", branch:"air", ranks:1, art:"tal-cruise", name:"Supercruise", text:"The F-22 and F-35A move 5 cells a day, up from 4."},
   pods:     {side:"usa", branch:"air", ranks:2, req:"cruise", art:"u-pods", name:"Targeting pods", text:"Strikes hit 15% more often.", rk:["Aircraft strikes hit 15% more often. The F-35A goes from 70% to 85%.", "Cruise missiles hit 15% more often too."]},
   swing:    {side:"usa", branch:"air", ranks:1, req:"pods", art:"tal-swing", name:"Swing role", text:"An F-35A can fight other jets and still strike or hit a SAM the same day."},
   firstlook:{side:"usa", branch:"air", ranks:1, req:"swing", art:"tal-firstlook", name:"First look, first shot", text:"US fighters shoot from 2 cells away, up from 1."},
@@ -265,7 +266,7 @@ var SCENARIO = {
     china: [["j20","cn-main"],["y20","cn-main"],["garrison","cn-main"],["wz7","cn-main"],["hq9","cn-main"],["cneng","cn-main"],["yaogan",null]]
   },
   salvoStock: {},
-  startSupply: {usa: 20, china: 20},
+  startSupply: {usa: 10, china: 10},
   /* the XP bar (Captain Russell, 25 Dec 2026): every full bar is one research point. day: earned every day, island: for each
      island held at day end, kill: for each enemy unit, building or Outpost destroyed, lab: the research station, effort: the
      Research main effort. Each side starts with one point to spend. */

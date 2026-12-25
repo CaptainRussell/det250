@@ -170,7 +170,7 @@ Both sides' orders resolve together, in this order:
    - A garrison moves 1 cell a day on its own island (the DIRMOBFOR orders it).
    - A typhoon's area is closed to aircraft: none may end its move there.
    - A tanker inside a volcanic ash cloud (inject) refuels no one.
-   - SAMs move up to 2 cells a day and decoys up to 3 (Captain Russell, 23 Dec 2026), only over land: every cell on the way must be their own coast, their own base or an island their side holds, so they never cross the sea (`roadCells`).
+   - SAMs move up to 2 cells a day, decoys up to 3 (Captain Russell, 23 Dec 2026) and the DF-26 1 (25 Dec 2026), only over land: every cell on the way must be their own coast, their own base or an island their side holds, so they never cross the sea (`roadCells`).
 3. **Sensors.** Each side's picture is worked out after the move, from its aircraft, drones, radar planes, SAMs and islands (the satellite photo was taken before the move).
 4. **Air combat.**
    - Every fighter armed for air-to-air fires once, and a jet that is shot down still fires this turn.
@@ -200,11 +200,11 @@ Both sides' orders resolve together, in this order:
      - Each salvo flies to a cell within the bomber's salvo range: 4 for the JASSM-ER, 5 for the CJ-20 (6 until the tech tree tuning, 16 Dec 2026).
      - Every enemy SAM with missiles left, not silenced by SEAD, within its SAM reach of the target gets one try to intercept it, until one succeeds. A SAM has 2 intercepts a turn.
      - A salvo that gets through rolls to hit and does 2 damage.
-   - **DF-26 (China):** the battery stands on a Chinese base and fires at any cell within 8, then fires again two days later (every other day: day 1, day 3, day 5; every day with Rapid relaunch). The DF-26 talent unlocks buying it. It flies and is intercepted like a salvo (a Patriot stops it 55% of the time, 70% with Missile defense), rolls at step 4 (70%) and does 2 damage.
+   - **DF-26 (China):** the battery arrives at a Chinese base, moves 1 cell a day over land like a SAM (Captain Russell, 25 Dec 2026), and fires at any cell within 8 of where it ends the day, then fires again two days later (every other day: day 1, day 3, day 5; every day with Rapid relaunch). The DF-26 talent unlocks buying it. It flies and is intercepted like a salvo (a Patriot stops it 55% of the time, 70% with Missile defense), rolls at step 4 (70%) and does 2 damage.
    - **Shipping lane:** a strike or salvo into a cell of a shipping lane inject costs the striking side 5 VP.
 7. **Logistics.**
    - **Reloads (A4/A7, 21 Dec 2026):** the side gets 2 reloads a day and 1 more for each Munitions Storage on its own ground (`reloadsFor`). A reload fills a SAM's 4 missiles, or puts 1 salvo on a bomber parked at a base or strip. Free, no approval.
-   - **Cargo (DIRMOBFOR, 21 Dec 2026):** an airlifter starts empty. Anywhere, on a base or off one (Captain Russell, 25 Dec 2026), the DIRMOBFOR picks its cargo, one garrison, one SAM battery or one engineer team waiting (a C-17 with Strategic airlift takes any 2 garrisons or RED HORSE teams, a SAM still alone) in that cell, and locks it in: it loads at once; to change it, unload first (free, at once, `unloadNow`: anything, on any land its side holds, home coast included, 25 Dec 2026) (`lockCargo`, `u.cargo`; an order's `load` does the same at the start of resolve for computer staffs). Garrisons are units bought in Force Development (Captain Russell, 21 Dec 2026: no troops from thin air): 2 supply, DIRMOBFOR row, needs an Air Mobility Hangar and arrives at a base that has one; each side starts with one garrison waiting at its Main Base. A garrison off an island can't move until an airlifter loads it. A packed unit (`aboard`) rides with the airlifter, can't fire, intercept, move, hold an island or be seen, and is lost if the airlifter is shot down. The Land <SAM> order sets it up on an island its side holds, on a cell airlift can land on. Free, no approval. `u.cargo` is the list of unit ids aboard.
+   - **Cargo (DIRMOBFOR, 21 Dec 2026):** an airlifter starts empty. Anywhere, on a base or off one (Captain Russell, 25 Dec 2026), the DIRMOBFOR picks its cargo, one garrison, one SAM battery or one engineer team waiting (a C-17 with Strategic airlift takes any 2 garrisons or RED HORSE teams, a SAM still alone) in that cell, and locks it in: it loads at once; a part-loaded C-17 keeps offering what fits in its open slot (`cargoRoom`), and what is aboard stays; to change it, unload first (free, at once, `unloadNow`: anything, on any land its side holds, home coast included, 25 Dec 2026) (`lockCargo`, `u.cargo`; an order's `load` does the same at the start of resolve for computer staffs). Garrisons are units bought in Force Development (Captain Russell, 21 Dec 2026: no troops from thin air): 2 supply, DIRMOBFOR row, needs an Air Mobility Hangar and arrives at a base that has one; each side starts with one garrison waiting at its Main Base. A garrison off an island can't move until an airlifter loads it. A packed unit (`aboard`) rides with the airlifter, can't fire, intercept, move, hold an island or be seen, and is lost if the airlifter is shot down. The Land <SAM> order sets it up on an island its side holds, on a cell airlift can land on. Free, no approval. `u.cargo` is the list of unit ids aboard.
    - **Fuel:**
      - Each airborne aircraft must end within its fuel range of a friendly field: a base (Main Base or Outpost) or, for the USA with Island bases, any island it holds.
      - If it doesn't, a friendly tanker within 3 cells (`tankerReach`; 4 with Tanker boom rank 2) must refuel it. Each tanker refuels 2 aircraft a turn (3 with Tanker boom).
@@ -235,7 +235,7 @@ Both sides' orders resolve together, in this order:
 
 Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score the mission, not the body count). Islands were +1 a turn and +5 at the end, and kills half the cost; kills were about 60% of all points. On 22 Dec 2026 the 2 VP a day for a cratered Main Base runway was replaced by the points for bases. The numbers are `SCORE` in `engine.js`.
 
-**Start:** each side has 20 supply on day 1 (Captain Russell, 16 Dec 2026, with the tech tree; it was 10), so it can build before the first income.
+**Start:** each side has 10 supply on day 1 (Captain Russell, 25 Dec 2026; it was 20).
 
 **Income each turn:**
 - 8 from the Main Base.
@@ -263,7 +263,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
   | USA | Air Dominance | Global Reach | Information Advantage |
   |---|---|---|---|
-  | 1 | Supercruise: the F-22 moves 5, up from 4 | Rapid base build: a RED HORSE team opens an Outpost at the end of the same day | Missile defense: Patriots stop missiles 15% more often |
+  | 1 | Supercruise: the F-22 and F-35A move 5, up from 4 | Rapid base build: a RED HORSE team opens an Outpost at the end of the same day | Missile defense: Patriots stop missiles 15% more often |
   | 2 (2 ranks) | Targeting pods: aircraft strikes +15%, then cruise missiles | Tanker boom: 3 aircraft a tanker, up from 2, then a reach of 4 cells, up from 3 | Sensor fusion: drones see 3, up from 2, then radar planes 5, up from 4 |
   | 3 | Swing role: an F-35A fights other jets and still strikes or hits a SAM the same day | Strategic airlift: a C-17 carries any 2 garrisons or RED HORSE teams | Satellite constellation: the photo covers 19 cells, up from 7 |
   | 4 | First look, first shot: fighters shoot from 2 cells, up from 1 | Island bases: aircraft land, refuel and park on any island the USA holds | Signals intelligence: every Chinese SAM shows, all the time |
@@ -277,7 +277,7 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
   That is 15 ranks a side, and a side usually earns 6 to 10 points in a match, so it can't have everything. The first point is spent in planning (step 2). The enemy sees your tree but never what you picked, nor your XP.
 - Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
-- A decoy is an A2 unit (2 supply, needs an ISR Operations Center and arrives at that base; Captain Russell, 23 Dec 2026). It moves 3 cells a day over land and sees 2 cells. The A2 picks what it looks like on the unit card (`looks`; a new one looks like a SAM), and a change shows from that day on. Decoys look like the unit they imitate all match, unless hit.
+- A decoy is an A2 unit (1 supply since 25 Dec 2026, needs an ISR Operations Center and arrives at that base; Captain Russell, 23 Dec 2026). It moves 3 cells a day over land and sees 2 cells. The A2 picks what it looks like on the unit card (`looks`; a new one looks like a SAM), and a change shows from that day on. Decoys look like the unit they imitate all match, unless hit.
 - Every spend waits for its approver on both sides (the USA's 4 supply allowance was dropped on 22 Dec 2026).
 
 ## The tech tree (16 Dec 2026)
@@ -326,7 +326,7 @@ The old one-sided cards (runway cratered, tanker grounded, comms, intel windfall
 
 ## Starting forces (each side)
 
-Since 22 Dec 2026 (Captain Russell: the opening days are about what to build): 7 units (the engineer team was added on 24 Dec 2026), all at the Main Base, 20 supply, 1 research point and no buildings.
+Since 22 Dec 2026 (Captain Russell: the opening days are about what to build): 7 units (the engineer team was added on 24 Dec 2026), all at the Main Base, 10 supply, 1 research point and no buildings.
 
 - 1 air superiority fighter (F-22 / J-20) and 1 airlift (C-17 / Y-20).
 - 1 garrison, waiting for the airlifter.
@@ -368,7 +368,7 @@ The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets
 | USA | Second look | The satellite takes 2 photos every day, not 1 |
 | China | Fishing Fleet | A free fishing boat from day 1 |
 
-- **The fishing boat** (`UNITS.boat`, kind `sea`): the A2/A6 orders it. It moves 2 cells a day through open sea only (`seaCells`) and sees 2 cells, stealth aircraft at 1. It starts on the open water nearest China's Main Base (`launchCell`) and can't be bought. The USA sees it only when it comes into view, and nothing can be fired at it (`pickGround`, `groundTarget`). It holds no island and scores nothing.
+- **The fishing boat** (`UNITS.boat`, kind `sea`): the A2/A6 orders it. It moves 3 cells a day through open sea only (`seaCells`) and sees 2 cells, stealth aircraft at 1. It starts on the open water nearest China's Main Base (`launchCell`) and can't be bought. The USA sees it only when it comes into view, and nothing can be fired at it (`pickGround`, `groundTarget`). It holds no island and scores nothing.
 
 - Computer staffs follow the locked-in COA (`opts.plan` in `bot.js` gets `planNow`: island order and build order). A test player A5/A9 proposes three COAs, recommends its style's COA (`pickCoa`) and picks its side's perk (`pickPerk`); a test player JFACC locks in the recommendation.
 - The COA and the perk lock once picked. The enemy never sees either.
@@ -383,7 +383,7 @@ The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets
 ## Playtest wave 7 rules (Captain Russell, 19 Dec 2026)
 - **No base posture**.
 - **Airlift:** an airlifter carries 1 garrison, SAM or engineer team (a C-17 with Strategic airlift, any 2 garrisons or RED HORSE teams), bought units in its cell. It loads wherever they are, by locking in the cargo (see Cargo above).
-- **Decoys** are A2 units: 2 supply, unlocked by the ISR Operations Center, 3 cells a day over land, vision 2. They last the whole match; nothing exposes them except taking a hit.
+- **Decoys** are A2 units: 1 supply, unlocked by the ISR Operations Center, 3 cells a day over land, vision 2. They last the whole match; nothing exposes them except taking a hit.
 - **Buildings** are bought by the seat they serve (`itemSeat`).
 - **Main effort:** the A5/A9 picks one a day and locks it in (`meLock`); after that the host ignores changes that day.
 - **Unit numbers:** an enemy unit is never shown with its number (`noCount`, `hideCounts`).
