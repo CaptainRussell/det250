@@ -217,8 +217,8 @@ var UNIT_TEXT = {
   h6k: "A long-range bomber. Fires cruise missile salvos from far away, but the enemy sees it coming.",
   kc46: "An air refueling tanker. Refuels up to 2 aircraft a day that end within " + TREACH + " cells of it, so they can stay out past their fuel range.",
   yy20: "An air refueling tanker. Refuels up to 2 aircraft a day that end within " + TREACH + " cells of it, so they can stay out past their fuel range.",
-  c17: "A strategic airlifter. Loads a garrison, a SAM battery or an engineer team on a base and flies them to an island or, for a SAM or engineers, anywhere on your own coast.",
-  y20: "A strategic airlifter. Loads a garrison, a SAM battery or an engineer team on a base and flies them to an island or, for a SAM or engineers, anywhere on your own coast.",
+  c17: "A strategic airlifter. Loads a garrison, a SAM battery or an engineer team in its cell and flies them to an island or, for a SAM or engineers, anywhere on your own coast.",
+  y20: "A strategic airlifter. Loads a garrison, a SAM battery or an engineer team in its cell and flies them to an island or, for a SAM or engineers, anywhere on your own coast.",
   e3: "A flying radar. Sees 4 cells, stealth aircraft too, and shares what it sees.",
   kj500: "A flying radar. Sees 4 cells, stealth aircraft too, and shares what it sees.",
   rq4: "An unarmed high-altitude drone. Scouts far ahead to lift the fog of war.",
@@ -2083,17 +2083,20 @@ function make(cfg) {
           var gq = all[i], going = gq && (o.lift === gq.id || (o.drop && gq === gAb[0]));
           return '<span class="gslot' + (gq ? " full" : " empty") + (going ? " going" : "") + '" title="' + (gq ? esc(gq.label) + (going ? ", landing today" : " aboard") : "Empty") + '">' +
             (gq ? img(unitArt(gq.type, sd), "", "") + "<small>" + (going ? "Landing" : "Aboard") + "</small>" : "<small>Empty</small>") + "</span>"; }).join("")) + "</div>";
-      if (empty) {
-        var can = E.loadable(g, u);
-        if (!can.length && !onBase) acts.push('<p class="note">Empty. Fly to a garrison, SAM or engineer team to load it.</p>');
+      var room = E.cargoRoom(g, u);
+      if (room && !E.damaged(u)) {
+        /* a part-loaded airlifter still offers what fits in its open slot (Captain Russell, 25 Dec 2026) */
+        var can = E.loadable(g, u).filter(function (q) { return empty || !U[q.type].sam; });
+        if (!can.length && !empty) { /* nothing else here to add */ }
+        else if (!can.length && !onBase) acts.push('<p class="note">Empty. Fly to a garrison, SAM or engineer team to load it.</p>');
         else if (!can.length) acts.push('<p class="note">Nothing to load here. Buy a garrison in Force Development (DIRMOBFOR row); it waits at a base with an Air Mobility Hangar.</p>');
         else {
-          var pk = [].concat(o.load || []), pickOk = pk.length && !E.loadWhy(g, sd, u, pk), gN = pk.map(function (id) { return (unit(id) || {}).label; }).filter(Boolean);
+          var pk = [].concat(o.load || []).filter(function (id) { return !(unit(id) || {}).aboard; }), pickOk = pk.length && !E.loadWhy(g, sd, u, pk), gN = pk.map(function (id) { return (unit(id) || {}).label; }).filter(Boolean);
           acts.push('<div class="pcards cargo" role="group" aria-label="Load cargo">' +
             can.map(function (q) { var isG = q.type === "garrison";
               return '<button type="button" class="pcard" data-act="load" data-val="' + esc(q.id) + '" aria-pressed="' + (pk.indexOf(q.id) >= 0) + '">' + img(unitArt(q.type, sd), "", "") + "<b>" + esc(q.label) + "</b><small>" +
                 (isG ? "Seizes an island" : U[q.type].sam ? "Flies alone · to land your side holds" : "To land your side holds") + "</small></button>"; }).join("") + "</div>" +
-            (pickOk ? '<button type="button" class="btn go sm plock" data-act="loadlock">Lock in ' + esc(gN.join(" and ") || "the cargo") + "</button><small class=\"plnote\">Loads now.</small>" : '<small class="plnote">' + (cap > 1 ? "Pick up to " + cap + " garrisons or engineer teams, then lock them in." : "Pick the cargo, then lock it in.") + '</small>'));
+            (pickOk ? '<button type="button" class="btn go sm plock" data-act="loadlock">Lock in ' + esc(gN.join(" and ") || "the cargo") + "</button><small class=\"plnote\">Loads now.</small>" : '<small class="plnote">' + (!empty ? "Room for " + room + " more: pick it, then lock it in." : cap > 1 ? "Pick up to " + cap + " garrisons or engineer teams, then lock them in." : "Pick the cargo, then lock it in.") + '</small>'));
         }
       }
       /* where the airlifter sits now, anything aboard can come off at once (Captain Russell, 25 Dec 2026) */
@@ -2308,7 +2311,7 @@ function make(cfg) {
     var o = (O() && O().units[u.id]) || {}, d = U[u.type], bits = [];
     if (o.to) bits.push("to " + sec(o.to));
     if (o.strike) bits.push("strike " + sec([o.strike.x, o.strike.y])); if (o.salvo) bits.push("salvo " + sec([o.salvo.x, o.salvo.y]));
-    if (o.lift) bits.push("land " + ((unit(o.lift) || {}).label || "SAM")); if (d.carry && E.cargoEmpty(st(), u)) { var hb2 = E.baseAt(st(), u.x, u.y); if (hb2 && hb2.side === u.side && E.loadable(st(), u).length) bits.push(o.load ? "Lock in its cargo" : "Pick its cargo"); } else if (d.carry) { var sa = E.aboardSam(st(), u); bits.push(sa ? "Carrying " + sa.label : E.garrisonsAboard(st(), u) + " garrison" + (E.garrisonsAboard(st(), u) > 1 ? "s" : "") + " aboard"); }
+    if (o.lift) bits.push("land " + ((unit(o.lift) || {}).label || "SAM")); if (d.carry && E.cargoEmpty(st(), u)) { var hb2 = E.baseAt(st(), u.x, u.y); if (hb2 && hb2.side === u.side && E.loadable(st(), u).length) bits.push(o.load ? "Lock in its cargo" : "Pick its cargo"); } else if (d.carry) { bits.push("Carrying " + E.cargoUnits(st(), u).map(function (q) { return q.label; }).join(" and ")); }
     if (o.drop) bits.push("garrison"); if (o.op) bits.push("starts an Outpost"); if (o.fix) bits.push("repairs the base"); if (o.fire) bits.push("DF-26 " + sec([o.fire.x, o.fire.y]));
     if (d.kind === "decoy") bits.push("looks like " + U[u.looks].short); if (d.sam && u.type !== "decoy") bits.push(E.SAM_MODES[E.samMode({mode: o.mode || u.mode})].name);
     if (o.loadout && !o.strike) bits.push(o.loadout === "strike" ? "strike loadout" : o.loadout === "sead" ? "SEAD loadout" : "air-to-air");
@@ -2952,14 +2955,15 @@ function make(cfg) {
     if (act === "fix" && u && mine(u) && !locked()) { if (okOf(E.spendKey("fix", u.id)) != null) return redraw(); var of2 = ord(u.id); if (of2.fix) delete of2.fix; else { of2.fix = true; delete of2.to; delete of2.op; } changedUnit(u.id); return redraw(); }
     if (act === "modelock" && u && mine(u) && !locked() && !E.postureLocked(st(), u)) { var om = ord(u.id); om.mode = om.mode || E.samMode(u); om.modeLock = true; changedUnit(u.id); return redraw(); }
     if (act === "lift" && u && mine(u) && !locked()) { var ol = ord(u.id); if (ol.lift === val) delete ol.lift; else { ol.lift = val; delete ol.drop; } changedUnit(u.id); return redraw(); }
-    if (act === "load" && u && mine(u) && !locked() && E.cargoEmpty(st(), u)) {
+    if (act === "load" && u && mine(u) && !locked() && E.cargoRoom(st(), u)) {
       /* garrisons and engineer teams toggle up to the airlifter's slots; a SAM fills it alone */
-      var oc = ord(u.id), lq = unit(val), cur = [].concat(oc.load || []).filter(function (id) { var q = unit(id); return q && !U[q.type].sam; });
-      if (!lq) return;
+      var oc = ord(u.id), lq = unit(val), cur = [].concat(oc.load || []).filter(function (id) { var q = unit(id); return q && !q.aboard && !U[q.type].sam; });
+      if (!lq || lq.aboard) return;
+      delete oc.loadLock;   /* an earlier load is locked in; this pick waits for its own */
       if (U[lq.type].sam) { if ([].concat(oc.load || []).indexOf(val) >= 0) delete oc.load; else oc.load = [val]; }
-      else { var at = cur.indexOf(val); if (at >= 0) cur.splice(at, 1); else { cur.push(val); while (cur.length > E.cargoCap(st(), u)) cur.shift(); } if (cur.length) oc.load = cur; else delete oc.load; }
+      else { var at = cur.indexOf(val); if (at >= 0) cur.splice(at, 1); else { cur.push(val); while (cur.length > E.cargoRoom(st(), u)) cur.shift(); } if (cur.length) oc.load = cur; else delete oc.load; }
       changedUnit(u.id); return redraw(); }
-    if (act === "loadlock" && u && mine(u) && !locked() && E.cargoEmpty(st(), u) && ord(u.id).load) { var ok2 = ord(u.id); ok2.loadLock = true; changedUnit(u.id); return redraw(); }
+    if (act === "loadlock" && u && mine(u) && !locked() && E.cargoRoom(st(), u) && ord(u.id).load) { var ok2 = ord(u.id); ok2.loadLock = true; changedUnit(u.id); return redraw(); }
     if (act === "unload" && u && mine(u) && !locked()) { var oU = ord(u.id); delete oU.load; delete oU.loadLock; delete oU.lift; delete oU.drop; oU.unload = val; changedUnit(u.id); return redraw(); }
     if (act === "tank" && u && mine(u) && !locked() && U[u.type].refuel) { var ot = ord(u.id), tl = (ot.tank || []).slice(), ti = tl.indexOf(val);
       if (ti >= 0) tl.splice(ti, 1); else if (tl.length < E.tankCap(st(), u.side, u) && !plannedTanker(val)) tl.push(val);

@@ -158,6 +158,8 @@ function bigLoad(q) { return !!q && q.type !== "decoy" && !!(def(q).sam || def(q
 function bigsAboard(st, u) { return cargoUnits(st, u).filter(bigLoad); }
 function aboardSam(st, u) { return bigsAboard(st, u)[0] || null; }
 function cargoEmpty(st, u) { return !cargoUnits(st, u).length; }
+/* Slots still free (Captain Russell, 25 Dec 2026): a part-loaded C-17 with Strategic airlift takes a second load. */
+function cargoRoom(st, u) { var all = cargoUnits(st, u); return all.some(function (q) { return def(q).sam; }) ? 0 : Math.max(0, cargoCap(st, u) - all.length); }
 function loadList(what) { return (Array.isArray(what) ? what : what ? [what] : []).map(String).filter(function (id, i, a) { return a.indexOf(id) === i; }); }
 function sameLoad(a, b) { return loadList(a).slice().sort().join() === loadList(b).slice().sort().join(); }
 /* Units on this airlifter's cell that it could load, on a base or off one (Captain Russell, 25 Dec 2026): its side's garrisons and SAM batteries, not already aboard. */
@@ -165,10 +167,12 @@ function loadable(st, u) {
   return st.units.filter(function (q) { return q.alive && q.side === u.side && !q.aboard && q.x === u.x && q.y === u.y && !q.work && (q.type === "garrison" || bigLoad(q)); }).sort(function (p, q) { return +p.id.slice(1) - +q.id.slice(1); });
 }
 function loadWhy(st, side, u, what) {
-  var d = u && def(u), ids = loadList(what);
+  var d = u && def(u), ids = loadList(what), on = u ? cargoOf(u) : [];
   if (!u || !u.alive || u.side !== side || !d || !d.carry) return "Only an airlifter loads cargo.";
   if (damaged(u)) return "Damaged: it can't load until it is repaired.";
-  if (!cargoEmpty(st, u)) return "Already loaded: land the cargo first.";
+  if (!cargoRoom(st, u)) return "Already loaded: land the cargo first.";
+  if (ids.length && ids.every(function (id) { return on.indexOf(id) >= 0; })) return "Already aboard.";
+  ids = ids.filter(function (id) { return on.indexOf(id) < 0; });   /* what is aboard stays; the rest is added to it */
   if (!ids.length) return "Pick a garrison, a SAM battery or an engineer team in this cell.";
   var qs = ids.map(function (id) { return unitById(st, id); });
   for (var i = 0; i < qs.length; i++) {
@@ -178,15 +182,15 @@ function loadWhy(st, side, u, what) {
     if (q.x !== u.x || q.y !== u.y) return q.label + " must be in the same cell.";
     if (q.aboard) return q.label + " is already aboard.";
   }
-  var cap = cargoCap(st, u);
-  if (qs.length > 1 && qs.some(function (q) { return def(q).sam; })) return "A SAM battery fills the whole airlifter.";
-  if (qs.length > cap) return "It carries " + cap + (cap > 1 ? " garrisons or engineer teams." : " garrison, SAM battery or engineer team.");
+  var cap = cargoCap(st, u), n = qs.length + cargoUnits(st, u).length;
+  if (n > 1 && qs.some(function (q) { return def(q).sam; })) return "A SAM battery fills the whole airlifter.";
+  if (n > cap) return "It carries " + cap + (cap > 1 ? " garrisons or engineer teams." : " garrison, SAM battery or engineer team.");
   return "";
 }
 function lockCargo(st, side, id, what) {
   var u = unitById(st, id); if (loadWhy(st, side, u, what)) return false;
-  var ids = loadList(what);
-  u.loadDay = st.turn; u.cargo = ids;
+  var had = cargoUnits(st, u).map(function (q) { return q.id; }), ids = loadList(what).filter(function (id) { return had.indexOf(id) < 0; });
+  u.loadDay = st.turn; u.cargo = had.concat(ids);
   ids.forEach(function (q) { unitById(st, q).aboard = u.id; });
   return true;
 }
@@ -1245,9 +1249,9 @@ function validate(st, side, orders) {
     /* a load order (computer staffs; a person's screen locks it in at once) loads on this base before it flies */
     if (o.load && d.carry) {
       var lw = loadWhy(st, side, u, o.load);
-      if (lw && !(u.loadDay === st.turn && sameLoad(o.load, cargoOf(u)))) errors.push(name + ": " + lw);
-      else if (!lw) { c.load = loadList(o.load); var lq = c.load.map(function (q) { return unitById(st, q); });
-        gAboard = lq.filter(function (q) { return q.type === "garrison"; }).length; big = lq.filter(bigLoad); }
+      if (lw && !(u.loadDay === st.turn && loadList(o.load).every(function (q) { return cargoOf(u).indexOf(q) >= 0; }))) errors.push(name + ": " + lw);
+      else if (!lw) { c.load = loadList(o.load).filter(function (q) { return cargoOf(u).indexOf(q) < 0; }); var lq = c.load.map(function (q) { return unitById(st, q); });
+        gAboard += lq.filter(function (q) { return q.type === "garrison"; }).length; big = big.concat(lq.filter(bigLoad)); }
     }
     if (u.aboard && unitById(st, u.aboard) && unitById(st, u.aboard).alive) {
       if (o.to || o.fire || o.mode || o.op || o.fix) errors.push(name + " is packed aboard " + unitById(st, u.aboard).label + ": it moves with it and can't act.");
@@ -2309,7 +2313,7 @@ var Engine = {
   unitCost: unitCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, xpFor: xpFor, xpOf: xpOf, gainXp: gainXp, XP: XP, rank: rank, learnWhy: learnWhy, learn: learn, rankText: rankText, BRANCHES: SF.BRANCHES, projected: projected, fieldAt: fieldAt, fieldCells: fieldCells, islandOwner: islandOwner, isCoast: isCoast,
-  closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, islMissiles: islMissiles, ISL_MSL: ISL_MSL, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, rapidFire: rapidFire, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
+  closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, islMissiles: islMissiles, ISL_MSL: ISL_MSL, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, rapidFire: rapidFire, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, cargoRoom: cargoRoom, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
   BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,
