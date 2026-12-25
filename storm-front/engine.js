@@ -187,11 +187,12 @@ function loadWhy(st, side, u, what) {
   if (n > cap) return "It carries " + cap + (cap > 1 ? " garrisons or engineer teams." : " garrison, SAM battery or engineer team.");
   return "";
 }
-function lockCargo(st, side, id, what) {
+/* orders: the side's draft, so whatever a unit was told to do before it was packed is dropped (it rides along now). */
+function lockCargo(st, side, id, what, orders) {
   var u = unitById(st, id); if (loadWhy(st, side, u, what)) return false;
   var had = cargoUnits(st, u).map(function (q) { return q.id; }), ids = loadList(what).filter(function (id) { return had.indexOf(id) < 0; });
   u.loadDay = st.turn; u.cargo = had.concat(ids);
-  ids.forEach(function (q) { unitById(st, q).aboard = u.id; });
+  ids.forEach(function (q) { unitById(st, q).aboard = u.id; if (orders && orders.units) delete orders.units[q]; });
   return true;
 }
 /* Take one unit off an airlifter where it is (a garrison landing, a SAM set up). */
@@ -836,6 +837,7 @@ function surging(orders, u) { return allBuys(orders).some(function (q) { return 
 function moveAllowance(st, u, orders) {
   var d = def(u); if (!d.move) return 0;
   if (u.rest === st.turn) return 0;                                   /* sits out after a surge */
+  if (u.aboard) return 0;                                             /* packed: it rides with its airlifter */
   if (u.work) return 0;                                               /* an engineer team at work stays put */
   if (active(st, "tanker").some(function (e) { return e.unit === u.id; })) return 0;
   var m = d.move + ((u.type === "f22" || u.type === "f35") && has(st, u.side, "cruise") ? 1 : 0);

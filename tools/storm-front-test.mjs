@@ -357,7 +357,10 @@ function pack(g, c) {
       ok(E.cargoRoom(g, c) === 1 && E.loadWhy(g, "usa", c, [sm.id]) !== "" && !E.lockCargo(g, "usa", c.id, [q2.id]), "one aboard, one slot open: no SAM, and not the same team twice");
       const v = E.validate(g, "usa", { units: { [c.id]: { load: [q1.id] } } }), r = E.resolve(g, { usa: { units: { [c.id]: { load: [q1.id] } } } }).state;
       ok(!v.errors.length && E.unitById(r, q1.id).aboard === c.id && E.unitById(r, q2.id).aboard === c.id, "a load order adds to what is aboard");
-      ok(E.lockCargo(g, "usa", c.id, [q1.id]) && q1.aboard === c.id && q2.aboard === c.id && E.cargoRoom(g, c) === 0 && !E.validate(g, "usa", { units: { [c.id]: { load: [q1.id], loadLock: true } } }).errors.length, "the garrison joins the RED HORSE team already aboard"); }
+      ok(E.lockCargo(g, "usa", c.id, [q1.id]) && q1.aboard === c.id && q2.aboard === c.id && E.cargoRoom(g, c) === 0 && !E.validate(g, "usa", { units: { [c.id]: { load: [q1.id], loadLock: true } } }).errors.length, "the garrison joins the RED HORSE team already aboard");
+      /* orders given before the unit was packed don't linger, and a packed unit has no moves (25 Dec 2026) */
+      E.unloadNow(g, "usa", c.id, q2.id); const od = { units: { [q2.id]: { to: [c.x, c.y] }, [c.id]: { load: [q2.id], loadLock: true } } };
+      ok(E.lockCargo(g, "usa", c.id, [q2.id], od) && !od.units[q2.id] && od.units[c.id] && E.moveCells(g, q2, od).length <= 1 && !E.validate(g, "usa", od).errors.length, "loading a unit drops its own orders, and it can't move while packed"); }
     { const p = byLabel(g, "usa", "Patriot 1"), h = byLabel(g, "china", "H-6K 1"), o0 = E.odds(g, p, h, "intercept", {}).pct, a0 = E.odds(g, p, h, "sam", {}).pct; give(g, "usa", { mdef: 1 });
       ok(o0 === 55 && E.odds(g, p, h, "intercept", {}).pct === 70 && E.odds(g, p, h, "sam", {}).pct === a0, "Missile defense: Patriots stop missiles 70%, up from 55%, aircraft no better"); }
     { const s1 = N(31), dr = s1.units.find(u => u.type === "rq4"), ew = s1.units.find(u => u.type === "e3"), see = () => [E.sensorOf(s1, dr).see, E.sensorOf(s1, ew).see].join(); const z = [see()]; give(s1, "usa", { sensor: 1 }); z.push(see()); give(s1, "usa", { sensor: 2 }); z.push(see());
@@ -1709,6 +1712,11 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   }
   E.view(def, "usa"); ok(E.SCENARIO.turns === 10, "each match reads its own length");
 }
+
+// The A4/A7 reloads bombers it doesn't fly (25 Dec 2026)
+{ const g = E.newGame({ seed: 207 }), m = Object.values(g.bases).find(q => q.side === "usa" && q.kind === "main"), u = E.addUnit(g, "usa", "b2", [m.x, m.y]); u.salvos = 0; m.stock = 0;
+  ok(E.seatTeam("A4/A7").includes("reload") && !E.seatTeam("A3").includes("reload") && !E.seatOrders("A4/A7", u), "the reload belongs to the A4/A7, the bomber to the A3");
+  const v = E.validate(g, "usa", { units: {}, reload: [u.id] }); ok(!v.errors.length && E.unitById(E.resolve(g, { usa: { units: {}, reload: [u.id] } }).state, u.id).salvos >= 1, "a parked bomber takes its reload"); }
 
 // Messages between the White Cell laptop and the seats (Captain Russell, 24 Dec 2026): PeerJS refuses a JSON message of
 // 16,300 bytes or more, so net.js must split big ones, in both directions, and put them back together

@@ -1514,6 +1514,7 @@ function make(cfg) {
   function commandAt(u, x, y, moveOnly) {
     var g = st(), d = U[u.type], o = O().units[u.id] || {}, e = endOf(u), lo = o.loadout || u.loadout;
     if (E.damaged(u)) return {k: "no", why: u.parked ? "Damaged: parked for repair today" : "Damaged: flying home for repair"};
+    if (u.aboard) return {k: "no", why: "Packed aboard " + ((unit(u.aboard) || {}).label || "an airlifter")};
     if (u.x === x && u.y === y) return {k: "hold", label: o.to ? "Stay here" : "Already here"};
     if (!moveOnly && targetAt(x, y)) {
       if (d.strike && d.kind === "air") {
@@ -1561,11 +1562,11 @@ function make(cfg) {
     if (c.k === "hold") { delete o.to; fitOrders(sel, o); }
     if (c.k === "move") {
       o.to = [x, y];
-      if (c.drop) o.drop = true;
+      if (c.drop) { o.drop = true; delete o.lift; }
       delete o.op; delete o.fix;     /* an engineer team works only while it stays put */
       fitOrders(sel, o);
     }
-    if (c.k === "strike") { if (c.loadout) o.loadout = c.loadout; if (c.to) o.to = c.to; o.strike = {x: x, y: y, target: firstTarget(x, y)}; }
+    if (c.k === "strike") { if (c.loadout) o.loadout = c.loadout; if (c.to) o.to = c.to; o.strike = {x: x, y: y, target: firstTarget(x, y)}; if (c.to) fitOrders(sel, o); }
     if (c.k === "salvo") o.salvo = {x: x, y: y, target: firstTarget(x, y), n: (o.salvo && o.salvo.n) || 1};
     if (c.k === "fire") o.fire = {x: x, y: y, target: firstTarget(x, y)};
     ui.pick = null; hideTip(); changedUnit(sel.id); redraw(); return true;
@@ -2311,7 +2312,7 @@ function make(cfg) {
     var o = (O() && O().units[u.id]) || {}, d = U[u.type], bits = [];
     if (o.to) bits.push("to " + sec(o.to));
     if (o.strike) bits.push("strike " + sec([o.strike.x, o.strike.y])); if (o.salvo) bits.push("salvo " + sec([o.salvo.x, o.salvo.y]));
-    if (o.lift) bits.push("land " + ((unit(o.lift) || {}).label || "SAM")); if (d.carry && E.cargoEmpty(st(), u)) { var hb2 = E.baseAt(st(), u.x, u.y); if (hb2 && hb2.side === u.side && E.loadable(st(), u).length) bits.push(o.load ? "Lock in its cargo" : "Pick its cargo"); } else if (d.carry) { bits.push("Carrying " + E.cargoUnits(st(), u).map(function (q) { return q.label; }).join(" and ")); }
+    if (o.lift) bits.push("land " + ((unit(o.lift) || {}).label || "SAM")); if (d.carry && E.cargoEmpty(st(), u)) { if (E.loadable(st(), u).length) bits.push(o.load ? "Lock in its cargo" : "Pick its cargo"); } else if (d.carry) { bits.push("Carrying " + E.cargoUnits(st(), u).map(function (q) { return q.label; }).join(" and ")); }
     if (o.drop) bits.push("garrison"); if (o.op) bits.push("starts an Outpost"); if (o.fix) bits.push("repairs the base"); if (o.fire) bits.push("DF-26 " + sec([o.fire.x, o.fire.y]));
     if (d.kind === "decoy") bits.push("looks like " + U[u.looks].short); if (d.sam && u.type !== "decoy") bits.push(E.SAM_MODES[E.samMode({mode: o.mode || u.mode})].name);
     if (o.loadout && !o.strike) bits.push(o.loadout === "strike" ? "strike loadout" : o.loadout === "sead" ? "SEAD loadout" : "air-to-air");
@@ -2411,6 +2412,17 @@ function make(cfg) {
       }), need = rows.filter(function (r) { return r.open; }).length;
       out.push({k: "bases", art: img("u-rrr" + (sd === "china" ? "-china" : ""), "", ""), title: "Damaged bases", status: need ? need + " need" + (need > 1 ? "" : "s") + " engineers" : "Repairs in work", todo: !!need,
         text: "Move an engineer team onto the base, then pick Repair on the team. Nothing launches from a cratered runway.", body: rows.map(function (r) { return r.h; }).join(""), wide: true});
+    }
+    /* the bombers are the A3's, but the A4/A7 hands out their reloads, so its seat gets them on a card of its own
+       (25 Dec 2026: alone in that seat there was no way to give a bomber one) */
+    var bmb = has("reload") ? g.units.filter(function (u) { return u.alive !== false && u.side === sd && U[u.type].salvos && !cfg.can(u) && u.parked && E.fieldAt(g, sd, u.x, u.y) && (u.salvos || 0) < E.salvoCap(g, u); }) : [];
+    if (bmb.length) {
+      var rl = o.reload || [], rm = E.reloadsFor(g, sd), left = rl.length < rm, open = bmb.filter(function (u) { return rl.indexOf(u.id) < 0; }).length;
+      out.push({k: "rearm", art: img("b-munitions", "", ""), title: "Bomber reloads", status: open && left ? open + " short of missiles" : rl.length + " of " + rm + " reloads used", todo: !!open && left, urgent: !!open && left && canTeam("reload"),
+        text: "One reload puts 1 cruise missile salvo on a parked bomber. Bombers and SAMs share the day's " + rm + " reloads.",
+        body: bmb.map(function (u) { var on = rl.indexOf(u.id) >= 0;
+          return '<div class="brow"><span><b>' + esc(u.label) + "</b> <small>" + (u.salvos || 0) + " of " + E.salvoCap(g, u) + ' salvos</small></span><button type="button" class="btn sm' + (on ? " on" : "") + '" data-act="reload" data-val="' + esc(u.id) + '" aria-pressed="' + on + '"' + ((!on && !left) || !canTeam("reload") ? " disabled" : "") + ">" + (on ? "✓ Reloading" : "Reload") + "</button></div>"; }).join("") +
+          '<p class="note">' + rl.length + " of " + rm + " reloads used today.</p>", wide: true});
     }
     return out;
   }
@@ -2950,7 +2962,8 @@ function make(cfg) {
       if (ui.act === "mark" && !mark() && canTeam("mark") && !locked()) ui.pick = "mark";   /* nothing placed yet: straight to the map */
       return redraw(); }
     if (act === "bpick") { var bw = ui.buy && ui.buy.item === val; only("buy"); ui.buy = {item: bw ? "" : val, at: "", unit: ""}; ui.ctab = "build"; return drawPanel(); }
-    if (act === "drop" && u && mine(u) && !locked()) { if (okOf(E.spendKey("drop", u.id)) != null) return redraw(); var od = ord(u.id); if (od.drop) delete od.drop; else od.drop = true; changedUnit(u.id); return redraw(); }
+    if (act === "drop" && u && mine(u) && !locked()) { if (okOf(E.spendKey("drop", u.id)) != null) return redraw(); var od = ord(u.id); if (od.drop) delete od.drop; else { od.drop = true; delete od.lift; }   /* one landing a day */
+      changedUnit(u.id); return redraw(); }
     if (act === "op" && u && mine(u) && !locked()) { if (okOf(E.spendKey("op", u.id)) != null) return redraw(); var oe = ord(u.id); if (oe.op) delete oe.op; else { oe.op = true; delete oe.to; } changedUnit(u.id); return redraw(); }
     if (act === "fix" && u && mine(u) && !locked()) { if (okOf(E.spendKey("fix", u.id)) != null) return redraw(); var of2 = ord(u.id); if (of2.fix) delete of2.fix; else { of2.fix = true; delete of2.to; delete of2.op; } changedUnit(u.id); return redraw(); }
     if (act === "modelock" && u && mine(u) && !locked() && !E.postureLocked(st(), u)) { var om = ord(u.id); om.mode = om.mode || E.samMode(u); om.modeLock = true; changedUnit(u.id); return redraw(); }
@@ -2968,6 +2981,7 @@ function make(cfg) {
     if (act === "tank" && u && mine(u) && !locked() && U[u.type].refuel) { var ot = ord(u.id), tl = (ot.tank || []).slice(), ti = tl.indexOf(val);
       if (ti >= 0) tl.splice(ti, 1); else if (tl.length < E.tankCap(st(), u.side, u) && !plannedTanker(val)) tl.push(val);
       if (tl.length) ot.tank = tl; else delete ot.tank; changedUnit(u.id); return redraw(); }
+    if (act === "reload" && val) u = unit(val);   /* the A4/A7's bomber card names the bomber */
     if (act === "reload" && u && canTeam("reload")) { var rl = (O().reload || []).slice(), ri = rl.indexOf(u.id); if (ri >= 0) rl.splice(ri, 1); else if (rl.length < E.reloadsFor(st(), u.side)) rl.push(u.id); O().reload = rl; changedTeam("reload"); return redraw(); }
     var unitActs = ["hold", "loadout", "task", "mode", "n", "clear-strike", "clear-salvo", "clear-fire", "clear"];
     if (unitActs.indexOf(act) >= 0 && mine(u)) {

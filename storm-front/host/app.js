@@ -175,7 +175,7 @@ function onMsg(cid, m) {
       /* a SAM posture locked in takes effect at once and holds for the day (Captain Russell, 21 Dec 2026) */
       if (o && o.modeLock && o.mode) E.lockPosture(H.game, sd, id, o.mode);
       /* the airlifter's cargo locked in loads at once (Captain Russell, 21 Dec 2026) */
-      if (o && o.loadLock && o.load) E.lockCargo(H.game, sd, id, o.load);
+      if (o && o.loadLock && o.load) E.lockCargo(H.game, sd, id, o.load, D);
       /* and a unit unloaded comes off at once (Captain Russell, 25 Dec 2026) */
       if (o && o.unload) { E.unloadNow(H.game, sd, id, o.unload); delete D.units[id].unload; if (!Object.keys(D.units[id]).length) delete D.units[id]; }
     });
