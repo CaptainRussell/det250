@@ -154,9 +154,6 @@ def icons():
     d["f-logistics"] = (a, '<rect x="24" y="170" width="120" height="100" rx="6" fill="#59472c" stroke="%s" stroke-width="7"/><rect x="156" y="170" width="120" height="100" rx="6" fill="#59472c" stroke="%s" stroke-width="7"/>'
         '<rect x="90" y="76" width="120" height="94" rx="6" fill="#59472c" stroke="%s" stroke-width="7"/><path d="M24 204 H144 M156 204 H276 M90 108 H210" stroke="%s" stroke-width="6"/>' % (INK, INK, INK, INK) +
         '<circle cx="246" cy="64" r="44" fill="%s" stroke="%s" stroke-width="7"/><text x="246" y="84" fill="#121621" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="800" text-anchor="middle">+2</text>' % (a, INK))
-    d["f-protect"] = (a, '<path d="M150 18 L262 58 V150 Q262 236 150 286 Q38 236 38 150 V58 Z" fill="#1d2a3f" stroke="%s" stroke-width="8" stroke-linejoin="round"/>' % a +
-        '<path d="M98 154 L136 192 L206 112" %s/>' % S +
-        missile(-60, 40, 70, "#ef4054", 30) + '<path d="M40 70 L58 86" %s/>' % sa("#ef4054"))
     # the six production buildings use photos since 16 Dec 2026 (Captain Russell; tools/storm-front-art.py)
     # 21 Dec 2026 (deep dive; Captain Russell: draw what has no photo, in the same style): SAM postures, fighter tasks and
     # loadouts, base cards, a damaged aircraft and the Mass production trait
@@ -213,7 +210,7 @@ if __name__ == "__main__":
     # these use Captain Russell's photos since 16 Dec 2026 (tools/storm-front-art.py)
     PHOTO = {"u-sigint", "u-lraam", "u-pods", "u-boom", "u-lift", "u-farp", "u-agile", "u-rrr", "u-erint",
              "u-constellation", "it-resupply", "it-surge", "it-decoy",
-             "u-sensor", "u-mags", "f-air", "f-strike", "f-isr", "f-logistics", "f-protect",  # photos since 18 Dec 2026
+             "u-sensor", "u-mags", "f-air", "f-strike", "f-isr", "f-logistics",  # photos since 18 Dec 2026
              "sam-sensors", "sam-stealth", "sam-hitrun", "lo-aa", "lo-strike", "lo-sead", "task-sweep", "task-hunt",
              "base-main-usa", "base-main-china", "t-mass"}  # 3D renders since 23 Dec 2026
     for name, (tone, body) in icons().items():

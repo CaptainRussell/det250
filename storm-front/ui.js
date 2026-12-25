@@ -2828,8 +2828,6 @@ function make(cfg) {
     if (linkOf(u)) out.push(["Datalink", linkOf(u).label, "lets it shoot " + E.LINK_REACH + " cell farther at any aircraft the sensor sees."]);
     var le = {radars: d.kind === "air", jink: d.kind === "air", tactics: d.kind === "air", rails: !!d.aa && !!d.mag, turn: d.kind === "air", route: !!d.carry, ground: u.type === "garrison", patrol: d.kind === "air" && d.seat === "A2", bda: !!(d.strike || d.salvos || d.missile), road: !!d.eng, fuel: !!d.reach};
     Object.keys(E.lessonsNow(g, sd).got || {}).forEach(function (k) { if (le[k]) { var l = E.lessonOf(k); out.push(["Lesson", l.name, l.fx + "."]); } });
-    /* force protection works the day after it is picked (Captain Russell, 19 Dec 2026) */
-    if (g.camo && g.camo[sd] === g.turn) out.push(["Yesterday's main effort", "Force protection", "Camouflaged today: the enemy's satellite photo today shows none of your units."]);
     if (d.kind === "air" && u.parked) {
       var pl = E.fieldAt(g, sd, u.x, u.y);
       ["shelters", "maint", "fuelfarm"].forEach(function (k) { if (pl && B[k] && E.hasB(g, sd, k, pl)) out.push(["Building", B[k].name, B[k].text]); });

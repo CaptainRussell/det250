@@ -383,7 +383,7 @@ The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets
 
 ## Main effort
 
-Captain Russell, 13 Dec 2026: one focus area each turn instead of a map sector. It lasts that turn only. The JFACC sets it (since 24 Dec 2026, Captain Russell; the A5/A9 did from 18 Dec 2026). Since 19 Dec 2026 (Captain Russell: a bonus to attacks is boring) no main effort changes the odds of any shot. On 20 Dec 2026 (Captain Russell) combat air patrol and the Strike building wreck were replaced by Afterburners and Research.
+Captain Russell, 13 Dec 2026: one focus area each turn instead of a map sector. It lasts that turn only. The JFACC sets it (since 24 Dec 2026, Captain Russell; the A5/A9 did from 18 Dec 2026). Since 19 Dec 2026 (Captain Russell: a bonus to attacks is boring) no main effort changes the odds of any shot. On 20 Dec 2026 (Captain Russell) combat air patrol and the Strike building wreck were replaced by Afterburners and Research. Force protection was taken out on 25 Dec 2026 (Captain Russell), so five are left.
 
 | Focus | Effect this turn |
 |---|---|
@@ -392,7 +392,6 @@ Captain Russell, 13 Dec 2026: one focus area each turn instead of a map sector. 
 | Intelligence | Everything that spots for you sees 2 cells farther: every aircraft, drone, SAM, garrison and base |
 | Logistics | +4 supply the moment the JFACC locks it in (21 Dec 2026), so it can be spent today; a computer staff gets it at the start of resolve (`payFocus`) |
 | Show of force | +1 VP the moment the JFACC locks it in (24 Dec 2026, `payFocus`); a computer staff gets it at the start of resolve |
-| Force protection | Camouflage and dispersal: at the end of the day the enemy forgets where your units were (only what they see live stays), and their satellite photo the next day shows none of your units (`st.camo`) |
 
 (Old comms card, out of the deck since 20 Dec 2026; kept for old saves.)
 

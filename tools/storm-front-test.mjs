@@ -175,14 +175,11 @@ function pack(g, c) {
   ok(E.researchFor(gi, "usa").total === 2 && E.incomeFor(gi, "usa").total === 12, "income comes from the bases: Main Base 8 supply + 2 RP, each Outpost 2 supply and no RP");
   gi.bases["usa-north"].runway = "cratered";
   ok(E.researchFor(gi, "usa").total === 2 && E.incomeFor(gi, "usa").total === 10, "a cratered Outpost earns nothing");
-  const g = E.resolve(E.newGame({ seed: "camo" }), { china: { units: {}, mainEffort: "protect" } }).state;
-  const q = byLabel(g, "china", "HQ-9 1");
-  ok(g.camo.china === g.turn, "force protection camouflages China for the next day");
-  E.satShot(g, "usa", [q.x, q.y]);
-  ok(!g.known.usa[q.id] || g.known.usa[q.id].turn < g.turn, "the camouflaged SAM is not in the US satellite photo");
+  // Force protection is out (Captain Russell, 25 Dec 2026): five main efforts, and nothing hides from the photo
+  ok(E.FOCUS.length === 5 && !E.focusOf("protect") && !E.validate(E.newGame(1), "usa", { units: {}, mainEffort: "protect" }).orders.mainEffort, "Force protection is no longer a main effort");
   const h = E.resolve(E.newGame({ seed: "camo" }), { china: { units: {} } }).state, q2 = byLabel(h, "china", "HQ-9 1");
   E.satShot(h, "usa", [q2.x, q2.y]);
-  ok(h.known.usa[q2.id] && h.known.usa[q2.id].turn === h.turn, "without it the photo shows the SAM");
+  ok(h.known.usa[q2.id] && h.known.usa[q2.id].turn === h.turn, "the photo shows the SAM");
 }
 
 // 8. ROE: no strikes on enemy bases until an inject allows them
@@ -726,7 +723,6 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   // daily calls during play
   ok(P.applyPatch(p, ["A5"], "orders", "calls.3", "research") && !P.applyPatch(p, ["A5"], "plan", "calls.3", "burn") && !P.applyPatch(p, ["A2"], "orders", "calls.3", "burn") && !P.applyPatch(p, ["A5"], "orders", "calls.3", "x"), "the A5/A9 makes the daily call during play");
   // the screens draw
-  { const g0 = E.newGame(5); g0.camo = {usa: g0.turn}; ok(E.view(g0, "usa").camo === true && !E.view(g0, "china").camo, "Force protection shows as camouflaged on the next day only, to its own side"); }
   const ords = Array.from({length: 40}, () => P.blank().ord);
   ok(ords.every(o => o.slice().sort().join() === "0,1,2,3,4,5") && new Set(ords.map(o => o[0])).size > 1, "each plan shows the COAs and perks in its own shuffled order");
   ok(!E.catalog(E.newGame(1), "usa").some(c => /^item:/.test(c.item)), "no Munitions Resupply or Surge Sortie in Force Development");
@@ -1536,7 +1532,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(!E.payFocus(g, "usa", "logistics") && g.supply.usa === s0 + 4, "only once a day");
   ok(!E.incomeFor(g, "usa", "logistics").parts.some(p => /logistics/.test(p)), "and not again at day end");
   const g2 = E.newGame({ seed: 77 });
-  ok(!E.payFocus(g2, "usa", "isr") && !E.payFocus(g2, "usa", "camo"), "other main efforts pay nothing");
+  ok(!E.payFocus(g2, "usa", "isr") && !E.payFocus(g2, "usa", "burn"), "other main efforts pay nothing");
   const base = E.resolve(E.newGame({ seed: 78 }), {}).state.supply.usa, withMe = E.resolve(E.newGame({ seed: 78 }), { usa: { units: {}, mainEffort: "logistics", meLock: true } }).state.supply.usa;
   ok(withMe === base + 4, "a computer staff's Logistics pays once in resolve, got " + (withMe - base));
   const g3 = E.newGame({ seed: 79 }); E.payFocus(g3, "usa", "logistics");

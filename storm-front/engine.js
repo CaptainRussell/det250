@@ -247,8 +247,7 @@ var FOCUS = [
   {k: "research", name: "Research", fx: "+2 research points", fxRes: 2, text: "+2 research points the moment it is locked in."},
   {k: "isr", name: "Intelligence", fx: "Every unit and base sees 2 cells farther", text: "Everything that spots for you sees 2 cells farther today, on the map as soon as the JFACC locks it in: every aircraft, drone, SAM, garrison and base."},
   {k: "logistics", name: "Logistics", fx: "+4 supply", fxSup: 4, text: "+4 supply the moment it is locked in."},
-  {k: "show", name: "Show of force", fx: "+1 VP", text: "+1 VP the moment it is locked in."},
-  {k: "protect", name: "Force protection", fx: "The enemy loses track of your units, and its photo tomorrow misses them", text: "Camouflage for tomorrow: at the end of today the enemy loses track of your units, and tomorrow the enemy's satellite photo shows none of them. It does nothing today."}
+  {k: "show", name: "Show of force", fx: "+1 VP", text: "+1 VP the moment it is locked in."}
 ];
 var FOCUS_KEYS = FOCUS.map(function (f) { return f.k; });
 /* The staff's course of action (Captain Russell, 23 Dec 2026: the schemes of maneuver are the COAs, and the six
@@ -747,7 +746,7 @@ function visibility(st, side, satArea) {
     var fogged = inEffect(st, "seafog", u.x, u.y);
     if (fish.some(function (a) { return inZone(a, u.x, u.y); })) { vis[u.id] = true; return; }   /* the fishing fleet reports everyone */
     if (fogged) { if (ss.some(function (s) { return s.x === u.x && s.y === u.y; })) vis[u.id] = true; return; }
-    if ((sat.some(function (a) { return inSat(a, u); }) && !(st.camo && st.camo[u.side] === st.turn)) || ss.some(function (s) { return sees(s, u); }) ||
+    if (sat.some(function (a) { return inSat(a, u); }) || ss.some(function (s) { return sees(s, u); }) ||
         wind.some(function (a) { return inArea(a, u.x, u.y, 4); }) ||
         (sigint && def(u).sam && samMode(u) !== "scoot")) vis[u.id] = true;
   });
@@ -1091,7 +1090,7 @@ function placesFor(st, side, kind) {
    supply from the Main Base, each Outpost with an open runway, the islands, depots and
    Agile logistics; research points from the Main Base. Pass the day's main effort to count Logistics or Research. */
 /* Logistics, Research and Show of force (1 Victory Point; Captain Russell, 24 Dec 2026) pay out the moment the JFACC locks them in (Captain Russell, 21 Dec 2026: like Afterburners and
-   Intelligence, which work at once). Force protection still waits for the next day so it never races the satellite. */
+   Intelligence, which work at once). */
 function focusPaid(st, side) { return !!(st.mePaid && st.mePaid[side] === st.turn); }
 function payFocus(st, side, me) {
   if (me !== "logistics" && me !== "research" && me !== "show") return false;
@@ -2210,16 +2209,6 @@ function resolve(prev, rawOrders) {
   offFields(st);
   /* 10. Remember what each side saw; next day or the end */
   SIDES.forEach(function (s) { remember(st, s, vis[s], sawAt); });
-  /* Force protection main effort (Captain Russell, 19 Dec 2026): camouflage and dispersal. The enemy forgets where
-     this side's units were (only what they see live stays), and their satellite photo tomorrow shows none of them. */
-  st.camo = st.camo || {};
-  SIDES.forEach(function (s) {
-    if (ME[s] !== "protect") return;
-    var mem = st.known[OTHER[s]], n = 0;
-    living(st, s).forEach(function (u) { if (mem[u.id] && !vis[OTHER[s]].units[u.id]) { delete mem[u.id]; n++; } });
-    st.camo[s] = st.turn + 1;
-    log({k: "info", side: s, text: SIDE_NAME[s] + " force protection: units camouflage and disperse. The enemy's satellite won't see them tomorrow."});
-  });
   SIDES.forEach(function (s) { st.moe[s].push(moeOf(st, s, {vis: vis[s], me: ME[s]})); });
   st.history.push({turn: st.turn, orders: O, errors: errors, events: ev});
   if (st.turn >= st.turns) {
@@ -2418,7 +2407,7 @@ function view(st, side, draft) {
   var took = satTaken(st, side), vis = visNow(st, side, draft), them = OTHER[side];
   return {
     turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, wonBy: st.wonBy || null, side: side, map: st.map || null, perks: st.perks || null,
-    camo: !!(st.camo && st.camo[side] === st.turn), mePaid: focusPaid(st, side), supply: st.supply[side], research: researchOf(st, side), researchInc: researchFor(st, side).total, vp: clone(st.vp), shipping: clone(st.shipping),
+    mePaid: focusPaid(st, side), supply: st.supply[side], research: researchOf(st, side), researchInc: researchFor(st, side).total, vp: clone(st.vp), shipping: clone(st.shipping),
     satTurn: satTurn(st, side), sat: took ? clone(took) : null, satLeft: satLeft(st, side), income: incomeFor(st, side), coa: coaOf(st, side),
     sidePerk: perkOf(st, side), goal: clone((st.goal || {})[side] || null), lessons: clone(lessonsNow(st, side)), moe: clone((st.moe || {})[side] || []),
     upgrades: clone(st.upgrades[side]),
@@ -2516,7 +2505,6 @@ function stateFromView(v) {
     upgrades: ups, buildings: clone(v.buildings || []), effects: clone(v.effects || []), injects: clone(v.injects || []),
     supply: {usa: v.side === "usa" ? v.supply : 0, china: v.side === "china" ? v.supply : 0},
     research: {usa: v.side === "usa" ? v.research || 0 : 0, china: v.side === "china" ? v.research || 0 : 0}, vp: v.vp, known: {usa: {}, china: {}},
-    camo: (function () { var c = {}; if (v.camo) c[v.side] = v.turn; return c; })(),
     mePaid: (function () { var c = {usa: 0, china: 0}; if (v.mePaid) c[v.side] = v.turn; return c; })(),
     satNow: (function () { var n = {}; if (v.sat) n[v.side] = clone(v.sat); return n; })(), satBlind: (function () { var n = {}; if (v.satTurn === false) n[v.side] = v.turn; return n; })(), coa: (function () { var c = {usa: null, china: null}; c[v.side] = v.coa || null; return c; })(),
     sidePerk: (function () { var c = {usa: null, china: null}; c[v.side] = v.sidePerk || null; return c; })(),

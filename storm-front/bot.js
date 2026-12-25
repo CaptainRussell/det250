@@ -63,7 +63,7 @@ function orders(game, side, opts) {
   var LS = E.lessonsNow(st, side), keep = ["rails", "tactics", "jink", "bda", "turn", "racks", "radars", "fuel", "patrol", "ground", "route", "share", "road", "stock", "study"];
   o.lesson = LS.offer.slice().sort(function (a, b) { return keep.indexOf(a) - keep.indexOf(b); }).slice(0, LS.left);
   /* main effort and the team orders */
-  o.mainEffort = style === "aggressive" ? "burn" : style === "defensive" ? "protect" : supply < 6 ? "logistics" : (st.turn % 3 === 0 ? "research" : "burn");
+  o.mainEffort = style === "aggressive" ? "burn" : style === "defensive" ? "show" : supply < 6 ? "logistics" : (st.turn % 3 === 0 ? "research" : "burn");
   if (st.turn >= st.turns) o.mainEffort = "show";   /* on the last day a Victory Point beats supply or research */
   var phaseMe = PLN && PLN.me ? PLN.me[game.turn <= 3 ? 0 : game.turn <= 7 ? 1 : 2] : null;
   if (phaseMe && E.FOCUS.some(function (f) { return f.k === phaseMe; })) o.mainEffort = phaseMe;

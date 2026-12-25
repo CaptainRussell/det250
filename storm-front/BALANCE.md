@@ -2,6 +2,20 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Main efforts compared, Force protection out (25 Dec 2026)
+
+One side took the same main effort every day and the other took none (108 matches per side and main effort on the Classic map, 72 on random maps). The numbers are the change in the final Victory Point margin against taking none, plus or minus about 2 on Classic and 3 on random maps.
+
+| Main effort | Classic, USA | Classic, China | Random, USA | Random, China |
+|---|---|---|---|---|
+| Show of force | +10 | +10 | +10 | +10 |
+| Afterburners | +17 | +4 | +4 | +1 |
+| Logistics | +5 | +4 | +4 | +3 |
+| Research | +2 | +1 | +2 | +3 |
+| Intelligence | +1 | -3 | not run | not run |
+
+Read supply and research as low estimates: the computer staffs finish with 20 to 47 supply unspent and, with Research every day, about 17 research points unspent. Raising Logistics to +6 or Research to +4 changed nothing for them. They don't use what Intelligence shows either. The computer's defensive staff now takes Show of force where it took Force protection.
+
 ## Outposts built by engineer teams (24 Dec 2026)
 
 An Outpost now needs a RED HORSE team (USA) or an airfield engineer team (China) on the site for a day. 180 matches on the Classic map (20 per pairing): **USA 54%, China 46%, draw 1%**; 126 on random maps (14 per pairing): **USA 53%, China 45%, draw 2%**. In 30 more matches the first Outpost opened on day 4 on average, and the computer staffs opened 1 or 2 a side. They only drive their teams on land, so flying a team to an island is not tested by these runs. No other numbers were changed; the cadet playtest decides.
