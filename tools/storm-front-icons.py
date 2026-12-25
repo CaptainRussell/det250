@@ -125,7 +125,7 @@ def icons():
         '<path d="M-22 -96 A26 26 0 1 0 22 -96 L12 -78 H-12 Z" fill="%s" stroke="%s" stroke-width="6" stroke-linejoin="round"/></g>' % (INK, a, INK))
     d["u-erint"] = (a, '<path d="M40 270 H180 M70 270 L110 210 L150 270" %s/>' % S + missile(110, 210, 90, a, -60) +
         '<path d="M190 210 A100 100 0 0 0 110 110 M220 210 A130 130 0 0 0 110 80 M250 210 A160 160 0 0 0 110 50" %s stroke-dasharray="3 16"/>' % sa(a))
-    # ---- A2/A6 upgrade: the satellite
+    # ---- A2 upgrade: the satellite
     a = T["a2"]
     d["u-constellation"] = (a, '<circle cx="150" cy="160" r="70" fill="#1f3b56" stroke="%s" stroke-width="7"/><path d="M110 120 Q140 140 120 170 Q150 190 170 150 Q190 130 200 160" %s/>' % (INK, S) +
         '<ellipse cx="150" cy="160" rx="140" ry="60" transform="rotate(-18 150 160)" %s stroke-dasharray="3 16"/>' % sa(a) +

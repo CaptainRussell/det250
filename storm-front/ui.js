@@ -254,7 +254,7 @@ var GLOSSARY = [
   ["Victory Points", "The score: islands held each day and at the end, and enemy units destroyed."],
   ["research points", "The A5/A9 spends one on each talent in Modernization. Every full XP bar gives one."],
   ["XP", "Fills the bar that gives research points: some every day, more for islands held and enemies destroyed."],
-  ["Track and Target", "The A2/A6 follows one enemy unit a day. It stays in sight through tomorrow, attacks on it hit 15% better today, and every attack that can reach it goes for it first."],
+  ["Track and Target", "The A2 follows one enemy unit a day. It stays in sight through tomorrow, attacks on it hit 15% better today, and every attack that can reach it goes for it first."],
   ["Outpost", "A small base your engineer team builds on your coast or an island you hold: a runway, 2 supply a day and radar. The enemy can destroy it."],
   ["garrison", "Troops that hold an island. An airlifter carries them from a base and lands them on an island."],
   ["decoy", "A fake unit that looks real to the enemy until it is hit."]
@@ -748,7 +748,7 @@ function make(cfg) {
         /* a new unit sees nothing until it arrives */
         return u.side !== sd || old[u.id] || !due.some(function (e) { return sameAt(e, u.x, u.y) && (e.text || "").indexOf(" " + u.label + " arrives") >= 0; });
       }).map(function (u) { var p = u.side === sd && q.pos[u.id]; return p && (p[0] !== u.x || p[1] !== u.y) ? Object.assign({}, u, {x: p[0], y: p[1]}) : u; })
-        /* the unit the A2/A6 tracks is in sight all the way to where it ends the day */
+        /* the unit the A2 tracks is in sight all the way to where it ends the day */
         .map(function (u) { return tk && u.id === tk.id && q.pos[u.id] ? Object.assign({}, u, {x: q.pos[u.id][0], y: q.pos[u.id][1]}) : u; })
         /* Enhanced Sensors lasts through the day's playback, then ends */
         .map(function (u) { return u.side === sd && U[u.type].sam && u.modeDay === ui.before.turn ? Object.assign({}, u, {modeDay: g.turn}) : u; })});
@@ -840,7 +840,7 @@ function make(cfg) {
   function foe(id) { var v = view(); return v && id ? v.enemies.filter(function (u) { return u.id === id; })[0] || null : null; }
   /* yesterday's tracked unit: in sight today because of it */
   function wasTracked(t) { var k = cfg.side() && E.trackOf(st(), cfg.side()); return !!(k && t && k.id === t.id && k.x === t.x && k.y === t.y); }
-  /* the enemy units in a cell the A2/A6 can track, the most valuable first. A right click on a cell with several makes
+  /* the enemy units in a cell the A2 can track, the most valuable first. A right click on a cell with several makes
      them glow in the detail pane until one is picked there (Captain Russell, 25 Dec 2026; ui.mkAt is "turn:x,y") */
   function foesAt(x, y) { var v = view(); return v ? v.enemies.filter(function (u) { return u.x === x && u.y === y && inVision(u); }).sort(function (p, q) { return (U[q.type].cost || 0) - (U[p.type].cost || 0) || (p.id < q.id ? -1 : 1); }) : []; }
   /* Track and Target is the radar plane's (Captain Russell, 25 Dec 2026): it reaches what a radar plane has in its Vision */
@@ -916,9 +916,9 @@ function make(cfg) {
   function changedUnit(id) { var o = O().units[id]; if (o && !Object.keys(o).length) { delete O().units[id]; o = null; } var p = {units: {}}; p.units[id] = o || null; cfg.changed(p); }
   function meNow() { return O().mainEffort; }
   function changedTeam(f) { var p = {team: {}}; p.team[f] = O()[f]; cfg.changed(p); }
-  /* The A2/A6's pick goes to the JFACC at once (Captain Russell, 20 Dec 2026: no Lock in target step). The A2/A6 may pick
+  /* The A2's pick goes to the JFACC at once (Captain Russell, 20 Dec 2026: no Lock in target step). The A2 may pick
      again until the JFACC approves; the approval locks it in (and takes the photo). */
-  /* With the Second look perk the A2/A6 aims both photos in a row and both wait on the JFACC together (Captain Russell,
+  /* With the Second look perk the A2 aims both photos in a row and both wait on the JFACC together (Captain Russell,
      23 Dec 2026): sat and sat2 in the draft. satFree is the next empty one, or null when every photo left is aimed;
      satOpen is the aim a right click sets: the one being changed, else the next empty one, else the last one aimed. */
   function satFree() { var sd = cfg.side(), o = O(); if (!sd || !o || E.satAims(o).length >= E.satLeft(st(), sd)) return null; return !o.sat ? "sat" : !o.sat2 ? "sat2" : null; }
@@ -1022,7 +1022,7 @@ function make(cfg) {
     var shut = busyFx() ? stillShut().filter(function (e) { return !sd || e.side === sd; }) : [], oldIsl = oldHolders(g), noBase = {};
     shut.forEach(function (e) { if (e.what === "outpost") Object.keys(g.bases).forEach(function (k) { if (g.bases[k].side === e.side && atXY(g.bases[k], e)) noBase[k] = 1; }); });
     var reach = {}, pickable = {}, satAll = sd ? E.satAreas(st(), sd) : [], satMore = sd && !E.satUsed(st(), sd);
-    /* a satellite aim the A2/A6 picked or locked in, not yet approved: its photo area gets a dashed bubble (satSvg) */
+    /* a satellite aim the A2 picked or locked in, not yet approved: its photo area gets a dashed bubble (satSvg) */
     var satAimAreas = satMore && O() ? E.satAims(O()).map(function (q) { return E.satBox(g, sd, q.at); }) : [];
     /* the cells where the selected aircraft would run dry without a tanker in reach (Captain Russell, 20 Dec 2026); moveLines draws both */
     var dry = {};
@@ -1393,7 +1393,7 @@ function make(cfg) {
     return h;
   }
   /* the satellite's photos wear the same bubble (Captain Russell, 24 Dec 2026): solid once taken, dashed while the JFACC
-     has yet to approve, and the one under the pointer (at) while the A2/A6 aims */
+     has yet to approve, and the one under the pointer (at) while the A2 aims */
   function satSvg(at) {
     var sd = cfg.side(), g = st(), o = O(); if (!sd || g.over) return "";
     var tone = seatTone("A2"), had = E.satAreas(g, sd), aims = o && !E.satUsed(g, sd) ? E.satAims(o) : [], many = had.length + E.satLeft(g, sd) > 1;
@@ -1404,7 +1404,7 @@ function make(cfg) {
       warned().sat.map(function (cells) { return bubble(satSpot(cells), {r: 1, name: NAME[E.OTHER[sd]] + " photo", cells: cells}, SIDE_TONE[E.OTHER[sd]], "took", 0); }).join("");
   }
   /* Track and Target (Captain Russell, 25 Dec 2026): lock-on brackets around the tracked enemy unit, dashed while it waits on
-     the JFACC, thin on the day after; at: the unit under the pointer while the A2/A6 picks. During a playback its token
+     the JFACC, thin on the day after; at: the unit under the pointer while the A2 picks. During a playback its token
      wears the brackets as it flies (fx.js), so only one that stays put is drawn here. */
   function markSvg(at) {
     var fx = busyFx(); if (st().over && !fx) return "";
@@ -1523,7 +1523,7 @@ function make(cfg) {
   function aimRow(o, can) {
     var k = o.strike ? "strike" : o.salvo ? "salvo" : o.fire ? "fire" : null; if (!k) return "";
     var t = targetsIn(o[k].x, o[k].y); if (t.length < 2) return "";
-    /* what the A2/A6 tracks comes before any pick */
+    /* what the A2 tracks comes before any pick */
     var tk = t.filter(isTracked)[0], cur = tk ? tk.id : o[k].target || firstTarget(o[k].x, o[k].y); if (tk) can = false;
     return '<div class="aimrow"><p class="gsl">Aim at</p><div>' + t.map(function (q) { return '<button type="button" class="btn xs' + (q.id === cur ? " on" : "") + '" data-act="aimat" data-val="' + esc(q.id) + '" aria-pressed="' + (q.id === cur) + '"' + (can ? "" : " disabled") + ">" + esc(q.name) + "</button>"; }).join("") + "</div></div>";
   }
@@ -1651,7 +1651,7 @@ function make(cfg) {
       /* a right click places, like every other order; a left click only lets go of it (Captain Russell, 23 Dec 2026).
          A tap or the keyboard has no right button, so it places. */
       if (!place) { ui.pick = null; hideTip(); closePicker(); only(""); return redraw(); }
-      /* the A2/A6 picks a target and it goes to the JFACC at once (Captain Russell, 20 Dec 2026) */
+      /* the A2 picks a target and it goes to the JFACC at once (Captain Russell, 20 Dec 2026) */
       if (ui.pick === "mark") { var tf = trackAt(x, y); ui.pick = null; if (!tf) return; if (canTrack()) { only("act"); ui.act = "mark"; trackPick(x, y); } return redraw(); }
       if (ui.pick === "sat") { ui.pick = null; aimAt("sat", {at: [x, y]}); return redraw(); }
       if (ui.pick === "fire") { var fe = endOf(sel); if (E.dist(fe[0], fe[1], x, y) <= U[sel.type].missile.range) ord(sel.id).fire = {x: x, y: y, target: firstTarget(x, y)}; ui.pick = null; changedUnit(sel.id); return redraw(); }
@@ -1712,7 +1712,7 @@ function make(cfg) {
       '<div class="bdrow"><button type="button" class="lnk" data-act="baseclose">Close</button></div></section>';
   }
   /* Picking your own satellite opens its action in the selection box
-     (Captain Russell, 14 Dec 2026), so the A2/A6 uses it straight from the unit. */
+     (Captain Russell, 14 Dec 2026), so the A2 uses it straight from the unit. */
   function unitAction(id) {
     var u = unit(id), sd = cfg.side(); if (!u || !sd || u.side !== sd || !O()) return null;
     var k = U[u.type].kind === "space" ? "sat" : null;
@@ -2036,7 +2036,7 @@ function make(cfg) {
     h += bonusBox(bon);
     var notes = [];
     if (u.x != null && d.kind !== "air" && !offBoard(d)) notes.push("On " + groundName(u.x, u.y) + (E.tileAt(u.x, u.y) === "hills" ? ": sees 1 farther" + (d.sam ? ", SAM reaches 1 farther" : "") : E.tileAt(u.x, u.y) === "jungle" ? ": hidden except from the next cell" : "") + ".");
-    if (d.kind === "space") notes.push("The A2/A6 aims it.");
+    if (d.kind === "space") notes.push("The A2 aims it.");
     if (d.kind === "decoy") notes.push(u.exposed ? "The enemy knows it's a decoy." : "The enemy sees a " + U[u.looks].short + ".");
 
     if (u.type === "garrison") notes.push("Holds the island from the day it lands while it stands, unless enemy fighters are within 1 cell and none of yours are. With an enemy garrison on the island it fights each day.");
@@ -2280,7 +2280,7 @@ function make(cfg) {
     var tg = v.enemies.filter(function (t) { return t.x === cell[0] && t.y === cell[1] && groundTarget(t); });
     var ctx = {mainEffort: meNow(), target: cell, from: e, missile: df ? "DF-26 missile" : null};
     var me = {type: u.type, side: u.side, x: e[0], y: e[1]};
-    /* the unit the A2/A6 tracks gets its +1 on its own row, first in the list */
+    /* the unit the A2 tracks gets its +1 on its own row, first in the list */
     tg.sort(function (p, q) { return (isTracked(q) ? 1 : 0) - (isTracked(p) ? 1 : 0); });
     var rows = tg.map(function (t) { return oddsLine(E.odds(g, me, t, kind, Object.assign({marked: isTracked(t)}, ctx)), "to hit " + t.label + (isTracked(t) ? " (tracked)" : "")); });
     (v.buildings || []).filter(function (q) { return q.side !== sd && q.x === cell[0] && q.y === cell[1]; })
@@ -2328,7 +2328,7 @@ function make(cfg) {
       (offBoard(d) ? "" : '<span class="hpbar">' + Array.apply(null, Array(d.hp)).map(function (_, i) { return "<i" + (i < u.hp ? ' class="on"' : "") + "></i>"; }).join("") + "</span>") + jobTag(u.type) + "</b>" +
 "</div></div>" + (theirs ? markBox(u) : "") + whatItDoes(u.type) + numbers(d, true) + (E.damaged(u) ? '<div class="dmgnote"><b>Damaged</b><span>It is heading home for repair and can\'t shoot or strike until then.</span></div>' : "") + (theirs && U[u.type].kind !== "sea" ? '<p class="note">Select one of your units, then right click here to attack it.</p>' : "") + "</section>";
   }
-  /* the enemy unit the A2/A6 tracks says so on its card, and any other one can be picked from there */
+  /* the enemy unit the A2 tracks says so on its card, and any other one can be picked from there */
   function markBox(u) {
     var can = canTrack() && foe(u.id) && inVision(u), box = function (b, t) { return '<div class="mkbox">' + XHAIR + "<span><b>" + b + "</b> " + t + "</span></div>"; };
     if (isTracked(u)) return box("Tracked", "Attacks on it " + BETTER + " today, and every attack that can reach it goes for it first. In sight through tomorrow.");
@@ -2448,7 +2448,7 @@ function make(cfg) {
         return sName() + (sOn === f ? '<span class="aimst">' + CLK() + " its center</span>" + b("pick-sat", "Cancel", "lnk")
           : at ? '<span class="aimst">' + sec(at) + '</span><span class="tag ' + (ok ? "go" : "wait") + '">' + (ok ? "✓ Approved" : "Awaiting JFACC") + "</span>" + (cs && !lk && !ok ? b("pick-sat", "Change", "lnk") + b("satclear", "Cancel", "lnk") : "")
           : b("pick-sat", "Pick a target on the map", "btn sm", !cs || lk)) + "</div>"; };
-      var sBody = !over || took ? "" : '<ol class="aimsteps"><li>A2/A6 picks a target: it goes to the JFACC</li><li>JFACC approves: the photo is taken</li></ol>' +
+      var sBody = !over || took ? "" : '<ol class="aimsteps"><li>A2 picks a target: it goes to the JFACC</li><li>JFACC approves: the photo is taken</li></ol>' +
         E.satShots(some).map(function (q) { return sName() + '<span class="aimst">' + sec(q.at) + '</span><span class="tag go">✓ Taken</span></div>'; }).join("") +
         ["sat", "sat2"].filter(function (f) { return o[f]; }).concat(["sat", "sat2"].filter(function (f) { return !o[f]; })).slice(0, sLeft).sort().map(sRow).join("");
       out.push({k: "sat", seat: "A2", art: img(unitArt(satType, sd), "", ""), title: "Satellite", done: !over || !!took, todo: over && !took && !lk, urgent: over && sFree && !lk && cs,
@@ -2524,8 +2524,8 @@ function make(cfg) {
         var hbw = d.carry && !lk && E.cargoEmpty(g, u) && E.baseAt(g, u.x, u.y), cgWait = hbw && hbw.side === u.side && E.loadable(g, u).length > 0;
         if (cgWait) { ai = {urgent: true}; none = true; bits = ["Lock in its cargo"]; }
         return '<button type="button" class="ucard2 ' + sd + (ui.sel === u.id || (ai && ui.act === ai.k) ? " on" : "") + (none ? " idle" : " has") + (pend ? " pend" : "") + (ai && ai.urgent ? " urgent" : "") + '" data-sel="' + u.id + '">' +
-          '<span class="uimg">' + (img(unitArt(u.type, sd), "", "") || icon(u.type, sd)) + (u.hp < d.hp ? '<i class="uhp">' + u.hp + "/" + d.hp + "</i>" : "") + (E.damaged(u) ? '<i class="udmg">Damaged</i>' : "") + "</span>" +
-          '<b><span class="uic">' + icon(u.type, sd) + "</span>" + esc(u.label) + "</b><small>" + (samWait ? "Lock in its posture" : cgWait ? "Lock in its cargo" : none ? (u.rest === g.turn ? "Sitting out today" : noTxt) : esc(bits.join(", ") || "Orders set")) + "</small></button>";
+          '<span class="uimg">' + (img(unitArt(d.kind === "decoy" ? u.looks : u.type, sd), "", "") || icon(u.type, sd)) + (u.hp < d.hp ? '<i class="uhp">' + u.hp + "/" + d.hp + "</i>" : "") + (E.damaged(u) ? '<i class="udmg">Damaged</i>' : "") + "</span>" +
+          '<b><span class="uic">' + icon(d.kind === "decoy" ? u.looks : u.type, sd) + "</span>" + esc(u.label) + "</b><small>" + (samWait ? "Lock in its posture" : cgWait ? "Lock in its cargo" : none ? (u.rest === g.turn ? "Sitting out today" : noTxt) : esc(bits.join(", ") || "Orders set")) + "</small></button>";
       }).join("") + "</div>";
     }
     if (has("mainEffort")) { var fo = E.focusOf(o.mainEffort);
@@ -2908,7 +2908,7 @@ function make(cfg) {
         var has = ordered(u), c2 = ctl(u), art = unitArt(d.kind === "decoy" ? u.looks : u.type, sd);
         var badge = c2 === "mine" ? (has ? '<i class="cts">✓ Orders</i>' : '<i class="cts q">No orders</i>') : "";
         return '<button type="button" class="ct unit' + (ui.sel === u.id ? " on" : "") + (c2 === "other" ? " other" : "") + '" data-sel="' + u.id + '">' +
-          '<span class="ctp">' + (art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>") + badge + '</span><span class="ctn"><span class="uic ' + sd + '">' + icon(u.type, sd) + "</span>" + esc(u.label) + "</span></button>";
+          '<span class="ctp">' + (art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>") + badge + '</span><span class="ctn"><span class="uic ' + sd + '">' + icon(d.kind === "decoy" ? u.looks : u.type, sd) + "</span>" + esc(u.label) + "</span></button>";
       }).join("") + "</div></div>";
     });
     return h + "</div>";
@@ -2986,7 +2986,7 @@ function make(cfg) {
     command(+c.dataset.x, +c.dataset.y, e.shiftKey);
   });
   els.map.addEventListener("pointerdown", function (e) { lastTouch = e.pointerType === "touch" || e.pointerType === "pen"; });
-  /* While the A2/A6 aims the satellite, the 7 (or 19) cells it would photograph follow the pointer
+  /* While the A2 aims the satellite, the 7 (or 19) cells it would photograph follow the pointer
      (Captain Russell, 13 Dec 2026). */
   var prevKey = "";
   /* what a right click would aim: the pick in hand, or the satellite or Track and Target simply selected, exactly as the
@@ -3151,7 +3151,7 @@ function make(cfg) {
      Add to the buy list, Research it or Request button. Opened by its action card or the F key (T too).
      The Build and Research tabs were removed: this is the one place to buy. */
   var tt = {open: false, side: null, pick: null, el: null, btn: null};
-  var TT_ROOTS = ["amh", "sqops", "isr", "ces"];   /* DIRMOBFOR, A3, A2/A6, A4/A7 (Captain Russell, 24 Dec 2026) */
+  var TT_ROOTS = ["amh", "isr", "sqops", "ces"];   /* DIRMOBFOR, A2, A3, A4/A7 (Captain Russell, 25 Dec 2026) */
   /* the column heads: name, approver, picture (the old munitions resupply and surge sortie photos, 19 Dec 2026) */
   var TT_HEAD = [["Buildings", "A4/A7"], ["Units", "JFACC"]];
   function ttSide() { return cfg.side() || tt.side || "usa"; }

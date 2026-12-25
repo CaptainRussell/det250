@@ -72,7 +72,7 @@ var UNITS = {
      the USA may see it but can't fire on it ---- */
   boat: {name:"Fishing boat", short:"Fishing boat", tag:"BOAT", side:"china", role:"Fishing boat", seat:"A2", cost:0, hp:1, kind:"sea", free:true,
          move:3, see:2, seeStealth:1, stealth:0, evade:0},
-  /* ---- A2/A6 aims it: the recon satellite ---- */
+  /* ---- A2 aims it: the recon satellite ---- */
   kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
   yaogan:{name:"Yaogan", short:"Yaogan", side:"china", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
   /* ---- side-only units (week 3) ---- */
@@ -89,7 +89,7 @@ var UNITS = {
 /* ---------- week 3: the economy ----------
    Each seat asks for the items on its own Force Development row (units once their building stands, its buildings,
    its own). Buildings are approved by the A4/A7, and units,
-   garrisons, repairs and the A2/A6's satellite photos by the JFACC (approverOf in the engine). Bought units and buildings arrive at the end of the turn, so they are ready the next day.
+   garrisons, repairs and the A2's satellite photos by the JFACC (approverOf in the engine). Bought units and buildings arrive at the end of the turn, so they are ready the next day.
    Each side's edges are talents in its own Modernization tree (UPGRADES). */
 /* Ground types (Captain Russell, 13 Dec 2026: shoreline and other tiles change the game). Every rule is a fixed number. */
 var TILES = {
@@ -158,8 +158,9 @@ var UPGRADES = {
   netradar: {side:"china", branch:"iads", req:"home", art:"t-iads", name:"Shared radar", text:"An HQ-9 can fire at aircraft any Chinese unit sees, inside its own reach."},
   islmsl:   {side:"china", branch:"iads", req:"netradar", art:"garrison-china", name:"Island missiles", text:"Each garrison on an island fires at one US aircraft within 1 cell every day."},
   layered:  {side:"china", branch:"iads", req:"islmsl", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
-  reserve:  {side:"china", branch:"mass", unit:"j35", art:"tal-reserve", name:"Reserve force", text:"1 extra J-35A joins your Main Base at once."},
-  warres:   {side:"china", branch:"mass", req:"reserve", art:"tal-warres", name:"War reserves", text:"+2 supply a day."},
+  /* no fighter here (Captain Russell, 25 Dec 2026): one more jet on day 1 can't be answered until day 3 */
+  ghost:    {side:"china", branch:"mass", unit:"decoy", count:2, art:"it-decoy-china", name:"Decoy force", text:"2 decoys join your Main Base at once. Pick what each one looks like to the enemy."},
+  warres:   {side:"china", branch:"mass", req:"ghost", art:"tal-warres", name:"War reserves", text:"+2 supply a day."},
   swarm:    {side:"china", branch:"mass", req:"warres", art:"tal-swarm", name:"Swarm", text:"A fighter hits 15% more often with another Chinese fighter in the next cell. The J-20 goes from 70% to 85%."},
   massprod: {side:"china", branch:"mass", req:"swarm", art:"tal-massprod", name:"Mass production", text:"Every unit costs 1 less supply, down to a minimum of 1."}
 };
@@ -255,11 +256,12 @@ var SCENARIO = {
     shoals: [[4.3,4.6,.7,.3,-20],[11.0,8.6,.8,.32,25],[10.6,1.2,.55,.25,10],[6.0,10.6,.7,.28,-8],[6.4,8.9,.45,.22,40],[11.0,3.4,.4,.2,-30],[8.3,12.6,.65,.27,15]],
     labels: [["Halvara Sea",9.6,0.75],["Selang Strait",5.4,5.9],["Marau Gulf",7.0,13.2]]
   },
-  /* Starting force for each side (Captain Russell, 22 Dec 2026: 7 units, 6 since cyber left on 24 Dec, so the opening days are about what to build):
+  /* Starting force for each side (Captain Russell, 22 Dec 2026: a small force, so the opening days are about what to build;
+     25 Dec: 8 units, with a second fighter):
      unit type, base. */
   start: {
-    usa: [["f22","usa-main"],["c17","usa-main"],["garrison","usa-main"],["rq4","usa-main"],["patriot","usa-main"],["redhorse","usa-main"],["kh11",null]],
-    china: [["j20","cn-main"],["y20","cn-main"],["garrison","cn-main"],["wz7","cn-main"],["hq9","cn-main"],["cneng","cn-main"],["yaogan",null]]
+    usa: [["f22","usa-main"],["f35","usa-main"],["c17","usa-main"],["garrison","usa-main"],["e3","usa-main"],["patriot","usa-main"],["redhorse","usa-main"],["kh11",null]],
+    china: [["j20","cn-main"],["j35","cn-main"],["y20","cn-main"],["garrison","cn-main"],["kj500","cn-main"],["hq9","cn-main"],["cneng","cn-main"],["yaogan",null]]
   },
   salvoStock: {},
   startSupply: {usa: 10, china: 10},

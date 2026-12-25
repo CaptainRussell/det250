@@ -240,14 +240,14 @@ function tpPick() {
 }
 /* At the start of a day the computer staff (bot.js, from its side's own view) writes the orders for the seats
    test players hold; seats held by people are left alone. */
-/* The satellite photo is immediate intel: the A2/A6 aims it, and the host takes it the moment the JFACC
+/* The satellite photo is immediate intel: the A2 aims it, and the host takes it the moment the JFACC
    approves it (Captain Russell, 19 Dec 2026); it can't be moved after. A denied aim is cleared. With the Second look perk there are two photos a day,
    aimed together (sat and sat2, 23 Dec 2026); each is taken when its own approval comes (SFEngine.satTake). */
 function satNow(sd) {
   var D = H.drafts[sd], took = E.satUsed(H.game, sd);
   if (D.mark && D.mark.length && (D.approve || {})[E.spendKey("mark", D.mark)] === false) D.mark = [];   /* a denied track comes off */
   if (took) { D.sat = [took.at[0], took.at[1]]; D.sat2 = null; return; }
-  /* a test player JFACC approves the A2/A6's photo aims at once */
+  /* a test player JFACC approves the A2's photo aims at once */
   if (isTP(sd + ":JFACC")) { D.approve = D.approve || {}; E.actKeys(D).forEach(function (q) { if (D.approve[q.key] == null) D.approve[q.key] = true; }); }
   E.satAims(D).forEach(function (q) {
     var ok = (D.approve || {})[q.key];

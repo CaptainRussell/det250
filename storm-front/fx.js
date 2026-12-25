@@ -655,7 +655,7 @@ function play(map, events, opts) {
     if (e.k === "move" && e.carrier) return false;
     if (e.k === "move") return e.from && e.at && !same(e.from, e.at);
     if (e.k === "income" || e.k === "buy") return false;
-    /* The satellite photo was taken during the day, when the A2/A6 aimed it, so the playback skips it (Captain Russell, 14 Dec 2026). */
+    /* The satellite photo was taken during the day, when the A2 aimed it, so the playback skips it (Captain Russell, 14 Dec 2026). */
     if (e.k === "sat") return false;
     if (e.k === "build" && e.quiet) return false;
     return true;
@@ -671,7 +671,7 @@ function play(map, events, opts) {
     if (e.foe) { info.alive = !events.some(function (q) { return (q.k === "kill" || q.k === "lost") && q.unit === id; }); foes.push(id); }
     tok[id] = {g: token(layer, info, at), info: info, at: at, flies: e.k === "move" && !e.foe, foe: e.foe ? e.seen.map(function (i) { return e.way[i].join(); }) : null};
     if (info.alive) hidden.push(id);
-    /* what the A2/A6 tracks wears its lock-on brackets as it flies: its own side sees them, the White Cell,
+    /* what the A2 tracks wears its lock-on brackets as it flies: its own side sees them, the White Cell,
        and the side being tracked, in the enemy's color (25 Dec 2026) */
     if (e.k === "move" && root.SFUI && SFUI.lockOn) ["usa", "china"].forEach(function (s) { var tk = E.trackOf(st, s); if (tk && tk.id === id) mk("path", {"class": "trk " + s, d: SFUI.lockOn(23, 9), style: !side || side === s ? "" : "--st:var(--" + s + ")"}, tok[id].g); });
   }
