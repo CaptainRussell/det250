@@ -150,7 +150,7 @@ var UPGRADES = {
   constellation:{side:"usa", branch:"info", req:"sensor", art:"u-constellation", name:"Satellite constellation", text:"Your satellite image covers 19 cells, up from 7."},
   sigint:   {side:"usa", branch:"info", req:"constellation", art:"u-sigint", name:"Signals intelligence", text:"Every Chinese SAM shows on your map, all the time."},
   /* ---- China: mass and home field ---- */
-  tel:      {side:"china", branch:"rocket", art:"tal-tel", name:"DF-26", text:"Unlocks the DF-26 battery in Force Development. It fires at any cell within 8, every other day."},
+  tel:      {side:"china", branch:"rocket", art:"df26", name:"DF-26", text:"Unlocks the DF-26 battery in Force Development. It fires at any cell within 8, every other day."},
   sattgt:   {side:"china", branch:"rocket", req:"tel", art:"tal-sattgt", name:"Satellite targeting", text:"The DF-26 and cruise missiles hit 15% more often inside today's satellite image."},
   heavy:    {side:"china", branch:"rocket", req:"sattgt", art:"tal-heavy", name:"Heavier loads", text:"An H-6K carries 2 cruise missile salvos, up from 1."},
   relaunch: {side:"china", branch:"rocket", req:"heavy", art:"tal-relaunch", name:"Rapid relaunch", text:"The DF-26 fires every day, not every other day."},

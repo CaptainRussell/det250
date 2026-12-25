@@ -859,6 +859,16 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   // a destroyed production building locks its units again
   g.buildings.find(b => b.kind === "sqops").alive = false;
   ok(E.catalog(g, "usa").find(c => c.item === "unit:f35").locked, "losing Squadron Operations locks fighters again");
+  // Easy computer (Captain Russell, 25 Dec 2026): legal orders, and it leaves things unused
+  { let e = pin(real({ seed: 72 })), used = 0; const spent = { usa: 0, china: 0 }; const Bot = require("../storm-front/bot.js");
+    while (!e.over) { const day = e.turn, O = {};
+      for (const s of ["usa", "china"]) { O[s] = Bot.orders(e, s, { seed: 3, level: "easy" });
+        const w = E.validate(e, s, O[s]); if (w.errors.length) { used = -99; console.log("easy", day, w.errors); }
+        if (day % 2 === 0 && (O[s].sat || O[s].mainEffort || O[s].learn.length)) used = -99;
+        if (O[s].mark.length || O[s].sat2 || Object.values(O[s].units).some(q => q.loadout === "sead" || q.task === "hunt" || q.mode === "rapid")) used = -99; }
+      e = rawResolve(e, O).state; used++; }
+    ok(used >= e.turns, "an Easy staff plays a whole match with legal orders, every other day off, and none of the advanced tools");
+    ok(e.units.filter(u => u.type === "garrison" && E.islandAt(u.x, u.y)).length > 0, "an Easy staff still takes an island"); }
   // the computer staff builds up from the small opening
   let h = pin(real({ seed: 71 }));
   const SFBot = require("../storm-front/bot.js");

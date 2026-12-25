@@ -376,6 +376,7 @@ The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets
 
 ## Balance runs (week 6)
 
+- **Easy and Normal** (Captain Russell, 25 Dec 2026): an Easy computer staff plays by the same rules and odds. It starts its airlift on day 3, leaves about a third of its parked aircraft idle, skips its photo, main effort, talent and buildings every other day, buys one thing at a time, keeps 4 supply unspent, and never uses SEAD, Hunt, Rapid Deployment, target designation or a second photo, and never goes after the enemy Main Base.
 - `storm-front/bot.js` (`SFBot.orders(game, side, {seed, style})`) is a computer staff. It plays only from `SFEngine.view` of its side (the tests check that moving an enemy it can't see never changes its orders) and every order it writes passes `validate`. Styles: balanced, aggressive, defensive. It is also the practice opponent.
 - `node tools/storm-front-balance.mjs [games per pairing] [--md file] [--set PATH=value]` plays every pairing of styles to the end and reports wins by side, where the points came from, who held each island, losses and purchases. `--set` tries a number change for one run only, for example `--set UNITS.f35.cost=5`.
 - The latest report is `storm-front/BALANCE.md`. No numbers were changed in week 6: the gap (China about 53% to 43%) is left for the cadet playtest, with the measured levers listed there.

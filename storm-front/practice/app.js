@@ -78,17 +78,19 @@ function drawPick() {
   [$("resolveBtn"), $("resetBtn")].forEach(function (b) { b.hidden = on; });
   if (!on) return;
   var opts = E.SEATS.map(function (q) { return [q.id, q.name]; }).concat([["all", "Whole staff"]]);
-  $("pick").innerHTML = '<h2>Practice a seat</h2><p class="note">Try your seat before the match. Fog of war is on. The other side is a computer staff: it lands garrisons, covers its islands and strikes what it can see, from its own fogged view. It plays simply, so a good staff should beat it.</p>' +
+  $("pick").innerHTML = '<h2>Practice a seat</h2><p class="note">Try your seat before the match. Fog of war is on. The other side is a computer staff: it lands garrisons, covers its islands and strikes what it can see, from its own fogged view. Easy moves slower and leaves a lot unused, so start there.</p>' +
     '<div class="fld"><span>Side</span><div class="seg">' + E.SIDES.map(function (s) { return '<button type="button" data-ps="' + s + '" aria-pressed="' + (pick.side === s) + '">' + NAME[s] + "</button>"; }).join("") + "</div></div>" +
     '<div class="fld"><span>Seat</span><div class="seg wrapseg">' + opts.map(function (q) { return '<button type="button" data-pseat="' + esc(q[0]) + '" aria-pressed="' + (pick.seat === q[0]) + '">' + esc(q[1]) + "</button>"; }).join("") + "</div></div>" +
+    '<div class="fld"><span>Computer</span><div class="seg">' + [["easy", "Easy"], ["normal", "Normal"]].map(function (q) { return '<button type="button" data-plevel="' + q[0] + '" aria-pressed="' + ((pick.level || "easy") === q[0]) + '">' + q[1] + "</button>"; }).join("") + "</div></div>" +
     '<div class="row">' + SFGuide.button(pick.seat === "all" ? [] : [pick.seat], pick.side, "Read the seat guide") + '<button type="button" class="btn go" id="startBtn">Start practice</button></div>';
 }
 $("pick").addEventListener("click", function (e) {
   var b = e.target.closest("button"); if (!b) return;
   if (b.dataset.ps) { pick.side = b.dataset.ps; drawPick(); }
   else if (b.dataset.pseat) { pick.seat = b.dataset.pseat; drawPick(); }
+  else if (b.dataset.plevel) { pick.level = b.dataset.plevel; drawPick(); }
   else if (b.id === "startBtn") {
-    S = {game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), side: pick.side, seat: pick.seat, botSeed: Math.floor(Math.random() * 1e6) + 1, botStyle: ["balanced", "aggressive", "defensive"][Math.floor(Math.random() * 3)], orders: blank(), events: [], showMoves: false};
+    S = {game: E.newGame({seed: Math.floor(Math.random() * 1e9)}), side: pick.side, seat: pick.seat, level: pick.level || "easy", botSeed: Math.floor(Math.random() * 1e6) + 1, botStyle: ["balanced", "aggressive", "defensive"][Math.floor(Math.random() * 3)], orders: blank(), events: [], showMoves: false};
     /* the computer staff plays its own COA and perk (the player's side has none in practice) */
     if (window.SFBot) { E.setCoa(S.game, E.OTHER[S.side], SFBot.pickCoa(S.botStyle)); E.setPerk(S.game, E.OTHER[S.side], SFBot.pickPerk(E.OTHER[S.side])); }
     save(); render();
@@ -114,7 +116,7 @@ function render() { SFUI.inGame(!!S && !S.game.over); drawPick(); if (S) { ui.re
 $("resolveBtn").addEventListener("click", function () {
   if (!S || S.game.over) return;
   var g = S.game, them = E.OTHER[S.side], orders = {};
-  orders[S.side] = S.orders; orders[them] = window.SFBot ? SFBot.orders(g, them, {seed: S.botSeed || 1, style: S.botStyle || "balanced"}) : botOrders(g, them, (g.turn * 7919 + 17) % 2147483647 || 1);
+  orders[S.side] = S.orders; orders[them] = window.SFBot ? SFBot.orders(g, them, {seed: S.botSeed || 1, style: S.botStyle || "balanced", level: S.level || "normal"}) : botOrders(g, them, (g.turn * 7919 + 17) % 2147483647 || 1);
   var r = E.resolve(g, orders);
   S.game = r.state; S.events = E.eventsFor(r.state, r.events, S.side); S.orders = blank(); ui.sel = null; ui.pick = null; ui.hl = null;
   save(); SFFX.hold(); ui.showLog(); render(); watch(true);
@@ -142,7 +144,7 @@ var resetArmed = 0;
 $("resetBtn").addEventListener("click", function () {
   var b = this;
   if (Date.now() - resetArmed > 3000) { resetArmed = Date.now(); b.textContent = "Press again to reset"; setTimeout(function () { b.textContent = "Reset Everything"; }, 3000); return; }
-  resetArmed = 0; b.textContent = "Reset Everything"; if (S) { pick.side = S.side; pick.seat = S.seat; } S = null; ui.sel = null; save(); render();
+  resetArmed = 0; b.textContent = "Reset Everything"; if (S) { pick.side = S.side; pick.seat = S.seat; pick.level = S.level || "easy"; } S = null; ui.sel = null; save(); render();
 });
 $("showMoves").addEventListener("change", function () { S.showMoves = this.checked; drawLog(); save(); });
 $("log").addEventListener("click", function (e) { var li = e.target.closest("li[data-at]"); if (li) ui.highlight(li.dataset.at.split(",").map(Number)); });

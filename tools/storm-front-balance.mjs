@@ -4,6 +4,7 @@
 // Each side is played by SFBot (storm-front/bot.js) from its own fogged view, in every pairing of the
 // three styles (balanced, aggressive, defensive), on fresh seeds. The report shows the win rate by side,
 // where the points came from, who held each island, what died and what got bought.
+// --easy usa (or china) puts that side's computer staff on Easy.
 // --random plays every match on its own random map (storm-front/mapgen.js, seeded by the match) and adds win rates by
 // layout and island count; islands are then reported by their bonus, since every map names them differently.
 // It is a yardstick, not proof: the bots are simple. Cadet playtests have the last word on balance.
@@ -19,6 +20,7 @@ const args = process.argv.slice(2);
 const N = parseInt(args.find(a => /^\d+$/.test(a)) || "40", 10);
 const mdAt = args.indexOf("--md") >= 0 ? args[args.indexOf("--md") + 1] : null;
 const STY = Bot.STYLES;
+const EASY = args.includes("--easy") ? args[args.indexOf("--easy") + 1] : null;
 const RANDOM = args.includes("--random");
 const lay = {};                                // random maps: win rate by layout and by island count
 const sets = [];
@@ -46,7 +48,7 @@ for (const us of STY) for (const cn of STY) {
     while (!g.over) {
       const orders = {};
       for (const side of E.SIDES) {
-        const o = Bot.orders(g, side, { seed: s + 1, style: side === "usa" ? us : cn });
+        const o = Bot.orders(g, side, { seed: s + 1, style: side === "usa" ? us : cn, level: side === EASY ? "easy" : "normal" });
         if (E.validate(g, side, o).errors.length) tot.rejected++;
         orders[side] = o;
       }
