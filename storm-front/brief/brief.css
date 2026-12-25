@@ -65,7 +65,7 @@ h2.t small{display:block;font-size:24px;color:#b2b3b8;font-weight:600;letter-spa
 .dots button{width:10px;height:10px;padding:0;border-radius:50%;border:0;background:#3a3c46;cursor:pointer}
 .dots button.on{background:var(--d250-pick,#f1be48)}
 .nb{padding:8px 16px;border-radius:999px;border:1px solid #34343c;background:#1f2129;color:#ececee;font-weight:800;font-size:13px;cursor:pointer}
-.nb.go{background:var(--d250-go,#16a34a);border-color:transparent;color:var(--d250-on-go,#fff)}
+.nb.go{min-width:68px;background:var(--d250-go,#16a34a);border-color:transparent;color:var(--d250-on-go,#fff)}
 .nb:hover,.nb:focus-visible{filter:brightness(1.15)}
 .nb:disabled{opacity:.4;cursor:default}
 :fullscreen .ctl{opacity:.15;transition:opacity .2s}:fullscreen .ctl:hover{opacity:1}

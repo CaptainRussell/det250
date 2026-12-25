@@ -150,27 +150,30 @@
     stage.innerHTML = SL[at](at + 1 + " / " + SL.length);
     [].forEach.call(dots.children, function (b, j) { b.classList.toggle("on", j === at); });
     num.textContent = at + 1 + " of " + SL.length;
+    held = null; next.textContent = "Next"; next.setAttribute("aria-label", "Next slide");
     prev.disabled = at === 0; next.disabled = at === SL.length - 1;
     history.replaceState(null, "", "#" + (at + 1));
     HOOK.forEach(function (f) { f(); });
     startClip();
   }
-  /* the footage: it plays by itself and starts over, each step lights as the clip reaches it, and a click on a step
-     goes to it. A click on the picture pauses. Bigger stays on from slide to slide. */
-  var big = false, still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* the footage: it holds on its first frame with no step lit, so the class can take in the scene, and the next click
+     (or Next, or an arrow key) starts it (Captain Russell, 25 Dec 2026). Once it plays it starts over by itself, each
+     step lights as the clip reaches it, and a click on a step goes to it. A click on the picture pauses. Bigger stays on from slide to slide. */
+  var big = false, held = null;   /* held: starts the slide's clip while it still waits on its first frame */
   function startClip() {
     var box = stage.querySelector(".clip"); if (!box) return;
     var c = window.SF_CLIPS[box.getAttribute("data-clip")], v = box.querySelector("video"), play = box.querySelector(".cplay"), bar = box.querySelector("input"), bg = box.querySelector(".cbig"), cap = box.querySelector(".ccap");
     var li = [].slice.call(stage.querySelectorAll(".acts li")), sl = box.closest(".slide"), on = -1, again = null;
     function mark() {
-      bar.value = v.currentTime; var n = 0; c.cues.forEach(function (q) { if (v.currentTime >= q[0] - .02) n = q[1]; });
+      bar.value = v.currentTime; var n = 0; if (!held) c.cues.forEach(function (q) { if (v.currentTime >= q[0] - .02) n = q[1]; });
       if (n === on) return; on = n;
       li.forEach(function (e, i) { e.classList.toggle("on", i === n - 1); e.classList.toggle("done", i < n - 1); });
       cap.innerHTML = n && li[n - 1] ? "<b>" + n + "</b>" + li[n - 1].innerHTML : "&nbsp;";
     }
-    function go() { clearTimeout(again); if (v.ended) v.currentTime = 0; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    function begin() { held = null; next.disabled = at === SL.length - 1; next.textContent = "Next"; next.setAttribute("aria-label", "Next slide"); }
+    function go() { clearTimeout(again); begin(); if (v.ended) v.currentTime = 0; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
     function flip() { if (v.paused) go(); else v.pause(); }
-    function to(t) { clearTimeout(again); v.currentTime = t; mark(); }
+    function to(t) { clearTimeout(again); begin(); v.currentTime = t; mark(); }
     function size() { sl.classList.toggle("big", big); bg.textContent = big ? "Smaller" : "Bigger"; }
     function frame() { if (!v.isConnected) { v.pause(); clearTimeout(again); return; } mark(); requestAnimationFrame(frame); }
     ["play", "pause", "ended"].forEach(function (e) { v.addEventListener(e, function () { play.textContent = v.paused ? "Play" : "Pause"; }); });
@@ -179,13 +182,15 @@
     play.onclick = flip; bg.onclick = function () { big = !big; size(); };
     bar.oninput = function () { to(+bar.value); };
     li.forEach(function (e, i) { e.addEventListener("click", function () { if (editing()) return; var q = c.cues.filter(function (q) { return q[1] === i + 1; })[0]; if (q) { to(q[0]); go(); } }); });
-    size(); mark(); frame(); if (still) play.textContent = "Play"; else go();
+    held = go; next.disabled = false; next.textContent = play.textContent = "Play"; next.setAttribute("aria-label", "Play the clip");
+    size(); mark(); frame();
   }
   function editing() { return document.documentElement.classList.contains("editing"); }
   prev.onclick = function () { show(at - 1); };
-  next.onclick = function () { show(at + 1); };
+  function forward() { if (held) held(); else show(at + 1); }
+  next.onclick = forward;
   dots.onclick = function (e) { var b = e.target.closest("button"); if (b) show([].indexOf.call(dots.children, b)); };
-  stage.onclick = function (e) { if (e.target.closest && e.target.closest(".clip, .acts li")) return; if (!editing()) show(at + 1); };
+  stage.onclick = function (e) { if (e.target.closest && e.target.closest(".clip, .acts li")) return; if (!editing()) forward(); };
   function full() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
   fs.onclick = full;
   document.addEventListener("fullscreenchange", function () { fs.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; setTimeout(fit, 50); });
@@ -193,7 +198,7 @@
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.target.closest && e.target.closest("textarea, input:not([type=range]), #sfedit")) return;
     var k = e.key;
-    if (k === "ArrowRight" || k === "PageDown" || k === " ") { e.preventDefault(); show(at + 1); }
+    if (k === "ArrowRight" || k === "PageDown" || k === " ") { e.preventDefault(); forward(); }
     else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); show(at - 1); }
     else if (k === "Home") show(0);
     else if (k === "End") show(SL.length - 1);
