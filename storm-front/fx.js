@@ -801,12 +801,12 @@ function play(map, events, opts) {
         return Promise.all(ps);
       }
       case "lost": {
-        var tl = tok[e.unit];
+        var tl = tok[e.unit], lostTx = e.storm ? "LOST IN THE TYPHOON" : "OUT OF FUEL";
         if (tl) {
-          return Promise.all([floatText(layer, at, "OUT OF FUEL", "gold", 1000), spiralDown(layer, tl.g, at)])
+          return Promise.all([floatText(layer, at, lostTx, "gold", 1000), spiralDown(layer, tl.g, at)])
             .then(function () { release(e.unit); return Promise.all([crash(layer, at, st), floatText(layer, at, "CRASHED", "loss", 900)]); });
         }
-        return floatText(layer, at, "OUT OF FUEL", "gold", 900);
+        return floatText(layer, at, lostTx, "gold", 900);
       }
       case "crater": return Promise.all([burst(layer, at, true, "ground"), floatText(layer, at, "RUNWAY CRATERED", "gold", 1000)]);
       case "basehit": {

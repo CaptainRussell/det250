@@ -2,7 +2,7 @@
    on one side, then see only what that side sees and order only the units your seats own. Every edit is
    sent to the White Cell laptop, which keeps the one draft per side and sends it back to the whole staff.
    The day ends on the White Cell's clock (no Done marks or JFACC commit since 20 Dec 2026). Before planning the seat
-   sees only the lobby; while the planning clock runs it sees only the planning room; the map opens at day 1.
+   sees only the lobby; while the planning clock runs it sees the planning room; once the COA is locked in it may look over the map, and orders open at day 1.
    A dual-hatted device wears one hat at a time (sessionStorage d250-storm-front-hat).
    localStorage d250-storm-front-play-v1 keeps your name and last room; sessionStorage d250-storm-front-cid
    keeps this tab's id, so a reload rejoins with the same seats (and two tabs can test two seats). */
@@ -148,7 +148,7 @@ function drawPicker() {
 /* behind the planning room: the side's staff, never the map */
 function drawPlanGate() {
   showGame(false);
-  $("gate").innerHTML = '<div class="card"><h2>Mission planning</h2><p class="note">The planning room is open. The map opens when the White Cell starts day 1.</p>' + staffBox() + "</div>";
+  $("gate").innerHTML = '<div class="card"><h2>Mission planning</h2><p class="note">The planning room is open.</p>' + staffBox() + "</div>";
 }
 function showGame(on) { document.querySelector(".layout").hidden = !on; $("gate").hidden = on; }
 
@@ -173,6 +173,8 @@ var ui = SFUI.make({
   can: function (u) { return seatIds().some(function (s) { return E.seatOrders(s, u); }); },
   get team() { var t = []; if (S) seatIds().forEach(function (s) { t = t.concat(E.seatTeam(s)); }); return t; },
   locked: function () { return !open(); },
+  look: function () { return lookNow(); },
+  lookNo: function () { var el = $("lookbar"); el.classList.remove("nudge"); void el.offsetWidth; el.classList.add("nudge"); },
   changed: function (p) { send({t: "patch", units: p.units || {}, team: p.team || {}}); },
   events: function () { return S.events || []; },
   listTitle: "Your side's units",
@@ -213,8 +215,10 @@ var PL = SFPlan.screen({
   /* the planning clock, beside the planning room's title (Captain Russell, 24 Dec 2026: the room covers the toolbar's) */
   clock: function () { return planClock(); },
   /* while the White Cell's planning clock runs, the planning room stays open and never leads to the map */
-  hold: function () { return S && S.phase === "plan" ? "The map opens when the White Cell starts day 1." : ""; },
-  onBriefClose: function () { if (S && S.phase === "plan" && S.side && !picking) setTimeout(roomCheck, 0); },
+  /* the map opens to look around once the COA is locked in (Captain Russell, 25 Dec 2026) */
+  hold: function () { return S && S.phase === "plan" && !canLook() ? "The map opens once the COA is locked in." : ""; },
+  toMap: function () { return !!S && S.phase === "plan" && canLook(); },
+  onBriefClose: function () { if (S && S.phase === "plan" && S.side && !picking) { if (canLook()) looking = true; setTimeout(draw, 0); } },
   phase: function () { return S.phase; },
   side: function () { return S.side; },
   send: function (sd, path, value) { send({t: "plan", path: path, value: value}); },
@@ -234,11 +238,21 @@ PL.listen($("panel")); PL.listen($("coaTop"));
 /* The planning room (Captain Russell, 20 Dec 2026): when the White Cell starts the planning clock, every seat goes
    straight to Mission planning, step 1 Mission analysis (or the step its staff has reached), and stays there: no map
    until day 1, when the room closes by itself and the map opens. */
-var roomOpen = false;
+var roomOpen = false, looking = false;
+function canLook() { return !!(S && S.plan && S.view && SFPlan.planDone(S.plan)); }
+/* the game map before day 1: to look at only, under a banner that says so */
+function lookNow() { return !!S && S.phase === "plan" && looking && canLook(); }
+function drawLookBar() {
+  var el = $("lookbar"), on = lookNow(); el.hidden = !on; document.documentElement.classList.toggle("looking", on); if (!on) return;
+  if (!el.innerHTML) el.innerHTML = '<span><b>Still planning.</b> Look around. The White Cell starts day 1.</span><button type="button" class="btn sm" data-lookback>Back to the plan</button>';
+}
+document.addEventListener("click", function (e) { if (e.target.closest("[data-lookback]")) { looking = false; ui.sel = null; draw(); } });
 function roomCheck() {
   if (!S || !S.side || picking) return;
+  if (S.phase !== "plan" || !canLook()) looking = false;
   if (S.phase === "plan") {
     if (PL.briefOpen()) return PL.refresh();
+    if (lookNow()) return;
     if (!roomOpen) PL.st.tab = null;
     roomOpen = true;
     return PL.brief(S.side);
@@ -374,7 +388,8 @@ function draw() {
   drawTop();
   document.querySelector(".sfplay").classList.toggle("lobbyon", S.phase === "lobby");
   if (picking || !S.side || S.phase === "lobby") return drawPicker();
-  if (S.phase === "plan" || !S.view) { drawPlanGate(); return roomCheck(); }
+  drawLookBar();
+  if (!S.view || S.phase === "plan" && !lookNow()) { drawPlanGate(); return roomCheck(); }
   var a = document.activeElement;
   var inG = a && ["panel", "sel", "cmd"].some(function (id) { return $(id).contains(a); });
   if (a && a.tagName === "SELECT" && inG) { pendingDraw = true; return; }
@@ -389,7 +404,7 @@ function draw() {
 var tt = 0;
 function toast(text) {
   /* in the game it shows with the other notifications under the map; before that, at the foot of the screen */
-  if (S && S.side && !picking && S.phase !== "lobby" && S.phase !== "plan") {
+  if (S && S.side && !picking && S.phase !== "lobby" && (S.phase !== "plan" || lookNow())) {
     flash = text; clearTimeout(flashT); flashT = setTimeout(function () { flash = ""; ui.redraw(); }, 6000); ui.redraw(); return; }
   var el = document.querySelector(".toast") || document.body.appendChild(Object.assign(document.createElement("div"), {className: "toast", role: "status"}));
   el.textContent = text; el.hidden = false; clearTimeout(tt); tt = setTimeout(function () { el.hidden = true; }, 6000);

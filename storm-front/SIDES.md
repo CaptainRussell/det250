@@ -11,7 +11,7 @@ A near mirror match: both sides share the core rules, seats, buildings, planning
 - The same production buildings, support buildings, and the same decoys. The same SAM postures (Enhanced Sensors, Rapid Deployment), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs and engineer teams move 2 cells a day over land.
 - The same five COAs and the same five main efforts.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries (Patriot / HQ-9) start with the same numbers too.
-- The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), Track and Target (the A2/A6 follows one enemy unit a day), and tankers that refuel within 3 cells.
+- The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), Track and Target (a scout drone follows one enemy unit a day), and tankers that refuel within 3 cells.
 - Kill points are a quarter of the unit's listed cost before Mass production, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.
 
 ## Aircraft that differ

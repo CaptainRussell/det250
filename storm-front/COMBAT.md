@@ -16,7 +16,7 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 - **ISR drones** (RQ-4, WZ-7) move 5 a turn (Captain Russell, 14 Dec 2026). On screen a unit's `see` is called Vision.
 - **Tankers** (KC-46A, YY-20A) move 5 a turn (Captain Russell, 25 Dec 2026; it was 3).
 - **Hex tuning** (13 Dec 2026): on hexes the far sides of an island are 1 step farther than on squares, so the C-17 and Y-20 move 5 (an island is 5 steps from each Main Base) and fighter fuel range went up by 1 (the J-20 went back to 5 with the tech tree, 16 Dec 2026). With that, computer-run matches came out USA 54%, China 43% (see BALANCE.md).
-- **Areas:** the satellite photo is a hex patch, the cell picked plus one ring (7 cells), or two rings (19 cells) with the Satellite constellation (Captain Russell, 14 Dec 2026: targeting effects have a radius around the target). Inject areas are hex patches too (radius 0 to 3), and the typhoon, ash cloud and GPS jamming move a little each day (no sectors since 19 Dec 2026, Captain Russell).
+- **Areas:** the satellite photo is a hex patch, the cell picked plus one ring (7 cells), or two rings (19 cells) with the Satellite constellation (Captain Russell, 14 Dec 2026: targeting effects have a radius around the target). The typhoon is a hex patch too, one for each day (no sectors since 19 Dec 2026, Captain Russell).
 - **No sectors** (Captain Russell, 19 Dec 2026): the log names a place by its island, city, coast or the nearest island at sea (`placeOf`).
 - **Bases** (Captain Russell, 22 Dec 2026): each side starts with a Main Base only and builds Outposts during the match (see Bases and Outposts). The staff places its Main Base in planning (the Main Base step): any cell of its own home land (`homeCell`) that isn't a city (`baseSpotOk`, `basesOk`). At day 1 `setBases` moves it, with the units standing there. A staff that never locks it keeps the scenario's spot (`defaultBases`).
 - **Enemy bases are hidden** (Captain Russell, 19 Dec 2026): a side's view lists an enemy base only once one of its sensors has seen that cell (`seenBases`, kept for the match).
@@ -87,7 +87,7 @@ Captain Russell, 13 Dec 2026: more than land and sea. Tap any empty cell to see 
 | Jungle | One cell each on Banoka Island and Port Selang | A ground unit there (SAM, garrison, decoy) is seen only from the next cell; a satellite photo still sees it and a SAM in Enhanced Sensors still gives itself away. |
 | Air base | Main Bases and Outposts | Runway, ramp and the base's own radar (2 cells). |
 
-Airlift lands on any ground, jungle and high ground too (Captain Russell, 25 Dec 2026); only a monsoon closes an island.
+Airlift lands on any ground, jungle and high ground too (Captain Russell, 25 Dec 2026).
 
 ## The odds table
 
@@ -105,8 +105,8 @@ The net step is the attacker's step, plus or minus the modifiers below. Each ord
 |---|---|---|
 | Air-to-air | The shooter's air-to-air: F-22 step 5 (85%); J-20 and F-35A 4 (70%); J-35A 3 (55%) | Minus the target's evade: F-22 2 steps (-30%); J-20, F-35A, J-35A 1 (-15); everything else 0. Ace: +1 (+15). China's Swarm: +1 (+15) with another Chinese fighter in the next cell. Track and Target +1 (+15) |
 | SAM at an aircraft | Step 3 (55%) | Minus the target's evade. Track and Target +1 (+15) |
-| Strike by an aircraft | The aircraft's strike: B-2, F-35A, J-35A step 4 (70%); H-6K, J-20 2 (40%); F-22 1 (25%) | Targeting pods +1 (+15), Track and Target +1 (+15), GPS jamming -1 (-15) |
-| Cruise missile or DF-26 hits its target | Step 4 (70%) | Targeting pods +1 (+15, USA), Satellite targeting +1 (+15, China, inside today's satellite image: the DF-26 and cruise missiles), Track and Target +1 (+15), GPS jamming -1 (-15) |
+| Strike by an aircraft | The aircraft's strike: B-2, F-35A, J-35A step 4 (70%); H-6K, J-20 2 (40%); F-22 1 (25%) | Targeting pods +1 (+15), Track and Target +1 (+15) |
+| Cruise missile or DF-26 hits its target | Step 4 (70%) | Targeting pods +1 (+15, USA), Satellite targeting +1 (+15, China, inside today's satellite image: the DF-26 and cruise missiles), Track and Target +1 (+15) |
 | SEAD: anti-radiation missile at a SAM | Step 3 (55%) | The SAM's radar is on (Enhanced Sensors, the default posture) +1 (+15), Track and Target +1 (+15) |
 | SAM intercepts a missile | Step 3 (55%) | The USA's Missile defense +1 (+15). The stealthy JASSM-ER -1 (-15) |
 | Ground fight (garrison at garrison) | Step 2 (40%) | Close air support: +1 (+15) for each of its side's strike aircraft next to the island, up to +2 (+30) |
@@ -161,7 +161,7 @@ Both sides' orders resolve together, in this order:
    - **Deeper options** (Captain Russell, 21 Dec 2026, gameplay review; each is one simple choice, or none, because cadets get one 2 hour block to learn the rules and the AS 300 JFACC knows them deeper):
      - **Fighter task (A3):** each air superiority fighter, and each multirole jet on air-to-air, is on Sweep (the default) or Hunt (`task`, it stays set until changed). See step 4.
      - **SEAD loadout (A3):** the F-35A and J-35A pick Air-to-air, Strike or SEAD each day. See step 4b.
-     - **Track and Target (A2/A6, 25 Dec 2026, Captain Russell: one ability that is useful before the shooting starts too; it replaced the 7 cell designated area):** the A2/A6 picks one enemy unit a day that its side sees right now, the satellite photo included (team field `mark`, `[unit id]`). The JFACC approves it like the satellite photo (key `mark:<unit id>`); until then it gives nothing, and once approved it is locked in for the day. The unit stays in sight as the day plays out, whatever hides it, and its side's playback shows what it does (`TRACKED` in `eventsFor`). The cell it ends the day on is in sight all the next day, with everything on it, until the unit moves off (`st.track`, `trackOf`), so it can be tracked again. Every attack on it that day gets 1 step (15%, for example 70% becomes 85%): air-to-air, SAMs, island missiles, strikes, cruise missiles, DF-26 and SEAD. It comes first for every attack that can reach it: ahead of Sweep, Hunt and the SAMs' order of targets, and ahead of another target named in the same cell. A SAM with it in range can fire at it even when it is stealthy. Once approved, the enemy is told which of its units is tracked, and told again the next day until that unit moves off its cell (`warnOf`; Captain Russell, 25 Dec 2026; it used to be secret). An enemy satellite photo is announced the same way, but only the part over cells the side can see itself. A tracked decoy goes by the name it imitates.
+     - **Track and Target (A2/A6, 25 Dec 2026, Captain Russell: one ability that is useful before the shooting starts too; it replaced the 7 cell designated area):** the A2/A6 picks one enemy unit a day that its side sees right now and that is inside one of its scout drones' Vision (RQ-4 or WZ-7, measured from where the drone starts the day; `trackDrone`; Captain Russell, 25 Dec 2026: tied to a unit, as the photo is to the satellite). With no drone in place there is no track (team field `mark`, `[unit id]`). The JFACC approves it like the satellite photo (key `mark:<unit id>`); until then it gives nothing, and once approved it is locked in for the day. The unit stays in sight as the day plays out, whatever hides it, and its side's playback shows what it does (`TRACKED` in `eventsFor`). The cell it ends the day on is in sight all the next day, with everything on it, until the unit moves off (`st.track`, `trackOf`); tracking it again takes a drone near it. Every attack on it that day gets 1 step (15%, for example 70% becomes 85%): air-to-air, SAMs, island missiles, strikes, cruise missiles, DF-26 and SEAD. It comes first for every attack that can reach it: ahead of Sweep, Hunt and the SAMs' order of targets, and ahead of another target named in the same cell. A SAM with it in range can fire at it even when it is stealthy. Once approved, the enemy is told which of its units is tracked, and told again the next day until that unit moves off its cell (`warnOf`; Captain Russell, 25 Dec 2026; it used to be secret). An enemy satellite photo is announced the same way, but only the part over cells the side can see itself. A tracked decoy goes by the name it imitates.
 2. **Movement.** One aircraft a side to an open cell (Captain Russell, 22 Dec 2026): two of your aircraft can't end the day in the same cell unless it holds one of your bases or strips, where any number park. Ground units and enemy aircraft don't count, and a damaged aircraft flying itself home is exempt. If two orders ask for one cell, the unit listed first keeps it and the other holds.
    - Every unit moves at the same time to its ordered cell. Units do not fight along the way.
    - Aircraft can't launch from a cratered runway.
@@ -180,7 +180,7 @@ Both sides' orders resolve together, in this order:
    - **Hunt** (21 Dec 2026): the shooter fires first at the aircraft in range that aren't armed fighters (bomber, early warning, tanker, a multirole jet on strike or SEAD, airlift, drone), at its normal chance (Captain Russell, 25 Dec 2026: the 15% penalty past enemy fighters is gone). With none of those in range it fights the fighters as on Sweep.
    - A multirole jet fires in air combat only on its air-to-air loadout, and a damaged aircraft doesn't fire at all.
    - Each hit does 1 damage.
-4b. **SEAD** (Captain Russell, 21 Dec 2026, gameplay review). Each airborne multirole jet on its SEAD loadout, not damaged, fires one anti-radiation missile at an enemy SAM its side sees within 2 cells (`SEAD_RANGE`) of where it ends the day: the tracked SAM first, then one not already offline, then the nearest. A hit silences the SAM for the day: it fires at no aircraft in step 5 and intercepts no missiles in step 6. Nothing is destroyed. A decoy that looks like a SAM is destroyed by a hit and gives no points. The strike rules hold: none in a no-strike area, a city or a shipping lane. A SAM on Stealth that hasn't fired is hidden, so it can't be targeted; Enhanced Sensors keeps the radar on, so SEAD hits it 70% of the time, not 55%. On SEAD the jet does no air-to-air and no strike.
+4b. **SEAD** (Captain Russell, 21 Dec 2026, gameplay review). Each airborne multirole jet on its SEAD loadout, not damaged, fires one anti-radiation missile at an enemy SAM its side sees within 2 cells (`SEAD_RANGE`) of where it ends the day: the tracked SAM first, then one not already offline, then the nearest. A hit silences the SAM for the day: it fires at no aircraft in step 5 and intercepts no missiles in step 6. Nothing is destroyed. A decoy that looks like a SAM is destroyed by a hit and gives no points. The strike rules hold: none in a city. A SAM on Stealth that hasn't fired is hidden, so it can't be targeted; Enhanced Sensors keeps the radar on, so SEAD hits it 70% of the time, not 55%. On SEAD the jet does no air-to-air and no strike.
 5. **SAMs.**
    - Each SAM with missiles left that is not silenced by SEAD fires up to 2 shots at enemy aircraft within 2 cells (3 for an HQ-9 on a Chinese base with Home defense). A SAM with Enhanced Sensors locked in reaches 1 cell farther (Captain Russell, 25 Dec 2026). With Rapid Deployment locked in, each shot is two missiles.
    - A SAM fires only at aircraft its own radar sees (stealth jets only next to it). China's Integrated Air Defense talents change that: Home defense (an HQ-9 on a Chinese base reaches 3), Shared radar (it fires inside its own reach at what any Chinese unit sees) and Layered defense (3 aircraft a day, and full missiles every morning on a base).
@@ -193,7 +193,7 @@ Both sides' orders resolve together, in this order:
      - It hits the unit or building the player picked, if its side can see it. Otherwise it hits the most expensive enemy ground unit, parked aircraft or building its side can see in that cell. One strike hits one thing.
      - Aircraft in hardened shelters take half damage, rounded down.
      - A building is destroyed by one hit. A decoy is destroyed by one hit and gives no points.
-     - Targeting pods add 1 step (70% becomes 85%). GPS jamming (inject) takes 1 off. A no-strike area (the civilian evacuation inject) can't be targeted.
+     - Targeting pods add 1 step (70% becomes 85%).
      - With nothing else seen in an enemy base's cell, or when the base itself is the target, the strike hits the base (Bases and Outposts above).
      - Each hit does 1 damage, or 2 from a bomber.
    - **Cruise missiles:**
@@ -201,7 +201,6 @@ Both sides' orders resolve together, in this order:
      - Every enemy SAM with missiles left, not silenced by SEAD, within its SAM reach of the target gets one try to intercept it, until one succeeds. A SAM has 2 intercepts a turn.
      - A salvo that gets through rolls to hit and does 2 damage.
    - **DF-26 (China):** the battery arrives at a Chinese base, moves 1 cell a day over land like a SAM (Captain Russell, 25 Dec 2026), and fires at any cell within 8 of where it ends the day, then fires again two days later (every other day: day 1, day 3, day 5; every day with Rapid relaunch). The DF-26 talent unlocks buying it. It flies and is intercepted like a salvo (a Patriot stops it 55% of the time, 70% with Missile defense), rolls at step 4 (70%) and does 2 damage.
-   - **Shipping lane:** a strike or salvo into a cell of a shipping lane inject costs the striking side 5 VP.
 7. **Logistics.**
    - **Reloads (A4/A7, 21 Dec 2026):** the side gets 2 reloads a day and 1 more for each Munitions Storage on its own ground (`reloadsFor`). A reload fills a SAM's 4 missiles, or puts 1 salvo on a bomber parked at a base or strip. Free, no approval.
    - **Cargo (DIRMOBFOR, 21 Dec 2026):** an airlifter starts empty. Anywhere, on a base or off one (Captain Russell, 25 Dec 2026), the DIRMOBFOR picks its cargo, one garrison, one SAM battery or one engineer team waiting (a C-17 with Strategic airlift takes any 2 garrisons or RED HORSE teams, a SAM still alone) in that cell, and locks it in: it loads at once; a part-loaded C-17 keeps offering what fits in its open slot (`cargoRoom`), and what is aboard stays; to change it, unload first (free, at once, `unloadNow`: anything, on any land its side holds, home coast included, 25 Dec 2026) (`lockCargo`, `u.cargo`; an order's `load` does the same at the start of resolve for computer staffs). Garrisons are units bought in Force Development (Captain Russell, 21 Dec 2026: no troops from thin air): 2 supply, DIRMOBFOR row, needs an Air Mobility Hangar and arrives at a base that has one; each side starts with one garrison waiting at its Main Base. A garrison off an island can't move until an airlifter loads it. A packed unit (`aboard`) rides with the airlifter, can't fire, intercept, move, hold an island or be seen, and is lost if the airlifter is shot down. The Land <SAM> order sets it up on an island its side holds, on a cell airlift can land on. Free, no approval. `u.cargo` is the list of unit ids aboard.
@@ -303,26 +302,20 @@ Buildings that need the Civil Engineer Squadron: Hardened shelters 4, Maintenanc
 
 ## Injects
 
-A seeded deck of 14 cards (`INJECTS` in `data.js`, reworked 20 Dec 2026, Captain Russell: fun, on the map, and never aimed at one side), drawn at random about every other turn from turn 2. The White Cell may release the next card early but never chooses it. Every card is told to both sides and lands on a place; whoever is there feels it. Moving cards carry a `path`, one hex patch per day (`effectArea`). The map draws each one, the typhoon's next day dashed, and the day's playback flashes where a card lands.
+A seeded deck of ten cards (`INJECTS` in `data.js`, reworked 25 Dec 2026, Captain Russell: fewer, each one bigger and different), drawn at random about every other turn from turn 2. The White Cell may release the next card early but never chooses it. Every card is told to both sides and works the same for both.
 
-| Card | Effect |
-|---|---|
-| Typhoon | Forms at the north or south edge and tracks 2 cells a day for 3 days, radius 2, then 1, then the eye. No aircraft may end a day in it, and nothing launches from under it |
-| Earthquake | Every open runway within 2 cells of a random spot is cratered until engineers repair it, and island strips there are wrecked, either side's |
-| Volcanic ash | A radius 1 cloud drifting 1 cell a day for 2 days: tankers inside refuel no one, aircraft ending the day inside have 1 less fuel range |
-| GPS jamming | Strikes and missiles within 2 cells of a spot are 1 step lower (15% less likely to hit) for 2 days; the spot drifts 1 cell a day |
-| Solar storm | For one day both satellite photos are a single cell |
-| Fishing fleet | Every unit within 2 cells of a sea spot is visible to both sides today |
-| Sea fog | Within 3 cells of a spot, units are seen only from their own cell and sensors inside, a SAM's own radar included, see nothing beyond it, today |
-| Civilian evacuation | No strikes or missiles within 2 cells of a city (or a random spot), today and next |
-| Shipping lane | A lane at sea along an island's row for 3 days: each island within a row of it gives its holder +1 supply a day; a strike or missile in the lane costs 5 VP |
-| Supply cache | On a random island: the first side with a garrison alone there at day end gets 5 supply |
-| Space debris | Neither side has a satellite photo today |
-| Fuel depot fire | The fuel depot island (a random island on random maps) gives no income and is no field (no refuel or rearm) for 2 days |
-| Monsoon | No airlift can land a garrison on one island for 2 days |
-| Rogue wave | Garrisons on the beach cells of one island (one with garrisons if any) lose 1 hit point |
-
-The old one-sided cards (runway cratered, tanker grounded, comms, intel windfall, defector, reinforcements, fuel shortage) are out of the deck; their rules stay in the engine so an old saved match still loads.
+| Card | Lasts | Effect |
+|---|---|---|
+| Typhoon | 3 days | A 19-cell storm crosses the map between the two home lands: in at one edge, over the middle on day 2, out at the other (`stormPath`). The whole path shows from the first day. Every aircraft that ends a day in it is lost, parked ones too, before refueling (step 7), for no points. Aircraft inside can still fly out; a damaged one's way home goes around it when it can |
+| Earthquake | At once | 1 damage to every Main Base and Outpost, no crater, no points. An Outpost on its last hit point falls with everything on it. A Main Base on its last hit point is destroyed and the match ends; if both fall, the points decide. Each side hears only about its own bases |
+| Solar storm | 1 day | A satellite photo is a single cell |
+| Sea fog | 1 day | Over water nothing is seen from farther than the next cell, a SAM's own radar included, and a sensor out there sees no farther itself. Satellite photos, Track and Target, Signals intelligence and the Listening post still work |
+| Fishing season | 1 day | Every unit over water is visible to both sides, stealth aircraft included, and all the water is clear of fog of war |
+| Tailwinds | 1 day | Every aircraft moves 2 cells farther and has 2 more fuel range (`windMove`, `windFuel`) |
+| Fuel shortage | 2 days | Every aircraft has 2 less fuel range. Tankers refuel as usual |
+| Emergency funding | At once | +5 supply and +1 research point for both sides |
+| Allied reinforcements | At once | Three random roles from `ALLIES`, the same three for both sides, each side with its own system. The JFACC picks one and it stands at the Main Base right away, at no cost and with no building needed (`allyPick`). The other side isn't told. A side that hasn't picked by the end of the day gets the first one |
+| World spotlight | To the end | Everything the island nearest the middle of the map gives counts double (`spotOf`): Victory Points, supply and XP each day, radar sight of 6 cells, two enemy units found by a Listening post, two salvos rearmed at a fuel depot, two more rings on a satellite photo from a ground station, and a stockpile of 12 (6 more if it was already taken). The points for holding it when the match ends stay the same |
 
 ## Starting forces (each side)
 
@@ -402,5 +395,3 @@ Captain Russell, 13 Dec 2026: one focus area each turn instead of a map sector. 
 | Intelligence | Everything that spots for you sees 2 cells farther: every aircraft, drone, SAM, garrison and base |
 | Logistics | +4 supply the moment the A5/A9 locks it in (21 Dec 2026), so it can be spent today; a computer staff gets it at the start of resolve (`payFocus`) |
 | Show of force | +1 VP the moment the A5/A9 locks it in (24 Dec 2026, `payFocus`); a computer staff gets it at the start of resolve |
-
-(Old comms card, out of the deck since 20 Dec 2026; kept for old saves.)

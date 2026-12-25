@@ -175,21 +175,17 @@ var DECOY_LOOKS = {usa: ["patriot", "f22", "f35", "b2"], china: ["hq9", "j20", "
    The game draws one about every other turn at random (seeded), and the White Cell may release the next
    one early. It never picks which: the deck decides. Each takes effect on the turn it is drawn for. */
 var INJECTS = [
-  /* Side-neutral and map-based (Captain Russell, 20 Dec 2026): each card lands on a place, and whoever is there feels it. */
-  {k:"typhoon",   name:"Typhoon", text:"A storm forms at the map edge and tracks 2 cells a day for 3 days. Aircraft can't end a day in it or launch from under it."},
-  {k:"quake",     name:"Earthquake", text:"Every runway within 2 cells of a random spot closes until engineers repair it, either side's."},
-  {k:"ash",       name:"Volcanic ash", text:"A drifting ash cloud for 2 days: tankers inside can't refuel, aircraft inside lose 1 fuel range."},
-  {k:"gps",       name:"GPS jamming", text:"Strikes and missiles within 2 cells of a drifting spot hit 15% less often for 2 days."},
-  {k:"solar",     name:"Solar storm", text:"For one day both satellite photos are a single cell."},
-  {k:"fishing",   name:"Fishing fleet", text:"Every unit in a sea area is visible to both sides today."},
-  {k:"seafog",    name:"Sea fog", text:"In a large area units are seen only from their own cell, and sensors inside are blind, today."},
-  {k:"evac",      name:"Civilian evacuation", text:"No strikes or missiles within 2 cells of a city, today and next."},
-  {k:"shipping",  name:"Shipping lane", text:"A lane opens for 3 days: each island it passes gives its holder +1 supply a day; a strike in the lane costs 5 VP."},
-  {k:"cache",     name:"Supply cache", text:"The first side with a garrison alone on a random island gets 5 supply."},
-  {k:"debris",    name:"Space debris", text:"Both satellites are out for one day."},
-  {k:"depotfire", name:"Depot fire", text:"A fire on one island (the fuel depot, if there is one): no income and no refuel there for 2 days."},
-  {k:"monsoon",   name:"Monsoon", text:"No airlift landings on one island for 2 days."},
-  {k:"wave",      name:"Rogue wave", text:"Garrisons on one island's beaches lose 1 hit point."}
+  /* Ten cards, each felt by both sides alike (Captain Russell, 25 Dec 2026). days: how long it lasts (1 if left out). */
+  {k:"typhoon",   name:"Typhoon", days:3, text:"A typhoon crosses the middle of the map over the next 3 days. Every aircraft that ends a day inside it is lost."},
+  {k:"quake",     name:"Earthquake", text:"Every Main Base and Outpost on the map takes 1 damage. A base on its last hit point is destroyed."},
+  {k:"solar",     name:"Solar storm", text:"Today both satellite photos show a single cell."},
+  {k:"seafog",    name:"Sea fog", text:"Fog covers all the water today. Over water, nothing is seen from farther than the next cell. Satellite photos still work."},
+  {k:"fishing",   name:"Fishing season", text:"Fishing boats fill the sea today and report everything. Every unit over water shows to both sides, stealth aircraft included."},
+  {k:"tailwind",  name:"Tailwinds", text:"Today every aircraft moves 2 cells farther and has 2 more fuel range."},
+  {k:"shortage",  name:"Fuel shortage", days:2, text:"Every aircraft has 2 less fuel range, today and tomorrow. Tankers refuel as usual."},
+  {k:"funding",   name:"Emergency funding", text:"Both sides get 5 supply and 1 research point right now."},
+  {k:"allies",    name:"Allied reinforcements", text:"Each JFACC picks one of three units. It is at the Main Base right away."},
+  {k:"spotlight", name:"World spotlight", text:"Everything the island nearest the middle of the map gives its holder counts double for the rest of the match."}
 ];
 
 /* Which unit fills each role on each side, in the order the seat screens list them. */
@@ -282,12 +278,9 @@ var ART = {
     radar: "b-radar", airstrip: "b-airstrip",
     sqops: {usa: "b-sqops", china: "b-sqops-china"}, isr: {usa: "b-isr", china: "b-isr-china"},
     amh: {usa: "b-amh", china: "b-amh-china"}, ces: {usa: "b-ces", china: "b-ces-china"}, wsa: "b-wsa"},
-  injects: {typhoon: "i-typhoon", crater: "i-crater", tanker: "i-tanker", gps: "i-gps", comms: "i-comms",
-    windfall: {usa: "i-windfall-usa", china: "i-windfall-china"}, defector: "i-defector", "roe-sector": "i-roe",
-    shipping: "i-shipping", reinforce: "i-reinforce", satout: "i-satout", fuel: "i-fuel",
-    quake: "i-quake", ash: "i-ash", solar: "i-solar", fishing: "i-fishing", seafog: "i-seafog", monsoon: "i-monsoon", wave: "i-wave",
-    evac: "i-evac", debris: "i-debris", depotfire: "i-depotfire",
-    cache: "i-cache"},
+  /* tailwind, funding, allies and spotlight borrow photos from cut cards until they get their own (25 Dec 2026) */
+  injects: {typhoon: "i-typhoon", quake: "i-quake", solar: "i-solar", seafog: "i-seafog", fishing: "i-fishing", tailwind: "i-wave", shortage: "i-fuel",
+    funding: "i-shipping", allies: "i-reinforce", spotlight: "i-gps"},
   /* Seats are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,
      13 Dec 2026: no career field badges, each one its own picture that fits the role). */
   items: {resupply: "it-resupply", surge: "it-surge"},
@@ -300,14 +293,14 @@ var ART = {
    The engine deals them in newGame (st.perks) and writes bonus, note and income onto SCENARIO.islands. */
 /* card: the effect the daily row (Victory Points, supply, research) doesn't already show; empty when that row says it all */
 var ISLAND_PERKS = {
-  port:      {name:"Deep-water port", label:"Port: +3 supply a day", card:"", income:2, note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
-  radar:     {name:"Radar site", label:"Radar: sees 3 cells around it, stealth too", card:"See 3 cells around the island, stealth included", note:"Radar site: the holder sees every unit within 3 cells of it, stealth aircraft included."},
-  listen:    {name:"Listening post", label:"Listening post: finds a hidden enemy unit each day", card:"Finds one hidden enemy unit each morning", note:"Listening post: each morning the holder learns where one random enemy unit hidden in the fog is."},
-  fuel:      {name:"Fuel depot", label:"Fuel depot: an Outpost here rearms bombers", card:"Rearm bombers at an Outpost here", note:"Fuel depot: an Outpost here also rearms bombers, 1 salvo a day."},
-  lab:       {name:"Research station", label:"Research station: +5 XP a day", card:"", note:"Research station: 5 extra XP a day for the holder, half a research point."},
-  capital:   {name:"Regional capital", label:"Regional capital: the highest daily score", card:"", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
-  ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", card:"Bigger satellite photo", note:"Satellite ground station: the holder's satellite photo covers one more ring of cells."},
-  stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply, first holder only", card:"+6 supply, first holder only", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}
+  port:      {name:"Deep-water port", label:"Port: +3 supply a day", label2:"Port: +6 supply a day", card:"", card2:"", income:2, note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
+  radar:     {name:"Radar site", label:"Radar: sees 3 cells around it, stealth too", label2:"Radar: sees 6 cells around it, stealth too", card:"See 3 cells around the island, stealth included", card2:"See 6 cells around the island, stealth included", note:"Radar site: the holder sees every unit within 3 cells of it, stealth aircraft included."},
+  listen:    {name:"Listening post", label:"Listening post: finds a hidden enemy unit each day", label2:"Listening post: finds two hidden enemy units each day", card:"Finds one hidden enemy unit each morning", card2:"Finds two hidden enemy units each morning", note:"Listening post: each morning the holder learns where one random enemy unit hidden in the fog is."},
+  fuel:      {name:"Fuel depot", label:"Fuel depot: an Outpost here rearms bombers", label2:"Fuel depot: an Outpost here rearms bombers twice as fast", card:"Rearm bombers at an Outpost here", card2:"Rearm bombers at an Outpost here, twice as fast", note:"Fuel depot: an Outpost here also rearms bombers, 1 salvo a day."},
+  lab:       {name:"Research station", label:"Research station: +5 XP a day", label2:"Research station: +10 XP a day", card:"", card2:"", note:"Research station: 5 extra XP a day for the holder, half a research point."},
+  capital:   {name:"Regional capital", label:"Regional capital: the highest daily score", label2:"Regional capital: the highest daily score", card:"", card2:"", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
+  ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", label2:"Ground station: a much bigger satellite photo", card:"Bigger satellite photo", card2:"Much bigger satellite photo", note:"Satellite ground station: the holder's satellite photo covers one more ring of cells."},
+  stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply, first holder only", label2:"Stockpile: +12 supply, first holder only", card:"+6 supply, first holder only", card2:"+12 supply, first holder only", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}
 };
 var SF = {ISLAND_PERKS: ISLAND_PERKS, TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, BRANCHES: BRANCHES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
 root.SF_DATA = SF;

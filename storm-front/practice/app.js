@@ -27,7 +27,7 @@ var ui = SFUI.make({
   locked: function () { return S.game.over; },
   /* a stand-in approves for a seat nobody plays */
   autoApprove: function (by) { return seats().indexOf(by || "JFACC") < 0; },
-  changed: function (p) { if (p && p.team && p.team.meLock && S.side) E.payFocus(S.game, S.side, (S.orders || {}).mainEffort); if (p && p.team && p.team.learn && S.side) { p.team.learn.forEach(function (k) { E.learn(S.game, S.side, k); }); S.orders.learn = []; } Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load, S.orders); if (o && o.unload) { var uq = E.unitById(S.game, id); E.unloadNow(S.game, uq.side, id, o.unload); delete o.unload; } }); save(); },
+  changed: function (p) { if (p && p.team && p.team.ally && S.side) { E.allyPick(S.game, S.side, p.team.ally); S.orders.ally = null; } if (p && p.team && p.team.meLock && S.side) E.payFocus(S.game, S.side, (S.orders || {}).mainEffort); if (p && p.team && p.team.learn && S.side) { p.team.learn.forEach(function (k) { E.learn(S.game, S.side, k); }); S.orders.learn = []; } Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load, S.orders); if (o && o.unload) { var uq = E.unitById(S.game, id); E.unloadNow(S.game, uq.side, id, o.unload); delete o.unload; } }); save(); },
   events: function () { return S.events; },
   listTitle: "Your side's units",
   seatNote: function (id) { return seats().indexOf(id) >= 0 ? " (you)" : ""; },
@@ -55,7 +55,7 @@ function botOrders(g, side, seed) {
     var safe = cells.filter(function (p) { var f = E.fuelCheck(g, u, p); return !f || f.ok; });
     if (safe.length && rnd() < .7) c.to = safe[Math.floor(rnd() * safe.length)];
     if (d.sam) c.mode = rnd() < .75 ? "active" : "silent";
-    if (d.carry && c.to && E.islandAt(c.to[0], c.to[1]) && E.landingOk(c.to[0], c.to[1])) c.drop = true;
+    if (d.carry && c.to && E.islandAt(c.to[0], c.to[1])) c.drop = true;
     var t = {units: {}, approve: {}}; t.units[u.id] = c; t.approve[E.spendKey("drop", u.id)] = true;
     if (!E.validate(g, side, t).errors.length) o.units[u.id] = c;
     else if (c.drop) { delete c.drop; if (!E.validate(g, side, t).errors.length) o.units[u.id] = c; }
@@ -113,8 +113,11 @@ function drawLog() {
 }
 /* The computer side plans its day as the day opens, so its photo and its track warn you during the day (25 Dec 2026) */
 function foeDay() {
+  /* with nobody in the JFACC seat, the stand-in picks the Allied reinforcements once the day has played */
+  var al = S && !S.game.over && !SFFX.busy() && seats().indexOf("JFACC") < 0 && E.alliesOf(S.game, S.side);
+  if (al && !al.pick) E.allyPick(S.game, S.side, window.SFBot ? SFBot.pickAlly(S.game, S.side) : al.opts[0]);
   if (!S || S.game.over || !window.SFBot || (S.foe && S.foe.turn === S.game.turn)) return;
-  var g = S.game, them = E.OTHER[S.side], o = SFBot.orders(g, them, {seed: S.botSeed || 1, style: S.botStyle || "balanced", level: S.level || "normal"});
+  var g = S.game, them = E.OTHER[S.side]; E.allyPick(g, them, SFBot.pickAlly(g, them)); var o = SFBot.orders(g, them, {seed: S.botSeed || 1, style: S.botStyle || "balanced", level: S.level || "normal"});
   E.satAims(o).forEach(function (q) { E.satTake(g, them, o, q.at); });
   o.approve = o.approve || {}; if (E.markId(o)) o.approve[E.spendKey("mark", E.markId(o))] = true;
   S.foe = {turn: g.turn, orders: o}; save();
