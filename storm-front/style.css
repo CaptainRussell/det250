@@ -2784,6 +2784,8 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .ptiles.one{grid-template-columns:1fr}
 /* the two flag cards that switch the Modernization tree (Captain Russell, 25 Dec 2026) */
 .trtiles{gap:16px;margin-top:10px} .trtiles .ptile img{aspect-ratio:3/2} .trtiles .ptile b{padding:10px 14px 11px;font-size:19px;background:rgba(6,8,14,.82)}
+/* the Perk step has the two flags side by side over the perks */
+.trtiles:not(.one){gap:8px;margin:0 0 14px} .trtiles:not(.one) .ptile b{font-size:14px;padding:6px 9px 7px}
 @media (max-width:1000px){.trtiles.one{grid-template-columns:1fr 1fr} .trtiles .ptile b{font-size:15px;padding:7px 9px}}
 @media (max-width:1000px){.modtree{container-type:inline-size;aspect-ratio:auto}.modtree .rtree{--rw:calc((100cqw - 30px) / 3)}}
 

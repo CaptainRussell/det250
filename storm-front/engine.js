@@ -270,13 +270,15 @@ function setCoa(st, side, k) {
 /* The side's perk: one ability that lasts the whole match, picked by the A5/A9 before the Decision and locked. Each side has
    its own list (Captain Russell, 25 Dec 2026: three a side, unique to each; one is settled so far and PERK_SLOTS leaves room
    on the Perk step for the rest). The White Cell laptop sets it when day 1 starts; test mode at the pick. The enemy never
-   sees which one you picked. unit: the free unit it brings. st.sidePerk, not st.perks, which holds the islands' bonuses. */
+   sees which one you picked, only the list. foe: the same line read from the other side. unit: the free unit it brings. st.sidePerk, not st.perks, which holds the islands' bonuses. */
 var PERK_SLOTS = 3;
 var PERKS = [
   {k: "isr", side: "usa", name: "Second look", fx: "2 satellite photos a day",
-    effect: "Your satellite takes 2 photos every day. Normally it takes 1."},
+    effect: "Your satellite takes 2 photos every day. Normally it takes 1.",
+    foe: "Their satellite takes 2 photos every day. Normally it takes 1."},
   {k: "fleet", side: "china", unit: "boat", name: "Fishing Fleet", fx: "A free boat that scouts at sea",
-    effect: "You start with a free fishing boat. It moves 3 cells a day at sea and sees 2 cells. The USA can see it but can't fire on it."}
+    effect: "You start with a free fishing boat. It moves 3 cells a day at sea and sees 2 cells. The USA can see it but can't fire on it.",
+    foe: "They start with a free fishing boat. It moves 3 cells a day at sea and sees 2 cells. You can see it but can't fire on it."}
 ];
 function perkInfo(k, side) { return PERKS.filter(function (p) { return p.k === k && (!side || p.side === side); })[0] || null; }
 function perksFor(side) { return PERKS.filter(function (p) { return p.side === side; }); }

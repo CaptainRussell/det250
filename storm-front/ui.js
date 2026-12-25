@@ -2667,6 +2667,7 @@ function make(cfg) {
   function resDetail(sd, k, hov) {
     var g = st(), foe = !!cfg.side() && sd !== cfg.side();
     if (k === "perk") { var pk = E.perkInfo(E.perkOf(g, sd)); return pk ? '<div class="ttdet std"><div class="tdpic">' + img(E.perkArt(pk.k, sd), "", pk.name) + '<span class="tdkind">Perk</span></div><div class="tdname"><b>' + esc(pk.name) + '</b></div><p class="tdtx">' + esc(pk.effect) + "</p></div>" : ""; }
+    if (k.indexOf("perk:") === 0) { var fp = E.perkInfo(k.slice(5), sd); return fp ? '<div class="ttdet std"><div class="tdpic">' + img(E.perkArt(fp.k, sd), "", fp.name) + '<span class="tdkind">Enemy perk</span></div><div class="tdname"><b>' + esc(fp.name) + '</b></div><p class="tdtx">' + esc(fp.foe) + "</p></div>" : ""; }
     var q = resState(g, sd, k, foe), h = talentCard(g, sd, k, foe), END = "</div>";
     if (foe || ttLook() || !cfg.side() || q.s === "done" || q.s === "lockd") return h + END;
     if (!canTeam("learn")) return h + '<p class="tdnote">The A5/A9 picks talents.</p>' + END;
@@ -3202,6 +3203,9 @@ function make(cfg) {
       (tree && own ? '<span class="ttxp">' + amt(E.researchOf(st(), tsd), true) + xpBar(E.xpOf(st(), tsd)) + "</span>" : "") +
       /* the perk sits here since the Traits tab went (Captain Russell, 25 Dec 2026) */
       (pk ? '<button type="button" class="ttperk' + (tt.pick === "upg:perk" ? " on" : "") + '" data-act="ttpick" data-val="upg:perk">' + img(E.perkArt(pk.k, tsd), "", "") + "<span>" + esc(pk.name) + "</span></button>" : "") +
+      /* the enemy's list of perks, never which one they picked (Captain Russell, 25 Dec 2026) */
+      (tree && !own ? E.perksFor(tsd).map(function (q) { var k = "upg:perk:" + q.k;
+        return '<button type="button" class="ttperk' + (tt.pick === k ? " on" : "") + '" data-act="ttpick" data-val="' + k + '" aria-label="Enemy perk: ' + esc(q.name) + '">' + img(E.perkArt(q.k, tsd), "", "") + "<span>" + esc(q.name) + "</span></button>"; }).join("") : "") +
       (left && !tree ? '<span class="ttleft"><span>' + amt(left.sup) + "<small>supply left</small></span></span>" : "") +
       (cfg.side() ? "" : '<span class="seg ttsw">' + E.SIDES.map(function (q) { return '<button type="button" class="' + (q === sd ? "on" : "") + '" data-act="ttside" data-val="' + q + '">' + esc(NAME[q]) + "</button>"; }).join("") + "</span>") +
       '<button type="button" class="ttx" data-act="ttclose"  aria-label="Close ' + ttl + '" title="' + (tree ? "M" : "F") + ' or Esc">×</button></div>' +

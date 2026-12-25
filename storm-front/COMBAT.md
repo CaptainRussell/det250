@@ -371,7 +371,7 @@ The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets
 - **The fishing boat** (`UNITS.boat`, kind `sea`): the A2/A6 orders it. It moves 3 cells a day through open sea only (`seaCells`) and sees 2 cells, stealth aircraft at 1. It starts on the open water nearest China's Main Base (`launchCell`) and can't be bought. The USA sees it only when it comes into view, and nothing can be fired at it (`pickGround`, `groundTarget`). It holds no island and scores nothing.
 
 - Computer staffs follow the locked-in COA (`opts.plan` in `bot.js` gets `planNow`: island order and build order). A test player A5/A9 proposes three COAs, recommends its style's COA (`pickCoa`) and picks its side's perk (`pickPerk`); a test player JFACC locks in the recommendation.
-- The COA and the perk lock once picked. The enemy never sees either.
+- The COA and the perk lock once picked. The enemy never sees either. Both sides can read each other's list of perks, on the Perk step and under Enemy in Modernization.
 - **Debrief** (after action review) at the end of the match shows the result as the game decided it, points over time, each side's COA over the paths its units really took, a day-by-day replay of what each side saw next to the truth, the injects, and the A9 assessment led by the A5/A9: the COA and perk, what happened, the measures of effectiveness by day, and the A5/A9's main effort for each day. The team adds its own went well and didn't go well notes. Seats see their own side; the White Cell sees both and prints it or saves it as a PDF.
 
 ## Balance runs (week 6)
