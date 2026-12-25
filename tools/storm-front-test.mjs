@@ -300,20 +300,19 @@ function pack(g, c) {
   // Modernization: a talent tree a side, and the XP bar (Captain Russell, 25 Dec 2026)
   {
     const U2 = E.UPGRADES, ks = Object.keys(U2), of = b => ks.filter(k => U2[k].branch === b), tier = k => U2[k].req ? 1 + tier(U2[k].req) : 1;
-    ok(ks.length === 24 && ["usa", "china"].every(s => E.BRANCHES.filter(b => b.side === s).length === 3 && ks.filter(k => U2[k].side === s).reduce((n, k) => n + U2[k].ranks, 0) === 15), "12 talents a side in three branches, 15 ranks");
+    ok(ks.length === 24 && ["usa", "china"].every(s => E.BRANCHES.filter(b => b.side === s).length === 3 && ks.filter(k => U2[k].side === s).length === 12), "12 talents a side in three branches");
     ok(E.BRANCHES.every(b => of(b.k).map(tier).sort().join() === "1,2,3,4" && of(b.k).every(k => U2[k].side === b.side && (!U2[k].req || U2[U2[k].req].branch === b.k))), "four tiers a branch, each waiting on the one above it");
-    ok(ks.every(k => U2[k].ranks === (tier(k) === 2 ? 2 : 1) && (U2[k].ranks === 1 || U2[k].rk.length === 2)), "tier 2 has two ranks in every branch of both sides, every other tier has one");
+    ok(ks.every(k => !U2[k].ranks && !U2[k].rk), "every talent is a single point");
     ok(ks.every(k => fs.existsSync(new URL("../storm-front/art/" + U2[k].art + ".webp", import.meta.url))), "every talent has its photo");
     const q = pin(E.newGame({ seed: 30 })); q.research = { usa: 5, china: 5 };
     ok(!E.catalog(q, "usa").some(c => c.item.indexOf("upg:") === 0), "talents aren't bought");
     ok(E.learnWhy(q, "usa", "pods") === "req" && !E.learn(q, "usa", "pods") && q.research.usa === 5, "a locked talent can't be picked and costs nothing");
     ok(E.learnWhy(q, "usa", "reserve") !== "" && !E.learn(q, "usa", "reserve") && !E.learn(q, "china", "cruise"), "a side can't pick from the other side's tree");
-    ok(E.learn(q, "usa", "cruise") && E.learn(q, "usa", "pods") && E.rank(q, "usa", "pods") === 1 && q.research.usa === 3 && E.learnWhy(q, "usa", "swing") === "req", "one rank of two leaves the next talent locked");
-    ok(E.learn(q, "usa", "pods") && E.learnWhy(q, "usa", "pods") === "max" && E.learnWhy(q, "usa", "swing") === "", "every rank opens it");
+    ok(E.learn(q, "usa", "cruise") && E.learnWhy(q, "usa", "swing") === "req" && E.learn(q, "usa", "pods") && q.research.usa === 3 && E.learnWhy(q, "usa", "pods") === "max" && E.learnWhy(q, "usa", "swing") === "", "one point a talent, and it opens the next");
     const inc0 = E.incomeFor(q, "china").total;
-    ok(E.learn(q, "china", "reserve") && E.learn(q, "china", "warres") && E.incomeFor(q, "china").total === inc0 + 1 && E.learn(q, "china", "warres") && E.incomeFor(q, "china").total === inc0 + 2, "China's talents work at once too: War reserves pays 1, then 2 supply a day");
+    ok(E.learn(q, "china", "reserve") && E.learn(q, "china", "warres") && E.incomeFor(q, "china").total === inc0 + 2, "China's talents work at once too: War reserves pays 2 supply a day");
     const n1 = E.resolve(q, {}).state;
-    ok(E.rank(n1, "china", "warres") === 2 && E.rank(n1, "usa", "pods") === 2, "for the rest of the match");
+    ok(E.has(n1, "china", "warres") && E.has(n1, "usa", "pods"), "for the rest of the match");
     q.research.usa = 0; ok(E.learnWhy(q, "usa", "mdef") === "points" && !E.learn(q, "usa", "mdef"), "no point, no pick");
     const x = pin(rawNew({ seed: 30 })), x1 = E.resolve(x, {}).state, x2 = E.resolve(pin(x1), {}).state;
     ok(x.research.usa === 1 && x1.xp.usa === 5 && x1.research.usa === 1 && x2.xp.usa === 0 && x2.research.usa === 2, "5 XP a day: a full bar of 10 is one research point");
@@ -323,7 +322,7 @@ function pack(g, c) {
     const v2 = E.view(b, "usa"), vc = E.view(b, "china");
     ok(v2.xp === 3 && v2.research === 2 && v2.xpInc === 5 && vc.xp === 0 && !JSON.stringify(vc.upgrades).includes("cruise"), "a side sees its own bar and talents only");
     const o = E.resolve(pin(E.newGame({ seed: 30 })), { usa: { learn: ["cruise", "nothing", "reserve"] } });
-    ok(E.rank(o.state, "usa", "cruise") === 1 && !E.rank(o.state, "usa", "reserve") && o.events.some(e => e.k === "upgrade" && e.side === "usa"), "the computer staff's picks are made as the day starts");
+    ok(E.has(o.state, "usa", "cruise") && !E.has(o.state, "usa", "reserve") && o.events.some(e => e.k === "upgrade" && e.side === "usa"), "the computer staff's picks are made as the day starts");
   }
   // what each talent does
   {
@@ -335,9 +334,9 @@ function pack(g, c) {
       f.type = "f35"; const before = far(); give(q, "usa", { cruise: 1 }); ok(before === 4 && far() === 5, "Supercruise: the F-35A moves 5 too, up from 4"); }
     { const f = place(g, "usa", "F-35A 1", 8, 4), t = byLabel(g, "china", "HQ-9 1"), b2 = place(g, "usa", "B-2 1", 8, 5), o = { target: [t.x, t.y] };
       const s0 = E.odds(g, f, t, "strike", o).pct, m0 = E.odds(g, b2, t, "salvo", o).pct; give(g, "usa", { pods: 1 });
-      const s1 = E.odds(g, f, t, "strike", o).pct, m1 = E.odds(g, b2, t, "salvo", o).pct; give(g, "usa", { pods: 2 });
-      ok(s0 === 70 && s1 === 85 && m1 === m0 && E.odds(g, b2, t, "salvo", o).pct === m0 + 15, "Targeting pods: strikes 70 to 85%, then cruise missiles too"); }
-    { const run = (sw) => { const h = N(41); if (sw) { give(h, "usa", { cruise: 1, pods: 2 }); h.research.usa = 1; E.learn(h, "usa", "swing"); } h.units.forEach(u => { if (E.UNITS[u.type].sam) u.ammo = 0; });
+      const s1 = E.odds(g, f, t, "strike", o).pct, m1 = E.odds(g, b2, t, "salvo", o).pct;
+      ok(s0 === 70 && s1 === 85 && m1 === m0 + 15, "Targeting pods: strikes 70 to 85%, and cruise missiles 15% better"); }
+    { const run = (sw) => { const h = N(41); if (sw) { give(h, "usa", { cruise: 1, pods: 1 }); h.research.usa = 1; E.learn(h, "usa", "swing"); } h.units.forEach(u => { if (E.UNITS[u.type].sam) u.ammo = 0; });
         const f = place(h, "usa", "F-35A 1", 9, 4), e = add(h, "china", "wz7", "WZ-7 9", 8, 4), t = add(h, "china", "garrison", "Garrison 9", 9, 5);
         return E.resolve(h, { usa: { units: { [f.id]: { loadout: "strike", strike: { x: 9, y: 5, target: t.id } } } } }).events.filter(x => x.unit === f.id && (x.k === "shot" || x.k === "strike")).map(x => x.k); };
       const no = run(false), yes = run(true); ok(!no.includes("shot") && no.includes("strike") && yes.includes("shot") && yes.includes("strike"), "Swing role: an F-35A shoots and strikes the same day (" + yes.join() + ")"); }
@@ -348,8 +347,7 @@ function pack(g, c) {
     ok(!no && !!E.fieldAt(g, "usa", ic[0], ic[1]) && !E.fieldAt(g, "china", ic[0], ic[1]), "Island bases: a held island is a US field");
     g.units[g.units.length - 1].alive = false; g.islands[isl.id].holder = "china"; ok(!E.fieldAt(g, "usa", ic[0], ic[1]), "and stops being one when it is lost");
     { const c = byLabel(g, "usa", "C-17 1"), k = byLabel(g, "usa", "KC-46 1"); ok(E.cargoCap(g, c) === 1 && E.tankCap(g, "usa", k) === 2 && E.tankerReach(g, "usa") === 3, "one aboard, two refueled, 3 cells at the start");
-      give(g, "usa", { lift: 1, boom: 1 }); ok(E.cargoCap(g, c) === 2 && E.tankCap(g, "usa", k) === 3 && E.tankerReach(g, "usa") === 3, "Strategic airlift carries 2; Tanker boom refuels 3");
-      give(g, "usa", { boom: 2 }); ok(E.tankerReach(g, "usa") === 4 && E.tankerReach(g, "china") === 3, "then the tanker reaches 4");
+      give(g, "usa", { lift: 1, boom: 1 }); ok(E.cargoCap(g, c) === 2 && E.tankCap(g, "usa", k) === 3 && E.tankerReach(g, "usa") === 4 && E.tankerReach(g, "china") === 3, "Strategic airlift carries 2; Tanker boom refuels 3 and reaches 4");
       const q1 = E.addUnit(g, "usa", "garrison", [c.x, c.y]), q2 = E.addUnit(g, "usa", "redhorse", [c.x, c.y]), sm = g.units.find(u => u.type === "patriot" && u.x === c.x && u.y === c.y);
       ok(E.loadWhy(g, "usa", c, [q1.id, sm.id]) !== "" && E.loadWhy(g, "usa", c, [q1.id, q2.id]) === "" && E.lockCargo(g, "usa", c.id, [q1.id, q2.id]) && q1.aboard === c.id && q2.aboard === c.id, "a garrison and a RED HORSE team ride together; a SAM flies alone");
       /* one at a time (his bug, 25 Dec 2026): the second slot was empty with no way to fill it */
@@ -363,14 +361,14 @@ function pack(g, c) {
       ok(E.lockCargo(g, "usa", c.id, [q2.id], od) && !od.units[q2.id] && od.units[c.id] && E.moveCells(g, q2, od).length <= 1 && !E.validate(g, "usa", od).errors.length, "loading a unit drops its own orders, and it can't move while packed"); }
     { const p = byLabel(g, "usa", "Patriot 1"), h = byLabel(g, "china", "H-6K 1"), o0 = E.odds(g, p, h, "intercept", {}).pct, a0 = E.odds(g, p, h, "sam", {}).pct; give(g, "usa", { mdef: 1 });
       ok(o0 === 55 && E.odds(g, p, h, "intercept", {}).pct === 70 && E.odds(g, p, h, "sam", {}).pct === a0, "Missile defense: Patriots stop missiles 70%, up from 55%, aircraft no better"); }
-    { const s1 = N(31), dr = s1.units.find(u => u.type === "rq4"), ew = s1.units.find(u => u.type === "e3"), see = () => [E.sensorOf(s1, dr).see, E.sensorOf(s1, ew).see].join(); const z = [see()]; give(s1, "usa", { sensor: 1 }); z.push(see()); give(s1, "usa", { sensor: 2 }); z.push(see());
-      ok(z.join(" ") === "2,4 3,4 3,5", "Sensor fusion: drones 3, then radar planes 5 (" + z.join(" ") + ")"); }
+    { const s1 = N(31), dr = s1.units.find(u => u.type === "rq4"), ew = s1.units.find(u => u.type === "e3"), see = () => [E.sensorOf(s1, dr).see, E.sensorOf(s1, ew).see].join(); const z = [see()]; give(s1, "usa", { sensor: 1 }); z.push(see());
+      ok(z.join(" ") === "2,4 3,5", "Sensor fusion: drones 3, radar planes 5 (" + z.join(" ") + ")"); }
     { const s1 = N(44), hq = s1.units.filter(u => u.type === "hq9"), n = () => hq.filter(u => E.visibility(s1, "usa", null).units[u.id]).length, z = n(); give(s1, "usa", { sigint: 1 }); ok(z === 0 && n() === hq.length, "Signals intelligence: every Chinese SAM shows, all the time"); }
     // China
     g = N(45); ok(!E.unlocked(g, "china", "unit:df26"), "no DF-26 before its talent"); give(g, "china", { tel: 1 }); ok(E.unlocked(g, "china", "unit:df26"), "the DF-26 talent opens it");
     { const d = add(g, "china", "df26", "DF-26 9", 2, 5), h = byLabel(g, "china", "H-6K 1"), t = add(g, "usa", "garrison", "Garrison 9", 8, 5), o = { target: [8, 5] }, od = () => [E.odds(g, d, t, "salvo", o).pct, E.odds(g, h, t, "salvo", o).pct]; const z0 = od();
-      give(g, "china", { sattgt: 2 }); const z1 = od(); ok(z1.join() === z0.join(), "Satellite targeting does nothing with no image over the target"); ok(E.satTake(g, "china", {}, [8, 5]), "photo taken");
-      give(g, "china", { sattgt: 1 }); const z2 = od(); give(g, "china", { sattgt: 2 }); const z3 = od(); ok(z2[0] === z0[0] + 15 && z2[1] === z0[1] && z3[1] === z0[1] + 15, "inside today's image the DF-26 hits 15% more, then cruise missiles too (" + [z0, z2, z3].join(" | ") + ")");
+      give(g, "china", { sattgt: 1 }); const z1 = od(); ok(z1.join() === z0.join(), "Satellite targeting does nothing with no image over the target"); ok(E.satTake(g, "china", {}, [8, 5]), "photo taken");
+      give(g, "china", { sattgt: 1 }); const z2 = od(); ok(z2[0] === z0[0] + 15 && z2[1] === z0[1] + 15, "inside today's image the DF-26 and cruise missiles hit 15% more (" + [z0, z2].join(" | ") + ")");
       ok(E.salvoCap(g, h) === 1 && E.salvoCap(give(g, "china", { heavy: 1 }), h) === 2, "Heavier loads: the H-6K carries 2 salvos");
       const day = (rl) => { const q = structuredClone(g); if (rl) q.upgrades.china.done.relaunch = 1; const y = pin(E.resolve(q, { china: { units: { [d.id]: { fire: { x: 8, y: 5 } } } } }).state); return !E.validate(y, "china", { units: { [d.id]: { fire: { x: 8, y: 5 } } } }).errors.length; };
       ok(!day(false) && day(true), "Rapid relaunch: the DF-26 fires every day"); }
@@ -383,7 +381,7 @@ function pack(g, c) {
       ok(!day({ has: false }).n && !day({ far: true }).n && !day({ aboard: true }).n, "and never without the talent, from 2 cells or aboard an airlifter"); }
     { const shots = (r, spot) => { const h = N(47); h.units.forEach(u => { if (E.UNITS[u.type].sam) u.ammo = 0; }); give(h, "china", r); const m = add(h, "china", "hq9", "HQ-9 9", 5, 6, { ammo: 4 }), b = add(h, "usa", "b2", "B-2 9", 7, 6); if (spot) add(h, "china", spot, "Spot 9", 7, 6);
         return E.resolve(h, {}).events.some(x => x.k === "sam" && x.unit === m.id && x.target === b.id); };
-      ok(!shots({}, "wz7") && shots({ netradar: 1 }, "wz7") && !shots({ netradar: 1 }, "h6k") && shots({ netradar: 2 }, "h6k") && !shots({ netradar: 2 }), "Shared radar: HQ-9s fire at what drones see, then at what any unit sees"); }
+      ok(!shots({}, "wz7") && shots({ netradar: 1 }, "wz7") && shots({ netradar: 1 }, "h6k") && !shots({ netradar: 1 }), "Shared radar: HQ-9s fire at what any unit sees"); }
     { const sh = (l) => { const h = N(48); if (l) give(h, "china", { layered: 1 }); h.units.forEach(u => { if (E.UNITS[u.type].sam) u.ammo = 0; }); const m = byLabel(h, "china", "HQ-9 1"); m.ammo = 4; [[0, 1], [1, 0], [1, 1], [2, 0]].forEach((c, i) => add(h, "usa", "kc46", "KC-46 " + (7 + i), m.x + c[0], m.y + c[1])); const r = E.resolve(h, {}); return [r.events.filter(x => x.k === "sam" && x.unit === m.id && !x.gauntlet).length, r.state.units.find(u => u.id === m.id).ammo]; };
       const a0 = sh(false), a1 = sh(true); ok(a0[0] === 2 && a1[0] === 3 && a1[1] === 4 && a0[1] < 4, "Layered defense: 3 aircraft a day and full missiles by morning (" + a0 + " | " + a1 + ")"); }
     { const s1 = N(49), n = () => s1.units.filter(u => u.side === "china" && u.type === "j35" && u.alive).length, z = n(); ok(E.learn(s1, "china", "reserve") && n() === z + 1 && E.baseAt(s1, s1.units[s1.units.length - 1].x, s1.units[s1.units.length - 1].y).kind === "main", "Reserve force: one more J-35A at the Main Base at once");
@@ -676,23 +674,23 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 {
   const P = require("../storm-front/plan.js");
   const p = P.blank();
-  p.step = 4;
+  p.step = P.SI.enemy; p.pick.perk = "isr";
   ok(P.applyPatch(p, ["A5"], "lobby", "intel.likely", "x") && !P.applyPatch(p, ["A2"], "lobby", "intel.likely", "x2"), "the A5/A9 writes the enemy COAs, not the A2");
   ok(!P.applyPatch(p, ["A3"], "lobby", "intel.likely", "y"), "A3 can't write the intel estimate");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "intel.dangerous", "m") && !P.applyPatch(p, ["JFACC"], "plan", "bases.main", [15, 4], "usa"), "the JFACC can't do the A5/A9's planning (bases, COAs, enemy picture)");
-  p.step = 3;
+  p.step = P.SI.coas;
   ok(P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "hop"), "usa") && p.coas[0].sch === "hop", "the A5/A9 builds a COA");
   ok(!P.applyPatch(p, ["A3"], "plan", "coas.1", P.newCoa("usa", "sweep"), "usa"), "only the A5/A9 builds COAs");
   ok(!P.applyPatch(p, ["A3"], "plan", "pick.coa", 0), "only the JFACC picks the COA");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 2) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", "seize"), "the COA must be one the A5/A9 built");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0), "the JFACC can't pick before the Decision step");
-  p.step = P.SI.perk;
-  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.perk", "isr") && !P.applyPatch(p, ["A5"], "plan", "pick.perk", "nope") && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && P.activePerk(p) === "isr" && p.step === P.SI.decide && !P.planDone(p), "the A5/A9 picks the perk, not the JFACC, which opens the Decision");
+  p.step = P.SI.perk; p.pick.perk = null;
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.perk", "isr") && !P.applyPatch(p, ["A5"], "plan", "pick.perk", "nope") && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && P.activePerk(p) === "isr" && p.step === P.SI.bases && !P.planDone(p), "the A5/A9 picks the perk, not the JFACC, which opens Main Base"); p.step = P.SI.decide;
   ok(!P.applyPatch(p, ["JFACC"], "orders", "pick.coa", 0), "the plan locks once play starts");
   ok(P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.activeCoa(p) === "hop" && P.planDone(p), "the JFACC picks a COA, and planning is done");
   ok(!P.applyPatch(p, ["A5"], "plan", "pick.perk", null) && p.pick.perk === "isr", "the perk locks once picked");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "opord.mission", "m"), "the OPORD is gone");
-  const p9 = P.blank(); p9.step = 4;
+  const p9 = P.blank(); p9.step = P.SI.enemy; p9.pick.perk = "isr";
   ok(P.applyPatch(p9, ["A5"], "plan", "intel.likely", "x".repeat(900)) && p9.intel.likely.length === 240, "text is cut to its limit");
   const old = {intel: {likely: "a", dangerous: "b"}, coas: [], pick: {coa: 0, why: ""}, opord: {}, dps: []};
   P.fix(old);
@@ -723,10 +721,10 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(v.coa === "hop" && !/"base"|"fleet"/.test(JSON.stringify([v.coa, v.sidePerk])) && JSON.stringify(v.sidePerk).includes("isr"), "each side sees only its own COA and perk");
   const r = E.resolve(g, {usa: {units: {}}, china: {units: {}}}).state;
   ok(r.coa.china === "base" && E.hasPerk(r, "china", "fleet"), "the COA and the perk hold day to day");
-  const P = require("../storm-front/plan.js"), p = P.blank(); p.step = 3;
+  const P = require("../storm-front/plan.js"), p = P.blank(); p.step = P.SI.coas; p.pick.perk = "isr";
   P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "sweep"), "usa"); P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "base"), "usa");
-  p.step = P.SI.perk;
-  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "sweep", "no COA before the perk; the COA locks once picked");
+  p.step = P.SI.perk; p.pick.perk = null;
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && (p.step = P.SI.decide) && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "sweep", "no COA before the perk; the COA locks once picked");
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.1", null) && p.coas[1], "the COAs lock with the pick");
 }
 
@@ -743,7 +741,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(m.length === 1 && m[0].d === 1 && "isl" in m[0] && "air" in m[0] && "kills" in m[0] && "airLost" in m[0], "a day records the side's measures of effectiveness");
   ok(E.view(r.state, "usa").moe.length === 1 && E.view(r.state, "china").moe.length === 1, "each side sees its own MOEs");
   // a COA: one of the five and its target
-  const p = P.blank(); p.step = 3;
+  const p = P.blank(); p.step = P.SI.coas; p.pick.perk = "isr";
   const t = P.newCoa("china", "base");
   ok(t.sch === "base" && t.opt === "gar" && P.newCoa("china", "air") === null, "a new COA comes with its first target; a perk is not a COA");
   ok(Object.keys(P.SCH).join() === Object.keys(E.COAS).join() && Object.values(P.SCH).every(s => s.opt[1].length >= 2), "five COAs, each with a few targets");
@@ -773,8 +771,8 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(E.FOCUS.some(f => f.k === bo.mainEffort), "the computer staff picks a main effort itself");
   // the decision: recommend, lock
   ok(P.applyPatch(p, ["A5"], "plan", "pick.rec", 1) && !P.applyPatch(p, ["A3"], "plan", "pick.rec", 0), "the A5/A9 recommends a COA");
-  p.step = P.SI.perk;
-  ok(P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "sweep" && P.planDone(p), "lock in the perk, then the COA");
+  p.step = P.SI.perk; p.pick.perk = null;
+  ok(P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && (p.step = P.SI.decide) && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 1) && P.activeCoa(p) === "sweep" && P.planDone(p), "lock in the perk, then the COA");
   const o3 = P.fix({v: 3, step: 6, coas: [{sch: "hop", opt: "port"}, null, null], pick: {coa: 0, rec: 0, perk: null}}), o4 = P.fix({v: 3, step: 6, coas: [{sch: "hop", opt: "port"}, null, null], pick: {coa: 0, rec: 0, perk: "isr"}});
   ok(o3.step === P.SI.perk && o3.pick.coa === null && P.planDone(o4) && o4.step === P.SI.decide, "a plan saved before the Perk moved picks its perk first; a finished one stays finished");
   // daily calls during play
@@ -861,6 +859,16 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   // a destroyed production building locks its units again
   g.buildings.find(b => b.kind === "sqops").alive = false;
   ok(E.catalog(g, "usa").find(c => c.item === "unit:f35").locked, "losing Squadron Operations locks fighters again");
+  // Easy computer (Captain Russell, 25 Dec 2026): legal orders, every ability, just slower
+  { let e = pin(real({ seed: 72 })), used = 0; const spent = { usa: 0, china: 0 }; const Bot = require("../storm-front/bot.js");
+    while (!e.over) { const day = e.turn, O = {};
+      for (const s of ["usa", "china"]) { O[s] = Bot.orders(e, s, { seed: 3, level: "easy" });
+        const w = E.validate(e, s, O[s]); if (w.errors.length) { used = -99; console.log("easy", day, w.errors); }
+        if (!O[s].mainEffort || (day % 2 === 0 && O[s].learn.length)) used = -99;
+        const nb = Object.keys(E.BUY_FIELD).flatMap(k => O[s][E.BUY_FIELD[k]] || []).filter(q => q.item.startsWith("bld:")).length; if (nb > 1) used = -99; }
+      e = rawResolve(e, O).state; used++; }
+    ok(used >= e.turns, "an Easy staff plays a whole match with legal orders, one building a day at most and a talent every other day");
+    ok(e.units.filter(u => u.type === "garrison" && E.islandAt(u.x, u.y)).length > 0, "an Easy staff still takes an island"); }
   // the computer staff builds up from the small opening
   let h = pin(real({ seed: 71 }));
   const SFBot = require("../storm-front/bot.js");
@@ -886,27 +894,32 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 // Planning steps (Captain Russell, 19 Dec 2026): Mission analysis, Bases, Build COAs, Enemy COAs, Decision, in order, each locked once done
 {
   const P = require("../storm-front/plan.js"), p = P.blank();
-  ok(p.step === 0 && P.STEPS.map(s => s.k).join() === "mission,mod,bases,coas,enemy,perk,decide", "seven planning steps, starting at Mission analysis");
+  ok(p.step === 0 && P.STEPS.map(s => s.k).join() === "mission,mod,perk,bases,coas,enemy,decide", "seven planning steps, starting at Mission analysis");
   ok(P.STEPS.every(s => s.who.join() === (s.k === "decide" ? "JFACC" : "A5")), "the A5/A9 leads every step but the Decision");
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "sweep"), "usa") && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 4], "usa"), "nothing past the current step can change");
   ok(!P.applyPatch(p, ["A3"], "plan", "step", 1) && !P.applyPatch(p, ["JFACC"], "plan", "step", 1) && !P.applyPatch(p, ["A5"], "plan", "step", 2) && P.applyPatch(p, ["A5"], "plan", "step", 1) && p.step === 1, "the A5/A9 finishes mission analysis; steps can't be skipped");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "step", 2) && !P.applyPatch(p, ["A5"], "plan", "step", 2, "usa") && p.step === 1, "Modernization is step 2, the A5/A9's, and waits for the first talent");
   ok(!P.applyPatch(p, ["A5"], "plan", "pick.first", "pods", "usa") && !P.applyPatch(p, ["A5"], "plan", "pick.first", "reserve", "usa") && !P.applyPatch(p, ["JFACC"], "plan", "pick.first", "cruise", "usa"), "the first talent is a top one from your own tree, picked by the A5/A9");
-  ok(P.applyPatch(p, ["A5"], "plan", "pick.first", "cruise", "usa") && p.pick.first === "cruise" && p.step === P.SI.bases && !P.applyPatch(p, ["A5"], "plan", "pick.first", "mdef", "usa"), "locking it in opens Main Base, and it can't change");
+  ok(P.applyPatch(p, ["A5"], "plan", "pick.first", "cruise", "usa") && p.pick.first === "cruise" && p.step === P.SI.perk && !P.applyPatch(p, ["A5"], "plan", "pick.first", "mdef", "usa"), "locking it in opens the Perk, and it can't change");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 3, "usa") && P.stepBlock(p, "usa") === "Lock in a perk." && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr", "usa") && p.step === P.SI.bases, "the Perk is step 3 and opens Main Base");
   { const t = P.blank(); t.step = 1; const th = P.planHtml(t, "usa", {seats: ["A5"], phase: "plan", tab: "mod"});
     ok(/Supercruise/.test(th) && /Lock in a talent/.test(th) && /China \(enemy\)/.test(th), "the step shows your side's tree with a switch to the enemy's");
-    const old = {step: 3, coas: [null, null, null]}; ok(P.fix(old).step === 4, "an older plan moves up one step past Mission analysis"); }
-  ok(!P.applyPatch(p, ["A5"], "plan", "step", 3, "usa"), "the Main Base step needs its spot");
+    const old = {step: 3, coas: [null, null, null]}; ok(P.fix(old).step === P.SI.perk, "an older plan past Modernization with no perk picks it now");
+    const o5 = P.fix({v: 4, step: 3, coas: [{sch: "hop", opt: "port"}, null, null], pick: {coa: null, rec: 0, perk: null}}), o6 = P.fix({v: 4, step: 6, coas: [{sch: "hop", opt: "port"}, null, null], pick: {coa: null, rec: 0, perk: "isr"}});
+    ok(o5.step === P.SI.perk && o5.coas[0].sch === "hop" && o6.step === P.SI.decide && P.fix(o6).step === P.SI.decide, "a plan saved before the Perk moved up picks it next and keeps its COAs; one at the Decision stays there");
+    const mb = P.planHtml(P.blank(), "usa", {seats: ["A5"], phase: "plan", tab: "mission"});
+    ok(/Mission objective<\/h2>/.test(mb) && mb.split("Alternatively, you may destroy the enemy Main Base to instantly win the wargame.").length === 2 && !/study the map/.test(mb), "Mission analysis opens on the mission objective, said once"); }
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 4, "usa"), "the Main Base step needs its spot");
   ok(!P.applyPatch(p, ["A5"], "plan", "bases.main", [2, 4], "usa"), "a base must be on your own home land");
   ok(!P.applyPatch(p, ["A4/A7"], "plan", "bases.main", [15, 4], "usa") && P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 4], "usa") && !P.applyPatch(p, ["A5"], "plan", "bases.o1", [15, 9], "usa"), "only the A5/A9 places the Main Base, and no Outposts in planning");
-  ok(P.applyPatch(p, ["A5"], "plan", "step", 3, "usa") && p.step === 3 && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 7], "usa"), "lock in locations: the bases can't change after");
-  ok(!P.applyPatch(p, ["A5"], "plan", "step", 4, "usa"), "Build COAs needs at least one COA");
+  ok(P.applyPatch(p, ["A5"], "plan", "step", 4, "usa") && p.step === 4 && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 7], "usa"), "lock in locations: the bases can't change after");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 5, "usa"), "Build COAs needs at least one COA");
   P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "sweep"), "usa");
-  ok(!P.applyPatch(p, ["A5"], "plan", "step", 4, "usa") && P.stepBlock(p, "usa") === "Build all three COAs.", "Build COAs needs all three COAs");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 5, "usa") && P.stepBlock(p, "usa") === "Build all three COAs.", "Build COAs needs all three COAs");
   P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "hop"), "usa"); P.applyPatch(p, ["A5"], "plan", "coas.2", P.newCoa("usa", "feint"), "usa");
-  ok(!P.applyPatch(p, ["A5"], "plan", "step", 4, "usa") && P.stepBlock(p, "usa") === "Recommend one COA to the JFACC.", "Build COAs needs a recommendation");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 5, "usa") && P.stepBlock(p, "usa") === "Recommend one COA to the JFACC.", "Build COAs needs a recommendation");
   ok(!P.applyPatch(p, ["A2"], "plan", "pick.rec", 0) && P.applyPatch(p, ["A5"], "plan", "pick.rec", 0) && /★ Recommended/.test(P.planHtml(p, "usa", {seats: ["A5"], phase: "plan", tab: "coas"})), "the A5/A9 recommends on Build COAs");
-  ok(!P.applyPatch(p, ["A5"], "plan", "intel.likely", "x") && P.applyPatch(p, ["A5"], "plan", "step", 4, "usa"), "the enemy picture waits for the COAs");
+  ok(!P.applyPatch(p, ["A5"], "plan", "intel.likely", "x") && P.applyPatch(p, ["A5"], "plan", "step", 5, "usa"), "the enemy picture waits for the COAs");
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.1", P.newCoa("usa", "base"), "usa") && P.applyPatch(p, ["A5"], "plan", "intel.likely", "x"), "the COAs lock; the A5/A9 writes the enemy COAs");
   {
     // the Intelligence main effort shows as soon as it is locked in, and ends when the day resolves (21 Dec 2026)
@@ -917,10 +930,10 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     const nx = JSON.parse(JSON.stringify(r.state)); delete nx.meVis;
     ok(Object.keys(E.view(r.state, "usa").cells).length === Object.keys(E.view(nx, "usa").cells).length, "the Intelligence boost is gone the next day");
   }
-  ok(!P.applyPatch(p, ["A5"], "plan", "step", 5, "usa") && P.stepBlock(p, "usa") === "Pick the enemy's most likely and most dangerous COA.", "the enemy COAs need both picked");
+  ok(!P.applyPatch(p, ["A5"], "plan", "step", 6, "usa") && P.stepBlock(p, "usa") === "Pick the enemy's most likely and most dangerous COA.", "the enemy COAs need both picked");
   ok(P.applyPatch(p, ["A5"], "plan", "intel.ml", {sch: "hop", opt: "i:" + E.SCENARIO.islands[0].id}) && p.intel.ml.opt === "i:" + E.SCENARIO.islands[0].id && P.applyPatch(p, ["A5"], "plan", "intel.md", {sch: "base", opt: "nope"}) && p.intel.md.opt === "gar" && !P.applyPatch(p, ["A5"], "plan", "intel.md", {sch: "zzz"}), "enemy schemes are checked: any island, a bad option falls back");
   ok(P.enemyArrows(p, "usa").length === 2 && P.enemyArrows(p, "usa")[0].x.arrows.length > 0, "both enemy COAs draw arrows");
-  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["A2"], "plan", "step", 5) && P.applyPatch(p, ["A5"], "plan", "step", 5) && !P.applyPatch(p, ["A5"], "plan", "step", 6) && P.stepSeat(p) === "A5" && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr") && P.stepSeat(p) === "JFACC" && /Our perk/.test(P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide"})) && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.stepSeat(p) === "", "the A5/A9 picks the perk, then the JFACC decides");
+  ok(!P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && !P.applyPatch(p, ["A2"], "plan", "step", 6) && P.stepSeat(p) === "A5" && P.applyPatch(p, ["A5"], "plan", "step", 6) && !P.applyPatch(p, ["A5"], "plan", "step", 7) && P.stepSeat(p) === "JFACC" && /Our perk/.test(P.planHtml(p, "usa", {seats: ["JFACC"], phase: "plan", tab: "decide"})) && P.applyPatch(p, ["JFACC"], "plan", "pick.coa", 0) && P.stepSeat(p) === "", "the A5/A9 finishes the enemy COAs, then the JFACC decides");
   ok(!P.applyPatch(p, ["A5"], "plan", "intel.likely", "y") && p.intel.likely === "x", "the enemy picture locks too");
   ok(!P.applyPatch(p, ["A5"], "plan", "pick.rec", 0), "the recommendation is locked after Build COAs");
   const B = P.basesOf(p, "usa"), x = P.expand("usa", {sch: "sweep", opt: "port"}, B);
@@ -941,7 +954,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok((dqh.match(/class="dcard usa/g) || []).length === 2 && /pmapc/.test(dqh), "the Decision has a card per COA beside the full map");
   ok(p.pick.coa == null || (/ccard lockd/.test(dh) && !/class="dcard/.test(dh)), "once locked in, only the picked COA shows");
   ok(!/Islands:/.test(dqh) && !/<th>Islands<\/th>/.test(dqh), "no Islands line in the matrix");
-  const q = P.blank(); q.step = 3; q.coas[0] = P.newCoa("usa", "sweep");
+  const q = P.blank(); q.step = P.SI.coas; q.pick.perk = "isr"; q.coas[0] = P.newCoa("usa", "sweep");
   ok(P.planHtml(q, "usa", {seats: ["A3"], phase: "plan", tab: "decide"}).indexOf("dcard") < 0, "a later step's tab can't be opened");
 }
 // Tanker refuel plans (Captain Russell, 21 Dec 2026): a tanker picks the aircraft it means to refuel; they are served first
@@ -1471,8 +1484,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   r = E.resolve(g, { usa: { units: { [fa.id]: { task: "hunt" } } } });
   sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
   ok(sh && sh.target === byLabel(g, "china", "H-6K 1").id && sh.hunt, "on Hunt it goes for the bomber");
-  const o1 = E.odds(g, fa, byLabel(g, "china", "H-6K 1"), "aa", {}), o2 = E.odds(g, fa, byLabel(g, "china", "H-6K 1"), "aa", { hunt: true });
-  ok(sh.pct === o2.pct && o2.net === o1.net - 1, "slipping past the enemy fighter costs -1");
+  ok(sh.pct === E.odds(g, fa, byLabel(g, "china", "H-6K 1"), "aa", {}).pct, "Hunt past an enemy fighter hits as often as any other shot");
   ok(r.state.units.find(u => u.id === fa.id).task === "hunt", "the task stays set until the A3 changes it");
   g = pin(E.newGame({ seed: 83 })); noSams(g);
   fa = place(g, "usa", "F-22 1", 8, 4); fa.task = "hunt"; place(g, "china", "H-6K 1", 7, 3);
@@ -1501,9 +1513,12 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   g = pin(E.newGame({ seed: 83 })); noSams(g);
   fa = place(g, "usa", "F-22 1", 8, 4); place(g, "china", "J-20 1", 8, 3);
   const dh = place(g, "china", "H-6K 1", 7, 3);
-  r = E.resolve(g, { usa: { mark: [6, 3] } });
+  r = E.resolve(g, { usa: { mark: [dh.id] } });
   sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
-  ok(sh && sh.target === dh.id && sh.pct === E.odds(g, fa, dh, "aa", { hunt: true }).pct, "a fighter goes for the bomber in the A2's area first, past the enemy fighter");
+  ok(sh && sh.target === dh.id && sh.pct === Math.min(95, E.odds(g, fa, dh, "aa", {}).pct + 15), "a fighter goes for the tracked bomber first, past the enemy fighter, 15% better");
+  r = E.resolve(g, { usa: { mark: [byLabel(g, "china", "J-20 1").id], units: { [fa.id]: { task: "hunt" } } } });
+  sh = r.events.find(e => e.k === "shot" && e.unit === fa.id);
+  ok(sh && sh.target === byLabel(g, "china", "J-20 1").id, "and for a tracked fighter on Hunt, past the bomber");
   // D3 SEAD loadout
   g = pin(E.newGame({ seed: 84 })); noSams(g);
   const f35 = place(g, "usa", "F-35A 1", 6, 4);
@@ -1541,41 +1556,57 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(E.baseAt(g, hx.x, hx.y) && E.baseAt(g, hx.x, hx.y).side === "china", "HQ-9 1 sits on China's Main Base");
   r = E.resolve(g, { usa: { units: { [fx.id]: { loadout: "sead" } } } });
   ok(r.events.some(e => e.k === "sead"), "SEAD can hit a SAM on a home base from day 1");
-  // D4 A2 target designation
-  ok(E.seatTeam("A2").indexOf("mark") >= 0, "the A2 writes the designations");
-  // one area of 7 cells a day, anywhere on the map (25 Dec 2026)
+  // D4 Track and Target (25 Dec 2026): one enemy unit the side sees
+  ok(E.seatTeam("A2").indexOf("mark") >= 0, "the A2/A6 picks the tracked unit");
   g = pin(E.newGame({ seed: 85 })); noSams(g);
-  v = E.validate(g, "usa", { mark: [0, 0] });
-  ok(v.orders.mark.join() === "0,0" && !v.errors.length, "the A2 can designate an area in the fog");
-  for (const bad of [[-1, 3], [16, 3], [4, 14], [1.5, 2], ["u1"], ["u1", "u2"], [1, 2, 3]]) {
+  const far = place(g, "china", "H-6K 1", 1, 6);
+  const seenU = place(g, "china", "J-35A 1", 9, 6); seenU.parked = true;
+  const sk = place(g, "usa", "B-2 1", 10, 6); place(g, "usa", "E-3G 1", 11, 6);
+  ok(E.visNow(g, "usa").units[seenU.id] && !E.visNow(g, "usa").units[far.id], "one enemy is in sight, one is not");
+  v = E.validate(g, "usa", { mark: [seenU.id] });
+  ok(v.orders.mark.join() === seenU.id && !v.errors.length, "a unit in sight can be tracked");
+  for (const bad of [[far.id], [sk.id], ["nope"], [3, 4], [seenU.id, far.id]]) {
     v = E.validate(g, "usa", { mark: bad });
-    ok(!v.orders.mark.length && v.errors.some(e => /Designation/.test(e)), "not an area: " + JSON.stringify(bad));
+    ok(!v.orders.mark.length && v.errors.some(e => /Track and Target/.test(e)), "can't be tracked: " + JSON.stringify(bad));
   }
   v = E.validate(g, "usa", { mark: [] });
-  ok(!v.orders.mark.length && !v.errors.length, "no area is fine");
-  let inside = 0;
-  for (let y = 0; y < 14; y++) for (let x = 0; x < 16; x++) if (E.inMark([8, 6], x, y)) inside++;
-  ok(inside === 7 && E.inMark([8, 6], 8, 6) && !E.inMark([8, 6], 10, 6) && !E.inMark([], 8, 6), "the area is 7 cells");
-  const ta = place(g, "china", "J-35A 1", 9, 6); ta.parked = true;
-  const sk = place(g, "usa", "B-2 1", 10, 6); place(g, "usa", "E-3G 1", 11, 6);
-  const hit = mark => E.resolve(g, { usa: { units: { [sk.id]: { strike: { x: 9, y: 6 } } }, mark } }).events.find(e => e.k === "strike" && e.unit === sk.id);
-  const s0 = hit([]), s1 = hit([9, 6]), s2 = hit([8, 6]), s3 = hit([5, 6]);
-  ok(s0 && s1.pct === Math.min(95, s0.pct + 15) && s1.pct > s0.pct, "a strike into the area hits 15% better (" + s0.pct + "% to " + s1.pct + "%)");
-  ok(s2.pct === s1.pct, "the ring around the center counts too");
-  ok(s3.pct === s0.pct, "a strike outside the area gets nothing");
-  // an aircraft that flies into the area today is in it: the A2 guesses where it will be
+  ok(!v.orders.mark.length && !v.errors.length, "tracking nobody is fine");
+  const key = "mark:" + seenU.id;
+  ok(E.actKeys({ mark: [seenU.id] })[0].key === key && !E.markOk({ mark: [seenU.id], approve: {} }) && E.markOk({ mark: [seenU.id], approve: { [key]: true } }), "it counts once the JFACC approves");
+  ok(E.spendsOf(g, "usa", { mark: [seenU.id] }).some(q => q.key === key && q.by === "JFACC" && q.name === "Track and Target, J-35A"), "the JFACC's row names the unit, not its number");
+  const hit = (mark, target) => E.resolve(g, { usa: { units: { [sk.id]: { strike: { x: 9, y: 6, target } } }, mark } }).events.find(e => e.k === "strike" && e.unit === sk.id);
+  const s0 = hit([]), s1 = hit([seenU.id]);
+  ok(s0 && s1.pct === Math.min(95, s0.pct + 15) && s1.pct > s0.pct, "a strike on it hits 15% better (" + s0.pct + "% to " + s1.pct + "%)");
+  const other = place(g, "china", "KJ-500 1", 9, 6); other.parked = true;
+  ok(hit([], other.id).target === other.id && hit([seenU.id], other.id).target === seenU.id, "it comes before another target named in the same cell");
+  // it flies off into the fog, and its side still sees where it went
   g = pin(E.newGame({ seed: 86 })); noSams(g);
-  const f22 = place(g, "usa", "F-22 1", 8, 4); place(g, "china", "J-20 1", 9, 3);
-  const h6 = place(g, "china", "H-6K 1", 6, 2);
-  ok(!E.inMark([7, 4], 6, 2) && E.inMark([7, 4], 7, 3), "the bomber starts the day outside the area");
-  r = E.resolve(g, { usa: { mark: [7, 4] }, china: { units: { [h6.id]: { to: [7, 3] } } } });
-  sh = r.events.find(e => e.k === "shot" && e.unit === f22.id);
-  ok(sh && sh.target === h6.id, "a bomber that flies into the area is shot at first");
-  // SEAD into the area
+  place(g, "usa", "F-22 1", 14, 12);
+  const h6 = place(g, "china", "H-6K 1", 4, 2), eye = place(g, "usa", "RQ-4 1", 5, 2);
+  const run = mark => E.resolve(g, { usa: { mark, units: { [eye.id]: { to: [8, 4] } } }, china: { units: { [h6.id]: { to: [2, 3] } } } });
+  const r0 = run([]), r1 = run([h6.id]);
+  const sees = (r, side, id) => E.view(r.state, side).enemies.some(u => u.id === id), moves = r => E.eventsFor(r.state, r.events, "usa").some(e => e.k === "move" && e.unit === h6.id);
+  ok(!sees(r0, "usa", h6.id) && !moves(r0), "untracked, it is lost in the fog");
+  ok(sees(r1, "usa", h6.id) && moves(r1), "tracked, it is in sight the next day and its flight shows");
+  const e1 = r1.state.units.find(u => u.id === h6.id), v1 = E.view(r1.state, "usa");
+  ok(v1.cells[e1.x + "," + e1.y] && E.stateFromView(v1).track.usa.id === h6.id && E.sightOf(E.stateFromView(v1), "usa").units[h6.id], "its cell is lit, on a seat's own screen too");
+  ok(!E.view(r1.state, "china").track && !E.eventsFor(r1.state, r1.events, "china").some(e => /Track/.test(e.text || "")), "the enemy never learns of it");
+  ok(!E.validate(r1.state, "usa", { mark: [h6.id] }).errors.length, "it can be tracked again the next day");
+  const r2 = E.resolve(r1.state, { china: { units: { [h6.id]: { to: [1, 5] } } } });
+  ok(!sees(r2, "usa", h6.id), "not tracked again, it is lost once it moves off");
+  // SEAD and a SAM at the tracked unit
   g = pin(E.newGame({ seed: 84 })); noSams(g);
   fx = place(g, "usa", "F-35A 1", 6, 4); hx = place(g, "china", "HQ-9 1", 4, 5); hx.ammo = 4;
   const sead = mark => E.resolve(g, { usa: { units: { [fx.id]: { loadout: "sead" } }, mark } }).events.find(e => e.k === "sead");
-  ok(sead([3, 5]).pct === sead([]).pct + 15, "SEAD into the area hits 15% better");
+  ok(sead([hx.id]).pct === sead([]).pct + 15, "SEAD at the tracked SAM hits 15% better");
+  ok(E.odds(g, hx, fx, "sam", { marked: true }).pct === E.odds(g, hx, fx, "sam", {}).pct + 15, "so does a SAM shot at the tracked aircraft");
+  // a decoy keeps its cover
+  g = pin(E.newGame({ seed: 87 }));
+  const base = g.units.find(u => u.side === "china" && u.type === "h6k") || g.units.find(u => u.side === "china" && u.x != null);
+  const dc = Object.assign(JSON.parse(JSON.stringify(base)), { id: "china-dcy", type: "decoy", label: "Decoy 1", looks: "hq9", fake: "HQ-9 9", x: 2, y: 5, parked: false, hp: 1, alive: true });
+  g.units.push(dc);
+  const dt = E.eventsFor(Object.assign({}, g, { track: { usa: { turn: g.turn, id: dc.id, x: 2, y: 5 } } }), [{ k: "move", side: "china", unit: dc.id, from: [1, 5], at: [2, 5], text: "China Decoy 1 moves to the coast." }], "usa");
+  ok(dt.length === 1 && dt[0].text === "China HQ-9 moves to the coast.", "a tracked decoy moves under its cover name: " + (dt[0] || {}).text);
 }
 
 // Logistics and Research pay out the moment they are locked in (Captain Russell, 21 Dec 2026)

@@ -4,7 +4,9 @@
    It plays from its own side's view only (SFEngine.view), so it never sees through the fog.
    Used by the balance runs (tools/storm-front-balance.mjs: computer-run test matches) and as the practice
    opponent. It is a yardstick for balance, not a model of good play: cadet staffs should beat it.
-   opts: {seed, style: "balanced" | "aggressive" | "defensive"}. */
+   opts: {seed, style: "balanced" | "aggressive" | "defensive", level: "normal" | "easy"}.
+   Easy (Captain Russell, 25 Dec 2026: a learning mode for new cadets) plays by the same rules and the same odds, and
+   just plays worse and slower: see EASY below. */
 (function (root) {
 "use strict";
 var E = root.SFEngine || (typeof require === "function" ? require("./engine.js") : null);
@@ -13,12 +15,16 @@ var U = E.UNITS, SC = E.SCENARIO;
 /* The computer staff's perk and COA (Captain Russell, 13 and 23 Dec 2026): they follow its style. */
 function pickPerk(side) { return E.perksFor(side)[0].k; }
 function pickCoa(style) { return style === "aggressive" ? "base" : style === "defensive" ? "turtle" : "hop"; }
+/* What an Easy staff does, all in one place (Captain Russell, 25 Dec 2026: it uses every ability, just slower): it
+   starts its airlift a day late, leaves about a third of its parked aircraft idle each day, builds one building and buys one
+   unit at a time, sends its engineers out later, and picks a talent only every other day. */
+var EASY = {idle: 0.3, liftDay: 2, teamDay: 3};
 function blank() { return {units: {}, sat: null, sat2: null, mainEffort: null, posture: {}, buy: [], approve: {}}; }
 function rng(seed) { var r = (Math.abs(seed | 0) % 2147483646) + 1; return function () { r = (r * 16807) % 2147483647; return r / 2147483647; }; }
 
 function orders(game, side, opts) {
   opts = opts || {};
-  var style = opts.style || "balanced", rnd = rng((opts.seed || 1) * 31 + game.turn * 977 + (side === "usa" ? 7 : 13));
+  var style = opts.style || "balanced", easy = opts.level === "easy", offDay = easy && game.turn % 2 === 0, rnd = rng((opts.seed || 1) * 31 + game.turn * 977 + (side === "usa" ? 7 : 13));
   var v = E.view(game, side), st = E.stateFromView(v), them = E.OTHER[side], o = blank();
   var mine = st.units.filter(function (u) { return u.side === side && u.alive !== false && u.x != null; });
   var foes = v.enemies.filter(function (q) { return q.x != null; });
@@ -206,16 +212,15 @@ function orders(game, side, opts) {
       .sort(function (a, b) { return worth(b) - worth(a); })[0];
     if (t) { o.units[u.id] = {fire: {x: t.x, y: t.y, target: t.id}}; if (!ok(function () {})) delete o.units[u.id]; }
   });
-  /* A2 target designation: the 7 cells that hold the most of today's strikes, salvos, missiles and SEAD, by cost */
-  var pts = [], costAt = function (id) { var q = foes.filter(function (f) { return f.id === id; })[0]; return (q && U[q.type] ? U[q.type].cost : 0) + 1; };
-  Object.keys(o.units).forEach(function (id) { var q = o.units[id]; [q.strike, q.salvo, q.fire].forEach(function (x) { if (x) pts.push({x: x.x, y: x.y, c: costAt(x.target)}); }); });
-  if (seadTgt) foes.forEach(function (f) { if (f.id === seadTgt && f.x != null) pts.push({x: f.x, y: f.y, c: costAt(f.id)}); });
-  o.mark = [];
-  var top = 0;
-  if (pts.length) for (var my = 0; my < SC.h; my++) for (var mx = 0; mx < SC.w; mx++) {
-    var sum = 0; pts.forEach(function (p) { if (E.inMark([mx, my], p.x, p.y)) sum += p.c + (p.x === mx && p.y === my ? .1 : 0); });
-    if (sum > top) { top = sum; o.mark = [mx, my]; }
-  }
+  /* Track and Target: the enemy unit most of today's strikes, missiles and SEAD go for, else an aircraft in the air near
+     our fighters, else the most valuable one in sight */
+  var aimed = {};
+  Object.keys(o.units).forEach(function (id) { var q = o.units[id]; [q.strike, q.salvo, q.fire].forEach(function (x) { if (x && x.target) aimed[x.target] = (aimed[x.target] || 0) + 1; }); });
+  if (seadTgt) aimed[seadTgt] = (aimed[seadTgt] || 0) + 1;
+  var guns = mine.filter(function (u) { return U[u.type].aa && u.x != null; }).map(function (u) { return (o.units[u.id] || {}).to || [u.x, u.y]; });
+  var val = function (f) { return (aimed[f.id] || 0) * 20 + (U[f.type].kind === "air" && !f.parked && guns.some(function (p) { return E.dist(p[0], p[1], f.x, f.y) <= 3; }) ? 10 : 0) + (U[f.type].cost || 0); };
+  var trk = foes.filter(function (f) { return U[f.type] && U[f.type].kind !== "sea"; }).sort(function (p, q) { return val(q) - val(p) || (p.id < q.id ? -1 : 1); })[0];
+  o.mark = trk ? [trk.id] : [];
   var eMain = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === them && b.kind === "main"; })[0];
   var guess = SC.bases.filter(function (b) { return b.side === them && b.kind === "main"; })[0];
   var scout = !eMain && guess && style !== "defensive" ? {at: [guess.x, guess.y]} : null;
@@ -275,11 +280,11 @@ function orders(game, side, opts) {
     });
   }
   var ops = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind !== "main"; }).length;
-  if (ops < (style === "aggressive" ? 1 : 2) && game.turn <= 7) sendTeam();
-  bOrder.forEach(function (k) { if (nb < 2 && !built[k] && tryBuy("bld:" + k, main)) nb++; });
-  /* talents: its style's branch first, then the rest, one rank for each point on hand */
+  if (ops < (style === "aggressive" ? 1 : 2) && !(easy && game.turn < EASY.teamDay) && game.turn <= 7) sendTeam();
+  bOrder.forEach(function (k) { if (nb < (easy ? 1 : 2) && !built[k] && tryBuy("bld:" + k, main)) nb++; });
+  /* talents: its style's branch first, then the rest, one for each point on hand */
   var tree = JSON.parse(JSON.stringify(game)); o.learn = [];
-  talentOrder(style, side).forEach(function (k) { if (E.learn(tree, side, k)) o.learn.push(k); });
+  if (!offDay) talentOrder(style, side).forEach(function (k) { if (!(easy && o.learn.length) && E.learn(tree, side, k)) o.learn.push(k); });
   var T = function (u, c) { return "unit:" + (side === "usa" ? u : c); };
   var want = style === "aggressive" ? [T("f35", "j35"), T("b2", "h6k"), T("f22", "j20"), T("kc46", "yy20")]
     : style === "defensive" ? [T("patriot", "hq9"), T("f22", "j20"), T("e3", "kj500"), T("f35", "j35")]
@@ -291,26 +296,33 @@ function orders(game, side, opts) {
   if (wanted.length && spare < (E.has(st, side, "lift") && wanted.length > 1 ? 2 : 1)) { var ga = E.arrivalsFor(st, side, "garrison")[0]; if (ga) tryBuy("unit:garrison", ga); }
   /* China's DF-26, once its talent opens it */
   if (side === "china" && mine.filter(function (q) { return q.type === "df26"; }).length < 1) { var da = E.arrivalsFor(st, side, "df26")[0]; if (da) tryBuy("unit:df26", da); }
-  var nu = 0;
-  for (var pass = 0; pass < 2 && nu < 3; pass++) want.forEach(function (it) {
-    if (nu >= 3) return; var at = E.arrivalsFor(st, side, it.slice(5))[0]; if (at && tryBuy(it, at)) nu++;
+  var nu = 0, most = easy ? 1 : 3;
+  for (var pass = 0; pass < 2 && nu < most; pass++) want.forEach(function (it) {
+    if (nu >= most) return; var at = E.arrivalsFor(st, side, it.slice(5))[0]; if (at && tryBuy(it, at)) nu++;
   });
   /* a damaged aircraft flies home by itself (gameplay review, 21 Dec 2026): no orders for it */
   mine.forEach(function (u) { if (E.damaged(u)) delete o.units[u.id]; });
+  /* Easy: parked aircraft it forgets about today (never one in the air, which would run out of fuel, and never a
+     tanker the others may count on), and an airlift that starts late */
+  if (easy) mine.forEach(function (u) {
+    var d = U[u.type], b = d.kind === "air" && E.baseAt(st, u.x, u.y);
+    if (!b || b.side !== side || d.refuel) return;
+    if (d.carry ? game.turn < EASY.liftDay : rnd() < EASY.idle) delete o.units[u.id];
+  });
   return okAll(o);
 }
 
-/* the order a style works its side's three branches; each branch from the top down, two ranks where a talent has two */
+/* the order a style works its side's three branches; each branch from the top down */
 var BR_ORDER = {
   usa: {balanced: ["info", "air", "reach"], aggressive: ["air", "info", "reach"], defensive: ["info", "reach", "air"]},
   china: {balanced: ["mass", "rocket", "iads"], aggressive: ["rocket", "mass", "iads"], defensive: ["iads", "mass", "rocket"]}
 };
 function talentOrder(style, side) {
   var o = [], by = (BR_ORDER[side][style] || BR_ORDER[side].balanced);
-  by.forEach(function (b) { Object.keys(E.UPGRADES).forEach(function (k) { var u = E.UPGRADES[k]; if (u.branch === b) for (var i = 0; i < u.ranks; i++) o.push(k); }); });
+  by.forEach(function (b) { Object.keys(E.UPGRADES).forEach(function (k) { var u = E.UPGRADES[k]; if (u.branch === b) o.push(k); }); });
   return o;
 }
 function pickTalent(style, side) { return talentOrder(style, side)[0]; }
-root.SFBot = {pickTalent: pickTalent, orders: orders, pickCoa: pickCoa, pickPerk: pickPerk, STYLES: ["balanced", "aggressive", "defensive"]};
+root.SFBot = {pickTalent: pickTalent, orders: orders, pickCoa: pickCoa, pickPerk: pickPerk, STYLES: ["balanced", "aggressive", "defensive"], LEVELS: ["easy", "normal"]};
 if (typeof module !== "undefined" && module.exports) module.exports = root.SFBot;
 })(typeof window !== "undefined" ? window : globalThis);

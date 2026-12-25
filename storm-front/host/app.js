@@ -223,7 +223,7 @@ function tpPick() {
     /* a test player finishes only its own steps: the A5/A9 every step but the Decision, the JFACC the Decision
        (Captain Russell, 23 Dec 2026). It keeps the scenario's Main Base spot. */
     var SI = SFPlan.SI, a5 = isTP(s + ":A5"), k0 = SFBot.pickCoa(sty);
-    if (a5 && p.step < SI.bases) { p.step = SI.bases; p.pick.first = p.pick.first || SFBot.pickTalent(sty, s); }
+    if (a5 && p.step < SI.bases) { p.step = SI.bases; p.pick.first = p.pick.first || SFBot.pickTalent(sty, s); p.pick.perk = p.pick.perk || SFBot.pickPerk(s); }
     if (a5 && p.step <= SI.coas) p.bases = E.defaultBases(s);
     if (a5 && p.step <= SI.coas && !p.coas.some(Boolean)) {
       [k0].concat(["hop", "sweep", "base"].filter(function (k) { return k !== k0; })).slice(0, 3).forEach(function (k, i) { p.coas[i] = SFPlan.newCoa(s, k, p.bases); });
@@ -231,9 +231,8 @@ function tpPick() {
     }
     if (a5 && p.step <= SI.enemy) {
       ["ml", "md"].forEach(function (w, i) { if (!p.intel[w]) { var k = SFBot.pickCoa(i ? "aggressive" : "balanced"); p.intel[w] = {sch: k, opt: SFPlan.SCH[k].opt[1][0][0]}; } });
-      p.step = SI.perk;
+      p.step = SI.decide;
     }
-    if (a5 && p.step === SI.perk && !p.pick.perk) { p.pick.perk = SFBot.pickPerk(s); p.step = SI.decide; }
     if (isTP(s + ":JFACC") && p.step === SI.decide && p.pick.coa == null && p.coas[p.pick.rec]) p.pick.coa = p.pick.rec;
     if (H.game && H.game.turn === 1 && p.step > SI.bases) E.setBases(H.game, s, SFPlan.basesOf(p, s));
   });
@@ -245,7 +244,7 @@ function tpPick() {
    aimed together (sat and sat2, 23 Dec 2026); each is taken when its own approval comes (SFEngine.satTake). */
 function satNow(sd) {
   var D = H.drafts[sd], took = E.satUsed(H.game, sd);
-  if (D.mark && D.mark.length && (D.approve || {})[E.spendKey("mark", D.mark)] === false) D.mark = [];   /* a denied area comes off */
+  if (D.mark && D.mark.length && (D.approve || {})[E.spendKey("mark", D.mark)] === false) D.mark = [];   /* a denied track comes off */
   if (took) { D.sat = [took.at[0], took.at[1]]; D.sat2 = null; return; }
   /* a test player JFACC approves the A2/A6's photo aims at once */
   if (isTP(sd + ":JFACC")) { D.approve = D.approve || {}; E.actKeys(D).forEach(function (q) { if (D.approve[q.key] == null) D.approve[q.key] = true; }); }
@@ -263,7 +262,7 @@ function botDraft() {
   if (!window.SFBot) return;
   E.SIDES.forEach(function (s) {
     var bots = SEAT_IDS.filter(function (id) { return isTP(s + ":" + id); }); if (!bots.length) return;
-    var P = SFPlan.fix(H.plans[s]), B = SFBot.orders(H.game, s, {seed: H.game.turn * 131 + (s === "usa" ? 1 : 2), style: (H.tpStyle && H.tpStyle[s]) || "balanced", plan: SFPlan.planNow(P, s, E.view(H.game, s))}), D = H.drafts[s];
+    var P = SFPlan.fix(H.plans[s]), B = SFBot.orders(H.game, s, {seed: H.game.turn * 131 + (s === "usa" ? 1 : 2), style: (H.tpStyle && H.tpStyle[s]) || "balanced", level: (H.tpLevel && H.tpLevel[s]) || "normal", plan: SFPlan.planNow(P, s, E.view(H.game, s))}), D = H.drafts[s];
     H.game.units.forEach(function (u) {
       if (!u.alive || u.side !== s || !bots.some(function (id) { return E.seatOrders(id, u); })) return;
       if (B.units[u.id]) D.units[u.id] = B.units[u.id]; else delete D.units[u.id];
@@ -304,7 +303,7 @@ function startTurn() {
     if (P.step > SFPlan.SI.bases) E.setBases(H.game, s, SFPlan.basesOf(P, s));
     if (k) E.setCoa(H.game, s, k);
     if (pk) E.setPerk(H.game, s, pk);
-    if (P.pick.first && !E.rank(H.game, s, P.pick.first)) E.learn(H.game, s, P.pick.first);
+    if (P.pick.first && !E.has(H.game, s, P.pick.first)) E.learn(H.game, s, P.pick.first);
   });
   /* the after action review starts from where the staffs put their Main Bases */
   if (H.game.turn === 1) H.snaps = [SFPlan.snap(H.game)];
@@ -498,7 +497,7 @@ function seatBoard(ro) {
     return '<div class="sbcol"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + "</p>" + E.SEATS.map(function (st) {
       var k = s + ":" + st.id, c = H.clients[H.seats[k]];
       return '<div class="sbrow"><span>' + esc(st.name.split(" /")[0]) + "</span>" + (c && c.bot ? SFUI.robot(22) : c && c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + (c ? (c.bot ? "Computer" : esc(c.name)) : '<small>Open</small>') + "</b>" +
-        (c && !ro && !WATCHING ? '<button type="button" class="lnk" data-act="kick" data-seat="' + esc(k) + '" title="Free this seat">Free</button>' : "") + "</div>";
+        (c && !ro && !WATCHING ? '<button type="button" class="lnk" data-act="kick" data-seat="' + esc(k) + '">Free</button>' : "") + "</div>";
     }).join("") + "</div>";
   }).join("") + "</div>";
 }
@@ -570,7 +569,10 @@ function seatsCard(prep) {
   /* before day 1 the seat board is on the lobby board beside this panel */
   return '<section class="card wroom"><h3>Seats</h3>' + (prep ? "" : seatBoard()) + '<p class="note">' + devs + " device" + (devs === 1 ? "" : "s") + " in the room.</p>" +
     '<div class="row"><button type="button" class="btn sm" data-act="tp-on">Fill open seats with computers</button>' + (anyTP ? '<button type="button" class="btn sm" data-act="tp-off">Remove computers</button>' : "") + "</div>" +
-    '<div class="tpstyle">' + E.SIDES.map(function (sd) { var cur = (H.tpStyle && H.tpStyle[sd]) || "balanced";
+    '<div class="tpstyle">' + E.SIDES.map(function (sd) { var cur = (H.tpLevel && H.tpLevel[sd]) || "normal";
+      return '<label class="fld"><span><span class="dot ' + sd + '"></span>' + NAME[sd] + ' computer difficulty</span><select data-act="tp-level" data-side="' + sd + '">' +
+        [["easy", "Easy"], ["normal", "Normal"]].map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>"; }).join("") +
+      E.SIDES.map(function (sd) { var cur = (H.tpStyle && H.tpStyle[sd]) || "balanced";
       return '<label class="fld"><span><span class="dot ' + sd + '"></span>' + NAME[sd] + ' computer style</span><select data-act="tp-style" data-side="' + sd + '">' +
         [["balanced", "Balanced"], ["aggressive", "Aggressive"], ["defensive", "Defensive"]].map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>"; }).join("") + "</div>" +
     '<div class="row"><a class="lnk" href="' + esc(benchUrl()) + '" target="_blank" rel="noopener">Play every seat yourself</a></div></section>';
@@ -646,6 +648,7 @@ function onPanel(act, t) {
   if (act === "secs") { H.secs = +t.value; save(); return; }
   if (act === "tp-on") return fillTestPlayers(true);
   if (act === "tp-off") return fillTestPlayers(false);
+  if (act === "tp-level") { H.tpLevel = H.tpLevel || {}; H.tpLevel[t.dataset.side] = t.value; save(); return; }
   if (act === "tp-style") { H.tpStyle = H.tpStyle || {}; H.tpStyle[t.dataset.side] = t.value; save(); return; }
   if (act === "kick") { delete H.seats[t.dataset.seat]; return pushAll(); }
   if (act === "copy") { try { navigator.clipboard.writeText(joinUrl()); t.textContent = "Copied"; } catch (e) {} return; }

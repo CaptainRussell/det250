@@ -586,7 +586,7 @@ function play(map, events, opts) {
   var cap = host.querySelector(":scope > .fxcap") || host.appendChild(Object.assign(document.createElement("div"), {className: "fxcap"}));
   cap.className = "fxcap";
   cap.innerHTML = '<span class="fxk none" aria-hidden="true"></span><span class="fxtxt"></span><span class="fxn"></span>' +
-    '<span class="fxctl"><button type="button" data-fx="back" title="Back one step">&#9664; Back</button><button type="button" data-fx="fast" title="Playback speed: click for faster or slower. This computer remembers it.">1x</button><button type="button" data-fx="skip">Skip</button><button type="button" data-fx="again" hidden title="Watch the day again from the start">Replay</button></span>';
+    '<span class="fxctl"><button type="button" data-fx="back">&#9664; Back</button><button type="button" data-fx="fast" title="Playback speed">1x</button><button type="button" data-fx="skip">Skip</button><button type="button" data-fx="again" hidden>Replay</button></span>';
   var ctl = cap.querySelector(".fxctl");
   cap.hidden = false;
   /* Normal speed is half the old pace (Captain Russell, 13 Dec 2026: slow enough to follow what happens); 2x is about the old pace. */
@@ -652,6 +652,8 @@ function play(map, events, opts) {
     var info = unitInfo(st, id, e); if (!info) return;
     tok[id] = {g: token(layer, info, at), info: info, at: at, flies: e.k === "move"};
     if (info.alive) hidden.push(id);
+    /* what the A2/A6 tracks wears its lock-on brackets as it flies: its own side sees them, and the White Cell */
+    if (e.k === "move" && root.SFUI && SFUI.lockOn) ["usa", "china"].forEach(function (s) { var tk = (!side || side === s) && E.trackOf(st, s); if (tk && tk.id === id) mk("path", {"class": "trk " + s, d: SFUI.lockOn(23, 9)}, tok[id].g); });
   }
   list.forEach(function (e) {
     if (e.k === "move" && !e.land) { need(e.unit, e, e.from); var hd = root.SFUI && SFUI.headAngle ? SFUI.headAngle(e.from, e.at) : null; if (hd != null && tok[e.unit]) tok[e.unit].g._head(hd); }
@@ -1060,7 +1062,7 @@ function score(el, vp, extra, sides) {
   sides = sides || E.SIDES;
   var doIt = function () {
     var prev = el._vp, html = sides.map(function (s) {
-      return '<span class="sc ' + s + '" role="button" tabindex="0" data-stat="vp:' + s + '" title="What Victory Points are and how to earn them"><b>' + NAME[s] + "</b> " + vpi(s, true) + '<span class="vpn" data-s="' + s + '">' + vp[s] + "</span>" + ((extra && extra[s]) || "") + "</span>";
+      return '<span class="sc ' + s + '" role="button" tabindex="0" data-stat="vp:' + s + '"><b>' + NAME[s] + "</b> " + vpi(s, true) + '<span class="vpn" data-s="' + s + '">' + vp[s] + "</span>" + ((extra && extra[s]) || "") + "</span>";
     }).join("");
     if (html === el._html) return;
     el._html = html; el.innerHTML = html; el._vp = {usa: vp.usa, china: vp.china};
@@ -1096,10 +1098,10 @@ function supply(el, sup, sides, pend, res, inc) {
       /* never shown below zero: approvals can't pass the budget (Captain Russell, 19 Dec 2026) */
       var rl = r ? r.have : 0;
       /* what the day's end will bring, from the bases and islands held and the main effort (Captain Russell, 20 Dec 2026) */
-      var up = function (v, parts, what) { return n ? '<i class="inc" title="' + esc("At the end of today: " + (parts || []).join(", ")) + '">+' + v + "</i>" : ""; };
-      return '<span class="sup ' + s + (p ? " pend" : "") + '" role="button" tabindex="0" data-stat="sup:' + s + '" title="What supply is and how to earn it">' + SI.replace('class="ico-sup"', 'class="ico-sup coin"') + "<b class=\"supn\" data-s=\"" + s + "\">" + left + "</b><span class=\"supl\"><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small>" +
-        (p ? '<em>' + sup[s] + " \u2212 " + p + " approved</em>" : "") + (n ? up(n.sup, n.supParts, "") : "") + "</span></span>" +
-        (r ? '<span class="rpt ' + s + '" role="button" tabindex="0" data-stat="rp:' + s + '" title="What research points and XP are, and how to earn them"><span class="rtop">' + RI + "<b class=\"rpn\" data-s=\"" + s + "\">" + rl + "</b></span><span class=\"supl\">" + (U.xpBar ? U.xpBar(r.xp || 0) : "") + (n ? up(n.xp + " XP", n.xpParts, "") : "") + "</span></span>" : "");
+      var up = function (v) { return n ? '<i class="inc">+' + v + "</i>" : ""; };
+      return '<span class="sup ' + s + (p ? " pend" : "") + '" role="button" tabindex="0" data-stat="sup:' + s + '">' + SI.replace('class="ico-sup"', 'class="ico-sup coin"') + "<b class=\"supn\" data-s=\"" + s + "\">" + left + "</b><span class=\"supl\"><small>" + (sides.length > 1 ? esc(NAME[s]) + " supply" : "Supply") + "</small>" +
+        (p ? '<em>' + sup[s] + " \u2212 " + p + " approved</em>" : "") + (n ? up(n.sup) : "") + "</span></span>" +
+        (r ? '<span class="rpt ' + s + '" role="button" tabindex="0" data-stat="rp:' + s + '"><span class="rtop">' + RI + "<b class=\"rpn\" data-s=\"" + s + "\">" + rl + "</b></span><span class=\"supl\">" + (U.xpBar ? U.xpBar(r.xp || 0) : "") + (n ? up(n.xp + " XP") : "") + "</span></span>" : "");
     }).join("");
     if (html === el._html) return;
     var prev = el._num, now = {};

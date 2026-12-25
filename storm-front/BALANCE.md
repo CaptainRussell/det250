@@ -2,6 +2,10 @@
 
 540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
 
+## Easy computer (25 Dec 2026)
+
+90 matches a row on the Classic map (10 per pairing of styles): an Easy USA wins 13% against a Normal China, and an Easy China wins 38% against a Normal USA. Easy uses every ability and only builds up slower; the first version, which skipped some, won 2% and 9%. With both on Normal it is USA 39%, China 57% (a small sample).
+
 ## Two talent trees, no starting traits (25 Dec 2026)
 
 Each side has its own tree in Modernization, and the starting traits, the CCA, the ACE strip and the Stealth posture are gone. Computer staffs, 162 matches a row, same seeds before and after:
