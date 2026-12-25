@@ -2830,3 +2830,12 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .pcard.urgent,.plock.urgent{border-color:var(--d250-pick);animation:sfUrgent 1.1s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.lookbar.nudge{animation:none} .pcard.urgent,.plock.urgent{animation:none;box-shadow:0 0 0 3px var(--d250-pick)}}
 .trkp{border-top:1px solid var(--d250-line);padding-top:10px;width:100%} .ucard .trkp>.uhead{display:flex;flex-direction:row;align-items:center;text-align:left;gap:10px;margin:0 0 8px} .ucard .trkp>.uhead>.uthumb{width:84px;flex:none;aspect-ratio:16/9;height:auto} .ucard .trkp>.uhead .uht{min-width:0;flex:1} .ucard .trkp>.uhead .uht b{font-size:15px}
+
+/* Modernization over a small planning map (Captain Russell, 25 Dec 2026): the header fits with its close button, and the
+   map's own Drop pin button steps aside while a window covers the map */
+.tthead .ttx{flex:none}
+@container fd (min-width:421px) and (max-width:640px){
+  .ttpop:has(.rtree) .tthead{gap:7px;padding:3px 8px} .ttpop:has(.rtree) .tti{display:none} .ttpop:has(.rtree) .tthead>b{font-size:15px}
+  .tthead .ttxp{gap:6px;min-width:0} .tthead .ttperk>span{display:none}
+}
+.pmap:has(.ttwrap.dock:not([hidden])) [data-act="p-pin"]{display:none}

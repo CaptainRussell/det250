@@ -3124,7 +3124,7 @@ function make(cfg) {
   document.addEventListener("keydown", function (e) {
     var tg = e.target, typing = tg && (tg.tagName === "INPUT" || tg.tagName === "SELECT" || tg.tagName === "TEXTAREA" || tg.isContentEditable);
     if (e.key === "Escape" && tt.open && ttLook()) { e.preventDefault(); e.stopImmediatePropagation(); return ttToggle(false); }
-    if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && ttLook() && (e.key.toLowerCase() === "f" || e.key.toLowerCase() === "t")) { e.preventDefault(); return ttToggle(null, null, "buy"); }
+    if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && ttLook() && (e.key.toLowerCase() === "f" || e.key.toLowerCase() === "t" || e.key.toLowerCase() === "m")) { e.preventDefault(); return ttToggle(null, null, e.key.toLowerCase() === "m" ? "tree" : "buy"); }
     if (!els.map.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "Escape" && tt.open) { ttToggle(false); var fb = document.querySelector(tt.tab === "tree" ? "[data-act='restree']" : "[data-act='fdopen']"); if (fb) fb.focus(); return; }
     if (!typing && (e.key.toLowerCase() === "f" || e.key.toLowerCase() === "t")) { e.preventDefault(); return ttToggle(!(tt.open && tt.tab !== "tree"), null, "buy"); }
@@ -3306,13 +3306,15 @@ function make(cfg) {
     tt.wrap.classList.toggle("dock", tt.open && (dock || !!pm)); tt.el.setAttribute("aria-modal", String(!dock && !pm));
     tt.wrap.hidden = !tt.open; document.documentElement.classList.toggle("ttopen", tt.open);
     if (!tt.open && tt.pick && ui.buy && ui.buy.item === tt.pick) ui.buy = {item: "", at: "", unit: ""};
-    var fb = document.querySelectorAll("[data-act='fdopen'],.fdplan"); for (var i = 0; i < fb.length; i++) (fb[i].closest(".acard") || fb[i]).classList.toggle("on", tt.open && tt.tab !== "tree");
+    var fb = document.querySelectorAll("[data-act='fdopen'],.fdplan"); for (var i = 0; i < fb.length; i++) (fb[i].closest(".acard") || fb[i]).classList.toggle("on", tt.open && (tt.tab === "tree") === fb[i].classList.contains("mod"));
     ttPane();
   }
   function ttToggle(on, pick, tab) {
-    if (!tab) tab = pick && String(pick).indexOf("upg:") === 0 ? "tree" : pick || !tt.tab ? "buy" : tt.tab;
+    if (!tab) tab = pick && String(pick).indexOf("upg:") === 0 ? "tree" : "buy";
+    /* on = null switches it: off when this window is the one open, else to this one */
+    if (on == null) on = !(tt.open && tt.tab === tab);
     if (tt.tab !== tab) tt.pick = null; tt.tab = tab; if (tab === "tree") tt.foe = false;
-    var was = tt.open; tt.hov = null; tt.open = on == null ? !tt.open : !!on; tt.room = ttLook();
+    var was = tt.open; tt.hov = null; tt.open = !!on; tt.room = ttLook();
     if (tt.open && pick) tt.pick = pick;
     if (tt.open && ttDock()) { only(""); ui.pick = null; closePicker(); }
     ttSync();
@@ -3523,5 +3525,5 @@ function tileFx(mem, groups) {
   });
   return groups;
 }
-root.SFUI = {lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
+root.SFUI = {lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf};
 })(window);
