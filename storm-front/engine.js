@@ -698,6 +698,9 @@ var TASKS = {
 function taskOf(u) { return u && u.task === "hunt" ? "hunt" : "sweep"; }
 /* Can this unit take a fighter task? Air superiority fighters and multirole jets (on any loadout; it counts on air-to-air). */
 function taskable(u) { var d = def(u); return !!(d && isAir(u) && d.aa); }
+/* China's Island missiles talent (Captain Russell, 25 Dec 2026): a garrison ashore on an island fires at one aircraft a day. */
+var ISL_MSL = {power: 3, range: 1};
+function islMissiles(st, u) { return !!u && u.type === "garrison" && u.alive !== false && !u.aboard && u.x != null && !!islandAt(u.x, u.y) && has(st, u.side, "islmsl"); }
 function aaRangeOf(st, u) { var d = def(u); return (d.aaRange || 1) + (d.aa && has(st, u.side, "firstlook") ? 1 : 0); }
 /* SAM reach: +1 on a Chinese base with Home defense, +1 on high ground. */
 function samRangeOf(st, u) {
@@ -715,7 +718,7 @@ function sensorOf(st, u, intel) {
   var ew = d.role === "Early warning", fuse = rank(st, u.side, "sensor") >= (d.role === "ISR drone" ? 1 : ew ? 2 : 9) ? 1 : 0;   /* Sensor fusion */
   var plus = ((d.kind === "ground" || d.kind === "decoy") && tileAt(u.x, u.y) === "hills" ? 1 : 0);
   var es = sensing(st, u) ? 1 : 0;   /* Enhanced Sensors */
-  return {x: u.x, y: u.y, see: d.see + plus + fuse + intel + es, seeStealth: (d.seeStealth || 1) + plus + (ew ? fuse : 0) + (d.sam && has(st, u.side, "cstealth") ? 1 : 0) + intel};
+  return {x: u.x, y: u.y, see: d.see + plus + fuse + intel + es, seeStealth: (d.seeStealth || 1) + plus + (ew ? fuse : 0) + intel};
 }
 function sensors(st, side) {
   var out = [], intel = FOCUS_NOW && FOCUS_NOW[side] === "isr" ? 2 : 0;
@@ -930,7 +933,7 @@ function odds(st, a, t, kind, ctx) {
   var at = kind === "salvo" ? null : [a.x, a.y];
   if (kind === "aa") { add(da.short + " air-to-air", da.aa); add(def(t).short + " evades", -(def(t).evade || 0)); if (ctx.hunt) add("Past enemy fighters", -1); if (a.ace) add("Ace", 1); if (swarmed(st, a, ctx.at)) add("Swarm", 1); }
   if (kind === "sead") { add(da.short + " anti-radiation missile", 3); if (def(t).sam && samMode(t) === "sensors") add("Radar on (Enhanced Sensors)", 1); }
-  if (kind === "sam") { add(da.short, da.sam); add(def(t).short + " evades", -(def(t).evade || 0)); }
+  if (kind === "sam") { if (a.type === "garrison") add("Island missiles", ISL_MSL.power); else add(da.short, da.sam); add(def(t).short + " evades", -(def(t).evade || 0)); }
   if (kind === "intercept") {
     add(da.short, da.sam); if (has(st, a.side, "mdef")) add("Missile defense", 1);
     if (ctx.salvoStealth) add("Stealthy missile", -1);
@@ -1652,6 +1655,18 @@ function resolve(prev, rawOrders) {
     });
   });
 
+  /* 5b. Island missiles (a Chinese talent, Captain Russell, 25 Dec 2026): each garrison ashore on an island fires once at an
+     aircraft it sees within 1 cell of it at the end of the flight. It has no radar for SEAD to silence and needs no reload. */
+  st.units.filter(function (s) { return islMissiles(st, s); }).forEach(function (s) {
+    var own = sensorOf(st, s, 0), t = st.units.filter(function (q) { return q.side === OTHER[s.side] && airborne(q) && dist(s.x, s.y, q.x, q.y) <= ISL_MSL.range && radarSees(own, q); })
+      .sort(function (p, q) { return ((marked(s.side, q) ? 1 : 0) - (marked(s.side, p) ? 1 : 0)) || (prioOf(SAM_PRIORITY, p) - prioOf(SAM_PRIORITY, q)) || byIdF(p, q); })[0];
+    if (!t) return;
+    var o = odds(st, s, t, "sam", {mainEffort: ME[s.side]}), r = roll(o.pct);
+    log({k: "sam", side: s.side, from: [s.x, s.y], at: [t.x, t.y], unit: s.id, target: t.id, pct: o.pct, roll: r.roll, hit: r.hit,
+      text: SIDE_NAME[s.side] + " " + s.label + " fires an island missile at " + t.label + " (" + o.pct + "%): " + (r.hit ? "hit." : "miss.")});
+    if (r.hit) hurt(t, 1, s.side, "island missile");
+  });
+
   /* 6. Strikes by aircraft, then cruise missile salvos and DF-26 shots */
   /* What a strike at a cell hits: the named target if the side can see it, else the most costly thing it can
      see there (parked aircraft, ground units, buildings). */
@@ -2291,7 +2306,7 @@ var Engine = {
   unitCost: unitCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog, placesFor: placesFor,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, xpFor: xpFor, xpOf: xpOf, gainXp: gainXp, XP: XP, rank: rank, learnWhy: learnWhy, learn: learn, rankText: rankText, BRANCHES: SF.BRANCHES, projected: projected, fieldAt: fieldAt, fieldCells: fieldCells, islandOwner: islandOwner, isCoast: isCoast,
-  closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, rapidFire: rapidFire, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
+  closedToAir: closedToAir, noStrikeAt: noStrikeAt, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, islMissiles: islMissiles, ISL_MSL: ISL_MSL, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, rapidFire: rapidFire, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
   BASE_HP: BASE_HP, OUTPOST_MAX: OUTPOST_MAX, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,
