@@ -78,7 +78,7 @@ function jobs(seat, side) {
     ["br-command", "Approve requests", "Every day", "Every unit, base repair, satellite photo and Track and Target waits for your yes or no. The A4/A7 approves buildings."],
     [v("i-allies"), "Pick an ally", "When allies arrive", "If the Allied reinforcements inject is drawn, you choose what joins your Main Base."]];
   case "DIRMOBFOR": return [
-    [v("u-lift"), "Load and fly cargo", "Every day", "Pick what waits in the airlifter's cell and lock it in: a garrison and an engineer team together, or a SAM battery by itself."],
+    [v("u-lift"), "Load and fly cargo", "Every day", "Pick what waits in the airlifter's cell and lock it in: a garrison and an engineer team together, or a SAM battery, which takes 2 spaces."],
     [E.UNITS.garrison && C.unitArt("garrison", side), "Land on an island", "Every day", "Land the garrison and the engineers together. The garrison attacks any enemy ashore and protects the engineers while they build the Outpost that claims the island."],
     [v("u-boom"), "Refuel aircraft", "Every day", "End a tanker's move within " + C.TREACH + " cells of the aircraft that need fuel, and choose which ones it serves first."]];
   case "A2": return [

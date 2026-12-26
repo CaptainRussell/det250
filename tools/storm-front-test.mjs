@@ -314,7 +314,7 @@ function pack(g, c) {
     ok(E.learn(q, "china", "ghost") && E.learn(q, "china", "warres") && E.incomeFor(q, "china").total === inc0 + 1, "China's talents work at once too: War reserves pays 1 supply a day");
     const n1 = E.resolve(q, {}).state;
     ok(E.has(n1, "china", "warres") && E.has(n1, "usa", "pods"), "for the rest of the match");
-    q.research.usa = 0; ok(E.learnWhy(q, "usa", "mdef") === "points" && !E.learn(q, "usa", "mdef"), "no point, no pick");
+    q.research.usa = 0; ok(E.learnWhy(q, "usa", "drone") === "points" && !E.learn(q, "usa", "drone"), "no point, no pick");
     const x = pin(rawNew({ seed: 30 })), x1 = E.resolve(x, {}).state, x2 = E.resolve(pin(x1), {}).state;
     ok(x.research.usa === 1 && x1.xp.usa === 5 && x1.research.usa === 1 && x2.xp.usa === 0 && x2.research.usa === 2, "5 XP a day: a full bar of 10 is one research point");
     const b = pin(rawNew({ seed: 30 })); b.xp.usa = 8;
@@ -350,18 +350,24 @@ function pack(g, c) {
     { const c = byLabel(g, "usa", "C-17 1"), k = byLabel(g, "usa", "KC-46 1"); ok(E.cargoCap(g, c) === 2 && E.tankCap(g, "usa", k) === 2 && E.tankerReach(g, "usa") === 3, "two aboard, two refueled, 3 cells at the start");
       give(g, "usa", { lift: 1, boom: 1 }); ok(E.cargoCap(g, c) === 3 && E.tankCap(g, "usa", k) === 3 && E.tankerReach(g, "usa") === 4 && E.tankerReach(g, "china") === 3, "Strategic airlift carries 3; Tanker boom refuels 3 and reaches 4");
       const q1 = E.addUnit(g, "usa", "garrison", [c.x, c.y]), q2 = E.addUnit(g, "usa", "redhorse", [c.x, c.y]), sm = g.units.find(u => u.type === "patriot" && u.x === c.x && u.y === c.y);
-      ok(E.loadWhy(g, "usa", c, [q1.id, sm.id]) !== "" && E.loadWhy(g, "usa", c, [q1.id, q2.id]) === "" && E.lockCargo(g, "usa", c.id, [q1.id, q2.id]) && q1.aboard === c.id && q2.aboard === c.id, "a garrison and a RED HORSE team ride together; a SAM flies alone");
+      ok(E.loadWhy(g, "usa", c, [q1.id, q2.id]) === "" && E.lockCargo(g, "usa", c.id, [q1.id, q2.id]) && q1.aboard === c.id && q2.aboard === c.id, "a garrison and a RED HORSE team ride together");
       /* one at a time (his bug, 25 Dec 2026): the second slot was empty with no way to fill it */
       E.unloadNow(g, "usa", c.id, q1.id); E.unloadNow(g, "usa", c.id, q2.id); E.lockCargo(g, "usa", c.id, [q2.id]);
-      ok(E.cargoRoom(g, c) === 2 && E.loadWhy(g, "usa", c, [sm.id]) !== "" && !E.lockCargo(g, "usa", c.id, [q2.id]), "one aboard, two slots open: no SAM, and not the same team twice");
+      ok(E.cargoRoom(g, c) === 2 && E.loadWhy(g, "usa", c, [sm.id]) === "" && !E.lockCargo(g, "usa", c.id, [q2.id]), "one aboard, two spaces open: a SAM fits, and the same team never loads twice");
       const v = E.validate(g, "usa", { units: { [c.id]: { load: [q1.id] } } }), r = E.resolve(g, { usa: { units: { [c.id]: { load: [q1.id] } } } }).state;
       ok(!v.errors.length && E.unitById(r, q1.id).aboard === c.id && E.unitById(r, q2.id).aboard === c.id, "a load order adds to what is aboard");
       ok(E.lockCargo(g, "usa", c.id, [q1.id]) && q1.aboard === c.id && q2.aboard === c.id && E.cargoRoom(g, c) === 1 && !E.validate(g, "usa", { units: { [c.id]: { load: [q1.id], loadLock: true } } }).errors.length, "the garrison joins the RED HORSE team already aboard");
       /* orders given before the unit was packed don't linger, and a packed unit has no moves (25 Dec 2026) */
       E.unloadNow(g, "usa", c.id, q2.id); const od = { units: { [q2.id]: { to: [c.x, c.y] }, [c.id]: { load: [q2.id], loadLock: true } } };
       ok(E.lockCargo(g, "usa", c.id, [q2.id], od) && !od.units[q2.id] && od.units[c.id] && E.moveCells(g, q2, od).length <= 1 && !E.validate(g, "usa", od).errors.length, "loading a unit drops its own orders, and it can't move while packed"); }
-    { const p = byLabel(g, "usa", "Patriot 1"), h = byLabel(g, "china", "H-6K 1"), o0 = E.odds(g, p, h, "intercept", {}).pct, a0 = E.odds(g, p, h, "sam", {}).pct; give(g, "usa", { mdef: 1 });
-      ok(o0 === 55 && E.odds(g, p, h, "intercept", {}).pct === 70 && E.odds(g, p, h, "sam", {}).pct === a0, "Missile defense: Patriots stop missiles 70%, up from 55%, aircraft no better"); }
+    // Persistent surveillance brings a scout drone, at once and once (Captain Russell, 26 Dec 2026)
+    { const d1 = N(46), n = () => d1.units.filter(u => u.type === "rq4" && u.alive); const z = n().length; d1.research.usa = 4; ok(E.learn(d1, "usa", "drone") && n().length === z + 1 && !E.learn(d1, "usa", "drone"), "Persistent surveillance: one RQ-4 joins at once");
+      const nw = n().pop(), mb = d1.bases["usa-main"]; ok(nw.x === mb.x && nw.y === mb.y && nw.parked && E.moveCells(d1, nw).length > 0, "at the Main Base, ready to fly the same day");
+      ok(E.learnWhy(d1, "usa", "constellation") === "req" && E.learn(d1, "usa", "abm") && E.learnWhy(d1, "usa", "constellation") === "req" && E.learn(d1, "usa", "sigint") && E.learn(d1, "usa", "constellation"), "Signals intelligence comes third and Satellite constellation last"); }
+    // Supercruise: 1 more move and 1 more fuel range for the F-22 and F-35A, nothing else
+    { const s2 = N(47), far = (type, side, n) => { const q = E.addUnit(s2, side, type, [8, 6]); q.parked = false; const c = E.fuelCheck(s2, q, [8, 6], {}); q.alive = false; return c.reach; };
+      const a = ["f22", "f35", "b2"].map(t => far(t, "usa")), m = E.addUnit(s2, "usa", "f22", [14, 6]), m0 = E.moveAllowance(s2, m, {}); give(s2, "usa", { cruise: 1 }); const b = ["f22", "f35", "b2"].map(t => far(t, "usa"));
+      ok(b[0] === a[0] + 1 && b[1] === a[1] + 1 && b[2] === a[2] && E.moveAllowance(s2, m, {}) === m0 + 1, "Supercruise: fuel range " + b[0] + ", up from " + a[0] + ", and 1 more move"); }
     // each radar plane tracks one unit a day, two with Air battle managers (Captain Russell, 26 Dec 2026)
     { const s1 = N(31); s1.units = []; const p1 = E.addUnit(s1, "usa", "e3", [14, 2]); p1.parked = false; E.addUnit(s1, "usa", "f22", [8, 3]).parked = false; E.addUnit(s1, "usa", "f22", [8, 11]).parked = false;
       const t = [[8, 2], [8, 3], [7, 11]].map(c => { const u = E.addUnit(s1, "china", "h6k", c); u.parked = false; return u; }), v = m => E.validate(s1, "usa", { mark: m.map(i => t[i].id) });
@@ -949,7 +955,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(!P.applyPatch(p, ["A3"], "plan", "step", 1) && !P.applyPatch(p, ["JFACC"], "plan", "step", 1) && !P.applyPatch(p, ["A5"], "plan", "step", 2) && P.applyPatch(p, ["A5"], "plan", "step", 1) && p.step === 1, "the A5/A9 finishes mission analysis; steps can't be skipped");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "step", 2) && !P.applyPatch(p, ["A5"], "plan", "step", 2, "usa") && p.step === 1, "Modernization is step 2, the A5/A9's, and waits for the first talent");
   ok(!P.applyPatch(p, ["A5"], "plan", "pick.first", "pods", "usa") && !P.applyPatch(p, ["A5"], "plan", "pick.first", "ghost", "usa") && !P.applyPatch(p, ["JFACC"], "plan", "pick.first", "cruise", "usa"), "the first talent is a top one from your own tree, picked by the A5/A9");
-  ok(P.applyPatch(p, ["A5"], "plan", "pick.first", "cruise", "usa") && p.pick.first === "cruise" && p.step === P.SI.perk && !P.applyPatch(p, ["A5"], "plan", "pick.first", "mdef", "usa"), "locking it in opens the Perk, and it can't change");
+  ok(P.applyPatch(p, ["A5"], "plan", "pick.first", "cruise", "usa") && p.pick.first === "cruise" && p.step === P.SI.perk && !P.applyPatch(p, ["A5"], "plan", "pick.first", "drone", "usa"), "locking it in opens the Perk, and it can't change");
   ok(!P.applyPatch(p, ["A5"], "plan", "step", 3, "usa") && P.stepBlock(p, "usa") === "Lock in a perk." && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr", "usa") && p.step === P.SI.bases, "the Perk is step 3 and opens Main Base");
   { const t = P.blank(); t.step = 1; const th = P.planHtml(t, "usa", {seats: ["A5"], phase: "plan", tab: "mod"});
     ok(/Supercruise/.test(th) && /Lock in a talent/.test(th) && /China \(enemy\)/.test(th), "the step shows your side's tree with a switch to the enemy's");
@@ -1793,7 +1799,23 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(E.islandOwner(s3, E.islandAt(cen[0], cen[1])) === null, "a garrison still aboard doesn't hold the island under it");
   const sam = byLabel(s3, "usa", "Patriot 1"), c4 = byLabel(s3, "usa", "C-17 1"); c4.cargo = null; s3.units.forEach(u => { if (u.aboard === c4.id) u.aboard = null; });
   c4.x = sam.x; c4.y = sam.y; const g4 = E.addUnit(s3, "usa", "garrison", [sam.x, sam.y]);
-  ok(/fills the whole/.test(E.loadWhy(s3, "usa", c4, [sam.id, g4.id])), "a SAM fills the airlifter alone");
+  // a SAM takes 2 of an airlifter's spaces (Captain Russell, 26 Dec 2026): with Strategic airlift a garrison or a team flies with it
+  ok(E.spaceOf(sam) === 2 && E.loadWhy(s3, "usa", c4, sam.id) === "" && /takes 2/.test(E.loadWhy(s3, "usa", c4, [sam.id, g4.id])), "a SAM takes both spaces of a C-17");
+  {
+    s3.upgrades.usa.done.lift = 1; s3.units.forEach(u => { if (u.side === "china" || E.islandAt(u.x, u.y)) u.alive = false; }); const rh = E.addUnit(s3, "usa", "redhorse", [sam.x, sam.y]), sm2 = E.addUnit(s3, "usa", "patriot", [sam.x, sam.y]), mb = s3.bases["usa-main"], end = E.SCENARIO.islands.flatMap(i => i.cells).find(c => E.dist(c[0], c[1], mb.x, mb.y) <= 6), isl = E.islandAt(end[0], end[1]);
+    ok(E.loadWhy(s3, "usa", c4, [sam.id, g4.id]) === "" && E.loadWhy(s3, "usa", c4, [sam.id, rh.id]) === "" && E.loadWhy(s3, "usa", c4, [sam.id, g4.id, rh.id]) && E.loadWhy(s3, "usa", c4, [sam.id, sm2.id]), "with 3 spaces a SAM flies with a garrison or a team, never with both or another SAM");
+    for (const [mate, name] of [[g4, "garrison"], [rh, "RED HORSE team"]]) {
+      const f = structuredClone(s3), a = E.unitById(f, c4.id); ok(E.lockCargo(f, "usa", a.id, sam.id) && E.cargoRoom(f, a) === 1 && E.lockCargo(f, "usa", a.id, mate.id) && E.cargoRoom(f, a) === 0, "the " + name + " joins a SAM already aboard");
+      a.x = end[0]; a.y = end[1]; a.parked = false;
+      const o = mate === g4 ? { drop: true, lift: sam.id } : { lift: [sam.id, mate.id] }, v = E.validate(f, "usa", { units: { [a.id]: o } });
+      ok(!v.errors.length && E.loadList(v.orders.units[a.id].lift).length === (mate === g4 ? 1 : 2), "both may land the same day");
+      const z = E.resolve(f, { usa: { units: { [a.id]: o } } }).state; ok([sam.id, mate.id].every(id => { const q = E.unitById(z, id); return !q.aboard && q.x === end[0] && q.y === end[1]; }) && E.cargoEmpty(z, E.unitById(z, a.id)), "and the SAM and the " + name + " are both ashore");
+    }
+    // an island the enemy is alone on: the SAM waits for the garrison beside it, and never lands without one
+    const f = structuredClone(s3), a = E.unitById(f, c4.id); E.lockCargo(f, "usa", a.id, [sam.id, g4.id]); a.x = end[0]; a.y = end[1]; a.parked = false; E.addUnit(f, "china", "garrison", end); f.islands[isl.id].holder = "china";
+    ok(E.validate(f, "usa", { units: { [a.id]: { lift: sam.id } } }).errors.some(e => /Land a garrison there first/.test(e)) && !E.validate(f, "usa", { units: { [a.id]: { drop: true, lift: sam.id } } }).errors.length, "against an enemy alone on the island a SAM lands only behind a garrison");
+    const z = E.resolve(f, { usa: { units: { [a.id]: { drop: true, lift: sam.id } } } }), al = id => z.events.findIndex(e => e.k === "drop" && e.unit === id); ok(al(g4.id) >= 0 && al(sam.id) > al(g4.id), "the garrison first, then the SAM");
+  }
 }
 
 // one aircraft a side to an open cell; bases are the exception (22 Dec 2026)

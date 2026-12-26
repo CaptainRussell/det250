@@ -137,18 +137,19 @@ var BRANCHES = [
 ];
 var UPGRADES = {
   /* ---- USA: quality and reach ---- */
-  cruise:   {side:"usa", branch:"air", art:"tal-cruise", name:"Supercruise", text:"The F-22 and F-35A move 5 cells a day, up from 4."},
-  pods:     {side:"usa", branch:"air", req:"cruise", art:"u-pods", name:"Targeting pods", text:"Aircraft strikes and cruise missiles hit 15% more often. An F-35A strike goes from 70% to 85%."},
+  cruise:   {side:"usa", branch:"air", art:"tal-cruise", name:"Supercruise", text:"The F-22 and F-35A move 5 cells a day, up from 4, with a fuel range of 6, up from 5."},
+  pods:     {side:"usa", branch:"air", req:"cruise", art:"u-pods", name:"Targeting pods", text:"Aircraft strikes and cruise missiles hit 15% more often."},
   swing:    {side:"usa", branch:"air", req:"pods", art:"tal-swing", name:"Swing role", text:"An F-35A can fight other jets and still strike or hit a SAM the same day."},
   firstlook:{side:"usa", branch:"air", req:"swing", art:"tal-firstlook", name:"First look, first shot", text:"US fighters shoot from 2 cells away, up from 1."},
   rapidbase:{side:"usa", branch:"reach", art:"u-rrr", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, and it costs 3 supply, down from 5."},
   boom:     {side:"usa", branch:"reach", req:"rapidbase", art:"u-boom", name:"Tanker boom", text:"Each tanker refuels 3 aircraft a day, up from 2, and reaches 4 cells, up from 3."},
-  lift:     {side:"usa", branch:"reach", req:"boom", unit:"c17", count:1, art:"u-lift", name:"Strategic airlift", text:"A second C-17 joins your Main Base at once. Each C-17 carries any 3 garrisons or RED HORSE teams, up from 2. A SAM battery still flies alone."},
+  lift:     {side:"usa", branch:"reach", req:"boom", unit:"c17", count:1, art:"u-lift", name:"Strategic airlift", text:"A second C-17 joins your Main Base at once. Each C-17 has 3 cargo spaces, up from 2. A garrison or RED HORSE team takes 1, a SAM battery 2."},
   islbase:  {side:"usa", branch:"reach", req:"lift", art:"b-ace", name:"Island bases", text:"US aircraft land, refuel and park on any island where a US garrison stands. No Outpost needed."},
-  mdef:     {side:"usa", branch:"info", art:"u-erint", name:"Missile defense", text:"Patriots stop missiles 15% more often."},
-  abm:      {side:"usa", branch:"info", req:"mdef", art:"u-abm", name:"Air battle managers", text:"Each E-3G can track and target 2 enemy units a day, up from 1."},
-  constellation:{side:"usa", branch:"info", req:"abm", art:"u-constellation", name:"Satellite constellation", text:"Your satellite image covers 19 cells, up from 7."},
-  sigint:   {side:"usa", branch:"info", req:"constellation", art:"u-sigint", name:"Signals intelligence", text:"Every Chinese SAM and DF-26 missile battery shows on your map, all the time."},
+  /* Persistent surveillance replaced Missile defense, and the last two traded places (Captain Russell, 26 Dec 2026) */
+  drone:    {side:"usa", branch:"info", unit:"rq4", count:1, art:"rq4", name:"Persistent surveillance", text:"An RQ-4 scout drone joins your Main Base at once."},
+  abm:      {side:"usa", branch:"info", req:"drone", art:"u-abm", name:"Air battle managers", text:"Each E-3G can track and target 2 enemy units a day, up from 1."},
+  sigint:   {side:"usa", branch:"info", req:"abm", art:"u-sigint", name:"Signals intelligence", text:"Every Chinese SAM and DF-26 missile battery shows on your map, all the time."},
+  constellation:{side:"usa", branch:"info", req:"sigint", art:"u-constellation", name:"Satellite constellation", text:"Your satellite image covers 19 cells, up from 7."},
   /* ---- China: mass and home field ---- */
   tel:      {side:"china", branch:"rocket", unit:"df26", count:1, art:"df26", name:"DF-26", text:"A DF-26 battery joins your Main Base at once, and Force Development sells more. It fires at any cell within 8, every other day."},
   sattgt:   {side:"china", branch:"rocket", req:"tel", art:"tal-sattgt", name:"Satellite targeting", text:"The DF-26 and cruise missiles hit 15% more often inside today's satellite image."},
