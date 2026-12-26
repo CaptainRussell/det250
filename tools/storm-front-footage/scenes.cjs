@@ -94,18 +94,19 @@ const scenes = {
     seats: ["A2"],
     stage(M, E, K) {
       K.clear(); K.day(3); K.b("usa", "isr", "usa-main");
-      K.u("usa", "e3", 13, 6).parked = false; K.u("usa", "decoy", 14, 8); K.u("usa", "kh11");
+      K.u("usa", "e3", 13, 6).parked = false; K.u("usa", "rq4", 13, 8).parked = false; K.u("usa", "decoy", 14, 9); K.u("usa", "kh11");
       K.u("china", "garrison", 7, 6); K.u("china", "hq9", 7, 7, { mode: "rapid" }); /* radar off, so the satellite photo is the first anyone sees of it (Captain Russell, 26 Dec 2026) */
       /* the jet leaves for the fog that night, and the track keeps it in sight */
-      const j = K.u("china", "j35", 11, 4); j.parked = false; K.order("china", j, { to: [7, 4] });
-      K.u("china", "yy20", 5, 3).parked = false; /* its tanker, out of sight, or the jet runs out of fuel that night */
+      /* a J-20, the fastest: it ends the day 5 cells past the E-3G's Vision, so the track is plain to see (Captain Russell, 26 Dec 2026) */
+      const j = K.u("china", "j20", 10, 4); j.parked = false; K.order("china", j, { to: [5, 4] });
+      K.u("china", "yy20", 4, 3).parked = false; /* its tanker, out of sight, or the jet runs out of fuel that night */
     },
     async play(F) {
       await F.game({ y: 1 }); F.cue(1); await F.wait(1);
-      await F.click([13, 6]); await F.wait(1); await F.rclick([11, 6]); await F.wait(2);
+      await F.click([13, 8]); await F.wait(1); await F.rclick([9, 10]); await F.wait(2);
       await tap(F, FST("KH-11")); F.cue(2); await F.wait(.8); await F.move([8, 8]); await F.wait(.3); await F.rclick([7, 7]); await F.wait(2.8);
       await tap(F, FST("Decoy")); F.cue(3); await F.wait(.8); await F.click(act("dlook") + " >> F-22"); await F.wait(.6); await F.click(act("dlock")); await F.wait(1.6);
-      await tap(F, FST("E-3G")); F.cue(4); await F.wait(.8); await F.rclick([11, 4]); await F.wait(2);
+      await tap(F, FST("E-3G")); F.cue(4); await F.wait(.8); await F.rclick([10, 4]); await F.wait(2);
       await F.act("resolve"); await F.wait(.4); await F.day(2);
     }
   },
