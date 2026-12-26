@@ -60,6 +60,8 @@ const scenes = {
       K.u("usa", "kc46", 12, 8).parked = false; K.u("usa", "c17", 14, 6); K.u("usa", "garrison", 14, 6);
       /* the A3 sends this jet 2 cells past its fuel range: without the tanker it is lost at the end of the day */
       const a = K.u("usa", "f22", 10, 7); a.parked = false; K.order("usa", a, { to: [7, 9] });
+      /* and this one just as far with no tanker near it, so the class sees what happens then (Captain Russell, 26 Dec 2026) */
+      const b = K.u("usa", "f35", 11, 4); b.parked = false; K.order("usa", b, { to: [8, 4] });
     },
     async play(F) {
       await F.game({ y: 2 }); F.cue(1); await F.wait(1);
@@ -67,7 +69,7 @@ const scenes = {
       F.cue(2); await F.click(act("tank")); await F.wait(1.8);
       F.cue(3); await F.click([14, 6]); await F.wait(.8); await F.click('#sel [data-sel] >> C-17'); await F.wait(.8); await F.click(act("load")); await F.wait(.6); await F.click(act("loadlock")); await F.wait(1);
       await F.rclick([11, 10]); await F.wait(1.6);
-      F.cue(4); await F.act("resolve"); await F.wait(.4); await F.day(1);
+      F.cue(4); await F.act("resolve"); await F.until(() => /ran out of fuel/.test((document.querySelector(".fxcap") || {}).innerText || ""), 60); F.cue(5); await F.day(2);
     }
   },
   a3: {
@@ -93,7 +95,8 @@ const scenes = {
     stage(M, E, K) {
       K.clear(); K.day(3); K.b("usa", "isr", "usa-main");
       K.u("usa", "e3", 13, 6).parked = false; K.u("usa", "decoy", 14, 8); K.u("usa", "kh11");
-      K.u("china", "garrison", 7, 6); K.u("china", "hq9", 7, 7); /* it leaves for the fog that night, and the track keeps it in sight */
+      K.u("china", "garrison", 7, 6); K.u("china", "hq9", 7, 7, { mode: "rapid" }); /* radar off, so the satellite photo is the first anyone sees of it (Captain Russell, 26 Dec 2026) */
+      /* the jet leaves for the fog that night, and the track keeps it in sight */
       const j = K.u("china", "j35", 11, 4); j.parked = false; K.order("china", j, { to: [7, 4] });
       K.u("china", "yy20", 5, 3).parked = false; /* its tanker, out of sight, or the jet runs out of fuel that night */
     },
@@ -188,9 +191,10 @@ const scenes = {
       K.clear(); K.day(2); K.supply(14); K.b("usa", "ces", "usa-main"); K.u("usa", "f22", 14, 6);
     },
     async play(F) {
-      await tap(F, act("fdopen")); await F.wait(.2); await F.game({ whole: true }); F.cue(1); await F.wait(2);
-      F.cue(2); await F.click(act("ttpick", "bld:sqops")); await F.wait(1.4); await F.click(act("addbuy")); await F.wait(1.8);
-      await tap(F, act("ttclose")); await tap(F, '[data-hat="A4/A7"]'); await F.wait(.1); await approvals(F); await F.game({ y: 1 }); F.cue(3); await F.wait(1);
+      await F.show([".mapscroll", ".fstrip", ".cb-cmd"]); F.cue(1); await F.wait(1.2); await F.click(act("fdopen")); await F.wait(1.6);
+      await F.game({ whole: true }); F.cue(2); await F.wait(2);
+      F.cue(3); await F.click(act("ttpick", "bld:sqops")); await F.wait(1.4); await F.click(act("addbuy")); await F.wait(1.8);
+      await tap(F, act("ttclose")); await tap(F, '[data-hat="A4/A7"]'); await F.wait(.1); await approvals(F); await F.game({ y: 1 }); F.cue(4); await F.wait(1);
       await F.click('#sel [data-v="ok"]'); await F.wait(.8); await F.click("#sel " + act("okconfirm")); await F.wait(2);
     }
   },
@@ -200,6 +204,8 @@ const scenes = {
       K.clear(); K.day(3);
       const a = K.u("usa", "f22", 13, 6), c = K.u("usa", "e3", 14, 8); a.parked = c.parked = false; K.order("usa", a, { to: [10, 7] }); K.order("usa", c, { to: [11, 8] });
       K.u("china", "garrison", 7, 6); K.u("china", "hq9", 7, 7, { mode: "rapid" }); K.u("china", "kj500", 8, 5).parked = false;
+      /* its tanker, out of sight, so nobody runs out of fuel here (Captain Russell, 26 Dec 2026: distracting; the DIRMOBFOR's clip shows that) */
+      K.u("china", "yy20", 6, 5).parked = false;
     },
     async play(F) {
       await F.luck(); await F.show(".mapscroll", { gap: 0, cur: [1.2, 1.2] }); F.cue(1); await F.wait(1);
