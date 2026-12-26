@@ -32,9 +32,9 @@ var UNITS = {
          move:4, reach:5, see:1, seeStealth:1, stealth:1, aa:3, aaRange:1, evade:1, strike:4, dmg:1, multirole:true},
   /* ---- A3: bombers ---- */
   b2:   {name:"B-2 Spirit", short:"B-2", needs:"wsa", side:"usa", role:"Bomber", seat:"A3", cost:9, hp:3, kind:"air",
-         move:3, reach:8, see:1, seeStealth:1, stealth:1, aa:0, evade:0, strike:4, dmg:2, salvos:2, salvoRange:4, salvoStealth:true},
+         move:4, reach:8, see:1, seeStealth:1, stealth:1, aa:0, evade:0, strike:4, dmg:2, salvos:2, salvoRange:4, salvoStealth:true},
   h6k:  {name:"H-6K", short:"H-6K", needs:"wsa", side:"china", role:"Bomber", seat:"A3", cost:5, hp:3, kind:"air",
-         move:3, reach:6, see:1, seeStealth:1, stealth:0, aa:0, evade:0, strike:2, dmg:2, salvos:1, salvoRange:5, salvoStealth:false},
+         move:4, reach:6, see:1, seeStealth:1, stealth:0, aa:0, evade:0, strike:2, dmg:2, salvos:1, salvoRange:5, salvoStealth:false},
   /* ---- DIRMOBFOR: tankers and airlift ---- */
   kc46: {name:"KC-46A Pegasus", short:"KC-46", needs:"amh", side:"usa", role:"Tanker", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
          move:5, reach:8, see:1, seeStealth:1, stealth:0, evade:0, refuel:2},
@@ -141,16 +141,16 @@ var UPGRADES = {
   pods:     {side:"usa", branch:"air", req:"cruise", art:"u-pods", name:"Targeting pods", text:"Aircraft strikes and cruise missiles hit 15% more often. An F-35A strike goes from 70% to 85%."},
   swing:    {side:"usa", branch:"air", req:"pods", art:"tal-swing", name:"Swing role", text:"An F-35A can fight other jets and still strike or hit a SAM the same day."},
   firstlook:{side:"usa", branch:"air", req:"swing", art:"tal-firstlook", name:"First look, first shot", text:"US fighters shoot from 2 cells away, up from 1."},
-  rapidbase:{side:"usa", branch:"reach", art:"u-rrr", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, not at the end of the next day."},
+  rapidbase:{side:"usa", branch:"reach", art:"u-rrr", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, and it costs 3 supply, down from 5."},
   boom:     {side:"usa", branch:"reach", req:"rapidbase", art:"u-boom", name:"Tanker boom", text:"Each tanker refuels 3 aircraft a day, up from 2, and reaches 4 cells, up from 3."},
-  lift:     {side:"usa", branch:"reach", req:"boom", art:"u-lift", name:"Strategic airlift", text:"A C-17 carries any 2 garrisons or RED HORSE teams, up from 1. A SAM battery still flies alone."},
+  lift:     {side:"usa", branch:"reach", req:"boom", unit:"c17", count:1, art:"u-lift", name:"Strategic airlift", text:"A second C-17 joins your Main Base at once. Each C-17 carries any 2 garrisons or RED HORSE teams, up from 1. A SAM battery still flies alone."},
   islbase:  {side:"usa", branch:"reach", req:"lift", art:"b-ace", name:"Island bases", text:"US aircraft land, refuel and park on any island you hold. No Outpost needed."},
   mdef:     {side:"usa", branch:"info", art:"u-erint", name:"Missile defense", text:"Patriots stop missiles 15% more often."},
   sensor:   {side:"usa", branch:"info", req:"mdef", art:"u-sensor", name:"Sensor fusion", text:"Drones see 3 cells, up from 2, and radar planes see 5, up from 4."},
   constellation:{side:"usa", branch:"info", req:"sensor", art:"u-constellation", name:"Satellite constellation", text:"Your satellite image covers 19 cells, up from 7."},
   sigint:   {side:"usa", branch:"info", req:"constellation", art:"u-sigint", name:"Signals intelligence", text:"Every Chinese SAM and DF-26 missile battery shows on your map, all the time."},
   /* ---- China: mass and home field ---- */
-  tel:      {side:"china", branch:"rocket", art:"df26", name:"DF-26", text:"Unlocks the DF-26 battery in Force Development. It fires at any cell within 8, every other day."},
+  tel:      {side:"china", branch:"rocket", unit:"df26", count:1, art:"df26", name:"DF-26", text:"A DF-26 battery joins your Main Base at once, and Force Development sells more. It fires at any cell within 8, every other day."},
   sattgt:   {side:"china", branch:"rocket", req:"tel", art:"tal-sattgt", name:"Satellite targeting", text:"The DF-26 and cruise missiles hit 15% more often inside today's satellite image."},
   heavy:    {side:"china", branch:"rocket", req:"sattgt", art:"tal-heavy", name:"Heavier loads", text:"An H-6K carries 2 cruise missile salvos, up from 1."},
   relaunch: {side:"china", branch:"rocket", req:"heavy", art:"tal-relaunch", name:"Rapid relaunch", text:"The DF-26 fires every day, not every other day."},
@@ -160,7 +160,7 @@ var UPGRADES = {
   layered:  {side:"china", branch:"iads", req:"islmsl", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
   /* no fighter here (Captain Russell, 25 Dec 2026): one more jet on day 1 can't be answered until day 3 */
   ghost:    {side:"china", branch:"mass", unit:"decoy", count:2, art:"it-decoy-china", name:"Decoy force", text:"2 decoys join your Main Base at once. Lock in what each one looks like to the enemy."},
-  warres:   {side:"china", branch:"mass", req:"ghost", art:"tal-warres", name:"War reserves", text:"+2 supply a day."},
+  warres:   {side:"china", branch:"mass", req:"ghost", art:"tal-warres", name:"War reserves", text:"+1 supply a day."},
   swarm:    {side:"china", branch:"mass", req:"warres", art:"tal-swarm", name:"Swarm", text:"A fighter hits 15% more often with another Chinese fighter in the next cell. The J-20 goes from 70% to 85%."},
   massprod: {side:"china", branch:"mass", req:"swarm", art:"tal-massprod", name:"Mass production", text:"Every unit costs 1 less supply, down to a minimum of 1."}
 };

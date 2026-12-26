@@ -310,7 +310,7 @@ function pack(g, c) {
     ok(E.learnWhy(q, "usa", "ghost") !== "" && !E.learn(q, "usa", "ghost") && !E.learn(q, "china", "cruise"), "a side can't pick from the other side's tree");
     ok(E.learn(q, "usa", "cruise") && E.learnWhy(q, "usa", "swing") === "req" && E.learn(q, "usa", "pods") && q.research.usa === 3 && E.learnWhy(q, "usa", "pods") === "max" && E.learnWhy(q, "usa", "swing") === "", "one point a talent, and it opens the next");
     const inc0 = E.incomeFor(q, "china").total;
-    ok(E.learn(q, "china", "ghost") && E.learn(q, "china", "warres") && E.incomeFor(q, "china").total === inc0 + 2, "China's talents work at once too: War reserves pays 2 supply a day");
+    ok(E.learn(q, "china", "ghost") && E.learn(q, "china", "warres") && E.incomeFor(q, "china").total === inc0 + 1, "China's talents work at once too: War reserves pays 1 supply a day");
     const n1 = E.resolve(q, {}).state;
     ok(E.has(n1, "china", "warres") && E.has(n1, "usa", "pods"), "for the rest of the match");
     q.research.usa = 0; ok(E.learnWhy(q, "usa", "mdef") === "points" && !E.learn(q, "usa", "mdef"), "no point, no pick");
@@ -1118,12 +1118,12 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     const fix = (g) => ({ [s]: { units: { [team(g, s).id]: { fix: true } } } }), errs = (g, o) => E.validate(g, s, okAll(g, s, o[s])).errors;
     const h = quiet(real({ seed: 131 })), mb = h.bases[s === "usa" ? "usa-main" : "cn-main"]; put(h, mb.x, mb.y, s);
     ok(/Nothing to repair/.test(errs(h, fix(h))[0] || ""), s + ": no repair on a healthy base");
-    mb.runway = "cratered"; mb.hp = 5;
+    mb.runway = "cratered"; mb.hp = 3;
     const off = structuredClone(h); put(off, mb.x + (s === "usa" ? 1 : -1), mb.y, s); off.bases = structuredClone(h.bases);
     ok(/on one of your bases/.test(errs(off, fix(off))[0] || ""), s + ": the team must stand on the base");
     ok(E.spendsOf(h, s, fix(h)[s])[0].cost === 2 && E.spendsOf(h, s, fix(h)[s])[0].by === "JFACC" && !errs(h, fix(h)).length, s + ": a repair costs 2, approved by the JFACC");
     const none = E.resolve(quiet(structuredClone(h)), {}).state;
-    ok(none.bases[mb.id].runway === "cratered" && none.bases[mb.id].hp === 5, s + ": nothing repairs itself without engineers");
+    ok(none.bases[mb.id].runway === "cratered" && none.bases[mb.id].hp === 3, s + ": nothing repairs itself without engineers");
     let q = E.resolve(quiet(structuredClone(h)), fix(h)).state, b1 = q.bases[mb.id];
     ok(b1.runway === "cratered" && team(q, s).work.fix === mb.id && q.supply[s] === h.supply[s] - 2 + 8 && E.moveCells(q, team(q, s)).length <= 1 && errs(q, fix(q)).length === 1, s + ": the first day the team works, is paid and stays put");
     const gone = structuredClone(q); team(gone, s).alive = false;
@@ -1131,7 +1131,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     const back = structuredClone(q); team(back, s).work.turn = back.turn;   // what a new hit does
     ok(E.resolve(quiet(back), {}).state.bases[mb.id].runway === "cratered", s + ": work set back a day isn't done today");
     q = E.resolve(quiet(q), {}).state;
-    ok(q.bases[mb.id].runway === "open" && q.bases[mb.id].hp === 7 && !team(q, s).work && Object.keys(q.bases).length === 2, s + ": the next day the runway opens, 2 hit points are back and the team is free");
+    ok(q.bases[mb.id].runway === "open" && q.bases[mb.id].hp === 5 && !team(q, s).work && Object.keys(q.bases).length === 2, s + ": the next day the runway opens, 2 hit points are back and the team is free");
     q = E.resolve(quiet(E.resolve(quiet(q), fix(q)).state), {}).state;
     ok(q.bases[mb.id].hp === E.BASE_HP.main, s + ": repairs never pass full hit points");
     const fast = structuredClone(h);
@@ -1869,6 +1869,25 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const msgs = [{ t: "hi" }, { t: "state", s: "x".repeat(17000) }, { t: "state", s: '"\\'.repeat(30000) }, { t: "state", s: "\u4e2d".repeat(40000) }, { t: "state", s: "y".repeat(900000) }];
   msgs.forEach(m => S.send(m)); msgs.forEach(m => H.send("c1", m));
   ok(refused === 0 && JSON.stringify(atHost) === JSON.stringify(msgs) && JSON.stringify(atSeat) === JSON.stringify(msgs), "big messages arrive whole both ways, under PeerJS's size limit"); }
+
+// Combat review (Captain Russell, 26 Dec 2026): Main Base 6, bombers move 4, and the talents and tankers that were weak
+{
+  const SF = require("../storm-front/data.js");
+  ok(E.BASE_HP.main === 6 && E.BASE_HP.forward === 3 && Math.ceil(E.BASE_HP.main / 2) === 3, "a Main Base has 6 hit points: three full bomber hits");
+  ok(SF.UNITS.b2.move === 4 && SF.UNITS.h6k.move === 4 && SF.UNITS.h6k.salvos === 1, "both bombers move 4, and an H-6K still carries one salvo");
+  for (const [s, k, t] of [["china", "tel", "df26"], ["usa", "lift", "c17"]]) {
+    const g = E.newGame({ seed: 7 }), n = () => g.units.filter(u => u.side === s && u.type === t && u.alive).length, z = n(), U3 = SF.UPGRADES[k];
+    g.research[s] = 1; if (U3.req) { g.upgrades[s].done[U3.req] = 1; } ok(E.learn(g, s, k) && n() === z + 1, SF.UPGRADES[k].name + " brings one " + SF.UNITS[t].name + " at once"); }
+  { const g = E.newGame({ seed: 8 }); ok(E.outpostCost(g, "usa") === 5 && E.outpostCost(g, "china") === 5, "an Outpost costs 5"); g.upgrades.usa.done.rapidbase = 1; ok(E.outpostCost(g, "usa") === 3 && E.outpostCost(g, "china") === 5, "Rapid base build makes it 3, for the USA only"); }
+  // a tanker hit today still gives today's fuel; one already damaged gives none
+  const setup = (seed, hp) => { const g = E.newGame({ seed }); g.units = g.units.filter(u => u.side === "usa" && ["f22", "kc46"].includes(u.type) || u.side === "china" && u.type === "hq9");
+    const tk = g.units.find(u => u.type === "kc46"), f = g.units.find(u => u.type === "f22"), sams = g.units.filter(u => u.type === "hq9"); g.units = [tk, f, sams[0]];
+    Object.assign(tk, { x: 6, y: 5, parked: false }); if (hp) tk.hp = hp; Object.assign(f, { x: 8, y: 3, parked: false }); Object.assign(sams[0], { x: 4, y: 5, mode: "rapid" }); for (const k of ["usa-north", "usa-south"]) delete g.bases[k]; return { g, tk, f }; };
+  let hit = null;
+  for (let sd = 1; sd < 200 && !hit; sd++) { const q = setup(sd), r = E.resolve(q.g, {}).state, u = id => r.units.find(w => w.id === id); if (u(q.tk.id).alive && u(q.tk.id).hp === 1) hit = u(q.f.id); }
+  ok(hit && hit.alive, "a tanker damaged today still refuels its fighter that day");
+  { const q = setup(3, 1), r = E.resolve(q.g, {}).state; ok(!r.units.find(w => w.id === q.f.id).alive, "a tanker that was already damaged refuels no one"); }
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
