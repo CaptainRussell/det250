@@ -1,6 +1,6 @@
 /* Storm Front intro brief (Captain Russell, 18 Dec 2026; reworked 20 Dec 2026): a quick reference for "What role am I,
    and what can each role do?". The title, the 4.3 Training Objective and the Commander's Intent roles sentence from
-   AFROTCI 36-2011 V1 (26 Oct 2026) word for word, one slide per seat with footage of the
+   AFROTCI 36-2011 V1 (26 Oct 2026) word for word, the old paper wargame beside this one, one slide per seat with footage of the
    real game showing the seat's key actions, the dual hatted slide, then a snapshot playthrough of the main screens
    (Captain Russell, 24 Dec 2026: real footage, not mock-ups, so the buttons match the game). The clips and their step
    marks are in clips/ (window.SF_CLIPS); after a screen changes, film them again: node tools/storm-front-footage/film.cjs.
@@ -75,7 +75,22 @@
         photo("f22", "Execution", 5) + arrow(6) +
         photo("br-debrief", "Debriefing", 7) + "</div></div>";
     },
-    /* 3 the six seats */
+    /* 3 the old system, then this one (Captain Russell, 26 Dec 2026): his photo of a paper wargame fills the slide, and the
+       next click moves it to the left and brings in the real game, playing the A3 clip's dogfight */
+    function (n) {
+      var c = (window.SF_CLIPS || {}).a3;
+      function card(cls, pic, name, list) { return '<div class="tcard ' + cls + '">' + pic + "<b>" + name + "</b><ul>" + list.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul></div>"; }
+      return '<div class="slide tran">' + kick("Wargaming", n) +
+        '<h2 class="t in" style="--i:1">From a paper map to Storm Front</h2>' +
+        '<div class="tw in" style="--i:2">' +
+        card("old", '<img src="old-wargame.webp" alt="Cadets sit around a paper wargame map on the classroom floor">', "Old wargaming system",
+          ["One paper map", "Counters moved by hand", "Turns tracked by hand"]) +
+        '<div class="tarr"><svg viewBox="0 0 24 24" ' + S + ' aria-hidden="true">' + IC.arrow + "</svg></div>" +
+        card("new", c ? '<video muted playsinline preload="auto" poster="clips/a3.jpg?v=' + c.v + '" src="clips/a3.mp4?v=' + c.v + '" aria-label="Storm Front, playing"></video>' : "", "New digital wargame tool",
+          ["A live map with fog of war", "Each seat orders its own units", "The game keeps the score"]) +
+        "</div></div>";
+    },
+    /* 4 the six seats */
     function (n) {
       return '<div class="slide">' + kick("Commander's Intent", n) +
         '<h2 class="t in" style="--i:1">Six roles on every staff</h2>' +
@@ -85,7 +100,7 @@
         }).join("") + "</div></div>";
     }
   ].concat(ROLES.map(function (r, k) {
-    /* 4 to 10: one slide per seat, with its own footage */
+    /* one slide per seat, with its own footage */
     return function (n) {
       return '<div class="slide rs">' + kick("The staff &middot; " + (k + 1) + " of " + ROLES.length, n) +
         '<div class="rgrid"><div class="rleft">' +
@@ -159,7 +174,17 @@
     prev.disabled = at === 0; next.disabled = at === SL.length - 1;
     history.replaceState(null, "", "#" + (at + 1));
     HOOK.forEach(function (f) { f(); });
-    startClip();
+    startTran(); startClip();
+  }
+  /* old to new: the slide waits on the old photo, and the next click brings in the game, looping the dogfight (the A3 clip's third step to its end) */
+  function startTran() {
+    var sl = stage.querySelector(".tran"); if (!sl) return;
+    var v = sl.querySelector("video"), c = (window.SF_CLIPS || {}).a3, from = c && c.cues[2] ? c.cues[2][0] : 0;
+    if (v) {
+      v.currentTime = from;
+      v.addEventListener("ended", function () { setTimeout(function () { if (v.isConnected) { v.currentTime = from; v.play().catch(function () {}); } }, 2000); });
+    }
+    held = function () { held = null; sl.classList.add("go"); if (v) v.play().catch(function () {}); };
   }
   /* the footage: it holds on its first frame with no step lit, so the class can take in the scene, and the next click
      (or Next, or an arrow key) starts it (Captain Russell, 25 Dec 2026). Once it plays it starts over by itself, each
@@ -210,7 +235,7 @@
     else if (k === "f" || k === "F") full();
   });
   /* for edit.js: each slide's id (edits are kept per slide id, so a slide keeps its edits if slides move) */
-  var SID = ["title", "objective", "roles"].concat(ROLES.map(function (r) { return "role-" + r.id; }), ["dual"], SNAP.map(function (p) { return "snap-" + p.id; }), ["questions"]);
+  var SID = ["title", "objective", "old-new", "roles"].concat(ROLES.map(function (r) { return "role-" + r.id; }), ["dual"], SNAP.map(function (p) { return "snap-" + p.id; }), ["questions"]);
   var HOOK = [];
   window.SFBrief = { stage: stage, id: function () { return SID[at]; }, num: function () { return at + 1; }, onShow: function (f) { HOOK.push(f); } };
   window.addEventListener("resize", fit);
