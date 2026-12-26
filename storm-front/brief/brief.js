@@ -38,10 +38,10 @@
       acts: ["Send fighters at a jet", "Aim the bomber's missiles", "Watch the dogfight", "Missiles hit the SAM"]},
     {id: "A4/A7", icon: "seat-a4.svg", clip: "a4", name: "Logistics and Mission Support",
       real: "Keeps the bases running.",
-      acts: ["Lock in a SAM's posture", "Reload its missiles", "Approve a building", "Build an Outpost"]},
+      acts: ["Boost a SAM's vision", "Reload its missiles", "Approve a building", "Build an Outpost"]},
     {id: "A5/A9", icon: "seat-a5.svg", clip: "a5", name: "Plans and Assessment",
       real: "Leads the plan and the debrief.",
-      acts: ["Lock in the main effort", "Pick a talent", "Track the fight"]}
+      acts: ["Lock in the main effort", "Pick a talent", "Open the Analysis Window", "Read the detailed tabs"]}
   ];
 
   /* no example cadets (Captain Russell, 21 Dec 2026): each seat shows its own icon; the dual hatted slide says Cadet 1 to 4 */

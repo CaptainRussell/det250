@@ -1104,12 +1104,15 @@ function make(cfg) {
     var newSam = mem.sense ? sense.filter(function (id) { return mem.sense.indexOf(id) < 0; }) : [];
     if (!busyFx()) { mem.upg = Object.assign({}, upNow); mem.upgSide = sd; mem.sense = sense; }
     var unfog = mem.fog && mem.fogSide === (sd || "white") && (mem.fogKey !== fogKey || busyFx() || ui.isr) ? mem.fog : null;
+    var waitView = false;
     if (unfog && (sawMe || saw || newSam.length) && v && !busyFx() && mem.fogKey.indexOf(sd + ":" + g.turn + ":") === 0 && root.SFFX && root.SFFX.intelReveal && !(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
       var isr = {side: sd, turn: g.turn, steps: isrSteps(v, mem.fog, intelOn ? 2 : 0, sawMe ? null : (function () {
         var q = Object.assign({}, g, {units: g.units.map(function (u) { return newSam.indexOf(u.id) >= 0 ? Object.assign({}, u, {modeDay: 0}) : u; })});
         if (saw) { var up = {}; up[sd] = Object.assign({}, g.upgrades[sd], {done: upWas}); q.upgrades = Object.assign({}, g.upgrades, up); }
         return {g: q, isr: intelOn, sam: newSam.length ? unit(newSam[0]) : null}; })())};
       if (isr.steps.length) { ui.isr = isr; mem.fogKey = fogKey; setTimeout(function () { isrPlay(isr); }, 30); return drawMap(); }
+      /* a seat's own screen knows of the lock in before the White Cell sends the wider view: keep waiting for it (26 Dec 2026) */
+      if (sawMe) waitView = true;
     }
     var fresh = mem.sel !== ui.sel; mem.sel = ui.sel;
     var holdPrev = mem.hold || null; mem.hold = {};
@@ -1172,7 +1175,7 @@ function make(cfg) {
       at: SC.islands.filter(function (i) { return i.bonus === "radar" && oldIsl[i.id] !== g.islands[i.id] && g.islands[i.id].holder === sd; }).map(function (i) { return i.cells[0]; })} : null;
     if (islNew && islNew.at.length && root.SFFX.intelReveal) setTimeout(function () { root.SFFX.intelReveal(els.map, islNew.cells.map(xyOf), islNew.at, {r: 3, label: "RADAR ISLAND: VISION 3"}); }, 30);
     if (v) { mem.bases = {}; v.bases.forEach(function (b) { mem.bases[b.id] = 1; }); mem.shown = shownKey(v); }
-    if (v) { mem.fog = fogNow; mem.fogSide = sd || "white"; mem.fogKey = fogKey; }
+    if (v) { mem.fog = fogNow; mem.fogSide = sd || "white"; mem.fogKey = waitView ? mem.fogKey : fogKey; }
     /* the photo plays on the map the moment it is taken, not only as shaded cells (Captain Russell, 20 Dec 2026) */
     if (mem.satSide !== sd) { mem.satKey = null; mem.satSide = sd; }   /* a view switch is not a new photo */
     /* two photos approved together play one after the other */
