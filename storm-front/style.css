@@ -1844,6 +1844,11 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .ucard2 .udmg{position:absolute;left:3px;top:3px;padding:0 5px;border-radius:4px;background:#f59e0b;color:#111;font:900 10px/14px system-ui;font-style:normal;text-transform:uppercase;letter-spacing:.02em}
 .plan.rtb{border-color:#f59e0b;border-style:dashed;color:#fde68a;box-shadow:0 0 6px rgba(245,158,11,.5)}
 /* ground fight on an island's ground card */
+.ist{display:flex;align-items:center;gap:9px;margin:8px 0;padding:7px 9px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2,rgba(255,255,255,.04));font-size:13px;line-height:1.35}
+.ist img{width:52px;height:30px;object-fit:cover;border-radius:6px;flex:none}
+.ist small{display:block;color:var(--soft);font-size:12.5px}
+.ist.usa{border-color:rgba(96,165,250,.6)} .ist.china{border-color:rgba(251,146,60,.6)}
+.ist .warn{color:#fcd34d;font-style:normal;font-weight:700}
 .gfight{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:9px 11px;border-radius:10px;border:1.5px solid #f59e0b;background:rgba(245,158,11,.10);font-size:12.5px;line-height:1.4}
 .gfight>b{color:#fcd34d;font-size:13.5px}
 .gfight .gfr{margin:0;font-size:13px}
@@ -2234,6 +2239,16 @@ html.ingame .gexit:hover{background:#c8102e;border-color:#c8102e;color:#fff}
 html.ingame .gexit:focus-visible{outline:3px solid #f1be48;outline-offset:2px}
 html.bench .gexit{display:none!important}
 html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
+/* the speaker button beside the back arrow, with its volume slider under it (sound.js, 26 Dec 2026) */
+.sndw{position:relative;flex:none;z-index:60}
+.toolbar .clock:empty{display:none}
+.sndb{display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:999px;border:1px solid var(--d250-line);background:var(--d250-surface,#1f1f25);color:var(--d250-soft,#b2b3b8);cursor:pointer;transition:border-color .2s,color .2s}
+.sndb[aria-pressed="true"]{color:var(--d250-pick,#f1be48);border-color:var(--d250-pick,#f1be48)}
+.sndb:hover{border-color:var(--d250-ink)}
+.sndb:focus-visible{outline:3px solid #f1be48;outline-offset:2px}
+.sndv{position:absolute;left:0;top:34px;padding:14px 14px 12px;display:none;align-items:center;gap:10px;border-radius:12px;border:1px solid var(--d250-line);background:var(--d250-surface,#1f1f25);box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:13px;font-weight:700;color:var(--d250-ink)}
+.sndw:hover .sndv,.sndw:has(:focus-visible) .sndv{display:flex}
+.sndv input{width:140px;accent-color:var(--d250-pick,#f1be48)}
 /* the gold order notes: a strip under the map, its height always kept so the map never moves (22 Dec 2026) */
 .mapnotes{position:relative;width:100%;box-sizing:border-box;margin-top:8px}
 .mnote,.mmore>summary{box-sizing:border-box;margin:0;padding:0 11px;border-radius:10px;background:var(--d250-gold-bg);border:1px solid var(--d250-gold);font-size:13px;font-weight:600;line-height:34px}
@@ -2492,9 +2507,11 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .sfplay.lobbyon .gate{max-width:900px;margin-top:0}
 .sfplay.lobbyon .gate .card{padding:12px 18px}
 .sfplay.lobbyon .gate .note{margin:4px 0 8px}
-@media (min-width:1200px){
+.sfplay.lobbyon .clock{display:none}
+@media (min-width:1240px){
   .sfplay.lobbyon{position:relative}
   .sfplay.lobbyon .toolbar{position:absolute;left:0;right:0;top:12px;min-height:0;margin:0;padding:0 16px;pointer-events:none}
+  .sfplay.lobbyon .toolbar .sndw{pointer-events:auto;position:relative;z-index:6}
   .sfplay.lobbyon .gate{position:relative;z-index:1}
 }
 @media (min-width:1000px){
@@ -2617,7 +2634,8 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 /* the detail pane: a tile's card takes the ground card's place */
 .tipbox{display:none;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--d250-line-strong);border-radius:12px;background:var(--d250-surface-2)}
 .tpanel.tip>.tipbox{display:flex}
-.tpanel.tip>:not(.tipbox),.tpanel.nokey>:not(.tipbox){display:none}
+/* while Force Development or Modernization is open over the planning map (.fd) the pane is theirs alone */
+.tpanel.tip:not(.fd)>:not(.tipbox),.tpanel.nokey:not(.fd)>:not(.tipbox){display:none}
 .tipbox p,.tipbox h4{margin:0} .tipbox h4{font-size:19px} .tipbox h4 small{font-size:13px;color:var(--d250-gold)}
 .tipbox .upic{display:block;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#0d1320}
 .tipbox .upic :is(img,svg){width:100%;height:100%;object-fit:cover;display:block}

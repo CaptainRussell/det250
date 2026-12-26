@@ -41,9 +41,9 @@ var UNITS = {
   yy20: {name:"YY-20A", short:"YY-20", needs:"amh", side:"china", role:"Tanker", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
          move:5, reach:8, see:1, seeStealth:1, stealth:0, evade:0, refuel:2},
   c17:  {name:"C-17 Globemaster III", short:"C-17", needs:"amh", side:"usa", role:"Airlift", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
-         move:5, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:1},
+         move:5, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:2},
   y20:  {name:"Y-20 Kunpeng", short:"Y-20", needs:"amh", side:"china", role:"Airlift", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
-         move:5, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:1},
+         move:5, reach:6, see:1, seeStealth:1, stealth:0, evade:0, carry:2},
   /* ---- A2 ISR ---- */
   e3:   {name:"E-3G Sentry", short:"E-3G", needs:"isr", side:"usa", role:"Early warning", seat:"A2", cost:4, hp:2, kind:"air",
          move:3, reach:6, see:4, seeStealth:4, stealth:0, evade:0},
@@ -61,9 +61,9 @@ var UNITS = {
   /* ---- DIRMOBFOR buys, airlifts and moves it, the JFACC approves: island garrison. Bought in Force Development, it
      waits on a base until an airlifter loads it (Captain Russell, 21 Dec 2026: no troops from thin air) ---- */
   garrison:{name:"Island garrison", short:"GAR", needs:"amh", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:2, hp:2, kind:"ground",
-         move:1, islandOnly:true, see:1, seeStealth:1, stealth:0, evade:0},
+         move:1, islandOnly:true, see:1, seeStealth:1, stealth:0, evade:0, ground:3},
   /* ---- A4/A7: the engineer team that builds Outposts (Captain Russell, 24 Dec 2026: an Outpost takes people and time).
-     It drives over its own land or rides an airlifter to an island a garrison holds, then stays put while it builds ---- */
+     It drives over its own land or rides an airlifter to an island, then stays put while it builds ---- */
   redhorse:{name:"RED HORSE team", short:"RED HORSE", needs:"ces", side:"usa", role:"Engineer team", seat:"A4/A7", cost:3, hp:2, kind:"ground", eng:true,
          move:2, see:1, seeStealth:1, stealth:0, evade:0},
   cneng:{name:"Airfield engineers", short:"Engineers", needs:"ces", side:"china", role:"Engineer team", seat:"A4/A7", cost:3, hp:2, kind:"ground", eng:true,
@@ -102,7 +102,7 @@ var TILES = {
   base:    {name:"Air base", text:"Runway, ramp and the base's own radar (sees 2 cells)."}
 };
 var APPROVE = 0;   /* the JFACC approves every use of supply (Captain Russell, 13 Dec 2026; it was over 6) */
-/* where: "base" one of your bases; "place" a base or an island your garrison holds; "island" a held island only. */
+/* where: "base" one of your bases; "place" a base (an Outpost counts); "island" an island only (off sale). */
 /* The tech tree (Captain Russell, 16 Dec 2026: like Command & Conquer, units and upgrades unlock through buildings).
    prod: a production building, one per base; the units it unlocks arrive at the base where it stands. needs: the
    building that must already stand (anywhere on your side) before this one can be bought. Each seat asks for
@@ -114,7 +114,7 @@ var BUILDINGS = {
   ces:      {name:"Civil Engineer Squadron", short:"CES", cost:3, where:"base", prod:"A4/A7", text:"Builds and defends your bases. SAM batteries you buy arrive at this base."},
   wsa:      {name:"Weapons Storage Area", short:"WSA", cost:5, where:"base", prod:"A3", needs:"sqops", text:"Stores bombs and cruise missiles. Bombers you buy arrive at this base (and China's DF-26 battery, once it is researched)."},
   /* An Outpost is a small base (Captain Russell, 22 Dec 2026): it becomes an entry in the match's bases when it opens */
-  outpost:  {name:"Outpost", short:"OP", cost:5, where:"team", text:"A small base an engineer team builds on your coast or an island you hold. +2 supply a day, a runway to refuel and park, and radar out to 2 cells. Up to 3 at a time."},
+  outpost:  {name:"Outpost", short:"OP", cost:5, where:"team", text:"A small base an engineer team builds. On an island it claims the island. +2 supply a day, a runway to refuel and park, and radar out to 2 cells."},
   depot:    {name:"Supply depot", short:"DEP", cost:6, where:"base", text:"Off sale (kept for old saves). +2 supply a day."},
   shelters: {name:"Hardened shelters", short:"SHL", cost:4, where:"place", needs:"ces", text:"Aircraft parked here take half damage from strikes and missiles (rounded down)."},
   maint:    {name:"Maintenance hangar", short:"MX", cost:4, where:"place", needs:"ces", text:"A damaged squadron that lands here is repaired the same day (elsewhere it needs a full day parked)."},
@@ -143,11 +143,11 @@ var UPGRADES = {
   firstlook:{side:"usa", branch:"air", req:"swing", art:"tal-firstlook", name:"First look, first shot", text:"US fighters shoot from 2 cells away, up from 1."},
   rapidbase:{side:"usa", branch:"reach", art:"u-rrr", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, and it costs 3 supply, down from 5."},
   boom:     {side:"usa", branch:"reach", req:"rapidbase", art:"u-boom", name:"Tanker boom", text:"Each tanker refuels 3 aircraft a day, up from 2, and reaches 4 cells, up from 3."},
-  lift:     {side:"usa", branch:"reach", req:"boom", unit:"c17", count:1, art:"u-lift", name:"Strategic airlift", text:"A second C-17 joins your Main Base at once. Each C-17 carries any 2 garrisons or RED HORSE teams, up from 1. A SAM battery still flies alone."},
-  islbase:  {side:"usa", branch:"reach", req:"lift", art:"b-ace", name:"Island bases", text:"US aircraft land, refuel and park on any island you hold. No Outpost needed."},
+  lift:     {side:"usa", branch:"reach", req:"boom", unit:"c17", count:1, art:"u-lift", name:"Strategic airlift", text:"A second C-17 joins your Main Base at once. Each C-17 carries any 3 garrisons or RED HORSE teams, up from 2. A SAM battery still flies alone."},
+  islbase:  {side:"usa", branch:"reach", req:"lift", art:"b-ace", name:"Island bases", text:"US aircraft land, refuel and park on any island where a US garrison stands. No Outpost needed."},
   mdef:     {side:"usa", branch:"info", art:"u-erint", name:"Missile defense", text:"Patriots stop missiles 15% more often."},
-  sensor:   {side:"usa", branch:"info", req:"mdef", art:"u-sensor", name:"Sensor fusion", text:"Drones see 3 cells, up from 2, and radar planes see 5, up from 4."},
-  constellation:{side:"usa", branch:"info", req:"sensor", art:"u-constellation", name:"Satellite constellation", text:"Your satellite image covers 19 cells, up from 7."},
+  abm:      {side:"usa", branch:"info", req:"mdef", art:"u-abm", name:"Air battle managers", text:"Each E-3G can track and target 2 enemy units a day, up from 1."},
+  constellation:{side:"usa", branch:"info", req:"abm", art:"u-constellation", name:"Satellite constellation", text:"Your satellite image covers 19 cells, up from 7."},
   sigint:   {side:"usa", branch:"info", req:"constellation", art:"u-sigint", name:"Signals intelligence", text:"Every Chinese SAM and DF-26 missile battery shows on your map, all the time."},
   /* ---- China: mass and home field ---- */
   tel:      {side:"china", branch:"rocket", unit:"df26", count:1, art:"df26", name:"DF-26", text:"A DF-26 battery joins your Main Base at once, and Force Development sells more. It fires at any cell within 8, every other day."},
@@ -301,7 +301,7 @@ var ISLAND_PERKS = {
   lab:       {name:"Research station", label:"Research station: +5 XP a day", label2:"Research station: +10 XP a day", card:"", card2:"", note:"Research station: 5 extra XP a day for the holder, half a research point."},
   capital:   {name:"Regional capital", label:"Regional capital: the highest daily score", label2:"Regional capital: the highest daily score", card:"", card2:"", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
   ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", label2:"Ground station: a much bigger satellite photo", card:"Bigger satellite photo", card2:"Much bigger satellite photo", note:"Satellite ground station: the holder's satellite photo covers one more ring of cells."},
-  stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply, first holder only", label2:"Stockpile: +12 supply, first holder only", card:"+6 supply, first holder only", card2:"+12 supply, first holder only", note:"Abandoned supply stockpile: 6 supply, once, to the first side to hold the island."}
+  stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply, first claim only", label2:"Stockpile: +12 supply, first claim only", card:"+6 supply, first claim only", card2:"+12 supply, first claim only", note:"Abandoned supply stockpile: 6 supply, once, to the first side to claim the island."}
 };
 var SF = {ISLAND_PERKS: ISLAND_PERKS, TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, BRANCHES: BRANCHES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};
 root.SF_DATA = SF;

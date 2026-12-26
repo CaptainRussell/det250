@@ -33,7 +33,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'i-reinforce':('Reinforcements.jpg',.5,.5),'i-satout':('Satellite Outage.webp',.5,.5),'i-fuel':('Fuel Shortage.jpg',.5,.5),
  'packet-cover':('Packet Cover.webp',.5,.5),'packet-cover-2':('Packet Cover Option #2.jpg',.5,.5),
  # Captain Russell, 18 Dec 2026: photos in place of drawn icons (main effort, two upgrades, the cyber pair, brief tiles)
- 'u-sensor':('F-35 Cockpit.webp',.5,.3),'u-mags':('Munitions Bunker.jpg',.5,.5),
+ 'u-mags':('Munitions Bunker.jpg',.5,.5),
  'f-air':('Air to Air Missile.jpg',.5,.5),'f-strike':('B-2 Carpet Bomb Drop.jpg',.5,.3),'f-isr':('Intel Analyst Screen.png',.5,.5),
  'f-logistics':('Pallets onto C-17.jpg',.5,.45),
  # Captain Russell, 20 Dec 2026: Afterburners and Research replaced the Air superiority and Strike main efforts

@@ -2,6 +2,25 @@
 
 Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
 
+## Outposts claim islands (26 Dec 2026)
+
+Captain Russell's change: an island belongs to the side with an Outpost on it, and garrisons fight by default to protect the engineers and the Outpost. Track and Target now reaches 8 cells, and Air battle managers (two tracks a radar plane) replaced Sensor fusion. The computer staff learned to fly a garrison and an engineer team together. 270 Classic matches and 225 on random maps, every pairing of the three styles:
+
+| Map | USA wins | China wins | Draws |
+|---|---|---|---|
+| Classic | 51% | 46% | 3% |
+| Random | 54% | 42% | 4% |
+
+| | Classic | Random |
+|---|---|---|
+| First island claimed, average day | 3.0 (both sides) | 4.2 (both sides) |
+| Matches where nobody claims an island | 0% | 5% |
+| Days with a ground fight | 1.0 a match | 1.3 a match |
+
+Average score on Classic: USA 34.4, China 34.7. Islands bring about 21 of those points, kills about 6.5 and destroyed Outposts about 2.6. Each side still wins 2% of matches by destroying the Main Base.
+
+An airlifter now carries 2 units so a garrison and its engineers fly together. With one, as before, they needed two trips and the first claim came on day 5.7 instead of 3.0 (72 Classic matches each way).
+
 ## Combat review (26 Dec 2026)
 
 Captain Russell asked whether the health and damage numbers fit, whether a Main Base should drop from 8 to 6, and what else would keep the match fun and even while the two sides play differently.

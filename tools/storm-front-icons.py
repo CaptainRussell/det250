@@ -85,9 +85,6 @@ def icons():
         '<circle cx="130" cy="230" r="16" fill="%s" stroke="%s" stroke-width="6"/>' % (S, sa(a), a, INK, INK, INK, a, INK))
     # ---- A2 upgrades
     a = T["a2"]
-    d["u-sensor"] = (a, '<path d="M60 120 A110 110 0 0 0 200 260 Z" fill="%s" stroke="%s" stroke-width="7" stroke-linejoin="round"/>'
-        '<path d="M130 190 L90 270 H170 Z" %s/><path d="M130 190 L196 124" %s/><circle cx="200" cy="120" r="10" fill="%s"/>'
-        '<path d="M226 96 Q246 116 226 136 M244 70 Q284 116 244 162 M262 44 Q322 116 262 188" %s/>' % (a, INK, S, S, INK, sa(a)))
     d["u-sigint"] = (a, '<path d="M150 70 L100 286 M150 70 L200 286 M120 200 H180 M110 244 H190 M130 140 H170" %s/><circle cx="150" cy="60" r="14" fill="%s" stroke="%s" stroke-width="6"/>'
         '<path d="M108 30 Q88 60 108 90 M192 30 Q212 60 192 90 M76 8 Q46 60 76 112 M224 8 Q254 60 224 112" %s/>' % (S, a, INK, sa(a)))
     # ---- A3 upgrades
@@ -210,7 +207,7 @@ if __name__ == "__main__":
     # these use Captain Russell's photos since 16 Dec 2026 (tools/storm-front-art.py)
     PHOTO = {"u-sigint", "u-lraam", "u-pods", "u-boom", "u-lift", "u-farp", "u-agile", "u-rrr", "u-erint",
              "u-constellation", "it-resupply", "it-surge", "it-decoy",
-             "u-sensor", "u-mags", "f-air", "f-strike", "f-isr", "f-logistics",  # photos since 18 Dec 2026
+             "u-mags", "f-air", "f-strike", "f-isr", "f-logistics",  # photos since 18 Dec 2026
              "sam-sensors", "sam-stealth", "sam-rapid", "lo-aa", "lo-strike", "lo-sead", "task-sweep", "task-hunt",
              "base-main-usa", "base-main-china", "t-mass"}  # 3D renders since 23 Dec 2026
     for name, (tone, body) in icons().items():

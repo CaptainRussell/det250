@@ -119,7 +119,7 @@ function foeDay() {
   if (!S || S.game.over || !window.SFBot || (S.foe && S.foe.turn === S.game.turn)) return;
   var g = S.game, them = E.OTHER[S.side]; E.allyPick(g, them, SFBot.pickAlly(g, them)); var o = SFBot.orders(g, them, {seed: S.botSeed || 1, style: S.botStyle || "balanced", level: S.level || "normal"});
   E.satAims(o).forEach(function (q) { E.satTake(g, them, o, q.at); });
-  o.approve = o.approve || {}; if (E.markId(o)) o.approve[E.spendKey("mark", E.markId(o))] = true;
+  o.approve = o.approve || {}; E.markIds(o).forEach(function (id) { o.approve[E.spendKey("mark", id)] = true; });
   S.foe = {turn: g.turn, orders: o}; save();
 }
 function render() { foeDay(); SFUI.inGame(!!S && !S.game.over); SFUI.tint(S && S.side); drawPick(); if (S) { ui.redraw(); drawLog(); } }

@@ -200,18 +200,19 @@ function pack(g, c) {
   const r = E.resolve(g, { usa: { units: { [c.id]: { to: [8, 7], drop: true } } } });
   const s = r.state;
   ok(s.units.some(u => u.type === "garrison" && u.side === "usa"), "garrison landed");
-  ok(s.islands.center.holder === "usa" && s.vp.usa === E.SCORE.island, "a garrison holds the island, and scores it, the day it lands");
+  ok(s.islands.center.holder === null && s.vp.usa === 0, "a garrison alone doesn't claim the island: it takes an Outpost (26 Dec 2026)");
+  E.addOutpost(s, "usa", 8, 6); s.islands.center.holder = "usa"; s.vp.usa = E.SCORE.island;
   { const q = E.resolve(s, {}).state;
     ok(q.islands.center.holder === "usa", "USA still holds the center island the next day");
     ok(q.vp.usa === 2 * E.SCORE.island, "+" + E.SCORE.island + " VP each day for holding, got " + q.vp.usa);
-    ok(q.supply.usa === s.supply.usa + 12 + 1 + 2, "income adds the island and the port, got " + (q.supply.usa - s.supply.usa)); }
+    ok(q.supply.usa === s.supply.usa + 12 + 1 + 2 + 2, "income adds the island, the port and the Outpost, got " + (q.supply.usa - s.supply.usa)); }
   // an enemy fighter next to the island stops the hold
   const j = s.units.find(u => u.label === "J-20 1"); j.x = 6; j.y = 5; j.parked = false;
   const r2 = E.resolve(s, {});
   ok(r2.state.islands.center.holder === null, "enemy fighter within 1 cell contests the island");
 }
 
-// 9b. Both sides land on one island in the same turn: both get ashore, nobody holds it
+// 9b. Both sides land on one island in the same turn: both get ashore and fight, nobody holds it
 {
   const g = E.newGame({ seed: 91 });
   const c = place(g, "usa", "C-17 1", 8, 5), y = place(g, "china", "Y-20 1", 5, 5); pack(g, c); pack(g, y);
@@ -346,23 +347,32 @@ function pack(g, c) {
     const no = E.fieldAt(g, "usa", ic[0], ic[1]); give(g, "usa", { islbase: 1 });
     ok(!no && !!E.fieldAt(g, "usa", ic[0], ic[1]) && !E.fieldAt(g, "china", ic[0], ic[1]), "Island bases: a held island is a US field");
     g.units[g.units.length - 1].alive = false; g.islands[isl.id].holder = "china"; ok(!E.fieldAt(g, "usa", ic[0], ic[1]), "and stops being one when it is lost");
-    { const c = byLabel(g, "usa", "C-17 1"), k = byLabel(g, "usa", "KC-46 1"); ok(E.cargoCap(g, c) === 1 && E.tankCap(g, "usa", k) === 2 && E.tankerReach(g, "usa") === 3, "one aboard, two refueled, 3 cells at the start");
-      give(g, "usa", { lift: 1, boom: 1 }); ok(E.cargoCap(g, c) === 2 && E.tankCap(g, "usa", k) === 3 && E.tankerReach(g, "usa") === 4 && E.tankerReach(g, "china") === 3, "Strategic airlift carries 2; Tanker boom refuels 3 and reaches 4");
+    { const c = byLabel(g, "usa", "C-17 1"), k = byLabel(g, "usa", "KC-46 1"); ok(E.cargoCap(g, c) === 2 && E.tankCap(g, "usa", k) === 2 && E.tankerReach(g, "usa") === 3, "two aboard, two refueled, 3 cells at the start");
+      give(g, "usa", { lift: 1, boom: 1 }); ok(E.cargoCap(g, c) === 3 && E.tankCap(g, "usa", k) === 3 && E.tankerReach(g, "usa") === 4 && E.tankerReach(g, "china") === 3, "Strategic airlift carries 3; Tanker boom refuels 3 and reaches 4");
       const q1 = E.addUnit(g, "usa", "garrison", [c.x, c.y]), q2 = E.addUnit(g, "usa", "redhorse", [c.x, c.y]), sm = g.units.find(u => u.type === "patriot" && u.x === c.x && u.y === c.y);
       ok(E.loadWhy(g, "usa", c, [q1.id, sm.id]) !== "" && E.loadWhy(g, "usa", c, [q1.id, q2.id]) === "" && E.lockCargo(g, "usa", c.id, [q1.id, q2.id]) && q1.aboard === c.id && q2.aboard === c.id, "a garrison and a RED HORSE team ride together; a SAM flies alone");
       /* one at a time (his bug, 25 Dec 2026): the second slot was empty with no way to fill it */
       E.unloadNow(g, "usa", c.id, q1.id); E.unloadNow(g, "usa", c.id, q2.id); E.lockCargo(g, "usa", c.id, [q2.id]);
-      ok(E.cargoRoom(g, c) === 1 && E.loadWhy(g, "usa", c, [sm.id]) !== "" && !E.lockCargo(g, "usa", c.id, [q2.id]), "one aboard, one slot open: no SAM, and not the same team twice");
+      ok(E.cargoRoom(g, c) === 2 && E.loadWhy(g, "usa", c, [sm.id]) !== "" && !E.lockCargo(g, "usa", c.id, [q2.id]), "one aboard, two slots open: no SAM, and not the same team twice");
       const v = E.validate(g, "usa", { units: { [c.id]: { load: [q1.id] } } }), r = E.resolve(g, { usa: { units: { [c.id]: { load: [q1.id] } } } }).state;
       ok(!v.errors.length && E.unitById(r, q1.id).aboard === c.id && E.unitById(r, q2.id).aboard === c.id, "a load order adds to what is aboard");
-      ok(E.lockCargo(g, "usa", c.id, [q1.id]) && q1.aboard === c.id && q2.aboard === c.id && E.cargoRoom(g, c) === 0 && !E.validate(g, "usa", { units: { [c.id]: { load: [q1.id], loadLock: true } } }).errors.length, "the garrison joins the RED HORSE team already aboard");
+      ok(E.lockCargo(g, "usa", c.id, [q1.id]) && q1.aboard === c.id && q2.aboard === c.id && E.cargoRoom(g, c) === 1 && !E.validate(g, "usa", { units: { [c.id]: { load: [q1.id], loadLock: true } } }).errors.length, "the garrison joins the RED HORSE team already aboard");
       /* orders given before the unit was packed don't linger, and a packed unit has no moves (25 Dec 2026) */
       E.unloadNow(g, "usa", c.id, q2.id); const od = { units: { [q2.id]: { to: [c.x, c.y] }, [c.id]: { load: [q2.id], loadLock: true } } };
       ok(E.lockCargo(g, "usa", c.id, [q2.id], od) && !od.units[q2.id] && od.units[c.id] && E.moveCells(g, q2, od).length <= 1 && !E.validate(g, "usa", od).errors.length, "loading a unit drops its own orders, and it can't move while packed"); }
     { const p = byLabel(g, "usa", "Patriot 1"), h = byLabel(g, "china", "H-6K 1"), o0 = E.odds(g, p, h, "intercept", {}).pct, a0 = E.odds(g, p, h, "sam", {}).pct; give(g, "usa", { mdef: 1 });
       ok(o0 === 55 && E.odds(g, p, h, "intercept", {}).pct === 70 && E.odds(g, p, h, "sam", {}).pct === a0, "Missile defense: Patriots stop missiles 70%, up from 55%, aircraft no better"); }
-    { const s1 = N(31), dr = s1.units.find(u => u.type === "rq4"), ew = s1.units.find(u => u.type === "e3"), see = () => [E.sensorOf(s1, dr).see, E.sensorOf(s1, ew).see].join(); const z = [see()]; give(s1, "usa", { sensor: 1 }); z.push(see());
-      ok(z.join(" ") === "2,4 3,5", "Sensor fusion: drones 3, radar planes 5 (" + z.join(" ") + ")"); }
+    // each radar plane tracks one unit a day, two with Air battle managers (Captain Russell, 26 Dec 2026)
+    { const s1 = N(31); s1.units = []; const p1 = E.addUnit(s1, "usa", "e3", [14, 2]); p1.parked = false; E.addUnit(s1, "usa", "f22", [8, 3]).parked = false; E.addUnit(s1, "usa", "f22", [8, 11]).parked = false;
+      const t = [[8, 2], [8, 3], [7, 11]].map(c => { const u = E.addUnit(s1, "china", "h6k", c); u.parked = false; return u; }), v = m => E.validate(s1, "usa", { mark: m.map(i => t[i].id) });
+      ok(E.trackCap(s1, "usa") === 1 && v([0]).orders.mark.length === 1 && v([0, 1]).orders.mark.length === 1 && v([0, 1]).errors.some(e => /tracks 1 a day/.test(e)), "one radar plane, one track");
+      give(s1, "usa", { abm: 1 }); ok(E.trackCap(s1, "usa") === 2 && v([0, 1]).orders.mark.length === 2 && !v([0, 1]).errors.length && v([0, 2]).orders.mark.length === 1, "two with Air battle managers, each within 8 tiles");
+      const r = E.resolve(s1, { usa: { mark: [t[0].id, t[1].id] } }), vw = E.view(r.state, "usa"); ok(r.state.track.usa.length === 2 && vw.track.length === 2, "both stay in sight the next day");
+      s1.upgrades.usa.done = {}; const p2 = E.addUnit(s1, "usa", "e3", [14, 12]); p2.parked = false;
+      ok(E.trackCap(s1, "usa") === 2 && !v([0, 2]).errors.length && v([0, 1]).orders.mark.length === 1, "a second radar plane tracks a second unit, near it");
+      p2.x = 13; p2.y = 6; const both = E.trackPlan(s1, "usa", [t[1].id, t[2].id]); ok(both[t[2].id] === p2.id && both[t[1].id] === p1.id, "the plane that reaches both leaves the near one to the other");
+      const d0 = { mark: [t[0].id], approve: {} }; p2.alive = false; ok(E.trackAdd(s1, "usa", d0, t[1].id).join() === t[1].id, "a new pick takes the place of one still waiting");
+      d0.approve["mark:" + t[0].id] = true; ok(E.trackAdd(s1, "usa", d0, t[1].id) === null, "but never of one the JFACC approved"); }
     { const s1 = N(44), hq = s1.units.filter(u => u.type === "hq9"), n = () => hq.filter(u => E.visibility(s1, "usa", null).units[u.id]).length, z = n(); give(s1, "usa", { sigint: 1 }); ok(z === 0 && n() === hq.length, "Signals intelligence: every Chinese SAM shows, all the time");
       const d9 = add(s1, "china", "df26", "DF-26 9", 1, 6), sees9 = () => !!E.visibility(s1, "usa", null).units[d9.id]; ok(sees9(), "and every DF-26"); s1.upgrades.usa.done.sigint = 0; ok(!sees9(), "which hides without it"); }
     // China
@@ -603,7 +613,7 @@ function pack(g, c) {
     const d = drawn("spotlight").g, e = d.effects.find(q => q.k === "spotlight"), isl = E.SCENARIO.islands.find(i => i.id === e.island), other = E.SCENARIO.islands.find(i => i !== isl);
     ok(e.island === E.middleIsland().id && E.spotOf(d, other) === 1, "only the island nearest the middle");
     const c = isl.cells[0]; alone(d, []); d.units.push({ id: "gs", type: "garrison", side: "usa", label: "Garrison 9", hp: 2, x: c[0], y: c[1], parked: false, alive: true });
-    d.islands[isl.id].holder = "usa"; const r = E.resolve(calm(d), {}); ok(r.state.vp.usa - d.vp.usa === E.islandVp(isl, d), "its holder scores double (" + (r.state.vp.usa - d.vp.usa) + ")");
+    E.addOutpost(d, "usa", c[0], c[1]); d.islands[isl.id].holder = "usa"; const r = E.resolve(calm(d), {}); ok(r.state.vp.usa - d.vp.usa === E.islandVp(isl, d), "its holder scores double (" + (r.state.vp.usa - d.vp.usa) + ")");
     let h = r.state; while (!h.over) h = E.resolve(calm(h), {}).state; ok(E.spotOf(h, isl) === 2, "through the last day"); }
   // random maps: the storm stays off the Main Bases and the middle island exists on every layout
   { for (const layout of ["ew", "ns", "nesw", "nwse"]) for (let n = 1; n < 9; n++) { const h = E.newGame({ seed: "rm" + n, map: M.generate({ seed: "rm" + n, layout, n: 2 + n % 3 }) }); h.deck = ["typhoon", "spotlight"]; let q = E.releaseInject(h).state; q = E.releaseInject(q).state;
@@ -1069,7 +1079,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   // building an Outpost
   let g = quiet(real({ seed: 120 }));
   ok(Object.keys(g.bases).length === 2 && g.research.usa === 1 && E.incomeFor(g, "usa").total === 8, "a side starts with its Main Base alone: 8 supply a day, 1 research point on hand");
-  ok(E.outpostWhy(g, "usa", 14, 10) === "" && /must hold/.test(E.outpostWhy(g, "usa", 8, 6)) && /home land/.test(E.outpostWhy(g, "usa", 6, 1)) && /2 cells/.test(E.outpostWhy(g, "usa", 14, 5) || E.outpostWhy(g, "usa", 15, 6)) && E.outpostCells(g, "usa").length > 5, "an Outpost goes on home land, 2 cells from another base, not on an island nobody holds");
+  ok(E.outpostWhy(g, "usa", 14, 10) === "" && E.outpostWhy(g, "usa", 8, 6) === "" && /home land/.test(E.outpostWhy(g, "usa", 6, 1)) && /2 cells/.test(E.outpostWhy(g, "usa", 14, 5) || E.outpostWhy(g, "usa", 15, 6)) && E.outpostCells(g, "usa").length > 5, "an Outpost goes on home land, 2 cells from another base, or on any island the enemy isn't on");
   // an engineer team builds it (24 Dec 2026): start one day, open at the end of the next
   const team = (g, s = "usa") => g.units.find(u => u.side === s && E.UNITS[u.type].eng && u.alive);
   const put = (g, x, y, s) => { const t = team(g, s); t.x = x; t.y = y; return t; };
@@ -1093,25 +1103,53 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(E.xpFor(r.state, "usa").total === 5, "an Outpost sends no XP");
   ok(E.validate(r.state, "usa", okAll(r.state, "usa", work(r.state).usa)).errors.length === 1, "no second Outpost on the same cell");
   const s2 = structuredClone(r.state); E.addOutpost(s2, "usa", 13, 2); E.addOutpost(s2, "usa", 15, 0); put(s2, 15, 13);
-  ok(E.validate(s2, "usa", okAll(s2, "usa", work(s2).usa)).errors.some(e => /at most|Three|3/.test(e)), "at most " + E.OUTPOST_MAX + " Outposts");
-  // by air: the airlifter carries the team alone, to an island a garrison holds
+  ok(E.validate(s2, "usa", okAll(s2, "usa", work(s2).usa)).errors.some(e => /2 Outposts at a time/.test(e)), "at most " + E.OUTPOST_HOME + " Outposts on the home land");
+  { const i = E.SCENARIO.islands[1].cells[0]; ok(E.outpostWhy(s2, "usa", i[0], i[1]) === "", "an island still takes one"); E.addOutpost(s2, "usa", i[0], i[1]);
+    ok(E.SCENARIO.islands[1].cells.every(c => /already have/.test(E.outpostWhy(s2, "usa", c[0], c[1])) && /enemy has/.test(E.outpostWhy(s2, "china", c[0], c[1]))), "one Outpost to an island"); }
+  // by air: a garrison and its engineers fly together, and the Outpost claims the island (26 Dec 2026)
   for (const [s, home] of [["usa", "usa-main"], ["china", "cn-main"]]) {
     const f = quiet(real({ seed: 123 })), t = team(f, s), al = f.units.find(u => u.side === s && E.UNITS[u.type].role === "Airlift"), gar = f.units.find(u => u.side === s && u.type === "garrison");
-    ok(E.loadWhy(f, s, al, [t.id]) === "" && /carries 1/.test(E.loadWhy(f, s, al, [t.id, gar.id])), s + ": one load a trip");
-    E.lockCargo(f, s, al.id, [t.id]);
-    ok(t.aboard === al.id && E.aboardSam(f, al) === t, s + ": the team is aboard");
-    const isl = E.SCENARIO.islands[1], land = isl.cells[0];
+    ok(E.loadWhy(f, s, al, [t.id, gar.id]) === "", s + ": a garrison and the team share a trip");
+    E.lockCargo(f, s, al.id, [t.id, gar.id]);
+    ok(t.aboard === al.id && gar.aboard === al.id && E.aboardSam(f, al) === t, s + ": both are aboard");
+    const isl = E.SCENARIO.islands[1], hm = f.bases[home], land = isl.cells.find(c => E.dist(c[0], c[1], hm.x, hm.y) <= 6);
     al.x = land[0]; al.y = land[1]; al.parked = false;
-    const lift = { [s]: { units: { [al.id]: { lift: t.id } } } };
-    ok(E.validate(f, s, lift[s]).errors.some(e => /must hold/.test(e)), s + ": not onto an island nobody holds");
-    gar.x = land[0]; gar.y = land[1]; f.islands[isl.id].holder = s;
-    let q = E.resolve(f, lift); const t2 = team(q.state, s);
-    ok(!t2.aboard && t2.x === land[0] && t2.y === land[1], s + ": the team lands");
-    q = E.resolve(quiet(q.state), work(q.state, s)); ok(team(q.state, s).work, s + ": it starts work on the island");
-    const g2 = structuredClone(q.state); g2.units.filter(u => u.type === "garrison").forEach(u => { u.alive = false; });
-    g2.islands[isl.id].holder = null;
-    const w = E.resolve(quiet(g2), {}).state; ok(!fwd(w, s).length && team(w, s).work, s + ": with the garrison gone the Outpost waits");
-    q = E.resolve(quiet(q.state), {}); ok(fwd(q.state, s).length === 1 && fwd(q.state, s)[0].x === land[0], s + ": the island Outpost opens");
+    const lift = { [s]: { units: { [al.id]: { drop: true, lift: t.id } } } };
+    ok(!E.validate(f, s, lift[s]).errors.length, s + ": both can land on an island nobody holds");
+    let q = E.resolve(f, lift); const t2 = team(q.state, s), g1 = E.unitById(q.state, gar.id);
+    ok(!t2.aboard && t2.x === land[0] && t2.y === land[1] && !g1.aboard && E.ashore(q.state, s, isl) && q.state.islands[isl.id].holder === null, s + ": the garrison and the team land, and the island isn't claimed yet");
+    q = E.resolve(quiet(q.state), work(q.state, s)); ok(team(q.state, s).work && q.state.islands[isl.id].holder === null, s + ": it starts work on the island");
+    const foe = s === "usa" ? "china" : "usa", bad = structuredClone(q.state); bad.units.filter(u => u.type === "garrison").forEach(u => { u.alive = false; });
+    const alone = structuredClone(bad), eg = E.addUnit(bad, foe, "garrison", land); bad.seed = 5;
+    const w = E.resolve(quiet(bad), {}); ok(!fwd(w.state, s).length && (team(w.state, s) ? team(w.state, s).work : w.events.some(e => e.k === "ground" && e.target === t.id && e.hit)), s + ": with enemy troops alone on the island the Outpost waits");
+    ok(w.events.some(e => e.k === "ground" && e.side === foe && e.target === t.id && e.pct === 55), s + ": an unprotected team is attacked at 55%");
+    ok(fwd(E.resolve(quiet(alone), {}).state, s).length === 1, s + ": with nobody there the team finishes without a garrison");
+    const v0 = q.state.vp[s]; q = E.resolve(quiet(q.state), {});
+    ok(fwd(q.state, s).length === 1 && fwd(q.state, s)[0].x === land[0] && q.state.islands[isl.id].holder === s && q.state.vp[s] === v0 + E.islandVp(isl, q.state), s + ": the Outpost opens, claims the island and scores it that day");
+    // the enemy lands beside it: the garrison is hit before the Outpost, and the Outpost falls once nobody protects it
+    const h = structuredClone(q.state); E.addUnit(h, foe, "garrison", land);
+    for (let sd = 0, seen = 0; sd < 40 && seen < 3; sd++) {
+    let n = quiet(structuredClone(h)), k = 0, order = []; n.seed = 11 + sd;
+    while (k++ < 9 && !n.over && fwd(n, s).length && E.ashore(n, foe, isl)) { const z = E.resolve(n, {}); z.events.filter(e => e.k === "ground" && e.side === foe && e.hit).forEach(e => order.push(e.target ? E.unitById(z.state, e.target).type : "outpost")); n = quiet(z.state); }
+    if (order.length > 1) seen++; else continue;
+    ok((order.indexOf("outpost") < 0 || order.indexOf("outpost") === order.length - 1), s + ": garrison first, the Outpost last (" + order.join(", ") + ")");
+    }
+    const bare = structuredClone(q.state); bare.units.filter(u => u.side === s && E.islandAt(u.x, u.y) === isl).forEach(u => { u.alive = false; }); E.addUnit(bare, foe, "garrison", land);
+    let hit = null; for (let i = 0; i < 40 && !hit; i++) { const z = structuredClone(bare); z.seed = 300 + i; const e = E.resolve(quiet(z), {}); ok(e.state.islands[isl.id].holder === null, s + ": enemy troops alone ashore stop the hold"); if (e.events.some(x => x.k === "ground" && x.hit)) hit = e; }
+    ok(hit && !fwd(hit.state, s).length && hit.state.vp[foe] >= E.SCORE.outpost, s + ": an unprotected Outpost is overrun");
+    // a landing on an island the enemy holds: only a garrison goes ashore first
+    const m = structuredClone(q.state), al2 = E.unitById(m, m.units.find(u => u.side === foe && E.UNITS[u.type].role === "Airlift").id), tm = m.units.find(u => u.side === foe && E.UNITS[u.type].eng && u.alive), gg = m.units.find(u => u.side === foe && u.type === "garrison" && u.alive);
+    al2.cargo = [tm.id]; tm.aboard = al2.id; al2.x = land[0]; al2.y = land[1]; al2.parked = false;
+    ok(/Land a garrison there first/.test(E.validate(m, foe, { units: { [al2.id]: { lift: tm.id } } }).errors[0] || ""), foe + ": engineers alone can't land on a held island");
+    al2.cargo = [tm.id, gg.id]; gg.aboard = al2.id;
+    ok(!E.validate(m, foe, { units: { [al2.id]: { drop: true, lift: tm.id } } }).errors.length, foe + ": with a garrison they can");
+    const z2 = E.resolve(quiet(m), { [foe]: { units: { [al2.id]: { drop: true, lift: tm.id } } } }); al2.x = land[0]; ok(E.ashore(z2.state, foe, isl) || z2.events.some(e => e.k === "drop") || !E.unitById(z2.state, al2.id).alive, foe + ": the landing goes ahead under fire " + z2.events.map(e => e.text).join(" | "));
+  }
+  // both sides open an Outpost on one island the same day: only one stands
+  for (let i = 0; i < 12; i++) {
+    const f = quiet(real({ seed: 400 + i })), isl = E.SCENARIO.islands[1];
+    ["usa", "china"].forEach((s, j) => { const t = team(f, s), c = isl.cells[j]; t.x = c[0]; t.y = c[1]; t.work = { turn: 0 }; });
+    const z = E.resolve(f, {}).state; ok(Object.values(z.bases).filter(b => E.islandAt(b.x, b.y) === isl).length === 1 && z.islands[isl.id].holder, "one Outpost to an island, even on the same day");
   }
   // engineers repair bases (24 Dec 2026)
   for (const s of ["usa", "china"]) {
@@ -1164,10 +1202,10 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
       ok(y.state.over && y.state.wonBy === "points" && y.state.winner === "china", "both Main Bases down in one exchange: the points decide"); }
     { const e = E.endNow(E.newGame({ seed: 3 })).state; ok(e.over && e.wonBy === "points", "a match ended early is won on points"); }
   }
-  // A garrison holds the day it lands
+  // A garrison alone claims nothing (26 Dec 2026)
   {
     const land = (coa) => { const q = quiet(E.newGame({ seed: 9 })); if (coa) E.setPerk(q, "usa", coa); const c = place(q, "usa", "C-17 1", 8, 5); pack(q, c); return E.resolve(q, { usa: { units: { [c.id]: { to: [8, 7], drop: true } } } }).state; };
-    ok(["", "isr"].every(k => land(k).islands.center.holder === "usa"), "the island is held, and scored, the day the garrison lands, whatever the perk");
+    ok(["", "isr"].every(k => E.ashore(land(k), "usa", E.SCENARIO.islands[1]) && land(k).islands.center.holder === null), "a garrison ashore protects the island but doesn't claim it, whatever the perk");
   }
   // ISR: two photos a day
   {
@@ -1308,7 +1346,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   {
     let h = rawNew({ seed: 9, perks: { north: "listen", center: "port", south: "fuel" } }); h.lastInject = 99;
     const c = SC.islands[0].cells[0], u = Object.assign({}, h.units.find(q => q.side === "usa" && q.type === "garrison"), { x: c[0], y: c[1], landed: 0 });
-    h.units = h.units.map(q => q.id === u.id ? u : q);
+    h.units = h.units.map(q => q.id === u.id ? u : q); E.addOutpost(h, "usa", c[0], c[1]);
     const r1 = E.resolve(h, {}), s1 = r1.state, got = s1.heard.usa, ev = r1.events.find(e => e.k === "listen");
     const tgt = got && s1.units.find(q => q.id === got.id);
     ok(got && got.turn === 2 && tgt.side === "china" && tgt.x === got.x && !s1.heard.china && ev && !ev.target, "its holder hears one enemy unit the next morning");
@@ -1353,7 +1391,8 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const spot = E.moveCells(g3, c17).find(([x, y]) => E.islandAt(x, y)), isl = spot && E.islandAt(spot[0], spot[1]);
   if (spot) {
     ok(E.validate(g3, "usa", { units: { [c17.id]: { to: spot, lift: p3.id } } }).errors.some(e => /load it first/.test(e)), "a SAM must be loaded and locked in first");
-    ok(E.validate(g3, "usa", { units: { [c17.id]: { to: spot, load: p3.id, lift: p3.id } } }).errors.length, "a SAM goes only to an island your side holds");
+    ok(!E.validate(g3, "usa", { units: { [c17.id]: { to: spot, load: p3.id, lift: p3.id } } }).errors.length, "a SAM can go to an island nobody is on");
+    { const g4 = structuredClone(g3); g4.islands[isl.id].holder = "china"; ok(E.validate(g4, "usa", { units: { [c17.id]: { to: spot, load: p3.id, lift: p3.id } } }).errors.some(e => /Land a garrison there first/.test(e)), "never to one the enemy holds"); }
     g3.islands[isl.id].holder = "usa";
     const v3 = E.validate(g3, "usa", { units: { [c17.id]: { to: spot, load: p3.id, lift: p3.id } } });
     ok(!v3.errors.length && v3.orders.units[c17.id].lift === p3.id, "the DIRMOBFOR airlifts a SAM to a held island");
@@ -1437,13 +1476,13 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   mk(g, "usa", [8, 6], "gu"); mk(g, "china", [7, 7], "gc");
   r = E.resolve(g, {});
   const gf = r.events.filter(e => e.k === "ground");
-  ok(gf.length === 2 && gf.every(e => e.pct === 40) && gf.every(e => e.both), "both garrisons fight (40%), and both sides see it");
+  ok(gf.length === 2 && gf.every(e => e.pct === 55) && gf.every(e => e.both), "both garrisons fight (55%), and both sides see it");
   ok(r.state.islands.center.holder === null, "a contested island has no holder");
   g = pin(E.newGame({ seed: 73 })); noSams(g);
   mk(g, "usa", [8, 6], "gu"); mk(g, "china", [7, 7], "gc");
   const b2 = place(g, "usa", "B-2 1", 9, 6);
   r = E.resolve(g, {});
-  ok(r.events.find(e => e.k === "ground" && e.side === "usa").pct === 55 && r.events.find(e => e.k === "ground" && e.side === "china").pct === 40, "a strike aircraft next to the island adds close air support");
+  ok(r.events.find(e => e.k === "ground" && e.side === "usa").pct === 70 && r.events.find(e => e.k === "ground" && e.side === "china").pct === 55, "a strike aircraft next to the island adds close air support");
   // over a few days the fight ends with one holder
   g = pin(E.newGame({ seed: 74 })); noSams(g);
   mk(g, "usa", [8, 6], "gu"); mk(g, "china", [7, 7], "gc");
@@ -1451,16 +1490,16 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(g.units.filter(u => u.type === "garrison" && u.alive && E.islandAt(u.x, u.y) && E.islandAt(u.x, u.y).id === "center").length <= 1, "a ground fight ends within a few days");
   // whoever holds the air: enemy fighters near the island stop a hold only while none of yours are there
   g = pin(E.newGame({ seed: 75 })); noSams(g);
-  mk(g, "usa", [8, 6], "gu");
+  mk(g, "usa", [8, 6], "gu"); E.addOutpost(g, "usa", 8, 6);
   place(g, "china", "J-20 1", 6, 6);
   r = E.resolve(g, {});
   ok(r.state.islands.center.holder === null, "an enemy fighter next to the island stops the hold");
   g = pin(E.newGame({ seed: 75 })); noSams(g);
-  mk(g, "usa", [8, 6], "gu");
+  mk(g, "usa", [8, 6], "gu"); E.addOutpost(g, "usa", 8, 6);
   place(g, "china", "J-20 1", 6, 6); place(g, "usa", "F-22 1", 9, 6); place(g, "usa", "F-22 2", 9, 7);
   r = E.resolve(g, {});
   const still = r.state.units.filter(u => u.side === "usa" && u.type === "f22" && u.alive && E.shootsAir(u)).some(u => [[7, 6],[8, 6],[7, 7],[8, 7]].some(c => E.dist(c[0], c[1], u.x, u.y) <= 1));
-  ok(!still || r.state.islands.center.holder === "usa", "with your own fighters there too, the garrison still holds it");
+  ok(!still || r.state.islands.center.holder === "usa", "with your own fighters there too, the Outpost still holds it");
 }
 
 // Gameplay review deeper options (Captain Russell, 21 Dec 2026): SAMs on the flight path, tanker reach 3,
@@ -1602,22 +1641,22 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const sk = place(g, "usa", "B-2 1", 10, 6); place(g, "usa", "RQ-4 1", 11, 6);
   ok(E.visNow(g, "usa").units[seenU.id] && !E.visNow(g, "usa").units[far.id], "one enemy is in sight, one is not");
   // it belongs to the radar plane: in sight of a scout drone isn't enough (Captain Russell, 25 Dec 2026)
-  const radar = place(g, "usa", "E-3G 1", 14, 12); g.units.filter(u => u.type === "e3" && u !== radar).forEach(u => { u.alive = false; });
+  const radar = place(g, "usa", "E-3G 1", 15, 13); g.units.filter(u => u.type === "e3" && u !== radar).forEach(u => { u.alive = false; });
   v = E.validate(g, "usa", { mark: [seenU.id] });
-  ok(!v.orders.mark.length && v.errors.some(e => /radar plane's Vision/.test(e)) && !E.trackRadar(g, "usa", seenU, {}), "no radar plane near it, no track");
-  radar.x = 14; radar.y = 6;
-  ok(!E.trackRadar(g, "usa", seenU, {}) && E.trackRadar(g, "usa", seenU, { meLock: true, mainEffort: "isr" }) === radar, "five cells away is past its Vision, but not with the Intelligence main effort");
-  radar.x = 13; ok(E.trackRadar(g, "usa", seenU, {}) === radar, "four cells away is inside its Vision");
+  ok(!v.orders.mark.length && v.errors.some(e => /within 8 cells of a radar plane/.test(e)) && !E.trackRadar(g, "usa", seenU), "no radar plane near it, no track");
+  // it reaches 8 tiles, past the plane's own Vision (Captain Russell, 26 Dec 2026)
+  radar.x = 15; radar.y = 11; ok(E.dist(15, 11, 9, 6) === 9 && !E.trackRadar(g, "usa", seenU), "nine tiles away is too far");
+  radar.y = 9; ok(E.dist(15, 9, 9, 6) === 8 && E.trackRadar(g, "usa", seenU) === radar, "eight tiles away is in reach");
   v = E.validate(g, "usa", { mark: [seenU.id] });
   ok(v.orders.mark.join() === seenU.id && !v.errors.length, "a unit in sight can be tracked");
-  for (const bad of [[far.id], [sk.id], ["nope"], [3, 4], [seenU.id, far.id]]) {
+  for (const bad of [[far.id], [sk.id], ["nope"], [3, 4]]) {
     v = E.validate(g, "usa", { mark: bad });
     ok(!v.orders.mark.length && v.errors.some(e => /Track and Target/.test(e)), "can't be tracked: " + JSON.stringify(bad));
   }
   v = E.validate(g, "usa", { mark: [] });
   ok(!v.orders.mark.length && !v.errors.length, "tracking nobody is fine");
   const key = "mark:" + seenU.id;
-  ok(E.actKeys({ mark: [seenU.id] })[0].key === key && !E.markOk({ mark: [seenU.id], approve: {} }) && E.markOk({ mark: [seenU.id], approve: { [key]: true } }), "it counts once the JFACC approves");
+  ok(E.actKeys({ mark: [seenU.id] })[0].key === key && !E.marksOk({ mark: [seenU.id], approve: {} }).length && E.marksOk({ mark: [seenU.id], approve: { [key]: true } }).join() === seenU.id, "it counts once the JFACC approves");
   ok(E.spendsOf(g, "usa", { mark: [seenU.id] }).some(q => q.key === key && q.by === "JFACC" && q.name === "Track and Target, J-35A"), "the JFACC's row names the unit, not its number");
   const hit = (mark, target) => E.resolve(g, { usa: { units: { [sk.id]: { strike: { x: 9, y: 6, target } } }, mark } }).events.find(e => e.k === "strike" && e.unit === sk.id);
   const s0 = hit([]), s1 = hit([seenU.id]);
@@ -1658,10 +1697,10 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
     ok(!E.eventsFor(z.state, z.events, "usa").some(e => e.k === "move" && e.unit === far.id), "a move nobody saw is never reported"); }
   ok(sees(r1, "usa", h6.id) && moves(r1), "tracked, it is in sight the next day and its flight shows");
   const e1 = r1.state.units.find(u => u.id === h6.id), v1 = E.view(r1.state, "usa");
-  ok(v1.cells[e1.x + "," + e1.y] && E.stateFromView(v1).track.usa.id === h6.id && E.sightOf(E.stateFromView(v1), "usa").units[h6.id], "its cell is lit, on a seat's own screen too");
-  ok(!E.view(r1.state, "china").track && !E.eventsFor(r1.state, r1.events, "china").some(e => /Track/.test(e.text || "")), "the enemy never learns of it");
+  ok(v1.cells[e1.x + "," + e1.y] && E.stateFromView(v1).track.usa[0].id === h6.id && E.sightOf(E.stateFromView(v1), "usa").units[h6.id], "its cell is lit, on a seat's own screen too");
+  ok(!E.view(r1.state, "china").track.length && !E.eventsFor(r1.state, r1.events, "china").some(e => /Track/.test(e.text || "")), "the enemy never learns of it");
   const eye1 = r1.state.units.find(u => u.id === eye.id), was1 = [eye1.x, eye1.y, eye1.alive];
-  ok(E.validate(r1.state, "usa", { mark: [h6.id] }).errors.length > 0, "tracking it again needs a radar plane near it");
+  eye1.alive = true; eye1.x = 15; eye1.y = 12; ok(E.validate(r1.state, "usa", { mark: [h6.id] }).errors.length > 0, "tracking it again needs a radar plane near it");
   eye1.alive = true; eye1.x = e1.x; eye1.y = e1.y + 1;
   ok(!E.validate(r1.state, "usa", { mark: [h6.id] }).errors.length, "with a radar plane near it, it can be tracked again the next day");
   [eye1.x, eye1.y, eye1.alive] = was1;
@@ -1736,7 +1775,8 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
     const cells = E.moveCells(g, c), home = cells.find(p => !E.baseAt(g, p[0], p[1]) && E.friendlyLand(g, "usa", p[0], p[1]) && E.dist(p[0], p[1], c.x, c.y) > 2);
     const sea = cells.find(p => !E.friendlyLand(g, "usa", p[0], p[1]) && !E.islandAt(p[0], p[1])), hold = cells.find(p => E.islandAt(p[0], p[1]));
     const v = to => E.validate(g, "usa", { units: { [c.id]: { to, lift: t.id } } }).errors.length;
-    ok(home && !v(home) && v(sea) && v(hold), "an engineer team can be flown to the home coast, not to sea or an island nobody holds");
+    ok(home && !v(home) && v(sea) && !v(hold), "an engineer team can be flown to the home coast or an open island, not to sea");
+    g.islands[E.islandAt(hold[0], hold[1]).id].holder = "china"; ok(v(hold), "nor to an island the enemy holds"); g.islands[E.islandAt(hold[0], hold[1]).id].holder = null;
     ok(E.setDownWhy(g, "usa", gr, home[0], home[1]) === "", "a garrison can be set down on the home coast too");
     { /* Captain Russell, 25 Dec 2026: no base needed to load, and any ground will do */
       const w = JSON.parse(JSON.stringify(g)), c5 = w.units.find(u => u.id === c.id), t5 = w.units.find(u => u.id === t.id), sam5 = byLabel(w, "usa", "Patriot 1");

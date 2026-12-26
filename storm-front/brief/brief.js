@@ -29,7 +29,7 @@
       acts: ["Lock in the COA", "Approve or deny purchases"]},
     {id: "DIRMOBFOR", icon: "seat-mob.svg", clip: "mob", name: "Director of Mobility Forces",
       real: "Moves and refuels the force.",
-      acts: ["Reach a jet low on fuel", "Pick it to refuel", "Send troops to an island", "The tanker saves its jet", "No tanker: out of fuel"]},
+      acts: ["Reach a jet low on fuel", "Pick it to refuel", "Fly troops and engineers", "The tanker saves its jet", "No tanker: out of fuel"]},
     {id: "A2", icon: "seat-a2.svg", clip: "a2", name: "Intelligence, Surveillance and Reconnaissance",
       real: "Finds the enemy.",
       acts: ["Send out the drone", "Aim the satellite", "Disguise a decoy", "Track a jet into the fog"]},
@@ -38,7 +38,7 @@
       acts: ["Send fighters at a jet", "Aim the bomber's missiles", "Watch the dogfight", "Missiles hit the SAM"]},
     {id: "A4/A7", icon: "seat-a4.svg", clip: "a4", name: "Logistics and Mission Support",
       real: "Keeps the bases running.",
-      acts: ["Boost a SAM's vision", "Reload its missiles", "Approve a building", "Build an Outpost"]},
+      acts: ["Boost a SAM's vision", "Reload its missiles", "Approve a building", "Build an island Outpost"]},
     {id: "A5/A9", icon: "seat-a5.svg", clip: "a5", name: "Plans and Assessment",
       real: "Leads the plan and the debrief.",
       acts: ["Lock in the main effort", "Pick a talent", "Open the Analysis Window", "Read the detailed tabs"]}
