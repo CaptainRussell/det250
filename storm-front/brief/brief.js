@@ -32,7 +32,7 @@
       acts: ["Reach a jet low on fuel", "Pick it to refuel", "Send troops to an island", "The tanker saves its jet", "No tanker: out of fuel"]},
     {id: "A2", icon: "seat-a2.svg", clip: "a2", name: "Intelligence, Surveillance and Reconnaissance",
       real: "Finds the enemy.",
-      acts: ["Move the radar plane", "Aim the satellite", "Disguise a decoy", "Track a jet into the fog"]},
+      acts: ["Send out the drone", "Aim the satellite", "Disguise a decoy", "Track a jet into the fog"]},
     {id: "A3", icon: "seat-a3.svg", clip: "a3", name: "Combat Operations",
       real: "Runs the fight.",
       acts: ["Send fighters at a jet", "Aim the bomber's missiles", "Watch the dogfight", "Missiles hit the SAM"]},
