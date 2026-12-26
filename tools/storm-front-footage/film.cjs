@@ -34,6 +34,8 @@ function inPage() {
     html.ftg .mapscroll .fxcap{translate:0 var(--cy);padding-left:calc(var(--pad) + 10px)} html.ftg .mapscroll .fxday{margin-left:calc(var(--pad) / 2)}
     html.ftp .pside{transform:translateX(var(--px))} html.ftp .prbar{transform:translate(var(--px),var(--py));background:none!important;border:0!important;box-shadow:none!important}
     html.ftp .tpanel{transform:translateX(var(--qx))} html.ftp .pintro{display:none} html.ftp .d1force,html.ftp .prbar > :not(button){visibility:hidden} html.ftp .prbar button{box-shadow:0 0 0 14px #1a1a20}
+    /* a day's playback ends on the map: no Day N done card, which read as part of the lesson (Captain Russell, 26 Dec 2026) */
+    .fxday,.mapscroll:has(.fxday) .fxcap{visibility:hidden!important}
     #aar section[data-ft]{max-width:660px}
     .moecs{grid-template-columns:1fr 1fr!important}.awfig [aria-pressed="false"]{display:none!important}
     #ftc b{position:absolute;left:24px;top:14px;white-space:nowrap;font:800 13px system-ui,sans-serif;color:#16161a;background:#fff;border-radius:999px;padding:3px 9px;opacity:0}`;
@@ -184,6 +186,8 @@ async function shoot(id, look) {
     /* exact: this many seconds, whatever the pace (a wait timed to the playback) */
     async wait(s, exact) { for (let i = 0; i < Math.round(s * (exact || s < .2 ? 1 : PACE) * FPS); i++) await frame(); if (look && s >= .8) { F.n = (F.n || 0) + 1; fs.writeFileSync("/tmp/ft/" + id + "-" + String(F.n).padStart(2, "0") + ".jpg", await snap(80)); } },
     async until(fn, max) { for (let i = 0; i < (max || 60) * FPS; i++) { if (i % 5 === 0 && await p.evaluate(fn)) return true; await frame(); } F.log("gave up waiting for", String(fn)); return false; },
+    /* play the day out, then hold on the finished map for this many seconds (it stops before the Day N done card) */
+    async day(hold) { await F.until(() => !SFFX.busy() || document.querySelector(".fxday"), 90); await F.wait(hold == null ? 1 : hold); },
     /* [x, y] of a cell, a point, or an element (a selector, or a function run in the page that returns one) */
     async at(q) {
       const r = await F.box(q); return [r[0] + r[2] / 2, r[1] + r[3] / 2];

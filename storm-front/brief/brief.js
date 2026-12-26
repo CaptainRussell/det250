@@ -26,10 +26,10 @@
   var ROLES = [
     {id: "JFACC", icon: "seat-jfacc.svg", clip: "jfacc", name: "Joint Force Air Component Commander",
       real: "Leads the staff and approves its spending.",
-      acts: ["Lock in the COA", "Approve or deny requests"]},
+      acts: ["Lock in the COA", "Approve or deny purchases"]},
     {id: "DIRMOBFOR", icon: "seat-mob.svg", clip: "mob", name: "Director of Mobility Forces",
       real: "Moves and refuels the force.",
-      acts: ["Reach a jet low on fuel", "Pick it to refuel", "Send troops to an island", "Watch the tanker save it"]},
+      acts: ["Reach a jet low on fuel", "Pick it to refuel", "Send troops to an island", "The tanker saves its jet", "No tanker: out of fuel"]},
     {id: "A2", icon: "seat-a2.svg", clip: "a2", name: "Intelligence, Surveillance and Reconnaissance",
       real: "Finds the enemy.",
       acts: ["Move the radar plane", "Aim the satellite", "Disguise a decoy", "Track a jet into the fog"]},
@@ -115,7 +115,7 @@
     {id: "map", title: "The game map", line: "Every seat orders its units at the same time.",
       acts: ["Victory Points win the match", "Supply buys units and buildings", "XP earns new talents", "Left click selects, right click orders"]},
     {id: "fd", title: "Force Development", line: "Buy units and buildings here.",
-      acts: ["A row for each directorate", "Add it to the list", "Its approver says yes"]},
+      acts: ["Open Force Development", "A row for each directorate", "Add it to the list", "Its approver says yes"]},
     {id: "fog", title: "Fog of war", line: "You only see what your units see.",
       acts: ["The enemy is hidden", "Your units clear the fog", "What they see, everyone sees"]},
     {id: "debrief", title: "The debrief", line: "The A9 leads it after the last day.",
@@ -131,6 +131,11 @@
         '<div class="rright in" style="--i:2">' + clip(p.id) + "</div></div></div>";
     };
   }));
+  /* the last slide, so the room knows the brief is over (Captain Russell, 26 Dec 2026) */
+  SL.push(function () {
+    return '<div class="slide title"><img class="art in" src="../../shared/card-art/storm-front.webp" alt="">' +
+      '<h1 class="in" style="--i:1">Questions?</h1></div>';
+  });
   function SFTone(id) { return TONE[id] || "#f1be48"; }
 
   var stage = document.getElementById("stage"), dots = document.getElementById("dots"), num = document.getElementById("num");
@@ -205,7 +210,7 @@
     else if (k === "f" || k === "F") full();
   });
   /* for edit.js: each slide's id (edits are kept per slide id, so a slide keeps its edits if slides move) */
-  var SID = ["title", "objective", "roles"].concat(ROLES.map(function (r) { return "role-" + r.id; }), ["dual"], SNAP.map(function (p) { return "snap-" + p.id; }));
+  var SID = ["title", "objective", "roles"].concat(ROLES.map(function (r) { return "role-" + r.id; }), ["dual"], SNAP.map(function (p) { return "snap-" + p.id; }), ["questions"]);
   var HOOK = [];
   window.SFBrief = { stage: stage, id: function () { return SID[at]; }, num: function () { return at + 1; }, onShow: function (f) { HOOK.push(f); } };
   window.addEventListener("resize", fit);

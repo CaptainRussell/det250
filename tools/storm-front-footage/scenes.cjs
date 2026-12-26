@@ -37,19 +37,20 @@ const act2 = a => '[data-act="' + a + '"]';
 const scenes = {
   jfacc: {
     seats: ["JFACC"], planning: true, ready: begin,
-    /* then a satellite photo waits over Port Selang: the JFACC sees the area, approves it, and the photo clears the fog */
+    /* then the A3 asks for a fighter and the DIRMOBFOR for a tanker, with supply for only one: approve one, deny the other, and the
+       supply over the map drops. Not the satellite: that made it look like the JFACC's (Captain Russell, 26 Dec 2026) */
     stage(M, E, K) {
-      K.clear(); K.day(3);
-      K.u("usa", "kh11"); K.u("usa", "f22", 11, 7).parked = false; K.u("usa", "e3", 13, 6).parked = false;
-      K.u("china", "garrison", 7, 6); K.u("china", "hq9", 7, 7);
-      M.drafts.usa.sat = [7, 7];
+      K.clear(); K.day(3); K.supply(10); K.b("usa", "sqops", "usa-main"); K.b("usa", "amh", "usa-main");
+      K.u("usa", "f35", 11, 7).parked = false; K.u("usa", "e3", 13, 6).parked = false; K.u("china", "j20", 9, 6).parked = false;
+      M.drafts.usa.buyA3 = [{ id: "q1", item: "unit:f22", at: "usa-main" }]; M.drafts.usa.buyMob = [{ id: "q2", item: "unit:kc46", at: "usa-main" }];
     },
     async play(F) {
       await F.plan(".planroom .pmap"); F.cue(1); await F.wait(1.2);
       await F.click(".dcard"); await F.wait(1.6); await F.click(".prbar button"); await F.wait(.5);
       await F.act("start"); await F.wait(.1); await F.act("start"); await F.wait(.3); await F.restage();
-      await approvals(F); await F.game({ y: 1 }); F.cue(2); await F.wait(2);
-      await F.click('#sel [data-v="ok"]'); await F.wait(.8); await F.click("#sel " + act("okconfirm")); await F.wait(3.4);
+      await approvals(F); await F.game({ x0: 3, head: true }); F.cue(2); await F.wait(2);
+      await F.click('#sel [data-v="ok"]'); await F.wait(.8); await F.click("#sel " + act("okconfirm")); await F.wait(2);
+      await F.click('#sel [data-v="no"]'); await F.wait(.8); await F.click("#sel " + act("okconfirm")); await F.wait(2);
     }
   },
   mob: {
@@ -59,6 +60,8 @@ const scenes = {
       K.u("usa", "kc46", 12, 8).parked = false; K.u("usa", "c17", 14, 6); K.u("usa", "garrison", 14, 6);
       /* the A3 sends this jet 2 cells past its fuel range: without the tanker it is lost at the end of the day */
       const a = K.u("usa", "f22", 10, 7); a.parked = false; K.order("usa", a, { to: [7, 9] });
+      /* and this one just as far with no tanker near it, so the class sees what happens then (Captain Russell, 26 Dec 2026) */
+      const b = K.u("usa", "f35", 11, 4); b.parked = false; K.order("usa", b, { to: [8, 4] });
     },
     async play(F) {
       await F.game({ y: 2 }); F.cue(1); await F.wait(1);
@@ -66,7 +69,7 @@ const scenes = {
       F.cue(2); await F.click(act("tank")); await F.wait(1.8);
       F.cue(3); await F.click([14, 6]); await F.wait(.8); await F.click('#sel [data-sel] >> C-17'); await F.wait(.8); await F.click(act("load")); await F.wait(.6); await F.click(act("loadlock")); await F.wait(1);
       await F.rclick([11, 10]); await F.wait(1.6);
-      F.cue(4); await F.act("resolve"); await F.wait(.4); await F.until(() => !SFFX.busy(), 90); await F.wait(1);
+      F.cue(4); await F.act("resolve"); await F.until(() => /ran out of fuel/.test((document.querySelector(".fxcap") || {}).innerText || ""), 60); F.cue(5); await F.day(2);
     }
   },
   a3: {
@@ -84,7 +87,7 @@ const scenes = {
       F.cue(2); await F.click([12, 4]); await F.wait(1); await F.rclick([10, 5]); await F.wait(1.8); await F.rclick([8, 7]); await F.wait(2);
       F.cue(3); await F.luck(); await F.act("resolve"); await F.wait(.4);
       await F.until(() => /JASSM/.test((document.querySelector(".fxcap") || {}).innerText || ""), 60); F.cue(4);
-      await F.until(() => !SFFX.busy(), 90); await F.wait(1);
+      await F.day(1);
     }
   },
   a2: {
@@ -92,7 +95,8 @@ const scenes = {
     stage(M, E, K) {
       K.clear(); K.day(3); K.b("usa", "isr", "usa-main");
       K.u("usa", "e3", 13, 6).parked = false; K.u("usa", "decoy", 14, 8); K.u("usa", "kh11");
-      K.u("china", "garrison", 7, 6); K.u("china", "hq9", 7, 7); /* it leaves for the fog that night, and the track keeps it in sight */
+      K.u("china", "garrison", 7, 6); K.u("china", "hq9", 7, 7, { mode: "rapid" }); /* radar off, so the satellite photo is the first anyone sees of it (Captain Russell, 26 Dec 2026) */
+      /* the jet leaves for the fog that night, and the track keeps it in sight */
       const j = K.u("china", "j35", 11, 4); j.parked = false; K.order("china", j, { to: [7, 4] });
       K.u("china", "yy20", 5, 3).parked = false; /* its tanker, out of sight, or the jet runs out of fuel that night */
     },
@@ -102,7 +106,7 @@ const scenes = {
       await tap(F, FST("KH-11")); F.cue(2); await F.wait(.8); await F.move([8, 8]); await F.wait(.3); await F.rclick([7, 7]); await F.wait(2.8);
       await tap(F, FST("Decoy")); F.cue(3); await F.wait(.8); await F.click(act("dlook") + " >> F-22"); await F.wait(.6); await F.click(act("dlock")); await F.wait(1.6);
       await tap(F, FST("E-3G")); F.cue(4); await F.wait(.8); await F.rclick([11, 4]); await F.wait(2);
-      await F.act("resolve"); await F.wait(.4); await F.until(() => !SFFX.busy(), 90); await F.wait(3);
+      await F.act("resolve"); await F.wait(.4); await F.day(2);
     }
   },
   a4: {
@@ -187,9 +191,10 @@ const scenes = {
       K.clear(); K.day(2); K.supply(14); K.b("usa", "ces", "usa-main"); K.u("usa", "f22", 14, 6);
     },
     async play(F) {
-      await tap(F, act("fdopen")); await F.wait(.2); await F.game({ whole: true }); F.cue(1); await F.wait(2);
-      F.cue(2); await F.click(act("ttpick", "bld:sqops")); await F.wait(1.4); await F.click(act("addbuy")); await F.wait(1.8);
-      await tap(F, act("ttclose")); await tap(F, '[data-hat="A4/A7"]'); await F.wait(.1); await approvals(F); await F.game({ y: 1 }); F.cue(3); await F.wait(1);
+      await F.show([".mapscroll", ".fstrip", ".cb-cmd"]); F.cue(1); await F.wait(1.2); await F.click(act("fdopen")); await F.wait(1.6);
+      await F.game({ whole: true }); F.cue(2); await F.wait(2);
+      F.cue(3); await F.click(act("ttpick", "bld:sqops")); await F.wait(1.4); await F.click(act("addbuy")); await F.wait(1.8);
+      await tap(F, act("ttclose")); await tap(F, '[data-hat="A4/A7"]'); await F.wait(.1); await approvals(F); await F.game({ y: 1 }); F.cue(4); await F.wait(1);
       await F.click('#sel [data-v="ok"]'); await F.wait(.8); await F.click("#sel " + act("okconfirm")); await F.wait(2);
     }
   },
@@ -199,10 +204,12 @@ const scenes = {
       K.clear(); K.day(3);
       const a = K.u("usa", "f22", 13, 6), c = K.u("usa", "e3", 14, 8); a.parked = c.parked = false; K.order("usa", a, { to: [10, 7] }); K.order("usa", c, { to: [11, 8] });
       K.u("china", "garrison", 7, 6); K.u("china", "hq9", 7, 7, { mode: "rapid" }); K.u("china", "kj500", 8, 5).parked = false;
+      /* its tanker, out of sight, so nobody runs out of fuel here (Captain Russell, 26 Dec 2026: distracting; the DIRMOBFOR's clip shows that) */
+      K.u("china", "yy20", 6, 5).parked = false;
     },
     async play(F) {
       await F.luck(); await F.show(".mapscroll", { gap: 0, cur: [1.2, 1.2] }); F.cue(1); await F.wait(1);
-      await F.until(() => SFFX.busy(), 10); F.cue(2); await F.wait(3.2, true); F.cue(3); await F.until(() => !SFFX.busy(), 90); await F.wait(1.5);
+      await F.until(() => SFFX.busy(), 10); F.cue(2); await F.wait(3.2, true); F.cue(3); await F.day(1.5);
     }
   },
   debrief: {
