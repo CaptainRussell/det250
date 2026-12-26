@@ -66,7 +66,7 @@ var GUIDE = {
   "A2": {job: "Find the enemy and tell the staff where they are."},
   "A3": {job: "Fly the fighters and bombers."},
   "A4/A7": {job: "Build, supply, defend and repair your bases."},
-  "A5": {job: "Lead the planning, then set the main effort each day."}
+  "A5": {job: "Lead the planning, pick your side's talents and set the main effort each day."}
 };
 /* the jobs of a seat: [picture, name, when, what it does] */
 function jobs(seat, side) {
@@ -100,6 +100,7 @@ function jobs(seat, side) {
     ["br-command", "Approve buildings", "Every day", "Every building the staff asks for waits for your yes or no."]];
   case "A5": return [
     [v("br-coa"), "Build three COAs", "Planning", "Lead the staff through the planning steps, build three COAs and recommend one to the JFACC."],
+    [cn ? "tal-tel" : "tal-firstlook", "Pick the talents", "Modernization", "You choose every talent on your side's Modernization tree. Pick the first in planning, then spend 1 research point on each one after that. A talent works at once."],
     [E.perkArt(E.perksFor(side)[0].k, side), "Pick a perk", "Planning", "One advantage for the whole match. It can't change after planning."],
     [v("br-debrief"), "Lead the debrief", "After the match", "Compare the plan with what happened."]];
   }
@@ -115,7 +116,7 @@ function cards(seat, side) {
   if (seat === "A5") {
     add("m", "Main effort, one a day", E.FOCUS.map(function (f) { return {art: C.focusArt(f, side), name: f.name, kind: "Main effort", text: f.text}; }));
     E.BRANCHES.filter(function (b) { return b.side === side; }).forEach(function (b) {
-      add("t-" + b.k, "Talents: " + b.name, Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k].branch === b.k; })
+      add("t-" + b.k, "Talents you pick: " + b.name, Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k].branch === b.k; })
         .map(function (k) { var q = E.UPGRADES[k]; return {art: C.upgArt(k), name: q.name, kind: "Talent", text: q.text, after: q.req && E.UPGRADES[q.req].name}; }));
     });
   }
@@ -297,7 +298,7 @@ function packetHtml(side, example) {
   h += '<section class="ppage"><h3>3. Your force laydown (' + NAME[side] + ")</h3><table class=\"gtable\"><tbody>" + forceList(side) + "</tbody></table>" +
         "<p>Your force starts small, with one Main Base and no buildings; Force Development unlocks the rest. Each seat asks for its own: the DIRMOBFOR an Air Mobility Hangar (tankers, airlift), the A2 an ISR Operations Center (drones, radar planes, decoys), the A3 Squadron Operations (fighters) and the A4/A7 a Civil Engineer Squadron (SAMs, engineer teams, support buildings), then a Weapons Storage Area after Squadron Operations (bombers). The A4/A7 approves each building, ready the next day; each seat then asks for its own units (the JFACC approves), which arrive at that building's base. You start with " + SC.startSupply[side] + " supply. Income each day: " + SC.income.main + " from the Main Base, " + SC.income.forward + " from each Outpost with an open runway, and " + SC.income.island + " for each island held, plus that island's own bonus (dealt at random each game, listed with the islands).</p>" +
     "<h4>Outposts</h4><p>An Outpost is a small base your engineer team builds for " + E.BUILDINGS.outpost.cost + " supply, up to " + E.OUTPOST_MAX + " at a time. The A4/A7 drives the team to a site on your own land, or the DIRMOBFOR flies it to an island you hold. It stays put while it works, and the Outpost opens at the end of the next day. It brings in " + SC.income.forward + " supply a day, and gives your aircraft a place to refuel and park and your buildings a place to stand. It has " + E.BASE_HP.forward + " hit points (a Main Base has " + E.BASE_HP.main + "); if it falls, everything built on it is gone.</p>" +
-    "<h4>Modernization</h4><p>Your side has its own talents, in three branches. You start with " + SC.startResearch[side] + " research point" + (SC.startResearch[side] === 1 ? "" : "s") + ". Your side earns XP: " + E.XP.day + " every day, " + E.XP.island + " for each island held, " + E.XP.kill + " for each enemy unit or building destroyed and " + E.XP.effort + " from the Research main effort. Every " + E.XP.bar + " XP fills the bar and gives 1 research point. The A5/A9 spends each point on one talent, and it works at once. Work down each branch: a talent opens once the one above it is finished. The first one is picked during planning.</p>" + treeList(side) + "</section>";
+    "<h4>Modernization: the A5/A9 picks the talents</h4><p>Your side has its own talent tree, in three branches. The A5/A9 chooses every talent on it: the first during planning, then one for each research point your side earns. Talk with your A5/A9 about what your seat needs.</p><p> You start with " + SC.startResearch[side] + " research point" + (SC.startResearch[side] === 1 ? "" : "s") + ". Your side earns XP: " + E.XP.day + " every day, " + E.XP.island + " for each island held, " + E.XP.kill + " for each enemy unit or building destroyed and " + E.XP.effort + " from the Research main effort. Every " + E.XP.bar + " XP fills the bar and gives 1 research point. A talent works as soon as the A5/A9 picks it, and it opens the next one down its branch.</p>" + treeList(side) + "</section>";
   h += '<section class="ppage"><h3>4. Objectives and scoring</h3><p>There are two ways to win: the most points after ' + SC.turns + " days, or destroying the enemy Main Base, which ends the match at once. Nothing anyone writes or says changes the score.</p><ul>" +
     "<li>+" + E.SCORE.island + " points each day for each island you hold (" + E.SCORE.capital + " for the regional capital): your garrison on it, none of theirs, and no enemy fighters next to it unless yours are there too. A garrison counts the day it lands.</li><li>+" + E.SCORE.end + " points for each island you hold at the end.</li><li>Points for kills: a quarter of the unit's cost, rounded up.</li><li>+" + E.SCORE.outpost + " points for each enemy Outpost destroyed or overrun.</li><li>+" + E.SCORE.show + " point each time the A5/A9 locks in the Show of force main effort.</li>" +
     "<li>-2 points for a strike or missile aimed into a city.</li></ul>" +
