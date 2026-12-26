@@ -2434,7 +2434,7 @@ function make(cfg) {
         '<button type="button" class="btn xs okno' + (p === "no" ? " on" : "") + '" data-act="okpick" data-v="no" data-id="' + esc(x.key) + '" aria-pressed="' + (p === "no") + '"' + (cok ? "" : " disabled") + ">Deny</button></span>" + (blk ? '<span class="okshort">' + esc(blk) + "</span>" : "") + wt + "</div>";
     };
     /* always on the approvers' screens (JFACC, A4/A7, A5/A9); it glows only while something waits (Captain Russell, 20 Dec 2026) */
-    if (has("approve")) out.push({k: "approve", art: img(seatArt(aSeat), "", ""), title: "Awaiting Approval/Denial", status: waiting.length ? waiting.length + " waiting for you" : needs.length ? "All approved" : "Nothing waiting", done: !waiting.length, todo: !!waiting.length, urgent: !!waiting.length && cok,
+    if (has("approve")) out.push({k: "approve", art: img(seatArt(aSeat), "", ""), title: "Awaiting Approval/Denial", status: waiting.length ? waiting.length + " waiting for you" : "Nothing waiting", done: !waiting.length, todo: !!waiting.length, urgent: !!waiting.length && cok,
       text: "",
       /* what still waits comes first with Confirm right under it; approved rows fold to one line below (Captain Russell, 23 Dec 2026) */
       body: (waiting.length ? '<div class="oklist">' + waiting.map(okRow).join("") + "</div>" + (cok ? '<button type="button" class="btn go okgo" data-act="okconfirm"' + (npend ? "" : " disabled") + ">Confirm" + (npend ? " " + npend + (npend > 1 ? " decisions" : " decision") : "") + "</button>" : "") : "") +

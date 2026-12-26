@@ -26,7 +26,7 @@
   var ROLES = [
     {id: "JFACC", icon: "seat-jfacc.svg", clip: "jfacc", name: "Joint Force Air Component Commander",
       real: "Leads the staff and approves its spending.",
-      acts: ["Lock in the COA", "Approve or deny requests"]},
+      acts: ["Lock in the COA", "Approve or deny purchases"]},
     {id: "DIRMOBFOR", icon: "seat-mob.svg", clip: "mob", name: "Director of Mobility Forces",
       real: "Moves and refuels the force.",
       acts: ["Reach a jet low on fuel", "Pick it to refuel", "Send troops to an island", "Watch the tanker save it"]},
