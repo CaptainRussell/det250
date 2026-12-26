@@ -2125,7 +2125,7 @@ function resolve(prev, rawOrders) {
     t.work = null;
     var nb = addOutpost(st, s, t.x, t.y);
     living(st, s).forEach(function (u) { if (isAir(u) && u.x === nb.x && u.y === nb.y) u.parked = true; });
-    log({k: "build", side: s, at: [nb.x, nb.y], unit: t.id, what: "outpost", text: nb.name + " is open at " + placeOf(nb.x, nb.y) + "."});
+    log({k: "build", side: s, at: [nb.x, nb.y], unit: t.id, what: "outpost", text: nb.name + " is open" + (q.isl ? " and claims " + q.isl.name : " at " + placeOf(nb.x, nb.y)) + "."});
   });
 
   /* 8. Islands, points and income */
