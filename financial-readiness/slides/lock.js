@@ -45,7 +45,7 @@
         <h2>Financial Readiness</h2>
         <p>${solo ? 'This slide opens on the presenter\'s screen. Use the phone view.' : 'Cadets and cadre. Sign in with your name and your 4 digit PIN.'}</p>
         ${solo ? '' : '<div class="pfg"></div>'}
-        <a href="../../activities/">Back to Class Activities</a></div>`;
+        <a href="../../lessons/">Back to Lessons</a></div>`;
     document.body.appendChild(d);
     const g = d.querySelector('.pfg');
     // Since 10 Dec 2026 (Captain Russell) the name and PIN sign-in opens it; the page reloads signed in

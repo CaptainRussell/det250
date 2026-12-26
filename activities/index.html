@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Class Activities · Storm HQ</title>
+<title>Activities · Storm HQ</title>
 <link rel="icon" type="image/png" href="../shared/det250-patch-icon.png">
 <link rel="stylesheet" href="../shared/det250.css?v=r2">
 <link rel="stylesheet" href="../shared/instructor.css?v=r3">
@@ -19,14 +19,14 @@
 </style>
 </head>
 <body>
-<a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: all tools"><img src="../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>All tools</span><span class="d250-tool"><img src="../shared/card-art/activities.webp" alt="" width="24" height="24"><span>Class Activities</span></span></a>
+<a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: all tools"><img src="../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>All tools</span><span class="d250-tool"><img src="../shared/card-art/activities.webp" alt="" width="24" height="24"><span>Activities</span></span></a>
 <header class="d250-head inbar" style="--tone:#0e7490">
   <div class="d250-head-in">
     <span class="d250-head-icon art" aria-hidden="true"><img src="../shared/card-art/activities.webp" alt="" width="56" height="56"></span>
     <div class="d250-head-text">
-      <p class="d250-eyebrow">Det 250 &middot; Instructor tool</p>
-      <h1>Class Activities</h1>
-      <p class="d250-head-sub">Classroom lessons: Practicum Adventure, Financial Readiness and Cyberwarfare.</p>
+      <p class="d250-eyebrow">Det 250 &middot; Tools and Activities</p>
+      <h1>Activities</h1>
+      <p class="d250-head-sub">Storm Front and Practicum Adventure.</p>
     </div>
   </div>
 </header>
@@ -40,21 +40,17 @@
   <p class="motto">Optimi In Medio Patrae</p>
   <p class="tagline">We Are The Storm</p>
   <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
-  <p class="source-line">Classroom lessons for instructors, run on the projector with cadets playing on their phones.</p>
+  <p class="source-line">Games for cadets, run by an instructor on the projector.</p>
   <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
 </footer>
 
 <script>
-/* Class Activities (Captain Russell, 22 Nov 2026): one card on the hub
-   that holds the classroom games. Spin the Wheel keeps its own hub card.
-   Cyberwarfare added 30 Nov 2026; the Cadet Hotseat Bracket (2 Dec 2026)
-   was removed on 6 Dec 2026 after its class, folder and all (Captain Russell).
-   The hub card shows only to cadre since 25 Dec 2026; this page and every join link stay open to cadets. */
+/* Activities (Captain Russell, 26 Dec 2026): one hub card, open to everyone,
+   that holds the two games. The briefings and Spin the Wheel moved to lessons/. */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const CARDS = [
-  {href:"../practicum-adventure/", art:"practicum-adventure", tone:"#6d28d9", name:"Practicum Adventure", blurb:"Leadership RPG played on cadets' phones."},
-  {href:"../financial-readiness/slides/", art:"financial-readiness", tone:"#c9a24a", name:"Financial Readiness", blurb:"Pay, the BRS and investing, played live."},
-  {href:"../cyberwarfare/slides/", art:"cyberwarfare", tone:"#3ce0a0", name:"Cyberwarfare", blurb:"The 17X career field, with live questions."}
+  {href:"../storm-front/", art:"storm-front", tone:"#1e3a8a", name:"Storm Front", blurb:"Digital wargame, USA against China."},
+  {href:"../practicum-adventure/", art:"practicum-adventure", tone:"#6d28d9", name:"Practicum Adventure", blurb:"Leadership RPG played on cadets' phones."}
 ];
 document.getElementById("cards").innerHTML = CARDS.map((c, i) => `<a class="tool" href="${esc(c.href)}" style="--tone:${c.tone};--i:${i}"><span class="icon art" aria-hidden="true"><img src="../shared/card-art/${c.art}.webp" alt="" width="56" height="56"></span>
     <span class="body"><span class="name">${esc(c.name)}</span><p class="blurb">${esc(c.blurb)}</p></span></a>`).join("");

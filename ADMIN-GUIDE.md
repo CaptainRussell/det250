@@ -41,7 +41,7 @@ Fill in the parts in [brackets]. The Admin page has these with Copy buttons.
 | Documents and Policy | Each semester | "Start [Fall 2027] in Documents and Policy and add the attached OPLAN and Policy Packet, locked with the cadet password [password]. [Spring 2027] moves to the archive." / "Add OPORD Week [n] (attached)." / "Replace the Cadre Additional Duties Roster with the attached one." Past semesters' OPLANs, Policy Packets and OPORDs stay on the Archive page by themselves; the duties roster is simply replaced. |
 | Hub cards and passwords | As needed | "Hide the [tool] card for now." / "Change the cadet password to [new] everywhere it is used. The current one is [old]." |
 | PFRA Calculator, Ribbon Rack Builder | Rarely, when the regulation changes | "DAFMAN 36-2905 has a new edition (attached). Update the PFRA Calculator." |
-| Instructor tools | Rarely | "In [Spin the Wheel or Practicum Adventure], [describe the change]." |
+| Activities (Storm Front, Practicum Adventure) and Lessons (Financial Readiness, Cyberwarfare, Spin the Wheel; cadre only) | Rarely | "In [tool], [describe the change]." |
 
 ## Start of each semester (August and January)
 

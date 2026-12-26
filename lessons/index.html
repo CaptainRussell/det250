@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Lessons · Storm HQ</title>
+<link rel="icon" type="image/png" href="../shared/det250-patch-icon.png">
+<link rel="stylesheet" href="../shared/det250.css?v=r2">
+<link rel="stylesheet" href="../shared/instructor.css?v=r3">
+<link rel="stylesheet" href="../shared/hub-cards.css?v=r3">
+<style>
+
+/* the card look is in shared/hub-cards.css */
+#cards{margin-top:22px}
+.name .ext{color:var(--d250-faint)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: all tools"><img src="../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>All tools</span><span class="d250-tool"><img src="../shared/card-art/lessons.webp" alt="" width="24" height="24"><span>Lessons</span></span></a>
+<header class="d250-head inbar" style="--tone:#b45309">
+  <div class="d250-head-in">
+    <span class="d250-head-icon art" aria-hidden="true"><img src="../shared/card-art/lessons.webp" alt="" width="56" height="56"></span>
+    <div class="d250-head-text">
+      <p class="d250-eyebrow">Det 250 &middot; Instructor tool</p>
+      <h1>Lessons</h1>
+      <p class="d250-head-sub">Financial Readiness, Cyberwarfare and Spin the Wheel.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <div class="grid" id="cards"></div>
+</main>
+
+<footer class="d250-foot">
+  <img class="footer-patch" src="../shared/det250-patch.png" alt="AFROTC Detachment 250 patch" width="96" height="100" loading="lazy">
+  <p class="motto">Optimi In Medio Patrae</p>
+  <p class="tagline">We Are The Storm</p>
+  <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
+  <p class="source-line">Classroom briefings for instructors, with cadets answering on their phones, and the name wheel.</p>
+  <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
+</footer>
+
+<script>
+/* Lessons (Captain Russell, 26 Dec 2026): a hub card only cadre see (Cadre only) that
+   holds the briefings and Spin the Wheel. Hidden on the hub, not locked: this page, the
+   lessons and every join link or QR code still open for a cadet who has the address. */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CARDS = [
+  {href:"../financial-readiness/slides/", art:"financial-readiness", tone:"#c9a24a", name:"Financial Readiness", blurb:"Pay, the BRS and investing, played live."},
+  {href:"../cyberwarfare/slides/", art:"cyberwarfare", tone:"#3ce0a0", name:"Cyberwarfare", blurb:"The 17X career field, with live questions."},
+  {href:"../spin-the-wheel/", art:"spin-the-wheel", tone:"#b45309", name:"Spin the Wheel", blurb:"Seating chart and a name wheel for class."}
+];
+document.getElementById("cards").innerHTML = CARDS.map((c, i) => `<a class="tool" href="${esc(c.href)}" style="--tone:${c.tone};--i:${i}"><span class="icon art" aria-hidden="true"><img src="../shared/card-art/${c.art}.webp" alt="" width="56" height="56"></span>
+    <span class="body"><span class="name">${esc(c.name)}</span><p class="blurb">${esc(c.blurb)}</p></span></a>`).join("");
+</script>
+<script src="../shared/profile.js?v=7" defer></script>
+</body>
+</html>
