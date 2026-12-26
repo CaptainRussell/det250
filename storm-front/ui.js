@@ -1562,7 +1562,10 @@ function make(cfg) {
       if (d.strike && d.kind === "air") {
         var from = null;
         if (E.dist(e[0], e[1], x, y) <= 1) from = e;
-        else {
+        /* a bomber with a missile left and the target in range shoots from where it is, it doesn't fly in next to
+           it (26 Dec 2026: with 4 cells a day a right click sent the B-2 into the SAM it could have hit from outside).
+           To drop bombs instead, move next to the target first or press Strike on its card. */
+        else if (!(u.salvos && E.dist(e[0], e[1], x, y) <= d.salvoRange)) {
           var best = null;
           E.moveCells(g, u, O()).forEach(function (c) { if (E.dist(c[0], c[1], x, y) <= 1) { var dd = E.dist(u.x, u.y, c[0], c[1]); if (!best || dd < best.d) best = {c: c, d: dd}; } });
           if (best) from = best.c;
@@ -1938,7 +1941,7 @@ function make(cfg) {
         row("Each island you hold", "+" + SC.income.island + " a day", perk("port") ? "The deep-water port pays 2 more." : ""),
         perk("stockpile") ? row("Supply stockpile island", "+6 once", "To the first side to hold it.") : "",
         row(F.logistics + " main effort", "+4", "The moment the A5/A9 locks it in."),
-        s === "china" ? row("War reserves talent", "+2 a day", "Once the A5/A9 picks it in Modernization.") : ""]);
+        s === "china" ? row("War reserves talent", "+1 a day", "Once the A5/A9 picks it in Modernization.") : ""]);
       h += list("How you spend it", [row("Buildings", "A4/A7 approves"), row("Everything else", "JFACC approves")]).replace(/class="up"/g, "");
     } else {
       var X = E.XP, bx = E.xpOf(g, s);

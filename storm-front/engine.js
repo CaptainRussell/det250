@@ -55,7 +55,7 @@ function useMap(spec, perks, days) {
 /* A saved match on a random map made before the board grew to 14 rows (22 Dec 2026) would redraw as a different
    map, so the pages start fresh instead. Classic only gained rows in the south and still loads. */
 /* Matches saved under older rules (before cyber left the game and the A6 joined the A2, 24 Dec 2026) start fresh too. */
-var RULES = 12;
+var RULES = 13;
 function mapFits(st) { return st.rules === RULES && (!st.map || st.rows === SC.h); }
 function mapKey() { return MAP_KEY + (PERK_KEY ? "|" + PERK_KEY : ""); }
 var SIDES = ["usa", "china"];
@@ -529,7 +529,7 @@ function newGame(opts) {
    Each side starts with its Main Base only and builds Outposts during the match. A base has hit points: strikes and
    missiles wear it down. An Outpost that falls is gone with everything built on it. A Main Base destroyed ends the match on the
    spot: the side that destroyed it wins, whatever the points say (Captain Russell, 24 Dec 2026). */
-var BASE_HP = {main: 8, forward: 3}, OUTPOST_MAX = 3, FIX_HP = 2;
+var BASE_HP = {main: 6, forward: 3}, OUTPOST_MAX = 3, FIX_HP = 2;
 function addBase(st, b) {
   return (st.bases[b.id] = {id: b.id, side: b.side, kind: b.kind, name: b.name, x: b.x, y: b.y, hp: BASE_HP[b.kind], out: false,
     runway: "open", posture: "ready", stock: 0});
@@ -573,7 +573,7 @@ function queuedOutposts(st, side, orders, me) {
   return Object.keys(us).filter(function (id) { return us[id] && us[id].op && id !== me; }).map(function (id) { return unitById(st, id); })
     .filter(function (u) { return u && u.alive && u.side === side && !u.work; }).map(function (u) { return [u.x, u.y]; });
 }
-function outpostCost() { return BLD.outpost.cost; }
+function outpostCost(st, side) { return st && side && has(st, side, "rapidbase") ? 3 : BLD.outpost.cost; }
 /* Base repairs (Captain Russell, 24 Dec 2026: the engineers do them): an engineer team standing on one of its side's bases
    opens the cratered runway and gives back up to FIX_HP hit points. Order fix, one team to a base; work.fix is the base. */
 function fixCost() { return 2; }
@@ -1262,7 +1262,7 @@ function incomeFor(st, side, me) {
   });
   var dep = buildings(st, side, "depot").filter(function (b) { return placeIsOwn(st, side, b.place); }).length;
   if (dep) { inc += 2 * dep; parts.push("supply depot" + (dep > 1 ? "s" : "") + " " + 2 * dep); }
-  if (has(st, side, "warres")) { inc += 2; parts.push("war reserves 2"); }
+  if (has(st, side, "warres")) { inc += 1; parts.push("war reserves 1"); }
   if (me === "logistics" && !focusPaid(st, side)) { inc += 4; parts.push("main effort logistics 4"); }
   return {total: inc, parts: parts};
 }
@@ -1606,13 +1606,14 @@ function resolve(prev, rawOrders) {
   var offline = {};
 
   /* 2. Movement, all at once */
-  var dest = {}, path = {}, startParked = {};
+  var dest = {}, path = {}, startParked = {}, hurtBefore = {};   /* hurtBefore: damaged before today, so a tanker hit today still gives today's fuel (26 Dec 2026) */
   SIDES.forEach(function (s) {
     Object.keys(O[s].units).forEach(function (id) { var o = O[s].units[id]; if (o.to) dest[id] = o.to; });
   });
   st.units.forEach(function (u) {
     if (!u.alive || !isAir(u)) return;
     if (u.parked) startParked[u.id] = true;
+    if (damaged(u)) hurtBefore[u.id] = true;
     if (damaged(u) && !u.parked) { dest[u.id] = rtbCell(st, u, O[u.side]); log({k: "info", side: u.side, at: [u.x, u.y], quiet: true, text: SIDE_NAME[u.side] + " " + u.label + " is damaged and flies home."}); }
   });
   var dawn = st.units.map(function (u) { return Object.assign({}, u); });
@@ -1924,7 +1925,7 @@ function resolve(prev, rawOrders) {
   });
   SIDES.forEach(function (s) {
     var tankers = living(st, s).filter(function (u) { return def(u).refuel && isAir(u); });
-    var left = {}; tankers.forEach(function (t) { left[t.id] = damaged(t) ? 0 : tankCap(st, s, t); });
+    var left = {}; tankers.forEach(function (t) { left[t.id] = hurtBefore[t.id] ? 0 : tankCap(st, s, t); });
     var TR = tankerReach(st, s);
     function near(u) { return nearField(st, s, u.x, u.y); }
     var burn = ME[s] === "burn" ? 1 : 0;              /* Afterburners: fuel range 1 longer today */

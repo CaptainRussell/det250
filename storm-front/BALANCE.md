@@ -1,6 +1,53 @@
 # Storm Front balance run
 
-540 computer-run matches (60 per pairing of the 3 bot styles), 10 turns each.
+Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
+
+## Combat review (26 Dec 2026)
+
+Captain Russell asked whether the health and damage numbers fit, whether a Main Base should drop from 8 to 6, and what else would keep the match fun and even while the two sides play differently.
+
+**The computer staff first.** The older reports below came from computers that hardly fought (about 9 air shots a match, and no base was ever hit), so they said little about combat. `bot.js` now sends fighters in groups, keeps them fueled by a planned tanker, fires bombers from outside a SAM's reach, looks for the enemy Main Base with the satellite, flies a spare SAM to an island, and buys a mixed force. It beats the older one about 3 matches in 4 from either side (108 matches each way).
+
+**USA against China.** 324 matches a row, every pairing of the three styles:
+
+| Map | USA wins | China wins | Draws |
+|---|---|---|---|
+| Classic | 49% | 48% | 3% |
+| Random | 49% | 49% | 2% |
+
+**The Main Base.** One side goes all in on the enemy Main Base (bombers, a fighter screen, tankers) and the other plays normally. The share of matches that end with the base destroyed:
+
+| Main Base hit points | USA goes all in | China goes all in |
+|---|---|---|
+| 8 | 8% (72 matches) | 14% (72) |
+| **6, chosen** | 15% (144) | 15% (144) |
+| 5 | 19% (72) | 28% (72) |
+
+At 6 it takes three full bomber hits, both sides have the same chance, and the earliest win came on day 6. It stays a gamble: on Classic the side that goes all in wins 40% (USA) and 47% (China) of its matches overall, by either way of winning. With nobody going all in, no base fell in 648 matches. SAMs at the base are what stop it: two bombers in range of a base with no SAM destroy it within two days 93% of the time, with one SAM 78%, with two 45%.
+
+**What changed**, each one measured on its own first:
+
+| Change | Why |
+|---|---|
+| Main Base 6 hit points, was 8 | Above |
+| Bombers move 4 cells, was 3 | A bomber needed three days to get in range, so it hardly ever paid back its cost |
+| A tanker hit today still gives that day's fuel | One roll could cost the tanker and every aircraft it was refueling: 55 of 62 aircraft that ran out of fuel in 36 matches |
+| War reserves +1 supply a day, was +2 | It paid more than any other talent at its tier |
+| The DF-26 talent brings a battery at once | A point that only opened a shop was the weakest pick in China's tree |
+| Rapid base build also makes an Outpost cost 3, was 5; Strategic airlift also brings a second C-17 | Global Reach won the fewest matches of the USA's three branches |
+| A right click fires a bomber's missiles when the target is already in range | It used to fly the bomber in next to the SAM |
+
+**What stayed, and why:**
+
+- **Fighters (2 hit points).** A hit usually sends a jet home for repair and a second one destroys it. Each side loses 1 or 2 aircraft a match in the air. F-22s and F-35As win more duels, J-20s and J-35As shoot from farther or cost less, and it comes out even.
+- **Outposts (3 hit points).** Two bomber hits or three from fighters.
+- **SAMs.** A SAM flown to an island is one of the strongest moves in the game: a free one there on day 4 was worth about 16 points of win rate to either side, and nothing at the Main Base unless a raid comes.
+- **Mass production.** China's best talent, at the end of its branch, as Captain Russell wants it.
+- **Mixed forces beat one kind of unit.** Two or three tankers make the biggest difference, all SAMs or no purchases lose about 5 in 6.
+
+**Talent branches**, one side always starting with the same branch (144 matches each, so about 4 points either way): the USA wins 54% with Global Reach first, 48% with Air Dominance and 42% with Information Advantage; China wins 63% with Mass first, 58% with Rocket Force and 51% with Integrated Air Defense. Before the changes Global Reach and Rocket Force were at 41%.
+
+An Easy computer wins 33% as the USA and 22% as China against a Normal one (45 matches each).
 
 ## Easy computer (25 Dec 2026)
 

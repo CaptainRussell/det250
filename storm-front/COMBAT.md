@@ -60,7 +60,7 @@ Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`S
 | Cost | | 5 supply, approved by the A4/A7 |
 | Supply a day | 8 | 2 while its runway is open |
 | XP a day | None: 5 XP come every day whatever stands | None |
-| Hit points (`BASE_HP`) | 8 | 3 |
+| Hit points (`BASE_HP`) | 6 (it was 8 until the balance review of 26 Dec 2026) | 3 |
 | When they are gone | Destroyed: the match ends on the spot and the side that destroyed it wins (see Winning) | Destroyed, with every building on it: 8 VP to the enemy |
 
 - **Where an Outpost goes** (`outpostWhy`): the side's own home land, or an island its garrison holds. Not in a city, at least 2 cells from the side's other bases, and up to 3 standing or in work at once (`OUTPOST_MAX`).
@@ -200,13 +200,13 @@ Both sides' orders resolve together, in this order:
      - Each salvo flies to a cell within the bomber's salvo range: 4 for the JASSM-ER, 5 for the CJ-20 (6 until the tech tree tuning, 16 Dec 2026).
      - Every enemy SAM with missiles left, not silenced by SEAD, within its SAM reach of the target gets one try to intercept it, until one succeeds. A SAM has 2 intercepts a turn.
      - A salvo that gets through rolls to hit and does 2 damage.
-   - **DF-26 (China):** the battery arrives at a Chinese base, moves 1 cell a day over land like a SAM (Captain Russell, 25 Dec 2026), and fires at any cell within 8 of where it ends the day, then fires again two days later (every other day: day 1, day 3, day 5; every day with Rapid relaunch). The DF-26 talent unlocks buying it. It flies and is intercepted like a salvo (a Patriot stops it 55% of the time, 70% with Missile defense), rolls at step 4 (70%) and does 2 damage.
+   - **DF-26 (China):** the battery arrives at a Chinese base, moves 1 cell a day over land like a SAM (Captain Russell, 25 Dec 2026), and fires at any cell within 8 of where it ends the day, then fires again two days later (every other day: day 1, day 3, day 5; every day with Rapid relaunch). The DF-26 talent brings one to the Main Base at once and unlocks buying more (26 Dec 2026). It flies and is intercepted like a salvo (a Patriot stops it 55% of the time, 70% with Missile defense), rolls at step 4 (70%) and does 2 damage.
 7. **Logistics.**
    - **Reloads (A4/A7, 21 Dec 2026):** the side gets 2 reloads a day and 1 more for each Munitions Storage on its own ground (`reloadsFor`). A reload fills a SAM's 4 missiles, or puts 1 salvo on a bomber parked at a base or strip. Free, no approval.
    - **Cargo (DIRMOBFOR, 21 Dec 2026):** an airlifter starts empty. Anywhere, on a base or off one (Captain Russell, 25 Dec 2026), the DIRMOBFOR picks its cargo, one garrison, one SAM battery or one engineer team waiting (a C-17 with Strategic airlift takes any 2 garrisons or RED HORSE teams, a SAM still alone) in that cell, and locks it in: it loads at once; a part-loaded C-17 keeps offering what fits in its open slot (`cargoRoom`), and what is aboard stays; to change it, unload first (free, at once, `unloadNow`: anything, on any land its side holds, home coast included, 25 Dec 2026) (`lockCargo`, `u.cargo`; an order's `load` does the same at the start of resolve for computer staffs). Garrisons are units bought in Force Development (Captain Russell, 21 Dec 2026: no troops from thin air): 2 supply, DIRMOBFOR row, needs an Air Mobility Hangar and arrives at a base that has one; each side starts with one garrison waiting at its Main Base. A garrison off an island can't move until an airlifter loads it. A packed unit (`aboard`) rides with the airlifter, can't fire, intercept, move, hold an island or be seen, and is lost if the airlifter is shot down. The Land <SAM> order sets it up on an island its side holds, on a cell airlift can land on. Free, no approval. `u.cargo` is the list of unit ids aboard.
    - **Fuel:**
      - Each airborne aircraft must end within its fuel range of a friendly field: a base (Main Base or Outpost) or, for the USA with Island bases, any island it holds.
-     - If it doesn't, a friendly tanker within 3 cells (`tankerReach`; 4 with Tanker boom) must refuel it. Each tanker refuels 2 aircraft a turn (3 with Tanker boom).
+     - If it doesn't, a friendly tanker within 3 cells (`tankerReach`; 4 with Tanker boom) must refuel it. Each tanker refuels 2 aircraft a turn (3 with Tanker boom). A tanker hit today still gives that day's fuel before it goes home (`hurtBefore`, 26 Dec 2026: one roll used to cost the tanker and every aircraft it was carrying); a tanker that was already damaged when the day began, or is destroyed, gives none.
      - **Refuel plan (21 Dec 2026, Captain Russell):** the DIRMOBFOR may name the aircraft a tanker means to refuel today (order `tank`, up to its capacity; an aircraft can be on one tanker's plan). Planned aircraft are checked first and get their own tanker if it is within reach and has fuel to give. Everyone else, and a plan that can't be met, falls back to the nearest tanker with fuel left, as before.
      - If neither happens, the aircraft is lost. A fuel loss gives no points to the other side.
      - Fuel range (`reach` in `data.js`) is 5 for the F-22, J-20, F-35A and J-35A (the J-20 was 6 until the tech tree balance run). It is 6 for the H-6K, airlift and early warning, 8 for the B-2 and tankers, and 10 for drones.
@@ -240,7 +240,7 @@ Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score th
 - 8 from the Main Base.
 - 2 from each Outpost with an open runway.
 - 1 from each island held. The deep-water port island adds 2 more.
-- 2 with War reserves (China's talent; supply depots are off sale).
+- 1 with War reserves (China's talent, 2 until 26 Dec 2026; supply depots are off sale).
 - 4 with the Logistics main effort, paid when it is locked in, not at day end (21 Dec 2026).
 
 **XP each turn** (Captain Russell, 25 Dec 2026, his pick on a decision card): 5 every day, 2 for each island held, 5 more from the research station island, and 1 for each enemy unit or building destroyed that day (`xpFor`, `gainXp`, `SCENARIO.xp`). A full bar of 10 XP turns into 1 research point and what is left over stays on the bar. The Research main effort pays 5 XP the moment it is locked in (`payFocus`). Each side starts with 1 research point and an empty bar. Every screen shows the supply and XP coming at the end of the day (`projected`; kills aren't in it).
@@ -262,15 +262,15 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
   | USA | Air Dominance | Global Reach | Information Advantage |
   |---|---|---|---|
-  | 1 | Supercruise: the F-22 and F-35A move 5, up from 4 | Rapid base build: a RED HORSE team opens an Outpost at the end of the same day | Missile defense: Patriots stop missiles 15% more often |
+  | 1 | Supercruise: the F-22 and F-35A move 5, up from 4 | Rapid base build: a RED HORSE team opens an Outpost at the end of the same day, and it costs 3 supply, down from 5 (`outpostCost`) | Missile defense: Patriots stop missiles 15% more often |
   | 2 | Targeting pods: aircraft strikes and cruise missiles +15% | Tanker boom: 3 aircraft a tanker, up from 2, and a reach of 4 cells, up from 3 | Sensor fusion: drones see 3, up from 2, and radar planes 5, up from 4 |
-  | 3 | Swing role: an F-35A fights other jets and still strikes or hits a SAM the same day | Strategic airlift: a C-17 carries any 2 garrisons or RED HORSE teams | Satellite constellation: the photo covers 19 cells, up from 7 |
+  | 3 | Swing role: an F-35A fights other jets and still strikes or hits a SAM the same day | Strategic airlift: a second C-17 at the Main Base at once, and each C-17 carries any 2 garrisons or RED HORSE teams, up from 1 | Satellite constellation: the photo covers 19 cells, up from 7 |
   | 4 | First look, first shot: fighters shoot from 2 cells, up from 1 | Island bases: aircraft land, refuel and park on any island the USA holds | Signals intelligence: every Chinese SAM and DF-26 shows, all the time |
 
   | China | Rocket Force | Integrated Air Defense | Mass |
   |---|---|---|---|
-  | 1 | DF-26: unlocks buying it | Home defense: an HQ-9 on a Chinese base reaches 3, up from 2 | Decoy force: 2 decoys at the Main Base at once |
-  | 2 | Satellite targeting: DF-26s and cruise missiles +15% inside today's satellite image | Shared radar: HQ-9s fire at what any Chinese unit sees, inside their own reach | War reserves: +2 supply a day |
+  | 1 | DF-26: a battery at the Main Base at once, and it can be bought | Home defense: an HQ-9 on a Chinese base reaches 3, up from 2 | Decoy force: 2 decoys at the Main Base at once |
+  | 2 | Satellite targeting: DF-26s and cruise missiles +15% inside today's satellite image | Shared radar: HQ-9s fire at what any Chinese unit sees, inside their own reach | War reserves: +1 supply a day |
   | 3 | Heavier loads: an H-6K carries 2 salvos, up from 1 | Island missiles: each garrison on an island fires at one US aircraft within 1 cell every day | Swarm: fighters hit 15% more often with another Chinese fighter in the next cell |
   | 4 | Rapid relaunch: the DF-26 fires every day | Layered defense: an HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base | Mass production: every unit costs 1 less, down to a minimum of 1 |
 

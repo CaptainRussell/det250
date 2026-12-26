@@ -1,13 +1,13 @@
 # Storm Front: how the USA and China differ
 
-A near mirror match: both sides share the core rules, seats, buildings, planning and economy. What differs is listed here, taken from `data.js`, `engine.js`, `COMBAT.md` and `BALANCE.md` (25 Dec 2026). Change this file when one of those changes.
+A near mirror match: both sides share the core rules, seats, buildings, planning and economy. What differs is listed here, taken from `data.js`, `engine.js`, `COMBAT.md` and `BALANCE.md` (26 Dec 2026). Change this file when one of those changes.
 
 ## The same on both sides
 
 - Six staff seats with the same titles (JFACC, DIRMOBFOR, A2, A3, A4/A7, A5/A9).
 - Starting force: 8 units at the Main Base (1 air superiority fighter, 1 stealth multirole fighter, 1 airlifter, 1 garrison, 1 radar plane, 1 SAM battery, 1 engineer team, the satellite), 10 supply, 1 research point, no buildings and no Outposts.
 - Income: 8 supply a day from the Main Base, 2 from each open Outpost, plus islands. 5 XP a day, more for islands held and enemies destroyed; 10 XP make 1 research point.
-- Bases: a Main Base has 8 hit points (destroying it wins the match at once), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time, and an engineer team (RED HORSE for the USA, Airfield engineers for China, same numbers) builds each one: it stays put and the Outpost opens at the end of the next day. The same team repairs damaged bases (2 supply: runway open and up to 2 hit points back by the end of the next day). Bases can be struck from day 1.
+- Bases: a Main Base has 6 hit points (destroying it wins the match at once), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time, and an engineer team (RED HORSE for the USA, Airfield engineers for China, same numbers) builds each one: it stays put and the Outpost opens at the end of the next day. The same team repairs damaged bases (2 supply: runway open and up to 2 hit points back by the end of the next day). Bases can be struck from day 1.
 - The same production buildings, support buildings, and the same decoys. The same SAM postures (Enhanced Sensors, Rapid Deployment), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs and engineer teams move 2 cells a day over land.
 - The same five COAs and the same five main efforts.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries (Patriot / HQ-9) start with the same numbers too.
@@ -20,7 +20,7 @@ A near mirror match: both sides share the core rules, seats, buildings, planning
 |---|---|---|
 | Air superiority | F-22: cost 7, move 4, very low observable (stealth 2), starts at 85% in air combat at 1 cell, enemy shots at it hit 30% less often | J-20: cost 6, move 5, stealthy (stealth 1), starts at 70% in air combat at 2 cells, enemy shots at it hit 15% less often, strikes at 40% (the F-22 at 25%) |
 | Stealth multirole | F-35A: cost 6, sees 2, sees stealth 2, starts at 70% in air combat | J-35A: cost 5, sees 1, sees stealth 1, starts at 55% in air combat |
-| Bomber | B-2: cost 9, stealthy, fuel range 8, strikes at 70%, 2 stealthy JASSM-ER salvos at 4 cells | H-6K: cost 5, not stealthy, fuel range 6, strikes at 40%, 1 CJ-20 salvo at 5 cells (SAMs shoot normally) |
+| Bomber | B-2: cost 9, move 4, stealthy, fuel range 8, strikes at 70%, 2 stealthy JASSM-ER salvos at 4 cells | H-6K: cost 5, move 4, not stealthy, fuel range 6, strikes at 40%, 1 CJ-20 salvo at 5 cells (SAMs shoot normally) |
 | Early warning | E-3G: cost 4, sees 4 cells, stealth too, carries Track and Target | KJ-500: the same |
 
 In short: US jets are the better dogfighters and the stealthier ones; the J-20 flies farther in a day and shoots from farther, and Chinese jets cost less.
@@ -37,7 +37,7 @@ There are no starting traits (Captain Russell, 25 Dec 2026). What used to be a t
 | Branches | Air Dominance, Global Reach, Information Advantage | Rocket Force, Integrated Air Defense, Mass |
 | Top talents | First look, first shot; Island bases; Signals intelligence | Rapid relaunch; Layered defense; Mass production |
 
-Only China has a unit of its own, the **DF-26 battery** (cost 6, A3, needs the Weapons Storage Area and the DF-26 talent): it moves 1 cell a day over land and fires at any cell within 8 every other day, 2 damage, intercepted like a salvo. The CCA wingman, the ACE strip, Decentralized execution and Rapid fielding left the game the same day.
+Only China has a unit of its own, the **DF-26 battery** (cost 6, A3; the DF-26 talent brings one at once, and buying more needs the Weapons Storage Area too): it moves 1 cell a day over land and fires at any cell within 8 every other day, 2 damage, intercepted like a salvo. The CCA wingman, the ACE strip, Decentralized execution and Rapid fielding left the game the same day.
 
 ## COAs and perks
 
