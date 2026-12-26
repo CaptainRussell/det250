@@ -735,6 +735,8 @@ function stepBar(plan, side, n, seats, ph, tent) {
 /* The Modernization step (Captain Russell, 25 Dec 2026: each side has its own talents, no baseline traits): the whole
    tree where the map sits, your side or the enemy's, and the three talents a match can start with at the right. */
 function flagArt(sd) { return art("flag-" + sd + ".webp"); }
+/* the side's flag stands for its name in a heading (Captain Russell, 26 Dec 2026) */
+function flagTag(sd) { return root.SFUI && root.SFUI.img ? root.SFUI.img("flag-" + sd + ".webp", "kflag", NAME[sd]) : NAME[sd] + " "; }
 function S2() { return root.SFUI; }
 /* a match that hasn't begun, for the tree: one research point, or the first talent locked in */
 function treeState(plan, side) {
@@ -764,7 +766,7 @@ function planHtml(plan, side, o) {
   if (!ph0) tab = STEPS[ti].k;
   /* two rows (Captain Russell, 21 Dec 2026: one row wrapped Who does what? to the left, where its pop-out ran off
      the screen): the side and the tools on top, the steps under them */
-  var h = '<div class="planroom"><div class="prhead"><div class="prtop"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " planning" + (o.clock ? '<span class="' + o.clock.cls + ' prclock" data-planclock>' + esc(o.clock.txt) + "</span>" : "") + "</p>" +
+  var h = '<div class="planroom"><div class="prhead"><div class="prtop"><p class="kick">' + flagTag(side) + "Planning" + (o.clock ? '<span class="' + o.clock.cls + ' prclock" data-planclock>' + esc(o.clock.txt) + "</span>" : "") + "</p>" +
     '<div class="prtools">' + (o.hat || "") + (o.fd ? '<span class="fdpair"><button type="button" class="btn sm fdplan" data-act="p-fd">' + (root.SFUI ? root.SFUI.TREE_SVG : "") + "Force Development</button>" +
       '<button type="button" class="btn sm fdplan mod" data-act="p-md">' + (root.SFUI ? root.SFUI.MOD_SVG : "") + "Modernization</button></span>" : "") + helpPop() + "</div></div>" +
     '<div class="prtabs" role="tablist">' + STEPS.map(function (t, i) {
@@ -816,7 +818,7 @@ function para(t) { return filled(t) ? esc(String(t).trim()) : '<span class="blan
 function briefDoc(plan, side) {
   fix(plan);
   var c = pickedCoa(plan), pk = E.perkInfo(plan.pick.perk), x = c && expand(side, c, basesOf(plan, side));
-  return '<article class="opord"><p class="kick"><span class="dot ' + side + '"></span>' + NAME[side] + " plan</p>" +
+  return '<article class="opord"><p class="kick">' + flagTag(side) + "Plan</p>" +
     "<h4>Mission objective</h4><p>" + missionHtml(side) + "</p>" +
     "<h4>Enemy COAs (A5/A9)</h4><p><b>Most likely:</b> " + (plan.intel.ml ? esc(eLine(side, plan.intel.ml)) + ". " : para("")) + esc(String(plan.intel.likely || "").trim()) + "</p><p><b>Most dangerous:</b> " + (plan.intel.md ? esc(eLine(side, plan.intel.md)) + ". " : para("")) + esc(String(plan.intel.dangerous || "").trim()) + "</p>" +
     "<h4>Course of action</h4>" + (c ? "<p><b>" + esc(coaTitle(c, plan.pick.coa)) + ".</b> " + esc(E.COAS[c.sch].text) + " <b>" + esc(SCH[c.sch].opt[0]) + ":</b> " + esc(optText(side, basesOf(plan, side), c.sch, c.opt)) + ". <b>Islands:</b> " + x.isl.map(islName).map(esc).join(" → ") + ".</p>" +
@@ -1063,7 +1065,7 @@ function onIsl(isl, x, y) { return isl.cells.some(function (c) { return c[0] ===
 function assessHtml(plan, o) {
   fix(plan);
   var v = o.view || {}, m = v.moe || [], sd = o.side, them = E.OTHER[sd], last = m[m.length - 1] || null, prev = m[m.length - 2] || null; awDiffTile.sd = sd;
-  var h = '<div class="assess aw"><div class="awhead"><div><p class="kick"><span class="dot ' + sd + '"></span>' + NAME[sd] + " A5/A9</p><h2>Analysis Window</h2></div>";
+  var h = '<div class="assess aw"><div class="awhead"><div><p class="kick">' + flagTag(sd) + "A5/A9</p><h2>Analysis Window</h2></div>";
   if (!last) return h + '</div><p class="note">The first numbers come in after day 1. Only your A5/A9 sees this window during the operation.</p></div>';
   var R = awState(o.aw, m), aw = R.aw, mr = m.filter(function (q) { return q.d >= R.from && q.d <= R.to; });
   var rl = mr[mr.length - 1] || last, rb = null;   /* last day in range, and the day before the range (for range totals) */

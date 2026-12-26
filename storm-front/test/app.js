@@ -157,7 +157,7 @@ function drawLog() {
   $("log").innerHTML = SFUI.logHtml(S.events, S.showMoves, "Give orders on both sides, then Resolve day. Test mode lists every event; in a real match each seat sees only what its side saw.");
   SFUI.logUpTo();
 }
-function render() { SFUI.inGame(phase() !== "over"); ui.redraw(); drawLog(); PL.drawAar(); briefCheck(); }
+function render() { SFUI.inGame(phase() !== "over"); SFUI.tint(side()); ui.redraw(); drawLog(); PL.drawAar(); briefCheck(); }
 
 /* Playing as (Captain Russell, 13 Dec 2026: in place of the master view, so each seat's choices and impact can be seen):
    the White Cell sees everything; a side's whole staff orders every seat; one seat orders only what it orders in a real match. */

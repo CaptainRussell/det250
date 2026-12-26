@@ -385,6 +385,7 @@ $("log").addEventListener("keydown", function (e) { if (e.key === "Enter") { var
 function draw() {
   if (!S) return;
   SFUI.inGame(!picking && !!S.side && S.phase !== "lobby" && S.phase !== "over");
+  SFUI.tint(!picking && S.phase !== "lobby" && S.side);
   drawTop();
   document.querySelector(".sfplay").classList.toggle("lobbyon", S.phase === "lobby");
   if (picking || !S.side || S.phase === "lobby") return drawPicker();

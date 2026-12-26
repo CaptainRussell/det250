@@ -1793,7 +1793,7 @@ button.mebadge.coabadge,.sfgame.sftest button.mebadge.coabadge{gap:9px;height:42
 .prhead .fdplan svg{width:18px;height:18px}
 .prhead .fdplan + .prhelp{margin-left:0}
 .prhead:has(.fdplan) .fdplan{margin-left:auto}
-.d1force{margin-top:20px;border:1px solid var(--line,#34343c);border-radius:12px;background:var(--surface,#1f1f25);padding:8px 10px}
+.d1force{margin-top:20px;border:1px solid var(--d250-line,#34343c);border-radius:12px;background:var(--d250-surface,#1f1f25);padding:8px 10px}
 .d1head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:6px}
 .d1head b{font-size:13px;text-transform:uppercase;letter-spacing:.04em}
 .d1head span{color:var(--soft,#b2b3b8);font-size:12px}
@@ -2862,3 +2862,15 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 /* the two window buttons side by side, stacked where the steps share their row */
 .fdpair{display:inline-flex;gap:6px;flex:none} .fdpair .fdplan,.prhead .prhelp{white-space:nowrap}
 @media (min-width:1860px){.fdpair{flex-direction:column;gap:4px} .prhead .fdpair .fdplan{padding:3px 12px;min-height:0;font-size:13px;justify-content:flex-start}}
+
+/* Each side's screens wear its color (Captain Russell, 26 Dec 2026): a light blue for the USA and a light red for China,
+   in planning, execution and the debrief (SFUI.tint). Backgrounds and lines only: units and lines on the map keep blue and orange. */
+@media screen{
+  html[data-side][data-theme][data-theme]{--d250-page:color-mix(in srgb,var(--tint) 13%,#16161a);--d250-surface:color-mix(in srgb,var(--tint) 11%,#1f1f25);--d250-surface-2:color-mix(in srgb,var(--tint) 13%,#26262e);
+    --d250-line:color-mix(in srgb,var(--tint) 20%,#34343c);--d250-line-strong:color-mix(in srgb,var(--tint) 24%,#46464f);--glow:color-mix(in srgb,var(--tint) 34%,#16161a)}
+  html[data-side="usa"]{--tint:#3b82f6} html[data-side="china"]{--tint:#e0344a}
+  html[data-side] body{background:radial-gradient(ellipse at 50% 0%,var(--glow),var(--d250-page) 75%) fixed}
+  html[data-side] .prbar{background:color-mix(in srgb,var(--tint) 10%,#121217)}
+  html[data-side] .sfdoc.full{background:radial-gradient(ellipse at 50% 0%,var(--glow),var(--d250-page) 75%)}
+}
+.kflag{height:26px;aspect-ratio:3/2;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.25);flex:none}
