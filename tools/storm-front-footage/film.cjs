@@ -16,6 +16,8 @@ const SCENES = require("./scenes.cjs");
 const BASE = process.env.SF_URL || "http://localhost:8765/det250/storm-front/";
 const OUT = path.resolve(__dirname, "../../storm-front/brief/clips");
 const W = 1366, H = 768, OW = 1600, OH = 900, FPS = 25, DT = 1000 / FPS;
+/* every pause, click and cursor move in a scene lasts this much longer than written (Captain Russell, 26 Dec 2026: the clips went by too fast to follow) */
+const PACE = +process.env.PACE || 1.5;
 
 /* in the page: a cursor that shows its clicks, and every CSS animation moved by the film's clock instead of real time */
 function inPage() {
@@ -91,7 +93,7 @@ async function shoot(id, look) {
   await c.addInitScript(([sp, seed]) => {
     localStorage["d250-storm-front-speed"] = sp; let a = seed;
     Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  }, [String(sc.speed || 2), +process.env.SEED || sc.seed || 7]);
+  }, [String(sc.speed || 1), +process.env.SEED || sc.seed || 7]);
   const host = await c.newPage(); host.on("pageerror", e => errs.push("host " + e.stack));
   host.on("console", m => { if (/^LUCK/.test(m.text())) console.log(id, m.text()); });
   const real = ms => new Promise(r => setTimeout(r, ms));
@@ -179,7 +181,8 @@ async function shoot(id, look) {
     },
     log: (...a) => console.log(id, t.toFixed(1), ...a),
     cue(n) { cues.push([+t.toFixed(2), n]); },
-    async wait(s) { for (let i = 0; i < Math.round(s * FPS); i++) await frame(); if (look && s >= .8) { F.n = (F.n || 0) + 1; fs.writeFileSync("/tmp/ft/" + id + "-" + String(F.n).padStart(2, "0") + ".jpg", await snap(80)); } },
+    /* exact: this many seconds, whatever the pace (a wait timed to the playback) */
+    async wait(s, exact) { for (let i = 0; i < Math.round(s * (exact || s < .2 ? 1 : PACE) * FPS); i++) await frame(); if (look && s >= .8) { F.n = (F.n || 0) + 1; fs.writeFileSync("/tmp/ft/" + id + "-" + String(F.n).padStart(2, "0") + ".jpg", await snap(80)); } },
     async until(fn, max) { for (let i = 0; i < (max || 60) * FPS; i++) { if (i % 5 === 0 && await p.evaluate(fn)) return true; await frame(); } F.log("gave up waiting for", String(fn)); return false; },
     /* [x, y] of a cell, a point, or an element (a selector, or a function run in the page that returns one) */
     async at(q) {
@@ -195,7 +198,7 @@ async function shoot(id, look) {
       return r;
     },
     async move(q, s) {
-      const to = await F.at(q), a = pos.slice(), n = Math.max(6, Math.round((s || .7) * FPS));
+      const to = await F.at(q), a = pos.slice(), n = Math.max(6, Math.round((s || .7) * PACE * FPS));
       for (let i = 1; i <= n; i++) { const k = ease(i / n); pos = [a[0] + (to[0] - a[0]) * k, a[1] + (to[1] - a[1]) * k]; await p.evaluate(([x, y]) => FT.cur(x, y), pos); await p.mouse.move(pos[0], pos[1]); await frame(); }
     },
     async click(q, s) { await F.move(q, s); await F.press("left"); },

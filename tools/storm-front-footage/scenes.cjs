@@ -1,7 +1,7 @@
 /* The brief's scenes: for each clip, who plays (seats), the situation on the board (stage) and what they do (play).
    Everything on screen is the real game; only the situation is set up so a clip can show its point in half a minute.
    F (film.cjs): game (the detail pane beside the map), show (cut to a list of elements, everything else masked), click / rclick / move to a cell [x, y] or an element ("selector >> text"), wait, cue(step).
-   Options: planning (stay in the planning room), ready (run on the seat page just before filming), days (real days played first), seed, speed (playback, 2 = 2x). */
+   Options: planning (stay in the planning room), ready (run on the seat page just before filming), days (real days played first), seed, speed (the day's playback, 1x unless set). */
 "use strict";
 /* set-up helpers, run in the White Cell's page */
 function kit(M, E) {
@@ -66,7 +66,7 @@ const scenes = {
       F.cue(2); await F.click(act("tank")); await F.wait(1.8);
       F.cue(3); await F.click([14, 6]); await F.wait(.8); await F.click('#sel [data-sel] >> C-17'); await F.wait(.8); await F.click(act("load")); await F.wait(.6); await F.click(act("loadlock")); await F.wait(1);
       await F.rclick([11, 10]); await F.wait(1.6);
-      F.cue(4); await F.act("resolve"); await F.wait(.4); await F.until(() => !SFFX.busy(), 40); await F.wait(1);
+      F.cue(4); await F.act("resolve"); await F.wait(.4); await F.until(() => !SFFX.busy(), 90); await F.wait(1);
     }
   },
   a3: {
@@ -83,8 +83,8 @@ const scenes = {
       await F.click([13, 6]); await F.wait(.8); await F.rclick([11, 6]); await F.wait(1.8);
       F.cue(2); await F.click([12, 4]); await F.wait(1); await F.rclick([10, 5]); await F.wait(1.8); await F.rclick([8, 7]); await F.wait(2);
       F.cue(3); await F.luck(); await F.act("resolve"); await F.wait(.4);
-      await F.until(() => /JASSM/.test((document.querySelector(".fxcap") || {}).innerText || ""), 30); F.cue(4);
-      await F.until(() => !SFFX.busy(), 40); await F.wait(1);
+      await F.until(() => /JASSM/.test((document.querySelector(".fxcap") || {}).innerText || ""), 60); F.cue(4);
+      await F.until(() => !SFFX.busy(), 90); await F.wait(1);
     }
   },
   a2: {
@@ -102,7 +102,7 @@ const scenes = {
       await tap(F, FST("KH-11")); F.cue(2); await F.wait(.8); await F.move([8, 8]); await F.wait(.3); await F.rclick([7, 7]); await F.wait(2.8);
       await tap(F, FST("Decoy")); F.cue(3); await F.wait(.8); await F.click(act("dlook") + " >> F-22"); await F.wait(.6); await F.click(act("dlock")); await F.wait(1.6);
       await tap(F, FST("E-3G")); F.cue(4); await F.wait(.8); await F.rclick([11, 4]); await F.wait(2);
-      await F.act("resolve"); await F.wait(.4); await F.until(() => !SFFX.busy(), 40); await F.wait(3);
+      await F.act("resolve"); await F.wait(.4); await F.until(() => !SFFX.busy(), 90); await F.wait(3);
     }
   },
   a4: {
@@ -110,10 +110,11 @@ const scenes = {
     stage(M, E, K) {
       K.clear(); K.day(3); K.supply(12); K.b("usa", "ces", "usa-main"); K.b("usa", "sqops", "usa-main");
       K.u("usa", "patriot", 13, 5, { ammo: 1 }); K.u("usa", "redhorse", 14, 9);
+      K.u("china", "h6k", 9, 5).parked = false; /* one cell past the SAM's normal vision */
       M.drafts.usa.buyA3 = [{ id: "q1", item: "bld:wsa", at: "usa-main" }];
     },
     async play(F) {
-      await F.game({ y: 1 }); F.cue(1); await F.wait(.8); await F.click([13, 5]); await F.wait(1); await F.click(act("mode", "rapid")); await F.wait(.6); await F.click(act("modelock")); await F.wait(1);
+      await F.game({ y: 1 }); F.cue(1); await F.wait(.8); await F.click([13, 5]); await F.wait(1); await F.click(act("mode", "sensors")); await F.wait(.6); await F.click(act("modelock")); await F.wait(2.4);
       F.cue(2); await F.wait(.4); await F.click(act("reload")); await F.wait(1.4);
       await approvals(F); F.cue(3); await F.wait(1.2); await F.click('#sel [data-v="ok"]'); await F.wait(.8);
       await F.click("#sel " + act("okconfirm")); await F.wait(1);
@@ -131,9 +132,12 @@ const scenes = {
     async play(F) {
       await tap(F, act("mepick")); await F.game({ y: 1 }); F.cue(1); await F.wait(1);
       await F.click(act("focus", "isr")); await F.wait(.8); await F.click(act("melock")); await F.wait(3);
-      await tap(F, act("restree")); await F.wait(.1); await F.game({ whole: true }); F.cue(2); await F.wait(1.2); await F.click(".rt.open"); await F.wait(1.2);
+      /* the Modernization card on Actions opens the talent tree over the map */
+      await F.p.keyboard.press("Escape"); await F.show([".mapscroll", ".fstrip", ".cb-cmd"]); F.cue(2); await F.wait(1); await F.click(act("restree")); await F.wait(1.6);
+      await F.game({ whole: true, cur: [.33, .3] }); await F.wait(.4); await F.click(".rt.open"); await F.wait(1.2);
       await F.click(act("learn")); await F.wait(2);
-      await tap(F, act("ttclose")); await tap(F, act("p-a5")); await F.wait(.1); await tap(F, '[data-act="p-awtab"][data-k="trend"]'); await F.wait(.1); await F.show([".aw .awtabs", ".awfig"]); F.cue(3); await F.wait(3);
+      await tap(F, act("ttclose")); await F.wait(.1); await F.p.keyboard.press("Escape"); await F.show([".mapscroll", ".fstrip", ".cb-cmd"]); F.cue(3); await F.wait(.8); await F.click(act("p-a5")); await F.wait(.1); await F.show(".aw", { cur: [.5, .9], gap: 0, pad: 8 }); await F.wait(1.6);
+      F.cue(4); for (const k of ["trend", "combat", "econ"]) { await F.click('[data-act="p-awtab"][data-k="' + k + '"]'); await F.wait(2); }
     }
   },
   dual: {
@@ -190,7 +194,7 @@ const scenes = {
     }
   },
   fog: {
-    seats: ["A3"], left: 4, speed: 1,
+    seats: ["A3"], left: 4,
     stage(M, E, K) {
       K.clear(); K.day(3);
       const a = K.u("usa", "f22", 13, 6), c = K.u("usa", "e3", 14, 8); a.parked = c.parked = false; K.order("usa", a, { to: [10, 7] }); K.order("usa", c, { to: [11, 8] });
@@ -198,7 +202,7 @@ const scenes = {
     },
     async play(F) {
       await F.luck(); await F.show(".mapscroll", { gap: 0, cur: [1.2, 1.2] }); F.cue(1); await F.wait(1);
-      await F.until(() => SFFX.busy(), 10); F.cue(2); await F.wait(3.2); F.cue(3); await F.until(() => !SFFX.busy(), 40); await F.wait(1.5);
+      await F.until(() => SFFX.busy(), 10); F.cue(2); await F.wait(3.2, true); F.cue(3); await F.until(() => !SFFX.busy(), 90); await F.wait(1.5);
     }
   },
   debrief: {
