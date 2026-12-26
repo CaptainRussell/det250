@@ -3502,6 +3502,12 @@ function prizeHtml(isl, hold, st) {
   return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>' + (hold ? "Hold " + esc(isl.name) + " to get" : esc(isl.name)) + '</small><b class="pvp">' +
     vpAmt(vp * m) + " " + ecx(E.SCENARIO.income.island * m + " supply") + " a day" + (extra ? '<em class="pxt">' + extra + " extra</em>" : "") + "</b>" + (d ? "<b>" + esc(d.name) + "</b>" : "") + (card ? '<b class="pfx">' + ecx(esc(card)) + "</b>" : "") + (m > 1 ? '<b class="pspot">World spotlight: everything doubled</b>' : "") + "</span></div>";
 }
+/* The screen wears its side's color, a light blue for the USA and a light red for China, from planning to the debrief;
+   the White Cell's own view stays neutral (Captain Russell, 26 Dec 2026). The colors are in style.css, html[data-side]. */
+function tint(side) {
+  var h = document.documentElement;
+  if (side) { if (h.dataset.side !== side) h.dataset.side = side; } else delete h.dataset.side;
+}
 /* During a match the Storm HQ bar and the footer step aside, as on Practicum Adventure's game screen, and a small arrow in
    the toolbar leads back (Captain Russell, 21 Dec 2026: the game gets the whole window) */
 function inGame(on) {
@@ -3535,5 +3541,5 @@ function tileFx(mem, groups) {
   });
   return groups;
 }
-root.SFUI = {lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
+root.SFUI = {lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, tint: tint, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
 })(window);

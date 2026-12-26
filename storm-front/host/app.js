@@ -696,6 +696,7 @@ function drawLog() {
 }
 function render() {
   SFUI.inGame(H.phase !== "lobby" && H.phase !== "over");
+  SFUI.tint(H.phase !== "lobby" && H.phase !== "plan" && hostSide());
   var prep = H.phase === "lobby" || H.phase === "plan";
   $("mapcol").hidden = prep; $("lobby").hidden = !prep; $("viewSeg").hidden = prep;
   document.querySelector(".sfhost").classList.toggle("prep", prep); drawTabs(); fitHost();

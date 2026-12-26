@@ -122,7 +122,7 @@ function foeDay() {
   o.approve = o.approve || {}; if (E.markId(o)) o.approve[E.spendKey("mark", E.markId(o))] = true;
   S.foe = {turn: g.turn, orders: o}; save();
 }
-function render() { foeDay(); SFUI.inGame(!!S && !S.game.over); drawPick(); if (S) { ui.redraw(); drawLog(); } }
+function render() { foeDay(); SFUI.inGame(!!S && !S.game.over); SFUI.tint(S && S.side); drawPick(); if (S) { ui.redraw(); drawLog(); } }
 
 $("resolveBtn").addEventListener("click", function () {
   if (!S || S.game.over) return;
