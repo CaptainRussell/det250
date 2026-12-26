@@ -14,15 +14,17 @@ One site for AFROTC Detachment 250 tools, built by Captain Scott Russell (Operat
   - **Peer Feedback** (`peer-feedback/`): each cadet signs in with a personal code and rates every cadet in their peer group (POC, AS 200/250/500, AS 100) 1 to 5 in Leadership, Professionalism, Teamwork and Communication. Results go to a private cadre spreadsheet.
   - **Cadre Dashboard** (`cadre/`, reached from Evaluation Tools and Admin): cadre password. Peer Feedback rankings (adjusted for easy and harsh raters, filter by AS level), rater check, cadet breakdowns, and Flight Staff Evaluation results, plus who still owes each evaluation.
 
-## Instructor Tools
-- **Spin the Wheel** (`spin-the-wheel/`): seating chart and name wheel for cold calls, with a pop-out wheel.
+## Activities
+- **Activities** (`activities/`): one card, open to everyone, holding the two games:
+  - **Storm Front** (`storm-front/`): turn-based digital wargame, USA against China, for two cadet staffs.
+  - **Practicum Adventure** (`practicum-adventure/`): a video game style practicum cadets join and play from their phones. Tests objectives from the AFAS 3410 and 3420 series.
 
 ## Cadre only
-- **Sign-in:** the home page asks for the cadet or cadre password once per tab (or Skip). Cadet opens the locked documents and ODT Tool; cadre also shows the Class Activities and Admin cards.
-- **Class Activities** (`activities/`): one card that opens the classroom lessons. Only cadre see the card; cadets get in with the link or QR code:
-  - **Practicum Adventure** (`practicum-adventure/`): a video game style practicum cadets join and play from their phones. Tests objectives from the AFAS 3410 and 3420 series.
+- **Sign-in:** the home page asks for the cadet or cadre password once per tab (or Skip). Cadet opens the locked documents and ODT Tool; cadre also shows the Lessons and Admin cards.
+- **Lessons** (`lessons/`): one card that opens the classroom briefings and Spin the Wheel. Only cadre see the card; cadets get in with the link or QR code:
   - **Financial Readiness** (`financial-readiness/`): presenter deck on military pay, the BRS and investing, with live phone questions and a scoreboard.
   - **Cyberwarfare** (`cyberwarfare/`): presenter deck for the AS 400 class on the 17X career field and Captain Russell's path through it, with a Sorting Hat and live phone questions.
+  - **Spin the Wheel** (`spin-the-wheel/`): seating chart and name wheel for cold calls, with a pop-out wheel.
 - **Admin** (`admin-hub/`): the results pages and a how-to guide for changing Storm HQ by asking an AI assistant (Claude in the examples), with ready prompts for each tool. See [ADMIN-GUIDE.md](ADMIN-GUIDE.md).
 - **Cadre Admin** (`admin/`, admin password): the backup point-and-click editor for the roster, org chart, hub cards, documents, ODTs and passwords.
 

@@ -3,8 +3,8 @@
 
    href     tool folder ("pfra/") or an outside https link
    name     card title          blurb   one or two sentences under the title
-   section  "daily" (Day to day), "wing" (The wing), "career" (Standards and career),
-            "instructors" or "admin" (Cadre only); see SECTIONS in index.html
+   section  "daily" (Day to day), "wing" (The wing), "career" (Tools and Activities),
+            or "admin" (Cadre only); see SECTIONS in index.html
    tone     card color (hex)    icon    fallback icon key (ICONS in index.html)
    locked   optional pill text, for example "Cadre password" (true shows "Password")
    ext      true for an outside link (opens in a new tab); art names its card picture
@@ -24,10 +24,11 @@ window.D250_HUB = {
   {"href":"pfra/","name":"PFRA Calculator","tone":"#c8102e","icon":"calculator","section":"career","blurb":"Score a PFRA against the 2026 USAF charts."},
   {"href":"ribbon-rack/","name":"Ribbon Rack Builder","tone":"#4338ca","icon":"ribbons","section":"career","blurb":"Build your ribbon rack in order."},
   {"href":"afsc/","name":"Officer Classification Directory","tone":"#1d4ed8","icon":"chart","section":"career","blurb":"Officer jobs, and which fit your major."},
-  {"href":"spin-the-wheel/","name":"Spin the Wheel","tone":"#b45309","icon":"wheel","section":"instructors","blurb":"Seating chart and a name wheel for class."},
-  {"href":"storm-front/","name":"Storm Front","tone":"#1e3a8a","icon":"dice","section":"instructors","blurb":"Digital Wargame"},
-  {"href":"practicum-adventure/","hidden":true,"name":"Practicum Adventure","tone":"#6d28d9","icon":"dice","section":"instructors","blurb":"Leadership RPG played on cadets' phones. Opened from Class Activities, not the hub."},
-  {"href":"activities/","name":"Class Activities","tone":"#0e7490","icon":"dice","section":"admin","role":"cadre","blurb":"Lessons played live on cadets' phones."},
+  {"href":"activities/","name":"Activities","tone":"#0e7490","icon":"dice","section":"career","blurb":"Storm Front and Practicum Adventure."},
+  {"href":"storm-front/","hidden":true,"name":"Storm Front","tone":"#1e3a8a","icon":"dice","section":"career","blurb":"Digital Wargame. Opened from Activities, not the hub."},
+  {"href":"practicum-adventure/","hidden":true,"name":"Practicum Adventure","tone":"#6d28d9","icon":"dice","section":"career","blurb":"Leadership RPG played on cadets' phones. Opened from Activities, not the hub."},
+  {"href":"spin-the-wheel/","hidden":true,"name":"Spin the Wheel","tone":"#b45309","icon":"wheel","section":"admin","role":"cadre","blurb":"Seating chart and a name wheel for class. Opened from Lessons, not the hub."},
+  {"href":"lessons/","name":"Lessons","tone":"#b45309","icon":"book","section":"admin","role":"cadre","blurb":"Classroom briefings and Spin the Wheel."},
   {"href":"admin-hub/","name":"Admin","tone":"#475569","icon":"shield","section":"admin","role":"cadre","blurb":"How to change Storm HQ, step by step."}
 ]
 };
