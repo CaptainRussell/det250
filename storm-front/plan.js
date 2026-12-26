@@ -39,7 +39,7 @@ var SCH = {
     build: ["amh", "ces"]},
   sweep: {art: "coa-sweep.webp", opt: ["Clear the sky over", [["port", "The port island"], ["near", "The nearest island"], ["far", "The farthest island"]]],
     build: ["sqops", "amh"]},
-  base: {art: "coa-base.webp", opt: ["Hit first", [["gar", "Their garrisons"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
+  base: {art: "coa-base.webp", opt: ["Hit first", [["gar", "Their Outposts"], ["sam", "Their SAMs"], ["main", "Their Main Base"]]],
     build: ["wsa", "sqops"]},
   turtle: {art: "coa-turtle.webp", opt: ["Hold", [["home", "Home coast only"], ["near", "Home and the nearest island"]]],
     build: ["ces", "isr"]},
@@ -67,8 +67,8 @@ var MISSION = {};
 ["usa", "china"].forEach(function (side) {
   Object.defineProperty(MISSION, side, {enumerable: true, get: function () {
     return side === "usa"
-      ? "Restore control of the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", and keep the US air force in the fight.\nAlternatively, you may destroy the enemy Main Base to instantly win the wargame."
-      : "Secure China's claim to the " + seaName() + " islands. Seize and hold " + islandsLine() + " through day " + SC.turns + ", and keep the PLA air force in the fight.\nAlternatively, you may destroy the enemy Main Base to instantly win the wargame.";
+      ? "Restore control of the " + seaName() + " islands. Claim " + islandsLine() + " with Outposts and protect them through day " + SC.turns + ", and keep the US air force in the fight.\nAlternatively, you may destroy the enemy Main Base to instantly win the wargame."
+      : "Secure China's claim to the " + seaName() + " islands. Claim " + islandsLine() + " with Outposts and protect them through day " + SC.turns + ", and keep the PLA air force in the fight.\nAlternatively, you may destroy the enemy Main Base to instantly win the wargame.";
   }});
 });
 /* What each island gives, on Mission analysis (Captain Russell, 20 Dec 2026: the island bonuses must be obvious) */
@@ -139,7 +139,7 @@ function optText(side, B, sch, o) {
 var EW = [["ml", "Most likely enemy COA", "likely"], ["md", "Most dangerous enemy COA", "dangerous"]];
 function estBases(en) { return {main: homeMid(en)}; }
 function enemyX(side, e) { var en = E.OTHER[side]; return e && SCH[e.sch] ? expand(en, {sch: e.sch, opt: e.opt}, estBases(en)) : null; }
-var EOPT = {gar: "Our garrisons", sam: "Our SAMs", main: "Our Main Base", home: "Their home coast only", near: "Home and their nearest island"};
+var EOPT = {gar: "Our Outposts", sam: "Our SAMs", main: "Our Main Base", home: "Their home coast only", near: "Home and their nearest island"};
 /* seen from our side, their "Strike their base" is a strike on ours */
 function eSchName(k) { return k === "base" ? "Strike our base" : schName(k); }
 function eOptLabel(side, sch, k) { var en = E.OTHER[side], i = ISL_SCH[sch] && (islOpt(k) || islOpt("i:" + islPick(en, estBases(en), k))); if (i) return i.name; var p = optOf(sch, k); return EOPT[k] || (p ? p[1] : ""); }
@@ -604,7 +604,7 @@ function tipHtml(side, key) {
   var p = String(key || "").split(":"), k = p[1], q;
   if (p[0] === "coa" && SCH[k]) return tipCard("Course of action", schName(k), art(SCH[k].art), '<p class="utx">' + esc(E.COAS[k].text) + '</p><p class="tisub">Risk Consideration</p><p class="utx">' + esc(E.COAS[k].risk) + "</p>");
   if (p[0] === "perk" && (q = E.perkInfo(k))) return tipCard(q.side === side ? "Perk" : "Enemy perk", q.name, art(E.perkArt(k, q.side)), '<p class="utx">' + esc(q.side === side ? q.effect : q.foe) + "</p>");
-  if (p[0] === "esch" && SCH[k]) return tipCard("Enemy COA", eSchName(k), art(SCH[k].art), '<p class="utx">' + esc(k === "base" ? "They hit our garrisons, our SAMs or our Main Base." : k === "turtle" ? "They hold close to home and let us come to them." : E.COAS[k].text) + "</p>");
+  if (p[0] === "esch" && SCH[k]) return tipCard("Enemy COA", eSchName(k), art(SCH[k].art), '<p class="utx">' + esc(k === "base" ? "They hit our Outposts, our SAMs or our Main Base." : k === "turtle" ? "They hold close to home and let us come to them." : E.COAS[k].text) + "</p>");
   if (p[0] === "unit" && U[k]) return unitBody(side, k);
   if (p[0] === "isl") { q = SC.islands.filter(function (i) { return i.id === k; })[0]; return q ? "<h4>" + esc(q.name) + "</h4>" + prize(q, true) : ""; }
   if (p[0] === "tal" && (q = E.UPGRADES[k])) return S2().talentCard(treeState(null), q.side, k, q.side !== side, true) + "</div>";
@@ -839,8 +839,8 @@ function liveSteps(plan, side, v) {
     var to = [a[2], a[3]], q = {from: [a[0], a[1]], to: to}, isl = SC.islands.filter(function (s) { return s.cells.some(function (k) { return k[0] === to[0] && k[1] === to[1]; }); })[0];
     if (isl) {
       var h = v && v.islands && v.islands[isl.id] ? v.islands[isl.id].holder : null, hit = sch === "base", show = sch === "feint" && !i;
-      q.name = (hit ? "Strike garrisons: " : show ? "Feint: " : sch === "feint" ? "Land: " : "") + isl.name;
-      q.state = h === side ? "We hold it" : h === en ? NAME[en] + " holds it" : hit ? "No garrison" : "Open"; q.by = h; q.done = !show && h === side;
+      q.name = (hit ? "Strike the Outpost: " : show ? "Feint: " : sch === "feint" ? "Land: " : "") + isl.name;
+      q.state = h === side ? "Our Outpost claims it" : h === en ? NAME[en] + " claims it" : hit ? "No Outpost" : "Unclaimed"; q.by = h; q.done = !show && h === side;
     } else if (a[4]) {
       var last = i === L - 1; q.name = last ? "Strike their Main Base" : "Strike their SAMs";
       if (last && found) { q.to = [found.x, found.y]; q.state = "Found"; } else { q.unk = true; q.state = last ? "Not found yet" : "Along their coast"; }
@@ -934,7 +934,7 @@ var AW_KINDS = [["all", "All kinds"], ["air", "Aircraft"], ["ground", "Ground"],
 var AW_SEAT_C = {A2: "#14b8a6", A3: "#ec4899", DIRMOBFOR: "#84cc16", "A4/A7": "#a855f7"};
 /* every measure a chart or the table can show; own / enemy take the side colors */
 var AW_SER = [
-  {k: "vp", l: "Victory Points", c: "own"}, {k: "evp", l: "Enemy VP", c: "enemy"}, {k: "isl", l: "Islands held", c: "#14b8a6"},
+  {k: "vp", l: "Victory Points", c: "own"}, {k: "evp", l: "Enemy VP", c: "enemy"}, {k: "isl", l: "Islands claimed", c: "#14b8a6"},
   {k: "air", l: "Aircraft left", c: "#22d3ee"}, {k: "force", l: "Own units", c: "#94a3b8"}, {k: "kills", l: "Enemy destroyed", c: "#a855f7"},
   {k: "airKills", l: "Enemy aircraft destroyed", c: "#818cf8"}, {k: "lost", l: "Own units lost", c: "#ec4899"}, {k: "airLost", l: "Own aircraft lost", c: "#fda4af"},
   {k: "sup", l: "Supply on hand", c: "#84cc16"}, {k: "inc", l: "Supply income", c: "#d9f99d"}, {k: "rp", l: "Research points", c: "#e879f9"},
@@ -1039,7 +1039,7 @@ function awSince(last, prev, sd) {
     if (a === sd) out.push({t: "We took " + i.name, good: true});
     else if (b === sd) out.push({t: "We lost " + i.name + (a ? " to the enemy" : ""), good: false});
     else if (a === them) out.push({t: "The enemy took " + i.name, good: false});
-    else out.push({t: i.name + " is held by nobody now", good: true});
+    else out.push({t: i.name + " is unclaimed now", good: true});
   });
   var ud = awMapDiff(awMap(last, "units"), awMap(prev, "units")), ld = awMapDiff(awMap(last, "lostBy"), awMap(prev, "lostBy")), kd = awMapDiff(awMap(last, "killsBy"), awMap(prev, "killsBy"));
   Object.keys(ud).forEach(function (k) { var arrived = ud[k] + (ld[k] || 0); if (arrived > 0) out.push({t: arrived + " " + awName(k) + " joined the force", good: true}); });
@@ -1088,7 +1088,7 @@ function assessHtml(plan, o) {
   if (tab === "over") {
     var ratio = last.lost ? (last.kills / last.lost) : null;
     body += '<div class="mtiles">' + awDiffTile(last, prev, "vp", "Victory Points", true) + awDiffTile(last, prev, "evp", "Enemy VP", false) +
-      awDiffTile(last, prev, "isl", "Islands held", true, SC.islands.length) + awDiffTile(last, prev, "air", "Aircraft left", true) +
+      awDiffTile(last, prev, "isl", "Islands claimed", true, SC.islands.length) + awDiffTile(last, prev, "air", "Aircraft left", true) +
       awDiffTile(last, prev, "sup", "Supply", true) + awDiffTile(last, prev, "rp", "Research", true) +
       awDiffTile(last, prev, "seen", "Enemy in sight", true) +
       awTile("Exchange ratio", ratio == null ? (last.kills ? last.kills + ":0" : "0:0") : ratio.toFixed(1) + ":1", "destroyed for each loss") + "</div>";
@@ -1101,7 +1101,7 @@ function assessHtml(plan, o) {
     chk.push({ok: airEnd >= 3, h: "Aircraft", t: awVal(last, "air") + " aircraft, losing " + airLoss.toFixed(1) + " a day: about " + airEnd + " left at the end at this rate."});
     var pd = myIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0) - theirIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0);
     var endM = (v.vp ? v.vp[sd] - v.vp[them] : 0) + pd * Math.max(0, daysLeft) + E.SCORE.end * (myIsl.length - theirIsl.length);
-    chk.push({ok: endM > 0, h: "Islands", t: "We hold " + myIsl.length + ", the enemy " + theirIsl.length + ". If nothing changes the final margin is about " + sgn(endM) + " VP."});
+    chk.push({ok: endM > 0, h: "Islands", t: "We have " + myIsl.length + ", the enemy " + theirIsl.length + ". If nothing changes the final margin is about " + sgn(endM) + " VP."});
     chk.push({ok: enemies.length > 0, h: "Eyes on the enemy", t: enemies.length ? enemies.length + " enemy units in sight now." : "Nothing in sight. Ask the A2 for a drone or a satellite photo."});
     var have = {}; (v.buildings || []).forEach(function (b) { if (b.side === sd) have[b.kind] = (have[b.kind] || 0) + 1; });
     var miss = Object.keys(BLD).filter(function (k) { return BLD[k].prod && !have[k] && !(BLD[k].side && BLD[k].side !== sd); });
@@ -1158,7 +1158,7 @@ function assessHtml(plan, o) {
 
   if (tab === "isl") {
     var pdx = myIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0), pdt = theirIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0);
-    body += '<div class="mtiles">' + awTile("Islands held", myIsl.length + "<i>/" + SC.islands.length + "</i>", "ours") + awTile("Enemy holds", theirIsl.length, "islands") +
+    body += '<div class="mtiles">' + awTile("Islands claimed", myIsl.length + "<i>/" + SC.islands.length + "</i>", "ours") + awTile("Enemy islands", theirIsl.length, "islands") +
       awTile("", "+" + pdx, "enemy +" + pdt, "", "Island " + vpi(sd) + " a day") + awTile("", "+" + E.SCORE.end * myIsl.length, "enemy +" + E.SCORE.end * theirIsl.length, "", "End bonus " + vpi(sd)) + "</div>";
     body += '<div class="awisls">' + SC.islands.map(function (i) {
       var hd = v.islands && v.islands[i.id] ? v.islands[i.id].holder : null;
@@ -1331,7 +1331,7 @@ function a9Html(g, plan, s) {
   var dash = function (v) { return v != null ? v : "–"; };
   h += '<div class="mxwrap"><table class="matrix a9t"><thead><tr><th>Result</th><th>' + vpi(s) + ' margin</th><th>Islands at the end</th><th>Own units lost</th><th>Enemy destroyed</th></tr></thead><tbody>' +
     "<tr><td><b>" + won + "</b></td><td>" + sgn(margin) + "</td><td>" + dash(last.isl) + "</td><td>" + dash(last.lost) + "</td><td>" + dash(last.kills) + "</td></tr></tbody></table></div>";
-  if (m.length > 1) h += '<div class="moecs">' + moeChart(m, "isl", "Islands held") + moeChart(m, "air", "Aircraft left") + moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + "</div>";
+  if (m.length > 1) h += '<div class="moecs">' + moeChart(m, "isl", "Islands claimed") + moeChart(m, "air", "Aircraft left") + moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + "</div>";
   if (m.length) h += '<div class="mxwrap"><table class="matrix a9t calls"><thead><tr><th>Day</th>' + m.map(function (q) { return "<th>" + q.d + "</th>"; }).join("") + "</tr></thead><tbody>" +
     "<tr><th>Main effort</th>" + m.map(function (q, i) { return "<td>" + esc(focusName(me[i])) + "</td>"; }).join("") + "</tr></tbody></table></div>";
   return h + "</div>";
@@ -1343,7 +1343,7 @@ function aarHtml(d) {
   var h = '<div class="aarhead"><h2>After action review</h2><div class="row"><button type="button" class="btn go" data-act="p-print">Print or save as PDF</button></div></div>';
   h += '<div class="aargrid">';
   h += '<section class="card"><h3>Result</h3><p class="big">' + esc(E.resultOf(g)) + "</p><p>" + E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + vpi(s) + " " + g.vp[s] + "</span>"; }).join(" ") +
-    '</p><p class="note">' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder; return esc(i.name) + ": " + (hd ? NAME[hd] : "not held"); }).join(". ") + ".</p></section>";
+    '</p><p class="note">' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder; return esc(i.name) + ": " + (hd ? NAME[hd] : "unclaimed"); }).join(". ") + ".</p></section>";
   h += '<section class="card"><h3>Points over time</h3>' + (snaps.length > 1 ? vpChart(snaps) : '<p class="note">No days played.</p>') + "</section>";
   h += "</div>";
   h += '<section class="card a9"><h3>A9 assessment: the plan against what happened</h3>' +
@@ -1678,7 +1678,7 @@ function screen(o) {
       /* pointing at a tile reads it in the detail pane; leaving puts back what a click kept there */
       var tipAt = null, tipShow = function (key) { var p = dl.querySelector(".tpanel"), b = p && p.querySelector(".tipbox"); if (!b) return;
         var k = key || p.dataset.pin || "", html = k ? tipHtml(p.dataset.side, k) : ""; b.innerHTML = ecx(html); p.classList.toggle("tip", !!html); };
-      dl.addEventListener("mouseover", function (e) { var t = e.target.closest && e.target.closest("[data-tip]"), k = t ? t.dataset.tip : null; if (k === tipAt) return; tipAt = k; if (k) tipShow(k); });
+      dl.addEventListener("mouseover", function (e) { var t = e.target.closest && !e.target.closest(".ttpop") && e.target.closest("[data-tip]"), k = t ? t.dataset.tip : null; if (k === tipAt) return; tipAt = k; if (k) tipShow(k); });
       dl.addEventListener("mouseout", function (e) { var t = e.target.closest && e.target.closest("[data-tip]"); if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return; tipAt = null; tipShow(null); });
       dl.addEventListener("close", function () { briefAt = null; if (o.onBriefClose) o.onBriefClose(); });
       dl.addEventListener("cancel", function (e) { if (briefAt && briefAt.kind === "plan" && o.hold && o.hold()) e.preventDefault(); });

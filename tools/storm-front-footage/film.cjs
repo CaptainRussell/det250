@@ -120,7 +120,7 @@ async function shoot(id, look) {
     await host.evaluate(([src, kit]) => {
       const K = "d250-storm-front-host-v1", M = JSON.parse(localStorage[K]);
       (0, eval)("({" + src + "})").stage(M, window.SFEngine, (0, eval)("(" + kit + ")")(M, window.SFEngine));
-      /* an island belongs to whoever's garrison the scene put on it */
+      /* an island belongs to the side whose Outpost the scene put on it */
       SFEngine.SCENARIO.islands.forEach(i => { M.game.islands[i.id].holder = SFEngine.islandOwner(M.game, i); });
       const s = JSON.stringify(M); localStorage[K] = s; addEventListener("pagehide", () => { localStorage[K] = s; }); addEventListener("beforeunload", () => { localStorage[K] = s; });
     }, [fn.toString(), SCENES.__kit.toString()]);

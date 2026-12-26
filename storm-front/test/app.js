@@ -122,7 +122,7 @@ function whiteHtml() {
   h += whiteSupply(g);
   if (!SFFX.busy()) islWas = JSON.parse(JSON.stringify(g.islands));   /* who holds what waits for the playback */
   h += '<section class="card"><h3>Islands</h3>' + SC.islands.map(function (i) { var hd = ((islWas || g.islands)[i.id] || {}).holder;
-    return '<p class="brow"><span><b>' + esc(i.name) + "</b> <small>" + esc(i.note) + "</small></span><span class=\"hold " + (hd || "") + '">' + (hd ? NAME[hd] : "Not held") + "</span></p>"; }).join("") + "</section>";
+    return '<p class="brow"><span><b>' + esc(i.name) + "</b> <small>" + esc(i.note) + "</small></span><span class=\"hold " + (hd || "") + '">' + (hd ? NAME[hd] : "Unclaimed") + "</span></p>"; }).join("") + "</section>";
   return h + '<section class="card"><h3>Match</h3><p class="note">Seed ' + esc(g.seed) + ". The same seed and the same orders always play out the same way.</p></section>";
 }
 /* each staff's COA and perk, once they are locked in, and whether its bases are placed (Captain Russell, 20 Dec 2026) */

@@ -38,6 +38,8 @@ const lost = { usa: {}, china: {} };           // units lost by type
 const fuel = { usa: 0, china: 0 };
 const buys = { usa: {}, china: {} };
 const pair = {};                               // win rate by style pairing
+const claims = { first: { usa: [], china: [] }, n: { usa: 0, china: 0 }, lost: { usa: 0, china: 0 }, never: 0 };   // Outposts opened on islands
+const fights = { rolls: 0, days: 0 };
 const add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 
 for (const us of STY) for (const cn of STY) {
@@ -57,7 +59,14 @@ for (const us of STY) for (const cn of STY) {
     tot.games++; tot[g.winner]++; if (g.wonBy === "base") { byBase[g.winner]++; baseDays.push(g.turn); } pair[key][g.winner]++;
     tot.vp.usa += g.vp.usa; tot.vp.china += g.vp.china; tot.margin.push(g.vp.usa - g.vp.china);
     const byId = Object.fromEntries(g.units.map(u => [u.id, u]));
+    E.useMap(g.map, g.perks);
+    const got = {};
     for (const h of g.history) {
+      const gd = h.events.filter(e => e.k === "ground"); fights.rolls += gd.length; if (gd.length) fights.days++;
+      for (const e of h.events) {
+        if (e.k === "build" && e.what === "outpost" && E.islandAt(e.at[0], e.at[1])) { claims.n[e.side]++; if (!got[e.side]) { got[e.side] = 1; claims.first[e.side].push(h.turn); } }
+        if (e.k === "basefall" && !e.main && e.at && E.islandAt(e.at[0], e.at[1])) claims.lost[e.side === "usa" ? "china" : "usa"]++;
+      }
       for (const sd of E.SIDES) for (const b of (h.orders[sd] || {}).buy || []) add(buys[sd], b.item);
       for (const e of h.events) {
         if (e.k === "kill" && e.vp) add(src[e.side], "kills", e.vp);
@@ -71,7 +80,7 @@ for (const us of STY) for (const cn of STY) {
         }
       }
     }
-    E.useMap(g.map);
+    if (!got.usa && !got.china) claims.never++;
     for (const i of E.SCENARIO.islands) add(held[g.islands[i.id].holder || "none"], RANDOM ? "island with " + (i.bonus || "no bonus") : i.name);
     if (RANDOM) for (const k of [E.SCENARIO.layoutName, E.SCENARIO.islands.length + " islands"]) { lay[k] = lay[k] || { usa: 0, china: 0, draw: 0 }; lay[k][g.winner]++; }
   }
@@ -93,7 +102,10 @@ L.push(`## Where the points come from (average per game)`, ``, `| Source | USA |
 for (const k of ["island each turn", "island at the end", "kills", "Outposts destroyed", "Show of force", "penalties"]) L.push(`| ${k} | ${avg(src.usa[k] || 0)} | ${avg(src.china[k] || 0)} |`);
 L.push(``, `## Who holds each island at the end`, ``, `| Island | USA | China | Nobody |`, `|---|---|---|---|`);
 for (const nm of (RANDOM ? Object.keys(Object.assign({}, held.usa, held.china, held.none)).sort() : E.SCENARIO.islands.map(i => i.name))) L.push(`| ${nm} | ${pct(held.usa[nm] || 0)} | ${pct(held.china[nm] || 0)} | ${pct(held.none[nm] || 0)} |`);
-if (false) for (const i of E.SCENARIO.islands) L.push(`| ${i.name} | ${pct(held.usa[i.name] || 0)} | ${pct(held.china[i.name] || 0)} | ${pct(held.none[i.name] || 0)} |`);
+const mid = a => a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : "none", day1 = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : "none";
+L.push(``, `## Outposts on islands`, ``, `| | USA | China |`, `|---|---|---|`,
+  `| Matches where it claimed one | ${pct(claims.first.usa.length)} | ${pct(claims.first.china.length)} |`, `| First claim, average day (middle) | ${day1(claims.first.usa)} (${mid(claims.first.usa)}) | ${day1(claims.first.china)} (${mid(claims.first.china)}) |`,
+  `| Opened a match | ${avg(claims.n.usa)} | ${avg(claims.n.china)} |`, `| Lost a match | ${avg(claims.lost.usa)} | ${avg(claims.lost.china)} |`, ``, `Days with a ground fight: ${avg(fights.days)} a match, ${avg(fights.rolls)} attacks. Matches where nobody claimed an island: ${pct(claims.never)}.`);
 L.push(``, `## Losses (average per game)`, ``, `| Side | Units lost | Out of fuel | Most lost |`, `|---|---|---|---|`);
 for (const sd of E.SIDES) { const t = Object.values(lost[sd]).reduce((a, b) => a + b, 0); L.push(`| ${E.SIDE_NAME[sd]} | ${avg(t)} | ${avg(fuel[sd])} | ${sorted(lost[sd]).slice(0, 4).map(([k, n]) => name(k) + " " + avg(n)).join(", ")} |`); }
 L.push(``, `## What the computer staffs bought (per game)`, ``);

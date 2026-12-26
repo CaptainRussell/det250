@@ -22,7 +22,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'b-sqops':('Squadron Operations.jpg',.5,.6),'b-isr':('ISR Ops Center.jpg',.5,.45),'b-amh':('C-17 in hanger Air Mobility Hanger.webp',.5,.5),
 'b-ces':('Civil Engineering Squadron.avif',.5,.5),'b-wsa':('Weapons Storage Igloos.jpg',.6,.55),
 'u-pods':('Sniper Pod under Jet.avif',.5,.4),'u-boom':('Tanker Boom Upgrade.jpg',.5,.55),
- 'u-sigint':('Signals Intelligence.avif',.5,.5),'u-lraam':('Long range air to air AIM-120.jpg',.5,.5),'u-lift':('C-5 Loaded Strategic Airlift.jpg',.5,.6),
+ 'u-abm':('ABM Console.jpg',.5,.3),'u-sigint':('Signals Intelligence.avif',.5,.5),'u-lraam':('Long range air to air AIM-120.jpg',.5,.5),'u-lift':('C-5 Loaded Strategic Airlift.jpg',.5,.6),
  'u-farp':('Forward Fueling Points.jpg',.5,.5),'it-resupply':('Ammo Trailers.avif',.5,.55),'u-agile':('Agile Logistics.webp',.5,.5),
  'u-rrr':('USA Runway Repair.jpg',.5,.6),'u-erint':('Patriot Launch.jpg',.5,.4),
 'it-surge':('Surge Sortie.jpg',.5,.5),
@@ -33,7 +33,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'i-reinforce':('Reinforcements.jpg',.5,.5),'i-satout':('Satellite Outage.webp',.5,.5),'i-fuel':('Fuel Shortage.jpg',.5,.5),
  'packet-cover':('Packet Cover.webp',.5,.5),'packet-cover-2':('Packet Cover Option #2.jpg',.5,.5),
  # Captain Russell, 18 Dec 2026: photos in place of drawn icons (main effort, two upgrades, the cyber pair, brief tiles)
- 'u-sensor':('F-35 Cockpit.webp',.5,.3),'u-mags':('Munitions Bunker.jpg',.5,.5),
+ 'u-mags':('Munitions Bunker.jpg',.5,.5),
  'f-air':('Air to Air Missile.jpg',.5,.5),'f-strike':('B-2 Carpet Bomb Drop.jpg',.5,.3),'f-isr':('Intel Analyst Screen.png',.5,.5),
  'f-logistics':('Pallets onto C-17.jpg',.5,.45),
  # Captain Russell, 20 Dec 2026: Afterburners and Research replaced the Air superiority and Strike main efforts

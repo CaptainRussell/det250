@@ -57,7 +57,7 @@ const scenes = {
     seats: ["DIRMOBFOR"],
     stage(M, E, K) {
       K.clear(); K.day(3); K.b("usa", "amh", "usa-main");
-      K.u("usa", "kc46", 12, 8).parked = false; K.u("usa", "c17", 14, 6); K.u("usa", "garrison", 14, 6);
+      K.u("usa", "kc46", 12, 8).parked = false; K.u("usa", "c17", 14, 6); K.u("usa", "garrison", 14, 6); K.u("usa", "redhorse", 14, 6); /* they fly together: the garrison protects the engineers (Captain Russell, 26 Dec 2026) */
       /* the A3 sends this jet 2 cells past its fuel range: without the tanker it is lost at the end of the day */
       const a = K.u("usa", "f22", 10, 7); a.parked = false; K.order("usa", a, { to: [7, 9] });
       /* and this one just as far with no tanker near it, so the class sees what happens then (Captain Russell, 26 Dec 2026) */
@@ -67,7 +67,7 @@ const scenes = {
       await F.game({ y: 2 }); F.cue(1); await F.wait(1);
       await F.click([12, 8]); await F.wait(1.2); await F.rclick([9, 8]); await F.wait(1.8);
       F.cue(2); await F.click(act("tank")); await F.wait(1.8);
-      F.cue(3); await F.click([14, 6]); await F.wait(.8); await F.click('#sel [data-sel] >> C-17'); await F.wait(.8); await F.click(act("load")); await F.wait(.6); await F.click(act("loadlock")); await F.wait(1);
+      F.cue(3); await F.click([14, 6]); await F.wait(.8); await F.click('#sel [data-sel] >> C-17'); await F.wait(.8); await F.click(act("load") + " >> Garrison"); await F.wait(.5); await F.click(act("load") + " >> RED HORSE"); await F.wait(.6); await F.click(act("loadlock")); await F.wait(1);
       await F.rclick([11, 10]); await F.wait(1.6);
       F.cue(4); await F.act("resolve"); await F.until(() => /ran out of fuel/.test((document.querySelector(".fxcap") || {}).innerText || ""), 60); F.cue(5); await F.day(2);
     }
@@ -114,7 +114,7 @@ const scenes = {
     seats: ["A4/A7"],
     stage(M, E, K) {
       K.clear(); K.day(3); K.supply(12); K.b("usa", "ces", "usa-main"); K.b("usa", "sqops", "usa-main");
-      K.u("usa", "patriot", 13, 5, { ammo: 1 }); K.u("usa", "redhorse", 14, 9);
+      K.u("usa", "patriot", 13, 5, { ammo: 1 }); K.u("usa", "garrison", 11, 10); K.u("usa", "redhorse", 11, 10); /* ashore on Tavu Atoll: its Outpost claims the island (Captain Russell, 26 Dec 2026) */
       K.u("china", "h6k", 9, 5).parked = false; /* one cell past the SAM's normal vision */
       M.drafts.usa.buyA3 = [{ id: "q1", item: "bld:wsa", at: "usa-main" }];
     },
@@ -123,7 +123,7 @@ const scenes = {
       F.cue(2); await F.wait(.4); await F.click(act("reload")); await F.wait(1.4);
       await approvals(F); F.cue(3); await F.wait(1.2); await F.click('#sel [data-v="ok"]'); await F.wait(.8);
       await F.click("#sel " + act("okconfirm")); await F.wait(1);
-      F.cue(4); await F.click([14, 9]); await F.wait(1); await F.click(act("op")); await F.wait(1.2);
+      F.cue(4); await F.click([11, 10]); await F.wait(.8); await F.click("#sel [data-sel] >> RED HORSE"); await F.wait(1); await F.click(act("op")); await F.wait(1.2);
       await approvals(F); await F.wait(1); await F.click('#sel [data-v="ok"]'); await F.wait(.5); await F.click("#sel " + act("okconfirm")); await F.wait(2.4);
     }
   },
@@ -131,7 +131,7 @@ const scenes = {
     seats: ["A5"], days: 5, late: true, seed: 3,
     stage(M, E, K) {
       const d = M.drafts.usa; d.mainEffort = null; d.meLock = false; M.game.mePaid = null; d.approve = {}; d.learn = null; M.requests.usa = []; M.game.research.usa = 1; M.game.xp.usa = 6;
-      d.units = {}; d.mark = null; d.sat = null; M.game.track = {}; M.game.effects = []; K.clear(); K.day(6); K.vp(11, 9); M.game.research.usa = 1; M.game.xp.usa = 6; M.game.upgrades.usa.done = { [Object.keys(M.game.upgrades.usa.done)[0]]: 1 };
+      d.units = {}; d.mark = []; d.sat = null; M.game.track = {}; M.game.effects = []; K.clear(); K.day(6); K.vp(11, 9); M.game.research.usa = 1; M.game.xp.usa = 6; M.game.upgrades.usa.done = { [Object.keys(M.game.upgrades.usa.done)[0]]: 1 };
       K.u("usa", "f22", 11, 7).parked = false; K.u("usa", "e3", 12, 5).parked = false; K.u("china", "j35", 8, 7).parked = false; K.u("china", "garrison", 7, 6);
     },
     async play(F) {

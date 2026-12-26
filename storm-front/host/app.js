@@ -247,7 +247,7 @@ function tpPick() {
    aimed together (sat and sat2, 23 Dec 2026); each is taken when its own approval comes (SFEngine.satTake). */
 function satNow(sd) {
   var D = H.drafts[sd], took = E.satUsed(H.game, sd);
-  if (D.mark && D.mark.length && (D.approve || {})[E.spendKey("mark", D.mark)] === false) D.mark = [];   /* a denied track comes off */
+  if (D.mark && D.mark.length) D.mark = E.markIds(D).filter(function (id) { return (D.approve || {})[E.spendKey("mark", id)] !== false; });   /* a denied track comes off */
   if (took) { D.sat = [took.at[0], took.at[1]]; D.sat2 = null; return; }
   /* a test player JFACC approves the A2's photo aims at once */
   if (isTP(sd + ":JFACC")) { D.approve = D.approve || {}; E.actKeys(D).forEach(function (q) { if (D.approve[q.key] == null) D.approve[q.key] = true; }); }
@@ -513,6 +513,7 @@ function drawClock() {
   var ms = leftMs();
   el.textContent = H.phase === "orders" || H.phase === "plan" ? (H.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (H.left != null ? " paused" : "") : H.phase === "lobby" ? "Lobby" : H.phase === "over" ? "" : "Day " + (H.game.turn - 1) + " results";
   el.hidden = !el.textContent;
+  if (window.SFSound) SFSound.clock(H.phase === "orders" && H.left == null ? ms : null);
   el.className = "clock" + (H.phase === "orders" && ms != null && ms < 30000 && H.left == null ? (ms < 10000 ? " low crit" : " low") : "");
 }
 function seatBoard(ro) {

@@ -6,12 +6,13 @@ A near mirror match: both sides share the core rules, seats, buildings, planning
 
 - Six staff seats with the same titles (JFACC, DIRMOBFOR, A2, A3, A4/A7, A5/A9).
 - Starting force: 8 units at the Main Base (1 air superiority fighter, 1 stealth multirole fighter, 1 airlifter, 1 garrison, 1 radar plane, 1 SAM battery, 1 engineer team, the satellite), 10 supply, 1 research point, no buildings and no Outposts.
-- Income: 8 supply a day from the Main Base, 2 from each open Outpost, plus islands. 5 XP a day, more for islands held and enemies destroyed; 10 XP make 1 research point.
-- Bases: a Main Base has 6 hit points (destroying it wins the match at once), an Outpost 3 (8 VP, and its buildings go with it). Outposts cost 5 supply, up to 3 at a time, and an engineer team (RED HORSE for the USA, Airfield engineers for China, same numbers) builds each one: it stays put and the Outpost opens at the end of the next day. The same team repairs damaged bases (2 supply: runway open and up to 2 hit points back by the end of the next day). Bases can be struck from day 1.
+- Income: 8 supply a day from the Main Base, 2 from each open Outpost, plus islands. 5 XP a day, more for islands claimed and enemies destroyed; 10 XP make 1 research point.
+- Bases: a Main Base has 6 hit points (destroying it wins the match at once), an Outpost 3 (8 VP, and its buildings go with it). An Outpost claims the island it stands on, and a garrison protects it: every garrison ashore attacks an enemy on its island once a day at 55%. Outposts cost 5 supply, one to an island and up to 2 on home land, and an engineer team (RED HORSE for the USA, Airfield engineers for China, same numbers) builds each one: it stays put and the Outpost opens at the end of the next day. The same team repairs damaged bases (2 supply: runway open and up to 2 hit points back by the end of the next day). Bases can be struck from day 1.
 - The same production buildings, support buildings, and the same decoys. The same SAM postures (Enhanced Sensors, Rapid Deployment), 4 missiles a SAM, reloads (2 a day, 1 more per Munitions Storage) and SAM airlift. SAMs and engineer teams move 2 cells a day over land.
 - The same five COAs and the same five main efforts.
+- Airlifters carry 2 garrisons or engineer teams, or one SAM.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries (Patriot / HQ-9) start with the same numbers too.
-- The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), Track and Target (a radar plane follows one enemy unit a day), and tankers that refuel within 3 cells.
+- The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), Track and Target (a radar plane follows one enemy unit a day, up to 8 cells away; two with the USA's Air battle managers), and tankers that refuel within 3 cells.
 - Kill points are a quarter of the unit's listed cost before Mass production, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.
 
 ## Aircraft that differ
