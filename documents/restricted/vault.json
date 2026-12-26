@@ -138,6 +138,13 @@
    "term": "fall-2026",
    "title": "OPORD Week 16",
    "size": 4421424
+  },
+  {
+   "id": "gmca-wear-policy",
+   "group": "plans",
+   "kind": "wear",
+   "title": "GMCA Local Wear Policy",
+   "size": 261200
   }
  ]
 }

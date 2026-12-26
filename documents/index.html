@@ -124,13 +124,13 @@ function docRow(d, s){
 }
 // Restricted files carry a term (restricted/vault.json); the first of data/documents.js "terms"
 // is the current semester. Older terms live on the archive page (Captain Russell, 12 Dec 2026),
-// and a file with no term (the Cadre Additional Duties Roster) is always current.
+// and a file with no term (the Cadre Additional Duties Roster, the GMCA wear policy) is always current.
 const TERMS = window.D250_DOC_TERMS || [], CUR = TERMS[0] || {id:"", name:""};
 const isCurrent = f => !f.term || f.term === CUR.id;
-const kindOf = f => f.kind || (/oplan/.test(f.id) ? "oplan" : /policy/.test(f.id) ? "policy" : /duties/.test(f.id) ? "duties" : "");
-const PLAN_SUB = {oplan:"Wing structure, LLAB plan", policy:"Conduct, uniforms, PT", duties:"Cadre duties memo"};
+const kindOf = f => f.kind || (/oplan/.test(f.id) ? "oplan" : /policy/.test(f.id) ? "policy" : /duties/.test(f.id) ? "duties" : /wear/.test(f.id) ? "wear" : "");
+const PLAN_SUB = {oplan:"Wing structure, LLAB plan", policy:"Conduct, uniforms, PT", duties:"Cadre duties memo", wear:"Duty tab and lapel pin"};
 // Card pictures for the locked rows (tools/doc-card-art.py): the Det 250 patch with the plan's name.
-const PLAN_ART = {oplan:"art/fall-2026-oplan.webp", policy:"art/fall-2026-policy-packet.webp", duties:"art/cadre-additional-duties.webp"};
+const PLAN_ART = {oplan:"art/fall-2026-oplan.webp", policy:"art/fall-2026-policy-packet.webp", duties:"art/cadre-additional-duties.webp", wear:"art/gmca-wear-policy.webp"};
 const artIcon = src => `<span class="di art" aria-hidden="true"><img src="${esc(src)}" alt="" width="46" height="46" loading="lazy"></span>`;
 function fileRow(f){
   const k = kindOf(f);

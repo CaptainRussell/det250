@@ -12,7 +12,7 @@
              OPORD belongs to. Files of the current semester (the first in "terms")
              show on the main page and the OPORDs page; older semesters move to the
              archive page (documents/archive/) by themselves. A file with no term
-             (the Cadre Additional Duties Roster) is always current and is simply
+             (the Cadre Additional Duties Roster, the GMCA wear policy) is always current and is simply
              replaced when it changes.
              stack: the section's card sits under the section before it, in the same
              column (AFROTC Templates under AFROTC publications), so the page keeps
