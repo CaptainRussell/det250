@@ -144,7 +144,7 @@ function lockPosture(st, side, id, mode) {
   u.mode = mode; u.modeDay = st.turn; return true;
 }
 /* Airlift cargo (Captain Russell, 21 Dec 2026): an airlifter starts empty. On or off a base it loads garrisons
-   (up to its slots) or one SAM battery from that cell, and the choice is LOCKED IN like a SAM posture: it takes effect
+   and engineer teams (1 space each) or a SAM battery (2 spaces) from that cell, and the choice is LOCKED IN like a SAM posture: it takes effect
    at once and stays aboard until it lands. Garrisons are real units bought in Force Development (Captain Russell,
    21 Dec 2026: no troops from thin air); a packed unit rides with the airlifter and can't fire, move or be seen.
    u.cargo is the list of unit ids aboard (null when empty); each packed unit has aboard = the airlifter's id. */
@@ -153,14 +153,19 @@ function cargoUnits(st, u) { return cargoOf(u).map(function (id) { return unitBy
 function cargoCap(st, u) { var d = def(u); return d && d.carry ? d.carry + (has(st, u.side, "lift") ? 1 : 0) : 0; }
 function garrisonUnitsAboard(st, u) { return cargoUnits(st, u).filter(function (q) { return q.type === "garrison"; }); }
 function garrisonsAboard(st, u) { return garrisonUnitsAboard(st, u).length; }
-/* a SAM battery or an engineer team: it lands on its own land, or an island the enemy isn't alone on. A SAM fills the airlifter alone. */
+/* a SAM battery or an engineer team: it lands on its own land, or an island the enemy isn't alone on. */
 function bigLoad(q) { return !!q && q.type !== "decoy" && !!(def(q).sam || def(q).eng); }
+/* Spaces a load takes (Captain Russell, 26 Dec 2026): a SAM battery 2, so with Strategic airlift a garrison or a team flies with it. */
+function spaceOf(q) { return def(q).sam ? 2 : 1; }
+function spacesOf(qs) { return qs.reduce(function (n, q) { return n + spaceOf(q); }, 0); }
 function bigsAboard(st, u) { return cargoUnits(st, u).filter(bigLoad); }
 function aboardSam(st, u) { return bigsAboard(st, u)[0] || null; }
 function cargoEmpty(st, u) { return !cargoUnits(st, u).length; }
-/* Slots still free (Captain Russell, 25 Dec 2026): a part-loaded C-17 with Strategic airlift takes a second load. */
-function cargoRoom(st, u) { var all = cargoUnits(st, u); return all.some(function (q) { return def(q).sam; }) ? 0 : Math.max(0, cargoCap(st, u) - all.length); }
+/* Spaces still free (Captain Russell, 25 Dec 2026): a part-loaded C-17 with Strategic airlift takes a second load. */
+function cargoRoom(st, u) { return Math.max(0, cargoCap(st, u) - spacesOf(cargoUnits(st, u))); }
 function loadList(what) { return (Array.isArray(what) ? what : what ? [what] : []).map(String).filter(function (id, i, a) { return a.indexOf(id) === i; }); }
+/* The big loads an airlifter sets down today (order lift): one unit id, or a list when a SAM and a team land together. */
+function liftOrder(ids) { return ids.length > 1 ? ids : ids[0]; }
 function sameLoad(a, b) { return loadList(a).slice().sort().join() === loadList(b).slice().sort().join(); }
 /* Units on this airlifter's cell that it could load, on a base or off one (Captain Russell, 25 Dec 2026): its side's garrisons and SAM batteries, not already aboard. */
 function loadable(st, u) {
@@ -177,14 +182,12 @@ function loadWhy(st, side, u, what) {
   var qs = ids.map(function (id) { return unitById(st, id); });
   for (var i = 0; i < qs.length; i++) {
     var q = qs[i];
-    if (!q || !q.alive || q.side !== side || !(q.type === "garrison" || bigLoad(q))) return "Pick your own garrisons, one SAM battery or one engineer team.";
+    if (!q || !q.alive || q.side !== side || !(q.type === "garrison" || bigLoad(q))) return "Pick your own garrisons, SAM batteries or engineer teams.";
     if (q.work) return q.label + " is at work.";
     if (q.x !== u.x || q.y !== u.y) return q.label + " must be in the same cell.";
     if (q.aboard) return q.label + " is already aboard.";
   }
-  var cap = cargoCap(st, u), n = qs.length + cargoUnits(st, u).length;
-  if (n > 1 && qs.some(function (q) { return def(q).sam; })) return "A SAM battery fills the whole airlifter.";
-  if (n > cap) return "It carries " + cap + (cap > 1 ? " garrisons or engineer teams." : " garrison, SAM battery or engineer team.");
+  if (spacesOf(qs) > cargoRoom(st, u)) return "It has " + cargoCap(st, u) + " spaces. A SAM battery takes 2, a garrison or engineer team 1.";
   return "";
 }
 /* orders: the side's draft, so whatever a unit was told to do before it was packed is dropped (it rides along now). */
@@ -391,6 +394,8 @@ function fishSeen(st, x, y) { return active(st, "fishing").length > 0 && seaCell
 /* Tailwinds: every aircraft moves WIND cells farther. Fuel range: that much longer in a tailwind, shorter in a fuel shortage. */
 var WIND = 2;
 function windMove(st) { return active(st, "tailwind").length ? WIND : 0; }
+/* Supercruise: the F-22 and F-35A move 1 farther, and their fuel range is 1 longer (Captain Russell, 26 Dec 2026) */
+function cruises(st, u) { return (u.type === "f22" || u.type === "f35") && has(st, u.side, "cruise"); }
 function windFuel(st) { return windMove(st) - (active(st, "shortage").length ? WIND : 0); }
 /* World spotlight: everything the island nearest the middle of the map gives counts double until the match ends */
 function spotOf(st, isl) { return st && isl && active(st, "spotlight").some(function (e) { return e.island === isl.id; }) ? 2 : 1; }
@@ -978,7 +983,7 @@ function moveAllowance(st, u, orders) {
   if (u.rest === st.turn) return 0;                                   /* sits out after a surge */
   if (u.aboard) return 0;                                             /* packed: it rides with its airlifter */
   if (u.work) return 0;                                               /* an engineer team at work stays put */
-  var m = d.move + ((u.type === "f22" || u.type === "f35") && has(st, u.side, "cruise") ? 1 : 0);
+  var m = d.move + (cruises(st, u) ? 1 : 0);
   if (isAir(u) && u.parked && damaged(u)) return 0;               /* in for repair */
   if (isAir(u) && u.parked) {
     var place = fieldAt(st, u.side, u.x, u.y), b = baseAt(st, u.x, u.y);
@@ -1128,7 +1133,7 @@ function odds(st, a, t, kind, ctx) {
   if (kind === "sead") { add(da.short + " anti-radiation missile", 3); if (def(t).sam && samMode(t) === "sensors") add("Radar on (Enhanced Sensors)", 1); }
   if (kind === "sam") { if (a.type === "garrison") add("Island missiles", ISL_MSL.power); else add(da.short, da.sam); add(def(t).short + " evades", -(def(t).evade || 0)); }
   if (kind === "intercept") {
-    add(da.short, da.sam); if (has(st, a.side, "mdef")) add("Missile defense", 1);
+    add(da.short, da.sam);
     if (ctx.salvoStealth) add("Stealthy missile", -1);
   }
   if (kind === "strike" || kind === "salvo") {
@@ -1402,7 +1407,7 @@ function validate(st, side, orders) {
     }
     if (o.mode && postureLocked(st, u)) { /* locked in today: it stays as it is */ }
     else if (o.mode) { if (d.sam && u.type !== "decoy" && SAM_MODES[o.mode]) c.mode = o.mode; else errors.push(name + ": no posture to set."); }
-    var loads = 0, gAboard = d.carry ? garrisonsAboard(st, u) : 0, big = d.carry ? bigsAboard(st, u) : [];
+    var gAboard = d.carry ? garrisonsAboard(st, u) : 0, big = d.carry ? bigsAboard(st, u) : [];
     /* a load order (computer staffs; a person's screen locks it in at once) loads on this base before it flies */
     if (o.load && d.carry) {
       var lw = loadWhy(st, side, u, o.load);
@@ -1418,7 +1423,7 @@ function validate(st, side, orders) {
       if (!d.carry) errors.push(name + ": can't carry a garrison.");
       else if (!gAboard) errors.push(name + ": no garrison aboard. Buy one in Force Development, then load it and lock it in.");
       else if (!islandAt(end[0], end[1])) errors.push(name + ": a garrison drops only on an island.");
-      else { c.drop = true; loads++; }   /* the garrison was paid for when it was bought */
+      else c.drop = true;   /* the garrison was paid for when it was bought */
     }
     /* An engineer team that stays put starts an Outpost where it stands (Captain Russell, 24 Dec 2026) */
     if (o.op) {
@@ -1441,12 +1446,15 @@ function validate(st, side, orders) {
     /* airlift a SAM (Captain Russell, 21 Dec 2026): the airlifter starts the day on one of its bases in the SAM's cell
        and flies it to land its side holds, home coast or island, in place of garrisons */
     if (o.lift) {
-      var sam = unitById(st, o.lift), sw = sam && !(c.drop && def(sam).eng) ? setDownWhy(st, side, sam, end[0], end[1]) : "";   /* a team lands behind the garrison aboard with it */
-      if (!d.carry) errors.push(name + ": can't carry it.");
-      else if (!sam || big.indexOf(sam) < 0) errors.push(name + ": load it first: in its cell, pick it as the cargo and lock it in.");
-      else if (loads && !def(sam).eng) errors.push(name + ": it has no room.");
-      else if (sw) errors.push(name + ": can't land " + sam.label + ". " + sw);
-      else { c.lift = sam.id; loads++; }
+      var downs = [];
+      loadList(o.lift).forEach(function (lid) {
+        var sam = unitById(st, lid), sw = sam && !c.drop ? setDownWhy(st, side, sam, end[0], end[1]) : "";   /* it lands behind the garrison aboard with it */
+        if (!d.carry) errors.push(name + ": can't carry it.");
+        else if (!sam || big.indexOf(sam) < 0) errors.push(name + ": load it first: in its cell, pick it as the cargo and lock it in.");
+        else if (sw) errors.push(name + ": can't land " + sam.label + ". " + sw);
+        else downs.push(sam.id);
+      });
+      if (downs.length) c.lift = liftOrder(downs);
     }
     if (damaged(u)) {
       if (o.strike || o.salvo || o.drop || o.lift || o.load) errors.push(name + " is damaged: it can't strike or carry today.");
@@ -1464,8 +1472,11 @@ function validate(st, side, orders) {
   });
   Object.keys(out.units).forEach(function (id) {
     var c = out.units[id]; if (!c.lift) return;
-    if (liftedSam[c.lift]) { errors.push(unitById(st, id).label + ": " + unitById(st, c.lift).label + " is already moving today."); delete c.lift; return; }
-    liftedSam[c.lift] = true;
+    var free = loadList(c.lift).filter(function (q) {
+      if (liftedSam[q]) { errors.push(unitById(st, id).label + ": " + unitById(st, q).label + " is already moving today."); return false; }
+      return liftedSam[q] = true;
+    });
+    if (free.length) c.lift = liftOrder(free); else delete c.lift;
   });
   /* SAM and bomber reloads (A4/A7, Captain Russell, 21 Dec 2026): a reload fills a SAM's missiles or puts one salvo
      on a bomber parked at a base or strip; the side gets reloadsFor(st, side) a day */
@@ -1698,10 +1709,15 @@ function resolve(prev, rawOrders) {
   }
   SIDES.forEach(function (s) {
     Object.keys(O[s].units).forEach(function (id) {
-      var o = O[s].units[id], a = unitById(st, id), q = o.lift && unitById(st, o.lift); if (!q || !a.alive || !q.alive || q.aboard !== a.id || def(q).eng) return;   /* an engineer team lands with the garrisons (step 7) */
-      if (!canLand(s, a, q)) return;
-      unload(st, a, q);
-      log({k: "move", land: true, carrier: a.id, side: s, unit: q.id, from: [q.x, q.y], at: [q.x, q.y], text: SIDE_NAME[s] + " " + a.label + " lands " + q.label + " on " + placeOf(q.x, q.y) + "."});
+      var o = O[s].units[id], a = unitById(st, id); if (!o.lift || !a.alive) return;
+      loadList(o.lift).forEach(function (lid) {
+        var q = unitById(st, lid), isl = islandAt(a.x, a.y);
+        if (!q || !q.alive || q.aboard !== a.id || def(q).eng) return;   /* an engineer team lands with the garrisons (step 7) */
+        if (o.drop && isl && enemyAlone(st, s, isl)) return;             /* and so does a SAM whose garrison clears the way first */
+        if (!canLand(s, a, q)) return;
+        unload(st, a, q);
+        log({k: "move", land: true, carrier: a.id, side: s, unit: q.id, from: [q.x, q.y], at: [q.x, q.y], text: SIDE_NAME[s] + " " + a.label + " lands " + q.label + " on " + placeOf(q.x, q.y) + "."});
+      });
     });
   });
   var ME = {usa: O.usa.mainEffort, china: O.china.mainEffort};
@@ -1992,7 +2008,7 @@ function resolve(prev, rawOrders) {
     var TR = tankerReach(st, s);
     function near(u) { return nearField(st, s, u.x, u.y); }
     var burn = ME[s] === "burn" ? 1 : 0;              /* Afterburners: fuel range 1 longer today */
-    function rch(u) { return Math.max(0, def(u).reach + burn + windFuel(st)); }   /* Tailwinds, Fuel shortage */
+    function rch(u) { return Math.max(0, def(u).reach + (cruises(st, u) ? 1 : 0) + burn + windFuel(st)); }   /* Tailwinds, Fuel shortage */
     /* the tankers' refuel plans first (Captain Russell, 21 Dec 2026): a planned aircraft goes to its own tanker when
        that tanker is in reach and has fuel to give; everyone else, and a plan that can't be met, falls back to the
        nearest tanker with fuel left */
@@ -2076,15 +2092,18 @@ function resolve(prev, rawOrders) {
     });
   });
 
-  /* the engineer teams the airlifters carried, once every garrison is ashore */
+  /* the engineer teams the airlifters carried, and a SAM still waiting on its garrison, once every garrison is ashore */
   SIDES.forEach(function (s) {
     Object.keys(O[s].units).forEach(function (id) {
-      var a = unitById(st, id), q = O[s].units[id].lift && unitById(st, O[s].units[id].lift);
-      if (!q || !def(q).eng || !a.alive || !q.alive || q.aboard !== a.id) return;
-      if (damaged(a)) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " was damaged and couldn't land " + q.label + "."}); return; }
-      if (!canLand(s, a, q)) return;
-      unload(st, a, q);
-      log({k: "drop", side: s, at: [a.x, a.y], unit: q.id, carrier: a.id, text: SIDE_NAME[s] + " " + a.label + " lands " + q.label + " on " + placeOf(a.x, a.y) + "."});
+      var o = O[s].units[id], a = unitById(st, id); if (!o.lift || !a.alive) return;
+      loadList(o.lift).forEach(function (lid) {
+        var q = unitById(st, lid);
+        if (!q || !(def(q).eng || o.drop) || !q.alive || q.aboard !== a.id) return;
+        if (damaged(a)) { log({k: "info", side: s, at: [a.x, a.y], text: SIDE_NAME[s] + " " + a.label + " was damaged and couldn't land " + q.label + "."}); return; }
+        if (!canLand(s, a, q)) return;
+        unload(st, a, q);
+        log({k: "drop", side: s, at: [a.x, a.y], unit: q.id, carrier: a.id, text: SIDE_NAME[s] + " " + a.label + " lands " + q.label + " on " + placeOf(a.x, a.y) + "."});
+      });
     });
   });
 
@@ -2386,7 +2405,7 @@ function view(st, side, draft, theirs) {
 /* Where an aircraft would end its turn, against its reach: {near, reach, ok}. Tankers aren't counted. */
 function fuelCheck(st, u, at, orders) {
   var d = def(u); if (!isAir(u) || !d.reach) return null;
-  var reach = Math.max(0, d.reach + (orders && orders.mainEffort === "burn" ? 1 : 0) + windFuel(st));
+  var reach = Math.max(0, d.reach + (cruises(st, u) ? 1 : 0) + (orders && orders.mainEffort === "burn" ? 1 : 0) + windFuel(st));
   if (fieldAt(st, u.side, at[0], at[1])) return {near: 0, reach: reach, ok: true, landing: true};
   var near = nearField(st, u.side, at[0], at[1]);
   return {near: near, reach: reach, ok: near <= reach};
@@ -2484,7 +2503,7 @@ var Engine = {
   DAYS: DAYS, cleanDays: cleanDays, setDays: setDays, useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, ISL_BONUS: ISL_BONUS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk, islandVp: islandVp, islandBonus: islandBonus,
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
-  odds: odds, pctFor: pctFor, rollFor: rollFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, tankCap: tankCap, markIds: markIds, marksOk: marksOk, trackEach: trackEach, trackCap: trackCap, trackPlan: trackPlan, trackAdd: trackAdd, trackFits: trackFits, TRACK_R: TRACK_R, trackOf: trackOf, markOk: markOk, trackRadar: trackRadar, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, moveRoute: moveRoute, airTaken: airTaken, moveAllowance: moveAllowance,
+  odds: odds, pctFor: pctFor, rollFor: rollFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, cruises: cruises, spaceOf: spaceOf, spacesOf: spacesOf, loadList: loadList, liftOrder: liftOrder, tankCap: tankCap, markIds: markIds, marksOk: marksOk, trackEach: trackEach, trackCap: trackCap, trackPlan: trackPlan, trackAdd: trackAdd, trackFits: trackFits, TRACK_R: TRACK_R, trackOf: trackOf, markOk: markOk, trackRadar: trackRadar, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, moveRoute: moveRoute, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   sensorOf: sensorOf, fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, talentOf: talentOf, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
   /* week 3 */

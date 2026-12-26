@@ -36,7 +36,7 @@ There are no starting traits (Captain Russell, 25 Dec 2026). What used to be a t
 |---|---|---|
 | Idea | Quality and reach: better jets, farther legs, more to see | Mass and home field: missiles, a wall of SAMs, more units |
 | Branches | Air Dominance, Global Reach, Information Advantage | Rocket Force, Integrated Air Defense, Mass |
-| Top talents | First look, first shot; Island bases; Signals intelligence | Rapid relaunch; Layered defense; Mass production |
+| Top talents | First look, first shot; Island bases; Satellite constellation | Rapid relaunch; Layered defense; Mass production |
 
 Only China has a unit of its own, the **DF-26 battery** (cost 6, A3; the DF-26 talent brings one at once, and buying more needs the Weapons Storage Area too): it moves 1 cell a day over land and fires at any cell within 8 every other day, 2 damage, intercepted like a salvo. The CCA wingman, the ACE strip, Decentralized execution and Rapid fielding left the game the same day.
 

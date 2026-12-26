@@ -2,6 +2,19 @@
 
 Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
 
+## Persistent surveillance, Supercruise and SAM airlift (26 Dec 2026)
+
+Captain Russell's changes: Persistent surveillance (a free RQ-4) replaced Missile defense, Signals intelligence and Satellite constellation traded places, Supercruise adds 1 fuel range for the F-22 and F-35A, and a SAM battery takes 2 of an airlifter's spaces, so a garrison or an engineer team can fly with it once Strategic airlift adds a third. 225 matches a row, every pairing of the three styles:
+
+| Map | | USA wins | China wins | Draws |
+|---|---|---|---|---|
+| Classic | Before | 52% | 45% | 3% |
+| Classic | After | 48% | 50% | 2% |
+| Random | Before | 54% | 42% | 4% |
+| Random | After | 51% | 47% | 2% |
+
+Each side still wins about half. The computers don't yet fly a SAM and a garrison together.
+
 ## Outposts claim islands (26 Dec 2026)
 
 Captain Russell's change: an island belongs to the side with an Outpost on it, and garrisons fight by default to protect the engineers and the Outpost. Track and Target now reaches 8 cells, and Air battle managers (two tracks a radar plane) replaced Sensor fusion. The computer staff learned to fly a garrison and an engineer team together. 270 Classic matches and 225 on random maps, every pairing of the three styles:
