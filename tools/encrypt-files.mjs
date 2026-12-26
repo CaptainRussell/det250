@@ -8,7 +8,7 @@
 //     "title":"Spring 2027 OPLAN","src":"C:/.../OPLAN.pdf"}, ...]
 //   group is "plans" or "opords". term is the semester id from data/documents.js "terms"
 //   (leave it out for a file that is always current, like the Cadre Additional Duties
-//   Roster, which is just replaced). kind (plans only): "oplan", "policy" or "duties",
+//   Roster, which is just replaced). kind (plans only): "oplan", "policy", "duties" or "wear",
 //   for the card picture. Start ids with the term (spring-2027-opord-week-01) so a new
 //   semester never overwrites an old one. src paths are relative to list.json.
 //
