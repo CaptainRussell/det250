@@ -1,6 +1,6 @@
 /* written by tools/storm-front-footage/film.cjs: each clip's length and [seconds, step] marks */
 window.SF_CLIPS = {
-"maps": {"len":22.92,"cues":[[0,1],[3.92,2],[7.84,3],[11.76,4],[19,5]],"v":"my62ohfv"},
+"maps": {"len":9.88,"cues":[[0,1]],"v":"my641dvw"},
 "jfacc": {"len":30.64,"cues":[[0,1],[4.6,2],[12.68,3]],"v":"my635683"},
 "mob": {"len":52.08,"cues":[[0,1],[9.32,2],[13.68,3],[31.48,4]],"v":"my635683"},
 "a3": {"len":49.32,"cues":[[0,1],[16.24,2],[28.4,3],[39.8,4]],"v":"my635683"},
