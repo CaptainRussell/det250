@@ -1229,11 +1229,12 @@ function make(cfg) {
       if (bv) {
         cls.push("base", b.side);
         if (ui.base === b.id && cls.indexOf("selcell") < 0) cls.push("selcell");
-        /* the Main Base is its picture and its flag (27 Dec 2026); the word shows only once it is cratered or destroyed */
-        if (b.kind !== "main" || bv.out || bv.runway === "cratered") inner += '<span class="btag' + (bv.out ? " out" : bv.runway === "cratered" ? " crater" : "") + (ui.base === b.id ? " on" : "") + '">' + (b.kind === "main" ? "MAIN" : "OP " + (/(\d+)$/.exec(b.name) || ["", "1"])[1]) + (bv.out ? "" : baseBar(bv)) + "</span>";
+        /* a base is its picture and its flag (27 Dec 2026), an Outpost a smaller one; the word shows only once it is cratered or destroyed */
+        var opSh = b.kind !== "main" && (at[k] || []).length ? " shared" : "";
+        if (bv.out || bv.runway === "cratered") inner += '<span class="btag' + (bv.out ? " out" : bv.runway === "cratered" ? " crater" : "") + (ui.base === b.id ? " on" : "") + '">' + (b.kind === "main" ? "MAIN" : "OP " + (/(\d+)$/.exec(b.name) || ["", "1"])[1]) + (bv.out ? "" : baseBar(bv)) + "</span>";
         if (b.kind === "main") inner += '<span class="bldg main ' + b.side + (bv.out ? " stale" : "") + ((at[k] || []).length ? " shared" : "") + '">' + SFShape.svg("main") + (bv.out || bv.runway === "cratered" ? "" : baseBar(bv)) + (!bv.out && bv.hp != null && bv.hp < baseMax(bv) ? CRACK : "") + "</span>";
-        if (b.kind !== "main") inner += '<span class="bldg op ' + b.side + (bv.out ? " stale" : "") + ((at[k] || []).length ? " shared" : "") + '">' + img("base-op-" + b.side + ".webp", "", "") + (!bv.out && bv.hp != null && bv.hp < baseMax(bv) ? CRACK : "") + "</span>";
-        if (b.kind === "main") inner += '<span class="bflag' + (yy === 0 ? " low" : "") + '">' + img(flagArt(b.side), "", NAME[b.side] + " flag") + "</span>";
+        if (b.kind !== "main") inner += '<span class="bldg op ' + b.side + (bv.out ? " stale" : "") + ((at[k] || []).length ? " shared" : "") + '">' + SFShape.svg("outpost") + (bv.out || bv.runway === "cratered" ? "" : baseBar(bv)) + (!bv.out && bv.hp != null && bv.hp < baseMax(bv) ? CRACK : "") + "</span>";
+        if (b.kind === "main" || !bv.out) inner += '<span class="bflag' + (b.kind === "main" ? "" : " op" + opSh) + (yy === 0 ? " low" : "") + '">' + img(flagArt(b.side), "", NAME[b.side] + " flag") + "</span>";
       }
       (bat[k] || []).forEach(function (q) {
         if (ui.bview && ui.bview.id === q.id && cls.indexOf("selcell") < 0) cls.push("selcell");
@@ -1605,7 +1606,7 @@ function make(cfg) {
         /* a new building shows on its own tile, the size it will be, dashed until approved */
         if (what === "site") { out += '<span class="plan bplan ' + set.s + (wait ? " wait" : "") + '" style="--px:' + E.hexLeft(c[0], c[1]) + ";--py:" + (E.hexTop(c[0], c[1]) + E.HEX_H / 2 - .5) + '"><span class="bldg ' + set.s + '">' + SFShape.svg(to.site) + "</span></span>"; return; }
         out += '<span class="plan dplan oplan ' + set.s + (wait ? " wait" : "") + (c[0] >= SC.w - 1 ? " right" : "") + (c[1] + i + 1 > SC.h - 1 ? " up" : "") + '" style="--px:' + E.hexLeft(c[0], c[1]) + ";--py:" + (E.hexTop(c[0], c[1]) + E.HEX_H * .75 - 1) + ";--pi:" + i + ";--st:" + (white ? SIDE_TONE[set.s] : seatTone("A4/A7")) + ";--rx:" + (E.mapW() - 1 - E.hexLeft(c[0], c[1])) + '">' +
-          (fix ? WRENCH + "<b>Repair</b>" : img("base-op-" + set.s + ".webp", "opi", "") + "<b>Outpost</b>") + "</span>";
+          (fix ? WRENCH + "<b>Repair</b>" : SFShape.svg("outpost", 0, "opi") + "<b>Outpost</b>") + "</span>";
       });
     });
     return out ? '<div class="plans" aria-hidden="true">' + out + "</div>" : "";

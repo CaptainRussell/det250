@@ -55,6 +55,9 @@ var BLDG = {
   /* the Main Base: a headquarters with its control tower, and the runway in front */
   main: box("M4 92V79h92v13z") + '<path d="M12 85.5h12M32 85.5h12M56 85.5h12M76 85.5h12" stroke="var(--ua)" stroke-width="3.5"/>' + box("M44 78V46h50v32z") + lit("M47 49h44v8H47z") + dark("M52 62h8v7h-8zM65 62h8v7h-8zM78 62h8v7h-8z") +
     box("M15 78l4-46h16l4 46z") + lit("M18 75l4-40h5v40z") + box("M7 32L13 12h28l6 20z") + dark("M14 28l4-12h18l4 12z") + lit("M17 26l3-8h6l-1 8zM28 18h7l2 8h-9z") + '<path d="M27 12V3" stroke="var(--uk)" stroke-width="5" stroke-linecap="round"/>',
+  /* an Outpost, the Main Base's small cousin: a watchtower and a shelter behind a wall (Captain Russell, 27 Dec 2026) */
+  outpost: box("M54 66V52c0-10 8-17 18-17s18 7 18 17v14z") + lit("M58 63V52c0-8 6-13 14-13v7c-5 0-7 3-7 8v9z") + box("M17 66l3-32h18l3 32z") + lit("M21 63l2-26h6v26z") + box("M9 35l5-19h30l5 19z") + dark("M16 31l3-11h20l3 11z") + lit("M19 29l2-7h6l-1 7zM30 22h7l2 7h-9z") + '<path d="M29 16V5" stroke="var(--uk)" stroke-width="5" stroke-linecap="round"/>' +
+    box("M4 92V64h12v6h12v-6h12v6h20v-6h12v6h12v-6h12v28z") + lit("M8 74h84v6H8z") + dark("M41 92V80h18v12z"),
   /* a fighter in its shelter */
   sqops: box("M6 86V54C6 30 26 16 50 16s44 14 44 38v32z") + lit("M9 83V54C9 33 27 19 50 19v14C35 33 24 41 24 56v27z") + dark("M24 86V56c0-14 11-23 26-23s26 9 26 23v30z") +
     lit("M50 44l5 12 15 12v5l-15-2-2 8h-6l-2-8-15 2v-5l15-12z"),
