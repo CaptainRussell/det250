@@ -117,9 +117,8 @@ h2.t small{display:block;font-size:24px;color:#b2b3b8;font-weight:600;letter-spa
 /* the footage: a clip of the real game (tools/storm-front-footage films it), its steps lit in time at the left */
 .clip{position:relative}
 .clip video{display:block;width:1112px;height:625.5px;border-radius:14px;background:#14161d;border:1px solid #34343c;box-shadow:0 20px 50px rgba(0,0,0,.45);cursor:pointer;box-sizing:border-box}
-/* the bar under a clip stays out of the way until the pointer is on the footage (Captain Russell, 25 Dec 2026: less clutter) */
-.cbar{display:flex;align-items:center;gap:12px;margin-top:10px;opacity:0;transition:opacity .2s}
-.clip:hover .cbar,.cbar:focus-within{opacity:1}
+/* the bar under a clip always shows, so the class can see how far along it is (Captain Russell, 27 Dec 2026; it used to wait for the pointer) */
+.cbar{display:flex;align-items:center;gap:12px;margin-top:10px}
 .cbar button{padding:7px 16px;border-radius:999px;border:1px solid #34343c;background:#1f2129;color:#ececee;font:800 16px system-ui,sans-serif;cursor:pointer}
 .cbar .cplay{min-width:92px}
 .cbar button:hover,.cbar button:focus-visible{border-color:#f1be48}
