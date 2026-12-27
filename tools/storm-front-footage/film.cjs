@@ -42,8 +42,8 @@ function inPage() {
   document.head.appendChild(css);
   const c = document.createElement("div"); c.id = "ftc"; c.setAttribute("popover", "manual");
   c.innerHTML = '<i></i><b></b><svg viewBox="0 0 24 24"><path d="M4 2v18l4.6-4.2 3.1 6.6 3-1.4-3.1-6.5H18z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg>';
-  /* the mask: everything outside the shown boxes is one plain color, and f fades the whole picture between shots */
-  const m = document.createElement("div"); m.id = "ftm"; m.setAttribute("popover", "manual"); m.innerHTML = '<svg><mask id="ftk"><rect width="100%" height="100%" fill="#fff"/><path fill="#000"/></mask><rect width="100%" height="100%" fill="#14161d" mask="url(#ftk)" class="k"/><rect width="100%" height="100%" fill="#14161d" opacity="0"/></svg>';
+  /* the mask: everything outside the shown boxes is one plain color. The picture over it is the last shot, which dissolves into the new one */
+  const m = document.createElement("div"); m.id = "ftm"; m.setAttribute("popover", "manual"); m.innerHTML = '<svg><mask id="ftk"><rect width="100%" height="100%" fill="#fff"/><path fill="#000"/></mask><rect width="100%" height="100%" fill="#14161d" mask="url(#ftk)" class="k"/></svg><img alt="" style="position:absolute;max-width:none;display:none">';
   document.body.appendChild(m); m.showPopover();
   document.body.appendChild(c); c.showPopover();
   /* a picture redrawn by a click is in the very next frame, never a blank box first */
@@ -62,7 +62,10 @@ function inPage() {
     cur(x, y) { c.style.transform = `translate(${x}px,${y}px) scale(${cs})`; c.style.transformOrigin = "0 0"; },
     holes(h, k) { holes = h; cs = k; mask(); },
     shift(x, y) { [document.body, ...document.querySelectorAll("dialog[open]")].forEach(e => { e.style.transform = x || y ? `translate(${x}px,${y}px)` : ""; }); },
-    fade(o) { m.querySelector("svg > rect:last-child").setAttribute("opacity", o); },
+    ghost(src) { const e = m.querySelector("img"); e.src = src; return e.decode(); },
+    ghostAt(o, b) { const e = m.querySelector("img"); e.style.display = o > 0 ? "" : "none"; e.style.opacity = o; e.style.left = b[0] + "px"; e.style.top = b[1] + "px"; e.style.width = b[2] + "px"; e.style.height = b[3] + "px"; },
+    vars(cls, v) { const r = document.documentElement; ["ftg", "ftp"].forEach(k => r.classList.toggle(k, k === cls)); Object.entries(v).forEach(([k, n]) => r.style.setProperty(k, n + "px")); },
+    hide(v) { c.style.visibility = v ? "hidden" : ""; },
     click(right) { rip = 0; if (right) { c.querySelector("b").textContent = "Right click"; msg = 0; } },
     tick(ms) {
       /* stay above a dialog that opened since the last frame */
@@ -85,6 +88,8 @@ function inPage() {
   };
 }
 
+/* frames a dissolve and a camera move take */
+const DISS = 11, GLIDE = 24;
 const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 async function shoot(id, look) {
@@ -100,14 +105,14 @@ async function shoot(id, look) {
   host.on("console", m => { if (/^LUCK/.test(m.text())) console.log(id, m.text()); });
   const real = ms => new Promise(r => setTimeout(r, ms));
   const act = a => host.evaluate(q => { const e = document.querySelector('[data-act="' + q + '"]'); if (!e || e.disabled) return false; e.click(); return true; }, a);
-  await host.goto(BASE + "host/?local=1"); await real(500);
+  await host.goto(BASE + (sc.solo ? "" : "host/?local=1")); await real(500);
   const code = await host.evaluate(() => (document.body.innerHTML.match(/room=([A-Z]{4})/) || [])[1]);
   const p = await c.newPage(); p.on("pageerror", e => errs.push("seat " + e.message));
-  const url = BASE + "play/?local=1&room=" + code + "&cid=film&name=" + encodeURIComponent(sc.name || "You") + "&seat=" + encodeURIComponent(sc.seats.map(s => "usa:" + s).join());
-  if (!sc.late) { await p.goto(url); await real(500); }
+  const url = sc.solo ? BASE + sc.solo : BASE + "play/?local=1&room=" + code + "&cid=film&name=" + encodeURIComponent(sc.name || "You") + "&seat=" + encodeURIComponent((sc.seats || []).map(s => "usa:" + s).join());
+  if (!sc.late && !sc.solo) { await p.goto(url); await real(500); }
   await act("tp-on"); await real(200);
   await act("plan"); await real(500);
-  if (!sc.planning) { await act("start"); await real(100); await act("start"); await real(400); }
+  if (!sc.planning && !sc.solo) { await act("start"); await real(100); await act("start"); await real(400); }
   /* real days played by the computer staffs first, so charts and the debrief have a match behind them */
   const skip = () => Promise.all((sc.late ? [host] : [host, p]).map(x => x.evaluate(() => { const e = document.querySelector('[data-fx="skip"]'); if (e) e.click(); })));
   for (let d = 0; d < (sc.days || 0); d++) {
@@ -128,11 +133,11 @@ async function shoot(id, look) {
   };
   if (sc.stage && !sc.planning) await stage(sc.stage);
   await host.clock.install(); await p.clock.install();
-  await host.reload(); await real(400); await p.goto(url); await real(300);
+  if (!sc.solo) await host.reload(); await real(400); await p.goto(url); await real(300);
   for (let i = 0; i < 12; i++) { await host.clock.runFor(300); await p.clock.runFor(300); await real(60); }
   /* stop both clocks at the same moment, with the day's clock where the scene wants it (sc.left, seconds) */
-  const T = await host.evaluate(l => { const d = (JSON.parse(localStorage["d250-storm-front-host-v1"]) || {}).deadline; return Math.max(l && d ? d - l * 1000 : 0, Date.now() + 1500); }, sc.left || 0);
-  await host.clock.pauseAt(T); await p.clock.pauseAt(T); await real(200);
+  const T = sc.solo ? await p.evaluate(() => Date.now() + 1500) : await host.evaluate(l => { const d = (JSON.parse(localStorage["d250-storm-front-host-v1"]) || {}).deadline; return Math.max(l && d ? d - l * 1000 : 0, Date.now() + 1500); }, sc.left || 0);
+  await host.clock.pauseAt(Math.max(T, await host.evaluate(() => Date.now() + 100))); await p.clock.pauseAt(T); await real(200);
   if (sc.ready) { await sc.ready(p); for (let i = 0; i < 5; i++) { await host.clock.runFor(300); await p.clock.runFor(300); await real(40); } }
   await p.evaluate(inPage); await p.evaluate(([x, y]) => FT.cur(x, y), [W / 2, H * .62]);
 
@@ -143,12 +148,17 @@ async function shoot(id, look) {
     ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-r", String(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "28", "-tune", "animation", "-g", "50", "-pix_fmt", "yuv420p", "-movflags", "+faststart", path.join(OUT, id + ".mp4")], { stdio: ["pipe", "inherit", "inherit"] });
   }
   let cam = [0, 0, W, H], pos = [W / 2, H * .62];
+  /* the shot on screen: how far the page is slid, the panes' places (cls, vars), what is shown and the cursor's size */
+  let shot = { shift: [0, 0], cls: "", vars: {}, keys: [], cs: 1 };
+  /* the last shot's picture while it dissolves (o: how much of it is left; at: where it lies), and whether frames are being kept */
+  let ghost = null, off = false;
   /* the clip box counts from the top of the page, not of the window, so a scrolled page needs its scroll added */
   const snap = async (q) => { const sy = await p.evaluate(() => window.scrollY); return Buffer.from((await cdp.send("Page.captureScreenshot", { format: "jpeg", quality: q || 90, clip: { x: cam[0], y: cam[1] + sy, width: cam[2], height: cam[3], scale: OW / cam[2] }, captureBeyondViewport: false })).data, "base64"); };
   const frame = async () => {
     await host.clock.runFor(DT); await p.clock.runFor(DT);
     await p.evaluate(ms => FT.tick(ms), DT);
-    if (!on) return;   /* the clip starts at its first shot */
+    if (!on || off) return;   /* the clip starts at its first shot */
+    if (ghost) { ghost.o -= 1 / DISS; await p.evaluate(([o, b]) => FT.ghostAt(o, b), [Math.max(0, ghost.o), [ghost.at[0] + shot.shift[0] - ghost.shift[0], ghost.at[1] + shot.shift[1] - ghost.shift[1], ghost.at[2], ghost.at[3]]]); if (ghost.o <= 0) ghost = null; }
     if (ff) { const im = await snap(); if (!frames) fs.writeFileSync(path.join(OUT, id + ".jpg"), im); if (!ff.stdin.write(im)) await new Promise(r => ff.stdin.once("drain", r)); }
     frames++; t += DT / 1000;
   };
@@ -169,9 +179,8 @@ async function shoot(id, look) {
         E.resolve = real; console.log("LUCK " + best + " " + out.events.map(e => e.k + (e.hit != null ? ":" + e.side + ":" + e.hit : "")).join(" ")); return out;
       };
     }),
-    /* a planning scene's own situation once the match has started, set up behind a dark picture */
+    /* a planning scene's own situation once the match has started, set up while nothing is filmed (F.hold(true) first) */
     async restage() {
-      for (let i = 1; i <= 5; i++) { await p.evaluate(v => FT.fade(v), i / 5); await frame(); }
       await stage(sc.stage); await p.evaluate(() => document.documentElement.classList.remove("ftp"));
       for (let i = 0; i < 25; i++) { await host.clock.runFor(300); await p.clock.runFor(300); await real(60); }
     },
@@ -180,6 +189,37 @@ async function shoot(id, look) {
       for (let i = 0; i < 40 && await p.evaluate(() => [...document.images].some(e => e.getClientRects().length && !e.complete)); i++) await real(50);
       await p.evaluate(() => { document.activeElement && document.activeElement.blur(); return Promise.race([Promise.all([...document.images].filter(e => e.getClientRects().length).map(e => e.decode().catch(() => 0))), new Promise(r => { const c = new MessageChannel(), t = performance.now(); let n = 0; c.port1.onmessage = () => { if (++n > 2e5) r(); else c.port2.postMessage(0); }; c.port2.postMessage(0); })]); });
       await snap(); await real(150);
+    },
+    /* keep the picture as it is now, to dissolve into whatever comes next. freeze: film nothing until the next shot (or F.go) */
+    async hold(freeze) {
+      if (!on || off) return;
+      await p.evaluate(() => FT.hide(true)); const im = await snap(95); await p.evaluate(() => FT.hide(false));
+      ghost = { o: 1, at: cam.slice(), shift: shot.shift.slice() };
+      await p.evaluate(s => FT.ghost(s), "data:image/jpeg;base64," + im.toString("base64")); await p.evaluate(b => FT.ghostAt(1, b), ghost.at);
+      off = !!freeze;
+    },
+    go() { off = false; },
+    /* to the next shot with no cut (Captain Russell, 27 Dec 2026: the jumps were jarring). When something stays on screen the camera glides there
+       and the panes slide to their new places; between two different screens the old picture dissolves into the new one */
+    async to(n, o) {
+      if (!on) { ghost = null; on = true; await F.set(n, n, 1); cam = n.cam; pos = n.cur; await p.evaluate(([x, y]) => FT.cur(x, y), pos); shot = n; return; }
+      const a = Object.assign({ cam: cam.slice() }, shot), p0 = pos.slice(), c = n.cam, same = n.keys.some(k => a.keys.includes(k)) && !(a.cls && n.cls && a.cls !== n.cls);
+      off = false;
+      if (!same) { ghost.at = c.slice(); ghost.shift = n.shift.slice(); shot = n; cam = c; pos = n.cur; await F.set(n, n, 1); await p.evaluate(([x, y]) => FT.cur(x, y), pos); for (let i = 0; i < DISS; i++) await frame(); return; }
+      const inside = p0[0] > c[0] + 20 && p0[0] < c[0] + c[2] - 40 && p0[1] > c[1] + 20 && p0[1] < c[1] + c[3] - 40, p1 = inside ? p0 : n.cur;
+      const mix = (x, y, k) => x + (y - x) * k;
+      for (let i = 1; i <= GLIDE; i++) {
+        const k = ease(i / GLIDE);
+        cam = a.cam.map((v, j) => mix(v, c[j], k)); shot = Object.assign({}, n, { shift: a.shift.map((v, j) => mix(v, n.shift[j], k)) });
+        pos = p0.map((v, j) => mix(v, p1[j], k)); await F.set(a, n, k); await p.evaluate(([x, y]) => FT.cur(x, y), pos); await frame();
+      }
+      shot = n; await F.set(n, n, 1);
+    },
+    /* the page part way from shot a to shot n */
+    async set(a, n, k) {
+      const mix = (x, y) => x + (y - x) * k, cls = k < 1 ? n.cls || a.cls : n.cls, v = {};
+      Object.keys(n.cls ? n.vars : a.vars).forEach(q => { v[q] = !n.cls ? a.vars[q] : a.cls === n.cls && q in a.vars ? mix(a.vars[q], n.vars[q]) : n.vars[q]; });
+      await p.evaluate(([cls, v, sh, h, cs]) => { FT.vars(cls, v); FT.shift(...sh); FT.holes(h, cs); }, [cls, v, a.shift.map((q, j) => mix(q, n.shift[j])), n.holes, mix(a.cs, n.cs)]);
     },
     log: (...a) => console.log(id, t.toFixed(1), ...a),
     cue(n) { cues.push([+t.toFixed(2), n]); },
@@ -206,47 +246,40 @@ async function shoot(id, look) {
       for (let i = 1; i <= n; i++) { const k = ease(i / n); pos = [a[0] + (to[0] - a[0]) * k, a[1] + (to[1] - a[1]) * k]; await p.evaluate(([x, y]) => FT.cur(x, y), pos); await p.mouse.move(pos[0], pos[1]); await frame(); }
     },
     async click(q, s) { await F.move(q, s); await F.press("left"); },
-    async rclick(q, s) { await F.move(q, s); await F.press("right"); },
-    async press(btn) { await F.wait(.16); await p.evaluate(r => FT.click(r), btn === "right"); await p.mouse.click(pos[0], pos[1], { button: btn }); await real(40); await F.wait(.3); },
-    /* camera: a box to fill the picture with (kept 16:9 and inside the window), or nothing for the whole screen */
-    async zoom(q, pad, s) {
-      let to = [0, 0, W, H];
-      if (q) {
-        let r = await F.box(q); pad = pad == null ? 24 : pad; r = [r[0] - pad, r[1] - pad, r[2] + 2 * pad, r[3] + 2 * pad];
-        let w = Math.min(W, Math.max(r[2], r[3] * W / H, 480)), h = w * H / W;
-        to = [Math.max(0, Math.min(W - w, r[0] + r[2] / 2 - w / 2)), Math.max(0, Math.min(H - h, r[1] + r[3] / 2 - h / 2)), w, h];
-      }
-      const a = cam.slice(), n = Math.round((s || .8) * FPS);
-      for (let i = 1; i <= n; i++) { const k = ease(i / n); cam = a.map((v, j) => v + (to[j] - v) * k); await frame(); }
-      cam = to;
+    /* a click that changes the screen, with the next shot right after it: what it opens dissolves in while the camera moves */
+    async open(q, s) {
+      await F.move(q, s); await F.wait(.16); await F.hold(true); await p.mouse.click(pos[0], pos[1]); await real(40);
+      for (let i = 0; i < 10; i++) await frame();
+      await p.evaluate(() => FT.click());
     },
-    /* cut to only this: a map area [x0, y0, x1, y1] in cells, or one element or a list of them, with everything else masked.
-       The first shot of a clip has no fade. o: pad (px), min (narrowest picture, px), cur (where the cursor waits, 0 to 1), top (a tall element's first px only) */
+    async rclick(q, s) { await F.move(q, s); await F.press("right"); },
+    /* what a click changes dissolves in too, so nothing on screen jumps */
+    async press(btn) { await F.wait(.16); await F.hold(); await p.evaluate(r => FT.click(r), btn === "right"); await p.mouse.click(pos[0], pos[1], { button: btn }); await real(40); await F.wait(.3); },
+    /* go to only this: a map area [x0, y0, x1, y1] in cells, or one element or a list of them, with everything else masked.
+       o: pad (px), min (narrowest picture, px), cur (where the cursor waits, 0 to 1), top (a tall element's first px only) */
     async show(q, o) {
-      o = o || {}; const area = Array.isArray(q) && q.length === 4 && typeof q[0] === "number", first = !on, pad = o.pad == null ? 14 : o.pad;
-      if (!first) for (let i = 1; i <= 5; i++) { await p.evaluate(v => FT.fade(v), i / 5); await frame(); }
+      o = o || {}; const area = Array.isArray(q) && q.length === 4 && typeof q[0] === "number", pad = o.pad == null ? 14 : o.pad;
+      if (on && !off && !(ghost && ghost.o === 1)) await F.hold();
       await p.evaluate(() => { FT.shift(0, 0); document.documentElement.classList.remove("ftg"); });
       const list = area ? [] : [].concat(q); let r;
       if (area) r = await F.cells(...q);
       else { const b = []; for (const e of list) b.push(await F.box(e)); const x = Math.min(...b.map(v => v[0])), y = Math.min(...b.map(v => v[1])); r = [x, y, Math.max(...b.map(v => v[0] + v[2])) - x, Math.max(...b.map(v => v[1] + v[3])) - y]; if (o.top) r[3] = Math.min(r[3], o.top); r = [r[0] - pad, r[1] - pad, r[2] + 2 * pad, r[3] + 2 * pad]; }
       const w = area ? Math.min(r[2], r[3] * W / H) : Math.max(r[2], r[3] * W / H, o.min || 420), h = w * H / W;
-      cam = [r[0] + r[2] / 2 - w / 2, r[1] + r[3] / 2 - h / 2, w, h];
+      const c = [r[0] + r[2] / 2 - w / 2, r[1] + r[3] / 2 - h / 2, w, h];
       /* a box at the window's edge: slide the page so it sits in the middle of the picture */
-      const dx = area ? 0 : Math.max(0, -cam[0]) - Math.max(0, cam[0] + w - W), dy = area ? 0 : Math.max(0, -cam[1]) - Math.max(0, cam[1] + h - H);
-      cam[0] += dx; cam[1] += dy; await p.evaluate(([x, y]) => FT.shift(x, y), [dx, dy]);
+      const dx = area ? 0 : Math.max(0, -c[0]) - Math.max(0, c[0] + w - W), dy = area ? 0 : Math.max(0, -c[1]) - Math.max(0, c[1] + h - H);
+      c[0] += dx; c[1] += dy;
       /* pictures that just came on screen finish loading before the shot starts */
       await F.pics();
-      on = true;
-      const at = o.cur || [.7, .8]; pos = [cam[0] + w * at[0], cam[1] + h * at[1]];
-      await p.evaluate(([l, k, x, y]) => { FT.holes(l, k); FT.cur(x, y); }, [area ? [[".mapscroll", 0]] : list.map(e => [e, o.gap == null ? 6 : o.gap]), w / W * 1.7, ...pos]);
-      if (!first) { for (let i = 5; i >= 0; i--) { await frame(); await p.evaluate(v => FT.fade(v), i / 6); } await p.evaluate(() => FT.fade(0)); }
+      const at = o.cur || [.7, .8];
+      await F.to({ cam: c, shift: [dx, dy], cls: o.cls || "", vars: o.vars || {}, keys: area ? [".mapscroll"] : list, holes: area ? [[".mapscroll", 0]] : list.map(e => [e, o.gap == null ? 6 : o.gap]), cs: w / W * 1.7, cur: [c[0] + w * at[0], c[1] + h * at[1]] });
     },
     /* the game shot: the detail pane beside the map, together in one picture (Captain Russell, 25 Dec 2026: a button stays with
        its cards, and an order with what it does on the map). The pane slides over the map's far left, up to column x0, so both are large;
        y is the first row of the map in the picture */
     async game(o) {
       o = o || {}; const x0 = o.x0 == null ? 4 : o.x0, y0 = o.y == null ? 1 : o.y;
-      if (on) for (let i = 1; i <= 5; i++) { await p.evaluate(v => FT.fade(v), i / 5); await frame(); }
+      if (on && !off && !(ghost && ghost.o === 1)) await F.hold();
       await p.evaluate(() => { FT.shift(0, 0); document.documentElement.classList.remove("ftg"); });
       const S = "#sel", s = await F.box(S), a = await F.cells(x0, 0, 15, 13), ms = await F.box(".mapscroll"), g = 8;
       const hd = o.head ? await F.box(".scorewrap") : null, st = o.staff ? await F.box("#staff") : null;
@@ -257,24 +290,23 @@ async function shoot(id, look) {
       const x = a[0] - s[2] - g;
       const y = hd ? hd[1] - g : o.whole ? ms[1] - g : Math.min((await F.box([x0, y0]))[1], a[1] + a[3] - h);
       const pt = (hd ? ms[1] : y + g) + (st ? st[3] + 8 : 0);
-      await p.evaluate(v => { const r = document.documentElement; ["--gx", "--gy", "--gh", "--sy", "--pad", "--cy"].forEach((k, i) => r.style.setProperty(k, v[i] + "px")); document.querySelector("#staff").classList.toggle("fts", v[6]); r.classList.add("ftg"); }, [x - s[0], pt - s[1], y + h - g - pt, st ? y + g - st[1] : 0, Math.max(0, x + s[2] - ms[0]), Math.max(0, y - ms[1]), !!st]);
-      cam = [x - g - (o.whole ? (w - s[2] - a[2] - 2 * g) / 2 : 0), y, w, h]; on || (o.first = 1); on = true;
+      await p.evaluate(v => document.querySelector("#staff").classList.toggle("fts", v), !!st);
+      const c = [x - g - (o.whole ? (w - s[2] - a[2] - 2 * g) / 2 : 0), y, w, h], at = o.cur || [.62, .85];
       await F.pics();
-      const at = o.cur || [.62, .85]; pos = [cam[0] + w * at[0], cam[1] + h * at[1]];
-      await p.evaluate(([k, x, y, hd, st]) => { FT.holes([[".mapscroll", 0], ["#sel", 0], [".scorewrap", 0], ["#staff", 0]].filter((q, i) => i < 2 || (i === 2 ? hd : st)), k); FT.cur(x, y); }, [w / W * 1.7, ...pos, !!hd, !!st]);
-      if (!o.first) for (let i = 5; i >= 0; i--) { await frame(); await p.evaluate(v => FT.fade(v), i / 6); }
-      await p.evaluate(() => FT.fade(0));
+      await F.to({ cam: c, shift: [0, 0], cls: "ftg", vars: { "--gx": x - s[0], "--gy": pt - s[1], "--gh": y + h - g - pt, "--sy": st ? y + g - st[1] : 0, "--pad": Math.max(0, x + s[2] - ms[0]), "--cy": Math.max(0, y - ms[1]) }, keys: [".mapscroll", "#sel"],
+        holes: [[".mapscroll", 0], ["#sel", 0], [".scorewrap", 0], ["#staff", 0]].filter((q, i) => i < 2 || (i === 2 ? hd : st)), cs: w / W * 1.7, cur: [c[0] + w * at[0], c[1] + h * at[1]] });
     },
-    /* a planning step: what its middle shows, its choices and its one button, drawn together. pane: the detail pane at the left too */
+    /* a planning step: what its middle shows, its choices and its one button, drawn together. pane: the detail pane at the left too. */
     async plan(mid, o) {
       o = o || {};
       const set = v => p.evaluate(v => { const r = document.documentElement; r.classList.toggle("ftp", !!v); if (v) ["--px", "--py", "--qx"].forEach((k, i) => r.style.setProperty(k, v[i] + "px")); }, v);
-      if (on) { for (let i = 1; i <= 5; i++) { await p.evaluate(v => FT.fade(v), i / 5); await frame(); } }
+      if (on && !off && !(ghost && ghost.o === 1)) await F.hold();
       await p.evaluate(() => FT.shift(0, 0)); await set([0, 0, 0]);
       const t = await F.box(".pstd > .tpanel"), m = await F.box(mid), d = await F.box(".pside"), b = await F.box(".prbar button");
       const bottom = Math.max(m[1] + m[3], d[1] + d[3] + 12 + b[3]);
-      await set([Math.min(0, m[0] + m[2] + 16 - d[0]), Math.min(0, bottom - b[1] - b[3]), Math.max(0, m[0] - 16 - t[0] - t[2])]);
-      await F.show([mid, ".pside", ".prbar button"].concat(o.pane ? [".pstd > .tpanel"] : []), Object.assign({ cur: [.8, .9] }, o));
+      const v = [Math.min(0, m[0] + m[2] + 16 - d[0]), Math.min(0, bottom - b[1] - b[3]), Math.max(0, m[0] - 16 - t[0] - t[2])];
+      await set(v);
+      await F.show([mid, ".pside", ".prbar button"].concat(o.pane ? [".pstd > .tpanel"] : []), Object.assign({ cur: [.8, .9], cls: "ftp", vars: { "--px": v[0], "--py": v[1], "--qx": v[2] } }, o));
     },
     async scroll(q, dy, s) { const n = Math.round((s || 1.2) * FPS), y0 = await p.evaluate(q => (q ? document.querySelector(q) : document.scrollingElement).scrollTop, q); for (let i = 1; i <= n; i++) { await p.evaluate(([q, y]) => { (q ? document.querySelector(q) : document.scrollingElement).scrollTop = y; }, [q, y0 + dy * ease(i / n)]); await frame(); } },
     txt: q => p.evaluate(q => { const e = document.querySelector(q); return e ? e.innerText.replace(/\s*\n\s*/g, " | ") : "none"; }, q),

@@ -21,27 +21,28 @@
 
   /* the six seats, the same titles on both sides, in the staff order used everywhere (Captain Russell, 25 Dec 2026):
      JFACC, DIRMOBFOR, A2, A3, A4/A7, A5/A9.
-     Each role slide plays the seat's clip (`clip`, a key of SF_CLIPS); its `acts` are the clip's steps. */
+     Each role slide plays the seat's clip (`clip`, a key of SF_CLIPS); its `acts` are the jobs that seat holds, one per part of
+     the clip, with no numbers or checks since they aren't steps (Captain Russell, 27 Dec 2026). */
   var TONE = {JFACC: "#f1be48", A2: "#3fc1ae", A3: "#a984f0", DIRMOBFOR: "#7bcf6a", "A4/A7": "#d9a15a", "A5/A9": "#b9d45a"};
   var ROLES = [
     {id: "JFACC", icon: "seat-jfacc.svg", clip: "jfacc", name: "Joint Force Air Component Commander",
       real: "Leads the staff and approves new units.",
-      acts: ["Lock in the COA", "Approve or deny purchases"]},
+      acts: ["Commands the team", "Approves the Course of Action", "Controls unit purchases"]},
     {id: "DIRMOBFOR", icon: "seat-mob.svg", clip: "mob", name: "Director of Mobility Forces",
       real: "Moves and refuels the force.",
-      acts: ["Reach a jet low on fuel", "Pick it to refuel", "Fly troops and engineers", "The tanker saves its jet", "No tanker: out of fuel"]},
+      acts: ["Positions the tankers", "Decides who gets fuel", "Airlifts troops and engineers", "Keeps the force flying"]},
     {id: "A2", icon: "seat-a2.svg", clip: "a2", name: "Intelligence, Surveillance and Reconnaissance",
       real: "Finds the enemy.",
-      acts: ["Send out the drone", "Aim the satellite", "Disguise a decoy", "Track a jet into the fog"]},
+      acts: ["Scouts with drones", "Directs the satellite", "Deceives with decoys", "Tracks enemy aircraft"]},
     {id: "A3", icon: "seat-a3.svg", clip: "a3", name: "Combat Operations",
       real: "Runs the fight.",
-      acts: ["Send fighters at a jet", "Aim the bomber's missiles", "Watch the dogfight", "Missiles hit the SAM"]},
+      acts: ["Commands the fighters", "Plans bomber strikes", "Fights for the skies", "Destroys enemy defenses"]},
     {id: "A4/A7", icon: "seat-a4.svg", clip: "a4", name: "Logistics and Mission Support",
       real: "Builds and defends the bases.",
-      acts: ["Boost a SAM's vision", "Reload its missiles", "Send engineers to build", "Claim an island", "Approve the cost"]},
+      acts: ["Controls SAM sites", "Builds the bases", "Claims islands with Outposts", "Approves building costs"]},
     {id: "A5/A9", icon: "seat-a5.svg", clip: "a5", name: "Plans and Assessment",
       real: "Leads the plan and the debrief.",
-      acts: ["Lock in the main effort", "Pick a talent", "Open the Analysis Window", "Read the detailed tabs"]}
+      acts: ["Sets the main effort", "Chooses new talents", "Assesses the fight"]}
   ];
 
   /* no example cadets (Captain Russell, 21 Dec 2026): each seat shows its own icon; the dual hatted slide says Cadet 1 to 4 */
@@ -56,7 +57,7 @@
       '<div class="ccap"></div><div class="cbar"><button type="button" class="cplay">Pause</button><div class="ctrack">' + c.cues.map(function (q) { return '<i style="left:' + (q[0] / c.len * 100).toFixed(2) + '%"></i>'; }).join("") +
       '<input type="range" min="0" max="' + c.len + '" step="0.05" value="0" aria-label="Position in the clip"></div><button type="button" class="cbig">Bigger</button></div></div>';
   }
-  function acts(list, i) { return '<ol class="acts in' + (list.length > 5 ? " many" : "") + '" style="--i:' + i + '">' + list.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ol>"; }
+  function acts(list, i, jobs) { return '<ol class="acts in' + (jobs ? " jobs" : "") + (list.length > 5 ? " many" : "") + '" style="--i:' + i + '">' + list.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ol>"; }
 
   var SL = [
     /* 1 title */
@@ -90,7 +91,16 @@
           ["A live map with fog of war", "Each seat orders its own units", "The game keeps the score"]) +
         "</div></div>";
     },
-    /* 4 the six seats */
+    /* 4 the random maps (Captain Russell, 27 Dec 2026): the maps roll, where the paper wargame had one */
+    function (n) {
+      return '<div class="slide rs">' + kick("Wargaming", n) +
+        '<div class="rgrid"><div class="rleft">' +
+        '<h2 class="t in" style="--i:1">A new map every match</h2>' +
+        '<div class="rreal in" style="--i:2">The White Cell rolls it before planning starts.</div>' +
+        acts(["East against west", "North against south", "Corner to corner", "Two to four islands", "New island bonuses"], 3) + "</div>" +
+        '<div class="rright in" style="--i:2">' + clip("maps") + "</div></div></div>";
+    },
+    /* 5 the six seats */
     function (n) {
       return '<div class="slide">' + kick("Commander's Intent", n) +
         '<h2 class="t in" style="--i:1">Six roles on every staff</h2>' +
@@ -106,7 +116,7 @@
         '<div class="rgrid"><div class="rleft">' +
         '<div class="rh in" style="--i:1;--st:' + SFTone(r.id) + '"><img src="' + ART + r.icon + '" alt=""><div><h2 class="t">' + r.id + '</h2><div class="rname">' + r.name + "</div></div></div>" +
         '<div class="rreal in" style="--i:3">' + r.real + "</div>" +
-        acts(r.acts, 4) + "</div>" +
+        acts(r.acts, 4, true) + "</div>" +
         '<div class="rright in" style="--i:2">' + clip(r.clip) + "</div></div></div>";
     };
   }));
@@ -198,7 +208,7 @@
       bar.value = v.currentTime; var n = 0; if (!held) c.cues.forEach(function (q) { if (v.currentTime >= q[0] - .02) n = q[1]; });
       if (n === on) return; on = n;
       li.forEach(function (e, i) { e.classList.toggle("on", i === n - 1); e.classList.toggle("done", i < n - 1); });
-      cap.innerHTML = n && li[n - 1] ? "<b>" + n + "</b>" + li[n - 1].innerHTML : "&nbsp;";
+      cap.innerHTML = n && li[n - 1] ? (li[n - 1].closest(".jobs") ? "" : "<b>" + n + "</b>") + li[n - 1].innerHTML : "&nbsp;";
     }
     function begin() { held = null; next.disabled = at === SL.length - 1; next.textContent = "Next"; next.setAttribute("aria-label", "Next slide"); }
     function go() { clearTimeout(again); begin(); if (v.ended) v.currentTime = 0; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
@@ -235,7 +245,7 @@
     else if (k === "f" || k === "F") full();
   });
   /* for edit.js: each slide's id (edits are kept per slide id, so a slide keeps its edits if slides move) */
-  var SID = ["title", "objective", "old-new", "roles"].concat(ROLES.map(function (r) { return "role-" + r.id; }), ["dual"], SNAP.map(function (p) { return "snap-" + p.id; }), ["questions"]);
+  var SID = ["title", "objective", "old-new", "maps", "roles"].concat(ROLES.map(function (r) { return "role-" + r.id; }), ["dual"], SNAP.map(function (p) { return "snap-" + p.id; }), ["questions"]);
   var HOOK = [];
   window.SFBrief = { stage: stage, id: function () { return SID[at]; }, num: function () { return at + 1; }, onShow: function (f) { HOOK.push(f); } };
   window.addEventListener("resize", fit);
