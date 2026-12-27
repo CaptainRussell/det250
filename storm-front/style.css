@@ -2916,6 +2916,9 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .bldg .ushape{--ua:inherit;--ub:inherit;--uk:inherit;display:block;width:100%;height:100%}
 .cl .bldg{position:absolute;z-index:1;left:50%;top:50%;width:76%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
 .cl .bldg.shared{left:30%;top:32%;width:56%}
+/* the Main Base: its flag flies inside its own tile, so it never covers the building on the tile above */
+.cl .bldg.main{width:80%;top:57%} .cl .bldg.main.shared{left:31%;top:44%;width:64%}
+.cl .bflag,.cl .bflag.low{top:4%;bottom:auto} .cl .bflag img{width:calc(var(--c,40px) * .36)}
 .cl .bldg.site{opacity:.72} .cl .bldg.site .ushape{filter:grayscale(.75)}
 .cl .bldg.site::after{content:"";position:absolute;inset:6%;border:2px dashed #f1be48;border-radius:8px}
 .cl .bldg.stale{opacity:.5}
@@ -2935,9 +2938,14 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .mkr .btn{flex:none}
 /* what an engineer team can build */
 .bldp{margin-top:4px} .bldp .pcard b{font-size:11.5px} .bldp .pcard small{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:11px}
-.bldp .pcard small svg{width:11px;height:11px;flex:none} .bldp .pcard i{font-style:normal;color:#4ade80;font-weight:700}
+.bldp .pcard small svg{width:11px;height:11px;flex:none}
 .mvline.todo{color:#f5a524}
 .bldp .pcard{position:relative} .bldp .pcard .bon,.botile i{position:absolute;top:4px;left:4px;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;background:var(--d250-pick);color:var(--d250-on-pick,#1b1b1d);font:800 12px/1 inherit;font-size:12px;font-style:normal;font-weight:800}
+/* a building the side already has: a big check over its picture */
+.bldp .pcard .hvm{position:absolute;left:4px;right:4px;top:4px;height:calc(100cqw*9/16);display:flex;align-items:center;justify-content:center;gap:3px;border-radius:6px;background:rgba(6,20,12,.5);pointer-events:none}
+.bldp .pcard .hvm svg{width:auto;height:88%;fill:none;stroke:#22c55e;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 3px rgba(0,0,0,.9))}
+.bldp .pcard .hvm b{font-size:17px;color:#fff;text-shadow:0 0 3px #000,0 1px 4px #000}
+.bldp .pcard{container-type:inline-size}
 /* the build order on the Main Base planning step */
 .bohd{margin:14px 0 6px;font-size:15px} .bohd small{color:var(--d250-soft);font-weight:600;font-size:12.5px;margin-left:4px}
 .bogrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}

@@ -49,7 +49,7 @@ function orders(game, side, opts) {
   function islandDist(s, isl) { return Math.min.apply(null, isl.cells.map(function (c) { return nearFrom(s, c); })); }
   /* the enemy SAM threat at a cell, from what this side can see */
   function samThreat(x, y) {
-    return foes.some(function (q) { var d = U[q.type]; return d && d.sam && E.dist(q.x, q.y, x, y) <= d.samRange + (q.side === "china" && E.baseAt(st, q.x, q.y) ? 1 : 0); });
+    return foes.some(function (q) { var d = U[q.type]; return d && d.sam && E.dist(q.x, q.y, x, y) <= d.samRange + (q.side === "china" && E.padAt(st, "china", q.x, q.y) ? 1 : 0); });
   }
   function hostileAt(x, y) { return E.cityAt(x, y); }
 
@@ -129,7 +129,7 @@ function orders(game, side, opts) {
   var sky = foes.filter(function (q) { return U[q.type] && U[q.type].kind === "air" && !q.parked; }), guns = sky.filter(function (q) { return U[q.type].aa; });
   var esams = foes.concat((v.ghosts || []).filter(function (q) { return !seenIds[q.id] && v.turn - q.turn <= 3; })).filter(function (q) { return U[q.type] && U[q.type].sam && q.x != null; });
   function rngOf(q) { return (U[q.type].aaRange || 1); }
-  function samReach(q) { return U[q.type].samRange + (/hills/.test(E.tileAt(q.x, q.y)) ? 1 : 0) + (q.side === "china" && E.baseAt(st, q.x, q.y) ? 1 : 0); }
+  function samReach(q) { return U[q.type].samRange + (/hills/.test(E.tileAt(q.x, q.y)) ? 1 : 0) + (q.side === "china" && E.padAt(st, "china", q.x, q.y) ? 1 : 0); }
   /* the supply it may lose by ending the day at p: enemy fighters in range now or by tonight, and SAMs that would see it */
   function danger(u, p, wing) {
     var d = U[u.type], each = d.cost / d.hp, n = 0;
@@ -195,8 +195,9 @@ function orders(game, side, opts) {
     }
     /* what it wants aboard: a garrison and an engineer team together, from whatever waits where it stands */
     var open = wanted.filter(function (i) { return !lifting[i.id]; });
-    var gars = E.garrisonsAboard(st, u), team = big || null, cap = E.cargoRoom(st, u), load = [], onBase = E.baseAt(st, u.x, u.y);
-    var idle = function (q) { return U[q.type].eng && !q.work && !q.aboard && !claimed[q.id] && !o.units[q.id] && (!E.islandAt(q.x, q.y) || ourBase(E.islandAt(q.x, q.y))); };
+    var gars = E.garrisonsAboard(st, u), team = big || null, cap = E.cargoRoom(st, u), load = [], onBase = st.bases[E.padAt(st, side, u.x, u.y)] || null;
+    /* the team that flies: the one set aside for it, or one whose island Outpost is up; the team at home keeps building */
+    var idle = function (q) { return U[q.type].eng && !q.work && !q.aboard && !claimed[q.id] && !o.units[q.id] && (q === flyer || (E.islandAt(q.x, q.y) && ourBase(E.islandAt(q.x, q.y)))); };
     var ashoreYet = function (q) { return q.type === "garrison" && !q.aboard && !claimed[q.id] && !E.islandAt(q.x, q.y); };
     var bare = open.some(function (i) { return !ourBase(i) && !ourTeam(i); });
     if (cap && !E.damaged(u)) E.loadable(st, u).forEach(function (q) {
@@ -207,11 +208,11 @@ function orders(game, side, opts) {
     var target = open.filter(function (i) { return (gars && !ourGar(i)) || (team && !ourBase(i) && !ourTeam(i) && !theirBase(i) && (gars || !theirGar(i))); })[0];
     if (!gars && !team) {
       if (onBase && onBase.side === side && !E.damaged(u) && samIsle()) {
-        var here = mine.filter(function (q) { return U[q.type].sam && q.type !== "decoy" && !q.aboard && !claimed[q.id] && q.x === u.x && q.y === u.y; });
+        var here = mine.filter(function (q) { return U[q.type].sam && q.type !== "decoy" && !q.aboard && !claimed[q.id] && E.loadable(st, u).indexOf(q) >= 0; });
         if (here.length > (onBase.kind === "main" ? 1 : 0)) { var sIsl = samIsle(); samOut[sIsl.id] = true; claimed[here[0].id] = true; o.units[u.id] = {load: [here[0].id]}; setMove(u, best(u, function (p) { return -nearCell(sIsl, p) - (samThreat(p[0], p[1]) ? 4 : 0); })); if (!ok(function () {})) delete o.units[u.id]; return; }
       }
       /* fetch what waits elsewhere: a garrison on another base, or a team whose Outpost is up */
-      var pick = open.length ? mine.filter(function (q) { return !(q.x === u.x && q.y === u.y) && (ashoreYet(q) && E.baseAt(st, q.x, q.y) || (bare && idle(q))); })
+      var pick = open.length ? mine.filter(function (q) { return E.loadable(st, u).indexOf(q) < 0 && (ashoreYet(q) && E.baseAt(st, q.x, q.y) || (bare && idle(q))); })
         .sort(function (a, b) { return E.dist(u.x, u.y, a.x, a.y) - E.dist(u.x, u.y, b.x, b.y); })[0] : null;
       var bh = pick ? pick : Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === side; })
         .sort(function (a, b) { return E.dist(u.x, u.y, a.x, a.y) - E.dist(u.x, u.y, b.x, b.y); })[0];
@@ -436,8 +437,8 @@ function orders(game, side, opts) {
   /* Easy: parked aircraft it forgets about today (never one in the air, which would run out of fuel, and never a
      tanker the others may count on), and an airlift that starts late */
   if (easy) mine.forEach(function (u) {
-    var d = U[u.type], b = d.kind === "air" && E.baseAt(st, u.x, u.y);
-    if (!b || b.side !== side || d.refuel) return;
+    var d = U[u.type], b = d.kind === "air" && E.fieldAt(st, side, u.x, u.y);
+    if (!b || d.refuel) return;
     if (d.carry ? game.turn < EASY.liftDay : rnd() < EASY.idle) delete o.units[u.id];
   });
   /* nothing stays where the typhoon will be tonight */

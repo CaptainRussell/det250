@@ -76,12 +76,12 @@ var UNITS = {
   kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
   yaogan:{name:"Yaogan", short:"Yaogan", side:"china", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
   /* ---- side-only units (week 3) ---- */
-  /* Arrives at a Chinese base, drives 1 cell a day over China's own land and fires from where it ends the day at a base, a
+  /* Arrives at its Weapons Storage Area, drives 1 cell a day over China's own land and fires from where it ends the day at a base, a
      parked aircraft or a building up to 8 cells away, once every 2 turns (Captain Russell, 25 Dec 2026: it moves). */
   df26: {name:"DF-26 battery", short:"DF-26", needs:"wsa", talent:"tel", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground",
          move:1, see:1, seeStealth:1, stealth:0, evade:0, missile:{range:8, every:2, dmg:2}},
   /* ---- A2: a decoy looks like a real unit on the enemy's map until it is hit.
-     A unit since 23 Dec 2026 (Captain Russell): bought once the ISR Operations Center stands, it arrives at that base and drives over land ---- */
+     A unit since 23 Dec 2026 (Captain Russell): bought once the ISR Operations Center stands, it arrives on that building's tile and drives over land ---- */
   decoy: {name:"Decoy", short:"Decoy", needs:"isr", side:"both", role:"Decoy", seat:"A2", cost:1, hp:1, kind:"decoy",
          move:3, see:2, seeStealth:1}
 };
@@ -116,7 +116,7 @@ var BUILDINGS = {
   fuelfarm: {name:"Fuel farm", short:"FUEL", cost:3, days:2, prod:"DIRMOBFOR", needs:"amh", text:"Aircraft that launch from the base it serves move 2 more and have 2 more fuel range that day."},
   adsite:   {name:"Air Defense Site", short:"ADS", cost:3, days:1, prod:"A4/A7", text:"Makes your SAM batteries."},
   radar:    {name:"Radar site", short:"RAD", cost:2, days:2, prod:"A2", needs:"adsite", text:"Sees 4 cells around it (a base alone sees 2)."},
-  depot:    {name:"Supply depot", short:"DEP", cost:4, days:1, prod:"A4/A7", home:true, text:"+2 supply a day. One for each base on your home land."},
+  depot:    {name:"Supply depot", short:"DEP", cost:4, days:1, prod:"A4/A7", home:true, one:true, text:"+2 supply a day. One for each base on your home land."},
   maint:    {name:"Maintenance hangar", short:"MX", cost:4, days:2, prod:"A4/A7", needs:"depot", text:"A damaged squadron that lands at the base it serves is repaired the same day (elsewhere it needs a full day parked)."},
   outpost:  {name:"Outpost", short:"OP", cost:5, days:2, prod:"A4/A7", team:true, text:"A small base. On an island it claims the island. Aircraft refuel, park and get repaired there, it sees 2 cells, and buildings can go up around it."}
 };

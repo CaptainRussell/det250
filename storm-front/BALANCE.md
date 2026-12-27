@@ -2,6 +2,19 @@
 
 Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
 
+## Units arrive on their building's tile (27 Dec 2026)
+
+Captain Russell's changes: a new unit appears on the tile of the building that made it, aircraft park and refuel there, and a base may have any number of each building except the Supply depot. 324 matches a row before and 648 after, every pairing of the three styles:
+
+| Map | | USA wins | China wins |
+|---|---|---|---|
+| Classic | Before | 50% | 48% |
+| Classic | After | 57% | 42% |
+| Random | Before | 46% | 51% |
+| Random | After | 48% | 50% |
+
+Random maps are even. Classic now leans to the USA, left for the playtest.
+
 ## Base building (27 Dec 2026)
 
 Captain Russell's redesign: engineer teams put up every building on its own tile, buildings make the units, Outposts pay no supply, a match is 12 days. The computer staff learned to build a base, keep one team for the airlifter and join two teams on a long job. 162 matches a map after the changes below, every pairing of the three styles:
