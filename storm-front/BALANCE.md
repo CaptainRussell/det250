@@ -2,6 +2,19 @@
 
 Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
 
+## Earthquake and repairs (27 Dec 2026)
+
+Captain Russell's changes: the Earthquake inject deals 2 damage to every Main Base and Outpost instead of 1, every repair costs 1 supply (a base cost 2), and an engineer team can drive to a building and repair it the same day. 324 matches a map, every pairing of the three styles:
+
+| Map | | USA wins | China wins |
+|---|---|---|---|
+| Classic | Before | 52% | 47% |
+| Classic | After | 53% | 45% |
+| Random | Before | 46% | 52% |
+| Random | After | 47% | 51% |
+
+No real change on either map. A destroyed Main Base still decides about 1 match in 100.
+
 ## Playtest tweaks (27 Dec 2026)
 
 Captain Russell's changes: both engineer teams belong to the A4/A7, the Radar site, Data-link, Fuel farm and Maintenance hangar go up in 1 day, garrisons walk on the mainland, and the USA's Persistent surveillance talent became Airborne early warning (the first E-3G). 648 matches a map, every pairing of the three styles:

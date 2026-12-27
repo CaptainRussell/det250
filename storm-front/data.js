@@ -181,7 +181,7 @@ var DECOY_LOOKS = {usa: ["patriot", "f22", "f35", "b2"], china: ["hq9", "j20", "
 var INJECTS = [
   /* Ten cards, each felt by both sides alike (Captain Russell, 25 Dec 2026). days: how long it lasts (1 if left out). */
   {k:"typhoon",   name:"Typhoon", days:3, text:"A typhoon crosses the middle of the map over the next 3 days. Every aircraft that ends a day inside it is lost."},
-  {k:"quake",     name:"Earthquake", text:"Every Main Base and Outpost on the map takes 1 damage. A base on its last hit point is destroyed."},
+  {k:"quake",     name:"Earthquake", text:"Every Main Base and Outpost on the map takes 2 damage. One with 2 hit points or fewer left is destroyed."},
   {k:"solar",     name:"Solar storm", text:"Today both satellite photos show a single cell."},
   {k:"seafog",    name:"Sea fog", text:"Fog covers all the water today. Over water, nothing is seen from farther than the next cell. Satellite photos still work."},
   {k:"fishing",   name:"Fishing season", text:"Fishing boats fill the sea today and report everything. Every unit over water shows to both sides, stealth aircraft included."},

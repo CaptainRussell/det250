@@ -97,7 +97,7 @@ function jobs(seat, side) {
     post("sensors"), post("rapid"),
     ["u-mags", "Reload", "Every day", "A SAM holds 4 missiles. You have 2 reloads a day to fill a SAM or give a parked bomber a salvo."],
     ["base-op-" + side, "Build an Outpost", "Engineer team", "An Outpost on an island claims it, for " + E.SCORE.island + " VP a day. Aircraft refuel and are repaired there. It opens at the end of the next day and costs " + E.BUILDINGS.outpost.cost + " supply."],
-    [v("u-rrr"), "Make repairs", "Engineer team", "Park the team on a damaged base or building. For a base, by the end of the next day the runway is open and up to " + E.FIX_HP + " hit points are back."],
+    [v("u-rrr"), "Make repairs", "Engineer team", "Send the team to a damaged base or building and it starts repairs the same day, for " + E.fixCost() + " supply. A building is fixed by the end of that day. A base takes one more day: the runway is open and up to " + E.FIX_HP + " hit points are back."],
     ["br-command", "Approve buildings", "Every day", "Every building an engineer team wants to start waits for your yes or no."]];
   case "A5": return [
     [v("br-coa"), "Build three COAs", "Planning", "Lead the staff through the planning steps, build three COAs and recommend one to the JFACC."],

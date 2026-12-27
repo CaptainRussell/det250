@@ -32,6 +32,7 @@ function dealPerks(seed) {
   return out;
 }
 var PERK_KEY = "", BASE_ISL = null;
+var QUAKE = 2;   /* the earthquake's damage to every base and Outpost (Captain Russell, 27 Dec 2026; it was 1) */
 var DAYS = {min: 8, max: 15, def: 12};
 function useMap(spec, perks, days) {
   var k = spec && MAPGEN ? MAPGEN.specKey(MAPGEN.resolveSpec(spec)) : "classic";
@@ -678,21 +679,25 @@ function crewOf(st, b) { return st.units.filter(function (t) { return t.alive !=
 /* What a building makes, for one side: unit types. "main" is the Main Base. */
 function makes(side, k) { return Object.keys(UNITS).filter(function (t) { var d = UNITS[t]; return d.needs === k && !d.free && (d.side === side || d.side === "both"); }); }
 function outpostCost(st, side) { return st && side && has(st, side, "rapidbase") ? 3 : BLD.outpost.cost; }
-/* Base repairs (Captain Russell, 24 Dec 2026: the engineers do them): an engineer team standing on one of its side's bases
-   opens the cratered runway and gives back up to FIX_HP hit points. Order fix, one team to a base; work.fix is the base. */
-/* u: the team; mending a building costs 1, a base 2 */
-function fixCost(st, side, u) { return u && !baseAt(st, u.x, u.y) ? 1 : 2; }
+/* Repairs (Captain Russell, 24 Dec 2026: the engineers do them): an engineer team on one of its side's bases opens the
+   cratered runway and gives back up to FIX_HP hit points; on a building it gives back all of them. The team may drive there
+   and repair the same day, and every repair costs 1 supply (27 Dec 2026). A building is done that day, a base at the end of the
+   next. Order fix, one team to a base; work.fix is the base. */
+var FIX_COST = 1;
+function fixCost() { return FIX_COST; }
+function fixDone(st, b) { return st.turn + (b && b.place ? 0 : 1); }
 function hurtAt(st, side, x, y) { var b = baseAt(st, x, y) || buildingAt(st, x, y, side); return b && b.side === side ? b : null; }
 function baseHurt(b) { return !!b && !b.out && (b.place ? !b.left && b.hp < BLD_HP : b.runway === "cratered" || (b.hp != null && b.hp < BASE_HP[b.kind])); }
 function fixTeam(st, b) { return b ? st.units.filter(function (t) { return t.alive !== false && t.side === b.side && t.work && t.work.fix === b.id; })[0] || null : null; }
 /* a new hit sets the engineers' work back a day; nothing more to pay */
 function setBack(st, b) { var t = fixTeam(st, b); if (t) t.work.turn = st.turn; }
-/* Why this team can't repair here, or "" if it can. orders: the side's draft, so two teams never take the same base. */
-function fixWhy(st, side, u, orders) {
-  var b = hurtAt(st, side, u.x, u.y), us = (orders && orders.units) || {};
+/* Why this team can't repair here, or "" if it can. orders: the side's draft, so two teams never take the same base.
+   at: the cell the team ends the day on, when it moves first. */
+function fixWhy(st, side, u, orders, at) {
+  var c = at || [u.x, u.y], b = hurtAt(st, side, c[0], c[1]), us = (orders && orders.units) || {};
   if (!b) return "The team must be on one of your bases or buildings.";
   if (!baseHurt(b)) return "Nothing to repair here.";
-  if (fixTeam(st, b) || Object.keys(us).some(function (id) { var t = us[id] && us[id].fix && id !== u.id ? unitById(st, id) : null; return t && t.side === side && t.x === u.x && t.y === u.y; })) return "Another team is on it.";
+  if (fixTeam(st, b) || Object.keys(us).some(function (id) { var t = us[id] && us[id].fix && id !== u.id ? unitById(st, id) : null; var e = t && (us[id].to || [t.x, t.y]); return t && t.side === side && e[0] === c[0] && e[1] === c[1]; })) return "Another team is on it.";
   return "";
 }
 /* Each staff picks its Main Base in planning, on its own home land and not in a city. setBases moves it (and whatever
@@ -1337,10 +1342,10 @@ function allBuys(orders) {
   Object.keys(BUY_FIELD).forEach(function (s) { (orders[BUY_FIELD[s]] || []).forEach(function (b) { out.push({b: b, seat: s, f: BUY_FIELD[s]}); }); });
   return out;
 }
-/* The key a non-buy spend is approved under: fix:<engineer team>, and for a new building or Outpost its team, kind and tile
+/* The key a non-buy spend is approved under: for a repair, a new building or an Outpost its team, kind and tile
    (buildKey), so an approval or a denial never carries over to a different plan. */
 function spendKey(kind, v) { return kind + ":" + v; }
-function buildKey(st, id, o) { var u = unitById(st, id), c = o.to || (u ? [u.x, u.y] : []); return (o.op ? "op:" + id : "site:" + id + ":" + o.site) + ":" + c.join(","); }
+function buildKey(st, id, o) { var u = unitById(st, id), c = o.to || (u ? [u.x, u.y] : []); return (o.fix ? "fix:" + id : o.op ? "op:" + id : "site:" + id + ":" + o.site) + ":" + c.join(","); }
 /* The satellite photo needs the JFACC's approval too (Captain Russell, 19 Dec 2026): the A2 picks a target, the JFACC
    approves, and only then is it taken. Key sat:<x>,<y>. So does the unit the A2 tracks (25 Dec 2026), key mark:<unit id>. */
 function actKeys(orders) {
@@ -1359,10 +1364,10 @@ function spendsOf(st, side, orders) {
   Object.keys(orders.units || {}).forEach(function (id) {
     var o = orders.units[id] || {}, u = unitById(st, id); if (!u || u.side !== side) return;
     var nm = UNITS[u.type].name;
-    var c = o.to || [u.x, u.y], h = o.fix && hurtAt(st, side, u.x, u.y);
+    var c = o.to || [u.x, u.y], h = o.fix && hurtAt(st, side, c[0], c[1]);
     if (o.op) out.push({key: buildKey(st, id, o), name: "Outpost (" + u.label + ")", cost: outpostCost(st, side), seat: seatOf(u), by: "A4/A7"});   /* a base, so it is approved like a building */
     if (o.site && BLD[o.site] && !joinsSite(st, side, orders, id, o.site, c[0], c[1])) out.push({key: buildKey(st, id, o), name: BLD[o.site].name + " (" + u.label + ")", cost: BLD[o.site].cost, seat: seatOf(u), by: "A4/A7", item: "bld:" + o.site});
-    if (o.fix) out.push({key: spendKey("fix", id), name: "Repair " + (h ? h.name || "the " + BLD[h.kind].name : "the base") + " (" + u.label + ")", cost: fixCost(st, side, u), seat: seatOf(u)});
+    if (o.fix) out.push({key: buildKey(st, id, o), name: "Repair " + (h ? h.name || "the " + BLD[h.kind].name : "the base") + " (" + u.label + ")", cost: fixCost(st, side, u), seat: seatOf(u)});
   });
   allBuys(orders).forEach(function (q) { var i = buyInfo(st, side, q.b || {}); if (i && q.b.id) out.push({key: String(q.b.id), name: i.name, cost: i.cost, seat: q.seat, buy: true, item: q.b.item, by: approverOf(q.b.item)}); });
   actKeys(orders).forEach(function (a) {
@@ -1464,7 +1469,7 @@ function xpFor(st, side, me) {
 
 /* ---------- checking orders ---------- */
 /* orders = {units: {id: {to:[x,y], loadout:"aa"|"strike", strike:{x,y,target}, salvo:{x,y,target,n},
-   fire:{x,y,target} (DF-26), mode:"sensors"|"rapid" (SAM posture), drop:true, lift:unit id (airlift a SAM or engineer team), op:true (an engineer team starts an Outpost), fix:true (it repairs the base it stands on), looks:type (a decoy)}},
+   fire:{x,y,target} (DF-26), mode:"sensors"|"rapid" (SAM posture), drop:true, lift:unit id (airlift a SAM or engineer team), op:true (an engineer team starts an Outpost), fix:true (it repairs the base or building it ends the day on), looks:type (a decoy)}},
    sat:[x,y], sat2:[x,y] (Second look), mainEffort:focus key, meLock:true,
    buy:[{id, item, at, unit}] (A4/A7), approve:{buyId:true|false} (JFACC: true approved and locked, false denied), reload:[unit id] (A4/A7),
    mark:[unit id] (A2, the enemy unit it tracks and targets, [] for none)}. A unit's loadout may also be "sead" (multirole), and task "sweep"|"hunt" (fighters).
@@ -1560,14 +1565,15 @@ function validate(st, side, orders) {
         else { c.site = o.site; sites.push({k: o.site, x: end[0], y: end[1], place: siteBase(st, side, o.site, end[0], end[1], sites).base}); spend += BLD[o.site].cost; }
       }
     }
-    /* ...or repairs the base or the building it stands on */
+    /* ...or repairs the base or the building there */
     if (o.fix) {
-      var fw = d.eng && !u.work ? fixWhy(st, side, u, {units: out.units}) : "";
+      var fw = d.eng && !u.work ? fixWhy(st, side, u, {units: out.units}, end) : "";
       if (!d.eng) errors.push(name + ": only an engineer team repairs.");
       else if (u.work) errors.push(name + ": already at work.");
-      else if (c.to || c.op || c.site) errors.push(name + ": the team must stay put to repair.");
+      else if (o.to && !c.to) { /* it can't get there: said already */ }
+      else if (c.op || c.site) errors.push(name + ": one job a day, building or repairing.");
       else if (fw) errors.push(name + ": can't repair. " + fw);
-      else if (needOk(spendKey("fix", id), fixCost(st, side, u), name + ": the repair")) { c.fix = true; spend += fixCost(st, side, u); }
+      else if (needOk(buildKey(st, id, o), fixCost(st, side, u), name + ": the repair")) { c.fix = true; spend += fixCost(st, side, u); }
     }
     /* airlift a SAM (Captain Russell, 21 Dec 2026): the airlifter starts the day on one of its bases in the SAM's cell
        and flies it to land its side holds, home coast or island, in place of garrisons */
@@ -2217,10 +2223,10 @@ function resolve(prev, rawOrders) {
       delete b.left; b.built = st.turn; crew.forEach(function (t) { t.work = null; });
       log({k: "build", side: s, at: [b.x, b.y], what: b.kind, bld: b.id, text: SIDE_NAME[s] + " finishes its " + nm + "."});
     });
-    /* Repairs (24 Dec 2026; buildings since 27 Dec): paid when the team starts, done at the end of the next day. A repair opens the runway and gives back up to FIX_HP hit points. */
-    var mend = function (t, b) {
+    /* Repairs (24 Dec 2026; buildings since 27 Dec): paid when the team starts. A building is done the same day, a base at the end of the next (27 Dec 2026). A repair opens the runway and gives back up to FIX_HP hit points. */
+    var mend = function (t, b, paid) {
       t.work = null;
-      if (b.place) { b.hp = BLD_HP; log({k: "repair", side: s, at: [b.x, b.y], team: t.id, bld: b.id, text: SIDE_NAME[s] + " " + t.label + " repairs the " + BLD[b.kind].name + "."}); return; }
+      if (b.place) { b.hp = BLD_HP; log({k: "repair", side: s, at: [b.x, b.y], team: t.id, bld: b.id, text: SIDE_NAME[s] + " " + t.label + " repairs the " + BLD[b.kind].name + (paid ? " (-" + paid + " supply)" : "") + "."}); return; }
       b.runway = "open"; b.hp = Math.min(BASE_HP[b.kind], b.hp + FIX_HP);
       log({k: "repair", side: s, at: [b.x, b.y], team: t.id, text: SIDE_NAME[s] + " " + t.label + " repairs " + b.name + ": runway open, " + b.hp + " of " + BASE_HP[b.kind] + " hit points."});
     };
@@ -2230,9 +2236,11 @@ function resolve(prev, rawOrders) {
     });
     Object.keys(O[s].units).forEach(function (id) {
       var t = unitById(st, id), b = t && hurtAt(st, s, t.x, t.y), cost = t && fixCost(st, s, t), bn = b && (b.name || "the " + BLD[b.kind].name);
-      if (!O[s].units[id].fix || !t.alive || t.work || !b || b.side !== s) return;
+      var to = O[s].units[id].to;
+      if (!O[s].units[id].fix || !t.alive || t.work || !b || b.side !== s || (to && (t.x !== to[0] || t.y !== to[1]))) return;
       if (st.supply[s] < cost) { log({k: "info", side: s, text: SIDE_NAME[s] + " couldn't pay " + cost + " supply to repair " + bn + "."}); return; }
       st.supply[s] -= cost;
+      if (b.place) return mend(t, b, cost);
       t.work = {turn: st.turn, fix: b.id};
       log({k: "repair", side: s, at: [b.x, b.y], team: t.id, start: true, text: SIDE_NAME[s] + " " + t.label + " starts repairs on " + bn + " (-" + cost + " supply). They finish at the end of day " + (st.turn + 1) + "."});
     });
@@ -2431,8 +2439,8 @@ function drawInject(st, log) {
   }
   if (k === "quake") Object.keys(st.bases).forEach(function (bk) {
     var b = st.bases[bk]; if (b.out) return;
-    b.hp = Math.max(0, (b.hp == null ? BASE_HP[b.kind] : b.hp) - 1);
-    if (b.hp > 0) { after.push({k: "basehit", side: b.side, at: [b.x, b.y], text: b.name + " takes 1 damage (earthquake): " + b.hp + " of " + BASE_HP[b.kind] + " hit points left."}); return; }
+    b.hp = Math.max(0, (b.hp == null ? BASE_HP[b.kind] : b.hp) - QUAKE);
+    if (b.hp > 0) { after.push({k: "basehit", side: b.side, at: [b.x, b.y], text: b.name + " takes " + QUAKE + " damage (earthquake): " + b.hp + " of " + BASE_HP[b.kind] + " hit points left."}); return; }
     if (b.kind === "main") { b.out = true; after.push({k: "basefall", side: b.side, both: true, main: true, at: [b.x, b.y], text: b.name + " is destroyed by the earthquake."}); return; }
     var there = dropBase(st, b);
     after.push({k: "basefall", side: b.side, at: [b.x, b.y], text: b.name + " is destroyed by the earthquake" + (there ? ", with " + there + " building" + (there > 1 ? "s" : "") + " on it" : "") + "."});
@@ -2652,7 +2660,7 @@ var Engine = {
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   sensorOf: sensorOf, fuelCheck: fuelCheck, farmBoost: farmBoost, SEATS: SEATS, hasB: hasB, needsOf: needsOf, alsoOf: alsoOf, missingOf: missingOf, unlocked: unlocked, talentOf: talentOf, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, buildKey: buildKey, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
   /* week 3 */
-  FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, PERKS: PERKS, PERK_SLOTS: PERK_SLOTS, perksFor: perksFor, perkInfo: perkInfo, perkArt: perkArt, perkOf: perkOf, setPerk: setPerk, garrisonCost: garrisonCost, moeOf: moeOf,
+  QUAKE: QUAKE, FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, PERKS: PERKS, PERK_SLOTS: PERK_SLOTS, perksFor: perksFor, perkInfo: perkInfo, perkArt: perkArt, perkOf: perkOf, setPerk: setPerk, garrisonCost: garrisonCost, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
   unitCost: unitCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
@@ -2664,7 +2672,7 @@ var Engine = {
   BASE_HP: BASE_HP, OUTPOST_HOME: OUTPOST_HOME, islandBase: islandBase, groundFoe: groundFoe, ashore: ashore, onIsland: onIsland, enemyAlone: enemyAlone, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,
   hasPerk: hasPerk, stepsOf: stepsOf, satTaken: satTaken, satShots: satShots, satLeft: satLeft, satAreas: satAreas, satCap: satCap, satAims: satAims, satTake: satTake,
   /* gameplay review (21 Dec 2026) */
-  damaged: damaged, rtbCell: rtbCell, fixCost: fixCost, FIX_HP: FIX_HP, baseHurt: baseHurt, fixTeam: fixTeam, fixWhy: fixWhy, SCORE: SCORE, killPts: killPts, casOk: casOk,
+  damaged: damaged, rtbCell: rtbCell, fixCost: fixCost, fixDone: fixDone, FIX_HP: FIX_HP, baseHurt: baseHurt, fixTeam: fixTeam, fixWhy: fixWhy, SCORE: SCORE, killPts: killPts, casOk: casOk,
   /* week 5: ground types */
   TILES: SF.TILES, tileAt: tileAt, cityAt: cityAt, effectArea: effectArea, inEffect: inEffect
 };
