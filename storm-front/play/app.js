@@ -168,6 +168,7 @@ var ui = SFUI.make({
   state: function () { return G; },
   view: function () { return S.view; },
   side: function () { return S.side; },
+  tree: function () { return S.plan ? SFPlan.treeState(S.plan, S.side) : null; },
   seatFace: function (sd, id, px) { return seatFace(sd + ":" + id, px); },
   orders: function () { return D; },
   can: function (u) { return seatIds().some(function (s) { return E.seatOrders(s, u); }); },

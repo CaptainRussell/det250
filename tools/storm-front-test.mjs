@@ -956,7 +956,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(P.applyPatch(p, ["A5"], "plan", "pick.first", "cruise", "usa") && p.pick.first === "cruise" && p.step === P.SI.perk && !P.applyPatch(p, ["A5"], "plan", "pick.first", "drone", "usa"), "locking it in opens the Perk, and it can't change");
   ok(!P.applyPatch(p, ["A5"], "plan", "step", 3, "usa") && P.stepBlock(p, "usa") === "Lock in a perk." && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr", "usa") && p.step === P.SI.bases, "the Perk is step 3 and opens Main Base");
   { const t = P.blank(); t.step = 1; const th = P.planHtml(t, "usa", {seats: ["A5"], phase: "plan", tab: "mod"});
-    ok(/Supercruise/.test(th) && /Lock in a talent/.test(th) && /China \(enemy\)/.test(th), "the step shows your side's tree with a switch to the enemy's");
+    ok(/Supercruise/.test(th) && /Lock in a talent/.test(th) && /data-w="enemy"/.test(th), "the step shows your side's tree with a switch to the enemy's");
     const old = {step: 3, coas: [null, null, null]}; ok(P.fix(old).step === P.SI.perk, "an older plan past Modernization with no perk picks it now");
     const o5 = P.fix({v: 4, step: 3, coas: [{sch: "hop", opt: "port"}, null, null], pick: {coa: null, rec: 0, perk: null}}), o6 = P.fix({v: 4, step: 6, coas: [{sch: "hop", opt: "port"}, null, null], pick: {coa: null, rec: 0, perk: "isr"}});
     ok(o5.step === P.SI.perk && o5.coas[0].sch === "hop" && o6.step === P.SI.decide && P.fix(o6).step === P.SI.decide, "a plan saved before the Perk moved up picks it next and keeps its COAs; one at the Decision stays there");

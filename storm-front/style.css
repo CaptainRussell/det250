@@ -2313,12 +2313,12 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
   .ttbody{padding:0 8px 6px} .ttr.tthd .tthimg{display:none} .ttr.tthd .ttc b{font-size:15px} .ttr.tthd .ttc small{font-size:11.5px}
 }
 @media (max-width:760px){.ttmain{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.ttmain>.ttdet{order:0;border-right:0;border-top:1px solid var(--d250-line);max-height:44vh}}
-@container fd (max-width:520px){
+@container fd (max-width:440px){
   .tthead>b{font-size:14px} .tti,.ttsub{display:none} .ttx{flex:none} .ttr.tthd .ttc .swho{display:none!important} .ttr.tthd .ttc{padding:4px 6px} .ttr.tthd .ttc b{font-size:12px;letter-spacing:.02em} .ttr.tthd .ttc small{font-size:10px}
   .ttleft{margin-left:auto} .ttx{margin-left:0} .ttr .ttc{padding:4px 5px 6px}
 }
 /* three tiles across a column, so most directorates stay on one row */
-@container fd (min-width:521px) and (max-width:900px){.ttpop .ct{width:calc((100% - 12px) / 3)} .ttpop .ct .ctn{padding-left:4px;padding-right:2px;font-size:10px} .ttr .ttc{padding:4px 5px 6px}}
+@container fd (min-width:441px) and (max-width:900px){.ttpop .ct{width:calc((100% - 12px) / 3)} .ttpop .ct .ctn{padding-left:4px;padding-right:2px;font-size:10px} .ttr .ttc{padding:4px 5px 6px}}
 
 /* Victory Points, supply and research points open their explanation in the selection box (Captain Russell, 22 Dec 2026) */
 [data-stat]{cursor:pointer}
@@ -2399,7 +2399,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .ttpop .ct :is(.cts,.ctl){top:3px;left:3px;bottom:auto}
 @container fd (max-height:640px){.tthead{padding:4px 10px}.ttr.tthd .ttc{padding:2px 10px}.ttr.tthd .ttc .swho{--sz:28px!important;width:28px;height:28px}.ttband{padding:1px 8px;margin-top:1px}.ttband .swho{--sz:18px!important;width:18px;height:18px}.ttband b{font-size:12px}.ttr .ttc{padding:2px 6px 3px}.ttpop .ttrow{row-gap:4px}.ttpop .ct .ctp{height:clamp(36px,calc((100cqh - 266px) / 6),60px)}}
 @container fd (max-width:900px){.ttpop .ttrow{gap:5px}.ttpop .ct .cts{font-size:11px;line-height:16px;padding:0 5px}.ttpop .ct .ctl{width:22px;height:22px}.ttpop .ct .ctl svg{width:14px;height:14px}}
-@container fd (max-width:520px){.ttr,.ttr.tthd{grid-template-columns:repeat(3,minmax(0,1fr))!important}.ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.ttpop .ct .ctp{height:52px}}
+@container fd (max-width:440px){.ttr,.ttr.tthd{grid-template-columns:repeat(3,minmax(0,1fr))!important}.ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.ttpop .ct .ctp{height:52px}}
 @media (max-width:760px){.ttpop{container-type:inline-size}}
 @media (max-width:760px){.mewrap,.mewrap #supply,.mewrap>*{flex-wrap:wrap}}
 
@@ -2666,17 +2666,17 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .ttr .ttc:nth-child(3) .ttrow{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ttr.tthd .ttc{justify-content:space-between;padding:4px 12px} .ttr.tthd .ttc small{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--d250-soft)} .ttr.tthd .ttc small .swho{display:inline-flex!important;width:26px;height:26px}
 .ttpop .ct .ctp{height:clamp(50px,min(calc((100cqh - 196px) / 5),10.4cqw),150px)}
-@container fd (max-width:520px){.ttr,.ttr.tthd{grid-template-columns:44px repeat(3,minmax(0,1fr))!important}.ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow,.ttr .ttc:nth-child(4) .ttrow{grid-template-columns:minmax(0,1fr)}.ttr .ttband .swho{--sz:26px!important;width:26px;height:26px}.ttr .ttband b{font-size:8px}.ttr.tthd .ttc small{display:none}.ttpop .ct .ctp{height:52px}.ttr .ttc{padding:4px}}
+@container fd (max-width:440px){.ttr,.ttr.tthd{grid-template-columns:44px repeat(3,minmax(0,1fr))!important}.ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow,.ttr .ttc:nth-child(4) .ttrow{grid-template-columns:minmax(0,1fr)}.ttr .ttband .swho{--sz:26px!important;width:26px;height:26px}.ttr .ttband b{font-size:8px}.ttr.tthd .ttc small{display:none}.ttpop .ct .ctp{height:52px}.ttr .ttc{padding:4px}}
 /* Force Development: landscape tiles, 16:9 like the photos themselves, so nothing is cut off (Captain Russell, 24 Dec 2026).
    3 + 2 + 2 across makes eight rows; the tile is the largest that fits both the width and the height of the window. */
-@container fd (min-width:521px){
+@container fd (min-width:441px){
   .ttbody{--ttw:min(calc((100cqw - 172px) / 7),calc((100cqh - 196px) / 8 * 16 / 9))}
   .ttr,.ttr.tthd{grid-template-columns:78px minmax(0,3fr) minmax(0,2fr) minmax(0,2fr)!important}
   .ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow,.ttr .ttc:nth-child(4) .ttrow{grid-template-columns:repeat(3,var(--ttw));gap:6px;justify-content:start}
   .ttr .ttc:nth-child(3) .ttrow,.ttr .ttc:nth-child(4) .ttrow{grid-template-columns:repeat(2,var(--ttw))}
   .ttpop .ct .ctp{height:auto;aspect-ratio:16/9}
 }
-@container fd (min-width:521px) and (max-width:900px){
+@container fd (min-width:441px) and (max-width:900px){
   .ttbody{--ttw:min(calc((100cqw - 112px) / 7),calc((100cqh - 108px) / 8 * 16 / 9));padding:0 4px 2px}
   .ttr,.ttr.tthd{grid-template-columns:50px minmax(0,3fr) minmax(0,2fr) minmax(0,2fr)!important}
   .ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow,.ttr .ttc:nth-child(4) .ttrow{gap:3px}
@@ -2745,7 +2745,7 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 /* Force Development in the planning room: over the map, read in the pane at the left (24 Dec 2026) */
 .tpanel.fd>*:not(.ttpane){display:none} .ttpane>.ttdet{border:0;padding:0;overflow:visible} .ttpane>.ttdet.std>*:not(.tdpic){margin-left:0;margin-right:0}
 .ttpane .tdpic{border-radius:12px;overflow:hidden} .ttpane .tdfacts{grid-template-columns:1fr 1fr} .ttpane .tdfacts>span:first-child{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}
-.pmap .ttwrap.dock{z-index:8;border-radius:6px;overflow:hidden} .fdplan.on{box-shadow:0 0 0 2px var(--d250-pick)}
+.modtree{position:relative} :is(.pmap,.modtree) .ttwrap.dock{z-index:8;border-radius:6px;overflow:hidden} .fdplan.on{box-shadow:0 0 0 2px var(--d250-pick)}
 /* what a unit is for, beside its name (Captain Russell, 24 Dec 2026) */
 .jobt{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800;line-height:1.35;white-space:nowrap;background:rgba(255,255,255,.1);color:var(--d250-ink)}
 .ujob{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -2785,16 +2785,18 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 
 /* Force Development since the research tree (Captain Russell, 25 Dec 2026): two tabs, so both get larger pictures.
    Buildings and units: 3 + 3 across makes six rows. */
-@container fd (min-width:521px){
+@container fd (min-width:441px){
   .ttbody{--ttw:min(calc((100cqw - 170px) / 6),calc((100cqh - 172px) / 6 * 16 / 9))}
+  /* as a pop-up it shares the window with its 370 px detail pane, so the tiles fit what is left */
+  .ttwrap:not(.dock) .ttbody:not(.tree){--ttw:min(calc((100cqw - 540px) / 6),calc((100cqh - 172px) / 6 * 16 / 9))}
   .ttr,.ttr.tthd{grid-template-columns:78px minmax(0,1fr) minmax(0,1fr)!important}
   .ttpop .ttrow,.ttr .ttc:nth-child(3) .ttrow{grid-template-columns:repeat(3,var(--ttw))}
 }
-@container fd (min-width:521px) and (max-width:900px){
+@container fd (min-width:441px) and (max-width:900px){
   .ttbody{--ttw:min(calc((100cqw - 104px) / 6),calc((100cqh - 112px) / 6 * 16 / 9))}
   .ttr,.ttr.tthd{grid-template-columns:50px minmax(0,1fr) minmax(0,1fr)!important}
 }
-@container fd (max-width:520px){.ttr,.ttr.tthd{grid-template-columns:44px repeat(2,minmax(0,1fr))!important}}
+@container fd (max-width:440px){.ttr,.ttr.tthd{grid-template-columns:44px repeat(2,minmax(0,1fr))!important}}
 .ttxp{display:inline-flex;align-items:center;gap:12px;margin-left:auto} .ttxp+.ttx,.ttwrap.dock .ttxp+.ttx{margin-left:0}
 .ttxp .amt b{font-size:22px} .ttxp .amt .ico-rp{width:28px;height:28px}
 /* the XP bar: ten segments to a research point */
@@ -2821,7 +2823,7 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .rt .ctl{position:absolute;left:6px;top:6px}
 .rkn{position:absolute;right:6px;bottom:6px;min-width:26px;padding:1px 8px;border-radius:7px;background:rgba(10,12,18,.88);color:#fff;font-size:15px;line-height:22px;text-align:center;font-variant-numeric:tabular-nums} .rt.done .rkn{color:#7ee2a8}
 @container fd (max-width:900px){.rtree{--rw:min(calc((100cqw - 48px) / 3),calc((100cqh - 124px) / 4 * 16 / 9));gap:0 14px}.rbr h4{font-size:13px;margin-bottom:5px}.rln{height:12px}.ttbody.tree{padding:4px 8px 6px}.rnm{font-size:12px;padding:16px 40px 5px 7px}.ttxp .xps i{width:7px;height:10px}.ttxp{gap:7px}.rkn{font-size:12.5px;line-height:18px;right:4px;bottom:4px;padding:0 6px}}
-@container fd (max-width:520px){.rtree{--rw:calc((100cqw - 30px) / 3);gap:0 7px}.rbr h4{font-size:11px;white-space:normal;text-align:center;height:3em;display:flex;align-items:flex-end}.rkn{font-size:10.5px;line-height:15px;min-width:0;padding:0 4px;bottom:auto;top:4px}.rt{border-radius:7px;aspect-ratio:1.15}.rnm{font-size:10px;padding:14px 4px 4px}.tthead{flex-wrap:wrap}.ttbody.tree{place-items:start center}}
+@container fd (max-width:440px){.rtree{--rw:calc((100cqw - 30px) / 3);gap:0 7px}.rbr h4{font-size:11px;white-space:normal;text-align:center;height:3em;display:flex;align-items:flex-end}.rkn{font-size:10.5px;line-height:15px;min-width:0;padding:0 4px;bottom:auto;top:4px}.rt{border-radius:7px;aspect-ratio:1.15}.rnm{font-size:10px;padding:14px 4px 4px}.tthead{flex-wrap:wrap}.ttbody.tree{place-items:start center}}
 /* the window's You / Enemy switch and the side's perk */
 .ttsw button{display:inline-flex;align-items:center;padding:5px 14px;min-height:32px;font-weight:700} .ttsw button.on{background:var(--d250-pick);color:var(--d250-on-pick)}
 .ttperk{display:inline-flex;align-items:center;gap:8px;padding:3px 10px 3px 3px;border-radius:9px;border:1.5px solid var(--d250-line-strong);background:var(--d250-surface-2);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
@@ -2829,14 +2831,13 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 @container fd (max-width:900px){.ttperk span{display:none}.ttperk{padding:2px}.ttsw button{padding:3px 9px;min-height:28px;font-size:12.5px}}
 /* the planning step's tree fills the spot the map has on the other steps */
 .modtree{container:fd/size;width:100%;max-width:calc((100vh - var(--pmh) - var(--pin,0px)) * 1.3293);aspect-ratio:16.5/12.413;margin:10px auto;display:grid;place-items:center}
-.modtree .rtree{--rw:min(calc((100cqw - 72px) / 3),calc((100cqh - 114px) / 4 * 16 / 9))}
-.ptiles.one{grid-template-columns:1fr}
-/* the two flag cards that switch the Modernization tree (Captain Russell, 25 Dec 2026) */
-.trtiles{gap:16px;margin-top:10px} .trtiles .ptile img{aspect-ratio:3/2} .trtiles .ptile b{padding:10px 14px 11px;font-size:19px;background:rgba(6,8,14,.82)}
+.planroom:has(.modtree):not(:has(.modtree>.ttwrap:not([hidden]))) .fdplan.mod{box-shadow:0 0 0 2px var(--d250-pick)}
+.modwin{width:100%;height:100%;border-radius:10px;box-shadow:none} .modwin .ttmain{grid-template-columns:minmax(0,1fr)}
+.trtiles .ptile img{aspect-ratio:3/2} .trtiles .ptile b{background:rgba(6,8,14,.82)}
 /* the Perk step has the two flags side by side over the perks */
-.trtiles:not(.one){gap:8px;margin:0 0 14px} .trtiles:not(.one) .ptile b{font-size:14px;padding:6px 9px 7px}
-@media (max-width:1000px){.trtiles.one{grid-template-columns:1fr 1fr} .trtiles .ptile b{font-size:15px;padding:7px 9px}}
-@media (max-width:1000px){.modtree{container-type:inline-size;aspect-ratio:auto}.modtree .rtree{--rw:calc((100cqw - 30px) / 3)}}
+.trtiles{gap:8px;margin:0 0 14px} .trtiles .ptile b{font-size:14px;padding:6px 9px 7px}
+@media (max-width:1000px){.trtiles .ptile b{font-size:15px;padding:7px 9px}}
+@media (max-width:1000px){.modtree{container-type:inline-size;aspect-ratio:auto} .modwin{container-type:inline-size;height:auto} .modwin .rtree{--rw:calc((100cqw - 30px) / 3)}}
 
 /* What a planning step is and what to do there, across its top (Captain Russell, 25 Dec 2026) */
 .planroom{--pin:66px}

@@ -332,6 +332,9 @@ function talentCard(g, sd, k, foe, noState) {
   if (fits.length) h += '<p class="blk2">Units it changes</p><p class="tdtx">' + esc(fits.join(", ")) + "</p>";
   return h;
 }
+/* the Modernization window's head and research points, shared with the planning step (Captain Russell, 27 Dec 2026) */
+function modHead(rest) { return '<div class="tthead"><span class="tti">' + MOD_SVG + "</span><b>Modernization</b>" + ecx(rest) + "</div>"; }
+function modXp(g, sd) { return '<span class="ttxp">' + amt(E.researchOf(g, sd), true) + xpBar(E.xpOf(g, sd)) + "</span>"; }
 /* one side's tree: a column per branch, worked from the top down. o: {foe, pick, act, look(k) -> disabled} */
 function talentTree(g, sd, o) {
   o = o || {};
@@ -2804,8 +2807,8 @@ function make(cfg) {
   function learnable(sd) { return Object.keys(UPG).filter(function (k) { return !E.learnWhy(st(), sd, k); }); }
   /* The talent in the detail pane, with the A5/A9's one button. */
   function resDetail(sd, k, hov) {
-    var g = st(), foe = !!cfg.side() && sd !== cfg.side();
-    if (k === "perk") { var pk = E.perkInfo(E.perkOf(g, sd)); return pk ? '<div class="ttdet std"><div class="tdpic">' + img(E.perkArt(pk.k, sd), "", pk.name) + '<span class="tdkind">Perk</span></div><div class="tdname"><b>' + esc(pk.name) + '</b></div><p class="tdtx">' + esc(pk.effect) + "</p></div>" : ""; }
+    var g = trSt(), foe = !!cfg.side() && sd !== cfg.side();
+    if (k === "perk") { var pk = E.perkInfo(E.perkOf(st(), sd)); return pk ? '<div class="ttdet std"><div class="tdpic">' + img(E.perkArt(pk.k, sd), "", pk.name) + '<span class="tdkind">Perk</span></div><div class="tdname"><b>' + esc(pk.name) + '</b></div><p class="tdtx">' + esc(pk.effect) + "</p></div>" : ""; }
     if (k.indexOf("perk:") === 0) { var fp = E.perkInfo(k.slice(5), sd); return fp ? '<div class="ttdet std"><div class="tdpic">' + img(E.perkArt(fp.k, sd), "", fp.name) + '<span class="tdkind">Enemy perk</span></div><div class="tdname"><b>' + esc(fp.name) + '</b></div><p class="tdtx">' + esc(fp.foe) + "</p></div>" : ""; }
     var q = resState(g, sd, k, foe), h = talentCard(g, sd, k, foe), END = "</div>";
     if (foe || ttLook() || !cfg.side() || q.s === "done" || q.s === "lockd") return h + END;
@@ -3280,6 +3283,8 @@ function make(cfg) {
   var TT_HEAD = [["Buildings", "A4/A7"], ["Units", "JFACC"]];
   function ttSide() { return cfg.side() || tt.side || "usa"; }
   /* the tree on show: this side's, or the enemy's (its picks stay hidden) */
+  /* in the planning room the tree reads the plan, so the first talent shows as soon as it is locked in */
+  function trSt() { return document.querySelector("dialog[open] .planroom") && cfg.tree && cfg.tree() || st(); }
   function trSide() { return cfg.side() && tt.foe ? E.OTHER[cfg.side()] : ttSide(); }
   /* who holds a seat: the cadet's face when one is signed in, a robot when the computer plays it, else the seat's own icon (Captain Russell, 20 Dec 2026) */
   function seatWho(sd, id, px) {
@@ -3382,7 +3387,7 @@ function make(cfg) {
     var h = '<div class="tthead"><span class="tti">' + (tree ? MOD_SVG : TREE_SVG) + "</span><b>" + ttl + "</b>" +
       (ttLook() && !tree ? '<span class="ttsub">Look only until day 1.</span>' : "") +
       (tree && cfg.side() ? '<span class="seg ttsw">' + [false, true].map(function (f) { return '<button type="button" class="' + (!!tt.foe === f ? "on" : "") + '" data-act="ttfoe" data-val="' + (f ? 1 : "") + '">' + (f ? "Enemy" : "You") + "</button>"; }).join("") + "</span>" : "") +
-      (tree && own ? '<span class="ttxp">' + amt(E.researchOf(st(), tsd), true) + xpBar(E.xpOf(st(), tsd)) + "</span>" : "") +
+      (tree && own ? modXp(trSt(), tsd) : "") +
       /* the perk sits here since the Traits tab went (Captain Russell, 25 Dec 2026) */
       (pk ? '<button type="button" class="ttperk' + (tt.pick === "upg:perk" ? " on" : "") + '" data-act="ttpick" data-val="upg:perk">' + img(E.perkArt(pk.k, tsd), "", "") + "<span>" + esc(pk.name) + "</span></button>" : "") +
       /* the enemy's list of perks, never which one they picked (Captain Russell, 25 Dec 2026) */
@@ -3391,7 +3396,7 @@ function make(cfg) {
       (left && !tree ? '<span class="ttleft"><span>' + amt(left.sup) + "<small>supply left</small></span></span>" : "") +
       (cfg.side() ? "" : '<span class="seg ttsw">' + E.SIDES.map(function (q) { return '<button type="button" class="' + (q === sd ? "on" : "") + '" data-act="ttside" data-val="' + q + '">' + esc(NAME[q]) + "</button>"; }).join("") + "</span>") +
       '<button type="button" class="ttx" data-act="ttclose"  aria-label="Close ' + ttl + '" title="' + (tree ? "M" : "F") + ' or Esc">×</button></div>' +
-      '<div class="ttmain"><div class="ttbody' + (tree ? ' tree">' + talentTree(st(), tsd, {foe: !own, pick: String(tt.pick || "").slice(4)}) : '"><div class="ttr tthd"><div class="ttband"></div>' + TT_HEAD.map(function (q) {
+      '<div class="ttmain"><div class="ttbody' + (tree ? ' tree">' + talentTree(trSt(), tsd, {foe: !own, pick: String(tt.pick || "").slice(4)}) : '"><div class="ttr tthd"><div class="ttband"></div>' + TT_HEAD.map(function (q) {
         /* each column names who approves it (Captain Russell, 19 Dec 2026) */
         var ap = esc((SEAT_NAME[q[1]] || q[1]).split(" /")[0]); return '<div class="ttc"><b>' + q[0] + "</b><small>" + seatWho(sd, q[1], 26) + "✓ " + ap + "</small></div>"; }).join("") + "</div>" + rows) + "</div>" +
       (ttDock() || ttPlan() ? "" : ttDetail(sd, cat)) + "</div>";
@@ -3406,8 +3411,8 @@ function make(cfg) {
     return !!(els.sel && merged() && ttMq && ttMq.matches && !document.querySelector("dialog[open]") && !(cfg.panelOnly && cfg.panelOnly() != null));
   }
   /* In the planning room it works the same way (Captain Russell, 24 Dec 2026): over the planning map, read in the
-     planning detail pane at the left. ttPlan is that map, or null (a phone, or no planning room on screen). */
-  function ttPlan() { return ttMq && ttMq.matches && document.querySelector("dialog[open] .planroom .pmapc .pmap.big") || null; }
+     planning detail pane at the left. ttPlan is that map (the talent tree on the Modernization step), or null (a phone, or no planning room on screen). */
+  function ttPlan() { return ttMq && ttMq.matches && document.querySelector("dialog[open] .planroom .pmapc :is(.pmap.big,.modtree)") || null; }
   function ttPane() {
     var box = document.querySelector("dialog[open] .planroom .tpanel"); if (!box) return;
     var on = tt.open && !!ttPlan(), p = box.querySelector(".ttpane");
@@ -3438,6 +3443,8 @@ function make(cfg) {
     /* on = null switches it: off when this window is the one open, else to this one */
     if (on == null) on = !(tt.open && tt.tab === tab);
     if (tt.tab !== tab) tt.pick = null; tt.tab = tab; if (tab === "tree") tt.foe = false;
+    /* on the Modernization planning step that window is already on the page */
+    if (on && tab === "tree" && document.querySelector("dialog[open] .modtree")) on = false;
     var was = tt.open; tt.hov = null; tt.open = !!on; tt.room = ttLook();
     if (tt.open && pick) tt.pick = pick;
     if (tt.open && ttDock()) { only(""); ui.pick = null; closePicker(); }
@@ -3661,5 +3668,5 @@ function tileFx(mem, groups) {
   });
   return groups;
 }
-root.SFUI = {lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, tint: tint, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
+root.SFUI = {lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, tint: tint, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, modHead: modHead, modXp: modXp, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
 })(window);
