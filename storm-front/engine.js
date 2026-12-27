@@ -537,7 +537,7 @@ function newGame(opts) {
   var st = {
     v: 1, rules: RULES, scenario: SC.id, rows: SC.h, map: map, perks: perks, turn: 1, turns: SC.turns, over: false, winner: null,
     seed: opts.seed != null ? String(opts.seed) : String(Date.now()),
-    supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), xp: {usa: 0, china: 0}, vp: {usa: 0, china: 0}, coa: {usa: null, china: null}, basesSet: {usa: false, china: false}, sidePerk: {usa: null, china: null}, order: {usa: [], china: []}, moe: {usa: [], china: []},
+    supply: clone(SC.startSupply), research: clone(SC.startResearch || {usa: 0, china: 0}), xp: {usa: 0, china: 0}, vp: {usa: 0, china: 0}, coa: {usa: null, china: null}, basesSet: {usa: false, china: false}, sidePerk: {usa: null, china: null}, moe: {usa: [], china: []},
     bases: {}, islands: {}, units: [], known: {usa: {}, china: {}}, satNow: {}, satBlind: {},
     upgrades: {usa: {done: {}}, china: {done: {}}},
     buildings: [], effects: [], injects: [], deck: [], lastInject: 0,
@@ -548,7 +548,7 @@ function newGame(opts) {
     addBase(st, b).stock = (SC.salvoStock && SC.salvoStock[b.id]) || 0;
   });
   SC.islands.forEach(function (i) { st.islands[i.id] = {id: i.id, holder: null}; });
-  SIDES.forEach(function (side) { SC.start[side].forEach(function (row) { addUnit(st, side, row[0], row[1] ? st.bases[row[1]] : null, row[2]); }); });
+  SIDES.forEach(function (side) { SC.start[side].forEach(function (row) { addUnit(st, side, row[0], row[1] ? st.bases[row[1]] : null); }); });
   SIDES.forEach(function (s) { remember(st, s, visibility(st, s, null)); });
   return st;
 }
@@ -912,9 +912,14 @@ var TASKS = {
 function taskOf(u) { return u && u.task === "hunt" ? "hunt" : "sweep"; }
 /* Can this unit take a fighter task? Air superiority fighters and multirole jets (on any loadout; it counts on air-to-air). */
 function taskable(u) { var d = def(u); return !!(d && isAir(u) && d.aa); }
-/* China's Island missiles talent (Captain Russell, 25 Dec 2026): a garrison ashore on an island fires at one aircraft a day. */
-var ISL_MSL = {power: 3, range: 1};
-function islMissiles(st, u) { return !!u && u.type === "garrison" && u.alive !== false && !u.aboard && u.x != null && !!islandAt(u.x, u.y) && has(st, u.side, "islmsl"); }
+/* A garrison's anti-air shot (both sides, Captain Russell, 27 Dec 2026): one aircraft a day within a cell, wherever it stands ashore. */
+function flakOf(st, u) {
+  var f = u && u.alive !== false && !u.aboard && u.x != null && def(u).flak; if (!f) return null;
+  return {power: f.power, range: f.range + (has(st, u.side, "garrange") ? 1 : 0)};   /* Longer-range garrisons, a Chinese talent */
+}
+/* China's Point defense talent (27 Dec 2026): each Air Defense Site that stands fires at one aircraft a day. */
+var POINT_DEF = {power: 3, range: 2};
+function pointDefense(st, b) { return !!b && b.kind === "adsite" && !b.left && b.alive !== false && has(st, b.side, "pointdef"); }
 function aaRangeOf(st, u) { var d = def(u); return (d.aaRange || 1) + (d.aa && has(st, u.side, "firstlook") ? 1 : 0); }
 /* SAM reach: +1 on a Chinese base with Home defense, +1 on high ground. */
 function samRangeOf(st, u) {
@@ -928,7 +933,7 @@ function sensorOf(st, u, intel) {
   var d = def(u); intel = intel || 0;
   if (seaFog(st, u.x, u.y)) return {x: u.x, y: u.y, see: Math.min(1, d.see || 0), seeStealth: 1};   /* it sees only the next cell */
   var plus = ((d.kind === "ground" || d.kind === "decoy") && tileAt(u.x, u.y) === "hills" ? 1 : 0);
-  var es = sensing(st, u) ? 1 : 0;   /* Enhanced Sensors */
+  var es = sensing(st, u) || (d.flak && has(st, u.side, "garrange")) ? 1 : 0;   /* Enhanced Sensors, Longer-range garrisons */
   return {x: u.x, y: u.y, see: d.see + plus + intel + es, seeStealth: (d.seeStealth || 1) + plus + intel};
 }
 function sensors(st, side) {
@@ -1097,11 +1102,14 @@ function seaCells(u, m) { return spread(u.x, u.y, m, seaCell); }
    from tile to tile over ground (or water) it may use, by the fewest steps and, among those, the way nearest a
    straight line (Captain Russell, 25 Dec 2026: only aircraft travel as the crow flies). */
 function overGround(u) { var k = def(u).kind; return k === "ground" || k === "decoy" || k === "sea"; }
+/* Where a garrison walks: its own island, the enemy ashore or not, or its side's mainland (Captain Russell, 27 Dec 2026). Only an
+   airlifter takes it from one to the other. */
+function onFoot(st, u) { var isl = islandAt(u.x, u.y); return function (x, y) { return islandAt(x, y) === isl && (!!isl || friendlyLand(st, u.side, x, y)); }; }
 function moveRoute(st, u, to) {
   if (u.x == null || !overGround(u)) return hexLine(u.x, u.y, to[0], to[1]);
   var a = hexMid(u.x, u.y), b = hexMid(to[0], to[1]), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   var off = function (x, y) { var m = hexMid(x, y); return Math.abs((b[0] - a[0]) * (m[1] - a[1]) - (b[1] - a[1]) * (m[0] - a[0])) / len; };
-  var ok = u.type === "garrison" ? function (x, y) { return islandAt(x, y) === islandAt(u.x, u.y); } : def(u).kind === "sea" ? seaCell : function (x, y) { return friendlyLand(st, u.side, x, y); };
+  var ok = u.type === "garrison" ? onFoot(st, u) : def(u).kind === "sea" ? seaCell : function (x, y) { return friendlyLand(st, u.side, x, y); };
   var goal = key(to[0], to[1]), done = {}, edge = {};
   edge[key(u.x, u.y)] = {c: [u.x, u.y], off: 0, prev: null};
   for (var n = 0; n <= SC.w * SC.h && Object.keys(edge).length; n++) {
@@ -1147,11 +1155,11 @@ function moveCells(st, u, orders, first) {
   var out = [], m = moveAllowance(st, u, orders), d = def(u), taken = airTaken(st, u, orders, first);
   if (u.x == null) return out;
   if (plainDecoy(u) && !(((orders && orders.units) || {})[u.id] || {}).looks) return [[u.x, u.y]];   /* packed up until it has a look */
-  var road = (d.kind === "ground" && u.type !== "garrison") || d.kind === "decoy" ? roadCells(st, u, m) : d.kind === "sea" ? seaCells(u, m) : null;
+  var road = u.type === "garrison" ? spread(u.x, u.y, m, onFoot(st, u)) : d.kind === "ground" || d.kind === "decoy" ? roadCells(st, u, m) : d.kind === "sea" ? seaCells(u, m) : null;
   for (var x = u.x - m; x <= u.x + m; x++) for (var y = u.y - m; y <= u.y + m; y++) {
     if (!inBoard(x, y) || dist(u.x, u.y, x, y) > m) continue;
     var here = x === u.x && y === u.y;
-    if (u.type === "garrison" && !here && (u.aboard || !islandAt(u.x, u.y) || islandAt(x, y) !== islandAt(u.x, u.y))) continue;   /* on a base it waits for an airlifter */
+    if (u.type === "garrison" && !here && u.aboard) continue;
     if (road && !road[key(x, y)]) continue;
     if (!here && taken[key(x, y)]) continue;
     out.push([x, y]);
@@ -1216,12 +1224,12 @@ function swarmed(st, a, at) {
    kind "sead": a multirole jet's anti-radiation missile at a SAM. */
 function odds(st, a, t, kind, ctx) {
   ctx = ctx || {};
-  var da = def(a), parts = [], net = 0;
+  var da = ctx.site ? {} : def(a), parts = [], net = 0;
   function add(label, n) { if (n) { parts.push([label, n]); net += n; } }
   var at = kind === "salvo" ? null : [a.x, a.y];
   if (kind === "aa") { add(da.short + " air-to-air", da.aa); add(def(t).short + " evades", -(def(t).evade || 0)); if (swarmed(st, a, ctx.at)) add("Swarm", 1); }
   if (kind === "sead") { add(da.short + " anti-radiation missile", 3); if (def(t).sam && samMode(t) === "sensors") add("Radar on (Enhanced Sensors)", 1); }
-  if (kind === "sam") { if (a.type === "garrison") add("Island missiles", ISL_MSL.power); else add(da.short, da.sam); add(def(t).short + " evades", -(def(t).evade || 0)); }
+  if (kind === "sam") { if (ctx.site) add("Point defense", POINT_DEF.power); else if (da.flak) add("Garrison anti-air", da.flak.power); else add(da.short, da.sam); add(def(t).short + " evades", -(def(t).evade || 0)); }
   if (kind === "intercept") {
     add(da.short, da.sam);
     if (ctx.salvoStealth) add("Stealthy missile", -1);
@@ -1229,8 +1237,7 @@ function odds(st, a, t, kind, ctx) {
   if (kind === "strike" || kind === "salvo") {
     add(kind === "salvo" ? (ctx.missile || "Cruise missile") : da.short + " strike", kind === "salvo" ? 4 : da.strike);
     if (has(st, a.side, "pods")) add("Targeting pods", 1);
-    var tx = ctx.target ? ctx.target[0] : t.x, ty = ctx.target ? ctx.target[1] : t.y;
-    if (kind === "salvo" && has(st, a.side, "sattgt") && satAreas(st, a.side).some(function (q) { return inZone(q, tx, ty); })) add("Satellite targeting", 1);
+    if (kind === "salvo" && has(st, a.side, "sattgt")) add("Missile Targeting", 1);
     if (t && t.parked) { var b = baseAt(st, t.x, t.y); if (b && b.posture === "dispersed") add("Dispersed base", -1); }
   }
   if (kind === "ground") { add(da.short + " ground fight", da.ground || 3); add("Close air support", Math.min(2, ctx.cas || 0)); }
@@ -1253,9 +1260,14 @@ function needsOf(item) {
   if (p[0] === "item") return ITEMS[k] && ITEMS[k].needs || null;
   return null;
 }
+/* A second building that has to stand, though it doesn't make the unit (Captain Russell, 27 Dec 2026: the DF-26 is made at an
+   Air Defense Site and needs a Weapons Storage Area too), or null */
+function alsoOf(item) { var p = String(item || "").split(":"); return p[0] === "unit" && UNITS[p[1]] && UNITS[p[1]].also || null; }
+/* The first building an item still waits for, or null */
+function missingOf(st, side, item) { return [needsOf(item), alsoOf(item)].filter(function (n) { return n && !hasB(st, side, n); })[0] || null; }
 /* The talent an item needs first (China's DF-26), or null */
 function talentOf(item) { var p = String(item || "").split(":"); return p[0] === "unit" && UNITS[p[1]] && UNITS[p[1]].talent || null; }
-function unlocked(st, side, item) { var n = needsOf(item), t = talentOf(item); return (!n || hasB(st, side, n)) && (!t || has(st, side, t)); }
+function unlocked(st, side, item) { var t = talentOf(item); return !missingOf(st, side, item) && (!t || has(st, side, t)); }
 /* Where a bought unit may appear (Captain Russell, 27 Dec 2026: at the building that makes it): the ids of the buildings that
    make it, or of the Main Base. */
 function arrivalsFor(st, side, type) {
@@ -1316,11 +1328,6 @@ function allBuys(orders) {
   Object.keys(BUY_FIELD).forEach(function (s) { (orders[BUY_FIELD[s]] || []).forEach(function (b) { out.push({b: b, seat: s, f: BUY_FIELD[s]}); }); });
   return out;
 }
-/* The build order a staff plans before day 1: its first three buildings, each one after the building it needs
-   (Captain Russell, 27 Dec 2026). It shows on the engineers' cards; nothing makes a staff follow it. */
-var ORDER_N = 3;
-function orderOk(list) { return Array.isArray(list) && list.length <= ORDER_N && list.every(function (k, i) { var b = BLD[k]; return b && !b.team && list.indexOf(k) === i && (!b.needs || list.slice(0, i).indexOf(b.needs) >= 0); }); }
-function setOrder(st, side, list) { if (!st.order) st.order = {usa: [], china: []}; if (orderOk(list)) st.order[side] = list.slice(); }
 /* The key a non-buy spend is approved under: fix:<engineer team>, and for a new building or Outpost its team, kind and tile
    (buildKey), so an approval or a denial never carries over to a different plan. */
 function spendKey(kind, v) { return kind + ":" + v; }
@@ -1396,7 +1403,7 @@ function catalog(st, side) {
   /* no one-time items on sale since 19 Dec 2026 (Captain Russell: munitions resupply and the surge sortie were cut so
      Force Development fits one screen); the engine still reads them in an old buy list */
   return out.map(function (c) { var i = buyInfo(st, side, c); c.name = i.name; c.cost = i.cost; c.approve = i.cost > APPROVE;
-    c.needs = needsOf(c.item); c.locked = !unlocked(st, side, c.item); return c; });
+    c.needs = needsOf(c.item); c.also = alsoOf(c.item); c.locked = !unlocked(st, side, c.item); return c; });
 }
 /* The supply a day will bring in, with the reasons (for the seat screens and the resolve step). */
 /* Income comes from what the side holds (Captain Russell, 20 Dec 2026: tied to the bases, not for existing):
@@ -1425,7 +1432,7 @@ function incomeFor(st, side, me) {
   });
   var dep = buildings(st, side, "depot").length;
   if (dep) { inc += SC.income.depot * dep; parts.push("supply depot" + (dep > 1 ? "s" : "") + " " + SC.income.depot * dep); }
-  if (has(st, side, "warres")) { inc += 1; parts.push("war reserves 1"); }
+  if (has(st, side, "warres")) { inc += 2; parts.push("war reserves 2"); }
   if (me === "logistics" && !focusPaid(st, side)) { inc += 4; parts.push("main effort logistics 4"); }
   return {total: inc, parts: parts};
 }
@@ -1633,7 +1640,7 @@ function validate(st, side, orders) {
     if (!info || !b.id || seen[b.id]) { errors.push("Buy list: " + label + " isn't something you can buy."); return; }
     seen[b.id] = true;
     if (info.cost > APPROVE && approve[b.id] === false) return;   /* denied by its approver: dropped, no error */
-    if (!unlocked(st, side, b.item)) { var tl = talentOf(b.item); errors.push("Buy list: " + label + (tl && !has(st, side, tl) ? " has to be researched in Modernization first." : " needs a " + BLD[needsOf(b.item)].name + " first.")); return; }
+    if (!unlocked(st, side, b.item)) { var tl = talentOf(b.item); errors.push("Buy list: " + label + (tl && !has(st, side, tl) ? " has to be researched in Modernization first." : " needs a " + BLD[missingOf(st, side, b.item)].name + " first.")); return; }
     var e = {id: String(b.id), item: b.item};
     if (info.kind === "unit") {
       var ud = UNITS[info.k];
@@ -1920,16 +1927,12 @@ function resolve(prev, rawOrders) {
     offline[t.id] = true;
   });
 
-  /* 5. SAMs fire at aircraft their own radar sees. China's Shared radar adds what any
-     of its units sees, inside the SAM's own reach.
+  /* 5. SAMs fire at aircraft their own radar sees. 
      Run the gauntlet (Captain Russell, 21 Dec 2026, gameplay review): after that, a SAM also takes one shot at each
      enemy aircraft its own radar saw fly through its reach today (any cell of the flight after the start), as long
      as it has missiles left. */
   function radarSees(own, t) {   /* sea fog: over water, only the next cell */
     return sees(own, t) && (!seaFog(st, t.x, t.y) || dist(own.x, own.y, t.x, t.y) <= 1);
-  }
-  function sharedSees(s, t) {
-    return has(st, s.side, "netradar") && !!vis[s.side].units[t.id];
   }
   function passCell(s, own, rg, t) {
     var p = path[t.id]; if (!p) return null;
@@ -1945,7 +1948,7 @@ function resolve(prev, rawOrders) {
     var them = OTHER[s.side], rg = samRangeOf(st, s), own = {x: s.x, y: s.y, see: Math.max(d.see + (sensing(st, s) ? 1 : 0), rg), seeStealth: sensorOf(st, s, 0).seeStealth || 1}, most = d.samShots + (has(st, s.side, "layered") ? 1 : 0);
     var tgts = st.units.filter(function (t) {
       if (t.side !== them || !airborne(t) || dist(s.x, s.y, t.x, t.y) > rg) return false;
-      return radarSees(own, t) || sharedSees(s, t) || marked(s.side, t);   /* a tracked aircraft can't hide from a SAM in range */
+      return radarSees(own, t) || marked(s.side, t);   /* a tracked aircraft can't hide from a SAM in range */
     }).sort(function (p, q) { return ((marked(s.side, q) ? 1 : 0) - (marked(s.side, p) ? 1 : 0)) || (prioOf(SAM_PRIORITY, p) - prioOf(SAM_PRIORITY, q)) || (p.id < q.id ? -1 : 1); });
     var fired = 0;
     for (var pass = 0; pass < 2 && fired < most && magOf(s) > 0; pass++)
@@ -1967,17 +1970,20 @@ function resolve(prev, rawOrders) {
     });
   });
 
-  /* 5b. Island missiles (a Chinese talent, Captain Russell, 25 Dec 2026): each garrison ashore on an island fires once at an
-     aircraft it sees within 1 cell of it at the end of the flight. It has no radar for SEAD to silence and needs no reload. */
-  st.units.filter(function (s) { return islMissiles(st, s); }).forEach(function (s) {
-    var own = sensorOf(st, s, 0), t = st.units.filter(function (q) { return q.side === OTHER[s.side] && airborne(q) && dist(s.x, s.y, q.x, q.y) <= ISL_MSL.range && (radarSees(own, q) || marked(s.side, q)); })
+  /* 5b. Garrisons and Point defense (Captain Russell, 27 Dec 2026): each garrison ashore fires once at an aircraft it sees
+     within 1 cell of it at the end of the flight, and with China's talent each Air Defense Site fires once at one its side
+     sees within 2. Neither has a radar for SEAD to silence, and neither needs a reload. */
+  function flak(s, range, site, sees1, how) {
+    var t = st.units.filter(function (q) { return q.side === OTHER[s.side] && airborne(q) && dist(s.x, s.y, q.x, q.y) <= range && (sees1(q) || marked(s.side, q)); })
       .sort(function (p, q) { return ((marked(s.side, q) ? 1 : 0) - (marked(s.side, p) ? 1 : 0)) || (prioOf(SAM_PRIORITY, p) - prioOf(SAM_PRIORITY, q)) || byIdF(p, q); })[0];
     if (!t) return;
-    var o = odds(st, s, t, "sam", {mainEffort: ME[s.side], marked: marked(s.side, t)}), r = roll(o.pct);
+    var o = odds(st, s, t, "sam", {mainEffort: ME[s.side], marked: marked(s.side, t), site: site}), r = roll(o.pct);
     log({k: "sam", side: s.side, from: [s.x, s.y], at: [t.x, t.y], unit: s.id, target: t.id, pct: o.pct, roll: r.roll, hit: r.hit,
-      text: SIDE_NAME[s.side] + " " + s.label + " fires an island missile at " + t.label + " (" + o.pct + "%): " + (r.hit ? "hit." : "miss.")});
-    if (r.hit) hurt(t, 1, s.side, "island missile");
-  });
+      text: SIDE_NAME[s.side] + " " + how + " fires at " + t.label + " (" + o.pct + "%): " + (r.hit ? "hit." : "miss.")});
+    if (r.hit) hurt(t, 1, s.side, site ? "point defense" : "garrison");
+  }
+  st.units.forEach(function (s) { var f = flakOf(st, s), own; if (f) { own = sensorOf(st, s, 0); flak(s, f.range, false, function (q) { return radarSees(own, q); }, s.label); } });
+  (st.buildings || []).forEach(function (b) { if (pointDefense(st, b)) flak(b, POINT_DEF.range, true, function (q) { return !!vis[b.side].units[q.id]; }, BLD.adsite.name); });
 
   /* 6. Strikes by aircraft, then cruise missile salvos and DF-26 shots */
   /* What a strike at a cell hits: the unit its side tracks today, else the named target if the side can see it, else the most costly thing it can
@@ -2507,7 +2513,7 @@ function view(st, side, draft, theirs) {
     turn: st.turn, turns: st.turns, over: st.over, winner: st.winner, wonBy: st.wonBy || null, side: side, map: st.map || null, perks: st.perks || null,
     mePaid: focusPaid(st, side), supply: st.supply[side], research: researchOf(st, side), xp: xpOf(st, side), xpInc: xpFor(st, side).total, vp: clone(st.vp),
     satTurn: satTurn(st, side), sat: took ? clone(took) : null, satLeft: satLeft(st, side), income: incomeFor(st, side), coa: coaOf(st, side),
-    sidePerk: perkOf(st, side), order: clone((st.order || {})[side] || []), moe: clone((st.moe || {})[side] || []),
+    sidePerk: perkOf(st, side), moe: clone((st.moe || {})[side] || []),
     upgrades: clone(st.upgrades[side]),
     units: living(st, side).map(clone),
     enemies: living(st, them).filter(function (u) { return vis.units[u.id]; })
@@ -2555,8 +2561,8 @@ var SEATS = [
 function seatOfType(type) { var d = UNITS[type]; return d ? d.seat : null; }
 /* A seat orders the units of its own seat (the DIRMOBFOR moves garrisons, 1 cell a day on their island; Captain Russell, 21 Dec 2026); satellites take no unit orders. */
 function seatOrders(seat, u) { var d = UNITS[u.type]; return d && seatOf(u) === seat && d.kind !== "space"; }
-/* The seat a unit answers to: its own (one engineer team starts under the DIRMOBFOR, 27 Dec 2026), else its type's */
-function seatOf(u) { return u.seat || (UNITS[u.type] || {}).seat || null; }
+/* The seat a unit answers to (every engineer team is the A4/A7's; Captain Russell, 27 Dec 2026) */
+function seatOf(u) { return seatOfType(u.type); }
 function seatTeam(seat) { for (var i = 0; i < SEATS.length; i++) if (SEATS[i].id === seat) return SEATS[i].team; return []; }
 
 /* Which of a day's events a side would know about: its own actions, anything done to its units or
@@ -2626,7 +2632,7 @@ function stateFromView(v) {
     heard: (function () { var c = {}; if (v.heard) c[v.side] = clone(v.heard); return c; })(),
     mePaid: (function () { var c = {usa: 0, china: 0}; if (v.mePaid) c[v.side] = v.turn; return c; })(),
     satNow: (function () { var n = {}; if (v.sat) n[v.side] = clone(v.sat); return n; })(), satBlind: (function () { var n = {}; if (v.satTurn === false) n[v.side] = v.turn; return n; })(), coa: (function () { var c = {usa: null, china: null}; c[v.side] = v.coa || null; return c; })(),
-    sidePerk: (function () { var c = {usa: null, china: null}; c[v.side] = v.sidePerk || null; return c; })(), order: (function () { var c = {usa: [], china: []}; c[v.side] = v.order || []; return c; })()};
+    sidePerk: (function () { var c = {usa: null, china: null}; c[v.side] = v.sidePerk || null; return c; })()};
 }
 
 var Engine = {
@@ -2635,17 +2641,17 @@ var Engine = {
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, rollFor: rollFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, cruises: cruises, spaceOf: spaceOf, spacesOf: spacesOf, loadList: loadList, liftOrder: liftOrder, tankCap: tankCap, markIds: markIds, marksOk: marksOk, trackEach: trackEach, trackCap: trackCap, trackPlan: trackPlan, trackAdd: trackAdd, trackFits: trackFits, TRACK_R: TRACK_R, trackOf: trackOf, markOk: markOk, trackRadar: trackRadar, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, moveRoute: moveRoute, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  sensorOf: sensorOf, fuelCheck: fuelCheck, farmBoost: farmBoost, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, talentOf: talentOf, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, buildKey: buildKey, ORDER_N: ORDER_N, orderOk: orderOk, setOrder: setOrder, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
+  sensorOf: sensorOf, fuelCheck: fuelCheck, farmBoost: farmBoost, SEATS: SEATS, hasB: hasB, needsOf: needsOf, alsoOf: alsoOf, missingOf: missingOf, unlocked: unlocked, talentOf: talentOf, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, buildKey: buildKey, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, PERKS: PERKS, PERK_SLOTS: PERK_SLOTS, perksFor: perksFor, perkInfo: perkInfo, perkArt: perkArt, perkOf: perkOf, setPerk: setPerk, garrisonCost: garrisonCost, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
   unitCost: unitCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, xpFor: xpFor, xpOf: xpOf, gainXp: gainXp, XP: XP, learnWhy: learnWhy, learn: learn, BRANCHES: SF.BRANCHES, projected: projected, fieldAt: fieldAt, padAt: padAt, makerOf: makerOf, fieldCells: fieldCells, islandOwner: islandOwner, isCoast: isCoast,
-  inStorm: inStorm, solarStorm: solarStorm, seaFog: seaFog, seaCell: seaCell, windMove: windMove, windFuel: windFuel, spotOf: spotOf, middleIsland: middleIsland, islandSupply: islandSupply, islandXp: islandXp, alliesOf: alliesOf, allyPick: allyPick, ALLIES: ALLIES, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, islMissiles: islMissiles, ISL_MSL: ISL_MSL, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, rapidFire: rapidFire, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, plainDecoy: plainDecoy, lockLooks: lockLooks, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, cargoRoom: cargoRoom, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
+  inStorm: inStorm, solarStorm: solarStorm, seaFog: seaFog, seaCell: seaCell, windMove: windMove, windFuel: windFuel, spotOf: spotOf, middleIsland: middleIsland, islandSupply: islandSupply, islandXp: islandXp, alliesOf: alliesOf, allyPick: allyPick, ALLIES: ALLIES, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, flakOf: flakOf, pointDefense: pointDefense, POINT_DEF: POINT_DEF, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, rapidFire: rapidFire, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, plainDecoy: plainDecoy, lockLooks: lockLooks, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, cargoRoom: cargoRoom, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
-  BLD_HP: BLD_HP, MAKE: MAKE, makeLeft: makeLeft, makes: makes, allBuildings: allBuildings, buildingAt: buildingAt, siteWhy: siteWhy, siteBase: siteBase, siteCells: siteCells, queuedSites: queuedSites, openSite: openSite, joinsSite: joinsSite, crewOf: crewOf, atOutpost: atOutpost, addBuilding: addBuilding, bldHp: bldHp, seatOf: seatOf, hurtAt: hurtAt, INJECT_FROM: INJECT_FROM,
+  BLD_HP: BLD_HP, REACH: REACH, MAKE: MAKE, makeLeft: makeLeft, makes: makes, allBuildings: allBuildings, buildingAt: buildingAt, siteWhy: siteWhy, siteBase: siteBase, siteCells: siteCells, queuedSites: queuedSites, openSite: openSite, joinsSite: joinsSite, crewOf: crewOf, atOutpost: atOutpost, addBuilding: addBuilding, bldHp: bldHp, seatOf: seatOf, hurtAt: hurtAt, INJECT_FROM: INJECT_FROM,
   BASE_HP: BASE_HP, OUTPOST_HOME: OUTPOST_HOME, islandBase: islandBase, groundFoe: groundFoe, ashore: ashore, onIsland: onIsland, enemyAlone: enemyAlone, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,
   hasPerk: hasPerk, stepsOf: stepsOf, satTaken: satTaken, satShots: satShots, satLeft: satLeft, satAreas: satAreas, satCap: satCap, satAims: satAims, satTake: satTake,
   /* gameplay review (21 Dec 2026) */

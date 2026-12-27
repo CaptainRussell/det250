@@ -227,13 +227,15 @@ function tpPick() {
        (Captain Russell, 23 Dec 2026). It keeps the scenario's Main Base spot. */
     var SI = SFPlan.SI, a5 = isTP(s + ":A5"), k0 = SFBot.pickCoa(sty);
     if (a5 && p.step < SI.bases) { p.step = SI.bases; p.pick.first = p.pick.first || SFBot.pickTalent(sty, s); p.pick.perk = p.pick.perk || SFBot.pickPerk(s); }
-    if (a5 && p.step <= SI.coas) { p.bases = E.defaultBases(s); if (p.order.length < E.ORDER_N) p.order = SFPlan.SCH[k0].build.slice(); }
+    if (a5 && p.step <= SI.coas) { p.bases = E.defaultBases(s); }
     if (a5 && p.step <= SI.coas && !p.coas.some(Boolean)) {
       [k0].concat(["hop", "sweep", "base"].filter(function (k) { return k !== k0; })).slice(0, 3).forEach(function (k, i) { p.coas[i] = SFPlan.newCoa(s, k, p.bases); });
       p.pick.rec = 0;
     }
     if (a5 && p.step <= SI.enemy) {
-      ["ml", "md"].forEach(function (w, i) { if (!p.intel[w]) { var k = SFBot.pickCoa(i ? "aggressive" : "balanced"); p.intel[w] = {sch: k, opt: SFPlan.SCH[k].opt[1][0][0]}; } });
+      ["ml", "md"].forEach(function (w, i) { if (!p.intel[w]) { var k = SFBot.pickCoa(i ? "aggressive" : "balanced"), oth = p.intel[i ? "ml" : "md"];
+        if (oth && oth.sch === k) k = Object.keys(SFPlan.SCH).filter(function (q) { return q !== k; })[0];
+        p.intel[w] = {sch: k, opt: SFPlan.SCH[k].opt[1][0][0]}; } });
       p.step = SI.decide;
     }
     if (isTP(s + ":JFACC") && p.step === SI.decide && p.pick.coa == null && p.coas[p.pick.rec]) p.pick.coa = p.pick.rec;
@@ -305,7 +307,6 @@ function tpTidy(s) {
 /* a staff's plan becomes its side of the game: its Main Base spot first, then its COA, its perk and its first talent */
 function planInto(g, s, P, k, pk) {
   if (P.step > SFPlan.SI.bases) E.setBases(g, s, SFPlan.basesOf(P, s));
-  E.setOrder(g, s, P.order);
   if (k) E.setCoa(g, s, k);
   if (pk) E.setPerk(g, s, pk);
   if (P.pick.first && !E.has(g, s, P.pick.first)) E.learn(g, s, P.pick.first);
