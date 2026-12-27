@@ -2,6 +2,19 @@
 
 Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
 
+## Playtest tweaks (27 Dec 2026)
+
+Captain Russell's changes: both engineer teams belong to the A4/A7, the Radar site, Data-link, Fuel farm and Maintenance hangar go up in 1 day, garrisons walk on the mainland, and the USA's Persistent surveillance talent became Airborne early warning (the first E-3G). 648 matches a map, every pairing of the three styles:
+
+| Map | | USA wins | China wins |
+|---|---|---|---|
+| Classic | Before | 57% | 42% |
+| Classic | After | 57% | 41% |
+| Random | Before | 48% | 50% |
+| Random | After | 47% | 52% |
+
+No real change on either map.
+
 ## Units arrive on their building's tile (27 Dec 2026)
 
 Captain Russell's changes: a new unit appears on the tile of the building that made it, aircraft park and refuel there, and a base may have any number of each building except the Supply depot. 324 matches a row before and 648 after, every pairing of the three styles:

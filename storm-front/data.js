@@ -111,13 +111,13 @@ var BUILDINGS = {
   sqops:    {name:"Squadron Operations", short:"SQOPS", cost:4, days:1, prod:"A3", text:"Makes your fighters."},
   wsa:      {name:"Weapons Storage Area", short:"WSA", cost:5, days:2, prod:"A3", needs:"sqops", text:"Makes your bombers (and China's DF-26 battery, once it is researched). The A4/A7 gets 1 more reload a day."},
   isr:      {name:"ISR Operations Center", short:"ISR", cost:3, days:1, prod:"A2", text:"Makes your radar planes, drones and decoys."},
-  datalink: {name:"Data-link", short:"LINK", cost:3, days:2, prod:"A2", needs:"isr", text:"Links your staff to the satellite: the A2 takes a photo every day."},
+  datalink: {name:"Data-link", short:"LINK", cost:3, days:1, prod:"A2", needs:"isr", text:"Links your staff to the satellite: the A2 takes a photo every day."},
   amh:      {name:"Air Mobility Hangar", short:"AMH", cost:3, days:1, prod:"DIRMOBFOR", text:"Makes your airlifters and tankers."},
-  fuelfarm: {name:"Fuel farm", short:"FUEL", cost:3, days:2, prod:"DIRMOBFOR", needs:"amh", text:"Aircraft that launch from the base it serves move 2 more and have 2 more fuel range that day."},
+  fuelfarm: {name:"Fuel farm", short:"FUEL", cost:3, days:1, prod:"DIRMOBFOR", needs:"amh", text:"Aircraft that launch from the base it serves move 2 more and have 2 more fuel range that day."},
   adsite:   {name:"Air Defense Site", short:"ADS", cost:3, days:1, prod:"A4/A7", text:"Makes your SAM batteries."},
-  radar:    {name:"Radar site", short:"RAD", cost:2, days:2, prod:"A2", needs:"adsite", text:"Sees 4 cells around it (a base alone sees 2)."},
+  radar:    {name:"Radar site", short:"RAD", cost:2, days:1, prod:"A2", needs:"adsite", text:"Sees 4 cells around it (a base alone sees 2)."},
   depot:    {name:"Supply depot", short:"DEP", cost:4, days:1, prod:"A4/A7", home:true, one:true, text:"+2 supply a day. One for each base on your home land."},
-  maint:    {name:"Maintenance hangar", short:"MX", cost:4, days:2, prod:"A4/A7", needs:"depot", text:"A damaged squadron that lands at the base it serves is repaired the same day (elsewhere it needs a full day parked)."},
+  maint:    {name:"Maintenance hangar", short:"MX", cost:4, days:1, prod:"A4/A7", needs:"depot", text:"A damaged squadron that lands at the base it serves is repaired the same day (elsewhere it needs a full day parked)."},
   outpost:  {name:"Outpost", short:"OP", cost:5, days:2, prod:"A4/A7", team:true, text:"A small base. On an island it claims the island. Aircraft refuel, park and get repaired there, it sees 2 cells, and buildings can go up around it."}
 };
 /* Modernization (Captain Russell, 25 Dec 2026): each side has its own talent tree, worked by the A5/A9 alone. What used to
@@ -143,9 +143,9 @@ var UPGRADES = {
   rapidbase:{side:"usa", branch:"reach", req:"mobility", art:"b-ace", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, and an Outpost costs 3 supply."},
   boom:     {side:"usa", branch:"reach", req:"rapidbase", art:"u-boom", name:"Tanker boom", text:"Each tanker refuels 3 aircraft a day, up from 2, and reaches 4 cells, up from 3."},
   lift:     {side:"usa", branch:"reach", req:"boom", art:"u-lift", name:"Strategic airlift", text:"Each C-17 has 3 cargo spaces, up from 2."},
-  /* Persistent surveillance replaced Missile defense, and the last two traded places (Captain Russell, 26 Dec 2026) */
-  drone:    {side:"usa", branch:"info", unit:"rq4", count:1, art:"rq4", name:"Persistent surveillance", text:"An RQ-4 scout drone joins your Main Base at once."},
-  abm:      {side:"usa", branch:"info", req:"drone", art:"u-abm", name:"Air battle managers", text:"Each E-3G can track and target 2 enemy units a day, up from 1."},
+  /* the first E-3G took Persistent surveillance's place once each side started with a scout drone (Captain Russell, 27 Dec 2026) */
+  awacs:    {side:"usa", branch:"info", unit:"e3", count:1, art:"e3", name:"Airborne early warning", text:"Your first E-3G joins your Main Base at once."},
+  abm:      {side:"usa", branch:"info", req:"awacs", art:"u-abm", name:"Air battle managers", text:"Each E-3G can track and target 2 enemy units a day, up from 1."},
   sigint:   {side:"usa", branch:"info", req:"abm", art:"u-sigint", name:"Signals intelligence", text:"Every Chinese SAM and DF-26 missile battery shows on your map, all the time."},
   constellation:{side:"usa", branch:"info", req:"sigint", art:"u-constellation", name:"Satellite constellation", text:"Your satellite image covers 19 cells, up from 7."},
   /* ---- China: mass and home field ---- */
@@ -268,8 +268,8 @@ var SCENARIO = {
      or is bought, so 7 units):
      unit type, base. */
   start: {
-    usa: [["f35","usa-main"],["rq4","usa-main"],["garrison","usa-main"],["patriot","usa-main"],["redhorse","usa-main",{seat:"A4/A7"}],["redhorse","usa-main",{seat:"DIRMOBFOR"}],["kh11",null]],
-    china: [["j35","cn-main"],["wz7","cn-main"],["garrison","cn-main"],["hq9","cn-main"],["cneng","cn-main",{seat:"A4/A7"}],["cneng","cn-main",{seat:"DIRMOBFOR"}],["yaogan",null]]
+    usa: [["f35","usa-main"],["rq4","usa-main"],["garrison","usa-main"],["patriot","usa-main"],["redhorse","usa-main"],["redhorse","usa-main"],["kh11",null]],
+    china: [["j35","cn-main"],["wz7","cn-main"],["garrison","cn-main"],["hq9","cn-main"],["cneng","cn-main"],["cneng","cn-main"],["yaogan",null]]
   },
   salvoStock: {},
   startSupply: {usa: 10, china: 10},
