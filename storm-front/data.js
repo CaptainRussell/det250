@@ -284,11 +284,11 @@ var SCENARIO = {
 var ART = {
   unitArt: {decoy: {usa: "it-decoy", china: "it-decoy-china"}, garrison: {usa: "garrison-usa", china: "garrison-china"}, redhorse: "redhorse", cneng: "cneng"},
   emblem: {},
-  buildings: {outpost: "b-airstrip", depot: "b-depot", maint: "b-maint", fuelfarm: "b-fuelfarm", radar: "b-radar",
+  buildings: {outpost: "b-airstrip", depot: {usa: "b-depot", china: "b-depot-china"}, maint: "b-maint", fuelfarm: "b-fuelfarm", radar: "b-radar",
     sqops: {usa: "b-sqops", china: "b-sqops-china"}, isr: {usa: "b-isr", china: "b-isr-china"},
     amh: {usa: "b-amh", china: "b-amh-china"}, wsa: "b-wsa",
     /* stand-ins until Captain Russell sends his photos (27 Dec 2026) */
-    adsite: {usa: "patriot", china: "hq9"}, datalink: {usa: "kh11", china: "yaogan"}},
+    adsite: {usa: "b-adsite", china: "b-adsite-china"}, datalink: {usa: "b-datalink", china: "b-datalink-china"}},
   injects: {typhoon: "i-typhoon", quake: "i-quake", solar: "i-solar", seafog: "i-seafog", fishing: "i-fishing", tailwind: "i-tailwind", spotlight: "i-spotlight",
     shortage: {usa: "i-shortage", china: "i-shortage-china"}, funding: {usa: "i-funding", china: "i-funding-china"}, allies: {usa: "i-allies", china: "i-allies-china"}},
   /* Seats are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,
