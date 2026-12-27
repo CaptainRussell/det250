@@ -475,28 +475,20 @@ function placeIsOwn(st, side, place) {
   return false;
 }
 function buildings(st, side, kind, place) {
-  return (st.buildings || []).filter(function (b) { return b.alive && (!side || b.side === side) && (!kind || b.kind === kind) && (!place || b.place === place); });
+  return (st.buildings || []).filter(function (b) { return b.alive && BLD[b.kind] && (!side || b.side === side) && (!kind || b.kind === kind) && (!place || b.place === place); });
 }
 function hasB(st, side, kind, place) { return buildings(st, side, kind, place).some(function (b) { return placeIsOwn(st, side, b.place); }); }
-/* A field is where the side's aircraft refuel and park: its bases, and with Island bases any island where its garrison
-   stands and the enemy doesn't. Returns the place id or null. */
-function fieldAt(st, side, x, y) {
-  var isl = islandAt(x, y);
-  var b = baseAt(st, x, y); if (b) return b.side === side ? b.id : null;
-  if (isl) {
-    var p = "isl:" + isl.id;
-    return has(st, side, "islbase") && onIsland(st, side, isl) && !onIsland(st, OTHER[side], isl) ? p : null;
-  }
-  return null;
-}
+/* A field is where the side's aircraft refuel and park: its Main Base and its Outposts. Returns the base id or null. */
+function fieldAt(st, side, x, y) { var b = baseAt(st, x, y); return b && b.side === side ? b.id : null; }
+/* Fuel farm (Captain Russell, 26 Dec 2026): an aircraft that launches from its base moves 2 more and has 2 more fuel range that day. */
+var FARM = 2;
+function farmBoost(st, u) { var p = isAir(u) && u.parked && fieldAt(st, u.side, u.x, u.y); return p && hasB(st, u.side, "fuelfarm", p) ? FARM : 0; }
 function fieldCells(st, side) {
   var out = [];
   Object.keys(st.bases).forEach(function (k) { var b = st.bases[k]; if (b.side === side) out.push([b.x, b.y]); });
-  SC.islands.forEach(function (i) { i.cells.forEach(function (c) { if (!baseAt(st, c[0], c[1]) && fieldAt(st, side, c[0], c[1])) out.push(c); }); });
   return out;
 }
-/* Aircraft parked where their side has no field any more (its strip was destroyed, or the garrison holding the island is
-   gone) are in the air again and need fuel like any other.  */
+/* Aircraft parked where their side has no field any more (its base was destroyed) are in the air again and need fuel like any other. */
 function offFields(st) {
   living(st).forEach(function (u) {
     if (!isAir(u) || !u.parked || u.x == null || fieldAt(st, u.side, u.x, u.y)) return;
@@ -986,10 +978,10 @@ function moveAllowance(st, u, orders) {
   var m = d.move + (cruises(st, u) ? 1 : 0);
   if (isAir(u) && u.parked && damaged(u)) return 0;               /* in for repair */
   if (isAir(u) && u.parked) {
-    var place = fieldAt(st, u.side, u.x, u.y), b = baseAt(st, u.x, u.y);
+    var b = baseAt(st, u.x, u.y);
     if (b && b.runway !== "open") return 0;          /* can't launch off a cratered runway */
     if (b && b.posture === "dispersed") m -= 1;
-    if (place && hasB(st, u.side, "fuelfarm", place)) m += 1;
+    m += farmBoost(st, u);
   }
   m = Math.max(0, m);
   /* Afterburners main effort (Captain Russell, 20 Dec 2026): every aircraft moves 1 farther today */
@@ -1675,7 +1667,7 @@ function resolve(prev, rawOrders) {
   var offline = {};
 
   /* 2. Movement, all at once */
-  var dest = {}, path = {}, startParked = {}, hurtBefore = {};   /* hurtBefore: damaged before today, so a tanker hit today still gives today's fuel (26 Dec 2026) */
+  var dest = {}, path = {}, startParked = {}, farm = {}, hurtBefore = {};   /* hurtBefore: damaged before today, so a tanker hit today still gives today's fuel (26 Dec 2026) */
   SIDES.forEach(function (s) {
     Object.keys(O[s].units).forEach(function (id) { var o = O[s].units[id]; if (o.to) dest[id] = o.to; });
   });
@@ -1691,6 +1683,7 @@ function resolve(prev, rawOrders) {
     var from = [u.x, u.y];
     if (to[0] === u.x && to[1] === u.y) return;
     path[u.id] = moveRoute(st, u, to);
+    farm[u.id] = farmBoost(st, u);   /* it launched off a base with a fuel farm */
     u.x = to[0]; u.y = to[1];
     if (isAir(u)) u.parked = !!fieldAt(st, u.side, u.x, u.y);
     var mv = {k: "move", side: u.side, unit: u.id, from: from, at: [u.x, u.y], quiet: true, text: SIDE_NAME[u.side] + " " + u.label + " moves to " + placeOf(u.x, u.y) + "."};
@@ -1924,8 +1917,6 @@ function resolve(prev, rawOrders) {
     if (tg.base) { hitBase(tg.base, n, by, how); return; }
     if (tg.b) { tg.b.alive = false; earn(by, XP.kill); log({k: "kill", side: by, at: [tg.b.x, tg.b.y], text: SIDE_NAME[tg.b.side] + " " + BLD[tg.b.kind].name + " at " + placeName(st, tg.b.place) + " destroyed (" + how + ")."}); return; }
     var t = tg.u;
-    if (isAir(t) && t.parked) { var pl = fieldAt(st, t.side, t.x, t.y); if (pl && hasB(st, t.side, "shelters", pl)) n = Math.floor(n / 2); }
-    if (n <= 0) { log({k: "info", side: by, at: [t.x, t.y], text: t.label + " was in a hardened shelter and took no damage."}); return; }
     hurt(t, n, by, how);
   }
   function thingName(tg) { return tg.base ? tg.base.name : tg.b ? BLD[tg.b.kind].name : tg.u.type === "decoy" && tg.u.fake || tg.u.label; }
@@ -2008,7 +1999,7 @@ function resolve(prev, rawOrders) {
     var TR = tankerReach(st, s);
     function near(u) { return nearField(st, s, u.x, u.y); }
     var burn = ME[s] === "burn" ? 1 : 0;              /* Afterburners: fuel range 1 longer today */
-    function rch(u) { return Math.max(0, def(u).reach + (cruises(st, u) ? 1 : 0) + burn + windFuel(st)); }   /* Tailwinds, Fuel shortage */
+    function rch(u) { return Math.max(0, def(u).reach + (cruises(st, u) ? 1 : 0) + (farm[u.id] || 0) + burn + windFuel(st)); }   /* Tailwinds, Fuel shortage */
     /* the tankers' refuel plans first (Captain Russell, 21 Dec 2026): a planned aircraft goes to its own tanker when
        that tanker is in reach and has fuel to give; everyone else, and a plan that can't be met, falls back to the
        nearest tanker with fuel left */
@@ -2405,7 +2396,7 @@ function view(st, side, draft, theirs) {
 /* Where an aircraft would end its turn, against its reach: {near, reach, ok}. Tankers aren't counted. */
 function fuelCheck(st, u, at, orders) {
   var d = def(u); if (!isAir(u) || !d.reach) return null;
-  var reach = Math.max(0, d.reach + (cruises(st, u) ? 1 : 0) + (orders && orders.mainEffort === "burn" ? 1 : 0) + windFuel(st));
+  var reach = Math.max(0, d.reach + (cruises(st, u) ? 1 : 0) + farmBoost(st, u) + (orders && orders.mainEffort === "burn" ? 1 : 0) + windFuel(st));
   if (fieldAt(st, u.side, at[0], at[1])) return {near: 0, reach: reach, ok: true, landing: true};
   var near = nearField(st, u.side, at[0], at[1]);
   return {near: near, reach: reach, ok: near <= reach};
@@ -2505,7 +2496,7 @@ var Engine = {
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, rollFor: rollFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, cruises: cruises, spaceOf: spaceOf, spacesOf: spacesOf, loadList: loadList, liftOrder: liftOrder, tankCap: tankCap, markIds: markIds, marksOk: marksOk, trackEach: trackEach, trackCap: trackCap, trackPlan: trackPlan, trackAdd: trackAdd, trackFits: trackFits, TRACK_R: TRACK_R, trackOf: trackOf, markOk: markOk, trackRadar: trackRadar, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, moveRoute: moveRoute, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  sensorOf: sensorOf, fuelCheck: fuelCheck, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, talentOf: talentOf, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
+  sensorOf: sensorOf, fuelCheck: fuelCheck, farmBoost: farmBoost, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, talentOf: talentOf, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, PERKS: PERKS, PERK_SLOTS: PERK_SLOTS, perksFor: perksFor, perkInfo: perkInfo, perkArt: perkArt, perkOf: perkOf, setPerk: setPerk, garrisonCost: garrisonCost, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,

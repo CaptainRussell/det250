@@ -343,10 +343,8 @@ function pack(g, c) {
       const no = run(false), yes = run(true); ok(!no.includes("shot") && no.includes("strike") && yes.includes("shot") && yes.includes("strike"), "Swing role: an F-35A shoots and strikes the same day (" + yes.join() + ")"); }
     { const run = (fl) => { const h = N(42); if (fl) give(h, "usa", { firstlook: 1 }); const f = place(h, "usa", "F-22 1", 9, 4), e = add(h, "china", "wz7", "WZ-7 9", 7, 4); return E.resolve(h, {}).events.some(x => x.k === "shot" && x.unit === f.id && x.target === e.id); };
       ok(!run(false) && run(true), "First look, first shot: US fighters shoot from 2 cells away"); }
-    g = N(43); const isl = E.SCENARIO.islands[0], ic = isl.cells[0]; add(g, "usa", "garrison", "Garrison 9", ic[0], ic[1]); g.islands[isl.id].holder = "usa";
-    const no = E.fieldAt(g, "usa", ic[0], ic[1]); give(g, "usa", { islbase: 1 });
-    ok(!no && !!E.fieldAt(g, "usa", ic[0], ic[1]) && !E.fieldAt(g, "china", ic[0], ic[1]), "Island bases: a held island is a US field");
-    g.units[g.units.length - 1].alive = false; g.islands[isl.id].holder = "china"; ok(!E.fieldAt(g, "usa", ic[0], ic[1]), "and stops being one when it is lost");
+    g = N(43); const isl = E.SCENARIO.islands[0], ic = isl.cells[0]; add(g, "usa", "garrison", "Garrison 9", ic[0], ic[1]);
+    ok(!E.UPGRADES.islbase && !E.fieldAt(g, "usa", ic[0], ic[1]), "Island bases is gone: a garrison alone is no runway"); g = N(43);
     { const c = byLabel(g, "usa", "C-17 1"), k = byLabel(g, "usa", "KC-46 1"); ok(E.cargoCap(g, c) === 2 && E.tankCap(g, "usa", k) === 2 && E.tankerReach(g, "usa") === 3, "two aboard, two refueled, 3 cells at the start");
       give(g, "usa", { lift: 1, boom: 1 }); ok(E.cargoCap(g, c) === 3 && E.tankCap(g, "usa", k) === 3 && E.tankerReach(g, "usa") === 4 && E.tankerReach(g, "china") === 3, "Strategic airlift carries 3; Tanker boom refuels 3 and reaches 4");
       const q1 = E.addUnit(g, "usa", "garrison", [c.x, c.y]), q2 = E.addUnit(g, "usa", "redhorse", [c.x, c.y]), sm = g.units.find(u => u.type === "patriot" && u.x === c.x && u.y === c.y);
@@ -1937,7 +1935,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const SF = require("../storm-front/data.js");
   ok(E.BASE_HP.main === 6 && E.BASE_HP.forward === 3 && Math.ceil(E.BASE_HP.main / 2) === 3, "a Main Base has 6 hit points: three full bomber hits");
   ok(SF.UNITS.b2.move === 4 && SF.UNITS.h6k.move === 4 && SF.UNITS.h6k.salvos === 1, "both bombers move 4, and an H-6K still carries one salvo");
-  for (const [s, k, t] of [["china", "tel", "df26"], ["usa", "lift", "c17"]]) {
+  for (const [s, k, t] of [["china", "tel", "df26"], ["usa", "mobility", "c17"]]) {
     const g = E.newGame({ seed: 7 }), n = () => g.units.filter(u => u.side === s && u.type === t && u.alive).length, z = n(), U3 = SF.UPGRADES[k];
     g.research[s] = 1; if (U3.req) { g.upgrades[s].done[U3.req] = 1; } ok(E.learn(g, s, k) && n() === z + 1, SF.UPGRADES[k].name + " brings one " + SF.UNITS[t].name + " at once"); }
   { const g = E.newGame({ seed: 8 }); ok(E.outpostCost(g, "usa") === 5 && E.outpostCost(g, "china") === 5, "an Outpost costs 5"); g.upgrades.usa.done.rapidbase = 1; ok(E.outpostCost(g, "usa") === 3 && E.outpostCost(g, "china") === 5, "Rapid base build makes it 3, for the USA only"); }
@@ -1949,6 +1947,27 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   for (let sd = 1; sd < 200 && !hit; sd++) { const q = setup(sd), r = E.resolve(q.g, {}).state, u = id => r.units.find(w => w.id === id); if (u(q.tk.id).alive && u(q.tk.id).hp === 1) hit = u(q.f.id); }
   ok(hit && hit.alive, "a tanker damaged today still refuels its fighter that day");
   { const q = setup(3, 1), r = E.resolve(q.g, {}).state; ok(!r.units.find(w => w.id === q.f.id).alive, "a tanker that was already damaged refuels no one"); }
+}
+
+// Global Reach, Hardened shelters, Fuel farm and Radar site (Captain Russell, 26 Dec 2026)
+{
+  const SF = require("../storm-front/data.js"), reach = Object.keys(SF.UPGRADES).filter(k => SF.UPGRADES[k].branch === "reach");
+  ok(reach.join() === "mobility,rapidbase,boom,lift" && reach.every((k, i) => SF.UPGRADES[k].req === reach[i - 1]) && !SF.UPGRADES.lift.unit && SF.UPGRADES.rapidbase.art === "b-ace", "Global Reach: the second C-17 first, then Rapid base build, Tanker boom and Strategic airlift");
+  const g = E.newGame({ seed: 12 }), cat = E.catalog(g, "usa").concat(E.catalog(g, "china"));
+  ok(!E.BUILDINGS.shelters && !cat.some(c => c.item === "bld:shelters") && cat.filter(c => c.item === "bld:radar").every(c => c.cost === 2), "no Hardened shelters on sale, and a Radar site costs 2");
+  { const h = structuredClone(g); h.buildings.push({ id: "old", kind: "shelters", side: "usa", place: "usa-main", x: h.bases["usa-main"].x, y: h.bases["usa-main"].y, alive: true }); ok(!E.buildings(h, "usa").some(b => b.kind === "shelters") && !!E.resolve(h, {}).state, "an old save with a shelter still plays"); }
+  for (const [s, t] of [["usa", "f22"], ["china", "j20"]]) {
+    const h = E.newGame({ seed: 12 }), b = h.bases[s === "usa" ? "usa-main" : "cn-main"], u = h.units.find(q => q.side === s && q.type === t); Object.assign(u, { x: b.x, y: b.y, parked: true });
+    const far = () => Math.max(...E.moveCells(h, u).map(c => E.dist(u.x, u.y, c[0], c[1]))), m = SF.UNITS[t].move, r = SF.UNITS[t].reach, at = E.moveCells(h, u).find(c => !E.fieldAt(h, s, c[0], c[1]));
+    const m0 = E.moveAllowance(h, u), r0 = E.fuelCheck(h, u, at).reach; h.buildings.push({ id: "ff", kind: "fuelfarm", side: s, place: b.id, x: b.x, y: b.y, alive: true });
+    ok(m0 === m && r0 === r && E.moveAllowance(h, u) === m + 2 && E.fuelCheck(h, u, at).reach === r + 2 && far() > m0, "Fuel farm: a " + t + " that launches from it moves 2 more and has 2 more fuel range");
+    /* it flies out past its normal fuel range on the farm's fuel and lives; the next day, already in the air, the extra is gone */
+    const nf = c => Math.min(...E.fieldCells(h, s).map(f => E.dist(c[0], c[1], f[0], f[1]))), out = E.moveCells(h, u).filter(c => nf(c) > r).sort((p, q) => nf(q) - nf(p))[0];
+    ok(!!out, t + ": the farm puts cells past its normal fuel range in reach"); h.units = [u];
+    const z = E.resolve(h, { [s]: { units: { [u.id]: { to: out } } } }).state, u2 = z.units[0];
+    ok(u2.alive && u2.x === out[0] && u2.y === out[1], t + ": it holds " + nf(out) + " cells out the day it launches");
+    ok(E.moveAllowance(z, u2) === m && !E.resolve(z, {}).state.units[0].alive, t + ": the day after it is back to normal and runs dry if it stays");
+  }
 }
 
 console.log(`${pass} passed, ${fail} failed`);

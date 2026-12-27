@@ -116,11 +116,10 @@ var BUILDINGS = {
   /* An Outpost is a small base (Captain Russell, 22 Dec 2026): it becomes an entry in the match's bases when it opens */
   outpost:  {name:"Outpost", short:"OP", cost:5, where:"team", text:"A small base an engineer team builds. On an island it claims the island. +2 supply a day, a runway to refuel and park, and radar out to 2 cells."},
   depot:    {name:"Supply depot", short:"DEP", cost:6, where:"base", text:"Off sale (kept for old saves). +2 supply a day."},
-  shelters: {name:"Hardened shelters", short:"SHL", cost:4, where:"place", needs:"ces", text:"Aircraft parked here take half damage from strikes and missiles (rounded down)."},
   maint:    {name:"Maintenance hangar", short:"MX", cost:4, where:"place", needs:"ces", text:"A damaged squadron that lands here is repaired the same day (elsewhere it needs a full day parked)."},
-  fuelfarm: {name:"Fuel farm", short:"FUEL", cost:3, where:"place", needs:"ces", text:"Aircraft that launch from here move 1 more."},
+  fuelfarm: {name:"Fuel farm", short:"FUEL", cost:3, where:"place", needs:"ces", text:"Aircraft that launch from here move 2 more and have 2 more fuel range that day."},
   munitions:{name:"Munitions storage", short:"MUN", cost:3, where:"base", needs:"wsa", text:"Adds 1 spare salvo here every 2 days."},
-  radar:    {name:"Radar site", short:"RAD", cost:3, where:"place", needs:"ces", text:"Sees 4 cells around it (a base alone sees 2)."},
+  radar:    {name:"Radar site", short:"RAD", cost:2, where:"place", needs:"ces", text:"Sees 4 cells around it (a base alone sees 2)."},
   airstrip: {name:"Expeditionary airstrip", short:"STRIP", cost:6, where:"island", needs:"ces", text:"Off sale (an Outpost does its job; kept for old saves). Aircraft refuel and park on this island while your garrison holds it."}
 };
 /* Modernization (Captain Russell, 25 Dec 2026): each side has its own talent tree, worked by the A5/A9 alone. What used to
@@ -141,10 +140,11 @@ var UPGRADES = {
   pods:     {side:"usa", branch:"air", req:"cruise", art:"u-pods", name:"Targeting pods", text:"Aircraft strikes and cruise missiles hit 15% more often."},
   swing:    {side:"usa", branch:"air", req:"pods", art:"tal-swing", name:"Swing role", text:"An F-35A can fight other jets and still strike or hit a SAM the same day."},
   firstlook:{side:"usa", branch:"air", req:"swing", art:"tal-firstlook", name:"First look, first shot", text:"US fighters shoot from 2 cells away, up from 1."},
-  rapidbase:{side:"usa", branch:"reach", art:"u-rrr", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, and it costs 3 supply, down from 5."},
+  /* The second C-17 is its own first tier, Island bases is out and the rest moved down one (Captain Russell, 26 Dec 2026) */
+  mobility: {side:"usa", branch:"reach", unit:"c17", count:1, art:"c17", name:"Rapid global mobility", text:"A second C-17 joins your Main Base at once."},
+  rapidbase:{side:"usa", branch:"reach", req:"mobility", art:"b-ace", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, and it costs 3 supply, down from 5."},
   boom:     {side:"usa", branch:"reach", req:"rapidbase", art:"u-boom", name:"Tanker boom", text:"Each tanker refuels 3 aircraft a day, up from 2, and reaches 4 cells, up from 3."},
-  lift:     {side:"usa", branch:"reach", req:"boom", unit:"c17", count:1, art:"u-lift", name:"Strategic airlift", text:"A second C-17 joins your Main Base at once. Each C-17 has 3 cargo spaces, up from 2. A garrison or RED HORSE team takes 1, a SAM battery 2."},
-  islbase:  {side:"usa", branch:"reach", req:"lift", art:"b-ace", name:"Island bases", text:"US aircraft land, refuel and park on any island where a US garrison stands. No Outpost needed."},
+  lift:     {side:"usa", branch:"reach", req:"boom", art:"u-lift", name:"Strategic airlift", text:"Each C-17 has 3 cargo spaces, up from 2. A garrison or RED HORSE team takes 1, a SAM battery 2."},
   /* Persistent surveillance replaced Missile defense, and the last two traded places (Captain Russell, 26 Dec 2026) */
   drone:    {side:"usa", branch:"info", unit:"rq4", count:1, art:"rq4", name:"Persistent surveillance", text:"An RQ-4 scout drone joins your Main Base at once."},
   abm:      {side:"usa", branch:"info", req:"drone", art:"u-abm", name:"Air battle managers", text:"Each E-3G can track and target 2 enemy units a day, up from 1."},
@@ -277,7 +277,7 @@ var SCENARIO = {
 var ART = {
   unitArt: {decoy: {usa: "it-decoy", china: "it-decoy-china"}, garrison: {usa: "garrison-usa", china: "garrison-china"}, redhorse: "redhorse", cneng: "cneng"},
   emblem: {},
-  buildings: {outpost: "b-airstrip", depot: "b-depot", shelters: "b-shelters", maint: "b-maint", fuelfarm: "b-fuelfarm", munitions: "b-munitions",
+  buildings: {outpost: "b-airstrip", depot: "b-depot", maint: "b-maint", fuelfarm: "b-fuelfarm", munitions: "b-munitions",
     radar: "b-radar", airstrip: "b-airstrip",
     sqops: {usa: "b-sqops", china: "b-sqops-china"}, isr: {usa: "b-isr", china: "b-isr-china"},
     amh: {usa: "b-amh", china: "b-amh-china"}, ces: {usa: "b-ces", china: "b-ces-china"}, wsa: "b-wsa"},

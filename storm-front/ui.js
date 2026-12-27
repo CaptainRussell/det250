@@ -153,6 +153,8 @@ function icon(type, side, head) {
   return '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"' + (turn ? ' style="transform:rotate(' + turn + 'deg)"' : "") + ">" + ICON[k] + "</svg>";
 }
 /* the unit a picture or shape shows: a decoy shows as what it looks like, once that is locked in */
+/* a type's name on a tile or in a list ("Garrison", not the map's GAR) */
+function typeName(t) { return t === "garrison" ? "Garrison" : U[t].short; }
 function lookOf(u) { return u.type === "decoy" && u.looks || u.type; }
 /* ctl (Captain Russell, 13 Dec 2026: what this player can order must stand out): "mine" for a unit this screen
    orders, "other" for a unit of its own side that another seat orders. */
@@ -263,8 +265,8 @@ var GLOSSARY = [
   ["decoy", "A fake unit that looks real to the enemy until it is hit."]
 ];
 var STAT_DEF = {
-  move: "How many cells it can travel in one day. All units move at the same time and don't fight along the way. A fuel farm adds 1; the Afterburners main effort adds 1 to every aircraft for that day. A garrison moves 1 cell a day on its own island. SAMs and engineer teams (2 cells) and decoys (3) drive only over your own land, or the island they are on.",
-  reach: "How far from a friendly field (a base, an Outpost, or with Island bases any island where your garrison stands) an aircraft may end the day. Past that, a friendly tanker within " + TREACH + " cells must refuel it, or it is lost (and the enemy scores nothing for it).",
+  move: "How many cells it can travel in one day. All units move at the same time and don't fight along the way. A fuel farm adds 2 for aircraft that launch from its base; the Afterburners main effort adds 1 to every aircraft for that day. A garrison moves 1 cell a day on its own island. SAMs and engineer teams (2 cells) and decoys (3) drive only over your own land, or the island they are on.",
+  reach: "How far from a friendly field (your Main Base or an Outpost) an aircraft may end the day. A fuel farm adds 2 for aircraft that launch from its base. Past that, a friendly tanker within " + TREACH + " cells must refuel it, or it is lost (and the enemy scores nothing for it).",
   see: "How far its sensors see enemy units. What any unit sees, the whole side sees. Stealth aircraft are seen only from the smaller stealth number (usually next to it). A ground unit on high ground sees 1 farther.",
   stealth: "Enemy sensors see it only from close in: most units spot a stealth aircraft only from the next cell. Very low observable (the F-22) is seen 1 cell closer still, so most units spot it only in the same cell.",
   evade: "How much it takes off the chance of any fighter or SAM shooting at it, so it is harder to hit.",
@@ -312,7 +314,7 @@ function upgFits(k, d, t) {
   if (!d) return false;
   var sam = !!d.sam && t !== "decoy";
   return k === "cruise" ? t === "f22" || t === "f35" : k === "pods" ? (d.kind === "air" && !!d.strike) || !!d.salvos : k === "swing" ? !!d.multirole : k === "firstlook" || k === "swarm" ? !!d.aa
-    : k === "rapidbase" ? !!d.eng : k === "boom" ? !!d.refuel : k === "lift" ? !!d.carry : k === "islbase" ? d.kind === "air"
+    : k === "rapidbase" ? !!d.eng : k === "boom" ? !!d.refuel : k === "lift" ? !!d.carry
     : k === "abm" ? d.role === "Early warning" : k === "constellation" ? d.kind === "space"
     : k === "sattgt" ? !!d.missile || !!d.salvos : k === "relaunch" ? !!d.missile : k === "heavy" ? !!d.salvos
     : k === "home" || k === "netradar" || k === "layered" ? sam : k === "islmsl" ? t === "garrison" : false;
@@ -322,7 +324,7 @@ function talentCard(g, sd, k, foe, noState) {
   var UP = E.UPGRADES, u = UP[k], q = resState(g, sd, k, foe), br = E.BRANCHES.filter(function (b) { return b.k === u.branch; })[0];
   var ST = {done: "✓ Unlocked", open: "Available", poor: "Fill the XP bar", lockd: "Locked", see: ""}[q.s];
   /* every unit it changes, bought yet or not (Captain Russell, 26 Dec 2026) */
-  var fits = Object.keys(U).filter(function (t) { return (U[t].side === sd || U[t].side === "both") && upgFits(k, U[t], t); }).map(function (t) { return t === "garrison" ? "Garrison" : U[t].short; });
+  var fits = Object.keys(U).filter(function (t) { return (U[t].side === sd || U[t].side === "both") && upgFits(k, U[t], t); }).map(typeName);
   var h = '<div class="ttdet std"><div class="tdpic">' + img(upgArt(k), "", u.name) + '<span class="tdkind">' + esc(br.name) + "</span></div>" +
     '<div class="tdname"><b>' + esc(u.name) + "</b>" + (ST && !noState ? '<span class="tdst ' + q.s + '">' + ST + "</span>" : "") + "</div>";
   h += '<p class="tdtx">' + esc(u.text) + "</p>";
@@ -378,6 +380,7 @@ function stats(d, bar) {
 function talented(g, u) {
   var d = Object.assign({}, U[u.type]), r = function (k) { return E.has(g, u.side, k); };
   if (E.cruises(g, u)) { d.move++; d.reach++; }
+  var ff = E.farmBoost(g, u); if (ff) { d.move += ff; d.reach += ff; }   /* parked at a fuel farm */
   if (d.sam) { d.samRange = E.samRangeOf(g, u); d.samTwo = E.rapidFire(g, u); if (E.sensing(g, u)) d.see++; }
   if (E.islMissiles(g, u)) { d.sam = E.ISL_MSL.power; d.samRange = E.ISL_MSL.range; }
   if (d.aa) d.aaRange = E.aaRangeOf(g, u);
@@ -559,7 +562,14 @@ function make(cfg) {
     if (els.cmd) { stripEl = document.createElement("section"); stripEl.className = "fstrip"; stripEl.hidden = true; stripEl.setAttribute("aria-label", "Your units and buildings"); notesEl.before(stripEl);
       stripEl.addEventListener("wheel", function (e) { var c = stripEl.querySelector(".fscols"); if (!c || c.scrollWidth <= c.clientWidth || !e.deltaY) return; c.scrollLeft += e.deltaY; e.preventDefault(); }, {passive: false});
       /* Units or Buildings, one at a time (Captain Russell, 23 Dec 2026) */
-      stripEl.addEventListener("click", function (e) { var t = e.target.closest("[data-fstab]"); if (!t) return; e.stopPropagation(); ui.fstab = t.dataset.fstab; drawStrip(cfg.side()); var b = stripEl.querySelector('[data-fstab="' + ui.fstab + '"]'); if (b) b.focus(); }); }
+      stripEl.addEventListener("click", function (e) { var t = e.target.closest("[data-fstab]"); if (!t) return; e.stopPropagation(); ui.fstab = t.dataset.fstab; ui.fsub = null; drawStrip(cfg.side()); var b = stripEl.querySelector('[data-fstab="' + ui.fstab + '"]'); if (b) b.focus(); });
+      /* a slot that holds several units opens them in the same bar, and the arrow goes back */
+      stripEl.addEventListener("click", function (e) {
+        var t = e.target.closest("[data-fsub]"); if (!t) return;
+        e.stopPropagation(); var k = t.dataset.fsub, was = ui.fsub, b;
+        if (k) { only(""); ui.pick = null; hideTip(); }
+        ui.fsub = k || null; ui.thov = null; redraw();
+        if (e.detail === 0 && (b = stripEl.querySelector(k ? ".fscols .fst" : '[data-fsub="' + was + '"]'))) b.focus(); }); }
   }
   /* Each note is its own gold tag, as many side by side as fit on the row; only the ones that don't fit go behind
      "+N more", which opens the whole list over the map (Captain Russell, 22 Dec 2026). */
@@ -2807,7 +2817,7 @@ function make(cfg) {
     if (d.kind === "space" && E.solarStorm(g)) out.push(["Inject", "Solar storm", "A photo is a single cell today."]);
     if (d.kind === "air" && u.parked) {
       var pl = E.fieldAt(g, sd, u.x, u.y);
-      ["shelters", "maint", "fuelfarm"].forEach(function (k) { if (pl && B[k] && E.hasB(g, sd, k, pl)) out.push(["Building", B[k].name, B[k].text]); });
+      ["maint", "fuelfarm"].forEach(function (k) { if (pl && B[k] && E.hasB(g, sd, k, pl)) out.push(["Building", B[k].name, B[k].text]); });
     }
     return out;
   }
@@ -2869,7 +2879,9 @@ function make(cfg) {
   /* Units: every unit as a small chip by seat; a chip with orders shows them in its tooltip and a tick. */
   /* Units and buildings sit in one strip under the map, like Your day 1 forces in Mission analysis (Captain Russell,
      23 Dec 2026: the space the one-row header freed). Narrow windows have no room under the map and keep the two tabs.
-     Its height never changes: the tiles get narrower as a side grows, and past that the strip scrolls sideways. */
+     Its height never changes: the tiles get narrower as a side grows, and past that the strip scrolls sideways.
+     One slot per unit type (Captain Russell, 26 Dec 2026: a large force ran off the end of the bar). A slot with several
+     units shows how many and opens them in the same bar (ui.fsub), so nothing covers the map. */
   var stripMq = window.matchMedia && window.matchMedia("(min-width:1000px)");
   if (stripMq && stripMq.addEventListener) stripMq.addEventListener("change", function () { if (stripEl && st()) redraw(); });
   function stripOn() { return !!(stripEl && merged() && stripMq && stripMq.matches); }
@@ -2907,48 +2919,75 @@ function make(cfg) {
       if (d.eng && !u.aboard && !u.work && !((O().units || {})[u.id] || {}).to && !((O().units || {})[u.id] || {}).fix && (b = E.baseAt(g, u.x, u.y)) && b.runway === "cratered" && !E.fixWhy(g, u.side, u, O())) return "can repair " + b.name;
       return ""; };
     /* a screen with no units of its own (the JFACC) shows them all at full strength */
-    var tab = ui.fstab === "blds" ? "blds" : "units", nU = 0, open = 0;
-    var cols = stripEl.querySelector(".fscols"), at = cols && cols.dataset.tab === tab ? cols.scrollLeft : 0, some = myUnits().length > 0;
-    var group = function (name, yours, tiles) { return {name: name, yours: yours, tiles: tiles}; };
-    var tile = function (key, cls, attrs, label, art, mark, name, why) { return {k: key, h: '<button type="button" class="fst' + cls + '"' + attrs + ' aria-label="' + esc(label) + '"' + (why ? ' title="' + esc(why) + '"' : "") + '><span class="fsp">' + art + mark + "</span><b>" + esc(name) + "</b></button>"}; };
-    var hold = stripHold(sd), groups = E.SEATS.map(function (s) {
-      var us = seatUnits(sd, s.id).filter(function (u) { return !hold.unit(u); }); if (!us.length) return null;
-      return group(s.name.split(" /")[0], us.some(function (u) { return ctl(u) === "mine"; }), us.map(function (u) {
-        var my = ctl(u) === "mine", wt = my ? waits(u) : "", no = my && !wt ? blockedWhy(u) : "", has = my && !wt && !no && ordered(u), art = unitArt(lookOf(u), sd);
-        nU++; if (wt) open++;
-        return tile(u.id, (ui.sel === u.id ? " on" : "") + (wt ? " urgent" : "") + (no ? " denied" : "") + (my || !some ? "" : " other"), ' data-sel="' + u.id + '"', u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (my ? wt ? ": " + wt : no ? ": " + no : u.aboard ? ": aboard " + ((unit(u.aboard) || {}).label || "an airlifter") : u.work ? u.work.fix ? ": repairing the base" : ": building an Outpost" : E.damaged(u) ? ": heading home for repair" : has ? ": orders set" : waitsLift(u) ? ": waiting for airlift" : ": no orders yet" : ""),
-          art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>", (my ? '<i class="fsm' + (has ? " ok" : no ? " no" : "") + '" aria-hidden="true">' + (has ? "✓" : "") + "</i>" : "") + (warnOn(u.id) ? '<svg class="fstrk" viewBox="-12 -12 24 24" style="--st:' + SIDE_TONE[E.OTHER[sd]] + '" aria-hidden="true"><path class="trk" d="' + lockOn(9, 5) + '"/></svg>' : ""), u.label, no && no.charAt(0).toUpperCase() + no.slice(1));
-      }));
-    }).filter(Boolean);
+    var some = myUnits().length > 0, now = Date.now(), turn = st().turn, hold = stripHold(sd), n = {units: 0, blds: 0}, open = 0;
+    var bySeat = E.SEATS.map(function (s) {
+      var by = {}; seatUnits(sd, s.id).forEach(function (u) { if (hold.unit(u)) return; n.units++; (by[u.type] = by[u.type] || []).push(uState(u)); });
+      return {name: s.name.split(" /")[0], by: by};
+    });
     var blds = builtOf(sd).map(function (b) { return {k: b.kind, id: b.id, where: E.placeName ? E.placeName(st(), b.place) : "", q: hold.bld(b), ok: hold.bld(b)}; }).concat(queuedBlds().map(function (x) {
       return {k: x.b.item.slice(4), id: x.b.id, where: x.b.at ? E.placeName(st(), x.b.at) : x.seat, q: true, ok: okOf(x.b.id) === true}; }));
-    if (tab === "blds") {
-      var places = [];
-      blds.forEach(function (b) { if (places.indexOf(b.where) < 0) places.push(b.where); });
-      groups = places.map(function (w) { return group(w, true, blds.filter(function (b) { return b.where === w; }).map(bTile)); });
+    n.blds = blds.length;
+    var cnt = {units: n.units, blds: n.blds};
+    bySeat.forEach(function (s) { Object.keys(s.by).forEach(function (t) { cnt["t:" + t] = s.by[t].length; if (s.by[t].some(function (q) { return q.wt; })) open++; }); });
+    /* an open slot closes by itself when it is down to one unit, or a unit of another type is selected */
+    var tab = ui.fstab === "blds" ? "blds" : "units", su = ui.sel && unit(ui.sel);
+    if (ui.fsub && (!(cnt["t:" + ui.fsub] > 1) || (su && su.id !== ui.fsubSel && su.type !== ui.fsub))) ui.fsub = null;
+    ui.fsubSel = ui.sel;
+    var sub = tab === "units" && ui.fsub || "", seen1 = tab + sub, cols = stripEl.querySelector(".fscols"), at = cols && cols.dataset.tab === seen1 ? cols.scrollLeft : 0;
+    /* a tile that joins or leaves slides in or out (Captain Russell, 25 Dec 2026), and the counts bump with it, so a
+       change on the other tab or inside a slot still shows */
+    var F = ui.fsFx;
+    if (!F || F.sd !== sd || turn < F.turn || turn > F.turn + 1) F = ui.fsFx = {sd: sd, n: cnt, bump: {}, tabs: {}};
+    Object.keys(cnt).forEach(function (k) { if (F.n[k] && cnt[k] !== F.n[k] || (k === "units" || k === "blds") && cnt[k] !== F.n[k]) F.bump[k] = now; });
+    if (F.tab !== seen1) F.tabs = {};
+    F.turn = turn; F.n = cnt; F.tab = seen1;
+    var bump = function (k, cls) { var t = now - (F.bump[k] || 0), on = t < 700; return on || cls ? ' class="' + (cls || "") + (on ? (cls ? " " : "") + 'fsbump" style="animation-delay:-' + t + 'ms"' : '"') : ""; };
+
+    var group = function (name, yours, tiles) { return {name: name, yours: yours, tiles: tiles}; };
+    var tile = function (key, cls, attrs, label, art, mark, name, why) { return {k: key, h: '<button type="button" class="fst' + cls + '"' + attrs + ' aria-label="' + esc(label) + '"' + (why ? ' title="' + esc(why) + '"' : "") + '><span class="fsp">' + art + mark + "</span><b>" + esc(name) + "</b></button>"}; };
+    /* where a unit stands today: wt what it waits on, no why it can't act, has its orders are set */
+    function uState(u) {
+      var my = ctl(u) === "mine", wt = my ? waits(u) : "", no = my && !wt ? blockedWhy(u) : "", has = my && !wt && !no && ordered(u);
+      return {u: u, my: my, wt: wt, no: no, has: has, say: u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (my ? wt ? ": " + wt : no ? ": " + no : u.aboard ? ": aboard " + ((unit(u.aboard) || {}).label || "an airlifter") : u.work ? u.work.fix ? ": repairing the base" : ": building an Outpost" : E.damaged(u) ? ": heading home for repair" : has ? ": orders set" : waitsLift(u) ? ": waiting for airlift" : ": no orders yet" : "")};
+    }
+    /* one unit, or a slot of several: it glows while any of them waits, and gets its check once every one is done */
+    function uTile(key, qs, name) {
+      var any = function (f) { return qs.some(f); }, u = qs[0].u, d = U[u.type], many = qs.length > 1, art = unitArt(lookOf(u), sd);
+      var my = any(function (q) { return q.my; }), wt = any(function (q) { return q.wt; }), todo = any(function (q) { return q.my && !q.has && !q.no; });
+      var no = !todo && !any(function (q) { return q.has; }) && qs[0].no || "";
+      return tile(key, (any(function (q) { return ui.sel === q.u.id; }) ? " on" : "") + (wt ? " urgent" : "") + (no ? " denied" : "") + (my || !some ? "" : " other"), many ? ' data-fsub="' + u.type + '" aria-haspopup="true"' : ' data-sel="' + u.id + '"',
+        many ? qs.length + " " + typeName(u.type) + (wt ? ", waiting on you" : todo ? ", some without orders" : "") : qs[0].say,
+        art ? img(art, "", "") : '<span class="noart">' + icon(u.type, sd) + "</span>",
+        (my ? '<i class="fsm' + (no ? " no" : todo ? "" : " ok") + '" aria-hidden="true">' + (no || todo ? "" : "✓") + "</i>" : "") + (many ? "<i" + bump("t:" + u.type, "fsn") + ">×" + qs.length + "</i>" : "") +
+        (any(function (q) { return warnOn(q.u.id); }) ? '<svg class="fstrk" viewBox="-12 -12 24 24" style="--st:' + SIDE_TONE[E.OTHER[sd]] + '" aria-hidden="true"><path class="trk" d="' + lockOn(9, 5) + '"/></svg>' : ""), name, no && no.charAt(0).toUpperCase() + no.slice(1));
     }
     function bTile(b) {
       var name = (B[b.k] || {}).name || b.k;
       return tile(b.k + "|" + b.where, " fbld" + (b.q ? " queued" : "") + (b.ok ? " appr" : "") + (ui.bview && ui.bview.id === b.id ? " on" : ""), ' data-act="bview" data-val="' + esc(b.k) + '" data-id="' + esc(b.id) + '" data-where="' + esc(b.where) + '"',
         name + ", " + b.where + (b.q ? b.ok ? ": approved" : ": pending approval" : ""), img(itemArt("bld:" + b.k, sd), "", ""), "", name);
     }
-    /* a tile that joins or leaves slides in or out (Captain Russell, 25 Dec 2026), and the tab's count bumps with it,
-       so a change on the other tab still shows */
-    var F = ui.fsFx, now = Date.now(), turn = st().turn, cnt = {units: nU, blds: blds.length};
-    if (!F || F.sd !== sd || turn < F.turn || turn > F.turn + 1) F = ui.fsFx = {sd: sd, n: cnt, bump: {}, tabs: {}};
-    ["units", "blds"].forEach(function (k) { if (cnt[k] !== F.n[k]) F.bump[k] = now; });
-    if (F.tab !== tab) F.tabs = {};
-    F.turn = turn; F.n = cnt; F.tab = tab;
-    var T = F.tabs[tab] = F.tabs[tab] || {}; groups = tileFx(T, groups);
+    var groups = tab === "blds" ? blds.reduce(function (a, b) { if (a.indexOf(b.where) < 0) a.push(b.where); return a; }, []).map(function (w) { return group(w, true, blds.filter(function (b) { return b.where === w; }).map(bTile)); })
+      : bySeat.map(function (s) {
+        var ts = Object.keys(s.by), yours = ts.some(function (t) { return s.by[t].some(function (q) { return q.my; }); });
+        if (sub) return s.by[sub] ? group(s.name + " · " + typeName(sub), yours, s.by[sub].map(function (q) { return uTile(q.u.id, [q], q.u.label); })) : null;
+        return ts.length ? group(s.name, yours, ts.map(function (t) { return uTile("t:" + t, s.by[t], typeName(t)); })) : null;
+      }).filter(Boolean);
+    var T = F.tabs[seen1] = F.tabs[seen1] || {}; groups = tileFx(T, groups);
     clearTimeout(ui.fsT); if (T.next) ui.fsT = setTimeout(function () { stripTick(); }, T.next);
-    var n = groups.reduce(function (m, g) { return m + g.tiles.length; }, 0);
+    var wide = groups.reduce(function (m, g) { return m + g.tiles.length; }, sub ? 1 : 0);
     var h = groups.map(function (g) { return '<div class="fsg' + (g.yours ? " yours" : "") + '"><p class="fsh">' + esc(g.name) + '</p><div class="fsr">' + g.tiles.map(function (t) { return t.h; }).join("") + "</div></div>"; }).join("") || '<p class="fsnone">No ' + (tab === "blds" ? "buildings" : "units") + " yet</p>";
-    var bump = function (k) { var t = now - (F.bump[k] || 0); return t < 700 ? ' class="fsbump" style="animation-delay:-' + t + 'ms"' : ""; };
-    var tb = function (k, name, c, dot) { return '<button type="button" role="tab" data-fstab="' + k + '" aria-selected="' + (tab === k) + '"' + (dot ? ' title="' + esc(dot) + '"' : "") + ">" + name + "<b" + bump(k) + ">" + c + "</b>" + (dot ? '<i class="fsdot" aria-hidden="true"></i>' : "") + "</button>"; };
-    stripEl.innerHTML = '<div class="fstabs" role="tablist" aria-label="Under the map">' + tb("units", "Units", nU, tab === "blds" && open ? "Units waiting on you: " + open : "") + tb("blds", "Buildings", blds.length) + "</div>" +
-      '<div class="fscols ' + tab + '" data-tab="' + tab + '" style="--n:' + Math.max(1, n) + ";--g:" + groups.length + '">' + h + "</div>";
+    var tb = function (k, name, dot) { return '<button type="button" role="tab" data-fstab="' + k + '" aria-selected="' + (tab === k) + '"' + (dot ? ' title="' + esc(dot) + '"' : "") + ">" + name + "<b" + bump(k) + ">" + n[k] + "</b>" + (dot ? '<i class="fsdot" aria-hidden="true"></i>' : "") + "</button>"; };
+    stripEl.innerHTML = '<div class="fstabs" role="tablist" aria-label="Under the map">' + tb("units", "Units", tab === "blds" && open ? "Some units wait on you" : "") + tb("blds", "Buildings") + "</div>" +
+      '<div class="fscols ' + tab + '" data-tab="' + seen1 + '" style="--n:' + Math.max(1, wide) + ";--g:" + (groups.length + (sub ? 1 : 0)) + '">' +
+      (sub ? '<button type="button" class="fsback" data-fsub=""><i aria-hidden="true">&#8249;</i><b>All units</b></button>' : "") + h + "</div>";
     cols = stripEl.querySelector(".fscols"); cols.scrollLeft = at;
     cols.classList.toggle("fsmore", cols.scrollWidth > cols.clientWidth + 2);
+  }
+  /* A slot of several units, pointed at: where each one is and whether it has its orders */
+  function slotCard(sd, t) {
+    var g = st(), us = g.units.filter(function (u) { return u.alive && u.side === sd && u.type === t; }), d = U[t], where = function (u) { return u.aboard ? "Aboard " + ((unit(u.aboard) || {}).label || "an airlifter") : u.x == null ? "" : (E.baseAt(g, u.x, u.y) || {name: sec([u.x, u.y])}).name; };
+    return '<section class="card ucard sel bdet cellc"><div class="uhead">' + seatPic(thumb(t, sd), d.seat) + '<div class="uht"><b>' + esc(typeName(t)) + jobTag(t) + "</b><small>" + us.length + ' units</small></div></div><div class="bunits">' + us.map(function (u) {
+      return '<div class="cp-row ' + sd + '">' + thumb(lookOf(u), sd) + '<span class="cp-t"><b>' + esc(u.label) + '</b><small class="cp-s">' + esc(where(u).replace(/^the /, "The ") + (ctl(u) !== "mine" || u.aboard ? "" : E.damaged(u) ? ", heading home" : ordered(u) ? ", orders set" : ", no orders yet")) + "</small></span></div>"; }).join("") + "</div></section>";
   }
   /* While a day plays back, a new unit or building joins the strip only once its own event has played. */
   function stripHold(sd) {
@@ -3199,7 +3238,7 @@ function make(cfg) {
     if (!typing && !ttLook() && e.key.toLowerCase() === "m") { e.preventDefault(); return ttToggle(!(tt.open && tt.tab === "tree"), null, "tree"); }
     if (e.key === "Escape" && pickEl) { closePicker(); return; }
     if (e.key === "Escape" && pinMode) { setPinMode(false); return; }
-    if (e.key === "Escape") { if (ui.pick) ui.pick = null; else if (somethingPicked()) only(""); else return; hideTip(); return redraw(); }
+    if (e.key === "Escape") { if (ui.pick) ui.pick = null; else if (somethingPicked()) only(""); else if (ui.fsub) ui.fsub = null; else return; hideTip(); return redraw(); }
     if (!typing && e.key.toLowerCase() === "p" && cfg.pin) { e.preventDefault(); return setPinMode(!pinMode); }
     if (typing || locked()) return;
     var k = e.key.toLowerCase(), u = ui.sel ? unit(ui.sel) : null;
@@ -3420,9 +3459,9 @@ function make(cfg) {
     var t = e.type === "mouseleave" ? null : e.target.closest && e.target.closest(".fst"), sd = cfg.side(), h = "";
     if (!t) { if (!ui.thov) return; ui.thov = null; h = ui.hov ? hoverCard(ui.hov) : hintCard(sd); }
     else {
-      var d = t.dataset, k = d.act + (d.sel || d.val || "") + (d.id || ""); if (ui.thov === k) return; ui.thov = k;
+      var d = t.dataset, k = d.act + (d.sel || d.val || d.fsub || "") + (d.id || ""); if (ui.thov === k) return; ui.thov = k;
       var u = d.sel ? seen(d.sel) : null;
-      h = d.act === "bview" ? bldDetail(sd, {k: d.val, id: d.id, where: d.where}) : u ? unitSel(u, sd, "") : "";
+      h = d.act === "bview" ? bldDetail(sd, {k: d.val, id: d.id, where: d.where}) : d.fsub ? slotCard(sd, d.fsub) : u ? unitSel(u, sd, "") : "";
       if (!h) return;
     }
     els.sel.innerHTML = ecx(h); els.sel.scrollTop = 0; termify(els.sel);
