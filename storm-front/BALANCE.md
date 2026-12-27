@@ -15,12 +15,12 @@ Captain Russell's changes: both engineer teams belong to the A4/A7, the Radar si
 
 No real change on either map.
 
-Then, the same day, garrisons and engineer teams went to 1 hit point and the B-2 from 3 to 2, the Data-link and Radar site stopped needing another building first, garrisons on both sides got a shot at one aircraft a day (55%, 1 cell) and went from 2 to 3 supply, War reserves went back to 2 supply a day, and China's air defense branch became Home defense, Point defense, Longer-range garrisons, Layered defense, with Missile Targeting (no satellite image needed) in place of Satellite targeting. 648 matches a map:
+Then, the same day, garrisons and engineer teams went to 1 hit point and both bombers from 3 to 2, the Data-link and Radar site stopped needing another building first, garrisons on both sides got a shot at one aircraft a day (55%, 1 cell) and went from 2 to 3 supply, War reserves went back to 2 supply a day, and China's air defense branch became Home defense, Point defense, Longer-range garrisons, Layered defense, with Missile Targeting (no satellite image needed) in place of Satellite targeting. The DF-26 moved to the A4/A7: made at an Air Defense Site, with a Weapons Storage Area standing too. 648 matches a map:
 
 | Map | USA wins | China wins |
 |---|---|---|
-| Classic | 52% | 48% |
-| Random | 45% | 53% |
+| Classic | 52% | 47% |
+| Random | 46% | 52% |
 
 Classic is closer to even than before. Random maps lean a little to China, left for the playtest.
 

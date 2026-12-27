@@ -33,7 +33,7 @@ var UNITS = {
   /* ---- A3: bombers ---- */
   b2:   {name:"B-2 Spirit", short:"B-2", needs:"wsa", side:"usa", role:"Bomber", seat:"A3", cost:9, hp:2, kind:"air",
          move:4, reach:8, see:1, seeStealth:1, stealth:1, aa:0, evade:0, strike:4, dmg:2, salvos:2, salvoRange:4, salvoStealth:true},
-  h6k:  {name:"H-6K", short:"H-6K", needs:"wsa", side:"china", role:"Bomber", seat:"A3", cost:5, hp:3, kind:"air",
+  h6k:  {name:"H-6K", short:"H-6K", needs:"wsa", side:"china", role:"Bomber", seat:"A3", cost:5, hp:2, kind:"air",
          move:4, reach:6, see:1, seeStealth:1, stealth:0, aa:0, evade:0, strike:2, dmg:2, salvos:1, salvoRange:5, salvoStealth:false},
   /* ---- DIRMOBFOR: tankers and airlift ---- */
   kc46: {name:"KC-46A Pegasus", short:"KC-46", needs:"amh", side:"usa", role:"Tanker", seat:"DIRMOBFOR", cost:4, hp:2, kind:"air",
@@ -79,7 +79,7 @@ var UNITS = {
   /* ---- side-only units (week 3) ---- */
   /* Arrives at its Weapons Storage Area, drives 1 cell a day over China's own land and fires from where it ends the day at a base, a
      parked aircraft or a building up to 8 cells away, once every 2 turns (Captain Russell, 25 Dec 2026: it moves). */
-  df26: {name:"DF-26 battery", short:"DF-26", needs:"wsa", talent:"tel", side:"china", role:"Missile battery", seat:"A3", cost:6, hp:2, kind:"ground",
+  df26: {name:"DF-26 battery", short:"DF-26", needs:"adsite", also:"wsa", talent:"tel", side:"china", role:"Missile battery", seat:"A4/A7", cost:6, hp:2, kind:"ground",
          move:1, see:1, seeStealth:1, stealth:0, evade:0, missile:{range:8, every:2, dmg:2}},
   /* ---- A2: a decoy looks like a real unit on the enemy's map until it is hit.
      A unit since 23 Dec 2026 (Captain Russell): bought once the ISR Operations Center stands, it arrives on that building's tile and drives over land ---- */
@@ -106,16 +106,16 @@ var APPROVE = 0;   /* the JFACC approves every use of supply (Captain Russell, 1
 /* Base building (Captain Russell, 27 Dec 2026: like Command & Conquer). Engineer teams put every building up on its own tile;
    the A4/A7 approves it. days: how many days of work one team needs (two teams on one site halve it); needs: the building that
    must already stand; row: the directorate whose work it does (Force Development's rows). Which units a building makes is
-   each unit's own needs in UNITS ("main" = the Main Base). An Outpost is a small base (22 Dec 2026): it becomes an entry in
+   each unit's own needs in UNITS ("main" = the Main Base; also = a second building that has to stand, for the DF-26). An Outpost is a small base (22 Dec 2026): it becomes an entry in
    the match's bases when it opens. */
 var BUILDINGS = {
   sqops:    {name:"Squadron Operations", short:"SQOPS", cost:4, days:1, prod:"A3", text:"Makes your fighters."},
-  wsa:      {name:"Weapons Storage Area", short:"WSA", cost:5, days:2, prod:"A3", needs:"sqops", text:"Makes your bombers (and China's DF-26 battery, once it is researched). The A4/A7 gets 1 more reload a day."},
+  wsa:      {name:"Weapons Storage Area", short:"WSA", cost:5, days:2, prod:"A3", needs:"sqops", text:"Makes your bombers. China's DF-26 battery needs one standing too. The A4/A7 gets 1 more reload a day."},
   isr:      {name:"ISR Operations Center", short:"ISR", cost:3, days:1, prod:"A2", text:"Makes your radar planes, drones and decoys."},
   datalink: {name:"Data-link", short:"LINK", cost:3, days:1, prod:"A2", text:"Links your staff to the satellite: the A2 takes a photo every day."},
   amh:      {name:"Air Mobility Hangar", short:"AMH", cost:3, days:1, prod:"DIRMOBFOR", text:"Makes your airlifters and tankers."},
   fuelfarm: {name:"Fuel farm", short:"FUEL", cost:3, days:1, prod:"DIRMOBFOR", needs:"amh", text:"Aircraft that launch from the base it serves move 2 more and have 2 more fuel range that day."},
-  adsite:   {name:"Air Defense Site", short:"ADS", cost:3, days:1, prod:"A4/A7", text:"Makes your SAM batteries."},
+  adsite:   {name:"Air Defense Site", short:"ADS", cost:3, days:1, prod:"A4/A7", text:"Makes your SAM batteries (and China's DF-26 battery, once it is researched)."},
   radar:    {name:"Radar site", short:"RAD", cost:2, days:1, prod:"A2", text:"Sees 4 cells around it (a base alone sees 2)."},
   depot:    {name:"Supply depot", short:"DEP", cost:4, days:1, prod:"A4/A7", home:true, one:true, text:"+2 supply a day. One for each base on your home land."},
   maint:    {name:"Maintenance hangar", short:"MX", cost:4, days:1, prod:"A4/A7", needs:"depot", text:"A damaged squadron that lands at the base it serves is repaired the same day (elsewhere it needs a full day parked)."},
@@ -150,7 +150,7 @@ var UPGRADES = {
   sigint:   {side:"usa", branch:"info", req:"abm", art:"u-sigint", name:"Signals intelligence", text:"Every Chinese SAM and DF-26 missile battery shows on your map, all the time."},
   constellation:{side:"usa", branch:"info", req:"sigint", art:"u-constellation", name:"Satellite constellation", text:"Your satellite image covers 19 cells, up from 7."},
   /* ---- China: mass and home field ---- */
-  tel:      {side:"china", branch:"rocket", opens:"df26", art:"df26", name:"DF-26", text:"Your Weapons Storage Area can make DF-26 batteries. One fires at any cell within 8, every other day."},
+  tel:      {side:"china", branch:"rocket", opens:"df26", art:"df26", name:"DF-26", text:"Your Air Defense Site can make DF-26 batteries while a Weapons Storage Area stands. One fires at any cell within 8, every other day."},
   sattgt:   {side:"china", branch:"rocket", req:"tel", art:"tal-sattgt", name:"Missile Targeting", text:"The DF-26 and cruise missiles hit 15% more often."},
   heavy:    {side:"china", branch:"rocket", req:"sattgt", art:"tal-heavy", name:"Heavier loads", text:"An H-6K carries 2 cruise missile salvos, up from 1."},
   relaunch: {side:"china", branch:"rocket", req:"heavy", art:"tal-relaunch", name:"Rapid relaunch", text:"The DF-26 fires every day, not every other day."},
@@ -158,7 +158,7 @@ var UPGRADES = {
   /* Point defense and Longer-range garrisons took the place of Shared radar and Island missiles; every garrison now
      fires at aircraft (Captain Russell, 27 Dec 2026) */
   pointdef: {side:"china", branch:"iads", req:"home", art:"b-adsite-china", name:"Point defense", text:"Each Air Defense Site fires at one US aircraft within 2 cells every day."},
-  garrange: {side:"china", branch:"iads", req:"pointdef", art:"garrison-china", name:"Longer-range garrisons", text:"Garrisons fire at aircraft 2 cells away and see 2 cells, both up from 1."},
+  garrange: {side:"china", branch:"iads", req:"pointdef", art:"tal-garrange", name:"Longer-range garrisons", text:"Garrisons fire at aircraft 2 cells away and see 2 cells, both up from 1."},
   layered:  {side:"china", branch:"iads", req:"garrange", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
   /* no fighter here (Captain Russell, 25 Dec 2026): one more jet on day 1 can't be answered until day 3. The first Y-20
      took Decoy force's place (27 Dec 2026), the match for the USA's first C-17 */

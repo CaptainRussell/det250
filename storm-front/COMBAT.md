@@ -256,7 +256,7 @@ The game ends after its last turn, 12 by default. Most points wins, and a tie is
 
 ## The economy (week 3)
 
-- Who asks for what (Captain Russell, 20 Dec 2026): each seat asks for the items on its own Force Development row (the A3 fighters, bombers and the DF-26; the A2 drones, early warning jets and decoys; the DIRMOBFOR tankers and airlift; the A4/A7 SAMs; buildings are not bought: engineers put them up). The JFACC and the A5/A9 have no row: the JFACC approves, and the A5/A9 has Modernization. Each seat's asks go on its own list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`; `SFEngine.BUY_FIELD`).
+- Who asks for what (Captain Russell, 20 Dec 2026): each seat asks for the items on its own Force Development row (the A3 fighters and bombers; the A2 drones, early warning jets and decoys; the DIRMOBFOR tankers and airlift; the A4/A7 SAMs and the DF-26; buildings are not bought: engineers put them up). The JFACC and the A5/A9 have no row: the JFACC approves, and the A5/A9 has Modernization. Each seat's asks go on its own list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`; `SFEngine.BUY_FIELD`).
 - On screen a turn is a day (Captain Russell, 13 Dec 2026). A match runs 12 days (10 until 27 Dec 2026) unless the White Cell sets 8 to 15 in the lobby (Captain Russell, 25 Dec 2026; `DAYS`, `setDays`, kept in the state's `turns`). Nothing else changes with the length: income, XP and the inject pace stay the same per day. This appendix keeps the word turn.
 - Approvals (`approverOf`): buildings by the A4/A7, and units, garrisons, base repairs and the A2's photos by the JFACC. Spends other than buys use a key (`spendKey`, `buildKey`: `site:...`, `op:<team>:<x>,<y>`, `fix:<team>`, `sat:<x>,<y>`); `spendsOf` lists them for each approver's card. An approval can't pass the supply left (`budgetLeft`).
 - **Approve or deny** (Captain Russell, 14 Dec 2026): each approver picks Approve or Deny for each spend, then presses Confirm. An approved spend is locked in for the day (the seat can't take it off and the host keeps it); a denied one is dropped from the orders with no error and taken off the seat's list.
@@ -271,7 +271,7 @@ The game ends after its last turn, 12 by default. Most points wins, and a tie is
 
   | China | Rocket Force | Integrated Air Defense | Mass |
   |---|---|---|---|
-  | 1 | DF-26: the Weapons Storage Area can make the battery (it brought one at once until 27 Dec 2026) | Home defense: an HQ-9 on a Chinese base reaches 3, up from 2 | Strategic delivery: the first Y-20 at the Main Base at once (`delivery`; Captain Russell, 27 Dec 2026, in place of Decoy force) |
+  | 1 | DF-26: the Air Defense Site can make the battery while a Weapons Storage Area stands (the A4/A7's since 27 Dec 2026; it brought one at once until 27 Dec 2026) | Home defense: an HQ-9 on a Chinese base reaches 3, up from 2 | Strategic delivery: the first Y-20 at the Main Base at once (`delivery`; Captain Russell, 27 Dec 2026, in place of Decoy force) |
   | 2 | Missile Targeting: DF-26s and cruise missiles +15% | Point defense: each Air Defense Site fires at one US aircraft within 2 cells every day | War reserves: +2 supply a day |
   | 3 | Heavier loads: an H-6K carries 2 salvos, up from 1 | Longer-range garrisons: garrisons fire at aircraft 2 cells away and see 2 cells, both up from 1 | Swarm: fighters hit 15% more often with another Chinese fighter in the next cell |
   | 4 | Rapid relaunch: the DF-26 fires every day | Layered defense: an HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base | Mass production: every unit costs 1 less, down to a minimum of 1 |
@@ -294,8 +294,8 @@ Like an RTS game: engineers put up the buildings, and the buildings make the uni
 | Data-link | A2 | 3 | 1 | | The satellite works: a photo every day. Until it stands the satellite isn't on the A2's screen |
 | Radar site | A2 | 2 | 1 | | Sees 4 cells around it |
 | Squadron Operations | A3 | 4 | 1 | | Fighters |
-| Weapons Storage Area | A3 | 5 | 2 | Squadron Operations | Bombers, the DF-26 battery (with its talent), 1 more reload a day |
-| Air Defense Site | A4/A7 | 3 | 1 | | SAM batteries |
+| Weapons Storage Area | A3 | 5 | 2 | Squadron Operations | Bombers, 1 more reload a day; has to stand for the DF-26 |
+| Air Defense Site | A4/A7 | 3 | 1 | | SAM batteries, the DF-26 battery (with its talent and a Weapons Storage Area) |
 | Supply depot | A4/A7 | 4 | 1 | | 2 supply a day. Home land only |
 | Maintenance hangar | A4/A7 | 4 | 1 | Supply depot | A damaged squadron that lands at its base is repaired the same day |
 | Outpost | A4/A7 | 5 | 2 | | See Bases and Outposts |

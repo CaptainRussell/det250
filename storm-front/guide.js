@@ -139,7 +139,7 @@ function cardHtml(q, side) {
   if (q.unit) h += '<p class="blk2">Numbers</p>' + C.stats(d);
   if (d && (d.cost || d.needs || d.talent)) {
     h += '<p class="blk2">To get ' + (q.unit ? (n ? "another" : "one") : "it") + '</p><p class="tdtx gget">' + (d.cost ? C.amt(d.cost) : "Free") +
-      (d.needs ? "<span>Needs " + esc(E.BUILDINGS[d.needs].name) + "</span>" : "") + (d.talent ? "<span>and the " + esc(E.UPGRADES[d.talent].name) + " talent</span>" : "") + "</p>";
+      (d.needs ? "<span>Needs " + esc(E.BUILDINGS[d.needs].name) + (d.also ? " and " + esc(E.BUILDINGS[d.also].name) : "") + "</span>" : "") + (d.talent ? "<span>and the " + esc(E.UPGRADES[d.talent].name) + " talent</span>" : "") + "</p>";
   }
   if (q.unit === "boat") h += '<p class="tdtx">Comes with the Fishing Fleet perk.</p>';
   if (q.after) h += '<p class="blk2">Comes after</p><p class="tdtx">' + esc(q.after) + "</p>";

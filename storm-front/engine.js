@@ -1260,9 +1260,14 @@ function needsOf(item) {
   if (p[0] === "item") return ITEMS[k] && ITEMS[k].needs || null;
   return null;
 }
+/* A second building that has to stand, though it doesn't make the unit (Captain Russell, 27 Dec 2026: the DF-26 is made at an
+   Air Defense Site and needs a Weapons Storage Area too), or null */
+function alsoOf(item) { var p = String(item || "").split(":"); return p[0] === "unit" && UNITS[p[1]] && UNITS[p[1]].also || null; }
+/* The first building an item still waits for, or null */
+function missingOf(st, side, item) { return [needsOf(item), alsoOf(item)].filter(function (n) { return n && !hasB(st, side, n); })[0] || null; }
 /* The talent an item needs first (China's DF-26), or null */
 function talentOf(item) { var p = String(item || "").split(":"); return p[0] === "unit" && UNITS[p[1]] && UNITS[p[1]].talent || null; }
-function unlocked(st, side, item) { var n = needsOf(item), t = talentOf(item); return (!n || hasB(st, side, n)) && (!t || has(st, side, t)); }
+function unlocked(st, side, item) { var t = talentOf(item); return !missingOf(st, side, item) && (!t || has(st, side, t)); }
 /* Where a bought unit may appear (Captain Russell, 27 Dec 2026: at the building that makes it): the ids of the buildings that
    make it, or of the Main Base. */
 function arrivalsFor(st, side, type) {
@@ -1398,7 +1403,7 @@ function catalog(st, side) {
   /* no one-time items on sale since 19 Dec 2026 (Captain Russell: munitions resupply and the surge sortie were cut so
      Force Development fits one screen); the engine still reads them in an old buy list */
   return out.map(function (c) { var i = buyInfo(st, side, c); c.name = i.name; c.cost = i.cost; c.approve = i.cost > APPROVE;
-    c.needs = needsOf(c.item); c.locked = !unlocked(st, side, c.item); return c; });
+    c.needs = needsOf(c.item); c.also = alsoOf(c.item); c.locked = !unlocked(st, side, c.item); return c; });
 }
 /* The supply a day will bring in, with the reasons (for the seat screens and the resolve step). */
 /* Income comes from what the side holds (Captain Russell, 20 Dec 2026: tied to the bases, not for existing):
@@ -1635,7 +1640,7 @@ function validate(st, side, orders) {
     if (!info || !b.id || seen[b.id]) { errors.push("Buy list: " + label + " isn't something you can buy."); return; }
     seen[b.id] = true;
     if (info.cost > APPROVE && approve[b.id] === false) return;   /* denied by its approver: dropped, no error */
-    if (!unlocked(st, side, b.item)) { var tl = talentOf(b.item); errors.push("Buy list: " + label + (tl && !has(st, side, tl) ? " has to be researched in Modernization first." : " needs a " + BLD[needsOf(b.item)].name + " first.")); return; }
+    if (!unlocked(st, side, b.item)) { var tl = talentOf(b.item); errors.push("Buy list: " + label + (tl && !has(st, side, tl) ? " has to be researched in Modernization first." : " needs a " + BLD[missingOf(st, side, b.item)].name + " first.")); return; }
     var e = {id: String(b.id), item: b.item};
     if (info.kind === "unit") {
       var ud = UNITS[info.k];
@@ -2636,7 +2641,7 @@ var Engine = {
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
   odds: odds, pctFor: pctFor, rollFor: rollFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, cruises: cruises, spaceOf: spaceOf, spacesOf: spacesOf, loadList: loadList, liftOrder: liftOrder, tankCap: tankCap, markIds: markIds, marksOk: marksOk, trackEach: trackEach, trackCap: trackCap, trackPlan: trackPlan, trackAdd: trackAdd, trackFits: trackFits, TRACK_R: TRACK_R, trackOf: trackOf, markOk: markOk, trackRadar: trackRadar, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, moveRoute: moveRoute, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
-  sensorOf: sensorOf, fuelCheck: fuelCheck, farmBoost: farmBoost, SEATS: SEATS, hasB: hasB, needsOf: needsOf, unlocked: unlocked, talentOf: talentOf, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, buildKey: buildKey, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
+  sensorOf: sensorOf, fuelCheck: fuelCheck, farmBoost: farmBoost, SEATS: SEATS, hasB: hasB, needsOf: needsOf, alsoOf: alsoOf, missingOf: missingOf, unlocked: unlocked, talentOf: talentOf, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, buildKey: buildKey, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
   /* week 3 */
   FOCUS: FOCUS, focusOf: focusOf, COAS: COAS, coaOf: coaOf, setCoa: setCoa, PERKS: PERKS, PERK_SLOTS: PERK_SLOTS, perksFor: perksFor, perkInfo: perkInfo, perkArt: perkArt, perkOf: perkOf, setPerk: setPerk, garrisonCost: garrisonCost, moeOf: moeOf,
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,

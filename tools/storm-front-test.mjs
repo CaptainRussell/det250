@@ -453,12 +453,12 @@ function pack(g, c) {
 
   // DF-26: China only, 8 cells, once every 2 turns, ROE on home bases
   g = pin(E.newGame({ seed: 34 })); g.supply.china = 10; g.upgrades.china.done.tel = 1;
-  r = E.resolve(g, { china: { buyA3: [{ id: "m", item: "unit:df26", at: "cn-main" }] } });
-  ok(E.validate(g, "usa", { buyA3: [{ id: "m", item: "unit:df26", at: "usa-main" }] }).errors.length === 1, "the USA can't buy a DF-26");
+  r = E.resolve(g, { china: { buy: [{ id: "m", item: "unit:df26", at: "cn-main" }] } });
+  ok(E.validate(g, "usa", { buy: [{ id: "m", item: "unit:df26", at: "usa-main" }] }).errors.length === 1, "the USA can't buy a DF-26");
   g = pin(r.state);
   const df = g.units.find(u => u.type === "df26");
-  const wsa = E.buildings(g, "china", "wsa")[0];
-  ok(df && df.x === wsa.x && df.y === wsa.y, "the DF-26 battery stands at the Weapons Storage Area that made it");
+  const wsa = E.buildings(g, "china", "adsite")[0];
+  ok(df && df.x === wsa.x && df.y === wsa.y, "the DF-26 battery stands at the Air Defense Site that made it");
   ok(/off limits/.test(E.validate(g, "china", { units: { [df.id]: { fire: { x: 9, y: 5 } } } }).errors[0] || "") === false, "a sea cell in range is fine");
   ok(E.validate(g, "china", { units: { [df.id]: { fire: { x: 14, y: 5 } } } }).errors.length === 1, "out of range, or a home base before the ROE inject");
   const tgt = place(g, "usa", "RQ-4 1", 7, 2);
@@ -1987,8 +1987,10 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   for (const [s, k, t] of [["usa", "mobility", "c17"], ["china", "delivery", "y20"]]) {
     const g = E.newGame({ seed: 7 }), n = () => g.units.filter(u => u.side === s && u.type === t && u.alive).length, z = n(), U3 = SF.UPGRADES[k];
     g.research[s] = 1; if (U3.req) { g.upgrades[s].done[U3.req] = 1; } ok(E.learn(g, s, k) && n() === z + 1, SF.UPGRADES[k].name + " brings one " + SF.UNITS[t].name + " at once"); }
-  { const g = E.newGame({ seed: 7 }), can = () => E.unlocked(g, "china", "unit:df26"), n = g.units.length, wsa = E.siteCells(g, "china", "sqops")[0]; g.research.china = 1;
-    E.addBuilding(g, "china", "wsa", wsa[0], wsa[1], "cn-main", 0); const z = can(); ok(!z && E.learn(g, "china", "tel") && g.units.length === n && can(), "the DF-26 talent opens the battery at a Weapons Storage Area, and hands none over"); }
+  { const g = E.newGame({ seed: 7 }), can = () => E.unlocked(g, "china", "unit:df26"), n = g.units.length, at = E.siteCells(g, "china", "sqops"); g.research.china = 1;
+    g.buildings = [];
+    E.addBuilding(g, "china", "adsite", at[0][0], at[0][1], "cn-main", 0); ok(!can() && E.learn(g, "china", "tel") && g.units.length === n && !can() && E.missingOf(g, "china", "unit:df26") === "wsa", "the DF-26 talent hands no battery over, and an Air Defense Site alone can't make one");
+    E.addBuilding(g, "china", "wsa", at[1][0], at[1][1], "cn-main", 0); ok(can() && E.itemSeat("unit:df26") === "A4/A7", "with a Weapons Storage Area too, the A4/A7 can ask for one"); }
   { const g = E.newGame({ seed: 8 }); ok(E.outpostCost(g, "usa") === 5 && E.outpostCost(g, "china") === 5, "an Outpost costs 5"); g.upgrades.usa.done.rapidbase = 1; ok(E.outpostCost(g, "usa") === 3 && E.outpostCost(g, "china") === 5, "Rapid base build makes it 3, for the USA only"); }
   // a tanker hit today still gives today's fuel; one already damaged gives none
   const setup = (seed, hp) => { const g = E.newGame({ seed }); g.units = g.units.filter(u => u.side === "usa" && ["f22", "kc46"].includes(u.type) || u.side === "china" && u.type === "hq9");
