@@ -33,7 +33,7 @@
       acts: ["Positions the tankers", "Decides who gets fuel", "Airlifts troops and engineers", "Keeps the force flying"]},
     {id: "A2", icon: "seat-a2.svg", clip: "a2", name: "Intelligence, Surveillance and Reconnaissance",
       real: "Finds the enemy.",
-      acts: ["Scouts with drones", "Directs the satellite", "Deceives with decoys", "Tracks enemy aircraft"]},
+      acts: ["Scouts with drones", "Directs the satellite", "Deceives with decoys", "Tracks enemy units"]},
     {id: "A3", icon: "seat-a3.svg", clip: "a3", name: "Combat Operations",
       real: "Runs the fight.",
       acts: ["Commands the fighters", "Plans bomber strikes", "Fights for the skies", "Destroys enemy defenses"]},
@@ -65,7 +65,8 @@
       return '<div class="slide title"><img class="art in" src="../../shared/card-art/storm-front.webp" alt="">' +
         '<h1 class="in" style="--i:1">Storm Front</h1>' +
         '<div class="sub in" style="--i:2">Training Objective 4.3 &middot; Wargaming</div>' +
-        '<div class="vs in" style="--i:3"><img src="' + ART + 'flag-usa.webp" alt=""><span class="u">USA</span><i>vs</i><span class="c">China</span><img src="' + ART + 'flag-china.webp" alt=""></div></div>';
+        '<div class="vs in" style="--i:3"><img src="' + ART + 'flag-usa.webp" alt=""><span class="u">USA</span><i>vs</i><span class="c">China</span><img src="' + ART + 'flag-china.webp" alt=""></div>' +
+        '<div class="by in" style="--i:4">Created by Captain Russell</div></div>';
     },
     /* 2 the objective */
     function (n) {
@@ -134,13 +135,13 @@
   var SNAP = [
     {id: "plan", title: "Mission planning", line: "Seven steps before day 1.",
       acts: ["Mission analysis", "Modernization", "Perk", "Main Base", "Build COAs", "Enemy COAs", "Decision"]},
-    {id: "map", title: "The game map", line: "Every seat orders its units at the same time.",
-      acts: ["Victory Points win the match", "Supply buys units and buildings", "XP earns new talents", "Left click selects, right click orders"]},
+    {id: "map", title: "The game map", line: "The most Victory Points wins. So does destroying the enemy Main Base.",
+      acts: ["Islands earn Victory Points", "Supply buys units and buildings", "XP earns new talents", "Left click selects, right click orders"]},
     {id: "fd", title: "Force Development", line: "Engineers build the buildings. The buildings make your units.",
       acts: ["Open Force Development", "A row for each directorate", "Ask a building for a unit", "The JFACC approves it"]},
     {id: "fog", title: "Fog of war", line: "You only see what your units see.",
       acts: ["The enemy is hidden", "Your units clear the fog", "What they see, everyone sees"]},
-    {id: "debrief", title: "The debrief", line: "The A9 leads it after the last day.",
+    {id: "debrief", title: "The debrief", line: "The A5/A9 leads it after the last day.",
       acts: ["Points by day", "How the fight went", "The plan and what happened", "What the team learned"]}
   ];
   SL = SL.concat(SNAP.map(function (p, k) {

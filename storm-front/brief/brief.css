@@ -35,6 +35,7 @@ h2.t small{display:block;font-size:24px;color:#b2b3b8;font-weight:600;letter-spa
 .title .vs img{height:54px;border-radius:5px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
 .title .vs .u{color:#60a5fa}.title .vs .c{color:#fb923c}
 .title .vs i{font-style:normal;color:#8b8d96}
+.title .by{margin-top:14px;font-size:20px;color:#8b8d96}
 
 .flow{display:flex;align-items:stretch;gap:14px;margin-top:auto}
 .flow .tile{flex:1}
