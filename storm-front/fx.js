@@ -737,6 +737,11 @@ function play(map, events, opts) {
   }
   function flown(id, c) { if (tok[id]) tok[id].at = c; openers_(map).forEach(function (o) { if (o.flown) o.flown(id, c); }); lurk(); }
   lurk();
+  /* the label over a landing names what came off the airlifter (Captain Russell, 27 Dec 2026) */
+  function landed(e) {
+    var t = String(e.text);
+    return (/RED HORSE|engineers/i.test(t) ? "ENGINEERS" : /garrison/i.test(t) ? "GARRISON" : "SAM") + " ASHORE";
+  }
   function ashore(id) { hidden = hidden.filter(function (h) { return h !== id; }); setHidden(hidden, foes); }
 
   function release(id) { var t = tok[id]; if (!t) return; if (t.g.parentNode) t.g.remove(); delete tok[id]; hidden = hidden.filter(function (h) { return h !== id; }); foes = foes.filter(function (h) { return h !== id; }); setHidden(hidden, foes); }
@@ -870,8 +875,8 @@ function play(map, events, opts) {
           if (!e.vp) return null;
           liveVp(e.side, e.vp, e); return Promise.all([floatText(layer, at, "+" + e.vp + " VP", e.side, 1100), ring(layer, at, e.side, 24, 700)]); });
       case "repair": cue("build", at); return Promise.all([ring(layer, at, "go", 20, 600), floatText(layer, at, e.start ? "REPAIRS STARTED" : "REPAIRED", "go", 900)]);
-      case "move": return e.land ? chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, /RED HORSE|engineers/i.test(String(e.text)) ? "ENGINEERS ASHORE" : "SAM ASHORE", e.side, 900); }) : wait(300);
-      case "drop": return chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, "GARRISON ASHORE", e.side, 900); });
+      case "move": return e.land ? chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, landed(e), e.side, 900); }) : wait(300);
+      case "drop": return chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, landed(e), e.side, 900); });
       case "build":
         if (/Outpost \d+ is open/.test(e.text || "")) return outpostOpen(layer, at, e.side).then(function () { return openUp(map, e); });
         cue("build", at);

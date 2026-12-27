@@ -25,7 +25,7 @@
   var TONE = {JFACC: "#f1be48", A2: "#3fc1ae", A3: "#a984f0", DIRMOBFOR: "#7bcf6a", "A4/A7": "#d9a15a", "A5/A9": "#b9d45a"};
   var ROLES = [
     {id: "JFACC", icon: "seat-jfacc.svg", clip: "jfacc", name: "Joint Force Air Component Commander",
-      real: "Leads the staff and approves its spending.",
+      real: "Leads the staff and approves new units.",
       acts: ["Lock in the COA", "Approve or deny purchases"]},
     {id: "DIRMOBFOR", icon: "seat-mob.svg", clip: "mob", name: "Director of Mobility Forces",
       real: "Moves and refuels the force.",
@@ -37,8 +37,8 @@
       real: "Runs the fight.",
       acts: ["Send fighters at a jet", "Aim the bomber's missiles", "Watch the dogfight", "Missiles hit the SAM"]},
     {id: "A4/A7", icon: "seat-a4.svg", clip: "a4", name: "Logistics and Mission Support",
-      real: "Keeps the bases running.",
-      acts: ["Boost a SAM's vision", "Reload its missiles", "Approve a building", "Build an island Outpost"]},
+      real: "Builds and defends the bases.",
+      acts: ["Boost a SAM's vision", "Reload its missiles", "Send engineers to build", "Claim an island", "Approve the cost"]},
     {id: "A5/A9", icon: "seat-a5.svg", clip: "a5", name: "Plans and Assessment",
       real: "Leads the plan and the debrief.",
       acts: ["Lock in the main effort", "Pick a talent", "Open the Analysis Window", "Read the detailed tabs"]}
@@ -129,8 +129,8 @@
       acts: ["Mission analysis", "Modernization", "Perk", "Main Base", "Build COAs", "Enemy COAs", "Decision"]},
     {id: "map", title: "The game map", line: "Every seat orders its units at the same time.",
       acts: ["Victory Points win the match", "Supply buys units and buildings", "XP earns new talents", "Left click selects, right click orders"]},
-    {id: "fd", title: "Force Development", line: "Buy units and buildings here.",
-      acts: ["Open Force Development", "A row for each directorate", "Add it to the list", "Its approver says yes"]},
+    {id: "fd", title: "Force Development", line: "Engineers build the buildings. The buildings make your units.",
+      acts: ["Open Force Development", "A row for each directorate", "Ask a building for a unit", "The JFACC approves it"]},
     {id: "fog", title: "Fog of war", line: "You only see what your units see.",
       acts: ["The enemy is hidden", "Your units clear the fog", "What they see, everyone sees"]},
     {id: "debrief", title: "The debrief", line: "The A9 leads it after the last day.",

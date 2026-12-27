@@ -578,7 +578,7 @@ function make(cfg) {
      (Captain Russell, 23 Dec 2026: key notifications go under the map, not in the right panel): cfg.mapNotes() */
   function drawNotes(notes) {
     if (!notesEl) return;
-    var warn = warnNotes(), info = (cfg.mapNotes ? cfg.mapNotes() || [] : []).filter(Boolean), list = warn.concat(info, notes), top = warn.length + info.length;
+    var warn = warnNotes(), info = (cfg.mapNotes ? cfg.mapNotes() || [] : []).filter(Boolean).concat(aboardNotes()), list = warn.concat(info, notes), top = warn.length + info.length;
     var key = JSON.stringify([warn, info, notes]); if (key === notesKey) return;
     var was = notesEl.querySelector("details"), open = !!(was && was.open); notesKey = key;
     notesEl.innerHTML = list.map(function (e, i) { return '<p class="mnote' + (i < warn.length ? " warn" : i < top ? " info" : "") + '"' + (i < warn.length ? ' style="--st:' + SIDE_TONE[E.OTHER[cfg.side()]] + '"' : "") + (i < top ? ' role="status"' : "") + ">" + vpx(esc(e)) + "</p>"; }).join("") +
@@ -969,6 +969,16 @@ function make(cfg) {
     "pick-strike pick-salvo pick-fire pick-sat satclear aimdrop track markclear addbuy unbuy okpick okconfirm learn allypick allygo askbuy reqbuy reqdrop posture").split(" ");
   function locked() { return look() ? false : cfg.locked ? cfg.locked() : false; }
   function canTeam(f) { return !locked() && (cfg.team || []).indexOf(f) >= 0; }
+  /* An engineer team or SAM the A4/A7 already gave a job today stays off the airlifter (Captain Russell, 27 Dec 2026) */
+  function heldBack(q) { return E.busyToday(q, O()) && !(cfg.a4Played && !cfg.a4Played()); }
+  function canLoad(g, u) { return E.loadable(g, u).filter(function (q) { return !heldBack(q); }); }
+  /* The A4/A7's troops loaded today, told to the screen that orders them */
+  function aboardNotes() {
+    if (!cfg.side || !cfg.side() || !st() || busyFx()) return [];
+    var sd = cfg.side(), g = st();
+    return g.units.filter(function (q) { return q.alive && q.side === sd && q.aboard && (U[q.type].eng || U[q.type].sam) && cfg.can(q); }).map(function (q) {
+      var a = unit(q.aboard); return a && a.loadDay === g.turn && !cfg.can(a) ? q.label + " is aboard " + a.label + "." : ""; }).filter(Boolean);
+  }
   function mine(u) { return !locked() && u && u.alive && cfg.side() === u.side && cfg.can(u); }
   function changedUnit(id) { var o = O().units[id]; if (o && !Object.keys(o).length) { delete O().units[id]; o = null; } var p = {units: {}}; p.units[id] = o || null; cfg.changed(p); }
   function meNow() { return O().mainEffort; }
@@ -2359,12 +2369,12 @@ function make(cfg) {
         else if (!can.length && !onBase) acts.push('<p class="note">Empty. Fly to a garrison, SAM or engineer team to load it.</p>');
         else if (!can.length) acts.push('<p class="note">Nothing to load here. The Main Base makes garrisons and engineer teams.</p>');
         else {
-          var pk = [].concat(o.load || []).filter(function (id) { return !(unit(id) || {}).aboard; }), pickOk = pk.length && !E.loadWhy(g, sd, u, pk), gN = pk.map(function (id) { return (unit(id) || {}).label; }).filter(Boolean);
+          var pk = [].concat(o.load || []).filter(function (id) { return !(unit(id) || {}).aboard; }), pkWhy = pk.length ? E.loadWhy(g, sd, u, pk) || (pk.map(unit).some(heldBack) ? E.loadWhy(g, sd, u, pk, O()) : "") : "", pickOk = pk.length && !pkWhy, gN = pk.map(function (id) { return (unit(id) || {}).label; }).filter(Boolean);
           acts.push('<div class="pcards cargo" role="group" aria-label="Load cargo">' +
-            can.map(function (q) { var isG = q.type === "garrison";
-              return '<button type="button" class="pcard' + (!pk.length && !look() ? " urgent" : "") + '" data-act="load" data-val="' + esc(q.id) + '" aria-pressed="' + (pk.indexOf(q.id) >= 0) + '">' + img(unitArt(q.type, sd), "", "") + "<b>" + esc(q.label) + "</b><small>" +
-                (isG ? "Protects the engineers" : U[q.type].sam ? "Takes 2 spaces" : "Builds the Outpost that claims an island") + "</small></button>"; }).join("") + "</div>" +
-            (pickOk ? '<button type="button" class="btn go sm plock urgent" data-act="loadlock">Lock in ' + esc(gN.join(" and ") || "the cargo") + "</button><small class=\"plnote\">Loads now.</small>" : '<small class="plnote">' + (empty ? cap + " spaces. Pick the cargo, then lock it in." : room + (room > 1 ? " spaces" : " space") + " left. Pick what to add, then lock it in.") + '</small>'));
+            can.map(function (q) { var isG = q.type === "garrison", held = heldBack(q), on = pk.indexOf(q.id) >= 0;
+              return '<button type="button" class="pcard' + (!pk.length && !look() && !held ? " urgent" : "") + '" data-act="load" data-val="' + esc(q.id) + '" aria-pressed="' + on + '"' + (held && !on ? " disabled" : "") + ">" + img(unitArt(q.type, sd), "", "") + "<b>" + esc(q.label) + "</b><small>" +
+                (held ? "The A4/A7 has orders for it today" : isG ? "Protects the engineers" : U[q.type].sam ? "Takes 2 spaces" : "Builds the Outpost that claims an island") + "</small></button>"; }).join("") + "</div>" +
+            (pickOk ? '<button type="button" class="btn go sm plock urgent" data-act="loadlock">Lock in ' + esc(gN.join(" and ") || "the cargo") + "</button><small class=\"plnote\">Loads now.</small>" : '<small class="plnote">' + (pkWhy ? esc(pkWhy) : empty ? cap + " spaces. Pick the cargo, then lock it in." : room + (room > 1 ? " spaces" : " space") + " left. Pick what to add, then lock it in.") + '</small>'));
         }
       }
       /* where the airlifter sits now, anything aboard can come off at once (Captain Russell, 25 Dec 2026) */
@@ -2577,7 +2587,7 @@ function make(cfg) {
     var o = (O() && O().units[u.id]) || {}, d = U[u.type], bits = [];
     if (o.to) bits.push("to " + sec(o.to));
     if (o.strike) bits.push("strike " + sec([o.strike.x, o.strike.y])); if (o.salvo) bits.push("salvo " + sec([o.salvo.x, o.salvo.y]));
-    if (o.lift) bits.push("land " + (liftNames(o).join(" and ") || "SAM")); if (d.carry && E.cargoEmpty(st(), u)) { if (E.loadable(st(), u).length) bits.push(o.load ? "Lock in its cargo" : "Pick its cargo"); } else if (d.carry) { bits.push("Carrying " + E.cargoUnits(st(), u).map(function (q) { return q.label; }).join(" and ")); }
+    if (o.lift) bits.push("land " + (liftNames(o).join(" and ") || "SAM")); if (d.carry && E.cargoEmpty(st(), u)) { if (canLoad(st(), u).length) bits.push(o.load ? "Lock in its cargo" : "Pick its cargo"); } else if (d.carry) { bits.push("Carrying " + E.cargoUnits(st(), u).map(function (q) { return q.label; }).join(" and ")); }
     if (o.drop) bits.push("garrison"); if (o.op) bits.push("builds an Outpost"); if (o.site) bits.push("builds the " + B[o.site].name); if (o.fix) bits.push("starts repairs"); if (o.fire) bits.push("DF-26 " + sec([o.fire.x, o.fire.y]));
     if (d.kind === "decoy") bits.push(u.looks ? "looks like " + U[u.looks].short : "Lock in its look"); if (d.sam && u.type !== "decoy") bits.push(E.SAM_MODES[E.samMode({mode: o.mode || u.mode})].name);
     if (o.loadout && !o.strike) bits.push(o.loadout === "strike" ? "strike loadout" : o.loadout === "sead" ? "SEAD loadout" : "air-to-air");
@@ -2742,7 +2752,7 @@ function make(cfg) {
         var dcWait = E.plainDecoy(u) && !lk;
         if (dcWait) { ai = {urgent: true}; none = true; }
         /* an empty airlifter on its base waits on its cargo, like a SAM on its posture (21 Dec 2026) */
-        var hbw = d.carry && !lk && E.cargoEmpty(g, u) && E.padAt(g, u.side, u.x, u.y), cgWait = hbw && E.loadable(g, u).length > 0;
+        var hbw = d.carry && !lk && E.cargoEmpty(g, u) && E.padAt(g, u.side, u.x, u.y), cgWait = hbw && canLoad(g, u).length > 0;
         if (cgWait) { ai = {urgent: true}; none = true; bits = ["Lock in its cargo"]; }
         return '<button type="button" class="ucard2 ' + sd + (ui.sel === u.id || (ai && ui.act === ai.k) ? " on" : "") + (none ? " idle" : " has") + (pend ? " pend" : "") + (ai && ai.urgent ? " urgent" : "") + '" data-sel="' + u.id + '">' +
           '<span class="uimg">' + (img(unitArt(lookOf(u), sd), "", "") || icon(u.type, sd)) + (u.hp < d.hp ? '<i class="uhp">' + u.hp + "/" + d.hp + "</i>" : "") + (E.damaged(u) ? '<i class="udmg">Damaged</i>' : "") + "</span>" +
@@ -3026,7 +3036,7 @@ function make(cfg) {
       if (a) return a.urgent ? "waits on its task" : "";
       if (d.sam && u.type !== "decoy" && !u.aboard && !E.postureLocked(g, u)) return "lock in its posture";
       if (E.plainDecoy(u)) return "lock in what it looks like";
-      if (d.carry && E.cargoEmpty(g, u) && E.padAt(g, u.side, u.x, u.y) && E.loadable(g, u).length) return "lock in its cargo";
+      if (d.carry && E.cargoEmpty(g, u) && E.padAt(g, u.side, u.x, u.y) && canLoad(g, u).length) return "lock in its cargo";
       if (d.eng && !u.aboard && !u.work && !Object.keys((O().units || {})[u.id] || {}).length && (b = E.hurtAt(g, u.side, u.x, u.y)) && E.baseHurt(b) && !E.fixWhy(g, u.side, u, O())) return "can repair " + (b.name || "the " + B[b.kind].name);
       return ""; };
     /* a screen with no units of its own (the JFACC) shows them all at full strength */

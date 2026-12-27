@@ -177,7 +177,7 @@ function onMsg(cid, m) {
       /* a decoy's look locked in shows at once and lasts the match (Captain Russell, 25 Dec 2026) */
       if (o && o.looksLock && o.looks) { E.lockLooks(H.game, sd, id, o.looks); delete D.units[id].looks; delete D.units[id].looksLock; if (!Object.keys(D.units[id]).length) delete D.units[id]; }
       /* the airlifter's cargo locked in loads at once (Captain Russell, 21 Dec 2026) */
-      if (o && o.loadLock && o.load) E.lockCargo(H.game, sd, id, o.load, D);
+      if (o && o.loadLock && o.load) E.lockCargo(H.game, sd, id, o.load, D, !H.seats[sd + ":A4/A7"] || isTP(sd + ":A4/A7"));
       /* and a unit unloaded comes off at once (Captain Russell, 25 Dec 2026) */
       if (o && o.unload && D.units[id]) { E.unloadNow(H.game, sd, id, o.unload); delete D.units[id].unload; if (!Object.keys(D.units[id]).length) delete D.units[id]; }
     });

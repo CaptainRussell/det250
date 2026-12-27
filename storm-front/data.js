@@ -157,7 +157,7 @@ var UPGRADES = {
   home:     {side:"china", branch:"iads", art:"u-erint-china", name:"Home defense", text:"An HQ-9 on a Chinese base reaches 3 cells, up from 2."},
   /* Point defense and Longer-range garrisons took the place of Shared radar and Island missiles; every garrison now
      fires at aircraft (Captain Russell, 27 Dec 2026) */
-  pointdef: {side:"china", branch:"iads", req:"home", art:"b-adsite-china", name:"Point defense", text:"Each Air Defense Site fires at one US aircraft within 2 cells every day."},
+  pointdef: {side:"china", branch:"iads", req:"home", art:"tal-pointdef", name:"Point defense", text:"Each Air Defense Site fires at one US aircraft within 2 cells every day."},
   garrange: {side:"china", branch:"iads", req:"pointdef", art:"tal-garrange", name:"Longer-range garrisons", text:"Garrisons fire at aircraft 2 cells away and see 2 cells, both up from 1."},
   layered:  {side:"china", branch:"iads", req:"garrange", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
   /* no fighter here (Captain Russell, 25 Dec 2026): one more jet on day 1 can't be answered until day 3. The first Y-20

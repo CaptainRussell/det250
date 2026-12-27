@@ -32,7 +32,7 @@ function inPage() {
     html.ftg #sel{position:relative;z-index:60;transform:translate(var(--gx),var(--gy));height:var(--gh)!important;max-height:none!important;min-height:0!important;align-self:start;overflow:auto;scrollbar-width:none;box-shadow:0 0 0 1px #34343c,0 10px 30px rgba(0,0,0,.6)}
     html.ftg #staff.fts{position:relative;z-index:61;transform:translate(var(--gx),var(--sy))}
     html.ftg .mapscroll .fxcap{translate:0 var(--cy);padding-left:calc(var(--pad) + 10px)} html.ftg .mapscroll .fxday{margin-left:calc(var(--pad) / 2)}
-    html.ftp .pside{transform:translateX(var(--px))} html.ftp .prbar{transform:translate(var(--px),var(--py));background:none!important;border:0!important;box-shadow:none!important}
+    html.ftp .pside{transform:translateX(var(--px))} html.ftp .pside:not(:has(*)){visibility:hidden} html.ftp .prbar{transform:translate(var(--px),var(--py));background:none!important;border:0!important;box-shadow:none!important}
     html.ftp .tpanel{transform:translateX(var(--qx))} html.ftp .pintro{display:none} html.ftp .d1force,html.ftp .prbar > :not(button){visibility:hidden} html.ftp .prbar button{box-shadow:0 0 0 14px #1a1a20}
     /* a day's playback ends on the map: no Day N done card, which read as part of the lesson (Captain Russell, 26 Dec 2026) */
     .fxday,.mapscroll:has(.fxday) .fxcap{visibility:hidden!important}
@@ -112,7 +112,7 @@ async function shoot(id, look) {
   const skip = () => Promise.all((sc.late ? [host] : [host, p]).map(x => x.evaluate(() => { const e = document.querySelector('[data-fx="skip"]'); if (e) e.click(); })));
   for (let d = 0; d < (sc.days || 0); d++) {
     await act("resolve"); await real(250);
-    for (let k = 0; k < 20; k++) { await skip(); await real(150); if (d + 1 === 10 ? !(await host.evaluate(() => document.querySelector("#aar").hidden)) : await act("start")) break; }
+    for (let k = 0; k < 20; k++) { await skip(); await real(150); if (!(await host.evaluate(() => document.querySelector("#aar").hidden)) || await act("start")) break; }
     await real(150);
   }
   /* the scene's own situation, written into the White Cell's saved match */
