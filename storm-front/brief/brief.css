@@ -126,6 +126,10 @@ h2.t small{display:block;font-size:24px;color:#b2b3b8;font-weight:600;letter-spa
 .ctrack input{width:100%;margin:0;accent-color:#f1be48;cursor:pointer}
 .ctrack i{position:absolute;top:0;width:3px;height:8px;margin-left:-1px;border-radius:2px;background:#f1be48;pointer-events:none}
 .ccap{display:none}
+/* a role's jobs, not steps: a gold dot in place of the number, and no check once it has played */
+.jobs li{color:#ececee}
+.jobs li::before,.jobs li.done::before{content:"";width:12px;height:12px;margin:11px;background:#5b5e69}
+.jobs li.on::before{background:#f1be48}
 .acts li:hover{border-color:#5b5e69}
 .acts.many{gap:7px}.acts.many li{padding:8px 12px;font-size:22px}
 /* Bigger: the footage fills the slide, with the current step under it */

@@ -1853,9 +1853,9 @@ function make(cfg) {
     return '<section class="card ucard sel bdet cellc"><div class="uhead">' + (isl ? '<span class="uthumb">' + islandPic(isl) + "</span>" : "") + '<div class="uht"><b>' + esc(isl ? isl.name : groundName(x, y)) + "</b><small>" + list.length + (list.length === 1 ? " unit here" : " units here") + (isl ? "" : " · " + sec(c)) + "</small></div></div>" +
       '<div class="bunits">' + list.map(function (u) {
         var d = U[u.type], o = O() && O().units[u.id], own = sd && u.side === sd, looks = own ? lookOf(u) : u.type, tk = trkIn(u);
-        var state = !own ? (sd ? "Enemy" : NAME[u.side]) : !mine(u) ? (d.seat ? SEAT_NAME[E.seatOf(u)] || d.seat : "") : o && Object.keys(o).length ? "Has orders" : "No orders yet";
+        var state = !own ? (sd ? "Enemy" : NAME[u.side]) : !mine(u) ? (d.seat ? SEAT_NAME[E.seatOf(u)] || d.seat : "") : busySay(u) || (o && Object.keys(o).length ? "Has orders" : "No orders yet");
         return cpOpen(u, looks, tk) +
-          '<span class="cp-t"><b>' + esc((own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short)) + " <small>" + esc(U[looks] ? U[looks].name : d.name) + "</small></b><small class=\"cp-s" + (own && mine(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked ? " · on the ramp" : "")) + "</small></span>" + (tk ? tk.tag : "") + "</button>";
+          '<span class="cp-t"><b>' + esc((own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short)) + " <small>" + esc(U[looks] ? U[looks].name : d.name) + "</small></b><small class=\"cp-s" + (own && mine(u) && !nothingToDo(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked && !E.damaged(u) ? " · on the ramp" : "")) + "</small></span>" + (tk ? tk.tag : "") + "</button>";
       }).join("") + "</div>" + groundCard(c, true) +
       '<div class="bdrow"><button type="button" class="lnk" data-act="baseclose">Close</button></div></section>';
   }
@@ -1881,9 +1881,9 @@ function make(cfg) {
     pickEl = document.createElement("div"); pickEl.className = "cellpick"; pickEl.setAttribute("role", "dialog"); pickEl.setAttribute("aria-label", "Units in " + sec([x, y]));
     pickEl.innerHTML = '<div class="cp-head"><b>' + esc(groundName(x, y)) + " " + sec([x, y]) + '</b><button type="button" class="lnk" data-cp="close" aria-label="Close">×</button></div>' + list.map(function (u) {
       var d = U[u.type], o = O() && O().units[u.id], own = sd && u.side === sd, looks = own ? lookOf(u) : u.type;
-      var state = !own ? (sd ? "Enemy" : NAME[u.side]) : !mine(u) ? (d.seat ? SEAT_NAME[E.seatOf(u)] || d.seat : "") : o && Object.keys(o).length ? "Has orders" : "No orders yet";
+      var state = !own ? (sd ? "Enemy" : NAME[u.side]) : !mine(u) ? (d.seat ? SEAT_NAME[E.seatOf(u)] || d.seat : "") : busySay(u) || (o && Object.keys(o).length ? "Has orders" : "No orders yet");
       return '<button type="button" class="cp-row ' + u.side + (ui.sel === u.id ? " on" : "") + '" data-cp="' + u.id + '">' + thumb(looks, u.side) +
-        '<span class="cp-t"><b>' + esc((own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short)) + " <small>" + esc(d.name) + "</small></b><small class=\"cp-s" + (own && mine(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked ? " · on the ramp" : "")) + "</small></span>" +
+        '<span class="cp-t"><b>' + esc((own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short)) + " <small>" + esc(d.name) + "</small></b><small class=\"cp-s" + (own && mine(u) && !nothingToDo(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked && !E.damaged(u) ? " · on the ramp" : "")) + "</small></span>" +
         '<span class="btn xs go">Select</span></button>';
     }).join("") + (seenBaseAt(x, y) ? '<button type="button" class="lnk cp-ground" data-cp="base">What is stationed at ' + esc(seenBaseAt(x, y).name) + '</button>' : '<button type="button" class="lnk cp-ground" data-cp="ground">Read the ground instead</button>');
     document.body.appendChild(pickEl);
@@ -2146,7 +2146,7 @@ function make(cfg) {
     var sd = cfg.side();
     return '<div class="bunits tiles">' + list.map(function (u) {
       var own = !sd || u.side === sd, tk = trkIn(u), o = O() && O().units[u.id], todo = own && sd && mine(u) && !nothingToDo(u) && !(o && Object.keys(o).length);
-      return cpOpen(u, own ? lookOf(u) : u.type, tk) + '<span class="cp-t"><b>' + esc(own ? u.label || U[u.type].short : U[u.type].short) + "</b>" + (tk ? tk.tag : '<small class="cp-s' + (todo ? " todo" : "") + '">' + (E.damaged(u) ? "Damaged" : !own || !sd ? esc(JOB[u.type] || "") : todo ? "No orders yet" : esc(JOB[u.type] || "")) + "</small>") + "</span></button>"; }).join("") + "</div>";
+      return cpOpen(u, own ? lookOf(u) : u.type, tk) + '<span class="cp-t"><b>' + esc(own ? u.label || U[u.type].short : U[u.type].short) + "</b>" + (tk ? tk.tag : '<small class="cp-s' + (todo ? " todo" : "") + '">' + (E.damaged(u) ? "Damaged" : !own || !sd ? esc(JOB[u.type] || "") : mine(u) && busySay(u) ? esc(busySay(u)) : todo ? "No orders yet" : esc(JOB[u.type] || "")) + "</small>") + "</span></button>"; }).join("") + "</div>";
   }
   /* A building in a list: tap it to open it */
   function bldRow(q) {
@@ -3064,6 +3064,10 @@ function make(cfg) {
   /* a unit loaded on an airlifter, or flying home for repair, has nothing left to do, so it reads as done with a check
      (Captain Russell, 24 Dec 2026) */
   function nothingToDo(u) { return !!u.aboard || !!u.work || E.damaged(u) || waitsLift(u); }
+  /* what such a unit is doing, in place of "No orders yet" in a list (Captain Russell, 27 Dec 2026), or "" */
+  function busySay(u) {
+    return u.aboard ? "Aboard " + ((unit(u.aboard) || {}).label || "an airlifter") : u.work ? workSay(u) : E.damaged(u) ? (u.parked ? "Parked for repair" : "Heading home for repair") : waitsLift(u) && !Object.keys((O() && O().units[u.id]) || {}).length ? "Waiting for airlift" : "";
+  }
   /* why a unit can't act today whatever its seat does: the satellite in an outage, an aircraft that can't take off
      (Captain Russell, 24 Dec 2026) */
   function blockedWhy(u) {
