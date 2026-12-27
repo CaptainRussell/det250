@@ -143,11 +143,11 @@ function pack(g, c) {
 // 6. Fuel: an aircraft out of reach with no tanker is lost; a tanker saves it
 {
   const g = E.newGame({ seed: 6 });
-  place(g, "usa", "F-35A 1", 8, 5);           // 5 or more from every US base, reach 4
+  place(g, "usa", "F-35A 1", 7, 5);           // 5 or more from every US field, reach 4
   let r = E.resolve(g, {});
   ok(!byLabel(r.state, "usa", "F-35A 1").alive, "F-35A out of reach is lost");
   const h = E.newGame({ seed: 6 });
-  place(h, "usa", "F-35A 1", 8, 5); place(h, "usa", "KC-46 1", 9, 5);
+  place(h, "usa", "F-35A 1", 7, 5); place(h, "usa", "KC-46 1", 8, 5);
   r = E.resolve(h, {});
   ok(byLabel(r.state, "usa", "F-35A 1").alive && r.events.some(e => e.k === "refuel"), "tanker refuels it");
 }
@@ -454,7 +454,8 @@ function pack(g, c) {
   ok(E.validate(g, "usa", { buyA3: [{ id: "m", item: "unit:df26", at: "usa-main" }] }).errors.length === 1, "the USA can't buy a DF-26");
   g = pin(r.state);
   const df = g.units.find(u => u.type === "df26");
-  ok(df && df.x === 1 && df.y === 5, "the DF-26 battery stands at the main base");
+  const wsa = E.buildings(g, "china", "wsa")[0];
+  ok(df && df.x === wsa.x && df.y === wsa.y, "the DF-26 battery stands at the Weapons Storage Area that made it");
   ok(/off limits/.test(E.validate(g, "china", { units: { [df.id]: { fire: { x: 9, y: 5 } } } }).errors[0] || "") === false, "a sea cell in range is fine");
   ok(E.validate(g, "china", { units: { [df.id]: { fire: { x: 14, y: 5 } } } }).errors.length === 1, "out of range, or a home base before the ROE inject");
   const tgt = place(g, "usa", "RQ-4 1", 7, 2);
@@ -491,8 +492,8 @@ function pack(g, c) {
   g = pin(E.newGame({ seed: 38 })); g.supply.usa = 10;
   r = E.resolve(g, { usa: { buyA2: [{ id: "k", item: "unit:decoy", at: "usa-main" }], approve: { k: true } } });
   g = pin(r.state);
-  const dcy = g.units.find(u => u.type === "decoy"), hq = g.bases["usa-main"];
-  ok(dcy && dcy.x === hq.x && dcy.y === hq.y && E.plainDecoy(dcy), "a decoy arrives at the ISR Operations Center's base as a plain decoy");
+  const dcy = g.units.find(u => u.type === "decoy"), hq = E.buildings(g, "usa", "isr")[0];
+  ok(dcy && dcy.x === hq.x && dcy.y === hq.y && E.plainDecoy(dcy), "a decoy arrives at the ISR Operations Center as a plain decoy");
   // packed up until its look is locked in, once, for the match (Captain Russell, 25 Dec 2026)
   { const h = JSON.parse(JSON.stringify(g)), q = h.units.find(u => u.id === dcy.id), at = u => E.addUnit(h, "china", "kj500", [u.x, u.y]), seen = () => E.view(h, "china").enemies.find(e => e.id === q.id); at(q).parked = false;
     ok(E.moveCells(h, q, {}).length === 1, "a plain decoy can't move"); ok(!seen(), "and the enemy never sees it");
@@ -923,6 +924,26 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     ok(E.buildings(two, "usa", "wsa").length === 1 && two.supply.usa === 60 - 5 + 8, "two teams finish it in one day for one price");
     const dead = structuredClone(one); eng(dead).alive = false;
     ok(!E.buildings(E.resolve(pin(dead), {}).state, "usa", "wsa").length, "no team, no progress"); }
+  // units appear at the building that made them, and there can be more than one (Captain Russell, 27 Dec 2026)
+  { const h = structuredClone(g), m = h.bases["usa-main"], sq = E.buildings(h, "usa", "sqops")[0]; h.supply.usa = 60;
+    const spot = E.siteCells(h, "usa", "sqops")[0]; ok(spot, "a second Squadron Operations may go up at the same base");
+    const sq2 = { ...sq, id: "b-two", x: spot[0], y: spot[1] }; h.buildings.push(sq2);
+    ok(E.arrivalsFor(h, "usa", "f35").join() === [sq.id, "b-two"].join() && E.arrivalsFor(h, "usa", "garrison").join() === "usa-main", "fighters come from either, garrisons from the Main Base");
+    const buy = ["a", "b", "c", "d"].map((id, i) => ({ id, item: "unit:f35", at: i < 2 ? sq.id : "b-two" })), A = { a: true, b: true, c: true, d: true };
+    ok(!E.validate(h, "usa", { buyA3: buy }).errors.length && E.makeLeft(h, "usa", "f35", "b-two", { buyA3: buy.slice(0, 3) }) === 1, "each makes 2 a day");
+    const before = new Set(h.units.map(u => u.id)), n = pin(E.resolve(h, { usa: { buyA3: buy, approve: A } }).state), made = n.units.filter(u => !before.has(u.id) && u.side === "usa");
+    ok(made.length === 4 && made.filter(u => u.x === sq.x && u.y === sq.y).length === 2 && made.filter(u => u.x === sq2.x && u.y === sq2.y).length === 2 && made.every(u => u.parked), "each pair appears parked on its own building's tile");
+    ok(E.fieldAt(n, "usa", sq.x, sq.y) === "usa-main" && E.fieldCells(n, "usa").length === 3 && E.moveAllowance(n, made[0], {}) > 0, "the ramp is a field of the base it serves");
+    const later = E.resolve(n, {}).state; ok(made.every(u => later.units.find(q => q.id === u.id).alive), "aircraft left there need no fuel");
+    n.bases["usa-main"].runway = "cratered"; ok(E.moveAllowance(n, made[0], {}) === 0, "a cratered base keeps them on the ground"); n.bases["usa-main"].runway = "open";
+    // the whole base loads: an airlifter on its hangar takes the garrison waiting at the Main Base
+    const c17 = { id: "u900", type: "c17", side: "usa", label: "C-17 9", hp: 2, x: sq2.x, y: sq2.y, parked: true, alive: true, cargo: null }; n.units.push(c17);
+    const gar = n.units.find(u => u.type === "garrison" && u.side === "usa") || (n.units.push({ id: "u901", type: "garrison", side: "usa", label: "Garrison 9", hp: 2, x: m.x, y: m.y, alive: true }), n.units.at(-1));
+    ok(gar.x === m.x && E.loadable(n, c17).includes(gar) && E.lockCargo(n, "usa", c17.id, [gar.id]) && gar.x === c17.x && gar.aboard === c17.id, "it loads from anywhere on its base");
+    n.buildings.find(b => b.id === "b-two").alive = false; const gone = pin(E.resolve(n, {}).state);
+    ok(!E.fieldAt(gone, "usa", sq2.x, sq2.y) && gone.units.filter(u => u.alive && u.x === sq2.x && u.y === sq2.y && u.type === "f35").every(u => !u.parked), "without the building the tile is no ramp");
+    const dep = structuredClone(h); dep.buildings.push({ ...sq, id: "b-dep", kind: "depot", x: 0, y: 0 });
+    ok(E.siteCells(dep, "usa", "depot").every(c => E.siteBase(dep, "usa", "depot", c[0], c[1]).base !== "usa-main") && E.siteCells(dep, "usa", "sqops").length > 0, "only the Supply depot is limited to one a base"); }
   // damage, repair and the enemy's memory of it
   { const h = structuredClone(g), b = E.buildings(h, "usa", "sqops")[0]; b.hp = 1; h.supply.usa = 10; const t = eng(h);
     t.x = b.x; t.y = b.y; ok(E.hurtAt(h, "usa", b.x, b.y) === b && E.fixCost(h, "usa", t) === 1, "a damaged building can be repaired for 1");

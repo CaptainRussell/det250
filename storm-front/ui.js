@@ -1195,7 +1195,9 @@ function make(cfg) {
       if (bv) {
         cls.push("base", b.side);
         if (ui.base === b.id && cls.indexOf("selcell") < 0) cls.push("selcell");
-        inner += '<span class="btag' + (bv.out ? " out" : bv.runway === "cratered" ? " crater" : "") + (ui.base === b.id ? " on" : "") + '">' + (b.kind === "main" ? "MAIN" : "OP " + (/(\d+)$/.exec(b.name) || ["", "1"])[1]) + (bv.out ? "" : baseBar(bv)) + "</span>";
+        /* the Main Base is its picture and its flag (27 Dec 2026); the word shows only once it is cratered or destroyed */
+        if (b.kind !== "main" || bv.out || bv.runway === "cratered") inner += '<span class="btag' + (bv.out ? " out" : bv.runway === "cratered" ? " crater" : "") + (ui.base === b.id ? " on" : "") + '">' + (b.kind === "main" ? "MAIN" : "OP " + (/(\d+)$/.exec(b.name) || ["", "1"])[1]) + (bv.out ? "" : baseBar(bv)) + "</span>";
+        if (b.kind === "main") inner += '<span class="bldg main ' + b.side + (bv.out ? " stale" : "") + ((at[k] || []).length ? " shared" : "") + '">' + SFShape.svg("main") + (bv.out || bv.runway === "cratered" ? "" : baseBar(bv)) + "</span>";
         if (b.kind !== "main") inner += img("base-op-" + b.side + ".svg", "opb", "");
         if (b.kind === "main") inner += '<span class="bflag' + (yy === 0 ? " low" : "") + '">' + img(flagArt(b.side), "", NAME[b.side] + " flag") + "</span>";
       }
@@ -2111,7 +2113,7 @@ function make(cfg) {
     return q.left ? own ? n ? "Ready at the end of day " + n : "Work stopped: needs an engineer team" : "Going up" : q.stale ? "Last seen, may have changed" : q.hp < E.BLD_HP ? "Damaged" : "Standing";
   }
   /* What a building (or the Main Base) makes, each with its cost and one press to ask for it (Captain Russell, 27 Dec
-     2026: click a building to see what it creates). at: the base its units appear at. */
+     2026: click a building to see what it creates). at: the building's id, or the Main Base's; its units appear there. */
   function makeHtml(sd, k, at) {
     var g = st(), cat = E.catalog(g, sd), o = O(), list = E.makes(sd, k); if (!list.length || !o) return "";
     var left = (g.supply[sd] || 0) - E.validate(g, sd, o).spend, room = Math.max(0, E.makeLeft(g, sd, list[0], at, o)), mineK = false, whoK = [];
@@ -2127,6 +2129,8 @@ function make(cfg) {
     }).join("");
     return '<p class="blk2">Makes <small>' + (room ? "up to " + room + (room < E.MAKE ? " more" : "") + " today" : "full for today") + "</small></p><div class=\"mkl\">" + rows + "</div>" + (whoK.length ? '<p class="note">The ' + esc(whoK.map(byName).join(" and the ")) + (whoK.length > 1 ? " ask for " : " asks for ") + (mineK ? "the rest" : "these") + ".</p>" : "");
   }
+  /* The place a unit is made, told apart by where it stands when there is more than one of a kind */
+  function makerName(id) { var q = E.makerOf(st(), id); return !q ? "" : q.place ? B[q.kind].name + ", " + sec([q.x, q.y]) : q.name; }
   /* The selected building, in the selection box at the left */
   function bldCard(id, hov) {
     var q = bldById(id); if (!q) return "";
@@ -2135,7 +2139,7 @@ function make(cfg) {
     if (!q.left) h += '<div class="bhealth"><span>Hit points</span><i class="bhp big"><i style="width:' + Math.round(100 * q.hp / E.BLD_HP) + '%"></i></i><b>' + q.hp + " of " + E.BLD_HP + "</b></div>";
     h += '<p class="bdtx">' + esc(n.text || "") + "</p>";
     if (!own) h += '<p class="note">Destroying it scores ' + vpAmt(E.SCORE.building, sd) + ".</p>";
-    if (sd && own && !q.left) h += makeHtml(sd, k, q.place);
+    if (sd && own && !q.left) h += makeHtml(sd, k, q.id);
     if (un.length) h += '<p class="blk2">Engineers can now build</p><p class="tdtx">' + esc(un.join(", ")) + "</p>";
     if (here.length) h += '<p class="blk2">Units here</p><div class="bunits">' + here.map(function (u) { var mw = !sd || u.side === sd, tk = trkIn(u); return cpOpen(u, mw ? lookOf(u) : u.type, tk) + '<span class="cp-t"><b>' + esc(mw ? u.label : U[u.type].short) + '</b><small class="cp-s">' + esc(U[u.type].name) + "</small></span>" + (tk ? tk.tag : "") + "</button>"; }).join("") + "</div>";
     return h + '<div class="bdrow"><button type="button" class="lnk" data-act="baseclose">Close</button></div></section>';
@@ -2234,10 +2238,14 @@ function make(cfg) {
     for (var k in us) if (us[k] && us[k].tank && us[k].tank.indexOf(id) >= 0) return unit(k);
     return null;
   }
+  /* A big green check over the picture of a building the side already has, with how many when it is more than one (Captain
+     Russell, 27 Dec 2026) */
+  function haveMark(n) { return n ? '<i class="hvm" role="img" aria-label="' + (n > 1 ? "You have " + n : "Built") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>' + (n > 1 ? "<b>×" + n + "</b>" : "") + "</i>" : ""; }
   /* What this team can build: a picture of each building with its cost. A pick lights up the tiles it can start on today. */
   function buildHtml(u, sd, o) {
     var g = st(), ks = Object.keys(B).filter(function (k) { return !B[k].team; }).concat(["outpost"]), cur = ui.pick === "site" ? ui.siteK : "", now = o.op ? "outpost" : o.site || "", e = o.to || [u.x, u.y];
     var cost = function (k) { return k === "outpost" ? E.outpostCost(g, sd) : B[k].cost; }, days = function (k) { return k === "outpost" ? E.has(g, sd, "rapidbase") ? 1 : 2 : B[k].days; };
+    var full = function (k) { return !!B[k].one && builtOf(sd, k).length > 0 && !E.siteCells(g, sd, k).length; };   /* one to a base, and every base has it */
     var h = "", left = (g.supply[sd] || 0) - E.validate(g, sd, O()).spend, sel = cur || now;
     if (now) {
       var join = o.site && E.joinsSite(g, sd, O(), u.id, o.site, e[0], e[1]), key = E.buildKey(g, u.id, o);
@@ -2245,10 +2253,10 @@ function make(cfg) {
     }
     h += '<p class="blk2">Build</p>';
     if (sel) h += '<p class="bdtx">' + esc(sel === "outpost" ? "Claims an island. Aircraft refuel and are repaired there." : B[sel].text) + " <b>" + days(sel) + (days(sel) > 1 ? " days" : " day") + ".</b></p>";
-    if (cur) { var any = Object.keys(siteSpots(u, cur)).length; h += '<p class="mvline' + (any ? "" : " todo") + '">' + (any ? CLK() + " a lit tile to build it there" : cur === "outpost" ? "No open spot within reach today. Home land or an island your side can land on." : "No open tile within reach today. Move closer to one of your bases first.") + "</p>"; }
+    if (cur) { var any = Object.keys(siteSpots(u, cur)).length; h += '<p class="mvline' + (any ? "" : " todo") + '">' + (any ? CLK() + " a lit tile to build it there" : full(cur) ? "Every base on your home land has one." : cur === "outpost" ? "No open spot within reach today. Home land or an island your side can land on." : "No open tile within reach today. Move closer to one of your bases first.") + "</p>"; }
     return h + '<div class="pcards pic bldp">' + ks.map(function (k) {
       var need = B[k].needs && !E.unlocked(g, sd, "bld:" + k) ? B[k].needs : "", n = k === "outpost" ? 0 : builtOf(sd, k).length, poor = cost(k) > left && now !== k, pn = n ? -1 : ((g.order || {})[sd] || []).indexOf(k);
-      return '<button type="button" class="pcard' + (need || poor ? " dimc" : "") + '" data-act="site" data-val="' + k + '" aria-pressed="' + (cur === k || (!cur && now === k)) + '"' + (need || locked() ? " disabled" : "") + ">" + img(k === "outpost" ? "base-op-" + sd + ".webp" : itemArt("bld:" + k, sd), "", "") + (pn >= 0 ? '<i class="bon" aria-label="Number ' + (pn + 1) + ' in your build order">' + (pn + 1) + "</i>" : "") + "<b>" + esc(B[k].name) + "</b><small>" + (need ? LOCK_SVG + esc(B[need].name) : amt(cost(k)) + (n ? " <i>✓" + (n > 1 ? " ×" + n : "") + "</i>" : "")) + "</small></button>";
+      return '<button type="button" class="pcard' + (need || poor || (full(k) && now !== k) ? " dimc" : "") + '" data-act="site" data-val="' + k + '" aria-pressed="' + (cur === k || (!cur && now === k)) + '"' + (need || locked() ? " disabled" : "") + ">" + img(k === "outpost" ? "base-op-" + sd + ".webp" : itemArt("bld:" + k, sd), "", "") + haveMark(n) + (pn >= 0 ? '<i class="bon" aria-label="Number ' + (pn + 1) + ' in your build order">' + (pn + 1) + "</i>" : "") + "<b>" + esc(B[k].name) + "</b><small>" + (need ? LOCK_SVG + esc(B[need].name) : amt(cost(k))) + "</small></button>";
     }).join("") + "</div>";
   }
   function fixName(u) { var b = st().bases[u.work.fix], q = b ? null : bldById(u.work.fix); return b ? b.name : q ? "the " + B[q.kind].name : "the base"; }
@@ -2261,7 +2269,7 @@ function make(cfg) {
       return h;
     }
     if (u.aboard) { var cr = unit(u.aboard); return '<p class="mvline">Packed aboard <b>' + esc(cr ? cr.label : "an airlifter") + "</b>. It rides along, can't fire and is hidden until the DIRMOBFOR lands it.</p>"; }
-    if (waitsLift(u)) return '<p class="mvline">Waiting here for airlift. Select an airlifter in this cell and pick this garrison as its cargo.</p>';
+    if (waitsLift(u)) return '<p class="mvline">Waiting here for airlift. Select an airlifter on this base and pick this garrison as its cargo.</p>';
     if (u.work && u.work.fix) return '<p class="mvline"><b>Repairing ' + esc(fixName(u)) + ".</b> Done at the end of day " + Math.max(g.turn, u.work.turn + 1) + ". The team stays put until then, and a new hit sets it back a day.</p>";
     if (u.work && u.work.site) { var wb = bldById(u.work.site); return '<p class="mvline"><b>Building the ' + esc(wb ? B[wb.kind].name : "building") + ".</b>" + (wb && wb.left ? " Ready at the end of day " + siteDone(wb) + "." : "") + " The team stays put until then. A second team on the same tile speeds it up.</p>"; }
     if (u.work) return '<p class="mvline"><b>Building an Outpost here.</b> It opens at the end of day ' + Math.max(g.turn, u.work.turn + 1) + ". The team stays put until then.</p>";
@@ -2726,7 +2734,7 @@ function make(cfg) {
         var dcWait = E.plainDecoy(u) && !lk;
         if (dcWait) { ai = {urgent: true}; none = true; }
         /* an empty airlifter on its base waits on its cargo, like a SAM on its posture (21 Dec 2026) */
-        var hbw = d.carry && !lk && E.cargoEmpty(g, u) && E.baseAt(g, u.x, u.y), cgWait = hbw && hbw.side === u.side && E.loadable(g, u).length > 0;
+        var hbw = d.carry && !lk && E.cargoEmpty(g, u) && E.padAt(g, u.side, u.x, u.y), cgWait = hbw && E.loadable(g, u).length > 0;
         if (cgWait) { ai = {urgent: true}; none = true; bits = ["Lock in its cargo"]; }
         return '<button type="button" class="ucard2 ' + sd + (ui.sel === u.id || (ai && ui.act === ai.k) ? " on" : "") + (none ? " idle" : " has") + (pend ? " pend" : "") + (ai && ai.urgent ? " urgent" : "") + '" data-sel="' + u.id + '">' +
           '<span class="uimg">' + (img(unitArt(lookOf(u), sd), "", "") || icon(u.type, sd)) + (u.hp < d.hp ? '<i class="uhp">' + u.hp + "/" + d.hp + "</i>" : "") + (E.damaged(u) ? '<i class="udmg">Damaged</i>' : "") + "</span>" +
@@ -2955,7 +2963,7 @@ function make(cfg) {
     }
     if (kind === "unit" && !ao) h += stats(U[k]);
     /* each building makes E.MAKE units a day; with two of a kind, pick where */
-    places = E.arrivalsFor(g, sd, k).filter(function (q) { return E.makeLeft(g, sd, k, q, O()) > 0; }).map(function (q) { return {place: q, name: g.bases[q].name}; });
+    places = E.arrivalsFor(g, sd, k).filter(function (q) { return E.makeLeft(g, sd, k, q, O()) > 0; }).map(function (q) { return {place: q, name: makerName(q)}; });
     var row = "";
     if (places.length) { if (!places.some(function (q) { return q.place === p.at; })) p.at = places[0].place;
       if (places.length > 1) row += '<select data-act="bat" aria-label="Where">' + places.map(function (q) { return '<option value="' + q.place + '"' + (p.at === q.place ? " selected" : "") + ">" + esc(q.name) + "</option>"; }).join("") + "</select>"; }
@@ -3007,7 +3015,7 @@ function make(cfg) {
       if (a) return a.urgent ? "waits on its task" : "";
       if (d.sam && u.type !== "decoy" && !u.aboard && !E.postureLocked(g, u)) return "lock in its posture";
       if (E.plainDecoy(u)) return "lock in what it looks like";
-      if (d.carry && E.cargoEmpty(g, u) && (b = E.baseAt(g, u.x, u.y)) && b.side === u.side && E.loadable(g, u).length) return "lock in its cargo";
+      if (d.carry && E.cargoEmpty(g, u) && E.padAt(g, u.side, u.x, u.y) && E.loadable(g, u).length) return "lock in its cargo";
       if (d.eng && !u.aboard && !u.work && !Object.keys((O().units || {})[u.id] || {}).length && (b = E.hurtAt(g, u.side, u.x, u.y)) && E.baseHurt(b) && !E.fixWhy(g, u.side, u, O())) return "can repair " + (b.name || "the " + B[b.kind].name);
       return ""; };
     /* a screen with no units of its own (the JFACC) shows them all at full strength */
