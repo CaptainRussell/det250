@@ -20,7 +20,7 @@ Nothing a player writes or says changes an outcome. Only orders and the dice dec
 - **No sectors** (Captain Russell, 19 Dec 2026): the log names a place by its island, city, coast or the nearest island at sea (`placeOf`).
 - **Bases** (Captain Russell, 22 Dec 2026): each side starts with a Main Base only and builds Outposts during the match (see Bases and Outposts). The staff places its Main Base in planning (the Main Base step): any cell of its own home land (`homeCell`) that isn't a city (`baseSpotOk`, `basesOk`). At day 1 `setBases` moves it, with the units standing there. A staff that never locks it keeps the scenario's spot (`defaultBases`).
 - **Enemy bases are hidden** (Captain Russell, 19 Dec 2026): a side's view lists an enemy base only once one of its sensors has seen that cell (`seenBases`, kept for the match).
-- **Islands:** the Classic map has three: Banoka Island (north), Port Selang (center) and Tavu Atoll (south). Each game deals them their bonuses at random (next section); with no deal (the engine tests) they are Banoka radar, Port Selang port, Tavu fuel depot.
+- **Islands:** the Classic map has three: Banoka Island (north, 4 cells), Port Selang (center, 6 cells) and Tavu Atoll (south, 4 cells). Each game deals them their bonuses at random (next section); with no deal (the engine tests) they are Banoka radar, Port Selang port, Tavu fuel depot.
 
 ## Island bonuses (Captain Russell, 20 Dec 2026)
 
@@ -47,7 +47,7 @@ Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`S
 - **Layout** (`ew`, `ns`, `nesw`, `nwse`): the two sides east and west, north and south, or in opposite corners; which side gets which edge is random (`flip`).
 - **Home land:** everything past a noisy line in from the side's edge, kept in one piece. Each side's coast is drawn on its own, never mirrored. North / south home lands are thinner (about 2 rows; Captain Russell, 19 Dec 2026), so the sea between the sides stays about as wide as on a landscape east / west map.
 - **Bases:** the Main Base near the middle of the side's front, set back from the water when it can be, and two good Outpost sites (`spots`) on the coast toward each end, at least 3 apart. Each side still starts with its Main Base only.
-- **Islands:** 2 to 4, one in each slice across the gap, at least 3 steps from either coast. One island has 3 or 4 cells and a town, the rest 2 or 3. The bonuses are dealt by the game, not the map (Island bonuses above). Names come from a large made-up pool (Island, Atoll, Isle or Key; no "Port X", since any island may get any bonus).
+- **Islands:** 2 to 4, one in each slice across the gap, at least 3 steps from either coast. Each has 3 to 6 cells (Captain Russell, 27 Dec 2026; it was 2 to 4), and one has a town. The bonuses are dealt by the game, not the map (Island bonuses above). Names come from a large made-up pool (Island, Atoll, Isle or Key; no "Port X", since any island may get any bonus).
 - **Ground:** 1 or 2 coastal cities on each side and a town on the port island, 2 or 3 high ground cells inland on each side, jungle on the bigger islands, a river on a bigger home land.
 - **Fairness check (loose on purpose):** a map is dealt again if any island is under 3 or over 12 steps from either Main Base, if the two sides' total steps to the islands differ by more than the island count plus 1, if every island is 2 or more steps closer to the same side, or if one home land is over 1.43 times the other. A small edge is allowed (Captain Russell: "you got to adapt to the map").
 - Planning, the packet, the mission text and the fuel depot rule read the islands from the map (`islandByBonus`); aircraft tokens face the enemy Main Base. Practice mode stays on the Classic map.
@@ -263,14 +263,14 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
   | USA | Air Dominance | Global Reach | Information Advantage |
   |---|---|---|---|
-  | 1 | Supercruise: the F-22 and F-35A move 5, up from 4, with a fuel range of 6, up from 5 (`cruises`; the fuel range since 26 Dec 2026) | Rapid global mobility: a second C-17 at the Main Base at once (`mobility`; Captain Russell, 26 Dec 2026: the C-17 came off Strategic airlift, and Island bases left the game) | Persistent surveillance: an RQ-4 scout drone at the Main Base at once (`drone`; Captain Russell, 26 Dec 2026, in place of Missile defense, which felt like China's air defense branch) |
+  | 1 | Supercruise: the F-22 and F-35A move 5, up from 4, with a fuel range of 6, up from 5 (`cruises`; the fuel range since 26 Dec 2026) | Rapid global mobility: the first C-17 at the Main Base at once (`mobility`; Captain Russell, 27 Dec 2026: neither side starts with an airlifter; Captain Russell, 26 Dec 2026: the C-17 came off Strategic airlift, and Island bases left the game) | Persistent surveillance: an RQ-4 scout drone at the Main Base at once (`drone`; Captain Russell, 26 Dec 2026, in place of Missile defense, which felt like China's air defense branch) |
   | 2 | Targeting pods: aircraft strikes and cruise missiles +15% | Rapid base build: a RED HORSE team opens an Outpost at the end of the same day, and it costs 3 supply, down from 5 (`outpostCost`) | Air battle managers: each radar plane tracks 2 enemy units a day, up from 1 (`abm`; Captain Russell, 26 Dec 2026, in place of Sensor fusion) |
   | 3 | Swing role: an F-35A fights other jets and still strikes or hits a SAM the same day | Tanker boom: 3 aircraft a tanker, up from 2, and a reach of 4 cells, up from 3 | Signals intelligence: every Chinese SAM and DF-26 shows, all the time |
   | 4 | First look, first shot: fighters shoot from 2 cells, up from 1 | Strategic airlift: each C-17 has 3 cargo spaces, up from 2, so a SAM battery flies with a garrison or a team | Satellite constellation: the photo covers 19 cells, up from 7 |
 
   | China | Rocket Force | Integrated Air Defense | Mass |
   |---|---|---|---|
-  | 1 | DF-26: a battery at the Main Base at once, and it can be bought | Home defense: an HQ-9 on a Chinese base reaches 3, up from 2 | Decoy force: 2 decoys at the Main Base at once |
+  | 1 | DF-26: a battery at the Main Base at once, and it can be bought | Home defense: an HQ-9 on a Chinese base reaches 3, up from 2 | Strategic delivery: the first Y-20 at the Main Base at once (`delivery`; Captain Russell, 27 Dec 2026, in place of Decoy force) |
   | 2 | Satellite targeting: DF-26s and cruise missiles +15% inside today's satellite image | Shared radar: HQ-9s fire at what any Chinese unit sees, inside their own reach | War reserves: +1 supply a day |
   | 3 | Heavier loads: an H-6K carries 2 salvos, up from 1 | Island missiles: each garrison on an island fires at one US aircraft within 1 cell every day | Swarm: fighters hit 15% more often with another Chinese fighter in the next cell |
   | 4 | Rapid relaunch: the DF-26 fires every day | Layered defense: an HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base | Mass production: every unit costs 1 less, down to a minimum of 1 |
@@ -320,10 +320,10 @@ A seeded deck of ten cards (`INJECTS` in `data.js`, reworked 25 Dec 2026, Captai
 
 ## Starting forces (each side)
 
-Since 22 Dec 2026 (Captain Russell: the opening days are about what to build): 8 units (the engineer team was added on 24 Dec 2026, the second fighter on 25 Dec 2026), all at the Main Base, 10 supply, 1 research point and no buildings.
+Since 22 Dec 2026 (Captain Russell: the opening days are about what to build): 7 units (the engineer team was added on 24 Dec 2026, the second fighter on 25 Dec 2026, and the airlifter taken out on 27 Dec 2026: it comes from the first talent of Global Reach or Mass, or is bought for 4 supply at a base with an Air Mobility Hangar), all at the Main Base, 10 supply, 1 research point and no buildings.
 
-- 1 air superiority fighter (F-22 / J-20), 1 stealth multirole fighter (F-35A / J-35A; Captain Russell, 25 Dec 2026: more for the A3 to do from day 1) and 1 airlift (C-17 / Y-20).
-- 1 garrison, waiting for the airlifter.
+- 1 air superiority fighter (F-22 / J-20), 1 stealth multirole fighter (F-35A / J-35A; Captain Russell, 25 Dec 2026: more for the A3 to do from day 1).
+- 1 garrison, waiting for an airlifter.
 - 1 engineer team (RED HORSE / Airfield engineers), which builds the Outposts.
 - 1 radar plane (E-3G / KJ-500; Captain Russell, 25 Dec 2026: it replaced the scout drone, so Track and Target works from day 1 and the staff has a high-value aircraft to protect; it tracks within 8 cells).
 - 1 SAM (Patriot / HQ-9).

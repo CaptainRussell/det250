@@ -11,6 +11,7 @@
 "use strict";
 
 var SF = root.SF_DATA || (typeof require === "function" ? require("./data.js") : null);
+var ISLAND_MIN = 3;    /* the fewest cells an island may have */
 var W = 16, H = 14;   /* the same board size as SF_DATA.SCENARIO */
 var HEX_H = 2 / Math.sqrt(3), ROW_H = 1.5 / Math.sqrt(3);
 var LAYOUTS = ["ew", "ns", "nesw", "nwse"];
@@ -169,15 +170,21 @@ function attempt(spec, tryNo) {
     centres.push(pick(pool, r).c);
   }
   var bonus = shuffle(n >= 4 ? ["port", "radar", "fuel", "none"] : ["port", "radar", "fuel"], r).slice(0, n);
-  var names = shuffle(ISLAND_NAMES, r), islands = [], used = {};
+  var names = shuffle(ISLAND_NAMES, r), islands = [], used = {}, small = false;
   centres.forEach(function (c, i) {
-    var size = bonus[i] === "port" ? 3 + (r() < .5 ? 1 : 0) : 2 + (r() < .45 ? 1 : 0), cells = [c]; used[key(c[0], c[1])] = 1;
-    for (var g = 0; g < 30 && cells.length < size; g++) {
-      var from = pick(cells, r), q = pick(nbrs(from[0], from[1]), r);
-      if (!inBoard(q[0], q[1]) || q[0] < 1 || q[0] > W - 2 || q[1] < 1 || q[1] > H - 2 || used[key(q[0], q[1])] || owner[key(q[0], q[1])] || landNear(q[0], q[1]) < 2) continue;
-      if (islands.some(function (o) { return o.cells.some(function (z) { return dist(z[0], z[1], q[0], q[1]) < 2; }); })) continue;
-      cells.push(q); used[key(q[0], q[1])] = 1;
+    /* 3 to 6 cells (Captain Russell, 27 Dec 2026), grown one at a time from the cells around it; a cell that touches more
+       of the island is likelier, so it stays an island and not a long chain */
+    var size = 3 + Math.floor(r() * 4), cells = [c]; used[key(c[0], c[1])] = 1;
+    while (cells.length < size) {
+      var edge = [];
+      cells.forEach(function (from) { nbrs(from[0], from[1]).forEach(function (q) {
+        if (!inBoard(q[0], q[1]) || q[0] < 1 || q[0] > W - 2 || q[1] < 1 || q[1] > H - 2 || used[key(q[0], q[1])] || owner[key(q[0], q[1])] || landNear(q[0], q[1]) < 2) return;
+        if (islands.concat({cells: centres.slice(i + 1)}).some(function (o) { return o.cells.some(function (z) { return dist(z[0], z[1], q[0], q[1]) < 2; }); })) return;
+        edge.push(q); }); });
+      if (!edge.length) break;
+      var q = pick(edge, r); cells.push(q); used[key(q[0], q[1])] = 1;
     }
+    if (cells.length < ISLAND_MIN) small = true;
     /* bonuses are dealt again at random each game (engine dealPerks), so a name never promises one: no "Port X" */
     var base = names[i], kind = pick(ISLAND_KIND, r);
     var isl = {id: "i" + (i + 1), name: kind ? base + " " + kind : "Port " + base, short: base, bonus: bonus[i] === "none" ? null : bonus[i], cells: cells, note: BONUS_NOTE[bonus[i]]};
@@ -185,6 +192,7 @@ function attempt(spec, tryNo) {
     if (kind === "Atoll") isl.atoll = true;
     islands.push(isl);
   });
+  if (small) return null;
   /* list them in reading order along the gap, so names and slices read the same way on every screen */
 
   /* ground: cities on each coast and in the port, high ground inland, jungle on the bigger islands */

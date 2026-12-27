@@ -47,6 +47,8 @@ for (const us of STY) for (const cn of STY) {
   for (let s = 0; s < N; s++) {
     let g = E.newGame({ seed: "bal-" + key + "-" + s, map: RANDOM ? { seed: "map-" + key + "-" + s } : null });
     E.setCoa(g, "usa", Bot.pickCoa(us)); E.setCoa(g, "china", Bot.pickCoa(cn)); E.setPerk(g, "usa", Bot.pickPerk("usa")); E.setPerk(g, "china", Bot.pickPerk("china"));
+    /* each staff has its first talent as the match starts, as in a real one */
+    E.learn(g, "usa", Bot.pickTalent(us, "usa")); E.learn(g, "china", Bot.pickTalent(cn, "china"));
     while (!g.over) {
       const orders = {};
       for (const side of E.SIDES) {

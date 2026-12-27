@@ -786,7 +786,18 @@ function play(map, events, opts) {
   function effect(e) {
     return turnTo(e).then(function () { return effectOf(e); }).then(function (r) { if (aimed.length) faceBack(aimed); return r; });
   }
+  /* one step for several: each cell names what is new there, all at once, then anything that widens the view opens in turn */
+  function newHere(e) {
+    cue(e.k, e.all[0].at);
+    return Promise.all(spotsOf(e.all).map(function (c) {
+      var here = e.all.filter(function (q) { return same(q.at, c); }), m = mid(c), lines = tally(here, newName);
+      if (lines.length > 5) lines = lines.slice(0, 4).concat("+" + (lines.length - 4) + " more");
+      return Promise.all([ring(layer, c, here[0].side, 24, 700)].concat(lines.map(function (tx, i) {
+        return floatText(layer, {px: [m[0], m[1] + (i - (lines.length - 1) / 2) * 22 * me.k]}, tx.toUpperCase(), here[0].side, 1500); })));
+    })).then(function () { return e.all.reduce(function (p, q) { return p.then(function () { return openUp(map, q); }); }, Promise.resolve()); });
+  }
   function effectOf(e) {
+    if (e.all) return newHere(e);
     var at = e.at, from = e.from, hitOne;
     switch (e.k) {
       case "shot":
@@ -906,23 +917,25 @@ function play(map, events, opts) {
     host.querySelectorAll(":scope > .fxcard, :scope > .fxodds").forEach(function (d) { d.remove(); });
   }
   function step(e) {
-    if (opts.onStep) opts.onStep(e);
+    if (opts.onStep) opts.onStep(e.all ? e.all[0] : e);
     me.n++; ffAt(me.n);
     captionSet(captionStart(e), e.side, kindOf(e));
-    var cells = e.at ? [e.at] : e.k === "vp" ? islandCells(e.text) : null;
+    var cells = e.all ? spotsOf(e.all) : e.at ? [e.at] : e.k === "vp" ? islandCells(e.text) : null;
     if (e.k === "inject") cells = null;   /* these draw their own area */
     capUnder((cells || []).concat(e.from ? [e.from] : []));
     var slid = into(cells || (e.at ? [e.at] : e.area ? [[e.area[0], e.area[1]]] : []));
     var ring1 = cells ? focusOn(layer, cells, e.from, e.side) : null;
     return (slid ? wait(300) : ring1 ? wait(110) : Promise.resolve()).then(function () { return effect(e); }).then(function () {
       /* its result shows on the map and in the panels only now (Captain Russell, 24 Dec 2026: no spoilers) */
-      openers_(map).forEach(function (o) { if (o.played) o.played(e); });
+      openers_(map).forEach(function (o) { if (o.played) (e.all || [e]).forEach(function (q) { o.played(q); }); });
       return !!ring1;
     });
   }
 
   var moves = list.filter(function (e) { return e.k === "move" && !e.land; });
   var rest = list.filter(function (e) { return e.k !== "move" || e.land; });
+  /* every building bought that day finishes in one step, and every unit arrives in one (Captain Russell, 27 Dec 2026) */
+  rest = together(rest);
   me.total = (moves.length ? 1 : 0) + rest.length;
   var chain = Promise.resolve();
   if (moves.length) chain = chain.then(function () {
@@ -964,6 +977,33 @@ function play(map, events, opts) {
     return dayCard(me, events, side, st).then(function () { if (!run) cap.hidden = true; if (opts.done) opts.done(); });
   }
   return chain.then(finish, function (err) { finish(); if (root.console) console.error(err); });
+}
+
+/* ---------- one step for all the new units, one for all the new buildings (Captain Russell, 27 Dec 2026) ----------
+   Only what was bought: an engineer team's Outpost, repairs and allied reinforcements keep their own steps. A day with one
+   new unit or building plays it as before. A joined step is {k, side, text, all: [its events]}. */
+function newName(e) {
+  if (e.k === "build") return (E.BUILDINGS[e.what] || {name: "Building"}).name;
+  return ((/^(?:USA|China) (.+?) arrives at /.exec(e.text || "") || [])[1] || "New unit").replace(/ \d+$/, "");
+}
+function tally(evs, name) {
+  var n = {}; evs.forEach(function (e) { var k = name(e); n[k] = (n[k] || 0) + 1; });
+  return Object.keys(n).map(function (k) { return k + (n[k] > 1 ? " \u00d7" + n[k] : ""); });
+}
+function spotsOf(evs) { return evs.reduce(function (a, e) { if (e.at && !a.some(function (c) { return same(c, e.at); })) a.push(e.at); return a; }, []); }
+function together(list) {
+  var kinds = {
+    arrive: function (e) { return !/allied reinforcements/.test(e.text || ""); },
+    build: function (e) { return !!E.BUILDINGS[e.what]; }
+  };
+  Object.keys(kinds).forEach(function (k) {
+    var all = list.filter(function (e) { return e.k === k && e.at && kinds[k](e); }); if (all.length < 2) return;
+    var sides = E.SIDES.filter(function (s) { return all.some(function (e) { return e.side === s; }); });
+    var one = {k: k, all: all, at: all[0].at, side: sides.length === 1 ? sides[0] : null,
+      text: sides.map(function (s) { return NAME[s] + " new " + (k === "build" ? "buildings" : "units") + ": " + tally(all.filter(function (e) { return e.side === s; }), newName).join(", ") + "."; }).join(" ")};
+    list = list.map(function (e) { return e === all[0] ? one : e; }).filter(function (e) { return all.indexOf(e) < 0; });
+  });
+  return list;
 }
 
 /* ---------- the end-of-day card (playback clarity pass, Captain Russell, 21 Dec 2026) ----------

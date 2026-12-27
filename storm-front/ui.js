@@ -900,6 +900,21 @@ function make(cfg) {
     (sd ? [sd] : E.SIDES).forEach(function (s) { E.trackOf(g, s).forEach(function (k) { if (k.x != null && !out.some(function (q) { return q.s === s && q.id === k.id; })) out.push({id: k.id, s: s, ok: true, old: true}); }); });
     return out;
   }
+  /* the same mark in a list of units (a base, a stack): brackets on its picture and a tag, so the tracked one stands out
+     from the rest (Captain Russell, 27 Dec 2026) */
+  function trkIn(u) {
+    var sd = cfg.side(), q = markSets().filter(function (m) { return m.id === u.id; })[0], w = !q && warnOn(u.id);
+    if (!q && !w) return null;
+    var wait = q && !q.ok, old = (q || w).old;
+    return {style: "--st:" + (w ? SIDE_TONE[E.OTHER[sd]] : q.s === sd ? seatTone("A2") : SIDE_TONE[q.s]),
+      pic: '<svg class="cptrk" viewBox="-16 -9 32 18" aria-hidden="true"><path class="trk' + (wait ? " wait" : "") + '" d="M-14 -3V-7.5H-9M9 -7.5H14V-3M14 3V7.5H9M-9 7.5H-14V3"/></svg>',
+      tag: '<span class="cptag">' + (wait ? "Pending" : old ? "Tracked yesterday" : "Tracked") + "</span>"};
+  }
+  /* one unit in a list: tk is trkIn's answer */
+  function cpOpen(u, looks, tk) {
+    return '<button type="button" class="cp-row ' + u.side + (tk ? " tracked" : "") + '"' + (tk ? ' style="' + tk.style + '"' : "") + ' data-sel="' + u.id + '">' +
+      (tk ? '<span class="cppic">' + thumb(looks, u.side) + tk.pic + "</span>" : thumb(looks, u.side));
+  }
   /* SEAD (Captain Russell, 21 Dec 2026, gameplay review): the enemy SAMs a multirole jet on its SEAD loadout could fire
      its anti-radiation missile at from where it ends the day, the tracked one first; why is set for one it may not hit */
   function loOf(u) { var o = (O() && O().units[u.id]) || {}; return o.loadout || u.loadout || "aa"; }
@@ -1179,7 +1194,9 @@ function make(cfg) {
         inames += '<span class="iname' + (hold ? " " + hold : "") + (cap ? " cap" : "") + '" style="--ix:' + ((E.hexMid(Math.min.apply(null, xs), top)[0] + E.hexMid(Math.max.apply(null, xs), top)[0]) / 2) + ";--iy:" + (E.hexTop(0, top) + E.HEX_H * .12) + '">' + esc(isl.name) + '<small class="iperk b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + "</small></span>";
       }
       if (hit[k]) inner += '<span class="boom" title="Something was destroyed here last day">✕</span>';
-      var rank = function (c) { return (c.indexOf(" picked") >= 0 ? 2 : 0) + (c.indexOf(" mine") >= 0 ? 1 : 0) + (c.indexOf(" seadt") >= 0 ? .5 : 0); };
+      /* the tracked unit sits on top of its stack, under its brackets */
+      var trkd = function (c) { var id = (/data-u="([^"]*)"/.exec(c) || [])[1]; return !!id && (ui.markOn || []).some(function (q) { return q.id === id; }); };
+      var rank = function (c) { return (c.indexOf(" picked") >= 0 ? 2 : 0) + (trkd(c) ? .75 : 0) + (c.indexOf(" mine") >= 0 ? 1 : 0) + (c.indexOf(" seadt") >= 0 ? .5 : 0); };
       var list = (at[k] || []).slice().sort(function (a, b) { return rank(b) - rank(a); });
       var hidMine = list.slice(1).some(function (c) { return c.indexOf(" mine") >= 0; });
       inner += '<span class="chips n' + Math.min(3, list.length) + '">' + list.slice(0, list.length > 2 ? 1 : 2).join("") + (list.length > 2 ? '<span class="more' + (hidMine ? " mine" : "") + '" data-us="' + list.map(function (c) { return (/data-u="([^"]*)"/.exec(c) || [])[1] || ""; }).join(" ") + '">+' + (list.length - 1) + "</span>" : "") + "</span>";
@@ -1747,10 +1764,10 @@ function make(cfg) {
     if (!list.length) return groundCard(c);
     return '<section class="card ucard sel bdet cellc"><div class="uht"><b>' + esc(groundName(x, y)) + "</b><small>" + list.length + (list.length === 1 ? " unit here · " : " units here · ") + sec(c) + "</small></div>" +
       '<div class="bunits">' + list.map(function (u) {
-        var d = U[u.type], o = O() && O().units[u.id], own = sd && u.side === sd, looks = own ? lookOf(u) : u.type;
+        var d = U[u.type], o = O() && O().units[u.id], own = sd && u.side === sd, looks = own ? lookOf(u) : u.type, tk = trkIn(u);
         var state = !own ? (sd ? "Enemy" : NAME[u.side]) : !mine(u) ? (d.seat ? SEAT_NAME[d.seat] || d.seat : "") : o && Object.keys(o).length ? "Has orders" : "No orders yet";
-        return '<button type="button" class="cp-row ' + u.side + '" data-sel="' + u.id + '">' + thumb(looks, u.side) +
-          '<span class="cp-t"><b>' + esc((own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short)) + " <small>" + esc(U[looks] ? U[looks].name : d.name) + "</small></b><small class=\"cp-s" + (own && mine(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked ? " · on the ramp" : "")) + "</small></span></button>";
+        return cpOpen(u, looks, tk) +
+          '<span class="cp-t"><b>' + esc((own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short)) + " <small>" + esc(U[looks] ? U[looks].name : d.name) + "</small></b><small class=\"cp-s" + (own && mine(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked ? " · on the ramp" : "")) + "</small></span>" + (tk ? tk.tag : "") + "</button>";
       }).join("") + "</div>" + groundCard(c).replace('<section class="card ground">', '<div class="cellgr">').replace(/<\/section>$/, "</div>") +
       '<div class="bdrow"><button type="button" class="lnk" data-act="baseclose">Close</button></div></section>';
   }
@@ -2017,13 +2034,13 @@ function make(cfg) {
     var bi = E.islandAt(b.x, b.y); if (bi && !bv.out) h += islState(bi, true) + fightHtml(bi);
     h += '<p class="blk2">Units here <small>' + units.length + "</small></p>";
     h += units.length ? '<div class="bunits">' + units.map(function (u) {
-      var d = U[u.type], looks = own ? lookOf(u) : u.type;
-      return '<button type="button" class="cp-row ' + u.side + '" data-sel="' + u.id + '">' + thumb(looks, u.side) + '<span class="cp-t"><b>' + esc(own ? u.label || d.short : d.short) + " <small>" + esc(U[looks] ? U[looks].name : d.name) + "</small></b><small class=\"cp-s\">" +
-        esc(d.kind === "air" ? (u.parked ? "On the ramp" : "Airborne overhead") : d.kind === "decoy" ? (own ? "Decoy" : "Seen") : d.role) + "</small></span></button>";
+      var d = U[u.type], looks = own ? lookOf(u) : u.type, tk = trkIn(u);
+      return cpOpen(u, looks, tk) + '<span class="cp-t"><b>' + esc(own ? u.label || d.short : d.short) + " <small>" + esc(U[looks] ? U[looks].name : d.name) + "</small></b><small class=\"cp-s\">" +
+        esc(d.kind === "air" ? (u.parked ? "On the ramp" : "Airborne overhead") : d.kind === "decoy" ? (own ? "Decoy" : "Seen") : d.role) + "</small></span>" + (tk ? tk.tag : "") + "</button>";
     }).join("") + "</div>" : '<p class="note">' + (own ? "No units here right now." : "No units seen here.") + "</p>";
     h += '<p class="blk2">Buildings <small>' + blds.length + "</small></p>";
     h += blds.length ? '<div class="bunits">' + blds.map(function (q) { var d = B[q.kind] || {}, a = itemArt("bld:" + q.kind, q.side);
-      return '<div class="cp-row ' + q.side + '">' + (a ? '<span class="uthumb">' + img(a, "", d.name) + "</span>" : "") + '<span class="cp-t"><b>' + esc(d.name || q.kind) + '</b><small class="cp-s">' + esc(d.text || "") + "</small></span>" + (own ? "" : markMini(q.id)) + "</div>"; }).join("") + "</div>"
+      return '<div class="cp-row ' + q.side + '">' + (a ? '<span class="uthumb">' + img(a, "", d.name) + "</span>" : "") + '<span class="cp-t"><b>' + esc(d.name || q.kind) + '</b><small class="cp-s">' + esc(d.text || "") + "</small></span>" + "</div>"; }).join("") + "</div>"
       : '<p class="note">' + (own ? "No buildings here yet. Build them in Force Development." : "No buildings seen here.") + "</p>";
     return h + '<div class="bdrow"><button type="button" class="lnk" data-act="baseclose">Close</button></div></section>';
   }
@@ -3468,6 +3485,7 @@ function make(cfg) {
   }
   [els.cmd, stripEl].forEach(function (el) { if (el) { el.addEventListener("mouseover", tileHover); el.addEventListener("mouseleave", tileHover); } });
   ui.techTree = ttToggle;
+  if (root.SFSound && SFSound.picked) SFSound.picked(function () { return [ui.sel || null, !!somethingPicked()]; });
   /* the planning room was redrawn, so the window goes back over its new map */
   ui.ttRoom = function () { if (tt.open && tt.wrap && ttPlan()) { ttSync(); ttDraw(); } };
   ui.ttClose = function () { if (tt && tt.open) ttToggle(false); };
@@ -3571,11 +3589,16 @@ function seaSpot() {
   var land = [], sea = [], x, y;
   for (y = 0; y < SC.h; y++) for (x = 0; x < SC.w; x++) (E.tileAt(x, y) === "sea" ? sea : land).push([x, y]);
   var cx = (SC.w - 1) / 2, cy = (SC.h - 1) / 2, best = null, bs = -1e9, T = SC.terrain || {}, rose = T.hex ? T.rose : E.hexMid(11, 1);
+  /* where the island names sit, so the two never touch */
+  var names = SC.islands.map(function (i) {
+    var top = Math.min.apply(null, i.cells.map(function (c) { return c[1]; })), xs = i.cells.filter(function (c) { return c[1] === top; }).map(function (c) { return E.hexMid(c[0], top)[0]; });
+    return [(Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, E.hexTop(0, top) - .25]; });
   /* a run of three sea cells in a row, so the name has room */
   sea.forEach(function (c) {
     if (c[0] < 1 || c[0] > SC.w - 2) return;
     if (E.tileAt(c[0] - 1, c[1]) !== "sea" || E.tileAt(c[0] + 1, c[1]) !== "sea") return;
     var mm = E.hexMid(c[0], c[1]); if (rose && Math.abs(mm[0] - rose[0]) < 3.4 && Math.abs(mm[1] - rose[1]) < 1.8) return;   /* clear of the compass rose */
+    if (names.some(function (n) { return Math.abs(n[0] - mm[0]) < 4 && Math.abs(n[1] - mm[1]) < .9; })) return;
     var d = 99; land.forEach(function (l) { var q = E.dist(c[0], c[1], l[0], l[1]); if (q < d) d = q; });
     var sc = Math.min(d, 3) * 10 - Math.abs(c[0] - cx) * 1.5 - Math.abs(c[1] - cy) * .15;
     if (sc > bs) { bs = sc; best = c; }

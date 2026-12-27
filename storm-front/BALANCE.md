@@ -2,6 +2,19 @@
 
 Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
 
+## Larger islands and no starting airlifter (27 Dec 2026)
+
+Captain Russell's changes: neither side starts with an airlifter. The first C-17 comes from Rapid global mobility and the first Y-20 from Strategic delivery, which took Decoy force's place at the top of Mass; either can also be bought. Islands have 3 to 6 cells, up from 2 to 4. 225 matches a row before and 234 after, every pairing of the three styles:
+
+| Map | | USA wins | China wins | Draws |
+|---|---|---|---|---|
+| Classic | Before | 51% | 46% | 3% |
+| Classic | After | 48% | 49% | 3% |
+| Random | Before | 50% | 48% | 3% |
+| Random | After | 47% | 51% | 3% |
+
+Each side still wins about half. On Classic, computers that open with the airlift talent claim their first island on day 3 or 4 and the ones that buy an airlifter instead on day 5 or 6. The computers now start a match with their first talent picked, as the staffs do in planning, and hold their engineer team for the airlifter that is coming.
+
 ## Global Reach, Fuel farm and Radar site (26 Dec 2026)
 
 Captain Russell's changes: the second C-17 is its own first tier of Global Reach (Rapid global mobility), followed by Rapid base build, Tanker boom and Strategic airlift. Island bases and the Hardened shelters building are out. A Fuel farm gives 2 more move and 2 more fuel range, up from 1 more move, and a Radar site costs 2, down from 3. 225 matches a row, every pairing of the three styles:
