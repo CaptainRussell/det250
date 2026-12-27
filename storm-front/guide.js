@@ -233,7 +233,7 @@ function mapSvg(side, example) {
   var o = '<svg class="pmap-ov" viewBox="0 0 ' + MW + " " + MH + '" aria-hidden="true">';
   SC.bases.filter(function (b) { return b.side === side; }).forEach(function (b) {
     var m = mid(b.x, b.y);
-    o += '<rect x="' + (m[0] - .4) + '" y="' + (m[1] - .4) + '" width=".8" height=".8" rx=".12" class="bs ' + b.side + '"/><text x="' + m[0] + '" y="' + (m[1] + .12) + '" class="bt">' + "M" + "</text>";
+    o += '<svg class="bldg ' + b.side + '" x="' + (m[0] - .45) + '" y="' + (m[1] - .45) + '" width=".9" height=".9" viewBox="0 0 100 100">' + (root.SFShape ? root.SFShape.art("main") : "") + "</svg>";
   });
   SC.islands.forEach(function (i) { var c = i.cells[0], m = mid(c[0], c[1]); o += '<text x="' + m[0] + '" y="' + (m[1] - .65) + '" class="it">' + esc(i.name) + "</text>"; });
   ((SC.tiles || {}).city || []).forEach(function (c) { if (!E.islandAt(c[0], c[1])) o += '<text x="' + mid(c[0], c[1])[0] + '" y="' + (mid(c[0], c[1])[1] + .8) + '" class="ct">' + esc(c[2]) + "</text>"; });
@@ -288,7 +288,7 @@ function packetHtml(side, example) {
     '<p>Read this before the match.' + (example ? " The map is an example: your match will have its own islands and coasts. The forces and the rules are the same." : " The map, the forces and the rules are the ones your match uses.") + "</p>" +
     '<ol class="toc"><li>Situation: the operational environment and strategic context</li><li>Intelligence report</li><li>Your force laydown</li><li>Objectives and how the game is scored</li><li>Guide, one page per seat</li><li>Reference: doctrine excerpts</li></ol>' + mapSvg(side, example) + "</section>";
   h += '<section class="ppage"><h3>1. Situation</h3><h4>Strategic context</h4>' + context().map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
-    "<h4>Operational environment</h4><p>The map is " + SC.w + " by " + SC.h + " hex tiles. " + coastLine() + " Each side starts with one Main Base, marked M at its default spot; your staff picks where yours stands during planning, then builds Outposts during the match. Enemy bases stay hidden until you find them.</p>" + '<h4>How far the islands are</h4><table class="gtable"><thead><tr><th>Island</th><th>From your Main Base (default spot)</th></tr></thead><tbody>' + SC.islands.map(function (i) {
+    "<h4>Operational environment</h4><p>The map is " + SC.w + " by " + SC.h + " hex tiles. " + coastLine() + " Each side starts with one Main Base, shown at its default spot; your staff picks where yours stands during planning, then builds Outposts during the match. Enemy bases stay hidden until you find them.</p>" + '<h4>How far the islands are</h4><table class="gtable"><thead><tr><th>Island</th><th>From your Main Base (default spot)</th></tr></thead><tbody>' + SC.islands.map(function (i) {
       var a = nearest(side, i.id);
       return "<tr><td>" + esc(i.name) + "</td><td>" + a.d + " tiles</td></tr>"; }).join("") + "</tbody></table>" + groundHtml() + "</section>";
   h += '<section class="ppage"><h3>2. Intelligence report</h3><p class="note">Prepared for the ' + NAME[side] + " staff. Assessed from before the crisis: expect it to be out of date once the match starts.</p>" +
