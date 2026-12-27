@@ -1094,7 +1094,7 @@ function make(cfg) {
     var cells = n.cells.map(xyOf).filter(function (c) { return !v || v.cells[c[0] + "," + c[1]]; });
     drawMap();
     if (e.what === "listen") return {cells: [e.at], origins: [], label: "ENEMY FOUND"};
-    if (e.what === "radar") return {cells: cells, origins: [e.at], r: 4, label: "RADAR SITE: VISION 4"};
+    if (e.what === "radar") return {cells: cells, origins: [e.at], r: 3, label: "RADAR SITE: STEALTH VISION 3"};
     if (e.what === "outpost") return {cells: cells, origins: [e.at], r: 2, label: "OUTPOST: VISION 2"};
     var us = (v ? v.units.concat(v.enemies) : g.units.filter(function (u) { return u.alive; })).filter(function (u) { return u.x != null; });
     var found = us.filter(function (u) { return n.units.indexOf(u.id) >= 0; }).map(function (u) { return [u.x, u.y]; });

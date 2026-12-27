@@ -961,7 +961,7 @@ function sensors(st, side) {
     if (i.bonus === "radar" && st.islands[i.id].holder === side)
       i.cells.forEach(function (c) { var r = 3 * spotOf(st, i); out.push({x: c[0], y: c[1], see: r, seeStealth: r, full: true}); });   /* full: even an F-22 (Captain Russell, 25 Dec 2026) */
   });
-  buildings(st, side, "radar").forEach(function (b) { if (placeIsOwn(st, side, b.place)) out.push({x: b.x, y: b.y, see: 4, seeStealth: 1}); });
+  buildings(st, side, "radar").forEach(function (b) { if (placeIsOwn(st, side, b.place)) out.push({x: b.x, y: b.y, see: 3, seeStealth: 3, full: true}); });   /* stealth at the full 3, an F-22 too, like the radar island (Captain Russell, 27 Dec 2026) */
   return out;
 }
 /* How hard a unit is to see where it stands now: 0 plain, 1 stealthy, 2 very low observable.
