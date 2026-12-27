@@ -732,8 +732,8 @@ function stepBar(plan, side, n, seats, ph, tent) {
   }
   return '<div class="prbar"><span class="prhint" role="status">' + esc(hint) + "</span>" + btn + "</div>";
 }
-/* The Modernization step (Captain Russell, 25 Dec 2026: each side has its own talents, no baseline traits): the whole
-   tree where the map sits, your side or the enemy's, and the three talents a match can start with at the right. */
+/* The Modernization step is the game's own Modernization window, where the map sits (Captain Russell, 27 Dec 2026), with
+   its You / Enemy switch; the first talent is picked on the tree itself. */
 function flagArt(sd) { return art("flag-" + sd + ".webp"); }
 /* the side's flag stands for its name in a heading (Captain Russell, 26 Dec 2026) */
 function flagTag(sd) { return root.SFUI && root.SFUI.img ? root.SFUI.img("flag-" + sd + ".webp", "kflag", NAME[sd]) : NAME[sd] + " "; }
@@ -745,16 +745,19 @@ function treeState(plan, side) {
   E.SIDES.forEach(function (s) { (SC.start[s] || []).forEach(function (r) { us.push({side: s, type: r[0], alive: true}); }); });
   return {turn: 1, upgrades: up, research: rp, xp: {usa: 0, china: 0}, units: us};
 }
-/* whose tree the middle shows: two flag cards. The talents are picked on the tree itself (Captain Russell, 25 Dec 2026:
-   a second list of the first three at the right only repeated it) */
+/* whose perks the Perk step shows: two flag cards */
 function modHtml(plan, side, o, label) {
   var en = E.OTHER[side], cur = o.trs === "enemy" ? en : side;
-  return '<div class="ptiles trtiles' + (label ? "" : " one") + '" role="group" aria-label="' + (label || "Whose talents") + '">' + [[side, "own", "you"], [en, "enemy", "enemy"]].map(function (q) {
+  return '<div class="ptiles trtiles" role="group" aria-label="' + label + '">' + [[side, "own", "you"], [en, "enemy", "enemy"]].map(function (q) {
     return '<button type="button" class="ptile ' + q[0] + (cur === q[0] ? " on" : "") + '" data-act="p-trs" data-w="' + q[1] + '" aria-pressed="' + (cur === q[0]) + '">' + flagArt(q[0]) + "<b>" + esc(NAME[q[0]]) + " (" + q[2] + ")</b></button>"; }).join("") + "</div>";
 }
 function modTree(plan, side, o) {
   var en = E.OTHER[side], foe = o.trs === "enemy", tip = String(o.tip || "");
-  return '<div class="modtree">' + S2().talentTree(treeState(plan, side), foe ? en : side, {foe: foe, act: "p-first", pick: tip.indexOf("tal:") === 0 ? tip.slice(4) : foe ? null : (o.tent || {}).first}) + "</div>";
+  var g = treeState(plan, side), U = S2();
+  return '<div class="modtree"><div class="ttpop modwin">' + U.modHead('<span class="seg ttsw" role="group" aria-label="Whose talents">' + [["own", "You"], ["enemy", "Enemy"]].map(function (q) {
+    var on = foe === (q[0] === "enemy"); return '<button type="button" class="' + (on ? "on" : "") + '" data-act="p-trs" data-w="' + q[0] + '" aria-pressed="' + on + '">' + q[1] + "</button>"; }).join("") + "</span>" +
+    (foe ? "" : U.modXp(g, side))) + '<div class="ttmain"><div class="ttbody tree">' +
+    U.talentTree(g, foe ? en : side, {foe: foe, act: "p-first", pick: tip.indexOf("tal:") === 0 ? tip.slice(4) : foe ? null : (o.tent || {}).first}) + "</div></div></div></div>";
 }
 /* The whole planning room. o: {seats, phase, tab, tent, terrain, slot, trs} */
 function planHtml(plan, side, o) {
@@ -780,7 +783,7 @@ function planHtml(plan, side, o) {
   var pane = function (mode, tip) { return terrainPanel(side, mode, o.cell, o.tkey, known.main || null, o.tip || (o.cell || o.tkey ? null : tip)); };
   var ew = o.ew || "ml", tent = o.tent || {};
   if (tab === "mission") h += stdView(prizesHtml(), mapOf(null, {flags: true}), pane("mission"));
-  if (tab === "mod") h += stdView(modHtml(plan, side, o), modTree(plan, side, o) + FH, pane("tip", "tal:" + (plan.pick.first || tent.first || (side === "usa" ? "cruise" : "tel"))));
+  if (tab === "mod") h += stdView("", modTree(plan, side, o) + FH, pane("tip", "tal:" + (o.trs === "enemy" ? (side === "usa" ? "tel" : "cruise") : plan.pick.first || tent.first || (side === "usa" ? "cruise" : "tel"))));
   if (tab === "bases") {
     var can = canNow(plan, "bases.main", seats, ph), slot = o.slot || "main", picked = {};
     SLOTS.forEach(function (q) { picked[q[0]] = plan.bases[q[0]]; });
@@ -1729,7 +1732,7 @@ function screen(o) {
 var api = {blank: blank, fix: fix, checkDps: function () { return []; }, field: field, canEdit: canEdit, applyPatch: applyPatch, getPath: getPath,
   progress: progress, briefDoc: briefDoc, planHtml: planHtml, playCard: playCard, assessHtml: assessHtml, callNote: callNote, snap: snap, aarHtml: aarHtml,
   activeCoa: activeCoa, pickedCoa: pickedCoa, coaName: coaName, coaTitle: coaTitle, MISSION: MISSION, missionHtml: missionHtml, stage: stage, AAR_AREAS: AAR_AREAS, screen: screen,
-  activePerk: activePerk, planDone: planDone, optText: optText, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SI: SI, SLOTS: SLOTS, stepBlock: stepBlock, stepSeat: stepSeat, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, planNow: planNow, liveSteps: liveSteps, phaseOf: phaseOf};
+  activePerk: activePerk, planDone: planDone, optText: optText, basesOf: basesOf, enemyArrows: enemyArrows, optsFor: optsFor, STEPS: STEPS, SI: SI, treeState: treeState, SLOTS: SLOTS, stepBlock: stepBlock, stepSeat: stepSeat, canNow: canNow, newCoa: newCoa, cleanCoa: cleanCoa, expand: expand, SCH: SCH, schName: schName, planNow: planNow, liveSteps: liveSteps, phaseOf: phaseOf};
 root.SFPlan = api;
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

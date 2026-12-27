@@ -35,6 +35,7 @@ var ui = SFUI.make({
   state: function () { return S.game; },
   view: function () { return side() ? E.view(S.game, side(), S.orders[side()], S.orders[E.OTHER[side()]]) : null; },
   side: side,
+  tree: function () { return side() ? SFPlan.treeState(S.plans[side()], side()) : null; },
   orders: function () { return side() ? S.orders[side()] : null; },
   /* the White Cell sees both staffs' planned moves at once, no fog (Captain Russell, 20 Dec 2026) */
   allOrders: function () { return S.orders; },
