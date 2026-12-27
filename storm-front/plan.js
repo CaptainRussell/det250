@@ -627,7 +627,7 @@ function tipHtml(side, key) {
   if (p[0] === "perk" && (q = E.perkInfo(k))) return tipCard(q.side === side ? "Perk" : "Enemy perk", q.name, art(E.perkArt(k, q.side)), '<p class="utx">' + esc(q.side === side ? q.effect : q.foe) + "</p>");
   if (p[0] === "esch" && SCH[k]) return tipCard("Enemy COA", eSchName(k), art(SCH[k].art), '<p class="utx">' + esc(k === "base" ? "They hit our Outposts, our SAMs or our Main Base." : k === "turtle" ? "They hold close to home and let us come to them." : E.COAS[k].text) + "</p>");
   if (p[0] === "unit" && U[k]) return unitBody(side, k);
-  if (p[0] === "bld" && BLD[k]) return tipCard("Building", BLD[k].name, S2().img(S2().itemArt("bld:" + k, side), "", ""), '<p class="utx">' + esc(BLD[k].text) + '</p><p class="utx">' + esc((BLD[k].needs ? "Needs " + BLD[BLD[k].needs].name + " first. " : "") + "Costs " + BLD[k].cost + " supply and takes " + BLD[k].days + (BLD[k].days > 1 ? " days." : " day.")) + "</p>");
+  if (p[0] === "bld" && BLD[k]) return tipCard(BLD[k].one ? "Unique building" : "Building", BLD[k].name, S2().img(S2().itemArt("bld:" + k, side), "", ""), '<p class="utx">' + esc(BLD[k].text) + '</p><p class="utx">' + esc((BLD[k].needs ? "Needs " + BLD[BLD[k].needs].name + " first. " : "") + "Costs " + BLD[k].cost + " supply and takes " + BLD[k].days + (BLD[k].days > 1 ? " days." : " day.")) + "</p>");
   if (p[0] === "isl") { q = SC.islands.filter(function (i) { return i.id === k; })[0]; return q ? tipCard("", q.name, islPic(q), prize(q, "it")) : ""; }
   if (p[0] === "tal" && (q = E.UPGRADES[k])) return S2().talentCard(treeState(null), q.side, k, q.side !== side, true) + "</div>";
   return "";

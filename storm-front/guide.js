@@ -124,7 +124,7 @@ function cards(seat, side) {
   /* a building belongs to the seat whose production building it grows from, as in Force Development */
   var home = function (k) { while (B[k].needs) k = B[k].needs; return E.itemSeat("bld:" + k); };
   add("b", "Buildings you need", Object.keys(B).filter(function (k) { return !B[k].team && home(k) === seat; })
-    .map(function (k) { return {art: C.itemArt("bld:" + k, side), name: B[k].name, kind: "Building", text: B[k].text, bld: k}; }));
+    .map(function (k) { return {art: C.itemArt("bld:" + k, side), name: B[k].name, kind: B[k].one ? "Unique building" : "Building", text: B[k].text, bld: k}; }));
   return out;
 }
 function findCard(seat, side, id) {
