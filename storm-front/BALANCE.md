@@ -2,6 +2,19 @@
 
 Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
 
+## Global Reach, Fuel farm and Radar site (26 Dec 2026)
+
+Captain Russell's changes: the second C-17 is its own first tier of Global Reach (Rapid global mobility), followed by Rapid base build, Tanker boom and Strategic airlift. Island bases and the Hardened shelters building are out. A Fuel farm gives 2 more move and 2 more fuel range, up from 1 more move, and a Radar site costs 2, down from 3. 225 matches a row, every pairing of the three styles:
+
+| Map | | USA wins | China wins | Draws |
+|---|---|---|---|---|
+| Classic | Before | 48% | 50% | 2% |
+| Classic | After | 51% | 46% | 3% |
+| Random | Before | 51% | 47% | 2% |
+| Random | After | 50% | 48% | 3% |
+
+Each side still wins about half. The computers never build a Fuel farm or a Radar site, so these matches only test the new talent order. Watch in playtests: a Fuel farm at a forward Outpost lets bombers move 6, for either side.
+
 ## Persistent surveillance, Supercruise and SAM airlift (26 Dec 2026)
 
 Captain Russell's changes: Persistent surveillance (a free RQ-4) replaced Missile defense, Signals intelligence and Satellite constellation traded places, Supercruise adds 1 fuel range for the F-22 and F-35A, and a SAM battery takes 2 of an airlifter's spaces, so a garrison or an engineer team can fly with it once Strategic airlift adds a third. 225 matches a row, every pairing of the three styles:

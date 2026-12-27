@@ -2479,7 +2479,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .fscols.blds{--tx:150px}
 .fsnone{margin:auto 0;color:var(--d250-soft);font-size:13px}
 .fstrip[hidden]{display:none}
-.fscols{--tw:clamp(46px,calc((100cqw - 120px - var(--g) * 10px) / var(--n) - 4px),var(--tx,84px));display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}
+.fscols{--tw:clamp(34px,calc((100cqw - var(--tb,120px) - var(--g) * 10px) / var(--n) - 4px),var(--tx,84px));display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}
 .fscols.fsmore{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:28px}
 .fsg{flex:none} .fsr{display:flex;gap:4px}
 .fsh{margin:0 0 3px;font-size:10.5px;line-height:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--d250-soft);white-space:nowrap} .fsg.yours .fsh{color:var(--d250-ink)}
@@ -2492,6 +2492,12 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .fsm.ok{background:var(--d250-go)}
 /* can't act today: a "no" sign over a grey picture, never red (red is Reset Everything and the locked padlock) */
 .fsm.no{width:15px;height:15px;background:linear-gradient(45deg,transparent 43%,#fff 43% 57%,transparent 57%),#4a4e5a;border:2px solid #fff}
+/* a slot of several units: how many, and the arrow back once it is open (Captain Russell, 26 Dec 2026) */
+.fsn{position:absolute;right:3px;bottom:3px;padding:0 5px;border-radius:5px;background:rgba(0,0,0,.8);color:#fff;font:800 12px/16px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.fsback{flex:none;align-self:stretch;display:grid;place-content:center;justify-items:center;gap:2px;width:52px;padding:0 4px;border:1px solid var(--d250-line-strong);border-radius:8px;background:var(--d250-surface-2);color:var(--d250-ink);font:700 10.5px/12px system-ui,sans-serif;cursor:pointer}
+.fsback i{font:800 22px/18px system-ui,sans-serif} .fsback:hover,.fsback:focus-visible{border-color:var(--d250-pick)}
+/* a small laptop: narrower tabs and tighter names, so every type of a big force still fits */
+@container (max-width:900px){.fscols{--tb:92px} .fstabs{width:82px} .fstrip .fstabs button{padding-left:7px;padding-right:7px;font-size:12px} .fscols:not(.blds) .fst b{padding-left:3px;padding-right:2px;font-size:9.5px;letter-spacing:-.01em} .fsn{right:2px;bottom:2px;padding:0 3px;font-size:11px;line-height:14px}}
 .fst.denied .fsp img{filter:grayscale(1) brightness(.6)}
 .fst b{display:block;padding:2px 5px 3px;font-size:10.5px;line-height:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* a unit or building that joins or leaves (tileFx in ui.js): the tile opens its place and lands with a green flash, or

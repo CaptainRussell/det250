@@ -45,7 +45,7 @@ var REFS = {
     ideas: ["Agile combat employment moves forces between a network of main and smaller locations to keep the adversary guessing and still generate air power.",
       "Dispersal complicates enemy targeting, at the cost of more logistics to sustain the spread-out force.",
       "Airmen trained in more than one skill let small teams open and run a location."],
-    game: "Outposts claim the islands and give your aircraft a runway there. With the USA's Island bases talent, aircraft land, refuel and park on any island where a US garrison stands."},
+    game: "Outposts claim the islands and give your aircraft a runway there. The USA's Rapid base build talent opens an Outpost the same day a RED HORSE team starts it."},
   "afdp3-36": {num: "AFDP 3-36", title: "Air Mobility Operations", site: AF, seats: ["DIRMOBFOR"],
     ideas: ["Air mobility is airlift, air refueling and aeromedical evacuation; it extends the reach of every other mission.",
       "The Director of Mobility Forces coordinates mobility forces for the air component commander.",
