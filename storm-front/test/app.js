@@ -73,7 +73,7 @@ var ui = SFUI.make({
 });
 
 function headHtml(sd) {
-  return '<div class="phrow"><h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + (S.seat ? " " + esc(S.seat) : "") + ", day " + S.game.turn + "</h2>" + SFGuide.button(S.seat ? [S.seat] : [], sd, "Guide") + "</div>";
+  return '<div class="phrow gdup"><h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + (S.seat ? " " + esc(S.seat) : "") + ", day " + S.game.turn + "</h2>" + SFGuide.button(S.seat ? [S.seat] : [], sd, "Guide") + "</div>";
 }
 /* The COA brief opens full screen the first time each side or seat is played before day 1 resolves (Captain Russell, 13 Dec 2026). */
 function briefCheck() {

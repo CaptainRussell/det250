@@ -990,7 +990,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 {
   const g = E.newGame({ seed: 80 });
   ok(E.basesOk("usa", E.defaultBases("usa")) === null && E.basesOk("china", E.defaultBases("china")) === null, "the scenario's spots are legal");
-  ok(/own home land/.test(E.baseSpotOk("usa", 8, 6) || "") && /city/.test(E.baseSpotOk("usa", 14, 7) || "") && /2 cells/.test(E.baseSpotOk("usa", 15, 6, [[15, 5]]) || ""), "a base goes on your own land, not a city, 2 apart");
+  ok(/own home land/.test(E.baseSpotOk("usa", 8, 6) || "") && /city/.test(E.baseSpotOk("usa", 14, 7) || "") && /2 tiles/.test(E.baseSpotOk("usa", 15, 6, [[15, 5]]) || ""), "a base goes on your own land, not a city, 2 apart");
   const f22 = g.units.find(u => u.side === "usa" && u.type === "f22");
   ok(E.setBases(g, "usa", { main: [15, 4] }) && g.bases["usa-main"].x === 15 && g.bases["usa-main"].y === 4 && f22.x === 15 && f22.y === 4, "setBases moves the base and what stands on it");
   ok(!E.view(g, "china").bases.some(b => b.side === "usa" && b.kind === "main"), "an enemy base is hidden until seen");
@@ -1138,7 +1138,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   // building an Outpost
   let g = quiet(real({ seed: 120 }));
   ok(Object.keys(g.bases).length === 2 && g.research.usa === 1 && E.incomeFor(g, "usa").total === 8, "a side starts with its Main Base alone: 8 supply a day, 1 research point on hand");
-  ok(E.outpostWhy(g, "usa", 14, 10) === "" && E.outpostWhy(g, "usa", 8, 6) === "" && /home land/.test(E.outpostWhy(g, "usa", 6, 1)) && /2 cells/.test(E.outpostWhy(g, "usa", 14, 5) || E.outpostWhy(g, "usa", 15, 6)) && E.outpostCells(g, "usa").length > 5, "an Outpost goes on home land, 2 cells from another base, or on any island the enemy isn't on");
+  ok(E.outpostWhy(g, "usa", 14, 10) === "" && E.outpostWhy(g, "usa", 8, 6) === "" && /home land/.test(E.outpostWhy(g, "usa", 6, 1)) && /2 tiles/.test(E.outpostWhy(g, "usa", 14, 5) || E.outpostWhy(g, "usa", 15, 6)) && E.outpostCells(g, "usa").length > 5, "an Outpost goes on home land, 2 cells from another base, or on any island the enemy isn't on");
   // an engineer team builds it (24 Dec 2026): start one day, open at the end of the next
   const team = (g, s = "usa") => g.units.find(u => u.side === s && E.UNITS[u.type].eng && u.alive);
   const put = (g, x, y, s) => { const t = team(g, s); t.x = x; t.y = y; return t; };
@@ -1704,7 +1704,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   // it belongs to the radar plane: in sight of a scout drone isn't enough (Captain Russell, 25 Dec 2026)
   const radar = place(g, "usa", "E-3G 1", 15, 13); g.units.filter(u => u.type === "e3" && u !== radar).forEach(u => { u.alive = false; });
   v = E.validate(g, "usa", { mark: [seenU.id] });
-  ok(!v.orders.mark.length && v.errors.some(e => /within 8 cells of a radar plane/.test(e)) && !E.trackRadar(g, "usa", seenU), "no radar plane near it, no track");
+  ok(!v.orders.mark.length && v.errors.some(e => /within 8 tiles of a radar plane/.test(e)) && !E.trackRadar(g, "usa", seenU), "no radar plane near it, no track");
   // it reaches 8 tiles, past the plane's own Vision (Captain Russell, 26 Dec 2026)
   radar.x = 15; radar.y = 11; ok(E.dist(15, 11, 9, 6) === 9 && !E.trackRadar(g, "usa", seenU), "nine tiles away is too far");
   radar.y = 9; ok(E.dist(15, 9, 9, 6) === 8 && E.trackRadar(g, "usa", seenU) === radar, "eight tiles away is in reach");
@@ -1881,7 +1881,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const has = (u, o, c) => E.moveCells(g, u, o).some(q => q[0] === c[0] && q[1] === c[1]);
   ok(has(f2, {}, open) && !has(f2, O, open), "a second fighter can't end the day in an open cell the first one took");
   const V = E.validate(g, "usa", { units: { [f1.id]: { to: open }, [f2.id]: { to: open } } });
-  ok(V.errors.length === 1 && /One aircraft to an open tile/.test(V.errors[0]) && V.orders.units[f1.id].to && !(V.orders.units[f2.id] || {}).to, "two orders into one open cell: the first keeps it, the second is refused");
+  ok(V.errors.length === 1 && /already ends the day in that tile/.test(V.errors[0]) && V.orders.units[f1.id].to && !(V.orders.units[f2.id] || {}).to, "two orders into one open cell: the first keeps it, the second is refused");
   f1.x = open[0]; f1.y = open[1]; f1.parked = false; f2.x = f1.x + 1; f2.y = f1.y; f2.parked = false;
   ok(!has(f2, {}, open), "an aircraft that stays put keeps its cell"); 
   ok(has(f1, {}, base) && has(f2, { units: { [f1.id]: { to: base } } }, base), "any number may land on a base");

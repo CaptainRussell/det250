@@ -8,21 +8,21 @@ A near mirror match: both sides share the core rules, seats, buildings, planning
 - Starting force: 7 units at the Main Base (2 engineer teams, 1 stealth multirole fighter, 1 scout drone, 1 garrison, 1 SAM battery, the satellite), 10 supply, 1 research point, no buildings and no Outposts. The first airlifter comes from a talent (USA Rapid global mobility, China Strategic delivery) or an Air Mobility Hangar.
 - Income: 8 supply a day from the Main Base, 2 from each Supply depot, plus islands. 3 XP a day, more for islands claimed and enemies destroyed; 10 XP make 1 research point.
 - Bases: a Main Base has 6 hit points (destroying it wins the match at once), an Outpost 3 (8 VP, and its buildings go with it). An Outpost claims the island it stands on, and a garrison protects it: every garrison ashore attacks an enemy on its island once a day at 55%. Outposts cost 5 supply, one to an island and up to 2 on home land, and an engineer team (RED HORSE for the USA, Airfield engineers for China, same numbers) builds each one: it stays put and the Outpost opens at the end of the next day. The same team repairs damaged bases (1 supply: runway open and up to 2 hit points back by the end of the next day) and damaged buildings (1 supply, done the same day). Bases can be struck from day 1.
-- The same buildings, each put up by an engineer team on its own tile with 2 hit points, and each making up to 2 units a day (Base building in COMBAT.md). The same decoys and SAM postures (Enhanced Sensors, Rapid Deployment), 4 missiles a SAM, reloads (2 a day, 1 more per Weapons Storage Area) and SAM airlift. SAMs and engineer teams move 2 cells a day over land.
+- The same buildings, each put up by an engineer team on its own tile with 2 hit points, and each making up to 2 units a day (Base building in COMBAT.md). The same decoys and SAM postures (Enhanced Sensors, Rapid Deployment), 4 missiles a SAM, reloads (2 a day, 1 more per Weapons Storage Area) and SAM airlift. SAMs and engineer teams move 2 tiles a day over land.
 - The same five COAs and the same five main efforts.
 - Airlifters have 2 cargo spaces: a garrison or an engineer team takes 1, a SAM battery 2.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries (Patriot / HQ-9) start with the same numbers too.
-- The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), Track and Target (a radar plane follows one enemy unit a day, up to 8 cells away; two with the USA's Air battle managers), and tankers that refuel within 3 cells.
+- The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), Track and Target (a radar plane follows one enemy unit a day, up to 8 tiles away; two with the USA's Air battle managers), and tankers that refuel within 3 tiles.
 - Kill points are a quarter of the unit's listed cost before Mass production, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.
 
 ## Aircraft that differ
 
 | Role | USA | China |
 |---|---|---|
-| Air superiority | F-22: cost 7, move 4, very low observable (stealth 2), starts at 85% in air combat at 1 cell, enemy shots at it hit 30% less often | J-20: cost 6, move 5, stealthy (stealth 1), starts at 70% in air combat at 2 cells, enemy shots at it hit 15% less often, strikes at 40% (the F-22 at 25%) |
+| Air superiority | F-22: cost 7, move 4, very low observable (stealth 2), starts at 85% in air combat at 1 tile, enemy shots at it hit 30% less often | J-20: cost 6, move 5, stealthy (stealth 1), starts at 70% in air combat at 2 tiles, enemy shots at it hit 15% less often, strikes at 40% (the F-22 at 25%) |
 | Stealth multirole | F-35A: cost 6, sees 2, sees stealth 2, starts at 70% in air combat | J-35A: cost 5, sees 1, sees stealth 1, starts at 55% in air combat |
-| Bomber | B-2: cost 9, 2 hit points, move 4, stealthy, fuel range 8, strikes at 70%, 2 stealthy JASSM-ER salvos at 4 cells | H-6K: cost 5, 2 hit points, move 4, not stealthy, fuel range 6, strikes at 40%, 1 CJ-20 salvo at 5 cells (SAMs shoot normally) |
-| Early warning | E-3G: cost 4, sees 4 cells, stealth too, carries Track and Target | KJ-500: the same |
+| Bomber | B-2: cost 9, 2 hit points, move 4, stealthy, fuel range 8, strikes at 70%, 2 stealthy JASSM-ER salvos at 4 tiles | H-6K: cost 5, 2 hit points, move 4, not stealthy, fuel range 6, strikes at 40%, 1 CJ-20 salvo at 5 tiles (SAMs shoot normally) |
+| Early warning | E-3G: cost 4, sees 4 tiles, stealth too, carries Track and Target | KJ-500: the same |
 
 In short: US jets are the better dogfighters and the stealthier ones; the J-20 flies farther in a day and shoots from farther, and Chinese jets cost less.
 
@@ -38,20 +38,20 @@ There are no starting traits (Captain Russell, 25 Dec 2026). What used to be a t
 | Branches | Air Dominance, Global Reach, Information Advantage | Rocket Force, Integrated Air Defense, Mass |
 | Top talents | First look, first shot; Strategic airlift; Satellite constellation | Rapid relaunch; Layered defense; Mass production |
 
-Only China has a unit of its own, the **DF-26 battery** (cost 6, A4/A7; the DF-26 talent opens it at the Air Defense Site, and a Weapons Storage Area has to stand too): it moves 1 cell a day over land and fires at any cell within 8 every other day, 2 damage, intercepted like a salvo. The CCA wingman, the ACE strip, Decentralized execution and Rapid fielding left the game the same day.
+Only China has a unit of its own, the **DF-26 battery** (cost 6, A4/A7; the DF-26 talent opens it at the Air Defense Site, and a Weapons Storage Area has to stand too): it moves 1 tile a day over land and fires at any tile within 8 every other day, 2 damage, intercepted like a salvo. The CCA wingman, the ACE strip, Decentralized execution and Rapid fielding left the game the same day.
 
 ## COAs and perks
 
 Both sides pick from the same five COAs (Island hop; Sweep, then seize; Strike their base; Turtle defense; Feint and land). Each side has its own perk, one ability for the whole match (two more a side are still to come):
 
 - USA, Second look: 2 satellite photos a day, not 1.
-- China, Fishing Fleet: a free fishing boat that moves 3 cells a day at sea and sees 2. The USA can see it but can't fire on it.
+- China, Fishing Fleet: a free fishing boat that moves 3 tiles a day at sea and sees 2. The USA can see it but can't fire on it.
 
 Both perks go to the A2: the USA looks from orbit wherever it likes, China watches from the water, where the boat has to get there first.
 
 ## Decoys
 
-Each side's decoys imitate its own types: USA Patriot, F-22, F-35A, B-2; China HQ-9, J-20, J-35A, H-6K. The A2 locks in one of them once per decoy, for the whole match. Both cost 1, arrive where the ISR Operations Center stands, move 3 cells a day over land and see 2.
+Each side's decoys imitate its own types: USA Patriot, F-22, F-35A, B-2; China HQ-9, J-20, J-35A, H-6K. The A2 locks in one of them once per decoy, for the whole match. Both cost 1, arrive where the ISR Operations Center stands, move 3 tiles a day over land and see 2.
 
 ## The map
 
