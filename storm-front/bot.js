@@ -356,10 +356,10 @@ function orders(game, side, opts) {
       if (cells.some(function (c) { return d2(c, here) === 0; }) && ok(function (t) { t.units[u.id] = {op: true}; })) { o.units[u.id] = {op: true}; spent += E.outpostCost(st, side); }
     });
   }
-  /* islands first: a team at home builds there only when no airlifter is left to take it, or another team is free to fly */
+  /* islands first: a team at home builds there only when no airlifter is left to take it and it is too late to buy one, or another team is free to fly */
   var ops = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind !== "main" && !E.islandAt(st.bases[k].x, st.bases[k].y); }).length;
   var teams = mine.filter(function (q) { return U[q.type].eng; }), bareIsl = wanted.filter(function (i) { return !ourBase(i) && !ourTeam(i); }).length, left = st.turns - st.turn;
-  var homeWork = ops < (style === "aggressive" ? 1 : 2) && left >= 3 && (!bareIsl || !mine.some(function (q) { return U[q.type].carry; }) || teams.filter(function (q) { return !q.aboard && !q.work && !E.islandAt(q.x, q.y); }).length > 1);
+  var homeWork = ops < (style === "aggressive" ? 1 : 2) && left >= 3 && (!bareIsl || !mine.some(function (q) { return U[q.type].carry; }) && left < 5 || teams.filter(function (q) { return !q.aboard && !q.work && !E.islandAt(q.x, q.y); }).length > 1);
   if (!(easy && game.turn < EASY.teamDay)) sendTeam();
   /* talents: its style's branch first, then the rest, one for each point on hand */
   var tree = JSON.parse(JSON.stringify(game)); o.learn = [];
@@ -377,6 +377,8 @@ function orders(game, side, opts) {
   /* garrisons (bought units since 21 Dec 2026): keep one waiting on a base while an island is still wanted */
   var spare = mine.filter(function (q) { return q.type === "garrison" && !E.islandAt(q.x, q.y); }).length;
   if (wanted.some(function (i) { return !ourGar(i); }) && spare < (E.has(st, side, "lift") && wanted.length > 1 ? 2 : 1)) { var ga = E.arrivalsFor(st, side, "garrison")[0]; if (ga) tryBuy("unit:garrison", ga); }
+  /* neither side starts with an airlifter (Captain Russell, 27 Dec 2026): buy one when its talent hasn't brought it, or it was lost */
+  if (wanted.length && !mine.some(function (q) { return U[q.type].carry; }) && !o.learn.some(function (k) { return (U[E.UPGRADES[k].unit] || {}).carry; })) { var la = E.arrivalsFor(st, side, side === "usa" ? "c17" : "y20")[0]; if (la) tryBuy(T("c17", "y20"), la); }
   /* China's DF-26, once its talent opens it */
   if (side === "china" && mine.filter(function (q) { return q.type === "df26"; }).length < 1) { var da = E.arrivalsFor(st, side, "df26")[0]; if (da) tryBuy("unit:df26", da); }
   /* one radar plane, for Track and Target (Captain Russell, 25 Dec 2026) */
@@ -429,7 +431,9 @@ var BR_ORDER = {
 };
 function talentOrder(style, side) {
   var o = [], by = (BR_ORDER[side][style] || BR_ORDER[side].balanced);
-  by.forEach(function (b) { Object.keys(E.UPGRADES).forEach(function (k) { var u = E.UPGRADES[k]; if (u.branch === b) o.push(k); }); });
+  /* the airlifter first: without one, no island. An aggressive staff opens with its own branch and buys one instead */
+  if (style !== "aggressive") o.push(side === "usa" ? "mobility" : "delivery");
+  by.forEach(function (b) { Object.keys(E.UPGRADES).forEach(function (k) { var u = E.UPGRADES[k]; if (u.branch === b && o.indexOf(k) < 0) o.push(k); }); });
   return o;
 }
 function pickTalent(style, side) { return talentOrder(style, side)[0]; }

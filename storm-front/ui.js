@@ -3589,11 +3589,16 @@ function seaSpot() {
   var land = [], sea = [], x, y;
   for (y = 0; y < SC.h; y++) for (x = 0; x < SC.w; x++) (E.tileAt(x, y) === "sea" ? sea : land).push([x, y]);
   var cx = (SC.w - 1) / 2, cy = (SC.h - 1) / 2, best = null, bs = -1e9, T = SC.terrain || {}, rose = T.hex ? T.rose : E.hexMid(11, 1);
+  /* where the island names sit, so the two never touch */
+  var names = SC.islands.map(function (i) {
+    var top = Math.min.apply(null, i.cells.map(function (c) { return c[1]; })), xs = i.cells.filter(function (c) { return c[1] === top; }).map(function (c) { return E.hexMid(c[0], top)[0]; });
+    return [(Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, E.hexTop(0, top) - .25]; });
   /* a run of three sea cells in a row, so the name has room */
   sea.forEach(function (c) {
     if (c[0] < 1 || c[0] > SC.w - 2) return;
     if (E.tileAt(c[0] - 1, c[1]) !== "sea" || E.tileAt(c[0] + 1, c[1]) !== "sea") return;
     var mm = E.hexMid(c[0], c[1]); if (rose && Math.abs(mm[0] - rose[0]) < 3.4 && Math.abs(mm[1] - rose[1]) < 1.8) return;   /* clear of the compass rose */
+    if (names.some(function (n) { return Math.abs(n[0] - mm[0]) < 4 && Math.abs(n[1] - mm[1]) < .9; })) return;
     var d = 99; land.forEach(function (l) { var q = E.dist(c[0], c[1], l[0], l[1]); if (q < d) d = q; });
     var sc = Math.min(d, 3) * 10 - Math.abs(c[0] - cx) * 1.5 - Math.abs(c[1] - cy) * .15;
     if (sc > bs) { bs = sc; best = c; }

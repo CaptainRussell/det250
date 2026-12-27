@@ -140,11 +140,11 @@ var UPGRADES = {
   pods:     {side:"usa", branch:"air", req:"cruise", art:"u-pods", name:"Targeting pods", text:"Aircraft strikes and cruise missiles hit 15% more often."},
   swing:    {side:"usa", branch:"air", req:"pods", art:"tal-swing", name:"Swing role", text:"An F-35A can fight other jets and still strike or hit a SAM the same day."},
   firstlook:{side:"usa", branch:"air", req:"swing", art:"tal-firstlook", name:"First look, first shot", text:"US fighters shoot from 2 cells away, up from 1."},
-  /* The second C-17 is its own first tier, Island bases is out and the rest moved down one (Captain Russell, 26 Dec 2026) */
-  mobility: {side:"usa", branch:"reach", unit:"c17", count:1, art:"c17", name:"Rapid global mobility", text:"A second C-17 joins your Main Base at once."},
+  /* The first C-17 (27 Dec 2026: neither side starts with an airlifter) is its own first tier, Island bases is out and the rest moved down one (Captain Russell, 26 Dec 2026) */
+  mobility: {side:"usa", branch:"reach", unit:"c17", count:1, art:"c17", name:"Rapid global mobility", text:"Your first C-17 joins your Main Base at once."},
   rapidbase:{side:"usa", branch:"reach", req:"mobility", art:"b-ace", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, and it costs 3 supply, down from 5."},
   boom:     {side:"usa", branch:"reach", req:"rapidbase", art:"u-boom", name:"Tanker boom", text:"Each tanker refuels 3 aircraft a day, up from 2, and reaches 4 cells, up from 3."},
-  lift:     {side:"usa", branch:"reach", req:"boom", art:"u-lift", name:"Strategic airlift", text:"Each C-17 has 3 cargo spaces, up from 2. A garrison or RED HORSE team takes 1, a SAM battery 2."},
+  lift:     {side:"usa", branch:"reach", req:"boom", art:"u-lift", name:"Strategic airlift", text:"Each C-17 has 3 cargo spaces, up from 2."},
   /* Persistent surveillance replaced Missile defense, and the last two traded places (Captain Russell, 26 Dec 2026) */
   drone:    {side:"usa", branch:"info", unit:"rq4", count:1, art:"rq4", name:"Persistent surveillance", text:"An RQ-4 scout drone joins your Main Base at once."},
   abm:      {side:"usa", branch:"info", req:"drone", art:"u-abm", name:"Air battle managers", text:"Each E-3G can track and target 2 enemy units a day, up from 1."},
@@ -159,10 +159,11 @@ var UPGRADES = {
   netradar: {side:"china", branch:"iads", req:"home", art:"t-iads", name:"Shared radar", text:"An HQ-9 can fire at aircraft any Chinese unit sees, inside its own reach."},
   islmsl:   {side:"china", branch:"iads", req:"netradar", art:"garrison-china", name:"Island missiles", text:"Each garrison on an island fires at one US aircraft within 1 cell every day."},
   layered:  {side:"china", branch:"iads", req:"islmsl", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
-  /* no fighter here (Captain Russell, 25 Dec 2026): one more jet on day 1 can't be answered until day 3 */
-  ghost:    {side:"china", branch:"mass", unit:"decoy", count:2, art:"it-decoy-china", name:"Decoy force", text:"2 decoys join your Main Base at once. Lock in what each one looks like to the enemy."},
-  warres:   {side:"china", branch:"mass", req:"ghost", art:"tal-warres", name:"War reserves", text:"+1 supply a day."},
-  swarm:    {side:"china", branch:"mass", req:"warres", art:"tal-swarm", name:"Swarm", text:"A fighter hits 15% more often with another Chinese fighter in the next cell. The J-20 goes from 70% to 85%."},
+  /* no fighter here (Captain Russell, 25 Dec 2026): one more jet on day 1 can't be answered until day 3. The first Y-20
+     took Decoy force's place (27 Dec 2026), the match for the USA's first C-17 */
+  delivery: {side:"china", branch:"mass", unit:"y20", count:1, art:"y20", name:"Strategic delivery", text:"Your first Y-20 joins your Main Base at once."},
+  warres:   {side:"china", branch:"mass", req:"delivery", art:"tal-warres", name:"War reserves", text:"+1 supply a day."},
+  swarm:    {side:"china", branch:"mass", req:"warres", art:"tal-swarm", name:"Swarm", text:"Fighters hit 15% more often with another Chinese fighter in the next cell."},
   massprod: {side:"china", branch:"mass", req:"swarm", art:"tal-massprod", name:"Mass production", text:"Every unit costs 1 less supply, down to a minimum of 1."}
 };
 var ITEMS = {
@@ -221,12 +222,14 @@ var SCENARIO = {
   /* Each side's home land (x1, y1, x2, y2 boxes) beside its bases; SAMs and decoys may stand on land only.
      China's coast bulges out south of its main base; the USA's juts out at its north and centre. */
   coast: {usa: [[15,0,15,13],[14,0,14,13],[13,3,13,6],[12,4,12,5],[13,2,13,2]], china: [[0,0,0,13],[1,0,1,13],[2,5,2,12],[3,7,3,10],[2,2,2,2],[4,8,4,8]]},
+  /* islands have 3 to 6 cells (Captain Russell, 27 Dec 2026; they had 2 to 4). The cells added then change none of the
+     steps from the bases, so the shares stay as they were */
   islands: [
-    {id:"north",  name:"Banoka Island", short:"Banoka", bonus:"radar", cells:[[5,2],[6,2]],
+    {id:"north",  name:"Banoka Island", short:"Banoka", bonus:"radar", cells:[[5,2],[6,2],[5,1],[5,3]],
      note:"Radar site: the holder sees every unit within 3 cells of it, stealth aircraft included."},
-    {id:"center", name:"Port Selang", short:"Selang", bonus:"port",  cells:[[7,6],[8,6],[7,7],[8,7]], income:2,
+    {id:"center", name:"Port Selang", short:"Selang", bonus:"port",  cells:[[7,6],[8,6],[7,7],[8,7],[7,5],[8,8]], income:2,
      note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
-    {id:"south",  name:"Tavu Atoll", short:"Tavu", bonus:"fuel",  cells:[[10,10],[11,10]],
+    {id:"south",  name:"Tavu Atoll", short:"Tavu", bonus:"fuel",  cells:[[10,10],[11,10],[10,9],[10,11]],
      note:"Fuel depot: an Outpost here also rearms bombers, 1 salvo a day."}
   ],
   /* Ground that changes play (Captain Russell, 13 Dec 2026: more than land and sea). The rules are in TILES below
@@ -246,10 +249,15 @@ var SCENARIO = {
         [3.15,11.35],[2.95,12.1],[2.85,12.75],[2.25,13.1],[1.85,13.5],[2.0,14.6],[-1,14.6],[-1,-0.6]]},
       {id:"usa", pts:[[13.7,-0.6],[13.75,0.5],[13.9,1.45],[13.25,1.85],[12.85,2.3],[12.9,2.9],[12.95,3.3],[12.3,3.7],[11.95,4.05],[11.9,4.9],
         [12.05,5.75],[12.6,6.05],[12.95,6.4],[13.1,6.9],[13.8,7.15],[13.95,7.6],[13.95,8.3],[13.85,9.3],[13.9,10.2],[13.75,11.0],[13.85,11.8],[13.6,12.4],[13.7,13.1],[13.95,13.7],[13.85,14.6],[17,14.6],[17,-0.6]]},
-      {id:"north", isle:true, pts:[[4.75,2.6],[5.0,2.05],[5.6,1.85],[6.3,1.8],[7.0,2.0],[7.25,2.4],[6.9,2.9],[6.2,3.05],[5.5,3.15],[4.95,3.0]]},
-      {id:"center", isle:true, pts:[[6.75,6.2],[7.20,5.75],[8.00,5.75],[8.70,5.88],[9.25,6.3],[9.20,6.85],[8.80,6.95],[8.80,7.12],[9.30,7.3],
-        [9.10,7.9],[8.40,8.3],[7.60,8.25],[7.00,7.95],[6.65,7.3]]},
-      {id:"south", isle:true, atoll:true, pts:[[9.85,10.6],[10.05,10.1],[10.6,9.9],[11.3,9.85],[12.0,10.05],[12.25,10.45],[12.05,10.95],[11.4,11.15],[10.6,11.12],[10.05,10.95]],
+      {id:"north", isle:true, pts:[[5.1,3.04],[4.89,2.94],[4.9,2.67],[4.91,2.31],[4.93,2.04],[5.06,1.83],[5.05,1.57],[5.2,1.28],[5.5,1.03],[5.82,0.87],[5.96,0.96],[5.95,1.24],
+        [5.94,1.57],[6.17,1.89],[6.42,2.1],[6.68,2.25],[6.89,2.46],[6.82,2.72],[6.52,2.97],[6.14,3.22],[5.98,3.45],[6.1,3.68],[6.05,3.94],[5.83,4.15],
+        [5.54,4.08],[5.24,3.78],[5.07,3.48],[5.2,3.2]]},
+      {id:"center", isle:true, pts:[[6.91,7.13],[6.91,6.84],[7.01,6.54],[6.95,6.24],[6.99,5.99],[7.09,5.78],[7.05,5.51],[7.21,5.22],[7.5,4.96],[7.85,4.78],[8.07,4.8],[8.15,4.98],
+        [8.14,5.27],[8.17,5.6],[8.42,5.85],[8.66,6.07],[8.88,6.42],[8.79,6.82],[8.9,7.04],[9.13,7.16],[9.05,7.43],[9.04,7.79],[9.01,8.01],[8.94,8.15],
+        [8.97,8.43],[8.78,8.78],[8.52,9],[8.28,9.09],[8.1,9],[7.98,8.78],[7.98,8.57],[7.9,8.37],[7.63,8.19],[7.29,7.99],[7.03,7.73],[6.9,7.42]]},
+      {id:"south", isle:true, atoll:true, pts:[[10.04,11.14],[9.94,10.86],[10,10.54],[9.9,10.21],[9.9,9.95],[9.98,9.74],[9.96,9.53],[10.1,9.31],[10.42,9.04],[10.82,8.82],[11.06,8.91],[11.15,9.22],
+        [11.11,9.52],[11.25,9.79],[11.49,10],[11.79,10.19],[12.05,10.49],[11.87,10.85],[11.62,11.08],[11.34,11.23],[11.14,11.47],[11.21,11.75],[11.07,11.92],[10.76,11.98],
+        [10.49,11.93],[10.25,11.79],[10.1,11.6],[10.08,11.38]],
         lagoon:[[10.75,10.35],[11.1,10.25],[11.35,10.45],[11.2,10.7],[10.85,10.7]]}
     ],
     rivers: [[[-0.5,7.9],[0.4,7.35],[0.9,6.7],[1.6,6.85],[2.85,6.45]], [[16.6,7.9],[15.7,7.4],[15.2,7.75],[14.5,7.45],[13.95,7.5]]],
@@ -258,11 +266,12 @@ var SCENARIO = {
     labels: [["Halvara Sea",9.6,0.75],["Selang Strait",5.4,5.9],["Marau Gulf",7.0,13.2]]
   },
   /* Starting force for each side (Captain Russell, 22 Dec 2026: a small force, so the opening days are about what to build;
-     25 Dec: 8 units, with a second fighter):
+     25 Dec: a second fighter; 27 Dec: no airlifter, since each side's first one comes from its first airlift talent
+     or is bought, so 7 units):
      unit type, base. */
   start: {
-    usa: [["f22","usa-main"],["f35","usa-main"],["c17","usa-main"],["garrison","usa-main"],["e3","usa-main"],["patriot","usa-main"],["redhorse","usa-main"],["kh11",null]],
-    china: [["j20","cn-main"],["j35","cn-main"],["y20","cn-main"],["garrison","cn-main"],["kj500","cn-main"],["hq9","cn-main"],["cneng","cn-main"],["yaogan",null]]
+    usa: [["f22","usa-main"],["f35","usa-main"],["garrison","usa-main"],["e3","usa-main"],["patriot","usa-main"],["redhorse","usa-main"],["kh11",null]],
+    china: [["j20","cn-main"],["j35","cn-main"],["garrison","cn-main"],["kj500","cn-main"],["hq9","cn-main"],["cneng","cn-main"],["yaogan",null]]
   },
   salvoStock: {},
   startSupply: {usa: 10, china: 10},

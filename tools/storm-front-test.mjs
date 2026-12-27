@@ -308,10 +308,10 @@ function pack(g, c) {
     const q = pin(E.newGame({ seed: 30 })); q.research = { usa: 5, china: 5 };
     ok(!E.catalog(q, "usa").some(c => c.item.indexOf("upg:") === 0), "talents aren't bought");
     ok(E.learnWhy(q, "usa", "pods") === "req" && !E.learn(q, "usa", "pods") && q.research.usa === 5, "a locked talent can't be picked and costs nothing");
-    ok(E.learnWhy(q, "usa", "ghost") !== "" && !E.learn(q, "usa", "ghost") && !E.learn(q, "china", "cruise"), "a side can't pick from the other side's tree");
+    ok(E.learnWhy(q, "usa", "delivery") !== "" && !E.learn(q, "usa", "delivery") && !E.learn(q, "china", "cruise"), "a side can't pick from the other side's tree");
     ok(E.learn(q, "usa", "cruise") && E.learnWhy(q, "usa", "swing") === "req" && E.learn(q, "usa", "pods") && q.research.usa === 3 && E.learnWhy(q, "usa", "pods") === "max" && E.learnWhy(q, "usa", "swing") === "", "one point a talent, and it opens the next");
     const inc0 = E.incomeFor(q, "china").total;
-    ok(E.learn(q, "china", "ghost") && E.learn(q, "china", "warres") && E.incomeFor(q, "china").total === inc0 + 1, "China's talents work at once too: War reserves pays 1 supply a day");
+    ok(E.learn(q, "china", "delivery") && E.learn(q, "china", "warres") && E.incomeFor(q, "china").total === inc0 + 1, "China's talents work at once too: War reserves pays 1 supply a day");
     const n1 = E.resolve(q, {}).state;
     ok(E.has(n1, "china", "warres") && E.has(n1, "usa", "pods"), "for the rest of the match");
     q.research.usa = 0; ok(E.learnWhy(q, "usa", "drone") === "points" && !E.learn(q, "usa", "drone"), "no point, no pick");
@@ -322,8 +322,8 @@ function pack(g, c) {
     E.learn(b, "usa", "cruise");
     const v2 = E.view(b, "usa"), vc = E.view(b, "china");
     ok(v2.xp === 3 && v2.research === 2 && v2.xpInc === 5 && vc.xp === 0 && !JSON.stringify(vc.upgrades).includes("cruise"), "a side sees its own bar and talents only");
-    const o = E.resolve(pin(E.newGame({ seed: 30 })), { usa: { learn: ["cruise", "nothing", "ghost"] } });
-    ok(E.has(o.state, "usa", "cruise") && !E.has(o.state, "usa", "ghost") && o.events.some(e => e.k === "upgrade" && e.side === "usa"), "the computer staff's picks are made as the day starts");
+    const o = E.resolve(pin(E.newGame({ seed: 30 })), { usa: { learn: ["cruise", "nothing", "delivery"] } });
+    ok(E.has(o.state, "usa", "cruise") && !E.has(o.state, "usa", "delivery") && o.events.some(e => e.k === "upgrade" && e.side === "usa"), "the computer staff's picks are made as the day starts");
   }
   // what each talent does
   {
@@ -399,7 +399,7 @@ function pack(g, c) {
       ok(!shots({}, "wz7") && shots({ netradar: 1 }, "wz7") && shots({ netradar: 1 }, "h6k") && !shots({ netradar: 1 }), "Shared radar: HQ-9s fire at what any unit sees"); }
     { const sh = (l) => { const h = N(48); if (l) give(h, "china", { layered: 1 }); h.units.forEach(u => { if (E.UNITS[u.type].sam) u.ammo = 0; }); const m = byLabel(h, "china", "HQ-9 1"); m.ammo = 4; [[0, 1], [1, 0], [1, 1], [2, 0]].forEach((c, i) => add(h, "usa", "kc46", "KC-46 " + (7 + i), m.x + c[0], m.y + c[1])); const r = E.resolve(h, {}); return [r.events.filter(x => x.k === "sam" && x.unit === m.id && !x.gauntlet).length, r.state.units.find(u => u.id === m.id).ammo]; };
       const a0 = sh(false), a1 = sh(true); ok(a0[0] === 2 && a1[0] === 3 && a1[1] === 4 && a0[1] < 4, "Layered defense: 3 aircraft a day and full missiles by morning (" + a0 + " | " + a1 + ")"); }
-    { const s1 = N(49), n = () => s1.units.filter(u => u.side === "china" && u.type === "decoy" && u.alive && E.plainDecoy(u)).length, z = n(); ok(E.learn(s1, "china", "ghost") && n() === z + 2 && E.baseAt(s1, s1.units[s1.units.length - 1].x, s1.units[s1.units.length - 1].y).kind === "main", "Decoy force: two dressed decoys at the Main Base at once");
+    { const s1 = N(49), n = () => s1.units.filter(u => u.side === "china" && u.type === "y20" && u.alive).length, z = n(), nu = s1.units.length; ok(E.learn(s1, "china", "delivery") && n() === z + 1 && s1.units.length === nu + 1 && E.baseAt(s1, s1.units[nu].x, s1.units[nu].y).kind === "main", "Strategic delivery: a Y-20 at the Main Base at once");
       const c0 = E.unitCost(s1, "china", "j20"); give(s1, "china", { massprod: 1 }); ok(E.unitCost(s1, "china", "j20") === c0 - 1 && E.unitCost(s1, "usa", "f22") === 7, "Mass production: every unit costs 1 less");
       ok(E.catalog(s1, "china").filter(c => /^unit:/.test(c.item)).every(c => c.cost >= 1) && E.unitCost(s1, "china", "decoy") === 1, "and none is free: a decoy still costs 1"); }
     { const s1 = N(50), j = place(s1, "china", "J-20 1", 8, 4), t = place(s1, "usa", "F-35A 1", 9, 4), w = place(s1, "china", "J-20 2", 7, 4), pc = () => E.odds(s1, j, t, "aa", {}).pct, z = pc(); give(s1, "china", { swarm: 1 }); const z1 = pc(); w.x = 5; ok(z1 === z + 15 && pc() === z, "Swarm: 15% more with another fighter in the next cell, nothing alone (" + z + " to " + z1 + ")"); }
@@ -881,7 +881,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
 {
   const pin = (g) => { g.lastInject = 99; return g; };
   let g = pin(real({ seed: 70 }));
-  ok(g.units.filter(u => u.side === "usa").length === 8 && g.units.filter(u => u.side === "china").length === 8, "tech tree: 8 starting units a side");
+  ok(g.units.filter(u => u.side === "usa").length === 7 && g.units.filter(u => u.side === "china").length === 7 && !g.units.some(u => E.UNITS[u.type].carry), "tech tree: 7 starting units a side, no airlifter");
   { const F = globalThis.SF_DATA, aa = sd => g.units.filter(u => u.side === sd && F.UNITS[u.type].aa).map(u => u.type).join();
     ok(aa("usa") === "f22,f35" && aa("china") === "j20,j35", "tech tree: each side starts with two fighters");
     ok(Object.keys(F.UPGRADES).every(k => F.UPGRADES[k].req || !F.UPGRADES[k].unit || !F.UNITS[F.UPGRADES[k].unit].aa), "and no first talent adds a third"); }
@@ -952,7 +952,7 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(!P.applyPatch(p, ["A5"], "plan", "coas.0", P.newCoa("usa", "sweep"), "usa") && !P.applyPatch(p, ["A5"], "plan", "bases.main", [15, 4], "usa"), "nothing past the current step can change");
   ok(!P.applyPatch(p, ["A3"], "plan", "step", 1) && !P.applyPatch(p, ["JFACC"], "plan", "step", 1) && !P.applyPatch(p, ["A5"], "plan", "step", 2) && P.applyPatch(p, ["A5"], "plan", "step", 1) && p.step === 1, "the A5/A9 finishes mission analysis; steps can't be skipped");
   ok(!P.applyPatch(p, ["JFACC"], "plan", "step", 2) && !P.applyPatch(p, ["A5"], "plan", "step", 2, "usa") && p.step === 1, "Modernization is step 2, the A5/A9's, and waits for the first talent");
-  ok(!P.applyPatch(p, ["A5"], "plan", "pick.first", "pods", "usa") && !P.applyPatch(p, ["A5"], "plan", "pick.first", "ghost", "usa") && !P.applyPatch(p, ["JFACC"], "plan", "pick.first", "cruise", "usa"), "the first talent is a top one from your own tree, picked by the A5/A9");
+  ok(!P.applyPatch(p, ["A5"], "plan", "pick.first", "pods", "usa") && !P.applyPatch(p, ["A5"], "plan", "pick.first", "delivery", "usa") && !P.applyPatch(p, ["JFACC"], "plan", "pick.first", "cruise", "usa"), "the first talent is a top one from your own tree, picked by the A5/A9");
   ok(P.applyPatch(p, ["A5"], "plan", "pick.first", "cruise", "usa") && p.pick.first === "cruise" && p.step === P.SI.perk && !P.applyPatch(p, ["A5"], "plan", "pick.first", "drone", "usa"), "locking it in opens the Perk, and it can't change");
   ok(!P.applyPatch(p, ["A5"], "plan", "step", 3, "usa") && P.stepBlock(p, "usa") === "Lock in a perk." && P.applyPatch(p, ["A5"], "plan", "pick.perk", "isr", "usa") && p.step === P.SI.bases, "the Perk is step 3 and opens Main Base");
   { const t = P.blank(); t.step = 1; const th = P.planHtml(t, "usa", {seats: ["A5"], phase: "plan", tab: "mod"});
@@ -1112,7 +1112,8 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     ok(E.SCENARIO.islands[1].cells.every(c => /already have/.test(E.outpostWhy(s2, "usa", c[0], c[1])) && /enemy has/.test(E.outpostWhy(s2, "china", c[0], c[1]))), "one Outpost to an island"); }
   // by air: a garrison and its engineers fly together, and the Outpost claims the island (26 Dec 2026)
   for (const [s, home] of [["usa", "usa-main"], ["china", "cn-main"]]) {
-    const f = quiet(real({ seed: 123 })), t = team(f, s), al = f.units.find(u => u.side === s && E.UNITS[u.type].role === "Airlift"), gar = f.units.find(u => u.side === s && u.type === "garrison");
+    const f = quiet(real({ seed: 123 })); ok(E.learn(f, s, s === "usa" ? "mobility" : "delivery"), s + ": the first airlifter comes from a talent");
+    const t = team(f, s), al = f.units.find(u => u.side === s && E.UNITS[u.type].role === "Airlift"), gar = f.units.find(u => u.side === s && u.type === "garrison");
     ok(E.loadWhy(f, s, al, [t.id, gar.id]) === "", s + ": a garrison and the team share a trip");
     E.lockCargo(f, s, al.id, [t.id, gar.id]);
     ok(t.aboard === al.id && gar.aboard === al.id && E.aboardSam(f, al) === t, s + ": both are aboard");
@@ -1142,7 +1143,8 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     let hit = null; for (let i = 0; i < 40 && !hit; i++) { const z = structuredClone(bare); z.seed = 300 + i; const e = E.resolve(quiet(z), {}); ok(e.state.islands[isl.id].holder === null, s + ": enemy troops alone ashore stop the hold"); if (e.events.some(x => x.k === "ground" && x.hit)) hit = e; }
     ok(hit && !fwd(hit.state, s).length && hit.state.vp[foe] >= E.SCORE.outpost, s + ": an unprotected Outpost is overrun");
     // a landing on an island the enemy holds: only a garrison goes ashore first
-    const m = structuredClone(q.state), al2 = E.unitById(m, m.units.find(u => u.side === foe && E.UNITS[u.type].role === "Airlift").id), tm = m.units.find(u => u.side === foe && E.UNITS[u.type].eng && u.alive), gg = m.units.find(u => u.side === foe && u.type === "garrison" && u.alive);
+    const m = structuredClone(q.state); if (!m.units.some(u => u.side === foe && E.UNITS[u.type].role === "Airlift")) E.addUnit(m, foe, foe === "usa" ? "c17" : "y20", null);
+    const al2 = E.unitById(m, m.units.find(u => u.side === foe && E.UNITS[u.type].role === "Airlift").id), tm = m.units.find(u => u.side === foe && E.UNITS[u.type].eng && u.alive), gg = m.units.find(u => u.side === foe && u.type === "garrison" && u.alive);
     al2.cargo = [tm.id]; tm.aboard = al2.id; al2.x = land[0]; al2.y = land[1]; al2.parked = false;
     ok(/Land a garrison there first/.test(E.validate(m, foe, { units: { [al2.id]: { lift: tm.id } } }).errors[0] || ""), foe + ": engineers alone can't land on a held island");
     al2.cargo = [tm.id, gg.id]; gg.aboard = al2.id;
@@ -1935,7 +1937,7 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   const SF = require("../storm-front/data.js");
   ok(E.BASE_HP.main === 6 && E.BASE_HP.forward === 3 && Math.ceil(E.BASE_HP.main / 2) === 3, "a Main Base has 6 hit points: three full bomber hits");
   ok(SF.UNITS.b2.move === 4 && SF.UNITS.h6k.move === 4 && SF.UNITS.h6k.salvos === 1, "both bombers move 4, and an H-6K still carries one salvo");
-  for (const [s, k, t] of [["china", "tel", "df26"], ["usa", "mobility", "c17"]]) {
+  for (const [s, k, t] of [["china", "tel", "df26"], ["usa", "mobility", "c17"], ["china", "delivery", "y20"]]) {
     const g = E.newGame({ seed: 7 }), n = () => g.units.filter(u => u.side === s && u.type === t && u.alive).length, z = n(), U3 = SF.UPGRADES[k];
     g.research[s] = 1; if (U3.req) { g.upgrades[s].done[U3.req] = 1; } ok(E.learn(g, s, k) && n() === z + 1, SF.UPGRADES[k].name + " brings one " + SF.UNITS[t].name + " at once"); }
   { const g = E.newGame({ seed: 8 }); ok(E.outpostCost(g, "usa") === 5 && E.outpostCost(g, "china") === 5, "an Outpost costs 5"); g.upgrades.usa.done.rapidbase = 1; ok(E.outpostCost(g, "usa") === 3 && E.outpostCost(g, "china") === 5, "Rapid base build makes it 3, for the USA only"); }
