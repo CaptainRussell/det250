@@ -96,7 +96,7 @@ function islCell(id) { return SC.islands.filter(function (q) { return q.id === i
 function focusName(k) { var f = E.focusOf(k); return f ? f.name : "None"; }
 /* The staff picks its Main Base on its own step (Captain Russell, 22 Dec 2026: Outposts are built during the match, so a
    side starts with the Main Base alone). B = {main: [x, y]}; not picked yet, it stands where the scenario puts it. */
-var SLOTS = [["main", "Main Base", "M"]];
+var SLOTS = [["main", "Main Base"]];
 function basesOf(plan, side) {
   var d = E.defaultBases(side), b = plan && plan.bases || {}, o = {};
   SLOTS.forEach(function (q) { o[q[0]] = b[q[0]] || d[q[0]]; }); return o;
@@ -464,6 +464,13 @@ function coaToggle(plan, cur) {
 }
 /* the COA on the map: the one picked on the switch, else the recommended one, else the first built */
 function shownCoa(plan, show) { var b = built(plan), r = recOf(plan); return b.indexOf(show) >= 0 ? show : r != null ? r : b.length ? b[0] : null; }
+/* the Main Base wears the same icon and flag as on the game map (Captain Russell, 27 Dec 2026); on: the step that places it */
+function baseMark(side, p, on) {
+  var m = E.hexMid(p[0], p[1]), x = m[0] * MC, y = m[1] * MC, w = MC * .8, f = MC * .36, src = (/src="([^"]+)"/.exec(art("flag-" + side + ".webp")) || [])[1];
+  return '<g class="pbase ' + side + (on ? " on" : "") + '">' + (on ? '<path class="pbhex" d="' + hexPath(p[0], p[1]) + '"/>' : "") +
+    '<svg class="pbi bldg ' + side + '" x="' + (x - w / 2).toFixed(2) + '" y="' + (y + MC * .08 - w / 2).toFixed(2) + '" width="' + w + '" height="' + w + '" viewBox="0 0 100 100">' + (root.SFShape ? root.SFShape.art("main") : "") + "</svg>" +
+    (src ? '<image href="' + src + '" x="' + (x - f / 2).toFixed(2) + '" y="' + (y - MC * .53).toFixed(2) + '" width="' + f + '" height="' + (f * .66).toFixed(2) + '" preserveAspectRatio="xMidYMid meet"/>' : "") + "</g>";
+}
 function hexPath(x, y) { return "M" + E.hexPts(x, y).map(function (p) { return (p[0] * MC).toFixed(1) + " " + (p[1] * MC).toFixed(1); }).join("L") + "Z"; }
 /* o: {terrain, B (own base spots), shade (both sides' home land), pick (slot being placed: home cells clickable), big} */
 /* While the Main Base is being placed, Drop pin moves to a corner with none of your home land under it. */
@@ -515,8 +522,7 @@ function planMap(side, x, o) {
   }).join("");
   h += enemySvg(side, o.enemy) + arrowSvg(x, side);
   /* only your own bases: the enemy's stay hidden until found */
-  SLOTS.forEach(function (q) { var p = B[q[0]]; if (!p) return; var m = E.hexMid(p[0], p[1]), r = q[0] === "main" ? 3.4 : 2.6;
-    h += '<g class="pbase ' + side + (o.pick === q[0] ? " on" : "") + '"><rect x="' + (m[0] * MC - r) + '" y="' + (m[1] * MC - r) + '" width="' + 2 * r + '" height="' + 2 * r + '" rx="1"/><text x="' + (m[0] * MC).toFixed(1) + '" y="' + (m[1] * MC + 1.4).toFixed(1) + '">' + q[2] + "</text></g>"; });
+  SLOTS.forEach(function (q) { var p = B[q[0]]; if (p) h += baseMark(side, p, o.pick === q[0]); });
   /* Mission analysis: each side's flag over its home land */
   var fl = o.flags ? E.SIDES.map(function (sd) { var m = root.SFUI && root.SFUI.flagSpot ? root.SFUI.flagSpot(sd) : E.hexMid.apply(null, homeMid(sd));
     return '<span class="pflag ' + sd + '" style="left:' + (m[0] / E.mapW() * 100).toFixed(2) + "%;top:" + (m[1] / E.mapH() * 100).toFixed(2) + '%">' + art("flag-" + sd + ".webp") + "<b>" + esc(NAME[sd]) + "</b></span>"; }).join("") : "";
@@ -822,7 +828,7 @@ function planHtml(plan, side, o) {
       SLOTS.map(function (q) { var p = picked[q[0]];
         var bk = "base:" + q[0], bon = o.tip === bk;
         return '<button type="button" class="ptile bcard' + (bon ? " on" : "") + '" data-act="p-tip" data-tip="' + bk + '" aria-pressed="' + bon + '">' + basePic(side) +
-          "<b>" + esc(q[1]) + '<small><i class="bmk ' + side + '">' + q[2] + "</i>" + (p ? esc(E.placeOf(p[0], p[1]).replace(/^./, function (c) { return c.toUpperCase(); })) : "Not placed") + "</small></b></button>"; }).join("") +
+          "<b>" + esc(q[1]) + '<small><i class="bmk bldg ' + side + '">' + (root.SFShape ? root.SFShape.svg("main") : "") + "</i>" + (p ? esc(E.placeOf(p[0], p[1]).replace(/^./, function (c) { return c.toUpperCase(); })) : "Not placed") + "</small></b></button>"; }).join("") +
       (q0(o.msg) ? '<p class="bperr">' + esc(o.msg) + "</p>" : "") +
       (picked.main ? '<div class="fogkey"><i class="lg buildsw ' + side + '"></i><small>Where your engineers can build</small></div>' : "") +
       '<div class="fogkey"><i class="lg fogsw"></i><small>Fog of war on day 1</small></div></div>',

@@ -403,8 +403,6 @@ button,input,select{font:inherit;color:inherit}
 .pmapbox svg{position:absolute;inset:0;width:100%;height:100%}
 .pmap-ov .sl{fill:none;stroke:rgba(255,255,255,.35);stroke-width:.03}
 .pmap-ov .st{fill:rgba(255,255,255,.7);font-size:.3px;font-weight:700}
-.pmap-ov .bs{stroke:#fff;stroke-width:.04} .pmap-ov .bs.usa{fill:#2563eb} .pmap-ov .bs.china{fill:#ea580c}
-.pmap-ov .bt{fill:#fff;font-size:.42px;font-weight:800;text-anchor:middle}
 .pmap-ov .it{fill:#fff;font-size:.36px;font-weight:700;text-anchor:middle;paint-order:stroke;stroke:#0b1d3a;stroke-width:.08}
 .pmap-ov .exm{fill:rgba(255,255,255,.5);font-size:2.7px;font-weight:900;letter-spacing:.12px;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:rgba(11,29,58,.5);stroke-width:.1}
 .pmap-ov .ct{fill:#e5e7eb;font-size:.3px;text-anchor:middle;paint-order:stroke;stroke:#0b1d3a;stroke-width:.07}
@@ -1203,7 +1201,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .mov .hpick:hover{fill:rgba(241,190,72,.45);stroke:var(--d250-pick);stroke-width:.8}
 .mov .hpick.bad{cursor:not-allowed;fill:rgba(0,0,0,.25)} .mov .hpick.bad:hover{fill:rgba(0,0,0,.35);stroke:rgba(255,255,255,.28);stroke-width:.35}
 .mov .pbase rect{stroke:#05080f;stroke-width:.8;pointer-events:none} .mov .pbase.usa rect{fill:var(--usa)} .mov .pbase.china rect{fill:var(--china)}
-.mov .pbase.on rect{stroke:var(--d250-pick);stroke-width:1.2}
+.mov .pbase{pointer-events:none} .mov .pbase .pbhex{fill:rgba(8,12,22,.55);stroke:var(--d250-pick);stroke-width:.9}
 .mov .pbase text{font:900 4.2px system-ui;fill:#fff;text-anchor:middle;pointer-events:none}
 .mov .carrow.unk{stroke-dasharray:3 2}
 .mov .cunk{font:900 8px system-ui;fill:#fde68a;text-anchor:middle;paint-order:stroke;stroke:#05080f;stroke-width:1.6;pointer-events:none}
@@ -1217,7 +1215,7 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .basepick .pmap.big{max-width:calc((100vh - 230px) * 1.3293)}
 .bpside{display:flex;flex-direction:column;gap:8px}
 /* the Main Base step's photo card, like Mission analysis's island cards (Captain Russell, 27 Dec 2026) */
-.bcard .bmk{display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:4px;font:900 11px system-ui;color:#fff;background:var(--usa)} .bcard .bmk.china{background:var(--china)}
+.bcard .bmk{flex:none;width:22px;height:22px}
 .bperr{margin:0;padding:6px 10px;border-radius:8px;background:rgba(241,190,72,.14);color:var(--d250-gold);font-weight:700;font-size:13px}
 .stepgo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px} .stepgo small{color:var(--d250-soft)}
 .steplock{margin:12px 0 0;font-weight:800;color:var(--d250-go)}

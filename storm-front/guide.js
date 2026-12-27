@@ -233,7 +233,7 @@ function mapSvg(side, example) {
   var o = '<svg class="pmap-ov" viewBox="0 0 ' + MW + " " + MH + '" aria-hidden="true">';
   SC.bases.filter(function (b) { return b.side === side; }).forEach(function (b) {
     var m = mid(b.x, b.y);
-    o += '<rect x="' + (m[0] - .4) + '" y="' + (m[1] - .4) + '" width=".8" height=".8" rx=".12" class="bs ' + b.side + '"/><text x="' + m[0] + '" y="' + (m[1] + .12) + '" class="bt">' + "M" + "</text>";
+    o += '<svg class="bldg ' + b.side + '" x="' + (m[0] - .45) + '" y="' + (m[1] - .45) + '" width=".9" height=".9" viewBox="0 0 100 100">' + (root.SFShape ? root.SFShape.art("main") : "") + "</svg>";
   });
   SC.islands.forEach(function (i) { var c = i.cells[0], m = mid(c[0], c[1]); o += '<text x="' + m[0] + '" y="' + (m[1] - .65) + '" class="it">' + esc(i.name) + "</text>"; });
   ((SC.tiles || {}).city || []).forEach(function (c) { if (!E.islandAt(c[0], c[1])) o += '<text x="' + mid(c[0], c[1])[0] + '" y="' + (mid(c[0], c[1])[1] + .8) + '" class="ct">' + esc(c[2]) + "</text>"; });
