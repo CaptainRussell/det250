@@ -41,25 +41,22 @@ const tap = async (F, sel, freeze) => { await F.hold(freeze); await F.p.evaluate
    in one picture: what you press and what it does. F.show, for the other screens, takes a list, so a button stays with its cards. */
 const act2 = a => '[data-act="' + a + '"]';
 const scenes = {
-  /* the random maps rolling (Captain Russell, 27 Dec 2026: more engaging than the one paper map), in test mode's White Cell view */
+  /* the random maps rolling (Captain Russell, 27 Dec 2026: more engaging than the one paper map), in test mode's White Cell view: a quick cycle through a few (his ask, same day) */
   maps: {
     solo: "test/",
     async play(F) {
-      /* a new map each time, of this layout and number of islands; null keeps the map and deals new island bonuses */
+      /* a new map of this layout and number of islands */
       const roll = async spec => {
         await F.hold(); await F.p.evaluate(spec => {
-          const E = window.SFEngine; if (!E.real) { E.real = E.newGame; E.newGame = o => E.real(Object.assign({}, o, { map: E.filmMap })); }
-          if (spec) E.filmMap = SFMap.resolveSpec(Object.assign({ seed: String(Math.floor(Math.random() * 1e9)) }, spec));
+          const E = window.SFEngine; if (!E.real) { E.real = E.newGame; E.newGame = o => E.real(Object.assign({}, o, { map: E.filmMap }, E.filmMap.seed === "271227" ? { seed: 271227 } : {})); }
+          E.filmMap = SFMap.resolveSpec(Object.assign({ seed: String(Math.floor(Math.random() * 1e9)) }, spec));
           document.querySelector("#mapSel").dispatchEvent(new Event("change", { bubbles: true }));
         }, spec);
       };
-      const rolls = async (n, list) => { if (n > 1) await roll(list[0]); F.cue(n); for (const s of n > 1 ? list.slice(1) : list) { await F.wait(.4, true); await roll(s); } await F.wait(1.8); };
-      await roll({ layout: "ew", n: 3 }); await F.show(".mapscroll", { gap: 0, cur: [1.2, 1.2] });
-      await rolls(1, [{ layout: "ew", n: 2 }, { layout: "ew", n: 4 }, { layout: "ew", n: 3 }]);
-      await rolls(2, [{ layout: "ns", n: 3 }, { layout: "ns", n: 2 }, { layout: "ns", n: 4 }, { layout: "ns", n: 3 }]);
-      await rolls(3, [{ layout: "nesw", n: 3 }, { layout: "nwse", n: 4 }, { layout: "nesw", n: 2 }, { layout: "nwse", n: 3 }]);
-      await rolls(4, [{ layout: "ew", n: 2 }]); await roll({ layout: "ew", n: 3 }); await F.wait(1.2); await roll({ layout: "ew", n: 4 }); await F.wait(1.8);
-      await rolls(5, [null, null, null, null]);
+      const first = { layout: "ew", n: 3, seed: "271227" };   /* it ends on the map it starts with, so the slide loops with no jump */
+      await roll(first); await F.show(".mapscroll", { gap: 0, cur: [1.2, 1.2] }); F.cue(1); await F.wait(1);
+      for (const s of [{ layout: "ns", n: 2 }, { layout: "nesw", n: 4 }, { layout: "ew", n: 2 }, { layout: "nwse", n: 3 }, { layout: "ns", n: 4 }]) { await roll(s); await F.wait(1); }
+      await roll(first); await F.wait(.5);
     }
   },
   jfacc: {

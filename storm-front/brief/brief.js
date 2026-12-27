@@ -91,14 +91,11 @@
           ["A live map with fog of war", "Each seat orders its own units", "The game keeps the score"]) +
         "</div></div>";
     },
-    /* 4 the random maps (Captain Russell, 27 Dec 2026): the maps roll, where the paper wargame had one */
+    /* 4 the random maps (Captain Russell, 27 Dec 2026): just the title and a quick cycle of maps, where the paper wargame had one */
     function (n) {
-      return '<div class="slide rs">' + kick("Wargaming", n) +
-        '<div class="rgrid"><div class="rleft">' +
-        '<h2 class="t in" style="--i:1">A new map every match</h2>' +
-        '<div class="rreal in" style="--i:2">The White Cell rolls it before planning starts.</div>' +
-        acts(["East against west", "North against south", "Corner to corner", "Two to four islands", "New island bonuses"], 3) + "</div>" +
-        '<div class="rright in" style="--i:2">' + clip("maps") + "</div></div></div>";
+      return '<div class="slide wide">' + kick("Wargaming", n) +
+        '<h2 class="t in" style="--i:1">Maps are generated randomly</h2>' +
+        '<div class="in" style="--i:2">' + clip("maps") + "</div></div>";
     },
     /* 5 the six seats */
     function (n) {
@@ -217,7 +214,7 @@
     function size() { sl.classList.toggle("big", big); bg.textContent = big ? "Smaller" : "Bigger"; }
     function frame() { if (!v.isConnected) { v.pause(); clearTimeout(again); return; } mark(); requestAnimationFrame(frame); }
     ["play", "pause", "ended"].forEach(function (e) { v.addEventListener(e, function () { play.textContent = v.paused ? "Play" : "Pause"; }); });
-    v.addEventListener("ended", function () { again = setTimeout(go, 3000); });
+    v.addEventListener("ended", function () { again = setTimeout(go, box.closest(".wide") ? 0 : 3000); });
     v.addEventListener("click", function () { if (!editing()) flip(); });
     play.onclick = flip; bg.onclick = function () { big = !big; size(); };
     bar.oninput = function () { to(+bar.value); };
