@@ -912,9 +912,14 @@ var TASKS = {
 function taskOf(u) { return u && u.task === "hunt" ? "hunt" : "sweep"; }
 /* Can this unit take a fighter task? Air superiority fighters and multirole jets (on any loadout; it counts on air-to-air). */
 function taskable(u) { var d = def(u); return !!(d && isAir(u) && d.aa); }
-/* China's Island missiles talent (Captain Russell, 25 Dec 2026): a garrison ashore on an island fires at one aircraft a day. */
-var ISL_MSL = {power: 3, range: 1};
-function islMissiles(st, u) { return !!u && u.type === "garrison" && u.alive !== false && !u.aboard && u.x != null && !!islandAt(u.x, u.y) && has(st, u.side, "islmsl"); }
+/* A garrison's anti-air shot (both sides, Captain Russell, 27 Dec 2026): one aircraft a day within a cell, wherever it stands ashore. */
+function flakOf(st, u) {
+  var f = u && u.alive !== false && !u.aboard && u.x != null && def(u).flak; if (!f) return null;
+  return {power: f.power, range: f.range + (has(st, u.side, "garrange") ? 1 : 0)};   /* Longer-range garrisons, a Chinese talent */
+}
+/* China's Point defense talent (27 Dec 2026): each Air Defense Site that stands fires at one aircraft a day. */
+var POINT_DEF = {power: 3, range: 2};
+function pointDefense(st, b) { return !!b && b.kind === "adsite" && !b.left && b.alive !== false && has(st, b.side, "pointdef"); }
 function aaRangeOf(st, u) { var d = def(u); return (d.aaRange || 1) + (d.aa && has(st, u.side, "firstlook") ? 1 : 0); }
 /* SAM reach: +1 on a Chinese base with Home defense, +1 on high ground. */
 function samRangeOf(st, u) {
@@ -928,7 +933,7 @@ function sensorOf(st, u, intel) {
   var d = def(u); intel = intel || 0;
   if (seaFog(st, u.x, u.y)) return {x: u.x, y: u.y, see: Math.min(1, d.see || 0), seeStealth: 1};   /* it sees only the next cell */
   var plus = ((d.kind === "ground" || d.kind === "decoy") && tileAt(u.x, u.y) === "hills" ? 1 : 0);
-  var es = sensing(st, u) ? 1 : 0;   /* Enhanced Sensors */
+  var es = sensing(st, u) || (d.flak && has(st, u.side, "garrange")) ? 1 : 0;   /* Enhanced Sensors, Longer-range garrisons */
   return {x: u.x, y: u.y, see: d.see + plus + intel + es, seeStealth: (d.seeStealth || 1) + plus + intel};
 }
 function sensors(st, side) {
@@ -1219,12 +1224,12 @@ function swarmed(st, a, at) {
    kind "sead": a multirole jet's anti-radiation missile at a SAM. */
 function odds(st, a, t, kind, ctx) {
   ctx = ctx || {};
-  var da = def(a), parts = [], net = 0;
+  var da = ctx.site ? {} : def(a), parts = [], net = 0;
   function add(label, n) { if (n) { parts.push([label, n]); net += n; } }
   var at = kind === "salvo" ? null : [a.x, a.y];
   if (kind === "aa") { add(da.short + " air-to-air", da.aa); add(def(t).short + " evades", -(def(t).evade || 0)); if (swarmed(st, a, ctx.at)) add("Swarm", 1); }
   if (kind === "sead") { add(da.short + " anti-radiation missile", 3); if (def(t).sam && samMode(t) === "sensors") add("Radar on (Enhanced Sensors)", 1); }
-  if (kind === "sam") { if (a.type === "garrison") add("Island missiles", ISL_MSL.power); else add(da.short, da.sam); add(def(t).short + " evades", -(def(t).evade || 0)); }
+  if (kind === "sam") { if (ctx.site) add("Point defense", POINT_DEF.power); else if (da.flak) add("Garrison anti-air", da.flak.power); else add(da.short, da.sam); add(def(t).short + " evades", -(def(t).evade || 0)); }
   if (kind === "intercept") {
     add(da.short, da.sam);
     if (ctx.salvoStealth) add("Stealthy missile", -1);
@@ -1232,8 +1237,7 @@ function odds(st, a, t, kind, ctx) {
   if (kind === "strike" || kind === "salvo") {
     add(kind === "salvo" ? (ctx.missile || "Cruise missile") : da.short + " strike", kind === "salvo" ? 4 : da.strike);
     if (has(st, a.side, "pods")) add("Targeting pods", 1);
-    var tx = ctx.target ? ctx.target[0] : t.x, ty = ctx.target ? ctx.target[1] : t.y;
-    if (kind === "salvo" && has(st, a.side, "sattgt") && satAreas(st, a.side).some(function (q) { return inZone(q, tx, ty); })) add("Satellite targeting", 1);
+    if (kind === "salvo" && has(st, a.side, "sattgt")) add("Missile Targeting", 1);
     if (t && t.parked) { var b = baseAt(st, t.x, t.y); if (b && b.posture === "dispersed") add("Dispersed base", -1); }
   }
   if (kind === "ground") { add(da.short + " ground fight", da.ground || 3); add("Close air support", Math.min(2, ctx.cas || 0)); }
@@ -1423,7 +1427,7 @@ function incomeFor(st, side, me) {
   });
   var dep = buildings(st, side, "depot").length;
   if (dep) { inc += SC.income.depot * dep; parts.push("supply depot" + (dep > 1 ? "s" : "") + " " + SC.income.depot * dep); }
-  if (has(st, side, "warres")) { inc += 1; parts.push("war reserves 1"); }
+  if (has(st, side, "warres")) { inc += 2; parts.push("war reserves 2"); }
   if (me === "logistics" && !focusPaid(st, side)) { inc += 4; parts.push("main effort logistics 4"); }
   return {total: inc, parts: parts};
 }
@@ -1918,16 +1922,12 @@ function resolve(prev, rawOrders) {
     offline[t.id] = true;
   });
 
-  /* 5. SAMs fire at aircraft their own radar sees. China's Shared radar adds what any
-     of its units sees, inside the SAM's own reach.
+  /* 5. SAMs fire at aircraft their own radar sees. 
      Run the gauntlet (Captain Russell, 21 Dec 2026, gameplay review): after that, a SAM also takes one shot at each
      enemy aircraft its own radar saw fly through its reach today (any cell of the flight after the start), as long
      as it has missiles left. */
   function radarSees(own, t) {   /* sea fog: over water, only the next cell */
     return sees(own, t) && (!seaFog(st, t.x, t.y) || dist(own.x, own.y, t.x, t.y) <= 1);
-  }
-  function sharedSees(s, t) {
-    return has(st, s.side, "netradar") && !!vis[s.side].units[t.id];
   }
   function passCell(s, own, rg, t) {
     var p = path[t.id]; if (!p) return null;
@@ -1943,7 +1943,7 @@ function resolve(prev, rawOrders) {
     var them = OTHER[s.side], rg = samRangeOf(st, s), own = {x: s.x, y: s.y, see: Math.max(d.see + (sensing(st, s) ? 1 : 0), rg), seeStealth: sensorOf(st, s, 0).seeStealth || 1}, most = d.samShots + (has(st, s.side, "layered") ? 1 : 0);
     var tgts = st.units.filter(function (t) {
       if (t.side !== them || !airborne(t) || dist(s.x, s.y, t.x, t.y) > rg) return false;
-      return radarSees(own, t) || sharedSees(s, t) || marked(s.side, t);   /* a tracked aircraft can't hide from a SAM in range */
+      return radarSees(own, t) || marked(s.side, t);   /* a tracked aircraft can't hide from a SAM in range */
     }).sort(function (p, q) { return ((marked(s.side, q) ? 1 : 0) - (marked(s.side, p) ? 1 : 0)) || (prioOf(SAM_PRIORITY, p) - prioOf(SAM_PRIORITY, q)) || (p.id < q.id ? -1 : 1); });
     var fired = 0;
     for (var pass = 0; pass < 2 && fired < most && magOf(s) > 0; pass++)
@@ -1965,17 +1965,20 @@ function resolve(prev, rawOrders) {
     });
   });
 
-  /* 5b. Island missiles (a Chinese talent, Captain Russell, 25 Dec 2026): each garrison ashore on an island fires once at an
-     aircraft it sees within 1 cell of it at the end of the flight. It has no radar for SEAD to silence and needs no reload. */
-  st.units.filter(function (s) { return islMissiles(st, s); }).forEach(function (s) {
-    var own = sensorOf(st, s, 0), t = st.units.filter(function (q) { return q.side === OTHER[s.side] && airborne(q) && dist(s.x, s.y, q.x, q.y) <= ISL_MSL.range && (radarSees(own, q) || marked(s.side, q)); })
+  /* 5b. Garrisons and Point defense (Captain Russell, 27 Dec 2026): each garrison ashore fires once at an aircraft it sees
+     within 1 cell of it at the end of the flight, and with China's talent each Air Defense Site fires once at one its side
+     sees within 2. Neither has a radar for SEAD to silence, and neither needs a reload. */
+  function flak(s, range, site, sees1, how) {
+    var t = st.units.filter(function (q) { return q.side === OTHER[s.side] && airborne(q) && dist(s.x, s.y, q.x, q.y) <= range && (sees1(q) || marked(s.side, q)); })
       .sort(function (p, q) { return ((marked(s.side, q) ? 1 : 0) - (marked(s.side, p) ? 1 : 0)) || (prioOf(SAM_PRIORITY, p) - prioOf(SAM_PRIORITY, q)) || byIdF(p, q); })[0];
     if (!t) return;
-    var o = odds(st, s, t, "sam", {mainEffort: ME[s.side], marked: marked(s.side, t)}), r = roll(o.pct);
+    var o = odds(st, s, t, "sam", {mainEffort: ME[s.side], marked: marked(s.side, t), site: site}), r = roll(o.pct);
     log({k: "sam", side: s.side, from: [s.x, s.y], at: [t.x, t.y], unit: s.id, target: t.id, pct: o.pct, roll: r.roll, hit: r.hit,
-      text: SIDE_NAME[s.side] + " " + s.label + " fires an island missile at " + t.label + " (" + o.pct + "%): " + (r.hit ? "hit." : "miss.")});
-    if (r.hit) hurt(t, 1, s.side, "island missile");
-  });
+      text: SIDE_NAME[s.side] + " " + how + " fires at " + t.label + " (" + o.pct + "%): " + (r.hit ? "hit." : "miss.")});
+    if (r.hit) hurt(t, 1, s.side, site ? "point defense" : "garrison");
+  }
+  st.units.forEach(function (s) { var f = flakOf(st, s), own; if (f) { own = sensorOf(st, s, 0); flak(s, f.range, false, function (q) { return radarSees(own, q); }, s.label); } });
+  (st.buildings || []).forEach(function (b) { if (pointDefense(st, b)) flak(b, POINT_DEF.range, true, function (q) { return !!vis[b.side].units[q.id]; }, BLD.adsite.name); });
 
   /* 6. Strikes by aircraft, then cruise missile salvos and DF-26 shots */
   /* What a strike at a cell hits: the unit its side tracks today, else the named target if the side can see it, else the most costly thing it can
@@ -2640,7 +2643,7 @@ var Engine = {
   unitCost: unitCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
   placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, xpFor: xpFor, xpOf: xpOf, gainXp: gainXp, XP: XP, learnWhy: learnWhy, learn: learn, BRANCHES: SF.BRANCHES, projected: projected, fieldAt: fieldAt, padAt: padAt, makerOf: makerOf, fieldCells: fieldCells, islandOwner: islandOwner, isCoast: isCoast,
-  inStorm: inStorm, solarStorm: solarStorm, seaFog: seaFog, seaCell: seaCell, windMove: windMove, windFuel: windFuel, spotOf: spotOf, middleIsland: middleIsland, islandSupply: islandSupply, islandXp: islandXp, alliesOf: alliesOf, allyPick: allyPick, ALLIES: ALLIES, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, islMissiles: islMissiles, ISL_MSL: ISL_MSL, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, rapidFire: rapidFire, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, plainDecoy: plainDecoy, lockLooks: lockLooks, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, cargoRoom: cargoRoom, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
+  inStorm: inStorm, solarStorm: solarStorm, seaFog: seaFog, seaCell: seaCell, windMove: windMove, windFuel: windFuel, spotOf: spotOf, middleIsland: middleIsland, islandSupply: islandSupply, islandXp: islandXp, alliesOf: alliesOf, allyPick: allyPick, ALLIES: ALLIES, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, flakOf: flakOf, pointDefense: pointDefense, POINT_DEF: POINT_DEF, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, rapidFire: rapidFire, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, plainDecoy: plainDecoy, lockLooks: lockLooks, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, cargoRoom: cargoRoom, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
   BLD_HP: BLD_HP, REACH: REACH, MAKE: MAKE, makeLeft: makeLeft, makes: makes, allBuildings: allBuildings, buildingAt: buildingAt, siteWhy: siteWhy, siteBase: siteBase, siteCells: siteCells, queuedSites: queuedSites, openSite: openSite, joinsSite: joinsSite, crewOf: crewOf, atOutpost: atOutpost, addBuilding: addBuilding, bldHp: bldHp, seatOf: seatOf, hurtAt: hurtAt, INJECT_FROM: INJECT_FROM,
