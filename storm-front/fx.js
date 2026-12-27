@@ -875,7 +875,7 @@ function play(map, events, opts) {
       case "build":
         if (/Outpost \d+ is open/.test(e.text || "")) return outpostOpen(layer, at, e.side).then(function () { return openUp(map, e); });
         cue("build", at);
-        return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, e.what === "opwork" ? "OUTPOST STARTED" : (E.BUILDINGS[e.what] ? E.BUILDINGS[e.what].name.toUpperCase() + " " : "") + (e.what === "opwork" ? "" : "BUILT"), e.side, 1100)])
+        return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, e.what === "opwork" ? "OUTPOST STARTED" : e.what === "sitework" ? ((/ starts an? (.+?)\. It is/.exec(e.text || "") || ["", "Building"])[1] + " started").toUpperCase() : (E.BUILDINGS[e.what] ? E.BUILDINGS[e.what].name.toUpperCase() + " " : "") + (e.what === "opwork" ? "" : "BUILT"), e.side, 1100)])
           .then(function () { return openUp(map, e); });
       case "listen": cue("radar", at); return ring(layer, at, "go", 26, 700).then(function () { return openUp(map, e); });
       case "arrive": cue("arrive", at); return Promise.all([ring(layer, at, e.side, 18, 550), floatText(layer, at, "NEW", e.side, 800)]);

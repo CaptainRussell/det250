@@ -40,7 +40,7 @@ var REFS = {
     ideas: ["Combat support readies, sustains and protects the force: no sortie flies without fuel, munitions, maintenance and a runway.",
       "Installations are weapon systems: their defense and recovery decide how long a force can keep fighting.",
       "Sustainment is planned ahead: shortfalls show up days after the decision that caused them."],
-    game: "Each staff seat asks for the building that unlocks its own units: the Air Mobility Hangar for the DIRMOBFOR, the ISR Operations Center for the A2, Squadron Operations for the A3; the A4/A7 asks for the Civil Engineer Squadron and support buildings, approves every building and repairs runways. The A4/A7 also sends the engineer team to build Outposts, small bases that bring in supply. Income comes from bases and islands."},
+    game: "Engineer teams put up every building: the Air Mobility Hangar for the DIRMOBFOR, the ISR Operations Center for the A2, Squadron Operations for the A3 and the Air Defense Site for the A4/A7. Each building then makes that seat's units. The A4/A7 approves buildings and the JFACC approves units."},
   "afdn1-21": {num: "AFDN 1-21", title: "Agile Combat Employment", site: AF, seats: ["DIRMOBFOR", "A4/A7", "JFACC"],
     ideas: ["Agile combat employment moves forces between a network of main and smaller locations to keep the adversary guessing and still generate air power.",
       "Dispersal complicates enemy targeting, at the cost of more logistics to sustain the spread-out force.",
@@ -75,9 +75,10 @@ function jobs(seat, side) {
   switch (seat) {
   case "JFACC": return [
     [v("br-coa"), "Lock in the COA", "Planning", "The A5/A9 builds three COAs. You pick the one your staff will fly, and it can't change after that."],
-    ["br-command", "Approve requests", "Every day", "Every unit, base repair, satellite photo and Track and Target waits for your yes or no. The A4/A7 approves buildings."],
+    ["br-command", "Approve requests", "Every day", "Every unit, repair, satellite photo and Track and Target waits for your yes or no. The A4/A7 approves buildings."],
     [v("i-allies"), "Pick an ally", "When allies arrive", "If the Allied reinforcements inject is drawn, you choose what joins your Main Base."]];
   case "DIRMOBFOR": return [
+    [C.unitArt(cn ? "cneng" : "redhorse", side), "Build with your engineers", "Every day", "You have one engineer team. Click it, pick a building, then right click a lit tile. The A4/A7 approves it. An airlifter carries the team to an island to build an Outpost."],
     [v("u-lift"), "Load and fly cargo", "Every day", "Pick what waits in the airlifter's cell and lock it in: a garrison and an engineer team together, or a SAM battery, which takes 2 spaces."],
     [E.UNITS.garrison && C.unitArt("garrison", side), "Land on an island", "Every day", "Land the garrison and the engineers together. The garrison attacks any enemy ashore and protects the engineers while they build the Outpost that claims the island."],
     [v("u-boom"), "Refuel aircraft", "Every day", "End a tanker's move within " + C.TREACH + " cells of the aircraft that need fuel, and choose which ones it serves first."]];
@@ -93,11 +94,12 @@ function jobs(seat, side) {
     [ch("sead"), "SEAD", "Loadout", C.LOADOUT_FX.sead],
     [cn ? "cj20" : "jassm", "Cruise missiles", "Bombers", "A bomber fires a salvo from up to " + U[cn ? "h6k" : "b2"].salvoRange + " cells away. It hits 70% of the time for 2 damage, unless a SAM stops it."]];
   case "A4/A7": return [
+    [C.unitArt(cn ? "cneng" : "redhorse", side), "Build with your engineers", "Every day", "Click an engineer team, pick a building, then right click a lit tile. The team stays put until it is done. Two teams on one tile finish a two day job in one."],
     post("sensors"), post("rapid"),
     ["u-mags", "Reload", "Every day", "A SAM holds 4 missiles. You have 2 reloads a day to fill a SAM or give a parked bomber a salvo."],
-    ["base-op-" + side, "Build an Outpost", "Engineer team", "An Outpost on an island claims it, for " + E.SCORE.island + " VP a day. It opens at the end of the next day, costs " + E.BUILDINGS.outpost.cost + " supply and brings in " + SC.income.forward + " supply a day."],
-    [v("u-rrr"), "Repair a base", "Engineer team", "Park the team on a damaged base. By the end of the next day the runway is open and up to " + E.FIX_HP + " hit points are back."],
-    ["br-command", "Approve buildings", "Every day", "Every building the staff asks for waits for your yes or no."]];
+    ["base-op-" + side, "Build an Outpost", "Engineer team", "An Outpost on an island claims it, for " + E.SCORE.island + " VP a day. Aircraft refuel and are repaired there. It opens at the end of the next day and costs " + E.BUILDINGS.outpost.cost + " supply."],
+    [v("u-rrr"), "Make repairs", "Engineer team", "Park the team on a damaged base or building. For a base, by the end of the next day the runway is open and up to " + E.FIX_HP + " hit points are back."],
+    ["br-command", "Approve buildings", "Every day", "Every building an engineer team wants to start waits for your yes or no."]];
   case "A5": return [
     [v("br-coa"), "Build three COAs", "Planning", "Lead the staff through the planning steps, build three COAs and recommend one to the JFACC."],
     [cn ? "tal-tel" : "tal-firstlook", "Pick the talents", "Modernization", "You choose every talent on your side's Modernization tree. Pick the first in planning, then spend 1 research point on each one after that. A talent works at once."],
@@ -110,7 +112,7 @@ function jobs(seat, side) {
 function cards(seat, side) {
   var C = root.SFUI, B = E.BUILDINGS, out = [];
   var add = function (id, name, items) { if (items.length) out.push({id: id, name: name, items: items.map(function (q, n) { q.id = id + n; return q; })}); };
-  add("u", "Units you order", Object.keys(U).filter(function (k) { var d = U[k]; return d.seat === seat && d.kind !== "space" && (d.side === side || d.side === "both"); })
+  add("u", "Units you order", Object.keys(U).filter(function (k) { var d = U[k]; return (d.seat === seat || (d.eng && seat === "DIRMOBFOR")) && d.kind !== "space" && (d.side === side || d.side === "both"); })
     .map(function (k) { return {art: C.unitArt(k, side), name: U[k].name, kind: C.JOB[k] || U[k].role, text: C.unitText(k), unit: k}; }));
   add("j", "What you do", jobs(seat, side).map(function (q) { return {art: q[0], name: q[1], kind: q[2], text: q[3]}; }));
   if (seat === "A5") {
@@ -122,7 +124,7 @@ function cards(seat, side) {
   }
   /* a building belongs to the seat whose production building it grows from, as in Force Development */
   var home = function (k) { while (B[k].needs) k = B[k].needs; return E.itemSeat("bld:" + k); };
-  add("b", "Buildings you ask for", Object.keys(B).filter(function (k) { return (B[k].where === "base" || B[k].where === "place") && !/^Off sale/.test(B[k].text) && home(k) === seat; })
+  add("b", "Buildings you need", Object.keys(B).filter(function (k) { return !B[k].team && home(k) === seat; })
     .map(function (k) { return {art: C.itemArt("bld:" + k, side), name: B[k].name, kind: "Building", text: B[k].text, bld: k}; }));
   return out;
 }
@@ -293,11 +295,11 @@ function packetHtml(side, example) {
   h += '<section class="ppage"><h3>2. Intelligence report</h3><p class="note">Prepared for the ' + NAME[side] + " staff. Assessed from before the crisis: expect it to be out of date once the match starts.</p>" +
     "<h4>Enemy forces (" + NAME[them] + ")</h4><table class=\"gtable\"><tbody>" + forceList(them) + "</tbody></table>" +
     "<h4>What they can modernize</h4><p>The enemy opens these talents during the match, each branch from left to right. You never see which ones they pick.</p><ul>" + talentLine(them) + "</ul>" +
-    "<h4>Enemy space</h4><p>Their recon satellite is overhead every day, as yours is. Each photo shows the cell they pick and the ring around it as it is at that moment.</p>" +
+    "<h4>Enemy space</h4><p>Their recon satellite is overhead every day once their Data-link stands, as yours is. Each photo shows the cell they pick and the ring around it as it is at that moment.</p>" +
     "<h4>Questions for your A2</h4><ul><li>Which island will they go for first, and how fast can they get a garrison and engineers there?</li><li>Where will their SAMs and early warning jet be, and which routes do their SAMs cover?</li><li>What is their most dangerous course of action against our nearest island?</li></ul></section>";
   h += '<section class="ppage"><h3>3. Your force laydown (' + NAME[side] + ")</h3><table class=\"gtable\"><tbody>" + forceList(side) + "</tbody></table>" +
-        "<p>Your force starts small, with one Main Base and no buildings; Force Development unlocks the rest. Each seat asks for its own: the DIRMOBFOR an Air Mobility Hangar (tankers, airlift), the A2 an ISR Operations Center (drones, radar planes, decoys), the A3 Squadron Operations (fighters) and the A4/A7 a Civil Engineer Squadron (SAMs, engineer teams, support buildings), then a Weapons Storage Area after Squadron Operations (bombers). The A4/A7 approves each building, ready the next day; each seat then asks for its own units (the JFACC approves), which arrive at that building's base. You start with " + SC.startSupply[side] + " supply. Income each day: " + SC.income.main + " from the Main Base, " + SC.income.forward + " from each Outpost with an open runway, and " + SC.income.island + " for each island you claim, plus that island's own bonus (dealt at random each game, listed with the islands).</p>" +
-    "<h4>Outposts</h4><p>An Outpost is a small base your engineer team builds for " + E.BUILDINGS.outpost.cost + " supply. An Outpost on an island is what claims the island for your side, one to an island; you can also have up to " + E.OUTPOST_HOME + " on your own coast. The DIRMOBFOR flies the team to an island, or the A4/A7 drives it to a site on your own land. It stays put while it works, and the Outpost opens at the end of the next day. It brings in " + SC.income.forward + " supply a day, and gives your aircraft a place to refuel and park and your buildings a place to stand. It has " + E.BASE_HP.forward + " hit points (a Main Base has " + E.BASE_HP.main + "); if it falls, everything built on it is gone.</p>" +
+        "<p>Your force starts small, with one Main Base and two engineer teams, one for the A4/A7 and one for the DIRMOBFOR. The teams put up every building, each on its own tile near your bases, and the A4/A7 approves each one. Buildings make your units, up to " + E.MAKE + " a day each: the Air Mobility Hangar makes tankers and airlifters, the ISR Operations Center drones, radar planes and decoys, Squadron Operations fighters, the Weapons Storage Area bombers and the Air Defense Site SAMs. The Main Base makes engineer teams and garrisons. The Data-link opens your satellite, and each Supply depot brings in " + SC.income.depot + " supply a day. Click a building to see what it makes; the seat that flies the unit asks for it and the JFACC approves. A building has " + E.BLD_HP + " hit points, the enemy can strike it, and an engineer team can repair it. You start with " + SC.startSupply[side] + " supply. Income each day: " + SC.income.main + " from the Main Base, " + SC.income.depot + " from each Supply depot, and " + SC.income.island + " for each island you claim, plus that island's own bonus (dealt at random each game, listed with the islands).</p>" +
+    "<h4>Outposts</h4><p>An Outpost is a small base your engineer team builds for " + E.BUILDINGS.outpost.cost + " supply. An Outpost on an island is what claims the island for your side, one to an island; you can also have up to " + E.OUTPOST_HOME + " on your own coast. The DIRMOBFOR flies the team to an island, or the A4/A7 drives it to a site on your own land. It stays put while it works, and the Outpost opens at the end of the next day. It gives your aircraft a place to refuel and be repaired, and your buildings more ground to stand on. It has " + E.BASE_HP.forward + " hit points (a Main Base has " + E.BASE_HP.main + "); if it falls, the buildings it serves go with it.</p>" +
     "<h4>Garrisons</h4><p>A garrison protects the engineers and the Outpost on its island. Once a day it attacks one enemy there: enemy troops first, then engineers and SAMs, then the Outpost. It hits " + E.pctFor(E.UNITS.garrison.ground) + "% of the time, and each of your strike aircraft that ends the day next to the island adds 15%, up to two.</p>" +
     "<h4>Modernization: the A5/A9 picks the talents</h4><p>Your side has its own talent tree, in three branches. The A5/A9 chooses every talent on it: the first during planning, then one for each research point your side earns. Talk with your A5/A9 about what your seat needs.</p><p> You start with " + SC.startResearch[side] + " research point" + (SC.startResearch[side] === 1 ? "" : "s") + ". Your side earns XP: " + E.XP.day + " every day, " + E.XP.island + " for each island you claim, " + E.XP.kill + " for each enemy unit or building destroyed and " + E.XP.effort + " from the Research main effort. Every " + E.XP.bar + " XP fills the bar and gives 1 research point. A talent works as soon as the A5/A9 picks it, and it opens the next one down its branch.</p>" + treeList(side) + "</section>";
   h += '<section class="ppage"><h3>4. Objectives and scoring</h3><p>There are two ways to win: the most points after ' + SC.turns + " days, or destroying the enemy Main Base, which ends the match at once. Nothing anyone writes or says changes the score.</p><ul>" +

@@ -2909,3 +2909,39 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 /* one unit type is open in the bar: the way back glows, so it never looks like the usual screen (Captain Russell, 27 Dec 2026) */
 .fsback{border-color:var(--d250-pick);color:var(--d250-pick);animation:sfUrgent 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.fsback{animation:none;box-shadow:0 0 0 2px var(--d250-pick)}}
+
+/* ---------- base building (Captain Russell, 27 Dec 2026: engineer teams put buildings up on their own tiles) ---------- */
+.bldg.usa,.legend .bldg.usa{--ua:#a5d0ff;--ub:#3d86ee;--uk:#071326}
+.bldg.china{--ua:#ffc48f;--ub:#ec7413;--uk:#241003}
+.bldg .ushape{--ua:inherit;--ub:inherit;--uk:inherit;display:block;width:100%;height:100%}
+.cl .bldg{position:absolute;z-index:1;left:50%;top:50%;width:76%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
+.cl .bldg.shared{left:30%;top:32%;width:56%}
+.cl .bldg.site{opacity:.72} .cl .bldg.site .ushape{filter:grayscale(.75)}
+.cl .bldg.site::after{content:"";position:absolute;inset:6%;border:2px dashed #f1be48;border-radius:8px}
+.cl .bldg.stale{opacity:.5}
+.cl.fog .bldg.stale{opacity:.6}
+.cl .bldg .bhp{position:absolute;left:16%;right:16%;bottom:2%}
+.plan.bplan{left:calc(var(--px) * var(--c));top:calc(var(--py) * var(--c));width:var(--c);height:var(--c);display:grid;place-items:center;border:0;background:none;box-shadow:none;padding:0;transform:none;opacity:.95}
+.plan.bplan .bldg{width:72%;aspect-ratio:1} .plan.bplan.wait .bldg{outline:2px dashed #f1be48;outline-offset:-3px;border-radius:9px;background:rgba(10,12,18,.35)}
+.legend .bldg,.mapkey .bldg{display:inline-block;width:1.7em;height:1.7em;vertical-align:-.45em}
+/* what a building makes */
+.mkl{display:flex;flex-direction:column;gap:6px}
+.mkr{display:flex;align-items:center;gap:9px;padding:6px;border:1px solid var(--d250-line-strong);border-radius:10px;background:rgba(255,255,255,.03)}
+.mkr.on{border-color:var(--d250-pick)}
+.cb-sel .bdet .mkr .uthumb,.mkr .uthumb{flex:none;aspect-ratio:auto;width:74px;height:42px;border-radius:7px;overflow:hidden} .mkr .uthumb img{width:100%;height:100%;object-fit:cover}
+.mkt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px} .mkt b{font-size:13.5px;line-height:1.15}
+.mkt small{display:flex;flex-wrap:wrap;gap:2px 9px;font-size:12px;color:var(--d250-soft)}
+.mkt em{font-style:normal;font-size:12px;color:var(--d250-pick)} .mkt em.gwhy{color:#f5a524} .mkt .lnk{font-size:12px}
+.mkr .btn{flex:none}
+/* what an engineer team can build */
+.bldp{margin-top:4px} .bldp .pcard b{font-size:11.5px} .bldp .pcard small{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:11px}
+.bldp .pcard small svg{width:11px;height:11px;flex:none} .bldp .pcard i{font-style:normal;color:#4ade80;font-weight:700}
+.mvline.todo{color:#f5a524}
+.bldp .pcard{position:relative} .bldp .pcard .bon,.botile i{position:absolute;top:4px;left:4px;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;background:var(--d250-pick);color:var(--d250-on-pick,#1b1b1d);font:800 12px/1 inherit;font-size:12px;font-style:normal;font-weight:800}
+/* the build order on the Main Base planning step */
+.bohd{margin:14px 0 6px;font-size:15px} .bohd small{color:var(--d250-soft);font-weight:600;font-size:12.5px;margin-left:4px}
+.bogrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.botile{position:relative;display:block;padding:0 0 5px;border:2px solid var(--d250-line-strong);border-radius:10px;overflow:hidden;background:var(--d250-surface-2);color:var(--d250-ink);text-align:left;cursor:pointer}
+.botile img{display:block;width:100%;height:58px;object-fit:cover} .botile b{display:block;padding:4px 7px 0;font-size:12px;line-height:1.15}
+.botile.on{border-color:var(--d250-pick)} .botile.dimc{opacity:.45}
+@media (max-height:900px){.botile img{height:40px} .bohd{margin:8px 0 4px}}

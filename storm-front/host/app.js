@@ -227,7 +227,7 @@ function tpPick() {
        (Captain Russell, 23 Dec 2026). It keeps the scenario's Main Base spot. */
     var SI = SFPlan.SI, a5 = isTP(s + ":A5"), k0 = SFBot.pickCoa(sty);
     if (a5 && p.step < SI.bases) { p.step = SI.bases; p.pick.first = p.pick.first || SFBot.pickTalent(sty, s); p.pick.perk = p.pick.perk || SFBot.pickPerk(s); }
-    if (a5 && p.step <= SI.coas) p.bases = E.defaultBases(s);
+    if (a5 && p.step <= SI.coas) { p.bases = E.defaultBases(s); if (p.order.length < E.ORDER_N) p.order = SFPlan.SCH[k0].build.slice(); }
     if (a5 && p.step <= SI.coas && !p.coas.some(Boolean)) {
       [k0].concat(["hop", "sweep", "base"].filter(function (k) { return k !== k0; })).slice(0, 3).forEach(function (k, i) { p.coas[i] = SFPlan.newCoa(s, k, p.bases); });
       p.pick.rec = 0;
@@ -305,6 +305,7 @@ function tpTidy(s) {
 /* a staff's plan becomes its side of the game: its Main Base spot first, then its COA, its perk and its first talent */
 function planInto(g, s, P, k, pk) {
   if (P.step > SFPlan.SI.bases) E.setBases(g, s, SFPlan.basesOf(P, s));
+  E.setOrder(g, s, P.order);
   if (k) E.setCoa(g, s, k);
   if (pk) E.setPerk(g, s, pk);
   if (P.pick.first && !E.has(g, s, P.pick.first)) E.learn(g, s, P.pick.first);
@@ -327,7 +328,7 @@ function startTurn() {
   });
   /* the after action review starts from where the staffs put their Main Bases */
   if (H.game.turn === 1) H.snaps = [SFPlan.snap(H.game)];
-  H.phase = "orders"; H.left = null; H.deadline = now() + H.secs * 1000;
+  H.phase = "orders"; H.left = null; H.deadline = now() + daySecs() * 1000;
   H.drafts = {usa: blank(), china: blank()};
   botDraft();
   pushAll(); SFFX.banner("Day " + H.game.turn + " of " + H.game.turns, "Orders are open", "gold");
@@ -443,7 +444,10 @@ function planProg() {
     return '<div class="brow"><span><span class="dot ' + s + '"></span><b>' + NAME[s] + '</b><div class="pprog">' + tags + coaLine(p, s, H.phase !== "lobby" ? '<button type="button" class="btn sm" data-act="opord" data-side="' + s + '">Show the plan</button>' : "") + "</div></span></div>";
   }).join("");
 }
-function secsSel() { return '<label class="fld">Order time per day <select data-act="secs">' + [120, 180, 240, 300].map(function (s) { return '<option value="' + s + '"' + (H.secs === s ? " selected" : "") + ">" + s / 60 + " minutes</option>"; }).join("") + "</select></label>"; }
+/* the building days are short on the clock (Captain Russell, 27 Dec 2026: a slower start shouldn't mean a longer match) */
+var QUICK_DAYS = 3, QUICK_SECS = 120;
+function daySecs() { return H.quick !== false && H.game.turn <= QUICK_DAYS ? Math.min(H.secs, QUICK_SECS) : H.secs; }
+function secsSel() { return '<label class="fld">Order time per day <select data-act="secs">' + [120, 180, 240, 300].map(function (s) { return '<option value="' + s + '"' + (H.secs === s ? " selected" : "") + ">" + s / 60 + " minutes</option>"; }).join("") + "</select></label>" + (H.game && H.game.turn <= QUICK_DAYS ? '<label class="chk"><input type="checkbox" data-act="quick"' + (H.quick !== false ? " checked" : "") + "> 2 minutes for days 1 to " + QUICK_DAYS + "</label>" : ""); }
 function phaseCard() {
   var ph = H.phase, h = '<section class="card"><h3>' + phaseTitle() + "</h3>";
   if (ph === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [600, 900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + "</select></label>" +
@@ -670,6 +674,7 @@ function onPanel(act, t) {
   if (act === "map-roll") return setMap();
   if (act === "days") { if (H.phase === "lobby" && E.setDays(H.game, t.value)) pushAll(); return; }
   if (act === "secs") { H.secs = +t.value; save(); return; }
+  if (act === "quick") { H.quick = t.checked; save(); return; }
   if (act === "tp-on") return fillTestPlayers(true);
   if (act === "tp-off") return fillTestPlayers(false);
   if (act === "tp-level") { H.tpLevel = H.tpLevel || {}; H.tpLevel[t.dataset.side] = t.value; save(); return; }
