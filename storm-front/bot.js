@@ -98,7 +98,7 @@ function orders(game, side, opts) {
       var t = mine.filter(function (u) { return U[u.type].eng && !u.aboard && !u.work && !o.units[u.id] && (u !== flyer || b.runway === "cratered") && (!away(u) || b.runway === "cratered"); }).sort(function (p, q) { return away(p) - away(q); })[0]; if (!t) return;
       if (!away(t)) { if (supply - spent >= E.fixCost(st, side)) { o.units[t.id] = {fix: true}; spent += E.fixCost(st, side); } return; }
       var go = E.moveCells(game, t, o).slice().sort(function (p, q) { return E.dist(p[0], p[1], b.x, b.y) - E.dist(q[0], q[1], b.x, b.y); })[0];
-      if (go && E.dist(go[0], go[1], b.x, b.y) < away(t)) o.units[t.id] = {to: go};
+      if (go && E.dist(go[0], go[1], b.x, b.y) < away(t)) { o.units[t.id] = {to: go}; if (go[0] === b.x && go[1] === b.y && supply - spent >= E.fixCost(st, side)) { o.units[t.id].fix = true; spent += E.fixCost(st, side); } }
     });
 
   /* move helpers */

@@ -568,14 +568,14 @@ function pack(g, c) {
     for (const s of ["usa", "china"]) for (const style of B.STYLES) { const o = B.orders(d.g, s, { seed: 3, style });
       d.g.units.filter(u => u.side === s && E.isAir(u)).forEach(u => { const e = (o.units[u.id] || {}).to || [u.x, u.y]; if (E.inStorm(d.g, e[0], e[1])) bad++; }); }
     ok(!bad, "computer staffs fly their aircraft out of the typhoon (" + bad + " left in it)"); }
-  // earthquake: 1 off every base and Outpost, no crater; the last point goes, a Main Base ends the match
-  { const op = h => { h.bases.uop = { id: "uop", side: "usa", kind: "forward", x: 12, y: 3, name: "USA Outpost 1", runway: "open", hp: 1 }; h.buildings.push({ id: "bq", side: "usa", kind: "sqops", place: "uop", x: 12, y: 3, alive: true }); };
+  // earthquake: 2 off every base and Outpost, no crater; at 2 or fewer it falls, a Main Base ends the match
+  { const op = h => { h.bases.uop = { id: "uop", side: "usa", kind: "forward", x: 12, y: 3, name: "USA Outpost 1", runway: "open", hp: 2 }; h.buildings.push({ id: "bq", side: "usa", kind: "sqops", place: "uop", x: 12, y: 3, alive: true }); };
     const d = drawn("quake", "q1", op), mb = s => Object.values(d.g.bases).find(b => b.side === s && b.kind === "main");
-    ok(["usa", "china"].every(s => mb(s).hp === E.BASE_HP.main - 1 && mb(s).runway !== "cratered"), "an earthquake takes 1 hit point off both Main Bases and leaves the runways open");
-    ok(!d.g.bases.uop && !d.g.buildings.find(b => b.id === "bq").alive && !d.g.vp.china && !d.g.over, "an Outpost on its last point falls with its buildings, for no points");
+    ok(["usa", "china"].every(s => mb(s).hp === E.BASE_HP.main - 2 && mb(s).runway !== "cratered"), "an earthquake takes 2 hit points off both Main Bases and leaves the runways open");
+    ok(!d.g.bases.uop && !d.g.buildings.find(b => b.id === "bq").alive && !d.g.vp.china && !d.g.over, "an Outpost on 2 points falls with its buildings, for no points");
     ok(!E.eventsFor(d.g, d.ev, "china").some(e => /USA/.test(e.text)), "the other side isn't told about it");
-    const one = s => h => { Object.values(h.bases).forEach(b => { if (s.includes(b.side) && b.kind === "main") b.hp = 1; }); };
-    const k = drawn("quake", "q2", one(["usa"])).g; ok(k.over && k.winner === "china" && k.wonBy === "base", "a Main Base on its last point is destroyed and the match ends");
+    const one = s => h => { Object.values(h.bases).forEach(b => { if (s.includes(b.side) && b.kind === "main") b.hp = 2; }); };
+    const k = drawn("quake", "q2", one(["usa"])).g; ok(k.over && k.winner === "china" && k.wonBy === "base", "a Main Base on 2 points is destroyed and the match ends");
     const b2 = drawn("quake", "q3", h => { one(["usa", "china"])(h); h.vp.usa = 5; }).g; ok(b2.over && b2.winner === "usa" && b2.wonBy === "points", "both at once: the points decide"); }
   // solar storm: one-cell photos
   { const d = drawn("solar"); ok(E.zoneCells(E.satBox(d.g, "usa", [8, 5])).length === 1 && E.zoneCells(E.satBox(d.g, "china", [8, 5])).length === 1, "solar storm: a satellite photo is one cell"); }
@@ -952,8 +952,15 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   // damage, repair and the enemy's memory of it
   { const h = structuredClone(g), b = E.buildings(h, "usa", "sqops")[0]; b.hp = 1; h.supply.usa = 10; const t = eng(h);
     t.x = b.x; t.y = b.y; ok(E.hurtAt(h, "usa", b.x, b.y) === b && E.fixCost(h, "usa", t) === 1, "a damaged building can be repaired for 1");
-    let q = pin(E.resolve(h, { usa: { units: { [t.id]: { fix: true } } } }).state); q = E.resolve(q, {}).state;
-    ok(E.buildings(q, "usa", "sqops")[0].hp === E.BLD_HP, "and is back to full by the end of the next day"); }
+    const s0 = h.supply.usa, inc = E.resolve(structuredClone(h), {}).state.supply.usa - s0;
+    let q = pin(E.resolve(h, { usa: { units: { [t.id]: { fix: true } } } }).state);
+    ok(E.buildings(q, "usa", "sqops")[0].hp === E.BLD_HP && !E.unitById(q, t.id).work && q.supply.usa === s0 + inc - 1, "and is back to full the same day, with the team free again");
+    // from another tile: drive there and repair it the same day
+    const from = E.moveCells(h, t).find(c => E.dist(c[0], c[1], b.x, b.y) === E.UNITS[t.type].move || E.dist(c[0], c[1], b.x, b.y) === 1); t.x = from[0]; t.y = from[1];
+    const go = { [t.id]: { to: [b.x, b.y], fix: true } }, two = h.units.filter(u => E.UNITS[u.type].eng && u.side === "usa")[1];
+    ok(!E.validate(h, "usa", { units: go, approve: { [E.buildKey(h, t.id, go[t.id])]: true } }).errors.length && E.spendsOf(h, "usa", { units: go })[0].cost === 1, "a team may move to a building and repair it in one day");
+    q = E.resolve(h, { usa: { units: go } }).state; ok(E.buildings(q, "usa", "sqops")[0].hp === E.BLD_HP && E.unitById(q, t.id).x === b.x, "it drives there and the building is back to full that day");
+    if (two) { two.x = b.x; two.y = b.y; ok(/Another team/.test(E.fixWhy(h, "usa", two, { units: go })), "one team to a repair, also when it is still on its way"); } }
   ok(Object.keys(E.BUILDINGS).filter(k => E.BUILDINGS[k].days > 1).sort().join() === "outpost,wsa", "only an Outpost and the Weapons Storage Area take 2 days");
   // losing the building locks its units again
   g.buildings.find(b => b.kind === "sqops").alive = false;
@@ -1213,11 +1220,11 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     mb.runway = "cratered"; mb.hp = 3;
     const off = structuredClone(h); put(off, mb.x + (s === "usa" ? 1 : -1), mb.y, s); off.bases = structuredClone(h.bases);
     ok(/on one of your bases/.test(errs(off, fix(off))[0] || ""), s + ": the team must stand on the base");
-    ok(E.spendsOf(h, s, fix(h)[s])[0].cost === 2 && E.spendsOf(h, s, fix(h)[s])[0].by === "JFACC" && !errs(h, fix(h)).length, s + ": a repair costs 2, approved by the JFACC");
+    ok(E.spendsOf(h, s, fix(h)[s])[0].cost === 1 && E.spendsOf(h, s, fix(h)[s])[0].by === "JFACC" && !errs(h, fix(h)).length, s + ": a repair costs 1, approved by the JFACC");
     const none = E.resolve(quiet(structuredClone(h)), {}).state;
     ok(none.bases[mb.id].runway === "cratered" && none.bases[mb.id].hp === 3, s + ": nothing repairs itself without engineers");
     let q = E.resolve(quiet(structuredClone(h)), fix(h)).state, b1 = q.bases[mb.id];
-    ok(b1.runway === "cratered" && team(q, s).work.fix === mb.id && q.supply[s] === h.supply[s] - 2 + 8 && E.moveCells(q, team(q, s)).length <= 1 && errs(q, fix(q)).length === 1, s + ": the first day the team works, is paid and stays put");
+    ok(b1.runway === "cratered" && team(q, s).work.fix === mb.id && q.supply[s] === h.supply[s] - 1 + 8 && E.moveCells(q, team(q, s)).length <= 1 && errs(q, fix(q)).length === 1, s + ": the first day the team works, is paid and stays put");
     const gone = structuredClone(q); team(gone, s).alive = false;
     ok(E.resolve(quiet(gone), {}).state.bases[mb.id].runway === "cratered", s + ": the repair is lost with the team");
     const back = structuredClone(q); team(back, s).work.turn = back.turn;   // what a new hit does
@@ -1226,8 +1233,8 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     ok(q.bases[mb.id].runway === "open" && q.bases[mb.id].hp === 5 && !team(q, s).work && Object.keys(q.bases).length === 2, s + ": the next day the runway opens, 2 hit points are back and the team is free");
     q = E.resolve(quiet(E.resolve(quiet(q), fix(q)).state), {}).state;
     ok(q.bases[mb.id].hp === E.BASE_HP.main, s + ": repairs never pass full hit points");
-    const fast = structuredClone(h);
-    ok(E.fixCost(fast, s) === 2, s + ": a repair costs 2");
+    const tm = team(off, s), drive = E.resolve(quiet(structuredClone(off)), { [s]: { units: { [tm.id]: { to: [mb.x, mb.y], fix: true } } } }).state;
+    ok(team(drive, s).work.fix === mb.id && drive.bases[mb.id].runway === "cratered" && E.resolve(quiet(drive), {}).state.bases[mb.id].runway === "open", s + ": a team may drive to a base and start on it the same day");
   }
   // hitting an Outpost: 3 hit points, 8 VP, its buildings go with it
   const strike = () => {
