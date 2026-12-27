@@ -28,7 +28,7 @@ Captain Russell's changes: both engineer teams belong to the A4/A7, the Radar si
 
 No real change on either map.
 
-Then, the same day, garrisons and engineer teams went to 1 hit point and both bombers from 3 to 2, the Data-link and Radar site stopped needing another building first, garrisons on both sides got a shot at one aircraft a day (55%, 1 cell) and went from 2 to 3 supply, War reserves went back to 2 supply a day, and China's air defense branch became Home defense, Point defense, Longer-range garrisons, Layered defense, with Missile Targeting (no satellite image needed) in place of Satellite targeting. The DF-26 moved to the A4/A7: made at an Air Defense Site, with a Weapons Storage Area standing too. 648 matches a map:
+Then, the same day, garrisons and engineer teams went to 1 hit point and both bombers from 3 to 2, the Data-link and Radar site stopped needing another building first, garrisons on both sides got a shot at one aircraft a day (55%, 1 tile) and went from 2 to 3 supply, War reserves went back to 2 supply a day, and China's air defense branch became Home defense, Point defense, Longer-range garrisons, Layered defense, with Missile Targeting (no satellite image needed) in place of Satellite targeting. The DF-26 moved to the A4/A7: made at an Air Defense Site, with a Weapons Storage Area standing too. 648 matches a map:
 
 | Map | USA wins | China wins |
 |---|---|---|
@@ -70,7 +70,7 @@ Islands bring a little over half of each side's points and first claims come on 
 
 ## Larger islands and no starting airlifter (27 Dec 2026)
 
-Captain Russell's changes: neither side starts with an airlifter. The first C-17 comes from Rapid global mobility and the first Y-20 from Strategic delivery, which took Decoy force's place at the top of Mass; either can also be bought. Islands have 3 to 6 cells, up from 2 to 4. 225 matches a row before and 234 after, every pairing of the three styles:
+Captain Russell's changes: neither side starts with an airlifter. The first C-17 comes from Rapid global mobility and the first Y-20 from Strategic delivery, which took Decoy force's place at the top of Mass; either can also be bought. Islands have 3 to 6 tiles, up from 2 to 4. 225 matches a row before and 234 after, every pairing of the three styles:
 
 | Map | | USA wins | China wins | Draws |
 |---|---|---|---|---|
@@ -109,7 +109,7 @@ Each side still wins about half. The computers don't yet fly a SAM and a garriso
 
 ## Outposts claim islands (26 Dec 2026)
 
-Captain Russell's change: an island belongs to the side with an Outpost on it, and garrisons fight by default to protect the engineers and the Outpost. Track and Target now reaches 8 cells, and Air battle managers (two tracks a radar plane) replaced Sensor fusion. The computer staff learned to fly a garrison and an engineer team together. 270 Classic matches and 225 on random maps, every pairing of the three styles:
+Captain Russell's change: an island belongs to the side with an Outpost on it, and garrisons fight by default to protect the engineers and the Outpost. Track and Target now reaches 8 tiles, and Air battle managers (two tracks a radar plane) replaced Sensor fusion. The computer staff learned to fly a garrison and an engineer team together. 270 Classic matches and 225 on random maps, every pairing of the three styles:
 
 | Map | USA wins | China wins | Draws |
 |---|---|---|---|
@@ -154,7 +154,7 @@ At 6 it takes three full bomber hits, both sides have the same chance, and the e
 | Change | Why |
 |---|---|
 | Main Base 6 hit points, was 8 | Above |
-| Bombers move 4 cells, was 3 | A bomber needed three days to get in range, so it hardly ever paid back its cost |
+| Bombers move 4 tiles, was 3 | A bomber needed three days to get in range, so it hardly ever paid back its cost |
 | A tanker hit today still gives that day's fuel | One roll could cost the tanker and every aircraft it was refueling: 55 of 62 aircraft that ran out of fuel in 36 matches |
 | War reserves +1 supply a day, was +2 | It paid more than any other talent at its tier |
 | The DF-26 talent brings a battery at once | A point that only opened a shop was the weakest pick in China's tree |
@@ -236,7 +236,7 @@ The board grew from 12 to 14 rows. A short check of 90 matches on each kind of m
 
 ## Gameplay review core package (21 Dec 2026)
 
-Captain Russell asked for a review of realism, fun and combat. The core package changed the combat and the score: Cyber Attack takes enemy SAMs offline and ground-stops enemy bases in a 7-cell area (no more crashed jets), Cyber Protection guards an area, garrisons on a contested island fight each day with close air support, a damaged squadron flies home for repair, kills are worth a quarter of the unit's cost (was half), islands pay 2 a day (3 for the regional capital) and 8 each at the end (was 1 and 5), the hold rule is "whoever holds the air" (enemy fighters near an island stop a hold only if none of yours are there), and the B-2 strikes at 4.
+Captain Russell asked for a review of realism, fun and combat. The core package changed the combat and the score: Cyber Attack takes enemy SAMs offline and ground-stops enemy bases in a 7-tile area (no more crashed jets), Cyber Protection guards an area, garrisons on a contested island fight each day with close air support, a damaged squadron flies home for repair, kills are worth a quarter of the unit's cost (was half), islands pay 2 a day (3 for the regional capital) and 8 each at the end (was 1 and 5), the hold rule is "whoever holds the air" (enemy fighters near an island stop a hold only if none of yours are there), and the B-2 strikes at 4.
 
 `node tools/storm-front-balance.mjs 150` (Classic map): 1,350 matches, **USA 43%, China 55%, draw 2%** (before: 43% / 54% / 4%). The winner split barely moved, but what decides a match did:
 
@@ -250,9 +250,9 @@ Kills were about 60% of the points and are now about 20%: the islands win the ma
 
 ### Deeper options (21 Dec 2026)
 
-Captain Russell picked the core package plus all the deeper options, each kept to one simple choice (cadets get one 2 hour block to learn and practice, then a 90 minute game; the AS 300 JFACC knows the rules deeper): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, a SEAD loadout on the F-35A and J-35A, up to 2 A2 designated targets a day (+1 to strikes, missiles and SEAD on them), and tankers that refuel within 3 cells (was 2). The computer staffs use all of them: aggressive staffs hunt, balanced staffs send one fighter in two hunting, one multirole jet a day flies SEAD when it sees an enemy SAM it may fire at, and the A2 marks the day's targets.
+Captain Russell picked the core package plus all the deeper options, each kept to one simple choice (cadets get one 2 hour block to learn and practice, then a 90 minute game; the AS 300 JFACC knows the rules deeper): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, a SEAD loadout on the F-35A and J-35A, up to 2 A2 designated targets a day (+1 to strikes, missiles and SEAD on them), and tankers that refuel within 3 tiles (was 2). The computer staffs use all of them: aggressive staffs hunt, balanced staffs send one fighter in two hunting, one multirole jet a day flies SEAD when it sees an enemy SAM it may fire at, and the A2 marks the day's targets.
 
-`node tools/storm-front-balance.mjs 150` (Classic map): 1,350 matches, **USA 40%, China 58%, draw 2%** (after the core package: 43% / 55% / 2%). Average score USA 33.7, China 40.4; points from islands each day 20.8 / 22.2, islands at the end 5.9 / 10.0, kills 6.9 / 8.1. Port Selang ended with no holder in 58% of games. In 54 sample matches each game averaged about 8 Hunt shots (of 36 air-to-air shots), 4 designations and half a flight path SAM shot, with about 1 SEAD shot every 9 games and 2 refuels from 3 cells every 10 games: the computer staffs rarely find a SEAD target that isn't on an enemy home base, so cadets will use it more than the bots do. No numbers were tuned; the cadet playtest decides.
+`node tools/storm-front-balance.mjs 150` (Classic map): 1,350 matches, **USA 40%, China 58%, draw 2%** (after the core package: 43% / 55% / 2%). Average score USA 33.7, China 40.4; points from islands each day 20.8 / 22.2, islands at the end 5.9 / 10.0, kills 6.9 / 8.1. Port Selang ended with no holder in 58% of games. In 54 sample matches each game averaged about 8 Hunt shots (of 36 air-to-air shots), 4 designations and half a flight path SAM shot, with about 1 SEAD shot every 9 games and 2 refuels from 3 tiles every 10 games: the computer staffs rarely find a SEAD target that isn't on an enemy home base, so cadets will use it more than the bots do. No numbers were tuned; the cadet playtest decides.
 
 ## Random maps (19 Dec 2026)
 
@@ -264,7 +264,7 @@ Injects reworked (20 Dec 2026: 15 side-neutral, map-based cards): 540 random-map
 
 ## Tech tree update (16 Dec 2026)
 
-Captain Russell's tech tree: each side starts with 10 units (2 air superiority fighters, 1 airlifter, 2 ISR drones, 3 SAM batteries, the satellite and the cyber team) and 20 supply, and buildings unlock everything else. With the old numbers, 360 computer-run matches came out **USA 14%, China 84%**. The cause was the J-20's longer legs: with only two fighters a side, the J-20's fuel range of 6 (one more than the F-22) let China catch the lone C-17 and the US drones far from home, and the H-6K's 6-cell CJ-20 salvos kept hitting the Tavu Atoll garrison (USA held Tavu at the end in 22% of games, down from 47%). Levers measured, 20 games per pairing: no Chinese -1 discount 12% USA (not the cause), B-2 cost 7 13%, H-6K cost 7 26%, CJ-20 range 4 18%, **J-20 fuel range 5: 39%**, J-20 fuel range 5 and CJ-20 range 5: 46%.
+Captain Russell's tech tree: each side starts with 10 units (2 air superiority fighters, 1 airlifter, 2 ISR drones, 3 SAM batteries, the satellite and the cyber team) and 20 supply, and buildings unlock everything else. With the old numbers, 360 computer-run matches came out **USA 14%, China 84%**. The cause was the J-20's longer legs: with only two fighters a side, the J-20's fuel range of 6 (one more than the F-22) let China catch the lone C-17 and the US drones far from home, and the H-6K's 6-tile CJ-20 salvos kept hitting the Tavu Atoll garrison (USA held Tavu at the end in 22% of games, down from 47%). Levers measured, 20 games per pairing: no Chinese -1 discount 12% USA (not the cause), B-2 cost 7 13%, H-6K cost 7 26%, CJ-20 range 4 18%, **J-20 fuel range 5: 39%**, J-20 fuel range 5 and CJ-20 range 5: 46%.
 
 Main effort abilities (19 Dec 2026: combat air patrol, strike wreck, force protection camouflage replaced the +2 / -2 bonuses): 270 matches, **USA 42%, China 56%, draw 2%**, against 37% / 59% before; no meaningful change.
 
@@ -272,7 +272,7 @@ Tuned (J-20 fuel range 5, CJ-20 salvo range 5; the J-20 keeps its move of 5 and 
 
 ## Wave 6 update (14 Dec 2026)
 
-After research points for upgrades, the new Cyber Attack and Cyber Protection, the 7-cell satellite photo and the end of escort orders, 2,700 computer-run matches came out **USA 51%, China 46%, draw 3%** (average score USA 50.5, China 50.0, median margin 1). No unit numbers changed. Banoka Island stays with China in 89% of games and Port Selang is held by nobody at the end of every game, so the islands are still the thing for the cadet playtest to watch.
+After research points for upgrades, the new Cyber Attack and Cyber Protection, the 7-tile satellite photo and the end of escort orders, 2,700 computer-run matches came out **USA 51%, China 46%, draw 3%** (average score USA 50.5, China 50.0, median margin 1). No unit numbers changed. Banoka Island stays with China in 89% of games and Port Selang is held by nobody at the end of every game, so the islands are still the thing for the cadet playtest to watch.
 
 ## Hex grid update (13 Dec 2026)
 
@@ -337,13 +337,13 @@ Average score USA 30.2, China 31.6. Median margin (USA minus China) -2. Orders t
 | None (today's numbers) | 43% | 53% | 4% |
 | H-6K salvo range 6 to 5 | 44% | 52% | 4% |
 | F-35A cost 6 to 5 | 50% | 46% | 3% |
-| Banoka Island: swap its beach and jungle cells (China lands 1 cell farther out) | 59% | 37% | 4% |
-| Banoka Island one cell east (40 per pairing) | 54% | 42% | 4% |
+| Banoka Island: swap its beach and jungle tiles (China lands 1 tile farther out) | 59% | 37% | 4% |
+| Banoka Island one tile east (40 per pairing) | 54% | 42% | 4% |
 
 ## What it means
 
 - The match is close against computer staffs: China wins about 53% to 43%, with a median margin of 1 point. The style of play swings it far more than the side does (30% to 65% for the same side across style pairings).
-- Banoka Island almost never changes hands. Its beach is 3 cells from China North Field, and the US has to fly 7 cells from its North Field to get over it. China's strike route to Tavu Atoll is shorter (about 5 to 6 cells). Watch this in the cadet playtest.
+- Banoka Island almost never changes hands. Its beach is 3 tiles from China North Field, and the US has to fly 7 tiles from its North Field to get over it. China's strike route to Tavu Atoll is shorter (about 5 to 6 tiles). Watch this in the cadet playtest.
 - Port Selang is a meat grinder: both sides keep killing each other's garrisons there, so nobody holds it at the end in almost every match.
 - The US scores more from kills (about 24 a game to 18); China scores more from holding islands (about 14 to 7).
 - The computer staffs don't use every US strength (they rarely set up ACE strips, buy few of the cheaper US upgrades and don't route stealth jets around radars), so these numbers likely understate the US.

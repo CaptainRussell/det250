@@ -274,7 +274,9 @@ function botDraft() {
   E.SIDES.forEach(function (s) {
     var bots = SEAT_IDS.filter(function (id) { return isTP(s + ":" + id); }); if (!bots.length) return;
     allyNow(s);
-    var P = SFPlan.fix(H.plans[s]), B = SFBot.orders(H.game, s, {seed: H.game.turn * 131 + (s === "usa" ? 1 : 2), style: (H.tpStyle && H.tpStyle[s]) || "balanced", level: (H.tpLevel && H.tpLevel[s]) || "normal", plan: SFPlan.planNow(P, s, E.view(H.game, s))}), D = H.drafts[s];
+    var P = SFPlan.fix(H.plans[s]), B = SFBot.orders(H.game, s, {seed: H.game.turn * 131 + (s === "usa" ? 1 : 2), style: (H.tpStyle && H.tpStyle[s]) || "balanced", level: (H.tpLevel && H.tpLevel[s]) || "normal", plan: SFPlan.planNow(P, s, E.view(H.game, s)),
+      /* a person at the A5/A9 seat picks the main effort, so the computer plans only on what is locked in */
+      me: isTP(s + ":A5") ? undefined : H.drafts[s].meLock ? H.drafts[s].mainEffort : null}), D = H.drafts[s];
     H.game.units.forEach(function (u) {
       if (!u.alive || u.side !== s || !bots.some(function (id) { return E.seatOrders(id, u); })) return;
       if (B.units[u.id]) D.units[u.id] = B.units[u.id]; else delete D.units[u.id];
@@ -480,10 +482,7 @@ function mapCard() {
       '<div class="row"><button type="button" class="btn sm go" data-act="map-roll">Reroll the map</button></div>';
   }
   h += SFUI.daysRow(g.turns);
-  var main = function (s) { return g.bases[s === "usa" ? "usa-main" : "cn-main"]; };
-  var steps = function (s) { var b = main(s); return SCN.islands.map(function (i) { return Math.min.apply(null, i.cells.map(function (c) { return E.dist(b.x, b.y, c[0], c[1]); })); }); };
-  h += '<p class="note"><b>' + esc(SCN.random ? SCN.layoutName + ", " + SCN.islands.length + " islands" : "Classic map, 3 islands") + "</b>: " + esc(window.SFMap ? SFMap.islandList(SCN) : "") + ".</p>" +
-    '<p class="note">Steps from each Main Base to each island: USA ' + steps("usa").join(", ") + "; China " + steps("china").join(", ") + "." + (SCN.random ? " Map " + esc(g.map.seed) + "." : "") + "</p>" +
+  h += (SCN.random ? '<p class="note"><b>' + esc(SCN.layoutName + ", " + SCN.islands.length + " islands") + "</b> Map " + esc(g.map.seed) + "</p>" : "") +
     /* the island bonuses are dealt at random each game (Captain Russell, 20 Dec 2026) */
     '<div class="mperks">' + SCN.islands.map(function (i) { return '<span class="mperk-row">' + SFUI.islandPic(i) + SFUI.prizeIcon(i) + "<b>" + esc(i.name) + "</b><span>" + SFUI.vpx(esc(E.islandPerk(i))) + "</span></span>"; }).join("") + "</div>" +
     '<div class="row"><button type="button" class="btn sm go" data-act="map-deal">Deal new island bonuses</button></div>' +
@@ -540,7 +539,7 @@ function watchUrl() { var u = new URL("./", location.href); u.search = "?watch="
 /* The host's White Cell screens card: who is waiting to watch, who is watching, and the link to open another screen. */
 function whiteCard() {
   var ws = Object.keys(H.clients).filter(function (k) { return H.clients[k].white; });
-  return '<section class="card wroom"><h3>White Cell screens</h3><p class="note">Another laptop can watch both staffs with you: open <b>' + esc(watchUrl().replace(/^https?:\/\//, "").replace(/&local=1/, "")) + "</b> there, then let it in here.</p>" +
+  return '<section class="card wroom"><h3>White Cell screens</h3><p class="note">On another laptop open <b>' + esc(watchUrl().replace(/^https?:\/\//, "").replace(/&local=1/, "")) + "</b>, then let it in here.</p>" +
     (ws.length ? '<div class="wclist">' + ws.map(function (k) { var c = H.clients[k];
       return '<div class="sbrow">' + (c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + esc(c.name) + "</b>" +
         (c.ok ? '<small class="wcok">Watching</small><button type="button" class="lnk" data-act="wc-drop" data-cid="' + esc(k) + '">Remove</button>'

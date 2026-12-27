@@ -124,7 +124,7 @@ function def(u) { return UNITS[u.type]; }
    (Rapid Deployment replaced Hit and Run on 25 Dec 2026, Captain Russell; an old save's "scoot" reads as it.)
    (The Stealth posture left the game on 25 Dec 2026, Captain Russell.) */
 var SAM_MODES = {
-  sensors: {name: "Enhanced Sensors", fx: "Sees and shoots 1 cell farther", text: "It sees and shoots 1 cell farther. Its radar is on, so the enemy can see it from 2 cells farther than usual."},
+  sensors: {name: "Enhanced Sensors", fx: "Sees and shoots 1 tile farther", text: "It sees and shoots 1 tile farther. Its radar is on, so the enemy can see it from 2 tiles farther than usual."},
   rapid: {name: "Rapid Deployment", fx: "Two missiles at each target", text: "It fires two missiles at each target, so a 55% shot hits about 80% of the time, but it runs out of missiles twice as fast."}
 };
 var SAM_MODE_KEYS = ["sensors", "rapid"];
@@ -196,7 +196,7 @@ function loadWhy(st, side, u, what, orders) {
     var q = qs[i];
     if (!q || !q.alive || q.side !== side || !(q.type === "garrison" || bigLoad(q))) return "Pick your own garrisons, SAM batteries or engineer teams.";
     if (q.work) return q.label + " is at work.";
-    if (!inReachOf(st, u, q)) return q.label + " must be in the same cell or on the same base.";
+    if (!inReachOf(st, u, q)) return q.label + " must be in the same tile or on the same base.";
     if (q.aboard) return q.label + " is already aboard.";
     if (busyToday(q, orders)) return "The A4/A7 has orders for " + q.label + " today.";
   }
@@ -260,9 +260,9 @@ var APPROVE = SF.APPROVE != null ? SF.APPROVE : 6;   /* 0 = the JFACC approves e
    boost for that day only. Since 18 Dec 2026
    (Captain Russell) the A5/A9 sets it, its only job during execution, so the boosts are doubled. */
 var FOCUS = [
-  {k: "burn", name: "Afterburners", fx: "Today only: every aircraft moves 1 cell farther, with 1 more fuel range", text: "Today only: every one of your aircraft moves 1 cell farther, and its fuel range is 1 longer."},
+  {k: "burn", name: "Afterburners", fx: "Today only: every aircraft moves 1 tile farther, with 1 more fuel range", text: "Today only: every one of your aircraft moves 1 tile farther, and its fuel range is 1 longer."},
   {k: "research", name: "Research", fx: "+5 XP", text: "+5 XP the moment it is locked in, half a research point."},
-  {k: "isr", name: "Intelligence", fx: "Today only: every unit and base sees 2 cells farther", text: "Today only: everything that spots for you sees 2 cells farther, on the map as soon as the A5/A9 locks it in: every aircraft, drone, SAM, garrison and base."},
+  {k: "isr", name: "Intelligence", fx: "Today only: every unit and base sees 2 tiles farther", text: "Today only: everything that spots for you sees 2 tiles farther, on the map as soon as the A5/A9 locks it in: every aircraft, drone, SAM, garrison and base."},
   {k: "logistics", name: "Logistics", fx: "+4 supply", fxSup: 4, text: "+4 supply the moment it is locked in."},
   {k: "show", name: "Show of force", fx: "+1 VP", text: "+1 VP the moment it is locked in."}
 ];
@@ -296,8 +296,8 @@ var PERKS = [
     effect: "Your satellite takes 2 photos every day. Normally it takes 1.",
     foe: "Their satellite takes 2 photos every day. Normally it takes 1."},
   {k: "fleet", side: "china", unit: "boat", name: "Fishing Fleet", fx: "A free boat that scouts at sea",
-    effect: "You start with a free fishing boat. It moves 3 cells a day at sea and sees 2 cells. The USA can see it but can't fire on it.",
-    foe: "They start with a free fishing boat. It moves 3 cells a day at sea and sees 2 cells. You can see it but can't fire on it."}
+    effect: "You start with a free fishing boat. It moves 3 tiles a day at sea and sees 2 tiles. The USA can see it but can't fire on it.",
+    foe: "They start with a free fishing boat. It moves 3 tiles a day at sea and sees 2 tiles. You can see it but can't fire on it."}
 ];
 function perkInfo(k, side) { return PERKS.filter(function (p) { return p.k === k && (!side || p.side === side); })[0] || null; }
 function perksFor(side) { return PERKS.filter(function (p) { return p.side === side; }); }
@@ -589,7 +589,7 @@ function addOutpost(st, side, x, y) {
    island (one Outpost to an island, and never with the enemy alone on it), not in a city, at least 2 cells from its other
    bases. queued: cells other teams start on today; me: the team that asks, so its own site doesn't count against it. */
 function outpostWhy(st, side, x, y, queued, me) {
-  if (!inBoard(x, y)) return "Pick a cell on the map.";
+  if (!inBoard(x, y)) return "Pick a tile on the map.";
   var isl = islandAt(x, y), q = (queued || []).concat(living(st, side).filter(function (t) { return atOutpost(t) && t.id !== me; }).map(function (t) { return [t.x, t.y]; }));
   var own = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === side; });
   if (!isl && !homeCell(side, x, y)) return "Only on an island or your own home land.";
@@ -600,7 +600,7 @@ function outpostWhy(st, side, x, y, queued, me) {
   if (cityAt(x, y)) return "Not in a city.";
   if (baseAt(st, x, y)) return "A base already stands here.";
   if (buildingAt(st, x, y)) return "A building already stands here.";
-  if (own.some(function (b) { return dist(b.x, b.y, x, y) < 2; }) || q.some(function (c) { return dist(c[0], c[1], x, y) < 2; })) return "At least 2 cells from your other bases.";
+  if (own.some(function (b) { return dist(b.x, b.y, x, y) < 2; }) || q.some(function (c) { return dist(c[0], c[1], x, y) < 2; })) return "At least 2 tiles from your other bases.";
   return "";
 }
 function outpostCells(st, side, queued) {
@@ -629,7 +629,7 @@ function siteBase(st, side, k, x, y, queued) {
   opts.forEach(function (o) { if (!o.ok) o.ok = buildings(st, side, null, o.b.id).some(function (q) { return dist(q.x, q.y, x, y) === 1; }); });
   var isl = islandAt(x, y);
   opts = opts.filter(function (o) { return o.ok && (islandAt(o.b.x, o.b.y) || null) === (isl || null); });
-  if (!opts.length) return {why: "Build within " + REACH.main + " cells of your Main Base, or next to an Outpost or another building."};
+  if (!opts.length) return {why: "Build within " + REACH.main + " tiles of your Main Base, or next to an Outpost or another building."};
   if (BLD[k].home && isl) return {why: "Only on your home land."};
   var free = opts.filter(function (o) { return !taken[o.b.id]; }).sort(function (p, q) { return p.d - q.d || (p.b.id < q.b.id ? -1 : 1); })[0];
   return free ? {base: free.b.id} : {why: opts[0].b.name + " already has one."};
@@ -638,7 +638,7 @@ function siteBase(st, side, k, x, y, queued) {
 function siteWhy(st, side, k, x, y, queued) {
   if (!BLD[k] || BLD[k].team) return "Not something a team builds here.";
   if (!unlocked(st, side, "bld:" + k)) return "Needs a " + BLD[BLD[k].needs].name + " first.";
-  if (!inBoard(x, y)) return "Pick a cell on the map.";
+  if (!inBoard(x, y)) return "Pick a tile on the map.";
   var isl = islandAt(x, y);
   if (!isCoast(side, x, y) && !(isl && islandOwner(st, isl) === side)) return "Only on your own land.";
   if (cityAt(x, y)) return "Not in a city.";
@@ -709,9 +709,9 @@ function homeCell(side, x, y) {
   return isCoast(side, x, y) || SC.bases.some(function (b) { return b.side === side && b.x === x && b.y === y; });
 }
 function baseSpotOk(side, x, y, others) {
-  if (!homeCell(side, x, y)) return "Pick a cell on your own home land.";
+  if (!homeCell(side, x, y)) return "Pick a tile on your own home land.";
   if (cityAt(x, y)) return "Not in a city.";
-  if ((others || []).some(function (p) { return p && dist(p[0], p[1], x, y) < 2; })) return "Keep it at least 2 cells from your other bases.";
+  if ((others || []).some(function (p) { return p && dist(p[0], p[1], x, y) < 2; })) return "Keep it at least 2 tiles from your other bases.";
   return null;
 }
 function defaultBases(side) { var o = {}; BASE_SLOTS.forEach(function (q) { var b = SC.bases.filter(function (z) { return z.id === baseIdOf(side, q[0]); })[0]; o[q[0]] = [b.x, b.y]; }); return o; }
@@ -1495,7 +1495,7 @@ function validate(st, side, orders) {
     if (o.to) {
       var ok = moveCells(st, u, orders, true).some(function (p) { return p[0] === o.to[0] && p[1] === o.to[1]; });
       var tkn = !ok && airTaken(st, u, orders, true)[key(o.to[0], o.to[1])];
-      if (ok) c.to = [o.to[0], o.to[1]]; else if (tkn) errors.push(name + ": " + tkn.label + " already ends the day in that tile. One aircraft to an open tile."); else errors.push(name + ": can't reach " + o.to + ".");
+      if (ok) c.to = [o.to[0], o.to[1]]; else if (tkn) errors.push(name + ": " + tkn.label + " already ends the day in that tile."); else errors.push(name + ": can't reach that tile.");
     }
     if (o.loadout) { if (d.multirole && (o.loadout === "aa" || o.loadout === "strike" || o.loadout === "sead")) c.loadout = o.loadout; else errors.push(name + ": no loadout choice."); }
     if (o.task) { if (taskable(u) && TASKS[o.task]) c.task = o.task; else errors.push(name + ": no fighter task to set."); }
@@ -1522,13 +1522,13 @@ function validate(st, side, orders) {
     }
     if (o.salvo) {
       if (!u.salvos) errors.push(name + ": no salvos aboard.");
-      else if (!inBoard(o.salvo.x, o.salvo.y) || dist(end[0], end[1], o.salvo.x, o.salvo.y) > d.salvoRange) errors.push(name + ": that target is beyond " + d.salvoRange + " cells.");
+      else if (!inBoard(o.salvo.x, o.salvo.y) || dist(end[0], end[1], o.salvo.x, o.salvo.y) > d.salvoRange) errors.push(name + ": that target is beyond " + d.salvoRange + " tiles.");
       else if (strikeOk(o.salvo.x, o.salvo.y)) c.salvo = {x: o.salvo.x, y: o.salvo.y, target: o.salvo.target || null, n: Math.max(1, Math.min(u.salvos, o.salvo.n || 1))};
     }
     if (o.fire) {
       if (!d.missile) errors.push(name + ": can't fire missiles.");
       else if (u.ready && u.ready > st.turn) errors.push(name + ": reloading, ready on day " + u.ready + ".");
-      else if (!inBoard(o.fire.x, o.fire.y) || dist(end[0], end[1], o.fire.x, o.fire.y) > d.missile.range) errors.push(name + ": that target is beyond " + d.missile.range + " cells.");
+      else if (!inBoard(o.fire.x, o.fire.y) || dist(end[0], end[1], o.fire.x, o.fire.y) > d.missile.range) errors.push(name + ": that target is beyond " + d.missile.range + " tiles.");
       else if (strikeOk(o.fire.x, o.fire.y)) c.fire = {x: o.fire.x, y: o.fire.y, target: o.fire.target || null};
     }
     if (o.mode && postureLocked(st, u)) { /* locked in today: it stays as it is */ }
@@ -1547,7 +1547,7 @@ function validate(st, side, orders) {
     }
     if (o.drop) {
       if (!d.carry) errors.push(name + ": can't carry a garrison.");
-      else if (!gAboard) errors.push(name + ": no garrison aboard. Buy one in Force Development, then load it and lock it in.");
+      else if (!gAboard) errors.push(name + ": no garrison aboard.");
       else if (!islandAt(end[0], end[1])) errors.push(name + ": a garrison drops only on an island.");
       else c.drop = true;   /* the garrison was paid for when it was bought */
     }
@@ -1582,7 +1582,7 @@ function validate(st, side, orders) {
       loadList(o.lift).forEach(function (lid) {
         var sam = unitById(st, lid), sw = sam && !c.drop ? setDownWhy(st, side, sam, end[0], end[1]) : "";   /* it lands behind the garrison aboard with it */
         if (!d.carry) errors.push(name + ": can't carry it.");
-        else if (!sam || big.indexOf(sam) < 0) errors.push(name + ": load it first: in its cell, pick it as the cargo and lock it in.");
+        else if (!sam || big.indexOf(sam) < 0) errors.push(name + ": load it first.");
         else if (sw) errors.push(name + ": can't land " + sam.label + ". " + sw);
         else downs.push(sam.id);
       });
@@ -1628,7 +1628,7 @@ function validate(st, side, orders) {
     if (aims.length && !satTurn(st, side)) errors.push("Satellite: not overhead today.");
     else aims.forEach(function (q, i) {
       if (i && q.key === aims[0].key) return;
-      if (!inBoard(q.at[0], q.at[1])) return errors.push("Satellite: aim it at a cell on the map.");
+      if (!inBoard(q.at[0], q.at[1])) return errors.push("Satellite: aim it at a tile on the map.");
       if (satAims(out).length >= satLeft(st, side)) return;
       if (actOk(q.key, i ? "Second satellite photo" : "Satellite photo")) out[q.f] = [q.at[0], q.at[1]];
     });
@@ -1642,7 +1642,7 @@ function validate(st, side, orders) {
     markIds(orders).forEach(function (id) {
       var t = unitById(st, id);
       if (!t || t.side === side || !t.alive || t.aboard || (inSight && !inSight[id])) errors.push("Track and Target: pick an enemy unit your side sees.");
-      else if (!trackRadar(st, side, t)) errors.push("Track and Target: pick an enemy unit within " + TRACK_R + " cells of a radar plane.");
+      else if (!trackRadar(st, side, t)) errors.push("Track and Target: pick an enemy unit within " + TRACK_R + " tiles of a radar plane.");
       else if (!trackFits(st, side, out.mark.concat(id))) errors.push("Track and Target: each radar plane tracks " + trackEach(st, side) + " a day.");
       else if (actOk(spendKey("mark", id), "Track and Target")) out.mark.push(id);
     });
@@ -1855,7 +1855,7 @@ function resolve(prev, rawOrders) {
   var vis = {}; FOCUS_NOW = ME;
   st.meVis = {turn: st.turn, usa: ME.usa === "isr", china: ME.china === "isr"};
   SIDES.forEach(function (s) {
-    satShots(satTaken(st, s)).forEach(function (took) { log({k: "sat", side: s, area: took.area, text: SIDE_NAME[s] + " satellite photographed " + zoneCells(took.area).length + " cells around " + placeOf(took.at[0], took.at[1]) + " earlier in the day."}); });
+    satShots(satTaken(st, s)).forEach(function (took) { log({k: "sat", side: s, area: took.area, text: SIDE_NAME[s] + " satellite photographed " + zoneCells(took.area).length + " tiles around " + placeOf(took.at[0], took.at[1]) + " earlier in the day."}); });
     vis[s] = visibility(st, s, null, markIds(O[s]));
   });
   FOCUS_NOW = null;
@@ -1933,7 +1933,7 @@ function resolve(prev, rawOrders) {
         (dist(a.x, a.y, p.x, p.y) - dist(a.x, a.y, q.x, q.y)) || (p.id < q.id ? -1 : 1);
     });
     var t = cand[0];
-    if (!t) { log({k: "info", side: a.side, at: [a.x, a.y], quiet: true, text: SIDE_NAME[a.side] + " " + a.label + " found no enemy SAM radar within " + SEAD_RANGE + " cells for its anti-radiation missile."}); return; }
+    if (!t) { log({k: "info", side: a.side, at: [a.x, a.y], quiet: true, text: SIDE_NAME[a.side] + " " + a.label + " found no enemy SAM radar within " + SEAD_RANGE + " tiles for its anti-radiation missile."}); return; }
     var so = odds(st, a, t, "sead", {marked: marked(a.side, t)}), sr = roll(so.pct), tl = shownLabel(st, a.side, t);
     log({k: "sead", side: a.side, from: [a.x, a.y], at: [t.x, t.y], unit: a.id, target: t.id, pct: so.pct, roll: sr.roll, hit: sr.hit,
       text: SIDE_NAME[a.side] + " " + a.label + " fires an anti-radiation missile at " + tl + " (" + so.pct + "%): " + (sr.hit ? (t.type === "decoy" ? "hit." : "hit, its radar is silenced for the day.") : "miss.")});
@@ -2153,7 +2153,7 @@ function resolve(prev, rawOrders) {
       var tk = tankers.filter(function (t) { return t.alive && left[t.id] > 0 && dist(t.x, t.y, u.x, u.y) <= TR; })
         .sort(function (p, q) { return dist(p.x, p.y, u.x, u.y) - dist(q.x, q.y, u.x, u.y) || (p.id < q.id ? -1 : 1); })[0];
       if (tk) { left[tk.id]--; log({k: "refuel", side: s, from: [tk.x, tk.y], at: [u.x, u.y], tanker: tk.id, unit: u.id, quiet: true, text: SIDE_NAME[s] + " " + tk.label + " refuels " + u.label + "."}); return; }
-      log({k: "lost", side: s, both: !!vis[OTHER[s]].units[u.id], unit: u.id, at: [u.x, u.y], text: SIDE_NAME[s] + " " + u.label + " ran out of fuel and was lost (no base or strip within " + rch(u) + " cells, no tanker within " + TR + ")."});
+      log({k: "lost", side: s, both: !!vis[OTHER[s]].units[u.id], unit: u.id, at: [u.x, u.y], text: SIDE_NAME[s] + " " + u.label + " ran out of fuel and was lost (no base or strip within " + rch(u) + " tiles, no tanker within " + TR + ")."});
       kill(u, null);
     });
     /* the other side is told too when it has the aircraft in sight (both), or it would vanish from its map halfway through a fight */

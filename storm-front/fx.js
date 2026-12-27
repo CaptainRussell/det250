@@ -1177,6 +1177,9 @@ function banner(title, sub, kind) {
   b.setAttribute("role", "status");
   b.className = "fxbanner " + (kind || "");
   b.innerHTML = "<b>" + esc(title) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "");
+  /* over the middle of the map, wherever the map sits on this screen */
+  var m = document.getElementById("map"), r = m && m.parentNode.getBoundingClientRect();
+  b.style.left = r && r.width ? (r.left + r.width / 2) + "px" : "";
   void b.offsetWidth; b.classList.add("in");
   clearTimeout(bannerT); bannerT = setTimeout(function () { b.classList.remove("in"); }, 2300);
 }

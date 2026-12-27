@@ -131,7 +131,7 @@ function drawPicker() {
   h += E.SIDES.map(function (sd) {
     return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
       var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, tp = isBot(k), taken = S.seats[k] && !mine && !tp, other = S.side && S.side !== sd;
-      return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + ">" + '<span class="sartw">' + SFUI.img(SFUI.seatArt(st.id), "sart", "") + (S.seats[k] ? '<span class="sface">' + seatFace(k, 34) + "</span>" : "") + "</span><b>" + esc(st.name) + "</b><small>" + esc(st.long) + "</small><small>" +
+      return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + ">" + '<span class="sartw">' + SFUI.img(SFUI.seatArt(st.id), "sart", "") + (S.seats[k] ? '<span class="sface">' + seatFace(k, 34) + "</span>" : "") + "</span><b>" + esc(st.name.split(" /")[0]) + "</b><small>" + esc(st.long) + "</small><small>" +
         (mine ? "Your seat (tap to leave)" : tp ? "Computer (tap to take over)" : taken ? esc(S.seats[k]) : "Open") + "</small></button>";
     }).join("") + "</div>";
   }).join("");
@@ -168,6 +168,7 @@ var ui = SFUI.make({
   state: function () { return G; },
   view: function () { return S.view; },
   side: function () { return S.side; },
+  seats: function () { return seatIds(); },
   tree: function () { return S.plan ? SFPlan.treeState(S.plan, S.side) : null; },
   seatFace: function (sd, id, px) { return seatFace(sd + ":" + id, px); },
   orders: function () { return D; },
@@ -276,7 +277,7 @@ function mapNotes() {
 function staffHtml() {
   var sd = S.side, h = "";
   if (S.phase === "over") h += '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " staff</h2>";
-  return h + '<div class="row">' + SFGuide.button(seatIds(), sd) + "</div>";
+  return h + '<div class="row gdup">' + SFGuide.button(seatIds(), sd) + "</div>";
 }
 /* Your staff, on the left (Captain Russell, 20 Dec 2026): every seat with its holder's face, an empty photo for an
    open seat, yours outlined, the hat you wear in gold. */

@@ -31,7 +31,7 @@ const act = (a, v) => '[data-act="' + a + '"]' + (v == null ? "" : '[data-val="'
 /* planning opens on the three phases of a match: start from step 1 */
 const begin = p => p.evaluate(() => document.querySelector('.prgo[data-act="p-tab"]').click());
 /* the approval card opens by itself (its card on Actions is off the picture) */
-const approvals = F => F.p.evaluate(() => [...document.querySelectorAll('[data-act="apick"]')].find(e => /Awaiting/.test(e.innerText)).click());
+const approvals = F => F.p.evaluate(() => [...document.querySelectorAll('[data-act="apick"]')].find(e => /Approvals/.test(e.innerText)).click());
 /* a click that isn't part of the lesson: no cursor, between two shots */
 const tap = (F, sel) => F.p.evaluate(s => { const i = s.indexOf(" >> "), l = [...document.querySelectorAll(i < 0 ? s : s.slice(0, i))]; (i < 0 ? l[0] : l.find(e => (e.innerText + " " + (e.getAttribute("aria-label") || "")).includes(s.slice(i + 4)))).click(); }, sel);
 
@@ -127,9 +127,9 @@ const scenes = {
     async play(F) {
       await F.game({ y: 1 }); F.cue(1); await F.wait(.8); await F.click([13, 5]); await F.wait(1); await F.click(act("mode", "sensors")); await F.wait(.6); await F.click(act("modelock")); await F.wait(2.4);
       F.cue(2); await F.wait(.4); await F.click(act("reload")); await F.wait(1.4);
-      /* the engineers put up every building (Captain Russell, 27 Dec 2026): pick it, right click a lit tile, then approve the cost */
-      F.cue(3); await F.click([13, 7]); await F.wait(1); await F.click(act("site", "sqops")); await F.wait(1.2); await F.rclick([14, 8]); await F.wait(1.6);
-      F.cue(4); await F.click([11, 10]); await F.wait(.8); await F.click("#sel [data-sel] >> RED HORSE"); await F.wait(1); await F.click(act("site", "outpost")); await F.wait(1); await F.rclick([11, 10]); await F.wait(1.6);
+      /* the engineers put up every building (Captain Russell, 27 Dec 2026): Build opens them all over the map, pick one, right click a lit tile, then approve the cost */
+      F.cue(3); await F.click([13, 7]); await F.wait(1); await F.click(act2("buildopen")); await F.wait(.1); await F.game({ whole: true }); await F.wait(1.6); await F.click(".ttpop " + act("site", "sqops")); await F.wait(.1); await F.game({ y: 1 }); await F.wait(1.2); await F.rclick([14, 8]); await F.wait(1.6);
+      F.cue(4); await F.click([11, 10]); await F.wait(.8); await F.click("#sel [data-sel] >> RED HORSE"); await F.wait(1); await F.click(act2("buildopen")); await F.wait(.1); await F.game({ whole: true }); await F.wait(1.2); await F.click(".ttpop " + act("site", "outpost")); await F.wait(.1); await F.game({ y: 1 }); await F.wait(1); await F.rclick([11, 10]); await F.wait(1.6);
       await approvals(F); F.cue(5); await F.wait(1); for (let i = 0; i < 2; i++) { await F.click('#sel [data-v="ok"][aria-pressed="false"]'); await F.wait(.5); }
       await F.click("#sel " + act("okconfirm")); await F.wait(1.2); await F.luck(); await F.act("resolve"); await F.wait(.4); await F.day(2);
     }
