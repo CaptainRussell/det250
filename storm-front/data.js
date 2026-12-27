@@ -116,7 +116,7 @@ var BUILDINGS = {
   amh:      {name:"Air Mobility Hangar", short:"AMH", cost:3, days:1, prod:"DIRMOBFOR", text:"Makes your airlifters and tankers."},
   fuelfarm: {name:"Fuel farm", short:"FUEL", cost:3, days:1, prod:"DIRMOBFOR", needs:"amh", text:"Aircraft launching from its base get 2 more move and 2 more fuel range that day."},
   adsite:   {name:"Air Defense Site", short:"ADS", cost:3, days:1, prod:"A4/A7", text:"Makes your missile batteries."},
-  radar:    {name:"Radar site", short:"RAD", cost:2, days:1, prod:"A2", text:"Sees 4 tiles around it."},
+  radar:    {name:"Radar site", short:"RAD", cost:2, days:1, prod:"A2", text:"Sees 3 tiles around it, stealth aircraft too."},
   depot:    {name:"Supply depot", short:"DEP", cost:4, days:1, prod:"A4/A7", home:true, one:true, text:"Brings in 2 supply a day. One for each base on your home land."},
   maint:    {name:"Maintenance hangar", short:"MX", cost:4, days:1, prod:"A4/A7", needs:"depot", text:"Repairs a damaged squadron the day it lands at its base."},
   outpost:  {name:"Outpost", short:"OP", cost:5, days:2, prod:"A4/A7", team:true, text:"Claims the island it stands on. Aircraft park, refuel and are repaired there."}

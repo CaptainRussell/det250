@@ -136,6 +136,7 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 | KJ-500 | 4 | 4 |
 | A base | 2 | 1 |
 | The radar site island (while claimed) | 3 | 3 (an F-22 too) |
+| A Radar site building | 3 | 3 (an F-22 too) |
 | Satellite photo | Everything in its 7 tiles (19 with the constellation). A decoy shows as the unit it imitates | Not airborne stealth aircraft |
 
 - **The F-22 is very low observable.** Every sensor sees it 1 tile closer than other stealth units, so most units spot it only in the same tile. The J-20, J-35A and HQ-9 see it only in the same tile, and the KJ-500 from 3.
@@ -292,7 +293,7 @@ Like an RTS game: engineers put up the buildings, and the buildings make the uni
 | Fuel farm | DIRMOBFOR | 3 | 1 | Air Mobility Hangar | Aircraft that launch from its base move 2 more and have 2 more fuel range that day |
 | ISR Operations Center | A2 | 3 | 1 | | Radar planes, scout drones, decoys |
 | Data-link | A2 | 3 | 1 | | The satellite works: a photo every day. Until it stands the satellite isn't on the A2's screen |
-| Radar site | A2 | 2 | 1 | | Sees 4 tiles around it |
+| Radar site | A2 | 2 | 1 | | Sees 3 tiles around it, stealth aircraft too, an F-22 at the full 3 (Captain Russell, 27 Dec 2026) |
 | Squadron Operations | A3 | 4 | 1 | | Fighters |
 | Weapons Storage Area | A3 | 5 | 2 | Squadron Operations | Bombers, 1 more reload a day; has to stand for the DF-26 |
 | Air Defense Site | A4/A7 | 3 | 1 | | SAM batteries, the DF-26 battery (with its talent and a Weapons Storage Area) |

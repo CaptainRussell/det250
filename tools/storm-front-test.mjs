@@ -2032,5 +2032,16 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   }
 }
 
+// Radar site: 3 tiles, stealth aircraft included (Captain Russell, 27 Dec 2026)
+for (const [s, foe, jets] of [["usa", "china", ["j20", "h6k"]], ["china", "usa", ["f22", "f35", "b2"]]]) {
+  const g = E.newGame({ seed: 12 }), b = g.bases[s === "usa" ? "usa-main" : "cn-main"]; g.units = [];
+  const put = (t, n) => { const c = []; for (let x = 0; x < 16; x++) for (let y = 0; y < 14; y++) if (E.dist(b.x, b.y, x, y) === n) c.push([x, y]); const u = E.addUnit(g, foe, t, c[0]); u.parked = false; return u; };
+  for (const t of jets) {
+    g.units = []; g.buildings = []; const near = put(t, 3), far = put(t, 4), seen = () => E.visibility(g, s).units;
+    const before = seen(); g.buildings.push({ id: "rd", kind: "radar", side: s, place: b.id, x: b.x, y: b.y, alive: true }); const after = seen();
+    ok(!before[near.id] && after[near.id] && !after[far.id], "a " + s + " Radar site sees a " + t + " 3 tiles away, and not at 4");
+  }
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
