@@ -180,9 +180,6 @@ def icons():
         d["base-main-" + sd] = (tone, RUN + '<rect x="40" y="110" width="110" height="78" rx="8" fill="%s" stroke="%s" stroke-width="7"/><path d="M40 136 Q95 92 150 136" %s/>' % (tone, INK, S) +
             '<rect x="182" y="70" width="26" height="118" fill="#1d2a3f" stroke="%s" stroke-width="7"/><rect x="170" y="46" width="50" height="30" rx="5" fill="%s" stroke="%s" stroke-width="7"/>' % (INK, tone, INK) +
             '<path d="M232 188 V96 M232 96 H282 V128 H232" %s/>' % S + '<rect x="234" y="98" width="46" height="28" fill="%s"/>' % tone)
-        d["base-op-" + sd] = (tone, RUN + '<path d="M60 188 L100 130 L140 188 Z" fill="%s" stroke="%s" stroke-width="7" stroke-linejoin="round"/>' % (tone, INK) +
-            '<path d="M200 188 V110 M200 110 L262 126 L200 142" %s/>' % S + '<circle cx="190" cy="70" r="12" fill="%s"/>' % tone +
-            '<path d="M24 290 Q90 270 150 290 Q210 310 276 290" %s stroke-dasharray="2 18"/>' % S)
     d["dmg"] = ("#f59e0b", jet(40, 20, .74, "#1d2a3f", "#f59e0b", 7, "14 10") +
         '<path d="M188 86 Q214 40 196 6 M206 98 Q248 54 236 14" fill="none" stroke="#9aa6bd" stroke-width="9" stroke-linecap="round" stroke-opacity=".8"/>' +
         '<g transform="translate(268 236) rotate(45) scale(.8)"><path d="M0 -30 a22 22 0 1 0 0 0.1 M-8 -50 v26 h16 v-26" fill="none" stroke="#f59e0b" stroke-width="9" stroke-linejoin="round"/><rect x="-9" y="-6" width="18" height="70" rx="8" fill="#f59e0b"/></g>')

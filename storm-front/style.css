@@ -81,7 +81,6 @@ button,input,select{font:inherit;color:inherit}
 .chip.parked{background:transparent;color:var(--sd-ink);border-color:var(--sd)}
 .chip.ghost{background:transparent;border-style:dashed;color:var(--sd-ink);opacity:.8}
 .chip.picked{outline:2px solid var(--d250-pick);outline-offset:0}
-.chip .hp{font-style:normal;background:#000;color:#fde68a;border-radius:3px;padding:0 2px;margin-left:1px}
 .chip .age{font-style:normal;opacity:.8;margin-left:1px}
 .more{display:inline-flex;align-items:center;height:14px;padding:0 3px;border-radius:4px;background:rgba(0,0,0,.55);font-size:8.5px;font-weight:900;color:#fff;white-space:nowrap}
 .ov{position:absolute;left:0;top:0;pointer-events:none}
@@ -816,7 +815,6 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
 .ucard2 .uimg{position:relative;display:grid;place-items:center;aspect-ratio:16/9;background:var(--d250-surface-2);border-bottom:3px solid var(--sd)}
 .ucard2 .uimg img{width:100%;height:100%;object-fit:cover;display:block}
 .ucard2 .uimg>.ico{width:26px;height:26px;color:var(--sd-ink)}
-.ucard2 .uhp{position:absolute;right:3px;top:3px;padding:0 4px;border-radius:4px;background:#000;color:#fde68a;font:900 10px/14px system-ui;font-style:normal}
 .ucard2 b{display:flex;align-items:center;gap:4px;padding:4px 6px 0;font-size:12px;line-height:1.15}
 .ucard2 .uic{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;background:var(--sd);color:#fff;flex:none} .ucard2 .uic .ico{width:12px;height:12px}
 .ucard2 small{padding:1px 6px 5px;font-size:11px;color:var(--d250-go);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -1834,18 +1832,15 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 
 /* Gameplay review core package (Captain Russell, 21 Dec 2026) */
 /* a damaged squadron: amber, and its flight home */
-.chip.dmg{outline:2px dashed #f59e0b;outline-offset:1px}
-.chip.dmg.picked{outline:2px solid var(--d250-pick)}
 .dmgnote{display:flex;flex-direction:column;gap:3px;margin:8px 0 0;padding:9px 11px;border-radius:10px;border:1px solid #f59e0b;background:rgba(245,158,11,.12);font-size:13px;line-height:1.4}
 .dmgnote b{color:#fcd34d}
-.ucard2 .udmg{position:absolute;left:3px;top:3px;padding:0 5px;border-radius:4px;background:#f59e0b;color:#111;font:900 10px/14px system-ui;font-style:normal;text-transform:uppercase;letter-spacing:.02em}
 .plan.rtb{border-color:#f59e0b;border-style:dashed;color:#fde68a;box-shadow:0 0 6px rgba(245,158,11,.5)}
 /* ground fight on an island's ground card */
 .ist{display:flex;align-items:center;gap:9px;margin:8px 0;padding:7px 9px;border-radius:10px;border:1px solid var(--d250-line);background:var(--surface-2,rgba(255,255,255,.04));font-size:13px;line-height:1.35}
 .ist img{width:52px;height:30px;object-fit:cover;border-radius:6px;flex:none}
 .ist small{display:block;color:var(--d250-soft);font-size:12.5px}
 .ist.usa{border-color:rgba(96,165,250,.6)} .ist.china{border-color:rgba(251,146,60,.6)}
-.ist .warn{color:#fcd34d;font-style:normal;font-weight:700}
+.ist .warn{padding:0;border:0;background:none;box-shadow:none;color:#fcd34d;font-style:normal;font-weight:700}
 .gfight{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:9px 11px;border-radius:10px;border:1.5px solid #f59e0b;background:rgba(245,158,11,.10);font-size:12.5px;line-height:1.4}
 .gfight>b{color:#fcd34d;font-size:13.5px}
 .gfight .gfr{margin:0;font-size:13px}
@@ -2358,13 +2353,20 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .chip.mt.picked svg{fill:none!important;stroke:none!important}
 .chip.mt.picked .ico{filter:drop-shadow(0 0 5px rgba(241,190,72,.95)) drop-shadow(0 0 2px #fff)}
 .chip.mt.picked>b{background:var(--d250-pick);color:#16161a}
-/* damaged and in SEAD reach: a ring round the shape */
-.chip.mt.dmg{outline:0}
-.chip.mt.dmg::before{content:"";position:absolute;left:50%;top:calc(var(--us) * .5);width:calc(var(--us) * .98);height:calc(var(--us) * .98);transform:translate(-50%,-50%);border-radius:50%;border:2px dashed #f59e0b;pointer-events:none}
-.chip.mt.gnd::before{top:calc(var(--us) * .4)!important}
+/* the damaged mark: a cracked amber plate (Captain Russell, 27 Dec 2026) */
+.crk .ckp{fill:#fbbf24;stroke:#111;stroke-width:1.9;stroke-linejoin:round;paint-order:stroke} .crk .ckl{fill:none;stroke:#111;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.crk{overflow:visible;filter:drop-shadow(0 0 2px rgba(0,0,0,.8));pointer-events:none}
+.chip.mt .crk,.layout.game .chip.mt .crk{position:absolute;left:-8%;top:calc(var(--us) * .42);width:calc(var(--c) * .31);height:calc(var(--c) * .31);margin:0;z-index:3;fill:initial!important;stroke:initial!important}
+.cl .bldg .crk{position:absolute;left:-4%;bottom:16%;width:calc(var(--c) * .27);height:calc(var(--c) * .27);z-index:2}
+.cl .chips .more.hurt{box-shadow:0 0 0 2px #f59e0b}
+.fsp .crk{position:absolute;left:3px;bottom:3px;width:17px;height:17px}
+.uimg .crk,.uthumb .crk{position:absolute;left:4px;top:4px;width:20px;height:20px} .uthumb{position:relative}
+.lgk .crk{width:1.4em;height:1.4em;vertical-align:-.35em}
+.crk.pop{animation:crkPop .45s cubic-bezier(.2,1.6,.4,1)} .crkb .crk{transform-box:fill-box;transform-origin:center}
+@keyframes crkPop{from{transform:scale(2.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.crk.pop{animation:none}}
 .chip.mt .mkx,.layout.game .chip.mt .mkx{position:absolute;top:0;right:-4%;width:calc(var(--c) * .24);height:calc(var(--c) * .24);margin:0;z-index:2}
 .chip.mt.going::after{position:absolute;top:0;left:0;margin:0;font-size:calc(var(--c) * .2);text-shadow:0 0 3px #000}
-.chip.mt .hp{padding:0 .25em}
 .legend .chip.mt{--c:60px;vertical-align:middle;margin-right:4px} .legend .chip.mt.ghost,.legend .chip.mt.parked{background:none}
 /* where a unit is going: its shape, lighter, over a dashed name plate */
 .plan{--ph:calc(var(--c) * .56);height:auto;flex-direction:column;gap:0;padding:0;border:0;background:none;box-shadow:none;overflow:visible;max-width:none;opacity:1;
@@ -2420,8 +2422,8 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .bhealth{display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-size:12px;font-weight:700} .bhealth span{color:var(--d250-soft)}
 .btag.out{background:#3f3f46;color:#d4d4d8;text-decoration:line-through}
 .plan.oplan .opi{display:block;width:calc(var(--c) * .56);aspect-ratio:16/9;object-fit:cover;border-radius:5px;border:1.5px dashed var(--st)}
-.plan.oplan svg.opi{fill:#ffd873;background:#1d1d22;padding:2px;box-sizing:border-box}
-.cl .opb{position:absolute;left:50%;top:56%;width:62%;transform:translate(-50%,-50%);aspect-ratio:16/9;object-fit:cover;border-radius:5px;opacity:.95}
+.cl .bldg.op{width:82%;aspect-ratio:4/3;top:58%} .cl .bldg.op.shared{left:36%;top:50%;width:66%}
+.bldg.op img{display:block;width:100%;height:100%;box-sizing:border-box;object-fit:cover;border-radius:6px;border:2px solid #60a5fa;box-shadow:0 1px 4px rgba(0,0,0,.6)} .bldg.op.china img{border-color:#fb923c;object-view-box:inset(22% 8% 0 28%)}
 .aimrow>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px} .aimrow .btn.on{border-color:var(--d250-pick);background:var(--d250-pick);color:var(--d250-on-pick,#1b1b1d)}
 
 /* ---------- the Victory Points mark (Captain Russell, 22 Dec 2026): a shield with a trophy, blue for the USA, red for China ---------- */

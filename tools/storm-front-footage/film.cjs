@@ -10,7 +10,7 @@
    Film again after a change to the game's screens. Needs Playwright and ffmpeg. Scenes are in scenes.cjs; each writes
    storm-front/brief/clips/<id>.mp4, its first picture <id>.jpg, and the time each step starts into clips.js. */
 "use strict";
-const fs = require("fs"), path = require("path"), { spawn } = require("child_process");
+const fs = require("fs"), path = require("path"), { spawn, spawnSync } = require("child_process");
 const { chromium } = require("playwright");
 const SCENES = require("./scenes.cjs");
 const BASE = process.env.SF_URL || "http://localhost:8765/det250/storm-front/";
@@ -320,14 +320,36 @@ async function shoot(id, look) {
   return { id, len: +t.toFixed(2), cues, bad: errs.length };
 }
 
+/* A scene's `join` puts parts of other clips before or after its own footage, with a dissolve between them: each part is
+   [clip, first mark, last mark (0: to the end), seconds cut off its end]. It runs once everything asked for is filmed;
+   --join does only this, for a clip whose own footage hasn't changed. */
+const FADE = .4;
+function join(id, all) {
+  const me = all[id], q = SCENES[id].join; if (me.joined) throw new Error(id + " is joined already: film it again first");
+  const part = ([k, a, b, cut]) => { const c = all[k], at = n => c.cues.find(v => v[1] === n)[0], from = at(a) + .2; return { k, from, to: (b ? at(b) : c.len) - cut }; };
+  const own = { k: id, from: 0, to: me.len, own: true }, list = [].concat((q.before || []).map(part), own, (q.after || []).map(part));
+  const cues = [], f = []; let t = 0, n = 0, last = "";
+  list.forEach((c, i) => {
+    const len = c.to - c.from, at = i ? t - FADE : 0;
+    f.push("[" + i + ":v]trim=" + c.from.toFixed(2) + ":" + c.to.toFixed(2) + ",setpts=PTS-STARTPTS,fps=" + FPS + ",settb=AVTB[p" + i + "]");
+    if (i) { f.push("[" + last + "][p" + i + "]xfade=transition=fade:duration=" + FADE + ":offset=" + at.toFixed(2) + "[x" + i + "]"); last = "x" + i; } else last = "p0";
+    (c.own ? me.cues.map(v => v[0]) : [0]).forEach(v => cues.push([+(at + v).toFixed(2), ++n])); t = at + len;
+  });
+  const out = path.join(OUT, id + ".mp4"), tmp = path.join(OUT, id + ".join.mp4"), run = a => { const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", ...a], { stdio: "inherit" }); if (r.status) throw new Error("ffmpeg failed on " + id); };
+  run([...list.flatMap(c => ["-i", path.join(OUT, c.k + ".mp4")]), "-filter_complex", f.join(";"), "-map", "[" + last + "]", "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-tune", "animation", "-g", "50", "-pix_fmt", "yuv420p", "-movflags", "+faststart", tmp]);
+  fs.renameSync(tmp, out); run(["-i", out, "-frames:v", "1", "-q:v", "3", path.join(OUT, id + ".jpg")]);
+  Object.assign(me, { len: +t.toFixed(2), cues, joined: true }); console.log(id, "joined", me.len + " s", JSON.stringify(cues));
+}
+
 (async () => {
-  const look = process.argv.includes("--look"), ids = process.argv.slice(2).filter(a => a[0] !== "-");
+  const look = process.argv.includes("--look"), only = process.argv.includes("--join"), ids = process.argv.slice(2).filter(a => a[0] !== "-");
   const list = ids.length ? ids : Object.keys(SCENES), res = {}; let i = 0, bad = 0;
   fs.mkdirSync("/tmp/ft", { recursive: true });
-  await Promise.all([0, 1, 2].map(async () => { while (i < list.length) { const k = list[i++], r = await shoot(k, look).catch(e => { console.log(k, "FAILED", e.stack); return { id: k, bad: 1 }; }); bad += r.bad; res[r.id] = { len: r.len, cues: r.cues }; } }));
+  await Promise.all([0, 1, 2].map(async () => { while (!only && i < list.length) { const k = list[i++], r = await shoot(k, look).catch(e => { console.log(k, "FAILED", e.stack); return { id: k, bad: 1 }; }); bad += r.bad; res[r.id] = { len: r.len, cues: r.cues }; } }));
   if (!look) {
     const f = path.join(OUT, "clips.js"), old = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8").replace(/^[^{]*/, "").replace(/;\s*$/, "")) : {};
     const all = Object.assign(old, res), v = Date.now().toString(36);
+    list.filter(k => all[k] && SCENES[k].join).forEach(k => join(k, all));
     list.forEach(k => { all[k].v = v; });
     fs.writeFileSync(f, "/* written by tools/storm-front-footage/film.cjs: each clip's length and [seconds, step] marks */\nwindow.SF_CLIPS = {\n" + Object.keys(SCENES).filter(k => all[k]).map(k => JSON.stringify(k) + ": " + JSON.stringify(all[k])).join(",\n") + "\n};\n");
   }

@@ -154,6 +154,9 @@ const scenes = {
     }
   },
   a5: {
+    /* leads the planning and the debrief (Captain Russell, 27 Dec 2026): Build COAs from the planning clip, then the COA
+       against what happened and the team discussion from the debrief clip */
+    join: { before: [["plan", 5, 6, 2.6]], after: [["debrief", 3, 0, .1]] },
     seats: ["A5"], days: 5, late: true, seed: 3,
     stage(M, E, K) {
       const d = M.drafts.usa; d.mainEffort = null; d.meLock = false; M.game.mePaid = null; d.approve = {}; d.learn = null; M.requests.usa = []; M.game.research.usa = 1; M.game.xp.usa = 6;

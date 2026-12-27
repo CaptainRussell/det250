@@ -287,7 +287,7 @@ var SCENARIO = {
 var ART = {
   unitArt: {decoy: {usa: "it-decoy", china: "it-decoy-china"}, garrison: {usa: "garrison-usa", china: "garrison-china"}, redhorse: "redhorse", cneng: "cneng"},
   emblem: {},
-  buildings: {outpost: "b-airstrip", depot: {usa: "b-depot", china: "b-depot-china"}, maint: "b-maint", fuelfarm: "b-fuelfarm", radar: "b-radar",
+  buildings: {outpost: {usa: "base-op-usa", china: "base-op-china"}, depot: {usa: "b-depot", china: "b-depot-china"}, maint: "b-maint", fuelfarm: "b-fuelfarm", radar: "b-radar",
     sqops: {usa: "b-sqops", china: "b-sqops-china"}, isr: {usa: "b-isr", china: "b-isr-china"},
     amh: {usa: "b-amh", china: "b-amh-china"}, wsa: "b-wsa",
     /* stand-ins until Captain Russell sends his photos (27 Dec 2026) */

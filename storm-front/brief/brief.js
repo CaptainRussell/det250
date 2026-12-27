@@ -41,8 +41,8 @@
       real: "Builds and defends the bases.",
       acts: ["Controls SAM sites", "Builds the bases", "Claims islands with Outposts", "Approves building costs"]},
     {id: "A5/A9", icon: "seat-a5.svg", clip: "a5", name: "Plans and Assessment",
-      real: "Leads the plan and the debrief.",
-      acts: ["Sets the main effort", "Chooses new talents", "Assesses the fight"]}
+      real: "Keeps the whole fight in view.",
+      acts: ["Leads the planning", "Sets the main effort", "Chooses new talents", "Assesses the fight", "Leads the debrief"]}
   ];
 
   /* no example cadets (Captain Russell, 21 Dec 2026): each seat shows its own icon; the dual hatted slide says Cadet 1 to 4 */
