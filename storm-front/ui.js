@@ -1229,11 +1229,12 @@ function make(cfg) {
       if (bv) {
         cls.push("base", b.side);
         if (ui.base === b.id && cls.indexOf("selcell") < 0) cls.push("selcell");
-        /* the Main Base is its picture and its flag (27 Dec 2026); the word shows only once it is cratered or destroyed */
-        if (b.kind !== "main" || bv.out || bv.runway === "cratered") inner += '<span class="btag' + (bv.out ? " out" : bv.runway === "cratered" ? " crater" : "") + (ui.base === b.id ? " on" : "") + '">' + (b.kind === "main" ? "MAIN" : "OP " + (/(\d+)$/.exec(b.name) || ["", "1"])[1]) + (bv.out ? "" : baseBar(bv)) + "</span>";
+        /* a base is its picture and its flag (27 Dec 2026), an Outpost a smaller one; the word shows only once it is cratered or destroyed */
+        var opSh = b.kind !== "main" && (at[k] || []).length ? " shared" : "";
+        if (bv.out || bv.runway === "cratered") inner += '<span class="btag' + (bv.out ? " out" : bv.runway === "cratered" ? " crater" : "") + (ui.base === b.id ? " on" : "") + '">' + (b.kind === "main" ? "MAIN" : "OP " + (/(\d+)$/.exec(b.name) || ["", "1"])[1]) + (bv.out ? "" : baseBar(bv)) + "</span>";
         if (b.kind === "main") inner += '<span class="bldg main ' + b.side + (bv.out ? " stale" : "") + ((at[k] || []).length ? " shared" : "") + '">' + SFShape.svg("main") + (bv.out || bv.runway === "cratered" ? "" : baseBar(bv)) + (!bv.out && bv.hp != null && bv.hp < baseMax(bv) ? CRACK : "") + "</span>";
-        if (b.kind !== "main") inner += '<span class="bldg op ' + b.side + (bv.out ? " stale" : "") + ((at[k] || []).length ? " shared" : "") + '">' + img("base-op-" + b.side + ".webp", "", "") + (!bv.out && bv.hp != null && bv.hp < baseMax(bv) ? CRACK : "") + "</span>";
-        if (b.kind === "main") inner += '<span class="bflag' + (yy === 0 ? " low" : "") + '">' + img(flagArt(b.side), "", NAME[b.side] + " flag") + "</span>";
+        if (b.kind !== "main") inner += '<span class="bldg op ' + b.side + (bv.out ? " stale" : "") + ((at[k] || []).length ? " shared" : "") + '">' + SFShape.svg("outpost") + (bv.out || bv.runway === "cratered" ? "" : baseBar(bv)) + (!bv.out && bv.hp != null && bv.hp < baseMax(bv) ? CRACK : "") + "</span>";
+        if (b.kind === "main" || !bv.out) inner += '<span class="bflag' + (b.kind === "main" ? "" : " op" + opSh) + (yy === 0 ? " low" : "") + '">' + img(flagArt(b.side), "", NAME[b.side] + " flag") + "</span>";
       }
       (bat[k] || []).forEach(function (q) {
         if (ui.bview && ui.bview.id === q.id && cls.indexOf("selcell") < 0) cls.push("selcell");
@@ -1605,7 +1606,7 @@ function make(cfg) {
         /* a new building shows on its own tile, the size it will be, dashed until approved */
         if (what === "site") { out += '<span class="plan bplan ' + set.s + (wait ? " wait" : "") + '" style="--px:' + E.hexLeft(c[0], c[1]) + ";--py:" + (E.hexTop(c[0], c[1]) + E.HEX_H / 2 - .5) + '"><span class="bldg ' + set.s + '">' + SFShape.svg(to.site) + "</span></span>"; return; }
         out += '<span class="plan dplan oplan ' + set.s + (wait ? " wait" : "") + (c[0] >= SC.w - 1 ? " right" : "") + (c[1] + i + 1 > SC.h - 1 ? " up" : "") + '" style="--px:' + E.hexLeft(c[0], c[1]) + ";--py:" + (E.hexTop(c[0], c[1]) + E.HEX_H * .75 - 1) + ";--pi:" + i + ";--st:" + (white ? SIDE_TONE[set.s] : seatTone("A4/A7")) + ";--rx:" + (E.mapW() - 1 - E.hexLeft(c[0], c[1])) + '">' +
-          (fix ? WRENCH + "<b>Repair</b>" : img("base-op-" + set.s + ".webp", "opi", "") + "<b>Outpost</b>") + "</span>";
+          (fix ? WRENCH + "<b>Repair</b>" : SFShape.svg("outpost", 0, "opi") + "<b>Outpost</b>") + "</span>";
       });
     });
     return out ? '<div class="plans" aria-hidden="true">' + out + "</div>" : "";
@@ -2333,8 +2334,11 @@ function make(cfg) {
   }
   var HAMMER = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 9.5L5 18l1.8 1.8L15.3 11.3M11 5.5l3-2 6.5 6.5-2.6 2.6L14 8.7l-1.2.6z"/></svg>';
   /* the pop-up's tiles: picture, name and cost, or what it still needs */
+  /* his order, four to a row (Captain Russell, 27 Dec 2026); a building not named here goes at the end */
+  var BUILD_ORDER = ["depot", "sqops", "amh", "isr", "maint", "wsa", "fuelfarm", "datalink", "outpost", "adsite", "radar"];
+  BUILD_ORDER = BUILD_ORDER.concat(Object.keys(B).filter(function (k) { return BUILD_ORDER.indexOf(k) < 0; }));
   function buildTiles(u, sd) {
-    var g = st(), ks = Object.keys(B).filter(function (k) { return !B[k].team; }).concat(["outpost"]), o = (O().units || {})[u.id] || {}, now = o.op ? "outpost" : o.site || "", left = (g.supply[sd] || 0) - E.validate(g, sd, O()).spend;
+    var g = st(), ks = BUILD_ORDER, o = (O().units || {})[u.id] || {}, now = o.op ? "outpost" : o.site || "", left = (g.supply[sd] || 0) - E.validate(g, sd, O()).spend;
     return '<div class="pcards pic bldp">' + ks.map(function (k) {
       var need = B[k].needs && !E.unlocked(g, sd, "bld:" + k) ? B[k].needs : "", n = k === "outpost" ? 0 : builtOf(sd, k).length, full = oneABase(sd, k) && now !== k, off = !!(need || full || locked()), c = buildCost(sd, k);
       return '<button type="button" class="pcard' + (off || (c > left && now !== k) ? " dimc" : "") + '" data-act="site" data-val="' + k + '" aria-pressed="' + (now === k) + '"' + (off ? ' aria-disabled="true"' : "") + ">" + img(k === "outpost" ? "base-op-" + sd + ".webp" : itemArt("bld:" + k, sd), "", "") + buildMark(n, comingOf(sd, k)) + (B[k].one ? UNIQ : "") +

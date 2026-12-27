@@ -73,6 +73,7 @@ var MISSION = {};
 });
 /* The islands on Mission analysis (Captain Russell, 27 Dec 2026): a photo card each, what it gives in the detail pane at
    the left, and the one selected or pointed at lights up on the map */
+function basePic(side) { return S2() ? S2().img("base-main-" + side + ".webp", "", "") : ""; }
 function islPic(i) { return S2() ? S2().islandPic(i) : ""; }
 function islandCards(tip) {
   return '<div class="ptiles perks isles">' + SC.islands.map(function (i) { var k = "isl:" + i.id, on = tip === k, d = E.ISL_BONUS[i.bonus];
@@ -628,6 +629,8 @@ function tipHtml(side, key) {
   if (p[0] === "esch" && SCH[k]) return tipCard("Enemy COA", eSchName(k), art(SCH[k].art), '<p class="utx">' + esc(k === "base" ? "They hit our Outposts, our SAMs or our Main Base." : k === "turtle" ? "They hold close to home and let us come to them." : E.COAS[k].text) + "</p>");
   if (p[0] === "unit" && U[k]) return unitBody(side, k);
   if (p[0] === "bld" && BLD[k]) return tipCard(BLD[k].one ? "Unique building" : "Building", BLD[k].name, S2().img(S2().itemArt("bld:" + k, side), "", ""), '<p class="utx">' + esc(BLD[k].text) + '</p><p class="utx">' + esc((BLD[k].needs ? "Needs " + BLD[BLD[k].needs].name + " first. " : "") + "Costs " + BLD[k].cost + " supply and takes " + BLD[k].days + (BLD[k].days > 1 ? " days." : " day.")) + "</p>");
+  if (p[0] === "base") return tipCard("Base", "Main Base", basePic(side), '<p class="utx">Makes garrisons and engineer teams.</p><div class="stiles">' +
+    [["Hit points", E.BASE_HP.main], ["Supply a day", SC.income.main], ["Build range", E.REACH.main]].map(function (n) { return '<span class="stile"><span class="sk">' + n[0] + "</span><b>" + n[1] + "</b></span>"; }).join("") + "</div>");
   if (p[0] === "isl") { q = SC.islands.filter(function (i) { return i.id === k; })[0]; return q ? tipCard("", q.name, islPic(q), prize(q, "it")) : ""; }
   if (p[0] === "tal" && (q = E.UPGRADES[k])) return S2().talentCard(treeState(null), q.side, k, q.side !== side, true) + "</div>";
   return "";
@@ -815,9 +818,11 @@ function planHtml(plan, side, o) {
     var can = canNow(plan, "bases.main", seats, ph), slot = o.slot || "main", picked = {};
     SLOTS.forEach(function (q) { picked[q[0]] = plan.bases[q[0]]; });
     var bcell = o.cell || (o.tkey ? null : picked[slot]) || null;
-    h += stdView('<div class="bpside">' +
+    h += stdView('<div class="bpside ptiles perks isles">' +
       SLOTS.map(function (q) { var p = picked[q[0]];
-        return '<button type="button" class="bslot ' + side + (slot === q[0] && can && plan.step === SI.bases ? " on" : "") + '" data-act="p-slot" data-k="' + q[0] + '"' + (can && plan.step === SI.bases ? "" : " disabled") + '><b class="bmk">' + q[2] + "</b><span>" + esc(q[1]) + "<small>" + (p ? esc(E.placeOf(p[0], p[1])) : "Not placed") + "</small></span></button>"; }).join("") +
+        var bk = "base:" + q[0], bon = o.tip === bk;
+        return '<button type="button" class="ptile bcard' + (bon ? " on" : "") + '" data-act="p-tip" data-tip="' + bk + '" aria-pressed="' + bon + '">' + basePic(side) +
+          "<b>" + esc(q[1]) + '<small><i class="bmk ' + side + '">' + q[2] + "</i>" + (p ? esc(E.placeOf(p[0], p[1]).replace(/^./, function (c) { return c.toUpperCase(); })) : "Not placed") + "</small></b></button>"; }).join("") +
       (q0(o.msg) ? '<p class="bperr">' + esc(o.msg) + "</p>" : "") +
       (picked.main ? '<div class="fogkey"><i class="lg buildsw ' + side + '"></i><small>Where your engineers can build</small></div>' : "") +
       '<div class="fogkey"><i class="lg fogsw"></i><small>Fog of war on day 1</small></div></div>',
@@ -1625,7 +1630,6 @@ function screen(o) {
     if (a === "p-tkey") { st.tkey = st.tkey === t.dataset.k ? null : t.dataset.k; st.cell = null; st.tip = null; refresh(); return true; }
     /* the planning steps (Captain Russell, 19 Dec 2026): one after another, each locked when done */
     if (a === "p-step") { var nx = plan.step + 1; put(side, "step", nx, true); st.tab = null; st.tip = null; st.cell = null; st.msg = ""; refresh(); return true; }
-    if (a === "p-slot") { st.slot = t.dataset.k; st.msg = ""; st.cell = null; refresh(); return true; }
     if (a === "p-spot") {
       st.tip = null;
       var x = +t.dataset.x, y = +t.dataset.y, slot = st.slot || "main";

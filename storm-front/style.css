@@ -1216,11 +1216,8 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .basepick{display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;align-items:start;margin-top:10px}
 .basepick .pmap.big{max-width:calc((100vh - 230px) * 1.3293)}
 .bpside{display:flex;flex-direction:column;gap:8px}
-.bslot{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:2px solid var(--d250-line-strong);background:var(--d250-surface-2);color:var(--d250-ink);text-align:left;cursor:pointer}
-.bslot:disabled{cursor:default}
-.bslot.on{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick)}
-.bslot .bmk{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;font-size:15px;font-weight:900;color:#fff;background:var(--usa)} .bslot.china .bmk{background:var(--china)}
-.bslot span{display:flex;flex-direction:column;font-weight:800} .bslot small{font-weight:600;color:var(--d250-soft)}
+/* the Main Base step's photo card, like Mission analysis's island cards (Captain Russell, 27 Dec 2026) */
+.bcard .bmk{display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:4px;font:900 11px system-ui;color:#fff;background:var(--usa)} .bcard .bmk.china{background:var(--china)}
 .bperr{margin:0;padding:6px 10px;border-radius:8px;background:rgba(241,190,72,.14);color:var(--d250-gold);font-weight:700;font-size:13px}
 .stepgo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px} .stepgo small{color:var(--d250-soft)}
 .steplock{margin:12px 0 0;font-weight:800;color:var(--d250-go)}
@@ -2421,9 +2418,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .bhp.big{flex:1;height:8px;background:rgba(255,255,255,.12)} .bhp.big>i{background:var(--d250-go,#22c55e)}
 .bhealth{display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-size:12px;font-weight:700} .bhealth span{color:var(--d250-soft)}
 .btag.out{background:#3f3f46;color:#d4d4d8;text-decoration:line-through}
-.plan.oplan .opi{display:block;width:calc(var(--c) * .56);aspect-ratio:16/9;object-fit:cover;border-radius:5px;border:1.5px dashed var(--st)}
-.cl .bldg.op{width:82%;aspect-ratio:4/3;top:58%} .cl .bldg.op.shared{left:36%;top:50%;width:66%}
-.bldg.op img{display:block;width:100%;height:100%;box-sizing:border-box;object-fit:cover;border-radius:6px;border:2px solid #60a5fa;box-shadow:0 1px 4px rgba(0,0,0,.6)} .bldg.op.china img{border-color:#fb923c;object-view-box:inset(22% 8% 0 28%)}
+.plan.oplan .opi{display:block;width:calc(var(--c) * .5);height:calc(var(--c) * .5)}
 .aimrow>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px} .aimrow .btn.on{border-color:var(--d250-pick);background:var(--d250-pick);color:var(--d250-on-pick,#1b1b1d)}
 
 /* ---------- the Victory Points mark (Captain Russell, 22 Dec 2026): a shield with a trophy, blue for the USA, red for China ---------- */
@@ -2917,6 +2912,9 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 /* the Main Base: its flag flies inside its own tile, so it never covers the building on the tile above */
 .cl .bldg.main{width:80%;top:57%} .cl .bldg.main.shared{left:31%;top:44%;width:64%}
 .cl .bflag,.cl .bflag.low{top:4%;bottom:auto} .cl .bflag img{width:calc(var(--c,40px) * .36)}
+/* an Outpost: the Main Base's look, smaller */
+.cl .bldg.op{width:62%;top:61%} .cl .bldg.op.shared{left:50%;top:32%;width:50%}
+.cl .bflag.op,.cl .bflag.op.low{top:12%} .cl .bflag.op img{width:calc(var(--c,40px) * .28)} .cl .bflag.op.shared{top:-5%}
 .cl .bldg.site{opacity:.72} .cl .bldg.site .ushape{filter:grayscale(.75)}
 .cl .bldg.site::after{content:"";position:absolute;inset:6%;border:2px dashed #f1be48;border-radius:8px}
 .cl .bldg.stale{opacity:.5}
