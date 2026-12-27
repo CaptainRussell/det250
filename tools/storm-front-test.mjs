@@ -358,7 +358,9 @@ function pack(g, c) {
       ok(E.lockCargo(g, "usa", c.id, [q1.id]) && q1.aboard === c.id && q2.aboard === c.id && E.cargoRoom(g, c) === 1 && !E.validate(g, "usa", { units: { [c.id]: { load: [q1.id], loadLock: true } } }).errors.length, "the garrison joins the RED HORSE team already aboard");
       /* orders given before the unit was packed don't linger, and a packed unit has no moves (25 Dec 2026) */
       E.unloadNow(g, "usa", c.id, q2.id); const od = { units: { [q2.id]: { to: [c.x, c.y] }, [c.id]: { load: [q2.id], loadLock: true } } };
-      ok(E.lockCargo(g, "usa", c.id, [q2.id], od) && !od.units[q2.id] && od.units[c.id] && E.moveCells(g, q2, od).length <= 1 && !E.validate(g, "usa", od).errors.length, "loading a unit drops its own orders, and it can't move while packed"); }
+      ok(E.busyToday(q2, od) && !E.lockCargo(g, "usa", c.id, [q2.id], od) && !!od.units[q2.id] && !q2.aboard && /The A4\/A7 has orders for RED HORSE/.test(E.loadWhy(g, "usa", c, [q2.id], od)), "a team the A4/A7 gave a job today can't be loaded");
+      ok(!E.busyToday(sm, { units: { [sm.id]: { mode: "sensors", modeLock: true } } }) && !E.busyToday(q1, { units: { [q1.id]: { to: [c.x, c.y] } } }), "a SAM's posture and a garrison's orders don't hold the airlifter up");
+      ok(E.lockCargo(g, "usa", c.id, [q2.id], od, true) && !od.units[q2.id] && od.units[c.id] && E.moveCells(g, q2, od).length <= 1 && !E.validate(g, "usa", od).errors.length, "with nobody on the A4/A7 it loads and its orders go, and it can't move while packed"); }
     // Airborne early warning brings the first E-3G, at once and once (Captain Russell, 27 Dec 2026)
     { const d1 = N(46), n = () => d1.units.filter(u => u.type === "e3" && u.alive); const z = n().length; d1.research.usa = 4; ok(E.learn(d1, "usa", "awacs") && n().length === z + 1 && !E.learn(d1, "usa", "awacs"), "Airborne early warning: one E-3G joins at once");
       const nw = n().pop(), mb = d1.bases["usa-main"]; ok(nw.x === mb.x && nw.y === mb.y && nw.parked && E.moveCells(d1, nw).length > 0, "at the Main Base, ready to fly the same day");

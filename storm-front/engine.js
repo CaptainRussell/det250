@@ -176,7 +176,13 @@ function inReachOf(st, u, q) {
 function loadable(st, u) {
   return st.units.filter(function (q) { return q.alive && q.side === u.side && !q.aboard && !q.work && inReachOf(st, u, q) && (q.type === "garrison" || bigLoad(q)); }).sort(function (p, q) { return +p.id.slice(1) - +q.id.slice(1); });
 }
-function loadWhy(st, side, u, what) {
+/* An engineer team or a SAM battery its own seat already gave a job today isn't cargo (Captain Russell, 27 Dec 2026: they are
+   the A4/A7's troops, so the two seats talk first). A posture alone doesn't count. */
+function busyToday(q, orders) {
+  var o = q && bigLoad(q) && orders && orders.units && orders.units[q.id];
+  return !!(o && (o.to || o.op || o.site || o.fix || o.fire));
+}
+function loadWhy(st, side, u, what, orders) {
   var d = u && def(u), ids = loadList(what), on = u ? cargoOf(u) : [];
   if (!u || !u.alive || u.side !== side || !d || !d.carry) return "Only an airlifter loads cargo.";
   if (damaged(u)) return "Damaged: it can't load until it is repaired.";
@@ -191,13 +197,15 @@ function loadWhy(st, side, u, what) {
     if (q.work) return q.label + " is at work.";
     if (!inReachOf(st, u, q)) return q.label + " must be in the same cell or on the same base.";
     if (q.aboard) return q.label + " is already aboard.";
+    if (busyToday(q, orders)) return "The A4/A7 has orders for " + q.label + " today.";
   }
   if (spacesOf(qs) > cargoRoom(st, u)) return "It has " + cargoCap(st, u) + " spaces. A SAM battery takes 2, a garrison or engineer team 1.";
   return "";
 }
-/* orders: the side's draft, so whatever a unit was told to do before it was packed is dropped (it rides along now). */
-function lockCargo(st, side, id, what, orders) {
-  var u = unitById(st, id); if (loadWhy(st, side, u, what)) return false;
+/* orders: the side's draft. A unit loses the orders it had once it is packed (it rides along now). anyway: nobody
+   plays the A4/A7, so its teams' orders don't hold the airlifter up. */
+function lockCargo(st, side, id, what, orders, anyway) {
+  var u = unitById(st, id); if (loadWhy(st, side, u, what, anyway ? null : orders)) return false;
   var had = cargoUnits(st, u).map(function (q) { return q.id; }), ids = loadList(what).filter(function (id) { return had.indexOf(id) < 0; });
   u.loadDay = st.turn; u.cargo = had.concat(ids);
   ids.forEach(function (q) { var t = unitById(st, q); t.aboard = u.id; t.x = u.x; t.y = u.y; if (orders && orders.units) delete orders.units[q]; });
@@ -2639,7 +2647,7 @@ var Engine = {
   DAYS: DAYS, cleanDays: cleanDays, setDays: setDays, useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, ISL_BONUS: ISL_BONUS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk, islandVp: islandVp, islandBonus: islandBonus,
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
-  odds: odds, pctFor: pctFor, rollFor: rollFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, cruises: cruises, spaceOf: spaceOf, spacesOf: spacesOf, loadList: loadList, liftOrder: liftOrder, tankCap: tankCap, markIds: markIds, marksOk: marksOk, trackEach: trackEach, trackCap: trackCap, trackPlan: trackPlan, trackAdd: trackAdd, trackFits: trackFits, TRACK_R: TRACK_R, trackOf: trackOf, markOk: markOk, trackRadar: trackRadar, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, moveRoute: moveRoute, airTaken: airTaken, moveAllowance: moveAllowance,
+  busyToday: busyToday, odds: odds, pctFor: pctFor, rollFor: rollFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, cruises: cruises, spaceOf: spaceOf, spacesOf: spacesOf, loadList: loadList, liftOrder: liftOrder, tankCap: tankCap, markIds: markIds, marksOk: marksOk, trackEach: trackEach, trackCap: trackCap, trackPlan: trackPlan, trackAdd: trackAdd, trackFits: trackFits, TRACK_R: TRACK_R, trackOf: trackOf, markOk: markOk, trackRadar: trackRadar, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, moveRoute: moveRoute, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   sensorOf: sensorOf, fuelCheck: fuelCheck, farmBoost: farmBoost, SEATS: SEATS, hasB: hasB, needsOf: needsOf, alsoOf: alsoOf, missingOf: missingOf, unlocked: unlocked, talentOf: talentOf, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, buildKey: buildKey, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
   /* week 3 */

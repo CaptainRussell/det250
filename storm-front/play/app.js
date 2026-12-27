@@ -171,6 +171,8 @@ var ui = SFUI.make({
   tree: function () { return S.plan ? SFPlan.treeState(S.plan, S.side) : null; },
   seatFace: function (sd, id, px) { return seatFace(sd + ":" + id, px); },
   orders: function () { return D; },
+  /* somebody plays the A4/A7, so its teams' orders hold the airlifter up */
+  a4Played: function () { var k = S.side + ":A4/A7"; return !!S.seats[k] && !isBot(k); },
   can: function (u) { return seatIds().some(function (s) { return E.seatOrders(s, u); }); },
   get team() { var t = []; if (S) seatIds().forEach(function (s) { t = t.concat(E.seatTeam(s)); }); return t; },
   locked: function () { return !open(); },
