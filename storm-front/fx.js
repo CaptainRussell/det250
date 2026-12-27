@@ -600,6 +600,12 @@ function unitInfo(st, id, e) {
   var hit = Object.keys(U).filter(function (k) { return U[k].short === tag || U[k].name === tag; })[0];
   return {side: side || "usa", type: hit, kind: hit ? U[hit].kind : "air", tag: hit ? U[hit].tag || U[hit].short : tag, alive: false};
 }
+/* The moment an Outpost claims an island: its photo and whose flag is on it now (Captain Russell, 27 Dec 2026) */
+function claimCard(host, e) {
+  var isl = e.what === "outpost" && / and claims /.test(e.text || "") && SC.islands.filter(function (i) { return e.text.indexOf(" and claims " + i.name) >= 0; })[0];
+  if (!isl || !root.SFUI) return null;
+  return popCard(host, SFUI.islandPic(isl) + "<div><small>Island claimed</small><b>" + esc(isl.name) + '</b><p class="fxclm">' + SFUI.img(e.side === "usa" ? "flag-usa.webp" : "flag-china.webp", "", "") + (e.side === "usa" ? "USA" : "China") + "</p></div>", "claim " + e.side, 1700);
+}
 function placeOf(text) {
   var isl = SC.islands.filter(function (i) { return text.indexOf(i.name) >= 0; })[0];
   if (isl) { var c = isl.cells[Math.floor(isl.cells.length / 2)]; return [c[0], c[1]]; }
@@ -608,12 +614,16 @@ function placeOf(text) {
 }
 function injectCard(host, e, side) {
   var a = (ART.injects || {})[e.inject]; if (a && typeof a === "object") a = a[e.to && e.to !== "both" ? e.to : side || "usa"];
-  var d = document.createElement("div"); d.className = "fxcard"; d.setAttribute("role", "status");
   var body = (e.text || "").replace(/^Inject for day \d+, [^:]+: /, "");
-  d.innerHTML = (a ? '<img src="' + BASE + a + '.webp" alt="">' : "") + "<div><small>Inject</small><b>" + esc(e.name || "") + "</b><p>" + vpx(esc(body), side) + "</p></div>";
+  return popCard(host, (a ? '<img src="' + BASE + a + '.webp" alt="">' : "") + "<div><small>Inject</small><b>" + esc(e.name || "") + "</b><p>" + vpx(esc(body), side) + "</p></div>", "", 2600);
+}
+/* a card that turns up over the map, stays ms and leaves */
+function popCard(host, html, cls, ms) {
+  var d = document.createElement("div"); d.className = "fxcard" + (cls ? " " + cls : ""); d.setAttribute("role", "status");
+  d.innerHTML = html;
   host.appendChild(d);
   requestAnimationFrame(function () { d.classList.add("in"); });
-  return wait(2600).then(function () { d.classList.remove("in"); d.classList.add("out"); return wait(380); }).then(function () { d.remove(); });
+  return wait(ms).then(function () { d.classList.remove("in"); d.classList.add("out"); return wait(380); }).then(function () { d.remove(); });
 }
 
 /* ---------- the day playback ---------- */
@@ -878,7 +888,7 @@ function play(map, events, opts) {
       case "move": return e.land ? chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, landed(e), e.side, 900); }) : wait(300);
       case "drop": return chute(layer, at).then(function () { ashore(e.unit); return floatText(layer, at, landed(e), e.side, 900); });
       case "build":
-        if (/Outpost \d+ is open/.test(e.text || "")) return outpostOpen(layer, at, e.side).then(function () { return openUp(map, e); });
+        if (/Outpost \d+ is open/.test(e.text || "")) return outpostOpen(layer, at, e.side).then(function () { return claimCard(host, e); }).then(function () { return openUp(map, e); });
         cue("build", at);
         return Promise.all([ring(layer, at, "go", 22, 600), floatText(layer, at, e.what === "opwork" ? "OUTPOST STARTED" : e.what === "sitework" ? ((/ starts an? (.+?)\. It is/.exec(e.text || "") || ["", "Building"])[1] + " started").toUpperCase() : (E.BUILDINGS[e.what] ? E.BUILDINGS[e.what].name.toUpperCase() + " " : "") + (e.what === "opwork" ? "" : "BUILT"), e.side, 1100)])
           .then(function () { return openUp(map, e); });

@@ -1834,13 +1834,14 @@ function make(cfg) {
   function cellCard(c) {
     var x = c[0], y = c[1], sd = cfg.side(), list = unitsAt(x, y);
     if (!list.length) return groundCard(c);
-    return '<section class="card ucard sel bdet cellc"><div class="uht"><b>' + esc(groundName(x, y)) + "</b><small>" + list.length + (list.length === 1 ? " unit here · " : " units here · ") + sec(c) + "</small></div>" +
+    var isl = E.islandAt(x, y);
+    return '<section class="card ucard sel bdet cellc"><div class="uhead">' + (isl ? '<span class="uthumb">' + islandPic(isl) + "</span>" : "") + '<div class="uht"><b>' + esc(isl ? isl.name : groundName(x, y)) + "</b><small>" + list.length + (list.length === 1 ? " unit here" : " units here") + (isl ? "" : " · " + sec(c)) + "</small></div></div>" +
       '<div class="bunits">' + list.map(function (u) {
         var d = U[u.type], o = O() && O().units[u.id], own = sd && u.side === sd, looks = own ? lookOf(u) : u.type, tk = trkIn(u);
         var state = !own ? (sd ? "Enemy" : NAME[u.side]) : !mine(u) ? (d.seat ? SEAT_NAME[E.seatOf(u)] || d.seat : "") : o && Object.keys(o).length ? "Has orders" : "No orders yet";
         return cpOpen(u, looks, tk) +
           '<span class="cp-t"><b>' + esc((own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short)) + " <small>" + esc(U[looks] ? U[looks].name : d.name) + "</small></b><small class=\"cp-s" + (own && mine(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked ? " · on the ramp" : "")) + "</small></span>" + (tk ? tk.tag : "") + "</button>";
-      }).join("") + "</div>" + groundCard(c).replace('<section class="card ground">', '<div class="cellgr">').replace(/<\/section>$/, "</div>") +
+      }).join("") + "</div>" + groundCard(c, true) +
       '<div class="bdrow"><button type="button" class="lnk" data-act="baseclose">Close</button></div></section>';
   }
   /* Picking your own satellite opens its action in the selection box
@@ -2159,10 +2160,16 @@ function make(cfg) {
     if (here.length) h += '<p class="blk2">Units here</p><div class="bunits">' + here.map(function (u) { var mw = !sd || u.side === sd, tk = trkIn(u); return cpOpen(u, mw ? lookOf(u) : u.type, tk) + '<span class="cp-t"><b>' + esc(mw ? u.label : U[u.type].short) + '</b><small class="cp-s">' + esc(U[u.type].name) + "</small></span>" + (tk ? tk.tag : "") + "</button>"; }).join("") + "</div>";
     return h + '<div class="bdrow"><button type="button" class="lnk" data-act="baseclose">Close</button></div></section>';
   }
-  function groundCard(c) {
+  /* An island's own photo heads its card, with who claims it and what it gives before the ground (Captain Russell, 27 Dec
+     2026: the island photos belong in the match too, not only in planning). inCell: under a list of the units there, whose
+     card already has the photo. */
+  function groundCard(c, inCell) {
     var t = E.tileAt(c[0], c[1]), info = E.TILES[t], isl = E.islandAt(c[0], c[1]), b = E.baseAt(st(), c[0], c[1]);
-    return '<section class="card ground"><h3><i class="lg t-' + t + '"></i> ' + esc(groundName(c[0], c[1])) + ' <small>' + sec(c) + "</small></h3><p>" + esc(info.text) + "</p>" +
-      (isl ? islState(isl) + fightHtml(isl) + prizeHtml(isl, true, st()) + islBlds(c) : b ? '<p class="note">' + esc(b.name) + "</p>" : "") + "</section>";
+    var gr = "<h3><i class=\"lg t-" + t + '"></i> ' + esc(groundName(c[0], c[1])) + (isl ? "" : ' <small>' + sec(c) + "</small>") + "</h3><p>" + esc(info.text) + "</p>";
+    var on = isl ? islState(isl) + fightHtml(isl) + prizeHtml(isl, "it", st()) + islBlds(c) : b ? '<p class="note">' + esc(b.name) + "</p>" : "";
+    if (inCell) return '<div class="cellgr">' + (isl ? on + gr : gr + on) + "</div>";
+    if (!isl) return '<section class="card ground">' + gr + on + "</section>";
+    return '<section class="card ucard sel bdet ground"><div class="uhead"><span class="uthumb">' + islandPic(isl) + '</span><div class="uht"><b>' + esc(isl.name) + "</b></div></div>" + on + gr + "</section>";
   }
   /* Who claims the island and who protects it (Captain Russell, 26 Dec 2026: an Outpost claims it, a garrison protects it) */
   /* the match as this screen's side sees it: its own units, the enemy in sight and the bases it knows about */
@@ -2176,7 +2183,7 @@ function make(cfg) {
     var g = eyes(), sd = cfg.side(), b = E.islandBase(g, isl), mh = (ui.mem || {}).hold,
       hd = busyFx() && mh && mh[isl.id] != null ? mh[isl.id] || null : (st().islands[isl.id] || {}).holder;   /* a playback changes it on its own line */
     var on = function (s) { return g.units.filter(function (q) { return q.alive !== false && q.side === s && !q.aboard && q.x != null && E.islandAt(q.x, q.y) === isl; }); };
-    var row = function (s, big, small) { return '<p class="ist ' + (s || "none") + '">' + (s ? img("base-op-" + s + ".webp", "", "") : "") + "<span><b>" + big + "</b><small>" + small + "</small></span></p>"; };
+    var row = function (s, big, small) { return '<p class="ist ' + (s || "none") + '">' + (onBase ? islandPic(isl) : s ? img("base-op-" + s + ".webp", "", "") : "") + "<span><b>" + big + "</b><small>" + small + "</small></span></p>"; };
     var bare = '<em class="warn">No garrison protecting it</em>';
     if (b) {
       var gr = on(b.side).filter(function (q) { return q.type === "garrison"; })[0], own = !sd || b.side === sd;
@@ -2580,9 +2587,10 @@ function make(cfg) {
   function injectDetail(key, sd) {
     var i = injectList().filter(function (q) { return injectKey(q) === key; })[0];
     if (!i) return "";
+    var q = i.k === "spotlight" && (st().effects || []).filter(function (z) { return z.k === "spotlight"; })[0], lit = q && SC.islands.filter(function (z) { return z.id === q.island; })[0];   /* the island it shines on */
     return '<section class="card ucard sel bdet injdet"><div class="uhead bigpic"><span class="uthumb">' + img(injectArt(i, sd), "", i.name) + "</span>" +
       '<div class="uht"><i class="trk">Inject · Day ' + i.turn + "</i><b>" + esc(i.name) + "</b></div></div>" +
-      '<p class="mefx">' + esc(i.text) + "</p>" + (sd ? "" : '<p class="note">Told to ' + (i.to === "both" ? "both sides" : NAME[i.to]) + ".</p>") + "</section>";
+      '<p class="mefx">' + esc(i.text) + "</p>" + (lit ? '<p class="ist">' + islandPic(lit) + "<span><b>" + esc(lit.name) + "</b></span></p>" + prizeHtml(lit, "it", st()) : "") + (sd ? "" : '<p class="note">Told to ' + (i.to === "both" ? "both sides" : NAME[i.to]) + ".</p>") + "</section>";
   }
   /* Actions available (Captain Russell, 13 Dec 2026: in place of This turn): a picture card for everything this
      player can act on this day: each of their units, the main effort (JFACC), the buys, the satellite,
@@ -3763,6 +3771,7 @@ function islandArt(id) {
   });
   return out;
 }
+function islandPic(isl) { return img(islandArt(isl.id), "", ""); }
 function prizeIcon(isl) { return '<i class="prz-i b-' + esc((isl && isl.bonus) || "none") + '">' + (PRIZE_I[isl && isl.bonus] || PRIZE_I.none) + "</i>"; }
 /* one row of what it pays each day, then its special effect (Captain Russell, 23 Dec 2026: the full sentences and the end
    of match points were too wordy); the Victory Points card and the packet keep the rest */
@@ -3816,5 +3825,5 @@ function tileFx(mem, groups) {
   });
   return groups;
 }
-root.SFUI = {islandArt: islandArt, lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, tint: tint, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, modHead: modHead, modXp: modXp, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
+root.SFUI = {islandArt: islandArt, islandPic: islandPic, lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, tint: tint, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, modHead: modHead, modXp: modXp, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
 })(window);

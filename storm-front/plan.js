@@ -73,7 +73,7 @@ var MISSION = {};
 });
 /* The islands on Mission analysis (Captain Russell, 27 Dec 2026): a photo card each, what it gives in the detail pane at
    the left, and the one selected or pointed at lights up on the map */
-function islPic(i) { return S2().img(S2().islandArt(i.id), "", ""); }
+function islPic(i) { return S2() ? S2().islandPic(i) : ""; }
 function islandCards(tip) {
   return '<div class="ptiles perks isles">' + SC.islands.map(function (i) { var k = "isl:" + i.id, on = tip === k, d = E.ISL_BONUS[i.bonus];
     return '<button type="button" class="ptile' + (on ? " on" : "") + '" data-act="p-tip" data-tip="' + esc(k) + '" aria-pressed="' + on + '">' + islPic(i) +
@@ -595,7 +595,7 @@ function tinfoBody(side, c, mode, k, main) {
   var x = c[0], y = c[1], t = E.tileAt(x, y), info = E.TILES[t] || {}, isl = E.islandAt(x, y), city = E.cityAt(x, y);
   var nm = city ? city + " (city)" : isl ? isl.name + ", " + (info.name || t).toLowerCase() : info.name || t;
   var h = '<div class="tihead"><i class="lg t-' + t + '"></i><b>' + esc(nm) + "</b><small>(" + x + ", " + y + ")</small></div><p>" + esc(info.text) + "</p>";
-  if (isl) h += prize(isl, true);
+  if (isl) h = '<span class="upic">' + islPic(isl) + "</span>" + h + prize(isl, true);
   if (mode === "bases") {
     var bad = E.homeCell(side, x, y) ? E.baseSpotOk(side, x, y, []) : null, own = E.homeCell(side, x, y);
     var adv = !own ? "Not your home land: no base here." : bad ? bad
@@ -869,6 +869,7 @@ function liveSteps(plan, side, v) {
   return x.arrows.map(function (a, i) {
     var to = [a[2], a[3]], q = {from: [a[0], a[1]], to: to}, isl = SC.islands.filter(function (s) { return s.cells.some(function (k) { return k[0] === to[0] && k[1] === to[1]; }); })[0];
     if (isl) {
+      q.isl = isl;
       var h = v && v.islands && v.islands[isl.id] ? v.islands[isl.id].holder : null, hit = sch === "base", show = sch === "feint" && !i;
       q.name = (hit ? "Strike the Outpost: " : show ? "Feint: " : sch === "feint" ? "Land: " : "") + isl.name;
       q.state = h === side ? "Our Outpost claims it" : h === en ? NAME[en] + " claims it" : hit ? "No Outpost" : "Unclaimed"; q.by = h; q.done = !show && h === side;
@@ -917,7 +918,7 @@ function liveCard(plan, side, v, w) {
   var h = '<section class="card ucard sel bdet coacard"><div class="uhead"><span class="uthumb">' + art(SCH[c.sch].art) + '</span><div class="uht"><b>' + esc(coaTitle(c, plan.pick.coa)) + "</b><small>" + esc(SCH[c.sch].opt[0]) + ": " + esc(optText(side, basesOf(plan, side), c.sch, c.opt)) + "</small></div></div>";
   if (pk) h += '<div class="cobene pk">' + art(E.perkArt(pk.k, side)) + "<span><small>Your perk: " + esc(pk.name) + "</small>" + esc(pk.effect) + "</span></div>";
   h += '<ol class="lsteps">' + liveSteps(plan, side, v).map(function (q, i) {
-    return '<li class="' + (q.done ? "done" : q.next ? "next" : "") + '"><i class="' + side + '">' + (q.done ? "✓" : i + 1) + "</i><b>" + esc(q.name) + "</b><small" + (q.by ? ' class="' + q.by + '"' : "") + ">" + esc(q.state) + "</small></li>"; }).join("") + "</ol>";
+    return '<li class="' + (q.done ? "done" : q.next ? "next" : "") + '"><i class="' + side + '">' + (q.done ? "✓" : i + 1) + "</i>" + (q.isl ? islPic(q.isl) : "") + "<b>" + esc(q.name) + "</b><small" + (q.by ? ' class="' + q.by + '"' : "") + ">" + esc(q.state) + "</small></li>"; }).join("") + "</ol>";
   var has = EW.filter(function (q) { return enemyX(side, plan.intel[q[0]]); });
   if (has.length) h += '<p class="bgh">Enemy COA on the map</p><div class="seg sm lew" role="group" aria-label="Enemy COA on the map">' + [["", "Off"]].concat(has.map(function (q) { return [q[0], q[0] === "ml" ? "Most likely" : "Most dangerous"]; })).map(function (q) {
     return '<button type="button" data-act="p-lew" data-side="' + side + '" data-w="' + q[0] + '" aria-pressed="' + ((w || "") === q[0]) + '">' + q[1] + "</button>"; }).join("") + "</div>" + (w ? '<p class="note">' + esc(eLine(side, plan.intel[w])) + "</p>" : "");
@@ -1197,7 +1198,7 @@ function assessHtml(plan, o) {
       var eh = enemies.filter(function (u) { return onIsl(i, u.x, u.y); });
       var far = myMain ? Math.min.apply(null, i.cells.map(function (c) { return E.dist(myMain.x, myMain.y, c[0], c[1]); })) : null;
       var tl = mr.map(function (q) { var x = awMap(q, "hold")[i.id]; return '<i class="' + (x || "none") + '" title="Day ' + q.d + ": " + (x === sd ? "ours" : x ? "enemy" : "nobody") + '"></i>'; }).join("");
-      return '<section class="awcard awisl ' + (hd || "none") + '"><h3>' + (root.SFUI && root.SFUI.prizeIcon ? root.SFUI.prizeIcon(i) : "") + esc(i.name) + '<span class="awhold">' + (hd === sd ? "Ours" : hd ? "Enemy" : "Nobody") + "</span></h3>" +
+      return '<section class="awcard awisl ' + (hd || "none") + '">' + islPic(i) + "<h3>" + (root.SFUI && root.SFUI.prizeIcon ? root.SFUI.prizeIcon(i) : "") + esc(i.name) + '<span class="awhold">' + (hd === sd ? "Ours" : hd ? "Enemy" : "Nobody") + "</span></h3>" +
         '<p class="awperk">' + vpx(esc(E.islandPerk(i, v)), sd) + "</p>" +
         '<dl class="awdl"><div><dt>Steps from our Main Base</dt><dd>' + (far == null ? "?" : far) + "</dd></div><div><dt>Our garrisons there</dt><dd>" + gar + "</dd></div><div><dt>Enemy in sight there</dt><dd>" + eh.length + "</dd></div></dl>" +
         (mr.some(function (q) { return q.hold; }) ? '<div class="awtl"><small>Who held it, day by day</small><div>' + tl + "</div></div>" : "") + "</section>"; }).join("") + "</div>";
@@ -1374,7 +1375,7 @@ function aarHtml(d) {
   var h = '<div class="aarhead"><h2>After action review</h2><div class="row"><button type="button" class="btn go" data-act="p-print">Print or save as PDF</button></div></div>';
   h += '<div class="aargrid">';
   h += '<section class="card"><h3>Result</h3><p class="big">' + esc(E.resultOf(g)) + "</p><p>" + E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + vpi(s) + " " + g.vp[s] + "</span>"; }).join(" ") +
-    '</p><p class="note">' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder; return esc(i.name) + ": " + (hd ? NAME[hd] : "unclaimed"); }).join(". ") + ".</p></section>";
+    '</p><div class="aarisl">' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder; return '<p class="ist ' + (hd || "none") + '">' + islPic(i) + "<span><b>" + esc(i.name) + "</b><small>" + (hd ? NAME[hd] : "Unclaimed") + "</small></span></p>"; }).join("") + "</div></section>";
   h += '<section class="card"><h3>Points over time</h3>' + (snaps.length > 1 ? vpChart(snaps) : '<p class="note">No days played.</p>') + "</section>";
   h += "</div>";
   h += '<section class="card a9"><h3>A9 assessment: the plan against what happened</h3>' +
