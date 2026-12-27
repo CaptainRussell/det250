@@ -241,9 +241,8 @@ Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score th
 
 **Income each turn:**
 - 8 from the Main Base.
-- 2 from each Supply depot.
+- 2 from each Supply depot: one to a base, or two to a base with China's War reserves (Captain Russell, 27 Dec 2026; the talent paid 2 supply a day by itself until then).
 - 1 from each island claimed. The deep-water port island adds 2 more.
-- 2 with War reserves (China's talent; 1 for a day on 26 Dec 2026).
 - 4 with the Logistics main effort, paid when it is locked in, not at day end (21 Dec 2026).
 
 **XP each turn** (Captain Russell, 25 Dec 2026, his pick on a decision card): 3 every day (5 until 27 Dec 2026; matches got longer and talents came too fast), 2 for each island held, 5 more from the research station island, and 1 for each enemy unit or building destroyed that day (`xpFor`, `gainXp`, `SCENARIO.xp`). A full bar of 10 XP turns into 1 research point and what is left over stays on the bar. The Research main effort pays 5 XP the moment it is locked in (`payFocus`). Each side starts with 1 research point and an empty bar. Every screen shows the supply and XP coming at the end of the day (`projected`; kills aren't in it).
@@ -273,7 +272,7 @@ The game ends after its last turn, 12 by default. Most points wins, and a tie is
   | China | Rocket Force | Integrated Air Defense | Mass |
   |---|---|---|---|
   | 1 | DF-26: the Air Defense Site can make the battery while a Weapons Storage Area stands (the A4/A7's since 27 Dec 2026; it brought one at once until 27 Dec 2026) | Home defense: an HQ-9 on a Chinese base reaches 3, up from 2 | Strategic delivery: the first Y-20 at the Main Base at once (`delivery`; Captain Russell, 27 Dec 2026, in place of Decoy force) |
-  | 2 | Missile Targeting: DF-26s and cruise missiles +15% | Point defense: each Air Defense Site fires at one US aircraft within 2 tiles every day | War reserves: +2 supply a day |
+  | 2 | Missile Targeting: DF-26s and cruise missiles +15% | Point defense: each Air Defense Site fires at one US aircraft within 2 tiles every day | War reserves: a second Supply depot at each base |
   | 3 | Heavier loads: an H-6K carries 2 salvos, up from 1 | Longer-range garrisons: garrisons fire at aircraft 2 tiles away and see 2 tiles, both up from 1 | Swarm: fighters hit 15% more often with another Chinese fighter in the next tile |
   | 4 | Rapid relaunch: the DF-26 fires every day | Layered defense: an HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base | Mass production: every unit costs 1 less, down to a minimum of 1 |
 
@@ -297,12 +296,12 @@ Like an RTS game: engineers put up the buildings, and the buildings make the uni
 | Squadron Operations | A3 | 4 | 1 | | Fighters |
 | Weapons Storage Area | A3 | 5 | 2 | Squadron Operations | Bombers, 1 more reload a day; has to stand for the DF-26 |
 | Air Defense Site | A4/A7 | 3 | 1 | | SAM batteries, the DF-26 battery (with its talent and a Weapons Storage Area) |
-| Supply depot | A4/A7 | 4 | 1 | | 2 supply a day. Home land only |
+| Supply depot | A4/A7 | 4 | 1 | | Unique, one to a base. 2 supply a day. Home land only |
 | Maintenance hangar | A4/A7 | 4 | 1 | Supply depot | A damaged squadron that lands at its base is repaired the same day |
 | Outpost | A4/A7 | 5 | 2 | | See Bases and Outposts |
 
 - **Putting one up** (order `site`, key `site:<team>:<building>:<x>,<y>`): an engineer team drives up to 2 tiles, ends the day on the tile and starts. The A4/A7 approves it and the supply is paid when the work starts. The team stays put until it is done. A 1 day building stands at the end of the same day, a 2 day one at the end of the next. Two teams on one tile finish a 2 day job in 1 day for one price, whether the second starts with the first (`joinsSite`) or joins later.
-- **Where** (`siteWhy`, `siteCells`): a tile of its own, on your own land and not in a city, within 2 tiles of the Main Base, next to an Outpost, or next to a building that already stands. A building belongs to the base it grew from (`siteBase`), as many of each kind as you like except the Supply depot, one to a base (`one`), and an Outpost that falls takes its buildings along.
+- **Where** (`siteWhy`, `siteCells`): a tile of its own, on your own land and not in a city, within 2 tiles of the Main Base, next to an Outpost, or next to a building that already stands. A building belongs to the base it grew from (`siteBase`), as many of each kind as you like except the Supply depot, which is unique: one to a base, two with War reserves (`one`, `perBase`), marked Unique on its tiles and cards, and an Outpost that falls takes its buildings along.
 - **What a building makes** (`makes`, `makeLeft`): up to 2 units a day from each building, arriving on the building's own tile at the end of the day (`makerOf`; at the base it serves if the building was lost that day). A tile that makes aircraft is a ramp (`RAMP`, `fieldAt`): its side's aircraft park, refuel and repair there, and the one aircraft to a tile rule doesn't count there. A cratered runway grounds the ramps of its base too. An airlifter loads any cargo waiting on its base or on one of that base's buildings (`padAt`). The seat asks and the JFACC approves. A unit is unlocked while its building stands.
 - **Hits:** a building has 2 hit points (`BLD_HP`). A strike takes its damage off, and destroying one gives 1 Victory Point. A team can drive to it and repair it the same day for 1 supply. A building under work can be hit too; if it goes, the supply is lost.
 - **What the enemy sees:** a building shows once a sensor has seen its tile and stays on that side's map as last seen, so it can be struck from memory. A strike on a tile that is empty by then finds nothing.

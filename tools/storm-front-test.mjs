@@ -312,7 +312,7 @@ function pack(g, c) {
     ok(E.learnWhy(q, "usa", "delivery") !== "" && !E.learn(q, "usa", "delivery") && !E.learn(q, "china", "cruise"), "a side can't pick from the other side's tree");
     ok(E.learn(q, "usa", "cruise") && E.learnWhy(q, "usa", "swing") === "req" && E.learn(q, "usa", "pods") && q.research.usa === 3 && E.learnWhy(q, "usa", "pods") === "max" && E.learnWhy(q, "usa", "swing") === "", "one point a talent, and it opens the next");
     const inc0 = E.incomeFor(q, "china").total;
-    ok(E.learn(q, "china", "delivery") && E.learn(q, "china", "warres") && E.incomeFor(q, "china").total === inc0 + 2, "China's talents work at once too: War reserves pays 2 supply a day");
+    ok(E.learn(q, "china", "delivery") && E.learn(q, "china", "warres") && E.incomeFor(q, "china").total === inc0 && E.perBase(q, "china", "depot") === 2 && E.perBase(q, "usa", "depot") === 1, "China's talents work at once too: War reserves allows a second Supply depot at each base");
     const n1 = E.resolve(q, {}).state;
     ok(E.has(n1, "china", "warres") && E.has(n1, "usa", "pods"), "for the rest of the match");
     q.research.usa = 0; ok(E.learnWhy(q, "usa", "awacs") === "points" && !E.learn(q, "usa", "awacs"), "no point, no pick");
@@ -949,6 +949,17 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
     ok(!E.fieldAt(gone, "usa", sq2.x, sq2.y) && gone.units.filter(u => u.alive && u.x === sq2.x && u.y === sq2.y && u.type === "f35").every(u => !u.parked), "without the building the tile is no ramp");
     const dep = structuredClone(h); dep.buildings.push({ ...sq, id: "b-dep", kind: "depot", x: 0, y: 0 });
     ok(E.siteCells(dep, "usa", "depot").every(c => E.siteBase(dep, "usa", "depot", c[0], c[1]).base !== "usa-main") && E.siteCells(dep, "usa", "sqops").length > 0, "only the Supply depot is limited to one a base"); }
+  { // War reserves: a second depot at each base, never a third (27 Dec 2026)
+    const w = pin(E.newGame({ seed: 33 })), B = E.BUILDINGS, add = () => { const s = E.siteCells(w, "china", "depot")[0]; return s ? E.addBuilding(w, "china", "depot", s[0], s[1], "cn-main", 0) : null; };
+    const inc = E.incomeFor(w, "china").total; add();
+    const atMain = () => E.siteCells(w, "china", "depot").some(c => E.siteBase(w, "china", "depot", c[0], c[1]).base === "cn-main");
+    ok(!atMain(), "one depot at the Main Base without the talent");
+    w.upgrades.china.done.warres = 1; ok(atMain(), "War reserves opens a second one there");
+    const c0 = E.siteCells(w, "china", "depot").find(c => E.siteBase(w, "china", "depot", c[0], c[1]).base === "cn-main");
+    ok(E.siteBase(w, "china", "depot", c0[0], c0[1], [{ k: "depot", x: 0, y: 0, place: "cn-main" }]).base !== "cn-main", "a depot another team starts today counts");
+    E.addBuilding(w, "china", "depot", c0[0], c0[1], "cn-main", 0);
+    ok(!atMain() && E.incomeFor(w, "china").total === inc + 4, "two depots pay 4 supply a day, and a third has no room");
+    ok(Object.keys(B).filter(k => B[k].one).join() === "depot", "the Supply depot is the only unique building"); }
   // damage, repair and the enemy's memory of it
   { const h = structuredClone(g), b = E.buildings(h, "usa", "sqops")[0]; b.hp = 1; h.supply.usa = 10; const t = eng(h);
     t.x = b.x; t.y = b.y; ok(E.hurtAt(h, "usa", b.x, b.y) === b && E.fixCost(h, "usa", t) === 1, "a damaged building can be repaired for 1");

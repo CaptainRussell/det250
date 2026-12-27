@@ -619,20 +619,21 @@ function atOutpost(t) { return !!t.work && !t.work.fix && !t.work.site; }
 /* ---------- putting up buildings (Captain Russell, 27 Dec 2026) ----------
    A team walks to an open tile and builds there. The tile is on its side's own ground, within 2 cells of its Main Base, next to
    one of its Outposts, or next to a building that already stands, so a base spreads out as it grows. As many of each kind as
-   the side can pay for, but a Supply depot, which is one to a base (Captain Russell, 27 Dec 2026). A building serves the base it
-   grew from. */
-/* The base a building on this tile would serve: the nearest one in reach (for a depot, the nearest that has none yet), or why
+   the side can pay for, but a unique one (the Supply depot), which is one to a base (Captain Russell, 27 Dec 2026), or two with
+   China's War reserves (same day). A building serves the base it grew from. */
+function perBase(st, side, k) { return !BLD[k].one ? Infinity : k === "depot" && has(st, side, "warres") ? 2 : 1; }
+/* The base a building on this tile would serve: the nearest one in reach (for a depot, the nearest with room for one), or why
    there is none. queued: sites other teams start today [{k, x, y, place}]. */
 function siteBase(st, side, k, x, y, queued) {
-  var taken = {}; if (BLD[k].one) allBuildings(st, side).concat((queued || []).map(function (q) { return {kind: q.k, place: q.place}; })).forEach(function (b) { if (b.kind === k) taken[b.place] = true; });
-  var opts = Object.keys(st.bases).map(function (id) { return st.bases[id]; }).filter(function (b) { return b.side === side && !b.out; }).map(function (b) { return {b: b, d: dist(b.x, b.y, x, y), ok: dist(b.x, b.y, x, y) <= REACH[b.kind]}; });
+  var taken = {}; if (BLD[k].one) allBuildings(st, side).concat((queued || []).map(function (q) { return {kind: q.k, place: q.place}; })).forEach(function (b) { if (b.kind === k) taken[b.place] = (taken[b.place] || 0) + 1; });
+  var max = perBase(st, side, k), opts = Object.keys(st.bases).map(function (id) { return st.bases[id]; }).filter(function (b) { return b.side === side && !b.out; }).map(function (b) { return {b: b, d: dist(b.x, b.y, x, y), ok: dist(b.x, b.y, x, y) <= REACH[b.kind]}; });
   opts.forEach(function (o) { if (!o.ok) o.ok = buildings(st, side, null, o.b.id).some(function (q) { return dist(q.x, q.y, x, y) === 1; }); });
   var isl = islandAt(x, y);
   opts = opts.filter(function (o) { return o.ok && (islandAt(o.b.x, o.b.y) || null) === (isl || null); });
   if (!opts.length) return {why: "Build within " + REACH.main + " tiles of your Main Base, or next to an Outpost or another building."};
   if (BLD[k].home && isl) return {why: "Only on your home land."};
-  var free = opts.filter(function (o) { return !taken[o.b.id]; }).sort(function (p, q) { return p.d - q.d || (p.b.id < q.b.id ? -1 : 1); })[0];
-  return free ? {base: free.b.id} : {why: opts[0].b.name + " already has one."};
+  var free = opts.filter(function (o) { return (taken[o.b.id] || 0) < max; }).sort(function (p, q) { return p.d - q.d || (p.b.id < q.b.id ? -1 : 1); })[0];
+  return free ? {base: free.b.id} : {why: opts[0].b.name + " already has " + (max > 1 ? "two." : "one.")};
 }
 /* Why this building can't go up here, or "" if it can */
 function siteWhy(st, side, k, x, y, queued) {
@@ -1421,8 +1422,8 @@ function catalog(st, side) {
 }
 /* The supply a day will bring in, with the reasons (for the seat screens and the resolve step). */
 /* Income comes from what the side holds (Captain Russell, 20 Dec 2026: tied to the bases, not for existing):
-   supply from the Main Base, each Outpost with an open runway, the islands, depots and
-   War reserves; XP every day and from each island held. Pass the day's main effort to count Logistics or Research. */
+   supply from the Main Base, each Outpost with an open runway, the islands and
+   depots; XP every day and from each island held. Pass the day's main effort to count Logistics or Research. */
 /* Logistics, Research and Show of force (1 Victory Point; Captain Russell, 24 Dec 2026) pay out the moment the A5/A9 locks them in (Captain Russell, 21 Dec 2026: like Afterburners and
    Intelligence, which work at once). */
 function focusPaid(st, side) { return !!(st.mePaid && st.mePaid[side] === st.turn); }
@@ -1446,7 +1447,6 @@ function incomeFor(st, side, me) {
   });
   var dep = buildings(st, side, "depot").length;
   if (dep) { inc += SC.income.depot * dep; parts.push("supply depot" + (dep > 1 ? "s" : "") + " " + SC.income.depot * dep); }
-  if (has(st, side, "warres")) { inc += 2; parts.push("war reserves 2"); }
   if (me === "logistics" && !focusPaid(st, side)) { inc += 4; parts.push("main effort logistics 4"); }
   return {total: inc, parts: parts};
 }
@@ -2669,7 +2669,7 @@ var Engine = {
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
   BLD_HP: BLD_HP, REACH: REACH, MAKE: MAKE, makeLeft: makeLeft, makes: makes, allBuildings: allBuildings, buildingAt: buildingAt, siteWhy: siteWhy, siteBase: siteBase, siteCells: siteCells, queuedSites: queuedSites, openSite: openSite, joinsSite: joinsSite, crewOf: crewOf, atOutpost: atOutpost, addBuilding: addBuilding, bldHp: bldHp, seatOf: seatOf, hurtAt: hurtAt, INJECT_FROM: INJECT_FROM,
-  BASE_HP: BASE_HP, OUTPOST_HOME: OUTPOST_HOME, islandBase: islandBase, groundFoe: groundFoe, ashore: ashore, onIsland: onIsland, enemyAlone: enemyAlone, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,
+  BASE_HP: BASE_HP, perBase: perBase, OUTPOST_HOME: OUTPOST_HOME, islandBase: islandBase, groundFoe: groundFoe, ashore: ashore, onIsland: onIsland, enemyAlone: enemyAlone, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,
   hasPerk: hasPerk, stepsOf: stepsOf, satTaken: satTaken, satShots: satShots, satLeft: satLeft, satAreas: satAreas, satCap: satCap, satAims: satAims, satTake: satTake,
   /* gameplay review (21 Dec 2026) */
   damaged: damaged, rtbCell: rtbCell, fixCost: fixCost, fixDone: fixDone, FIX_HP: FIX_HP, baseHurt: baseHurt, fixTeam: fixTeam, fixWhy: fixWhy, SCORE: SCORE, killPts: killPts, casOk: casOk,

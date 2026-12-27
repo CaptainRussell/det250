@@ -3033,3 +3033,8 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .cchead .ccname{min-width:0} .cchead .tag.rec{white-space:nowrap}
 @media (min-width:1001px) and (max-width:1500px){.cchead .ccname{font-size:13.5px;gap:4px} .cchead .ccname .cnum2{white-space:nowrap} .cchead>.tag.rec,.cchead>.recb{padding:1px 7px;font-size:11px}}
 @media (max-width:760px){.sfdoc-in.topx .awhead{padding-right:0} .sfdoc-in.topx .awhead>div:first-child{padding-right:96px}}
+/* Unique: a building with a limit to a base (Captain Russell, 27 Dec 2026) */
+.uniq{position:absolute;right:4px;top:4px;z-index:2;padding:0 6px;border-radius:5px;background:#f8fafc;color:#111827;font:900 11px/17px system-ui;font-style:normal;box-shadow:0 1px 4px rgba(0,0,0,.7);pointer-events:none}
+.bldp .pcard .uniq{right:9px;top:9px} .ttpop .ct .uniq{right:3px;top:3px}
+.uht b .jobt{margin-left:3px}
+@container fd (max-width:900px){.ttpop .ct .uniq{font-size:9.5px;line-height:14px;padding:0 4px}}

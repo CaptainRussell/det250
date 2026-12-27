@@ -380,6 +380,8 @@ function orders(game, side, opts) {
   var bareIsl = wanted.filter(function (i) { return !ourBase(i) && !ourTeam(i); }).length, left = st.turns - st.turn;
   var core = want.slice(0, 6).every(function (k) { return built[k]; });
   var homeWork = core && ops < 1 && left >= 3;
+  /* War reserves: a second depot pays for itself in two days, so it goes up right after the first few buildings */
+  if (built.depot && E.has(st, side, "warres")) want.splice(3, 0, "depot2");
   function buildBase() {
     if (flyer && !claimed[flyer.id] && !o.units[flyer.id]) { claimed[flyer.id] = true; setMove(flyer, best(flyer, function (p) { return -d2(p, [homeBase.x, homeBase.y]); }, E.moveCells(st, flyer, o))); }
     if (left < 2) return;
@@ -387,13 +389,13 @@ function orders(game, side, opts) {
       if (nb >= (easy ? 1 : 2)) return;
       var here = [u.x, u.y], reach = E.moveCells(st, u, o).concat([here]), can = function (c) { return reach.some(function (p) { return p[0] === c[0] && p[1] === c[1]; }); };
       for (var i = 0; i < want.length; i++) {
-        var k = want[i], bd = E.BUILDINGS[k]; if (built[k] || !E.unlocked(st, side, "bld:" + k)) continue;
+        var w = want[i], k = w === "depot2" ? "depot" : w, bd = E.BUILDINGS[k]; if (built[w] || !E.unlocked(st, side, "bld:" + k)) continue;
         if (supply - spent < bd.cost) return;   /* it saves up for the next one */
         var cells = E.siteCells(st, side, k, E.queuedSites(st, side, o, u.id)).filter(can).sort(function (a, b) { return d2(b, focusCell) - d2(a, focusCell) || d2(a, here) - d2(b, here); });
         if (!cells.length) continue;
         var q = {to: cells[0], site: k}; if (d2(cells[0], here) === 0) delete q.to;
         if (!ok(function (t) { t.units[u.id] = q; })) continue;
-        o.units[u.id] = q; spent += bd.cost; built[k] = true; nb++; return;
+        o.units[u.id] = q; spent += bd.cost; built[w] = true; nb++; return;
       }
       var job = E.allBuildings(st, side).filter(function (b) { return b.left > 1 && !b.stale && can([b.x, b.y]); })[0];
       if (job) o.units[u.id] = d2([job.x, job.y], here) ? {to: [job.x, job.y], site: job.kind} : {site: job.kind};

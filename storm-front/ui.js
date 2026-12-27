@@ -317,6 +317,8 @@ function jobTag(k) { return JOB[k] && JOB[k] !== (U[k] || {}).name ? '<span clas
 /* what it is for, in one line under the name: the same place and look on every card (Captain Russell, 27 Dec 2026) */
 function whatItDoes(k) { return lead(unitText(k)); }
 /* the small tag beside a card's name: a unit's job, a talent's branch, COA, Perk (one look on every card) */
+/* a building with a limit wears Unique on its tiles and beside its name (Captain Russell, 27 Dec 2026) */
+var UNIQ = '<i class="uniq">Unique</i>';
 function kindTag(t) { return t ? '<span class="jobt">' + esc(t) + "</span>" : ""; }
 function lead(t) { return t ? '<p class="lead">' + esc(t) + "</p>" : ""; }
 function roleOf(d) { return d.kind === "air" ? d.role + " squadron" : d.role; }
@@ -2106,7 +2108,7 @@ function make(cfg) {
         row("Each island you claim", "+" + SC.income.island + " a day" + (perk("port") ? " (port +" + (SC.income.island + 2) + ")" : "")),
         perk("stockpile") ? row("First to claim the stockpile island", "+6") : "",
         row(F.logistics + " main effort", "+4"),
-        s === "china" ? row("War reserves talent", "+2 a day") : ""]);
+        s === "china" ? row("War reserves talent", "a second depot at each base") : ""]);
       h += list("How you spend it", [row("Buildings", "A4/A7 approves"), row("Everything else", "JFACC approves")]).replace(/class="up"/g, "");
     } else {
       var X = E.XP, bx = E.xpOf(g, s);
@@ -2189,9 +2191,9 @@ function make(cfg) {
   function bldCard(id, hov) {
     var q = bldById(id); if (!q) return "";
     var g = st(), sd = cfg.side(), k = q.kind, own = !sd || q.side === sd, n = B[k] || {}, un = own && !q.left ? unlocksOf(q.side, k) : [], here = unitsAt(q.x, q.y);
-    var h = '<section class="card ucard sel bdet ' + q.side + '"><div class="uhead"><span class="uthumb">' + img(itemArt("bld:" + k, q.side), "", n.name) + '</span><div class="uht"><b>' + esc(n.name) + "</b><small>" + esc(own ? E.placeName(g, q.place) : NAME[q.side]) + "</small><small" + (q.left || q.hp < E.BLD_HP ? ' class="todo"' : "") + ">" + esc(bldState(q)) + "</small></div></div>";
+    var h = '<section class="card ucard sel bdet ' + q.side + '"><div class="uhead"><span class="uthumb">' + img(itemArt("bld:" + k, q.side), "", n.name) + '</span><div class="uht"><b>' + esc(n.name) + (n.one ? " " + kindTag("Unique") : "") + "</b><small>" + esc(own ? E.placeName(g, q.place) : NAME[q.side]) + "</small><small" + (q.left || q.hp < E.BLD_HP ? ' class="todo"' : "") + ">" + esc(bldState(q)) + "</small></div></div>";
     if (!q.left) h += '<div class="bhealth"><span>Hit points</span><i class="bhp big"><i style="width:' + Math.round(100 * q.hp / E.BLD_HP) + '%"></i></i><b>' + q.hp + " of " + E.BLD_HP + "</b></div>";
-    h += lead(n.text);
+    h += lead(own ? bldText(q.side, k) : n.text);
     if (own && E.pointDefense(g, q)) h += '<p class="note">Point defense: fires at an enemy aircraft within ' + E.POINT_DEF.range + " tiles each day, " + E.pctFor(E.POINT_DEF.power) + "% to hit.</p>";
     if (!own) h += '<p class="note">Destroying it scores ' + vpAmt(E.SCORE.building, sd) + ".</p>";
     if (sd && own && !q.left) h += makeHtml(sd, k, q.id);
@@ -2314,7 +2316,8 @@ function make(cfg) {
   /* What this team can build (Captain Russell, 27 Dec 2026): one Build button on its card opens every building in a pop-up
      over the map (buildTiles). A pick there lights up the tiles it can start on today. */
   function buildCost(sd, k) { return k === "outpost" ? E.outpostCost(st(), sd) : B[k].cost; }
-  function oneABase(sd, k) { return !!B[k].one && builtOf(sd, k).length > 0 && !E.siteCells(st(), sd, k).length; }   /* one to a base, and every base has it */
+  function bldText(sd, k) { return E.perBase(st(), sd, k) === 2 ? B[k].text.replace("One to a base", "Two to a base") : B[k].text; }   /* War reserves */
+  function oneABase(sd, k) { return !!B[k].one && builtOf(sd, k).length > 0 && !E.siteCells(st(), sd, k).length; }   /* unique, and every base is at its limit */
   function buildHtml(u, sd, o) {
     var g = st(), cur = ui.pick === "site" ? ui.siteK : "", now = o.op ? "outpost" : o.site || "", e = o.to || [u.x, u.y], h = "";
     if (now) {
@@ -2324,7 +2327,7 @@ function make(cfg) {
     if (cur) {
       var any = Object.keys(siteSpots(u, cur)).length;
       h += '<div class="bpick">' + img(cur === "outpost" ? "base-op-" + sd + ".webp" : itemArt("bld:" + cur, sd), "", "") + "<span><b>" + esc(B[cur].name) + "</b><small" + (any ? "" : ' class="todo"') + ">" +
-        (any ? CLK() + " a lit tile to build it there." : oneABase(sd, cur) ? "Every base on your home land has one." : cur === "outpost" ? "No open spot in reach today." : "No open tile in reach today. Move closer to a base.") + '</small></span><button type="button" class="btn xs" data-act="site" data-val="' + cur + '">Cancel</button></div>';
+        (any ? CLK() + " a lit tile to build it there." : oneABase(sd, cur) ? (E.perBase(g, sd, cur) === 2 ? "Every base on your home land has two." : "Every base on your home land has one.") : cur === "outpost" ? "No open spot in reach today." : "No open tile in reach today. Move closer to a base.") + '</small></span><button type="button" class="btn xs" data-act="site" data-val="' + cur + '">Cancel</button></div>';
     }
     return h + '<button type="button" class="btn go bbuild" data-act="buildopen"' + (locked() ? " disabled" : "") + ">" + HAMMER + (now || cur ? "Build something else" : "Build") + "</button>";
   }
@@ -2334,8 +2337,8 @@ function make(cfg) {
     var g = st(), ks = Object.keys(B).filter(function (k) { return !B[k].team; }).concat(["outpost"]), o = (O().units || {})[u.id] || {}, now = o.op ? "outpost" : o.site || "", left = (g.supply[sd] || 0) - E.validate(g, sd, O()).spend;
     return '<div class="pcards pic bldp">' + ks.map(function (k) {
       var need = B[k].needs && !E.unlocked(g, sd, "bld:" + k) ? B[k].needs : "", n = k === "outpost" ? 0 : builtOf(sd, k).length, full = oneABase(sd, k) && now !== k, off = !!(need || full || locked()), c = buildCost(sd, k);
-      return '<button type="button" class="pcard' + (off || (c > left && now !== k) ? " dimc" : "") + '" data-act="site" data-val="' + k + '" aria-pressed="' + (now === k) + '"' + (off ? ' aria-disabled="true"' : "") + ">" + img(k === "outpost" ? "base-op-" + sd + ".webp" : itemArt("bld:" + k, sd), "", "") + buildMark(n, comingOf(sd, k)) +
-        "<b>" + esc(B[k].name) + "</b><small>" + (need ? LOCK_SVG + " " + esc(B[need].name) : full ? "One to a base" : amt(c)) + "</small></button>";
+      return '<button type="button" class="pcard' + (off || (c > left && now !== k) ? " dimc" : "") + '" data-act="site" data-val="' + k + '" aria-pressed="' + (now === k) + '"' + (off ? ' aria-disabled="true"' : "") + ">" + img(k === "outpost" ? "base-op-" + sd + ".webp" : itemArt("bld:" + k, sd), "", "") + buildMark(n, comingOf(sd, k)) + (B[k].one ? UNIQ : "") +
+        "<b>" + esc(B[k].name) + "</b><small>" + (need ? LOCK_SVG + " " + esc(B[need].name) : full ? (E.perBase(g, sd, k) === 2 ? "Two to a base" : "One to a base") : amt(c)) + "</small></button>";
     }).join("") + "</div>";
   }
   function fixName(u) { var b = st().bases[u.work.fix], q = b ? null : bldById(u.work.fix); return b ? b.name : q ? "the " + B[q.kind].name : "the base"; }
@@ -2528,7 +2531,7 @@ function make(cfg) {
   function ctile(o) {
     var badge = o.state === "lockd" ? '<i class="ctl" aria-label="Locked">' + LOCK_SVG + "</i>" : o.badge ? '<i class="cts' + (o.state === "queued" || o.state === "doing" ? " q" : "") + '">' + esc(o.badge) + "</i>" : "";
     return '<button type="button" class="ct ' + (o.state || "open") + (o.on ? " on" : "") + '" data-act="' + o.act + '" data-val="' + esc(o.val) + '"' + (o.attrs || "") + (o.bare ? ' aria-label="' + esc(o.title || o.name) + '"' : "") + ">" +
-      '<span class="ctp">' + (o.art || '<span class="noart">' + (o.ico || "") + "</span>") + (o.cost != null ? '<b class="ctc' + (o.res ? " rp" : "") + '">' + (o.res ? RP_I : SUP_I) + o.cost + "</b>" : "") + badge + "</span>" +
+      '<span class="ctp">' + (o.art || '<span class="noart">' + (o.ico || "") + "</span>") + (o.cost != null ? '<b class="ctc' + (o.res ? " rp" : "") + '">' + (o.res ? RP_I : SUP_I) + o.cost + "</b>" : "") + badge + (o.uniq ? UNIQ : "") + "</span>" +
       (o.bare ? "" : '<span class="ctn">' + esc(o.name) + "</span>") + "</button>";
   }
   var STATE_ORDER = {open: 0, poor: 1, queued: 2, appr: 2, doing: 2, built: 3, done: 3, lockd: 4};
@@ -3497,9 +3500,9 @@ function make(cfg) {
   function lockName(c) { if (c.needs === "main") return ""; var tl = E.talentOf(c.item); return tl && !E.has(st(), ttSide(), tl) ? "the " + UPG[tl].name + " talent in Modernization" : "a " + (B[E.missingOf(st(), ttSide(), c.item) || c.needs] || {}).name; }
   function ttTile(sd, c, left, rel) {
     var s2 = ttState(sd, c, left), kind = c.item.split(":")[0], r = rel[c.item];
-    return ctile({act: "ttpick", val: c.item, art: img(itemArt(c.item, sd), "", ""), ico: kind === "unit" ? icon(c.item.slice(5), sd) : "", name: c.name, bare: true, cost: c.cost,   /* cost at the bottom right (Captain Russell, 22 Dec 2026) */
+    return ctile({act: "ttpick", val: c.item, art: img(itemArt(c.item, sd), "", ""), ico: kind === "unit" ? icon(c.item.slice(5), sd) : "", name: c.name, bare: true, uniq: kind === "bld" && B[c.item.slice(4)].one, cost: c.cost,   /* cost at the bottom right (Captain Russell, 22 Dec 2026) */
       state: s2[0], badge: s2[1].replace(/^✓.*/, "✓").replace("Have ", "×"), on: tt.pick === c.item, attrs: r ? ' data-rel="' + r + '"' : "",
-      title: c.name + ", " + c.cost + " supply" + (s2[0] === "lockd" ? " (needs " + lockName(c) + ")" : s2[0] === "poor" ? " (not enough supply left today)" : "")});
+      title: c.name + (kind === "bld" && B[c.item.slice(4)].one ? ", unique" : "") + ", " + c.cost + " supply" + (s2[0] === "lockd" ? " (needs " + lockName(c) + ")" : s2[0] === "poor" ? " (not enough supply left today)" : "")});
   }
   /* what this screen can do with the picked tile: buy it, research it, or ask the A4/A7 for it */
   /* opened from the planning room it is only there to look at: nothing is bought or asked for before day 1 (Captain
@@ -3523,10 +3526,10 @@ function make(cfg) {
     var seat = rowSeat(c.item), appr = E.approverOf ? E.approverOf(c.item) : "JFACC";
     var pic = img(itemArt(c.item, sd), "", c.name) || (kind === "unit" ? '<span class="noart">' + icon(k, sd) + "</span>" : "");
     var STATE = {queued: s2[1], appr: s2[1], built: s2[1], lockd: "Locked", poor: "Not enough supply left today", open: "Available"}[s2[0]] || s2[1];
-    var tx = kind === "bld" ? B[k].text : kind === "item" ? E.ITEMS[k].text : unitText(k);
+    var tx = kind === "bld" ? bldText(sd, k) : kind === "item" ? E.ITEMS[k].text : unitText(k);
     var who = function (id) { return '<span class="tdwho">' + seatWho(sd, id, 22) + esc((SEAT_NAME[id] || id).split(" /")[0]) + "</span>"; };
     var h = '<div class="ttdet std"><div class="tdpic">' + pic + "</div>" +
-      '<div class="tdname"><b>' + esc(c.name) + "</b>" + (kind === "unit" ? jobTag(k) : "") + '<span class="tdst ' + s2[0] + '">' + esc(STATE) + "</span></div>" +
+      '<div class="tdname"><b>' + esc(c.name) + "</b>" + (kind === "unit" ? jobTag(k) : kind === "bld" && B[k].one ? kindTag("Unique") : "") + '<span class="tdst ' + s2[0] + '">' + esc(STATE) + "</span></div>" +
       lead(tx) +
       '<div class="tdfacts"><span><small>Cost</small><em class="tdcost">' + amt(c.cost, c.res) + "</em></span>" +
       "<span><small>" + (kind === "bld" ? "For the" : "Asked by") + "</small>" + who(seat) + "</span><span><small>Approved by</small>" + who(appr) + "</span></div>";

@@ -117,7 +117,7 @@ var BUILDINGS = {
   fuelfarm: {name:"Fuel farm", short:"FUEL", cost:3, days:1, prod:"DIRMOBFOR", needs:"amh", text:"Aircraft launching from its base get 2 more move and 2 more fuel range that day."},
   adsite:   {name:"Air Defense Site", short:"ADS", cost:3, days:1, prod:"A4/A7", text:"Makes your missile batteries."},
   radar:    {name:"Radar site", short:"RAD", cost:2, days:1, prod:"A2", text:"Sees 3 tiles around it, stealth aircraft too."},
-  depot:    {name:"Supply depot", short:"DEP", cost:4, days:1, prod:"A4/A7", home:true, one:true, text:"Brings in 2 supply a day. One for each base on your home land."},
+  depot:    {name:"Supply depot", short:"DEP", cost:4, days:1, prod:"A4/A7", home:true, one:true, text:"Brings in 2 supply a day. One to a base, on your home land."},
   maint:    {name:"Maintenance hangar", short:"MX", cost:4, days:1, prod:"A4/A7", needs:"depot", text:"Repairs a damaged squadron the day it lands at its base."},
   outpost:  {name:"Outpost", short:"OP", cost:5, days:2, prod:"A4/A7", team:true, text:"Claims the island it stands on. Aircraft park, refuel and are repaired there."}
 };
@@ -163,7 +163,7 @@ var UPGRADES = {
   /* no fighter here (Captain Russell, 25 Dec 2026): one more jet on day 1 can't be answered until day 3. The first Y-20
      took Decoy force's place (27 Dec 2026), the match for the USA's first C-17 */
   delivery: {side:"china", branch:"mass", unit:"y20", count:1, art:"y20", name:"Strategic delivery", text:"Your first Y-20 joins your Main Base at once."},
-  warres:   {side:"china", branch:"mass", req:"delivery", art:"tal-warres", name:"War reserves", text:"+2 supply a day."},
+  warres:   {side:"china", branch:"mass", req:"delivery", art:"tal-warres", name:"War reserves", text:"Each base can have a second Supply depot."},
   swarm:    {side:"china", branch:"mass", req:"warres", art:"tal-swarm", name:"Swarm", text:"Fighters hit 15% more often with another Chinese fighter in the next tile."},
   massprod: {side:"china", branch:"mass", req:"swarm", art:"tal-massprod", name:"Mass production", text:"Every unit costs 1 less supply, down to a minimum of 1."}
 };

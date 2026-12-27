@@ -2,6 +2,17 @@
 
 Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
 
+## War reserves (27 Dec 2026)
+
+Captain Russell's change: War reserves lets each Chinese base have a second Supply depot (4 supply to build, 2 a day), in place of 2 supply a day for free. The computer staff now builds that second depot. 324 matches a row:
+
+| Map | | USA wins | China wins |
+|---|---|---|---|
+| Classic | Before | 53% | 45% |
+| Classic | After | 51% | 48% |
+| Random | Before | 47% | 51% |
+| Random | After | 50% | 48% |
+
 ## Earthquake and repairs (27 Dec 2026)
 
 Captain Russell's changes: the Earthquake inject deals 2 damage to every Main Base and Outpost instead of 1, every repair costs 1 supply (a base cost 2), and an engineer team can drive to a building and repair it the same day. 324 matches a map, every pairing of the three styles:
