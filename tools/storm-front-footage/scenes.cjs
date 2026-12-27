@@ -7,7 +7,7 @@
 function kit(M, E) {
   const g = M.game;
   return {
-    clear() { g.units = []; g.known = { usa: {}, china: {} }; },
+    clear() { g.units = []; g.buildings = []; g.known = { usa: {}, china: {} }; },
     day(n) {
       g.turn = n; M.events = []; M.phase = "orders"; M.deadline = Date.now() + 172000; M.left = null; g.satNow = { usa: null, china: null };
       g.perks = { north: "capital", center: "lab", south: "ground" };
@@ -16,7 +16,12 @@ function kit(M, E) {
     },
     u: (side, type, x, y, extra) => E.addUnit(g, side, type, x == null ? null : [x, y], extra),
     out: (side, x, y) => E.addOutpost(g, side, x, y),
-    b(side, kind, place) { const p = g.bases[place]; g.buildings.push({ id: "b" + (g.nextId++), side, kind, place, x: p.x, y: p.y, alive: true, built: 0 }); },
+    /* a standing building on its own tile near the Main Base (Captain Russell, 27 Dec 2026), on the first free tile the engineers could use, farthest from the front */
+    b(side, kind, at) {
+      const free = (x, y) => !g.units.some(u => u.x === x && u.y === y);
+      const c = at || E.siteCells(g, side, kind).filter(c => free(...c)).sort((p, q) => (q[0] - p[0]) * (side === "usa" ? 1 : -1) || p[1] - q[1])[0];
+      const b = E.addBuilding(g, side, kind, c[0], c[1], side === "usa" ? "usa-main" : "cn-main"); b.built = 0; return b;
+    },
     order(side, u, o) { M.drafts[side].units[u.id] = o; },
     vp(a, b) { g.vp = { usa: a, china: b }; }, supply(n) { g.supply.usa = n; }, xp(n) { g.xp.usa = n; g.research.usa = 0; }
   };
@@ -40,9 +45,10 @@ const scenes = {
     /* then the A3 asks for a fighter and the DIRMOBFOR for a tanker, with supply for only one: approve one, deny the other, and the
        supply over the map drops. Not the satellite: that made it look like the JFACC's (Captain Russell, 26 Dec 2026) */
     stage(M, E, K) {
-      K.clear(); K.day(3); K.supply(10); K.b("usa", "sqops", "usa-main"); K.b("usa", "amh", "usa-main");
+      K.clear(); K.day(3); K.supply(10);
+      const sq = K.b("usa", "sqops"), hg = K.b("usa", "amh");
       K.u("usa", "f35", 11, 7).parked = false; K.u("usa", "e3", 13, 6).parked = false; K.u("china", "j20", 9, 6).parked = false;
-      M.drafts.usa.buyA3 = [{ id: "q1", item: "unit:f22", at: "usa-main" }]; M.drafts.usa.buyMob = [{ id: "q2", item: "unit:kc46", at: "usa-main" }];
+      M.drafts.usa.buyA3 = [{ id: "q1", item: "unit:f22", at: sq.id }]; M.drafts.usa.buyMob = [{ id: "q2", item: "unit:kc46", at: hg.id }];
     },
     async play(F) {
       await F.plan(".planroom .pmap"); F.cue(1); await F.wait(1.2);
@@ -56,7 +62,7 @@ const scenes = {
   mob: {
     seats: ["DIRMOBFOR"],
     stage(M, E, K) {
-      K.clear(); K.day(3); K.b("usa", "amh", "usa-main");
+      K.clear(); K.day(3); K.b("usa", "amh");
       K.u("usa", "kc46", 12, 8).parked = false; K.u("usa", "c17", 14, 6); K.u("usa", "garrison", 14, 6); K.u("usa", "redhorse", 14, 6); /* they fly together: the garrison protects the engineers (Captain Russell, 26 Dec 2026) */
       /* the A3 sends this jet 2 cells past its fuel range: without the tanker it is lost at the end of the day */
       const a = K.u("usa", "f22", 10, 7); a.parked = false; K.order("usa", a, { to: [7, 9] });
@@ -76,7 +82,7 @@ const scenes = {
     seats: ["A3"],
     /* two fighters against one J-20 in plain sight, and a bomber firing its missiles at a SAM from outside the SAM's reach */
     stage(M, E, K) {
-      K.clear(); K.day(4); ["sqops", "wsa"].forEach(b => K.b("usa", b, "usa-main"));
+      K.clear(); K.day(4); ["sqops", "wsa"].forEach(b => K.b("usa", b));
       K.u("usa", "f22", 13, 7).parked = false; K.u("usa", "f35", 13, 6).parked = false; K.u("usa", "b2", 12, 4).parked = false; K.u("usa", "e3", 13, 8).parked = false;
       K.u("china", "garrison", 7, 6); K.u("china", "hq9", 8, 7); K.u("china", "j20", 10, 7).parked = false;
     },
@@ -93,7 +99,7 @@ const scenes = {
   a2: {
     seats: ["A2"],
     stage(M, E, K) {
-      K.clear(); K.day(3); K.b("usa", "isr", "usa-main");
+      K.clear(); K.day(3); ["isr", "datalink"].forEach(b => K.b("usa", b)); /* the satellite needs a Data-link */
       K.u("usa", "e3", 13, 6).parked = false; K.u("usa", "rq4", 13, 8).parked = false; K.u("usa", "decoy", 14, 9); K.u("usa", "kh11");
       K.u("china", "garrison", 7, 6); K.u("china", "hq9", 7, 7, { mode: "rapid" }); /* radar off, so the satellite photo is the first anyone sees of it (Captain Russell, 26 Dec 2026) */
       /* the jet leaves for the fog that night, and the track keeps it in sight */
@@ -113,25 +119,26 @@ const scenes = {
   a4: {
     seats: ["A4/A7"],
     stage(M, E, K) {
-      K.clear(); K.day(3); K.supply(12); K.b("usa", "ces", "usa-main"); K.b("usa", "sqops", "usa-main");
-      K.u("usa", "patriot", 13, 5, { ammo: 1 }); K.u("usa", "garrison", 11, 10); K.u("usa", "redhorse", 11, 10); /* ashore on Tavu Atoll: its Outpost claims the island (Captain Russell, 26 Dec 2026) */
+      K.clear(); K.day(3); K.supply(12); K.b("usa", "adsite");
+      K.u("usa", "patriot", 13, 5, { ammo: 1 }); K.u("usa", "redhorse", 13, 7); K.u("usa", "garrison", 11, 10); K.u("usa", "redhorse", 11, 10); /* ashore on Tavu Atoll: its Outpost claims the island (Captain Russell, 26 Dec 2026) */
       K.u("china", "h6k", 9, 5).parked = false; /* one cell past the SAM's normal vision */
-      M.drafts.usa.buyA3 = [{ id: "q1", item: "bld:wsa", at: "usa-main" }];
+      K.u("china", "yy20", 6, 5).parked = false; /* its tanker, out of sight, so it doesn't run out of fuel */
     },
     async play(F) {
       await F.game({ y: 1 }); F.cue(1); await F.wait(.8); await F.click([13, 5]); await F.wait(1); await F.click(act("mode", "sensors")); await F.wait(.6); await F.click(act("modelock")); await F.wait(2.4);
       F.cue(2); await F.wait(.4); await F.click(act("reload")); await F.wait(1.4);
-      await approvals(F); F.cue(3); await F.wait(1.2); await F.click('#sel [data-v="ok"]'); await F.wait(.8);
-      await F.click("#sel " + act("okconfirm")); await F.wait(1);
-      F.cue(4); await F.click([11, 10]); await F.wait(.8); await F.click("#sel [data-sel] >> RED HORSE"); await F.wait(1); await F.click(act("op")); await F.wait(1.2);
-      await approvals(F); await F.wait(1); await F.click('#sel [data-v="ok"]'); await F.wait(.5); await F.click("#sel " + act("okconfirm")); await F.wait(2.4);
+      /* the engineers put up every building (Captain Russell, 27 Dec 2026): pick it, right click a lit tile, then approve the cost */
+      F.cue(3); await F.click([13, 7]); await F.wait(1); await F.click(act("site", "sqops")); await F.wait(1.2); await F.rclick([14, 8]); await F.wait(1.6);
+      F.cue(4); await F.click([11, 10]); await F.wait(.8); await F.click("#sel [data-sel] >> RED HORSE"); await F.wait(1); await F.click(act("site", "outpost")); await F.wait(1); await F.rclick([11, 10]); await F.wait(1.6);
+      await approvals(F); F.cue(5); await F.wait(1); for (let i = 0; i < 2; i++) { await F.click('#sel [data-v="ok"][aria-pressed="false"]'); await F.wait(.5); }
+      await F.click("#sel " + act("okconfirm")); await F.wait(1.2); await F.luck(); await F.act("resolve"); await F.wait(.4); await F.day(2);
     }
   },
   a5: {
     seats: ["A5"], days: 5, late: true, seed: 3,
     stage(M, E, K) {
       const d = M.drafts.usa; d.mainEffort = null; d.meLock = false; M.game.mePaid = null; d.approve = {}; d.learn = null; M.requests.usa = []; M.game.research.usa = 1; M.game.xp.usa = 6;
-      d.units = {}; d.mark = []; d.sat = null; M.game.track = {}; M.game.effects = []; K.clear(); K.day(6); K.vp(11, 9); M.game.research.usa = 1; M.game.xp.usa = 6; M.game.upgrades.usa.done = { [Object.keys(M.game.upgrades.usa.done)[0]]: 1 };
+      d.units = {}; d.mark = []; d.sat = null; M.game.track = {}; M.game.effects = []; const bl = M.game.buildings; K.clear(); M.game.buildings = bl; /* the match's own buildings stay: the Analysis Window counts them */ K.day(6); K.vp(11, 9); M.game.research.usa = 1; M.game.xp.usa = 6; M.game.upgrades.usa.done = { [Object.keys(M.game.upgrades.usa.done)[0]]: 1 };
       K.u("usa", "f22", 11, 7).parked = false; K.u("usa", "e3", 12, 5).parked = false; K.u("china", "j35", 8, 7).parked = false; K.u("china", "garrison", 7, 6);
     },
     async play(F) {
@@ -148,7 +155,7 @@ const scenes = {
   dual: {
     seats: ["DIRMOBFOR", "A4/A7"],
     stage(M, E, K) {
-      K.clear(); K.day(3); K.b("usa", "amh", "usa-main"); K.b("usa", "ces", "usa-main");
+      K.clear(); K.day(3); K.b("usa", "amh"); K.b("usa", "adsite");
       K.u("usa", "kc46", 12, 6).parked = false; K.u("usa", "patriot", 13, 7, { ammo: 2 });
     },
     async play(F) {
@@ -164,19 +171,19 @@ const scenes = {
       const next = () => F.click(".prbar button"), MAP = ".planroom .pmap";
       await F.p.evaluate(() => document.querySelector('.planroom [data-hat="A5"]').click()); await F.wait(.1);
       await F.plan(MAP); F.cue(1); await F.wait(2.4); await next();
-      await F.plan(".planroom .rtree", { pane: true }); F.cue(2); await F.wait(.8); await F.click(act2("p-first") + ".open"); await F.wait(1.2); await next();
+      await F.plan(".planroom .modtree", { pane: true }); F.cue(2); await F.wait(.8); await F.click(act2("p-first") + ".open"); await F.wait(1.2); await next();
       await F.plan(MAP, { pane: true }); F.cue(3); await F.wait(.6); await F.click(act2("p-perk")); await F.wait(1.2); await next();
       await F.plan(MAP); F.cue(4); await F.wait(.4); await F.rclick('[data-act="p-spot"][data-x="13"][data-y="5"]'); await F.wait(1.4); await next();
       await F.plan(MAP); F.cue(5); await F.wait(.3); for (const k of ["hop", "sweep", "base"]) { await F.click('[data-act="p-coa"][data-k="' + k + '"]', .5); await F.wait(.6); }
       await F.click(act2("p-rec")); await F.wait(1); await next();
-      await F.plan(MAP); F.cue(6); await F.wait(.4); await F.click('[data-act="p-esch"][data-w="ml"][data-k="hop"]'); await F.wait(1); await F.click('[data-act="p-esch"][data-w="md"][data-k="base"]'); await F.wait(1); await next();
+      await F.plan(MAP); F.cue(6); await F.wait(.4); await F.click('[data-act="p-esch"][data-k="hop"]'); await F.wait(1); await F.click('[data-act="p-esch"][data-k="base"]'); await F.wait(1); await next();
       await F.p.evaluate(() => document.querySelector('.planroom [data-hat="JFACC"]').click()); await F.plan(MAP); F.cue(7); await F.wait(.8); await F.click(".dcard"); await F.wait(1.2); await next(); await F.wait(.6);
     }
   },
   map: {
     seats: ["A3"],
     stage(M, E, K) {
-      K.clear(); K.day(3); K.vp(9, 7); K.supply(12); K.xp(5); K.b("usa", "sqops", "usa-main");
+      K.clear(); K.day(3); K.vp(9, 7); K.supply(12); K.xp(5); K.b("usa", "sqops");
       K.u("usa", "f22", 13, 7).parked = false; K.u("china", "j20", 1, 5);
     },
     async play(F) {
@@ -187,15 +194,15 @@ const scenes = {
     }
   },
   fd: {
-    seats: ["A3", "A4/A7"],
+    seats: ["A3", "JFACC"],
     stage(M, E, K) {
-      K.clear(); K.day(2); K.supply(14); K.b("usa", "ces", "usa-main"); K.u("usa", "f22", 14, 6);
+      K.clear(); K.day(2); K.supply(14); K.b("usa", "sqops"); K.b("usa", "isr"); K.u("usa", "f35", 14, 6);
     },
     async play(F) {
-      await F.show([".mapscroll", ".fstrip", ".cb-cmd"]); F.cue(1); await F.wait(1.2); await F.click(act("fdopen")); await F.wait(1.6);
+      await tap(F, '[data-hat="A3"]'); await F.wait(.1); await F.show([".mapscroll", ".fstrip", ".cb-cmd"]); F.cue(1); await F.wait(1.2); await F.click(act("fdopen")); await F.wait(1.6);
       await F.game({ whole: true }); F.cue(2); await F.wait(2);
-      F.cue(3); await F.click(act("ttpick", "bld:sqops")); await F.wait(1.4); await F.click(act("addbuy")); await F.wait(1.8);
-      await tap(F, act("ttclose")); await tap(F, '[data-hat="A4/A7"]'); await F.wait(.1); await approvals(F); await F.game({ y: 1 }); F.cue(4); await F.wait(1);
+      F.cue(3); await F.click(act("ttpick", "bld:sqops")); await F.wait(1.4); await F.click("#sel button >> Open it"); await F.wait(1.4); await F.click("#sel " + act("makebuy", "f22")); await F.wait(1.8);
+      await tap(F, act("ttclose")); await tap(F, '[data-hat="JFACC"]'); await F.wait(.1); await approvals(F); await F.game({ y: 1 }); F.cue(4); await F.wait(1);
       await F.click('#sel [data-v="ok"]'); await F.wait(.8); await F.click("#sel " + act("okconfirm")); await F.wait(2);
     }
   },
@@ -214,7 +221,7 @@ const scenes = {
     }
   },
   debrief: {
-    seats: ["A5"], days: 10, late: true, seed: 13,
+    seats: ["A5"], days: 12, late: true, seed: 13,
     async play(F) {
       const card = t => F.p.evaluate(t => { document.querySelectorAll("#aar [data-ft]").forEach(e => e.removeAttribute("data-ft")); [...document.querySelectorAll("#aar section.card")].find(e => e.querySelector("h3").innerText.includes(t)).setAttribute("data-ft", ""); }, t);
       const cut = async (t, n, o) => { if (n > 1) await F.wait(.1); await card(t); await F.show(n === 2 ? "[data-ft] .moecs" : n === 3 ? "[data-ft] .aarmaps .mini" : "[data-ft]", Object.assign({ cur: [1.2, 1.2] }, o)); F.cue(n); await F.wait(3); };

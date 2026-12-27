@@ -477,6 +477,7 @@ function placeXY(st, place) {
 }
 function placeName(st, place) {
   if (st.bases[place]) return st.bases[place].name;
+  var bld = (st.buildings || []).filter(function (b) { return b.id === place; })[0]; if (bld) return "the " + SF.BUILDINGS[bld.kind].name; /* a unit bought today appears on its building's tile */
   if (place.indexOf("isl:") === 0) { var i = islandById(place.slice(4)); return i ? i.name : place; }
   var c = placeXY(st, place); return c ? placeOf(c[0], c[1]) : place;
 }
