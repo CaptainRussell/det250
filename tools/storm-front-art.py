@@ -26,7 +26,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'u-farp':('Forward Fueling Points.jpg',.5,.5),'it-resupply':('Ammo Trailers.avif',.5,.55),'u-agile':('Agile Logistics.webp',.5,.5),
  'u-rrr':('USA Runway Repair.jpg',.5,.6),'u-erint':('Patriot Launch.jpg',.5,.4),
 'it-surge':('Surge Sortie.jpg',.5,.5),
- 'b-airstrip':('Expeditionary Airstrip.jpg',.5,.5),'b-hangar':('Underground Hanger.webp',.5,.5),'b-ace':('ACE Strip.jpeg',.5,.55),
+ 'b-hangar':('Underground Hanger.webp',.5,.5),'b-ace':('ACE Strip.jpeg',.5,.55),
  'i-typhoon':('Typhoon.webp',.5,.45),'i-crater':('Runway Cratered.jpg',.5,.6),'i-tanker':('Tanker Grounded.jpg',.5,.5),
  'i-gps':('GPS Jamming.jpg',.5,.5),'i-comms':('Cyber Attack.jpg',.5,.4),'i-windfall-usa':('Intel Windfall USA.jpg',.5,.5),
  'i-windfall-china':('Intel Windfall China.jpg',.5,.5),'i-roe':('ROE Change.jpg',.5,.5),'i-shipping':('Civilian Shipping.jpg',.5,.5),
@@ -65,7 +65,8 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  # Captain Russell, 24 Dec 2026: his photos in place of the 3D renders (bases, SAM postures, loadouts, fighter tasks,
  # Mass production, perks). The camouflage net photos are swapped: the one sent for the USA shows Chinese soldiers.
  'base-main-usa':('Main Base USA.jpg',.5,.5),'base-main-china':('Main Base China.jpg',.6,0),
- 'base-op-usa':('Outpost USA.jpg',.5,.5),'base-op-china':('Outpost China.webp',.5,.5),
+ # Captain Russell, 27 Dec 2026: an island fort for each side, everywhere an Outpost shows (the China crop leaves out the watermark)
+ 'base-op-usa':('Outpost USA 2.jpg',.5,.6083),'base-op-china':('Outpost China 2.jpg',.5,.5),
  'sam-sensors':('Enhanced Sensors USA.webp',.5,.45),'sam-sensors-china':('Enhanced Sensors China.jpg',.5,.5),
  'sam-stealth':('SAM Stealth China.webp',.5,1),'sam-stealth-china':('SAM Stealth USA.jpg',.5,.5),
  'sam-rapid':('Hit and Run USA.webp',.5,.5),'sam-rapid-china':('Hit and Run China.webp',.5,.5),
@@ -98,7 +99,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
 # cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: a thin line down the edges, or a watermark at the foot
-CUT={'i-shortage-china':(0,0,1,.95),'i-allies-china':(0,0,1,.87),'br-debrief-china':(0,.01,1,.895),'tal-cruise':(0,.137,1,.816),'tal-massprod':(0,.135,1,.865),
+CUT={'base-op-china':(.1516,.053,.9229,.8242),'i-shortage-china':(0,0,1,.95),'i-allies-china':(0,0,1,.87),'br-debrief-china':(0,.01,1,.895),'tal-cruise':(0,.137,1,.816),'tal-massprod':(0,.135,1,.865),
      'task-hunt':(0,0,1,.985),'base-main-china':(.35,.08,1,.73),'sam-stealth':(0,0,1,.93),'sam-stealth-china':(0,.165,.748,.73),'sam-rapid-china':(.005,.005,.995,.995),
      'lo-sead-china':(0,0,.885,1),'u-rrr-china':(.17,.12,.985,.93),'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
 # where the aircraft sits in its photo (left, top, right, bottom, 0 to 1): the crop centers on it and it fills about
