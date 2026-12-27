@@ -1216,11 +1216,8 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .basepick{display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;align-items:start;margin-top:10px}
 .basepick .pmap.big{max-width:calc((100vh - 230px) * 1.3293)}
 .bpside{display:flex;flex-direction:column;gap:8px}
-.bslot{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:2px solid var(--d250-line-strong);background:var(--d250-surface-2);color:var(--d250-ink);text-align:left;cursor:pointer}
-.bslot:disabled{cursor:default}
-.bslot.on{border-color:var(--d250-pick);box-shadow:0 0 0 2px var(--d250-pick)}
-.bslot .bmk{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;font-size:15px;font-weight:900;color:#fff;background:var(--usa)} .bslot.china .bmk{background:var(--china)}
-.bslot span{display:flex;flex-direction:column;font-weight:800} .bslot small{font-weight:600;color:var(--d250-soft)}
+/* the Main Base step's photo card, like Mission analysis's island cards (Captain Russell, 27 Dec 2026) */
+.bcard .bmk{display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:4px;font:900 11px system-ui;color:#fff;background:var(--usa)} .bcard .bmk.china{background:var(--china)}
 .bperr{margin:0;padding:6px 10px;border-radius:8px;background:rgba(241,190,72,.14);color:var(--d250-gold);font-weight:700;font-size:13px}
 .stepgo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px} .stepgo small{color:var(--d250-soft)}
 .steplock{margin:12px 0 0;font-weight:800;color:var(--d250-go)}

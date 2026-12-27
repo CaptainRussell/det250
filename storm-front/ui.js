@@ -2333,8 +2333,11 @@ function make(cfg) {
   }
   var HAMMER = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 9.5L5 18l1.8 1.8L15.3 11.3M11 5.5l3-2 6.5 6.5-2.6 2.6L14 8.7l-1.2.6z"/></svg>';
   /* the pop-up's tiles: picture, name and cost, or what it still needs */
+  /* his order, four to a row (Captain Russell, 27 Dec 2026); a building not named here goes at the end */
+  var BUILD_ORDER = ["depot", "sqops", "amh", "isr", "maint", "wsa", "fuelfarm", "datalink", "outpost", "adsite", "radar"];
+  BUILD_ORDER = BUILD_ORDER.concat(Object.keys(B).filter(function (k) { return BUILD_ORDER.indexOf(k) < 0; }));
   function buildTiles(u, sd) {
-    var g = st(), ks = Object.keys(B).filter(function (k) { return !B[k].team; }).concat(["outpost"]), o = (O().units || {})[u.id] || {}, now = o.op ? "outpost" : o.site || "", left = (g.supply[sd] || 0) - E.validate(g, sd, O()).spend;
+    var g = st(), ks = BUILD_ORDER, o = (O().units || {})[u.id] || {}, now = o.op ? "outpost" : o.site || "", left = (g.supply[sd] || 0) - E.validate(g, sd, O()).spend;
     return '<div class="pcards pic bldp">' + ks.map(function (k) {
       var need = B[k].needs && !E.unlocked(g, sd, "bld:" + k) ? B[k].needs : "", n = k === "outpost" ? 0 : builtOf(sd, k).length, full = oneABase(sd, k) && now !== k, off = !!(need || full || locked()), c = buildCost(sd, k);
       return '<button type="button" class="pcard' + (off || (c > left && now !== k) ? " dimc" : "") + '" data-act="site" data-val="' + k + '" aria-pressed="' + (now === k) + '"' + (off ? ' aria-disabled="true"' : "") + ">" + img(k === "outpost" ? "base-op-" + sd + ".webp" : itemArt("bld:" + k, sd), "", "") + buildMark(n, comingOf(sd, k)) + (B[k].one ? UNIQ : "") +
