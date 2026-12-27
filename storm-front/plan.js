@@ -71,8 +71,24 @@ var MISSION = {};
       : "Secure China's claim to the " + seaName() + " islands. Claim " + islandsLine() + " with Outposts and protect them through day " + SC.turns + ", and keep the PLA air force in the fight.\nAlternatively, you may destroy the enemy Main Base to instantly win the wargame.";
   }});
 });
-/* What each island gives, on Mission analysis (Captain Russell, 20 Dec 2026: the island bonuses must be obvious) */
-function prizesHtml() { return '<div class="prizes">' + SC.islands.map(function (i) { return '<div data-tip="isl:' + esc(i.id) + '">' + prize(i) + "</div>"; }).join("") + "</div>"; }
+/* The islands on Mission analysis (Captain Russell, 27 Dec 2026): a photo card each, what it gives in the detail pane at
+   the left, and the one selected or pointed at lights up on the map */
+function islPic(i) { return S2().img(S2().islandArt(i.id), "", ""); }
+function islandCards(tip) {
+  return '<div class="ptiles perks isles">' + SC.islands.map(function (i) { var k = "isl:" + i.id, on = tip === k, d = E.ISL_BONUS[i.bonus];
+    return '<button type="button" class="ptile' + (on ? " on" : "") + '" data-act="p-tip" data-tip="' + esc(k) + '" aria-pressed="' + on + '">' + islPic(i) +
+      "<b>" + esc(i.name) + (d ? "<small>" + S2().prizeIcon(i) + esc(d.name) + "</small>" : "") + "</b></button>"; }).join("") + "</div>";
+}
+/* an island's cells as one shape: only the edges no two cells share */
+function islEdge(cells) {
+  var seen = {}, k = function (p) { return p[0].toFixed(2) + "," + p[1].toFixed(2); };
+  cells.forEach(function (c) { var P = E.hexPts(c[0], c[1]); P.forEach(function (a, n) { var b = P[(n + 1) % P.length], id = [k(a), k(b)].sort().join("|"); (seen[id] = seen[id] || []).push([a, b]); }); });
+  return Object.keys(seen).filter(function (id) { return seen[id].length === 1; }).map(function (id) { return "M" + seen[id][0].map(function (p) { return (p[0] * MC).toFixed(1) + " " + (p[1] * MC).toFixed(1); }).join("L"); }).join("");
+}
+function islGlow(tip) {
+  return SC.islands.map(function (i) { var k = "isl:" + i.id;
+    return '<g class="islhl' + (tip === k ? " on" : "") + '" data-isl="' + esc(k) + '"><path class="f" d="' + i.cells.map(function (c) { return hexPath(c[0], c[1]); }).join("") + '"/><path class="e" d="' + islEdge(i.cells) + '"/></g>'; }).join("");
+}
 function prize(i, named) { return root.SFUI && root.SFUI.prizeHtml ? root.SFUI.prizeHtml(i, named) : ""; }
 function islName(id) { var i = SC.islands.filter(function (q) { return q.id === id; })[0]; return i ? i.name : id; }
 function islCell(id) { return SC.islands.filter(function (q) { return q.id === id; })[0].cells[0]; }
@@ -486,6 +502,7 @@ function planMap(side, x, o) {
   if (okGlow) h += '<path class="hok" d="' + okGlow + '"/>';
   /* the ground the engineers can build on around the Main Base (Captain Russell, 27 Dec 2026) */
   if (o.build) h += '<path class="hbuild ' + side + '" d="' + homeCells(side).filter(function (c) { return E.dist(c[0], c[1], o.build[0], o.build[1]) <= E.REACH.main && !E.cityAt(c[0], c[1]) && !(c[0] === o.build[0] && c[1] === o.build[1]); }).map(function (c) { return hexPath(c[0], c[1]); }).join("") + '"/>';
+  if (o.isles) h += islGlow(o.isles.tip);
   if (o.cell) h += '<path class="hcsel" d="' + hexPath(o.cell[0], o.cell[1]) + '"/>';
   /* island names and bonus icons drawn the same way as on the game map (Captain Russell, 20 Dec 2026): the name with its
      icon to the right; the side card and the ground card explain the bonus */
@@ -611,7 +628,7 @@ function tipHtml(side, key) {
   if (p[0] === "esch" && SCH[k]) return tipCard("Enemy COA", eSchName(k), art(SCH[k].art), '<p class="utx">' + esc(k === "base" ? "They hit our Outposts, our SAMs or our Main Base." : k === "turtle" ? "They hold close to home and let us come to them." : E.COAS[k].text) + "</p>");
   if (p[0] === "unit" && U[k]) return unitBody(side, k);
   if (p[0] === "bld" && BLD[k]) return tipCard("Building", BLD[k].name, S2().img(S2().itemArt("bld:" + k, side), "", ""), '<p class="utx">' + esc(BLD[k].text) + '</p><p class="utx">' + esc((BLD[k].needs ? "Needs " + BLD[BLD[k].needs].name + " first. " : "") + "Costs " + BLD[k].cost + " supply and takes " + BLD[k].days + (BLD[k].days > 1 ? " days." : " day.")) + "</p>");
-  if (p[0] === "isl") { q = SC.islands.filter(function (i) { return i.id === k; })[0]; return q ? "<h4>" + esc(q.name) + "</h4>" + prize(q, true) : ""; }
+  if (p[0] === "isl") { q = SC.islands.filter(function (i) { return i.id === k; })[0]; return q ? tipCard("Island", q.name, islPic(q), prize(q, "it")) : ""; }
   if (p[0] === "tal" && (q = E.UPGRADES[k])) return S2().talentCard(treeState(null), q.side, k, q.side !== side, true) + "</div>";
   return "";
 }
@@ -792,7 +809,7 @@ function planHtml(plan, side, o) {
   var mapOf = function (x, more, bases) { more.big = true; more.pins = o.pins; return imap(side, x, {terrain: o.terrain, cell: o.cell, tkey: o.tkey}, bases || known, more) + FH; };
   var pane = function (mode, tip) { return terrainPanel(side, mode, o.cell, o.tkey, known.main || null, o.tip || (o.cell || o.tkey ? null : tip)); };
   var ew = o.ew || "ml", tent = o.tent || {};
-  if (tab === "mission") h += stdView(prizesHtml(), mapOf(null, {flags: true}), pane("mission"));
+  if (tab === "mission") h += stdView(islandCards(o.tip), mapOf(null, {flags: true, isles: {tip: o.tip}}), pane("mission"));
   if (tab === "mod") h += stdView("", modTree(plan, side, o) + FH, pane("tip", "tal:" + (o.trs === "enemy" ? (side === "usa" ? "tel" : "cruise") : plan.pick.first || tent.first || (side === "usa" ? "cruise" : "tel"))));
   if (tab === "bases") {
     var can = canNow(plan, "bases.main", seats, ph), slot = o.slot || "main", picked = {};
@@ -1697,7 +1714,8 @@ function screen(o) {
       dl.addEventListener("mouseout", function (e) { var m = e.target.closest && e.target.closest(".pmap.insp"); if (m && !(e.relatedTarget && m.contains(e.relatedTarget))) tshow(null); });
       /* pointing at a tile reads it in the detail pane; leaving puts back what a click kept there */
       var tipAt = null, tipShow = function (key) { var p = dl.querySelector(".tpanel"), b = p && p.querySelector(".tipbox"); if (!b) return;
-        var k = key || p.dataset.pin || "", html = k ? tipHtml(p.dataset.side, k) : ""; b.innerHTML = ecx(html); p.classList.toggle("tip", !!html); };
+        var k = key || p.dataset.pin || "", html = k ? tipHtml(p.dataset.side, k) : ""; b.innerHTML = ecx(html); p.classList.toggle("tip", !!html);
+        dl.querySelectorAll(".islhl").forEach(function (g) { g.classList.toggle("on", g.dataset.isl === k); }); };
       dl.addEventListener("mouseover", function (e) { var t = e.target.closest && !e.target.closest(".ttpop") && e.target.closest("[data-tip]"), k = t ? t.dataset.tip : null; if (k === tipAt) return; tipAt = k; if (k) tipShow(k); });
       dl.addEventListener("mouseout", function (e) { var t = e.target.closest && e.target.closest("[data-tip]"); if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return; tipAt = null; tipShow(null); });
       dl.addEventListener("close", function () { briefAt = null; if (o.onBriefClose) o.onBriefClose(); });

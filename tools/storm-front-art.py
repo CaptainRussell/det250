@@ -89,6 +89,10 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'i-shortage':('Fuel Truck USA.jpg',.5,.6),'i-shortage-china':('Fuel Truck China.webp',.5,.75),
  'i-funding':('Emergency Funds USA.jpg',.5,.35),'i-funding-china':('Emergency Funds China.jpg',.5,.6),
  'i-allies':('Allied Reinforcements USA.jpg',.5,.6),'i-allies-china':('Allied Reinforcements China.jpg',.5,.6),
+ # Captain Russell, 27 Dec 2026: ten islands for the cards on Mission analysis
+ 'isl-1':('Island 1.jpg',.5,.5),'isl-2':('Island 2.jpg',.5,.35),'isl-3':('Island 3.jpg',.5,.6),'isl-4':('Island 4.webp',.5,.45),
+ 'isl-5':('Island 5.jpg',.5,.49),'isl-6':('Island 6.jpg',.5,.5),'isl-7':('Island 7.jpg',.5,.4),'isl-8':('Island 8.jpg',.5,.54),
+ 'isl-9':('Island 9.jpg',.5,.6),'isl-10':('Island 10.webp',.5,.6),
  'br-coa':('Military Planning Cell COA.jpg',.5,.5),'br-debrief':('Military Debrief.jpg',.5,.5),'br-coa-china':('China Planning Sand Table.jpg',.5,.45),'br-debrief-china':('China Debrief.jpg',.5,1),'br-command':('Briefing Commander.webp',.6,.4),
 }
 emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}

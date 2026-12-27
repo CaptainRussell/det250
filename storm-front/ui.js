@@ -3742,6 +3742,23 @@ function seaSpot() {
   return (SEA_AT[k] = {x: m[0], y: m[1], name: SC.seaName || "Halvara Sea"});
 }
 function seaLabel() { var p = seaSpot(); return '<span class="seaname" style="--ix:' + p.x.toFixed(3) + ";--iy:" + p.y.toFixed(3) + '">' + esc(p.name) + "</span>"; }
+/* Each island has its own photo (Captain Russell sent ten, 27 Dec 2026). The three Classic islands keep theirs; on a random
+   map the island names pick, atolls from the sandy ones first, and no two islands in a match share one. */
+var ISL_PIC = {north: 3, center: 1, south: 9}, ISL_SAND = [9, 6, 2], ISL_REST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+function islandArt(id) {
+  var used = {}, out = null;
+  SFEngine.SCENARIO.islands.forEach(function (i) {
+    var n = ISL_PIC[i.id], h = 0, from;
+    if (!n) {
+      for (var c = 0; c < i.name.length; c++) h = (h * 31 + i.name.charCodeAt(c)) % 9973;
+      from = (i.atoll ? ISL_SAND : []).filter(function (q) { return !used[q]; });
+      if (!from.length) from = ISL_REST.filter(function (q) { return !used[q]; });
+      n = from[h % from.length];
+    }
+    used[n] = 1; if (i.id === id) out = "isl-" + n;
+  });
+  return out;
+}
 function prizeIcon(isl) { return '<i class="prz-i b-' + esc((isl && isl.bonus) || "none") + '">' + (PRIZE_I[isl && isl.bonus] || PRIZE_I.none) + "</i>"; }
 /* one row of what it pays each day, then its special effect (Captain Russell, 23 Dec 2026: the full sentences and the end
    of match points were too wordy); the Victory Points card and the packet keep the rest */
@@ -3753,7 +3770,7 @@ function prizeHtml(isl, hold, st) {
   if (!isl) return "";
   var E = SFEngine, d = E.ISL_BONUS[isl.bonus], vp = E.SCORE.island, xvp = E.islandVp(isl) - vp, xs = isl.income || 0, m = E.spotOf(st, isl);
   var extra = xvp > 0 ? "+" + vpAmt(xvp * m) : xs > 0 ? "+" + ecx(xs * m + " supply") : isl.bonus === "lab" ? "+" + 5 * m + " XP" : "", card = d && (m > 1 ? d.card2 || d.card : d.card);
-  return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>' + (hold ? "Claim " + esc(isl.name) + " to get" : esc(isl.name)) + '</small><b class="pvp">' +
+  return '<div class="prize b-' + esc(isl.bonus || "none") + '">' + prizeIcon(isl) + '<span><small>' + (hold === "it" ? "Claim it to get" : hold ? "Claim " + esc(isl.name) + " to get" : esc(isl.name)) + '</small><b class="pvp">' +
     vpAmt(vp * m) + " " + ecx(E.SCENARIO.income.island * m + " supply") + " a day" + (extra ? '<em class="pxt">' + extra + " extra</em>" : "") + "</b>" + (d ? "<b>" + esc(d.name) + "</b>" : "") + (card ? '<b class="pfx">' + ecx(esc(card)) + "</b>" : "") + (m > 1 ? '<b class="pspot">World spotlight: everything doubled</b>' : "") + "</span></div>";
 }
 /* The screen wears its side's color, a light blue for the USA and a light red for China, from planning to the debrief;
@@ -3795,5 +3812,5 @@ function tileFx(mem, groups) {
   });
   return groups;
 }
-root.SFUI = {lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, tint: tint, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, modHead: modHead, modXp: modXp, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
+root.SFUI = {islandArt: islandArt, lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, tint: tint, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, modHead: modHead, modXp: modXp, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
 })(window);
