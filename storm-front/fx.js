@@ -425,9 +425,23 @@ function dice(layer, at, pct, roll, hit, land) {
   }).then(function () { return tween(350, function (q) { d.style.opacity = String(1 - q); }); })
     .then(function () { d.remove(); });
 }
+/* A hit shows on the unit the moment it lands (Captain Russell, 27 Dec 2026): the damaged mark pops onto its token, or
+   onto its picture on the map, which the next redraw then keeps. A unit one hit destroys never wears it. */
+function crackTok(g) {
+  if (!g || g.querySelector(".crkb") || !root.SFUI) return;
+  var b = mk("g", {"class": "crkb", transform: "translate(-17 3)"}, g), sv = mk("svg", {viewBox: "0 0 24 24", x: -9, y: -9, width: 18, height: 18, "class": "crk pop"}, b);
+  sv.innerHTML = SFUI.CRACK_G;
+}
+function crackIn(el) { if (el && root.SFUI && !el.querySelector(".crk")) { el.insertAdjacentHTML("beforeend", SFUI.CRACK); el.lastElementChild.classList.add("pop"); } }
+var WOUND = {shot: 1, sam: 1, strike: 1, salvo: 1, ground: 1};
+function crack(e) {
+  var id = WOUND[e.k] && e.target, u = id && run && run.st ? E.unitById(run.st, id) : null; if (!u || !((U[u.type] || {}).hp > 1)) return;
+  if (run.tokens[id]) return crackTok(run.tokens[id].g);
+  crackIn(run.map.querySelector('.chip[data-u="' + String(id).replace(/"/g, "") + '"]:not(.ghost)'));
+}
 /* one attack's roll, then its explosion or puff and the end of the caption */
 function rollOut(layer, at, e, big, kind) {
-  return dice(layer, at, e.pct, e.roll, e.hit, function () { captionEnd(e); return e.hit ? burst(layer, at, big, kind) : puff(layer, at); });
+  return dice(layer, at, e.pct, e.roll, e.hit, function () { captionEnd(e); if (e.hit) crack(e); return e.hit ? burst(layer, at, big, kind) : puff(layer, at); });
 }
 /* a SAM's missile, or the pair a Rapid Deployment one fires: both fly side by side, then each shows its own roll */
 function samShot(layer, from, at, e, ms, lift) {
@@ -436,7 +450,7 @@ function samShot(layer, from, at, e, ms, lift) {
 }
 function samDice(layer, at, e, kind) {
   var first = e.roll2 ? e.hit1 : e.hit;
-  function one(roll, hit, end) { return dice(layer, at, e.pct, roll, hit, function () { if (end) captionEnd(e); return hit ? burst(layer, at, false, kind) : puff(layer, at); }); }
+  function one(roll, hit, end) { return dice(layer, at, e.pct, roll, hit, function () { if (end) captionEnd(e); if (hit) crack(e); return hit ? burst(layer, at, false, kind) : puff(layer, at); }); }
   return one(e.roll, first, !e.roll2).then(function () { return e.roll2 ? one(e.roll2, e.hit2, true) : null; });
 }
 function box(layer, area, cls, ms, sweep) {
@@ -653,7 +667,7 @@ function play(map, events, opts) {
   /* playback speed (21 Dec 2026): 1x, 2x or 4x, remembered on this computer (localStorage d250-storm-front-speed) */
   var SLOW = .5, SPEEDS = [1, 2, 4], sp = 0;
   try { sp = Math.max(0, SPEEDS.indexOf(+localStorage.getItem("d250-storm-front-speed"))); } catch (e) {}
-  var me = run = {from: Math.max(0, opts.from || 0), ff: (opts.from || 0) > 1, speed: SLOW * SPEEDS[sp], skip: false, layer: layer, cap: cap, ctl: ctl, tokens: {}, dim: [], map: map, host: host, k: 1, padTop: 0, vis: null, n: 0, total: 0};
+  var me = run = {from: Math.max(0, opts.from || 0), ff: (opts.from || 0) > 1, speed: SLOW * SPEEDS[sp], skip: false, layer: layer, cap: cap, ctl: ctl, tokens: {}, dim: [], st: st, map: map, host: host, k: 1, padTop: 0, vis: null, n: 0, total: 0};
   /* The bar spans the part of the map in view (a phone can scroll the map sideways) and follows a scroll or resize. */
   function place() {
     if (!map.isConnected) return;
@@ -712,6 +726,7 @@ function play(map, events, opts) {
     var info = unitInfo(st, id, e); if (!info) return;
     if (e.foe) { info.alive = !events.some(function (q) { return (q.k === "kill" || q.k === "lost") && q.unit === id; }); foes.push(id); }
     tok[id] = {g: token(layer, info, at), info: info, at: at, flies: e.k === "move" && !e.foe, foe: e.foe ? e.seen.map(function (i) { return e.way[i].join(); }) : null};
+    if (openers_(map).some(function (o) { return o.hurt && o.hurt(id); })) crackTok(tok[id].g);
     if (info.alive) hidden.push(id);
     /* what the A2 tracks wears its lock-on brackets as it flies: its own side sees them, the White Cell,
        and the side being tracked, in the enemy's color (25 Dec 2026) */
@@ -877,6 +892,7 @@ function play(map, events, opts) {
       case "crater": return Promise.all([burst(layer, at, true, "ground"), floatText(layer, at, "RUNWAY CRATERED", "gold", 1000)]);
       case "basehit": {
         var hp = /(\d+) of (\d+) hit points/.exec(e.text || "");
+        crackIn(map.querySelector('.cl[data-k="' + at.join() + '"] .bldg:not(.site)'));
         return Promise.all([burst(layer, at, true, "ground"), ring(layer, at, e.side, 30, 700), hp ? hpPips(layer, at, +hp[1], +hp[2], OTHER[e.side]) : null,
           floatText(layer, at, hp ? "HIT: " + hp[1] + " OF " + hp[2] + " LEFT" : "HIT", "gold", 1300)]);
       }
