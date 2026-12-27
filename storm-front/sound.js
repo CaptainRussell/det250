@@ -5,7 +5,10 @@
      d  how long the thing on screen takes, in milliseconds (jets, a spiral down, a radar sweep)
    The speaker button beside the back arrow turns it on or off, with a volume slider under it, remembered on each computer.
    A room has one shared screen and up to 12 laptops, so seat screens (play/) start with sound off and every other screen
-   starts with it on. There is no music, and nothing loops. Browsers allow sound only after the first click on a page. */
+   starts with it on. There is no music, and nothing loops. Browsers allow sound only after the first click on a page.
+   RULE (Captain Russell, 27 Dec 2026): keep every sound soft and low. No note above about 800 Hz, and no bright hiss.
+   The interface has its own quiet sounds (picking a unit, windows opening and closing, moving through planning): see
+   "the interface" at the end. */
 (function (root) {
 "use strict";
 var KEY = "d250-storm-front-sound-v1", AC = root.AudioContext || root.webkitAudioContext;
@@ -18,11 +21,13 @@ function save() { try { root.localStorage.setItem(KEY, JSON.stringify(S)); } cat
 
 /* ---------- the instruments: one kit for each audio context (the page's own, or an offline one in the test) ---------- */
 function kit(ctx, vol) {
-  var bus = ctx.createGain(), comp = ctx.createDynamicsCompressor(), master = ctx.createGain(), send = ctx.createConvolver(), wet = ctx.createGain();
+  var bus = ctx.createGain(), comp = ctx.createDynamicsCompressor(), soft = ctx.createBiquadFilter(), master = ctx.createGain(), send = ctx.createConvolver(), wet = ctx.createGain();
   /* the limiter keeps several explosions at once from clipping */
   comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 10; comp.attack.value = .003; comp.release.value = .2;
   master.gain.value = vol; wet.gain.value = .5;
-  bus.connect(comp); send.connect(wet); wet.connect(comp); comp.connect(master); master.connect(ctx.destination);
+  bus.connect(comp); send.connect(wet); wet.connect(comp); comp.connect(soft); soft.connect(master);
+  /* takes the edge off everything */
+  soft.type = "lowpass"; soft.frequency.value = 3400; soft.Q.value = .5; master.connect(ctx.destination);
   var R = ctx.sampleRate, n = R * 2, white = ctx.createBuffer(1, n, R), brown = ctx.createBuffer(1, n, R), w = white.getChannelData(0), b = brown.getChannelData(0), last = 0, i;
   for (i = 0; i < n; i++) { w[i] = Math.random() * 2 - 1; last = (last + .02 * w[i]) / 1.02; b[i] = last * 3.5; }
   /* open air: a short, dark tail */
@@ -75,41 +80,50 @@ function kit(ctx, vol) {
   var LIB = {
     /* the day plays back */
     jet: function (t, o, p, k) { var d = Math.max(.7, o.d / 1000 + .5), q = [p - .35, p + .35].map(function (z) { return Math.max(-1, Math.min(1, z)); });
-      air(t, d, {dark: 1, f0: 170, mid: 460, f1: 120, q: .7, v: .55, a: d * .35, pan: q, far: .2});
-      air(t, d, {f0: 700, mid: 2300, f1: 500, q: 1.1, v: .085, a: d * .4, pan: q, far: .2});
-      tone(t, d, {w: "sawtooth", f0: 64, mid: 98, f1: 55, lp: 320, v: .07, a: d * .35, pan: q}); },
-    missile: function (t, o, p) { air(t, .5, {f0: 3400, f1: 600, q: .9, v: .3, pan: p, far: .2}); tone(t, .12, {f0: 210, f1: 80, v: .22, pan: p}); },
-    sam: function (t, o, p) { tone(t, .28, {f0: 120, f1: 42, v: .45, pan: p, far: .2}); air(t, .75, {f0: 380, mid: 1500, f1: 2600, q: .8, v: .3, a: .03, pan: p, far: .3}); },
-    bombs: function (t, o, p, k) { for (var i = 0; i < 3; i++) tone(t + i * .09 / k, .38, {f0: 1500 - i * 90, f1: 420, v: .1, a: .05, pan: p, far: .2}); },
-    cruise: function (t, o, p) { tone(t, .5, {f0: 95, f1: 34, v: .5, pan: p, far: .3}); air(t, 1.2, {dark: 1, f0: 240, mid: 900, f1: 300, q: .6, v: .6, a: .05, pan: p, far: .3}); air(t, .9, {f0: 900, f1: 2800, q: .8, v: .14, a: .1, pan: p}); },
+      /* a far-off rush of air that swells and fades, with no engine note */
+      air(t, d, {dark: 1, ft: "lowpass", f0: 130, mid: 360, f1: 110, q: .3, v: .2, a: d * .45, pan: q, far: .35});
+      air(t, d, {f0: 260, mid: 560, f1: 220, q: .5, v: .03, a: d * .45, pan: q, far: .35}); },
+    missile: function (t, o, p) { air(t, .5, {f0: 1700, f1: 380, q: .8, v: .3, a: .02, pan: p, far: .25}); tone(t, .12, {f0: 210, f1: 80, v: .22, pan: p}); },
+    sam: function (t, o, p) { tone(t, .28, {f0: 120, f1: 42, v: .45, pan: p, far: .2}); air(t, .75, {f0: 300, mid: 850, f1: 1300, q: .7, v: .3, a: .03, pan: p, far: .3}); },
+    bombs: function (t, o, p, k) { for (var i = 0; i < 3; i++) tone(t + i * .09 / k, .38, {f0: 720 - i * 50, f1: 240, v: .1, a: .05, pan: p, far: .2}); },
+    cruise: function (t, o, p) { tone(t, .5, {f0: 95, f1: 34, v: .5, pan: p, far: .3}); air(t, 1.2, {dark: 1, f0: 240, mid: 900, f1: 300, q: .6, v: .6, a: .05, pan: p, far: .3}); air(t, .9, {f0: 500, f1: 1300, q: .7, v: .12, a: .1, pan: p}); },
     boom: function (t, o, p) { boom(t, .75, p); },
     bigboom: function (t, o, p) { boom(t, 1.2, p); },
     miss: function (t, o, p) { air(t, .3, {f0: 1500, f1: 350, q: 1, v: .3, a: .02, pan: p, far: .2}); },
-    count: function (t, o, p) { blip(t, 1500, .09, .035, p); },
-    fall: function (t, o, p, k) { var d = Math.max(.4, o.d / 1000); tone(t, d, {f0: 880, f1: 150, v: .11, a: .1, hold: d * .6, wob: 7, pan: p}); air(t, d, {f0: 1500, f1: 300, q: .8, v: .1, a: .1, hold: d * .6, pan: p}); },
+    count: function (t, o, p) { blip(t, 620, .09, .035, p, "sine"); },
+    fall: function (t, o, p, k) { var d = Math.max(.4, o.d / 1000); tone(t, d, {f0: 560, f1: 120, v: .11, a: .1, hold: d * .6, wob: 7, pan: p}); air(t, d, {f0: 1500, f1: 300, q: .8, v: .1, a: .1, hold: d * .6, pan: p}); },
     splash: function (t, o, p) { tone(t, .3, {f0: 120, f1: 40, v: .4, pan: p}); air(t, .9, {f0: 1300, f1: 320, q: .5, v: .38, a: .01, pan: p, far: .3}); },
     guns: function (t, o, p, k) { for (var b = 0; b < 3; b++) for (var i = 0; i < 5; i++) { var g = t + (b * .5 + i * .078 + Math.random() * .012) / k; air(g, .06, {f0: 1500 + b * 260, q: .7, v: .3, a: .001, pan: p + (b % 2 ? .12 : -.12), far: .35}); tone(g, .04, {f0: 190, f1: 90, v: .16, pan: p}); } },
-    refuel: function (t, o, p) { var d = o.d / 1000; air(t, d, {ft: "highpass", f0: 3200, v: .045, a: d * .3, hold: d * .4, pan: p}); [523, 659, 784].forEach(function (f, i) { blip(t + d * (.35 + i * .25), f, .1, .16, p); }); },
+    refuel: function (t, o, p) { var d = o.d / 1000; air(t, d, {f0: 900, q: .5, v: .05, a: d * .3, hold: d * .4, pan: p}); [392, 494, 587].forEach(function (f, i) { blip(t + d * (.35 + i * .25), f, .1, .16, p); }); },
     chute: function (t, o, p) { var d = o.d / 1000, n = Math.max(2, Math.round(d / .12)); for (var i = 0; i < n; i++) air(t + i * .12, .12, {f0: 420 + (i % 2) * 160, q: .9, v: .1, a: .04, pan: p}); tone(t + d, .2, {f0: 130, f1: 50, v: .4, pan: p}); air(t + d, .12, {f0: 800, f1: 300, v: .14, pan: p}); },
-    build: function (t, o, p, k) { [0, .16, .32].forEach(function (s) { tone(t + s / k, .14, {f0: 1240, v: .09, pan: p, far: .2}); tone(t + s / k, .1, {f0: 1873, v: .06, pan: p}); air(t + s / k, .03, {ft: "highpass", f0: 3000, v: .1, pan: p}); }); bell(t + .5 / k, 523, .13, .5, p); bell(t + .62 / k, 784, .13, .7, p); },
-    arrive: function (t, o, p, k) { blip(t, 440, .12, .12, p); blip(t + .1 / k, 659, .12, .2, p); },
-    points: function (t, o, p, k) { bell(t, 784, .17, .5, p); bell(t + .1 / k, 1175, .17, .8, p); },
+    build: function (t, o, p, k) { [0, .16, .32].forEach(function (s) { tone(t + s / k, .14, {f0: 520, f1: 430, v: .12, pan: p, far: .2}); air(t + s / k, .05, {f0: 1100, q: 1, v: .12, pan: p}); }); bell(t + .5 / k, 392, .13, .5, p); bell(t + .62 / k, 587, .13, .7, p); },
+    arrive: function (t, o, p, k) { blip(t, 392, .12, .12, p); blip(t + .1 / k, 523, .12, .2, p); },
+    points: function (t, o, p, k) { bell(t, 523, .17, .5, p); bell(t + .1 / k, 784, .15, .8, p); },
     hurt: function (t, o, p, k) { blip(t, 392, .14, .14, p); blip(t + .13 / k, 294, .14, .22, p); },
-    inject: function (t, o, p, k) { drum(t, .45); for (var i = 0; i < 3; i++) { blip(t + (.12 + i * .3) / k, 622, .13, .15); blip(t + (.27 + i * .3) / k, 466, .13, .15); } },
+    inject: function (t, o, p, k) { drum(t, .45); for (var i = 0; i < 3; i++) { blip(t + (.12 + i * .3) / k, 466, .13, .15); blip(t + (.27 + i * .3) / k, 349, .13, .15); } },
     silence: function (t, o, p) { tone(t, .7, {w: "sawtooth", f0: 420, f1: 38, lp: 900, v: .13, pan: p}); },
     /* sensors */
-    radar: function (t, o, p) { tone(t, .9, {f0: 1190, f1: 1150, v: .16, a: .006, pan: p, far: .8}); },
-    shutter: function (t, o, p) { air(t, .035, {ft: "highpass", f0: 3500, v: .3}); air(t + .09, .05, {ft: "highpass", f0: 2600, v: .25}); [0, .08, .16, .24].forEach(function (s) { blip(t + .24 + s, 1760, .04, .035); }); },
-    lock: function (t) { for (var i = 0; i < 4; i++) blip(t + i * .09, 1320, .05, .045, 0, "square"); tone(t + .38, .3, {w: "square", f0: 1320, lp: 3000, v: .045, hold: .2}); },
+    radar: function (t, o, p) { tone(t, .9, {f0: 494, f1: 480, v: .16, a: .02, pan: p, far: .8}); },
+    shutter: function (t, o, p) { /* a soft camera click, then a low hum as the scan bar crosses */
+      air(t, .06, {f0: 1000, q: .8, v: .3}); air(t + .1, .08, {f0: 700, q: .8, v: .28}); tone(t + .18, .8, {f0: 262, mid: 330, f1: 294, v: .06, a: .25, far: .5}); },
+    lock: function (t) { for (var i = 0; i < 4; i++) blip(t + i * .1, 523, .11, .06); tone(t + .42, .35, {w: "triangle", f0: 659, v: .11, hold: .15}); },
     /* the staff's own actions */
-    order: function (t) { air(t, .03, {f0: 2600, q: 1.5, v: .3}); blip(t, 880, .12, .07); },
-    lockin: function (t) { tone(t, .1, {f0: 180, f1: 90, v: .3}); blip(t + .03, 659, .11, .09); blip(t + .12, 988, .11, .18); },
-    yes: function (t) { blip(t, 659, .12, .1); blip(t + .09, 880, .12, .2); },
+    order: function (t) { air(t, .04, {f0: 1100, q: 1, v: .25}); blip(t, 494, .13, .09); },
+    lockin: function (t) { tone(t, .1, {f0: 180, f1: 90, v: .3}); blip(t + .03, 440, .12, .09); blip(t + .12, 659, .12, .2); },
+    yes: function (t) { blip(t, 440, .12, .1); blip(t + .09, 587, .12, .2); },
     no: function (t) { blip(t, 330, .13, .12); blip(t + .11, 247, .13, .2); },
+    /* the interface: quieter than anything on the map */
+    unit: function (t) { tone(t, .07, {f0: 220, f1: 150, v: .16}); blip(t + .015, 440, .075, .11); },
+    drop: function (t) { tone(t, .11, {f0: 290, f1: 200, v: .09, a: .01}); },
+    tap: function (t) { tone(t, .05, {f0: 330, f1: 240, v: .13}); air(t, .025, {f0: 900, q: .8, v: .07}); },
+    open: function (t) { air(t, .24, {f0: 260, f1: 760, q: .7, v: .1, a: .1}); tone(t, .22, {f0: 262, f1: 392, v: .075, a: .05, far: .2}); },
+    shut: function (t) { air(t, .2, {f0: 700, f1: 220, q: .7, v: .09, a: .05}); tone(t, .18, {f0: 370, f1: 233, v: .075, a: .03, far: .15}); },
+    next: function (t) { air(t, .3, {f0: 320, mid: 720, f1: 300, q: .7, v: .09, a: .13, pan: [-.4, .4]}); [294, 392, 494].forEach(function (f, i) { tone(t + .04 + i * .08, .26, {w: "triangle", f0: f, v: .075, a: .012, far: .3}); }); },
+    back: function (t) { air(t, .26, {f0: 320, mid: 620, f1: 260, q: .7, v: .08, a: .1, pan: [.4, -.4]}); [392, 294].forEach(function (f, i) { tone(t + .03 + i * .08, .22, {w: "triangle", f0: f, v: .07, a: .012, far: .25}); }); },
     /* the match */
     day: function (t) { drum(t, .4); drum(t + .24, .5); horn(t + .24, 1.3, [147, 220, 294], .032); },
-    hurry: function (t) { blip(t, 880, .13, .1); blip(t + .16, 880, .13, .14); },
-    second: function (t) { blip(t, 1000, .13, .06); },
+    hurry: function (t) { blip(t, 523, .15, .1); blip(t + .16, 523, .15, .16); },
+    second: function (t) { blip(t, 587, .14, .07); },
     win: function (t) { drum(t, .6); horn(t, .32, [196, 294], .05); horn(t + .3, .32, [262, 392], .05); drum(t + .6, .6); horn(t + .6, .4, [330, 494], .05); drum(t + .98, .75); horn(t + .98, 2.2, [262, 392, 523, 659], .042); },
     lose: function (t) { drum(t, .6); horn(t, .7, [262, 311], .042); horn(t + .62, .7, [233, 294], .042); horn(t + 1.24, 2, [196, 233, 294], .042); drum(t + 1.24, .6); }
   };
@@ -122,6 +136,7 @@ function kit(ctx, vol) {
 /* ---------- this page ---------- */
 var ctx = null, K = null, lastAt = {}, ready = false;
 /* a sound right after itself would only blur into one loud one */
+var UI = {unit: 1, drop: 1, tap: 1, open: 1, shut: 1, next: 1, back: 1}, made = 0;
 var GAP = {jet: 900, boom: 70, bigboom: 90, count: 28, points: 110, order: 60, radar: 160, day: 900};
 function on() { return !BENCH && !!S[KIND] && S.vol > 0; }
 /* the context starts on the first click or key, never before: sounds asked for earlier are dropped, not saved up */
@@ -132,6 +147,7 @@ function wake() {
 function play(name, o) {
   if (!on() || !K || ctx.state !== "running" || document.hidden || !K.has(name)) return;
   var now = Date.now(); if (now - (lastAt[name] || 0) < (GAP[name] || 40)) return; lastAt[name] = now;
+  if (!UI[name]) made++;
   try { K.play(name, o); } catch (e) {}
 }
 function level(v) { S.vol = Math.max(0, Math.min(1, v)); if (K) K.master.gain.setTargetAtTime(S.vol, ctx.currentTime, .02); }
@@ -171,5 +187,46 @@ if (root.document) document.addEventListener("click", function (e) {
   var b = e.target.closest && e.target.closest("button"); if (!b || b.disabled) return;
   if (b.matches(LOCKS)) play("lockin"); else if (b.matches('[data-act="okconfirm"]')) play("yes");
 }, true);
-root.SFSound = {play: play, clock: clock, kit: kit, on: on};
+
+/* ---------- the interface (Captain Russell, 27 Dec 2026) ----------
+   One listener for every screen. A click or a key notes what is open and picked, and just after the page has answered it
+   looks again and plays the one sound that fits: a window opened or closed, a planning step forward or back, a unit
+   picked or let go, else a plain tap for a button. It is silent when the click already made its own sound (an order, a
+   lock in, the day starting), and when something changes that this person didn't do. */
+var pickers = [], held = null;
+/* ui.js: fn() gives [the unit picked, whether anything at all is picked] */
+function picked(fn) { pickers.push(fn); }
+function look() {
+  var wins = [], tabs = document.querySelectorAll("dialog[open] .prtab"), step = null, i;
+  document.querySelectorAll("dialog[open], details.mapkey[open], .ttwrap:not([hidden])").forEach(function (e) { wins.push(e); });
+  for (i = 0; i < tabs.length; i++) if (tabs[i].classList.contains("on")) step = i;
+  if (tabs.length && step == null) step = -1;   /* the three phases screen, before step 1 */
+  var p = pickers.reduce(function (a, f) { var q = f(); return [a[0] || q[0], a[1] || q[1]]; }, [null, false]);
+  return {wins: wins, step: step, unit: p[0], any: p[1]};
+}
+function answer(a, b, tap) {
+  if (b.wins.some(function (w) { return a.wins.indexOf(w) < 0; })) return "open";
+  if (b.step != null && a.step != null && b.step !== a.step) return b.step > a.step ? "next" : "back";
+  if (a.wins.some(function (w) { return b.wins.indexOf(w) < 0; })) return tap === "go" ? "next" : "shut";
+  if (b.unit && b.unit !== a.unit) return "unit";
+  if (a.any && !b.any) return "drop";
+  if (tap || (b.any && !a.any)) return "tap";
+  return null;
+}
+var TAPS = 'button,summary,select,a[href],input[type="checkbox"],input[type="radio"],[role="button"],[role="tab"],[data-act],[data-sel],[data-stat]';
+function gesture(e) {
+  if (!on() || e.repeat || (e.target.closest && e.target.closest(".sndw"))) return;
+  if (!held) { held = {was: look(), made: made, tap: null}; setTimeout(function () { settle(false); }, 0); }
+  var b = e.type === "click" && e.target.closest && e.target.closest(TAPS);
+  if (b) held.tap = b.classList.contains("prgo") ? "go" : "tap";
+}
+function settle(late) {
+  var h = held, n; if (!h) return;
+  n = h.made === made ? answer(h.was, look(), h.tap) : null;
+  /* Esc closes a browser dialog a moment after the key */
+  if (!n && !late && h.made === made) return void setTimeout(function () { settle(true); }, 60);
+  held = null; if (n) play(n);
+}
+if (root.document) ["click", "contextmenu", "keydown"].forEach(function (t) { root.addEventListener(t, gesture, true); });
+root.SFSound = {play: play, clock: clock, kit: kit, on: on, picked: picked};
 })(typeof window !== "undefined" ? window : globalThis);

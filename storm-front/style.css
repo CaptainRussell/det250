@@ -2899,3 +2899,12 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
   html[data-side] .sfdoc.full{background:radial-gradient(ellipse at 50% 0%,var(--glow),var(--d250-page) 75%)}
 }
 .kflag{height:26px;aspect-ratio:3/2;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.25);flex:none}
+
+/* the tracked unit in a list of units: a base's or a stack's (Captain Russell, 27 Dec 2026) */
+.cp-row.tracked{border-color:var(--st);border-left-color:var(--st);background:color-mix(in srgb,var(--st) 18%,var(--d250-surface-2));box-shadow:0 0 10px color-mix(in srgb,var(--st) 45%,transparent)}
+.cppic{position:relative;display:block} .cppic .uthumb{display:block}
+.cptrk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none} .cptrk .trk{stroke-width:1.8}
+.cptag{font:800 10.5px/1.2 system-ui,sans-serif;letter-spacing:.03em;color:var(--st);text-align:right;max-width:66px}
+/* one unit type is open in the bar: the way back glows, so it never looks like the usual screen (Captain Russell, 27 Dec 2026) */
+.fsback{border-color:var(--d250-pick);color:var(--d250-pick);animation:sfUrgent 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.fsback{animation:none;box-shadow:0 0 0 2px var(--d250-pick)}}
