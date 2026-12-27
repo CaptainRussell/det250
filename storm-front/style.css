@@ -1842,9 +1842,9 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .ucard2 .udmg{position:absolute;left:3px;top:3px;padding:0 5px;border-radius:4px;background:#f59e0b;color:#111;font:900 10px/14px system-ui;font-style:normal;text-transform:uppercase;letter-spacing:.02em}
 .plan.rtb{border-color:#f59e0b;border-style:dashed;color:#fde68a;box-shadow:0 0 6px rgba(245,158,11,.5)}
 /* ground fight on an island's ground card */
-.ist{display:flex;align-items:center;gap:9px;margin:8px 0;padding:7px 9px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2,rgba(255,255,255,.04));font-size:13px;line-height:1.35}
+.ist{display:flex;align-items:center;gap:9px;margin:8px 0;padding:7px 9px;border-radius:10px;border:1px solid var(--d250-line);background:var(--surface-2,rgba(255,255,255,.04));font-size:13px;line-height:1.35}
 .ist img{width:52px;height:30px;object-fit:cover;border-radius:6px;flex:none}
-.ist small{display:block;color:var(--soft);font-size:12.5px}
+.ist small{display:block;color:var(--d250-soft);font-size:12.5px}
 .ist.usa{border-color:rgba(96,165,250,.6)} .ist.china{border-color:rgba(251,146,60,.6)}
 .ist .warn{color:#fcd34d;font-style:normal;font-weight:700}
 .gfight{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:9px 11px;border-radius:10px;border:1.5px solid #f59e0b;background:rgba(245,158,11,.10);font-size:12.5px;line-height:1.4}
@@ -2960,3 +2960,14 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .islhl .f{fill:rgba(241,190,72,.3);animation:tkpulse 1.6s ease-in-out infinite}
 .islhl .e{fill:none;stroke:var(--d250-pick);stroke-width:1;stroke-linecap:round;filter:drop-shadow(0 0 1.6px var(--d250-pick))}
 @media (prefers-reduced-motion:reduce){.islhl{transition:none} .islhl .f{animation:none}}
+
+/* Island photos in the match (Captain Russell, 27 Dec 2026): the same 16:9 picture as every other card */
+.card.ground.ucard>h3,.cellgr>h3{margin:12px 0 4px;font-size:14px} .card.ground.ucard>p:not(.ist){margin:0 0 6px;font-size:13px}
+.tinfo>.upic,.tpanel .upic.isl{display:block;aspect-ratio:16/9;border-radius:8px;overflow:hidden;margin:0 0 8px;background:#0d1320} .tinfo>.upic img{width:100%;height:100%;object-fit:cover;display:block}
+.lsteps li:has(>img){grid-template-columns:26px 62px 1fr} .lsteps li>img{grid-row:1/3;grid-column:2;width:62px;height:35px;object-fit:cover;border-radius:6px} .lsteps li:has(>img)>:is(b,small){grid-column:3}
+.awisl{overflow:hidden} .awisl>img{display:block;width:100%;aspect-ratio:16/6;object-fit:cover;border-radius:8px;margin:0 0 8px}
+.aarisl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:10px} .aarisl .ist{margin:0}
+.mapcard .mperk-row>img{width:44px;height:25px;object-fit:cover;border-radius:5px;flex:none}
+.fxcard.claim.usa{border-color:var(--usa)} .fxcard.claim.china{border-color:var(--china)} .fxcard.claim>img{width:190px;height:107px} .fxcard .fxclm{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#fff} .fxcard .fxclm img{width:34px;height:20px;border-radius:3px}
+@media (max-width:520px){.fxcard.claim>img{width:120px;height:68px}}
+@media (max-height:900px){.tinfo>.upic{display:none}}   /* no room beside the ground key; the island cards show it there */
