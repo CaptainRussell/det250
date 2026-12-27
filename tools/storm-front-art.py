@@ -57,6 +57,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  # Captain Russell, 27 Dec 2026: the base building game's new buildings
  'b-depot':('Supply Depot USA.jpg',.5,.5),'b-depot-china':('Supply Depot China.jpg',.5,.2),
  'tal-garrange':('Longer-Range Garrisons.webp',.5,.45),
+ 'tal-pointdef':('Point Defense.png',.5,.45),
  'b-adsite':('Air Defense Site USA 2.avif',.5,.35),'b-adsite-china':('Air Defense Site China.jpg',.5,.5),
  'b-datalink':('Data-Link USA.avif',.5,.5),'b-datalink-china':('Data-Link China 4.jpg',.5,.75),
  'redhorse':('Red Horse USA.jpg',.5,.42),'cneng':('China Engineers.jpg',.5,.44),
