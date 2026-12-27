@@ -56,8 +56,8 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'u-lraam-china':('PL-15 missile.jpg',.5,.5),'it-decoy-china':('China Jet Decoy.jpg',.5,.47),
  # Captain Russell, 27 Dec 2026: the base building game's new buildings
  'b-depot':('Supply Depot USA.jpg',.5,.5),'b-depot-china':('Supply Depot China.jpg',.5,.2),
- 'b-adsite':('Air Defense Site USA.webp',.5,.5),'b-adsite-china':('Air Defense Site China.jpg',.5,.5),
- 'b-datalink':('Data-Link USA.avif',.5,.5),'b-datalink-china':('Data-Link China.jpg',.5,.62),
+ 'b-adsite':('Air Defense Site USA 2.avif',.5,.35),'b-adsite-china':('Air Defense Site China.jpg',.5,.5),
+ 'b-datalink':('Data-Link USA.avif',.5,.5),'b-datalink-china':('Data-Link China 4.jpg',.5,.75),
  'redhorse':('Red Horse USA.jpg',.5,.42),'cneng':('China Engineers.jpg',.5,.44),
  'u-rrr-china':('China Runway Repair.webp',.5,1),
  # Captain Russell, 24 Dec 2026: his photos in place of the 3D renders (bases, SAM postures, loadouts, fighter tasks,
