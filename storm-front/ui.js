@@ -1103,7 +1103,7 @@ function make(cfg) {
   function drawMap() {
     if (!ui._open && els.map && root.SFFX && root.SFFX.onOpen) {
       ui._open = true;
-      root.SFFX.onOpen({map: els.map, open: openedBy, played: latePlayed, hurt: function (id) { var v = view(); return hurtUnit(unit(id) || (v ? v.enemies : []).filter(function (q) { return q.id === id; })[0]); }, flown: flown, landed: landed, lit: function (c) { var v = view(); return !v || !!v.cells[c[0] + "," + c[1]]; }, start: function (events) { lateStart(events || []); if (dayOpens().length) { ui.opened = {}; drawMap(); } }});
+      root.SFFX.onOpen({map: els.map, open: openedBy, played: latePlayed, unit: function (id) { var v = view(); return unit(id) || (v ? v.enemies.filter(function (q) { return q.id === id; })[0] : null); }, hurt: function (id) { var v = view(); return hurtUnit(unit(id) || (v ? v.enemies : []).filter(function (q) { return q.id === id; })[0]); }, flown: flown, landed: landed, lit: function (c) { var v = view(); return !v || !!v.cells[c[0] + "," + c[1]]; }, start: function (events) { lateStart(events || []); if (dayOpens().length) { ui.opened = {}; drawMap(); } }});
     }
     if (!ui._idle && root.SFFX && root.SFFX.onIdle) { ui._idle = true; root.SFFX.onIdle(function () { ui.late = null; if (els.map && els.map.isConnected) { drawMap(); drawPanel(); } }); }
     var g = st(), sd = cfg.side(), v = view(), sel = ui.sel ? unit(ui.sel) : null;

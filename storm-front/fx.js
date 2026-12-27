@@ -435,7 +435,9 @@ function crackTok(g) {
 function crackIn(el) { if (el && root.SFUI && !el.querySelector(".crk")) { el.insertAdjacentHTML("beforeend", SFUI.CRACK); el.lastElementChild.classList.add("pop"); } }
 var WOUND = {shot: 1, sam: 1, strike: 1, salvo: 1, ground: 1};
 function crack(e) {
-  var id = WOUND[e.k] && e.target, u = id && run && run.st ? E.unitById(run.st, id) : null; if (!u || !((U[u.type] || {}).hp > 1)) return;
+  var id = WOUND[e.k] && e.target; if (!id || !run || !run.st) return;
+  /* on a seat's screen an enemy isn't in the side's own units, and one lost that day isn't in its view at all */
+  var u = E.unitById(run.st, id) || openers_(run.map).map(function (o) { return o.unit && o.unit(id); }).filter(Boolean)[0] || (run.tokens[id] || {}).info; if (!u || !((U[u.type] || {}).hp > 1)) return;
   if (run.tokens[id]) return crackTok(run.tokens[id].g);
   crackIn(run.map.querySelector('.chip[data-u="' + String(id).replace(/"/g, "") + '"]:not(.ghost)'));
 }
