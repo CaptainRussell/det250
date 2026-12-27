@@ -99,7 +99,7 @@ var PL = SFPlan.screen({
   /* the perk takes effect at once in test mode, so its odds show on the map before day 1 */
   send: function (sd, path, v) {
     /* the Main Base, the COA and the perk take effect at once in test mode, so the map shows them before day 1 */
-    if (path === "step" && v === SFPlan.SI.bases + 1) { E.setBases(S.game, sd, SFPlan.basesOf(S.plans[sd], sd)); var ft = S.plans[sd].pick.first; if (ft && !E.has(S.game, sd, ft)) E.learn(S.game, sd, ft); }
+    if (path === "step" && v === SFPlan.SI.bases + 1) { E.setBases(S.game, sd, SFPlan.basesOf(S.plans[sd], sd)); E.setOrder(S.game, sd, S.plans[sd].order); var ft = S.plans[sd].pick.first; if (ft && !E.has(S.game, sd, ft)) E.learn(S.game, sd, ft); }
     if (path === "pick.coa") E.setCoa(S.game, sd, SFPlan.activeCoa(S.plans[sd]));
     if (path === "pick.perk") E.setPerk(S.game, sd, SFPlan.activePerk(S.plans[sd]));
     save(); ui.redraw(); },

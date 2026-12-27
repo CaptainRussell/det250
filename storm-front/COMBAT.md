@@ -58,18 +58,18 @@ Every match can play on a new map, for replay value. `storm-front/mapgen.js` (`S
 |---|---|---|
 | At the start | 1 a side | None |
 | Cost | | 5 supply, approved by the A4/A7 |
-| Supply a day | 8 | 2 while its runway is open |
-| XP a day | None: 5 XP come every day whatever stands | None |
+| Supply a day | 8 | None (it was 2 until 27 Dec 2026; an island still pays its holder 1) |
+| XP a day | None: 3 XP come every day whatever stands | None |
 | Hit points (`BASE_HP`) | 6 (it was 8 until the balance review of 26 Dec 2026) | 3 |
-| When they are gone | Destroyed: the match ends on the spot and the side that destroyed it wins (see Winning) | Destroyed, with every building on it: 8 VP to the enemy |
+| When they are gone | Destroyed: the match ends on the spot and the side that destroyed it wins (see Winning) | Destroyed, with every building around it: 8 VP to the enemy |
 
 - **An Outpost claims an island** (Captain Russell, 26 Dec 2026; a garrison alone did until then): the island belongs to the side whose Outpost stands on it (`islandOwner`), from the day it opens. A garrison protects the engineers and the Outpost, and fights any enemy ashore (step 7b). An Outpost with no garrison still counts, but one enemy garrison ashore stops its points that day and can overrun it.
 - **Where an Outpost goes** (`outpostWhy`): the side's own home land, or any island the enemy isn't alone on. Not in a city, and at least 2 cells from the side's other bases. One Outpost to an island, and up to 2 on home land, standing or in work (`OUTPOST_HOME`).
-- **Who builds it** (Captain Russell, 24 Dec 2026: an Outpost takes people and time, it doesn't appear the day it is bought): an engineer team, the RED HORSE team (USA) or Airfield engineers (China), an A4/A7 unit. Each side starts with one at its Main Base; another costs 3 supply from the Civil Engineer Squadron. 2 hit points, moves 2 cells a day over its own land like a SAM, sees 1. To reach an island it flies on the airlifter, with a garrison beside it (an airlifter carries 2), and both can land on the same day. It lands on any island the enemy isn't alone on; with a garrison landing at the same time, enemy troops ashore don't stop it from trying, but it stays aboard if they are still alone there.
+- **Who builds it** (Captain Russell, 24 Dec 2026: an Outpost takes people and time, it doesn't appear the day it is bought): an engineer team, the RED HORSE team (USA) or Airfield engineers (China), two of them from the start, one the A4/A7 orders and one the DIRMOBFOR orders. Another costs 3 supply and is made at the Main Base. 2 hit points, moves 2 cells a day over its own land like a SAM, sees 1. To reach an island it flies on the airlifter, with a garrison beside it (an airlifter carries 2), and both can land on the same day. It lands on any island the enemy isn't alone on; with a garrison landing at the same time, enemy troops ashore don't stop it from trying, but it stays aboard if they are still alone there.
 - **Building:** the team ends the day where it stands and starts the Outpost there (order `op`, no move that day). The A4/A7 approves it like a building and the supply is paid when the work starts (step 7). The Outpost opens at the end of the next day (step 9) and pays from the day after. The team can't move or be loaded while it works (`work`). If it is destroyed first, the Outpost and the supply are lost. On an island the work waits while enemy troops are there and none of yours are. When both sides' teams finish on the same island the same day, the side with a garrison ashore opens first, else a seeded roll decides, and the other team's work waits. Then the team is free for the next site.
-- **What it is:** a full base. Aircraft refuel and park there, its radar sees 2 cells, and any building that goes on a base can stand there. It needs no building first.
+- **What it is:** a small base for refueling, parking and repairs, and what claims an island. Its radar sees 2 cells and buildings can go up next to it. It makes nothing and pays nothing by itself.
 - **Hitting a base:** a strike or missile hits the base itself when the player names the base, or when nothing else can be seen in the cell. A hit takes the attacker's damage (1 from a fighter, 2 from a bomber, salvo or DF-26) off its hit points and craters the runway. Only engineers bring a base back (Repairs, next).
-- **Repairs** (Captain Russell, 24 Dec 2026: the engineers do them): an engineer team standing on one of its side's bases can repair it (order `fix`, no move that day; one team to a base; the JFACC approves). It costs 2 supply when the work starts, and at the end of the next day the runway opens and the base gets back up to 2 hit points (`FIX_HP`). A new hit during the work sets it back a day at no extra cost; if the team is destroyed, the work and the supply are lost. Nothing repairs itself: a side with no team needs to buy one. A destroyed building isn't repaired, it is built again.
+- **Repairs** (Captain Russell, 24 Dec 2026: the engineers do them): an engineer team standing on one of its side's bases can repair it (order `fix`, no move that day; one team to a base; the JFACC approves). It costs 2 supply when the work starts, and at the end of the next day the runway opens and the base gets back up to 2 hit points (`FIX_HP`). A new hit during the work sets it back a day at no extra cost; if the team is destroyed, the work and the supply are lost. Nothing repairs itself: a side with no team needs to buy one. A damaged building is repaired the same way for 1 supply; a destroyed one is built again.
 - **Bases can be struck from day 1** (Captain Russell, 23 Dec 2026; home land was off limits until day 6 before). The side still has to find a base first.
 - **Overrun:** an enemy garrison ashore takes an Outpost with a hit in the ground fight once no garrison, engineer team or SAM is left there to protect it (step 7b), for the same 8 VP.
 - The Expeditionary airstrip is off sale (an Outpost does its job). The ACE strip left the game on 25 Dec 2026 (the RED HORSE team does the building).
@@ -147,7 +147,7 @@ Each side sees enemy units only through its own sensors. What any unit of a side
 - **Missiles.** A SAM carries 4 missiles (`mag` in `data.js`). Each shot at an aircraft and each intercept uses one; an empty SAM can't fire.
 - **Satellite approval** (Captain Russell, 19 Dec 2026): the A2 aims the photo and it goes to the JFACC at once; the A2 may change it until the JFACC approves. An approved photo is taken at once, one never approved by the end of the day isn't taken, and a denied one is cleared.
 - **No cyber and six seats** (Captain Russell, 24 Dec 2026): Cyber Attack, Cyber Protection, the cyber team, the Cyber Operations Center, the A6 seat, the cable landing station and the Hardened networks and Pattern analysis upgrades are gone. The A2 runs the satellite (it read A2/A6 until 25 Dec 2026, Captain Russell: plain A2 again); Satellite constellation is its upgrade, in Pattern analysis's place.
-- **Satellites** are overhead every turn (Captain Russell, 13 Dec 2026). The A2 picks a cell and, once the JFACC approves, the photo covers that cell and the ring around it (7 cells; 19 with the Satellite constellation research). At the map's edge the cells off the map are simply missing. A decoy in the photo still looks like the unit it imitates: only a hit gives it away.
+- **Satellites** are overhead every turn (Captain Russell, 13 Dec 2026) and need a Data-link standing (27 Dec 2026). The A2 picks a cell and, once the JFACC approves, the photo covers that cell and the ring around it (7 cells; 19 with the Satellite constellation research). At the map's edge the cells off the map are simply missing. A decoy in the photo still looks like the unit it imitates: only a hit gives it away.
 - **The photo is immediate intel** (Captain Russell, 13 Dec 2026): it is taken the moment the JFACC approves it (`satShot`; in a match the White Cell laptop takes it when the aim arrives), and the side sees the enemy in that square where they are right now for the rest of the day. It never shows where they move: when the day resolves, the photo is not taken again after the move. One photo a day, two with the Second look perk, aimed together (orders `sat` and `sat2`, `satAims`, `satTake`) and each taken when the JFACC approves it (`satCap`, `satLeft`); a photo can't be moved once taken. An aim nobody took is taken at the start of the resolve, before anything moves.
 - **Last seen:** each side keeps a marker where it last saw each enemy unit, tagged with the turn.
 
@@ -190,8 +190,8 @@ Both sides' orders resolve together, in this order:
 6. **Strikes, then cruise missiles.**
    - **Strikes:**
      - A strike aircraft must end its move on the target cell or next to it.
-     - It hits the unit or building the player picked, if its side can see it. Otherwise it hits the most expensive enemy ground unit, parked aircraft or building its side can see in that cell. One strike hits one thing.
-     - A building is destroyed by one hit. A decoy is destroyed by one hit and gives no points.
+     - It hits the unit or building the player picked, if its side can see it (or a building or base it has seen before). Otherwise it hits the most expensive enemy ground unit, parked aircraft or building its side can see in that cell. One strike hits one thing.
+     - A building has 2 hit points and is worth 1 VP. A decoy is destroyed by one hit and gives no points.
      - Targeting pods add 1 step (70% becomes 85%).
      - With nothing else seen in an enemy base's cell, or when the base itself is the target, the strike hits the base (Bases and Outposts above).
      - Each hit does 1 damage, or 2 from a bomber.
@@ -199,17 +199,17 @@ Both sides' orders resolve together, in this order:
      - Each salvo flies to a cell within the bomber's salvo range: 4 for the JASSM-ER, 5 for the CJ-20 (6 until the tech tree tuning, 16 Dec 2026).
      - Every enemy SAM with missiles left, not silenced by SEAD, within its SAM reach of the target gets one try to intercept it, until one succeeds. A SAM has 2 intercepts a turn.
      - A salvo that gets through rolls to hit and does 2 damage.
-   - **DF-26 (China):** the battery arrives at a Chinese base, moves 1 cell a day over land like a SAM (Captain Russell, 25 Dec 2026), and fires at any cell within 8 of where it ends the day, then fires again two days later (every other day: day 1, day 3, day 5; every day with Rapid relaunch). The DF-26 talent brings one to the Main Base at once and unlocks buying more (26 Dec 2026). It flies and is intercepted like a salvo (a Patriot stops it 55% of the time, 70% with Missile defense), rolls at step 4 (70%) and does 2 damage.
+   - **DF-26 (China):** the battery arrives at a Chinese base, moves 1 cell a day over land like a SAM (Captain Russell, 25 Dec 2026), and fires at any cell within 8 of where it ends the day, then fires again two days later (every other day: day 1, day 3, day 5; every day with Rapid relaunch). The DF-26 talent unlocks it at the Weapons Storage Area (27 Dec 2026). It flies and is intercepted like a salvo (a Patriot stops it 55% of the time), rolls at step 4 (70%) and does 2 damage.
 7. **Logistics.**
-   - **Reloads (A4/A7, 21 Dec 2026):** the side gets 2 reloads a day and 1 more for each Munitions Storage on its own ground (`reloadsFor`). A reload fills a SAM's 4 missiles, or puts 1 salvo on a bomber parked at a base or strip. Free, no approval.
-   - **Cargo (DIRMOBFOR, 21 Dec 2026):** an airlifter starts empty. Anywhere, on a base or off one (Captain Russell, 25 Dec 2026), the DIRMOBFOR picks its cargo from what waits in that cell: garrisons and engineer teams at 1 space each and SAM batteries at 2 (`spaceOf`; Captain Russell, 26 Dec 2026), up to its 2 spaces (3 with Strategic airlift, so a SAM flies with a garrison or a team), and locks it in: it loads at once; a part-loaded airlifter keeps offering what fits in its open spaces (`cargoRoom`), and what is aboard stays; to change it, unload first (free, at once, `unloadNow`: anything, on any land its side holds, home coast included, 25 Dec 2026) (`lockCargo`, `u.cargo`; an order's `load` does the same at the start of resolve for computer staffs). Garrisons are units bought in Force Development (Captain Russell, 21 Dec 2026: no troops from thin air): 2 supply, DIRMOBFOR row, needs an Air Mobility Hangar and arrives at a base that has one; each side starts with one garrison waiting at its Main Base. A garrison off an island can't move until an airlifter loads it. A packed unit (`aboard`) rides with the airlifter, can't fire, intercept, move, hold an island or be seen, and is lost if the airlifter is shot down. The Land <SAM> order sets it up on its own land or an island the enemy isn't alone on; with a garrison landing beside it, it follows the troops ashore. Everything aboard can land the same day (order `lift` is one unit id or a list), and a right click on an island lands what fits there. Free, no approval. `u.cargo` is the list of unit ids aboard.
+   - **Reloads (A4/A7, 21 Dec 2026):** the side gets 2 reloads a day and 1 more for each Weapons Storage Area (`reloadsFor`). A reload fills a SAM's 4 missiles, or puts 1 salvo on a bomber parked at a base or strip. Free, no approval.
+   - **Cargo (DIRMOBFOR, 21 Dec 2026):** an airlifter starts empty. Anywhere, on a base or off one (Captain Russell, 25 Dec 2026), the DIRMOBFOR picks its cargo from what waits in that cell: garrisons and engineer teams at 1 space each and SAM batteries at 2 (`spaceOf`; Captain Russell, 26 Dec 2026), up to its 2 spaces (3 with Strategic airlift, so a SAM flies with a garrison or a team), and locks it in: it loads at once; a part-loaded airlifter keeps offering what fits in its open spaces (`cargoRoom`), and what is aboard stays; to change it, unload first (free, at once, `unloadNow`: anything, on any land its side holds, home coast included, 25 Dec 2026) (`lockCargo`, `u.cargo`; an order's `load` does the same at the start of resolve for computer staffs). Garrisons are units bought in Force Development (Captain Russell, 21 Dec 2026: no troops from thin air): 2 supply, DIRMOBFOR row, made at the Main Base; each side starts with one garrison waiting at its Main Base. A garrison off an island can't move until an airlifter loads it. A packed unit (`aboard`) rides with the airlifter, can't fire, intercept, move, hold an island or be seen, and is lost if the airlifter is shot down. The Land <SAM> order sets it up on its own land or an island the enemy isn't alone on; with a garrison landing beside it, it follows the troops ashore. Everything aboard can land the same day (order `lift` is one unit id or a list), and a right click on an island lands what fits there. Free, no approval. `u.cargo` is the list of unit ids aboard.
    - **Fuel:**
      - Each airborne aircraft must end within its fuel range of a friendly field: a base (Main Base or Outpost). An aircraft that launched off a base with a fuel farm has 2 more fuel range that day.
      - If it doesn't, a friendly tanker within 3 cells (`tankerReach`; 4 with Tanker boom) must refuel it. Each tanker refuels 2 aircraft a turn (3 with Tanker boom). A tanker hit today still gives that day's fuel before it goes home (`hurtBefore`, 26 Dec 2026: one roll used to cost the tanker and every aircraft it was carrying); a tanker that was already damaged when the day began, or is destroyed, gives none.
      - **Refuel plan (21 Dec 2026, Captain Russell):** the DIRMOBFOR may name the aircraft a tanker means to refuel today (order `tank`, up to its capacity; an aircraft can be on one tanker's plan). Planned aircraft are checked first and get their own tanker if it is within reach and has fuel to give. Everyone else, and a plan that can't be met, falls back to the nearest tanker with fuel left, as before.
      - If neither happens, the aircraft is lost. A fuel loss gives no points to the other side.
      - Fuel range (`reach` in `data.js`) is 5 for the F-22, J-20, F-35A and J-35A (the J-20 was 6 until the tech tree balance run). It is 6 for the H-6K, airlift and early warning, 8 for the B-2 and tankers, and 10 for drones.
-   - **Landing and reloading:** an aircraft that ends on its own field parks there. If its field is gone (the Outpost destroyed) it is in the air again and needs fuel like any other; a burning fuel depot only stops the refueling. A bomber parked on a base reloads salvos from the base's spare stock (munitions storage adds 1 every 2 turns; any field on the fuel depot island adds 1 a turn). A damaged aircraft parked on its own field is fully repaired if it started the day parked there (a full day on the ramp), or the same day it lands at a field with a Maintenance hangar.
+   - **Landing and reloading:** an aircraft that ends on its own field parks there. If its field is gone (the Outpost destroyed) it is in the air again and needs fuel like any other; a burning fuel depot only stops the refueling. A bomber parked on a base reloads salvos from the base's spare stock (any field on the fuel depot island adds 1 a turn). A damaged aircraft parked on its own field is fully repaired if it started the day parked there (a full day on the ramp), or the same day it lands at a field with a Maintenance hangar.
    - **Garrisons:**
      - An airlift ordered to land a garrison on an island lands it there at the end of the day (already paid for, no approval), with or without enemy troops ashore. One garrison a side to an island.
      - Engineer teams aboard land after every garrison is ashore, unless the enemy is alone on the island: then the team stays aboard.
@@ -224,13 +224,14 @@ Both sides' orders resolve together, in this order:
 |---|---|
 | +2 a turn (+3 for the regional capital) | For each island your Outpost stands on, from the day it opens. Not on a day enemy troops are ashore with none of yours, or an armed enemy fighter is within 1 cell of it with none of yours (whoever holds the air) |
 | A quarter of the unit's listed cost, rounded up | For each enemy unit you destroy, using the cost before China's discount, so a kill is worth the same whoever bought the unit |
+| +1 | For each enemy building destroyed (27 Dec 2026) |
 | +8 | For each enemy Outpost destroyed or overrun |
 | +1 | The moment the A5/A9 locks in the Show of force main effort |
 | +8 | For each island your Outpost stands on at the end of the last day |
 
 **Winning** (Captain Russell, 24 Dec 2026): two ways.
 
-- **Points:** the most VP after the last day (day 10 unless the White Cell changed it).
+- **Points:** the most VP after the last day (day 12 unless the White Cell changed it).
 - **Main Base:** destroy the enemy Main Base and the match ends right there, whatever the score. The engine checks after the aircraft strikes and again after the missiles (step 6, `baseLost`): nothing later that day is played, no island is scored and nothing arrives. If both Main Bases fall in the same exchange, the points decide. The state's `wonBy` is `"base"` or `"points"`. Before this a Main Base was knocked out once for 15 VP and the match went on.
 
 Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score the mission, not the body count). Islands were +1 a turn and +5 at the end, and kills half the cost; kills were about 60% of all points. On 22 Dec 2026 the 2 VP a day for a cratered Main Base runway was replaced by the points for bases. The numbers are `SCORE` in `engine.js`.
@@ -239,25 +240,25 @@ Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score th
 
 **Income each turn:**
 - 8 from the Main Base.
-- 2 from each Outpost with an open runway.
+- 2 from each Supply depot.
 - 1 from each island claimed. The deep-water port island adds 2 more.
-- 1 with War reserves (China's talent, 2 until 26 Dec 2026; supply depots are off sale).
+- 1 with War reserves (China's talent, 2 until 26 Dec 2026).
 - 4 with the Logistics main effort, paid when it is locked in, not at day end (21 Dec 2026).
 
-**XP each turn** (Captain Russell, 25 Dec 2026, his pick on a decision card): 5 every day, 2 for each island held, 5 more from the research station island, and 1 for each enemy unit or building destroyed that day (`xpFor`, `gainXp`, `SCENARIO.xp`). A full bar of 10 XP turns into 1 research point and what is left over stays on the bar. The Research main effort pays 5 XP the moment it is locked in (`payFocus`). Each side starts with 1 research point and an empty bar. Every screen shows the supply and XP coming at the end of the day (`projected`; kills aren't in it).
+**XP each turn** (Captain Russell, 25 Dec 2026, his pick on a decision card): 3 every day (5 until 27 Dec 2026; matches got longer and talents came too fast), 2 for each island held, 5 more from the research station island, and 1 for each enemy unit or building destroyed that day (`xpFor`, `gainXp`, `SCENARIO.xp`). A full bar of 10 XP turns into 1 research point and what is left over stays on the bar. The Research main effort pays 5 XP the moment it is locked in (`payFocus`). Each side starts with 1 research point and an empty bar. Every screen shows the supply and XP coming at the end of the day (`projected`; kills aren't in it).
 
-9. **Arrivals.** Bought units appear on the base named in the buy list (aircraft parked; at the Main Base if that Outpost fell today), Outposts whose engineer team started them on an earlier day open under the team, buildings appear at their place (refunded if the place was lost this turn).
-10. **Next turn.** The inject roll: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
+9. **Arrivals.** Bought units appear on the base their building serves (aircraft parked; at the Main Base if that Outpost fell today), and the buildings the engineers finish today stand.
+10. **Next turn.** The inject roll, from turn 4 on: two turns after the last inject there is a 65% chance of a new one, and three turns after there always is.
 
-The game ends after turn 10. Most points wins, and a tie is a draw. The White Cell may end it early; it is then scored as if that turn were the last (islands claimed get their +8).
+The game ends after its last turn, 12 by default. Most points wins, and a tie is a draw. The White Cell may end it early; it is then scored as if that turn were the last (islands claimed get their +8).
 
 **No Decentralized execution** (it left the game on 25 Dec 2026, Captain Russell). When a strike or salvo from either side comes up and nothing its side can see is left in the target cell, it finds nothing, and the missile is spent.
 
 ## The economy (week 3)
 
-- Who asks for what (Captain Russell, 20 Dec 2026): each seat asks for the items on its own Force Development row (the A3 fighters, bombers and the DF-26; the A2 drones, early warning jets and decoys; the DIRMOBFOR tankers and airlift; the A4/A7 SAMs; each row's buildings). The JFACC and the A5/A9 have no row: the JFACC approves, and the A5/A9 has Modernization. Each seat's asks go on its own list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`; `SFEngine.BUY_FIELD`).
-- On screen a turn is a day (Captain Russell, 13 Dec 2026). A match runs 10 days unless the White Cell sets 8 to 15 in the lobby (Captain Russell, 25 Dec 2026; `DAYS`, `setDays`, kept in the state's `turns`). Nothing else changes with the length: income, XP and the inject pace stay the same per day. This appendix keeps the word turn.
-- Approvals (`approverOf`): buildings by the A4/A7, and units, garrisons, base repairs and the A2's photos by the JFACC. Spends other than buys use a key (`spendKey`: `fix:<engineer team>`, `sat:<x>,<y>`); `spendsOf` lists them for each approver's card. An approval can't pass the supply left (`budgetLeft`).
+- Who asks for what (Captain Russell, 20 Dec 2026): each seat asks for the items on its own Force Development row (the A3 fighters, bombers and the DF-26; the A2 drones, early warning jets and decoys; the DIRMOBFOR tankers and airlift; the A4/A7 SAMs; buildings are not bought: engineers put them up). The JFACC and the A5/A9 have no row: the JFACC approves, and the A5/A9 has Modernization. Each seat's asks go on its own list in the orders (`buy`, `buyA2`, `buyA3`, `buyMob`; `SFEngine.BUY_FIELD`).
+- On screen a turn is a day (Captain Russell, 13 Dec 2026). A match runs 12 days (10 until 27 Dec 2026) unless the White Cell sets 8 to 15 in the lobby (Captain Russell, 25 Dec 2026; `DAYS`, `setDays`, kept in the state's `turns`). Nothing else changes with the length: income, XP and the inject pace stay the same per day. This appendix keeps the word turn.
+- Approvals (`approverOf`): buildings by the A4/A7, and units, garrisons, base repairs and the A2's photos by the JFACC. Spends other than buys use a key (`spendKey`, `buildKey`: `site:...`, `op:<team>:<x>,<y>`, `fix:<team>`, `sat:<x>,<y>`); `spendsOf` lists them for each approver's card. An approval can't pass the supply left (`budgetLeft`).
 - **Approve or deny** (Captain Russell, 14 Dec 2026): each approver picks Approve or Deny for each spend, then presses Confirm. An approved spend is locked in for the day (the seat can't take it off and the host keeps it); a denied one is dropped from the orders with no error and taken off the seat's list.
 - **Modernization** (Captain Russell, 25 Dec 2026; it replaced the shared research tree and every starting trait): each side has its own talent tree, on its own card under Force Development. The A5/A9 picks alone, with no request, no approval and no building; every seat may look (`learn`, `learnWhy`; order field `learn` for a computer staff). Every talent costs 1 research point and works at once, for both sides. A branch is worked down from the top, and a talent opens once the one above it is picked (`req` in `UPGRADES`, `BRANCHES`). RULE (Captain Russell, 25 Dec 2026): every talent is a single point; none has ranks.
 
@@ -270,40 +271,46 @@ The game ends after turn 10. Most points wins, and a tie is a draw. The White Ce
 
   | China | Rocket Force | Integrated Air Defense | Mass |
   |---|---|---|---|
-  | 1 | DF-26: a battery at the Main Base at once, and it can be bought | Home defense: an HQ-9 on a Chinese base reaches 3, up from 2 | Strategic delivery: the first Y-20 at the Main Base at once (`delivery`; Captain Russell, 27 Dec 2026, in place of Decoy force) |
+  | 1 | DF-26: the Weapons Storage Area can make the battery (it brought one at once until 27 Dec 2026) | Home defense: an HQ-9 on a Chinese base reaches 3, up from 2 | Strategic delivery: the first Y-20 at the Main Base at once (`delivery`; Captain Russell, 27 Dec 2026, in place of Decoy force) |
   | 2 | Satellite targeting: DF-26s and cruise missiles +15% inside today's satellite image | Shared radar: HQ-9s fire at what any Chinese unit sees, inside their own reach | War reserves: +1 supply a day |
   | 3 | Heavier loads: an H-6K carries 2 salvos, up from 1 | Island missiles: each garrison on an island fires at one US aircraft within 1 cell every day | Swarm: fighters hit 15% more often with another Chinese fighter in the next cell |
   | 4 | Rapid relaunch: the DF-26 fires every day | Layered defense: an HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base | Mass production: every unit costs 1 less, down to a minimum of 1 |
 
-  That is 12 talents a side, and a side usually earns 6 to 10 points in a match, so it can't have everything. The first point is spent in planning (step 2). The enemy sees your tree but never what you picked, nor your XP.
+  That is 12 talents a side, and a side usually earns about 7 points in a 12 day match, so it can't have everything. The first point is spent in planning (step 2). The enemy sees your tree but never what you picked, nor your XP.
 - Costs and effects are in `storm-front/data.js` (`BUILDINGS`, `UPGRADES`, `ITEMS`).
-- A decoy is an A2 unit (1 supply since 25 Dec 2026, needs an ISR Operations Center and arrives at that base; Captain Russell, 23 Dec 2026). It moves 3 cells a day over land and sees 2 cells. A new one is a plain decoy, packed up: it can't move and the enemy never sees it (`plainDecoy`). The A2 picks what it looks like on the unit card and locks it in (`looks`, `looksLock`, `lockLooks`; Captain Russell, 25 Dec 2026): that takes effect at once and holds for the rest of the match, unless it is hit. A look picked but not locked in is locked when the day resolves, before the move.
+- A decoy is an A2 unit (1 supply since 25 Dec 2026, made at an ISR Operations Center; Captain Russell, 23 Dec 2026). It moves 3 cells a day over land and sees 2 cells. A new one is a plain decoy, packed up: it can't move and the enemy never sees it (`plainDecoy`). The A2 picks what it looks like on the unit card and locks it in (`looks`, `looksLock`, `lockLooks`; Captain Russell, 25 Dec 2026): that takes effect at once and holds for the rest of the match, unless it is hit. A look picked but not locked in is locked when the day resolves, before the move.
 - Every spend waits for its approver on both sides (the USA's 4 supply allowance was dropped on 22 Dec 2026).
 
-## The tech tree (16 Dec 2026)
+## Base building (Captain Russell, 27 Dec 2026)
 
-Captain Russell, 16 Dec 2026: like Command & Conquer, units unlock through buildings (talents have their own trees since 25 Dec 2026). Each side starts with a small force (below) and builds up.
+Like an RTS game: engineers put up the buildings, and the buildings make the units. A side starts with its Main Base, two engineer teams (one the A4/A7's, one the DIRMOBFOR's), a small force and 10 supply.
 
-| Building | Seat it serves | Cost | Needs | Unlocks |
-|---|---|---|---|---|
-| Squadron Operations | A3 | 4 | | Fighters (F-22, F-35A, J-20, J-35A) |
-| ISR Operations Center | A2 | 3 | | ISR drones, the early warning jet, decoys |
-| Air Mobility Hangar | DIRMOBFOR | 3 | | Tankers, airlift, garrisons |
-| Civil Engineer Squadron | A4/A7 | 3 | | SAM batteries, engineer teams, maintenance hangar, fuel farm, radar site |
-| Weapons Storage Area | A3 | 5 | Squadron Operations | Bombers, munitions storage, the DF-26 battery (with its talent) |
-| Outpost | A4/A7 | 5 | | Not in Force Development: an engineer team builds it (Bases and Outposts above) |
+| Building | Seat it serves | Cost | Days | Needs | What it does |
+|---|---|---|---|---|---|
+| Main Base | | | | | Makes garrisons and engineer teams, 8 supply a day |
+| Air Mobility Hangar | DIRMOBFOR | 3 | 1 | | Airlifters and tankers |
+| Fuel farm | DIRMOBFOR | 3 | 2 | Air Mobility Hangar | Aircraft that launch from its base move 2 more and have 2 more fuel range that day |
+| ISR Operations Center | A2 | 3 | 1 | | Radar planes, scout drones, decoys |
+| Data-link | A2 | 3 | 2 | ISR Operations Center | The satellite works: a photo every day |
+| Radar site | A2 | 2 | 2 | Air Defense Site | Sees 4 cells around it |
+| Squadron Operations | A3 | 4 | 1 | | Fighters |
+| Weapons Storage Area | A3 | 5 | 2 | Squadron Operations | Bombers, the DF-26 battery (with its talent), 1 more reload a day |
+| Air Defense Site | A4/A7 | 3 | 1 | | SAM batteries |
+| Supply depot | A4/A7 | 4 | 1 | | 2 supply a day. Home land only |
+| Maintenance hangar | A4/A7 | 4 | 2 | Supply depot | A damaged squadron that lands at its base is repaired the same day |
+| Outpost | A4/A7 | 5 | 2 | | See Bases and Outposts |
 
-Buildings that need the Civil Engineer Squadron: Maintenance hangar 4, Fuel farm 3 (aircraft that launch from its base move 2 more and have 2 more fuel range that day), Radar site 2. Hardened shelters left the game on 26 Dec 2026 (Captain Russell). Munitions storage 3 needs the Weapons Storage Area. The Supply depot and Expeditionary airstrip are off sale (old saves only). The production buildings got cheaper and Outposts were added on 22 Dec 2026.
-
-- Each seat asks for its own row's buildings and the A4/A7 approves them. A building is ready the next day.
-- A production building goes on one of your bases, one of each kind per base. A unit it unlocks arrives at a base where that building stands (`arrivalsFor`), so building at an Outpost puts new units closer to the fight.
-- An item is unlocked while its building stands anywhere on your side (`needsOf`, `unlocked`). A building that is destroyed (strikes and missiles can hit buildings in the cell) or whose base is lost locks its items again until another stands. Enemy buildings show only in cells your side sees, so scouting shows the enemy's plan.
-- Outposts (the starting engineer team builds them) and base repairs (the same team does them) need no building. The satellite works from day 1.
-- **Tuning** (16 Dec 2026): with the small opening the J-20's fuel range of 6 and the CJ-20's 6-cell salvos swung computer matches to China 84%. The J-20's fuel range is now 5 (it keeps its move of 5 and air-to-air range of 2) and the CJ-20 flies 5 cells: USA 44%, China 53% (BALANCE.md).
+- **Putting one up** (order `site`, key `site:<team>:<building>:<x>,<y>`): an engineer team drives up to 2 cells, ends the day on the tile and starts. The A4/A7 approves it and the supply is paid when the work starts. The team stays put until it is done. A 1 day building stands at the end of the same day, a 2 day one at the end of the next. Two teams on one tile finish a 2 day job in 1 day for one price, whether the second starts with the first (`joinsSite`) or joins later.
+- **Where** (`siteWhy`, `siteCells`): a tile of its own, on your own land and not in a city, within 2 cells of the Main Base, next to an Outpost, or next to a building that already stands. A building belongs to the base it grew from (`siteBase`): one of each kind to a base, and an Outpost that falls takes its buildings along.
+- **What a building makes** (`makes`, `makeLeft`): up to 2 units a day from each building, arriving at the base it serves at the end of the day. The seat asks and the JFACC approves. A unit is unlocked while its building stands.
+- **Hits:** a building has 2 hit points (`BLD_HP`). A strike takes its damage off, and destroying one gives 1 Victory Point. A team on the tile can repair it for 1 supply (a base costs 2). A building under work can be hit too; if it goes, the supply is lost.
+- **What the enemy sees:** a building shows once a sensor has seen its tile and stays on that side's map as last seen, so it can be struck from memory. A strike on a tile that is empty by then finds nothing.
+- **The build order:** on the Main Base step of planning the A5/A9 picks the first three buildings (`setOrder`, `st.order`). They show as numbered badges on the engineers' build cards. It is a plan, not a rule: nothing forces a staff to follow it, and the enemy never sees it.
+- **A slower opening:** a match is 12 days by default, no inject comes before day 4, the clock gives 2 minutes for days 1 to 3 (a White Cell switch) and 3 after, and XP comes at 3 a day, down from 5, which gives a side about 7 talents in 12 days.
 
 ## Injects
 
-A seeded deck of ten cards (`INJECTS` in `data.js`, reworked 25 Dec 2026, Captain Russell: fewer, each one bigger and different), drawn at random about every other turn from turn 2. The White Cell may release the next card early but never chooses it. Every card is told to both sides and works the same for both.
+A seeded deck of ten cards (`INJECTS` in `data.js`, reworked 25 Dec 2026, Captain Russell: fewer, each one bigger and different), drawn at random about every other turn from turn 4 (27 Dec 2026: the first days are for building). The White Cell may release the next card early but never chooses it. Every card is told to both sides and works the same for both.
 
 | Card | Lasts | Effect |
 |---|---|---|
@@ -320,14 +327,14 @@ A seeded deck of ten cards (`INJECTS` in `data.js`, reworked 25 Dec 2026, Captai
 
 ## Starting forces (each side)
 
-Since 22 Dec 2026 (Captain Russell: the opening days are about what to build): 7 units (the engineer team was added on 24 Dec 2026, the second fighter on 25 Dec 2026, and the airlifter taken out on 27 Dec 2026: it comes from the first talent of Global Reach or Mass, or is bought for 4 supply at a base with an Air Mobility Hangar), all at the Main Base, 10 supply, 1 research point and no buildings.
+Seven units at the Main Base, 10 supply, 1 research point and no buildings (Captain Russell, 27 Dec 2026):
 
-- 1 air superiority fighter (F-22 / J-20), 1 stealth multirole fighter (F-35A / J-35A; Captain Russell, 25 Dec 2026: more for the A3 to do from day 1).
-- 1 garrison, waiting for an airlifter.
-- 1 engineer team (RED HORSE / Airfield engineers), which builds the Outposts.
-- 1 radar plane (E-3G / KJ-500; Captain Russell, 25 Dec 2026: it replaced the scout drone, so Track and Target works from day 1 and the staff has a high-value aircraft to protect; it tracks within 8 cells).
+- 2 engineer teams (RED HORSE / Airfield engineers), one for the A4/A7 and one for the DIRMOBFOR.
+- 1 stealth multirole fighter (F-35A / J-35A).
+- 1 scout drone (RQ-4 / WZ-7). The radar plane now comes from an ISR Operations Center.
+- 1 garrison, waiting for an airlifter: the first one comes from the first talent of Global Reach or Mass, or an Air Mobility Hangar.
 - 1 SAM (Patriot / HQ-9).
-- 1 recon satellite.
+- The satellite, which needs a Data-link before it can take a photo.
 
 Before the tech tree each side also started with 2 stealth multirole jets, 1 bomber with 2 salvos, 2 tankers and 1 early warning jet. The engine tests still play that opening (with every production building standing) for the rules they check.
 
@@ -341,7 +348,7 @@ The test mode's White Cell view has a button that releases the next inject, for 
 
 The A5/A9 (Plans and Assessment) leads planning. A team plays with 4 to 6 cadets; one cadet can hold several seats ("dual hatted"; with 4: JFACC + A5/A9, DIRMOBFOR + A4/A7, A2, A3). On 23 Dec 2026 (Captain Russell) the old schemes of maneuver became the COAs, so our COAs and the enemy's most likely and most dangerous come from the same list, and the six old COA abilities became perks. The plan never scores; it changes play only through the perk.
 
-- **Planning room** (`plan.js`, in the lobby and the White Cell's planning time), seven steps: 1 Mission analysis, 2 Modernization (both sides' trees; the A5/A9 locks in the first talent, `pick.first`), 3 Perk, 4 Main Base, 5 Build COAs, 6 Enemy COAs, 7 Decision. The A5/A9 works every step but the Decision, which is the JFACC's. Only a step's own seat can work it.
+- **Planning room** (`plan.js`, in the lobby and the White Cell's planning time), seven steps: 1 Mission analysis, 2 Modernization (both sides' trees; the A5/A9 locks in the first talent, `pick.first`), 3 Perk, 4 Main Base (and the first three buildings), 5 Build COAs, 6 Enemy COAs, 7 Decision. The A5/A9 works every step but the Decision, which is the JFACC's. Only a step's own seat can work it.
   - Build COAs: the A5/A9 picks three of the five COAs, gives each a target and recommends one. The island order, the build order and the arrows on the map all follow from the COA and its target (`SCH`, `expand` in `plan.js`).
   - Perk: the A5/A9 picks one perk and locks it in, right after Modernization (Captain Russell, 25 Dec 2026). It holds whichever COA the JFACC picks.
   - Decision: one comparison matrix (target, map, risk) with the A5/A9's recommendation and the perk; the JFACC locks in one COA. Planning is then done.

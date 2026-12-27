@@ -54,19 +54,19 @@ var UNITS = {
   wz7:  {name:"WZ-7 Soaring Dragon", short:"WZ-7", needs:"isr", side:"china", role:"ISR drone", seat:"A2", cost:2, hp:1, kind:"air",
          move:5, reach:10, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A4/A7: surface-to-air missiles ---- */
-  patriot:{name:"Patriot battery", short:"Patriot", needs:"ces", tag:"PAC-3", side:"usa", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
+  patriot:{name:"Patriot battery", short:"Patriot", needs:"adsite", tag:"PAC-3", side:"usa", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
          move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, mag:4},
-  hq9:  {name:"HQ-9 battery", short:"HQ-9", needs:"ces", side:"china", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
+  hq9:  {name:"HQ-9 battery", short:"HQ-9", needs:"adsite", side:"china", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
          move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, mag:4},
   /* ---- DIRMOBFOR buys, airlifts and moves it, the JFACC approves: island garrison. Bought in Force Development, it
      waits on a base until an airlifter loads it (Captain Russell, 21 Dec 2026: no troops from thin air) ---- */
-  garrison:{name:"Island garrison", short:"GAR", needs:"amh", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:2, hp:2, kind:"ground",
+  garrison:{name:"Island garrison", short:"GAR", needs:"main", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:2, hp:2, kind:"ground",
          move:1, islandOnly:true, see:1, seeStealth:1, stealth:0, evade:0, ground:3},
   /* ---- A4/A7: the engineer team that builds Outposts (Captain Russell, 24 Dec 2026: an Outpost takes people and time).
      It drives over its own land or rides an airlifter to an island, then stays put while it builds ---- */
-  redhorse:{name:"RED HORSE team", short:"RED HORSE", needs:"ces", side:"usa", role:"Engineer team", seat:"A4/A7", cost:3, hp:2, kind:"ground", eng:true,
+  redhorse:{name:"RED HORSE team", short:"RED HORSE", needs:"main", side:"usa", role:"Engineer team", seat:"A4/A7", cost:3, hp:2, kind:"ground", eng:true,
          move:2, see:1, seeStealth:1, stealth:0, evade:0},
-  cneng:{name:"Airfield engineers", short:"Engineers", needs:"ces", side:"china", role:"Engineer team", seat:"A4/A7", cost:3, hp:2, kind:"ground", eng:true,
+  cneng:{name:"Airfield engineers", short:"Engineers", needs:"main", side:"china", role:"Engineer team", seat:"A4/A7", cost:3, hp:2, kind:"ground", eng:true,
          move:2, see:1, seeStealth:1, stealth:0, evade:0},
   /* ---- China's Fishing Fleet perk brings it (Captain Russell, 25 Dec 2026): never bought. It moves over open sea only, and
      the USA may see it but can't fire on it ---- */
@@ -102,25 +102,23 @@ var TILES = {
   base:    {name:"Air base", text:"Runway, ramp and the base's own radar (sees 2 cells)."}
 };
 var APPROVE = 0;   /* the JFACC approves every use of supply (Captain Russell, 13 Dec 2026; it was over 6) */
-/* where: "base" one of your bases; "place" a base (an Outpost counts); "island" an island only (off sale). */
-/* The tech tree (Captain Russell, 16 Dec 2026: like Command & Conquer, units and upgrades unlock through buildings).
-   prod: a production building, one per base; the units it unlocks arrive at the base where it stands. needs: the
-   building that must already stand (anywhere on your side) before this one can be bought. Each seat asks for
-   its own row's buildings and the A4/A7 approves them. */
+/* Base building (Captain Russell, 27 Dec 2026: like Command & Conquer). Engineer teams put every building up on its own tile;
+   the A4/A7 approves it. days: how many days of work one team needs (two teams on one site halve it); needs: the building that
+   must already stand; row: the directorate whose work it does (Force Development's rows). Which units a building makes is
+   each unit's own needs in UNITS ("main" = the Main Base). An Outpost is a small base (22 Dec 2026): it becomes an entry in
+   the match's bases when it opens. */
 var BUILDINGS = {
-  sqops:    {name:"Squadron Operations", short:"SQOPS", cost:4, where:"base", prod:"A3", text:"Builds and bases your fighters. Fighters you buy arrive at this base."},
-  isr:      {name:"ISR Operations Center", short:"ISR", cost:3, where:"base", prod:"A2", text:"Runs your intelligence, surveillance and reconnaissance. Drones, early warning jets and decoys you buy arrive at this base."},
-  amh:      {name:"Air Mobility Hangar", short:"AMH", cost:3, where:"base", prod:"DIRMOBFOR", text:"Home of your tankers, airlifters and island garrisons. Those you buy arrive at this base."},
-  ces:      {name:"Civil Engineer Squadron", short:"CES", cost:3, where:"base", prod:"A4/A7", text:"Builds and defends your bases. SAM batteries you buy arrive at this base."},
-  wsa:      {name:"Weapons Storage Area", short:"WSA", cost:5, where:"base", prod:"A3", needs:"sqops", text:"Stores bombs and cruise missiles. Bombers you buy arrive at this base (and China's DF-26 battery, once it is researched)."},
-  /* An Outpost is a small base (Captain Russell, 22 Dec 2026): it becomes an entry in the match's bases when it opens */
-  outpost:  {name:"Outpost", short:"OP", cost:5, where:"team", text:"A small base an engineer team builds. On an island it claims the island. +2 supply a day, a runway to refuel and park, and radar out to 2 cells."},
-  depot:    {name:"Supply depot", short:"DEP", cost:6, where:"base", text:"Off sale (kept for old saves). +2 supply a day."},
-  maint:    {name:"Maintenance hangar", short:"MX", cost:4, where:"place", needs:"ces", text:"A damaged squadron that lands here is repaired the same day (elsewhere it needs a full day parked)."},
-  fuelfarm: {name:"Fuel farm", short:"FUEL", cost:3, where:"place", needs:"ces", text:"Aircraft that launch from here move 2 more and have 2 more fuel range that day."},
-  munitions:{name:"Munitions storage", short:"MUN", cost:3, where:"base", needs:"wsa", text:"Adds 1 spare salvo here every 2 days."},
-  radar:    {name:"Radar site", short:"RAD", cost:2, where:"place", needs:"ces", text:"Sees 4 cells around it (a base alone sees 2)."},
-  airstrip: {name:"Expeditionary airstrip", short:"STRIP", cost:6, where:"island", needs:"ces", text:"Off sale (an Outpost does its job; kept for old saves). Aircraft refuel and park on this island while your garrison holds it."}
+  sqops:    {name:"Squadron Operations", short:"SQOPS", cost:4, days:1, prod:"A3", text:"Makes your fighters."},
+  wsa:      {name:"Weapons Storage Area", short:"WSA", cost:5, days:2, prod:"A3", needs:"sqops", text:"Makes your bombers (and China's DF-26 battery, once it is researched). The A4/A7 gets 1 more reload a day."},
+  isr:      {name:"ISR Operations Center", short:"ISR", cost:3, days:1, prod:"A2", text:"Makes your radar planes, drones and decoys."},
+  datalink: {name:"Data-link", short:"LINK", cost:3, days:2, prod:"A2", needs:"isr", text:"Links your staff to the satellite: the A2 takes a photo every day."},
+  amh:      {name:"Air Mobility Hangar", short:"AMH", cost:3, days:1, prod:"DIRMOBFOR", text:"Makes your airlifters and tankers."},
+  fuelfarm: {name:"Fuel farm", short:"FUEL", cost:3, days:2, prod:"DIRMOBFOR", needs:"amh", text:"Aircraft that launch from the base it serves move 2 more and have 2 more fuel range that day."},
+  adsite:   {name:"Air Defense Site", short:"ADS", cost:3, days:1, prod:"A4/A7", text:"Makes your SAM batteries."},
+  radar:    {name:"Radar site", short:"RAD", cost:2, days:2, prod:"A2", needs:"adsite", text:"Sees 4 cells around it (a base alone sees 2)."},
+  depot:    {name:"Supply depot", short:"DEP", cost:4, days:1, prod:"A4/A7", home:true, text:"+2 supply a day. One for each base on your home land."},
+  maint:    {name:"Maintenance hangar", short:"MX", cost:4, days:2, prod:"A4/A7", needs:"depot", text:"A damaged squadron that lands at the base it serves is repaired the same day (elsewhere it needs a full day parked)."},
+  outpost:  {name:"Outpost", short:"OP", cost:5, days:2, prod:"A4/A7", team:true, text:"A small base. On an island it claims the island. Aircraft refuel, park and get repaired there, it sees 2 cells, and buildings can go up around it."}
 };
 /* Modernization (Captain Russell, 25 Dec 2026): each side has its own talent tree, worked by the A5/A9 alone. What used to
    be a side's starting traits are talents in it now, so the two trees share nothing. No building, request or approval:
@@ -142,7 +140,7 @@ var UPGRADES = {
   firstlook:{side:"usa", branch:"air", req:"swing", art:"tal-firstlook", name:"First look, first shot", text:"US fighters shoot from 2 cells away, up from 1."},
   /* The first C-17 (27 Dec 2026: neither side starts with an airlifter) is its own first tier, Island bases is out and the rest moved down one (Captain Russell, 26 Dec 2026) */
   mobility: {side:"usa", branch:"reach", unit:"c17", count:1, art:"c17", name:"Rapid global mobility", text:"Your first C-17 joins your Main Base at once."},
-  rapidbase:{side:"usa", branch:"reach", req:"mobility", art:"b-ace", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, and it costs 3 supply, down from 5."},
+  rapidbase:{side:"usa", branch:"reach", req:"mobility", art:"b-ace", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, and an Outpost costs 3 supply."},
   boom:     {side:"usa", branch:"reach", req:"rapidbase", art:"u-boom", name:"Tanker boom", text:"Each tanker refuels 3 aircraft a day, up from 2, and reaches 4 cells, up from 3."},
   lift:     {side:"usa", branch:"reach", req:"boom", art:"u-lift", name:"Strategic airlift", text:"Each C-17 has 3 cargo spaces, up from 2."},
   /* Persistent surveillance replaced Missile defense, and the last two traded places (Captain Russell, 26 Dec 2026) */
@@ -151,7 +149,7 @@ var UPGRADES = {
   sigint:   {side:"usa", branch:"info", req:"abm", art:"u-sigint", name:"Signals intelligence", text:"Every Chinese SAM and DF-26 missile battery shows on your map, all the time."},
   constellation:{side:"usa", branch:"info", req:"sigint", art:"u-constellation", name:"Satellite constellation", text:"Your satellite image covers 19 cells, up from 7."},
   /* ---- China: mass and home field ---- */
-  tel:      {side:"china", branch:"rocket", unit:"df26", count:1, art:"df26", name:"DF-26", text:"A DF-26 battery joins your Main Base at once, and Force Development sells more. It fires at any cell within 8, every other day."},
+  tel:      {side:"china", branch:"rocket", opens:"df26", art:"df26", name:"DF-26", text:"Your Weapons Storage Area can make DF-26 batteries. One fires at any cell within 8, every other day."},
   sattgt:   {side:"china", branch:"rocket", req:"tel", art:"tal-sattgt", name:"Satellite targeting", text:"The DF-26 and cruise missiles hit 15% more often inside today's satellite image."},
   heavy:    {side:"china", branch:"rocket", req:"sattgt", art:"tal-heavy", name:"Heavier loads", text:"An H-6K carries 2 cruise missile salvos, up from 1."},
   relaunch: {side:"china", branch:"rocket", req:"heavy", art:"tal-relaunch", name:"Rapid relaunch", text:"The DF-26 fires every day, not every other day."},
@@ -209,8 +207,8 @@ var ROLES = [
 var SCENARIO = {
   id: "island-chain-1",
   name: "Island Chain",
-  w: 16, h: 14, turns: 10,             /* days in a match; the White Cell sets 8 to 15 (DAYS in engine.js) */
-  income: {main: 8, forward: 2, island: 1},
+  w: 16, h: 14, turns: 12,             /* days in a match; the White Cell sets 8 to 15 (DAYS in engine.js) */
+  income: {main: 8, forward: 0, island: 1, depot: 2},
   satPass: {usa: 1, china: 0},          /* pass on turns where turn % 2 equals this */
   bases: [
     {id:"usa-main",  side:"usa",   kind:"main",    name:"USA Main Base",   x:14, y:6},
@@ -270,15 +268,15 @@ var SCENARIO = {
      or is bought, so 7 units):
      unit type, base. */
   start: {
-    usa: [["f22","usa-main"],["f35","usa-main"],["garrison","usa-main"],["e3","usa-main"],["patriot","usa-main"],["redhorse","usa-main"],["kh11",null]],
-    china: [["j20","cn-main"],["j35","cn-main"],["garrison","cn-main"],["kj500","cn-main"],["hq9","cn-main"],["cneng","cn-main"],["yaogan",null]]
+    usa: [["f35","usa-main"],["rq4","usa-main"],["garrison","usa-main"],["patriot","usa-main"],["redhorse","usa-main",{seat:"A4/A7"}],["redhorse","usa-main",{seat:"DIRMOBFOR"}],["kh11",null]],
+    china: [["j35","cn-main"],["wz7","cn-main"],["garrison","cn-main"],["hq9","cn-main"],["cneng","cn-main",{seat:"A4/A7"}],["cneng","cn-main",{seat:"DIRMOBFOR"}],["yaogan",null]]
   },
   salvoStock: {},
   startSupply: {usa: 10, china: 10},
   /* the XP bar (Captain Russell, 25 Dec 2026): every full bar is one research point. day: earned every day, island: for each
      island held at day end, kill: for each enemy unit, building or Outpost destroyed, lab: the research station, effort: the
      Research main effort. Each side starts with one point to spend. */
-  xp: {bar: 10, day: 5, island: 2, kill: 1, lab: 5, effort: 5}, startResearch: {usa: 1, china: 1}
+  xp: {bar: 10, day: 3, island: 2, kill: 1, lab: 5, effort: 5}, startResearch: {usa: 1, china: 1}
 };
 
 /* Pictures in storm-front/art/ (supplied by Captain Russell, 12 Dec 2026; made from his originals by
@@ -286,10 +284,11 @@ var SCENARIO = {
 var ART = {
   unitArt: {decoy: {usa: "it-decoy", china: "it-decoy-china"}, garrison: {usa: "garrison-usa", china: "garrison-china"}, redhorse: "redhorse", cneng: "cneng"},
   emblem: {},
-  buildings: {outpost: "b-airstrip", depot: "b-depot", maint: "b-maint", fuelfarm: "b-fuelfarm", munitions: "b-munitions",
-    radar: "b-radar", airstrip: "b-airstrip",
+  buildings: {outpost: "b-airstrip", depot: "b-depot", maint: "b-maint", fuelfarm: "b-fuelfarm", radar: "b-radar",
     sqops: {usa: "b-sqops", china: "b-sqops-china"}, isr: {usa: "b-isr", china: "b-isr-china"},
-    amh: {usa: "b-amh", china: "b-amh-china"}, ces: {usa: "b-ces", china: "b-ces-china"}, wsa: "b-wsa"},
+    amh: {usa: "b-amh", china: "b-amh-china"}, wsa: "b-wsa",
+    /* stand-ins until Captain Russell sends his photos (27 Dec 2026) */
+    adsite: {usa: "patriot", china: "hq9"}, datalink: {usa: "kh11", china: "yaogan"}},
   injects: {typhoon: "i-typhoon", quake: "i-quake", solar: "i-solar", seafog: "i-seafog", fishing: "i-fishing", tailwind: "i-tailwind", spotlight: "i-spotlight",
     shortage: {usa: "i-shortage", china: "i-shortage-china"}, funding: {usa: "i-funding", china: "i-funding-china"}, allies: {usa: "i-allies", china: "i-allies-china"}},
   /* Seats are drawn icons (SVG, made by tools/storm-front-icons.py; Captain Russell,

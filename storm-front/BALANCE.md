@@ -2,6 +2,24 @@
 
 Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
 
+## Base building (27 Dec 2026)
+
+Captain Russell's redesign: engineer teams put up every building on its own tile, buildings make the units, Outposts pay no supply, a match is 12 days. The computer staff learned to build a base, keep one team for the airlifter and join two teams on a long job. 162 matches a map after the changes below, every pairing of the three styles:
+
+| Map | USA wins | China wins | Draws |
+|---|---|---|---|
+| Classic, before the redesign (10 days) | 48% | 49% | 3% |
+| Classic, base building | 50% | 49% | 1% |
+| Random, before the redesign (10 days) | 47% | 51% | 3% |
+| Random, base building | 46% | 52% | 2% |
+
+The first build of it favored China (Classic 34% to 63%). Two causes:
+
+- **Talents came too fast.** At 5 XP a day a side finished a whole branch by about day 6, and Mass production in a 12 day match snowballed. XP is now 3 a day: about 3 talents by day 6 and 7 by day 12.
+- **The computers played the USA badly.** They sent both engineer teams off to build and left the airlifter waiting, and the US staff opened with Information Advantage, which the computers get little from. They now hold a team for the flight, and the US staff works Air Dominance or Global Reach first.
+
+Islands bring a little over half of each side's points and first claims come on about day 3 on Classic and day 5 on random maps. No computer destroyed a Main Base in these 324 matches (each side won about 2% that way before), most likely because bombers now come late. Watch in playtests: whether a Main Base win is still possible; a staff with no early airlifter falls behind; and Information Advantage may be too weak as a first branch.
+
 ## Larger islands and no starting airlifter (27 Dec 2026)
 
 Captain Russell's changes: neither side starts with an airlifter. The first C-17 comes from Rapid global mobility and the first Y-20 from Strategic delivery, which took Decoy force's place at the top of Mass; either can also be bought. Islands have 3 to 6 cells, up from 2 to 4. 225 matches a row before and 234 after, every pairing of the three styles:

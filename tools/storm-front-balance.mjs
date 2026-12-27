@@ -93,7 +93,7 @@ const avg = n => (n / tot.games).toFixed(1);
 const sorted = o => Object.entries(o).sort((a, b) => b[1] - a[1]);
 const name = k => (E.UNITS[k] && E.UNITS[k].name) || k;
 const L = [];
-L.push(`# Storm Front balance run`, ``, `${tot.games} computer-run matches (${N} per pairing of the ${STY.length} bot styles), 10 turns each` + (RANDOM ? ", each on its own random map." : ".") + (sets.length ? ` Trying: ${sets.join(", ")}.` : ""), ``);
+L.push(`# Storm Front balance run`, ``, `${tot.games} computer-run matches (${N} per pairing of the ${STY.length} bot styles), full matches` + (RANDOM ? ", each on its own random map." : ".") + (sets.length ? ` Trying: ${sets.join(", ")}.` : ""), ``);
 L.push(`## Who wins`, ``, `| | USA | China | Draw |`, `|---|---|---|---|`, `| All games | ${pct(tot.usa)} | ${pct(tot.china)} | ${pct(tot.draw)} |`);
 for (const [k, p] of Object.entries(pair)) { const n = p.usa + p.china + p.draw; L.push(`| ${k} | ${Math.round(100 * p.usa / n)}% | ${Math.round(100 * p.china / n)}% | ${Math.round(100 * p.draw / n)}% |`); }
 if (RANDOM) { L.push(`| **Random maps** | | | |`); for (const [k, p] of Object.entries(lay).sort()) { const n = p.usa + p.china + p.draw; L.push(`| ${k} (${n}) | ${Math.round(100 * p.usa / n)}% | ${Math.round(100 * p.china / n)}% | ${Math.round(100 * p.draw / n)}% |`); } }
