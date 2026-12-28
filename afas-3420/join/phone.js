@@ -1,0 +1,66 @@
+/* The phone side of every AFAS 3420 lesson: join the room, answer whatever the deck has open, and see your points if the lesson keeps score.
+ * One screen per kind of activity in ASK below, matching KINDS in ../engine/engine.js. ?cid=<name> with ?local=1 opens
+ * several players in one browser for testing.
+ * Code organized with help from Claude (Anthropic), Dec 2026. */
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s), $$ = (s) => Array.from(document.querySelectorAll(s));
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const P = new URLSearchParams(location.search), LOCAL = P.get('local') === '1';
+  let code = String(P.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4), S = null, net = null, status = 'connecting', since = Date.now(), draft = {}, shown = '', lock = null;
+  let cid = LOCAL && P.get('cid'); if (!cid) { try { cid = localStorage.getItem('d250-3420-cid'); } catch (e) {} if (!cid) { cid = Math.random().toString(36).slice(2, 12); try { localStorage.setItem('d250-3420-cid', cid); } catch (e) {} } }
+
+  function connect() {
+    since = Date.now(); $('#roomLab').textContent = 'Room ' + code;
+    net = AFASNet.join(code, cid, { onStatus(s) { status = s; $('#dot').className = 'dot ' + s; if (!S) render(); }, onOpen() { net.send({ t: 'hi' }); },
+      onMsg(m) { if (!m || m.t !== 'state') return; const k = JSON.stringify(m); if (k === shown) return;   // a ping never interrupts a tap
+        if ((m.q && m.q.qid) !== (S && S.q && S.q.qid)) draft = {}; shown = k; S = m; if (m.lesson) $('#title').textContent = m.lesson; render(); } });
+    setTimeout(() => net.send({ t: 'hi' }), 50);
+    setInterval(() => { if (!S) render(); }, 5000);
+    const awake = () => { if (document.visibilityState === 'visible' && navigator.wakeLock) navigator.wakeLock.request('screen').then((l) => { lock = l; }, () => {}); }; awake(); document.addEventListener('visibilitychange', awake);
+  }
+  const who = D250Join.make({ chars: AFASChars, send: (m) => net && net.send(m), redraw: () => render() });
+
+  // each kind draws itself from the draft; v() is the answer once it's ready, null until then
+  const ASK = {
+    choice: { html: (q) => `<div class="opts">${q.opts.map((o, i) => `<button data-i="${i}" class="${draft.i === i ? 'on' : ''}">${q.pics && q.pics[i] ? `<img src="${esc(q.pics[i])}" alt="">` : `<i>${'ABCDEF'[i]}</i>`}<span>${esc(o)}</span></button>`).join('')}</div>`, v: () => (draft.i == null ? null : draft.i) },
+    slider: { html: (q) => { if (draft.n == null) draft.n = q.start != null ? q.start : q.min; return `<div class="slider">${q.ends ? '' : `<div class="v" id="sv">${draft.n}${esc(q.unit)}</div>`}<input type="range" id="sr" aria-label="Your answer" min="${q.min}" max="${q.max}" step="${q.step}" value="${draft.n}">${q.ends ? `<div class="ends"><span>${esc(q.ends[0])}</span><span>${esc(q.ends[1])}</span></div>` : ''}</div>`; }, v: () => draft.n },
+    words: { html: (q) => (q.long ? `<textarea id="wt" maxlength="${q.max}" aria-label="Your answer"></textarea>` : `<input class="name" id="wt" maxlength="${q.max}" autocomplete="off" aria-label="Your answer">`), v: () => (draft.w || '').trim() || null },
+    order: { html: (q) => { const o = draft.o = draft.o || []; return `<p>Tap them in order. Tap one again to take it back.</p><div class="opts">${q.mix.map((k) => `<button data-o="${k}" class="${o.includes(k) ? 'on' : ''}"><i>${o.includes(k) ? o.indexOf(k) + 1 : ''}</i><span>${esc(q.items[k])}</span></button>`).join('')}</div>`; }, v: (q) => (draft.o.length === q.items.length ? draft.o : null) },
+    sort: { html: (q) => { const s = draft.s = draft.s || q.cards.map(() => null); return q.mix.map((k) => `<div class="call"><div class="t">${esc(q.cards[k])}</div><div class="seg">${q.groups.map((g, i) => `<button data-k="${k}" data-g="${i}" class="${s[k] === i ? 'on' : ''}">${esc(g)}</button>`).join('')}</div></div>`).join(''); }, v: () => (draft.s.every((x) => x != null) ? draft.s : null) },
+  };
+  ASK.signup = { html: (q) => { if (draft.i != null && S.full[draft.i]) draft.i = null; return `<div class="opts two">${q.opts.map((o, i) => `<button data-i="${i}" class="${draft.i === i ? 'on' : ''}"${S.full[i] ? ' disabled' : ''}><span>${esc(o)}</span></button>`).join('')}</div>`; }, v: ASK.choice.v };
+  ASK.vote = ASK.choice; ASK.stand = ASK.slider;
+
+  function render() {
+    const app = $('#app');
+    if (code.length < 4) {
+      app.innerHTML = '<h1>Join the lesson</h1><p>Type the 4-character room code on the screen.</p><input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button class="big-btn" id="go">Join</button>';
+      const go = () => { const v = $('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length === 4) { code = v; connect(); render(); } };
+      $('#go').onclick = go; $('#code').onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('#code').focus(); return;
+    }
+    if (!S) { const slow = Date.now() - since > 15000;
+      app.innerHTML = `<div class="wait"><div class="big">${slow ? 'Can\'t reach the room yet' : 'Connecting…'}</div><p>${slow ? 'It keeps trying. Check the room code, then turn Wi-Fi off and use cellular data.' : 'Room ' + esc(code)}</p></div><p class="small"><button id="other">Use a different code</button></p>`;
+      $('#other').onclick = () => { location.search = ''; }; return; }
+    if (!S.me.char) return who.render(app, S);
+    who.reset();
+    const q = S.q; let h;
+    if (q && S.phase === 'open' && S.mine == null) h = `<h1>${md(q.prompt)}</h1>${q.info ? `<div class="info">${md(q.info)}</div>` : ''}${ASK[q.type].html(q)}<button class="big-btn" id="lock">Lock it in</button>`;
+    else if (q && S.phase !== 'reveal') h = `<div class="wait"><div class="big">${S.mine != null ? 'Locked in' : 'Time\'s up'}</div><p>${esc(S.mineText || 'You didn\'t get one in this time.')}</p></div>`;
+    else if (q && S.res) h = `<div class="res ${S.res.pts ? 'ok' : S.res.poll ? '' : 'no'}">${S.res.poll && !S.res.pts ? '' : `<div class="p">+${S.res.pts.toLocaleString()}</div>`}<div class="a">${S.res.answered ? '' : 'You didn\'t get one in this time. '}${md(S.res.text)}</div></div>`;
+    else h = '<div class="wait"><div class="big">Watch the screen</div><p>Questions show up here as we go.</p></div>';
+    app.innerHTML = h + `<div class="mebot"><div class="me"><img src="${esc(AFASChars.src(S.me.char))}" alt=""><span>${esc(S.me.name)}</span>${S.me.score == null ? '' : `<span class="s">${S.me.score.toLocaleString()}<small>POINTS</small></span>`}</div></div>`;
+    if (!q || !$('#lock')) return;
+    const K = ASK[q.type], btn = $('#lock'), ready = () => { btn.disabled = K.v(q) == null; }; ready();
+    const send = () => { const v = K.v(q); if (v != null) net.send({ t: 'ans', qid: q.qid, v }); };
+    btn.onclick = send;
+    $$('.opts [data-i]').forEach((b) => { b.onclick = () => { draft.i = +b.dataset.i; render(); }; });
+    $$('.opts [data-o]').forEach((b) => { b.onclick = () => { const k = +b.dataset.o; draft.o = draft.o.includes(k) ? draft.o.filter((x) => x !== k) : draft.o.concat(k); render(); }; });
+    $$('.seg button').forEach((b) => { b.onclick = () => { draft.s[+b.dataset.k] = +b.dataset.g; $$(`.seg [data-k="${b.dataset.k}"]`).forEach((x) => x.classList.toggle('on', x === b)); ready(); }; });
+    const r = $('#sr'); if (r) r.oninput = () => { draft.n = +r.value; if ($('#sv')) $('#sv').textContent = r.value + (q.unit || ''); };
+    const w = $('#wt'); if (w) { w.value = draft.w || ''; w.oninput = () => { draft.w = w.value; ready(); }; w.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } }; w.focus({ preventScroll: true }); }
+  }
+  if (code.length === 4) connect();
+  render();
+})();

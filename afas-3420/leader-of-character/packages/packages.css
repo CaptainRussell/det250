@@ -1,0 +1,35 @@
+/* Letter pages: on screen they sit on a dark desk, on paper they fill the sheet. */
+@page { size: letter; margin: 0; }
+* { box-sizing: border-box; } body { margin: 0; background: #16161a; color: #15181d; font: 11.5pt/1.5 Arial, Helvetica, sans-serif; }
+.tools { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: #1f1f25; border-bottom: 2px solid #c8102e; }
+.tools a, .tools button { color: #ececee; text-decoration: none; font: 700 14px Arial, sans-serif; padding: 9px 14px; border-radius: 999px; border: 1px solid #34343c; background: none; cursor: pointer; } .tools span { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.tools .on { background: #f1be48; color: #1a1203; } .tools button { background: #1f8f4e; border-color: #1f8f4e; color: #fff; }
+.page { position: relative; width: 8.5in; height: 11in; margin: 20px auto; padding: .6in .7in .8in; background: #fff; overflow: hidden; break-after: page; }
+.page footer { position: absolute; left: .7in; right: .7in; bottom: .35in; display: flex; justify-content: space-between; font: 9pt Arial, sans-serif; color: #a01020; border-top: 1px solid #c9ccd2; padding-top: 5px; }
+table { width: 100%; border-collapse: collapse; } th, td { text-align: left; vertical-align: top; }
+/* 1 letter */
+.letter header { display: flex; gap: 22px; align-items: center; margin-bottom: 22px; } .letter header img { width: 1.3in; border-radius: 12px; } .letter h1 { margin: 2px 0 4px; font: 700 23pt/1.1 Arial, sans-serif; } .letter header p { margin: 0; color: #4a5058; }
+.letter h2 { margin: 20px 0 4px; font-size: 13.5pt; } .letter > p { margin: 0; font-size: 12.5pt; line-height: 1.55; } blockquote { margin: 30px 0 0; padding-top: 18px; border-top: 1px solid #333; font: italic 14pt Arial, sans-serif; text-align: center; }
+/* 2 timeline */
+.time h1 { text-align: center; font-size: 17pt; margin: 0 0 14px; } .tl { width: 100%; display: block; } .tl text { font: 11px Arial, sans-serif; fill: #222; } .tl .yr, .tl .dp, .tl .rk { text-anchor: middle; } .tl .jb { font-weight: 700; fill: #1c5688; } .tl .dp { fill: #4c6d1c; font-weight: 700; } .tl .rk { fill: #fff; font-weight: 700; font-size: 10.500px; }
+.key { margin: 6px 0 0; display: flex; gap: 8px; align-items: center; font-size: 10pt; } .key i { width: 26px; height: 11px; } .key i + i, .key i:not(:first-child) { margin-left: 16px; }
+.time h2 { font-size: 12.5pt; margin: 22px 0 8px; } dl { margin: 0; display: grid; grid-template-columns: 1.2in 1fr; gap: 6px 10px; font-size: 10.5pt; line-height: 1.35; } dt { font-weight: 700; } dd { margin: 0; }
+/* 3 SURF */
+.surf { font: 8.6pt/1.4 "Courier New", Courier, monospace; } .surf .row { display: flex; justify-content: space-between; gap: 20px; font-size: 8pt; border-bottom: 1px solid #333; padding-bottom: 5px; margin-bottom: 8px; } .surf h3 { text-align: center; font: 700 9pt "Courier New", monospace; margin: 13px 0 3px; } .surf th { font-weight: 700; padding-right: 10px; } .surf td { padding: 1px 10px 1px 0; } .surf .kv td { width: 50%; } .surf .duty td:first-child { width: 58%; }
+/* 4 OPB */
+.opb { padding-top: .5in; font: 9.6pt/1.35 "Courier New", Courier, monospace; } .opb .bar { background: #20343f; color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 6px 9px; font: 700 10pt Arial, sans-serif; } .opb .bar small { font: 6.5pt Arial, sans-serif; margin-right: 8px; } .opb .bar:first-child b { font: 700 12pt "Courier New", monospace; }
+.opb .g { display: grid; grid-template-columns: repeat(12, 1fr); border-left: 1px solid #20343f; } .opb .g > div { border: 1px solid #20343f; border-width: 0 1px 1px 0; padding: 3px 6px 5px; } .opb .g small { display: block; font: 6.5pt Arial, sans-serif; }
+.opb h4 { margin: 0; padding: 3px 7px; font: italic 700 8.5pt Arial, sans-serif; background: #e6ecef; border: 1px solid #20343f; border-width: 0 1px 1px; } .opb p { margin: 0; padding: 6px 7px 8px; border: 1px solid #20343f; border-width: 0 1px 1px; }
+/* 5 citation */
+.cite { text-align: center; font: 11pt/1.4 "Times New Roman", Times, serif; } .cite .top { margin: 6px 0 14px; } .cite h1 { font: 700 21pt "Times New Roman", serif; margin: 0 0 14px; } .cite p { margin: 0 0 12px; } .cite .txt { font: 10.3pt/1.42 "Courier New", monospace; text-align: justify; }
+.cite .by { display: flex; justify-content: space-between; align-items: flex-end; text-align: left; margin-top: 16px; }
+.cite .all { position: absolute; left: .7in; right: .7in; bottom: .85in; border-top: 1px solid #aaa; padding-top: 10px; } .cite h2 { font: 700 10pt Arial, sans-serif; margin: 0 0 8px; } .cite ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; font: 9pt/1.3 Arial, sans-serif; } .cite li span { display: block; margin-top: 4px; }
+.rb { border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+/* 6 fitness */
+.fit h1 { font-size: 18pt; margin: 0 0 12px; } .fit .box { border: 2px solid #111; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; padding: 14px; } .fit .box p { margin: 0; } .fit small { display: block; font-size: 9pt; color: #555; font-weight: 400; } .score { display: flex; align-items: center; gap: 22px; margin: 18px 0; } .score b { font-size: 44pt; line-height: 1; } .score span { font: 700 15pt Arial, sans-serif; }
+.fit table { font-size: 10.5pt; } .fit th, .fit td { padding: 6px 8px; border-bottom: 1px solid #c9ccd2; } .fit h2 { font-size: 13pt; margin: 20px 0 6px; } .note { font-size: 9pt; color: #555; margin: 6px 0 0; } .lines p { margin: 8px 0 0; font-weight: 700; } .lines i { display: block; height: 21px; border-bottom: 1px solid #8a8f98; }
+@media print { body { background: #fff; } .tools { display: none; } .page { margin: 0; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+@media screen and (max-width: 840px) { main { overflow-x: auto; } .page { margin: 14px; } }
+
+/* a whole page fits a phone's width */
+@media screen { .page { zoom: var(--fit, 1); } }
