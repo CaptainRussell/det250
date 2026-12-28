@@ -30,6 +30,8 @@
  *     order   items (in the right order), why                      tap the steps into order
  *     sort    groups, cards: [[text, group index]], why            put each card in a group
  *   Every ask can take secs (the clock, 30 by default; 0 for none), info, notes and part (points for taking part).
+ *   Any slide can take explore: 'id' (Captain Russell, 28 Dec 2026): while it's up and no question is open, phones show that piece of
+ *   the lesson's own explore.js, something to tap or slide on their own (the lesson sets explore: <version> to load it).
  *   S.answers(id) gives [{p, v}] for an earlier ask, so a later slide can use what the class said.
  *
  * The phone side is ../join/. Room codes are a letter, then a digit (../../join/ sends those here).
@@ -95,6 +97,7 @@
           st.q = q.phone; if (q.full) st.full = q.full(); st.mine = a ? a.v : null; st.mineText = a ? q.say(a.v) : '';
           if (R.phase === 'reveal') st.res = { poll: !q.scored || !L.points, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
         }
+        if (R.x && (!q || R.phase !== 'open' || a)) st.x = { id: R.x, lesson: L.id, v: L.explore };   // something to look around in, but never over an open question
         return st;
       }
       R.push = () => { if (R.net) Object.keys(R.players).forEach((cid) => { if (!R.players[cid].bot) R.net.send(cid, view(cid)); }); };
@@ -186,7 +189,7 @@
       const kd = KINDS[q.type](q); Object.assign(q, { scored: false, answer: '', score: () => q.part || 0 }, kd); if (!L.points) q.score = () => 0;
       q.phone = Object.assign({ qid: id, type: q.type, prompt: q.prompt, info: q.info, part: q.part }, kd.send);
       ASKS.push(q);
-      return { id, notes: q.notes || (q.scored ? 'Click once to open it on their phones, again to show the answer.' : 'Click once to open it on their phones, again to show how it came out.'), spin: q.spin || 'Read the question out loud.', task: 'Read the question', ask: q, keep: true, build: (el) => askSlide(el, q) };
+      return { id, explore: q.explore, notes: q.notes || (q.scored ? 'Click once to open it on their phones, again to show the answer.' : 'Click once to open it on their phones, again to show how it came out.'), spin: q.spin || 'Read the question out loud.', task: 'Read the question', ask: q, keep: true, build: (el) => askSlide(el, q) };
     }
     function askSlide(el, q) {
       const scoredList = ASKS.filter((x) => x.scored), n = scoredList.indexOf(q) + 1;
@@ -258,8 +261,8 @@
     };
     const S = {
       ask, answers, face, esc, md, svg, clicky, room: ROOM,
-      slide: (id, o) => ({ id, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
-      beats: (id, o) => ({ id, notes: o.notes, spin: o.spin, build(el) {
+      slide: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
+      beats: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, build(el) {
         el.innerHTML = lines(o.kicker, o.title) + `<div class="abs btdots">${o.beats.map((b) => `<i>${esc(b[0])}</i>`).join('')}</div>` + o.beats.map((b) => `<div class="abs beat">${b[1]}</div>`).join('');
         const bs = $$('.beat', el), ds = $$('.btdots i', el), sub = bs.map(clicky); let k = 0;
         const show = () => { bs.forEach((b, i) => b.classList.toggle('on', i === k)); ds.forEach((d, i) => { d.classList.toggle('on', i === k); d.classList.toggle('done', i < k); }); }; show();
@@ -338,18 +341,20 @@
     let cur = -1, api = null, layer = null, sub = 0, autoT = 0, back = false, sweepNow = null;
     function draw(k) {
       const s = SL[k]; clearTimeout(autoT); sub = 0;
+      ROOM.x = s.explore || null;
       if (api && api.leave) api.leave();
       const old = layer; if (old) { old.classList.remove('on'); setTimeout(() => old.remove(), 460); }
       layer = document.createElement('section'); layer.className = 'layer s-' + s.id; stage.appendChild(layer);
       api = s.build(layer) || {}; void layer.offsetWidth; layer.classList.add('on');
       if (api.enter) api.enter();
+      ROOM.push();
       $('#body').innerHTML = md(s.notes || ''); $('#count').textContent = `${k + 1} / ${SL.length}`; $('#prog i').style.width = (k + 1) / SL.length * 100 + '%';
       $$('#tabs button').forEach((b, i) => { const a = SL.findIndex((x) => x.sec === i), n = PARTS[i].slides.length; b.style.setProperty('--p', clamp((k - a + 1) / n, 0, 1)); b.classList.toggle('on', s.sec === i); b.classList.toggle('done', k >= a + n); });
       $('[data-act=prev]').disabled = !k; $('[data-act=next]').disabled = k === SL.length - 1;
       try { history.replaceState(null, '', '#' + (k + 1)); } catch (e) {}
       engage(); if (root.AFASEdit) root.AFASEdit.apply();
     }
-    function engage() { const s = SL[cur], e = $('#engage'), t = !s ? '' : s.id === 'join' ? 'Join on your phone' : s.ask && ROOM.phase === 'open' ? 'Answer on your phone' : ''; e.hidden = !t; if (t && e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 24) + `<span>${t}</span>`; } }
+    function engage() { const s = SL[cur], e = $('#engage'), t = !s ? '' : s.id === 'join' ? 'Join on your phone' : s.ask && ROOM.phase === 'open' ? 'Answer on your phone' : s.explore && !s.ask ? 'Try it on your phone' : ''; e.hidden = !t; if (t && e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 24) + `<span>${t}</span>`; } }
     ROOM.listeners.push(() => { if (api && api.room) api.room(); engage(); badge(); });
     const badge = () => { $('#roomBadge').innerHTML = `<i class="${ROOM.status}"></i>Room <b>${ROOM.code}</b> · ${ROOM.list().length} joined`; };
     function sweep(sec, then) {
