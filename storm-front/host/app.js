@@ -560,42 +560,66 @@ function coaLine(p, s, btn) {
   return c ? '<span class="coal">' + SFUI.img(SFPlan.SCH[c.sch].art, "", "") + "<span><small>COA locked in</small><b>" + esc(SFPlan.schName(c.sch)) + "</b><small>" + esc(SFPlan.optText(s, SFPlan.basesOf(p, s), c.sch, c.opt)) + " · " + (pk ? "Perk: " + esc(pk.name) : "No perk yet") + "</small></span>" + (btn || "") + "</span>"
     : '<span class="coal none"><small>COA not locked in yet</small>' + (btn || "") + "</span>";
 }
-/* The phase card (trimmed 20 Dec 2026, Captain Russell: only what running the White Cell needs): lobby, planning,
-   each day and the end, with the clock buttons for whatever is running. */
+/* The White Cell layout (Captain Russell, 28 Dec 2026: each part clear at a glance, with a graphic on each). The lobby is
+   four numbered cards: cadets join, fill the seats, pick the map, start planning. Planning is a clock bar over one card
+   per staff. From day 1 the map has the tabs beside it. Every card and button wears one of these line icons. */
+var WI = {
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.7-4.200 3.500-6.500 7.500-6.500s6.800 2.300 7.500 6.500"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.5 18.5h3"/>', people: '<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.6-3.6 3-5.6 6.2-5.6s5.600 2 6.200 5.600M15.500 4.900a3.400 3.400 0 010 6.300M17.500 14.700c2 .7 3.300 2.500 3.700 5.300"/>',
+  map: '<path d="M9 4L3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.300l3.400 2"/>',
+  play: '<path d="M7 4.500v15l12-7.500z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="3.400"/>', plus: '<path d="M12 5v14M5 12h14"/>', skip: '<path d="M5 5v14l10-7zM19 5v14" fill="currentColor"/>',
+  save: '<path d="M12 3v12M7 10.500l5 5 5-5M4 20h16"/>', load: '<path d="M3 19V6h6l2 2.500h10V19z"/>', screen: '<rect x="2.500" y="4" width="19" height="12.500" rx="2"/><path d="M8.500 20.500h7M12 16.500v4"/>',
+  slides: '<rect x="3" y="4" width="18" height="12" rx="1.500"/><path d="M12 16v2.500M8 21l4-2.500 4 2.500M10.300 7.300v5.400l4.500-2.700z"/>', grid: '<rect x="3.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="3.500" y="13.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="13.500" width="7" height="7" rx="1.500"/>',
+  big: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', copy: '<rect x="8.500" y="8.500" width="12" height="12" rx="2"/><path d="M15.500 5.500v-2h-12v12h2"/>', dice: '<path d="M4 12a8 8 0 0114-5.300L20 9M20 4v5h-5M20 12a8 8 0 01-14 5.300L4 15M4 20v-5h5"/>',
+  doc: '<path d="M6 2.500h8.500L19 7v14.500H6zM9.500 12h6M9.500 16h6"/>', bolt: '<path d="M13 2.500L5 13.500h6l-1 8 8-11.500h-6z"/>', flag: '<path d="M5 21.500V3.500M5 4.500h13l-3 4.200 3 4.300H5"/>', list: '<path d="M8.500 6h12M8.500 12h12M8.500 18h12M4 6h.1M4 12h.1M4 18h.1"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+function wi(k) { return '<svg class="wi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + WI[k] + "</svg>"; }
+function flagOf(sd) { return SFUI.img(E.SIDES.indexOf(sd) < 0 ? "" : "flag-" + sd + ".webp", "kflag", ""); }
+function wHead(icon, title, more, n) { return '<header class="wch">' + (n ? '<i class="wcn">' + n + "</i>" : "") + wi(icon) + "<h3>" + title + "</h3>" + (more ? "<small>" + more + "</small>" : "") + "</header>"; }
+function wBtn(act, icon, label, cls, attrs) { return '<button type="button" class="btn sm wb ' + (cls || "") + '" data-act="' + act + '"' + (attrs || "") + ">" + (icon ? wi(icon) : "") + "<span>" + label + "</span></button>"; }
+function wLink(href, icon, label, tab) { return '<a class="btn sm wb" href="' + esc(href) + '"' + (tab ? ' target="_blank" rel="noopener"' : "") + ">" + (icon.charAt(0) === "<" ? icon : wi(icon)) + "<span>" + label + "</span></a>"; }
+function wPick(label, act, opts, cur, attrs) {
+  return '<div class="wpk"><span>' + label + '</span><div class="seg sm" role="group" aria-label="' + label.replace(/<[^>]*>/g, "") + '">' + opts.map(function (o) {
+    return '<button type="button" data-act="' + act + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '"' + (attrs || "") + ">" + o[1] + "</button>"; }).join("") + "</div></div>";
+}
+/* each step of a staff's planning, under the seat that does it */
+var STEP_TX = {first: ["A5", "First talent"], perk: ["JFACC", "Perk"], bases: ["A5", "Main Base"], coas: ["A5", "Three COAs"], intel: ["A5", "Enemy COAs"], pick: ["JFACC", "COA picked"]};
+function stepTiles(p) {
+  return '<div class="wsteps">' + SFPlan.progress(p).map(function (q) { var t = STEP_TX[q.k] || ["A5", q.label];
+    return '<span class="' + (q.done ? "ok" : "") + '">' + SFUI.img(SFUI.seatArt(t[0]), "", "") + "<b>" + esc(t[1]) + "</b><i>" + (q.done ? "✓" : "") + "</i></span>"; }).join("") + "</div>";
+}
+function planBtn(s) { return wBtn("opord", "doc", "Show the plan", "", ' data-side="' + s + '"'); }
 function planProg() {
-  return E.SIDES.map(function (s) {
-    var p = SFPlan.fix(H.plans[s]);
-    var tags = H.phase === "plan" ? SFPlan.progress(p).map(function (q) { return '<span class="tag' + (q.done ? " go" : "") + '">' + (q.done ? "✓ " : "") + esc(q.label) + "</span>"; }).join("") : "";
-    return '<div class="brow"><span><span class="dot ' + s + '"></span><b>' + NAME[s] + '</b><div class="pprog">' + tags + coaLine(p, s, H.phase !== "lobby" ? '<button type="button" class="btn sm" data-act="opord" data-side="' + s + '">Show the plan</button>' : "") + "</div></span></div>";
-  }).join("");
+  return '<div class="wcoas">' + E.SIDES.map(function (s) { return '<div class="' + s + '">' + flagOf(s) + coaLine(SFPlan.fix(H.plans[s]), s, planBtn(s)) + "</div>"; }).join("") + "</div>";
 }
 /* the building days are short on the clock (Captain Russell, 27 Dec 2026: a slower start shouldn't mean a longer match) */
 var QUICK_DAYS = 3, QUICK_SECS = 120;
 function daySecs() { return H.quick !== false && H.game.turn <= QUICK_DAYS ? Math.min(H.secs, QUICK_SECS) : H.secs; }
-function secsSel() { return '<label class="fld">Order time per day <select data-act="secs">' + [120, 180, 240, 300].map(function (s) { return '<option value="' + s + '"' + (H.secs === s ? " selected" : "") + ">" + s / 60 + " minutes</option>"; }).join("") + "</select></label>" + (H.game && H.game.turn <= QUICK_DAYS ? '<label class="chk"><input type="checkbox" data-act="quick"' + (H.quick !== false ? " checked" : "") + "> 2 minutes for days 1 to " + QUICK_DAYS + "</label>" : ""); }
+function secsSel() { return wPick("Minutes for orders each day", "secs", [[120, "2"], [180, "3"], [240, "4"], [300, "5"]], H.secs) + (H.game && H.game.turn <= QUICK_DAYS ? '<label class="chk"><input type="checkbox" data-act="quick"' + (H.quick !== false ? " checked" : "") + "> 2 minutes for days 1 to " + QUICK_DAYS + "</label>" : ""); }
 function autoBox() { return '<label class="chk"><input type="checkbox" data-act="auto"' + (H.auto !== false ? " checked" : "") + "> Start each day automatically</label>"; }
-var SAVE_BTN = '<button type="button" class="btn sm" data-act="savegame">Save game</button>';
+function saveBtn() { return wBtn("savegame", "save", "Save game"); }
+function pauseBtn() { return H.left != null ? wBtn("pause", "play", "Resume clock", "wbig") : wBtn("pause", "pause", "Pause clock"); }
+function banners() {
+  return (loadMsg ? '<p class="banner">' + esc(loadMsg) + "</p>" : "") +
+    (saveFail ? '<p class="banner">This browser is out of storage, so a refresh would lose the match. Press Save game to keep it.</p>' : "") +
+    (H.loaded && !WATCHING && H.phase !== "lobby" && H.phase !== "over" ? '<p class="banner ok">Game loaded. Everyone rejoins with room code <b>' + esc(H.code) + "</b> and gets their seat back." + (H.left != null ? " Resume the clock when they're in." : "") + "</p>" : "");
+}
+/* from day 1: the clock and what comes next, then both staffs' COAs */
 function phaseCard() {
-  var ph = H.phase, h = '<section class="card"><h3>' + phaseTitle() + "</h3>" + (loadMsg ? '<p class="banner">' + esc(loadMsg) + "</p>" : "") +
-    (saveFail ? '<p class="banner">This browser is out of storage, so a refresh would lose the match. Press Save game to keep it.</p>' : "");
-  if (H.loaded && !WATCHING && ph !== "lobby" && ph !== "over") h += '<p class="banner ok">Game loaded. Everyone rejoins with room code <b>' + esc(H.code) + "</b> and gets their seat back." + (H.left != null ? " Resume the clock when they're in." : "") + "</p>";
-  if (ph === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [600, 900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + "</select></label>" +
-    '<div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button><button type="button" class="btn sm" data-act="loadgame">Load a saved game</button><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Intro brief</a>' + (DESK ? "" : '<a class="btn sm" href="../desk/' + (LOCAL ? "?local=1" : "") + '">Run several matches</a>') + "</div>";
-  if (ph === "plan") h += planProg() + '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button>' + SAVE_BTN + '</div>' +
-    secsSel() + autoBox() + '<div class="row"><button type="button" class="btn go" data-act="start">Start day 1</button></div>';
+  var ph = H.phase, h = '<section class="card">' + wHead("clock", phaseTitle(), ph === "over" ? "" : ph === "orders" ? "Orders are open" : "") + banners();
   /* the clock holds while the day plays on this laptop (Captain Russell, 21 Dec 2026): the next day can't start until the
      playback ends (Skip on the caption bar ends it at once) */
   if (ph === "replay") {
-    var busy = !WATCHING && SFFX.busy();
-    h += secsSel() + autoBox() + (busy ? '<div class="row"><button type="button" class="btn go" disabled>Playing back day ' + (H.game.turn - 1) + '...</button></div><p class="note">Skip on the caption bar ends the playback now.</p>'
-      : '<div class="row">' + SAVE_BTN + (H.auto !== false && !H.wait && !H.loaded ? '<button type="button" class="btn sm" data-act="hold">Hold</button>' : "") + '<button type="button" class="btn go" data-act="start">Start day ' + H.game.turn + (H.auto !== false && !H.wait && !H.loaded ? " now" : "") + "</button></div>" +
-        (nobody() ? '<p class="note">Nobody is in the room, so the next day waits for you.</p>' : ""));
+    var busy = !WATCHING && SFFX.busy(), auto = H.auto !== false && !H.wait && !H.loaded;
+    h += '<div class="row">' + (busy ? wBtn("", "", "Playing back day " + (H.game.turn - 1) + "...", "go", " disabled") : wBtn("start", "play", "Start day " + H.game.turn + (auto ? " now" : ""), "go") + (auto ? wBtn("hold", "pause", "Hold") : "") + saveBtn()) + "</div>" +
+      (busy ? '<p class="note">Skip on the caption bar ends the playback now.</p>' : nobody() ? '<p class="note">Nobody is in the room, so the next day waits for you.</p>' : "") +
+      '<div class="wset">' + secsSel() + autoBox() + "</div>";
   }
-  if (ph === "orders") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more">+1 minute</button>' + SAVE_BTN +
-    '<button type="button" class="btn sm go" data-act="resolve">Resolve now</button></div>';
+  if (ph === "orders") h += '<div class="row">' + wBtn("resolve", "skip", "Resolve now", "go") + pauseBtn() + wBtn("more", "plus", "1 minute") + saveBtn() + "</div>";
   if (ph === "over" && !SFFX.busy()) h += '<p class="note">' + esc(E.resultOf(H.game)) + ". " + H.game.vp.usa + " to " + H.game.vp.china + ".</p>";
-  if (ph === "orders" || ph === "replay") h += planProg();
-  return h + "</section>";
+  h += "</section>" + balanceCard();
+  if (ph === "orders" || ph === "replay") h += '<section class="card">' + wHead("flag", "Courses of action") + planProg() + "</section>";
+  return h;
 }
 /* ---------- the map (random maps, Captain Russell, 19 Dec 2026) ----------
    In the lobby the White Cell plays the Classic map or a random one: pick the layout and the number of islands or
@@ -603,23 +627,24 @@ function phaseCard() {
    match file draw the same one. Changing it starts planning over, since the Main Bases and COAs are drawn on the map. */
 var LAYOUT_OPTS = [["", "Random"], ["ew", "E / W"], ["ns", "N / S"], ["nesw", "NE / SW"], ["nwse", "NW / SE"]];
 function mapPick() { return H.mapPick || (H.mapPick = {kind: H.game.map ? "random" : "classic", layout: "", n: ""}); }
+/* a small picture of the map this match will use, with its islands, their bonuses and both flags */
+function mapPreview() {
+  var MW = E.mapW(), MH = E.mapH(), at = function (x, y) { return "left:" + (x / MW * 100).toFixed(1) + "%;top:" + (y / MH * 100).toFixed(1) + "%"; };
+  return '<div class="wmap" role="img" aria-label="The map for this match">' + SFUI.terrainSvg().replace(/(id="|url\(#)(t[A-Z]\w+)/g, "$1$2-w") +
+    E.SCENARIO.islands.map(function (i) { var x = 0, y = 0; i.cells.forEach(function (c) { var m = E.hexMid(c[0], c[1]); x += m[0]; y += m[1]; }); return '<span class="wisl" style="' + at(x / i.cells.length, y / i.cells.length) + '">' + SFUI.prizeIcon(i) + "</span>"; }).join("") +
+    E.SIDES.map(function (sd) { var f = SFUI.flagSpot(sd); return '<span class="wfl" style="' + at(f[0], f[1]) + '">' + flagOf(sd) + "</span>"; }).join("") + "</div>";
+}
 function mapCard() {
-  var mp = mapPick(), SCN = E.SCENARIO, g = H.game, seg = function (act, val, cur, label) { return '<button type="button" class="' + (cur === val ? "on" : "") + '" data-act="' + act + '" data-v="' + val + '" aria-pressed="' + (cur === val) + '">' + label + "</button>"; };
+  var mp = mapPick(), SCN = E.SCENARIO, g = H.game;
   E.useMap(g.map, g.perks, g.turns);
-  var h = '<section class="card mapcard"><h3>Map and match length</h3><div class="seg sm mseg">' + seg("map-kind", "classic", mp.kind, "Classic") + seg("map-kind", "random", mp.kind, "Random") + "</div>";
-  if (mp.kind === "random") {
-    h += '<div class="mrow"><span>Layout</span><div class="seg sm mseg">' + LAYOUT_OPTS.map(function (o) { return seg("map-layout", o[0], mp.layout, o[1]); }).join("") + "</div></div>" +
-      '<div class="mrow"><span>Islands</span><div class="seg sm mseg">' + [["", "Random"], ["2", "2"], ["3", "3"], ["4", "4"]].map(function (o) { return seg("map-n", o[0], String(mp.n), o[1]); }).join("") + "</div></div>" +
-      '<div class="row"><button type="button" class="btn sm go" data-act="map-roll">Reroll the map</button></div>';
-  }
-  h += SFUI.daysRow(g.turns);
-  h += (SCN.random ? '<p class="note"><b>' + esc(SCN.layoutName + ", " + SCN.islands.length + " islands") + "</b> Map " + esc(g.map.seed) + "</p>" : "") +
+  var sel = function (label, act, opts, cur) { return '<label class="fld">' + label + '<select data-act="' + act + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(cur) === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>"; };
+  return '<section class="card mapcard">' + wHead("map", "Pick the map", SCN.random ? esc(SCN.layoutName) : "", 3) +
+    '<div class="wmr">' + mapPreview() + '<div class="wmc">' + wPick("Map", "map-kind", [["classic", "Classic"], ["random", "Random"]], mp.kind) +
+      (mp.kind === "random" ? '<div class="wtwo">' + sel("Layout", "map-layout", LAYOUT_OPTS, mp.layout) + sel("Islands", "map-n", [["", "Random"], ["2", "2"], ["3", "3"], ["4", "4"]], mp.n) + "</div>" + wBtn("map-roll", "dice", "Another random map") : "") +
+      SFUI.daysRow(g.turns) + "</div></div>" +
     /* the island bonuses are dealt at random each game (Captain Russell, 20 Dec 2026) */
-    '<div class="mperks">' + SCN.islands.map(function (i) { return '<span class="mperk-row">' + SFUI.islandPic(i) + SFUI.prizeIcon(i) + "<b>" + esc(i.name) + "</b><span>" + SFUI.vpx(esc(E.islandPerk(i))) + "</span></span>"; }).join("") + "</div>" +
-    '<div class="row"><button type="button" class="btn sm go" data-act="map-deal">Deal new island bonuses</button></div>' +
-    '<div class="row"><a class="btn sm" href="' + packetUrl("usa") + '" target="_blank" rel="noopener">USA packet</a><a class="btn sm" href="' + packetUrl("china") + '" target="_blank" rel="noopener">China packet</a></div>' +
-    '<p class="note">Changing the map or the bonuses starts planning over.</p></section>';
-  return h;
+    '<div class="mperks">' + SCN.islands.map(function (i) { return '<span class="mperk-row">' + SFUI.islandPic(i) + SFUI.prizeIcon(i) + "<span><b>" + esc(i.name) + "</b> " + SFUI.vpx(esc(E.islandPerk(i))) + "</span></span>"; }).join("") + "</div>" +
+    '<div class="row">' + wBtn("map-deal", "dice", "New island bonuses") + wLink(packetUrl("usa"), flagOf("usa"), "Packet", 1) + wLink(packetUrl("china"), flagOf("china"), "Packet", 1) + "</div></section>";
 }
 function packetUrl(side) {
   var m = H.game.map, p = H.game.perks; return "../packet/?side=" + side + (m ? "&map=" + encodeURIComponent([m.seed, m.layout, m.n, m.flip ? 1 : 0].join(".")) : "") +
@@ -648,40 +673,50 @@ function drawClock() {
   var ms = leftMs();
   el.textContent = !WATCHING && (H.phase === "replay" || H.phase === "plan" && ms <= 0) ? nextTxt() : H.phase === "orders" || H.phase === "plan" ? (H.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (H.left != null ? " paused" : "") : H.phase === "lobby" ? "Lobby" : H.phase === "over" ? "" : "Day " + (H.game.turn - 1) + " results";
   el.hidden = !el.textContent;
+  var big = document.querySelector("[data-wtime]"); if (big) big.textContent = el.textContent.replace("Planning ", "");
   if (window.SFSound) SFSound.clock(H.phase === "orders" && H.left == null ? ms : null);
   el.className = "clock" + ((H.phase === "orders" || H.phase === "plan") && ms != null && ms < 30000 && H.left == null ? (ms < 10000 ? " low crit" : " low") : "");
 }
+function seatCol(s, ro) {
+  return E.SEATS.map(function (st) {
+    var k = s + ":" + st.id, c = H.clients[H.seats[k]], nm = esc(st.name.split(" /")[0]);
+    return '<div class="sbrow' + (c ? "" : " open") + '">' + SFUI.img(SFUI.seatArt(st.id), "sbi", "") + '<span class="sbn"><small>' + nm + "</small><b>" + (c ? (c.bot ? "Computer" : esc(c.name)) : H.hold && H.hold[k] ? "Waiting for " + esc(H.hold[k].name) : "Open") + "</b></span>" +
+      (c && !c.bot && !ro && !WATCHING && quiet(H.seats[k]) > 75000 ? '<small class="sboff">Offline</small>' : "") +
+      (c && c.bot ? SFUI.robot(26) : c && c.key && window.D250Profile ? D250Profile.face(c.key, 26) : c ? '<span class="sbp">' + wi("person") + "</span>" : "") +
+      (c && !ro && !WATCHING ? '<button type="button" class="sbx" data-act="kick" data-seat="' + esc(k) + '" aria-label="Free the ' + NAME[s] + " " + nm + ' seat" title="Free this seat">' + wi("x") + "</button>" : "") + "</div>";
+  }).join("");
+}
 function seatBoard(ro) {
-  return '<div class="seatboard">' + E.SIDES.map(function (s) {
-    return '<div class="sbcol"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + "</p>" + E.SEATS.map(function (st) {
-      var k = s + ":" + st.id, c = H.clients[H.seats[k]];
-      return '<div class="sbrow"><span>' + esc(st.name.split(" /")[0]) + "</span>" + (c && c.bot ? SFUI.robot(22) : c && c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + (c ? (c.bot ? "Computer" : esc(c.name) + (!ro && !WATCHING && quiet(H.seats[k]) > 75000 ? ' <small class="sboff">Offline</small>' : "")) : '<small>' + (H.hold && H.hold[k] ? "Waiting for " + esc(H.hold[k].name) : "Open") + "</small>") + "</b>" +
-        (c && !ro && !WATCHING ? '<button type="button" class="lnk" data-act="kick" data-seat="' + esc(k) + '">Free</button>' : "") + "</div>";
-    }).join("") + "</div>";
-  }).join("") + "</div>";
+  return '<div class="seatboard' + (ro ? " ro" : "") + '">' + E.SIDES.map(function (s) { return '<div class="sbcol ' + s + '"><p class="ph">' + flagOf(s) + "<b>" + NAME[s] + "</b></p>" + seatCol(s, ro) + "</div>"; }).join("") + "</div>";
+}
+function seatNote() {
+  var devs = Object.keys(H.clients).filter(function (k) { return k !== TP && !H.clients[k].white; }).length, n = E.SIDES.length * SEAT_IDS.length, f = Object.keys(H.seats).filter(function (k) { return H.clients[H.seats[k]]; }).length;
+  return f + " of " + n + " seats · " + devs + (devs === 1 ? " device" : " devices");
 }
 /* only the tags change here, so nothing the White Cell is using redraws */
 var offSig = "";
 if (!WATCHING) setInterval(function () {
   var sig = Object.keys(H.seats).filter(function (k) { return quiet(H.seats[k]) > 75000; }).join(); if (sig === offSig) return; offSig = sig;
-  [].forEach.call(document.querySelectorAll(".seatboard"), function (el) { el.outerHTML = seatBoard(); });
+  [].forEach.call(document.querySelectorAll(".seatboard:not(.ro)"), function (el) { el.outerHTML = seatBoard(); });
+  [].forEach.call(document.querySelectorAll("[data-scol]"), function (el) { el.innerHTML = seatCol(el.dataset.scol); });
 }, 5000);
-function codeRow() { return '<div class="row"><button type="button" class="btn sm go" data-act="bigcode">Full screen room code</button><button type="button" class="btn sm" data-act="copy">Copy join link</button></div>'; }
-function roomCard() {
-  var url = joinUrl();
-  return '<section class="card room wroom"><h3>Room ' + esc(H.code) + "</h3>" +
-    '<p class="note">Join at <b>' + esc(url.replace(/^https?:\/\//, "").replace(/\?.*$/, "")) + "</b> with room <b>" + esc(H.code) + "</b>.</p>" + codeRow() + "</section>";
+function codeRow() { return '<div class="row">' + wBtn("bigcode", "big", "Full screen", "go") + wBtn("copy", "copy", "Copy join link") + "</div>"; }
+function joinAt() { return esc(joinUrl().replace(/^https?:\/\//, "").replace(/\?.*$/, "")); }
+function codeBox() {
+  return '<div class="lbhead"><img class="qr" src="' + qr(joinUrl()) + '" alt="QR code for the join link" width="180" height="180"><div><small>Room code</small><b class="lbcode">' + esc(H.code) + "</b><p>" + joinAt() + "</p></div></div>";
 }
+function roomCard() { return '<section class="card room wroom">' + wHead("phone", "Join the room") + codeBox() + codeRow() + "</section>"; }
 function watchUrl() { var u = new URL("./", location.href); u.search = "?watch=" + H.code + (LOCAL ? "&local=1" : ""); return u.href; }
 /* The host's White Cell screens card: who is waiting to watch, who is watching, and the link to open another screen. */
-function whiteCard() {
+function whiteCard(bare) {
   var ws = Object.keys(H.clients).filter(function (k) { return H.clients[k].white; });
-  return '<section class="card wroom"><h3>White Cell screens</h3><p class="note">On another laptop open <b>' + esc(watchUrl().replace(/^https?:\/\//, "").replace(/&local=1/, "")) + "</b>, then let it in here.</p>" +
+  var h = wHead("screen", "More White Cell screens") + '<p class="note">Another laptop can watch: open the link there, then let it in here.</p>' +
     (ws.length ? '<div class="wclist">' + ws.map(function (k) { var c = H.clients[k];
-      return '<div class="sbrow">' + (c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + esc(c.name) + "</b>" +
+      return '<div class="sbrow">' + (c.key && window.D250Profile ? D250Profile.face(c.key, 26) : "") + "<b>" + esc(c.name) + "</b>" +
         (c.ok ? '<small class="wcok">Watching</small><button type="button" class="lnk" data-act="wc-drop" data-cid="' + esc(k) + '">Remove</button>'
           : '<button type="button" class="btn sm go" data-act="wc-ok" data-cid="' + esc(k) + '">Let in</button><button type="button" class="lnk" data-act="wc-drop" data-cid="' + esc(k) + '">Turn away</button>') + "</div>"; }).join("") + "</div>" : "") +
-    '<div class="row"><button type="button" class="btn sm" data-act="wc-copy">Copy White Cell link</button></div></section>';
+    '<div class="row">' + wBtn("wc-copy", "copy", "Copy White Cell link") + "</div>";
+  return bare ? '<div class="wsub">' + h + "</div>" : '<section class="card wroom">' + h + "</section>";
 }
 function phaseTitle() { var ph = H.phase; return ph === "over" && SFFX.busy() ? "Day " + H.game.turn + " results" : ph === "lobby" ? "Lobby" : ph === "plan" ? "Mission planning" : ph === "over" ? "Game over" : "Day " + H.game.turn + " of " + H.game.turns; }
 /* A White Cell screen's panel: what is happening, read only (the host laptop runs the clock and the match). */
@@ -699,7 +734,7 @@ function balanceCard() {
   var cell = function (s) { return '<div class="bal-s ' + s + '"><b>' + esc(NAME[s]) + " " + SFUI.vpi(s) + " " + (vp[s] || 0) + "</b><span>" + isl(s) + (isl(s) === 1 ? " island · " : " islands · ") + air(s) + " aircraft</span></div>"; };
   var h = '<section class="card balc"><div class="bal">' + cell("usa") + '<div class="bal-bar" title="Share of all Victory Points"><i class="usa" style="width:' + (share * 100).toFixed(1) + '%"></i><i class="china"></i></div>' + cell("china") + "</div>";
   var hist = (WATCHING ? H.vpHist : H.snaps.map(function (q) { return [q.t, q.vp]; })) || [];
-  if (hist.length) {   /* the first entry is the start, before day 1 */
+  if (hist.length > 1) {   /* the first entry is the start, before day 1 */
     var pts = hist, max = Math.max(4, Math.max.apply(null, pts.map(function (p) { return Math.max(p[1].usa || 0, p[1].china || 0); })));
     var n = Math.max(pts.length - 1, 1), Wd = 300, Ht = 46;
     var line = function (s) { return pts.map(function (p, i) { return (i ? "L" : "M") + (i / n * Wd).toFixed(1) + " " + (Ht - (p[1][s] || 0) / max * Ht).toFixed(1); }).join(" "); };
@@ -711,8 +746,8 @@ function balanceCard() {
 }
 function watchPanel() {
   var ph = H.phase, h = balanceCard() + '<section class="card"><h3>' + phaseTitle() + '</h3><p class="note">A White Cell screen: it watches both staffs. The host laptop runs the clock and the match.</p>' + (ph !== "lobby" ? planProg() : "") + "</section>";
-  if (!H.game.over && ph !== "lobby" && ph !== "plan") h += '<section class="card"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + " cards left.</p></section>";
-  if (ph !== "lobby" && ph !== "plan") h += '<section class="card wroom"><h3>Seats</h3>' + seatBoard(true) + "</section>";
+  if (!H.game.over && ph !== "lobby" && ph !== "plan") h += '<section class="card">' + wHead("bolt", "Injects", (H.game.deck || []).length + " cards left") + "</section>";
+  if (ph !== "lobby" && ph !== "plan") h += '<section class="card wroom">' + wHead("people", "Seats") + seatBoard(true) + "</section>";
   return h;
 }
 /* One screen, no page scroll (Captain Russell, 23 Dec 2026): before day 1 the cards sit in two columns beside the room
@@ -722,43 +757,52 @@ var wtab = "match";
 function drawTabs() {
   var prep = H.phase === "lobby" || H.phase === "plan", el = $("wctabs"), side = $("side");
   el.hidden = prep; side.dataset.tab = prep ? "" : wtab;
-  el.innerHTML = [["match", "Match"], ["room", "Room"], ["log", "Log"]].map(function (q) {
-    return '<button type="button" role="tab" data-wt="' + q[0] + '" aria-selected="' + (wtab === q[0]) + '" aria-pressed="' + (wtab === q[0]) + '">' + q[1] + "</button>"; }).join("");
+  el.innerHTML = [["match", "Match", "clock"], ["room", "Room", "people"], ["log", "Log", "list"]].map(function (q) {
+    return '<button type="button" role="tab" data-wt="' + q[0] + '" aria-selected="' + (wtab === q[0]) + '" aria-pressed="' + (wtab === q[0]) + '">' + wi(q[2]) + q[1] + "</button>"; }).join("");
 }
 $("wctabs").addEventListener("click", function (e) { var b = e.target.closest("[data-wt]"); if (!b) return; wtab = b.dataset.wt; drawTabs(); $("side").scrollTop = 0; });
 /* a click on the map or the scores is explained on the Match tab */
 [$("map"), $("score"), $("supply")].forEach(function (el) { el.addEventListener("click", function () { if (wtab !== "match") { wtab = "match"; drawTabs(); } }); });
-$("lobby").addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (b) onPanel(b.dataset.act, b); });
-function seatsCard(prep) {
-  var devs = Object.keys(H.clients).filter(function (k) { return k !== TP && !H.clients[k].white; }).length, anyTP = Object.keys(H.seats).some(isTP);
-  /* before day 1 the seat board is on the lobby board beside this panel */
-  return '<section class="card wroom"><h3>Seats</h3>' + (prep ? "" : seatBoard()) + '<p class="note">' + devs + " device" + (devs === 1 ? "" : "s") + " in the room.</p>" +
-    '<div class="row"><button type="button" class="btn sm" data-act="tp-on">Fill open seats with computers</button>' + (anyTP ? '<button type="button" class="btn sm" data-act="tp-off">Remove computers</button>' : "") + "</div>" +
-    '<div class="tpstyle">' + E.SIDES.map(function (sd) { var cur = (H.tpLevel && H.tpLevel[sd]) || "normal";
-      return '<label class="fld"><span><span class="dot ' + sd + '"></span>' + NAME[sd] + ' computer difficulty</span><select data-act="tp-level" data-side="' + sd + '">' +
-        [["easy", "Easy"], ["normal", "Normal"]].map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>"; }).join("") +
-      E.SIDES.map(function (sd) { var cur = (H.tpStyle && H.tpStyle[sd]) || "balanced";
-      return '<label class="fld"><span><span class="dot ' + sd + '"></span>' + NAME[sd] + ' computer style</span><select data-act="tp-style" data-side="' + sd + '">' +
-        [["balanced", "Balanced"], ["aggressive", "Aggressive"], ["defensive", "Defensive"]].map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>"; }).join("") + "</div>" +
-    '<div class="row"><a class="lnk" href="' + esc(benchUrl()) + '" target="_blank" rel="noopener">Play every seat yourself</a></div></section>';
+$("lobby").addEventListener("click", function (e) { var b = e.target.closest("button[data-act]"); if (b && !b.disabled) onPanel(b.dataset.act, b); });
+$("lobby").addEventListener("change", function (e) { var b = e.target.closest("input[data-act],select[data-act]"); if (b) onPanel(b.dataset.act, b); });
+/* how each side's computer seats play, and filling the open ones */
+function botSide(sd) {
+  return wPick(SFUI.robot(20) + "Level", "tp-level", [["easy", "Easy"], ["normal", "Normal"]], (H.tpLevel && H.tpLevel[sd]) || "normal", ' data-side="' + sd + '"') +
+    '<label class="wpk"><span>Style</span><select data-act="tp-style" data-side="' + sd + '" aria-label="' + NAME[sd] + ' computer style">' + [["balanced", "Balanced"], ["aggressive", "Aggressive"], ["defensive", "Defensive"]].map(function (o) { return '<option value="' + o[0] + '"' + (((H.tpStyle && H.tpStyle[sd]) || "balanced") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
 }
+function botRow() {
+  return '<div class="row">' + wBtn("tp-on", "", SFUI.robot(20) + "Fill open seats with computers") + (Object.keys(H.seats).some(isTP) ? wBtn("tp-off", "x", "Remove computers") : "") + '<a class="lnk" href="' + esc(benchUrl()) + '" target="_blank" rel="noopener">Play every seat yourself</a></div>';
+}
+function botBox() { return '<div class="wbots">' + E.SIDES.map(function (sd) { return "<div>" + botSide(sd) + "</div>"; }).join("") + "</div>" + botRow(); }
+function seatsCard() { return '<section class="card wroom">' + wHead("people", "Seats", seatNote()) + seatBoard() + botBox() + "</section>"; }
+function endBtn() { return '<button type="button" class="lnk" data-act="end">End the match now</button>'; }
 function panelHtml() {
+  var ph = H.phase, over = H.game.over;
+  if (ph === "lobby" || ph === "plan") return "";   /* these fill #lobby instead */
   if (WATCHING) return watchPanel();
-  var ph = H.phase, prep = ph === "lobby" || ph === "plan", over = H.game.over;
-  var end = over || ph === "lobby" ? "" : '<button type="button" class="lnk" data-act="end">End the match now</button>';
-  if (prep) return '<div class="wcols"><div>' + phaseCard() + (ph === "lobby" ? seatsCard(true) + whiteCard() : "") + "</div><div>" + (ph === "lobby" ? mapCard() : seatsCard(true) + whiteCard()) + '<div class="row">' + end + "</div></div></div>";
-  var h = balanceCard() + phaseCard();
-  if (!over) h += '<section class="card injc"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + ' cards left.</p>' +
-    '<button type="button" class="btn sm" data-act="inject"' + (SFFX.busy() ? " disabled" : "") + '>Release the next inject now</button></section>';
-  return h + (over ? "" : roomCard()) + seatsCard() + whiteCard() + '<div class="row wroom"><button type="button" class="btn sm" data-act="savegame">Save game</button><button type="button" class="btn sm" data-act="loadgame">Load a saved game</button>' + end + "</div>";
+  var h = phaseCard();
+  if (!over) h += '<section class="card injc">' + wHead("bolt", "Injects", (H.game.deck || []).length + " cards left") + wBtn("inject", "play", "Release the next one now", "", SFFX.busy() ? " disabled" : "") + "</section>";
+  return h + (over ? "" : roomCard()) + seatsCard() + whiteCard() + '<section class="card wroom">' + wHead("save", "This match") + '<div class="row">' + saveBtn() + wBtn("loadgame", "load", "Load a saved game") + (over ? "" : endBtn()) + "</div></section>";
 }
-/* The lobby board (20 Dec 2026): before day 1 the White Cell screen shows the room, not the map, so a projector never
-   shows the map early. */
-function lobbyBoard() {
-  var url = joinUrl(), plan = H.phase === "plan";
-  return '<div class="lbhead"><img class="qr" src="' + qr(url) + '" alt="QR code for the join link" width="180" height="180"><div><small>Room code</small><b class="lbcode">' + esc(H.code) + "</b>" +
-    "<p>" + esc(url.replace(/^https?:\/\//, "").replace(/\?.*$/, "")) + "</p>" +
-    (WATCHING ? '<p class="lbph">' + (plan ? "Mission planning" : "Waiting for the White Cell to start planning") + "</p>" : "") + (WATCHING ? "" : codeRow()) + "</div></div>" + seatBoard();
+/* Before day 1 the White Cell screen is the lobby, then the planning board. */
+function lobbyBoard() { return H.phase === "plan" ? planBoard() : WATCHING ? watchLobby() : lobbyHtml(); }
+function lobbyHtml() {
+  return banners() + '<div class="wlob"><section class="card">' + wHead("phone", "Cadets join", "", 1) + codeBox() + codeRow() + whiteCard(true) + "</section>" +
+    '<section class="card">' + wHead("people", "Fill the seats", seatNote(), 2) + seatBoard() + botBox() + "</section>" + mapCard() +
+    '<section class="card wgo">' + wHead("play", "Start", "", 4) + wPick("Minutes to plan", "plansecs", [[600, "10"], [900, "15"], [1200, "20"], [1500, "25"], [1800, "30"]], H.planSecs) +
+      '<button type="button" class="btn go wstart" data-act="plan">' + wi("play") + "<span>Start planning</span></button>" +
+      '<div class="wtools">' + wLink("../brief/", "slides", "Intro brief", 1) + (DESK ? "" : wLink("../desk/" + (LOCAL ? "?local=1" : ""), "grid", "Run several matches")) + wBtn("loadgame", "load", "Load a saved game") + "</div></section></div>";
+}
+function watchLobby() {
+  return '<div class="wlob two"><section class="card">' + wHead("phone", "Join the room") + codeBox() + '<p class="lbph">Waiting for the White Cell to start planning</p></section><section class="card">' + wHead("people", "Seats", seatNote()) + seatBoard(true) + "</section></div>";
+}
+function planBoard() {
+  var bar = WATCHING ? "" : '<div class="row">' + pauseBtn() + wBtn("more5", "plus", "5 minutes") + saveBtn() + '</div><div class="wset">' + secsSel() + autoBox() + '</div><button type="button" class="btn go wstart" data-act="start">' + wi("play") + "<span>Start day 1</span></button>";
+  return banners() + '<section class="card wclk">' + wHead("clock", "Mission planning") + '<b class="wtime" data-wtime></b>' + bar + '</section><div class="wlob' + (WATCHING ? " two" : "") + '">' +
+    E.SIDES.map(function (s) { var p = SFPlan.fix(H.plans[s]), q = SFPlan.progress(p);
+      return '<section class="card wside ' + s + '"><header class="wch">' + flagOf(s) + "<h3>" + NAME[s] + "</h3><small>" + q.filter(function (x) { return x.done; }).length + " of " + q.length + " steps done</small></header>" + stepTiles(p) + coaLine(p, s, planBtn(s)) +
+        '<div class="sbcol wide ' + s + '"' + (WATCHING ? "" : ' data-scol="' + s + '"') + ">" + seatCol(s, WATCHING) + "</div>" + (WATCHING ? "" : '<div class="wbots">' + botSide(s) + "</div>") + "</section>"; }).join("") +
+    (WATCHING ? "" : '<section class="card">' + wHead("phone", "Join the room", seatNote()) + codeBox() + codeRow() + botRow() + whiteCard(true) + '<div class="row">' + endBtn() + "</div></section>") + "</div>";
 }
 /* Full screen room code (20 Dec 2026): the code, the QR code and the join link, big, for the projector. Esc or a click closes it. */
 function bigCode() {
@@ -771,27 +815,29 @@ function bigCode() {
   document.body.appendChild(el); el.focus();
 }
 var resetArmed = 0, endArmed = 0;
+/* a button's words, leaving its icon */
+function say(t, x) { (t.querySelector("span") || t).textContent = x; }
 function onPanel(act, t) {
   /* a White Cell screen may open the plans and the room code, nothing that changes the match */
   if (WATCHING && !(act === "opord" || act === "bigcode" || (act && act.indexOf("p-") === 0))) return;
   if (act === "wc-ok" || act === "wc-drop") { var wc = H.clients[t.dataset.cid]; if (!wc || !wc.white) return;
     if (act === "wc-ok") wc.ok = true; else { delete H.clients[t.dataset.cid]; if (net) net.send(t.dataset.cid, {t: "wstate", ok: false, code: H.code, gone: true}); }
     return pushAll(); }
-  if (act === "wc-copy") { try { navigator.clipboard.writeText(watchUrl()); t.textContent = "Copied"; } catch (e) {} return; }
+  if (act === "wc-copy") { try { navigator.clipboard.writeText(watchUrl()); say(t, "Copied"); } catch (e) {} return; }
   if (act === "inject") return releaseInject();
   if (act === "savegame") return saveGame();
   if (act === "loadgame") {
-    if (H.phase !== "lobby" && now() - loadArmed > 4000) { loadArmed = now(); t.textContent = "Press again: it replaces this match"; setTimeout(function () { if (t.isConnected) t.textContent = "Load a saved game"; }, 4000); return; }
+    if (H.phase !== "lobby" && now() - loadArmed > 4000) { loadArmed = now(); say(t, "Press again: it replaces this match"); setTimeout(function () { if (t.isConnected) say(t, "Load a saved game"); }, 4000); return; }
     loadArmed = 0; return $("loadFile").click();
   }
   if (act === "end") {
-    if (now() - endArmed > 3000) { endArmed = now(); t.textContent = "Press again to end and score the match"; setTimeout(function () { if (t.isConnected) t.textContent = "End the match now"; }, 3000); return; }
+    if (now() - endArmed > 3000) { endArmed = now(); say(t, "Press again to end and score the match"); setTimeout(function () { if (t.isConnected) say(t, "End the match now"); }, 3000); return; }
     endArmed = 0; return endMatch();
   }
   if (act === "start") {
     /* a staff with people at the JFACC or A5/A9 seat and no COA or perk locked in plays without it: ask once more (21 Dec 2026) */
     var noCoa = H.game.turn === 1 && H.phase === "plan" ? noPlan() : [];
-    if (noCoa.length && now() - (onPanel.startArmed || 0) > 4000) { onPanel.startArmed = now(); setTimeout(function () { if (t.isConnected) t.textContent = "Start day 1"; }, 4000); t.textContent = "No COA and perk locked in for " + noCoa.map(function (sd) { return NAME[sd]; }).join(" and ") + ". Press again to start anyway"; return; }
+    if (noCoa.length && now() - (onPanel.startArmed || 0) > 4000) { onPanel.startArmed = now(); setTimeout(function () { if (t.isConnected) say(t, "Start day 1"); }, 4000); say(t, "No COA and perk locked in for " + noCoa.map(function (sd) { return NAME[sd]; }).join(" and ") + ". Press again to start anyway"); return; }
     if (H.phase === "replay" && SFFX.busy()) return;
     onPanel.startArmed = 0; return startTurn();
   }
@@ -801,7 +847,7 @@ function onPanel(act, t) {
     E.SIDES.forEach(function (s) { var k = s + ":A5"; if (!H.clients[H.seats[k]]) { H.clients[TP] = H.clients[TP] || {name: "Computer", key: "", seen: now(), bot: true}; H.seats[k] = TP; } });
     tpPick(); return pushAll(); }
   if (act === "bigcode") return bigCode();
-  if (act === "plansecs") { H.planSecs = +t.value; save(); return; }
+  if (act === "plansecs") { H.planSecs = +t.dataset.v; return pushAll(); }
   if (act === "more5") { if (H.left != null) H.left += 300000; else H.deadline += 300000; return pushAll(); }
   if (act === "opord") return PL.showDoc(SFPlan.briefDoc(H.plans[t.dataset.side], t.dataset.side));
   if (act && act.indexOf("p-") === 0) return PL.act(act, t);
@@ -810,20 +856,20 @@ function onPanel(act, t) {
   if (act === "more") { if (H.left != null) H.left += 60000; else H.deadline += 60000; return pushAll(); }
   if (act === "map-deal") return setMap(true);
   if (act === "map-kind") { if (mapPick().kind === t.dataset.v) return; mapPick().kind = t.dataset.v; return setMap(); }
-  if (act === "map-layout") { mapPick().layout = t.dataset.v; return setMap(); }
-  if (act === "map-n") { mapPick().n = t.dataset.v; return setMap(); }
+  if (act === "map-layout") { mapPick().layout = t.value; return setMap(); }
+  if (act === "map-n") { mapPick().n = t.value; return setMap(); }
   if (act === "map-roll") return setMap();
   if (act === "days") { if (H.phase === "lobby" && E.setDays(H.game, t.value)) pushAll(); return; }
-  if (act === "secs") { H.secs = +t.value; save(); return; }
+  if (act === "secs") { H.secs = +t.dataset.v; return pushAll(); }
   if (act === "auto") { H.auto = t.checked; H.wait = false; nextAt = 0; return pushAll(); }
   if (act === "hold") { H.wait = true; nextAt = 0; return pushAll(); }
   if (act === "quick") { H.quick = t.checked; save(); return; }
   if (act === "tp-on") return fillTestPlayers(true);
   if (act === "tp-off") return fillTestPlayers(false);
-  if (act === "tp-level") { H.tpLevel = H.tpLevel || {}; H.tpLevel[t.dataset.side] = t.value; save(); return; }
+  if (act === "tp-level") { H.tpLevel = H.tpLevel || {}; H.tpLevel[t.dataset.side] = t.dataset.v; return pushAll(); }
   if (act === "tp-style") { H.tpStyle = H.tpStyle || {}; H.tpStyle[t.dataset.side] = t.value; save(); return; }
   if (act === "kick") { delete H.seats[t.dataset.seat]; return pushAll(); }
-  if (act === "copy") { try { navigator.clipboard.writeText(joinUrl()); t.textContent = "Copied"; } catch (e) {} return; }
+  if (act === "copy") { try { navigator.clipboard.writeText(joinUrl()); say(t, "Copied"); } catch (e) {} return; }
 }
 function drawTop() {
   var g = H.game;
@@ -849,7 +895,12 @@ function render() {
   var prep = H.phase === "lobby" || H.phase === "plan";
   $("mapcol").hidden = prep; $("lobby").hidden = !prep; $("viewSeg").hidden = prep;
   document.querySelector(".sfhost").classList.toggle("prep", prep); drawTabs(); fitHost();
-  if (prep) { var lb = lobbyBoard(); if ($("lobby").dataset.sig !== lb) { $("lobby").innerHTML = lb; $("lobby").dataset.sig = lb; } }
+  $("side").hidden = prep; $("stages").hidden = !prep;
+  $("stages").innerHTML = [["phone", "Lobby", "lobby"], ["map", "Planning", "plan"], ["play", "Days 1 to " + H.game.turns, ""], ["flag", "Debrief", ""]].map(function (q) { return '<li' + (q[2] === H.phase ? ' aria-current="step"' : "") + ">" + wi(q[0]) + q[1] + "</li>"; }).join("");
+  if (prep) { var L = $("lobby"), lb = lobbyBoard(); if (L.dataset.sig !== lb) {
+    /* a redraw keeps the button or box in use */
+    var a = L.contains(document.activeElement) ? document.activeElement.dataset : null, q = a && a.act ? '[data-act="' + a.act + '"]' + (a.v != null ? '[data-v="' + a.v + '"]' : "") + (a.side ? '[data-side="' + a.side + '"]' : "") : "";
+    L.innerHTML = lb; L.dataset.sig = lb; drawClock(); if (q && L.querySelector(q)) L.querySelector(q).focus({preventScroll: true}); } }
   ui.redraw(); drawLog(); if (H.phase === "over" || !$("aar").hidden) PL.drawAar();
 }
 
