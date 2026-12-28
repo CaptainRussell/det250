@@ -270,7 +270,7 @@
           <div class="abs in" style="left:560px;top:58px;--d:.2"><div style="font:800 34px var(--font);margin-bottom:12px">AFAS 3420 - ${esc(L.name)}</div><div class="k">Room code</div><div class="code">${ROOM.code}</div>
             <div class="lab" style="font-size:24px;margin-top:8px">${esc(ROOM.joinUrl().replace(/^https?:\/\//, '').replace(/afas-3420\/join\/.*$/, 'join'))}</div></div>
           <ol class="abs jsteps" style="left:560px;top:360px;width:980px">${ST.map(([ic, t, d], i) => `<li class="in" style="--d:${0.3 + i * 0.15}"><i>${i + 1}</i>${svg(ic, 72)}<b>${t}</b><span>${d}</span></li>`).join('')}</ol>
-          <div class="abs in" style="left:560px;top:596px;width:980px;--d:.35"><div class="k" id="jn"></div><div class="crew" id="crew"></div></div>
+          <div class="abs in" style="left:560px;top:614px;width:980px;--d:.35"><div class="k" id="jn"></div><div class="crew" id="crew"></div></div>
           <div class="abs in" style="left:80px;top:570px;width:440px;--d:.5;display:flex;flex-direction:column;align-items:flex-start;gap:10px">
             <button type="button" class="pillbtn" id="bots"></button><button type="button" class="pillbtn" id="rst">Start over with a new room</button></div>`;
         const seen = new Set();
