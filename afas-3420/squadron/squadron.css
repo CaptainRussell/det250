@@ -44,6 +44,7 @@ button{font:inherit;color:inherit}
 @keyframes in{from{transform:translateX(30px);opacity:0}}
 #card .big{display:block;width:190px;height:190px;margin:0 auto 12px;border-radius:18px}
 #card h2{margin:0;font-size:21px;text-align:center}
+#card .rk{width:34px;height:34px;margin-right:9px;object-fit:contain;vertical-align:middle}
 #card .ti{margin:2px 0 12px;text-align:center;color:var(--d250-soft);font-size:15px}
 #card .ti span{margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--d250-surface-2);font-size:12px;font-weight:700}
 #card h3{margin:14px 0 5px;font-size:14px;color:var(--d250-gold)}

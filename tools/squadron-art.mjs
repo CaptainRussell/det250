@@ -1,6 +1,6 @@
 /* Draws the portraits of the made-up 250 COS: node tools/squadron-art.mjs [id ...]
  * Reads each person's `look` in afas-3420/squadron/squadron.js and writes afas-3420/squadron/art/<id>.svg (240 x 240). To use a photo
- * instead, put it in that folder and name it in the person's `pic` (say 'stone.webp'). The uniform patch, tapes and badges are simplified on purpose. */
+ * instead, put it in that folder and name it in the person's `pic` (say 'stone.webp'). Ranks are the real insignia (art/rank/). */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,13 +15,11 @@ const HAIR = [['#1b1614', '#3a302b'], ['#3a271c', '#5b4030'], ['#5f4128', '#8360
 const BG = { c: ['#2b4a7c', '#16294a'], a: ['#8a5a1e', '#45290c'], b: ['#1f6e6c', '#0d3636'] };
 const f = (n) => +n.toFixed(1);
 
-function rank(r, x, y) { // simplified rank on the chest tab
-  const s = '#2c2a20', st = (n, up) => Array.from({ length: n }, (_, i) => `<path d="M${x - 9} ${y + 3 - i * 3.1}l9 4 9-4" />`).join('') + Array.from({ length: up || 0 }, (_, i) => `<path d="M${x - 7} ${y - 7 - i * 3}l7-3 7 3"/>`).join('');
-  const line = (d) => `<g fill="none" stroke="${s}" stroke-width="1.7">${d}<circle cx="${x}" cy="${y + 1}" r="1.6" fill="${s}" stroke="none"/></g>`;
-  const bar = (o) => `<rect x="${x + o - 2}" y="${y - 6}" width="4" height="13" rx=".8" fill="${s}"/>`;
-  const leaf = `<path d="M${x} ${y + 8}v-5M${x} ${y + 3}c-9 2-11-6-6-7-3-5 3-7 6-4 3-3 9-1 6 4 5 1 3 9-6 7z" fill="${s}" stroke="${s}"/>`;
-  return { 'A1C': line(st(2)), SrA: line(st(3)), SSgt: line(st(4)), TSgt: line(st(5)), MSgt: line(st(5, 1)), SMSgt: line(st(5, 2)), CMSgt: line(st(5, 3)), '2d Lt': bar(0).replace(s, '#8a6428'), '1st Lt': bar(0), Capt: bar(-4) + bar(4), Maj: leaf, 'Lt Col': leaf }[r] || '';
-}
+// real insignia, the same pictures as the Cyberwarfare briefing: art/rank/<rank>.png, and <rank>-ocp.png as sewn on the OCP
+// (spice brown thread, and black for 1st Lt, Capt, Lt Col and Col)
+const rankKey = (p) => p.title === 'First Sergeant' ? 'first' : p.rank.toLowerCase().replace(' ', '-');
+const png = (k) => 'data:image/png;base64,' + fs.readFileSync(path.join(DIR, 'art/rank', k + '.png')).toString('base64');
+const insignia = (k, x, y, w, h, extra) => `<image href="${png(k)}" x="${f(x - w / 2)}" y="${f(y - h / 2)}" width="${w}" height="${h}" ${extra || ''}/>`;
 
 function draw(id, p) {
   const L = Object.assign({ skin: 1, hair: 'part', hc: 0, jaw: 0.76, wide: 1, old: 0, mood: 'calm' }, p.look), F = L.sex === 'F';
@@ -52,12 +50,12 @@ function draw(id, p) {
     if (L.civ !== 'cardigan') out.push(`<path d="M100 164l-16 14 24 20 12-16zM140 164l16 14-24 20-12-16z" fill="${C}" stroke="#0004" stroke-width="2"/><path d="M120 184v56" stroke="#0004" stroke-width="2"/><g fill="#efe6d8"><circle cx="124" cy="204" r="2"/><circle cx="124" cy="224" r="2"/></g>`);
   } else if (L.blues) {
     out.push(`<path d="${cloth}" fill="#22345a"/><path d="M92 172l28 50 28-50-10-8h-36z" fill="#d6e2f1"/>`, neck, `<path d="M102 163l-9 9 17 18 10-10zM138 163l9 9-17 18-10-10z" fill="#e6eef8" stroke="#a9b9d0" stroke-width="1"/><path d="M114 181h12l-2 9 5 38-9 12-9-12 5-38z" fill="#15213f"/><path d="M91 171l-18 14 14 12-7 6 34 37h6zM149 171l18 14-14 12 7 6-34 37h-6z" fill="#1b2a4b" stroke="#101a33" stroke-width="1"/>
-      <g transform="translate(150 206)">${[['#8c1d3f', '#fff'], ['#f2c230', '#1f4f9e'], ['#c9ccd2', '#24449a']].map(([a, b], i) => `<rect y="${i * 7}" width="34" height="6" fill="${a}"/><rect x="8" y="${i * 7}" width="5" height="6" fill="${b}"/><rect x="21" y="${i * 7}" width="5" height="6" fill="${b}"/>`).join('')}</g><rect x="54" y="208" width="34" height="9" rx="1.5" fill="#10182c"/><text x="71" y="215.200" font="" font-family="Arial,sans-serif" font-size="7" font-weight="700" fill="#e8ecf4" text-anchor="middle">${p.last.toUpperCase()}</text>
-      <path d="M46 191q10-6 22-7l4 8q-12 2-22 8zM194 191q-10-6-22-7l-4 8q12 2 22 8z" fill="#8f97a8"/>`);
+      <g transform="translate(150 206)">${[['#8c1d3f', '#fff'], ['#f2c230', '#1f4f9e'], ['#c9ccd2', '#24449a']].map(([a, b], i) => `<rect y="${i * 7}" width="34" height="6" fill="${a}"/><rect x="8" y="${i * 7}" width="5" height="6" fill="${b}"/><rect x="21" y="${i * 7}" width="5" height="6" fill="${b}"/>`).join('')}</g><rect x="50" y="216" width="38" height="11" rx="1.5" fill="#d5d9df" stroke="#8d95a2" stroke-width=".8"/><text x="69" y="224.4" font-family="Arial,sans-serif" font-size="7.5" font-weight="700" fill="#1c3a7a" text-anchor="middle">${p.last.toUpperCase()}</text>
+      ${[-1, 1].map((d) => `<g transform="translate(${120 + d * 65} 187) rotate(${d * 17})"><path d="M${d * -17} -12.500h${d * 34}q${d * 5} 12.500 0 25h${d * -34}z" fill="#1b2a4b" stroke="#0f1830" stroke-width="1.2"/>${p.rank === 'Col' ? insignia('col', d * 2, 0, 33, 17, d > 0 ? '' : 'transform="scale(-1 1)"') : insignia(rankKey(p), 0, 0, 23, 23, `transform="translate(${d * 3} 0) rotate(${d * -90})"`)}</g>`).join('')}`);
   } else {
     out.push(`<path d="${cloth}" fill="url(#ocp)"/><path d="M103 164h34l-4 24h-26z" fill="#a08a63"/>`, neck, `<path d="M102 160l-18 14 22 24 14-14zM138 160l18 14-22 24-14-14z" fill="url(#ocp)" stroke="#5b553d" stroke-width="1.600"/><path d="M120 184v56" stroke="#5b553d" stroke-width="2.500"/>
-      <rect x="107" y="203" width="26" height="25" rx="2" fill="#a99b74" stroke="#6b6447"/>${rank(p.rank, 120, 217)}
-      <g font-family="Arial,sans-serif" font-size="8.500" font-weight="700" fill="#2f3b2a" text-anchor="middle"><rect x="48" y="205" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="74" y="213.700">${p.last.toUpperCase()}</text><rect x="140" y="205" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="166" y="213.700" font-size="6">U.S. AIR FORCE</text></g>`);
+      <rect x="102" y="198" width="36" height="38" rx="2" fill="#b3a47c" stroke="#6b6447"/>${insignia(rankKey(p) + '-ocp', 120, 217, 31, /Lt|Capt|Maj/.test(p.rank) ? 27 : 33)}
+      <g font-family="Arial,sans-serif" font-size="8.500" font-weight="700" fill="#2f3b2a" text-anchor="middle"><rect x="46" y="205" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="72" y="213.700">${p.last.toUpperCase()}</text><rect x="142" y="205" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="168" y="213.700" font-size="6">U.S. AIR FORCE</text></g>`);
   }
 
   // head

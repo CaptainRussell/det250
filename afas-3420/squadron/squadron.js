@@ -15,7 +15,7 @@ window.SQUADRON = {
   // how each possible commander leads: used by every later lesson, so keep them true to officers.js in lesson 1
   style: {
     hayes: { line: 'What\'s the number?', is: 'Results first. Decides fast and usually alone, and posts every flight\'s numbers by the front door.', miss: 'Hears about people problems last.' },
-    cole: { line: 'Who needs a hand?', is: 'People first. Walks the floor every morning and knows everyone\'s kids by name.', miss: 'Puts off hard calls and bends rules for people she likes.' },
+    cole: { line: 'Who needs a hand?', is: 'People first. Walks the floor every morning and knows everyone\'s kids by name.', miss: 'Puts off hard calls and bends rules for people he likes.' },
     price: { line: 'Bad news first.', is: 'The truth first. Tells the wing exactly how things are, even when it makes the squadron look bad.', miss: 'So blunt that people stop asking him for help.' },
   },
   group: { name: '230th Cyberspace Operations Group', short: '230 COG' },
@@ -24,8 +24,8 @@ window.SQUADRON = {
     frank: { rank: 'Col', first: 'Victor', last: 'Frank', title: 'Group Commander', des: '230 COG/CC', duties: ['Commands the group that the 250th belongs to', 'Hires each squadron commander and writes their evaluation', 'Handles the most serious problems, when a squadron can\'t'], about: 'Asks one question and then waits. People have been known to answer things they weren\'t asked.', look: { skin: 1, hair: 'horseshoe', hc: 4, old: 2, blues: 1, mood: 'grump', wide: 1.05, jaw: 0.86 } },
 
     hayes: { rank: 'Lt Col', first: 'Daniel', last: 'Hayes', title: 'Commander', des: 'CC', boss: 'frank', look: { skin: 1, hair: 'part', hc: 2, blues: 1, jaw: 0.78, bg: 0 } },
-    cole: { rank: 'Lt Col', first: 'Grace', last: 'Cole', title: 'Commander', des: 'CC', boss: 'frank', look: { sex: 'F', skin: 5, hair: 'bun', hc: 0, blues: 1, mood: 'smile', bg: 0 } },
-    price: { rank: 'Lt Col', first: 'Owen', last: 'Price', title: 'Commander', des: 'CC', boss: 'frank', look: { skin: 2, hair: 'thin', hc: 5, blues: 1, old: 1, wide: 1.05, bg: 0 } },
+    cole: { rank: 'Lt Col', first: 'Garrett', last: 'Cole', title: 'Commander', des: 'CC', boss: 'frank', look: { skin: 1, hair: 'flat', hc: 6, blues: 1, jaw: 0.84, wide: 1.03, bg: 0 } },
+    price: { rank: 'Lt Col', first: 'Owen', last: 'Price', title: 'Commander', des: 'CC', boss: 'frank', look: { skin: 1, hair: 'thin', hc: 4, blues: 1, old: 1, wide: 1.05, bg: 0 } },
 
     reyes: { rank: 'Maj', first: 'Nathan', last: 'Reyes', title: 'Director of Operations', des: 'DO', boss: 'cc', duties: ['Runs the mission every day and is second in charge', 'Leads both flight commanders', 'Approves each mission before a crew starts it'], about: 'The most trusted officer in the building. He\'s due to move within the year.', look: { skin: 3, hair: 'fade', hc: 0, jaw: 0.8 } },
     stone: { rank: 'CMSgt', first: 'Denise', last: 'Stone', title: 'Senior Enlisted Leader', des: 'SEL', boss: 'cc', duties: ['Advises the commander on everything that affects enlisted members', 'Looks after enlisted training, careers and assignments', 'Mentors the senior NCOs'], about: '26 years in. She can tell you who\'s having a bad week before they know it.', look: { sex: 'F', skin: 5, hair: 'crop', hc: 4, old: 1 } },

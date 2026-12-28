@@ -25,12 +25,13 @@
       <div class="cmd"><div class="side l">${['stone', 'vega'].map((k) => card(k)).join('')}</div>${boss1}<div class="side r">${['reyes', 'shaw'].map((k) => card(k)).join('')}</div></div>
       <div class="staff">${['wells', 'dunn', 'grady', 'pike'].map((k) => card(k)).join('')}</div><div class="fls">${flight('a')}${flight('b')}</div>`;
   }
+  const rk = (p) => 'art/rank/' + (p.title === 'First Sergeant' ? 'first' : p.rank.toLowerCase().replace(' ', '-')) + '.png'; // the real insignia
   function show(id) {
     const c = $('card'); open = id; document.querySelectorAll('.p.on').forEach((e) => e.classList.remove('on'));
     if (!id) { c.hidden = true; link(''); return; }
     const p = P[id], st = Q.style[id], b = boss(id), u = under(id), mini = (k) => `<button type="button" class="m" data-id="${k}"><img src="${pic(k)}" alt="" width="34" height="34"><span>${name(k)}</span></button>`;
     document.querySelectorAll(`#chart [data-id="${id}"]`).forEach((e) => e.classList.add('on'));
-    c.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><img class="big" src="${pic(id)}" alt="Portrait of ${esc(name(id))}"><h2 id="cn">${p.rank} ${p.first} ${p.last}</h2><p class="ti">${esc(p.title)}<span>${esc(p.des)}</span></p>
+    c.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><img class="big" src="${pic(id)}" alt="Portrait of ${esc(name(id))}"><h2 id="cn">${/^M[rs]\.$/.test(p.rank) ? '' : `<img class="rk" src="${rk(p)}" alt="">`}${p.rank} ${p.first} ${p.last}</h2><p class="ti">${esc(p.title)}<span>${esc(p.des)}</span></p>
       ${st ? `<p class="q">“${esc(st.line)}”</p><p>${esc(st.is)}</p><h3>Blind spot</h3><p>${esc(st.miss)}</p>` : `<p>${esc(p.about)}</p><h3>What ${p.rank === 'Mr.' || p.rank === 'Ms.' ? name(id) : p.last} does</h3><ul>${p.duties.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>`}
       ${b ? `<h3>Reports to</h3><div class="ms">${mini(b)}</div>` : id !== 'frank' ? '<h3>Reports to</h3><p>The commander, once the class picks one</p>' : ''}${u.length ? `<h3>Leads</h3><div class="ms">${u.map(mini).join('')}</div>` : ''}`;
     c.hidden = false; c.scrollTop = 0; link('#' + id);
