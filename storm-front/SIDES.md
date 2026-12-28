@@ -5,12 +5,12 @@ A near mirror match: both sides share the core rules, seats, buildings, planning
 ## The same on both sides
 
 - Six staff seats with the same titles (JFACC, DIRMOBFOR, A2, A3, A4/A7, A5/A9).
-- Starting force: 7 units at the Main Base (2 engineer teams, 1 stealth multirole fighter, 1 scout drone, 1 garrison, 1 SAM battery, the satellite), 10 supply, 1 research point, no buildings and no Outposts. The first airlifter comes from a talent (USA Rapid global mobility, China Strategic delivery) or an Air Mobility Hangar.
+- Starting force: 7 units at the Main Base (2 engineer teams, 1 stealth multirole fighter, 1 scout drone, 1 infantry, 1 SAM battery, the satellite), 10 supply, 1 research point, no buildings and no Outposts. The first airlifter comes from a talent (USA Rapid global mobility, China Strategic delivery) or an Air Mobility Hangar.
 - Income: 8 supply a day from the Main Base, 2 from each Supply depot, plus islands. 3 XP a day, more for islands claimed and enemies destroyed; 10 XP make 1 research point.
-- Bases: a Main Base has 6 hit points (destroying it wins the match at once), an Outpost 3 (8 VP, and its buildings go with it). An Outpost claims the island it stands on, and a garrison protects it: every garrison ashore attacks an enemy on its island once a day at 55%. Outposts cost 5 supply, one to an island and up to 2 on home land, and an engineer team (RED HORSE for the USA, Airfield engineers for China, same numbers) builds each one: it stays put and the Outpost opens at the end of the next day. The same team repairs damaged bases (1 supply: runway open and up to 2 hit points back by the end of the next day) and damaged buildings (1 supply, done the same day). Bases can be struck from day 1.
+- Bases: a Main Base has 6 hit points (destroying it wins the match at once), an Outpost 3 (8 VP, and its buildings go with it). An Outpost claims the island it stands on, and an infantry unit protects it: every infantry unit ashore attacks an enemy on its island once a day at 55%. Outposts cost 5 supply, one to an island and up to 2 on home land, and an engineer team (RED HORSE for the USA, Airfield engineers for China, same numbers) builds each one: it stays put and the Outpost opens at the end of the next day. The same team repairs damaged bases (1 supply: runway open and up to 2 hit points back by the end of the next day) and damaged buildings (1 supply, done the same day). Bases can be struck from day 1.
 - The same buildings, each put up by an engineer team on its own tile with 2 hit points, and each making up to 2 units a day (Base building in COMBAT.md). The same decoys and SAM postures (Enhanced Sensors, Rapid Deployment), 4 missiles a SAM, reloads (2 a day, 1 more per Weapons Storage Area) and SAM airlift. SAMs and engineer teams move 2 tiles a day over land.
 - The same five COAs and the same five main efforts.
-- Airlifters have 2 cargo spaces: a garrison or an engineer team takes 1, a SAM battery 2.
+- Airlifters have 2 cargo spaces: an infantry unit or an engineer team takes 1, a SAM battery 2.
 - Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries (Patriot / HQ-9) start with the same numbers too.
 - The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), Track and Target (a radar plane follows one enemy unit a day, up to 8 tiles away; two with the USA's Air battle managers), and tankers that refuel within 3 tiles.
 - Kill points are a quarter of the unit's listed cost before Mass production, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.
@@ -44,10 +44,10 @@ Only China has a unit of its own, the **DF-26 battery** (cost 6, A4/A7; the DF-2
 
 Both sides pick from the same five COAs (Island hop; Sweep, then seize; Strike their base; Turtle defense; Feint and land). Each side has its own perk, one ability for the whole match (two more a side are still to come):
 
-- USA, Second look: 2 satellite photos a day, not 1.
+- USA, Offensive Cyber Team: once a match, the JFACC takes every Chinese SAM offline for 2 days.
 - China, Fishing Fleet: a free fishing boat that moves 3 tiles a day at sea and sees 2. The USA can see it but can't fire on it.
 
-Both perks go to the A2: the USA looks from orbit wherever it likes, China watches from the water, where the boat has to get there first.
+The JFACC picks the perk in planning and uses it: the USA's JFACC chooses the day of the cyber attack, and China's JFACC sails the boat.
 
 ## Decoys
 

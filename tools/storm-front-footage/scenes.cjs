@@ -83,7 +83,7 @@ const scenes = {
     seats: ["DIRMOBFOR"],
     stage(M, E, K) {
       K.clear(); K.day(3); K.b("usa", "amh");
-      K.u("usa", "kc46", 12, 8).parked = false; K.u("usa", "c17", 14, 6); K.u("usa", "garrison", 14, 6); K.u("usa", "redhorse", 14, 6); /* they fly together: the garrison protects the engineers (Captain Russell, 26 Dec 2026) */
+      K.u("usa", "kc46", 12, 8).parked = false; K.u("usa", "c17", 14, 6); K.u("usa", "garrison", 14, 6); K.u("usa", "redhorse", 14, 6); /* they fly together: the infantry protects the engineers (Captain Russell, 26 Dec 2026) */
       /* the A3 sends this jet 2 cells past its fuel range: without the tanker it is lost at the end of the day */
       const a = K.u("usa", "f22", 10, 7); a.parked = false; K.order("usa", a, { to: [7, 9] });
       /* and this one just as far with no tanker near it, so the class sees what happens then (Captain Russell, 26 Dec 2026) */

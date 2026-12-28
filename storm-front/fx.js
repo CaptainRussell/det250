@@ -6,7 +6,7 @@
      aircraft passed), SEAD anti-radiation missiles that silence a SAM, bomb runs, missile arcs and intercepts,
      the odds and the roll on every shot, explosions and the points a kill is worth, fuel losses,
      bases hit, destroyed and new Outposts (22 Dec 2026),
-     cratered and repaired runways, garrisons by parachute, satellite passes,
+     cratered and repaired runways, infantry by parachute, satellite passes,
      island points and inject cards. A bar across the top of the map reads the log line as it plays, with the
      side's color, an icon for the kind of event, a step counter, and the 2x and Skip buttons; each event first rings
      the cells where it happens, every roll shows HIT or MISS beside its target, and the day ends on a short summary
@@ -206,7 +206,7 @@ function moveTok(g, from, to, ms, over, path, steps, bare) {
   }, EASE.fly).then(function () { fade(trail, 500); });
 }
 /* Every unit leaves together and travels at its own speed (Captain Russell, 26 Dec 2026): a full day's move takes DAY ms
-   whatever the unit, so a jet that can move 5 cells covers each one five times as fast as a garrison that moves 1, and a
+   whatever the unit, so a jet that can move 5 cells covers each one five times as fast as an infantry unit that moves 1, and a
    fast unit on a short hop is there first. An enemy that comes out of the fog partway (e.late steps into its move) shows
    up when it gets there. */
 var DAY = 3600;
@@ -714,7 +714,7 @@ function play(map, events, opts) {
     if (e.k === "move") return e.from && e.at && !same(e.from, e.at);
     if (e.k === "income" || e.k === "buy") return false;
     /* The satellite photo was taken during the day, when the A2 aimed it, so the playback skips it (Captain Russell, 14 Dec 2026). */
-    if (e.k === "sat") return false;
+    if (e.k === "sat" || e.k === "cyber") return false;
     if (e.k === "build" && e.quiet) return false;
     return true;
   });
@@ -767,7 +767,7 @@ function play(map, events, opts) {
   /* the label over a landing names what came off the airlifter (Captain Russell, 27 Dec 2026) */
   function landed(e) {
     var t = String(e.text);
-    return (/RED HORSE|engineers/i.test(t) ? "ENGINEERS" : /garrison/i.test(t) ? "GARRISON" : "SAM") + " ASHORE";
+    return (/RED HORSE|engineers/i.test(t) ? "ENGINEERS" : /infantry/i.test(t) ? "INFANTRY" : "SAM") + " ASHORE";
   }
   function ashore(id) { hidden = hidden.filter(function (h) { return h !== id; }); setHidden(hidden, foes); }
 
@@ -915,7 +915,7 @@ function play(map, events, opts) {
       case "refuel": return refuel(layer, from, at, e.side);
       case "sat": cue("shutter", at); return e.area ? box(layer, e.area, "sat", 900, true) : wait(500);
       case "ground":
-        /* a garrison attacks the enemy ashore on its island: troops, engineers, a SAM or the Outpost (26 Dec 2026) */
+        /* an infantry unit attacks what is on its island, or next to it on the mainland (26 and 28 Dec 2026) */
         cue("guns", at);
         return shoot(layer, from, at, "aa " + e.side, 360, 4).then(function () {
           return rollOut(layer, at, e, true, "ground"); });
@@ -1142,6 +1142,43 @@ function satPhoto(map, area, hits) {
   })(t0);
 }
 
+/* The Offensive Cyber Team (Captain Russell, 28 Dec 2026), on both sides' screens the moment it is used: code rains down the
+   whole map behind a scan line, then each SAM this screen can see glitches and goes offline. It never shows where the
+   attack comes from. */
+function cyberAttack(map, cells, label) {
+  if (!map) return; cue("cyber");
+  if (calm()) return;
+  W = E.mapW() * C; H = E.mapH() * C;
+  var svg = layerFor(map); svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  var g = mk("g", {"class": "cyfx"}, svg), cols = [], n = Math.round(W / 26), hits = [], dur = 2600, t0 = performance.now();
+  mk("rect", {x: 0, y: 0, width: W, height: H, "class": "cydim"}, g);
+  for (var i = 0; i < n; i++) {
+    var c = mk("text", {x: (i + .5) * W / n, y: 0, "class": "cyrain"}, g), len = 6 + Math.floor(Math.random() * 6);
+    for (var j = 0; j < len; j++) { var s = mk("tspan", {x: (i + .5) * W / n, dy: 13, opacity: String((j + 1) / len)}, c); s.textContent = Math.random() < .5 ? "0" : "1"; }
+    cols.push({c: c, h: len * 13, at: Math.random() * .3, v: .5 + Math.random() * .4});
+  }
+  var bar = mk("rect", {x: 0, y: -8, width: W, height: 8, "class": "cybar"}, g);
+  (cells || []).forEach(function (at) {
+    var d = E.hexPts(at[0], at[1]).map(function (q) { return (q[0] * C).toFixed(1) + " " + (q[1] * C).toFixed(1); }).join("L"), m = mid(at);
+    var h = mk("g", {"class": "cyhit", opacity: "0"}, g); mk("path", {d: "M" + d + "Z"}, h);
+    var t = mk("text", {x: m[0], y: m[1] - C * .62, "text-anchor": "middle"}, h); t.textContent = "OFFLINE";
+    hits.push({h: h, y: m[1], x: m[0], on: false});
+  });
+  var lb = mk("g", {"class": "cylbl", opacity: "0"}, g), a = mk("text", {x: W / 2, y: H * .45, "text-anchor": "middle"}, lb), b = mk("text", {x: W / 2, y: H * .45 + 26, "text-anchor": "middle", "class": "sub"}, lb);
+  a.textContent = "CYBER ATTACK"; b.textContent = label || "";
+  (function f(now) {
+    var k = Math.min(1, Math.max(0, now - t0) / dur), y = H * Math.min(1, k / .55);
+    bar.setAttribute("y", String(y - 8)); bar.setAttribute("opacity", k < .55 ? "1" : "0");
+    cols.forEach(function (q) { var z = (k - q.at) / q.v; q.c.setAttribute("transform", "translate(0 " + (-q.h + (H + q.h) * z).toFixed(1) + ")"); });
+    lb.setAttribute("opacity", String(Math.max(0, Math.min(1, k < .85 ? (k - .12) / .08 : 1))));
+    hits.forEach(function (q) { if (y < q.y && k < .55) return; q.on = true;
+      q.h.setAttribute("opacity", String(k > .75 || Math.random() > .35 ? 1 : .15));
+      q.h.setAttribute("transform", k > .75 ? "" : "translate(" + ((Math.random() - .5) * 7).toFixed(1) + " 0)"); });
+    if (k < 1) requestAnimationFrame(f);
+    else setTimeout(function () { g.classList.add("out"); setTimeout(function () { g.remove(); }, 700); }, 1300);
+  })(t0);
+}
+
 /* The Intelligence main effort locked in (Captain Russell, 21 Dec 2026: a cool intel animation that reveals the extra
    vision): a radar ping rolls out from each of your units, a sweep arm turns, and every cell it newly sees flashes
    green as the ping reaches it, under an INTELLIGENCE label. Drawing only. */
@@ -1292,5 +1329,5 @@ function gameOver(res, vp) {
   setTimeout(function () { o.classList.add("out"); setTimeout(function () { o.remove(); }, 500); }, 3600);
 }
 
-root.SFFX = {restack: restack, hold: hold, onIdle: onIdle, onOpen: onOpen, busy: busy, satPhoto: satPhoto, intelReveal: intelReveal, play: play, stop: stop, playing: playing, banner: banner, stamp: stamp, score: score, supply: supply, gameOver: gameOver, calm: calm};
+root.SFFX = {restack: restack, hold: hold, onIdle: onIdle, onOpen: onOpen, busy: busy, satPhoto: satPhoto, cyberAttack: cyberAttack, intelReveal: intelReveal, play: play, stop: stop, playing: playing, banner: banner, stamp: stamp, score: score, supply: supply, gameOver: gameOver, calm: calm};
 })(window);

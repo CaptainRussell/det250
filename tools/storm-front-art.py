@@ -74,7 +74,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'lo-strike':('Loadout Strike.jpg',.5,0),'lo-sead':('SEAD USA.jpg',.5,.5),'lo-sead-china':('SEAD China.jpg',.5,.46),
  'task-hunt':('Hunt Both.jpg',.5,.5),  # task-sweep is drawn to match Hunt: tools/art-src/storm-front-sweep.svg, rendered at 800 x 450
  't-mass':('Mass Production China.webp',.5,.5),
- 'perk-isr-usa':('Second Look.jpg',1,.5),
+ 'perk-cyber-usa':('United States Cyber Command.webp',1,.5),
  # Captain Russell, 25 Dec 2026: one photo, the whole scene on the perk and the boat alone on the unit
  'perk-fleet-china':('China Fishing Boat.webp',.5,.5),'boat':('China Fishing Boat.webp',.5,.5),
  'coa-hop':('COA Island Hop.jpg',.5,.35),'coa-sweep':('COA Sweep.webp',.5,.8),'coa-base':('COA Strike.jpg',.5,.5),
@@ -117,7 +117,7 @@ def inset(im,k):
     l,t,r,b=CUT.get(k,(0,0,1,1)); return im.crop((int(l*im.width),int(t*im.height),int(r*im.width),int(b*im.height)))
 # a portrait photo of an aircraft in open sky: the sky runs on past its sides, so the whole aircraft fits
 PAD=set()
-WHOLE={'task-hunt'}  # shown whole, black at its sides
+WHOLE={'task-hunt','perk-cyber-usa'}  # shown whole, black at its sides
 def whole(im):
     s=min(W/im.width,H/im.height); im=im.resize((round(im.width*s),round(im.height*s)),Image.LANCZOS)
     bg=Image.new('RGB',(W,H)); bg.paste(im,((W-im.width)//2,(H-im.height)//2)); return bg

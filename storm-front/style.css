@@ -3034,3 +3034,18 @@ html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .bldp .pcard .uniq{right:9px;top:9px} .ttpop .ct .uniq{right:3px;top:3px}
 .uht b .jobt{margin-left:3px}
 @container fd (max-width:900px){.ttpop .ct .uniq{font-size:9.5px;line-height:14px;padding:0 4px}}
+
+/* The Offensive Cyber Team (28 Dec 2026): SAMs offline, and the attack itself */
+.ofl{pointer-events:none;overflow:visible} .ofl rect{fill:#0f172a;stroke:#e2e8f0;stroke-width:1.6} .ofl path{fill:none;stroke:#e2e8f0;stroke-width:2.4;stroke-linecap:round}
+.chip.mt .ofl,.layout.game .chip.mt .ofl{position:absolute;left:-8%;top:calc(var(--us) * -.06);width:calc(var(--c) * .29);height:calc(var(--c) * .29);margin:0;z-index:3}
+.chip.mt.offl>svg:first-child{filter:grayscale(1) brightness(.75)}
+.offnote{border-color:#94a3b8} .offnote .ofl{width:22px;height:22px;flex:none}
+.cyfx{transition:opacity .6s;pointer-events:none} .cyfx.out{opacity:0}
+.cyfx .cydim{fill:rgba(4,14,24,.5)}
+.cyfx .cyrain{fill:#5eead4;font:700 12px ui-monospace,monospace;text-anchor:middle;opacity:.75}
+.cyfx .cybar{fill:rgba(94,234,212,.65)}
+.cyfx .cyhit path{fill:rgba(15,23,42,.55);stroke:#5eead4;stroke-width:2.5;stroke-dasharray:6 4}
+.cyfx .cyhit text{fill:#ecfeff;font:900 12px system-ui;letter-spacing:.08em;paint-order:stroke;stroke:#0b1220;stroke-width:4px}
+.cyfx .cylbl text{fill:#ecfeff;font:900 32px system-ui;letter-spacing:.16em;paint-order:stroke;stroke:#0b1220;stroke-width:7px} .cyfx .cylbl .sub{font-size:16px;fill:#5eead4;stroke-width:5px}
+/* the US Cyber Command emblem is shown whole */
+.ptile img[src*="perk-cyber"]{object-fit:contain;background:#000}

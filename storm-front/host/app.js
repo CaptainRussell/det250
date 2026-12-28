@@ -198,7 +198,7 @@ function onMsg(cid, m) {
     /* Logistics and Research pay out the moment they are locked in (Captain Russell, 21 Dec 2026) */
     if (D.meLock) E.payFocus(H.game, sd, D.mainEffort);
     learnNow(sd);
-    allyNow(sd);
+    allyNow(sd); cyberNow(sd);
     satNow(sd); tpApprove(sd);
     return pushAll();
   }
@@ -217,16 +217,18 @@ function fillTestPlayers(on) {
   pushAll();
 }
 /* Test players in planning (23 Dec 2026): a test player A5/A9 proposes three of the five COAs, recommends the one of
-   its style and picks its style's perk; a test player JFACC locks in the recommendation. */
+   its style; a test player JFACC picks the perk (28 Dec 2026) and locks in the recommendation. */
 function tpPick() {
   if (H.phase !== "lobby" && H.phase !== "plan") return;
   E.SIDES.forEach(function (s) {
     var p = H.plans[s] = SFPlan.fix(H.plans[s]), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
     if (SFPlan.planDone(p)) return;
-    /* a test player finishes only its own steps: the A5/A9 every step but the Decision, the JFACC the Decision
-       (Captain Russell, 23 Dec 2026). It keeps the scenario's Main Base spot. */
-    var SI = SFPlan.SI, a5 = isTP(s + ":A5"), k0 = SFBot.pickCoa(sty);
-    if (a5 && p.step < SI.bases) { p.step = SI.bases; p.pick.first = p.pick.first || SFBot.pickTalent(sty, s); p.pick.perk = p.pick.perk || SFBot.pickPerk(s); }
+    /* a test player finishes only its own steps: the JFACC the Perk and the Decision, the A5/A9 the rest
+       (Captain Russell, 23 and 28 Dec 2026). It keeps the scenario's Main Base spot. */
+    var SI = SFPlan.SI, a5 = isTP(s + ":A5"), jf = isTP(s + ":JFACC"), k0 = SFBot.pickCoa(sty);
+    if (a5 && p.step < SI.perk) { p.step = SI.perk; p.pick.first = p.pick.first || SFBot.pickTalent(sty, s); }
+    if (jf && p.step === SI.perk) { p.pick.perk = p.pick.perk || SFBot.pickPerk(s); p.step = SI.bases; }
+    a5 = a5 && p.step >= SI.bases;
     if (a5 && p.step <= SI.coas) { p.bases = E.defaultBases(s); }
     if (a5 && p.step <= SI.coas && !p.coas.some(Boolean)) {
       [k0].concat(["hop", "sweep", "base"].filter(function (k) { return k !== k0; })).slice(0, 3).forEach(function (k, i) { p.coas[i] = SFPlan.newCoa(s, k, p.bases); });
@@ -238,15 +240,15 @@ function tpPick() {
         p.intel[w] = {sch: k, opt: SFPlan.SCH[k].opt[1][0][0]}; } });
       p.step = SI.decide;
     }
-    if (isTP(s + ":JFACC") && p.step === SI.decide && p.pick.coa == null && p.coas[p.pick.rec]) p.pick.coa = p.pick.rec;
+    if (jf && p.step === SI.decide && p.pick.coa == null && p.coas[p.pick.rec]) p.pick.coa = p.pick.rec;
     if (H.game && H.game.turn === 1 && p.step > SI.bases) E.setBases(H.game, s, SFPlan.basesOf(p, s));
   });
 }
 /* At the start of a day the computer staff (bot.js, from its side's own view) writes the orders for the seats
    test players hold; seats held by people are left alone. */
 /* The satellite photo is immediate intel: the A2 aims it, and the host takes it the moment the JFACC
-   approves it (Captain Russell, 19 Dec 2026); it can't be moved after. A denied aim is cleared. With the Second look perk there are two photos a day,
-   aimed together (sat and sat2, 23 Dec 2026); each is taken when its own approval comes (SFEngine.satTake). */
+   approves it (Captain Russell, 19 Dec 2026); it can't be moved after. A denied aim is cleared. A side may have
+   more than one aim (sat and sat2); each is taken when its own approval comes (SFEngine.satTake). */
 function satNow(sd) {
   var D = H.drafts[sd], took = E.satUsed(H.game, sd);
   if (D.mark && D.mark.length) D.mark = E.markIds(D).filter(function (id) { return (D.approve || {})[E.spendKey("mark", id)] !== false; });   /* a denied track comes off */
@@ -268,6 +270,8 @@ function allyNow(sd) {
   if (k) E.allyPick(H.game, sd, k);
   D.ally = null;
 }
+/* The USA's Offensive Cyber Team goes to work the moment the JFACC uses it, and both sides see it (Captain Russell, 28 Dec 2026) */
+function cyberNow(sd) { var D = H.drafts[sd]; if (D.cyber) E.useCyber(H.game, sd); D.cyber = null; }
 var EMPTY = {posture: {}, approve: {}, buy: [], buyA2: [], buyA3: [], buyMob: [], buyJ: [], learn: [], reload: [], mark: []};
 function botDraft() {
   if (!window.SFBot) return;
@@ -276,7 +280,7 @@ function botDraft() {
     allyNow(s);
     var P = SFPlan.fix(H.plans[s]), B = SFBot.orders(H.game, s, {seed: H.game.turn * 131 + (s === "usa" ? 1 : 2), style: (H.tpStyle && H.tpStyle[s]) || "balanced", level: (H.tpLevel && H.tpLevel[s]) || "normal", plan: SFPlan.planNow(P, s, E.view(H.game, s)),
       /* a person at the A5/A9 seat picks the main effort, so the computer plans only on what is locked in */
-      me: isTP(s + ":A5") ? undefined : H.drafts[s].meLock ? H.drafts[s].mainEffort : null}), D = H.drafts[s];
+      me: isTP(s + ":A5") ? undefined : H.drafts[s].meLock ? H.drafts[s].mainEffort : null, cyber: isTP(s + ":JFACC")}), D = H.drafts[s];
     H.game.units.forEach(function (u) {
       if (!u.alive || u.side !== s || !bots.some(function (id) { return E.seatOrders(id, u); })) return;
       if (B.units[u.id]) D.units[u.id] = B.units[u.id]; else delete D.units[u.id];
@@ -288,7 +292,7 @@ function botDraft() {
     if (isTP(s + ":A5") && pc && !P.calls[H.game.turn]) P.calls[H.game.turn] = pc.me[SFPlan.phaseOf(H.game.turn)] || null;
     /* a test player A5/A9 locks its main effort in at once, as a person would (21 Dec 2026) */
     if (isTP(s + ":A5") && D.mainEffort) { D.meLock = true; E.payFocus(H.game, s, D.mainEffort); }
-    learnNow(s);
+    learnNow(s); cyberNow(s);
     satNow(s); tpApprove(s);
   });
 }
@@ -325,8 +329,7 @@ function startTurn() {
   /* Turn 1 locks the plans and hands each staff's COA and perk to the engine (a test player picks its own by its style). */
   if (H.game.turn === 1) E.SIDES.forEach(function (s) {
     var P = SFPlan.fix(H.plans[s]), k = SFPlan.activeCoa(P), pk = SFPlan.activePerk(P), sty = (H.tpStyle && H.tpStyle[s]) || "balanced";
-    if (isTP(s + ":JFACC")) k = k || SFBot.pickCoa(sty);
-    if (isTP(s + ":A5")) pk = pk || SFBot.pickPerk(s);
+    if (isTP(s + ":JFACC")) { k = k || SFBot.pickCoa(sty); pk = pk || SFBot.pickPerk(s); }
     planInto(H.game, s, P, k, pk);
   });
   /* the after action review starts from where the staffs put their Main Bases */

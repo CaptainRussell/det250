@@ -1,5 +1,5 @@
 /* Storm Front (Storm HQ, Det 250): the computer staff (week 6). One function, SFBot.orders(game, side, opts),
-   writes a whole side's orders the way a simple, sensible staff would: land garrisons on the nearest islands,
+   writes a whole side's orders the way a simple, sensible staff would: land infantry on the nearest islands,
    cover them with fighters, strike what it can see, keep aircraft within fuel reach, buy income first.
    It plays from its own side's view only (SFEngine.view), so it never sees through the fog.
    Used by the balance runs (tools/storm-front-balance.mjs: computer-run test matches) and as the practice
@@ -28,7 +28,7 @@ function orders(game, side, opts) {
   var v = E.view(game, side), st = E.stateFromView(v), them = E.OTHER[side], o = blank();
   var mine = st.units.filter(function (u) { return u.side === side && u.alive !== false && u.x != null; });
   var foes = v.enemies.filter(function (q) { return q.x != null; });
-  /* ground targets: what it sees now, plus enemy garrisons and batteries it saw before (a DF-26 barely moves) */
+  /* ground targets: what it sees now, plus enemy infantry and batteries it saw before (a DF-26 barely moves) */
   var seenIds = {}; foes.forEach(function (q) { seenIds[q.id] = true; });
   var grounds = foes.filter(function (q) { var qd = U[q.type]; return qd && (qd.kind === "ground" || q.parked); })
     .concat((v.ghosts || []).filter(function (q) { return !seenIds[q.id] && q.x != null && U[q.type] && U[q.type].kind === "ground" && (!U[q.type].move || U[q.type].missile) && v.turn - q.turn <= 3; }));
@@ -47,8 +47,15 @@ function orders(game, side, opts) {
     return k.length ? k : SC.bases.filter(function (b) { return b.side === s; }); }
   function nearFrom(s, cell) { return Math.min.apply(null, fieldsOf(s).map(function (b) { return E.dist(b.x, b.y, cell[0], cell[1]); })); }
   function islandDist(s, isl) { return Math.min.apply(null, isl.cells.map(function (c) { return nearFrom(s, c); })); }
+  /* the Offensive Cyber Team (28 Dec 2026): saved for a day the strikers can use it, with SAMs known to be in their way, and
+     not saved past the last few days. opts.cyber === false: a person holds the JFACC seat, so it isn't the computer's to use. */
+  var knownSams = foes.concat((v.ghosts || []).filter(function (q) { return !seenIds[q.id] && v.turn - q.turn <= 3; })).filter(function (q) { return U[q.type] && U[q.type].sam && q.x != null; });
+  var shooters = mine.filter(function (u) { var d = U[u.type]; return !E.damaged(u) && (d.multirole || (d.salvos && u.salvos)); }).length;
+  if (opts.cyber !== false && E.cyberReady(game, side) && ((knownSams.length >= 2 && shooters >= 3 && st.turn >= 4) || st.turn >= st.turns - 2)) o.cyber = true;
+  var samsOut = !!o.cyber || E.samsDown(st, them);
   /* the enemy SAM threat at a cell, from what this side can see */
   function samThreat(x, y) {
+    if (samsOut) return false;
     return foes.some(function (q) { var d = U[q.type]; return d && d.sam && E.dist(q.x, q.y, x, y) <= d.samRange + (q.side === "china" && E.padAt(st, "china", q.x, q.y) ? 1 : 0); });
   }
   function hostileAt(x, y) { return E.cityAt(x, y); }
@@ -62,7 +69,7 @@ function orders(game, side, opts) {
   var held = function (i) { return st.islands[i.id].holder === side; };
   var ourGar = function (i) { return mine.some(function (u) { return u.type === "garrison" && !u.aboard && E.islandAt(u.x, u.y) === i; }); };
   var theirGar = function (i) { return foes.some(function (u) { return u.type === "garrison" && E.islandAt(u.x, u.y) === i; }); };
-  /* an Outpost claims an island and a garrison protects it (Captain Russell, 26 Dec 2026): it wants both on each one */
+  /* an Outpost claims an island and an infantry unit protects it (Captain Russell, 26 Dec 2026): it wants both on each one */
   var ourBase = function (i) { return E.islandOwner(st, i) === side; }, theirBase = function (i) { return E.islandOwner(st, i) === them; };
   var ourTeam = function (i) { return mine.some(function (u) { return U[u.type].eng && !u.aboard && E.islandAt(u.x, u.y) === i; }); };
   var wanted = isl.filter(function (i) { return !ourBase(i) || !ourGar(i); }).sort(function (a, b) { return (ourBase(a) ? 1 : 0) - (ourBase(b) ? 1 : 0); });
@@ -80,11 +87,9 @@ function orders(game, side, opts) {
   if (phaseMe && E.FOCUS.some(function (f) { return f.k === phaseMe; })) o.mainEffort = phaseMe;
   if (opts.me !== undefined) o.mainEffort = opts.me;   /* a person holds the A5/A9 seat: only what they locked in counts */
   if (v.satTurn) { var tx = Math.max(0, Math.min(SC.w - 1, focusCell[0] + (side === "usa" ? -2 : 2))), ty = focusCell[1]; o.sat = [tx, ty];
-    /* Second look: the second photo 3 cells farther toward the enemy */
-    if (E.satLeft(game, side) > 1) o.sat2 = [Math.max(0, Math.min(SC.w - 1, tx + (side === "usa" ? -3 : 3))), ty];
     /* the enemy Main Base has to be found before it can be struck: photos of its likely sites, one a day, once the match is under way */
-    if (!foeMain && style !== "defensive" && st.turn >= 3) { var likely = [foeGuess].concat((SC.spots || {})[them] || []).map(function (q) { return q && (q.x != null ? [q.x, q.y] : [q[0], q[1]]); }).filter(Boolean); o[o.sat2 ? "sat2" : "sat"] = likely[(st.turn - 3) % likely.length]; }
-    if (String(o.sat2) === String(o.sat)) o.sat2 = null; }
+    if (!foeMain && style !== "defensive" && st.turn >= 3) { var likely = [foeGuess].concat((SC.spots || {})[them] || []).map(function (q) { return q && (q.x != null ? [q.x, q.y] : [q[0], q[1]]); }).filter(Boolean); o.sat = likely[(st.turn - 3) % likely.length]; }
+  }
   /* with an airlifter on hand (or its hangar up) and an island still to claim, one engineer team waits for the flight at the
      Main Base while the other keeps building; a team whose Outpost stands on an island flies on from there instead */
   var homeBase = fieldsOf(side).filter(function (b) { return b.kind === "main"; })[0];
@@ -128,7 +133,7 @@ function orders(game, side, opts) {
   var contest = isl.filter(function (i) { return theirGar(i) || theirBase(i) || st.islands[i.id].holder === them; });
   var eMain = foeMain, guess = foeGuess;
   var sky = foes.filter(function (q) { return U[q.type] && U[q.type].kind === "air" && !q.parked; }), guns = sky.filter(function (q) { return U[q.type].aa; });
-  var esams = foes.concat((v.ghosts || []).filter(function (q) { return !seenIds[q.id] && v.turn - q.turn <= 3; })).filter(function (q) { return U[q.type] && U[q.type].sam && q.x != null; });
+  var esams = samsOut ? [] : knownSams;
   function rngOf(q) { return (U[q.type].aaRange || 1); }
   function samReach(q) { return U[q.type].samRange + (/hills/.test(E.tileAt(q.x, q.y)) ? 1 : 0) + (q.side === "china" && E.padAt(st, "china", q.x, q.y) ? 1 : 0); }
   /* the supply it may lose by ending the day at p: enemy fighters in range now or by tonight, and SAMs that would see it */
@@ -148,7 +153,7 @@ function orders(game, side, opts) {
       return b.kind === "main" ? ({aggressive: 40, balanced: 22, defensive: 12}[style] + (E.BASE_HP.main - hp) * 4) / hp : 13 / hp;
     }
     var d = U[q.type], hpq = q.hp || d.hp, i = E.islandAt(q.x, q.y);
-    if (q.type === "garrison") return (i ? 10 + (i === focus ? 3 : 0) : 2) / hpq;
+    if (q.type === "garrison") return (i ? 10 + (i === focus ? 3 : 0) : E.raidCell(them, q.x, q.y) ? 9 : 2) / hpq;   /* or ashore on our coast */
     if (d.eng && i) return 8 / hpq;   /* no team, no Outpost, no island */
     return (d.sam ? d.cost + 2 : d.missile ? d.cost + 3 : d.cost * 1.2) / hpq;
   }
@@ -182,7 +187,18 @@ function orders(game, side, opts) {
     return isl.filter(function (i) { return held(i) && ourGar(i) && !samOut[i.id] && !mine.some(function (q) { return U[q.type].sam && !q.aboard && E.islandAt(q.x, q.y) === i; }); })
       .sort(function (a, b) { return islandDist(them, a) - islandDist(them, b); })[0] || null;
   }
+  /* a raid (28 Dec 2026): once it has infantry on an island of its own, the next ones go for the enemy Main Base, two at a time.
+     opts.raid (the balance tool's --raid) sends every one of them there from day 4, to measure how strong a rush is */
+  var raid = (eMain || (opts.raid && guess)) && st.turns - st.turn >= 1 && (opts.raid ? game.turn >= 4 : style !== "defensive" && game.turn >= 5 && isl.some(function (i) { return ourGar(i); })) ? eMain || guess : null;
   mine.filter(function (u) { return U[u.type].carry; }).forEach(function (u) { airlift(u); takeGas(u); });
+  /* infantry on a mainland close on the enemy: raiders on the Main Base, defenders on troops that landed */
+  mine.filter(function (u) { return u.type === "garrison" && !u.aboard && !claimed[u.id] && !E.islandAt(u.x, u.y); }).forEach(function (u) {
+    if (E.attackerFoe(st, u)) return;
+    var over = E.raidCell(side, u.x, u.y), to = over ? eMain || guess : foes.filter(function (q) { return q.type === "garrison" && E.raidCell(them, q.x, q.y) && d2([q.x, q.y], [u.x, u.y]) <= 4; })[0];
+    if (to) setMove(u, best(u, function (p) { return -d2(p, [to.x, to.y]); }, E.moveCells(game, u, o)));
+  });
+  /* one airlifter a day is enough for a raid while an island still needs troops */
+  function raiders() { if (!wanted.some(function (i) { return !ourGar(i); })) return true; if (raiders.sent) return false; return mine.filter(function (q) { return q.type === "garrison" && !E.islandAt(q.x, q.y); }).length >= 2 && (raiders.sent = true); }
   function airlift(u) {
     /* a SAM goes to the island it holds nearest the enemy, once the Main Base keeps one */
     var big = E.aboardSam(st, u);
@@ -194,16 +210,16 @@ function orders(game, side, opts) {
       else setMove(u, best(u, function (p) { return -nearCell(si, p) - (samThreat(p[0], p[1]) ? 4 : 0); }, flyTo(u)));
       return;
     }
-    /* what it wants aboard: a garrison and an engineer team together, from whatever waits where it stands */
-    var open = wanted.filter(function (i) { return !lifting[i.id]; });
+    /* what it wants aboard: an infantry unit and an engineer team together, from whatever waits where it stands */
+    var open = raid && (opts.raid || raiders()) ? [] : wanted.filter(function (i) { return !lifting[i.id]; });
     var gars = E.garrisonsAboard(st, u), team = big || null, cap = E.cargoRoom(st, u), load = [], onBase = st.bases[E.padAt(st, side, u.x, u.y)] || null;
     /* the team that flies: the one set aside for it, or one whose island Outpost is up; the team at home keeps building */
     var idle = function (q) { return U[q.type].eng && !q.work && !q.aboard && !claimed[q.id] && !o.units[q.id] && (q === flyer || (E.islandAt(q.x, q.y) && ourBase(E.islandAt(q.x, q.y)))); };
-    var ashoreYet = function (q) { return q.type === "garrison" && !q.aboard && !claimed[q.id] && !E.islandAt(q.x, q.y); };
+    var ashoreYet = function (q) { return q.type === "garrison" && !q.aboard && !claimed[q.id] && !E.islandAt(q.x, q.y) && !E.raidCell(side, q.x, q.y); };
     var bare = open.some(function (i) { return !ourBase(i) && !ourTeam(i); });
     if (cap && !E.damaged(u)) E.loadable(st, u).forEach(function (q) {
       if (load.length >= cap) return;
-      if (ashoreYet(q) && gars + load.length < Math.max(1, cap - 1) && open.some(function (i) { return !ourGar(i); })) { load.push(q.id); gars++; claimed[q.id] = true; }
+      if (ashoreYet(q) && (raid || (gars + load.length < Math.max(1, cap - 1) && open.some(function (i) { return !ourGar(i); })))) { load.push(q.id); gars++; claimed[q.id] = true; }
       else if (idle(q) && !team && bare) { load.push(q.id); team = q; claimed[q.id] = true; }
     });
     var target = open.filter(function (i) { return (gars && !ourGar(i)) || (team && !ourBase(i) && !ourTeam(i) && !theirBase(i) && (gars || !theirGar(i))); })[0];
@@ -212,7 +228,7 @@ function orders(game, side, opts) {
         var here = mine.filter(function (q) { return U[q.type].sam && q.type !== "decoy" && !q.aboard && !claimed[q.id] && E.loadable(st, u).indexOf(q) >= 0; });
         if (here.length > (onBase.kind === "main" ? 1 : 0)) { var sIsl = samIsle(); samOut[sIsl.id] = true; claimed[here[0].id] = true; o.units[u.id] = {load: [here[0].id]}; setMove(u, best(u, function (p) { return -nearCell(sIsl, p) - (samThreat(p[0], p[1]) ? 4 : 0); })); if (!ok(function () {})) delete o.units[u.id]; return; }
       }
-      /* fetch what waits elsewhere: a garrison on another base, or a team whose Outpost is up */
+      /* fetch what waits elsewhere: an infantry unit on another base, or a team whose Outpost is up */
       var pick = open.length ? mine.filter(function (q) { return E.loadable(st, u).indexOf(q) < 0 && (ashoreYet(q) && E.baseAt(st, q.x, q.y) || (bare && idle(q))); })
         .sort(function (a, b) { return E.dist(u.x, u.y, a.x, a.y) - E.dist(u.x, u.y, b.x, b.y); })[0] : null;
       var bh = pick ? pick : Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === side; })
@@ -222,6 +238,14 @@ function orders(game, side, opts) {
     }
     /* the troops wait a day or two at the Main Base for the engineers who fly with them */
     if (target && !team && flyer && !claimed[flyer.id] && onBase && homeBase && onBase.id === homeBase.id && !ourBase(target) && !theirBase(target)) { if (load.length) o.units[u.id] = {load: load}; return; }
+    if (!target && raid && gars) {
+      if (gars < 2 && onBase && onBase.side === side && game.turn < st.turns - 4) { if (load.length) o.units[u.id] = {load: load}; return; }   /* it waits for a second one */
+      var near1 = function (p) { return d2(p, [raid.x, raid.y]); }, cs = flyTo(u), land = cs.filter(function (p) { return E.raidCell(side, p[0], p[1]) && near1(p) > 0 && near1(p) <= 2; });
+      var spot = best(u, function (p) { return -near1(p) * 2 - danger(u, p) * (land.length ? 1 : 2); }, land.length ? land : cs);
+      setMove(u, spot); o.units[u.id] = o.units[u.id] || {}; if (load.length) o.units[u.id].load = load;
+      if (land.length) { o.units[u.id].drop = true; if (!ok(function () {})) delete o.units[u.id].drop; }
+      return;
+    }
     if (!target) {      /* nowhere to land it: go home and park */
       var home = fieldsOf(side).slice().sort(function (a, b) { return E.dist(u.x, u.y, a.x, a.y) - E.dist(u.x, u.y, b.x, b.y); })[0];
       if (!onBase) setMove(u, best(u, function (p) { return -d2(p, [home.x, home.y]) - (samThreat(p[0], p[1]) ? 5 : 0); }));
@@ -256,7 +280,7 @@ function orders(game, side, opts) {
       if (d.strike && (d.multirole ? style !== "defensive" || q.type === "garrison" : d.strike >= 2) && (z = spot(q, 1))) out.push({v: w * Math.min(hp, d.dmg) * E.odds(st, u, q, "strike", {target: [q.x, q.y]}).pct / 100 + z.s, q: q, k: "strike", to: z.p, hit: d.dmg});
     });
     /* SEAD: a SAM it can see that covers a target worth a missile */
-    if (d.multirole) foes.forEach(function (q) {
+    if (d.multirole && !samsOut) foes.forEach(function (q) {
       if (!U[q.type] || !U[q.type].sam || silenced[q.id] || hostileAt(q.x, q.y)) return;
       var cover = aims.some(function (t) { return d2([t.x, t.y], [q.x, q.y]) <= samReach(q) && prize(t) * toGo(t) >= 8 && (sentAt[t.id] || mine.some(function (b) { return b.salvos && !went[b.id] && d2([b.x, b.y], [t.x, t.y]) <= U[b.type].salvoRange + U[b.type].move; })); });
       var z = spot(q, E.SEAD_RANGE); if (z) out.push({v: (cover ? 5 : 1.2) * E.odds(st, u, q, "sead").pct / 100 + z.s, q: q, k: "sead", to: z.p});
@@ -417,9 +441,10 @@ function orders(game, side, opts) {
   function haveOf(k) { return mine.filter(function (u) { return "unit:" + u.type === KIND[k]; }).length; }
   /* two engineer teams, a lost one replaced */
   if (left >= 4 && mine.filter(function (q) { return U[q.type].eng; }).length < 2) { var ea = E.arrivalsFor(st, side, side === "usa" ? "redhorse" : "cneng")[0]; if (ea) tryBuy(T("redhorse", "cneng"), ea); }
-  /* garrisons (bought units since 21 Dec 2026): keep one waiting on a base while an island is still wanted */
-  var spare = mine.filter(function (q) { return q.type === "garrison" && !E.islandAt(q.x, q.y); }).length;
+  /* infantry (bought units since 21 Dec 2026): keep one waiting on a base while an island is still wanted */
+  var spare = mine.filter(function (q) { return q.type === "garrison" && !E.islandAt(q.x, q.y) && !E.raidCell(side, q.x, q.y); }).length;
   if (wanted.some(function (i) { return !ourGar(i); }) && spare < (E.has(st, side, "lift") && wanted.length > 1 ? 2 : 1)) { var ga = E.arrivalsFor(st, side, "garrison")[0]; if (ga) tryBuy("unit:garrison", ga); }
+  if (raid && spare < (opts.raid ? 3 : 2) && supply - spent >= (opts.raid ? 3 : 9)) { var gr = E.arrivalsFor(st, side, "garrison")[0]; if (gr) tryBuy("unit:garrison", gr); }
   /* neither side starts with an airlifter (Captain Russell, 27 Dec 2026): buy one when its talent hasn't brought it, or it was lost */
   if (wanted.length && !mine.some(function (q) { return U[q.type].carry; }) && !o.learn.some(function (k) { return (U[E.UPGRADES[k].unit] || {}).carry; })) { var la = E.arrivalsFor(st, side, side === "usa" ? "c17" : "y20")[0]; if (la) tryBuy(T("c17", "y20"), la); }
   /* China's DF-26, once its talent opens it */
