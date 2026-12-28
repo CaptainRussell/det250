@@ -145,6 +145,14 @@
    "kind": "wear",
    "title": "GMCA Local Wear Policy",
    "size": 261200
+  },
+  {
+   "id": "spring-2027-objective-guide",
+   "group": "plans",
+   "term": "spring-2027",
+   "kind": "objectives",
+   "title": "Spring 2027 Objective Guide",
+   "size": 551648
   }
  ]
 }
