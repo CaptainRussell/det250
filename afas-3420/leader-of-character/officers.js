@@ -1,6 +1,7 @@
-/* The three made-up candidates for the 834th Cyberspace Operations Squadron. One file feeds both the slides (lesson.js)
+/* The three made-up candidates for the 250th Cyberspace Operations Squadron. One file feeds both the slides (lesson.js)
  * and the printed board packages (packages/), so a change here changes both.
- * The units are real (Captain Russell, 28 Dec 2026), checked against 16af.af.mil and dafhistory.af.mil so each one existed, under
+ * The 250th is made up (Captain Russell, 28 Dec 2026: the running story's squadron, so no real unit carries its problems). Every other
+ * unit is real, checked against 16af.af.mil and dafhistory.af.mil so each one existed, under
  * that name and at that base, on those dates. Everything else is invented for class: the people (raters and reviewers too), the
  * numbers and the quotes. Keep it that way, and never paste text from a real evaluation, SURF or decoration in here.
  * All three work in the 67th Cyberspace Wing, so one wing commander ranked all of them out of the same 14.
@@ -10,7 +11,7 @@
  * PFRA points come from pfra/pfra-scoring-data.json (Harlow and Okafor score as 35 to 39, Pruitt as 40 to 44).
  */
 window.OFFICERS = {
-  board: { unit: '834th Cyberspace Operations Squadron', short: '834 COS', base: 'JBSA-Lackland, Texas', date: '20 Jan 2027' },
+  board: { unit: '250th Cyberspace Operations Squadron', short: '250 COS', base: 'JBSA-Lackland, Texas', date: '20 Jan 2027' },
   // made-up names, the same people wherever they come up
   hlr: ['ANDREA M. WHITLOCK', 'Col, USAF', 'Commander, 67th Cyberspace Wing'],
   // stripes across half a ribbon, mirrored: [color, width]
@@ -46,7 +47,7 @@ window.OFFICERS = {
         ['Family', 'My wife, Erin, is a nurse practitioner, and we\'ve been married 13 years. Our son is 11 and our daughter is 8. They\'ve moved six times and have never complained about it. I haven\'t been home as much as I should have been, and I know it.'],
         ['Career', 'I want to command at every level the Air Force will let me. My next goals are Air War College in residence, colonel and a cyberspace operations group. I finished the distance program early so I\'d be ready.'],
         ['Health', 'I run at 0500 every day, including on the road. I\'ve scored above 95 on every fitness test since I was a captain.'],
-        ['If I get the squadron', 'The 834th has the talent, but its processes are slow. In the first 90 days I\'d rebuild mission planning, set weekly numbers for every flight and get the squadron ready for the inspection. People do their best work on a winning team.']],
+        ['If I get the squadron', 'The 250th has the talent, but its processes are slow. In the first 90 days I\'d rebuild mission planning, set weekly numbers for every flight and get the squadron ready for the inspection. People do their best work on a winning team.']],
       quote: 'Results are how you take care of people.',
       by: ['MARCUS D. ELLERY', 'Col, USAF', 'Commander, 567th Cyberspace Operations Group'],
       opb: {
