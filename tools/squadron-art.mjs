@@ -30,6 +30,9 @@ const badge = (p, x, y) => {
   return `${cloth}<image href="data:image/png;base64,${b.toString('base64')}" x="${f(x - w / 2)}" y="${f(y - h)}" width="${w}" height="${f(h)}"/>`;
 };
 
+// the squadron patch in OCP thread on the wearer's right sleeve, seen at an angle; its lettering is left off, too small to read
+const sleeve = fs.readFileSync(path.join(DIR, 'art/patch-ocp.svg'), 'utf8').replace(/<\/?svg[^>]*>|<defs>.*?<\/defs>|<g font-family[\s\S]*?<\/g>/g, '').trim();
+
 function draw(id, p) {
   const L = Object.assign({ skin: 1, hair: 'part', hc: 0, jaw: 0.76, wide: 1, old: 0, mood: 'calm' }, p.look), F = L.sex === 'F';
   const [sk, sh, lip] = SKIN[L.skin], [h1, h2] = HAIR[L.hc], [b1, b2] = BG[p.flight || 'c'];
@@ -64,7 +67,7 @@ function draw(id, p) {
   } else {
     out.push(`<path d="${cloth}" fill="url(#ocp)"/><path d="M103 164h34l-4 24h-26z" fill="#a08a63"/>`, neck, `<path d="M102 160l-18 14 22 24 14-14zM138 160l18 14-22 24-14-14z" fill="url(#ocp)" stroke="#5b553d" stroke-width="1.600"/><path d="M120 184v56" stroke="#5b553d" stroke-width="2.500"/>
       <rect x="105.500" y="208" width="29" height="30" rx="1.500" fill="#b3a47c" stroke="#6b6447" stroke-width=".9"/>${insignia(rankKey(p) + '-ocp', 120, 223, 25, /Lt/.test(p.rank) ? 18 : /Capt|Maj/.test(p.rank) ? 21 : 26)}
-      <g font-family="Arial,sans-serif" font-size="8.500" font-weight="700" fill="#6b3a22" text-anchor="middle"><rect x="46" y="213" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="72" y="221.700">${p.last.toUpperCase()}</text><rect x="142" y="213" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="168" y="221.700" font-size="6">U.S. AIR FORCE</text></g>${badge(p, 167, 210)}`);
+      <g font-family="Arial,sans-serif" font-size="8.500" font-weight="700" fill="#6b3a22" text-anchor="middle"><rect x="46" y="213" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="72" y="221.700">${p.last.toUpperCase()}</text><rect x="142" y="213" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="168" y="221.700" font-size="6">U.S. AIR FORCE</text></g>${badge(p, 167, 210)}<g transform="translate(32 225) rotate(14) scale(.085 .112) translate(-112 -112)">${sleeve}</g>`);
   }
 
   // head
