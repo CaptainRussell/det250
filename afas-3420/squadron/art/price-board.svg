@@ -15,7 +15,7 @@
 <path d="M62 36l24 32M63 52l26 32M67 70l25 28M74 88l22 22M162 36l-24 32M161 52l-26 32M157 70l-25 28M150 88l-22 22M112 54v92" fill="none" stroke="#8a4220" stroke-width="2.500"/>
 <text font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="16" fill="#1c1814" text-anchor="middle"><textPath href="#v" startOffset="53%">AIR COMBAT</textPath></text><text font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="16" fill="#1c1814" text-anchor="middle"><textPath href="#w" startOffset="49%">COMMAND</textPath></text></g></g></g>
 <g transform="translate(120 151) scale(1.13) translate(-120 -151)">
-<ellipse cx="79" cy="98" rx="7.500" ry="11" fill="#d79f7e"/><ellipse cx="161" cy="98" rx="7.500" ry="11" fill="#d79f7e"/><path d="M78 84C78 44 162 44 162 84C162 104 160.7 112 153.6 128C146.9 143 133 151 120 151C107 151 93.1 143 86.4 128C79.3 112 78 104 78 84z" fill="#efc3a4"/><clipPath id="fc"><path d="M78 84C78 44 162 44 162 84C162 104 160.7 112 153.6 128C146.9 143 133 151 120 151C107 151 93.1 143 86.4 128C79.3 112 78 104 78 84z"/></clipPath>
+<ellipse cx="79" cy="98" rx="7.500" ry="11" fill="#d79f7e"/><ellipse cx="161" cy="98" rx="7.500" ry="11" fill="#d79f7e"/><path d="M78 84C78 33 162 33 162 84C162 104 160.7 112 153.6 128C146.9 143 133 151 120 151C107 151 93.1 143 86.4 128C79.3 112 78 104 78 84z" fill="#efc3a4"/><clipPath id="fc"><path d="M78 84C78 33 162 33 162 84C162 104 160.7 112 153.6 128C146.9 143 133 151 120 151C107 151 93.1 143 86.4 128C79.3 112 78 104 78 84z"/></clipPath>
 <g clip-path="url(#fc)"><path d="M138.9 40C153.6 90 143.1 130 124 153H200V40z" fill="#d79f7e" opacity=".35"/>
     <path d="M78 118C102 128 106 118 120 119C134 118 138 128 162 118V160H78z" fill="#6f6c6b" opacity=".07"/></g>
 <g fill="none" stroke="#d79f7e" stroke-width="1.800" stroke-linecap="round"><path d="M104 116q-7 7-6 14M136 116q7 7 6 14M89 101l-5 3M151 101l5 3"/></g>
@@ -25,5 +25,5 @@
 <path d="M128 86q9 -4.5 19 1" fill="none" stroke="#6f6c6b" stroke-width="4.2" stroke-linecap="round"/>
 <path d="M121 92c1 8 6 14 6 18-1 5-12 5-14 1" fill="none" stroke="#d79f7e" stroke-width="2.600" stroke-linecap="round"/>
 <path d="M113 135q7 3 14 0" fill="none" stroke="#d79f7e" stroke-width="2.600" stroke-linecap="round"/><path d="M108 129q12 2.5 24 0" fill="none" stroke="#bd6e60" stroke-width="3" stroke-linecap="round"/>
-<path d="M76 90C75 74 77 62 85 54l3 18-6 6-1 12zM164 90C165 74 163 62 155 54l-3 18 6 6 1 12z" fill="#6f6c6b" opacity=".72"/>
-<path d="M81 74C76 36 164 36 159 74c-2-12-6-18-14-21-6 4-8 3-22 3s-14 1-22-3c-8 3-12 9-14 21z" fill="#6f6c6b"/><path d="M102 48q18-7 36 0" fill="none" stroke="#94918f" stroke-linecap="round" stroke-width="2" opacity=".55"/></g></g></svg>
+<linearGradient id="fd" gradientUnits="userSpaceOnUse" x1="0" y1="58" x2="0" y2="97"><stop offset="0" stop-color="#797370"/><stop offset="1" stop-color="#a28f82"/></linearGradient><path d="M77.5 97C72.8 70 75.9 40 120 40C164.1 40 167.3 70 162.5 97L158.3 95C158.8 88 158.8 82 156.8 77C156.8 68 153.6 58 142.1 55C136.8 60 128.4 61 120 61C111.6 61 103.2 60 98 55C86.4 58 83.3 68 83.3 77C81.2 82 81.2 88 81.7 95Z" fill="url(#fd)"/>
+<path d="M99 48C111.6 43 128.4 43 141 48" fill="none" stroke="#94918f" stroke-linecap="round" stroke-width="2" opacity=".55"/></g></g></svg>

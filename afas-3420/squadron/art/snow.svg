@@ -37,5 +37,5 @@
 <path d="M128 86q9 -6 19 1" fill="none" stroke="#1b1614" stroke-width="2.8" stroke-linecap="round"/>
 <path d="M121 92c1 8 6 14 6 18-1 5-12 5-14 1" fill="none" stroke="#6d442c" stroke-width="2.600" stroke-linecap="round"/>
 <path d="M109 129q5.500-4.500 11-2 5.500-2.500 11 2-11 9.5-22 0z" fill="#6b3529"/><path d="M108 129q12 2.5 24 0" fill="none" stroke="#7b3a33" stroke-width="1.6" stroke-linecap="round"/>
-<path d="M78.9 92C69.9 28 170.1 26 161.1 92c-2-6-4-12-5-18-8-2-20-8-26-18-10 10-26 16-44 18-2 6-3 12-5 18z" fill="#1b1614"/><path d="M94 56c12-14 32-18 48-8M92 66c12-4 24-9 32-16" fill="none" stroke="#3a302b" stroke-linecap="round" stroke-width="2" opacity=".55"/>
+<path d="M79.9 96C70.1 20 169.9 19 160.1 96C159.1 86 157.2 78 152.3 71C144.5 66 138.6 61 133.7 54C122.9 66 104.3 72 87.7 74C82.8 80 80.9 87 79.9 96Z" fill="#1b1614"/><path d="M133.7 54C132.7 50 129.8 47 124.9 44M123.9 56C112.2 63 100.4 65 89.7 65M118 47C108.3 53 98.5 55 88.7 54" fill="none" stroke="#3a302b" stroke-linecap="round" stroke-width="2" opacity=".55"/>
 <g fill="#e8e8ee"><circle cx="80.9" cy="110" r="1.700"/><circle cx="159.1" cy="110" r="1.700"/></g></g></g></svg>

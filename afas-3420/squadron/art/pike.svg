@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240"><defs><radialGradient id="bg" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="#2b4a7c"/><stop offset="1" stop-color="#16294a"/></radialGradient></defs><rect width="240" height="240" fill="url(#bg)"/><circle cx="120" cy="96" r="92" fill="#fff" opacity=".07"/><g transform="translate(23 8) scale(.81) translate(0 7)">
 <g transform="translate(120 148) scale(1.13) translate(-120 -148)">
-<path d="M66.5 88C61.5 28 178.5 28 173.5 88c1 20 3 34-3 48-8 6-20 4-24-2H96.5c-4 6-16 8-24 2-6-14-4-28-3-48z" fill="#c9c7c4"/>
+<path d="M68.9 88C62.2 18 177.8 18 171.1 88C173.4 106 175.6 120 170 134C162.2 141 150 140 144.5 133L95.5 133C90 140 77.8 141 70 134C64.4 120 66.6 106 68.9 88Z" fill="#c9c7c4"/>
 </g>
 <path d="M-20.3 310C-22.3 270 -13.7 238 1.5 212C9.4 193 35 180 62.7 174C80.5 169 94 166.2 100 162H140C146 166.2 159.5 169 177.3 174C205 180 230.6 193 238.5 212C253.7 238 262.3 270 260.3 310z" fill="#5b6f8f"/><path d="M44 300q10-34 76-36 66 2 76 36z" fill="#fff" opacity=".08"/><path d="M40 268q26 14 58 10M200 268q-26 14-58 10" fill="none" stroke="#2c2818" stroke-width="4" stroke-linecap="round" opacity=".25"/>
 <path d="M88 176l32 64 32-64-12-8h-40z" fill="#efe6d8"/><path d="M88 175l30 65M152 175l-30 65" stroke="#465674" stroke-width="5"/>
@@ -17,6 +17,6 @@
 <path d="M128 91q9 -6 19 -2" fill="none" stroke="#aaa6a2" stroke-width="2.8" stroke-linecap="round"/>
 <path d="M121 92c1 8 6 14 6 18-1 5-12 5-14 1" fill="none" stroke="#d79f7e" stroke-width="2.600" stroke-linecap="round"/>
 <path d="M109 129q5.500-4.500 11-2 5.500-2.500 11 2-11 3-22 0z" fill="#bd6e60"/><path d="M108 129q12 -4 24 0" fill="none" stroke="#7b3a33" stroke-width="1.6" stroke-linecap="round"/>
-<path d="M69.5 100C61.5 26 178.5 26 170.5 100c-3-14-8-26-16-34-14-1-28-6-38-14-6 10-18 24-26 48z" fill="#c9c7c4"/><path d="M98 54c14-14 36-12 48 6M94 64c4-8 8-12 14-16" fill="none" stroke="#e9e7e4" stroke-linecap="round" stroke-width="2" opacity=".55"/>
+<path d="M71.1 104C61.1 16 178.9 16 168.9 104C166.7 88 158.9 72 138.9 54C125.6 68 100 75 81.1 79C75.5 86 72.2 94 71.1 104Z" fill="#c9c7c4"/><path d="M138.9 54C137.8 49 133.3 45 127.8 42M126.7 57C113.3 65 97.8 69 82.2 70M120 47C106.7 54 93.3 57 80 57M150 56C156.7 63 161.1 71 164.5 80" fill="none" stroke="#e9e7e4" stroke-linecap="round" stroke-width="2" opacity=".55"/>
 <g fill="#e8e8ee"><circle cx="75.5" cy="110" r="1.700"/><circle cx="164.5" cy="110" r="1.700"/></g>
 <g fill="#fff" fill-opacity=".12" stroke="#5a3b22" stroke-width="2.600"><rect x="89" y="88" width="26" height="20" rx="7"/><rect x="125" y="88" width="26" height="20" rx="7"/><path d="M115 95q5-3 10 0M89 94l-14.5-1M151 94l14.5-1" fill="none"/></g></g></g></svg>
