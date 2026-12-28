@@ -40,21 +40,35 @@ const patch = (file) => fs.readFileSync(path.join(DIR, 'art', file + '.svg'), 'u
 const ACC = patch('acc-ocp');
 const FLAG = `<rect x="-17.500" y="-10" width="35" height="20" rx="1" fill="#b3a47c" stroke="#7d7250" stroke-width=".8"/><path d="${Array.from({ length: 7 }, (_, i) => `M-16 ${f(-7.8 + i * 2.6)}h32`).join('')}" stroke="#6e3524" stroke-width="1.300"/><rect x="2" y="-8.500" width="14" height="9.700" fill="#5c2c20"/><g fill="#c9bb92">${Array.from({ length: 12 }, (_, i) => `<circle cx="${f(4 + (i % 4) * 3.3)}" cy="${f(-6.8 + Math.floor(i / 4) * 3)}" r=".7"/>`).join('')}</g>`;
 const velcro = (y, h) => `<rect x="-19.500" y="${y}" width="39" height="${h}" rx="1.500" fill="#80704e" stroke="#5b553d" stroke-width=".8"/><rect x="-19.500" y="${y}" width="39" height="${h}" rx="1.500" fill="url(#vel)"/>`;
-const sleeves = (p) => {
+const sleeves = (p, B, bs) => {
   const tab = p.tab || TAB[(p.badge || '').split('-')[0]];
   const pocket = `<rect x="-21" y="-12.500" width="42" height="74" rx="2" fill="url(#ocp)" stroke="#5b553d" stroke-width="1"/>`;
-  return `<path d="M46 236q-3 28 2 60M194 236q3 28-2 60" fill="none" stroke="#5b553d" stroke-width="1.800"/>
-    <g transform="translate(23 228) rotate(7)">${pocket}${velcro(-11, 71)}${FLAG}${p.patch === '' ? '' : `<g transform="translate(0 34) scale(.156) translate(-112 -112)">${patch(p.patch || 'patch-ocp')}</g>`}</g>
-    <g transform="translate(217 228) rotate(-7)">${pocket}${velcro(-11, 22)}${velcro(14, 46)}${tab ? `<rect x="-17.500" y="-10" width="35" height="20" rx="1" fill="url(#tape)" stroke="#6e3a22" stroke-width="1.400"/><text y="${3 + 5 / tab.length}" font-family="Arial,sans-serif" font-size="${[13, 10, 9.4][tab.length - 3]}" font-weight="700" fill="#6e3a22" text-anchor="middle">${tab}</text>` : ''}<g transform="translate(0 37) scale(.165) translate(-112 -108)">${ACC}</g></g>`;
+  const sx = 97 * bs + (bs < 0.95 ? 4 : 0), k = bs < 0.9 ? 0.9 : bs < 0.95 ? 0.95 : 1, ax = 74 * bs, y = 228 + B.sh * 0.7, bow = B.hip > 4 ? 10 : B.hip < -9 ? -9 : -3;
+  return `<path d="M${f(120 - ax)} ${f(y + 8)}q${-bow - 6} 28 ${-bow} 62M${f(120 + ax)} ${f(y + 8)}q${bow + 6} 28 ${bow} 62" fill="none" stroke="#5b553d" stroke-width="1.800"/>
+    <g transform="translate(${f(120 - sx)} ${f(y)}) rotate(7) scale(${k})">${pocket}${velcro(-11, 71)}${FLAG}${p.patch === '' ? '' : `<g transform="translate(0 34) scale(.156) translate(-112 -112)">${patch(p.patch || 'patch-ocp')}</g>`}</g>
+    <g transform="translate(${f(120 + sx)} ${f(y)}) rotate(-7) scale(${k})">${pocket}${velcro(-11, 22)}${velcro(14, 46)}${tab ? `<rect x="-17.500" y="-10" width="35" height="20" rx="1" fill="url(#tape)" stroke="#6e3a22" stroke-width="1.400"/><text y="${3 + 5 / tab.length}" font-family="Arial,sans-serif" font-size="${[13, 10, 9.4][tab.length - 3]}" font-weight="700" fill="#6e3a22" text-anchor="middle">${tab}</text>` : ''}<g transform="translate(0 37) scale(.165) translate(-112 -108)">${ACC}</g></g>`;
+};
+
+// how a person is built (`build` in their look; `up` moves them up or down in the frame for height). s = shoulder width, sh and tr = how far
+// the shoulder and the slope beside the neck drop, neck = added neck width, face and jaw = added face width, hip = how far the body widens below
+const BUILD = {
+  skinny: { s: 0.84, sh: 10, tr: 7, neck: -6, face: 0.88, jaw: -0.07, hip: -8 },
+  slim: { s: 0.94, sh: 3, tr: 2, neck: -2, face: 0.96, jaw: -0.03, hip: -3 },
+  average: { s: 1, sh: 0, tr: 0, neck: 0, face: 1, jaw: 0, hip: 0 },
+  athletic: { s: 1.05, sh: -4, tr: -4, neck: 3, face: 1, jaw: 0.04, hip: -8 },
+  buff: { s: 1.16, sh: -13, tr: -15, neck: 12, face: 1.03, jaw: 0.1, hip: -14 },
+  stocky: { s: 1.06, sh: -1, tr: -2, neck: 5, face: 1.08, jaw: 0.07, hip: 5 },
+  heavy: { s: 1.11, sh: 0, tr: -3, neck: 12, face: 1.17, jaw: 0.12, hip: 16 },
 };
 
 function draw(id, p) {
-  const L = Object.assign({ skin: 1, hair: 'part', hc: 0, jaw: 0.76, wide: 1, old: 0, mood: 'calm' }, p.look), F = L.sex === 'F';
+  const L = Object.assign({ skin: 1, hair: 'part', hc: 0, jaw: 0.76, wide: 1, old: 0, mood: 'calm' }, p.look), F = L.sex === 'F', B = BUILD[L.build || 'average'];
+  L.wide *= B.face; L.jaw += B.jaw;
   const [sk, sh, lip] = SKIN[L.skin], [h1, h2] = HAIR[L.hc], [b1, b2] = BG[p.flight || 'c'];
   const cx = 120, w = 40 * L.wide * (F ? 0.95 : 1), j = w * (F ? L.jaw * 0.9 : L.jaw + 0.04), chin = F ? 148 : 151;
   const l = f(cx - w), r = f(cx + w), out = [];
   const face = `M${l} 84C${l} 44 ${r} 44 ${r} 84C${r} 104 ${f(cx + w * 0.97)} 112 ${f(cx + j)} 128C${f(cx + j * 0.8)} ${chin - 8} ${f(cx + 13)} ${chin} ${cx} ${chin}C${f(cx - 13)} ${chin} ${f(cx - j * 0.8)} ${chin - 8} ${f(cx - j)} 128C${f(cx - w * 0.97)} 112 ${l} 104 ${l} 84z`;
-  out.push(`<rect width="240" height="240" fill="url(#bg)"/><circle cx="120" cy="96" r="92" fill="#fff" opacity=".07"/><g transform="translate(23 8) scale(.81)">`);
+  out.push(`<rect width="240" height="240" fill="url(#bg)"/><circle cx="120" cy="96" r="92" fill="#fff" opacity=".07"/><g transform="translate(23 8) scale(.81) translate(0 ${-(L.up || 0)})">`);
 
   // hair behind the head
   const H = `fill="${h1}"`, S = `fill="none" stroke="${h2}" stroke-linecap="round" stroke-width="2" opacity=".55"`;
@@ -65,12 +79,17 @@ function draw(id, p) {
   if (L.hair === 'braids') out.push(`<ellipse cx="120" cy="42" rx="25" ry="17" ${H}/><path d="M100 40q20-14 40 0M103 47q17-12 34 0M108 33q12-7 24 0" ${S}/>`);
 
   // body
-  const cloth = 'M-6 300c-2-34-4-62 6-88 8-19 34-29 62-35 18-5 32-9 38-15h40c6 6 20 10 38 15 28 6 54 16 62 35 10 26 8 54 6 88z';
-  const neckW = F ? 15 : 19;
+  const bs = B.s * (F ? 0.96 : 1), X = (x) => f(cx + (x - cx) * bs), M = (x) => f(cx - (x - cx) * bs), ys = 212 + B.sh, yt = 177 + B.tr, hp = B.hip;
+  const cloth = `M${X(-6 - hp)} 310C${X(-8 - hp)} 270 ${X(-10 - hp / 3)} ${ys + 26} ${X(0)} ${ys}C${X(8)} ${ys - 19} ${X(34)} ${yt + 6} ${X(62)} ${yt}C${X(80)} ${yt - 5} 94 ${168 + B.tr * 0.6} 100 162H140C146 ${168 + B.tr * 0.6} ${M(80)} ${yt - 5} ${M(62)} ${yt}C${M(34)} ${yt + 6} ${M(8)} ${ys - 19} ${M(0)} ${ys}C${M(-10 - hp / 3)} ${ys + 26} ${M(-8 - hp)} 270 ${M(-6 - hp)} 310z`;
+  const neckW = (F ? 15 : 19) + B.neck * (F ? 0.6 : 1);
   const neck = `<path d="M${cx - neckW} 130h${neckW * 2}v36q${-neckW} 20 ${-neckW * 2} 0z" fill="${sk}"/><path d="M${cx - neckW} 136q${neckW} 26 ${neckW * 2} 0v10q${-neckW} 18 ${-neckW * 2} 0z" fill="${sh}"/>`;
+  // shading that shows the build: chest and shoulder muscle, or a round middle
+  const co = Math.max(0, neckW - 19) * 0.7;
+  const shape = { buff: `<path d="M${X(34)} ${ys - 6}q14 10 10 34M${M(34)} ${ys - 6}q-14 10-10 34M50 258q30 20 62 6M190 258q-30 20-62 6" fill="none" stroke="#3a3522" stroke-width="5" stroke-linecap="round" opacity=".28"/>`,
+    heavy: `<path d="M44 300q10-34 76-36 66 2 76 36z" fill="#fff" opacity=".08"/><path d="M40 268q26 14 58 10M200 268q-26 14-58 10" fill="none" stroke="#2c2818" stroke-width="4" stroke-linecap="round" opacity=".25"/>` }[L.build] || '';
   if (L.civ) {
     const C = { plaid: '#7b3a34', cardigan: '#5b6f8f', polo: '#38664e' }[L.civ];
-    out.push(`<path d="${cloth}" fill="${C}"/>`);
+    out.push(`<path d="${cloth}" fill="${C}"/>${shape}`);
     if (L.civ === 'plaid') out.push(`<clipPath id="cl"><path d="${cloth}"/></clipPath><g clip-path="url(#cl)" opacity=".5"><path d="${Array.from({ length: 9 }, (_, i) => `M${8 + i * 28} 160v140`).join('')}" stroke="#251614" stroke-width="7"/><path d="M-6 188h252M0 212h240M0 236h240M0 260h240M0 284h240" stroke="#251614" stroke-width="6"/><path d="${Array.from({ length: 9 }, (_, i) => `M${20 + i * 28} 160v140`).join('')}M0 200h240M0 224h240M0 248h240M0 272h240" stroke="#e2b76a" stroke-width="1.6"/></g>`);
     if (L.civ === 'cardigan') out.push(`<path d="M88 176l32 64 32-64-12-8h-40z" fill="#efe6d8"/><path d="M88 175l30 65M152 175l-30 65" stroke="#465674" stroke-width="5"/>`);
     out.push(neck);
@@ -80,9 +99,10 @@ function draw(id, p) {
       ${badge(p, 178, 226)}<rect x="50" y="216" width="38" height="11" rx="1.5" fill="#d5d9df" stroke="#8d95a2" stroke-width=".8"/><text x="69" y="224.4" font-family="Arial,sans-serif" font-size="7.5" font-weight="700" fill="#1c3a7a" text-anchor="middle">${p.last.toUpperCase()}</text>
       ${[-1, 1].map((d) => `<g transform="translate(${120 + d * 59} 195) rotate(${d * 21})"><path d="M${d * -18} -7.500h${d * 36}q${d * 3} 7.500 0 15h${d * -36}z" fill="#22345a" stroke="#101a33" stroke-width="1"/><circle cx="${d * -13}" cy="0" r="1.900" fill="#cfd5dd" stroke="#7d8694" stroke-width=".6"/>${p.rank === 'Col' ? insignia('col', 5, 0, 22, 11, d > 0 ? '' : 'transform="scale(-1 1)"') : insignia(rankKey(p), 0, 0, 14.5, 14.5, `transform="translate(${d * 9} 0) rotate(${d * -90})"`)}</g>`).join('')}`);
   } else {
-    out.push(`<path d="${cloth}" fill="url(#ocp)"/><path d="M103 164h34l-4 24h-26z" fill="#a08a63"/>`, neck, `<path d="M102 160l-18 14 22 24 14-14zM138 160l18 14-22 24-14-14z" fill="url(#ocp)" stroke="#5b553d" stroke-width="1.600"/><path d="M120 184v116" stroke="#5b553d" stroke-width="2.500"/>
+    const tx = bs < 0.9 ? 5 : bs < 0.95 ? 3 : bs > 1.08 ? -4 : 0;
+    out.push(`<path d="${cloth}" fill="url(#ocp)"/>${shape}<path d="M103 164h34l-4 24h-26z" fill="#a08a63"/>`, neck, `<path d="M${102 - co} 160l-18 14 ${22 + co / 2} 24 ${f(14 + co / 2)}-14zM${138 + co} 160l18 14 ${-22 - co / 2} 24 ${f(-14 - co / 2)}-14z" fill="url(#ocp)" stroke="#5b553d" stroke-width="1.600"/><path d="M120 184v116" stroke="#5b553d" stroke-width="2.500"/>
       <rect x="106.500" y="230" width="27" height="28" rx="1.500" fill="url(#tape)" stroke="#6b6447" stroke-width=".9"/>${insignia(rankKey(p) + '-ocp', 120, 244, 23, /Lt/.test(p.rank) ? 16.5 : /Capt|Maj/.test(p.rank) ? 19.5 : 24)}
-      <g font-family="Arial,sans-serif" font-size="8.500" font-weight="700" fill="#6b3a22" text-anchor="middle"><rect x="46" y="213" width="52" height="11" fill="url(#tape)" stroke="#6b6447" stroke-width=".8"/><text x="72" y="221.700">${p.last.toUpperCase()}</text><rect x="142" y="213" width="52" height="11" fill="url(#tape)" stroke="#6b6447" stroke-width=".8"/><text x="168" y="221.700" font-size="6">U.S. AIR FORCE</text></g>${badge(p, 167, 210)}${command(p, 72, 210)}${sleeves(p)}`);
+      <g transform="translate(${tx} 0)"><g font-family="Arial,sans-serif" font-size="8.500" font-weight="700" fill="#6b3a22" text-anchor="middle"><rect x="46" y="213" width="52" height="11" fill="url(#tape)" stroke="#6b6447" stroke-width=".8"/><text x="72" y="221.700">${p.last.toUpperCase()}</text></g>${command(p, 72, 210)}</g><g transform="translate(${-tx} 0)"><g font-family="Arial,sans-serif" font-weight="700" fill="#6b3a22" text-anchor="middle"><rect x="142" y="213" width="52" height="11" fill="url(#tape)" stroke="#6b6447" stroke-width=".8"/><text x="168" y="221.700" font-size="6">U.S. AIR FORCE</text></g>${badge(p, 167, 210)}</g><clipPath id="arm"><path d="${cloth}"/></clipPath><g clip-path="url(#arm)">${sleeves(p, B, bs)}</g>`);
   }
 
   // head
@@ -92,6 +112,9 @@ function draw(id, p) {
   if (L.frk) out.push(`<g fill="${sh}">${[[-24, 108], [-18, 111], [-28, 113], [-21, 116], [24, 108], [18, 111], [28, 113], [21, 116], [-4, 107], [5, 108]].map(([x, y]) => `<circle cx="${cx + x}" cy="${y}" r="1.300"/>`).join('')}</g>`);
   if (L.old) out.push(`<g fill="none" stroke="${sh}" stroke-width="1.800" stroke-linecap="round"><path d="M${cx - 16} 116q-7 7-6 14M${cx + 16} 116q7 7 6 14M${cx - 31} 101l-5 3M${cx + 31} 101l5 3"/>${L.old > 1 ? `<path d="M${cx - 17} 69q17-4 34 0M${cx - 14} 76q14-3 28 0M${cx - 24} 107q7 3 13 0M${cx + 11} 107q6 3 13 0"/>` : ''}</g>`);
   if (L.tired) out.push(`<g fill="none" stroke="${sh}" stroke-width="2.200" stroke-linecap="round"><path d="M${cx - 25} 106q8 5 15 1M${cx + 10} 107q7 4 15-1"/></g>`);
+
+  if (L.build === 'heavy') out.push(`<path d="M${f(cx - j * 0.8)} ${chin - 15}C${f(cx - j * 0.66)} ${chin + 14} ${f(cx + j * 0.66)} ${chin + 14} ${f(cx + j * 0.8)} ${chin - 15}Q${f(cx + j * 0.5)} ${chin + 1} ${cx} ${chin + 1}T${f(cx - j * 0.8)} ${chin - 15}z" fill="${sk}"/><path d="M${f(cx - j * 0.62)} ${chin - 5}Q${f(cx - j * 0.4)} ${chin + 0.5} ${cx} ${chin + 0.5}T${f(cx + j * 0.62)} ${chin - 5}" fill="none" stroke="${sh}" stroke-width="2" stroke-linecap="round"/><path d="M${cx - 27} 117q-6 6-3 12M${cx + 27} 117q6 6 3 12" fill="none" stroke="${sh}" stroke-width="1.800" stroke-linecap="round"/>`);
+  if (L.build === 'skinny') out.push(`<path d="M${f(cx - w + 4)} 111q8 6 9 17M${f(cx + w - 4)} 111q-8 6-9 17" fill="none" stroke="${sh}" stroke-width="2.200" stroke-linecap="round" opacity=".8"/>`);
 
   // eyes, brows, nose, mouth
   const ey = 98, dx = 17, lid = L.mood === 'grump' || L.tired ? 1 : 0, iris = [2, 6, 3].includes(L.hc) && L.skin < 3 ? '#4d7590' : '#4a2d1a', bc = L.hc === 5 ? '#aaa6a2' : L.hc === 6 ? '#a27a40' : h1;
