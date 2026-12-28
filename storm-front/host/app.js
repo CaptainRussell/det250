@@ -43,7 +43,8 @@ function upgrade(s) {
 function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2 && s.game && s.game.upgrades && E.mapFits(s.game)) { s.requests = s.requests || {usa: [], china: []}; return upgrade(s); } return null; } catch (e) { return null; } }
 var H = WATCHING ? upgrade(fresh()) : load() || upgrade(fresh());
 if (WATCHING) H.code = WATCH;
-function save() { if (WATCHING) return; try { localStorage.setItem(KEY, JSON.stringify(H)); } catch (e) {} }
+var saveFail = false;   /* the browser has no room left: the phase card says so, so the White Cell saves a file */
+function save() { if (WATCHING) return; try { localStorage.setItem(KEY, JSON.stringify(H)); saveFail = false; } catch (e) { saveFail = true; } }
 
 /* ---------- seats and clients ---------- */
 function sideOfSeat(sk) { return sk.split(":")[0]; }
@@ -135,8 +136,8 @@ function readSave(text) {
 function loadGame(text) {
   var m = readSave(text);
   if (typeof m !== "string") {
-    try { localStorage.setItem(KEY, JSON.stringify(m)); save = function () {}; location.reload(); return; }   /* the match on screen must not save over it */
-    catch (e) { m = "This browser has no room left to open the game. Clear its site data or use another browser."; }
+    if (moveRoom(m)) return;   /* the match on screen must not save over it */
+    m = "This browser has no room left to open the game. Clear its site data or use another browser.";
   }
   loadMsg = m; render();
 }
@@ -148,20 +149,44 @@ function giveBack(cid) {
     if (mine && (!sd || sd === sideOfSeat(k)) && (!H.clients[H.seats[k]] || isTP(k))) { H.seats[k] = cid; delete H.hold[k]; }
   });
 }
+/* Seats whose device went quiet (28 Dec 2026): every device pings every 10 s, a hidden browser tab about once a minute.
+   The seat board tags one silent for 75 s as Offline. A person who comes back on a new tab or another device gets the
+   seats they left, once the old one has been silent for 25 s. */
+var OPENED = Date.now();
+function quiet(cid) { var c = H.clients[cid]; return !c || c.bot ? 0 : now() - Math.max(c.seen || 0, OPENED); }
+function takeBack(cid) {
+  var c = H.clients[cid], got = false; if (!c || c.white || seatsOf(cid).length) return false;
+  Object.keys(H.clients).forEach(function (k) {
+    var o = H.clients[k]; if (k === cid || o.white || o.bot || quiet(k) < 25000 || (got && sideOf(k) !== sideOf(cid))) return;
+    if (o.key ? o.key !== c.key : c.key || o.name.trim().toLowerCase() !== c.name.trim().toLowerCase()) return;
+    seatsOf(k).forEach(function (sk) { H.seats[sk] = cid; got = true; });
+    if (got) delete H.clients[k];
+  });
+  return got;
+}
+/* A new match or a loaded game changes the room code: everyone in the room is told, and their screens follow. */
+function moveRoom(m) {
+  try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) { return false; }
+  save = function () {}; frozen = true;
+  if (net) Object.keys(H.clients).forEach(function (k) { if (k !== TP) net.send(k, {t: "moved", code: m.code}); });
+  setTimeout(function () { location.reload(); }, 500);
+  return true;
+}
+var frozen = false;   /* leaving for another match, or this match is open in another tab: nothing here runs it any more */
 function pushAll() { Object.keys(H.clients).forEach(push); save(); render(); }
 function err(cid, text) { if (net) net.send(cid, {t: "err", text: text}); }
 
 function onMsg(cid, m) {
-  if (!m || typeof m !== "object") return;
+  if (!m || typeof m !== "object" || frozen) return;
   var c = H.clients[cid];
-  if (m.t === "hi" && c) { c.seen = now(); return push(cid); }
+  if (m.t === "hi" && c) { c.seen = now(); return takeBack(cid) ? pushAll() : push(cid); }
   if (m.t === "hello") {
     /* a White Cell screen waits until the host lets it in; one let in before keeps its place after a reload */
     var white = m.role === "white", wasOk = !!(c && c.white && c.ok);
     if (white) Object.keys(H.seats).forEach(function (k) { if (H.seats[k] === cid) delete H.seats[k]; });
     H.clients[cid] = {name: String(m.name || (white ? "White Cell screen" : "Cadet")).slice(0, 40), key: String(m.key || "").slice(0, 40), seen: now()};
     if (white) { H.clients[cid].white = true; H.clients[cid].ok = wasOk; }
-    giveBack(cid);
+    giveBack(cid); takeBack(cid);
     return pushAll();
   }
   if (!c) return err(cid, "Join the room first.");
@@ -425,12 +450,12 @@ $("replayBtn").addEventListener("click", function () { watch(H.events, false); }
 /* the result shows once the last day has played (Captain Russell, 24 Dec 2026: no spoilers) */
 SFFX.onIdle(function () { if (H) render(); });
 setInterval(function () {
-  if (!WATCHING && H.phase === "orders" && H.left == null && H.deadline && now() >= H.deadline) resolveTurn();
+  if (!WATCHING && !frozen && H.phase === "orders" && H.left == null && H.deadline && now() >= H.deadline) resolveTurn();
   drawClock();
 }, 500);
 
 function releaseInject() {
-  if (H.game.over) return;
+  if (H.game.over || SFFX.busy()) return;   /* a playback finishes first */
   var r = E.releaseInject(H.game); H.game = r.state; H.events = H.events.concat(r.events);
   if (H.turns.length) H.turns[H.turns.length - 1].events = H.events;   /* the after action review lists it too */
   E.SIDES.forEach(allyNow);
@@ -506,7 +531,8 @@ function daySecs() { return H.quick !== false && H.game.turn <= QUICK_DAYS ? Mat
 function secsSel() { return '<label class="fld">Order time per day <select data-act="secs">' + [120, 180, 240, 300].map(function (s) { return '<option value="' + s + '"' + (H.secs === s ? " selected" : "") + ">" + s / 60 + " minutes</option>"; }).join("") + "</select></label>" + (H.game && H.game.turn <= QUICK_DAYS ? '<label class="chk"><input type="checkbox" data-act="quick"' + (H.quick !== false ? " checked" : "") + "> 2 minutes for days 1 to " + QUICK_DAYS + "</label>" : ""); }
 var SAVE_BTN = '<button type="button" class="btn sm" data-act="savegame">Save game</button>';
 function phaseCard() {
-  var ph = H.phase, h = '<section class="card"><h3>' + phaseTitle() + "</h3>" + (loadMsg ? '<p class="banner">' + esc(loadMsg) + "</p>" : "");
+  var ph = H.phase, h = '<section class="card"><h3>' + phaseTitle() + "</h3>" + (loadMsg ? '<p class="banner">' + esc(loadMsg) + "</p>" : "") +
+    (saveFail ? '<p class="banner">This browser is out of storage, so a refresh would lose the match. Press Save game to keep it.</p>' : "");
   if (H.loaded && !WATCHING && ph !== "lobby" && ph !== "over") h += '<p class="banner ok">Game loaded. Everyone rejoins with room code <b>' + esc(H.code) + "</b> and gets their seat back." + (H.left != null ? " Resume the clock when they're in." : "") + "</p>";
   if (ph === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [600, 900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + "</select></label>" +
     '<div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button><button type="button" class="btn sm" data-act="loadgame">Load a saved game</button><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Intro brief</a></div>';
@@ -570,20 +596,26 @@ function clockTxt(ms) { if (ms == null) return "--:--"; var s = Math.ceil(ms / 1
 function drawClock() {
   var el = $("clock"); if (!el) return;
   var ms = leftMs();
-  el.textContent = H.phase === "orders" || H.phase === "plan" ? (H.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (H.left != null ? " paused" : "") : H.phase === "lobby" ? "Lobby" : H.phase === "over" ? "" : "Day " + (H.game.turn - 1) + " results";
+  el.textContent = H.phase === "plan" && ms <= 0 ? "Planning time is up" : H.phase === "orders" || H.phase === "plan" ? (H.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (H.left != null ? " paused" : "") : H.phase === "lobby" ? "Lobby" : H.phase === "over" ? "" : "Day " + (H.game.turn - 1) + " results";
   el.hidden = !el.textContent;
   if (window.SFSound) SFSound.clock(H.phase === "orders" && H.left == null ? ms : null);
-  el.className = "clock" + (H.phase === "orders" && ms != null && ms < 30000 && H.left == null ? (ms < 10000 ? " low crit" : " low") : "");
+  el.className = "clock" + ((H.phase === "orders" || H.phase === "plan") && ms != null && ms < 30000 && H.left == null ? (ms < 10000 ? " low crit" : " low") : "");
 }
 function seatBoard(ro) {
   return '<div class="seatboard">' + E.SIDES.map(function (s) {
     return '<div class="sbcol"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + "</p>" + E.SEATS.map(function (st) {
       var k = s + ":" + st.id, c = H.clients[H.seats[k]];
-      return '<div class="sbrow"><span>' + esc(st.name.split(" /")[0]) + "</span>" + (c && c.bot ? SFUI.robot(22) : c && c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + (c ? (c.bot ? "Computer" : esc(c.name)) : '<small>' + (H.hold && H.hold[k] ? "Waiting for " + esc(H.hold[k].name) : "Open") + "</small>") + "</b>" +
+      return '<div class="sbrow"><span>' + esc(st.name.split(" /")[0]) + "</span>" + (c && c.bot ? SFUI.robot(22) : c && c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + (c ? (c.bot ? "Computer" : esc(c.name) + (!ro && !WATCHING && quiet(H.seats[k]) > 75000 ? ' <small class="sboff">Offline</small>' : "")) : '<small>' + (H.hold && H.hold[k] ? "Waiting for " + esc(H.hold[k].name) : "Open") + "</small>") + "</b>" +
         (c && !ro && !WATCHING ? '<button type="button" class="lnk" data-act="kick" data-seat="' + esc(k) + '">Free</button>' : "") + "</div>";
     }).join("") + "</div>";
   }).join("") + "</div>";
 }
+/* only the tags change here, so nothing the White Cell is using redraws */
+var offSig = "";
+if (!WATCHING) setInterval(function () {
+  var sig = Object.keys(H.seats).filter(function (k) { return quiet(H.seats[k]) > 75000; }).join(); if (sig === offSig) return; offSig = sig;
+  [].forEach.call(document.querySelectorAll(".seatboard"), function (el) { el.outerHTML = seatBoard(); });
+}, 5000);
 function codeRow() { return '<div class="row"><button type="button" class="btn sm go" data-act="bigcode">Full screen room code</button><button type="button" class="btn sm" data-act="copy">Copy join link</button></div>'; }
 function roomCard() {
   var url = joinUrl();
@@ -663,11 +695,11 @@ function seatsCard(prep) {
 function panelHtml() {
   if (WATCHING) return watchPanel();
   var ph = H.phase, prep = ph === "lobby" || ph === "plan", over = H.game.over;
-  var end = over ? "" : '<button type="button" class="lnk" data-act="end">End the match now</button>';
+  var end = over || ph === "lobby" ? "" : '<button type="button" class="lnk" data-act="end">End the match now</button>';
   if (prep) return '<div class="wcols"><div>' + phaseCard() + (ph === "lobby" ? seatsCard(true) + whiteCard() : "") + "</div><div>" + (ph === "lobby" ? mapCard() : seatsCard(true) + whiteCard()) + '<div class="row">' + end + "</div></div></div>";
   var h = balanceCard() + phaseCard();
   if (!over) h += '<section class="card injc"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + ' cards left.</p>' +
-    '<button type="button" class="btn sm" data-act="inject">Release the next inject now</button></section>';
+    '<button type="button" class="btn sm" data-act="inject"' + (SFFX.busy() ? " disabled" : "") + '>Release the next inject now</button></section>';
   return h + (over ? "" : roomCard()) + seatsCard() + whiteCard() + '<div class="row wroom"><button type="button" class="btn sm" data-act="savegame">Save game</button><button type="button" class="btn sm" data-act="loadgame">Load a saved game</button>' + end + "</div>";
 }
 /* The lobby board (20 Dec 2026): before day 1 the White Cell screen shows the room, not the map, so a projector never
@@ -709,7 +741,7 @@ function onPanel(act, t) {
   if (act === "start") {
     /* a staff with people at the JFACC or A5/A9 seat and no COA or perk locked in plays without it: ask once more (21 Dec 2026) */
     var noCoa = H.game.turn === 1 && H.phase === "plan" ? E.SIDES.filter(function (sd) { return !(isTP(sd + ":JFACC") && isTP(sd + ":A5")) && !SFPlan.planDone(SFPlan.fix(H.plans[sd])); }) : [];
-    if (noCoa.length && now() - (onPanel.startArmed || 0) > 4000) { onPanel.startArmed = now(); t.textContent = "No COA and perk locked in for " + noCoa.map(function (sd) { return NAME[sd]; }).join(" and ") + ". Press again to start anyway"; return; }
+    if (noCoa.length && now() - (onPanel.startArmed || 0) > 4000) { onPanel.startArmed = now(); setTimeout(function () { if (t.isConnected) t.textContent = "Start day 1"; }, 4000); t.textContent = "No COA and perk locked in for " + noCoa.map(function (sd) { return NAME[sd]; }).join(" and ") + ". Press again to start anyway"; return; }
     if (H.phase === "replay" && SFFX.busy()) return;
     onPanel.startArmed = 0; return startTurn();
   }
@@ -792,9 +824,9 @@ $("resetBtn").addEventListener("click", function () {
   if (now() - resetArmed > 3000) { resetArmed = now(); b.textContent = "Press again: new match and room"; setTimeout(function () { b.textContent = "Reset Everything"; }, 3000); return; }
   resetArmed = 0; b.textContent = "Reset Everything";
   var old = H, mp = old.mapPick && old.mapPick.kind === "random" ? old.mapPick : null;
-  H = upgrade(fresh(old.secs, mp ? SFMap.resolveSpec({seed: String(Math.floor(Math.random() * 1e9)), layout: mp.layout || undefined, n: mp.n ? +mp.n : undefined}) : null, old.game.turns));
-  if (mp) H.mapPick = {kind: "random", layout: mp.layout, n: mp.n};
-  save(); location.reload();
+  var next = upgrade(fresh(old.secs, mp ? SFMap.resolveSpec({seed: String(Math.floor(Math.random() * 1e9)), layout: mp.layout || undefined, n: mp.n ? +mp.n : undefined}) : null, old.game.turns));
+  if (mp) next.mapPick = {kind: "random", layout: mp.layout, n: mp.n};
+  if (!moveRoom(next)) { H = next; saveFail = true; render(); }
 });
 $("loadFile").addEventListener("change", function () {
   var f = this.files[0]; this.value = ""; if (!f) return;
@@ -822,6 +854,7 @@ function wCodeForm(msg) {
     var u = new URL(location.href); u.searchParams.set("watch", c); location.href = u.href; });
 }
 function wMsg(m) {
+  if (m && m.t === "moved") return movedTo(m.code);
   if (!m || m.t !== "wstate") return;
   if (!m.ok) { wLast = ""; return wGate(m.gone ? '<h2>This screen was removed</h2><p class="note">The host laptop took this White Cell screen out of room ' + esc(H.code) + '.</p><div class="row"><button type="button" class="btn go" id="wAgain">Ask again</button></div>'
       : '<h2>Waiting to be let in</h2><p class="note">Room ' + esc(H.code) + ': the host laptop shows this screen under <b>White Cell screens</b>. Once it presses Let in, the match shows here.</p>'),
@@ -846,6 +879,12 @@ function wMsg(m) {
   if (H.phase === "orders" && H.events.length > prevN) return watch(H.events.slice(prevN), false);
   if (H.phase === "plan" && prevPhase !== "plan") SFFX.banner("Mission planning", "Both staffs are planning", "gold");
 }
+/* the host opened another match: this screen follows it to the new room */
+function movedTo(code) {
+  var u = new URL(location.href); u.searchParams.set("watch", String(code).replace(/[^A-Z]/g, "").slice(0, 4));
+  wGate("<h2>The host opened another match</h2><p class=\"note\">Joining room " + esc(u.searchParams.get("watch")) + ".</p>");
+  setTimeout(function () { location.replace(u.href); }, 2500);
+}
 function wHello() {
   var prof = window.D250Profile && D250Profile.get(), nm = prof ? (D250Profile.pName && D250Profile.pName(prof.key)) || prof.name : "";
   if (net) net.send({t: "hello", role: "white", name: nm || "White Cell screen " + wcid.slice(-3).toUpperCase(), key: prof ? prof.key : ""});
@@ -859,8 +898,28 @@ if (WATCHING) {
   else { wGate('<h2>Joining room ' + esc(WATCH) + '</h2><p class="note">Connecting to the host laptop.</p>');
     net = window.SFNet.join(WATCH, wcid, {onMsg: wMsg, onOpen: wHello, onStatus: function (s) { status(s === "live" ? "watch" : s); if (s === "live") wHello(); }}); }
 } else {
-  net = window.SFNet.host(H.code, {onMsg: onMsg, onStatus: status, onOpen: function () { Object.keys(H.clients).forEach(push); }});
   render();
-  setTimeout(function () { Object.keys(H.clients).forEach(push); }, 300);
+  /* one tab runs the match (28 Dec 2026): a second console tab in the same browser would share its save and its room */
+  var LOCK = "storm-front-host", SEIZE = "d250-storm-front-seize";
+  var openRoom = function () {
+    frozen = false;
+    net = window.SFNet.host(H.code, {onMsg: onMsg, onStatus: status, onOpen: function () { Object.keys(H.clients).forEach(push); }});
+    setTimeout(function () { Object.keys(H.clients).forEach(push); }, 300);
+  };
+  var elsewhere = function () {
+    frozen = true; save = function () {}; SFFX.stop(); document.documentElement.classList.add("elsewhere");
+    wGate('<h2>This match is open in another tab</h2><p class="note">One tab runs the match. Close this one, or run it here instead.</p><div class="row"><button type="button" class="btn go" id="runHere">Run it here</button></div>');
+    $("runHere").onclick = function () { sessionStorage.setItem(SEIZE, "1"); location.reload(); };
+  };
+  var claimed = false, claim = function (steal, last) {
+    navigator.locks.request(LOCK, steal ? {steal: true} : {ifAvailable: true}, function (lock) {
+      if (!lock) { if (last) elsewhere(); return; }
+      claimed = true; openRoom(); return new Promise(function () {});
+    }).catch(function () { if (claimed) { location.reload(); } });   /* another tab took it over */
+  };
+  frozen = true;
+  if (!navigator.locks) openRoom();
+  else if (sessionStorage.getItem(SEIZE)) { sessionStorage.removeItem(SEIZE); claim(true); }
+  else { claim(false); setTimeout(function () { if (!claimed) claim(false, true); }, 1200); }   /* a refresh may still be letting go of it */
 }
 })();

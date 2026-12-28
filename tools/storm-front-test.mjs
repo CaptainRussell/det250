@@ -1599,12 +1599,17 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   place(g, "china", "J-20 1", 6, 6);
   r = E.resolve(g, {});
   ok(r.state.islands.center.holder === null, "an enemy fighter next to the island stops the hold");
+  ok(r.state.islands.center.contested === "usa", "the island says who it is contested for");
+  ok(E.eventsFor(r.state, r.events, "usa").some(e => /is contested: enemy fighters/.test(e.text)), "its side is told why it gave nothing");
+  ok(!E.eventsFor(r.state, r.events, "china").some(e => /is contested/.test(e.text || "")), "the other side isn't");
   g = pin(E.newGame({ seed: 75 })); noSams(g);
   mk(g, "usa", [8, 6], "gu"); E.addOutpost(g, "usa", 8, 6);
   place(g, "china", "J-20 1", 6, 6); place(g, "usa", "F-22 1", 9, 6); place(g, "usa", "F-22 2", 9, 7);
   r = E.resolve(g, {});
   const still = r.state.units.filter(u => u.side === "usa" && u.type === "f22" && u.alive && E.shootsAir(u)).some(u => [[7, 6],[8, 6],[7, 7],[8, 7]].some(c => E.dist(c[0], c[1], u.x, u.y) <= 1));
   ok(!still || r.state.islands.center.holder === "usa", "with your own fighters there too, the Outpost still holds it");
+  ok(!still || !r.state.islands.center.contested, "and nothing is contested");
+  ok(E.an("Outpost") === "an Outpost" && E.an("Radar site") === "a Radar site" && E.an("Air Defense Site") === "an Air Defense Site", "a or an before a building");
 }
 
 // Gameplay review deeper options (Captain Russell, 21 Dec 2026): SAMs on the flight path, tanker reach 3,

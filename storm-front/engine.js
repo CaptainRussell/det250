@@ -286,7 +286,7 @@ function setCoa(st, side, k) {
   if (!st.coa[side]) st.coa[side] = k;
   return st.coa[side] === k;
 }
-/* The side's perk: one ability that lasts the whole match, picked by the A5/A9 before the Decision and locked. Each side has
+/* The side's perk: one ability that lasts the whole match, picked and controlled by the JFACC (28 Dec 2026). Each side has
    its own list (Captain Russell, 25 Dec 2026: three a side, unique to each; one is settled so far and PERK_SLOTS leaves room
    on the Perk step for the rest). The White Cell laptop sets it when day 1 starts; test mode at the pick. The enemy never
    sees which one you picked, only the list. foe: the same line read from the other side. unit: the free unit it brings. st.sidePerk, not st.perks, which holds the islands' bonuses. */
@@ -445,6 +445,8 @@ function allyPick(st, side, type) {
 /* Who claims an island: the side with an Outpost on it (Captain Russell, 26 Dec 2026; an infantry unit alone did until then).
    An infantry unit protects the engineers and their Outpost, and fights any enemy ashore. */
 function islandBase(st, isl) { for (var k in st.bases) { var b = st.bases[k]; if (islandAt(b.x, b.y) === isl) return b; } return null; }
+/* "a Radar site", "an Outpost" */
+function an(name) { return (/^[AEIO]/.test(name) ? "an " : "a ") + name; }
 function islandOwner(st, isl) { var b = islandBase(st, isl); return b ? b.side : null; }
 /* Does the side have an infantry unit ashore on the island? */
 function ashore(st, side, isl) { return st.units.some(function (g) { return g.alive !== false && g.side === side && g.type === "garrison" && !g.aboard && g.x != null && islandAt(g.x, g.y) === isl; }); }
@@ -666,7 +668,7 @@ function siteBase(st, side, k, x, y, queued) {
 /* Why this building can't go up here, or "" if it can */
 function siteWhy(st, side, k, x, y, queued) {
   if (!BLD[k] || BLD[k].team) return "Not something a team builds here.";
-  if (!unlocked(st, side, "bld:" + k)) return "Needs a " + BLD[BLD[k].needs].name + " first.";
+  if (!unlocked(st, side, "bld:" + k)) return "Needs " + an(BLD[BLD[k].needs].name) + " first.";
   if (!inBoard(x, y)) return "Pick a tile on the map.";
   var isl = islandAt(x, y);
   if (!isCoast(side, x, y) && !(isl && islandOwner(st, isl) === side)) return "Only on your own land.";
@@ -1584,7 +1586,7 @@ function validate(st, side, orders) {
     }
     /* An engineer team starts an Outpost or a building where it ends its move (Captain Russell, 24 and 27 Dec 2026)... */
     if (o.op || o.site) {
-      var what = o.op ? "an Outpost" : BLD[o.site] ? "a " + BLD[o.site].name : "that", join = !o.op && (openSite(st, side, o.site, end[0], end[1]) || sites.some(function (q) { return q.k === o.site && q.x === end[0] && q.y === end[1]; }));
+      var what = o.op ? "an Outpost" : BLD[o.site] ? an(BLD[o.site].name) : "that", join = !o.op && (openSite(st, side, o.site, end[0], end[1]) || sites.some(function (q) { return q.k === o.site && q.x === end[0] && q.y === end[1]; }));
       var ow = !d.eng || u.work || join ? "" : o.op ? outpostWhy(st, side, end[0], end[1], opSites, id) : siteWhy(st, side, o.site, end[0], end[1], sites);
       if (!d.eng) errors.push(name + ": only an engineer team builds.");
       else if (u.work) errors.push(name + ": already at work.");
@@ -1650,7 +1652,7 @@ function validate(st, side, orders) {
     if (!r || !r.alive || r.side !== side || out.reload.indexOf(rid) >= 0) { errors.push("Reload: pick one of your SAMs or bombers."); return; }
     if (out.reload.length >= rmax) { errors.push("Reload: " + rmax + " a day."); return; }
     if (rd.sam && r.type !== "decoy") { if (magOf(r) >= (rd.mag || 4)) errors.push("Reload: " + r.label + " is already full."); else out.reload.push(rid); return; }
-    if (rd.salvos) { if (!r.parked || !fieldAt(st, side, r.x, r.y)) errors.push("Reload: " + r.label + " must be parked at a base or strip."); else if (r.salvos >= salvoCap(st, r)) errors.push("Reload: " + r.label + " is already full."); else out.reload.push(rid); return; }
+    if (rd.salvos) { if (!r.parked || !fieldAt(st, side, r.x, r.y)) errors.push("Reload: " + r.label + " must be parked on a base or Outpost."); else if (r.salvos >= salvoCap(st, r)) errors.push("Reload: " + r.label + " is already full."); else out.reload.push(rid); return; }
     errors.push("Reload: " + r.label + " takes no reloads.");
   });
   /* once every photo is taken there is nothing left to aim */
@@ -1686,18 +1688,18 @@ function validate(st, side, orders) {
     if (!info || !b.id || seen[b.id]) { errors.push("Buy list: " + label + " isn't something you can buy."); return; }
     seen[b.id] = true;
     if (info.cost > APPROVE && approve[b.id] === false) return;   /* denied by its approver: dropped, no error */
-    if (!unlocked(st, side, b.item)) { var tl = talentOf(b.item); errors.push("Buy list: " + label + (tl && !has(st, side, tl) ? " has to be researched in Modernization first." : " needs a " + BLD[missingOf(st, side, b.item)].name + " first.")); return; }
+    if (!unlocked(st, side, b.item)) { var tl = talentOf(b.item); errors.push("Buy list: " + label + (tl && !has(st, side, tl) ? " has to be researched in Modernization first." : " needs " + an(BLD[missingOf(st, side, b.item)].name) + " first.")); return; }
     var e = {id: String(b.id), item: b.item};
     if (info.kind === "unit") {
       var ud = UNITS[info.k];
       if ((ud.side !== side && ud.side !== "both") || ud.kind === "space" || ud.free) { errors.push("Buy list: " + label + " isn't yours to buy."); return; }
       var from = makerId(st, side, info.k, b.at);
-      if (!from) { errors.push("Buy list: " + label + " has to come from " + (ud.needs === "main" ? "your Main Base" : "a " + BLD[ud.needs].name + " that stands") + "."); return; }
+      if (!from) { errors.push("Buy list: " + label + " has to come from " + (ud.needs === "main" ? "your Main Base" : an(BLD[ud.needs].name) + " that stands") + "."); return; }
       if (makeLeft(st, side, info.k, from, {buy: out.buy}) <= 0) { errors.push("Buy list: " + (ud.needs === "main" ? st.bases[from].name : "the " + BLD[ud.needs].name) + " makes " + MAKE + " units a day."); return; }
       e.at = from;
     }
     if (info.kind === "bld") {
-      errors.push("Buy list: an engineer team builds a " + label + "."); return;
+      errors.push("Buy list: an engineer team builds " + an(label) + "."); return;
     }
     if (info.kind === "item" && info.k === "surge") {
       var su = unitById(st, b.unit);
@@ -2189,7 +2191,7 @@ function resolve(prev, rawOrders) {
       var tk = tankers.filter(function (t) { return t.alive && left[t.id] > 0 && dist(t.x, t.y, u.x, u.y) <= TR; })
         .sort(function (p, q) { return dist(p.x, p.y, u.x, u.y) - dist(q.x, q.y, u.x, u.y) || (p.id < q.id ? -1 : 1); })[0];
       if (tk) { left[tk.id]--; log({k: "refuel", side: s, from: [tk.x, tk.y], at: [u.x, u.y], tanker: tk.id, unit: u.id, quiet: true, text: SIDE_NAME[s] + " " + tk.label + " refuels " + u.label + "."}); return; }
-      log({k: "lost", side: s, both: !!vis[OTHER[s]].units[u.id], unit: u.id, at: [u.x, u.y], text: SIDE_NAME[s] + " " + u.label + " ran out of fuel and was lost (no base or strip within " + rch(u) + " tiles, no tanker within " + TR + ")."});
+      log({k: "lost", side: s, both: !!vis[OTHER[s]].units[u.id], unit: u.id, at: [u.x, u.y], text: SIDE_NAME[s] + " " + u.label + " ran out of fuel and was lost (no base or Outpost within " + rch(u) + " tiles, no tanker within " + TR + ")."});
       kill(u, null);
     });
     /* the other side is told too when it has the aircraft in sight (both), or it would vanish from its map halfway through a fight */
@@ -2262,7 +2264,7 @@ function resolve(prev, rawOrders) {
       var crew = crewOf(st, b); if (!crew.length) return;
       b.left = Math.max(0, b.left - crew.length);
       var nm = BLD[b.kind].name;
-      if (b.left) { if (crew.some(function (t) { return t.work.turn === st.turn; })) log({k: "build", side: s, at: [b.x, b.y], unit: crew[0].id, what: "sitework", bld: b.id, text: SIDE_NAME[s] + " " + crew[0].label + " starts a " + nm + ". It is ready at the end of day " + (st.turn + b.left) + "."}); return; }
+      if (b.left) { if (crew.some(function (t) { return t.work.turn === st.turn; })) log({k: "build", side: s, at: [b.x, b.y], unit: crew[0].id, what: "sitework", bld: b.id, text: SIDE_NAME[s] + " " + crew[0].label + " starts " + an(nm) + ". It is ready at the end of day " + (st.turn + b.left) + "."}); return; }
       delete b.left; b.built = st.turn; crew.forEach(function (t) { t.work = null; });
       log({k: "build", side: s, at: [b.x, b.y], what: b.kind, bld: b.id, text: SIDE_NAME[s] + " finishes its " + nm + "."});
     });
@@ -2362,8 +2364,11 @@ function resolve(prev, rawOrders) {
       var them = OTHER[holder], near = function (sd) { return living(st, sd).some(function (f) { return shootsAir(f) && isl.cells.some(function (c) { return dist(c[0], c[1], f.x, f.y) <= 1; }); }); };
       if ((ashore(st, them, isl) && !ashore(st, holder, isl)) || (near(them) && !near(holder))) holder = null;
     }
-    st.islands[isl.id].holder = holder;
-    if (holder) { var hv = islandVp(isl, st); st.vp[holder] += hv; log({k: "vp", side: holder, vp: hv, text: SIDE_NAME[holder] + " holds " + isl.name + ": +" + hv + " VP."}); }
+    /* contested: the side whose Outpost stands there hears why its island paid nothing (28 Dec 2026) */
+    var own = islandOwner(st, isl), land = own && !holder && ashore(st, OTHER[own], isl) && !ashore(st, own, isl);
+    st.islands[isl.id].holder = holder; st.islands[isl.id].contested = own && !holder ? own : null;
+    if (own && !holder) log({k: "info", side: own, at: isl.cells[0], text: isl.name + " is contested: " + (land ? "enemy troops are ashore and no " + SIDE_NAME[own] + " infantry is there" : "enemy fighters are next to it and no " + SIDE_NAME[own] + " fighter is") + ". It gives nothing today."});
+    if (holder) { var hv = islandVp(isl, st); st.vp[holder] += hv; log({k: "vp", side: holder, vp: hv, text: SIDE_NAME[holder] + " claims " + isl.name + ": +" + hv + " VP."}); }
     /* the stockpile: 6 supply once, and 6 more under the World spotlight */
     var si = st.islands[isl.id], more = isl.bonus === "stockpile" ? 6 * spotOf(st, isl) - (si.took || 0) : 0;
     if (holder && more > 0) { si.looted = holder; si.took = (si.took || 0) + more; st.supply[holder] += more;
@@ -2427,7 +2432,7 @@ function keepTrack(st, marks) {
 function finish(st, log) {
   SC.islands.forEach(function (isl) {
     var h = st.islands[isl.id].holder;
-    if (h) { st.vp[h] += SCORE.end; log({k: "vp", side: h, vp: SCORE.end, text: SIDE_NAME[h] + " holds " + isl.name + " at the end: +" + SCORE.end + " VP."}); }
+    if (h) { st.vp[h] += SCORE.end; log({k: "vp", side: h, vp: SCORE.end, text: SIDE_NAME[h] + " claims " + isl.name + " at the end: +" + SCORE.end + " VP."}); }
   });
   endGame(st, st.vp.usa === st.vp.china ? "draw" : (st.vp.usa > st.vp.china ? "usa" : "china"), "points", log);
 }
@@ -2503,7 +2508,7 @@ function drawInject(st, log) {
   }
   if (k === "spotlight") {
     var mid = middleIsland(); e.island = mid.id; e.to = 99;   /* the rest of the match */
-    text = "The world is watching " + mid.name + ". Everything it gives its holder counts double for the rest of the match.";
+    text = "The world is watching " + mid.name + ". Everything it gives the side that claims it counts double for the rest of the match.";
   }
   st.effects.push(e);
   refreshEffects(st);
@@ -2715,7 +2720,7 @@ var Engine = {
   APPROVE: APPROVE, BUILDINGS: BLD, UPGRADES: UPG, ITEMS: ITEMS, INJECTS: INJ, DECOY_LOOKS: SF.DECOY_LOOKS,
   unitCost: unitCost, has: has, active: active, buyInfo: buyInfo, catalog: catalog,
   BASE_SLOTS: BASE_SLOTS, baseIdOf: baseIdOf, baseSpotOk: baseSpotOk, basesOk: basesOk, setBases: setBases, defaultBases: defaultBases, homeCell: homeCell,
-  placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, xpFor: xpFor, xpOf: xpOf, gainXp: gainXp, XP: XP, learnWhy: learnWhy, learn: learn, BRANCHES: SF.BRANCHES, projected: projected, fieldAt: fieldAt, padAt: padAt, makerOf: makerOf, fieldCells: fieldCells, islandOwner: islandOwner, isCoast: isCoast,
+  placeName: placeName, placeAt: placeAt, incomeFor: incomeFor, xpFor: xpFor, xpOf: xpOf, gainXp: gainXp, XP: XP, learnWhy: learnWhy, learn: learn, BRANCHES: SF.BRANCHES, projected: projected, fieldAt: fieldAt, padAt: padAt, makerOf: makerOf, fieldCells: fieldCells, islandOwner: islandOwner, an: an, isCoast: isCoast,
   inStorm: inStorm, solarStorm: solarStorm, seaFog: seaFog, seaCell: seaCell, windMove: windMove, windFuel: windFuel, spotOf: spotOf, middleIsland: middleIsland, islandSupply: islandSupply, islandXp: islandXp, alliesOf: alliesOf, allyPick: allyPick, ALLIES: ALLIES, aaRangeOf: aaRangeOf, samRangeOf: samRangeOf, flakOf: flakOf, pointDefense: pointDefense, POINT_DEF: POINT_DEF, buildings: buildings, SAM_MODES: SAM_MODES, SAM_MODE_KEYS: SAM_MODE_KEYS, samMode: samMode, rapidFire: rapidFire, postureLocked: postureLocked, sensing: sensing, lockPosture: lockPosture, plainDecoy: plainDecoy, lockLooks: lockLooks, payFocus: payFocus, focusPaid: focusPaid, addUnit: addUnit, cargoOf: cargoOf, setDownWhy: setDownWhy, unloadNow: unloadNow, cargoUnits: cargoUnits, loadable: loadable, sameLoad: sameLoad, garrisonUnitsAboard: garrisonUnitsAboard, cargoCap: cargoCap, garrisonsAboard: garrisonsAboard, aboardSam: aboardSam, cargoEmpty: cargoEmpty, cargoRoom: cargoRoom, loadWhy: loadWhy, lockCargo: lockCargo, magOf: magOf, reloadsFor: reloadsFor,
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */

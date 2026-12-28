@@ -85,7 +85,7 @@ for (const us of STY) for (const cn of STY) {
         if (e.k === "basefall" && !e.main) add(src[e.side], "Outposts destroyed", e.vp);
         if (e.k === "vp" && /Show of force/.test(e.text)) { add(src[e.side], "Show of force", e.vp); continue; }
         if (e.k === "vp") {
-          const why = /at the end/.test(e.text) ? "island at the end" : /holds/.test(e.text) ? "island each turn" : "penalties";
+          const why = /at the end/.test(e.text) ? "island at the end" : / claims /.test(e.text) ? "island each turn" : "penalties";
           add(src[e.side], why, e.vp);
         }
       }

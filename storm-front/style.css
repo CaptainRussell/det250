@@ -815,7 +815,7 @@ kbd{display:inline-block;min-width:18px;padding:0 4px;border:1px solid var(--d25
 .ucard2 .uimg>.ico{width:26px;height:26px;color:var(--sd-ink)}
 .ucard2 b{display:flex;align-items:center;gap:4px;padding:4px 6px 0;font-size:12px;line-height:1.15}
 .ucard2 .uic{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;background:var(--sd);color:#fff;flex:none} .ucard2 .uic .ico{width:12px;height:12px}
-.ucard2 small{padding:1px 6px 5px;font-size:11px;color:var(--d250-go);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ucard2 small{padding:1px 6px 0;margin-bottom:5px;font-size:11px;color:var(--d250-go);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ucard2.idle small{color:var(--d250-gold);font-weight:800}
 .ucard2.pend small{color:#fcd34d;font-weight:800}
 .ucard2:hover{border-color:#fff}
@@ -1105,7 +1105,7 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .callnote{margin:6px 0;padding:6px 9px;border-radius:9px;border:1px solid var(--d250-line);background:var(--d250-surface-2);font-size:12.5px}
 .a9side{margin:12px 0 4px;padding-top:6px;border-top:1px solid var(--d250-line)}
 .a9side .ph{display:flex;align-items:center;gap:6px;font-weight:800}
-.matrix.a9t{max-width:680px} .matrix.a9t.calls{max-width:none;font-size:12px} .matrix.a9t.calls td,.matrix.a9t.calls thead th:not(:first-child){text-align:center} .matrix.a9t td.same{color:var(--d250-go);font-weight:800}
+.matrix.a9t{max-width:680px} .matrix.a9t.calls{max-width:none;font-size:11.5px} .matrix.a9t.calls :is(td,th){padding-left:4px;padding-right:4px} .matrix.a9t.calls td,.matrix.a9t.calls thead th:not(:first-child){text-align:center} .matrix.a9t td.same{color:var(--d250-go);font-weight:800}
 .moecs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
 .moec{margin:0;padding:6px 8px;border-radius:10px;border:1px solid var(--d250-line);background:var(--d250-surface-2)} .moec figcaption{font-size:11.5px;font-weight:800;color:var(--d250-soft)} .moec svg{display:block;width:100%}
 .moec .moel{stroke:var(--d250-pick);fill:none;stroke-width:2}
@@ -1834,6 +1834,7 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .ist{display:flex;align-items:center;gap:9px;margin:8px 0;padding:7px 9px;border-radius:10px;border:1px solid var(--d250-line);background:var(--surface-2,rgba(255,255,255,.04));font-size:13px;line-height:1.35}
 .ist img{width:52px;height:30px;object-fit:cover;border-radius:6px;flex:none}
 .ist small{display:block;color:var(--d250-soft);font-size:12.5px}
+.ist.cont{border-color:rgba(251,191,36,.6)} .ist.cont b{color:#fcd34d}
 .ist.usa{border-color:rgba(96,165,250,.6)} .ist.china{border-color:rgba(251,146,60,.6)}
 .ist .warn{padding:0;border:0;background:none;box-shadow:none;color:#fcd34d;font-style:normal;font-weight:700}
 .gfight{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:9px 11px;border-radius:10px;border:1.5px solid #f59e0b;background:rgba(245,158,11,.10);font-size:12.5px;line-height:1.4}
@@ -2034,6 +2035,11 @@ button.stft.sw:hover{background:rgba(255,255,255,.06)}
 .netlost{position:fixed;left:50%;top:calc(var(--d250-bar-h,42px) + 10px);transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;padding:10px 18px;border-radius:12px;background:#3a2a06;border:2px solid var(--d250-gold,#f1be48);color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.5);max-width:min(560px,92vw)}
 .netlost b{color:var(--d250-gold,#f1be48);font-size:15px}
 .netlost span{font-size:13px}
+.netlost .btn{margin-top:6px}
+a.btn{text-decoration:none}
+/* a seat whose device went quiet, and a second console tab (28 Dec 2026) */
+.sboff{padding:1px 7px;border-radius:999px;border:1px solid #fcd34d;color:#fcd34d;font-size:11.5px;font-weight:700}
+html.elsewhere .sfhost .toolbar{display:none}
 /* White Cell screens (21 Dec 2026) */
 .wgate{display:flex;justify-content:center;padding:40px 16px}
 .wgate[hidden]{display:none}
@@ -3007,6 +3013,10 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .cb-sel.fit2 .uhead{flex-direction:row;align-items:center} .cb-sel.fit2 .uhead>.uthumb{width:104px;height:59px;flex:none} .cb-sel.fit2 .uht b{font-size:17px}
 .cb-sel.fit3 .stiles{gap:2px;margin:4px 0} .cb-sel.fit3 .stile{padding:1px 6px} .cb-sel.fit3 .lead{font-size:13px;margin-top:5px} .cb-sel.fit3 .blk2{margin:5px 0 1px} .cb-sel.fit3 .uord{margin-top:6px;padding-top:6px}
 .cb-sel.fit3 .fpick .pcards.pic .pcard img{aspect-ratio:2.4} .cb-sel.fit3 .bunits.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px} .cb-sel.fit3 .bunits.tiles:not(.trk) .cp-s{display:none} .cb-sel.fit3 .bunits.tiles .cp-t b{font-size:11px} .cb-sel.fit3 .bunits.tiles .cp-row:has(.cp-s.todo) b{color:#f5a524} .cb-sel.fit3 .mkr{padding:3px 6px} .cb-sel.fit3 .mkr .uthumb{width:56px;height:32px}
+.cb-sel.fit3 .tankl{gap:4px} .cb-sel.fit3 .tankr{padding:2px 6px;min-height:0} .cb-sel.fit3 .tankr>.uthumb{display:none} .cb-sel.fit3 .tankp .gsl{margin:4px 0} .cb-sel.fit4 .tankp .fnote,.cb-sel.fit4 .tankr.far{display:none}
+.cb-sel.fit3 .dmgnote{padding:4px 8px;margin:5px 0;font-size:12px;line-height:1.3} .cb-sel.fit4 .dmgnote b,.cb-sel.fit4 .dmgnote span{display:inline;font-size:12px} .cb-sel.fit4 .dmgnote b{margin-right:6px}
+.cb-sel.fit5 .ucard>.uhead~.lead,.cb-sel.fit5 .ucard:has(.uord)>.ubon,.cb-sel.fit5 .plnote,.cb-sel.fit5 .odds.many .odr:nth-child(n+3){display:none} .cb-sel.fit5 .mdpics img{aspect-ratio:2.6} .cb-sel.fit5 .uord *{margin-top:0} .cb-sel.fit5 .uord>*{margin-top:4px}
+.cb-sel.fit6 .ucard:has(.uord)>.stiles,.cb-sel.fit6 .odds.many .odr:nth-child(n+2){display:none}
 .cb-sel.fit4 .fpick .fnote,.cb-sel.fit4 .fpick .pcard img,.cb-sel.fit4 .ucard:not(.stcard)>.blk2,.cb-sel.fit4 .odds.many .odr:nth-child(n+4){display:none}
 .cb-sel.fit3 .bdet .brow{padding:2px 0} .cb-sel.fit3 .stiles{grid-template-columns:repeat(3,minmax(0,1fr))} .cb-sel.fit3 .stile .sk{font-size:8.5px;letter-spacing:0} .cb-sel.fit3 .stile{gap:3px;padding:1px 5px} .cb-sel.fit3 .stile b{font-size:12px} .cb-sel.fit3 .pcards.cargo{grid-template-columns:repeat(4,minmax(0,1fr))} .cb-sel.fit3 .pcards.cargo .pcard b{font-size:11px} .cb-sel.fit3 .pcards.cargo .pcard small{font-size:10px}
 .cb-sel.fit3 .ubon{display:flex;gap:8px;padding:4px 8px;margin-top:5px} .cb-sel.fit3 .ubcs{margin:0} .cb-sel.fit3 .ubc{font-size:11px;padding:1px 8px} .cb-sel.fit3 .fpick .fnote{font-size:11px;line-height:1.2} .cb-sel.fit3 .fpick .pcard b{font-size:11.5px;white-space:nowrap} .cb-sel.fit3 .fpick .pcards.pic .pcard{padding:3px} .cb-sel.fit3 .uacts{gap:5px} .cb-sel.fit3 p.sub{margin:4px 0 2px} .cb-sel.fit3 .trkp{padding-top:5px} .cb-sel.fit3 .trkp .uhead>.uthumb{width:64px;height:36px} .cb-sel.fit3 .trkp .uht b{font-size:14px} .cb-sel.fit3 .trkp .uhead{margin-bottom:2px!important} .cb-sel.fit3 .mvline{margin-bottom:3px} .cb-sel.fit3 .trk .cp-s{display:none!important} .cb-sel.fit3 .odds li{padding:2px 8px} .cb-sel.fit3 .fpick .pcards.pic .pcard{padding-bottom:3px} .cb-sel.fit3 .warn{padding:4px 8px;font-size:12.5px} .cb-sel.fit3 .gslot{height:40px} .cb-sel.fit3 .gslots{margin:4px 0 2px}

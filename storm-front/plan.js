@@ -1209,7 +1209,7 @@ function assessHtml(plan, o) {
       var eh = enemies.filter(function (u) { return onIsl(i, u.x, u.y); });
       var far = myMain ? Math.min.apply(null, i.cells.map(function (c) { return E.dist(myMain.x, myMain.y, c[0], c[1]); })) : null;
       var tl = mr.map(function (q) { var x = awMap(q, "hold")[i.id]; return '<i class="' + (x || "none") + '" title="Day ' + q.d + ": " + (x === sd ? "ours" : x ? "enemy" : "nobody") + '"></i>'; }).join("");
-      return '<section class="awcard awisl ' + (hd || "none") + '">' + islPic(i) + "<h3>" + (root.SFUI && root.SFUI.prizeIcon ? root.SFUI.prizeIcon(i) : "") + esc(i.name) + '<span class="awhold">' + (hd === sd ? "Ours" : hd ? "Enemy" : "Nobody") + "</span></h3>" +
+      return '<section class="awcard awisl ' + (hd || "none") + '">' + islPic(i) + "<h3>" + (root.SFUI && root.SFUI.prizeIcon ? root.SFUI.prizeIcon(i) : "") + esc(i.name) + '<span class="awhold">' + (hd === sd ? "Ours" : hd ? "Enemy" : ((v.islands || {})[i.id] || {}).contested === sd ? "Contested" : "Nobody") + "</span></h3>" +
         '<p class="awperk">' + vpx(esc(E.islandPerk(i, v)), sd) + "</p>" +
         '<dl class="awdl"><div><dt>Steps from our Main Base</dt><dd>' + (far == null ? "?" : far) + "</dd></div><div><dt>Our infantry there</dt><dd>" + gar + "</dd></div><div><dt>Enemy in sight there</dt><dd>" + eh.length + "</dd></div></dl>" +
         (mr.some(function (q) { return q.hold; }) ? '<div class="awtl"><small>Who claimed it, day by day</small><div>' + tl + "</div></div>" : "") + "</section>"; }).join("") + "</div>";
@@ -1386,7 +1386,7 @@ function aarHtml(d) {
   var h = '<div class="aarhead"><h2>After action review</h2><div class="row"><button type="button" class="btn go" data-act="p-print">Print or save as PDF</button></div></div>';
   h += '<div class="aargrid">';
   h += '<section class="card"><h3>Result</h3><p class="big">' + esc(E.resultOf(g)) + "</p><p>" + E.SIDES.map(function (s) { return '<span class="sc ' + s + '"><b>' + NAME[s] + "</b> " + vpi(s) + " " + g.vp[s] + "</span>"; }).join(" ") +
-    '</p><div class="aarisl">' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder; return '<p class="ist ' + (hd || "none") + '">' + islPic(i) + "<span><b>" + esc(i.name) + "</b><small>" + (hd ? NAME[hd] : "Unclaimed") + "</small></span></p>"; }).join("") + "</div></section>";
+    '</p><div class="aarisl">' + SC.islands.map(function (i) { var hd = g.islands[i.id].holder; return '<p class="ist ' + (hd || "none") + '">' + islPic(i) + "<span><b>" + esc(i.name) + "</b><small>" + (hd ? NAME[hd] : g.islands[i.id].contested ? NAME[g.islands[i.id].contested] + " Outpost, contested" : "Unclaimed") + "</small></span></p>"; }).join("") + "</div></section>";
   h += '<section class="card"><h3>Points over time</h3>' + (snaps.length > 1 ? vpChart(snaps) : '<p class="note">No days played.</p>') + "</section>";
   h += "</div>";
   h += '<section class="card a9"><h3>A9 assessment: the plan against what happened</h3>' +

@@ -95,7 +95,7 @@ var UNITS = {
 /* Ground types (Captain Russell, 13 Dec 2026: shoreline and other tiles change the game). Every rule is a fixed number. */
 var TILES = {
   sea:     {name:"Open sea", text:"No effect."},
-  coast:   {name:"Coast", text:"Home land. SAMs and decoys can move here."},
+  coast:   {name:"Coast", text:"Home land. Ground units can move here."},
   hills:   {name:"High ground", text:"Ground units here see 1 tile farther, and SAMs shoot 1 farther."},
   city:    {name:"City", text:"Firing at this tile costs your side 2 points, hit or miss."},
   beach:   {name:"Beach", text:"Open island ground."},
@@ -189,7 +189,7 @@ var INJECTS = [
   {k:"shortage",  name:"Fuel shortage", days:2, text:"Every aircraft has 2 less fuel range, today and tomorrow. Tankers refuel as usual."},
   {k:"funding",   name:"Emergency funding", text:"Both sides get 5 supply and 1 research point right now."},
   {k:"allies",    name:"Allied reinforcements", text:"Each JFACC picks one of three units. It is at the Main Base right away."},
-  {k:"spotlight", name:"World spotlight", text:"Everything the island nearest the middle of the map gives its holder counts double for the rest of the match."}
+  {k:"spotlight", name:"World spotlight", text:"Everything the island nearest the middle of the map gives the side that claims it counts double for the rest of the match."}
 ];
 
 /* Which unit fills each role on each side, in the order the seat screens list them. */
@@ -227,7 +227,7 @@ var SCENARIO = {
      steps from the bases, so the shares stay as they were */
   islands: [
     {id:"north",  name:"Banoka Island", short:"Banoka", bonus:"radar", cells:[[5,2],[6,2],[5,1],[5,3]],
-     note:"Radar site: the holder sees every unit within 3 tiles of it, stealth aircraft included."},
+     note:"Radar site: you see every unit within 3 tiles of it, stealth aircraft included."},
     {id:"center", name:"Port Selang", short:"Selang", bonus:"port",  cells:[[7,6],[8,6],[7,7],[8,7],[7,5],[8,8]], income:2,
      note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
     {id:"south",  name:"Tavu Atoll", short:"Tavu", bonus:"fuel",  cells:[[10,10],[11,10],[10,9],[10,11]],
@@ -307,12 +307,12 @@ var ART = {
 /* card: the effect the daily row (Victory Points, supply, research) doesn't already show; empty when that row says it all */
 var ISLAND_PERKS = {
   port:      {name:"Deep-water port", label:"Port: +3 supply a day", label2:"Port: +6 supply a day", card:"", card2:"", income:2, note:"Deep-water port: 2 extra supply a day on top of the 1 every island gives."},
-  radar:     {name:"Radar site", label:"Radar: sees 3 tiles around it, stealth too", label2:"Radar: sees 6 tiles around it, stealth too", card:"See 3 tiles around the island, stealth included", card2:"See 6 tiles around the island, stealth included", note:"Radar site: the holder sees every unit within 3 tiles of it, stealth aircraft included."},
-  listen:    {name:"Listening post", label:"Listening post: finds a hidden enemy unit each day", label2:"Listening post: finds two hidden enemy units each day", card:"Finds one hidden enemy unit each morning", card2:"Finds two hidden enemy units each morning", note:"Listening post: each morning the holder learns where one random enemy unit hidden in the fog is."},
+  radar:     {name:"Radar site", label:"Radar: sees 3 tiles around it, stealth too", label2:"Radar: sees 6 tiles around it, stealth too", card:"See 3 tiles around the island, stealth included", card2:"See 6 tiles around the island, stealth included", note:"Radar site: you see every unit within 3 tiles of it, stealth aircraft included."},
+  listen:    {name:"Listening post", label:"Listening post: finds a hidden enemy unit each day", label2:"Listening post: finds two hidden enemy units each day", card:"Finds one hidden enemy unit each morning", card2:"Finds two hidden enemy units each morning", note:"Listening post: each morning you learn where one random enemy unit hidden in the fog is."},
   fuel:      {name:"Fuel depot", label:"Fuel depot: an Outpost here rearms bombers", label2:"Fuel depot: an Outpost here rearms bombers twice as fast", card:"Rearm bombers at an Outpost here", card2:"Rearm bombers at an Outpost here, twice as fast", note:"Fuel depot: an Outpost here also rearms bombers, 1 salvo a day."},
-  lab:       {name:"Research station", label:"Research station: +5 XP a day", label2:"Research station: +10 XP a day", card:"", card2:"", note:"Research station: 5 extra XP a day for the holder, half a research point."},
-  capital:   {name:"Regional capital", label:"Regional capital: the highest daily score", label2:"Regional capital: the highest daily score", card:"", card2:"", note:"Regional capital: worth 3 VP a day to the holder instead of 2."},
-  ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", label2:"Ground station: a much bigger satellite photo", card:"Bigger satellite photo", card2:"Much bigger satellite photo", note:"Satellite ground station: the holder's satellite photo covers one more ring of tiles."},
+  lab:       {name:"Research station", label:"Research station: +5 XP a day", label2:"Research station: +10 XP a day", card:"", card2:"", note:"Research station: 5 extra XP a day, half a research point."},
+  capital:   {name:"Regional capital", label:"Regional capital: the highest daily score", label2:"Regional capital: the highest daily score", card:"", card2:"", note:"Regional capital: worth 3 VP a day instead of 2."},
+  ground:    {name:"Satellite ground station", label:"Ground station: bigger satellite photo", label2:"Ground station: a much bigger satellite photo", card:"Bigger satellite photo", card2:"Much bigger satellite photo", note:"Satellite ground station: your satellite photo covers one more ring of tiles."},
   stockpile: {name:"Supply stockpile", label:"Stockpile: +6 supply, first claim only", label2:"Stockpile: +12 supply, first claim only", card:"+6 supply, first claim only", card2:"+12 supply, first claim only", note:"Abandoned supply stockpile: 6 supply, once, to the first side to claim the island."}
 };
 var SF = {ISLAND_PERKS: ISLAND_PERKS, TILES: TILES, ART: ART, UNITS: UNITS, ROLES: ROLES, SCENARIO: SCENARIO, APPROVE: APPROVE, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, BRANCHES: BRANCHES, ITEMS: ITEMS, DECOY_LOOKS: DECOY_LOOKS, INJECTS: INJECTS};

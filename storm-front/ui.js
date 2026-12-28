@@ -1091,7 +1091,7 @@ function make(cfg) {
   /* the day's "holds the island" line: the name takes the holder's color, and a radar island opens its sight */
   function islandNow(e) {
     var g = st(), sd = cfg.side(), v = cfg.view(), h = (ui.mem || {}).hold;
-    var isl = h && SC.islands.filter(function (i) { return (e.text || "").indexOf(" holds " + i.name) >= 0 && g.islands[i.id].holder === e.side && h[i.id] != null && h[i.id] !== e.side; })[0];
+    var isl = h && SC.islands.filter(function (i) { return new RegExp(" (holds|claims) " + i.name + ":").test(e.text || "") && g.islands[i.id].holder === e.side && h[i.id] != null && h[i.id] !== e.side; })[0];
     if (!isl) return null;
     var cells = null, was = isl.bonus === "radar" && (!sd || sd === e.side) ? oldHolders(g) : null, shut = stillShut();
     if (was) cells = gained(seesWithout(g, e.side, shut), seesWithout(g, e.side, shut, was)).cells.map(xyOf).filter(function (c) { return !v || v.cells[c[0] + "," + c[1]]; });
@@ -1119,7 +1119,7 @@ function make(cfg) {
       ui._open = true;
       root.SFFX.onOpen({map: els.map, open: openedBy, played: latePlayed, unit: function (id) { var v = view(); return unit(id) || (v ? v.enemies.filter(function (q) { return q.id === id; })[0] : null); }, hurt: function (id) { var v = view(); return hurtUnit(unit(id) || (v ? v.enemies : []).filter(function (q) { return q.id === id; })[0]); }, flown: flown, landed: landed, lit: function (c) { var v = view(); return !v || !!v.cells[c[0] + "," + c[1]]; }, start: function (events) { lateStart(events || []); if (dayOpens().length) { ui.opened = {}; drawMap(); } }});
     }
-    if (!ui._idle && root.SFFX && root.SFFX.onIdle) { ui._idle = true; root.SFFX.onIdle(function () { ui.late = null; if (els.map && els.map.isConnected) { drawMap(); drawPanel(); } }); }
+    if (!ui._idle && root.SFFX && root.SFFX.onIdle) { ui._idle = true; root.SFFX.onIdle(function () { ui.late = null; trimLate(); if (els.map && els.map.isConnected) { drawMap(); drawPanel(); } }); }
     var g = st(), sd = cfg.side(), v = view(), sel = ui.sel ? unit(ui.sel) : null;
     E.SIDES.forEach(function (s) { SAMOFF[s] = E.samsDown(g, s); });
     var shut = busyFx() ? stillShut().filter(function (e) { return !sd || e.side === sd; }) : [], oldIsl = oldHolders(g), noBase = {};
@@ -1749,6 +1749,15 @@ function make(cfg) {
   function setLift(o, ids) { if (ids.length) o.lift = E.liftOrder(ids); else delete o.lift; }
   function liftNames(o) { return E.loadList(o.lift).map(function (id) { return (unit(id) || {}).label; }).filter(Boolean); }
   /* after a new move or a hold: orders the unit can't carry out from where it now ends the day come off */
+  /* Orders given while the day still played were read off the map as it stood before (Captain Russell's full review, 28 Dec
+     2026): once the playback ends, a move the unit can't make after all (runway cratered, unit damaged) comes off. */
+  function trimLate() {
+    var g = st(), o = O(); if (!g || !o || !o.units || locked() || look()) return;
+    Object.keys(o.units).forEach(function (id) {
+      var u = unit(id), c = o.units[id]; if (!u || !u.alive || !c || !c.to || !mine(u)) return;
+      if (!E.damaged(u) && reachable(u, c.to[0], c.to[1])) return;
+      delete c.to; fitOrders(u, c); changedUnit(id); });
+  }
   function fitOrders(u, o) {
     var d = U[u.type], e = o.to || [u.x, u.y], g = st(), isl = E.islandAt(e[0], e[1]);
     if (o.drop && !isl && !E.raidCell(u.side, e[0], e[1])) delete o.drop;
@@ -1768,6 +1777,9 @@ function make(cfg) {
     if (c.k === "track") { trackPick(x, y); hideTip(); redraw(); return true; }
     if (c.k === "hold") { if (o.to) { delete o.op; delete o.site; delete o.fix; } delete o.to; fitOrders(sel, o); }
     if (c.k === "move") {
+      /* marching takes it off an airlifter's load that isn't locked in yet */
+      if (U[sel.type].kind !== "air") Object.keys(O().units).forEach(function (id) { var lo = O().units[id], ids = lo.load && !lo.loadLock ? E.loadList(lo.load) : [], cr = unit(id);
+        if (ids.indexOf(sel.id) < 0 || !cr || !mine(cr)) return; ids = ids.filter(function (q) { return q !== sel.id; }); if (ids.length) lo.load = ids; else delete lo.load; changedUnit(id); });
       o.to = [x, y];
       if (c.drop) o.drop = true;
       if (c.lift) o.lift = c.lift;
@@ -2029,15 +2041,16 @@ function make(cfg) {
     els.panel.innerHTML = ecx(h);
   }
   /* Everything the left box shows goes through here (Captain Russell, 27 Dec 2026: the detail pane fits without scrolling).
-     When a card is taller than the box its picture gets smaller (fit1), then sits beside the name (fit2). The size is kept
+     When a card is taller than the box its picture gets smaller (fit1), then sits beside the name (fit2). A busy unit on a short window
+     also gives up its description and bonuses (fit5), then its numbers (fit6). The size is kept
      for as long as the same thing is selected, so nothing jumps while its options are clicked. */
   var fitK = null, fitN = 0, fitH = 0;
   function setSel(h, key) {
     var el = els.sel; el.innerHTML = ecx(h); termify(el);
     if (key !== fitK || el.clientHeight !== fitH) { fitK = key; fitN = 0; fitH = el.clientHeight; el.scrollTop = 0; }
     for (;;) {
-      el.classList.toggle("fit1", fitN > 0); el.classList.toggle("fit2", fitN > 1); el.classList.toggle("fit3", fitN > 2); el.classList.toggle("fit4", fitN > 3);
-      if (fitN > 3 || el.scrollHeight <= el.clientHeight + 1 || getComputedStyle(el).overflowY === "visible") break;
+      el.classList.toggle("fit1", fitN > 0); el.classList.toggle("fit2", fitN > 1); el.classList.toggle("fit3", fitN > 2); el.classList.toggle("fit4", fitN > 3); el.classList.toggle("fit5", fitN > 4); el.classList.toggle("fit6", fitN > 5);
+      if (fitN > 5 || el.scrollHeight <= el.clientHeight + 1 || getComputedStyle(el).overflowY === "visible") break;
       fitN++;
     }
   }
@@ -2202,7 +2215,7 @@ function make(cfg) {
       var can = canBuyItem(it), tl = E.talentOf(it), lk = tl && !E.has(g, sd, tl), ms = E.missingOf(g, sd, it); if (can) mineK = true; else if (whoK.indexOf(E.itemSeat(it)) < 0) whoK.push(E.itemSeat(it));
       var on = E.allBuys(o).filter(function (q) { return q.b.item === it && q.b.at === at && (o.approve || {})[q.b.id] !== false; });
       var open = on.filter(function (q) { return (o.approve || {})[q.b.id] !== true; }), have = g.units.filter(function (u) { return u.alive && u.side === sd && u.type === t; }).length;
-      var why = lk ? "Needs the " + UPG[tl].name + " talent" : ms ? "Needs a " + B[ms].name : look() ? "" : !room ? "" : c.cost > left ? "Not enough supply left today" : "";
+      var why = lk ? "Needs the " + UPG[tl].name + " talent" : ms ? "Needs " + E.an(B[ms].name) : look() ? "" : !room ? "" : c.cost > left ? "Not enough supply left today" : "";
       return '<div class="mkr' + (on.length ? " on" : "") + '">' + thumb(t, sd) + '<span class="mkt"><b>' + esc(t === "garrison" ? "Infantry" : U[t].name) + "</b><small>" + amt(c.cost) + (have ? "<span>Have " + have + "</span>" : "") + "</small>" +
         (on.length ? "<em>" + (open.length ? "Pending" : "Approved") + (on.length > 1 ? " \u00d7" + on.length : "") + (can && open.length && !locked() ? ' <button type="button" class="lnk" data-act="unbuy" data-id="' + esc(open[open.length - 1].b.id) + '">Take one off</button>' : "") + "</em>" : why ? '<em class="gwhy">' + esc(why) + "</em>" : "") + "</span>" +
         (can ? '<button type="button" class="btn sm go" data-act="makebuy" data-val="' + t + '" data-id="' + esc(at) + '"' + (why || !room || locked() ? " disabled" : "") + ">Make</button>" : "") + "</div>";
@@ -2249,11 +2262,12 @@ function make(cfg) {
       hd = busyFx() && mh && mh[isl.id] != null ? mh[isl.id] || null : (st().islands[isl.id] || {}).holder;   /* a playback changes it on its own line */
     var on = function (s) { return g.units.filter(function (q) { return q.alive !== false && q.side === s && !q.aboard && q.x != null && E.islandAt(q.x, q.y) === isl; }); };
     var row = function (s, big, small) { return '<p class="ist ' + (s || "none") + '">' + (onBase ? islandPic(isl) : s ? img("base-op-" + s + ".webp", "", "") : "") + "<span><b>" + big + "</b><small>" + small + "</small></span></p>"; };
+    var ct = (st().islands[isl.id] || {}).contested, cw = ct && !(busyFx() && mh && mh[isl.id] != null) && (!sd || sd === ct) ? '<p class="ist cont"><span><b>Contested</b><small>It gave nothing last day. Put a fighter or infantry there.</small></span></p>' : "";
     var bare = '<em class="warn">No infantry protecting it</em>';
     if (b) {
       var gr = on(b.side).filter(function (q) { return q.type === "garrison"; })[0], own = !sd || b.side === sd;
       return row(b.side, onBase ? "Claims " + esc(isl.name) : esc(b.name) + " claims this island",
-        (onBase || b.hp == null ? "" : b.hp + " of " + E.BASE_HP.forward + " hit points. ") + (gr ? "Protected by " + (own ? esc(gr.label) : "an infantry unit") : own ? bare : "No infantry seen"));
+        (onBase || b.hp == null ? "" : b.hp + " of " + E.BASE_HP.forward + " hit points. ") + (gr ? "Protected by " + (own ? esc(gr.label) : "an infantry unit") : own ? bare : "No infantry seen")) + cw;
     }
     if (hd && sd && hd !== sd) return row(hd, esc(NAME[hd]) + " claims this island", "Its Outpost is out of sight");
     var w = g.units.filter(function (q) { return E.atOutpost(q) && E.islandAt(q.x, q.y) === isl; });
@@ -2318,7 +2332,7 @@ function make(cfg) {
     /* a damaged squadron flies home on its own (Captain Russell, 21 Dec 2026, gameplay review) */
     if (E.damaged(u)) h += '<div class="dmgnote">' + img("dmg.svg", "dmgi", "") + '<b>Damaged</b><span>' + (u.parked ? "Repaired after a full day parked." : "Flying home for repair. A Maintenance hangar fixes it the day it lands.") + " One more hit destroys it.</span></div>";
     var wt = warnOn(u.id);
-    if (wt) h += '<div class="dmgnote trknote" style="--st:' + SIDE_TONE[E.OTHER[sd]] + '"><b>Tracked by ' + NAME[E.OTHER[sd]] + "</b><span>" + (wt.old ? "Move it off this tile to break the track." : "In their sight through tomorrow, and their attacks on it hit 15% better today.") + "</span></div>";
+    if (wt) h += '<div class="dmgnote trknote" style="--st:' + SIDE_TONE[E.OTHER[sd]] + '"><b>Tracked by ' + NAME[E.OTHER[sd]] + "</b><span>" + (wt.old ? "Move it off this tile to break the track." : "In sight through tomorrow. Their attacks hit it 15% better today.") + "</span></div>";
     if (u.type === "garrison" && !u.aboard && u.x != null && E.islandAt(u.x, u.y)) h += fightHtml(E.islandAt(u.x, u.y));
     else if (u.type === "garrison" && !u.aboard && u.x != null) h += fightHtml(null, u);
     if (samOff(u, sd) && !(d.sam && u.type !== "decoy")) h += offNote(g);
@@ -2421,7 +2435,7 @@ function make(cfg) {
       air.sort(function (p, q) { var a = endOf(p), b = endOf(q); return E.dist(e[0], e[1], a[0], a[1]) - E.dist(e[0], e[1], b[0], b[1]) || (p.id < q.id ? -1 : 1); });
       acts.push('<div class="tankp"><p class="gsl">Refuel plan <small>' + tl.length + " of " + cap + "</small></p>" + (air.length ? '<div class="tankl">' + air.map(function (q) {
         var a = endOf(q), dd = E.dist(e[0], e[1], a[0], a[1]), on = tl.indexOf(q.id) >= 0, fc2 = E.fuelCheck(g, q, a), need = fc2 && !fc2.ok, other = !on && plannedTanker(q.id);
-        return '<button type="button" class="tankr' + (on ? " on" : "") + (need ? " need" : "") + '" data-act="tank" data-val="' + q.id + '" aria-pressed="' + on + '"' + (!on && (tl.length >= cap || other) ? " disabled" : "") + ">" + thumb(q.type, sd) +
+        return '<button type="button" class="tankr' + (on ? " on" : "") + (need ? " need" : "") + (!on && !need && dd > E.tankerReach(g, sd) ? " far" : "") + '" data-act="tank" data-val="' + q.id + '" aria-pressed="' + on + '"' + (!on && (tl.length >= cap || other) ? " disabled" : "") + ">" + thumb(q.type, sd) +
           "<span><b>" + esc(q.label) + "</b><small>" + (other ? esc(other.label) + "'s" : (dd <= E.tankerReach(g, sd) ? need ? "Needs fuel" : "In reach" : dd + " tiles away")) + "</small></span>" + (on ? "<i>✓</i>" : "") + "</button>"; }).join("") + "</div>" : '<p class="note">No aircraft to refuel.</p>') +
         '<small class="fnote">These get fuel first, within ' + E.tankerReach(g, sd) + " tiles.</small></div>");
     }
@@ -3390,7 +3404,9 @@ function make(cfg) {
       var oc = ord(u.id), lq = unit(val), cur = E.loadList(oc.load).filter(function (id) { var q = unit(id); return q && !q.aboard; });
       if (!lq || lq.aboard) return;
       delete oc.loadLock;   /* an earlier load is locked in; this pick waits for its own */
-      var at = cur.indexOf(val); if (at >= 0) cur.splice(at, 1); else { cur.push(val); while (cur.length > 1 && E.spacesOf(cur.map(unit)) > E.cargoRoom(st(), u)) cur.shift(); }
+      var at = cur.indexOf(val); if (at >= 0) cur.splice(at, 1); else {
+        if (mine(lq) && O().units[val] && Object.keys(O().units[val]).length) { O().units[val] = {}; changedUnit(val); }   /* boarding replaces its own orders */
+        cur.push(val); while (cur.length > 1 && E.spacesOf(cur.map(unit)) > E.cargoRoom(st(), u)) cur.shift(); }
       if (cur.length) oc.load = cur; else delete oc.load;
       changedUnit(u.id); return redraw(); }
     if (act === "loadlock" && u && mine(u) && !locked() && E.cargoRoom(st(), u) && ord(u.id).load) { var ok2 = ord(u.id); ok2.loadLock = true; changedUnit(u.id); return redraw(); }
@@ -3540,7 +3556,7 @@ function make(cfg) {
     return rel;
   }
   /* what still locks an item: a talent (the DF-26) or a building */
-  function lockName(c) { if (c.needs === "main") return ""; var tl = E.talentOf(c.item); return tl && !E.has(st(), ttSide(), tl) ? "the " + UPG[tl].name + " talent in Modernization" : "a " + (B[E.missingOf(st(), ttSide(), c.item) || c.needs] || {}).name; }
+  function lockName(c) { if (c.needs === "main") return ""; var tl = E.talentOf(c.item); return tl && !E.has(st(), ttSide(), tl) ? "the " + UPG[tl].name + " talent in Modernization" : E.an((B[E.missingOf(st(), ttSide(), c.item) || c.needs] || {}).name || ""); }
   function ttTile(sd, c, left, rel) {
     var s2 = ttState(sd, c, left), kind = c.item.split(":")[0], r = rel[c.item];
     return ctile({act: "ttpick", val: c.item, art: img(itemArt(c.item, sd), "", ""), ico: kind === "unit" ? icon(c.item.slice(5), sd) : "", name: c.name, bare: true, uniq: kind === "bld" && B[c.item.slice(4)].one, cost: c.cost,   /* cost at the bottom right (Captain Russell, 22 Dec 2026) */
