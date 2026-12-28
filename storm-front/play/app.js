@@ -79,16 +79,30 @@ function lostBanner(on) {
   lostT = setTimeout(function () {
     if ($("netLost")) return;
     var b = document.createElement("div"); b.id = "netLost"; b.className = "netlost"; b.setAttribute("role", "alert");
-    b.innerHTML = "<b>Lost the White Cell laptop</b><span>Reconnecting. Orders you give now don't reach your staff until it is back.</span>";
-    document.body.appendChild(b);
+    b.innerHTML = "<b>Lost the White Cell laptop</b><span>Reconnecting. Orders you give now don't reach your staff until it is back.</span>" + '<button type="button" class="btn sm" id="otherRoom">Join another room</button>';
+    (document.querySelector("dialog[open]") || document.body).appendChild(b);   /* over an open planning room too */
+    $("otherRoom").onclick = function () { P.room = ""; saveP(); var u = new URL(location.href); u.searchParams.delete("room"); location.replace(u.href); };
   }, 5000);
 }
-function hello() { if (net) net.send({t: "hello", name: myName(), key: (prof && prof.key) || ""}); }
+/* the White Cell opened another match: this screen follows it to the new room */
+function movedTo(code) {
+  P.room = room = String(code).replace(/[^A-Z]/g, "").slice(0, 4); if (!P.name) P.name = myName(); saveP();
+  var u = new URL(location.href); u.searchParams.set("room", room);
+  var d = document.createElement("div"); d.className = "netlost"; d.setAttribute("role", "alert");
+  d.innerHTML = "<b>The White Cell opened another match</b><span>Joining room " + esc(room) + ".</span>";
+  (document.querySelector("dialog[open]") || document.body).appendChild(d);
+  setTimeout(function () { location.replace(u.href); }, 2500);
+}
+function hello() { sawSent = 0; if (net) net.send({t: "hello", name: myName(), key: (prof && prof.key) || ""}); }
+/* tells the White Cell this screen has finished a day's playback, so the next day can start (28 Dec 2026) */
+var sawSent = 0;
+setInterval(function () { if (net && S && S.phase === "replay" && S.lastTurn && sawSent !== S.lastTurn && !SFFX.busy()) { sawSent = S.lastTurn; net.send({t: "saw", day: S.lastTurn}); } }, 500);
 function send(m) { if (net) net.send(m); }
 
 function onMsg(m) {
   if (!m) return;
   if (m.t === "err") return toast(m.text);
+  if (m.t === "moved") return movedTo(m.code);
   if (m.t === "pin") { if (ui && typeof m.x === "number" && typeof m.y === "number" && !PL.showPin(m.x, m.y, m.seat, m.name)) ui.showPin(m.x, m.y, m.seat, m.name); return; }
   if (m.t !== "state") return;
   var sig = JSON.stringify(Object.assign({}, m, {left: null}));
@@ -127,7 +141,7 @@ function effects(was) {
 function drawPicker() {
   showGame(false);
   var ph = S.phase, prep = ph === "lobby" || ph === "plan";
-  var h = '<div class="card"><h2>' + (ph === "lobby" ? "Lobby: pick your seat" + (S.mine.length ? "s" : "") : "Change seats") + '</h2><p class="note">One device can hold more than one seat on its side. With 4 cadets: JFACC + A5/A9, DIRMOBFOR + A4/A7, A2, A3.</p><div class="pickcols">';
+  var h = '<div class="card"><h2>' + (ph === "lobby" ? "Lobby: pick your seat" + (S.mine.length ? "s" : "") : S.mine.length ? "Change seats" : "Pick your seat") + '</h2><p class="note">One device can hold more than one seat on its side. With 4 cadets: JFACC + A5/A9, DIRMOBFOR + A4/A7, A2, A3.</p><div class="pickcols">';
   h += E.SIDES.map(function (sd) {
     return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
       var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, tp = isBot(k), taken = S.seats[k] && !mine && !tp, other = S.side && S.side !== sd;
@@ -137,7 +151,7 @@ function drawPicker() {
   }).join("");
   h += "</div>";
   if (ph === "lobby") h += '<p class="banner ok lobbywait">' + (S.mine.length ? "You're in. " : "") + "Mission planning opens on its own when the White Cell starts the clock.</p>";
-  else h += '<div class="row"><button type="button" class="btn go" id="pickDone"' + (S.mine.length ? "" : " disabled") + ">" + (prep ? "Back to planning" : "Back to the map") + "</button></div>";
+  else if (S.mine.length) h += '<div class="row"><button type="button" class="btn go" id="pickDone">' + (prep ? "Back to planning" : "Back to the map") + "</button></div>";
   h += "</div>";
   $("gate").innerHTML = h; $("gate").hidden = false;
   $("gate").onclick = function (e) {
@@ -328,7 +342,7 @@ function drawTop() {
   if ($("youTxt").dataset.sig !== yh) { $("youTxt").innerHTML = yh; $("youTxt").dataset.sig = yh; }
   $("turnTxt").textContent = S.over && SFFX.busy() ? "Day " + S.lastTurn + " results" : S.over ? "Game over" : S.phase === "lobby" ? "" : "Day " + S.turn + " of " + S.turns;
   var el = $("clock"), ms = leftNow();
-  el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "" : "Day " + (S.turn - 1) + " results";
+  el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "" : S.left != null && !SFFX.busy() ? "Day " + S.turn + " in " + Math.ceil(ms / 1000) : "Day " + (S.turn - 1) + " results";
   el.hidden = !el.textContent;
   if (window.SFSound) SFSound.clock(S.phase === "orders" && !S.paused ? ms : null);
   el.className = S.phase === "orders" || S.phase === "plan" ? clockCls(ms) : "clock";

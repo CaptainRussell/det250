@@ -1055,7 +1055,7 @@ function dayStats(events, sides) {
       if ((e.k === "vp" || e.k === "kill" || e.k === "basefall") && e.side === s && e.vp) o.vp += e.vp;
       if (e.k === "kill" && !decoy) { if (e.side === s && owner && owner !== s) o.kills++; if (owner === s) o.lost++; }
       if (e.k === "lost" && e.side === s) o.lost++;
-      if (e.k === "vp" && e.side === s && e.vp > 0) { var m = /holds (.+?)(?: at the end)?: \+/.exec(e.text || ""); if (m) o.isl[m[1]] = 1; }
+      if (e.k === "vp" && e.side === s && e.vp > 0) { var m = / (?:holds|claims) (.+?)(?: at the end)?: \+/.exec(e.text || ""); if (m) o.isl[m[1]] = 1; }
     });
   });
   return {day: day, s: out};

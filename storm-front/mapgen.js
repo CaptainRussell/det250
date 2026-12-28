@@ -33,10 +33,10 @@ var CITY = {
 };
 var SEA = ["Halvara Sea", "Marau Sea", "Kelita Sea", "Selang Sea", "Orun Sea", "Pahala Sea", "Tavu Sea", "Vanu Sea", "Iberu Sea", "Sorel Sea"];
 var BONUS_NOTE = {
-  radar: "Radar site: the holder sees every unit within 3 cells of it, stealth aircraft included.",
+  radar: "Radar site: you see every unit within 3 tiles of it, stealth aircraft included.",
   port: "Deep-water port: 2 extra supply a day on top of the 1 every island gives.",
   fuel: "Fuel depot: an Outpost here also rearms bombers, 1 salvo a day.",
-  none: "No extra bonus: +1 supply a day to the holder, like every island."
+  none: "No extra bonus: +1 supply a day, like every island."
 };
 
 /* ---------- small helpers ---------- */
