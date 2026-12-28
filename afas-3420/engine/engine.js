@@ -16,7 +16,7 @@
  *   line: the part's row on the Overview slide. take: its row on the Summary. A part with neither stays off both.
  *
  * Ready-made slides (S.*):
- *   join() rules() title(sub) objectives() overview() summary() scoreboard() final() (the last two need points: true)
+ *   join() rules() title(sub) objectives(n) (n: only that one, for a slide each) overview() summary() scoreboard() final() (the last two need points: true)
  *   beats(id, {kicker, title, notes, beats: [[pill, html]]})      one big visual per click
  *   slide(id, {kicker, title, notes, spin, html | build})         anything else; parts with data-c="n" build on click n
  *   ask(id, {type, prompt, ...})                                  a phone activity, one of:
@@ -299,9 +299,9 @@
           <div class="abs in lab" style="left:110px;top:700px;font-size:28px;--d:.35">Captain Russell · Det 250 · Spring 2027</div><div class="abs in titleart" style="left:1010px;top:190px;width:480px;height:480px;--d:.3">${L.art || ''}</div>`;
         return {};
       } }),
-      objectives: () => ({ id: 'objectives', notes: 'The wheel picks someone to read them out loud.', spin: 'Read the objectives out loud.', task: 'Read the objectives', build(el) {
-        const O = L.objectives, one = O.length === 1;
-        el.innerHTML = lines('Today', O.length > 1 ? 'Lesson Objectives' : 'Lesson Objective') + `<div class="abs objs" style="left:90px;top:190px;width:1420px;height:${one ? 560 : 640}px;grid-template-rows:${O.map((o) => Math.max(o.sob.length, 1.4) + 'fr').join(' ')};${one ? '--lo:38px;--sob:32px' : ''}">
+      objectives: (n) => ({ id: 'objectives' + (n ? n + 1 : ''), notes: 'The wheel picks someone to read them out loud.', spin: 'Read the objectives out loud.', task: 'Read the objectives', build(el) {
+        const O = n == null ? L.objectives : [L.objectives[n]], one = O.length === 1;
+        el.innerHTML = lines('Today', O.length > 1 ? 'Lesson Objectives' : 'Lesson Objective' + (n == null ? '' : ` ${n + 1} of ${L.objectives.length}`)) + `<div class="abs objs" style="left:90px;top:190px;width:1420px;height:${one ? 560 : 640}px;grid-template-rows:${O.map((o) => Math.max(o.sob.length, 1.4) + 'fr').join(' ')};${one ? '--lo:38px;--sob:32px' : ''}">
           ${O.map((o, i) => `<div class="o in" style="--d:${0.2 + i * 0.2}"><div class="lo"><em>${esc(o.kind)} objective</em><p>${esc(o.text)}</p></div><ul class="sob">${o.sob.map((s, k) => `<li><i>${k + 1}</i>${esc(s)}</li>`).join('')}</ul></div>`).join('')}</div>`;
         return { enter: autoSpin };
       } }),

@@ -15,7 +15,7 @@ button{font:inherit;color:inherit}
 .p:not(.tbd):hover{border-color:var(--d250-line-strong);background:var(--d250-surface-2)}
 .p.on{border-color:var(--d250-gold);box-shadow:0 0 0 1px var(--d250-gold)}
 .p img{flex:none;border-radius:50%;box-shadow:0 0 0 2px var(--ring,#5b84c4)}
-.p img,.m img{object-view-box:inset(7.4% 23.2% 39.1% 23.2%)}   /* the face fills a small circle; browsers without it show the whole portrait */
+.p img,.m img{object-view-box:inset(1% 10% 19% 10%)}   /* head and shoulders fill the circle, so each person's build shows; browsers without it show the whole portrait */
 .p span{min-width:0}
 .p b{display:block;font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p small{display:block;font-size:12px;line-height:1.2;color:var(--d250-soft)}
@@ -39,7 +39,7 @@ button{font:inherit;color:inherit}
 .fl.b .lead{grid-template-columns:repeat(3,minmax(0,1fr))}
 .secs{display:grid;gap:12px}.secs.n2{grid-template-columns:1fr 1fr}.secs.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sec{display:flex;flex-direction:column;gap:5px;min-width:0}.sec .p{padding:2px 8px 2px 4px}
-.sec img{width:44px;height:44px}
+.sec img{width:48px;height:48px}
 #card{position:fixed;z-index:40;top:var(--d250-bar-h,42px);right:0;bottom:0;width:min(370px,100%);padding:18px 20px 24px;overflow:auto;background:var(--d250-surface);border-left:1px solid var(--d250-line-strong);box-shadow:-14px 0 40px rgba(0,0,0,.45);animation:in .22s var(--d250-ease)}
 #card[hidden]{display:none}
 @keyframes in{from{transform:translateX(30px);opacity:0}}
@@ -58,7 +58,7 @@ button{font:inherit;color:inherit}
 .m{display:flex;align-items:center;gap:7px;padding:3px 10px 3px 4px;border:1px solid var(--d250-line);border-radius:999px;background:var(--d250-surface-2);font-size:13px;font-weight:600;cursor:pointer}
 .m img{border-radius:50%}
 button:focus-visible{outline:2px solid var(--d250-gold);outline-offset:2px}
-@media(max-width:1500px){.p{gap:7px}.p b{font-size:13px}.p small,.p em{font-size:11.5px}.sec img{width:40px;height:40px}.p.main b{font-size:14px}.lead img{width:46px;height:46px}}
+@media(max-width:1500px){.p{gap:7px}.p b{font-size:13px}.p small,.p em{font-size:11.5px}.sec img{width:44px;height:44px}.p.main b{font-size:14px}.lead img{width:46px;height:46px}}
 @media(max-width:1099px){.fls{grid-template-columns:1fr}.top{flex-wrap:wrap}.pickcc{margin-left:0}.cmd{grid-template-columns:1fr}.cmd .cc{order:-1;max-width:290px;margin:auto}.side,.side.l,.staff{grid-template-columns:repeat(2,minmax(0,300px));justify-content:center}.cmd::after{display:none}}
 @media(max-width:640px){#chart,.top{padding-left:16px;padding-right:16px}.lead,.fl.b .lead,.secs.n2,.secs.n3{grid-template-columns:1fr}.p b{white-space:normal}.pickcc{width:100%}.top h1{font-size:18px}.top>div:not(.pickcc){flex:1;min-width:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
