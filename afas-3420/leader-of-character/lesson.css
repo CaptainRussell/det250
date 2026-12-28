@@ -92,3 +92,8 @@
 .ours small { display: block; font: 700 24px/1.25 var(--font); color: var(--soft); margin-bottom: 18px; } .steps.short { gap: 18px; } .steps.short li { padding: 20px 32px; } .reading .minute { top: 200px; left: 1130px; width: 340px; height: 340px; } .reading .minute b { font-size: 90px; } .reading .minute span { bottom: 66px; }
 .ours b.big1 { font: 900 90px/1 var(--font); color: var(--gold); } .ours b { display: block; font: 700 36px/1.2 var(--serif); } .ours span { display: block; margin-top: 12px; font: 650 24px/1.3 var(--font); }
 .ours .wds { display: flex; flex-wrap: wrap; gap: 14px 40px; margin: 0; } .ours .wds b { font-size: 46px; color: var(--gold); } .ours .pk { display: flex; gap: 20px; align-items: flex-start; } .ours .pk img { width: 120px; height: 120px; border-radius: 20px; } .ours .none { font: 650 26px var(--font); color: var(--soft); }
+
+/* the typical career, a step up for each rank */
+.path { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; align-items: end; height: 590px; } .path > div { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 22px 16px; border-radius: 20px; background: var(--panel); border: 2px solid var(--line); }
+.path > div:nth-child(1) { height: 430px; } .path > div:nth-child(2) { height: 470px; } .path > div:nth-child(3) { height: 510px; } .path > div:nth-child(4) { height: 550px; border-color: var(--gold); } .path > div:nth-child(5) { height: 590px; }
+.path img { height: 62px; } .path b { margin-top: 12px; font: 700 34px var(--serif); } .path small { font: 700 23px var(--font); color: var(--gold); } .path p { margin: 20px 0 0; font: 700 25px/1.25 var(--font); } .path .sc { font-weight: 600; font-size: 23px; color: var(--soft); }

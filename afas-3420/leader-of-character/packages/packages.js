@@ -1,5 +1,6 @@
-/* Printed board packages for A Leader of Character: six Letter pages for each made-up candidate, drawn from ../officers.js.
- * ?who=hayes opens one officer; no ?who shows all three. Every page says it's fictional, and none of them carries a
+/* Printed board packages for A Leader of Character: a one-page career guide, then six Letter
+ * pages for each made-up candidate, drawn from ../officers.js.
+ * ?who=hayes opens one officer, ?who=guide just the guide; no ?who shows all three. Every page says it's fictional, and none of them carries a
  * seal, an ID number or a signature. The layouts follow the real forms so cadets learn where to look. */
 (function () {
   'use strict';
@@ -46,17 +47,23 @@
     <div class="bar"><b>HIGHER LEVEL REVIEWER ASSESSMENT</b><span><small>STRATIFICATION</small>${o.strat ? o.strat[0] + ' Wg Lt Cols' : UNUSED}</span></div><p>${o.opb.hlr}</p>
     <div class="g">${cell('REVIEWER NAME, GRADE, DUTY TITLE', O.hlr.join(', '), 8)}${cell('SIGNATURE', 'Not signed, mock-up', 4)}</div>`);
 
-  const cite = (o) => P(o, 5, 'cite', `<div class="top">${((d) => O.ribbon(d[0], d[1], 250, d[3]))(o.decs.find((d) => d[0] === o.cite.medal))}</div><h1>DEPARTMENT OF THE AIR FORCE</h1><p>THIS IS TO CERTIFY THAT<br><b>THE ${up(O.ribbons[o.cite.medal].name)}</b>${o.cite.sub ? '<br>' + o.cite.sub : ''}</p><p>HAS BEEN AWARDED TO<br><b>${o.cite.rank} ${up(o.first)} ${o.mi}. ${up(o.last)}</b></p><p>FOR<br><b>${o.cite.kind}</b></p><p><b>${o.cite.dates}</b></p><p>ACCOMPLISHMENTS</p><p class="txt">${o.cite.text}</p><div class="by"><p>GIVEN UNDER MY HAND<br>${o.cite.given}</p><p><b>${o.cite.by[0]}</b><br>${o.cite.by.slice(1).join('<br>')}</p></div>`);
+  const cite = (o) => P(o, 5, 'cite', `<div class="top">${((d) => O.ribbon(d[0], d[1], 210, d[3]))(o.decs.find((d) => d[0] === o.cite.medal))}</div><h1>DEPARTMENT OF THE AIR FORCE</h1><p>THIS IS TO CERTIFY THAT<br><b>THE ${up(O.ribbons[o.cite.medal].name)}</b>${o.cite.sub ? '<br>' + o.cite.sub : ''}</p><p>HAS BEEN AWARDED TO<br><b>${o.cite.rank} ${up(o.first)} ${o.mi}. ${up(o.last)}</b></p><p>FOR<br><b>${o.cite.kind}</b></p><p><b>${o.cite.dates}</b></p><p>ACCOMPLISHMENTS</p><p class="txt">${o.cite.text}</p><div class="by"><p>GIVEN UNDER MY HAND<br>${o.cite.given}</p><p><b>${o.cite.by[0]}</b><br>${o.cite.by.slice(1).join('<br>')}</p></div><div class="all"><h2>Ribbon rack</h2><div class="rk">${O.rackHTML(o, 82)}<ol>${O.all(o).map(([r, n, , v]) => { const w = [v && v + ' device', typeof n === 'string' ? n && `${n.length} star${n.length > 1 ? 's' : ''}` : n && `${n} cluster${n > 1 ? 's' : ''}`].filter(Boolean).join(', '); return `<li>${O.ribbons[r].name}${w ? ` <i>(${w})</i>` : ''}</li>`; }).join('')}</ol></div></div>`);
 
   const fit = (o) => { const f = o.pfra; return P(o, 6, 'fit', `<h1>Fitness Individual Tracker</h1><div class="box"><p><small>Report for</small>Lt Col ${o.first} ${o.mi}. ${o.last}</p><p><small>Organization</small>${o.org}</p><p><small>Age</small>${o.age}</p><p><small>Last assessment</small>${f.date}</p></div>
     <div class="score"><b>${f.total}</b><span>${f.cat}<small>Composite score. 75 passes, and 90 is Excellent.</small></span></div>
     <table><tr><th>Component</th><th>Event</th><th>Result</th><th>Points</th><th>Out of</th></tr>${[['Cardio', '2-mile run', f.run, 50], ['Strength', 'Hand-release push-ups', f.push, 15], ['Endurance', 'Sit-ups', f.sit, 15], ['Body composition', 'Waist-to-height ratio', f.whtr, 20]].map(([c, e, r, m]) => `<tr><td>${c}</td><td>${e}</td><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${m}</td></tr>`).join('')}</table>
-    <h2>Assessment history</h2><table><tr><th>Date</th><th>Composite</th><th>Category</th></tr>${[[f.date, f.total]].concat(f.prev).map(([d, s]) => `<tr><td>${d}</td><td>${(+s).toFixed(1)}</td><td>${s >= 90 ? 'Excellent' : 'Satisfactory'}</td></tr>`).join('')}</table><p class="note">Assessments before March 2026 used the older scoring, so compare the category and not the exact number.</p>
-    <h2>Ribbon rack</h2><div class="rk">${O.rackHTML(o, 78)}<ol>${O.all(o).map((d) => `<li>${O.dec(d)}</li>`).join('')}</ol></div>`); };
+    <h2>Assessment history</h2><table><tr><th>Date</th><th>Composite</th><th>Category</th></tr>${[[f.date, f.total]].concat(f.prev).map(([d, s]) => `<tr><td>${d}</td><td>${(+s).toFixed(1)}</td><td>${s >= 90 ? 'Excellent' : 'Satisfactory'}</td></tr>`).join('')}</table><p class="note">Assessments before March 2026 used the older scoring, so compare the category and not the exact number.</p>`); };
+
+  // one sheet for every group: the typical career, to read each package against
+  const guide = () => `<section class="page guide"><h1>A typical cyber officer's career</h1><p>Hold this next to each package. Most careers miss a step or take one out of order, so when you see that, ask what they did instead.</p>
+    <table><thead><tr><th>Rank</th><th>Jobs to look for</th><th>School and training</th></tr></thead>${O.path.map(([r, a, y, j, c]) => `<tr><td class="g"><img src="../../squadron/art/rank/${a}.png" alt=""><b>${r}</b><span>${y}</span></td><td>${j}</td><td>${c}</td></tr>`).join('')}</table>
+    <h2>What to check</h2><ul><li>Have they led people at every rank, or mostly worked on a staff?</li><li>Have they been a Director of Operations? It's the usual last job before squadron command.</li><li>Did they finish the schools for their rank, and was it in person?</li><li>Have they deployed, or worked with the other services?</li></ul>
+    <h2>Good to know</h2><ul><li>Promotion years are what the Department of War aims for, give or take one. Prior enlisted time doesn't count toward them.</li><li>Boards pick who gets the Director of Operations and squadron commander jobs.</li><li>Some captains spend an assignment outside cyber, like recruiting or teaching ROTC.</li></ul>
+    <p class="src">Promotion timing: DoD Instruction 1320.13. Jobs and schools: the Air Force's cyber officer career brief, Alamo AFCEA conference, 2021.</p><footer><b>Made for AFAS 3420 from public sources, not an official career guide.</b><span>Career guide</span></footer></section>`;
 
   const show = O.list.filter((o) => !want || o.id === want);
-  $('#pages').innerHTML = show.map((o) => [letter, timeline, surf, opb, cite, fit].map((f) => f(o)).join('')).join('');
-  $('#who').innerHTML = [['', 'All three']].concat(O.list.map((o) => [o.id, 'Lt Col ' + o.last])).map(([k, t]) => `<a href="./${k ? '?who=' + k : ''}"${(want || '') === k ? ' class="on"' : ''}>${t}</a>`).join('');
+  $('#pages').innerHTML = guide() + (want === 'guide' ? [] : show).map((o) => [letter, timeline, surf, opb, cite, fit].map((f) => f(o)).join('')).join('');
+  $('#who').innerHTML = [['', 'All three']].concat(O.list.map((o) => [o.id, 'Lt Col ' + o.last]), [['guide', 'Career guide']]).map(([k, t]) => `<a href="./${k ? '?who=' + k : ''}"${(want || '') === k ? ' class="on"' : ''}>${t}</a>`).join('');
   $('#print').onclick = () => window.print();
   const scale = () => document.documentElement.style.setProperty('--fit', Math.min(1, (document.documentElement.clientWidth - 24) / 816));
   addEventListener('resize', scale); scale();

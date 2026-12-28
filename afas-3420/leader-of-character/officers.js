@@ -21,31 +21,40 @@ window.OFFICERS = {
   board: { unit: '250th Cyberspace Operations Squadron', short: '250 COS', base: 'JBSA-Lackland, Texas', date: '20 Jan 2027' },
   // made-up names, the same people wherever they come up
   hlr: ['ANDREA M. WHITLOCK', 'Col, USAF', 'Commander, 67th Cyberspace Wing'],
-  // stripes across half a ribbon, mirrored: [color, width]
+  // stripes across half a ribbon, mirrored: [color, width]. Read from official ribbon art Captain Russell sent (28 Dec 2026), and from
+  // Wikimedia Commons for the two GWOT medals, the National Defense Service Medal and the Afghanistan Campaign Medal. gold: worn in a gold frame.
+  // what a typical cyberspace operations officer's career looks like. Public sources only: DoDI 1320.13 for promotion timing, and the
+  // Air Force's cyber officer career brief at the 2021 Alamo AFCEA conference. The 17X TMF has its own chart, but it's CUI, so nothing here comes from it.
+  path: [ // rank, insignia file, years of service, jobs, schools
+    ['Lieutenant', '1st-lt', 'Years 0 to 4', 'Crew member, then crew commander', 'Cyber training, 9 to 18 months'],
+    ['Captain', 'capt', 'Years 4 to 10', 'Flight commander, instructor', 'Squadron Officer School, Cyber 200'],
+    ['Major', 'maj', 'Years 10 to 16', 'Director of Operations, staff job', 'Air Command and Staff College, Cyber 300'],
+    ['Lt Col', 'lt-col', 'Years 16 to 22', 'Squadron commander, staff job', 'Air War College'],
+    ['Colonel', 'col', 'Year 22 on', 'Group commander, senior staff', 'Joint and senior courses']],
   ribbons: {
     MSM: { name: 'Meritorious Service Medal', half: [['#8c1d3f', 2], ['#fff', 4], ['#8c1d3f', 5]] },
     BSM: { name: 'Bronze Star Medal', half: [['#fff', 0.7], ['#c1272d', 9], ['#fff', 0.7], ['#1f3f93', 1.4]] },
-    ASCOM: { name: 'Air and Space Commendation Medal', half: [['#f2c230', 2.6], ['#1f4f9e', 1.6], ['#f2c230', 3.6], ['#1f4f9e', 1], ['#f2c230', 0.7], ['#1f4f9e', 1.6]] },
-    ASAM: { name: 'Air and Space Achievement Medal', half: [['#c9ccd2', 2.4], ['#24449a', 2.2], ['#c9ccd2', 0.8], ['#24449a', 0.8], ['#c9ccd2', 4.6]] },
-    JSCM: { name: 'Joint Service Commendation Medal', half: [['#888', 5]] },
-    JMUA: { name: 'Joint Meritorious Unit Award', half: [['#888', 5]] },
-    MUA: { name: 'Meritorious Unit Award', half: [['#888', 5]] },
-    OUA: { name: 'Air and Space Outstanding Unit Award', half: [['#888', 5]] },
-    OEA: { name: 'Air and Space Organizational Excellence Award', half: [['#888', 5]] },
-    GCM: { name: 'Air Force Good Conduct Medal', half: [['#888', 5]] },
-    NDSM: { name: 'National Defense Service Medal', half: [['#888', 5]] },
-    ACM: { name: 'Afghanistan Campaign Medal', half: [['#888', 5]] },
-    GWOTE: { name: 'Global War on Terrorism Expeditionary Medal', half: [['#888', 5]] },
-    GWOTS: { name: 'Global War on Terrorism Service Medal', half: [['#888', 5]] },
-    MOV: { name: 'Military Outstanding Volunteer Service Medal', half: [['#888', 5]] },
-    RCE: { name: 'Remote Combat Effects Campaign Medal', half: [['#888', 5]] },
-    SHORT: { name: 'Overseas Ribbon, Short Tour', half: [['#888', 5]] },
-    LONG: { name: 'Overseas Ribbon, Long Tour', half: [['#888', 5]] },
-    AFES: { name: 'Expeditionary Service Ribbon, gold border', gold: true, half: [['#888', 5]] },
-    LONGEV: { name: 'Longevity Service Award', half: [['#888', 5]] },
-    PME: { name: 'NCO PME Graduate Ribbon', half: [['#888', 5]] },
-    SAE: { name: 'Small Arms Expert Marksmanship Ribbon', half: [['#888', 5]] },
-    TRAIN: { name: 'Air and Space Training Ribbon', half: [['#888', 5]] },
+    ASCOM: { name: 'Air and Space Commendation Medal', half: [['#2d349c', 11.5], ['#efd84a', 69.5], ['#2d349c', 6], ['#efd84a', 12.5], ['#2d349c', 24]] },
+    ASAM: { name: 'Air and Space Achievement Medal', half: [['#222d9a', 8.5], ['#eceeef', 5], ['#222d9a', 6.5], ['#eceeef', 4.5], ['#222d9a', 5.5], ['#eceeef', 5], ['#222d9a', 11], ['#eceeef', 43], ['#222d9a', 15], ['#eceeef', 5.5], ['#222d9a', 10.5], ['#eceeef', 2.8]] },
+    JSCM: { name: 'Joint Service Commendation Medal', half: [['#7ba3cf', 40], ['#fff', 25], ['#3f7a48', 15.5], ['#fff', 25.5], ['#3f7a48', 17]] },
+    JMUA: { name: 'Joint Meritorious Unit Award', gold: true, half: [['#94aece', 19], ['#e2b13a', 22], ['#94aece', 35], ['#fff', 22], ['#ab2f35', 11.5]] },
+    MUA: { name: 'Meritorious Unit Award', half: [['#a93825', 15.5], ['#fff', 5.5], ['#a93825', 23], ['#fff', 40], ['#1f1977', 39]] },
+    OUA: { name: 'Air and Space Outstanding Unit Award', half: [['#a93825', 20.5], ['#fff', 11], ['#1f1977', 69.5], ['#fff', 11], ['#a93825', 10]] },
+    OEA: { name: 'Air and Space Organizational Excellence Award', half: [['#1f1977', 20.5], ['#fff', 11.5], ['#a93825', 69.5], ['#fff', 11], ['#1f1977', 10]] },
+    GCM: { name: 'Air Force Good Conduct Medal', half: [['#b3bdc7', 30.5], ['#a93825', 12], ['#fff', 12.5], ['#1f1977', 12], ['#b3bdc7', 56.5]] },
+    NDSM: { name: 'National Defense Service Medal', half: [['#ba0c2f', 348], ['#fff', 25], ['#012169', 25], ['#fff', 24], ['#ba0c2f', 24], ['#ffcd00', 100]] },
+    ACM: { name: 'Afghanistan Campaign Medal', half: [['#64a70b', 62], ['#ba0c2f', 150], ['#111', 100], ['#fff', 172], ['#ba0c2f', 24], ['#fff', 24], ['#012169', 12]] },
+    GWOTE: { name: 'Global War on Terrorism Expeditionary Medal', half: [['#7bafd4', 125], ['#012169', 75], ['#fff', 49], ['#012169', 74], ['#7bafd4', 50], ['#ffcd00', 49], ['#7bafd4', 49], ['#ba0c2f', 72]] },
+    GWOTS: { name: 'Global War on Terrorism Service Medal', half: [['#012169', 125], ['#ffcd00', 100], ['#ba0c2f', 99], ['#012169', 50], ['#fff', 49], ['#012169', 122]] },
+    MOV: { name: 'Military Outstanding Volunteer Service Medal', half: [['#8fb0d4', 17.5], ['#efca48', 22.5], ['#8fb0d4', 35], ['#477a30', 11], ['#efca48', 30], ['#477a30', 6]] },
+    RCE: { name: 'Remote Combat Effects Campaign Medal', half: [['#1f2540', 55.5], ['#fff', 12.5], ['#4f82b2', 55.5]] },
+    SHORT: { name: 'Overseas Ribbon, Short Tour', dash: true, half: [['#a5b5c9', 33], ['#eef0f1', 12], ['#a5b5c9', 11], ['#eef0f1', 11.5], ['#a5b5c9', 11], ['#eef0f1', 11], ['#2c30b0', 34]] },
+    LONG: { name: 'Overseas Ribbon, Long Tour', half: [['#a5b5c9', 33], ['#eef0f1', 12], ['#a5b5c9', 11], ['#eef0f1', 11.5], ['#a5b5c9', 11], ['#eef0f1', 11], ['#2c30b0', 34.5]] },
+    AFES: { name: 'Expeditionary Service Ribbon, gold border', gold: true, half: [['#6489b8', 5.5], ['#ab4430', 9.5], ['#efd24e', 23], ['#403fd0', 54], ['#e6e6e6', 12], ['#75a8fb', 18.5]] },
+    LONGEV: { name: 'Longevity Service Award', half: [['#22227f', 17], ['#7697d6', 24.5], ['#22227f', 18.5], ['#7697d6', 25], ['#22227f', 38]] },
+    PME: { name: 'NCO PME Graduate Ribbon', half: [['#ac2a2a', 31.5], ['#fff', 13], ['#ac2a2a', 48], ['#363194', 18.5], ['#ac2a2a', 12]] },
+    SAE: { name: 'Small Arms Expert Marksmanship Ribbon', half: [['#b4b4b4', 44.5], ['#e2c440', 12.5], ['#33562a', 66.5]] },
+    TRAIN: { name: 'Air and Space Training Ribbon', half: [['#1f1f74', 14], ['#f0d44f', 25.5], ['#1f1f74', 64.5], ['#ab3825', 19]] },
   },
   list: [
     {
@@ -185,17 +194,19 @@ window.OFFICERS = {
     return 'M' + pts.join('L') + 'Z'; })();
   const leaf = (x, g) => `<g transform="translate(${x} 15.4) scale(.88)"><path d="${LEAF}" transform="translate(.6 .9)" fill-opacity=".35"/><path d="M-8.6 3.8L-12.6 6.6" stroke="#3f1d0b" stroke-width="1.5" stroke-linecap="round"/><g fill="url(#${g})" stroke="#3f1d0b" stroke-width=".6"><circle cx="-12.4" cy="2.3" r="1.75"/><circle cx="-9.4" cy="7.6" r="1.75"/><path d="${LEAF}" stroke-linejoin="round"/></g>
     <g fill="none" stroke="#3f1d0b" stroke-linecap="round"><path d="M-8.4 3.6C-3 1.4 3 -1.4 8.6 -4.1" stroke-width=".7"/><path d="M-4.5 2L-5.6 -1.6M-.6 .3L-1.2 -3.6M3.3 -1.5L3.3 -5M-3 1.3L-1 5M1 -.5L3.4 3.4M5 -2.4L7.2 .6" stroke-width=".45" opacity=".85"/><path d="M-7 -1.2C-3 -4.4 2 -6.6 6.4 -6.8" stroke="#e0a274" stroke-width=".7" opacity=".7"/></g></g>`;
-  // the V and R devices are plain bronze letters, and a service star is a small bronze star
-  const letter = (x, t) => `<text x="${x}" y="23.500" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="24" fill="#e2a36c" stroke="#3f1d0b" stroke-width="1.6" paint-order="stroke">${t}</text>`;
+  // the V and R devices are bronze block letters (from the pictures Captain Russell sent), and a service star is a small bronze star
+  const BLOCK = { V: 'M0 0H8.4V4.2H7L10 13.5 13 4.2H11.6V0H20V4.2H18.3L12.7 20H7.3L1.7 4.2H0z', R: 'M1 0H14.5L18.5 4V8.8L15.8 11.6 17.4 15.8H19V20H12.4L9.7 12.8H8V15.8H9.7V20H1V15.8H2.7V4.2H1zM8 4.2V8.8H12.2L13.2 7.9V5.1L12.2 4.2z' };
+  const letter = (x, t, g) => `<g transform="translate(${x - 10} 5)"><path d="${BLOCK[t]}" transform="translate(.7 .9)" fill-opacity=".4"/><path d="${BLOCK[t]}" fill="url(#${g})" fill-rule="evenodd" stroke="#3f1d0b" stroke-width="1" stroke-linejoin="round"/></g>`;
   const star = (x, g) => `<path d="${'M' + Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3.4 : 8.4; return (x + r * Math.cos(a)).toFixed(2) + ' ' + (15.4 + r * Math.sin(a)).toFixed(2); }).join('L') + 'Z'}" fill="url(#${g})" stroke="#3f1d0b" stroke-width=".7" stroke-linejoin="round"/>`;
   const NUM = ['', 'one', 'two', 'three', 'four'];
   let uid = 0;
   // devs: a number of oak leaf clusters, or '*' for each service star. dev: 'V' or 'R', worn to the wearer's right of the clusters.
   window.OFFICERS.ribbon = function (key, devs, w, dev) {
     const R = this.ribbons[key], H = R.half, all = [...H.slice(0, -1), [H[H.length - 1][0], H[H.length - 1][1] * 2], ...H.slice(0, -1).reverse()], t = all.reduce((a, s) => a + s[1], 0), g = 'olc' + uid++, stars = typeof devs === 'string' ? devs.length : 0, olc = stars ? 0 : devs || 0; let x = 0;
+    const m = R.gold ? 5 : 0; // room for the frame
     const gap = olc > 3 ? 23 : olc > 2 ? 25 : 27, n = olc + (dev ? 1 : 0), x0 = 55 - (n - 1) * gap / 2;
-    const on = stars ? Array.from({ length: stars }, (_, i) => star(55 + (i - (stars - 1) / 2) * 20, g)) : [...(dev ? [letter(x0, dev)] : []), ...Array.from({ length: olc }, (_, i) => leaf(x0 + (i + (dev ? 1 : 0)) * gap + 2, g))];
-    return `<svg class="rb" viewBox="0 0 110 30" width="${w || 106}" role="img" aria-label="${this.dec([key, devs, '', dev])}"><defs><linearGradient id="${g}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#e6a77a"/><stop offset=".45" stop-color="#a9653c"/><stop offset="1" stop-color="#5a2c15"/></linearGradient></defs>${all.map(([c, n]) => { const r = `<rect x="${(x / t * 110).toFixed(2)}" width="${(n / t * 110 + 0.4).toFixed(2)}" height="30" fill="${c}"/>`; x += n; return r; }).join('')}${on.join('')}${R.gold ? '<rect x="1.500" y="1.500" width="107" height="27" fill="none" stroke="#d9a441" stroke-width="3"/><rect x="3" y="3" width="104" height="24" fill="none" stroke="#7a5312" stroke-width=".6"/>' : ''}</svg>`;
+    const on = stars ? Array.from({ length: stars }, (_, i) => star(55 + (i - (stars - 1) / 2) * 20, g)) : [...(dev ? [letter(x0, dev, g)] : []), ...Array.from({ length: olc }, (_, i) => leaf(x0 + (i + (dev ? 1 : 0)) * gap + 2, g))];
+    return `<svg class="rb" viewBox="0 0 110 30" width="${w || 106}" role="img" aria-label="${this.dec([key, devs, '', dev])}"><defs><linearGradient id="${g}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#e6a77a"/><stop offset=".45" stop-color="#a9653c"/><stop offset="1" stop-color="#5a2c15"/></linearGradient></defs>${all.map(([c, n]) => { const r = `<rect x="${(m + x / t * (110 - 2 * m)).toFixed(2)}" width="${(n / t * (110 - 2 * m) + 0.3).toFixed(2)}" height="30" fill="${c}"/>`; x += n; return r; }).join('')}${R.dash ? [45.4, 53.4, 61.4].map((a) => [2, 9.5, 17, 24.5].map((b) => `<rect x="${a}" y="${b}" width="3.2" height="4" fill="#fff"/>`).join('')).join('') : ''}${R.gold ? '<path d="M0 0H110V30H0zM5 4V26H105V4z" fill="#c9a23a" fill-rule="evenodd"/><path d="M2.5 2H107.5V28H2.5z" fill="none" stroke="#f0d680" stroke-width="1.4" stroke-dasharray="2.5 1.5"/><path d="M5 4H105V26H5z" fill="none" stroke="#7a5a12" stroke-width=".7"/>' : ''}${on.join('')}</svg>`;
   };
   window.OFFICERS.dec = function ([k, devs, , dev]) {
     const w = []; if (dev) w.push({ V: 'the V device', R: 'the R device' }[dev]);
