@@ -123,7 +123,7 @@ window.OFFICERS = {
         [2013.4, 2013.65, 'Student, Defensive Cyber Operations Host Analyst, 39th Information Operations Squadron', 'Hurlburt', 'Hurlburt Field, Florida', 'Defensive training', '3 months'],
         [2013.65, 2016.5, 'Crew Commander, 33d Network Warfare Squadron', 'Lackland', 'JBSA-Lackland, Texas', 'Crew CC, 33 NWS'],
         [2016.5, 2019.5, 'Flight Commander, 837th Cyberspace Operations Squadron', 'Scott', 'Scott AFB, Illinois', 'Flight CC, 837 COS'],
-        [2019.5, 2022.5, 'Director of Operations, 341st Cyberspace Operations Squadron', 'Fort Meade', 'Fort Meade, Maryland', 'DO, 341 COS'],
+        [2019.5, 2022.5, 'Assistant Director of Operations, 341st Cyberspace Operations Squadron', 'Fort Meade', 'Fort Meade, Maryland', 'Asst DO, 341 COS'],
         [2022.5, 2024.6, 'Joint Cyberspace Planner, United States Cyber Command', 'Fort Meade', 'Fort Meade, Maryland', 'Planner, CYBERCOM'],
         [2024.6, 2027.1, 'Chief, Training and Readiness, 867th Cyberspace Operations Group', 'Fort Meade', 'Fort Meade, Maryland', 'Readiness, 867 COG']],
       deps: [[2012.1, 2012.7, 'Kandahar Airfield, Afghanistan', 'Feb to Sep 2012', 'Combat Comm Element Lead'], [2015.0, 2015.5, 'Bagram Airfield, Afghanistan', 'Jan to Jul 2015', 'Network Operations Chief'], [2018.2, 2018.7, 'Al Dhafra AB, United Arab Emirates', 'Mar to Sep 2018', 'Detachment Commander']],
