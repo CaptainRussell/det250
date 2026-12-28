@@ -30,8 +30,8 @@ const badge = (p, x, y) => {
   return `${cloth}<image href="data:image/png;base64,${b.toString('base64')}" x="${f(x - w / 2)}" y="${f(y - h)}" width="${w}" height="${f(h)}"/>`;
 };
 
-// the Commander's Insignia, sewn over the name tape: only on someone in command (`cmd` in squadron.js)
-const command = (p, x, y) => p.cmd ? `<rect x="${x - 11}" y="${y - 21}" width="22" height="21" rx="1.500" fill="url(#tape)" stroke="#6b6447" stroke-width=".8"/><image href="data:image/png;base64,${fs.readFileSync(path.join(DIR, 'art/badge/commander-ocp.png')).toString('base64')}" x="${x - 9.5}" y="${y - 19.6}" width="19" height="18.2"/>` : '';
+// the Commander's Insignia, small (about a quarter of the name tape's width), sewn over the name tape: only on someone in command (`cmd` in squadron.js)
+const command = (p, x, y) => p.cmd ? `<rect x="${x - 6.5}" y="${y - 13.5}" width="13" height="12.500" rx="1" fill="url(#tape)" stroke="#6b6447" stroke-width=".8"/><image href="data:image/png;base64,${fs.readFileSync(path.join(DIR, 'art/badge/commander-ocp.png')).toString('base64')}" x="${x - 5.5}" y="${y - 12.6}" width="11" height="10.600"/>` : '';
 
 // what the OCP sleeves carry, on Velcro: the flag (stars to the front) over the squadron patch on the wearer's right sleeve, and the
 // duty identifier tab over the Air Combat Command patch on the left. `tab` in squadron.js wins over the badge's own.
