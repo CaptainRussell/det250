@@ -68,17 +68,19 @@ function draw(id, p) {
   const [sk, sh, lip] = SKIN[L.skin], [h1, h2] = HAIR[L.hc], [b1, b2] = BG[p.flight || 'c'];
   const cx = 120, w = 40 * L.wide * (F ? 0.95 : 1), j = w * (F ? L.jaw * 0.9 : L.jaw + 0.04), chin = F ? 148 : 151;
   const l = f(cx - w), r = f(cx + w), out = [];
-  const face = `M${l} 84C${l} 44 ${r} 44 ${r} 84C${r} 104 ${f(cx + w * 0.97)} 112 ${f(cx + j)} 128C${f(cx + j * 0.8)} ${chin - 8} ${f(cx + 13)} ${chin} ${cx} ${chin}C${f(cx - 13)} ${chin} ${f(cx - j * 0.8)} ${chin - 8} ${f(cx - j)} 128C${f(cx - w * 0.97)} 112 ${l} 104 ${l} 84z`;
+  const dome = F ? 44 : 33, face = `M${l} 84C${l} ${dome} ${r} ${dome} ${r} 84C${r} 104 ${f(cx + w * 0.97)} 112 ${f(cx + j)} 128C${f(cx + j * 0.8)} ${chin - 8} ${f(cx + 13)} ${chin} ${cx} ${chin}C${f(cx - 13)} ${chin} ${f(cx - j * 0.8)} ${chin - 8} ${f(cx - j)} 128C${f(cx - w * 0.97)} 112 ${l} 104 ${l} 84z`;
   out.push(`<rect width="240" height="240" fill="url(#bg)"/><circle cx="120" cy="96" r="92" fill="#fff" opacity=".07"/><g transform="translate(23 8) scale(.81) translate(0 ${-(L.up || 0)})">`);
 
   // hair behind the head, then the body, then the head: the head is scaled from the chin so it sits on the neck the same way for every build
   const head = `<g transform="translate(120 ${chin}) scale(${B.head}) translate(-120 ${-chin})">`;
   out.push(head);
+  // hair is drawn for a head 40 wide on each side of the middle (x) and fitted to this one: U takes absolute M, L, C, Q and Z only
+  const U = (d) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${f(cx + x * w / 40)} ${y}`);
   const H = `fill="${h1}"`, S = `fill="none" stroke="${h2}" stroke-linecap="round" stroke-width="2" opacity=".55"`;
   if (L.hair === 'bun') out.push(`<circle cx="120" cy="38" r="15" ${H}/><path d="M110 34q10-9 20 0" ${S}/>`);
   if (L.hair === 'curlybun') out.push(`<g ${H}><circle cx="104" cy="36" r="13"/><circle cx="120" cy="30" r="15"/><circle cx="137" cy="36" r="13"/><circle cx="120" cy="42" r="14"/></g>`);
-  if (L.hair === 'pony') out.push(`<path d="M148 52c26 8 26 58 12 92-3 6-12 4-12-3 4-26 2-52-10-70z" ${H}/><path d="M156 74c6 18 5 44-1 62" ${S}/>`);
-  if (L.hair === 'bob') out.push(`<path d="M${l - 9} 88C${l - 14} 28 ${r + 14} 28 ${r + 9} 88c1 20 3 34-3 48-8 6-20 4-24-2H${l + 21}c-4 6-16 8-24 2-6-14-4-28-3-48z" ${H}/>`);
+  if (L.hair === 'pony') out.push(`<path d="${U('M14 44C52 40 62 100 48 146C45 152 35 151 36 143C40 116 38 88 20 66Z')}" ${H}/><path d="${U('M46 74C51 94 50 118 44 138')}" ${S}/>`);
+  if (L.hair === 'bob') out.push(`<path d="${U('M-46 88C-52 18 52 18 46 88C48 106 50 120 45 134C38 141 27 140 22 133L-22 133C-27 140 -38 141 -45 134C-50 120 -48 106 -46 88Z')}" ${H}/>`);
   if (L.hair === 'braids') out.push(`<ellipse cx="120" cy="42" rx="25" ry="17" ${H}/><path d="M100 40q20-14 40 0M103 47q17-12 34 0M108 33q12-7 24 0" ${S}/>`);
   out.push('</g>');
 
@@ -137,23 +139,26 @@ function draw(id, p) {
   else { const c = { calm: 2.5, smirk: 4, grump: -4 }[L.mood], t = L.mood === 'smirk' ? -4 : 0; out.push(`${F ? `<path d="M${cx - 11} ${my}q5.500-4.500 11-2 5.500-2.500 11 2-11 ${7 + c}-22 0z" fill="${lip}"/>` : `<path d="M${cx - 7} ${my + 6}q7 3 14 0" fill="none" stroke="${sh}" stroke-width="2.600" stroke-linecap="round"/>`}<path d="M${cx - 12} ${my}q12 ${c} 24 ${t}" fill="none" stroke="${F ? '#7b3a33' : lip}" stroke-width="${F ? 1.6 : 3}" stroke-linecap="round"/>`); }
   if (L.mus) out.push(L.mus > 1 ? `<path d="M${cx} 116c-8-3-22 0-24 14 0 5 6 6 8 1 4-6 10-7 16-7s12 1 16 7c2 5 8 4 8-1-2-14-16-17-24-14z" fill="${L.hc === 5 ? '#d8d5d1' : h1}"/>` : `<path d="M${cx} 117c-7-2-14 1-15 7 6 0 10-1 15-1s9 1 15 1c-1-6-8-9-15-7z" fill="${h1}"/>`);
 
-  // hair on top
-  const T = (d, extra) => out.push(`<path d="${d}" ${H}/>${extra || ''}`), a = l - 2, b = r + 2;
-  const sides = `<path d="M${a} 90C${a - 1} 74 ${a + 1} 62 ${a + 9} 54l3 18-6 6-1 12zM${b} 90C${b + 1} 74 ${b - 1} 62 ${b - 9} 54l-3 18 6 6 1 12z" fill="${h1}" opacity=".72"/>`;
+  // hair on top. Short cuts are one solid scalp (skin showing through toward the ears, never the background) with the longer top over it
+  const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+  const T = (d, hi) => out.push(`<path d="${U(d)}" ${H}/>${hi ? `<path d="${U(hi)}" ${S}/>` : ''}`);
+  const scalp = (d, top, low) => out.push(`<linearGradient id="fd" gradientUnits="userSpaceOnUse" x1="0" y1="58" x2="0" y2="97"><stop offset="0" stop-color="${mix(h1, sk, top)}"/><stop offset="1" stop-color="${mix(h1, sk, low)}"/></linearGradient><path d="${U(d)}" fill="url(#fd)"/>`);
+  const SHORT = 'M-40.5 97C-45 70 -42 39 0 39C42 39 45 70 40.5 97L36.5 95C37 86 37 79 34 73C31 66 24 64 0 64C-24 64 -31 66 -34 73C-37 79 -37 86 -36.5 95Z';
   switch (L.hair) {
-    case 'fade': out.push(sides); T(`M${a + 5} 72C${a} 34 ${b} 34 ${b - 5} 72 ${b - 12} 63 ${b - 20} 61 ${cx} 61S${a + 12} 63 ${a + 5} 72z`, `<path d="M${cx - 22} 50q22-9 44 0" ${S}/>`); break;
-    case 'flat': out.push(sides); T(`M${a + 4} 74C${a} 50 ${a + 6} 36 ${a + 16} 35q${w - 14} -8 ${2 * w - 28} 0c10 1 16 15 12 39-3-8-7-13-12-15q-${w - 13} 4-${2 * w - 25} 0c-6 2-9 7-12 15z`, `<path d="M${cx - 18} 42v12M${cx - 6} 40v13M${cx + 7} 40v13M${cx + 18} 42v12" ${S}/>`); break;
-    case 'part': out.push(sides); T(`M${a + 3} 78C${a - 6} 26 ${b + 4} 22 ${b - 3} 78c-3-10-6-15-11-18-16 1-34-2-46-10-6 8-12 14-15 28z`, `<path d="M${cx - 21} 48c14-10 34-8 48 6M${cx - 14} 43c14-6 28-3 38 6" ${S}/>`); break;
-    case 'quiff': out.push(sides); T(`M${a + 4} 76C${a - 4} 46 ${a + 14} 26 ${cx + 6} 26c22-2 36 16 ${w - 8} 50-3-9-6-13-10-16-14 4-30 2-40-4-8 4-16 8-${w - 24} 20z`, `<path d="M${cx - 24} 50c8-14 26-20 42-14M${cx - 14} 52c10-10 22-12 34-6" ${S}/>`); break;
-    case 'buzz': out.push(`<path d="M${a + 1} 82C${a - 3} 34 ${b + 3} 34 ${b - 1} 82c-2-9-5-14-9-17-14-6-44-6-58 0-4 3-7 8-9 17z" fill="${h1}" opacity=".78"/>`); break;
-    case 'curly': out.push(sides, `<g ${H}>${[[-31, 62, 10], [-26, 50, 12], [-14, 42, 13], [0, 39, 14], [14, 42, 13], [26, 50, 12], [31, 62, 10], [-10, 54, 10], [8, 54, 10], [-21, 60, 8], [20, 60, 8]].map(([x, y, q]) => `<circle cx="${cx + x * L.wide}" cy="${y}" r="${q}"/>`).join('')}</g><path d="M${cx - 20} 46q5-6 10 0M${cx - 4} 40q5-6 10 0M${cx + 12} 48q5-6 10 0" ${S}/>`); break;
-    case 'thin': out.push(sides); T(`M${a + 5} 74C${a} 36 ${b} 36 ${b - 5} 74c-2-12-6-18-14-21-6 4-8 3-${w - 20} 3s-14 1-${w - 20}-3c-8 3-12 9-14 21z`, `<path d="M${cx - 18} 48q18-7 36 0" ${S}/>`); break;
-    case 'horseshoe': out.push(`<path d="M${a - 2} 98C${a - 6} 76 ${a} 62 ${a + 7} 60l3 14-5 8v16zM${b + 2} 98C${b + 6} 76 ${b} 62 ${b - 7} 60l-3 14 5 8v16z" ${H}/><ellipse cx="${cx - 8}" cy="58" rx="14" ry="6" fill="#fff" opacity=".16"/>`); break;
-    case 'bald': out.push(`<ellipse cx="${cx - 10}" cy="60" rx="15" ry="7" fill="#fff" opacity=".13"/>`); break;
-    case 'crop': T(`M${a} 92C${a - 9} 28 ${b + 9} 26 ${b} 92c-2-6-4-12-5-18-8-2-20-8-26-18-10 10-26 16-44 18-2 6-3 12-5 18z`, `<path d="M${cx - 26} 56c12-14 32-18 48-8M${cx - 28} 66c12-4 24-9 32-16" ${S}/>`); break;
-    case 'bob': T(`M${a - 4} 100C${a - 12} 26 ${b + 12} 26 ${b + 4} 100c-3-14-8-26-16-34-14-1-28-6-38-14-6 10-18 24-26 48z`, `<path d="M${cx - 22} 54c14-14 36-12 48 6M${cx - 26} 64c4-8 8-12 14-16" ${S}/>`); break;
+    case 'fade': scalp(SHORT, 0.1, 0.55); T('M-39 71C-42 48 -27 36 0 36C27 36 42 48 39 71C36 66 32 64 27 63.500C12 62 -12 62 -27 63.500C-32 64 -36 66 -39 71Z', 'M-22 47C-10 42 10 42 22 47'); break;
+    case 'flat': scalp(SHORT, 0.1, 0.5); T('M-39 72C-44 54 -39 40 -25 36C-12 32.500 12 32.500 25 36C39 40 44 54 39 72C36 66 32 63.500 27 62.500C12 60 -12 60 -27 62.500C-32 63.500 -36 66 -39 72Z', 'M-18 41L-18 51M-6 39L-6 50M7 39L7 50M18 41L18 51'); break;
+    case 'part': scalp(SHORT, 0.05, 0.4); T('M-40 76C-46 48 -28 31 2 31C30 30 45 49 40 76C38 68 32 61 21 55C10 63 -10 66 -27 65C-34 66 -38 70 -40 76Z', 'M21 55C20 47 15 41 8 37M10 52C-2 58 -16 59 -28 57M4 44C-8 49 -20 50 -30 48'); break;
+    case 'quiff': scalp(SHORT, 0.05, 0.4); T('M-40 74C-45 50 -34 34 -14 30C2 21 46 26 40 74C38 68 34 64 29 62C10 64 -8 61 -21 57C-28 60 -36 65 -40 74Z', 'M-24 51C-18 38 2 32 20 36M-12 54C-4 44 14 41 28 45'); break;
+    case 'buzz': scalp(SHORT.replace(/ 39/g, ' 41'), 0.2, 0.5); break;
+    case 'curly': scalp(SHORT, 0.05, 0.45); out.push(`<g ${H}>${[[-32, 62, 9], [-29, 50, 11], [-17, 41, 12], [0, 37, 13], [17, 41, 12], [29, 50, 11], [32, 62, 9], [-12, 54, 11], [12, 54, 11], [0, 55, 11], [-22, 58, 9], [22, 58, 9]].map(([x, y, q]) => `<circle cx="${f(cx + x * w / 40)}" cy="${y}" r="${q}"/>`).join('')}</g><path d="${U('M-22 46Q-17 40 -12 46M-5 39Q0 33 5 39M12 48Q17 42 22 48M-10 54Q-5 49 0 54')}" ${S}/>`); break;
+    // receding at the temples, still short and neat
+    case 'thin': scalp('M-40.5 97C-45 70 -42 40 0 40C42 40 45 70 40.5 97L36.5 95C37 88 37 82 35 77C35 68 32 58 21 55C16 60 8 61 0 61C-8 61 -16 60 -21 55C-32 58 -35 68 -35 77C-37 82 -37 88 -36.5 95Z', 0.08, 0.4); out.push(`<path d="${U('M-20 48C-8 43 8 43 20 48')}" ${S}/>`); break;
+    case 'horseshoe': T('M-40 99C-46 84 -44 66 -30 55C-30 62 -32 69 -34.500 75C-37 81 -36.500 88 -36.500 96ZM40 99C46 84 44 66 30 55C30 62 32 69 34.500 75C37 81 36.500 88 36.500 96Z'); out.push(`<ellipse cx="${cx - 9}" cy="54" rx="14" ry="5" fill="#fff" opacity=".14"/>`); break;
+    case 'bald': out.push(`<ellipse cx="${cx - 10}" cy="55" rx="15" ry="6" fill="#fff" opacity=".12"/>`); break;
+    case 'crop': T('M-41 96C-51 20 51 19 41 96C40 86 38 78 33 71C25 66 19 61 14 54C3 66 -16 72 -33 74C-38 80 -40 87 -41 96Z', 'M14 54C13 50 10 47 5 44M4 56C-8 63 -20 65 -31 65M-2 47C-12 53 -22 55 -32 54'); break;
+    case 'bob': T('M-44 104C-53 16 53 16 44 104C42 88 35 72 17 54C5 68 -18 75 -35 79C-40 86 -43 94 -44 104Z', 'M17 54C16 49 12 45 7 42M6 57C-6 65 -20 69 -34 70M0 47C-12 54 -24 57 -36 57M27 56C33 63 37 71 40 80'); break;
     case 'curlybun': case 'braids': case 'bun': case 'pony':
-      T(`M${a} 90C${a - 8} 30 ${b + 8} 30 ${b} 90c-3-14-9-24-19-30-10-4-32-4-42 0-10 6-16 16-19 30z`, `<path d="M${cx - 30} 66c6-12 14-20 24-24M${cx - 16} 60c4-8 8-14 13-18M${cx + 30} 66c-6-12-14-20-24-24M${cx + 16} 60c-4-8-8-14-13-18" ${S}/>`);
+      T('M-41 95C-50 21 50 21 41 95C39 80 32 68 20 62C10 58 -10 58 -20 62C-32 68 -39 80 -41 95Z', 'M-31 68C-26 55 -18 48 -9 45M-16 59C-13 52 -9 48 -4 45M31 68C26 55 18 48 9 45M16 59C13 52 9 48 4 45');
   }
   if (F) out.push(`<g fill="#e8e8ee"><circle cx="${l}" cy="110" r="1.700"/><circle cx="${r}" cy="110" r="1.700"/></g>`);
   if (L.glasses) out.push(`<g fill="#fff" fill-opacity=".12" stroke="${L.civ ? '#5a3b22' : '#17181c'}" stroke-width="2.600"><rect x="${cx - 31}" y="88" width="26" height="20" rx="7"/><rect x="${cx + 5}" y="88" width="26" height="20" rx="7"/><path d="M${cx - 5} 95q5-3 10 0M${cx - 31} 94l-${f(w - 30)}-1M${cx + 31} 94l${f(w - 30)}-1" fill="none"/></g>`);

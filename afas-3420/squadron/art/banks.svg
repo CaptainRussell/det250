@@ -28,7 +28,7 @@
 <path d="M62 36l24 32M63 52l26 32M67 70l25 28M74 88l22 22M162 36l-24 32M161 52l-26 32M157 70l-25 28M150 88l-22 22M112 54v92" fill="none" stroke="#8a4220" stroke-width="2.500"/>
 <text font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="16" fill="#1c1814" text-anchor="middle"><textPath href="#v" startOffset="53%">AIR COMBAT</textPath></text><text font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="16" fill="#1c1814" text-anchor="middle"><textPath href="#w" startOffset="49%">COMMAND</textPath></text></g></g></g>
 <g transform="translate(120 151) scale(1.22) translate(-120 -151)">
-<ellipse cx="76.1" cy="98" rx="7.500" ry="11" fill="#4b2d1e"/><ellipse cx="163.9" cy="98" rx="7.500" ry="11" fill="#4b2d1e"/><path d="M75.1 84C75.1 44 164.9 44 164.9 84C164.9 104 163.6 112 160.4 128C152.4 143 133 151 120 151C107 151 87.6 143 79.6 128C76.4 112 75.1 104 75.1 84z" fill="#643f2b"/><clipPath id="fc"><path d="M75.1 84C75.1 44 164.9 44 164.9 84C164.9 104 163.6 112 160.4 128C152.4 143 133 151 120 151C107 151 87.6 143 79.6 128C76.4 112 75.1 104 75.1 84z"/></clipPath>
+<ellipse cx="76.1" cy="98" rx="7.500" ry="11" fill="#4b2d1e"/><ellipse cx="163.9" cy="98" rx="7.500" ry="11" fill="#4b2d1e"/><path d="M75.1 84C75.1 33 164.9 33 164.9 84C164.9 104 163.6 112 160.4 128C152.4 143 133 151 120 151C107 151 87.6 143 79.6 128C76.4 112 75.1 104 75.1 84z" fill="#643f2b"/><clipPath id="fc"><path d="M75.1 84C75.1 33 164.9 33 164.9 84C164.9 104 163.6 112 160.4 128C152.4 143 133 151 120 151C107 151 87.6 143 79.6 128C76.4 112 75.1 104 75.1 84z"/></clipPath>
 <g clip-path="url(#fc)"><path d="M140.223 40C155.952 90 144.717 130 124 153H200V40z" fill="#4b2d1e" opacity=".35"/>
     </g>
 <path d="M95.5 98q7.500 -8 15 0q-7.500 6.500-15 0z" fill="#fbfaf7"/><circle cx="103" cy="97.6" r="3.900" fill="#4a2d1a"/><circle cx="103" cy="97.6" r="2" fill="#120c08"/><circle cx="104.4" cy="96.1" r="1" fill="#fff"/><path d="M95 98.4q8 -9.5 16 0" fill="none" stroke="#2a1c14" stroke-width="1.9" stroke-linecap="round"/>
@@ -38,4 +38,4 @@
 <path d="M121 92c1 8 6 14 6 18-1 5-12 5-14 1" fill="none" stroke="#4b2d1e" stroke-width="2.600" stroke-linecap="round"/>
 <path d="M113 135q7 3 14 0" fill="none" stroke="#4b2d1e" stroke-width="2.600" stroke-linecap="round"/><path d="M108 129q12 2.5 24 0" fill="none" stroke="#512820" stroke-width="3" stroke-linecap="round"/>
 <path d="M120 117c-7-2-14 1-15 7 6 0 10-1 15-1s9 1 15 1c-1-6-8-9-15-7z" fill="#1b1614"/>
-<ellipse cx="110" cy="60" rx="15" ry="7" fill="#fff" opacity=".13"/></g></g></svg>
+<ellipse cx="110" cy="55" rx="15" ry="6" fill="#fff" opacity=".12"/></g></g></svg>

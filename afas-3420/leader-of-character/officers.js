@@ -5,6 +5,10 @@
  * that name and at that base, on those dates. Everything else is invented for class: the people (raters and reviewers too), the
  * numbers and the quotes. Keep it that way, and never paste text from a real evaluation, SURF or decoration in here.
  * All three work in the 67th Cyberspace Wing, so one wing commander ranked all of them out of the same 14.
+ * pce is Cyberspace 200 and 300 at AFIT, placed by the FY27 course catalog: 200 as a captain with 6 to 8 years commissioned (13 class
+ * days), 300 as a major or lieutenant colonel with 12 to 15 (8 class days).
+ * Only the top 50% get a stratification (Captain Russell, 28 Dec 2026): anyone below it has strat and rater null, their OPB blocks read
+ * THIS SECTION IS NOT USED, and nothing in their package gives a number.
  * Training follows the Cyberwarfare lesson: about 6 months at Keesler, then 3 months at Hurlburt Field for a 17SB (39 IOS) or
  * another year at Lackland for a 17SA (39 IOS Det 1). Price went through before UCT opened in 2010.
  * career: [from, to, duty title, short place, full place, short title, length of a school].
@@ -29,13 +33,14 @@ window.OFFICERS = {
       dates: [['2d Lt', 2010.4], ['1st Lt', 2012.4], ['Capt', 2014.4], ['Maj', 2020.3], ['Lt Col', 2025.6]], ranks: ['May 2010', 'May 2012', 'May 2014', 'Apr 2020', 'Aug 2025'],
       edu: [['B.S.', 'Computer Engineering', 2010], ['M.S.', 'Cyber Operations, AFIT', 2016]],
       pme: [['Squadron Officer School', 'In residence', 2015], ['Air Command and Staff College', 'In residence', 2022], ['Air War College', 'Distance learning', 2025]],
+      pce: [['Cyberspace 200', 'Feb 2017', 2017.1], ['Cyberspace 300', 'Feb 2023', 2023.1]],
       career: [
         [2010.5, 2011.0, 'Student, Undergraduate Cyber Training, 333d Training Squadron', 'Keesler', 'Keesler AFB, Mississippi', 'Tech school', '6 months'],
         [2011.0, 2012.0, 'Student, Offensive Cyber Operations, 39th Information Operations Squadron, Detachment 1', 'Lackland', 'JBSA-Lackland, Texas', 'Offensive training', '1 year'],
         [2012.0, 2014.6, 'Offensive Cyberspace Operator, 91st Network Warfare Squadron', 'Lackland', 'JBSA-Lackland, Texas', 'Operator, 91 NWS'],
         [2014.6, 2016.3, 'Student, Air Force Institute of Technology', 'Wright-Patt', 'Wright-Patterson AFB, Ohio', 'AFIT', '19 months'],
         [2016.3, 2019.5, 'Flight Commander, 315th Cyberspace Operations Squadron', 'Fort Meade', 'Fort Meade, Maryland', 'Flight CC, 315 COS'],
-        [2019.5, 2021.5, 'Assistant Director of Operations, 836th Cyberspace Operations Squadron', 'Lackland', 'JBSA-Lackland, Texas', 'Asst DO, 836 COS'],
+        [2019.5, 2021.5, 'Director of Operations, 836th Cyberspace Operations Squadron', 'Lackland', 'JBSA-Lackland, Texas', 'DO, 836 COS'],
         [2021.5, 2022.5, 'Student, Air Command and Staff College', 'Maxwell', 'Maxwell AFB, Alabama', 'ACSC', '10 months'],
         [2022.5, 2024.5, 'Branch Chief, Cyberspace Operations Division, HQ Air Force', 'Pentagon', 'The Pentagon, Washington, D.C.', 'Branch Chief, HAF'],
         [2024.5, 2027.1, 'Chief, Current Operations, 567th Cyberspace Operations Group', 'Lackland', 'JBSA-Lackland, Texas', 'Chief, Ops, 567 COG']],
@@ -70,6 +75,7 @@ window.OFFICERS = {
       dates: [['2d Lt', 2010.4], ['1st Lt', 2012.4], ['Capt', 2014.4], ['Maj', 2020.6], ['Lt Col', 2025.9]], ranks: ['May 2010', 'May 2012', 'May 2014', 'Aug 2020', 'Dec 2025'],
       edu: [['B.S.', 'Management Information Systems', 2010], ['M.A.', 'Organizational Leadership', 2018]],
       pme: [['Squadron Officer School', 'In residence', 2016], ['Air Command and Staff College', 'Distance learning', 2022]],
+      pce: [['Cyberspace 200', 'Oct 2017', 2017.8], ['Cyberspace 300', 'Jun 2023', 2023.4]],
       career: [
         [2010.5, 2011.0, 'Student, Undergraduate Cyber Training, 333d Training Squadron', 'Keesler', 'Keesler AFB, Mississippi', 'Tech school', '6 months'],
         [2011.0, 2011.25, 'Student, Defensive Cyber Operations Host Analyst, 39th Information Operations Squadron', 'Hurlburt', 'Hurlburt Field, Florida', 'Defensive training', '3 months'],
@@ -106,10 +112,11 @@ window.OFFICERS = {
     {
       id: 'price', last: 'Price', first: 'Owen', mi: 'T', art: '../squadron/art/price-board.svg', sex: 'M', age: 42, he: 'he',
       job: 'Chief, Training and Readiness', org: '867th Cyberspace Operations Group', base: 'Fort Meade, Maryland', since: 'Aug 2024', afsc: '17S4B', source: 'OTS, 2009 (prior SSgt)',
-      strat: ['#9/14', 'Wing Lt Cols'], rater: '#3/4 Gp Lt Cols', deploy: 3, years: 22,
+      strat: null, rater: null, deploy: 3, years: 22,
       dates: [['SSgt', 2007.8], ['2d Lt', 2009.7], ['1st Lt', 2011.7], ['Capt', 2013.7], ['Maj', 2019.9], ['Lt Col', 2025.8]], ranks: ['Sep 2009', 'Sep 2011', 'Sep 2013', 'Nov 2019', 'Oct 2025'],
       edu: [['B.S.', 'Information Technology', 2009], ['M.S.', 'Computer Science', 2017]],
       pme: [['Squadron Officer School', 'Distance learning', 2015], ['Air Command and Staff College', 'Distance learning', 2023]],
+      pce: [['Cyberspace 200', 'Mar 2017', 2017.2], ['Cyberspace 300', 'Feb 2022', 2022.1]],
       career: [
         [2009.8, 2010.3, 'Student, Basic Communications Officer Training, 333d Training Squadron', 'Keesler', 'Keesler AFB, Mississippi', 'Tech school', '6 months'],
         [2010.3, 2013.4, 'Flight Commander, 34th Combat Communications Squadron', 'Tinker', 'Tinker AFB, Oklahoma', 'Flight CC, 34 CBCS'],
@@ -136,7 +143,7 @@ window.OFFICERS = {
         people: 'Lt Col Price met with each of his 26 members every month. 5 of 6 eligible sergeants earned promotion, and 3 Airmen crossed into cyber after he coached them through the application.',
         resources: 'He ran a $1.4M training budget and gave back $60K he couldn\'t justify. Lt Col Price reworked the range schedule to share 400 hours with a joint partner.',
         improve: 'Lt Col Price found that 2 squadrons were counting expired qualifications and corrected the report to higher headquarters. He then rewrote the checklist so it can\'t happen again.',
-        hlr: 'Solid, experienced officer with deep combat communications background. #9 of 14 lieutenant colonels. Consider for squadron command.' },
+        hlr: 'Solid, experienced officer with a deep combat communications background. Consider for squadron command.' },
       cite: { medal: 'BSM', sub: '', rank: 'FIRST LIEUTENANT', kind: 'MERITORIOUS ACHIEVEMENT', dates: '9 February 2012 to 4 September 2012', given: '30 October 2012', by: ['WALTER H. STRAND', 'Brigadier General, USAF', 'Commander, 451st Air Expeditionary Wing'],
         text: 'First Lieutenant Owen T. Price distinguished himself by meritorious achievement as Combat Communications Element Lead, Kandahar Airfield, Afghanistan, while engaged in ground operations against the enemy. During this period, Lieutenant Price led 14 Airmen who installed and defended communications at 6 forward operating locations. When a rocket attack cut the airfield\'s primary link and wounded 2 members of his team, he moved them to cover, gave first aid until medics arrived, and then restored service to the medical evacuation radio net in 38 minutes. His team completed 57 convoys without losing a member. The exemplary leadership, personal endeavor, and devotion to duty displayed by Lieutenant Price reflect great credit upon himself and the United States Air Force.' },
       say: ['You always get the truth, even when you won\'t like it.', 'Sat down with me an hour a week until I made tech sergeant.'], sayShort: 'Tells you the truth and makes time for you',

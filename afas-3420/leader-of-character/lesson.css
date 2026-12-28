@@ -21,10 +21,6 @@
 .cand img { display: block; margin: 0 auto; width: 250px; height: 250px; border-radius: 28px; border: 4px solid var(--gold); }
 .cand h2 { margin: 12px 0 0; text-align: center; font: 700 42px var(--serif); }
 .cand .kn { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; } .kn li { padding: 7px 14px; border-radius: 10px; background: var(--panel2); font: 650 22px/1.25 var(--font); }
-.cand .say1 { margin: 0; padding: 0; list-style: none; display: grid; gap: 22px; }
-.cand .say1 li { padding: 24px 30px; border-radius: 20px; background: var(--panel); border: 2px solid var(--line); border-left: 8px solid var(--gold); font: 700 36px/1.25 var(--font); }
-.cand.say .say1 li { font: italic 600 38px/1.3 var(--serif); }
-.cand.hid .say1 li { font-size: 42px; border-left-color: var(--red); }
 /* how the votes moved */
 .shift text { font: 700 26px var(--font); fill: var(--soft); } .shift .nm { font-size: 30px; }
 .shift path { fill: none; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; animation: ink 1s both; } .shift circle { animation: faceIn .4s .7s both; }
@@ -32,8 +28,8 @@
 .gaps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
 .gap3 { height: 600px; display: flex; flex-direction: column; align-items: center; padding: 22px; border-radius: 22px; background: var(--panel); border: 2px solid var(--line); }
 .gap3 img { width: 120px; height: 120px; border-radius: 50%; } .gap3 h3 { margin: 10px 0 0; font: 700 34px var(--serif); }
-.gap3 .bars { flex: 1; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: end; margin-top: 14px; }
-.gap3 .bars div { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; text-align: center; font: 700 22px/1.2 var(--font); color: var(--soft); }
+.gap3 .bars { flex: 1; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; margin-top: 14px; }
+.gap3 .bars div { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; text-align: center; font: 700 20px/1.2 var(--font); color: var(--soft); }
 .gap3 .bars i { display: block; height: var(--v); border-radius: 12px 12px 0 0; background: var(--c); margin-bottom: 10px; transform-origin: bottom; } .gap3.on .bars i { animation: up .9s cubic-bezier(.2,.8,.2,1) both; } @keyframes up { from { transform: scaleY(0); } }
 .gap3 .bars .low { color: var(--red); } .gap3 .bars .low i { background: none; border: 3px dashed var(--red); border-bottom: 0; }
 /* a minute on the clock */
@@ -61,7 +57,7 @@
 .s-next .big { left: 110px; top: 250px; width: 1380px; }
 
 /* the squadron that needs a commander: its patch at the left, its people at the right */
-.sq1 { left: 80px; top: 70px; width: 330px; height: 760px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; } .sq1 img { width: 320px; height: 320px; } .sq1 h1 { margin: 26px 0 0; font: 700 37px/1.15 var(--serif); } .sq1 p { margin: 18px 0 0; font: 600 25px/1.35 var(--font); color: var(--soft); }
+.sq1 { left: 80px; top: 70px; width: 330px; height: 760px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; } .sq1 img { width: 320px; height: 320px; } .sq1 .mot { margin-bottom: 22px; } .sq1 .mot b { display: block; font: 700 36px/1.15 var(--serif); color: var(--gold); white-space: nowrap; } .sq1 .mot i { display: block; margin-top: 6px; font: italic 600 25px/1.3 var(--font); color: var(--soft); } .sq1 h1 { margin: 26px 0 0; font: 700 37px/1.15 var(--serif); } .sq1 p { margin: 18px 0 0; font: 600 25px/1.35 var(--font); color: var(--soft); }
 .sq2 { left: 440px; top: 66px; width: 1080px; } .cmdr { display: grid; grid-template-columns: repeat(9, 1fr); padding: 16px 6px; border-radius: 18px; background: var(--panel); border: 2px solid var(--line); }
 .fc { display: flex; flex-direction: column; align-items: center; min-width: 0; } .fc img, .fc i { width: 74px; height: 74px; border-radius: 50%; object-fit: cover; object-view-box: inset(1% 10% 19% 10%); border: 2px solid #5b83c4; } .fc b { margin-top: 5px; font: 750 20px/1.1 var(--font); } .fc span { margin-top: 3px; font: 600 17px/1.15 var(--font); color: var(--soft); text-align: center; }
 .fc.open i { display: grid; place-items: center; border: 3px dashed var(--gold); color: var(--gold); font: 900 44px var(--font); background: rgba(241,190,72,.12); } .fc.open b, .fc.open span { color: var(--gold); }
@@ -80,7 +76,10 @@
 .jobs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 34px; } .jobs div { position: relative; display: grid; align-content: center; padding: 12px 16px; border-radius: 16px; background: var(--panel); border: 2px solid var(--line); } .jobs div:not(:first-child)::before { content: "→"; position: absolute; left: -30px; top: 50%; translate: 0 -50%; font: 800 26px var(--font); color: var(--gold); } .jobs b { font: 800 26px/1.2 var(--font); } .jobs span { margin-top: 6px; font: 600 22px/1.25 var(--font); color: var(--soft); }
 .sch { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 16px; } .sch p { margin: 0; display: grid; align-content: center; padding: 14px 22px; border-radius: 18px; background: var(--panel2); font: 650 26px/1.25 var(--font); } .sch b { color: var(--gold); margin-bottom: 4px; } .rb { display: block; border-radius: 3px; }
 /* the person behind it */
-.cand.per img { width: 340px; height: 340px; } .cand.per .say1 li { display: flex; align-items: center; gap: 26px; font-size: 33px; } .per li svg { flex: none; color: var(--gold); } .per small { display: block; font: 750 22px var(--font); color: var(--gold); margin-bottom: 4px; }
+.cand.cand { margin-top: -30px; grid-template-columns: 330px 1fr; gap: 50px; } .det { display: grid; gap: 24px; } .det h3 { margin: 0 0 10px; font: 750 24px var(--font); color: var(--gold); }
+.per { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } .per > div { padding: 16px 20px; border-radius: 18px; background: var(--panel); border: 2px solid var(--line); } .per svg { float: right; width: 40px; height: 40px; color: var(--gold); } .per small { display: block; font: 700 21px/1.9 var(--font); color: var(--soft); } .per p { clear: both; margin: 4px 0 0; font: 700 25px/1.28 var(--font); }
+.ppl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .ppl p { margin: 0; padding: 18px 24px; border-radius: 18px; background: var(--panel); border: 2px solid var(--line); border-left: 8px solid var(--gold); font: italic 600 28px/1.3 var(--serif); }
+.det .hid { margin: 0; padding: 18px 26px; border-radius: 18px; background: var(--panel); border: 2px solid var(--line); border-left: 8px solid var(--red); font: 700 30px/1.3 var(--font); }
 /* what we know, while people argue */
 .how { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: h; } .how li { counter-increment: h; padding: 16px 18px; border-radius: 16px; background: var(--panel2); border: 3px solid var(--gold); font: 750 25px var(--font); } .how li::before { content: counter(h) ". "; color: var(--gold); }
 .know { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } .know section { padding: 18px; border-radius: 20px; background: var(--panel); border: 2px solid var(--line); min-height: 500px; } .know header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; font: 700 29px var(--serif); } .know header img { width: 76px; height: 76px; border-radius: 50%; } .know ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; } .know li { padding: 8px 12px; border-radius: 10px; background: var(--panel2); font: 650 22px/1.25 var(--font); }

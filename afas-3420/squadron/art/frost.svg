@@ -38,5 +38,5 @@
 <path d="M128 86q9 -6 19 1" fill="none" stroke="#a27a40" stroke-width="2.8" stroke-linecap="round"/>
 <path d="M121 92c1 8 6 14 6 18-1 5-12 5-14 1" fill="none" stroke="#e2ae95" stroke-width="2.600" stroke-linecap="round"/>
 <path d="M109 129q5.500-4.500 11-2 5.500-2.500 11 2-11 9.5-22 0z" fill="#c9786c"/><path d="M108 129q12 2.5 24 0" fill="none" stroke="#7b3a33" stroke-width="1.6" stroke-linecap="round"/>
-<path d="M78.9 90C70.9 30 169.1 30 161.1 90c-3-14-9-24-19-30-10-4-32-4-42 0-10 6-16 16-19 30z" fill="#c79a55"/><path d="M90 66c6-12 14-20 24-24M104 60c4-8 8-14 13-18M150 66c-6-12-14-20-24-24M136 60c-4-8-8-14-13-18" fill="none" stroke="#e6c183" stroke-linecap="round" stroke-width="2" opacity=".55"/>
+<path d="M79.9 95C71.1 21 168.9 21 160.1 95C158.2 80 151.3 68 139.6 62C129.8 58 110.2 58 100.4 62C88.7 68 81.8 80 79.9 95Z" fill="#c79a55"/><path d="M89.7 68C94.6 55 102.4 48 111.2 45M104.3 59C107.3 52 111.2 48 116.1 45M150.3 68C145.4 55 137.6 48 128.8 45M135.7 59C132.7 52 128.8 48 123.9 45" fill="none" stroke="#e6c183" stroke-linecap="round" stroke-width="2" opacity=".55"/>
 <g fill="#e8e8ee"><circle cx="80.9" cy="110" r="1.700"/><circle cx="159.1" cy="110" r="1.700"/></g></g></g></svg>
