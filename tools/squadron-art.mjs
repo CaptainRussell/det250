@@ -54,8 +54,8 @@ function draw(id, p) {
       ${[-1, 1].map((d) => `<g transform="translate(${120 + d * 65} 187) rotate(${d * 17})"><path d="M${d * -17} -12.500h${d * 34}q${d * 5} 12.500 0 25h${d * -34}z" fill="#1b2a4b" stroke="#0f1830" stroke-width="1.2"/>${p.rank === 'Col' ? insignia('col', d * 2, 0, 33, 17, d > 0 ? '' : 'transform="scale(-1 1)"') : insignia(rankKey(p), 0, 0, 23, 23, `transform="translate(${d * 3} 0) rotate(${d * -90})"`)}</g>`).join('')}`);
   } else {
     out.push(`<path d="${cloth}" fill="url(#ocp)"/><path d="M103 164h34l-4 24h-26z" fill="#a08a63"/>`, neck, `<path d="M102 160l-18 14 22 24 14-14zM138 160l18 14-22 24-14-14z" fill="url(#ocp)" stroke="#5b553d" stroke-width="1.600"/><path d="M120 184v56" stroke="#5b553d" stroke-width="2.500"/>
-      <rect x="102" y="198" width="36" height="38" rx="2" fill="#b3a47c" stroke="#6b6447"/>${insignia(rankKey(p) + '-ocp', 120, 217, 31, /Lt|Capt|Maj/.test(p.rank) ? 27 : 33)}
-      <g font-family="Arial,sans-serif" font-size="8.500" font-weight="700" fill="#2f3b2a" text-anchor="middle"><rect x="46" y="205" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="72" y="213.700">${p.last.toUpperCase()}</text><rect x="142" y="205" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="168" y="213.700" font-size="6">U.S. AIR FORCE</text></g>`);
+      <rect x="105.500" y="205" width="29" height="30" rx="1.500" fill="#b3a47c" stroke="#6b6447" stroke-width=".9"/>${insignia(rankKey(p) + '-ocp', 120, 220, 25, /Lt/.test(p.rank) ? 18 : /Capt|Maj/.test(p.rank) ? 21 : 26)}
+      <g font-family="Arial,sans-serif" font-size="8.500" font-weight="700" fill="#6b3a22" text-anchor="middle"><rect x="46" y="205" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="72" y="213.700">${p.last.toUpperCase()}</text><rect x="142" y="205" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="168" y="213.700" font-size="6">U.S. AIR FORCE</text></g>`);
   }
 
   // head
