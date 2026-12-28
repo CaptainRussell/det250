@@ -26,10 +26,11 @@ window.OFFICERS = {
   // what a typical cyberspace operations officer's career looks like. Public sources only: DoDI 1320.13 for promotion timing, and the
   // Air Force's cyber officer career brief at the 2021 Alamo AFCEA conference. The 17X TMF has its own chart, but it's CUI, so nothing here comes from it.
   path: [ // rank, insignia file, years of service, jobs, schools
-    ['Lieutenant', '1st-lt', 'Years 0 to 4', 'Crew member, then crew commander', 'Cyber training, 9 to 18 months'],
+    ['2d Lt', '2d-lt', 'Second Lieutenant<br>Years 0 to 2', 'Student, then crew member', 'Cyber training, 9 to 18 months'],
+    ['1st Lt', '1st-lt', 'First Lieutenant<br>Years 2 to 4', 'Crew member, then crew commander', 'Mission training at the first unit'],
     ['Captain', 'capt', 'Years 4 to 10', 'Flight commander, instructor', 'Squadron Officer School, Cyber 200'],
     ['Major', 'maj', 'Years 10 to 16', 'Director of Operations, staff job', 'Air Command and Staff College, Cyber 300'],
-    ['Lt Col', 'lt-col', 'Years 16 to 22', 'Squadron commander, staff job', 'Air War College'],
+    ['Lt Col', 'lt-col', 'Lieutenant Colonel<br>Years 16 to 22', 'Squadron commander, staff job', 'Air War College'],
     ['Colonel', 'col', 'Year 22 on', 'Group commander, senior staff', 'Joint and senior courses']],
   ribbons: {
     MSM: { name: 'Meritorious Service Medal', half: [['#8c1d3f', 2], ['#fff', 4], ['#8c1d3f', 5]] },
