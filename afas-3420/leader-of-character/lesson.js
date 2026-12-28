@@ -114,7 +114,7 @@
     const Q = SQUADRON, P = Q.people, ids = Object.keys(P), face = (k, t) => `<div class="fc"><img src="../squadron/art/${k}.svg" alt=""><b>${P[k].last}</b>${t ? `<span>${t}</span>` : ''}</div>`;
     const flight = (f, name, does, c) => { const a = ids.filter((k) => P[k].flight === f), secs = [...new Set(a.map((k) => P[k].sec).filter(Boolean))], row = (h, l) => `<div class="rw" style="flex:${l.length}"><small>${h}</small><div>${l.map((k) => face(k)).join('')}</div></div>`;
       return `<section class="${f}" data-c="${c}"><h3>${name}<em>${does}</em></h3>${row('Leaders', a.filter((k) => !P[k].sec))}${secs.map((s) => row(s, a.filter((k) => P[k].sec === s))).join('')}</section>`; };
-    return `<div class="abs sq1 in" style="--d:.1"><img src="../squadron/art/patch.svg" alt="The 250th's patch, an owl"><h1>250th Cyberspace Operations Squadron</h1><p>40 people who hunt for intruders on military networks, day and night.</p></div>
+    return `<div class="abs sq1 in" style="--d:.1"><div class="mot"><b>Oculi in Tenebris</b><i>Eyes in the Dark</i></div><img src="../squadron/art/patch.svg" alt="The 250th's patch, an owl"><h1>250th Cyberspace Operations Squadron</h1><p>40 people who hunt for intruders on military networks, day and night.</p></div>
       <div class="abs sq2"><div class="cmdr in" style="--d:.4">${[['vega', 'First Sergeant'], ['stone', 'Senior Enlisted'], ['reyes', 'Operations'], ['shaw', 'Standards'], ['grady', 'Technology'], ['pike', 'Budget'], ['wells', 'Front office'], ['dunn', 'Front office']].map(([k, t]) => face(k, t)).reduce((h, x, i) => h + (i === 4 ? '<div class="fc open"><i>?</i><b>Commander</b><span>Open seat</span></div>' : '') + x, '')}</div>
       <div class="fl2">${flight('a', 'Alpha Flight', 'runs the missions', 1)}${flight('b', 'Bravo Flight', 'supports them', 2)}</div></div>`;
   }
@@ -154,7 +154,7 @@
   function folders(el) {
     const top = words(6);
     el.innerHTML = `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">First look: the package</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">Read your officer's folder</h1>
-      <ul class="abs steps short" style="left:90px;top:200px;width:900px">${['Find one strength', 'Find one concern', 'Find one thing the package doesn\'t tell you'].map((t, i) => `<li class="in" style="--d:${0.3 + i * 0.2}">${t}</li>`).join('')}</ul>
+      <ul class="abs steps short" style="left:90px;top:200px;width:900px">${['Find one strength', 'Find one concern'].map((t, i) => `<li class="in" style="--d:${0.3 + i * 0.2}">${t}</li>`).join('')}</ul>
       ${top.length ? `<div class="abs want in" style="left:90px;top:690px;width:1420px;--d:.8"><small>You said good leaders are</small>${top.map((t) => `<b>${AFASDeck.esc(t)}</b>`).join('')}</div>` : ''}<div class="reading">${CLOCK}</div>`;
     return clock(el, 240);
   }
