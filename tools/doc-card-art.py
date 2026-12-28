@@ -51,6 +51,7 @@ ART = {
     'fall-2026-oplan':         ('plans', 'image', ('shared/det250-patch.png', 0.98), 'OPLAN'),
     'fall-2026-policy-packet': ('plans', 'image', ('shared/det250-patch.png', 0.98), 'POLICY'),
     'cadre-additional-duties': ('plans', 'image', ('shared/det250-patch.png', 0.98), 'DUTIES'),
+    'objective-guide':         ('plans', 'image', ('shared/det250-patch.png', 0.98), 'GUIDE'),
     # GMCA Local Wear Policy: the duty tab from the memo's own attachment (Figure 1).
     'gmca-wear-policy':        ('plans', 'image', ('tools/art-src/gmca-tab.png', 0.96), 'WEAR'),
     'opords':                  ('plans', 'image', ('shared/det250-patch.png', 0.98), 'OPORDS'),

@@ -127,10 +127,10 @@ function docRow(d, s){
 // and a file with no term (the Cadre Additional Duties Roster, the GMCA wear policy) is always current.
 const TERMS = window.D250_DOC_TERMS || [], CUR = TERMS[0] || {id:"", name:""};
 const isCurrent = f => !f.term || f.term === CUR.id;
-const kindOf = f => f.kind || (/oplan/.test(f.id) ? "oplan" : /policy/.test(f.id) ? "policy" : /duties/.test(f.id) ? "duties" : /wear/.test(f.id) ? "wear" : "");
-const PLAN_SUB = {oplan:"Wing structure, LLAB plan", policy:"Conduct, uniforms, PT", duties:"Cadre duties memo", wear:"Duty tab and lapel pin"};
+const kindOf = f => f.kind || (/oplan/.test(f.id) ? "oplan" : /objective/.test(f.id) ? "objectives" : /policy/.test(f.id) ? "policy" : /duties/.test(f.id) ? "duties" : /wear/.test(f.id) ? "wear" : "");
+const PLAN_SUB = {oplan:"Wing structure, LLAB plan", objectives:"LLAB objectives and levels", policy:"Conduct, uniforms, PT", duties:"Cadre duties memo", wear:"Duty tab and lapel pin"};
 // Card pictures for the locked rows (tools/doc-card-art.py): the Det 250 patch with the plan's name.
-const PLAN_ART = {oplan:"art/fall-2026-oplan.webp", policy:"art/fall-2026-policy-packet.webp", duties:"art/cadre-additional-duties.webp", wear:"art/gmca-wear-policy.webp"};
+const PLAN_ART = {oplan:"art/fall-2026-oplan.webp", objectives:"art/objective-guide.webp", policy:"art/fall-2026-policy-packet.webp", duties:"art/cadre-additional-duties.webp", wear:"art/gmca-wear-policy.webp"};
 const artIcon = src => `<span class="di art" aria-hidden="true"><img src="${esc(src)}" alt="" width="46" height="46" loading="lazy"></span>`;
 function fileRow(f){
   const k = kindOf(f);
@@ -168,10 +168,11 @@ function render(){
     if(s.locked){
       const files = V ? V.files.filter(f => f.group === s.id && isCurrent(f)) : [];
       count = files.length;
-      // this semester's OPLAN and Policy Packet first, then the always-current files, then the archive
+      // this semester's OPLAN, Policy Packet and Objective Guide first, then the always-current files, then the archive
       files.sort((a, b) => !!b.term - !!a.term);
-      const waiting = V && s.id === "plans" && CUR.id && !files.some(f => f.term === CUR.id)
-        ? `<li class="note">${esc(CUR.name)} OPLAN and Policy Packet: not posted yet.</li>` : "";
+      const missing = [["oplan", "OPLAN"], ["policy", "Policy Packet"]].filter(([k]) => !files.some(f => f.term === CUR.id && kindOf(f) === k)).map(m => m[1]);
+      const waiting = V && s.id === "plans" && CUR.id && missing.length
+        ? `<li class="note">${esc(CUR.name)} ${missing.join(" and ")}: not posted yet.</li>` : "";
       rows = V ? waiting + files.map(fileRow).join("") + (s.id === "plans" ? archiveRow(V) : "") : `<li class="note">${V === null && LOADED ? "Couldn't load the protected file list. Refresh to try again." : "Loading…"}</li>`;
     } else {
       const list = DOCS.filter(d => d.sec === s.id); count = list.length;
