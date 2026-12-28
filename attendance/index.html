@@ -98,6 +98,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 .g td.pc{font-weight:800;padding:0 8px;font-variant-numeric:tabular-nums}
 .g td.pc.warn,.tile .v.warn,.pcw{color:var(--st-w)}.g td.pc.bad,.tile .v.bad,.pcb{color:var(--st-u)}.pcw,.pcb{font-weight:800}
 .g td.c{width:30px;min-width:30px}
+.g td.c.na{background:color-mix(in srgb,var(--d250-line-strong) 38%,transparent)}
 .g td.c span{display:grid;place-items:center;width:24px;height:22px;margin:3px auto;border-radius:6px;font-weight:800;font-size:11.5px;color:#fff;background:var(--c)}
 .g td.c span.P{--c:var(--st-p)}.g td.c span.E{--c:var(--st-e)}.g td.c span.U{--c:var(--st-u)}
 .g td.c span.Q{--c:transparent;color:var(--st-e);box-shadow:inset 0 0 0 2px var(--st-e)}
@@ -157,7 +158,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 .sortbar #printPdf{margin-left:auto}
 .g thead th.on{color:var(--d250-pick);box-shadow:inset 0 -3px 0 var(--d250-pick)}
 .sched{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-top:1px solid var(--d250-line)}
-.sched input,.sched select{background:var(--d250-page);border:1px solid var(--d250-line-strong);border-radius:10px;padding:7px 10px}
+.sched input,.sched select,.evbar select{background:var(--d250-page);border:1px solid var(--d250-line-strong);border-radius:10px;padding:7px 10px}
 
 @media (max-width:900px){
   .xs{grid-template-columns:1fr}
@@ -166,6 +167,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 @media (max-width:520px){
   .rows{grid-template-columns:1fr;padding:4px 10px 10px}
   .pick button{width:38px}
+  .evbar .evname{flex:1 1 calc(100% - 106px);min-width:0}
   .evbar .acts{margin-left:0;width:100%}
   .evbar .acts .btn{flex:1;justify-content:center}
   .mine{gap:8px}.tile{padding:10px 10px}.tile .v{font-size:24px!important}.tile .s{font-size:11.5px}
@@ -242,6 +244,6 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100
 <script src="../data/roster.js"></script>
 <script src="../shared/signin.js"></script>
 <script src="../shared/profile.js?v=7"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

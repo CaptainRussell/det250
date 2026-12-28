@@ -48,6 +48,13 @@ function members(f){
 function inTracker(k){ const p = PEOPLE[k]; return p && p[2] !== "Cadre" && (p[2] !== "Graybeard" || SEATS.some(s => !s.cadre && s.poc && s.poc[0] === k)); }
 const FLIGHT_OF = {};
 FLIGHTS.forEach(f => members(f).forEach(k => FLIGHT_OF[k] = f));
+/* An event can be for one squadron only: "BCL" (Echo, Foxtrot and their squadron and flight staff) or "BC" (Alpha, Bravo).
+   It shows and counts only for those cadets (Captain Russell, 28 Dec 2026), and cadre set it on the event. */
+const forFlight = (e, f) => !e.only || String(f || "").startsWith(e.only.toLowerCase() + "-");
+const forCadet = (e, k) => forFlight(e, FLIGHT_OF[k]);
+const forTab = e => ui.flight === "all" || forFlight(e, ui.flight);
+const onlyTxt = e => e.only ? ` · ${e.only} only` : "";
+const forSelect = (id, v) => `<select id="${id}" aria-label="Who it is for">${[["", "Everyone"], ["BCL", "BCL only"], ["BC", "BC only"]].map(([x, n]) => `<option value="${x}"${x === v ? " selected" : ""}>${n}</option>`).join("")}</select>`;
 const cadets = () => Object.keys(PEOPLE).filter(inTracker);
 const noFlight = () => cadets().filter(k => !FLIGHT_OF[k]);
 /* All: every cadet this profile can mark, on one roster (Captain Russell, 11 Dec 2026). */
@@ -68,15 +75,17 @@ const gridName = k => { const p = PEOPLE[k]; if (!p) return k; const r = P.cadet
 const sub = k => { const p = PEOPLE[k], s = seatOf(k); return [CLS[p[2]] || p[2], s ? s.des : "", ui.flight === "all" ? (FLIGHT_OF[k] ? flightName(FLIGHT_OF[k]) : "No flight") : ""].filter(Boolean).join(" · "); };
 
 /* ---------- the pretend back end (?local=1), same rules as Attendance.gs ---------- */
-const SEED = {from:"2027-01-21", to:"2027-05-07", skip:[["2027-03-15", "2027-03-19"]], days:{1:"PT", 2:"LLAB", 3:"PT", 4:"LLAB"}};
+const SEED = {plan:[["2027-01-19", "Inprocessing (BCL LLAB)", "BCL"], ["2027-02-18", "Communication Skills GLP", "BCL"], ["2027-04-08", "LLAB", "", true],
+  ["2027-04-10", "LRCs and TCCC", "BCL"], ["2027-04-15", "FDE III", "BCL"], ["2027-05-06", "Bag Drag", "BCL"]],
+  from:"2027-01-21", to:"2027-05-07", skip:[["2027-03-15", "2027-03-19"]], days:{1:"PT", 2:"LLAB", 3:"PT", 4:"LLAB"}};
 function seedEvents(){
-  const list = []; let t = dParts(SEED.from); const end = dParts(SEED.to);
+  const list = SEED.plan.map(([d, title, only, off]) => ({id:d + "-LLAB", date:d, kind:"LLAB", title, off:!!off, only})); let t = dParts(SEED.from); const end = dParts(SEED.to);
   while (t <= end){
     const d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`, k = SEED.days[t.getDay()];
-    if (k && !SEED.skip.some(s => d >= s[0] && d <= s[1])) list.push({id:d + "-" + k, date:d, kind:k, title:k, off:false});
+    if (k && !SEED.skip.some(s => d >= s[0] && d <= s[1]) && !list.some(e => e.id === d + "-" + k)) list.push({id:d + "-" + k, date:d, kind:k, title:k, off:false, only:""});
     t.setDate(t.getDate() + 1);
   }
-  return list;
+  return list.sort((a, b) => a.date < b.date ? -1 : 1);
 }
 function localDb(){ try{ return JSON.parse(localStorage.getItem(LOCAL_KEY)) || null; }catch(_){ return null; } }
 function localApi(q){
@@ -105,7 +114,7 @@ function localApi(q){
     for (const [c, s] of Object.entries(q.marks || {})){
       if (!PEOPLE[c] || PEOPLE[c][2] === "Cadre" || !/^([PE]|U(:(Late|Absent|Sent home|Other(: .{1,60})?))?)?$/.test(s)) continue;
       const appr = db.excusals.some(x => x.who === c && x.status === "Approved" && x.events.includes(e.id));
-      if (c === k || (!cadre && (!lead.includes(FLIGHT_OF[c]) || s === "E" || appr))){ skipped++; continue; }   // nobody marks themselves
+      if (c === k || !forCadet(e, c) || (!cadre && (!lead.includes(FLIGHT_OF[c]) || s === "E" || appr))){ skipped++; continue; }   // nobody marks themselves
       (db.marks[e.id] = db.marks[e.id] || {})[c] = s; db.by = db.by || {}; (db.by[e.id] = db.by[e.id] || {})[c] = s ? [k, now] : null; saved++;
     }
     save(); return {ok:true, saved, skipped};
@@ -114,7 +123,7 @@ function localApi(q){
     const who = q.who || k;
     if (!PEOPLE[who] || PEOPLE[who][2] === "Cadre") return fail("Pick a cadet.");
     if (who !== k && !cadre && !lead.includes(FLIGHT_OF[who])) return fail("You can ask only for yourself or a cadet in your flight.");
-    const ids = (q.events || []).filter(id => ev[id] && !ev[id].off);
+    const ids = (q.events || []).filter(id => ev[id] && !ev[id].off && forCadet(ev[id], who));
     if (!ids.length) return fail("Pick at least one PT or LLAB.");
     if (String(q.reason || "").trim().length < 4) return fail("Say why in a few words.");
     const x = {id:"X" + Date.now().toString(36).toUpperCase(), who, events:ids, reason:String(q.reason).trim().slice(0, 500), by:k, at:now,
@@ -146,7 +155,7 @@ function localApi(q){
   if (q.action === "att-event"){
     if (!cadre) return fail("Only cadre change the schedule.");
     const id = q.date + "-" + q.kind, e = ev[id];
-    if (e) e.off = !!q.cancel; else if (!q.cancel){ db.events.push({id, date:q.date, kind:q.kind, title:q.kind, off:false}); db.events.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.kind < b.kind ? -1 : 1); }
+    if (e){ e.off = !!q.cancel; if (q.only !== undefined) e.only = q.only; } else if (!q.cancel){ db.events.push({id, date:q.date, kind:q.kind, title:q.kind, off:false, only:q.only || ""}); db.events.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.kind < b.kind ? -1 : 1); }
     save(); return {ok:true};
   }
   return fail("Unknown action.");
@@ -190,7 +199,7 @@ const approvedFor = (k, e) => S.excusals.some(x => x.who === k && x.status === "
    yellow when 2 more misses or fewer would drop below it, red once below. */
 function rates(k){
   const o = {PT:{t:0, u:0}, LLAB:{t:0, u:0}};
-  liveEvents().forEach(e => { const c = o[e.kind]; if (!c) return; c.t++; if (mark(e.id, k) === "U") c.u++; });
+  liveEvents().forEach(e => { const c = o[e.kind]; if (!c || !forCadet(e, k)) return; c.t++; if (mark(e.id, k) === "U") c.u++; });
   const one = c => { if (!c.t) return {v:null, t:0, u:0, left:0, lvl:""};
     const allow = Math.floor(c.t * 0.2 + 1e-9), left = allow - c.u;   // misses still allowed while staying at 80% or more
     return {v:(c.t - c.u) / c.t, t:c.t, u:c.u, left, lvl:left < 0 ? "bad" : left <= 1 ? "warn" : ""}; };
@@ -200,7 +209,7 @@ const lvlCls = x => x.lvl ? " " + x.lvl : "";
 const leftTxt = x => x.v == null ? "No events yet" : x.left < 0 ? `${x.u} missed of ${x.t}: below the 80% minimum` : `${x.u} missed of ${x.t} · ${x.left} more allowed`;
 const pct = v => v == null ? "–" : Math.round(v * 100) + "%";
 function defaultEvent(){
-  const live = liveEvents(), past = live.filter(e => e.date <= today);
+  const live = liveEvents().filter(forTab), past = live.filter(e => e.date <= today);
   return (past[past.length - 1] || live[0] || {}).id || "";
 }
 
@@ -239,18 +248,19 @@ const face = (k, px) => P.face(k, px || 30);
 function drawTake(){
   const e = S.events.find(x => x.id === ui.ev);
   if (!e){ $("#view").innerHTML = `<div class="card empty">No PT or LLAB on the schedule yet.</div>`; return; }
-  const list = listOf(ui.flight), i = S.events.indexOf(e);
-  const prev = S.events.slice(0, i).reverse().find(x => !x.off || S.me.cadre), next = S.events.slice(i + 1).find(x => !x.off || S.me.cadre);
+  const mineEv = forTab(e), list = mineEv ? listOf(ui.flight).filter(k => forCadet(e, k)) : [], i = S.events.indexOf(e);
+  const prev = S.events.slice(0, i).reverse().find(x => forTab(x) && (!x.off || S.me.cadre)), next = S.events.slice(i + 1).find(x => forTab(x) && (!x.off || S.me.cadre));
   const t = {P:0, E:0, U:0, "":0}; list.forEach(k => t[mark(e.id, k)]++);
   const viewOnly = !list.some(canMark);
   const head = `<div class="evbar">
       <button class="btn arrow" type="button" data-go="${prev ? prev.id : ""}" ${prev ? "" : "disabled"} aria-label="Previous event">‹</button>
-      <div class="evname"><b>${esc(dShort(e.date))} · ${esc(e.kind)}</b><span>${esc(flightLabel(ui.flight))}${e.date === today ? " · Today" : e.date > today ? " · Upcoming" : ""}${viewOnly && list.length ? " · View only" : ""}</span></div>
+      <div class="evname"><b>${esc(dShort(e.date))} · ${esc(e.kind)}${esc(onlyTxt(e))}</b><span>${esc(flightLabel(ui.flight))}${e.date === today ? " · Today" : e.date > today ? " · Upcoming" : ""}${viewOnly && list.length ? " · View only" : ""}</span></div>
       <button class="btn arrow" type="button" data-go="${next ? next.id : ""}" ${next ? "" : "disabled"} aria-label="Next event">›</button>
-      ${e.off ? "" : `<div class="tally">${["P", "U", "E"].map(s => `<span class="chip" style="--c:var(--st-${s.toLowerCase()})"><i></i>${t[s]} ${LABEL[s]}</span>`).join("")}<span class="chip">${t[""]} not marked</span></div>`}
-      <div class="acts">${S.me.cadre ? `<button class="btn" type="button" id="cancelEv">${e.off ? "Restore this event" : "Cancel this event"}</button>` : ""}</div>
+      ${e.off || !mineEv ? "" : `<div class="tally">${["P", "U", "E"].map(s => `<span class="chip" style="--c:var(--st-${s.toLowerCase()})"><i></i>${t[s]} ${LABEL[s]}</span>`).join("")}<span class="chip">${t[""]} not marked</span></div>`}
+      <div class="acts">${S.me.cadre ? `${e.off || e.only === undefined ? "" : forSelect("evFor", e.only)}<button class="btn" type="button" id="cancelEv">${e.off ? "Restore this event" : "Cancel this event"}</button>` : ""}</div>
     </div>`;
   if (e.off){ $("#view").innerHTML = `<div class="card">${head}<div class="off"><b>No ${esc(e.kind)} this day</b><span class="muted">Cadre cancelled it, so it doesn't count.</span></div></div>`; return wireTake(e, list); }
+  if (!mineEv){ $("#view").innerHTML = `<div class="card">${head}<div class="off"><b>${esc(e.only)} only</b><span class="muted">${esc(flightName(ui.flight))} has no ${esc(e.kind)} this day, so it doesn't count for them.</span></div></div>`; return wireTake(e, list); }
   let html = "", grp = "";
   list.forEach(k => {
     const g = flightName(ui.flight) && ui.flight !== "none" ? grpOf(k) : CLS[PEOPLE[k][2]];
@@ -321,6 +331,12 @@ function wireTake(e, list){
     set(on ? "" : b.dataset.s);
   });
   /* No Mark the rest Present: each cadet is marked one at a time (Captain Russell, 11 Dec 2026). */
+  const wf = $("#evFor");
+  if (wf) wf.onchange = async () => {
+    wf.disabled = true; await flush(); status("Saving…");
+    const r = await call({action:"att-event", date:e.date, kind:e.kind, cancel:false, only:wf.value});
+    if (!r.ok){ status(r.error); wf.disabled = false; } else { status("Saved"); load(true); }
+  };
   const c = $("#cancelEv");
   if (c) c.onclick = async () => {
     c.disabled = true; status("Saving…");
@@ -345,10 +361,10 @@ function drawGrid(){
   const pv = (k, kind) => { const x = (R8[k] = R8[k] || rates(k))[kind]; return x.v == null ? 2 : x.v; };
   const lo = k => Math.min(pv(k, "LLAB"), pv(k, "PT")), hi = k => Math.max(pv(k, "LLAB"), pv(k, "PT"));
   const list = listOf(ui.flight).sort(srt === "az" ? (a, b) => (ui.flight !== "none" ? isP(a) - isP(b) : 0) || byLast(a, b)
-    : (a, b) => lo(a) - lo(b) || hi(a) - hi(b) || byLast(a, b)), evs = liveEvents();
+    : (a, b) => lo(a) - lo(b) || hi(a) - hi(b) || byLast(a, b)), evs = liveEvents().filter(forTab);
   let month = "";
   const heads = evs.map(e => { const m = e.date.slice(0, 7), cut = m !== month; month = m;
-    return `<th class="${e.kind === "LLAB" ? "llab" : ""}${cut ? " cut" : ""}" title="${esc(dShort(e.date))} ${e.kind}"><span class="k">${e.kind === "LLAB" ? "LLAB" : "PT"}</span>${dParts(e.date).getDate()}${cut ? `<span class="k">${MON[dParts(e.date).getMonth()]}</span>` : ""}</th>`; }).join("");
+    return `<th class="${e.kind === "LLAB" ? "llab" : ""}${cut ? " cut" : ""}" title="${esc(dShort(e.date))} ${e.kind}${esc(onlyTxt(e))}"><span class="k">${e.kind === "LLAB" ? "LLAB" : "PT"}</span>${dParts(e.date).getDate()}${cut ? `<span class="k">${MON[dParts(e.date).getMonth()]}</span>` : ""}</th>`; }).join("");
   month = "";
   const cuts = evs.map(e => { const m = e.date.slice(0, 7), c = m !== month; month = m; return c; });
   let grp = "";
@@ -356,20 +372,21 @@ function drawGrid(){
     const g = srt === "az" && ui.flight !== "none" ? grpOf(k) : "";
     const sep = g && g !== grp ? `<tr class="sep"><td class="nm">${g}</td><td colspan="${evs.length + 2}"></td></tr>` : ""; grp = g;
     return `${sep}<tr><td class="nm"><button type="button" class="who" data-who="${k}" title="Open ${esc(nameOf(k))}'s record">${face(k, 24)}<span class="gn">${esc(gridName(k))}</span>${ui.flight === "all" ? `<small class="fl">${esc(FLIGHT_OF[k] ? flightName(FLIGHT_OF[k]) : "None")}</small>` : ""}</button></td><td class="pc${lvlCls(r.LLAB)}" title="${esc(leftTxt(r.LLAB))}">${pct(r.LLAB.v)}</td><td class="pc${lvlCls(r.PT)}" title="${esc(leftTxt(r.PT))}">${pct(r.PT.v)}</td>${evs.map((e, i) => {
+      if (!forCadet(e, k)) return `<td class="c na${cuts[i] ? " cut" : ""}" title="${esc(shortName(k))}: ${esc(dShort(e.date))} ${e.kind} is ${esc(e.only)} only"></td>`;
       const s = mark(e.id, k), q = !s && pendingFor(k, e.id);
       return `<td class="c${cuts[i] ? " cut" : ""}"><button type="button" data-open="${e.id}" title="${esc(shortName(k))}: ${esc(dShort(e.date))} ${e.kind}${s ? ", " + markTxt(e.id, k) + (byOf(e.id, k) ? ", " + byTxt(e.id, k) : "") : q ? ", excusal pending" : ""}"><span class="${s || (q ? "Q" : "")}">${s || (q ? "?" : "")}</span></button></td>`; }).join("")}</tr>`; }).join("");
   const off = S.events.filter(e => e.off);
   $("#view").innerHTML = `<div class="card"><div class="sortbar"><b>Sort</b><div class="seg" role="group" aria-label="Sort">${SORTS.map(([v, n]) => `<button type="button" data-sort="${v}" aria-pressed="${srt === v}">${v === "az" ? `POC, ${/^bcl-/.test(ui.flight) ? "BCL" : /^bc-/.test(ui.flight) ? "BC" : "GMC"} by name` : n}</button>`).join("")}</div>${S.me.cadre && list.length ? `<button class="btn primary" type="button" id="printPdf" title="A fixed copy of ${ui.flight === "all" ? "every flight" : esc(flightLabel(ui.flight).split(" · ")[0])}: pick Save as PDF as the printer">Print ${ui.flight === "all" ? "all flights" : esc(flightName(ui.flight))} to PDF</button>` : ""}</div><div class="gridwrap"><table class="g"><thead><tr><th class="nm">${esc(flightLabel(ui.flight))} · ${list.length}</th><th>LLAB</th><th>PT</th>${heads}</tr></thead><tbody>${rows || `<tr><td class="nm" colspan="3">No cadets in this flight yet.</td></tr>`}</tbody></table></div>
-    ${S.me.cadre ? `<div class="sched"><b>Schedule</b><input type="date" id="addD" aria-label="Date"><select id="addK" aria-label="PT or LLAB"><option>PT</option><option>LLAB</option></select><button class="btn" type="button" id="addEv">Add event</button>
+    ${S.me.cadre ? `<div class="sched"><b>Schedule</b><input type="date" id="addD" aria-label="Date"><select id="addK" aria-label="PT or LLAB"><option>PT</option><option>LLAB</option></select>${S.events.some(e => e.only !== undefined) ? forSelect("addFor", "") : ""}<button class="btn" type="button" id="addEv">Add event</button>
       ${off.length ? `<span class="muted">Cancelled:</span>${off.map(e => `<button class="btn" type="button" data-restore="${e.id}">${esc(dShort(e.date))} ${e.kind} · Restore</button>`).join("")}` : ""}</div>` : ""}</div>
-    <div class="legend"><span><i style="--c:var(--st-p)"></i>P Present</span><span><i style="--c:var(--st-u)"></i>U Unexcused</span><span><i style="--c:var(--st-e)"></i>E Excused</span><span>? Excusal pending</span><span>Percentages are over every PT or LLAB this semester; only Unexcused counts against. <span class="pcw">Yellow</span>: 2 misses or fewer from dropping below 80%. <span class="pcb">Red</span>: below 80%. Tap a cell to open that event, or a name to open that cadet's record.</span></div>`;
+    <div class="legend"><span><i style="--c:var(--st-p)"></i>P Present</span><span><i style="--c:var(--st-u)"></i>U Unexcused</span><span><i style="--c:var(--st-e)"></i>E Excused</span><span>? Excusal pending</span>${evs.some(e => !list.every(k => forCadet(e, k))) ? `<span><i style="--c:var(--d250-line-strong)"></i>Not scheduled for that cadet</span>` : ""}<span>Percentages are over every PT or LLAB scheduled for that cadet this semester; only Unexcused counts against. <span class="pcw">Yellow</span>: 2 misses or fewer from dropping below 80%. <span class="pcb">Red</span>: below 80%. Tap a cell to open that event, or a name to open that cadet's record.</span></div>`;
   $("#view").querySelectorAll("[data-open]").forEach(b => b.onclick = () => { ui.ev = b.dataset.open; ui.view = "take"; draw(); });
   $("#view").querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { ui.sort = b.dataset.sort; draw(); });
   const pr = $("#printPdf"); if (pr) pr.onclick = () => printRecord(pr);
   const add = $("#addEv");
   if (add) add.onclick = async () => {
     const d = $("#addD").value; if (!d) return status("Pick a date first.");
-    status("Saving…"); const r = await call({action:"att-event", date:d, kind:$("#addK").value, cancel:false});
+    status("Saving…"); const r = await call({action:"att-event", date:d, kind:$("#addK").value, cancel:false, only:$("#addFor") ? $("#addFor").value : undefined});
     if (!r.ok) status(r.error); else { status("Saved"); load(true); }
   };
   $("#view").querySelectorAll("[data-restore]").forEach(b => b.onclick = async () => {
@@ -402,10 +419,11 @@ function xList(list, empty){
 function xForm(self){
   const who = typeof self === "string" ? [self] : self ? [S.me.key] : S.me.cadre ? cadets().sort(byCls) : [...new Set([S.me.key, ...S.me.mark.flatMap(members)])].filter(k => PEOPLE[k] && PEOPLE[k][2] !== "Cadre").sort(byCls);
   const from = (() => { const t = dParts(today); t.setDate(t.getDate() - 14); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; })();
-  const evs = liveEvents().filter(e => e.date >= from);
+  const first = who.includes(S.me.key) ? S.me.key : who[0];   // the cadet the form opens on
+  const evs = liveEvents().filter(e => e.date >= from && who.some(k => forCadet(e, k)));
   let mo = "";
   const chips = evs.map(e => { const m = MON[dParts(e.date).getMonth()], h = m !== mo ? `<span class="mo">${m}</span>` : ""; mo = m;
-    return h + `<button type="button" data-ev="${e.id}" aria-pressed="false">${esc(dShort(e.date).replace(/ \w+$/, ""))} ${e.kind}</button>`; }).join("");
+    return h + `<button type="button" data-ev="${e.id}" aria-pressed="false"${forCadet(e, first) ? "" : " hidden"}>${esc(dShort(e.date).replace(/ \w+$/, ""))} ${e.kind}</button>`; }).join("");
   return `<div class="card form"><h2>Ask for an excusal</h2>
     ${who.length > 1 ? `<label for="xWho">Cadet</label><select id="xWho">${who.map(k => `<option value="${k}"${k === S.me.key ? " selected" : ""}>${esc(shortName(k))}${k === S.me.key ? " (you)" : ""}</option>`).join("")}</select>` : ""}
     <label>PT and LLAB</label><div class="evpick" id="xEv">${chips || '<span class="muted">No events left this semester.</span>'}</div>
@@ -415,6 +433,9 @@ function xForm(self){
 }
 function wireX(){
   $("#view").querySelectorAll("#xEv [data-ev]").forEach(b => b.onclick = () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")));
+  const pickWho = $("#xWho");   // only the events the picked cadet has
+  if (pickWho) pickWho.onchange = () => $("#view").querySelectorAll("#xEv [data-ev]").forEach(b => {
+    b.hidden = !forCadet(S.events.find(e => e.id === b.dataset.ev), pickWho.value); if (b.hidden) b.setAttribute("aria-pressed", "false"); });
   const send = $("#xSend");
   if (send) send.onclick = async () => {
     const events = [...$("#view").querySelectorAll('#xEv [aria-pressed="true"]')].map(b => b.dataset.ev), msg = $("#xMsg");
@@ -452,7 +473,7 @@ function drawExcusals(){
   wireX();
 }
 function drawMe(k, head){
-  const self = k === S.me.key, r = rates(k), live = liveEvents(), mine = S.excusals.filter(x => x.who === k);
+  const self = k === S.me.key, r = rates(k), live = liveEvents().filter(e => forCadet(e, k)), mine = S.excusals.filter(x => x.who === k);
   const pend = mine.filter(x => x.status === "Pending").length;
   const strip = live.map(e => { const s = mark(e.id, k), q = !s && pendingFor(k, e.id);
     return `<div class="d ${s} ${e.kind === "LLAB" ? "L" : ""} ${e.date > today ? "fut" : ""}" title="${esc(dShort(e.date))} ${e.kind}${s ? ": " + markTxt(e.id, k) + (byOf(e.id, k) ? ", " + byTxt(e.id, k) : "") : q ? ": excusal pending" : ""}">${esc(dShort(e.date).replace(/^\w+ /, ""))}<br>${e.kind}<b>${s || (q ? "?" : "")}</b></div>`; }).join("");
@@ -489,18 +510,20 @@ function drawCadet(){
 const STAMP = () => { const t = new Date(); return `${t.getDate()} ${MON[t.getMonth()]} ${t.getFullYear()}, ${String(t.getHours()).padStart(2, "0")}${String(t.getMinutes()).padStart(2, "0")}`; };
 const dLong = d => `${dShort(d)} ${d.slice(0, 4)}`;
 function recordHtml(scope){
-  const evs = liveEvents(), off = S.events.filter(e => e.off), last = evs.length ? evs[evs.length - 1].date : "";
+  const inScope = e => scope === "all" || forFlight(e, scope), evs = liveEvents().filter(inScope), off = S.events.filter(e => e.off && inScope(e)), last = evs.length ? evs[evs.length - 1].date : "";
   const term = last ? `${+last.slice(5, 7) <= 6 ? "Spring" : "Fall"} ${last.slice(0, 4)}` : R.term || "";
   const byLast = (a, b) => PEOPLE[a][0].localeCompare(PEOPLE[b][0]) || PEOPLE[a][1].localeCompare(PEOPLE[b][1]);
   const groups = (scope === "all" ? [...FLIGHTS, "none"] : [scope]).map(f => [f, (f === "none" ? noFlight() : members(f)).sort(byLast)]).filter(g => g[1].length);
   const people = groups.flatMap(g => g[1]).sort(byLast), inIt = new Set(people), flightTxt = f => f === "none" ? "No flight" : flightName(f) + " Flight";
   const KINDS = ["LLAB", "PT"], KN = {LLAB:"Leadership Laboratory (LLAB)", PT:"Physical Training (PT)"};
   const evK = Object.fromEntries(KINDS.map(x => [x, evs.filter(e => e.kind === x)]));
-  const count = (k, kind) => { const c = {P:0, E:0, U:0, "":0}; evK[kind].forEach(e => c[mark(e.id, k)]++); return c; };
+  const count = (k, kind) => { const c = {P:0, E:0, U:0, "":0}; evK[kind].forEach(e => { if (forCadet(e, k)) c[mark(e.id, k)]++; }); return c; };
   const ahead = evs.filter(e => e.date > today).length;
-  const open = evs.filter(e => e.date <= today).reduce((n, e) => n + people.filter(k => !mark(e.id, k)).length, 0);
+  const open = evs.filter(e => e.date <= today).reduce((n, e) => n + people.filter(k => forCadet(e, k) && !mark(e.id, k)).length, 0);
   const pend = S.excusals.filter(x => x.status === "Pending" && inIt.has(x.who)).length;
   const todo = [ahead ? `${ahead} event${ahead > 1 ? "s" : ""} still to come` : "", open ? `${open} blank mark${open > 1 ? "s" : ""} on past events` : "", pend ? `${pend} excusal${pend > 1 ? "s" : ""} waiting on cadre` : ""].filter(Boolean);
+  const some = evs.filter(e => e.only);   // events for one squadron: the number scheduled differs by cadet
+  const sched = x => [...new Set(people.map(k => evK[x].filter(e => forCadet(e, k)).length))].sort((a, b) => a - b).join(" or ") || evK[x].length;
   const title = `${term} LLAB and PT Attendance Record`;
   const nums = (k, kind) => { const c = count(k, kind), r = rates(k)[kind], bad = r.lvl === "bad";
     return `<td class="cut">${c.P}</td><td>${c.E}</td><td${c.U ? ' class="u"' : ""}>${c.U}</td><td>${c[""]}</td><td class="pc${bad ? " bad" : ""}">${pct(r.v)}</td><td${bad ? ' class="bad"' : ""}>${r.v == null ? "–" : bad ? "Below" : "Met"}</td>`; };
@@ -509,11 +532,11 @@ function recordHtml(scope){
     <p class="sub">AFROTC Detachment 250, Iowa State University · ${scope === "all" ? "All flights" : esc(flightTxt(scope))} · ${people.length} cadets · ${evK.LLAB.length} LLAB and ${evK.PT.length} PT${evs.length ? ` · ${esc(dLong(evs[0].date))} to ${esc(dLong(last))}` : ""}</p>
     <p class="sub">Printed ${esc(STAMP())} by ${esc(nameOf(S.me.key))} from the Storm HQ Attendance record.</p>
     ${todo.length ? `<p class="todo"><b>Not final:</b> ${esc(todo.join(", "))}.</p>` : ""}
-    <p class="note">P = Present, E = Excused, U = Unexcused, Blank = not marked. Each percentage is the share of the semester's scheduled LLAB or PT that was not an Unexcused absence. Excused and blank marks do not count against a cadet. The minimum is 80% in LLAB and 80% in PT.${off.length ? ` Cancelled and not counted: ${esc(off.map(e => `${dShort(e.date)} ${e.kind}`).join(", "))}.` : ""}</p>
-    <table class="sum"><thead><tr><th rowspan="2" class="l">Cadet</th><th rowspan="2" class="l">Class</th><th rowspan="2" class="l">Flight</th>${KINDS.map(x => `<th colspan="6" class="cut">${x} (${evK[x].length} scheduled)</th>`).join("")}</tr>
+    <p class="note">P = Present, E = Excused, U = Unexcused, Blank = not marked. Each percentage is the share of the semester's scheduled LLAB or PT that was not an Unexcused absence. Excused and blank marks do not count against a cadet. The minimum is 80% in LLAB and 80% in PT.${off.length ? ` Cancelled and not counted: ${esc(off.map(e => `${dShort(e.date)} ${e.kind}`).join(", "))}.` : ""}${some.length ? ` For one squadron and counted only for its cadets: ${esc(some.map(e => `${dShort(e.date)} ${e.kind} (${e.only})`).join(", "))}.` : ""}</p>
+    <table class="sum"><thead><tr><th rowspan="2" class="l">Cadet</th><th rowspan="2" class="l">Class</th><th rowspan="2" class="l">Flight</th>${KINDS.map(x => `<th colspan="6" class="cut">${x} (${sched(x)} scheduled)</th>`).join("")}</tr>
       <tr>${KINDS.map(() => `<th class="cut">P</th><th>E</th><th>U</th><th>Blank</th><th>%</th><th>80% min</th>`).join("")}</tr></thead>
       <tbody>${people.map(k => `<tr><td class="l">${esc(nameOf(k))}</td><td class="l">${esc(cls(k))}</td><td class="l">${esc(FLIGHT_OF[k] ? flightName(FLIGHT_OF[k]) : "None")}</td>${KINDS.map(x => nums(k, x)).join("")}</tr>`).join("")}</tbody></table></section>`;
-  const grid = (f, list, kind) => { const es = evK[kind]; if (!es.length) return "";
+  const grid = (f, list, kind) => { const es = evK[kind].filter(e => forFlight(e, f)); if (!es.length) return "";
     const months = []; es.forEach(e => { const m = MON[dParts(e.date).getMonth()], l = months[months.length - 1]; if (l && l[0] === m) l[1]++; else months.push([m, 1]); });
     const cut = es.map((e, i) => !i || es[i - 1].date.slice(0, 7) !== e.date.slice(0, 7) ? "cut" : "");
     return `<section><h2>${esc(flightTxt(f))} · ${esc(KN[kind])}</h2><table class="marks"><thead><tr><th rowspan="2" class="l nm">Cadet</th>${months.map(m => `<th colspan="${m[1]}" class="cut">${m[0]}</th>`).join("")}<th rowspan="2" class="cut pcx">${kind} %</th></tr>
