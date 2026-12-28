@@ -2,6 +2,19 @@
 
 Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
 
+## Offensive Cyber Team and infantry attacks (28 Dec 2026)
+
+Captain Russell's changes: the USA's perk takes every Chinese SAM offline for 2 days, once a match, in place of a second satellite photo a day; and infantry on both sides can land on the enemy's coast and attack anything next to them, the Main Base included. 324 matches a map:
+
+| Map | | USA wins | China wins |
+|---|---|---|---|
+| Classic | Before | 51% | 48% |
+| Classic | After | 50% | 48% |
+| Random | Before | 50% | 48% |
+| Random | After | 50% | 48% |
+
+A rush doesn't pay for the computers. When one side sends all its infantry at the enemy Main Base from day 4 (`--raid usa`, `--raid china`, 72 matches each), it wins 19% to 31% of the time, because it gives up the islands, few airlifters get through, and infantry never finished off a Main Base. Cadets may plan a better one, so watch for it in playtests.
+
 ## War reserves (27 Dec 2026)
 
 Captain Russell's change: War reserves lets each Chinese base have a second Supply depot (4 supply to build, 2 a day), in place of 2 supply a day for free. The computer staff now builds that second depot. 324 matches a row:

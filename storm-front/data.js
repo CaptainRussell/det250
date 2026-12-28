@@ -58,9 +58,9 @@ var UNITS = {
          move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, mag:4},
   hq9:  {name:"HQ-9 battery", short:"HQ-9", needs:"adsite", side:"china", role:"Surface-to-air missiles", seat:"A4/A7", cost:4, hp:2, kind:"ground",
          move:2, see:2, seeStealth:1, stealth:0, evade:0, sam:3, samRange:2, samShots:2, intercepts:2, mag:4},
-  /* ---- DIRMOBFOR buys, airlifts and moves it, the JFACC approves: island garrison. Bought in Force Development, it
+  /* ---- DIRMOBFOR buys, airlifts and moves it, the JFACC approves: island infantry. Bought in Force Development, it
      waits on a base until an airlifter loads it (Captain Russell, 21 Dec 2026: no troops from thin air) ---- */
-  garrison:{name:"Island garrison", short:"Garrison", tag:"GAR", needs:"main", side:"both", role:"Garrison", seat:"DIRMOBFOR", cost:3, hp:1, kind:"ground",
+  garrison:{name:"Infantry", short:"Infantry", tag:"INF", needs:"main", side:"both", role:"Infantry", seat:"DIRMOBFOR", cost:3, hp:1, kind:"ground",
          move:1, islandOnly:true, see:1, seeStealth:1, stealth:0, evade:0, ground:3,
          flak:{power:3, range:1}}   /* one shot a day at an aircraft, both sides (Captain Russell, 27 Dec 2026; it was China's Island missiles talent) */,
   /* ---- A4/A7: the engineer team that builds Outposts (Captain Russell, 24 Dec 2026: an Outpost takes people and time).
@@ -71,7 +71,7 @@ var UNITS = {
          move:2, see:1, seeStealth:1, stealth:0, evade:0},
   /* ---- China's Fishing Fleet perk brings it (Captain Russell, 25 Dec 2026): never bought. It moves over open sea only, and
      the USA may see it but can't fire on it ---- */
-  boat: {name:"Fishing boat", short:"Fishing boat", tag:"BOAT", side:"china", role:"Fishing boat", seat:"A2", cost:0, hp:1, kind:"sea", free:true,
+  boat: {name:"Fishing boat", short:"Fishing boat", tag:"BOAT", side:"china", role:"Fishing boat", seat:"JFACC", cost:0, hp:1, kind:"sea", free:true,
          move:3, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A2 aims it: the recon satellite ---- */
   kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
@@ -90,7 +90,7 @@ var UNITS = {
 /* ---------- week 3: the economy ----------
    Each seat asks for the items on its own Force Development row (units once their building stands, its buildings,
    its own). Buildings are approved by the A4/A7, and units,
-   garrisons, repairs and the A2's satellite photos by the JFACC (approverOf in the engine). Bought units and buildings arrive at the end of the turn, so they are ready the next day.
+   infantry, repairs and the A2's satellite photos by the JFACC (approverOf in the engine). Bought units and buildings arrive at the end of the turn, so they are ready the next day.
    Each side's edges are talents in its own Modernization tree (UPGRADES). */
 /* Ground types (Captain Russell, 13 Dec 2026: shoreline and other tiles change the game). Every rule is a fixed number. */
 var TILES = {
@@ -155,10 +155,10 @@ var UPGRADES = {
   heavy:    {side:"china", branch:"rocket", req:"sattgt", art:"tal-heavy", name:"Heavier loads", text:"An H-6K carries 2 cruise missile salvos, up from 1."},
   relaunch: {side:"china", branch:"rocket", req:"heavy", art:"tal-relaunch", name:"Rapid relaunch", text:"The DF-26 fires every day, not every other day."},
   home:     {side:"china", branch:"iads", art:"u-erint-china", name:"Home defense", text:"An HQ-9 on a Chinese base reaches 3 tiles, up from 2."},
-  /* Point defense and Longer-range garrisons took the place of Shared radar and Island missiles; every garrison now
+  /* Point defense and Longer-range infantry took the place of Shared radar and Island missiles; every infantry unit now
      fires at aircraft (Captain Russell, 27 Dec 2026) */
   pointdef: {side:"china", branch:"iads", req:"home", art:"tal-pointdef", name:"Point defense", text:"Each Air Defense Site fires at one US aircraft within 2 tiles every day."},
-  garrange: {side:"china", branch:"iads", req:"pointdef", art:"tal-garrange", name:"Longer-range garrisons", text:"Garrisons fire at aircraft 2 tiles away and see 2 tiles, both up from 1."},
+  garrange: {side:"china", branch:"iads", req:"pointdef", art:"tal-garrange", name:"Longer-range infantry", text:"Infantry fire at aircraft 2 tiles away and see 2 tiles, both up from 1."},
   layered:  {side:"china", branch:"iads", req:"garrange", art:"tal-layered", name:"Layered defense", text:"An HQ-9 shoots at 3 aircraft a day, up from 2, and refills every night on a base."},
   /* no fighter here (Captain Russell, 25 Dec 2026): one more jet on day 1 can't be answered until day 3. The first Y-20
      took Decoy force's place (27 Dec 2026), the match for the USA's first C-17 */

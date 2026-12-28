@@ -27,7 +27,7 @@ var ui = SFUI.make({
   locked: function () { return S.game.over; },
   /* a stand-in approves for a seat nobody plays */
   autoApprove: function (by) { return seats().indexOf(by || "JFACC") < 0; },
-  changed: function (p) { if (p && p.team && p.team.ally && S.side) { E.allyPick(S.game, S.side, p.team.ally); S.orders.ally = null; } if (p && p.team && p.team.meLock && S.side) E.payFocus(S.game, S.side, (S.orders || {}).mainEffort); if (p && p.team && p.team.learn && S.side) { p.team.learn.forEach(function (k) { E.learn(S.game, S.side, k); }); S.orders.learn = []; } Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load, S.orders); if (o && o.looksLock && o.looks) { E.lockLooks(S.game, E.unitById(S.game, id).side, id, o.looks); delete o.looks; delete o.looksLock; } if (o && o.unload) { var uq = E.unitById(S.game, id); E.unloadNow(S.game, uq.side, id, o.unload); delete o.unload; } }); save(); },
+  changed: function (p) { if (p && p.team && p.team.ally && S.side) { E.allyPick(S.game, S.side, p.team.ally); S.orders.ally = null; } if (p && p.team && p.team.cyber && S.side) { E.useCyber(S.game, S.side); S.orders.cyber = null; } if (p && p.team && p.team.meLock && S.side) E.payFocus(S.game, S.side, (S.orders || {}).mainEffort); if (p && p.team && p.team.learn && S.side) { p.team.learn.forEach(function (k) { E.learn(S.game, S.side, k); }); S.orders.learn = []; } Object.keys((p && p.units) || {}).forEach(function (id) { var o = p.units[id], u = o && o.modeLock && E.unitById(S.game, id); if (u) E.lockPosture(S.game, u.side, id, o.mode); var c = o && o.loadLock && o.load && E.unitById(S.game, id); if (c) E.lockCargo(S.game, c.side, id, o.load, S.orders); if (o && o.looksLock && o.looks) { E.lockLooks(S.game, E.unitById(S.game, id).side, id, o.looks); delete o.looks; delete o.looksLock; } if (o && o.unload) { var uq = E.unitById(S.game, id); E.unloadNow(S.game, uq.side, id, o.unload); delete o.unload; } }); save(); },
   events: function () { return S.events; },
   listTitle: "Your side's units",
   seatNote: function (id) { return seats().indexOf(id) >= 0 ? " (you)" : ""; },
@@ -39,7 +39,7 @@ var ui = SFUI.make({
     return [g.over && SFFX.busy() ? "" : g.over ? "Practice over: " + E.resultOf(g) + ". Reset Everything starts another." : g.turn === 1 ? "The computer plays the other side" + (S.seat === "all" ? "" : " and the rest of your staff holds") + ". Press End the day when you're done." : ""];
   },
   onPanel: function () {},
-  /* the photo of an approved aim; with the Second look perk both are aimed at once and each is taken when approved (23 Dec 2026) */
+  /* the photo of an approved aim; a side with two aims has each taken when approved (23 Dec 2026) */
   satShot: function (sd, c) { E.satTake(S.game, sd, S.orders, c); save(); },
   pin: function () {}, pinSeat: function () { return S && S.seat && S.seat !== "all" ? S.seat : "JFACC"; },
   after: function () { drawTop(); save(); }
@@ -78,7 +78,7 @@ function drawPick() {
   [$("resolveBtn"), $("resetBtn")].forEach(function (b) { b.hidden = on; });
   if (!on) return;
   var opts = E.SEATS.map(function (q) { return [q.id, q.name]; }).concat([["all", "Whole staff"]]);
-  $("pick").innerHTML = '<h2>Practice a seat</h2><p class="note">Try your seat before the match. Fog of war is on. The other side is a computer staff: it lands garrisons, covers its islands and strikes what it can see, from its own fogged view. Easy uses everything Normal does but builds up slower, so start there.</p>' +
+  $("pick").innerHTML = '<h2>Practice a seat</h2><p class="note">Try your seat before the match. Fog of war is on. The other side is a computer staff: it lands infantry, covers its islands and strikes what it can see, from its own fogged view. Easy uses everything Normal does but builds up slower, so start there.</p>' +
     '<div class="fld"><span>Side</span><div class="seg">' + E.SIDES.map(function (s) { return '<button type="button" data-ps="' + s + '" aria-pressed="' + (pick.side === s) + '">' + NAME[s] + "</button>"; }).join("") + "</div></div>" +
     '<div class="fld"><span>Seat</span><div class="seg wrapseg">' + opts.map(function (q) { return '<button type="button" data-pseat="' + esc(q[0]) + '" aria-pressed="' + (pick.seat === q[0]) + '">' + esc(q[1]) + "</button>"; }).join("") + "</div></div>" +
     '<div class="fld"><span>Computer</span><div class="seg">' + [["easy", "Easy"], ["normal", "Normal"]].map(function (q) { return '<button type="button" data-plevel="' + q[0] + '" aria-pressed="' + ((pick.level || "easy") === q[0]) + '">' + q[1] + "</button>"; }).join("") + "</div></div>" +
@@ -119,6 +119,7 @@ function foeDay() {
   if (!S || S.game.over || !window.SFBot || (S.foe && S.foe.turn === S.game.turn)) return;
   var g = S.game, them = E.OTHER[S.side]; E.allyPick(g, them, SFBot.pickAlly(g, them)); var o = SFBot.orders(g, them, {seed: S.botSeed || 1, style: S.botStyle || "balanced", level: S.level || "normal"});
   E.satAims(o).forEach(function (q) { E.satTake(g, them, o, q.at); });
+  if (o.cyber) { E.useCyber(g, them); o.cyber = null; }   /* its cyber attack shows at once */
   o.approve = o.approve || {}; E.markIds(o).forEach(function (id) { o.approve[E.spendKey("mark", id)] = true; });
   S.foe = {turn: g.turn, orders: o}; save();
 }

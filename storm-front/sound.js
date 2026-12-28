@@ -103,6 +103,9 @@ function kit(ctx, vol) {
     inject: function (t, o, p, k) { drum(t, .45); for (var i = 0; i < 3; i++) { blip(t + (.12 + i * .3) / k, 466, .13, .15); blip(t + (.27 + i * .3) / k, 349, .13, .15); } },
     silence: function (t, o, p) { tone(t, .7, {w: "sawtooth", f0: 420, f1: 38, lp: 900, v: .13, pan: p}); },
     /* sensors */
+    cyber: function (t, o, p) { /* a low power-down under a run of soft data ticks */
+      for (var i = 0; i < 14; i++) blip(t + i * .09, 330 + Math.floor(Math.random() * 6) * 55, .045, .045, p, "sine");
+      tone(t + 1.3, 1.1, {f0: 330, f1: 55, lp: 700, v: .22, a: .03, pan: p, far: .4}); tone(t + 1.3, .5, {f0: 90, f1: 40, v: .3, pan: p}); },
     radar: function (t, o, p) { tone(t, .9, {f0: 494, f1: 480, v: .16, a: .02, pan: p, far: .8}); },
     shutter: function (t, o, p) { /* a soft camera click, then a low hum as the scan bar crosses */
       air(t, .06, {f0: 1000, q: .8, v: .3}); air(t + .1, .08, {f0: 700, q: .8, v: .28}); tone(t + .18, .8, {f0: 262, mid: 330, f1: 294, v: .06, a: .25, far: .5}); },

@@ -21,6 +21,7 @@ const N = parseInt(args.find(a => /^\d+$/.test(a)) || "40", 10);
 const mdAt = args.indexOf("--md") >= 0 ? args[args.indexOf("--md") + 1] : null;
 const STY = Bot.STYLES;
 const EASY = args.includes("--easy") ? args[args.indexOf("--easy") + 1] : null;
+const RAID = args.includes("--raid") ? args[args.indexOf("--raid") + 1] : null;   // this side sends all its infantry at the enemy Main Base
 const RANDOM = args.includes("--random");
 const lay = {};                                // random maps: win rate by layout and by island count
 const sets = [];
@@ -40,6 +41,7 @@ const buys = { usa: {}, china: {} };
 const pair = {};                               // win rate by style pairing
 const claims = { first: { usa: [], china: [] }, n: { usa: 0, china: 0 }, lost: { usa: 0, china: 0 }, never: 0 };   // Outposts opened on islands
 const fights = { rolls: 0, days: 0 };
+const ops = { cyber: [], raids: { usa: 0, china: 0 }, hits: { usa: 0, china: 0 }, byTroops: { usa: 0, china: 0 } };   // the Offensive Cyber Team and infantry on the enemy's coast (28 Dec 2026)
 const add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 
 for (const us of STY) for (const cn of STY) {
@@ -52,7 +54,7 @@ for (const us of STY) for (const cn of STY) {
     while (!g.over) {
       const orders = {};
       for (const side of E.SIDES) {
-        const o = Bot.orders(g, side, { seed: s + 1, style: side === "usa" ? us : cn, level: side === EASY ? "easy" : "normal" });
+        const o = Bot.orders(g, side, { seed: s + 1, style: side === "usa" ? us : cn, level: side === EASY ? "easy" : "normal", raid: side === RAID });
         if (E.validate(g, side, o).errors.length) tot.rejected++;
         orders[side] = o;
       }
@@ -63,7 +65,13 @@ for (const us of STY) for (const cn of STY) {
     const byId = Object.fromEntries(g.units.map(u => [u.id, u]));
     E.useMap(g.map, g.perks);
     const got = {};
+    if (g.cyber) ops.cyber.push(g.cyber.turn);
+    if (g.wonBy === "base" && g.history[g.history.length - 1].events.some(e => e.k === "ground" && e.hit && /Main Base/.test(e.text))) ops.byTroops[g.winner]++;
     for (const h of g.history) {
+      for (const e of h.events) {
+        if (e.k === "drop" && / coast\.$/.test(e.text)) ops.raids[e.side]++;
+        if (e.k === "ground" && e.hit && /Main Base/.test(e.text)) ops.hits[e.side]++;
+      }
       const gd = h.events.filter(e => e.k === "ground"); fights.rolls += gd.length; if (gd.length) fights.days++;
       for (const e of h.events) {
         if (e.k === "build" && e.what === "outpost" && E.islandAt(e.at[0], e.at[1])) { claims.n[e.side]++; if (!got[e.side]) { got[e.side] = 1; claims.first[e.side].push(h.turn); } }
@@ -100,6 +108,7 @@ if (RANDOM) { L.push(`| **Random maps** | | | |`); for (const [k, p] of Object.e
 const m = tot.margin.slice().sort((a, b) => a - b);
 L.push(``, `Average score USA ${avg(tot.vp.usa)}, China ${avg(tot.vp.china)}. Median margin (USA minus China) ${m[m.length >> 1]}. Orders the engine rejected: ${tot.rejected}.`, ``);
 L.push(`Won by destroying the Main Base: USA ${pct(byBase.usa)}, China ${pct(byBase.china)}` + (baseDays.length ? `, day ${Math.min(...baseDays)} at the earliest, day ${baseDays.sort((a, b) => a - b)[baseDays.length >> 1]} in the middle` : "") + ".", ``);
+L.push(`Offensive Cyber Team used in ${pct(ops.cyber.length)}, on day ${ops.cyber.slice().sort((a, b) => a - b)[ops.cyber.length >> 1] || "none"} in the middle. Infantry landings on the enemy coast: USA ${ops.raids.usa}, China ${ops.raids.china}; hits on a Main Base: USA ${ops.hits.usa}, China ${ops.hits.china}; matches infantry finished: USA ${ops.byTroops.usa}, China ${ops.byTroops.china}.`, ``);
 L.push(`## Where the points come from (average per game)`, ``, `| Source | USA | China |`, `|---|---|---|`);
 for (const k of ["island each turn", "island at the end", "kills", "Outposts destroyed", "Show of force", "penalties"]) L.push(`| ${k} | ${avg(src.usa[k] || 0)} | ${avg(src.china[k] || 0)} |`);
 L.push(``, `## Who holds each island at the end`, ``, `| Island | USA | China | Nobody |`, `|---|---|---|---|`);
