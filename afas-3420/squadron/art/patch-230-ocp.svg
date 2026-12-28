@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 224" width="224" height="224"><defs><path id="t" d="M14 153Q112 231 210 153"/></defs>
+<path d="M36 14q38 12 76 0 38 12 76 0 14 82-10 126-22 40-66 58-44-18-66-58-24-44-10-126z" fill="#46462f" stroke="#1f1b16" stroke-width="6" stroke-linejoin="round"/>
+<circle cx="112" cy="92" r="48" fill="#6f3b20" stroke="#1f1b16" stroke-width="4"/><path d="M64 92h96M72 66h80M72 118h80M112 44v96M112 44q-46 48 0 96M112 44q46 48 0 96" fill="none" stroke="#b7a77a" stroke-width="3"/>
+<path d="M164 34L98 88h24L62 148l78-46h-24z" fill="#b7a77a" stroke="#1f1b16" stroke-width="4.500" stroke-linejoin="round"/>
+<path d="M8 146Q112 226 216 146L212 176Q112 256 12 176z" fill="#8d8560" stroke="#1f1b16" stroke-width="4" stroke-linejoin="round"/>
+<text font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="10" fill="#1f1b16" text-anchor="middle" dy="17"><textPath href="#t" startOffset="50%">230TH CYBERSPACE OPERATIONS GP</textPath></text></svg>

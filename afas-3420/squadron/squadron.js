@@ -7,6 +7,8 @@
  * people: id: { rank, first, last, title (position), des (office symbol), boss (id), duties [..], about, look (portrait, see the tool) }
  * badge: career field badge on the portrait, art/badge/<name>.png (-ocp = sewn on). Senior or master goes with time in the job.
  * tab: duty identifier on the left sleeve, from the Air Force's own list; without one the badge decides (CYBER, COMM or ISR).
+ * cmd: 1 for a commander, who wears the Commander's Insignia over the name tape. patch: another unit's patch on the right sleeve
+ * (art/<name>.svg); without one it is the 250th's owl.
  * look: skin 0 to 6, hair style, hc hair color, sex, and any of glasses, mus, beard, old, frk (freckles), jaw, wide, mood, bg, civ.
  */
 window.SQUADRON = {
@@ -23,11 +25,11 @@ window.SQUADRON = {
   group: { name: '230th Cyberspace Operations Group', short: '230 COG' },
   people: {
     // Col Frank is one level up: the class plays Frank in lesson 1, and every squadron commander answers to Frank after that
-    frank: { rank: 'Col', badge: 'operator-master', first: 'Victor', last: 'Frank', title: 'Group Commander', des: '230 COG/CC', duties: ['Commands the group that the 250th belongs to', 'Hires each squadron commander and writes their evaluation', 'Handles the most serious problems, when a squadron can\'t'], about: 'Asks one question and then waits. People have been known to answer things they weren\'t asked.', look: { skin: 1, hair: 'horseshoe', hc: 4, old: 2, blues: 1, mood: 'grump', wide: 1.05, jaw: 0.86 } },
+    frank: { rank: 'Col', badge: 'operator-master', cmd: 1, patch: 'patch-230-ocp', first: 'Victor', last: 'Frank', title: 'Group Commander', des: '230 COG/CC', duties: ['Commands the group that the 250th belongs to', 'Hires each squadron commander and writes their evaluation', 'Handles the most serious problems, when a squadron can\'t'], about: 'Asks one question and then waits. People have been known to answer things they weren\'t asked.', look: { skin: 1, hair: 'horseshoe', hc: 4, old: 2, mood: 'grump', wide: 1.05, jaw: 0.86 } },
 
-    hayes: { rank: 'Lt Col', badge: 'operator-master', first: 'Daniel', last: 'Hayes', title: 'Commander', des: 'CC', boss: 'frank', look: { skin: 1, hair: 'part', hc: 2, blues: 1, jaw: 0.78, bg: 0 } },
-    cole: { rank: 'Lt Col', badge: 'operator-master', first: 'Garrett', last: 'Cole', title: 'Commander', des: 'CC', boss: 'frank', look: { skin: 1, hair: 'flat', hc: 6, blues: 1, jaw: 0.84, wide: 1.03, bg: 0 } },
-    price: { rank: 'Lt Col', badge: 'operator-master', first: 'Owen', last: 'Price', title: 'Commander', des: 'CC', boss: 'frank', look: { skin: 1, hair: 'thin', hc: 4, blues: 1, old: 1, wide: 1.05, bg: 0 } },
+    hayes: { rank: 'Lt Col', badge: 'operator-master', cmd: 1, first: 'Daniel', last: 'Hayes', title: 'Commander', des: 'CC', boss: 'frank', look: { skin: 1, hair: 'part', hc: 2, jaw: 0.78, bg: 0 } },
+    cole: { rank: 'Lt Col', badge: 'operator-master', cmd: 1, first: 'Garrett', last: 'Cole', title: 'Commander', des: 'CC', boss: 'frank', look: { skin: 1, hair: 'flat', hc: 6, jaw: 0.84, wide: 1.03, bg: 0 } },
+    price: { rank: 'Lt Col', badge: 'operator-master', cmd: 1, first: 'Owen', last: 'Price', title: 'Commander', des: 'CC', boss: 'frank', look: { skin: 1, hair: 'thin', hc: 4, old: 1, wide: 1.05, bg: 0 } },
 
     reyes: { rank: 'Maj', badge: 'operator-senior', first: 'Nathan', last: 'Reyes', title: 'Director of Operations', des: 'DO', boss: 'cc', duties: ['Runs the mission every day and is second in charge', 'Leads both flight commanders', 'Approves each mission before a crew starts it'], about: 'The most trusted officer in the building. He\'s due to move within the year.', look: { skin: 3, hair: 'fade', hc: 0, jaw: 0.8 } },
     stone: { rank: 'CMSgt', badge: 'operator-master', first: 'Denise', last: 'Stone', title: 'Senior Enlisted Leader', des: 'SEL', boss: 'cc', duties: ['Advises the commander on everything that affects enlisted members', 'Looks after enlisted training, careers and assignments', 'Mentors the senior NCOs'], about: '26 years in. She can tell you who\'s having a bad week before they know it.', look: { sex: 'F', skin: 5, hair: 'crop', hc: 4, old: 1 } },

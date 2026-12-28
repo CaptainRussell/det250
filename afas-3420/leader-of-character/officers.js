@@ -23,7 +23,7 @@ window.OFFICERS = {
   },
   list: [
     {
-      id: 'hayes', last: 'Hayes', first: 'Daniel', mi: 'R', art: '../squadron/art/hayes.svg', sex: 'M', age: 39, he: 'he',
+      id: 'hayes', last: 'Hayes', first: 'Daniel', mi: 'R', art: '../squadron/art/hayes-board.svg', sex: 'M', age: 39, he: 'he',
       job: 'Chief, Current Operations', org: '567th Cyberspace Operations Group', base: 'JBSA-Lackland, Texas', since: 'Jul 2024', afsc: '17S4A', source: 'AFROTC, 2010',
       strat: ['#1/14', 'Wing Lt Cols'], rater: '#1/4 Gp Lt Cols', deploy: 2, years: 16,
       dates: [['2d Lt', 2010.4], ['1st Lt', 2012.4], ['Capt', 2014.4], ['Maj', 2020.3], ['Lt Col', 2025.6]], ranks: ['May 2010', 'May 2012', 'May 2014', 'Apr 2020', 'Aug 2025'],
@@ -64,7 +64,7 @@ window.OFFICERS = {
       bars: [92, 24, 96],
     },
     {
-      id: 'cole', last: 'Cole', first: 'Garrett', mi: 'N', art: '../squadron/art/cole.svg', sex: 'M', age: 38, he: 'he',
+      id: 'cole', last: 'Cole', first: 'Garrett', mi: 'N', art: '../squadron/art/cole-board.svg', sex: 'M', age: 38, he: 'he',
       job: 'Director of Operations', org: '835th Cyberspace Operations Squadron', base: 'Scott AFB, Illinois', since: 'Jun 2024', afsc: '17S4B', source: 'AFROTC, 2010',
       strat: ['#4/14', 'Wing Lt Cols'], rater: '#2/4 Gp Lt Cols', deploy: 1, years: 16,
       dates: [['2d Lt', 2010.4], ['1st Lt', 2012.4], ['Capt', 2014.4], ['Maj', 2020.6], ['Lt Col', 2025.9]], ranks: ['May 2010', 'May 2012', 'May 2014', 'Aug 2020', 'Dec 2025'],
@@ -104,7 +104,7 @@ window.OFFICERS = {
       bars: [26, 95, 78],
     },
     {
-      id: 'price', last: 'Price', first: 'Owen', mi: 'T', art: '../squadron/art/price.svg', sex: 'M', age: 42, he: 'he',
+      id: 'price', last: 'Price', first: 'Owen', mi: 'T', art: '../squadron/art/price-board.svg', sex: 'M', age: 42, he: 'he',
       job: 'Chief, Training and Readiness', org: '867th Cyberspace Operations Group', base: 'Fort Meade, Maryland', since: 'Aug 2024', afsc: '17S4B', source: 'OTS, 2009 (prior SSgt)',
       strat: ['#9/14', 'Wing Lt Cols'], rater: '#3/4 Gp Lt Cols', deploy: 3, years: 22,
       dates: [['SSgt', 2007.8], ['2d Lt', 2009.7], ['1st Lt', 2011.7], ['Capt', 2013.7], ['Maj', 2019.9], ['Lt Col', 2025.8]], ranks: ['Sep 2009', 'Sep 2011', 'Sep 2013', 'Nov 2019', 'Oct 2025'],
