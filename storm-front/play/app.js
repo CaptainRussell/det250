@@ -93,7 +93,10 @@ function movedTo(code) {
   (document.querySelector("dialog[open]") || document.body).appendChild(d);
   setTimeout(function () { location.replace(u.href); }, 2500);
 }
-function hello() { if (net) net.send({t: "hello", name: myName(), key: (prof && prof.key) || ""}); }
+function hello() { sawSent = 0; if (net) net.send({t: "hello", name: myName(), key: (prof && prof.key) || ""}); }
+/* tells the White Cell this screen has finished a day's playback, so the next day can start (28 Dec 2026) */
+var sawSent = 0;
+setInterval(function () { if (net && S && S.phase === "replay" && S.lastTurn && sawSent !== S.lastTurn && !SFFX.busy()) { sawSent = S.lastTurn; net.send({t: "saw", day: S.lastTurn}); } }, 500);
 function send(m) { if (net) net.send(m); }
 
 function onMsg(m) {
@@ -339,7 +342,7 @@ function drawTop() {
   if ($("youTxt").dataset.sig !== yh) { $("youTxt").innerHTML = yh; $("youTxt").dataset.sig = yh; }
   $("turnTxt").textContent = S.over && SFFX.busy() ? "Day " + S.lastTurn + " results" : S.over ? "Game over" : S.phase === "lobby" ? "" : "Day " + S.turn + " of " + S.turns;
   var el = $("clock"), ms = leftNow();
-  el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "" : "Day " + (S.turn - 1) + " results";
+  el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "" : S.left != null && !SFFX.busy() ? "Day " + S.turn + " in " + Math.ceil(ms / 1000) : "Day " + (S.turn - 1) + " results";
   el.hidden = !el.textContent;
   if (window.SFSound) SFSound.clock(S.phase === "orders" && !S.paused ? ms : null);
   el.className = S.phase === "orders" || S.phase === "plan" ? clockCls(ms) : "clock";

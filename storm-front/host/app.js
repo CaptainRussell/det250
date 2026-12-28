@@ -14,7 +14,12 @@
 (function () {
 "use strict";
 var E = window.SFEngine, NAME = E.SIDE_NAME, esc = SFUI.esc;
-var KEY = "d250-storm-front-host-v1";
+/* One laptop can run several matches (Captain Russell, 28 Dec 2026): ?m=2 is the second match, with its own save, room
+   and lock. The first keeps the plain address and the old save. desk/ shows them side by side, each in a frame. */
+var MATCH = Math.max(1, Math.min(9, parseInt(new URLSearchParams(location.search).get("m"), 10) || 1)), SLOT = MATCH > 1 ? "-m" + MATCH : "";
+var KEY = "d250-storm-front-host-v1" + SLOT;
+var DESK = window.parent !== window && /[?&]desk=1/.test(location.search);
+if (DESK) document.documentElement.classList.add("indesk");
 var LOCAL = /[?&]local=1/.test(location.search);
 /* White Cell screens (21 Dec 2026, Captain Russell: more than one screen can watch as the White Cell): this page opened
    with ?watch=CODE joins the host laptop's room as a watching White Cell screen. It never runs the engine or the
@@ -57,7 +62,7 @@ function leftMs() { return H.left != null ? H.left : H.deadline ? Math.max(0, H.
 function stateFor(cid) {
   var sd = sideOf(cid), seats = {}, keys = {}, bots = {};
   Object.keys(H.seats).forEach(function (k) { var c = H.clients[H.seats[k]]; seats[k] = c ? c.name : "Taken"; if (c && c.key) keys[k] = c.key; if (isTP(k)) { seats[k] = "Computer"; bots[k] = 1; } });
-  var s = {t: "state", code: H.code, phase: H.phase, secs: H.secs, left: leftMs(), paused: H.left != null, seats: seats, seatKeys: keys, seatBots: bots, mine: seatsOf(cid),
+  var s = {t: "state", code: H.code, phase: H.phase, secs: H.secs, left: H.phase === "replay" ? nextIn() : leftMs(), paused: H.left != null, seats: seats, seatKeys: keys, seatBots: bots, mine: seatsOf(cid),
     turn: H.game.turn, turns: H.game.turns, over: H.game.over, winner: H.game.winner, wonBy: H.game.wonBy};
   /* the lobby gets seats only: no map, units or plan until the White Cell starts planning (Captain Russell, 20 Dec 2026) */
   if (sd) s.side = sd;
@@ -193,6 +198,7 @@ function onMsg(cid, m) {
   /* a White Cell screen only watches: it never takes a seat, plans or gives orders */
   if (c.white) return;
   c.seen = now();
+  if (m.t === "saw") { c.saw = +m.day || 0; return; }   /* this screen has finished watching that day */
   var sd = sideOf(cid), mine = seatsOf(cid);
   if (m.t === "seat") {
     var sk = String(m.seat || ""), p = sk.split(":");
@@ -409,7 +415,7 @@ function startTurn() {
   });
   /* the after action review starts from where the staffs put their Main Bases */
   if (H.game.turn === 1) H.snaps = [SFPlan.snap(H.game)];
-  H.loaded = false; H.phase = "orders"; H.left = null; H.deadline = now() + daySecs() * 1000;
+  H.loaded = false; H.wait = false; nextAt = 0; H.phase = "orders"; H.left = null; H.deadline = now() + daySecs() * 1000;
   H.drafts = {usa: blank(), china: blank()};
   botDraft();
   pushAll(); SFFX.banner("Day " + H.game.turn + " of " + H.game.turns, "Orders are open", "gold");
@@ -424,7 +430,7 @@ function resolveTurn() {
   H.turns.push({turn: t, orders: orders, events: H.events});
   E.SIDES.forEach(function (s) { SFPlan.checkDps(H.plans[s], H.game, s); });
   H.snaps.push(SFPlan.snap(H.game, H.events));
-  H.phase = H.game.over ? "over" : "replay"; H.deadline = null; H.left = null;
+  H.phase = H.game.over ? "over" : "replay"; H.deadline = null; H.left = null; H.wait = false; nextAt = shownAt = 0;
   H.drafts = {usa: blank(), china: blank()};
   ui.sel = null; ui.pick = null;
   SFFX.hold(); pushAll(); watch(H.events, true);
@@ -451,8 +457,46 @@ $("replayBtn").addEventListener("click", function () { watch(H.events, false); }
 SFFX.onIdle(function () { if (H) render(); });
 setInterval(function () {
   if (!WATCHING && !frozen && H.phase === "orders" && H.left == null && H.deadline && now() >= H.deadline) resolveTurn();
+  else autoNext();
   drawClock();
 }, 500);
+
+/* ---------- the next day starts by itself (Captain Russell, 28 Dec 2026) ----------
+   Once the day has played here and on every seat's screen, a short count runs and orders open. A slow or hidden screen
+   holds it up for 30 seconds at most. Hold stops it for this break, and the box on the Match tab turns it off. Day 1
+   starts the same way when planning time runs out and both staffs have locked in their COA and perk. It never runs on
+   after a game is loaded, or while nobody is in the room. */
+var COUNT = 5000, SLOWEST = 30000, nextAt = 0, shownAt = 0;
+function nextIn() { return nextAt ? Math.max(0, nextAt - now()) : null; }
+function people() { var o = {}; Object.keys(H.seats).forEach(function (k) { if (!isTP(k) && H.clients[H.seats[k]]) o[H.seats[k]] = 1; }); return Object.keys(o); }
+function stillWatching() { return people().filter(function (k) { return quiet(k) < 25000 && (H.clients[k].saw || 0) < H.game.turn - 1; }); }
+function noPlan() { return E.SIDES.filter(function (sd) { return !(isTP(sd + ":JFACC") && isTP(sd + ":A5")) && !SFPlan.planDone(SFPlan.fix(H.plans[sd])); }); }
+function nobody() { var p = people(); return p.length > 0 && p.every(function (k) { return quiet(k) > 75000; }); }
+/* what the start of the next day is waiting for: "" once nothing is */
+function waitsFor() {
+  if (H.auto === false) return "off";
+  if (H.wait) return "hold";
+  if (H.loaded) return "loaded";
+  if (nobody()) return "nobody";
+  if (H.phase === "plan") return H.left != null || leftMs() > 0 ? "clock" : noPlan().length ? "plan" : "";
+  if (H.phase !== "replay") return "phase";
+  if (SFFX.busy() && !document.hidden) return "play";
+  if (!shownAt) shownAt = now();
+  return stillWatching().length && now() - shownAt < SLOWEST ? "seats" : "";
+}
+function autoNext() {
+  if (WATCHING || frozen || (H.phase !== "replay" && H.phase !== "plan") || now() - OPENED < 15000 && people().length) return;
+  var w = waitsFor();
+  if (w) { if (nextAt) { nextAt = 0; pushAll(); } return; }
+  if (!nextAt) { nextAt = now() + (SFFX.calm() ? 2 : 1) * COUNT; return pushAll(); }
+  if (now() >= nextAt) { SFFX.stop(); startTurn(); }
+}
+function nextTxt() {
+  var d = H.phase === "plan" ? 1 : H.game.turn, w = waitsFor();
+  if (nextAt) return "Day " + d + " in " + Math.ceil(nextIn() / 1000);
+  if (H.phase === "plan") return "Planning time is up";
+  return w === "seats" ? "Waiting for " + stillWatching().length + " to finish watching" : "Day " + (d - 1) + " results";
+}
 
 function releaseInject() {
   if (H.game.over || SFFX.busy()) return;   /* a playback finishes first */
@@ -529,18 +573,24 @@ function planProg() {
 var QUICK_DAYS = 3, QUICK_SECS = 120;
 function daySecs() { return H.quick !== false && H.game.turn <= QUICK_DAYS ? Math.min(H.secs, QUICK_SECS) : H.secs; }
 function secsSel() { return '<label class="fld">Order time per day <select data-act="secs">' + [120, 180, 240, 300].map(function (s) { return '<option value="' + s + '"' + (H.secs === s ? " selected" : "") + ">" + s / 60 + " minutes</option>"; }).join("") + "</select></label>" + (H.game && H.game.turn <= QUICK_DAYS ? '<label class="chk"><input type="checkbox" data-act="quick"' + (H.quick !== false ? " checked" : "") + "> 2 minutes for days 1 to " + QUICK_DAYS + "</label>" : ""); }
+function autoBox() { return '<label class="chk"><input type="checkbox" data-act="auto"' + (H.auto !== false ? " checked" : "") + "> Start each day automatically</label>"; }
 var SAVE_BTN = '<button type="button" class="btn sm" data-act="savegame">Save game</button>';
 function phaseCard() {
   var ph = H.phase, h = '<section class="card"><h3>' + phaseTitle() + "</h3>" + (loadMsg ? '<p class="banner">' + esc(loadMsg) + "</p>" : "") +
     (saveFail ? '<p class="banner">This browser is out of storage, so a refresh would lose the match. Press Save game to keep it.</p>' : "");
   if (H.loaded && !WATCHING && ph !== "lobby" && ph !== "over") h += '<p class="banner ok">Game loaded. Everyone rejoins with room code <b>' + esc(H.code) + "</b> and gets their seat back." + (H.left != null ? " Resume the clock when they're in." : "") + "</p>";
   if (ph === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [600, 900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + "</select></label>" +
-    '<div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button><button type="button" class="btn sm" data-act="loadgame">Load a saved game</button><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Intro brief</a></div>';
+    '<div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button><button type="button" class="btn sm" data-act="loadgame">Load a saved game</button><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Intro brief</a>' + (DESK ? "" : '<a class="btn sm" href="../desk/' + (LOCAL ? "?local=1" : "") + '">Run several matches</a>') + "</div>";
   if (ph === "plan") h += planProg() + '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button>' + SAVE_BTN + '</div>' +
-    secsSel() + '<div class="row"><button type="button" class="btn go" data-act="start">Start day 1</button></div>';
+    secsSel() + autoBox() + '<div class="row"><button type="button" class="btn go" data-act="start">Start day 1</button></div>';
   /* the clock holds while the day plays on this laptop (Captain Russell, 21 Dec 2026): the next day can't start until the
      playback ends (Skip on the caption bar ends it at once) */
-  if (ph === "replay") h += secsSel() + '<div class="row">' + (!WATCHING && SFFX.busy() ? '<button type="button" class="btn go" disabled>Playing back day ' + (H.game.turn - 1) + "...</button></div><p class=\"note\">Start day " + H.game.turn + " opens when the playback ends. Skip on the caption bar ends it now.</p>" : SAVE_BTN + '<button type="button" class="btn go" data-act="start">Start day ' + H.game.turn + "</button></div>");
+  if (ph === "replay") {
+    var busy = !WATCHING && SFFX.busy();
+    h += secsSel() + autoBox() + (busy ? '<div class="row"><button type="button" class="btn go" disabled>Playing back day ' + (H.game.turn - 1) + '...</button></div><p class="note">Skip on the caption bar ends the playback now.</p>'
+      : '<div class="row">' + SAVE_BTN + (H.auto !== false && !H.wait && !H.loaded ? '<button type="button" class="btn sm" data-act="hold">Hold</button>' : "") + '<button type="button" class="btn go" data-act="start">Start day ' + H.game.turn + (H.auto !== false && !H.wait && !H.loaded ? " now" : "") + "</button></div>" +
+        (nobody() ? '<p class="note">Nobody is in the room, so the next day waits for you.</p>' : ""));
+  }
   if (ph === "orders") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more">+1 minute</button>' + SAVE_BTN +
     '<button type="button" class="btn sm go" data-act="resolve">Resolve now</button></div>';
   if (ph === "over" && !SFFX.busy()) h += '<p class="note">' + esc(E.resultOf(H.game)) + ". " + H.game.vp.usa + " to " + H.game.vp.china + ".</p>";
@@ -596,7 +646,7 @@ function clockTxt(ms) { if (ms == null) return "--:--"; var s = Math.ceil(ms / 1
 function drawClock() {
   var el = $("clock"); if (!el) return;
   var ms = leftMs();
-  el.textContent = H.phase === "plan" && ms <= 0 ? "Planning time is up" : H.phase === "orders" || H.phase === "plan" ? (H.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (H.left != null ? " paused" : "") : H.phase === "lobby" ? "Lobby" : H.phase === "over" ? "" : "Day " + (H.game.turn - 1) + " results";
+  el.textContent = !WATCHING && (H.phase === "replay" || H.phase === "plan" && ms <= 0) ? nextTxt() : H.phase === "orders" || H.phase === "plan" ? (H.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (H.left != null ? " paused" : "") : H.phase === "lobby" ? "Lobby" : H.phase === "over" ? "" : "Day " + (H.game.turn - 1) + " results";
   el.hidden = !el.textContent;
   if (window.SFSound) SFSound.clock(H.phase === "orders" && H.left == null ? ms : null);
   el.className = "clock" + ((H.phase === "orders" || H.phase === "plan") && ms != null && ms < 30000 && H.left == null ? (ms < 10000 ? " low crit" : " low") : "");
@@ -740,7 +790,7 @@ function onPanel(act, t) {
   }
   if (act === "start") {
     /* a staff with people at the JFACC or A5/A9 seat and no COA or perk locked in plays without it: ask once more (21 Dec 2026) */
-    var noCoa = H.game.turn === 1 && H.phase === "plan" ? E.SIDES.filter(function (sd) { return !(isTP(sd + ":JFACC") && isTP(sd + ":A5")) && !SFPlan.planDone(SFPlan.fix(H.plans[sd])); }) : [];
+    var noCoa = H.game.turn === 1 && H.phase === "plan" ? noPlan() : [];
     if (noCoa.length && now() - (onPanel.startArmed || 0) > 4000) { onPanel.startArmed = now(); setTimeout(function () { if (t.isConnected) t.textContent = "Start day 1"; }, 4000); t.textContent = "No COA and perk locked in for " + noCoa.map(function (sd) { return NAME[sd]; }).join(" and ") + ". Press again to start anyway"; return; }
     if (H.phase === "replay" && SFFX.busy()) return;
     onPanel.startArmed = 0; return startTurn();
@@ -765,6 +815,8 @@ function onPanel(act, t) {
   if (act === "map-roll") return setMap();
   if (act === "days") { if (H.phase === "lobby" && E.setDays(H.game, t.value)) pushAll(); return; }
   if (act === "secs") { H.secs = +t.value; save(); return; }
+  if (act === "auto") { H.auto = t.checked; H.wait = false; nextAt = 0; return pushAll(); }
+  if (act === "hold") { H.wait = true; nextAt = 0; return pushAll(); }
   if (act === "quick") { H.quick = t.checked; save(); return; }
   if (act === "tp-on") return fillTestPlayers(true);
   if (act === "tp-off") return fillTestPlayers(false);
@@ -825,6 +877,7 @@ $("resetBtn").addEventListener("click", function () {
   resetArmed = 0; b.textContent = "Reset Everything";
   var old = H, mp = old.mapPick && old.mapPick.kind === "random" ? old.mapPick : null;
   var next = upgrade(fresh(old.secs, mp ? SFMap.resolveSpec({seed: String(Math.floor(Math.random() * 1e9)), layout: mp.layout || undefined, n: mp.n ? +mp.n : undefined}) : null, old.game.turns));
+  next.auto = old.auto; next.quick = old.quick; next.planSecs = old.planSecs;
   if (mp) next.mapPick = {kind: "random", layout: mp.layout, n: mp.n};
   if (!moveRoom(next)) { H = next; saveFail = true; render(); }
 });
@@ -833,6 +886,47 @@ $("loadFile").addEventListener("change", function () {
   var r = new FileReader(); r.onload = function () { loadGame(String(r.result)); }; r.readAsText(f);
 });
 $("legend").innerHTML = SFUI.legendHtml();
+
+/* What desk/ reads and does for this match, called straight from the page around it (same site) */
+window.SFHost = {
+  info: function () {
+    var seated = E.SIDES.length * SEAT_IDS.length, filled = Object.keys(H.seats).filter(function (k) { return H.clients[H.seats[k]]; }).length, busy = SFFX.busy(),
+      off = Object.keys(H.seats).filter(function (k) { return quiet(H.seats[k]) > 75000; }).length, ph = H.phase, note = "";
+    if (frozen) note = "Open in another tab";
+    else if (saveFail) note = "Out of storage: save the game";
+    else if (H.loaded && ph !== "lobby" && ph !== "over") note = "Loaded, waiting for you";
+    else if (H.wait && ph === "replay") note = "On hold";
+    else if (ph === "plan" && leftMs() <= 0 && noPlan().length) note = "No COA and perk: " + noPlan().map(function (sd) { return NAME[sd]; }).join(", ");
+    else if (ph === "replay" && !busy && nobody()) note = "Nobody is in the room";
+    else if (off) note = off + (off === 1 ? " seat offline" : " seats offline");
+    else if (filled < seated && ph !== "over") note = (seated - filled) + (seated - filled === 1 ? " open seat" : " open seats");
+    var white = Object.keys(H.clients).filter(function (k) { return H.clients[k].white && !H.clients[k].ok; }).length;
+    if (white) note = "A White Cell screen is asking to watch";
+    return {code: H.code, url: joinUrl(), phase: ph, title: phaseTitle(), clock: $("clock").textContent, paused: H.left != null || (ph === "replay" && !!H.wait), low: / low/.test($("clock").className), filled: filled, seats: seated, note: note,
+      vp: busy ? null : H.game.vp, ready: ph === "plan" && !noPlan().length};
+  },
+  act: function (a) {
+    if (frozen) return;
+    if (a === "plan" && H.phase === "lobby") onPanel("plan");
+    if (a === "start" && H.phase === "plan" && !noPlan().length) startTurn();
+    if (a === "pause" || a === "resume") {
+      if ((H.phase === "plan" || H.phase === "orders") && (H.left == null) === (a === "pause")) onPanel("pause");
+      if (H.phase === "replay" && !!H.wait !== (a === "pause")) { H.wait = a === "pause"; if (a === "resume") H.loaded = false; nextAt = 0; pushAll(); }
+    }
+  },
+  setup: function () { return {secs: H.secs, planSecs: H.planSecs, quick: H.quick, auto: H.auto, map: H.game.map, perks: H.game.perks, days: H.game.turns, mapPick: H.mapPick}; },
+  /* the same map, island bonuses, length and clocks as another match; only in the lobby */
+  copy: function (q) {
+    if (frozen || H.phase !== "lobby") return false;
+    q = JSON.parse(JSON.stringify(q));
+    ["secs", "planSecs", "quick", "auto", "mapPick"].forEach(function (k) { H[k] = q[k]; });
+    H.game = E.newGame({seed: Math.floor(Math.random() * 1e9), map: q.map, perks: q.perks, days: q.days});
+    H.plans = {usa: SFPlan.blank(), china: SFPlan.blank()}; H.snaps = [SFPlan.snap(H.game)]; H.drafts = {usa: blank(), china: blank()}; H.requests = {usa: [], china: []};
+    ui.sel = null; pushAll(); return true;
+  },
+  /* the desk closes this match for good: nothing here saves it again */
+  close: function () { save = function () {}; frozen = true; try { localStorage.removeItem(KEY); } catch (e) {} }
+};
 
 var net = null;
 /* ---------- a White Cell screen (?watch=CODE) ---------- */
@@ -900,7 +994,7 @@ if (WATCHING) {
 } else {
   render();
   /* one tab runs the match (28 Dec 2026): a second console tab in the same browser would share its save and its room */
-  var LOCK = "storm-front-host", SEIZE = "d250-storm-front-seize";
+  var LOCK = "storm-front-host" + SLOT, SEIZE = "d250-storm-front-seize" + SLOT;
   var openRoom = function () {
     frozen = false;
     net = window.SFNet.host(H.code, {onMsg: onMsg, onStatus: status, onOpen: function () { Object.keys(H.clients).forEach(push); }});

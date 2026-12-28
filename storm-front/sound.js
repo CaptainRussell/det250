@@ -141,7 +141,10 @@ var ctx = null, K = null, lastAt = {}, ready = false;
 /* a sound right after itself would only blur into one loud one */
 var UI = {unit: 1, drop: 1, tap: 1, open: 1, shut: 1, next: 1, back: 1}, made = 0;
 var GAP = {jet: 900, boom: 70, bigboom: 90, count: 28, points: 110, order: 60, radar: 160, day: 900};
-function on() { return !BENCH && !!S[KIND] && S.vol > 0; }
+/* several matches on one laptop (desk/): only the match on screen makes sound */
+function mute(m) { MUTE = !!m; }
+var MUTE = false;
+function on() { return !BENCH && !MUTE && !!S[KIND] && S.vol > 0; }
 /* the context starts on the first click or key, never before: sounds asked for earlier are dropped, not saved up */
 function wake() {
   if (!AC || !on()) return;
@@ -231,5 +234,5 @@ function settle(late) {
   held = null; if (n) play(n);
 }
 if (root.document) ["click", "contextmenu", "keydown"].forEach(function (t) { root.addEventListener(t, gesture, true); });
-root.SFSound = {play: play, clock: clock, kit: kit, on: on, picked: picked};
+root.SFSound = {mute: mute, play: play, clock: clock, kit: kit, on: on, picked: picked};
 })(typeof window !== "undefined" ? window : globalThis);
