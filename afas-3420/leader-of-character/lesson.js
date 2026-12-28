@@ -47,7 +47,7 @@
   AFAS.lesson({
     id: 'leader-of-character',
     name: 'A Leader of Character',
-    explore: 1, // explore.js: what phones can look around in on the slides below
+    explore: 2, // explore.js: what phones can look around in on the slides below
     accent: '#4ea8ff',
     art: '<img src="art/icon.svg" alt="">',
     objectives: [
