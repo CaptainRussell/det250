@@ -25,7 +25,7 @@ const insignia = (k, x, y, w, h, extra) => `<image href="${png(k)}" x="${f(x - w
 const badge = (p, x, y) => {
   if (!p.badge) return '';
   const file = path.join(DIR, 'art/badge', p.badge + (p.look.blues ? '' : '-ocp') + '.png'), b = fs.readFileSync(file);
-  const w = /operator/.test(p.badge) ? 38 : 28, h = w * b.readUInt32BE(20) / b.readUInt32BE(16); // PNG header: width, height
+  const w = /operator/.test(p.badge) ? 37 : 28, h = w * b.readUInt32BE(20) / b.readUInt32BE(16); // PNG header: width, height
   const cloth = p.look.blues ? '' : `<rect x="${f(x - w / 2 - 2)}" y="${f(y - h - 1.5)}" width="${w + 4}" height="${f(h + 3)}" rx="1.500" fill="#b9ab83" stroke="#6b6447" stroke-width=".8"/>`;
   return `${cloth}<image href="data:image/png;base64,${b.toString('base64')}" x="${f(x - w / 2)}" y="${f(y - h)}" width="${w}" height="${f(h)}"/>`;
 };
@@ -59,12 +59,12 @@ function draw(id, p) {
     if (L.civ !== 'cardigan') out.push(`<path d="M100 164l-16 14 24 20 12-16zM140 164l16 14-24 20-12-16z" fill="${C}" stroke="#0004" stroke-width="2"/><path d="M120 184v56" stroke="#0004" stroke-width="2"/><g fill="#efe6d8"><circle cx="124" cy="204" r="2"/><circle cx="124" cy="224" r="2"/></g>`);
   } else if (L.blues) {
     out.push(`<path d="${cloth}" fill="#22345a"/><path d="M92 172l28 50 28-50-10-8h-36z" fill="#d6e2f1"/>`, neck, `<path d="M102 163l-9 9 17 18 10-10zM138 163l9 9-17 18-10-10z" fill="#e6eef8" stroke="#a9b9d0" stroke-width="1"/><path d="M114 181h12l-2 9 5 38-9 12-9-12 5-38z" fill="#15213f"/><path d="M91 171l-18 14 14 12-7 6 34 37h6zM149 171l18 14-14 12 7 6-34 37h-6z" fill="#1b2a4b" stroke="#101a33" stroke-width="1"/>
-      ${badge(p, 177, 216)}<rect x="50" y="216" width="38" height="11" rx="1.5" fill="#d5d9df" stroke="#8d95a2" stroke-width=".8"/><text x="69" y="224.4" font-family="Arial,sans-serif" font-size="7.5" font-weight="700" fill="#1c3a7a" text-anchor="middle">${p.last.toUpperCase()}</text>
-      ${[-1, 1].map((d) => `<g transform="translate(${120 + d * 65} 187) rotate(${d * 17})"><path d="M${d * -21} -8h${d * 40}q${d * 4} 8 0 16h${d * -40}z" fill="#22345a" stroke="#101a33" stroke-width="1"/><circle cx="${d * -16}" cy="0" r="1.900" fill="#cfd5dd" stroke="#7d8694" stroke-width=".6"/>${p.rank === 'Col' ? insignia('col', d * 6, 0, 24, 12, d > 0 ? '' : 'transform="scale(-1 1)"') : insignia(rankKey(p), 0, 0, 14.5, 14.5, `transform="translate(${d * 9} 0) rotate(${d * -90})"`)}</g>`).join('')}`);
+      ${badge(p, 178, 226)}<rect x="50" y="216" width="38" height="11" rx="1.5" fill="#d5d9df" stroke="#8d95a2" stroke-width=".8"/><text x="69" y="224.4" font-family="Arial,sans-serif" font-size="7.5" font-weight="700" fill="#1c3a7a" text-anchor="middle">${p.last.toUpperCase()}</text>
+      ${[-1, 1].map((d) => `<g transform="translate(${120 + d * 59} 195) rotate(${d * 21})"><path d="M${d * -18} -7.500h${d * 36}q${d * 3} 7.500 0 15h${d * -36}z" fill="#22345a" stroke="#101a33" stroke-width="1"/><circle cx="${d * -13}" cy="0" r="1.900" fill="#cfd5dd" stroke="#7d8694" stroke-width=".6"/>${p.rank === 'Col' ? insignia('col', 5, 0, 22, 11, d > 0 ? '' : 'transform="scale(-1 1)"') : insignia(rankKey(p), 0, 0, 14.5, 14.5, `transform="translate(${d * 9} 0) rotate(${d * -90})"`)}</g>`).join('')}`);
   } else {
     out.push(`<path d="${cloth}" fill="url(#ocp)"/><path d="M103 164h34l-4 24h-26z" fill="#a08a63"/>`, neck, `<path d="M102 160l-18 14 22 24 14-14zM138 160l18 14-22 24-14-14z" fill="url(#ocp)" stroke="#5b553d" stroke-width="1.600"/><path d="M120 184v56" stroke="#5b553d" stroke-width="2.500"/>
-      <rect x="105.500" y="205" width="29" height="30" rx="1.500" fill="#b3a47c" stroke="#6b6447" stroke-width=".9"/>${insignia(rankKey(p) + '-ocp', 120, 220, 25, /Lt/.test(p.rank) ? 18 : /Capt|Maj/.test(p.rank) ? 21 : 26)}
-      <g font-family="Arial,sans-serif" font-size="8.500" font-weight="700" fill="#6b3a22" text-anchor="middle"><rect x="46" y="205" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="72" y="213.700">${p.last.toUpperCase()}</text><rect x="142" y="205" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="168" y="213.700" font-size="6">U.S. AIR FORCE</text></g>${badge(p, 168, 202)}`);
+      <rect x="105.500" y="208" width="29" height="30" rx="1.500" fill="#b3a47c" stroke="#6b6447" stroke-width=".9"/>${insignia(rankKey(p) + '-ocp', 120, 223, 25, /Lt/.test(p.rank) ? 18 : /Capt|Maj/.test(p.rank) ? 21 : 26)}
+      <g font-family="Arial,sans-serif" font-size="8.500" font-weight="700" fill="#6b3a22" text-anchor="middle"><rect x="46" y="213" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="72" y="221.700">${p.last.toUpperCase()}</text><rect x="142" y="213" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="168" y="221.700" font-size="6">U.S. AIR FORCE</text></g>${badge(p, 167, 210)}`);
   }
 
   // head
