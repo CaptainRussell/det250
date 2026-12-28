@@ -12,6 +12,9 @@
  * Training follows the Cyberwarfare lesson: about 6 months at Keesler, then 3 months at Hurlburt Field for a 17SB (39 IOS) or
  * another year at Lackland for a 17SA (39 IOS Det 1). Price went through before UCT opened in 2010.
  * career: [from, to, duty title, short place, full place, short title, length of a school].
+ * decs are the decorations a SURF lists: [ribbon, oak leaf clusters, last awarded, V or R device]. rack is the rest of the ribbon rack, in
+ * the order AFPC lists them, each one earned by something in the career or deps above: [ribbon, clusters], or stars as '*'.
+ * V is valor (the Bronze Star may carry it). R is hands-on remote effects since Jan 2016 (the commendation medal may, the Bronze Star may not).
  * PFRA points come from pfra/pfra-scoring-data.json (Hayes and Cole score as 35 to 39, Price as 40 to 44).
  */
 window.OFFICERS = {
@@ -24,6 +27,25 @@ window.OFFICERS = {
     BSM: { name: 'Bronze Star Medal', half: [['#fff', 0.7], ['#c1272d', 9], ['#fff', 0.7], ['#1f3f93', 1.4]] },
     ASCOM: { name: 'Air and Space Commendation Medal', half: [['#f2c230', 2.6], ['#1f4f9e', 1.6], ['#f2c230', 3.6], ['#1f4f9e', 1], ['#f2c230', 0.7], ['#1f4f9e', 1.6]] },
     ASAM: { name: 'Air and Space Achievement Medal', half: [['#c9ccd2', 2.4], ['#24449a', 2.2], ['#c9ccd2', 0.8], ['#24449a', 0.8], ['#c9ccd2', 4.6]] },
+    JSCM: { name: 'Joint Service Commendation Medal', half: [['#888', 5]] },
+    JMUA: { name: 'Joint Meritorious Unit Award', half: [['#888', 5]] },
+    MUA: { name: 'Meritorious Unit Award', half: [['#888', 5]] },
+    OUA: { name: 'Air and Space Outstanding Unit Award', half: [['#888', 5]] },
+    OEA: { name: 'Air and Space Organizational Excellence Award', half: [['#888', 5]] },
+    GCM: { name: 'Air Force Good Conduct Medal', half: [['#888', 5]] },
+    NDSM: { name: 'National Defense Service Medal', half: [['#888', 5]] },
+    ACM: { name: 'Afghanistan Campaign Medal', half: [['#888', 5]] },
+    GWOTE: { name: 'Global War on Terrorism Expeditionary Medal', half: [['#888', 5]] },
+    GWOTS: { name: 'Global War on Terrorism Service Medal', half: [['#888', 5]] },
+    MOV: { name: 'Military Outstanding Volunteer Service Medal', half: [['#888', 5]] },
+    RCE: { name: 'Remote Combat Effects Campaign Medal', half: [['#888', 5]] },
+    SHORT: { name: 'Overseas Ribbon, Short Tour', half: [['#888', 5]] },
+    LONG: { name: 'Overseas Ribbon, Long Tour', half: [['#888', 5]] },
+    AFES: { name: 'Expeditionary Service Ribbon, gold border', gold: true, half: [['#888', 5]] },
+    LONGEV: { name: 'Longevity Service Award', half: [['#888', 5]] },
+    PME: { name: 'NCO PME Graduate Ribbon', half: [['#888', 5]] },
+    SAE: { name: 'Small Arms Expert Marksmanship Ribbon', half: [['#888', 5]] },
+    TRAIN: { name: 'Air and Space Training Ribbon', half: [['#888', 5]] },
   },
   list: [
     {
@@ -45,7 +67,8 @@ window.OFFICERS = {
         [2022.5, 2024.5, 'Branch Chief, Cyberspace Operations Division, HQ Air Force', 'Pentagon', 'The Pentagon, Washington, D.C.', 'Branch Chief, HAF'],
         [2024.5, 2027.1, 'Chief, Current Operations, 567th Cyberspace Operations Group', 'Lackland', 'JBSA-Lackland, Texas', 'Chief, Ops, 567 COG']],
       deps: [[2013.1, 2013.6, 'Al Udeid AB, Qatar', 'Feb to Aug 2013', 'Mission Lead'], [2018.0, 2018.5, 'Bagram Airfield, Afghanistan', 'Jan to Jul 2018', 'Detachment Commander']],
-      decs: [['MSM', 1, '2024'], ['ASCOM', 1, '2019'], ['ASAM', 0, '2014']],
+      decs: [['MSM', 1, '2024'], ['ASCOM', 1, '2019', 'R'], ['ASAM', 0, '2014']],
+      rack: [['MUA', 1], ['OUA', 3], ['OEA'], ['NDSM'], ['ACM', '*'], ['GWOTE'], ['GWOTS'], ['RCE', '*'], ['AFES', 1], ['LONGEV', 3], ['SAE'], ['TRAIN']],
       pfra: { date: '14 Oct 2026', run: ['14:05', 49.5], push: [44, 14], sit: [52, 15], whtr: ['0.48', 20], total: 98.5, cat: 'Excellent', prev: [['6 Oct 2025', 96.0], ['2 Oct 2024', 97.4]] },
       family: 'Married 13 years. Two kids, 11 and 8.', next: 'Air War College in residence, then colonel and group command.', plan: 'Rebuild the mission planning process in the first 90 days.',
       letter: [
@@ -87,6 +110,7 @@ window.OFFICERS = {
         [2024.4, 2027.1, 'Director of Operations, 835th Cyberspace Operations Squadron', 'Scott', 'Scott AFB, Illinois', 'DO, 835 COS']],
       deps: [[2015.7, 2016.2, 'Al Udeid AB, Qatar', 'Sep 2015 to Mar 2016', 'Network Defense Lead']],
       decs: [['MSM', 0, '2022'], ['ASCOM', 2, '2024'], ['ASAM', 1, '2014']],
+      rack: [['MUA'], ['OUA', 4], ['OEA'], ['NDSM'], ['GWOTE'], ['GWOTS'], ['MOV'], ['LONG'], ['AFES'], ['LONGEV', 3], ['TRAIN']],
       pfra: { date: '9 Sep 2026', run: ['14:52', 48], push: [40, 12], sit: [48, 13], whtr: ['0.51', 18], total: 91, cat: 'Excellent', prev: [['11 Sep 2025', 92.4], ['20 Aug 2024', 90.8]] },
       family: 'Mil-to-mil. His wife is a major who flies the KC-135. One son, 4.', next: 'Lead a squadron, then go back to teaching.', plan: 'Sit down with all 40 people in the first 90 days.',
       letter: [
@@ -127,7 +151,8 @@ window.OFFICERS = {
         [2022.5, 2024.6, 'Joint Cyberspace Planner, United States Cyber Command', 'Fort Meade', 'Fort Meade, Maryland', 'Planner, CYBERCOM'],
         [2024.6, 2027.1, 'Chief, Training and Readiness, 867th Cyberspace Operations Group', 'Fort Meade', 'Fort Meade, Maryland', 'Readiness, 867 COG']],
       deps: [[2012.1, 2012.7, 'Kandahar Airfield, Afghanistan', 'Feb to Sep 2012', 'Combat Comm Element Lead'], [2015.0, 2015.5, 'Bagram Airfield, Afghanistan', 'Jan to Jul 2015', 'Network Operations Chief'], [2018.2, 2018.7, 'Al Dhafra AB, United Arab Emirates', 'Mar to Sep 2018', 'Detachment Commander']],
-      decs: [['BSM', 0, '2012'], ['ASCOM', 1, '2019'], ['ASAM', 1, '2008']],
+      decs: [['BSM', 0, '2012', 'V'], ['JSCM', 0, '2024'], ['ASCOM', 1, '2019'], ['ASAM', 1, '2008']],
+      rack: [['JMUA'], ['MUA'], ['OUA', 3], ['GCM'], ['NDSM'], ['ACM', '**'], ['GWOTE'], ['GWOTS'], ['RCE'], ['SHORT'], ['AFES', 2], ['LONGEV', 4], ['PME'], ['SAE'], ['TRAIN', 1]],
       pfra: { date: '18 Nov 2026', run: ['18:20', 40], push: [33, 9.5], sit: [42, 11], whtr: ['0.52', 17], total: 77.5, cat: 'Satisfactory', prev: [['20 Nov 2025', 79.1], ['5 Nov 2024', 76.2]] },
       family: 'Divorced, shares custody of his daughter, who\'s 15.', next: 'Command a squadron and retire from it.', plan: 'Tell the inspectors, and the wing, where the squadron really is.',
       letter: [
@@ -144,8 +169,8 @@ window.OFFICERS = {
         resources: 'He ran a $1.4M training budget and gave back $60K he couldn\'t justify. Lt Col Price reworked the range schedule to share 400 hours with a joint partner.',
         improve: 'Lt Col Price found that 2 squadrons were counting expired qualifications and corrected the report to higher headquarters. He then rewrote the checklist so it can\'t happen again.',
         hlr: 'Solid, experienced officer with a deep combat communications background. Consider for squadron command.' },
-      cite: { medal: 'BSM', sub: '', rank: 'FIRST LIEUTENANT', kind: 'MERITORIOUS ACHIEVEMENT', dates: '9 February 2012 to 4 September 2012', given: '30 October 2012', by: ['WALTER H. STRAND', 'Brigadier General, USAF', 'Commander, 451st Air Expeditionary Wing'],
-        text: 'First Lieutenant Owen T. Price distinguished himself by meritorious achievement as Combat Communications Element Lead, Kandahar Airfield, Afghanistan, while engaged in ground operations against the enemy. During this period, Lieutenant Price led 14 Airmen who installed and defended communications at 6 forward operating locations. When a rocket attack cut the airfield\'s primary link and wounded 2 members of his team, he moved them to cover, gave first aid until medics arrived, and then restored service to the medical evacuation radio net in 38 minutes. His team completed 57 convoys without losing a member. The exemplary leadership, personal endeavor, and devotion to duty displayed by Lieutenant Price reflect great credit upon himself and the United States Air Force.' },
+      cite: { medal: 'BSM', sub: 'WITH VALOR', rank: 'FIRST LIEUTENANT', kind: 'HEROISM', dates: '14 June 2012', given: '30 October 2012', by: ['WALTER H. STRAND', 'Brigadier General, USAF', 'Commander, 451st Air Expeditionary Wing'],
+        text: 'First Lieutenant Owen T. Price distinguished himself by heroism as Combat Communications Element Lead, Kandahar Airfield, Afghanistan, while engaged in ground operations against the enemy on 14 June 2012. On that date, a rocket attack struck his team\'s position, wounded 2 of his Airmen and cut the airfield\'s primary communications link. With rockets still landing around him, Lieutenant Price left his bunker twice, carried both Airmen to cover and gave first aid until medics arrived. He then went back into the open and restored the medical evacuation radio net in 38 minutes, which brought in the helicopter that saved one of them. By his heroic actions and unselfish dedication to duty in the service of his country, Lieutenant Price reflected great credit upon himself and the United States Air Force.' },
       say: ['You always get the truth, even when you won\'t like it.', 'Sat down with me an hour a week until I made tech sergeant.'], sayShort: 'Tells you the truth and makes time for you',
       hid: 'Reported a close friend, another lieutenant colonel, for padding a travel claim.', hidShort: 'Reported a close friend for a false travel claim',
       bars: [94, 90, 34],
@@ -158,12 +183,29 @@ window.OFFICERS = {
   const LEAF = (() => { const a = -22 * Math.PI / 180, pts = [];
     for (let i = 0; i <= 72; i++) { const t = i / 72 * Math.PI * 2, lobe = 1 + 0.15 * Math.pow(Math.abs(Math.cos(t * 4.5)), 0.6); let x = 9.6 * Math.cos(t) * lobe, y = 6.6 * Math.sin(t) * lobe; if (Math.cos(t) < 0) { x *= 0.95; y *= 0.8; } pts.push((x * Math.cos(a) - y * Math.sin(a)).toFixed(2) + ' ' + (x * Math.sin(a) + y * Math.cos(a)).toFixed(2)); }
     return 'M' + pts.join('L') + 'Z'; })();
-  const leaf = (x, g) => `<g transform="translate(${x} 15.4)"><path d="${LEAF}" transform="translate(.6 .9)" fill-opacity=".35"/><path d="M-8.6 3.8L-12.6 6.6" stroke="#3f1d0b" stroke-width="1.5" stroke-linecap="round"/><g fill="url(#${g})" stroke="#3f1d0b" stroke-width=".6"><circle cx="-12.4" cy="2.3" r="1.75"/><circle cx="-9.4" cy="7.6" r="1.75"/><path d="${LEAF}" stroke-linejoin="round"/></g>
+  const leaf = (x, g) => `<g transform="translate(${x} 15.4) scale(.88)"><path d="${LEAF}" transform="translate(.6 .9)" fill-opacity=".35"/><path d="M-8.6 3.8L-12.6 6.6" stroke="#3f1d0b" stroke-width="1.5" stroke-linecap="round"/><g fill="url(#${g})" stroke="#3f1d0b" stroke-width=".6"><circle cx="-12.4" cy="2.3" r="1.75"/><circle cx="-9.4" cy="7.6" r="1.75"/><path d="${LEAF}" stroke-linejoin="round"/></g>
     <g fill="none" stroke="#3f1d0b" stroke-linecap="round"><path d="M-8.4 3.6C-3 1.4 3 -1.4 8.6 -4.1" stroke-width=".7"/><path d="M-4.5 2L-5.6 -1.6M-.6 .3L-1.2 -3.6M3.3 -1.5L3.3 -5M-3 1.3L-1 5M1 -.5L3.4 3.4M5 -2.4L7.2 .6" stroke-width=".45" opacity=".85"/><path d="M-7 -1.2C-3 -4.4 2 -6.6 6.4 -6.8" stroke="#e0a274" stroke-width=".7" opacity=".7"/></g></g>`;
+  // the V and R devices are plain bronze letters, and a service star is a small bronze star
+  const letter = (x, t) => `<text x="${x}" y="23.500" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="24" fill="#e2a36c" stroke="#3f1d0b" stroke-width="1.6" paint-order="stroke">${t}</text>`;
+  const star = (x, g) => `<path d="${'M' + Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3.4 : 8.4; return (x + r * Math.cos(a)).toFixed(2) + ' ' + (15.4 + r * Math.sin(a)).toFixed(2); }).join('L') + 'Z'}" fill="url(#${g})" stroke="#3f1d0b" stroke-width=".7" stroke-linejoin="round"/>`;
+  const NUM = ['', 'one', 'two', 'three', 'four'];
   let uid = 0;
-  window.OFFICERS.ribbon = function (key, olc, w) {
-    const h = this.ribbons[key].half, all = h.concat(h.slice().reverse()), t = all.reduce((a, s) => a + s[1], 0), g = 'olc' + uid++; let x = 0;
-    return `<svg class="rb" viewBox="0 0 110 30" width="${w || 106}" role="img" aria-label="${this.ribbons[key].name}"><defs><linearGradient id="${g}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#e6a77a"/><stop offset=".45" stop-color="#a9653c"/><stop offset="1" stop-color="#5a2c15"/></linearGradient></defs>${all.map(([c, n]) => { const r = `<rect x="${(x / t * 110).toFixed(2)}" width="${(n / t * 110 + 0.4).toFixed(2)}" height="30" fill="${c}"/>`; x += n; return r; }).join('')}${Array.from({ length: olc || 0 }, (_, i) => leaf(55 - (25 + 13 * (olc - 1)) / 2 + 13.6 + i * 13, g)).join('')}</svg>`;
+  // devs: a number of oak leaf clusters, or '*' for each service star. dev: 'V' or 'R', worn to the wearer's right of the clusters.
+  window.OFFICERS.ribbon = function (key, devs, w, dev) {
+    const R = this.ribbons[key], H = R.half, all = [...H.slice(0, -1), [H[H.length - 1][0], H[H.length - 1][1] * 2], ...H.slice(0, -1).reverse()], t = all.reduce((a, s) => a + s[1], 0), g = 'olc' + uid++, stars = typeof devs === 'string' ? devs.length : 0, olc = stars ? 0 : devs || 0; let x = 0;
+    const gap = olc > 3 ? 23 : olc > 2 ? 25 : 27, n = olc + (dev ? 1 : 0), x0 = 55 - (n - 1) * gap / 2;
+    const on = stars ? Array.from({ length: stars }, (_, i) => star(55 + (i - (stars - 1) / 2) * 20, g)) : [...(dev ? [letter(x0, dev)] : []), ...Array.from({ length: olc }, (_, i) => leaf(x0 + (i + (dev ? 1 : 0)) * gap + 2, g))];
+    return `<svg class="rb" viewBox="0 0 110 30" width="${w || 106}" role="img" aria-label="${this.dec([key, devs, '', dev])}"><defs><linearGradient id="${g}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#e6a77a"/><stop offset=".45" stop-color="#a9653c"/><stop offset="1" stop-color="#5a2c15"/></linearGradient></defs>${all.map(([c, n]) => { const r = `<rect x="${(x / t * 110).toFixed(2)}" width="${(n / t * 110 + 0.4).toFixed(2)}" height="30" fill="${c}"/>`; x += n; return r; }).join('')}${on.join('')}${R.gold ? '<rect x="1.500" y="1.500" width="107" height="27" fill="none" stroke="#d9a441" stroke-width="3"/><rect x="3" y="3" width="104" height="24" fill="none" stroke="#7a5312" stroke-width=".6"/>' : ''}</svg>`;
+  };
+  window.OFFICERS.dec = function ([k, devs, , dev]) {
+    const w = []; if (dev) w.push({ V: 'the V device', R: 'the R device' }[dev]);
+    if (typeof devs === 'string' && devs) w.push(`${NUM[devs.length]} service star${devs.length > 1 ? 's' : ''}`); else if (devs) w.push(`${NUM[devs]} oak leaf cluster${devs > 1 ? 's' : ''}`);
+    return this.ribbons[k].name + (w.length ? ' with ' + w.join(' and ') : '');
+  };
+  // the whole rack, four across like the blues, any short row on top and centered
+  window.OFFICERS.all = (o) => o.decs.concat(o.rack.map(([k, d]) => [k, d]));
+  window.OFFICERS.rackHTML = function (o, w) {
+    const a = this.all(o), top = a.length % 4, rows = top ? [a.slice(0, top)] : []; for (let i = top; i < a.length; i += 4) rows.push(a.slice(i, i + 4));
+    return `<div class="rack" role="group" aria-label="Lt Col ${o.last}'s ribbon rack, ${a.length} ribbons">${rows.map((r) => `<div>${r.map((d) => this.ribbon(d[0], d[1], w, d[3])).join('')}</div>`).join('')}</div>`;
   };
 })();
-window.OFFICERS.dec = function ([k, olc]) { return this.ribbons[k].name + (olc ? ` with ${['', 'one oak leaf cluster', 'two oak leaf clusters'][olc]}` : ''); };

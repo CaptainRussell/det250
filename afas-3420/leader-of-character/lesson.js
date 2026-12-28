@@ -11,7 +11,7 @@
   const OF = window.OFFICERS, OL = OF.list, MAJ = OL.map((o) => 'Lt Col ' + o.last), PIC = OL.map((o) => o.art), TONE = ['#ff9f6e', '#b79cf7', '#6fd3e8'];
   const ic = (d) => `<svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   // what the board knows so far. The newest lines are marked, and the older ones stay on every later slide.
-  const base = (o) => [o.strat ? o.strat.join(' ') : 'Not stratified', `PFRA ${o.pfra.total}, ${o.pfra.cat}`, `${o.deploy} deployment${o.deploy > 1 ? 's' : ''}${o.decs[0][0] === 'BSM' ? ', Bronze Star' : ''}`];
+  const base = (o) => [o.strat ? o.strat.join(' ') : 'Not stratified', `PFRA ${o.pfra.total}, ${o.pfra.cat}`, `${o.deploy} deployment${o.deploy > 1 ? 's' : ''}${o.decs[0][0] === 'BSM' ? ', Bronze Star with Valor' : ''}`];
   const known = (o, all) => base(o).concat(all ? [o.sayShort, o.hidShort] : []); // the package, then also the details
   const facts = (n) => OL.map((o) => known(o, n > 1).map((f, i) => (n === 2 && i > 2 ? '*' : '') + f));
   const li = (a) => a.map((t) => `<li>${t}</li>`).join('');
@@ -19,7 +19,7 @@
   // one officer's record, over two slides: the numbers and decorations, then the career and schools
   const who = (o) => `<div class="who"><img src="${o.art}" alt=""><h2>Lt Col ${o.last}</h2><p>${o.job}</p></div>`;
   const record = (o) => `<div class="rec">${who(o)}<div class="nums">${[o.strat || ['None', 'Stratification'], [o.pfra.total, 'PFRA, ' + o.pfra.cat], [o.deploy, o.deploy > 1 ? 'Deployments' : 'Deployment'], [o.years, 'Years in uniform']].map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
-    <div class="decs">${o.decs.map((d) => `<p>${OF.ribbon(d[0], d[1], 150)}<span>${OF.ribbons[d[0]].name}</span></p>`).join('')}</div></div>`;
+    <div class="decs">${OF.rackHTML(o, 122)}<ul>${o.decs.map((d) => `<li>${OF.ribbons[d[0]].name}${d[3] ? `<b>${{ V: 'With the V, for valor', R: 'With the R, for remote combat effects' }[d[3]]}</b>` : ''}</li>`).join('')}</ul></div></div>`;
   const career = (o) => `<div class="rec">${who(o)}<div class="jobs">${o.career.map((c, i) => `<div style="--i:${i}"><b>${c[5]}</b><span>${c[3]}${c[6] ? ', ' + c[6] : ''}</span></div>`).join('')}</div>
     <div class="sch">${o.edu.slice(1).map((e) => `<p><b>Master's</b><span>${e[1]}</span></p>`).join('')}${o.pme.slice(1).map((e) => `<p><b>${e[0].includes('Command') ? 'ACSC' : 'Air War College'}</b><span>${e[1]}</span></p>`).join('')}<p><b>Cyber 200 and 300</b><span>AFIT, ${o.pce.map((c) => c[1].slice(-4)).join(' and ')}</span></p></div></div>`;
   const HOME = '<path d="M3 11l9-8 9 8M5 10v10h14V10"/><path d="M12 17s-3-2-3-3.700a1.600 1.600 0 0 1 3-.8 1.600 1.600 0 0 1 3 .8c0 1.700-3 3.700-3 3.700z"/>', NEXT = '<path d="M4 20l6-6 4 3 6-9M20 8v5M20 8h-5"/>', PLAN = '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>';
