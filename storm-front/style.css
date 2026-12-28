@@ -2044,8 +2044,8 @@ html.elsewhere .sfhost .toolbar{display:none}
 html.indesk{--d250-bar-h:0px}
 html.indesk :is(.d250-bar,.d250-head,.d250-foot,.pf-who,.gexit){display:none!important}
 html.indesk main.wrap{padding-top:8px;padding-bottom:0;margin-bottom:0}
-html.indesk .net.live{display:none}
-@media (min-width:1000px) and (max-width:1499px){html.indesk .sfhost .toolbar{flex-wrap:nowrap} html.indesk .sfhost .scorewrap{zoom:.72} html.indesk .sfhost .toolbar .btn.reset{padding-left:12px;padding-right:12px;font-size:13px;white-space:nowrap} html.indesk #viewSeg button{padding-left:10px;padding-right:10px;white-space:nowrap}}
+html.indesk .net.live,.sfhost:not(.prep) .net.live{display:none}
+@media (min-width:1000px) and (max-width:1499px){.sfhost:not(.prep) .toolbar{flex-wrap:nowrap} .sfhost:not(.prep) .scorewrap{zoom:.72} .sfhost:not(.prep) .toolbar .btn.reset{padding-left:12px;padding-right:12px;font-size:13px;white-space:nowrap} html.indesk #viewSeg button{padding-left:10px;padding-right:10px;white-space:nowrap}}
 .deskpage{overflow:hidden}
 .deskpage .d250-foot{display:none}
 .deskmain{display:flex;flex-direction:column;height:calc(100vh - var(--d250-bar-h,42px));height:calc(100dvh - var(--d250-bar-h,42px))}
@@ -2576,16 +2576,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .sfhost .injc{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 10px} .sfhost .injc h3,.sfhost .injc .note{margin:0} .sfhost .injc .btn{margin-left:auto}
 .vpg text.s{text-anchor:start} .vpg text.e{text-anchor:end}
 .sfhost.prep .scorewrap{display:none}
-.wcols{display:grid;gap:10px} .wcols>div{display:flex;flex-direction:column;gap:10px;min-width:0}
-.sfhost .tpstyle{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
-@media (min-width:1000px){
-  .wcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
-  .sfhost.prep .layout{grid-template-columns:minmax(380px,.8fr) minmax(0,2fr);gap:12px}
-  .sfhost.prep .lobbyb{padding:12px;gap:10px} .sfhost.prep .lbhead{gap:14px} .sfhost.prep .lbhead .qr{width:140px;height:140px}
-  .sfhost.prep .lbcode{font-size:52px} .sfhost.prep .lbhead p{font-size:13px}
-}
 .sfhost .vpg{max-height:96px}
-.mapcard .mperk-row{align-items:flex-start} .mapcard .mperk-row b{white-space:nowrap}
 .sfhost .lbhead p{word-break:normal;overflow-wrap:anywhere}
 .fst.urgent{border-color:var(--d250-pick);animation:sfUrgent 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.fst.urgent{animation:none;box-shadow:0 0 0 2px var(--d250-pick)}}
@@ -2647,7 +2638,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
   .esch{min-height:0;padding:2px 4px 2px 2px} .esch img{width:32px;height:24px} .esch b{font-size:11px;line-height:1.1}
 }
 @media (max-width:999px){
-  .sfhost .layout{grid-template-columns:minmax(0,1fr)} .wcols,.wcols>div,.sfhost .panel{min-width:0} .wcols{grid-template-columns:minmax(0,1fr)}
+  .sfhost .layout{grid-template-columns:minmax(0,1fr)} .sfhost .panel{min-width:0}
   .sfhost .coal,.sfhost .lbhead,.sfhost .brow{flex-wrap:wrap} .sfhost .brow>span{min-width:0;flex:1 1 100%}
   .sfhost .seg,.sfhost .scorewrap{max-width:100%}
 }
@@ -3092,3 +3083,87 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .cyfx .cylbl text{fill:#ecfeff;font:900 32px system-ui;letter-spacing:.16em;paint-order:stroke;stroke:#0b1220;stroke-width:7px} .cyfx .cylbl .sub{font-size:16px;fill:#5eead4;stroke-width:5px}
 /* the US Cyber Command emblem is shown whole */
 .ptile img[src*="perk-cyber"]{object-fit:contain;background:#000}
+
+/* ---------- the White Cell layout (Captain Russell, 28 Dec 2026: each part clear at a glance) ----------
+   The lobby is four numbered cards, planning is a clock bar over one card per staff, and from day 1 the map has its
+   tabbed panel beside it. Every card has the same head: number, icon, title, one short fact. */
+.wi{width:18px;height:18px;flex:none}
+.wb{display:inline-flex;align-items:center;gap:7px;min-height:34px;text-decoration:none;color:inherit}
+.wb>span{display:inline-flex;align-items:center;gap:7px} .wb .wi{width:16px;height:16px} .wb .kflag{height:16px}
+.btn.go.wb{color:var(--d250-on-go)}
+.wb:disabled{opacity:.5;cursor:not-allowed}
+.wch{display:flex;align-items:center;gap:9px;min-height:28px}
+.wch>.wi{color:var(--d250-pick);width:20px;height:20px}
+.wch h3{margin:0;font-size:16px;line-height:1.2} .wch small{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--d250-soft);text-align:right}
+.wcn{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--d250-pick);color:var(--d250-on-pick);font:800 14px system-ui,sans-serif;flex:none}
+.wstages{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none} .wstages[hidden]{display:none}
+.wstages li{display:flex;align-items:center;gap:6px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--d250-soft);border-radius:999px}
+.wstages li+li::before{content:"";width:18px;height:2px;margin:0 8px 0 -14px;background:var(--d250-line-strong)}
+.wstages li[aria-current]{color:var(--d250-ink)} .wstages li[aria-current] .wi{color:var(--d250-pick)}
+.wstages .wi{width:16px;height:16px}
+.sfhost.prep :is(#turnTxt,#clock){display:none}
+.sfhost.prep .layout{display:block} .sfhost.prep .layout>.panel{display:none} .sfhost .layout[hidden]{display:none}
+.sfhost.prep .lobbyb{padding:0;border:0;background:none;gap:12px}
+.wlob{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.wlob .card{gap:10px;min-width:0;padding:12px 14px} .wlob .row{gap:8px}
+.wsub{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--d250-line)}
+.wsub .wch h3{font-size:14px} .wsub .wch>.wi{width:18px;height:18px}
+/* the room code */
+.sfhost .lbhead{gap:16px} .sfhost .lbhead .qr{width:136px;height:136px}
+.sfhost .lbhead>div{min-width:0} .sfhost .lbcode{font-size:46px;letter-spacing:.1em} .sfhost .lbhead p{font-size:13px;color:var(--d250-soft)}
+.lbph{margin:0;font-weight:800;color:var(--d250-soft)}
+/* the seats */
+.sfhost .sbcol{gap:4px;min-width:0} .sfhost .sbcol .ph{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:15px} .sbcol .kflag{height:20px}
+.sfhost .sbcol .sbrow{flex-wrap:nowrap;gap:8px;min-height:38px;padding:3px 8px 3px 5px;border-left:3px solid var(--sd,transparent)}
+.sbcol.usa,.wside.usa{--sd:var(--usa)} .sbcol.china,.wside.china{--sd:var(--china)}
+.sfhost .sbcol .sbrow>.sbn{flex:1 1 auto}
+.sbi,.wsteps img{object-fit:cover}
+.sbi{width:30px;height:30px;border-radius:7px;flex:none}
+.sbp{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--d250-line);color:var(--d250-ink);flex:none} .sbp .wi{width:16px;height:16px}
+.sbn{display:flex;flex-direction:column;min-width:0;line-height:1.2} .sbn small{font-size:11px;font-weight:700} .sbn b{font-size:13px;color:var(--d250-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbrow.open{border-left-color:var(--d250-line-strong);background:none;box-shadow:inset 0 0 0 1px var(--d250-line)} .sbrow.open .sbi{opacity:.55} .sbrow.open .sbn b{color:var(--d250-soft);font-weight:600}
+.sbx{display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:7px;background:none;color:var(--d250-soft);cursor:pointer;flex:none} .sbx:hover{background:var(--d250-line);color:var(--d250-ink)} .sbx .wi{width:14px;height:14px}
+/* the pick-one rows */
+.wpk{display:flex;align-items:center;gap:8px;min-width:0;font-size:12.5px;font-weight:700} .wpk>span{display:inline-flex;align-items:center;gap:6px;color:var(--d250-soft);flex:none}
+.wpk .seg button{padding:4px 11px} .wpk select{min-width:0;flex:1;padding:5px 6px;border-radius:9px;border:1px solid var(--d250-line-strong);background:var(--d250-page);color:inherit;font:inherit}
+.wbots{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px} .wbots>div:not(.wpk){display:flex;flex-direction:column;gap:6px;min-width:0} .wbots .wpk>span{width:58px} .wbots .seg{flex:1} .wbots .seg button{flex:1;padding:3px 4px;min-height:26px}
+.wside .wbots{align-items:center} .wside .wbots .wpk>span{width:auto}
+/* the map */
+.wmr{display:flex;gap:12px;align-items:flex-start}
+.wmap{position:relative;flex:none;height:clamp(168px,calc(100vh - 610px),380px);aspect-ratio:16.5/12.413;max-width:58%;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--d250-line-strong)}
+.wisl,.wfl{position:absolute;transform:translate(-50%,-50%);display:grid} .wisl .prz-i{width:20px;height:20px;padding:3px;margin:0;box-sizing:content-box;border-radius:50%;background:rgba(5,8,15,.85);color:var(--pc,#f1be48);box-shadow:0 0 0 1.5px currentColor} .wfl .kflag{height:18px}
+.wmc{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px;align-items:stretch} .wmc>.btn{align-self:flex-start}
+.wmc .wpk{flex-direction:column;align-items:stretch;gap:4px} .wmc .wpk .seg button{flex:1}
+.wtwo{display:grid;grid-template-columns:1fr 1fr;gap:8px} .wtwo select{width:100%}
+.sfhost .mapcard .mrow.days{margin:0;grid-template-columns:auto 1fr}
+.sfhost .mapcard .mperks{margin:0;gap:6px} .sfhost .mapcard .mperk-row{line-height:1.3} .sfhost .mapcard .mperk-row>img{width:52px;height:30px}
+/* start */
+.wgo{flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:10px 18px!important;border-color:var(--d250-go)}
+.btn.wstart{display:inline-flex;align-items:center;gap:9px;padding:11px 24px;font-size:16px}
+.wtools{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+/* planning */
+.wclk{flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:10px 18px!important} .wtime{font:800 34px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:96px} .wclk .wstart{margin-left:auto}
+.wset{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.wside{border-top:3px solid var(--sd)}
+.wsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.wsteps span{display:flex;align-items:center;gap:7px;min-height:36px;padding:3px 8px 3px 4px;border-radius:9px;border:1px dashed var(--d250-line-strong);color:var(--d250-soft);font-size:12.5px} .wsteps img{width:26px;height:26px;border-radius:6px;opacity:.55;flex:none}
+.wsteps i{margin-left:auto;font-style:normal;font-weight:900;color:var(--d250-go)} .wsteps .ok{border-style:solid;border-color:var(--d250-go);color:var(--d250-ink)} .wsteps .ok img{opacity:1}
+.sfhost .wside .coal{margin:0;min-height:62px} .sfhost .sbcol.wide{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+/* from day 1 */
+.wctabs button{display:flex;align-items:center;justify-content:center;gap:7px} .wctabs .wi{width:16px;height:16px}
+.wcoas{display:flex;flex-direction:column;gap:8px} .wcoas>div{display:flex;align-items:center;gap:10px} .sfhost .wcoas .coal{flex:1;min-width:0;margin:0}
+.sfhost .injc .wch{flex:1 1 auto} .sfhost .injc .wch small{margin-left:4px}
+#panel .card.room .lbhead .qr{width:96px;height:96px} #panel .card.room .lbcode{font-size:34px}
+@media (min-width:1000px){
+  .wlob{grid-template-columns:minmax(300px,.8fr) minmax(0,1.1fr) minmax(0,1.25fr)} .wlob.two{grid-template-columns:1fr 1.2fr;max-width:1400px;margin:0 auto}
+  .wlob .wgo{grid-column:1/-1}
+  .wclk+.wlob{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(300px,.8fr)} .wclk+.wlob.two{grid-template-columns:1fr 1fr;max-width:none}
+}
+@media (min-width:1700px){.sfhost.prep .lbhead .qr{width:176px;height:176px} .sfhost.prep .lbcode{font-size:62px} .sfhost .sbcol .sbrow{min-height:44px} .sbn b{font-size:14.5px} .sbn small{font-size:12px} .wch h3{font-size:18px} .sfhost .mapcard .mperks{font-size:13.5px}}
+@media (max-width:999px){.wclk .wstart,.wtools{margin-left:0}}
+@media (max-width:560px){.wmr{flex-direction:column} .wmap{max-width:100%;width:100%;height:auto} .wmc{width:100%} .wbots{grid-template-columns:1fr} .wsteps,.sfhost .sbcol.wide{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .sfhost .sbcol.wide{grid-template-columns:minmax(0,1fr)} .wstages li+li::before{display:none} .wstages li{padding:4px 6px}}
+/* a short laptop screen: the whole lobby and the planning board stay on it */
+@media (min-width:1000px) and (max-height:760px){
+  .sfhost.prep .toolbar{margin-bottom:8px} .sfhost.prep .lobbyb,.wlob{gap:8px} .wlob .card{gap:7px;padding:8px 12px} .sfhost .sbcol .sbrow{min-height:34px;padding-top:1px;padding-bottom:1px} .sbn{line-height:1.12} .sbi{width:28px;height:28px}
+  .wclk+.wlob .wsub .note{display:none} .wmap{height:158px} .wclk+.wlob .lbhead .qr{width:104px;height:104px} .wbots .seg button{min-height:22px} .wpk select{padding:3px 6px} .btn.wstart{padding:7px 20px} .sfhost .coal{padding:4px 8px}
+}
