@@ -166,6 +166,8 @@ html.notes #cap .nav { opacity: 1; }
 .vote > b { font: 800 32px/1.15 var(--font); } .vote > small { font: 650 21px/1.3 var(--font); color: var(--soft); }
 .vote .n { font: 900 60px/1 var(--font); color: var(--soft); }
 .vote.top { border-color: var(--gold); } .vote.top .n { color: var(--gold); }
+.votes.facts { height: 560px; } .votes.facts .vote { align-items: stretch; text-align: left; gap: 12px; padding: 18px 20px; } .votes.facts header { display: flex; align-items: center; gap: 16px; } .votes.facts header img { width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--line); } .votes.facts header b { flex: 1; font: 700 32px/1.1 var(--serif); }
+.votes.facts ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; flex: 1; align-content: start; } .votes.facts li { padding: 6px 12px; border-radius: 10px; background: var(--panel2); font: 650 22px/1.25 var(--font); } .votes.facts li.new { border-left: 6px solid var(--gold); } .votes.facts .fs { justify-content: flex-start; min-height: 74px; align-content: flex-end; } .votes.facts .fs .pxf { width: 34px; height: 34px; }
 .vote .fs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-content: flex-start; }
 .vote .fs .pxf { width: 38px; height: 38px; border-radius: 50%; animation: popIn .5s both; }
 /* a line: a slider's guesses, or where people stand */

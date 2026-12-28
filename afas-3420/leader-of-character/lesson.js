@@ -1,15 +1,29 @@
 /* AFAS 3420 lesson 1, Wed 20 Jan 2027: A Leader of Character / Briefing Expectations (Captain Russell).
  * The class names what made their best leader good, sorts those words into the framework, then sits a made-up selection
- * board: three majors, one squadron, and a little more known about them each round. Making the case for a pick leads into
- * the advocacy briefing. The three majors and everything about them are invented for class.
+ * board: three lieutenant colonels, one cyber squadron, and a little more known about them each round. Making the case for a
+ * pick leads into the advocacy briefing. The three officers are invented; their files are in officers.js, which also
+ * draws the printed board packages in packages/.
  * Objectives and samples of behavior are word for word from the AY26-27 lesson plans.
  */
 (function () {
   'use strict';
   const FW = [['Live honorably', 'var(--h)'], ['Lift others', 'var(--l)'], ['Elevate performance', 'var(--p)']];
-  const MAJ = ['Maj Harlow', 'Maj Okafor', 'Maj Pruitt'], PIC = ['art/harlow.svg', 'art/okafor.svg', 'art/pruitt.svg'], TONE = ['#ff9f6e', '#b79cf7', '#6fd3e8'];
-  const cand = (i, list, cls) => `<div class="cand ${cls || ''}"><div><img src="${PIC[i]}" alt=""><h2>${MAJ[i]}</h2></div><ul>${list.map((t, k) => `<li${k ? ` data-c="${k}"` : ''}>${t}</li>`).join('')}</ul></div>`;
-  const board = (n) => ({ type: 'vote', kicker: `Round ${n}`, opts: MAJ, pics: PIC, part: 100, notes: 'Ask someone from each group why before you move on.', spin: 'Who did you pick, and why?', task: 'Who did you pick?' });
+  const OF = window.OFFICERS, OL = OF.list, MAJ = OL.map((o) => 'Lt Col ' + o.last), PIC = OL.map((o) => o.art), TONE = ['#ff9f6e', '#b79cf7', '#6fd3e8'];
+  const ic = (d) => `<svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  // what the board knows so far, by round. The newest line is marked, and the older ones stay on every later slide.
+  const base = (o) => [`${o.strat[0]} ${o.strat[1]}`, `PFRA ${o.pfra.total}, ${o.pfra.cat}`, `${o.deploy} deployment${o.deploy > 1 ? 's' : ''}${o.decs[0][0] === 'BSM' ? ', Bronze Star' : ''}`, o.job];
+  const known = (o, r) => base(o).concat(r > 1 ? [o.sayShort] : [], r > 2 ? [o.hidShort] : []);
+  const facts = (r) => OL.map((o) => known(o, r).map((f, i, a) => (r > 1 && r < 4 && i === a.length - 1 ? '*' : '') + f));
+  const li = (a) => a.map((t) => `<li>${t}</li>`).join('');
+  const cand = (i, list, cls, r) => `<div class="cand ${cls || ''}"><div><img src="${PIC[i]}" alt=""><h2>${MAJ[i]}</h2><ul class="kn">${li(known(OL[i], r))}</ul></div><ul class="say1">${list.map((t, k) => `<li${k ? ` data-c="${k}"` : ''}>${t}</li>`).join('')}</ul></div>`;
+  const board = (n) => ({ type: 'vote', kicker: `Round ${n}`, opts: MAJ, pics: PIC, facts: facts(n), part: 100, notes: 'Ask someone from each group why before you move on.', spin: 'Who did you pick, and why?', task: 'Who did you pick?' });
+  // one officer's record on one slide
+  const record = (o) => `<div class="rec"><div class="who"><img src="${o.art}" alt=""><h2>Lt Col ${o.last}</h2><p>${o.job}</p></div>
+    <div class="nums">${[[o.strat[0], o.strat[1]], [o.pfra.total, 'PFRA, ' + o.pfra.cat], [o.deploy, o.deploy > 1 ? 'Deployments' : 'Deployment'], [o.years, 'Years in uniform']].map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
+    <div class="path"><i></i>${o.career.map((c) => `<div><b>${c[5]}</b><span>${c[3]}</span></div>`).join('')}</div>
+    <div class="low"><div>${o.decs.map((d) => `<p>${OF.ribbon(d[0], d[1], 106)}<span>${OF.ribbons[d[0]].name}</span></p>`).join('')}</div><div>${o.edu.slice(1).map((e) => `<p><b>Master's</b><span>${e[1]}</span></p>`).join('')}${o.pme.slice(1).map((e) => `<p><b>${e[0].includes('Command') ? 'ACSC' : 'Air War College'}</b><span>${e[1]}</span></p>`).join('')}</div></div></div>`;
+  const HOME = '<path d="M3 11l9-8 9 8M5 10v10h14V10"/><path d="M12 17s-3-2-3-3.700a1.600 1.600 0 0 1 3-.8 1.600 1.600 0 0 1 3 .8c0 1.700-3 3.700-3 3.700z"/>', NEXT = '<path d="M4 20l6-6 4 3 6-9M20 8v5M20 8h-5"/>', PLAN = '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>';
+  const person = (o) => `<div class="cand per"><div><img src="${o.art}" alt=""><h2>Lt Col ${o.last}</h2></div><ul class="say1">${[[HOME, 'Family', o.family], [NEXT, 'What\'s next', o.next], [PLAN, 'First 90 days', o.plan.replace(' in the first 90 days', '')]].map(([d, h, t]) => `<li>${ic(d)}<div><small>${h}</small>${t}</div></li>`).join('')}</ul></div>`;
 
   // big pictures for the three ideas
   const art = (c, d) => `<svg viewBox="0 0 200 200" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -17,8 +31,6 @@
   const LIFT = art('var(--l)', '<path d="M20 172h72v-34h72V104" class="draw" pathLength="1"/><circle cx="66" cy="66" r="15"/><path d="M66 82v44M66 126l-14 44M66 126l14 12M66 92l42-8"/><g class="lift"><circle cx="138" cy="24" r="14" fill="var(--l)"/><path d="M138 40v36M138 76l-10 28M138 76l14 28M138 50l-28 32M138 50l24 14"/></g>');
   const PEAK = art('var(--p)', '<path d="M12 176l52-74 26 32 50-86 48 128z" class="draw" pathLength="1"/><path d="M64 102l-10 26 14-6 10 12M140 48l-16 42 18-10 16 16" stroke-width="4"/><g class="lift"><path d="M140 48V14"/><path d="M140 14l30 9-30 10z" fill="var(--p)"/></g>');
   const idea = (pic, c, t, p, s) => `<div class="idea" style="--c:${c}">${pic}<div><b>${t}</b><p>${p}</p><small data-c="1">${s}</small></div></div>`;
-
-  const ic = (d) => `<svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
   AFAS.lesson({
     id: 'leader-of-character',
@@ -44,27 +56,30 @@
         S.ask('q-sort', { type: 'sort', prompt: 'What is each one **mostly** about?', groups: ['Honor', 'Lift', 'Perform'], secs: 60, cards: [['Tells the boss about a mistake first', 0], ['Turns down credit that isn\'t theirs', 0], ['Finds an Airman the class they\'ve wanted', 1], ['Stays late to teach a new lieutenant', 1], ['Cuts a three-day process to one', 2], ['Drops a report nobody reads', 2]], why: 'You can argue some of these, and that\'s **fine**. Most good calls touch more than one.' }),
       ] },
 
-      { name: 'The board', line: 'Three majors, one squadron, and you decide', take: 'A strong record can hide a gap in character', slides: [
-        S.slide('charge', { kicker: 'You\'re on the board', notes: 'These three are made up. Real boards work differently, but the question is the same one.', html: `<div class="abs" style="left:90px;top:130px;width:1420px"><p class="huge in" style="--d:.2;margin-top:20px">Pick the next <b>squadron commander</b>.</p><p class="sub in" style="--d:.4">There are 140 people in this squadron. You get three rounds, and you learn a little more about each major every time.</p></div>
-          <div class="abs" style="left:90px;top:520px;width:1420px;display:grid;grid-template-columns:repeat(3,1fr);gap:30px">${MAJ.map((m, i) => `<div class="in" style="--d:${0.7 + i * 0.2};display:flex;align-items:center;gap:24px"><img src="${PIC[i]}" alt="" style="width:190px;height:190px;border-radius:24px;border:3px solid var(--gold)"><b style="font:700 40px var(--serif)">${m}</b></div>`).join('')}</div>` }),
-        S.beats('r1', { kicker: 'Round 1: the record', title: '', beats: [['Harlow', cand(0, ['Ranked first in their last three jobs', 'Cut a 10-day aircraft inspection to 6', 'Two deployments, one as the detachment lead'])], ['Okafor', cand(1, ['Top third in every job they\'ve had', 'Best retention on base two years in a row', 'Wing instructor of the year'])], ['Pruitt', cand(2, ['Middle of the pack in their last three jobs', 'Flight missed its readiness goal twice this year', 'No awards since they were a captain'])]] }),
-        S.ask('v1', Object.assign(board(1), { prompt: 'Going off the record, who gets the squadron?', lean: [6, 4, 1] })),
-        S.beats('r2', { kicker: 'Round 2: what their people say', title: '', beats: [['Harlow', cand(0, ['“We hit every goal we had. I\'m not sure Maj Harlow knows my name.”', '“Four of us asked to move this year.”'], 'say')], ['Okafor', cand(1, ['“My mom got sick, and I was on a plane home that night.”', '“I\'d follow Maj Okafor anywhere.”'], 'say')], ['Pruitt', cand(2, ['“You always get the truth, even when you won\'t like it.”', '“Sat down with me an hour a week until I made tech sergeant.”'], 'say')]] }),
+      { name: 'The board', line: 'Three officers, one cyber squadron, and you decide', take: 'A strong record can hide a gap in character', slides: [
+        S.slide('charge', { kicker: 'You\'re on the board', notes: 'The squadron and all three officers are made up. In the real process, a central board builds a list of officers who can command, and the wing commander hires from it. Real boards never see most of what you\'ll hear in rounds 2 and 3.', html: `<div class="abs" style="left:90px;top:100px;width:1420px"><p class="huge in" style="--d:.2;margin-top:10px;font-size:68px">Pick the next commander of the <b>${OF.board.unit}</b>.</p></div>
+          <div class="abs need" style="left:90px;top:330px;width:1420px">${[['140', 'people, on shift day and night'], ['6 months', 'until the next inspection'], ['Half', 'of those who can leave this year plan to']].map(([n, t], i) => `<div class="in" style="--d:${0.4 + i * 0.15}"><b>${n}</b><span>${t}</span></div>`).join('')}</div>
+          <div class="abs" style="left:90px;top:590px;width:1420px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px">${OL.map((o, i) => `<div class="in" style="--d:${0.9 + i * 0.2};display:flex;align-items:center;gap:22px"><img src="${o.art}" alt="" style="width:170px;height:170px;border-radius:24px;border:3px solid var(--gold)"><div><b style="font:700 38px var(--serif)">Lt Col ${o.last}</b><p class="lab" style="margin:6px 0 0">${o.job}</p></div></div>`).join('')}</div>` }),
+        { id: 'folders', notes: 'Split the room in three and hand out the printed packages, one officer per group. Click the clock to start four minutes. Then spin for one person per group to brief their officer.', spin: 'Brief your officer to the board. What stood out?', task: 'Brief your officer', build: folders },
+        S.beats('r1', { kicker: 'Round 1: the record', title: '', notes: 'One officer per click, and the group that read the folder talks through it.', beats: OL.map((o) => [o.last, record(o)]) }),
+        S.beats('people', { kicker: 'Round 1: the person', title: '', notes: 'Good spot to point out that a real evaluation can\'t mention family or marital status, and a board can\'t hold it for or against anyone. Ask whether it changed how they see each officer.', beats: OL.map((o) => [o.last, person(o)]) }),
+        S.ask('v1', Object.assign(board(1), { prompt: 'Going off the package, who gets the squadron?', lean: [6, 4, 1] })),
+        S.beats('r2', { kicker: 'Round 2: what their people say', title: '', beats: OL.map((o, i) => [o.last, cand(i, o.say.map((t) => `“${t}”`), 'say', 1)]) }),
         S.ask('v2', Object.assign(board(2), { prompt: 'Now who gets it?', lean: [2, 7, 3] })),
-        S.beats('r3', { kicker: 'Round 3: what isn\'t in the record', title: '', beats: [['Harlow', cand(0, ['Found an error in their own award package and sent it back before anyone else saw it.'], 'hid')], ['Okafor', cand(1, ['Signed off a training record that wasn\'t finished, so an Airman could make a deployment.'], 'hid')], ['Pruitt', cand(2, ['Reported a close friend, another major, for padding a travel claim.'], 'hid')]] }),
+        S.beats('r3', { kicker: 'Round 3: what isn\'t in the package', title: '', beats: OL.map((o, i) => [o.last, cand(i, [o.hid], 'hid', 2)]) }),
         S.ask('v3', Object.assign(board(3), { prompt: 'Knowing all of that, who gets it?', lean: [3, 3, 5] })),
-        { id: 'pitch', notes: 'Spin for one person per major if you can. Click the clock to start each minute.', spin: 'Make the case for your pick. You have one minute.', task: 'Make the case', build: pitch },
+        { id: 'pitch', notes: 'Spin for one person per officer if you can. Click the clock to start each minute.', spin: 'Make the case for your pick. You have one minute.', task: 'Make the case', build: pitch },
         S.ask('v4', Object.assign(board(4), { kicker: 'Final vote', prompt: 'You\'ve heard the arguments. Last vote.', lean: [2, 3, 7] })),
         { id: 'shift', notes: 'One round per click. Ask someone who changed their vote what did it.', spin: 'What changed your mind?', task: 'What changed your mind?', build: shift },
-        S.slide('gaps', { kicker: 'The three majors', title: 'Everybody was missing something', notes: 'One major per click.', html: `<div class="abs gaps" style="left:90px;top:210px;width:1420px">${[[92, 24, 96], [26, 95, 78], [94, 90, 34]].map((v, i) => `<div class="gap3" data-c="${i + 1}"><img src="${PIC[i]}" alt=""><h3>${MAJ[i]}</h3><div class="bars">${FW.map((f, k) => `<div class="${v[k] < 40 ? 'low' : ''}"><i style="--v:${v[k] * 0.72}%;--c:${f[1]}"></i>${['Honor', 'Lift', 'Perform'][k]}</div>`).join('')}</div></div>`).join('')}</div>` }),
-        S.ask('coach', { type: 'vote', kicker: 'On your phones', prompt: 'You\'re the group commander. Which gap would you **trust yourself to coach**?', opts: ['Harlow doesn\'t know their people', 'Okafor signed something false', 'Pruitt misses the numbers'], pics: PIC, part: 100, lean: [6, 1, 5], spin: 'Which one, and how would you start?', task: 'How would you coach it?', notes: 'Ask why hardly anyone picks one of them, if that\'s how it lands.' }),
+        S.slide('gaps', { kicker: 'The three officers', title: 'Everybody was missing something', notes: 'One officer per click.', html: `<div class="abs gaps" style="left:90px;top:210px;width:1420px">${OL.map((o) => o.bars).map((v, i) => `<div class="gap3" data-c="${i + 1}"><img src="${PIC[i]}" alt=""><h3>${MAJ[i]}</h3><div class="bars">${FW.map((f, k) => `<div class="${v[k] < 40 ? 'low' : ''}"><i style="--v:${v[k] * 0.72}%;--c:${f[1]}"></i>${['Honor', 'Lift', 'Perform'][k]}</div>`).join('')}</div></div>`).join('')}</div>` }),
+        S.ask('coach', { type: 'vote', kicker: 'On your phones', prompt: 'You\'re the group commander. Which gap would you **trust yourself to coach**?', opts: ['Harlow doesn\'t know his people', 'Okafor signed something false', 'Pruitt\'s team misses its goals'], pics: PIC, part: 100, lean: [6, 1, 5], spin: 'Which one, and how would you start?', task: 'How would you coach it?', notes: 'Ask why hardly anyone picks one of them, if that\'s how it lands.' }),
       ] },
 
       { name: 'This semester', sweep: 'This semester', line: 'Where we\'re headed, and your advocacy briefing', take: 'Your briefing takes a side and runs 5 to 9 minutes', slides: [
         { id: 'road', notes: 'One block per click.', build: road },
         S.slide('points', { kicker: 'This semester', title: 'Where your 100 points come from', html: `<div class="abs pts" style="left:90px;top:215px;width:1420px">${[['Participation', 10, ''], ['Discussion posts', 10, ''], ['Wargaming', 20, '1 and 3 Feb'], ['Practicum', 20, '22 and 24 Mar'], ['Advocacy briefing', 20, 'the date you pick today'], ['Final reflection', 20, 'due 10 May at 1200']].map(([n, p, w], i) => `<div class="in" style="--d:${0.2 + i * 0.15}"><b>${n}</b><span style="--w:${p * 5}%">${p}<small>${w}</small></span></div>`).join('')}</div>` }),
         S.beats('advocacy', { kicker: 'Your advocacy briefing', title: '', beats: [
-          ['The job', '<p class="huge">Get us to <b>agree</b> with you.</p><p class="sub">You just did this. You picked a major, gave your reasons and tried to move votes. For your briefing, you pick the topic, and it has to have two sides.</p>'],
+          ['The job', '<p class="huge">Get us to <b>agree</b> with you.</p><p class="sub">You just did this. You picked a commander, gave your reasons and tried to move votes. For your briefing, you pick the topic, and it has to have two sides.</p>'],
           ['Time', '<p class="huge" style="margin-top:20px">5 to 9 minutes</p><div class="gauge"><i class="no" style="left:0;width:41.667%"></i><i class="ok"></i><i class="no" style="left:75%;right:0"></i><b>You pass</b></div><div class="gl"><span style="left:41.667%">5:00</span><span style="left:75%">9:00</span></div><p class="sub" data-c="1">Under 5 or over 9 is an automatic unsatisfactory, so time yourself out loud at home.</p>'],
           ['Style', '<p class="huge">Outline it and practice it.</p><p class="sub">The Tongue and Quill calls this a prepared briefing. You know your points cold, and the words come out a little different every time you say them.</p>'],
           ['Pattern', '<div class="flow"><div><h3>Problem and solution</h3><ol><li><b>Problem</b>What\'s wrong, and why it matters</li><li><b>Options</b>A few ways to fix it</li><li><b>Your fix</b>The one you want, and why</li></ol></div><div data-c="1"><h3>Pro-Con Plus One</h3><ol><li><b>Pros</b>Reasons for it</li><li><b>Cons</b>The fair case against it</li><li><b>Plus one</b>One more strong reason for it</li></ol></div></div>'],
@@ -99,15 +114,30 @@
     return { next() { if (done) return false; done = true; box.classList.add('go'); chips.forEach(({ c, v, k }, i) => { c.style.transitionDelay = i * 0.03 + 's'; if (v == null) { c.style.opacity = 0; return; } const three = n[v] > 20; c.style.left = v * 480 + 14 + (k % 2) * 220 + 'px'; c.style.top = 74 + Math.floor(k / 2) * (three ? 44 : 53) + 'px'; c.style.borderColor = FW[v][1]; }); return true; } };
   }
 
-  function pitch(el) {
-    el.innerHTML = `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">Change some minds</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">Make the case for your pick</h1>
-      <ul class="abs steps" style="left:90px;top:240px;width:860px">${['Say who you want right away', 'Give your two best reasons', 'Take on the worst thing we know about them'].map((t, i) => `<li class="in" style="--d:${0.3 + i * 0.2}">${t}</li>`).join('')}</ul>
-      <button type="button" class="abs minute in" style="--d:.5"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle class="arc" cx="50" cy="50" r="46" pathLength="100"/></svg><b>60</b><span>Start</span></button>`;
-    const b = el.querySelector('.minute'), n = b.querySelector('b'), a = b.querySelector('.arc'), s = b.querySelector('span'); let t = 0;
-    const stop = () => { clearInterval(t); t = 0; };
-    b.onclick = (e) => { e.stopPropagation(); b.blur(); if (t) { stop(); n.textContent = 60; a.style.strokeDashoffset = 0; s.textContent = 'Start'; return; }
-      const t0 = Date.now(); s.textContent = 'Reset'; t = setInterval(() => { const left = Math.max(0, 60 - (Date.now() - t0) / 1000); n.textContent = Math.ceil(left); a.style.strokeDashoffset = 100 - left / 0.6; if (!left) clearInterval(t); }, 100); };
+  // a clock that starts and resets on a click
+  function clock(el, secs) {
+    const b = el.querySelector('.minute'), n = b.querySelector('b'), a = b.querySelector('.arc'), s = b.querySelector('span'), say = (v) => (secs > 60 ? Math.floor(v / 60) + ':' + String(v % 60).padStart(2, 0) : v); let t = 0;
+    n.textContent = say(secs); const stop = () => { clearInterval(t); t = 0; };
+    b.onclick = (e) => { e.stopPropagation(); b.blur(); if (t) { stop(); n.textContent = say(secs); a.style.strokeDashoffset = 0; s.textContent = 'Start'; return; }
+      const t0 = Date.now(); s.textContent = 'Reset'; t = setInterval(() => { const left = Math.max(0, secs - (Date.now() - t0) / 1000); n.textContent = say(Math.ceil(left)); a.style.strokeDashoffset = 100 - left / secs * 100; if (!left) clearInterval(t); }, 100); };
     return { leave: stop };
+  }
+  const CLOCK = '<button type="button" class="abs minute in" style="--d:.5"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle class="arc" cx="50" cy="50" r="46" pathLength="100"/></svg><b></b><span>Start</span></button>';
+
+  function folders(el) {
+    el.innerHTML = `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">Round 1: the package</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">Read your officer's folder</h1>
+      <ul class="abs steps" style="left:90px;top:230px;width:900px">${['Find one strength', 'Find one concern', 'Find one thing the package doesn\'t tell you'].map((t, i) => `<li class="in" style="--d:${0.3 + i * 0.2}">${t}</li>`).join('')}</ul>
+      <div class="abs inside in" style="left:90px;top:680px;width:1420px;--d:1">${['Priorities', 'Career timeline', 'SURF', 'Performance brief', 'Citation', 'Fitness'].map((t) => `<span>${ic('<path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4M9 11h6M9 15h6"/>')}${t}</span>`).join('')}</div>${CLOCK}`;
+    return clock(el, 240);
+  }
+
+  // everything the board has learned stays up while people argue
+  function pitch(el) {
+    el.classList.add('pitch');
+    el.innerHTML = `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">Change some minds</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">Make the case for your pick</h1>
+      <ol class="abs how" style="left:90px;top:195px;width:1090px">${['Say who you want', 'Give two reasons', 'Take on the worst part'].map((t, i) => `<li class="in" style="--d:${0.3 + i * 0.15}">${t}</li>`).join('')}</ol>
+      <div class="abs know" style="left:90px;top:300px;width:1090px">${OL.map((o) => `<section class="in" style="--d:.7"><header><img src="${o.art}" alt=""><b>Lt Col ${o.last}</b></header><ul>${li(known(o, 3))}</ul></section>`).join('')}</div>${CLOCK}`;
+    return clock(el, 60);
   }
 
   // three lines, one round per click
@@ -115,12 +145,12 @@
     const room = window.AFASDeck.room, V = ['v1', 'v2', 'v3', 'v4'], C = V.map((q) => MAJ.map((_, i) => room.list().filter((p) => p.ans[q] && p.ans[q].v === i).length)), mx = Math.max(4, ...C.flat());
     const x = (r) => 130 + r * 330, y = (n) => 500 - n / mx * 440;
     el.innerHTML = `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">Your votes</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">How the room moved</h1>
-      <svg class="abs shift" style="left:90px;top:210px" width="1420" height="610" viewBox="0 0 1420 610"><g stroke="var(--line)" stroke-width="2">${V.map((_, r) => `<line x1="${x(r)}" x2="${x(r)}" y1="40" y2="510"/>`).join('')}</g>${['The record', 'Their people', 'Off the record', 'After the pitches'].map((t, r) => `<text x="${x(r)}" y="560" text-anchor="middle">${t}</text>`).join('')}<g id="sh"></g></svg>`;
+      <svg class="abs shift" style="left:90px;top:210px" width="1420" height="610" viewBox="0 0 1420 610"><g stroke="var(--line)" stroke-width="2">${V.map((_, r) => `<line x1="${x(r)}" x2="${x(r)}" y1="40" y2="510"/>`).join('')}</g>${['The package', 'Their people', 'Not in the package', 'After the pitches'].map((t, r) => `<text x="${x(r)}" y="560" text-anchor="middle">${t}</text>`).join('')}<g id="sh"></g></svg>`;
     const g = el.querySelector('#sh'); let k = 0;
     const show = () => {
       let h = ''; MAJ.forEach((_, i) => { if (k) h += `<path pathLength="1" stroke="${TONE[i]}" d="M${x(k - 1)} ${y(C[k - 1][i])}L${x(k)} ${y(C[k][i])}"/>`; h += `<circle cx="${x(k)}" cy="${y(C[k][i])}" r="11" fill="${TONE[i]}"/>`; });
       g.insertAdjacentHTML('beforeend', h); const old = g.querySelector('.names'); if (old) old.remove();
-      // names sit beside the newest point, nudged apart when two majors are tied or close
+      // names sit beside the newest point, nudged apart when two officers are tied or close
       const L = MAJ.map((m, i) => ({ m, i, y: y(C[k][i]) + 10 })).sort((a, b) => a.y - b.y); L.forEach((l, i) => { if (i) l.y = Math.max(l.y, L[i - 1].y + 38); });
       const over = L[2].y - 530; if (over > 0) L.forEach((l) => { l.y -= over; });
       g.insertAdjacentHTML('beforeend', `<g class="names">${L.map((l) => `<text class="nm" x="${x(k) + 24}" y="${l.y}" style="fill:${TONE[l.i]}">${l.m} ${C[k][l.i]}</text>`).join('')}</g>`);

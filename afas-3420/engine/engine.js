@@ -20,7 +20,8 @@
  *   ask(id, {type, prompt, ...})                                  a phone activity, one of:
  *     choice  opts, ans, why           a scored question; right and fast scores most
  *     slider  min, max, step, unit, ans, tol, why, ticks           a scored guess; closest scores most
- *     vote    opts, pics, subs         no right answer; the voters' faces land under what they picked
+ *     vote    opts, pics, subs, facts  no right answer; the voters' faces land under what they picked. facts: a list per option
+ *                                      that stays on the card before and after the vote (start a line with * to mark it new)
  *     stand   ends: [left, right]      no right answer; faces line up between two ends
  *     words   max, long                everyone types something; it goes up on a wall (click one to take it down)
  *     signup  opts, caps               first come, first served; a full one greys out on every phone
@@ -153,6 +154,7 @@
           return `<div class="line"><i></i>${(q.ticks || [q.min, q.max]).map((t) => `<span style="left:${x(t)}px">${t}${esc(q.unit || '')}</span>`).join('')}${rev ? pins(A, x) + `<div class="truth" style="left:${x(q.ans)}px"><b>${q.ans}${esc(q.unit || '')}</b></div>` : ''}</div>`; } }),
       vote: (q) => ({ send: { opts: q.opts, pics: (q.pics || []).map((p) => new URL(p, location.href).href) }, clean: (v) => (q.opts[+v] != null ? +v : null), say: (v) => 'You picked: ' + q.opts[v], bot: () => { let r = Math.random() * (q.lean || q.opts.map(() => 1)).reduce((a, b) => a + b, 0), i = 0; (q.lean || q.opts.map(() => 1)).some((w, k) => { i = k; r -= w; return r <= 0; }); return i; },
         draw: (A, rev) => { const n = q.opts.map((_, i) => A.filter((a) => a.v === i)), mx = Math.max(1, ...n.map((x) => x.length));
+          if (q.facts) return `<div class="votes facts">${q.opts.map((o, i) => `<div class="vote${rev && n[i].length === mx ? ' top' : ''}"><header>${q.pics ? `<img src="${esc(q.pics[i])}" alt="">` : ''}<b>${esc(o)}</b>${rev ? `<span class="n">${n[i].length}</span>` : ''}</header><ul>${q.facts[i].map((f) => (f[0] === '*' ? `<li class="new">${esc(f.slice(1))}</li>` : `<li>${esc(f)}</li>`)).join('')}</ul><div class="fs">${rev ? n[i].map((a, k) => face(a.p, 34).replace('<img', `<img style="animation-delay:${(k * 0.06).toFixed(2)}s"`)).join('') : ''}</div></div>`).join('')}</div>`;
           return `<div class="votes" style="height:430px">${q.opts.map((o, i) => `<div class="vote${rev && n[i].length === mx ? ' top' : ''}">${q.pics ? `<img src="${esc(q.pics[i])}" alt="">` : ''}<b>${esc(o)}</b>${q.subs && !rev ? `<small>${esc(q.subs[i])}</small>` : ''}${rev ? `<span class="n">${n[i].length}</span><div class="fs">${n[i].map((a, k) => face(a.p, 38).replace('<img', `<img style="animation-delay:${(k * 0.06).toFixed(2)}s"`)).join('')}</div>` : ''}</div>`).join('')}</div>`; } }),
       stand: (q) => ({ send: { min: 0, max: 100, step: 1, start: 50, ends: q.ends }, clean: (v) => (isFinite(v) ? clamp(Math.round(+v), 0, 100) : null), say: () => 'You\'ve picked your spot.', bot: () => rnd(101),
         draw: (A, rev) => { const x = (v) => 40 + v * 13.4; return `<div class="line"><i></i><strong style="left:40px">${esc(q.ends[0])}</strong><strong style="right:40px;text-align:right">${esc(q.ends[1])}</strong>${rev ? pins(A, x) : ''}</div>`; } }),
