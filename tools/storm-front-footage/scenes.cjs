@@ -8,7 +8,7 @@
 function kit(M, E) {
   const g = M.game;
   return {
-    clear() { g.units = []; g.buildings = []; g.known = { usa: {}, china: {} }; },
+    clear() { g.cyber = null; g.units = []; g.buildings = []; g.known = { usa: {}, china: {} }; },
     day(n) {
       g.turn = n; M.events = []; M.phase = "orders"; M.deadline = Date.now() + 172000; M.left = null; g.satNow = { usa: null, china: null };
       g.perks = { north: "capital", center: "lab", south: "ground" };
@@ -67,16 +67,22 @@ const scenes = {
       K.clear(); K.day(3); K.supply(10);
       const sq = K.b("usa", "sqops"), hg = K.b("usa", "amh");
       K.u("usa", "f35", 11, 7).parked = false; K.u("usa", "e3", 13, 6).parked = false; K.u("china", "j20", 9, 6).parked = false;
+      /* two SAMs in sight for the cyber attack at the end (Captain Russell, 28 Dec 2026) */
+      K.u("china", "hq9", 7, 7); K.u("china", "hq9", 8, 8); K.u("usa", "rq4", 9, 9).parked = false;
       M.drafts.usa.buyA3 = [{ id: "q1", item: "unit:f22", at: sq.id }]; M.drafts.usa.buyMob = [{ id: "q2", item: "unit:kc46", at: hg.id }];
     },
     async play(F) {
       await F.show(".planroom .stf", { cur: [.5, .8], gap: 0 }); F.cue(1); await F.wait(.8);
       for (const k of [0, 5]) { await F.move(`.planroom .stf .stft:nth-of-type(${k + 1})`, .6); await F.wait(.4); }
-      await F.plan(".planroom .pmap"); F.cue(2); await F.wait(.8); await F.click(".dcard"); await F.wait(1.6); await F.click(".prbar button"); await F.wait(.5);
+      /* the JFACC picks the perk, then the COA the A5/A9 brings back (Captain Russell, 28 Dec 2026) */
+      await F.plan(".planroom .pmap", { pane: true }); F.cue(2); await F.wait(.6); await F.click(act2("p-perk")); await F.wait(1.6); await F.open(".prbar button");
+      await F.until(() => document.querySelector(".dcard"), 20); await F.plan(".planroom .pmap"); F.cue(3); await F.wait(.8); await F.click(".dcard"); await F.wait(1.6); await F.click(".prbar button"); await F.wait(.5);
       await F.hold(true); await F.act("start"); await F.wait(.1); await F.act("start"); await F.wait(.3); await F.restage();
-      await approvals(F); await F.game({ x0: 3, head: true }); F.cue(3); await F.wait(2);
+      await approvals(F); await F.game({ x0: 3, head: true }); F.cue(4); await F.wait(1.4);
       await F.click('#sel [data-v="ok"]'); await F.wait(.8); await F.click("#sel " + act("okconfirm")); await F.wait(2);
-      await F.click('#sel [data-v="no"]'); await F.wait(.8); await F.click("#sel " + act("okconfirm")); await F.wait(2);
+      await F.click('#sel [data-v="no"]'); await F.wait(.8); await F.click("#sel " + act("okconfirm")); await F.wait(1.4);
+      await F.hold(true); await F.p.keyboard.press("Escape"); await F.show([".mapscroll", ".fstrip", ".cb-cmd"]); F.cue(5); await F.wait(1); await F.open(act("apick", "cyber"));
+      await F.game({ x0: 3 }); await F.wait(1.6); await F.click(act("cyask")); await F.wait(1); await F.click(act("cygo")); await F.wait(4);
     }
   },
   mob: {
@@ -93,7 +99,7 @@ const scenes = {
       await F.game({ y: 2 }); F.cue(1); await F.wait(1);
       await F.click([12, 8]); await F.wait(1.2); await F.rclick([9, 8]); await F.wait(1.8);
       F.cue(2); await F.click(act("tank")); await F.wait(1.8);
-      F.cue(3); await F.click([14, 6]); await F.wait(.8); await F.click('#sel [data-sel] >> C-17'); await F.wait(.8); await F.click(act("load") + " >> Garrison"); await F.wait(.5); await F.click(act("load") + " >> RED HORSE"); await F.wait(.6); await F.click(act("loadlock")); await F.wait(1);
+      F.cue(3); await F.click([14, 6]); await F.wait(.8); await F.click('#sel [data-sel] >> C-17'); await F.wait(.8); await F.click(act("load") + " >> Infantry"); await F.wait(.5); await F.click(act("load") + " >> RED HORSE"); await F.wait(.6); await F.click(act("loadlock")); await F.wait(1);
       await F.rclick([11, 10]); await F.wait(1.6);
       F.cue(4); await F.act("resolve"); await F.until(() => /ran out of fuel/.test((document.querySelector(".fxcap") || {}).innerText || ""), 60); await F.day(2);
     }
@@ -190,11 +196,11 @@ const scenes = {
   plan: {
     seats: ["JFACC", "A5"], planning: true, ready: begin,
     async play(F) {
-      const next = () => F.open(".prbar button"), MAP = ".planroom .pmap";
+      const next = () => F.open(".prbar button"), MAP = ".planroom .pmap", hat = k => F.p.evaluate(k => document.querySelector('.planroom [data-hat="' + k + '"]').click(), k);
       await F.p.evaluate(() => document.querySelector('.planroom [data-hat="A5"]').click()); await F.wait(.1);
       await F.plan(MAP); F.cue(1); await F.wait(2.4); await next();
-      await F.plan(".planroom .modtree", { pane: true }); F.cue(2); await F.wait(.8); await F.click(act2("p-first") + ".open"); await F.wait(1.2); await next();
-      await F.plan(MAP, { pane: true }); F.cue(3); await F.wait(.6); await F.click(act2("p-perk")); await F.wait(1.2); await next();
+      await F.plan(".planroom .modtree", { pane: true }); F.cue(2); await F.wait(.8); await F.click(act2("p-first") + ".open"); await F.wait(1.2); await next(); await hat("JFACC");
+      await F.plan(MAP, { pane: true }); F.cue(3); await F.wait(.6); await F.click(act2("p-perk")); await F.wait(1.2); await next(); await hat("A5");
       await F.plan(MAP); F.cue(4); await F.wait(.4); await F.rclick('[data-act="p-spot"][data-x="13"][data-y="5"]'); await F.wait(1.4); await next();
       await F.plan(MAP); F.cue(5); await F.wait(.3); for (const k of ["hop", "sweep", "base"]) { await F.click('[data-act="p-coa"][data-k="' + k + '"]', .5); await F.wait(.6); }
       await F.click(act2("p-rec")); await F.wait(1); await next();
