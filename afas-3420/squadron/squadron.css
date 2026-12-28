@@ -19,6 +19,7 @@ button{font:inherit;color:inherit}
 .p span{min-width:0}
 .p b{display:block;font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p small{display:block;font-size:12px;line-height:1.2;color:var(--d250-soft)}
+.p em{display:block;margin-top:1px;font-size:12px;line-height:1.2;color:var(--d250-gold)}   /* one trait each */
 .p.main b{font-size:15px}
 .grp{position:relative;width:250px;margin:0 auto;padding-bottom:14px;--ring:#c8102e}
 .grp i,.cmd::after{content:"";position:absolute;left:50%;bottom:0;width:2px;height:14px;background:var(--d250-line-strong)}
@@ -50,13 +51,14 @@ button{font:inherit;color:inherit}
 #card h3{margin:14px 0 5px;font-size:14px;color:var(--d250-gold)}
 #card p,#card li{font-size:15px;line-height:1.45}#card p{margin:0}#card .ti,#card .q{margin-bottom:12px}
 #card .q{font-size:18px;font-weight:700;text-align:center}
+.ties{display:grid;gap:7px}.ties div{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;font-size:14px;line-height:1.35}
 #card ul{margin:0;padding-left:18px}
 .x{position:absolute;top:8px;right:10px;width:38px;height:38px;border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--d250-soft)}
 .ms{display:flex;flex-wrap:wrap;gap:6px}
 .m{display:flex;align-items:center;gap:7px;padding:3px 10px 3px 4px;border:1px solid var(--d250-line);border-radius:999px;background:var(--d250-surface-2);font-size:13px;font-weight:600;cursor:pointer}
 .m img{border-radius:50%}
 button:focus-visible{outline:2px solid var(--d250-gold);outline-offset:2px}
-@media(max-width:1500px){.p{gap:7px}.p b{font-size:13px}.p small{font-size:11.5px}.sec img{width:40px;height:40px}.p.main b{font-size:14px}.lead img{width:46px;height:46px}}
+@media(max-width:1500px){.p{gap:7px}.p b{font-size:13px}.p small,.p em{font-size:11.5px}.sec img{width:40px;height:40px}.p.main b{font-size:14px}.lead img{width:46px;height:46px}}
 @media(max-width:1099px){.fls{grid-template-columns:1fr}.top{flex-wrap:wrap}.pickcc{margin-left:0}.cmd{grid-template-columns:1fr}.cmd .cc{order:-1;max-width:290px;margin:auto}.side,.side.l,.staff{grid-template-columns:repeat(2,minmax(0,300px));justify-content:center}.cmd::after{display:none}}
 @media(max-width:640px){#chart,.top{padding-left:16px;padding-right:16px}.lead,.fl.b .lead,.secs.n2,.secs.n3{grid-template-columns:1fr}.p b{white-space:normal}.pickcc{width:100%}.top h1{font-size:18px}.top>div:not(.pickcc){flex:1;min-width:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

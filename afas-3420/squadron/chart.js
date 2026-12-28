@@ -10,7 +10,7 @@
   const pic = (id) => 'art/' + (P[id].pic || id + '.svg'), name = (id) => P[id].rank + ' ' + P[id].last;
   const boss = (id) => P[id].boss === 'cc' ? cc : P[id].boss;
   const under = (id) => Object.keys(P).filter((k) => !Q.ccs.includes(k) && (P[k].boss === id || (P[k].boss === 'cc' && Q.ccs.includes(id))));
-  const card = (id, cls) => `<button type="button" class="p ${cls || ''}" data-id="${id}"><img src="${pic(id)}" alt="" width="52" height="52"><span><b>${name(id)}</b><small>${esc(P[id].title)}</small></span></button>`;
+  const card = (id, cls) => `<button type="button" class="p ${cls || ''}" data-id="${id}"><img src="${pic(id)}" alt="" width="52" height="52"><span><b>${name(id)}</b><small>${esc(P[id].title)}</small><em>${esc(P[id].trait)}</em></span></button>`;
   const flight = (f) => {
     const all = Object.keys(P).filter((k) => P[k].flight === f), lead = all.filter((k) => !P[k].sec), secs = [...new Set(all.map((k) => P[k].sec).filter(Boolean))];
     return `<section class="fl ${f}"><h2>${GR[f][0]}<span>${GR[f][1]}, ${all.length} people</span></h2><div class="lead">${lead.map((k, i) => card(k, i ? '' : 'main')).join('')}</div>
@@ -32,7 +32,8 @@
     const p = P[id], st = Q.style[id], b = boss(id), u = under(id), mini = (k) => `<button type="button" class="m" data-id="${k}"><img src="${pic(k)}" alt="" width="34" height="34"><span>${name(k)}</span></button>`;
     document.querySelectorAll(`#chart [data-id="${id}"]`).forEach((e) => e.classList.add('on'));
     c.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><img class="big" src="${pic(id)}" alt="Portrait of ${esc(name(id))}"><h2 id="cn">${/^M[rs]\.$/.test(p.rank) ? '' : `<img class="rk" src="${rk(p)}" alt="">`}${p.rank} ${p.first} ${p.last}</h2><p class="ti">${esc(p.title)}<span>${esc(p.des)}</span></p>
-      ${st ? `<p class="q">“${esc(st.line)}”</p><p>${esc(st.is)}</p><h3>Blind spot</h3><p>${esc(st.miss)}</p>` : `<p>${esc(p.about)}</p><h3>What ${p.rank === 'Mr.' || p.rank === 'Ms.' ? name(id) : p.last} does</h3><ul>${p.duties.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>`}
+      ${st ? '' : `<p class="q">“${esc(p.says)}”</p>`}
+      ${st ? `<p class="q">“${esc(st.line)}”</p><p>${esc(st.is)}</p><h3>Blind spot</h3><p>${esc(st.miss)}</p><h3>Off duty</h3><p>${esc(p.off)}</p>` : `<p>${esc(p.about)}</p><h3>Off duty</h3><p>${esc(p.off)}</p><h3>People</h3><div class="ties">${Object.keys(p.ties).filter((k) => !Q.ccs.includes(k) || k === cc).map((k) => `<div>${mini(k)}<span>${esc(p.ties[k])}</span></div>`).join('')}</div><h3>What ${p.rank === 'Mr.' || p.rank === 'Ms.' ? name(id) : p.last} does</h3><ul>${p.duties.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>`}
       ${b ? `<h3>Reports to</h3><div class="ms">${mini(b)}</div>` : id !== 'frank' ? '<h3>Reports to</h3><p>The commander, once the class picks one</p>' : ''}${u.length ? `<h3>Leads</h3><div class="ms">${u.map(mini).join('')}</div>` : ''}`;
     c.hidden = false; c.scrollTop = 0; link('#' + id);
   }
