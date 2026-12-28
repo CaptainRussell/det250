@@ -2,6 +2,9 @@
 
 Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
 
+
+28 Dec 2026, Tanker boom takes the fuel limit off the tankers themselves instead of a third aircraft and a longer reach: 324 computer matches a map, Classic USA 51% / China 48%, random maps USA 48% / China 50%.
+
 ## Offensive Cyber Team and infantry attacks (28 Dec 2026)
 
 Captain Russell's changes: the USA's perk takes every Chinese SAM offline for 2 days, once a match, in place of a second satellite photo a day; and infantry on both sides can land on the enemy's coast and attack anything next to them, the Main Base included. 324 matches a map:

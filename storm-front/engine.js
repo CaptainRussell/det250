@@ -944,8 +944,10 @@ function trackAdd(st, side, orders, id) {
 }
 /* The units a side tracked yesterday: [{turn, id, x, y}], each in sight on that cell until it moves off it */
 function trackOf(st, side) { return [].concat((st.track || {})[side] || []).filter(function (t) { return t.turn === st.turn; }); }
-/* A tanker refuels aircraft this close: 3 cells, 4 with Tanker boom. */
-function tankerReach(st, side) { return has(st, side, "boom") ? 4 : 3; }
+/* A tanker refuels aircraft this close. */
+function tankerReach(st, side) { return 3; }
+/* Tanker boom (Captain Russell, 28 Dec 2026): the tankers themselves never run out of fuel. */
+function endlessFuel(st, u) { return !!def(u).refuel && has(st, u.side, "boom"); }
 /* Fighter tasking (A3): Sweep fights the enemy fighters first; Hunt goes for bombers, tankers, radar planes and
    other support aircraft first (no lower chance for it since 25 Dec 2026, Captain Russell). */
 var TASKS = {
@@ -2192,7 +2194,7 @@ function resolve(prev, rawOrders) {
     });
     /* the other side is told too when it has the aircraft in sight (both), or it would vanish from its map halfway through a fight */
     tankers.forEach(function (t) {
-      if (t.alive && airborne(t) && near(t) > rch(t)) { log({k: "lost", side: s, both: !!vis[OTHER[s]].units[t.id], unit: t.id, at: [t.x, t.y], text: SIDE_NAME[s] + " " + t.label + " ran out of fuel and was lost."}); kill(t, null); }
+      if (t.alive && airborne(t) && !endlessFuel(st, t) && near(t) > rch(t)) { log({k: "lost", side: s, both: !!vis[OTHER[s]].units[t.id], unit: t.id, at: [t.x, t.y], text: SIDE_NAME[s] + " " + t.label + " ran out of fuel and was lost."}); kill(t, null); }
     });
     /* bombers on the ramp reload */
     living(st, s).forEach(function (u) {
@@ -2537,7 +2539,7 @@ function releaseInject(prev) {
 }
 
 /* how many aircraft a tanker can refuel today */
-function tankCap(st, side, u) { return Math.max(0, (def(u).refuel || 0) + (has(st, side, "boom") ? 1 : 0)); }
+function tankCap(st, side, u) { return def(u).refuel || 0; }
 /* ---------- one side's picture of the game (all a seat is ever sent from week 2 on) ---------- */
 /* draft (optional): the side's orders for today. The Intelligence main effort shows on the map as soon as the A5/A9 locks
    it in for the day, and it ends when the day resolves (Captain Russell, 21 Dec 2026: it no longer carries into the
@@ -2604,7 +2606,7 @@ function view(st, side, draft, theirs) {
 
 /* Where an aircraft would end its turn, against its reach: {near, reach, ok}. Tankers aren't counted. */
 function fuelCheck(st, u, at, orders) {
-  var d = def(u); if (!isAir(u) || !d.reach) return null;
+  var d = def(u); if (!isAir(u) || !d.reach || endlessFuel(st, u)) return null;
   var reach = Math.max(0, d.reach + (cruises(st, u) ? 1 : 0) + farmBoost(st, u) + (orders && orders.mainEffort === "burn" ? 1 : 0) + windFuel(st));
   if (fieldAt(st, u.side, at[0], at[1])) return {near: 0, reach: reach, ok: true, landing: true};
   var near = nearField(st, u.side, at[0], at[1]);
@@ -2705,7 +2707,7 @@ var Engine = {
   DAYS: DAYS, cleanDays: cleanDays, setDays: setDays, useMap: useMap, mapKey: mapKey, dealPerks: dealPerks, holdsBonus: holdsBonus, ISL_BONUS: ISL_BONUS, CLASSIC: CLASSIC, islandByBonus: islandByBonus, islandPerk: islandPerk, islandVp: islandVp, islandBonus: islandBonus,
   SIDES: SIDES, OTHER: OTHER, SIDE_NAME: SIDE_NAME, UNITS: UNITS, SCENARIO: SC,
   newGame: newGame, mapFits: mapFits, resolve: resolve, validate: validate, view: view, visibility: visibility,
-  busyToday: busyToday, odds: odds, pctFor: pctFor, rollFor: rollFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, cruises: cruises, spaceOf: spaceOf, spacesOf: spacesOf, loadList: loadList, liftOrder: liftOrder, tankCap: tankCap, markIds: markIds, marksOk: marksOk, trackEach: trackEach, trackCap: trackCap, trackPlan: trackPlan, trackAdd: trackAdd, trackFits: trackFits, TRACK_R: TRACK_R, trackOf: trackOf, markOk: markOk, trackRadar: trackRadar, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, moveRoute: moveRoute, airTaken: airTaken, moveAllowance: moveAllowance,
+  busyToday: busyToday, odds: odds, pctFor: pctFor, rollFor: rollFor, SEAD_RANGE: SEAD_RANGE, tankerReach: tankerReach, endlessFuel: endlessFuel, salvoCap: salvoCap, airArmed: airArmed, bigsAboard: bigsAboard, cruises: cruises, spaceOf: spaceOf, spacesOf: spacesOf, loadList: loadList, liftOrder: liftOrder, tankCap: tankCap, markIds: markIds, marksOk: marksOk, trackEach: trackEach, trackCap: trackCap, trackPlan: trackPlan, trackAdd: trackAdd, trackFits: trackFits, TRACK_R: TRACK_R, trackOf: trackOf, markOk: markOk, trackRadar: trackRadar, TASKS: TASKS, taskOf: taskOf, taskable: taskable, visNow: visNow, sightOf: sightOf, moveCells: moveCells, moveRoute: moveRoute, airTaken: airTaken, moveAllowance: moveAllowance,
   dist: dist, hexMid: hexMid, hexPts: hexPts, hexLeft: hexLeft, hexTop: hexTop, hexNeighbors: hexNeighbors, HEX_H: HEX_H, ROW_H: ROW_H, mapW: mapW, mapH: mapH, placeOf: placeOf, unitById: unitById, baseAt: baseAt, islandAt: islandAt,
   sensorOf: sensorOf, fuelCheck: fuelCheck, farmBoost: farmBoost, SEATS: SEATS, hasB: hasB, needsOf: needsOf, alsoOf: alsoOf, missingOf: missingOf, unlocked: unlocked, talentOf: talentOf, arrivalsFor: arrivalsFor, BUY_FIELD: BUY_FIELD, buyField: buyField, approverOf: approverOf, itemSeat: itemSeat, allBuys: allBuys, buildKey: buildKey, spendKey: spendKey, actKeys: actKeys, spendsOf: spendsOf, approvedSpend: approvedSpend, budgetLeft: budgetLeft, approveBlock: approveBlock, trimApprovals: trimApprovals, researchOf: researchOf, inZone: inZone, zoneCells: zoneCells, satUsed: satUsed, satShot: satShot, seatOfType: seatOfType, seatOrders: seatOrders, seatTeam: seatTeam, eventsFor: eventsFor, stateFromView: stateFromView, satTurn: satTurn, satBox: satBox, shootsAir: shootsAir, airborne: airborne, friendlyLand: friendlyLand,
   /* week 3 */

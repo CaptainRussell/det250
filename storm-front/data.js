@@ -142,7 +142,7 @@ var UPGRADES = {
   /* The first C-17 (27 Dec 2026: neither side starts with an airlifter) is its own first tier, Island bases is out and the rest moved down one (Captain Russell, 26 Dec 2026) */
   mobility: {side:"usa", branch:"reach", unit:"c17", count:1, art:"c17", name:"Rapid global mobility", text:"Your first C-17 joins your Main Base at once."},
   rapidbase:{side:"usa", branch:"reach", req:"mobility", art:"b-ace", name:"Rapid base build", text:"A RED HORSE team opens an Outpost the same day it starts, and an Outpost costs 3 supply."},
-  boom:     {side:"usa", branch:"reach", req:"rapidbase", art:"u-boom", name:"Tanker boom", text:"Each tanker refuels 3 aircraft a day, up from 2, and reaches 4 tiles, up from 3."},
+  boom:     {side:"usa", branch:"reach", req:"rapidbase", art:"u-boom", name:"Tanker boom", text:"Tankers have no fuel limit and never run out."},
   lift:     {side:"usa", branch:"reach", req:"boom", art:"u-lift", name:"Strategic airlift", text:"Each C-17 has 3 cargo spaces, up from 2."},
   /* the first E-3G took Persistent surveillance's place once each side started with a scout drone (Captain Russell, 27 Dec 2026) */
   awacs:    {side:"usa", branch:"info", unit:"e3", count:1, art:"e3", name:"Airborne early warning", text:"Your first E-3G joins your Main Base at once."},

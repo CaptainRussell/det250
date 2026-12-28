@@ -347,7 +347,10 @@ function pack(g, c) {
     g = N(43); const isl = E.SCENARIO.islands[0], ic = isl.cells[0]; add(g, "usa", "garrison", "Infantry 9", ic[0], ic[1]);
     ok(!E.UPGRADES.islbase && !E.fieldAt(g, "usa", ic[0], ic[1]), "Island bases is gone: an infantry unit alone is no runway"); g = N(43);
     { const c = byLabel(g, "usa", "C-17 1"), k = byLabel(g, "usa", "KC-46 1"); ok(E.cargoCap(g, c) === 2 && E.tankCap(g, "usa", k) === 2 && E.tankerReach(g, "usa") === 3, "two aboard, two refueled, 3 cells at the start");
-      give(g, "usa", { lift: 1, boom: 1 }); ok(E.cargoCap(g, c) === 3 && E.tankCap(g, "usa", k) === 3 && E.tankerReach(g, "usa") === 4 && E.tankerReach(g, "china") === 3, "Strategic airlift carries 3; Tanker boom refuels 3 and reaches 4");
+      give(g, "usa", { lift: 1, boom: 1 }); ok(E.cargoCap(g, c) === 3 && E.tankCap(g, "usa", k) === 2 && E.tankerReach(g, "usa") === 3 && E.endlessFuel(g, k) && !E.endlessFuel(g, c) && E.fuelCheck(g, k, [0, 0]) === null, "Strategic airlift carries 3; Tanker boom takes the fuel limit off tankers alone");
+      { const far = (boom) => { const h = N(44), t = byLabel(h, "usa", "KC-46 1"); if (boom) give(h, "usa", { boom: 1 }); h.units = h.units.filter(u => u.side === "usa" && u.id === t.id || !E.isAir(u) && u.type !== "hq9"); t.x = 0; t.y = 0; t.parked = false;
+          const r = E.resolve(h, {}); return r.events.some(x => x.k === "lost" && x.unit === t.id); };
+        ok(far(false) && !far(true), "a tanker far from every field is lost without Tanker boom, and flies on with it"); }
       const q1 = E.addUnit(g, "usa", "garrison", [c.x, c.y]), q2 = E.addUnit(g, "usa", "redhorse", [c.x, c.y]), sm = g.units.find(u => u.type === "patriot" && u.x === c.x && u.y === c.y);
       ok(E.loadWhy(g, "usa", c, [q1.id, q2.id]) === "" && E.lockCargo(g, "usa", c.id, [q1.id, q2.id]) && q1.aboard === c.id && q2.aboard === c.id, "an infantry unit and a RED HORSE team ride together");
       /* one at a time (his bug, 25 Dec 2026): the second slot was empty with no way to fill it */

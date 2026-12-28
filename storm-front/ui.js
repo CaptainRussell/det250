@@ -222,7 +222,7 @@ function oddsList(rows, max) {
 function stepChips(s) {
   return s.slice(1).filter(function (p) { return p[1]; }).map(function (p) { return '<span class="' + (p[1] > 0 ? "up" : "dn") + '">' + esc(p[0]) + " " + (p[1] > 0 ? "+" : "\u2212") + Math.abs(p[1]) + "%</span>"; }).join("");
 }
-/* a tanker refuels aircraft this close before the Tanker boom talent; live screens ask E.tankerReach */
+/* a tanker refuels aircraft this close; live screens ask E.tankerReach */
 var TREACH = 3;
 /* What each unit does, in a sentence (Captain Russell, 20 Dec 2026: one clear description for every item). */
 var SAT_TXT = "Photographs part of the map each day and shows the enemy there.";
@@ -417,6 +417,7 @@ function talented(g, u) {
   if (d.refuel) d.refuel = E.tankCap(g, u.side, u);
   if (d.carry) d.carry = E.cargoCap(g, u);
   if (d.kind === "air") { d.move += E.windMove(g); if (d.reach) d.reach = Math.max(0, d.reach + E.windFuel(g)); }   /* Tailwinds, Fuel shortage */
+  if (E.endlessFuel(g, u)) d.reach = "No limit";   /* Tanker boom */
   if (d.missile && r("relaunch")) d.missile = Object.assign({}, d.missile, {every: 1});
   return d;
 }

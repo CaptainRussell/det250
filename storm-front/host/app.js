@@ -33,6 +33,7 @@ function fresh(secs, map, days) {
 }
 /* Week 4: the plans and the snapshots the debrief replays (one after each day, the first at the start). */
 function upgrade(s) {
+  E.useMap(s.game.map, s.game.perks, s.game.turns);   /* the plans are checked against the match's own islands */
   if (!s.plans) s.plans = {usa: SFPlan.blank(), china: SFPlan.blank()};
   E.SIDES.forEach(function (sd) { SFPlan.fix(s.plans[sd]); });
   if (!s.planSecs) s.planSecs = 1500;
@@ -99,6 +100,54 @@ function pushWhite(cid) {
   net.send(cid, whiteState(cid)); wT[cid] = {dirty: false};
   setTimeout(function () { var w = wT[cid]; delete wT[cid]; if (w && w.dirty) pushWhite(cid); }, 600);
 }
+/* ---------- save and load a game (Captain Russell, 28 Dec 2026: stop a match and go on another day) ----------
+   Save game writes the whole match to one file, which any White Cell laptop can load. The clock comes back paused.
+   Phones and laptops are new to the room by then, so each seat remembers who held it (H.hold, seat -> {name, key})
+   and that person gets it back on joining. Computer seats stay computers. */
+var loadMsg = "", loadArmed = 0;
+function saveGame() {
+  var m = JSON.parse(JSON.stringify(H)), hold = Object.assign({}, H.hold), d = new Date(), day = H.phase === "plan" ? "planning" : "day" + H.game.turn;
+  Object.keys(H.seats).forEach(function (k) { var c = H.clients[H.seats[k]]; if (c && !isTP(k)) { hold[k] = {name: c.name, key: c.key || ""}; delete m.seats[k]; } else if (!c) delete m.seats[k]; });
+  m.hold = hold; m.left = leftMs(); m.deadline = null; m.clients = {}; delete m.loaded;
+  var blob = new Blob([JSON.stringify({app: "storm-front", kind: "saved-game", saved: d.toISOString(), match: m})], {type: "application/json"}), a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "storm-front-" + H.code + "-" + day + "-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".json";
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+/* the match in a saved file, checked and ready to run, or a sentence on what is wrong with it */
+function readSave(text) {
+  var f; try { f = JSON.parse(text, function (k, v) { return typeof v === "string" ? v.replace(/</g, "\u2039") : v; }); } catch (e) { f = null; }   /* no markup from a file */
+  var m = f && f.app === "storm-front" && f.kind === "saved-game" && f.match;
+  if (!m || !m.game || ["plan", "orders", "replay", "over"].indexOf(m.phase) < 0) return "That file isn't a saved Storm Front game.";
+  if (m.v !== 2 || !m.game.upgrades || !E.mapFits(m.game)) return "That game was saved on an older version of Storm Front and can't be opened any more.";
+  try {
+    m = upgrade(Object.assign(fresh(), m));
+    m.code = /^[A-Z]{4}$/.test(m.code) ? m.code : code4();
+    m.clients = {}; Object.keys(m.seats).forEach(function (k) { if (m.seats[k] !== TP) delete m.seats[k]; });
+    if (Object.keys(m.seats).length) m.clients[TP] = {name: "Computer", key: "", seen: now(), bot: true};
+    m.deadline = null; if (m.phase === "plan" || m.phase === "orders") m.left = m.left > 0 ? m.left : 60000; else m.left = null;
+    E.SIDES.forEach(function (s) { E.view(m.game, s, m.drafts[s], m.drafts[E.OTHER[s]]); });
+    m.loaded = true; m.view = "white"; return m;
+  } catch (e) { return "That file is damaged and can't be opened."; }
+  finally { E.useMap(H.game.map, H.game.perks, H.game.turns); }
+}
+function loadGame(text) {
+  var m = readSave(text);
+  if (typeof m !== "string") {
+    try { localStorage.setItem(KEY, JSON.stringify(m)); save = function () {}; location.reload(); return; }   /* the match on screen must not save over it */
+    catch (e) { m = "This browser has no room left to open the game. Clear its site data or use another browser."; }
+  }
+  loadMsg = m; render();
+}
+/* a person who joins gets the seats they held when the game was saved, by Storm HQ profile or by the name a guest typed */
+function giveBack(cid) {
+  var c = H.clients[cid]; if (!H.hold || !c || c.white) return;
+  Object.keys(H.hold).forEach(function (k) {
+    var w = H.hold[k], mine = w.key ? w.key === c.key : !c.key && w.name.trim().toLowerCase() === c.name.trim().toLowerCase(), sd = sideOf(cid);
+    if (mine && (!sd || sd === sideOfSeat(k)) && (!H.clients[H.seats[k]] || isTP(k))) { H.seats[k] = cid; delete H.hold[k]; }
+  });
+}
 function pushAll() { Object.keys(H.clients).forEach(push); save(); render(); }
 function err(cid, text) { if (net) net.send(cid, {t: "err", text: text}); }
 
@@ -112,6 +161,7 @@ function onMsg(cid, m) {
     if (white) Object.keys(H.seats).forEach(function (k) { if (H.seats[k] === cid) delete H.seats[k]; });
     H.clients[cid] = {name: String(m.name || (white ? "White Cell screen" : "Cadet")).slice(0, 40), key: String(m.key || "").slice(0, 40), seen: now()};
     if (white) { H.clients[cid].white = true; H.clients[cid].ok = wasOk; }
+    giveBack(cid);
     return pushAll();
   }
   if (!c) return err(cid, "Join the room first.");
@@ -125,7 +175,7 @@ function onMsg(cid, m) {
     if (m.take) {
       if (H.seats[sk] && H.seats[sk] !== cid && H.clients[H.seats[sk]] && !isTP(sk)) return err(cid, "Someone already has that seat.");
       if (sd && sd !== p[0]) return err(cid, "One device plays one side. Leave your " + NAME[sd] + " seats first.");
-      H.seats[sk] = cid;
+      H.seats[sk] = cid; if (H.hold) delete H.hold[sk];
     } else if (H.seats[sk] === cid) delete H.seats[sk];
     return pushAll();
   }
@@ -334,7 +384,7 @@ function startTurn() {
   });
   /* the after action review starts from where the staffs put their Main Bases */
   if (H.game.turn === 1) H.snaps = [SFPlan.snap(H.game)];
-  H.phase = "orders"; H.left = null; H.deadline = now() + daySecs() * 1000;
+  H.loaded = false; H.phase = "orders"; H.left = null; H.deadline = now() + daySecs() * 1000;
   H.drafts = {usa: blank(), china: blank()};
   botDraft();
   pushAll(); SFFX.banner("Day " + H.game.turn + " of " + H.game.turns, "Orders are open", "gold");
@@ -454,16 +504,18 @@ function planProg() {
 var QUICK_DAYS = 3, QUICK_SECS = 120;
 function daySecs() { return H.quick !== false && H.game.turn <= QUICK_DAYS ? Math.min(H.secs, QUICK_SECS) : H.secs; }
 function secsSel() { return '<label class="fld">Order time per day <select data-act="secs">' + [120, 180, 240, 300].map(function (s) { return '<option value="' + s + '"' + (H.secs === s ? " selected" : "") + ">" + s / 60 + " minutes</option>"; }).join("") + "</select></label>" + (H.game && H.game.turn <= QUICK_DAYS ? '<label class="chk"><input type="checkbox" data-act="quick"' + (H.quick !== false ? " checked" : "") + "> 2 minutes for days 1 to " + QUICK_DAYS + "</label>" : ""); }
+var SAVE_BTN = '<button type="button" class="btn sm" data-act="savegame">Save game</button>';
 function phaseCard() {
-  var ph = H.phase, h = '<section class="card"><h3>' + phaseTitle() + "</h3>";
+  var ph = H.phase, h = '<section class="card"><h3>' + phaseTitle() + "</h3>" + (loadMsg ? '<p class="banner">' + esc(loadMsg) + "</p>" : "");
+  if (H.loaded && !WATCHING && ph !== "lobby" && ph !== "over") h += '<p class="banner ok">Game loaded. Everyone rejoins with room code <b>' + esc(H.code) + "</b> and gets their seat back." + (H.left != null ? " Resume the clock when they're in." : "") + "</p>";
   if (ph === "lobby") h += '<label class="fld">Planning time <select data-act="plansecs">' + [600, 900, 1200, 1500, 1800].map(function (v) { return '<option value="' + v + '"' + (H.planSecs === v ? " selected" : "") + ">" + v / 60 + " minutes</option>"; }).join("") + "</select></label>" +
-    '<div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Intro brief</a></div>';
-  if (ph === "plan") h += planProg() + '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button></div>' +
+    '<div class="row"><button type="button" class="btn go" data-act="plan">Start planning</button><button type="button" class="btn sm" data-act="loadgame">Load a saved game</button><a class="btn sm" href="../brief/" target="_blank" rel="noopener">Intro brief</a></div>';
+  if (ph === "plan") h += planProg() + '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more5">+5 minutes</button>' + SAVE_BTN + '</div>' +
     secsSel() + '<div class="row"><button type="button" class="btn go" data-act="start">Start day 1</button></div>';
   /* the clock holds while the day plays on this laptop (Captain Russell, 21 Dec 2026): the next day can't start until the
      playback ends (Skip on the caption bar ends it at once) */
-  if (ph === "replay") h += secsSel() + '<div class="row">' + (!WATCHING && SFFX.busy() ? '<button type="button" class="btn go" disabled>Playing back day ' + (H.game.turn - 1) + "...</button></div><p class=\"note\">Start day " + H.game.turn + " opens when the playback ends. Skip on the caption bar ends it now.</p>" : '<button type="button" class="btn go" data-act="start">Start day ' + H.game.turn + "</button></div>");
-  if (ph === "orders") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more">+1 minute</button>' +
+  if (ph === "replay") h += secsSel() + '<div class="row">' + (!WATCHING && SFFX.busy() ? '<button type="button" class="btn go" disabled>Playing back day ' + (H.game.turn - 1) + "...</button></div><p class=\"note\">Start day " + H.game.turn + " opens when the playback ends. Skip on the caption bar ends it now.</p>" : SAVE_BTN + '<button type="button" class="btn go" data-act="start">Start day ' + H.game.turn + "</button></div>");
+  if (ph === "orders") h += '<div class="row"><button type="button" class="btn sm" data-act="pause">' + (H.left != null ? "Resume clock" : "Pause clock") + '</button><button type="button" class="btn sm" data-act="more">+1 minute</button>' + SAVE_BTN +
     '<button type="button" class="btn sm go" data-act="resolve">Resolve now</button></div>';
   if (ph === "over" && !SFFX.busy()) h += '<p class="note">' + esc(E.resultOf(H.game)) + ". " + H.game.vp.usa + " to " + H.game.vp.china + ".</p>";
   if (ph === "orders" || ph === "replay") h += planProg();
@@ -527,7 +579,7 @@ function seatBoard(ro) {
   return '<div class="seatboard">' + E.SIDES.map(function (s) {
     return '<div class="sbcol"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + "</p>" + E.SEATS.map(function (st) {
       var k = s + ":" + st.id, c = H.clients[H.seats[k]];
-      return '<div class="sbrow"><span>' + esc(st.name.split(" /")[0]) + "</span>" + (c && c.bot ? SFUI.robot(22) : c && c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + (c ? (c.bot ? "Computer" : esc(c.name)) : '<small>Open</small>') + "</b>" +
+      return '<div class="sbrow"><span>' + esc(st.name.split(" /")[0]) + "</span>" + (c && c.bot ? SFUI.robot(22) : c && c.key && window.D250Profile ? D250Profile.face(c.key, 22) : "") + "<b>" + (c ? (c.bot ? "Computer" : esc(c.name)) : '<small>' + (H.hold && H.hold[k] ? "Waiting for " + esc(H.hold[k].name) : "Open") + "</small>") + "</b>" +
         (c && !ro && !WATCHING ? '<button type="button" class="lnk" data-act="kick" data-seat="' + esc(k) + '">Free</button>' : "") + "</div>";
     }).join("") + "</div>";
   }).join("") + "</div>";
@@ -616,7 +668,7 @@ function panelHtml() {
   var h = balanceCard() + phaseCard();
   if (!over) h += '<section class="card injc"><h3>Injects</h3><p class="note">' + (H.game.deck || []).length + ' cards left.</p>' +
     '<button type="button" class="btn sm" data-act="inject">Release the next inject now</button></section>';
-  return h + (over ? "" : roomCard()) + seatsCard() + whiteCard() + '<div class="row wroom"><button type="button" class="btn sm" data-act="savefile" title="Every day\'s orders and the seed, for a playtest report">Save match file</button>' + end + "</div>";
+  return h + (over ? "" : roomCard()) + seatsCard() + whiteCard() + '<div class="row wroom"><button type="button" class="btn sm" data-act="savegame">Save game</button><button type="button" class="btn sm" data-act="loadgame">Load a saved game</button>' + end + "</div>";
 }
 /* The lobby board (20 Dec 2026): before day 1 the White Cell screen shows the room, not the map, so a projector never
    shows the map early. */
@@ -645,7 +697,11 @@ function onPanel(act, t) {
     return pushAll(); }
   if (act === "wc-copy") { try { navigator.clipboard.writeText(watchUrl()); t.textContent = "Copied"; } catch (e) {} return; }
   if (act === "inject") return releaseInject();
-  if (act === "savefile") return $("saveBtn").click();
+  if (act === "savegame") return saveGame();
+  if (act === "loadgame") {
+    if (H.phase !== "lobby" && now() - loadArmed > 4000) { loadArmed = now(); t.textContent = "Press again: it replaces this match"; setTimeout(function () { if (t.isConnected) t.textContent = "Load a saved game"; }, 4000); return; }
+    loadArmed = 0; return $("loadFile").click();
+  }
   if (act === "end") {
     if (now() - endArmed > 3000) { endArmed = now(); t.textContent = "Press again to end and score the match"; setTimeout(function () { if (t.isConnected) t.textContent = "End the match now"; }, 3000); return; }
     endArmed = 0; return endMatch();
@@ -668,7 +724,7 @@ function onPanel(act, t) {
   if (act === "opord") return PL.showDoc(SFPlan.briefDoc(H.plans[t.dataset.side], t.dataset.side));
   if (act && act.indexOf("p-") === 0) return PL.act(act, t);
   if (act === "resolve") return resolveTurn();
-  if (act === "pause") { if (H.left != null) { H.deadline = now() + H.left; H.left = null; } else { H.left = leftMs(); } return pushAll(); }
+  if (act === "pause") { H.loaded = false; if (H.left != null) { H.deadline = now() + H.left; H.left = null; } else { H.left = leftMs(); } return pushAll(); }
   if (act === "more") { if (H.left != null) H.left += 60000; else H.deadline += 60000; return pushAll(); }
   if (act === "map-deal") return setMap(true);
   if (act === "map-kind") { if (mapPick().kind === t.dataset.v) return; mapPick().kind = t.dataset.v; return setMap(); }
@@ -740,13 +796,9 @@ $("resetBtn").addEventListener("click", function () {
   if (mp) H.mapPick = {kind: "random", layout: mp.layout, n: mp.n};
   save(); location.reload();
 });
-/* Save match file (week 6): the whole match as JSON for a playtest report. Turn by turn orders plus the seed
-   replay it exactly with SFEngine (same orders and seed, same result). */
-$("saveBtn").addEventListener("click", function () {
-  var blob = new Blob([JSON.stringify({app: "storm-front", saved: new Date().toISOString(), room: H.code, game: H.game, plans: H.plans || null}, null, 1)], {type: "application/json"});
-  var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-  a.download = "storm-front-" + H.code + "-turn" + H.game.turn + ".json"; document.body.appendChild(a); a.click();
-  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+$("loadFile").addEventListener("change", function () {
+  var f = this.files[0]; this.value = ""; if (!f) return;
+  var r = new FileReader(); r.onload = function () { loadGame(String(r.result)); }; r.readAsText(f);
 });
 $("legend").innerHTML = SFUI.legendHtml();
 
@@ -755,7 +807,7 @@ var net = null;
 var WCID = "d250-storm-front-wcid", wLast = "";
 function wGate(html) {
   var g = $("wgate");
-  ["viewSeg", "saveBtn", "turnTxt", "clock", "score"].forEach(function (id) { if ($(id)) $(id).style.visibility = html ? "hidden" : ""; });
+  ["viewSeg", "turnTxt", "clock", "score"].forEach(function (id) { if ($(id)) $(id).style.visibility = html ? "hidden" : ""; });
   if (html) $("roomTxt").textContent = (H.code ? "Room " + H.code + " · " : "") + "White Cell screen";
   if (!html) { if (g) g.hidden = true; document.querySelector(".sfhost .layout").hidden = false; return; }
   if (!g) { g = document.createElement("section"); g.id = "wgate"; g.className = "wgate"; document.querySelector(".sfhost .toolbar").after(g); }
