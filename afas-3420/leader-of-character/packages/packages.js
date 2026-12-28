@@ -1,5 +1,5 @@
 /* Printed board packages for A Leader of Character: six Letter pages for each made-up candidate, drawn from ../officers.js.
- * ?who=harlow opens one officer; no ?who shows all three. Every page says it's fictional, and none of them carries a
+ * ?who=hayes opens one officer; no ?who shows all three. Every page says it's fictional, and none of them carries a
  * seal, an ID number or a signature. The layouts follow the real forms so cadets learn where to look. */
 (function () {
   'use strict';
@@ -26,7 +26,7 @@
 
   const sec = (t) => `<h3>*****${t}*****</h3>`;
   const surf = (o) => P(o, 3, 'surf', `<div class="row"><span>SINGLE UNIT RETRIEVAL FORMAT (SURF)</span><span>Mock-up. ID numbers, birth date and contact information left out.</span></div>
-    <table class="kv"><tr><td>Name: LTC ${up(o.last)} ${up(o.first)} ${o.mi}</td><td>Duty Title: ${up(o.job)}</td></tr><tr><td>DAFSC: ${o.afsc}</td><td>Core Flag: 17S</td></tr><tr><td>DOR: ${up(o.ranks[4])}</td><td>Comm Src: ${up(o.source)}</td></tr><tr><td>Dependents: ${{ harlow: '03', okafor: '01 (JOIN SPOUSE)', pruitt: '01' }[o.id]}</td><td>Duty Status: 00-PRESENT FOR DUTY</td></tr></table>
+    <table class="kv"><tr><td>Name: LTC ${up(o.last)} ${up(o.first)} ${o.mi}</td><td>Duty Title: ${up(o.job)}</td></tr><tr><td>DAFSC: ${o.afsc}</td><td>Core Flag: 17S</td></tr><tr><td>DOR: ${up(o.ranks[4])}</td><td>Comm Src: ${up(o.source)}</td></tr><tr><td>Dependents: ${{ hayes: '03', cole: '01 (JOIN SPOUSE)', price: '01' }[o.id]}</td><td>Duty Status: 00-PRESENT FOR DUTY</td></tr></table>
     ${sec('SERVICE DATES')}<table><tr>${['2LT', '1LT', 'CPT', 'MAJ', 'LTC'].map((r) => `<th>${r}</th>`).join('')}</tr><tr>${o.ranks.map((r) => `<td>${up(r)}</td>`).join('')}</tr></table>
     ${sec('PME INFORMATION')}<table><tr><th>COURSE</th><th>METHOD</th><th>YR</th></tr>${o.pme.map(([c, m, y]) => `<tr><td>${up(c)}</td><td>${m === 'In residence' ? 'RESIDENCE' : 'NONRESIDENCE'}</td><td>${y}</td></tr>`).join('')}</table>
     ${sec('ACADEMIC INFORMATION')}<table><tr><th>DEGREE</th><th>ACADEMIC SPECIALTY</th><th>YR</th></tr>${o.edu.map(([d, s, y]) => `<tr><td>${d[0] === 'B' ? 'BAC' : 'MAS'}</td><td>${up(s)}</td><td>${y}</td></tr>`).join('')}</table>
@@ -49,7 +49,7 @@
     <div class="score"><b>${f.total}</b><span>${f.cat}<small>Composite score. 75 passes, and 90 is Excellent.</small></span></div>
     <table><tr><th>Component</th><th>Event</th><th>Result</th><th>Points</th><th>Out of</th></tr>${[['Cardio', '2-mile run', f.run, 50], ['Strength', 'Hand-release push-ups', f.push, 15], ['Endurance', 'Sit-ups', f.sit, 15], ['Body composition', 'Waist-to-height ratio', f.whtr, 20]].map(([c, e, r, m]) => `<tr><td>${c}</td><td>${e}</td><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${m}</td></tr>`).join('')}</table>
     <h2>Assessment history</h2><table><tr><th>Date</th><th>Composite</th><th>Category</th></tr>${[[f.date, f.total]].concat(f.prev).map(([d, s]) => `<tr><td>${d}</td><td>${(+s).toFixed(1)}</td><td>${s >= 90 ? 'Excellent' : 'Satisfactory'}</td></tr>`).join('')}</table><p class="note">Assessments before March 2026 used the older scoring, so compare the category and not the exact number.</p>
-    <h2>Board notes</h2><div class="lines">${['One strength in this package', 'One concern', 'One thing it doesn\'t tell you'].map((t) => `<p>${t}</p><i></i><i></i>`).join('')}</div>`); };
+    <h2>Your notes</h2><div class="lines">${['One strength in this package', 'One concern', 'One thing it doesn\'t tell you'].map((t) => `<p>${t}</p><i></i><i></i>`).join('')}</div>`); };
 
   const show = O.list.filter((o) => !want || o.id === want);
   $('#pages').innerHTML = show.map((o) => [letter, timeline, surf, opb, cite, fit].map((f) => f(o)).join('')).join('');

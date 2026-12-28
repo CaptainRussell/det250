@@ -6,9 +6,9 @@
  * numbers and the quotes. Keep it that way, and never paste text from a real evaluation, SURF or decoration in here.
  * All three work in the 67th Cyberspace Wing, so one wing commander ranked all of them out of the same 14.
  * Training follows the Cyberwarfare lesson: about 6 months at Keesler, then 3 months at Hurlburt Field for a 17SB (39 IOS) or
- * another year at Lackland for a 17SA (39 IOS Det 1). Pruitt went through before UCT opened in 2010.
+ * another year at Lackland for a 17SA (39 IOS Det 1). Price went through before UCT opened in 2010.
  * career: [from, to, duty title, short place, full place, short title, length of a school].
- * PFRA points come from pfra/pfra-scoring-data.json (Harlow and Okafor score as 35 to 39, Pruitt as 40 to 44).
+ * PFRA points come from pfra/pfra-scoring-data.json (Hayes and Cole score as 35 to 39, Price as 40 to 44).
  */
 window.OFFICERS = {
   board: { unit: '250th Cyberspace Operations Squadron', short: '250 COS', base: 'JBSA-Lackland, Texas', date: '20 Jan 2027' },
@@ -23,7 +23,7 @@ window.OFFICERS = {
   },
   list: [
     {
-      id: 'harlow', last: 'Harlow', first: 'Daniel', mi: 'R', art: 'art/harlow.svg', sex: 'M', age: 39, he: 'he',
+      id: 'hayes', last: 'Hayes', first: 'Daniel', mi: 'R', art: '../squadron/art/hayes.svg', sex: 'M', age: 39, he: 'he',
       job: 'Chief, Current Operations', org: '567th Cyberspace Operations Group', base: 'JBSA-Lackland, Texas', since: 'Jul 2024', afsc: '17S4A', source: 'AFROTC, 2010',
       strat: ['#1/14', 'Wing Lt Cols'], rater: '#1/4 Gp Lt Cols', deploy: 2, years: 16,
       dates: [['2d Lt', 2010.4], ['1st Lt', 2012.4], ['Capt', 2014.4], ['Maj', 2020.3], ['Lt Col', 2025.6]], ranks: ['May 2010', 'May 2012', 'May 2014', 'Apr 2020', 'Aug 2025'],
@@ -52,19 +52,19 @@ window.OFFICERS = {
       by: ['MARCUS D. ELLERY', 'Col, USAF', 'Commander, 567th Cyberspace Operations Group'],
       opb: {
         desc: 'Leads 45 members who plan and direct cyberspace operations for 4 squadrons. Runs the group\'s 24-hour operations floor, builds the daily tasking order and advises the group commander on mission risk.',
-        mission: 'Lt Col Harlow directed 212 cyberspace missions in support of 3 combatant commands with zero mission aborts. He cut the group\'s mission planning cycle from 10 days to 6, which opened 31 more mission windows and set the standard for the wing.',
-        people: 'Lt Col Harlow set demanding standards for 45 members and met every operations goal. He rebuilt the crew schedule around mission demand and personally reviewed 100% of mission products before release.',
-        resources: 'He managed a $6.2M operations budget with no findings. Lt Col Harlow retired 2 outdated planning tools and moved $480K to mission needs, ending the year with every requirement funded.',
+        mission: 'Lt Col Hayes directed 212 cyberspace missions in support of 3 combatant commands with zero mission aborts. He cut the group\'s mission planning cycle from 10 days to 6, which opened 31 more mission windows and set the standard for the wing.',
+        people: 'Lt Col Hayes set demanding standards for 45 members and met every operations goal. He rebuilt the crew schedule around mission demand and personally reviewed 100% of mission products before release.',
+        resources: 'He managed a $6.2M operations budget with no findings. Lt Col Hayes retired 2 outdated planning tools and moved $480K to mission needs, ending the year with every requirement funded.',
         improve: 'He built an automated tasking tracker that removed 1,400 hours of manual work a year. Two sister groups adopted it. His inspection preparation plan earned a "highly effective" rating.',
         hlr: 'My #1 of 14 lieutenant colonels. No one in this wing gets more done. Send to Air War College in residence and give him a squadron now!' },
       cite: { medal: 'MSM', sub: '(FIRST OAK LEAF CLUSTER)', rank: 'MAJOR', kind: 'MERITORIOUS SERVICE', dates: '6 July 2022 to 28 June 2024', given: '12 June 2024', by: ['GREGORY P. HALVERSEN', 'Major General, USAF', 'Director, Cyberspace Operations'],
-        text: 'Major Daniel R. Harlow distinguished himself by outstanding service as Branch Chief, Cyberspace Operations Division, Headquarters United States Air Force, the Pentagon, Washington, District of Columbia. During this period, Major Harlow led the budget defense for a 900 million dollar cyberspace weapon system portfolio, answering 140 congressional inquiries without a single late response. He wrote the staffing plan that moved 220 positions to the units that needed them most, and he rebuilt a stalled acquisition schedule, delivering a new mission platform 5 months early. Finally, he briefed senior leaders 60 times, and his analysis shaped the service\'s five-year plan for cyberspace forces. The singularly distinctive accomplishments of Major Harlow reflect great credit upon himself and the United States Air Force.' },
-      say: ['We hit every goal we had. I\'m not sure Lt Col Harlow knows my name.', 'Four of us asked to move this year.'], sayShort: 'Hits every goal, but four people asked to leave',
+        text: 'Major Daniel R. Hayes distinguished himself by outstanding service as Branch Chief, Cyberspace Operations Division, Headquarters United States Air Force, the Pentagon, Washington, District of Columbia. During this period, Major Hayes led the budget defense for a 900 million dollar cyberspace weapon system portfolio, answering 140 congressional inquiries without a single late response. He wrote the staffing plan that moved 220 positions to the units that needed them most, and he rebuilt a stalled acquisition schedule, delivering a new mission platform 5 months early. Finally, he briefed senior leaders 60 times, and his analysis shaped the service\'s five-year plan for cyberspace forces. The singularly distinctive accomplishments of Major Hayes reflect great credit upon himself and the United States Air Force.' },
+      say: ['We hit every goal we had. I\'m not sure Lt Col Hayes knows my name.', 'Four of us asked to move this year.'], sayShort: 'Hits every goal, but four people asked to leave',
       hid: 'Found an error in his own award package that made him look better, and sent it back before anyone else saw it.', hidShort: 'Corrected an award that made him look too good',
       bars: [92, 24, 96],
     },
     {
-      id: 'okafor', last: 'Okafor', first: 'Grace', mi: 'N', art: 'art/okafor.svg', sex: 'F', age: 38, he: 'she',
+      id: 'cole', last: 'Cole', first: 'Grace', mi: 'N', art: '../squadron/art/cole.svg', sex: 'F', age: 38, he: 'she',
       job: 'Director of Operations', org: '835th Cyberspace Operations Squadron', base: 'Scott AFB, Illinois', since: 'Jun 2024', afsc: '17S4B', source: 'AFROTC, 2010',
       strat: ['#4/14', 'Wing Lt Cols'], rater: '#2/4 Gp Lt Cols', deploy: 1, years: 16,
       dates: [['2d Lt', 2010.4], ['1st Lt', 2012.4], ['Capt', 2014.4], ['Maj', 2020.6], ['Lt Col', 2025.9]], ranks: ['May 2010', 'May 2012', 'May 2014', 'Aug 2020', 'Dec 2025'],
@@ -82,29 +82,29 @@ window.OFFICERS = {
       deps: [[2015.7, 2016.2, 'Al Udeid AB, Qatar', 'Sep 2015 to Mar 2016', 'Network Defense Lead']],
       decs: [['MSM', 0, '2022'], ['ASCOM', 2, '2024'], ['ASAM', 1, '2014']],
       pfra: { date: '9 Sep 2026', run: ['17:40', 48], push: [30, 12], sit: [39, 13], whtr: ['0.51', 18], total: 91, cat: 'Excellent', prev: [['11 Sep 2025', 92.4], ['20 Aug 2024', 90.8]] },
-      family: 'Mil-to-mil. Her husband is a major who flies the KC-135. One son, 4.', next: 'Lead a squadron, then go back to teaching.', plan: 'Sit down with all 140 people in the first 90 days.',
+      family: 'Mil-to-mil. Her husband is a major who flies the KC-135. One son, 4.', next: 'Lead a squadron, then go back to teaching.', plan: 'Sit down with all 40 people in the first 90 days.',
       letter: [
         ['Family', 'My husband, James, is a major who flies the KC-135 here at Scott. We\'re mil-to-mil, so every move takes two assignment teams and some luck. Our son is 4. If I\'m picked, James will follow when he can, and we\'ve already talked about what a year apart would look like.'],
         ['Career', 'My favorite assignment was teaching new lieutenants at Keesler. I want to lead a squadron, then go back to the schoolhouse and help build the next group of cyber officers. I still owe myself Air War College.'],
         ['Health', 'I lift three days a week and run with the squadron on Fridays. It\'s also when I hear what\'s really going on.'],
-        ['If I get the squadron', 'I\'d spend the first 90 days sitting down with all 140 people before I changed anything big. Half of the people who can leave this year are planning to, and I want to hear why from them.']],
+        ['If I get the squadron', 'I\'d spend the first 90 days sitting down with all 40 people before I changed anything big. Half of the people who can leave this year are planning to, and I want to hear why from them.']],
       quote: 'If they know you\'ll show up for them, they\'ll show up for the mission.',
       by: ['MARCUS D. ELLERY', 'Col, USAF', 'Commander, 567th Cyberspace Operations Group'],
       opb: {
         desc: 'Second in charge of a 120-member squadron. Directs daily operations for 3 cyber protection teams that hunt for intruders on military networks, and answers for their training, readiness and a $2.1M budget.',
-        mission: 'Lt Col Okafor led 24 defensive missions for 4 combatant commands. Her teams found and removed 9 intrusions and kept 3 deployed task forces connected during exercises and real-world operations.',
-        people: 'Lt Col Okafor turned the squadron into the place people ask to go. Reenlistment hit 91%, the best on base two years in a row. She mentored 4 officers who were picked for school and 6 members who promoted early.',
-        resources: 'She stretched a $2.1M budget to fund 22 certifications and a break room built by volunteers. Lt Col Okafor worked with the base to share training space and saved $85K in travel.',
-        improve: 'Lt Col Okafor rebuilt analyst training around small teams and shortened initial qualification by 3 weeks. Her sponsor program for new arrivals was adopted by 5 units on base.',
+        mission: 'Lt Col Cole led 24 defensive missions for 4 combatant commands. Her teams found and removed 9 intrusions and kept 3 deployed task forces connected during exercises and real-world operations.',
+        people: 'Lt Col Cole turned the squadron into the place people ask to go. Reenlistment hit 91%, the best on base two years in a row. She mentored 4 officers who were picked for school and 6 members who promoted early.',
+        resources: 'She stretched a $2.1M budget to fund 22 certifications and a break room built by volunteers. Lt Col Cole worked with the base to share training space and saved $85K in travel.',
+        improve: 'Lt Col Cole rebuilt analyst training around small teams and shortened initial qualification by 3 weeks. Her sponsor program for new arrivals was adopted by 5 units on base.',
         hlr: 'The commander every Airman hopes to work for. My #4 of 14 lieutenant colonels. Ready for squadron command, then Air War College!' },
       cite: { medal: 'MSM', sub: '', rank: 'MAJOR', kind: 'MERITORIOUS SERVICE', dates: '15 June 2020 to 10 June 2022', given: '24 May 2022', by: ['DIANE K. ROURKE', 'Colonel, USAF', 'Commander, 67th Cyberspace Wing'],
-        text: 'Major Grace N. Okafor distinguished herself by outstanding service as Assistant Director of Operations, 837th Cyberspace Operations Squadron, 567th Cyberspace Operations Group, 67th Cyberspace Wing, Scott Air Force Base, Illinois. During this period, Major Okafor led 90 members through the squadron\'s busiest two years on record, supporting 42 defensive missions while protecting time for training and family. When more Airmen than usual decided to leave, she met with every one of them, fixed the 12 problems they raised most, and convinced 19 of them to stay. She also built a family readiness team that supported 41 households during deployments and the pandemic. Finally, her instructor upgrade program doubled the number of qualified analyst trainers in 14 months. The singularly distinctive accomplishments of Major Okafor reflect great credit upon herself and the United States Air Force.' },
-      say: ['My mom got sick, and I was on a plane home that night.', 'I\'d follow Lt Col Okafor anywhere.'], sayShort: 'People would follow her anywhere',
+        text: 'Major Grace N. Cole distinguished herself by outstanding service as Assistant Director of Operations, 837th Cyberspace Operations Squadron, 567th Cyberspace Operations Group, 67th Cyberspace Wing, Scott Air Force Base, Illinois. During this period, Major Cole led 90 members through the squadron\'s busiest two years on record, supporting 42 defensive missions while protecting time for training and family. When more Airmen than usual decided to leave, she met with every one of them, fixed the 12 problems they raised most, and convinced 19 of them to stay. She also built a family readiness team that supported 41 households during deployments and the pandemic. Finally, her instructor upgrade program doubled the number of qualified analyst trainers in 14 months. The singularly distinctive accomplishments of Major Cole reflect great credit upon herself and the United States Air Force.' },
+      say: ['My mom got sick, and I was on a plane home that night.', 'I\'d follow Lt Col Cole anywhere.'], sayShort: 'People would follow her anywhere',
       hid: 'Signed off a training record that wasn\'t finished, so an Airman could make a deployment.', hidShort: 'Signed a training record that wasn\'t finished',
       bars: [26, 95, 78],
     },
     {
-      id: 'pruitt', last: 'Pruitt', first: 'Owen', mi: 'T', art: 'art/pruitt.svg', sex: 'M', age: 42, he: 'he',
+      id: 'price', last: 'Price', first: 'Owen', mi: 'T', art: '../squadron/art/price.svg', sex: 'M', age: 42, he: 'he',
       job: 'Chief, Training and Readiness', org: '867th Cyberspace Operations Group', base: 'Fort Meade, Maryland', since: 'Aug 2024', afsc: '17S4B', source: 'OTS, 2009 (prior SSgt)',
       strat: ['#9/14', 'Wing Lt Cols'], rater: '#3/4 Gp Lt Cols', deploy: 3, years: 22,
       dates: [['SSgt', 2007.8], ['2d Lt', 2009.7], ['1st Lt', 2011.7], ['Capt', 2013.7], ['Maj', 2019.9], ['Lt Col', 2025.8]], ranks: ['Sep 2009', 'Sep 2011', 'Sep 2013', 'Nov 2019', 'Oct 2025'],
@@ -132,13 +132,13 @@ window.OFFICERS = {
       by: ['THOMAS J. BRANDVOLD', 'Col, USAF', 'Commander, 867th Cyberspace Operations Group'],
       opb: {
         desc: 'Leads 26 members responsible for crew training and readiness reporting across 4 squadrons. Manages the qualification of 380 operators and advises the group commander on readiness for tasked missions.',
-        mission: 'Lt Col Pruitt raised group readiness from 71% to 84% during the heaviest deployment year since the group stood up. He qualified 118 operators and filled 3 short-notice combatant command taskings.',
-        people: 'Lt Col Pruitt met with each of his 26 members every month. 5 of 6 eligible sergeants earned promotion, and 3 Airmen crossed into cyber after he coached them through the application.',
-        resources: 'He ran a $1.4M training budget and gave back $60K he couldn\'t justify. Lt Col Pruitt reworked the range schedule to share 400 hours with a joint partner.',
-        improve: 'Lt Col Pruitt found that 2 squadrons were counting expired qualifications and corrected the report to higher headquarters. He then rewrote the checklist so it can\'t happen again.',
+        mission: 'Lt Col Price raised group readiness from 71% to 84% during the heaviest deployment year since the group stood up. He qualified 118 operators and filled 3 short-notice combatant command taskings.',
+        people: 'Lt Col Price met with each of his 26 members every month. 5 of 6 eligible sergeants earned promotion, and 3 Airmen crossed into cyber after he coached them through the application.',
+        resources: 'He ran a $1.4M training budget and gave back $60K he couldn\'t justify. Lt Col Price reworked the range schedule to share 400 hours with a joint partner.',
+        improve: 'Lt Col Price found that 2 squadrons were counting expired qualifications and corrected the report to higher headquarters. He then rewrote the checklist so it can\'t happen again.',
         hlr: 'Solid, experienced officer with deep combat communications background. #9 of 14 lieutenant colonels. Consider for squadron command.' },
       cite: { medal: 'BSM', sub: '', rank: 'FIRST LIEUTENANT', kind: 'MERITORIOUS ACHIEVEMENT', dates: '9 February 2012 to 4 September 2012', given: '30 October 2012', by: ['WALTER H. STRAND', 'Brigadier General, USAF', 'Commander, 451st Air Expeditionary Wing'],
-        text: 'First Lieutenant Owen T. Pruitt distinguished himself by meritorious achievement as Combat Communications Element Lead, Kandahar Airfield, Afghanistan, while engaged in ground operations against the enemy. During this period, Lieutenant Pruitt led 14 Airmen who installed and defended communications at 6 forward operating locations. When a rocket attack cut the airfield\'s primary link and wounded 2 members of his team, he moved them to cover, gave first aid until medics arrived, and then restored service to the medical evacuation radio net in 38 minutes. His team completed 57 convoys without losing a member. The exemplary leadership, personal endeavor, and devotion to duty displayed by Lieutenant Pruitt reflect great credit upon himself and the United States Air Force.' },
+        text: 'First Lieutenant Owen T. Price distinguished himself by meritorious achievement as Combat Communications Element Lead, Kandahar Airfield, Afghanistan, while engaged in ground operations against the enemy. During this period, Lieutenant Price led 14 Airmen who installed and defended communications at 6 forward operating locations. When a rocket attack cut the airfield\'s primary link and wounded 2 members of his team, he moved them to cover, gave first aid until medics arrived, and then restored service to the medical evacuation radio net in 38 minutes. His team completed 57 convoys without losing a member. The exemplary leadership, personal endeavor, and devotion to duty displayed by Lieutenant Price reflect great credit upon himself and the United States Air Force.' },
       say: ['You always get the truth, even when you won\'t like it.', 'Sat down with me an hour a week until I made tech sergeant.'], sayShort: 'Tells you the truth and makes time for you',
       hid: 'Reported a close friend, another lieutenant colonel, for padding a travel claim.', hidShort: 'Reported a close friend for a false travel claim',
       bars: [94, 90, 34],
