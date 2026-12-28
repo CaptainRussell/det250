@@ -1,0 +1,417 @@
+/* AFAS 3420 lesson engine (Captain Russell, 28 Dec 2026): everything a lesson deck needs, so a new lesson is one
+ * small file. It grew out of the Financial Readiness and Cyberwarfare decks and keeps their rules: a 1600 x 900 stage,
+ * phones that join by QR code, a wheel that picks who reads, Back that steps through a slide's own clicks, no caption
+ * band while presenting (C shows it as notes), and E to change any slide's text.
+ *
+ *   AFAS.lesson({
+ *     id: 'leader-of-character',      // the lesson's folder; also names its room and edits
+ *     name: 'A Leader of Character',
+ *     accent: '#4ea8ff',
+ *     art: '<svg ...>',               // the picture on the title slide, the same as its card
+ *     objectives: [{ kind: 'Affective', text: '...', sob: ['...'] }],   // word for word from the lesson plan
+ *     parts: (S) => [{ name, sweep, line, take, slides: [S.join(), S.rules(), ...] }],
+ *   })
+ *   line: the part's row on the Overview slide. take: its row on the Summary. A part with neither stays off both.
+ *
+ * Ready-made slides (S.*):
+ *   join() rules() title(sub) objectives() overview() summary() scoreboard() final()
+ *   beats(id, {kicker, title, notes, beats: [[pill, html]]})      one big visual per click
+ *   slide(id, {kicker, title, notes, spin, html | build})         anything else; parts with data-c="n" build on click n
+ *   ask(id, {type, prompt, ...})                                  a phone activity, one of:
+ *     choice  opts, ans, why           a scored question; right and fast scores most
+ *     slider  min, max, step, unit, ans, tol, why, ticks           a scored guess; closest scores most
+ *     vote    opts, pics, subs         no right answer; the voters' faces land under what they picked
+ *     stand   ends: [left, right]      no right answer; faces line up between two ends
+ *     words   max, long                everyone types something; it goes up on a wall (click one to take it down)
+ *     signup  opts, caps               first come, first served; a full one greys out on every phone
+ *     order   items (in the right order), why                      tap the steps into order
+ *     sort    groups, cards: [[text, group index]], why            put each card in a group
+ *   Every ask can take secs (the clock, 30 by default; 0 for none), info, notes and part (points for taking part).
+ *   S.answers(id) gives [{p, v}] for an earlier ask, so a later slide can use what the class said.
+ *
+ * The phone side is ../join/. Room codes are a letter, then a digit (../../join/ sends those here).
+ * Code organized with help from Claude (Anthropic), Dec 2026.
+ */
+(function (root) {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  const svg = (d, px) => `<svg viewBox="0 0 24 24" width="${px || 64}" height="${px || 64}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const CH = root.AFASChars, Net = root.AFASNet;
+
+  // ---- the page around the stage, the same for every lesson
+  const SHELL = `<div id="app"><header id="bar">
+    <a class="home" href="../../lessons/#afas-3420" title="Back to Lessons">${svg('<path d="M15 18l-6-6 6-6"/>', 14)}<span>Lessons</span></a>
+    <nav id="tabs" aria-label="Parts of the lesson"></nav>
+    <div class="ctl"><span id="roomBadge"></span><span id="count" aria-live="polite"></span>
+      <button type="button" data-act="spin" class="spinbtn" title="Spin the wheel for someone in the room (W)">${svg('<circle cx="12" cy="13" r="8.5"/><path d="M12 4.5v17M3.5 13h17M6 7l12 12M18 7L6 19"/>', 16)}<span>Spin</span></button>
+      <button type="button" data-act="full" title="Full screen (F)">${svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 16)}</button>
+      <button type="button" data-act="edit" title="Edit text (E)">${svg('<path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/>', 16)}</button>
+      <button type="button" data-act="help" title="Keys (H)">?</button></div></header>
+    <main id="view"><div id="stage"></div><div id="engage" hidden></div></main>
+    <footer id="cap"><div class="txt"><p id="body"></p></div><div class="nav">
+      <button type="button" data-act="prev" title="Back (left arrow)">${svg('<path d="M15 18l-6-6 6-6"/>', 18)}</button>
+      <button type="button" data-act="next" class="next" title="Next (right arrow, Space)"><span>Next</span>${svg('<path d="M9 18l6-6-6-6"/>', 18)}</button></div>
+      <div id="prog"><i></i></div></footer></div>
+    <div id="blank" hidden></div>
+    <div id="spinPop" hidden><div class="spinwrap"><div class="d250-wheelstage"><div class="d250-needle"></div><canvas width="840" height="840"></canvas></div><div class="spinwho" aria-live="polite"></div></div></div>
+    <div id="help" hidden><div class="panel" role="dialog" aria-label="Keys"><h2>Presenting</h2><table>
+      <tr><td>Click, → Space</td><td>Next (a clicker works)</td></tr><tr><td>←</td><td>Back</td></tr><tr><td>R</td><td>Replay this slide</td></tr>
+      <tr><td>W</td><td>Spin the wheel for someone in the room</td></tr><tr><td>F</td><td>Full screen</td></tr><tr><td>B</td><td>Black screen</td></tr>
+      <tr><td>C</td><td>Show or hide the presenter notes</td></tr><tr><td>E</td><td>Change any text on a slide</td></tr><tr><td>Home / End</td><td>First / last slide</td></tr></table>
+      <button type="button" data-act="help">Close</button></div></div>`;
+
+  function lesson(L) {
+    document.body.insertAdjacentHTML('afterbegin', SHELL);
+    document.title = L.name + ' · Storm HQ';
+    if (L.accent) document.documentElement.style.setProperty('--acc', L.accent);
+    const stage = $('#stage');
+    engrave(stage);
+
+    // ====================================================================== the room
+    const KEY = 'd250-3420-room-' + L.id;
+    const ROOM = (function () {
+      const saved = store.get(KEY) || {}, A = 'ABCDEFGHJKMNPQRSTUVWXYZ', D = '23456789', r = (s) => s[Math.floor(Math.random() * s.length)];
+      const R = { code: saved.code || r(A) + r(D) + r(A) + r(A), players: saved.players || {}, done: saved.done || {}, spoken: saved.spoken || [], q: null, phase: null, opened: 0, status: 'off', listeners: [] };
+      const save = R.save = () => store.set(KEY, { code: R.code, players: R.players, done: R.done, spoken: R.spoken });
+      save();
+      const changed = R.changed = () => R.listeners.forEach((f) => f());
+      R.joinUrl = () => new URL('../join/', location.href.split(/[?#]/)[0]).href + '?room=' + R.code + (/[?&]local=1/.test(location.search) ? '&local=1' : '');
+      R.list = () => Object.entries(R.players).filter(([, p]) => p.char).map(([cid, p]) => Object.assign({ cid }, p));
+      const taken = () => R.list().map((p) => p.char);
+      function view(cid) {
+        const p = R.players[cid] || {}, q = R.q, a = q && p.ans && p.ans[q.qid];
+        const st = { t: 'state', lesson: L.name, accent: L.accent, taken: taken().filter((c) => c !== p.char), phase: R.phase, me: { char: p.char || null, name: p.name || '', score: p.score || 0 } };
+        if (q) {
+          st.q = q.phone; if (q.full) st.full = q.full(); st.mine = a ? a.v : null; st.mineText = a ? q.say(a.v) : '';
+          if (R.phase === 'reveal') st.res = { poll: !q.scored, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
+        }
+        return st;
+      }
+      R.push = () => { if (R.net) Object.keys(R.players).forEach((cid) => { if (!R.players[cid].bot) R.net.send(cid, view(cid)); }); };
+      R.start = () => {
+        R.net = Net.host(R.code, {
+          onStatus(s) { R.status = s; changed(); }, onOpen() { R.push(); },
+          onMsg(cid, m) {
+            if (!m || !m.t) return;
+            const p = R.players[cid] || (R.players[cid] = { score: 0, ans: {} });
+            if (m.t === 'pick' && !p.char) {
+              const id = String((m.team || [])[0] || ''), c = CH.get(id);
+              if (c && !taken().includes(id)) { p.char = id; p.name = c.kind === 'guest' ? String((m.names || [])[0] || '').trim().slice(0, 24) || c.name : c.name; p.joined = Date.now(); save(); R.push(); changed(); return; }
+            }
+            if (m.t === 'ans' && R.q && R.phase === 'open' && m.qid === R.q.qid && p.char && !p.ans[m.qid]) {
+              const v = R.q.clean(m.v);
+              if (v != null) { p.ans[m.qid] = { v, t: (performance.now() - R.opened) / 1000 }; save(); changed(); if (R.q.full) { R.push(); return; } }
+            }
+            R.net.send(cid, view(cid));
+          },
+        });
+      };
+      R.open = (q, locked) => { R.q = q; R.phase = R.done[q.qid] ? 'reveal' : locked ? 'locked' : 'open'; if (R.phase === 'open') { R.opened = performance.now(); bots(q); } R.push(); changed(); };
+      R.close = () => { T.forEach(clearTimeout); T = []; R.q = null; R.phase = null; R.push(); changed(); };
+      R.reveal = () => {
+        const q = R.q; if (!q || R.phase === 'reveal') return;
+        T.forEach(clearTimeout); T = [];
+        Object.values(R.players).forEach((p) => { const a = p.ans && p.ans[q.qid]; if (a) { a.pts = q.score(a.v, a.t); p.score = (p.score || 0) + a.pts; } });
+        R.done[q.qid] = 1; R.phase = 'reveal'; save(); R.push(); changed();
+      };
+      // test players join one by one and answer 2 to 12 seconds after a question opens; they are never sent anything
+      let T = [];
+      const later = (ms, f) => T.push(setTimeout(f, ms));
+      function bots(q) { Object.values(R.players).forEach((p) => { if (p.bot && !p.ans[q.qid]) later(1500 + Math.random() * 9000, () => { if (R.q === q && R.phase === 'open') { const v = q.bot(); if (v == null) return; p.ans[q.qid] = { v, t: (performance.now() - R.opened) / 1000 }; save(); changed(); if (q.full) R.push(); } }); }); }
+      R.addBots = (n) => {
+        const used = taken(), free = CH.list.filter((c) => !used.includes(c.id)).slice(0, n);
+        free.forEach((c, i) => setTimeout(() => { R.players['bot-' + c.id] = { bot: true, char: c.id, name: c.name, score: 0, ans: {}, joined: Date.now() }; save(); changed(); }, i * 90));
+      };
+      R.removeBots = () => { T.forEach(clearTimeout); T = []; Object.keys(R.players).forEach((k) => { if (R.players[k].bot) delete R.players[k]; }); save(); changed(); };
+      R.startOver = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.replace(location.href.split('#')[0] + '#1'); location.reload(); };
+      return R;
+    })();
+    const face = (p, px) => `<img class="pxf" src="${esc(CH.src(p.char))}" alt="" width="${px}" height="${px}" title="${esc(p.name)}">`;
+    const answers = (qid) => ROOM.list().filter((p) => p.ans && p.ans[qid]).map((p) => ({ p, v: p.ans[qid].v, t: p.ans[qid].t, pts: p.ans[qid].pts || 0 }));
+
+    // ====================================================================== phone activities
+    const choiceScore = (ok, t, T) => (ok ? 500 + Math.round(500 * clamp(1 - t / (T || 30), 0, 1)) : 0);
+    const rnd = (n) => Math.floor(Math.random() * n);
+    const lines = (kick, title) => `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">${esc(kick || '')}</div></div>${title ? `<h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">${esc(title)}</h1>` : ''}`;
+    // each kind: scored, what the phone gets, what it accepts, how it scores, how the screen shows it
+    const KINDS = {
+      choice: (q) => ({ scored: true, send: { opts: q.opts }, clean: (v) => (q.opts[+v] != null ? +v : null), score: (v, t) => choiceScore(v === q.ans, t, q.secs), say: (v) => 'You picked: ' + q.opts[v],
+        answer: '**' + q.opts[q.ans] + '.** ' + (q.why || ''), bot: () => (Math.random() < 0.6 ? q.ans : rnd(q.opts.length)),
+        draw: (A, rev) => { const n = q.opts.map((_, i) => A.filter((a) => a.v === i).length), mx = Math.max(1, ...n);
+          return `<div class="opts">${q.opts.map((o, i) => `<div class="opt${rev ? (i === q.ans ? ' right' : ' wrong') : ''}">${rev ? `<i style="width:${n[i] / mx * 100}%"></i>` : ''}<b>${'ABCDEF'[i]}</b><span>${esc(o)}</span>${rev ? `<em>${n[i]}</em>` : ''}</div>`).join('')}</div>`; } }),
+      slider: (q) => ({ scored: true, send: { min: q.min, max: q.max, step: q.step, unit: q.unit || '', start: q.start }, clean: (v) => (isFinite(v) ? clamp(+v, q.min, q.max) : null),
+        score: (v) => Math.round(1000 * clamp(1 - Math.abs(v - q.ans) / q.tol, 0, 1)), say: (v) => 'You said ' + v + (q.unit || ''), answer: q.why || '**' + q.ans + (q.unit || '') + '**',
+        bot: () => clamp(Math.round((q.ans + (Math.random() * 2 - 1) * q.tol * 1.2) / q.step) * q.step, q.min, q.max),
+        draw: (A, rev) => { const x = (v) => 40 + (v - q.min) / (q.max - q.min) * 1340;
+          return `<div class="line"><i></i>${(q.ticks || [q.min, q.max]).map((t) => `<span style="left:${x(t)}px">${t}${esc(q.unit || '')}</span>`).join('')}${rev ? pins(A, x) + `<div class="truth" style="left:${x(q.ans)}px"><b>${q.ans}${esc(q.unit || '')}</b></div>` : ''}</div>`; } }),
+      vote: (q) => ({ send: { opts: q.opts, pics: (q.pics || []).map((p) => new URL(p, location.href).href) }, clean: (v) => (q.opts[+v] != null ? +v : null), say: (v) => 'You picked: ' + q.opts[v], bot: () => { let r = Math.random() * (q.lean || q.opts.map(() => 1)).reduce((a, b) => a + b, 0), i = 0; (q.lean || q.opts.map(() => 1)).some((w, k) => { i = k; r -= w; return r <= 0; }); return i; },
+        draw: (A, rev) => { const n = q.opts.map((_, i) => A.filter((a) => a.v === i)), mx = Math.max(1, ...n.map((x) => x.length));
+          return `<div class="votes" style="height:430px">${q.opts.map((o, i) => `<div class="vote${rev && n[i].length === mx ? ' top' : ''}">${q.pics ? `<img src="${esc(q.pics[i])}" alt="">` : ''}<b>${esc(o)}</b>${q.subs && !rev ? `<small>${esc(q.subs[i])}</small>` : ''}${rev ? `<span class="n">${n[i].length}</span><div class="fs">${n[i].map((a, k) => face(a.p, 38).replace('<img', `<img style="animation-delay:${(k * 0.06).toFixed(2)}s"`)).join('')}</div>` : ''}</div>`).join('')}</div>`; } }),
+      stand: (q) => ({ send: { min: 0, max: 100, step: 1, start: 50, ends: q.ends }, clean: (v) => (isFinite(v) ? clamp(Math.round(+v), 0, 100) : null), say: () => 'You\'ve picked your spot.', bot: () => rnd(101),
+        draw: (A, rev) => { const x = (v) => 40 + v * 13.4; return `<div class="line"><i></i><strong style="left:40px">${esc(q.ends[0])}</strong><strong style="right:40px;text-align:right">${esc(q.ends[1])}</strong>${rev ? pins(A, x) : ''}</div>`; } }),
+      words: (q) => ({ live: true, send: { max: q.max || 16, long: !!q.long }, clean: (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, q.max || 16) || null, say: (v) => '“' + v + '”', bot: () => (q.bots || ['Test answer'])[rnd((q.bots || [1]).length)],
+        draw: (A) => { const n = A.length, f = q.long ? (n > 18 ? 20 : n > 12 ? 21 : 25) : n > 20 ? 32 : 38; const off = ROOM.done['x-' + q.qid] || {};
+          return `<div class="wall${q.long ? ' long' + (n > 18 ? ' four' : '') : ''}" style="--wf:${f}px">${A.filter((a) => !off[a.p.cid]).sort((a, b) => a.t - b.t).map((a) => `<div class="wd" data-cid="${esc(a.p.cid)}">${face(a.p, 40)}<span>${esc(a.v)}</span></div>`).join('')}</div>`; } }),
+      signup: (q) => ({ live: true, send: { opts: q.opts }, full: () => q.opts.map((_, i) => answers(q.qid).filter((a) => a.v === i).length >= ((q.caps || [])[i] || 1)),
+        clean: (v) => (q.opts[+v] != null && !q.full()[+v] ? +v : null), say: (v) => 'You\'re signed up for ' + q.opts[v] + '.', bot: () => { const o = q.full().map((f, i) => (f ? -1 : i)).filter((i) => i >= 0); return o[rnd(o.length)]; },
+        draw: (A) => `<div class="signs">${q.opts.map((o, i) => { const a = A.filter((x) => x.v === i), cap = (q.caps || [])[i] || 1; return `<div class="sg${cap > 1 ? ' big' : ''}${a.length >= cap ? ' full' : ''}"><b>${esc(o)}</b><div>${a.map((x) => `<span>${face(x.p, 34)}${esc(x.p.name)}</span>`).join('')}${a.length < cap ? `<em>${cap > 1 ? cap - a.length + ' open' : 'Open'}</em>` : ''}</div></div>`; }).join('')}</div>` }),
+      order: (q) => { const mix = shuffle(q.items.map((_, i) => i)); return { scored: true, send: { items: q.items, mix }, clean: (v) => (Array.isArray(v) && v.length === q.items.length ? v.map(Number) : null),
+        score: (v) => Math.round(1000 * v.filter((x, i) => x === i).length / v.length), say: () => 'Your order is in.', answer: q.why || q.items.join(', ') + '.', bot: () => { const o = q.items.map((_, i) => i); if (Math.random() < 0.6) { const k = rnd(o.length - 1); [o[k], o[k + 1]] = [o[k + 1], o[k]]; } return o; },
+        draw: (A, rev) => `<div class="ord"${rev ? '' : ' style="grid-template-columns:1fr 1fr"'}>${(rev ? q.items.map((_, i) => i) : mix).map((k, i) => `<div${rev ? '' : ' style="grid-template-columns:1fr"'}>${rev ? `<b>${i + 1}</b>` : ''}<span>${esc(q.items[k])}</span>${rev ? `<em>${A.length ? Math.round(100 * A.filter((a) => a.v[i] === i).length / A.length) : 0}% right</em>` : ''}</div>`).join('')}</div>` }; },
+      sort: (q) => { const mix = shuffle(q.cards.map((_, i) => i)); return { scored: true, send: { groups: q.groups, cards: q.cards.map((c) => c[0]), mix }, clean: (v) => (Array.isArray(v) && v.length === q.cards.length ? v.map(Number) : null),
+        score: (v) => Math.round(1000 * v.filter((x, i) => x === q.cards[i][1]).length / v.length), say: () => 'Your cards are sorted.', answer: q.why || '', bot: () => q.cards.map((c) => (Math.random() < 0.75 ? c[1] : rnd(q.groups.length))),
+        draw: (A, rev) => (rev ? `<div class="sorts">${q.groups.map((g, i) => `<section><h3>${esc(g)}</h3>${q.cards.map((c, k) => (c[1] === i ? `<div class="sc"><span>${esc(c[0])}</span><em>${A.length ? Math.round(100 * A.filter((a) => a.v[k] === i).length / A.length) : 0}%</em></div>` : '')).join('')}</section>`).join('')}</div>`
+          : `<div class="lab" style="font-size:28px;margin-bottom:10px">${q.groups.map((g) => `<b style="color:var(--gold)">${esc(g)}</b>`).join(' or ')}?</div><div class="scs">${mix.map((k) => `<div class="sc">${esc(q.cards[k][0])}</div>`).join('')}</div>`) }; },
+    };
+    // faces on a line; ones at the same spot stack up, never cover each other
+    function pins(A, x) {
+      const tiers = [];
+      return A.slice().sort((a, b) => a.v - b.v).map((a, n) => { const px = x(a.v); let k = 0; while (tiers[k] !== undefined && px - tiers[k] < 46) k++; tiers[k] = px;
+        return `<div class="pin" style="left:${px}px;top:${252 - (k % 6) * 46}px;animation-delay:${n * 0.03}s">${face(a.p, 42)}</div>`; }).join('');
+    }
+    const ASKS = [];
+    function ask(id, q) {
+      q.qid = id; q.secs = q.secs == null ? 30 : q.secs;
+      const kd = KINDS[q.type](q); Object.assign(q, { scored: false, answer: '', score: () => q.part || 0 }, kd);
+      q.phone = Object.assign({ qid: id, type: q.type, prompt: q.prompt, info: q.info, part: q.part }, kd.send);
+      ASKS.push(q);
+      return { id, notes: q.notes || (q.scored ? 'Click once to open it on their phones, again to show the answer.' : 'Click once to open it on their phones, again to show how it came out.'), spin: q.spin || 'Read the question out loud.', task: 'Read the question', ask: q, keep: true, build: (el) => askSlide(el, q) };
+    }
+    function askSlide(el, q) {
+      const scoredList = ASKS.filter((x) => x.scored), n = scoredList.indexOf(q) + 1;
+      el.innerHTML = lines(q.kicker || (n ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + `<div class="abs" id="qp" style="left:90px;top:100px;width:1420px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${md(q.info)}</div>` : ''}</div>
+        <div class="abs qbody" style="left:90px;width:1420px"></div>
+        <div class="abs answered" style="left:90px;top:790px;width:1290px"><span class="cnt"></span><span class="faces"></span></div>
+        <div class="abs qcd" style="left:90px;width:1420px;top:330px" hidden><b></b><span>Get your phones ready</span></div>
+        <div class="abs qclock" style="left:1418px;top:762px" hidden><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle class="arc" cx="50" cy="50" r="44" pathLength="100"/></svg><b></b></div>`;
+      const body = $('.qbody', el), cnt = $('.cnt', el), faces = $('.faces', el), clk = $('.qclock', el), cd = $('.qcd', el);
+      let hold = true, clkT = 0, cdT = [], go = null, last = '';
+      const stopClock = () => { clearInterval(clkT); clk.hidden = true; };
+      const startClock = () => {
+        stopClock(); if (!q.secs || ROOM.phase !== 'open') return;
+        const t0 = performance.now(); clk.hidden = false; clk.classList.remove('low');
+        const tick = () => { const left = Math.max(0, q.secs - (performance.now() - t0) / 1000);
+          $('b', clk).textContent = Math.ceil(left); $('.arc', clk).style.strokeDashoffset = 100 - left / q.secs * 100; clk.classList.toggle('low', left <= 5);
+          if (ROOM.q !== q || ROOM.phase !== 'open') stopClock(); else if (!left) { stopClock(); ROOM.open(q, true); } };
+        tick(); clkT = setInterval(tick, 100);
+      };
+      const paint = () => {
+        if (hold || ROOM.q !== q) return;
+        const all = ROOM.list().length, A = answers(q.qid), rev = ROOM.phase === 'reveal';
+        cnt.textContent = rev ? '' : (ROOM.phase === 'locked' ? 'Time\'s up. ' : '') + `${A.length} of ${all} in`;
+        if (rev || q.live) faces.innerHTML = '';   // a live wall already shows who's in
+        else { const have = new Set($$('img', faces).map((x) => x.dataset.cid)); A.sort((a, b) => a.t - b.t).forEach((a) => { if (!have.has(a.p.cid)) { faces.insertAdjacentHTML('beforeend', face(a.p, 34)); faces.lastElementChild.dataset.cid = a.p.cid; } }); }
+        // only redraw the middle when it would change, so nothing flickers while answers come in
+        const key = rev ? 'rev' : q.live ? 'live' : 'open';
+        if (q.full) { const h = q.draw(A, rev); if (h !== last) body.innerHTML = last = h; return; }
+        if (q.live) { const w = $('.wall', body), h = q.draw(A, rev);
+          if (!w || last !== key) { body.innerHTML = h; } else { const t = document.createElement('div'); t.innerHTML = h; const nw = t.firstChild; w.style.cssText = nw.style.cssText; w.className = nw.className; const have = new Set($$('.wd', w).map((x) => x.dataset.cid)), want = new Set($$('.wd', nw).map((x) => x.dataset.cid)); $$('.wd', w).forEach((x) => { if (!want.has(x.dataset.cid)) x.remove(); }); $$('.wd', nw).forEach((x) => { if (!have.has(x.dataset.cid)) w.appendChild(x); }); }
+          last = key; return; }
+        if (last === key) return;
+        last = key; body.innerHTML = q.draw(A, rev);
+        if (rev && q.scored) {
+          const top = A.filter((a) => a.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 5), f = q.type === 'choice' ? A.filter((a) => a.v === q.ans).sort((a, b) => a.t - b.t)[0] : null;
+          body.insertAdjacentHTML('beforeend', `<div class="why">${md(q.answer)}</div><div class="tops">${top.map((a) => `<span>${face(a.p, 40)}+${a.pts}</span>`).join('')}${f ? `<span class="fast">⚡ Fastest right answer ${face(f.p, 40)}${esc(f.p.name)} <em>${f.t.toFixed(1)} s</em></span>` : ''}</div>`);
+        }
+      };
+      // a word on the wall comes down with a click (a second look never hurts)
+      body.addEventListener('click', (e) => { const w = e.target.closest('.wd'); if (!w || document.documentElement.classList.contains('editing')) return; e.stopPropagation(); (ROOM.done['x-' + q.qid] = ROOM.done['x-' + q.qid] || {})[w.dataset.cid] = 1; ROOM.save(); w.remove(); });
+      return {
+        room: paint,
+        enter() { body.style.top = Math.max(270, 100 + $('#qp', el).offsetHeight + 28) + 'px'; hold = !ROOM.done[q.qid]; if (hold) autoSpin(); else { ROOM.open(q); paint(); } },
+        leave() { cdT.forEach(clearTimeout); stopClock(); ROOM.close(); },
+        next() {
+          if (go) { go(); return true; }                               // a click during 3, 2, 1 opens it at once
+          if (hold) {
+            const open = () => { go = null; cdT.forEach(clearTimeout); cd.hidden = true; hold = false; ROOM.open(q); paint(); startClock(); };
+            if (reduce) { open(); return true; }
+            cd.hidden = false; go = open;
+            [3, 2, 1].forEach((k, i) => cdT.push(setTimeout(() => { const b = $('b', cd); b.textContent = k; b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); }, i * 1000)));
+            cdT.push(setTimeout(open, 3000)); return true;
+          }
+          if (ROOM.phase !== 'reveal') { stopClock(); ROOM.reveal(); paint(); return true; }
+          return false;
+        },
+      };
+    }
+
+    // ====================================================================== ready-made slides
+    let PARTS = [], SL = [], RANKS = [];
+    const rankOf = (pts) => RANKS.filter((r) => pts >= r.at).pop() || RANKS[0];
+    const insig = (r, h) => `<span class="insw"><i class="ins" style="height:${h}px;width:${h * r.ar}px;background-image:url('${r.file}')"></i></span>`;
+    // parts with data-c build one per click; data-until="n" fades a part out on click n
+    const clicky = (el) => {
+      const ps = $$('[data-c]', el), us = $$('[data-until]', el), last = Math.max(0, ...ps.map((p) => +p.dataset.c), ...us.map((p) => +p.dataset.until)); let k = 0;
+      const show = () => { ps.forEach((p) => p.classList.toggle('on', +p.dataset.c <= k)); us.forEach((p) => p.classList.toggle('gone', +p.dataset.until <= k)); };
+      show(); return { next() { if (k >= last) return false; k++; show(); return true; }, get step() { return k; } };
+    };
+    const S = {
+      ask, answers, face, esc, md, svg, clicky, room: ROOM,
+      slide: (id, o) => ({ id, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
+      beats: (id, o) => ({ id, notes: o.notes, spin: o.spin, build(el) {
+        el.innerHTML = lines(o.kicker, o.title) + `<div class="abs btdots">${o.beats.map((b) => `<i>${esc(b[0])}</i>`).join('')}</div>` + o.beats.map((b) => `<div class="abs beat">${b[1]}</div>`).join('');
+        const bs = $$('.beat', el), ds = $$('.btdots i', el), sub = bs.map(clicky); let k = 0;
+        const show = () => { bs.forEach((b, i) => b.classList.toggle('on', i === k)); ds.forEach((d, i) => { d.classList.toggle('on', i === k); d.classList.toggle('done', i < k); }); }; show();
+        return { next() { if (sub[k].next()) return true; if (k >= bs.length - 1) return false; k++; show(); return true; } };
+      } }),
+      join: () => ({ id: 'join', notes: 'Everyone scans the code and joins as themselves. Late joiners can come in any time.', build(el) {
+        let qr = ''; try { const g = root.qrcode(0, 'M'); g.addData(ROOM.joinUrl()); g.make(); qr = g.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch (e) {}
+        const ST = [['<rect x="6.5" y="2" width="11" height="20" rx="2"/><path d="M9.5 6.5h2v2h-2zM12.5 6.5h2v2h-2zM9.5 9.5h2v2h-2zM13.5 11h1M10.5 18.5h3"/>', 'Scan the code', 'Or go to the address above and type the room code.'],
+          ['<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>', 'Sign in', 'Your Storm HQ name and PIN. No account? Continue as guest.'],
+          ['<rect x="2" y="4" width="20" height="13" rx="1.5"/><path d="M8 21h8M12 17v4M8.5 10.5l2.5 2.5 4.5-4.5"/>', 'Watch the screen', 'Questions show up on your phone as we go.']];
+        el.innerHTML = `<div class="abs in qrbox" style="left:80px;top:90px;--d:.1">${qr}</div>
+          <div class="abs in" style="left:560px;top:58px;--d:.2"><div style="font:800 34px var(--font);margin-bottom:12px">AFAS 3420 - ${esc(L.name)}</div><div class="k">Room code</div><div class="code">${ROOM.code}</div>
+            <div class="lab" style="font-size:24px;margin-top:8px">${esc(ROOM.joinUrl().replace(/^https?:\/\//, '').replace(/afas-3420\/join\/.*$/, 'join'))}</div></div>
+          <ol class="abs jsteps" style="left:560px;top:360px;width:980px">${ST.map(([ic, t, d], i) => `<li class="in" style="--d:${0.3 + i * 0.15}"><i>${i + 1}</i>${svg(ic, 72)}<b>${t}</b><span>${d}</span></li>`).join('')}</ol>
+          <div class="abs in" style="left:560px;top:596px;width:980px;--d:.35"><div class="k" id="jn"></div><div class="crew" id="crew"></div></div>
+          <div class="abs in" style="left:80px;top:570px;width:440px;--d:.5;display:flex;flex-direction:column;align-items:flex-start;gap:10px">
+            <button type="button" class="pillbtn" id="bots"></button><button type="button" class="pillbtn" id="rst">Start over with a new room</button></div>`;
+        const seen = new Set();
+        const paint = () => { const P = ROOM.list().sort((a, b) => a.joined - b.joined), n = P.length, c = $('#crew', el);
+          $('#jn', el).textContent = 'Joined: ' + n; c.classList.toggle('many', n > 9 && n <= 16); c.classList.toggle('lots', n > 16);
+          c.innerHTML = P.map((p) => `<div class="mate${seen.has(p.cid) ? '' : ' new'}">${face(p, n > 16 ? 48 : n > 9 ? 60 : 80)}<span>${esc(p.name)}</span></div>`).join(''); P.forEach((p) => seen.add(p.cid));
+          $('#bots', el).textContent = Object.values(ROOM.players).some((p) => p.bot) ? 'Remove test players' : 'Add test players'; };
+        $('#bots', el).onclick = (e) => { e.currentTarget.blur(); if (Object.values(ROOM.players).some((p) => p.bot)) ROOM.removeBots(); else ROOM.addBots(24); };
+        let armed = 0; $('#rst', el).onclick = (e) => { const b = e.currentTarget; b.blur(); if (Date.now() - armed < 3000) ROOM.startOver(); else { armed = Date.now(); b.textContent = 'Press again: new code, no scores'; } };
+        return { enter: paint, room: paint };
+      } }),
+      rules: () => ({ id: 'rules', notes: 'Quick one. Point out the room code for anyone still joining.', build(el) {
+        const IT = [['<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', 'Right and fast scores the most', 'You get 30 seconds on most questions.'],
+          ['<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>', 'Some have no right answer', 'You get points for weighing in. Be ready to say why you picked it.'],
+          ['<path d="M7 2h10v20H7zM11 18h2"/>', 'One phone each', 'Pick your answer, then tap Lock it in. You can\'t change it after that.']];
+        el.innerHTML = `<h1 class="abs in" style="left:110px;top:70px;font-size:58px;--d:.1">Rules</h1><ol class="abs top3" style="left:110px;top:180px;width:1380px">${IT.map(([ic, a, b], i) => `<li class="in" style="--d:${0.3 + i * 0.25}"><i>${i + 1}</i>${svg(ic, 64)}<div><b>${esc(a)}</b><span>${esc(b)}</span></div></li>`).join('')}</ol>
+          <div class="abs in lab" style="left:110px;top:780px;font-size:24px;--d:1.1">Still need to join? Room code <b style="color:var(--gold)">${ROOM.code}</b></div>`;
+        return {};
+      } }),
+      title: () => ({ id: 'title', notes: '', build(el) {
+        el.innerHTML = `<div class="abs in" style="left:110px;top:270px;width:800px;--d:.05"><div class="k">AFAS 3420</div></div><h1 class="abs in" style="left:110px;top:318px;width:860px;font-size:104px;--d:.15;text-wrap:balance">${esc(L.name)}</h1>
+          <div class="abs in lab" style="left:110px;top:700px;font-size:28px;--d:.35">Captain Russell · Det 250 · Spring 2027</div><div class="abs in titleart" style="left:1010px;top:190px;width:480px;height:480px;--d:.3">${L.art || ''}</div>`;
+        return {};
+      } }),
+      objectives: () => ({ id: 'objectives', notes: 'The wheel picks someone to read them out loud.', spin: 'Read the objectives out loud.', task: 'Read the objectives', build(el) {
+        const O = L.objectives, one = O.length === 1;
+        el.innerHTML = lines('Today', O.length > 1 ? 'Lesson Objectives' : 'Lesson Objective') + `<div class="abs objs" style="left:90px;top:190px;width:1420px;height:${one ? 560 : 640}px;grid-template-rows:${O.map((o) => Math.max(o.sob.length, 1.4) + 'fr').join(' ')};${one ? '--lo:38px;--sob:32px' : ''}">
+          ${O.map((o, i) => `<div class="o in" style="--d:${0.2 + i * 0.2}"><div class="lo"><em>${esc(o.kind)} objective</em><p>${esc(o.text)}</p></div><ul class="sob">${o.sob.map((s, k) => `<li><i>${k + 1}</i>${esc(s)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+        return { enter: autoSpin };
+      } }),
+      overview: () => ({ id: 'overview', notes: 'One line on each part.', build: (el) => agenda(el, 'Overview', 'What we\'ll cover', 'line') }),
+      summary: () => ({ id: 'summary', notes: 'One line on each part, then questions.', build: (el) => agenda(el, 'Summary', 'What to take with you', 'take') }),
+      scoreboard: (id) => ({ id: id || 'board', notes: '', build(el) {
+        el.innerHTML = `<h1 class="abs in sbhead" style="left:90px;top:70px;--d:.05">Scoreboard</h1><div class="abs ladder in" style="left:1180px;top:200px;width:330px;--d:.3">${RANKS.slice().reverse().map((r) => `<div>${insig(r, 28)}<span>${r.rank}</span><em>${r.at.toLocaleString()}</em></div>`).join('')}</div><div class="abs board" style="left:90px;top:200px;width:1050px"></div>`;
+        const P = ROOM.list().sort((a, b) => (b.score || 0) - (a.score || 0)), mx = Math.max(1, ...P.map((p) => p.score || 0));
+        $('.board', el).innerHTML = P.slice(0, 10).map((p, i) => `<div class="row" style="--dl:${i * 0.08}s"><b class="n">${i + 1}</b>${face(p, 44)}<span class="nm">${esc(p.name)}</span>${insig(rankOf(p.score || 0), 32)}<span class="bar"><i style="--w:${(p.score || 0) / mx * 100}%"></i></span><span class="pts">${(p.score || 0).toLocaleString()}</span></div>`).join('') || '<div class="lab">Nobody has joined yet.</div>';
+        return {};
+      } }),
+      final: () => ({ id: 'final', notes: 'Tenth to fourth come in by themselves. Each click then reveals third, second and the winner.', build(el) {
+        el.innerHTML = lines('Scoreboard', 'Final standings') + '<div class="abs board fin" style="left:90px;top:190px;width:1420px"></div><div class="confetti"></div>';
+        const b = $('.board', el), P = ROOM.list().sort((x, y) => (y.score || 0) - (x.score || 0)).slice(0, 10), top = Math.min(3, P.length); let k = 0;
+        const row = (p, i) => { const r = rankOf(p.score || 0); return `<b class="n">${i + 1}</b>${face(p, 44)}<span class="nm">${esc(p.name)}</span>${insig(r, 32)}<span class="rk">${r.rank}</span><span class="pts">${(p.score || 0).toLocaleString()}</span>`; };
+        b.innerHTML = P.map((p, i) => (i < top ? `<div class="row sh"><b class="n">${i + 1}</b><span class="sil"></span><span class="nm">? ? ?</span></div>` : `<div class="row" style="--dl:${0.4 + (P.length - 1 - i) * 0.5}s">${row(p, i)}</div>`)).join('') || '<div class="lab">Nobody has joined yet.</div>';
+        return { next() { if (k >= top) return false; const i = top - 1 - k++, r = b.children[i]; r.className = 'row up' + (i ? '' : ' champ'); r.innerHTML = row(P[i], i);
+          if (!i) { const C = ['#f1be48', '#3fd69a', '#4ea8ff', '#ff6f7d', '#fff']; $('.confetti', el).innerHTML = Array.from({ length: 140 }, (_, n) => `<i style="left:${rnd(100)}%;background:${C[n % 5]};--x:${rnd(320) - 160}px;--r:${rnd(720)}deg;animation-delay:${Math.random() * 0.8}s;width:${8 + rnd(8)}px;height:${12 + rnd(10)}px"></i>`).join(''); }
+          return true; } };
+      } }),
+    };
+    function agenda(el, k, t, f) {
+      const R = PARTS.filter((p) => p[f]);
+      el.innerHTML = lines(k, t) + `<ol class="abs agenda" style="left:90px;top:210px;width:1420px;--ah:${Math.min(150, Math.floor(600 / R.length) - 14)}px">${R.map((p, i) => `<li class="in" style="--d:${0.25 + i * 0.15}"><i>${i + 1}</i><b>${esc(p.name)}</b><span>${md(p[f])}</span></li>`).join('')}</ol>`;
+      return {};
+    }
+
+    // ====================================================================== the slide list
+    PARTS = L.parts(S);
+    PARTS.forEach((p, i) => p.slides.forEach((s) => SL.push(Object.assign({ sec: i }, s))));
+    RANKS = CH.ladder(ASKS.reduce((t, q) => t + (q.scored ? 1000 : q.part || 0), 0));
+
+    // ====================================================================== presenting
+    let cur = -1, api = null, layer = null, sub = 0, autoT = 0, back = false, sweepNow = null;
+    function draw(k) {
+      const s = SL[k]; clearTimeout(autoT); sub = 0;
+      if (api && api.leave) api.leave();
+      const old = layer; if (old) { old.classList.remove('on'); setTimeout(() => old.remove(), 460); }
+      layer = document.createElement('section'); layer.className = 'layer s-' + s.id; stage.appendChild(layer);
+      api = s.build(layer) || {}; void layer.offsetWidth; layer.classList.add('on');
+      if (api.enter) api.enter();
+      $('#body').innerHTML = md(s.notes || ''); $('#count').textContent = `${k + 1} / ${SL.length}`; $('#prog i').style.width = (k + 1) / SL.length * 100 + '%';
+      $$('#tabs button').forEach((b, i) => { const a = SL.findIndex((x) => x.sec === i), n = PARTS[i].slides.length; b.style.setProperty('--p', clamp((k - a + 1) / n, 0, 1)); b.classList.toggle('on', s.sec === i); b.classList.toggle('done', k >= a + n); });
+      $('[data-act=prev]').disabled = !k; $('[data-act=next]').disabled = k === SL.length - 1;
+      try { history.replaceState(null, '', '#' + (k + 1)); } catch (e) {}
+      engage(); if (root.AFASEdit) root.AFASEdit.apply();
+    }
+    function engage() { const s = SL[cur], e = $('#engage'), t = !s ? '' : s.id === 'join' ? 'Join on your phone' : s.ask && ROOM.phase === 'open' ? 'Answer on your phone' : ''; e.hidden = !t; if (t && e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 24) + `<span>${t}</span>`; } }
+    ROOM.listeners.push(() => { if (api && api.room) api.room(); engage(); badge(); });
+    const badge = () => { $('#roomBadge').innerHTML = `<i class="${ROOM.status}"></i>Room <b>${ROOM.code}</b> · ${ROOM.list().length} joined`; };
+    function sweep(sec, then) {
+      if (reduce) { then(); return; }
+      const band = document.createElement('div'); band.className = 'sweep'; band.innerHTML = `<i></i><b><em>PART ${sec}</em><span>${esc(PARTS[sec].sweep || PARTS[sec].name)}</span></b><i></i>`; $('#view').appendChild(band);
+      const W = $('#view').clientWidth, a = band.animate([{ transform: `translateX(${W}px) skewX(-12deg)` }, { transform: `translateX(${-W * 0.2}px) skewX(-12deg)`, offset: 0.25 }, { transform: `translateX(${-W * 0.22}px) skewX(-12deg)`, offset: 0.75 }, { transform: `translateX(${-W * 1.6}px) skewX(-12deg)` }], { duration: 2400, easing: 'cubic-bezier(.45,0,.35,1)' });
+      let did = false; const fire = () => { if (!did) { did = true; sweepNow = null; then(); } };
+      const t = setTimeout(fire, 1100); sweepNow = () => { clearTimeout(t); fire(); a.finish(); }; a.onfinish = () => band.remove();
+    }
+    function go(k, fwd) { k = clamp(k, 0, SL.length - 1); if (k === cur) return; const from = cur; cur = k; if (fwd && from >= 0 && k === from + 1 && SL[k].sec !== SL[from].sec) sweep(SL[k].sec, () => draw(k)); else draw(k); }
+    // a fast click finishes whatever is still moving, so the next click never waits on it
+    function finish() { stage.getAnimations({ subtree: true }).forEach((a) => { try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch (e) {} }); }
+    function next() { if (sweepNow) { sweepNow(); return; } finish(); if (api && api.next && api.next()) { sub++; return; } go(cur + 1, true); }
+    // Back undoes a slide's own clicks first, and lands on the last click of the slide before; phone activities don't rewind
+    function seek(n) { back = true; draw(cur); if (!SL[cur].ask) { let i = 0; while ((n < 0 || i < n) && i < 60 && api.next && api.next()) i++; sub = i; } back = false; finish(); }
+    function prev() { if (sweepNow) sweepNow(); if (sub > 0 && !SL[cur].ask) { seek(sub - 1); return; } if (cur > 0) { cur--; seek(-1); } }
+    function autoSpin() { clearTimeout(autoT); if (back) return; const k = cur; autoT = setTimeout(() => { if (cur === k && ROOM.list().length) spin(); }, 900); }
+
+    // ---- the wheel: nobody is picked twice until everyone has had a turn
+    const pop = $('#spinPop'), cv = $('canvas', pop), who = $('.spinwho', pop); let rot = 0, spinning = false, hideT = 0;
+    function spin() {
+      if (spinning) return; clearTimeout(hideT); pop.hidden = false; pop.classList.remove('out');
+      const all = ROOM.list().sort((a, b) => a.name.localeCompare(b.name));
+      if (!all.length) { D250Wheel.draw(cv, { labels: [], empty: 'Nobody yet' }); who.innerHTML = '<b>Nobody has joined yet.</b>'; hideT = setTimeout(closeSpin, 2500); return; }
+      let P = all.filter((p) => !ROOM.spoken.includes(p.cid)); if (!P.length) { ROOM.spoken = []; P = all; }
+      const labels = P.map((p) => p.name), pick = rnd(P.length), s = SL[cur], at = cur; spinning = true; who.innerHTML = '<span>Spinning…</span>';
+      D250Wheel.spin({ n: P.length, pick, from: rot, dur: reduce ? 0 : 1000, onFrame(r) { D250Wheel.draw(cv, { labels, rot: r, hi: null }); }, onDone(r) {
+        rot = r; spinning = false; const p = P[pick]; ROOM.spoken.push(p.cid); ROOM.save(); D250Wheel.draw(cv, { labels, rot: r, hi: pick });
+        who.innerHTML = `${face(p, 64)}<b>${esc(p.name)}</b>${s.spin ? `<span>${esc(s.spin)}</span>` : ''}`; hideT = setTimeout(closeSpin, 1000);
+        if (cur === at) { $$('.spk', layer).forEach((n) => n.remove()); layer.insertAdjacentHTML('beforeend', `<div class="spk">${face(p, 50)}<span><em>${esc(s.task || 'Your turn')}</em><b>${esc(p.name)}</b></span></div>`); }
+      } });
+    }
+    function closeSpin() { if (spinning) return; clearTimeout(hideT); pop.classList.add('out'); setTimeout(() => { if (pop.classList.contains('out')) pop.hidden = true; }, 400); }
+    pop.onclick = closeSpin;
+
+    // ---- clicks, keys, fit
+    stage.addEventListener('click', (e) => { if (!e.target.closest('input, button, select, textarea, a, label, [data-stay]')) next(); });
+    $('#tabs').innerHTML = PARTS.map((p, i) => `<button type="button" data-sec="${i}" title="${esc(p.name)}"><b>${i}</b><span>${esc(p.name)}</span><i></i></button>`).join('');
+    $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { b.blur(); go(SL.findIndex((s) => s.sec === +b.dataset.sec)); } };
+    const full = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
+    const help = () => { $('#help').hidden = !$('#help').hidden; };
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b) return; b.blur(); ({ next, prev, full, help, spin, edit: () => root.AFASEdit && root.AFASEdit.toggle() })[b.dataset.act](); });
+    $('#blank').onclick = () => { $('#blank').hidden = true; };
+    addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('#afedit, input:not([type=range]), textarea')) return;
+      const k = e.key.toLowerCase();
+      if (!$('#blank').hidden) { e.preventDefault(); $('#blank').hidden = true; return; }
+      if (k === 'escape') { $('#help').hidden = true; closeSpin(); return; }
+      if (['arrowright', 'pagedown', ' ', 'n', 'enter'].includes(k)) { e.preventDefault(); next(); } else if (['arrowleft', 'pageup', 'p', 'backspace'].includes(k)) { e.preventDefault(); prev(); }
+      else if (k === 'home') go(0); else if (k === 'end') go(SL.length - 1); else if (k === 'r') draw(cur); else if (k === 'f') full(); else if (k === 'b' || k === '.') $('#blank').hidden = false;
+      else if (k === 'h' || k === '?') help(); else if (k === 'w') spin(); else if (k === 'c') { document.documentElement.classList.toggle('notes'); fit(); } else if (k === 'e' && root.AFASEdit) { e.preventDefault(); root.AFASEdit.toggle(); }
+    });
+    function fit() { const v = $('#view'), pad = innerWidth < 700 ? 6 : 14, s = Math.min((v.clientWidth - pad * 2) / 1600, (v.clientHeight - pad * 2) / 900); stage.style.transform = `translate(-50%, -50%) scale(${s})`; }
+    addEventListener('resize', fit); fit();
+    addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (n && n - 1 !== cur) go(n - 1); });
+    root.AFASDeck = { id: L.id, name: L.name, stage, slideId: () => SL[cur] && SL[cur].id, num: () => cur + 1, room: ROOM, go, next, prev, slides: SL };
+    ROOM.start(); badge(); go((parseInt(location.hash.slice(1), 10) || 1) - 1);
+    if (root.AFASEdit) root.AFASEdit.start(root.AFASDeck);
+  }
+
+  // engraved rosettes and a double gold rule, like the Financial Readiness stage
+  function engrave(stage) {
+    const g = [], ros = (cx, cy, R, r, n, op) => { for (let k = 0; k < n; k++) g.push(`<ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="${r}" transform="rotate(${k / n * 180} ${cx} ${cy})" opacity="${op}"/>`); };
+    ros(1490, 800, 330, 120, 48, 0.07); ros(110, 95, 190, 70, 36, 0.06);
+    for (let k = 0; k < 7; k++) { let d = ''; for (let x = 0; x <= 1600; x += 20) d += `${x ? 'L' : 'M'}${x} ${(868 - k * 5 + Math.sin(x / 38 + k * 0.9) * 4).toFixed(1)}`; g.push(`<path d="${d}" opacity=".06"/>`); }
+    stage.innerHTML = `<svg class="engrave" viewBox="0 0 1600 900" aria-hidden="true"><g fill="none" stroke="#c9a24a" stroke-width="1.4">${g.join('')}</g><rect x="12" y="12" width="1576" height="876" rx="12" fill="none" stroke="#c9a24a" stroke-opacity=".32" stroke-width="2"/><rect x="20" y="20" width="1560" height="860" rx="8" fill="none" stroke="#c9a24a" stroke-opacity=".14" stroke-width="1.2"/></svg>`;
+  }
+  root.AFAS = { lesson };
+})(this);
