@@ -50,15 +50,16 @@ const sleeves = (p, B, bs) => {
 };
 
 // how a person is built (`build` in their look; `up` moves them up or down in the frame for height). s = shoulder width, sh and tr = how far
-// the shoulder and the slope beside the neck drop, neck = added neck width, face and jaw = added face width, hip = how far the body widens below
+// the shoulder and the slope beside the neck drop, neck = added neck width, face and jaw = added face width, head = head size (it grows with
+// the shoulders, so no one gets a small head on a big frame), hip = how far the body widens below
 const BUILD = {
-  skinny: { s: 0.84, sh: 10, tr: 7, neck: -6, face: 0.88, jaw: -0.07, hip: -8 },
-  slim: { s: 0.94, sh: 3, tr: 2, neck: -2, face: 0.96, jaw: -0.03, hip: -3 },
-  average: { s: 1, sh: 0, tr: 0, neck: 0, face: 1, jaw: 0, hip: 0 },
-  athletic: { s: 1.05, sh: -4, tr: -4, neck: 3, face: 1, jaw: 0.04, hip: -8 },
-  buff: { s: 1.16, sh: -13, tr: -15, neck: 12, face: 1.03, jaw: 0.1, hip: -14 },
-  stocky: { s: 1.06, sh: -1, tr: -2, neck: 5, face: 1.08, jaw: 0.07, hip: 5 },
-  heavy: { s: 1.11, sh: 0, tr: -3, neck: 12, face: 1.17, jaw: 0.12, hip: 16 },
+  skinny: { s: 0.84, sh: 10, tr: 7, neck: -6, face: 0.88, jaw: -0.07, head: 1.05, hip: -8 },
+  slim: { s: 0.94, sh: 3, tr: 2, neck: -2, face: 0.96, jaw: -0.03, head: 1.09, hip: -3 },
+  average: { s: 1, sh: 0, tr: 0, neck: 0, face: 1, jaw: 0, head: 1.13, hip: 0 },
+  athletic: { s: 1.05, sh: -4, tr: -4, neck: 4, face: 1.03, jaw: 0.05, head: 1.15, hip: -8 },
+  buff: { s: 1.16, sh: -13, tr: -15, neck: 10, face: 1.05, jaw: 0.1, head: 1.22, hip: -14 },
+  stocky: { s: 1.06, sh: -1, tr: -2, neck: 5, face: 1.08, jaw: 0.07, head: 1.13, hip: 5 },
+  heavy: { s: 1.11, sh: 0, tr: -3, neck: 12, face: 1.17, jaw: 0.12, head: 1.13, hip: 16 },
 };
 
 function draw(id, p) {
@@ -70,21 +71,24 @@ function draw(id, p) {
   const face = `M${l} 84C${l} 44 ${r} 44 ${r} 84C${r} 104 ${f(cx + w * 0.97)} 112 ${f(cx + j)} 128C${f(cx + j * 0.8)} ${chin - 8} ${f(cx + 13)} ${chin} ${cx} ${chin}C${f(cx - 13)} ${chin} ${f(cx - j * 0.8)} ${chin - 8} ${f(cx - j)} 128C${f(cx - w * 0.97)} 112 ${l} 104 ${l} 84z`;
   out.push(`<rect width="240" height="240" fill="url(#bg)"/><circle cx="120" cy="96" r="92" fill="#fff" opacity=".07"/><g transform="translate(23 8) scale(.81) translate(0 ${-(L.up || 0)})">`);
 
-  // hair behind the head
+  // hair behind the head, then the body, then the head: the head is scaled from the chin so it sits on the neck the same way for every build
+  const head = `<g transform="translate(120 ${chin}) scale(${B.head}) translate(-120 ${-chin})">`;
+  out.push(head);
   const H = `fill="${h1}"`, S = `fill="none" stroke="${h2}" stroke-linecap="round" stroke-width="2" opacity=".55"`;
   if (L.hair === 'bun') out.push(`<circle cx="120" cy="38" r="15" ${H}/><path d="M110 34q10-9 20 0" ${S}/>`);
   if (L.hair === 'curlybun') out.push(`<g ${H}><circle cx="104" cy="36" r="13"/><circle cx="120" cy="30" r="15"/><circle cx="137" cy="36" r="13"/><circle cx="120" cy="42" r="14"/></g>`);
   if (L.hair === 'pony') out.push(`<path d="M148 52c26 8 26 58 12 92-3 6-12 4-12-3 4-26 2-52-10-70z" ${H}/><path d="M156 74c6 18 5 44-1 62" ${S}/>`);
   if (L.hair === 'bob') out.push(`<path d="M${l - 9} 88C${l - 14} 28 ${r + 14} 28 ${r + 9} 88c1 20 3 34-3 48-8 6-20 4-24-2H${l + 21}c-4 6-16 8-24 2-6-14-4-28-3-48z" ${H}/>`);
   if (L.hair === 'braids') out.push(`<ellipse cx="120" cy="42" rx="25" ry="17" ${H}/><path d="M100 40q20-14 40 0M103 47q17-12 34 0M108 33q12-7 24 0" ${S}/>`);
+  out.push('</g>');
 
   // body
-  const bs = B.s * (F ? 0.96 : 1), X = (x) => f(cx + (x - cx) * bs), M = (x) => f(cx - (x - cx) * bs), ys = 212 + B.sh, yt = 177 + B.tr, hp = B.hip;
+  const bs = B.s * (F ? 0.89 : 1), X = (x) => f(cx + (x - cx) * bs), M = (x) => f(cx - (x - cx) * bs), ys = 212 + B.sh, yt = 177 + B.tr, hp = B.hip;
   const cloth = `M${X(-6 - hp)} 310C${X(-8 - hp)} 270 ${X(-10 - hp / 3)} ${ys + 26} ${X(0)} ${ys}C${X(8)} ${ys - 19} ${X(34)} ${yt + 6} ${X(62)} ${yt}C${X(80)} ${yt - 5} 94 ${168 + B.tr * 0.6} 100 162H140C146 ${168 + B.tr * 0.6} ${M(80)} ${yt - 5} ${M(62)} ${yt}C${M(34)} ${yt + 6} ${M(8)} ${ys - 19} ${M(0)} ${ys}C${M(-10 - hp / 3)} ${ys + 26} ${M(-8 - hp)} 270 ${M(-6 - hp)} 310z`;
-  const neckW = (F ? 15 : 19) + B.neck * (F ? 0.6 : 1);
+  const neckW = (F ? 19 : 22) + B.neck * (F ? 0.8 : 1);
   const neck = `<path d="M${cx - neckW} 130h${neckW * 2}v36q${-neckW} 20 ${-neckW * 2} 0z" fill="${sk}"/><path d="M${cx - neckW} 136q${neckW} 26 ${neckW * 2} 0v10q${-neckW} 18 ${-neckW * 2} 0z" fill="${sh}"/>`;
   // shading that shows the build: chest and shoulder muscle, or a round middle
-  const co = Math.max(0, neckW - 19) * 0.7;
+  const co = Math.max(0, neckW - 22) * 0.7;
   const shape = { buff: `<path d="M${X(34)} ${ys - 6}q14 10 10 34M${M(34)} ${ys - 6}q-14 10-10 34M50 258q30 20 62 6M190 258q-30 20-62 6" fill="none" stroke="#3a3522" stroke-width="5" stroke-linecap="round" opacity=".28"/>`,
     heavy: `<path d="M44 300q10-34 76-36 66 2 76 36z" fill="#fff" opacity=".08"/><path d="M40 268q26 14 58 10M200 268q-26 14-58 10" fill="none" stroke="#2c2818" stroke-width="4" stroke-linecap="round" opacity=".25"/>` }[L.build] || '';
   if (L.civ) {
@@ -106,7 +110,7 @@ function draw(id, p) {
   }
 
   // head
-  out.push(`<ellipse cx="${l + 1}" cy="98" rx="7.500" ry="11" fill="${sh}"/><ellipse cx="${r - 1}" cy="98" rx="7.500" ry="11" fill="${sh}"/><path d="${face}" fill="${sk}"/><clipPath id="fc"><path d="${face}"/></clipPath>`);
+  out.push(head, `<ellipse cx="${l + 1}" cy="98" rx="7.500" ry="11" fill="${sh}"/><ellipse cx="${r - 1}" cy="98" rx="7.500" ry="11" fill="${sh}"/><path d="${face}" fill="${sk}"/><clipPath id="fc"><path d="${face}"/></clipPath>`);
   out.push(`<g clip-path="url(#fc)"><path d="M${cx + w * 0.45} 40C${cx + w * 0.8} 90 ${cx + w * 0.55} 130 ${cx + 4} ${chin + 2}H200V40z" fill="${sh}" opacity=".35"/>${F || L.mood === 'smile' ? `<g fill="${lip}" opacity=".2"><ellipse cx="${cx - w * 0.58}" cy="116" rx="9" ry="6"/><ellipse cx="${cx + w * 0.58}" cy="116" rx="9" ry="6"/></g>` : ''}
     ${!F && !L.civ && L.skin < 5 && !L.blues ? `<path d="M${l} 118C${cx - 18} 128 ${cx - 14} 118 ${cx} 119C${cx + 14} 118 ${cx + 18} 128 ${r} 118V160H${l}z" fill="${h1}" opacity=".07"/>` : ''}</g>`);
   if (L.frk) out.push(`<g fill="${sh}">${[[-24, 108], [-18, 111], [-28, 113], [-21, 116], [24, 108], [18, 111], [28, 113], [21, 116], [-4, 107], [5, 108]].map(([x, y]) => `<circle cx="${cx + x}" cy="${y}" r="1.300"/>`).join('')}</g>`);
@@ -152,7 +156,7 @@ function draw(id, p) {
   if (F) out.push(`<g fill="#e8e8ee"><circle cx="${l}" cy="110" r="1.700"/><circle cx="${r}" cy="110" r="1.700"/></g>`);
   if (L.glasses) out.push(`<g fill="#fff" fill-opacity=".12" stroke="${L.civ ? '#5a3b22' : '#17181c'}" stroke-width="2.600"><rect x="${cx - 31}" y="88" width="26" height="20" rx="7"/><rect x="${cx + 5}" y="88" width="26" height="20" rx="7"/><path d="M${cx - 5} 95q5-3 10 0M${cx - 31} 94l-${f(w - 30)}-1M${cx + 31} 94l${f(w - 30)}-1" fill="none"/></g>`);
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240"><defs><radialGradient id="bg" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="${b1}"/><stop offset="1" stop-color="${b2}"/></radialGradient>${L.civ || L.blues ? '' : `<pattern id="ocp" width="46" height="40" patternUnits="userSpaceOnUse"><rect width="46" height="40" fill="#978a66"/><path d="M0 6q9-7 17-1t14 0 15 4v7q-10 5-18 0t-16 2-12-3z" fill="#6f7350"/><path d="M4 27q8-6 15-1t17-2q8 0 7 6t-14 5-19 2-6-10z" fill="#77593c" opacity=".75"/><path d="M22 14q8-3 13 2t-5 6-8-8zM0 22q5-2 8 1t-8 5zM40 34q4-3 6 0v5h-5z" fill="#c4b68d" opacity=".8"/></pattern><pattern id="tape" width="34" height="22" patternUnits="userSpaceOnUse" patternTransform="scale(.62)"><rect width="34" height="22" fill="#b9ac84"/><path d="M0 4q6-5 12-1t10 0 12 2v4q-7 3-13 0t-12 1-9-2z" fill="#949a6e"/><path d="M5 15q5-4 10-1t11-1q6 0 4 4t-9 3-13 1-3-6z" fill="#a58a62"/><path d="M17 9q5-2 8 1t-4 3-4-4zM0 12q3-1 5 1t-5 3zM29 18q3-2 5 0v3h-4z" fill="#d6cba6"/></pattern><pattern id="vel" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M.3 1.200l1-.9M1.800 2.700l.9-1" stroke="#a4946c" stroke-width=".5"/></pattern>`}</defs>${out.join('\n')}</g></svg>\n`.replace(/ font=""/g, '');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240"><defs><radialGradient id="bg" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="${b1}"/><stop offset="1" stop-color="${b2}"/></radialGradient>${L.civ || L.blues ? '' : `<pattern id="ocp" width="46" height="40" patternUnits="userSpaceOnUse"><rect width="46" height="40" fill="#978a66"/><path d="M0 6q9-7 17-1t14 0 15 4v7q-10 5-18 0t-16 2-12-3z" fill="#6f7350"/><path d="M4 27q8-6 15-1t17-2q8 0 7 6t-14 5-19 2-6-10z" fill="#77593c" opacity=".75"/><path d="M22 14q8-3 13 2t-5 6-8-8zM0 22q5-2 8 1t-8 5zM40 34q4-3 6 0v5h-5z" fill="#c4b68d" opacity=".8"/></pattern><pattern id="tape" width="34" height="22" patternUnits="userSpaceOnUse" patternTransform="scale(.62)"><rect width="34" height="22" fill="#b9ac84"/><path d="M0 4q6-5 12-1t10 0 12 2v4q-7 3-13 0t-12 1-9-2z" fill="#949a6e"/><path d="M5 15q5-4 10-1t11-1q6 0 4 4t-9 3-13 1-3-6z" fill="#a58a62"/><path d="M17 9q5-2 8 1t-4 3-4-4zM0 12q3-1 5 1t-5 3zM29 18q3-2 5 0v3h-4z" fill="#d6cba6"/></pattern><pattern id="vel" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M.3 1.200l1-.9M1.800 2.700l.9-1" stroke="#a4946c" stroke-width=".5"/></pattern>`}</defs>${out.join('\n')}</g></g></svg>\n`.replace(/ font=""/g, '');
 }
 const only = process.argv.slice(2);
 let n = 0;

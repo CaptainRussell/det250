@@ -15,7 +15,7 @@ button{font:inherit;color:inherit}
 .p:not(.tbd):hover{border-color:var(--d250-line-strong);background:var(--d250-surface-2)}
 .p.on{border-color:var(--d250-gold);box-shadow:0 0 0 1px var(--d250-gold)}
 .p img{flex:none;border-radius:50%;box-shadow:0 0 0 2px var(--ring,#5b84c4)}
-.p img,.m img{object-view-box:inset(8% 13% 18% 13%)}   /* head and shoulders fill the circle, so each person's build shows; browsers without it show the whole portrait */
+.p img,.m img{object-view-box:inset(1% 10% 19% 10%)}   /* head and shoulders fill the circle, so each person's build shows; browsers without it show the whole portrait */
 .p span{min-width:0}
 .p b{display:block;font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p small{display:block;font-size:12px;line-height:1.2;color:var(--d250-soft)}
