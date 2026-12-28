@@ -10,7 +10,9 @@
    Property ATT_SHEET_ID). Share that Sheet with other cadre to read or export it there.
    Three tabs:
      Events    one row per PT or LLAB: Id (date-kind), Date, Kind (PT or LLAB), Title,
-               Cancelled (any text = no event that day). Seeded once with Spring 2027 (PT Mon
+               Cancelled (any text = no event that day), For (blank = everyone; BCL = Echo and
+               Foxtrot, their squadron and flight staff included; BC = Alpha and Bravo). An event
+               counts only for the cadets it is for. Seeded once with Spring 2027 (PT Mon
                and Wed, LLAB Tue and Thu, SEED below). Cadre can cancel, restore or add events
                on the page, or edit this tab directly.
      Marks     one row per cadet per event: Event, Date, Kind, Cadet (roster key), Name,
@@ -44,9 +46,9 @@
      att-withdraw {id}                                         the cadet or whoever asked
      att-delete   {id}                                         a Denied or Withdrawn request: cadre, the cadet or whoever asked;
                                                                the row stays in the Sheet as Deleted and no longer shows
-     att-event    {date, kind, cancel:true|false}              cadre only: add, cancel or restore */
+     att-event    {date, kind, cancel:true|false, only:''|'BCL'|'BC'}   cadre only: add, cancel or restore; only = who it is for (left as is when not sent) */
 
-var ATT_HEAD_E = ['Id', 'Date', 'Kind', 'Title', 'Cancelled'];
+var ATT_HEAD_E = ['Id', 'Date', 'Kind', 'Title', 'Cancelled', 'For'];
 var ATT_HEAD_M = ['Event', 'Date', 'Kind', 'Cadet', 'Name', 'Status', 'Marked by', 'Marked at', 'Excusal', 'Why', 'Marker'];
 var ATT_WHY = /^(Late|Absent|Sent home|Other(: .{1,60})?)$/;
 var ATT_HEAD_X = ['Id', 'Cadet', 'Name', 'Events', 'Reason', 'Asked by', 'Asked at', 'Status', 'Decided by', 'Decided at', 'Note'];
@@ -55,8 +57,18 @@ var ATT_KINDS = { PT: 'PT', LLAB: 'LLAB' };
    week of classes to the last week before finals, with spring break off. The first LLAB is the
    Thu 21 Jan CC Call Head Start. Cadre change single days on the page. */
 // Spring 2027 SPMT mirrors the AFAS class schedule: Tue 19 Jan to Fri 7 May 2027, spring break off; no LLAB on Tue 19 Jan and no PT on Wed 20 Jan,
-// so SPMT starts with LLAB on Thu 21 Jan (Captain Russell, 11 Dec 2026). drop: events a newer seed takes out of an existing Sheet.
-var ATT_SEED = { v: 3, drop: ['2027-01-20-PT'], from: '2027-01-21', to: '2027-05-07', skip: [['2027-03-15', '2027-03-19']], days: { 1: 'PT', 2: 'LLAB', 3: 'PT', 4: 'LLAB' } };
+// so SPMT starts with LLAB on Thu 21 Jan (Captain Russell, 11 Dec 2026), except the BCL inprocessing LLAB on Tue 19 Jan.
+// plan: single days that differ, from the A5/DT's projected LLAB schedule (Captain Russell, 28 Dec 2026), [date, kind, title, for, cancelled].
+// BCL days are for BCL cadets and their squadron and flight staff only. A newer seed adds or updates these rows in an existing Sheet, once;
+// after that cadre change them on the page. drop: events a newer seed takes out, with the seed version that dropped each one.
+var ATT_SEED = { v: 4, drop: { '2027-01-20-PT': 3 }, plan: [
+  ['2027-01-19', 'LLAB', 'Inprocessing (BCL LLAB)', 'BCL', ''],
+  ['2027-02-18', 'LLAB', 'Communication Skills GLP', 'BCL', ''],
+  ['2027-04-08', 'LLAB', 'LLAB', '', 'Cancelled'],
+  ['2027-04-10', 'LLAB', 'LRCs and TCCC', 'BCL', ''],
+  ['2027-04-15', 'LLAB', 'FDE III', 'BCL', ''],
+  ['2027-05-06', 'LLAB', 'Bag Drag', 'BCL', '']],
+  from: '2027-01-21', to: '2027-05-07', skip: [['2027-03-15', '2027-03-19']], days: { 1: 'PT', 2: 'LLAB', 3: 'PT', 4: 'LLAB' } };
 var ATT_WING = ['wgcc', 'wgcd'];   // mark every flight
 var ATT_VIEW = ['gmca'];           // see every flight, read only (with every POC cadet)
 
@@ -83,14 +95,18 @@ function attSheet_(name, head) {
     sh.getRange(1, lc + 1, 2000, head.length - lc).setNumberFormat('@');
     sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
   }
-  if (name === 'Events' && +(props_().getProperty('ATT_SEED_V') || 1) < ATT_SEED.v) {
+  var was = name === 'Events' ? +(props_().getProperty('ATT_SEED_V') || 1) : ATT_SEED.v;
+  if (was < ATT_SEED.v) {
     // A newer seed (the dates changed): add only the events the Sheet doesn't have yet, once.
     var have = {}, v = sh.getDataRange().getDisplayValues();
     for (var i = v.length - 1; i >= 1; i--) {
-      if ((ATT_SEED.drop || []).indexOf(v[i][0]) >= 0) sh.deleteRow(i + 1);
-      else have[v[i][0]] = true;
+      if (ATT_SEED.drop[v[i][0]] > was) sh.deleteRow(i + 1);
+      else {
+        have[v[i][0]] = true;
+        ATT_SEED.plan.forEach(function (x) { if (x[0] + '-' + x[1] === v[i][0]) sh.getRange(i + 1, 4, 1, 3).setValues([[x[2], x[4], x[3]]]); });
+      }
     }
-    (ATT_SEED.drop || []).forEach(function (id) { have[id] = true; });
+    Object.keys(ATT_SEED.drop).forEach(function (id) { have[id] = true; });
     attSeedRows_(sh, have);
     props_().setProperty('ATT_SEED_V', String(ATT_SEED.v));
   }
@@ -98,9 +114,10 @@ function attSheet_(name, head) {
 }
 function attSeedRows_(sh, have) {
   var rows = [], d = ATT_SEED.from;
+  ATT_SEED.plan.forEach(function (x) { var id = x[0] + '-' + x[1]; if (!have[id]) { rows.push([id, x[0], x[1], x[2], x[4], x[3]]); have[id] = true; } });
   while (d <= ATT_SEED.to) {
     var k = ATT_SEED.days[dow_(d)], off = ATT_SEED.skip.some(function (s) { return d >= s[0] && d <= s[1]; });
-    if (k && !off && !have[d + '-' + k]) rows.push([d + '-' + k, d, k, k === 'PT' ? 'PT' : 'LLAB', '']);
+    if (k && !off && !have[d + '-' + k]) rows.push([d + '-' + k, d, k, k === 'PT' ? 'PT' : 'LLAB', '', '']);
     d = addDays_(d, 1);
   }
   if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, ATT_HEAD_E.length).setValues(rows);
@@ -135,6 +152,8 @@ function attFlightOf_(R) {
   Object.keys(R.flights).forEach(function (f) { attMembers_(R, f).forEach(function (k) { m[k] = f; }); });
   return m;
 }
+/* Is this event for a cadet in flight f? Blank = everyone (Captain Russell, 28 Dec 2026: the BCL LLAB on Tue 19 Jan). */
+function attFor_(e, f) { return !e.only || String(f || '').indexOf(e.only.toLowerCase() + '-') === 0; }
 /* What a signed-in profile may see and do. */
 function attMe_(prof) {
   var R = attRoster_(), key = prof.key, cadre = prof.role === 'cadre', all = Object.keys(R.flights), lead = [];
@@ -166,7 +185,7 @@ function attEvents_() {
   for (var i = 1; i < v.length; i++) {
     var r = v[i];
     if (!r[0] || !isDate_(r[1]) || !ATT_KINDS[r[2]]) continue;
-    list.push({ id: r[0], date: r[1], kind: r[2], title: clean_(r[3]) || r[2], off: !!r[4], row: i + 1 });
+    list.push({ id: r[0], date: r[1], kind: r[2], title: clean_(r[3]) || r[2], off: !!r[4], only: String(r[5] || '').trim().toUpperCase(), row: i + 1 });
   }
   list.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.kind < b.kind ? -1 : 1; });
   return list;
@@ -226,7 +245,7 @@ function attLoad_(me) {
   var xs = attExcusals_().filter(function (x) { return sees[x.who] || x.by === me.key; }).map(function (x) {
     return { id: x.id, who: x.who, events: x.events, reason: x.reason, by: x.by, at: x.at, status: x.status, decidedBy: x.decidedBy, decidedAt: x.decidedAt, note: x.note };
   });
-  var evs = attEvents_().map(function (e) { return { id: e.id, date: e.date, kind: e.kind, title: e.title, off: e.off }; });
+  var evs = attEvents_().map(function (e) { return { id: e.id, date: e.date, kind: e.kind, title: e.title, off: e.off, only: e.only }; });
   return out_({ ok: true, events: evs, marks: marks, by: by, excusals: xs, me: { key: me.key, cadre: me.cadre, wing: me.wing, flights: me.flights, mark: me.mark } });
 }
 
@@ -242,7 +261,7 @@ function attMark_(q, me, prof) {
   Object.keys(m).forEach(function (k) {
     var raw = String(m[k] || ''), s = raw.charAt(0), why = raw.slice(2);
     if (!R.people[k] || R.people[k][2] === 'Cadre' || !/^[PEU]?$/.test(s)) return;
-    if (k === me.key) { skipped++; return; }   // nobody marks themselves
+    if (k === me.key || !attFor_(e, flightOf[k])) { skipped++; return; }   // nobody marks themselves; a BCL event has only BCL cadets
     if (s !== 'U' || !ATT_WHY.test(why)) why = '';
     if (!me.cadre) {
       if (me.mark.indexOf(flightOf[k]) < 0 || s === 'E' || approved[k]) { skipped++; return; }   // excusals need cadre approval
@@ -259,7 +278,7 @@ function attExcuse_(q, me, prof) {
   var flightOf = attFlightOf_(R);
   if (who !== me.key && !me.cadre && me.mark.indexOf(flightOf[who]) < 0) return fail_('You can ask only for yourself or a cadet in your flight.');
   var ev = {}; attEvents_().forEach(function (e) { ev[e.id] = e; });
-  var ids = (q.events || []).map(String).filter(function (id) { return ev[id] && !ev[id].off; });
+  var ids = (q.events || []).map(String).filter(function (id) { return ev[id] && !ev[id].off && attFor_(ev[id], flightOf[who]); });
   if (!ids.length) return fail_('Pick at least one PT or LLAB.');
   if (ids.length > 40) return fail_('Pick 40 events or fewer.');
   var reason = text_(q.reason, 500);
@@ -315,7 +334,10 @@ function attEvent_(q, me) {
   if (!me.cadre) return fail_('Only cadre change the schedule.');
   if (!isDate_(q.date) || !ATT_KINDS[q.kind]) return fail_('Pick a date and PT or LLAB.');
   var id = q.date + '-' + q.kind, e = attEvents_().filter(function (e) { return e.id === id; })[0], sh = attSheet_('Events', ATT_HEAD_E);
-  if (e) sh.getRange(e.row, 5).setValue(q.cancel ? 'Cancelled' : '');
-  else if (!q.cancel) sh.appendRow([id, q.date, q.kind, q.kind, '']);
+  var only = /^(BCL|BC)?$/.test(q.only || '') ? q.only || '' : '';
+  if (e) {
+    sh.getRange(e.row, 5).setValue(q.cancel ? 'Cancelled' : '');
+    if (q.only !== undefined) sh.getRange(e.row, 6).setValue(only);
+  } else if (!q.cancel) sh.appendRow([id, q.date, q.kind, q.kind, '', only]);
   return out_({ ok: true });
 }
