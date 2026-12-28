@@ -11,10 +11,12 @@
  *     objectives: [{ kind: 'Affective', text: '...', sob: ['...'] }],   // word for word from the lesson plan
  *     parts: (S) => [{ name, sweep, line, take, slides: [S.join(), S.rules(), ...] }],
  *   })
+ *   points: true keeps score (fastest right answer, scoreboard() and final()), for factual lessons with clear answers. Without it
+ *   (Captain Russell, 28 Dec 2026) nobody sees a point anywhere; use S.answers(id) so what the class says shapes later slides.
  *   line: the part's row on the Overview slide. take: its row on the Summary. A part with neither stays off both.
  *
  * Ready-made slides (S.*):
- *   join() rules() title(sub) objectives() overview() summary() scoreboard() final()
+ *   join() rules() title(sub) objectives() overview() summary() scoreboard() final() (the last two need points: true)
  *   beats(id, {kicker, title, notes, beats: [[pill, html]]})      one big visual per click
  *   slide(id, {kicker, title, notes, spin, html | build})         anything else; parts with data-c="n" build on click n
  *   ask(id, {type, prompt, ...})                                  a phone activity, one of:
@@ -88,10 +90,10 @@
       const taken = () => R.list().map((p) => p.char);
       function view(cid) {
         const p = R.players[cid] || {}, q = R.q, a = q && p.ans && p.ans[q.qid];
-        const st = { t: 'state', lesson: L.name, accent: L.accent, taken: taken().filter((c) => c !== p.char), phase: R.phase, me: { char: p.char || null, name: p.name || '', score: p.score || 0 } };
+        const st = { t: 'state', lesson: L.name, accent: L.accent, taken: taken().filter((c) => c !== p.char), phase: R.phase, me: { char: p.char || null, name: p.name || '', score: L.points ? p.score || 0 : null } };
         if (q) {
           st.q = q.phone; if (q.full) st.full = q.full(); st.mine = a ? a.v : null; st.mineText = a ? q.say(a.v) : '';
-          if (R.phase === 'reveal') st.res = { poll: !q.scored, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
+          if (R.phase === 'reveal') st.res = { poll: !q.scored || !L.points, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
         }
         return st;
       }
@@ -181,14 +183,14 @@
     const ASKS = [];
     function ask(id, q) {
       q.qid = id; q.secs = q.secs == null ? 30 : q.secs;
-      const kd = KINDS[q.type](q); Object.assign(q, { scored: false, answer: '', score: () => q.part || 0 }, kd);
+      const kd = KINDS[q.type](q); Object.assign(q, { scored: false, answer: '', score: () => q.part || 0 }, kd); if (!L.points) q.score = () => 0;
       q.phone = Object.assign({ qid: id, type: q.type, prompt: q.prompt, info: q.info, part: q.part }, kd.send);
       ASKS.push(q);
       return { id, notes: q.notes || (q.scored ? 'Click once to open it on their phones, again to show the answer.' : 'Click once to open it on their phones, again to show how it came out.'), spin: q.spin || 'Read the question out loud.', task: 'Read the question', ask: q, keep: true, build: (el) => askSlide(el, q) };
     }
     function askSlide(el, q) {
       const scoredList = ASKS.filter((x) => x.scored), n = scoredList.indexOf(q) + 1;
-      el.innerHTML = lines(q.kicker || (n ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + `<div class="abs" id="qp" style="left:90px;top:100px;width:1420px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${md(q.info)}</div>` : ''}</div>
+      el.innerHTML = lines(q.kicker || (n && L.points ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + `<div class="abs" id="qp" style="left:90px;top:100px;width:1420px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${md(q.info)}</div>` : ''}</div>
         <div class="abs qbody" style="left:90px;width:1420px"></div>
         <div class="abs answered" style="left:90px;top:790px;width:1290px"><span class="cnt"></span><span class="faces"></span></div>
         <div class="abs qcd" style="left:90px;width:1420px;top:330px" hidden><b></b><span>Get your phones ready</span></div>
@@ -220,7 +222,7 @@
         last = key; body.innerHTML = q.draw(A, rev);
         if (rev && q.scored) {
           const top = A.filter((a) => a.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 5), f = q.type === 'choice' ? A.filter((a) => a.v === q.ans).sort((a, b) => a.t - b.t)[0] : null;
-          body.insertAdjacentHTML('beforeend', `<div class="why">${md(q.answer)}</div><div class="tops">${top.map((a) => `<span>${face(a.p, 40)}+${a.pts}</span>`).join('')}${f ? `<span class="fast">⚡ Fastest right answer ${face(f.p, 40)}${esc(f.p.name)} <em>${f.t.toFixed(1)} s</em></span>` : ''}</div>`);
+          body.insertAdjacentHTML('beforeend', `<div class="why">${md(q.answer)}</div>${L.points ? `<div class="tops">${top.map((a) => `<span>${face(a.p, 40)}+${a.pts}</span>`).join('')}${f ? `<span class="fast">⚡ Fastest right answer ${face(f.p, 40)}${esc(f.p.name)} <em>${f.t.toFixed(1)} s</em></span>` : ''}</div>` : ''}`);
         }
       };
       // a word on the wall comes down with a click (a second look never hurts)
@@ -281,12 +283,12 @@
           c.innerHTML = P.map((p) => `<div class="mate${seen.has(p.cid) ? '' : ' new'}">${face(p, n > 16 ? 48 : n > 9 ? 60 : 80)}<span>${esc(p.name)}</span></div>`).join(''); P.forEach((p) => seen.add(p.cid));
           $('#bots', el).textContent = Object.values(ROOM.players).some((p) => p.bot) ? 'Remove test players' : 'Add test players'; };
         $('#bots', el).onclick = (e) => { e.currentTarget.blur(); if (Object.values(ROOM.players).some((p) => p.bot)) ROOM.removeBots(); else ROOM.addBots(24); };
-        let armed = 0; $('#rst', el).onclick = (e) => { const b = e.currentTarget; b.blur(); if (Date.now() - armed < 3000) ROOM.startOver(); else { armed = Date.now(); b.textContent = 'Press again: new code, no scores'; } };
+        let armed = 0; $('#rst', el).onclick = (e) => { const b = e.currentTarget; b.blur(); if (Date.now() - armed < 3000) ROOM.startOver(); else { armed = Date.now(); b.textContent = 'Press again to clear the room'; } };
         return { enter: paint, room: paint };
       } }),
       rules: () => ({ id: 'rules', notes: 'Quick one. Point out the room code for anyone still joining.', build(el) {
-        const IT = [['<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', 'Right and fast scores the most', 'You get 30 seconds on most questions.'],
-          ['<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>', 'Some have no right answer', 'You get points for weighing in. Be ready to say why you picked it.'],
+        const IT = [L.points ? ['<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', 'Right and fast scores the most', 'You get 30 seconds on most questions.'] : ['<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 'Your answers shape the lesson', 'What you say now shows up on later slides. Nobody\'s keeping score.'],
+          ['<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>', L.points ? 'Some have no right answer' : 'Most questions have no right answer', 'Be ready to say why you picked it.'],
           ['<path d="M7 2h10v20H7zM11 18h2"/>', 'One phone each', 'Pick your answer, then tap Lock it in. You can\'t change it after that.']];
         el.innerHTML = `<h1 class="abs in" style="left:110px;top:70px;font-size:58px;--d:.1">Rules</h1><ol class="abs top3" style="left:110px;top:180px;width:1380px">${IT.map(([ic, a, b], i) => `<li class="in" style="--d:${0.3 + i * 0.25}"><i>${i + 1}</i>${svg(ic, 64)}<div><b>${esc(a)}</b><span>${esc(b)}</span></div></li>`).join('')}</ol>
           <div class="abs in lab" style="left:110px;top:780px;font-size:24px;--d:1.1">Still need to join? Room code <b style="color:var(--gold)">${ROOM.code}</b></div>`;
@@ -403,7 +405,7 @@
     function fit() { const v = $('#view'), pad = innerWidth < 700 ? 6 : 14, s = Math.min((v.clientWidth - pad * 2) / 1600, (v.clientHeight - pad * 2) / 900); stage.style.transform = `translate(-50%, -50%) scale(${s})`; }
     addEventListener('resize', fit); fit();
     addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (n && n - 1 !== cur) go(n - 1); });
-    root.AFASDeck = { id: L.id, name: L.name, stage, slideId: () => SL[cur] && SL[cur].id, num: () => cur + 1, room: ROOM, go, next, prev, slides: SL };
+    root.AFASDeck = { id: L.id, name: L.name, stage, esc, slideId: () => SL[cur] && SL[cur].id, num: () => cur + 1, room: ROOM, go, next, prev, slides: SL };
     ROOM.start(); badge(); go((parseInt(location.hash.slice(1), 10) || 1) - 1);
     if (root.AFASEdit) root.AFASEdit.start(root.AFASDeck);
   }

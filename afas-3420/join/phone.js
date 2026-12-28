@@ -1,4 +1,4 @@
-/* The phone side of every AFAS 3420 lesson: join the room, answer whatever the deck has open, see your points.
+/* The phone side of every AFAS 3420 lesson: join the room, answer whatever the deck has open, and see your points if the lesson keeps score.
  * One screen per kind of activity in ASK below, matching KINDS in ../engine/engine.js. ?cid=<name> with ?local=1 opens
  * several players in one browser for testing.
  * Code organized with help from Claude (Anthropic), Dec 2026. */
@@ -50,7 +50,7 @@
     else if (q && S.phase !== 'reveal') h = `<div class="wait"><div class="big">${S.mine != null ? 'Locked in' : 'Time\'s up'}</div><p>${esc(S.mineText || 'You didn\'t get one in this time.')}</p></div>`;
     else if (q && S.res) h = `<div class="res ${S.res.pts ? 'ok' : S.res.poll ? '' : 'no'}">${S.res.poll && !S.res.pts ? '' : `<div class="p">+${S.res.pts.toLocaleString()}</div>`}<div class="a">${S.res.answered ? '' : 'You didn\'t get one in this time. '}${md(S.res.text)}</div></div>`;
     else h = '<div class="wait"><div class="big">Watch the screen</div><p>Questions show up here as we go.</p></div>';
-    app.innerHTML = h + `<div class="mebot"><div class="me"><img src="${esc(AFASChars.src(S.me.char))}" alt=""><span>${esc(S.me.name)}</span><span class="s">${S.me.score.toLocaleString()}<small>POINTS</small></span></div></div>`;
+    app.innerHTML = h + `<div class="mebot"><div class="me"><img src="${esc(AFASChars.src(S.me.char))}" alt=""><span>${esc(S.me.name)}</span>${S.me.score == null ? '' : `<span class="s">${S.me.score.toLocaleString()}<small>POINTS</small></span>`}</div></div>`;
     if (!q || !$('#lock')) return;
     const K = ASK[q.type], btn = $('#lock'), ready = () => { btn.disabled = K.v(q) == null; }; ready();
     const send = () => { const v = K.v(q); if (v != null) net.send({ t: 'ans', qid: q.qid, v }); };
