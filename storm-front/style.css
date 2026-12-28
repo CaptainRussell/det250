@@ -2536,7 +2536,6 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .sfhost .injc{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 10px} .sfhost .injc h3,.sfhost .injc .note{margin:0} .sfhost .injc .btn{margin-left:auto}
 .vpg text.s{text-anchor:start} .vpg text.e{text-anchor:end}
 .sfhost.prep .scorewrap{display:none}
-html.ingame .sfhost:not(.prep) #saveBtn{display:none}
 .wcols{display:grid;gap:10px} .wcols>div{display:flex;flex-direction:column;gap:10px;min-width:0}
 .sfhost .tpstyle{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
 @media (min-width:1000px){
