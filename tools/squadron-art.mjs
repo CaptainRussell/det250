@@ -1,0 +1,139 @@
+/* Draws the portraits of the made-up 250 COS: node tools/squadron-art.mjs [id ...]
+ * Reads each person's `look` in afas-3420/squadron/squadron.js and writes afas-3420/squadron/art/<id>.svg (240 x 240). To use a photo
+ * instead, put it in that folder and name it in the person's `pic` (say 'stone.webp'). Ranks are the real insignia (art/rank/). */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../afas-3420/squadron');
+globalThis.window = {};
+(0, eval)(fs.readFileSync(path.join(DIR, 'squadron.js'), 'utf8'));
+const { people } = window.SQUADRON;
+
+// [skin, shadow, lip]
+const SKIN = [['#f6d3bd', '#e2ae95', '#c9786c'], ['#efc3a4', '#d79f7e', '#bd6e60'], ['#e2b08a', '#c68e68', '#ac6250'], ['#cd9468', '#ae764d', '#97533f'], ['#b07a50', '#8f5f3b', '#834833'], ['#8a5a3c', '#6d442c', '#6b3529'], ['#643f2b', '#4b2d1e', '#512820']];
+const HAIR = [['#1b1614', '#3a302b'], ['#3a271c', '#5b4030'], ['#5f4128', '#83603f'], ['#8f4722', '#b96a3a'], ['#6f6c6b', '#94918f'], ['#c9c7c4', '#e9e7e4'], ['#c79a55', '#e6c183']];
+const BG = { c: ['#2b4a7c', '#16294a'], a: ['#8a5a1e', '#45290c'], b: ['#1f6e6c', '#0d3636'] };
+const f = (n) => +n.toFixed(1);
+
+// real insignia, the same pictures as the Cyberwarfare briefing: art/rank/<rank>.png, and <rank>-ocp.png as sewn on the OCP
+// (spice brown thread, and black for 1st Lt, Capt, Lt Col and Col)
+const rankKey = (p) => p.title === 'First Sergeant' ? 'first' : p.rank.toLowerCase().replace(' ', '-');
+const png = (k) => 'data:image/png;base64,' + fs.readFileSync(path.join(DIR, 'art/rank', k + '.png')).toString('base64');
+const insignia = (k, x, y, w, h, extra) => `<image href="${png(k)}" x="${f(x - w / 2)}" y="${f(y - h / 2)}" width="${w}" height="${h}" ${extra || ''}/>`;
+
+// career field badge (squadron.js `badge`), its foot at y: pinned on blues, sewn over the U.S. Air Force tape on the OCP
+const badge = (p, x, y) => {
+  if (!p.badge) return '';
+  const file = path.join(DIR, 'art/badge', p.badge + (p.look.blues ? '' : '-ocp') + '.png'), b = fs.readFileSync(file);
+  const w = /operator/.test(p.badge) ? 37 : 28, h = w * b.readUInt32BE(20) / b.readUInt32BE(16); // PNG header: width, height
+  const cloth = p.look.blues ? '' : `<rect x="${f(x - w / 2 - 2)}" y="${f(y - h - 1.5)}" width="${w + 4}" height="${f(h + 3)}" rx="1.500" fill="url(#tape)" stroke="#6b6447" stroke-width=".8"/>`;
+  return `${cloth}<image href="data:image/png;base64,${b.toString('base64')}" x="${f(x - w / 2)}" y="${f(y - h)}" width="${w}" height="${f(h)}"/>`;
+};
+
+// the Commander's Insignia, small (about a quarter of the name tape's width), sewn over the name tape: only on someone in command (`cmd` in squadron.js)
+const command = (p, x, y) => p.cmd ? `<rect x="${x - 6.5}" y="${y - 13.5}" width="13" height="12.500" rx="1" fill="url(#tape)" stroke="#6b6447" stroke-width=".8"/><image href="data:image/png;base64,${fs.readFileSync(path.join(DIR, 'art/badge/commander-ocp.png')).toString('base64')}" x="${x - 5.5}" y="${y - 12.6}" width="11" height="10.600"/>` : '';
+
+// what the OCP sleeves carry, on Velcro: the flag (stars to the front) over the squadron patch on the wearer's right sleeve, and the
+// duty identifier tab over the Air Combat Command patch on the left. `tab` in squadron.js wins over the badge's own.
+const TAB = { operator: 'CYBER', support: 'COMM', intel: 'ISR' };
+const patch = (file) => fs.readFileSync(path.join(DIR, 'art', file + '.svg'), 'utf8').replace(/<\/?svg[^>]*>/g, '').trim();
+const ACC = patch('acc-ocp');
+const FLAG = `<rect x="-17.500" y="-10" width="35" height="20" rx="1" fill="#b3a47c" stroke="#7d7250" stroke-width=".8"/><path d="${Array.from({ length: 7 }, (_, i) => `M-16 ${f(-7.8 + i * 2.6)}h32`).join('')}" stroke="#6e3524" stroke-width="1.300"/><rect x="2" y="-8.500" width="14" height="9.700" fill="#5c2c20"/><g fill="#c9bb92">${Array.from({ length: 12 }, (_, i) => `<circle cx="${f(4 + (i % 4) * 3.3)}" cy="${f(-6.8 + Math.floor(i / 4) * 3)}" r=".7"/>`).join('')}</g>`;
+const velcro = (y, h) => `<rect x="-19.500" y="${y}" width="39" height="${h}" rx="1.500" fill="#80704e" stroke="#5b553d" stroke-width=".8"/><rect x="-19.500" y="${y}" width="39" height="${h}" rx="1.500" fill="url(#vel)"/>`;
+const sleeves = (p) => {
+  const tab = p.tab || TAB[(p.badge || '').split('-')[0]];
+  const pocket = `<rect x="-21" y="-12.500" width="42" height="74" rx="2" fill="url(#ocp)" stroke="#5b553d" stroke-width="1"/>`;
+  return `<path d="M46 236q-3 28 2 60M194 236q3 28-2 60" fill="none" stroke="#5b553d" stroke-width="1.800"/>
+    <g transform="translate(23 228) rotate(7)">${pocket}${velcro(-11, 71)}${FLAG}${p.patch === '' ? '' : `<g transform="translate(0 34) scale(.156) translate(-112 -112)">${patch(p.patch || 'patch-ocp')}</g>`}</g>
+    <g transform="translate(217 228) rotate(-7)">${pocket}${velcro(-11, 22)}${velcro(14, 46)}${tab ? `<rect x="-17.500" y="-10" width="35" height="20" rx="1" fill="url(#tape)" stroke="#6e3a22" stroke-width="1.400"/><text y="${3 + 5 / tab.length}" font-family="Arial,sans-serif" font-size="${[13, 10, 9.4][tab.length - 3]}" font-weight="700" fill="#6e3a22" text-anchor="middle">${tab}</text>` : ''}<g transform="translate(0 37) scale(.165) translate(-112 -108)">${ACC}</g></g>`;
+};
+
+function draw(id, p) {
+  const L = Object.assign({ skin: 1, hair: 'part', hc: 0, jaw: 0.76, wide: 1, old: 0, mood: 'calm' }, p.look), F = L.sex === 'F';
+  const [sk, sh, lip] = SKIN[L.skin], [h1, h2] = HAIR[L.hc], [b1, b2] = BG[p.flight || 'c'];
+  const cx = 120, w = 40 * L.wide * (F ? 0.95 : 1), j = w * (F ? L.jaw * 0.9 : L.jaw + 0.04), chin = F ? 148 : 151;
+  const l = f(cx - w), r = f(cx + w), out = [];
+  const face = `M${l} 84C${l} 44 ${r} 44 ${r} 84C${r} 104 ${f(cx + w * 0.97)} 112 ${f(cx + j)} 128C${f(cx + j * 0.8)} ${chin - 8} ${f(cx + 13)} ${chin} ${cx} ${chin}C${f(cx - 13)} ${chin} ${f(cx - j * 0.8)} ${chin - 8} ${f(cx - j)} 128C${f(cx - w * 0.97)} 112 ${l} 104 ${l} 84z`;
+  out.push(`<rect width="240" height="240" fill="url(#bg)"/><circle cx="120" cy="96" r="92" fill="#fff" opacity=".07"/><g transform="translate(23 8) scale(.81)">`);
+
+  // hair behind the head
+  const H = `fill="${h1}"`, S = `fill="none" stroke="${h2}" stroke-linecap="round" stroke-width="2" opacity=".55"`;
+  if (L.hair === 'bun') out.push(`<circle cx="120" cy="38" r="15" ${H}/><path d="M110 34q10-9 20 0" ${S}/>`);
+  if (L.hair === 'curlybun') out.push(`<g ${H}><circle cx="104" cy="36" r="13"/><circle cx="120" cy="30" r="15"/><circle cx="137" cy="36" r="13"/><circle cx="120" cy="42" r="14"/></g>`);
+  if (L.hair === 'pony') out.push(`<path d="M148 52c26 8 26 58 12 92-3 6-12 4-12-3 4-26 2-52-10-70z" ${H}/><path d="M156 74c6 18 5 44-1 62" ${S}/>`);
+  if (L.hair === 'bob') out.push(`<path d="M${l - 9} 88C${l - 14} 28 ${r + 14} 28 ${r + 9} 88c1 20 3 34-3 48-8 6-20 4-24-2H${l + 21}c-4 6-16 8-24 2-6-14-4-28-3-48z" ${H}/>`);
+  if (L.hair === 'braids') out.push(`<ellipse cx="120" cy="42" rx="25" ry="17" ${H}/><path d="M100 40q20-14 40 0M103 47q17-12 34 0M108 33q12-7 24 0" ${S}/>`);
+
+  // body
+  const cloth = 'M-6 300c-2-34-4-62 6-88 8-19 34-29 62-35 18-5 32-9 38-15h40c6 6 20 10 38 15 28 6 54 16 62 35 10 26 8 54 6 88z';
+  const neckW = F ? 15 : 19;
+  const neck = `<path d="M${cx - neckW} 130h${neckW * 2}v36q${-neckW} 20 ${-neckW * 2} 0z" fill="${sk}"/><path d="M${cx - neckW} 136q${neckW} 26 ${neckW * 2} 0v10q${-neckW} 18 ${-neckW * 2} 0z" fill="${sh}"/>`;
+  if (L.civ) {
+    const C = { plaid: '#7b3a34', cardigan: '#5b6f8f', polo: '#38664e' }[L.civ];
+    out.push(`<path d="${cloth}" fill="${C}"/>`);
+    if (L.civ === 'plaid') out.push(`<clipPath id="cl"><path d="${cloth}"/></clipPath><g clip-path="url(#cl)" opacity=".5"><path d="${Array.from({ length: 9 }, (_, i) => `M${8 + i * 28} 160v140`).join('')}" stroke="#251614" stroke-width="7"/><path d="M-6 188h252M0 212h240M0 236h240M0 260h240M0 284h240" stroke="#251614" stroke-width="6"/><path d="${Array.from({ length: 9 }, (_, i) => `M${20 + i * 28} 160v140`).join('')}M0 200h240M0 224h240M0 248h240M0 272h240" stroke="#e2b76a" stroke-width="1.6"/></g>`);
+    if (L.civ === 'cardigan') out.push(`<path d="M88 176l32 64 32-64-12-8h-40z" fill="#efe6d8"/><path d="M88 175l30 65M152 175l-30 65" stroke="#465674" stroke-width="5"/>`);
+    out.push(neck);
+    if (L.civ !== 'cardigan') out.push(`<path d="M100 164l-16 14 24 20 12-16zM140 164l16 14-24 20-12-16z" fill="${C}" stroke="#0004" stroke-width="2"/><path d="M120 184v116" stroke="#0004" stroke-width="2"/><g fill="#efe6d8"><circle cx="124" cy="204" r="2"/><circle cx="124" cy="224" r="2"/><circle cx="124" cy="244" r="2"/><circle cx="124" cy="264" r="2"/></g>`);
+  } else if (L.blues) {
+    out.push(`<path d="${cloth}" fill="#22345a"/><path d="M92 172l28 50 28-50-10-8h-36z" fill="#d6e2f1"/>`, neck, `<path d="M102 163l-9 9 17 18 10-10zM138 163l9 9-17 18-10-10z" fill="#e6eef8" stroke="#a9b9d0" stroke-width="1"/><path d="M114 181h12l-2 9 5 38-9 12-9-12 5-38z" fill="#15213f"/><path d="M91 171l-18 14 14 12-7 6 34 37h6zM149 171l18 14-14 12 7 6-34 37h-6z" fill="#1b2a4b" stroke="#101a33" stroke-width="1"/>
+      ${badge(p, 178, 226)}<rect x="50" y="216" width="38" height="11" rx="1.5" fill="#d5d9df" stroke="#8d95a2" stroke-width=".8"/><text x="69" y="224.4" font-family="Arial,sans-serif" font-size="7.5" font-weight="700" fill="#1c3a7a" text-anchor="middle">${p.last.toUpperCase()}</text>
+      ${[-1, 1].map((d) => `<g transform="translate(${120 + d * 59} 195) rotate(${d * 21})"><path d="M${d * -18} -7.500h${d * 36}q${d * 3} 7.500 0 15h${d * -36}z" fill="#22345a" stroke="#101a33" stroke-width="1"/><circle cx="${d * -13}" cy="0" r="1.900" fill="#cfd5dd" stroke="#7d8694" stroke-width=".6"/>${p.rank === 'Col' ? insignia('col', 5, 0, 22, 11, d > 0 ? '' : 'transform="scale(-1 1)"') : insignia(rankKey(p), 0, 0, 14.5, 14.5, `transform="translate(${d * 9} 0) rotate(${d * -90})"`)}</g>`).join('')}`);
+  } else {
+    out.push(`<path d="${cloth}" fill="url(#ocp)"/><path d="M103 164h34l-4 24h-26z" fill="#a08a63"/>`, neck, `<path d="M102 160l-18 14 22 24 14-14zM138 160l18 14-22 24-14-14z" fill="url(#ocp)" stroke="#5b553d" stroke-width="1.600"/><path d="M120 184v116" stroke="#5b553d" stroke-width="2.500"/>
+      <rect x="106.500" y="230" width="27" height="28" rx="1.500" fill="url(#tape)" stroke="#6b6447" stroke-width=".9"/>${insignia(rankKey(p) + '-ocp', 120, 244, 23, /Lt/.test(p.rank) ? 16.5 : /Capt|Maj/.test(p.rank) ? 19.5 : 24)}
+      <g font-family="Arial,sans-serif" font-size="8.500" font-weight="700" fill="#6b3a22" text-anchor="middle"><rect x="46" y="213" width="52" height="11" fill="url(#tape)" stroke="#6b6447" stroke-width=".8"/><text x="72" y="221.700">${p.last.toUpperCase()}</text><rect x="142" y="213" width="52" height="11" fill="url(#tape)" stroke="#6b6447" stroke-width=".8"/><text x="168" y="221.700" font-size="6">U.S. AIR FORCE</text></g>${badge(p, 167, 210)}${command(p, 72, 210)}${sleeves(p)}`);
+  }
+
+  // head
+  out.push(`<ellipse cx="${l + 1}" cy="98" rx="7.500" ry="11" fill="${sh}"/><ellipse cx="${r - 1}" cy="98" rx="7.500" ry="11" fill="${sh}"/><path d="${face}" fill="${sk}"/><clipPath id="fc"><path d="${face}"/></clipPath>`);
+  out.push(`<g clip-path="url(#fc)"><path d="M${cx + w * 0.45} 40C${cx + w * 0.8} 90 ${cx + w * 0.55} 130 ${cx + 4} ${chin + 2}H200V40z" fill="${sh}" opacity=".35"/>${F || L.mood === 'smile' ? `<g fill="${lip}" opacity=".2"><ellipse cx="${cx - w * 0.58}" cy="116" rx="9" ry="6"/><ellipse cx="${cx + w * 0.58}" cy="116" rx="9" ry="6"/></g>` : ''}
+    ${!F && !L.civ && L.skin < 5 && !L.blues ? `<path d="M${l} 118C${cx - 18} 128 ${cx - 14} 118 ${cx} 119C${cx + 14} 118 ${cx + 18} 128 ${r} 118V160H${l}z" fill="${h1}" opacity=".07"/>` : ''}</g>`);
+  if (L.frk) out.push(`<g fill="${sh}">${[[-24, 108], [-18, 111], [-28, 113], [-21, 116], [24, 108], [18, 111], [28, 113], [21, 116], [-4, 107], [5, 108]].map(([x, y]) => `<circle cx="${cx + x}" cy="${y}" r="1.300"/>`).join('')}</g>`);
+  if (L.old) out.push(`<g fill="none" stroke="${sh}" stroke-width="1.800" stroke-linecap="round"><path d="M${cx - 16} 116q-7 7-6 14M${cx + 16} 116q7 7 6 14M${cx - 31} 101l-5 3M${cx + 31} 101l5 3"/>${L.old > 1 ? `<path d="M${cx - 17} 69q17-4 34 0M${cx - 14} 76q14-3 28 0M${cx - 24} 107q7 3 13 0M${cx + 11} 107q6 3 13 0"/>` : ''}</g>`);
+  if (L.tired) out.push(`<g fill="none" stroke="${sh}" stroke-width="2.200" stroke-linecap="round"><path d="M${cx - 25} 106q8 5 15 1M${cx + 10} 107q7 4 15-1"/></g>`);
+
+  // eyes, brows, nose, mouth
+  const ey = 98, dx = 17, lid = L.mood === 'grump' || L.tired ? 1 : 0, iris = [2, 6, 3].includes(L.hc) && L.skin < 3 ? '#4d7590' : '#4a2d1a', bc = L.hc === 5 ? '#aaa6a2' : L.hc === 6 ? '#a27a40' : h1;
+  for (const s of [-1, 1]) {
+    const x = cx + s * dx;
+    out.push(`<path d="M${x - 7.5} ${ey}q7.500 ${lid ? -5 : -8} 15 0q-7.500 6.500-15 0z" fill="#fbfaf7"/><circle cx="${x}" cy="${ey - 0.4}" r="3.900" fill="${iris}"/><circle cx="${x}" cy="${ey - 0.4}" r="2" fill="#120c08"/><circle cx="${x + 1.4}" cy="${ey - 1.9}" r="1" fill="#fff"/><path d="M${x - 8} ${ey + 0.4}q8 ${lid ? -6.5 : -9.5} 16 0" fill="none" stroke="#2a1c14" stroke-width="${F ? 2.6 : 1.9}" stroke-linecap="round"/>${F ? `<path d="M${x + s * 7.5} ${ey - 0.6}l${s * 3}-2.400" stroke="#2a1c14" stroke-width="2" stroke-linecap="round"/>` : ''}`);
+    const by = 85, inn = L.mood === 'grump' ? 5 : L.mood === 'smirk' && s > 0 ? -2 : 0;
+    out.push(`<path d="M${x - s * 9} ${by + 1 + inn}q${s * 9} -${F ? 6 : 4.5} ${s * 19} ${1 - inn * 0.6}" fill="none" stroke="${bc}" stroke-width="${F ? 2.8 : 4.2}" stroke-linecap="round"/>`);
+  }
+  out.push(`<path d="M${cx + 1} 92c1 8 6 14 6 18-1 5-12 5-14 1" fill="none" stroke="${sh}" stroke-width="2.600" stroke-linecap="round"/>`);
+  const my = 129;
+  if (L.beard) out.push(`<path d="M${l + 1} 104c2 6 5 10 8 14 10-2 18-5 ${w - 9}-5s${w - 19} 3 ${w - 9} 5c3-4 6-8 8-14 2 26-6 56-${w - 1} 57S${l - 1} 130 ${l + 1} 104z" ${H}/><path d="M${cx - 24} 146q4 9 10 11M${cx + 24} 146q-4 9-10 11M${cx} 146v12" ${S}/>`);
+  if (L.mood === 'smile') out.push(`<path d="M${cx - 14} ${my - 3}q14 4 28 0q-4 13-14 13t-14-13z" fill="#7b2f2a"/><path d="M${cx - 12} ${my - 2}q12 3.500 24 0l-2.500 4.500q-9.500 2-19 0z" fill="#fff"/><path d="M${cx - 15} ${my - 3.5}q15 4.500 30 0" fill="none" stroke="${lip}" stroke-width="2.200" stroke-linecap="round"/><path d="M${cx - 9} ${my + 9}q9 4 18 0" fill="none" stroke="${lip}" stroke-width="2.400" stroke-linecap="round"/>`);
+  else { const c = { calm: 2.5, smirk: 4, grump: -4 }[L.mood], t = L.mood === 'smirk' ? -4 : 0; out.push(`${F ? `<path d="M${cx - 11} ${my}q5.500-4.500 11-2 5.500-2.500 11 2-11 ${7 + c}-22 0z" fill="${lip}"/>` : `<path d="M${cx - 7} ${my + 6}q7 3 14 0" fill="none" stroke="${sh}" stroke-width="2.600" stroke-linecap="round"/>`}<path d="M${cx - 12} ${my}q12 ${c} 24 ${t}" fill="none" stroke="${F ? '#7b3a33' : lip}" stroke-width="${F ? 1.6 : 3}" stroke-linecap="round"/>`); }
+  if (L.mus) out.push(L.mus > 1 ? `<path d="M${cx} 116c-8-3-22 0-24 14 0 5 6 6 8 1 4-6 10-7 16-7s12 1 16 7c2 5 8 4 8-1-2-14-16-17-24-14z" fill="${L.hc === 5 ? '#d8d5d1' : h1}"/>` : `<path d="M${cx} 117c-7-2-14 1-15 7 6 0 10-1 15-1s9 1 15 1c-1-6-8-9-15-7z" fill="${h1}"/>`);
+
+  // hair on top
+  const T = (d, extra) => out.push(`<path d="${d}" ${H}/>${extra || ''}`), a = l - 2, b = r + 2;
+  const sides = `<path d="M${a} 90C${a - 1} 74 ${a + 1} 62 ${a + 9} 54l3 18-6 6-1 12zM${b} 90C${b + 1} 74 ${b - 1} 62 ${b - 9} 54l-3 18 6 6 1 12z" fill="${h1}" opacity=".72"/>`;
+  switch (L.hair) {
+    case 'fade': out.push(sides); T(`M${a + 5} 72C${a} 34 ${b} 34 ${b - 5} 72 ${b - 12} 63 ${b - 20} 61 ${cx} 61S${a + 12} 63 ${a + 5} 72z`, `<path d="M${cx - 22} 50q22-9 44 0" ${S}/>`); break;
+    case 'flat': out.push(sides); T(`M${a + 4} 74C${a} 50 ${a + 6} 36 ${a + 16} 35q${w - 14} -8 ${2 * w - 28} 0c10 1 16 15 12 39-3-8-7-13-12-15q-${w - 13} 4-${2 * w - 25} 0c-6 2-9 7-12 15z`, `<path d="M${cx - 18} 42v12M${cx - 6} 40v13M${cx + 7} 40v13M${cx + 18} 42v12" ${S}/>`); break;
+    case 'part': out.push(sides); T(`M${a + 3} 78C${a - 6} 26 ${b + 4} 22 ${b - 3} 78c-3-10-6-15-11-18-16 1-34-2-46-10-6 8-12 14-15 28z`, `<path d="M${cx - 21} 48c14-10 34-8 48 6M${cx - 14} 43c14-6 28-3 38 6" ${S}/>`); break;
+    case 'quiff': out.push(sides); T(`M${a + 4} 76C${a - 4} 46 ${a + 14} 26 ${cx + 6} 26c22-2 36 16 ${w - 8} 50-3-9-6-13-10-16-14 4-30 2-40-4-8 4-16 8-${w - 24} 20z`, `<path d="M${cx - 24} 50c8-14 26-20 42-14M${cx - 14} 52c10-10 22-12 34-6" ${S}/>`); break;
+    case 'buzz': out.push(`<path d="M${a + 1} 82C${a - 3} 34 ${b + 3} 34 ${b - 1} 82c-2-9-5-14-9-17-14-6-44-6-58 0-4 3-7 8-9 17z" fill="${h1}" opacity=".78"/>`); break;
+    case 'curly': out.push(sides, `<g ${H}>${[[-31, 62, 10], [-26, 50, 12], [-14, 42, 13], [0, 39, 14], [14, 42, 13], [26, 50, 12], [31, 62, 10], [-10, 54, 10], [8, 54, 10], [-21, 60, 8], [20, 60, 8]].map(([x, y, q]) => `<circle cx="${cx + x * L.wide}" cy="${y}" r="${q}"/>`).join('')}</g><path d="M${cx - 20} 46q5-6 10 0M${cx - 4} 40q5-6 10 0M${cx + 12} 48q5-6 10 0" ${S}/>`); break;
+    case 'thin': out.push(sides); T(`M${a + 5} 74C${a} 36 ${b} 36 ${b - 5} 74c-2-12-6-18-14-21-6 4-8 3-${w - 20} 3s-14 1-${w - 20}-3c-8 3-12 9-14 21z`, `<path d="M${cx - 18} 48q18-7 36 0" ${S}/>`); break;
+    case 'horseshoe': out.push(`<path d="M${a - 2} 98C${a - 6} 76 ${a} 62 ${a + 7} 60l3 14-5 8v16zM${b + 2} 98C${b + 6} 76 ${b} 62 ${b - 7} 60l-3 14 5 8v16z" ${H}/><ellipse cx="${cx - 8}" cy="58" rx="14" ry="6" fill="#fff" opacity=".16"/>`); break;
+    case 'bald': out.push(`<ellipse cx="${cx - 10}" cy="60" rx="15" ry="7" fill="#fff" opacity=".13"/>`); break;
+    case 'crop': T(`M${a} 92C${a - 9} 28 ${b + 9} 26 ${b} 92c-2-6-4-12-5-18-8-2-20-8-26-18-10 10-26 16-44 18-2 6-3 12-5 18z`, `<path d="M${cx - 26} 56c12-14 32-18 48-8M${cx - 28} 66c12-4 24-9 32-16" ${S}/>`); break;
+    case 'bob': T(`M${a - 4} 100C${a - 12} 26 ${b + 12} 26 ${b + 4} 100c-3-14-8-26-16-34-14-1-28-6-38-14-6 10-18 24-26 48z`, `<path d="M${cx - 22} 54c14-14 36-12 48 6M${cx - 26} 64c4-8 8-12 14-16" ${S}/>`); break;
+    case 'curlybun': case 'braids': case 'bun': case 'pony':
+      T(`M${a} 90C${a - 8} 30 ${b + 8} 30 ${b} 90c-3-14-9-24-19-30-10-4-32-4-42 0-10 6-16 16-19 30z`, `<path d="M${cx - 30} 66c6-12 14-20 24-24M${cx - 16} 60c4-8 8-14 13-18M${cx + 30} 66c-6-12-14-20-24-24M${cx + 16} 60c-4-8-8-14-13-18" ${S}/>`);
+  }
+  if (F) out.push(`<g fill="#e8e8ee"><circle cx="${l}" cy="110" r="1.700"/><circle cx="${r}" cy="110" r="1.700"/></g>`);
+  if (L.glasses) out.push(`<g fill="#fff" fill-opacity=".12" stroke="${L.civ ? '#5a3b22' : '#17181c'}" stroke-width="2.600"><rect x="${cx - 31}" y="88" width="26" height="20" rx="7"/><rect x="${cx + 5}" y="88" width="26" height="20" rx="7"/><path d="M${cx - 5} 95q5-3 10 0M${cx - 31} 94l-${f(w - 30)}-1M${cx + 31} 94l${f(w - 30)}-1" fill="none"/></g>`);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240"><defs><radialGradient id="bg" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="${b1}"/><stop offset="1" stop-color="${b2}"/></radialGradient>${L.civ || L.blues ? '' : `<pattern id="ocp" width="46" height="40" patternUnits="userSpaceOnUse"><rect width="46" height="40" fill="#978a66"/><path d="M0 6q9-7 17-1t14 0 15 4v7q-10 5-18 0t-16 2-12-3z" fill="#6f7350"/><path d="M4 27q8-6 15-1t17-2q8 0 7 6t-14 5-19 2-6-10z" fill="#77593c" opacity=".75"/><path d="M22 14q8-3 13 2t-5 6-8-8zM0 22q5-2 8 1t-8 5zM40 34q4-3 6 0v5h-5z" fill="#c4b68d" opacity=".8"/></pattern><pattern id="tape" width="34" height="22" patternUnits="userSpaceOnUse" patternTransform="scale(.62)"><rect width="34" height="22" fill="#b9ac84"/><path d="M0 4q6-5 12-1t10 0 12 2v4q-7 3-13 0t-12 1-9-2z" fill="#949a6e"/><path d="M5 15q5-4 10-1t11-1q6 0 4 4t-9 3-13 1-3-6z" fill="#a58a62"/><path d="M17 9q5-2 8 1t-4 3-4-4zM0 12q3-1 5 1t-5 3zM29 18q3-2 5 0v3h-4z" fill="#d6cba6"/></pattern><pattern id="vel" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M.3 1.200l1-.9M1.800 2.700l.9-1" stroke="#a4946c" stroke-width=".5"/></pattern>`}</defs>${out.join('\n')}</g></svg>\n`.replace(/ font=""/g, '');
+}
+const only = process.argv.slice(2);
+let n = 0;
+for (const [id, p] of Object.entries(people)) { if (only.length && !only.includes(id)) continue; fs.writeFileSync(path.join(DIR, 'art', id + '.svg'), draw(id, p)); n++;
+  // the three who are up for the job, as they look to the board: not in command yet, and not in the 250th
+  if (window.SQUADRON.ccs.includes(id)) { fs.writeFileSync(path.join(DIR, 'art', id + '-board.svg'), draw(id, { ...p, cmd: 0, patch: '' })); n++; } }
+console.log(n + ' portraits');

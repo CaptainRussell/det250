@@ -13,6 +13,7 @@
 
 /* the card look is in shared/hub-cards.css */
 #cards{margin-top:22px}
+.group{margin:30px 0 12px;font-size:18px;scroll-margin-top:calc(var(--d250-bar-h,42px) + 12px)}
 .name .ext{color:var(--d250-faint)}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -26,13 +27,15 @@
     <div class="d250-head-text">
       <p class="d250-eyebrow">Det 250 &middot; Instructor tool</p>
       <h1>Lessons</h1>
-      <p class="d250-head-sub">Financial Readiness, Cyberwarfare and Spin the Wheel.</p>
+      <p class="d250-head-sub">Financial Readiness, Cyberwarfare, Spin the Wheel and the AFAS 3420 lessons.</p>
     </div>
   </div>
 </header>
 
 <main class="wrap" id="main">
   <div class="grid" id="cards"></div>
+  <h2 class="group" id="afas-3420">AFAS 3420 Lessons</h2>
+  <div class="grid" id="cards3420"></div>
 </main>
 
 <footer class="d250-foot">
@@ -54,8 +57,15 @@ const CARDS = [
   {href:"../cyberwarfare/slides/", art:"cyberwarfare", tone:"#3ce0a0", name:"Cyberwarfare", blurb:"The 17X career field, with live questions."},
   {href:"../spin-the-wheel/", art:"spin-the-wheel", tone:"#b45309", name:"Spin the Wheel", blurb:"Seating chart and a name wheel for class."}
 ];
-document.getElementById("cards").innerHTML = CARDS.map((c, i) => `<a class="tool" href="${esc(c.href)}" style="--tone:${c.tone};--i:${i}"><span class="icon art" aria-hidden="true"><img src="../shared/card-art/${c.art}.webp" alt="" width="56" height="56"></span>
-    <span class="body"><span class="name">${esc(c.name)}</span><p class="blurb">${esc(c.blurb)}</p></span></a>`).join("");
+/* AFAS 3420 Lessons (Captain Russell, 28 Dec 2026): one card per finished lesson, in class order, then the squadron's org chart. */
+const AFAS3420 = [
+  {href:"../afas-3420/leader-of-character/", art:"leader-of-character", tone:"#4ea8ff", name:"A Leader of Character", blurb:"Pick a commander, then make your case."},
+  {href:"../afas-3420/squadron/", art:"the-250th", tone:"#f1be48", name:"The 250th", blurb:"Org chart of the squadron in the lessons."}
+];
+const draw = (id, list) => { document.getElementById(id).innerHTML = list.map((c, i) => `<a class="tool" href="${esc(c.href)}" style="--tone:${c.tone};--i:${i}"><span class="icon art" aria-hidden="true"><img src="../shared/card-art/${c.art}.webp" alt="" width="56" height="56"></span>
+    <span class="body"><span class="name">${esc(c.name)}</span><p class="blurb">${esc(c.blurb)}</p></span></a>`).join(""); };
+draw("cards", CARDS);
+draw("cards3420", AFAS3420);
 </script>
 <script src="../shared/profile.js?v=7" defer></script>
 </body>

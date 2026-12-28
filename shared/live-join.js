@@ -3,8 +3,8 @@
    Not signed in: the name and PIN sign-in comes first, and Continue as guest opens the arcade
    picker (Practicum Adventure's 20 character icons, shared/arcade.js) with a box for your name.
 
-   Used by financial-readiness/join and cyberwarfare/join. Needs shared/profile.js (D250Profile),
-   shared/arcade.js and the game's chars.js (FRChars or CYChars).
+   Used by financial-readiness/join, cyberwarfare/join and afas-3420/join. Needs shared/profile.js (D250Profile),
+   shared/arcade.js and the game's chars.js (FRChars, CYChars or AFASChars).
 
      const who = D250Join.make({chars, send, title})
      who.render(app, S)   draws or updates the step in app for the room state S (S.taken = ids in use).
