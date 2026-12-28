@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 216" width="224" height="216"><defs><path id="v" d="M23 143Q58 176 110 196"/><path id="w" d="M114 196Q166 176 201 143"/></defs>
+<g stroke="#241f1a" stroke-width="5" stroke-linejoin="round"><path d="M34 98L20 94 4 122l14 11c8 30 46 55 94 78 48-23 86-48 94-78l14-11-16-28-14 4z" fill="#a08c45"/>
+<path d="M50 5h124l18 18c-11 26-13 52-8 96-4 24-34 40-72 55-38-15-68-31-72-55 5-44 3-70-8-96z" fill="#8a4220"/></g>
+<path d="M41 117c10 3 14-3 13-10s16-8 18 0-2 14 8 14 10-13 32-13 22 13 32 13 6-6 8-14 19-7 18 0 3 13 13 10c-4 24-33 40-71 54-38-14-67-30-71-54z" fill="#74603a" stroke="#241f1a" stroke-width="4"/>
+<g fill="#241f1a"><path d="M62 16l28 48c10 12 4 26 16 32v42c-14-8-28-24-36-44-8-22-12-50-8-78zM162 16l-28 48c-10 12-4 26-16 32v42c14-8 28-24 36-44 8-22 12-50 8-78z"/><path d="M107 13h10v30h14l3 8h-17v96l-5 14-5-14V51H90l3-8h14z"/></g>
+<path d="M62 36l24 32M63 52l26 32M67 70l25 28M74 88l22 22M162 36l-24 32M161 52l-26 32M157 70l-25 28M150 88l-22 22M112 54v92" fill="none" stroke="#8a4220" stroke-width="2.500"/>
+<text font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="16" fill="#1c1814" text-anchor="middle"><textPath href="#v" startOffset="53%">AIR COMBAT</textPath></text><text font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="16" fill="#1c1814" text-anchor="middle"><textPath href="#w" startOffset="49%">COMMAND</textPath></text></svg>

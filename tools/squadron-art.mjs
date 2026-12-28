@@ -30,8 +30,20 @@ const badge = (p, x, y) => {
   return `${cloth}<image href="data:image/png;base64,${b.toString('base64')}" x="${f(x - w / 2)}" y="${f(y - h)}" width="${w}" height="${f(h)}"/>`;
 };
 
-// the squadron patch in OCP thread on the wearer's right sleeve, seen at an angle; its lettering is left off, too small to read
-const sleeve = fs.readFileSync(path.join(DIR, 'art/patch-ocp.svg'), 'utf8').replace(/<\/?svg[^>]*>|<defs>.*?<\/defs>|<g font-family[\s\S]*?<\/g>/g, '').trim();
+// what the OCP sleeves carry, on Velcro: the flag (stars to the front) over the squadron patch on the wearer's right sleeve, and the
+// duty identifier tab over the Air Combat Command patch on the left. `tab` in squadron.js wins over the badge's own.
+const TAB = { operator: 'CYBER', support: 'COMM', intel: 'ISR' };
+const patch = (file) => fs.readFileSync(path.join(DIR, 'art', file + '.svg'), 'utf8').replace(/<\/?svg[^>]*>/g, '').trim();
+const OWL = patch('patch-ocp'), ACC = patch('acc-ocp');
+const FLAG = `<rect x="-17.500" y="-10" width="35" height="20" rx="1" fill="#b3a47c" stroke="#7d7250" stroke-width=".8"/><path d="${Array.from({ length: 7 }, (_, i) => `M-16 ${f(-7.8 + i * 2.6)}h32`).join('')}" stroke="#6e3524" stroke-width="1.300"/><rect x="2" y="-8.500" width="14" height="9.700" fill="#5c2c20"/><g fill="#c9bb92">${Array.from({ length: 12 }, (_, i) => `<circle cx="${f(4 + (i % 4) * 3.3)}" cy="${f(-6.8 + Math.floor(i / 4) * 3)}" r=".7"/>`).join('')}</g>`;
+const velcro = (y, h) => `<rect x="-19.500" y="${y}" width="39" height="${h}" rx="1.500" fill="#80704e" stroke="#5b553d" stroke-width=".8"/><rect x="-19.500" y="${y}" width="39" height="${h}" rx="1.500" fill="url(#vel)"/>`;
+const sleeves = (p) => {
+  const tab = p.tab || TAB[(p.badge || '').split('-')[0]];
+  const pocket = `<rect x="-21" y="-12.500" width="42" height="74" rx="2" fill="url(#ocp)" stroke="#5b553d" stroke-width="1"/>`;
+  return `<path d="M46 236q-3 28 2 60M194 236q3 28-2 60" fill="none" stroke="#5b553d" stroke-width="1.800"/>
+    <g transform="translate(23 228) rotate(7)">${pocket}${velcro(-11, 71)}${FLAG}<g transform="translate(0 34) scale(.156) translate(-112 -112)">${OWL}</g></g>
+    <g transform="translate(217 228) rotate(-7)">${pocket}${velcro(-11, 22)}${velcro(14, 46)}${tab ? `<rect x="-17.500" y="-10" width="35" height="20" rx="1" fill="#b3a47c" stroke="#6e3a22" stroke-width="1.400"/><text y="${3 + 5 / tab.length}" font-family="Arial,sans-serif" font-size="${[13, 10, 9.4][tab.length - 3]}" font-weight="700" fill="#6e3a22" text-anchor="middle">${tab}</text>` : ''}<g transform="translate(0 37) scale(.165) translate(-112 -108)">${ACC}</g></g>`;
+};
 
 function draw(id, p) {
   const L = Object.assign({ skin: 1, hair: 'part', hc: 0, jaw: 0.76, wide: 1, old: 0, mood: 'calm' }, p.look), F = L.sex === 'F';
@@ -39,7 +51,7 @@ function draw(id, p) {
   const cx = 120, w = 40 * L.wide * (F ? 0.95 : 1), j = w * (F ? L.jaw * 0.9 : L.jaw + 0.04), chin = F ? 148 : 151;
   const l = f(cx - w), r = f(cx + w), out = [];
   const face = `M${l} 84C${l} 44 ${r} 44 ${r} 84C${r} 104 ${f(cx + w * 0.97)} 112 ${f(cx + j)} 128C${f(cx + j * 0.8)} ${chin - 8} ${f(cx + 13)} ${chin} ${cx} ${chin}C${f(cx - 13)} ${chin} ${f(cx - j * 0.8)} ${chin - 8} ${f(cx - j)} 128C${f(cx - w * 0.97)} 112 ${l} 104 ${l} 84z`;
-  out.push(`<rect width="240" height="240" fill="url(#bg)"/><circle cx="120" cy="96" r="92" fill="#fff" opacity=".07"/>`);
+  out.push(`<rect width="240" height="240" fill="url(#bg)"/><circle cx="120" cy="96" r="92" fill="#fff" opacity=".07"/><g transform="translate(23 8) scale(.81)">`);
 
   // hair behind the head
   const H = `fill="${h1}"`, S = `fill="none" stroke="${h2}" stroke-linecap="round" stroke-width="2" opacity=".55"`;
@@ -50,24 +62,24 @@ function draw(id, p) {
   if (L.hair === 'braids') out.push(`<ellipse cx="120" cy="42" rx="25" ry="17" ${H}/><path d="M100 40q20-14 40 0M103 47q17-12 34 0M108 33q12-7 24 0" ${S}/>`);
 
   // body
-  const cloth = 'M12 240c2-34 22-48 50-55 18-5 32-9 38-15h40c6 6 20 10 38 15 28 7 48 21 50 55z';
+  const cloth = 'M-6 300c-2-34-4-62 6-88 8-19 34-29 62-35 18-5 32-9 38-15h40c6 6 20 10 38 15 28 6 54 16 62 35 10 26 8 54 6 88z';
   const neckW = F ? 15 : 19;
   const neck = `<path d="M${cx - neckW} 130h${neckW * 2}v36q${-neckW} 20 ${-neckW * 2} 0z" fill="${sk}"/><path d="M${cx - neckW} 136q${neckW} 26 ${neckW * 2} 0v10q${-neckW} 18 ${-neckW * 2} 0z" fill="${sh}"/>`;
   if (L.civ) {
     const C = { plaid: '#7b3a34', cardigan: '#5b6f8f', polo: '#38664e' }[L.civ];
     out.push(`<path d="${cloth}" fill="${C}"/>`);
-    if (L.civ === 'plaid') out.push(`<clipPath id="cl"><path d="${cloth}"/></clipPath><g clip-path="url(#cl)" opacity=".5"><path d="${Array.from({ length: 9 }, (_, i) => `M${8 + i * 28} 160v90`).join('')}" stroke="#251614" stroke-width="7"/><path d="M0 188h240M0 212h240M0 236h240" stroke="#251614" stroke-width="6"/><path d="${Array.from({ length: 9 }, (_, i) => `M${20 + i * 28} 160v90`).join('')}M0 200h240M0 224h240" stroke="#e2b76a" stroke-width="1.6"/></g>`);
+    if (L.civ === 'plaid') out.push(`<clipPath id="cl"><path d="${cloth}"/></clipPath><g clip-path="url(#cl)" opacity=".5"><path d="${Array.from({ length: 9 }, (_, i) => `M${8 + i * 28} 160v140`).join('')}" stroke="#251614" stroke-width="7"/><path d="M-6 188h252M0 212h240M0 236h240M0 260h240M0 284h240" stroke="#251614" stroke-width="6"/><path d="${Array.from({ length: 9 }, (_, i) => `M${20 + i * 28} 160v140`).join('')}M0 200h240M0 224h240M0 248h240M0 272h240" stroke="#e2b76a" stroke-width="1.6"/></g>`);
     if (L.civ === 'cardigan') out.push(`<path d="M88 176l32 64 32-64-12-8h-40z" fill="#efe6d8"/><path d="M88 175l30 65M152 175l-30 65" stroke="#465674" stroke-width="5"/>`);
     out.push(neck);
-    if (L.civ !== 'cardigan') out.push(`<path d="M100 164l-16 14 24 20 12-16zM140 164l16 14-24 20-12-16z" fill="${C}" stroke="#0004" stroke-width="2"/><path d="M120 184v56" stroke="#0004" stroke-width="2"/><g fill="#efe6d8"><circle cx="124" cy="204" r="2"/><circle cx="124" cy="224" r="2"/></g>`);
+    if (L.civ !== 'cardigan') out.push(`<path d="M100 164l-16 14 24 20 12-16zM140 164l16 14-24 20-12-16z" fill="${C}" stroke="#0004" stroke-width="2"/><path d="M120 184v116" stroke="#0004" stroke-width="2"/><g fill="#efe6d8"><circle cx="124" cy="204" r="2"/><circle cx="124" cy="224" r="2"/><circle cx="124" cy="244" r="2"/><circle cx="124" cy="264" r="2"/></g>`);
   } else if (L.blues) {
     out.push(`<path d="${cloth}" fill="#22345a"/><path d="M92 172l28 50 28-50-10-8h-36z" fill="#d6e2f1"/>`, neck, `<path d="M102 163l-9 9 17 18 10-10zM138 163l9 9-17 18-10-10z" fill="#e6eef8" stroke="#a9b9d0" stroke-width="1"/><path d="M114 181h12l-2 9 5 38-9 12-9-12 5-38z" fill="#15213f"/><path d="M91 171l-18 14 14 12-7 6 34 37h6zM149 171l18 14-14 12 7 6-34 37h-6z" fill="#1b2a4b" stroke="#101a33" stroke-width="1"/>
       ${badge(p, 178, 226)}<rect x="50" y="216" width="38" height="11" rx="1.5" fill="#d5d9df" stroke="#8d95a2" stroke-width=".8"/><text x="69" y="224.4" font-family="Arial,sans-serif" font-size="7.5" font-weight="700" fill="#1c3a7a" text-anchor="middle">${p.last.toUpperCase()}</text>
       ${[-1, 1].map((d) => `<g transform="translate(${120 + d * 59} 195) rotate(${d * 21})"><path d="M${d * -18} -7.500h${d * 36}q${d * 3} 7.500 0 15h${d * -36}z" fill="#22345a" stroke="#101a33" stroke-width="1"/><circle cx="${d * -13}" cy="0" r="1.900" fill="#cfd5dd" stroke="#7d8694" stroke-width=".6"/>${p.rank === 'Col' ? insignia('col', 5, 0, 22, 11, d > 0 ? '' : 'transform="scale(-1 1)"') : insignia(rankKey(p), 0, 0, 14.5, 14.5, `transform="translate(${d * 9} 0) rotate(${d * -90})"`)}</g>`).join('')}`);
   } else {
-    out.push(`<path d="${cloth}" fill="url(#ocp)"/><path d="M103 164h34l-4 24h-26z" fill="#a08a63"/>`, neck, `<path d="M102 160l-18 14 22 24 14-14zM138 160l18 14-22 24-14-14z" fill="url(#ocp)" stroke="#5b553d" stroke-width="1.600"/><path d="M120 184v56" stroke="#5b553d" stroke-width="2.500"/>
+    out.push(`<path d="${cloth}" fill="url(#ocp)"/><path d="M103 164h34l-4 24h-26z" fill="#a08a63"/>`, neck, `<path d="M102 160l-18 14 22 24 14-14zM138 160l18 14-22 24-14-14z" fill="url(#ocp)" stroke="#5b553d" stroke-width="1.600"/><path d="M120 184v116" stroke="#5b553d" stroke-width="2.500"/>
       <rect x="105.500" y="208" width="29" height="30" rx="1.500" fill="#b3a47c" stroke="#6b6447" stroke-width=".9"/>${insignia(rankKey(p) + '-ocp', 120, 223, 25, /Lt/.test(p.rank) ? 18 : /Capt|Maj/.test(p.rank) ? 21 : 26)}
-      <g font-family="Arial,sans-serif" font-size="8.500" font-weight="700" fill="#6b3a22" text-anchor="middle"><rect x="46" y="213" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="72" y="221.700">${p.last.toUpperCase()}</text><rect x="142" y="213" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="168" y="221.700" font-size="6">U.S. AIR FORCE</text></g>${badge(p, 167, 210)}<g transform="translate(32 225) rotate(14) scale(.085 .112) translate(-112 -112)">${sleeve}</g>`);
+      <g font-family="Arial,sans-serif" font-size="8.500" font-weight="700" fill="#6b3a22" text-anchor="middle"><rect x="46" y="213" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="72" y="221.700">${p.last.toUpperCase()}</text><rect x="142" y="213" width="52" height="11" fill="#a99b74" stroke="#6b6447" stroke-width=".8"/><text x="168" y="221.700" font-size="6">U.S. AIR FORCE</text></g>${badge(p, 167, 210)}${sleeves(p)}`);
   }
 
   // head
@@ -114,7 +126,7 @@ function draw(id, p) {
   if (F) out.push(`<g fill="#e8e8ee"><circle cx="${l}" cy="110" r="1.700"/><circle cx="${r}" cy="110" r="1.700"/></g>`);
   if (L.glasses) out.push(`<g fill="#fff" fill-opacity=".12" stroke="${L.civ ? '#5a3b22' : '#17181c'}" stroke-width="2.600"><rect x="${cx - 31}" y="88" width="26" height="20" rx="7"/><rect x="${cx + 5}" y="88" width="26" height="20" rx="7"/><path d="M${cx - 5} 95q5-3 10 0M${cx - 31} 94l-${f(w - 30)}-1M${cx + 31} 94l${f(w - 30)}-1" fill="none"/></g>`);
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240"><defs><radialGradient id="bg" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="${b1}"/><stop offset="1" stop-color="${b2}"/></radialGradient>${L.civ || L.blues ? '' : `<pattern id="ocp" width="46" height="40" patternUnits="userSpaceOnUse"><rect width="46" height="40" fill="#978a66"/><path d="M0 6q9-7 17-1t14 0 15 4v7q-10 5-18 0t-16 2-12-3z" fill="#6f7350"/><path d="M4 27q8-6 15-1t17-2q8 0 7 6t-14 5-19 2-6-10z" fill="#77593c" opacity=".75"/><path d="M22 14q8-3 13 2t-5 6-8-8zM0 22q5-2 8 1t-8 5zM40 34q4-3 6 0v5h-5z" fill="#c4b68d" opacity=".8"/></pattern>`}</defs>${out.join('\n')}</svg>\n`.replace(/ font=""/g, '');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240"><defs><radialGradient id="bg" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="${b1}"/><stop offset="1" stop-color="${b2}"/></radialGradient>${L.civ || L.blues ? '' : `<pattern id="ocp" width="46" height="40" patternUnits="userSpaceOnUse"><rect width="46" height="40" fill="#978a66"/><path d="M0 6q9-7 17-1t14 0 15 4v7q-10 5-18 0t-16 2-12-3z" fill="#6f7350"/><path d="M4 27q8-6 15-1t17-2q8 0 7 6t-14 5-19 2-6-10z" fill="#77593c" opacity=".75"/><path d="M22 14q8-3 13 2t-5 6-8-8zM0 22q5-2 8 1t-8 5zM40 34q4-3 6 0v5h-5z" fill="#c4b68d" opacity=".8"/></pattern><pattern id="vel" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M.3 1.200l1-.9M1.800 2.700l.9-1" stroke="#a4946c" stroke-width=".5"/></pattern>`}</defs>${out.join('\n')}</g></svg>\n`.replace(/ font=""/g, '');
 }
 const only = process.argv.slice(2);
 let n = 0;
