@@ -1,1 +1,40 @@
-{}
+{
+ "rules": {
+  "What you say now shows up on later slides. Nobody's keeping score.": "Who you choose for command impacts the rest of the semester.",
+  "Be ready to say why you picked it.": "There will be time to discuss as a class.",
+  "One phone each": "One phone or laptop for each student",
+  "Pick your answer, then tap Lock it in. You can't change it after that.": "For questions: select your choice then press Lock it in."
+ },
+ "overview": {
+  "The hire": "Activity - The Command Board",
+  "This semester": "Looking Ahead",
+  "Your best leader": "Leaders In your Life"
+ },
+ "framework": {
+  "That includes the days when nobody would ever find out.": "When nobody is looking, who do you want to be perceived as?",
+  "You practice the virtues in our Core Values, and you do it consistently.": "You practice the virtues of the Air Force Core Values (Integrity, Service, Excellence) and you do it consistently."
+ },
+ "charge": {
+  "Pick the next commander of the 250th.": "Activity: Pick the next commander of the 250th COS."
+ },
+ "people": {
+  "Air War College in residence, then colonel and group command.": "Air War College in residence, then hope to make Colonel.",
+  "“Four of us asked to move this year.”": "“Four of us asked to move this year. Results are high but morale is low.”",
+  "Sit down with all 40 people.": "Sit down with all 40 members of the unit.",
+  "Found an error in his own award package that made him look better, and sent it back before anyone else saw it.": "Found an error in his own award package that made him look better, and corrected it on the spot."
+ },
+ "pitch": {
+  "Give two reasons": "Give reasons why",
+  "Take on the worst part": "Defend your position!"
+ },
+ "v2": {
+  "You've heard the arguments. Who gets it?": "You've heard the arguments. Who gets the Command Job?"
+ },
+ "gaps": {
+  "Everybody was missing something": "The Paper Package didn't tell the whole story."
+ },
+ "road": {
+  "A Storm Front rematch, change, your final video": "A Storm Front rematch, change management, and a final reflection",
+  "Ethics, conflict, innovation, the practicum": "Ethics, conflict, innovation, the midterm practicum"
+ }
+}
