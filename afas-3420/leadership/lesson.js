@@ -67,7 +67,8 @@
     explore: 4,
     accent: '#7cc4ff',
     photos: ['f35', 'kc46', 'rq4', 'hangar', 'c17'],
-    objectives: [{ kind: 'Cognitive', text: 'Understand the meta-leadership theory.', sob: ['Describe the three dimensions of the meta-leadership model.', 'Recall the steps in the POP-DOC model.'] }],
+    objectives: [{ kind: 'Cognitive', text: 'Understand the meta-leadership theory.', sob: ['Describe the three dimensions of the meta-leadership model.', 'Recall the steps in the POP-DOC model.'],
+      ans: ['**The Person** is how you handle yourself. **The Situation** is what\'s happening and what to do about it. **Connectivity** is who you lead: down, up, across and beyond.', 'Perceive, Orient, Predict, Decide, Operationalize, Communicate.'] }],
     parts: (S) => [
       { name: 'Start', slides: [S.join(), S.rules(), S.title(), S.objectives(), S.overview()] },
 
@@ -108,13 +109,13 @@
         { id: 'ending', notes: 'One of nine. Let somebody read it out loud like a story.', spin: 'Read this page out loud.', task: 'Read the page', build: ending },
         { id: 'morning', notes: 'One result per click. All of it comes from what they picked tonight.', spin: 'What would you do differently?', build: morning },
         { id: 'heard', explore: 'model', notes: 'The five they called are lit up. Click for each office they left out. The last one remembers, and it comes back in a later lesson.', spin: 'Who should have made the list?', build: heard },
-        { id: 'paths', explore: 'paths', notes: 'Tap any ending to see how it would have gone with the same calls. On their phones they can play the whole night again and make different picks.', spin: 'Which ending do you want to see?', task: 'Pick an ending', build: paths },
+        { id: 'paths', explore: 'paths', notes: 'Tap a decision, an ending or one of the phone calls to change it and see how the night would have gone. The dashed line is the path they really took. On their phones they can play the whole night again and make different picks.', spin: 'What would you change?', task: 'Change one thing', build: paths },
       ] },
 
       { name: 'Wrap-up', slides: [
         S.ask('link', { type: 'link', kicker: 'On your phones', prompt: 'Name one thing from an earlier ROTC lesson that would\'ve helped Blake. **Which dimension does it fit?**', groups: DIM.map((d) => d[0]), max: 28, secs: 75, spin: 'How would it have helped her?', task: 'How would it help?', notes: 'Think of lessons like critical thinking, followership, stress management or team building. Click one to take it down.', bots: [['Fact vs. opinion', 1], ['Stress management', 0], ['Followership', 2], ['Team building', 2], ['Self-awareness', 0], ['Critical thinking', 1], ['Resiliency', 0], ['Problem solving', 1], ['Setting expectations', 2], ['Full-range leadership', 2]] }),
         { id: 'thennow', notes: 'Their first instinct, beside what they ended up doing.', spin: 'What changed for you?', build: thennow },
-        S.summary(),
+        S.summary(), S.recap(),
         S.ask('hardest', { type: 'vote', kicker: 'On your phones', prompt: 'Which dimension will be the **hardest** for you as a new lieutenant?', opts: DIM.map((d) => d[0]), subs: DIM.map((d) => d[1]), info: 'We\'ll discuss your answers more on Wednesday.', secs: 30, spin: 'Which one did you pick, and why?', task: 'Which one, and why?', notes: 'Hear from one or two people, then leave the rest for Wednesday.' }),
         S.next({ lesson: 'Communication', when: 'Wednesday 27 January', think: ['Which dimension of meta-leadership will be the **hardest** for you as a new lieutenant, and why?', 'We\'ll discuss it more in class on Wednesday.'] }),
       ] },
@@ -195,16 +196,25 @@
     el.innerHTML = `<div class="abs in" style="left:90px;top:44px">${strip(4, '2335')}</div><div class="abs page in" style="--d:.1">${rain}<span>${ic(o.ic, 270)}</span><em>Page ${o.page}</em></div><div class="abs" style="left:690px;top:215px;width:820px"><h2 class="in who2" style="--d:.2">${o.t}</h2><p class="huge in" style="--d:.45;margin:22px 0 0;font-size:56px">${r.scene}</p></div>`;
     return {};
   }
-  // all nine, with theirs in gold; a tap shows how another one would have gone with the same calls
+  // all nine, and a what if: tap a decision, an ending or a phone call to change it. Their own path stays marked, and nothing here changes what they really did
   function paths(el) {
-    const d = final('decide', 3), f = final('fork', 3), h = had(), Y = (i, k) => 45 + (i * 3 + k) * 66 + i * 12, seen = new Set([d + '-' + f]); let sel = [d, f];
-    const W = (x1, y1, x2, y2, on) => `<path class="${on ? 'on' : ''}" d="M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}"/>`, mark = (ok) => ic(ok ? '<circle cx="12" cy="12" r="9.500"/><path d="M7.500 12.500l3 3 6-7"/>' : '<circle cx="12" cy="12" r="9.500"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7"/>', 40);
-    el.innerHTML = head('Nine ways the night could have gone', 'The path you took') + `<div class="abs map9" data-stay><svg viewBox="0 0 960 640" fill="none" aria-hidden="true">${PATHS.map((p, i) => W(130, Y(1, 1), 190, Y(i, 1), i === d) + p.opts.map((_, k) => W(450, Y(i, 1), 510, Y(i, k), i === d && k === f)).join('')).join('')}</svg><img class="me" src="${pic('blake')}" alt="2d Lt Blake" style="top:${Y(1, 1) - 60}px">
-      ${PATHS.map((p, i) => `<div class="n1${i === d ? ' on' : ''}" style="top:${Y(i, 1) - 42}px">${p.t}</div>${p.opts.map((o, k) => `<button type="button" data-p="${i}-${k}" style="top:${Y(i, k) - 28}px"><span>${o.t}</span><i></i></button>`).join('')}`).join('')}</div><div class="abs out9"></div>`;
-    const box = el.querySelector('.out9'), draw = () => { const o = PATHS[sel[0]].opts[sel[1]], r = o.out(h), mine = sel[0] === d && sel[1] === f;
-      box.innerHTML = `<small>${mine ? 'Your ending' : 'If you\'d made the same calls'}</small><h2>${o.t}</h2><p>${r.scene}</p>${[['The mission', r.m], ['The servers', r.s]].map(([t, x]) => `<div class="${x[0] ? 'ok' : 'no'}">${mark(x[0])}<p><b>${t}</b>${x[1]}</p></div>`).join('')}`;
-      el.querySelectorAll('[data-p]').forEach((b) => { const v = b.dataset.p, [i, k] = v.split('-'), x = PATHS[i].opts[k].out(h); b.className = (v === d + '-' + f ? 'mine ' : '') + (v === sel.join('-') ? 'sel' : ''); b.querySelector('i').innerHTML = seen.has(v) ? [x.m, x.s].map((y) => `<u class="${y[0] ? 'ok' : 'no'}"></u>`).join('') : ''; }); };
-    el.querySelectorAll('[data-p]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); b.blur(); sel = b.dataset.p.split('-').map(Number); seen.add(b.dataset.p); draw(); }; });
+    const real = [final('decide', 3), final('fork', 3)], Y = (i, k) => 45 + (i * 3 + k) * 66 + i * 12, seen = new Set([real.join('-')]); let sel, C;
+    const TOG = ['ce', 'sis', 'sup'].concat(cc() === 'cole' ? ['day'] : []), rc = calls(), reset = () => { sel = real.slice(); C = new Set(TOG.filter((k) => rc.includes(k))); }, h = () => ({ ce: C.has('ce'), sis: C.has('sis'), sup: C.has('sup'), few: cc() === 'cole' && !C.has('day') }); reset();
+    const W = (id, x1, y1, x2, y2) => `<path data-w="${id}" d="M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}"/>`, mark = (ok) => ic(ok ? '<circle cx="12" cy="12" r="9.500"/><path d="M7.500 12.500l3 3 6-7"/>' : '<circle cx="12" cy="12" r="9.500"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7"/>', 40);
+    el.innerHTML = head('Nine ways the night could have gone', 'The path you took') + `<div class="abs wif in" data-stay style="--d:.2"><b>Who you called</b>${TOG.map((k) => { const c = CALL.find((x) => x.k === k); return `<button type="button" data-t="${k}"><span>${ic(IC[k], 30)}</span>${c.s}</button>`; }).join('')}</div>
+      <div class="abs map9" data-stay><svg viewBox="0 0 960 640" fill="none" aria-hidden="true">${PATHS.map((p, i) => W(i, 130, Y(1, 1), 190, Y(i, 1)) + p.opts.map((_, k) => W(i + '-' + k, 450, Y(i, 1), 510, Y(i, k))).join('')).join('')}</svg><img class="me" src="${pic('blake')}" alt="2d Lt Blake" style="top:${Y(1, 1) - 60}px">
+      ${PATHS.map((p, i) => `<button type="button" class="n1" data-n="${i}" style="top:${Y(i, 1) - 42}px">${p.t}</button>${p.opts.map((o, k) => `<button type="button" class="e9" data-p="${i}-${k}" style="top:${Y(i, k) - 28}px"><span>${o.t}</span><i></i></button>`).join('')}`).join('')}</div><div class="abs out9" data-stay><div class="o9"></div><button type="button" data-back>Back to the path you took</button></div>`;
+    const box = el.querySelector('.o9'), svg9 = el.querySelector('.map9 svg'), cls = (e, on, was) => { e.classList.toggle('on', on); e.classList.toggle('was', was && !on); };
+    const draw = () => { const hh = h(), id = sel.join('-'), rid = real.join('-'), o = PATHS[sel[0]].opts[sel[1]], r = o.out(hh), same = id === rid && TOG.every((k) => C.has(k) === rc.includes(k)); seen.add(id);
+      box.innerHTML = `<small>${same ? 'Your ending' : 'What if'}</small><h2>${o.t}</h2><p>${r.scene}</p>${[['The mission', r.m], ['The servers', r.s]].map(([t, x]) => `<div class="${x[0] ? 'ok' : 'no'}">${mark(x[0])}<p><b>${t}</b>${x[1]}</p></div>`).join('')}`;
+      el.querySelector('[data-back]').classList.toggle('hid', same);
+      el.querySelectorAll('[data-t]').forEach((b) => { const on = C.has(b.dataset.t); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      el.querySelectorAll('[data-n]').forEach((b) => cls(b, +b.dataset.n === sel[0], +b.dataset.n === real[0]));
+      el.querySelectorAll('[data-w]').forEach((w) => { const v = w.dataset.w; cls(w, v === id || v === String(sel[0]), v === rid || v === String(real[0])); if (w.classList.contains('on')) svg9.append(w); });
+      el.querySelectorAll('[data-p]').forEach((b) => { const v = b.dataset.p, [i, k] = v.split('-'), x = PATHS[i].opts[k].out(hh); cls(b, v === id, v === rid); b.querySelector('i').innerHTML = seen.has(v) ? [x.m, x.s].map((y) => `<u class="${y[0] ? 'ok' : 'no'}"></u>`).join('') : ''; }); };
+    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const s = b.dataset; b.blur();
+      if (s.p) sel = s.p.split('-').map(Number); else if (s.n) sel = [+s.n, +s.n === real[0] ? real[1] : 0]; else if (s.t) C[C.has(s.t) ? 'delete' : 'add'](s.t); else reset();
+      draw(); });
     draw(); return {};
   }
 

@@ -149,6 +149,7 @@ img[src^="data:"] { image-rendering: pixelated; image-rendering: crisp-edges; }
 .objs .lo p { margin: 0; font: 700 var(--lo, 27px)/1.3 var(--font); }
 .objs .sob { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
 .objs .sob li { display: flex; align-items: center; gap: 20px; border-radius: 16px; padding: 10px 24px; background: var(--panel); border: 2px solid var(--line); font: 650 var(--sob, 25px)/1.3 var(--font); }
+.rcp .an { display: block; margin-top: 10px; color: var(--green); font: 700 1em/1.3 var(--font); } .rcp .lo .an { margin-top: 18px; font-size: 32px; }
 .objs .sob i { font: 900 34px/1 var(--mono); color: var(--gold); flex: none; width: 30px; }
 .agenda { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
 .agenda li { display: grid; grid-template-columns: 56px 400px 1fr; align-items: center; column-gap: 24px; min-height: var(--ah, 100px); padding: 10px 30px; border-radius: 18px; background: var(--panel2); border: 2px solid rgba(201,162,74,.45); }

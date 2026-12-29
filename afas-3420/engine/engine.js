@@ -8,7 +8,7 @@
  *     name: 'A Leader of Character',
  *     accent: '#4ea8ff',
  *     photos: ['f22', 'c17', ...],    // the aircraft behind each part, in order (engine/photos/; PHOTOS below by default)
- *     objectives: [{ kind: 'Affective', text: '...', sob: ['...'] }],   // word for word from the lesson plan
+ *     objectives: [{ kind: 'Affective', text: '...', sob: ['...'], is: '...', ans: ['...'] }],   // text and sob word for word from the lesson plan; is and ans are the short answers recap() shows (leave out any that has none)
  *     parts: (S) => [{ name, sweep, line, take, slides: [S.join(), S.rules(), ...] }],
  *   })
  *   points: true keeps score (fastest right answer, scoreboard() and final()), for factual lessons with clear answers. Without it
@@ -17,7 +17,7 @@
  *   line: the part's row on the Overview slide. take: its row on the Summary. A part with neither stays off both.
  *
  * Ready-made slides (S.*):
- *   join() rules() title(sub) objectives(n) (n: only that one, for a slide each) overview() summary() scoreboard() final() (the last two need points: true)
+ *   join() rules() title(sub) objectives(n) (n: only that one, for a slide each) overview() summary() recap(n) (the objectives again with their short answers, right after summary in every lesson) scoreboard() final() (the last two need points: true)
  *   beats(id, {kicker, title, notes, beats: [[pill, html]]})      one big visual per click
  *   slide(id, {kicker, title, notes, spin, html | build})         anything else; parts with data-c="n" build on click n
  *   ask(id, {type, prompt, ...})                                  a phone activity, one of:
@@ -417,6 +417,12 @@
         el.innerHTML = lines('Today', O.length > 1 ? 'Lesson Objectives' : 'Lesson Objective' + (n == null ? '' : ` ${n + 1} of ${L.objectives.length}`)) + `<div class="abs objs" style="left:90px;top:190px;width:1420px;height:${one ? 560 : 640}px;grid-template-rows:${O.map((o) => Math.max(o.sob.length, 1.4) + 'fr').join(' ')};${one ? '--lo:38px;--sob:32px' : ''}">
           ${O.map((o, i) => `<div class="o in" style="--d:${0.2 + i * 0.2}"><div class="lo"><em>${esc(o.kind)} objective</em><p>${esc(o.text)}</p></div><ul class="sob">${o.sob.map((s, k) => `<li><i>${k + 1}</i>${esc(s)}</li>`).join('')}</ul></div>`).join('')}</div>`;
         return { enter: autoSpin };
+      } }),
+      recap: (n) => ({ id: 'answers' + (n ? n + 1 : ''), notes: 'Ask the class first. Each click shows one short answer.', spin: 'How would you answer this one?', task: 'Answer it', build(el) {
+        const O = n == null ? L.objectives : [L.objectives[n]], one = O.length === 1; let c = 0; const an = (t) => (t ? `<span class="an" data-c="${++c}">${md(t)}</span>` : '');
+        el.innerHTML = lines('What we covered', O.length > 1 ? 'Lesson Objectives' : 'Lesson Objective' + (n == null ? '' : ` ${n + 1} of ${L.objectives.length}`)) + `<div class="abs objs rcp" style="left:90px;top:190px;width:1420px;height:${one ? 600 : 640}px;grid-template-rows:${O.map((o) => Math.max(o.sob.length, 1.4) + 'fr').join(' ')};${one ? '--lo:36px;--sob:28px' : ''}">
+          ${O.map((o, i) => `<div class="o in" style="--d:${0.2 + i * 0.2}"><div class="lo"><em>${esc(o.kind)} objective</em><p>${esc(o.text)}</p>${an(o.is)}</div><ul class="sob">${o.sob.map((s, k) => `<li><i>${k + 1}</i><div>${esc(s)}${an((o.ans || [])[k])}</div></li>`).join('')}</ul></div>`).join('')}</div>`;
+        return clicky(el);
       } }),
       overview: () => ({ id: 'overview', notes: 'One line on each part.', build: (el) => agenda(el, 'Overview', 'What we\'ll cover', 'line') }),
       summary: () => ({ id: 'summary', notes: 'One line on each part, then questions.', build: (el) => agenda(el, 'Summary', 'What to take with you', 'take') }),
