@@ -38,6 +38,7 @@
  *                                      tie(): option numbers, best first, for whoever breaks ties; tieBy(): their name. S.runoff(id).order is every option, best first
  *     link    groups, max                                          type something short and put it under one of the groups
  *   free: true on a scored kind shows the right answer but gives no points and no question number.
+ *   recall: ['<ask id>', 'Your word'] shows each phone what that person typed for an earlier words activity, over the question.
  *   info may be a function, for something only known on the day.
  *   strip: HTML in place of the kicker (a lesson's own row of steps).
  *   Every ask can take secs (the clock, 30 by default; 0 for none), info, notes and part (points for taking part).
@@ -107,7 +108,7 @@
         const st = { t: 'state', lesson: LN, accent: L.accent, taken: taken().filter((c) => c !== p.char), phase: R.phase, me: { char: p.char || null, name: p.name || '', score: L.points ? p.score || 0 : null } };
         if (root.SQUADRON) st.patch = root.SQUADRON.patchNow();   // so the portraits on phones wear it too
         if (q) {
-          st.q = q.phone; if (q.full) st.full = q.full(); if (q.deal) st.deal = q.deal(cid); st.mine = a ? a.v : null; st.mineText = a ? q.say(a.v) : '';
+          st.q = q.phone; if (q.full) st.full = q.full(); if (q.deal) st.deal = q.deal(cid); st.mine = a ? a.v : null; st.mineText = a ? q.say(a.v) : ''; if (q.recall) st.recall = [q.recall[1], (p.ans[q.recall[0]] || {}).v || null];
           if (R.phase === 'reveal') st.res = { poll: !q.scored || q.free || !L.points, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
         }
         if (R.x && (!q || R.phase !== 'open' || a)) st.x = { id: R.x, lesson: L.id, v: L.explore };   // something to look around in, but never over an open question
