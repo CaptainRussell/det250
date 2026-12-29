@@ -60,7 +60,7 @@
     name: 'Leadership',
     points: true,
     stakes: 'The top score is in charge when things go wrong tonight.',
-    explore: 5,
+    explore: 6,
     accent: '#7cc4ff',
     photos: ['f35', 'kc46', 'rq4', 'hangar', 'c17'],
     objectives: [{ kind: 'Cognitive', text: 'Understand the meta-leadership theory.', sob: ['Describe the three dimensions of the meta-leadership model.', 'Recall the steps in the POP-DOC model.'],
@@ -113,6 +113,7 @@
         { id: 'thennow', notes: 'Their first instinct, beside what they ended up doing.', spin: 'What changed for you?', build: thennow },
         { id: 'hire', notes: 'This ties the hire in Lesson 1 to tonight. One row per click, then the point: everyone works for a commander with a strength and a blind spot, and leading up means covering for it.', spin: 'What would you do differently for this commander?', build: hire },
         { id: 'hires', notes: 'Their own commander first, then one per click. The decisions and phone calls are exactly the ones they made, so everything that changes comes from the hire.', spin: 'Would you still hire the same commander?', task: 'Same hire?', build: hires },
+        { id: 'every', notes: 'Every version of the night on one chart, with their own path in gold. Each click shows who they\'d need to call under one commander, theirs first. Under every commander, every ending can go well. The last click is the point of the lesson.', spin: 'Which path would you take?', task: 'Which path?', build: every },
         S.summary(), S.recap(),
         S.ask('hardest', { type: 'vote', kicker: 'On your phones', prompt: 'Which dimension will be the **hardest** for you as a new lieutenant?', opts: DIM.map((d) => d[0]), subs: DIM.map((d) => d[1]), info: 'We\'ll discuss your answers more on Wednesday.', secs: 30, spin: 'Which one did you pick, and why?', task: 'Which one, and why?', notes: 'Hear from one or two people, then leave the rest for Wednesday.' }),
         S.next({ lesson: 'Communication', when: 'Wednesday 27 January', think: ['Which dimension of meta-leadership will be the **hardest** for you as a new lieutenant, and why?', 'We\'ll discuss it more in class on Wednesday.'] }),
@@ -271,6 +272,17 @@
     const me = cc(), C = calls(), d = final('decide', 3), f = final('fork', 3), fr = final('frank', 4), N = Object.fromEntries(Q.ccs.map((k) => { const n = PATHS.night(k, d, f, fr, C); return [k, [['The mission', n.r.m], ['The servers', n.r.s], ['Colonel Frank', n.frank]]]; }));
     const same = Q.ccs.every((k) => N[k].every((x, i) => x[1][1] === N[me][i][1][1]));
     el.innerHTML = head('Back to the hire', 'The same night with a different commander') + `<div class="abs h3" style="left:90px;top:200px;width:1420px">${[me, ...Q.ccs.filter((k) => k !== me)].map((k, i) => `<section ${i ? `data-c="${i}"` : 'class="me in" style="--d:.2"'}><header><img src="${pic(k)}" alt=""><div><h2>Lt Col ${P[k].last}</h2><small>${i ? 'If you\'d hired him' : 'You hired him'}</small></div></header>${N[k].map(([t, x], j) => `<div class="${x[0] ? 'ok' : 'no'}${x[1] === N[me][j][1][1] ? '' : ' dif'}">${ok2(x[0], 40)}<p><b>${t}</b>${x[1]}</p></div>`).join('')}</section>`).join('')}</div><p class="abs h3n" data-c="2">${same ? 'Your phone calls made it come out the same for all three.' : 'Gold is what would\'ve been different.'}</p>`;
+    return deck().S.clicky(el);
+  }
+
+  // the whole night as one chart (Captain Russell, 29 Dec 2026): three decisions, nine endings, and under each commander the calls that make it work
+  function every(el) {
+    const me = cc(), d = final('decide', 3), f = final('fork', 3), mine = calls(), X = (n) => 220 + n * 134, mid = (n) => X(n) + 63, name = (k) => (k === 'cc' ? nm('hayes') : CALL.find((c) => c.k === k).s), face = (k) => (k === 'cc' ? `<img src="${pic('hayes')}" alt="${name(k)}">` : `<span role="img" aria-label="${name(k)}">${ic(IC[k], 28)}</span>`);
+    const lines = PATHS.map((p, i) => p.opts.map((_, k) => { const n = i * 3 + k; return [i === d && k === f, `<path class="${i === d && k === f ? 'on' : ''}" d="M${mid(i * 3 + 1)} 54V70H${mid(n)}V86"/>`]; })).flat().sort((a, b) => a[0] - b[0]).map((x) => x[1]).join('');
+    el.innerHTML = head('Three commanders, nine endings', 'Every way the night could\'ve gone') + `<div class="abs ev"><svg viewBox="0 0 1420 86" fill="none" aria-hidden="true">${lines}</svg>${PATHS.map((p, i) => `<b class="${i === d ? 'on' : ''}" style="left:${X(i * 3)}px">${p.t}</b>${p.opts.map((o, k) => `<h4 class="${i === d && k === f ? 'on' : ''}" style="left:${X(i * 3 + k)}px">${o.t}</h4>`).join('')}`).join('')}<p>Who to call so the mission and the servers make it</p>
+      ${[me, ...Q.ccs.filter((k) => k !== me)].map((c, r) => `<header style="top:${184 + r * 92}px" class="${r ? '' : 'on'}"><img src="${pic(c)}" alt=""><strong>${P[c].last}</strong></header><section data-c="${r + 1}" style="top:${184 + r * 92}px">${PATHS.map((p, i) => p.opts.map((_, k) => { const N = PATHS.need(c, i, k, mine); return `<div class="${!r && i === d && k === f ? 'on' : ''}" style="--i:${i * 3 + k}">${N.length ? N.map(face).join('') : '<small>No calls needed</small>'}</div>`; }).join('')).join('')}</section>`).join('')}
+      <footer data-c="1">${['cc', 'day', 'post', 'ce', 'sis', 'sup'].map((k) => `<span>${face(k)}${name(k)}</span>`).join('')}</footer></div>
+      <div class="abs noone" data-c="4"><h2>There is no one right answer to leadership.</h2><p>All 27 versions of this night can go well. It depends on who you call.</p></div>`;
     return deck().S.clicky(el);
   }
 

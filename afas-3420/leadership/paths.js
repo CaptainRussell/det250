@@ -65,5 +65,8 @@ window.AFASPaths = (function () {
     return by === 'hayes' ? (!h.back ? [1, 'He promised midnight. You called him, and he took it back.'] : offd ? [0, 'He promised midnight, so he had your servers turned back on at 2350.'] : [0, 'He promised midnight, and nobody told him it wasn\'t going to happen.'])
       : by === 'cole' ? (!h.few ? [1, 'He sent half the crew home. You called the day crew, and they filled in.'] : d === 0 || (d === 2 && k === 1) ? [0, 'He sent half the crew home, and you didn\'t have enough people for the mission.'] : [0, 'He sent half the crew home, and the three who stayed worked until 0900.'])
         : h.ce ? [1, 'He told everybody to stop calling. You called the command post, and they sent you a cooler.'] : h.lost ? [0, 'He told everybody to stop calling, so the coolers went to the clinic first.'] : [0, 'He told everybody to stop calling, and you never got a cooler.']; };
+  // the fewest calls that save the mission and the servers on this path. likes = the offices they called, used when two sets work
+  A.need = (by, d, k, likes) => { const K = ['cc', 'day', 'post', 'ce', 'sis', 'sup'], n = (C) => C.length * 10 - C.filter((c) => (likes || []).includes(c)).length; let best = null;
+    for (let m = 0; m < 64; m++) { const C = K.filter((_, i) => m >> i & 1), r = A[d].opts[k].out(A.h(by, C)); if (r.m[0] && r.s[0] && (!best || n(C) < n(best))) best = C; } return best; };
   return A;
 })();
