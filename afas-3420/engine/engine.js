@@ -7,7 +7,7 @@
  *     id: 'leader-of-character',      // the lesson's folder; also names its room and edits
  *     name: 'A Leader of Character',
  *     accent: '#4ea8ff',
- *     art: '<svg ...>',               // the picture on the title slide, the same as its card
+ *     photos: ['f22', 'c17', ...],    // the aircraft behind each part, in order (engine/photos/; PHOTOS below by default)
  *     objectives: [{ kind: 'Affective', text: '...', sob: ['...'] }],   // word for word from the lesson plan
  *     parts: (S) => [{ name, sweep, line, take, slides: [S.join(), S.rules(), ...] }],
  *   })
@@ -75,10 +75,11 @@
 
   function lesson(L) {
     document.body.insertAdjacentHTML('afterbegin', SHELL);
-    document.title = L.name + ' · Storm HQ';
+    const LN = (L.no ? 'Lesson ' + L.no + ': ' : '') + L.name; // the name with its number
+    document.title = LN + ' · Storm HQ';
     if (L.accent) document.documentElement.style.setProperty('--acc', L.accent);
     const stage = $('#stage');
-    engrave(stage);
+    const scene = backdrop(stage, L.photos || PHOTOS.slice(0, 5));
 
     // ====================================================================== the room
     const KEY = 'd250-3420-room-' + L.id;
@@ -93,7 +94,7 @@
       const taken = () => R.list().map((p) => p.char);
       function view(cid) {
         const p = R.players[cid] || {}, q = R.q, a = q && p.ans && p.ans[q.qid];
-        const st = { t: 'state', lesson: L.name, accent: L.accent, taken: taken().filter((c) => c !== p.char), phase: R.phase, me: { char: p.char || null, name: p.name || '', score: L.points ? p.score || 0 : null } };
+        const st = { t: 'state', lesson: LN, accent: L.accent, taken: taken().filter((c) => c !== p.char), phase: R.phase, me: { char: p.char || null, name: p.name || '', score: L.points ? p.score || 0 : null } };
         if (q) {
           st.q = q.phone; if (q.full) st.full = q.full(); st.mine = a ? a.v : null; st.mineText = a ? q.say(a.v) : '';
           if (R.phase === 'reveal') st.res = { poll: !q.scored || !L.points, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
@@ -263,10 +264,16 @@
     const S = {
       ask, answers, face, esc, md, svg, clicky, room: ROOM,
       slide: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
+      // the last slide of every lesson: what's next, then the discussion post schedule (post = the number of the one coming due, 0 = none)
+      next: (o) => ({ id: 'next', notes: o.notes || 'Then take questions.', build(el) {
+        el.innerHTML = `<div class="abs k in" style="left:90px;top:62px">Before you go</div><div class="abs nxt"><p class="huge in" style="--d:.1;margin:0">Next time:<br><b>${esc(o.lesson)}</b></p><p class="sub in" style="--d:.2">${esc(o.when)}</p>${o.due.map((t, i) => `<p class="in" style="--d:${0.3 + i * 0.1}">${md(t)}</p>`).join('')}</div>
+          <div class="abs posts in" style="--d:.4"><h3>Discussion posts</h3><ol>${POSTS.map((d, i) => `<li class="${i + 1 === o.post ? 'on' : o.post && i + 1 < o.post ? 'past' : ''}"><b>#${i + 1}</b>${d}</li>`).join('')}</ol><p>Due 2200 Sunday on Canvas.<br>1 point each. Late posts receive a 50% reduction.</p></div>`; return clicky(el);
+      } }),
       beats: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, build(el) {
-        el.innerHTML = lines(o.kicker, o.title) + `<div class="abs btdots">${o.beats.map((b) => `<i>${esc(b[0])}</i>`).join('')}</div>` + o.beats.map((b) => `<div class="abs beat">${b[1]}</div>`).join('');
+        const at = [], tabs = []; o.beats.forEach((b) => { if (b[0] !== tabs[tabs.length - 1]) tabs.push(b[0]); at.push(tabs.length - 1); }); // beats in a row with the same name share one pill
+        el.innerHTML = lines(o.kicker, o.title) + `<div class="abs btdots">${tabs.map((t) => `<i>${esc(t)}</i>`).join('')}</div>` + o.beats.map((b) => `<div class="abs beat">${b[1]}</div>`).join('');
         const bs = $$('.beat', el), ds = $$('.btdots i', el), sub = bs.map(clicky); let k = 0;
-        const show = () => { bs.forEach((b, i) => b.classList.toggle('on', i === k)); ds.forEach((d, i) => { d.classList.toggle('on', i === k); d.classList.toggle('done', i < k); }); }; show();
+        const show = () => { bs.forEach((b, i) => b.classList.toggle('on', i === k)); ds.forEach((d, i) => { d.classList.toggle('on', i === at[k]); d.classList.toggle('done', i < at[k]); }); }; show();
         return { next() { if (sub[k].next()) return true; if (k >= bs.length - 1) return false; k++; show(); return true; } };
       } }),
       join: () => ({ id: 'join', notes: 'Everyone scans the code and joins as themselves. Late joiners can come in any time.', build(el) {
@@ -275,7 +282,7 @@
           ['<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>', 'Sign in', 'Your Storm HQ name and PIN. No account? Continue as guest.'],
           ['<rect x="2" y="4" width="20" height="13" rx="1.5"/><path d="M8 21h8M12 17v4M8.5 10.5l2.5 2.5 4.5-4.5"/>', 'Watch the screen', 'Questions show up on your phone as we go.']];
         el.innerHTML = `<div class="abs in qrbox" style="left:80px;top:90px;--d:.1">${qr}</div>
-          <div class="abs in" style="left:560px;top:58px;--d:.2"><div style="font:800 34px var(--font);margin-bottom:12px">AFAS 3420 - ${esc(L.name)}</div><div class="k">Room code</div><div class="code">${ROOM.code}</div>
+          <div class="abs in" style="left:560px;top:58px;--d:.2"><div style="font:800 34px var(--font);margin-bottom:12px">AFAS 3420 - ${esc(LN)}</div><div class="k">Room code</div><div class="code">${ROOM.code}</div>
             <div class="lab" style="font-size:24px;margin-top:8px">${esc(ROOM.joinUrl().replace(/^https?:\/\//, '').replace(/afas-3420\/join\/.*$/, 'join'))}</div></div>
           <ol class="abs jsteps" style="left:560px;top:360px;width:980px">${ST.map(([ic, t, d], i) => `<li class="in" style="--d:${0.3 + i * 0.15}"><i>${i + 1}</i>${svg(ic, 72)}<b>${t}</b><span>${d}</span></li>`).join('')}</ol>
           <div class="abs in" style="left:560px;top:614px;width:980px;--d:.35"><div class="k" id="jn"></div><div class="crew" id="crew"></div></div>
@@ -299,8 +306,8 @@
         return {};
       } }),
       title: () => ({ id: 'title', notes: '', build(el) {
-        el.innerHTML = `<div class="abs in" style="left:110px;top:270px;width:800px;--d:.05"><div class="k">AFAS 3420</div></div><h1 class="abs in" style="left:110px;top:318px;width:860px;font-size:104px;--d:.15;text-wrap:balance">${esc(L.name)}</h1>
-          <div class="abs in lab" style="left:110px;top:700px;font-size:28px;--d:.35">Captain Russell · Det 250 · Spring 2027</div><div class="abs in titleart" style="left:1010px;top:190px;width:480px;height:480px;--d:.3">${L.art || ''}</div>`;
+        el.innerHTML = `<div class="abs in" style="left:110px;top:270px;width:800px;--d:.05"><div class="k">AFAS 3420${L.no ? ' - Lesson ' + L.no : ''}</div></div><h1 class="abs in" style="left:110px;top:318px;width:860px;font-size:104px;--d:.15;text-wrap:balance">${esc(L.name)}</h1>
+          <div class="abs in lab" style="left:110px;top:700px;font-size:28px;--d:.35">Captain Russell · Det 250 · Spring 2027</div>`;
         return {};
       } }),
       objectives: (n) => ({ id: 'objectives' + (n ? n + 1 : ''), notes: 'The wheel picks someone to read them out loud.', spin: 'Read the objectives out loud.', task: 'Read the objectives', build(el) {
@@ -344,6 +351,7 @@
       const s = SL[k]; clearTimeout(autoT); sub = 0;
       ROOM.x = s.explore || null;
       if (api && api.leave) api.leave();
+      scene(s.sec, s.id === 'title');
       const old = layer; if (old) { old.classList.remove('on'); setTimeout(() => old.remove(), 460); }
       layer = document.createElement('section'); layer.className = 'layer s-' + s.id; stage.appendChild(layer);
       api = s.build(layer) || {}; void layer.offsetWidth; layer.classList.add('on');
@@ -416,12 +424,15 @@
     if (root.AFASEdit) root.AFASEdit.start(root.AFASDeck);
   }
 
-  // engraved rosettes and a double gold rule, like the Financial Readiness stage
-  function engrave(stage) {
-    const g = [], ros = (cx, cy, R, r, n, op) => { for (let k = 0; k < n; k++) g.push(`<ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="${r}" transform="rotate(${k / n * 180} ${cx} ${cy})" opacity="${op}"/>`); };
-    ros(1490, 800, 330, 120, 48, 0.07); ros(110, 95, 190, 70, 36, 0.06);
-    for (let k = 0; k < 7; k++) { let d = ''; for (let x = 0; x <= 1600; x += 20) d += `${x ? 'L' : 'M'}${x} ${(868 - k * 5 + Math.sin(x / 38 + k * 0.9) * 4).toFixed(1)}`; g.push(`<path d="${d}" opacity=".06"/>`); }
-    stage.innerHTML = `<svg class="engrave" viewBox="0 0 1600 900" aria-hidden="true"><g fill="none" stroke="#c9a24a" stroke-width="1.4">${g.join('')}</g><rect x="12" y="12" width="1576" height="876" rx="12" fill="none" stroke="#c9a24a" stroke-opacity=".32" stroke-width="2"/><rect x="20" y="20" width="1560" height="860" rx="8" fill="none" stroke="#c9a24a" stroke-opacity=".14" stroke-width="1.2"/></svg>`;
+  // Spring 2027 discussion posts, each due the Sunday before the week the syllabus lists it under (Captain Russell, 29 Dec 2026)
+  const POSTS = ['24 January', '31 January', '7 February', '14 February', '21 February', '28 February', '7 March', '14 March', '21 March', '28 March'];
+
+  // the backdrop: an Air Force aircraft per part (Captain Russell, 29 Dec 2026), from engine/photos/ (his Storm Front pictures)
+  const PHOTOS = ['f22', 'c17', 'hangar', 'tanker', 'b2', 'f35', 'kc46', 'rq4'];
+  function backdrop(stage, list) {
+    stage.innerHTML = `<div class="photos" aria-hidden="true">${list.map((n) => `<img src="../engine/photos/${n}.webp" alt="">`).join('')}<i></i><b></b></div>`;
+    const el = stage.firstChild, im = [...el.querySelectorAll('img')];
+    return (sec, title) => { im.forEach((x, i) => x.classList.toggle('on', i === sec % im.length)); el.classList.toggle('title', !!title); };
   }
   root.AFAS = { lesson };
 })(this);
