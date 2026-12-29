@@ -80,7 +80,7 @@ window.OFFICERS = {
       decs: [['MSM', 1, '2024'], ['ASCOM', 1, '2019', 'R'], ['ASAM', 0, '2014']],
       rack: [['MUA', 1], ['OUA', 3], ['OEA'], ['NDSM'], ['ACM', '*'], ['GWOTE'], ['GWOTS'], ['RCE', '*'], ['AFES', 1], ['LONGEV', 3], ['SAE'], ['TRAIN']],
       pfra: { date: '14 Oct 2026', run: ['14:05', 49.5], push: [44, 14], sit: [52, 15], whtr: ['0.48', 20], total: 98.5, cat: 'Excellent', prev: [['6 Oct 2025', 96.0], ['2 Oct 2024', 97.4]] },
-      family: 'Married 13 years. Two kids, 11 and 8.', next: 'Air War College in residence, then colonel and group command.', plan: 'Rebuild the mission planning process in the first 90 days.',
+      family: 'Married 13 years. Two kids, 11 and 8.', next: 'Air War College in residence, then hope to make Colonel.', plan: 'Rebuild the mission planning process in the first 90 days.',
       letter: [
         ['Family', 'My wife, Erin, is a nurse practitioner, and we\'ve been married 13 years. Our son is 11 and our daughter is 8. They\'ve moved six times and have never complained about it. I haven\'t been home as much as I should have been, and I know it.'],
         ['Career', 'I want to command at every level the Air Force will let me. My next goals are Air War College in residence, colonel and a cyberspace operations group. I finished the distance program early so I\'d be ready.'],
@@ -97,8 +97,8 @@ window.OFFICERS = {
         hlr: 'My #1 of 14 lieutenant colonels. No one in this wing gets more done. Send to Air War College in residence and give him a squadron now!' },
       cite: { medal: 'MSM', sub: '(FIRST OAK LEAF CLUSTER)', rank: 'MAJOR', kind: 'MERITORIOUS SERVICE', dates: '6 July 2022 to 28 June 2024', given: '12 June 2024', by: ['GREGORY P. HALVERSEN', 'Major General, USAF', 'Director, Cyberspace Operations'],
         text: 'Major Daniel R. Hayes distinguished himself by outstanding service as Branch Chief, Cyberspace Operations Division, Headquarters United States Air Force, the Pentagon, Washington, District of Columbia. During this period, Major Hayes led the budget defense for a 900 million dollar cyberspace weapon system portfolio, answering 140 congressional inquiries without a single late response. He wrote the staffing plan that moved 220 positions to the units that needed them most, and he rebuilt a stalled acquisition schedule, delivering a new mission platform 5 months early. Finally, he briefed senior leaders 60 times, and his analysis shaped the service\'s five-year plan for cyberspace forces. The singularly distinctive accomplishments of Major Hayes reflect great credit upon himself and the United States Air Force.' },
-      say: ['We hit every goal we had. I\'m not sure Lt Col Hayes knows my name.', 'Four of us asked to move this year.'], sayShort: 'Hits every goal, but four people asked to leave',
-      hid: 'Found an error in his own award package that made him look better, and sent it back before anyone else saw it.', hidShort: 'Corrected an award that made him look too good',
+      say: ['We hit every goal we had. I\'m not sure Lt Col Hayes knows my name.', 'Four of us asked to move this year. Results are high but morale is low.'], sayShort: 'Hits every goal, but four people asked to leave',
+      hid: 'Found an error in his own award package that made him look better, and corrected it on the spot.', hidShort: 'Corrected an award that made him look too good',
       bars: [92, 24, 96],
     },
     {
@@ -122,7 +122,7 @@ window.OFFICERS = {
       decs: [['MSM', 0, '2022'], ['ASCOM', 2, '2024'], ['ASAM', 1, '2014']],
       rack: [['MUA'], ['OUA', 4], ['OEA'], ['NDSM'], ['GWOTE'], ['GWOTS'], ['MOV'], ['LONG'], ['AFES'], ['LONGEV', 3], ['TRAIN']],
       pfra: { date: '9 Sep 2026', run: ['14:52', 48], push: [40, 12], sit: [48, 13], whtr: ['0.51', 18], total: 91, cat: 'Excellent', prev: [['11 Sep 2025', 92.4], ['20 Aug 2024', 90.8]] },
-      family: 'Mil-to-mil. His wife is a major who flies the KC-135. One son, 4.', next: 'Lead a squadron, then go back to teaching.', plan: 'Sit down with all 40 people in the first 90 days.',
+      family: 'Mil-to-mil. His wife is a major who flies the KC-135. One son, 4.', next: 'Lead a squadron, then go back to teaching.', plan: 'Sit down with all 40 members of the unit in the first 90 days.',
       letter: [
         ['Family', 'My wife, Julia, is a major who flies the KC-135 here at Scott. We\'re mil-to-mil, so every move takes two assignment teams and some luck. Our son is 4. If I\'m picked, Julia will follow when he can, and we\'ve already talked about what a year apart would look like.'],
         ['Career', 'My favorite assignment was teaching new lieutenants at Keesler. I want to lead a squadron, then go back to the schoolhouse and help build the next group of cyber officers. I still owe myself Air War College.'],
@@ -182,7 +182,7 @@ window.OFFICERS = {
       cite: { medal: 'BSM', sub: 'WITH VALOR', rank: 'FIRST LIEUTENANT', kind: 'HEROISM', dates: '14 June 2012', given: '30 October 2012', by: ['WALTER H. STRAND', 'Brigadier General, USAF', 'Commander, 451st Air Expeditionary Wing'],
         text: 'First Lieutenant Owen T. Price distinguished himself by heroism as Combat Communications Element Lead, Kandahar Airfield, Afghanistan, while engaged in ground operations against the enemy on 14 June 2012. On that date, a rocket attack struck his team\'s position, wounded 2 of his Airmen and cut the airfield\'s primary communications link. With rockets still landing around him, Lieutenant Price left his bunker twice, carried both Airmen to cover and gave first aid until medics arrived. He then went back into the open and restored the medical evacuation radio net in 38 minutes, which brought in the helicopter that saved one of them. By his heroic actions and unselfish dedication to duty in the service of his country, Lieutenant Price reflected great credit upon himself and the United States Air Force.' },
       say: ['You always get the truth, even when you won\'t like it.', 'Sat down with me an hour a week until I made tech sergeant.'], sayShort: 'Tells you the truth and makes time for you',
-      hid: 'Reported a close friend, another lieutenant colonel, for padding a travel claim.', hidShort: 'Reported a close friend for a false travel claim',
+      hid: 'His team missed 3 of its 5 goals last year. He reported every miss himself, but he hasn\'t fixed what\'s causing them.', hidShort: 'His team missed 3 of its 5 goals last year',
       bars: [94, 90, 34],
     },
   ],
