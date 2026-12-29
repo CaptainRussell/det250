@@ -314,7 +314,7 @@
             cdT.push(setTimeout(open, 3000)); return true;
           }
           if (ROOM.phase !== 'reveal') { stopClock(); q.at = 0; ROOM.reveal(); paint(); return true; }
-          return q.step ? q.step(body) : false;
+          return typeof q.step === 'function' ? q.step(body) : false;
         },
       };
     }
