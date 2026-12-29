@@ -264,6 +264,11 @@
     const S = {
       ask, answers, face, esc, md, svg, clicky, room: ROOM,
       slide: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
+      // the last slide of every lesson: what's next, then the discussion post schedule (post = the number of the one coming due, 0 = none)
+      next: (o) => ({ id: 'next', notes: o.notes || 'Then take questions.', build(el) {
+        el.innerHTML = `<div class="abs k in" style="left:90px;top:62px">Before you go</div><div class="abs nxt"><p class="huge in" style="--d:.1;margin:0">Next time:<br><b>${esc(o.lesson)}</b></p><p class="sub in" style="--d:.2">${esc(o.when)}</p>${o.due.map((t, i) => `<p class="in" style="--d:${0.3 + i * 0.1}">${md(t)}</p>`).join('')}</div>
+          <div class="abs posts in" style="--d:.4"><h3>Discussion posts</h3><ol>${POSTS.map((d, i) => `<li class="${i + 1 === o.post ? 'on' : o.post && i + 1 < o.post ? 'past' : ''}"><b>#${i + 1}</b>${d}</li>`).join('')}</ol><p>Open Monday, due 2200 Sunday on Canvas.<br>1 point each. Late posts receive a 50% reduction.</p></div>`; return clicky(el);
+      } }),
       beats: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, build(el) {
         const at = [], tabs = []; o.beats.forEach((b) => { if (b[0] !== tabs[tabs.length - 1]) tabs.push(b[0]); at.push(tabs.length - 1); }); // beats in a row with the same name share one pill
         el.innerHTML = lines(o.kicker, o.title) + `<div class="abs btdots">${tabs.map((t) => `<i>${esc(t)}</i>`).join('')}</div>` + o.beats.map((b) => `<div class="abs beat">${b[1]}</div>`).join('');
@@ -417,6 +422,9 @@
     ROOM.start(); badge(); go((parseInt(location.hash.slice(1), 10) || 1) - 1);
     if (root.AFASEdit) root.AFASEdit.start(root.AFASDeck);
   }
+
+  // Spring 2027 discussion posts, all due on Sundays (his Canvas list, 29 Dec 2026)
+  const POSTS = ['31 January', '7 February', '14 February', '21 February', '28 February', '7 March', '14 March', '21 March', '28 March', '4 April'];
 
   // engraved rosettes and a double gold rule, like the Financial Readiness stage
   function engrave(stage) {
