@@ -423,8 +423,8 @@
     if (root.AFASEdit) root.AFASEdit.start(root.AFASDeck);
   }
 
-  // Spring 2027 discussion posts, all due on Sundays (his Canvas list, 29 Dec 2026)
-  const POSTS = ['24 January', '7 February', '14 February', '21 February', '28 February', '7 March', '14 March', '21 March', '28 March', '4 April'];
+  // Spring 2027 discussion posts, each due the Sunday before the week the syllabus lists it under (Captain Russell, 29 Dec 2026)
+  const POSTS = ['24 January', '31 January', '7 February', '14 February', '21 February', '28 February', '7 March', '14 March', '21 March', '28 March'];
 
   // engraved rosettes and a double gold rule, like the Financial Readiness stage
   function engrave(stage) {
