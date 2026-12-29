@@ -262,7 +262,7 @@ function canLook() { return !!(S && S.plan && S.view && SFPlan.planDone(S.plan))
 function lookNow() { return !!S && S.phase === "plan" && looking && canLook(); }
 function drawLookBar() {
   var el = $("lookbar"), on = lookNow(); el.hidden = !on; document.documentElement.classList.toggle("looking", on); if (!on) return;
-  if (!el.innerHTML) el.innerHTML = '<span><b>Still planning.</b> Look around. The White Cell starts day 1.</span><button type="button" class="btn sm" data-lookback>Back to the plan</button>';
+  if (!el.innerHTML) el.innerHTML = '<span><b>Still planning.</b> Look around until day 1 starts.</span><button type="button" class="btn sm" data-lookback>Back to the plan</button>';
 }
 document.addEventListener("click", function (e) { if (e.target.closest("[data-lookback]")) { looking = false; ui.sel = null; draw(); } });
 function roomCheck() {
@@ -285,7 +285,7 @@ function mapNotes() {
   /* the result waits for the last day's playback */
   if (S.phase === "over" && SFFX.busy()) return ["Day " + S.lastTurn + " is over.", flash];
   return [S.phase === "over" ? "Game over: " + E.resultOf(S) + ". " + S.view.vp.usa + " to " + S.view.vp.china + ". The after action review is under the map."
-    : S.phase === "replay" ? "Day " + S.lastTurn + " is over. The White Cell starts the next day." : "", flash];
+    : S.phase === "replay" ? "Day " + S.lastTurn + " is over. The next day starts soon." : "", flash];
 }
 /* Over Actions available: only the Guide. */
 function staffHtml() {

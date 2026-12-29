@@ -308,7 +308,7 @@ var INTRO = {
   decide: ["The JFACC picks one COA.", "Compare each one with the enemy's COAs. Once it's locked in it can't change."]
 };
 function introHtml(k, plan, side) {
-  var t = planDone(plan) && k === "decide" ? ["Your plan is set.", "The White Cell starts day 1. Talk through who does what first."] : INTRO[k];
+  var t = planDone(plan) && k === "decide" ? ["Your plan is set.", "Day 1 starts when planning time is up. Talk through who does what first."] : INTRO[k];
   if (k === "mission") t = ["Mission objective", MISSION[side] || MISSION.usa];   /* the mission itself (Captain Russell, 25 Dec 2026) */
   if (k === "phases") t = ["A match has three phases.", ""];
   return '<div class="pintro' + (k === "mission" ? " obj" : "") + '"><h2>' + esc(t[0]).replace(/^Right click/, '<span class="hint-mouse">Right click</span><span class="hint-touch">Tap</span>') + "</h2><p>" + (k === "mission" ? missionHtml(side) : esc(t[1])) + "</p></div>";

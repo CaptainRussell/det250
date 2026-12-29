@@ -975,7 +975,7 @@ function play(map, events, opts) {
     var ours = moves.filter(function (e) { return !e.foe; });
     var ms = moves.reduce(function (a, e) { if (a.indexOf(e.side) < 0) a.push(e.side); return a; }, []);
     me.n = 1; ffAt(1);
-    captionSet(ours.length === 1 ? ours[0].text : ours.length ? "Aircraft and units move (" + ours.length + ")." : "Enemy units move in sight.", ms.length === 1 ? ms[0] : side, "move");
+    captionSet(ours.length === 1 ? ours[0].text : ours.length ? (side ? "Your units" : "Units") + " move (" + ours.length + ")." : "Enemy units move in sight.", ms.length === 1 ? ms[0] : side, "move");
     capUnder([]);
     /* one jet sound a side, from where its longest flight starts */
     ["usa", "china"].map(function (s) {

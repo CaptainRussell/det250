@@ -630,7 +630,7 @@ function outpostWhy(st, side, x, y, queued, me) {
   if (cityAt(x, y)) return "Not in a city.";
   if (baseAt(st, x, y)) return "A base already stands here.";
   if (buildingAt(st, x, y)) return "A building already stands here.";
-  if (own.some(function (b) { return dist(b.x, b.y, x, y) < 2; }) || q.some(function (c) { return dist(c[0], c[1], x, y) < 2; })) return "At least 2 tiles from your other bases.";
+  if (own.some(function (b) { return dist(b.x, b.y, x, y) < 2; }) || q.some(function (c) { return dist(c[0], c[1], x, y) < 2; })) return "At least 2 tiles from your Main Base and other Outposts.";
   return "";
 }
 function outpostCells(st, side, queued) {
@@ -1685,29 +1685,29 @@ function validate(st, side, orders) {
   var approve = okd, seen = {}, surged = {};
   allBuys(orders).forEach(function (q) {
     var b = q.b || {}, info = buyInfo(st, side, b), label = info ? info.name : "That item";
-    if (!info || !b.id || seen[b.id]) { errors.push("Buy list: " + label + " isn't something you can buy."); return; }
+    if (!info || !b.id || seen[b.id]) { errors.push("Can't buy: " + label + " isn't something you can buy."); return; }
     seen[b.id] = true;
     if (info.cost > APPROVE && approve[b.id] === false) return;   /* denied by its approver: dropped, no error */
-    if (!unlocked(st, side, b.item)) { var tl = talentOf(b.item); errors.push("Buy list: " + label + (tl && !has(st, side, tl) ? " has to be researched in Modernization first." : " needs " + an(BLD[missingOf(st, side, b.item)].name) + " first.")); return; }
+    if (!unlocked(st, side, b.item)) { var tl = talentOf(b.item); errors.push("Can't buy: " + label + (tl && !has(st, side, tl) ? " needs the " + UPG[tl].name + " talent first." : " needs " + an(BLD[missingOf(st, side, b.item)].name) + " first.")); return; }
     var e = {id: String(b.id), item: b.item};
     if (info.kind === "unit") {
       var ud = UNITS[info.k];
-      if ((ud.side !== side && ud.side !== "both") || ud.kind === "space" || ud.free) { errors.push("Buy list: " + label + " isn't yours to buy."); return; }
+      if ((ud.side !== side && ud.side !== "both") || ud.kind === "space" || ud.free) { errors.push("Can't buy: " + label + " isn't yours to buy."); return; }
       var from = makerId(st, side, info.k, b.at);
-      if (!from) { errors.push("Buy list: " + label + " has to come from " + (ud.needs === "main" ? "your Main Base" : an(BLD[ud.needs].name) + " that stands") + "."); return; }
-      if (makeLeft(st, side, info.k, from, {buy: out.buy}) <= 0) { errors.push("Buy list: " + (ud.needs === "main" ? st.bases[from].name : "the " + BLD[ud.needs].name) + " makes " + MAKE + " units a day."); return; }
+      if (!from) { errors.push("Can't buy: " + label + " has to come from " + (ud.needs === "main" ? "your Main Base" : an(BLD[ud.needs].name) + " that stands") + "."); return; }
+      if (makeLeft(st, side, info.k, from, {buy: out.buy}) <= 0) { errors.push("Can't buy: " + (ud.needs === "main" ? st.bases[from].name : "the " + BLD[ud.needs].name) + " makes " + MAKE + " units a day."); return; }
       e.at = from;
     }
     if (info.kind === "bld") {
-      errors.push("Buy list: an engineer team builds " + an(label) + "."); return;
+      errors.push("An engineer team builds " + an(label) + "."); return;
     }
     if (info.kind === "item" && info.k === "surge") {
       var su = unitById(st, b.unit);
-      if (!su || !su.alive || su.side !== side || !isAir(su) || su.rest === st.turn || surged[su.id]) { errors.push("Buy list: pick an aircraft that can fly today for the surge sortie."); return; }
+      if (!su || !su.alive || su.side !== side || !isAir(su) || su.rest === st.turn || surged[su.id]) { errors.push("Pick an aircraft that can fly today for the surge sortie."); return; }
       surged[su.id] = true; e.unit = su.id;
     }
-    if (info.cost > APPROVE && !approve[e.id]) { errors.push("Buy list: " + label + " (" + info.cost + ") needs the " + approverOf(b.item) + "'s approval."); return; }
-    if (spend + info.cost > have) { errors.push("Buy list: not enough supply for " + label + " (" + info.cost + "); " + Math.max(0, have - spend) + " left."); return; }
+    if (info.cost > APPROVE && !approve[e.id]) { errors.push("Can't buy: " + label + " (" + info.cost + ") needs the " + approverOf(b.item) + "'s approval."); return; }
+    if (spend + info.cost > have) { errors.push("Not enough supply for " + label + " (" + info.cost + "); " + Math.max(0, have - spend) + " left."); return; }
     spend += info.cost;
     e.cost = info.cost;
     if (info.cost > APPROVE) out.approve[e.id] = true;
@@ -2220,7 +2220,7 @@ function resolve(prev, rawOrders) {
       if (!isAir(u) || !u.parked || u.hp >= def(u).hp) return;
       var pl = fieldAt(st, s, u.x, u.y); if (!pl) return;
       var mx = hasB(st, s, "maint", pl);
-      if (startParked[u.id] || mx) { u.hp = def(u).hp; log({k: "repair", side: s, at: [u.x, u.y], unit: u.id, text: SIDE_NAME[s] + " " + u.label + " is repaired" + (mx ? " in the maintenance hangar" : "") + " and ready tomorrow."}); }
+      if (startParked[u.id] || mx) { u.hp = def(u).hp; log({k: "repair", side: s, at: [u.x, u.y], unit: u.id, text: SIDE_NAME[s] + " " + u.label + " is repaired" + (mx ? " in the maintenance hangar" : "") + " and can fly tomorrow."}); }
     });
     /* infantry land, one to an island, whether or not the enemy is there: then they fight for it (26 Dec 2026) */
     Object.keys(O[s].units).forEach(function (id) {

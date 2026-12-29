@@ -443,7 +443,7 @@ function pack(g, c) {
   ok(v.orders.buy.length === 1 && v.errors.length === 0, "approved, it goes through");
   g.supply.usa = 12;
   v = E.validate(g, "usa", { buyA3: [{ id: "b", item: "unit:f22", at: "usa-main" }, { id: "c", item: "unit:b2", at: "usa-main" }], approve: { b: true, c: true } });
-  ok(v.orders.buy.length === 1 && /not enough supply/.test(v.errors[0]), "can't spend more than you have");
+  ok(v.orders.buy.length === 1 && /not enough supply/i.test(v.errors[0]), "can't spend more than you have");
   g = pin(E.newGame({ seed: 31 })); g.supply.china = 40;
   ok(E.approverOf("bld:sqops") === "A4/A7" && E.approverOf("unit:j20") === "JFACC" && E.approverOf("item:resupply") === "JFACC", "buildings A4/A7, units and the rest JFACC");
   ok(E.seatTeam("A4/A7").includes("approve") && !E.seatTeam("A5").includes("approve"), "the A4/A7 approves; the A5/A9 has nothing to approve");
