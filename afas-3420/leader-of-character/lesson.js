@@ -102,7 +102,9 @@
         S.ask('sticker', { type: 'words', long: true, kicker: 'On your phones', prompt: 'Finish it: **A leader of character…**', info: 'Keep it short enough to fit on a bumper sticker.', max: 60, secs: 90, spin: 'Read yours and tell us where it came from.', task: 'Read yours',
           bots: ['tells you the truth before you have to ask', 'knows your name and your kids\' names', 'gets the job done and brings everybody along', 'does the right thing at 0200', 'makes the people around them better', 'owns it when it goes wrong', 'signs only what\'s true'] }),
         { id: 'room', notes: 'All of it came from them. One piece per click.', spin: 'What would you add?', task: 'What would you add?', build: ours }, S.summary(),
-        S.next({ lesson: 'Leadership', when: 'Monday 25 January', post: 1, due: ['**Discussion post #1** is due Sunday 24 January.', 'The first two **advocacy briefings** are Monday 25 and Wednesday 27 January.'] }),
+        S.ask('least', { type: 'vote', kicker: 'On your phones', prompt: 'Of these three traits of a leader, which is the **least important**?', opts: FW.map((f) => f[0]), subs: ['You practice the Core Values, and you do it consistently.', 'You help people become their best possible selves.', 'You make the team better at a common and noble purpose.'], info: 'You\'ll explain your answer in Discussion Post #1.',
+          notes: 'Hear from one or two people, then leave the rest for the discussion post.', spin: 'Which one did you pick, and why?', task: 'Which one, and why?' }),
+        S.next({ lesson: 'Leadership', when: 'Monday 25 January', post: 1, due: ['**Discussion post #1:** Which trait is the least important, and why? Explain your reasoning. Due Sunday 24 January.', 'The first two **advocacy briefings** are Monday 25 and Wednesday 27 January.'] }),
       ] },
     ],
   });
