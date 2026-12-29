@@ -9,5 +9,14 @@
  },
  "dates": {
   "Pick your briefing date": "Pick your Advocacy Briefing date. You will brief at the start of class."
+ },
+ "q-team": {
+  "0": "0%",
+  "20": "20%",
+  "40": "40%",
+  "60": "60%",
+  "80": "80%",
+  "100": "100%",
+  "How many of your 100 points come from the": "what percentage of your entire grade comes from the"
  }
 }
