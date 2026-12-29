@@ -1,12 +1,13 @@
 /* AFAS 3420 lesson 2, Mon 25 Jan 2027: Leadership (Captain Russell). A storm knocks out the power at the 250th at night, and the class
  * is 2d Lt Blake, the only officer in the building. Meta-leadership first (our own picture of it, since he'd rather not assign the video),
  * six scored questions, and the top score becomes the incident lead. Then the storm, one POP-DOC step at a time. What they ask, who
- * they call and what they tell Col Frank decide the next morning. Nobody but the engine knows the outcome ahead of time: see morning().
+ * they call and what they tell Col Frank decide the next morning. The story branches: the 2300 decision opens one of three pages with its
+ * own problem and choices, nine endings in all (paths.js).
  * The objective and samples of behavior are word for word from the AY26-27 lesson plan (Organizational Leadership Theory).
  */
 (function () {
   'use strict';
-  const Q = SQUADRON, P = Q.people, ART = '../squadron/art/', ST = AFASStory, pic = (k) => `${ART}${k}.svg`, nm = (k) => `${P[k].rank} ${P[k].last}`;
+  const Q = SQUADRON, P = Q.people, ART = '../squadron/art/', ST = AFASStory, PATHS = AFASPaths, pic = (k) => `${ART}${k}.svg`, nm = (k) => `${P[k].rank} ${P[k].last}`;
   const ic = (d, px) => `<svg viewBox="0 0 24 24" width="${px || 56}" height="${px || 56}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const head = (k, t) => `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">${k}</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">${t}</h1>`;
   const deck = () => window.AFASDeck, esc = (s) => deck().esc(s);
@@ -31,7 +32,8 @@
   const ASKQ = [['How hot can the server room get?', 'The servers shut themselves off at 95 degrees.'], ['How long will the generator last?', 'Two days. It runs the computers, but not the air conditioning.'], ['What does tonight\'s mission need?', 'Four analysts and working servers for two hours. It starts at 2345.'], ['Is it just us, or the whole base?', 'The east side of the base. It\'s the storm, and nobody attacked us.'],
     ['Whose fault is it?', 'A tree\'s. It fell on a power line.'], ['Does Colonel Frank know yet?', 'Not from us.'], ['When was the generator last tested?', 'Three weeks ago. It\'s fine.'], ['Is the coffee maker on the generator?', 'It isn\'t. TSgt Diaz is taking it hard.']];
   // ---- Decide
-  const DEC = ['Wait it out', 'Hand it to another squadron', 'Shut down safely'];
+  const DEC = PATHS.map((p) => p.t);
+  const YES = ['“Midnight. I\'ll hold you to that.”', '“When?” He hangs up before you can answer.', '“2330.” He hangs up.', '“I called you.”'];   // Col Frank, right after each answer
   // ---- Operationalize: nine calls in four directions, and what each office says in the morning if nobody called
   const IC = { day: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 5a3.500 3.500 0 0 1 0 6.500M18 14a6 6 0 0 1 3.500 6"/>', post: '<path d="M4 21V9l8-5 8 5v12zM9 21v-6h6v6M12 4V1"/>', ce: '<path d="M14.500 6.500a4.500 4.500 0 0 0-6 5.500L3 17.500 6.500 21l5.500-5.500a4.500 4.500 0 0 0 5.500-6l-3 3-3-1-1-3z"/>', comm: '<path d="M12 20v-9M8 20h8M8.500 7.500a5 5 0 0 1 7 0M5.500 4.500a9 9 0 0 1 13 0"/><circle cx="12" cy="10" r="1"/>', sis: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M8 8l2.500 2L8 12M13 12h3"/>', pow: '<path d="M13 2L5 13h6l-1 9 9-12h-7z"/>', sup: '<path d="M12 3l8 3v6c0 5-3.500 7.500-8 9-4.500-1.500-8-4-8-9V6zM9 12l2 2 4-4"/>' };
   const CALL = [{ k: 'day', t: 'The day crew, to come in early', s: 'Day crew', in: 0, no: 'We walked in at 0600 to half the screens dark, and nobody had told us.' },
@@ -59,7 +61,7 @@
     name: 'Leadership',
     points: true,
     stakes: 'The top score is in charge when things go wrong tonight.',
-    explore: 1,
+    explore: 2,
     accent: '#7cc4ff',
     photos: ['f35', 'kc46', 'rq4', 'hangar', 'c17'],
     objectives: [{ kind: 'Cognitive', text: 'Understand the meta-leadership theory.', sob: ['Describe the three dimensions of the meta-leadership model.', 'Recall the steps in the POP-DOC model.'] }],
@@ -92,13 +94,18 @@
         S.ask('predict', { type: 'slider', free: true, strip: strip(2, '2245'), prompt: 'The server room was **72°** at 2217, **76°** at 2230 and **80°** at 2245. How hot is it at **2345**, when the mission starts?', min: 70, max: 120, step: 1, unit: '°', start: 80, ans: 96, tol: 16, ticks: [70, 80, 90, 100, 110, 120], why: 'It goes up 4 degrees every 15 minutes, so it\'ll be 96 by then. **The servers shut themselves off at 95.**', spin: 'How did you get your number?', task: 'How did you get it?' }),
         { id: 'alone', explore: 'model', notes: 'The commander did this without asking Blake. Click for what it changes, then ask what they\'d do about it.', spin: 'What do you do about it?', task: 'Now what?', build: alone },
         S.ask('decide', { type: 'vote', strip: strip(3, '2300'), prompt: 'TSgt Diaz wants an answer on tonight\'s mission. **What\'s the call?**', opts: DEC, info: 'The servers shut themselves off at 95 degrees. The mission starts at 2345 and needs four analysts.', subs: ['Hope the power comes back before it gets too hot.', 'They\'d run your mission from their building.', 'Protect the servers. The mission doesn\'t happen tonight.'], lean: [4, 5, 3], secs: 45, spin: 'Make the case for your pick.', task: 'Make the case', notes: 'Hear from each side before the next slide.' }),
-        { id: 'call1', notes: 'If it\'s close, the lead decides. If not, they can still overrule the class, once all night. Tap an option to change it.', build: (el) => verdict(el, 'decide', DEC, 3, '2300', 'The call') },
+        { id: 'call1', notes: 'If it\'s close, the lead decides. If not, they can still overrule the class, once all night. Tap an option to change it. The next click shows what happens. Each pick opens a different page of the story.', build: (el) => verdict(el, 'decide', DEC, 3, '2300', 'The call', PATHS.map((p) => `<em>Page ${p.page}</em>${p.now}`), PATHS.map((p) => p.page)) },
         S.ask('calls', { type: 'pick', n: 5, strip: strip(4, '2310'), prompt: 'There\'s time for five phone calls. **Who do you call, and in what order?**', info: () => 'Your decision: ' + ['wait it out', 'hand the mission to another squadron', 'shut down safely'][final('decide', 3)] + '.', opts: CALL.map((c) => c.t), groups: DIR.map((d) => d[0]), in: CALL.map((c) => c.in), lean: [2, 5, 5, 3, 4, 2, 3, 3, 3], secs: 75, spin: 'Who did you leave out, and why?', task: 'Who got left out?', notes: 'Somebody has to be left out. It matters tomorrow.' }),
         S.slide('ring', { notes: 'Let it ring for a second. Then ask what the colonel wants to know.', spin: 'What does Colonel Frank want to know?', html: `<div class="abs in" style="left:90px;top:44px">${strip(5, '2318')}</div><img class="abs ringing" src="${pic('frank')}" alt="Col Frank" style="left:150px;top:210px;width:520px;height:520px"><div class="abs" style="left:780px;top:330px;width:730px"><p class="huge in" style="--d:.3;margin:0"><b>Colonel Frank</b><br>is calling you.</p><p class="sub in" style="--d:.6">He called you directly.</p></div>` }),
         S.ask('frank', { type: 'vote', strip: strip(5, '2318'), prompt: 'Colonel Frank says, “Go on.” **What do you tell him?**', info: () => 'Your decision: ' + ['wait it out', 'hand the mission to another squadron', 'shut down safely'][final('decide', 3)] + '.', opts: SAY, lean: [2, 4, 5, 2], secs: 45, spin: 'Say it like you\'re on the phone with him.', task: 'Say it to him' }),
-        { id: 'call2', notes: 'Same rules for the lead, if they still have their overrule.', build: (el) => verdict(el, 'frank', SAYS, 5, '2318', 'What you told him') },
+        { id: 'call2', notes: 'Same rules for the lead, if they still have their overrule.', build: (el) => verdict(el, 'frank', SAYS, 5, '2318', 'What you told him', YES) },
+        { id: 'twist', explore: 'model', notes: 'This page depends on what they decided at 2300 and who they called. Point out that POP-DOC starts over: something new happened.', spin: 'What would you do?', task: 'Now what?', build: twist },
+        S.ask('fork', { type: 'vote', strip: strip(3, '2330'), prompt: '', opts: ['1', '2', '3'], now: () => ({ prompt: at().ask, opts: at().opts.map((o) => o.t), subs: at().opts.map((o) => o.sub) }), secs: 45, spin: 'Make the case for your pick.', task: 'Make the case', notes: 'Three choices that only show up on this path.' }),
+        { id: 'call3', notes: 'Same rules for the lead.', build: (el) => verdict(el, 'fork', at().opts.map((o) => o.t), 3, '2330', 'The call', null, at().opts.map((o) => o.page)) },
+        { id: 'ending', notes: 'One of nine. Let somebody read it out loud like a story.', spin: 'Read this page out loud.', task: 'Read the page', build: ending },
         { id: 'morning', notes: 'One result per click. All of it comes from what they picked tonight.', spin: 'What would you do differently?', build: morning },
         { id: 'heard', explore: 'model', notes: 'The five they called are lit up. Click for each office they left out. The last one remembers, and it comes back in a later lesson.', spin: 'Who should have made the list?', build: heard },
+        { id: 'paths', explore: 'paths', notes: 'Tap any ending to see how it would have gone with the same calls. On their phones they can play the whole night again and make different picks.', spin: 'Which ending do you want to see?', task: 'Pick an ending', build: paths },
       ] },
 
       { name: 'Wrap-up', slides: [
@@ -160,41 +167,62 @@
   }
 
   // what the class voted, and what the incident lead does with it
-  function verdict(el, q, opts, step, time, title) {
-    const n = opts.length;
+  function verdict(el, q, opts, step, time, title, after, page) {
+    const n = opts.length; let shown = false;
     const draw = () => { const { c, top, close } = tally(q, n), m = mem(), v = final(q, n), used = m.used && m.used !== q, L = lead(), mx = Math.max(1, ...c), can = close || !used;
-      el.innerHTML = `<div class="abs in" style="left:90px;top:44px">${strip(step, time)}</div><h1 class="abs in" style="left:90px;top:104px;font-size:58px;--d:.1">${title}</h1><div class="abs vd" style="left:90px;top:215px;width:860px" data-stay>${opts.map((o, i) => `<button type="button" data-i="${i}" class="${i === v ? 'on' : ''}"${can ? '' : ' disabled'}><i style="width:${c[i] / mx * 100}%"></i><span>${esc(o)}</span><em>${c[i]}</em></button>`).join('')}</div>
+      el.innerHTML = `<div class="abs in" style="left:90px;top:44px">${strip(step, time)}</div><h1 class="abs in" style="left:90px;top:104px;font-size:58px;--d:.1">${title}</h1><div class="abs vd" style="left:90px;top:215px;width:860px" data-stay>${opts.map((o, i) => `<button type="button" data-i="${i}" class="${i === v ? 'on' : ''}"${can ? '' : ' disabled'}><i style="width:${c[i] / mx * 100}%"></i><span>${esc(o)}${page && i === v ? `<small>Turn to page ${page[i]}</small>` : ''}</span><em>${c[i]}</em></button>`).join('')}</div>${after ? `<div class="abs then${shown ? ' on' : ''}">${after[v]}</div>` : ''}
         ${L ? `<div class="abs ld" style="left:1010px;top:215px;width:500px">${deck().S.face(L, 200)}<h2>${esc(L.name)}</h2><p>${close ? 'It\'s close, so it\'s your call.' : v !== top ? '<b>Overruled the class.</b>' : used ? 'The class decides this one. You\'ve used your overrule.' : 'The class has spoken. Do you overrule them?'}</p></div>` : ''}`;
       el.querySelectorAll('[data-i]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const i = +b.dataset.i; b.blur(); m[q] = i; if (!close) { if (i !== top) m.used = q; else if (m.used === q) delete m.used; } room().save(); draw(); }; }); };
+    draw(); return { next() { if (!after || shown) return false; shown = true; el.querySelector('.then').classList.add('on'); return true; } };
+  }
+
+  // ---- the branching story: which page they're on, and how it turns out with the calls they made
+  const at = () => PATHS[final('decide', 3)];
+  const had = () => { const C = calls(), h = (k) => C.includes(k); return { ce: h('ce'), sis: h('sis'), sup: h('sup'), few: cc() === 'cole' && !h('day') }; };
+  const rain = `<svg class="wet" viewBox="0 0 520 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${Array.from({ length: 34 }, (_, i) => `<path d="M${(i * 97) % 540} ${(i * 61) % 540}l-9 34" style="--r:${(i % 9) / 9}s"/>`).join('')}</svg>`;
+  function twist(el) {
+    const p = at(), h = had();
+    el.innerHTML = `<div class="abs in" style="left:90px;top:44px">${strip(0, '2326')}</div><div class="abs page in" style="--d:.1">${rain}${P[p.who] ? `<img src="${pic(p.who)}" alt="">` : `<span>${ic(IC[p.who], 250)}</span>`}<em>Page ${p.page + 3}</em></div><div class="abs" style="left:690px;top:215px;width:820px"><h2 class="in who2" style="--d:.2">${p.name}</h2><p class="huge in" style="--d:.45;margin:22px 0 0;font-size:58px">“${p.say(h)}”</p><p class="sub" data-c="1" style="margin-top:34px">${p.fact(h)}</p></div>`;
+    return deck().S.clicky(el);
+  }
+  function ending(el) {
+    const o = at().opts[final('fork', 3)], r = o.out(had());
+    el.innerHTML = `<div class="abs in" style="left:90px;top:44px">${strip(4, '2335')}</div><div class="abs page in" style="--d:.1">${rain}<span>${ic(o.ic, 270)}</span><em>Page ${o.page}</em></div><div class="abs" style="left:690px;top:215px;width:820px"><h2 class="in who2" style="--d:.2">${o.t}</h2><p class="huge in" style="--d:.45;margin:22px 0 0;font-size:56px">${r.scene}</p></div>`;
+    return {};
+  }
+  // all nine, with theirs in gold; a tap shows how another one would have gone with the same calls
+  function paths(el) {
+    const d = final('decide', 3), f = final('fork', 3), h = had(), Y = (i, k) => 45 + (i * 3 + k) * 66 + i * 12, seen = new Set([d + '-' + f]); let sel = [d, f];
+    const W = (x1, y1, x2, y2, on) => `<path class="${on ? 'on' : ''}" d="M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}"/>`, mark = (ok) => ic(ok ? '<circle cx="12" cy="12" r="9.500"/><path d="M7.500 12.500l3 3 6-7"/>' : '<circle cx="12" cy="12" r="9.500"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7"/>', 40);
+    el.innerHTML = head('Nine ways the night could have gone', 'The path you took') + `<div class="abs map9" data-stay><svg viewBox="0 0 960 640" fill="none" aria-hidden="true">${PATHS.map((p, i) => W(130, Y(1, 1), 190, Y(i, 1), i === d) + p.opts.map((_, k) => W(450, Y(i, 1), 510, Y(i, k), i === d && k === f)).join('')).join('')}</svg><img class="me" src="${pic('blake')}" alt="2d Lt Blake" style="top:${Y(1, 1) - 60}px">
+      ${PATHS.map((p, i) => `<div class="n1${i === d ? ' on' : ''}" style="top:${Y(i, 1) - 42}px">${p.t}</div>${p.opts.map((o, k) => `<button type="button" data-p="${i}-${k}" style="top:${Y(i, k) - 28}px"><span>${o.t}</span><i></i></button>`).join('')}`).join('')}</div><div class="abs out9"></div>`;
+    const box = el.querySelector('.out9'), draw = () => { const o = PATHS[sel[0]].opts[sel[1]], r = o.out(h), mine = sel[0] === d && sel[1] === f;
+      box.innerHTML = `<small>${mine ? 'Your ending' : 'If you\'d made the same calls'}</small><h2>${o.t}</h2><p>${r.scene}</p>${[['The mission', r.m], ['The servers', r.s]].map(([t, x]) => `<div class="${x[0] ? 'ok' : 'no'}">${mark(x[0])}<p><b>${t}</b>${x[1]}</p></div>`).join('')}`;
+      el.querySelectorAll('[data-p]').forEach((b) => { const v = b.dataset.p, [i, k] = v.split('-'), x = PATHS[i].opts[k].out(h); b.className = (v === d + '-' + f ? 'mine ' : '') + (v === sel.join('-') ? 'sel' : ''); b.querySelector('i').innerHTML = seen.has(v) ? [x.m, x.s].map((y) => `<u class="${y[0] ? 'ok' : 'no'}"></u>`).join('') : ''; }); };
+    el.querySelectorAll('[data-p]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); b.blur(); sel = b.dataset.p.split('-').map(Number); seen.add(b.dataset.p); draw(); }; });
     draw(); return {};
   }
 
-  // ---- the next morning, worked out from the decision, the calls, the commander and the answer to Col Frank
+  // ---- the next morning: the ending they reached, then the crew and Col Frank
   function outcome() {
-    const d = final('decide', 3), f = final('frank', 4), C = calls(), h = (k) => C.includes(k), R = [], few = cc() === 'cole' && !h('day');
-    if (d === 0) {
-      if (h('ce') && !few) R.push([1, 'The mission', 'It ran on time. Civil engineers got a portable cooler in at 2335.'], [1, 'The servers', 'The room topped out at 93. That\'s two degrees from a shutdown.']);
-      else if (h('ce')) R.push([0, 'The mission', 'It didn\'t run. You were one analyst short, and nobody called the day crew.'], [1, 'The servers', 'They\'re fine. Civil engineers got a portable cooler in at 2335.']);
-      else R.push([0, 'The mission', 'It didn\'t run. The room hit 95 at 2341, four minutes before the start.'], [0, 'The servers', 'They shut themselves off mid-task, and two of them won\'t start.']);
-    } else if (d === 1) {
-      R.push(h('sis') ? [1, 'The mission', 'The other squadron ran it, and started ten minutes late.'] : [0, 'The mission', 'It didn\'t run. Nobody told the other squadron it was theirs until 2340.'], h('ce') ? [1, 'The servers', 'They\'re fine. Civil engineers brought a portable cooler.'] : [0, 'The servers', 'They hit 95 and shut themselves off. The mission was somewhere else, but two won\'t start.']);
-    } else R.push([1, 'The servers', 'They\'re fine. You turned them off at 80 degrees, and all of them came back at 0415.'], h('sup') ? [1, 'The mission', 'It moved to Tuesday night. The supported unit changed their plan around it.'] : [0, 'The mission', 'It didn\'t run, and the supported unit was still waiting for it at 0200.']);
-    R.push([h('day') ? 1 : 0, 'The crew', h('day') ? 'The day crew came in at 0400, so your night crew got to go home.' : 'Your night crew stayed until 0900. TSgt Diaz fell asleep in the break room.']);
+    const f = final('frank', 4), C = calls(), h = (k) => C.includes(k), r = at().opts[final('fork', 3)].out(had()), R = [[r.m[0], 'The mission', r.m[1]], [r.s[0], 'The servers', r.s[1]]];
+    R.push(r.crew ? [r.crew[0], 'The crew', r.crew[1]] : [h('day') ? 1 : 0, 'The crew', h('day') ? 'The day crew came in at 0400, so your night crew got to go home.' : 'Your night crew stayed until 0900. TSgt Diaz fell asleep in the break room.']);
     R.push([[0, 'Colonel Frank', 'Midnight came and went. He called back at 0001.'], [0, 'Colonel Frank', 'He waited an hour for your call, then he called the wing.'], [1, 'Colonel Frank', 'You called at 2330, like you said you would. He went to bed.'], [0, 'Colonel Frank', h('reyes') ? 'Maj Reyes did call him. He still wanted to hear it from the officer in the building.' : 'Maj Reyes was asleep, and nobody had called him. Colonel Frank woke him up.']][f]);
     return R;
   }
   function morning(el) {
     const R = outcome();
-    ST.set('storm', { decide: final('decide', 3), frank: final('frank', 4), calls: calls(), left: leftOut().slice(-1)[0].k });
+    ST.set('storm', { decide: final('decide', 3), fork: final('fork', 3), frank: final('frank', 4), calls: calls(), left: leftOut().slice(-1)[0].k });
     el.innerHTML = head('Tuesday, 0700', 'How the night turned out') + `<div class="abs morn" style="left:90px;top:210px;width:1420px">${R.map((r, i) => `<div data-c="${i + 1}" class="${r[0] ? 'ok' : 'no'}">${ic(r[0] ? '<circle cx="12" cy="12" r="9.500"/><path d="M7.500 12.500l3 3 6-7"/>' : '<circle cx="12" cy="12" r="9.500"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7"/>', 60)}<b>${r[1]}</b><p>${r[2]}</p></div>`).join('')}</div>`;
     return deck().S.clicky(el);
   }
   // the four they didn't call, the one fewest people picked last (never the power company: it was already working on it)
   function leftOut() { const C = calls(), n = (k) => room().list().filter((p) => p.ans.calls && p.ans.calls.v.some((i) => CALL[i].k === k)).length; return CALL.filter((c) => !C.includes(c.k)).sort((a, b) => (b.k === 'pow') - (a.k === 'pow') || n(b.k) - n(a.k)); }
+  const late = (k) => { const d = final('decide', 3), f = final('fork', 3); return k === 'sis' && d === 1 ? 'You gave us your mission, and we found out at 2326.' : k === 'sis' && d === 2 && f === 2 ? 'You called us 15 minutes before the start.' : k === 'sup' && d === 2 ? 'We had to call you to find out.' : ''; };
   function heard(el) {
     const L = leftOut();
     el.innerHTML = head('Tuesday, 0700', 'Who you called, and who you didn\'t') + `<div class="abs hd4" style="left:90px;top:205px;width:1420px">${DIR.map((d, k) => `<section class="in" style="--d:${0.2 + k * 0.1}"><h3>${d[0]}</h3>${CALL.map((c, i) => (c.in === k ? `<div class="${L.includes(c) ? 'miss' : ''}">${callPic(c)}<b>${callName(c)}</b></div>` : '')).join('')}</section>`).join('')}</div>
-      <div class="abs quo" style="left:90px;top:530px;width:1420px">${L.map((c, i) => `<p data-c="${i + 1}"><b>${callName(c)}</b>“${c.no || CC[cc()].out}”</p>`).join('')}</div>`;
+      <div class="abs quo" style="left:90px;top:530px;width:1420px">${L.map((c, i) => `<p data-c="${i + 1}"><b>${callName(c)}</b>“${late(c.k) || c.no || CC[cc()].out}”</p>`).join('')}</div>`;
     return deck().S.clicky(el);
   }
 

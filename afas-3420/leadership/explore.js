@@ -15,6 +15,20 @@
     const draw = () => { const p = P[w]; el.innerHTML = `<h1>The night crew</h1><div class="cr">${all.map((k) => `<button type="button" data-w="${k}" class="${k === w ? 'on' : ''}" aria-pressed="${k === w}"><img src="${pic(k)}" alt=""><b>${P[k].last}</b></button>`).join('')}</div><div class="card"><h2>${p.rank} ${p.first} ${p.last}</h2><p>${p.title}</p><p><i>“${p.says}”</i></p><p>${p.about}</p><h3>Off duty</h3><p>${p.off}</p></div>`; };
     el.onclick = (e) => { const b = e.target.closest('button'); if (b) { w = b.dataset.w; draw(); } }; draw();
   }
-  window.AFAS_X.leadership = { needs: ['../squadron/squadron.js?v=7'], make: { model, crew },
-    css: '.cr { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 12px; } .cr button { min-width: 0; padding: 8px 2px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); } .cr button.on { border-color: var(--gold); background: #2a2310; } .cr img { width: 56px; height: 56px; border-radius: 50%; } .cr b { display: block; font-size: 14px; }' };
+  // the whole night again on their own phone, one page at a time, with nine endings to find
+  function paths(el) {
+    const CALLS = [['ce', 'Civil engineers'], ['sis', 'A sister cyber squadron'], ['sup', 'The unit counting on the mission']], done = new Set(); let d = null, C = null, f = null, pick = [];
+    const A = window.AFASPaths, btn = (a, v, t, s, on) => `<button type="button" class="pg${on ? ' on' : ''}" data-${a}="${v}"><b>${t}</b>${s ? `<span>${s}</span>` : ''}</button>`;
+    const draw = () => { const p = A[d], h = { ce: 0, sis: 0, sup: 0 }; (C || []).forEach((k) => { h[k] = 1; }); let x;
+      if (d == null) x = `<h1>Play the night again</h1><div class="card"><p>It's 2300. The power is out, and the server room is at 84 degrees. What's the call?</p></div>${A.map((q, i) => btn('d', i, q.t)).join('')}`;
+      else if (!C) x = `<h1>Page ${p.page}</h1><div class="card"><p>${p.now}</p><p>You have time to call two of these. Who do you call?</p></div>${CALLS.map(([k, t]) => btn('c', k, t, '', pick.includes(k))).join('')}`;
+      else if (f == null) x = `<h1>Page ${p.page + 3}</h1><div class="card"><h3>${p.name}</h3><p>“${p.say(h)}”</p><p>${p.fact(h)}</p></div>${p.opts.map((o, i) => btn('f', i, o.t, o.sub)).join('')}`;
+      else { const o = p.opts[f], r = o.out(h); done.add(d + '-' + f); x = `<h1>Page ${o.page}</h1><div class="card"><h2>${o.t}</h2><p>${r.scene}</p>${[['The mission', r.m], ['The servers', r.s]].map(([t, y]) => `<h3>${t}: ${y[0] ? 'good' : 'bad'}</h3><p>${y[1]}</p>`).join('')}</div><p class="nf">You've found ${done.size} of 9 endings.</p>${btn('again', 1, 'Start over at 2300')}`; }
+      el.innerHTML = x; };
+    el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
+      if (s.d) d = +s.d; else if (s.c) { pick = pick.includes(s.c) ? pick.filter((k) => k !== s.c) : pick.concat(s.c); if (pick.length === 2) C = pick; } else if (s.f) f = +s.f; else if (s.again) { d = C = f = null; pick = []; } draw(); };
+    draw();
+  }
+  window.AFAS_X.leadership = { needs: ['../squadron/squadron.js?v=7', 'paths.js?v=1'], make: { model, crew, paths },
+    css: '.cr { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 12px; } .cr button { min-width: 0; padding: 8px 2px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); } .cr button.on { border-color: var(--gold); background: #2a2310; } .cr img { width: 56px; height: 56px; border-radius: 50%; } .cr b { display: block; font-size: 14px; } .pg { display: block; width: 100%; margin: 10px 0 0; padding: 14px 16px; text-align: left; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); } .pg.on { border-color: var(--gold); background: #2a2310; } .pg b { display: block; font-size: 18px; } .pg span { display: block; margin-top: 3px; font-size: 15px; opacity: .8; } .nf { margin: 12px 4px 0; font-weight: 700; }' };
 })();
