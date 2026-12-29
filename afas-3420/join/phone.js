@@ -53,17 +53,17 @@
   }
 
   // the class leader game (../leader-of-character/leader.js): a crowd of faces, timed here from the moment it shows up
-  let gt = { n: 0 }, vol = false; const seen = {};
+  let gt = { n: 0 }; const seen = {};
   function game(app, g) {
     const bot = `<div class="mebot"><div class="me"><img src="${esc(AFASChars.src(S.me.char))}" alt=""><span>${esc(S.me.name)}</span></div></div>`, msg = (a, b) => { app.innerHTML = `<div class="wait"><div class="big">${a}</div><p>${b}</p></div>${bot}`; };
-    if (g.s === 'lobby') gt = { n: 0 }; else vol = false;
+    if (g.s === 'lobby') gt = { n: 0 };
     if (g.me === 'watch') return msg('Watch the screen', 'You\'re not in the running for class leader.');
     if (g.me === 'leader') return msg('You\'re the class leader', 'Congratulations. Your duties are on the screen.');
     if (g.me === 'safe') return msg('You\'re safe', g.s === 'end' ? esc(g.name) + ' is the class leader.' : 'You found the right face in time. Watch the rest.');
     if (g.s === 'lobby') {
-      app.innerHTML = `<h1>Who's the class leader?</h1><div class="info">Each round, Colonel Frank names one cadet and shows their photo on the big screen. Tap that cadet's face on your phone, fast. The fastest half is safe. A wrong face keeps you in for the next round.</div><button class="volb" id="vol">${vol ? 'Tap again to take the job' : 'I volunteer'}</button>${bot}`;
+      app.innerHTML = `<h1>Who's the class leader?</h1><div class="info">Each round, Captain Russell names one cadet and shows their photo on the big screen. Tap that cadet's face on your phone, fast. The fastest half is safe. A wrong face keeps you in for the next round.</div>${bot}`;
       (g.pool || []).forEach((k) => { if (!seen[k]) { seen[k] = new Image(); seen[k].src = AFASChars.src(k); } });   // load the faces now, so a slow phone doesn't lose time later
-      $('#vol').onclick = () => { if (vol) net.send({ t: 'g', go: 'vol' }); else { vol = true; render(); } }; return;
+      return;
     }
     if (g.n !== gt.n) gt = { n: g.n };
     if (!g.grid.length || g.s === 'wait') return msg(g.s === 'wait' ? 'You\'re still in' : 'Look at the screen', 'Someone\'s name and photo are coming up next.');
