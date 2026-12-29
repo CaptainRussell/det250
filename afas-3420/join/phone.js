@@ -89,7 +89,7 @@
     who.reset();
     if (S.g) { xn = null; return game(app, S.g); }
     const q = S.q; let h;
-    if (q && S.phase === 'open' && S.mine == null) h = `<h1>${md(q.prompt)}</h1>${q.info ? `<div class="info">${md(q.info)}</div>` : ''}${S.recall ? `<div class="recall"><small>${esc(S.recall[0])}</small>${S.recall[1] ? `<b>${esc(S.recall[1])}</b>` : '<span>You didn\'t send one earlier, so think of one now.</span>'}</div>` : ''}${ASK[q.type].html(q)}<button class="big-btn" id="lock">Lock it in</button>`;
+    if (q && S.phase === 'open' && S.mine == null) h = `<h1>${md(q.prompt)}</h1>${q.info ? `<div class="info">${md(q.info)}</div>` : ''}${q.key ? `<div class="key">${q.key.map(([a, b]) => `<p><b>${esc(a)}</b>${esc(b)}</p>`).join('')}</div>` : ''}${S.recall ? `<div class="recall"><small>${esc(S.recall[0])}</small>${S.recall[1] ? `<b>${esc(S.recall[1])}</b>` : '<span>You didn\'t send one earlier, so think of one now.</span>'}</div>` : ''}${ASK[q.type].html(q)}<button class="big-btn" id="lock">Lock it in</button>`;
     else if (q && S.phase !== 'reveal') h = `<div class="wait"><div class="big">${S.mine != null ? 'Locked in' : 'Time\'s up'}</div><p>${esc(S.mineText || 'You didn\'t get one in this time.')}</p></div>`;
     else if (q && S.res) h = `<div class="res ${S.res.pts ? 'ok' : S.res.poll ? '' : 'no'}">${S.res.poll && !S.res.pts ? '' : `<div class="p">+${S.res.pts.toLocaleString()}</div>`}<div class="a">${S.res.answered ? '' : 'You didn\'t get one in this time. '}${md(S.res.text)}</div></div>`;
     else h = '<div class="wait"><div class="big">Watch the screen</div><p>Questions show up here as we go.</p></div>';
