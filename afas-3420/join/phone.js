@@ -52,24 +52,27 @@
     return L.nodes[x.id];
   }
 
-  // the class leader game (../leader-of-character/leader.js): one big button, timed here from the moment the real order shows up
-  let gt = { n: 0 }, vol = false;
+  // the class leader game (../leader-of-character/leader.js): a crowd of faces, timed here from the moment it shows up
+  let gt = { n: 0 }, vol = false; const seen = {};
   function game(app, g) {
     const bot = `<div class="mebot"><div class="me"><img src="${esc(AFASChars.src(S.me.char))}" alt=""><span>${esc(S.me.name)}</span></div></div>`, msg = (a, b) => { app.innerHTML = `<div class="wait"><div class="big">${a}</div><p>${b}</p></div>${bot}`; };
     if (g.s === 'lobby') gt = { n: 0 }; else vol = false;
     if (g.me === 'watch') return msg('Watch the screen', 'You\'re not in the running for class leader.');
     if (g.me === 'leader') return msg('You\'re the class leader', 'Congratulations. Your duties are on the screen.');
-    if (g.me === 'safe') return msg('You\'re safe', g.s === 'end' ? esc(g.name) + ' is the class leader.' : 'You stepped back in time. Watch the rest.');
+    if (g.me === 'safe') return msg('You\'re safe', g.s === 'end' ? esc(g.name) + ' is the class leader.' : 'You found the right face in time. Watch the rest.');
     if (g.s === 'lobby') {
-      app.innerHTML = `<h1>Who's the class leader?</h1><div class="info">When the order says <b>Take one step back</b>, tap the button. The fastest half is safe each round. Tap on any other order and you're too early.</div><button class="volb" id="vol">${vol ? 'Tap again to take the job' : 'I volunteer'}</button>${bot}`;
+      app.innerHTML = `<h1>Who's the class leader?</h1><div class="info">Each round, Colonel Frank names one cadet and shows their photo on the big screen. Tap that cadet's face on your phone, fast. The fastest half is safe. A wrong face keeps you in for the next round.</div><button class="volb" id="vol">${vol ? 'Tap again to take the job' : 'I volunteer'}</button>${bot}`;
+      (g.pool || []).forEach((k) => { if (!seen[k]) { seen[k] = new Image(); seen[k].src = AFASChars.src(k); } });   // load the faces now, so a slow phone doesn't lose time later
       $('#vol').onclick = () => { if (vol) net.send({ t: 'g', go: 'vol' }); else { vol = true; render(); } }; return;
     }
     if (g.n !== gt.n) gt = { n: g.n };
-    if (g.s === 'go' && g.real && !gt.t0) gt.t0 = performance.now();
-    const over = g.s !== 'go', txt = gt.sent || '';
-    app.innerHTML = `<div class="order">${over ? 'You\'re still in. Get ready.' : esc(g.say)}</div><button class="stepb" id="step"${gt.sent || over ? ' disabled' : ''}>Step back</button><p class="gsay">${txt}</p>${bot}`;
-    $('#step').onpointerdown = (e) => { e.preventDefault(); if (gt.sent) return; const ms = gt.t0 ? performance.now() - gt.t0 : 0, early = ms < 100; gt.sent = early ? 'Too early' : (ms / 1000).toFixed(2) + ' seconds'; net.send({ t: 'g', go: 'tap', n: g.n, early, ms: Math.round(ms) }); render(); };
-    $('#step').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) $('#step').onpointerdown(e); };
+    if (!g.grid.length || g.s === 'wait') return msg(g.s === 'wait' ? 'You\'re still in' : 'Look at the screen', 'Someone\'s name and photo are coming up next.');
+    if (!gt.order) gt.order = g.grid.map((k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);   // everyone's crowd is in a different order
+    const m = g.mine, over = g.s !== 'go', cls = (k) => (k === g.right ? 'ok' : k === gt.pick ? (m ? (m.ms == null ? 'no' : 'ok') : 'on') : '');
+    const say = m && m.ms != null ? `Right, in ${(m.ms / 1000).toFixed(2)} seconds` : m && !m.none ? 'Wrong face. You\'re still in.' : over ? 'Out of time. You\'re still in.' : gt.pick ? 'Locked in' : '';
+    app.innerHTML = `<div class="order find">Find ${esc(g.name)}</div><div class="crowd" style="--r:${Math.ceil(gt.order.length / 4)}">${gt.order.map((k, i) => `<button data-k="${k}" class="${cls(k)}" aria-label="Face ${i + 1}"${gt.pick || over ? ' disabled' : ''}><img src="${esc(AFASChars.src(k))}" alt=""></button>`).join('')}</div><p class="gsay">${say}</p>${bot}`;
+    if (!gt.t0) { gt.t0 = performance.now(); scrollTo(0, 0); }
+    $$('.crowd button').forEach((b) => { b.onclick = () => { if (gt.pick) return; gt.pick = b.dataset.k; net.send({ t: 'g', go: 'pick', n: g.n, v: gt.pick, ms: Math.round(performance.now() - gt.t0) }); render(); }; });
   }
 
   function render() {
