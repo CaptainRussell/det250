@@ -44,7 +44,7 @@
     no: 1, // the lesson's number, on the title and join slides, the phones and its card on Lessons
     name: 'A Leader of Character',
     stakes: 'Who you choose for command impacts the rest of the semester.',
-    explore: 6, // explore.js: what phones can look around in on the slides below
+    explore: 7, // explore.js: what phones can look around in on the slides below
     accent: '#4ea8ff',
     photos: ['f22', 'c17', 'hangar', 'tanker', 'b2'], // the aircraft behind each part
     objectives: [
@@ -183,7 +183,7 @@
       const over = L[2].y - 530; if (over > 0) L.forEach((l) => { l.y -= over; });
       g.insertAdjacentHTML('beforeend', `<g class="names">${L.map((l) => `<text class="nm" x="${x(k) + 24}" y="${l.y}" style="fill:${TONE[l.i]}">${l.m} ${C[k][l.i]}</text>`).join('')}</g>`);
     };
-    show(); return { next() { if (k >= 1) return false; k++; show(); return true; } };
+    show(); return { next() { if (k >= 1) return false; k++; show(); const [w] = most('v2', 3); if (w.length === 1 && C[1][w[0]]) AFASStory.set('cc', OL[w[0]].id); return true; } }; // later lessons open with whoever the class hired
   }
 
   // the end of the lesson, built from what this class said

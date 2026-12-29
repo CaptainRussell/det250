@@ -31,6 +31,11 @@
     sort: { html: (q) => { const s = draft.s = draft.s || q.cards.map(() => null); return q.mix.map((k) => `<div class="call"><div class="t">${esc(q.cards[k])}</div><div class="seg">${q.groups.map((g, i) => `<button data-k="${k}" data-g="${i}" class="${s[k] === i ? 'on' : ''}">${esc(g)}</button>`).join('')}</div></div>`).join(''); }, v: () => (draft.s.every((x) => x != null) ? draft.s : null) },
   };
   ASK.signup = { html: (q) => { if (draft.i != null && S.full[draft.i]) draft.i = null; return `<div class="opts two">${q.opts.map((o, i) => `<button data-i="${i}" class="${draft.i === i ? 'on' : ''}"${S.full[i] ? ' disabled' : ''}><span>${esc(o)}</span></button>`).join('')}</div>`; }, v: ASK.choice.v };
+  // one card dealt to this phone: read it out, then say which kind it is
+  ASK.deal = { html: (q) => { const c = q.cards[S.deal]; return `<div class="call dealt">${c[2] ? `<img src="${esc(c[2])}" alt="">` : ''}<div class="t"><b>${esc(c[1])}</b>${esc(c[0])}</div></div><div class="opts">${q.groups.map((g, i) => `<button data-i="${i}" class="${draft.i === i ? 'on' : ''}"><span>${esc(g)}</span></button>`).join('')}</div>`; }, v: () => (draft.i == null ? null : [S.deal, draft.i]) };
+  ASK.pick = { html: (q) => { const o = draft.o = draft.o || [], full = o.length >= q.n, b = (k) => `<button data-o="${k}" class="${o.includes(k) ? 'on' : ''}"${full && !o.includes(k) ? ' disabled' : ''}><i>${o.includes(k) ? o.indexOf(k) + 1 : ''}</i><span>${esc(q.opts[k])}</span></button>`;
+    return `<p>Tap ${q.n}, most important first. ${o.length} of ${q.n} picked.</p>${q.groups ? q.groups.map((g, i) => `<h3 class="gh">${esc(g)}</h3><div class="opts pk">${q.opts.map((_, k) => (q.in[k] === i ? b(k) : '')).join('')}</div>`).join('') : `<div class="opts pk">${q.opts.map((_, k) => b(k)).join('')}</div>`}`; }, v: (q) => (draft.o.length === q.n ? draft.o : null) };
+  ASK.link = { html: (q) => `<input class="name" id="wt" maxlength="${q.max}" autocomplete="off" aria-label="Your answer"><div class="opts" style="margin-top:12px">${q.groups.map((g, i) => `<button data-i="${i}" class="${draft.i === i ? 'on' : ''}"><span>${esc(g)}</span></button>`).join('')}</div>`, v: () => ((draft.w || '').trim() && draft.i != null ? [draft.w.trim(), draft.i] : null) };
   ASK.vote = ASK.choice; ASK.stand = ASK.slider;
 
   // something to look around in on their own: ../<lesson>/explore.js draws it once, and it stays put while the room's news comes in
@@ -77,7 +82,7 @@
     $$('.opts [data-o]').forEach((b) => { b.onclick = () => { const k = +b.dataset.o; draft.o = draft.o.includes(k) ? draft.o.filter((x) => x !== k) : draft.o.concat(k); render(); }; });
     $$('.seg button').forEach((b) => { b.onclick = () => { draft.s[+b.dataset.k] = +b.dataset.g; $$(`.seg [data-k="${b.dataset.k}"]`).forEach((x) => x.classList.toggle('on', x === b)); ready(); }; });
     const r = $('#sr'); if (r) r.oninput = () => { draft.n = +r.value; if ($('#sv')) $('#sv').textContent = r.value + (q.unit || ''); };
-    const w = $('#wt'); if (w) { w.value = draft.w || ''; w.oninput = () => { draft.w = w.value; ready(); }; w.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } }; w.focus({ preventScroll: true }); }
+    const w = $('#wt'); if (w) { w.value = draft.w || ''; w.oninput = () => { draft.w = w.value; ready(); }; w.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } }; if (q.type !== 'link' || draft.i == null) w.focus({ preventScroll: true }); }
   }
   if (code.length === 4) connect();
   render();
