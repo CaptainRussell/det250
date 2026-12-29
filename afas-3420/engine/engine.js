@@ -38,11 +38,15 @@
  *                                      tie(): option numbers, best first, for whoever breaks ties; tieBy(): their name. S.runoff(id).order is every option, best first
  *     link    groups, max                                          type something short and put it under one of the groups
  *   free: true on a scored kind shows the right answer but gives no points and no question number.
+ *   recall: ['<ask id>', 'Your word'] shows each phone what that person typed for an earlier words activity, over the question.
  *   info may be a function, for something only known on the day.
  *   strip: HTML in place of the kicker (a lesson's own row of steps).
  *   Every ask can take secs (the clock, 30 by default; 0 for none), info, notes and part (points for taking part).
  *   Any slide can take explore: 'id' (Captain Russell, 28 Dec 2026): while it's up and no question is open, phones show that piece of
  *   the lesson's own explore.js, something to tap or slide on their own (the lesson sets explore: <version> to load it).
+ *   corner: a picture for the top right corner, like the person asking.
+ *   below: true on an ask with explore keeps that piece on phones under the question while it's open (Captain Russell, 29 Dec 2026).
+ *   S.phones(id) opens a piece on phones partway through a slide, so they don't give a reveal away (leave explore off that slide).
  *   S.answers(id) gives [{p, v}] for an earlier ask, so a later slide can use what the class said.
  *
  * The phone side is ../join/. Room codes are a letter, then a digit (../../join/ sends those here).
@@ -107,10 +111,10 @@
         const st = { t: 'state', lesson: LN, accent: L.accent, taken: taken().filter((c) => c !== p.char), phase: R.phase, me: { char: p.char || null, name: p.name || '', score: L.points ? p.score || 0 : null } };
         if (root.SQUADRON) st.patch = root.SQUADRON.patchNow();   // so the portraits on phones wear it too
         if (q) {
-          st.q = q.phone; if (q.full) st.full = q.full(); if (q.deal) st.deal = q.deal(cid); st.mine = a ? a.v : null; st.mineText = a ? q.say(a.v) : '';
+          st.q = q.phone; if (q.full) st.full = q.full(); if (q.deal) st.deal = q.deal(cid); st.mine = a ? a.v : null; st.mineText = a ? q.say(a.v) : ''; if (q.recall) st.recall = [q.recall[1], (p.ans[q.recall[0]] || {}).v || null];
           if (R.phase === 'reveal') st.res = { poll: !q.scored || q.free || !L.points, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
         }
-        if (R.x && (!q || R.phase !== 'open' || a)) st.x = { id: R.x, lesson: L.id, v: L.explore };   // something to look around in, but never over an open question
+        if (R.x && (!q || q.below || R.phase !== 'open' || a)) st.x = { id: R.x, lesson: L.id, v: L.explore };   // something to look around in; during an open question only with below: true, and then under it
         return st;
       }
       R.push = () => { if (R.net) Object.keys(R.players).forEach((cid) => { if (!R.players[cid].bot) R.net.send(cid, view(cid)); }); };
@@ -259,7 +263,7 @@
     function askSlide(el, q) {
       if (q.now) { const n = q.now(); Object.assign(q, n); Object.assign(q.phone, { prompt: n.prompt, opts: n.opts }, n.pics && { pics: n.pics.map((p) => new URL(p, location.href).href) }); }   // a vote whose question depends on what the room did earlier
       const scoredList = ASKS.filter((x) => x.scored && !x.free), n = scoredList.indexOf(q) + 1;
-      el.innerHTML = (q.strip ? `<div class="abs in" style="left:90px;top:44px;--d:.05">${q.strip}</div>` : '') + lines(q.strip ? '' : q.kicker || (n && L.points ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + `<div class="abs" id="qp" style="left:90px;top:100px;width:1420px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${md(typeof q.info === 'function' ? q.info() : q.info)}</div>` : ''}</div>
+      el.innerHTML = (q.strip ? `<div class="abs in" style="left:90px;top:44px;--d:.05">${q.strip}</div>` : '') + lines(q.strip ? '' : q.kicker || (n && L.points ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + (q.corner ? `<img class="abs in qcorner" src="${esc(q.corner)}" alt="" style="--d:.3">` : '') + `<div class="abs" id="qp" style="left:90px;top:100px;width:${q.corner ? 1220 : 1420}px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${md(typeof q.info === 'function' ? q.info() : q.info)}</div>` : ''}</div>
         <div class="abs qbody" style="left:90px;width:1420px"></div>
         <div class="abs answered" style="left:90px;top:790px;width:1290px"><span class="cnt"></span><span class="faces"></span></div>
         <div class="abs qcd" style="left:90px;width:1420px;top:330px" hidden><b></b><span>Get your phones ready</span></div>
@@ -298,7 +302,7 @@
       body.addEventListener('click', (e) => { const w = e.target.closest('.wd'); if (!w || document.documentElement.classList.contains('editing')) return; e.stopPropagation(); (ROOM.done['x-' + q.qid] = ROOM.done['x-' + q.qid] || {})[w.dataset.cid] = 1; ROOM.save(); w.remove(); last = ''; });
       return {
         room: paint,
-        enter() { body.style.top = Math.max(270, 100 + $('#qp', el).offsetHeight + 28) + 'px'; hold = !ROOM.done[q.qid]; if (hold) autoSpin(); else { ROOM.open(q); paint(); } },
+        enter() { body.style.top = Math.max(q.facts ? 215 : 270, 100 + $('#qp', el).offsetHeight + 28) + 'px'; hold = !ROOM.done[q.qid]; if (hold) autoSpin(); else { ROOM.open(q); paint(); } },
         leave() { cdT.forEach(clearTimeout); stopClock(); ROOM.close(); },
         next() {
           if (go) { go(); return true; }                               // a click during 3, 2, 1 opens it at once
@@ -310,7 +314,7 @@
             cdT.push(setTimeout(open, 3000)); return true;
           }
           if (ROOM.phase !== 'reveal') { stopClock(); q.at = 0; ROOM.reveal(); paint(); return true; }
-          return q.step ? q.step(body) : false;
+          return typeof q.step === 'function' ? q.step(body) : false;
         },
       };
     }
@@ -327,6 +331,7 @@
     };
     const S = {
       ask, answers, top, runoff, face, esc, md, svg, clicky, room: ROOM,
+      phones(id) { ROOM.x = id || null; ROOM.push(); ROOM.changed(); },
       slide: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
       // the last slide of every lesson: what's next, then the discussion post schedule (post = the number of the one coming due). A Monday lesson has no post: give it think = [question, line under it] instead
       next: (o) => ({ id: 'next', notes: o.notes || 'Then take questions.', build(el) {
@@ -427,7 +432,7 @@
       try { history.replaceState(null, '', '#' + (k + 1)); } catch (e) {}
       engage(); if (root.AFASEdit) root.AFASEdit.apply();
     }
-    function engage() { const s = SL[cur], e = $('#engage'), t = !s ? '' : s.id === 'join' ? 'Join on your phone' : s.ask && ROOM.phase === 'open' ? 'Answer on your phone' : s.explore && !s.ask ? 'Try it on your phone' : ''; e.hidden = !t; if (t && e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 24) + `<span>${t}</span>`; } }
+    function engage() { const s = SL[cur], e = $('#engage'), t = !s ? '' : s.id === 'join' ? 'Join on your phone' : s.ask && ROOM.phase === 'open' ? 'Answer on your phone' : ROOM.x && !s.ask ? 'Try it on your phone' : ''; e.hidden = !t; if (t && e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 24) + `<span>${t}</span>`; } }
     ROOM.listeners.push(() => { if (api && api.room) api.room(); engage(); badge(); });
     const badge = () => { $('#roomBadge').innerHTML = `<i class="${ROOM.status}"></i>Room <b>${ROOM.code}</b> · ${ROOM.list().length} joined`; };
     function sweep(sec, then) {
