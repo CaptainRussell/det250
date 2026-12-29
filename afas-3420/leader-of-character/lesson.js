@@ -46,6 +46,7 @@
 
   AFAS.lesson({
     id: 'leader-of-character',
+    no: 1, // the lesson's number, on the title and join slides, the phones and its card on Lessons
     name: 'A Leader of Character',
     stakes: 'Who you choose for command impacts the rest of the semester.',
     explore: 3, // explore.js: what phones can look around in on the slides below
@@ -67,7 +68,7 @@
           ['Elevate performance', idea(PEAK, 'var(--p)', 'Elevate performance', 'You make the team better at a common and noble purpose.', 'People can tell when the only purpose is somebody\'s next promotion.')]] }),
         S.ask('fit', { type: 'vote', kicker: 'On your phones', prompt: 'Which one does **your word** fit best?', opts: FW.map((f) => f[0]), subs: ['Consistently practices the virtues in our Core Values', 'Helps people become their best possible selves', 'Makes the team better at a common and noble purpose'], lean: [3, 4, 2] }),
         { id: 'columns', notes: 'One click moves every word into its column. Ask why the shortest column is the shortest.', spin: 'Is your word in the right column?', task: 'Right column?', build: columns },
-        S.ask('q-sort', { type: 'sort', prompt: 'What is each one **mostly** about?', groups: ['Honor', 'Lift', 'Perform'], secs: 60, cards: [['Tells the boss about a mistake first', 0], ['Turns down credit that isn\'t theirs', 0], ['Finds an Airman the class they\'ve wanted', 1], ['Stays late to teach a new lieutenant', 1], ['Cuts a three-day process to one', 2], ['Drops a report nobody reads', 2]], why: 'You can argue some of these, and that\'s **fine**. Most good calls touch more than one.' }),
+        S.ask('q-sort', { type: 'sort', prompt: 'What is each one **mostly** about?', groups: FW.map((f) => f[0]), secs: 60, cards: [['Tells the boss about a mistake first', 0], ['Turns down credit that isn\'t theirs', 0], ['Finds an Airman the class they\'ve wanted', 1], ['Stays late to teach a new lieutenant', 1], ['Cuts a three-day process to one', 2], ['Drops a report nobody reads', 2]], why: 'You can argue some of these, and that\'s **fine**. Most good calls touch more than one.' }),
       ] },
 
       { name: 'Activity - The Command Board', line: 'Three officers, one cyber squadron, and you decide', take: 'A strong record can hide a gap in character', slides: [

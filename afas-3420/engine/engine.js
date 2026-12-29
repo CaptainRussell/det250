@@ -75,7 +75,8 @@
 
   function lesson(L) {
     document.body.insertAdjacentHTML('afterbegin', SHELL);
-    document.title = L.name + ' · Storm HQ';
+    const LN = (L.no ? 'Lesson ' + L.no + ': ' : '') + L.name; // the name with its number
+    document.title = LN + ' · Storm HQ';
     if (L.accent) document.documentElement.style.setProperty('--acc', L.accent);
     const stage = $('#stage');
     engrave(stage);
@@ -93,7 +94,7 @@
       const taken = () => R.list().map((p) => p.char);
       function view(cid) {
         const p = R.players[cid] || {}, q = R.q, a = q && p.ans && p.ans[q.qid];
-        const st = { t: 'state', lesson: L.name, accent: L.accent, taken: taken().filter((c) => c !== p.char), phase: R.phase, me: { char: p.char || null, name: p.name || '', score: L.points ? p.score || 0 : null } };
+        const st = { t: 'state', lesson: LN, accent: L.accent, taken: taken().filter((c) => c !== p.char), phase: R.phase, me: { char: p.char || null, name: p.name || '', score: L.points ? p.score || 0 : null } };
         if (q) {
           st.q = q.phone; if (q.full) st.full = q.full(); st.mine = a ? a.v : null; st.mineText = a ? q.say(a.v) : '';
           if (R.phase === 'reveal') st.res = { poll: !q.scored || !L.points, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
@@ -275,7 +276,7 @@
           ['<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>', 'Sign in', 'Your Storm HQ name and PIN. No account? Continue as guest.'],
           ['<rect x="2" y="4" width="20" height="13" rx="1.5"/><path d="M8 21h8M12 17v4M8.5 10.5l2.5 2.5 4.5-4.5"/>', 'Watch the screen', 'Questions show up on your phone as we go.']];
         el.innerHTML = `<div class="abs in qrbox" style="left:80px;top:90px;--d:.1">${qr}</div>
-          <div class="abs in" style="left:560px;top:58px;--d:.2"><div style="font:800 34px var(--font);margin-bottom:12px">AFAS 3420 - ${esc(L.name)}</div><div class="k">Room code</div><div class="code">${ROOM.code}</div>
+          <div class="abs in" style="left:560px;top:58px;--d:.2"><div style="font:800 34px var(--font);margin-bottom:12px">AFAS 3420 - ${esc(LN)}</div><div class="k">Room code</div><div class="code">${ROOM.code}</div>
             <div class="lab" style="font-size:24px;margin-top:8px">${esc(ROOM.joinUrl().replace(/^https?:\/\//, '').replace(/afas-3420\/join\/.*$/, 'join'))}</div></div>
           <ol class="abs jsteps" style="left:560px;top:360px;width:980px">${ST.map(([ic, t, d], i) => `<li class="in" style="--d:${0.3 + i * 0.15}"><i>${i + 1}</i>${svg(ic, 72)}<b>${t}</b><span>${d}</span></li>`).join('')}</ol>
           <div class="abs in" style="left:560px;top:614px;width:980px;--d:.35"><div class="k" id="jn"></div><div class="crew" id="crew"></div></div>
@@ -299,7 +300,7 @@
         return {};
       } }),
       title: () => ({ id: 'title', notes: '', build(el) {
-        el.innerHTML = `<div class="abs in" style="left:110px;top:270px;width:800px;--d:.05"><div class="k">AFAS 3420</div></div><h1 class="abs in" style="left:110px;top:318px;width:860px;font-size:104px;--d:.15;text-wrap:balance">${esc(L.name)}</h1>
+        el.innerHTML = `<div class="abs in" style="left:110px;top:270px;width:800px;--d:.05"><div class="k">AFAS 3420${L.no ? ' - Lesson ' + L.no : ''}</div></div><h1 class="abs in" style="left:110px;top:318px;width:860px;font-size:104px;--d:.15;text-wrap:balance">${esc(L.name)}</h1>
           <div class="abs in lab" style="left:110px;top:700px;font-size:28px;--d:.35">Captain Russell · Det 250 · Spring 2027</div><div class="abs in titleart" style="left:1010px;top:190px;width:480px;height:480px;--d:.3">${L.art || ''}</div>`;
         return {};
       } }),
