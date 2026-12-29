@@ -60,7 +60,7 @@
     name: 'Leadership',
     points: true,
     stakes: 'The top score is in charge when things go wrong tonight.',
-    explore: 6,
+    explore: 7,
     accent: '#7cc4ff',
     photos: ['f35', 'kc46', 'rq4', 'hangar', 'c17'],
     objectives: [{ kind: 'Cognitive', text: 'Understand the meta-leadership theory.', sob: ['Describe the three dimensions of the meta-leadership model.', 'Recall the steps in the POP-DOC model.'],
@@ -71,7 +71,7 @@
       { name: 'The Night Shift', line: 'Your new commander, and who\'s on duty tonight', take: 'In a crisis, most of us think of one person to call', slides: [
         { id: 'recap', notes: 'The commander they hired in lesson 1. If the wrong commander or patch shows, tap the right one at the bottom.', build: recap },
         S.slide('night', { explore: 'crew', kicker: 'Monday night at the 250th', title: 'You\'re 2d Lt Blake', notes: 'Everyone plays Blake from here on. This is the whole night crew, and Blake is the only officer in the building.', html: `<div class="abs night" style="left:90px;top:210px;width:1420px"><div class="me in" style="--d:.2"><img src="${pic('blake')}" alt=""><div><p>You've been in the job for eight weeks.</p><p>You're the only officer in the building.</p></div></div><div class="crew7">${['diaz', 'nash', 'long', 'lind', 'snow', 'holt'].map((k, i) => `<div class="in" style="--d:${0.5 + i * 0.12}"><img src="${pic(k)}" alt=""><b>${nm(k)}</b><span>${P[k].trait}</span></div>`).join('')}</div></div>` }),
-        S.ask('first', { type: 'vote', kicker: '2217', prompt: 'The lights go out, and half the screens go dark. **Who do you call first?**', info: 'The org chart is on your phone, under the names.', opts: FIRST, now: () => ({ opts: first().map(nm), pics: first().map(pic) }), get explore() { return 'org-' + cc(); }, below: true, secs: 90, spin: 'Who are you calling, and why them?', task: 'Who first?', notes: 'No help from the lesson yet. We come back to these at the end. The jobs aren\'t on the cards on purpose, so they have to look at the org chart: 1st Lt Kemp and TSgt Cross run the servers, Mr. Grady is the technical director, and TSgt Diaz is on shift with Blake.', lean: [3, 5, 3, 3, 4, 2, 1, 2] }),
+        S.ask('first', { type: 'vote', kicker: '2217', prompt: 'The lights go out, and half the screens go dark. **Who do you call first?**', info: 'The org chart is on your phone, under the names.', opts: FIRST, now: () => ({ opts: first().map(nm), pics: first().map(pic), jobs: first().map((k) => P[k].title) }), get explore() { return 'org-' + cc(); }, below: true, secs: 90, spin: 'Who are you calling, and why them?', task: 'Who first?', notes: 'No help from the lesson yet. We come back to these at the end. The org chart on their phones says more about each job. 1st Lt Kemp and TSgt Cross run the servers, Mr. Grady is the technical director, and TSgt Diaz is on shift with Blake.', lean: [3, 5, 3, 3, 4, 2, 1, 2] }),
       ] },
 
       { name: 'Meta-Leadership', line: 'Three dimensions, six steps, and a scored round', take: 'The Person, the Situation and Connectivity', slides: [
