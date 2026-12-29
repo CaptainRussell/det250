@@ -240,7 +240,7 @@ Scoring was reworked on 21 Dec 2026 (Captain Russell's gameplay review: score th
 
 **Income each turn:**
 - 8 from the Main Base.
-- 2 from each Supply depot: one to a base, or two to a base with China's War reserves (Captain Russell, 27 Dec 2026; the talent paid 2 supply a day by itself until then).
+- 2 from each Supply depot: one at the Main Base and one at each Outpost on home land, or two at each with China's War reserves (Captain Russell, 27 Dec 2026; the talent paid 2 supply a day by itself until then).
 - 1 from each island claimed. The deep-water port island adds 2 more.
 - 4 with the Logistics main effort, paid when it is locked in, not at day end (21 Dec 2026).
 
@@ -295,7 +295,7 @@ Like an RTS game: engineers put up the buildings, and the buildings make the uni
 | Squadron Operations | A3 | 4 | 1 | | Fighters |
 | Weapons Storage Area | A3 | 5 | 2 | Squadron Operations | Bombers, 1 more reload a day; has to stand for the DF-26 |
 | Air Defense Site | A4/A7 | 3 | 1 | | SAM batteries, the DF-26 battery (with its talent and a Weapons Storage Area) |
-| Supply depot | A4/A7 | 4 | 1 | | Unique, one to a base. 2 supply a day. Home land only |
+| Supply depot | A4/A7 | 4 | 1 | | Unique: one at the Main Base and one at each Outpost on home land. 2 supply a day |
 | Maintenance hangar | A4/A7 | 4 | 1 | Supply depot | A damaged squadron that lands at its base is repaired the same day |
 | Outpost | A4/A7 | 5 | 2 | | See Bases and Outposts |
 

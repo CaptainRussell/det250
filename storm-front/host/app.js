@@ -245,7 +245,7 @@ function onMsg(cid, m) {
     H.requests[sd] = H.requests[sd].filter(function (q) { return q.id !== m.id; });
     return pushAll();
   }
-  if (!playing) return err(cid, H.phase === "lobby" ? "The White Cell hasn't started day 1 yet." : "Orders are closed until the White Cell starts the next day.");
+  if (!playing) return err(cid, H.phase === "lobby" ? "Orders open when day 1 starts." : "Orders are closed until the next day starts.");
   if (m.t === "patch") {
     var D = H.drafts[sd], seatIds = mine.map(function (k) { return k.split(":")[1]; });
     Object.keys(m.units || {}).forEach(function (id) {

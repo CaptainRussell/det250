@@ -136,7 +136,7 @@ function whiteCoas() {
   }).join("") + "</section>";
 }
 function whiteSupply(g) {
-  return '<section class="card"><h3>Supply and upgrades</h3>' + E.SIDES.map(function (s) {
+  return '<section class="card"><h3>Supply and research</h3>' + E.SIDES.map(function (s) {
     var up = g.upgrades[s], done = Object.keys(up.done).map(function (k) { return E.UPGRADES[k].name; });
     var bl = E.buildings(g, s).map(function (b) { return E.BUILDINGS[b.kind].short; });
     return '<p class="brow"><span><b>' + NAME[s] + "</b> " + g.supply[s] + " supply, +" + E.incomeFor(g, s).total + " a day<br><small>Talents: " + esc(done.join(", ") || "none") +
