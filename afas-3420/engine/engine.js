@@ -265,9 +265,10 @@
       ask, answers, face, esc, md, svg, clicky, room: ROOM,
       slide: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
       beats: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, build(el) {
-        el.innerHTML = lines(o.kicker, o.title) + `<div class="abs btdots">${o.beats.map((b) => `<i>${esc(b[0])}</i>`).join('')}</div>` + o.beats.map((b) => `<div class="abs beat">${b[1]}</div>`).join('');
+        const at = [], tabs = []; o.beats.forEach((b) => { if (b[0] !== tabs[tabs.length - 1]) tabs.push(b[0]); at.push(tabs.length - 1); }); // beats in a row with the same name share one pill
+        el.innerHTML = lines(o.kicker, o.title) + `<div class="abs btdots">${tabs.map((t) => `<i>${esc(t)}</i>`).join('')}</div>` + o.beats.map((b) => `<div class="abs beat">${b[1]}</div>`).join('');
         const bs = $$('.beat', el), ds = $$('.btdots i', el), sub = bs.map(clicky); let k = 0;
-        const show = () => { bs.forEach((b, i) => b.classList.toggle('on', i === k)); ds.forEach((d, i) => { d.classList.toggle('on', i === k); d.classList.toggle('done', i < k); }); }; show();
+        const show = () => { bs.forEach((b, i) => b.classList.toggle('on', i === k)); ds.forEach((d, i) => { d.classList.toggle('on', i === at[k]); d.classList.toggle('done', i < at[k]); }); }; show();
         return { next() { if (sub[k].next()) return true; if (k >= bs.length - 1) return false; k++; show(); return true; } };
       } }),
       join: () => ({ id: 'join', notes: 'Everyone scans the code and joins as themselves. Late joiners can come in any time.', build(el) {
