@@ -13,6 +13,7 @@
  *   })
  *   points: true keeps score (fastest right answer, scoreboard() and final()), for factual lessons with clear answers. Without it
  *   (Captain Russell, 28 Dec 2026) nobody sees a point anywhere; use S.answers(id) so what the class says shapes later slides.
+ *   stakes: the line under Your answers shape the lesson on the Rules slide, when there is something at stake.
  *   line: the part's row on the Overview slide. take: its row on the Summary. A part with neither stays off both.
  *
  * Ready-made slides (S.*):
@@ -290,9 +291,9 @@
         return { enter: paint, room: paint };
       } }),
       rules: () => ({ id: 'rules', notes: 'Quick one. Point out the room code for anyone still joining.', build(el) {
-        const IT = [L.points ? ['<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', 'Right and fast scores the most', 'You get 30 seconds on most questions.'] : ['<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 'Your answers shape the lesson', 'What you say now shows up on later slides. Nobody\'s keeping score.'],
-          ['<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>', L.points ? 'Some have no right answer' : 'Most questions have no right answer', 'Be ready to say why you picked it.'],
-          ['<path d="M7 2h10v20H7zM11 18h2"/>', 'One phone each', 'Pick your answer, then tap Lock it in. You can\'t change it after that.']];
+        const IT = [L.points ? ['<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', 'Right and fast scores the most', 'You get 30 seconds on most questions.'] : ['<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 'Your answers shape the lesson', L.stakes || 'What you say now shows up on later slides.'],
+          ['<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>', L.points ? 'Some have no right answer' : 'Most questions have no right answer', 'There will be time to discuss as a class.'],
+          ['<path d="M7 2h10v20H7zM11 18h2"/>', 'One phone or laptop for each student', 'For questions: select your choice then press Lock it in.']];
         el.innerHTML = `<h1 class="abs in" style="left:110px;top:70px;font-size:58px;--d:.1">Rules</h1><ol class="abs top3" style="left:110px;top:180px;width:1380px">${IT.map(([ic, a, b], i) => `<li class="in" style="--d:${0.3 + i * 0.25}"><i>${i + 1}</i>${svg(ic, 64)}<div><b>${esc(a)}</b><span>${esc(b)}</span></div></li>`).join('')}</ol>
           <div class="abs in lab" style="left:110px;top:780px;font-size:24px;--d:1.1">Still need to join? Room code <b style="color:var(--gold)">${ROOM.code}</b></div>`;
         return {};

@@ -53,7 +53,7 @@
   }
 
   window.AFAS_X['leader-of-character'] = {
-    needs: ['officers.js?v=13', '../squadron/squadron.js?v=6'],
+    needs: ['officers.js?v=14', '../squadron/squadron.js?v=6'],
     make: { squad, package: pack(false), package2: pack(true), grade, form6 },
     css: `.xp label i { font-style: normal; } .xp .bar button { flex: 1 1 auto; padding: 8px 6px; font-size: 14px; } .xp .crew { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .xp .crew button { min-width: 0; padding: 8px 2px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); text-align: center; } .xp .crew img { width: 56px; height: 56px; border-radius: 50%; } .xp .crew b, .xp .crew span { display: block; font-size: 14px; } .xp .crew span { font-size: 13px; color: var(--soft); }
 .pers { margin-top: 12px; } .pers > img { display: block; width: 150px; height: 150px; margin: 0 auto 10px; border-radius: 22px; border: 3px solid var(--gold); } .pers h2, .pers > h2 + p { text-align: center; } .pers blockquote { margin: 0 0 12px; font: italic 19px/1.35 var(--serif); text-align: center; } .pers p { margin-bottom: 8px; }
