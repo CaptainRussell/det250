@@ -23,7 +23,8 @@
 .cand .kn { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; } .kn li { padding: 7px 14px; border-radius: 10px; background: var(--panel2); font: 650 22px/1.25 var(--font); }
 /* how the votes moved */
 .shift text { font: 700 26px var(--font); fill: var(--soft); } .shift .nm { font-size: 30px; }
-.shift path { fill: none; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; animation: ink 1s both; } .shift circle { animation: faceIn .4s .7s both; }
+.shift .ln { stroke-width: 7; stroke-linecap: round; opacity: 0; } .shift .moved .ln { opacity: 1; } .shift .was { opacity: 0; transition: opacity .8s .5s; } .shift .moved .was { opacity: 1; }
+.loc { left: 90px; top: 824px; width: 1420px; text-align: center; font: 700 40px/1 var(--head); letter-spacing: .16em; text-indent: .16em; text-transform: uppercase; color: var(--gold); }
 /* what each one is missing */
 .gaps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
 .gap3 { height: 600px; display: flex; flex-direction: column; align-items: center; padding: 22px; border-radius: 22px; background: var(--panel); border: 2px solid var(--line); }

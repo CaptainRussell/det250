@@ -82,7 +82,7 @@
         { id: 'pitch', explore: 'package2', notes: 'Open floor. The clock is set for 5 minutes. Change it with the buttons under it, then click it to start, and let anyone jump in. If one officer isn\'t getting any support, ask for someone to speak up for him.', spin: 'Make the case for your pick.', task: 'Make the case', build: pitch },
         S.ask('v2', Object.assign(board(2), { prompt: 'You\'ve heard the arguments. Who gets the Command Job?', lean: [2, 3, 7] })),
         { id: 'shift', notes: 'Click for the final vote. Ask someone who changed their vote what did it.', spin: 'What changed your mind?', task: 'What changed your mind?', build: shift },
-        S.slide('gaps', { kicker: 'The three officers', title: 'The Paper Package didn\'t tell the whole story.', notes: 'One officer per click.', html: `<div class="abs gaps" style="left:90px;top:210px;width:1420px">${OL.map((o) => o.bars).map((v, i) => `<div class="gap3" data-c="${i + 1}"><img src="${PIC[i]}" alt=""><h3>${MAJ[i]}</h3><div class="bars">${FW.map((f, k) => `<div class="${v[k] < 40 ? 'low' : ''}"><i style="--v:${v[k] * 0.72}%;--c:${f[1]}"></i><span>${['Lives<br>honorably', 'Lifts<br>others', 'Elevates<br>performance'][k]}</span></div>`).join('')}</div></div>`).join('')}</div>` }),
+        S.slide('gaps', { kicker: 'The three officers', title: 'The Paper Package didn\'t tell the whole story.', notes: 'One officer per click.', html: `<div class="abs gaps" style="left:90px;top:210px;width:1420px">${OL.map((o) => o.bars).map((v, i) => `<div class="gap3" data-c="${i + 1}"><img src="${PIC[i]}" alt=""><h3>${MAJ[i]}</h3><div class="bars">${FW.map((f, k) => `<div class="${v[k] < 40 ? 'low' : ''}"><i style="--v:${v[k] * 0.72}%;--c:${f[1]}"></i><span>${['Lives<br>honorably', 'Lifts<br>others', 'Elevates<br>performance'][k]}</span></div>`).join('')}</div></div>`).join('')}</div><div class="abs loc">Leader of character</div>` }),
         S.slide('gap', { kicker: 'The three officers', title: 'The gap', notes: 'One officer per click. Then ask which gap they\'d trust themselves to coach as Colonel Frank, and how they\'d start.', spin: 'You\'re still Colonel Frank. How would you coach one of these?', task: 'How would you coach it?', html: `<div class="abs gapc" style="left:90px;top:220px;width:1420px">${[[1, 'Doesn\'t know his people'], [0, 'Signed something false'], [2, 'His team misses its goals']].map(([f, t], i) => `<div data-c="${i + 1}" style="--c:${FW[f][1]}"><img src="${PIC[i]}" alt=""><h3>${MAJ[i]}</h3><p>${t}</p><small>${FW[f][0]}</small></div>`).join('')}</div>` }),
       ] },
 
@@ -183,22 +183,36 @@
     return clock(el, 'pitch', 5);
   }
 
-  // three lines, one vote per click
+  // the first vote, then one click and each officer rides their line to the final pick
   function shift(el) {
     const room = window.AFASDeck.room, V = ['v1', 'v2'], C = V.map((q) => MAJ.map((_, i) => room.list().filter((p) => p.ans[q] && p.ans[q].v === i).length)), mx = Math.max(4, ...C.flat());
     const x = (r) => 250 + r * 660, y = (n) => 500 - n / mx * 440;
     el.innerHTML = `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">Your votes</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">How the room moved</h1>
       <svg class="abs shift" style="left:90px;top:210px" width="1420" height="610" viewBox="0 0 1420 610"><g stroke="var(--line)" stroke-width="2">${V.map((_, r) => `<line x1="${x(r)}" x2="${x(r)}" y1="40" y2="510"/>`).join('')}</g>${['First look', 'Final pick'].map((t, r) => `<text x="${x(r)}" y="560" text-anchor="middle">${t}</text>`).join('')}<g id="sh"></g></svg>`;
-    const g = el.querySelector('#sh'); let k = 0;
-    const show = () => {
-      let h = ''; MAJ.forEach((_, i) => { if (k) h += `<path pathLength="1" stroke="${TONE[i]}" d="M${x(k - 1)} ${y(C[k - 1][i])}L${x(k)} ${y(C[k][i])}"/>`; h += `<circle cx="${x(k)}" cy="${y(C[k][i])}" r="11" fill="${TONE[i]}"/>`; });
-      g.insertAdjacentHTML('beforeend', h); const old = g.querySelector('.names'); if (old) old.remove();
-      // each officer's face sits beside their point, nudged apart when two are tied or close
-      const at = (r) => { const L = MAJ.map((m, i) => ({ m, i, y: y(C[r][i]) })).sort((a, b) => a.y - b.y); L.forEach((l, i) => { if (i) l.y = Math.max(l.y, L[i - 1].y + 80); }); const over = L[2].y - 500; if (over > 0) L.forEach((l) => { l.y -= over; }); return L; };
-      const pic = (l, cx) => `<image href="${PIC[l.i]}" x="${cx - 36}" y="${l.y - 36}" width="72" height="72" style="clip-path:circle(36px at 36px 36px)"/><circle cx="${cx}" cy="${l.y}" r="36" fill="none" stroke="${TONE[l.i]}" stroke-width="4"/>`;
-      g.insertAdjacentHTML('beforeend', `<g class="names">${at(k).map((l) => pic(l, x(k) + 66) + `<text class="nm" x="${x(k) + 118}" y="${l.y + 11}" style="fill:${TONE[l.i]}">${l.m} ${C[k][l.i]}</text>`).join('')}${k ? at(0).map((l) => pic(l, x(0) - 66) + `<text class="nm" x="${x(0) - 118}" y="${l.y + 11}" text-anchor="end" style="fill:${TONE[l.i]}">${C[0][l.i]}</text>`).join('') : ''}</g>`);
+    const g = el.querySelector('#sh'); let k = 0, raf = 0, end = null;
+    // each officer's face sits beside their point, nudged apart when two are tied or close
+    const at = (r) => { const L = MAJ.map((m, i) => ({ m, i, y: y(C[r][i]) })).sort((a, b) => a.y - b.y); L.forEach((l, i) => { if (i) l.y = Math.max(l.y, L[i - 1].y + 80); }); const over = L[2].y - 500; if (over > 0) L.forEach((l) => { l.y -= over; }); return L; };
+    const pic = (i) => `<image href="${PIC[i]}" x="-36" y="-36" width="72" height="72" style="clip-path:circle(36px at 36px 36px)"/><circle r="36" fill="none" stroke="${TONE[i]}" stroke-width="4"/>`;
+    const A = at(0), B = at(1), pos = (L, i) => L.find((l) => l.i === i).y;
+    g.innerHTML = `<g class="was">${A.map((l) => `<g transform="translate(${x(0) - 66} ${l.y})">${pic(l.i)}<text class="nm" x="-52" y="11" text-anchor="end" style="fill:${TONE[l.i]}">${C[0][l.i]}</text></g>`).join('')}</g>`
+      + MAJ.map((_, i) => `<circle cx="${x(0)}" cy="${y(C[0][i])}" r="11" fill="${TONE[i]}"/><line class="ln" stroke="${TONE[i]}"/><circle class="tip" r="11" fill="${TONE[i]}"/>`).join('')
+      + MAJ.map((m, i) => `<g class="run">${pic(i)}<text class="nm" x="52" y="11" style="fill:${TONE[i]}">${m} <tspan></tspan></text></g>`).join('');
+    const ln = g.querySelectorAll('.ln'), tip = g.querySelectorAll('.tip'), run = g.querySelectorAll('.run');
+    // t runs 0 to 1: the line grows, and the face, name and vote count ride along at its end
+    const draw = (t) => MAJ.forEach((_, i) => {
+      const mid = (a, b) => a + (b - a) * t, X = mid(x(0), x(1)), Y = mid(y(C[0][i]), y(C[1][i]));
+      Object.entries({ x1: x(0), y1: y(C[0][i]), x2: X, y2: Y }).forEach(([a, v]) => ln[i].setAttribute(a, v));
+      tip[i].setAttribute('cx', X); tip[i].setAttribute('cy', Y); run[i].setAttribute('transform', `translate(${X + 66} ${mid(pos(A, i), pos(B, i))})`);
+      run[i].querySelector('tspan').textContent = Math.round(mid(C[0][i], C[1][i]));
+    });
+    draw(0);
+    const ride = () => {
+      g.classList.add('moved'); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return draw(1);
+      const t0 = performance.now(), MS = 6000; end = () => { cancelAnimationFrame(raf); end = null; draw(1); };
+      const step = (now) => { const p = Math.min(1, Math.max(0, now - t0) / MS); if (!el.isConnected || p >= 1) return end && end(); draw(p * p * (3 - 2 * p)); raf = requestAnimationFrame(step); };
+      raf = requestAnimationFrame(step);
     };
-    show(); return { next() { if (k >= 1) return false; k++; show(); const [w] = most('v2', 3); if (w.length === 1 && C[1][w[0]]) AFASStory.set('cc', OL[w[0]].id); return true; } }; // later lessons open with whoever the class hired
+    return { next() { if (end) { end(); return true; } if (k >= 1) return false; k++; ride(); const [w] = most('v2', 3); if (w.length === 1 && C[1][w[0]]) AFASStory.set('cc', OL[w[0]].id); return true; } }; // later lessons open with whoever the class hired
   }
 
   // ---- the squadron's patch. hired: whoever won the last vote (or whoever Colonel Frank taps on a tie). FAV: how each commander breaks a tie
