@@ -8,7 +8,7 @@
  *     name: 'A Leader of Character',
  *     accent: '#4ea8ff',
  *     photos: ['f22', 'c17', ...],    // the aircraft behind each part, in order (engine/photos/; PHOTOS below by default)
- *     objectives: [{ kind: 'Affective', text: '...', sob: ['...'] }],   // word for word from the lesson plan
+ *     objectives: [{ kind: 'Affective', text: '...', sob: ['...'], is: '...', ans: ['...'] }],   // text and sob word for word from the lesson plan; is and ans are the short answers recap() shows (leave out any that has none)
  *     parts: (S) => [{ name, sweep, line, take, slides: [S.join(), S.rules(), ...] }],
  *   })
  *   points: true keeps score (fastest right answer, scoreboard() and final()), for factual lessons with clear answers. Without it
@@ -17,7 +17,7 @@
  *   line: the part's row on the Overview slide. take: its row on the Summary. A part with neither stays off both.
  *
  * Ready-made slides (S.*):
- *   join() rules() title(sub) objectives(n) (n: only that one, for a slide each) overview() summary() scoreboard() final() (the last two need points: true)
+ *   join() rules() title(sub) objectives(n) (n: only that one, for a slide each) overview() summary() recap(n) (the objectives again with their short answers, right after summary in every lesson) scoreboard() final() (the last two need points: true)
  *   beats(id, {kicker, title, notes, beats: [[pill, html]]})      one big visual per click
  *   slide(id, {kicker, title, notes, spin, html | build})         anything else; parts with data-c="n" build on click n
  *   ask(id, {type, prompt, ...})                                  a phone activity, one of:
@@ -39,6 +39,7 @@
  *     link    groups, max                                          type something short and put it under one of the groups
  *   free: true on a scored kind shows the right answer but gives no points and no question number.
  *   recall: ['<ask id>', 'Your word'] shows each phone what that person typed for an earlier words activity, over the question.
+ *   key: [['Down', 'Your crew'], ...] is a row of what each term means, over the answers and at the top of phones while they answer (29 Dec 2026).
  *   info may be a function, for something only known on the day.
  *   strip: HTML in place of the kicker (a lesson's own row of steps).
  *   Every ask can take secs (the clock, 30 by default; 0 for none), info, notes and part (points for taking part).
@@ -205,7 +206,7 @@
       sort: (q) => { const mix = shuffle(q.cards.map((_, i) => i)); return { scored: true, send: { groups: q.groups, cards: q.cards.map((c) => c[0]), mix }, clean: (v) => (Array.isArray(v) && v.length === q.cards.length ? v.map(Number) : null),
         score: (v) => Math.round(1000 * v.filter((x, i) => x === q.cards[i][1]).length / v.length), say: () => 'Your cards are sorted.', answer: q.why || '', bot: () => q.cards.map((c) => (Math.random() < 0.75 ? c[1] : rnd(q.groups.length))),
         draw: (A, rev) => (rev ? `<div class="sorts">${q.groups.map((g, i) => `<section><h3>${esc(g)}</h3>${q.cards.map((c, k) => (c[1] === i ? `<div class="sc"><span>${esc(c[0])}</span><em>${A.length ? Math.round(100 * A.filter((a) => a.v[k] === i).length / A.length) : 0}%</em></div>` : '')).join('')}</section>`).join('')}</div>`
-          : `<div class="lab" style="font-size:28px;margin-bottom:10px">${q.groups.map((g) => `<b style="color:var(--gold)">${esc(g)}</b>`).join(' or ')}?</div><div class="scs">${mix.map((k) => `<div class="sc">${esc(q.cards[k][0])}</div>`).join('')}</div>`) }; },
+          : `${q.key ? '' : `<div class="lab" style="font-size:28px;margin-bottom:10px">${q.groups.map((g) => `<b style="color:var(--gold)">${esc(g)}</b>`).join(' or ')}?</div>`}<div class="scs">${mix.map((k) => `<div class="sc">${esc(q.cards[k][0])}</div>`).join('')}</div>`) }; },
       deal: (q) => { const hand = {}; let n = 0, deck = []; const deal = (cid) => { if (hand[cid] == null) { if (!deck.length) deck = shuffle(q.cards.map((_, i) => i)); hand[cid] = deck.pop(); } return hand[cid]; };
         return { scored: true, deal, send: { groups: q.groups, cards: q.cards.map((c) => [c[0], c[3] || '', c[2] ? new URL(c[2], location.href).href : '']) }, clean: (v) => (Array.isArray(v) && q.cards[+v[0]] && q.groups[+v[1]] ? [+v[0], +v[1]] : null),
           score: (v) => (v[1] === q.cards[v[0]][1] ? 1000 : 0), say: (v) => 'You said: ' + q.groups[v[1]], answer: q.why || '', bot: () => { const k = n++ % q.cards.length; return [k, Math.random() < 0.7 ? q.cards[k][1] : rnd(q.groups.length)]; },
@@ -273,14 +274,14 @@
     function ask(id, q) {
       q.qid = id; q.secs = q.secs == null ? 30 : q.secs;
       const kd = KINDS[q.type](q); Object.assign(q, { scored: false, answer: '', score: () => q.part || 0 }, kd); if (!L.points || q.free) q.score = () => 0;
-      q.phone = Object.assign({ qid: id, type: q.type, prompt: q.prompt, get info() { return typeof q.info === 'function' ? q.info() : q.info; }, part: q.part }, kd.send);
+      q.phone = Object.assign({ qid: id, type: q.type, prompt: q.prompt, get info() { return typeof q.info === 'function' ? q.info() : q.info; }, key: q.key, part: q.part }, kd.send);
       ASKS.push(q);
-      return { id, explore: q.explore, notes: q.notes || (q.scored ? 'Click once to open it on their phones, again to show the answer.' : 'Click once to open it on their phones, again to show how it came out.'), get spin() { return (ROOM.done[id] && q.spin) || 'Read the question out loud.'; }, get task() { return ROOM.done[id] && q.spin ? q.task || 'Your turn' : 'Read the question'; }, ask: q, keep: true, build: (el) => askSlide(el, q) };
+      return { id, get explore() { return q.explore; }, notes: q.notes || (q.scored ? 'Click once to open it on their phones, again to show the answer.' : 'Click once to open it on their phones, again to show how it came out.'), get spin() { return (ROOM.done[id] && q.spin) || 'Read the question out loud.'; }, get task() { return ROOM.done[id] && q.spin ? q.task || 'Your turn' : 'Read the question'; }, ask: q, keep: true, build: (el) => askSlide(el, q) };
     }
     function askSlide(el, q) {
-      if (q.now) { const n = q.now(); Object.assign(q, n); Object.assign(q.phone, { prompt: n.prompt, opts: n.opts }, n.pics && { pics: n.pics.map((p) => new URL(p, location.href).href) }); }   // a vote whose question depends on what the room did earlier
+      if (q.now) { const n = q.now(); Object.assign(q, n); Object.assign(q.phone, { prompt: q.prompt, opts: n.opts }, n.pics && { pics: n.pics.map((p) => new URL(p, location.href).href) }); }   // a vote whose question depends on what the room did earlier
       const scoredList = ASKS.filter((x) => x.scored && !x.free), n = scoredList.indexOf(q) + 1;
-      el.innerHTML = (q.strip ? `<div class="abs in" style="left:90px;top:44px;--d:.05">${q.strip}</div>` : '') + lines(q.strip ? '' : q.kicker || (n && L.points ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + (q.corner ? `<img class="abs in qcorner" src="${esc(q.corner)}" alt="" style="--d:.3">` : '') + `<div class="abs" id="qp" style="left:90px;top:100px;width:${q.corner ? 1220 : 1420}px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${md(typeof q.info === 'function' ? q.info() : q.info)}</div>` : ''}</div>
+      el.innerHTML = (q.strip ? `<div class="abs in" style="left:90px;top:44px;--d:.05">${q.strip}</div>` : '') + lines(q.strip ? '' : q.kicker || (n && L.points ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + (q.corner ? `<img class="abs in qcorner" src="${esc(q.corner)}" alt="" style="--d:.3">` : '') + `<div class="abs" id="qp" style="left:90px;top:100px;width:${q.corner ? 1220 : 1420}px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${md(typeof q.info === 'function' ? q.info() : q.info)}</div>` : ''}${q.key ? `<div class="in qkey" style="--d:.25">${q.key.map(([a, b]) => `<p><b>${esc(a)}</b>${esc(b)}</p>`).join('')}</div>` : ''}</div>
         <div class="abs qbody" style="left:90px;width:1420px"></div>
         <div class="abs answered" style="left:90px;top:790px;width:1290px"><span class="cnt"></span><span class="faces"></span></div>
         <div class="abs qcd" style="left:90px;width:1420px;top:330px" hidden><b></b><span>Get your phones ready</span></div>
@@ -416,6 +417,12 @@
         el.innerHTML = lines('Today', O.length > 1 ? 'Lesson Objectives' : 'Lesson Objective' + (n == null ? '' : ` ${n + 1} of ${L.objectives.length}`)) + `<div class="abs objs" style="left:90px;top:190px;width:1420px;height:${one ? 560 : 640}px;grid-template-rows:${O.map((o) => Math.max(o.sob.length, 1.4) + 'fr').join(' ')};${one ? '--lo:38px;--sob:32px' : ''}">
           ${O.map((o, i) => `<div class="o in" style="--d:${0.2 + i * 0.2}"><div class="lo"><em>${esc(o.kind)} objective</em><p>${esc(o.text)}</p></div><ul class="sob">${o.sob.map((s, k) => `<li><i>${k + 1}</i>${esc(s)}</li>`).join('')}</ul></div>`).join('')}</div>`;
         return { enter: autoSpin };
+      } }),
+      recap: (n) => ({ id: 'answers' + (n ? n + 1 : ''), notes: 'Ask the class first. Each click shows one short answer.', spin: 'How would you answer this one?', task: 'Answer it', build(el) {
+        const O = n == null ? L.objectives : [L.objectives[n]], one = O.length === 1; let c = 0; const an = (t) => (t ? `<span class="an" data-c="${++c}">${md(t)}</span>` : '');
+        el.innerHTML = lines('What we covered', O.length > 1 ? 'Lesson Objectives' : 'Lesson Objective' + (n == null ? '' : ` ${n + 1} of ${L.objectives.length}`)) + `<div class="abs objs rcp" style="left:90px;top:190px;width:1420px;height:${one ? 600 : 640}px;grid-template-rows:${O.map((o) => Math.max(o.sob.length, 1.4) + 'fr').join(' ')};${one ? '--lo:36px;--sob:28px' : ''}">
+          ${O.map((o, i) => `<div class="o in" style="--d:${0.2 + i * 0.2}"><div class="lo"><em>${esc(o.kind)} objective</em><p>${esc(o.text)}</p>${an(o.is)}</div><ul class="sob">${o.sob.map((s, k) => `<li><i>${k + 1}</i><div>${esc(s)}${an((o.ans || [])[k])}</div></li>`).join('')}</ul></div>`).join('')}</div>`;
+        return clicky(el);
       } }),
       overview: () => ({ id: 'overview', notes: 'One line on each part.', build: (el) => agenda(el, 'Overview', 'What we\'ll cover', 'line') }),
       summary: () => ({ id: 'summary', notes: 'One line on each part, then questions.', build: (el) => agenda(el, 'Summary', 'What to take with you', 'take') }),

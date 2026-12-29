@@ -24,7 +24,7 @@
 
   // each kind draws itself from the draft; v() is the answer once it's ready, null until then
   const ASK = {
-    choice: { html: (q) => `<div class="opts">${q.opts.map((o, i) => `<button data-i="${i}" class="${draft.i === i ? 'on' : ''}">${q.pics && q.pics[i] ? `<img src="${esc(q.pics[i])}" alt="">` : `<i>${'ABCDEF'[i]}</i>`}<span>${esc(o)}</span></button>`).join('')}</div>`, v: () => (draft.i == null ? null : draft.i) },
+    choice: { html: (q) => `<div class="opts${q.pics && q.pics.length > 6 ? ' two' : ''}">${q.opts.map((o, i) => `<button data-i="${i}" class="${draft.i === i ? 'on' : ''}">${q.pics && q.pics[i] ? `<img src="${esc(q.pics[i])}" alt="">` : `<i>${'ABCDEF'[i]}</i>`}<span>${esc(o)}</span></button>`).join('')}</div>`, v: () => (draft.i == null ? null : draft.i) },
     slider: { html: (q) => { if (draft.n == null) draft.n = q.start != null ? q.start : q.min; return `<div class="slider">${q.ends ? '' : `<div class="v" id="sv">${draft.n}${esc(q.unit)}</div>`}<input type="range" id="sr" aria-label="Your answer" min="${q.min}" max="${q.max}" step="${q.step}" value="${draft.n}">${q.ends ? `<div class="ends"><span>${esc(q.ends[0])}</span><span>${esc(q.ends[1])}</span></div>` : ''}</div>`; }, v: () => draft.n },
     words: { html: (q) => (q.long ? `<textarea id="wt" maxlength="${q.max}" aria-label="Your answer"></textarea>` : `<input class="name" id="wt" maxlength="${q.max}" autocomplete="off" aria-label="Your answer">`), v: () => (draft.w || '').trim() || null },
     order: { html: (q) => { const o = draft.o = draft.o || []; return `<p>Tap them in order. Tap one again to take it back.</p><div class="opts">${q.mix.map((k) => `<button data-o="${k}" class="${o.includes(k) ? 'on' : ''}"><i>${o.includes(k) ? o.indexOf(k) + 1 : ''}</i><span>${esc(q.items[k])}</span></button>`).join('')}</div>`; }, v: (q) => (draft.o.length === q.items.length ? draft.o : null) },
@@ -89,7 +89,7 @@
     who.reset();
     if (S.g) { xn = null; return game(app, S.g); }
     const q = S.q; let h;
-    if (q && S.phase === 'open' && S.mine == null) h = `<h1>${md(q.prompt)}</h1>${q.info ? `<div class="info">${md(q.info)}</div>` : ''}${S.recall ? `<div class="recall"><small>${esc(S.recall[0])}</small>${S.recall[1] ? `<b>${esc(S.recall[1])}</b>` : '<span>You didn\'t send one earlier, so think of one now.</span>'}</div>` : ''}${ASK[q.type].html(q)}<button class="big-btn" id="lock">Lock it in</button>`;
+    if (q && S.phase === 'open' && S.mine == null) h = `<h1>${md(q.prompt)}</h1>${q.info ? `<div class="info">${md(q.info)}</div>` : ''}${q.key ? `<div class="key">${q.key.map(([a, b]) => `<p><b>${esc(a)}</b>${esc(b)}</p>`).join('')}</div>` : ''}${S.recall ? `<div class="recall"><small>${esc(S.recall[0])}</small>${S.recall[1] ? `<b>${esc(S.recall[1])}</b>` : '<span>You didn\'t send one earlier, so think of one now.</span>'}</div>` : ''}${ASK[q.type].html(q)}<button class="big-btn" id="lock">Lock it in</button>`;
     else if (q && S.phase !== 'reveal') h = `<div class="wait"><div class="big">${S.mine != null ? 'Locked in' : 'Time\'s up'}</div><p>${esc(S.mineText || 'You didn\'t get one in this time.')}</p></div>`;
     else if (q && S.res) h = `<div class="res ${S.res.pts ? 'ok' : S.res.poll ? '' : 'no'}">${S.res.poll && !S.res.pts ? '' : `<div class="p">+${S.res.pts.toLocaleString()}</div>`}<div class="a">${S.res.answered ? '' : 'You didn\'t get one in this time. '}${md(S.res.text)}</div></div>`;
     else h = '<div class="wait"><div class="big">Watch the screen</div><p>Questions show up here as we go.</p></div>';

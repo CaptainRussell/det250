@@ -45,6 +45,9 @@
   const SAY = ['We lost power, sir. The crew is on it, and we should be back up by midnight.', 'We\'re on the generator, sir. I don\'t want to guess, so I\'ll call when I know more.', 'We\'re on the generator and the room is heating up, sir. Here\'s our plan. I\'ll call you at 2330.', 'Maj Reyes has the details, sir. Can I have him call you right back?'];
   const SAYS = ['Back up by midnight', 'I\'ll call when I know more', 'Here\'s our plan, and I\'ll call at 2330', 'Maj Reyes will call you'];
 
+  // who they can call at 2217, before the lesson has taught them anything ('cc' is whoever they hired)
+  const FIRST = ['cc', 'reyes', 'mercer', 'diaz', 'kemp', 'cross', 'vega', 'grady'], first = () => FIRST.map((k) => (k === 'cc' ? cc() : k));
+
   // ---- the room's own answers
   const room = () => deck().room;
   const votes = (q, n) => { const c = Array(n).fill(0); room().list().forEach((p) => { if (p.ans[q]) c[p.ans[q].v]++; }); return c; };
@@ -61,17 +64,18 @@
     name: 'Leadership',
     points: true,
     stakes: 'The top score is in charge when things go wrong tonight.',
-    explore: 3,
+    explore: 4,
     accent: '#7cc4ff',
     photos: ['f35', 'kc46', 'rq4', 'hangar', 'c17'],
-    objectives: [{ kind: 'Cognitive', text: 'Understand the meta-leadership theory.', sob: ['Describe the three dimensions of the meta-leadership model.', 'Recall the steps in the POP-DOC model.'] }],
+    objectives: [{ kind: 'Cognitive', text: 'Understand the meta-leadership theory.', sob: ['Describe the three dimensions of the meta-leadership model.', 'Recall the steps in the POP-DOC model.'],
+      ans: ['**The Person** is how you handle yourself. **The Situation** is what\'s happening and what to do about it. **Connectivity** is who you lead: down, up, across and beyond.', 'Perceive, Orient, Predict, Decide, Operationalize, Communicate.'] }],
     parts: (S) => [
       { name: 'Start', slides: [S.join(), S.rules(), S.title(), S.objectives(), S.overview()] },
 
       { name: 'The Night Shift', line: 'Your new commander, and who\'s on duty tonight', take: 'In a crisis, most of us think of one person to call', slides: [
         { id: 'recap', notes: 'The commander they hired in lesson 1. If the wrong commander or patch shows, tap the right one at the bottom.', build: recap },
         S.slide('night', { explore: 'crew', kicker: 'Monday night at the 250th', title: 'You\'re 2d Lt Blake', notes: 'Everyone plays Blake from here on. This is the whole night crew, and Blake is the only officer in the building.', html: `<div class="abs night" style="left:90px;top:210px;width:1420px"><div class="me in" style="--d:.2"><img src="${pic('blake')}" alt=""><div><p>You've been in the job for eight weeks.</p><p>You're the only officer in the building.</p></div></div><div class="crew7">${['diaz', 'nash', 'long', 'lind', 'snow', 'holt'].map((k, i) => `<div class="in" style="--d:${0.5 + i * 0.12}"><img src="${pic(k)}" alt=""><b>${nm(k)}</b><span>${P[k].trait}</span></div>`).join('')}</div></div>` }),
-        S.ask('first', { type: 'words', kicker: '2217', prompt: 'The lights go out, and half the screens go dark. **Who do you call first?**', max: 24, secs: 45, spin: 'Who are you calling, and why them?', task: 'Who first?', notes: 'No help from the lesson yet. We come back to these at the end. Click one to take it off the wall.', bots: ['Maj Reyes', 'Maj Reyes', 'My commander', 'The power company', 'Capt Mercer', 'Civil engineers', 'My commander', 'TSgt Diaz', 'The command post', 'My mom'] }),
+        S.ask('first', { type: 'vote', kicker: '2217', prompt: 'The lights go out, and half the screens go dark. **Who do you call first?**', info: 'The org chart is on your phone, under the names.', opts: FIRST, now: () => ({ opts: first().map(nm), pics: first().map(pic) }), get explore() { return 'org-' + cc(); }, below: true, secs: 90, spin: 'Who are you calling, and why them?', task: 'Who first?', notes: 'No help from the lesson yet. We come back to these at the end. The jobs aren\'t on the cards on purpose, so they have to look at the org chart: 1st Lt Kemp and TSgt Cross run the servers, Mr. Grady is the technical director, and TSgt Diaz is on shift with Blake.', lean: [3, 5, 3, 3, 4, 2, 1, 2] }),
       ] },
 
       { name: 'Meta-Leadership', line: 'Three dimensions, six steps, and a scored round', take: 'The Person, the Situation and Connectivity', slides: [
@@ -80,7 +84,7 @@
         S.slide('ooda', { kicker: 'The Situation', title: 'Next to the OODA Loop', notes: 'Click for the differences. Both start with finding out and end with doing. POP-DOC adds Predict, and splits Act into two.', html: ooda() }),
         S.ask('q-order', { type: 'order', prompt: 'Put the six POP-DOC steps in order.', items: STEP.map((s) => s[0]), secs: 45, why: 'The first three are thinking. The last three are doing.' }),
         S.ask('q-ooda', { type: 'choice', prompt: 'Which POP-DOC step does the OODA Loop **not** have?', opts: ['Perceive', 'Orient', 'Predict', 'Decide'], ans: 2, why: 'You look for a pattern and get ahead of it.' }),
-        S.ask('q-dir', { type: 'sort', prompt: 'Which direction is Blake leading?', groups: DIR.map((d) => d[0]), secs: 75, cards: [['Gives the crew a break rotation', 0], ['Tells the crew why the plan changed', 0], ['Warns the commander early', 1], ['Brings the boss two options', 1], ['Borrows a technician from base comm', 2], ['Asks civil engineers for a tent', 2], ['Works with the city\'s emergency manager', 3], ['Calls a contractor about a late part', 3]], why: 'Across is the rest of the base. Beyond is outside it.' }),
+        S.ask('q-dir', { type: 'sort', prompt: 'Which direction is Blake leading?', groups: DIR.map((d) => d[0]), key: [['Down', 'Your crew'], ['Up', 'Your bosses'], ['Across', 'Other units on base'], ['Beyond', 'People and organizations outside the base']], secs: 75, cards: [['Gives the crew a break rotation', 0], ['Tells the crew why the plan changed', 0], ['Warns the commander early', 1], ['Brings the boss two options', 1], ['Borrows a technician from base comm', 2], ['Asks civil engineers for a tent', 2], ['Works with the city\'s emergency manager', 3], ['Calls a contractor about a late part', 3]], why: 'Across is the rest of the base. Beyond is outside it.' }),
         S.ask('q-panic', { type: 'choice', prompt: 'A crew panics because their lieutenant did. Which dimension went wrong?', opts: DIM.map((d) => d[0]), ans: 0, why: 'Your crew is always watching you, and so is your boss.' }),
         S.ask('q-step', { type: 'choice', prompt: 'Blake knows the backup power is on, but not how long it lasts. She\'s asking around. Which step is she on?', opts: ['Perceive', 'Orient', 'Predict', 'Operationalize'], ans: 1, why: 'She knows what happened. Now she\'s closing the gaps in what she knows.' }),
         S.ask('q-up', { type: 'choice', prompt: 'Colonel Frank hears about an outage from another commander before his own squadron calls. Which direction did they forget?', opts: DIR.map((d) => d[0]), ans: 1, why: 'Inform up the chain of command, and do it early.' }),
@@ -89,7 +93,7 @@
 
       { name: 'Activity - The Storm', line: 'The power is out, and you\'re in charge', take: 'Perceive, Orient, Predict, Decide, Operationalize, Communicate', slides: [
         S.ask('perceive', { type: 'deal', free: true, strip: strip(0, '2217'), prompt: 'Everyone\'s talking at once. Is yours something we **know**, or something **somebody said**?', groups: ['We know it', 'Somebody said it'], secs: 45, cards: REPORT.map((r) => [r[0], r[1], pic(r[2]), nm(r[2])]), why: 'If the person saw it themselves, you know it. The rest could still be true, so check it.', spin: 'Read us your report.', task: 'Read your report', notes: 'Each phone gets one report from the crew. Once it opens, have everybody read theirs out loud at the same time.' }),
-        S.ask('orient', { type: 'pick', n: 3, strip: strip(1, '2230'), prompt: 'You have time for three questions. Which ones do you ask **first**?', opts: ASKQ.map((a) => a[0]), lean: [3, 5, 4, 4, 1, 3, 2, 1], secs: 45, spin: 'What did you ask first, and why?', task: 'What first?', notes: 'They only get answers to the three the room picks.' }),
+        S.ask('orient', { type: 'pick', n: 3, strip: strip(1, '2230'), prompt: 'You have time for three questions. Which ones do you ask **first**?', opts: ASKQ.map((a) => a[0]), lean: [3, 5, 4, 4, 1, 3, 2, 1], secs: 60, spin: 'What did you ask first, and why?', task: 'What first?', notes: 'They only get answers to the three the room picks.' }),
         { id: 'found', explore: 'model', notes: 'One answer per click. The questions they didn\'t ask stay blank, so ask what they still don\'t know.', spin: 'What do we still not know?', build: found },
         S.ask('predict', { type: 'slider', free: true, strip: strip(2, '2245'), prompt: 'The server room was **72°** at 2217, **76°** at 2230 and **80°** at 2245. How hot is it at **2345**, when the mission starts?', min: 70, max: 120, step: 1, unit: '°', start: 80, ans: 96, tol: 16, ticks: [70, 80, 90, 100, 110, 120], why: 'It goes up 4 degrees every 15 minutes, so it\'ll be 96 by then. **The servers shut themselves off at 95.**', spin: 'How did you get your number?', task: 'How did you get it?' }),
         { id: 'alone', explore: 'model', notes: 'The commander did this without asking Blake. Click for what it changes, then ask what they\'d do about it.', spin: 'What do you do about it?', task: 'Now what?', build: alone },
@@ -105,13 +109,13 @@
         { id: 'ending', notes: 'One of nine. Let somebody read it out loud like a story.', spin: 'Read this page out loud.', task: 'Read the page', build: ending },
         { id: 'morning', notes: 'One result per click. All of it comes from what they picked tonight.', spin: 'What would you do differently?', build: morning },
         { id: 'heard', explore: 'model', notes: 'The five they called are lit up. Click for each office they left out. The last one remembers, and it comes back in a later lesson.', spin: 'Who should have made the list?', build: heard },
-        { id: 'paths', explore: 'paths', notes: 'Tap any ending to see how it would have gone with the same calls. On their phones they can play the whole night again and make different picks.', spin: 'Which ending do you want to see?', task: 'Pick an ending', build: paths },
+        { id: 'paths', explore: 'paths', notes: 'Tap a decision, an ending or one of the phone calls to change it and see how the night would have gone. The dashed line is the path they really took. On their phones they can play the whole night again and make different picks.', spin: 'What would you change?', task: 'Change one thing', build: paths },
       ] },
 
       { name: 'Wrap-up', slides: [
         S.ask('link', { type: 'link', kicker: 'On your phones', prompt: 'Name one thing from an earlier ROTC lesson that would\'ve helped Blake. **Which dimension does it fit?**', groups: DIM.map((d) => d[0]), max: 28, secs: 75, spin: 'How would it have helped her?', task: 'How would it help?', notes: 'Think of lessons like critical thinking, followership, stress management or team building. Click one to take it down.', bots: [['Fact vs. opinion', 1], ['Stress management', 0], ['Followership', 2], ['Team building', 2], ['Self-awareness', 0], ['Critical thinking', 1], ['Resiliency', 0], ['Problem solving', 1], ['Setting expectations', 2], ['Full-range leadership', 2]] }),
         { id: 'thennow', notes: 'Their first instinct, beside what they ended up doing.', spin: 'What changed for you?', build: thennow },
-        S.summary(),
+        S.summary(), S.recap(),
         S.ask('hardest', { type: 'vote', kicker: 'On your phones', prompt: 'Which dimension will be the **hardest** for you as a new lieutenant?', opts: DIM.map((d) => d[0]), subs: DIM.map((d) => d[1]), info: 'We\'ll discuss your answers more on Wednesday.', secs: 30, spin: 'Which one did you pick, and why?', task: 'Which one, and why?', notes: 'Hear from one or two people, then leave the rest for Wednesday.' }),
         S.next({ lesson: 'Communication', when: 'Wednesday 27 January', think: ['Which dimension of meta-leadership will be the **hardest** for you as a new lieutenant, and why?', 'We\'ll discuss it more in class on Wednesday.'] }),
       ] },
@@ -192,16 +196,25 @@
     el.innerHTML = `<div class="abs in" style="left:90px;top:44px">${strip(4, '2335')}</div><div class="abs page in" style="--d:.1">${rain}<span>${ic(o.ic, 270)}</span><em>Page ${o.page}</em></div><div class="abs" style="left:690px;top:215px;width:820px"><h2 class="in who2" style="--d:.2">${o.t}</h2><p class="huge in" style="--d:.45;margin:22px 0 0;font-size:56px">${r.scene}</p></div>`;
     return {};
   }
-  // all nine, with theirs in gold; a tap shows how another one would have gone with the same calls
+  // all nine, and a what if: tap a decision, an ending or a phone call to change it. Their own path stays marked, and nothing here changes what they really did
   function paths(el) {
-    const d = final('decide', 3), f = final('fork', 3), h = had(), Y = (i, k) => 45 + (i * 3 + k) * 66 + i * 12, seen = new Set([d + '-' + f]); let sel = [d, f];
-    const W = (x1, y1, x2, y2, on) => `<path class="${on ? 'on' : ''}" d="M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}"/>`, mark = (ok) => ic(ok ? '<circle cx="12" cy="12" r="9.500"/><path d="M7.500 12.500l3 3 6-7"/>' : '<circle cx="12" cy="12" r="9.500"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7"/>', 40);
-    el.innerHTML = head('Nine ways the night could have gone', 'The path you took') + `<div class="abs map9" data-stay><svg viewBox="0 0 960 640" fill="none" aria-hidden="true">${PATHS.map((p, i) => W(130, Y(1, 1), 190, Y(i, 1), i === d) + p.opts.map((_, k) => W(450, Y(i, 1), 510, Y(i, k), i === d && k === f)).join('')).join('')}</svg><img class="me" src="${pic('blake')}" alt="2d Lt Blake" style="top:${Y(1, 1) - 60}px">
-      ${PATHS.map((p, i) => `<div class="n1${i === d ? ' on' : ''}" style="top:${Y(i, 1) - 42}px">${p.t}</div>${p.opts.map((o, k) => `<button type="button" data-p="${i}-${k}" style="top:${Y(i, k) - 28}px"><span>${o.t}</span><i></i></button>`).join('')}`).join('')}</div><div class="abs out9"></div>`;
-    const box = el.querySelector('.out9'), draw = () => { const o = PATHS[sel[0]].opts[sel[1]], r = o.out(h), mine = sel[0] === d && sel[1] === f;
-      box.innerHTML = `<small>${mine ? 'Your ending' : 'If you\'d made the same calls'}</small><h2>${o.t}</h2><p>${r.scene}</p>${[['The mission', r.m], ['The servers', r.s]].map(([t, x]) => `<div class="${x[0] ? 'ok' : 'no'}">${mark(x[0])}<p><b>${t}</b>${x[1]}</p></div>`).join('')}`;
-      el.querySelectorAll('[data-p]').forEach((b) => { const v = b.dataset.p, [i, k] = v.split('-'), x = PATHS[i].opts[k].out(h); b.className = (v === d + '-' + f ? 'mine ' : '') + (v === sel.join('-') ? 'sel' : ''); b.querySelector('i').innerHTML = seen.has(v) ? [x.m, x.s].map((y) => `<u class="${y[0] ? 'ok' : 'no'}"></u>`).join('') : ''; }); };
-    el.querySelectorAll('[data-p]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); b.blur(); sel = b.dataset.p.split('-').map(Number); seen.add(b.dataset.p); draw(); }; });
+    const real = [final('decide', 3), final('fork', 3)], Y = (i, k) => 45 + (i * 3 + k) * 66 + i * 12, seen = new Set([real.join('-')]); let sel, C;
+    const TOG = ['ce', 'sis', 'sup'].concat(cc() === 'cole' ? ['day'] : []), rc = calls(), reset = () => { sel = real.slice(); C = new Set(TOG.filter((k) => rc.includes(k))); }, h = () => ({ ce: C.has('ce'), sis: C.has('sis'), sup: C.has('sup'), few: cc() === 'cole' && !C.has('day') }); reset();
+    const W = (id, x1, y1, x2, y2) => `<path data-w="${id}" d="M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}"/>`, mark = (ok) => ic(ok ? '<circle cx="12" cy="12" r="9.500"/><path d="M7.500 12.500l3 3 6-7"/>' : '<circle cx="12" cy="12" r="9.500"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7"/>', 40);
+    el.innerHTML = head('Nine ways the night could have gone', 'The path you took') + `<div class="abs wif in" data-stay style="--d:.2"><b>Who you called</b>${TOG.map((k) => { const c = CALL.find((x) => x.k === k); return `<button type="button" data-t="${k}"><span>${ic(IC[k], 30)}</span>${c.s}</button>`; }).join('')}</div>
+      <div class="abs map9" data-stay><svg viewBox="0 0 960 640" fill="none" aria-hidden="true">${PATHS.map((p, i) => W(i, 130, Y(1, 1), 190, Y(i, 1)) + p.opts.map((_, k) => W(i + '-' + k, 450, Y(i, 1), 510, Y(i, k))).join('')).join('')}</svg><img class="me" src="${pic('blake')}" alt="2d Lt Blake" style="top:${Y(1, 1) - 60}px">
+      ${PATHS.map((p, i) => `<button type="button" class="n1" data-n="${i}" style="top:${Y(i, 1) - 42}px">${p.t}</button>${p.opts.map((o, k) => `<button type="button" class="e9" data-p="${i}-${k}" style="top:${Y(i, k) - 28}px"><span>${o.t}</span><i></i></button>`).join('')}`).join('')}</div><div class="abs out9" data-stay><div class="o9"></div><button type="button" data-back>Back to the path you took</button></div>`;
+    const box = el.querySelector('.o9'), svg9 = el.querySelector('.map9 svg'), cls = (e, on, was) => { e.classList.toggle('on', on); e.classList.toggle('was', was && !on); };
+    const draw = () => { const hh = h(), id = sel.join('-'), rid = real.join('-'), o = PATHS[sel[0]].opts[sel[1]], r = o.out(hh), same = id === rid && TOG.every((k) => C.has(k) === rc.includes(k)); seen.add(id);
+      box.innerHTML = `<small>${same ? 'Your ending' : 'What if'}</small><h2>${o.t}</h2><p>${r.scene}</p>${[['The mission', r.m], ['The servers', r.s]].map(([t, x]) => `<div class="${x[0] ? 'ok' : 'no'}">${mark(x[0])}<p><b>${t}</b>${x[1]}</p></div>`).join('')}`;
+      el.querySelector('[data-back]').classList.toggle('hid', same);
+      el.querySelectorAll('[data-t]').forEach((b) => { const on = C.has(b.dataset.t); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      el.querySelectorAll('[data-n]').forEach((b) => cls(b, +b.dataset.n === sel[0], +b.dataset.n === real[0]));
+      el.querySelectorAll('[data-w]').forEach((w) => { const v = w.dataset.w; cls(w, v === id || v === String(sel[0]), v === rid || v === String(real[0])); if (w.classList.contains('on')) svg9.append(w); });
+      el.querySelectorAll('[data-p]').forEach((b) => { const v = b.dataset.p, [i, k] = v.split('-'), x = PATHS[i].opts[k].out(hh); cls(b, v === id, v === rid); b.querySelector('i').innerHTML = seen.has(v) ? [x.m, x.s].map((y) => `<u class="${y[0] ? 'ok' : 'no'}"></u>`).join('') : ''; }); };
+    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const s = b.dataset; b.blur();
+      if (s.p) sel = s.p.split('-').map(Number); else if (s.n) sel = [+s.n, +s.n === real[0] ? real[1] : 0]; else if (s.t) C[C.has(s.t) ? 'delete' : 'add'](s.t); else reset();
+      draw(); });
     draw(); return {};
   }
 
@@ -229,9 +242,8 @@
   }
 
   function thennow(el) {
-    const m = new Map(), off = room().done['x-first'] || {}; room().list().forEach((p) => { const a = p.ans.first; if (!a || off[p.cid]) return; const k = a.v.trim().toLowerCase(), e = m.get(k) || { t: a.v.trim(), n: 0 }; e.n++; m.set(k, e); });
-    const W = [...m.values()].sort((a, b) => b.n - a.n).slice(0, 7), used = new Set(calls().map((k) => CALL.find((c) => c.k === k).in));
-    el.innerHTML = head('This class', 'Your first instinct, and what you did') + `<div class="abs tn" style="left:90px;top:210px;width:1420px"><section class="in" style="--d:.2"><h3>At 2217, you'd call</h3><div class="ws">${W.map((w) => `<span>${esc(w.t)}${w.n > 1 ? `<em>${w.n}</em>` : ''}</span>`).join('') || '<span>No answers yet</span>'}</div></section><section data-c="1"><h3>By 2330, you'd called</h3><ol>${calls().map((k) => { const c = CALL.find((x) => x.k === k); return `<li>${callPic(c)}<b>${callName(c)}</b><em>${DIR[c.in][0]}</em></li>`; }).join('')}</ol><p>${used.size === 4 ? 'You covered all four directions.' : 'You covered ' + ['', 'one direction', 'two directions', 'three directions'][used.size] + ' out of four.'}</p></section></div>`;
+    const v = votes('first', FIRST.length), W = first().map((k, i) => ({ k, n: v[i] })).filter((w) => w.n).sort((a, b) => b.n - a.n), used = new Set(calls().map((k) => CALL.find((c) => c.k === k).in));
+    el.innerHTML = head('This class', 'Your first instinct, and what you did') + `<div class="abs tn" style="left:90px;top:210px;width:1420px"><section class="in" style="--d:.2"><h3>At 2217, you'd call</h3><div class="ws">${W.map((w) => `<span><img src="${pic(w.k)}" alt="">${nm(w.k)}<em>${w.n}</em></span>`).join('') || '<span>No answers yet</span>'}</div></section><section data-c="1"><h3>By 2330, you'd called</h3><ol>${calls().map((k) => { const c = CALL.find((x) => x.k === k); return `<li>${callPic(c)}<b>${callName(c)}</b><em>${DIR[c.in][0]}</em></li>`; }).join('')}</ol><p>${used.size === 4 ? 'You covered all four directions.' : 'You covered ' + ['', 'one direction', 'two directions', 'three directions'][used.size] + ' out of four.'}</p></section></div>`;
     return deck().S.clicky(el);
   }
 })();
