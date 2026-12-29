@@ -1,6 +1,6 @@
 /* What cadets can tap and slide on their own phones in A Leader of Character (Captain Russell, 28 Dec 2026: like the charts in
  * Financial Readiness). A slide names a piece with explore: '<id>' in lesson.js, and ../join/phone.js loads this file and draws it once.
- * Nobody's answers here go anywhere. package2 adds what the class has already heard about each officer, so it only goes on
+ * Nobody's answers here go anywhere. package2 opens on what the class has just heard about each officer and wasn't in the package, so it only goes on
  * slides after The details. Bump `explore` in lesson.js with every change here. */
 (function () {
   'use strict';
@@ -20,14 +20,14 @@
 
   // the three packages, short enough for a phone
   const pack = (more) => (el, dir) => {
-    const O = OFFICERS; let o = O.list[0], t = 'rec';
+    const O = OFFICERS; let o = O.list[0], t = more ? 'me' : 'rec';
     const VIEW = {
       rec: () => `<div class="nums">${[[o.strat ? o.strat[0] : 'None', 'Stratification'], [o.pfra.total, 'PFRA, ' + o.pfra.cat], [o.deploy, o.deploy > 1 ? 'Deployments' : 'Deployment'], [o.years, 'Years in uniform']].map(([n, s]) => `<div><b>${n}</b><span>${s}</span></div>`).join('')}</div><h3>Ribbons</h3><p>Tap one to see what it's for.</p>${O.rackHTML(o, 78)}`,
       car: () => `<ol class="jl">${o.career.slice().reverse().map((c) => `<li><b>${c[2]}</b><span>${((a, b) => (a === b ? a : a + ' to ' + b))(Math.floor(c[0]), c === o.career[o.career.length - 1] ? 'now' : Math.floor(c[1]))}, ${c[4]}</span></li>`).join('')}</ol><h3>Schools</h3><ul>${li(o.edu.map((x) => `${x[0]}, ${x[1]}, ${x[2]}`).concat(o.pme.map((x) => `${x[0]}, ${x[1].toLowerCase()}, ${x[2]}`), o.pce.map((x) => `${x[0]}, ${x[1]}`)))}</ul>`,
       ev: () => `${[['Executing the mission', 'mission'], ['Leading people', 'people'], ['Managing resources', 'resources'], ['Improving the unit', 'improve'], ['The wing commander says', 'hlr']].map(([h, k]) => `<h3>${h}</h3><p>${o.opb[k]}</p>`).join('')}`,
       me: () => `<h3>What their people say</h3>${o.say.map((x) => `<p>“${x}”</p>`).join('')}<h3>What isn't in the package</h3><p>${o.hid}</p><h3>Family</h3><p>${o.family}</p><h3>What's next for him</h3><p>${o.next}</p><h3>First 90 days</h3><p>${o.plan}</p>`,
     };
-    const draw = () => { el.innerHTML = `<div class="off">${O.list.map((x) => `<button type="button" data-o="${x.id}" class="${x === o ? 'on' : ''}" aria-pressed="${x === o}"><img src="${dir + x.art}" alt=""><b>${x.last}</b></button>`).join('')}</div>${tabs([['rec', 'Record'], ['car', 'Career'], ['ev', 'Evaluation']].concat(more ? [['me', 'Details']] : []), t, 't')}<div class="card">${VIEW[t]()}</div><p class="small"><a href="${dir}packages/?who=${o.id}" target="_blank" rel="noopener">Open Lt Col ${o.last}'s whole package</a></p>`; };
+    const draw = () => { el.innerHTML = `<div class="off">${O.list.map((x) => `<button type="button" data-o="${x.id}" class="${x === o ? 'on' : ''}" aria-pressed="${x === o}"><img src="${dir + x.art}" alt=""><b>${x.last}</b></button>`).join('')}</div>${tabs((more ? [['me', 'New details']] : []).concat([['rec', 'Record'], ['car', 'Career'], ['ev', 'Evaluation']]), t, 't')}<div class="card">${VIEW[t]()}</div><p class="small"><a href="${dir}packages/?who=${o.id}" target="_blank" rel="noopener">Open Lt Col ${o.last}'s whole package</a></p>`; };
     el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.o) o = O.list.find((x) => x.id === b.dataset.o); else if (b.dataset.t) t = b.dataset.t; draw(); };
     draw();
   };

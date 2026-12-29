@@ -70,12 +70,13 @@
     else if (q && S.res) h = `<div class="res ${S.res.pts ? 'ok' : S.res.poll ? '' : 'no'}">${S.res.poll && !S.res.pts ? '' : `<div class="p">+${S.res.pts.toLocaleString()}</div>`}<div class="a">${S.res.answered ? '' : 'You didn\'t get one in this time. '}${md(S.res.text)}</div></div>`;
     else h = '<div class="wait"><div class="big">Watch the screen</div><p>Questions show up here as we go.</p></div>';
     const node = S.x && explore(S.x), bot = `<div class="mebot"><div class="me"><img src="${esc(AFASChars.src(S.me.char))}" alt=""><span>${esc(S.me.name)}</span>${S.me.score == null ? '' : `<span class="s">${S.me.score.toLocaleString()}<small>POINTS</small></span>`}</div></div>`;
-    if (node) { // keep the same piece on the page, so nothing they opened closes; what they answered goes in one line over it
+    const below = node && q && S.phase === 'open' && S.mine == null;
+    if (node && !below) { // keep the same piece on the page, so nothing they opened closes; what they answered goes in one line over it
       const top = q ? `<p class="mine">${esc(S.mineText || 'Watch the screen')}</p>` : '';
       if (xn !== node || node.parentNode !== app) { app.innerHTML = `<div id="xtop"></div><div id="xbot"></div>`; app.insertBefore(node, $('#xbot')); scrollTo(0, 0); }
       xn = node; $('#xtop').innerHTML = top; $('#xbot').innerHTML = bot; return;
     }
-    xn = null; app.innerHTML = h + bot;
+    xn = null; app.innerHTML = h + (below ? '<div id="below"><h2>Look back before you pick</h2></div>' : '') + bot; if (below) $('#below').append(node);   // the same piece, so what they had open stays open
     if (!q || !$('#lock')) return;
     const K = ASK[q.type], btn = $('#lock'), ready = () => { btn.disabled = K.v(q) == null; }; ready();
     const send = () => { const v = K.v(q); if (v != null) net.send({ t: 'ans', qid: q.qid, v }); };
