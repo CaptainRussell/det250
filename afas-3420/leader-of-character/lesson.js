@@ -47,7 +47,7 @@
     no: 1, // the lesson's number, on the title and join slides, the phones and its card on Lessons
     name: 'A Leader of Character',
     stakes: 'Who you choose for command impacts the rest of the semester.',
-    explore: 12, // explore.js: what phones can look around in on the slides below
+    explore: 13, // explore.js: what phones can look around in on the slides below
     accent: '#4ea8ff',
     photos: ['f22', 'c17', 'hangar', 'f35', 'tanker', 'b2'], // the aircraft behind each part
     objectives: [
