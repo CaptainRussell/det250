@@ -102,7 +102,7 @@
         S.ask('sticker', { type: 'words', long: true, kicker: 'On your phones', prompt: 'Finish it: **A leader of character…**', info: 'Keep it short enough to fit on a bumper sticker.', max: 60, secs: 90, spin: 'Read yours and tell us where it came from.', task: 'Read yours',
           bots: ['tells you the truth before you have to ask', 'knows your name and your kids\' names', 'gets the job done and brings everybody along', 'does the right thing at 0200', 'makes the people around them better', 'owns it when it goes wrong', 'signs only what\'s true'] }),
         { id: 'room', notes: 'All of it came from them. One piece per click.', spin: 'What would you add?', task: 'What would you add?', build: ours }, S.summary(),
-        S.next({ lesson: 'Leadership', when: 'Monday 25 January', post: 1, due: ['**Discussion post #1** is due Sunday 31 January.', 'The first two **advocacy briefings** are Monday 25 and Wednesday 27 January.'] }),
+        S.next({ lesson: 'Leadership', when: 'Monday 25 January', post: 1, due: ['**Discussion post #1** is due Sunday 24 January.', 'The first two **advocacy briefings** are Monday 25 and Wednesday 27 January.'] }),
       ] },
     ],
   });
