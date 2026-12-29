@@ -101,16 +101,16 @@ var SITE = 'https://captainrussell.github.io/det250/storm-spaces/';
 
 // Spring 2027 classes in Armory 141 (Captain Russell, 9 Dec 2026, from the DET 250 Class
 // Schedule - Spring 2027). Classes run Tue 19 Jan to Fri 7 May 2027 (finals week stays
-// open) and skip spring break. PT and LLAB are not in the classroom. AFAS 1420 section 2
-// (Wed) is not needed.
+// open) and skip spring break. PT and LLAB are not in the classroom, and AFAS 1420
+// meets in 1160 Sweeney Hall (Captain Russell, 29 Dec 2026).
 var SPRING_BREAK = '2027-03-15 to 2027-03-19';
 var TERMS = [
   { name: 'Spring 2027', from: '2027-01-19', to: '2027-05-07', skip: [['2027-03-15', '2027-03-19']] }
 ];
 var SEED_CLASSES = [
-  ['141', 'AFAS 1420', 'Tue',     '0850', '0940', '2027-01-19', '2027-05-07', SPRING_BREAK],
   ['141', 'AFAS 2520', 'Tue',     '0955', '1045', '2027-01-19', '2027-05-07', SPRING_BREAK],
-  ['141', 'AFAS 4420', 'Tue Thu', '1100', '1215', '2027-01-19', '2027-05-07', SPRING_BREAK],
+  ['141', 'AFAS 4420', 'Tue',     '0800', '0915', '2027-01-19', '2027-05-07', SPRING_BREAK],
+  ['141', 'AFAS 4420', 'Wed',     '1000', '1115', '2027-01-19', '2027-05-07', SPRING_BREAK],
   ['141', 'AFAS 3420', 'Mon Wed', '1415', '1530', '2027-01-19', '2027-05-07', SPRING_BREAK]
 ];
 
