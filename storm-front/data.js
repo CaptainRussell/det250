@@ -163,7 +163,7 @@ var UPGRADES = {
   /* no fighter here (Captain Russell, 25 Dec 2026): one more jet on day 1 can't be answered until day 3. The first Y-20
      took Decoy force's place (27 Dec 2026), the match for the USA's first C-17 */
   delivery: {side:"china", branch:"mass", unit:"y20", count:1, art:"y20", name:"Strategic delivery", text:"Your first Y-20 joins your Main Base at once."},
-  warres:   {side:"china", branch:"mass", req:"delivery", art:"tal-warres", name:"War reserves", text:"Each base can have a second Supply depot."},
+  warres:   {side:"china", branch:"mass", req:"delivery", art:"tal-warres", name:"War reserves", text:"Your base can build a second Supply depot."},
   swarm:    {side:"china", branch:"mass", req:"warres", art:"tal-swarm", name:"Swarm", text:"Fighters hit 15% more often with another Chinese fighter in the next tile."},
   massprod: {side:"china", branch:"mass", req:"swarm", art:"tal-massprod", name:"Mass production", text:"Every unit costs 1 less supply, down to a minimum of 1."}
 };

@@ -2145,7 +2145,7 @@ function make(cfg) {
         row("Each island you claim", "+" + SC.income.island + " a day" + (perk("port") ? " (port +" + (SC.income.island + 2) + ")" : "")),
         perk("stockpile") ? row("First to claim the stockpile island", "+6") : "",
         row(F.logistics + " main effort", "+4"),
-        s === "china" ? row("War reserves talent", "a second depot at each base") : ""]);
+        s === "china" ? row("War reserves talent", "your base can build a second depot") : ""]);
       h += list("How you spend it", [row("Buildings", "A4/A7 approves"), row("Everything else", "JFACC approves")]).replace(/class="up"/g, "");
     } else {
       var X = E.XP, bx = E.xpOf(g, s);
