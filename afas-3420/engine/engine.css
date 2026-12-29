@@ -291,3 +291,10 @@ html.notes #cap .nav { opacity: 1; }
 .pc b { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 900 24px var(--mono); color: #1a1203; background: var(--gold); } .pc.on { border-color: var(--gold); } .pc.off { opacity: .6; }
 .links { display: grid; gap: 20px; } .links section { min-height: 420px; padding: 16px 18px; border-radius: 20px; background: rgba(15,30,58,.85); border: 2px solid var(--line); } .links section > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .links .wd { font-size: 22px; } .links .lots > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .links .lots .wd { font-size: 19px; padding: 3px 10px 3px 4px; gap: 7px; line-height: 1.05; min-width: 0; } .links .lots .pxf { width: 30px; height: 30px; }
+
+/* the sign-up on paper: only #sheet prints (Captain Russell, 29 Dec 2026) */
+.prt { right: 90px; top: 50px; z-index: 5; padding: 10px 20px; border: 0; border-radius: 12px; background: var(--d250-go, #2f9e44); color: #fff; font: 750 20px var(--font); cursor: pointer; } .prt:hover { filter: brightness(1.12); }
+#sheet { display: none; }
+@page { size: letter portrait; margin: .55in .6in; }
+@media print { html, body { background: #fff !important; height: auto !important; overflow: visible !important; } body > *:not(#sheet) { display: none !important; }
+  #sheet { display: block; color: #000; font: 11pt/1.3 Arial, sans-serif; } #sheet h1 { margin: 0; font: 700 17pt Arial, sans-serif; color: #000; text-transform: none; letter-spacing: 0; } #sheet p { margin: 4pt 0 8pt; color: #000; } #sheet table { width: 100%; border-collapse: collapse; } #sheet th, #sheet td { height: 24px; padding: 2px 7px; border: 1px solid #777; text-align: left; font-size: 10.5pt; } #sheet th { background: #e6e6e6; print-color-adjust: exact; -webkit-print-color-adjust: exact; } #sheet th:nth-child(1) { width: 19%; } #sheet th:nth-child(2) { width: 32%; } #sheet th:nth-child(3) { width: 11%; } }

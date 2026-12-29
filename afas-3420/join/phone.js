@@ -52,6 +52,26 @@
     return L.nodes[x.id];
   }
 
+  // the class leader game (../leader-of-character/leader.js): one big button, timed here from the moment the real order shows up
+  let gt = { n: 0 }, vol = false;
+  function game(app, g) {
+    const bot = `<div class="mebot"><div class="me"><img src="${esc(AFASChars.src(S.me.char))}" alt=""><span>${esc(S.me.name)}</span></div></div>`, msg = (a, b) => { app.innerHTML = `<div class="wait"><div class="big">${a}</div><p>${b}</p></div>${bot}`; };
+    if (g.s === 'lobby') gt = { n: 0 }; else vol = false;
+    if (g.me === 'watch') return msg('Watch the screen', 'You\'re not in the running for class leader.');
+    if (g.me === 'leader') return msg('You\'re the class leader', 'Congratulations. Your duties are on the screen.');
+    if (g.me === 'safe') return msg('You\'re safe', g.s === 'end' ? esc(g.name) + ' is the class leader.' : 'You stepped back in time. Watch the rest.');
+    if (g.s === 'lobby') {
+      app.innerHTML = `<h1>Who's the class leader?</h1><div class="info">When the order says <b>Take one step back</b>, tap the button. The fastest half is safe each round. Tap on any other order and you're too early.</div><button class="volb" id="vol">${vol ? 'Tap again to take the job' : 'I volunteer'}</button>${bot}`;
+      $('#vol').onclick = () => { if (vol) net.send({ t: 'g', go: 'vol' }); else { vol = true; render(); } }; return;
+    }
+    if (g.n !== gt.n) gt = { n: g.n };
+    if (g.s === 'go' && g.real && !gt.t0) gt.t0 = performance.now();
+    const over = g.s !== 'go', txt = gt.sent || '';
+    app.innerHTML = `<div class="order">${over ? 'You\'re still in. Get ready.' : esc(g.say)}</div><button class="stepb" id="step"${gt.sent || over ? ' disabled' : ''}>Step back</button><p class="gsay">${txt}</p>${bot}`;
+    $('#step').onpointerdown = (e) => { e.preventDefault(); if (gt.sent) return; const ms = gt.t0 ? performance.now() - gt.t0 : 0, early = ms < 100; gt.sent = early ? 'Too early' : (ms / 1000).toFixed(2) + ' seconds'; net.send({ t: 'g', go: 'tap', n: g.n, early, ms: Math.round(ms) }); render(); };
+    $('#step').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) $('#step').onpointerdown(e); };
+  }
+
   function render() {
     const app = $('#app'); window.SQUADRON_PATCH = S && S.patch;
     if (code.length < 4) {
@@ -64,6 +84,7 @@
       $('#other').onclick = () => { location.search = ''; }; return; }
     if (!S.me.char) return who.render(app, S);
     who.reset();
+    if (S.g) { xn = null; return game(app, S.g); }
     const q = S.q; let h;
     if (q && S.phase === 'open' && S.mine == null) h = `<h1>${md(q.prompt)}</h1>${q.info ? `<div class="info">${md(q.info)}</div>` : ''}${S.recall ? `<div class="recall"><small>${esc(S.recall[0])}</small>${S.recall[1] ? `<b>${esc(S.recall[1])}</b>` : '<span>You didn\'t send one earlier, so think of one now.</span>'}</div>` : ''}${ASK[q.type].html(q)}<button class="big-btn" id="lock">Lock it in</button>`;
     else if (q && S.phase !== 'reveal') h = `<div class="wait"><div class="big">${S.mine != null ? 'Locked in' : 'Time\'s up'}</div><p>${esc(S.mineText || 'You didn\'t get one in this time.')}</p></div>`;

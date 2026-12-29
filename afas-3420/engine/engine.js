@@ -46,6 +46,9 @@
  *   the lesson's own explore.js, something to tap or slide on their own (the lesson sets explore: <version> to load it).
  *   corner: a picture for the top right corner, like the person asking.
  *   below: true on an ask with explore keeps that piece on phones under the question while it's open (Captain Russell, 29 Dec 2026).
+ *   S.game({ view(cid), msg(cid, m) }) hands the phones to a slide's own live game (game: true on that slide): view is what one phone
+ *   shows (phone.js game()), msg is what it sends back; the next slide ends it. S.confetti(el) drops confetti (29 Dec 2026, class leader).
+ *   sheet: { title, sub } on a signup adds a Print the list button (who has which date, open dates, and who has none).
  *   S.phones(id) opens a piece on phones partway through a slide, so they don't give a reveal away (leave explore off that slide).
  *   S.answers(id) gives [{p, v}] for an earlier ask, so a later slide can use what the class said.
  *
@@ -119,6 +122,7 @@
           if (R.phase === 'reveal') st.res = { poll: !q.scored || q.free || !L.points, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
         }
         if (R.x && (!q || q.below || R.phase !== 'open' || a)) st.x = { id: R.x, lesson: L.id, v: L.explore };   // something to look around in; during an open question only with below: true, and then under it
+        if (R.g) st.g = R.g.view(cid);
         return st;
       }
       R.push = () => { if (R.net) Object.keys(R.players).forEach((cid) => { if (!R.players[cid].bot) R.net.send(cid, view(cid)); }); };
@@ -127,7 +131,8 @@
           onStatus(s) { R.status = s; changed(); }, onOpen() { R.push(); },
           onMsg(cid, m) {
             if (!m || !m.t) return;
-            const p = R.players[cid] || (R.players[cid] = { score: 0, ans: {} });
+            const p = R.players[cid] || (R.players[cid] = { score: 0, ans: {} }); p.seen = Date.now();
+            if (m.t === 'g') { if (R.g && p.char) R.g.msg(cid, m); return; }
             if (m.t === 'pick' && !p.char) {
               const id = String((m.team || [])[0] || ''), c = CH.get(id);
               if (c && !taken().includes(id)) { p.char = id; p.name = c.kind === 'guest' ? String((m.names || [])[0] || '').trim().slice(0, 24) || c.name : c.name; p.joined = Date.now(); save(); R.push(); changed(); return; }
@@ -254,8 +259,7 @@
     }
     // the winner of a final vote: its card glows, its picture jumps, and confetti falls over the slide (Captain Russell, 29 Dec 2026)
     function cheer(c) {
-      const L = c.closest('.layer'), d = document.createElement('div'); d.className = 'confetti'; d.innerHTML = bits(); L.appendChild(d);
-      c.classList.add('cheer'); setTimeout(() => d.remove(), 4200);
+      S.confetti(c.closest('.layer')); c.classList.add('cheer');
     }
     // the room's picks for a pick question, best first: an earlier pick counts for more
     function top(qid) { const q = ASKS.find((x) => x.qid === qid), s = q.opts.map(() => 0); answers(qid).forEach((a) => a.v.forEach((x, i) => { s[x] += q.opts.length * 2 - i; })); return s.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, q.n).map((x) => x[1]); }
@@ -282,6 +286,7 @@
         <div class="abs qcd" style="left:90px;width:1420px;top:330px" hidden><b></b><span>Get your phones ready</span></div>
         <div class="abs qclock" style="left:1418px;top:762px" hidden><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle class="arc" cx="50" cy="50" r="44" pathLength="100"/></svg><b></b></div>`;
       const body = $('.qbody', el), cnt = $('.cnt', el), faces = $('.faces', el), clk = $('.qclock', el), cd = $('.qcd', el);
+      if (q.sheet) { el.insertAdjacentHTML('beforeend', '<button type="button" class="abs prt" hidden>Print the list</button>'); $('.prt', el).onclick = (e) => { e.stopPropagation(); e.target.blur(); printSheet(q); }; }
       let hold = true, clkT = 0, cdT = [], go = null, last = '';
       const stopClock = () => { clearInterval(clkT); clk.hidden = true; };
       const startClock = () => {
@@ -295,6 +300,7 @@
       const paint = () => {
         if (hold || ROOM.q !== q) return;
         const all = ROOM.list().length, A = answers(q.qid), rev = ROOM.phase === 'reveal';
+        if (q.sheet) $('.prt', el).hidden = !A.length;
         cnt.textContent = rev ? '' : (ROOM.phase === 'locked' ? 'Time\'s up. ' : '') + `${A.length} of ${all} in`;
         if (rev || q.live) faces.innerHTML = '';   // a live wall already shows who's in
         else { const have = new Set($$('img', faces).map((x) => x.dataset.cid)); A.sort((a, b) => a.t - b.t).forEach((a) => { if (!have.has(a.p.cid)) { faces.insertAdjacentHTML('beforeend', face(a.p, 34)); faces.lastElementChild.dataset.cid = a.p.cid; } }); }
@@ -332,6 +338,17 @@
       };
     }
 
+    // the sign-up as one printed page: every date with its name, a line to write in on an open one, and who still needs one
+    function printSheet(q) {
+      const R = (root.D250_ROSTER || {}).people || {}, nm = (p) => { const r = R[p.char]; return r ? r[0] + ', ' + r[1] : p.name; }, cl = (p) => ((R[p.char] || [])[2] || '').replace(/^AS/, 'AS '), A = answers(q.qid), has = new Set(A.map((a) => a.p.char));
+      const day = (o) => Date.parse(o.replace(/ \(.*\)$/, '').replace(/^\w+ /, '') + ' 2027') || 0;
+      const rows = q.opts.map((o, i) => [o, i]).sort((a, b) => day(a[0]) - day(b[0])).map(([o, i]) => { const a = A.filter((x) => x.v === i).map((x) => x.p), n = Math.max(a.length, (q.caps || [])[i] || 1); return Array.from({ length: n }, (_, k) => `<tr><td>${k ? '' : esc(o.replace(/ \(.*\)$/, ''))}</td><td>${a[k] ? esc(nm(a[k])) : ''}</td><td>${a[k] ? esc(cl(a[k])) : ''}</td><td></td></tr>`).join(''); }).join('');
+      const no = [...new Set(ROOM.list().filter((p) => !has.has(p.char)).map(nm).concat(Object.keys(R).filter((k) => R[k][2] === 'AS300' && !has.has(k)).map((k) => R[k][0] + ', ' + R[k][1])))].sort(), lead = ROOM.done.leader;
+      let d = $('#sheet'); if (!d) { d = document.createElement('div'); d.id = 'sheet'; document.body.appendChild(d); }
+      d.innerHTML = `<h1>${esc(q.sheet.title)}</h1><p>${esc(q.sheet.sub)}${lead && lead.name ? ' · Class Leader: ' + esc(lead.name) : ''}</p><table><thead><tr><th>Date</th><th>Name</th><th>Class</th><th>Topic</th></tr></thead><tbody>${rows}</tbody></table>${no.length ? `<p><b>No date yet (${no.length}):</b> ${no.map(esc).join('; ')}</p>` : ''}${ROOM.list().some((p) => p.bot) ? '<p><b>Practice copy: test players are in this list.</b></p>' : ''}`;
+      window.print();
+    }
+
     // ====================================================================== ready-made slides
     let PARTS = [], SL = [], RANKS = [];
     const rankOf = (pts) => RANKS.filter((r) => pts >= r.at).pop() || RANKS[0];
@@ -344,6 +361,8 @@
     };
     const S = {
       ask, answers, top, runoff, face, esc, md, svg, clicky, room: ROOM,
+      game(g) { ROOM.g = g; ROOM.push(); engage(); },
+      confetti(el) { const d = document.createElement('div'); d.className = 'confetti'; d.innerHTML = bits(); el.appendChild(d); setTimeout(() => d.remove(), 4200); },
       phones(id) { ROOM.x = id || null; ROOM.push(); ROOM.changed(); },
       slide: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
       // the last slide of every lesson: what's next, then the discussion post schedule (post = the number of the one coming due). A Monday lesson has no post: give it think = [question, line under it] instead
@@ -431,7 +450,7 @@
     let cur = -1, api = null, layer = null, sub = 0, autoT = 0, back = false, sweepNow = null;
     function draw(k) {
       const s = SL[k]; clearTimeout(autoT); sub = 0;
-      ROOM.x = s.explore || null;
+      ROOM.x = s.explore || null; ROOM.g = null;
       if (api && api.leave) api.leave();
       scene(s.sec, s.id === 'title');
       const old = layer; if (old) { old.classList.remove('on'); setTimeout(() => old.remove(), 460); }
@@ -445,7 +464,7 @@
       try { history.replaceState(null, '', '#' + (k + 1)); } catch (e) {}
       engage(); if (root.AFASEdit) root.AFASEdit.apply();
     }
-    function engage() { const s = SL[cur], e = $('#engage'), t = !s ? '' : s.id === 'join' ? 'Join on your phone' : s.ask && ROOM.phase === 'open' ? 'Answer on your phone' : ROOM.x && !s.ask ? 'Try it on your phone' : ''; e.hidden = !t; if (t && e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 24) + `<span>${t}</span>`; } }
+    function engage() { const s = SL[cur], e = $('#engage'), t = !s ? '' : s.id === 'join' ? 'Join on your phone' : s.ask && ROOM.phase === 'open' ? 'Answer on your phone' : s.game && !(ROOM.g && ROOM.g.over && ROOM.g.over()) ? 'Play on your phone' : ROOM.x && !s.ask ? 'Try it on your phone' : ''; e.hidden = !t; if (t && e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 24) + `<span>${t}</span>`; } }
     ROOM.listeners.push(() => { if (api && api.room) api.room(); engage(); badge(); });
     const badge = () => { $('#roomBadge').innerHTML = `<i class="${ROOM.status}"></i>Room <b>${ROOM.code}</b> · ${ROOM.list().length} joined`; };
     function sweep(sec, then) {
@@ -460,8 +479,8 @@
     function finish() { stage.getAnimations({ subtree: true }).forEach((a) => { try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch (e) {} }); }
     function next() { if (sweepNow) { sweepNow(); return; } finish(); if (api && api.next && api.next()) { sub++; return; } go(cur + 1, true); }
     // Back undoes a slide's own clicks first, and lands on the last click of the slide before; phone activities don't rewind
-    function seek(n) { back = true; draw(cur); if (!SL[cur].ask) { let i = 0; while ((n < 0 || i < n) && i < 60 && api.next && api.next()) i++; sub = i; } back = false; finish(); }
-    function prev() { if (sweepNow) sweepNow(); if (sub > 0 && !SL[cur].ask) { seek(sub - 1); return; } if (cur > 0) { cur--; seek(-1); } }
+    function seek(n) { back = true; draw(cur); if (!SL[cur].ask && !SL[cur].game) { let i = 0; while ((n < 0 || i < n) && i < 60 && api.next && api.next()) i++; sub = i; } back = false; finish(); }
+    function prev() { if (sweepNow) sweepNow(); if (sub > 0 && !SL[cur].ask && !SL[cur].game) { seek(sub - 1); return; } if (cur > 0) { cur--; seek(-1); } }
     function autoSpin() { clearTimeout(autoT); if (back) return; const k = cur; autoT = setTimeout(() => { if (cur === k && ROOM.list().length) spin(); }, 900); }
 
     // ---- the wheel: nobody is picked twice until everyone has had a turn
