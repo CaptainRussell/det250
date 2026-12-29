@@ -47,7 +47,7 @@
     no: 1, // the lesson's number, on the title and join slides, the phones and its card on Lessons
     name: 'A Leader of Character',
     stakes: 'Who you choose for command impacts the rest of the semester.',
-    explore: 10, // explore.js: what phones can look around in on the slides below
+    explore: 11, // explore.js: what phones can look around in on the slides below
     accent: '#4ea8ff',
     photos: ['f22', 'c17', 'hangar', 'f35', 'tanker', 'b2'], // the aircraft behind each part
     objectives: [
@@ -98,9 +98,9 @@
 
       { name: 'Looking Ahead', line: 'Where we\'re headed, and your advocacy briefing', take: 'Your briefing takes a side and runs 5 to 9 minutes', slides: [
         { id: 'road', notes: 'One block per click. The next click pulls up the course calendar from the syllabus.', build: road },
-        S.slide('points', { explore: 'grade', kicker: 'This semester', title: 'Where your 100 points come from', html: `<div class="abs pts" style="left:90px;top:215px;width:1420px">${[['Participation', 10, ''], ['Discussion posts', 10, ''], ['Wargaming', 20, '1 and 3 Feb'], ['Practicum', 20, '22 and 24 Mar'], ['Advocacy briefing', 20, 'the date you pick today'], ['Final reflection', 20, 'due 10 May at 1200']].map(([n, p, w], i) => `<div class="in" style="--d:${0.2 + i * 0.15}"><b>${n}</b><span style="--w:${p * 5}%">${p}<small>${w}</small></span></div>`).join('')}</div>` }),
+        S.slide('points', { kicker: 'This semester', title: 'Where your 100 points come from', html: `<div class="abs pts" style="left:90px;top:215px;width:1420px">${[['Participation', 10, ''], ['Discussion posts', 10, ''], ['Wargaming', 20, '1 and 3 Feb'], ['Practicum', 20, '22 and 24 Mar'], ['Advocacy briefing', 20, 'the date you pick today'], ['Final reflection', 20, 'due 10 May at 1200']].map(([n, p, w], i) => `<div class="in" style="--d:${0.2 + i * 0.15}"><b>${n}</b><span style="--w:${p * 5}%">${p}<small>${w}</small></span></div>`).join('')}</div>` }),
         // Holm Center Form 6, his blank copy: the whole form, then close-ups of the rows with the Outstanding column and the points, then the back
-        S.beats('form6', { explore: 'form6', kicker: 'Your advocacy briefing', title: 'Holm Center Form 6', notes: 'This is the form I grade from. Each close-up shows the Outstanding column. The 100 points here become your 20 points in the course.', beats: [
+        S.beats('form6', { kicker: 'Your advocacy briefing', title: 'Holm Center Form 6', notes: 'This is the form I grade from. Each close-up shows the Outstanding column. The 100 points here become your 20 points in the course.', beats: [
           ['The form', `<div class="f6all"><ul><li>You pick the topic</li><li>5 to 9 minutes</li><li>3 or more credible sources</li></ul><img src="art/form6-front.webp" alt="Holm Center Form 6, Briefing Evaluation Sheet, front"><img src="art/form6-back.webp" alt="Holm Center Form 6, back: mandatory requirements, overall score and comments"></div>`],
           F6('Content', 'v1', 341, 681, 'Introduction, 4 points, and Body, 20 points'), F6('Content', 'v2', 681, 1041, 'References, 10 points, and Summary, 4 points'), F6('Delivery', 'v3', 1041, 1268, 'Verbal expression, 16 points'), F6('Delivery', 'v4', 1268, 1569, 'Movement, gestures and animation, 16 points, and Eye contact, 10 points'), F6('Organization', 'v5', 1569, 1931, 'Clarity, 12 points, and Slides, 8 points'),
           ['Mandatory', '<img class="f6req" src="art/form6-req.webp" alt="Mandatory requirements, minus 21 points for each Unsatisfactory: met objective, time, organization, prepared briefing and professional conduct">']] }),
