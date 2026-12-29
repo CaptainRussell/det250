@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  const Q = SQUADRON, P = Q.people, ART = '../squadron/art/', ST = AFASStory, PATHS = AFASPaths, pic = (k) => `${ART}${k}.svg`, nm = (k) => `${P[k].rank} ${P[k].last}`;
+  const Q = SQUADRON, P = Q.people, ART = '../squadron/art/', ST = AFASStory, PATHS = AFASPaths, pic = (k) => ART + Q.pic(k), nm = (k) => `${P[k].rank} ${P[k].last}`;
   const ic = (d, px) => `<svg viewBox="0 0 24 24" width="${px || 56}" height="${px || 56}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const head = (k, t) => `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">${k}</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">${t}</h1>`;
   const deck = () => window.AFASDeck, esc = (s) => deck().esc(s);
@@ -61,7 +61,7 @@
     name: 'Leadership',
     points: true,
     stakes: 'The top score is in charge when things go wrong tonight.',
-    explore: 2,
+    explore: 3,
     accent: '#7cc4ff',
     photos: ['f35', 'kc46', 'rq4', 'hangar', 'c17'],
     objectives: [{ kind: 'Cognitive', text: 'Understand the meta-leadership theory.', sob: ['Describe the three dimensions of the meta-leadership model.', 'Recall the steps in the POP-DOC model.'] }],
@@ -69,7 +69,7 @@
       { name: 'Start', slides: [S.join(), S.rules(), S.title(), S.objectives(), S.overview()] },
 
       { name: 'The Night Shift', line: 'Your new commander, and who\'s on duty tonight', take: 'In a crisis, most of us think of one person to call', slides: [
-        { id: 'recap', notes: 'The commander they hired in lesson 1. If the wrong one shows, tap the right one at the bottom.', build: recap },
+        { id: 'recap', notes: 'The commander they hired in lesson 1. If the wrong commander or patch shows, tap the right one at the bottom.', build: recap },
         S.slide('night', { explore: 'crew', kicker: 'Monday night at the 250th', title: 'You\'re 2d Lt Blake', notes: 'Everyone plays Blake from here on. This is the whole night crew, and Blake is the only officer in the building.', html: `<div class="abs night" style="left:90px;top:210px;width:1420px"><div class="me in" style="--d:.2"><img src="${pic('blake')}" alt=""><div><p>You've been in the job for eight weeks.</p><p>You're the only officer in the building.</p></div></div><div class="crew7">${['diaz', 'nash', 'long', 'lind', 'snow', 'holt'].map((k, i) => `<div class="in" style="--d:${0.5 + i * 0.12}"><img src="${pic(k)}" alt=""><b>${nm(k)}</b><span>${P[k].trait}</span></div>`).join('')}</div></div>` }),
         S.ask('first', { type: 'words', kicker: '2217', prompt: 'The lights go out, and half the screens go dark. **Who do you call first?**', max: 24, secs: 45, spin: 'Who are you calling, and why them?', task: 'Who first?', notes: 'No help from the lesson yet. We come back to these at the end. Click one to take it off the wall.', bots: ['Maj Reyes', 'Maj Reyes', 'My commander', 'The power company', 'Capt Mercer', 'Civil engineers', 'My commander', 'TSgt Diaz', 'The command post', 'My mom'] }),
       ] },
@@ -122,8 +122,10 @@
   function recap(el) {
     const draw = () => { const k = ST.get('cc'), p = k && P[k], s = k && Q.style[k];
       el.innerHTML = head('Last time at the 250th', k ? 'You hired a commander' : 'Who did you hire?') + (k ? `<div class="abs boss" style="left:90px;top:215px;width:1420px"><img class="in" src="${pic(k)}" alt="" style="--d:.15"><div><h2 class="in" style="--d:.25">Lt Col ${p.last}</h2><blockquote class="in" style="--d:.4">“${s.line}”</blockquote><p class="in" style="--d:.55">${s.is}</p></div></div>` : '')
+        + (k ? `<div class="abs pts2" data-stay><span>${Q.patchNow() ? 'And picked the patch' : 'Which patch did you pick?'}</span>${Object.keys(Q.patches).map((c) => `<button type="button" data-pt="${c}" class="${c === Q.patchNow() ? 'on' : ''}" aria-label="${Q.patches[c].name}"><img src="${ART}patch-${c}.svg" alt=""></button>`).join('')}</div>` : '')
         + `<div class="abs ccs${k ? ' small' : ''}" data-stay>${Q.ccs.map((c) => `<button type="button" data-cc="${c}" class="${c === k ? 'on' : ''}"><img src="${pic(c)}" alt=""><span>Lt Col ${P[c].last}</span></button>`).join('')}</div>`;
-      el.querySelectorAll('[data-cc]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); ST.set('cc', b.dataset.cc); draw(); }; }); };
+      el.querySelectorAll('[data-cc]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); ST.set('cc', b.dataset.cc); draw(); }; });
+      el.querySelectorAll('[data-pt]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); ST.set('patch', b.dataset.pt); draw(); }; }); };
     draw(); return {};
   }
 

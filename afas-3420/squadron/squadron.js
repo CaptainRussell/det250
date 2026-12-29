@@ -10,14 +10,29 @@
  * badge: career field badge on the portrait, art/badge/<name>.png (-ocp = sewn on). Senior or master goes with time in the job.
  * tab: duty identifier on the left sleeve, from the Air Force's own list; without one the badge decides (CYBER, COMM or ISR).
  * cmd: 1 for a commander, who wears the Commander's Insignia over the name tape. patch: another unit's patch on the right sleeve
- * (art/<name>.svg); without one it is the 250th's owl.
+ * (art/<name>.svg); without one it is whichever patch the class picks (`patches` below).
  * look: skin 0 to 6, hair style, hc hair color, sex, and any of glasses, mus, beard, old, frk (freckles), jaw, wide, mood, bg, civ, build (skinny, slim, athletic, buff, stocky, heavy), up (height).
  */
 window.SQUADRON = {
   name: '250th Cyberspace Operations Squadron', short: '250 COS', base: 'JBSA-Lackland, Texas',
   mission: 'Hunts for intruders on military networks and gets them out.',
   cc: null, // the class picks on 20 Jan: 'hayes', 'cole' or 'price'
+  patch: null, // the class picks on 20 Jan too: a key of `patches`
   ccs: ['hayes', 'cole', 'price'],
+  // the six patch ideas (Captain Russell, 29 Dec 2026), drawn by tools/squadron-patch.mjs. by: who proposed it, and their pitch. on: what's in
+  // the picture. con: what someone else says about it. won, lost: what the proposer says after the vote
+  patches: {
+    owl: { name: 'Owl', motto: 'Oculi in Tenebris', en: 'Eyes in the dark', on: 'The lines behind it are our network.', by: 'long', pitch: 'We\'re here at 0300 when everybody else is asleep. An owl fits us.', con: ['quinn', 'It looks like a stuffed animal.'], won: 'I\'m putting one on my coffee mug tonight.', lost: 'That\'s fine. The owl\'s going in my next book.' },
+    spider: { name: 'Spider', motto: 'Omne Filum Sentimus', en: 'We feel every thread', on: 'The web is our network, and the bolt is for cyber.', by: 'bell', pitch: 'A spider knows when anything touches its web. That\'s our whole job.', con: ['dixon', 'Half my flight won\'t wear a spider.'], won: 'It\'s going in my next game too.', lost: 'It\'s okay. I\'ve got 40 other things to work on.' },
+    wolf: { name: 'Wolf', motto: 'Semper Venamur', en: 'We are always hunting', on: 'One bolt for Alpha Flight and one for Bravo.', by: 'hunt', pitch: 'We hunt for intruders as a team, and so do wolves. Easy.', con: ['ellis', 'I already have a lot of wolves in my files.'], won: 'Told you. I\'ve got it.', lost: 'Can we get a recount?' },
+    octopus: { name: 'Octopus', motto: 'Multae Manus Una Mens', en: 'Many hands, one mind', on: 'Eight arms for all the jobs we do, and a bolt for cyber.', by: 'moss', pitch: 'Everybody here does about eight jobs. And look at that smile!', con: ['reyes', 'Colonel Frank has to look at that smile in every briefing.'], won: 'It\'s smiling at everybody! Look at it!', lost: 'Aw. Can I at least keep the drawing?' },
+    raven: { name: 'Raven', motto: 'Audimus Omnia', en: 'We hear everything', on: 'It has a bolt of cyber in its claws.', by: 'lane', pitch: 'Ravens are smart, they listen, and they remember faces.', con: ['hicks', 'It\'s likely a crow. I said likely.'], won: 'I\'ll teach everybody how to say the Latin.', lost: 'What made you pick that one? I\'m just curious.' },
+    cobra: { name: 'Cobra', motto: 'Silentio Ferimus', en: 'We strike in silence', on: 'One bolt for Alpha Flight and one for Bravo.', by: 'nash', pitch: 'Nobody forgets a cobra. Other squadrons will want to trade for it.', con: ['shaw', 'We find intruders. Show me where it says we strike.'], won: 'Stickers are already ordered. Relax, I\'m kidding.', lost: 'I already ordered 40 of them. Relax, I\'m kidding.' },
+  },
+  // people from outside the squadron, with portraits like everyone else's but not on the org chart
+  others: {
+    ellis: { rank: 'Ms.', first: 'Ruth', last: 'Ellis', title: 'Wing Historian', des: 'HO', look: { sex: 'F', skin: 5, hair: 'bun', hc: 5, old: 2, glasses: 1, civ: 'cardigan', mood: 'smile', build: 'slim', up: -3 } },
+  },
   // how each possible commander leads: used by every later lesson, so keep them true to officers.js in lesson 1
   style: {
     hayes: { line: 'What\'s the number?', is: 'Results first. Decides fast and usually alone, and posts every flight\'s numbers by the front door.', miss: 'Puts the mission ahead of people, his own family included, and hears about their problems last.' },
@@ -76,3 +91,6 @@ window.SQUADRON = {
     lane: { rank: 'SrA', badge: 'intel-basic', first: 'Gia', last: 'Lane', title: 'Intelligence Analyst', des: 'DOB', boss: 'hicks', flight: 'b', sec: 'Intelligence', duties: ['Tracks the groups that target military networks'], about: 'Speaks Russian and Italian.', trait: 'Curious about everyone', says: 'Where did you grow up?', off: 'Learning Korean from TV dramas. It\'ll be her fourth language.', ties: { webb: 'Teaches her phrases for her calls to Korea', hicks: 'Tries to make him say certain' }, look: { sex: 'F', skin: 3, hair: 'bob', hc: 0, up: -6 } },
   },
 };
+// the patch in use: what the presenter's screen told a phone, else what this computer remembers from lesson 1, else `patch` above
+window.SQUADRON.patchNow = function () { const k = window.SQUADRON_PATCH || (window.AFASStory && AFASStory.get('patch')) || this.patch; return this.patches[k] ? k : null; };
+window.SQUADRON.pic = function (id) { const k = this.patchNow(); return id + '.svg' + (k ? '#' + k : ''); };

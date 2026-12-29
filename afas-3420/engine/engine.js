@@ -25,7 +25,7 @@
  *     slider  min, max, step, unit, ans, tol, why, ticks           a scored guess; closest scores most
  *     vote    opts, pics, subs, facts  no right answer; the voters' faces land under what they picked. facts: a list per option
  *                                      that stays on the card before and after the vote (start a line with * to mark it new)
- *                                      now: a function giving { prompt, opts, subs } for a vote that depends on earlier picks (lesson 2's branches)
+ *                                      now: a function giving { prompt, opts, subs, pics } for a vote that depends on earlier picks (lesson 2's branches)
  *     stand   ends: [left, right]      no right answer; faces line up between two ends
  *     words   max, long                everyone types something; it goes up on a wall (click one to take it down)
  *     signup  opts, caps               first come, first served; a full one greys out on every phone
@@ -33,6 +33,9 @@
  *     sort    groups, cards: [[text, group index]], why            put each card in a group
  *     deal    groups, cards: [[text, group index, picture, name]], why   like sort, but every phone is dealt just one card to read out and place
  *     pick    opts, n, groups, in (the group of each)              no right answer; everyone picks n in order, and the room's top n light up (S.top(id) gives them)
+ *     rank    opts, pics, subs, n, keep, tie, tieBy, info         ranked ballot with an instant runoff (Captain Russell, 29 Dec 2026): everyone ranks their top n;
+ *                                      each click then knocks out last place, and its votes move to those voters' next choice, until keep are left (1: a winner).
+ *                                      tie(): option numbers, best first, for whoever breaks ties; tieBy(): their name. S.runoff(id).order is every option, best first
  *     link    groups, max                                          type something short and put it under one of the groups
  *   free: true on a scored kind shows the right answer but gives no points and no question number.
  *   info may be a function, for something only known on the day.
@@ -102,6 +105,7 @@
       function view(cid) {
         const p = R.players[cid] || {}, q = R.q, a = q && p.ans && p.ans[q.qid];
         const st = { t: 'state', lesson: LN, accent: L.accent, taken: taken().filter((c) => c !== p.char), phase: R.phase, me: { char: p.char || null, name: p.name || '', score: L.points ? p.score || 0 : null } };
+        if (root.SQUADRON) st.patch = root.SQUADRON.patchNow();   // so the portraits on phones wear it too
         if (q) {
           st.q = q.phone; if (q.full) st.full = q.full(); if (q.deal) st.deal = q.deal(cid); st.mine = a ? a.v : null; st.mineText = a ? q.say(a.v) : '';
           if (R.phase === 'reveal') st.res = { poll: !q.scored || q.free || !L.points, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
@@ -194,10 +198,48 @@
         bot: () => { const w = (q.lean || q.opts.map(() => 1)).map((x, i) => [Math.random() ** (1 / x), i]).sort((a, b) => b[0] - a[0]); return w.slice(0, q.n).map((x) => x[1]); },
         draw: (A, rev) => { const T = top(q.qid), c = q.opts.map((_, i) => A.filter((a) => a.v.includes(i)).length), mx = Math.max(1, ...c), one = (o, i) => { const k = T.indexOf(i); return `<div class="pc${rev && k >= 0 ? ' on' : ''}${rev && k < 0 ? ' off' : ''}">${rev ? `<i style="width:${c[i] / mx * 100}%"></i>` : ''}${rev && k >= 0 ? `<b>${k + 1}</b>` : ''}<span>${esc(o)}</span>${rev ? `<em>${c[i]}</em>` : ''}</div>`; };
           return q.groups ? `<div class="picks grp" style="grid-template-columns:repeat(${q.groups.length},1fr)">${q.groups.map((g, k) => `<section><h3>${esc(g)}</h3>${q.opts.map((o, i) => (q.in[i] === k ? one(o, i) : '')).join('')}</section>`).join('')}</div>` : `<div class="picks">${q.opts.map(one).join('')}</div>`; } }),
+      rank: (q) => ({ send: { opts: q.opts, n: q.n, pics: (q.pics || []).map((p) => new URL(p, location.href).href) }, clean: (v) => (Array.isArray(v) && v.length === q.n && new Set(v.map(Number)).size === q.n && v.every((x) => q.opts[+x] != null) ? v.map(Number) : null), say: (v) => 'Your ballot: ' + v.map((x, i) => `${i + 1}. ${q.opts[x]}`).join(', '),
+        bot: () => (q.lean || q.opts.map(() => 1)).map((x, i) => [Math.random() ** (1 / x), i]).sort((a, b) => b[0] - a[0]).slice(0, q.n).map((x) => x[1]),
+        draw: (A, rev) => { if (rev) { q.run = runoff(q.qid); if (q.at == null) q.at = q.run.outs.length; }
+          return `<div class="votes rank">${q.opts.map((o, i) => `<div class="vote" data-i="${i}">${q.pics ? `<img src="${esc(q.pics[i])}" alt="">` : ''}<b>${esc(o)}</b>${q.subs && !rev ? `<small>${esc(q.subs[i])}</small>` : ''}${rev ? '<span class="n"></span><div class="fs"></div>' : ''}</div>`).join('')}</div>${rev ? '<div class="rkcap"><p></p><div class="fs"></div></div>' : ''}`; },
+        after(body) { rankShow(q, body, true); },
+        step(body) { if (q.wait) { q.wait(); return true; } if (q.at >= q.run.outs.length) return false; q.at++; rankShow(q, body); return true; } }),
       link: (q) => ({ live: true, redraw: true, send: { groups: q.groups, max: q.max || 28 }, clean: (v) => { const t = Array.isArray(v) ? String(v[0] || '').replace(/\s+/g, ' ').trim().slice(0, q.max || 28) : ''; return t && q.groups[+v[1]] ? [t, +v[1]] : null; }, say: (v) => '“' + v[0] + '” under ' + q.groups[v[1]],
         bot: () => { const b = (q.bots || [['Test answer', 0]]); return b[rnd(b.length)]; },
         draw: (A) => { const off = ROOM.done['x-' + q.qid] || {}; return `<div class="links" style="grid-template-columns:repeat(${q.groups.length},1fr)">${q.groups.map((g, i) => { const a = A.filter((x) => x.v[1] === i && !off[x.p.cid]).sort((x, y) => x.t - y.t); return `<section class="${a.length > 7 ? 'lots' : ''}"><h3>${esc(g)}</h3><div>${a.map((x) => `<div class="wd" data-cid="${esc(x.p.cid)}">${face(x.p, 32)}<span>${esc(x.v[0])}</span></div>`).join('')}</div></section>`; }).join('')}</div>`; } }),
     };
+    // instant runoff: hold[k] is who stands behind each option once k of them are out; outs is who went out, in order, and whether it took a tie-break
+    function runoff(qid) {
+      const q = ASKS.find((x) => x.qid === qid), A = answers(qid).filter((a) => Array.isArray(a.v)), T = q.tie ? q.tie() : q.opts.map((_, i) => i), keep = q.keep || 1, hold = [], outs = []; let live = q.opts.map((_, i) => i);
+      const tally = () => { const h = q.opts.map(() => []); h.used = []; A.forEach((a) => { const c = a.v.find((x) => live.includes(x)); (c == null ? h.used : h[c]).push(a.p); }); return h; };
+      for (hold.push(tally()); live.length > keep;) {
+        const h = hold[hold.length - 1], lo = Math.min(...live.map((i) => h[i].length)), last = live.filter((i) => h[i].length === lo), i = last.sort((a, b) => T.indexOf(b) - T.indexOf(a))[0];
+        outs.push({ i, tied: last.length > 1 && lo > 0, over: last.slice(1) }); live = live.filter((x) => x !== i); hold.push(live.length > 1 ? tally() : h);
+      }
+      const end = hold[hold.length - 1]; live.sort((a, b) => end[b].length - end[a].length || T.indexOf(a) - T.indexOf(b));
+      return { hold, outs, live, order: live.concat(outs.map((o) => o.i).reverse()), votes: A.length };
+    }
+    // put a ranked vote's cards where they stand after q.at of them are out; the faces of the one that just left travel to their next choice
+    function rankShow(q, body, quiet) {
+      const R = q.run, k = q.at, h = R.hold[k], gone = R.outs.slice(0, k).map((o) => o.i), end = k === R.outs.length, was = k && R.outs[k - 1], N = q.opts.length, nth = (n) => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
+      const card = (i) => $(`.vote[data-i="${i}"]`, body), cap = $('.rkcap p', body), used = $('.rkcap .fs', body), nm = (i) => 'the ' + q.opts[i].toLowerCase(), by = q.tieBy ? q.tieBy() : '';
+      q.opts.forEach((_, i) => { const c = card(i), at = gone.indexOf(i), won = end && at < 0; c.classList.toggle('out', at >= 0); c.classList.toggle('top', won); if (at >= 0) $('.n', c).textContent = nth(N - at); });
+      const settle = (slide) => {
+        const put = (p, box) => { let im = $(`img[data-cid="${CSS.escape(p.cid)}"]`, body); if (im && im.parentNode === box) return; const a = im && im.getBoundingClientRect();
+          if (!im) { box.insertAdjacentHTML('beforeend', face(p, 32)); im = box.lastElementChild; im.dataset.cid = p.cid; im.style.animationDelay = (box.children.length * 0.06).toFixed(2) + 's'; if (quiet && k) im.style.animation = 'none'; return; }
+          box.appendChild(im); im.style.animation = 'none'; if (!slide || reduce) return;
+          const b = im.getBoundingClientRect(), z = body.getBoundingClientRect().width / body.offsetWidth || 1; im.style.position = 'relative'; im.style.zIndex = 9;
+          im.animate([{ transform: `translate(${(a.left - b.left) / z}px,${(a.top - b.top) / z}px)` }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.3,.7,.2,1)' }).onfinish = () => { im.style.zIndex = ''; }; };
+        q.opts.forEach((_, i) => { const c = card(i); h[i].forEach((p) => put(p, $('.fs', c))); if (!gone.includes(i)) $('.n', c).textContent = h[i].length; });
+        h.used.forEach((p) => put(p, used)); used.classList.toggle('on', h.used.length > 0);
+      };
+      const done = was ? h.used.length - R.hold[k - 1].used.length : 0, n = was ? R.hold[k - 1][was.i].length - done : 0, tie = was && was.tied && by ? `Tied for last, so ${by} drops ${nm(was.i)}.` : '';
+      cap.textContent = !was ? 'First choices. Last place goes out, and those votes move to their next choice.'
+        : end && R.live.length === 1 ? (was.tied ? `A tie, ${h[R.live[0]].length} to ${h[was.i].length}. ${by} breaks it and picks ${nm(R.live[0])}.` : `${nm(R.live[0]).replace('t', 'T')} wins, ${h[R.live[0]].length} to ${h[was.i].length}.`)
+        : `${tie || nm(was.i).replace('t', 'T') + ' is out.'}${n ? (n === 1 ? ` ${done ? 'One' : 'That'} vote moves to its next choice.` : ` ${done ? n : 'Those ' + n} votes move to each voter's next choice.`) : ''}${done ? ` ${done} ${done === 1 ? 'voter has' : 'voters have'} no picks left.` : ''}`;
+      if (quiet || !was || reduce) return settle(false);
+      const t = setTimeout(() => q.wait && q.wait(), 700); q.wait = () => { clearTimeout(t); q.wait = null; settle(true); };
+    }
     // the room's picks for a pick question, best first: an earlier pick counts for more
     function top(qid) { const q = ASKS.find((x) => x.qid === qid), s = q.opts.map(() => 0); answers(qid).forEach((a) => a.v.forEach((x, i) => { s[x] += q.opts.length * 2 - i; })); return s.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, q.n).map((x) => x[1]); }
     // faces on a line; ones at the same spot stack up, never cover each other
@@ -215,7 +257,7 @@
       return { id, explore: q.explore, notes: q.notes || (q.scored ? 'Click once to open it on their phones, again to show the answer.' : 'Click once to open it on their phones, again to show how it came out.'), get spin() { return (ROOM.done[id] && q.spin) || 'Read the question out loud.'; }, get task() { return ROOM.done[id] && q.spin ? q.task || 'Your turn' : 'Read the question'; }, ask: q, keep: true, build: (el) => askSlide(el, q) };
     }
     function askSlide(el, q) {
-      if (q.now) { const n = q.now(); Object.assign(q, n); Object.assign(q.phone, { prompt: n.prompt, opts: n.opts }); }   // a vote whose question depends on what the room did earlier
+      if (q.now) { const n = q.now(); Object.assign(q, n); Object.assign(q.phone, { prompt: n.prompt, opts: n.opts }, n.pics && { pics: n.pics.map((p) => new URL(p, location.href).href) }); }   // a vote whose question depends on what the room did earlier
       const scoredList = ASKS.filter((x) => x.scored && !x.free), n = scoredList.indexOf(q) + 1;
       el.innerHTML = (q.strip ? `<div class="abs in" style="left:90px;top:44px;--d:.05">${q.strip}</div>` : '') + lines(q.strip ? '' : q.kicker || (n && L.points ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + `<div class="abs" id="qp" style="left:90px;top:100px;width:1420px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${md(typeof q.info === 'function' ? q.info() : q.info)}</div>` : ''}</div>
         <div class="abs qbody" style="left:90px;width:1420px"></div>
@@ -246,7 +288,7 @@
           if (!w || last !== key) { body.innerHTML = h; } else { const t = document.createElement('div'); t.innerHTML = h; const nw = t.firstChild; w.style.cssText = nw.style.cssText; w.className = nw.className; const have = new Set($$('.wd', w).map((x) => x.dataset.cid)), want = new Set($$('.wd', nw).map((x) => x.dataset.cid)); $$('.wd', w).forEach((x) => { if (!want.has(x.dataset.cid)) x.remove(); }); $$('.wd', nw).forEach((x) => { if (!have.has(x.dataset.cid)) w.appendChild(x); }); }
           last = key; return; }
         if (last === key) return;
-        last = key; body.innerHTML = q.draw(A, rev);
+        last = key; body.innerHTML = q.draw(A, rev); if (rev && q.after) q.after(body);
         if (rev && q.scored) {
           const top = A.filter((a) => a.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 5), f = q.type === 'choice' ? A.filter((a) => a.v === q.ans).sort((a, b) => a.t - b.t)[0] : null;
           body.insertAdjacentHTML('beforeend', `<div class="why">${md(q.answer)}</div>${L.points && !q.free ? `<div class="tops">${top.map((a) => `<span>${face(a.p, 40)}+${a.pts}</span>`).join('')}${f ? `<span class="fast">⚡ Fastest right answer ${face(f.p, 40)}${esc(f.p.name)} <em>${f.t.toFixed(1)} s</em></span>` : ''}</div>` : ''}`);
@@ -267,8 +309,8 @@
             [3, 2, 1].forEach((k, i) => cdT.push(setTimeout(() => { const b = $('b', cd); b.textContent = k; b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); }, i * 1000)));
             cdT.push(setTimeout(open, 3000)); return true;
           }
-          if (ROOM.phase !== 'reveal') { stopClock(); ROOM.reveal(); paint(); return true; }
-          return false;
+          if (ROOM.phase !== 'reveal') { stopClock(); q.at = 0; ROOM.reveal(); paint(); return true; }
+          return q.step ? q.step(body) : false;
         },
       };
     }
@@ -284,7 +326,7 @@
       show(); return { next() { if (k >= last) return false; k++; show(); return true; }, get step() { return k; } };
     };
     const S = {
-      ask, answers, top, face, esc, md, svg, clicky, room: ROOM,
+      ask, answers, top, runoff, face, esc, md, svg, clicky, room: ROOM,
       slide: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
       // the last slide of every lesson: what's next, then the discussion post schedule (post = the number of the one coming due). A Monday lesson has no post: give it think = [question, line under it] instead
       next: (o) => ({ id: 'next', notes: o.notes || 'Then take questions.', build(el) {

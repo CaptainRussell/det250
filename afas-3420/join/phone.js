@@ -35,6 +35,8 @@
   ASK.deal = { html: (q) => { const c = q.cards[S.deal]; return `<div class="call dealt">${c[2] ? `<img src="${esc(c[2])}" alt="">` : ''}<div class="t"><b>${esc(c[1])}</b>${esc(c[0])}</div></div><div class="opts">${q.groups.map((g, i) => `<button data-i="${i}" class="${draft.i === i ? 'on' : ''}"><span>${esc(g)}</span></button>`).join('')}</div>`; }, v: () => (draft.i == null ? null : [S.deal, draft.i]) };
   ASK.pick = { html: (q) => { const o = draft.o = draft.o || [], full = o.length >= q.n, b = (k) => `<button data-o="${k}" class="${o.includes(k) ? 'on' : ''}"${full && !o.includes(k) ? ' disabled' : ''}><i>${o.includes(k) ? o.indexOf(k) + 1 : ''}</i><span>${esc(q.opts[k])}</span></button>`;
     return `<p>Tap ${q.n}, most important first. ${o.length} of ${q.n} picked.</p>${q.groups ? q.groups.map((g, i) => `<h3 class="gh">${esc(g)}</h3><div class="opts pk">${q.opts.map((_, k) => (q.in[k] === i ? b(k) : '')).join('')}</div>`).join('') : `<div class="opts pk">${q.opts.map((_, k) => b(k)).join('')}</div>`}`; }, v: (q) => (draft.o.length === q.n ? draft.o : null) };
+  ASK.rank = { html: (q) => { const o = draft.o = draft.o || [], full = o.length >= q.n;
+    return `<p>Tap your top ${q.n}, best first. Tap one again to take it back.</p><div class="opts pk rk">${q.opts.map((t, k) => `<button data-o="${k}" class="${o.includes(k) ? 'on' : ''}"${full && !o.includes(k) ? ' disabled' : ''}>${q.pics[k] ? `<img src="${esc(q.pics[k])}" alt="">` : ''}<span>${esc(t)}</span><i>${o.includes(k) ? o.indexOf(k) + 1 : ''}</i></button>`).join('')}</div>`; }, v: ASK.pick.v };
   ASK.link = { html: (q) => `<input class="name" id="wt" maxlength="${q.max}" autocomplete="off" aria-label="Your answer"><div class="opts" style="margin-top:12px">${q.groups.map((g, i) => `<button data-i="${i}" class="${draft.i === i ? 'on' : ''}"><span>${esc(g)}</span></button>`).join('')}</div>`, v: () => ((draft.w || '').trim() && draft.i != null ? [draft.w.trim(), draft.i] : null) };
   ASK.vote = ASK.choice; ASK.stand = ASK.slider;
 
@@ -51,7 +53,7 @@
   }
 
   function render() {
-    const app = $('#app');
+    const app = $('#app'); window.SQUADRON_PATCH = S && S.patch;
     if (code.length < 4) {
       app.innerHTML = '<h1>Join the lesson</h1><p>Type the 4-character room code on the screen.</p><input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button class="big-btn" id="go">Join</button>';
       const go = () => { const v = $('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length === 4) { code = v; connect(); render(); } };
