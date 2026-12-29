@@ -80,9 +80,9 @@ window.OFFICERS = {
       decs: [['MSM', 1, '2024'], ['ASCOM', 1, '2019', 'R'], ['ASAM', 0, '2014']],
       rack: [['MUA', 1], ['OUA', 3], ['OEA'], ['NDSM'], ['ACM', '*'], ['GWOTE'], ['GWOTS'], ['RCE', '*'], ['AFES', 1], ['LONGEV', 3], ['SAE'], ['TRAIN']],
       pfra: { date: '14 Oct 2026', run: ['14:05', 49.5], push: [44, 14], sit: [52, 15], whtr: ['0.48', 20], total: 98.5, cat: 'Excellent', prev: [['6 Oct 2025', 96.0], ['2 Oct 2024', 97.4]] },
-      family: 'Married 13 years. Two kids, 11 and 8.', next: 'Air War College in residence, then hope to make Colonel.', plan: 'Rebuild the mission planning process in the first 90 days.',
+      family: 'Divorced. His kids, 11 and 8, live with their mom. He worked through both birthdays this year.', next: 'Air War College in residence, then hope to make Colonel.', plan: 'Rebuild the mission planning process in the first 90 days.',
       letter: [
-        ['Family', 'My wife, Erin, is a nurse practitioner, and we\'ve been married 13 years. Our son is 11 and our daughter is 8. They\'ve moved six times and have never complained about it. I haven\'t been home as much as I should have been, and I know it.'],
+        ['Family', 'I\'m divorced. My son is 11 and my daughter is 8, and they live with their mom in Virginia. The mission has come first for my whole career, and it cost me time at home. I\'d still make most of the same choices.'],
         ['Career', 'I want to command at every level the Air Force will let me. My next goals are Air War College in residence, colonel and a cyberspace operations group. I finished the distance program early so I\'d be ready.'],
         ['Health', 'I run at 0500 every day, including on the road. I\'ve scored above 95 on every fitness test since I was a captain.'],
         ['If I get the squadron', 'The 250th has the talent, but its processes are slow. In the first 90 days I\'d rebuild mission planning, set weekly numbers for every flight and get the squadron ready for the inspection. People do their best work on a winning team.']],
@@ -164,9 +164,9 @@ window.OFFICERS = {
       decs: [['BSM', 0, '2012', 'V'], ['JSCM', 0, '2024'], ['ASCOM', 1, '2019'], ['ASAM', 1, '2008']],
       rack: [['JMUA'], ['MUA'], ['OUA', 3], ['GCM'], ['NDSM'], ['ACM', '**'], ['GWOTE'], ['GWOTS'], ['RCE'], ['SHORT'], ['AFES', 2], ['LONGEV', 4], ['PME'], ['SAE'], ['TRAIN', 1]],
       pfra: { date: '18 Nov 2026', run: ['18:20', 40], push: [33, 9.5], sit: [42, 11], whtr: ['0.52', 17], total: 77.5, cat: 'Satisfactory', prev: [['20 Nov 2025', 79.1], ['5 Nov 2024', 76.2]] },
-      family: 'Divorced, shares custody of his daughter, who\'s 15.', next: 'Command a squadron and retire from it.', plan: 'Tell the inspectors, and the wing, where the squadron really is.',
+      family: 'Married 18 years. One daughter, 15.', next: 'Command a squadron and retire from it.', plan: 'Tell the inspectors, and the wing, where the squadron really is.',
       letter: [
-        ['Family', 'I\'m divorced, and my ex-wife and I share custody of our daughter, who is 15. She and her mom live in San Antonio. Taking this squadron would put me 20 minutes from her for the first time since 2016. You should know that going in.'],
+        ['Family', 'My wife, Laura, teaches high school math, and we\'ve been married 18 years. Our daughter is 15 and has moved three times. Taking this squadron would let her finish high school in one place.'],
         ['Career', 'I enlisted at 19 and made staff sergeant before I went to OTS. I\'m not chasing colonel. I\'d like to command one squadron, do it right and retire from it.'],
         ['Health', 'I hurt my knee on my second deployment and I\'ve been working around it since. I pass, and I keep working at it.'],
         ['If I get the squadron', 'I\'d find out where the squadron really stands and tell the wing the truth, even if the numbers look worse for a while. You can\'t fix what you won\'t report.']],

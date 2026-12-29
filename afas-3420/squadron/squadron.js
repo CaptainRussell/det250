@@ -20,7 +20,7 @@ window.SQUADRON = {
   ccs: ['hayes', 'cole', 'price'],
   // how each possible commander leads: used by every later lesson, so keep them true to officers.js in lesson 1
   style: {
-    hayes: { line: 'What\'s the number?', is: 'Results first. Decides fast and usually alone, and posts every flight\'s numbers by the front door.', miss: 'Hears about people problems last.' },
+    hayes: { line: 'What\'s the number?', is: 'Results first. Decides fast and usually alone, and posts every flight\'s numbers by the front door.', miss: 'Puts the mission ahead of people, his own family included, and hears about their problems last.' },
     cole: { line: 'Who needs a hand?', is: 'People first. Walks the floor every morning and knows everyone\'s kids by name.', miss: 'Puts off hard calls and bends rules for people he likes.' },
     price: { line: 'Bad news first.', is: 'The truth first. Tells the wing exactly how things are, even when it makes the squadron look bad.', miss: 'So blunt that people stop asking him for help.' },
   },
@@ -29,7 +29,7 @@ window.SQUADRON = {
     // Col Frank is one level up: the class plays Frank in lesson 1, and every squadron commander answers to Frank after that
     frank: { rank: 'Col', badge: 'operator-master', cmd: 1, patch: 'patch-230-ocp', first: 'Victor', last: 'Frank', title: 'Group Commander', des: '230 COG/CC', duties: ['Commands the group that the 250th belongs to', 'Hires each squadron commander and writes their evaluation', 'Handles the most serious problems, when a squadron can\'t'], about: 'Asks one question and then waits. People have been known to answer things they weren\'t asked.', trait: 'Says very little', says: 'Go on.', off: 'Restores old clocks. Every one in his office is right.', ties: { hayes: 'Reminds Frank of himself at that age', stone: 'The one person who tells him he\'s wrong' }, look: { skin: 1, hair: 'horseshoe', hc: 4, old: 2, mood: 'grump', wide: 1.05, jaw: 0.86, build: 'athletic', up: 4 } },
 
-    hayes: { rank: 'Lt Col', badge: 'operator-master', cmd: 1, first: 'Daniel', last: 'Hayes', title: 'Commander', des: 'CC', boss: 'frank', trait: 'Results first', off: 'Runs at 0500 every day, on the road too. His wife sets the only clock he obeys.', look: { skin: 1, hair: 'part', hc: 2, jaw: 0.78, bg: 0 } },
+    hayes: { rank: 'Lt Col', badge: 'operator-master', cmd: 1, first: 'Daniel', last: 'Hayes', title: 'Commander', des: 'CC', boss: 'frank', trait: 'Results first', off: 'Runs at 0500 every day, on the road too. Calls his kids on Sundays, unless something comes up at work.', look: { skin: 1, hair: 'part', hc: 2, jaw: 0.78, bg: 0 } },
     cole: { rank: 'Lt Col', badge: 'operator-master', cmd: 1, first: 'Garrett', last: 'Cole', title: 'Commander', des: 'CC', boss: 'frank', trait: 'People first', off: 'Lifts three days a week and runs with the squadron on Fridays. His wife flies the KC-135, so their calendar has its own calendar.', look: { skin: 1, hair: 'flat', hc: 6, jaw: 0.84, wide: 1.03, bg: 0 } },
     price: { rank: 'Lt Col', badge: 'operator-master', cmd: 1, first: 'Owen', last: 'Price', title: 'Commander', des: 'CC', boss: 'frank', trait: 'The truth first', off: 'Teaching his 15-year-old daughter to drive. He says it\'s the scariest thing he\'s done.', look: { skin: 1, hair: 'thin', hc: 4, old: 1, wide: 1.05, bg: 0 } },
 
