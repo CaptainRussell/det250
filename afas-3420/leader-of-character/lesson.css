@@ -104,3 +104,9 @@
 .unk > div { position: relative; width: 180px; height: 180px; border-radius: 26px; overflow: hidden; background: var(--panel); border: 3px solid var(--line); }
 .unk svg { width: 100%; height: 100%; display: block; fill: #31466f; }
 .unk b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 76px var(--font); color: var(--gold); }
+
+/* the syllabus calendar, pulled up over the semester */
+.calp { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(7,13,28,.94); opacity: 0; visibility: hidden; transform: translateY(24px); transition: opacity .45s, transform .45s, visibility 0s .45s; } .calp.on { opacity: 1; visibility: visible; transform: none; transition: opacity .45s, transform .45s; }
+.cal { width: 1440px; border-collapse: collapse; background: #fff; color: #14181f; font: 600 20px/1.1 var(--font); text-align: center; } .cal th, .cal td { border: 1.5px solid #20242c; height: 43px; padding: 0 10px; white-space: nowrap; } .cal th { background: #4a7ebb; color: #fff; font-weight: 800; }
+.cal .blk { white-space: normal; width: 170px; font-size: 20px; } .cal .blk b { display: block; font-weight: 800; margin-bottom: 3px; } .cal .o { background: #ffc000; } .cal .b { background: #9dc3e6; } .cal .y { background: #ffff00; } .cal .t { background: #ffe699; } .cal .g { background: #92d050; } .cal .z { background: #000; color: #fff; } .cal .f { background: #2f4208; color: #fff; font-weight: 800; font-size: 23px; }
+@media (prefers-reduced-motion: reduce) { .calp, .calp.on { transition: none; transform: none; } }
