@@ -46,6 +46,7 @@
  *   the lesson's own explore.js, something to tap or slide on their own (the lesson sets explore: <version> to load it).
  *   corner: a picture for the top right corner, like the person asking.
  *   below: true on an ask with explore keeps that piece on phones under the question while it's open (Captain Russell, 29 Dec 2026).
+ *   S.phones(id) opens a piece on phones partway through a slide, so they don't give a reveal away (leave explore off that slide).
  *   S.answers(id) gives [{p, v}] for an earlier ask, so a later slide can use what the class said.
  *
  * The phone side is ../join/. Room codes are a letter, then a digit (../../join/ sends those here).
@@ -330,6 +331,7 @@
     };
     const S = {
       ask, answers, top, runoff, face, esc, md, svg, clicky, room: ROOM,
+      phones(id) { ROOM.x = id || null; ROOM.push(); ROOM.changed(); },
       slide: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
       // the last slide of every lesson: what's next, then the discussion post schedule (post = the number of the one coming due). A Monday lesson has no post: give it think = [question, line under it] instead
       next: (o) => ({ id: 'next', notes: o.notes || 'Then take questions.', build(el) {
@@ -430,7 +432,7 @@
       try { history.replaceState(null, '', '#' + (k + 1)); } catch (e) {}
       engage(); if (root.AFASEdit) root.AFASEdit.apply();
     }
-    function engage() { const s = SL[cur], e = $('#engage'), t = !s ? '' : s.id === 'join' ? 'Join on your phone' : s.ask && ROOM.phase === 'open' ? 'Answer on your phone' : s.explore && !s.ask ? 'Try it on your phone' : ''; e.hidden = !t; if (t && e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 24) + `<span>${t}</span>`; } }
+    function engage() { const s = SL[cur], e = $('#engage'), t = !s ? '' : s.id === 'join' ? 'Join on your phone' : s.ask && ROOM.phase === 'open' ? 'Answer on your phone' : ROOM.x && !s.ask ? 'Try it on your phone' : ''; e.hidden = !t; if (t && e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 24) + `<span>${t}</span>`; } }
     ROOM.listeners.push(() => { if (api && api.room) api.room(); engage(); badge(); });
     const badge = () => { $('#roomBadge').innerHTML = `<i class="${ROOM.status}"></i>Room <b>${ROOM.code}</b> · ${ROOM.list().length} joined`; };
     function sweep(sec, then) {
