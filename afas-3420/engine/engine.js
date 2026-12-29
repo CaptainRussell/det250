@@ -275,10 +275,10 @@
       const kd = KINDS[q.type](q); Object.assign(q, { scored: false, answer: '', score: () => q.part || 0 }, kd); if (!L.points || q.free) q.score = () => 0;
       q.phone = Object.assign({ qid: id, type: q.type, prompt: q.prompt, get info() { return typeof q.info === 'function' ? q.info() : q.info; }, part: q.part }, kd.send);
       ASKS.push(q);
-      return { id, explore: q.explore, notes: q.notes || (q.scored ? 'Click once to open it on their phones, again to show the answer.' : 'Click once to open it on their phones, again to show how it came out.'), get spin() { return (ROOM.done[id] && q.spin) || 'Read the question out loud.'; }, get task() { return ROOM.done[id] && q.spin ? q.task || 'Your turn' : 'Read the question'; }, ask: q, keep: true, build: (el) => askSlide(el, q) };
+      return { id, get explore() { return q.explore; }, notes: q.notes || (q.scored ? 'Click once to open it on their phones, again to show the answer.' : 'Click once to open it on their phones, again to show how it came out.'), get spin() { return (ROOM.done[id] && q.spin) || 'Read the question out loud.'; }, get task() { return ROOM.done[id] && q.spin ? q.task || 'Your turn' : 'Read the question'; }, ask: q, keep: true, build: (el) => askSlide(el, q) };
     }
     function askSlide(el, q) {
-      if (q.now) { const n = q.now(); Object.assign(q, n); Object.assign(q.phone, { prompt: n.prompt, opts: n.opts }, n.pics && { pics: n.pics.map((p) => new URL(p, location.href).href) }); }   // a vote whose question depends on what the room did earlier
+      if (q.now) { const n = q.now(); Object.assign(q, n); Object.assign(q.phone, { prompt: q.prompt, opts: n.opts }, n.pics && { pics: n.pics.map((p) => new URL(p, location.href).href) }); }   // a vote whose question depends on what the room did earlier
       const scoredList = ASKS.filter((x) => x.scored && !x.free), n = scoredList.indexOf(q) + 1;
       el.innerHTML = (q.strip ? `<div class="abs in" style="left:90px;top:44px;--d:.05">${q.strip}</div>` : '') + lines(q.strip ? '' : q.kicker || (n && L.points ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + (q.corner ? `<img class="abs in qcorner" src="${esc(q.corner)}" alt="" style="--d:.3">` : '') + `<div class="abs" id="qp" style="left:90px;top:100px;width:${q.corner ? 1220 : 1420}px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${md(typeof q.info === 'function' ? q.info() : q.info)}</div>` : ''}</div>
         <div class="abs qbody" style="left:90px;width:1420px"></div>

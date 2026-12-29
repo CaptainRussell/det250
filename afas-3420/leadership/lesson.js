@@ -45,6 +45,9 @@
   const SAY = ['We lost power, sir. The crew is on it, and we should be back up by midnight.', 'We\'re on the generator, sir. I don\'t want to guess, so I\'ll call when I know more.', 'We\'re on the generator and the room is heating up, sir. Here\'s our plan. I\'ll call you at 2330.', 'Maj Reyes has the details, sir. Can I have him call you right back?'];
   const SAYS = ['Back up by midnight', 'I\'ll call when I know more', 'Here\'s our plan, and I\'ll call at 2330', 'Maj Reyes will call you'];
 
+  // who they can call at 2217, before the lesson has taught them anything ('cc' is whoever they hired)
+  const FIRST = ['cc', 'reyes', 'mercer', 'diaz', 'kemp', 'cross', 'vega', 'grady'], first = () => FIRST.map((k) => (k === 'cc' ? cc() : k));
+
   // ---- the room's own answers
   const room = () => deck().room;
   const votes = (q, n) => { const c = Array(n).fill(0); room().list().forEach((p) => { if (p.ans[q]) c[p.ans[q].v]++; }); return c; };
@@ -61,7 +64,7 @@
     name: 'Leadership',
     points: true,
     stakes: 'The top score is in charge when things go wrong tonight.',
-    explore: 3,
+    explore: 4,
     accent: '#7cc4ff',
     photos: ['f35', 'kc46', 'rq4', 'hangar', 'c17'],
     objectives: [{ kind: 'Cognitive', text: 'Understand the meta-leadership theory.', sob: ['Describe the three dimensions of the meta-leadership model.', 'Recall the steps in the POP-DOC model.'] }],
@@ -71,7 +74,7 @@
       { name: 'The Night Shift', line: 'Your new commander, and who\'s on duty tonight', take: 'In a crisis, most of us think of one person to call', slides: [
         { id: 'recap', notes: 'The commander they hired in lesson 1. If the wrong commander or patch shows, tap the right one at the bottom.', build: recap },
         S.slide('night', { explore: 'crew', kicker: 'Monday night at the 250th', title: 'You\'re 2d Lt Blake', notes: 'Everyone plays Blake from here on. This is the whole night crew, and Blake is the only officer in the building.', html: `<div class="abs night" style="left:90px;top:210px;width:1420px"><div class="me in" style="--d:.2"><img src="${pic('blake')}" alt=""><div><p>You've been in the job for eight weeks.</p><p>You're the only officer in the building.</p></div></div><div class="crew7">${['diaz', 'nash', 'long', 'lind', 'snow', 'holt'].map((k, i) => `<div class="in" style="--d:${0.5 + i * 0.12}"><img src="${pic(k)}" alt=""><b>${nm(k)}</b><span>${P[k].trait}</span></div>`).join('')}</div></div>` }),
-        S.ask('first', { type: 'words', kicker: '2217', prompt: 'The lights go out, and half the screens go dark. **Who do you call first?**', max: 24, secs: 45, spin: 'Who are you calling, and why them?', task: 'Who first?', notes: 'No help from the lesson yet. We come back to these at the end. Click one to take it off the wall.', bots: ['Maj Reyes', 'Maj Reyes', 'My commander', 'The power company', 'Capt Mercer', 'Civil engineers', 'My commander', 'TSgt Diaz', 'The command post', 'My mom'] }),
+        S.ask('first', { type: 'vote', kicker: '2217', prompt: 'The lights go out, and half the screens go dark. **Who do you call first?**', info: 'The org chart is on your phone, under the names.', opts: FIRST, now: () => ({ opts: first().map(nm), pics: first().map(pic) }), get explore() { return 'org-' + cc(); }, below: true, secs: 90, spin: 'Who are you calling, and why them?', task: 'Who first?', notes: 'No help from the lesson yet. We come back to these at the end. The jobs aren\'t on the cards on purpose, so they have to look at the org chart: 1st Lt Kemp and TSgt Cross run the servers, Mr. Grady is the technical director, and TSgt Diaz is on shift with Blake.', lean: [3, 5, 3, 3, 4, 2, 1, 2] }),
       ] },
 
       { name: 'Meta-Leadership', line: 'Three dimensions, six steps, and a scored round', take: 'The Person, the Situation and Connectivity', slides: [
@@ -229,9 +232,8 @@
   }
 
   function thennow(el) {
-    const m = new Map(), off = room().done['x-first'] || {}; room().list().forEach((p) => { const a = p.ans.first; if (!a || off[p.cid]) return; const k = a.v.trim().toLowerCase(), e = m.get(k) || { t: a.v.trim(), n: 0 }; e.n++; m.set(k, e); });
-    const W = [...m.values()].sort((a, b) => b.n - a.n).slice(0, 7), used = new Set(calls().map((k) => CALL.find((c) => c.k === k).in));
-    el.innerHTML = head('This class', 'Your first instinct, and what you did') + `<div class="abs tn" style="left:90px;top:210px;width:1420px"><section class="in" style="--d:.2"><h3>At 2217, you'd call</h3><div class="ws">${W.map((w) => `<span>${esc(w.t)}${w.n > 1 ? `<em>${w.n}</em>` : ''}</span>`).join('') || '<span>No answers yet</span>'}</div></section><section data-c="1"><h3>By 2330, you'd called</h3><ol>${calls().map((k) => { const c = CALL.find((x) => x.k === k); return `<li>${callPic(c)}<b>${callName(c)}</b><em>${DIR[c.in][0]}</em></li>`; }).join('')}</ol><p>${used.size === 4 ? 'You covered all four directions.' : 'You covered ' + ['', 'one direction', 'two directions', 'three directions'][used.size] + ' out of four.'}</p></section></div>`;
+    const v = votes('first', FIRST.length), W = first().map((k, i) => ({ k, n: v[i] })).filter((w) => w.n).sort((a, b) => b.n - a.n), used = new Set(calls().map((k) => CALL.find((c) => c.k === k).in));
+    el.innerHTML = head('This class', 'Your first instinct, and what you did') + `<div class="abs tn" style="left:90px;top:210px;width:1420px"><section class="in" style="--d:.2"><h3>At 2217, you'd call</h3><div class="ws">${W.map((w) => `<span><img src="${pic(w.k)}" alt="">${nm(w.k)}<em>${w.n}</em></span>`).join('') || '<span>No answers yet</span>'}</div></section><section data-c="1"><h3>By 2330, you'd called</h3><ol>${calls().map((k) => { const c = CALL.find((x) => x.k === k); return `<li>${callPic(c)}<b>${callName(c)}</b><em>${DIR[c.in][0]}</em></li>`; }).join('')}</ol><p>${used.size === 4 ? 'You covered all four directions.' : 'You covered ' + ['', 'one direction', 'two directions', 'three directions'][used.size] + ' out of four.'}</p></section></div>`;
     return deck().S.clicky(el);
   }
 })();
