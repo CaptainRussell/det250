@@ -38,6 +38,7 @@ svg { display: block; }
 .ctl button:hover { border-color: var(--soft); }
 .ctl button.on { background: var(--gold); color: #16161a; }
 .ctl svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#roomBadge { min-width: 0; padding: 0 10px; } #roomBadge * { pointer-events: none; } #roomBadge:hover { color: var(--ink); }
 .ctl .spinbtn { padding: 0 10px 0 7px; color: var(--gold); font: 800 13px var(--font); }
 #count { font: 700 13px var(--mono); color: var(--soft); padding: 0 6px; white-space: nowrap; }
 #roomBadge { display: flex; align-items: center; gap: 6px; font: 700 13px var(--font); color: var(--soft); white-space: nowrap; margin-right: 6px; }
@@ -97,6 +98,18 @@ html.notes #cap .nav { opacity: 1; }
 .sweep b span { transform: skewX(12deg); font: 700 min(120px, 8vw)/1.1 var(--head); white-space: nowrap; }
 .sweep b em { transform: skewX(12deg); font: 800 34px/1 var(--mono); color: var(--gold); letter-spacing: .3em; font-style: normal; }
 #blank { position: fixed; inset: 0; background: #000; z-index: 50; }
+/* the room code window: the QR code, the code and a link to copy */
+#roomPop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0,0,0,.72); padding: 16px; }
+#roomPop .panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 28px 44px; max-width: 1180px; max-height: 100%; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 34px 40px; }
+#roomPop .qrbox { width: min(66vh, 560px, calc(100vw - 100px)); height: auto; aspect-ratio: 1; }
+#roomPop .side { width: min(460px, calc(100vw - 100px)); display: flex; flex-direction: column; align-items: flex-start; }
+#roomPop .lab { font-size: 20px; margin-top: 8px; overflow-wrap: anywhere; } #roomPop .n { margin-top: 10px; font: 700 18px var(--font); color: var(--soft); }
+#roomPop label { margin-top: 26px; font: 700 15px var(--font); color: var(--soft); }
+#roomPop .link { display: flex; gap: 8px; margin-top: 14px; }
+#roomPop input { width: 100%; margin-top: 8px; padding: 11px 10px; border-radius: 10px; border: 1px solid var(--line); background: #0a1428; color: var(--ink); font: 600 14px var(--font); user-select: text; }
+#roomPop .code { font-size: min(150px, 25vw); }
+#roomPop button { border: 1px solid var(--line); background: var(--panel2); border-radius: 10px; padding: 10px 18px; font-weight: 800; }
+#roomPop .go { min-width: 128px; background: var(--green); border-color: var(--green); color: #06281a; }
 #help { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0,0,0,.6); padding: 16px; }
 #help .panel { max-width: 520px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
 #help h2 { margin: 0 0 10px; } #help td { padding: 5px 14px 5px 0; vertical-align: top; }

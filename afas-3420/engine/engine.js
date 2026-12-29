@@ -69,7 +69,7 @@
   const SHELL = `<div id="app"><header id="bar">
     <a class="home" href="../../lessons/#afas-3420" title="Back to Lessons">${svg('<path d="M15 18l-6-6 6-6"/>', 14)}<span>Lessons</span></a>
     <nav id="tabs" aria-label="Parts of the lesson"></nav>
-    <div class="ctl"><span id="roomBadge"></span><span id="count" aria-live="polite"></span>
+    <div class="ctl"><button type="button" id="roomBadge" data-act="room" title="Show the join QR code (J)"></button><span id="count" aria-live="polite"></span>
       <button type="button" data-act="spin" class="spinbtn" title="Spin the wheel for someone in the room (W)">${svg('<circle cx="12" cy="13" r="8.5"/><path d="M12 4.5v17M3.5 13h17M6 7l12 12M18 7L6 19"/>', 16)}<span>Spin</span></button>
       <button type="button" data-act="full" title="Full screen (F)">${svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 16)}</button>
       <button type="button" data-act="edit" title="Edit text (E)">${svg('<path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/>', 16)}</button>
@@ -81,9 +81,13 @@
       <div id="prog"><i></i></div></footer></div>
     <div id="blank" hidden></div>
     <div id="spinPop" hidden><div class="spinwrap"><div class="d250-wheelstage"><div class="d250-needle"></div><canvas width="840" height="840"></canvas></div><div class="spinwho" aria-live="polite"></div></div></div>
+    <div id="roomPop" hidden><div class="panel" role="dialog" aria-label="Join this lesson"><div class="qrbox"></div>
+      <div class="side"><div class="k">Room code</div><div class="code"></div><div class="lab"></div><div class="n" aria-live="polite"></div>
+        <label for="roomLink">Join link</label><input id="roomLink" readonly>
+        <div class="link"><button type="button" class="go" data-act="copy">Copy link</button><button type="button" data-act="room">Close</button></div></div></div></div>
     <div id="help" hidden><div class="panel" role="dialog" aria-label="Keys"><h2>Presenting</h2><table>
       <tr><td>Click, → Space</td><td>Next (a clicker works)</td></tr><tr><td>←</td><td>Back</td></tr><tr><td>R</td><td>Replay this slide</td></tr>
-      <tr><td>W</td><td>Spin the wheel for someone in the room</td></tr><tr><td>F</td><td>Full screen</td></tr><tr><td>B</td><td>Black screen</td></tr>
+      <tr><td>W</td><td>Spin the wheel for someone in the room</td></tr><tr><td>J</td><td>Show the join QR code (or click the room code)</td></tr><tr><td>F</td><td>Full screen</td></tr><tr><td>B</td><td>Black screen</td></tr>
       <tr><td>C</td><td>Show or hide the presenter notes</td></tr><tr><td>E</td><td>Change any text on a slide</td></tr><tr><td>Home / End</td><td>First / last slide</td></tr></table>
       <button type="button" data-act="help">Close</button></div></div>`;
 
@@ -157,6 +161,9 @@
       return R;
     })();
     const face = (p, px) => `<img class="pxf" src="${esc(CH.src(p.char))}" alt="" width="${px}" height="${px}" title="${esc(p.name)}">`;
+    // the join QR code and the short address, for the join slide and the room code window
+    const joinQr = () => { try { const g = root.qrcode(0, 'M'); g.addData(ROOM.joinUrl()); g.make(); return g.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch (e) { return ''; } };
+    const joinShort = () => ROOM.joinUrl().replace(/^https?:\/\//, '').replace(/afas-3420\/join\/.*$/, 'join');
     const answers = (qid) => ROOM.list().filter((p) => p.ans && p.ans[qid]).map((p) => ({ p, v: p.ans[qid].v, t: p.ans[qid].t, pts: p.ans[qid].pts || 0 }));
 
     // ====================================================================== phone activities
@@ -346,13 +353,13 @@
         return { next() { if (sub[k].next()) return true; if (k >= bs.length - 1) return false; k++; show(); return true; } };
       } }),
       join: () => ({ id: 'join', notes: 'Everyone scans the code and joins as themselves. Late joiners can come in any time.', build(el) {
-        let qr = ''; try { const g = root.qrcode(0, 'M'); g.addData(ROOM.joinUrl()); g.make(); qr = g.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch (e) {}
+        const qr = joinQr();
         const ST = [['<rect x="6.5" y="2" width="11" height="20" rx="2"/><path d="M9.5 6.5h2v2h-2zM12.5 6.5h2v2h-2zM9.5 9.5h2v2h-2zM13.5 11h1M10.5 18.5h3"/>', 'Scan the code', 'Or go to the address above and type the room code.'],
           ['<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>', 'Sign in', 'Your Storm HQ name and PIN. No account? Continue as guest.'],
           ['<rect x="2" y="4" width="20" height="13" rx="1.5"/><path d="M8 21h8M12 17v4M8.5 10.5l2.5 2.5 4.5-4.5"/>', 'Watch the screen', 'Questions show up on your phone as we go.']];
         el.innerHTML = `<div class="abs in qrbox" style="left:80px;top:90px;--d:.1">${qr}</div>
           <div class="abs in" style="left:560px;top:58px;--d:.2"><div style="font:800 34px var(--font);margin-bottom:12px">AFAS 3420 - ${esc(LN)}</div><div class="k">Room code</div><div class="code">${ROOM.code}</div>
-            <div class="lab" style="font-size:24px;margin-top:8px">${esc(ROOM.joinUrl().replace(/^https?:\/\//, '').replace(/afas-3420\/join\/.*$/, 'join'))}</div></div>
+            <div class="lab" style="font-size:24px;margin-top:8px">${esc(joinShort())}</div></div>
           <ol class="abs jsteps" style="left:560px;top:360px;width:980px">${ST.map(([ic, t, d], i) => `<li class="in" style="--d:${0.3 + i * 0.15}"><i>${i + 1}</i>${svg(ic, 72)}<b>${t}</b><span>${d}</span></li>`).join('')}</ol>
           <div class="abs in" style="left:560px;top:614px;width:980px;--d:.35"><div class="k" id="jn"></div><div class="crew" id="crew"></div></div>
           <div class="abs in" style="left:80px;top:570px;width:440px;--d:.5;display:flex;flex-direction:column;align-items:flex-start;gap:10px">
@@ -474,16 +481,29 @@
     $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { b.blur(); go(SL.findIndex((s) => s.sec === +b.dataset.sec)); } };
     const full = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
     const help = () => { $('#help').hidden = !$('#help').hidden; };
-    document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b) return; b.blur(); ({ next, prev, full, help, spin, edit: () => root.AFASEdit && root.AFASEdit.toggle() })[b.dataset.act](); });
+    // the room code in the bar opens the QR code and a link to copy, for late joiners (Captain Russell, 29 Dec 2026)
+    const rp = $('#roomPop'), rl = $('#roomLink'), cp = $('.go', rp); let cpT = 0;
+    const joined = () => { const n = ROOM.list().length; $('.n', rp).textContent = n + ' joined'; };
+    const room = () => {
+      if (!rp.hidden) { rp.hidden = true; return; }
+      $('.qrbox', rp).innerHTML = joinQr(); $('.code', rp).textContent = ROOM.code; $('.lab', rp).textContent = joinShort(); rl.value = ROOM.joinUrl().replace('afas-3420/join/', 'join/'); cp.textContent = 'Copy link'; joined(); rp.hidden = false;
+    };
+    const copy = async () => {
+      let ok = false; try { await navigator.clipboard.writeText(rl.value); ok = true; } catch (e) { rl.select(); try { ok = document.execCommand('copy'); } catch (e2) {} }
+      if (!ok) rl.select(); cp.textContent = ok ? 'Copied' : 'Press Ctrl+C'; clearTimeout(cpT); cpT = setTimeout(() => { cp.textContent = 'Copy link'; }, 2000);
+    };
+    rl.onfocus = () => rl.select(); rp.onclick = (e) => { if (e.target === rp) rp.hidden = true; }; ROOM.listeners.push(joined);
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b) return; b.blur(); ({ next, prev, full, help, spin, room, copy, edit: () => root.AFASEdit && root.AFASEdit.toggle() })[b.dataset.act](); });
     $('#blank').onclick = () => { $('#blank').hidden = true; };
     addEventListener('keydown', (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('#afedit, input:not([type=range]), textarea')) return;
       const k = e.key.toLowerCase();
+      if (!rp.hidden) { if ((k === 'enter' || k === ' ') && e.target.closest('#roomPop button')) return; rp.hidden = true; if (k === 'escape' || k === 'j') { e.preventDefault(); return; } }   // a clicker closes the window and moves on
       if (!$('#blank').hidden) { e.preventDefault(); $('#blank').hidden = true; return; }
       if (k === 'escape') { $('#help').hidden = true; closeSpin(); return; }
       if (['arrowright', 'pagedown', ' ', 'n', 'enter'].includes(k)) { e.preventDefault(); next(); } else if (['arrowleft', 'pageup', 'p', 'backspace'].includes(k)) { e.preventDefault(); prev(); }
       else if (k === 'home') go(0); else if (k === 'end') go(SL.length - 1); else if (k === 'r') draw(cur); else if (k === 'f') full(); else if (k === 'b' || k === '.') $('#blank').hidden = false;
-      else if (k === 'h' || k === '?') help(); else if (k === 'w') spin(); else if (k === 'c') { document.documentElement.classList.toggle('notes'); fit(); } else if (k === 'e' && root.AFASEdit) { e.preventDefault(); root.AFASEdit.toggle(); }
+      else if (k === 'h' || k === '?') help(); else if (k === 'w') spin(); else if (k === 'j') room(); else if (k === 'c') { document.documentElement.classList.toggle('notes'); fit(); } else if (k === 'e' && root.AFASEdit) { e.preventDefault(); root.AFASEdit.toggle(); }
     });
     function fit() { const v = $('#view'), pad = innerWidth < 700 ? 6 : 14, s = Math.min((v.clientWidth - pad * 2) / 1600, (v.clientHeight - pad * 2) / 900); stage.style.transform = `translate(-50%, -50%) scale(${s})`; }
     addEventListener('resize', fit); fit();
