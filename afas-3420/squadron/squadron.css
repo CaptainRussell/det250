@@ -9,6 +9,7 @@ button{font:inherit;color:inherit}
 .pickcc div{display:flex;border:1px solid var(--d250-line-strong);border-radius:9px;overflow:hidden}
 .pickcc button{min-height:36px;padding:4px 14px;border:0;border-left:1px solid var(--d250-line-strong);background:var(--d250-surface);font-weight:700;cursor:pointer}
 .pickcc button:first-child{border-left:0}
+.pts button{padding:2px 8px}.pts img{display:block}.pts~.pickcc{margin-left:10px}
 .pickcc button[aria-pressed=true]{background:var(--d250-pick);color:var(--d250-on-pick)}
 #chart{max-width:1720px;margin:0 auto;padding:4px 20px 26px}
 .p{display:flex;align-items:center;gap:9px;width:100%;min-width:0;padding:4px 9px 4px 5px;text-align:left;border:1px solid var(--d250-line);border-radius:11px;background:var(--d250-surface);cursor:pointer;transition:border-color .2s,background .2s}

@@ -1,5 +1,6 @@
 /* Draws the portraits of the made-up 250 COS: node tools/squadron-art.mjs [id ...]
- * Reads each person's `look` in afas-3420/squadron/squadron.js and writes afas-3420/squadron/art/<id>.svg (240 x 240). To use a photo
+ * Reads each person's `look` in afas-3420/squadron/squadron.js and writes afas-3420/squadron/art/<id>.svg (240 x 240; add #owl, #wolf
+ * and so on for the squadron patch on the sleeve). To use a photo
  * instead, put it in that folder and name it in the person's `pic` (say 'stone.webp'). Ranks are the real insignia (art/rank/). */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../afas-3420/squadron');
 globalThis.window = {};
 (0, eval)(fs.readFileSync(path.join(DIR, 'squadron.js'), 'utf8'));
-const { people } = window.SQUADRON;
+const { people, others, patches } = window.SQUADRON;
 
 // [skin, shadow, lip]
 const SKIN = [['#f6d3bd', '#e2ae95', '#c9786c'], ['#efc3a4', '#d79f7e', '#bd6e60'], ['#e2b08a', '#c68e68', '#ac6250'], ['#cd9468', '#ae764d', '#97533f'], ['#b07a50', '#8f5f3b', '#834833'], ['#8a5a3c', '#6d442c', '#6b3529'], ['#643f2b', '#4b2d1e', '#512820']];
@@ -38,6 +39,9 @@ const command = (p, x, y) => p.cmd ? `<rect x="${x - 6.5}" y="${y - 13.5}" width
 const TAB = { operator: 'CYBER', support: 'COMM', intel: 'ISR' };
 const patch = (file) => fs.readFileSync(path.join(DIR, 'art', file + '.svg'), 'utf8').replace(/<\/?svg[^>]*>/g, '').trim();
 const ACC = patch('acc-ocp');
+// every design is inside the portrait and hidden, and the address picks the one that shows: art/<id>.svg#wolf. With none, the Velcro is bare
+const cut = (s) => s.replace(/<defs>.*?<\/defs>/s, '');
+const SQ = `<style>.pt{display:none}.pt:target{display:inline}</style>${patch('patch-owl-ocp').match(/<defs>.*?<\/defs>/s)[0]}${Object.keys(patches).map((k) => `<g class="pt" id="${k}">${cut(patch(`patch-${k}-ocp`))}</g>`).join('')}`;
 const FLAG = `<rect x="-17.500" y="-10" width="35" height="20" rx="1" fill="#b3a47c" stroke="#7d7250" stroke-width=".8"/><path d="${Array.from({ length: 7 }, (_, i) => `M-16 ${f(-7.8 + i * 2.6)}h32`).join('')}" stroke="#6e3524" stroke-width="1.300"/><rect x="2" y="-8.500" width="14" height="9.700" fill="#5c2c20"/><g fill="#c9bb92">${Array.from({ length: 12 }, (_, i) => `<circle cx="${f(4 + (i % 4) * 3.3)}" cy="${f(-6.8 + Math.floor(i / 4) * 3)}" r=".7"/>`).join('')}</g>`;
 const velcro = (y, h) => `<rect x="-19.500" y="${y}" width="39" height="${h}" rx="1.500" fill="#80704e" stroke="#5b553d" stroke-width=".8"/><rect x="-19.500" y="${y}" width="39" height="${h}" rx="1.500" fill="url(#vel)"/>`;
 const sleeves = (p, B, bs) => {
@@ -45,7 +49,7 @@ const sleeves = (p, B, bs) => {
   const pocket = `<rect x="-21" y="-12.500" width="42" height="74" rx="2" fill="url(#ocp)" stroke="#5b553d" stroke-width="1"/>`;
   const sx = 97 * bs + (bs < 0.95 ? 4 : 0), k = bs < 0.9 ? 0.9 : bs < 0.95 ? 0.95 : 1, ax = 74 * bs, y = 228 + B.sh * 0.7, bow = B.hip > 4 ? 10 : B.hip < -9 ? -9 : -3;
   return `<path d="M${f(120 - ax)} ${f(y + 8)}q${-bow - 6} 28 ${-bow} 62M${f(120 + ax)} ${f(y + 8)}q${bow + 6} 28 ${bow} 62" fill="none" stroke="#5b553d" stroke-width="1.800"/>
-    <g transform="translate(${f(120 - sx)} ${f(y)}) rotate(7) scale(${k})">${pocket}${velcro(-11, 71)}${FLAG}${p.patch === '' ? '' : `<g transform="translate(0 34) scale(.156) translate(-112 -112)">${patch(p.patch || 'patch-ocp')}</g>`}</g>
+    <g transform="translate(${f(120 - sx)} ${f(y)}) rotate(7) scale(${k})">${pocket}${velcro(-11, 71)}${FLAG}${p.patch === '' ? '' : `<g transform="translate(0 34) scale(.156) translate(-112 -112)">${p.patch ? patch(p.patch) : SQ}</g>`}</g>
     <g transform="translate(${f(120 + sx)} ${f(y)}) rotate(-7) scale(${k})">${pocket}${velcro(-11, 22)}${velcro(14, 46)}${tab ? `<rect x="-17.500" y="-10" width="35" height="20" rx="1" fill="url(#tape)" stroke="#6e3a22" stroke-width="1.400"/><text y="${3 + 5 / tab.length}" font-family="Arial,sans-serif" font-size="${[13, 10, 9.4][tab.length - 3]}" font-weight="700" fill="#6e3a22" text-anchor="middle">${tab}</text>` : ''}<g transform="translate(0 37) scale(.165) translate(-112 -108)">${ACC}</g></g>`;
 };
 
@@ -167,7 +171,7 @@ function draw(id, p) {
 }
 const only = process.argv.slice(2);
 let n = 0;
-for (const [id, p] of Object.entries(people)) { if (only.length && !only.includes(id)) continue; fs.writeFileSync(path.join(DIR, 'art', id + '.svg'), draw(id, p)); n++;
+for (const [id, p] of Object.entries({ ...people, ...others })) { if (only.length && !only.includes(id)) continue; fs.writeFileSync(path.join(DIR, 'art', id + '.svg'), draw(id, p)); n++;
   // the three who are up for the job, as they look to the board: not in command yet, and not in the 250th
   if (window.SQUADRON.ccs.includes(id)) { fs.writeFileSync(path.join(DIR, 'art', id + '-board.svg'), draw(id, { ...p, cmd: 0, patch: '' })); n++; } }
 console.log(n + ' portraits');

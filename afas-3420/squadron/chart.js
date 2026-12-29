@@ -1,13 +1,14 @@
 /* The 250th's org chart, drawn from squadron.js in the look of the Det 250 org chart: short cards, one screen on a desktop.
- * The commander is whoever the class picked (cc in squadron.js, or ?cc=cole); the buttons at the top right try each one.
+ * The commander is whoever the class picked (cc in squadron.js, or ?cc=cole), and so is the patch on their sleeves (?patch=wolf);
+ * on the computer he presents from, both follow what the class picked. The buttons at the top right try each one.
  * Tap a person for their job. #<id> opens a person. */
 (function () {
   'use strict';
   const Q = window.SQUADRON, P = Q.people, $ = (id) => document.getElementById(id), GR = { a: ['Alpha Flight', 'Operations'], b: ['Bravo Flight', 'Support'] };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const want = new URLSearchParams(location.search).get('cc');
-  let cc = Q.ccs.includes(want) ? want : Q.cc, open = null;
-  const pic = (id) => 'art/' + (P[id].pic || id + '.svg'), name = (id) => P[id].rank + ' ' + P[id].last;
+  const ask = new URLSearchParams(location.search), want = ask.get('cc') || AFASStory.get('cc');
+  let cc = Q.ccs.includes(want) ? want : Q.cc, open = null; window.SQUADRON_PATCH = Q.patches[ask.get('patch')] ? ask.get('patch') : null;
+  const pic = (id) => 'art/' + (P[id].pic || Q.pic(id)), name = (id) => P[id].rank + ' ' + P[id].last;
   const boss = (id) => P[id].boss === 'cc' ? cc : P[id].boss;
   const under = (id) => Object.keys(P).filter((k) => !Q.ccs.includes(k) && (P[k].boss === id || (P[k].boss === 'cc' && Q.ccs.includes(id))));
   const card = (id, cls) => `<button type="button" class="p ${cls || ''}" data-id="${id}"><img src="${pic(id)}" alt="" width="52" height="52"><span><b>${name(id)}</b><small>${esc(P[id].title)}</small><em>${esc(P[id].trait)}</em></span></button>`;
@@ -20,6 +21,8 @@
   function draw() {
     $('nm').textContent = Q.name; $('ms').textContent = Q.mission + ' ' + Q.base + '.';
     $('ccs').innerHTML = Q.ccs.map((k) => `<button type="button" data-cc="${k}" aria-pressed="${k === cc}">${P[k].last}</button>`).join('');
+    const pt = Q.patchNow(), src = `art/patch-${pt || 'none'}.svg`; document.querySelectorAll('.sqp').forEach((i) => { i.src = src; });
+    $('pts').innerHTML = Object.keys(Q.patches).map((k) => `<button type="button" data-pt="${k}" aria-pressed="${k === pt}" aria-label="${Q.patches[k].name}"><img src="art/patch-${k}.svg" alt="" width="34" height="34"></button>`).join('');
     const boss1 = cc ? card(cc, 'main cc') : `<div class="p main cc tbd">${Q.ccs.map((k) => `<img src="${pic(k)}" alt="" width="44" height="44">`).join('')}<span><b>The class picks</b><small>Commander</small></span></div>`;
     $('chart').innerHTML = `<div class="grp">${card('frank', 'main')}<i></i></div>
       <div class="cmd"><div class="side l">${['stone', 'vega'].map((k) => card(k)).join('')}</div>${boss1}<div class="side r">${['reyes', 'shaw'].map((k) => card(k)).join('')}</div></div>
@@ -38,7 +41,8 @@
     c.hidden = false; c.scrollTop = 0; link('#' + id);
   }
   document.addEventListener('click', (e) => {
-    const s = e.target.closest('[data-cc]'), t = e.target.closest('[data-id]');
+    const s = e.target.closest('[data-cc]'), t = e.target.closest('[data-id]'), w = e.target.closest('[data-pt]');
+    if (w) { window.SQUADRON_PATCH = w.dataset.pt; draw(); show(open); return; }
     if (s) { cc = s.dataset.cc === cc ? null : s.dataset.cc; draw(); show(cc); } else if (t) show(t.dataset.id === open && t.closest('#chart') ? null : t.dataset.id); else if (e.target.closest('.x') || !e.target.closest('#card')) show(null);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { const f = document.querySelector(`#chart [data-id="${open}"]`); show(null); if (f) f.focus(); } });

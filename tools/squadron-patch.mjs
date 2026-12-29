@@ -1,5 +1,5 @@
-// Draws the three patches people proposed for the made-up 250th Cyberspace Operations Squadron: owl, spider and wolf, in color and in
-// OCP colors (Captain Russell, 29 Dec 2026: the class picks one in lesson 1).
+// Draws the six patches people proposed for the made-up 250th Cyberspace Operations Squadron, in color and in OCP colors (Captain Russell,
+// 29 Dec 2026: the class votes six down to three, then picks one, in lesson 1), and patch-none.svg, the empty one from before the vote.
 //   node tools/squadron-patch.mjs
 // Writes afas-3420/squadron/art/patch-<name>.svg and patch-<name>-ocp.svg. The OCP ones are sewn on the portraits, so run
 // tools/squadron-art.mjs afterwards to redraw them. Each one is a disc of 250 COS shape: a motto scroll above, the name below.
@@ -25,6 +25,7 @@ const COLORS = {
   'spider-ocp': { field: '#46462f', edge: '#1f1b16', net: '#a79c70', node: '#c9bd90', line: '#14120e', body: '#5a2f1a', leg: '#1f1b16', iris: '#d8cba0', shine: '#f4eed6', bolt: '#d8cba0', scroll: '#8d8460', text: '#1f1b16' },
   'wolf': { field: '#1f4fa3', edge: '#f1be48', line: '#0b1433', dark: '#4a5468', fur: '#8e9ab0', light: '#e9edf4', iris: '#f1be48', nose: '#10141f', bolt: '#f1be48', scroll: '#10214a', text: '#f1be48' },
   'wolf-ocp': { field: '#5a2f1a', edge: '#1f1b16', line: '#1a1712', dark: '#5c5a3e', fur: '#968b62', light: '#ddd2aa', iris: '#b06a34', nose: '#14120e', bolt: '#c8b88a', scroll: '#8d8460', text: '#1f1b16' },
+  'none': { field: '#0d1730', edge: '#f1be48', scroll: '#16264a', text: '#f1be48' },
   'octopus': { field: '#132a5c', edge: '#f1be48', line: '#1d0b1d', body: '#c8543c', dark: '#96362a', light: '#f2a184', face: '#fbeed3', pupil: '#0b0d14', shine: '#fff', node: '#6fd3e8', bolt: '#f1be48', scroll: '#0d1b3e', text: '#f1be48' },
   'octopus-ocp': { field: '#5a2f1a', edge: '#1f1b16', line: '#1a1712', body: '#b3a475', dark: '#77704a', light: '#ddd2aa', face: '#ebe2c0', pupil: '#14120e', shine: '#f4eed6', node: '#c2b48a', bolt: '#c8b88a', scroll: '#8d8460', text: '#1f1b16' },
   'raven': { field: '#c9d3e3', edge: '#f1be48', line: '#0a0e1a', body: '#1a2338', wing: '#2f3d5f', sheen: '#5673ad', beak: '#3a4250', iris: '#f1be48', bolt: '#e0a32a', scroll: '#16264a', text: '#f1be48' },
@@ -97,7 +98,9 @@ ${both(`<path d="M86 74C78 86 78 104 88 118" fill="none" stroke="${c.dark}" stro
 <path d="M112 42c15 0 23 10 22 22-1 10-6 14-9 22-2 6-7 9-13 9s-11-3-13-9c-3-8-8-12-9-22-1-12 7-22 22-22z" fill="${c.body}" stroke="${c.line}" stroke-width="4"/>
 ${both(`<path d="M92 61L108 69L104 76L95 72z" fill="${c.iris}" stroke="${c.line}" stroke-width="2.500" stroke-linejoin="round"/><path d="M102 66v8" stroke="${c.line}" stroke-width="3"/><circle cx="108" cy="83" r="1.600" fill="${c.line}"/>`)}`;
 
-const DRAW = { octopus: [octopusArt, 'MULTAE MANUS UNA MENS'], raven: [ravenArt, 'AUDIMUS OMNIA'], cobra: [cobraArt, 'SILENTIO FERIMUS'], owl: [owlArt, 'OCULI IN TENEBRIS'], spider: [spiderArt, 'OMNE FILUM SENTIMUS'], wolf: [wolfArt, 'SEMPER VENAMUR'] };
+const noneArt = (c) => `<circle cx="112" cy="112" r="66" fill="none" stroke="${c.edge}" stroke-width="3.500" stroke-dasharray="11 9" stroke-linecap="round" opacity=".75"/><path d="M92 92c1-13 9-20 21-20 13 0 21 8 21 19 0 15-20 17-20 34" fill="none" stroke="${c.edge}" stroke-width="13" stroke-linecap="round"/><circle cx="114" cy="148" r="8.500" fill="${c.edge}"/>`;
+
+const DRAW = { none: [noneArt, ''], octopus: [octopusArt, 'MULTAE MANUS UNA MENS'], raven: [ravenArt, 'AUDIMUS OMNIA'], cobra: [cobraArt, 'SILENTIO FERIMUS'], owl: [owlArt, 'OCULI IN TENEBRIS'], spider: [spiderArt, 'OMNE FILUM SENTIMUS'], wolf: [wolfArt, 'SEMPER VENAMUR'] };
 const draw = (c, art, motto) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 224" width="224" height="224"><defs><path id="t" d="M22.5 112a89.5 89.5 0 0 1 179.0 0"/><path id="u" d="M13.5 112a98.5 98.5 0 0 0 197.0 0"/></defs><circle cx="112" cy="112" r="84" fill="${c.field}" stroke="${c.edge}" stroke-width="4"/>
 ${art(c)}
 <path d="M7.7 87.9A107 107 0 0 1 216.3 87.9L190.9 93.8A81 81 0 0 0 33.1 93.8zM7.7 136.1A107 107 0 0 0 216.3 136.1L190.9 130.2A81 81 0 0 1 33.1 130.2z" fill="${c.scroll}" stroke="${c.edge}" stroke-width="4" stroke-linejoin="round"/>

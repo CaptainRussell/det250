@@ -32,6 +32,16 @@
     draw();
   };
 
+  // the six patch ideas, to look at up close
+  function patches(el, dir) {
+    const Q = SQUADRON, art = (k) => `${dir}../squadron/art/patch-${k}.svg`; let w = null;
+    const draw = () => { const p = w && Q.patches[w], b = p && Q.people[p.by];
+      el.innerHTML = p ? `<button type="button" class="big-btn" data-back>Back to all six</button><div class="card pers"><img class="pt" src="${art(w)}" alt="${p.name} patch"><h2>${p.motto}</h2><p>${p.en}</p><p>${p.on}</p><h3>In uniform colors</h3><img class="pt sm" src="${art(w + '-ocp')}" alt=""><h3>Whose idea</h3><p>${b.rank} ${b.last}, ${b.title}</p></div>`
+        : `<h1>The six ideas</h1><p>Tap one to see it up close.</p><div class="pts">${Object.keys(Q.patches).map((k) => `<button type="button" data-w="${k}"><img src="${art(k)}" alt=""><b>${Q.patches[k].name}</b></button>`).join('')}</div>`; };
+    el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; w = b.dataset.w || null; scrollTo(0, 0); draw(); };
+    draw();
+  }
+
   const slide = (i, name, max, v) => `<div class="row"><label for="x${i}">${name}<b><i>${v}</i> of ${max}</b></label><input type="range" id="x${i}" data-i="${i}" min="0" max="${max}" step="1" value="${v}"></div>`;
 
   // the course grade, from the six things on the slide
@@ -53,9 +63,10 @@
   }
 
   window.AFAS_X['leader-of-character'] = {
-    needs: ['officers.js?v=16', '../squadron/squadron.js?v=7'],
-    make: { squad, package: pack(false), package2: pack(true), grade, form6 },
-    css: `.xp .forms { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; } .xp .forms a { color: inherit; font-weight: 700; font-size: 15px; text-align: center; } .xp .forms img { display: block; width: 100%; border-radius: 6px; margin-bottom: 6px; } .xp label i { font-style: normal; } .xp .bar button { flex: 1 1 auto; padding: 8px 6px; font-size: 14px; } .xp .crew { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .xp .crew button { min-width: 0; padding: 8px 2px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); text-align: center; } .xp .crew img { width: 56px; height: 56px; border-radius: 50%; } .xp .crew b, .xp .crew span { display: block; font-size: 14px; } .xp .crew span { font-size: 13px; color: var(--soft); }
+    needs: ['officers.js?v=16', '../squadron/squadron.js?v=8'],
+    make: { patches, squad, package: pack(false), package2: pack(true), grade, form6 },
+    css: `.xp .pts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .xp .pts button { padding: 10px; border: 2px solid var(--line); border-radius: 16px; background: var(--panel); font-size: 17px; } .xp .pts img { display: block; width: 100%; height: auto; } .xp .pers img.pt { width: 260px; max-width: 100%; height: auto; border-radius: 0; background: none; border: 0; } .xp .pers img.pt.sm { width: 150px; }
+.xp .forms { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; } .xp .forms a { color: inherit; font-weight: 700; font-size: 15px; text-align: center; } .xp .forms img { display: block; width: 100%; border-radius: 6px; margin-bottom: 6px; } .xp label i { font-style: normal; } .xp .bar button { flex: 1 1 auto; padding: 8px 6px; font-size: 14px; } .xp .crew { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .xp .crew button { min-width: 0; padding: 8px 2px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); text-align: center; } .xp .crew img { width: 56px; height: 56px; border-radius: 50%; } .xp .crew b, .xp .crew span { display: block; font-size: 14px; } .xp .crew span { font-size: 13px; color: var(--soft); }
 .pers { margin-top: 12px; } .pers > img { display: block; width: 150px; height: 150px; margin: 0 auto 10px; border-radius: 22px; border: 3px solid var(--gold); } .pers h2, .pers > h2 + p { text-align: center; } .pers blockquote { margin: 0 0 12px; font: italic 19px/1.35 var(--head); text-align: center; } .pers p { margin-bottom: 8px; }
 .tie { display: flex; width: 100%; gap: 10px; align-items: center; text-align: left; margin-top: 8px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel2); font-size: 15px; color: var(--soft); } .tie img { flex: none; width: 44px; height: 44px; border-radius: 50%; } .tie b { display: block; color: var(--ink); }
 .off { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; } .off button { padding: 8px 4px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); } .off button.on { border-color: var(--gold); background: #2a2310; } .off img { display: block; width: 64px; height: 64px; margin: 0 auto 4px; border-radius: 50%; }

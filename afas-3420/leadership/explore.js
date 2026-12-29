@@ -11,7 +11,7 @@
     el.onclick = (e) => { const b = e.target.closest('button'); if (b) { t = b.dataset.t; draw(); } }; draw();
   }
   function crew(el, dir) {
-    const P = SQUADRON.people, all = ['blake', 'diaz', 'nash', 'long', 'lind', 'snow', 'holt'], pic = (k) => `${dir}../squadron/art/${k}.svg`; let w = 'blake';
+    const P = SQUADRON.people, all = ['blake', 'diaz', 'nash', 'long', 'lind', 'snow', 'holt'], pic = (k) => `${dir}../squadron/art/${SQUADRON.pic(k)}`; let w = 'blake';
     const draw = () => { const p = P[w]; el.innerHTML = `<h1>The night crew</h1><div class="cr">${all.map((k) => `<button type="button" data-w="${k}" class="${k === w ? 'on' : ''}" aria-pressed="${k === w}"><img src="${pic(k)}" alt=""><b>${P[k].last}</b></button>`).join('')}</div><div class="card"><h2>${p.rank} ${p.first} ${p.last}</h2><p>${p.title}</p><p><i>“${p.says}”</i></p><p>${p.about}</p><h3>Off duty</h3><p>${p.off}</p></div>`; };
     el.onclick = (e) => { const b = e.target.closest('button'); if (b) { w = b.dataset.w; draw(); } }; draw();
   }
@@ -29,6 +29,6 @@
       if (s.d) d = +s.d; else if (s.c) { pick = pick.includes(s.c) ? pick.filter((k) => k !== s.c) : pick.concat(s.c); if (pick.length === 2) C = pick; } else if (s.f) f = +s.f; else if (s.again) { d = C = f = null; pick = []; } draw(); };
     draw();
   }
-  window.AFAS_X.leadership = { needs: ['../squadron/squadron.js?v=7', 'paths.js?v=1'], make: { model, crew, paths },
+  window.AFAS_X.leadership = { needs: ['../squadron/squadron.js?v=8', 'paths.js?v=1'], make: { model, crew, paths },
     css: '.cr { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 12px; } .cr button { min-width: 0; padding: 8px 2px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); } .cr button.on { border-color: var(--gold); background: #2a2310; } .cr img { width: 56px; height: 56px; border-radius: 50%; } .cr b { display: block; font-size: 14px; } .pg { display: block; width: 100%; margin: 10px 0 0; padding: 14px 16px; text-align: left; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); } .pg.on { border-color: var(--gold); background: #2a2310; } .pg b { display: block; font-size: 18px; } .pg span { display: block; margin-top: 3px; font-size: 15px; opacity: .8; } .nf { margin: 12px 4px 0; font-weight: 700; }' };
 })();

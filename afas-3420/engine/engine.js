@@ -25,7 +25,7 @@
  *     slider  min, max, step, unit, ans, tol, why, ticks           a scored guess; closest scores most
  *     vote    opts, pics, subs, facts  no right answer; the voters' faces land under what they picked. facts: a list per option
  *                                      that stays on the card before and after the vote (start a line with * to mark it new)
- *                                      now: a function giving { prompt, opts, subs } for a vote that depends on earlier picks (lesson 2's branches)
+ *                                      now: a function giving { prompt, opts, subs, pics } for a vote that depends on earlier picks (lesson 2's branches)
  *     stand   ends: [left, right]      no right answer; faces line up between two ends
  *     words   max, long                everyone types something; it goes up on a wall (click one to take it down)
  *     signup  opts, caps               first come, first served; a full one greys out on every phone
@@ -102,6 +102,7 @@
       function view(cid) {
         const p = R.players[cid] || {}, q = R.q, a = q && p.ans && p.ans[q.qid];
         const st = { t: 'state', lesson: LN, accent: L.accent, taken: taken().filter((c) => c !== p.char), phase: R.phase, me: { char: p.char || null, name: p.name || '', score: L.points ? p.score || 0 : null } };
+        if (root.SQUADRON) st.patch = root.SQUADRON.patchNow();   // so the portraits on phones wear it too
         if (q) {
           st.q = q.phone; if (q.full) st.full = q.full(); if (q.deal) st.deal = q.deal(cid); st.mine = a ? a.v : null; st.mineText = a ? q.say(a.v) : '';
           if (R.phase === 'reveal') st.res = { poll: !q.scored || q.free || !L.points, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
@@ -215,7 +216,7 @@
       return { id, explore: q.explore, notes: q.notes || (q.scored ? 'Click once to open it on their phones, again to show the answer.' : 'Click once to open it on their phones, again to show how it came out.'), get spin() { return (ROOM.done[id] && q.spin) || 'Read the question out loud.'; }, get task() { return ROOM.done[id] && q.spin ? q.task || 'Your turn' : 'Read the question'; }, ask: q, keep: true, build: (el) => askSlide(el, q) };
     }
     function askSlide(el, q) {
-      if (q.now) { const n = q.now(); Object.assign(q, n); Object.assign(q.phone, { prompt: n.prompt, opts: n.opts }); }   // a vote whose question depends on what the room did earlier
+      if (q.now) { const n = q.now(); Object.assign(q, n); Object.assign(q.phone, { prompt: n.prompt, opts: n.opts }, n.pics && { pics: n.pics.map((p) => new URL(p, location.href).href) }); }   // a vote whose question depends on what the room did earlier
       const scoredList = ASKS.filter((x) => x.scored && !x.free), n = scoredList.indexOf(q) + 1;
       el.innerHTML = (q.strip ? `<div class="abs in" style="left:90px;top:44px;--d:.05">${q.strip}</div>` : '') + lines(q.strip ? '' : q.kicker || (n && L.points ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + `<div class="abs" id="qp" style="left:90px;top:100px;width:1420px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${md(typeof q.info === 'function' ? q.info() : q.info)}</div>` : ''}</div>
         <div class="abs qbody" style="left:90px;width:1420px"></div>
