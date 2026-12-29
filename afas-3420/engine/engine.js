@@ -7,7 +7,7 @@
  *     id: 'leader-of-character',      // the lesson's folder; also names its room and edits
  *     name: 'A Leader of Character',
  *     accent: '#4ea8ff',
- *     art: '<svg ...>',               // the picture on the title slide, the same as its card
+ *     photos: ['f22', 'c17', ...],    // the aircraft behind each part, in order (engine/photos/; PHOTOS below by default)
  *     objectives: [{ kind: 'Affective', text: '...', sob: ['...'] }],   // word for word from the lesson plan
  *     parts: (S) => [{ name, sweep, line, take, slides: [S.join(), S.rules(), ...] }],
  *   })
@@ -79,7 +79,7 @@
     document.title = LN + ' · Storm HQ';
     if (L.accent) document.documentElement.style.setProperty('--acc', L.accent);
     const stage = $('#stage');
-    engrave(stage);
+    const scene = backdrop(stage, L.photos || PHOTOS.slice(0, 5));
 
     // ====================================================================== the room
     const KEY = 'd250-3420-room-' + L.id;
@@ -307,7 +307,7 @@
       } }),
       title: () => ({ id: 'title', notes: '', build(el) {
         el.innerHTML = `<div class="abs in" style="left:110px;top:270px;width:800px;--d:.05"><div class="k">AFAS 3420${L.no ? ' - Lesson ' + L.no : ''}</div></div><h1 class="abs in" style="left:110px;top:318px;width:860px;font-size:104px;--d:.15;text-wrap:balance">${esc(L.name)}</h1>
-          <div class="abs in lab" style="left:110px;top:700px;font-size:28px;--d:.35">Captain Russell · Det 250 · Spring 2027</div><div class="abs in titleart" style="left:1010px;top:190px;width:480px;height:480px;--d:.3">${L.art || ''}</div>`;
+          <div class="abs in lab" style="left:110px;top:700px;font-size:28px;--d:.35">Captain Russell · Det 250 · Spring 2027</div>`;
         return {};
       } }),
       objectives: (n) => ({ id: 'objectives' + (n ? n + 1 : ''), notes: 'The wheel picks someone to read them out loud.', spin: 'Read the objectives out loud.', task: 'Read the objectives', build(el) {
@@ -351,6 +351,7 @@
       const s = SL[k]; clearTimeout(autoT); sub = 0;
       ROOM.x = s.explore || null;
       if (api && api.leave) api.leave();
+      scene(s.sec, s.id === 'title');
       const old = layer; if (old) { old.classList.remove('on'); setTimeout(() => old.remove(), 460); }
       layer = document.createElement('section'); layer.className = 'layer s-' + s.id; stage.appendChild(layer);
       api = s.build(layer) || {}; void layer.offsetWidth; layer.classList.add('on');
@@ -426,12 +427,12 @@
   // Spring 2027 discussion posts, each due the Sunday before the week the syllabus lists it under (Captain Russell, 29 Dec 2026)
   const POSTS = ['24 January', '31 January', '7 February', '14 February', '21 February', '28 February', '7 March', '14 March', '21 March', '28 March'];
 
-  // engraved rosettes and a double gold rule, like the Financial Readiness stage
-  function engrave(stage) {
-    const g = [], ros = (cx, cy, R, r, n, op) => { for (let k = 0; k < n; k++) g.push(`<ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="${r}" transform="rotate(${k / n * 180} ${cx} ${cy})" opacity="${op}"/>`); };
-    ros(1490, 800, 330, 120, 48, 0.07); ros(110, 95, 190, 70, 36, 0.06);
-    for (let k = 0; k < 7; k++) { let d = ''; for (let x = 0; x <= 1600; x += 20) d += `${x ? 'L' : 'M'}${x} ${(868 - k * 5 + Math.sin(x / 38 + k * 0.9) * 4).toFixed(1)}`; g.push(`<path d="${d}" opacity=".06"/>`); }
-    stage.innerHTML = `<svg class="engrave" viewBox="0 0 1600 900" aria-hidden="true"><g fill="none" stroke="#c9a24a" stroke-width="1.4">${g.join('')}</g><rect x="12" y="12" width="1576" height="876" rx="12" fill="none" stroke="#c9a24a" stroke-opacity=".32" stroke-width="2"/><rect x="20" y="20" width="1560" height="860" rx="8" fill="none" stroke="#c9a24a" stroke-opacity=".14" stroke-width="1.2"/></svg>`;
+  // the backdrop: an Air Force aircraft per part (Captain Russell, 29 Dec 2026), from engine/photos/ (his Storm Front pictures)
+  const PHOTOS = ['f22', 'c17', 'hangar', 'tanker', 'b2', 'f35', 'kc46', 'rq4'];
+  function backdrop(stage, list) {
+    stage.innerHTML = `<div class="photos" aria-hidden="true">${list.map((n) => `<img src="../engine/photos/${n}.webp" alt="">`).join('')}<i></i><b></b></div>`;
+    const el = stage.firstChild, im = [...el.querySelectorAll('img')];
+    return (sec, title) => { im.forEach((x, i) => x.classList.toggle('on', i === sec % im.length)); el.classList.toggle('title', !!title); };
   }
   root.AFAS = { lesson };
 })(this);

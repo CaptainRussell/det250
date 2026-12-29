@@ -7,18 +7,19 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="../../shared/det250-patch-icon.png" type="image/png">
 <style>
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url(../engine/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2'); }
 /* the phone side of every AFAS 3420 lesson (engine: ../engine/engine.js) */
 :root { --bg: #060d1c; --panel: #0f1e3a; --panel2: #152a4d; --line: #2b4370; --ink: #f4efe3; --soft: #b3bfd4; --faint: #8292b3; --green: #3fd69a; --red: #ff6f7d; --gold: #f1be48; --amber: #e8b54a;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; color-scheme: dark; }
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; --head: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; color-scheme: dark; }
 * { box-sizing: border-box; } [hidden] { display: none !important; }
 html, body { margin: 0; min-height: 100%; background: radial-gradient(120% 70% at 50% 0%, #10224a, var(--bg) 60%) fixed, var(--bg); color: var(--ink); font-family: var(--font); }
 body { padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 button, input, textarea { font: inherit; color: inherit; } button { cursor: pointer; }
 header { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #3a3220; margin-bottom: 16px; }
-header .t { font: 700 18px var(--serif); flex: 1; } header .room { font: 700 13px ui-monospace, Menlo, monospace; color: var(--soft); }
+header .t { font: 700 20px var(--head); flex: 1; } header .room { font: 700 13px ui-monospace, Menlo, monospace; color: var(--soft); }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--faint); } .dot.live { background: var(--green); box-shadow: 0 0 0 4px rgba(63,214,154,.2); } .dot.error { background: var(--red); }
 #app { max-width: 620px; margin: 0 auto; }
-h1 { font: 700 26px/1.2 var(--serif); margin: 4px 0 10px; } h1 b { color: var(--gold); } p { color: var(--soft); line-height: 1.45; margin: 0 0 14px; }
+h1 { font: 700 26px/1.2 var(--head); margin: 4px 0 10px; } h1 b { color: var(--gold); } p { color: var(--soft); line-height: 1.45; margin: 0 0 14px; }
 .big-btn { width: 100%; border: 2px solid #8a7232; background: #2a2310; color: #f3dfa6; border-radius: 14px; padding: 15px; font-weight: 850; font-size: 18px; } .big-btn:disabled { opacity: .4; }
 input.code, input.name, textarea { width: 100%; background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; font-size: 18px; }
 input.code { text-align: center; font: 800 38px ui-monospace, Menlo, monospace; letter-spacing: .3em; text-transform: uppercase; } textarea { min-height: 110px; resize: none; }
@@ -31,7 +32,7 @@ input.code { text-align: center; font: 800 38px ui-monospace, Menlo, monospace; 
 .slider .ends { display: flex; justify-content: space-between; gap: 24px; font-weight: 750; font-size: 15px; } .slider .ends span:last-child { text-align: right; } input[type=range] { width: 100%; height: 48px; accent-color: var(--gold); }
 .call { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; } .call .t { font-weight: 750; margin-bottom: 8px; }
 .seg { display: flex; gap: 6px; } .seg button { flex: 1; border: 2px solid var(--line); background: var(--panel2); border-radius: 10px; padding: 10px 4px; font-weight: 800; font-size: 14px; color: var(--soft); } .seg button.on { background: var(--gold); border-color: var(--gold); color: #1a1203; }
-.wait { text-align: center; padding: 26px 8px; } .wait .big { font: 700 22px var(--serif); margin-bottom: 6px; }
+.wait { text-align: center; padding: 26px 8px; } .wait .big { font: 700 22px var(--head); margin-bottom: 6px; }
 .res { border-radius: 16px; padding: 16px; text-align: center; border: 2px solid var(--line); background: var(--panel); } .res.ok { border-color: var(--green); } .res.no { border-color: var(--red); } .res .p { font: 850 40px var(--font); } .res.ok .p { color: var(--green); } .res.no .p { color: var(--red); } .res .a { color: var(--soft); margin-top: 6px; line-height: 1.4; } .res .a b { color: var(--ink); }
 .mebot { position: sticky; bottom: 0; margin-top: 16px; padding: 10px 0 max(6px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
 .me { display: flex; align-items: center; gap: 14px; background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 10px 14px; font-weight: 850; font-size: 18px; } .me img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; } .me img[src^="data:"] { image-rendering: pixelated; } .me .s { margin-left: auto; text-align: right; font-size: 24px; color: var(--green); } .me .s small { display: block; font-size: 11px; color: var(--faint); letter-spacing: .1em; }
@@ -39,7 +40,7 @@ input.code { text-align: center; font: 800 38px ui-monospace, Menlo, monospace; 
 .mine { background: var(--panel); border-radius: 10px; padding: 8px 12px; font-size: 15px; }
 /* pieces to explore, shared by every lesson */
 .xp .bar { display: flex; gap: 6px; margin-bottom: 12px; } .xp .bar button { flex: 1; min-width: 0; min-height: 46px; border: 2px solid var(--line); background: var(--panel); border-radius: 12px; padding: 8px 4px; font-weight: 800; font-size: 15px; color: var(--soft); } .xp .bar button.on { background: var(--gold); border-color: var(--gold); color: #1a1203; }
-.xp .card { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; } .xp h2 { font: 700 23px/1.2 var(--serif); margin: 0 0 6px; } .xp h3 { font-size: 15px; margin: 14px 0 4px; color: var(--gold); }
+.xp .card { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; } .xp h2 { font: 700 23px/1.2 var(--head); margin: 0 0 6px; } .xp h3 { font-size: 15px; margin: 14px 0 4px; color: var(--gold); }
 .xp .row { margin-bottom: 12px; } .xp .row label { display: flex; justify-content: space-between; gap: 12px; font-weight: 750; font-size: 16px; } .xp .row label b { color: var(--amber); white-space: nowrap; font-variant-numeric: tabular-nums; } .xp .row input { height: 38px; }
 .xp .big { display: flex; align-items: baseline; justify-content: center; gap: 14px; font: 850 46px var(--font); color: var(--amber); font-variant-numeric: tabular-nums; } .xp .big small { font: 700 16px var(--font); color: var(--soft); }
 </style>

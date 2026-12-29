@@ -44,9 +44,9 @@
     no: 1, // the lesson's number, on the title and join slides, the phones and its card on Lessons
     name: 'A Leader of Character',
     stakes: 'Who you choose for command impacts the rest of the semester.',
-    explore: 5, // explore.js: what phones can look around in on the slides below
+    explore: 6, // explore.js: what phones can look around in on the slides below
     accent: '#4ea8ff',
-    art: '<img src="art/icon.svg" alt="">',
+    photos: ['f22', 'c17', 'hangar', 'tanker', 'b2'], // the aircraft behind each part
     objectives: [
       { kind: 'Affective', text: 'Value the elements of the “Leader of Character” Framework.', sob: ['Participate in activities and discussions about living honorably, lifting others, and elevating performance.', 'Complete an activity summarizing Leader of Character concepts.'] },
       { kind: 'Cognitive', text: 'Apply the briefing skills required to advocate for a position and deliver a convincing argument.', sob: ['Use an appropriate persuasive organizational pattern to organize advocacy briefings.', 'Demonstrate strategies for presenting persuasive briefings consistent with The Tongue and Quill.', 'Deliver an advocacy briefing that adheres to established grading criteria.'] },
