@@ -63,7 +63,7 @@
   }
 
   window.AFAS_X['leader-of-character'] = {
-    needs: ['officers.js?v=16', '../squadron/squadron.js?v=8'],
+    needs: ['officers.js?v=17', '../squadron/squadron.js?v=8'],
     make: { patches, squad, package: pack(false), package2: pack(true), grade, form6 },
     css: `.xp .pts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .xp .pts button { padding: 10px; border: 2px solid var(--line); border-radius: 16px; background: var(--panel); font-size: 17px; } .xp .pts img { display: block; width: 100%; height: auto; } .xp .pers img.pt { width: 260px; max-width: 100%; height: auto; border-radius: 0; background: none; border: 0; } .xp .pers img.pt.sm { width: 150px; }
 .xp .forms { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; } .xp .forms a { color: inherit; font-weight: 700; font-size: 15px; text-align: center; } .xp .forms img { display: block; width: 100%; border-radius: 6px; margin-bottom: 6px; } .xp label i { font-style: normal; } .xp .bar button { flex: 1 1 auto; padding: 8px 6px; font-size: 14px; } .xp .crew { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .xp .crew button { min-width: 0; padding: 8px 2px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); text-align: center; } .xp .crew img { width: 56px; height: 56px; border-radius: 50%; } .xp .crew b, .xp .crew span { display: block; font-size: 14px; } .xp .crew span { font-size: 13px; color: var(--soft); }

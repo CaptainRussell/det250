@@ -85,7 +85,7 @@ window.OFFICERS = {
         ['Family', 'I\'m divorced. My son is 11 and my daughter is 8, and they live with their mom in Virginia. The mission has come first for my whole career, and it cost me time at home. I\'d still make most of the same choices.'],
         ['Career', 'I want to command at every level the Air Force will let me. My next goals are Air War College in residence, colonel and a cyberspace operations group. I finished the distance program early so I\'d be ready.'],
         ['Health', 'I run at 0500 every day, including on the road. I\'ve scored above 95 on every fitness test since I was a captain.'],
-        ['If I get the squadron', 'The 250th has the talent, but its processes are slow. In the first 90 days I\'d rebuild mission planning, set weekly numbers for every flight and get the squadron ready for the inspection. People do their best work on a winning team.']],
+        ['If I get the squadron', 'The 250th has the talent, but its processes are slow. In the first 90 days I\'d rebuild mission planning and set weekly numbers for every flight. People do their best work on a winning team.']],
       quote: 'Results are how you take care of people.',
       by: ['MARCUS D. ELLERY', 'Col, USAF', 'Commander, 567th Cyberspace Operations Group'],
       opb: {
