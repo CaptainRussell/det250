@@ -32,19 +32,19 @@
     draw();
   };
 
-  // the six patch ideas, to look at up close
-  function patches(el, dir) {
-    const Q = SQUADRON, art = (k) => `${dir}../squadron/art/patch-${k}.svg`; let w = null;
+  // the six patch ideas, to look at up close; once the class has picked, only the winner (Captain Russell, 29 Dec 2026)
+  const patches = (won) => (el, dir) => {
+    const Q = SQUADRON, art = (k) => `${dir}../squadron/art/patch-${k}.svg`; let w = won || null;
     const draw = () => { const p = w && Q.patches[w], b = p && Q.people[p.by];
-      el.innerHTML = p ? `<button type="button" class="big-btn" data-back>Back to all six</button><div class="card pers"><img class="pt" src="${art(w)}" alt="${p.name} patch"><h2>${p.motto}</h2><p>${p.en}</p><p>${p.on}</p><h3>In uniform colors</h3><img class="pt sm" src="${art(w + '-ocp')}" alt=""><h3>Whose idea</h3><p>${b.rank} ${b.last}, ${b.title}</p></div>`
+      el.innerHTML = p ? `${won ? '<h1>Your squadron\'s patch</h1>' : '<button type="button" class="big-btn" data-back>Back to all six</button>'}<div class="card pers"><img class="pt" src="${art(w)}" alt="${p.name} patch"><h2>${p.motto}</h2><p>${p.en}</p><p>${p.on}</p><h3>In uniform colors</h3><img class="pt sm" src="${art(w + '-ocp')}" alt=""><h3>Whose idea</h3><p>${b.rank} ${b.last}, ${b.title}</p></div>`
         : `<h1>The six ideas</h1><p>Tap one to see it up close.</p><div class="pts">${Object.keys(Q.patches).map((k) => `<button type="button" data-w="${k}"><img src="${art(k)}" alt=""><b>${Q.patches[k].name}</b></button>`).join('')}</div>`; };
     el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; w = b.dataset.w || null; scrollTo(0, 0); draw(); };
     draw();
-  }
+  };
 
   window.AFAS_X['leader-of-character'] = {
     needs: ['officers.js?v=17', '../squadron/squadron.js?v=8'],
-    make: { patches, squad, package: pack(false), package2: pack(true) },
+    make: { patches: patches(), ...Object.fromEntries(['owl', 'spider', 'wolf', 'octopus', 'raven', 'cobra'].map((k) => ['won-' + k, patches(k)])), squad, package: pack(false), package2: pack(true) },
     css: `.xp .pts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .xp .pts button { padding: 10px; border: 2px solid var(--line); border-radius: 16px; background: var(--panel); font-size: 17px; } .xp .pts img { display: block; width: 100%; height: auto; } .xp .pers img.pt { width: 260px; max-width: 100%; height: auto; border-radius: 0; background: none; border: 0; } .xp .pers img.pt.sm { width: 150px; }
 .xp label i { font-style: normal; } .xp .bar button { flex: 1 1 auto; padding: 8px 6px; font-size: 14px; } .xp .crew { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .xp .crew button { min-width: 0; padding: 8px 2px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); text-align: center; } .xp .crew img { width: 56px; height: 56px; border-radius: 50%; } .xp .crew b, .xp .crew span { display: block; font-size: 14px; } .xp .crew span { font-size: 13px; color: var(--soft); }
 .pers { margin-top: 12px; } .pers > img { display: block; width: 150px; height: 150px; margin: 0 auto 10px; border-radius: 22px; border: 3px solid var(--gold); } .pers h2, .pers > h2 + p { text-align: center; } .pers blockquote { margin: 0 0 12px; font: italic 19px/1.35 var(--head); text-align: center; } .pers p { margin-bottom: 8px; }

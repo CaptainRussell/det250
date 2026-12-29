@@ -46,6 +46,9 @@
  *   the lesson's own explore.js, something to tap or slide on their own (the lesson sets explore: <version> to load it).
  *   corner: a picture for the top right corner, like the person asking.
  *   below: true on an ask with explore keeps that piece on phones under the question while it's open (Captain Russell, 29 Dec 2026).
+ *   S.game({ view(cid), msg(cid, m) }) hands the phones to a slide's own live game (game: true on that slide): view is what one phone
+ *   shows (phone.js game()), msg is what it sends back; the next slide ends it. S.confetti(el) drops confetti (29 Dec 2026, class leader).
+ *   sheet: { title, sub } on a signup adds a Print the list button (who has which date, open dates, and who has none).
  *   S.phones(id) opens a piece on phones partway through a slide, so they don't give a reveal away (leave explore off that slide).
  *   S.answers(id) gives [{p, v}] for an earlier ask, so a later slide can use what the class said.
  *
@@ -69,7 +72,7 @@
   const SHELL = `<div id="app"><header id="bar">
     <a class="home" href="../../lessons/#afas-3420" title="Back to Lessons">${svg('<path d="M15 18l-6-6 6-6"/>', 14)}<span>Lessons</span></a>
     <nav id="tabs" aria-label="Parts of the lesson"></nav>
-    <div class="ctl"><span id="roomBadge"></span><span id="count" aria-live="polite"></span>
+    <div class="ctl"><button type="button" id="roomBadge" data-act="room" title="Show the join QR code (J)"></button><span id="count" aria-live="polite"></span>
       <button type="button" data-act="spin" class="spinbtn" title="Spin the wheel for someone in the room (W)">${svg('<circle cx="12" cy="13" r="8.5"/><path d="M12 4.5v17M3.5 13h17M6 7l12 12M18 7L6 19"/>', 16)}<span>Spin</span></button>
       <button type="button" data-act="full" title="Full screen (F)">${svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 16)}</button>
       <button type="button" data-act="edit" title="Edit text (E)">${svg('<path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/>', 16)}</button>
@@ -81,9 +84,13 @@
       <div id="prog"><i></i></div></footer></div>
     <div id="blank" hidden></div>
     <div id="spinPop" hidden><div class="spinwrap"><div class="d250-wheelstage"><div class="d250-needle"></div><canvas width="840" height="840"></canvas></div><div class="spinwho" aria-live="polite"></div></div></div>
+    <div id="roomPop" hidden><div class="panel" role="dialog" aria-label="Join this lesson"><div class="qrbox"></div>
+      <div class="side"><div class="k">Room code</div><div class="code"></div><div class="lab"></div><div class="n" aria-live="polite"></div>
+        <label for="roomLink">Join link</label><input id="roomLink" readonly>
+        <div class="link"><button type="button" class="go" data-act="copy">Copy link</button><button type="button" data-act="room">Close</button></div></div></div></div>
     <div id="help" hidden><div class="panel" role="dialog" aria-label="Keys"><h2>Presenting</h2><table>
       <tr><td>Click, → Space</td><td>Next (a clicker works)</td></tr><tr><td>←</td><td>Back</td></tr><tr><td>R</td><td>Replay this slide</td></tr>
-      <tr><td>W</td><td>Spin the wheel for someone in the room</td></tr><tr><td>F</td><td>Full screen</td></tr><tr><td>B</td><td>Black screen</td></tr>
+      <tr><td>W</td><td>Spin the wheel for someone in the room</td></tr><tr><td>J</td><td>Show the join QR code (or click the room code)</td></tr><tr><td>F</td><td>Full screen</td></tr><tr><td>B</td><td>Black screen</td></tr>
       <tr><td>C</td><td>Show or hide the presenter notes</td></tr><tr><td>E</td><td>Change any text on a slide</td></tr><tr><td>Home / End</td><td>First / last slide</td></tr></table>
       <button type="button" data-act="help">Close</button></div></div>`;
 
@@ -115,6 +122,7 @@
           if (R.phase === 'reveal') st.res = { poll: !q.scored || q.free || !L.points, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
         }
         if (R.x && (!q || q.below || R.phase !== 'open' || a)) st.x = { id: R.x, lesson: L.id, v: L.explore };   // something to look around in; during an open question only with below: true, and then under it
+        if (R.g) st.g = R.g.view(cid);
         return st;
       }
       R.push = () => { if (R.net) Object.keys(R.players).forEach((cid) => { if (!R.players[cid].bot) R.net.send(cid, view(cid)); }); };
@@ -123,7 +131,8 @@
           onStatus(s) { R.status = s; changed(); }, onOpen() { R.push(); },
           onMsg(cid, m) {
             if (!m || !m.t) return;
-            const p = R.players[cid] || (R.players[cid] = { score: 0, ans: {} });
+            const p = R.players[cid] || (R.players[cid] = { score: 0, ans: {} }); p.seen = Date.now();
+            if (m.t === 'g') { if (R.g && p.char) R.g.msg(cid, m); return; }
             if (m.t === 'pick' && !p.char) {
               const id = String((m.team || [])[0] || ''), c = CH.get(id);
               if (c && !taken().includes(id)) { p.char = id; p.name = c.kind === 'guest' ? String((m.names || [])[0] || '').trim().slice(0, 24) || c.name : c.name; p.joined = Date.now(); save(); R.push(); changed(); return; }
@@ -157,11 +166,15 @@
       return R;
     })();
     const face = (p, px) => `<img class="pxf" src="${esc(CH.src(p.char))}" alt="" width="${px}" height="${px}" title="${esc(p.name)}">`;
+    // the join QR code and the short address, for the join slide and the room code window
+    const joinQr = () => { try { const g = root.qrcode(0, 'M'); g.addData(ROOM.joinUrl()); g.make(); return g.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch (e) { return ''; } };
+    const joinShort = () => ROOM.joinUrl().replace(/^https?:\/\//, '').replace(/afas-3420\/join\/.*$/, 'join');
     const answers = (qid) => ROOM.list().filter((p) => p.ans && p.ans[qid]).map((p) => ({ p, v: p.ans[qid].v, t: p.ans[qid].t, pts: p.ans[qid].pts || 0 }));
 
     // ====================================================================== phone activities
     const choiceScore = (ok, t, T) => (ok ? 500 + Math.round(500 * clamp(1 - t / (T || 30), 0, 1)) : 0);
     const rnd = (n) => Math.floor(Math.random() * n);
+    const bits = () => Array.from({ length: 140 }, (_, n) => `<i style="left:${rnd(100)}%;background:${['#f1be48', '#3fd69a', '#4ea8ff', '#ff6f7d', '#fff'][n % 5]};--x:${rnd(320) - 160}px;--r:${rnd(720)}deg;animation-delay:${Math.random() * 0.8}s;width:${8 + rnd(8)}px;height:${12 + rnd(10)}px"></i>`).join('');
     const lines = (kick, title) => `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">${esc(kick || '')}</div></div>${title ? `<h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">${esc(title)}</h1>` : ''}`;
     // each kind: scored, what the phone gets, what it accepts, how it scores, how the screen shows it
     const KINDS = {
@@ -242,7 +255,11 @@
         : end && R.live.length === 1 ? (was.tied ? `A tie, ${h[R.live[0]].length} to ${h[was.i].length}. ${by} breaks it and picks ${nm(R.live[0])}.` : `${nm(R.live[0]).replace('t', 'T')} wins, ${h[R.live[0]].length} to ${h[was.i].length}.`)
         : `${tie || nm(was.i).replace('t', 'T') + ' is out.'}${n ? (n === 1 ? ` ${done ? 'One' : 'That'} vote moves to its next choice.` : ` ${done ? n : 'Those ' + n} votes move to each voter's next choice.`) : ''}${done ? ` ${done} ${done === 1 ? 'voter has' : 'voters have'} no picks left.` : ''}`;
       if (quiet || !was || reduce) return settle(false);
-      const t = setTimeout(() => q.wait && q.wait(), 700); q.wait = () => { clearTimeout(t); q.wait = null; settle(true); };
+      const t = setTimeout(() => q.wait && q.wait(), 700); q.wait = () => { clearTimeout(t); q.wait = null; if (!body.isConnected) return; settle(true); if (end && R.live.length === 1 && R.votes) cheer(card(R.live[0])); };
+    }
+    // the winner of a final vote: its card glows, its picture jumps, and confetti falls over the slide (Captain Russell, 29 Dec 2026)
+    function cheer(c) {
+      S.confetti(c.closest('.layer')); c.classList.add('cheer');
     }
     // the room's picks for a pick question, best first: an earlier pick counts for more
     function top(qid) { const q = ASKS.find((x) => x.qid === qid), s = q.opts.map(() => 0); answers(qid).forEach((a) => a.v.forEach((x, i) => { s[x] += q.opts.length * 2 - i; })); return s.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, q.n).map((x) => x[1]); }
@@ -269,6 +286,7 @@
         <div class="abs qcd" style="left:90px;width:1420px;top:330px" hidden><b></b><span>Get your phones ready</span></div>
         <div class="abs qclock" style="left:1418px;top:762px" hidden><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle class="arc" cx="50" cy="50" r="44" pathLength="100"/></svg><b></b></div>`;
       const body = $('.qbody', el), cnt = $('.cnt', el), faces = $('.faces', el), clk = $('.qclock', el), cd = $('.qcd', el);
+      if (q.sheet) { el.insertAdjacentHTML('beforeend', '<button type="button" class="abs prt" hidden>Print the list</button>'); $('.prt', el).onclick = (e) => { e.stopPropagation(); e.target.blur(); printSheet(q); }; }
       let hold = true, clkT = 0, cdT = [], go = null, last = '';
       const stopClock = () => { clearInterval(clkT); clk.hidden = true; };
       const startClock = () => {
@@ -282,6 +300,7 @@
       const paint = () => {
         if (hold || ROOM.q !== q) return;
         const all = ROOM.list().length, A = answers(q.qid), rev = ROOM.phase === 'reveal';
+        if (q.sheet) $('.prt', el).hidden = !A.length;
         cnt.textContent = rev ? '' : (ROOM.phase === 'locked' ? 'Time\'s up. ' : '') + `${A.length} of ${all} in`;
         if (rev || q.live) faces.innerHTML = '';   // a live wall already shows who's in
         else { const have = new Set($$('img', faces).map((x) => x.dataset.cid)); A.sort((a, b) => a.t - b.t).forEach((a) => { if (!have.has(a.p.cid)) { faces.insertAdjacentHTML('beforeend', face(a.p, 34)); faces.lastElementChild.dataset.cid = a.p.cid; } }); }
@@ -319,6 +338,17 @@
       };
     }
 
+    // the sign-up as one printed page: every date with its name, a line to write in on an open one, and who still needs one
+    function printSheet(q) {
+      const R = (root.D250_ROSTER || {}).people || {}, nm = (p) => { const r = R[p.char]; return r ? r[0] + ', ' + r[1] : p.name; }, cl = (p) => ((R[p.char] || [])[2] || '').replace(/^AS/, 'AS '), A = answers(q.qid), has = new Set(A.map((a) => a.p.char));
+      const day = (o) => Date.parse(o.replace(/ \(.*\)$/, '').replace(/^\w+ /, '') + ' 2027') || 0;
+      const rows = q.opts.map((o, i) => [o, i]).sort((a, b) => day(a[0]) - day(b[0])).map(([o, i]) => { const a = A.filter((x) => x.v === i).map((x) => x.p), n = Math.max(a.length, (q.caps || [])[i] || 1); return Array.from({ length: n }, (_, k) => `<tr><td>${k ? '' : esc(o.replace(/ \(.*\)$/, ''))}</td><td>${a[k] ? esc(nm(a[k])) : ''}</td><td>${a[k] ? esc(cl(a[k])) : ''}</td><td></td></tr>`).join(''); }).join('');
+      const no = [...new Set(ROOM.list().filter((p) => !has.has(p.char)).map(nm).concat(Object.keys(R).filter((k) => R[k][2] === 'AS300' && !has.has(k)).map((k) => R[k][0] + ', ' + R[k][1])))].sort(), lead = ROOM.done.leader;
+      let d = $('#sheet'); if (!d) { d = document.createElement('div'); d.id = 'sheet'; document.body.appendChild(d); }
+      d.innerHTML = `<h1>${esc(q.sheet.title)}</h1><p>${esc(q.sheet.sub)}${lead && lead.name ? ' · Class Leader: ' + esc(lead.name) : ''}</p><table><thead><tr><th>Date</th><th>Name</th><th>Class</th><th>Topic</th></tr></thead><tbody>${rows}</tbody></table>${no.length ? `<p><b>No date yet (${no.length}):</b> ${no.map(esc).join('; ')}</p>` : ''}${ROOM.list().some((p) => p.bot) ? '<p><b>Practice copy: test players are in this list.</b></p>' : ''}`;
+      window.print();
+    }
+
     // ====================================================================== ready-made slides
     let PARTS = [], SL = [], RANKS = [];
     const rankOf = (pts) => RANKS.filter((r) => pts >= r.at).pop() || RANKS[0];
@@ -331,6 +361,8 @@
     };
     const S = {
       ask, answers, top, runoff, face, esc, md, svg, clicky, room: ROOM,
+      game(g) { ROOM.g = g; ROOM.push(); engage(); },
+      confetti(el) { const d = document.createElement('div'); d.className = 'confetti'; d.innerHTML = bits(); el.appendChild(d); setTimeout(() => d.remove(), 4200); },
       phones(id) { ROOM.x = id || null; ROOM.push(); ROOM.changed(); },
       slide: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
       // the last slide of every lesson: what's next, then the discussion post schedule (post = the number of the one coming due). A Monday lesson has no post: give it think = [question, line under it] instead
@@ -346,13 +378,13 @@
         return { next() { if (sub[k].next()) return true; if (k >= bs.length - 1) return false; k++; show(); return true; } };
       } }),
       join: () => ({ id: 'join', notes: 'Everyone scans the code and joins as themselves. Late joiners can come in any time.', build(el) {
-        let qr = ''; try { const g = root.qrcode(0, 'M'); g.addData(ROOM.joinUrl()); g.make(); qr = g.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch (e) {}
+        const qr = joinQr();
         const ST = [['<rect x="6.5" y="2" width="11" height="20" rx="2"/><path d="M9.5 6.5h2v2h-2zM12.5 6.5h2v2h-2zM9.5 9.5h2v2h-2zM13.5 11h1M10.5 18.5h3"/>', 'Scan the code', 'Or go to the address above and type the room code.'],
           ['<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>', 'Sign in', 'Your Storm HQ name and PIN. No account? Continue as guest.'],
           ['<rect x="2" y="4" width="20" height="13" rx="1.5"/><path d="M8 21h8M12 17v4M8.5 10.5l2.5 2.5 4.5-4.5"/>', 'Watch the screen', 'Questions show up on your phone as we go.']];
         el.innerHTML = `<div class="abs in qrbox" style="left:80px;top:90px;--d:.1">${qr}</div>
           <div class="abs in" style="left:560px;top:58px;--d:.2"><div style="font:800 34px var(--font);margin-bottom:12px">AFAS 3420 - ${esc(LN)}</div><div class="k">Room code</div><div class="code">${ROOM.code}</div>
-            <div class="lab" style="font-size:24px;margin-top:8px">${esc(ROOM.joinUrl().replace(/^https?:\/\//, '').replace(/afas-3420\/join\/.*$/, 'join'))}</div></div>
+            <div class="lab" style="font-size:24px;margin-top:8px">${esc(joinShort())}</div></div>
           <ol class="abs jsteps" style="left:560px;top:360px;width:980px">${ST.map(([ic, t, d], i) => `<li class="in" style="--d:${0.3 + i * 0.15}"><i>${i + 1}</i>${svg(ic, 72)}<b>${t}</b><span>${d}</span></li>`).join('')}</ol>
           <div class="abs in" style="left:560px;top:614px;width:980px;--d:.35"><div class="k" id="jn"></div><div class="crew" id="crew"></div></div>
           <div class="abs in" style="left:80px;top:570px;width:440px;--d:.5;display:flex;flex-direction:column;align-items:flex-start;gap:10px">
@@ -399,7 +431,7 @@
         const row = (p, i) => { const r = rankOf(p.score || 0); return `<b class="n">${i + 1}</b>${face(p, 44)}<span class="nm">${esc(p.name)}</span>${insig(r, 32)}<span class="rk">${r.rank}</span><span class="pts">${(p.score || 0).toLocaleString()}</span>`; };
         b.innerHTML = P.map((p, i) => (i < top ? `<div class="row sh"><b class="n">${i + 1}</b><span class="sil"></span><span class="nm">? ? ?</span></div>` : `<div class="row" style="--dl:${0.4 + (P.length - 1 - i) * 0.5}s">${row(p, i)}</div>`)).join('') || '<div class="lab">Nobody has joined yet.</div>';
         return { next() { if (k >= top) return false; const i = top - 1 - k++, r = b.children[i]; r.className = 'row up' + (i ? '' : ' champ'); r.innerHTML = row(P[i], i);
-          if (!i) { const C = ['#f1be48', '#3fd69a', '#4ea8ff', '#ff6f7d', '#fff']; $('.confetti', el).innerHTML = Array.from({ length: 140 }, (_, n) => `<i style="left:${rnd(100)}%;background:${C[n % 5]};--x:${rnd(320) - 160}px;--r:${rnd(720)}deg;animation-delay:${Math.random() * 0.8}s;width:${8 + rnd(8)}px;height:${12 + rnd(10)}px"></i>`).join(''); }
+          if (!i) $('.confetti', el).innerHTML = bits();
           return true; } };
       } }),
     };
@@ -418,7 +450,7 @@
     let cur = -1, api = null, layer = null, sub = 0, autoT = 0, back = false, sweepNow = null;
     function draw(k) {
       const s = SL[k]; clearTimeout(autoT); sub = 0;
-      ROOM.x = s.explore || null;
+      ROOM.x = s.explore || null; ROOM.g = null;
       if (api && api.leave) api.leave();
       scene(s.sec, s.id === 'title');
       const old = layer; if (old) { old.classList.remove('on'); setTimeout(() => old.remove(), 460); }
@@ -432,7 +464,7 @@
       try { history.replaceState(null, '', '#' + (k + 1)); } catch (e) {}
       engage(); if (root.AFASEdit) root.AFASEdit.apply();
     }
-    function engage() { const s = SL[cur], e = $('#engage'), t = !s ? '' : s.id === 'join' ? 'Join on your phone' : s.ask && ROOM.phase === 'open' ? 'Answer on your phone' : ROOM.x && !s.ask ? 'Try it on your phone' : ''; e.hidden = !t; if (t && e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 24) + `<span>${t}</span>`; } }
+    function engage() { const s = SL[cur], e = $('#engage'), t = !s ? '' : s.id === 'join' ? 'Join on your phone' : s.ask && ROOM.phase === 'open' ? 'Answer on your phone' : s.game && !(ROOM.g && ROOM.g.over && ROOM.g.over()) ? 'Play on your phone' : ROOM.x && !s.ask ? 'Try it on your phone' : ''; e.hidden = !t; if (t && e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 24) + `<span>${t}</span>`; } }
     ROOM.listeners.push(() => { if (api && api.room) api.room(); engage(); badge(); });
     const badge = () => { $('#roomBadge').innerHTML = `<i class="${ROOM.status}"></i>Room <b>${ROOM.code}</b> · ${ROOM.list().length} joined`; };
     function sweep(sec, then) {
@@ -447,8 +479,8 @@
     function finish() { stage.getAnimations({ subtree: true }).forEach((a) => { try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch (e) {} }); }
     function next() { if (sweepNow) { sweepNow(); return; } finish(); if (api && api.next && api.next()) { sub++; return; } go(cur + 1, true); }
     // Back undoes a slide's own clicks first, and lands on the last click of the slide before; phone activities don't rewind
-    function seek(n) { back = true; draw(cur); if (!SL[cur].ask) { let i = 0; while ((n < 0 || i < n) && i < 60 && api.next && api.next()) i++; sub = i; } back = false; finish(); }
-    function prev() { if (sweepNow) sweepNow(); if (sub > 0 && !SL[cur].ask) { seek(sub - 1); return; } if (cur > 0) { cur--; seek(-1); } }
+    function seek(n) { back = true; draw(cur); if (!SL[cur].ask && !SL[cur].game) { let i = 0; while ((n < 0 || i < n) && i < 60 && api.next && api.next()) i++; sub = i; } back = false; finish(); }
+    function prev() { if (sweepNow) sweepNow(); if (sub > 0 && !SL[cur].ask && !SL[cur].game) { seek(sub - 1); return; } if (cur > 0) { cur--; seek(-1); } }
     function autoSpin() { clearTimeout(autoT); if (back) return; const k = cur; autoT = setTimeout(() => { if (cur === k && ROOM.list().length) spin(); }, 900); }
 
     // ---- the wheel: nobody is picked twice until everyone has had a turn
@@ -474,16 +506,29 @@
     $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { b.blur(); go(SL.findIndex((s) => s.sec === +b.dataset.sec)); } };
     const full = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
     const help = () => { $('#help').hidden = !$('#help').hidden; };
-    document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b) return; b.blur(); ({ next, prev, full, help, spin, edit: () => root.AFASEdit && root.AFASEdit.toggle() })[b.dataset.act](); });
+    // the room code in the bar opens the QR code and a link to copy, for late joiners (Captain Russell, 29 Dec 2026)
+    const rp = $('#roomPop'), rl = $('#roomLink'), cp = $('.go', rp); let cpT = 0;
+    const joined = () => { const n = ROOM.list().length; $('.n', rp).textContent = n + ' joined'; };
+    const room = () => {
+      if (!rp.hidden) { rp.hidden = true; return; }
+      $('.qrbox', rp).innerHTML = joinQr(); $('.code', rp).textContent = ROOM.code; $('.lab', rp).textContent = joinShort(); rl.value = ROOM.joinUrl().replace('afas-3420/join/', 'join/'); cp.textContent = 'Copy link'; joined(); rp.hidden = false;
+    };
+    const copy = async () => {
+      let ok = false; try { await navigator.clipboard.writeText(rl.value); ok = true; } catch (e) { rl.select(); try { ok = document.execCommand('copy'); } catch (e2) {} }
+      if (!ok) rl.select(); cp.textContent = ok ? 'Copied' : 'Press Ctrl+C'; clearTimeout(cpT); cpT = setTimeout(() => { cp.textContent = 'Copy link'; }, 2000);
+    };
+    rl.onfocus = () => rl.select(); rp.onclick = (e) => { if (e.target === rp) rp.hidden = true; }; ROOM.listeners.push(joined);
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b) return; b.blur(); ({ next, prev, full, help, spin, room, copy, edit: () => root.AFASEdit && root.AFASEdit.toggle() })[b.dataset.act](); });
     $('#blank').onclick = () => { $('#blank').hidden = true; };
     addEventListener('keydown', (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('#afedit, input:not([type=range]), textarea')) return;
       const k = e.key.toLowerCase();
+      if (!rp.hidden) { if ((k === 'enter' || k === ' ') && e.target.closest('#roomPop button')) return; rp.hidden = true; if (k === 'escape' || k === 'j') { e.preventDefault(); return; } }   // a clicker closes the window and moves on
       if (!$('#blank').hidden) { e.preventDefault(); $('#blank').hidden = true; return; }
       if (k === 'escape') { $('#help').hidden = true; closeSpin(); return; }
       if (['arrowright', 'pagedown', ' ', 'n', 'enter'].includes(k)) { e.preventDefault(); next(); } else if (['arrowleft', 'pageup', 'p', 'backspace'].includes(k)) { e.preventDefault(); prev(); }
       else if (k === 'home') go(0); else if (k === 'end') go(SL.length - 1); else if (k === 'r') draw(cur); else if (k === 'f') full(); else if (k === 'b' || k === '.') $('#blank').hidden = false;
-      else if (k === 'h' || k === '?') help(); else if (k === 'w') spin(); else if (k === 'c') { document.documentElement.classList.toggle('notes'); fit(); } else if (k === 'e' && root.AFASEdit) { e.preventDefault(); root.AFASEdit.toggle(); }
+      else if (k === 'h' || k === '?') help(); else if (k === 'w') spin(); else if (k === 'j') room(); else if (k === 'c') { document.documentElement.classList.toggle('notes'); fit(); } else if (k === 'e' && root.AFASEdit) { e.preventDefault(); root.AFASEdit.toggle(); }
     });
     function fit() { const v = $('#view'), pad = innerWidth < 700 ? 6 : 14, s = Math.min((v.clientWidth - pad * 2) / 1600, (v.clientHeight - pad * 2) / 900); stage.style.transform = `translate(-50%, -50%) scale(${s})`; }
     addEventListener('resize', fit); fit();

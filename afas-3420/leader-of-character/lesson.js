@@ -47,7 +47,7 @@
     no: 1, // the lesson's number, on the title and join slides, the phones and its card on Lessons
     name: 'A Leader of Character',
     stakes: 'Who you choose for command impacts the rest of the semester.',
-    explore: 11, // explore.js: what phones can look around in on the slides below
+    explore: 12, // explore.js: what phones can look around in on the slides below
     accent: '#4ea8ff',
     photos: ['f22', 'c17', 'hangar', 'f35', 'tanker', 'b2'], // the aircraft behind each part
     objectives: [
@@ -82,7 +82,7 @@
         { id: 'pitch', explore: 'package2', notes: 'Open floor. The clock is set for 5 minutes. Change it with the buttons under it, then click it to start, and let anyone jump in. If one officer isn\'t getting any support, ask for someone to speak up for him.', spin: 'Make the case for your pick.', task: 'Make the case', build: pitch },
         S.ask('v2', Object.assign(board(2), { prompt: 'You\'ve heard the arguments. Who gets the Command Job?', lean: [2, 3, 7] })),
         { id: 'shift', notes: 'Click for the final vote. Ask someone who changed their vote what did it.', spin: 'What changed your mind?', task: 'What changed your mind?', build: shift },
-        S.slide('gaps', { kicker: 'The three officers', title: 'The Paper Package didn\'t tell the whole story.', notes: 'One officer per click.', html: `<div class="abs gaps" style="left:90px;top:210px;width:1420px">${OL.map((o) => o.bars).map((v, i) => `<div class="gap3" data-c="${i + 1}"><img src="${PIC[i]}" alt=""><h3>${MAJ[i]}</h3><div class="bars">${FW.map((f, k) => `<div class="${v[k] < 40 ? 'low' : ''}"><i style="--v:${v[k] * 0.72}%;--c:${f[1]}"></i><span>${['Lives<br>honorably', 'Lifts<br>others', 'Elevates<br>performance'][k]}</span></div>`).join('')}</div></div>`).join('')}</div>` }),
+        S.slide('gaps', { kicker: 'The three officers', title: 'The Paper Package didn\'t tell the whole story.', notes: 'One officer per click.', html: `<div class="abs gaps" style="left:90px;top:210px;width:1420px">${OL.map((o) => o.bars).map((v, i) => `<div class="gap3" data-c="${i + 1}"><img src="${PIC[i]}" alt=""><h3>${MAJ[i]}</h3><div class="bars">${FW.map((f, k) => `<div class="${v[k] < 40 ? 'low' : ''}"><i style="--v:${v[k] * 0.72}%;--c:${f[1]}"></i><span>${['Lives<br>honorably', 'Lifts<br>others', 'Elevates<br>performance'][k]}</span></div>`).join('')}</div></div>`).join('')}</div><div class="abs loc">Leader of character</div>` }),
         S.slide('gap', { kicker: 'The three officers', title: 'The gap', notes: 'One officer per click. Then ask which gap they\'d trust themselves to coach as Colonel Frank, and how they\'d start.', spin: 'You\'re still Colonel Frank. How would you coach one of these?', task: 'How would you coach it?', html: `<div class="abs gapc" style="left:90px;top:220px;width:1420px">${[[1, 'Doesn\'t know his people'], [0, 'Signed something false'], [2, 'His team misses its goals']].map(([f, t], i) => `<div data-c="${i + 1}" style="--c:${FW[f][1]}"><img src="${PIC[i]}" alt=""><h3>${MAJ[i]}</h3><p>${t}</p><small>${FW[f][0]}</small></div>`).join('')}</div>` }),
       ] },
 
@@ -93,10 +93,10 @@
         S.ask('patch1', { type: 'rank', n: 3, keep: 3, tie: () => FAV[hired().id].map((k) => PT.indexOf(k)), tieBy: () => 'Lt Col ' + Q.people[hired().id].last, explore: 'patches', kicker: 'Patch vote 1: six down to three', prompt: 'Six members of the unit sent in an idea. Which three are your favorites?', info: 'Rank them. If your first choice goes out, your vote moves to your next one.', opts: PT.map((k) => Q.patches[k].name), pics: PT.map(art6), subs: PT.map((k) => '“' + Q.patches[k].en + '”'), lean: [5, 3, 5, 5, 3, 4], secs: 60, notes: 'This is instant runoff voting. After the first choices come up, each click knocks out last place: 6th, 5th, then 4th. Those votes move to each person\'s next choice. The three left get to make their pitch.', spin: 'What do you like about yours?', task: 'Why that one?' }),
         { id: 'finals', explore: 'patches', notes: 'One finalist per click. Read the pitch, then ask if anyone agrees with the person who isn\'t sold on it.', spin: 'Would you wear this one?', task: 'Would you wear it?', build: finals },
         S.ask('patch2', { type: 'rank', n: 3, keep: 1, tie: () => { const a = top3(); return FAV[hired().id].filter((k) => a.includes(k)).map((k) => a.indexOf(k)); }, tieBy: () => 'Lt Col ' + Q.people[hired().id].last, explore: 'patches', kicker: 'Patch vote 2: the final pick', prompt: 'Which one does the 250th wear?', info: 'Rank them. If your first choice goes out, your vote moves to your next one.', opts: ['1', '2', '3'], now: () => { const a = top3(); return { prompt: 'Which one does the 250th wear?', opts: a.map((k) => Q.patches[k].name), pics: a.map(art6), subs: a.map((k) => `“${Q.patches[k].en}”, from ${nm(Q.patches[k].by)}`) }; }, secs: 45, notes: 'Same runoff: one click knocks out 3rd place and moves those votes, the next one shows the winner. The commander breaks a tie.', spin: 'You have to tell the other two their idea didn\'t win. What do you say?', task: 'Tell the other two' }),
-        { id: 'sewn', explore: 'patches', notes: 'Click for how the three of them took it. From here on, the whole squadron wears this patch, on the org chart and in later lessons on this computer.', spin: 'You have to tell the other two their idea didn\'t win. What do you say?', task: 'Tell the other two', build: sewn },
+        { id: 'sewn', notes: 'Click for how the three of them took it. From here on, the whole squadron wears this patch, on the org chart and in later lessons on this computer.', spin: 'You have to tell the other two their idea didn\'t win. What do you say?', task: 'Tell the other two', build: sewn },
       ] },
 
-      { name: 'Looking Ahead', line: 'Where we\'re headed, and your advocacy briefing', take: 'Your briefing takes a side and runs 5 to 9 minutes', slides: [
+      { name: 'Looking Ahead', line: 'Where we\'re headed, your advocacy briefing, and a class leader', take: 'Your briefing takes a side and runs 5 to 9 minutes', slides: [
         { id: 'road', notes: 'One block per click. The next click pulls up the course calendar from the syllabus.', build: road },
         S.slide('points', { kicker: 'This semester', title: 'Where your 100 points come from', html: `<div class="abs pts" style="left:90px;top:215px;width:1420px">${[['Participation', 10, ''], ['Discussion posts', 10, ''], ['Wargaming', 20, '1 and 3 Feb'], ['Practicum', 20, '22 and 24 Mar'], ['Advocacy briefing', 20, 'the date you pick today'], ['Final reflection', 20, 'due 10 May at 1200']].map(([n, p, w], i) => `<div class="in" style="--d:${0.2 + i * 0.15}"><b>${n}</b><span style="--w:${p * 5}%">${p}<small>${w}</small></span></div>`).join('')}</div>` }),
         // Holm Center Form 6, his blank copy: the whole form, then close-ups of the rows with the Outstanding column and the points, then the back
@@ -104,7 +104,8 @@
           ['The form', `<div class="f6all"><ul><li>You pick the topic</li><li>5 to 9 minutes</li><li>3 or more credible sources</li></ul><img src="art/form6-front.webp" alt="Holm Center Form 6, Briefing Evaluation Sheet, front"><img src="art/form6-back.webp" alt="Holm Center Form 6, back: mandatory requirements, overall score and comments"></div>`],
           F6('Content', 'v1', 341, 681, 'Introduction, 4 points, and Body, 20 points'), F6('Content', 'v2', 681, 1041, 'References, 10 points, and Summary, 4 points'), F6('Delivery', 'v3', 1041, 1268, 'Verbal expression, 16 points'), F6('Delivery', 'v4', 1268, 1569, 'Movement, gestures and animation, 16 points, and Eye contact, 10 points'), F6('Organization', 'v5', 1569, 1931, 'Clarity, 12 points, and Slides, 8 points'),
           ['Mandatory', '<img class="f6req" src="art/form6-req.webp" alt="Mandatory requirements, minus 21 points for each Unsatisfactory: met objective, time, organization, prepared briefing and professional conduct">']] }),
-        S.ask('dates', { type: 'signup', kicker: 'On your phones', prompt: 'Pick your Advocacy Briefing date. You will brief at the start of class.', secs: 0, opts: ['Mon 25 Jan', 'Wed 27 Jan', 'Mon 8 Feb', 'Wed 10 Feb', 'Mon 15 Feb', 'Wed 17 Feb', 'Mon 22 Feb', 'Wed 24 Feb', 'Mon 1 Mar', 'Wed 3 Mar', 'Mon 8 Mar', 'Mon 29 Mar', 'Mon 5 Apr', 'Wed 7 Apr', 'Mon 12 Apr', 'Wed 14 Apr', 'Mon 19 Apr', 'Wed 21 Apr', 'Wed 28 Apr', 'Wed 10 Mar', 'Wed 31 Mar (up to five)'].sort(byDate), caps: Array(20).fill(1).concat(5), notes: 'First come, first served. Take a picture of this slide for the calendar.', spin: 'What topic are you thinking about?', task: 'What\'s your topic?' }),
+        S.ask('dates', { type: 'signup', kicker: 'On your phones', prompt: 'Pick your Advocacy Briefing date. You will brief at the start of class.', secs: 0, opts: ['Mon 25 Jan', 'Wed 27 Jan', 'Mon 8 Feb', 'Wed 10 Feb', 'Mon 15 Feb', 'Wed 17 Feb', 'Mon 22 Feb', 'Wed 24 Feb', 'Mon 1 Mar', 'Wed 3 Mar', 'Mon 8 Mar', 'Mon 29 Mar', 'Mon 5 Apr', 'Wed 7 Apr', 'Mon 12 Apr', 'Wed 14 Apr', 'Mon 19 Apr', 'Wed 21 Apr', 'Wed 28 Apr', 'Wed 10 Mar', 'Wed 31 Mar (up to five)'].sort(byDate), caps: Array(20).fill(1).concat(5), notes: 'First come, first served. Take a picture of this slide for the calendar.', spin: 'What topic are you thinking about?', task: 'What\'s your topic?', sheet: { title: 'AFAS 3420 Advocacy Briefing Schedule', sub: 'Spring 2027 · Armory 141, start of class (1415)' } }),
+        { id: 'leader', game: true, notes: 'One click starts each round. Click a face first to leave out anyone who isn\'t in the room. Only signed-in cadets can be picked, never an AS 500 or a guest. After the pick, one more click shows the duties.', spin: 'What makes a good class leader?', build: (el) => ClassLeader(el) },
       ] },
 
       { name: 'Wrap-up', slides: [
@@ -183,22 +184,36 @@
     return clock(el, 'pitch', 5);
   }
 
-  // three lines, one vote per click
+  // the first vote, then one click and each officer rides their line to the final pick
   function shift(el) {
     const room = window.AFASDeck.room, V = ['v1', 'v2'], C = V.map((q) => MAJ.map((_, i) => room.list().filter((p) => p.ans[q] && p.ans[q].v === i).length)), mx = Math.max(4, ...C.flat());
     const x = (r) => 250 + r * 660, y = (n) => 500 - n / mx * 440;
     el.innerHTML = `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">Your votes</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">How the room moved</h1>
       <svg class="abs shift" style="left:90px;top:210px" width="1420" height="610" viewBox="0 0 1420 610"><g stroke="var(--line)" stroke-width="2">${V.map((_, r) => `<line x1="${x(r)}" x2="${x(r)}" y1="40" y2="510"/>`).join('')}</g>${['First look', 'Final pick'].map((t, r) => `<text x="${x(r)}" y="560" text-anchor="middle">${t}</text>`).join('')}<g id="sh"></g></svg>`;
-    const g = el.querySelector('#sh'); let k = 0;
-    const show = () => {
-      let h = ''; MAJ.forEach((_, i) => { if (k) h += `<path pathLength="1" stroke="${TONE[i]}" d="M${x(k - 1)} ${y(C[k - 1][i])}L${x(k)} ${y(C[k][i])}"/>`; h += `<circle cx="${x(k)}" cy="${y(C[k][i])}" r="11" fill="${TONE[i]}"/>`; });
-      g.insertAdjacentHTML('beforeend', h); const old = g.querySelector('.names'); if (old) old.remove();
-      // each officer's face sits beside their point, nudged apart when two are tied or close
-      const at = (r) => { const L = MAJ.map((m, i) => ({ m, i, y: y(C[r][i]) })).sort((a, b) => a.y - b.y); L.forEach((l, i) => { if (i) l.y = Math.max(l.y, L[i - 1].y + 80); }); const over = L[2].y - 500; if (over > 0) L.forEach((l) => { l.y -= over; }); return L; };
-      const pic = (l, cx) => `<image href="${PIC[l.i]}" x="${cx - 36}" y="${l.y - 36}" width="72" height="72" style="clip-path:circle(36px at 36px 36px)"/><circle cx="${cx}" cy="${l.y}" r="36" fill="none" stroke="${TONE[l.i]}" stroke-width="4"/>`;
-      g.insertAdjacentHTML('beforeend', `<g class="names">${at(k).map((l) => pic(l, x(k) + 66) + `<text class="nm" x="${x(k) + 118}" y="${l.y + 11}" style="fill:${TONE[l.i]}">${l.m} ${C[k][l.i]}</text>`).join('')}${k ? at(0).map((l) => pic(l, x(0) - 66) + `<text class="nm" x="${x(0) - 118}" y="${l.y + 11}" text-anchor="end" style="fill:${TONE[l.i]}">${C[0][l.i]}</text>`).join('') : ''}</g>`);
+    const g = el.querySelector('#sh'); let k = 0, raf = 0, end = null;
+    // each officer's face sits beside their point, nudged apart when two are tied or close
+    const at = (r) => { const L = MAJ.map((m, i) => ({ m, i, y: y(C[r][i]) })).sort((a, b) => a.y - b.y); L.forEach((l, i) => { if (i) l.y = Math.max(l.y, L[i - 1].y + 80); }); const over = L[2].y - 500; if (over > 0) L.forEach((l) => { l.y -= over; }); return L; };
+    const pic = (i) => `<image href="${PIC[i]}" x="-36" y="-36" width="72" height="72" style="clip-path:circle(36px at 36px 36px)"/><circle r="36" fill="none" stroke="${TONE[i]}" stroke-width="4"/>`;
+    const A = at(0), B = at(1), pos = (L, i) => L.find((l) => l.i === i).y;
+    g.innerHTML = `<g class="was">${A.map((l) => `<g transform="translate(${x(0) - 66} ${l.y})">${pic(l.i)}<text class="nm" x="-52" y="11" text-anchor="end" style="fill:${TONE[l.i]}">${C[0][l.i]}</text></g>`).join('')}</g>`
+      + MAJ.map((_, i) => `<circle cx="${x(0)}" cy="${y(C[0][i])}" r="11" fill="${TONE[i]}"/><line class="ln" stroke="${TONE[i]}"/><circle class="tip" r="11" fill="${TONE[i]}"/>`).join('')
+      + MAJ.map((m, i) => `<g class="run">${pic(i)}<text class="nm" x="52" y="11" style="fill:${TONE[i]}">${m} <tspan></tspan></text></g>`).join('');
+    const ln = g.querySelectorAll('.ln'), tip = g.querySelectorAll('.tip'), run = g.querySelectorAll('.run');
+    // t runs 0 to 1: the line grows, and the face, name and vote count ride along at its end
+    const draw = (t) => MAJ.forEach((_, i) => {
+      const mid = (a, b) => a + (b - a) * t, X = mid(x(0), x(1)), Y = mid(y(C[0][i]), y(C[1][i]));
+      Object.entries({ x1: x(0), y1: y(C[0][i]), x2: X, y2: Y }).forEach(([a, v]) => ln[i].setAttribute(a, v));
+      tip[i].setAttribute('cx', X); tip[i].setAttribute('cy', Y); run[i].setAttribute('transform', `translate(${X + 66} ${mid(pos(A, i), pos(B, i))})`);
+      run[i].querySelector('tspan').textContent = Math.round(mid(C[0][i], C[1][i]));
+    });
+    draw(0);
+    const ride = () => {
+      g.classList.add('moved'); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return draw(1);
+      const t0 = performance.now(), MS = 6000; end = () => { cancelAnimationFrame(raf); end = null; draw(1); };
+      const step = (now) => { const p = Math.min(1, Math.max(0, now - t0) / MS); if (!el.isConnected || p >= 1) return end && end(); draw(p * p * (3 - 2 * p)); raf = requestAnimationFrame(step); };
+      raf = requestAnimationFrame(step);
     };
-    show(); return { next() { if (k >= 1) return false; k++; show(); const [w] = most('v2', 3); if (w.length === 1 && C[1][w[0]]) AFASStory.set('cc', OL[w[0]].id); return true; } }; // later lessons open with whoever the class hired
+    return { next() { if (end) { end(); return true; } if (k >= 1) return false; k++; ride(); const [w] = most('v2', 3); if (w.length === 1 && C[1][w[0]]) AFASStory.set('cc', OL[w[0]].id); return true; } }; // later lessons open with whoever the class hired
   }
 
   // ---- the squadron's patch. hired: whoever won the last vote (or whoever Colonel Frank taps on a tie). FAV: how each commander breaks a tie
@@ -214,7 +229,7 @@
   // the six ideas: each one big on its own click with the rest filling in beside it, then all six with a clock, and only then on phones
   function ideas(el) {
     let k = 0; const N = PT.length;
-    el.innerHTML = `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">Six members of the unit sent in an idea</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">Which patch fits the 250th?</h1>
+    el.innerHTML = `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">Six members of the unit sent in an idea</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">Which patch fits the 250th? Discuss as a Class</h1>
       <div class="ideas"><div class="one">${PT.map((key) => { const p = Q.patches[key]; return `<section class="abs"><img src="${art6(key)}" alt="${p.name} patch"><div><h2>${p.motto}</h2><p>${p.en}</p><p class="on1">${p.on}</p><div class="by"><img src="../squadron/art/${p.by}.svg" alt=""><span>${nm(p.by)}'s idea</span></div></div></section>`; }).join('')}<div class="abs slots">${PT.map((key) => `<div><i>?</i><img src="${art6(key)}" alt=""></div>`).join('')}</div></div>
       <div class="abs six">${PT.map((key) => { const p = Q.patches[key]; return `<div><img src="${art6(key)}" alt=""><b>${p.name}</b><span>${p.en}</span></div>`; }).join('')}</div><div class="talk">${CLOCK}</div></div>`;
     const box = el.querySelector('.ideas'), big = [...box.querySelectorAll('.one section')], sl = [...box.querySelectorAll('.slots div')], c = clock(el, 'ideas', 2);
@@ -237,7 +252,7 @@
     el.innerHTML = `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">The 250th Cyberspace Operations Squadron</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">${tie ? `It was a tie, so Lt Col ${Q.people[h].last} picked the ${p.name.toLowerCase()}` : `You picked the ${p.name.toLowerCase()}`}</h1>
       <div class="abs sewn" style="left:90px;top:200px;width:1420px"><div class="pat"><img class="big in" src="${art6(k)}" alt="${p.name} patch" style="--d:.3"><img class="ocp in" src="../squadron/art/patch-${k}-ocp.svg" alt="The same patch in uniform colors" style="--d:.7"><h2 class="in" style="--d:.5">${p.motto}</h2><p class="in" style="--d:.5">${p.en}</p></div>
       <div class="says"><div class="cc in" style="--d:.9"><img src="../squadron/art/${h}.svg#${k}" alt=""><p><b>${nm(h)}</b>“${CCSAY[h][k]}”</p></div><section data-c="1">${say(p.by, p.won, 1)}${a.filter((x) => x !== k).map((x) => say(Q.patches[x].by, Q.patches[x].lost)).join('')}</section></div></div>`;
-    return AFASDeck.S.clicky(el);
+    return Object.assign(AFASDeck.S.clicky(el), { enter() { AFASDeck.S.phones('won-' + k); } }); // phones: just the patch that won
   }
 
   // the end of the lesson, built from what this class said
