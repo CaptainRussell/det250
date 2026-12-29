@@ -56,6 +56,7 @@
   let gt = { n: 0 }; const seen = {};
   function game(app, g) {
     const bot = `<div class="mebot"><div class="me"><img src="${esc(AFASChars.src(S.me.char))}" alt=""><span>${esc(S.me.name)}</span></div></div>`, msg = (a, b) => { app.innerHTML = `<div class="wait"><div class="big">${a}</div><p>${b}</p></div>${bot}`; };
+    if (g.k === 'tb') return tb(app, g, msg, bot);
     if (g.s === 'lobby') gt = { n: 0 };
     if (g.me === 'watch') return msg('Watch the screen', 'You\'re not in the running for class leader.');
     if (g.me === 'leader') return msg('You\'re the class leader', 'Congratulations. Your duties are on the screen.');
@@ -73,6 +74,17 @@
     app.innerHTML = `<div class="order find">Find ${esc(g.name)}</div><div class="crowd" style="--r:${Math.ceil(gt.order.length / 4)}">${gt.order.map((k, i) => `<button data-k="${k}" class="${cls(k)}" aria-label="Face ${i + 1}"${gt.pick || over ? ' disabled' : ''}><img src="${esc(AFASChars.src(k))}" alt=""></button>`).join('')}</div><p class="gsay">${say}</p>${bot}`;
     if (!gt.t0) { gt.t0 = performance.now(); scrollTo(0, 0); }
     $$('.crowd button').forEach((b) => { b.onclick = () => { if (gt.pick) return; gt.pick = b.dataset.k; net.send({ t: 'g', go: 'pick', n: g.n, v: gt.pick, ms: Math.round(performance.now() - gt.t0) }); render(); }; });
+  }
+
+  // the incident lead's one tie breaker (../leadership/lesson.js)
+  let tbi = null;
+  function tb(app, g, msg, bot) {
+    if (g.st !== 'pick') tbi = null;
+    if (g.st === 'done') return msg('Tie breaker used', `You picked: ${esc(g.pick)}`);
+    if (g.st === 'kept') return msg('Watch the screen', 'You still have your tie breaker.');
+    if (g.st === 'ask') { app.innerHTML = `<h1>The vote is close</h1><div class="info">You have one tie breaker for the whole night. If you use it now, you pick the winner, and it can be any option. If you want to save it, just watch the screen.</div><button class="big-btn" id="tbu">Use my tie breaker</button>${bot}`; $('#tbu').onclick = () => net.send({ t: 'g', go: 'tb' }); return; }
+    app.innerHTML = `<h1>Pick the winner</h1><div class="opts">${g.opts.map((o, i) => `<button data-tb="${i}" class="${i === tbi ? 'on' : ''}"><span style="flex:1">${esc(o)}</span><small>${g.c[i]} vote${g.c[i] === 1 ? '' : 's'}</small></button>`).join('')}</div><button class="big-btn" id="tbl"${tbi == null ? ' disabled' : ''}>Lock it in</button>${bot}`;
+    $$('[data-tb]').forEach((b) => { b.onclick = () => { tbi = +b.dataset.tb; render(); }; }); $('#tbl').onclick = () => { if (tbi != null) net.send({ t: 'g', go: 'tb', v: tbi }); };
   }
 
   function render() {

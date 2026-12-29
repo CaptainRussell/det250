@@ -53,9 +53,9 @@
   const votes = (q, n) => { const c = Array(n).fill(0); room().list().forEach((p) => { if (p.ans[q]) c[p.ans[q].v]++; }); return c; };
   const lead = () => room().list().sort((a, b) => (b.score || 0) - (a.score || 0))[0];
   const calls = () => (room().list().some((p) => p.ans.calls) ? deck().S.top('calls').map((i) => CALL[i].k) : ['reyes', 'cc', 'ce', 'sup', 'sis']);
-  // a vote's result, once the incident lead has had a say: { v, n, over } where over is the vote the one overrule was spent on
+  // a vote's result. The incident lead has one tie breaker for the night: x-lead holds { used: the vote they spent it on, [that vote]: their pick }
   const mem = () => { const d = room().done; return d['x-lead'] || (d['x-lead'] = {}); };
-  const tally = (q, n) => { const c = votes(q, n), o = c.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]); return { c, top: o[0][1], close: o[0][0] - o[1][0] <= 2 }; };
+  const tally = (q, n) => { const c = votes(q, n), o = c.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]); return { c, top: o[0][1], close: o[0][0] - o[1][0] <= 2, tie: o[0][0] === o[1][0] }; };
   const final = (q, n) => { const m = mem(); return m[q] == null ? tally(q, n).top : m[q]; };
 
   AFAS.lesson({
@@ -88,7 +88,7 @@
         S.ask('q-panic', { type: 'choice', prompt: 'A crew panics because their lieutenant did. Which dimension went wrong?', opts: DIM.map((d) => d[0]), ans: 0, why: 'Your crew is always watching you, and so is your boss.' }),
         S.ask('q-step', { type: 'choice', prompt: 'Blake knows the backup power is on, but not how long it lasts. She\'s asking around. Which step is she on?', opts: ['Perceive', 'Orient', 'Predict', 'Operationalize'], ans: 1, why: 'She knows what happened. Now she\'s closing the gaps in what she knows.' }),
         S.ask('q-up', { type: 'choice', prompt: 'Colonel Frank hears about an outage from another commander before his own squadron calls. Which direction did they forget?', opts: DIR.map((d) => d[0]), ans: 1, why: 'Inform up the chain of command, and do it early.' }),
-        { id: 'lead', notes: 'Click for the winner. They make the call on any close vote tonight, and they can overrule the class once.', build: leadSlide },
+        { id: 'lead', notes: 'Click for the winner. They get one tie breaker tonight, for a close vote.', build: leadSlide },
       ] },
 
       { name: 'Activity - The Storm', line: 'The power is out, and you\'re in charge', take: 'Perceive, Orient, Predict, Decide, Operationalize, Communicate', slides: [
@@ -98,14 +98,14 @@
         S.ask('predict', { type: 'slider', free: true, strip: strip(2, '2245'), prompt: 'The server room was **72°** at 2217, **76°** at 2230 and **80°** at 2245. How hot is it at **2345**, when the mission starts?', min: 70, max: 120, step: 1, unit: '°', start: 80, ans: 96, tol: 16, ticks: [70, 80, 90, 100, 110, 120], why: 'It goes up 4 degrees every 15 minutes, so it\'ll be 96 by then. **The servers shut themselves off at 95.**', spin: 'How did you get your number?', task: 'How did you get it?' }),
         { id: 'alone', explore: 'model', notes: 'The commander did this without asking Blake. Click for what it changes, then ask what they\'d do about it.', spin: 'What do you do about it?', task: 'Now what?', build: alone },
         S.ask('decide', { type: 'vote', strip: strip(3, '2300'), prompt: 'TSgt Diaz wants an answer on tonight\'s mission. **What\'s the call?**', opts: DEC, info: 'The servers shut themselves off at 95 degrees. The mission starts at 2345 and needs four analysts.', subs: ['Hope the power comes back before it gets too hot.', 'They\'d run your mission from their building.', 'Protect the servers. The mission doesn\'t happen tonight.'], lean: [4, 5, 3], secs: 45, spin: 'Make the case for your pick.', task: 'Make the case', notes: 'Hear from each side before the next slide.' }),
-        { id: 'call1', notes: 'If it\'s close, the lead decides. If not, they can still overrule the class, once all night. Tap an option to change it. The next click shows what happens. Each pick opens a different page of the story.', build: (el) => verdict(el, 'decide', DEC, 3, '2300', 'The call', PATHS.map((p) => `<em>Page ${p.page}</em>${p.now}`), PATHS.map((p) => p.page)) },
+        { id: 'call1', notes: 'If the vote is within two, the incident lead can use their one tie breaker, on their phone or with the button here, and pick any option. To save it, just click on, and the class\'s pick stands. The next click shows what happens. Each pick opens a different page of the story.', build: (el) => verdict(el, 'decide', DEC, 3, '2300', 'The call', PATHS.map((p) => `<em>Page ${p.page}</em>${p.now}`), PATHS.map((p) => p.page)) },
         S.ask('calls', { type: 'pick', n: 5, strip: strip(4, '2310'), prompt: 'There\'s time for five phone calls. **Who do you call, and in what order?**', info: () => 'Your decision: ' + ['wait it out', 'hand the mission to another squadron', 'shut down safely'][final('decide', 3)] + '.', opts: CALL.map((c) => c.t), groups: DIR.map((d) => d[0]), in: CALL.map((c) => c.in), lean: [2, 5, 5, 3, 4, 2, 3, 3, 3], secs: 75, spin: 'Who did you leave out, and why?', task: 'Who got left out?', notes: 'Somebody has to be left out. It matters tomorrow.' }),
         S.slide('ring', { notes: 'Let it ring for a second. Then ask what the colonel wants to know.', spin: 'What does Colonel Frank want to know?', html: `<div class="abs in" style="left:90px;top:44px">${strip(5, '2318')}</div><img class="abs ringing" src="${pic('frank')}" alt="Col Frank" style="left:150px;top:210px;width:520px;height:520px"><div class="abs" style="left:780px;top:330px;width:730px"><p class="huge in" style="--d:.3;margin:0"><b>Colonel Frank</b><br>is calling you.</p><p class="sub in" style="--d:.6">He called you directly.</p></div>` }),
         S.ask('frank', { type: 'vote', strip: strip(5, '2318'), prompt: 'Colonel Frank says, “Go on.” **What do you tell him?**', info: () => 'Your decision: ' + ['wait it out', 'hand the mission to another squadron', 'shut down safely'][final('decide', 3)] + '.', opts: SAY, lean: [2, 4, 5, 2], secs: 45, spin: 'Say it like you\'re on the phone with him.', task: 'Say it to him' }),
-        { id: 'call2', notes: 'Same rules for the lead, if they still have their overrule.', build: (el) => verdict(el, 'frank', SAYS, 5, '2318', 'What you told him', YES) },
+        { id: 'call2', notes: 'Same rule for the lead, if they still have the tie breaker.', build: (el) => verdict(el, 'frank', SAYS, 5, '2318', 'What you told him', YES) },
         { id: 'twist', explore: 'model', notes: 'This page depends on what they decided at 2300 and who they called. Point out that POP-DOC starts over: something new happened.', spin: 'What would you do?', task: 'Now what?', build: twist },
         S.ask('fork', { type: 'vote', strip: strip(3, '2330'), prompt: '', opts: ['1', '2', '3'], now: () => ({ prompt: at().ask, opts: at().opts.map((o) => o.t), subs: at().opts.map((o) => o.sub) }), secs: 45, spin: 'Make the case for your pick.', task: 'Make the case', notes: 'Three choices that only show up on this path.' }),
-        { id: 'call3', notes: 'Same rules for the lead.', build: (el) => verdict(el, 'fork', at().opts.map((o) => o.t), 3, '2330', 'The call', null, at().opts.map((o) => o.page)) },
+        { id: 'call3', notes: 'Last chance to use the tie breaker, if it\'s close and they still have it.', build: (el) => verdict(el, 'fork', at().opts.map((o) => o.t), 3, '2330', 'The call', null, at().opts.map((o) => o.page)) },
         { id: 'ending', notes: 'One of nine. Let somebody read it out loud like a story.', spin: 'Read this page out loud.', task: 'Read the page', build: ending },
         { id: 'morning', notes: 'One result per click. All of it comes from what they picked tonight.', spin: 'What would you do differently?', build: morning },
         { id: 'heard', explore: 'model', notes: 'The five they called are lit up. Click for each office they left out. The last one remembers, and it comes back in a later lesson.', spin: 'Who should have made the list?', build: heard },
@@ -154,7 +154,7 @@
   // the top score takes charge
   function leadSlide(el) {
     const T = room().list().sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 3), w = T[0];
-    el.innerHTML = head('Tonight\'s incident lead', 'The top score is in charge') + (w ? `<div class="abs run3">${T.slice(1).reverse().map((p, i) => `<div class="in" style="--d:${0.3 + i * 0.4}">${deck().S.face(p, 90)}<b>${esc(p.name)}</b><span>${(p.score || 0).toLocaleString()}</span></div>`).join('')}</div><div class="abs won" data-c="1">${deck().S.face(w, 300)}<div><h2>${esc(w.name)}</h2><p>${(w.score || 0).toLocaleString()} points</p><ul><li>When a vote is close, you make the call.</li><li>You can overrule the class once.</li></ul></div></div>` : '<div class="abs lab" style="left:90px;top:240px;font-size:30px">Nobody has any points yet.</div>');
+    el.innerHTML = head('Tonight\'s incident lead', 'The top score is in charge') + (w ? `<div class="abs run3">${T.slice(1).reverse().map((p, i) => `<div class="in" style="--d:${0.3 + i * 0.4}">${deck().S.face(p, 90)}<b>${esc(p.name)}</b><span>${(p.score || 0).toLocaleString()}</span></div>`).join('')}</div><div class="abs won" data-c="1">${deck().S.face(w, 300)}<div><h2>${esc(w.name)}</h2><p>${(w.score || 0).toLocaleString()} points</p><ul><li>You get one tie breaker tonight.</li><li>When a vote is close, you can use it and pick any option, even one you didn\'t vote for.</li></ul></div></div>` : '<div class="abs lab" style="left:90px;top:240px;font-size:30px">Nobody has any points yet.</div>');
     return deck().S.clicky(el);
   }
 
@@ -172,14 +172,31 @@
     return deck().S.clicky(el);
   }
 
-  // what the class voted, and what the incident lead does with it
+  // what the class voted. On a close vote the incident lead can spend their one tie breaker, on their phone or with the button
+  // here, and then pick any option. A dead tie nobody breaks goes to the commander
   function verdict(el, q, opts, step, time, title, after, page) {
-    const n = opts.length; let shown = false;
-    const draw = () => { const { c, top, close } = tally(q, n), m = mem(), v = final(q, n), used = m.used && m.used !== q, L = lead(), mx = Math.max(1, ...c), can = close || !used;
-      el.innerHTML = `<div class="abs in" style="left:90px;top:44px">${strip(step, time)}</div><h1 class="abs in" style="left:90px;top:104px;font-size:58px;--d:.1">${title}</h1><div class="abs vd" style="left:90px;top:215px;width:860px" data-stay>${opts.map((o, i) => `<button type="button" data-i="${i}" class="${i === v ? 'on' : ''}"${can ? '' : ' disabled'}><i style="width:${c[i] / mx * 100}%"></i><span>${esc(o)}${page && i === v ? `<small>Turn to page ${page[i]}</small>` : ''}</span><em>${c[i]}</em></button>`).join('')}</div>${after ? `<div class="abs then${shown ? ' on' : ''}">${after[v]}</div>` : ''}
-        ${L ? `<div class="abs ld" style="left:1010px;top:215px;width:500px">${deck().S.face(L, 200)}<h2>${esc(L.name)}</h2><p>${close ? 'It\'s close, so it\'s your call.' : v !== top ? '<b>Overruled the class.</b>' : used ? 'The class decides this one. You\'ve used your overrule.' : 'The class has spoken. Do you overrule them?'}</p></div>` : ''}`;
-      el.querySelectorAll('[data-i]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const i = +b.dataset.i; b.blur(); m[q] = i; if (!close) { if (i !== top) m.used = q; else if (m.used === q) delete m.used; } room().save(); draw(); }; }); };
-    draw(); return { next() { if (!after || shown) return false; shown = true; el.querySelector('.then').classList.add('on'); return true; } };
+    const n = opts.length, m = mem(), L = lead(); let shown = false, inv = false, gone = false, first = true;
+    const T = tally(q, n), mine = () => m.used === q, can = () => L && T.close && !shown && !gone && (!m.used || mine());
+    let left = !T.tie || !L || !!(m.used && !mine());   // a dead tie has no pick to show until the lead passes on it
+    const use = () => { if (!can() || mine()) return; inv = true; draw(); }, pick = (i) => { if (!can() || !(inv || mine()) || !(i >= 0 && i < n)) return; inv = false; m[q] = i; m.used = q; room().save(); draw(); };
+    const back = () => { inv = false; if (mine()) { delete m[q]; delete m.used; room().save(); } draw(); };
+    const say = () => (mine() ? '<b>Used the tie breaker.</b>' : inv ? '<b>Pick any option.</b>' : can() ? (T.tie ? 'It\'s a tie. Do you use your tie breaker?' : 'It\'s close. Do you use your tie breaker?') : T.tie ? `It\'s a tie, so Lt Col ${P[cc()].last} makes the call.` : T.close && m.used ? 'It\'s close, but you\'ve used your tie breaker.' : T.close ? 'You\'re saving your tie breaker.' : 'It wasn\'t close, so the class decides.');
+    const draw = () => { const v = final(q, n), on = mine() || (left && !inv) ? v : -1, mx = Math.max(1, ...T.c), I = first ? ' in' : ''; first = false;
+      el.innerHTML = `<div class="abs${I}" style="left:90px;top:44px">${strip(step, time)}</div><h1 class="abs${I}" style="left:90px;top:104px;font-size:58px;--d:.1">${title}</h1><div class="abs vd${inv ? ' open' : ''}" style="left:90px;top:215px;width:860px" data-stay>${opts.map((o, i) => `<button type="button" data-i="${i}" class="${i === on ? 'on' : ''}"${can() && (inv || mine()) ? '' : ' disabled'}><i style="width:${T.c[i] / mx * 100}%"></i><span>${esc(o)}${page && i === on ? `<small>Turn to page ${page[i]}</small>` : ''}</span><em>${T.c[i]}</em></button>`).join('')}</div>${after ? `<div class="abs then${shown ? ' on' : ''}">${after[v]}</div>` : ''}
+        ${L ? `<div class="abs ld${inv || mine() ? ' lit' : ''}" style="left:1010px;top:215px;width:500px" data-stay>${deck().S.face(L, 200)}<h2>${esc(L.name)}</h2><p>${say()}</p>${can() ? (inv || mine() ? '<button type="button" class="put">Put it back</button>' : '<button type="button" class="use">Use the tie breaker</button>') : ''}</div>` : ''}`;
+      const u = el.querySelector('.use'), k = el.querySelector('.put'); if (u) u.onclick = use; if (k) k.onclick = back; el.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => pick(+b.dataset.i); });
+      if (live) phones(); };
+    // only the lead's phone gets anything; everyone else keeps watching the screen
+    let live = false;
+    const phones = () => { live = true; deck().S.game({ view: (cid) => (L && cid === L.cid && T.close && !(m.used && !mine()) ? { k: 'tb', st: mine() ? 'done' : !can() ? 'kept' : inv ? 'pick' : 'ask', opts, c: T.c, pick: mine() ? opts[m[q]] : '' } : null), msg: (cid, d) => { if (!L || cid !== L.cid || d.go !== 'tb') return; if (d.v == null) use(); else pick(+d.v); } }); };
+    draw();
+    return { enter: phones, next() {
+      if (inv) return true;   // they have to pick, or put it back
+      const was = left || mine(); left = true;
+      if (after && !shown) { shown = true; draw(); const t = el.querySelector('.then'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); return true; }
+      if (!was) { gone = true; draw(); return true; }
+      return false;
+    } };
   }
 
   // ---- the branching story: which page they're on, and how it turns out with the calls they made
