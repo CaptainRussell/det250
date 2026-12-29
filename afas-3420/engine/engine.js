@@ -169,6 +169,7 @@
     // ====================================================================== phone activities
     const choiceScore = (ok, t, T) => (ok ? 500 + Math.round(500 * clamp(1 - t / (T || 30), 0, 1)) : 0);
     const rnd = (n) => Math.floor(Math.random() * n);
+    const bits = () => Array.from({ length: 140 }, (_, n) => `<i style="left:${rnd(100)}%;background:${['#f1be48', '#3fd69a', '#4ea8ff', '#ff6f7d', '#fff'][n % 5]};--x:${rnd(320) - 160}px;--r:${rnd(720)}deg;animation-delay:${Math.random() * 0.8}s;width:${8 + rnd(8)}px;height:${12 + rnd(10)}px"></i>`).join('');
     const lines = (kick, title) => `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">${esc(kick || '')}</div></div>${title ? `<h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">${esc(title)}</h1>` : ''}`;
     // each kind: scored, what the phone gets, what it accepts, how it scores, how the screen shows it
     const KINDS = {
@@ -249,7 +250,12 @@
         : end && R.live.length === 1 ? (was.tied ? `A tie, ${h[R.live[0]].length} to ${h[was.i].length}. ${by} breaks it and picks ${nm(R.live[0])}.` : `${nm(R.live[0]).replace('t', 'T')} wins, ${h[R.live[0]].length} to ${h[was.i].length}.`)
         : `${tie || nm(was.i).replace('t', 'T') + ' is out.'}${n ? (n === 1 ? ` ${done ? 'One' : 'That'} vote moves to its next choice.` : ` ${done ? n : 'Those ' + n} votes move to each voter's next choice.`) : ''}${done ? ` ${done} ${done === 1 ? 'voter has' : 'voters have'} no picks left.` : ''}`;
       if (quiet || !was || reduce) return settle(false);
-      const t = setTimeout(() => q.wait && q.wait(), 700); q.wait = () => { clearTimeout(t); q.wait = null; settle(true); };
+      const t = setTimeout(() => q.wait && q.wait(), 700); q.wait = () => { clearTimeout(t); q.wait = null; if (!body.isConnected) return; settle(true); if (end && R.live.length === 1 && R.votes) cheer(card(R.live[0])); };
+    }
+    // the winner of a final vote: its card glows, its picture jumps, and confetti falls over the slide (Captain Russell, 29 Dec 2026)
+    function cheer(c) {
+      const L = c.closest('.layer'), d = document.createElement('div'); d.className = 'confetti'; d.innerHTML = bits(); L.appendChild(d);
+      c.classList.add('cheer'); setTimeout(() => d.remove(), 4200);
     }
     // the room's picks for a pick question, best first: an earlier pick counts for more
     function top(qid) { const q = ASKS.find((x) => x.qid === qid), s = q.opts.map(() => 0); answers(qid).forEach((a) => a.v.forEach((x, i) => { s[x] += q.opts.length * 2 - i; })); return s.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, q.n).map((x) => x[1]); }
@@ -406,7 +412,7 @@
         const row = (p, i) => { const r = rankOf(p.score || 0); return `<b class="n">${i + 1}</b>${face(p, 44)}<span class="nm">${esc(p.name)}</span>${insig(r, 32)}<span class="rk">${r.rank}</span><span class="pts">${(p.score || 0).toLocaleString()}</span>`; };
         b.innerHTML = P.map((p, i) => (i < top ? `<div class="row sh"><b class="n">${i + 1}</b><span class="sil"></span><span class="nm">? ? ?</span></div>` : `<div class="row" style="--dl:${0.4 + (P.length - 1 - i) * 0.5}s">${row(p, i)}</div>`)).join('') || '<div class="lab">Nobody has joined yet.</div>';
         return { next() { if (k >= top) return false; const i = top - 1 - k++, r = b.children[i]; r.className = 'row up' + (i ? '' : ' champ'); r.innerHTML = row(P[i], i);
-          if (!i) { const C = ['#f1be48', '#3fd69a', '#4ea8ff', '#ff6f7d', '#fff']; $('.confetti', el).innerHTML = Array.from({ length: 140 }, (_, n) => `<i style="left:${rnd(100)}%;background:${C[n % 5]};--x:${rnd(320) - 160}px;--r:${rnd(720)}deg;animation-delay:${Math.random() * 0.8}s;width:${8 + rnd(8)}px;height:${12 + rnd(10)}px"></i>`).join(''); }
+          if (!i) $('.confetti', el).innerHTML = bits();
           return true; } };
       } }),
     };

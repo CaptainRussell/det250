@@ -257,6 +257,9 @@ html.notes #cap .nav { opacity: 1; }
 .board.fin .row.champ .nm, .board.fin .row.champ .pts { font-size: 34px; color: var(--gold); }
 .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .confetti i { position: absolute; top: -30px; border-radius: 2px; animation: fall 3s cubic-bezier(.3,.1,.6,1) both; }
+.rank .vote.cheer { animation: cheerGlow 1.1s ease-in-out 3; } .rank .vote.cheer > img { animation: cheerJump 1.3s cubic-bezier(.3,.7,.2,1); }
+@keyframes cheerGlow { 50% { box-shadow: 0 0 60px 10px rgba(241,190,72,.6); } }
+@keyframes cheerJump { 20% { transform: scale(.86); } 50% { transform: scale(1.2) rotate(-7deg); } 72% { transform: scale(1.12) rotate(6deg); } }
 @keyframes fall { to { transform: translate(var(--x), 960px) rotate(var(--r)); opacity: .9; } }
 
 /* ---- the wheel */

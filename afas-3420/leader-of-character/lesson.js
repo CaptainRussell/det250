@@ -47,7 +47,7 @@
     no: 1, // the lesson's number, on the title and join slides, the phones and its card on Lessons
     name: 'A Leader of Character',
     stakes: 'Who you choose for command impacts the rest of the semester.',
-    explore: 11, // explore.js: what phones can look around in on the slides below
+    explore: 12, // explore.js: what phones can look around in on the slides below
     accent: '#4ea8ff',
     photos: ['f22', 'c17', 'hangar', 'f35', 'tanker', 'b2'], // the aircraft behind each part
     objectives: [
@@ -93,7 +93,7 @@
         S.ask('patch1', { type: 'rank', n: 3, keep: 3, tie: () => FAV[hired().id].map((k) => PT.indexOf(k)), tieBy: () => 'Lt Col ' + Q.people[hired().id].last, explore: 'patches', kicker: 'Patch vote 1: six down to three', prompt: 'Six members of the unit sent in an idea. Which three are your favorites?', info: 'Rank them. If your first choice goes out, your vote moves to your next one.', opts: PT.map((k) => Q.patches[k].name), pics: PT.map(art6), subs: PT.map((k) => '“' + Q.patches[k].en + '”'), lean: [5, 3, 5, 5, 3, 4], secs: 60, notes: 'This is instant runoff voting. After the first choices come up, each click knocks out last place: 6th, 5th, then 4th. Those votes move to each person\'s next choice. The three left get to make their pitch.', spin: 'What do you like about yours?', task: 'Why that one?' }),
         { id: 'finals', explore: 'patches', notes: 'One finalist per click. Read the pitch, then ask if anyone agrees with the person who isn\'t sold on it.', spin: 'Would you wear this one?', task: 'Would you wear it?', build: finals },
         S.ask('patch2', { type: 'rank', n: 3, keep: 1, tie: () => { const a = top3(); return FAV[hired().id].filter((k) => a.includes(k)).map((k) => a.indexOf(k)); }, tieBy: () => 'Lt Col ' + Q.people[hired().id].last, explore: 'patches', kicker: 'Patch vote 2: the final pick', prompt: 'Which one does the 250th wear?', info: 'Rank them. If your first choice goes out, your vote moves to your next one.', opts: ['1', '2', '3'], now: () => { const a = top3(); return { prompt: 'Which one does the 250th wear?', opts: a.map((k) => Q.patches[k].name), pics: a.map(art6), subs: a.map((k) => `“${Q.patches[k].en}”, from ${nm(Q.patches[k].by)}`) }; }, secs: 45, notes: 'Same runoff: one click knocks out 3rd place and moves those votes, the next one shows the winner. The commander breaks a tie.', spin: 'You have to tell the other two their idea didn\'t win. What do you say?', task: 'Tell the other two' }),
-        { id: 'sewn', explore: 'patches', notes: 'Click for how the three of them took it. From here on, the whole squadron wears this patch, on the org chart and in later lessons on this computer.', spin: 'You have to tell the other two their idea didn\'t win. What do you say?', task: 'Tell the other two', build: sewn },
+        { id: 'sewn', notes: 'Click for how the three of them took it. From here on, the whole squadron wears this patch, on the org chart and in later lessons on this computer.', spin: 'You have to tell the other two their idea didn\'t win. What do you say?', task: 'Tell the other two', build: sewn },
       ] },
 
       { name: 'Looking Ahead', line: 'Where we\'re headed, and your advocacy briefing', take: 'Your briefing takes a side and runs 5 to 9 minutes', slides: [
@@ -251,7 +251,7 @@
     el.innerHTML = `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">The 250th Cyberspace Operations Squadron</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">${tie ? `It was a tie, so Lt Col ${Q.people[h].last} picked the ${p.name.toLowerCase()}` : `You picked the ${p.name.toLowerCase()}`}</h1>
       <div class="abs sewn" style="left:90px;top:200px;width:1420px"><div class="pat"><img class="big in" src="${art6(k)}" alt="${p.name} patch" style="--d:.3"><img class="ocp in" src="../squadron/art/patch-${k}-ocp.svg" alt="The same patch in uniform colors" style="--d:.7"><h2 class="in" style="--d:.5">${p.motto}</h2><p class="in" style="--d:.5">${p.en}</p></div>
       <div class="says"><div class="cc in" style="--d:.9"><img src="../squadron/art/${h}.svg#${k}" alt=""><p><b>${nm(h)}</b>“${CCSAY[h][k]}”</p></div><section data-c="1">${say(p.by, p.won, 1)}${a.filter((x) => x !== k).map((x) => say(Q.patches[x].by, Q.patches[x].lost)).join('')}</section></div></div>`;
-    return AFASDeck.S.clicky(el);
+    return Object.assign(AFASDeck.S.clicky(el), { enter() { AFASDeck.S.phones('won-' + k); } }); // phones: just the patch that won
   }
 
   // the end of the lesson, built from what this class said
