@@ -118,7 +118,7 @@ html.notes #cap .nav { opacity: 1; }
 
 /* ---- faces */
 .pxf { border-radius: 8px; display: block; object-fit: cover; flex: none; background: var(--panel2); }
-.pxf[src^="data:"] { image-rendering: pixelated; image-rendering: crisp-edges; }
+img[src^="data:"] { image-rendering: pixelated; image-rendering: crisp-edges; }
 .ins { display: inline-block; background: center / contain no-repeat; flex: 0 0 auto; }
 @keyframes popIn { from { transform: scale(.4) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
 
