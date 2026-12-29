@@ -140,7 +140,7 @@ window.OFFICERS = {
       cite: { medal: 'MSM', sub: '', rank: 'MAJOR', kind: 'MERITORIOUS SERVICE', dates: '15 June 2020 to 10 June 2022', given: '24 May 2022', by: ['DIANE K. ROURKE', 'Colonel, USAF', 'Commander, 67th Cyberspace Wing'],
         text: 'Major Garrett N. Cole distinguished himself by outstanding service as Assistant Director of Operations, 837th Cyberspace Operations Squadron, 567th Cyberspace Operations Group, 67th Cyberspace Wing, Scott Air Force Base, Illinois. During this period, Major Cole led 90 members through the squadron\'s busiest two years on record, supporting 42 defensive missions while protecting time for training and family. When more Airmen than usual decided to leave, he met with every one of them, fixed the 12 problems they raised most, and convinced 19 of them to stay. He also built a family readiness team that supported 41 households during deployments and the pandemic. Finally, his instructor upgrade program doubled the number of qualified analyst trainers in 14 months. The singularly distinctive accomplishments of Major Cole reflect great credit upon himself and the United States Air Force.' },
       say: ['My mom got sick, and I was on a plane home that night.', 'I\'d follow Lt Col Cole anywhere.'], sayShort: 'People would follow him anywhere',
-      hid: 'Signed off a training record that wasn\'t finished, so an Airman could make a deployment.', hidShort: 'Signed a training record that wasn\'t finished',
+      hid: 'Signed off a training record that wasn\'t finished, so an Airman could make a deployment they wanted.', hidShort: 'Signed a training record that wasn\'t finished',
       bars: [26, 95, 78],
     },
     {

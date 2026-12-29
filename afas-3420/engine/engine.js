@@ -30,6 +30,12 @@
  *     signup  opts, caps               first come, first served; a full one greys out on every phone
  *     order   items (in the right order), why                      tap the steps into order
  *     sort    groups, cards: [[text, group index]], why            put each card in a group
+ *     deal    groups, cards: [[text, group index, picture, name]], why   like sort, but every phone is dealt just one card to read out and place
+ *     pick    opts, n, groups, in (the group of each)              no right answer; everyone picks n in order, and the room's top n light up (S.top(id) gives them)
+ *     link    groups, max                                          type something short and put it under one of the groups
+ *   free: true on a scored kind shows the right answer but gives no points and no question number.
+ *   info may be a function, for something only known on the day.
+ *   strip: HTML in place of the kicker (a lesson's own row of steps).
  *   Every ask can take secs (the clock, 30 by default; 0 for none), info, notes and part (points for taking part).
  *   Any slide can take explore: 'id' (Captain Russell, 28 Dec 2026): while it's up and no question is open, phones show that piece of
  *   the lesson's own explore.js, something to tap or slide on their own (the lesson sets explore: <version> to load it).
@@ -96,8 +102,8 @@
         const p = R.players[cid] || {}, q = R.q, a = q && p.ans && p.ans[q.qid];
         const st = { t: 'state', lesson: LN, accent: L.accent, taken: taken().filter((c) => c !== p.char), phase: R.phase, me: { char: p.char || null, name: p.name || '', score: L.points ? p.score || 0 : null } };
         if (q) {
-          st.q = q.phone; if (q.full) st.full = q.full(); st.mine = a ? a.v : null; st.mineText = a ? q.say(a.v) : '';
-          if (R.phase === 'reveal') st.res = { poll: !q.scored || !L.points, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
+          st.q = q.phone; if (q.full) st.full = q.full(); if (q.deal) st.deal = q.deal(cid); st.mine = a ? a.v : null; st.mineText = a ? q.say(a.v) : '';
+          if (R.phase === 'reveal') st.res = { poll: !q.scored || q.free || !L.points, pts: a ? a.pts || 0 : 0, answered: !!a, text: q.scored ? q.answer : a ? q.say(a.v) : '' };
         }
         if (R.x && (!q || R.phase !== 'open' || a)) st.x = { id: R.x, lesson: L.id, v: L.explore };   // something to look around in, but never over an open question
         return st;
@@ -178,7 +184,21 @@
         score: (v) => Math.round(1000 * v.filter((x, i) => x === q.cards[i][1]).length / v.length), say: () => 'Your cards are sorted.', answer: q.why || '', bot: () => q.cards.map((c) => (Math.random() < 0.75 ? c[1] : rnd(q.groups.length))),
         draw: (A, rev) => (rev ? `<div class="sorts">${q.groups.map((g, i) => `<section><h3>${esc(g)}</h3>${q.cards.map((c, k) => (c[1] === i ? `<div class="sc"><span>${esc(c[0])}</span><em>${A.length ? Math.round(100 * A.filter((a) => a.v[k] === i).length / A.length) : 0}%</em></div>` : '')).join('')}</section>`).join('')}</div>`
           : `<div class="lab" style="font-size:28px;margin-bottom:10px">${q.groups.map((g) => `<b style="color:var(--gold)">${esc(g)}</b>`).join(' or ')}?</div><div class="scs">${mix.map((k) => `<div class="sc">${esc(q.cards[k][0])}</div>`).join('')}</div>`) }; },
+      deal: (q) => { const hand = {}; let n = 0, deck = []; const deal = (cid) => { if (hand[cid] == null) { if (!deck.length) deck = shuffle(q.cards.map((_, i) => i)); hand[cid] = deck.pop(); } return hand[cid]; };
+        return { scored: true, deal, send: { groups: q.groups, cards: q.cards.map((c) => [c[0], c[3] || '', c[2] ? new URL(c[2], location.href).href : '']) }, clean: (v) => (Array.isArray(v) && q.cards[+v[0]] && q.groups[+v[1]] ? [+v[0], +v[1]] : null),
+          score: (v) => (v[1] === q.cards[v[0]][1] ? 1000 : 0), say: (v) => 'You said: ' + q.groups[v[1]], answer: q.why || '', bot: () => { const k = n++ % q.cards.length; return [k, Math.random() < 0.7 ? q.cards[k][1] : rnd(q.groups.length)]; },
+          draw: (A, rev) => { const card = (c, k) => { const a = A.filter((x) => x.v[0] === k), ok = a.filter((x) => x.v[1] === c[1]).length; return `<div class="dl">${c[2] ? `<img src="${esc(c[2])}" alt="">` : ''}<p><b>${esc(c[3] || '')}</b>${esc(c[0])}</p>${rev && a.length ? `<em>${ok} of ${a.length}</em>` : ''}</div>`; };
+            return rev ? `<div class="sorts deals">${q.groups.map((g, i) => `<section><h3>${esc(g)}</h3>${q.cards.map((c, k) => (c[1] === i ? card(c, k) : '')).join('')}</section>`).join('')}</div>` : `<div class="scs deals">${q.cards.map(card).join('')}</div>`; } }; },
+      pick: (q) => ({ send: { opts: q.opts, n: q.n, groups: q.groups, in: q.in }, clean: (v) => (Array.isArray(v) && v.length === q.n && new Set(v.map(Number)).size === q.n && v.every((x) => q.opts[+x] != null) ? v.map(Number) : null), say: (v) => 'You picked: ' + v.map((x) => q.opts[x]).join(', '),
+        bot: () => { const w = (q.lean || q.opts.map(() => 1)).map((x, i) => [Math.random() ** (1 / x), i]).sort((a, b) => b[0] - a[0]); return w.slice(0, q.n).map((x) => x[1]); },
+        draw: (A, rev) => { const T = top(q.qid), c = q.opts.map((_, i) => A.filter((a) => a.v.includes(i)).length), mx = Math.max(1, ...c), one = (o, i) => { const k = T.indexOf(i); return `<div class="pc${rev && k >= 0 ? ' on' : ''}${rev && k < 0 ? ' off' : ''}">${rev ? `<i style="width:${c[i] / mx * 100}%"></i>` : ''}${rev && k >= 0 ? `<b>${k + 1}</b>` : ''}<span>${esc(o)}</span>${rev ? `<em>${c[i]}</em>` : ''}</div>`; };
+          return q.groups ? `<div class="picks grp" style="grid-template-columns:repeat(${q.groups.length},1fr)">${q.groups.map((g, k) => `<section><h3>${esc(g)}</h3>${q.opts.map((o, i) => (q.in[i] === k ? one(o, i) : '')).join('')}</section>`).join('')}</div>` : `<div class="picks">${q.opts.map(one).join('')}</div>`; } }),
+      link: (q) => ({ live: true, redraw: true, send: { groups: q.groups, max: q.max || 28 }, clean: (v) => { const t = Array.isArray(v) ? String(v[0] || '').replace(/\s+/g, ' ').trim().slice(0, q.max || 28) : ''; return t && q.groups[+v[1]] ? [t, +v[1]] : null; }, say: (v) => '“' + v[0] + '” under ' + q.groups[v[1]],
+        bot: () => { const b = (q.bots || [['Test answer', 0]]); return b[rnd(b.length)]; },
+        draw: (A) => { const off = ROOM.done['x-' + q.qid] || {}; return `<div class="links" style="grid-template-columns:repeat(${q.groups.length},1fr)">${q.groups.map((g, i) => { const a = A.filter((x) => x.v[1] === i && !off[x.p.cid]).sort((x, y) => x.t - y.t); return `<section class="${a.length > 7 ? 'lots' : ''}"><h3>${esc(g)}</h3><div>${a.map((x) => `<div class="wd" data-cid="${esc(x.p.cid)}">${face(x.p, 32)}<span>${esc(x.v[0])}</span></div>`).join('')}</div></section>`; }).join('')}</div>`; } }),
     };
+    // the room's picks for a pick question, best first: an earlier pick counts for more
+    function top(qid) { const q = ASKS.find((x) => x.qid === qid), s = q.opts.map(() => 0); answers(qid).forEach((a) => a.v.forEach((x, i) => { s[x] += q.opts.length * 2 - i; })); return s.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, q.n).map((x) => x[1]); }
     // faces on a line; ones at the same spot stack up, never cover each other
     function pins(A, x) {
       const tiers = [];
@@ -188,14 +208,14 @@
     const ASKS = [];
     function ask(id, q) {
       q.qid = id; q.secs = q.secs == null ? 30 : q.secs;
-      const kd = KINDS[q.type](q); Object.assign(q, { scored: false, answer: '', score: () => q.part || 0 }, kd); if (!L.points) q.score = () => 0;
-      q.phone = Object.assign({ qid: id, type: q.type, prompt: q.prompt, info: q.info, part: q.part }, kd.send);
+      const kd = KINDS[q.type](q); Object.assign(q, { scored: false, answer: '', score: () => q.part || 0 }, kd); if (!L.points || q.free) q.score = () => 0;
+      q.phone = Object.assign({ qid: id, type: q.type, prompt: q.prompt, get info() { return typeof q.info === 'function' ? q.info() : q.info; }, part: q.part }, kd.send);
       ASKS.push(q);
-      return { id, explore: q.explore, notes: q.notes || (q.scored ? 'Click once to open it on their phones, again to show the answer.' : 'Click once to open it on their phones, again to show how it came out.'), spin: q.spin || 'Read the question out loud.', task: 'Read the question', ask: q, keep: true, build: (el) => askSlide(el, q) };
+      return { id, explore: q.explore, notes: q.notes || (q.scored ? 'Click once to open it on their phones, again to show the answer.' : 'Click once to open it on their phones, again to show how it came out.'), get spin() { return (ROOM.done[id] && q.spin) || 'Read the question out loud.'; }, get task() { return ROOM.done[id] && q.spin ? q.task || 'Your turn' : 'Read the question'; }, ask: q, keep: true, build: (el) => askSlide(el, q) };
     }
     function askSlide(el, q) {
-      const scoredList = ASKS.filter((x) => x.scored), n = scoredList.indexOf(q) + 1;
-      el.innerHTML = lines(q.kicker || (n && L.points ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + `<div class="abs" id="qp" style="left:90px;top:100px;width:1420px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${md(q.info)}</div>` : ''}</div>
+      const scoredList = ASKS.filter((x) => x.scored && !x.free), n = scoredList.indexOf(q) + 1;
+      el.innerHTML = (q.strip ? `<div class="abs in" style="left:90px;top:44px;--d:.05">${q.strip}</div>` : '') + lines(q.strip ? '' : q.kicker || (n && L.points ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + `<div class="abs" id="qp" style="left:90px;top:100px;width:1420px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${md(typeof q.info === 'function' ? q.info() : q.info)}</div>` : ''}</div>
         <div class="abs qbody" style="left:90px;width:1420px"></div>
         <div class="abs answered" style="left:90px;top:790px;width:1290px"><span class="cnt"></span><span class="faces"></span></div>
         <div class="abs qcd" style="left:90px;width:1420px;top:330px" hidden><b></b><span>Get your phones ready</span></div>
@@ -219,7 +239,7 @@
         else { const have = new Set($$('img', faces).map((x) => x.dataset.cid)); A.sort((a, b) => a.t - b.t).forEach((a) => { if (!have.has(a.p.cid)) { faces.insertAdjacentHTML('beforeend', face(a.p, 34)); faces.lastElementChild.dataset.cid = a.p.cid; } }); }
         // only redraw the middle when it would change, so nothing flickers while answers come in
         const key = rev ? 'rev' : q.live ? 'live' : 'open';
-        if (q.full) { const h = q.draw(A, rev); if (h !== last) body.innerHTML = last = h; return; }
+        if (q.full || q.redraw) { const h = q.draw(A, rev); if (h !== last) body.innerHTML = last = h; return; }
         if (q.live) { const w = $('.wall', body), h = q.draw(A, rev);
           if (!w || last !== key) { body.innerHTML = h; } else { const t = document.createElement('div'); t.innerHTML = h; const nw = t.firstChild; w.style.cssText = nw.style.cssText; w.className = nw.className; const have = new Set($$('.wd', w).map((x) => x.dataset.cid)), want = new Set($$('.wd', nw).map((x) => x.dataset.cid)); $$('.wd', w).forEach((x) => { if (!want.has(x.dataset.cid)) x.remove(); }); $$('.wd', nw).forEach((x) => { if (!have.has(x.dataset.cid)) w.appendChild(x); }); }
           last = key; return; }
@@ -227,11 +247,11 @@
         last = key; body.innerHTML = q.draw(A, rev);
         if (rev && q.scored) {
           const top = A.filter((a) => a.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 5), f = q.type === 'choice' ? A.filter((a) => a.v === q.ans).sort((a, b) => a.t - b.t)[0] : null;
-          body.insertAdjacentHTML('beforeend', `<div class="why">${md(q.answer)}</div>${L.points ? `<div class="tops">${top.map((a) => `<span>${face(a.p, 40)}+${a.pts}</span>`).join('')}${f ? `<span class="fast">⚡ Fastest right answer ${face(f.p, 40)}${esc(f.p.name)} <em>${f.t.toFixed(1)} s</em></span>` : ''}</div>` : ''}`);
+          body.insertAdjacentHTML('beforeend', `<div class="why">${md(q.answer)}</div>${L.points && !q.free ? `<div class="tops">${top.map((a) => `<span>${face(a.p, 40)}+${a.pts}</span>`).join('')}${f ? `<span class="fast">⚡ Fastest right answer ${face(f.p, 40)}${esc(f.p.name)} <em>${f.t.toFixed(1)} s</em></span>` : ''}</div>` : ''}`);
         }
       };
       // a word on the wall comes down with a click (a second look never hurts)
-      body.addEventListener('click', (e) => { const w = e.target.closest('.wd'); if (!w || document.documentElement.classList.contains('editing')) return; e.stopPropagation(); (ROOM.done['x-' + q.qid] = ROOM.done['x-' + q.qid] || {})[w.dataset.cid] = 1; ROOM.save(); w.remove(); });
+      body.addEventListener('click', (e) => { const w = e.target.closest('.wd'); if (!w || document.documentElement.classList.contains('editing')) return; e.stopPropagation(); (ROOM.done['x-' + q.qid] = ROOM.done['x-' + q.qid] || {})[w.dataset.cid] = 1; ROOM.save(); w.remove(); last = ''; });
       return {
         room: paint,
         enter() { body.style.top = Math.max(270, 100 + $('#qp', el).offsetHeight + 28) + 'px'; hold = !ROOM.done[q.qid]; if (hold) autoSpin(); else { ROOM.open(q); paint(); } },
@@ -262,12 +282,12 @@
       show(); return { next() { if (k >= last) return false; k++; show(); return true; }, get step() { return k; } };
     };
     const S = {
-      ask, answers, face, esc, md, svg, clicky, room: ROOM,
+      ask, answers, top, face, esc, md, svg, clicky, room: ROOM,
       slide: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
-      // the last slide of every lesson: what's next, then the discussion post schedule (post = the number of the one coming due, 0 = none)
+      // the last slide of every lesson: what's next, then the discussion post schedule (post = the number of the one coming due). A Monday lesson has no post: give it think = [question, line under it] instead
       next: (o) => ({ id: 'next', notes: o.notes || 'Then take questions.', build(el) {
-        el.innerHTML = `<div class="abs k in" style="left:90px;top:62px">Before you go</div><div class="abs nxt"><p class="huge in" style="--d:.1;margin:0">Next time:<br><b>${esc(o.lesson)}</b></p><p class="sub in" style="--d:.2">${esc(o.when)}</p>${o.due.map((t, i) => `<p class="in" style="--d:${0.3 + i * 0.1}">${md(t)}</p>`).join('')}</div>
-          <div class="abs posts in" style="--d:.4"><h3>Discussion posts</h3><ol>${POSTS.map((d, i) => `<li class="${i + 1 === o.post ? 'on' : o.post && i + 1 < o.post ? 'past' : ''}"><b>#${i + 1}</b>${d}</li>`).join('')}</ol><p>Due 2200 Sunday on Canvas.<br>1 point each. Late posts receive a 50% reduction.</p></div>`; return clicky(el);
+        el.innerHTML = `<div class="abs k in" style="left:90px;top:62px">Before you go</div><div class="abs nxt"><p class="huge in" style="--d:.1;margin:0">Next time:<br><b>${esc(o.lesson)}</b></p><p class="sub in" style="--d:.2">${esc(o.when)}</p>${(o.due || []).map((t, i) => `<p class="in" style="--d:${0.3 + i * 0.1}">${md(t)}</p>`).join('')}</div>
+          ${o.think ? `<div class="abs posts think in" style="--d:.4"><h3>Something to think about</h3><p class="q">${md(o.think[0])}</p><p>${md(o.think[1])}</p></div>` : `<div class="abs posts in" style="--d:.4"><h3>Discussion posts</h3><ol>${POSTS.map((d, i) => `<li class="${i + 1 === o.post ? 'on' : o.post && i + 1 < o.post ? 'past' : ''}"><b>#${i + 1}</b>${d}</li>`).join('')}</ol><p>Due 2200 Sunday on Canvas.<br>1 point each. Late posts receive a 50% reduction.</p></div>`}`; return clicky(el);
       } }),
       beats: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, build(el) {
         const at = [], tabs = []; o.beats.forEach((b) => { if (b[0] !== tabs[tabs.length - 1]) tabs.push(b[0]); at.push(tabs.length - 1); }); // beats in a row with the same name share one pill
@@ -298,7 +318,7 @@
         return { enter: paint, room: paint };
       } }),
       rules: () => ({ id: 'rules', notes: 'Quick one. Point out the room code for anyone still joining.', build(el) {
-        const IT = [L.points ? ['<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', 'Right and fast scores the most', 'You get 30 seconds on most questions.'] : ['<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 'Your answers shape the lesson', L.stakes || 'What you say now shows up on later slides.'],
+        const IT = [L.points ? ['<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', 'Right and fast scores the most', L.stakes || 'You get 30 seconds on most questions.'] : ['<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 'Your answers shape the lesson', L.stakes || 'What you say now shows up on later slides.'],
           ['<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>', L.points ? 'Some have no right answer' : 'Most questions have no right answer', 'There will be time to discuss as a class.'],
           ['<path d="M7 2h10v20H7zM11 18h2"/>', 'One phone or laptop for each student', 'For questions: select your choice then press Lock it in.']];
         el.innerHTML = `<h1 class="abs in" style="left:110px;top:70px;font-size:58px;--d:.1">Rules</h1><ol class="abs top3" style="left:110px;top:180px;width:1380px">${IT.map(([ic, a, b], i) => `<li class="in" style="--d:${0.3 + i * 0.25}"><i>${i + 1}</i>${svg(ic, 64)}<div><b>${esc(a)}</b><span>${esc(b)}</span></div></li>`).join('')}</ol>
@@ -343,7 +363,7 @@
     // ====================================================================== the slide list
     PARTS = L.parts(S);
     PARTS.forEach((p, i) => p.slides.forEach((s) => SL.push(Object.assign({ sec: i }, s))));
-    RANKS = CH.ladder(ASKS.reduce((t, q) => t + (q.scored ? 1000 : q.part || 0), 0));
+    RANKS = CH.ladder(ASKS.reduce((t, q) => t + (q.scored && !q.free ? 1000 : q.part || 0), 0));
 
     // ====================================================================== presenting
     let cur = -1, api = null, layer = null, sub = 0, autoT = 0, back = false, sweepNow = null;
@@ -419,7 +439,7 @@
     function fit() { const v = $('#view'), pad = innerWidth < 700 ? 6 : 14, s = Math.min((v.clientWidth - pad * 2) / 1600, (v.clientHeight - pad * 2) / 900); stage.style.transform = `translate(-50%, -50%) scale(${s})`; }
     addEventListener('resize', fit); fit();
     addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (n && n - 1 !== cur) go(n - 1); });
-    root.AFASDeck = { id: L.id, name: L.name, stage, esc, slideId: () => SL[cur] && SL[cur].id, num: () => cur + 1, room: ROOM, go, next, prev, slides: SL };
+    root.AFASDeck = { S, id: L.id, name: L.name, stage, esc, slideId: () => SL[cur] && SL[cur].id, num: () => cur + 1, room: ROOM, go, next, prev, slides: SL };
     ROOM.start(); badge(); go((parseInt(location.hash.slice(1), 10) || 1) - 1);
     if (root.AFASEdit) root.AFASEdit.start(root.AFASDeck);
   }

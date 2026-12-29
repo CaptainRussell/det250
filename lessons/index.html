@@ -61,6 +61,7 @@ const CARDS = [
 const AFAS3420 = [
   {href:"../afas-3420/leader-of-character/", art:"leader-of-character", tone:"#4ea8ff", name:"Lesson 1: A Leader of Character", blurb:"Pick a commander, then make your case."},
   {href:"../afas-3420/leader-of-character/packages/", art:"commander-applicants", tone:"#4ea8ff", name:"Commander Applicants", blurb:"Three officers' board packages to print."},
+  {href:"../afas-3420/leadership/", art:"leadership", tone:"#7cc4ff", name:"Lesson 2: Leadership", blurb:"The power goes out, and you're in charge."},
   {href:"../afas-3420/squadron/", art:"the-250th", tone:"#f1be48", name:"The 250th", blurb:"Org chart of the squadron in the lessons."}
 ];
 const draw = (id, list) => { document.getElementById(id).innerHTML = list.map((c, i) => `<a class="tool" href="${esc(c.href)}" style="--tone:${c.tone};--i:${i}"><span class="icon art" aria-hidden="true"><img src="../shared/card-art/${c.art}.webp" alt="" width="56" height="56"></span>
