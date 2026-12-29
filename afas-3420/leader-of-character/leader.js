@@ -1,8 +1,8 @@
-/* Picking the class leader (Captain Russell, 29 Dec 2026): nobody wants the job, so it's the old joke about volunteering.
- * Colonel Frank asks for a volunteer and everyone else takes one step back. Each round he names one cadet, whose photo comes up
+/* Picking the class leader (Captain Russell, 29 Dec 2026): nobody wants the job, so they play for it, and
+ * nobody can volunteer their way out of the game (his rule, same day). Each round Captain Russell names one cadet, whose photo comes up
  * on the big screen, and every phone fills with faces: tap that cadet's face, fast. The fastest half of the right answers is
  * safe; a wrong face, or none, stays in for the next round, and the last one standing is the class leader. The crowd grows
- * each round. Anyone can volunteer before it starts, which ends it. Everyone in the room plays (guests and cadre too, so he can
+ * each round. Everyone in the room plays (guests and cadre too, so he can
  * try it as himself), and he clicks a face to leave someone out; whoever usually can't have the job is tagged. Each phone times
  * its own answer, so a slow network costs nobody. The phone side is game() in ../join/phone.js; the engine's S.game() carries
  * the messages. The pick is kept in the room (ROOM.done.leader) and in AFASStory 'leader'. */
@@ -33,7 +33,6 @@ window.ClassLeader = function (el) {
     },
     msg(cid, m) {
       const p = who(cid); if (!p || out.has(cid)) return;
-      if (m.go === 'vol' && st === 'lobby') return finish(cid, 'Volunteered');
       if (m.go !== 'pick' || m.n !== n || st !== 'go' || !live.includes(cid) || taps[cid] || !grid.includes(m.v)) return;
       tap(cid, m.v === aim ? Math.max(150, Math.min(+m.ms || LIMIT, LIMIT)) : null); push();
     },
@@ -78,8 +77,8 @@ window.ClassLeader = function (el) {
   function draw() {
     const end = st === 'end', box = $('.form'), at = end ? {} : spots();
     el.classList.toggle('ended', end);
-    $('.order').textContent = st === 'lobby' ? 'I need a volunteer. Everyone else, take one step back.' : say || (st === 'res' || st === 'wait' ? (live.length > 1 ? `${live.length} still standing.` : '') : '');
-    const hunt = !!aim && (st === 'go' || st === 'res'), T1 = $('.tgt'); $('.frank').classList.toggle('real', hunt); T1.hidden = !hunt; if (hunt && T1.dataset.k !== aim) { T1.dataset.k = aim; T1.src = AFASChars.src(aim); }
+    $('.order').textContent = st === 'lobby' ? 'One of you will be the class leader. I\'m not taking volunteers.' : say || (st === 'res' || st === 'wait' ? (live.length > 1 ? `${live.length} still standing.` : '') : '');
+    const hunt = !!aim && (st === 'go' || st === 'res'), T1 = $('.tgt'); $('.boss').classList.toggle('real', hunt); T1.hidden = !hunt; if (hunt && T1.dataset.k !== aim) { T1.dataset.k = aim; T1.src = AFASChars.src(aim); }
     $('.back').hidden = !safe.length || end;
     Object.keys(els).forEach((c) => { if (!at[c]) { els[c].remove(); delete els[c]; } });
     Object.entries(at).forEach(([c, a]) => {
@@ -96,7 +95,7 @@ window.ClassLeader = function (el) {
   }
 
   el.innerHTML = `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">One more job to fill</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">Class Leader</h1>
-    <div class="abs frank" style="left:470px;top:62px;width:1040px"><img src="../squadron/art/frank.svg" alt="Colonel Frank"><p class="order" aria-live="polite"></p><img class="tgt" alt="" hidden></div>
+    <div class="abs boss" style="left:470px;top:62px;width:1040px"><img src="art/russell.webp" alt="Captain Russell"><p class="order" aria-live="polite"></p><img class="tgt" alt="" hidden></div>
     <div class="abs form" style="left:90px;top:200px;width:1420px;height:580px"><span class="back" hidden>Safe</span></div><div class="abs foot" style="left:90px;top:800px;width:1300px"></div><div class="abs cl" style="left:90px;top:220px;width:1420px" hidden></div>`;
   if (room.done.leader && room.done.leader.name) { won = room.done.leader; st = 'end'; }
   draw();
