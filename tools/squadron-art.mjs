@@ -129,17 +129,19 @@ function draw(id, p) {
   if (L.build === 'skinny') out.push(`<path d="M${f(cx - w + 4)} 111q8 6 9 17M${f(cx + w - 4)} 111q-8 6-9 17" fill="none" stroke="${sh}" stroke-width="2.200" stroke-linecap="round" opacity=".8"/>`);
 
   // eyes, brows, nose, mouth
-  const ey = 98, dx = 17, lid = L.mood === 'grump' || L.tired ? 1 : 0, iris = [2, 6, 3].includes(L.hc) && L.skin < 3 ? '#4d7590' : '#4a2d1a', bc = L.hc === 5 ? '#aaa6a2' : L.hc === 6 ? '#a27a40' : h1;
+  const scared = L.mood === 'panic', ey = 98, dx = 17, lid = L.mood === 'grump' || L.tired ? 1 : 0, iris = [2, 6, 3].includes(L.hc) && L.skin < 3 ? '#4d7590' : '#4a2d1a', bc = L.hc === 5 ? '#aaa6a2' : L.hc === 6 ? '#a27a40' : h1;
   for (const s of [-1, 1]) {
     const x = cx + s * dx;
-    out.push(`<path d="M${x - 7.5} ${ey}q7.500 ${lid ? -5 : -8} 15 0q-7.500 6.500-15 0z" fill="#fbfaf7"/><circle cx="${x}" cy="${ey - 0.4}" r="3.900" fill="${iris}"/><circle cx="${x}" cy="${ey - 0.4}" r="2" fill="#120c08"/><circle cx="${x + 1.4}" cy="${ey - 1.9}" r="1" fill="#fff"/><path d="M${x - 8} ${ey + 0.4}q8 ${lid ? -6.5 : -9.5} 16 0" fill="none" stroke="#2a1c14" stroke-width="${F ? 2.6 : 1.9}" stroke-linecap="round"/>${F ? `<path d="M${x + s * 7.5} ${ey - 0.6}l${s * 3}-2.400" stroke="#2a1c14" stroke-width="2" stroke-linecap="round"/>` : ''}`);
-    const by = 85, inn = L.mood === 'grump' ? 5 : L.mood === 'smirk' && s > 0 ? -2 : 0;
+    if (scared) out.push(`<ellipse cx="${x}" cy="${ey - 1}" rx="9" ry="9.500" fill="#fff" stroke="#2a1c14" stroke-width="${F ? 2.4 : 1.8}"/><circle cx="${x}" cy="${ey - 1}" r="3" fill="${iris}"/><circle cx="${x}" cy="${ey - 1}" r="1.500" fill="#120c08"/>`);
+    else out.push(`<path d="M${x - 7.5} ${ey}q7.500 ${lid ? -5 : -8} 15 0q-7.500 6.500-15 0z" fill="#fbfaf7"/><circle cx="${x}" cy="${ey - 0.4}" r="3.900" fill="${iris}"/><circle cx="${x}" cy="${ey - 0.4}" r="2" fill="#120c08"/><circle cx="${x + 1.4}" cy="${ey - 1.9}" r="1" fill="#fff"/><path d="M${x - 8} ${ey + 0.4}q8 ${lid ? -6.5 : -9.5} 16 0" fill="none" stroke="#2a1c14" stroke-width="${F ? 2.6 : 1.9}" stroke-linecap="round"/>${F ? `<path d="M${x + s * 7.5} ${ey - 0.6}l${s * 3}-2.400" stroke="#2a1c14" stroke-width="2" stroke-linecap="round"/>` : ''}`);
+    const by = scared ? 81 : 85, inn = scared ? -5 : L.mood === 'grump' ? 5 : L.mood === 'smirk' && s > 0 ? -2 : 0;
     out.push(`<path d="M${x - s * 9} ${by + 1 + inn}q${s * 9} -${F ? 6 : 4.5} ${s * 19} ${1 - inn * 0.6}" fill="none" stroke="${bc}" stroke-width="${F ? 2.8 : 4.2}" stroke-linecap="round"/>`);
   }
   out.push(`<path d="M${cx + 1} 92c1 8 6 14 6 18-1 5-12 5-14 1" fill="none" stroke="${sh}" stroke-width="2.600" stroke-linecap="round"/>`);
   const my = 129;
   if (L.beard) out.push(`<path d="M${l + 1} 104c2 6 5 10 8 14 10-2 18-5 ${w - 9}-5s${w - 19} 3 ${w - 9} 5c3-4 6-8 8-14 2 26-6 56-${w - 1} 57S${l - 1} 130 ${l + 1} 104z" ${H}/><path d="M${cx - 24} 146q4 9 10 11M${cx + 24} 146q-4 9-10 11M${cx} 146v12" ${S}/>`);
   if (L.mood === 'smile') out.push(`<path d="M${cx - 14} ${my - 3}q14 4 28 0q-4 13-14 13t-14-13z" fill="#7b2f2a"/><path d="M${cx - 12} ${my - 2}q12 3.500 24 0l-2.500 4.500q-9.500 2-19 0z" fill="#fff"/><path d="M${cx - 15} ${my - 3.5}q15 4.500 30 0" fill="none" stroke="${lip}" stroke-width="2.200" stroke-linecap="round"/><path d="M${cx - 9} ${my + 9}q9 4 18 0" fill="none" stroke="${lip}" stroke-width="2.400" stroke-linecap="round"/>`);
+  else if (scared) out.push(`<path d="M${cx - 12} ${my + 7}C${cx - 14} ${my - 8} ${cx + 14} ${my - 8} ${cx + 12} ${my + 7}q-4 5-8 2t-8 0-8-2z" fill="#5d1f1c" stroke="${lip}" stroke-width="2.400" stroke-linejoin="round"/><path d="M${cx - 8} ${my - 1}q8-4.500 16 0l-1 2.500q-7-2-14 0z" fill="#fff"/>`);
   else { const c = { calm: 2.5, smirk: 4, grump: -4 }[L.mood], t = L.mood === 'smirk' ? -4 : 0; out.push(`${F ? `<path d="M${cx - 11} ${my}q5.500-4.500 11-2 5.500-2.500 11 2-11 ${7 + c}-22 0z" fill="${lip}"/>` : `<path d="M${cx - 7} ${my + 6}q7 3 14 0" fill="none" stroke="${sh}" stroke-width="2.600" stroke-linecap="round"/>`}<path d="M${cx - 12} ${my}q12 ${c} 24 ${t}" fill="none" stroke="${F ? '#7b3a33' : lip}" stroke-width="${F ? 1.6 : 3}" stroke-linecap="round"/>`); }
   if (L.mus) out.push(L.mus > 1 ? `<path d="M${cx} 116c-8-3-22 0-24 14 0 5 6 6 8 1 4-6 10-7 16-7s12 1 16 7c2 5 8 4 8-1-2-14-16-17-24-14z" fill="${L.hc === 5 ? '#d8d5d1' : h1}"/>` : `<path d="M${cx} 117c-7-2-14 1-15 7 6 0 10-1 15-1s9 1 15 1c-1-6-8-9-15-7z" fill="${h1}"/>`);
 
@@ -167,11 +169,16 @@ function draw(id, p) {
   if (F) out.push(`<g fill="#e8e8ee"><circle cx="${l}" cy="110" r="1.700"/><circle cx="${r}" cy="110" r="1.700"/></g>`);
   if (L.glasses) out.push(`<g fill="#fff" fill-opacity=".12" stroke="${L.civ ? '#5a3b22' : '#17181c'}" stroke-width="2.600"><rect x="${cx - 31}" y="88" width="26" height="20" rx="7"/><rect x="${cx + 5}" y="88" width="26" height="20" rx="7"/><path d="M${cx - 5} 95q5-3 10 0M${cx - 31} 94l-${f(w - 30)}-1M${cx + 31} 94l${f(w - 30)}-1" fill="none"/></g>`);
 
+  // sweat, for the panicking night crew
+  if (scared) out.push(`<g fill="#8fd0ff" stroke="#fff" stroke-width="1">${[[l - 9, 70, 1], [r + 9, 62, 1.2], [r + 15, 92, 0.85], [l - 15, 98, 0.8]].map(([x, y, k]) => `<path transform="translate(${f(x)} ${y}) scale(${k})" d="M0-9C4-2 5 1 5 4a5 5 0 0 1-10 0C-5 1-4-2 0-9z"/>`).join('')}</g>`);
+
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240"><defs><radialGradient id="bg" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="${b1}"/><stop offset="1" stop-color="${b2}"/></radialGradient>${L.civ || L.blues ? '' : `<pattern id="ocp" width="46" height="40" patternUnits="userSpaceOnUse"><rect width="46" height="40" fill="#978a66"/><path d="M0 6q9-7 17-1t14 0 15 4v7q-10 5-18 0t-16 2-12-3z" fill="#6f7350"/><path d="M4 27q8-6 15-1t17-2q8 0 7 6t-14 5-19 2-6-10z" fill="#77593c" opacity=".75"/><path d="M22 14q8-3 13 2t-5 6-8-8zM0 22q5-2 8 1t-8 5zM40 34q4-3 6 0v5h-5z" fill="#c4b68d" opacity=".8"/></pattern><pattern id="tape" width="34" height="22" patternUnits="userSpaceOnUse" patternTransform="scale(.62)"><rect width="34" height="22" fill="#b9ac84"/><path d="M0 4q6-5 12-1t10 0 12 2v4q-7 3-13 0t-12 1-9-2z" fill="#949a6e"/><path d="M5 15q5-4 10-1t11-1q6 0 4 4t-9 3-13 1-3-6z" fill="#a58a62"/><path d="M17 9q5-2 8 1t-4 3-4-4zM0 12q3-1 5 1t-5 3zM29 18q3-2 5 0v3h-4z" fill="#d6cba6"/></pattern><pattern id="vel" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M.3 1.200l1-.9M1.800 2.700l.9-1" stroke="#a4946c" stroke-width=".5"/></pattern>`}</defs>${out.join('\n')}</g></g></svg>\n`.replace(/ font=""/g, '');
 }
 const only = process.argv.slice(2);
 let n = 0;
 for (const [id, p] of Object.entries({ ...people, ...others })) { if (only.length && !only.includes(id)) continue; fs.writeFileSync(path.join(DIR, 'art', id + '.svg'), draw(id, p)); n++;
+  // the night crew in a panic, for lesson 2 (Captain Russell, 30 Dec 2026)
+  if (['blake', 'diaz', 'nash', 'long', 'lind', 'snow', 'holt'].includes(id)) { fs.writeFileSync(path.join(DIR, 'art', id + '-panic.svg'), draw(id, { ...p, look: { ...p.look, mood: 'panic', tired: 0 } })); n++; }
   // the three who are up for the job, as they look to the board: not in command yet, and not in the 250th
   if (window.SQUADRON.ccs.includes(id)) { fs.writeFileSync(path.join(DIR, 'art', id + '-board.svg'), draw(id, { ...p, cmd: 0, patch: '' })); n++; } }
 console.log(n + ' portraits');

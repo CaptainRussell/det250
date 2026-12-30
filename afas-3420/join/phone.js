@@ -96,7 +96,8 @@
   }
 
   function render() {
-    const app = $('#app'); window.SQUADRON_PATCH = S && S.patch;
+    const app = $('#app');
+    if (S && window.SQUADRON_PATCH !== S.patch) { window.SQUADRON_PATCH = S.patch; Object.values(xs).forEach((l) => { l.nodes = {}; }); }   // a new patch: draw the portraits again
     if (code.length < 4) {
       app.innerHTML = '<h1>Join the lesson</h1><p>Type the 4-character room code on the screen.</p><input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button class="big-btn" id="go">Join</button>';
       const go = () => { const v = $('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length === 4) { code = v; connect(); render(); } };
