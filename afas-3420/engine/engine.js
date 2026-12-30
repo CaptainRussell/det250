@@ -47,7 +47,8 @@
  *   Any slide can take explore: 'id' (Captain Russell, 28 Dec 2026): while it's up and no question is open, phones show that piece of
  *   the lesson's own explore.js, something to tap or slide on their own (the lesson sets explore: <version> to load it).
  *   corner: whoever the question is about, in the top right corner of the slide and beside the question on phones: a picture, a list of them,
- *   or a function giving either. Captain Russell, 30 Dec 2026: a question that names someone shows their face. A pick's pics put a face on
+ *   or a function giving either. hero: html (or a function giving it) that fills the slide while the question is read out loud, until it opens.
+ *   Captain Russell, 30 Dec 2026: a question that names someone shows their face. A pick's pics put a face on
  *   the options that name one; a rank's by puts whoever came up with each option on its picture.
  *   below: true on an ask with explore keeps that piece on phones under the question while it's open (Captain Russell, 29 Dec 2026).
  *   S.game({ view(cid), msg(cid, m) }) hands the phones to a slide's own live game (game: true on that slide): view is what one phone
@@ -298,12 +299,14 @@
     }
     const corner = (q) => [].concat((typeof q.corner === 'function' ? q.corner() : q.corner) || []);
     // a vote whose question depends on what the room did earlier
-    function setNow(q) { const n = q.now(); q.set = true; Object.assign(q, n); Object.assign(q.phone, { prompt: q.prompt, opts: n.opts, jobs: n.jobs }, n.pics && { pics: n.pics.map((p) => new URL(p, location.href).href) }); }
+    function setNow(q) { const n = q.now(); q.set = true; Object.assign(q, n); Object.assign(q.phone, { prompt: q.prompt, opts: n.opts, jobs: n.jobs }, n.pics && { pics: n.pics.map((p) => new URL(p, location.href).href) }, n.cards && { who: q.cards[0][2] && q.cards.map((c) => [c[3], new URL(c[2], location.href).href]) }); }
     function askSlide(el, q) {
       if (q.now) setNow(q);
+      if (typeof q.pics === 'function') q.phone.pics = q.pics().map((p) => p && new URL(p, location.href).href);   // the patch or the commander may have changed
       const cn = corner(q), sm = q.key || cn.length > 1, scoredList = ASKS.filter((x) => x.scored && !x.free), n = scoredList.indexOf(q) + 1;
       el.innerHTML = (q.strip ? `<div class="abs in" style="left:90px;top:44px;--d:.05">${q.strip}</div>` : '') + lines(q.strip ? '' : q.kicker || (n && L.points ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + (cn.length ? `<div class="abs in qcorner${sm ? ' sm' : ''}" style="--d:.3">${cn.map((p) => `<img src="${esc(p)}" alt="">`).join('')}</div>` : '') + `<div class="abs" id="qp" style="left:90px;top:100px;width:1420px;--cut:${cn.length * (sm ? 112 : 150) + (cn.length ? 50 : 0)}px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${(typeof q.info === 'function' ? q.info() : q.info).split('\n').map((x) => `<span>${md(x)}</span>`).join('')}</div>` : ''}${q.key ? `<div class="in qkey" style="--d:.25">${q.key.map(([a, b]) => `<p><b>${esc(a)}</b>${esc(b)}</p>`).join('')}</div>` : ''}</div>
         <div class="abs qbody" style="left:90px;width:1420px"></div>
+        ${q.hero ? `<div class="abs qhero in" style="--d:.45">${typeof q.hero === 'function' ? q.hero() : q.hero}</div>` : ''}
         <div class="abs answered" style="left:90px;top:790px;width:1290px"><span class="cnt"></span><span class="faces"></span></div>
         <div class="abs qcd" style="left:90px;width:1420px;top:330px" hidden><b></b><span>Get your phones ready</span></div>
         <div class="abs qclock" style="left:1418px;top:762px" hidden><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle class="arc" cx="50" cy="50" r="44" pathLength="100"/></svg><b></b></div>`;
@@ -343,11 +346,12 @@
       body.addEventListener('click', (e) => { const w = e.target.closest('.wd'); if (!w || document.documentElement.classList.contains('editing')) return; e.stopPropagation(); (ROOM.done['x-' + q.qid] = ROOM.done['x-' + q.qid] || {})[w.dataset.cid] = 1; ROOM.save(); w.remove(); last = ''; });
       return {
         room: paint,
-        enter() { body.style.top = Math.max(q.facts ? 215 : 270, 100 + $('#qp', el).offsetHeight + 28) + 'px'; hold = !ROOM.done[q.qid]; if (hold) autoSpin(); else { ROOM.open(q); paint(); } },
+        enter() { body.style.top = Math.max(q.facts ? 215 : 270, 100 + $('#qp', el).offsetHeight + 28) + 'px'; hold = !ROOM.done[q.qid]; const hr = $('.qhero', el); if (hr) { hr.style.top = body.style.top; if (!hold) hr.remove(); } if (hold) autoSpin(); else { ROOM.open(q); paint(); } },
         leave() { cdT.forEach(clearTimeout); stopClock(); ROOM.close(); },
         next() {
           if (go) { go(); return true; }                               // a click during 3, 2, 1 opens it at once
           if (hold) {
+            const hr = $('.qhero', el); if (hr) hr.remove();
             const open = () => { go = null; cdT.forEach(clearTimeout); cd.hidden = true; hold = false; ROOM.open(q); paint(); startClock(); };
             if (reduce) { open(); return true; }
             cd.hidden = false; go = open;
@@ -386,7 +390,7 @@
       game(g) { ROOM.g = g; ROOM.push(); engage(); },
       confetti(el) { const d = document.createElement('div'); d.className = 'confetti'; d.innerHTML = bits(); el.appendChild(d); setTimeout(() => d.remove(), 4200); },
       phones(id) { ROOM.x = id || null; ROOM.push(); ROOM.changed(); },
-      slide: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
+      slide: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + ((typeof o.html === 'function' ? o.html() : o.html) || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
       // the last slide of every lesson: what's next, then the discussion post schedule (post = the number of the one coming due). A Monday lesson has no post: give it think = [question, line under it] instead
       next: (o) => ({ id: 'next', mine: true, notes: o.notes || 'Then take questions.', build(el) {
         el.innerHTML = `<div class="abs k in" style="left:90px;top:62px">Before you go</div><div class="abs nxt"><p class="huge in" style="--d:.1;margin:0">Next time:<br><b>${esc(o.lesson)}</b></p><p class="sub in" style="--d:.2">${esc(o.when)}</p>${(o.due || []).map((t, i) => `<p class="in" style="--d:${0.3 + i * 0.1}">${md(t)}</p>`).join('')}</div>
