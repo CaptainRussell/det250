@@ -1,1 +1,14 @@
-{}
+{
+ "rules": {
+  "The top score is in charge when things go wrong tonight.": "The top scoring student is in charge when things go wrong."
+ },
+ "q-dir": {
+  "Which direction is Blake leading?": "For each action, which direction is 2d Lt Blake leading?"
+ },
+ "q-panic": {
+  "A crew panics because their lieutenant did. Which dimension went wrong?": "A crew panics because their lieutenant panicked. Which dimension went wrong?"
+ },
+ "q-step": {
+  "Blake knows the backup power is on, but not how long it lasts. She's asking around. Which step is she on?": "2d Lt Blake knows the backup power is on, but not how long it lasts. She's asking around. Which step is she on?"
+ }
+}
