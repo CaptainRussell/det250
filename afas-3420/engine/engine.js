@@ -29,6 +29,7 @@
  *                                      now: a function giving { prompt, opts, subs, pics, jobs } for a vote that depends on earlier picks (lesson 2's branches)
  *     stand   ends: [left, right]      no right answer; faces line up between two ends
  *     words   max, long                everyone types something; it goes up on a wall (click one to take it down)
+ *     rate    groups: [no, yes], cards: [[line, what's behind it]], lean      everyone marks every line; clicks then name them, least marked first
  *     signup  opts, caps               first come, first served; a full one greys out on every phone
  *     order   items (in the right order), why                      tap the steps into order
  *     sort    groups, cards: [[text, group index, picture, name]], why   put every card in a group (picture and name: who said it, optional)
@@ -228,6 +229,12 @@
           return `<div class="votes rank">${q.opts.map((o, i) => `<div class="vote" data-i="${i}">${q.pics ? `<img src="${esc(q.pics[i])}" alt="">` : ''}${q.by ? `<img class="by" src="${esc(q.by[i])}" alt="">` : ''}<b>${esc(o)}</b>${q.subs && !rev ? `<small>${esc(q.subs[i])}</small>` : ''}${rev ? '<span class="n"></span><div class="fs"></div>' : ''}</div>`).join('')}</div>${rev ? '<div class="rkcap"><p></p><div class="fs"></div></div>' : ''}`; },
         after(body) { rankShow(q, body, true); },
         step(body) { if (q.wait) { q.wait(); return true; } if (q.at >= q.run.outs.length) return false; q.at++; rankShow(q, body); return true; } }),
+      // everyone marks every line one of two ways; then each click brings up what's behind one of them, the least marked first (Captain Russell, 30 Dec 2026: count up to the top one)
+      rate: (q) => { const n = (A, i) => A.filter((a) => a.v[i] === 1).length, by = (A) => q.cards.map((_, i) => i).sort((a, b) => n(A, a) - n(A, b) || b - a);
+        return { redraw: true, send: { groups: q.groups, cards: q.cards.map((c) => c[0]), mix: q.cards.map((_, i) => i) }, clean: (v) => (Array.isArray(v) && v.length === q.cards.length && v.every((x) => x === 0 || x === 1) ? v : null), say: (v) => `You marked ${v.filter((x) => x).length} of ${v.length}: ${q.groups[1].toLowerCase()}`,
+          bot: () => q.cards.map((_, i) => (Math.random() < ((q.lean || [])[i] || 0.5) ? 1 : 0)),
+          draw: (A, rev) => { const o = by(A), N = o.length, k = q.at == null ? N : q.at; return `<div class="rates">${q.cards.map((c, i) => { const r = N - o.indexOf(i), on = rev && r > N - k; return `<div class="rt${on ? ' on' : ''}${on && r === 1 ? ' top' : ''}"><b class="no">${on ? r : ''}</b><p>${esc(c[0])}</p><span class="hb">${on ? `<b>${esc(c[1])}</b>${n(A, i)} of ${A.length}` : ''}</span></div>`; }).join('')}</div>`; },
+          step() { if (q.at == null || q.at >= q.cards.length) return false; q.at++; ROOM.push(); q.paint(); return true; } }; },
       link: (q) => ({ live: true, redraw: true, send: { groups: q.groups, max: q.max || 28 }, clean: (v) => { const t = Array.isArray(v) ? String(v[0] || '').replace(/\s+/g, ' ').trim().slice(0, q.max || 28) : ''; return t && q.groups[+v[1]] ? [t, +v[1]] : null; }, say: (v) => '“' + v[0] + '” under ' + q.groups[v[1]],
         bot: () => { const b = (q.bots || [['Test answer', 0]]); return b[rnd(b.length)]; },
         draw: (A) => { const off = ROOM.done['x-' + q.qid] || {}; return `<div class="links" style="grid-template-columns:repeat(${q.groups.length},1fr)">${q.groups.map((g, i) => { const a = A.filter((x) => x.v[1] === i && !off[x.p.cid]).sort((x, y) => x.t - y.t); return `<section class="${a.length > 7 ? 'lots' : ''}"><h3>${esc(g)}</h3><div>${a.map((x) => `<div class="wd" data-cid="${esc(x.p.cid)}">${face(x.p, 32)}<span>${esc(x.v[0])}</span></div>`).join('')}</div></section>`; }).join('')}</div>`; } }),
@@ -293,13 +300,14 @@
       else if (q.type === 'slider') Object.assign(o, { a: has ? v + (q.unit || '') : null, r: q.ans + (q.unit || ''), ok: v === q.ans || null, why: q.why });
       else if (q.type === 'order') Object.assign(o, { a: has ? '' : null, ok: has && v.every((x, i) => x === i), rows: q.items.map((t, i) => ['', has ? `${i + 1}. ${q.items[v[i]]}` : '', has && v[i] === i ? '' : has ? t : `${i + 1}. ${t}`]), why: q.why });
       else if (q.type === 'sort') Object.assign(o, { a: has ? '' : null, ok: has && v.every((x, i) => x === q.cards[i][1]), rows: q.cards.map((c, i) => [c[0], has ? q.groups[v[i]] : '', has && v[i] === c[1] ? '' : q.groups[c[1]]]), why: q.why });
+      else if (q.type === 'rate') Object.assign(o, { a: has ? '' : null, rows: has ? q.cards.map((c, i) => [c[0], q.groups[v[i]], '']) : [] });
       else if (q.type === 'deal') { if (has) { const c = q.cards[v[0]]; Object.assign(o, { card: c[0], a: q.groups[v[1]], r: q.groups[c[1]], ok: v[1] === c[1], why: q.why }); } else o.a = null; }
       else o.a = !has ? null : q.type === 'words' ? v : q.type === 'link' ? v[0] + '\nUnder ' + q.groups[v[1]] : q.type === 'stand' ? (v === 50 ? 'Right in the middle' : `${v > 50 ? v : 100 - v}% of the way to ${q.ends[v > 50 ? 1 : 0]}`) : Array.isArray(v) ? num(v) : at(v);
       return o;
     }
     const corner = (q) => [].concat((typeof q.corner === 'function' ? q.corner() : q.corner) || []);
     // a vote whose question depends on what the room did earlier
-    function setNow(q) { const n = q.now(); q.set = true; Object.assign(q, n); Object.assign(q.phone, { prompt: q.prompt, opts: n.opts, jobs: n.jobs }, n.pics && { pics: n.pics.map((p) => new URL(p, location.href).href) }, n.cards && { who: q.cards[0][2] && q.cards.map((c) => [c[3], new URL(c[2], location.href).href]) }); }
+    function setNow(q) { const n = q.now(); q.set = true; Object.assign(q, n); Object.assign(q.phone, { prompt: q.prompt }, n.opts && { opts: n.opts, jobs: n.jobs }, n.pics && { pics: n.pics.map((p) => new URL(p, location.href).href) }, n.cards && { who: q.cards[0][2] && q.cards.map((c) => [c[3], new URL(c[2], location.href).href]) }); }
     function askSlide(el, q) {
       if (q.now) setNow(q);
       if (typeof q.pics === 'function') q.phone.pics = q.pics().map((p) => p && new URL(p, location.href).href);   // the patch or the commander may have changed
@@ -343,6 +351,7 @@
         }
       };
       // a word on the wall comes down with a click (a second look never hurts)
+      q.paint = paint;
       body.addEventListener('click', (e) => { const w = e.target.closest('.wd'); if (!w || document.documentElement.classList.contains('editing')) return; e.stopPropagation(); (ROOM.done['x-' + q.qid] = ROOM.done['x-' + q.qid] || {})[w.dataset.cid] = 1; ROOM.save(); w.remove(); last = ''; });
       return {
         room: paint,

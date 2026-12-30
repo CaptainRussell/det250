@@ -179,6 +179,8 @@ let n = 0;
 for (const [id, p] of Object.entries({ ...people, ...others })) { if (only.length && !only.includes(id)) continue; fs.writeFileSync(path.join(DIR, 'art', id + '.svg'), draw(id, p)); n++;
   // the night crew in a panic, for lesson 2 (Captain Russell, 30 Dec 2026)
   if (['blake', 'diaz', 'nash', 'long', 'lind', 'snow', 'holt'].includes(id)) { fs.writeFileSync(path.join(DIR, 'art', id + '-panic.svg'), draw(id, { ...p, look: { ...p.look, mood: 'panic', tired: 0 } })); n++; }
+  // Alpha Flight taking the news well and badly, for lesson 3
+  if (['mercer', 'banks', 'cruz', 'quinn', 'ford', 'mills', 'marsh', 'park', 'webb', 'hunt', 'blake', 'diaz', 'nash', 'long', 'lind', 'snow', 'holt'].includes(id)) for (const [v, mood] of [['happy', 'smile'], ['upset', 'grump']]) { fs.writeFileSync(path.join(DIR, 'art', id + '-' + v + '.svg'), draw(id, { ...p, look: { ...p.look, mood, tired: 0 } })); n++; }
   // the three who are up for the job, as they look to the board: not in command yet, and not in the 250th
   if (window.SQUADRON.ccs.includes(id)) { fs.writeFileSync(path.join(DIR, 'art', id + '-board.svg'), draw(id, { ...p, cmd: 0, patch: '' })); n++; } }
 console.log(n + ' portraits');
