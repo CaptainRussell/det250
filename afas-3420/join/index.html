@@ -67,6 +67,11 @@ input.code { text-align: center; font: 800 38px ui-monospace, Menlo, monospace; 
 .meet { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; } .meet span { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; } .meet img { width: 58px; height: 58px; border-radius: 14px; }
 .card3 { display: flex; gap: 14px; align-items: center; background: var(--panel); border: 2px solid var(--gold); border-radius: 14px; padding: 12px; margin-bottom: 10px; } .card3 img { width: 84px; height: 84px; border-radius: 12px; } .card3 small, .info small { display: block; color: var(--gold); font-weight: 800; font-size: 14px; } .card3 b { font-size: 21px; line-height: 1.3; }
 .rasa p { margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); } .rasa b { display: block; color: var(--gold); }
+.meet em { font-style: normal; } .meet small { display: block; font-size: 14px; color: var(--gold); }
+/* team jobs (lesson 3) */
+.bdr { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; padding: 10px; border-radius: 14px; background: var(--panel); border: 2px solid var(--line); } .bdr img { flex: none; width: 62px; height: 62px; border-radius: 12px; } .bdr > div { flex: 1; min-width: 0; } .bdr b { display: block; margin-bottom: 6px; } .bdr p { margin: 0 0 8px; color: var(--ink); font-weight: 700; line-height: 1.3; } .bdr select { width: 100%; min-height: 46px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--panel2); color: var(--soft); font: 700 16px var(--font); } .bdr select.on { border-color: var(--gold); color: var(--ink); }
+.wl { margin: 0 0 8px; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: #1b4a8f; color: var(--ink); font-weight: 650; overflow-wrap: anywhere; } .wl small { display: block; color: var(--soft); font-size: 14px; } .wl.me2 { outline: 2px solid var(--gold); }
+.only { border-width: 3px; } .only b { font-size: 18px; } .only img { flex: none; } .ld { display: flex; gap: 12px; align-items: center; margin: 12px 0; line-height: 1.35; color: var(--soft); } .ld img { flex: none; width: 52px; height: 52px; border-radius: 12px; } .ld b { color: var(--ink); } .opts button[data-d] { padding: 10px 14px; } .opts button[data-d]:disabled { text-decoration: none; opacity: 1; } .opts.look button { border-style: dashed; } .opts button[data-d]:disabled:not(.on) { color: var(--soft); } .opts [data-d] img { flex: none; border-radius: 12px; }
 </style>
 </head>
 <body>
@@ -80,6 +85,6 @@ input.code { text-align: center; font: 800 38px ui-monospace, Menlo, monospace; 
 <script src="../../shared/arcade.js"></script>
 <script src="../engine/chars.js?v=1"></script>
 <script src="../../shared/live-join.js"></script>
-<script src="phone.js?v=18"></script>
+<script src="phone.js?v=19"></script>
 </body>
 </html>

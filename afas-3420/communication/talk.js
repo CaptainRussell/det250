@@ -1,7 +1,7 @@
 /* Lesson 3's story in one place: Alpha Flight goes to 12-hour shifts, and the class is Capt Mercer. The deck and the phones both read it.
  * AFASTalk.run({cc, how, first, snow, ex, found}) works out how the 60 days go: the same four outcomes for every version, in the same order.
  *   how, first, snow: the index of the class's pick (HOW, FIRST, SNOW); ex: the two people MSgt Banks makes room for; found: who the class got the
- *   real answer from while listening. After a change, run node afas-3420/communication/odds.cjs: it should stay hard to get all four.
+ *   real answer from while listening. Each team's own picks run through it too. After a change, run node afas-3420/communication/odds.cjs: it should stay hard to get all four.
  */
 (function (root) {
   'use strict';
@@ -13,15 +13,24 @@
     price: { help: ['He explained exactly why', 'The whole squadron knows what the intruder left behind.'], hurt: ['He told a few people in the hallway', 'Now there\'s a rumor that it\'s for a whole year.'], fix: null, why: 'A rumor was already moving, so everyone needed to hear the same thing at the same time.', swap: null } };
   // six members of Alpha Flight: what they say first, what's going on, and how their 60 days go with and without help
   const PEOPLE = [
-    { id: 'webb', first: 'I\'ll make it work.', real: 'My husband\'s in Korea until spring. My sitter leaves at 1800 and doesn\'t work weekends.', need: 'No sitter after 1800 or on weekends', yes: 'Worked 0500 to 1700 on weekdays and never missed a shift.', no: 'Her sitter quit in the second week. She missed four shifts.' },
-    { id: 'diaz', first: 'Days, nights, whatever.', real: 'I asked to move to days last summer. Nobody ever gave me an answer.', need: 'Asked for days last summer and never heard back', yes: 'Got his answer, and he\'s home for dinner with his kids.', no: 'Asked again and heard nothing. He\'s stopped asking.' },
-    { id: 'park', first: 'How long is this going to last?', real: 'I\'ve got class two nights a week. If I miss two weeks, I have to drop it.', need: 'Has class two nights a week', yes: 'Kept his class and passed it.', no: 'Had to drop his class, three weeks from the end.' },
-    { id: 'holt', first: 'Yeah, that\'s fine.', real: 'My grandmother turns 80 on 20 February. I told her I\'d be there.', need: 'His grandmother turns 80 on 20 February', yes: 'Went to the party and sent the whole crew a picture.', no: 'Called his grandmother from the parking lot on his break.' },
-    { id: 'marsh', first: 'It\'s bad.', real: 'My wife\'s having surgery the same week I move to nights.', need: 'His wife has surgery the week he moves to nights', yes: 'Was at the hospital with his wife. She\'s doing fine.', no: 'Came to work the night of the surgery, then missed three shifts.' },
-    { id: 'long', first: 'Okay.', real: 'I\'d take nights for all 60 days. I like nights. Nobody asked me.', need: 'Wants nights for all 60 days', yes: 'Kept nights for all 60 days, so Marsh could stay on days.', no: 'Got moved to days. She would\'ve stayed on nights if somebody had asked.' }];
+    { id: 'webb', short: 'No sitter at night', first: 'I\'ll make it work.', real: 'My husband\'s in Korea until spring. My sitter leaves at 1800 and doesn\'t work weekends.', need: 'No sitter after 1800 or on weekends', yes: 'Worked 0500 to 1700 on weekdays and never missed a shift.', no: 'Her sitter quit in the second week. She missed four shifts.' },
+    { id: 'diaz', short: 'Wants to work days', first: 'Days, nights, whatever.', real: 'I asked to move to days last summer. Nobody ever gave me an answer.', need: 'Asked for days last summer and never heard back', yes: 'Got his answer, and he\'s home for dinner with his kids.', no: 'Asked again and heard nothing. He\'s stopped asking.' },
+    { id: 'park', short: 'Takes a class at night', first: 'How long is this going to last?', real: 'I\'ve got class two nights a week. If I miss two weeks, I have to drop it.', need: 'Has class two nights a week', yes: 'Kept his class and passed it.', no: 'Had to drop his class, three weeks from the end.' },
+    { id: 'holt', short: 'A birthday in the family', first: 'Yeah, that\'s fine.', real: 'My grandmother turns 80 on 20 February. I told her I\'d be there.', need: 'His grandmother turns 80 on 20 February', yes: 'Went to the party and sent the whole crew a picture.', no: 'Called his grandmother from the parking lot on his break.' },
+    { id: 'marsh', short: 'Surgery in the family', first: 'It\'s bad.', real: 'My wife\'s having surgery the same week I move to nights.', need: 'His wife has surgery the week he moves to nights', yes: 'Was at the hospital with his wife. She\'s doing fine.', no: 'Came to work the night of the surgery, then missed three shifts.' },
+    { id: 'long', short: 'Wants to stay on nights', first: 'Okay.', real: 'I\'d take nights for all 60 days. I like nights. Nobody asked me.', need: 'Wants nights for all 60 days', yes: 'Kept nights for all 60 days, so Marsh could stay on days.', no: 'Got moved to days. She would\'ve stayed on nights if somebody had asked.' }];
   const HOW = [['Everyone together, in person', 'Both crews in one room, one time'], ['One crew at a time', 'Day crew in the morning, night crew at 1800'], ['MSgt Banks tells them', 'You ask him to pass it along'], ['A group text', 'Everyone gets it at once, tonight']];
   const FIRST = [['The facts', 'I\'ll start with what\'s changing and when.'], ['The reason', 'The intruder left other ways back into the network. Somebody has to watch until every one of them is closed.'], ['Their families', 'I know some of you have a lot going on at home, so I want to start there.'], ['A joke', 'Okay, funny story.']];
   const SNOW = [['Blame the commander', 'It wasn\'t my idea. Take it up with the boss.'], ['Back the decision and say why', 'The commander made the call and I agree with it. Here\'s why.'], ['Say it was yours', 'It was mine. Blame me.'], ['Say you\'ll find out', 'I don\'t know who picked these hours. I\'ll find out and tell you by tomorrow.']];
+  const DECOY = ['Moving out of state in March', 'Wants to leave'];
+  // what each phone on a team knows for a decision and the others don't: [who said it, what they said]. True for the commander they hired.
+  const CARDS = {
+    how: (c) => [['cruz', 'Both crews are in the building at 1800, and the training room holds 30.'], ['banks', 'If you want me to pass it on, I can catch three people before I go home.'], ['ford', 'Four of us never saw the last group text.'],
+      c === 'price' ? ['nash', 'The night crew heard it\'s for a year. The day crew heard six months.'] : ['long', 'I\'m not saying anything in front of the whole flight. Ask me when it\'s just a few of us.']],
+    first: (c) => [{ hayes: ['nash', 'We all got the hours and the dates. What\'s it for?'], cole: ['hunt', 'So where do I sign up? I heard they want volunteers.'], price: ['nash', 'Is it really for a year? That\'s what I heard.'] }[c], ['ford', 'I\'ve got kids. A few of us do. That\'s what we\'ll be thinking about.'],
+      ['banks', 'Whatever you leave out, they\'ll make up on their own.'], ['cruz', 'Colonel Frank has never laughed at a joke in a meeting. I\'ve kept track.']],
+    snow: () => [['mills', 'Everybody knows the commander made this call.'], ['cruz', 'Anything you say about the commander gets back to the commander by lunch.'], ['lind', 'Snow isn\'t mad. She wants to know the reason.'], ['banks', 'If you tell her you\'ll find out, she\'ll be at your door at 0700.']],
+    ex: () => [['cruz', 'Webb and Marsh are the two we can\'t cover for. If either one misses a shift, somebody stays late.'], ['nash', 'The night crew watches how you treat Diaz.'], ['banks', 'If somebody works nights the whole time, somebody else can stay on days.'], ['quinn', 'We can\'t fix it for all six. Who\'s in the most trouble if we don\'t?']] };
   const OUT = ['The message', 'Their trust', 'Life at home', 'The shifts'];
   const by = (id) => PEOPLE.find((p) => p.id === id);
   // who's taken care of before MSgt Banks makes room for anybody
@@ -49,5 +58,5 @@
   const pairs = (o) => { const c = covered(o), l = PEOPLE.map((p) => p.id).filter((x) => !c.includes(x)), r = []; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) r.push([l[i], l[j]]); return r; };
   const good = (o) => run(o).four.filter((x) => x[0]).length;
   const best = (o) => pairs(o).map((ex) => [good({ ...o, ex }), ex]).sort((a, b) => b[0] - a[0])[0];
-  root.AFASTalk = { START, CC, PEOPLE, HOW, FIRST, SNOW, OUT, by, covered, run, pairs, good, best };
+  root.AFASTalk = { START, CC, PEOPLE, HOW, FIRST, SNOW, DECOY, CARDS, OUT, by, covered, run, pairs, good, best };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -57,6 +57,7 @@
  *   sheet: { title, sub } on a signup adds a Print the list button (who has which date, open dates, and who has none).
  *   S.phones(id) opens a piece on phones partway through a slide, so they don't give a reveal away (leave explore off that slide).
  *   S.next (the last slide) puts every question on each phone with what that person said, and the right answer where there is one (mine()).
+ *   mine: (cid) => [{p, a}] on the lesson adds what that person's team did, for work that isn't an S.ask question.
  *   S.answers(id) gives [{p, v}] for an earlier ask, so a later slide can use what the class said.
  *
  * The phone side is ../join/. Room codes are a letter, then a digit (../../join/ sends those here).
@@ -130,7 +131,7 @@
         }
         if (R.x && (!q || q.below || R.phase !== 'open' || a)) st.x = { id: R.x, lesson: L.id, v: L.explore };   // something to look around in; during an open question only with below: true, and then under it
         if (R.g) st.g = R.g.view(cid);
-        if (R.all) st.all = ASKS.filter((x) => R.done[x.qid] || (p.ans && p.ans[x.qid])).map((x) => mine(x, (p.ans || {})[x.qid]));   // the last slide: everything this phone said
+        if (R.all) st.all = ASKS.filter((x) => R.done[x.qid] || (p.ans && p.ans[x.qid])).map((x) => mine(x, (p.ans || {})[x.qid])).concat(L.mine ? L.mine(cid) : []);   // the last slide: everything this phone said
         return st;
       }
       R.push = () => { if (R.net) Object.keys(R.players).forEach((cid) => { if (!R.players[cid].bot) R.net.send(cid, view(cid)); }); };
