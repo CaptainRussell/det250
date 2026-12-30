@@ -24,11 +24,10 @@ window.D250_HUB = {
   {"href":"pfra/","name":"PFRA Calculator","tone":"#c8102e","icon":"calculator","section":"career","blurb":"Score a PFRA against the 2026 USAF charts."},
   {"href":"ribbon-rack/","name":"Ribbon Rack Builder","tone":"#4338ca","icon":"ribbons","section":"career","blurb":"Build your ribbon rack in order."},
   {"href":"afsc/","name":"Officer Classification Directory","tone":"#1d4ed8","icon":"chart","section":"career","blurb":"Officer jobs, and which fit your major."},
-  {"href":"activities/","name":"Activities","tone":"#0e7490","icon":"dice","section":"career","blurb":"Storm Front and Practicum Adventure."},
-  {"href":"storm-front/","hidden":true,"name":"Storm Front","tone":"#1e3a8a","icon":"dice","section":"career","blurb":"Digital Wargame. Opened from Activities, not the hub."},
-  {"href":"practicum-adventure/","hidden":true,"name":"Practicum Adventure","tone":"#6d28d9","icon":"dice","section":"career","blurb":"Leadership RPG played on cadets' phones. Opened from Activities, not the hub."},
+  {"href":"storm-front/","name":"Storm Front","tone":"#1e3a8a","icon":"dice","section":"career","blurb":"Digital wargame, USA against China."},
+  {"href":"practicum-adventure/","hidden":true,"name":"Practicum Adventure","tone":"#6d28d9","icon":"dice","section":"admin","role":"cadre","blurb":"Leadership RPG played on cadets' phones. Opened from Lessons, not the hub."},
   {"href":"spin-the-wheel/","hidden":true,"name":"Spin the Wheel","tone":"#b45309","icon":"wheel","section":"admin","role":"cadre","blurb":"Seating chart and a name wheel for class. Opened from Lessons, not the hub."},
-  {"href":"lessons/","name":"Lessons","tone":"#b45309","icon":"book","section":"admin","role":"cadre","blurb":"Classroom briefings and Spin the Wheel."},
+  {"href":"lessons/","name":"Lessons","tone":"#b45309","icon":"book","section":"admin","role":"cadre","blurb":"Briefings, Practicum Adventure and the wheel."},
   {"href":"cadet-toolkit/","name":"AFROTC Cadet Toolkit","tone":"#1d4ed8","icon":"shield","section":"admin","role":"cadre","blurb":"Three tools for every AFROTC detachment."},
   {"href":"admin-hub/","name":"Admin","tone":"#475569","icon":"shield","section":"admin","role":"cadre","blurb":"How to change Storm HQ, step by step."}
 ]

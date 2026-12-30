@@ -1,13 +1,12 @@
-/* Storm HQ (Det 250): card art for the hub cards that hold other tools, drawn from those
+/* Storm HQ (Det 250): card art for the Lessons card, which holds other tools, drawn from those
    tools' own tiles. Needs Playwright (Chromium).
-   node tools/group-card-art.mjs            writes shared/card-art/activities.webp and lessons.webp */
+   node tools/group-card-art.mjs            writes shared/card-art/lessons.webp */
 import {createRequire} from "node:module";
 import {readFileSync, writeFileSync} from "node:fs";
 const {chromium} = createRequire(import.meta.url)("playwright");
 const DIR = new URL("../shared/card-art/", import.meta.url);
 const JOBS = {
-  activities: {bg: "#0e7490,#083f4f", size: 126, at: [["practicum-adventure", 10, 10], ["storm-front", 88, 88]]},
-  lessons: {bg: "#b45309,#5f2c06", size: 100, at: [["financial-readiness", 13, 14], ["cyberwarfare", 111, 14], ["spin-the-wheel", 62, 110]]}
+  lessons: {bg: "#b45309,#5f2c06", size: 100, at: [["financial-readiness", 13, 14], ["cyberwarfare", 111, 14], ["practicum-adventure", 13, 111], ["spin-the-wheel", 111, 111]]}
 };
 const browser = await chromium.launch();
 const page = await browser.newPage();
