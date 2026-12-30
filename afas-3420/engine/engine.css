@@ -309,3 +309,12 @@ img[src^="data:"] { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 /* a picture under a question while somebody reads it out loud; the options take its place (30 Dec 2026) */
 .qhero { left: 90px; width: 1420px; bottom: 70px; display: flex; align-items: center; justify-content: center; gap: 60px; } .qhero img { width: 380px; height: 380px; border-radius: 34px; border: 4px solid var(--gold); object-fit: cover; }
+/* rate: every line, then what's behind it, one per click */
+.rates { display: grid; gap: 10px; }
+.rates .rt { display: grid; grid-template-columns: 56px 1fr 330px; align-items: center; gap: 18px; min-height: 66px; padding: 6px 22px 6px 14px; border-radius: 16px; background: var(--panel); border: 2px solid var(--line); }
+.rates .no { font: 800 40px var(--head); color: var(--gold); text-align: center; }
+.rates p { margin: 0; font-size: 25px; line-height: 1.25; }
+.rates .hb { text-align: right; font-size: 21px; color: var(--soft); }
+.rates .hb b { display: block; font: 800 30px var(--head); color: var(--gold); }
+.rates .rt.on { animation: rtOn .5s; } .rates .rt.top { border-color: var(--gold); background: #2a2310; }
+@keyframes rtOn { from { transform: translateX(-14px); } }

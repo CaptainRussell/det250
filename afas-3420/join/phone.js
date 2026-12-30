@@ -38,7 +38,7 @@
   ASK.rank = { html: (q) => { const o = draft.o = draft.o || [], full = o.length >= q.n;
     return `<p>Tap your top ${q.n}, best first. Tap one again to take it back.</p><div class="opts pk rk">${q.opts.map((t, k) => `<button data-o="${k}" class="${o.includes(k) ? 'on' : ''}"${full && !o.includes(k) ? ' disabled' : ''}>${q.pics[k] ? `<img src="${esc(q.pics[k])}" alt="">` : ''}<span>${esc(t)}</span><i>${o.includes(k) ? o.indexOf(k) + 1 : ''}</i></button>`).join('')}</div>`; }, v: ASK.pick.v };
   ASK.link = { html: (q) => `<input class="name" id="wt" maxlength="${q.max}" autocomplete="off" aria-label="Your answer"><div class="opts" style="margin-top:12px">${q.groups.map((g, i) => `<button data-i="${i}" class="${draft.i === i ? 'on' : ''}"><span>${esc(g)}</span></button>`).join('')}</div>`, v: () => ((draft.w || '').trim() && draft.i != null ? [draft.w.trim(), draft.i] : null) };
-  ASK.vote = ASK.choice; ASK.stand = ASK.slider;
+  ASK.vote = ASK.choice; ASK.stand = ASK.slider; ASK.rate = ASK.sort;
 
   // something to look around in on their own: ../<lesson>/explore.js draws it once, and it stays put while the room's news comes in
   const X = window.AFAS_X = {}, xs = {}; let xn = null;
@@ -57,6 +57,14 @@
   function game(app, g) {
     const bot = `<div class="mebot"><div class="me"><img src="${esc(AFASChars.src(S.me.char))}" alt=""><span>${esc(S.me.name)}</span></div></div>`, msg = (a, b) => { app.innerHTML = `<div class="wait"><div class="big">${a}</div><p>${b}</p></div>${bot}`; };
     if (g.k === 'tb') return tb(app, g, msg, bot);
+    if (g.k === 'say') return msg(esc(g.a), g.b ? esc(g.b) : '');
+    if (g.k === 'ch') return ch(app, g, bot);
+    if (g.k === 'md') return mood(app, g, bot);
+    if (g.k === 'ls') return talk(app, g, bot);
+    if (g.k === 'tm') { app.innerHTML = `<h1>You're on Team ${g.n}</h1><p>Go sit with:</p>${crew(g.with)}${bot}`; return; }
+    if (g.k === 'bd') return shared(app, g);
+    if (g.k === 'wr') return write(app, g, bot);
+    if (g.k === 'dc') return decide(app, g);
     if (g.s === 'lobby') gt = { n: 0 };
     if (g.me === 'watch') return msg('Watch the screen', 'You\'re not in the running for class leader.');
     if (g.me === 'leader') return msg('You\'re the class leader', 'Congratulations. Your duties are on the screen.');
@@ -87,11 +95,68 @@
     $$('[data-tb]').forEach((b) => { b.onclick = () => { tbi = +b.dataset.tb; render(); }; }); $('#tbl').onclick = () => { if (tbi != null) net.send({ t: 'g', go: 'tb', v: tbi }); };
   }
 
+  // lesson 3, pass it down (../communication/games.js): read a message, then type it again from memory. What's typed goes over as they type, so a late one still counts.
+  let ct = {}, cT = 0;
+  const left = (end, box) => { clearInterval(cT); const f = () => { const e = $(box); if (!e) return clearInterval(cT); e.textContent = Math.max(0, Math.ceil((end - Date.now()) / 1000)); }; f(); cT = setInterval(f, 250); };
+  function ch(app, g, bot) {
+    const key = g.r + g.st; if (ct.key !== key) ct = { key, end: Date.now() + g.s * 1000, w: ct.r === g.r ? ct.w : '', r: g.r };
+    if (g.st === 'read') { app.innerHTML = `<h1>${g.r ? esc(g.from) + ' sent you this' : 'Read this carefully'}</h1><div class="info msgin">${esc(g.text)}</div><p class="gsay">It goes away in <b id="cs"></b> seconds. Then you type it from memory for ${esc(g.to)}.</p>${bot}`; left(ct.end, '#cs'); return; }
+    if (g.sent) { app.innerHTML = `<div class="wait"><div class="big">Sent to ${esc(g.to)}</div><p>Waiting for everyone else.</p></div>${bot}`; return; }
+    app.innerHTML = `<h1>Pass it on to ${esc(g.to)}</h1><p>Type everything you remember. <b id="cs"></b> seconds left.</p><textarea id="ct" maxlength="320" aria-label="Your message"></textarea><button class="big-btn" id="cg">Send it</button>${bot}`; left(ct.end, '#cs');
+    const t = $('#ct'); let w8 = 0; t.value = ct.w || ''; t.focus({ preventScroll: true });
+    t.oninput = () => { ct.w = t.value; clearTimeout(w8); w8 = setTimeout(() => net.send({ t: 'g', go: 'draft', r: g.r, v: ct.w }), 400); };
+    $('#cg').onclick = () => { clearTimeout(w8); net.send({ t: 'g', go: 'send', r: g.r, v: t.value }); };
+  }
+  // lesson 3, read the mood: one phone says the line in the mood it shows, and everyone else guesses
+  const MOOD = { angry: '<path d="M27 38l16 8M73 38l-16 8M34 72q16-14 32 0"/>', nervous: '<path d="M28 42q7-7 14-3M72 42q-7-7-14-3M32 68q6-7 12 0t12 0 12 0"/>', bored: '<path d="M27 42h16M57 42h16M34 68h32"/>', excited: '<path d="M27 40q8-10 16 0M57 40q8-10 16 0M30 60q20 28 40 0z"/>', 'worn out': '<path d="M27 40l16 6M73 40l-16 6M28 55q7 5 14 0M58 55q7 5 14 0M36 74q14-8 28 0"/>' };
+  const mface = (m) => `<svg class="mf" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${MOOD[m]}${m === 'worn out' ? '' : '<path d="M35 53v.1M65 53v.1" stroke-width="9"/>'}</svg>`;
+  function mood(app, g, bot) {
+    if (g.me === 'read') { app.innerHTML = `<h1>${g.over ? 'You were' : 'Say it like you\'re'} ${esc(g.mood)}</h1><div class="moodme">${mface(g.mood)}</div><div class="info msgin">“${esc(g.line)}”</div><p class="gsay">${g.over ? '' : 'Say it out loud, just those words. Don\'t tell anyone the mood.'}</p>${bot}`; return; }
+    app.innerHTML = `<h1>${g.over ? 'It was ' + esc(g.mood) : 'How does ' + esc(g.who) + ' feel?'}</h1><div class="moods">${g.all.map((m) => `<button data-m="${m}" class="${g.over && m === g.mood ? 'ok' : m === g.mine ? (g.over ? 'no' : 'on') : ''}"${g.over ? ' disabled' : ''}>${mface(m)}<span>${m[0].toUpperCase() + m.slice(1)}</span></button>`).join('')}</div>${bot}`;
+    $$('[data-m]').forEach((b) => { b.onclick = () => net.send({ t: 'g', go: 'mood', v: b.dataset.m }); });
+  }
+  // lesson 3, the listening rounds: a card to talk from, or what to listen for
+  const crew = (a) => `<div class="meet">${a.map((p) => `<span><img src="${esc(AFASChars.src(p[0]))}" alt=""><em>${esc(p[1])}${p[2] ? `<small>${esc(p[2])}</small>` : ''}</em></span>`).join('')}</div>`;
+  function talk(app, g, bot) {
+    if (g.me === 'card') { app.innerHTML = `<h1>You're ${esc(g.name)}</h1><p>Find:</p>${crew(g.with)}<div class="card3"><img src="${esc(g.pic)}" alt=""><div><small>Start with this</small><b>“${esc(g.first)}”</b></div></div><div class="info"><small>What's really going on</small>${esc(g.real)}</div><p class="gsay">Only say this part if they've earned it. If they talk over you or fix it too fast, keep it to yourself.</p>${bot}`; return; }
+    app.innerHTML = `<h1>You're Capt Mercer</h1><p>Find:</p>${crew(g.with)}<div class="info">They'll play ${esc(g.name)}. Ask how the new schedule is going to work for them, then listen. Your team needs what they tell you.</div><div class="rasa">${[['Receive', 'Phone down. Look at them.'], ['Appreciate', 'Nod. “Okay.” “Tell me more.”'], ['Summarize', '“So what you\'re saying is…”'], ['Ask', 'Ask about what they just said.']].map(([a, b]) => `<p><b>${a}</b>${b}</p>`).join('')}</div>${bot}`;
+  }
+  // lesson 3's team jobs (../communication/teams.js). A teammate's change only updates what changed, so nobody loses their place or an open list
+  let bk = '';
+  function shared(app, g) {
+    const box = $('#bd');
+    if (!box || bk !== g.key) { bk = g.key;
+      app.innerHTML = `<h1>${esc(g.ask)}</h1><p>Everyone on Team ${g.n} is filling in this same list.</p><div id="bd">${g.rows.map((r, i) => `<div class="bdr">${r[0] ? `<img src="${esc(r[0])}" alt="">` : ''}<div>${r[1] ? `<b>${esc(r[1])}</b>` : ''}${r[2] ? `<p>${esc(r[2])}</p>` : ''}<select data-r="${i}" aria-label="${esc(r[1] || r[2])}"><option value="-1">Not sure yet</option>${g.opts.map((o, j) => `<option value="${j}">${esc(o)}</option>`).join('')}</select></div></div>`).join('')}</div>`;
+      $$('#bd select').forEach((s) => { s.onchange = () => { s.classList.toggle('on', s.value >= 0); net.send({ t: 'g', go: 'bd', r: +s.dataset.r, v: +s.value }); }; }); scrollTo(0, 0); }
+    $$('#bd select').forEach((s, i) => { if (+s.value !== g.v[i]) s.value = g.v[i]; s.classList.toggle('on', g.v[i] >= 0); });
+  }
+  let wk = '';
+  function write(app, g, bot) {
+    const k = g.n + ':' + g.mine.map((m) => m[0]).join();
+    if (!$('#wr') || wk !== k) { wk = k;
+      app.innerHTML = `<h1>Write your line</h1>${g.mine.map((m) => `<div class="info"><small>${esc(m[1])}</small>${esc(m[2])}</div><textarea data-p="${m[0]}" maxlength="140" aria-label="${esc(m[1])}"></textarea>`).join('')}<h2 class="gh">Team ${g.n}'s message</h2><div id="wr"></div>${bot}`;
+      $$('[data-p]').forEach((t, i) => { let w = 0; t.value = g.mine[i][3]; t.oninput = () => { clearTimeout(w); w = setTimeout(() => net.send({ t: 'g', go: 'wr', p: +t.dataset.p, v: t.value }), 500); }; }); scrollTo(0, 0); }
+    $('#wr').innerHTML = g.all.map((a) => `<p class="wl${a[3] ? ' me2' : ''}"><small>${esc(a[0])} · ${a[3] ? 'you' : esc(a[2])}</small>${esc(a[1]) || '…'}</p>`).join('');
+  }
+  let dk = {};
+  function decide(app, g) {
+    const key = g.id + g.st; if (dk.key !== key) dk = { key, v: g.v == null ? [] : [].concat(g.v), why: g.why || '' };
+    const show = g.st === 'show', locked = g.v != null, same = locked && JSON.stringify([].concat(g.v)) === JSON.stringify(dk.v), on = g.me ? dk.v : locked ? [].concat(g.v) : [], edit = g.me && (show || !locked || dk.edit), full = g.pick > 1 && dk.v.length >= g.pick;
+    app.innerHTML = `<h1>${md(g.ask)}</h1>${show ? `<p>${g.me ? 'You\'ve heard the other teams. Change it if your team wants to.' : `You've heard the other teams. ${esc(g.lead[1])} can still change your team's pick.`}</p>`
+      : `${g.cards.map((c) => `<div class="card3 only"><img src="${esc(c[0])}" alt=""><div><small>Only you heard this from ${esc(c[1])}</small><b>“${esc(c[2])}”</b></div></div>`).join('')}<div class="ld"><img src="${esc(AFASChars.src(g.lead[0]))}" alt=""><span>${g.me ? '<b>You\'re the lead.</b> Ask what everyone heard, then lock one in for Team ' + g.n + '.' : `<b>${esc(g.lead[1])} is the lead.</b> Tell your team what you heard, out loud.`}</span></div>`}
+      <div class="opts${g.me ? '' : ' look'}">${g.opts.map((o, i) => `<button data-d="${i}" class="${on.includes(i) ? 'on' : ''}"${!edit || (full && !on.includes(i)) ? ' disabled' : ''}><img src="${esc(g.pics[i])}" alt=""><span>${esc(o)}${g.subs ? `<small>${esc(g.subs[i])}</small>` : ''}</span></button>`).join('')}</div>
+      ${edit ? `<input class="name" id="dw" maxlength="70" autocomplete="off" placeholder="Why? A few words" aria-label="Why? A few words"><button class="big-btn" id="dl"${dk.v.length !== g.pick || (show && same) ? ' disabled' : ''}>${show ? (same ? 'Keeping it' : 'Change it') : `Lock it in for Team ${g.n}`}</button>` : `<p class="gsay">${locked ? 'Locked in' : ''}</p>`}${!g.me && !locked && !show ? '<p class="small"><button id="dt">Our lead can\'t do it. Let me lock it in.</button></p>' : ''}`;
+    $$('[data-d]').forEach((b) => { b.onclick = () => { const i = +b.dataset.d; if (g.pick > 1) dk.v = dk.v.includes(i) ? dk.v.filter((x) => x !== i) : dk.v.concat(i); else dk.v = [i]; render(); }; });
+    const w = $('#dw'); if (w) { w.value = dk.why; w.oninput = () => { dk.why = w.value; }; }
+    if ($('#dl')) $('#dl').onclick = () => net.send({ t: 'g', go: 'dc', v: g.pick > 1 ? dk.v : dk.v[0], why: dk.why });
+    if ($('#dt')) $('#dt').onclick = () => net.send({ t: 'g', go: 'take' });
+  }
+
   // the end of the lesson: everything this person said, with the right answer where there is one (mine() in ../engine/engine.js)
   function review(app) {
     const right = (t) => `<p class="rt"><small>Right answer</small>${esc(t)}</p>`, ln = (t) => esc(t).replace(/\n/g, '<br>');
     app.innerHTML = `<h1>Your answers today</h1><p>Take a screenshot if you want to keep them.</p>${S.all.map((x) => { const scored = x.ok != null, none = x.a == null;
-      return `<section class="rv"><h2>${md(x.p)}</h2>${x.card ? `<p class="cd">“${esc(x.card)}”</p>` : ''}${none ? '<p class="none">You didn\'t answer this one.</p>' : x.rows ? '' : `<p class="${scored ? (x.ok ? 'ok' : 'no') : 'you'}"><small>${scored && x.ok ? 'You got it right' : 'You said'}</small>${ln(x.a)}</p>`}${x.rows ? `<ul>${x.rows.map(([t, a, r]) => `<li class="${!r ? 'ok' : none ? '' : 'no'}">${t ? `<span>${esc(t)}</span>` : ''}<div>${a ? `<b>${esc(a)}</b>` : ''}${r ? `<em>${none ? '' : 'Right answer: '}${esc(r)}</em>` : ''}</div></li>`).join('')}</ul>` : x.r != null && !x.ok ? right(x.r) : ''}${x.why ? `<p class="wy">${md(x.why)}</p>` : ''}</section>`; }).join('')}
+      return `<section class="rv"><h2>${md(x.p)}</h2>${x.card ? `<p class="cd">“${esc(x.card)}”</p>` : ''}${none ? '<p class="none">You didn\'t answer this one.</p>' : x.rows ? '' : `<p class="${scored ? (x.ok ? 'ok' : 'no') : 'you'}"><small>${scored && x.ok ? 'You got it right' : 'You said'}</small>${ln(x.a)}</p>`}${x.rows ? `<ul>${x.rows.map(([t, a, r]) => `<li class="${x.ok == null ? '' : !r ? 'ok' : none ? '' : 'no'}">${t ? `<span>${esc(t)}</span>` : ''}<div>${a ? `<b>${esc(a)}</b>` : ''}${r ? `<em>${none ? '' : 'Right answer: '}${esc(r)}</em>` : ''}</div></li>`).join('')}</ul>` : x.r != null && !x.ok ? right(x.r) : ''}${x.why ? `<p class="wy">${md(x.why)}</p>` : ''}</section>`; }).join('')}
       <div class="mebot"><div class="me"><img src="${esc(AFASChars.src(S.me.char))}" alt=""><span>${esc(S.me.name)}</span>${S.me.score == null ? '' : `<span class="s">${S.me.score.toLocaleString()}<small>POINTS</small></span>`}</div></div>`;
   }
 
