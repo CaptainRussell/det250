@@ -76,13 +76,13 @@
     $$('.crowd button').forEach((b) => { b.onclick = () => { if (gt.pick) return; gt.pick = b.dataset.k; net.send({ t: 'g', go: 'pick', n: g.n, v: gt.pick, ms: Math.round(performance.now() - gt.t0) }); render(); }; });
   }
 
-  // the incident lead's one tie breaker (../leadership/lesson.js)
+  // the incident lead's one override (../leadership/lesson.js)
   let tbi = null;
   function tb(app, g, msg, bot) {
     if (g.st !== 'pick') tbi = null;
-    if (g.st === 'done') return msg('Tie breaker used', `You picked: ${esc(g.pick)}`);
-    if (g.st === 'kept') return msg('Watch the screen', 'You still have your tie breaker.');
-    if (g.st === 'ask') { app.innerHTML = `<h1>The vote is close</h1><div class="info">You have one tie breaker for the whole night. If you use it now, you pick the winner, and it can be any option. If you want to save it, just watch the screen.</div><button class="big-btn" id="tbu">Use my tie breaker</button>${bot}`; $('#tbu').onclick = () => net.send({ t: 'g', go: 'tb' }); return; }
+    if (g.st === 'done') return msg('Override used', `You picked: ${esc(g.pick)}`);
+    if (g.st === 'kept') return msg('Watch the screen', 'You still have your override.');
+    if (g.st === 'ask') { app.innerHTML = `<h1>Do you override this vote?</h1><div class="info">You can override one vote tonight. If you do it now, you pick the winner, and it can be any option. If you want to save it, just watch the screen.</div><button class="big-btn" id="tbu">Use my override</button>${bot}`; $('#tbu').onclick = () => net.send({ t: 'g', go: 'tb' }); return; }
     app.innerHTML = `<h1>Pick the winner</h1><div class="opts">${g.opts.map((o, i) => `<button data-tb="${i}" class="${i === tbi ? 'on' : ''}"><span style="flex:1">${esc(o)}</span><small>${g.c[i]} vote${g.c[i] === 1 ? '' : 's'}</small></button>`).join('')}</div><button class="big-btn" id="tbl"${tbi == null ? ' disabled' : ''}>Lock it in</button>${bot}`;
     $$('[data-tb]').forEach((b) => { b.onclick = () => { tbi = +b.dataset.tb; render(); }; }); $('#tbl').onclick = () => { if (tbi != null) net.send({ t: 'g', go: 'tb', v: tbi }); };
   }
