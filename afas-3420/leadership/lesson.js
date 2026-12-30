@@ -1,7 +1,7 @@
 /* AFAS 3420 lesson 2, Mon 25 Jan 2027: Leadership (Captain Russell). A storm knocks out the power at the 250th at night, and the class
  * is 2d Lt Blake, the only officer in the building. Meta-leadership first (our own picture of it, since he'd rather not assign the video),
  * six scored questions, and the top score becomes the incident lead. Then the storm, one POP-DOC step at a time. What they ask, who
- * they call and what they tell Col Frank decide the next morning. The story branches: the 2300 decision opens one of three pages with its
+ * they call and what they tell Col Frank decide the next morning. The story branches: the 2300 decision opens one of three paths with its
  * own problem and choices, nine endings in all (paths.js).
  * The objective and samples of behavior are word for word from the AY26-27 lesson plan (Organizational Leadership Theory).
  */
@@ -60,7 +60,7 @@
     name: 'Leadership',
     points: true,
     stakes: 'The top scoring student is in charge when things go wrong.',
-    explore: 7,
+    explore: 8,
     accent: '#7cc4ff',
     photos: ['f35', 'kc46', 'rq4', 'hangar', 'c17'],
     objectives: [{ kind: 'Cognitive', text: 'Understand the meta-leadership theory.', sob: ['Describe the three dimensions of the meta-leadership model.', 'Recall the steps in the POP-DOC model.'],
@@ -94,15 +94,15 @@
         S.ask('predict', { type: 'slider', free: true, strip: strip(2, '2245'), prompt: 'The server room was **72°** at 2215, **76°** at 2230 and **80°** at 2245. How hot is it at **2345**, when the mission starts?', min: 70, max: 120, step: 1, unit: '°', start: 80, ans: 96, tol: 16, ticks: [70, 80, 90, 100, 110, 120], why: 'It goes up 4 degrees every 15 minutes, so it\'ll be 96 by then. **The servers shut themselves off at 95.**', spin: 'How did you get your number?', task: 'How did you get it?' }),
         { id: 'alone', explore: 'model', notes: 'The commander did this without asking Blake. Click for what helps, then for the problem it causes. One of the phone calls at 2310 fixes the problem, so ask what they\'d do about it, but let them find the call.', spin: 'What do you do about it?', task: 'Now what?', build: alone },
         S.ask('decide', { type: 'vote', strip: strip(3, '2300'), corner: pic('diaz'), prompt: 'TSgt Diaz wants an answer on tonight\'s mission. **What\'s the call?**', opts: DEC, info: () => 'The servers shut themselves off at 95 degrees. The mission starts at 2345 and needs four analysts. ' + CC[cc()].know, subs: ['Hope the power comes back before it gets too hot.', 'They\'d run your mission from their building.', 'Protect the servers. The mission doesn\'t happen tonight.'], lean: [4, 5, 3], secs: 45, spin: 'Make the case for your pick.', task: 'Make the case', notes: 'Hear from each side before the next slide.' }),
-        { id: 'call1', notes: 'The incident lead can override one vote tonight, no matter how it came out. They do it on their phone or with the button here, and they can pick any option. To save it, just click on, and the class\'s pick stands. The next click shows what happens. Each pick opens a different page of the story.', build: (el) => verdict(el, 'decide', DEC, 3, '2300', 'The call', PATHS.map((p) => `<em>Page ${p.page}</em>${p.now}`), PATHS.map((p) => p.page)) },
+        { id: 'call1', notes: 'The incident lead can override one vote tonight, no matter how it came out. They do it on their phone or with the button here, and they can pick any option. To save it, just click on, and the class\'s pick stands. The next click shows what happens. Each pick sends the night down a different path.', build: (el) => verdict(el, 'decide', DEC, 3, '2300', 'The call', PATHS.map((p) => p.now), true) },
         S.ask('calls', { type: 'pick', n: 5, strip: strip(4, '2310'), prompt: 'There\'s time for five phone calls. **Who do you call, and in what order?**', info: () => 'Your decision: ' + ['wait it out', 'hand the mission to another squadron', 'shut down safely'][final('decide', 3)] + '. ' + CC[cc()].know, opts: CALL.map((c) => c.t), pics: () => CALL.map((c) => (c.k === 'cc' || c.p ? pic(c.p || cc()) : '')), groups: DIR.map((d) => d[0]), in: CALL.map((c) => c.in), lean: [2, 5, 5, 3, 4, 2, 3, 3, 3], secs: 75, spin: 'Who did you leave out, and why?', task: 'Who got left out?', notes: 'Somebody has to be left out. It matters tomorrow.' }),
         S.slide('ring', { notes: 'Let it ring for a second. Then ask what the colonel wants to know.', spin: 'What does Colonel Frank want to know?', html: `<div class="abs in" style="left:90px;top:44px">${strip(5, '2318')}</div><img class="abs ringing" src="${pic('frank')}" alt="Col Frank" style="left:150px;top:210px;width:520px;height:520px"><div class="abs" style="left:780px;top:330px;width:730px"><p class="huge in" style="--d:.3;margin:0"><b>Colonel Frank</b><br>is calling you.</p><p class="sub in" style="--d:.6">He called you directly.</p></div>` }),
         S.ask('frank', { type: 'vote', corner: pic('frank'), strip: strip(5, '2318'), prompt: '', now: () => ({ prompt: `Colonel Frank says, “${CC[cc()].opens}” **What do you tell him?**`, opts: SAY }), info: () => 'Your decision: ' + ['wait it out', 'hand the mission to another squadron', 'shut down safely'][final('decide', 3)] + '.', opts: SAY, lean: [2, 4, 5, 2], secs: 45, spin: 'Say it like you\'re on the phone with him.', task: 'Say it to him' }),
         { id: 'call2', notes: 'Same rule for the lead, if they still have their override.', build: (el) => verdict(el, 'frank', SAYS, 5, '2318', 'What you told him', YES) },
-        { id: 'twist', explore: 'model', notes: 'This page depends on what they decided at 2300 and who they called. Point out that POP-DOC starts over: something new happened.', spin: 'What would you do?', task: 'Now what?', build: twist },
+        { id: 'twist', explore: 'model', notes: 'This slide depends on what they decided at 2300 and who they called. Point out that POP-DOC starts over: something new happened.', spin: 'What would you do?', task: 'Now what?', build: twist },
         S.ask('fork', { type: 'vote', strip: strip(3, '2330'), prompt: '', opts: ['1', '2', '3'], now: () => ({ prompt: at().ask, opts: at().opts.map((o) => o.t), subs: at().opts.map((o) => o.sub) }), secs: 45, spin: 'Make the case for your pick.', task: 'Make the case', notes: 'Three choices that only show up on this path.' }),
-        { id: 'call3', notes: 'Last chance to use the override, if they still have it.', build: (el) => verdict(el, 'fork', at().opts.map((o) => o.t), 3, '2330', 'The call', null, at().opts.map((o) => o.page)) },
-        { id: 'ending', notes: 'One of nine. Let somebody read it out loud like a story.', spin: 'Read this page out loud.', task: 'Read the page', build: ending },
+        { id: 'call3', notes: 'Last chance to use the override, if they still have it.', build: (el) => verdict(el, 'fork', at().opts.map((o) => o.t), 3, '2330', 'The call', null, true) },
+        { id: 'ending', notes: 'One of nine. Let somebody read it out loud like a story.', spin: 'Read this out loud.', task: 'Read it out loud', build: ending },
         { id: 'morning', notes: 'One result per click. All of it comes from what they picked tonight.', spin: 'What would you do differently?', build: morning },
         { id: 'heard', explore: 'model', notes: 'The five they called are lit up. Click for each office they left out. The last one remembers, and it comes back in a later lesson.', spin: 'Who should have made the list?', build: heard },
         { id: 'paths', explore: 'paths', notes: 'Tap a commander, a decision, an ending or one of the phone calls to change it and see how the night would have gone. The dashed line is the path they really took. On their phones they can play the whole night again and make different picks.', spin: 'What would you change?', task: 'Change one thing', build: paths },
@@ -173,7 +173,7 @@
 
   // what the class voted. The incident lead can spend their one override on any vote, on their phone or with the button
   // here, and then pick any option. A dead tie nobody breaks goes to the commander
-  function verdict(el, q, opts, step, time, title, after, page) {
+  function verdict(el, q, opts, step, time, title, after, path) {
     const n = opts.length, m = mem(), L = lead(); let shown = false, inv = false, gone = false, first = true;
     const T = tally(q, n), mine = () => m.used === q, can = () => L && !shown && !gone && (!m.used || mine());
     let left = !T.tie || !L || !!(m.used && !mine());   // a dead tie has no pick to show until the lead passes on it
@@ -181,7 +181,7 @@
     const back = () => { inv = false; if (mine()) { delete m[q]; delete m.used; room().save(); } draw(); };
     const say = () => (mine() ? '<b>Used the override.</b>' : inv ? '<b>Pick any option.</b>' : can() ? (T.tie ? 'It\'s a tie. Do you use your override?' : 'Do you use your override?') : T.tie ? `It\'s a tie, so Lt Col ${P[cc()].last} makes the call.` : m.used ? 'You\'ve used your override, so the class decides.' : q === 'fork' ? 'You didn\'t use your override.' : 'You\'re saving your override.');
     const draw = () => { const v = final(q, n), on = mine() || (left && !inv) ? v : -1, mx = Math.max(1, ...T.c), I = first ? ' in' : ''; first = false;
-      el.innerHTML = `<div class="abs${I}" style="left:90px;top:44px">${strip(step, time)}</div><h1 class="abs${I}" style="left:90px;top:104px;font-size:58px;--d:.1">${title}</h1><div class="abs vd${inv ? ' open' : ''}" style="left:90px;top:215px;width:860px" data-stay>${opts.map((o, i) => `<button type="button" data-i="${i}" class="${i === on ? 'on' : ''}"${can() && (inv || mine()) ? '' : ' disabled'}><i style="width:${T.c[i] / mx * 100}%"></i><span>${esc(o)}${page && i === on ? `<small>Turn to page ${page[i]}</small>` : ''}</span><em>${T.c[i]}</em></button>`).join('')}</div>${after ? `<div class="abs then${shown ? ' on' : ''}">${after[v]}</div>` : ''}
+      el.innerHTML = `<div class="abs${I}" style="left:90px;top:44px">${strip(step, time)}</div><h1 class="abs${I}" style="left:90px;top:104px;font-size:58px;--d:.1">${title}</h1><div class="abs vd${inv ? ' open' : ''}" style="left:90px;top:215px;width:860px" data-stay>${opts.map((o, i) => `<button type="button" data-i="${i}" class="${i === on ? 'on' : ''}"${can() && (inv || mine()) ? '' : ' disabled'}><i style="width:${T.c[i] / mx * 100}%"></i><span>${esc(o)}${path && i === on ? '<small>The night takes this path</small>' : ''}</span><em>${T.c[i]}</em></button>`).join('')}</div>${after ? `<div class="abs then${shown ? ' on' : ''}">${after[v]}</div>` : ''}
         ${L ? `<div class="abs ld${inv || mine() ? ' lit' : ''}" style="left:1010px;top:215px;width:500px" data-stay>${deck().S.face(L, 200)}<h2>${esc(L.name)}</h2><p>${say()}</p>${can() ? (inv || mine() ? '<button type="button" class="put">Put it back</button>' : '<button type="button" class="use">Use the override</button>') : ''}</div>` : ''}`;
       const u = el.querySelector('.use'), k = el.querySelector('.put'); if (u) u.onclick = use; if (k) k.onclick = back; el.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => pick(+b.dataset.i); });
       if (live) phones(); };
@@ -198,18 +198,18 @@
     } };
   }
 
-  // ---- the branching story: which page they're on, and how it turns out with the calls they made
+  // ---- the branching story: which path they're on, and how it turns out with the calls they made
   const at = () => PATHS[final('decide', 3)];
   const had = () => PATHS.h(cc(), calls());
   const rain = `<svg class="wet" viewBox="0 0 520 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${Array.from({ length: 34 }, (_, i) => `<path d="M${(i * 97) % 540} ${(i * 61) % 540}l-9 34" style="--r:${(i % 9) / 9}s"/>`).join('')}</svg>`;
   function twist(el) {
     const p = at(), h = had();
-    el.innerHTML = `<div class="abs in" style="left:90px;top:44px">${strip(0, '2326')}</div><div class="abs page in" style="--d:.1">${rain}${P[p.who] ? `<img src="${pic(p.who)}" alt="">` : `<span>${ic(IC[p.who], 250)}</span>`}<em>Page ${p.page + 3}</em></div><div class="abs" style="left:690px;top:215px;width:820px"><h2 class="in who2" style="--d:.2">${p.name}</h2><p class="huge in" style="--d:.45;margin:22px 0 0;font-size:58px">“${p.say(h)}”</p><p class="sub" data-c="1" style="margin-top:34px">${p.fact(h)}</p></div>`;
+    el.innerHTML = `<div class="abs in" style="left:90px;top:44px">${strip(0, '2326')}</div><div class="abs page in" style="--d:.1">${rain}${P[p.who] ? `<img src="${pic(p.who)}" alt="">` : `<span>${ic(IC[p.who], 250)}</span>`}<em>Path ${PATHS.indexOf(p) + 1} of 3</em></div><div class="abs" style="left:690px;top:215px;width:820px"><h2 class="in who2" style="--d:.2">${p.name}</h2><p class="huge in" style="--d:.45;margin:22px 0 0;font-size:58px">“${p.say(h)}”</p><p class="sub" data-c="1" style="margin-top:34px">${p.fact(h)}</p></div>`;
     return deck().S.clicky(el);
   }
   function ending(el) {
     const o = at().opts[final('fork', 3)], r = o.out(had());
-    el.innerHTML = `<div class="abs in" style="left:90px;top:44px">${strip(4, '2335')}</div><div class="abs page in" style="--d:.1">${rain}<span>${ic(o.ic, 270)}</span><em>Page ${o.page}</em></div><div class="abs" style="left:690px;top:215px;width:820px"><h2 class="in who2" style="--d:.2">${o.t}</h2><p class="huge in" style="--d:.45;margin:22px 0 0;font-size:56px">${r.scene}</p></div>`;
+    el.innerHTML = `<div class="abs in" style="left:90px;top:44px">${strip(4, '2335')}</div><div class="abs page in" style="--d:.1">${rain}<span>${ic(o.ic, 270)}</span><em>Ending ${PATHS.indexOf(at()) * 3 + at().opts.indexOf(o) + 1} of 9</em></div><div class="abs" style="left:690px;top:215px;width:820px"><h2 class="in who2" style="--d:.2">${o.t}</h2><p class="huge in" style="--d:.45;margin:22px 0 0;font-size:56px">${r.scene}</p></div>`;
     return {};
   }
   // all nine, and a what if: tap a commander, a decision, an ending or a phone call to change it. Their own path stays marked, and nothing here changes what they really did
