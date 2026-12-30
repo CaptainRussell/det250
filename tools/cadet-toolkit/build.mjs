@@ -204,7 +204,7 @@ function build(mode) {
   };
   const cards = TOOLS.map((t) => `<a class="c" href="${site ? t.id + "/" : "#" + t.id}"><span class="p" aria-hidden="true">${show[t.id]}</span><span class="b"><img src="${art(t, 0)}" alt="" width="52" height="52"><span class="q">${t.q}</span><span class="n">${t.name}</span></span><ul>${t.more.map((x) => `<li>${x}</li>`).join("")}</ul></a>`).join("\n");
   const fill = { NAME, DATE, CREDIT, CARDS: cards, BAR: bar("", 0), BARCSS: barCss, LOGO: logo(0),
-    OFFLINE: site ? '<span><b>Offline copy</b> <a href="AFROTC-Cadet-Toolkit.html" download>Download</a></span>' : "",
+    OFFLINE: site ? `<a class="c dl" href="AFROTC-Cadet-Toolkit.html" download><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10.500l5 5 5-5M4 20.500h16"/></svg></span><span class="t"><span class="q">Take it offline</span><span class="n">All three tools in one file. Works on any computer with no internet. Only the regulation links and the HAMR pacing track need it.</span></span><span class="go">Download (${Math.round(fs.statSync(path.join(out, "AFROTC-Cadet-Toolkit.html")).size / 1e6)} MB)</span></a>` : "",
     FRAMES: site ? "" : `<div id="frames"></div>\n${TOOLS.map((t) => `<script type="application/json" id="p-${t.id}">${JSON.stringify(pages[t.id]).replace(/</g, "\\u003c")}</script>`).join("\n")}\n<script>${read("tools/cadet-toolkit/shell.js")}</script>` };
   const home = read("tools/cadet-toolkit/home.html").replace(/\{\{(\w+)\}\}/g, (_, k) => fill[k]);
 

@@ -27,6 +27,8 @@ a.c{color:inherit;text-decoration:none;transition:transform .2s,border-color .2s
 
 ul{list-style:none;margin:0;padding:12px 18px 16px;border-top:1px solid #34343c;display:grid;gap:6px;font-size:14.5px;line-height:1.35;color:#d9dade}li{padding-left:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234ade80' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E") 0 1px/17px no-repeat}
 .f a{color:#7fb0ff}.score span{color:#b2b3b8;font-size:14.5px}img.rk{width:92%;max-height:150px}
+a.dl{margin-top:18px;flex-direction:row;align-items:center;gap:20px;padding:18px 24px}.dl .i{flex:none;width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#2b62c9,#0f2557);display:grid;place-items:center}.dl .i svg{width:40px}.dl .t{flex:1}.dl .q{display:block;font-size:22px;margin-bottom:3px}.dl .n{font-size:15.5px}.dl .go{flex:none;background:#1f8a4c;color:#fff;font-weight:800;font-size:18px;border-radius:12px;padding:15px 28px;text-align:center}
+@media(max-width:700px){a.dl{flex-wrap:wrap;gap:14px;padding:16px;margin-top:12px}.dl .i{width:56px;height:56px;border-radius:14px}.dl .i svg{width:32px}.dl .q{font-size:19px}.dl .n{font-size:14.5px}.dl .go{width:100%}}
 #frames{position:fixed;inset:46px 0 0}#frames iframe{display:block;width:100%;height:100%;border:0;background:#16161a;color-scheme:dark}
 html.intool,html.intool body{overflow:hidden}
 @media(prefers-reduced-motion:reduce){a.c{transition:none}a.c:hover{transform:none}}
@@ -40,7 +42,8 @@ html.intool,html.intool body{overflow:hidden}
 <div class="g">
 {{CARDS}}
 </div>
-<div class="f"><span><b>As of</b> {{DATE}}</span><span><b>Sources</b> DAFMAN 36-2905, DAFI 36-2903, AFOCD</span>{{OFFLINE}}<span>Unofficial</span></div>
+{{OFFLINE}}
+<div class="f"><span><b>As of</b> {{DATE}}</span><span><b>Sources</b> DAFMAN 36-2905, DAFI 36-2903, AFOCD</span><span>Unofficial</span></div>
 {{CREDIT}}
 </main>
 {{FRAMES}}
