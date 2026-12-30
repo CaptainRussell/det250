@@ -27,7 +27,7 @@
     <div class="d250-head-text">
       <p class="d250-eyebrow">Det 250 &middot; Instructor tool</p>
       <h1>Lessons</h1>
-      <p class="d250-head-sub">Financial Readiness, Cyberwarfare, Spin the Wheel and the AFAS 3420 lessons.</p>
+      <p class="d250-head-sub">Financial Readiness, Cyberwarfare, Practicum Adventure, Spin the Wheel and the AFAS 3420 lessons.</p>
     </div>
   </div>
 </header>
@@ -43,18 +43,19 @@
   <p class="motto">Optimi In Medio Patrae</p>
   <p class="tagline">We Are The Storm</p>
   <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
-  <p class="source-line">Classroom briefings for instructors, with cadets answering on their phones, and the name wheel.</p>
+  <p class="source-line">Classroom briefings for instructors, with cadets answering on their phones, Practicum Adventure and the name wheel.</p>
   <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
 </footer>
 
 <script>
 /* Lessons (Captain Russell, 26 Dec 2026): a hub card only cadre see (Cadre only) that
-   holds the briefings and Spin the Wheel. Hidden on the hub, not locked: this page, the
+   holds the briefings, Practicum Adventure (30 Dec 2026) and Spin the Wheel. Hidden on the hub, not locked: this page, the
    lessons and every join link or QR code still open for a cadet who has the address. */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const CARDS = [
   {href:"../financial-readiness/slides/", art:"financial-readiness", tone:"#c9a24a", name:"Financial Readiness", blurb:"Pay, the BRS and investing, played live."},
   {href:"../cyberwarfare/slides/", art:"cyberwarfare", tone:"#3ce0a0", name:"Cyberwarfare", blurb:"The 17X career field, with live questions."},
+  {href:"../practicum-adventure/", art:"practicum-adventure", tone:"#6d28d9", name:"Practicum Adventure", blurb:"Leadership RPG played on cadets' phones."},
   {href:"../spin-the-wheel/", art:"spin-the-wheel", tone:"#b45309", name:"Spin the Wheel", blurb:"Seating chart and a name wheel for class."}
 ];
 /* AFAS 3420 Lessons (Captain Russell, 28 Dec 2026): one card per finished lesson, in class order, then lesson 1's printed handouts and the squadron's org chart. */
