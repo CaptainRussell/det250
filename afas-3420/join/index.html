@@ -45,7 +45,9 @@ input.code { text-align: center; font: 800 38px ui-monospace, Menlo, monospace; 
 .recall span { font-size: 16px; }
 #below { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); } #below > h2 { margin: 0 0 12px; font-size: 21px; }
 .mine { background: var(--panel); border-radius: 10px; padding: 8px 12px; font-size: 15px; }
-.dealt { display: flex; gap: 14px; align-items: center; border-color: var(--gold); } .dealt img { width: 76px; height: 76px; border-radius: 12px; } .dealt .t { margin: 0; font-size: 19px; line-height: 1.35; } .dealt .t b { display: block; color: var(--gold); font-size: 15px; } .gh { margin: 14px 0 6px; font: 700 21px var(--head); color: var(--gold); } .opts.pk button:disabled { opacity: .45; text-decoration: none; }
+.dealt { display: flex; gap: 14px; align-items: center; border-color: var(--gold); } .dealt img { width: 76px; height: 76px; border-radius: 12px; } .dealt .t { margin: 0; font-size: 19px; line-height: 1.35; } .dealt .t b { display: block; color: var(--gold); font-size: 15px; } .said { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; } .said img { flex: none; width: 58px; height: 58px; border-radius: 12px; } .said .t { margin: 0; line-height: 1.3; } .said .t b { display: block; color: var(--gold); font-size: 15px; }
+.ask { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; } .ask h1 { flex: 1; margin: 4px 0 0; } .ask img { flex: none; width: 60px; height: 60px; border-radius: 14px; border: 2px solid var(--gold); background: var(--panel2); }
+.gh { margin: 14px 0 6px; font: 700 21px var(--head); color: var(--gold); } .opts.pk button:disabled { opacity: .45; text-decoration: none; }
 .order { display: grid; place-items: center; min-height: 130px; margin-bottom: 14px; padding: 12px; border: 2px solid var(--line); border-radius: 18px; background: var(--panel); text-align: center; font: 750 28px/1.2 var(--font); }
 .order.find { min-height: 62px; margin-bottom: 10px; padding: 8px; border-color: var(--gold); font-size: 25px; } .crowd { --s: min(calc((100vw - 56px) / 4), calc((100dvh - 330px) / var(--r)), 130px); display: grid; grid-template-columns: repeat(4, var(--s)); gap: 6px; justify-content: center; } .crowd button { width: var(--s); height: var(--s); padding: 0; border: 3px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); touch-action: manipulation; } .crowd img { display: block; width: 100%; height: 100%; object-fit: cover; } .crowd button:disabled { opacity: .45; } .crowd button.on { border-color: var(--gold); opacity: 1; } .crowd button.ok { border-color: var(--green); opacity: 1; } .crowd button.no { border-color: var(--red); opacity: 1; } .gsay { height: 28px; margin: 12px 0 0; text-align: center; font-weight: 750; font-size: 19px; }
 /* everything they said, on the last slide */
@@ -71,6 +73,6 @@ input.code { text-align: center; font: 800 38px ui-monospace, Menlo, monospace; 
 <script src="../../shared/arcade.js"></script>
 <script src="../engine/chars.js?v=1"></script>
 <script src="../../shared/live-join.js"></script>
-<script src="phone.js?v=15"></script>
+<script src="phone.js?v=16"></script>
 </body>
 </html>
