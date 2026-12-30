@@ -316,7 +316,7 @@
         last = key; body.innerHTML = q.draw(A, rev); if (rev && q.after) q.after(body);
         if (rev && q.scored) {
           const top = A.filter((a) => a.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 5), f = q.type === 'choice' ? A.filter((a) => a.v === q.ans).sort((a, b) => a.t - b.t)[0] : null;
-          body.insertAdjacentHTML('beforeend', `<div class="why">${md(q.answer)}</div>${L.points && !q.free ? `<div class="tops">${top.map((a) => `<span>${face(a.p, 40)}+${a.pts}</span>`).join('')}${f ? `<span class="fast">⚡ Fastest right answer ${face(f.p, 40)}${esc(f.p.name)} <em>${f.t.toFixed(1)} s</em></span>` : ''}</div>` : ''}`);
+          body.insertAdjacentHTML('beforeend', `${q.answer ? `<div class="why">${md(q.answer)}</div>` : ''}${L.points && !q.free ? `<div class="tops">${top.map((a) => `<span>${face(a.p, 40)}+${a.pts}</span>`).join('')}${f ? `<span class="fast">⚡ Fastest right answer ${face(f.p, 40)}${esc(f.p.name)} <em>${f.t.toFixed(1)} s</em></span>` : ''}</div>` : ''}`);
         }
       };
       // a word on the wall comes down with a click (a second look never hurts)

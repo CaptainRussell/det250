@@ -59,15 +59,15 @@
       { name: 'Start', slides: [S.join(), S.rules(), S.title(), S.objectives(0), S.objectives(1), S.overview()] },
 
       { name: 'Leaders in Your Life', line: 'What made them good, in one word', take: 'You already know what a leader of character looks like', slides: [
-        S.ask('w-leader', { type: 'words', kicker: 'On your phones', prompt: 'Think of the best leader you\'ve ever worked for. What\'s **one word** for them?', max: 16, secs: 60, spin: 'Tell us about the leader you\'re thinking of.', task: 'Who was it?', notes: 'Spin for two or three stories. Click a word to take it off the wall.',
+        S.ask('w-leader', { type: 'words', kicker: 'On your phones', prompt: 'Think of the best leader you\'ve ever worked for. Type **one word** that defines why they are a good leader.', max: 16, secs: 60, spin: 'Tell us about the leader you\'re thinking of.', task: 'Who was it?', notes: 'Spin for two or three stories. Click a word to take it off the wall.',
           bots: ['Honest', 'Patient', 'Humble', 'Fair', 'Calm', 'Driven', 'Prepared', 'Caring', 'Present', 'Demanding', 'Loyal', 'Funny', 'Consistent', 'Selfless', 'Sharp'] }),
         S.beats('framework', { kicker: 'The Leader of Character framework', title: '', notes: 'It comes from the Air Force Academy. A leader of character does all three.', beats: [
           ['Live honorably', idea(COMPASS, 'var(--h)', 'Live honorably', 'You practice the virtues of the Air Force Core Values (Integrity, Service, Excellence) and you do it consistently.', 'When nobody is looking, who do you want to be perceived as?')],
           ['Lift others', idea(LIFT, 'var(--l)', 'Lift others', 'You help people become their best possible selves.', 'You have to know them well enough to know what that is.')],
           ['Elevate performance', idea(PEAK, 'var(--p)', 'Elevate performance', 'You make the team better at a common and noble purpose.', 'People can tell when the only purpose is somebody\'s next promotion.')]] }),
-        S.ask('fit', { type: 'vote', recall: ['w-leader', 'Your word'], kicker: 'On your phones', prompt: 'Which one does **your word** fit best?', opts: FW.map((f) => f[0]), subs: ['Consistently practices the virtues in our Core Values', 'Helps people become their best possible selves', 'Makes the team better at a common and noble purpose'], lean: [3, 4, 2] }),
+        S.ask('fit', { type: 'vote', recall: ['w-leader', 'Your word'], kicker: 'On your phones', prompt: 'Which Leader of Character trait does **your word** fit best?', opts: FW.map((f) => f[0]), subs: ['Consistently practices the virtues in our Core Values', 'Helps people become their best possible selves', 'Makes the team better at a common and noble purpose'], lean: [3, 4, 2] }),
         { id: 'columns', notes: 'One click moves every word into its column. Ask why the shortest column is the shortest.', spin: 'Is your word in the right column?', task: 'Right column?', build: columns },
-        S.ask('q-sort', { type: 'sort', prompt: 'Assign each **phrase** to one of the three Leader of Character Traits.', groups: FW.map((f) => f[0]), secs: 60, cards: [['Tells the boss about a mistake first', 0], ['Turns down credit that isn\'t theirs', 0], ['Finds an Airman the class they\'ve wanted', 1], ['Stays late to teach a new lieutenant', 1], ['Cuts a three-day process to one', 2], ['Drops a report nobody reads', 2]], why: 'You can argue some of these, and that\'s **fine**. Most good calls touch more than one.' }),
+        S.ask('q-sort', { type: 'sort', prompt: 'Assign each **phrase** to one of the three Leader of Character Traits.', groups: FW.map((f) => f[0]), secs: 60, cards: [['Tells the boss about a mistake first', 0], ['Turns down credit that isn\'t theirs', 0], ['Finds an Airman the class they\'ve wanted', 1], ['Stays late to teach a new lieutenant', 1], ['Cuts a three-day process to one', 2], ['Drops a report nobody reads', 2]] }),
       ] },
 
       { name: 'Activity - The Command Board', line: 'Three officers, one cyber squadron, and you decide', take: 'A strong record can hide a gap in character', slides: [
@@ -160,19 +160,20 @@
   const CLOCK = '<button type="button" class="abs minute in" style="--d:.5"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle class="arc" cx="50" cy="50" r="46" pathLength="100"/></svg><b></b><span>Start</span></button><div class="abs mins in" style="--d:.6"><button type="button" aria-label="One minute less">− 1 min</button><button type="button" aria-label="One minute more">+ 1 min</button></div>';
 
   // the class's words, the ones said most first; the ones taken off the wall stay off
-  function words(n) {
+  function said(n) {
     const room = AFASDeck.room, off = room.done['x-w-leader'] || {}, m = new Map();
-    room.list().forEach((p) => { const a = p.ans['w-leader']; if (!a || off[p.cid]) return; const t = a.v.trim(), k = t.toLowerCase(), e = m.get(k) || { t: t[0].toUpperCase() + t.slice(1), n: 0 }; e.n++; m.set(k, e); });
-    return [...m.values()].sort((a, b) => b.n - a.n).slice(0, n).map((e) => e.t);
+    room.list().forEach((p) => { const a = p.ans['w-leader']; if (!a || off[p.cid]) return; const t = a.v.trim(), k = t.toLowerCase(), e = m.get(k) || { t: t[0].toUpperCase() + t.slice(1), n: 0, by: [] }; e.n++; e.by.push(p); m.set(k, e); });
+    return [...m.values()].sort((a, b) => b.n - a.n).slice(0, n);
   }
+  const words = (n) => said(n).map((e) => e.t);
   // the most picked options of a vote (more than one on a tie): [options, votes, voters]
   function most(q, n) { const c = Array(n).fill(0); let all = 0; AFASDeck.room.list().forEach((p) => { if (p.ans[q]) { c[p.ans[q].v]++; all++; } }); const top = Math.max(...c); return [c.map((n, i) => n === top ? i : -1).filter((i) => i >= 0), top, all]; }
 
   function folders(el) {
-    const top = words(6);
+    const top = said(6);
     el.innerHTML = `<div class="abs in" style="left:90px;top:56px;--d:.05"><div class="k">First look: the package</div></div><h1 class="abs in" style="left:90px;top:96px;font-size:58px;--d:.1">Read your officer's folder</h1>
       <ul class="abs steps short" style="left:90px;top:200px;width:900px">${['Find one strength', 'Find one concern'].map((t, i) => `<li class="in" style="--d:${0.3 + i * 0.2}">${t}</li>`).join('')}</ul>
-      ${top.length ? `<div class="abs want in" style="left:90px;top:690px;width:1420px;--d:.8"><small>You said good leaders are</small>${top.map((t) => `<b>${AFASDeck.esc(t)}</b>`).join('')}</div>` : ''}<div class="reading">${CLOCK}</div>`;
+      ${top.length ? `<div class="abs want in" style="left:90px;top:640px;width:1420px;--d:.8"><small>You said good leaders are</small>${top.map((e) => `<b><i>${e.by.map((p) => `<img class="pxf" src="${AFASChars.src(p.char)}" alt="${AFASDeck.esc(p.name)}">`).join('')}</i>${AFASDeck.esc(e.t)}</b>`).join('')}</div>` : ''}<div class="reading">${CLOCK}</div>`;
     return clock(el, 'folders', 10);
   }
 
