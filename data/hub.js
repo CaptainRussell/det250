@@ -29,6 +29,7 @@ window.D250_HUB = {
   {"href":"practicum-adventure/","hidden":true,"name":"Practicum Adventure","tone":"#6d28d9","icon":"dice","section":"career","blurb":"Leadership RPG played on cadets' phones. Opened from Activities, not the hub."},
   {"href":"spin-the-wheel/","hidden":true,"name":"Spin the Wheel","tone":"#b45309","icon":"wheel","section":"admin","role":"cadre","blurb":"Seating chart and a name wheel for class. Opened from Lessons, not the hub."},
   {"href":"lessons/","name":"Lessons","tone":"#b45309","icon":"book","section":"admin","role":"cadre","blurb":"Classroom briefings and Spin the Wheel."},
+  {"href":"cadet-toolkit/","name":"AFROTC Cadet Toolkit","tone":"#1d4ed8","icon":"shield","section":"admin","role":"cadre","blurb":"Three tools for every AFROTC detachment."},
   {"href":"admin-hub/","name":"Admin","tone":"#475569","icon":"shield","section":"admin","role":"cadre","blurb":"How to change Storm HQ, step by step."}
 ]
 };
