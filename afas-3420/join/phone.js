@@ -87,6 +87,14 @@
     $$('[data-tb]').forEach((b) => { b.onclick = () => { tbi = +b.dataset.tb; render(); }; }); $('#tbl').onclick = () => { if (tbi != null) net.send({ t: 'g', go: 'tb', v: tbi }); };
   }
 
+  // the end of the lesson: everything this person said, with the right answer where there is one (mine() in ../engine/engine.js)
+  function review(app) {
+    const right = (t) => `<p class="rt"><small>Right answer</small>${esc(t)}</p>`, ln = (t) => esc(t).replace(/\n/g, '<br>');
+    app.innerHTML = `<h1>Your answers today</h1><p>Take a screenshot if you want to keep them.</p>${S.all.map((x) => { const scored = x.ok != null, none = x.a == null;
+      return `<section class="rv"><h2>${md(x.p)}</h2>${x.card ? `<p class="cd">“${esc(x.card)}”</p>` : ''}${none ? '<p class="none">You didn\'t answer this one.</p>' : x.rows ? '' : `<p class="${scored ? (x.ok ? 'ok' : 'no') : 'you'}"><small>${scored && x.ok ? 'You got it right' : 'You said'}</small>${ln(x.a)}</p>`}${x.rows ? `<ul>${x.rows.map(([t, a, r]) => `<li class="${!r ? 'ok' : none ? '' : 'no'}">${t ? `<span>${esc(t)}</span>` : ''}<div>${a ? `<b>${esc(a)}</b>` : ''}${r ? `<em>${none ? '' : 'Right answer: '}${esc(r)}</em>` : ''}</div></li>`).join('')}</ul>` : x.r != null && !x.ok ? right(x.r) : ''}${x.why ? `<p class="wy">${md(x.why)}</p>` : ''}</section>`; }).join('')}
+      <div class="mebot"><div class="me"><img src="${esc(AFASChars.src(S.me.char))}" alt=""><span>${esc(S.me.name)}</span>${S.me.score == null ? '' : `<span class="s">${S.me.score.toLocaleString()}<small>POINTS</small></span>`}</div></div>`;
+  }
+
   function render() {
     const app = $('#app'); window.SQUADRON_PATCH = S && S.patch;
     if (code.length < 4) {
@@ -100,6 +108,7 @@
     if (!S.me.char) return who.render(app, S);
     who.reset();
     if (S.g) { xn = null; return game(app, S.g); }
+    if (S.all && S.all.length) { xn = null; return review(app); }
     const q = S.q; let h;
     if (q && S.phase === 'open' && S.mine == null) h = `<h1>${md(q.prompt)}</h1>${q.info ? `<div class="info">${md(q.info)}</div>` : ''}${q.key ? `<div class="key">${q.key.map(([a, b]) => `<p><b>${esc(a)}</b>${esc(b)}</p>`).join('')}</div>` : ''}${S.recall ? `<div class="recall"><small>${esc(S.recall[0])}</small>${S.recall[1] ? `<b>${esc(S.recall[1])}</b>` : '<span>You didn\'t send one earlier, so think of one now.</span>'}</div>` : ''}${ASK[q.type].html(q)}<button class="big-btn" id="lock">Lock it in</button>`;
     else if (q && S.phase !== 'reveal') h = `<div class="wait"><div class="big">${S.mine != null ? 'Locked in' : 'Time\'s up'}</div><p>${esc(S.mineText || 'You didn\'t get one in this time.')}</p></div>`;

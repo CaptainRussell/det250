@@ -52,6 +52,7 @@
  *   shows (phone.js game()), msg is what it sends back; the next slide ends it. S.confetti(el) drops confetti (29 Dec 2026, class leader).
  *   sheet: { title, sub } on a signup adds a Print the list button (who has which date, open dates, and who has none).
  *   S.phones(id) opens a piece on phones partway through a slide, so they don't give a reveal away (leave explore off that slide).
+ *   S.next (the last slide) puts every question on each phone with what that person said, and the right answer where there is one (mine()).
  *   S.answers(id) gives [{p, v}] for an earlier ask, so a later slide can use what the class said.
  *
  * The phone side is ../join/. Room codes are a letter, then a digit (../../join/ sends those here).
@@ -125,6 +126,7 @@
         }
         if (R.x && (!q || q.below || R.phase !== 'open' || a)) st.x = { id: R.x, lesson: L.id, v: L.explore };   // something to look around in; during an open question only with below: true, and then under it
         if (R.g) st.g = R.g.view(cid);
+        if (R.all) st.all = ASKS.filter((x) => R.done[x.qid] || (p.ans && p.ans[x.qid])).map((x) => mine(x, (p.ans || {})[x.qid]));   // the last slide: everything this phone said
         return st;
       }
       R.push = () => { if (R.net) Object.keys(R.players).forEach((cid) => { if (!R.players[cid].bot) R.net.send(cid, view(cid)); }); };
@@ -279,8 +281,23 @@
       ASKS.push(q);
       return { id, get explore() { return q.explore; }, notes: q.notes || (q.scored ? 'Click once to open it on their phones, again to show the answer.' : 'Click once to open it on their phones, again to show how it came out.'), get spin() { return (ROOM.done[id] && q.spin) || 'Read the question out loud.'; }, get task() { return ROOM.done[id] && q.spin ? q.task || 'Your turn' : 'Read the question'; }, ask: q, keep: true, build: (el) => askSlide(el, q) };
     }
+    // one question on a phone's list at the end of the lesson (Captain Russell, 30 Dec 2026): p the prompt, a what they said, r the right answer
+    // if there is one, ok whether they had it, why the line under it, rows for a question with parts: [part, what they said, the right one if theirs was wrong]
+    function mine(q, ans) {
+      if (q.now && !q.set) { try { setNow(q); } catch (e) {} }   // the deck was reloaded since this one was asked
+      const v = ans ? ans.v : null, o = { p: q.prompt }, has = v != null, at = (i) => q.opts[i], num = (a) => a.map((x, i) => `${i + 1}. ${at(x)}`).join('\n');
+      if (q.type === 'choice') Object.assign(o, { a: has ? at(v) : null, r: at(q.ans), ok: v === q.ans, why: q.why });
+      else if (q.type === 'slider') Object.assign(o, { a: has ? v + (q.unit || '') : null, r: q.ans + (q.unit || ''), ok: v === q.ans || null, why: q.why });
+      else if (q.type === 'order') Object.assign(o, { a: has ? '' : null, ok: has && v.every((x, i) => x === i), rows: q.items.map((t, i) => ['', has ? `${i + 1}. ${q.items[v[i]]}` : '', has && v[i] === i ? '' : has ? t : `${i + 1}. ${t}`]), why: q.why });
+      else if (q.type === 'sort') Object.assign(o, { a: has ? '' : null, ok: has && v.every((x, i) => x === q.cards[i][1]), rows: q.cards.map((c, i) => [c[0], has ? q.groups[v[i]] : '', has && v[i] === c[1] ? '' : q.groups[c[1]]]), why: q.why });
+      else if (q.type === 'deal') { if (has) { const c = q.cards[v[0]]; Object.assign(o, { card: c[0], a: q.groups[v[1]], r: q.groups[c[1]], ok: v[1] === c[1], why: q.why }); } else o.a = null; }
+      else o.a = !has ? null : q.type === 'words' ? v : q.type === 'link' ? v[0] + '\nUnder ' + q.groups[v[1]] : q.type === 'stand' ? (v === 50 ? 'Right in the middle' : `${v > 50 ? v : 100 - v}% of the way to ${q.ends[v > 50 ? 1 : 0]}`) : Array.isArray(v) ? num(v) : at(v);
+      return o;
+    }
+    // a vote whose question depends on what the room did earlier
+    function setNow(q) { const n = q.now(); q.set = true; Object.assign(q, n); Object.assign(q.phone, { prompt: q.prompt, opts: n.opts, jobs: n.jobs }, n.pics && { pics: n.pics.map((p) => new URL(p, location.href).href) }); }
     function askSlide(el, q) {
-      if (q.now) { const n = q.now(); Object.assign(q, n); Object.assign(q.phone, { prompt: q.prompt, opts: n.opts, jobs: n.jobs }, n.pics && { pics: n.pics.map((p) => new URL(p, location.href).href) }); }   // a vote whose question depends on what the room did earlier
+      if (q.now) setNow(q);
       const scoredList = ASKS.filter((x) => x.scored && !x.free), n = scoredList.indexOf(q) + 1;
       el.innerHTML = (q.strip ? `<div class="abs in" style="left:90px;top:44px;--d:.05">${q.strip}</div>` : '') + lines(q.strip ? '' : q.kicker || (n && L.points ? `Question ${n} of ${scoredList.length}` : 'On your phones')) + (q.corner ? `<img class="abs in qcorner" src="${esc(q.corner)}" alt="" style="--d:.3">` : '') + `<div class="abs" id="qp" style="left:90px;top:100px;width:${q.corner ? 1220 : 1420}px"><div class="in qprompt" style="--d:.15">${md(q.prompt)}</div>${q.info ? `<div class="in qinfo" style="--d:.25">${md(typeof q.info === 'function' ? q.info() : q.info)}</div>` : ''}${q.key ? `<div class="in qkey" style="--d:.25">${q.key.map(([a, b]) => `<p><b>${esc(a)}</b>${esc(b)}</p>`).join('')}</div>` : ''}</div>
         <div class="abs qbody" style="left:90px;width:1420px"></div>
@@ -316,7 +333,7 @@
         last = key; body.innerHTML = q.draw(A, rev); if (rev && q.after) q.after(body);
         if (rev && q.scored) {
           const top = A.filter((a) => a.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 5), f = q.type === 'choice' ? A.filter((a) => a.v === q.ans).sort((a, b) => a.t - b.t)[0] : null;
-          body.insertAdjacentHTML('beforeend', `<div class="why">${md(q.answer)}</div>${L.points && !q.free ? `<div class="tops">${top.map((a) => `<span>${face(a.p, 40)}+${a.pts}</span>`).join('')}${f ? `<span class="fast">⚡ Fastest right answer ${face(f.p, 40)}${esc(f.p.name)} <em>${f.t.toFixed(1)} s</em></span>` : ''}</div>` : ''}`);
+          body.insertAdjacentHTML('beforeend', `${q.answer ? `<div class="why">${md(q.answer)}</div>` : ''}${L.points && !q.free ? `<div class="tops">${top.map((a) => `<span>${face(a.p, 40)}+${a.pts}</span>`).join('')}${f ? `<span class="fast">⚡ Fastest right answer ${face(f.p, 40)}${esc(f.p.name)} <em>${f.t.toFixed(1)} s</em></span>` : ''}</div>` : ''}`);
         }
       };
       // a word on the wall comes down with a click (a second look never hurts)
@@ -368,7 +385,7 @@
       phones(id) { ROOM.x = id || null; ROOM.push(); ROOM.changed(); },
       slide: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, task: o.task, build(el) { el.innerHTML = (o.kicker || o.title ? lines(o.kicker, o.title) : '') + (o.html || ''); return o.build ? o.build(el, S) || clicky(el) : clicky(el); } }),
       // the last slide of every lesson: what's next, then the discussion post schedule (post = the number of the one coming due). A Monday lesson has no post: give it think = [question, line under it] instead
-      next: (o) => ({ id: 'next', notes: o.notes || 'Then take questions.', build(el) {
+      next: (o) => ({ id: 'next', mine: true, notes: o.notes || 'Then take questions.', build(el) {
         el.innerHTML = `<div class="abs k in" style="left:90px;top:62px">Before you go</div><div class="abs nxt"><p class="huge in" style="--d:.1;margin:0">Next time:<br><b>${esc(o.lesson)}</b></p><p class="sub in" style="--d:.2">${esc(o.when)}</p>${(o.due || []).map((t, i) => `<p class="in" style="--d:${0.3 + i * 0.1}">${md(t)}</p>`).join('')}</div>
           ${o.think ? `<div class="abs posts think in" style="--d:.4"><h3>Something to think about</h3><p class="q">${md(o.think[0])}</p><p>${md(o.think[1])}</p></div>` : `<div class="abs posts in" style="--d:.4"><h3>Discussion posts</h3><ol>${POSTS.map((d, i) => `<li class="${i + 1 === o.post ? 'on' : o.post && i + 1 < o.post ? 'past' : ''}"><b>#${i + 1}</b>${d}</li>`).join('')}</ol><p>Due 2200 Sunday on Canvas.<br>1 point each. Late posts receive a 50% reduction.</p></div>`}`; return clicky(el);
       } }),
@@ -458,7 +475,7 @@
     let cur = -1, api = null, layer = null, sub = 0, autoT = 0, back = false, sweepNow = null;
     function draw(k) {
       const s = SL[k]; clearTimeout(autoT); sub = 0;
-      ROOM.x = s.explore || null; ROOM.g = null;
+      ROOM.x = s.explore || null; ROOM.g = null; ROOM.all = !!s.mine;
       if (api && api.leave) api.leave();
       scene(s.sec, s.id === 'title');
       const old = layer; if (old) { old.classList.remove('on'); setTimeout(() => old.remove(), 460); }
@@ -472,7 +489,7 @@
       try { history.replaceState(null, '', '#' + (k + 1)); } catch (e) {}
       engage(); if (root.AFASEdit) root.AFASEdit.apply();
     }
-    function engage() { const s = SL[cur], e = $('#engage'), t = !s ? '' : s.id === 'join' ? 'Join on your phone' : s.ask && ROOM.phase === 'open' ? 'Answer on your phone' : s.game && !(ROOM.g && ROOM.g.over && ROOM.g.over()) ? 'Play on your phone' : ROOM.x && !s.ask ? 'Try it on your phone' : ''; e.hidden = !t; if (t && e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 24) + `<span>${t}</span>`; } }
+    function engage() { const s = SL[cur], e = $('#engage'), t = !s ? '' : s.id === 'join' ? 'Join on your phone' : s.ask && ROOM.phase === 'open' ? 'Answer on your phone' : s.game && !(ROOM.g && ROOM.g.over && ROOM.g.over()) ? 'Play on your phone' : ROOM.x && !s.ask ? 'Try it on your phone' : s.mine && Object.keys(ROOM.done).length ? 'Your answers are on your phone' : ''; e.hidden = !t; if (t && e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = svg('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', 24) + `<span>${t}</span>`; } }
     ROOM.listeners.push(() => { if (api && api.room) api.room(); engage(); badge(); });
     const badge = () => { $('#roomBadge').innerHTML = `<i class="${ROOM.status}"></i>Room <b>${ROOM.code}</b> · ${ROOM.list().length} joined`; };
     function sweep(sec, then) {
