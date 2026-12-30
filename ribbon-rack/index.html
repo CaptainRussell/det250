@@ -72,7 +72,6 @@ button,input,select{font:inherit;color:inherit}
 .tg:active .sw{transform:scale(.96)}
 .tg .sw{display:block;width:100%;max-width:120px;height:auto;aspect-ratio:110/30;border-radius:1px;box-shadow:0 1px 3px rgba(0,0,0,.45);transition:transform .1s}
 .tn{display:block;width:100%;text-align:center;font-size:12px;line-height:1.2;color:var(--soft);overflow-wrap:break-word;hyphens:auto}
-.tsp{display:inline-block;width:18px}
 .tn.l{font-size:11.5px}
 .tn.xl{font-size:11px;letter-spacing:-.01em}
 @container (max-width:459px){.cgrid{gap:5px;padding:10px 10px 14px}.tg{padding:7px 4px 5px}.tn{font-size:11.5px}.tn.l{font-size:11px}.tn.xl{font-size:10.5px}}
@@ -86,13 +85,10 @@ button,input,select{font:inherit;color:inherit}
 .tile.split .tn{font-size:12.5px;font-weight:800;letter-spacing:.03em;white-space:nowrap}
 .tile.split .tg.on{background:color-mix(in srgb,var(--gold) 14%,transparent)}
 .tile.split .tg.on .tn{color:var(--ink)}
-.tile.split .stn{display:block;padding:0 22px 5px 6px;text-align:center;font-size:11px;color:var(--soft);line-height:1.25}
+.tile.split .stn{display:block;padding:0 6px 5px;text-align:center;font-size:11px;color:var(--soft);line-height:1.25}
 .tile.split.on .tg::before{display:none}
 .tile.split .tg.on::before{content:"";display:block;position:absolute;top:-7px;left:-7px;width:20px;height:20px;border-radius:50%;background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316161a' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .tile.on .tg::before{content:"";position:absolute;top:-7px;left:-7px;width:20px;height:20px;border-radius:50%;background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316161a' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat;box-shadow:0 1px 3px rgba(0,0,0,.4)}
-.ti{position:absolute;right:0;bottom:0;width:24px;height:24px;border:0;border-radius:8px;background:none;color:var(--faint);display:grid;place-items:center;cursor:pointer}
-.ti:hover{color:var(--ink);background:var(--line)}
-.ti svg{width:16px;height:16px}
 .legend-x{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 16px 10px;font-size:12.5px;color:var(--soft)}
 .legend b{color:var(--ink)}
 .nomatch{margin:0 16px 12px;font-size:13px;color:var(--soft)}
@@ -105,8 +101,11 @@ dialog.info::backdrop{background:rgba(6,8,14,.72)}
 .info .ib{padding:12px 16px 16px}
 .info .big{background:linear-gradient(180deg,#24345a,#1b2847);border-radius:12px;padding:22px 14px;display:grid;place-items:center}
 .info .big .sw{width:min(240px,70%);height:auto;aspect-ratio:110/30;border-radius:2px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
-.info .tgl{width:100%;margin-top:12px}
-.info .tgl.on{background:var(--surface-2);border-color:var(--line-strong);color:var(--ink)}
+.info .acts{display:flex;gap:8px;margin-top:12px}
+.info .acts .btn{flex:1}
+.info .half{display:flex;margin-top:12px}
+.info .half button{flex:1;padding:9px 12px}
+.info .half:empty{display:none}
 .info .opts{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0 0;padding:12px;border-radius:10px;background:var(--surface-2);font-size:13.5px;color:var(--soft)}
 .info .opts:empty{display:none}
 .info .crit{margin:14px 0 0;font-size:14px;line-height:1.5;color:var(--ink)}
@@ -222,7 +221,7 @@ dialog.chart::backdrop{background:rgba(6,8,14,.72)}
     <div class="d250-head-text">
       <p class="d250-eyebrow">Det 250 · Cadet tool</p>
       <h1>AFROTC Ribbon Rack Builder</h1>
-      <p class="d250-head-sub">Check the ribbons you've earned and see your rack in order of precedence, with devices.</p>
+      <p class="d250-head-sub">Tap the ribbons you've earned and see your rack in order of precedence, with devices.</p>
     </div>
   </div>
 </header>
@@ -368,8 +367,9 @@ dialog.chart::backdrop{background:rgba(6,8,14,.72)}
   <div class="ch"><h2 id="infoTitle"></h2><button class="iconbtn" type="button" id="infoClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="ib">
     <div class="big" id="infoArt"></div>
-    <button class="btn primary tgl" type="button" id="infoToggle"></button>
+    <div class="seg half" id="infoHalf" role="group" aria-label="Which one you earned"></div>
     <div class="opts" id="infoOpts"></div>
+    <div class="acts"><button class="btn" type="button" id="infoToggle"></button><button class="btn primary" type="button" id="infoDone">Done</button></div>
     <p class="crit" id="infoCrit"></p>
     <p class="gn" id="infoNote"></p>
   </div>
@@ -692,13 +692,12 @@ function optsHTML(r){
   if (r.kind === "award"){
     h += `<span>${esc(r.count ? r.count.label : "Times awarded")}</span><span class="step"><button type="button" data-act="dec" aria-label="One fewer award">&minus;</button><output data-role="n">${minN(r)}</output><button type="button" data-act="inc" aria-label="One more award">+</button></span><span class="dv" data-role="dv"></span>`;
   }
-  if (r.opt && r.opt.type === "check") h += `<label><input type="checkbox" data-role="o"> ${esc(r.opt.label)}</label>`;
+  if (r.opt && r.opt.type === "check" && !SPLIT[r.id]) h += `<label><input type="checkbox" data-role="o"> ${esc(r.opt.label)}</label>`;
   if (r.opt && r.opt.type === "select") h += `<label>${esc(r.opt.label)} <select data-role="o">${r.opt.choices.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("")}</select></label>`;
   if (r.orgdev) h += `<label><input type="checkbox" data-role="d"> Wear the ${esc(ORGDEV[r.orgdev])}</label>`;
   if (r.lvl) h += `<label>Highest level <select data-role="lv">${["g", "s", "b"].map(m => `<option value="${m}">${METAL_NAME[m][0].toUpperCase() + METAL_NAME[m].slice(1)} (${esc(r.lvl[m])})</option>`).join("")}</select></label>`;
   if (r.ranks) h += `<label>Ribbon <select data-role="rk"><option value="">Membership (five stars)</option>${r.ranks.list.map(([c, t]) => `<option value="${c}">Rank: ${esc(t)}</option>`).join("")}</select></label>`;
   if (r.kind === "cap") h += `<span class="devnote">Only your highest CAP award is worn.</span>`;
-  if (r.excl === "ftdgsp") h += `<span class="devnote">A cadet earns the DG or the Superior Performer, not both. Checking one clears the other.</span>`;
   return h;
 }
 const ORGDEV = {cross:"bronze cross", plaque:"scholastic scroll", medal:"torch device", sword:"sword device", disc:"medal device"};
@@ -722,38 +721,27 @@ function searchText(r){
    - the Physical Fitness Award: half 95 or higher, half a 100 (adds the silver star; Sup 10.8.1.4), like the PFRA Calculator.
    A half with o picks that ribbon with its star option set (o true) or clear (o false). */
 const SPLIT = {
-  ftdg: {cap: "FT Superior Performer or Distinguished Graduate", halves: [{id: "ftsp", label: "SP"}, {id: "ftdg", label: "DG"}]},
-  pf: {cap: "Physical Fitness Award", halves: [{id: "pf", o: false, label: "95+", aria: "Physical Fitness Award, 95 or higher"}, {id: "pf", o: true, label: "100 ★", aria: "Physical Fitness Award with silver star, scored 100"}]}
+  ftdg: {cap: "FT Superior Performer or Distinguished Graduate", halves: [{id: "ftsp", label: "SP", long: "Superior Performer"}, {id: "ftdg", label: "DG", long: "Distinguished Graduate"}]},
+  pf: {cap: "Physical Fitness Award", halves: [{id: "pf", o: false, label: "95+", long: "95 or higher", aria: "Physical Fitness Award, 95 or higher"}, {id: "pf", o: true, label: "100 ★", long: "100 (silver star)", aria: "Physical Fitness Award with silver star, scored 100"}]}
 };
 const IN_SPLIT = new Set(["ftsp"]);
 const halfOn = h => { const s = state.sel[h.id]; return !!s && (h.o === undefined || !!s.o === h.o); };
 function halfArt(h){ return halfOn(h) ? tileArt(BY[h.id]) : swatch(BY[h.id], h.o ? ["ss"] : undefined); }
-function pickHalf(h){
-  const s = state.sel[h.id];
-  if (halfOn(h)) { delete state.sel[h.id]; changed(); return; }
-  if (h.o === undefined) return toggle(h.id);
-  if (!s) state.sel[h.id] = defaults(BY[h.id]);
-  state.sel[h.id].o = h.o;
-  changed();
-}
 function tileArt(r){
   const s = state.sel[r.id];
   if (!s) return swatch(r);
   const it = rackItem(r, s);
   return swatch(it.r, it.devs);
 }
-const INFO_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01"/></svg>`;
 /* Long names step the type down a little so every tile keeps to about three lines. */
 const fit = name => name.length >= 52 ? " xl" : name.length >= 38 ? " l" : "";
 function tileHTML(r){
   const sp = SPLIT[r.id];
   if (sp) return `<div class="tile split" data-id="${r.id}" data-q="${esc([...new Set(sp.halves.map(h => h.id))].map(id => searchText(BY[id])).join(" "))}">
-    <div class="halves">${sp.halves.map((h, k) => `<button class="tg" type="button" data-id="${h.id}" data-h="${k}" aria-pressed="false" aria-label="${esc(h.aria || BY[h.id].name)}">${halfArt(h)}<span class="tn">${esc(h.label)}</span></button>`).join("")}</div>
-    <span class="stn">${esc(sp.cap)}</span>
-    <button class="ti" type="button" aria-label="${esc(sp.cap)}: criteria and devices">${INFO_ICON}</button></div>`;
+    <div class="halves">${sp.halves.map((h, k) => `<button class="tg" type="button" data-id="${h.id}" data-h="${k}" aria-haspopup="dialog">${halfArt(h)}<span class="tn">${esc(h.label)}</span></button>`).join("")}</div>
+    <span class="stn">${esc(sp.cap)}</span></div>`;
   return `<div class="tile" data-id="${r.id}" data-q="${esc(searchText(r))}">
-    <button class="tg" type="button" data-id="${r.id}" aria-pressed="false">${swatch(r)}<span class="tn${fit(r.name)}">${esc(r.name)}<i class="tsp"></i></span></button>
-    <button class="ti" type="button" aria-label="${esc(r.name)}: criteria and devices">${INFO_ICON}</button></div>`;
+    <button class="tg" type="button" data-id="${r.id}" aria-haspopup="dialog">${swatch(r)}<span class="tn${fit(r.name)}">${esc(r.name)}</span></button></div>`;
 }
 function buildGroups(){
   $("grid").innerHTML = R.filter(r => !IN_SPLIT.has(r.id)).map(tileHTML).join("");
@@ -765,7 +753,7 @@ function syncPicker(){
     const b = document.querySelector(`.tg[data-id="${r.id}"]`); if (!b) return;
     const s = state.sel[r.id];
     b.closest(".tile").classList.toggle("on", !!s);
-    b.setAttribute("aria-pressed", String(!!s));
+    b.setAttribute("aria-label", r.name + (s ? ", in your rack" : ""));
     // redraw the little ribbon only when its devices changed, so the chosen devices show on the tile too
     const sig = s ? JSON.stringify(s) : "";
     if (b.dataset.sig !== sig) { b.dataset.sig = sig; b.querySelector(".sw").outerHTML = tileArt(r); }
@@ -774,7 +762,7 @@ function syncPicker(){
     const el = document.querySelector(`.tile.split[data-id="${key}"]`); if (!el) return;
     SPLIT[key].halves.forEach((h, k) => {
       const b = el.querySelector(`.tg[data-h="${k}"]`), on = halfOn(h);
-      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+      b.classList.toggle("on", on); b.setAttribute("aria-label", (h.aria || BY[h.id].name) + (on ? ", in your rack" : ""));
       const sig = on ? JSON.stringify(state.sel[h.id]) : "";
       if (b.dataset.sig !== sig) { b.dataset.sig = sig; b.querySelector(".sw").outerHTML = halfArt(h); }
     });
@@ -784,30 +772,41 @@ function syncPicker(){
   syncInfo();
 }
 
-/* ---------------- ribbon details pop-out ---------------- */
-let infoId = null;
-function openInfo(id){
+/* ---------------- ribbon details pop-out ----------------
+   Every tap on a ribbon opens it (Captain Russell, 30 Dec 2026: no small i icon, and a tap never adds by itself).
+   Devices are set before or after adding: until the ribbon is in the rack they are kept in `draft` and only the
+   picture changes; Add puts the ribbon in with them and closes. On a ribbon already in the rack they apply at once. */
+let infoId = null, draft = null;
+const splitOf = id => Object.values(SPLIT).find(sp => sp.halves.some(h => h.id === id));
+const cur = () => state.sel[infoId] || draft;
+const curHalf = h => h.id === infoId && (h.o === undefined || !!cur().o === h.o);
+function openInfo(id, o){
   const r = BY[id]; if (!r) return;
-  infoId = id;
-  const g = GROUPS.find(x => x.id === r.grp);
-  $("infoTitle").textContent = r.name;
-  $("infoCrit").innerHTML = r.crit ? `${esc(r.crit)} <span class="cite">${esc(r.ref)}</span>` : "";
-  $("infoNote").textContent = (r.excl === "ftdgsp" ? "The Distinguished Graduate and the Superior Performer share one ribbon. A cadet earns one or the other; picking one clears the other. " : "") + (g && g.note ? g.note : "");
-  $("infoOpts").innerHTML = optsHTML(r);
-  syncInfo(true);
+  infoId = id; draft = defaults(r);
+  if (o !== undefined) draft.o = o;
+  fillInfo();
   const dlg = $("infoDlg");
   if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
-  $("infoToggle").focus();
+  $(state.sel[id] ? "infoDone" : "infoToggle").focus();
+}
+function fillInfo(){
+  const r = BY[infoId], g = GROUPS.find(x => x.id === r.grp), sp = splitOf(infoId);
+  $("infoTitle").textContent = r.name;
+  $("infoCrit").innerHTML = r.crit ? `${esc(r.crit)} <span class="cite">${esc(r.ref)}</span>` : "";
+  $("infoNote").textContent = (r.excl === "ftdgsp" ? "The Distinguished Graduate and the Superior Performer share one ribbon. A cadet earns one or the other. " : "") + (g && g.note ? g.note : "");
+  $("infoHalf").innerHTML = sp ? sp.halves.map((h, k) => `<button type="button" data-half="${k}">${esc(h.long)}</button>`).join("") : "";
+  $("infoOpts").innerHTML = optsHTML(r);
+  syncInfo(true);
 }
 function syncInfo(full){
   if (!infoId || (!full && !$("infoDlg").open)) return;
-  const r = BY[infoId], s = state.sel[infoId], el = $("infoOpts");
-  $("infoArt").innerHTML = tileArt(r);
+  const r = BY[infoId], on = !!state.sel[infoId], s = cur(), el = $("infoOpts"), it = rackItem(r, s), sp = splitOf(infoId);
+  $("infoArt").innerHTML = swatch(it.r, it.devs);
   const t = $("infoToggle");
-  t.textContent = s ? "Remove from my rack" : "Add to my rack";
-  t.classList.toggle("on", !!s);
-  el.classList.toggle("hidden", !s || !el.innerHTML);
-  if (!s) return;
+  t.textContent = on ? "Remove from my rack" : "Add to my rack";
+  t.classList.toggle("primary", !on);
+  $("infoDone").classList.toggle("hidden", !on);
+  if (sp) $("infoHalf").querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-pressed", String(curHalf(sp.halves[k]))));
   const n = el.querySelector('[data-role="n"]'); if (n) n.textContent = s.n;
   const o = el.querySelector('[data-role="o"]');
   if (o) { if (o.type === "checkbox") o.checked = !!s.o; else o.value = s.o || ""; }
@@ -817,19 +816,30 @@ function syncInfo(full){
   const dv = el.querySelector('[data-role="dv"]');
   if (dv) { const olc = devicesFor(r, s).filter(x => x === "so" || x === "bo"); dv.textContent = olc.length ? devText(olc) : "no oak leaf cluster"; }
 }
-let hinted = false;
-function toggle(id){
-  const r = BY[id];
+/* A device changed: in the rack it counts at once, otherwise only the picture here changes. */
+function edited(){ if (state.sel[infoId]) changed(); else syncInfo(); }
+/* The two choices of a split tile. In the rack, the other choice takes its place. */
+function pickHalf(h){
+  if (curHalf(h)) return;
+  if (h.o !== undefined) { cur().o = h.o; return edited(); }
+  const had = !!state.sel[infoId];
+  if (had) { delete state.sel[infoId]; state.sel[h.id] = defaults(BY[h.id]); }
+  infoId = h.id; draft = defaults(BY[h.id]);
+  fillInfo();
+  if (had) changed();
+}
+function toggle(){
+  const id = infoId, r = BY[id];
   if (state.sel[id]) delete state.sel[id];
   else {
     if (r.excl) {
       const gone = R.filter(x => x.excl === r.excl && x.id !== id && state.sel[x.id]);
       gone.forEach(x => delete state.sel[x.id]);
-      if (gone.length) toast(r.excl === "cap" ? `Removed ${gone.map(x => x.name).join(", ")}. Only your highest CAP award is worn.` : `Switched to ${r.id === "ftdg" ? "Distinguished Graduate" : "Superior Performer"}. A cadet earns one or the other.`);
+      if (gone.length && r.excl === "cap") toast(`Removed ${gone.map(x => x.name).join(", ")}. Only your highest CAP award is worn.`);
     }
-    state.sel[id] = defaults(r);
-    if (!hinted && r.kind === "award" && !$("infoDlg").open) { hinted = true; toast("Earned it more than once? Tap ⓘ to add oak leaf clusters."); }
+    state.sel[id] = draft;
   }
+  $("infoDlg").close();
   changed();
 }
 
@@ -842,7 +852,7 @@ function render(){
   const pop = new Set(), popDev = new Set();
   if (lastSig) items.forEach(it => { const id = it.r.id; if (!(id in lastSig)) pop.add(id); else if (lastSig[id] !== sig[id]) popDev.add(id); });
   lastSig = sig;
-  if (!items.length) stage.innerHTML = `<p class="empty">Check the ribbons you've been awarded and your rack builds here.</p>`;
+  if (!items.length) stage.innerHTML = `<p class="empty">Tap a ribbon you've earned to add it, and your rack builds here.</p>`;
   else stage.innerHTML = rackSVG(items, state.per, {align: state.align, pop, popDev});
   document.querySelectorAll(".seg button[data-per]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.per === state.per)));
   document.querySelectorAll(".seg button[data-align]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.align === state.align)));
@@ -870,28 +880,29 @@ function changed(){
 /* ---------------- events ---------------- */
 function wire(){
   const pick = e => {
-    const t = e.target.closest(".tg, .ti"); if (!t) return;
-    const tile = t.closest(".tile");
-    const sp = SPLIT[tile.dataset.id];
-    if (t.classList.contains("tg")) return sp ? pickHalf(sp.halves[+t.dataset.h]) : toggle(t.dataset.id);
-    // the split tile's info opens whichever half is picked
-    openInfo(sp ? (sp.halves.find(halfOn) || sp.halves[sp.halves.length - 1]).id : tile.dataset.id);
+    const t = e.target.closest(".tg"); if (!t) return;
+    const sp = SPLIT[t.closest(".tile").dataset.id];
+    // a split tile opens the choice already in the rack, else the half that was tapped
+    const h = sp && (sp.halves.find(halfOn) || sp.halves[+t.dataset.h]);
+    if (h) openInfo(h.id, h.o); else openInfo(t.dataset.id);
   };
   $("grid").addEventListener("click", pick);
-  $("infoToggle").addEventListener("click", () => toggle(infoId));
+  $("infoToggle").addEventListener("click", toggle);
+  $("infoDone").addEventListener("click", () => info.close());
+  $("infoHalf").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pickHalf(splitOf(infoId).halves[+b.dataset.half]); });
   $("infoOpts").addEventListener("change", e => {
-    const t = e.target, s = state.sel[infoId]; if (!s) return;
+    const t = e.target, s = cur();
     if (t.dataset.role === "o") s.o = t.type === "checkbox" ? t.checked : t.value;
     else if (t.dataset.role === "d") s.d = t.checked;
     else if (t.dataset.role === "lv") s.lv = t.value;
     else if (t.dataset.role === "rk") s.rk = t.value;
     else return;
-    changed();
+    edited();
   });
   $("infoOpts").addEventListener("click", e => {
-    const b = e.target.closest("button[data-act]"), s = state.sel[infoId]; if (!b || !s) return;
+    const b = e.target.closest("button[data-act]"), s = cur(); if (!b) return;
     s.n = Math.max(minN(BY[infoId]), Math.min(30, s.n + (b.dataset.act === "inc" ? 1 : -1)));
-    changed();
+    edited();
   });
   const info = $("infoDlg");
   $("infoClose").addEventListener("click", () => info.close());
