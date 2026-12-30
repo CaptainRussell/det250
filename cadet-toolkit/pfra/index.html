@@ -1,0 +1,4343 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AFROTC PFRA Calculator · AFROTC Cadet Toolkit</title>
+<meta name="description" content="Unofficial PFRA score calculator for AFROTC cadets.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="../assets/tools-cadet-toolkit-logo.svg" type="image/png">
+<style>
+
+
+:root {
+  
+  --pace-accent: #4aa3cf;
+  --pace-bg: #4aa3cf1f;
+
+  
+  --cardinal: #ef4054;
+  --cardinal-dark: #c8102e;
+  --gold: #f1be48;
+  --gold-deep: #caa042;
+
+  --ink: #ececee;
+  --ink-soft: #b2b3b8;
+  --ink-faint: #8b8c92;
+  --page: #16161a;
+  --surface: #1f1f25;
+  --line: #34343c;
+  --line-strong: #46464f;
+
+  --pass: #5cc98d;
+  --pass-bg: #16302280;
+  --fail: #ff8a80;
+  --fail-bg: #3a1b1880;
+  --warn-bg: #3a2f1580;
+  --track-fail: #4a2624;
+  --track-pass: #23422f;
+  
+  --oval-surface: #6d3a2e;
+
+  --radius: 12px;
+  --gutter: 16px;
+  --measure: 46rem;
+  --d250-measure: var(--measure);
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);
+
+  
+  --patch: none;
+  --shield: none;
+
+  
+  --af-blue: #006186;
+  --af-blue-deep: #004d6b;
+}
+
+.patch {
+  background: center / contain no-repeat var(--patch);
+}
+
+.shield {
+  background: center / contain no-repeat var(--shield);
+}
+
+
+:root[data-theme="light"] {
+  --pace-accent: #006186;
+  --pace-bg: #0061861a;
+  --cardinal: #c8102e;
+  --cardinal-dark: #9c0c24;
+
+  --ink: #1b1b1d;
+  --ink-soft: #55565a;
+  --ink-faint: #7c7d82;
+  --page: #f4f4f2;
+  --surface: #ffffff;
+  --line: #dededa;
+  --line-strong: #c3c3bd;
+
+  --pass: #1d7a4c;
+  --pass-bg: #e6f4ec;
+  --fail: #b3261e;
+  --fail-bg: #fdecea;
+  --warn-bg: #fff6e0;
+  --track-fail: #f2cdc9;
+  --track-pass: #c9dfd2;
+  --oval-surface: #c97f68;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 4px 14px rgba(0, 0, 0, .05);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --pace-accent: #006186;
+    --pace-bg: #0061861a;
+    --cardinal: #c8102e;
+    --cardinal-dark: #9c0c24;
+  
+    --ink: #1b1b1d;
+    --ink-soft: #55565a;
+    --ink-faint: #7c7d82;
+    --page: #f4f4f2;
+    --surface: #ffffff;
+    --line: #dededa;
+    --line-strong: #c3c3bd;
+  
+    --pass: #1d7a4c;
+    --pass-bg: #e6f4ec;
+    --fail: #b3261e;
+    --fail-bg: #fdecea;
+    --warn-bg: #fff6e0;
+    --track-fail: #f2cdc9;
+    --track-pass: #c9dfd2;
+    --oval-surface: #c97f68;
+  
+    --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 4px 14px rgba(0, 0, 0, .05);
+  }
+}
+
+* { box-sizing: border-box; }
+
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3 { line-height: 1.2; margin: 0; font-weight: 700; }
+p { margin: 0; }
+ul { margin: 0; padding-left: 1.1em; }
+li + li { margin-top: .5em; }
+
+main {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--gutter) var(--gutter) 28px;
+  display: grid;
+  gap: var(--gutter);
+}
+
+
+
+
+
+.tagline {
+  font-size: .72rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-top: 2px;
+}
+
+
+.source-line {
+  max-width: 34rem;
+  margin: 14px auto 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: .78rem;
+  color: var(--ink-soft);
+}
+.source-line strong { color: var(--ink); }
+
+
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px var(--gutter);
+  box-shadow: var(--shadow);
+}
+
+.card > h2 {
+  font-size: 1.05rem;
+  margin-bottom: 4px;
+}
+
+.card-intro, .hint {
+  color: var(--ink-soft);
+  font-size: .85rem;
+}
+.card-intro { margin-bottom: 14px; }
+
+
+
+
+.opening {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background: var(--page);
+  border-radius: 10px;
+}
+.opening-title { font-weight: 700; font-size: .92rem; }
+.opening .hint { font-size: .78rem; }
+.opening .event-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.opening .event-tools > * { margin-left: 0; }
+
+
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.field { display: grid; gap: 5px; align-content: start; }
+
+label {
+  font-weight: 600;
+  font-size: .9rem;
+}
+
+input[type="number"], select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  padding: 11px 12px;
+  width: 100%;
+  min-height: 46px;
+}
+
+input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+input:disabled {
+  background: var(--page);
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.error {
+  color: var(--fail);
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+button {
+  font: inherit;
+  font-weight: 700;
+  border-radius: 10px;
+  min-height: 50px;
+  padding: 12px 18px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+button.secondary {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-strong);
+  align-self: end;
+}
+button.secondary:hover { border-color: var(--cardinal); color: var(--cardinal); }
+
+.form-footer {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+
+.reset-button {
+  width: 100%;
+  max-width: 22rem;
+  min-height: 52px;
+  padding: 12px 24px;
+  border: 1px solid var(--cardinal-dark);
+  border-radius: 10px;
+  background: var(--cardinal);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .01em;
+  box-shadow: var(--shadow);
+  transition: background .15s ease;
+}
+.reset-button:hover { background: var(--cardinal-dark); }
+.reset-button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+
+
+form.card { display: grid; gap: 14px; padding-bottom: 20px; }
+
+.label-text { font-weight: 600; font-size: .9rem; }
+
+.about-row { align-items: start; }
+
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--page);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.segment {
+  min-height: 40px;
+  padding: 8px 6px;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 700;
+  font-size: .92rem;
+  border: none;
+  transition: background .15s ease, color .15s ease;
+}
+
+
+.sex-glyph {
+  
+  font-size: 1.75em;
+  line-height: 0;
+  position: relative;
+  top: .12em;
+  opacity: .8;
+  margin-right: 5px;
+}
+.segment.on .sex-glyph { opacity: 1; }
+
+.segment.on {
+  background: var(--gold);
+  color: #2a2205;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+}
+
+
+
+.pretest-item { margin-top: 18px; }
+.pretest-item h3 { margin: 0 0 4px; font-size: .92rem; }
+.pretest-item p { margin: 0; font-size: .88rem; line-height: 1.5; color: var(--ink-soft); }
+.pretest-cite {
+  margin-top: 4px !important;
+  font-size: .74rem;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.proctor-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 4px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.proctor-tab {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.proctor-tab:hover { border-color: var(--cardinal); color: var(--ink); }
+.proctor-tab[aria-selected="true"] {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #2a2205;
+}
+.proctor-tab:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.proctor-panel > .card-intro { margin-top: 14px; }
+.proctor-panel #track-section { display: grid; gap: 12px; margin-top: 12px; }
+.proctor-panel #layout-pickers { margin: 14px 0 12px; }
+.proctor-check {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+  font-size: .88rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.proctor-check li + li { margin-top: 4px; }
+.proctor-check a { color: var(--gold); }
+.proctor-scripts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.proctor-script {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.proctor-script:hover { border-color: var(--cardinal); }
+.proctor-script:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.proctor-script-tag {
+  flex: none;
+  font-size: .7rem;
+  font-weight: 700;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+@media print { .proctor-tools { display: none; } }
+
+.pretest-footer {
+  margin: 18px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: .8rem;
+  color: var(--ink-faint);
+}
+
+
+.chart-inline { display: grid; justify-items: start; gap: 8px; }
+
+.chart-body {
+  width: 100%;
+  max-height: 20rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.chart-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-table caption {
+  caption-side: top;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  background: var(--page);
+}
+
+
+.chart-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 12px;
+  text-align: left;
+  font-size: .7rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.chart-table td,
+.chart-table tbody th {
+  padding: 5px 12px;
+  text-align: left;
+  font-weight: 400;
+  border-bottom: 1px solid var(--line);
+}
+.chart-table tbody tr:last-child td,
+.chart-table tbody tr:last-child th { border-bottom: none; }
+
+.chart-measure { color: var(--ink); }
+.chart-detail { color: var(--ink-soft); }
+.chart-points { text-align: right !important; font-weight: 600; }
+
+
+.chart-table .chart-current {
+  background: var(--warn-bg);
+  box-shadow: inset 3px 0 0 var(--gold-deep);
+}
+.chart-table .chart-current th,
+.chart-table .chart-current td { font-weight: 700; }
+
+
+.chart-table .chart-minimum th,
+.chart-table .chart-minimum td {
+  border-bottom: none;
+  box-shadow: inset 0 -2px 0 var(--line-strong);
+}
+.chart-table .chart-minimum .chart-measure::after {
+  content: " · minimum";
+  font-size: .68rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  font-weight: 600;
+}
+
+@media print {
+  .chart-body { max-height: none; overflow: visible; }
+}
+
+
+.chart-body.pictured {
+  max-height: none;
+  overflow: visible;
+  border: none;
+  border-radius: 0;
+  display: grid;
+  gap: 12px;
+}
+.chart-pic {
+  margin: 0;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.chart-pic-scroll {
+  max-height: 22rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+}
+.chart-pic-frame {
+  position: relative;
+  width: calc(var(--w) * .62px);
+  max-width: none;
+}
+.chart-pic.whole .chart-pic-frame { width: 100%; }
+.chart-pic.whole .chart-pic-scroll { max-height: none; }
+.chart-pic-frame img { display: block; width: 100%; height: auto; }
+.chart-pic-col,
+.chart-pic-row,
+.chart-pic-cell,
+.chart-pic-head,
+.chart-pic-pts { position: absolute; pointer-events: none; }
+
+.chart-pic-col,
+.chart-pic-row,
+.chart-pic-cell,
+.chart-pic-head { mix-blend-mode: multiply; }
+
+.chart-pic-head {
+  background: rgba(241, 190, 72, .5);
+  outline: 3px solid #c8102e;
+  outline-offset: -2px;
+  border-radius: 2px;
+  
+  box-shadow: 0 0 14px 5px rgba(240, 150, 0, .9), 0 0 0 4px rgba(200, 16, 46, .3);
+}
+.chart-pic-pts {
+  outline: 3px solid #c8102e;
+  outline-offset: 1px;
+  border-radius: 2px;
+  background: rgba(241, 190, 72, .28);
+  box-shadow: 0 0 0 6px rgba(200, 16, 46, .18);
+}
+.chart-pic-col {
+  background: rgba(200, 16, 46, .14);
+  box-shadow: inset 2px 0 0 rgba(200, 16, 46, .55), inset -2px 0 0 rgba(200, 16, 46, .55);
+}
+.chart-pic-row {
+  background: rgba(200, 16, 46, .2);
+  box-shadow: inset 0 3px 0 #c8102e, inset 0 -3px 0 #c8102e;
+}
+.chart-pic-cell {
+  
+  background: rgba(241, 190, 72, .65);
+  outline: 4px solid #c8102e;
+  outline-offset: 2px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 9px rgba(200, 16, 46, .35), 0 0 18px 6px rgba(241, 190, 72, .55);
+}
+.chart-pic figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  font-size: .82rem;
+  color: var(--ink-soft);
+}
+.chart-pic figcaption { border-bottom: 1px solid var(--line); }
+.chart-pic-what { font-weight: 600; color: var(--ink); }
+.chart-pic-tools { display: flex; gap: 8px; align-items: center; }
+.chart-pic-zoom,
+.chart-pic-open {
+  min-height: 0;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  text-decoration: none;
+  cursor: pointer;
+}
+.chart-pic-zoom:hover,
+.chart-pic-open:hover { border-color: var(--cardinal); color: var(--cardinal); }
+
+
+.chart-pic .chart-pic-zoom {
+  background: var(--cardinal);
+  border-color: var(--cardinal);
+  color: #fff;
+}
+
+.chart-pic-zoom { min-width: 7.5rem; text-align: center; padding: 6px 14px; font-size: .85rem; }
+.chart-pic .chart-pic-zoom:hover { filter: brightness(1.1); color: #fff; border-color: var(--cardinal); }
+.chart-pic-zoom:focus-visible,
+.chart-pic-open:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+@media print { .chart-pic-scroll { max-height: none; } .chart-pic-tools { display: none; } }
+
+
+.award-line {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: .9rem;
+  line-height: 1.45;
+  text-align: left;
+}
+.award-earned {
+  border-left: 4px solid var(--gold-deep);
+  background: var(--warn-bg);
+  font-weight: 600;
+}
+.award-star { border-left-width: 6px; }
+
+.award-earned { display: flex; align-items: center; gap: 12px; }
+.award-ribbon {
+  flex: none;
+  width: 88px;
+  height: auto;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.45);
+}
+.award-words { display: grid; gap: 2px; }
+.award-words strong { font-size: .92rem; }
+.award-sub { font-size: .78rem; font-weight: 500; color: var(--ink-soft); }
+.award-blocked {
+  border-left: 4px solid var(--line-strong);
+  background: var(--page);
+  color: var(--ink-soft);
+}
+
+
+.cadet-flag {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 2px solid var(--cardinal);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--cardinal) 14%, var(--surface));
+  text-align: left;
+  animation: cadet-glow 1.8s ease-in-out infinite;
+}
+.cadet-flag-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 800;
+  color: var(--cardinal);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+.cadet-flag-title svg { flex: none; }
+.cadet-flag-text {
+  margin: 4px 0 0;
+  font-size: .82rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+@keyframes cadet-glow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cardinal) 0%, transparent); }
+  50% { box-shadow: 0 0 16px 3px color-mix(in srgb, var(--cardinal) 55%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cadet-flag { animation: none; box-shadow: 0 0 12px 2px color-mix(in srgb, var(--cardinal) 45%, transparent); }
+}
+@media print {
+  .cadet-flag { animation: none; box-shadow: none; border: 2pt solid #000; background: none; }
+  .cadet-flag-title, .cadet-flag-text { color: #000; }
+  #cadet-flag-wait { display: none; }
+}
+
+
+.ratio-readout {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--page);
+}
+
+.ratio-label {
+  margin: 0;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.ratio-value {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.ratio-working {
+  margin: 0;
+  font-size: .8rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+
+.altitude-applied {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--gold-deep);
+  border-radius: 8px;
+  background: var(--warn-bg);
+}
+
+.altitude-applied-tag {
+  margin: 0;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+
+.altitude-applied-change {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.altitude-applied-change .altitude-arrow { color: var(--ink-faint); font-weight: 400; }
+.altitude-applied-change .altitude-to { color: var(--gold-deep); }
+
+.altitude-applied-detail {
+  margin: 0;
+  font-size: .8rem;
+  color: var(--ink-soft);
+}
+
+
+.altitude-applied.is-standard .altitude-applied-tag::after { content: " · standard raised"; }
+
+
+.altitude-on {
+  color: var(--cardinal);
+  font-weight: 600;
+}
+
+
+.verbiage {
+  width: min(56rem, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .28);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.verbiage::backdrop { background: rgba(0, 0, 0, .55); }
+
+.verbiage-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 12px;
+  margin: 0;
+  padding: 16px var(--gutter);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.verbiage-head h2 { font-size: 1.05rem; margin: 0; }
+
+.verbiage-direction,
+.verbiage-source { padding: 0 var(--gutter); color: var(--ink-soft); font-size: .86rem; }
+.verbiage-direction { margin: 14px 0 0; }
+.verbiage-source {
+  margin: 18px 0 0;
+  padding-top: 12px;
+  padding-bottom: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-faint);
+  font-size: .78rem;
+}
+
+#verbiage-body { padding: 0 var(--gutter); }
+
+.verbiage-part { margin-top: 16px; }
+
+.verbiage-ref {
+  margin: 0 0 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .74rem;
+  color: var(--ink-faint);
+}
+
+
+.verbiage-lead { margin: 0 0 6px; color: var(--ink-soft); font-size: .9rem; }
+
+
+.verbiage-spoken {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--gold-deep);
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+
+.verbiage-general {
+  margin-top: 14px;
+  padding: 2px 14px 16px;
+  background: var(--page);
+  border-radius: 10px;
+}
+.verbiage-general-head {
+  margin: 14px 0 0;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+
+.listen {
+  --played: 0%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--page);
+}
+.verbiage-general .listen { background: var(--surface); }
+
+.listen-play {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cardinal-dark);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color .15s ease, transform .15s ease;
+}
+.listen-play:hover { background: var(--cardinal); }
+.listen-play:active { transform: scale(.94); }
+.listen-play:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.listen.playing .listen-play { background: var(--cardinal); }
+
+.listen-main { min-width: 0; }
+.listen-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+}
+.listen-title { font-weight: 700; font-size: .92rem; }
+.listen-sub { color: var(--ink-faint); font-size: .78rem; }
+
+
+.slider.listen-seek {
+  --track-height: 6px;
+  --thumb-size: 16px;
+  display: block;
+}
+@media (pointer: coarse) {
+  .slider.listen-seek { --track-height: 8px; --thumb-size: 24px; }
+}
+.slider.listen-seek::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--gold-deep) 0 var(--played), var(--line-strong) var(--played) 100%);
+}
+.slider.listen-seek::-moz-range-track {
+  background: linear-gradient(to right, var(--gold-deep) 0 var(--played), var(--line-strong) var(--played) 100%);
+}
+.slider.listen-seek::-webkit-slider-thumb { border-width: 2px; }
+.slider.listen-seek::-moz-range-thumb { border-width: 2px; }
+
+.listen-time {
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.listen-credit a { color: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  .listen-play { transition: none; }
+  .listen-play:active { transform: none; }
+}
+
+
+.cue {
+  border-radius: var(--radius);
+  animation: cue-glow 2.4s ease-in-out infinite;
+}
+
+.field.cue {
+  padding: 6px;
+  margin: -6px;
+}
+
+
+
+.slider-row.cue {
+  position: relative;
+  animation: none;
+}
+
+.slider-row.cue::before {
+  content: "";
+  position: absolute;
+  inset: -4px -6px;
+  border-radius: 10px;
+  pointer-events: none;
+  animation: cue-glow 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slider-row.cue::before { animation: none; box-shadow: 0 0 0 3px rgba(241, 190, 72, .45); }
+}
+
+
+.event.cue { border-color: var(--gold-deep); }
+
+@keyframes cue-glow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(202, 160, 66, .45); }
+  50%      { box-shadow: 0 0 0 5px rgba(241, 190, 72, .55); }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .cue { animation: none; box-shadow: 0 0 0 3px rgba(241, 190, 72, .45); }
+}
+
+
+.segmented .segment.band-select {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  text-align-last: center;
+  font-family: inherit;
+  cursor: pointer;
+  padding-right: 22px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 13px) 55%, calc(100% - 8px) 55%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+.segmented .segment.band-select.on { background-color: var(--gold); }
+.segment.band-select option { background: var(--surface); color: var(--ink); font-weight: 400; }
+
+
+.event {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px var(--gutter);
+  display: grid;
+  gap: 10px;
+  transition: border-color .2s ease;
+}
+.event:focus-within { border-color: var(--cardinal); }
+
+
+.event-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+.event-head h2 { grid-area: 1 / 2; font-size: 1rem; }
+.event-head .chip { grid-area: 1 / 3; }
+
+.event-head .event-icon { grid-area: 1 / 1 / 3 / 2; align-self: start; }
+
+.event-head .event-tools {
+  grid-area: 2 / 2 / 3 / -1;
+  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.event-head .event-tools > * { margin-left: 0; }
+
+
+.exempt-toggle.on {
+  background: var(--gold);
+  border-color: var(--gold-deep);
+  color: #2a2205;
+  font-weight: 700;
+}
+
+
+.swap,
+.verbiage-open,
+.chart-toggle,
+.listen-pill,
+.exempt-toggle {
+  min-height: 0;
+  padding: 4px 10px;
+  font-size: .72rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-faint);
+  border-radius: 999px;
+  margin-left: auto;
+}
+.swap:hover,
+.verbiage-open:hover,
+.exempt-toggle:not(.on):hover { border-color: var(--cardinal); color: var(--cardinal); }
+.chart-toggle:not(:disabled):hover { border-color: var(--cardinal); color: var(--cardinal); }
+.chart-toggle:disabled { opacity: .5; cursor: default; }
+.chart-toggle[aria-expanded="true"] { border-color: var(--line-strong); color: var(--ink); }
+
+
+.listen-pill {
+  --played: 0%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 7px;
+  border-color: color-mix(in srgb, var(--cardinal) 55%, var(--line));
+  color: var(--cardinal);
+  font-variant-numeric: tabular-nums;
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--gold) 26%, transparent) 0 var(--played),
+      transparent var(--played) 100%);
+}
+.listen-pill svg { width: 13px; height: 13px; flex: none; }
+.listen-pill:hover { border-color: var(--cardinal); }
+.listen-pill.playing { border-color: var(--gold-deep); color: var(--ink); }
+.listen-pill:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+
+.event-picker {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  background: var(--page);
+  border-radius: 9px;
+}
+.event-picker label {
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+
+.alt-note {
+  border-left: 3px solid var(--gold-deep);
+  background: var(--warn-bg);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.chip {
+  font-weight: 800;
+  font-size: .95rem;
+  font-variant-numeric: tabular-nums;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--page);
+  color: var(--ink-faint);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.chip.filled { background: var(--pass-bg); color: var(--pass); border-color: transparent; }
+.chip.chip-fail { background: var(--fail-bg); color: var(--fail); }
+
+
+.meter {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--page);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: width .28s cubic-bezier(.2, .7, .3, 1), background-color .2s ease;
+}
+.meter.is-pass .meter-fill { background: var(--pass); }
+.meter.is-fail .meter-fill { background: var(--fail); }
+
+
+.meter-mark {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 2px;
+  background: var(--ink);
+  opacity: .45;
+  transform: translateX(-1px);
+}
+
+
+.meter-composite {
+  height: 22px;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  background: var(--page);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .07);
+}
+
+.meter-composite .meter-fill {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .18);
+}
+.scoreboard.is-pass .meter-composite { border-color: var(--pass); }
+.scoreboard.is-fail .meter-composite { border-color: var(--fail); }
+
+.meter-composite .meter-mark {
+  width: 3px;
+  top: -2px;
+  bottom: -2px;
+  opacity: .7;
+  transform: translateX(-1.5px);
+}
+
+
+.meter-composite .meter-mark {
+  background: #fff;
+  opacity: 1;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .55);
+}
+.meter-composite .meter-mark-90 { background: #22c55e; }
+
+
+[data-tier="unsat"] { --tier: #ef4054; --tier-solid: #c8102e; --tier-ink: #fff; --tier-edge: #4a0812; }
+[data-tier="sat"] { --tier: #facc15; --tier-solid: #facc15; --tier-ink: #1b1b1d; --tier-edge: #4d3b00; }
+[data-tier="excellent"] { --tier: #22c55e; --tier-solid: #22c55e; --tier-ink: #0d1f14; --tier-edge: #063d1c; }
+[data-tier="perfect"] { --tier: #f1be48; --tier-solid: #f1be48; --tier-ink: #1b1b1d; --tier-edge: #5a3d00; }
+.scoreboard[data-tier] { border-top-color: var(--tier); }
+.scoreboard[data-tier] .composite {
+  color: var(--tier);
+  -webkit-text-stroke: 3px var(--tier-edge);
+  paint-order: stroke fill;
+}
+.scoreboard[data-tier] .verdict {
+  background: var(--tier-solid);
+  color: var(--tier-ink);
+  box-shadow: 0 0 0 2px var(--tier-edge);
+}
+.scoreboard[data-tier] .meter-composite { border-color: var(--tier); border-width: 2px; }
+.scoreboard[data-tier] .meter-composite .meter-fill {
+  background: var(--tier);
+  box-shadow: inset 0 0 0 1px var(--tier-edge);
+}
+.scoreboard[data-tier="perfect"] .meter-composite .meter-fill {
+  background: linear-gradient(180deg, #ffe9a8, #f1be48 45%, #c8921a);
+}
+.scoreboard[data-tier="perfect"] .composite {
+  background: linear-gradient(180deg, #ffe9a8, #f1be48 50%, #c8921a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0;
+  filter: drop-shadow(0 1px 0 var(--tier-edge)) drop-shadow(0 0 1px var(--tier-edge));
+}
+.tally.tally[data-tier] .tally-score {
+  color: var(--tier);
+  -webkit-text-stroke: 1.5px var(--tier-edge);
+  paint-order: stroke fill;
+}
+
+.meter-legend {
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter-fill { transition: none; }
+}
+
+
+.stepper {
+  display: grid;
+  grid-template-columns: 52px 1fr 52px;
+  gap: 8px;
+  align-items: stretch;
+}
+.stepper input { text-align: center; font-size: 1.15rem; font-weight: 700; }
+
+
+.time-inputs {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.time-inputs input { text-align: center; font-size: 1.15rem; font-weight: 700; }
+.time-colon { font-weight: 800; color: var(--ink-faint); font-size: 1.1rem; }
+
+.measure-row { gap: 12px; }
+
+
+
+.slider-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+
+.field > .slider-row { margin-top: 2px; }
+
+.slider-end {
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.slider {
+  
+  --track-height: 10px;
+  --thumb-size: 28px;
+
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: calc(var(--thumb-size) + 12px);  
+  background: transparent;
+  margin: 0;
+  cursor: pointer;
+  touch-action: pan-y;     
+}
+
+
+@media (pointer: coarse) {
+  .slider {
+    --thumb-size: 38px;
+    --track-height: 12px;
+  }
+  .slider-row { gap: 8px; }
+}
+
+
+.slider::-webkit-slider-runnable-track {
+  height: var(--track-height);
+  border-radius: 999px;
+  background: var(--track-paint,
+    linear-gradient(to right,
+      var(--track-fail) 0 var(--below-minimum, 0%),
+      var(--track-pass) var(--below-minimum, 0%) 100%));
+}
+.slider::-moz-range-track {
+  height: var(--track-height);
+  border-radius: 999px;
+  background: var(--track-paint,
+    linear-gradient(to right,
+      var(--track-fail) 0 var(--below-minimum, 0%),
+      var(--track-pass) var(--below-minimum, 0%) 100%));
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  
+  margin-top: calc((var(--track-height) - var(--thumb-size)) / 2);
+  border-radius: 50%;
+  background: var(--cardinal);
+  border: 3px solid var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .3);
+}
+.slider::-moz-range-thumb {
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--cardinal);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .3);
+}
+
+.slider:focus-visible { outline: none; }
+.slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--gold); }
+.slider:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--gold); }
+
+.range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.range-item {
+  display: grid;
+  gap: 1px;
+  background: var(--page);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+.range-item.muted { opacity: .72; }
+
+.range-caption {
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.range-value {
+  font-size: .95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.range-points {
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.range-empty {
+  grid-column: 1 / -1;
+  font-size: .8rem;
+  color: var(--ink-faint);
+  background: var(--page);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+
+.below-minimum-note {
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--fail);
+  background: var(--fail-bg);
+  border-left: 4px solid var(--fail);
+  border-radius: 7px;
+  padding: 8px 12px;
+  margin: 0;
+}
+
+.not-done {
+  justify-self: start;
+  min-height: 0;
+  padding: 5px 12px;
+  font-size: .78rem;
+  font-weight: 600;
+  border: 1px dashed var(--line-strong);
+  background: transparent;
+  color: var(--ink-faint);
+  border-radius: 999px;
+}
+.not-done:hover { border-color: var(--fail); color: var(--fail); }
+.not-done.on {
+  border-style: solid;
+  border-color: var(--fail);
+  background: var(--fail-bg);
+  color: var(--fail);
+}
+
+.event-tools .not-done { padding: 4px 10px; font-size: .72rem; }
+
+.status-note { font-size: .82rem; color: var(--fail); font-weight: 600; }
+
+
+
+.results { display: grid; gap: var(--gutter); }
+
+.scoreboard { text-align: center; border-top: 5px solid var(--line-strong); }
+.scoreboard.is-pass { border-top-color: var(--pass); }
+.scoreboard.is-fail { border-top-color: var(--fail); }
+
+.scoreboard-label {
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+
+.composite {
+  font-size: 3.6rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.03em;
+  margin: 4px 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict {
+  display: inline-block;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  font-size: .9rem;
+  padding: 7px 18px;
+  border-radius: 999px;
+}
+.is-pass .verdict { background: var(--pass-bg); color: var(--pass); }
+.is-fail .verdict { background: var(--fail-bg); color: var(--fail); }
+
+.band { color: var(--ink-soft); font-size: .85rem; margin-top: 2px; }
+
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.result-actions button { flex: 0 1 240px; max-width: 320px; }
+
+.result-actions { display: grid; grid-template-columns: 1fr 1fr; }
+.result-actions button { max-width: none; }
+.result-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.result-actions button svg { flex: none; }
+.result-actions #share-note { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
+
+
+.exempt-explainer {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--gold-deep);
+  border-radius: 8px;
+  background: var(--warn-bg);
+  text-align: left;
+}
+
+.exempt-headline {
+  margin: 0;
+  font-size: .88rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.exempt-math,
+.exempt-cap {
+  margin: 0;
+  font-size: .78rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+
+.exempt-cap.withheld {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+
+@media screen { .meter-legend, #failures:not(.screen-show) { display: none; } }
+.failures { border-left: 4px solid var(--fail); background: var(--fail-bg); }
+.failures h2 { color: var(--fail); }
+.failures ul { margin-top: 10px; }
+
+#warnings-card { border-left: 4px solid var(--gold-deep); background: var(--warn-bg); }
+#warnings-card ul { margin-top: 10px; }
+
+
+.target-row { grid-template-columns: 1fr auto; align-items: end; }
+
+.plan {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold-deep);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+.plan-kind {
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.plan ul { font-size: .9rem; }
+.plan-total { font-size: .88rem; font-weight: 700; }
+
+
+
+
+.foldable summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.foldable summary::-webkit-details-marker { display: none; }
+.foldable summary h2 { font-size: 1.05rem; }
+.foldable summary::after {
+  content: "▾";
+  color: var(--ink-faint);
+  margin-left: auto;
+}
+.foldable[open] summary::after { content: "▴"; }
+.foldable[open] summary { margin-bottom: 4px; }
+
+.summary-hint { font-size: .8rem; color: var(--ink-faint); }
+
+.reference {
+  border-top: 1px solid var(--line);
+  padding: 12px 0 0;
+  margin-top: 12px;
+  font-size: .86rem;
+}
+.reference-id { font-weight: 700; display: block; margin-bottom: 3px; }
+.reference-text { color: var(--ink-soft); }
+
+
+
+
+footer.d250-foot {
+  margin-top: 12px;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+
+
+@media (min-width: 620px) {
+  .composite { font-size: 4.2rem; }
+  .card { padding: 22px 24px; }
+}
+
+@media (max-width: 400px) {
+  .row { grid-template-columns: 1fr; }
+  .target-row { grid-template-columns: 1fr; }
+  button.secondary { width: 100%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .results { scroll-margin-top: 12px; }
+}
+
+
+
+.tally {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line);
+  z-index: 20;
+}
+
+.tally-inner {
+  max-width: var(--measure);
+  margin: 0 auto;
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  min-height: 46px;
+  padding: 0;
+}
+
+.tally-score {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+.tally.is-pass .tally-score { color: var(--pass); }
+.tally.is-fail .tally-score { color: var(--fail); }
+
+.tally-text { font-size: .84rem; font-weight: 600; color: var(--ink-soft); }
+.tally-go { color: var(--ink-faint); font-size: 1.1rem; }
+
+
+
+.documents { display: grid; gap: 4px; }
+
+.document { border-top: 1px solid var(--line); padding: 14px 0 4px; }
+
+.document-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 8px 12px;
+}
+
+
+@media (max-width: 560px) {
+  .result-actions button { flex: 1 1 0; max-width: none; padding-left: 8px; padding-right: 8px; }
+
+  
+  .measure-row { grid-template-columns: 1fr; }
+
+  .document-head { grid-template-columns: 1fr; }
+  .document-actions { flex-wrap: wrap; }
+}
+
+.document-name { font-weight: 700; font-size: .95rem; }
+.document-note { font-size: .82rem; color: var(--ink-soft); margin-top: 2px; }
+
+.document-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+
+.secondary.small {
+  min-height: 36px;
+  padding: 7px 14px;
+  font-size: .82rem;
+  border-radius: 8px;
+  align-self: start;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+}
+a.secondary.small:hover { border-color: var(--cardinal); color: var(--cardinal); }
+
+
+
+.viewer { margin-top: 12px; }
+.viewer iframe {
+  width: 100%;
+  height: 70vh;
+  min-height: 380px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--page);
+}
+
+
+
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .results.revealed > .card {
+    animation: rise .34s cubic-bezier(.2, .7, .3, 1) both;
+  }
+  .results.revealed > .card:nth-child(2) { animation-delay: .04s; }
+  .results.revealed > .card:nth-child(3) { animation-delay: .08s; }
+  .results.revealed > .card:nth-child(4) { animation-delay: .12s; }
+}
+
+
+.track-body {
+  max-height: none;
+  overflow: visible;
+  padding: 12px 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.track-pickers {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px 16px;
+}
+
+@media (max-width: 620px) {
+  .track-pickers { grid-template-columns: 1fr; }
+}
+
+
+.track-picked {
+  margin: 2px 0 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.track-figure {
+  background: var(--page);
+  border-radius: 8px;
+  padding: 6px 4px;
+}
+
+.track-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+
+.track-surface {
+  fill: none;
+  stroke: var(--oval-surface);
+  stroke-linejoin: round;
+}
+.track-lane {
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: 1;
+}
+.track-arrow {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2.2;
+}
+.track-arrowhead { fill: var(--ink-soft); }
+
+
+.track-tick {
+  stroke-width: 3.5;
+  stroke-linecap: butt;
+}
+.track-tick.track-a-finish,
+.track-tick.track-a-start { stroke: var(--cardinal); }
+.track-tick.track-b-finish,
+.track-tick.track-b-start { stroke: var(--pass); }
+.track-tick.track-a-finish,
+.track-tick.track-b-finish { stroke-dasharray: 3.5 3; }
+
+.track-label {
+  font-size: 11px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--page);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.track-label.track-a-finish,
+.track-label.track-a-start { fill: var(--cardinal); }
+.track-label.track-b-finish,
+.track-label.track-b-start { fill: var(--pass); }
+
+.track-count {
+  fill: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+}
+.track-count-sub { fill: var(--ink); font-size: 11px; }
+.track-count-note { fill: var(--ink-soft); font-size: 10px; }
+
+.track-groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+}
+@media (max-width: 460px) {
+  .track-groups { grid-template-columns: 1fr; }
+}
+
+.track-group h3 {
+  margin: 0 0 3px;
+  font-size: .9rem;
+}
+.track-group-a h3 { color: var(--cardinal); }
+.track-group-b h3 { color: var(--pass); }
+.track-group p {
+  margin: 1px 0;
+  font-size: .8rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+
+.track-confirm {
+  grid-column: 1 / -1;
+  font-size: .82rem;
+  color: var(--ink-soft);
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.track-confirm strong { color: var(--ink); }
+
+
+.track-sheet { display: none; }
+
+
+
+
+
+.print-only { display: none; }
+
+@media print {
+  
+  :root,
+  :root:not([data-theme="light"]),
+  :root[data-theme="dark"],
+  :root[data-theme="light"] {
+    --ink: #000;
+    --ink-soft: #222;
+    --ink-faint: #444;
+    --page: #fff;
+    --surface: #fff;
+    --line: #bbb;
+    --line-strong: #888;
+    --shadow: none;
+
+    
+    --pass: #14643c;
+    --fail: #9c1309;
+    --pass-bg: #fff;
+    --fail-bg: #fff;
+    --warn-bg: #fff;
+  }
+
+  body { background: #fff; color: #000; font-size: 11pt; }
+
+  
+  .cue { animation: none; box-shadow: none; padding: 0; margin: 0; }
+  .slider-row { display: none; }
+  .event-tools { display: none; }
+  .reset-button { display: none; }
+  
+  .altitude-applied { border-left-color: #8a6d1f; background: #fff; }
+  
+  .exempt-explainer { border-left-color: #8a6d1f; background: #fff; }
+  .exempt-headline, .exempt-math, .exempt-cap { color: #000; }
+
+  .masthead {
+    background: none;
+    color: #000;
+    border-bottom: 2px solid #000;
+    padding: 0 0 8pt;
+  }
+  .masthead h1 { font-size: 16pt; }
+  .tagline { display: none; }
+  .source-line {
+    color: #000;
+    border-top: none;
+    padding: 6pt 0 0;
+    font-size: 8.5pt;
+  }
+  
+  .source-line strong { color: #000; }
+  .mark { width: 34pt; height: 35pt; }
+
+  main { padding: 0; gap: 10pt; max-width: none; }
+  .card {
+    border: 1px solid #999;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 8pt 10pt;
+    break-inside: avoid;
+  }
+
+  
+  form#assessment,
+  .tally,
+  .swap,
+  .not-done,
+  .event-picker,
+  .documents,
+  .result-actions,
+  .breakdown,
+  #aim-card,
+  #proctor-card,
+  .foldable,
+  .footer-patch { display: none !important; }
+
+  .print-only { display: block; }
+  .print-caveat {
+    border: 1px solid #000;
+    padding: 4pt 7pt;
+    font-size: 8.5pt;
+    line-height: 1.35;
+    font-weight: 700;
+  }
+
+  
+  .scoreboard,
+  .scoreboard.is-pass,
+  .scoreboard.is-fail { border-top: 3px solid #000; text-align: left; }
+  .meter-composite,
+  .scoreboard.is-pass .meter-composite,
+  .scoreboard.is-fail .meter-composite { border-color: #000; }
+  .composite { font-size: 30pt; color: #000; }
+  .scoreboard-label, .band, .meter-legend, .gap-line { color: #000; }
+  .verdict {
+    background: none !important;
+    color: #000 !important;
+    border: 1.5pt solid #000;
+    padding: 2pt 8pt;
+  }
+  .meter { border: 1px solid #000; height: 10pt; }
+  .meter-fill { background: #000 !important; }
+  .meter-mark { background: #fff; width: 2pt; opacity: 1; }
+  
+  .scoreboard[data-tier] .composite {
+    color: #000 !important; background: none !important;
+    -webkit-text-stroke: 0; filter: none;
+  }
+  .scoreboard[data-tier] .verdict { box-shadow: none; }
+  .scoreboard[data-tier] { border-top-color: #000; }
+  .scoreboard[data-tier] .meter-composite { border-color: #000; border-width: 1px; }
+  .meter-composite .meter-mark { box-shadow: none; }
+  .meter-composite .meter-mark-90 { background: #fff; border-left: 1pt dashed #000; }
+
+  .failures { border-left: 3pt solid #000; background: none; }
+  .failures h2 { color: #000; }
+
+  
+  .print-summary { margin-top: 8pt; }
+
+  .print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.5pt;
+  }
+  .print-table th,
+  .print-table td {
+    padding: 3.5pt 6pt;
+    text-align: left;
+    vertical-align: baseline;
+    border-bottom: .5pt solid #999;
+  }
+  .print-table th {
+    font-size: 8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    border-bottom: 1pt solid #000;
+  }
+  
+  .print-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .print-table td:first-child { font-weight: 600; }
+  .print-table tfoot .print-total td {
+    border-top: 1pt solid #000;
+    border-bottom: none;
+    font-weight: 700;
+  }
+
+  .print-printed {
+    margin-top: 6pt;
+    font-size: 8pt;
+    color: #444;
+  }
+
+  
+  .print-only.print-pace {
+    --oval-surface: #e2e2e2;
+    --pace-accent: #006186;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 10pt;
+    padding-top: 4pt;
+    border-top: 1pt solid #000;
+    break-inside: avoid;
+  }
+  .print-only.print-pace:empty { display: none; }
+  .print-pace-title { font-size: 10pt; margin: 0 0 2pt; }
+  .print-pace-goal { margin: 0; font-size: 9pt; }
+  .print-pace-lap { margin: 1pt 0; font-size: 13pt; font-weight: 800; }
+  .print-pace-working { margin: 0; font-size: 8.5pt; line-height: 1.35; }
+  .print-pace .track-svg { max-height: 30mm; }
+  .print-pace .track-lane { stroke: #444; }
+  .print-pace .track-arrow { stroke: #444; }
+  .print-pace .track-arrowhead { fill: #444; }
+  .print-pace .track-label { stroke: #fff; }
+  .print-pace .track-count { fill: #000; font-size: 24px; }
+  .print-pace .pace-opening-label { font-size: 16px; }
+  .print-pace .track-label { font-size: 15px; stroke-width: 4px; }
+
+  
+  main { gap: 5pt; }
+  .card { padding: 6pt 8pt; break-inside: avoid; }
+  .composite { font-size: 23pt; margin: 2pt 0 4pt; }
+  .scoreboard-label { font-size: 7.5pt; }
+  .verdict { padding: 1.5pt 7pt; font-size: 8.5pt; }
+  .band { font-size: 8.5pt; }
+  .meter { height: 7pt; margin-top: 4pt; }
+  .meter-legend { margin-top: 4pt; font-size: 8.5pt; }
+  .exempt-explainer { margin-top: 6pt; padding: 5pt 7pt; gap: 2pt; }
+  .exempt-headline { font-size: 8.5pt; line-height: 1.35; }
+  .exempt-math, .exempt-cap { font-size: 7.5pt; line-height: 1.35; }
+  .award-line, .gap-line { font-size: 8.5pt; margin-top: 5pt; padding: 4pt 7pt; }
+  .failures ul, #warnings-card ul { margin-top: 4pt; font-size: 8.5pt; }
+  .failures li, #warnings-card li { line-height: 1.35; }
+  .failures h2, #warnings-card h2 { font-size: 9.5pt; }
+  .masthead { padding: 0 0 4pt; }
+  .masthead h1 { font-size: 13pt; }
+  .mark { width: 24pt; height: 25pt; }
+
+  
+  .motto,
+  .created-by { display: none !important; }
+  footer { padding: 5pt 0 0; font-size: 7.5pt; }
+  .footer-note { font-size: 8pt; }
+  .source-line { font-size: 7.5pt; padding: 4pt 0 0; line-height: 1.4; }
+
+
+  footer { border-top: 1px solid #999; padding: 8pt 0 0; }
+  .motto, .footer-note, .created-by { color: #000; }
+
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 8pt; word-break: break-all; }
+
+  
+  @page { margin: 10mm; }
+
+  
+  body.printing-track > main > *,
+  body.printing-track > footer { display: none !important; }
+  body.printing-track #track-print { display: block !important; }
+
+  
+  body.printing-track {
+    --oval-surface: #e2e2e2;
+    --cardinal: #a8102a;
+    --pass: #13603a;
+  }
+  .track-sheet .track-figure { background: none; padding: 0; }
+  .track-sheet .track-lane { stroke: #444; }
+  .track-sheet .track-arrow { stroke: #444; }
+  .track-sheet .track-arrowhead { fill: #444; }
+  .track-sheet .track-label { stroke: #fff; }
+  .track-sheet .track-count { fill: #000; }
+  .track-sheet .track-count-sub,
+  .track-sheet .track-count-note { fill: #222; }
+
+  .track-sheet-title {
+    font-size: 17pt;
+    margin: 0;
+  }
+  .track-sheet-sub {
+    margin: 2pt 0 6pt;
+    font-size: 10pt;
+    color: #222;
+  }
+  .track-sheet .track-svg { max-height: 118mm; }
+  
+  @media (orientation: landscape) {
+    .track-sheet .track-svg { max-height: 84mm; }
+  }
+  .track-sheet { break-inside: avoid; }
+  .track-sheet .track-groups {
+    margin-top: 6pt;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6pt 16pt;
+  }
+  .track-sheet .track-group h3 { font-size: 11pt; margin: 0 0 2pt; }
+  .track-sheet .track-group p { font-size: 9.5pt; margin: 1pt 0; color: #000; }
+  .track-sheet .track-group-a h3 { color: #a8102a; }
+  .track-sheet .track-group-b h3 { color: #13603a; }
+  .track-sheet .track-confirm {
+    grid-column: 1 / -1;
+    border-top: 1pt solid #000;
+    padding-top: 5pt;
+    font-size: 10pt;
+    color: #000;
+  }
+  .track-sheet-note {
+    margin: 7pt 0 0;
+    font-size: 8.5pt;
+    line-height: 1.45;
+    color: #222;
+  }
+  .track-sheet-printed {
+    margin: 6pt 0 0;
+    font-size: 8pt;
+    color: #444;
+  }
+}
+
+
+.bfa {
+  display: grid;
+  gap: 10px;
+  padding: 14px var(--gutter);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: border-color .2s ease;
+}
+.bfa:focus-within { border-color: var(--cardinal); }
+.bfa .event-head { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+
+
+.bfa.idle .event-icon,
+.bfa.idle .bfa-title,
+.bfa.idle .chip { opacity: .5; }
+.bfa.idle .bfa-trigger {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-weight: 400;
+  font-size: .8rem;
+  color: var(--ink-faint);
+}
+
+
+.bfa:is(.open, :not(.open)) { padding: 8px 12px; gap: 6px; }
+.bfa:is(.open, :not(.open)) .event-icon { width: 34px; height: 34px; grid-row: 1; }
+.bfa:is(.open, :not(.open)) .event-icon svg { width: 22px; height: 22px; }
+.bfa:is(.open, :not(.open)) .bfa-title { font-size: .95rem; }
+.bfa:is(.open, :not(.open)) .chip { padding: 3px 10px; font-size: .85rem; min-width: 108px; text-align: center; }
+
+.bfa:not(.open) .event-tools > :not(.bfa-method),
+.bfa:not(.open) .bfa-trigger,
+.bfa:not(.open) #bfa-method-hint,
+.bfa:not(.open) .bfa-fields .hint,
+.bfa:not(.open) .bfa-result,
+.bfa:not(.open) .bfa-note { display: none; }
+
+
+.bfa.open {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: 12px;
+  align-items: center;
+}
+.bfa.open > .event-head,
+.bfa.open > .bfa-body { display: contents; }
+
+.bfa.open { row-gap: 6px; }
+.bfa.open .bfa-fields { grid-row: 3; grid-column: 1 / -1; }
+.bfa.open .bfa-fields .hint { display: none; }
+.bfa.open > .event-head > .event-tools { grid-row: 2; }
+.bfa:is(.open, :not(.open)) .bfa-method { padding: 3px 10px; font-size: .75rem; }
+.bfa-method:disabled { opacity: .45; cursor: default; }
+.bfa.open > .bfa-trigger,
+.bfa.open > .bfa-body > :not(.bfa-fields) { grid-column: 1 / -1; }
+.bfa.open > .event-head > .event-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.bfa:is(.open, :not(.open)) .bfa-body { gap: 6px; }
+
+.bfa.idle .bfa-fields { opacity: .45; }
+.bfa:is(.open, :not(.open)) .bfa-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 20px;
+}
+.bfa:is(.open, :not(.open)) .bfa-fields .field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "label slider input";
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.bfa:is(.open, :not(.open)) .bfa-fields .field[hidden] { display: none; }
+.bfa:is(.open, :not(.open)) .bfa-fields label {
+  grid-area: label;
+  margin: 0;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.bfa:is(.open, :not(.open)) .bfa-fields .fine-box { grid-area: input; }
+.bfa:is(.open, :not(.open)) .bfa-fields input[type="number"] {
+  width: 64px;
+  min-height: 0;
+  height: 36px;
+  padding: 4px 8px;
+  font-size: .95rem;
+  text-align: center;
+}
+.bfa:is(.open, :not(.open)) .bfa-fields .slider-row { grid-area: slider; gap: 6px; margin: 0; }
+.bfa:is(.open, :not(.open)) .slider { --thumb-size: 26px; --track-height: 9px; }
+.bfa:is(.open, :not(.open)) .slider-end { font-size: .68rem; }
+@media (max-width: 560px) {
+  .bfa:is(.open, :not(.open)) .bfa-fields .field {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "label input" "slider slider";
+    gap: 4px 8px;
+  }
+}
+
+.bfa-title { margin: 0; font-size: 1rem; }
+
+.bfa-trigger { margin: 0; line-height: 1.5; }
+
+.bfa-body {
+  display: grid;
+  gap: 10px;
+}
+
+
+.bfa-method,
+.bfa-who,
+.bfa-optional {
+  min-height: 0;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: .72rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-faint);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.bfa-method:not(.on):hover,
+.bfa-who:not(.on):hover,
+.bfa-optional:hover { border-color: var(--cardinal); color: var(--cardinal); }
+
+.bfa-who-set {
+  display: inline-flex;
+}
+.bfa-who-set .bfa-who:first-child { border-radius: 999px 0 0 999px; }
+.bfa-who-set .bfa-who:last-child { border-radius: 0 999px 999px 0; margin-left: -1px; }
+.bfa-who.on {
+  background: var(--gold);
+  border-color: var(--gold-deep);
+  color: #2a2205;
+  font-weight: 700;
+}
+.bfa-method.on {
+  background: var(--gold);
+  border-color: var(--gold-deep);
+  color: #2a2205;
+  font-weight: 700;
+}
+
+.bfa-fields {
+  gap: 10px;
+}
+
+.bfa-result {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--page);
+}
+
+.bfa-verdict {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.bfa-verdict.pass { color: var(--pass); }
+.bfa-verdict.fail { color: var(--fail); }
+
+.bfa-working {
+  margin: 0;
+  font-size: .76rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.bfa-note {
+  margin: 0;
+  font-size: .76rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+
+
+
+
+.pace {
+  display: grid;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.pace-field label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.pace-readout {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--page);
+}
+
+.pace-label {
+  margin: 0;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.pace-value {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.pace-working {
+  margin: 2px 0 0;
+  font-size: .78rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.pace-partial {
+  margin: 6px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-size: .72rem;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+
+.custom-lap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.custom-lap label {
+  margin: 0;
+  font-size: .76rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.custom-lap input {
+  width: 6rem;
+  flex: 0 0 auto;
+}
+
+.custom-lap select {
+  width: auto;
+  flex: 0 0 auto;
+  padding: 8px 10px;
+}
+
+
+.course-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.course-toggles .secondary.on {
+  border-color: var(--gold);
+  color: var(--ink);
+}
+
+
+.pace-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: var(--pace-bg);
+  border: 1px solid var(--pace-accent);
+  border-left-width: 4px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pace-bar:hover { background: color-mix(in srgb, var(--pace-accent) 22%, transparent); }
+.pace-bar:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.pace-bar-title { font-weight: 800; font-size: .95rem; }
+.pace-bar-hint { grid-column: 1; font-size: .8rem; color: var(--ink-soft); }
+.pace-bar-chevron {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--pace-accent);
+  font-size: 1rem;
+  transition: transform .15s ease;
+}
+.pace-bar.on .pace-bar-chevron { transform: rotate(180deg); }
+
+
+#track-inline { gap: 0; }
+.pace-bar.on { border-radius: 8px 8px 0 0; }
+.pace-bar.on + .track-body {
+  border: 1px solid var(--pace-accent);
+  border-left-width: 4px;
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  background: color-mix(in srgb, var(--pace-accent) 7%, var(--surface));
+  padding-left: 11px;   
+}
+@media (prefers-reduced-motion: reduce) {
+  .pace-bar-chevron { transition: none; }
+}
+
+
+
+#share-note {
+  flex: 1 1 100%;
+  word-break: break-all;
+  text-align: center;
+}
+
+
+.breakdown {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.breakdown-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "name points" "measured points";
+  align-items: center;
+  column-gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 2px;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  cursor: pointer;
+}
+.breakdown-row:hover .breakdown-name { text-decoration: underline; }
+.breakdown-row:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.breakdown-name { grid-area: name; font-weight: 700; font-size: .9rem; }
+.breakdown-measured { grid-area: measured; font-size: .8rem; color: var(--ink-soft); }
+.breakdown-points {
+  grid-area: points;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--pass);
+}
+.breakdown-row.is-fail .breakdown-points { color: var(--fail); }
+.breakdown-row.is-exempt .breakdown-points { color: var(--ink-soft); }
+
+
+.pace-figure { margin-top: 10px; }
+.pace-opening {
+  fill: none;
+  stroke: var(--pace-accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.track-tick.track-pace-start { stroke: var(--pace-accent); }
+.track-tick.track-pace-finish { stroke: var(--ink); stroke-dasharray: 3.5 3; }
+.track-label.track-pace-start { fill: var(--pace-accent); }
+.track-label.track-pace-finish { fill: var(--ink); }
+.pace-opening-label { fill: var(--pace-accent); font-size: 11px; font-weight: 700; }
+
+
+.pace-figure .track-count { font-size: 24px; }
+.pace-figure .pace-opening-label { font-size: 16px; }
+.pace-figure .track-label { font-size: 15px; stroke-width: 4px; }
+
+
+.event-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--page);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.event-icon-svg {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.event-icon-svg .icon-head { fill: currentColor; stroke: none; }
+.event-icon-svg .icon-thin { stroke-width: 2; }
+.event-icon-svg .icon-floor { stroke-width: 1.6; opacity: .5; }
+.event-icon-svg .icon-accent { stroke: var(--pace-accent); }
+
+
+button.event-icon {
+  min-height: 0;
+  padding: 0;
+  font: inherit;
+  position: relative;
+}
+button.event-icon:disabled { cursor: default; opacity: 1; }
+button.event-icon.can-swap { cursor: pointer; }
+button.event-icon.can-swap::after {
+  content: "\21C4";
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #2a2205;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  border: 2px solid var(--surface);
+}
+button.event-icon.can-swap:hover,
+button.event-icon.can-swap[aria-expanded="true"] { border-color: var(--gold); }
+button.event-icon.can-swap:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+
+.event-options { display: grid; gap: 6px; }
+.event-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 12px 6px 6px;
+  text-align: left;
+  font-size: .9rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.event-option:hover { border-color: var(--gold); }
+.event-option[aria-pressed="true"] {
+  border-color: var(--gold);
+  box-shadow: inset 4px 0 0 var(--gold);
+}
+.event-option-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--page);
+}
+.event-option-icon .event-icon-svg { width: 32px; height: 32px; }
+
+
+.score-wait { display: none; }
+
+@media screen and (min-width: 1180px) {
+  main {
+    max-width: 76rem;
+    
+    grid-template-columns: minmax(0, calc(var(--measure) + 5rem)) minmax(340px, 1fr);
+    align-items: start;
+  }
+  main > * { grid-column: 1; }
+  main > #results,
+  main > .score-wait {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    position: sticky;
+    top: calc(var(--d250-bar-h, 42px) + var(--gutter));
+    max-height: calc(100vh - var(--d250-bar-h, 42px) - 2 * var(--gutter));
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border-radius: var(--radius);
+  }
+  main > #results { padding-bottom: 2px; }
+  #results:not([hidden]) ~ .score-wait { display: none; }
+  #results[hidden] ~ .score-wait { display: grid; }
+  .tally { display: none !important; }
+}
+
+.score-wait {
+  gap: 6px;
+  text-align: center;
+  color: var(--ink-faint);
+  padding: 28px var(--gutter);
+}
+.score-wait .score-wait-num {
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--line-strong);
+}
+.score-wait p { font-size: .88rem; }
+
+
+@media (max-width: 400px) {
+  
+  .row.about-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .about-row .segment { font-size: .78rem; padding: 8px 2px; white-space: nowrap; }
+  .about-row .sex-glyph { display: none; }
+}
+@media (max-width: 560px) {
+  
+  .event-head .event-tools { grid-area: 2 / 1 / 3 / -1; }
+  .event-head .event-icon { grid-area: 1 / 1 / 2 / 2; }
+  .opening { padding: 10px; }
+}
+
+
+.course-subhead {
+  margin: 18px 0 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+
+.events-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 0 8px;
+}
+
+.more-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.more-toggle:hover { border-color: var(--cardinal); color: var(--cardinal); }
+.more-toggle:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.more-toggle svg { transition: transform .2s ease; }
+.event.open .more-toggle svg { transform: rotate(180deg); }
+.event-head .more-toggle { grid-area: 1 / 4; }
+.event.open .event-head { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+
+.event:is(.open, :not(.open)) {
+  grid-template-columns: auto auto minmax(0, 1fr) auto 32px auto auto;
+  grid-template-areas:
+    "icon name slider input listen chip more"
+    "bar  bar  bar    bar   bar    bar  bar";
+  align-items: center;
+  gap: 6px 8px;
+  padding: 8px 12px;
+}
+.event:not(.open) + .event { margin-top: -2px; }
+.event:is(.open, :not(.open)) > .event-head,
+.event:not(.open) .event-tools { display: contents; }
+.event:is(.open, :not(.open)) .event-icon { grid-area: icon; width: 34px; height: 34px; }
+.event:is(.open, :not(.open)) .event-icon svg { width: 22px; height: 22px; }
+.event:is(.open, :not(.open)) h2 { grid-area: name; font-size: .95rem; min-width: 0; }
+.event:is(.open, :not(.open)) .chip { grid-area: chip; padding: 3px 10px; font-size: .85rem;
+  
+  min-width: 92px; text-align: center; }
+.event:is(.open, :not(.open)) .more-toggle { grid-area: more; }
+.event:not(.open) .listen-pill {
+  grid-area: listen;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+.event:not(.open) .listen-pill span { display: none; }
+.event:not(.open) .event-tools > :not(.listen-pill) { display: none; }
+.event:is(.open, :not(.open)) .meter { grid-area: bar; height: 3px; margin: 0; }
+.event:is(.open, :not(.open)) > .stepper,
+.event:is(.open, :not(.open)) > .time-inputs,
+.event:is(.open, :not(.open)) > .measure-row { grid-area: input; justify-self: end; }
+
+
+.event:not(.open) > :not(.event-head, .meter, .alt-note, .event-picker, .stepper,
+  .time-inputs, .measure-row, .slider-row) {
+  display: none;
+}
+.event:is(.open, :not(.open)) > .alt-note,
+.event:is(.open, :not(.open)) > .event-picker { grid-column: 1 / -1; }
+
+
+.event.open > .event-head > .event-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  grid-column: 1 / -1;
+  
+  grid-row: bar-end / span 1;
+  margin: 4px 0 0;
+}
+.event.open > :not(.event-head, .meter, .stepper, .time-inputs, .measure-row, .slider-row, .sum-readout) {
+  grid-column: 1 / -1;
+}
+.event.open .measure-row .field > :not(label, .fine-box, .slider-row) { display: none; }
+
+
+.event:is(.open, :not(.open)) input[type="number"] {
+  width: 64px;
+  min-height: 0;
+  height: 36px;
+  padding: 4px 8px;
+  font-size: .95rem;
+  text-align: center;
+}
+.event:is(.open, :not(.open)) .time-inputs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.event:is(.open, :not(.open)) .time-inputs input { width: 42px; }
+.event:is(.open, :not(.open)) .measure-row {
+  display: flex;
+  gap: 8px;
+}
+.event:is(.open, :not(.open)) .measure-row input[type="number"] { width: 64px; }
+
+
+.event:is(.open, :not(.open)) > .slider-row {
+  grid-area: slider;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 4px;
+}
+
+.event:is(.open, :not(.open)) .slider { --thumb-size: 26px; --track-height: 9px; }
+.event:is(.open, :not(.open)) .slider-end { font-size: .68rem; }
+
+
+.event[data-component="body_composition"]:is(.open, :not(.open)) {
+  grid-template-columns: auto minmax(0, 1fr) 32px auto auto;
+  grid-template-areas:
+    "icon name  listen chip more"
+    "row  row   row    row  row"
+    "bar  bar   bar    bar  bar";
+}
+.event[data-component="body_composition"]:is(.open, :not(.open)) > .measure-row {
+  grid-area: row;
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 20px;
+}
+.event:is(.open, :not(.open)) .measure-row .field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "label slider input";
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.event:is(.open, :not(.open)) .measure-row .field > label {
+  grid-area: label;
+  margin: 0;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.event:is(.open, :not(.open)) .measure-row .field > .fine-box { grid-area: input; }
+.event:is(.open, :not(.open)) .measure-row .field > .slider-row { grid-area: slider; margin: 0; gap: 6px; }
+.event:not(.open) .measure-row .field > :not(label, .fine-box, .slider-row) { display: none; }
+
+@media (max-width: 560px) {
+  .event:is(.open, :not(.open)) {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "icon   name   chip   more"
+      "icon   input  listen listen"
+      "slider slider slider slider"
+      "bar    bar    bar    bar";
+  }
+  .event[data-component="body_composition"]:is(.open, :not(.open)) {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "icon name   chip   more"
+      "row  row    row    listen"
+      "bar  bar    bar    bar";
+  }
+  .event[data-component="body_composition"]:is(.open, :not(.open)) > .measure-row {
+    grid-template-columns: 1fr;
+  }
+  .event:is(.open, :not(.open)) .measure-row .field {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "label input" "slider slider";
+    gap: 4px 8px;
+  }
+  .event[data-component="body_composition"]:not(.open) .listen-pill { align-self: start; }
+  .event:is(.open, :not(.open)) .event-icon { align-self: start; }
+  .event:not(.open) .listen-pill { justify-self: end; }
+  .event:is(.open, :not(.open)) > .stepper,
+  .event:is(.open, :not(.open)) > .time-inputs,
+  .event:is(.open, :not(.open)) > .measure-row { justify-self: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more-toggle svg { transition: none; }
+}
+
+
+.d250-head.masthead .d250-head-in { padding-top: 8px; padding-bottom: 8px; gap: 10px; }
+.d250-head.masthead .d250-head-icon { width: 36px; height: 36px; border-radius: 10px; }
+.d250-head.masthead .d250-eyebrow { display: none; }
+.d250-head.masthead h1 { font-size: 1.2rem; margin: 0; }
+.d250-head.masthead .d250-head-sub {
+  margin: 0; font-size: .78rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+form#assessment > .about-row { gap: 10px; }
+.about-row .field { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.about-row .segmented { padding: 3px; gap: 4px; border-radius: 9px; }
+.about-row .segment { min-height: 32px; padding: 5px 6px; font-size: .85rem; }
+.about-row .sex-glyph { font-size: 1.4em; }
+.opening { margin: 0; padding: 5px 6px 5px 12px; gap: 6px 10px; }
+.opening-text { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.opening-title { font-size: .85rem; }
+.opening .hint { font-size: .74rem; margin: 0; }
+.opening .event-tools { gap: 6px; }
+.events-bar { margin-top: 2px; }
+.events-bar-tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+.reset-button.reset-top {
+  width: auto;
+  min-height: 0;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: .78rem;
+  box-shadow: none;
+}
+@media (max-width: 560px) {
+  .d250-head.masthead .d250-head-sub { display: none; }
+  .about-row .field { grid-template-columns: 1fr; gap: 4px; }
+  .about-row .label-text { font-size: .78rem; }
+  .opening .hint { display: none; }
+  .opening { flex-wrap: nowrap; padding-left: 10px; }
+  .opening-title { white-space: nowrap; font-size: .8rem; }
+  .opening .event-tools { flex-wrap: nowrap; flex: none; }
+}
+@media print { .reset-top { display: none; } }
+
+
+@media (max-width: 560px) {
+  .chart-pic figcaption { flex-wrap: wrap; }
+  .chart-pic-what {
+    flex: 1 1 100%;
+    line-height: 1.3;
+    min-height: 2.6em;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+@media (max-width: 560px) {
+  
+  #field-age .segmented { grid-template-columns: auto minmax(0, 1fr); }
+  #field-age .segment[data-band] { padding-left: 8px; padding-right: 8px; }
+  form#assessment > .row.about-row { grid-template-columns: 1.3fr 1fr; }
+  .segmented .segment.band-select { font-size: .8rem; }
+  .segmented .segment.band-select {
+    padding: 5px 16px 5px 4px;
+    background-position: calc(100% - 11px) 55%, calc(100% - 6px) 55%;
+    background-size: 4px 4px, 4px 4px;
+  }
+}
+
+
+.hamr-pacing { display: grid; gap: 8px; margin-top: 4px; }
+.hamr-pacing .listen { margin-top: 10px; }
+.hamr-download { justify-self: start; text-decoration: none; }
+
+
+@media (pointer: coarse) {
+  .event:is(.open, :not(.open)) .slider,
+  .bfa:is(.open, :not(.open)) .slider { --thumb-size: 34px; --track-height: 12px; }
+  .slider { height: calc(var(--thumb-size) + 18px); }
+}
+
+
+.fine-group {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  align-items: stretch;
+  gap: 6px;
+}
+.time-inputs.fine-group { grid-template-columns: 46px minmax(0, 1fr) auto minmax(0, 1fr) 46px; }
+.time-inputs.fine-group .time-colon { align-self: center; }
+.fine-step {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.fine-step:hover:not(:disabled) { border-color: var(--cardinal); color: var(--cardinal); }
+.fine-step:active:not(:disabled) { background: var(--surface); }
+.fine-step:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.fine-step:disabled { opacity: .3; cursor: default; }
+
+.event:is(.open, :not(.open)) .fine-group,
+.bfa:is(.open, :not(.open)) .fine-group {
+  display: grid;
+  grid-template-columns: 28px auto 28px;
+  gap: 3px;
+}
+.event:is(.open, :not(.open)) .time-inputs.fine-group { grid-template-columns: 28px auto auto auto 28px; }
+.event:is(.open, :not(.open)) input[type="number"] { padding: 4px 2px; }
+.event:is(.open, :not(.open)) .fine-step,
+.bfa:is(.open, :not(.open)) .fine-step { height: 36px; }
+.event:is(.open, :not(.open)) .fine-step svg,
+.bfa:is(.open, :not(.open)) .fine-step svg { width: 18px; height: 18px; }
+@media (pointer: coarse) {
+  .event:is(.open, :not(.open)) .fine-group,
+  .bfa:is(.open, :not(.open)) .fine-group { grid-template-columns: 42px auto 42px; }
+  .event:is(.open, :not(.open)) .time-inputs.fine-group { grid-template-columns: 42px auto auto auto 42px; }
+  .event:is(.open, :not(.open)) .fine-step,
+  .bfa:is(.open, :not(.open)) .fine-step { height: 42px; }
+  .event:is(.open, :not(.open)) .fine-group input[type="number"],
+  .bfa:is(.open, :not(.open)) .fine-group input[type="number"] { height: 42px; }
+}
+@media print { .fine-step { display: none !important; } }
+
+
+.event:is(.open, :not(.open)) .measure-row .field > .slider-row[hidden] { display: grid !important; visibility: hidden; }
+
+@media (min-width: 561px) { .event:is(.open, :not(.open)) .label-unit { display: none; } }
+
+@media (min-width: 561px) {
+  .event:is(.open, :not(.open)):not([data-component="body_composition"]) h2 { width: 8rem; line-height: 1.15; }
+}
+.fine-group input[type="number"] { text-align: center; }
+
+
+@media (min-width: 561px) {
+  .event[data-component="body_composition"]:is(.open, :not(.open)) > .measure-row,
+  .bfa:is(.open, :not(.open)) .bfa-fields {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .event:is(.open, :not(.open)) .measure-row .field,
+  .bfa:is(.open, :not(.open)) .bfa-fields .field {
+    grid-template-columns: calc(34px + 8rem) minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .event:is(.open, :not(.open)) .label-unit { display: inline; }
+}
+
+@container form (min-width: 720px) {
+  .event[data-component="body_composition"]:is(.open, :not(.open)) > .measure-row,
+  .bfa:is(.open, :not(.open)) .bfa-fields { padding-right: 180px; }
+}
+
+
+.sum-readout { display: none; }
+@container form (min-width: 720px) {
+  .event[data-component="body_composition"],
+  .bfa { position: relative; }
+  .event[data-component="body_composition"]:is(.open, :not(.open)) > .sum-readout,
+  .bfa:is(.open, :not(.open)) > .sum-readout {
+    position: absolute;
+    right: 12px;
+    width: 168px;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .event[data-component="body_composition"]:is(.open, :not(.open)) > .sum-readout { top: 53px; height: 78px; }
+  
+  .bfa.open > .sum-readout { grid-row: 3 / 4; }
+  .bfa:not(.open) > .sum-readout { grid-row: 2 / 3; }
+  .bfa:is(.open, :not(.open)) > .sum-readout { grid-column: 1 / -1; bottom: 0; height: 78px; }
+  .sum-readout b { font-size: 2.1rem; font-weight: 800; color: var(--ink); }
+  .sum-readout span {
+    margin-top: 4px;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .sum-readout.empty b { color: var(--ink-faint); }
+  .sum-readout.over b,
+  .sum-readout.fail b { color: var(--fail); }
+  .sum-readout.pass b { color: var(--pass, #4caf6e); }
+  .bfa.idle > .sum-readout { opacity: .45; }
+}
+@media print { .sum-readout { display: none !important; } }
+
+
+form#assessment { container: form / inline-size; }
+@media (min-width: 561px) {
+  @container form (max-width: 719.98px) {
+    .event:is(.open, :not(.open)):not([data-component="body_composition"]) {
+      grid-template-columns: auto minmax(0, 1fr) auto 32px auto auto;
+      grid-template-areas:
+        "icon   name   input  listen chip   more"
+        "slider slider slider slider slider slider"
+        "bar    bar    bar    bar    bar    bar";
+    }
+    .event:is(.open, :not(.open)):not([data-component="body_composition"]) h2 { width: auto; }
+    .event:is(.open, :not(.open)) > .slider-row { padding: 0 2px; }
+    .event:is(.open, :not(.open)) .measure-row .field,
+    .bfa:is(.open, :not(.open)) .bfa-fields .field { grid-template-columns: 7.5rem minmax(0, 1fr) auto; }
+  }
+}
+
+
+form#assessment > .row.about-row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto; }
+.about-row .segment { white-space: nowrap; }
+#field-who .segment { padding-left: 10px; padding-right: 10px; }
+@media (max-width: 560px) {
+  form#assessment > .row.about-row { grid-template-columns: 1.3fr 1fr; }
+  #field-who { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); }
+}
+@container form (max-width: 719.98px) {
+  form#assessment > .row.about-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  #field-who { grid-column: 1 / -1; justify-self: start; }
+}
+</style>
+<style>
+
+
+@view-transition { navigation: auto; }
+
+::view-transition-old(root) { animation: d250-out .2s ease both; }
+::view-transition-new(root) { animation: d250-in .34s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes d250-out { to { opacity: 0; transform: scale(.985); } }
+@keyframes d250-in  { from { opacity: 0; transform: translateY(12px); } }
+
+
+.d250-bar { view-transition-name: d250-bar; }
+::view-transition-group(d250-bar) { animation-duration: .3s; }
+
+
+html { caret-color: transparent; cursor: default; }
+input, textarea, select, [contenteditable]:not([contenteditable="false"]) { caret-color: auto; }
+textarea, [contenteditable]:not([contenteditable="false"]),
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=image]) { cursor: text; }
+
+
+
+:root { --d250-bar-h: 42px; }
+.d250-bar {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: 10px;
+  min-height: 40px; margin: 0; padding: 6px 16px;
+  background: #16161a; color: #ececee;
+  border-bottom: 2px solid #c8102e;
+  font: 600 13px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  letter-spacing: 0; text-decoration: none; text-align: left;
+  box-sizing: border-box;
+}
+.d250-bar * { box-sizing: border-box; }
+.d250-bar img { width: 26px; height: 26px; flex: none; display: block; }
+.d250-bar .d250-name { color: #f1be48; font-weight: 800; letter-spacing: .02em; }
+.d250-bar .d250-sub { color: #b2b3b8; font-weight: 600; }
+.d250-bar .d250-all {
+  order: -1; 
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px 5px 8px; border-radius: 999px; border: 1px solid #46464f;
+  color: #ececee; font-weight: 700; font-size: 12px; white-space: nowrap;
+  transition: background .2s, border-color .2s;
+}
+.d250-bar .d250-all svg { transition: transform .25s cubic-bezier(.2, .7, .2, 1); }
+.d250-bar:hover .d250-all { background: #c8102e; border-color: #c8102e; }
+.d250-bar:hover .d250-all svg { transform: translateX(-3px); }
+.d250-bar:focus-visible { outline: 3px solid #f1be48; outline-offset: -3px; }
+
+@media (max-width: 340px) { .d250-bar .d250-sub { display: none; } }
+
+.d250-bar .d250-tool {
+  display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: auto;
+  color: #fff; font-weight: 800; font-size: 15px; letter-spacing: .005em; white-space: nowrap;
+}
+.d250-bar .d250-tool img { width: 24px; height: 24px; border-radius: 6px; object-fit: contain; }
+.d250-bar .d250-tool span { overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 900px) {
+  .d250-bar .d250-tool { position: absolute; left: 50%; transform: translateX(-50%); max-width: calc(100% - 560px); }
+}
+@media (max-width: 560px) {
+  .d250-bar:has(.d250-tool) .d250-sub, .d250-bar:has(.d250-tool) .d250-name { display: none; }
+  .d250-bar .d250-tool { font-size: 14px; gap: 6px; }
+  .d250-bar .d250-tool img { width: 22px; height: 22px; }
+}
+@media (max-width: 380px) { .d250-bar .d250-tool img { display: none; } }
+
+@media (max-width: 440px) { .d250-bar .d250-tool .d250-pre { display: none; } }
+
+.d250-bar-hub .d250-home { display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
+.d250-bar-hub .d250-home:focus-visible, .d250-bar-hub .d250-portfolio:focus-visible { outline: 3px solid #f1be48; outline-offset: 2px; border-radius: 6px; }
+.d250-bar .d250-portfolio {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px 5px 8px; border-radius: 999px; border: 1px solid #46464f;
+  color: #ececee; font-weight: 700; font-size: 12px; white-space: nowrap; text-decoration: none;
+  transition: background .2s, border-color .2s;
+}
+.d250-bar .d250-portfolio svg { transition: transform .25s cubic-bezier(.2, .7, .2, 1); }
+.d250-bar .d250-portfolio:hover, .d250-bar:hover .d250-portfolio { background: #c8102e; border-color: #c8102e; }
+.d250-bar .d250-portfolio:hover svg, .d250-bar:hover .d250-portfolio svg { transform: translateX(-3px); }
+
+
+@media print { .d250-bar { display: none !important; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+
+:root {
+  --d250-page: #f4f4f6; --d250-surface: #fff; --d250-surface-2: #eeeef1;
+  --d250-ink: #1b1b1d; --d250-soft: #55565c; --d250-faint: #7a7b82;
+  --d250-line: #d9d9de; --d250-line-strong: #c2c2c9;
+  --d250-cardinal: #c8102e; --d250-gold: #a06f00; --d250-gold-bg: #fbf1d6; --d250-blue: #1f4e9c;
+  --d250-shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --d250-font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --d250-ease: cubic-bezier(.2, .7, .2, 1);
+  
+  --d250-go: #1d7a4c; --d250-on-go: #fff;
+  --d250-pick: #f1be48; --d250-on-pick: #2a2205;
+  --d250-wrap: 1280px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --d250-page: #16161a; --d250-surface: #1f1f25; --d250-surface-2: #26262e;
+    --d250-ink: #ececee; --d250-soft: #b2b3b8; --d250-faint: #8b8c92;
+    --d250-line: #34343c; --d250-line-strong: #46464f;
+    --d250-cardinal: #ef4054; --d250-gold: #f1be48; --d250-gold-bg: #2e2611; --d250-blue: #6f9ee8;
+    --d250-shadow: 0 1px 2px rgba(0,0,0,.4); --d250-go: #238a59;
+  }
+}
+:root[data-theme="dark"] {
+  --d250-page: #16161a; --d250-surface: #1f1f25; --d250-surface-2: #26262e;
+  --d250-ink: #ececee; --d250-soft: #b2b3b8; --d250-faint: #8b8c92;
+  --d250-line: #34343c; --d250-line-strong: #46464f;
+  --d250-cardinal: #ef4054; --d250-gold: #f1be48; --d250-gold-bg: #2e2611; --d250-blue: #6f9ee8;
+  --d250-shadow: 0 1px 2px rgba(0,0,0,.4); --d250-go: #238a59;
+}
+
+
+.d250-head {
+  --tone: var(--d250-cardinal);
+  position: relative; margin: 0;
+  background: var(--d250-surface); color: var(--d250-ink);
+  border-bottom: 1px solid var(--d250-line);
+  font-family: var(--d250-font); text-align: left;
+}
+.d250-head::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tone);
+}
+.d250-head-in {
+  max-width: var(--d250-measure, var(--d250-wrap, 1280px)); margin: 0 auto; padding: 16px;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+.d250-head-icon {
+  flex: none; width: 48px; height: 48px; border-radius: 13px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, var(--tone), color-mix(in srgb, var(--tone) 60%, #000));
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--tone) 30%, transparent);
+}
+.d250-head-icon svg { width: 26px; height: 26px; }
+
+.d250-head-icon.art { background: none; overflow: hidden; padding: 0; }
+.d250-head-icon.art img { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.d250-head-text { flex: 1 1 220px; min-width: 0; }
+.d250-head .d250-eyebrow {
+  margin: 0; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--d250-gold);
+}
+.d250-head h1 {
+  margin: 2px 0 0; font-size: clamp(22px, 3.6vw, 28px); line-height: 1.15; letter-spacing: -.01em; font-weight: 800; color: var(--d250-ink);
+}
+.d250-head .d250-head-sub { margin: 3px 0 0; font-size: 14px; color: var(--d250-soft); line-height: 1.4; }
+
+@media screen {
+  .d250-head.inbar { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; margin: -1px; }
+  .d250-head.inbar-ctl .d250-head-icon, .d250-head.inbar-ctl .d250-head-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .d250-head.inbar-ctl .d250-head-in { padding-top: 8px; padding-bottom: 8px; justify-content: flex-end; }
+}
+@media (max-width: 480px) {
+  .d250-head-in { padding: 14px 16px; gap: 12px; }
+  .d250-head-icon { width: 42px; height: 42px; border-radius: 11px; }
+  .d250-head-icon svg { width: 23px; height: 23px; }
+}
+
+
+.d250-foot {
+  margin-top: 40px; padding: 30px 16px 40px;
+  border-top: 1px solid var(--d250-line);
+  background: transparent; color: var(--d250-soft);
+  font: 13px/1.5 var(--d250-font); text-align: center;
+}
+.d250-foot p { margin: 0; }
+.d250-foot .footer-patch {
+  display: block; width: 96px; height: 100px; margin: 0 auto 8px; object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,.2));
+}
+.d250-foot .motto { font-style: italic; font-size: 15px; color: var(--d250-ink); opacity: .85; }
+.d250-foot .tagline { margin-top: 4px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--d250-soft); }
+.d250-foot .footer-note { margin-top: 6px; font-size: 12.5px; color: var(--d250-soft); }
+.d250-foot .source-line {
+  max-width: 560px; margin: 12px auto 0; padding: 0; border: 0;
+  font-size: 12.5px; color: var(--d250-soft); line-height: 1.55;
+}
+.d250-foot .source-line strong { color: var(--d250-ink); }
+.d250-foot .created-by {
+  display: inline-block; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--d250-line);
+  font-size: 12.5px; font-weight: 400; color: var(--d250-ink); opacity: .85;
+}
+.d250-foot a { color: inherit; }
+
+@media print {
+  .d250-head { background: none !important; border-bottom: 2px solid #000; }
+  .d250-head::before, .d250-head-icon, .d250-head .d250-eyebrow { display: none !important; }
+  .d250-head-in { padding: 0 0 8pt; max-width: none; }
+  .d250-head h1, .d250-head .d250-head-sub { color: #000 !important; }
+  .d250-foot { border-top: 1px solid #999; margin-top: 10pt; padding: 8pt 0 0; }
+  .d250-foot, .d250-foot * { color: #000 !important; }
+  .d250-foot .footer-patch { display: none !important; }
+}
+
+
+.d250-pw-wrap { position: relative; display: flex; flex: 1 1 auto; min-width: 0; }
+.d250-pw-wrap > input.d250-pw { flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border-box; padding-right: 64px;
+  background: var(--d250-page, #16161a); color: var(--d250-ink, #ececee); border: 1px solid var(--d250-line-strong, #46464f); }
+.d250-pw-wrap > input.d250-pw::placeholder { color: var(--d250-soft, #b2b3b8); opacity: 1; }
+.d250-pw-wrap > input.d250-pw:-webkit-autofill { -webkit-text-fill-color: var(--d250-ink, #ececee); box-shadow: 0 0 0 60px var(--d250-page, #16161a) inset; caret-color: var(--d250-ink, #ececee); }
+.d250-pw-wrap > input.d250-pw::-ms-reveal { display: none; }
+.d250-pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--d250-soft, #b2b3b8);
+  font: 700 12.5px/1 system-ui, sans-serif; padding: 8px 0; border-radius: 7px; cursor: pointer; min-height: 0; width: 48px; text-align: center; }
+.d250-pw-eye:hover, .d250-pw-eye:focus-visible { color: var(--d250-ink, #ececee); background: var(--d250-surface-2, #26262e); outline: none; }
+
+
+.d250-lockwrap { min-height: calc(100vh - 380px); display: grid; place-items: center; padding: 32px 0; }
+.d250-lock { width: min(400px, 100%); margin: 0 auto; background: var(--d250-surface); border: 1px solid var(--d250-line); border-radius: 18px; padding: 28px 24px 24px; text-align: center; box-shadow: 0 12px 28px rgba(0,0,0,.18); animation: d250-lockpop .45s var(--d250-ease) both; }
+@keyframes d250-lockpop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+.d250-lock > img { width: 84px; height: auto; display: block; margin: 0 auto; }
+.d250-lock h2, .d250-lock h1 { font-size: 20px; margin: 12px 0 4px; color: var(--d250-ink); }
+.d250-lock p { color: var(--d250-soft); font-size: 14px; margin: 0; }
+.d250-lock form { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.d250-lock label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--d250-soft); }
+.d250-lock input { width: 100%; font: inherit; font-size: 16px; min-height: 46px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--d250-line-strong); background: var(--d250-page); color: var(--d250-ink); box-sizing: border-box; }
+.d250-lock input:focus-visible { outline: 3px solid var(--d250-gold); outline-offset: 1px; }
+.d250-lock .err { color: var(--d250-cardinal); font-size: 13.5px; font-weight: 600; min-height: 1.2em; }
+.d250-lock .err:empty { min-height: 0; }
+.d250-lock button[type="submit"] { font: inherit; font-weight: 700; min-height: 46px; border: 0; border-radius: 10px; background: var(--d250-go); color: var(--d250-on-go); cursor: pointer; transition: filter .2s; }
+.d250-lock button[type="submit"]:hover:not(:disabled) { filter: brightness(1.1); }
+.d250-lock button[type="submit"]:disabled { opacity: .6; cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .d250-lock { animation: none; } }
+
+/* the toolkit's top bar: the name goes home, a tab per tool (gold = the one you're in) */
+.ctk-bar{position:sticky;top:0;z-index:60;height:46px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 16px;background:#101014;border-bottom:2px solid #2b62c9;font:800 16px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.ctk-bar *{box-sizing:border-box}
+.ctk-home{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;white-space:nowrap;border-radius:8px}
+.ctk-home img,.ctk-tabs img{display:block;flex:none;border-radius:7px}
+.ctk-tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.ctk-tabs a{display:flex;align-items:center;gap:7px;min-height:34px;padding:4px 13px 4px 6px;border-radius:9px;font-size:14px;font-weight:700;color:#c3c4c9;text-decoration:none;white-space:nowrap}
+.ctk-tabs a:hover{background:#26262e;color:#fff}
+.ctk-tabs a[aria-current]{background:#f1be48;color:#1b1b1d}
+.ctk-tabs i{font-style:normal}.ctk-tabs .s{display:none}
+.ctk-bar a:focus-visible{outline:3px solid #7fb0ff;outline-offset:1px}
+@media (max-width:960px){.ctk-tabs{position:static;transform:none;margin-left:auto}}
+@media (max-width:760px){.ctk-bar{padding:0 10px;gap:6px}.ctk-tabs{gap:2px}.ctk-tabs .l{display:none}.ctk-tabs .s{display:inline}.ctk-tabs a{font-size:13px;gap:5px;padding:4px 8px 4px 5px}.ctk-bar:has([data-tool][aria-current]) .ctk-home b{display:none}.ctk-bar .ctk-home[aria-current]~.ctk-tabs{display:none}}
+:root{--d250-bar-h:46px}
+.ctk-note{margin:10px 0 0;font-size:13px;color:#b2b3b8}
+.ctk-credit{margin:8px 0 0;font-size:13.5px;line-height:1.6;color:#b2b3b8}
+.ctk-credit b{color:#ececee}.ctk-credit span{display:inline-block;margin-left:18px}.ctk-credit a{color:#7fb0ff}
+@media (max-width:760px){.ctk-credit span{display:block;margin:4px 0 0}}
+@media print{.ctk-bar{display:none!important}}
+</style>
+<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(a&&/^https?:/.test(a.getAttribute("href")))a.target="_blank",a.rel="noopener"},true);</script>
+</head>
+<body>
+<nav class="ctk-bar" aria-label="AFROTC Cadet Toolkit"><a class="ctk-home" href="../"><img src="../assets/tools-cadet-toolkit-logo.svg" alt="" width="28" height="28"><b>AFROTC Cadet Toolkit</b></a><span class="ctk-tabs"><a data-tool="pfra" href="../pfra/" aria-current="page" aria-label="PFRA Calculator"><img src="../assets/shared-card-art-pfra.webp" alt="" width="24" height="24"><i class="l">PFRA</i><i class="s">PFRA</i></a><a data-tool="ribbon-rack" href="../ribbon-rack/" aria-label="Ribbon Rack Builder"><img src="../assets/shared-card-art-ribbon-rack.webp" alt="" width="24" height="24"><i class="l">Ribbon Rack</i><i class="s">Ribbons</i></a><a data-tool="afsc" href="../afsc/" aria-label="Officer Classification Directory"><img src="../assets/shared-card-art-afsc.webp" alt="" width="24" height="24"><i class="l">Officer Careers</i><i class="s">Careers</i></a></span></nav>
+
+<header class="d250-head masthead inbar" style="--tone:#c8102e">
+  <div class="d250-head-in">
+    <span class="d250-head-icon art" aria-hidden="true"><img src="../assets/shared-card-art-pfra.webp" alt="" width="56" height="56"></span>
+    <div class="d250-head-text">
+      <p class="d250-eyebrow">AFROTC Cadet Toolkit</p>
+      <h1>AFROTC PFRA Calculator</h1>
+      <p class="d250-head-sub">Score a Physical Fitness Readiness Assessment against DAFMAN 36-2905 and the 2026 USAF charts.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  
+  <form id="assessment" class="card" novalidate autocomplete="off">
+
+    <div class="row about-row">
+      <div class="field" id="field-age">
+        <span class="label-text" id="age-label">Age</span>
+        
+        <div class="segmented" role="group" aria-labelledby="age-label">
+          <button type="button" class="segment" aria-pressed="false"
+                  data-band="under25">Under 25</button>
+          <select class="segment band-select" id="age-band"
+                  aria-label="25 or older: choose your age band">
+            <option value="" disabled selected hidden>25 or older</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" id="field-sex">
+        <span class="label-text" id="sex-label">Sex</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="sex-label">
+          <button type="button" class="segment" role="radio" aria-checked="false"
+                  data-sex="M"><span class="sex-glyph" aria-hidden="true">♂</span> Male</button>
+          <button type="button" class="segment" role="radio" aria-checked="false"
+                  data-sex="F"><span class="sex-glyph" aria-hidden="true">♀</span> Female</button>
+        </div>
+      </div>
+      
+      <div class="field" id="field-who">
+        <span class="label-text" id="who-label">Scored as</span>
+        <div class="segmented" role="group" aria-labelledby="who-label">
+          <button type="button" class="segment on" data-bfa-who="cadet" aria-pressed="true">Cadet</button>
+          <button type="button" class="segment" data-bfa-who="ad" aria-pressed="false">Active Duty</button>
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="opening" id="opening">
+      <div class="opening-text">
+        <p class="opening-title">Assessment instructions</p>
+        <p class="hint">Read to everyone once, before the first component.</p>
+      </div>
+      <div class="event-tools">
+        <button type="button" class="listen-pill" data-listen-key="general" data-label="Instructions"></button>
+      </div>
+    </div>
+
+    
+    <div class="events-bar">
+      <span class="label-text">Components</span>
+      <span class="events-bar-tools">
+        <button type="button" class="verbiage-open" id="expand-all" aria-pressed="false">Expand all</button>
+        
+        <button type="button" class="reset-button reset-top" id="reset-all"
+                title="Puts the whole page back to how it loads.">Reset Everything</button>
+      </span>
+    </div>
+
+    
+    <section class="event" data-component="body_composition">
+      <div class="event-head">
+        <span class="event-icon" id="icon-body_composition" aria-hidden="true"></span>
+        <h2>Waist to Height (WHtR)</h2>
+        <div class="event-tools">
+          <button type="button" class="listen-pill" data-listen="body_composition" data-label="How It's Measured"></button>
+          <button type="button" class="chart-toggle" data-chart="body_composition"
+                  aria-expanded="false" aria-controls="chart-body-body_composition">Scoring Chart</button>
+          <button type="button" class="exempt-toggle" data-exempt="body_composition"
+                  title="Cadre and staff on profile. Not authorised for cadets."
+                  hidden>Exempt</button>
+        </div>
+        <output class="chip" id="chip-body_composition" aria-live="polite">&ndash; / 20</output>
+        <button type="button" class="more-toggle" data-more="body_composition" aria-expanded="false"
+                aria-label="Show details">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="meter" id="meter-body_composition" role="progressbar"
+           aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"
+           aria-label="Body composition points">
+        <div class="meter-fill"></div>
+        <div class="meter-mark" hidden></div>
+      </div>
+      <div class="row measure-row">
+        <div class="field">
+          <label for="height">Height<span class="label-unit"> (inches)</span></label>
+          <div class="fine-group fine-box">
+            <button type="button" class="fine-step" data-fine="-1" data-for="height"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <input type="number" id="height" inputmode="decimal" min="36" max="90" step="0.5"
+                   placeholder="in" enterkeyhint="next">
+            <button type="button" class="fine-step" data-fine="1" data-for="height"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+          
+          <div class="slider-row" id="slider-height">
+            <span class="slider-end low">58</span>
+            <input type="range" class="slider" id="slide-height" data-component="height"
+                   min="58" max="78" step="0.5" value="58" aria-label="Height in inches">
+            <span class="slider-end high">78</span>
+          </div>
+          <p class="hint" id="height-hint">Nearest &frac12; inch, as the 4446 records it.</p>
+        </div>
+        <div class="field">
+          <label for="waist">Waist</label>
+          <div class="fine-group fine-box">
+            <button type="button" class="fine-step" data-fine="-1" data-for="waist"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <input type="number" id="waist" inputmode="decimal" min="16" max="70" step="0.5"
+                   placeholder="in" enterkeyhint="next">
+            <button type="button" class="fine-step" data-fine="1" data-for="waist"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+          <div class="slider-row" id="slider-body_composition" hidden>
+            <span class="slider-end low" id="slider-low-body_composition"></span>
+            <input type="range" class="slider" id="slide-body_composition"
+                   data-component="body_composition" min="0" max="1" step="1" value="0"
+                   aria-label="Waist in inches">
+            <span class="slider-end high" id="slider-high-body_composition"></span>
+          </div>
+          <p class="hint">Rounded <em>down</em> to &frac12; inch.</p>
+        </div>
+      </div>
+      
+      
+      <output class="sum-readout" id="sum-whtr" aria-hidden="true"><b>&ndash;</b><span>ratio</span></output>
+      <div class="ratio-readout" id="ratio-readout" aria-live="polite" hidden>
+        <p class="ratio-label">Waist to height ratio</p>
+        <p class="ratio-value" id="ratio-value"></p>
+        <p class="ratio-working" id="ratio-working"></p>
+      </div>
+      <p class="status-note" id="exempt-note-body_composition" hidden></p>
+      <div class="chart-inline" id="chart-body_composition">
+        <div class="chart-body" id="chart-body-body_composition" hidden></div>
+      </div>
+      
+      <p class="below-minimum-note" id="row-body_composition" hidden></p>
+    </section>
+
+    
+    <section class="event" data-component="muscular_strength">
+      <div class="event-head">
+        
+        <button type="button" class="event-icon" id="icon-muscular_strength"
+                data-swap-icon="muscular_strength" aria-controls="event-muscular_strength"
+                aria-expanded="false" title="Change exercise"></button>
+        <h2 id="heading-muscular_strength">Hand Release Push-Ups</h2>
+        <div class="event-tools">
+          <button type="button" class="listen-pill" data-listen="muscular_strength" data-label="How It's Graded"></button>
+          <button type="button" class="chart-toggle" data-chart="muscular_strength"
+                  aria-expanded="false" aria-controls="chart-body-muscular_strength">Scoring Chart</button>
+          <button type="button" class="exempt-toggle" data-exempt="muscular_strength"
+                  title="Cadre and staff on profile. Not authorised for cadets."
+                  hidden>Exempt</button>
+        </div>
+        <output class="chip" id="chip-muscular_strength" aria-live="polite">&ndash; / 15</output>
+        <button type="button" class="more-toggle" data-more="muscular_strength" aria-expanded="false"
+                aria-label="Show details">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="meter" id="meter-muscular_strength" role="progressbar"
+           aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"
+           aria-label="Muscular strength points">
+        <div class="meter-fill"></div>
+        <div class="meter-mark" hidden></div>
+      </div>
+      <div class="event-picker" id="event-muscular_strength" hidden>
+        <label for="event-select-muscular_strength">Event</label>
+        <select id="event-select-muscular_strength" data-component="muscular_strength">
+            <option value="hand_release_pushup">Hand release push-ups</option>
+            <option value="pushup">Push-ups</option>
+        </select>
+      </div>
+      <div class="stepper fine-group">
+        <button type="button" class="fine-step" data-fine="-1" data-for="hrpu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <input type="number" id="hrpu" inputmode="numeric" min="0" max="200" step="1"
+               placeholder="reps" aria-label="Hand release push-up reps" enterkeyhint="next">
+        <button type="button" class="fine-step" data-fine="1" data-for="hrpu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="slider-row" id="slider-muscular_strength" hidden>
+        <span class="slider-end low" id="slider-low-muscular_strength"></span>
+        <input type="range" class="slider" id="slide-muscular_strength"
+               data-component="muscular_strength" min="0" max="1" step="1" value="0"
+               aria-label="Push-up reps">
+        <span class="slider-end high" id="slider-high-muscular_strength"></span>
+      </div>
+      <p class="status-note" id="exempt-note-muscular_strength" hidden></p>
+      <div class="chart-inline" id="chart-muscular_strength">
+        <div class="chart-body" id="chart-body-muscular_strength" hidden></div>
+      </div>
+      
+      <p class="below-minimum-note" id="row-muscular_strength" hidden></p>
+    </section>
+
+    
+    <section class="event" data-component="core_endurance">
+      <div class="event-head">
+        
+        <button type="button" class="event-icon" id="icon-core_endurance"
+                data-swap-icon="core_endurance" aria-controls="event-core_endurance"
+                aria-expanded="false" title="Change exercise"></button>
+        <h2 id="heading-core_endurance">Sit-Ups</h2>
+        <div class="event-tools">
+          <button type="button" class="listen-pill" data-listen="core_endurance" data-label="How It's Graded"></button>
+          <button type="button" class="chart-toggle" data-chart="core_endurance"
+                  aria-expanded="false" aria-controls="chart-body-core_endurance">Scoring Chart</button>
+          <button type="button" class="exempt-toggle" data-exempt="core_endurance"
+                  title="Cadre and staff on profile. Not authorised for cadets."
+                  hidden>Exempt</button>
+        </div>
+        <output class="chip" id="chip-core_endurance" aria-live="polite">&ndash; / 15</output>
+        <button type="button" class="more-toggle" data-more="core_endurance" aria-expanded="false"
+                aria-label="Show details">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="meter" id="meter-core_endurance" role="progressbar"
+           aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"
+           aria-label="Core endurance points">
+        <div class="meter-fill"></div>
+        <div class="meter-mark" hidden></div>
+      </div>
+      <div class="event-picker" id="event-core_endurance" hidden>
+        <label for="event-select-core_endurance">Event</label>
+        <select id="event-select-core_endurance" data-component="core_endurance">
+            <option value="situp">Sit-ups</option>
+            <option value="cross_leg_reverse_crunch">Cross-leg reverse crunch</option>
+            <option value="forearm_plank">Forearm plank</option>
+        </select>
+      </div>
+      <div class="stepper fine-group" id="core-reps">
+        <button type="button" class="fine-step" data-fine="-1" data-for="situp"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <input type="number" id="situp" inputmode="numeric" min="0" max="200" step="1"
+               placeholder="reps" aria-label="Core endurance reps" enterkeyhint="next">
+        <button type="button" class="fine-step" data-fine="1" data-for="situp"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="time-inputs fine-group" id="core-hold" hidden>
+        <button type="button" class="fine-step" data-fine="-1" data-for="plank-min"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <input type="number" id="plank-min" inputmode="numeric" min="0" max="59" step="1"
+               placeholder="mm" aria-label="Plank minutes" enterkeyhint="next">
+        <span class="time-colon" aria-hidden="true">:</span>
+        <input type="number" id="plank-sec" inputmode="numeric" min="0" max="59" step="1"
+               placeholder="ss" aria-label="Plank seconds" enterkeyhint="next">
+        <button type="button" class="fine-step" data-fine="1" data-for="plank-min"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="slider-row" id="slider-core_endurance" hidden>
+        <span class="slider-end low" id="slider-low-core_endurance"></span>
+        <input type="range" class="slider" id="slide-core_endurance"
+               data-component="core_endurance" min="0" max="1" step="1" value="0"
+               aria-label="Core endurance reps">
+        <span class="slider-end high" id="slider-high-core_endurance"></span>
+      </div>
+      <p class="status-note" id="exempt-note-core_endurance" hidden></p>
+      <div class="chart-inline" id="chart-core_endurance">
+        <div class="chart-body" id="chart-body-core_endurance" hidden></div>
+      </div>
+      
+      <p class="below-minimum-note" id="row-core_endurance" hidden></p>
+    </section>
+
+    
+    <section class="event" data-component="cardiorespiratory">
+      <div class="event-head">
+        
+        <button type="button" class="event-icon" id="icon-cardiorespiratory"
+                data-swap-icon="cardiorespiratory" aria-controls="event-cardiorespiratory"
+                aria-expanded="false" title="Change exercise"></button>
+        <h2 id="heading-cardiorespiratory">2 Mile Run</h2>
+        <div class="event-tools">
+          <button type="button" class="listen-pill" data-listen="cardiorespiratory" data-label="How It's Graded"></button>
+          <button type="button" class="chart-toggle" data-chart="cardiorespiratory"
+                  aria-expanded="false" aria-controls="chart-body-cardiorespiratory">Scoring Chart</button>
+          <button type="button" class="exempt-toggle" data-exempt="cardiorespiratory"
+                  title="Cadre and staff on profile. Not authorised for cadets."
+                  hidden>Exempt</button>
+          
+          <button type="button" class="not-done" id="dnf-run"
+                  data-status-for="run" hidden>Did Not Finish</button>
+          <button type="button" class="swap" id="altitude-toggle"
+                  aria-expanded="false" aria-controls="altitude-panel"
+                  title="Altitude time correction">Altitude</button>
+        </div>
+        <output class="chip" id="chip-cardiorespiratory" aria-live="polite">&ndash; / 50</output>
+        <button type="button" class="more-toggle" data-more="cardiorespiratory" aria-expanded="false"
+                aria-label="Show details">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="meter" id="meter-cardiorespiratory" role="progressbar"
+           aria-valuemin="0" aria-valuemax="50" aria-valuenow="0"
+           aria-label="Cardiorespiratory points">
+        <div class="meter-fill"></div>
+        <div class="meter-mark" hidden></div>
+      </div>
+      
+      <div class="event-picker" id="altitude-panel" hidden>
+        <label for="altitude-group">Test altitude</label>
+        <select id="altitude-group">
+          <option value="">Below 5,250 ft: no correction</option>
+        </select>
+        <p class="hint" id="altitude-note">
+          DAFMAN 36-2905 Attachment 3. No correction applies below 5,250 feet,
+          and Field Training follows its own guidance (AFROTC Guidance
+          Memorandum 2026-01, para 3.15.16.2).
+        </p>
+      </div>
+      <div class="event-picker" id="event-cardiorespiratory" hidden>
+        <label for="event-select-cardiorespiratory">Event</label>
+        <select id="event-select-cardiorespiratory" data-component="cardiorespiratory">
+            <option value="run_2mile">2 mile run</option>
+            <option value="hamr_20m">20 meter HAMR</option>
+            <option value="walk_2km">2 kilometer walk</option>
+        </select>
+      </div>
+      <div class="time-inputs fine-group" id="cardio-time">
+        <button type="button" class="fine-step" data-fine="-1" data-for="run-min"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <input type="number" id="run-min" inputmode="numeric" min="0" max="59" step="1"
+               placeholder="mm" aria-label="Run minutes" enterkeyhint="next">
+        <span class="time-colon" aria-hidden="true">:</span>
+        <input type="number" id="run-sec" inputmode="numeric" min="0" max="59" step="1"
+               placeholder="ss" aria-label="Run seconds" enterkeyhint="next">
+        <button type="button" class="fine-step" data-fine="1" data-for="run-min"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="stepper fine-group" id="cardio-shuttles" hidden>
+        <button type="button" class="fine-step" data-fine="-1" data-for="hamr"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <input type="number" id="hamr" inputmode="numeric" min="0" max="300" step="1"
+               placeholder="shuttles" aria-label="HAMR shuttles" enterkeyhint="next">
+        <button type="button" class="fine-step" data-fine="1" data-for="hamr"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      
+      <p class="hint" id="hamr-level" hidden></p>
+      <div class="slider-row" id="slider-cardiorespiratory" hidden>
+        <span class="slider-end low" id="slider-low-cardiorespiratory"></span>
+        <input type="range" class="slider" id="slide-cardiorespiratory"
+               data-component="cardiorespiratory" min="0" max="1" step="1" value="0"
+               aria-label="Run time">
+        <span class="slider-end high" id="slider-high-cardiorespiratory"></span>
+      </div>
+      <div class="altitude-applied" id="altitude-applied" aria-live="polite" hidden>
+        <p class="altitude-applied-tag" id="altitude-applied-tag"></p>
+        <p class="altitude-applied-change">
+          <span id="altitude-from"></span>
+          <span class="altitude-arrow" aria-hidden="true">&rarr;</span>
+          <span class="altitude-to" id="altitude-to"></span>
+        </p>
+        <p class="altitude-applied-detail" id="altitude-applied-detail"></p>
+      </div>
+      <p class="status-note" id="exempt-note-cardiorespiratory" hidden></p>
+      
+      <div class="chart-inline" id="track-inline" hidden>
+        
+        <button type="button" class="pace-bar" id="pace-toggle"
+                aria-expanded="false" aria-controls="course-body">
+          <span class="pace-bar-title">Lap Pace</span>
+          <span class="pace-bar-hint">Each lap's split for the time entered above</span>
+          <span class="pace-bar-chevron" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="chart-body track-body" id="course-body" hidden>
+          <div class="track-pickers">
+            <div class="field">
+              <label for="slide-track-distance">Distance</label>
+              <div class="slider-row">
+                <span class="slider-end low" id="track-distance-low"></span>
+                <input type="range" class="slider" id="slide-track-distance"
+                       min="0" max="3" step="1" value="2"
+                       aria-label="Distance being run">
+                <span class="slider-end high" id="track-distance-high"></span>
+              </div>
+              <p class="track-picked" id="track-distance-picked" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="slide-track-length">Track</label>
+              <div class="slider-row">
+                
+                <span class="slider-end low" id="track-length-low"></span>
+                <input type="range" class="slider" id="slide-track-length"
+                       min="0" max="2" step="1" value="1"
+                       aria-label="Track size">
+                <span class="slider-end high" id="track-length-high"></span>
+              </div>
+              
+              <div class="custom-lap">
+                <label for="custom-lap">or a measured lap</label>
+                <input type="number" id="custom-lap" inputmode="decimal" min="50" max="1000"
+                       step="1" placeholder="m" aria-label="Measured lap length">
+                
+                <select id="custom-lap-unit" aria-label="Units of the measured lap">
+                  <option value="m">m</option>
+                  <option value="ft">ft</option>
+                </select>
+              </div>
+              <p class="track-picked" id="track-length-picked" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div id="pace-section" hidden>
+          
+          <div class="pace">
+            
+            
+            <div class="track-figure pace-figure" id="pace-figure"></div>
+            <p class="hint pace-empty" id="pace-empty">
+              Enter your time above and every lap's split shows here.
+            </p>
+            <div class="pace-readout" id="pace-readout" hidden>
+              <p class="pace-label">Every lap</p>
+              <p class="pace-value" id="pace-lap"></p>
+              <p class="pace-working" id="pace-working"></p>
+              <p class="pace-partial" id="pace-partial" hidden></p>
+            </div>
+          </div>
+          </div>
+        </div>
+      </div>
+      <div class="chart-inline" id="chart-cardiorespiratory">
+        <div class="chart-body" id="chart-body-cardiorespiratory" hidden></div>
+      </div>
+      
+      <p class="below-minimum-note" id="row-cardiorespiratory" hidden></p>
+
+      
+      <p class="status-note" id="status-run" hidden></p>
+    </section>
+
+    
+    <div class="bfa idle" id="bfa">
+      
+      
+      <div class="event-head">
+        <span class="event-icon" id="icon-bfa" aria-hidden="true"></span>
+        <h2 class="bfa-title">Secondary Body Fat Assessment</h2>
+        <div class="event-tools">
+          
+          <button type="button" class="bfa-optional" id="bfa-optional" hidden></button>
+          <button type="button" class="bfa-method on" data-bfa-method="tape">Tape</button>
+          <button type="button" class="bfa-method" data-bfa-method="scale">InBody Scale</button>
+        </div>
+        <output class="chip" id="chip-bfa" aria-live="polite"></output>
+        <button type="button" class="more-toggle" data-more="bfa" aria-expanded="false"
+                aria-label="Show details">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <p class="alt-note bfa-trigger" id="bfa-trigger"></p>
+      <output class="sum-readout" id="sum-bfa" aria-hidden="true"><b>&ndash;</b><span>body fat</span></output>
+      <div class="bfa-body" id="bfa-body" hidden>
+        
+        <p class="hint" id="bfa-method-hint"></p>
+
+        <div class="row measure-row bfa-fields" id="bfa-fields-scale" hidden>
+          <div class="field">
+            <label for="bfa-percent">Body Fat (percent)</label>
+            <div class="fine-group fine-box">
+              <button type="button" class="fine-step" data-fine="-1" data-for="bfa-percent"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <input type="number" id="bfa-percent" inputmode="decimal" min="0" max="75"
+                     step="0.1" placeholder="%">
+              <button type="button" class="fine-step" data-fine="1" data-for="bfa-percent"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            
+            <div class="slider-row">
+              <span class="slider-end low">5</span>
+              <input type="range" class="slider" id="slide-bfa-percent"
+                     data-bfa-slider="bfa-percent" min="5" max="50" step="0.1" value="5"
+                     aria-label="Body fat percent">
+              <span class="slider-end high">50</span>
+            </div>
+            <p class="hint">As the scale reports it.</p>
+          </div>
+        </div>
+
+        <div class="row measure-row bfa-fields" id="bfa-fields-tape">
+          <div class="field">
+            <label for="bfa-neck">Neck</label>
+            <div class="fine-group fine-box">
+              <button type="button" class="fine-step" data-fine="-1" data-for="bfa-neck"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <input type="number" id="bfa-neck" inputmode="decimal" min="8" max="30"
+                     step="0.25" placeholder="in">
+              <button type="button" class="fine-step" data-fine="1" data-for="bfa-neck"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <div class="slider-row">
+              <span class="slider-end low">11</span>
+              <input type="range" class="slider" id="slide-bfa-neck"
+                     data-bfa-slider="bfa-neck" min="11" max="23" step="0.25" value="11"
+                     aria-label="Neck in inches">
+              <span class="slider-end high">23</span>
+            </div>
+            <p class="hint">Rounded <em>up</em> to &frac14; inch.</p>
+          </div>
+          <div class="field" id="bfa-field-abdomen">
+            <label for="bfa-abdomen">Abdomen</label>
+            <div class="fine-group fine-box">
+              <button type="button" class="fine-step" data-fine="-1" data-for="bfa-abdomen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <input type="number" id="bfa-abdomen" inputmode="decimal" min="16" max="80"
+                     step="0.25" placeholder="in">
+              <button type="button" class="fine-step" data-fine="1" data-for="bfa-abdomen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <div class="slider-row">
+              <span class="slider-end low">26</span>
+              <input type="range" class="slider" id="slide-bfa-abdomen"
+                     data-bfa-slider="bfa-abdomen" min="26" max="54" step="0.25" value="26"
+                     aria-label="Abdomen in inches">
+              <span class="slider-end high">54</span>
+            </div>
+            <p class="hint">At the navel. Rounded <em>down</em>.</p>
+          </div>
+          <div class="field" id="bfa-field-waist" hidden>
+            <label for="bfa-waist">Natural Waist</label>
+            <div class="fine-group fine-box">
+              <button type="button" class="fine-step" data-fine="-1" data-for="bfa-waist"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <input type="number" id="bfa-waist" inputmode="decimal" min="16" max="80"
+                     step="0.25" placeholder="in">
+              <button type="button" class="fine-step" data-fine="1" data-for="bfa-waist"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <div class="slider-row">
+              <span class="slider-end low">22</span>
+              <input type="range" class="slider" id="slide-bfa-waist"
+                     data-bfa-slider="bfa-waist" min="22" max="50" step="0.25" value="22"
+                     aria-label="Natural waist in inches">
+              <span class="slider-end high">50</span>
+            </div>
+            <p class="hint">Narrowest point. Rounded <em>down</em>.</p>
+          </div>
+          <div class="field" id="bfa-field-buttocks" hidden>
+            <label for="bfa-buttocks">Buttocks</label>
+            <div class="fine-group fine-box">
+              <button type="button" class="fine-step" data-fine="-1" data-for="bfa-buttocks"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <input type="number" id="bfa-buttocks" inputmode="decimal" min="20" max="90"
+                     step="0.25" placeholder="in">
+              <button type="button" class="fine-step" data-fine="1" data-for="bfa-buttocks"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <div class="slider-row">
+              <span class="slider-end low">30</span>
+              <input type="range" class="slider" id="slide-bfa-buttocks"
+                     data-bfa-slider="bfa-buttocks" min="30" max="58" step="0.25" value="30"
+                     aria-label="Buttocks in inches">
+              <span class="slider-end high">58</span>
+            </div>
+            <p class="hint">Widest point. Rounded <em>down</em>.</p>
+          </div>
+        </div>
+
+        <div class="bfa-result" id="bfa-result" hidden>
+          <p class="bfa-verdict" id="bfa-verdict"></p>
+          <p class="bfa-working" id="bfa-working"></p>
+        </div>
+        <p class="bfa-note" id="bfa-note" hidden></p>
+      </div>
+    </div>
+
+  </form>
+
+  
+  <section id="results" class="results" hidden>
+
+    <p class="print-only print-caveat">
+      Official scores come from the Fitness Assessment Cell and the UFPM or MFL who
+      administers the assessment.
+    </p>
+
+    <div class="card scoreboard" id="scoreboard">
+      <p class="scoreboard-label">Composite</p>
+      <p class="composite" id="composite">&ndash;</p>
+      <p class="verdict" id="verdict"></p>
+      <p class="band" id="band"></p>
+      
+      <div class="cadet-flag" id="cadet-flag" role="status" hidden>
+        <p class="cadet-flag-title"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5h.01"/></svg>Not valid for a cadet</p>
+        <p class="cadet-flag-text"></p>
+      </div>
+      <div class="meter meter-composite" id="meter-composite" role="progressbar"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+           aria-label="Composite score">
+        <div class="meter-fill"></div>
+        <div class="meter-mark" hidden></div>
+        
+        <div class="meter-mark meter-mark-90" style="left:90%"></div>
+      </div>
+      <p class="meter-legend" id="meter-legend"></p>
+      
+      <ul class="breakdown" id="breakdown" aria-label="Points by component"></ul>
+      
+      <div class="exempt-explainer" id="exempt-explainer" hidden>
+        <p class="exempt-headline" id="exempt-headline"></p>
+        <p class="exempt-math" id="exempt-math"></p>
+        <p class="exempt-cap" id="exempt-cap"></p>
+      </div>
+      <p class="award-line" id="award-line" hidden></p>
+      <p class="gap-line" id="gap-line" hidden></p>
+    </div>
+
+    
+    <div class="card" id="aim-card">
+      <h2>Aim for a Score</h2>
+      <p class="card-intro">Enter a composite you want and see what reaches it.</p>
+      <div class="row target-row">
+        <div class="field">
+          <label for="target">Target composite</label>
+          <input type="number" id="target" inputmode="decimal" min="0" max="100" step="0.5"
+                 value="75">
+          
+          <p class="hint" id="target-why" hidden></p>
+        </div>
+        <button type="button" class="secondary" id="plan-button">Show me how</button>
+      </div>
+      <p class="error" id="target-error" hidden></p>
+      <div id="target-plans"></div>
+    </div>
+
+    
+    <div class="result-actions">
+      <button type="button" class="secondary" id="print-result"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Print Result</button>
+      
+      <button type="button" class="secondary" id="share-result"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Copy Link</button>
+      <p class="hint" id="share-note" hidden></p>
+    </div>
+
+    
+    <div class="print-only print-summary" id="print-summary"></div>
+
+    <div class="card failures" id="failures" hidden>
+      <h2>Why This Is Unsatisfactory</h2>
+      <ul id="failure-list"></ul>
+    </div>
+
+    <div class="card" id="warnings-card" hidden>
+      <h2>Worth Knowing</h2>
+      <ul id="warning-list"></ul>
+    </div>
+
+    
+    <div class="print-only print-pace" id="print-pace"></div>
+
+
+  </section>
+
+  
+  <aside class="card score-wait" id="score-wait" aria-hidden="true">
+    <p class="scoreboard-label">Composite</p>
+    <p class="score-wait-num">&ndash;</p>
+    <p id="score-wait-text">Your score builds here as you enter your numbers.</p>
+    <div class="cadet-flag" id="cadet-flag-wait" role="status" hidden>
+      <p class="cadet-flag-title"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5h.01"/></svg>Not valid for a cadet</p>
+      <p class="cadet-flag-text"></p>
+    </div>
+  </aside>
+
+  
+  
+  <section class="track-sheet" id="track-print" hidden aria-hidden="true"></section>
+
+  
+  
+  <details class="card foldable proctor-tools" id="proctor-card">
+    <summary>
+      <h2>Cadre Proctor Tools</h2>
+      <span class="summary-hint">For whoever runs the assessment</span>
+    </summary>
+    <div class="proctor-tabs" role="tablist" aria-label="Cadre proctor tools">
+      <button type="button" role="tab" class="proctor-tab" id="ptab-before" aria-controls="ppanel-before" aria-selected="true">Before Test Day</button>
+      <button type="button" role="tab" class="proctor-tab" id="ptab-track" aria-controls="ppanel-track" aria-selected="false" tabindex="-1">Marking the Track</button>
+      <button type="button" role="tab" class="proctor-tab" id="ptab-day" aria-controls="ppanel-day" aria-selected="false" tabindex="-1">On the Day</button>
+      <button type="button" role="tab" class="proctor-tab" id="ptab-after" aria-controls="ppanel-after" aria-selected="false" tabindex="-1">After the Test</button>
+    </div>
+
+    <div class="proctor-panel" role="tabpanel" id="ppanel-before" aria-labelledby="ptab-before">
+      <div class="pretest-item">
+        <h3>What to have ready</h3>
+        <ul class="proctor-check" id="proctor-check">
+          <li>An AED on site, inside the building or within 100 feet.</li>
+          <li>Each cadet's <a data-doc="af-form-4446a">Fitness Screening Questionnaire (AF Form 4446A)</a>, done first on the day.</li>
+          <li>One <a data-doc="af-form-4446">AF Form 4446 scorecard</a> per member.</li>
+          <li>The run course measured and certified with a measuring wheel. The track layout is under Marking the Track.</li>
+          <li>A current sports physical for every cadet testing.</li>
+          <li>Stopwatches for the run and the plank, and a tape for height and waist.</li>
+          <li>Anyone on the HAMR: the <a data-doc="hamr-shuttle-tally">tally sheets</a> printed and the <a data-doc="hamr-audio">pacing audio</a> saved to a speaker.</li>
+          <li>The verbal instructions to read, under On the Day.</li>
+        </ul>
+        <p class="pretest-cite">A working checklist built from the rules below, not a regulation.</p>
+      </div>
+        <div class="pretest-item">
+          <h3>An AED has to be there</h3>
+          <p>
+            Official assessments and PT are run with an automated external
+            defibrillator present, inside the building or within 100 feet,
+            and it stays on site until everyone has left the area. If there is no
+            AED, the assessment does not run.
+          </p>
+          <p class="pretest-cite">AFROTCI 36-2011 V3, para 10.6.2, citing DAFMAN 36-2905</p>
+        </div>
+        <div class="pretest-item">
+          <h3>Before the assessment can be official</h3>
+          <p>
+            The 2 mile run course has to be measured and certified with a
+            measuring wheel first, or in coordination with the university. A
+            sports physical is valid for <strong>one calendar year</strong> from
+            the date of examination.
+          </p>
+          <p class="pretest-cite">AFROTC Guidance Memorandum 2026-01, paras 1.2.5.3.1 and 3.13.7; NOTACC CY26-092</p>
+        </div>
+    </div>
+
+    <div class="proctor-panel" role="tabpanel" id="ppanel-track" aria-labelledby="ptab-track" hidden>
+      <p class="card-intro">Where to put each group's start and finish lines, measured
+        back from the painted finish. Set the distance and the track, then print it
+        for whoever is out with the wheel.</p>
+      <div id="track-section">
+        <div class="track-figure" id="track-figure"></div>
+        <div class="track-groups" id="track-groups"></div>
+        <p class="hint" id="track-note"></p>
+      </div>
+      
+      <div id="layout-pickers"></div>
+      
+      <button type="button" class="secondary small" id="print-track">Print Layout</button>
+    </div>
+
+    <div class="proctor-panel" role="tabpanel" id="ppanel-day" aria-labelledby="ptab-day" hidden>
+        <div class="pretest-item">
+          <h3>How the day runs</h3>
+          <p>
+            The Fitness Screening Questionnaire is completed before anything else,
+            and may be re-accomplished if something has changed since. On a cadet's
+            FSQ, questions 2 and 3 do not apply: cadets are not sickle cell tested
+            until their first duty station. All three physical components are done
+            inside a <strong>3 hour window</strong> on the same day. Up to a
+            <strong>3 minute warm-up</strong> is allowed before the run, the HAMR
+            or the walk.
+          </p>
+          <p>
+            Body composition may be measured separately from the rest, by
+            <strong>no more than 5 duty days</strong>. Outside that window the
+            assessment counts as a did-not-finish and has to be done again.
+          </p>
+          <p class="pretest-cite">
+            DAFMAN 36-2905 paras 3.15.9, 3.4.3 and Attachment 2. AFROTC Guidance
+            Memorandum 2026-01 (paras 3.4.5.1 and 3.4.5.2) lets a cadet choose to
+            measure body composition separately inside those 5 duty days, at a
+            time and place the detachment commander publishes.
+          </p>
+        </div>
+      <div class="pretest-item">
+        <h3>The verbal instructions</h3>
+        <p>
+          Read word for word before each component. Each one opens the full
+          script from DAFMAN 36-2905 Attachment 2, with the recording where
+          there is one. The AFROTC events are marked.
+        </p>
+        <div class="proctor-scripts" id="proctor-scripts"></div>
+      </div>
+    </div>
+
+    <div class="proctor-panel" role="tabpanel" id="ppanel-after" aria-labelledby="ptab-after" hidden>
+        <div class="pretest-item">
+          <h3>After an Unsatisfactory</h3>
+          <p>
+            Follow AFROTCI 36-2011 V3 for what a failed assessment costs and
+            how many attempts there are (Table 5.4, and para 17.2.3.1 for the
+            commissioning QFR). The old 42 day wait before a retest is gone.
+          </p>
+          <p class="pretest-cite">
+            The 42 day rule was 2023 AFROTC Supplement para 5.5.1.4, deleted by
+            AFROTC Guidance Memorandum 2026-01 on 30 October 2026.
+          </p>
+        </div>
+        <div class="pretest-item">
+          <h3>If you are on a medical restriction</h3>
+          <p>
+            Cadets are deferred from the assessment while on Medical Restriction
+            Status. On release there is a <strong>42 day reconditioning
+            period</strong>, and you cannot be made to test during it, though
+            you may choose to, in which case the assessment counts. The
+            requirement is to pass no later than the <strong>60th calendar
+            day</strong> after removal from MRS.
+          </p>
+          <p class="pretest-cite">AFROTCI 36-2011 V3, paras 8.7.2 and 8.7.2.1</p>
+        </div>
+        <p class="pretest-footer">
+          A summary, not a substitute. AFROTC Guidance Memorandum 2026-01
+          (30 October 2026, at the front of the AFROTC Supplement) wins over
+          other AFROTC publications where they differ; then NOTACC CY26-092,
+          AFROTCI 36-2011 V3 and DAFMAN 36-2905. The manuals are in References, below.
+        </p>
+    </div>
+  </details>
+
+  
+  
+  <details class="card refs-card foldable" id="refs-card">
+    <summary>
+      <h2 id="refs-title">References</h2>
+      <span class="summary-hint">The official paperwork behind the assessment</span>
+    </summary>
+    <p class="card-intro">Each one opens in a new tab.</p>
+    <div id="pfra-refs"></div>
+  </details>
+
+  
+  <details class="card foldable" id="rules-card" hidden>
+    <summary>
+      <h2>The Rules Behind These Numbers</h2>
+      <span class="summary-hint">DAFMAN 36-2905 and NOTACC CY26-092</span>
+    </summary>
+    <div id="reference-list"></div>
+  </details>
+
+</main>
+
+
+<dialog id="verbiage" class="verbiage" aria-labelledby="verbiage-title">
+  <form method="dialog" class="verbiage-head">
+    <h2 id="verbiage-title"></h2>
+    <button class="secondary small" value="close" autofocus>Close</button>
+  </form>
+  <p class="verbiage-direction" id="verbiage-direction" hidden></p>
+  <div id="verbiage-body"></div>
+  <p class="verbiage-source" id="verbiage-source"></p>
+</dialog>
+
+
+<div class="tally" id="tally" hidden>
+  <button type="button" class="tally-inner" id="tally-button">
+    <span class="tally-score" id="tally-score">&ndash;</span>
+    <span class="tally-text" id="tally-text">Fill in your numbers</span>
+    <span class="tally-go" aria-hidden="true">&#8595;</span>
+  </button>
+</div>
+
+<footer class="d250-foot">
+<p class="source-line">
+    Scored against <strong>DAFMAN 36-2905</strong> (24 March 2026) and the Final USAF PFRA
+    Scoring charts, <strong>effective 1 March 2026</strong>, as published by AFPC
+    current as of 17 March 2026. AFROTC events are set by
+    <strong>NOTACC CY26-092</strong>, AY2026-2027 Fitness Guidance.
+  </p>
+
+  <p class="ctk-note">Unofficial. As of 30 Dec 2026.</p><p class="ctk-credit">Created by <b>Captain Scott Russell</b>, AFROTC Detachment 250, Iowa State University <span>Contact <a href="mailto:scott.russell.27@us.af.mil">scott.russell.27@us.af.mil</a></span></p>
+</footer>
+
+<script>window.D250_DOC_SECTIONS=[{"id":"afrotc","tone":"#1f4e9c"},{"id":"fitness","tone":"#c2410c"}];window.D250_DOCS=[{"id":"pfra-scoring-charts","sec":"fitness","num":"PFRA Scoring Charts","title":"Final USAF PFRA Scoring, effective 1 Mar 2026","what":"Points for every component by age group and sex, plus waist-to-height ratio standards.","art":"../assets/documents-art-pfra-scoring-charts.webp","href":"https://captainrussell.github.io/det250/pfra/references/pfra-scoring-charts.pdf"},{"id":"af-form-4446","sec":"fitness","num":"AF Form 4446","title":"PFRA Scorecard","what":"The scorecard filled out at every PFRA. Download gives the fillable form.","art":"../assets/documents-art-af-form-4446.webp","href":"https://captainrussell.github.io/det250/pfra/references/af-form-4446.pdf"},{"id":"af-form-4446a","sec":"fitness","num":"AF Form 4446A","title":"Fitness Screening Questionnaire","what":"The screening questionnaire you complete before a PFRA. Download gives the fillable form.","art":"../assets/documents-art-af-form-4446a.webp","href":"https://captainrussell.github.io/det250/pfra/references/af-form-4446a-fsq.pdf"},{"id":"hamr-shuttle-tally","sec":"fitness","num":"HAMR Tally Sheet","title":"20 m High Aerobic Multi-Shuttle Run","what":"One-page tally sheet for counting HAMR shuttles.","art":"../assets/documents-art-hamr-shuttle-tally.webp","href":"https://captainrussell.github.io/det250/pfra/references/hamr-shuttle-tally.pdf"},{"id":"hamr-audio","sec":"fitness","num":"HAMR Audio","title":"20 m HAMR pacing track","what":"The official beep track the shuttle run is paced to. 9 MB, so download it before test day rather than streaming it on the field.","art":"../assets/documents-art-hamr-audio.webp","href":"https://captainrussell.github.io/det250/pfra/references/hamr-audio.m4a"},{"id":"pfra-verbiage-video","sec":"fitness","num":"PFRA Verbal Instructions","title":"DAFMAN 36-2905 Attachment 2, read aloud","what":"Video from the 90th Missile Wing (AFGSC) of the instructions read to members before each component. The Listen buttons in the PFRA Calculator play its audio.","art":"../assets/documents-art-pfra-verbiage-video.webp","href":"https://www.afgsc.af.mil/News/Videos/videoid/1013334/"},{"id":"afrotci-36-2011v3","sec":"afrotc","num":"AFROTCI 36-2011, Vol 3","title":"Cadet Operations","what":"The cadet life cycle from first contact to commissioning: fitness, accountability, discipline and detachment awards (Table 15.1). 24 Jun 2026, with AFROTC GM 2026-01 (23 Nov 2026) in front: Field Training is now Field Evaluation, and fitness follows the 2905 Sup GM.","art":"../assets/documents-art-afrotci-36-2011v3.webp","href":"https://captainrussell.github.io/det250/pfra/references/afrotci-36-2011v3.pdf"},{"id":"dafman36-2905","sec":"fitness","num":"DAFMAN 36-2905","title":"Physical Fitness Readiness Program","what":"The PFRA: components, scoring and administration. Replaces AFI 36-2905. 24 Mar 2026. Large file (40 MB).","art":"../assets/documents-art-dafman36-2905.webp","href":"https://captainrussell.github.io/det250/pfra/references/dafman-36-2905.pdf"},{"id":"dafman36-2905-afrotcsup","sec":"afrotc","num":"DAFMAN 36-2905 AFROTC Sup","title":"Physical Fitness Program (AFROTC)","what":"How AFROTC runs cadet fitness assessments. 28 Apr 2023, with AFROTC Guidance Memorandum 2026-01 (30 Oct 2026) at the front, which updates it for the 2026 DAFMAN and wins where they differ.","art":"../assets/documents-art-dafman36-2905-afrotcsup.webp","href":"https://captainrussell.github.io/det250/pfra/references/dafman-36-2905-afrotcsup.pdf"}];</script>
+<script>
+(function(){
+  const ROOT = "../";   // every tool sits one folder below the site root
+  const lib = () => window.D250_DOCS || [];
+  const sec = id => (window.D250_DOC_SECTIONS || []).find(s => s.id === id) || {};
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const SVG = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const ICON = {
+    afrotc: SVG('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M8.5 11.5l2.5 2.5 4.5-5"/>'),
+    fitness: SVG('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
+    external: SVG('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'),
+    forms: SVG('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>')
+  };
+  const EXT = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Opens in a new tab"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+
+  const find = id => lib().find(d => d.id === id);
+  // The viewer link for any document id, public or restricted (restricted ids
+  // come from documents/restricted/vault.json and ask for the password).
+  const view = (id, from, page) => ROOT + "documents/view/?id=" + encodeURIComponent(id) + (from ? "&from=" + encodeURIComponent(from) : "") + (page ? "&page=" + page : "");
+  function href(id, from, page){
+    const d = find(id);
+    if(!d) return ROOT + "documents/";
+    if(!d.src) return /^https?:/.test(d.href) ? d.href : ROOT + "documents/" + d.href;
+    return view(id, from, page);
+  }
+
+  let styled = false;
+  function style(){
+    if(styled) return; styled = true;
+    const css = `
+.d250r{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.d250r-card{position:relative;display:flex;gap:14px;align-items:flex-start;padding:14px 16px;background:var(--d250-surface);border:1px solid var(--d250-line);border-radius:14px;box-shadow:var(--d250-shadow);color:var(--d250-ink);text-decoration:none;font-family:var(--d250-font);transition:transform .25s var(--d250-ease),border-color .2s,box-shadow .25s}
+.d250r-card:hover{transform:translateY(-3px);border-color:var(--tone);box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.d250r-card:focus-visible{outline:2px solid var(--d250-gold);outline-offset:2px}
+.d250r-ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--tone),color-mix(in srgb,var(--tone) 60%,#000));transition:transform .3s var(--d250-ease)}
+.d250r-ic.d250r-art{width:56px;height:56px;background:none;overflow:hidden;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.d250r-card:hover .d250r-ic{transform:rotate(-6deg) scale(1.06)}
+.d250r-b{min-width:0;flex:1}
+.d250r-n{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.d250r-n svg{flex:none;color:var(--d250-soft)}
+.d250r-t{display:block;margin-top:1px;font-size:12.5px;font-weight:700;color:var(--tone-ink,var(--tone))}
+.d250r-w{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--d250-soft)}
+.d250r-card{--tone-ink:var(--tone)}
+:root[data-theme="dark"] .d250r-card{--tone-ink:color-mix(in srgb,var(--tone) 55%,#fff)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .d250r-card{--tone-ink:color-mix(in srgb,var(--tone) 55%,#fff)}}
+.d250r-all{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font:700 13px var(--d250-font);color:var(--d250-gold);text-decoration:none}
+.d250r-all:hover{text-decoration:underline}
+@media (prefers-reduced-motion:reduce){.d250r-card,.d250r-ic{transition:none}.d250r-card:hover{transform:none}}`;
+    const el = document.createElement("style"); el.textContent = css; document.head.append(el);
+  }
+
+  function card(item, from){
+    const d = find(item.id);
+    if(!d) return "";
+    const s = sec(d.sec), ext = !d.src && /^https?:/.test(d.href);
+    const paths = (window.D250_DOC_ICONS || {})[d.icon];
+    const icon = paths ? SVG(paths) : (ICON[d.sec] || ICON.afrotc);
+    return `<a class="d250r-card" href="${esc(href(item.id, from, item.page))}"${ext ? ' target="_blank" rel="noopener"' : d.download ? " download" : ""} style="--tone:${s.tone || "#0369a1"}">
+      <span class="d250r-ic${d.art ? " d250r-art" : ""}">${d.art ? `<img src="${esc(d.art)}" alt="" style="display:block;width:100%;height:100%;border-radius:inherit">` : icon}</span>
+      <span class="d250r-b"><span class="d250r-n">${esc(d.num)}${ext ? EXT : ""}</span><span class="d250r-t">${esc(d.title)}</span><p class="d250r-w">${esc(item.note || d.what)}</p></span></a>`;
+  }
+
+  function mount(el, opts){
+    if(!el) return;
+    style();
+    const from = opts.from || "";
+    el.innerHTML = `<div class="d250r">${(opts.items || []).map(i => card(i, from)).join("")}</div>`;
+  }
+
+  // Remember exactly where the reader was (including #seat hashes, which the
+  // referrer drops) so the viewer's back button returns to that spot.
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest('a[href*="documents/view/"]');
+    if(!a) return;
+    const from = new URL(a.href, location.href).searchParams.get("from");
+    if(from) try { sessionStorage.setItem("d250-docs-back-" + from, location.href); } catch(_){}
+  }, true);
+
+  window.D250Refs = {mount, href, view, find};
+})();
+</script>
+<script>
+  D250Refs.mount(document.getElementById("pfra-refs"), {from: "pfra", items: [
+    {id: "pfra-scoring-charts", note: "Effective 1 March 2026, current as of 17 March 2026. Every point value this tool uses."},
+    {id: "af-form-4446", note: "The scorecard you sign. The download is the fillable form (opens in Adobe Reader)."},
+    {id: "af-form-4446a", note: "Fitness Screening Questionnaire, completed before the test. The download is the fillable form."},
+    {id: "hamr-shuttle-tally", note: "One page for counting shuttles: an O for each one completed, an X for each missed. Three misses in a row ends the test."},
+    {id: "hamr-audio", note: "The beep track the HAMR is paced to. 9 MB, so save it before test day."},
+    {id: "pfra-verbiage-video", note: "The verbal instructions read before each component, on video. The Listen buttons on this page play its audio."},
+    {id: "afrotci-36-2011v3", note: "The AFROTC side of the assessment: what a PFRA is worth, what failing one costs, and the Fitness Award in Table 15.1."},
+    {id: "dafman36-2905", note: "24 March 2026. The manual every scoring rule in this tool comes from. Large scanned file (40 MB); the text cannot be searched."},
+    {id: "dafman36-2905-afrotcsup", note: "Opens on AFROTC Guidance Memorandum 2026-01 (30 October 2026), which rewrites the 2023 supplement behind it for this assessment: hand-release push-ups, sit-ups, the 2 mile run and waist to height, no alternates, and no more BMI. Where the two differ, the memorandum wins."}
+  ]});
+</script>
+<script type="module" src="../assets/pfra-app.js"></script>
+
+</body>
+</html>

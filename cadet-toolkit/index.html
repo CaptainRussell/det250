@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<title>AFROTC Cadet Toolkit</title>
+<meta name="description" content="Score a PFRA, build a ribbon rack and find the officer jobs that fit your major. For AFROTC cadets and cadre.">
+<link rel="icon" href="assets/tools-cadet-toolkit-logo.svg">
+<style>
+/* the toolkit's top bar: the name goes home, a tab per tool (gold = the one you're in) */
+.ctk-bar{position:sticky;top:0;z-index:60;height:46px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 16px;background:#101014;border-bottom:2px solid #2b62c9;font:800 16px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.ctk-bar *{box-sizing:border-box}
+.ctk-home{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;white-space:nowrap;border-radius:8px}
+.ctk-home img,.ctk-tabs img{display:block;flex:none;border-radius:7px}
+.ctk-tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.ctk-tabs a{display:flex;align-items:center;gap:7px;min-height:34px;padding:4px 13px 4px 6px;border-radius:9px;font-size:14px;font-weight:700;color:#c3c4c9;text-decoration:none;white-space:nowrap}
+.ctk-tabs a:hover{background:#26262e;color:#fff}
+.ctk-tabs a[aria-current]{background:#f1be48;color:#1b1b1d}
+.ctk-tabs i{font-style:normal}.ctk-tabs .s{display:none}
+.ctk-bar a:focus-visible{outline:3px solid #7fb0ff;outline-offset:1px}
+@media (max-width:960px){.ctk-tabs{position:static;transform:none;margin-left:auto}}
+@media (max-width:760px){.ctk-bar{padding:0 10px;gap:6px}.ctk-tabs{gap:2px}.ctk-tabs .l{display:none}.ctk-tabs .s{display:inline}.ctk-tabs a{font-size:13px;gap:5px;padding:4px 8px 4px 5px}.ctk-bar:has([data-tool][aria-current]) .ctk-home b{display:none}.ctk-bar .ctk-home[aria-current]~.ctk-tabs{display:none}}
+:root{--d250-bar-h:46px}
+.ctk-note{margin:10px 0 0;font-size:13px;color:#b2b3b8}
+.ctk-credit{margin:8px 0 0;font-size:13.5px;line-height:1.6;color:#b2b3b8}
+.ctk-credit b{color:#ececee}.ctk-credit span{display:inline-block;margin-left:18px}.ctk-credit a{color:#7fb0ff}
+@media (max-width:760px){.ctk-credit span{display:block;margin:4px 0 0}}
+@media print{.ctk-bar{display:none!important}}
+
+
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#16161a;color:#ececee;font:16px/1.45 system-ui,sans-serif}
+.bar .r{margin-left:auto;font-weight:600;font-size:13.5px;color:#b2b3b8}
+main{max-width:1280px;margin:auto;padding:28px 24px 20px}h1{font-size:32px;line-height:1.15;margin:0}.sub{margin:4px 0 18px;color:#b2b3b8;font-size:17px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+a.c{color:inherit;text-decoration:none;transition:transform .2s,border-color .2s}a.c:hover{transform:translateY(-3px);border-color:#2b62c9}a.c:focus-visible{outline:3px solid #7fb0ff;outline-offset:3px}
+.c{background:#1f1f25;border:1px solid #34343c;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.p{height:190px;background:#121216;display:grid;place-items:center;border-bottom:1px solid #34343c;padding:18px;overflow:hidden}
+.b{padding:16px 18px 18px;display:grid;grid-template-columns:52px 1fr;gap:4px 14px}.b img{width:52px;grid-row:1/3;border-radius:13px}
+.q{font-size:20px;font-weight:800;line-height:1.2}.n{color:#b2b3b8;font-size:14.5px}
+.f{margin-top:22px;display:flex;gap:12px 26px;flex-wrap:wrap;color:#b2b3b8;font-size:13.5px;border-top:1px solid #34343c;padding-top:16px}.f b{color:#ececee}
+.score{width:100%;max-width:300px;text-align:center}.score small{letter-spacing:.14em;color:#b2b3b8;font-weight:700}.score strong{display:block;font-size:58px;line-height:1.05;color:#4ade80}.m{height:12px;border-radius:9px;background:#34343c;margin:12px 0 8px;position:relative}.m i{position:absolute;inset:0 8.5% 0 0;border-radius:9px;background:#22a55a}
+.bad{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.bad div{background:linear-gradient(#1c2c4c,#0f1830);border-radius:10px;height:72px;display:grid;place-items:center}.bad img{max-width:82%;max-height:54px}
+@media(max-width:700px){main{padding:20px 16px}h1{font-size:25px}.sub{font-size:15px;margin-bottom:16px}.g{grid-template-columns:1fr;gap:12px}.p{height:132px;padding:12px}.score strong{font-size:44px}.m{margin:6px 0 4px}.bad{grid-template-columns:repeat(4,1fr);gap:6px}.bad div{height:64px}.q{font-size:18px}.p img.rk{max-height:104px}.b{padding:12px 14px}}
+
+ul{list-style:none;margin:0;padding:12px 18px 16px;border-top:1px solid #34343c;display:grid;gap:6px;font-size:14.5px;line-height:1.35;color:#d9dade}li{padding-left:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234ade80' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E") 0 1px/17px no-repeat}
+.f a{color:#7fb0ff}.score span{color:#b2b3b8;font-size:14.5px}img.rk{width:92%;max-height:150px}
+#frames{position:fixed;inset:46px 0 0}#frames iframe{display:block;width:100%;height:100%;border:0;background:#16161a;color-scheme:dark}
+html.intool,html.intool body{overflow:hidden}
+@media(prefers-reduced-motion:reduce){a.c{transition:none}a.c:hover{transform:none}}
+</style>
+</head>
+<body>
+<nav class="ctk-bar" aria-label="AFROTC Cadet Toolkit"><a class="ctk-home" href="./" aria-current="page"><img src="assets/tools-cadet-toolkit-logo.svg" alt="" width="28" height="28"><b>AFROTC Cadet Toolkit</b></a><span class="ctk-tabs"><a data-tool="pfra" href="pfra/" aria-label="PFRA Calculator"><img src="assets/shared-card-art-pfra.webp" alt="" width="24" height="24"><i class="l">PFRA</i><i class="s">PFRA</i></a><a data-tool="ribbon-rack" href="ribbon-rack/" aria-label="Ribbon Rack Builder"><img src="assets/shared-card-art-ribbon-rack.webp" alt="" width="24" height="24"><i class="l">Ribbon Rack</i><i class="s">Ribbons</i></a><a data-tool="afsc" href="afsc/" aria-label="Officer Classification Directory"><img src="assets/shared-card-art-afsc.webp" alt="" width="24" height="24"><i class="l">Officer Careers</i><i class="s">Careers</i></a></span></nav>
+<main>
+<h1>What do you need today?</h1>
+<p class="sub">Three tools for AFROTC cadets and cadre.</p>
+<div class="g">
+<a class="c" href="pfra/"><span class="p" aria-hidden="true"><div class="score"><small>COMPOSITE</small><strong>91.5</strong><div class="m"><i></i></div><span>Excellent</span></div></span><span class="b"><img src="assets/shared-card-art-pfra.webp" alt="" width="52" height="52"><span class="q">What's my PFA score?</span><span class="n">PFRA Calculator</span></span><ul><li>Reads the official instructions out loud</li><li>Applies the altitude correction for you</li><li>Works out your lap pace for any size track</li><li>Shows how to reach the score you want</li></ul></a>
+<a class="c" href="ribbon-rack/"><span class="p" aria-hidden="true"><img class="rk" src="assets/tools-cadet-toolkit-rack.svg" alt=""></span><span class="b"><img src="assets/shared-card-art-ribbon-rack.webp" alt="" width="52" height="52"><span class="q">How do I build my rack?</span><span class="n">Ribbon Rack Builder</span></span><ul><li>Puts your ribbons in the right order</li><li>Adds oak leaf clusters, stars and devices</li><li>Prints at actual size to check your real rack</li><li>Tells you how each ribbon is earned</li></ul></a>
+<a class="c" href="afsc/"><span class="p" aria-hidden="true"><div class="bad"><div><img src="assets/documents-storm-standard-art-badge-pilot.webp" alt=""></div><div><img src="assets/documents-storm-standard-art-badge-cyberspace-operator.webp" alt=""></div><div><img src="assets/documents-storm-standard-art-badge-intelligence.webp" alt=""></div><div><img src="assets/afsc-badges-maintenance.webp" alt=""></div></div></span><span class="b"><img src="assets/shared-card-art-afsc.webp" alt="" width="52" height="52"><span class="q">Which jobs fit my major?</span><span class="n">Officer Classification Directory</span></span><ul><li>Sorts the career fields by your major</li><li>Sums up each job in plain words</li><li>Shows clearance, commitment and training base</li><li>Compares your top picks side by side</li></ul></a>
+</div>
+<div class="f"><span><b>As of</b> 30 Dec 2026</span><span><b>Sources</b> DAFMAN 36-2905, DAFI 36-2903, AFOCD</span><span><b>Offline copy</b> <a href="AFROTC-Cadet-Toolkit.html" download>Download</a></span><span>Unofficial</span></div>
+<p class="ctk-credit">Created by <b>Captain Scott Russell</b>, AFROTC Detachment 250, Iowa State University <span>Contact <a href="mailto:scott.russell.27@us.af.mil">scott.russell.27@us.af.mil</a></span></p>
+</main>
+
+</body>
+</html>

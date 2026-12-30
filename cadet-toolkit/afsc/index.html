@@ -1,0 +1,1397 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Officer Classification Directory · AFROTC Cadet Toolkit</title>
+<link rel="icon" type="image/png" href="../assets/tools-cadet-toolkit-logo.svg">
+<meta name="description" content="Explore Air Force and Space Force officer career fields from the AFOCD: what each job does, the majors that qualify, and the clearance, medical and training each one needs.">
+<style>
+
+
+@view-transition { navigation: auto; }
+
+::view-transition-old(root) { animation: d250-out .2s ease both; }
+::view-transition-new(root) { animation: d250-in .34s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes d250-out { to { opacity: 0; transform: scale(.985); } }
+@keyframes d250-in  { from { opacity: 0; transform: translateY(12px); } }
+
+
+.d250-bar { view-transition-name: d250-bar; }
+::view-transition-group(d250-bar) { animation-duration: .3s; }
+
+
+html { caret-color: transparent; cursor: default; }
+input, textarea, select, [contenteditable]:not([contenteditable="false"]) { caret-color: auto; }
+textarea, [contenteditable]:not([contenteditable="false"]),
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=image]) { cursor: text; }
+
+
+
+:root { --d250-bar-h: 42px; }
+.d250-bar {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: 10px;
+  min-height: 40px; margin: 0; padding: 6px 16px;
+  background: #16161a; color: #ececee;
+  border-bottom: 2px solid #c8102e;
+  font: 600 13px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  letter-spacing: 0; text-decoration: none; text-align: left;
+  box-sizing: border-box;
+}
+.d250-bar * { box-sizing: border-box; }
+.d250-bar img { width: 26px; height: 26px; flex: none; display: block; }
+.d250-bar .d250-name { color: #f1be48; font-weight: 800; letter-spacing: .02em; }
+.d250-bar .d250-sub { color: #b2b3b8; font-weight: 600; }
+.d250-bar .d250-all {
+  order: -1; 
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px 5px 8px; border-radius: 999px; border: 1px solid #46464f;
+  color: #ececee; font-weight: 700; font-size: 12px; white-space: nowrap;
+  transition: background .2s, border-color .2s;
+}
+.d250-bar .d250-all svg { transition: transform .25s cubic-bezier(.2, .7, .2, 1); }
+.d250-bar:hover .d250-all { background: #c8102e; border-color: #c8102e; }
+.d250-bar:hover .d250-all svg { transform: translateX(-3px); }
+.d250-bar:focus-visible { outline: 3px solid #f1be48; outline-offset: -3px; }
+
+@media (max-width: 340px) { .d250-bar .d250-sub { display: none; } }
+
+.d250-bar .d250-tool {
+  display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: auto;
+  color: #fff; font-weight: 800; font-size: 15px; letter-spacing: .005em; white-space: nowrap;
+}
+.d250-bar .d250-tool img { width: 24px; height: 24px; border-radius: 6px; object-fit: contain; }
+.d250-bar .d250-tool span { overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 900px) {
+  .d250-bar .d250-tool { position: absolute; left: 50%; transform: translateX(-50%); max-width: calc(100% - 560px); }
+}
+@media (max-width: 560px) {
+  .d250-bar:has(.d250-tool) .d250-sub, .d250-bar:has(.d250-tool) .d250-name { display: none; }
+  .d250-bar .d250-tool { font-size: 14px; gap: 6px; }
+  .d250-bar .d250-tool img { width: 22px; height: 22px; }
+}
+@media (max-width: 380px) { .d250-bar .d250-tool img { display: none; } }
+
+@media (max-width: 440px) { .d250-bar .d250-tool .d250-pre { display: none; } }
+
+.d250-bar-hub .d250-home { display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
+.d250-bar-hub .d250-home:focus-visible, .d250-bar-hub .d250-portfolio:focus-visible { outline: 3px solid #f1be48; outline-offset: 2px; border-radius: 6px; }
+.d250-bar .d250-portfolio {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px 5px 8px; border-radius: 999px; border: 1px solid #46464f;
+  color: #ececee; font-weight: 700; font-size: 12px; white-space: nowrap; text-decoration: none;
+  transition: background .2s, border-color .2s;
+}
+.d250-bar .d250-portfolio svg { transition: transform .25s cubic-bezier(.2, .7, .2, 1); }
+.d250-bar .d250-portfolio:hover, .d250-bar:hover .d250-portfolio { background: #c8102e; border-color: #c8102e; }
+.d250-bar .d250-portfolio:hover svg, .d250-bar:hover .d250-portfolio svg { transform: translateX(-3px); }
+
+
+@media print { .d250-bar { display: none !important; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+
+:root {
+  --d250-page: #f4f4f6; --d250-surface: #fff; --d250-surface-2: #eeeef1;
+  --d250-ink: #1b1b1d; --d250-soft: #55565c; --d250-faint: #7a7b82;
+  --d250-line: #d9d9de; --d250-line-strong: #c2c2c9;
+  --d250-cardinal: #c8102e; --d250-gold: #a06f00; --d250-gold-bg: #fbf1d6; --d250-blue: #1f4e9c;
+  --d250-shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --d250-font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --d250-ease: cubic-bezier(.2, .7, .2, 1);
+  
+  --d250-go: #1d7a4c; --d250-on-go: #fff;
+  --d250-pick: #f1be48; --d250-on-pick: #2a2205;
+  --d250-wrap: 1280px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --d250-page: #16161a; --d250-surface: #1f1f25; --d250-surface-2: #26262e;
+    --d250-ink: #ececee; --d250-soft: #b2b3b8; --d250-faint: #8b8c92;
+    --d250-line: #34343c; --d250-line-strong: #46464f;
+    --d250-cardinal: #ef4054; --d250-gold: #f1be48; --d250-gold-bg: #2e2611; --d250-blue: #6f9ee8;
+    --d250-shadow: 0 1px 2px rgba(0,0,0,.4); --d250-go: #238a59;
+  }
+}
+:root[data-theme="dark"] {
+  --d250-page: #16161a; --d250-surface: #1f1f25; --d250-surface-2: #26262e;
+  --d250-ink: #ececee; --d250-soft: #b2b3b8; --d250-faint: #8b8c92;
+  --d250-line: #34343c; --d250-line-strong: #46464f;
+  --d250-cardinal: #ef4054; --d250-gold: #f1be48; --d250-gold-bg: #2e2611; --d250-blue: #6f9ee8;
+  --d250-shadow: 0 1px 2px rgba(0,0,0,.4); --d250-go: #238a59;
+}
+
+
+.d250-head {
+  --tone: var(--d250-cardinal);
+  position: relative; margin: 0;
+  background: var(--d250-surface); color: var(--d250-ink);
+  border-bottom: 1px solid var(--d250-line);
+  font-family: var(--d250-font); text-align: left;
+}
+.d250-head::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tone);
+}
+.d250-head-in {
+  max-width: var(--d250-measure, var(--d250-wrap, 1280px)); margin: 0 auto; padding: 16px;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+.d250-head-icon {
+  flex: none; width: 48px; height: 48px; border-radius: 13px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, var(--tone), color-mix(in srgb, var(--tone) 60%, #000));
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--tone) 30%, transparent);
+}
+.d250-head-icon svg { width: 26px; height: 26px; }
+
+.d250-head-icon.art { background: none; overflow: hidden; padding: 0; }
+.d250-head-icon.art img { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.d250-head-text { flex: 1 1 220px; min-width: 0; }
+.d250-head .d250-eyebrow {
+  margin: 0; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--d250-gold);
+}
+.d250-head h1 {
+  margin: 2px 0 0; font-size: clamp(22px, 3.6vw, 28px); line-height: 1.15; letter-spacing: -.01em; font-weight: 800; color: var(--d250-ink);
+}
+.d250-head .d250-head-sub { margin: 3px 0 0; font-size: 14px; color: var(--d250-soft); line-height: 1.4; }
+
+@media screen {
+  .d250-head.inbar { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; margin: -1px; }
+  .d250-head.inbar-ctl .d250-head-icon, .d250-head.inbar-ctl .d250-head-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .d250-head.inbar-ctl .d250-head-in { padding-top: 8px; padding-bottom: 8px; justify-content: flex-end; }
+}
+@media (max-width: 480px) {
+  .d250-head-in { padding: 14px 16px; gap: 12px; }
+  .d250-head-icon { width: 42px; height: 42px; border-radius: 11px; }
+  .d250-head-icon svg { width: 23px; height: 23px; }
+}
+
+
+.d250-foot {
+  margin-top: 40px; padding: 30px 16px 40px;
+  border-top: 1px solid var(--d250-line);
+  background: transparent; color: var(--d250-soft);
+  font: 13px/1.5 var(--d250-font); text-align: center;
+}
+.d250-foot p { margin: 0; }
+.d250-foot .footer-patch {
+  display: block; width: 96px; height: 100px; margin: 0 auto 8px; object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,.2));
+}
+.d250-foot .motto { font-style: italic; font-size: 15px; color: var(--d250-ink); opacity: .85; }
+.d250-foot .tagline { margin-top: 4px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--d250-soft); }
+.d250-foot .footer-note { margin-top: 6px; font-size: 12.5px; color: var(--d250-soft); }
+.d250-foot .source-line {
+  max-width: 560px; margin: 12px auto 0; padding: 0; border: 0;
+  font-size: 12.5px; color: var(--d250-soft); line-height: 1.55;
+}
+.d250-foot .source-line strong { color: var(--d250-ink); }
+.d250-foot .created-by {
+  display: inline-block; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--d250-line);
+  font-size: 12.5px; font-weight: 400; color: var(--d250-ink); opacity: .85;
+}
+.d250-foot a { color: inherit; }
+
+@media print {
+  .d250-head { background: none !important; border-bottom: 2px solid #000; }
+  .d250-head::before, .d250-head-icon, .d250-head .d250-eyebrow { display: none !important; }
+  .d250-head-in { padding: 0 0 8pt; max-width: none; }
+  .d250-head h1, .d250-head .d250-head-sub { color: #000 !important; }
+  .d250-foot { border-top: 1px solid #999; margin-top: 10pt; padding: 8pt 0 0; }
+  .d250-foot, .d250-foot * { color: #000 !important; }
+  .d250-foot .footer-patch { display: none !important; }
+}
+
+
+.d250-pw-wrap { position: relative; display: flex; flex: 1 1 auto; min-width: 0; }
+.d250-pw-wrap > input.d250-pw { flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border-box; padding-right: 64px;
+  background: var(--d250-page, #16161a); color: var(--d250-ink, #ececee); border: 1px solid var(--d250-line-strong, #46464f); }
+.d250-pw-wrap > input.d250-pw::placeholder { color: var(--d250-soft, #b2b3b8); opacity: 1; }
+.d250-pw-wrap > input.d250-pw:-webkit-autofill { -webkit-text-fill-color: var(--d250-ink, #ececee); box-shadow: 0 0 0 60px var(--d250-page, #16161a) inset; caret-color: var(--d250-ink, #ececee); }
+.d250-pw-wrap > input.d250-pw::-ms-reveal { display: none; }
+.d250-pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--d250-soft, #b2b3b8);
+  font: 700 12.5px/1 system-ui, sans-serif; padding: 8px 0; border-radius: 7px; cursor: pointer; min-height: 0; width: 48px; text-align: center; }
+.d250-pw-eye:hover, .d250-pw-eye:focus-visible { color: var(--d250-ink, #ececee); background: var(--d250-surface-2, #26262e); outline: none; }
+
+
+.d250-lockwrap { min-height: calc(100vh - 380px); display: grid; place-items: center; padding: 32px 0; }
+.d250-lock { width: min(400px, 100%); margin: 0 auto; background: var(--d250-surface); border: 1px solid var(--d250-line); border-radius: 18px; padding: 28px 24px 24px; text-align: center; box-shadow: 0 12px 28px rgba(0,0,0,.18); animation: d250-lockpop .45s var(--d250-ease) both; }
+@keyframes d250-lockpop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+.d250-lock > img { width: 84px; height: auto; display: block; margin: 0 auto; }
+.d250-lock h2, .d250-lock h1 { font-size: 20px; margin: 12px 0 4px; color: var(--d250-ink); }
+.d250-lock p { color: var(--d250-soft); font-size: 14px; margin: 0; }
+.d250-lock form { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.d250-lock label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--d250-soft); }
+.d250-lock input { width: 100%; font: inherit; font-size: 16px; min-height: 46px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--d250-line-strong); background: var(--d250-page); color: var(--d250-ink); box-sizing: border-box; }
+.d250-lock input:focus-visible { outline: 3px solid var(--d250-gold); outline-offset: 1px; }
+.d250-lock .err { color: var(--d250-cardinal); font-size: 13.5px; font-weight: 600; min-height: 1.2em; }
+.d250-lock .err:empty { min-height: 0; }
+.d250-lock button[type="submit"] { font: inherit; font-weight: 700; min-height: 46px; border: 0; border-radius: 10px; background: var(--d250-go); color: var(--d250-on-go); cursor: pointer; transition: filter .2s; }
+.d250-lock button[type="submit"]:hover:not(:disabled) { filter: brightness(1.1); }
+.d250-lock button[type="submit"]:disabled { opacity: .6; cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .d250-lock { animation: none; } }
+
+/* the toolkit's top bar: the name goes home, a tab per tool (gold = the one you're in) */
+.ctk-bar{position:sticky;top:0;z-index:60;height:46px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 16px;background:#101014;border-bottom:2px solid #2b62c9;font:800 16px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.ctk-bar *{box-sizing:border-box}
+.ctk-home{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;white-space:nowrap;border-radius:8px}
+.ctk-home img,.ctk-tabs img{display:block;flex:none;border-radius:7px}
+.ctk-tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.ctk-tabs a{display:flex;align-items:center;gap:7px;min-height:34px;padding:4px 13px 4px 6px;border-radius:9px;font-size:14px;font-weight:700;color:#c3c4c9;text-decoration:none;white-space:nowrap}
+.ctk-tabs a:hover{background:#26262e;color:#fff}
+.ctk-tabs a[aria-current]{background:#f1be48;color:#1b1b1d}
+.ctk-tabs i{font-style:normal}.ctk-tabs .s{display:none}
+.ctk-bar a:focus-visible{outline:3px solid #7fb0ff;outline-offset:1px}
+@media (max-width:960px){.ctk-tabs{position:static;transform:none;margin-left:auto}}
+@media (max-width:760px){.ctk-bar{padding:0 10px;gap:6px}.ctk-tabs{gap:2px}.ctk-tabs .l{display:none}.ctk-tabs .s{display:inline}.ctk-tabs a{font-size:13px;gap:5px;padding:4px 8px 4px 5px}.ctk-bar:has([data-tool][aria-current]) .ctk-home b{display:none}.ctk-bar .ctk-home[aria-current]~.ctk-tabs{display:none}}
+:root{--d250-bar-h:46px}
+.ctk-note{margin:10px 0 0;font-size:13px;color:#b2b3b8}
+.ctk-credit{margin:8px 0 0;font-size:13.5px;line-height:1.6;color:#b2b3b8}
+.ctk-credit b{color:#ececee}.ctk-credit span{display:inline-block;margin-left:18px}.ctk-credit a{color:#7fb0ff}
+@media (max-width:760px){.ctk-credit span{display:block;margin:4px 0 0}}
+@media print{.ctk-bar{display:none!important}}
+</style>
+<style>
+:root{
+  --bg:var(--d250-page); --surface:var(--d250-surface); --surface-2:var(--d250-surface-2);
+  --ink:var(--d250-ink); --soft:var(--d250-soft); --faint:var(--d250-faint);
+  --line:var(--d250-line); --line-strong:var(--d250-line-strong);
+  --go:var(--d250-go); --pick:var(--d250-pick); --on-pick:var(--d250-on-pick);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--d250-font);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--d250-gold);outline-offset:2px}
+.hidden{display:none!important}
+.wrap{max-width:var(--d250-wrap,1280px);margin:0 auto;padding:16px 16px 0}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- filter rail ---- */
+.rail{position:sticky;top:calc(var(--d250-bar-h,42px) + 12px);background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--d250-shadow);padding:12px;display:flex;flex-direction:column;gap:12px;max-height:calc(100dvh - var(--d250-bar-h,42px) - 24px);overflow:auto}
+@media (max-width:860px){.rail{position:static;max-height:none}}
+.moreBtn{display:none}
+@media (max-width:860px){
+  .moreBtn{display:flex;align-items:center;gap:6px;justify-content:center;padding:7px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);font-weight:700;font-size:13px;cursor:pointer}
+  .moreBtn::after{content:"▾";transition:transform .2s}
+  .moreBtn[aria-expanded="true"]::after{transform:rotate(180deg)}
+  .more:not(.open){display:none}
+}
+.more{display:flex;flex-direction:column;gap:12px}
+.rail h2{margin:0 0 6px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:800}
+.search{position:relative;display:flex}
+.search svg{position:absolute;left:11px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+.search input,.rail select{width:100%;min-width:0;padding:9px 10px 9px 34px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2)}
+.rail select{padding-left:10px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 10px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface-2);font-size:12.5px;font-weight:650;cursor:pointer;line-height:1.3;display:inline-flex;align-items:center;gap:6px}
+.chip .cn{font-size:11px;font-weight:700;opacity:.7}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--tone)}
+.chip[aria-pressed="true"]{background:var(--pick);border-color:var(--pick);color:var(--on-pick)}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden}
+.seg button{flex:1;padding:6px 4px;border:0;background:var(--surface-2);font-size:12.5px;font-weight:650;cursor:pointer;border-right:1px solid var(--line-strong)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--pick);color:var(--on-pick)}
+.mjnote{margin:6px 0 0;font-size:12px;color:var(--soft);line-height:1.4}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11.5px;color:var(--soft)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.picks{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.picks .n{font-size:13px;color:var(--soft);flex:1;min-width:80px}
+.btn{padding:6px 13px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface-2);font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:inherit}
+.btn.go{background:var(--go);border-color:var(--go);color:var(--d250-on-go)}
+.btn.dl{width:100%;justify-content:flex-start;flex-wrap:wrap;border-radius:12px;padding:8px 12px}
+.btn.dl .dlsz{font-weight:500;color:var(--faint);font-size:12px}
+.btn:disabled{opacity:.45;cursor:default}
+.reset-pill{padding:6px 15px;border-radius:999px;border:1px solid var(--d250-cardinal);background:var(--d250-cardinal);color:#fff;font-weight:700;font-size:13px;cursor:pointer;align-self:flex-start}
+.reset-pill.armed{background:transparent;color:var(--d250-cardinal)}
+.count{font-size:12.5px;color:var(--soft)}
+
+/* ---- cards (the hub card look, shared/hub-cards.css sizes) ---- */
+.results{min-width:0}
+.sec{margin-bottom:18px}
+.sechead{display:flex;align-items:baseline;gap:10px;margin:0 2px 8px}
+.sechead h2{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.sechead .ct{font-size:12px;color:var(--faint)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.job{position:relative;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--d250-shadow);color:var(--ink);text-align:left;cursor:pointer;width:100%;
+  transition:transform .25s var(--d250-ease),box-shadow .25s var(--d250-ease),border-color .2s,opacity .2s}
+.job:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.32);border-color:var(--tone)}
+.job.dim{opacity:.42}
+.job.dim:hover{opacity:.8}
+.tile{flex:none;width:112px;height:78px;border-radius:16px;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 50% 38%,#2c3a52,#141b28 78%);border:1px solid #2f3b50;overflow:hidden}
+.tile img{width:104px;height:70px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.tile svg{width:36px;height:36px}
+@media (max-width:480px){.job .tile{width:88px;height:64px}.job .tile img{width:82px;height:56px}.grid{grid-template-columns:minmax(0,1fr)}}
+.jb{min-width:0;flex:1}
+.jn{display:block;font-size:16px;font-weight:800;line-height:1.25;padding-right:26px}
+.jc{font-size:12px;font-weight:700;color:var(--faint);letter-spacing:.04em}
+.jblurb{margin:2px 0 0;color:var(--soft);font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tags:empty{display:none}
+.tag{font-size:11px;font-weight:750;padding:1px 7px;border-radius:999px;border:1px solid var(--line-strong);color:var(--soft);white-space:nowrap}
+.tier{border-color:transparent;color:#fff}
+.tier.t1{background:#1f6f8b}.tier.t2{background:#4b6584}.tier.t3,.tier.t4{background:#5d6470}
+.tier.any{background:transparent;border-color:var(--line-strong);color:var(--soft)}
+.tier.no{background:transparent;border-color:var(--line-strong);color:var(--faint);text-decoration:line-through}
+.tag.ussf{border-color:#64748b;color:var(--ink)}
+.star{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:var(--faint);display:grid;place-items:center;cursor:pointer}
+.star svg{width:18px;height:18px}
+.star[aria-pressed="true"]{color:var(--pick)}
+.star[aria-pressed="true"] svg{fill:currentColor}
+.empty{padding:30px;text-align:center;color:var(--soft);background:var(--surface);border:1px dashed var(--line-strong);border-radius:14px}
+
+/* ---- pop-out ---- */
+dialog.job-dlg,dialog.cmp{padding:0;border:1px solid var(--line-strong);border-radius:16px;background:var(--surface);color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(0,0,0,.55)}
+dialog.cmp{width:min(1100px,calc(100vw - 24px))}
+dialog[open]{animation:dlgin .16s ease-out}
+dialog::backdrop{background:rgba(6,8,14,.72)}
+@keyframes dlgin{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.dh{display:flex;gap:14px;align-items:center;padding:16px 18px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.dh .tile{width:150px;height:100px;border-radius:18px}
+.dh .tile img{width:140px;height:90px}
+.dh h2{margin:0;font-size:21px;line-height:1.2}
+.dh .sub{margin:2px 0 0;font-size:13px;color:var(--soft)}
+.dh .x{margin-left:auto;align-self:flex-start;width:34px;height:34px;border-radius:50%;border:1px solid var(--line-strong);background:var(--surface-2);cursor:pointer;font-size:18px;line-height:1}
+.db{padding:14px 18px 18px}
+.plain{margin:0 0 12px;font-size:15px}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-bottom:14px}
+.fact{display:flex;gap:9px;align-items:flex-start;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.fact svg{flex:none;width:20px;height:20px;color:var(--d250-gold);margin-top:1px}
+.fact b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.fact span{font-size:13.5px;font-weight:650;line-height:1.3}
+.fact small{display:block;font-size:12px;font-weight:500;color:var(--soft);margin-top:2px}
+.fact small.src{font-size:11px;color:var(--faint)}
+.fact small.src a{color:inherit;text-decoration:underline}
+.szbar{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}
+.szbar i{display:block;height:100%;background:var(--d250-gold);border-radius:3px}
+.db h3{margin:14px 0 6px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.tracks{display:flex;flex-wrap:wrap;gap:6px}
+.trk{font-size:13px;padding:4px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+.trk code{font:700 12px/1 var(--d250-font);color:var(--faint);margin-right:5px}
+.trk.fit{border-color:var(--pick)}
+.mine{margin:0 0 8px;padding:8px 10px;border-radius:10px;border:1px solid var(--pick);background:var(--d250-gold-bg);font-size:13.5px}
+.tiers{display:flex;flex-direction:column;gap:6px}
+.trow{display:grid;grid-template-columns:74px minmax(0,1fr);gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.trow.you{border-color:var(--pick);box-shadow:0 0 0 1px var(--pick) inset}
+.trow .tl{font-weight:800;font-size:13px}
+.trow .tl small{display:block;font-weight:600;color:var(--faint);font-size:11px}
+.trow p{margin:0;font-size:13.5px}
+.trow .req{font-size:11.5px;color:var(--soft)}
+.dnote{margin:6px 0 0;font-size:12.5px;color:var(--soft)}
+.tsel{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.dfoot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.fulldl{margin:0;padding:8px 12px 12px;font-size:13px}
+.fulldl a{color:var(--d250-gold,#f1be48);font-weight:700}
+details.full{margin-top:14px;border:1px solid var(--line);border-radius:12px}
+details.full>summary{cursor:pointer;padding:10px 12px;font-weight:750;list-style:none;display:flex;align-items:center;gap:8px}
+details.full>summary::-webkit-details-marker{display:none}
+details.full>summary .hint{font-weight:500;color:var(--faint);font-size:12.5px}
+details.full>summary::after{content:"▾";margin-left:auto;color:var(--faint);transition:transform .2s}
+details.full[open]>summary::after{transform:rotate(180deg)}
+.fulltext{padding:0 14px 12px;font-size:13px;color:var(--soft)}
+.fulltext h4{margin:12px 0 4px;color:var(--ink);font-size:14px}
+.fulltext p{margin:0 0 6px}
+.fulltext p.l1{color:var(--ink);font-weight:700;margin-top:10px}
+.fulltext p.l3{padding-left:14px}
+.fulltext p.l4{padding-left:28px}
+
+/* ---- compare ---- */
+.cmpwrap{overflow:auto;padding:0 18px 18px}
+table.ct{border-collapse:separate;border-spacing:0;width:100%;min-width:560px;font-size:13.5px}
+table.ct th,table.ct td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.ct thead th{position:sticky;top:0;background:var(--surface)}
+table.ct tbody th{color:var(--faint);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;width:120px}
+.cth{display:flex;gap:8px;align-items:center}
+.cth .tile{width:72px;height:50px;border-radius:12px}.cth .tile img{width:66px;height:44px}.cth .tile svg{width:20px;height:20px}
+.rm{border:0;background:none;color:var(--faint);cursor:pointer;font-size:12px;text-decoration:underline;padding:0}
+
+@media print{
+  .d250-bar,.rail,.results,.d250-foot{display:none!important}
+  body{background:#fff;color:#000}
+  dialog.cmp{position:static;display:block;border:0;box-shadow:none;width:100%;max-height:none;background:#fff;color:#000}
+  dialog.cmp .dh .x,dialog.cmp .rm,dialog.cmp .dfoot{display:none}
+  table.ct th,table.ct td{border-color:#bbb}
+}
+@media (prefers-reduced-motion:reduce){.job,dialog[open]{transition:none;animation:none}}
+</style>
+<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(a&&/^https?:/.test(a.getAttribute("href")))a.target="_blank",a.rel="noopener"},true);</script>
+</head>
+<body>
+<nav class="ctk-bar" aria-label="AFROTC Cadet Toolkit"><a class="ctk-home" href="../"><img src="../assets/tools-cadet-toolkit-logo.svg" alt="" width="28" height="28"><b>AFROTC Cadet Toolkit</b></a><span class="ctk-tabs"><a data-tool="pfra" href="../pfra/" aria-label="PFRA Calculator"><img src="../assets/shared-card-art-pfra.webp" alt="" width="24" height="24"><i class="l">PFRA</i><i class="s">PFRA</i></a><a data-tool="ribbon-rack" href="../ribbon-rack/" aria-label="Ribbon Rack Builder"><img src="../assets/shared-card-art-ribbon-rack.webp" alt="" width="24" height="24"><i class="l">Ribbon Rack</i><i class="s">Ribbons</i></a><a data-tool="afsc" href="../afsc/" aria-current="page" aria-label="Officer Classification Directory"><img src="../assets/shared-card-art-afsc.webp" alt="" width="24" height="24"><i class="l">Officer Careers</i><i class="s">Careers</i></a></span></nav>
+
+<header class="d250-head inbar" style="--tone:#1d4ed8">
+  <div class="d250-head-in">
+    <span class="d250-head-icon art" aria-hidden="true"><img src="../assets/shared-card-art-afsc.webp" alt="" width="56" height="56"></span>
+    <div class="d250-head-text">
+      <p class="d250-eyebrow">AFROTC Cadet Toolkit</p>
+      <h1>Officer Classification Directory</h1>
+      <p class="d250-head-sub">Officer career fields from the AFOCD: what each job does, the majors that qualify, and what it takes.</p>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="layout">
+    <aside class="rail" aria-label="Filters">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="q" type="search" placeholder="Search jobs or codes" aria-label="Search jobs or codes" autocomplete="off">
+      </div>
+      <div>
+        <h2><label for="major">My major</label></h2>
+        <select id="major"><option value="">Pick your major</option></select>
+        <p class="mjnote hidden" id="mjnote"></p>
+      </div>
+      <button type="button" class="moreBtn" id="moreBtn" aria-expanded="false" aria-controls="more">More filters</button>
+      <div class="more" id="more">
+      <div>
+        <h2>Career area</h2>
+        <div class="chips" id="areas"></div>
+      </div>
+      <div>
+        <h2>Clearance</h2>
+        <div class="chips" id="f-clr"></div>
+      </div>
+      <div>
+        <h2>Commitment</h2>
+        <div class="chips" id="f-adsc"></div>
+      </div>
+      <div>
+        <h2>Career field size</h2>
+        <div class="chips" id="f-size"></div>
+      </div>
+      </div>
+      <div>
+        <h2>My picks</h2>
+        <div class="picks">
+          <span class="n" id="pickN">None yet. Tap the star on a job.</span>
+          <button type="button" class="btn go" id="cmpBtn" disabled>Compare</button>
+        </div>
+      </div>
+      <div>
+        <h2>The source</h2>
+        <a class="btn dl" href="https://captainrussell.github.io/det250/afsc/AFOCD-31Oct2026.pdf" download><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download the AFOCD <span class="dlsz">PDF, 307 pages, 31 Oct 2026</span></a>
+      </div>
+      <button type="button" class="reset-pill" id="reset">Reset Everything</button>
+    </aside>
+
+    <main class="results" id="results" aria-live="polite"></main>
+  </div>
+</div>
+
+<dialog class="job-dlg" id="dlg" aria-labelledby="dlgTitle"></dialog>
+<dialog class="cmp" id="cmp" aria-labelledby="cmpTitle"></dialog>
+
+<footer class="d250-foot">
+<p class="source-line">Career fields, qualifications and degree tiers from the <strong>Department of the Air Force Officer Classification Directory (AFOCD)</strong>, 31 Oct 2026 (HQ AFPC/DPSFC; <a href="https://captainrussell.github.io/det250/afsc/AFOCD-31Oct2026.pdf" download>download the PDF</a>). The AFOCD is the authority; the plain summaries here are a cadet's guide to it. Service commitments from DAFMAN 36-2139 (1 Jul 2025). AFROTC slots are rough yearly estimates, rounded, and change each year. Career field sizes are active duty officers on 30 Sep 2025 (AFPC data in the Air &amp; Space Forces Magazine 2026 Almanac). Badges are official Air Force artwork. Classification for each year group follows HQ AFROTC guidance, so check with cadre.</p>
+  <p class="ctk-note">Unofficial. As of 30 Dec 2026.</p><p class="ctk-credit">Created by <b>Captain Scott Russell</b>, AFROTC Detachment 250, Iowa State University <span>Contact <a href="mailto:scott.russell.27@us.af.mil">scott.russell.27@us.af.mil</a></span></p>
+</footer>
+
+<script>
+window.AFSC_AREAS = [
+  
+  {id:"rated",   name:"Rated",                    tone:"#1d4ed8"},
+  {id:"ops",     name:"Operations",               tone:"#0e7490"},
+  {id:"sw",      name:"Special Warfare",          tone:"#6b5b2e"},
+  {id:"support", name:"Support",                  tone:"#2f7d32"},
+  {id:"acq",     name:"Acquisition and Finance",  tone:"#5d3f8c"},
+  {id:"log",     name:"Logistics",                tone:"#b45309"},
+  {id:"med",     name:"Medical",                  tone:"#be123c"},
+  {id:"pro",     name:"Law and Chaplain",         tone:"#475569"},
+  {id:"space",   name:"Space Force",              tone:"#334155"},
+  {id:"osi",     name:"Special Investigations",   tone:"#7f1d1d"}
+];
+
+(function(){
+var ANY = {t:3, any:true};
+var NONE = "none";
+var JOBS = [
+
+{id:"pilot", code:"11X", name:"Pilot", area:"rated", force:"USAF", rotc:"yes", badge:"pilot",
+ blurb:"Fly Air Force aircraft and lead aircrews.",
+ plain:"Pilots fly and command Air Force aircraft on combat, mobility, rescue, training and other missions. You earn your wings at Specialized Undergraduate Pilot Training, then train in the aircraft you are assigned.",
+ facts:{clearance:"Top Secret (T5)", medical:"Flying Class I physical", training:"Specialized Undergraduate Pilot Training"},
+ tracks:[["11F","Fighter"],["11B","Bomber"],["11M","Mobility (airlift, tanker)"],["11R","Recon, surveillance and EW"],["11S","Special operations"],["11H","Rescue"],["11K","Trainer (instructor)"],["11U","RPA (rated pilots)"],["11E","Experimental test"]],
+ afocd:["11T","11F","11B","11M","11R","11S","11H","11K","11U","11E"], deg:NONE,
+ degNote:"No degree requirement. A degree in physical sciences, math, administration or management is desirable."},
+{id:"cso", code:"12X", name:"Combat Systems Officer", area:"rated", force:"USAF", rotc:"yes", badge:"combat-systems-officer",
+ blurb:"Run navigation, weapons and EW in flight.",
+ plain:"Combat Systems Officers handle navigation, weapons, sensors and electronic warfare aboard Air Force aircraft, and can command crews. They are rated officers with their own wings.",
+ facts:{clearance:"Top Secret (T5)", medical:"Flying Class IA physical", training:"Undergraduate CSO Training"},
+ tracks:[["12F","Fighter"],["12B","Bomber"],["12M","Mobility"],["12R","Recon, surveillance and EW"],["12S","Special operations"],["12H","Rescue"],["12K","Trainer (instructor)"],["12U","RPA"],["12G","Generalist"],["12E","Experimental test"]],
+ afocd:["12F","12B","12M","12R","12S","12H","12K","12U","12G","12E"], deg:NONE,
+ degNote:"No degree requirement. A degree in physical sciences, math, administration or management is desirable."},
+{id:"abm", code:"13B", name:"Air Battle Manager", area:"rated", force:"USAF", rotc:"yes", badge:"air-battle-manager",
+ blurb:"Direct the air battle from the air or ground.",
+ plain:"Air Battle Managers run command and control of air operations: surveillance, weapons control and battle management, aboard aircraft like the E-3 AWACS and E-7 or at ground control centers. It is a rated job.",
+ facts:{clearance:"Top Secret (T5)", medical:"Flying Class III physical", training:"Undergraduate ABM Training"},
+ tracks:[["B","AWACS"],["S","E-7"],["K","JSTARS"],["C","Fixed battle management C2"],["D","Mobile air control"],["U","Air Liaison Officer"]],
+ afocd:["13B"], deg:NONE,
+ degNote:"No degree requirement. A degree in physical sciences, math, administration or management is desirable."},
+{id:"rpa", code:"18X", name:"RPA Pilot", area:"rated", force:"USAF", rotc:"yes", badge:"remotely-piloted-aircraft",
+ blurb:"Fly remotely piloted aircraft like the MQ-9.",
+ plain:"RPA Pilots fly remotely piloted aircraft for attack, reconnaissance and special operations missions and command the crews. You train at Undergraduate RPA Training.",
+ facts:{clearance:"Top Secret (T5)", medical:"RPA operator medical standards", training:"Undergraduate RPA Training"},
+ tracks:[["18A","Attack (MQ-9)"],["18R","Reconnaissance"],["18S","Special operations"],["18G","Generalist"],["18E","Experimental test"]],
+ afocd:["18A","18R","18S","18G","18E"], deg:NONE,
+ degNote:"No degree requirement. A degree in physical sciences, math, administration or management is desirable."},
+
+
+{id:"13h", code:"13H", name:"Aerospace Physiologist", area:"ops", force:"USAF", rotc:"yes", badge:"badges/operations-support.webp",
+ blurb:"Keep aircrew safe in the flight environment.",
+ plain:"Aerospace Physiologists train aircrew on the effects of altitude, acceleration and spatial disorientation, run altitude chambers and fly as non-rated aircrew. A GPA of 3.0 or higher is required.",
+ facts:{clearance:"Top Secret (T5)", medical:"Flying Class III physical", training:"Aerospace Physiology Officer 101"},
+ afocd:["13H"],
+ deg:{tiers:[
+   {t:1, rate:"over 70%", req:"Mandatory", cip:["30.27","31.05","26","51.00"], label:"Human biology, exercise science or kinesiology, biological sciences, health services"},
+   {t:2, rate:"over 30%", req:"Permitted", cip:["26.09","29.04","42.28","30.17","14.2701","30.24","30.25"], label:"Aviation safety, physiology, human factors psychology, behavioral science, systems engineering, cognitive science"}]}},
+{id:"13m", code:"13M", name:"Airfield Operations", area:"ops", force:"USAF", rotc:"yes", badge:"badges/airfield-operations.webp",
+ blurb:"Run air traffic control and the airfield.",
+ plain:"Airfield Operations officers lead air traffic control, airfield management and radar approach control, keeping the runway and airspace safe and running.",
+ facts:{medical:"Air traffic control medical standards", training:"Airfield Operations Officer Initial Skills Training"},
+ afocd:["13M"],
+ deg:{tiers:[
+   {t:1, rate:"over 50%", req:"Desirable", cip:["29.0402","49.01"], label:"Air and space operations technology, air transportation"},
+   {t:2, rate:"over 30%", req:"Desirable", cip:["52.01","52.02","52.06","52.07","52.11","52.12","52.13","52.14","52.18","52.19","52.20"], label:"Business, management, MIS, marketing, construction management"},
+   {t:3, rate:"under 20%", req:"Permitted", any:true}]}},
+{id:"13n", code:"13N", name:"Nuclear and Missile Operations", area:"ops", force:"USAF", rotc:"yes", badge:"missile-operations",
+ blurb:"Stand alert on America's ICBM force.",
+ plain:"Nuclear and Missile Operations officers crew the Minuteman III ICBM launch control centers and lead nuclear operations. You must pass Personnel Reliability Program screening.",
+ facts:{clearance:"Top Secret (T5)", medical:"Missile Operator Duty standards", training:"Nuclear and missile combat crew Initial Skills Training"},
+ afocd:["13N"],
+ deg:{tiers:[{t:1, rate:"100%", req:"Any degree", any:true}]}},
+{id:"14f", code:"14F", name:"Information Operations", area:"ops", force:"USAF", rotc:"yes", badge:"badges/information-operations.webp",
+ blurb:"Shape what adversaries think and decide.",
+ plain:"Information Operations officers plan and integrate operations that influence how adversaries see things and decide, including military deception, OPSEC and influence activities.",
+ facts:{clearance:"Top Secret (T5)", training:"Information Operations Professionals Course"},
+ afocd:["14F"],
+ deg:{tiers:[
+   {t:1, rate:"over 70%", req:"Mandatory", cip:["30.17","42.01","42.27","45.11"], label:"Behavioral science, psychology, sociology"},
+   {t:2, rate:"under 15%", req:"Desired", cip:["52.14","30.23","30.26","09.0902","09.0903","09.0907"], label:"Marketing, cultural studies, public relations and advertising"},
+   {t:3, rate:"under 15%", req:"Permitted", cip:["45.09","45.02","30.25","09.01","28.05","28.06","45.06"], label:"International relations, anthropology, cognitive science, communication, military science, economics"}],
+  note:"The 14F career field manager can waive the degree rule with 24 months of information operations experience."}},
+{id:"14n", code:"14N", name:"Intelligence", area:"ops", force:"USAF", rotc:"yes", badge:"intelligence",
+ blurb:"Analyze threats and target the enemy.",
+ plain:"Intelligence officers lead analysis, collection, targeting and the sensing grid, turning information into decisions for commanders and aircrew.",
+ facts:{clearance:"Top Secret (T5)", training:"Intelligence Officer Initial Skills Course"},
+ afocd:["14N"],
+ deg:{tiers:[
+   {t:1, rate:"30%", req:"Mandatory", cip:["11","14","27","30.7001","40"], label:"Computer science, engineering, math and statistics, data science, physical sciences"},
+   {t:2, rate:"45%", req:"Mandatory", cip:["05","16","22","24","28","29","30.1701","45","54"], label:"Area studies, foreign languages, legal studies, liberal arts, social sciences, history"},
+   {t:3, rate:"20%", req:"Desired", cip:["09","13","23","30","35","38","42","43","49.0101","52"], label:"Communication, education, English, psychology, criminal justice, aviation, business"},
+   {t:4, rate:"under 5%", req:"Permitted", any:true}]}},
+{id:"15a", code:"15A", name:"Operations Analysis and Data Science", area:"ops", force:"USAF", rotc:"yes", badge:"badges/operations-analysis.webp",
+ blurb:"Use math and data to answer hard questions.",
+ plain:"Operations Analysis officers use operations research, statistics and data science to help commanders make decisions about forces, weapons, tactics and budgets.",
+ facts:{training:"Operations Analysis Officer Initial Skills Training"},
+ afocd:["15A"],
+ deg:{tiers:[
+   {t:1, rate:"over 65%", req:"Mandatory", cip:["14.37","30.70","27","30.08","14.35","30.30","11.0102","45.0603","30.39","30.49"], label:"Operations research, data science, math and statistics, industrial engineering, AI, quantitative economics"},
+   {t:2, rate:"under 25%", req:"Desirable", cip:["11.07","11.0804","14.27"], label:"Computer science, modeling and simulation, systems engineering"},
+   {t:3, rate:"under 10%", req:"Permitted", cip:["14","40.08","26.11","30.71","52.13","45.06"], ex:["14.0102"], label:"Other engineering, physics, biomathematics, data analytics, management science, economics"}]}},
+{id:"15w", code:"15W", name:"Weather", area:"ops", force:"USAF", rotc:"yes", badge:"badges/weather.webp",
+ blurb:"Forecast weather for air, space and land.",
+ plain:"Weather and Environmental Sciences officers forecast weather and space weather for Air Force, Space Force and Army operations and advise commanders on how it affects the mission.",
+ facts:{clearance:"Top Secret (T5)", training:"Weather and Environmental Sciences Officer Course"},
+ afocd:["15W"],
+ deg:{tiers:[
+   {t:1, rate:"70% or more", req:"Mandatory", cip:["40.04"], label:"Atmospheric sciences and meteorology"},
+   {t:2, rate:"10% or less", req:"Desired", cip:["40.0601","40.0607","40.0605","30.50","30.3501","30.3801","27.0301","27.0303","27.0304","03.0104","45.0601"], label:"Earth science, hydrology, climate science, applied math, environmental science, economics"},
+   {t:3, rate:"10% or less", req:"Desired", cip:["52.1304","30.06","11.0102"], label:"Actuarial science, systems science, AI"},
+   {t:4, rate:"10% or less", req:"Permitted (waiver)", any:true}],
+  note:"Tier 2 and 3 entrants must finish the Basic Meteorology Program within a year. Tier 4 needs an entry waiver before accession."}},
+{id:"17d", code:"17D", name:"Warfighter Communications", area:"ops", force:"USAF", rotc:"yes", badge:"cyberspace-operator",
+ blurb:"Build and run the networks the fight needs.",
+ plain:"Warfighter Communications officers operate, secure and extend the Department of Defense networks and communications that commanders depend on, including PACE plans when systems are degraded.",
+ facts:{clearance:"Top Secret (T5)", training:"Undergraduate Cyberspace Warfare Training"},
+ tracks:[["W","Warfighter Communications"]],
+ afocd:["17D"],
+ deg:{tiers:[
+   {t:1, rate:"70%", req:"Mandatory", cip:["11","14","15.0303","15.1202","29.0207","30.08","30.16","30.3001","52.12","30.7001","27.0103","27.0303","27.0304"], ex:["11.03","11.06","14.0102"], label:"Computer and information sciences, engineering, cyber, MIS, data science, applied math"},
+   {t:2, rate:"20%", req:"Desired", cip:["15.03","15.04","15.08","15.12","15.14","27","40.08","14.37","40.05"], label:"Engineering technologies, math and statistics, physics, chemistry"},
+   {t:3, rate:"10%", req:"Permitted", any:true}]}},
+{id:"17s", code:"17S", name:"Cyber Effects Operations", area:"ops", force:"USAF", rotc:"yes", badge:"cyberspace-operator",
+ blurb:"Attack and defend in cyberspace.",
+ plain:"Cyber Effects Operations officers run cyberspace weapon systems and command crews in offensive and defensive cyber operations. Award can require a cyber aptitude assessment and a polygraph.",
+ facts:{clearance:"Top Secret (T5)", training:"Undergraduate Cyberspace Warfare Training"},
+ tracks:[["A","Offensive Cyberspace Operator"],["B","Defensive Cyberspace Operator"]],
+ afocd:["17S"],
+ deg:{tiers:[
+   {t:1, rate:"85%", req:"Mandatory", cip:["11","14","15.0303","15.1202","29.0207","30.08","30.16","30.3001","52.12","30.7001","27.0103","27.0303","27.0304"], ex:["11.03","11.06","14.0102"], label:"Computer, cyber and information sciences, engineering, MIS, data science, applied math"},
+   {t:2, rate:"", req:"Desired", cip:["15.03","15.04","15.08","15.12","15.14","27","40.08","14.37","40.05"], label:"Engineering technologies, math and statistics, physics, chemistry"},
+   {t:3, rate:"5%", req:"Permitted", any:true}]}},
+
+{id:"19za", code:"19ZXA", name:"Special Tactics Officer", area:"sw", force:"USAF", rotc:"yes", badge:"badges/special-warfare.webp",
+ blurb:"Lead Special Tactics teams: global access, strike and rescue.",
+ plain:"Special Tactics Officers lead small ground teams that open austere airfields and drop zones, control airstrikes and recover personnel, often alongside special operations forces. Selection runs through AFSOC.",
+ facts:{clearance:"Top Secret (T5)", medical:"Special Warfare Airman physical", training:"Special Warfare Assessment and Selection, then the Special Tactics Officer Course"},
+ afocd:["19Z"], deg:NONE,
+ degNote:"No degree requirement. Selection uses aptitude, physical and leadership assessments."},
+{id:"19zb", code:"19ZXB", name:"Tactical Air Control Party Officer", area:"sw", force:"USAF", rotc:"yes", badge:"badges/special-warfare.webp",
+ blurb:"Bring airpower to the ground fight as a TACP leader.",
+ plain:"TACP Officers lead the Airmen who live with Army and joint ground units and call in close air support, integrating joint fires and command and control. Selection runs through ACC.",
+ facts:{clearance:"Top Secret (T5)", medical:"Special Warfare Airman physical", training:"Special Warfare Assessment and Selection, then the TACP Officer Apprentice Course"},
+ afocd:["19Z"], deg:NONE,
+ degNote:"No degree requirement. Selection uses aptitude, physical and leadership assessments."},
+{id:"19zc", code:"19ZXC", name:"Combat Rescue Officer", area:"sw", force:"USAF", rotc:"yes", badge:"badges/special-warfare.webp",
+ blurb:"Lead Guardian Angel teams that recover isolated personnel.",
+ plain:"Combat Rescue Officers lead Guardian Angel teams that locate, recover and bring home isolated personnel, and run combat search and rescue command and control. Training includes combat dive and military freefall. Selection runs through ACC.",
+ facts:{clearance:"Top Secret (T5)", medical:"Special Warfare Airman physical", training:"Special Warfare Assessment and Selection, then the Combat Rescue Officer Course"},
+ afocd:["19Z"], deg:NONE,
+ degNote:"No degree requirement. Selection uses aptitude, physical and leadership assessments."},
+
+
+{id:"19g", code:"19G", name:"Space Warfare Officer", area:"space", force:"USSF", rotc:"yes", badge:"space-operations",
+ blurb:"Lead Guardians in the space domain.",
+ plain:"Every new Space Force officer starts as a Space Warfare Officer at the Officer Training Course, then specializes: space operations, intelligence, cyber, engineering or acquisition. Each specialty uses the degree list of its Air Force counterpart.",
+ facts:{clearance:"Top Secret (T5)", training:"Officer Training Course (OTC)"},
+ tracks:[["S","Space operations"],["I","Military intelligence"],["C","Cyber operations"],["E","Engineering"],["A","Program manager (acquisition)"]],
+ afocd:["19G","13S"], deg:"tracks"},
+
+
+{id:"21a", code:"21A", name:"Aircraft Maintenance", area:"log", force:"USAF", rotc:"yes", badge:"badges/maintenance.webp",
+ blurb:"Lead the Airmen who keep aircraft flying.",
+ plain:"Aircraft Maintenance officers lead large teams that launch, recover, inspect and repair aircraft and manage fleet health so the flying schedule happens.",
+ facts:{training:"AETC Aircraft Maintenance Officer Course"},
+ afocd:["21A"],
+ deg:{tiers:[
+   {t:1, rate:"over 10%", req:"Desirable", cip:["14"], label:"Engineering"},
+   {t:2, rate:"over 65%", req:"Desirable", cip:["40","15.1501","52.02","52.0409","52.06","11.01","11.02","11.03","11.04","11.07","11.10","52.12","49.0104","49.0101"], label:"Physical sciences, industrial management, business, computer science, MIS, aviation"},
+   {t:3, rate:"over 25%", req:"Permitted", any:true}]}},
+{id:"21m", code:"21M", name:"Munitions and Missile Maintenance", area:"log", force:"USAF", rotc:"yes", badge:"missile-maintenance",
+ blurb:"Lead nuclear, missile and munitions teams.",
+ plain:"Munitions and Missile Maintenance officers lead technicians who build, test and maintain conventional munitions, nuclear weapons and ICBMs, often at the Top Secret level.",
+ facts:{clearance:"Top Secret (T5)", medical:"Personnel Reliability Program screening", training:"Munitions and Missile Maintenance Officer Fundamentals"},
+ tracks:[["A","Conventional munitions"],["I","ICBM maintenance"],["N","Nuclear weapons"]],
+ afocd:["21M"],
+ deg:{tiers:[
+   {t:1, rate:"over 10%", req:"Desirable", cip:["14"], label:"Engineering (aerospace, nuclear, systems, industrial, electromechanical)"},
+   {t:2, rate:"over 20%", req:"Desirable", cip:["11.07","11.01","11.10","27","29.0407","29.0408","40","15.1501","52.02","52.0409","52.06","52.13"], label:"Computer science, math, physical sciences, industrial management, business"},
+   {t:3, rate:"over 70%", req:"Permitted", any:true}]}},
+{id:"21r", code:"21R", name:"Logistics Readiness", area:"log", force:"USAF", rotc:"yes", badge:"badges/logistics.webp",
+ blurb:"Move and supply the force anywhere.",
+ plain:"Logistics Readiness officers run supply, transportation, fuels, deployments and logistics planning, getting people and equipment where they need to be.",
+ afocd:["21R"],
+ deg:{tiers:[
+   {t:1, rate:"over 10%", req:"Desirable", cip:["14.25","14.07"], label:"Petroleum or chemical engineering"},
+   {t:2, rate:"over 70%", req:"Desirable", cip:["11.01","11.02","11.03","11.04","11.07","11.10","15.1501","45.06","49.0101","52.02","52.03","52.0409","52.06","52.08","52.12"], label:"Computer science, economics, aviation, business, accounting, finance, supply chain, MIS"},
+   {t:3, rate:"over 20%", req:"Permitted", any:true}]}},
+
+
+{id:"31p", code:"31P", name:"Security Forces", area:"support", force:"USAF", rotc:"yes", badge:"security-police",
+ blurb:"Defend bases, people and nuclear assets.",
+ plain:"Security Forces officers lead the Airmen who defend installations, protect nuclear weapons and run law enforcement and integrated base defense.",
+ facts:{medical:"Color vision and 20/40 corrected vision", training:"Security Forces Basic Officer Course"},
+ afocd:["31P"],
+ deg:{tiers:[{t:1, rate:"100%", req:"Any degree", any:true}]}},
+{id:"32e", code:"32E", name:"Civil Engineer", area:"support", force:"USAF", rotc:"yes", badge:"civil-engineer",
+ blurb:"Build, run and defend Air Force bases.",
+ plain:"Civil Engineer officers plan, build and maintain base facilities and infrastructure and lead fire protection, EOD and emergency management. Each engineering discipline is its own track with its own degree list.",
+ facts:{training:"AFIT Civil Engineer Basic Course"},
+ tracks:[["A","Architect"],["C","Civil engineer"],["E","Electrical engineer"],["F","Mechanical engineer"],["G","General engineer"],["I","Industrial engineer"],["J","Environmental engineer"]],
+ afocd:["32E"], deg:"tracks"},
+{id:"35p", code:"35P", name:"Public Affairs", area:"support", force:"USAF", rotc:"yes", badge:"public-affairs",
+ blurb:"Tell the Air Force story.",
+ plain:"Public Affairs officers advise commanders on communication, work with the media and community, and lead the Air Force's public messaging. A valid driver's license is required.",
+ facts:{clearance:"Secret (T3)", training:"DINFOS Public Affairs Qualification Course"},
+ afocd:["35P"],
+ deg:{tiers:[
+   {t:1, rate:"70% or more", req:"Mandatory", cip:["09"], label:"Communication and journalism"},
+   {t:2, rate:"20% or more", req:"Desired", cip:["23.13","42","45.09","45.10","52.14"], label:"Writing, psychology, international relations, political science, marketing"},
+   {t:3, rate:"10% or less", req:"Permitted", any:true}]}},
+{id:"38f", code:"38F", name:"Force Support", area:"support", force:"USAF", rotc:"yes", badge:"force-support",
+ blurb:"Lead personnel, manpower and services.",
+ plain:"Force Support officers run personnel, manpower, education, fitness, food, lodging and family programs that take care of Airmen and their families.",
+ facts:{training:"Initial Force Support Officer Course"},
+ afocd:["38F"],
+ deg:{tiers:[
+   {t:1, rate:"20%", req:"Desirable", cip:["45.06","14.3701","30.17","30.71","52.0213"], label:"Economics, operations research, data analytics, behavioral science, organizational leadership"},
+   {t:2, rate:"over 65%", req:"Desirable", cip:["13","27","42","30.1701","45.0901","52.0304","52.0901","44.04","52.02","52.10","52.14"], label:"Education, math, psychology, business, HR, hospitality, public administration, marketing"},
+   {t:3, rate:"under 15%", req:"Permitted", any:true}]}},
+
+
+{id:"62e", code:"62E", name:"Developmental Engineer", area:"acq", force:"USAF", rotc:"yes", badge:"acquisition-and-financial-management",
+ blurb:"Design, test and field new weapon systems.",
+ plain:"Developmental Engineers plan, design, test and field aircraft, space and weapon systems. Each discipline is its own track with its own degree list.",
+ facts:{clearance:"Secret (T3)", training:"Fundamentals of Acquisition Management"},
+ tracks:[["A","Aeronautical"],["B","Astronautical"],["C","Computer systems"],["D","Physicist / nuclear"],["E","Electrical / electronic"],["F","Flight test"],["G","Project / general"],["H","Mechanical"],["I","Systems / human factors"],["J","Chemist"],["N","Nuclear"]],
+ afocd:["62E"], deg:"tracks"},
+{id:"63a", code:"63A", name:"Acquisition Manager", area:"acq", force:"USAF", rotc:"yes", badge:"acquisition-and-financial-management",
+ blurb:"Run the programs that buy new systems.",
+ plain:"Acquisition Managers lead programs that develop, buy and sustain systems, balancing cost, schedule and performance across engineers, contracting and finance.",
+ facts:{training:"Fundamentals of Acquisition Management"},
+ afocd:["63A"],
+ deg:{tiers:[
+   {t:1, rate:"over 20%", req:"Mandatory", cip:["14","40"], label:"Engineering, physical sciences"},
+   {t:2, rate:"70% or more", req:"Desired", cip:["11","27","45.06","52"], ex:["52.04"], label:"Computer science, math and statistics, economics, business"},
+   {t:3, rate:"10% or more", req:"Permitted", any:true, label:"Any degree with 24 semester hours of business coursework"}]}},
+{id:"64p", code:"64P", name:"Contracting", area:"acq", force:"USAF", rotc:"yes", badge:"acquisition-and-financial-management",
+ blurb:"Buy what the mission needs, by the rules.",
+ plain:"Contracting officers negotiate, award and manage contracts for everything from base services to weapon systems, and can sign for the government.",
+ facts:{training:"Mission Ready Contracting Officer course"},
+ afocd:["64P"],
+ deg:{tiers:[
+   {t:1, rate:"over 25%", req:"Desired", cip:["52"], label:"Business, management and marketing"},
+   {t:2, rate:"20% or more", req:"Desired", cip:["14","15","26","27","29","40","41"], label:"Engineering, biological and physical sciences, math"},
+   {t:3, rate:"", req:"Desired", cip:["28","44","45","54","16","23","05","22","42"], label:"Military science, public administration, social sciences, history, languages, English, legal studies, psychology"},
+   {t:4, rate:"30% or less", req:"Permitted", any:true}]}},
+{id:"65f", code:"65F", name:"Financial Management", area:"acq", force:"USAF", rotc:"yes", badge:"acquisition-and-financial-management",
+ blurb:"Manage budgets, pay and cost analysis.",
+ plain:"Financial Management officers build and execute budgets, run financial services and pay, and do cost analysis so commanders know what things really cost. Cost Analysis (65W) uses the same degree list.",
+ facts:{training:"Basic Financial Management Officer course"},
+ afocd:["65F","65W"],
+ deg:{tiers:[
+   {t:1, rate:"over 40%", req:"Desired", cip:["45.06","52.03","52.06","52.13","52.08"], label:"Economics, accounting, finance, management science"},
+   {t:2, rate:"over 30%", req:"Desired", cip:["27","52","14"], label:"Math and statistics, business, engineering"},
+   {t:3, rate:"under 30%", req:"Permitted", any:true}]}},
+
+
+{id:"71s", code:"71S", name:"Special Investigations (OSI)", area:"osi", force:"USAF", rotc:"yes", badge:"badges/osi.webp",
+ blurb:"Investigate crime, fraud and espionage.",
+ plain:"OSI special agents investigate felony crimes, fraud and cyber crime and run counterintelligence against foreign threats. Entry needs a favorable interview with an AFOSI detachment commander.",
+ facts:{clearance:"Top Secret (T5)", training:"Special Investigations Academy"},
+ afocd:["71S"],
+ deg:{tiers:[
+   {t:1, rate:"over 20%", req:"Desirable", cip:["43.01","45.0401"], label:"Criminal justice, criminology"},
+   {t:2, rate:"over 40%", req:"Desirable", cip:["30.1701","42.2707","42.2812","45.10","29.0207","14.09","15.1202","11.0701","05","16","54"], label:"Behavioral science, forensic psychology, political science, cyber, computer science, area studies, languages, history"},
+   {t:3, rate:"", req:"Desirable", cip:["44.0401","52.0201","52.03","22.0101","22.00"], label:"Public administration, business, accounting, law"},
+   {t:4, rate:"over 25%", req:"Desirable", any:true}]}},
+
+
+{id:"astronaut", code:"13A", name:"Astronaut", area:"ops", force:"USAF", rotc:"later", badge:"astronaut",
+ blurb:"Selected by NASA later in a career.",
+ plain:"Astronauts are Air Force officers selected for NASA astronaut candidate training. It is not a commissioning job: officers apply later, usually as pilots, engineers or scientists.",
+ facts:{training:"NASA Astronaut Candidate Training"},
+ afocd:["13A"], deg:NONE,
+ degNote:"A degree in engineering, physical science, life science or math is mandatory."},
+
+
+{id:"nurse", code:"46X", name:"Nurse", area:"med", force:"USAF", rotc:"nurse", badge:"badges/nurse.webp",
+ blurb:"Care for patients in clinics and in flight.",
+ plain:"Nurse Corps officers provide nursing care in Air Force medical facilities and in flight. AFROTC nursing cadets earn a BSN and commission as clinical nurses (46N).",
+ facts:{training:"Nurse Transition Program"},
+ tracks:[["46N","Clinical nurse"],["46F","Flight nurse"],["46P","Mental health nurse"],["46S","Operating room nurse"],["46Y","Advanced practice (APRN)"],["46A","Nursing administrator"]],
+ afocd:["46N","46F","46P","46S","46Y","46A"], deg:"bsn"},
+{id:"43e", code:"43E", name:"Bioenvironmental Engineer", area:"med", force:"USAF", rotc:"yes", badge:"badges/biomedical-sciences.webp",
+ blurb:"Protect Airmen from health hazards.",
+ plain:"Bioenvironmental Engineers find and control occupational and environmental health hazards: radiation, chemicals, noise, air and water quality. They are part of the Biomedical Sciences Corps.",
+ facts:{training:"Bioenvironmental Engineering Officer Course"},
+ afocd:["43E"],
+ deg:{tiers:[
+   {t:1, rate:"over 50%", req:"Desired", cip:["14.05","14.07","14.08","14.12","14.1401","14.23","14.4301","14.4401","14.4501","40.0509","51.2205"], label:"Biomedical, chemical, civil, environmental, nuclear or biological engineering, engineering physics"},
+   {t:2, rate:"25%", req:"Desired", cip:["03.0104","15.0701","26.1006","51.2202","51.2206","51.2208"], label:"Environmental science, occupational safety, toxicology, environmental health"},
+   {t:3, rate:"15%", req:"Desired", cip:["26.01","40.05","40.08"], label:"Biology, chemistry, physics"},
+   {t:4, rate:"10%", req:"Permitted", cip:["14"], label:"Any engineering degree"}]}},
+{id:"physician", code:"44X", name:"Physician", area:"med", force:"USAF", rotc:"no", badge:"badges/physician.webp",
+ blurb:"Doctors in every specialty, after med school.",
+ plain:"Air Force physicians practice in every specialty after medical school, usually through the Health Professions Scholarship Program or USUHS. Cadets headed to medical school can ask cadre about a medical school delay.",
+ tracks:[["44F","Family medicine"],["44E","Emergency medicine"],["44M","Internal medicine"],["44K","Pediatrics"],["45S","Surgery"],["45B","Orthopaedic surgery"],["45A","Anesthesiology"],["44P","Psychiatry"],["44R","Radiology"],["45G","OB/GYN"]],
+ afocd:["44F","44E","44M","44K","45S","45B","45A","44P","44R","45G"], deg:"pro", degNote:"Doctor of Medicine (MD) or Osteopathic Medicine (DO)."},
+{id:"flightdoc", code:"48X", name:"Flight Surgeon", area:"med", force:"USAF", rotc:"no", badge:"flight-surgeon",
+ blurb:"Physicians who care for aircrew.",
+ plain:"Flight Surgeons are physicians who care for aircrew and their families, fly with units and run aerospace medicine programs.",
+ tracks:[["48G","General Medical Officer, flight surgeon"],["48R","Residency trained flight surgeon"],["48A","Aerospace medicine specialist"],["48V","Pilot-physician"]],
+ afocd:["48G","48R","48A","48V"], deg:"pro", degNote:"Doctor of Medicine (MD) or Osteopathic Medicine (DO)."},
+{id:"dentist", code:"47X", name:"Dentist", area:"med", force:"USAF", rotc:"no", badge:"badges/dental.webp",
+ blurb:"Dental care for Airmen and Guardians.",
+ plain:"Air Force dentists provide general and specialty dental care. Most come through the Health Professions Scholarship Program or direct commission after dental school.",
+ tracks:[["47G","Dentist"],["47S","Oral and maxillofacial surgeon"],["47B","Orthodontist"],["47E","Endodontist"],["47P","Prosthodontist"]],
+ afocd:["47G","47S","47B","47E","47P"], deg:"pro", degNote:"Doctor of Dental Surgery (DDS) or Dental Medicine (DMD)."},
+{id:"biomed", code:"42X", name:"Biomedical Clinician", area:"med", force:"USAF", rotc:"no", badge:"badges/biomedical-sciences.webp",
+ blurb:"PAs, therapists, psychologists and more.",
+ plain:"Biomedical Clinicians are licensed providers: physician assistants, physical and occupational therapists, optometrists, psychologists, social workers, audiologists and podiatrists.",
+ tracks:[["42G","Physician assistant"],["42B","Physical therapist"],["42T","Occupational therapist"],["42E","Optometrist"],["42P","Clinical psychologist"],["42S","Clinical social worker"],["42N","Audiologist"],["42F","Podiatric surgeon"]],
+ afocd:["42G","42B","42T","42E","42P","42S","42N","42F"], deg:"pro", degNote:"A graduate or doctoral degree and license in the specialty."},
+{id:"biosci", code:"43X", name:"Biomedical Specialist", area:"med", force:"USAF", rotc:"no", badge:"badges/biomedical-sciences.webp",
+ blurb:"Pharmacists, dietitians, lab and public health.",
+ plain:"Biomedical Specialists include pharmacists, dietitians, public health officers, laboratory officers and biomedical scientists.",
+ tracks:[["43P","Pharmacist"],["43D","Dietitian"],["43H","Public health officer"],["43T","Biomedical laboratory"],["43B","Biomedical scientist"]],
+ afocd:["43P","43D","43H","43T","43B"], deg:"pro", degNote:"A degree and license or certification in the specialty."},
+{id:"41a", code:"41A", name:"Healthcare Administrator", area:"med", force:"USAF", rotc:"no", badge:"badges/medical-service.webp",
+ blurb:"Run the business side of military medicine.",
+ plain:"Healthcare Administrators run medical logistics, readiness, resources and patient administration in Air Force medical units. Entry needs a graduate degree in one of the listed fields.",
+ afocd:["41A"], deg:"pro", degNote:"A graduate degree in a listed field (for example business, health administration, public health, data science)."},
+
+
+{id:"51j", code:"51J", name:"Judge Advocate", area:"pro", force:"USAF", rotc:"no", badge:"judge-advocate",
+ blurb:"Air Force lawyers, after law school.",
+ plain:"Judge Advocates are Air Force lawyers: prosecutors, defense counsel and legal advisors to commanders. Cadets can ask cadre about an educational delay for law school or the Funded Legal Education Program later.",
+ afocd:["51J"], deg:"pro", degNote:"A law degree (JD) and admission to a state bar."},
+{id:"52r", code:"52R", name:"Chaplain", area:"pro", force:"USAF", rotc:"no", badge:"badges/chaplain.webp",
+ blurb:"Care for the spiritual needs of Airmen.",
+ plain:"Chaplains provide religious support and spiritual care, advise commanders on religious matters and protect the free exercise of religion for every Airman and Guardian.",
+ afocd:["52R"], deg:"pro", degNote:"A graduate theological degree and endorsement from a religious organization."}
+];
+
+
+var TRACK_DEG = {
+  "32e": {
+    A:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["04.02","14.0401"], label:"Architecture or architectural engineering"}]},
+    C:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["14.08"], label:"Civil engineering"}]},
+    E:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["14.10","14.4701"], label:"Electrical or electrical and computer engineering"}]},
+    F:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["14.1901"], label:"Mechanical engineering"}]},
+    G:{tiers:[
+      {t:1, rate:"80% or more", req:"Mandatory", cip:["14.0401","14.08","14.10","14.4701","14.1401","14.1901","14.3301","14.3501"], label:"Architectural, civil, electrical, environmental, mechanical, construction or industrial engineering"},
+      {t:2, rate:"20% or less", req:"Desired", cip:["14.05","14.0701","14.25","14.02","52.20","15.1001"], label:"Biomedical, chemical, petroleum or aerospace engineering, construction management or science"}]},
+    I:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["14.3501"], label:"Industrial engineering"}]},
+    J:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["14.1401"], label:"Environmental engineering"}]}
+  },
+  "62e": {
+    A:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["14.02"], label:"Aerospace engineering, aeronautical concentration"}]},
+    B:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["14.02"], label:"Aerospace engineering, astronautical concentration"}]},
+    C:{tiers:[{t:1, rate:"over 80%", req:"Mandatory", cip:["14.09","11.01"], label:"Computer engineering, computer and information systems"},
+              {t:2, rate:"20% or less", req:"Desired", cip:["11.0701"], label:"Computer science"}]},
+    D:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["14.12","14.23","40.02","40.08"], label:"Engineering physics, nuclear engineering, astronomy, physics"}]},
+    E:{tiers:[{t:1, rate:"80%", req:"Mandatory", cip:["14.10","14.47","14.09"], label:"Electrical, electrical and computer, or computer engineering"},
+              {t:2, rate:"10%", req:"Desired", cip:["14.0201","14.0202","14.4101","14.1901","14.1201","40.0810","27.0301","14.0101","14.0103"], label:"Aerospace, electromechanical, mechanical, engineering physics, applied math, general engineering"},
+              {t:3, rate:"10%", req:"Permitted", cip:["40.0404","40.0801","27.0101","27.0503","14.1301","14.2701","40.1101","27.0304","14.1101"], label:"Meteorology, physics, math, engineering science, systems engineering"}]},
+    F:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["14","27","40"], ex:["14.0102"], label:"Engineering, math and statistics, physical science"}]},
+    G:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["14","40"], ex:["14.0102","14.37"], label:"Engineering, physical science"}]},
+    H:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["14.19"], label:"Mechanical engineering"}]},
+    I:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["14.27","14.35"], label:"Systems or industrial engineering, human factors emphasis"}]},
+    J:{tiers:[{t:1, rate:"over 60%", req:"Mandatory", cip:["14.07","26.0202","26.0205","40.05"], label:"Chemical engineering, biochemistry, chemistry"},
+              {t:2, rate:"30% or more", req:"Desired", cip:["14.0601","14.1801","14.3201","14.4301","14.4401","26.0210","26.0299","40.10"], label:"Materials, polymer, biochemical engineering, materials science"},
+              {t:3, rate:"10% or less", req:"Permitted", cip:["14.0501","14.2001","14.2501","14.4501"], label:"Biomedical, metallurgical, petroleum or biological engineering"}]},
+    N:{tiers:[{t:1, rate:"100%", req:"Mandatory", cip:["14.23","40.0202","40.0802","40.0804","40.0805","40.0806","40.0506","40.0508","40.0599"], label:"Nuclear engineering, nuclear and particle physics, physical and nuclear chemistry"}]}
+  }
+};
+
+function degOf(id){ return JOBS.filter(function(j){return j.id===id;})[0].deg; }
+TRACK_DEG["19g"] = {
+  S:{tiers:[
+    {t:1, rate:"25% or more", req:"Mandatory", cip:["14.02","14.10","14.19","14.27","27","29.0305","40.02"], label:"Aerospace, electrical, mechanical or systems engineering, math, space systems, astronomy"},
+    {t:2, rate:"25% or more", req:"Desired", cip:["11.01","11.02","11.04","11.05","11.07","11.08","11.09","11.10","14.0101","14.04","14.06","14.07","14.08","14.09","14.11","14.12","14.13","14.14","14.18","14.20","14.23","14.32","14.35","14.36","14.37","14.38","14.39","14.41","14.42","14.44","29.0203","29.0204","29.0205","29.0207","29.0301","29.0302","29.0304","30.06","30.08","30.30","40.08"], label:"Computer science, other engineering, cyber and military technologies, physics"},
+    {t:3, rate:"50% or less", req:"Permitted", any:true}], note:"From the 13S Space Operations matrix. Color vision testing with the Cone Contrast Test is required."},
+  I:degOf("14n"), C:degOf("17s"), A:degOf("63a"),
+  E:{tiers:[{t:1, rate:"", req:"Mandatory", cip:["14"], ex:["14.0102"], label:"An engineering degree (see the 62E matrix)"}]}
+};
+JOBS.forEach(function(j){ if (TRACK_DEG[j.id]) j.trackDeg = TRACK_DEG[j.id]; });
+
+
+window.AFSC_MAJORS = [
+  ["Accounting","52.0301"],["Advertising","09.0903"],["Aerospace Engineering","14.0201"],
+  ["Agricultural Business","01.0102",["52.0201"]],["Agricultural Engineering","14.0301"],["Animal Science","01.0901"],
+  ["Anthropology","45.0201"],["Applied Mathematics","27.0301"],["Architecture","04.0201"],
+  ["Astronomy and Astrophysics","40.0201"],["Aviation","49.0101",["49.0104"]],["Biochemistry","26.0202"],
+  ["Biology","26.0101"],["Biomedical Engineering","14.0501"],["Biological Systems Engineering","14.4501"],
+  ["Business Administration","52.0201"],["Chemical Engineering","14.0701"],["Chemistry","40.0501"],
+  ["Civil Engineering","14.0801"],["Communication Studies","09.0101"],["Computer Engineering","14.0901"],
+  ["Computer Science","11.0701"],["Construction Engineering","14.3301"],
+  ["Construction Management","52.2001",["15.1001"]],["Criminal Justice","43.0104",["43.0103"]],
+  ["Criminology","45.0401"],["Cyber Security Engineering","14.0901",["11.1003"]],
+  ["Cybersecurity","11.1003",["43.0403"]],["Data Analytics","30.7101"],["Data Science","30.7001"],
+  ["Dietetics","51.3101"],["Economics","45.0601",["52.0601"]],["Education","13.0101"],
+  ["Electrical Engineering","14.1001"],["Electrical Engineering Technology","15.0303",["14.0101"]],
+  ["Engineering Physics","14.1201"],["English","23.0101"],["Environmental Engineering","14.1401"],
+  ["Environmental Science","03.0104"],["Exercise Science / Kinesiology","31.0505"],["Finance","52.0801"],
+  ["Foreign Language","16.0101"],["Genetics","26.0801"],["Geology / Earth Science","40.0601"],
+  ["Graphic Design","50.0409"],["History","54.0101"],["Hospitality Management","52.0901"],
+  ["Human Resources","52.1001"],["Industrial Engineering","14.3501"],
+  ["Industrial Technology","15.0612",["15.1501","14.0101"]],["Information Systems (MIS)","52.1201"],
+  ["Information Technology","11.0103"],["International Studies / Relations","45.0901"],["Journalism","09.0401"],
+  ["Liberal Studies","24.0101"],["Management","52.0201"],["Manufacturing Engineering","14.3601"],
+  ["Marketing","52.1401"],["Materials Engineering","14.1801"],["Mathematics","27.0101"],
+  ["Mechanical Engineering","14.1901"],["Mechanical Engineering Technology","15.0805",["14.0101"]],
+  ["Meteorology","40.0404"],["Microbiology","26.0502"],["Music","50.0901"],["Nuclear Engineering","14.2301"],
+  ["Nursing (BSN)","51.3801"],["Philosophy","38.0101"],["Physics","40.0801"],["Political Science","45.1001"],
+  ["Psychology","42.0101"],["Public Health","51.2201"],["Public Relations","09.0902"],["Religious Studies","38.0201"],
+  ["Sociology","45.1101"],["Software Engineering","14.0903"],["Statistics","27.0501"],
+  ["Supply Chain Management","52.0203"],["Systems Engineering","14.2701"]
+];
+window.AFSC_JOBS = JOBS;
+})();
+
+
+window.AFSC_BASES = {
+  "pilot":"Initial Flight Training at Pueblo, CO, then pilot training at Columbus AFB, MS; Laughlin AFB, TX; Vance AFB, OK; or Sheppard AFB, TX (ENJJPT)",
+  "cso":"Initial Flight Training at Pueblo, CO, then NAS Pensacola, FL",
+  "abm":"Tyndall AFB, FL",
+  "rpa":"Initial Flight Training at Pueblo, CO, then JBSA-Randolph, TX",
+  "13h":"Wright-Patterson AFB, OH (USAF School of Aerospace Medicine)",
+  "13m":"Keesler AFB, MS",
+  "13n":"Vandenberg SFB, CA",
+  "14f":"Hurlburt Field, FL",
+  "14n":"Goodfellow AFB, TX",
+  "15w":"Keesler AFB, MS (about 10 weeks)",
+  "17d":"Keesler AFB, MS",
+  "17s":"Keesler AFB, MS",
+  "19za":"Selection at JBSA-Lackland, TX, then the Special Tactics pipeline (Special Tactics Officer Course at Hurlburt Field, FL)",
+  "19zb":"Selection and the TACP Officer Apprentice Course at JBSA-Lackland, TX",
+  "19zc":"Selection at JBSA-Lackland, TX, then the Combat Rescue Officer Course at Kirtland AFB, NM",
+  "19g":"Peterson SFB, CO",
+  "21a":"Sheppard AFB, TX",
+  "21m":"Sheppard AFB, TX",
+  "21r":"Sheppard AFB, TX",
+  "31p":"JBSA-Lackland, TX",
+  "32e":"Wright-Patterson AFB, OH (AFIT)",
+  "35p":"Fort Meade, MD (Defense Information School)",
+  "38f":"Keesler AFB, MS",
+  "62e":"Wright-Patterson AFB, OH (AFIT)",
+  "63a":"Wright-Patterson AFB, OH (AFIT)",
+  "64p":"Wright-Patterson AFB, OH (AFIT)",
+  "65f":"Keesler AFB, MS",
+  "71s":"Federal Law Enforcement Training Centers, Glynco, GA",
+  "astronaut":"NASA Johnson Space Center, Houston, TX",
+  "nurse":"Commissioned Officer Training at Maxwell AFB, AL, then the Nurse Transition Program at an Air Force hospital",
+  "43e":"Wright-Patterson AFB, OH (USAF School of Aerospace Medicine)",
+  "physician":"Commissioned Officer Training at Maxwell AFB, AL, then residency",
+  "flightdoc":"Wright-Patterson AFB, OH (USAF School of Aerospace Medicine)",
+  "dentist":"Commissioned Officer Training at Maxwell AFB, AL, then your first dental clinic",
+  "biomed":"Commissioned Officer Training at Maxwell AFB, AL",
+  "biosci":"Commissioned Officer Training at Maxwell AFB, AL",
+  "41a":"Commissioned Officer Training at Maxwell AFB, AL",
+  "51j":"Commissioned Officer Training, then the JAG School, both at Maxwell AFB, AL",
+  "52r":"Commissioned Officer Training, then the Chaplain Corps College, both at Maxwell AFB, AL"
+};
+
+
+window.AFSC_SIZE = {
+  pilot:[10525,"all 11X pilot codes"], cso:[2604,"all 12X CSO codes"], abm:[1200], rpa:[2278,"all 18X RPA codes"],
+  "13h":[96], "13m":[280], "13n":[1309], "14f":[152], "14n":[3068], "15a":[505], "15w":[407],
+  "17d":[1873,"17D and 17W"], "17s":[737,"17S and 17Y"],
+  "19za":[520,"across all three 19Z shreds","small"], "19zb":[520,"across all three 19Z shreds","small"], "19zc":[520,"across all three 19Z shreds","small"],
+  "19g":[4649,"every Space Force officer"],
+  "21a":[1177], "21m":[302], "21r":[1241], "31p":[603], "32e":[797], "35p":[320], "38f":[1273],
+  "62e":[1540], "63a":[1895], "64p":[772], "65f":[553,"65F and 65W"], "71s":[380], astronaut:[4],
+  nurse:[3095,"all 46X nurse codes"], "43e":[237], physician:[3246,"all 44X and 45X physician codes"], flightdoc:[437,"all 48X codes"],
+  dentist:[828,"all 47X dental codes"], biomed:[1368,"all 42X codes"], biosci:[651,"43B, 43D, 43H, 43P and 43T"], "41a":[979],
+  "51j":[1256], "52r":[601]
+};
+window.AFSC_SIZE_TOTAL = 59681; 
+
+
+window.AFSC_ADSC = {
+  pilot:["10","10 years after you earn your wings"], cso:["6","6 years after you earn your wings"],
+  abm:["6","6 years after you finish ABM training"], rpa:["6","6 years after you finish RPA training"],
+  "19za":["6","6 years after initial training"], "19zb":["6","6 years after initial training"], "19zc":["6","6 years after initial training"],
+  "51j":["var","Set by your route: an educational delay for law school adds 2 months for each month of delay"],
+  physician:["var","Set by your route: medical school (HPSP or an educational delay) adds years"],
+  flightdoc:["var","Set by your route: medical school (HPSP or an educational delay) adds years"],
+  dentist:["var","Set by your route: dental school (HPSP or an educational delay) adds years"],
+  biomed:["var","Set by your route: graduate school (HPSP or an educational delay) adds years"],
+  biosci:["var","Set by your route: graduate school (HPSP or an educational delay) can add years"],
+  "52r":["var","Set by your route: seminary on an educational delay adds time"],
+  astronaut:["var","Set by your first career field"]
+};
+
+
+window.AFSC_SLOTS = {
+  pilot:[500], cso:[120], abm:[60], rpa:[70],
+  "13h":[5], "13m":[10], "13n":[100], "14f":[5], "14n":[120], "15a":[30], "15w":[15],
+  "17d":[120,"across 17D and 17S"], "17s":[120,"across 17D and 17S"],
+  "19za":[30,"across all three 19Z shreds"], "19zb":[30,"across all three 19Z shreds"], "19zc":[30,"across all three 19Z shreds"],
+  "21a":[50], "21m":[10], "21r":[40], "31p":[20], "32e":[40], "35p":[10], "38f":[30],
+  "62e":[80], "63a":[100], "64p":[20], "65f":[15], "71s":[15],
+  "19g":[0], astronaut:[0], nurse:[0], "43e":[0], physician:[0], flightdoc:[0],
+  dentist:[0], biomed:[0], biosci:[0], "41a":[0], "51j":[0], "52r":[0]
+};
+
+window.CTK_BADGES={"pilot":"../assets/documents-storm-standard-art-badge-pilot.webp","combat-systems-officer":"../assets/documents-storm-standard-art-badge-combat-systems-officer.webp","air-battle-manager":"../assets/documents-storm-standard-art-badge-air-battle-manager.webp","remotely-piloted-aircraft":"../assets/documents-storm-standard-art-badge-remotely-piloted-aircraft.webp","badges/operations-support.webp":"../assets/afsc-badges-operations-support.webp","badges/airfield-operations.webp":"../assets/afsc-badges-airfield-operations.webp","missile-operations":"../assets/documents-storm-standard-art-badge-missile-operations.webp","badges/information-operations.webp":"../assets/afsc-badges-information-operations.webp","intelligence":"../assets/documents-storm-standard-art-badge-intelligence.webp","badges/operations-analysis.webp":"../assets/afsc-badges-operations-analysis.webp","badges/weather.webp":"../assets/afsc-badges-weather.webp","cyberspace-operator":"../assets/documents-storm-standard-art-badge-cyberspace-operator.webp","badges/special-warfare.webp":"../assets/afsc-badges-special-warfare.webp","space-operations":"../assets/documents-storm-standard-art-badge-space-operations.webp","badges/maintenance.webp":"../assets/afsc-badges-maintenance.webp","missile-maintenance":"../assets/documents-storm-standard-art-badge-missile-maintenance.webp","badges/logistics.webp":"../assets/afsc-badges-logistics.webp","security-police":"../assets/documents-storm-standard-art-badge-security-police.webp","civil-engineer":"../assets/documents-storm-standard-art-badge-civil-engineer.webp","public-affairs":"../assets/documents-storm-standard-art-badge-public-affairs.webp","force-support":"../assets/documents-storm-standard-art-badge-force-support.webp","acquisition-and-financial-management":"../assets/documents-storm-standard-art-badge-acquisition-and-financial-management.webp","badges/osi.webp":"../assets/afsc-badges-osi.webp","astronaut":"../assets/documents-storm-standard-art-badge-astronaut.webp","badges/nurse.webp":"../assets/afsc-badges-nurse.webp","badges/biomedical-sciences.webp":"../assets/afsc-badges-biomedical-sciences.webp","badges/physician.webp":"../assets/afsc-badges-physician.webp","flight-surgeon":"../assets/documents-storm-standard-art-badge-flight-surgeon.webp","badges/dental.webp":"../assets/afsc-badges-dental.webp","badges/medical-service.webp":"../assets/afsc-badges-medical-service.webp","judge-advocate":"../assets/documents-storm-standard-art-badge-judge-advocate.webp","badges/chaplain.webp":"../assets/afsc-badges-chaplain.webp"};</script>
+<script>
+(function(){
+"use strict";
+var JOBS = window.AFSC_JOBS, AREAS = window.AFSC_AREAS, MAJORS = window.AFSC_MAJORS;
+var AREA = {}; AREAS.forEach(function(a){ AREA[a.id] = a; a.n = JOBS.filter(function(j){ return j.area===a.id; }).length; });
+var BASES = window.AFSC_BASES || {}, SIZE = window.AFSC_SIZE || {}, ADSC = window.AFSC_ADSC || {}, SLOTS = window.AFSC_SLOTS || {}, SIZE_TOTAL = window.AFSC_SIZE_TOTAL || 1;
+/* extra filters: clearance, commitment, career field size */
+function clrB(j){ return /Top Secret/.test(clr(j)) ? "ts" : "s"; }
+function adsc(j){ return ADSC[j.id] || ["4","4 years after you commission"]; }
+function sizeB(j){ var z = SIZE[j.id]; if (!z) return ""; if (z[2]) return z[2]; return z[0]>=1500 ? "large" : z[0]>=500 ? "medium" : "small"; }
+var XF = [
+  {id:"clr", el:"f-clr", of:clrB, opts:[["ts","Top Secret (T5)"],["s","Secret (T3)"]]},
+  {id:"adsc", el:"f-adsc", of:function(j){ return adsc(j)[0]; }, opts:[["4","4 years"],["6","6 years"],["10","10 years"],["var","Varies"]]},
+  {id:"size", el:"f-size", of:sizeB, opts:[["large","Large (1,500+)"],["medium","Medium (500 to 1,499)"],["small","Small (under 500)"]]}
+];
+var KEY = "ctk-afsc-explorer-v1";
+
+var ICONS = {
+  broadcast:'<path d="M12 12v9M8.5 8.5a5 5 0 0 1 7 0M5.6 5.6a9 9 0 0 1 12.8 0"/><circle cx="12" cy="11" r="1.6"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+  truck:'<path d="M2 6h11v10H2zM13 10h5l3 3v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  search:'<circle cx="10" cy="10" r="6"/><path d="M21 21l-6.5-6.5"/>',
+  cross:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  flask:'<path d="M9 3h6M10 3v6L4 20h16L14 9V3"/><path d="M7 15h10"/>',
+  steth:'<path d="M5 3v6a5 5 0 0 0 10 0V3"/><path d="M10 14v2a5 5 0 0 0 10 0v-3"/><circle cx="20" cy="11" r="2"/>',
+  tooth:'<path d="M7 3c-3 0-4 3-3 6 1 4 1 12 4 12 2 0 2-6 4-6s2 6 4 6c3 0 3-8 4-12 1-3 0-6-3-6-2 0-3 1-5 1S9 3 7 3z"/>',
+  heart:'<path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/>',
+  clipboard:'<path d="M9 3h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M8 11h8M8 15h6"/>',
+  chapel:'<path d="M12 2v6M9 5h6"/><path d="M4 21V12l8-4 8 4v9z"/><path d="M10 21v-5h4v5"/>',
+  grad:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+  shield:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  med:'<path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/><path d="M12 9v5M9.5 11.5h5"/>',
+  book:'<path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6v16"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+  pin:'<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
+};
+function svg(name, cls){ return '<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.star)+'</svg>'; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+function tile(j){
+  var src = j.badge && CTK_BADGES[j.badge];
+  var inner = src ? '<img src="'+src+'" alt="" loading="lazy">' : svg(j.icon);
+  return '<span class="tile" style="--tone:'+AREA[j.area].tone+'" aria-hidden="true">'+inner+'</span>';
+}
+
+/* ---------- state ---------- */
+var S = {q:"", major:"", areas:[], clr:[], adsc:[], size:[], picks:[]};
+try { var sv = JSON.parse(localStorage.getItem(KEY)||"{}"); ["major","areas","clr","adsc","size","picks"].forEach(function(k){ if (sv[k]!=null) S[k]=sv[k]; }); } catch(e){}
+/* until 9 Dec 2026 the major was saved by its CIP code: turn an old pick into the major's name */
+if (S.major && S.major!=="other" && !window.AFSC_MAJORS.some(function(m){return m[0]===S.major;})) {
+  var oldM = window.AFSC_MAJORS.filter(function(m){return m[1]===S.major;})[0];
+  S.major = oldM ? oldM[0] : "";
+}
+S.picks = S.picks.filter(function(id){ return JOBS.some(function(j){return j.id===id;}); });
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({major:S.major, areas:S.areas, clr:S.clr, adsc:S.adsc, size:S.size, picks:S.picks})); } catch(e){} }
+
+/* ---------- degree matching ---------- */
+function norm(c){ // "14.0201" -> "140201", "9.01" -> "0901", "14" -> "14"
+  var p = String(c).split(".");
+  var a = p[0].length===1 ? "0"+p[0] : p[0];
+  return a + (p[1]||"").replace(/X/gi,"");
+}
+function hit(list, code){ return (list||[]).some(function(p){ return code.indexOf(norm(p))===0; }); }
+/* the picked major (stored by name) and every CIP code it counts as */
+function majorOf(key){ return MAJORS.filter(function(x){return x[0]===key;})[0]; }
+function codesOf(key){ var m = majorOf(key); return m ? [m[1]].concat(m[2]||[]) : []; }
+/* best tier for a major in one matrix: {t, any, cip} or null (not eligible); best over all its codes */
+function tierIn(deg, key){
+  if (!deg || !deg.tiers) return null;
+  var best = null;
+  codesOf(key).forEach(function(cip){
+    var code = norm(cip), r = null;
+    deg.tiers.forEach(function(tr){
+      if (r) return;
+      if (tr.any) { r = {t:tr.t, any:true}; return; }
+      if (hit(tr.cip, code) && !hit(tr.ex, code)) r = {t:tr.t, cip:cip};
+    });
+    if (r && (!best || r.t < best.t)) best = r;
+  });
+  if (!best && key && deg.tiers.some(function(tr){return tr.any;})) { var a = deg.tiers.filter(function(tr){return tr.any;})[0]; best = {t:a.t, any:true}; }
+  return best;
+}
+/* a job's fit for the picked major: {kind:"t1"|"t2"|"t3"|"t4"|"any"|"no"|"none"|"pro"|"bsn", label, tracks:[codes that fit]} */
+function fit(j, cip){
+  if (!cip) return null;
+  if (j.deg === "none") return {kind:"any", label:"No degree rule"};
+  if (j.deg === "pro") return {kind:"no", label:"Needs a professional degree"};
+  if (j.deg === "bsn") return codesOf(cip).indexOf("51.3801") >= 0 ? {kind:"t1", label:"Your degree"} : {kind:"no", label:"Needs a BSN"};
+  if (j.deg === "tracks") {
+    var best = null, fits = [];
+    Object.keys(j.trackDeg).forEach(function(k){
+      var r = tierIn(j.trackDeg[k], cip);
+      if (!r) return;
+      if (!r.any) fits.push(k);
+      if (!best || (best.any && !r.any) || (!r.any && r.t < best.t)) best = r;
+    });
+    if (!best) return {kind:"no", label:cip==="other"?"Needs a listed major":"Not eligible", tracks:[]};
+    return best.any ? {kind:"any", label:"Any degree", tracks:fits} : {kind:"t"+best.t, label:"Tier "+best.t, tracks:fits};
+  }
+  var r = tierIn(j.deg, cip);
+  if (!r) return {kind:"no", label:cip==="other"?"Needs a listed major":"Not eligible"};
+  if (r.any) return {kind:"any", label:(j.deg.tiers.length===1?"Any degree":"Any degree (Tier "+r.t+")")};
+  return {kind:"t"+r.t, label:"Tier "+r.t};
+}
+var RANK = {t1:1, t2:2, t3:3, t4:4, any:5, no:9};
+
+/* ---------- build the rail ---------- */
+var majorSel = document.getElementById("major");
+MAJORS.slice().sort(function(a,b){return a[0].localeCompare(b[0]);}).forEach(function(m){
+  var o = document.createElement("option"); o.value = m[0]; o.textContent = m[0]; majorSel.appendChild(o);
+});
+var oth = document.createElement("option"); oth.value = "other"; oth.textContent = "Other (not listed)"; majorSel.appendChild(oth);
+majorSel.value = S.major;
+var areasEl = document.getElementById("areas");
+AREAS.forEach(function(a){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.dataset.v = a.id; b.style.setProperty("--tone", a.tone);
+  b.innerHTML = '<span class="dot"></span>'+esc(a.name)+' <span class="cn">'+a.n+'</span>';
+  areasEl.appendChild(b);
+});
+XF.forEach(function(f){
+  var el = document.getElementById(f.el);
+  f.opts.forEach(function(o){
+    var b = document.createElement("button"), n = JOBS.filter(function(j){ return f.of(j)===o[0]; }).length;
+    b.type = "button"; b.className = "chip"; b.dataset.v = o[0];
+    b.innerHTML = esc(o[1])+' <span class="cn">'+n+'</span>';
+    el.appendChild(b);
+  });
+  el.addEventListener("click", function(e){
+    var b = e.target.closest(".chip"); if (!b) return;
+    var a = S[f.id], i = a.indexOf(b.dataset.v);
+    if (i>=0) a.splice(i,1); else a.push(b.dataset.v);
+    save(); render();
+  });
+});
+function syncRail(){
+  document.getElementById("q").value = S.q;
+  majorSel.value = S.major;
+  areasEl.querySelectorAll(".chip").forEach(function(b){ b.setAttribute("aria-pressed", S.areas.indexOf(b.dataset.v)>=0 ? "true":"false"); });
+  XF.forEach(function(f){ document.getElementById(f.el).querySelectorAll(".chip").forEach(function(b){ b.setAttribute("aria-pressed", S[f.id].indexOf(b.dataset.v)>=0 ? "true":"false"); }); });
+  var note = document.getElementById("mjnote");
+  if (S.major) {
+    note.classList.remove("hidden");
+    note.innerHTML = S.major==="other" ? 'Jobs that take <b>any degree</b> come first. Faded jobs want a degree from their list; open one to see which majors count.' : 'Best fit first. <b>Tier 1</b> is the degree each job wants most; faded jobs don\'t take your major.';
+  } else note.classList.add("hidden");
+  var n = S.picks.length;
+  document.getElementById("pickN").textContent = n ? n + (n===1?" job picked":" jobs picked") : "None yet. Tap the star on a job.";
+  document.getElementById("cmpBtn").disabled = !n;
+}
+
+/* ---------- results ---------- */
+function rotcTag(j){
+  if (j.rotc==="nurse") return '<span class="tag">AFROTC nursing</span>';
+  if (j.rotc==="later") return '<span class="tag">Later in a career</span>';
+  if (j.rotc==="no") return '<span class="tag">Special board or track</span>';
+  return "";
+}
+function matches(j){
+  if (S.areas.length && S.areas.indexOf(j.area)<0) return false;
+  for (var k=0; k<XF.length; k++) { var f = XF[k]; if (S[f.id].length && S[f.id].indexOf(f.of(j))<0) return false; }
+  if (S.q) {
+    var hay = (j.name+" "+j.code+" "+j.blurb+" "+j.plain+" "+(j.tracks||[]).map(function(t){return t.join(" ");}).join(" ")+" "+(j.afocd||[]).join(" ")).toLowerCase();
+    if (S.q.toLowerCase().split(/\s+/).some(function(w){ return w && hay.indexOf(w)<0; })) return false;
+  }
+  return true;
+}
+function card(j, f){
+  var picked = S.picks.indexOf(j.id)>=0;
+  var tags = "";
+  if (f) tags += '<span class="tag tier '+f.kind+'">'+esc(f.label)+'</span>';
+  if (j.force==="USSF") tags += '<span class="tag ussf">Space Force</span>';
+  else if (j.force==="Both") tags += '<span class="tag">Air and Space Force</span>';
+  tags += rotcTag(j);
+  return '<div class="job'+(f&&f.kind==="no"?" dim":"")+'" role="button" tabindex="0" data-id="'+j.id+'" style="--tone:'+AREA[j.area].tone+'" aria-label="'+esc(j.name+", "+j.code)+'">'+
+    tile(j)+
+    '<span class="jb"><span class="jn">'+esc(j.name)+' <span class="jc">'+esc(j.code)+'</span></span>'+
+    '<p class="jblurb">'+esc(j.blurb)+'</p><span class="tags">'+tags+'</span></span>'+
+    '<button type="button" class="star" data-star="'+j.id+'" aria-pressed="'+picked+'" aria-label="'+(picked?"Remove from":"Add to")+' my picks">'+svg("star")+'</button></div>';
+}
+function render(){
+  syncRail();
+  var list = JOBS.filter(matches);
+  var el = document.getElementById("results");
+  if (!list.length) { el.innerHTML = '<div class="empty">No job matches those filters.</div>'; return; }
+  var html = "";
+  if (S.major) {
+    var withFit = list.map(function(j){ return {j:j, f:fit(j, S.major)}; });
+    withFit.sort(function(a,b){ return (RANK[a.f.kind]||8)-(RANK[b.f.kind]||8) || JOBS.indexOf(a.j)-JOBS.indexOf(b.j); });
+    var groups = [["Your best fit",["t1"]],["Also a fit",["t2","t3","t4"]],["Any degree",["any"]],[S.major==="other"?"Needs a listed major":"Not open to your major",["no"]]];
+    groups.forEach(function(g){
+      var items = withFit.filter(function(x){ return g[1].indexOf(x.f.kind)>=0; });
+      if (!items.length) return;
+      html += '<section class="sec"><div class="sechead"><h2>'+g[0]+'</h2><span class="ct">'+items.length+'</span></div><div class="grid">'+
+        items.map(function(x){ return card(x.j, x.f); }).join("")+'</div></section>';
+    });
+  } else {
+    AREAS.forEach(function(a){
+      var items = list.filter(function(j){ return j.area===a.id; });
+      if (!items.length) return;
+      html += '<section class="sec"><div class="sechead"><h2>'+esc(a.name)+'</h2><span class="ct">'+items.length+'</span></div><div class="grid">'+
+        items.map(function(j){ return card(j, null); }).join("")+'</div></section>';
+    });
+  }
+  el.innerHTML = html;
+}
+
+/* ---------- pop-out ---------- */
+var dlg = document.getElementById("dlg");
+function majorName(key){ if (key==="other") return "Other major"; var m = majorOf(key); return m ? m[0] : ""; }
+/* a major that counts as more than one CIP code says so, since schools report different codes */
+function majorCodes(){
+  var m = majorOf(S.major);
+  if (!m || !m[2]) return "";
+  return '<p class="dnote" style="margin-bottom:10px">'+esc(m[0])+' is counted here as CIP '+esc([m[1]].concat(m[2]).join(", ").replace(/, ([^,]*)$/, " or $1"))+'. Schools report different codes for the same major, so check yours with cadre.</p>';
+}
+function degText(j){
+  if (j.deg==="none" || j.deg==="pro" || j.deg==="bsn") return j.degNote || (j.deg==="bsn" ? "A BSN from an accredited program." : "");
+  if (j.deg==="tracks") return "Depends on the track";
+  var t = j.deg.tiers;
+  if (t.length===1 && t[0].any) return "Any degree";
+  return t.some(function(x){return x.any;}) ? "Listed majors first, any degree in the last tier" : "Listed majors only";
+}
+function tiersHtml(deg, cip){
+  var you = cip ? tierIn(deg, cip) : null;
+  return '<div class="tiers">'+deg.tiers.map(function(tr){
+    var mine = you && you.t===tr.t;
+    var what = tr.any ? (tr.label || "Any degree") : tr.label;
+    return '<div class="trow'+(mine?" you":"")+'"><span class="tl">Tier '+tr.t+'<small>'+esc(tr.rate||"")+'</small></span><div><p>'+esc(what)+'</p><span class="req">'+esc(tr.req)+(mine?" · your major":"")+'</span></div></div>';
+  }).join("")+'</div>'+(deg.note?'<p class="dnote">'+esc(deg.note)+'</p>':'');
+}
+/* every Air Force officer holds at least a Secret clearance (Captain Russell, 6 Dec 2026): no T5 in the AFOCD = T3 */
+function clr(j){ return (j.facts||{}).clearance || "Secret (T3)"; }
+function sizeText(j){ var z = SIZE[j.id]; if (!z) return ""; return z[0].toLocaleString("en-US")+" officers"+(z[1]?", "+z[1]:""); }
+function sizeFact(j){
+  var z = SIZE[j.id]; if (!z) return "";
+  var pct = z[0]/SIZE_TOTAL*100, w = Math.max(2, Math.min(100, z[0]/SIZE.pilot[0]*100));
+  var share = j.force==="USSF" ? "The whole Space Force officer corps" : (pct<0.1 ? "Under 0.1%" : (pct<1 ? pct.toFixed(1) : Math.round(pct))+"%")+" of Air Force officers";
+  return '<div class="fact">'+svg("people")+'<div><b>Career field size</b><span>'+esc(z[0].toLocaleString("en-US"))+' officers</span><small>'+esc((z[1]?z[1].charAt(0).toUpperCase()+z[1].slice(1)+". ":"")+share)+'</small><small class="src">Active duty, 30 Sep 2025. Source: <a href="https://www.airandspaceforces.com/article/2026-usaf-ussf-almanac-daf-personnel/" target="_blank" rel="noopener">2026 USAF &amp; USSF Almanac</a></small><span class="szbar" aria-hidden="true"><i style="width:'+w.toFixed(1)+'%"></i></span></div></div>';
+}
+function slotText(j){ var z = SLOTS[j.id]; if (!z) return ""; if (!z[0]) return "Set by a separate board or track"; return "About "+z[0]+" a year"+(z[1]?", "+z[1]:""); }
+function fact(icon, label, val){ return val ? '<div class="fact">'+svg(icon)+'<div><b>'+label+'</b><span>'+esc(val)+'</span></div></div>' : ""; }
+var curTrack = null;
+function openJob(id, push){
+  var j = JOBS.filter(function(x){return x.id===id;})[0];
+  if (!j) return;
+  var f = fit(j, S.major), facts = j.facts || {};
+  var picked = S.picks.indexOf(j.id)>=0;
+  var svc = j.force==="USSF"?"Space Force":"Air Force";
+  var sub = [j.code, AREA[j.area].name].concat(AREA[j.area].name===svc?[]:[svc]).join(" · ");
+  var h = '<div class="dh">'+tile(j)+'<div><h2 id="dlgTitle">'+esc(j.name)+'</h2><p class="sub">'+esc(sub)+'</p></div><button type="button" class="x" data-close aria-label="Close">&times;</button></div><div class="db">';
+  if (j.rotc!=="yes") h += '<p class="mine">'+(j.rotc==="nurse"?"Open to AFROTC cadets through the nursing program (BSN).":j.rotc==="later"?"Not a commissioning job: officers are selected for it later in a career.":"You can get here from AFROTC, but it takes a special board or track: usually an educational delay for law, medical, dental or graduate school, then a commission into the career field. Ask cadre early if you are interested.")+'</p>';
+  h += '<p class="plain">'+esc(j.plain)+'</p>';
+  h += '<div class="facts">'+fact("grad","Degree",degText(j))+fact("shield","Clearance",clr(j))+fact("med","Medical",facts.medical)+fact("book","First training",facts.training)+fact("pin","Where you train",BASES[j.id])+fact("clock","Commitment",adsc(j)[1])+fact("grad","AFROTC slots",slotText(j))+sizeFact(j)+'</div>';
+  if (j.tracks && j.tracks.length && j.deg!=="tracks") {
+    h += '<h3>'+(j.deg==="tracks"?"Tracks":"Inside this job")+'</h3><div class="tracks">'+j.tracks.map(function(t){
+      var fitT = f && f.tracks && f.tracks.indexOf(t[0])>=0;
+      return '<span class="trk'+(fitT?" fit":"")+'"><code>'+esc(t[0])+'</code>'+esc(t[1])+'</span>';
+    }).join("")+'</div>';
+  }
+  h += '<h3>Majors that fit</h3>';
+  if (S.major && f) h += '<p class="mine">'+esc(majorName(S.major))+': <b>'+esc(f.label)+'</b>'+(f.tracks&&f.tracks.length?' (tracks '+esc(f.tracks.join(", "))+')':'')+'</p>'+majorCodes();
+  if (j.deg==="tracks") {
+    var keys = Object.keys(j.trackDeg);
+    if (!curTrack || keys.indexOf(curTrack)<0) curTrack = (f && f.tracks && f.tracks[0]) || keys[0];
+    h += '<div class="tsel" role="group" aria-label="Track">'+keys.map(function(k){
+      var nm = (j.tracks.filter(function(t){return t[0]===k;})[0]||[k,k])[1];
+      return '<button type="button" class="chip" data-track="'+k+'" aria-pressed="'+(k===curTrack)+'">'+esc(k+" · "+nm)+'</button>';
+    }).join("")+'</div><div id="trackTiers">'+tiersHtml(j.trackDeg[curTrack], S.major)+'</div>';
+  } else if (j.deg && j.deg.tiers) {
+    h += tiersHtml(j.deg, S.major);
+  } else {
+    h += '<p class="dnote" style="margin-top:0">'+esc(j.degNote||"")+'</p>';
+  }
+  h += '<div class="dfoot"><button type="button" class="btn go" data-pick="'+j.id+'">'+(picked?"Remove from my picks":"Add to my picks")+'</button></div>';
+  h += '<details class="full" id="full"><summary>Full AFOCD text <span class="hint">the official '+((j.afocd||[]).length>1?"entries":"entry")+', 31 Oct 2026</span></summary><div class="fulltext" id="fulltext">Loading…</div><p class="fulldl"><a href="https://captainrussell.github.io/det250/afsc/AFOCD-31Oct2026.pdf" download>Download the whole AFOCD (PDF)</a></p></details>';
+  h += '</div>';
+  dlg.innerHTML = h;
+  dlg.dataset.id = j.id;
+  dlg.querySelector("#full").addEventListener("toggle", function(e){ if (e.target.open) loadFull(j); });
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+  if (push !== false && location.hash !== "#"+j.id) history.replaceState(null, "", "#"+j.id);
+}
+function loadFull(j){
+  var box = document.getElementById("fulltext");
+  function fill(){
+    var C = window.AFOCD.codes;
+    box.innerHTML = (j.afocd||[]).map(function(code){
+      var e = C[code]; if (!e) return "";
+      return '<h4>'+esc(code+" "+e.title)+'</h4>'+e.text.map(function(p){
+        var lv = (p.match(/^(\d\.)+/)||[""])[0].split(".").length-1;
+        return '<p class="l'+Math.min(lv||2,4)+'">'+esc(p)+'</p>';
+      }).join("");
+    }).join("");
+  }
+  if (window.AFOCD) return fill();
+  var s = document.createElement("script"); s.src = "../assets/afsc-afocd.js";
+  s.onload = fill; s.onerror = function(){ box.textContent = "Couldn't load the AFOCD text. Check your connection and try again."; };
+  document.head.appendChild(s);
+}
+dlg.addEventListener("click", function(e){
+  if (e.target === dlg || e.target.closest("[data-close]")) { dlg.close(); return; }
+  var t = e.target.closest("[data-track]");
+  if (t) {
+    curTrack = t.dataset.track;
+    var j = JOBS.filter(function(x){return x.id===dlg.dataset.id;})[0];
+    dlg.querySelectorAll("[data-track]").forEach(function(b){ b.setAttribute("aria-pressed", b===t?"true":"false"); });
+    document.getElementById("trackTiers").innerHTML = tiersHtml(j.trackDeg[curTrack], S.major);
+    return;
+  }
+  var p = e.target.closest("[data-pick]");
+  if (p) { togglePick(p.dataset.pick); p.textContent = S.picks.indexOf(p.dataset.pick)>=0 ? "Remove from my picks" : "Add to my picks"; }
+});
+dlg.addEventListener("close", function(){ curTrack = null; if (location.hash) history.replaceState(null, "", location.pathname + location.search); });
+
+function togglePick(id){
+  var i = S.picks.indexOf(id);
+  if (i>=0) S.picks.splice(i,1); else S.picks.push(id);
+  save(); render();
+}
+
+/* ---------- compare ---------- */
+var cmp = document.getElementById("cmp");
+function openCompare(){
+  var js = S.picks.map(function(id){ return JOBS.filter(function(x){return x.id===id;})[0]; }).filter(Boolean);
+  if (!js.length) { cmp.close(); return; }
+  var rows = [
+    ["Area", function(j){ return AREA[j.area].name; }],
+    ["What you do", function(j){ return j.plain; }],
+    ["Your major", function(j){ var f = fit(j, S.major); return f ? f.label : "Pick a major to see"; }],
+    ["Degree", degText],
+    ["Clearance", clr],
+    ["Medical", function(j){ return (j.facts||{}).medical || "Not listed"; }],
+    ["First training", function(j){ return (j.facts||{}).training || "Not listed"; }],
+    ["Where you train", function(j){ return BASES[j.id] || "Not listed"; }],
+    ["Commitment", function(j){ return adsc(j)[1]; }],
+    ["AFROTC slots", function(j){ return slotText(j) || "Not listed"; }],
+    ["Career field size", function(j){ return sizeText(j) || "Not listed"; }],
+    ["From AFROTC", function(j){ return {yes:"Yes", nurse:"Through the nursing program", later:"Later in a career", no:"Special board or track"}[j.rotc]; }]
+  ];
+  var h = '<div class="dh"><div><h2 id="cmpTitle">My picks</h2><p class="sub">'+(S.major?"Major: "+esc(majorName(S.major))+" · ":"")+'from the AFOCD, 31 Oct 2026</p></div><button type="button" class="x" data-close aria-label="Close">&times;</button></div>';
+  h += '<div class="cmpwrap"><table class="ct"><thead><tr><th></th>'+js.map(function(j){
+    return '<th><div class="cth">'+tile(j)+'<div><b>'+esc(j.name)+'</b><br><span class="jc">'+esc(j.code)+'</span><br><button type="button" class="rm" data-unpick="'+j.id+'">Remove</button></div></div></th>';
+  }).join("")+'</tr></thead><tbody>'+rows.map(function(r){
+    return '<tr><th scope="row">'+r[0]+'</th>'+js.map(function(j){ return '<td>'+esc(r[1](j))+'</td>'; }).join("")+'</tr>';
+  }).join("")+'</tbody></table><div class="dfoot"><button type="button" class="btn go" data-print>Print</button></div></div>';
+  cmp.innerHTML = h;
+  if (!cmp.open) cmp.showModal();
+}
+cmp.addEventListener("click", function(e){
+  if (e.target === cmp || e.target.closest("[data-close]")) { cmp.close(); return; }
+  var u = e.target.closest("[data-unpick]");
+  if (u) { togglePick(u.dataset.unpick); openCompare(); return; }
+  if (e.target.closest("[data-print]")) window.print();
+});
+
+/* ---------- events ---------- */
+document.getElementById("results").addEventListener("click", function(e){
+  var st = e.target.closest("[data-star]");
+  if (st) { e.stopPropagation(); togglePick(st.dataset.star); return; }
+  var c = e.target.closest(".job");
+  if (c) openJob(c.dataset.id);
+});
+document.getElementById("results").addEventListener("keydown", function(e){
+  if ((e.key==="Enter"||e.key===" ") && e.target.classList.contains("job")) { e.preventDefault(); openJob(e.target.dataset.id); }
+});
+document.getElementById("q").addEventListener("input", function(e){ S.q = e.target.value; render(); });
+majorSel.addEventListener("change", function(){ S.major = majorSel.value; save(); render(); });
+areasEl.addEventListener("click", function(e){
+  var b = e.target.closest(".chip"); if (!b) return;
+  var i = S.areas.indexOf(b.dataset.v);
+  if (i>=0) S.areas.splice(i,1); else S.areas.push(b.dataset.v);
+  save(); render();
+});
+document.getElementById("cmpBtn").addEventListener("click", openCompare);
+document.getElementById("moreBtn").addEventListener("click", function(){
+  var m = document.getElementById("more"), open = m.classList.toggle("open");
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+});
+var resetBtn = document.getElementById("reset"), armT;
+resetBtn.addEventListener("click", function(){
+  if (!resetBtn.classList.contains("armed")) {
+    resetBtn.classList.add("armed"); resetBtn.textContent = "Tap again to reset";
+    clearTimeout(armT); armT = setTimeout(function(){ resetBtn.classList.remove("armed"); resetBtn.textContent = "Reset Everything"; }, 3000);
+    return;
+  }
+  clearTimeout(armT); resetBtn.classList.remove("armed"); resetBtn.textContent = "Reset Everything";
+  S = {q:"", major:"", areas:[], clr:[], adsc:[], size:[], picks:[]}; save(); render();
+});
+window.addEventListener("hashchange", function(){ var id = location.hash.slice(1); if (id) openJob(id, false); });
+
+render();
+if (location.hash.length > 1) openJob(location.hash.slice(1)==="19z" ? "19za" : location.hash.slice(1), false);
+})();
+</script>
+
+</body>
+</html>

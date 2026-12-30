@@ -1,0 +1,1422 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>AFROTC Ribbon Rack Builder · AFROTC Cadet Toolkit</title>
+<link rel="icon" type="image/png" href="../assets/tools-cadet-toolkit-logo.svg">
+<meta name="description" content="Build an AFROTC cadet ribbon rack in the correct order of precedence, with devices, from DAFI36-2903_AFROTCSUP and DAFI 36-2903.">
+<style>
+
+
+@view-transition { navigation: auto; }
+
+::view-transition-old(root) { animation: d250-out .2s ease both; }
+::view-transition-new(root) { animation: d250-in .34s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes d250-out { to { opacity: 0; transform: scale(.985); } }
+@keyframes d250-in  { from { opacity: 0; transform: translateY(12px); } }
+
+
+.d250-bar { view-transition-name: d250-bar; }
+::view-transition-group(d250-bar) { animation-duration: .3s; }
+
+
+html { caret-color: transparent; cursor: default; }
+input, textarea, select, [contenteditable]:not([contenteditable="false"]) { caret-color: auto; }
+textarea, [contenteditable]:not([contenteditable="false"]),
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=image]) { cursor: text; }
+
+
+
+:root { --d250-bar-h: 42px; }
+.d250-bar {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: 10px;
+  min-height: 40px; margin: 0; padding: 6px 16px;
+  background: #16161a; color: #ececee;
+  border-bottom: 2px solid #c8102e;
+  font: 600 13px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  letter-spacing: 0; text-decoration: none; text-align: left;
+  box-sizing: border-box;
+}
+.d250-bar * { box-sizing: border-box; }
+.d250-bar img { width: 26px; height: 26px; flex: none; display: block; }
+.d250-bar .d250-name { color: #f1be48; font-weight: 800; letter-spacing: .02em; }
+.d250-bar .d250-sub { color: #b2b3b8; font-weight: 600; }
+.d250-bar .d250-all {
+  order: -1; 
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px 5px 8px; border-radius: 999px; border: 1px solid #46464f;
+  color: #ececee; font-weight: 700; font-size: 12px; white-space: nowrap;
+  transition: background .2s, border-color .2s;
+}
+.d250-bar .d250-all svg { transition: transform .25s cubic-bezier(.2, .7, .2, 1); }
+.d250-bar:hover .d250-all { background: #c8102e; border-color: #c8102e; }
+.d250-bar:hover .d250-all svg { transform: translateX(-3px); }
+.d250-bar:focus-visible { outline: 3px solid #f1be48; outline-offset: -3px; }
+
+@media (max-width: 340px) { .d250-bar .d250-sub { display: none; } }
+
+.d250-bar .d250-tool {
+  display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: auto;
+  color: #fff; font-weight: 800; font-size: 15px; letter-spacing: .005em; white-space: nowrap;
+}
+.d250-bar .d250-tool img { width: 24px; height: 24px; border-radius: 6px; object-fit: contain; }
+.d250-bar .d250-tool span { overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 900px) {
+  .d250-bar .d250-tool { position: absolute; left: 50%; transform: translateX(-50%); max-width: calc(100% - 560px); }
+}
+@media (max-width: 560px) {
+  .d250-bar:has(.d250-tool) .d250-sub, .d250-bar:has(.d250-tool) .d250-name { display: none; }
+  .d250-bar .d250-tool { font-size: 14px; gap: 6px; }
+  .d250-bar .d250-tool img { width: 22px; height: 22px; }
+}
+@media (max-width: 380px) { .d250-bar .d250-tool img { display: none; } }
+
+@media (max-width: 440px) { .d250-bar .d250-tool .d250-pre { display: none; } }
+
+.d250-bar-hub .d250-home { display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
+.d250-bar-hub .d250-home:focus-visible, .d250-bar-hub .d250-portfolio:focus-visible { outline: 3px solid #f1be48; outline-offset: 2px; border-radius: 6px; }
+.d250-bar .d250-portfolio {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px 5px 8px; border-radius: 999px; border: 1px solid #46464f;
+  color: #ececee; font-weight: 700; font-size: 12px; white-space: nowrap; text-decoration: none;
+  transition: background .2s, border-color .2s;
+}
+.d250-bar .d250-portfolio svg { transition: transform .25s cubic-bezier(.2, .7, .2, 1); }
+.d250-bar .d250-portfolio:hover, .d250-bar:hover .d250-portfolio { background: #c8102e; border-color: #c8102e; }
+.d250-bar .d250-portfolio:hover svg, .d250-bar:hover .d250-portfolio svg { transform: translateX(-3px); }
+
+
+@media print { .d250-bar { display: none !important; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+
+:root {
+  --d250-page: #f4f4f6; --d250-surface: #fff; --d250-surface-2: #eeeef1;
+  --d250-ink: #1b1b1d; --d250-soft: #55565c; --d250-faint: #7a7b82;
+  --d250-line: #d9d9de; --d250-line-strong: #c2c2c9;
+  --d250-cardinal: #c8102e; --d250-gold: #a06f00; --d250-gold-bg: #fbf1d6; --d250-blue: #1f4e9c;
+  --d250-shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --d250-font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --d250-ease: cubic-bezier(.2, .7, .2, 1);
+  
+  --d250-go: #1d7a4c; --d250-on-go: #fff;
+  --d250-pick: #f1be48; --d250-on-pick: #2a2205;
+  --d250-wrap: 1280px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --d250-page: #16161a; --d250-surface: #1f1f25; --d250-surface-2: #26262e;
+    --d250-ink: #ececee; --d250-soft: #b2b3b8; --d250-faint: #8b8c92;
+    --d250-line: #34343c; --d250-line-strong: #46464f;
+    --d250-cardinal: #ef4054; --d250-gold: #f1be48; --d250-gold-bg: #2e2611; --d250-blue: #6f9ee8;
+    --d250-shadow: 0 1px 2px rgba(0,0,0,.4); --d250-go: #238a59;
+  }
+}
+:root[data-theme="dark"] {
+  --d250-page: #16161a; --d250-surface: #1f1f25; --d250-surface-2: #26262e;
+  --d250-ink: #ececee; --d250-soft: #b2b3b8; --d250-faint: #8b8c92;
+  --d250-line: #34343c; --d250-line-strong: #46464f;
+  --d250-cardinal: #ef4054; --d250-gold: #f1be48; --d250-gold-bg: #2e2611; --d250-blue: #6f9ee8;
+  --d250-shadow: 0 1px 2px rgba(0,0,0,.4); --d250-go: #238a59;
+}
+
+
+.d250-head {
+  --tone: var(--d250-cardinal);
+  position: relative; margin: 0;
+  background: var(--d250-surface); color: var(--d250-ink);
+  border-bottom: 1px solid var(--d250-line);
+  font-family: var(--d250-font); text-align: left;
+}
+.d250-head::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tone);
+}
+.d250-head-in {
+  max-width: var(--d250-measure, var(--d250-wrap, 1280px)); margin: 0 auto; padding: 16px;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+.d250-head-icon {
+  flex: none; width: 48px; height: 48px; border-radius: 13px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, var(--tone), color-mix(in srgb, var(--tone) 60%, #000));
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--tone) 30%, transparent);
+}
+.d250-head-icon svg { width: 26px; height: 26px; }
+
+.d250-head-icon.art { background: none; overflow: hidden; padding: 0; }
+.d250-head-icon.art img { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.d250-head-text { flex: 1 1 220px; min-width: 0; }
+.d250-head .d250-eyebrow {
+  margin: 0; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--d250-gold);
+}
+.d250-head h1 {
+  margin: 2px 0 0; font-size: clamp(22px, 3.6vw, 28px); line-height: 1.15; letter-spacing: -.01em; font-weight: 800; color: var(--d250-ink);
+}
+.d250-head .d250-head-sub { margin: 3px 0 0; font-size: 14px; color: var(--d250-soft); line-height: 1.4; }
+
+@media screen {
+  .d250-head.inbar { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; margin: -1px; }
+  .d250-head.inbar-ctl .d250-head-icon, .d250-head.inbar-ctl .d250-head-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .d250-head.inbar-ctl .d250-head-in { padding-top: 8px; padding-bottom: 8px; justify-content: flex-end; }
+}
+@media (max-width: 480px) {
+  .d250-head-in { padding: 14px 16px; gap: 12px; }
+  .d250-head-icon { width: 42px; height: 42px; border-radius: 11px; }
+  .d250-head-icon svg { width: 23px; height: 23px; }
+}
+
+
+.d250-foot {
+  margin-top: 40px; padding: 30px 16px 40px;
+  border-top: 1px solid var(--d250-line);
+  background: transparent; color: var(--d250-soft);
+  font: 13px/1.5 var(--d250-font); text-align: center;
+}
+.d250-foot p { margin: 0; }
+.d250-foot .footer-patch {
+  display: block; width: 96px; height: 100px; margin: 0 auto 8px; object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,.2));
+}
+.d250-foot .motto { font-style: italic; font-size: 15px; color: var(--d250-ink); opacity: .85; }
+.d250-foot .tagline { margin-top: 4px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--d250-soft); }
+.d250-foot .footer-note { margin-top: 6px; font-size: 12.5px; color: var(--d250-soft); }
+.d250-foot .source-line {
+  max-width: 560px; margin: 12px auto 0; padding: 0; border: 0;
+  font-size: 12.5px; color: var(--d250-soft); line-height: 1.55;
+}
+.d250-foot .source-line strong { color: var(--d250-ink); }
+.d250-foot .created-by {
+  display: inline-block; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--d250-line);
+  font-size: 12.5px; font-weight: 400; color: var(--d250-ink); opacity: .85;
+}
+.d250-foot a { color: inherit; }
+
+@media print {
+  .d250-head { background: none !important; border-bottom: 2px solid #000; }
+  .d250-head::before, .d250-head-icon, .d250-head .d250-eyebrow { display: none !important; }
+  .d250-head-in { padding: 0 0 8pt; max-width: none; }
+  .d250-head h1, .d250-head .d250-head-sub { color: #000 !important; }
+  .d250-foot { border-top: 1px solid #999; margin-top: 10pt; padding: 8pt 0 0; }
+  .d250-foot, .d250-foot * { color: #000 !important; }
+  .d250-foot .footer-patch { display: none !important; }
+}
+
+
+.d250-pw-wrap { position: relative; display: flex; flex: 1 1 auto; min-width: 0; }
+.d250-pw-wrap > input.d250-pw { flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border-box; padding-right: 64px;
+  background: var(--d250-page, #16161a); color: var(--d250-ink, #ececee); border: 1px solid var(--d250-line-strong, #46464f); }
+.d250-pw-wrap > input.d250-pw::placeholder { color: var(--d250-soft, #b2b3b8); opacity: 1; }
+.d250-pw-wrap > input.d250-pw:-webkit-autofill { -webkit-text-fill-color: var(--d250-ink, #ececee); box-shadow: 0 0 0 60px var(--d250-page, #16161a) inset; caret-color: var(--d250-ink, #ececee); }
+.d250-pw-wrap > input.d250-pw::-ms-reveal { display: none; }
+.d250-pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--d250-soft, #b2b3b8);
+  font: 700 12.5px/1 system-ui, sans-serif; padding: 8px 0; border-radius: 7px; cursor: pointer; min-height: 0; width: 48px; text-align: center; }
+.d250-pw-eye:hover, .d250-pw-eye:focus-visible { color: var(--d250-ink, #ececee); background: var(--d250-surface-2, #26262e); outline: none; }
+
+
+.d250-lockwrap { min-height: calc(100vh - 380px); display: grid; place-items: center; padding: 32px 0; }
+.d250-lock { width: min(400px, 100%); margin: 0 auto; background: var(--d250-surface); border: 1px solid var(--d250-line); border-radius: 18px; padding: 28px 24px 24px; text-align: center; box-shadow: 0 12px 28px rgba(0,0,0,.18); animation: d250-lockpop .45s var(--d250-ease) both; }
+@keyframes d250-lockpop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+.d250-lock > img { width: 84px; height: auto; display: block; margin: 0 auto; }
+.d250-lock h2, .d250-lock h1 { font-size: 20px; margin: 12px 0 4px; color: var(--d250-ink); }
+.d250-lock p { color: var(--d250-soft); font-size: 14px; margin: 0; }
+.d250-lock form { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.d250-lock label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--d250-soft); }
+.d250-lock input { width: 100%; font: inherit; font-size: 16px; min-height: 46px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--d250-line-strong); background: var(--d250-page); color: var(--d250-ink); box-sizing: border-box; }
+.d250-lock input:focus-visible { outline: 3px solid var(--d250-gold); outline-offset: 1px; }
+.d250-lock .err { color: var(--d250-cardinal); font-size: 13.5px; font-weight: 600; min-height: 1.2em; }
+.d250-lock .err:empty { min-height: 0; }
+.d250-lock button[type="submit"] { font: inherit; font-weight: 700; min-height: 46px; border: 0; border-radius: 10px; background: var(--d250-go); color: var(--d250-on-go); cursor: pointer; transition: filter .2s; }
+.d250-lock button[type="submit"]:hover:not(:disabled) { filter: brightness(1.1); }
+.d250-lock button[type="submit"]:disabled { opacity: .6; cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .d250-lock { animation: none; } }
+
+/* the toolkit's top bar: the name goes home, a tab per tool (gold = the one you're in) */
+.ctk-bar{position:sticky;top:0;z-index:60;height:46px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 16px;background:#101014;border-bottom:2px solid #2b62c9;font:800 16px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.ctk-bar *{box-sizing:border-box}
+.ctk-home{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;white-space:nowrap;border-radius:8px}
+.ctk-home img,.ctk-tabs img{display:block;flex:none;border-radius:7px}
+.ctk-tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.ctk-tabs a{display:flex;align-items:center;gap:7px;min-height:34px;padding:4px 13px 4px 6px;border-radius:9px;font-size:14px;font-weight:700;color:#c3c4c9;text-decoration:none;white-space:nowrap}
+.ctk-tabs a:hover{background:#26262e;color:#fff}
+.ctk-tabs a[aria-current]{background:#f1be48;color:#1b1b1d}
+.ctk-tabs i{font-style:normal}.ctk-tabs .s{display:none}
+.ctk-bar a:focus-visible{outline:3px solid #7fb0ff;outline-offset:1px}
+@media (max-width:960px){.ctk-tabs{position:static;transform:none;margin-left:auto}}
+@media (max-width:760px){.ctk-bar{padding:0 10px;gap:6px}.ctk-tabs{gap:2px}.ctk-tabs .l{display:none}.ctk-tabs .s{display:inline}.ctk-tabs a{font-size:13px;gap:5px;padding:4px 8px 4px 5px}.ctk-bar:has([data-tool][aria-current]) .ctk-home b{display:none}.ctk-bar .ctk-home[aria-current]~.ctk-tabs{display:none}}
+:root{--d250-bar-h:46px}
+.ctk-note{margin:10px 0 0;font-size:13px;color:#b2b3b8}
+.ctk-credit{margin:8px 0 0;font-size:13.5px;line-height:1.6;color:#b2b3b8}
+.ctk-credit b{color:#ececee}.ctk-credit span{display:inline-block;margin-left:18px}.ctk-credit a{color:#7fb0ff}
+@media (max-width:760px){.ctk-credit span{display:block;margin:4px 0 0}}
+@media print{.ctk-bar{display:none!important}}
+</style>
+<style>
+:root{
+  --bg:var(--d250-page); --surface:var(--d250-surface); --surface-2:var(--d250-surface-2);
+  --ink:var(--d250-ink); --soft:var(--d250-soft); --faint:var(--d250-faint);
+  --line:var(--d250-line); --line-strong:var(--d250-line-strong);
+  --accent:var(--d250-cardinal); --gold:var(--d250-gold); --tone:#4338ca;
+  --go:var(--d250-go); /* green for the rack options and Print, so Reset Everything is the only red */
+  color-scheme:light;
+}
+:root[data-theme="dark"]{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--d250-font);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:var(--d250-wrap,1280px);margin:0 auto;padding:20px 16px 0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:20px;align-items:start}
+@media (max-width:1120px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,340px)}}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.rackcol{order:-1}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--d250-shadow)}
+.panel>h2,.panel .ph{margin:0;padding:14px 16px 10px;font-size:15px;font-weight:800;letter-spacing:.01em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ph .rt{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--soft)}
+.search{position:relative;display:flex;margin-top:12px}
+.search svg{position:absolute;left:12px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+.search input{flex:1;min-width:0;padding:10px 12px 10px 36px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2)}
+/* PFRA-style bars at the top of the picker */
+
+
+.reset-pill{padding:6px 15px;border-radius:999px;border:1px solid var(--d250-cardinal);background:var(--d250-cardinal);color:#fff;font-weight:700;font-size:13px;cursor:pointer;transition:filter .14s}
+.reset-pill:hover{filter:brightness(1.1)}
+.reset-pill.armed{background:transparent;color:var(--d250-cardinal)}
+:root[data-theme="dark"] .reset-pill{background:#ef4054;border-color:#ef4054}
+:root[data-theme="dark"] .reset-pill.armed{background:transparent;color:#ef4054}
+.rhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.rhead>div{flex:1;min-width:0}
+.kicker{margin:0;text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:800;color:var(--faint)}
+.rcount{margin:2px 0 0;font-size:13px;color:var(--soft)}
+.gnote{margin:0 16px 10px;font-size:12.5px;color:var(--soft)}
+.psnote{margin:0 16px 12px}
+.psnote b{color:var(--ink)}
+/* the picker: a grid laid out like the AFROTC Ribbon Chart (Sup Figure 10.4), highest first, left to right */
+/* slim header, as on the PFRA Calculator, so the picker starts high on the screen */
+.d250-head.masthead .d250-head-in{padding-top:8px;padding-bottom:8px;gap:10px}
+.d250-head.masthead .d250-head-icon{width:36px;height:36px;border-radius:10px}
+.d250-head.masthead .d250-eyebrow{display:none}
+.d250-head.masthead h1{font-size:1.2rem;margin:0}
+.d250-head.masthead .d250-head-sub{margin:0;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){.d250-head.masthead .d250-head-sub{display:none}}
+.pickcol{container-type:inline-size}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:16px 16px 14px}
+@container (min-width:460px){.cgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (min-width:600px){.cgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.tile{position:relative;display:flex;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);transition:border-color .14s,background-color .14s,opacity .14s}
+.tile:hover{border-color:var(--line-strong)}
+.tile.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 13%,var(--surface-2));box-shadow:inset 0 0 0 1px var(--gold)}
+.tile.dim{opacity:.28}
+.tile.flash{animation:ribflash .9s ease-out}
+@keyframes ribflash{0%,35%{box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 60%,transparent)}}
+.tg{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 6px 5px;cursor:pointer;border-radius:10px;-webkit-tap-highlight-color:transparent}
+.tg:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tg:active .sw{transform:scale(.96)}
+.tg .sw{display:block;width:100%;max-width:120px;height:auto;aspect-ratio:110/30;border-radius:1px;box-shadow:0 1px 3px rgba(0,0,0,.45);transition:transform .1s}
+.tn{display:block;width:100%;text-align:center;font-size:12px;line-height:1.2;color:var(--soft);overflow-wrap:break-word;hyphens:auto}
+.tn.l{font-size:11.5px}
+.tn.xl{font-size:11px;letter-spacing:-.01em}
+@container (max-width:459px){.cgrid{gap:5px;padding:10px 10px 14px}.tg{padding:7px 4px 5px}.tn{font-size:11.5px}.tn.l{font-size:11px}.tn.xl{font-size:10.5px}}
+.tile.on .tn{color:var(--ink)} /* color only: a bolder name would wrap and grow the row */
+.tile.split{flex-direction:column}
+.tile.split .halves{display:flex;flex:1}
+.tile.split .tg{position:relative;padding:7px 4px 3px;gap:4px}
+.tile.split .tg+.tg{border-left:1px dashed var(--line-strong);border-radius:0 10px 10px 0}
+.tile.split .tg:first-child{border-radius:10px 0 0 10px}
+.tile.split .tg .sw{max-width:60px}
+.tile.split .tn{font-size:12.5px;font-weight:800;letter-spacing:.03em;white-space:nowrap}
+.tile.split .tg.on{background:color-mix(in srgb,var(--gold) 14%,transparent)}
+.tile.split .tg.on .tn{color:var(--ink)}
+.tile.split .stn{display:block;padding:0 6px 5px;text-align:center;font-size:11px;color:var(--soft);line-height:1.25}
+.tile.split.on .tg::before{display:none}
+.tile.split .tg.on::before{content:"";display:block;position:absolute;top:-7px;left:-7px;width:20px;height:20px;border-radius:50%;background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316161a' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.tile.on .tg::before{content:"";position:absolute;top:-7px;left:-7px;width:20px;height:20px;border-radius:50%;background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316161a' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.legend-x{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 16px 10px;font-size:12.5px;color:var(--soft)}
+.legend b{color:var(--ink)}
+.nomatch{margin:0 16px 12px;font-size:13px;color:var(--soft)}
+/* ribbon details pop-out: criteria, source and devices */
+dialog.info{padding:0;border:1px solid var(--line-strong);border-radius:14px;background:var(--surface);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(0,0,0,.55)}
+dialog.info[open]{animation:dlgin .16s ease-out}
+dialog.info::backdrop{background:rgba(6,8,14,.72)}
+.info .ch{display:flex;align-items:flex-start;gap:10px;padding:14px 14px 0 16px}
+.info .ch h2{margin:0;font-size:16px;font-weight:800;flex:1;min-width:0;line-height:1.3;padding-top:5px}
+.info .ib{padding:12px 16px 16px}
+.info .big{background:linear-gradient(180deg,#24345a,#1b2847);border-radius:12px;padding:22px 14px;display:grid;place-items:center}
+.info .big .sw{width:min(240px,70%);height:auto;aspect-ratio:110/30;border-radius:2px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.info .acts{display:flex;gap:8px;margin-top:12px}
+.info .acts .btn{flex:1}
+.info .half{display:flex;margin-top:12px}
+.info .half button{flex:1;padding:9px 12px}
+.info .half:empty{display:none}
+.info .opts{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0 0;padding:12px;border-radius:10px;background:var(--surface-2);font-size:13.5px;color:var(--soft)}
+.info .opts:empty{display:none}
+.info .crit{margin:14px 0 0;font-size:14px;line-height:1.5;color:var(--ink)}
+.info .cite{display:block;margin-top:6px}
+.info .gn{margin:10px 0 0;font-size:13px;color:var(--soft)}
+.opts .dv{font-size:12.5px;font-weight:700;color:var(--gold)}
+.opts label{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;cursor:pointer;max-width:100%}
+.opts input[type=checkbox]{width:17px;height:17px;accent-color:var(--go)}
+.opts select{padding:6px 8px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);max-width:100%;min-width:0}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line-strong);border-radius:9px;overflow:hidden}
+.step button{width:32px;height:32px;border:0;background:var(--surface);cursor:pointer;font-weight:800;font-size:16px}
+.step button:hover{background:var(--line)}
+.step output{min-width:32px;text-align:center;font-weight:800;color:var(--ink)}
+.devnote{font-size:12.5px;color:var(--faint)}
+.hidden{display:none!important}
+.iconbtn{width:34px;height:34px;flex:none;border-radius:9px;border:1px solid var(--line-strong);background:var(--surface-2);cursor:pointer;display:grid;place-items:center}
+.iconbtn:hover{background:var(--line)}
+.iconbtn:disabled{opacity:.35;cursor:default}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 14px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--line)}
+.btn.primary{background:var(--go);border-color:var(--go);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{border-color:var(--d250-cardinal);color:var(--d250-cardinal)}
+.btn svg{width:16px;height:16px}
+.btn:disabled{opacity:.45;cursor:default}
+/* rack */
+.rackcol{position:sticky;top:calc(var(--d250-bar-h,42px) + 12px)}
+@media (max-width:900px){.rackcol{position:static}}
+.rackbox{padding:20px 16px 16px}
+.stage{background:#2b3c63;background:linear-gradient(180deg,#24345a,#1b2847);border-radius:12px;padding:26px 14px;display:grid;place-items:center;min-height:150px;overflow:hidden}
+.stage svg{max-width:100%;height:auto;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.stage .rb{cursor:pointer}
+.stage .rb:hover{filter:brightness(1.12)}
+.stage .pop{transform-box:fill-box;transform-origin:center;animation:pop .2s cubic-bezier(.2,.9,.35,1.25)}
+@keyframes pop{from{opacity:0;transform:scale(.7)}}
+.empty{color:#c9d3ea;font-size:14px;text-align:center;max-width:260px}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:12px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--surface-2);padding:7px 12px;font-weight:700;font-size:13.5px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--d250-pick);color:var(--d250-on-pick)}
+.ctrls .lbl{font-size:13px;color:var(--soft);font-weight:600}
+.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.actions .btn{padding:8px 6px;gap:5px;font-size:13px;white-space:nowrap}
+.actions .btn svg{width:15px;height:15px;flex:none}
+.count{font-size:13px;color:var(--soft);margin-top:10px}
+.jump{position:fixed;right:16px;bottom:16px;z-index:50;display:none;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:0;background:var(--go);color:#fff;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer;transition:opacity .14s,transform .14s}
+.jump.off{opacity:0;transform:translateY(12px);pointer-events:none}
+@media (max-width:900px){.jump{display:inline-flex}.toast{bottom:74px}}
+.warn{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--d250-gold-bg);color:var(--ink);font-size:13px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
+.notes{margin-top:20px}
+/* folds, as on the PFRA Calculator: title, a short hint, caret at the right */
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:18px 20px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{margin:0;font-size:17px;font-weight:800}
+details.fold>summary::after{content:"▾";margin-left:auto;color:var(--faint)}
+details.fold[open]>summary::after{content:"▴"}
+details.fold[open]>summary{padding-bottom:10px}
+.hint{font-size:13px;font-weight:500;color:var(--faint);letter-spacing:0}
+.notes .body{padding:0 16px 14px;font-size:14px;color:var(--soft)}
+.notes ul{margin:0;padding-left:20px}
+.notes li{margin:6px 0}
+.notes b{color:var(--ink)}
+.cite{font-size:12px;color:var(--faint);overflow-wrap:anywhere}
+.doc{display:flex;gap:12px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
+.doc:first-child{border-top:0;padding-top:0}
+.doc>div:first-child{flex:1 1 320px;min-width:0}
+.doc .dn{margin:0;font-weight:700;color:var(--ink)}
+.doc .dd{margin:2px 0 0;font-size:13.5px}
+.doc .da{display:flex;gap:8px}
+#rr-refs{padding:14px 0 16px;border-top:1px solid var(--line)}
+.rr-other{margin:6px 0 0;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(14px);opacity:0;background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;transition:opacity .14s,transform .14s;pointer-events:none;z-index:60;max-width:calc(100vw - 32px);text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.nameline{display:flex;gap:8px;align-items:center;margin-top:12px}
+.nameline input{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line-strong);background:var(--surface-2)}
+#printSheet{display:none}
+/* AFROTC ribbon chart pop-out (Sup Figure 10.4) */
+.chartthumb{display:block;width:92px;flex:none;border-radius:6px;border:1px solid var(--line-strong);cursor:zoom-in;padding:0;background:none;overflow:hidden}
+.chartthumb img{display:block;width:100%;height:auto}
+dialog.chart{padding:0;border:1px solid var(--line-strong);border-radius:14px;background:var(--surface);color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(0,0,0,.55);overflow:hidden}
+dialog.chart[open]{display:flex;flex-direction:column;animation:dlgin .16s ease-out}
+dialog.chart::backdrop{background:rgba(6,8,14,.72)}
+@keyframes dlgin{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.chart .ch{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.chart .ch h2{margin:0;font-size:15px;font-weight:800;flex:1;min-width:0}
+.chart .ch .cite{white-space:normal}
+.chart .cb{overflow:auto;flex:1;min-height:0;background:#cfe3f3;-webkit-overflow-scrolling:touch}
+.chart .cb img{display:block;width:100%;height:auto;cursor:zoom-in}
+.chart.zoom .cb img{width:1500px;max-width:none;cursor:zoom-out}
+.chart .cf{padding:8px 14px;font-size:12.5px;color:var(--soft);border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{.jump{display:none!important}}
+@media print{
+  @page{margin:.5in}
+  body{background:#fff;color:#000}
+  .d250-bar,.d250-head,.wrap,.d250-foot,.toast{display:none!important}
+  #printSheet{display:block!important;font:11pt/1.4 system-ui,sans-serif;color:#000}
+  #printSheet h1{font-size:15pt;margin:0 0 2pt}
+  #printSheet .sub{font-size:10pt;margin:0 0 14pt}
+  #printSheet .rk{margin:0 0 16pt}
+  #printSheet .rk svg{display:block}
+  #printSheet ol{margin:0;padding-left:18pt;font-size:10pt;columns:2;column-gap:24pt}
+  #printSheet .fine{margin-top:12pt;font-size:8.5pt}
+}
+</style>
+<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(a&&/^https?:/.test(a.getAttribute("href")))a.target="_blank",a.rel="noopener"},true);</script>
+</head>
+<body>
+<nav class="ctk-bar" aria-label="AFROTC Cadet Toolkit"><a class="ctk-home" href="../"><img src="../assets/tools-cadet-toolkit-logo.svg" alt="" width="28" height="28"><b>AFROTC Cadet Toolkit</b></a><span class="ctk-tabs"><a data-tool="pfra" href="../pfra/" aria-label="PFRA Calculator"><img src="../assets/shared-card-art-pfra.webp" alt="" width="24" height="24"><i class="l">PFRA</i><i class="s">PFRA</i></a><a data-tool="ribbon-rack" href="../ribbon-rack/" aria-current="page" aria-label="Ribbon Rack Builder"><img src="../assets/shared-card-art-ribbon-rack.webp" alt="" width="24" height="24"><i class="l">Ribbon Rack</i><i class="s">Ribbons</i></a><a data-tool="afsc" href="../afsc/" aria-label="Officer Classification Directory"><img src="../assets/shared-card-art-afsc.webp" alt="" width="24" height="24"><i class="l">Officer Careers</i><i class="s">Careers</i></a></span></nav>
+
+<header class="d250-head masthead inbar" style="--tone:#4338ca">
+  <div class="d250-head-in">
+    <span class="d250-head-icon art" aria-hidden="true"><img src="../assets/shared-card-art-ribbon-rack.webp" alt="" width="56" height="56"></span>
+    <div class="d250-head-text">
+      <p class="d250-eyebrow">AFROTC Cadet Toolkit</p>
+      <h1>AFROTC Ribbon Rack Builder</h1>
+      <p class="d250-head-sub">Tap the ribbons you've earned and see your rack in order of precedence, with devices.</p>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="layout">
+    <section class="panel pickcol" aria-label="Ribbons, in Figure 10.4 order, highest first">
+      <p class="nomatch hidden" id="nomatch">No ribbon matches that.</p>
+      <div class="cgrid" id="grid" aria-label="AFROTC ribbons in order of precedence"></div>
+      <p class="gnote psnote"><b>Prior service?</b> Ribbons earned on active duty precede all AFROTC ribbons and are worn ahead of this rack. <span class="cite">DAFI36-2903_AFROTCSUP 10.8.1.8</span></p>
+      <p class="gnote psnote"><b>CAP, JROTC or another service's ROTC?</b> Awards earned there may also be worn. They aren't built here; ask your cadre where they go in your rack. Valor awards from those programs go right below the AFROTC valor awards. <span class="cite">DAFI36-2903_AFROTCSUP 10.8.1; AFROTCI 36-2011V3 15.4.1</span></p>
+    </section>
+
+    <aside class="panel rackcol" aria-labelledby="h-rack">
+      <div class="rackbox">
+        <div class="rhead">
+          <div><h2 class="kicker" id="h-rack">Your rack</h2><p class="rcount" id="rackCount">No ribbons yet</p></div>
+          <button type="button" class="reset-pill" id="clearBtn" title="Clears every ribbon, the name and the layout.">Reset Everything</button>
+        </div>
+        <div class="stage" id="stage" aria-live="polite"></div>
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Find a ribbon, like &quot;fitness&quot; or &quot;AAS&quot;" aria-label="Find a ribbon" autocomplete="off">
+        </div>
+        <div class="ctrls">
+          <span class="lbl" id="perLbl">Ribbons per row</span>
+          <div class="seg" role="group" aria-labelledby="perLbl">
+            <button type="button" data-per="3" aria-pressed="true">3</button>
+            <button type="button" data-per="4" aria-pressed="false">4</button>
+          </div>
+        </div>
+        <div class="ctrls">
+          <span class="lbl" id="alLbl">Short top row</span>
+          <div class="seg" role="group" aria-labelledby="alLbl">
+            <button type="button" data-align="center" aria-pressed="true">Centered</button>
+            <button type="button" data-align="right" aria-pressed="false">Lapel side open</button>
+          </div>
+        </div>
+        <p class="devnote" style="margin:8px 0 0">Centered when the coat lapel does not cover the rack, and on the shirt. When the lapel covers part of it, keep the short row to the outside (your left, toward the sleeve). <span class="cite">DAFI 36-2903 13.1.2, Fig 13.1</span></p>
+        <div class="nameline">
+          <input id="who" type="text" placeholder="Name for the printout (optional)" aria-label="Name for the printout" maxlength="60" autocomplete="off">
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="button" id="printBtn" title="Prints the rack at actual size (1 3/8 x 3/8 in per ribbon)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Print</button>
+          <button class="btn" type="button" id="pngBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Save image</button>
+          <button class="btn" type="button" id="linkBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Copy link</button>
+        </div>
+        <div id="warns"></div>
+      </div>
+    </aside>
+  </div>
+
+  <details class="panel notes fold refs" id="refs">
+    <summary><h2 id="h-refs">References</h2><span class="hint">The chart, regulations and award sources behind the rack</span></summary>
+    <div class="body">
+      <div class="doc">
+        <button class="chartthumb" type="button" data-chart aria-label="Open the AFROTC Ribbon Chart"><img src="../assets/ribbon-rack-references-afrotc-ribbon-chart-thumb.jpg" alt="" width="240" height="160" loading="lazy"></button>
+        <div><p class="dn">AFROTC Ribbon Chart</p>
+          <p class="dd">Figure 10.4 of DAFI36-2903_AFROTCSUP (18 November 2021), the full order of precedence. Read it left to right, top to bottom, highest first.</p></div>
+        <div class="da"><button class="btn" type="button" data-chart aria-haspopup="dialog">View</button><a class="btn" href="../assets/ribbon-rack-references-afrotc-ribbon-chart.jpg" download="afrotc-ribbon-chart.jpg">Save</a></div>
+      </div>
+      <div id="rr-refs"></div>
+      <p class="dn rr-other">Other sources</p>
+      <div class="doc">
+        <div><p class="dn">HQ AFROTC cadet award criteria</p>
+          <p class="dd">Master list (CAO 25 Sep 2026) and the per-award criteria sheets for the organizational awards. Not posted here; ask cadre for a copy.</p></div>
+      </div>
+      <div class="doc">
+        <div><p class="dn">NOTACC CY25-119, Field Training 2026 criteria</p>
+          <p class="dd">Field Training Distinguished Graduate and Superior Performer criteria. Ironman and Ironwoman criteria are from AFROTC Detachment 250 cadre. Not posted here; ask cadre for a copy.</p></div>
+      </div>
+      <div class="doc">
+        <div><p class="dn">AASMAN-1, Arnold Air Society Manual</p>
+          <p class="dd">1 September 2017: outstanding squadron awards (15.5), LBJ Cup (15.8), National, Area and Squadron Level medals (15.23) and membership ribbon wear (18.3). The Hagan Trophy (16.4.2.2) and Eagle Award (16.5) come from the 1 September 2011 edition. Not posted online; ask your AAS squadron for a copy.</p></div>
+      </div>
+      <div class="doc">
+        <div><p class="dn">AAS Candidate Training Manual</p>
+          <p class="dd">2020-21. Active and associate membership and Silver Wings membership (2-1, 6-2). Opens on the AAS-SW site.</p></div>
+        <div class="da"><a class="btn" href="https://aas-sw.org/wp-content/uploads/2020/10/Candidate_Training_Manual_2020.pdf" target="_blank" rel="noopener">Open</a></div>
+      </div>
+      <div class="doc">
+        <div><p class="dn">Civil Air Patrol cadet ranks and awards</p>
+          <p class="dd">CAP's cadet program page, which lists the Billy Mitchell, Amelia Earhart and Carl A. Spaatz milestone awards. AFROTCI 36-2011V3 Table 3.3 gives the GMC accreditation for each. Opens on the CAP site.</p></div>
+        <div class="da"><a class="btn" href="https://www.gocivilairpatrol.com/programs/cadets/stripes-to-diamonds/" target="_blank" rel="noopener">Open</a></div>
+      </div>
+      <div class="doc">
+        <div><p class="dn">National Society of Pershing Rifles SOP</p>
+          <p class="dd">PRF 010, April 2007. Membership (p. 7) and ribbon precedence (p. 20).</p></div>
+        <div class="da"><a class="btn" href="https://www.bgsu.edu/content/dam/BGSU/army-rotc/documents/National-PR-SOP.pdf" target="_blank" rel="noopener">Open</a></div>
+      </div>
+      <div class="doc">
+        <div><p class="dn">Society of American Military Engineers ROTC Award</p>
+          <p class="dd">VMI news story (2 March 2021) on the SAME Southeast Region ROTC Award, which goes to the top five engineering cadets in each AFROTC region. No SAME criteria sheet was found.</p></div>
+        <div class="da"><a class="btn" href="https://vmi.edu/news/headlines/2020-2021/two-cadets-receive-military-engineering-award.php" target="_blank" rel="noopener">Open</a></div>
+      </div>
+    </div>
+  </details>
+  <details class="panel notes fold wear" id="wear">
+    <summary><h2 id="h-notes">How to wear it</h2><span class="hint">Rows, devices and placement on the uniform</span></summary>
+    <div class="body">
+      <ul>
+        <li><b>Order.</b> Highest award is on the top row at the wearer's right (your left when you look at the rack). The top row holds the leftovers and is centered. <span class="cite">DAFI36-2903_AFROTCSUP 10.8.1.1, Fig 10.4</span></li>
+        <li><b>Prior service ribbons</b> earned on active duty go ahead of all AFROTC ribbons. <span class="cite">DAFI36-2903_AFROTCSUP 10.8.1.8</span> Awards earned in CAP or in any service's ROTC or JROTC program may also be worn. They are not on the AFROTC ribbon chart, so the tool doesn't build them. <span class="cite">DAFI36-2903_AFROTCSUP 10.8.1</span></li>
+        <li><b>Valor awards:</b> active duty valor awards go above all AFROTC awards. An AFJROTC valor award counts as the AFROTC award; CAP, Army ROTC and Navy ROTC valor awards go below the AFROTC valor awards and above everything else. If several valor awards are given for the same act, wear only one. <span class="cite">AFROTCI 36-2011V3 15.4, 15.4.1</span></li>
+        <li><b>Civil Air Patrol:</b> wear only your highest CAP award. <span class="cite">DAFI36-2903_AFROTCSUP Fig 10.4</span></li>
+        <li><b>Service dress coat:</b> wear all or some ribbons, centered and resting on (but not over) the edge of the pocket on your left. The bottom of the name tag lines up with the bottom of the ribbons. <span class="cite">DAFI 36-2903 4.5.2.2, 4.5.2.3</span></li>
+        <li><b>Blue shirt or blouse:</b> ribbons are optional. If worn, center them on your left, parallel with the ground, with the bottom of the ribbons even with the bottom of the name tag. <span class="cite">DAFI 36-2903 4.7.3</span></li>
+        <li><b>Rows and the short top row:</b> the coat lapel may cover part of the rack. Figure 13.1 shows racks where the lapel does not cover the ribbons (or on other uniforms) with the short top row centered, and racks where the lapel covers part of them with the short rows kept to the outside, away from the lapel. Other arrangements are authorized as needed. No space between rows. <span class="cite">DAFI 36-2903 13.1.2, 13.5.2</span></li>
+        <li><b>Devices:</b> a bronze oak leaf cluster for each added award (each completed scholarship year on the College Scholarship ribbon); a silver cluster replaces five bronze. Silver devices go to the wearer's right of bronze. <span class="cite">DAFI36-2903_AFROTCSUP 10.8.1.5, 10.8.1.6; DAFI 36-2903 13.6</span></li>
+        <li><b>Stars:</b> silver star on the FT Distinguished Graduate ribbon, the national winner of the Outstanding CTA award, and the AFA Outstanding Cadet of the Year. Bronze star on the two weapon Expert Marksmanship ribbon and the AFA Lovelace award. <span class="cite">DAFI36-2903_AFROTCSUP 10.8.1.3, 10.8.1.4</span></li>
+        <li><b>Fitness Award:</b> earned with a 95 or higher on the PFA, once per term. Your first 100, at the detachment or at Field Training, adds one silver star, worn centered or to the wearer's right of any oak leaf clusters. <span class="cite">DAFI36-2903_AFROTCSUP 10.8.1.4; AFROTCI 36-2011V3 Table 15.1</span></li>
+        <li><b>FT Distinguished Graduate and Superior Performer:</b> both use the same ribbon. The DG wears it with a silver star; the Superior Performer wears it without a device, right after the DG. <span class="cite">NOTACC CY25-119; DAFI36-2903_AFROTCSUP 10.8.1.4</span></li>
+        <li><b>Organizational awards</b> (Legion of Valor, American Legion, ROA, Sons of the American Revolution, MOWW) wear only one device, centered, even if earned more than once. If you earned different levels, wear only the highest (gold, silver or bronze by AS class). <span class="cite">DAFI36-2903_AFROTCSUP 10.8.1.7</span> ROA and MOWW work the same way: one gold, silver or bronze medal device, no oak leaf clusters. <span class="cite">DAFI36-2903_AFROTCSUP 10.8.1.7</span></li>
+        <li><b>Badges:</b> your first badge is centered 1/2 inch above the top row of ribbons. <span class="cite">DAFI 36-2903 12.2.4</span></li>
+      </ul>
+    </div>
+  </details>
+
+</div>
+
+<footer class="d250-foot">
+<p class="source-line">
+    Ribbons and order of precedence from the <strong>DAFI36-2903_AFROTCSUP</strong> (18 Nov 2021), Figure 10.4
+    (AFROTC Ribbon Chart, Aug 2021). Award criteria from <strong>AFROTCI 36-2011 V3</strong> (24 Jun 2026), the HQ AFROTC cadet award criteria (Sep 2026), <strong>AASMAN-1</strong> and the sponsor organizations listed under References. Wear rules from <strong>DAFI 36-2903</strong> (29 Feb 2024). Ribbon colors are drawn
+    to match the chart; check your rack against the regulation before inspection.
+  </p>
+  <p class="ctk-note">Unofficial. As of 30 Dec 2026.</p><p class="ctk-credit">Created by <b>Captain Scott Russell</b>, AFROTC Detachment 250, Iowa State University <span>Contact <a href="mailto:scott.russell.27@us.af.mil">scott.russell.27@us.af.mil</a></span></p>
+</footer>
+
+<div id="printSheet" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog class="chart" id="chartDlg" aria-labelledby="chartTitle">
+  <div class="ch"><h2 id="chartTitle">AFROTC Ribbon Chart <span class="cite">DAFI36-2903_AFROTCSUP Figure 10.4</span></h2><button class="iconbtn" type="button" id="chartClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="cb"><img id="chartImg" alt="AFROTC Ribbon Chart, Figure 10.4 of DAFI36-2903_AFROTCSUP: every AFROTC ribbon in order of precedence, read left to right and top to bottom, from the Gold Valor Award to the Scabbard and Blade Membership Ribbon." width="1500" height="2000"></div>
+  <p class="cf">Order of precedence: left to right, top to bottom, highest first. Tap the chart to zoom. * Only your highest CAP award is worn.</p>
+</dialog>
+<dialog class="info" id="infoDlg" aria-labelledby="infoTitle">
+  <div class="ch"><h2 id="infoTitle"></h2><button class="iconbtn" type="button" id="infoClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="ib">
+    <div class="big" id="infoArt"></div>
+    <div class="seg half" id="infoHalf" role="group" aria-label="Which one you earned"></div>
+    <div class="opts" id="infoOpts"></div>
+    <div class="acts"><button class="btn" type="button" id="infoToggle"></button><button class="btn primary" type="button" id="infoDone">Done</button></div>
+    <p class="crit" id="infoCrit"></p>
+    <p class="gn" id="infoNote"></p>
+  </div>
+</dialog>
+<button class="jump off" id="jumpBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg><span id="jumpTxt">View rack</span></button>
+
+<script>
+const AFROTC_RIBBONS = [
+  {"id":"gv","name":"Gold Valor Award","kind":"award","grp":"afrotc","s":[["#f5db36",100.0]],"crit":"Heroism involving personal risk of life. If several valor awards are given for the same act, wear only one (the AFROTC one).","ref":"AFROTCI 36-2011V3 15.4.2.1"},
+  {"id":"sv","name":"Silver Valor Award","kind":"award","grp":"afrotc","s":[["#e3e3e3",100.0]],"crit":"Heroism that does not meet the risk of life standard. If several valor awards are given for the same act, wear only one (the AFROTC one).","ref":"AFROTCI 36-2011V3 15.4.2.2"},
+  {"id":"octa","name":"Outstanding Cadet Training Assistant Award","kind":"once","grp":"afrotc","s":[["#222678",12.7],["#f7f8f9",73.2],["#be1629",14.1]],"opt":{"type":"check","label":"National winner (silver star)","dev":"ss"},"crit":"Outstanding Cadet Training Assistant at Field Training. Silver star for the national winner (USAA Outstanding CTA of the Year): picked by the AFROTC awards board from two CTAs nominated by each FTU commander, judged only on CTA duty at Field Training.","ref":"DAFI36-2903_AFROTCSUP 10.8.1.4; HQ AFROTC cadet award criteria"},
+  {"id":"lov","name":"Legion of Valor Bronze Cross for Achievement","kind":"org","grp":"org","s":[["#c30e16",33.0],["#f6f6f2",34.0],["#5963ac",33.0]],"orgdev":"cross","orgdef":true,"crit":"One AS300 (rising AS400) per AFROTC region, chosen by the region commander from one nominee per detachment (AF Form 1206). Top 10% of the AS300 class, in good standing, with excellence in military, academic and civic performance and outstanding leadership.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"same","name":"Society of American Military Engineers Award","kind":"org","grp":"org","s":[["#1a1719",2.0],["#f2f1f0",11.81],["#d72732",31.53],["#201718",5.91],["#d62731",32.03],["#f3f1f2",11.81],["#19191a",4.9]],"crit":"SAME ROTC Award: the top five engineering students in each AFROTC region, to stress the importance of engineering to national security. Excellent GPA, with letters of recommendation from the Det/CC and the dean of engineering. Repeat winners get a gold eagle clasp.","ref":"SAME ROTC Award (VMI news, 2021)"},
+  {"id":"ftdg","name":"Field Training Distinguished Graduate Award","kind":"once","grp":"ft","s":[["#0e1168",14.0],["#dedcdf",7.5],["#3f3d3e",57.0],["#dfdcdb",7.5],["#b60918",14.0]],"fixed":["ss"],"crit":"Top 10% of FTPR scores, Form 2 average of +4.0 (Mod 1 and 2), and 95 or higher on the GMC Assessment, Flight Drill Evaluation, AFFORGEN/ACE, JADO and TCCC average (first attempts) and the Mod 2 PRA. Worn with a silver star.","ref":"NOTACC CY25-119; DAFI36-2903_AFROTCSUP 10.8.1.4","excl":"ftdgsp"},
+  {"id":"ftsp","name":"Field Training Superior Performer Award","kind":"once","grp":"ft","s":[["#0e1168",14.0],["#dedcdf",7.5],["#3f3d3e",57.0],["#dfdcdb",7.5],["#b60918",14.0]],"crit":"Top 20% of FTPR scores, Form 2 average of +3.5 (Mod 1 and 2), and 90 or higher on the same assessments. Same ribbon as the FTDG, worn without a device, right after the FTDG.","ref":"NOTACC CY25-119","excl":"ftdgsp"},
+  {"id":"iron","name":"Field Training “Ironman” Award","kind":"once","grp":"ft","s":[["#d64413",5.31],["#181a70",38.84],["#f8f9f8",11.71],["#181a70",38.34],["#cf421b",5.81]],"crit":"Highest scores on the 5-event Warrior Challenge at Field Training: one male (Ironman) and one female (Ironwoman) from each MAX.","ref":"AFROTC Detachment 250 cadre, Nov 2026; AFROTCI 36-2011V3 15.5"},
+  {"id":"afa","name":"Air Force Association Award","kind":"org","grp":"org","s":[["#d51c28",31.9],["#f6f6f6",34.8],["#3f56a0",33.3]],"opt":{"type":"select","label":"Award level","choices":[["","AFA Award"],["bs","Lovelace Award (bronze star)"],["ss","Outstanding Cadet of the Year (silver star)"]]},"crit":"Detachment award: one outstanding AS300 per detachment (local AFA chapters ask for the #1 ranked AS300). Bronze star for the region Lovelace Award: the most outstanding AS300 AFA winner in each region, judged on academics (difficulty of studies, not just GPA), athletics and fitness, and military performance. Silver star for the national AFA Outstanding Cadet of the Year, picked from the four region winners.","ref":"HQ AFROTC cadet award criteria; DAFI36-2903_AFROTCSUP 10.8.1.3, 10.8.1.4"},
+  {"id":"dar","name":"Daughters of the American Revolution Award","kind":"org","grp":"org","s":[["#cb171e",5.41],["#f3f3f4",16.72],["#5064ad",56.26],["#f3f3f4",17.22],["#ce1119",4.4]],"crit":"One AS400 per detachment. Upper 25% of both the AS400 class and the school's graduating class, with dependability, good character, military discipline, leadership ability and a patriotic understanding of the importance of AFROTC training.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"als","name":"American Legion Scholastic Excellence Award","kind":"org","grp":"org","s":[["#a39320",29],["#5f6f86",1.4],["#6f9e3c",1.8],["#f0e76a",1.8],["#b04a32",1.8],["#45413f",26.4],["#b04a32",1.8],["#f0e76a",1.8],["#6f9e3c",1.8],["#5f6f86",1.4],["#5a6330",31]],"orgdev":"plaque","orgdef":true,"lvl":{"g":"AS300, AS400","s":"AS200","b":"AS100"},"crit":"One AS100, AS200, AS300 and AS400 per detachment. Upper 10% of the academic class, top 25% of the AS class, outstanding military leadership, and active in student activities such as organizations or sports. The scroll device is gold for AS300 and AS400, silver for AS200, bronze for AS100; if earned more than once, wear only the highest.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"algm","name":"American Legion General Military Excellence Award","kind":"org","grp":"org","s":[["#a39320",29],["#5f6f86",1.4],["#6f9e3c",1.8],["#f0e76a",1.8],["#b04a32",1.8],["#45413f",26.4],["#b04a32",1.8],["#f0e76a",1.8],["#6f9e3c",1.8],["#5f6f86",1.4],["#5a6330",31]],"orgdev":"medal","orgdef":true,"lvl":{"g":"AS300, AS400","s":"AS200","b":"AS100"},"crit":"One AS100, AS200, AS300 and AS400 per detachment. Top 25% of the AS class with outstanding military leadership, discipline, character and citizenship. The torch device is gold for AS300 and AS400, silver for AS200, bronze for AS100; if earned more than once, wear only the highest.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"ndia","name":"National Defense Industrial Association Award","kind":"org","grp":"org","s":[["#27241e",4.9],["#eae54d",10.2],["#d51b25",70.7],["#eaea4b",9.3],["#24221e",4.9]],"crit":"One AS400 per detachment. Upper 50% of the graduating class, no grade below a B in POC academics, upper 20% of the detachment, active in athletics or campus activities, and outstanding leadership.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"ndta","name":"National Defense Transportation Association Award","kind":"org","grp":"org","s":[["#4d5fa5",8.01],["#f5f04b",8.51],["#d11e24",14.61],["#fafbfa",14.61],["#4d5ca2",7.01],["#fbfaf9",14.61],["#d21c25",14.61],["#f4ee4d",9.01],["#4c5da2",9.01]],"crit":"One AS400 per detachment. Outstanding leadership, academic achievement, aptitude for military service, meritorious achievement, and noteworthy service promoting the safety or security of people or property. Special consideration for cadets selected for 21R (Logistics Readiness Officer).","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"afcea","name":"Armed Forces Communications and Electronics Association Award","kind":"org","grp":"org","s":[["#253a48",33.0],["#eb7723",35.0],["#748eae",32.0]],"crit":"AFCEA ROTC Honor Award: one AS300 (rising senior) per detachment. U.S. citizen majoring in electronics, electrical, aerospace or communications engineering, math, physics, computer science or technology, information management systems or a related technical field, with high academic achievement.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"roa","name":"Reserve Officers Association Award","kind":"org","grp":"org","s":[["#94bde4",32.64],["#c90e18",10.71],["#4c60a8",12.27],["#e6e6e6",10.71],["#95bde4",33.68]],"crit":"One AS200, AS300 and AS400 per detachment, for the previous academic year. Top 10% in ROTC grades and top 25% in academic grades, with leadership traits such as a positive attitude toward the Air Force, personal appearance, officer potential and courtesy. Gold medal for AS400, silver for AS300, bronze for AS200. If earned more than once, wear only the highest device (one device, no oak leaf clusters).","ref":"HQ AFROTC cadet award criteria; DAFI36-2903_AFROTCSUP 10.8.1.7","orgdev":"disc","orgdef":true,"lvl":{"g":"AS400","s":"AS300","b":"AS200"}},
+  {"id":"moaa","name":"Military Officers Association of America Award","kind":"org","grp":"org","s":[["#4f5da5",6.59],["#d01d29",10.09],["#f5f4f3",9.59],["#4c5ea7",46.45],["#f6f4f3",9.59],["#d21e28",9.59],["#505ca5",8.09]],"crit":"One AS300 per detachment. Good academic standing, high moral character, a high order of loyalty to the unit, school and country, and exceptional potential for military leadership.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"vfw","name":"Veterans of Foreign Wars Award","kind":"org","grp":"org","s":[["#82236f",7.39],["#f4ee50",9.89],["#842173",65.43],["#f5f04e",9.39],["#812072",7.89]],"crit":"One cadet (any AS year) per detachment. B average in AFROTC and C average in all other classes with no failing grades last semester, active in at least one extracurricular activity, and outstanding leadership, character, bearing and community service, including patriotic programs such as drill team, color guard, Arnold Air Society or recruiting.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"w1812","name":"Society of the War of 1812 Award","kind":"org","grp":"org","s":[["#7a472a",5.4],["#2f2b2b",7.4],["#f6f4f4",6.9],["#505fa8",59.1],["#f3f4f4",7.4],["#2f2b2b",7.4],["#79452b",6.4]],"crit":"One AS200 per detachment. Top 20% of the academic class, top 10% of the AS class, and encourages and shows the ideals of Americanism through deed, conduct or both.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"d1812","name":"US Daughters of 1812 Award","kind":"org","grp":"org","s":[["#465aa4",51.9],["#b9b9ba",48.1]],"crit":"One AS300 or AS400 per detachment. Top 20% of the academic class, top 10% of the AS class, and encourages and shows the ideals of Americanism through deed and conduct. Worn right after the Society of the War of 1812 Award.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"soj","name":"National Sojourners Award","kind":"org","grp":"org","s":[["#5364a7",5.49],["#f4f14d",7.09],["#5262a3",8.19],["#f2f154",7.69],["#5061a4",8.69],["#f2f150",7.69],["#5261a1",9.29],["#f3f055",7.69],["#5061a4",8.69],["#f2f151",7.69],["#5262a3",8.69],["#f4f14e",7.09],["#4d5fa3",5.99]],"crit":"One AS200 or AS300 per detachment who did the most to encourage and show Americanism in the corps and on campus. Top 25% of the academic class, potential for outstanding leadership, and not a previous recipient.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"srsj","name":"Scottish Rite Southern Jurisdiction Award","kind":"org","grp":"org","s":[["#2c0246",38.54],["#d9c220",23.42],["#2c0345",38.04]],"crit":"One AS200 or AS300 per detachment. Top 25% of the academic class, did the most among cadets to encourage and show patriotism through extracurricular activities or community projects, and shows dependability, good character, self-discipline and citizenship. Not a previous recipient.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"dfpa","name":"Daughters of Founders and Patriots of America Award","kind":"org","grp":"org","s":[["#3f56a1",33.8],["#f2f2f2",35.3],["#d31a24",30.9]],"crit":"One AS200 per detachment. Upper 10% of the AS200 class, with dependability, character, military discipline, leadership, patriotism and an understanding of American heritage. Worn with the red field to the wearer's right.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"moph","name":"Military Order of the Purple Heart Award","kind":"org","grp":"org","s":[["#22003f",100.0]],"crit":"One AS300 per detachment. Holds a wing leadership position, B or higher in all classes last semester, active in school or community affairs, with a positive attitude toward AFROTC and country. Not a previous recipient.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"sar","name":"Sons of the American Revolution Award","kind":"org","grp":"org","s":[["#4b5ea5",18.58],["#f8faf5",7.39],["#f3f14d",22.08],["#fcfaea",7.79],["#f2ef4c",21.58],["#f6f5eb",7.39],["#4c5da1",15.18]],"orgdev":"sword","orgdef":true,"crit":"One AS300 per detachment. Outstanding leadership, military bearing and all-around excellence in AFROTC studies and activities. Not a previous recipient.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"moww","name":"Military Order of the World Wars Award","kind":"org","grp":"org","s":[["#cdcecf",9.56],["#4c5fa7",26.14],["#c9c8ca",6.51],["#f4f047",15.56],["#ccc9c1",7.53],["#4c5fa7",26.14],["#c8c7c9",8.55]],"crit":"One cadet per detachment, or one AS100, AS200 and AS300 with the local MOWW chapter's approval, for the most improved in military and scholastic excellence. Must plan to continue to the next AS class toward a commission and not have received an MOWW award before. Gold medal for AS300, silver for AS200, bronze for AS100. If earned more than once, wear only the highest device (one device, no oak leaf clusters).","ref":"HQ AFROTC cadet award criteria; DAFI36-2903_AFROTCSUP 10.8.1.7","orgdev":"disc","orgdef":true,"lvl":{"g":"AS300","s":"AS200","b":"AS100"}},
+  {"id":"amvets","name":"American Veterans Award","kind":"org","grp":"org","s":[["#cec4c3",4.1],["#cf1e2a",5.09],["#c2bebf",25.37],["#1e1a1b",9.59],["#d31e26",15.18],["#21191a",10.69],["#c1bebf",24.88],["#d01c24",5.09]],"crit":"One cadet per detachment at the end of their first year in AFROTC (not only AS100s). An A in AFROTC last grading period, good academic standing, a positive attitude, a neat appearance, and strong initiative, dependability, judgment and officer potential.","ref":"HQ AFROTC cadet award criteria"},
+  {"id":"msa","name":"AFROTC Meritorious Service Award","kind":"award","grp":"afrotc","s":[["#d41821",32.8],["#f1ec48",7.5],["#61a825",21.9],["#f3f04a",7.0],["#d51720",30.8]],"crit":"Each term, up to 5% of the corps: outstanding single act or term of service.","ref":"AFROTCI 36-2011V3 Table 15.1"},
+  {"id":"com","name":"AFROTC Commendation Award","kind":"award","grp":"afrotc","s":[["#366913",28.4],["#f4f248",13.2],["#3b6613",4.6],["#cf1d22",8.1],["#3c6611",5.6],["#f3f14a",13.7],["#376812",26.4]],"crit":"Each term, up to 10% of the corps: superior act or term of service.","ref":"AFROTCI 36-2011V3 Table 15.1"},
+  {"id":"ach","name":"AFROTC Achievement Award","kind":"award","grp":"afrotc","s":[["#356312",33.5],["#d61a24",35.5],["#356212",31.0]],"crit":"Each term, up to 15% of the corps: superior act or term of service.","ref":"AFROTCI 36-2011V3 Table 15.1"},
+  {"id":"ws","name":"Warrior Spirit Award","kind":"award","grp":"afrotc","s":[["#3d3a3b",7.59],["#d7d6d8",9.09],["#0a0c65",65.63],["#d8d6d8",9.09],["#383839",8.59]],"crit":"One cadet per AS class who best shows the Air Force warrior spirit (extended cadets are not eligible). The FT Warrior Spirit Award uses this same ribbon, so count it here too.","ref":"AFROTCI 36-2011V3 Table 15.1"},
+  {"id":"acad","name":"Academic Honors Award","kind":"award","grp":"afrotc","s":[["#fafafb",34.53],["#475aa0",11.31],["#f3f148",11.31],["#485a9e",10.81],["#fafafb",32.03]],"crit":"Term GPA of 3.5 or higher with a 4.0 in AS courses for the term.","ref":"AFROTCI 36-2011V3 Table 15.1"},
+  {"id":"hf","name":"Honor Flight Award","kind":"award","grp":"afrotc","s":[["#5f66a5",3.01],["#f4f8fa",4.51],["#c0dcf4",25.65],["#f4f6f9",4.51],["#505c9c",3.51],["#f6f052",20.64],["#505e99",4.01],["#f5f7fb",4.51],["#c0dcf3",25.65],["#f7fafa",4.01]],"crit":"Every cadet in the term's Honor Flight.","ref":"AFROTCI 36-2011V3 Table 15.1"},
+  {"id":"wf","name":"Warrior Flight Award","kind":"award","grp":"afrotc","s":[["#465aa4",51.7],["#fafafa",48.3]],"crit":"Every cadet in the term's Warrior Flight.","ref":"AFROTCI 36-2011V3 Table 15.1"},
+  {"id":"csr","name":"College Scholarship Recipient Ribbon","kind":"award","grp":"afrotc","s":[["#f6f9fb",9.5],["#495ca2",9.5],["#f3f14b",10.0],["#4c5da0",9.5],["#fbfbfa",27.0],["#4b5ca1",9.5],["#f3f149",9.5],["#4a5c9d",9.5],["#f8faf9",6.0]],"count":{"label":"Scholarship years completed","min":0},"crit":"Contracted cadet with an active AFROTC scholarship. A bronze OLC for each completed scholarship year.","ref":"AFROTCI 36-2011V3 Table 15.1"},
+  {"id":"pf","name":"Physical Fitness Award","kind":"award","grp":"afrotc","s":[["#1f1e1b",8.09],["#d5be22",10.19],["#232438",60.84],["#d6bf23",10.19],["#1d1d1a",10.69]],"opt":{"type":"check","label":"Scored 100 on the PFA, at the detachment or Field Training (silver star)","dev":"ss"},"crit":"Score 95 or higher on the PFA, once per term. Silver star for your first 100, at the detachment or at Field Training.","ref":"AFROTCI 36-2011V3 Table 15.1; DAFI36-2903_AFROTCSUP 10.8.1.4"},
+  {"id":"rec","name":"Recruiting Award","kind":"award","grp":"afrotc","s":[["#6267a5",3.09],["#f7f8f2",4.09],["#f6f14f",24.45],["#f9f8e3",4.59],["#505fa1",4.09],["#f5f3f6",4.09],["#d82933",15.27],["#f9f8f9",3.59],["#5060a0",3.59],["#fbf8ec",4.09],["#f5f050",24.45],["#f8f7ed",4.59]],"crit":"Each term, on the Recruiting Officer's recommendation.","ref":"AFROTCI 36-2011V3 Table 15.1"},
+  {"id":"xm","name":"AFROTC Expert Marksmanship Ribbon","kind":"once","grp":"afrotc","s":[["#d52b35",9.89],["#7cafe9",82.72],["#d22735",7.39]],"opt":{"type":"check","label":"Two weapon qualification (bronze star)","dev":"bs"},"crit":"Bronze star for qualifying expert on two weapons.","ref":"DAFI36-2903_AFROTCSUP 10.8.1.3"},
+  {"id":"aasmd","name":"Arnold Air Society Maryland Cup","kind":"award","grp":"aas","s":[["#f4fcfd",2.0],["#4f5fa4",11.4],["#f5f6fb",4.0],["#5060a0",5.0],["#f5f6f5",4.0],["#f3ee54",14.9],["#faf4e4",4.5],["#d4242f",11.4],["#faf7eb",4.0],["#f2ee52",14.9],["#f9f8e8",4.5],["#4f5ea1",5.0],["#f4f6f7",4.0],["#4e5fa5",10.4]],"crit":"AAS national award to the outstanding large squadron (over 25 active members), judged on officer development, squadron activities and service projects. Worn by those who were active members of the winning squadron during the award period.","ref":"AASMAN-1 (1 Sep 2017) 15.5.1, 15.5.2.2"},
+  {"id":"aashag","name":"Arnold Air Society Hagan Trophy","kind":"award","grp":"aas","s":[["#5461a7",6.5],["#f7f7f8",7.5],["#d1212b",7.5],["#f5f049",60.5],["#cd2127",7.5],["#faf7f7",7.5],["#4c5d9b",3.0]],"crit":"AAS national award to the outstanding medium squadron (15 to 25 active members). Worn by those who were active members of the winning squadron during the award period.","ref":"AASMAN-1 (1 Sep 2011) 16.4.2.2"},
+  {"id":"aaschen","name":"Arnold Air Society Chennault Trophy","kind":"award","grp":"aas","s":[["#f4f153",33.4],["#619b31",6.64],["#52669e",7.66],["#f8f7f6",6.64],["#d12a33",6.64],["#619b2f",6.64],["#f3f14f",32.38]],"crit":"AAS national award to the outstanding small squadron (14 or fewer active members), judged on officer development, squadron activities and service projects. Worn by those who were active members of the winning squadron during the award period.","ref":"AASMAN-1 (1 Sep 2017) 15.5.1, 15.5.2.4"},
+  {"id":"aasap","name":"Arnold Air Society Area Plaque","kind":"award","grp":"aas","s":[["#d8232f",18.5],["#f1da3b",5.5],["#5262a8",20.5],["#f0dc36",11.5],["#5363a6",20.5],["#f3d640",5.5],["#d8232c",18.0]],"crit":"Worn by members of squadrons that win an area-level outstanding unit award.","ref":"AASMAN-1 (1 Sep 2017) 15.5.3"},
+  {"id":"aaseag","name":"Arnold Air Society Eagle Trophy","kind":"award","grp":"aas","s":[["#5363a6",5.2],["#f1f054",7.3],["#5060a1",7.3],["#f7f4f9",3.7],["#d6212c",25.7],["#fbf4f3",3.7],["#d7212c",26.7],["#fbf4f6",3.7],["#515fa2",7.3],["#f2f051",6.8],["#4e5fa0",2.6]],"crit":"AAS national award to the squadron that contributed the most to civic affairs, judged on its civic projects, the publicity they earned the Society, their benefit to the people served, and the squadron's influence in the community. Worn by those who were active members of the winning squadron during the award period.","ref":"AASMAN-1 (1 Sep 2011) 16.5"},
+  {"id":"aaslbj","name":"Arnold Air Society LBJ Cup","kind":"award","grp":"aas","s":[["#f8f9f9",40.26],["#5162a6",7.79],["#f8f7f6",7.79],["#d64146",7.79],["#f9f9f9",36.36]],"crit":"AAS national award to the squadron with the most outstanding candidate training program. Worn by those who were active members of the winning squadron during the award period.","ref":"AASMAN-1 (1 Sep 2017) 15.8"},
+  {"id":"aasnat","name":"Arnold Air Society National Level Award","kind":"award","grp":"aas","s":[["#ec772c",100.0]],"crit":"AAS National Level Medal: up to five a year, presented at NATCON for outstanding service to the national organization, plus every member after a successful tenure on the National HQ or Extended National Staff.","ref":"AASMAN-1 (1 Sep 2017) 15.23.2"},
+  {"id":"aasarea","name":"Arnold Air Society Area Level Award","kind":"award","grp":"aas","s":[["#e8e873",50.96],["#cc2a30",49.04]],"crit":"AAS Area Level Medal: outstanding service at the area level, with criteria set by the area, or a successful tenure on the Area HQ staff.","ref":"AASMAN-1 (1 Sep 2017) 15.23.3"},
+  {"id":"aassq","name":"Arnold Air Society Squadron Level Award","kind":"award","grp":"aas","s":[["#f7d43f",51.0],["#41559f",49.0]],"crit":"AAS Squadron Level Medal: outstanding service at the squadron level, with criteria set by the squadron, or a successful tenure as a squadron staff member.","ref":"AASMAN-1 (1 Sep 2017) 15.23.3"},
+  {"id":"aasmem","name":"Arnold Air Society Membership Ribbon","kind":"mem","grp":"aas","s":[["#f3ed57",18.08],["#f5f4f0",17.18],["#4f5ea6",10.79],["#d32432",11.29],["#4e5ea5",11.29],["#f4f4f0",17.18],["#f3ec4b",14.19]],"crit":"Active AAS member: completed the candidate program, paid national dues and in good standing (required on Service Dress, optional on blues). Inactive members may also wear it.","ref":"AASMAN-1 (1 Sep 2017) 2.3, 18.3.5; DAFI36-2903_AFROTCSUP 9.3.28.3"},
+  {"id":"swmem","name":"Silver Wings Membership Ribbon","kind":"mem","grp":"aas","s":[["#5262aa",33.47],["#fafaf9",34.97],["#5061a9",31.57]],"crit":"Silver Wings member. Open to any college student; members also become associate members of AAS when they pay national dues.","ref":"AAS Candidate Training Manual 2-1, 6-2; DAFI36-2903_AFROTCSUP 9.3.28.3"},
+  {"id":"drill","name":"Drill Team Membership Ribbon","kind":"mem","grp":"mem","s":[["#5362aa",11.3],["#cf1925",5.2],["#fbf9fb",6.7],["#d41821",56.2],["#fbf9f8",6.7],["#d01926",6.2],["#5060a8",7.7]],"crit":"One calendar year on an AFROTC or joint service drill team, rifle team, military marching unit or military band, with at least one performance. No temporary wear.","ref":"AFROTCI 36-2011V3 Table 15.1"},
+  {"id":"color","name":"Color/Honor Guard Membership Ribbon","kind":"mem","grp":"mem","s":[["#1a1a71",10.4],["#e9e7e8",13.49],["#c00f1f",22.25],["#e5d924",7.72],["#c0101e",22.25],["#e9e8e8",12.98],["#17186d",10.92]],"crit":"One calendar year on Color or Honor Guard with at least three performances.","ref":"AFROTCI 36-2011V3 Table 15.1"},
+  {"id":"capsp","name":"Civil Air Patrol General Carl A. Spaatz Award","kind":"cap","grp":"cap","s":[["#c41728",11.78],["#ebe2e3",6.69],["#b91a29",4.09],["#ebe2e2",6.69],["#c61527",46.61],["#eae3e5",6.19],["#ba1725",3.59],["#eae3e4",6.19],["#c61527",8.18]],"excl":"cap","crit":"Highest CAP cadet award, earned after the Eaker Award by passing the four-part Spaatz exam (leadership, aerospace, fitness to USAFA candidate standards, and a character essay). Comes with C/Col. Counts for up to 3 GMC semesters of accreditation.","ref":"CAP Spaatz Award page; AFROTCI 36-2011V3 Table 3.3; DAFI36-2903_AFROTCSUP 10.8.1"},
+  {"id":"capea","name":"Civil Air Patrol Amelia Earhart Award","kind":"cap","grp":"cap","s":[["#f4f5f4",28.67],["#cd2c3c",4.0],["#f4f5f5",17.28],["#3d3c88",4.5],["#f5f5f5",17.28],["#cd2d3d",4.5],["#f5f4f4",23.78]],"excl":"cap","crit":"CAP Phase III milestone: at least 8 weeks in Achievement 11, 80% on the Learn to Lead vol 3 exam, and the CPFT Healthy Fitness Zone. Comes with C/Capt. Counts for up to 2 GMC semesters of accreditation.","ref":"CAP Earhart Award page; AFROTCI 36-2011V3 Table 3.3; DAFI36-2903_AFROTCSUP 10.8.1"},
+  {"id":"capbm","name":"Civil Air Patrol General Billy Mitchell Award","kind":"cap","grp":"cap","s":[["#e56c23",32.7],["#f2efec",6.0],["#e56c24",23.6],["#f3eee7",6.5],["#e66c23",31.2]],"excl":"cap","crit":"CAP Phase II milestone: at least 8 weeks in Achievement 8, an encampment graduate, 80% on the Learn to Lead vol 2 and Aerospace Dimensions exams, and the CPFT Healthy Fitness Zone. Comes with C/2d Lt. Counts for 1 GMC semester of accreditation.","ref":"CAP Mitchell Award page; AFROTCI 36-2011V3 Table 3.3; DAFI36-2903_AFROTCSUP 10.8.1"},
+  {"id":"pr","name":"Pershing Rifles Membership Ribbon","kind":"mem","grp":"mem","s":[["#142065",2.1],["#eceef4",4.2],["#0d1f6b",4.2],["#ecedf4",4.2],["#0f1f6a",4.2],["#f0f0f4",3.7],["#091f74",57.4],["#ededf5",4.2],["#0f1e6b",4.2],["#ecedf2",4.2],["#0e1f69",4.2],["#f1eef3",3.2]],"crit":"Active Pershing Rifles member: complete a chartered unit's pledge program and be initiated. Pershing Rifles ribbons rank below all ROTC ribbons.","ref":"National Society of Pershing Rifles SOP (2007); DAFI36-2903_AFROTCSUP 9.3.28.4.3"},
+  {"id":"sab","name":"Scabbard and Blade Membership or Rank Ribbon","kind":"mem","grp":"mem","s":null,"h":[["#d8333b",40],["#4b67b0",60]],"fixed":["star5"],"ranks":{"s":[["#23307f",34],["#b8333d",32],["#23307f",34]],"list":[["c","Captain",["s","s"]],["l","1st Lieutenant",["s"]],["t","2nd Lieutenant",["g"]],["f","1st Sergeant",[]]]},"crit":"Membership ribbon: red over blue with five stars. Officers of the society wear a rank ribbon in its place (blue with a red center, with bars for officers); wear only one.","ref":"DAFI36-2903_AFROTCSUP 9.3.28.5, Fig 10.4"}
+];
+</script>
+<script>
+(function(){
+"use strict";
+const KEY = "ctk-ribbon-rack-v1";
+const W = 110, H = 30;               // one ribbon: 1 3/8 x 3/8 in
+const UNIT_IN = 1.375 / W;           // inches per unit, for actual-size printing
+
+const GROUPS = [
+  {id:"afrotc", title:"AFROTC awards"},
+  {id:"ft", title:"Field Training"},
+  {id:"aas", title:"Arnold Air Society and Silver Wings"},
+  {id:"org", title:"Organizational awards (AFA, American Legion, ROA and others)", note:"Only one device is worn on an organizational award, even if earned more than once. If you earned more than one level, wear only the highest."},
+  {id:"cap", title:"Civil Air Patrol", note:"Only your highest CAP award is worn. Checking one clears the others."},
+  {id:"mem", title:"Membership ribbons"}
+];
+
+const R = AFROTC_RIBBONS;
+const BY = Object.fromEntries(R.map((r, i) => [r.id, Object.assign(r, {rank: i})]));
+
+/* ---------------- state ---------------- */
+let state = blank();
+let viewingShared = false;
+function blank(){ return {sel:{}, per:3, align:"center", who:""}; }
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.sel) return Object.assign(blank(), s); } catch(e) {}
+  return blank();
+}
+function save(){
+  if (viewingShared) return;
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+/* ---------------- share link ----------------
+   #r=pf~3!s.xm!b.lov!d.als&p=AFAM~2|NDSM&w=4
+   each ribbon: id, then ~count (if > 1), then !flags: s silver star, b bronze star, d org award device worn,
+   v / z org device level silver / bronze (gold when neither), k + c/l/t/f Scabbard and Blade rank ribbon */
+function encode(){
+  const parts = R.filter(r => state.sel[r.id]).map(r => {
+    const s = state.sel[r.id]; let t = r.id, f = "";
+    if (s.n !== minN(r)) t += "~" + s.n;
+    if (s.o === "ss" || s.o === true && r.opt && r.opt.dev === "ss") f += "s";
+    else if (s.o === "bs" || s.o === true && r.opt && r.opt.dev === "bs") f += "b";
+    if (r.orgdev && s.d) f += "d";
+    if (r.lvl && s.lv === "s") f += "v"; else if (r.lvl && s.lv === "b") f += "z";
+    if (r.ranks && s.rk) f += "k" + s.rk;
+    return f ? t + "!" + f : t;
+  });
+  const q = new URLSearchParams();
+  if (parts.length) q.set("r", parts.join("."));
+  if (state.per === 4) q.set("w", "4");
+  if (state.align === "right") q.set("a", "r");
+  if (state.who) q.set("n", state.who);
+  return q.toString();
+}
+function decode(hash){
+  const q = new URLSearchParams(hash.replace(/^#/, ""));
+  if (!q.has("r")) return null;
+  const s = blank();
+  (q.get("r") || "").split(".").filter(Boolean).forEach(tok => {
+    const [head, f = ""] = tok.split("!");
+    const [id, num] = head.split("~");
+    const r = BY[id]; if (!r) return;
+    const parsed = parseInt(num, 10);
+    const v = {n: Math.max(minN(r), Math.min(30, isNaN(parsed) ? minN(r) : parsed))};
+    if (r.opt) {
+      if (r.opt.type === "check") v.o = f.includes(r.opt.dev === "ss" ? "s" : "b");
+      else v.o = f.includes("s") ? "ss" : f.includes("b") ? "bs" : "";
+    }
+    if (r.orgdev) v.d = f.includes("d");
+    if (r.lvl) v.lv = f.includes("v") ? "s" : f.includes("z") ? "b" : "g";
+    if (r.ranks) { const m = f.match(/k([cltf])/); v.rk = m ? m[1] : ""; }
+    s.sel[id] = v;
+  });
+  s.per = q.get("w") === "4" ? 4 : 3;
+  s.align = q.get("a") === "r" ? "right" : "center";
+  s.who = (q.get("n") || "").slice(0, 60);
+  return s;
+}
+
+/* ---------------- devices ---------------- */
+const minN = r => r.count && r.count.min === 0 ? 0 : 1;
+function defaults(r){
+  const v = {n:minN(r)};
+  if (r.opt) v.o = r.opt.type === "check" ? false : "";
+  if (r.orgdev) v.d = true;
+  if (r.lvl) v.lv = "g";
+  return v;
+}
+function devicesFor(r, s){
+  const stars = [], olc = [];
+  (r.fixed || []).forEach(d => { if (d === "ss" || d === "bs") stars.push(d); });
+  if (r.opt){
+    const d = r.opt.type === "check" ? (s.o ? r.opt.dev : "") : s.o;
+    if (d) stars.push(d);
+  }
+  if (r.kind === "award"){
+    // n awards = n - 1 clusters; the scholarship ribbon counts completed years instead (one cluster each)
+    const k = Math.max(0, minN(r) === 0 ? (s.n || 0) : (s.n || 1) - 1);
+    for (let i = 0; i < Math.floor(k / 5); i++) olc.push("so");
+    for (let i = 0; i < k % 5; i++) olc.push("bo");
+  }
+  stars.sort((a, b) => a === b ? 0 : a === "ss" ? -1 : 1);
+  let list = stars.concat(olc);
+  if (r.orgdev && s.d) list = ["org:" + r.orgdev + ":" + (r.lvl ? s.lv || "g" : "g")];
+  return list;
+}
+/* The rack, in AFROTC precedence. Prior service ribbons are not built here: they precede all AFROTC ribbons (Sup 10.8.1.8).
+   Each award is one ribbon with all of its devices
+   (no second ribbon: the ribbon itself is the first award, so a second ribbon read as an extra award). */
+function rack(){
+  const out = [];
+  R.forEach(r => { const s = state.sel[r.id]; if (s) out.push(rackItem(r, s)); });
+  return out;
+}
+function rackItem(r, s){
+  const rk = r.ranks && s.rk && r.ranks.list.find(x => x[0] === s.rk);
+  if (rk) return {r: Object.assign({}, r, {s: r.ranks.s, h: null, fixed: [], bars: rk[2]}), devs: [], label: `Scabbard and Blade Rank Ribbon (${rk[1]})`};
+  return {r, devs: devicesFor(r, s), label: r.name};
+}
+
+/* ---------------- drawing ----------------
+   One ribbon is W x H units (1 3/8 x 3/8 in). Ribbons are drawn flat from their stripes,
+   then a horizontal rib texture and an edge bevel go on top, like the AFROTC ribbon chart.
+   Devices follow DAFI 36-2903 13.6: centered, silver to the wearer's right (viewer's left)
+   of bronze, oak leaf clusters joined in one row like a single-constructed device. */
+let uid = 0;
+const M = 6; // margin around a rack so devices that stand proud of a ribbon (the AL plaque) are not cut off
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function defs(p){
+  return `<defs>
+    <pattern id="rib${p}" width="8" height="2.1" patternUnits="userSpaceOnUse"><rect y="0" width="8" height=".75" fill="#000" fill-opacity=".17"/><rect y="1.15" width="8" height=".45" fill="#fff" fill-opacity=".13"/></pattern>
+    <linearGradient id="bv${p}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".12" stop-color="#fff" stop-opacity=".08"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset=".86" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>
+    <linearGradient id="bh${p}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".02" stop-color="#fff" stop-opacity="0"/><stop offset=".975" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="mb${p}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#e6a77a"/><stop offset=".45" stop-color="#a9653c"/><stop offset="1" stop-color="#5a2c15"/></linearGradient>
+    <linearGradient id="ms${p}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c3c8d0"/><stop offset="1" stop-color="#6c727c"/></linearGradient>
+    <linearGradient id="mg${p}" x1="0" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#fff0b4"/><stop offset=".4" stop-color="#d7a23c"/><stop offset=".75" stop-color="#9c6a17"/><stop offset="1" stop-color="#6b4508"/></linearGradient>
+    <radialGradient id="md${p}" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#c79a4a"/><stop offset="1" stop-color="#6e4b1c"/></radialGradient>
+    <radialGradient id="mds${p}" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b9bec6"/><stop offset="1" stop-color="#5d636c"/></radialGradient>
+    <radialGradient id="mdb${p}" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#f0bb92"/><stop offset=".5" stop-color="#a5643b"/><stop offset="1" stop-color="#55290f"/></radialGradient>
+  </defs>`;
+}
+function stripes(r){
+  if (r.h){ // horizontal bands (Scabbard and Blade)
+    let y = 0;
+    return r.h.map(([c, p]) => { const h = H * p / 100, t = `<rect x="0" y="${y.toFixed(2)}" width="${W}" height="${(h + .05).toFixed(2)}" fill="${c}"/>`; y += h; return t; }).join("");
+  }
+  let x = 0;
+  return r.s.map(([c, p]) => { const w = W * p / 100, t = `<rect x="${x.toFixed(2)}" y="0" width="${(w + .05).toFixed(2)}" height="${H}" fill="${c}"/>`; x += w; return t; }).join("");
+}
+const TONE = {
+  b:{lt:"#e0a274", dk:"#8b4a25", line:"#3f1d0b"},
+  d:{lt:"#a7856a", dk:"#4f3524", line:"#24160c"},   // the darker antique bronze stars on the Scabbard and Blade ribbon
+  s:{lt:"#ffffff", dk:"#9ba2ac", line:"#454b54"}
+};
+/* A faceted five point star: each point has a lit half and a shaded half. */
+function star(cx, cy, m, R1){
+  R1 = R1 || 8; const R2 = R1 * .4, t = TONE[m], pts = [];
+  for (let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R2 : R1; pts.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]); }
+  let s = "";
+  for (let i = 0; i < 10; i++){
+    const a = pts[i], b = pts[(i + 1) % 10];
+    s += `<path d="M${cx.toFixed(2)} ${cy.toFixed(2)}L${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}Z" fill="${i % 2 ? t.dk : t.lt}"/>`;
+  }
+  const outline = "M" + pts.map(p => p[0].toFixed(2) + " " + p[1].toFixed(2)).join("L") + "Z";
+  return `<g><path d="${outline}" fill="#000" fill-opacity=".35" transform="translate(.7 .9)"/>${s}<path d="${outline}" fill="none" stroke="${t.line}" stroke-width=".7" stroke-linejoin="round"/></g>`;
+}
+/* One oak leaf with its stem and two acorns, drawn around (0,0): leaf points up to the right,
+   stem and acorns low on the left, like the issued device. */
+const LEAF = (() => {
+  const pts = [];
+  for (let i = 0; i <= 72; i++){
+    const t = i / 72 * Math.PI * 2;
+    const lobe = 1 + .15 * Math.pow(Math.abs(Math.cos(t * 4.5)), .6);          // rounded lobes along the edge
+    let x = 9.6 * Math.cos(t) * lobe, y = 6.6 * Math.sin(t) * lobe;
+    if (Math.cos(t) < 0) { x *= .95; y *= .8; }                      // narrower at the stem end
+    const a = -22 * Math.PI / 180;
+    pts.push([x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]);
+  }
+  return "M" + pts.map(p => p[0].toFixed(2) + " " + p[1].toFixed(2)).join("L") + "Z";
+})();
+function leaf(x, y, m, p){
+  const t = TONE[m], g = m === "s" ? `url(#ms${p})` : `url(#mb${p})`;
+  return `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)})">
+    <path d="${LEAF}" transform="translate(.6 .9)" fill="#000" fill-opacity=".35"/>
+    <path d="M-8.6 3.8L-12.6 6.6" stroke="${t.line}" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="-12.4" cy="2.3" r="1.75" fill="${g}" stroke="${t.line}" stroke-width=".55"/>
+    <circle cx="-9.4" cy="7.6" r="1.75" fill="${g}" stroke="${t.line}" stroke-width=".55"/>
+    <path d="${LEAF}" fill="${g}" stroke="${t.line}" stroke-width=".65" stroke-linejoin="round"/>
+    <path d="M-8.4 3.6C-3 1.4 3 -1.4 8.6 -4.1" fill="none" stroke="${t.line}" stroke-width=".7" stroke-linecap="round"/>
+    <path d="M-4.5 2L-5.6 -1.6M-.6 .3L-1.2 -3.6M3.3 -1.5L3.3 -5M-3 1.3L-1 5M1 -.5L3.4 3.4M5 -2.4L7.2 .6" fill="none" stroke="${t.line}" stroke-width=".45" stroke-linecap="round" opacity=".85"/>
+    <path d="M-7 -1.2C-3 -4.4 2 -6.6 6.4 -6.8" fill="none" stroke="${t.lt}" stroke-width=".7" opacity=".7"/></g>`;
+}
+const LEAF_W = 25, LEAF_STEP = 13;   // first leaf spans about 25 units; each added leaf adds 13
+function devices(list, p){
+  const n = list.length; if (!n) return "";
+  if (n === 1 && list[0].startsWith("org:")) { const [, kind, metal] = list[0].split(":"); return orgDevice(kind, p, metal); }
+  const stars = list.filter(d => d === "ss" || d === "bs");
+  const oaks = list.filter(d => d === "so" || d === "bo");
+  const starW = 16, gap = stars.length && oaks.length ? 2 : 0;
+  const oakW = oaks.length ? LEAF_W + LEAF_STEP * (oaks.length - 1) : 0;
+  const total = stars.length * starW + gap + oakW;
+  let x = W / 2 - total / 2, out = "";
+  stars.forEach(d => { out += star(x + starW / 2, H / 2, d === "ss" ? "s" : "b"); x += starW; });
+  x += gap;
+  oaks.forEach((d, i) => { out += leaf(x + 13.6 + i * LEAF_STEP, H / 2 + .4, d === "so" ? "s" : "b", p); });
+  return out;
+}
+/* metal: g gold, s silver, b bronze. The American Legion scroll and torch come in all three by AS class. */
+const METAL = {
+  g:{flat:"mg", disc:"md", edge:"#5a3a07", ink:"#3b2504", wave:"#7a5310", ring:"#5e4114", ray:"#8d6a2c"},
+  s:{flat:"ms", disc:"mds", edge:"#3d424a", ink:"#23272d", wave:"#5b616a", ring:"#444a52", ray:"#7b828c"},
+  b:{flat:"mb", disc:"mdb", edge:"#3f1d0b", ink:"#2a1205", wave:"#5c2c12", ring:"#4a2410", ray:"#7a4424"}
+};
+function orgDevice(kind, p, metal){
+  const cx = W / 2, cy = H / 2, m = METAL[metal] || METAL.g;
+  if (kind === "cross"){ // Legion of Valor Bronze Cross: a cross pattee
+    const d = "M-3.8 -10.5H3.8L1.5 -1.5 10.5 -3.8V3.8L1.5 1.5 3.8 10.5H-3.8L-1.5 1.5 -10.5 3.8V-3.8L-1.5 -1.5Z";
+    return `<g transform="translate(${cx} ${cy})"><path d="${d}" transform="translate(.8 1)" fill="#000" fill-opacity=".35"/><path d="${d}" fill="url(#mg${p})" stroke="#5a3a07" stroke-width=".7" stroke-linejoin="round"/><path d="M0 -9.6V9.6M-9.6 0H9.6" stroke="#5a3a07" stroke-width=".5" opacity=".6"/></g>`;
+  }
+  if (kind === "plaque"){ // American Legion Scholastic Excellence: a gold scroll that stands above and below the ribbon
+    return `<g transform="translate(${cx} ${cy}) rotate(3)">
+      <rect x="-12" y="-17.5" width="26" height="37" rx="2" fill="#000" fill-opacity=".35"/>
+      <rect x="-13" y="-18.5" width="26" height="37" rx="2" fill="url(#${m.flat}${p})" stroke="${m.edge}" stroke-width=".7"/>
+      <path d="M-13 -15.2C-9 -18.4 -4 -12.8 1 -15.4S9 -18.2 13 -15.2" fill="none" stroke="${m.wave}" stroke-width=".9"/>
+      <path d="M-13 15.2C-9 12 -4 17.6 1 15.2S9 12.4 13 15.2" fill="none" stroke="${m.wave}" stroke-width=".9"/>
+      <g font-family="Arial Narrow,Roboto Condensed,Arial,sans-serif" font-weight="700" font-size="5.4" fill="${m.ink}" text-anchor="middle">
+        <text y="-2.6" textLength="21" lengthAdjust="spacingAndGlyphs">SCHOLASTIC</text><text y="5.4" textLength="21.5" lengthAdjust="spacingAndGlyphs">EXCELLENCE</text></g></g>`;
+  }
+  if (kind === "medal"){ // American Legion General Military Excellence: round gold medallion with a torch
+    let rays = "";
+    for (let i = 0; i < 16; i++){ const a = i / 16 * Math.PI * 2; rays += `M${(4 * Math.cos(a)).toFixed(2)} ${(4 * Math.sin(a)).toFixed(2)}L${(10 * Math.cos(a)).toFixed(2)} ${(10 * Math.sin(a)).toFixed(2)}`; }
+    return `<g transform="translate(${cx} ${cy})"><circle r="12.6" transform="translate(.8 1)" fill="#000" fill-opacity=".35"/>
+      <circle r="12.6" fill="url(#${m.disc}${p})" stroke="${m.edge}" stroke-width=".8"/><circle r="10.6" fill="none" stroke="${m.ring}" stroke-width=".6"/>
+      <path d="${rays}" stroke="${m.ray}" stroke-width=".55" opacity=".8"/>
+      <path d="M-3.6 -2.4H3.6L1.3 2.6 .9 7.2H-.9L-1.3 2.6Z" fill="#f6ead0" stroke="${m.ring}" stroke-width=".5"/>
+      <path d="M0 -8.6C2.6 -6 2.4 -3.8 0 -2.8 -2.4 -3.8 -2.6 -6 0 -8.6Z" fill="#fff8e6" stroke="${m.ring}" stroke-width=".45"/></g>`;
+  }
+  if (kind === "sword"){ // Sons of the American Revolution: a short sword across the ribbon
+    return `<g stroke-linecap="round" stroke-linejoin="round">
+      <path d="M26 20.4L91 10.6l4 2.4-3.6 2.2L26.6 24z" fill="#000" fill-opacity=".3" transform="translate(.7 1.2)"/>
+      <path d="M26 20.4L91 10.6l4 2.4-3.6 2.2L26.6 24z" fill="url(#ms${p})" stroke="#3d424a" stroke-width=".6"/>
+      <path d="M27 22.2L93 12.8" stroke="#ffffff" stroke-width=".5" opacity=".8"/>
+      <path d="M24.2 15.6l2.8 11.2" stroke="#2e3238" stroke-width="3"/>
+      <path d="M13 25.2L25.2 22.8" stroke="#2e3238" stroke-width="3.6"/>
+      <circle cx="12" cy="25.4" r="2.6" fill="#3a3f46" stroke="#22262b" stroke-width=".5"/></g>`;
+  }
+  if (kind === "disc"){ // ROA and MOWW: a plain round medal in the level's metal (Sup 10.8.1.7)
+    return `<g transform="translate(${cx} ${cy})"><circle r="10.5" transform="translate(.8 1)" fill="#000" fill-opacity=".35"/>
+      <circle r="10.5" fill="url(#${m.disc}${p})" stroke="${m.edge}" stroke-width=".8"/><circle r="8" fill="none" stroke="${m.ring}" stroke-width=".7"/>
+      <circle r="4.2" fill="none" stroke="${m.ray}" stroke-width=".6" opacity=".8"/></g>`;
+  }
+  return "";
+}
+function fixedArt(r){
+  if (r.bars && r.bars.length){ // Scabbard and Blade rank: small upright bars on the red center
+    const bw = 3.4, gap = 3.4, tot = r.bars.length * bw + (r.bars.length - 1) * gap;
+    return r.bars.map((m, i) => { const x = W / 2 - tot / 2 + i * (bw + gap), t = m === "g" ? ["#f6dc8a", "#b88a2a", "#5a3a07"] : ["#ffffff", "#aeb4bd", "#454b54"];
+      return `<rect x="${(x + .5).toFixed(2)}" y="7.4" width="${bw}" height="16" fill="#000" fill-opacity=".3"/><rect x="${x.toFixed(2)}" y="6.8" width="${bw}" height="16" fill="${t[0]}" stroke="${t[2]}" stroke-width=".5"/><rect x="${(x + bw * .55).toFixed(2)}" y="6.8" width="${(bw * .45).toFixed(2)}" height="16" fill="${t[1]}"/>`; }).join("");
+  }
+  if (r.fixed && r.fixed.includes("star5")){
+    let s = ""; for (let i = 0; i < 5; i++) s += star(20 + i * 17.5, H * .44, "d", 8.8);
+    return s;
+  }
+  return "";
+}
+/* Cloth first, then texture and bevel, then devices on top. */
+function cloth(r, p){
+  return `${stripes(r)}<rect width="${W}" height="${H}" fill="url(#rib${p})"/>${fixedArt(r)}<rect width="${W}" height="${H}" fill="url(#bv${p})"/><rect width="${W}" height="${H}" fill="url(#bh${p})"/>`;
+}
+function ribbonSVG(item, x, y, p, pop){
+  const r = item.r;
+  return `<g transform="translate(${x} ${y})" class="rb" data-id="${r.id}"><g${pop ? ' class="pop"' : ""}><title>${esc(item.label)}</title>${cloth(r, p)}
+    <rect x=".25" y=".25" width="${W-.5}" height="${H-.5}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width=".5"/></g></g>`;
+}
+function rackSVG(items, per, opts){
+  opts = opts || {};
+  const p = ++uid;
+  const n = items.length, rows = Math.ceil(n / per);
+  const top = n % per || per;
+  const cols = Math.min(per, n);
+  const vw = cols * W + 2 * M, vh = rows * H + 2 * M;
+  let cloths = "", devs = "", k = 0;
+  for (let row = 0; row < rows; row++){
+    const inRow = row === 0 ? top : per;
+    // Fig 13.1: a short top row is centered, or (lapel covering the rack) flush to the wearer's left, which is the viewer's right
+    const off = M + (cols - inRow) * W * (opts.align === "right" ? 1 : .5);
+    for (let c = 0; c < inRow; c++, k++){
+      const x = off + c * W, y = M + row * H;
+      const id = items[k].r.id, popR = !!(opts.pop && opts.pop.has(id)), popD = popR || !!(opts.popDev && opts.popDev.has(id));
+      cloths += ribbonSVG(items[k], x, y, p, popR);
+      // devices go on after every ribbon so a tall device sits over the ribbon above it
+      if (items[k].devs.length) devs += `<g transform="translate(${x} ${y})" pointer-events="none"><g${popD ? ' class="pop"' : ""}>${devices(items[k].devs, p)}</g></g>`;
+    }
+  }
+  const size = opts.inches
+    ? `width="${(vw * UNIT_IN).toFixed(4)}in" height="${(vh * UNIT_IN).toFixed(4)}in"`
+    : opts.px ? `width="${vw * opts.px}" height="${vh * opts.px}"` : `width="${vw * 2}" height="${vh * 2}"`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" ${size} role="img" aria-label="Ribbon rack with ${n} ribbon${n === 1 ? "" : "s"}">${defs(p)}${cloths}${devs}</svg>`;
+}
+function rackPx(items, per){ const rows = Math.ceil(items.length / per), cols = Math.min(per, items.length); return [cols * W + 2 * M, rows * H + 2 * M]; }
+function swatch(r, worn){
+  const p = ++uid;
+  const devs = worn || (r.orgdev ? ["org:" + r.orgdev + ":g"] : (r.fixed || []).filter(d => d === "ss" || d === "bs"));
+  return `<svg class="sw" viewBox="0 0 ${W} ${H}" aria-hidden="true">${defs(p)}${cloth(r, p)}${devices(devs, p)}<rect x=".25" y=".25" width="${W-.5}" height="${H-.5}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width=".5"/></svg>`;
+}
+/* Used by the test page to compare drawings with the chart. */
+window.D250RibbonDraw = {rackSVG, swatch, devicesFor: (id, s) => devicesFor(BY[id], s), BY};
+
+/* ---------------- picker ---------------- */
+const $ = id => document.getElementById(id);
+function optsHTML(r){
+  let h = "";
+  if (r.kind === "award"){
+    h += `<span>${esc(r.count ? r.count.label : "Times awarded")}</span><span class="step"><button type="button" data-act="dec" aria-label="One fewer award">&minus;</button><output data-role="n">${minN(r)}</output><button type="button" data-act="inc" aria-label="One more award">+</button></span><span class="dv" data-role="dv"></span>`;
+  }
+  if (r.opt && r.opt.type === "check" && !SPLIT[r.id]) h += `<label><input type="checkbox" data-role="o"> ${esc(r.opt.label)}</label>`;
+  if (r.opt && r.opt.type === "select") h += `<label>${esc(r.opt.label)} <select data-role="o">${r.opt.choices.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("")}</select></label>`;
+  if (r.orgdev) h += `<label><input type="checkbox" data-role="d"> Wear the ${esc(ORGDEV[r.orgdev])}</label>`;
+  if (r.lvl) h += `<label>Highest level <select data-role="lv">${["g", "s", "b"].map(m => `<option value="${m}">${METAL_NAME[m][0].toUpperCase() + METAL_NAME[m].slice(1)} (${esc(r.lvl[m])})</option>`).join("")}</select></label>`;
+  if (r.ranks) h += `<label>Ribbon <select data-role="rk"><option value="">Membership (five stars)</option>${r.ranks.list.map(([c, t]) => `<option value="${c}">Rank: ${esc(t)}</option>`).join("")}</select></label>`;
+  if (r.kind === "cap") h += `<span class="devnote">Only your highest CAP award is worn.</span>`;
+  return h;
+}
+const ORGDEV = {cross:"bronze cross", plaque:"scholastic scroll", medal:"torch device", sword:"sword device", disc:"medal device"};
+const METAL_NAME = {g:"gold", s:"silver", b:"bronze"};
+/* Search matches the name, the group, the initials (AAS, SAME, ROA, MOWW, CAP ...) and a few common names. */
+const ALIAS = {gv:"valor", sv:"valor", octa:"cta usaa", ftdg:"dg distinguished graduate", ftsp:"sp", iron:"ironman",
+  afa:"lovelace cadet of the year", als:"al legion", algm:"al legion", amvets:"amvets", pf:"pfa pt fitness 100 silver star",
+  xm:"marksman rifle pistol weapon", csr:"scholarship", ws:"warrior", color:"color guard honor guard", aasmem:"aas",
+  swmem:"sw", pr:"pr", sab:"s&b sab rank", capsp:"cap", capea:"cap", capbm:"cap", w1812:"1812", d1812:"1812"};
+const SMALL = new Set(["of", "the", "and", "for", "us", "award", "ribbon", "membership", "or"]);
+function initials(name){
+  return name.replace(/[“”"]/g, "").split(/[\s/]+/).filter(w => w && !SMALL.has(w.toLowerCase())).map(w => w[0]).join("");
+}
+function searchText(r){
+  const g = GROUPS.find(x => x.id === r.grp) || {title: ""};
+  return [r.name.replace(/[“”]/g, ""), g.title.replace(/\s*\(.*\)/, ""), initials(r.name), ALIAS[r.id] || ""].join(" ").toLowerCase();
+}
+/* The grid mirrors Figure 10.4: the ribbons on the chart, in its order. Two spots are split tiles, two choices in one:
+   - the FT DG spot: the Superior Performer wears the same ribbon as the DG (no device, right after it; not on the chart),
+     so the tile is half Superior Performer, half Distinguished Graduate (the higher award on the right, like the 100 on the Fitness tile). A cadet earns one or the other.
+   - the Physical Fitness Award: half 95 or higher, half a 100 (adds the silver star; Sup 10.8.1.4), like the PFRA Calculator.
+   A half with o picks that ribbon with its star option set (o true) or clear (o false). */
+const SPLIT = {
+  ftdg: {cap: "FT Superior Performer or Distinguished Graduate", halves: [{id: "ftsp", label: "SP", long: "Superior Performer"}, {id: "ftdg", label: "DG", long: "Distinguished Graduate"}]},
+  pf: {cap: "Physical Fitness Award", halves: [{id: "pf", o: false, label: "95+", long: "95 or higher", aria: "Physical Fitness Award, 95 or higher"}, {id: "pf", o: true, label: "100 ★", long: "100 (silver star)", aria: "Physical Fitness Award with silver star, scored 100"}]}
+};
+const IN_SPLIT = new Set(["ftsp"]);
+const halfOn = h => { const s = state.sel[h.id]; return !!s && (h.o === undefined || !!s.o === h.o); };
+function halfArt(h){ return halfOn(h) ? tileArt(BY[h.id]) : swatch(BY[h.id], h.o ? ["ss"] : undefined); }
+function tileArt(r){
+  const s = state.sel[r.id];
+  if (!s) return swatch(r);
+  const it = rackItem(r, s);
+  return swatch(it.r, it.devs);
+}
+/* Long names step the type down a little so every tile keeps to about three lines. */
+const fit = name => name.length >= 52 ? " xl" : name.length >= 38 ? " l" : "";
+function tileHTML(r){
+  const sp = SPLIT[r.id];
+  if (sp) return `<div class="tile split" data-id="${r.id}" data-q="${esc([...new Set(sp.halves.map(h => h.id))].map(id => searchText(BY[id])).join(" "))}">
+    <div class="halves">${sp.halves.map((h, k) => `<button class="tg" type="button" data-id="${h.id}" data-h="${k}" aria-haspopup="dialog">${halfArt(h)}<span class="tn">${esc(h.label)}</span></button>`).join("")}</div>
+    <span class="stn">${esc(sp.cap)}</span></div>`;
+  return `<div class="tile" data-id="${r.id}" data-q="${esc(searchText(r))}">
+    <button class="tg" type="button" data-id="${r.id}" aria-haspopup="dialog">${swatch(r)}<span class="tn${fit(r.name)}">${esc(r.name)}</span></button></div>`;
+}
+function buildGroups(){
+  $("grid").innerHTML = R.filter(r => !IN_SPLIT.has(r.id)).map(tileHTML).join("");
+}
+const tileOf = id => { const b = document.querySelector(`.tg[data-id="${id}"]`); return b && b.closest(".tile"); };
+function syncPicker(){
+  R.forEach(r => {
+    if (IN_SPLIT.has(r.id) || SPLIT[r.id]) return;
+    const b = document.querySelector(`.tg[data-id="${r.id}"]`); if (!b) return;
+    const s = state.sel[r.id];
+    b.closest(".tile").classList.toggle("on", !!s);
+    b.setAttribute("aria-label", r.name + (s ? ", in your rack" : ""));
+    // redraw the little ribbon only when its devices changed, so the chosen devices show on the tile too
+    const sig = s ? JSON.stringify(s) : "";
+    if (b.dataset.sig !== sig) { b.dataset.sig = sig; b.querySelector(".sw").outerHTML = tileArt(r); }
+  });
+  Object.keys(SPLIT).forEach(key => {
+    const el = document.querySelector(`.tile.split[data-id="${key}"]`); if (!el) return;
+    SPLIT[key].halves.forEach((h, k) => {
+      const b = el.querySelector(`.tg[data-h="${k}"]`), on = halfOn(h);
+      b.classList.toggle("on", on); b.setAttribute("aria-label", (h.aria || BY[h.id].name) + (on ? ", in your rack" : ""));
+      const sig = on ? JSON.stringify(state.sel[h.id]) : "";
+      if (b.dataset.sig !== sig) { b.dataset.sig = sig; b.querySelector(".sw").outerHTML = halfArt(h); }
+    });
+    el.classList.toggle("on", !!el.querySelector(".tg.on"));
+  });
+  const total = Object.keys(state.sel).length;
+  syncInfo();
+}
+
+/* ---------------- ribbon details pop-out ----------------
+   Every tap on a ribbon opens it (Captain Russell, 30 Dec 2026: no small i icon, and a tap never adds by itself).
+   Devices are set before or after adding: until the ribbon is in the rack they are kept in `draft` and only the
+   picture changes; Add puts the ribbon in with them and closes. On a ribbon already in the rack they apply at once. */
+let infoId = null, draft = null;
+const splitOf = id => Object.values(SPLIT).find(sp => sp.halves.some(h => h.id === id));
+const cur = () => state.sel[infoId] || draft;
+const curHalf = h => h.id === infoId && (h.o === undefined || !!cur().o === h.o);
+function openInfo(id, o){
+  const r = BY[id]; if (!r) return;
+  infoId = id; draft = defaults(r);
+  if (o !== undefined) draft.o = o;
+  fillInfo();
+  const dlg = $("infoDlg");
+  if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+  $(state.sel[id] ? "infoDone" : "infoToggle").focus();
+}
+function fillInfo(){
+  const r = BY[infoId], g = GROUPS.find(x => x.id === r.grp), sp = splitOf(infoId);
+  $("infoTitle").textContent = r.name;
+  $("infoCrit").innerHTML = r.crit ? `${esc(r.crit)} <span class="cite">${esc(r.ref)}</span>` : "";
+  $("infoNote").textContent = (r.excl === "ftdgsp" ? "The Distinguished Graduate and the Superior Performer share one ribbon. A cadet earns one or the other. " : "") + (g && g.note ? g.note : "");
+  $("infoHalf").innerHTML = sp ? sp.halves.map((h, k) => `<button type="button" data-half="${k}">${esc(h.long)}</button>`).join("") : "";
+  $("infoOpts").innerHTML = optsHTML(r);
+  syncInfo(true);
+}
+function syncInfo(full){
+  if (!infoId || (!full && !$("infoDlg").open)) return;
+  const r = BY[infoId], on = !!state.sel[infoId], s = cur(), el = $("infoOpts"), it = rackItem(r, s), sp = splitOf(infoId);
+  $("infoArt").innerHTML = swatch(it.r, it.devs);
+  const t = $("infoToggle");
+  t.textContent = on ? "Remove from my rack" : "Add to my rack";
+  t.classList.toggle("primary", !on);
+  $("infoDone").classList.toggle("hidden", !on);
+  if (sp) $("infoHalf").querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-pressed", String(curHalf(sp.halves[k]))));
+  const n = el.querySelector('[data-role="n"]'); if (n) n.textContent = s.n;
+  const o = el.querySelector('[data-role="o"]');
+  if (o) { if (o.type === "checkbox") o.checked = !!s.o; else o.value = s.o || ""; }
+  const d = el.querySelector('[data-role="d"]'); if (d) d.checked = !!s.d;
+  const rk = el.querySelector('[data-role="rk"]'); if (rk) rk.value = s.rk || "";
+  const lv = el.querySelector('[data-role="lv"]'); if (lv) { lv.value = s.lv || "g"; lv.disabled = !s.d; }
+  const dv = el.querySelector('[data-role="dv"]');
+  if (dv) { const olc = devicesFor(r, s).filter(x => x === "so" || x === "bo"); dv.textContent = olc.length ? devText(olc) : "no oak leaf cluster"; }
+}
+/* A device changed: in the rack it counts at once, otherwise only the picture here changes. */
+function edited(){ if (state.sel[infoId]) changed(); else syncInfo(); }
+/* The two choices of a split tile. In the rack, the other choice takes its place. */
+function pickHalf(h){
+  if (curHalf(h)) return;
+  if (h.o !== undefined) { cur().o = h.o; return edited(); }
+  const had = !!state.sel[infoId];
+  if (had) { delete state.sel[infoId]; state.sel[h.id] = defaults(BY[h.id]); }
+  infoId = h.id; draft = defaults(BY[h.id]);
+  fillInfo();
+  if (had) changed();
+}
+function toggle(){
+  const id = infoId, r = BY[id];
+  if (state.sel[id]) delete state.sel[id];
+  else {
+    if (r.excl) {
+      const gone = R.filter(x => x.excl === r.excl && x.id !== id && state.sel[x.id]);
+      gone.forEach(x => delete state.sel[x.id]);
+      if (gone.length && r.excl === "cap") toast(`Removed ${gone.map(x => x.name).join(", ")}. Only your highest CAP award is worn.`);
+    }
+    state.sel[id] = draft;
+  }
+  $("infoDlg").close();
+  changed();
+}
+
+/* ---------------- render ---------------- */
+let lastSig = null;   // id -> device text from the last render, so only what changed animates
+function render(){
+  const items = rack();
+  const stage = $("stage");
+  const sig = Object.fromEntries(items.map(it => [it.r.id, it.devs.join()]));
+  const pop = new Set(), popDev = new Set();
+  if (lastSig) items.forEach(it => { const id = it.r.id; if (!(id in lastSig)) pop.add(id); else if (lastSig[id] !== sig[id]) popDev.add(id); });
+  lastSig = sig;
+  if (!items.length) stage.innerHTML = `<p class="empty">Tap a ribbon you've earned to add it, and your rack builds here.</p>`;
+  else stage.innerHTML = rackSVG(items, state.per, {align: state.align, pop, popDev});
+  document.querySelectorAll(".seg button[data-per]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.per === state.per)));
+  document.querySelectorAll(".seg button[data-align]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.align === state.align)));
+  $("rackCount").textContent = items.length ? `${items.length} ribbon${items.length === 1 ? "" : "s"} · ${Math.ceil(items.length / state.per)} row${Math.ceil(items.length / state.per) === 1 ? "" : "s"}` : "No ribbons yet";
+  updateJump(items.length);
+  const w = [];
+  $("warns").innerHTML = w.map(t => `<div class="warn">${esc(t)}</div>`).join("");
+  $("who").value = state.who;
+  ["printBtn", "pngBtn", "linkBtn"].forEach(id => $(id).disabled = !items.length);
+}
+function devText(devs){
+  const c = {ss:0, bs:0, so:0, bo:0}, org = devs.find(d => d.startsWith("org:"));
+  devs.forEach(d => { if (c[d] !== undefined) c[d]++; });
+  const t = [];
+  if (c.ss) t.push(`${c.ss} silver star`); if (c.bs) t.push(`${c.bs} bronze star`);
+  if (c.so) t.push(`${c.so} silver OLC`); if (c.bo) t.push(`${c.bo} bronze OLC`);
+  if (org) { const [, kind, metal] = org.split(":"); t.push(kind === "plaque" || kind === "medal" || kind === "disc" ? `${METAL_NAME[metal] || "gold"} ${ORGDEV[kind]}` : ORGDEV[kind] || "award device"); }
+  return t.join(", ");
+}
+function changed(){
+  if (viewingShared) { viewingShared = false; history.replaceState(null, "", location.pathname); }
+  save(); syncPicker(); render();
+}
+
+/* ---------------- events ---------------- */
+function wire(){
+  const pick = e => {
+    const t = e.target.closest(".tg"); if (!t) return;
+    const sp = SPLIT[t.closest(".tile").dataset.id];
+    // a split tile opens the choice already in the rack, else the half that was tapped
+    const h = sp && (sp.halves.find(halfOn) || sp.halves[+t.dataset.h]);
+    if (h) openInfo(h.id, h.o); else openInfo(t.dataset.id);
+  };
+  $("grid").addEventListener("click", pick);
+  $("infoToggle").addEventListener("click", toggle);
+  $("infoDone").addEventListener("click", () => info.close());
+  $("infoHalf").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pickHalf(splitOf(infoId).halves[+b.dataset.half]); });
+  $("infoOpts").addEventListener("change", e => {
+    const t = e.target, s = cur();
+    if (t.dataset.role === "o") s.o = t.type === "checkbox" ? t.checked : t.value;
+    else if (t.dataset.role === "d") s.d = t.checked;
+    else if (t.dataset.role === "lv") s.lv = t.value;
+    else if (t.dataset.role === "rk") s.rk = t.value;
+    else return;
+    edited();
+  });
+  $("infoOpts").addEventListener("click", e => {
+    const b = e.target.closest("button[data-act]"), s = cur(); if (!b) return;
+    s.n = Math.max(minN(BY[infoId]), Math.min(30, s.n + (b.dataset.act === "inc" ? 1 : -1)));
+    edited();
+  });
+  const info = $("infoDlg");
+  $("infoClose").addEventListener("click", () => info.close());
+  info.addEventListener("click", e => { if (e.target === info) info.close(); });   // click on the backdrop
+  info.addEventListener("close", () => {
+    // back on the grid, show which tile it was
+    const el = tileOf(infoId); if (!el) return;
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+    document.querySelector(`.tg[data-id="${infoId}"]`).focus({preventScroll: true});
+  });
+  // tap a ribbon in the rack for its details and devices
+  $("stage").addEventListener("click", e => { const g = e.target.closest(".rb"); if (g) openInfo(g.dataset.id); });
+  $("jumpBtn").addEventListener("click", () => {
+    $("h-rack").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+  });
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { rackSeen = es[0].isIntersecting; updateJump(); }).observe($("stage"));
+
+  $("q").addEventListener("input", () => {
+    const q = $("q").value.trim().toLowerCase();
+    let any = 0;
+    document.querySelectorAll(".tile").forEach(el => { const hit = !q || el.dataset.q.includes(q); el.classList.toggle("dim", !hit); any += hit; });
+    $("nomatch").classList.toggle("hidden", !!any);
+    const first = q && document.querySelector(".tile:not(.dim)");
+    if (first) { const r = first.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) first.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center"}); }
+  });
+  document.querySelectorAll(".seg button[data-per]").forEach(b => b.addEventListener("click", () => { state.per = +b.dataset.per; changed(); }));
+  document.querySelectorAll(".seg button[data-align]").forEach(b => b.addEventListener("click", () => { state.align = b.dataset.align; changed(); }));
+  $("who").addEventListener("input", () => { state.who = $("who").value.slice(0, 60); save(); });
+  // Reset Everything asks once on the button itself: first press arms it, a second press within 4 s clears
+  // every ribbon, the name and the layout (the rack is all a cadet has typed, so one stray tap shouldn't lose it)
+  $("clearBtn").addEventListener("click", () => {
+    const b = $("clearBtn"), idle = () => { delete b.dataset.armed; b.textContent = "Reset Everything"; b.classList.remove("armed"); };
+    if (!b.dataset.armed){
+      b.dataset.armed = "1"; b.textContent = "Press again to reset"; b.classList.add("armed");
+      clearTimeout(b.t); b.t = setTimeout(idle, 4000);
+      return;
+    }
+    clearTimeout(b.t); idle();
+    state = blank(); $("q").value = ""; $("q").dispatchEvent(new Event("input"));
+    changed(); toast("Everything reset");
+  });
+  $("linkBtn").addEventListener("click", async () => {
+    const url = location.origin + location.pathname + "#" + encode();
+    try { await navigator.clipboard.writeText(url); toast("Share link copied"); }
+    catch(e) { prompt("Copy this link:", url); }
+  });
+  $("pngBtn").addEventListener("click", savePNG);
+  // the official chart in a pop-out; tap the picture to zoom to full size
+  const dlg = $("chartDlg");
+  document.addEventListener("click", e => {
+    if (!e.target.closest("[data-chart]")) return;
+    const img = $("chartImg"); if (!img.src) img.src = document.querySelector("a[download]").href;
+    dlg.classList.remove("zoom");
+    if (dlg.showModal) dlg.showModal(); else window.open(img.src, "_blank");
+  });
+  $("chartClose").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });   // click on the backdrop
+  $("chartImg").addEventListener("click", e => {
+    const box = e.currentTarget.parentElement, r = e.currentTarget.getBoundingClientRect();
+    const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+    dlg.classList.toggle("zoom");
+    if (dlg.classList.contains("zoom")) { const im = e.currentTarget; box.scrollLeft = fx * im.offsetWidth - box.clientWidth / 2; box.scrollTop = fy * im.offsetHeight - box.clientHeight / 2; }
+  });
+  $("printBtn").addEventListener("click", () => { buildPrint(); window.print(); });
+  window.addEventListener("beforeprint", buildPrint);
+}
+/* Phones: the rack sits above the list, so once it scrolls away a pill brings you back to it. */
+let rackSeen = true, rackN = 0;
+function updateJump(n){
+  if (n !== undefined) rackN = n;
+  const b = $("jumpBtn");
+  $("jumpTxt").textContent = `View rack (${rackN})`;
+  b.classList.toggle("off", rackSeen || !rackN);
+  b.tabIndex = rackSeen || !rackN ? -1 : 0;
+}
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), msg.length > 40 ? 3600 : 2000);
+}
+function buildPrint(){
+  const items = rack();
+  $("printSheet").innerHTML = items.length ? `<h1>${esc(state.who || "Ribbon rack")}</h1>
+    <p class="sub">Printed at actual size (1 3/8 x 3/8 in per ribbon), ${state.per} per row, top row ${state.align === "right" ? "to the outside" : "centered"}. Check that your printer is set to 100% scale.</p>
+    <div class="rk">${rackSVG(items, state.per, {inches:true, align: state.align})}</div>
+    <ol>${items.map(it => `<li>${esc(it.label)}${it.devs.length ? " (" + devText(it.devs) + ")" : ""}</li>`).join("")}</ol>
+    <p class="fine">Order of precedence: DAFI36-2903_AFROTCSUP, Figure 10.4. Prior service ribbons earned on active duty precede all AFROTC ribbons (DAFI36-2903_AFROTCSUP 10.8.1.8). AFROTC Cadet Toolkit, Ribbon Rack Builder.</p>` : "";
+}
+function savePNG(){
+  const items = rack(); if (!items.length) return;
+  const scale = 6;
+  const svg = rackSVG(items, state.per, {px: scale, align: state.align});
+  const [vw, vh] = rackPx(items, state.per);
+  const pad = 12, w = vw * scale + pad * 2, h = vh * scale + pad * 2;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h);
+    g.drawImage(img, pad, pad);
+    c.toBlob(b => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(b);
+      a.download = (state.who ? state.who.replace(/[^\w-]+/g, "-") + "-" : "") + "ribbon-rack.png";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast("Image saved");
+    }, "image/png");
+  };
+  img.onerror = () => toast("Couldn't make the image in this browser");
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+/* ---------------- start ---------------- */
+buildGroups();
+const shared = decode(location.hash);
+if (shared){
+  state = shared; viewingShared = true;
+  // a shared link just shows that rack (no banner); changing anything saves it as this browser's rack
+} else state = load();
+wire(); syncPicker(); render();
+})();
+</script>
+<script>window.D250_DOC_SECTIONS=[{"id":"afrotc","tone":"#1f4e9c"},{"id":"external","tone":"#0369a1"}];window.D250_DOCS=[{"id":"dafi36-2903-afrotcsup","sec":"afrotc","num":"DAFI 36-2903 AFROTC Sup","title":"Dress and Personal Appearance (AFROTC)","what":"Cadet uniform wear, insignia and the AFROTC Ribbon Chart (Figure 10.4) with order of precedence. 18 Nov 2021.","art":"../assets/documents-art-dafi36-2903-afrotcsup.webp","href":"https://captainrussell.github.io/det250/ribbon-rack/references/dafi36-2903-afrotcsup.pdf#page=18"},{"id":"afrotci-36-2011v3","sec":"afrotc","num":"AFROTCI 36-2011, Vol 3","title":"Cadet Operations","what":"The cadet life cycle from first contact to commissioning: fitness, accountability, discipline and detachment awards (Table 15.1). 24 Jun 2026, with AFROTC GM 2026-01 (23 Nov 2026) in front: Field Training is now Field Evaluation, and fitness follows the 2905 Sup GM.","art":"../assets/documents-art-afrotci-36-2011v3.webp","href":"https://captainrussell.github.io/det250/pfra/references/afrotci-36-2011v3.pdf#page=128"},{"id":"ext-dafi36-2903","sec":"external","num":"DAFI 36-2903","title":"Dress and Personal Appearance","what":"Uniform wear, grooming and appearance standards for everyone in uniform.","art":"../assets/documents-art-ext-dafi36-2903.webp","href":"https://static.e-publishing.af.mil/production/1/af_a1/publication/dafi36-2903/dafi36-2903.pdf"}];</script>
+<script>
+(function(){
+  const ROOT = "../";   // every tool sits one folder below the site root
+  const lib = () => window.D250_DOCS || [];
+  const sec = id => (window.D250_DOC_SECTIONS || []).find(s => s.id === id) || {};
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const SVG = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const ICON = {
+    afrotc: SVG('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M8.5 11.5l2.5 2.5 4.5-5"/>'),
+    fitness: SVG('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
+    external: SVG('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'),
+    forms: SVG('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>')
+  };
+  const EXT = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Opens in a new tab"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+
+  const find = id => lib().find(d => d.id === id);
+  // The viewer link for any document id, public or restricted (restricted ids
+  // come from documents/restricted/vault.json and ask for the password).
+  const view = (id, from, page) => ROOT + "documents/view/?id=" + encodeURIComponent(id) + (from ? "&from=" + encodeURIComponent(from) : "") + (page ? "&page=" + page : "");
+  function href(id, from, page){
+    const d = find(id);
+    if(!d) return ROOT + "documents/";
+    if(!d.src) return /^https?:/.test(d.href) ? d.href : ROOT + "documents/" + d.href;
+    return view(id, from, page);
+  }
+
+  let styled = false;
+  function style(){
+    if(styled) return; styled = true;
+    const css = `
+.d250r{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.d250r-card{position:relative;display:flex;gap:14px;align-items:flex-start;padding:14px 16px;background:var(--d250-surface);border:1px solid var(--d250-line);border-radius:14px;box-shadow:var(--d250-shadow);color:var(--d250-ink);text-decoration:none;font-family:var(--d250-font);transition:transform .25s var(--d250-ease),border-color .2s,box-shadow .25s}
+.d250r-card:hover{transform:translateY(-3px);border-color:var(--tone);box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.d250r-card:focus-visible{outline:2px solid var(--d250-gold);outline-offset:2px}
+.d250r-ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--tone),color-mix(in srgb,var(--tone) 60%,#000));transition:transform .3s var(--d250-ease)}
+.d250r-ic.d250r-art{width:56px;height:56px;background:none;overflow:hidden;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.d250r-card:hover .d250r-ic{transform:rotate(-6deg) scale(1.06)}
+.d250r-b{min-width:0;flex:1}
+.d250r-n{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.d250r-n svg{flex:none;color:var(--d250-soft)}
+.d250r-t{display:block;margin-top:1px;font-size:12.5px;font-weight:700;color:var(--tone-ink,var(--tone))}
+.d250r-w{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--d250-soft)}
+.d250r-card{--tone-ink:var(--tone)}
+:root[data-theme="dark"] .d250r-card{--tone-ink:color-mix(in srgb,var(--tone) 55%,#fff)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .d250r-card{--tone-ink:color-mix(in srgb,var(--tone) 55%,#fff)}}
+.d250r-all{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font:700 13px var(--d250-font);color:var(--d250-gold);text-decoration:none}
+.d250r-all:hover{text-decoration:underline}
+@media (prefers-reduced-motion:reduce){.d250r-card,.d250r-ic{transition:none}.d250r-card:hover{transform:none}}`;
+    const el = document.createElement("style"); el.textContent = css; document.head.append(el);
+  }
+
+  function card(item, from){
+    const d = find(item.id);
+    if(!d) return "";
+    const s = sec(d.sec), ext = !d.src && /^https?:/.test(d.href);
+    const paths = (window.D250_DOC_ICONS || {})[d.icon];
+    const icon = paths ? SVG(paths) : (ICON[d.sec] || ICON.afrotc);
+    return `<a class="d250r-card" href="${esc(href(item.id, from, item.page))}"${ext ? ' target="_blank" rel="noopener"' : d.download ? " download" : ""} style="--tone:${s.tone || "#0369a1"}">
+      <span class="d250r-ic${d.art ? " d250r-art" : ""}">${d.art ? `<img src="${esc(d.art)}" alt="" style="display:block;width:100%;height:100%;border-radius:inherit">` : icon}</span>
+      <span class="d250r-b"><span class="d250r-n">${esc(d.num)}${ext ? EXT : ""}</span><span class="d250r-t">${esc(d.title)}</span><p class="d250r-w">${esc(item.note || d.what)}</p></span></a>`;
+  }
+
+  function mount(el, opts){
+    if(!el) return;
+    style();
+    const from = opts.from || "";
+    el.innerHTML = `<div class="d250r">${(opts.items || []).map(i => card(i, from)).join("")}</div>`;
+  }
+
+  // Remember exactly where the reader was (including #seat hashes, which the
+  // referrer drops) so the viewer's back button returns to that spot.
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest('a[href*="documents/view/"]');
+    if(!a) return;
+    const from = new URL(a.href, location.href).searchParams.get("from");
+    if(from) try { sessionStorage.setItem("d250-docs-back-" + from, location.href); } catch(_){}
+  }, true);
+
+  window.D250Refs = {mount, href, view, find};
+})();
+</script>
+<script>
+  D250Refs.mount(document.getElementById("rr-refs"), {from: "ribbon-rack", items: [
+    {id: "dafi36-2903-afrotcsup", page: 18, note: "18 November 2021. Figure 10.4 (AFROTC Ribbon Chart) sets the ribbons and their order. Paragraphs 10.8.1.3 to 10.8.1.8 cover stars, oak leaf clusters, organizational devices and prior service ribbons."},
+    {id: "afrotci-36-2011v3", page: 128, note: "24 June 2026, with AFROTC GM 2026-01 (23 November 2026) in front. Chapter 15 and Table 15.1 give the criteria for the AFROTC awards and ribbons, including the Fitness Award silver star."},
+    {id: "ext-dafi36-2903", note: "29 February 2024. Ribbon placement (4.5.2, 4.7.3), badges above ribbons (12.2), and ribbon and device rules (Chapter 13)."}
+  ]});
+</script>
+
+</body>
+</html>
