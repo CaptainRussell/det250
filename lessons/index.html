@@ -13,6 +13,7 @@
 
 /* the card look is in shared/hub-cards.css */
 #cards{margin-top:22px}
+#cards3420{margin-top:12px}
 .group{margin:30px 0 12px;font-size:18px;scroll-margin-top:calc(var(--d250-bar-h,42px) + 12px)}
 .name .ext{color:var(--d250-faint)}
 
@@ -35,6 +36,7 @@
 <main class="wrap" id="main">
   <div class="grid" id="cards"></div>
   <h2 class="group" id="afas-3420">AFAS 3420 Lessons</h2>
+  <div class="grid" id="squadron3420"></div>
   <div class="grid" id="cards3420"></div>
 </main>
 
@@ -59,16 +61,20 @@ const CARDS = [
   {href:"../spin-the-wheel/", art:"spin-the-wheel", tone:"#b45309", name:"Spin the Wheel", blurb:"Seating chart and a name wheel for class."}
 ];
 /* AFAS 3420 Lessons (Captain Russell, 28 Dec 2026): one card per finished lesson, in class order, then lesson 1's printed handouts and the squadron's org chart. */
+// The squadron and its paperwork on a row of their own, then the lessons in order.
+const SQUADRON3420 = [
+  {href:"../afas-3420/squadron/", art:"the-250th", tone:"#f1be48", name:"The 250th", blurb:"Org chart of the squadron in the lessons."},
+  {href:"../afas-3420/leader-of-character/packages/", art:"commander-applicants", tone:"#4ea8ff", name:"Commander Applicants", blurb:"Three officers' board packages to print."}
+];
 const AFAS3420 = [
   {href:"../afas-3420/leader-of-character/", art:"leader-of-character", tone:"#4ea8ff", name:"Lesson 1: A Leader of Character", blurb:"Pick a commander, then make your case."},
-  {href:"../afas-3420/leader-of-character/packages/", art:"commander-applicants", tone:"#4ea8ff", name:"Commander Applicants", blurb:"Three officers' board packages to print."},
   {href:"../afas-3420/leadership/", art:"leadership", tone:"#7cc4ff", name:"Lesson 2: Leadership", blurb:"The power goes out, and you're in charge."},
-  {href:"../afas-3420/communication/", art:"communication", tone:"#9ad0c2", name:"Lesson 3: Communication", blurb:"Tell your flight about 60 days of shifts."},
-  {href:"../afas-3420/squadron/", art:"the-250th", tone:"#f1be48", name:"The 250th", blurb:"Org chart of the squadron in the lessons."}
+  {href:"../afas-3420/communication/", art:"communication", tone:"#9ad0c2", name:"Lesson 3: Communication", blurb:"Tell your flight about 60 days of shifts."}
 ];
 const draw = (id, list) => { document.getElementById(id).innerHTML = list.map((c, i) => `<a class="tool" href="${esc(c.href)}" style="--tone:${c.tone};--i:${i}"><span class="icon art" aria-hidden="true"><img src="../shared/card-art/${c.art}.webp" alt="" width="56" height="56"></span>
     <span class="body"><span class="name">${esc(c.name)}</span><p class="blurb">${esc(c.blurb)}</p></span></a>`).join(""); };
 draw("cards", CARDS);
+draw("squadron3420", SQUADRON3420);
 draw("cards3420", AFAS3420);
 </script>
 <script src="../shared/profile.js?v=7" defer></script>
