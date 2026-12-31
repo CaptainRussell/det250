@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  const { deck, room, esc, face, pic, nm, cc, head, last, mix, pl, deal, teams, teamOf, clock, quiet } = L3, T = AFASTalk;
+  const { deck, room, esc, face, pic, nm, cc, head, last, mix, pl, teams, teamOf, clock, quiet } = L3, T = AFASTalk;
   const abs = (p) => new URL(p, location.href).href, store = (k) => room().done[k] || (room().done[k] = {}), tsay = (a) => ({ k: 'say', a: 'Watch the screen', b: a || '' });
   const team = (i) => teams(1)[i] || [], faces = (t, px) => t.map((p) => face(p, px)).join('');
   // a clock the presenter sets before Start: b.html() draws it, b.start() runs it, and it stops at zero without ending anything
@@ -16,17 +16,42 @@
       wire() { el.querySelectorAll('[data-sec]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); secs = +b.dataset.sec; redraw(1); }; }); } }; }
 
   // ====================================================================== the teams
+  // The wheel makes them (Captain Russell, 31 Dec 2026: no teams that just pop up). It lands on the first person of each team, and that person's phone gets
+  // a button to spin for the rest of their team. A click on the slide spins too, and a phone that waits 7 seconds is skipped.
   function pickTeams(el) {
-    let sel = null; const view = (cid) => { const t = teamOf2(cid); return t ? { k: 'tm', n: t.i + 1, with: t.all.filter((p) => p.cid !== cid).map((p) => [p.char, p.name]) } : tsay(); };
-    const teamOf2 = (cid) => { const t = teams(), i = t.findIndex((x) => x.some((p) => p.cid === cid)); return i < 0 ? null : { i, all: t[i] }; };
+    let w = null, sel = null, api = null, n = 0, rot = 0, tid = 0;
+    const D = () => room().done['x-teams'], made = () => D() && (D().spun || D().fixed), sizes = (k) => { const c = Math.max(1, Math.ceil(k / 4)); return Array.from({ length: c }, (_, i) => Math.floor(k / c) + (i < k % c ? 1 : 0)); };
+    const now = () => w.t.findIndex((t, i) => t.length < w.size[i]), pool = () => w.left.filter((c) => room().players[c]);
+    const view = (cid) => {
+      if (w) { const i = w.t.findIndex((t) => t.includes(cid)); if (i < 0) return tsay2('You\'re still on the wheel', 'Watch the screen.'); const wi = w.t[i].filter((c) => c !== cid).map((c) => [pl(c).char, pl(c).name]);
+        return w.t[i][0] === cid && now() === i ? { k: 'sp', n: i + 1, with: wi, busy: w.busy ? 1 : 0 } : { k: 'tm', n: i + 1, with: wi }; }
+      if (!made()) return tsay2('Watch the wheel', 'It\'s about to put you on a team.');
+      const t = teams(), i = t.findIndex((x) => x.some((p) => p.cid === cid)); return i < 0 ? tsay() : { k: 'tm', n: i + 1, with: t[i].filter((p) => p.cid !== cid).map((p) => [p.char, p.name]) }; };
+    const tsay2 = (a, b) => ({ k: 'say', a, b }), msg = (cid, m) => { if (m.go === 'spin' && w && !w.busy && (w.t[now()] || [])[0] === cid) step(); };
+    // ---- spinning
+    const wheel = (hi) => { const cv = el.querySelector('canvas'), L = w ? w.lab : room().list().map((p) => p.cid); if (cv) D250Wheel.draw(cv, { labels: L.map((c) => last(pl(c))), rot, hi: hi == null || L.length === 1 ? null : hi, empty: 'Nobody yet' }); };
+    const cards = () => { const S0 = w ? w.size : sizes(room().list().length), i = w ? now() : -1; el.querySelector('.wtm').innerHTML = S0.map((k, t) => `<section class="${t === i ? 'now' : w && w.t[t].length >= k ? 'full' : ''}"><h3>Team ${t + 1}</h3><div>${Array.from({ length: k }, (_, j) => { const c = w && w.t[t][j]; return c ? `<span data-c1="${esc(c)}">${face(pl(c), 74)}<b>${esc(last(pl(c)))}</b></span>` : '<span class="mt"><i>?</i><b>&nbsp;</b></span>'; }).join('')}</div></section>`).join(''); };
+    const cap = (h) => { el.querySelector('.wcap').innerHTML = h; };
+    const lobby = () => { el.innerHTML = head('For the rest of today', 'Who\'s on your team?') + `<div class="abs whl"><div class="d250-wheelstage"><div class="d250-needle"></div><canvas width="840" height="840"></canvas></div><p class="wcap" aria-live="polite">The first person on each team spins for the rest of it.</p></div><div class="abs wtm${sizes(room().list().length).length > 6 ? ' lots' : ''}"></div><div class="abs mixb" data-stay><button type="button">Spin faster</button></div>`; wheel(); cards();
+      el.querySelector('.mixb button').onclick = (e) => { e.stopPropagation(); e.target.blur(); e.target.classList.add('on'); if (w) { w.fast = 1; if (!w.busy) step(); } else if (begin()) { w.fast = 1; } }; };
+    const begin = () => { const l = room().list().map((p) => p.cid); if (!l.length) return false; w = { size: sizes(l.length), left: mix(l), lab: [] }; w.t = w.size.map(() => []); step(); return true; };
+    const step = () => { clearTimeout(tid); if (!w || w.busy) return; const i = now(), P = pool(); if (i < 0 || !P.length) return finish(); const me = w, k = Math.floor(Math.random() * P.length), cid = P[k]; w.busy = 1; w.lab = P; room().push(); cards(); cap(w.t[i].length ? `${face(pl(w.t[i][0]), 58)}<span><b>${esc(last(pl(w.t[i][0])))}</b> spins for Team ${i + 1}</span>` : `<span>Who starts <b>Team ${i + 1}?</b></span>`);
+      D250Wheel.spin({ n: P.length, pick: k, from: rot, dur: L3.reduce || P.length === 1 ? 0 : w.fast ? 650 : 1500, onFrame(r) { if (w === me) { rot = r % (Math.PI * 2); wheel(); } }, onDone(r) { if (w !== me) return; rot = r % (Math.PI * 2); wheel(k); w.busy = 0; w.t[i].push(cid); w.left = w.left.filter((c) => c !== cid); room().push(); cards(); fly(cid); const full = w.t[i].length >= w.size[i], c = pl(w.t[i][0]);
+        cap(full ? `<span><b>Team ${i + 1}</b> is set</span>` : `${face(c, 58)}<span><b>${esc(last(c))}</b>, spin for Team ${i + 1}</span>`); tid = setTimeout(step, w.fast ? 150 : now() < 0 ? 1600 : full ? 1300 : c.bot ? 800 : 7000); } }); };
+    // the face goes from the top of the wheel to its place on the team
+    const fly = (cid) => { const s = [...el.querySelectorAll('[data-c1]')].find((x) => x.dataset.c1 === cid), nd = el.querySelector('.d250-needle'); if (!s || !nd || L3.reduce) return; const a = s.getBoundingClientRect(), b = nd.getBoundingClientRect(), z = (el.getBoundingClientRect().width / 1600) || 1; s.animate([{ transform: `translate(${(b.left + b.width / 2 - a.left - a.width / 2) / z}px, ${(b.top + 60 * z - a.top) / z}px) scale(2.1)` }, { transform: 'none' }], { duration: w.fast ? 260 : 560, easing: 'cubic-bezier(.3,.7,.2,1)' }); };
+    const finish = () => { clearTimeout(tid); const P = pool(); P.forEach((c) => w.t.slice().sort((a, b) => a.length - b.length)[0].push(c)); room().done['x-teams'] = { t: w.t.filter((t) => t.length), spun: 1 }; w = null; room().save(); room().push(); };
+    // ---- the finished teams: tap two faces to trade them
     const paint = (still) => { const t = teams();
-      el.innerHTML = head('For the rest of today', 'You\'re in a team') + `<div class="abs cht tmp ${t.length > 6 ? 'lots' : ''}" data-stay>${t.map((tm, i) => `<section class="in" style="--d:${0.1 + i * 0.07}"><h3>Team ${i + 1}</h3><div>${tm.map((p) => `<button type="button" data-cid="${esc(p.cid)}" class="${sel === p.cid ? 'on' : ''}">${face(p, 84)}<b${last(p).length > 10 ? ' style="font-size:14px"' : ''}>${esc(last(p))}</b></button>`).join('')}</div></section>`).join('') || '<p class="sub">Nobody has joined yet. Add test players on the join slide to try this.</p>'}</div>
-        <div class="abs how3">${[['Different phones', 'Your phone shows you things your team can\'t see.'], ['Say it out loud', 'Don\'t pass your phone around.'], ['Take turns leading', 'A different person locks in each decision.']].map(([a, b], i) => `<p data-c="${i + 1}"><i>${i + 1}</i><b>${a}</b>${b}</p>`).join('')}</div><div class="abs mixb" data-stay><button type="button">Mix them again</button></div>`;
+      el.innerHTML = head('For the rest of today', 'These are your teams') + `<div class="abs cht tmp ${t.length > 6 ? 'lots' : ''}" data-stay>${t.map((tm, i) => `<section class="in" style="--d:${0.1 + i * 0.07}"><h3>Team ${i + 1}</h3><div>${tm.map((p) => `<button type="button" data-cid="${esc(p.cid)}" class="${sel === p.cid ? 'on' : ''}">${face(p, 84)}<b${last(p).length > 10 ? ' style="font-size:14px"' : ''}>${esc(last(p))}</b></button>`).join('')}</div></section>`).join('')}</div>
+        <div class="abs how3">${[['Different phones', 'Your phone shows you things your team can\'t see.'], ['Say it out loud', 'Don\'t pass your phone around.'], ['Take turns leading', 'A different person locks in each decision.']].map(([a, b], i) => `<p data-c="${i + 1}"><i>${i + 1}</i><b>${a}</b>${b}</p>`).join('')}</div><div class="abs mixb" data-stay><button type="button">Spin again</button></div>`;
       if (still) quiet(el);
-      el.querySelectorAll('[data-cid]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const c = b.dataset.cid; if (!sel) sel = c; else { const d = room().done['x-teams'], at = (x) => { const i = d.t.findIndex((t) => t.includes(x)); return [i, d.t[i].indexOf(x)]; }, [a, i] = at(sel), [z, j] = at(c); d.t[a][i] = c; d.t[z][j] = sel; sel = null; room().save(); room().push(); } redo(); }; });
-      el.querySelector('.mixb button').onclick = (e) => { e.stopPropagation(); e.target.blur(); room().done['x-teams'] = { t: deal(room().list().map((p) => p.cid)) }; sel = null; room().save(); room().push(); redo(); }; };
-    let api = null, n = 0; const redo = () => { paint(1); api = deck().S.clicky(el); for (let i = 0; i < n; i++) api.next(); }; paint(); api = deck().S.clicky(el);
-    return { enter() { deck().S.game({ view, msg() {}, over: () => true }); }, room: () => { const s = JSON.stringify(teams().map((t) => t.map((p) => p.cid))); if (s !== el.dataset.s) { el.dataset.s = s; redo(); } }, next() { const r = api.next(); if (r) n++; return r; } };
+      el.querySelectorAll('[data-cid]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const c = b.dataset.cid; if (!sel) sel = c; else { const d = D(), at = (x) => { const i = d.t.findIndex((t) => t.includes(x)); return [i, d.t[i].indexOf(x)]; }, [a, i] = at(sel), [z, j] = at(c); d.t[a][i] = c; d.t[z][j] = sel; sel = null; room().save(); room().push(); } redo(); }; });
+      el.querySelector('.mixb button').onclick = (e) => { e.stopPropagation(); delete room().done['x-teams']; sel = null; n = 0; api = null; room().save(); room().push(); lobby(); }; };
+    const redo = (go) => { paint(!go); api = deck().S.clicky(el); for (let i = 0; i < n; i++) api.next(); }, key = () => JSON.stringify(teams().map((t) => t.map((p) => p.cid)));
+    made() ? redo(1) : lobby();
+    return { enter() { deck().S.game({ view, msg, over: () => made() }); }, leave() { if (w) finish(); clearTimeout(tid); }, room() { if (w) return; if (!made()) { if (el.querySelector('.whl')) { wheel(); cards(); } return; } if (!api) return; const s = key(); if (s !== el.dataset.s) { el.dataset.s = s; redo(); } },
+      next() { if (w) { step(); return true; } if (!made()) return begin(); if (!api) { redo(1); return true; } const r = api.next(); if (r) n++; return r; } };
   }
 
   // ====================================================================== a board the whole team fills in: match every row to a choice
@@ -118,5 +143,5 @@
       next() { if (!teams().length || st === 'done') return false; if (st === 'read') start(); else go(st === 'talk' ? 'show' : 'done'); return true; } };
   }; }
 
-  Object.assign(L3, { pickTeams, people, heard, found, knows, known, ansOf, needs, habits, write, texts, decide, votes, DC, PART, parts, team, faces });
+  Object.assign(L3, { timer, chips, store, pickTeams, people, heard, found, knows, known, ansOf, needs, habits, write, texts, decide, votes, DC, PART, parts, team, faces });
 })();
