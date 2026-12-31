@@ -91,7 +91,7 @@
   let ofs = 0;
   function office(app, g, msg) {
     if (window.AFASOffice) return AFASOffice.phone(app, g, (m) => net.send(m));
-    if (!ofs) { ofs = 1; (async () => { const d = '../communication/'; if (!window.SQUADRON) await load('../squadron/squadron.js?v=8'); await load(d + 'office-data.js?v=1'); await load(d + 'office-phone.js?v=2'); render(); })().catch(() => { ofs = 0; }); }
+    if (!ofs) { ofs = 1; (async () => { const d = '../communication/'; if (!window.SQUADRON) await load('../squadron/squadron.js?v=8'); await load(d + 'office-data.js?v=1'); await load(d + 'office-phone.js?v=3'); render(); })().catch(() => { ofs = 0; }); }
     msg('Getting your desk ready', 'One second.');
   }
 

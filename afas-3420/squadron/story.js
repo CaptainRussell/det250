@@ -4,6 +4,8 @@
  * they picked there. storm: lesson 2's decision, calls and answer. */
 window.AFASStory = (function () {
   'use strict';
-  const KEY = 'd250-3420-story-v1', read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+  const REAL = 'd250-3420-story-v1', KEY = /[?&]practice=1/.test(location.search) ? 'd250-3420-practice-story' : REAL, read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+  // practice mode (../practice/) plays on a copy, so a practice run never changes what the class decided
+  try { if (KEY !== REAL && !localStorage.getItem(KEY) && localStorage.getItem(REAL)) localStorage.setItem(KEY, localStorage.getItem(REAL)); } catch (e) {}
   return { get: (k) => read(KEY)[k], set(k, v) { const s = read(KEY); s[k] = v; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} } };
 })();
