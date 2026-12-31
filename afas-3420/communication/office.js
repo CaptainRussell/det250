@@ -105,13 +105,6 @@
     el.innerHTML = head(K, did() ? `You finished ${n} of ${R.length} goals` : 'The six that mattered most') + `<p class="abs ofq in" style="--d:.2">These six mattered most. Only the person who had each one knew that.</p><div class="abs ofm">${G.map((g, i) => { const [c, t] = state(g), h = hold(g.who)[0]; return `<section class="in" style="--d:${0.25 + i * 0.07}"><img src="${pc(g.who)}" alt=""><div><b>${nm(g.who)}${h ? `<em>${face(h, 40)}</em>` : ''}</b><span>${they(g.goal)}</span></div><p class="${c}" data-c="${i + 1}">${t}</p></section>`; }).join('')}</div>`;
     return deck().S.clicky(el);
   }
-  function stuck(el) {
-    const d = did() ? D() : null, A = Object.keys(O.CAN).map((r) => { const got = d ? d.m.filter((m) => m.k === 'req' && m.to === r).length : 0, left = d ? O.GOAL.filter((g) => ['wait', 'late'].includes(dn(g).st) && dn(g).n && g.route[dn(g).s] === r && d.m.some((m) => m.i === dn(g).m && m.to === r) && !d.m.some((m) => m.k === 'back' && m.id === g.id && m.i > dn(g).m)).length : 0; return { r, got, left }; }).sort((a, b) => b.got - a.got).slice(0, 5), top = Math.max(1, ...A.map((a) => a.got));
-    const B = Array.from({ length: 10 }, (_, i) => (d ? O.GOAL.filter((g) => dn(g).st === 'done' && Math.min(9, Math.floor((dn(g).at - O.T0) / 15)) === i).length : 0)), mb = Math.max(1, ...B);
-    el.innerHTML = head(K, 'Where did it get stuck?') + `<div class="abs ofu"><div><h3>Goals finished every 15 minutes</h3><div class="oby">${B.map((n, i) => `<i class="in" style="--d:${0.2 + i * 0.05}"><b>${n || ''}</b><u style="height:${n / mb * 330}px"></u><small>${i % 2 ? '' : O.hh(O.T0 + i * 15)}</small></i>`).join('')}</div></div>
-      <div data-c="1"><h3>The busiest approvers</h3>${A.map((a) => { const h = hold(a.r)[0]; return `<p><img src="${pc(a.r)}" alt=""><span><b>${nm(a.r)}${h ? `<em>${face(h, 36)}</em>` : ''}</b><i><u style="width:${a.got / top * 100}%"></u></i><small>${a.got} request${a.got === 1 ? '' : 's'}${a.left ? `, ${a.left} never answered` : ''}</small></span></p>`; }).join('')}</div></div>`;
-    return deck().S.clicky(el);
-  }
   // their own requests: the ones that went through the first time, and the ones that came back
   function wrote(el) {
     const d = did() ? D() : { m: [] }, hum = (r) => hold(r).some((p) => !p.bot), rq = d.m.filter((m) => m.k === 'req' && !m.up), pickd = (f) => rq.filter(f).sort((a, b) => hum(b.f) - hum(a.f)).slice(0, 3);
@@ -123,5 +116,5 @@
   }
   // for the last slide on each phone
   const mine = (cid) => { const d = D(); if (!did() || !d.as[cid]) return []; const r = d.as[cid], G = O.GOAL.filter((g) => g.who === r); return [{ p: `One busy afternoon: you were ${nm(r)}`, a: `You sent ${d.m.filter((m) => m.f === r && !m.up).length} messages.`, rows: G.map((g) => [g.goal, state(g)[1], '']) }]; };
-  L3.office = { play: office, how, mattered, stuck, wrote, mine };
+  L3.office = { play: office, how, mattered, wrote, mine };
 })();
