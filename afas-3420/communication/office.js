@@ -21,7 +21,7 @@
   const they = (t) => t.replace(/\byourself\b/g, 'themselves').replace(/\byour\b/g, 'their').replace(/\byou\b/g, 'they');
 
   function office(el) {
-    let st = 'lobby', ends = 0, t0 = 0, tk = 0, pT = 0, T = [], shown = {}, ask = {}, told = {}; const secs = () => D().secs, rate = () => secs() * 1000 / (O.T1 - O.T0), now = () => (st === 'go' ? Math.min(O.T1, O.T0 + (Date.now() - t0) / rate()) : st === 'over' ? D().end || O.T1 : O.T0), later = (s, f) => T.push(setTimeout(() => st === 'go' && f(), s * 1000));
+    let st = 'lobby', ends = 0, t0 = 0, pz = 0, tk = 0, pT = 0, T = [], shown = {}, ask = {}, told = {}; const secs = () => D().secs, gone = () => (pz || Date.now()) - t0, rate = () => secs() * 1000 / (O.T1 - O.T0), now = () => (st === 'go' ? Math.min(O.T1, O.T0 + gone() / rate()) : st === 'over' ? D().end || O.T1 : O.T0), later = (s, f) => T.push({ at: gone() + s * 1000, f });   // beat runs these, so a pause holds them too
     if (D() && D().end) st = 'over'; else deal();
     const down = () => O.EVENT.filter((e) => e.down && now() >= O.min(e.at) && now() < O.min(e.until)).map((e) => e.down);
     const push = () => { clearTimeout(pT); pT = setTimeout(() => { room().save(); room().push(); }, 350); };
@@ -29,7 +29,7 @@
     // ---- what one phone shows
     const view = (cid) => { const r = roleOf(cid), d = D(), t = now(), out = (m) => ({ i: m.i, f: m.f, to: m.to, b: m.b, k: m.k, id: m.id, at: O.hh(m.s) });
       const wait = O.GOAL.filter((g) => d.g[g.id].st === 'wait' && g.route[d.g[g.id].s] === r).map((g) => { const m = d.m.find((x) => x.i === d.g[g.id].m); return { i: m.i, f: g.who, b: m.b, id: g.id, s: d.g[g.id].s, nx: g.route[d.g[g.id].s + 1], at: O.hh(m.s) }; }).sort((a, b) => a.i - b.i);
-      const by = {}; RO.forEach((x) => { const h = hold(x).filter((p) => !p.bot); if (h.length && !auto(x)) by[x] = h.map((p) => last(p).slice(0, 18)).join(', '); }); const v = { k: 'of', by, st, run: d.run, me: r, cc: cc(), sys: O.ROLE[r], down: down(), left: d.left[r], now: Math.round(t * 10) / 10, rate: Math.round(rate()), with: hold(r).filter((p) => p.cid !== cid).map((p) => p.name).join(' and '), goals: st === 'lobby' ? [] : O.GOAL.filter((g) => g.who === r && on(g, t)).map((g) => [g.id, d.g[g.id].s, d.g[g.id].st, d.g[g.id].n]), wait, box: d.m.filter((m) => m.f === r || m.to === r || (m.to === 'all' && m.f !== r)).slice(-30).reverse().map(out) };
+      const by = {}; RO.forEach((x) => { const h = hold(x).filter((p) => !p.bot); if (h.length && !auto(x)) by[x] = h.map((p) => last(p).slice(0, 18)).join(', '); }); const v = { k: 'of', by, st, run: d.run, me: r, cc: cc(), sys: O.ROLE[r], down: down(), left: d.left[r], pz: pz ? 1 : 0, now: Math.round(t * 10) / 10, rate: Math.round(rate()), with: hold(r).filter((p) => p.cid !== cid).map((p) => p.name).join(' and '), goals: st === 'lobby' ? [] : O.GOAL.filter((g) => g.who === r && on(g, t)).map((g) => [g.id, d.g[g.id].s, d.g[g.id].st, d.g[g.id].n]), wait, box: d.m.filter((m) => m.f === r || m.to === r || (m.to === 'all' && m.f !== r)).slice(-30).reverse().map(out) };
       while (v.box.length > 6 && JSON.stringify(v).length > 9500) v.box.pop(); return v; };
     const msg = (cid, m) => { const r = roleOf(cid), b = String(m.b || '').replace(/\s+/g, ' ').trim().slice(0, 220); if (st !== 'go' || m.go !== 'of') return; act(r, m.do, m.to, m.id, b); };
 
@@ -61,12 +61,12 @@
       if (auto(W)) later(rnd(4, 9), () => reply(W, g.who, `${s[1]}.`)); push(); tally(); };
 
     // ---- the clock, and what changes at 1400, 1420 and 1500
-    const start = () => { const was = D(); deal(); Object.assign(D(), { secs: was.secs, as: was.as, off: was.off }); st = 'go'; t0 = Date.now(); ask = {}; told = {}; shown = {}; paint(); deck().S.game({ view, msg, over: () => false });
+    const start = () => { const was = D(); deal(); Object.assign(D(), { secs: was.secs, as: was.as, off: was.off }); st = 'go'; t0 = Date.now(); pz = 0; T = []; ask = {}; told = {}; shown = {}; paint(); deck().S.game({ view, msg, over: () => false });
       O.GOAL.forEach((g) => { if (!g.at) later(secs() * (g.big ? rnd(0.01, 0.2) : rnd(0.02, 0.75)), () => work(g)); }); tk = setInterval(beat, 500); };
-    const beat = () => { const t = now(), c = el.querySelector('.ofk'); if (c) { c.textContent = O.hh(t); const n = Math.max(0, Math.ceil((secs() * 1000 - (Date.now() - t0)) / 1000)); el.querySelector('.ofs').textContent = `${L3.clock(n)} left`; c.classList.toggle('low', n <= 30); }
+    const beat = () => { if (pz) return; const due = T.filter((x) => x.at <= gone()); T = T.filter((x) => x.at > gone()); due.forEach((x) => { if (st === 'go') x.f(); }); const t = now(), c = el.querySelector('.ofk'); if (c) { c.textContent = O.hh(t); const n = Math.max(0, Math.ceil((secs() * 1000 - gone()) / 1000)); el.querySelector('.ofs').textContent = `${L3.clock(n)} left`; c.classList.toggle('low', n <= 30); }
       O.EVENT.forEach((e, i) => { if (!shown[i] && t >= O.min(e.at)) { shown[i] = 1; if (e.add) D().left[e.tell] += e.add; const m = { i: D().m.length + 1, f: e.tell === 'cc' ? 'frank' : e.tell || 'dunn', to: e.tell || 'all', b: e.text, k: 'news', s: Math.floor(t) }; D().m.push(m); if (e.tell === 'cc') later(4, () => work(O.by.frank)); push(); news(e); } if (e.until && !shown['u' + i] && t >= O.min(e.until)) { shown['u' + i] = 1; push(); } });
       O.GOAL.forEach((g) => { const s = D().g[g.id]; if (g.due && s.st !== 'done' && s.st !== 'late' && t > O.min(g.due)) { s.st = 'late'; push(); tally(); } }); if (t >= O.T1) stop(); };
-    const stop = () => { clearInterval(tk); clearTimeout(pT); T.forEach(clearTimeout); T = []; if (st !== 'go') return; const e = Math.floor(now()); st = 'over'; D().end = e; room().save(); paint(); room().push(); deck().S.game({ view, msg, over: () => true }); };
+    const stop = () => { clearInterval(tk); clearTimeout(pT); T = []; if (st !== 'go') return; const e = Math.floor(now()); st = 'over'; pz = 0; D().end = e; room().save(); paint(); room().push(); deck().S.game({ view, msg, over: () => true }); };
 
     // ---- the big screen
     const COL = { note: '#7ea6e8', req: 'var(--gold)', yes: 'var(--green)', back: 'var(--red)' };
@@ -83,8 +83,12 @@
       const ag = el.querySelector('.agn'); if (ag) ag.onclick = (e) => { e.stopPropagation(); const s = D().secs; deal(); D().secs = s; st = 'lobby'; paint(1); deck().S.game({ view, msg, over: () => st === 'over' }); };
       el.querySelectorAll('[data-min]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); D().secs = b.dataset.min * 60; paint(1); }; });
       // tap somebody whose phone died and the computer covers them; tap again to give it back
-      el.querySelectorAll('[data-r]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); b.blur(); const r = b.dataset.r; if (st === 'over' || !hold(r).some((p) => !p.bot)) return; if (D().off[r]) delete D().off[r]; else { D().off[r] = 1; O.GOAL.filter((g) => D().g[g.id].st === 'wait' && g.route[D().g[g.id].s] === r).forEach(desk); } tally(); push(); }; }); };
-    return { enter() { paint(); deck().S.game({ view, msg, over: () => st === 'over' }); }, leave() { stop(); }, room() { if (st !== 'lobby') return; const l = room().list(), a = D().as; if (l.length !== Object.keys(a).length || l.some((p) => !a[p.cid])) { Object.keys(a).forEach((c) => { if (!l.some((p) => p.cid === c)) delete a[c]; }); l.slice().sort((x, y) => !!x.bot - !!y.bot).forEach((p) => roleOf(p.cid)); l.forEach((p) => roleOf(p.cid)); paint(1); room().push(); } },
+      el.querySelectorAll('[data-r]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); b.blur(); const r = b.dataset.r; if (st === 'over' || !hold(r).some((p) => !p.bot)) return; if (D().off[r]) delete D().off[r]; else { D().off[r] = 1; tend(r); } tally(); push(); }; }); };
+    // the computer just took somebody over: it answers what's waiting on them and picks up their goals
+    const tend = (r) => { if (st !== 'go' || !auto(r)) return; O.GOAL.forEach((g) => { const s = D().g[g.id]; if (s.st === 'wait' && g.route[s.s] === r) desk(g); if (g.who !== r || !on(g, now())) return; if (s.st === 'new') later(rnd(3, 40), () => work(g)); if (s.st === 'back') later(rnd(5, 15), () => act(r, 'req', 0, g.id, good(g))); }); };
+    // practice mode (../practice/) holds the clock and hands people to the computer
+    const live = { get st() { return st; }, get paused() { return !!pz; }, pause(v) { if (st !== 'go' || !!v === !!pz) return; if (v) pz = Date.now(); else { t0 += Date.now() - pz; pz = 0; } const s = el.querySelector('.ofs'); if (v && s) s.textContent = 'Paused'; push(); }, tend, role: roleOf };
+    return { enter() { L3.office.live = live; paint(); deck().S.game({ view, msg, over: () => st === 'over' }); }, leave() { stop(); L3.office.live = null; }, room() { if (st !== 'lobby') return; const l = room().list(), a = D().as; if (l.length !== Object.keys(a).length || l.some((p) => !a[p.cid])) { Object.keys(a).forEach((c) => { if (!l.some((p) => p.cid === c)) delete a[c]; }); l.slice().sort((x, y) => !!x.bot - !!y.bot).forEach((p) => roleOf(p.cid)); l.forEach((p) => roleOf(p.cid)); paint(1); room().push(); } },
       next() { if (st === 'lobby') { if (!room().list().length) return false; start(); return true; } if (st === 'go') { if (Date.now() - ends < 5000) stop(); else { ends = Date.now(); const w = el.querySelector('.ofw'); w.textContent = 'Click again to end it early.'; } return true; } return false; } };
   }
 

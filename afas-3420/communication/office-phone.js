@@ -24,7 +24,7 @@ window.AFASOffice = (function () {
   const id = (r) => (r === 'cc' ? G.cc : r), P = (r) => Q.people[id(r)], nm = (r) => (r === 'all' ? 'everyone' : `${P(r).rank} ${P(r).last}`), pic = (r) => '../squadron/art/' + Q.pic(id(r));
   const gst = (g) => { const s = G.goals.find((x) => x[0] === g.id) || [g.id, 0, 'new', 0]; return { step: s[1], st: s[2], n: s[3] }; };
   const mine = () => G.goals.map((x) => O.by[x[0]]), can = () => O.CAN[G.me], known = (s) => (s[3] ? `<b class="q">${O.SYS[s[3]].name}</b>` : `<b>${esc(s[1])}</b>`);
-  const clock = () => { const e = $('.ofh time'); if (e && G) e.textContent = O.hh(G.st === 'go' ? Math.min(O.T1, G.now + (Date.now() - at) / G.rate) : G.now); };
+  const clock = () => { const e = $('.ofh time'); if (e && G) e.textContent = O.hh(G.st === 'go' && !G.pz ? Math.min(O.T1, G.now + (Date.now() - at) / G.rate) : G.now); };
 
   function goals() {
     if (!G.goals.length) return `<h1>You're ${nm(G.me)}</h1><p>${esc(P(G.me).title)}. ${G.st === 'over' ? '' : 'Your goals show up when the clock starts. Look around until then.'}</p>${can() ? `<div class="info"><small>You approve</small>${esc(can().what)}</div>` : ''}<div class="info"><small>You can open</small>${G.sys.map((s) => O.SYS[s].name).join(' and ')}</div>`;

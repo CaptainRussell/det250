@@ -111,7 +111,7 @@
     const scene = backdrop(stage, L.photos || PHOTOS.slice(0, 5));
 
     // ====================================================================== the room
-    const KEY = 'd250-3420-room-' + L.id;
+    const KEY = (/[?&]practice=1/.test(location.search) ? 'd250-3420-practice-' : 'd250-3420-room-') + L.id;   // practice mode (../practice/) never touches the real class
     const ROOM = (function () {
       const saved = store.get(KEY) || {}, A = 'ABCDEFGHJKMNPQRSTUVWXYZ', D = '23456789', r = (s) => s[Math.floor(Math.random() * s.length)];
       const R = { code: saved.code || r(A) + r(D) + r(A) + r(A), players: saved.players || {}, done: saved.done || {}, spoken: saved.spoken || [], q: null, phase: null, opened: 0, status: 'off', listeners: [] };
