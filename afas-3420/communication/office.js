@@ -1,4 +1,4 @@
-/* One busy afternoon at the 250th (Captain Russell, 31 Dec 2026): every cadet is one member of the squadron, 1330 to 1600 in 12 minutes. They have goals only
+/* One busy afternoon at the 250th (Captain Russell, 31 Dec 2026): every cadet is one member of the squadron, 1330 to 1600 in 8 minutes. They have goals only
  * other people can approve, need facts that sit in systems somebody else can open, and there isn't enough money, time or people for all of it.
  * office-data.js holds the roles and goals and office-phone.js draws the phones. This runs it, and draws the big screen and the three results slides.
  * The computer covers any role nobody plays, and anyone whose phone goes quiet for a minute. It reads a request for the things that approver asks about.
@@ -13,7 +13,7 @@
   // who the computer covers: nobody there, a test player, somebody who's gone quiet, or a role Captain Russell handed over by tapping it
   const auto = (r) => r === 'frank' || !!D().off[r] || !hold(r).some((p) => !p.bot && (LOCAL || Date.now() - (p.seen || 0) < 60000));
   const cast = () => { const l = room().list(), a = {}; mix(l.filter((p) => !p.bot)).concat(mix(l.filter((p) => p.bot))).forEach((p, i) => { a[p.cid] = RO[i % RO.length]; }); return a; };
-  const deal = () => { const d = room().done['x-of'] = { run: Date.now().toString(36), secs: 720, as: cast(), off: {}, g: {}, m: [], left: {} }; O.GOAL.forEach((g) => { d.g[g.id] = { s: 0, st: 'new', n: 0 }; }); Object.keys(O.CAN).forEach((r) => { if (O.CAN[r].cap != null) d.left[r] = O.CAN[r].cap; }); room().save(); return d; };
+  const deal = () => { const d = room().done['x-of'] = { run: Date.now().toString(36), secs: 480, as: cast(), off: {}, g: {}, m: [], left: {} }; O.GOAL.forEach((g) => { d.g[g.id] = { s: 0, st: 'new', n: 0 }; }); Object.keys(O.CAN).forEach((r) => { if (O.CAN[r].cap != null) d.left[r] = O.CAN[r].cap; }); room().save(); return d; };
   // a role stays yours; somebody new gets an empty one, then one a test player has, then shares the one with the fewest people
   const roleOf = (cid) => { const d = D(); if (!d.as[cid]) { const p = room().players[cid] || {}, few = () => RO.slice().sort((x, y) => hold(x).length - hold(y).length)[0]; let r = RO.find((x) => !hold(x).length); if (!r && !p.bot) { r = RO.find((x) => hold(x).every((q) => q.bot)); if (r) hold(r).forEach((q) => { delete d.as[q.cid]; }); } d.as[cid] = r || few(); } return d.as[cid]; };
   const on = (g, t) => !g.at || t >= O.min(g.at);

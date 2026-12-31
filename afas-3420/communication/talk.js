@@ -1,6 +1,6 @@
 /* Lesson 3's story in one place: Alpha Flight goes to 12-hour shifts, and the class is Capt Mercer. The deck and the phones both read it.
- * AFASTalk.run({cc, how, first, snow, ex, found}) works out how the 60 days go: the same four outcomes for every version, in the same order.
- *   how, first, snow: the index of the class's pick (HOW, FIRST, SNOW); ex: the two people MSgt Banks makes room for; found: who the class got the
+ * AFASTalk.run({cc, how, first, ex, found}) works out how the 60 days go: the same four outcomes for every version, in the same order.
+ *   how, first: the index of the class's pick (HOW, FIRST); ex: the two people MSgt Banks makes room for; found: who the class got the
  *   real answer from while listening. Each team's own picks run through it too. After a change, run node afas-3420/communication/odds.cjs: it should stay hard to get all four.
  */
 (function (root) {
@@ -21,7 +21,6 @@
     { id: 'long', short: 'Wants to stay on nights', first: 'Okay.', real: 'I\'d take nights for all 60 days. I like nights. Nobody asked me.', need: 'Wants nights for all 60 days', yes: 'Kept nights for all 60 days, so Marsh could stay on days.', no: 'Got moved to days. She would\'ve stayed on nights if somebody had asked.' }];
   const HOW = [['Everyone together, in person', 'Both crews in one room, one time'], ['One crew at a time', 'Day crew in the morning, night crew at 1800'], ['MSgt Banks tells them', 'You ask him to pass it along'], ['A group text', 'Everyone gets it at once, tonight']];
   const FIRST = [['The facts', 'I\'ll start with what\'s changing and when.'], ['The reason', 'The intruder left other ways back into the network. Somebody has to watch until every one of them is closed.'], ['Their families', 'I know some of you have a lot going on at home, so I want to start there.'], ['A joke', 'Okay, funny story.']];
-  const SNOW = [['Blame the commander', 'It wasn\'t my idea. Take it up with the boss.'], ['Back the decision and say why', 'The commander made the call and I agree with it. Here\'s why.'], ['Say it was yours', 'It was mine. Blame me.'], ['Say you\'ll find out', 'I don\'t know who picked these hours. I\'ll find out and tell you by tomorrow.']];
   const DECOY = ['Moving out of state in March', 'Wants to leave'];
   // what each phone on a team knows for a decision and the others don't: [who said it, what they said]. True for the commander they hired.
   const CARDS = {
@@ -29,7 +28,6 @@
       c === 'price' ? ['nash', 'The night crew heard it\'s for a year. The day crew heard six months.'] : ['long', 'I\'m not saying anything in front of the whole flight. Ask me when it\'s just a few of us.']],
     first: (c) => [{ hayes: ['nash', 'We all got the hours and the dates. What\'s it for?'], cole: ['hunt', 'So where do I sign up? I heard they want volunteers.'], price: ['nash', 'Is it really for a year? That\'s what I heard.'] }[c], ['ford', 'I\'ve got kids. A few of us do. That\'s what we\'ll be thinking about.'],
       ['banks', 'Whatever you leave out, they\'ll make up on their own.'], ['cruz', 'Colonel Frank has never laughed at a joke in a meeting. I\'ve kept track.']],
-    snow: () => [['mills', 'Everybody knows the commander made this call.'], ['cruz', 'Anything you say about the commander gets back to the commander by lunch.'], ['lind', 'Snow isn\'t mad. She wants to know the reason.'], ['banks', 'If you tell her you\'ll find out, she\'ll be at your door at 0700.']],
     ex: () => [['cruz', 'Webb and Marsh are the two we can\'t cover for. If either one misses a shift, somebody stays late.'], ['nash', 'The night crew watches how you treat Diaz.'], ['banks', 'If somebody works nights the whole time, somebody else can stay on days.'], ['quinn', 'We can\'t fix it for all six. Who\'s in the most trouble if we don\'t?']] };
   const OUT = ['The message', 'Their trust', 'Life at home', 'The shifts'];
   const by = (id) => PEOPLE.find((p) => p.id === id);
@@ -41,15 +39,14 @@
     const msg = o.how === 2 ? 'MSgt Banks told three people, and they told everyone else. Three people showed up on the wrong day.'
       : o.first === 3 ? 'People remember the joke. Four of them asked what day it starts.'
       : o.cc === 'price' && o.how === 1 ? 'The rumor got to the night crew before you did. Some of them still think it\'s for a year.'
-      : c.fix != null && o.first !== c.fix ? c.why
-      : o.snow === 3 && o.first !== 1 && o.cc !== 'price' ? 'They know the hours, but nobody could say where they came from.' : '';
+      : c.fix != null && o.first !== c.fix ? c.why : '';
     const trust = o.how === 2 ? 'They heard it from somebody else and wondered why you didn\'t tell them yourself.' : o.how === 3 ? 'Nobody could ask you anything, so they asked each other.'
-      : o.first === 3 ? 'You opened with a joke about 60 days of nights. Nobody laughed.' : o.snow === 0 ? 'You blamed the commander, and by lunch the commander had heard about it.'
-      : o.snow === 2 ? 'You said it was yours. Everybody knew it wasn\'t.' : !(has('diaz') || o.first === 2) ? 'TSgt Diaz has been waiting on an answer since last summer, and the night crew noticed.' : '';
+      : o.first === 3 ? 'You opened with a joke about 60 days of nights. Nobody laughed.'
+      : !(has('diaz') || o.first === 2) ? 'TSgt Diaz has been waiting on an answer since last summer, and the night crew noticed.' : '';
     const n = help.length, w = has('webb'), m = has('marsh');
     return { help, all, four: [
       [!msg, msg || 'Everyone knew when it started, how long it lasted and why.'],
-      [!trust, trust || (o.snow === 3 ? 'You said you\'d find out, and you did. People still bring you their problems.' : 'They didn\'t love the news, but they believed you.')],
+      [!trust, trust || 'They didn\'t love the news, but they believed you.'],
       [n >= 4, n >= 4 ? `${['Four of the six', 'Five of the six', 'All six'][n - 4]} kept what mattered at home.` : `Only ${['none', 'one', 'two', 'three'][n]} of the six kept what mattered at home.`],
       [w && m, w && m ? 'Every shift was covered for all 60 days.' : !w && !m ? 'SrA Webb and SSgt Marsh missed seven shifts between them, and the crews covered.' : !w ? 'SrA Webb missed four shifts after her sitter quit.' : 'SSgt Marsh missed three shifts the week of the surgery.']],
       people: PEOPLE.map((p) => [p.id, has(p.id), p.id === 'park' && o.cc === 'hayes' ? 'Had the dates in writing, so he moved his class online.' : has(p.id) ? p.yes : p.no]) };
@@ -58,5 +55,5 @@
   const pairs = (o) => { const c = covered(o), l = PEOPLE.map((p) => p.id).filter((x) => !c.includes(x)), r = []; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) r.push([l[i], l[j]]); return r; };
   const good = (o) => run(o).four.filter((x) => x[0]).length;
   const best = (o) => pairs(o).map((ex) => [good({ ...o, ex }), ex]).sort((a, b) => b[0] - a[0])[0];
-  root.AFASTalk = { START, CC, PEOPLE, HOW, FIRST, SNOW, DECOY, CARDS, OUT, by, covered, run, pairs, good, best };
+  root.AFASTalk = { START, CC, PEOPLE, HOW, FIRST, DECOY, CARDS, OUT, by, covered, run, pairs, good, best };
 })(typeof window === 'undefined' ? globalThis : window);
