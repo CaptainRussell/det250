@@ -58,10 +58,12 @@
     const bot = `<div class="mebot"><div class="me"><img src="${esc(AFASChars.src(S.me.char))}" alt=""><span>${esc(S.me.name)}</span></div></div>`, msg = (a, b) => { app.innerHTML = `<div class="wait"><div class="big">${a}</div><p>${b}</p></div>${bot}`; };
     if (g.k === 'tb') return tb(app, g, msg, bot);
     if (g.k === 'say') return msg(esc(g.a), g.b ? esc(g.b) : '');
-    if (g.k === 'ch') return ch(app, g, bot);
+    if (g.k === 'sp') { app.innerHTML = `<h1>You start Team ${g.n}</h1><p>${g.with.length ? 'You have:' : 'Spin the wheel to find out who\'s with you.'}</p>${crew(g.with)}<button class="big-btn spinit" id="sp"${g.busy ? ' disabled' : ''}>${g.busy ? 'Spinning' : 'Spin the wheel'}</button>${bot}`; $('#sp').onclick = () => { $('#sp').disabled = true; net.send({ t: 'g', go: 'spin' }); }; return; }
+    if (g.k === 'em') return inbox(app, g);
+    if (g.k === 'cu') return cutdown(app, g);
     if (g.k === 'md') return mood(app, g, bot);
     if (g.k === 'ls') return talk(app, g, bot);
-    if (g.k === 'tm') { app.innerHTML = `<h1>You're on Team ${g.n}</h1><p>Go sit with:</p>${crew(g.with)}${bot}`; return; }
+    if (g.k === 'tm') { app.innerHTML = `<h1>You're on Team ${g.n}</h1><p>${g.with.length ? 'Go sit with:' : 'Your teammates are next.'}</p>${crew(g.with)}${bot}`; return; }
     if (g.k === 'bd') return shared(app, g);
     if (g.k === 'wr') return write(app, g, bot);
     if (g.k === 'dc') return decide(app, g);
@@ -95,18 +97,6 @@
     $$('[data-tb]').forEach((b) => { b.onclick = () => { tbi = +b.dataset.tb; render(); }; }); $('#tbl').onclick = () => { if (tbi != null) net.send({ t: 'g', go: 'tb', v: tbi }); };
   }
 
-  // lesson 3, pass it down (../communication/games.js): read a message, then type it again from memory. What's typed goes over as they type, so a late one still counts.
-  let ct = {}, cT = 0;
-  const left = (end, box) => { clearInterval(cT); const f = () => { const e = $(box); if (!e) return clearInterval(cT); e.textContent = Math.max(0, Math.ceil((end - Date.now()) / 1000)); }; f(); cT = setInterval(f, 250); };
-  function ch(app, g, bot) {
-    const key = g.r + g.st; if (ct.key !== key) ct = { key, end: Date.now() + g.s * 1000, w: ct.r === g.r ? ct.w : '', r: g.r };
-    if (g.st === 'read') { app.innerHTML = `<h1>${g.r ? esc(g.from) + ' sent you this' : 'Read this carefully'}</h1><div class="info msgin">${esc(g.text)}</div><p class="gsay">It goes away in <b id="cs"></b> seconds. Then you type it from memory for ${esc(g.to)}.</p>${bot}`; left(ct.end, '#cs'); return; }
-    if (g.sent) { app.innerHTML = `<div class="wait"><div class="big">Sent to ${esc(g.to)}</div><p>Waiting for everyone else.</p></div>${bot}`; return; }
-    app.innerHTML = `<h1>Pass it on to ${esc(g.to)}</h1><p>Type everything you remember. <b id="cs"></b> seconds left.</p><textarea id="ct" maxlength="320" aria-label="Your message"></textarea><button class="big-btn" id="cg">Send it</button>${bot}`; left(ct.end, '#cs');
-    const t = $('#ct'); let w8 = 0; t.value = ct.w || ''; t.focus({ preventScroll: true });
-    t.oninput = () => { ct.w = t.value; clearTimeout(w8); w8 = setTimeout(() => net.send({ t: 'g', go: 'draft', r: g.r, v: ct.w }), 400); };
-    $('#cg').onclick = () => { clearTimeout(w8); net.send({ t: 'g', go: 'send', r: g.r, v: t.value }); };
-  }
   // lesson 3, read the mood: one phone says the line in the mood it shows, and everyone else guesses
   const MOOD = { angry: '<path d="M27 38l16 8M73 38l-16 8M34 72q16-14 32 0"/>', nervous: '<path d="M28 42q7-7 14-3M72 42q-7-7-14-3M32 68q6-7 12 0t12 0 12 0"/>', bored: '<path d="M27 42h16M57 42h16M34 68h32"/>', excited: '<path d="M27 40q8-10 16 0M57 40q8-10 16 0M30 60q20 28 40 0z"/>', 'worn out': '<path d="M27 40l16 6M73 40l-16 6M28 55q7 5 14 0M58 55q7 5 14 0M36 74q14-8 28 0"/>' };
   const mface = (m) => `<svg class="mf" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${MOOD[m]}${m === 'worn out' ? '' : '<path d="M35 53v.1M65 53v.1" stroke-width="9"/>'}</svg>`;
@@ -129,6 +119,22 @@
       app.innerHTML = `<h1>${esc(g.ask)}</h1><p>Everyone on Team ${g.n} is filling in this same list.</p><div id="bd">${g.rows.map((r, i) => `<div class="bdr">${r[0] ? `<img src="${esc(r[0])}" alt="">` : ''}<div>${r[1] ? `<b>${esc(r[1])}</b>` : ''}${r[2] ? `<p>${esc(r[2])}</p>` : ''}<select data-r="${i}" aria-label="${esc(r[1] || r[2])}"><option value="-1">Not sure yet</option>${g.opts.map((o, j) => `<option value="${j}">${esc(o)}</option>`).join('')}</select></div></div>`).join('')}</div>`;
       $$('#bd select').forEach((s) => { s.onchange = () => { s.classList.toggle('on', s.value >= 0); net.send({ t: 'g', go: 'bd', r: +s.dataset.r, v: +s.value }); }; }); scrollTo(0, 0); }
     $$('#bd select').forEach((s, i) => { if (+s.value !== g.v[i]) s.value = g.v[i]; s.classList.toggle('on', g.v[i] >= 0); });
+  }
+  // Capt Mercer's inbox (../communication/emails.js): your email, and two questions about somebody else's
+  let ek = '', uk = '';
+  function inbox(app, g) {
+    if (!$('#em') || ek !== g.key) { ek = g.key;
+      app.innerHTML = `<h1>Your two questions</h1><p>The answers are in a teammate's email. Ask out loud.</p><div id="em">${g.qs.map((q) => `<div class="bdr"><img src="${esc(q[1])}" alt=""><div><p>${esc(q[2])}</p><select data-q="${q[0]}" aria-label="${esc(q[2])}"><option value="-1">Not yet</option>${q[3].map((o, j) => `<option value="${j}">${esc(o)}</option>`).join('')}</select></div></div>`).join('')}</div><h2 class="gh">Your email${g.mails.length > 1 ? 's' : ''}</h2><p class="small2">Today is ${esc(g.now)}.</p>${g.mails.map((m) => `<article class="eml"><header><img src="${esc(m[0])}" alt=""><div><b>${esc(m[2])}</b><span>${esc(m[1])} · ${esc(m[3])}</span></div></header>${m[4].map((p) => `<p>${esc(p)}</p>`).join('')}</article>`).join('')}`;
+      $$('#em select').forEach((s) => { s.onchange = () => { s.classList.toggle('on', s.value >= 0); net.send({ t: 'g', go: 'em', q: +s.dataset.q, v: +s.value }); }; }); scrollTo(0, 0); }
+    $$('#em select').forEach((s, i) => { if (+s.value !== g.qs[i][4]) s.value = g.qs[i][4]; s.classList.toggle('on', g.qs[i][4] >= 0); });
+  }
+  // the long email: cross out your own sentences, and watch your team's
+  function cutdown(app, g) {
+    if (!$('#cu') || uk !== g.key) { uk = g.key;
+      app.innerHTML = `<div class="cuw"><b></b><span>words left<small>Team ${g.n} needs ${g.goal} or fewer</small></span></div><p>Tap one of your sentences to cross it out. The gray ones belong to your teammates.</p><div id="cu">${g.lines.map((l, i) => `<button type="button" data-u="${i}"${g.mine[i] ? '' : ' disabled'}>${esc(l)}</button>`).join('')}</div>`;
+      $$('#cu button').forEach((b) => { b.onclick = () => { const v = b.classList.toggle('cut') ? 1 : 0; net.send({ t: 'g', go: 'cu', i: +b.dataset.u, v }); }; }); scrollTo(0, 0); }
+    $$('#cu button').forEach((b, i) => { b.classList.toggle('cut', g.cut.includes(i)); b.setAttribute('aria-pressed', g.cut.includes(i)); });
+    $('.cuw b').textContent = g.words; $('.cuw').classList.toggle('ok', g.words <= g.goal);
   }
   let wk = '';
   function write(app, g, bot) {
