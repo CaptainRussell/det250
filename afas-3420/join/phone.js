@@ -59,6 +59,7 @@
     if (g.k === 'tb') return tb(app, g, msg, bot);
     if (g.k === 'say') return msg(esc(g.a), g.b ? esc(g.b) : '');
     if (g.k === 'sp') { app.innerHTML = `<h1>You start Team ${g.n}</h1><p>${g.with.length ? 'You have:' : 'Spin the wheel to find out who\'s with you.'}</p>${crew(g.with)}<button class="big-btn spinit" id="sp"${g.busy ? ' disabled' : ''}>${g.busy ? 'Spinning' : 'Spin the wheel'}</button>${bot}`; $('#sp').onclick = () => { $('#sp').disabled = true; net.send({ t: 'g', go: 'spin' }); }; return; }
+    if (g.k === 'of') return office(app, g, msg);
     if (g.k === 'em') return inbox(app, g);
     if (g.k === 'cu') return cutdown(app, g);
     if (g.k === 'md') return mood(app, g, bot);
@@ -84,6 +85,14 @@
     app.innerHTML = `<div class="order find">Find ${esc(g.name)}</div><div class="crowd" style="--r:${Math.ceil(gt.order.length / 4)}">${gt.order.map((k, i) => `<button data-k="${k}" class="${cls(k)}" aria-label="Face ${i + 1}"${gt.pick || over ? ' disabled' : ''}><img src="${esc(AFASChars.src(k))}" alt=""></button>`).join('')}</div><p class="gsay">${say}</p>${bot}`;
     if (!gt.t0) { gt.t0 = performance.now(); scrollTo(0, 0); }
     $$('.crowd button').forEach((b) => { b.onclick = () => { if (gt.pick) return; gt.pick = b.dataset.k; net.send({ t: 'g', go: 'pick', n: g.n, v: gt.pick, ms: Math.round(performance.now() - gt.t0) }); render(); }; });
+  }
+
+  // one busy afternoon (../communication/office-phone.js), loaded the first time it shows up
+  let ofs = 0;
+  function office(app, g, msg) {
+    if (window.AFASOffice) return AFASOffice.phone(app, g, (m) => net.send(m));
+    if (!ofs) { ofs = 1; (async () => { const d = '../communication/'; if (!window.SQUADRON) await load('../squadron/squadron.js?v=8'); await load(d + 'office-data.js?v=1'); await load(d + 'office-phone.js?v=2'); render(); })().catch(() => { ofs = 0; }); }
+    msg('Getting your desk ready', 'One second.');
   }
 
   // the incident lead's one override (../leadership/lesson.js)
@@ -167,7 +176,7 @@
   }
 
   function render() {
-    const app = $('#app');
+    const app = $('#app'); if (window.AFASOffice && !(S && S.g && S.g.k === 'of')) AFASOffice.close();
     if (S && window.SQUADRON_PATCH !== S.patch) { window.SQUADRON_PATCH = S.patch; Object.values(xs).forEach((l) => { l.nodes = {}; }); }   // a new patch: draw the portraits again
     if (code.length < 4) {
       app.innerHTML = '<h1>Join the lesson</h1><p>Type the 4-character room code on the screen.</p><input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button class="big-btn" id="go">Join</button>';

@@ -2,7 +2,7 @@
  * 60 days, and the class is Capt Mercer, who has to tell them. It's a team lesson (his ask, 30 Dec 2026: the first two were each cadet voting alone, and
  * wargaming comes right after this one): the class is in teams of about four from the first activity on, and the four decisions about the announcement
  * belong to the teams. Every phone on a team shows something different, so they have to say it out loud. What most teams pick is what happens.
- * talk.js holds the story and works out the results; games.js holds the live activities and teams.js the team jobs. No points.
+ * talk.js holds the story and works out the results; games.js holds the live activities, teams.js the team jobs, and office.js the afternoon where everyone plays one member of the squadron. No points.
  * The last lesson of Block 1 in the 250th's story: it closes here, and it can be picked up again.
  * The objective and samples of behavior are word for word from the AY26-27 lesson plan.
  */
@@ -67,7 +67,7 @@
       const N = `Team ${t.i + 1}: `, E = L3.emails, em = (D['x-em'] || {})[t.i] || {}; if (D['x-em-done']) o.push({ p: N + 'eight answers from four emails', a: '', ok: E.ASK.every((q, i) => em[i] && em[i].v === q.ok), rows: E.ASK.map((q, i) => [q.q, em[i] ? q.o[em[i].v] : 'No answer', em[i] && em[i].v === q.ok ? '' : q.o[q.ok]]) });
       if (D['x-cut-done']) o.push({ p: N + '1st Lt Kemp\'s email', a: `${E.words(E.KEMP.join(' '))} words down to ${E.wc(t.i)}` }); bd('who', N + 'what\'s going on with each of them?', T.PEOPLE.map((p) => ({ id: p.id, b: nm(p.id), ans: L3.ansOf(p.id) })), L3.needs()); bd('text', N + 'the habit behind each line', H.rows(), H.O);
       const w = (D['x-wr'] || {})[t.i]; if (w) o.push({ p: N + 'your message to Alpha Flight', a: [0, 1, 2, 3].map((i) => w[i]).filter(Boolean).join('\n') });
-      dc('how', N + 'how do you tell them?', (v) => T.HOW[v][0]); dc('first', N + 'what do you say first?', (v) => T.FIRST[v][0]); dc('snow', N + `what do you tell ${nm('snow')}?`, (v) => T.SNOW[v][0]); dc('ex', N + 'who gets help?', (v) => v.map(nm).join('\n')); return o; },
+      o.push(...L3.office.mine(cid)); dc('how', N + 'how do you tell them?', (v) => T.HOW[v][0]); dc('first', N + 'what do you say first?', (v) => T.FIRST[v][0]); dc('snow', N + `what do you tell ${nm('snow')}?`, (v) => T.SNOW[v][0]); dc('ex', N + 'who gets help?', (v) => v.map(nm).join('\n')); return o; },
     id: 'communication',
     no: 3,
     name: 'Communication',
@@ -99,6 +99,14 @@
         S.slide('vague', { kicker: '1st Lt Quinn\'s email', title: 'Short, but what does Quinn need?', notes: 'One question and answer per click: six more emails and more than an hour. The last click is the email that would have done it the first time.', spin: 'When have you gotten one like this?', html: () => L3.emails.vague() }),
         S.slide('mixup', { kicker: 'TSgt Rowe\'s email', title: 'What day do you send them?', notes: 'First click is the date, second is the list that isn\'t there, third is the same email after somebody checked it.', spin: 'What would you do if you got this?', html: () => L3.emails.mixup() }),
         S.slide('good', { kicker: 'TSgt Wells\' email', title: 'The one that worked', notes: 'One reason per click. The Air Force calls the second one bottom line up front, or BLUF. The Tongue and Quill (AFH 33-337) covers all of this, and it\'s on Storm HQ under Documents and Policy.', spin: 'Which of the four do you skip the most?', task: 'Which one do you skip?', html: () => L3.emails.good() }),
+      ] },
+
+      { name: 'Activity - One Busy Afternoon', line: 'Everyone plays one person in the squadron', take: 'Say who, what, when and why it matters', slides: [
+        S.slide('of-how', { kicker: 'Activity - One Busy Afternoon', title: 'How it works', notes: 'One step per click: the goal, a question to somebody who can look it up, the answer, the request, and the yes. Some requests need two people to say yes. The right side is the five buttons on their phones. Tell them talking is fine, and People shows which cadet has each person.', html: () => L3.office.how() }),
+        { id: 'office', game: true, notes: 'Everyone is one person in the squadron. They can talk out loud and walk around, but every request and approval has to go through the phone. Pick the time, then click to start. The gold number on a portrait is how many requests are waiting on them. The computer covers anyone nobody plays. If somebody\'s phone dies, tap their portrait and the computer covers them. Two clicks end it early.', build: L3.office.play },
+        { id: 'of-six', notes: 'One per click. Each of these said on their phone that it matters most, but the approvers couldn\'t see that. Ask the person if they told anybody.', spin: 'Did you tell anyone yours mattered most?', task: 'Did you tell them?', build: L3.office.mattered },
+        { id: 'of-stuck', notes: 'When the goals got finished. Click for the busiest approvers. Ask one of them how they picked.', spin: 'Who were you waiting on?', task: 'Who were you waiting on?', build: L3.office.stuck },
+        { id: 'of-wrote', notes: 'Real requests from today, cadets\' own first. First click is what came back, second is what went through. Ask what the difference is.', spin: 'What\'s missing from this one?', task: 'What\'s missing?', build: L3.office.wrote },
       ] },
 
       { name: 'Emotional Intelligence', line: 'Reading a mood, and managing your own', take: 'Know your own mood and read theirs before you talk', slides: [
