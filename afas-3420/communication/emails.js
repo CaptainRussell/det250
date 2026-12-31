@@ -1,19 +1,17 @@
 /* Capt Mercer's inbox (Captain Russell, 31 Dec 2026: he didn't want a telephone game, and on active duty judging an email is part of leading). Four emails: one
- * buries what it needs, one leaves everything out, one gets its own facts wrong, and one works. Two team jobs, drawn on phones in ../join/phone.js (em, cu):
+ * buries what it needs, one leaves everything out, one gets its own facts wrong, and one works. One team job, drawn on phones in ../join/phone.js (em):
  *   sort: every phone holds one email and two questions about somebody else's, so the team has to ask each other out loud. It times each answer.
- *   cut: the long email, a sentence at a time. Each person can only cross out their own sentences.
- * Results in room().done: x-em {team: {question: {v, at}}}, x-em-done, x-cut {team: [crossed out sentences]}, x-cut-done.
+ * Results in room().done: x-em {team: {question: {v, at}}}, x-em-done.
  */
 (function () {
   'use strict';
   const { deck, room, esc, pic, nm, cc, head, teams, teamOf, quiet, clock, timer, faces, chips, store } = L3, T = AFASTalk, NO = 'You can\'t tell from the email';
-  const abs = (p) => new URL(p, location.href).href, tsay = (a, b) => ({ k: 'say', a: a || 'Watch the screen', b: b || '' }), words = (s) => s.split(/\s+/).filter(Boolean).length;
-  // ---- the long one, a sentence at a time; keep = the three he can't do without
+  const abs = (p) => new URL(p, location.href).href, tsay = (a, b) => ({ k: 'say', a: a || 'Watch the screen', b: b || '' });
+  // ---- the long one, a sentence at a time
   const KEMP = ['Good afternoon, Capt Mercer. I hope your weekend was better than mine.', 'I wanted to follow up on the server room, because a lot has happened since the storm and I\'m not sure everyone has the full picture.', 'As you know, we lost power that night, and we\'ve been finding small problems ever since.',
     'The vendor told us the new racks would ship in January, then he told us March, and then they showed up on Friday with no warning.', 'There are six of them, and they\'re heavier than the old ones, which matters because of how the floor is built.', 'I looked at four ways to do the move and made a chart, which I can send you.',
     'TSgt Cross likes the second way and I like the third, but we agree that we can\'t do it with just our people.', 'I need two people from Alpha Flight in the server room Wednesday at 0700.', 'I was going to ask Bravo Flight, but they have the training range that day.',
     'It should take about three hours, unless we run into something, which we usually do.', 'Whoever you send needs to wear steel toe boots.', 'Supply has a few pairs, but the last time I checked they only had size 13.', 'I need their names by 1500 today so I can get them on the access list.', 'I know you\'re busy with the new schedule, so I tried to keep this short.', 'Thanks for everything your team does.'];
-  const KEEP = [7, 10, 12], KNAME = ['Two people, Wednesday at 0700', 'Steel toe boots', 'Names by 1500 today'], GOAL = 50, TOTAL = words(KEMP.join(' '));
   const first = () => T.START[cc()].replace('Monday, ', '');
   const MAIL = [
     { from: 'kemp', at: '1204', sub: 'A few things', body: () => [KEMP.slice(0, 3).join(' '), KEMP.slice(3, 7).join(' '), KEMP.slice(7, 13).join(' '), KEMP.slice(13).join(' ')] },
@@ -56,29 +54,6 @@
     return deck().S.clicky(el);
   }
 
-  // ====================================================================== cut it down
-  const left = (i) => { const c = (room().done['x-cut'] || {})[i] || []; return KEMP.map((_, k) => k).filter((k) => !c.includes(k)); }, wc = (i) => words(left(i).map((k) => KEMP[k]).join(' '));
-  function cut(el) {
-    const X = () => store('x-cut'); let st = room().done['x-cut-done'] ? 'over' : 'lobby', bots = []; const ck = timer(el, 120, [90, 120, 180, 240], (s) => paint(s));
-    const view = (cid) => { const t = teamOf(cid); if (!t || st !== 'go') return st === 'over' ? tsay('', 'Let\'s see what every team kept.') : tsay('Get with your team', 'You\'re about to fix 1st Lt Kemp\'s email together.');
-      return { k: 'cu', key: t.i + ':' + t.all.length + ':' + t.m, n: t.i + 1, lines: KEMP, mine: KEMP.map((_, k) => (k % t.all.length === t.m ? 1 : 0)), cut: X()[t.i] || [], words: wc(t.i), goal: GOAL }; };
-    const msg = (cid, m) => { const t = teamOf(cid), k = +m.i; if (st !== 'go' || m.go !== 'cu' || !t || !KEMP[k] || k % t.all.length !== t.m) return; const c = X()[t.i] = X()[t.i] || [], j = c.indexOf(k); if (m.v && j < 0) c.push(k); else if (!m.v && j >= 0) c.splice(j, 1); room().save(); room().push(); count(); };
-    const count = () => el.querySelectorAll('[data-t]').forEach((s) => { const w = wc(+s.dataset.t); s.querySelector('strong').textContent = w; s.classList.toggle('full', w <= GOAL); });
-    const start = () => { room().done['x-cut'] = {}; delete room().done['x-cut-done']; st = 'go'; ck.start(); paint(); room().push();
-      teams(1).forEach((t) => t.forEach((p, m) => { if (p.bot) KEMP.forEach((_, k) => { if (k % t.length === m && Math.random() < (KEEP.includes(k) ? 0.1 : k === 9 ? 0.5 : 0.94)) bots.push(setTimeout(() => msg(p.cid, { go: 'cu', i: k, v: 1 }), 1000 + Math.random() * 8000)); }); })); };
-    const stop = () => { bots.forEach(clearTimeout); ck.stop(); st = 'over'; room().done['x-cut-done'] = 1; room().save(); };
-    const paint = (still) => { el.innerHTML = head('Activity - Cut It Down', st === 'over' ? 'Time\'s up' : 'Fix 1st Lt Kemp\'s email') + `<div class="abs bd6 cut6">${teams(1).map((t, i) => `<section data-t="${i}" class="in" style="--d:${0.1 + i * 0.05}"><h3>Team ${i + 1}</h3><div>${faces(t, 66)}</div><aside><strong></strong>words left</aside></section>`).join('') || '<p class="sub">Nobody has joined yet. Add test players on the join slide to try this.</p>'}</div><div class="abs lsk">${ck.html(st === 'over')}<p class="big4">Get it from ${TOTAL} words to ${GOAL} or fewer.</p><p>Keep everything Capt Mercer needs to know. You can only cross out your own sentences, so talk it over.</p></div>`; if (still || st !== 'lobby') quiet(el); ck.wire(); count(); };
-    return { enter() { paint(); deck().S.game({ view, msg, over: () => st === 'over' }); }, leave() { if (st === 'go') stop(); }, room() { if (st === 'lobby') paint(1); },
-      next() { if (!teams().length) return false; if (st === 'lobby') { start(); return true; } if (st === 'go') { stop(); paint(); room().push(); deck().S.game({ view, msg, over: () => true }); return true; } return false; } };
-  }
-  // the whole email with every sentence as faded as the number of teams that cut it, then the three that matter, then the short version
-  function cutR(el) {
-    const did = room().done['x-cut-done'], t = did ? teams(1) : [], kept = KEMP.map((_, k) => (did && t.length ? t.filter((_, i) => left(i).includes(k)).length / t.length : 1));
-    const P = [[0, 3], [3, 7], [7, 13], [13, 15]].map(([a, b]) => `<p>${KEMP.slice(a, b).map((s, j) => { const k = a + j; return `<span class="${KEEP.includes(k) ? 'kp' : ''}" style="--o:${(0.28 + kept[k] * 0.72).toFixed(2)}">${s}</span>`; }).join(' ')}</p>`).join('');
-    el.innerHTML = head('Activity - Cut It Down', did ? 'What did every team keep?' : 'What does Capt Mercer need to know?') + `<div class="abs cutr">${mail(MAIL[0], P, 'long')}<div>${did ? `<div class="ctm${t.length > 6 ? ' many' : ''}">${t.map((_, i) => `<p><b>Team ${i + 1}</b><strong class="${wc(i) <= GOAL ? 'ok' : ''}">${wc(i)} words</strong><span>${KEEP.map((k, j) => `<u class="${left(i).includes(k) ? 'ok' : 'no'}" role="img" aria-label="${KNAME[j]}: ${left(i).includes(k) ? 'kept' : 'cut'}">${L3.mark(left(i).includes(k))}</u>`).join('')}</span></p>`).join('')}</div>` : ''}<div class="shr" data-c="2">${mail({ from: 'kemp', at: '1204', sub: 'Need two people Wednesday, names due today at 1500' }, '<p>Capt Mercer, I need two people in the server room Wednesday at 0700 to help move racks. They need steel toe boots.</p><p>Please send me their names by 1500 today.</p>')}</div></div></div><i class="kpc" data-c="1"></i>`;
-    const c = deck().S.clicky(el); let n = 0; return { ...c, next() { const r = c.next(); if (r && ++n === 1) el.classList.add('kpon'); return r; } };
-  }
-
   // ====================================================================== the other three, up close
   const say = (who, at, t) => `<p class="${who === 'mercer' ? 'me3' : ''}"><img src="${pic(who)}" alt=""><span><small>${nm(who)} · ${at}</small>${t}</span></p>`;
   const vague = () => `<div class="abs vag"><div>${mail(MAIL[1])}<div class="thr">${[['1304', 'Whose account?', '1321', 'A clerk in supply.'], ['1323', 'What do you need me to decide?', '1348', 'If we can shut it off.'], ['1350', 'What happens to the clerk if we do?', '1415', 'No computer until Wednesday.']].map((r, i) => `<div data-c="${i + 1}">${say('mercer', r[0], r[1])}${say('quinn', r[2], r[3])}</div>`).join('')}</div></div><div data-c="4"><h3>One email could have done it</h3>${mail({ from: 'quinn', at: '1236', sub: 'Need your decision by 1730: supply account' }, '<p>Sir, can we shut off a supply clerk\'s account tonight? Somebody used it to log in from outside the base at 0200.</p><p>If we do, the clerk has no computer until Wednesday. I need your answer by 1730.</p>')}</div></div>`;
@@ -86,5 +61,5 @@
   const good = () => `<div class="abs gde">${mail(MAIL[3], '', 'big5')}<div>${[['The subject line says it all', 'You know what it is and when it\'s due before you open it.'], ['The ask comes first', 'This is called bottom line up front (BLUF).'], ['Who, what and when are all there', 'Nobody has to write back and ask.'], ['It ends when it\'s done', 'Two short paragraphs, and one line on why it matters.']].map(([a, b], i) => `<p data-c="${i + 1}"><i>${i + 1}</i><b>${a}</b><span>${b}</span></p>`).join('')}</div></div>`;
   const box = () => `<div class="abs inb">${MAIL.map((m, i) => `<section class="in" style="--d:${0.2 + i * 0.18}"><img src="${pic(m.from)}" alt=""><b>${nm(m.from)}</b><div><strong>${m.sub}</strong><span>${m.body()[0].slice(0, 62)}…</span></div><em>${m.at}</em></section>`).join('')}</div>`;
 
-  Object.assign(L3, { emails: { sort, took, cut, cutR, vague, mixup, good, box, ASK, MAIL, KEMP, KEEP, wc, words } });
+  Object.assign(L3, { emails: { sort, took, vague, mixup, good, box, ASK, MAIL } });
 })();
