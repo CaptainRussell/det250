@@ -73,7 +73,7 @@
 
   // ---- who in Alpha Flight has what going on: each team heard from two people and played two more, so it has to ask other teams about the rest
   const NEED = [3, 0, 6, 5, 2, 7, 1, 4], needs = () => { const a = T.PEOPLE.map((p) => p.short).concat(T.DECOY); return NEED.map((i) => a[i]); }, ansOf = (id) => NEED.indexOf(T.PEOPLE.findIndex((p) => p.id === id));
-  const people = board({ id: 'who', k: 'Activity - Put It Together', title: 'What\'s going on with all six?', phone: 'What\'s going on with each of them?', secs: 240,
+  const people = board({ id: 'who', k: 'Activity - Put It Together', title: 'What\'s going on with all six?', phone: 'What\'s going on with each of them?', secs: 180,
     rows: () => T.PEOPLE.map((p) => ({ id: p.id, pic: pic(p.id), b: nm(p.id), ans: ansOf(p.id) })), opts: needs,
     more: '<p class="big4">Your team has only met some of them.</p><p>Send one person to another team to trade what you know.</p>', done() { delete room().done['x-found']; } });
   const knows = (i) => T.PEOPLE.filter((p) => known('who', p.id, ansOf(p.id))[i]).map((p) => p.id);

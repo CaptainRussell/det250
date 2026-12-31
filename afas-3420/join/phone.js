@@ -60,7 +60,6 @@
     if (g.k === 'say') return msg(esc(g.a), g.b ? esc(g.b) : '');
     if (g.k === 'sp') { app.innerHTML = `<h1>You start Team ${g.n}</h1><p>${g.with.length ? 'You have:' : 'Spin the wheel to find out who\'s with you.'}</p>${crew(g.with)}<button class="big-btn spinit" id="sp"${g.busy ? ' disabled' : ''}>${g.busy ? 'Spinning' : 'Spin the wheel'}</button>${bot}`; $('#sp').onclick = () => { $('#sp').disabled = true; net.send({ t: 'g', go: 'spin' }); }; return; }
     if (g.k === 'of') return office(app, g, msg);
-    if (g.k === 'em') return inbox(app, g);
     if (g.k === 'md') return mood(app, g, bot);
     if (g.k === 'ls') return talk(app, g, bot);
     if (g.k === 'tm') { app.innerHTML = `<h1>You're on Team ${g.n}</h1><p>${g.with.length ? 'Go sit with:' : 'Your teammates are next.'}</p>${crew(g.with)}${bot}`; return; }
@@ -127,14 +126,6 @@
       app.innerHTML = `<h1>${esc(g.ask)}</h1><p>Everyone on Team ${g.n} is filling in this same list.</p><div id="bd">${g.rows.map((r, i) => `<div class="bdr">${r[0] ? `<img src="${esc(r[0])}" alt="">` : ''}<div>${r[1] ? `<b>${esc(r[1])}</b>` : ''}${r[2] ? `<p>${esc(r[2])}</p>` : ''}<select data-r="${i}" aria-label="${esc(r[1] || r[2])}"><option value="-1">Not sure yet</option>${g.opts.map((o, j) => `<option value="${j}">${esc(o)}</option>`).join('')}</select></div></div>`).join('')}</div>`;
       $$('#bd select').forEach((s) => { s.onchange = () => { s.classList.toggle('on', s.value >= 0); net.send({ t: 'g', go: 'bd', r: +s.dataset.r, v: +s.value }); }; }); scrollTo(0, 0); }
     $$('#bd select').forEach((s, i) => { if (+s.value !== g.v[i]) s.value = g.v[i]; s.classList.toggle('on', g.v[i] >= 0); });
-  }
-  // Capt Mercer's inbox (../communication/emails.js): your email, and two questions about somebody else's
-  let ek = '';
-  function inbox(app, g) {
-    if (!$('#em') || ek !== g.key) { ek = g.key;
-      app.innerHTML = `<h1>Your two questions</h1><p>The answers are in a teammate's email. Ask out loud.</p><div id="em">${g.qs.map((q) => `<div class="bdr"><img src="${esc(q[1])}" alt=""><div><p>${esc(q[2])}</p><select data-q="${q[0]}" aria-label="${esc(q[2])}"><option value="-1">Not yet</option>${q[3].map((o, j) => `<option value="${j}">${esc(o)}</option>`).join('')}</select></div></div>`).join('')}</div><h2 class="gh">Your email${g.mails.length > 1 ? 's' : ''}</h2><p class="small2">Today is ${esc(g.now)}.</p>${g.mails.map((m) => `<article class="eml"><header><img src="${esc(m[0])}" alt=""><div><b>${esc(m[2])}</b><span>${esc(m[1])} · ${esc(m[3])}</span></div></header>${m[4].map((p) => `<p>${esc(p)}</p>`).join('')}</article>`).join('')}`;
-      $$('#em select').forEach((s) => { s.onchange = () => { s.classList.toggle('on', s.value >= 0); net.send({ t: 'g', go: 'em', q: +s.dataset.q, v: +s.value }); }; }); scrollTo(0, 0); }
-    $$('#em select').forEach((s, i) => { if (+s.value !== g.qs[i][4]) s.value = g.qs[i][4]; s.classList.toggle('on', g.qs[i][4] >= 0); });
   }
   let wk = '';
   function write(app, g, bot) {

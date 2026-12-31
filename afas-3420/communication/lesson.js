@@ -60,7 +60,7 @@
     stakes: 'You\'ll decide most of it as a team, not on your own.',
     mine: (cid) => { const t = L3.teamOf(cid), D = room().done; if (!t) return []; const o = [], dc = (q, p, f) => { const x = ((D['x-dc-' + q] || {}).t || {})[t.i]; if (x) o.push({ p, a: f(x.v) + (x.why ? `\n“${x.why}”` : '') }); };
       const bd = (id, p, rows, O) => { const b = (D['x-bd-' + id] || {})[t.i]; if (D['x-bd-' + id + '-done'] && b) o.push({ p, a: '', ok: rows.every((r) => b[r.id] === r.ans), rows: rows.map((r) => [r.b || r.t, b[r.id] == null ? 'Not sure' : O[b[r.id]], b[r.id] === r.ans ? '' : O[r.ans]]) }); };
-      const N = `Team ${t.i + 1}: `, E = L3.emails, em = (D['x-em'] || {})[t.i] || {}; if (D['x-em-done']) o.push({ p: N + 'eight answers from four emails', a: '', ok: E.ASK.every((q, i) => em[i] && em[i].v === q.ok), rows: E.ASK.map((q, i) => [q.q, em[i] ? q.o[em[i].v] : 'No answer', em[i] && em[i].v === q.ok ? '' : q.o[q.ok]]) });
+      const N = `Team ${t.i + 1}: `;
       bd('who', N + 'what\'s going on with each of them?', T.PEOPLE.map((p) => ({ id: p.id, b: nm(p.id), ans: L3.ansOf(p.id) })), L3.needs()); bd('text', N + 'the habit behind each line', H.rows(), H.O);
       const w = (D['x-wr'] || {})[t.i]; if (w) o.push({ p: N + 'your message to Alpha Flight', a: [0, 1, 2, 3].map((i) => w[i]).filter(Boolean).join('\n') });
       o.push(...L3.office.mine(cid)); dc('how', N + 'how do you tell them?', (v) => T.HOW[v][0]); dc('first', N + 'what do you say first?', (v) => T.FIRST[v][0]); dc('ex', N + 'who gets help?', (v) => v.map(nm).join('\n')); return o; },
@@ -85,13 +85,8 @@
         S.ask('whatif', { corner: () => pic('mercer'), hero: () => big('mercer') + tag(I.vol, 'Fifteen people to tell'), type: 'vote', kicker: 'What would you do?', prompt: 'If this were you, **how would you tell Alpha Flight?**', info: 'This one is only a what if, and it\'s just you. Later you\'ll decide it as a team.', opts: T.HOW.map((h) => h[0]), subs: T.HOW.map((h) => h[1]), pics: HIC.map(pim), lean: [4, 3, 1, 3], secs: 45, spin: 'Why that way?', task: 'Why that way?', notes: 'Their first instinct, before any of the lesson. The wrap-up puts it beside what the teams pick.' }),
       ] },
 
-      { name: 'Activity - Capt Mercer\'s Inbox', line: 'Meet your team, then get what you need out of four emails', take: 'Ask first, then who, what and when', slides: [
-        { id: 'teams', game: true, notes: 'Click once and the wheel picks the first person on Team 1. A button comes up on that person\'s phone, and they spin for the rest of their team. Then it moves to the next team by itself. A click on the slide also spins, and Spin faster finishes the rest quickly. When the teams are set, click to see them, have everyone move and sit together, then click for each of the three rules. Tap two faces to trade them.', build: L3.pickTeams },
-        S.slide('inbox', { kicker: 'Monday, 1300', title: 'Four emails before lunch is over', notes: 'What Capt Mercer sees before he opens anything. Ask which one they\'d open first and which one they\'d skip.', spin: 'Which one do you open first, and why?', task: 'Which one first?', html: () => L3.emails.box() }),
-        { id: 'emails', game: true, notes: 'Everyone on a team has a different email, and two questions they can only answer from somebody else\'s. Click to start the clock, and again to end it. The time shows once a team has all eight answers. Four of the eight can\'t be answered from the email, so don\'t help.', build: L3.emails.sort },
-        { id: 'r-emails', notes: 'One email per click: how long it took the teams on average to get both answers, and which teams got them right. For 1st Lt Quinn and TSgt Rowe the right answer was that you can\'t tell.', spin: 'What made that one hard?', task: 'What made it hard?', build: L3.emails.took },
+      { name: 'Writing', line: 'One email that wasted an hour, and one that worked', take: 'Ask first, then who, what and when', slides: [
         S.slide('vague', { kicker: '1st Lt Quinn\'s email', title: 'Short, but what does Quinn need?', notes: 'One question and answer per click: six more emails and more than an hour. The last click is the email that would have done it the first time.', spin: 'When have you gotten one like this?', html: () => L3.emails.vague() }),
-        S.slide('mixup', { kicker: 'TSgt Rowe\'s email', title: 'What day do you send them?', notes: 'First click is the date, second is the list that isn\'t there, third is the same email after somebody checked it.', spin: 'What would you do if you got this?', html: () => L3.emails.mixup() }),
         S.slide('good', { kicker: 'TSgt Wells\' email', title: 'The one that worked', notes: 'One reason per click. The Air Force calls the second one bottom line up front, or BLUF. The Tongue and Quill (AFH 33-337) covers all of this, and it\'s on Storm HQ under Documents and Policy.', spin: 'Which of the four do you skip the most?', task: 'Which one do you skip?', html: () => L3.emails.good() }),
       ] },
 
@@ -99,12 +94,12 @@
         S.slide('of-how', { kicker: 'Activity - One Busy Afternoon', title: 'How it works', notes: 'One step per click: the goal, a question to somebody who can look it up, the answer, the request, and the yes. Some requests need two people to say yes. The right side is the five buttons on their phones. Tell them talking is fine, and People shows which cadet has each person.', html: () => L3.office.how() }),
         { id: 'office', game: true, notes: 'Everyone is one person in the squadron. They can talk out loud and walk around, but every request and approval has to go through the phone. Pick the time, then click to start. The gold number on a portrait is how many requests are waiting on them. The computer covers anyone nobody plays. If somebody\'s phone dies, tap their portrait and the computer covers them. Two clicks end it early.', build: L3.office.play },
         { id: 'of-six', notes: 'One per click. Each of these said on their phone that it matters most, but the approvers couldn\'t see that. Ask the person if they told anybody.', spin: 'Did you tell anyone yours mattered most?', task: 'Did you tell them?', build: L3.office.mattered },
-        { id: 'of-stuck', notes: 'When the goals got finished. Click for the busiest approvers. Ask one of them how they picked.', spin: 'Who were you waiting on?', task: 'Who were you waiting on?', build: L3.office.stuck },
         { id: 'of-wrote', notes: 'Real requests from today, cadets\' own first. First click is what came back, second is what went through. Ask what the difference is.', spin: 'What\'s missing from this one?', task: 'What\'s missing?', build: L3.office.wrote },
       ] },
 
-      { name: 'Emotional Intelligence', line: 'Reading a mood, and managing your own', take: 'Know your own mood and read theirs before you talk', slides: [
-        { id: 'mood', game: true, notes: 'Every team plays at the same time, so it gets loud. Each click picks a reader on every team, and their phone gives them a mood to say the line in. Their team guesses. Click for the answers, and again for the next reader. Four rounds, so everyone reads.', build: L3.mood },
+      { name: 'Emotional Intelligence', line: 'Meet your team, read a mood and manage your own', take: 'Know your own mood and read theirs before you talk', slides: [
+        { id: 'teams', game: true, notes: 'Click once and the wheel picks the first person on Team 1. A button comes up on that person\'s phone, and they spin for the rest of their team. Then it moves to the next team by itself. A click on the slide also spins, and Spin faster finishes the rest quickly. When the teams are set, click to see them, have everyone move and sit together, then click for each of the three rules. Tap two faces to trade them.', build: L3.pickTeams },
+        { id: 'mood', game: true, notes: 'Every team plays at the same time, so it gets loud. Each click picks a reader on every team, and their phone gives them a mood to say the line in. Their team guesses. Click for the answers, and again for the next reader. Two rounds.', build: L3.mood },
         { id: 'four', notes: 'One part per click, and the picture plays it out. Mercer is in a bad mood and it spreads through the flight, then he notices, gets a hold of it, and sees that SSgt Marsh is having a harder day than he is. The four parts come from Daniel Goleman.', spin: 'Which of the four is hardest for you?', task: 'Which is hardest?', build: four },
       ] },
 
@@ -138,7 +133,6 @@
         { id: 'sixty', notes: 'One person per click. Now they find out what was going on with anyone they didn\'t hear from.', spin: 'Who do you wish you\'d talked to?', build: sixty },
         { id: 'turned', notes: 'One result per click. All of it comes from what they heard, what they picked and who their commander is.', spin: 'What would you do differently?', build: turned },
         { id: 'change', explore: 'try', notes: 'Start with the commander: the same words under a different one can go another way. Then tap anything else to see how the 60 days would have gone. On their phones they can do the same thing.', spin: 'What would you change?', task: 'Change one thing', build: change },
-        { id: 'noone', notes: 'There are 48 ways to tell them: four ways, four first sentences, three commanders. Green ones can go right on all four. The same 48 three times: if they hadn\'t listened to anyone, with what they heard, and if they\'d heard all six.', spin: 'What does listening first get you?', build: noone },
         { id: 'thennow', notes: 'What they\'d have done alone, beside what the teams decided.', spin: 'Did your team change your mind?', build: thennow },
         { id: 'block', notes: 'The end of Block 1 at the 250th: the hire, the patch, the storm and the announcement. Every one of them was their call.', spin: 'Which one would you take back?', task: 'Which would you take back?', build: block },
         S.summary(), S.recap(),
@@ -247,14 +241,6 @@
         const c = T.covered(o); o.ex = o.ex.filter((x) => !c.includes(x)); T.PEOPLE.forEach((p) => { if (o.ex.length < 2 && !c.includes(p.id) && !o.ex.includes(p.id)) o.ex.push(p.id); }); draw(); }; });
       el.querySelector('.bk').onclick = (e) => { e.stopPropagation(); o = JSON.parse(JSON.stringify(me)); draw(); }; };
     draw(); return {};
-  }
-
-  // four ways to tell them by four first sentences, for each commander, at their best
-  const cell = (c, h, f, found) => { let b = null; for (const ex of T.pairs({ cc: c, how: h, found })) { const o = { cc: c, how: h, first: f, ex, found }, g = T.good(o); if (!b || g > b.g) b = { g, o }; } return b; };
-  function noone(el) {
-    const f = all().found, A = T.PEOPLE.map((p) => p.id), box = (found) => Q.ccs.flatMap((k) => [0, 1, 2, 3].flatMap((h) => [0, 1, 2, 3].map((x) => cell(k, h, x, found).g === 4))), L = [['If you hadn\'t listened to anyone', []], [`What you heard: ${f.length} of 6 people`, f], ['If you\'d heard all six', A]].map(([t, x]) => [t, box(x), x]);
-    el.innerHTML = head('Every way it could go', 'How many can go right on all four?') + `<div class="abs no3">${L.map(([t, b, x], i) => `<section data-c="${i + 1}" class="${i === 1 ? 'me' : ''}"><div class="ppl">${A.map((k) => `<img src="${pic(k)}" class="${x.includes(k) ? '' : 'dim'}" alt="">`).join('')}</div><h3>${t}</h3><div class="g48">${b.map((g, j) => `<i class="${g ? 'ok' : ''}" style="--d:${(j % 16) * 0.03}s"></i>`).join('')}</div><b>${b.filter(Boolean).length}<small>of 48</small></b></section>`).join('')}</div><p class="abs huge ctr" data-c="4" style="left:90px;top:742px;width:1420px;font-size:54px">There is <b>no one right answer</b> to leadership.</p>`;
-    return deck().S.clicky(el);
   }
 
   function thennow(el) {

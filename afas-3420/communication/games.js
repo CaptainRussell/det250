@@ -1,5 +1,5 @@
 /* Lesson 3's live activities, all done in the same teams of about four: read a mood, and the listening rounds,
- * where one team visits another. teams.js holds the wheel that makes the teams and the team jobs, and emails.js Capt Mercer's inbox. Each one runs on the phones through the engine's S.game
+ * where one team visits another. teams.js holds the wheel that makes the teams and the team jobs, and emails.js the two emails. Each one runs on the phones through the engine's S.game
  * (view = what one phone shows, drawn in ../join/phone.js; msg = what it sends back) and leaves its results in room().done:
  *   x-teams {t: [[cid]], fixed, spun}, x-mood [round][team] = {cid, mood, right, n}, x-ls {1: {pairs}, 2: {pairs}} where a pair is {l: [cid], c: [cid], who: {cid: member}}.
  */
@@ -34,9 +34,9 @@
   const MOODS = ['angry', 'nervous', 'bored', 'excited', 'worn out'], LINE = 'We\'re going to 12-hour shifts.';
   const MF = { angry: '<path d="M27 38l16 8M73 38l-16 8M34 72q16-14 32 0"/>', nervous: '<path d="M28 42q7-7 14-3M72 42q-7-7-14-3M32 68q6-7 12 0t12 0 12 0"/>', bored: '<path d="M27 42h16M57 42h16M34 68h32"/>', excited: '<path d="M27 40q8-10 16 0M57 40q8-10 16 0M30 60q20 28 40 0z"/>', 'worn out': '<path d="M27 40l16 6M73 40l-16 6M28 55q7 5 14 0M58 55q7 5 14 0M36 74q14-8 28 0"/>' };
   const mface = (m, px) => `<svg class="mfc" viewBox="0 0 100 100" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${MF[m]}${m === 'worn out' ? '' : '<path d="M35 53v.1M65 53v.1" stroke-width="9"/>'}</svg>`;
-  // four rounds, every team at once: one person reads the line, and the rest of the team guesses
+  // two rounds, every team at once: one person reads the line, and the rest of the team guesses
   function mood(el) {
-    const N = 4, log = () => room().done['x-mood'] || (room().done['x-mood'] = []); let r = null, bots = [];
+    const N = 2, log = () => room().done['x-mood'] || (room().done['x-mood'] = []); let r = null, bots = [];
     const seat = (cid) => { const t = teamOf(cid); return t && r.rd[t.i] ? [t, r.rd[t.i]] : null; };
     const view = (cid) => { const x = r && seat(cid); if (!x) return { k: 'say', a: 'Watch the screen', b: 'Somebody on your team is about to read a line out loud.' }; const [t, d] = x, over = r.over ? 1 : 0;
       return d.cid === cid ? { k: 'md', me: 'read', mood: d.mood, line: LINE, over } : { k: 'md', me: 'guess', who: last(pl(d.cid)), all: MOODS, mine: d.v[cid] || '', over, mood: over ? d.mood : '' }; };
