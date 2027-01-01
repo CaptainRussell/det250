@@ -57,6 +57,8 @@ svg { display: block; }
 .photos b { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--gold); }
 /* the title slide: the photo in full color, at the right of the lesson's name */
 .photos.title i { opacity: 0; } .photos.title img { left: 400px; width: 1200px; filter: none; -webkit-mask: linear-gradient(90deg, transparent, rgba(0,0,0,.12) 12%, rgba(0,0,0,.45) 32%, #000 58%); mask: linear-gradient(90deg, transparent, rgba(0,0,0,.12) 12%, rgba(0,0,0,.45) 32%, #000 58%); }
+/* the lesson's own picture in its place */
+.photos.title.art img { opacity: 0; } .photos.title.art .ta { left: 0; width: 1600px; opacity: 1; -webkit-mask: none; mask: none; } .photos .ta { filter: none; }
 .layer { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .45s ease; }
 .layer.on { opacity: 1; pointer-events: auto; }
 .abs { position: absolute; }

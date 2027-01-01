@@ -8,6 +8,7 @@
  *     name: 'A Leader of Character',
  *     accent: '#4ea8ff',
  *     photos: ['f22', 'c17', ...],    // the aircraft behind each part, in order (engine/photos/; PHOTOS below by default)
+ *     art: 'art/title.webp',          // the lesson's own picture on the title slide, drawn by tools/lesson-title-art.mjs
  *     objectives: [{ kind: 'Affective', text: '...', sob: ['...'], is: '...', ans: ['...'] }],   // text and sob word for word from the lesson plan; is and ans are the short answers recap() shows (leave out any that has none)
  *     parts: (S) => [{ name, sweep, line, take, slides: [S.join(), S.rules(), ...] }],
  *   })
@@ -108,7 +109,7 @@
     document.title = LN + ' · Storm HQ';
     if (L.accent) document.documentElement.style.setProperty('--acc', L.accent);
     const stage = $('#stage');
-    const scene = backdrop(stage, L.photos || PHOTOS.slice(0, 5));
+    const scene = backdrop(stage, L.photos || PHOTOS.slice(0, 5), L.art);
 
     // ====================================================================== the room
     const KEY = (/[?&]practice=1/.test(location.search) ? 'd250-3420-practice-' : 'd250-3420-room-') + L.id;   // practice mode (../practice/) never touches the real class
@@ -404,7 +405,7 @@
       // the last slide of every lesson: what's next, then the discussion post schedule (post = the number of the one coming due). A Monday lesson has no post: give it think = [question, line under it] instead
       next: (o) => ({ id: 'next', mine: true, notes: o.notes || 'Then take questions.', build(el) {
         el.innerHTML = `<div class="abs k in" style="left:90px;top:62px">Before you go</div><div class="abs nxt"><p class="huge in" style="--d:.1;margin:0">Next time:<br><b>${esc(o.lesson)}</b></p><p class="sub in" style="--d:.2">${esc(o.when)}</p>${(o.due || []).map((t, i) => `<p class="in" style="--d:${0.3 + i * 0.1}">${md(t)}</p>`).join('')}</div>
-          ${o.think ? `<div class="abs posts think in" style="--d:.4"><h3>Something to think about</h3><p class="q">${md(o.think[0])}</p><p>${md(o.think[1])}</p></div>` : `<div class="abs posts in" style="--d:.4"><h3>Discussion posts</h3><ol>${POSTS.map((d, i) => `<li class="${i + 1 === o.post ? 'on' : o.post && i + 1 < o.post ? 'past' : ''}"><b>#${i + 1}</b>${d}</li>`).join('')}</ol><p>Due 2200 Sunday on Canvas.<br>1 point each. Late posts receive a 50% reduction.</p></div>`}`; return clicky(el);
+          ${o.think ? `<div class="abs posts think in" style="--d:.4"><h3>Something to think about</h3><p class="q">${md(o.think[0])}</p>${o.think[1] ? `<p>${md(o.think[1])}</p>` : ''}</div>` : `<div class="abs posts in" style="--d:.4"><h3>Discussion posts</h3><ol>${POSTS.map((d, i) => `<li class="${i + 1 === o.post ? 'on' : o.post && i + 1 < o.post ? 'past' : ''}"><b>#${i + 1}</b>${d}</li>`).join('')}</ol><p>Due 2200 Sunday on Canvas.<br>1 point each. Late posts receive a 50% reduction.</p></div>`}`; return clicky(el);
       } }),
       beats: (id, o) => ({ id, explore: o.explore, notes: o.notes, spin: o.spin, build(el) {
         const at = [], tabs = []; o.beats.forEach((b) => { if (b[0] !== tabs[tabs.length - 1]) tabs.push(b[0]); at.push(tabs.length - 1); }); // beats in a row with the same name share one pill
@@ -585,9 +586,10 @@
 
   // the backdrop: an Air Force aircraft per part (Captain Russell, 29 Dec 2026), from engine/photos/ (his Storm Front pictures)
   const PHOTOS = ['f22', 'c17', 'hangar', 'tanker', 'b2', 'f35', 'kc46', 'rq4'];
-  function backdrop(stage, list) {
-    stage.innerHTML = `<div class="photos" aria-hidden="true">${list.map((n) => `<img src="../engine/photos/${n}.webp" alt="">`).join('')}<i></i><b></b></div>`;
-    const el = stage.firstChild, im = [...el.querySelectorAll('img')];
+  // art: the lesson's own picture, on the title slide in place of an aircraft (tools/lesson-title-art.mjs draws it)
+  function backdrop(stage, list, art) {
+    stage.innerHTML = `<div class="photos" aria-hidden="true">${list.map((n) => `<img src="../engine/photos/${n}.webp" alt="">`).join('')}<i></i>${art ? `<img class="ta" src="${art}" alt="">` : ''}<b></b></div>`;
+    const el = stage.firstChild, im = [...el.querySelectorAll('img:not(.ta)')]; if (art) el.classList.add('art');
     return (sec, title) => { im.forEach((x, i) => x.classList.toggle('on', i === sec % im.length)); el.classList.toggle('title', !!title); };
   }
   root.AFAS = { lesson };

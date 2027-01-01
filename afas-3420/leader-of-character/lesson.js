@@ -49,6 +49,7 @@
     stakes: 'Who you choose for command impacts the rest of the semester.',
     explore: 13, // explore.js: what phones can look around in on the slides below
     accent: '#4ea8ff',
+    art: 'art/title.webp',
     photos: ['f22', 'c17', 'hangar', 'f35', 'tanker', 'b2'], // the aircraft behind each part
     objectives: [
       { kind: 'Affective', text: 'Value the elements of the “Leader of Character” Framework.', sob: ['Participate in activities and discussions about living honorably, lifting others, and elevating performance.', 'Complete an activity summarizing Leader of Character concepts.'], is: 'Live honorably, Lift others, Elevate performance.' },

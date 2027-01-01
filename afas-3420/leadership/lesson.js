@@ -75,6 +75,7 @@
     stakes: 'The top scoring student is in charge when things go wrong.',
     explore: 10,
     accent: '#7cc4ff',
+    art: 'art/title.webp',
     photos: ['f35', 'kc46', 'rq4', 'hangar', 'c17'],
     objectives: [{ kind: 'Cognitive', text: 'Understand the meta-leadership theory.', sob: ['Describe the three dimensions of the meta-leadership model.', 'Recall the steps in the POP-DOC model.'],
       ans: ['**The Person** is how you handle yourself. **The Situation** is what\'s happening and what to do about it. **Connectivity** is who you lead: down, up, across and beyond.', 'Perceive, Orient, Predict, Decide, Operationalize, Communicate.'] }],
@@ -132,7 +133,7 @@
         { id: 'noone', notes: 'The point of the lesson. The same 27 nights, with the ones that can go right on all four in green. No ending works under all three commanders, and most of them make you give something up.', spin: 'Which of the four matters most to you?', task: 'What matters most?', build: noone },
         S.summary(), S.recap(),
         S.ask('hardest', { corner: () => pic('blake'), pics: DIC.map(pim), hero: () => DIM.map((d, i) => tag(DIC[i], d[0])).join(''), type: 'vote', kicker: 'On your phones', prompt: 'Which dimension will be the **hardest** for you as a new lieutenant?', opts: DIM.map((d) => d[0]), subs: DIM.map((d) => d[1]), info: 'We\'ll discuss your answers more on Wednesday.', secs: 30, spin: 'Which one did you pick, and why?', task: 'Which one, and why?', notes: 'Hear from one or two people, then leave the rest for Wednesday.' }),
-        S.next({ lesson: 'Communication', when: 'Wednesday 27 January', think: ['Which dimension of meta-leadership will be the **hardest** for you as a new lieutenant, and why?', 'We\'ll discuss it more in class on Wednesday.'] }),
+        S.next({ lesson: 'Communication', when: 'Wednesday 27 January', think: ['Which dimension of meta-leadership will be the **hardest** for you as a new lieutenant, and why?'] }),
       ] },
     ],
   });
