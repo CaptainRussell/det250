@@ -2004,6 +2004,8 @@ function make(cfg) {
     var ak = aimKind();
     if (ak === "mark") { var tf = trackAt(x, y); return foesAt(x, y).length > 1 ? {k: "pick", t: "Right click: pick one of the " + foesAt(x, y).length + " units here"} : tf ? {k: "pick", t: "Right click: track " + NAME[tf.side] + " " + (tf.label || U[tf.type].short)} : {k: "no", t: "No enemy here within " + E.TRACK_R + " tiles of a radar plane"}; }
     var no = ui.pick === "site" && siteNo(sel, ui.siteK, x, y); if (no) return {k: "no", t: "Can't build here", why: esc(no), bad: true};
+    var twice = ui.pick === "site" && ui.siteK === "outpost" && E.islandAt(x, y);   /* a second Outpost on an island you claim */
+    if (twice && E.islandOwner(st(), twice) === cfg.side()) return {k: "pick", t: "Right click: build the Outpost here", why: "You already claim " + esc(twice.name) + ". A second Outpost there earns nothing more."};
     if (ui.pick) return {k: "pick", t: "Right click: " + ({strike: "strike this tile", salvo: "fire the missiles here", fire: "fire here", site: "build " + (ui.siteK === "outpost" ? "the Outpost" : "the " + (B[ui.siteK] || {}).name) + " here", sat: ui.satF || E.satLeft(st(), cfg.side()) < 2 ? "take the photo here" : "take photo " + (O().sat && O().sat2 == null ? 2 : 1) + " here"}[ui.pick] || "pick this tile") + " · left click cancels"};
     var rp = rePick(); if (rp) return {k: "pick", t: "Right click: " + {sat: "aim the photo here"}[rp]};
     if (!mine(sel)) return null;
@@ -2411,15 +2413,13 @@ function make(cfg) {
   function bldText(sd, k) { return E.perBase(st(), sd, k) === 2 ? B[k].text.replace("One at", "Two at").replace("and one at", "and two at") : B[k].text; }   /* War reserves */
   function oneABase(sd, k) { return !!B[k].one && builtOf(sd, k).length > 0 && !E.siteCells(st(), sd, k).length; }   /* unique, and every base is at its limit */
   /* How many Outposts the side has of what it may have, standing and going up (Captain Russell, 1 Jan 2027: the cap wasn't
-     clear): E.OUTPOST_MAX in all, at most E.OUTPOST_HOME of them on home land, one to an island */
+     clear): E.OUTPOST_MAX at a time, wherever it likes */
   function opCount(sd) {
     var g = st(), sites = Object.keys(g.bases || {}).map(function (k) { return g.bases[k]; }).filter(function (b) { return b.side === sd && b.kind !== "main"; }).map(function (b) { return [b.x, b.y]; }), up = sites.length;
     sites = sites.concat(g.units.filter(function (t) { return t.alive && t.side === sd && E.atOutpost(t); }).map(function (t) { return [t.x, t.y]; }), E.queuedOutposts(g, sd, O() || {}));
-    var isl = sites.filter(function (c) { return E.islandAt(c[0], c[1]); }).length;
-    return {up: up, home: sites.length - isl, homeMax: E.OUTPOST_HOME, isl: isl, n: sites.length, max: E.OUTPOST_MAX};
+    return {up: up, n: sites.length, max: E.OUTPOST_MAX};
   }
   function opTag(sd) { var c = opCount(sd); return '<i class="uniq">' + c.n + " of " + c.max + "</i>"; }
-  function opLine(sd) { var c = opCount(sd); return '<span' + (c.home >= c.homeMax ? ' class="full"' : "") + ">Home<em> land</em> " + c.home + " of " + c.homeMax + "</span><i> · </i><span>Islands " + c.isl + "</span>"; }
   function buildHtml(u, sd, o) {
     var g = st(), cur = ui.pick === "site" ? ui.siteK : "", now = o.op ? "outpost" : o.site || "", e = o.to || [u.x, u.y], h = "";
     if (now) {
@@ -2429,7 +2429,7 @@ function make(cfg) {
     if (cur) {
       var any = Object.keys(siteSpots(u, cur)).length;
       h += '<div class="bpick">' + img(cur === "outpost" ? "base-op-" + sd + ".webp" : itemArt("bld:" + cur, sd), "", "") + "<span><b>" + esc(B[cur].name) + "</b><small" + (any ? "" : ' class="todo"') + ">" +
-        (cur === "outpost" ? '<span class="opl">' + opLine(sd) + "</span>" : "") + (any ? CLK() + " a lit tile to build it there." : oneABase(sd, cur) ? (E.perBase(g, sd, cur) === 2 ? "Your Main Base and every Outpost on your home land already have two." : "Your Main Base and every Outpost on your home land already have one.") : cur === "outpost" ? "No open spot in reach today." : "No open tile in reach today. Move closer to a base.") + '</small></span><button type="button" class="btn xs" data-act="site" data-val="' + cur + '">Cancel</button></div>';
+        (any ? CLK() + " a lit tile to build it there." : oneABase(sd, cur) ? (E.perBase(g, sd, cur) === 2 ? "Your Main Base and every Outpost on your home land already have two." : "Your Main Base and every Outpost on your home land already have one.") : cur === "outpost" ? "No open spot in reach today." : "No open tile in reach today. Move closer to a base.") + '</small></span><button type="button" class="btn xs" data-act="site" data-val="' + cur + '">Cancel</button></div>';
     }
     return h + '<button type="button" class="btn go bbuild" data-act="buildopen"' + (locked() ? " disabled" : "") + ">" + HAMMER + (now || cur ? "Build something else" : "Build") + "</button>";
   }
@@ -2443,7 +2443,7 @@ function make(cfg) {
     return '<div class="pcards pic bldp">' + ks.map(function (k) {
       var need = B[k].needs && !E.unlocked(g, sd, "bld:" + k) ? B[k].needs : "", op = k === "outpost" ? opCount(sd) : null, n = op ? Math.min(1, op.up) : builtOf(sd, k).length, full = (op ? op.n >= op.max : oneABase(sd, k)) && now !== k, off = !!(need || full || locked()), c = buildCost(sd, k);
       return '<button type="button" class="pcard' + (off || (c > left && now !== k) ? " dimc" : "") + '" data-act="site" data-val="' + k + '" aria-pressed="' + (now === k) + '"' + (off ? ' aria-disabled="true"' : "") + ">" + img(k === "outpost" ? "base-op-" + sd + ".webp" : itemArt("bld:" + k, sd), "", "") + buildMark(n, comingOf(sd, k)) + (op ? opTag(sd) : B[k].one ? UNIQ : "") +
-        "<b>" + esc(B[k].name) + "</b><small>" + (need ? LOCK_SVG + " " + esc(B[need].name) : (full ? (op ? "All " + op.max + " in use" : "No room for more") : amt(c)) + (op && !full ? ' <span class="opl">' + opLine(sd) + "</span>" : "")) + "</small></button>";
+        "<b>" + esc(B[k].name) + "</b><small>" + (need ? LOCK_SVG + " " + esc(B[need].name) : (full ? (op ? "All " + op.max + " in use" : "No room for more") : amt(c))) + "</small></button>";
     }).join("") + "</div>";
   }
   function fixName(u) { var b = st().bases[u.work.fix], q = b ? null : bldById(u.work.fix); return b ? b.name : q ? "the " + B[q.kind].name : "the base"; }
@@ -3651,7 +3651,7 @@ function make(cfg) {
       lead(tx) +
       '<div class="tdfacts"><span><small>Cost</small><em class="tdcost">' + amt(c.cost, c.res) + "</em></span>" +
       "<span><small>" + (kind === "bld" ? "For the" : "Asked by") + "</small>" + who(seat) + "</span><span><small>Approved by</small>" + who(appr) + "</span></div>";
-    if (kind === "bld") h += '<div class="stiles">' + stat("Hit points", k === "outpost" ? E.BASE_HP.forward : E.BLD_HP) + "</div>" + (k === "outpost" ? '<p class="tdnote opl">' + opLine(sd) + "</p>" : "") + '<p class="tdnote">' + (builtOf(sd, k).length && !hov && ttDock() ? '<button type="button" class="btn sm go" data-act="ttgo" data-val="' + k + '">Open it</button>' : "An engineer team builds it in " + (B[k].days || 1) + (B[k].days > 1 ? " days." : " day.")) + "</p>";
+    if (kind === "bld") h += '<div class="stiles">' + stat("Hit points", k === "outpost" ? E.BASE_HP.forward : E.BLD_HP) + "</div>" + (k === "outpost" ? '<p class="tdnote">' + opCount(sd).n + " of the " + E.OUTPOST_MAX + " you can have at a time.</p>" : "") + '<p class="tdnote">' + (builtOf(sd, k).length && !hov && ttDock() ? '<button type="button" class="btn sm go" data-act="ttgo" data-val="' + k + '">Open it</button>' : "An engineer team builds it in " + (B[k].days || 1) + (B[k].days > 1 ? " days." : " day.")) + "</p>";
     if (kind === "unit" && U[k]) h += numbers(U[k]);
     var tl = E.talentOf(c.item);
     if (tl) { var tok = E.has(st(), sd, tl); h += '<p class="blk2">Needs</p><p class="ttneed ' + (tok ? "ok" : "no") + '">' + (tok ? "✓ " : LOCK_SVG) + esc(UPG[tl].name) + " talent" + (tok ? "" : " (Modernization)") + "</p>"; }

@@ -3,7 +3,7 @@
 Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
 
 
-1 Jan 2027, at most 3 Outposts a side at a time (at most 2 on home land, one to an island; it was 2 at home plus one on every island): 324 computer matches a map, Classic USA 52% / China 48%, random maps USA 46% / China 52%. No order was rejected.
+1 Jan 2027, at most 3 Outposts a side at a time, on home land or islands in any mix (it was 2 at home plus one on every island): 324 computer matches a map, Classic USA 52% / China 48%, random maps USA 46% / China 52%. The computers build at most one Outpost at home and one to an island, so a team that builds more at home is for playtests to judge.
 
 28 Dec 2026, Tanker boom takes the fuel limit off the tankers themselves instead of a third aircraft and a longer reach: 324 computer matches a map, Classic USA 51% / China 48%, random maps USA 48% / China 50%.
 

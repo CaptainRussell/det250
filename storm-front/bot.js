@@ -387,6 +387,7 @@ function orders(game, side, opts) {
     mine.forEach(function (u) {
       if (!U[u.type].eng || u.aboard || u.work || o.units[u.id]) return;
       var isl = E.islandAt(u.x, u.y), here = [u.x, u.y];
+      if (isl && ourBase(isl)) return;   /* a second one on an island earns nothing */
       if (!isl && (!homeWork || claimed[u.id] || u === flyer)) return;   /* it waits for the airlifter */
       var cells = E.outpostCells(st, side, E.queuedOutposts(st, side, o, u.id)).filter(function (c) { return E.islandAt(c[0], c[1]) === isl; }); if (!cells.length) return;
       var sp = (SC.spots || {})[side] || [], near = function (c) { return Math.min.apply(null, sp.map(function (q) { return d2(c, q); }).concat([9])) + d2(c, focusCell) * .1 + d2(c, here) * .4; };
