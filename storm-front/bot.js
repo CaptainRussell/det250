@@ -93,7 +93,9 @@ function orders(game, side, opts) {
   /* with an airlifter on hand (or its hangar up) and an island still to claim, one engineer team waits for the flight at the
      Main Base while the other keeps building; a team whose Outpost stands on an island flies on from there instead */
   var homeBase = fieldsOf(side).filter(function (b) { return b.kind === "main"; })[0];
-  var flyer = null, bareNow = wanted.some(function (i) { return !ourBase(i) && !ourTeam(i); });
+  /* Outposts standing and in work: at the cap no team flies out (1 Jan 2027) */
+  var opsAll = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind !== "main"; }).length + mine.filter(function (q) { return E.atOutpost(q); }).length, opFull = opsAll >= E.OUTPOST_MAX;
+  var flyer = null, bareNow = !opFull && wanted.some(function (i) { return !ourBase(i) && !ourTeam(i); });
   if (homeBase && bareNow && st.turns - st.turn >= 2 && (mine.some(function (u) { return U[u.type].carry; }) || E.buildings(st, side, "amh").length)
     && !mine.some(function (u) { return U[u.type].eng && (u.aboard || E.islandAt(u.x, u.y)); }))
     flyer = mine.filter(function (u) { return U[u.type].eng && !u.aboard && !u.work && !E.islandAt(u.x, u.y); }).sort(function (a, b) { return E.dist(a.x, a.y, homeBase.x, homeBase.y) - E.dist(b.x, b.y, homeBase.x, homeBase.y); })[0] || null;
@@ -214,9 +216,9 @@ function orders(game, side, opts) {
     var open = raid && (opts.raid || raiders()) ? [] : wanted.filter(function (i) { return !lifting[i.id]; });
     var gars = E.garrisonsAboard(st, u), team = big || null, cap = E.cargoRoom(st, u), load = [], onBase = st.bases[E.padAt(st, side, u.x, u.y)] || null;
     /* the team that flies: the one set aside for it, or one whose island Outpost is up; the team at home keeps building */
-    var idle = function (q) { return U[q.type].eng && !q.work && !q.aboard && !claimed[q.id] && !o.units[q.id] && (q === flyer || (E.islandAt(q.x, q.y) && ourBase(E.islandAt(q.x, q.y)))); };
+    var idle = function (q) { return !opFull && U[q.type].eng && !q.work && !q.aboard && !claimed[q.id] && !o.units[q.id] && (q === flyer || (E.islandAt(q.x, q.y) && ourBase(E.islandAt(q.x, q.y)))); };
     var ashoreYet = function (q) { return q.type === "garrison" && !q.aboard && !claimed[q.id] && !E.islandAt(q.x, q.y) && !E.raidCell(side, q.x, q.y); };
-    var bare = open.some(function (i) { return !ourBase(i) && !ourTeam(i); });
+    var bare = !opFull && open.some(function (i) { return !ourBase(i) && !ourTeam(i); });
     if (cap && !E.damaged(u)) E.loadable(st, u).forEach(function (q) {
       if (load.length >= cap) return;
       if (ashoreYet(q) && (raid || (gars + load.length < Math.max(1, cap - 1) && open.some(function (i) { return !ourGar(i); })))) { load.push(q.id); gars++; claimed[q.id] = true; }
@@ -403,7 +405,8 @@ function orders(game, side, opts) {
   var ops = Object.keys(st.bases).filter(function (k) { return st.bases[k].side === side && st.bases[k].kind !== "main" && !E.islandAt(st.bases[k].x, st.bases[k].y); }).length;
   var bareIsl = wanted.filter(function (i) { return !ourBase(i) && !ourTeam(i); }).length, left = st.turns - st.turn;
   var core = want.slice(0, 6).every(function (k) { return built[k]; });
-  var homeWork = core && ops < 1 && left >= 3;
+  /* the islands come first: a home Outpost only when one of the three is left over */
+  var homeWork = core && ops < 1 && left >= 3 && opsAll + wanted.filter(function (i) { return !ourBase(i) && !ourTeam(i) && !theirBase(i); }).length < E.OUTPOST_MAX;
   /* War reserves: a second depot pays for itself in two days, so it goes up right after the first few buildings */
   if (built.depot && E.has(st, side, "warres")) want.splice(3, 0, "depot2");
   function buildBase() {

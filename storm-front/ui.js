@@ -2411,15 +2411,15 @@ function make(cfg) {
   function bldText(sd, k) { return E.perBase(st(), sd, k) === 2 ? B[k].text.replace("One at", "Two at").replace("and one at", "and two at") : B[k].text; }   /* War reserves */
   function oneABase(sd, k) { return !!B[k].one && builtOf(sd, k).length > 0 && !E.siteCells(st(), sd, k).length; }   /* unique, and every base is at its limit */
   /* How many Outposts the side has of what it may have, standing and going up (Captain Russell, 1 Jan 2027: the cap wasn't
-     clear): E.OUTPOST_HOME on home land and one to an island */
+     clear): E.OUTPOST_MAX in all, at most E.OUTPOST_HOME of them on home land, one to an island */
   function opCount(sd) {
     var g = st(), sites = Object.keys(g.bases || {}).map(function (k) { return g.bases[k]; }).filter(function (b) { return b.side === sd && b.kind !== "main"; }).map(function (b) { return [b.x, b.y]; }), up = sites.length;
     sites = sites.concat(g.units.filter(function (t) { return t.alive && t.side === sd && E.atOutpost(t); }).map(function (t) { return [t.x, t.y]; }), E.queuedOutposts(g, sd, O() || {}));
-    var isl = sites.filter(function (c) { return E.islandAt(c[0], c[1]); }).length, im = SC.islands.length;
-    return {up: up, home: sites.length - isl, homeMax: E.OUTPOST_HOME, isl: isl, islMax: im, n: sites.length, max: E.OUTPOST_HOME + im};
+    var isl = sites.filter(function (c) { return E.islandAt(c[0], c[1]); }).length;
+    return {up: up, home: sites.length - isl, homeMax: E.OUTPOST_HOME, isl: isl, n: sites.length, max: E.OUTPOST_MAX};
   }
   function opTag(sd) { var c = opCount(sd); return '<i class="uniq">' + c.n + " of " + c.max + "</i>"; }
-  function opLine(sd) { var c = opCount(sd); return '<span' + (c.home >= c.homeMax ? ' class="full"' : "") + ">Home<em> land</em> " + c.home + " of " + c.homeMax + "</span><i> · </i><span" + (c.isl >= c.islMax ? ' class="full"' : "") + ">Islands " + c.isl + " of " + c.islMax + "</span>"; }
+  function opLine(sd) { var c = opCount(sd); return '<span' + (c.home >= c.homeMax ? ' class="full"' : "") + ">Home<em> land</em> " + c.home + " of " + c.homeMax + "</span><i> · </i><span>Islands " + c.isl + "</span>"; }
   function buildHtml(u, sd, o) {
     var g = st(), cur = ui.pick === "site" ? ui.siteK : "", now = o.op ? "outpost" : o.site || "", e = o.to || [u.x, u.y], h = "";
     if (now) {
@@ -2443,7 +2443,7 @@ function make(cfg) {
     return '<div class="pcards pic bldp">' + ks.map(function (k) {
       var need = B[k].needs && !E.unlocked(g, sd, "bld:" + k) ? B[k].needs : "", op = k === "outpost" ? opCount(sd) : null, n = op ? Math.min(1, op.up) : builtOf(sd, k).length, full = (op ? op.n >= op.max : oneABase(sd, k)) && now !== k, off = !!(need || full || locked()), c = buildCost(sd, k);
       return '<button type="button" class="pcard' + (off || (c > left && now !== k) ? " dimc" : "") + '" data-act="site" data-val="' + k + '" aria-pressed="' + (now === k) + '"' + (off ? ' aria-disabled="true"' : "") + ">" + img(k === "outpost" ? "base-op-" + sd + ".webp" : itemArt("bld:" + k, sd), "", "") + buildMark(n, comingOf(sd, k)) + (op ? opTag(sd) : B[k].one ? UNIQ : "") +
-        "<b>" + esc(B[k].name) + "</b><small>" + (need ? LOCK_SVG + " " + esc(B[need].name) : (full ? "No room for more" : amt(c)) + (op ? ' <span class="opl">' + opLine(sd) + "</span>" : "")) + "</small></button>";
+        "<b>" + esc(B[k].name) + "</b><small>" + (need ? LOCK_SVG + " " + esc(B[need].name) : (full ? (op ? "All " + op.max + " in use" : "No room for more") : amt(c)) + (op && !full ? ' <span class="opl">' + opLine(sd) + "</span>" : "")) + "</small></button>";
     }).join("") + "</div>";
   }
   function fixName(u) { var b = st().bases[u.work.fix], q = b ? null : bldById(u.work.fix); return b ? b.name : q ? "the " + B[q.kind].name : "the base"; }
