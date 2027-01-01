@@ -526,7 +526,7 @@ function planMap(side, x, o) {
   /* Mission analysis: each side's flag over its home land */
   var fl = o.flags ? E.SIDES.map(function (sd) { var m = root.SFUI && root.SFUI.flagSpot ? root.SFUI.flagSpot(sd) : E.hexMid.apply(null, homeMid(sd));
     return '<span class="pflag ' + sd + '" style="left:' + (m[0] / E.mapW() * 100).toFixed(2) + "%;top:" + (m[1] / E.mapH() * 100).toFixed(2) + '%">' + art("flag-" + sd + ".webp") + "<b>" + esc(NAME[sd]) + "</b></span>"; }).join("") : "";
-  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + '<div class="inames" style="--mw:' + E.mapW() + '">' + (root.SFUI && root.SFUI.seaLabel ? root.SFUI.seaLabel() : "") + nm + "</div>" + fl + (o.pins ? '<button type="button" class="btn sm pinbtn pmpin' + (o.pick ? pinCorner(side) : "") + '" data-act="p-pin" aria-pressed="false" aria-label="Drop pin" title="P, or Alt + right click a tile">&#128205;<span> Drop pin</span></button>' : "") + (o.ewTog ? ewToggle(o.ewTog) : "") + (o.tog || "") + "</div>";
+  return '<div class="mini pmap' + (o.big ? " big" : "") + (o.pick || o.inspect ? " draw" : "") + (o.inspect ? " insp" : "") + '">' + (o.terrain || "") + (o.inspect || o.pick ? root.SFUI.coordFrame() : "") + '<svg class="mov" viewBox="0 0 ' + E.mapW() * MC + " " + E.mapH() * MC + '">' + h + "</svg>" + '<div class="inames" style="--mw:' + E.mapW() + '">' + (root.SFUI && root.SFUI.seaLabel ? root.SFUI.seaLabel() : "") + nm + "</div>" + fl + (o.pins ? '<button type="button" class="btn sm pinbtn pmpin' + (o.pick ? pinCorner(side) : "") + '" data-act="p-pin" aria-pressed="false" aria-label="Drop pin" title="P, or Alt + right click a tile">&#128205;<span> Drop pin</span></button>' : "") + (o.ewTog ? ewToggle(o.ewTog) : "") + (o.tog || "") + "</div>";
 }
 /* Day 1 forces (Captain Russell, 21 Dec 2026): what the staff starts with, by seat, so the COA pick is made knowing
    the force. A tile opens Force Development (view only in planning) on that unit. */
@@ -601,7 +601,7 @@ function tinfoBody(side, c, mode, k, main) {
   if (!c) return '<p class="tihint">' + (mode === "bases" ? "Point at a tile to see what a base there would get." : mode === "enemy" ? "The ? is a guess at their Main Base." : "Point at anything to read it here.") + "</p>";
   var x = c[0], y = c[1], t = E.tileAt(x, y), info = E.TILES[t] || {}, isl = E.islandAt(x, y), city = E.cityAt(x, y);
   var nm = city ? city + " (city)" : isl ? isl.name + ", " + (info.name || t).toLowerCase() : info.name || t;
-  var h = '<div class="tihead"><i class="lg t-' + t + '"></i><b>' + esc(nm) + "</b><small>(" + x + ", " + y + ")</small></div><p>" + esc(info.text) + "</p>";
+  var h = '<div class="tihead"><i class="lg t-' + t + '"></i><b>' + esc(nm) + "</b><small class=\"tcx\">" + E.coord(x, y) + "</small></div><p>" + esc(info.text) + "</p>";
   if (isl) h = '<span class="upic">' + islPic(isl) + "</span>" + h + prize(isl, true);
   if (mode === "bases") {
     var bad = E.homeCell(side, x, y) ? E.baseSpotOk(side, x, y, []) : null, own = E.homeCell(side, x, y);
@@ -1720,7 +1720,8 @@ function screen(o) {
       /* pointing at a planning map cell reads its ground in the card beside it; leaving the map puts back the tapped one */
       var tshow = function (c) { var b = dl.querySelector(".tinfo"); if (!b) return;
         var pin = b.dataset.x != null ? [+b.dataset.x, +b.dataset.y] : null; var tp = b.closest(".tpanel"); if (tp) tp.classList.toggle("tip", !c && !!tp.dataset.pin);
-        b.innerHTML = tinfoBody(b.dataset.side, c || pin, b.dataset.mode, b.dataset.k, b.dataset.main ? b.dataset.main.split(",").map(Number) : null); };
+        b.innerHTML = tinfoBody(b.dataset.side, c || pin, b.dataset.mode, b.dataset.k, b.dataset.main ? b.dataset.main.split(",").map(Number) : null);
+        var at = c || pin; root.SFUI.coordAt(dl.querySelector(".pmap.insp"), at ? at[0] : null, at ? at[1] : null); };
       dl.addEventListener("mouseover", function (e) { var c = e.target.closest && e.target.closest(".pmap.insp [data-x]"); if (c) tshow([+c.dataset.x, +c.dataset.y]); });
       dl.addEventListener("mouseout", function (e) { var m = e.target.closest && e.target.closest(".pmap.insp"); if (m && !(e.relatedTarget && m.contains(e.relatedTarget))) tshow(null); });
       /* pointing at a tile reads it in the detail pane; leaving puts back what a click kept there */

@@ -3167,3 +3167,25 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
   .sfhost.prep .toolbar{margin-bottom:8px} .sfhost.prep .lobbyb,.wlob{gap:8px} .wlob .card{gap:7px;padding:8px 12px} .sfhost .sbcol .sbrow{min-height:34px;padding-top:1px;padding-bottom:1px} .sbn{line-height:1.12} .sbi{width:28px;height:28px}
   .wclk+.wlob .wsub .note{display:none} .wmap{height:158px} .wclk+.wlob .lbhead .qr{width:104px;height:104px} .wbots .seg button{min-height:22px} .wpk select{padding:3px 6px} .btn.wstart{padding:7px 20px} .sfhost .coal{padding:4px 8px}
 }
+
+/* ---------- Map coordinates (Captain Russell, 1 Jan 2027) ----------
+   Letters along the top and bottom of the map, numbers down both sides, in the map's own frame. The pointed at or
+   selected tile lights its letter and number and wears its name. Cell units, like the island names. */
+:root{--mframe:19px}
+.coords{position:absolute;inset:0;pointer-events:none;z-index:2}
+.coords b{position:absolute;width:20px;text-align:center;font-size:12px;line-height:16px;font-weight:700;color:#9aa6ba;font-variant-numeric:tabular-nums}
+.coords .xt,.coords .xb{left:calc(var(--ix) * var(--c));margin-left:-10px}
+.coords .xt{top:-18px} .coords .xb{bottom:-18px}
+.coords .yl,.coords .yr{top:calc(var(--iy) * var(--c));margin-top:-8px} .coords .yl{left:-20px} .coords .yr{right:-20px}
+.coords b.on{color:var(--d250-on-pick,#1b1b1d);background:var(--d250-pick,#f1be48);border-radius:4px}
+.cnow{position:absolute;left:calc(var(--ix) * var(--c));top:calc((var(--iy) + .07) * var(--c));transform:translateX(-50%);font-style:normal;font-weight:800;line-height:1;white-space:nowrap}
+.cnow{font-size:max(11px,calc(var(--c) * .2));color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}
+.mini.pmap:has(>.coords){--c:calc(100cqw / var(--mw,16.5));overflow:visible;margin:19px;box-shadow:0 0 0 18px #0b0f19,0 0 0 19px #2a3346,0 8px 24px 18px rgba(0,0,0,.35)}
+.pstd .pmap.big:has(>.coords){width:calc(100% - 38px);margin:19px auto}
+.mini.pmap>.coords{--c:calc(100cqw / 16.5)}
+/* the coordinate in the detail pane, in the same corner of every card */
+.cb-sel{position:relative}
+.ctag{position:absolute;right:20px;top:18px;z-index:3;padding:3px 9px;border-radius:7px;background:rgba(5,8,15,.86);border:1px solid var(--d250-pick,#f1be48);color:var(--d250-pick,#f1be48);font-size:15px;line-height:1.2;font-weight:800;pointer-events:none}
+.card.ground:not(.ucard)>h3{padding-right:52px}
+.cb-sel.fit2 .uht{position:static} .cb-sel.fit2 .uhead .uht>b{padding-right:44px;display:block} .cb-sel.fit2 .ctag{top:12px;right:14px;font-size:13px;padding:2px 7px}
+.tihead small.tcx{padding:2px 8px;border-radius:7px;border:1px solid var(--d250-pick,#f1be48);color:var(--d250-pick,#f1be48);font-size:14px;font-weight:800}
