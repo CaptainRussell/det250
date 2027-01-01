@@ -17,6 +17,7 @@ const BASE = process.env.SF_URL || "http://localhost:8765/det250/storm-front/";
 const OUT = path.resolve(__dirname, "../../storm-front/brief/clips");
 const W = 1366, H = 768, OW = 1600, OH = 900, FPS = 25, DT = 1000 / FPS;
 /* every pause, click and cursor move in a scene lasts this much longer than written (Captain Russell, 26 Dec 2026: the clips went by too fast to follow) */
+const FRAME = 19; // the strip around a planning map that holds its coordinates
 const PACE = +process.env.PACE || 1.5;
 
 /* in the page: a cursor that shows its clicks, and every CSS animation moved by the film's clock instead of real time */
@@ -263,7 +264,7 @@ async function shoot(id, look) {
       await p.evaluate(() => { FT.shift(0, 0); document.documentElement.classList.remove("ftg"); });
       const list = area ? [] : [].concat(q); let r;
       if (area) r = await F.cells(...q);
-      else { const b = []; for (const e of list) b.push(await F.box(e)); const x = Math.min(...b.map(v => v[0])), y = Math.min(...b.map(v => v[1])); r = [x, y, Math.max(...b.map(v => v[0] + v[2])) - x, Math.max(...b.map(v => v[1] + v[3])) - y]; if (o.top) r[3] = Math.min(r[3], o.top); r = [r[0] - pad, r[1] - pad, r[2] + 2 * pad, r[3] + 2 * pad]; }
+      else { const b = []; for (const e of list) { const v = await F.box(e), k = o.frame === e ? FRAME : 0; b.push([v[0] - k, v[1] - k, v[2] + 2 * k, v[3] + 2 * k]); } const x = Math.min(...b.map(v => v[0])), y = Math.min(...b.map(v => v[1])); r = [x, y, Math.max(...b.map(v => v[0] + v[2])) - x, Math.max(...b.map(v => v[1] + v[3])) - y]; if (o.top) r[3] = Math.min(r[3], o.top); r = [r[0] - pad, r[1] - pad, r[2] + 2 * pad, r[3] + 2 * pad]; }
       const w = area ? Math.min(r[2], r[3] * W / H) : Math.max(r[2], r[3] * W / H, o.min || 420), h = w * H / W;
       const c = [r[0] + r[2] / 2 - w / 2, r[1] + r[3] / 2 - h / 2, w, h];
       /* a box at the window's edge: slide the page so it sits in the middle of the picture */
@@ -272,7 +273,7 @@ async function shoot(id, look) {
       /* pictures that just came on screen finish loading before the shot starts */
       await F.pics();
       const at = o.cur || [.7, .8];
-      await F.to({ cam: c, shift: [dx, dy], cls: o.cls || "", vars: o.vars || {}, keys: area ? [".mapscroll"] : list, holes: area ? [[".mapscroll", 0]] : list.map(e => [e, o.gap == null ? 6 : o.gap]), cs: w / W * 1.7, cur: [c[0] + w * at[0], c[1] + h * at[1]] });
+      await F.to({ cam: c, shift: [dx, dy], cls: o.cls || "", vars: o.vars || {}, keys: area ? [".mapscroll"] : list, holes: area ? [[".mapscroll", 0]] : list.map(e => [e, o.frame === e ? FRAME : o.gap == null ? 6 : o.gap]), cs: w / W * 1.7, cur: [c[0] + w * at[0], c[1] + h * at[1]] });
     },
     /* the game shot: the detail pane beside the map, together in one picture (Captain Russell, 25 Dec 2026: a button stays with
        its cards, and an order with what it does on the map). The pane slides over the map's far left, up to column x0, so both are large;
@@ -287,8 +288,10 @@ async function shoot(id, look) {
       if (o.whole) { a[0] = ms[0]; a[2] = ms[2]; }
       let w = s[2] + a[2] + 2 * g, h = w * H / W;
       if (o.whole) { const need = ms[3] + (hd ? ms[1] - hd[1] : 0) + 2 * g; if (h < need) { h = need; w = h * W / H; } }
+      /* the map's edge with its coordinates is in the picture too, on the right and above the first rows */
+      else { a[2] = ms[0] + ms[2] - a[0]; w = s[2] + a[2] + 2 * g; h = w * H / W; }
       const x = a[0] - s[2] - g;
-      const y = hd ? hd[1] - g : o.whole ? ms[1] - g : Math.min((await F.box([x0, y0]))[1], a[1] + a[3] - h);
+      const y = hd ? hd[1] - g : o.whole ? ms[1] - g : y0 < 2 ? ms[1] : Math.min((await F.box([x0, y0]))[1], ms[1] + ms[3] - h);
       const pt = (hd ? ms[1] : y + g) + (st ? st[3] + 8 : 0);
       await p.evaluate(v => document.querySelector("#staff").classList.toggle("fts", v), !!st);
       const c = [x - g - (o.whole ? (w - s[2] - a[2] - 2 * g) / 2 : 0), y, w, h], at = o.cur || [.62, .85];
@@ -302,11 +305,13 @@ async function shoot(id, look) {
       const set = v => p.evaluate(v => { const r = document.documentElement; r.classList.toggle("ftp", !!v); if (v) ["--px", "--py", "--qx"].forEach((k, i) => r.style.setProperty(k, v[i] + "px")); }, v);
       if (on && !off && !(ghost && ghost.o === 1)) await F.hold();
       await p.evaluate(() => FT.shift(0, 0)); await set([0, 0, 0]);
-      const t = await F.box(".pstd > .tpanel"), m = await F.box(mid), d = await F.box(".pside"), b = await F.box(".prbar button");
+      const t = await F.box(".pstd > .tpanel"), m = await F.box(mid), fr = await p.evaluate(q => !!document.querySelector(q + " .coords"), mid);
+      if (fr) { m[0] -= FRAME; m[1] -= FRAME; m[2] += 2 * FRAME; m[3] += 2 * FRAME; }
+      const d = await F.box(".pside"), b = await F.box(".prbar button");
       const bottom = Math.max(m[1] + m[3], d[1] + d[3] + 12 + b[3]);
       const v = [Math.min(0, m[0] + m[2] + 16 - d[0]), Math.min(0, bottom - b[1] - b[3]), Math.max(0, m[0] - 16 - t[0] - t[2])];
       await set(v);
-      await F.show([mid, ".pside", ".prbar button"].concat(o.pane ? [".pstd > .tpanel"] : []), Object.assign({ cur: [.8, .9], cls: "ftp", vars: { "--px": v[0], "--py": v[1], "--qx": v[2] } }, o));
+      await F.show([mid, ".pside", ".prbar button"].concat(o.pane ? [".pstd > .tpanel"] : []), Object.assign({ cur: [.8, .9], cls: "ftp", vars: { "--px": v[0], "--py": v[1], "--qx": v[2] }, frame: fr ? mid : "" }, o));
     },
     async scroll(q, dy, s) { const n = Math.round((s || 1.2) * FPS), y0 = await p.evaluate(q => (q ? document.querySelector(q) : document.scrollingElement).scrollTop, q); for (let i = 1; i <= n; i++) { await p.evaluate(([q, y]) => { (q ? document.querySelector(q) : document.scrollingElement).scrollTop = y; }, [q, y0 + dy * ease(i / n)]); await frame(); } },
     txt: q => p.evaluate(q => { const e = document.querySelector(q); return e ? e.innerText.replace(/\s*\n\s*/g, " | ") : "none"; }, q),

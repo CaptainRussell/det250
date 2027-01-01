@@ -3187,5 +3187,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .cb-sel{position:relative}
 .ctag{position:absolute;right:20px;top:18px;z-index:3;padding:3px 9px;border-radius:7px;background:rgba(5,8,15,.86);border:1px solid var(--d250-pick,#f1be48);color:var(--d250-pick,#f1be48);font-size:15px;line-height:1.2;font-weight:800;pointer-events:none}
 .card.ground:not(.ucard)>h3{padding-right:52px}
-.cb-sel.fit2 .uht{position:static} .cb-sel.fit2 .uhead .uht>b{padding-right:44px;display:block} .cb-sel.fit2 .ctag{top:12px;right:14px;font-size:13px;padding:2px 7px}
+.cb-sel.fit2 .ctag{top:12px;right:14px;font-size:13px;padding:2px 7px}
+/* a small picture: the tag sits on its top right corner, as it does on a large one, so it never covers the unit's name */
+.cb-sel.fit2:has(.uhead>.uthumb) .ctag{left:calc(var(--ctl,14px) + 100px);right:auto;top:calc(var(--ctt,14px) + 4px);transform:translateX(-100%);font-size:12px;padding:1px 6px}
 .tihead small.tcx{padding:2px 8px;border-radius:7px;border:1px solid var(--d250-pick,#f1be48);color:var(--d250-pick,#f1be48);font-size:14px;font-weight:800}
