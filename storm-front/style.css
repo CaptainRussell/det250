@@ -3178,9 +3178,8 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .coords .xt{top:-18px} .coords .xb{bottom:-18px}
 .coords .yl,.coords .yr{top:calc(var(--iy) * var(--c));margin-top:-8px} .coords .yl{left:-20px} .coords .yr{right:-20px}
 .coords b.on{color:var(--d250-on-pick,#1b1b1d);background:var(--d250-pick,#f1be48);border-radius:4px}
-.cnow,.call{position:absolute;left:calc(var(--ix) * var(--c));top:calc((var(--iy) + .07) * var(--c));transform:translateX(-50%);font-style:normal;font-weight:800;line-height:1;white-space:nowrap}
+.cnow{position:absolute;left:calc(var(--ix) * var(--c));top:calc((var(--iy) + .07) * var(--c));transform:translateX(-50%);font-style:normal;font-weight:800;line-height:1;white-space:nowrap}
 .cnow{font-size:max(11px,calc(var(--c) * .2));color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}
-.call{font-size:max(9px,calc(var(--c) * .17));color:rgba(255,255,255,.62);text-shadow:0 0 2px rgba(0,0,0,.8)}
 .mini.pmap:has(>.coords){--c:calc(100cqw / var(--mw,16.5));overflow:visible;margin:19px;box-shadow:0 0 0 18px #0b0f19,0 0 0 19px #2a3346,0 8px 24px 18px rgba(0,0,0,.35)}
 .pstd .pmap.big:has(>.coords){width:calc(100% - 38px);margin:19px auto}
 .mini.pmap>.coords{--c:calc(100cqw / 16.5)}
