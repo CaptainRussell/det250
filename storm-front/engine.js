@@ -599,7 +599,7 @@ function newGame(opts) {
    Each side starts with its Main Base only and builds Outposts during the match. A base has hit points: strikes and
    missiles wear it down. An Outpost that falls is gone with everything built on it. A Main Base destroyed ends the match on the
    spot: the side that destroyed it wins, whatever the points say (Captain Russell, 24 Dec 2026). */
-var BASE_HP = {main: 6, forward: 3}, OUTPOST_MAX = 3, OUTPOST_HOME = 2, FIX_HP = 2, BLD_HP = 2, MAKE = 2, REACH = {main: 2, forward: 1};
+var BASE_HP = {main: 6, forward: 3}, OUTPOST_MAX = 3, FIX_HP = 2, BLD_HP = 2, MAKE = 2, REACH = {main: 2, forward: 1};
 function addBase(st, b) {
   return (st.bases[b.id] = {id: b.id, side: b.side, kind: b.kind, name: b.name, x: b.x, y: b.y, hp: BASE_HP[b.kind], out: false,
     runway: "open", posture: "ready", stock: 0});
@@ -618,21 +618,20 @@ function addOutpost(st, side, x, y) {
   var n = ++st.outposts[side];
   return addBase(st, {id: (side === "usa" ? "usa-o" : "cn-o") + n, side: side, kind: "forward", name: SIDE_NAME[side] + " Outpost " + n, x: x, y: y});
 }
-/* A side has OUTPOST_MAX Outposts at a time in all, standing or in work (Captain Russell, 1 Jan 2027); work already paid for
-   still finishes (a match saved before the cap). Why one can't go here, or "" if it can: the side's own home land (OUTPOST_HOME standing or in work at once) or an
-   island (one Outpost to an island, and never with the enemy alone on it), not in a city, at least 2 cells from its other
-   bases. queued: cells other teams start on today; me: the team that asks, so its own site doesn't count against it. */
+/* A side has OUTPOST_MAX Outposts at a time, standing or in work, wherever it likes (Captain Russell, 1 Jan 2027: no limit on home
+   land or to an island; a second one on an island pays nothing more, so nobody gains by it). Work already paid for still
+   finishes (a match saved before the cap). Why one can't go here, or "" if it can: the side's own home land or an island
+   without an enemy Outpost or enemy troops alone on it, not in a city, at least 2 cells from its other bases. queued: cells other
+   teams start on today; me: the team that asks, so its own site doesn't count against it. */
 function outpostWhy(st, side, x, y, queued, me) {
   if (!inBoard(x, y)) return "Pick a tile on the map.";
   var isl = islandAt(x, y), q = (queued || []).concat(living(st, side).filter(function (t) { return atOutpost(t) && t.id !== me; }).map(function (t) { return [t.x, t.y]; }));
   var own = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === side; });
   if (!isl && !homeCell(side, x, y)) return tileAt(x, y) === "sea" ? "Open sea. An Outpost needs an island or your own home land." : "Only on an island or your own home land.";
-  if (isl && islandBase(st, isl)) return (islandOwner(st, isl) === side ? "You already have" : "The enemy has") + " an Outpost on " + isl.name + ".";
+  if (isl && islandOwner(st, isl) === OTHER[side]) return "The enemy has an Outpost on " + isl.name + ".";
   if (isl && !friendlyLand(st, side, x, y)) return "Enemy troops are on " + isl.name + ". Land an infantry unit first.";
-  if (isl && q.some(function (c) { return islandAt(c[0], c[1]) === isl; })) return "Another team is building on " + isl.name + ".";
   var busy = me && unitById(st, me);
   if (!(busy && atOutpost(busy)) && own.filter(function (b) { return b.kind !== "main"; }).length + q.length >= OUTPOST_MAX) return "You have all " + OUTPOST_MAX + " Outposts you can have at a time.";
-  if (!isl && own.filter(function (b) { return b.kind !== "main" && !islandAt(b.x, b.y); }).length + q.filter(function (c) { return !islandAt(c[0], c[1]); }).length >= OUTPOST_HOME) return "Your home land is full: " + OUTPOST_HOME + " Outposts at a time.";
   if (cityAt(x, y)) return "Not in a city.";
   if (baseAt(st, x, y)) return "A base already stands here.";
   if (buildingAt(st, x, y)) return "A building already stands here.";
@@ -2358,9 +2357,9 @@ function resolve(prev, rawOrders) {
     var s = q.s, t = q.t, why = q.isl && enemyAlone(st, s, q.isl) ? SIDE_NAME[OTHER[s]] + " troops are on " + q.isl.name + "." : outpostWhy(st, s, t.x, t.y, null, t.id);
     if (why) { log({k: "info", side: s, at: [t.x, t.y], text: SIDE_NAME[s] + " " + t.label + "'s Outpost waits. " + why}); return; }
     t.work = null;
-    var nb = addOutpost(st, s, t.x, t.y);
+    var had = q.isl && islandOwner(st, q.isl) === s, nb = addOutpost(st, s, t.x, t.y);   /* a second one on an island claims nothing new */
     living(st, s).forEach(function (u) { if (isAir(u) && u.x === nb.x && u.y === nb.y) u.parked = true; });
-    log({k: "build", side: s, at: [nb.x, nb.y], unit: t.id, what: "outpost", text: nb.name + " is open" + (q.isl ? " and claims " + q.isl.name : " at " + placeOf(nb.x, nb.y)) + "."});
+    log({k: "build", side: s, at: [nb.x, nb.y], unit: t.id, what: "outpost", text: nb.name + " is open" + (q.isl && !had ? " and claims " + q.isl.name : " at " + placeOf(nb.x, nb.y)) + "."});
   });
 
   /* 8. Islands, points and income */
@@ -2734,7 +2733,7 @@ var Engine = {
   releaseInject: releaseInject, endNow: endNow, resultOf: resultOf, isAir: isAir,
   /* bases, perks and percent (22 Dec 2026) */
   BLD_HP: BLD_HP, REACH: REACH, MAKE: MAKE, makeLeft: makeLeft, makes: makes, allBuildings: allBuildings, buildingAt: buildingAt, siteWhy: siteWhy, siteBase: siteBase, siteCells: siteCells, queuedSites: queuedSites, openSite: openSite, joinsSite: joinsSite, crewOf: crewOf, atOutpost: atOutpost, addBuilding: addBuilding, bldHp: bldHp, seatOf: seatOf, hurtAt: hurtAt, INJECT_FROM: INJECT_FROM,
-  BASE_HP: BASE_HP, perBase: perBase, OUTPOST_MAX: OUTPOST_MAX, OUTPOST_HOME: OUTPOST_HOME, islandBase: islandBase, groundFoe: groundFoe, ashore: ashore, onIsland: onIsland, enemyAlone: enemyAlone, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,
+  BASE_HP: BASE_HP, perBase: perBase, OUTPOST_MAX: OUTPOST_MAX, islandBase: islandBase, groundFoe: groundFoe, ashore: ashore, onIsland: onIsland, enemyAlone: enemyAlone, addOutpost: addOutpost, addBase: addBase, outpostWhy: outpostWhy, outpostCells: outpostCells, queuedOutposts: queuedOutposts, outpostCost: outpostCost, bigLoad: bigLoad,
   hasPerk: hasPerk, CYBER_DAYS: CYBER_DAYS, cyberReady: cyberReady, useCyber: useCyber, samsDown: samsDown, samDown: samDown, raidCell: raidCell, attackerFoe: attackerFoe, stepsOf: stepsOf, satTaken: satTaken, satShots: satShots, satLeft: satLeft, satAreas: satAreas, satCap: satCap, satAims: satAims, satTake: satTake,
   /* gameplay review (21 Dec 2026) */
   damaged: damaged, rtbCell: rtbCell, fixCost: fixCost, fixDone: fixDone, FIX_HP: FIX_HP, baseHurt: baseHurt, fixTeam: fixTeam, fixWhy: fixWhy, SCORE: SCORE, killPts: killPts, casOk: casOk,

@@ -1165,14 +1165,16 @@ function mul(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^
   ok(op && op.x === 14 && op.y === 10 && op.hp === E.BASE_HP.forward && !team(r.state).work && E.incomeFor(r.state, "usa").total === 8, "day 2: the Outpost opens, pays no supply, and the team is free");
   ok(E.xpFor(r.state, "usa").total === 3, "an Outpost sends no XP");
   ok(E.validate(r.state, "usa", okAll(r.state, "usa", work(r.state).usa)).errors.length === 1, "no second Outpost on the same cell");
+  // 3 Outposts at a time, anywhere (1 Jan 2027)
   const s2 = structuredClone(r.state); E.addOutpost(s2, "usa", 13, 2); put(s2, 15, 13);
-  ok(E.validate(s2, "usa", okAll(s2, "usa", work(s2).usa)).errors.some(e => /2 Outposts at a time/.test(e)), "at most " + E.OUTPOST_HOME + " Outposts on the home land");
-  { const i = E.SCENARIO.islands[1].cells[0]; ok(E.outpostWhy(s2, "usa", i[0], i[1]) === "", "an island still takes one"); E.addOutpost(s2, "usa", i[0], i[1]);
-    ok(E.SCENARIO.islands[1].cells.every(c => /already have/.test(E.outpostWhy(s2, "usa", c[0], c[1])) && /enemy has/.test(E.outpostWhy(s2, "china", c[0], c[1]))), "one Outpost to an island"); }
-  // 3 in all (1 Jan 2027): with two at home and one on an island, no other island takes one until an Outpost falls; work under way still finishes
-  { const i = E.SCENARIO.islands[2].cells[0], t = put(s2, i[0], i[1]); ok(/all 3 Outposts/.test(E.outpostWhy(s2, "usa", i[0], i[1])) && !E.outpostCells(s2, "usa").length, "at most " + E.OUTPOST_MAX + " Outposts in all");
-    t.work = { turn: 1 }; ok(E.outpostWhy(s2, "usa", i[0], i[1], null, t.id) === "", "an Outpost already in work still opens"); t.work = null;
-    delete s2.bases[Object.keys(s2.bases).find(k => s2.bases[k].side === "usa" && s2.bases[k].x === 13)]; ok(E.outpostWhy(s2, "usa", i[0], i[1]) === "", "one falls and its place opens up"); }
+  ok(!E.validate(s2, "usa", okAll(s2, "usa", work(s2).usa)).errors.length, "a third Outpost on the home land is fine");
+  { const I = E.SCENARIO.islands[1], i = I.cells[0]; E.addOutpost(s2, "usa", i[0], i[1]);
+    ok(E.outpostWhy(s2, "usa", 15, 13) === "You have all 3 Outposts you can have at a time." && !E.outpostCells(s2, "usa").length, "at most " + E.OUTPOST_MAX + " Outposts at a time");
+    ok(I.cells.every(c => /enemy has/.test(E.outpostWhy(s2, "china", c[0], c[1]))), "no Outpost on an island the enemy's stands on");
+    const t = put(s2, 15, 13); t.work = { turn: 1 }; ok(E.outpostWhy(s2, "usa", 15, 13, null, t.id) === "", "an Outpost already in work still opens"); t.work = null;
+    delete s2.bases[Object.keys(s2.bases).find(k => s2.bases[k].side === "usa" && s2.bases[k].x === 13)]; ok(E.outpostWhy(s2, "usa", 15, 13) === "", "one falls and its place opens up");
+    const far = I.cells.find(c => E.outpostWhy(s2, "usa", c[0], c[1]) === ""); ok(!!far, "a second Outpost on an island is allowed");
+    const inc = E.incomeFor(s2, "usa").total; E.addOutpost(s2, "usa", far[0], far[1]); ok(E.incomeFor(s2, "usa").total === inc && E.islandOwner(s2, I) === "usa", "and earns nothing more"); }
   // by air: an infantry unit and its engineers fly together, and the Outpost claims the island (26 Dec 2026)
   for (const [s, home] of [["usa", "usa-main"], ["china", "cn-main"]]) {
     const f = quiet(real({ seed: 123 })); ok(E.learn(f, s, s === "usa" ? "mobility" : "delivery"), s + ": the first airlifter comes from a talent");

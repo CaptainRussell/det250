@@ -202,7 +202,7 @@ const scenes = {
       await F.plan(".planroom .modtree", { pane: true }); F.cue(2); await F.wait(.8); await F.click(act2("p-first") + ".open"); await F.wait(1.2); await next(); await hat("JFACC");
       await F.plan(MAP, { pane: true }); F.cue(3); await F.wait(.6); await F.click(act2("p-perk")); await F.wait(1.2); await next(); await hat("A5");
       await F.plan(MAP); F.cue(4); await F.wait(.4); await F.rclick('[data-act="p-spot"][data-x="13"][data-y="5"]'); await F.wait(1.4); await next();
-      await F.plan(MAP); F.cue(5); await F.wait(.3); for (const k of ["hop", "sweep", "base"]) { await F.click('[data-act="p-coa"][data-k="' + k + '"]', .5); await F.wait(.6); }
+      await F.plan(MAP, { low: true }); F.cue(5); await F.wait(.3); for (const k of ["hop", "sweep", "base"]) { await F.click('[data-act="p-coa"][data-k="' + k + '"]', .5); await F.wait(.6); }
       await F.click(act2("p-rec")); await F.wait(1); await next();
       await F.plan(MAP); F.cue(6); await F.wait(.4); await F.click('[data-act="p-esch"][data-k="hop"]'); await F.wait(1); await F.click('[data-act="p-esch"][data-k="base"]'); await F.wait(1); await next();
       await F.p.evaluate(() => document.querySelector('.planroom [data-hat="JFACC"]').click()); await F.plan(MAP); F.cue(7); await F.wait(.8); await F.click(".dcard"); await F.wait(1.2); await F.click(".prbar button"); await F.wait(.6);

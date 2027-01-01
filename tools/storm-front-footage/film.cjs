@@ -300,6 +300,7 @@ async function shoot(id, look) {
         holes: [[".mapscroll", 0], ["#sel", 0], [".scorewrap", 0], ["#staff", 0]].filter((q, i) => i < 2 || (i === 2 ? hd : st)), cs: w / W * 1.7, cur: [c[0] + w * at[0], c[1] + h * at[1]] });
     },
     /* a planning step: what its middle shows, its choices and its one button, drawn together. pane: the detail pane at the left too. */
+    /* low: leave the button where it is, for a step whose cards grow down to it */
     async plan(mid, o) {
       o = o || {};
       const set = v => p.evaluate(v => { const r = document.documentElement; r.classList.toggle("ftp", !!v); if (v) ["--px", "--py", "--qx"].forEach((k, i) => r.style.setProperty(k, v[i] + "px")); }, v);
@@ -309,7 +310,7 @@ async function shoot(id, look) {
       if (fr) { m[0] -= FRAME; m[1] -= FRAME; m[2] += 2 * FRAME; m[3] += 2 * FRAME; }
       const d = await F.box(".pside"), b = await F.box(".prbar button");
       const bottom = Math.max(m[1] + m[3], d[1] + d[3] + 12 + b[3]);
-      const v = [Math.min(0, m[0] + m[2] + 16 - d[0]), Math.min(0, bottom - b[1] - b[3]), Math.max(0, m[0] - 16 - t[0] - t[2])];
+      const v = [Math.min(0, m[0] + m[2] + 16 - d[0]), o.low ? 0 : Math.min(0, bottom - b[1] - b[3]), Math.max(0, m[0] - 16 - t[0] - t[2])];
       await set(v);
       await F.show([mid, ".pside", ".prbar button"].concat(o.pane ? [".pstd > .tpanel"] : []), Object.assign({ cur: [.8, .9], cls: "ftp", vars: { "--px": v[0], "--py": v[1], "--qx": v[2] }, frame: fr ? mid : "" }, o));
     },
