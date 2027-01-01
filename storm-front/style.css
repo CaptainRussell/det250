@@ -3065,6 +3065,9 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 @media (max-width:760px){.sfdoc-in.topx .awhead{padding-right:0} .sfdoc-in.topx .awhead>div:first-child{padding-right:96px}}
 /* Unique: a building with a limit to a base (Captain Russell, 27 Dec 2026) */
 .uniq{position:absolute;right:4px;top:4px;z-index:2;padding:0 6px;border-radius:5px;background:#f8fafc;color:#111827;font:900 11px/17px system-ui;font-style:normal;box-shadow:0 1px 4px rgba(0,0,0,.7);pointer-events:none}
+.opl{font-weight:600;color:var(--d250-soft)} .opl .full{color:#f5a524;font-weight:800} .opl i{font-style:normal}
+.opl em{font-style:normal} .bpick .opl,.bpick .opl span{display:block;white-space:nowrap} .bpick .opl :is(i,em){display:none}
+@container fd (max-width:760px){.bldp .opl :is(i,em){display:none} .bldp .opl span+i+span{display:block}}
 .bldp .pcard .uniq{right:9px;top:9px} .ttpop .ct .uniq{right:3px;top:3px}
 .uht b .jobt{margin-left:3px}
 @container fd (max-width:900px){.ttpop .ct .uniq{font-size:9.5px;line-height:14px;padding:0 4px}}
