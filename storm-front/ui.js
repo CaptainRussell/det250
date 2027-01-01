@@ -107,11 +107,29 @@ function seatTone(id) { return SEAT_TONE[id] || "#f1be48"; }
 /* A map pin in a seat's color, shared by the game map and the planning maps (plan.js): three pulses (3.6 s; the last
    fades out), then the pin fades away (Captain Russell, 20 Dec 2026: it froze). */
 var PIN_MS = 3800;
+/* The coordinates around a map (Captain Russell, 1 Jan 2027): letters along the top and bottom, numbers down both
+   sides, in cell units like the island names. A letter sits over its own tile in the row next to it. */
+function coordFrame() {
+  var E = SFEngine, SC = E.SCENARIO, h = "", i;
+  for (i = 0; i < SC.w; i++) { var l = E.coord(i, 0).charAt(0);
+    h += '<b class="crx xt" data-cx="' + i + '" style="--ix:' + E.hexMid(i, 0)[0] + '">' + l + '</b><b class="crx xb" data-cx="' + i + '" style="--ix:' + E.hexMid(i, SC.h - 1)[0] + '">' + l + "</b>"; }
+  for (i = 0; i < SC.h; i++) h += ["crx yl", "crx yr"].map(function (k) { return '<b class="' + k + '" data-cy="' + i + '" style="--iy:' + E.hexMid(0, i)[1] + '">' + (SC.h - i) + "</b>"; }).join("");
+  return '<div class="coords" aria-hidden="true">' + h + "</div>";
+}
+/* light the letter and number of the tile at (x, y), and name it on the tile itself */
+function coordAt(map, x, y) {
+  var f = map && map.querySelector(".coords"); if (!f) return;
+  [].forEach.call(f.querySelectorAll(".on"), function (q) { q.classList.remove("on"); });
+  var n = f.querySelector(".cnow"); if (n) n.remove();
+  if (x == null) return;
+  [].forEach.call(f.querySelectorAll('[data-cx="' + x + '"],[data-cy="' + y + '"]'), function (q) { q.classList.add("on"); });
+  var m = SFEngine.hexMid(x, y); f.insertAdjacentHTML("beforeend", '<i class="cnow" style="--ix:' + m[0] + ";--iy:" + SFEngine.hexTop(x, y) + '">' + SFEngine.coord(x, y) + "</i>");
+}
 function makePin(x, y, seat, name) {
   var el = document.createElement("div"); el.className = "mpin"; el.style.setProperty("--st", seatTone(seat));
   el.innerHTML = '<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31C12 31 2 18.5 2 11a10 10 0 0 1 20 0c0 7.5-10 20-10 20z"/><circle cx="12" cy="11" r="4"/></svg>' +
-    '<span>' + esc((SEAT_NAME[seat] || seat || "").split(" /")[0] + (name ? " · " + name : "")) + "</span>";
-  el.setAttribute("role", "status"); el.setAttribute("aria-label", "Pin from " + (SEAT_NAME[seat] || seat) + " at tile " + x + ", " + y);
+    '<span>' + SFEngine.coord(x, y) + " · " + esc((SEAT_NAME[seat] || seat || "").split(" /")[0] + (name ? " · " + name : "")) + "</span>";
+  el.setAttribute("role", "status"); el.setAttribute("aria-label", "Pin from " + (SEAT_NAME[seat] || seat) + " at tile " + SFEngine.coord(x, y));
   return el;
 }
 function placePin(el, host, cell) {
@@ -1316,7 +1334,8 @@ function make(cfg) {
       if (!meEl._wired) { meEl._wired = true; meEl.addEventListener("click", function () { var f = O() && O().mainEffort; if (!f) return; var was = ui.meTop && ui.fview === f; only(was ? "" : "focus"); if (!was) { ui.fview = f; ui.meTop = true; if (els.sel) ui.mePick = true; } redraw(); }); } }
     var wfl = !sd ? '<div class="wflags" aria-hidden="true">' + E.SIDES.map(function (q) { var p = flagClear(q, Object.keys(g.bases || {}).map(function (id) { return g.bases[id]; }).filter(function (b) { return b.side === q; }).concat(E.allBuildings(g, q)).map(function (b) { return [b.x, b.y]; }));
       return '<span class="wflag ' + q + '" style="--ix:' + p[0].toFixed(3) + ";--iy:" + p[1].toFixed(3) + '">' + img(flagArt(q), "", "") + "<b>" + esc(NAME[q]) + "</b></span>"; }).join("") + "</div>" : "";
-    els.map.innerHTML = terrainSvg() + html + wfl + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + seaLabel() + inames + fxLabs + "</div>" + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "") + overlay() + plans();
+    els.map.innerHTML = terrainSvg() + html + coordFrame() + wfl + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + seaLabel() + inames + fxLabs + "</div>" + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "") + overlay() + plans();
+    coordShow();
     if (busyFx() && SFFX.restack) SFFX.restack();   /* a stack count leaves out a unit still on its way */
     flyPlans();
   }
@@ -1392,7 +1411,7 @@ function make(cfg) {
   function bldBar(b) { return b.left || b.hp == null || b.hp >= E.BLD_HP ? "" : '<span class="bhp"><i style="width:' + Math.round(100 * b.hp / E.BLD_HP) + '%"></i></span>'; }
   function baseBar(b) { return b.hp == null || b.hp >= baseMax(b) ? "" : '<i class="bhp"><i style="width:' + Math.round(100 * b.hp / baseMax(b)) + '%"></i></i>'; }
   function cellLabel(x, y, b, isl, n) {
-    return "Tile (" + x + ", " + y + "), " + E.placeOf(x, y) + (b ? ", " + b.name : "") + (isl ? ", " + isl.name : "") + (n ? ", " + n + " units" : "");
+    return "Tile " + E.coord(x, y) + ", " + E.placeOf(x, y) + (b ? ", " + b.name : "") + (isl ? ", " + isl.name : "") + (n ? ", " + n + " units" : "");
   }
   /* the side's nearest standing field to a cell, null when it has none */
   function nearField(sd, p) {
@@ -1887,11 +1906,29 @@ function make(cfg) {
     var q = b ? null : bldAt(c[0], c[1]);
     return (b ? baseCard(b.id) : q ? bldCard(q.id, true) : cellCard(c)).replace(/<div class="bdrow"><button type="button" class="lnk" data-act="baseclose">Close<\/button><\/div>/, "") + hintCard(cfg.side(), true);
   }
+  /* the tile the detail pane is about, with where its unit's move order ends */
+  function paneTile() {
+    if (ui.stat || ui.inj || ui.coav || (tt && tt.open && ttDock() && (tt.tab !== "site" || tt.hov))) return null;
+    var g = st(), b = ui.base && (g.bases || {})[ui.base]; if (b) return [b.x, b.y];
+    var q = ui.bview && bldById(ui.bview.id); if (q) return [q.x, q.y];
+    if (ui.buy && ui.buy.item || ui.mePick || ui.act || (ui.meTop && ui.fview)) return null;
+    var u = ui.sel ? seen(ui.sel) : null;
+    if (u && u.alive !== false && u.x != null && !offBoard(U[u.type])) { var e = u.side === cfg.side() ? endOf(u) : [u.x, u.y]; return [u.x, u.y, e[0], e[1]]; }
+    return ui.cellv || ui.ground || ui.hov || null;
+  }
+  /* its coordinate, in the same corner of every card */
+  function coordTag() {
+    var p = paneTile(); if (!p) return "";
+    var a = E.coord(p[0], p[1]), b = p[2] == null ? a : E.coord(p[2], p[3]);
+    return '<span class="ctag" aria-label="Tile ' + a + (b !== a ? ", moving to " + b : "") + '">' + a + (b !== a ? " \u2192 " + b : "") + "</span>";
+  }
+  function coordShow() { var p = ui.cxy || (somethingPicked() ? paneTile() : null); if (p) coordAt(els.map, p[0], p[1]); else coordAt(els.map); }
+  function coordHover(c) { var p = c ? [+c.dataset.x, +c.dataset.y] : null, was = ui.cxy; if (String(p) === String(was)) return; ui.cxy = p; coordShow(); }
   function hoverRead(c) {
     if (!c || !els.sel || somethingPicked() || ui.pick || (tt && tt.open) || (cfg.panelOnly && cfg.panelOnly() != null) || (root.SFFX && SFFX.busy && SFFX.busy())) return;
     var x = +c.dataset.x, y = +c.dataset.y;
     if (ui.hov && ui.hov[0] === x && ui.hov[1] === y) return;
-    ui.hov = [x, y]; els.sel.innerHTML = ecx(hoverCard(ui.hov)); els.sel.scrollTop = 0; termify(els.sel);
+    ui.hov = [x, y]; els.sel.innerHTML = ecx(hoverCard(ui.hov)) + coordTag(); els.sel.scrollTop = 0; termify(els.sel);
   }
   /* the units in one cell, in the selection box: tap one to select it */
   function cellCard(c) {
@@ -2048,7 +2085,7 @@ function make(cfg) {
      for as long as the same thing is selected, so nothing jumps while its options are clicked. */
   var fitK = null, fitN = 0, fitH = 0;
   function setSel(h, key) {
-    var el = els.sel; el.innerHTML = ecx(h); termify(el);
+    var el = els.sel; el.innerHTML = ecx(h) + coordTag(); termify(el);
     if (key !== fitK || el.clientHeight !== fitH) { fitK = key; fitN = 0; fitH = el.clientHeight; el.scrollTop = 0; }
     for (;;) {
       el.classList.toggle("fit1", fitN > 0); el.classList.toggle("fit2", fitN > 1); el.classList.toggle("fit3", fitN > 2); el.classList.toggle("fit4", fitN > 3); el.classList.toggle("fit5", fitN > 4); el.classList.toggle("fit6", fitN > 5);
@@ -3359,8 +3396,8 @@ function make(cfg) {
     var g = els.map.querySelector(".ov .satp"); if (!g || (k === prevKey && !g.innerHTML === !box)) return; prevKey = k;   /* a redraw empties it */
     g.innerHTML = !box ? "" : aimKind() === "mark" ? markSvg(box[0]) : satSvg(box);
   }
-  els.map.addEventListener("mousemove", function (e) { if (lastTouch) return; var c = e.target.closest(".cell"); if (!pinMode) { satPreview(c); rangeAim(c, e.shiftKey); } showTip(c, e); hoverRead(c); });
-  els.map.addEventListener("mouseleave", function () { satPreview(null); hideTip(); rangeAim(null); });
+  els.map.addEventListener("mousemove", function (e) { if (lastTouch) return; var c = e.target.closest(".cell"); if (!pinMode) { satPreview(c); rangeAim(c, e.shiftKey); } showTip(c, e); hoverRead(c); coordHover(c); });
+  els.map.addEventListener("mouseleave", function () { satPreview(null); hideTip(); rangeAim(null); coordHover(null); });
   function onClick(e) {
     var tm = e.target.closest && e.target.closest("abbr.term");
     if (tm && root.SFGuide) { var sd0 = cfg.side(); root.SFGuide.open(cfg.guideSeats ? cfg.guideSeats() : [], sd0 || "usa"); return; }
@@ -3960,5 +3997,5 @@ function tileFx(mem, groups) {
   });
   return groups;
 }
-root.SFUI = {islandArt: islandArt, islandPic: islandPic, lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, tint: tint, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, CRACK: CRACK, CRACK_G: CRACK_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, modHead: modHead, modXp: modXp, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
+root.SFUI = {coordFrame: coordFrame, coordAt: coordAt, islandArt: islandArt, islandPic: islandPic, lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, tint: tint, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, CRACK: CRACK, CRACK_G: CRACK_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, modHead: modHead, modXp: modXp, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
 })(window);
