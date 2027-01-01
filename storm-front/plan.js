@@ -674,8 +674,9 @@ function coaTargets(plan, side, n, ok, only) {
 function coaCard(plan, side, n, ok, on, canRec) {
   var c = plan.coas[n], rec = recOf(plan) === n;
   return '<article class="ecard ccard ' + side + (on ? " on" : "") + '" data-act="p-show" data-n="' + n + '"><div class="cchead"><button type="button" class="ccname" data-act="p-show" data-n="' + n + '" data-tip="coa:' + c.sch + '" aria-pressed="' + on + '"><span class="cnum2">COA ' + (n + 1) + "</span><b>" + esc(schName(c.sch)) + "</b></button>" +
-    (rec ? '<span class="tag rec">★ Recommended</span>' : canRec ? '<button type="button" class="btn sm recb" data-act="p-rec" data-n="' + n + '">☆ Recommend</button>' : "") + "</div>" +
-    coaTargets(plan, side, n, ok) + "</article>";
+    "</div>" + coaTargets(plan, side, n, ok) +
+    /* one wide button along the foot of the card (Captain Russell, 1 Jan 2027), the same size once it is the recommended one */
+    (rec ? '<span class="recb on">★ Recommended</span>' : canRec ? '<button type="button" class="recb" data-act="p-rec" data-n="' + n + '">☆ Recommend</button>' : "") + "</article>";
 }
 function perkLine(k, side, label) { var q = E.perkInfo(k); return q ? '<div class="pkline pkcoa" data-tip="perk:' + q.k + '">' + art(E.perkArt(q.k, side)) + "<span><small>" + esc(label) + "</small><b>" + esc(q.name) + "</b></span></div>" : ""; }
 /* the enemy's most likely and most dangerous COA, in words, beside the map that draws them */

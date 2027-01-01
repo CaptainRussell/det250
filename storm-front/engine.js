@@ -625,15 +625,18 @@ function outpostWhy(st, side, x, y, queued, me) {
   if (!inBoard(x, y)) return "Pick a tile on the map.";
   var isl = islandAt(x, y), q = (queued || []).concat(living(st, side).filter(function (t) { return atOutpost(t) && t.id !== me; }).map(function (t) { return [t.x, t.y]; }));
   var own = Object.keys(st.bases).map(function (k) { return st.bases[k]; }).filter(function (b) { return b.side === side; });
-  if (!isl && !homeCell(side, x, y)) return "Only on an island or your own home land.";
+  if (!isl && !homeCell(side, x, y)) return tileAt(x, y) === "sea" ? "Open sea. An Outpost needs an island or your own home land." : "Only on an island or your own home land.";
   if (isl && islandBase(st, isl)) return (islandOwner(st, isl) === side ? "You already have" : "The enemy has") + " an Outpost on " + isl.name + ".";
   if (isl && !friendlyLand(st, side, x, y)) return "Enemy troops are on " + isl.name + ". Land an infantry unit first.";
   if (isl && q.some(function (c) { return islandAt(c[0], c[1]) === isl; })) return "Another team is building on " + isl.name + ".";
-  if (!isl && own.filter(function (b) { return b.kind !== "main" && !islandAt(b.x, b.y); }).length + q.filter(function (c) { return !islandAt(c[0], c[1]); }).length >= OUTPOST_HOME) return OUTPOST_HOME + " Outposts at a time on your home land.";
+  if (!isl && own.filter(function (b) { return b.kind !== "main" && !islandAt(b.x, b.y); }).length + q.filter(function (c) { return !islandAt(c[0], c[1]); }).length >= OUTPOST_HOME) return "Your home land is full: " + OUTPOST_HOME + " Outposts at a time.";
   if (cityAt(x, y)) return "Not in a city.";
   if (baseAt(st, x, y)) return "A base already stands here.";
   if (buildingAt(st, x, y)) return "A building already stands here.";
-  if (own.some(function (b) { return dist(b.x, b.y, x, y) < 2; }) || q.some(function (c) { return dist(c[0], c[1], x, y) < 2; })) return "At least 2 tiles from your Main Base and other Outposts.";
+  /* which one it is too close to (Captain Russell, 1 Jan 2027: say why a tile is no good) */
+  var by = own.filter(function (b) { return dist(b.x, b.y, x, y) < 2; }).sort(function (a) { return a.kind === "main" ? -1 : 1; })[0];
+  if (by) return "Too close to your " + (by.kind === "main" ? "Main Base" : by.name.replace(SIDE_NAME[side] + " ", "")) + ". An Outpost goes at least 2 tiles away.";
+  if (q.some(function (c) { return dist(c[0], c[1], x, y) < 2; })) return "Too close to an Outpost another team is building.";
   return "";
 }
 function outpostCells(st, side, queued) {
@@ -663,10 +666,10 @@ function siteBase(st, side, k, x, y, queued) {
   opts.forEach(function (o) { if (!o.ok) o.ok = buildings(st, side, null, o.b.id).some(function (q) { return dist(q.x, q.y, x, y) === 1; }); });
   var isl = islandAt(x, y);
   opts = opts.filter(function (o) { return o.ok && (islandAt(o.b.x, o.b.y) || null) === (isl || null); });
-  if (!opts.length) return {why: "Build within " + REACH.main + " tiles of your Main Base, or next to an Outpost or another building."};
+  if (!opts.length) return {why: isl ? "Too far from your Outpost. Build next to it or another building here." : "Too far from your base. Build within " + REACH.main + " tiles of your Main Base, or next to an Outpost or another building."};
   if (BLD[k].home && isl) return {why: "Only on your home land."};
   var free = opts.filter(function (o) { return (taken[o.b.id] || 0) < max; }).sort(function (p, q) { return p.d - q.d || (p.b.id < q.b.id ? -1 : 1); })[0];
-  return free ? {base: free.b.id} : {why: opts[0].b.name + " already has " + (max > 1 ? "two." : "one.")};
+  return free ? {base: free.b.id} : {why: opts[0].b.name.replace(SIDE_NAME[side] + " ", "Your ") + " already has " + (max > 1 ? "two." : "one.")};
 }
 /* Why this building can't go up here, or "" if it can */
 function siteWhy(st, side, k, x, y, queued) {
@@ -674,7 +677,7 @@ function siteWhy(st, side, k, x, y, queued) {
   if (!unlocked(st, side, "bld:" + k)) return "Needs " + an(BLD[BLD[k].needs].name) + " first.";
   if (!inBoard(x, y)) return "Pick a tile on the map.";
   var isl = islandAt(x, y);
-  if (!isCoast(side, x, y) && !(isl && islandOwner(st, isl) === side)) return "Only on your own land.";
+  if (!isCoast(side, x, y) && !(isl && islandOwner(st, isl) === side)) return isl ? "You haven't claimed " + isl.name + ". It needs your Outpost first." : tileAt(x, y) === "sea" ? "Open sea. Buildings go on your own land." : "Only on your own land.";
   if (cityAt(x, y)) return "Not in a city.";
   if (baseAt(st, x, y)) return "A base already stands here.";
   if (buildingAt(st, x, y) || (queued || []).some(function (q) { return q.x === x && q.y === y; })) return "A building already stands here.";

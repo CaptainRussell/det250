@@ -1713,6 +1713,15 @@ function make(cfg) {
       E.queuedSites(g, sd, O(), u.id).forEach(function (q) { if (q.k === k) add([q.x, q.y]); }); }
     return out;
   }
+  /* Why this team can't build k on a tile, or "" if it can (Captain Russell, 1 Jan 2027): the rule first, then the distance */
+  function siteNo(u, k, x, y) {
+    if (!u || siteSpots(u, k)[x + "," + y]) return "";
+    var g = st(), sd = u.side, o = O(), at = E.islandAt(x, y), here = E.islandAt(u.x, u.y);
+    var why = k === "outpost" ? E.outpostWhy(g, sd, x, y, E.queuedOutposts(g, sd, o, u.id), u.id) : E.siteWhy(g, sd, k, x, y, E.queuedSites(g, sd, o, u.id));
+    if (why) return why;
+    var n = E.moveAllowance(g, u, o);
+    return (at || null) !== (here || null) ? "Out of reach. An airlifter has to fly this team " + (at ? "to " + at.name : "home") + " first." : "Too far for today. This team moves up to " + n + (n === 1 ? " tile" : " tiles") + " a day.";
+  }
   function reachable(u, x, y) { return E.moveCells(st(), u, O()).some(function (c) { return c[0] === x && c[1] === y; }); }
   /* What a right click on (x, y) does with unit u. */
   function hurtName(b) { return b.place ? "the " + B[b.kind].name : b.kind === "main" ? "the Main Base" : "the Outpost"; }
@@ -1994,6 +2003,7 @@ function make(cfg) {
     var sel = ui.sel ? unit(ui.sel) : null;
     var ak = aimKind();
     if (ak === "mark") { var tf = trackAt(x, y); return foesAt(x, y).length > 1 ? {k: "pick", t: "Right click: pick one of the " + foesAt(x, y).length + " units here"} : tf ? {k: "pick", t: "Right click: track " + NAME[tf.side] + " " + (tf.label || U[tf.type].short)} : {k: "no", t: "No enemy here within " + E.TRACK_R + " tiles of a radar plane"}; }
+    var no = ui.pick === "site" && siteNo(sel, ui.siteK, x, y); if (no) return {k: "no", t: "Can't build here", why: esc(no), bad: true};
     if (ui.pick) return {k: "pick", t: "Right click: " + ({strike: "strike this tile", salvo: "fire the missiles here", fire: "fire here", site: "build " + (ui.siteK === "outpost" ? "the Outpost" : "the " + (B[ui.siteK] || {}).name) + " here", sat: ui.satF || E.satLeft(st(), cfg.side()) < 2 ? "take the photo here" : "take photo " + (O().sat && O().sat2 == null ? 2 : 1) + " here"}[ui.pick] || "pick this tile") + " · left click cancels"};
     var rp = rePick(); if (rp) return {k: "pick", t: "Right click: " + {sat: "aim the photo here"}[rp]};
     if (!mine(sel)) return null;
@@ -2010,11 +2020,11 @@ function make(cfg) {
   }
   function showTip(cell, ev) {
     if (!cell || !pinMode && (look() || locked() && !ui.pick)) return hideTip();
-    var key = cell.dataset.x + "," + cell.dataset.y + ":" + (ev.shiftKey ? 1 : 0) + ":" + ui.sel + ":" + (pinMode ? "pin" : ui.pick);
+    var key = cell.dataset.x + "," + cell.dataset.y + ":" + (ev.shiftKey ? 1 : 0) + ":" + ui.sel + ":" + (pinMode ? "pin" : ui.pick + ":" + ui.siteK);
     if (key !== tipKey) { tipKey = key; tipVal = pinMode ? {k: "pick", t: "Drop the pin here"} : tipFor(+cell.dataset.x, +cell.dataset.y, ev.shiftKey); }
     if (!tipVal) { if (tipEl) tipEl.hidden = true; els.map.style.cursor = ""; return; }
     if (!tipEl) { tipEl = document.createElement("div"); tipEl.className = "maptip"; tipEl.setAttribute("aria-hidden", "true"); document.body.appendChild(tipEl); }
-    tipEl.className = "maptip " + tipVal.k; tipEl.innerHTML = esc(tipVal.t) + (tipVal.why ? '<span class="tipwhy">' + tipVal.why + "</span>" : ""); tipEl.hidden = false;
+    tipEl.className = "maptip " + tipVal.k + (tipVal.bad ? " bad" : ""); tipEl.innerHTML = esc(tipVal.t) + (tipVal.why ? '<span class="tipwhy">' + tipVal.why + "</span>" : ""); tipEl.hidden = false;
     var w = tipEl.offsetWidth, left = Math.min(ev.clientX + 16, innerWidth - w - 8);
     tipEl.style.left = left + "px"; tipEl.style.top = Math.max(8, ev.clientY - 34) + "px";
     els.map.style.cursor = tipVal.k === "attack" || tipVal.k === "pick" ? "crosshair" : tipVal.k === "no" ? "not-allowed" : "pointer";
