@@ -43,7 +43,7 @@
       if (run !== of.run) { run = of.run; seen = {}; }
       const O = w.AFASOfficeData, Q = w.SQUADRON, byR = {}; order.forEach((c) => { const r = of.as[c]; (byR[r] = byR[r] || []).push(c); });
       const row = (c, r) => { const id = r === 'cc' ? w.L3.cc() : r, p = Q.people[id], x = base(c), v = D.room.g ? D.room.g.view(c) : null; x.b = p.title; x.a = p.rank + ' ' + p.last; x.img = '../squadron/art/' + Q.pic(id); x.k = false;
-        if (v && v.st === 'go' && !x.pc) { const top = Math.max(0, ...v.box.map((m) => m.i)); if (c === me) seen[c] = top; x.n = v.wait.length; x.m = v.box.filter((m) => m.i > (seen[c] || 0) && m.f !== r && m.k !== 'req').length; } return x; };
+        if (v && v.st === 'go' && !x.pc) { const top = Math.max(0, ...v.box.map((m) => m.i)); if (c === me) seen[c] = top; const ask = v.box.filter((m) => m.k === 'ask' && m.to === r && !m.ok).length; x.n = v.wait.filter((w) => w.st === 'wait').length + ask + v.goals.filter((g) => /back|bad/.test(g.st)).length; x.m = v.box.filter((m) => m.i > (seen[c] || 0) && m.f !== r && m.k !== 'ask').length; } return x; };
       return O.GROUP.map(([n, L]) => [n, L.flatMap((r) => (byR[r] || []).map((c) => row(c, r)))]).filter((g) => g[1].length);
     }
     const need = (x) => { if (q && D.room.phase === 'open' && !x.k && !x.pc) x.n = '!'; const v = D.room.g && !x.pc && D.room.g.view(x.cid); if (v && v.k === 'sp' && !v.busy) x.n = '!'; return x; };   // sp: it's their turn to spin the wheel

@@ -89,7 +89,7 @@
   let ofs = 0;
   function office(app, g, msg) {
     if (window.AFASOffice) return AFASOffice.phone(app, g, (m) => net.send(m));
-    if (!ofs) { ofs = 1; (async () => { const d = '../communication/'; if (!window.SQUADRON) await load('../squadron/squadron.js?v=8'); await load(d + 'office-data.js?v=1'); await load(d + 'office-phone.js?v=3'); render(); })().catch(() => { ofs = 0; }); }
+    if (!ofs) { ofs = 1; (async () => { const d = '../communication/'; if (!window.SQUADRON) await load('../squadron/squadron.js?v=8'); await load(d + 'office-data.js?v=2'); await load(d + 'office-phone.js?v=4'); render(); })().catch(() => { ofs = 0; }); }
     msg('Getting your desk ready', 'One second.');
   }
 
@@ -116,7 +116,7 @@
   const crew = (a) => `<div class="meet">${a.map((p) => `<span><img src="${esc(AFASChars.src(p[0]))}" alt=""><em>${esc(p[1])}${p[2] ? `<small>${esc(p[2])}</small>` : ''}</em></span>`).join('')}</div>`;
   function talk(app, g, bot) {
     if (g.me === 'card') { app.innerHTML = `<h1>You're ${esc(g.name)}</h1><p>Find:</p>${crew(g.with)}<div class="card3"><img src="${esc(g.pic)}" alt=""><div><small>Start with this</small><b>“${esc(g.first)}”</b></div></div><div class="info"><small>What's really going on</small>${esc(g.real)}</div><p class="gsay">Only say this part if they've earned it. If they talk over you or fix it too fast, keep it to yourself.</p>${bot}`; return; }
-    app.innerHTML = `<h1>You're Capt Mercer</h1><p>Find:</p>${crew(g.with)}<div class="info">They'll play ${esc(g.name)}. Ask how the new schedule is going to work for them, then listen. Your team needs what they tell you.</div><div class="rasa">${[['Receive', 'Phone down. Look at them.'], ['Appreciate', 'Nod. “Okay.” “Tell me more.”'], ['Summarize', '“So what you\'re saying is…”'], ['Ask', 'Ask about what they just said.']].map(([a, b]) => `<p><b>${a}</b>${b}</p>`).join('')}</div>${bot}`;
+    app.innerHTML = `<h1>You're Capt Mercer</h1><p>Find:</p>${crew(g.with)}<div class="info">They'll play ${esc(g.name)}. Ask how the Panama Shifts are going to work for them, then listen. Your team needs what they tell you.</div><div class="rasa">${[['Receive', 'Phone down. Look at them.'], ['Appreciate', 'Nod. “Okay.” “Tell me more.”'], ['Summarize', '“So what you\'re saying is…”'], ['Ask', 'Ask about what they just said.']].map(([a, b]) => `<p><b>${a}</b>${b}</p>`).join('')}</div>${bot}`;
   }
   // lesson 3's team jobs (../communication/teams.js). A teammate's change only updates what changed, so nobody loses their place or an open list
   let bk = '';

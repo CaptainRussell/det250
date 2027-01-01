@@ -1,16 +1,16 @@
-/* Lesson 3's story in one place: Alpha Flight goes to 12-hour shifts, and the class is Capt Mercer. The deck and the phones both read it.
+/* Lesson 3's story in one place: Alpha Flight goes to 12-hour Panama Shifts, and the class is Capt Mercer. The deck and the phones both read it.
  * AFASTalk.run({cc, how, first, ex, found}) works out how the 60 days go: the same four outcomes for every version, in the same order.
  *   how, first: the index of the class's pick (HOW, FIRST); ex: the two people MSgt Banks makes room for; found: who the class got the
  *   real answer from while listening. Each team's own picks run through it too. After a change, run node afas-3420/communication/odds.cjs: it should stay hard to get all four.
  */
 (function (root) {
   'use strict';
-  const START = { hayes: 'Monday, 15 February', cole: 'Monday, 1 March', price: 'Monday, 15 February' };
+  const START = { hayes: '15 February', cole: '1 March', price: '15 February' };
   // what the commander did before Mercer says a word: one thing that helps, one that gets in the way, and the first line that answers it
   const CC = {
-    hayes: { help: ['He put the dates in writing', 'Everyone knows the first day and the last day, so they can plan around it.'], hurt: ['He never said why', 'The email had the hours and the dates. Nobody in Alpha Flight knows what it\'s for.'], fix: 1, why: 'Nobody had told them why, so they needed the reason first.', swap: 'park' },
-    cole: { help: ['He pushed the start back two weeks', 'People have until 1 March to get ready.'], hurt: ['He asked for volunteers', 'Half of Alpha Flight thinks the new schedule is optional.'], fix: 0, why: 'Half the flight thought it was optional, so they needed the plain facts first.', swap: 'holt' },
-    price: { help: ['He explained exactly why', 'The whole squadron knows what the intruder left behind.'], hurt: ['He told a few people in the hallway', 'Now there\'s a rumor that it\'s for a whole year.'], fix: null, why: 'A rumor was already moving, so everyone needed to hear the same thing at the same time.', swap: null } };
+    hayes: { so: 'Lt Col Hayes emailed them the dates, but he never said why.', help: ['He put the dates in writing', 'Everyone knows the first day and the last day, so they can plan around it.'], hurt: ['He never said why', 'The email had the hours and the dates. Nobody in Alpha Flight knows what it\'s for.'], fix: 1, why: 'Nobody had told them why, so they needed the reason first.', swap: 'park' },
+    cole: { so: 'Lt Col Cole pushed the start back two weeks, but half of them think it\'s optional.', help: ['He pushed the start back two weeks', 'People have until 1 March to get ready.'], hurt: ['He asked for volunteers', 'Half of Alpha Flight thinks the new schedule is optional.'], fix: 0, why: 'Half the flight thought it was optional, so they needed the plain facts first.', swap: 'holt' },
+    price: { so: 'Lt Col Price explained why, but there\'s a rumor that it\'s for a whole year.', help: ['He explained exactly why', 'The whole squadron knows what the intruder left behind.'], hurt: ['He told a few people in the hallway', 'Now there\'s a rumor that it\'s for a whole year.'], fix: null, why: 'A rumor was already moving, so everyone needed to hear the same thing at the same time.', swap: null } };
   // six members of Alpha Flight: what they say first, what's going on, and how their 60 days go with and without help
   const PEOPLE = [
     { id: 'webb', short: 'No sitter at night', first: 'I\'ll make it work.', real: 'My husband\'s in Korea until spring. My sitter leaves at 1800 and doesn\'t work weekends.', need: 'No sitter after 1800 or on weekends', yes: 'Worked 0500 to 1700 on weekdays and never missed a shift.', no: 'Her sitter quit in the second week. She missed four shifts.' },

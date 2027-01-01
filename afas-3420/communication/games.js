@@ -16,11 +16,11 @@
   // ====================================================================== the teams: about four people each, the same ones all lesson
   const pl = (cid) => { const p = room().players[cid] || { char: 'pa0', name: 'Cadet' }; return { cid, char: p.char, name: p.name, bot: p.bot }; };
   const deal = (l) => { const n = Math.max(1, Math.ceil(l.length / 4)), t = Array.from({ length: n }, () => []); mix(l).forEach((x, i) => t[i % n].push(x)); return t; };
-  // fix: something has used the teams, so from now on a late joiner goes to the smallest one and nobody gets moved
+  // fix: something has used the teams (or the wheel made them, and they're already sitting together), so from now on a late joiner goes to the smallest one and nobody gets moved
   function teams(fix) {
     const l = room().list().map((p) => p.cid); let d = room().done['x-teams']; if (!l.length) return [];
     const got = d ? d.t.flat() : [], gone = got.some((x) => !l.includes(x)), late = l.filter((x) => !got.includes(x)); let ch = 0;
-    if (!d || (!d.fixed && (gone || late.length))) { d = room().done['x-teams'] = { t: deal(l) }; ch = 1; }
+    if (!d || (!d.fixed && !d.spun && (gone || late.length))) { d = room().done['x-teams'] = { t: deal(l) }; ch = 1; }
     else if (gone || late.length) { d.t = d.t.map((t) => t.filter((x) => l.includes(x))).filter((t) => t.length); late.forEach((x) => { const m = d.t.slice().sort((a, b) => a.length - b.length)[0]; m && m.length < 5 ? m.push(x) : d.t.push([x]); }); ch = 1; }
     if (fix && !d.fixed) { d.fixed = 1; ch = 1; }
     if (ch) room().save(); return d.t.map((t) => t.map(pl));
@@ -31,7 +31,7 @@
   const mark = (ok) => `<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ok ? '<path d="M5 13l4.500 4.500L19 7.500"/>' : '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'}</svg>`;
 
   // ====================================================================== read the mood
-  const MOODS = ['angry', 'nervous', 'bored', 'excited', 'worn out'], LINE = 'We\'re going to 12-hour shifts.';
+  const MOODS = ['angry', 'nervous', 'bored', 'excited', 'worn out'], LINE = 'We\'re going to 12-hour Panama Shifts.';
   const MF = { angry: '<path d="M27 38l16 8M73 38l-16 8M34 72q16-14 32 0"/>', nervous: '<path d="M28 42q7-7 14-3M72 42q-7-7-14-3M32 68q6-7 12 0t12 0 12 0"/>', bored: '<path d="M27 42h16M57 42h16M34 68h32"/>', excited: '<path d="M27 40q8-10 16 0M57 40q8-10 16 0M30 60q20 28 40 0z"/>', 'worn out': '<path d="M27 40l16 6M73 40l-16 6M28 55q7 5 14 0M58 55q7 5 14 0M36 74q14-8 28 0"/>' };
   const mface = (m, px) => `<svg class="mfc" viewBox="0 0 100 100" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${MF[m]}${m === 'worn out' ? '' : '<path d="M35 53v.1M65 53v.1" stroke-width="9"/>'}</svg>`;
   // two rounds, every team at once: one person reads the line, and the rest of the team guesses
@@ -86,7 +86,7 @@
     const stop = () => { clearInterval(timer); st = 'over'; paint(); room().push(); deck().S.game({ view, msg() {}, over: () => true }); };
     const tl = (a) => a.length > 1 ? `Teams ${a.join(' and ')}` : `Team ${a[0]}`;
     const paint = () => { el.innerHTML = head(`Activity - Listening, round ${n} of 2`, st === 'lobby' ? (n === 1 ? 'Go visit another team' : 'Trade jobs') : st === 'go' ? 'Listen to them' : 'Back to your teams') + `<div class="abs lsp${o.pairs.length > 12 ? ' many' : ''}">${o.pairs.map((p, i) => `<section class="${st === 'lobby' ? 'in' : ''}" style="--d:${0.1 + i * 0.05}"><div>${p.l.map((x) => face(pl(x), 64)).join('')}<span>${p.l.map((x) => esc(last(pl(x)))).join(', ')}<small>${tn(p.l[0])}, listening</small></span></div><div>${p.c.map((x) => `<img src="${pic(p.who[x])}" alt="">`).join('')}<span>${p.c.map((x) => esc(last(pl(x)))).join(', ')}<small>${tn(p.c[0])}, ${p.c.map((x) => nm(p.who[x])).join(', ')}</small></span></div></section>`).join('') || '<p class="sub">It takes at least two people. Add test players on the join slide to try this.</p>'}</div>
-        <div class="abs lsk">${st === 'over' ? '' : `<b class="ckn">${clock(st === 'go' ? Math.max(0, Math.ceil((end - Date.now()) / 1000)) : secs)}</b>`}${st === 'lobby' ? `<div data-stay>${[1, 2, 3].map((m) => `<button type="button" data-m="${m}" class="${secs === m * 60 ? 'on' : ''}">${m} min</button>`).join('')}</div>${o.go.map(([a, b]) => `<p class="vis"><b>${tl(a)}</b><i>${arrow}</i><b>${tl(b)}</b></p>`).join('')}<p>Your phone says who to find.</p>` : st === 'go' ? '<p>Ask how the new schedule is going to work for them.</p>' : `<p class="big4">${n === 1 ? 'Now the teams that were visited do the visiting.' : 'Nobody on your team heard the same things you did.'}</p>`}</div>`;
+        <div class="abs lsk">${st === 'over' ? '' : `<b class="ckn">${clock(st === 'go' ? Math.max(0, Math.ceil((end - Date.now()) / 1000)) : secs)}</b>`}${st === 'lobby' ? `<div data-stay>${[1, 2, 3].map((m) => `<button type="button" data-m="${m}" class="${secs === m * 60 ? 'on' : ''}">${m} min</button>`).join('')}</div>${o.go.map(([a, b]) => `<p class="vis"><b>${tl(a)}</b><i>${arrow}</i><b>${tl(b)}</b></p>`).join('')}<p>Your phone says who to find.</p>` : st === 'go' ? '<p>Ask how the Panama Shifts are going to work for them.</p>' : `<p class="big4">${n === 1 ? 'Now the teams that were visited do the visiting.' : 'Nobody on your team heard the same things you did.'}</p>`}</div>`;
       el.querySelectorAll('[data-m]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); secs = +b.dataset.m * 60; paint(); quiet(el); }; }); };
     return { enter() { paint(); deck().S.game({ view, msg() {}, over: () => st === 'over' }); }, leave() { clearInterval(timer); if (st === 'go') st = 'over'; },
       room() { if (st === 'lobby') { const a = o.pairs.flatMap((p) => p.l.concat(p.c)), l = room().list(); if (l.length > 1 && (a.length !== l.length || l.some((p) => !a.includes(p.cid)))) { o = pairUp(n); paint(); quiet(el); room().push(); } } },
