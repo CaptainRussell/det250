@@ -55,7 +55,7 @@
     // half a minute after a yes: every number has to be what the person who can look it up would have said
     function check(g, end) { const d = D(), s = d.g[g.id], bad = g.need.map((n, i) => i).filter((i) => +s.v[i] !== O.right(g, i, s.t)); s.log.push({ v: s.v, y: s.y, bad, at: s.t }); s.at = Math.floor(now());
       if (!bad.length) { s.st = 'done'; if (!end) { put('sys', g.who, `${g.goal}: done.`, 'done', g.id); if (g.big) tell(`${nm(g.who)} got it done.`); } }
-      else { s.st = 'bad'; s.bad = bad; s.held = s.took; if (!end) { const w = bad.map((i) => `"${g.need[i][0]}"`).join(' and '); put('sys', g.who, `It came back. ${w} ${bad.length > 1 ? 'are' : 'is'} wrong.`, 'bad', g.id); put('sys', g.to, `${nm(g.who)}'s request came back with a wrong number. ${stuck(g)} until it's fixed or you cancel it.`, 'bad', g.id); tell(`${nm(g.who)}'s request came back. A number was wrong.`); fix(g); } }
+      else { s.st = 'bad'; s.bad = bad; s.held = s.took; if (!end) { const w = bad.map((i) => g.need[i][0]).join(' '); put('sys', g.who, `Your request came back. You had the wrong answer to: ${w}`, 'bad', g.id); put('sys', g.to, `${nm(g.who)}'s request came back with a wrong number. ${stuck(g)} until it's fixed or you cancel it.`, 'bad', g.id); tell(`${nm(g.who)}'s request came back. A number was wrong.`); fix(g); } }
       if (!end) { push(); tally(); } }
     const stuck = (g) => { const n = D().g[g.id].held, c = O.CAN[g.to]; return g.to === 'cc' ? 'One signature is used up' : `${c.have(n)} ${n === 1 || g.to === 'pike' ? 'is' : 'are'} stuck`; };
 

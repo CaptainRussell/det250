@@ -1,7 +1,6 @@
-/* Lesson 3's team jobs (Captain Russell, 30 Dec 2026: heavy on teamwork, since wargaming comes next): the teams slide, a board a team fills in together,
- * one message written by a whole team, and the team decisions. The rule behind all of them: no phone shows enough to do the job alone, and one
- * person locks in for the team, a different one each time. Phone pages are in ../join/phone.js (tm, bd, wr, dc). Results in room().done:
- *   x-bd-<id> {team: {row: choice}}, x-wr {team: {part: text}}, x-dc-<id> {t: {team: {v, why, by, was}}, lead: {team: cid}, done}
+/* Lesson 3's team jobs (Captain Russell, 30 Dec 2026: heavy on teamwork, since wargaming comes next): the teams slide, a list a team fills in together,
+ * and the team decisions, where no phone shows enough to do the job alone and a different person locks in each time. Phone pages are in ../join/phone.js (tm, bd, dc). Results in room().done:
+ *   x-bd-<id> {team: {row: choice}}, x-dc-<id> {t: {team: {v, why, by, was}}, lead: {team: cid}, done}
  * A team's number is its place in L3.teams().
  */
 (function () {
@@ -55,15 +54,15 @@
   }
 
   // ====================================================================== a board the whole team fills in: match every row to a choice
-  // o: {id, k, title, over, ask, rows: () => [{id, pic, b, t, ans}], opts: () => [texts], secs, more: html under the clock}
+  // o: {id, k, title, phone, rows: () => [{id, pic, b, t, ans, o}], opts: () => [texts], secs, more: html under the clock}. A row with its own choices lists them in o.
   const known = (id, row, ans) => teams(1).map((_, i) => ((room().done['x-bd-' + id] || {})[i] || {})[row] === ans);
   function board(o) { return function (el) {
-    const key = 'x-bd-' + o.id, B = () => store(key), R = o.rows(), O = o.opts(); let st = room().done[key + '-done'] ? 'over' : 'lobby', bots = [], ck = timer(el, o.secs || 180, [120, 180, 240, 300], (s) => paint(s));
-    const view = (cid) => { const t = teamOf(cid); if (!t || st !== 'go') return tsay(st === 'over' ? 'Let\'s see how you did.' : 'Get back with your team.'); return { k: 'bd', key: o.id, n: t.i + 1, ask: o.phone, rows: R.map((r) => [r.pic ? abs(r.pic) : '', r.b || '', r.t || '']), opts: O, v: R.map((r) => { const v = (B()[t.i] || {})[r.id]; return v == null ? -1 : v; }) }; };
-    const msg = (cid, m) => { const t = teamOf(cid), r = R[m.r]; if (st !== 'go' || m.go !== 'bd' || !t || !r) return; const v = +m.v, b = B()[t.i] = B()[t.i] || {}; if (v >= 0 && v < O.length) b[r.id] = v; else delete b[r.id]; room().save(); room().push(); count(); };
+    const key = 'x-bd-' + o.id, B = () => store(key), R = o.rows(), O = o.opts ? o.opts() : [], of = (r) => r.o || O; let st = room().done[key + '-done'] ? 'over' : 'lobby', bots = [], ck = timer(el, o.secs || 180, [120, 180, 240, 300], (s) => paint(s));
+    const view = (cid) => { const t = teamOf(cid); if (!t || st !== 'go') return tsay(st === 'over' ? 'Let\'s see how you did.' : 'Get back with your team.'); return { k: 'bd', key: o.id, n: t.i + 1, ask: o.phone, rows: R.map((r) => [r.pic ? abs(r.pic) : '', r.b || '', r.t || ''].concat(r.o ? [r.o] : [])), opts: O, v: R.map((r) => { const v = (B()[t.i] || {})[r.id]; return v == null ? -1 : v; }) }; };
+    const msg = (cid, m) => { const t = teamOf(cid), r = R[m.r]; if (st !== 'go' || m.go !== 'bd' || !t || !r) return; const v = +m.v, b = B()[t.i] = B()[t.i] || {}; if (v >= 0 && v < of(r).length) b[r.id] = v; else delete b[r.id]; room().save(); room().push(); count(); };
     const n = (i) => Object.keys(B()[i] || {}).length, count = () => el.querySelectorAll('[data-t]').forEach((s) => { const k = n(+s.dataset.t); s.querySelectorAll('u').forEach((u, j) => u.classList.toggle('ok', j < k)); s.classList.toggle('full', k === R.length); });
     const start = () => { room().done[key] = {}; st = 'go'; ck.start(); paint(); room().push();
-      teams(1).forEach((t, i) => { const h = t.some((p) => !p.bot), w = t.find((p) => p.bot); if (w) mix(R).slice(0, h ? 2 : 6).forEach((r, j) => bots.push(setTimeout(() => { if ((B()[i] || {})[r.id] == null) msg(w.cid, { go: 'bd', r: R.indexOf(r), v: Math.random() < 0.72 ? r.ans : Math.floor(Math.random() * O.length) }); }, 1200 + j * 900 + Math.random() * 1500))); }); };
+      teams(1).forEach((t, i) => { const h = t.some((p) => !p.bot), w = t.find((p) => p.bot); if (w) mix(R).slice(0, h ? 2 : 6).forEach((r, j) => bots.push(setTimeout(() => { if ((B()[i] || {})[r.id] == null) msg(w.cid, { go: 'bd', r: R.indexOf(r), v: Math.random() < 0.72 ? r.ans : Math.floor(Math.random() * of(r).length) }); }, 1200 + j * 900 + Math.random() * 1500))); }); };
     const stop = () => { bots.forEach(clearTimeout); ck.stop(); st = 'over'; room().done[key + '-done'] = 1; if (o.done) o.done(); room().save(); room().push(); paint(); deck().S.game({ view, msg, over: () => true }); };
     const paint = (still) => { el.innerHTML = head(o.k, st === 'over' ? 'Time\'s up' : o.title) + `<div class="abs bd6">${teams(1).map((t, i) => `<section data-t="${i}" class="in" style="--d:${0.1 + i * 0.05}"><h3>Team ${i + 1}</h3><div>${faces(t, 66)}</div><p>${R.map(() => '<u></u>').join('')}</p></section>`).join('')}</div><div class="abs lsk">${ck.html(st === 'over')}${o.more}</div>`; if (still || st !== 'lobby') quiet(el); ck.wire(); count(); };
     return { enter() { paint(); deck().S.game({ view, msg, over: () => st === 'over' }); }, leave() { bots.forEach(clearTimeout); ck.stop(); if (st === 'go') { st = 'over'; room().done[key + '-done'] = 1; if (o.done) o.done(); room().save(); } }, room() { if (st === 'lobby') paint(1); },
@@ -71,47 +70,30 @@
   }; }
   const chips = (a) => `<span class="tcs">${a.map((x, i) => `<i class="${x ? 'ok' : ''}">${i + 1}</i>`).join('')}</span>`;
 
-  // ---- who in Alpha Flight has what going on: each team heard from two people and played two more, so it has to ask other teams about the rest
-  const NEED = [3, 0, 6, 5, 2, 7, 1, 4], needs = () => { const a = T.PEOPLE.map((p) => p.short).concat(T.DECOY); return NEED.map((i) => a[i]); }, ansOf = (id) => NEED.indexOf(T.PEOPLE.findIndex((p) => p.id === id));
-  const people = board({ id: 'who', k: 'Activity - Put It Together', title: 'What\'s going on with all six?', phone: 'What\'s going on with each of them?', secs: 180,
-    rows: () => T.PEOPLE.map((p) => ({ id: p.id, pic: pic(p.id), b: nm(p.id), ans: ansOf(p.id) })), opts: needs,
-    more: '<p class="big4">Your team has only met some of them.</p><p>Send one person to another team to trade what you know.</p>', done() { delete room().done['x-found']; } });
+  // ---- listening: three things you could say back to each of the six, and only one of them gets the real answer. What a team gets right is what it knows later on
+  const ansOf = (id) => T.by(id).say.findIndex((x) => !x[1]), replies = () => T.PEOPLE.map((p) => ({ id: p.id, pic: pic(p.id), b: nm(p.id), t: `“${p.first}”`, o: p.say.map((x) => x[0]), ans: ansOf(p.id) }));
+  const people = board({ id: 'who', k: 'Activity - What Do You Say Back?', title: 'Get the real answer out of them', phone: 'You\'re Capt Mercer. You asked six people how 60 days of 12-hour Panama Shifts will work for them. What do you say back?', secs: 180, rows: replies,
+    more: '<p class="big4">You asked six people how the 12-hour Panama Shifts will work for them.</p><p>None of them told you everything. Pick what you\'d say back to each one.</p>', done() { delete room().done['x-found']; } });
   const knows = (i) => T.PEOPLE.filter((p) => known('who', p.id, ansOf(p.id))[i]).map((p) => p.id);
   const found = () => { const f = room().done['x-found']; if (f) return f; if (!room().done['x-bd-who-done']) return ['webb', 'park', 'holt']; return T.PEOPLE.filter((p) => { const k = known('who', p.id, ansOf(p.id)); return k.filter(Boolean).length * 2 >= k.length; }).map((p) => p.id); };
+  // one person per click: what they said, the three replies with what's wrong with two of them, and what the good one gets them to say. The row on top keeps count of what
+  // the class knows from here on (at least half the teams got it), and a tap on somebody there changes it
   function heard(el) {
-    const did = room().done['x-bd-who-done'], F0 = found(), line = (p, on) => (on ? p.real : 'Most teams didn\'t get this one.');
-    el.innerHTML = head('Activity - Put It Together', 'What did you find out?') + `<div class="abs hrd">${T.PEOPLE.map((p, i) => `<button type="button" data-id="${p.id}" class="${F0.includes(p.id) ? 'ok' : 'no'}"><img src="${pic(p.id)}" alt=""><b>${nm(p.id)}</b><q>${p.first}</q><p data-c="${i + 1}"><span>${line(p, F0.includes(p.id))}</span>${did ? chips(known('who', p.id, ansOf(p.id))) : ''}</p></button>`).join('')}</div>`;
-    el.querySelectorAll('.hrd button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); b.blur(); if (!b.querySelector('p').classList.contains('on')) { deck().next(); return; } const f = found().slice(), i = f.indexOf(b.dataset.id); i < 0 ? f.push(b.dataset.id) : f.splice(i, 1); room().done['x-found'] = f; room().save(); b.className = i < 0 ? 'ok' : 'no'; b.querySelector('span').textContent = line(T.by(b.dataset.id), i < 0); }; });
-    return deck().S.clicky(el);
+    const did = room().done['x-bd-who-done'], mk = (ok) => L3.mark(ok); let n = -1;
+    const draw = (still) => { const F = found(), p = T.PEOPLE[n];
+      el.innerHTML = head('Activity - What Do You Say Back?', n < 0 ? 'What did you find out?' : `“${p.first}”`) + `<div class="abs hw6">${T.PEOPLE.map((x, i) => { const on = i <= n, ok = F.includes(x.id); return `<button type="button" data-id="${x.id}" class="${i === n ? 'cur ' : ''}${on ? (ok ? 'ok' : 'no') : ''}"><img src="${pic(x.id)}" alt=""><b>${nm(x.id)}</b><span>${on ? (ok ? x.need : 'You never found out') : ''}</span></button>`; }).join('')}</div>`
+        + (n < 0 ? `<div class="abs hq6">${T.PEOPLE.map((x, i) => `<q class="in" style="--d:${0.15 + i * 0.08}">“${x.first}”</q>`).join('')}</div>`
+          : `<div class="abs hwd"><img class="in" src="${pic(p.id)}" alt="" style="--d:.05"><div>${p.say.map(([t, bad], i) => `<p class="in ${bad ? 'no' : 'ok'}" style="--d:${0.1 + i * 0.12}">${mk(!bad)}<span>“${t}”${bad ? `<small>${bad}</small>` : ''}</span></p>`).join('')}</div>
+          <section class="in ${F.includes(p.id) ? 'ok' : 'no'}" style="--d:.6"><small>${nm(p.id)}</small><q>${F.includes(p.id) ? `“${p.real}”` : 'Most teams picked something else, so you never found out.'}</q>${did ? `<div><small>Teams that got it</small>${chips(known('who', p.id, ansOf(p.id)))}</div>` : ''}</section></div>`);
+      if (still) quiet(el);
+      el.querySelectorAll('.hw6 button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const i = T.PEOPLE.findIndex((x) => x.id === b.dataset.id); if (i > n) { deck().next(); return; } const f = found().slice(), j = f.indexOf(b.dataset.id); j < 0 ? f.push(b.dataset.id) : f.splice(j, 1); room().done['x-found'] = f; room().save(); draw(1); }; }); };
+    draw(); return { next() { if (n >= T.PEOPLE.length - 1) return false; n++; draw(); el.querySelectorAll('.hw6 *').forEach((x) => { x.style.animation = 'none'; }); return true; } };
   }
 
   // ---- what's wrong with each line of Capt Mercer's text
   const habits = (DRAFT) => { const O = ['Judging', 'Negativity', 'Lying', 'Gossip', 'Complaining', 'Excuses'], rows = () => DRAFT.map((d, i) => ({ id: 'l' + i, t: d[0], ans: O.indexOf(d[1]) }));
     return { play: board({ id: 'text', k: 'Activity - Fix the Text', title: 'What\'s wrong with each line?', phone: 'Match each line to the habit behind it.', secs: 120, rows, opts: () => O, more: '<p class="big4">Six lines, six bad habits.</p><p>Match them up as a team. Capt Mercer never said a word to the commander about the schedule.</p>' }),
       show(el) { el.innerHTML = head('Activity - Fix the Text', 'The habit behind each line') + `<div class="abs hbt">${rows().map((r, i) => `<div class="in" style="--d:${0.1 + i * 0.08}"><p>${r.t}</p><b data-c="${i + 1}">${O[r.ans]}${room().done['x-bd-text-done'] ? chips(known('text', r.id, r.ans)) : ''}</b></div>`).join('')}</div>`; return deck().S.clicky(el); }, O, rows }; };
-
-  // ====================================================================== one message, written by the whole team
-  const PART = [['Honesty', () => `Say what's changing. 12-hour Panama Shifts for 60 days, starting ${T.START[cc()]}.`, 'I\'ll be straight with you: we go to Panama Shifts for 60 days.'], ['Authenticity', () => 'Say how you really feel about it, in your own words.', 'I\'m not excited about it either.'], ['Integrity', () => 'Promise one thing, and make it something you\'ll really do.', 'I\'ll work the first weekend with you.'], ['Love', () => 'Show them you care how this goes for them at home.', 'If this is hard on your family, come talk to me.']];
-  const parts = (t, m) => (t.length > 4 && m > 3 ? [3] : PART.map((_, i) => i).filter((i) => i % Math.min(4, t.length) === m)), WR = () => store('x-wr');
-  function write(el) {
-    let st = room().done['x-wr-done'] ? 'over' : 'lobby', bots = [], pT = 0; const ck = timer(el, 180, [120, 180, 240, 300], (s) => paint(s));
-    const view = (cid) => { const t = teamOf(cid); if (!t || st !== 'go') return tsay(st === 'over' ? 'Pick somebody on your team to read yours out loud.' : 'You\'re about to write one message as a team.'); const mine = parts(t.all, t.m), w = WR()[t.i] || {};
-      return { k: 'wr', n: t.i + 1, mine: mine.map((i) => [i, PART[i][0], PART[i][1](), w[i] || '']), all: PART.map((p, i) => [p[0], w[i] || '', t.all.filter((_, m) => parts(t.all, m).includes(i)).map(last).join(' and '), mine.includes(i) ? 1 : 0]) }; };
-    const msg = (cid, m) => { const t = teamOf(cid); if (st !== 'go' || m.go !== 'wr' || !t || !parts(t.all, t.m).includes(m.p)) return; (WR()[t.i] = WR()[t.i] || {})[m.p] = String(m.v || '').replace(/\s+/g, ' ').slice(0, 140); clearTimeout(pT); pT = setTimeout(() => { room().save(); room().push(); count(); }, 350); };
-    const count = () => el.querySelectorAll('[data-t]').forEach((s) => { const w = WR()[s.dataset.t] || {}, k = PART.map((_, i) => !!(w[i] || '').trim()); s.querySelectorAll('u').forEach((u, j) => u.classList.toggle('ok', k[j])); s.classList.toggle('full', k.every(Boolean)); });
-    const start = () => { room().done['x-wr'] = {}; st = 'go'; ck.start(); paint(); room().push(); teams(1).forEach((t) => t.forEach((p, m) => { if (p.bot) parts(t, m).slice(0, m > 3 ? 0 : 4).forEach((i) => bots.push(setTimeout(() => msg(p.cid, { go: 'wr', p: i, v: PART[i][2] }), 2000 + Math.random() * 7000))); })); };
-    const stop = () => { bots.forEach(clearTimeout); clearTimeout(pT); ck.stop(); st = 'over'; room().done['x-wr-done'] = 1; room().save(); };
-    const paint = (still) => { el.innerHTML = head('Activity - Fix the Text', st === 'over' ? 'Time\'s up' : 'Write a better one, together') + `<div class="abs bd6">${teams(1).map((t, i) => `<section data-t="${i}" class="in" style="--d:${0.1 + i * 0.05}"><h3>Team ${i + 1}</h3><div>${faces(t, 66)}</div><p class="ltr">${PART.map((p) => `<u>${p[0][0]}</u>`).join('')}</p></section>`).join('')}</div><div class="abs lsk">${ck.html(st === 'over')}<p class="big4">Each of you writes one line.</p><p>Read them out loud to each other and fix them until it sounds like one person.</p></div>`; if (still || st !== 'lobby') quiet(el); ck.wire(); count(); };
-    return { enter() { paint(); deck().S.game({ view, msg, over: () => st === 'over' }); }, leave() { if (st === 'go') stop(); }, room() { if (st === 'lobby') paint(1); },
-      next() { if (!teams().length) return false; if (st === 'lobby') { start(); return true; } if (st === 'go') { stop(); paint(); room().push(); deck().S.game({ view, msg, over: () => true }); return true; } return false; } };
-  }
-  // one team's message at a time, on a phone, with who wrote each line
-  function texts(el) {
-    const t = teams(1), W = room().done['x-wr'] || {}, L = t.length && Object.keys(W).length ? t.map((x, i) => [x, W[i] || {}, i]) : [[[0, 1, 2, 3].map((i) => ({ cid: 'x' + i, char: 'pa' + i, name: 'Cadet ' + (i + 1) })), Object.fromEntries(PART.map((p, i) => [i, p[2]])), 0]]; let k = 0;
-    const draw = () => { const [tm, w, i] = L[k]; el.innerHTML = head('Activity - Fix the Text', `Team ${i + 1}'s message`) + `<div class="abs txm"><div class="phn"><header>Alpha Flight<small>16 people</small></header>${PART.map((_, j) => ((w[j] || '').trim() ? `<p class="in" style="--d:${0.15 + j * 0.2}">${esc(w[j])}</p>` : '')).join('')}</div><div>${PART.map((p, j) => { const who = tm.filter((_, m) => parts(tm, m).includes(j)); return `<section class="in" style="--d:${0.15 + j * 0.2}"><i>${p[0][0]}</i><b>${p[0]}</b><span>${who.map((x) => face(x, 60)).join('')}${who.map((x) => esc(last(x))).join(' and ')}</span></section>`; }).join('')}</div></div>
-      <div class="abs trb" data-stay><span>Team</span>${L.map((x, j) => `<button type="button" data-k="${j}" class="${j === k ? 'on' : ''}">${x[2] + 1}</button>`).join('')}</div>`; el.querySelectorAll('[data-k]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); k = +b.dataset.k; draw(); }; }); };
-    draw(); return { next() { if (k >= L.length - 1) return false; k++; draw(); return true; } };
-  }
 
   // ====================================================================== a team decision
   // o: {id, turn (who leads), k, ask: () => prompt, info: () => text, opts: () => [names], subs, ic: [icon html] or pics: () => [src], n: 2 for a pick of two, vals: () => [values], jobs: (team) => [lines], secs, lean, who: portrait}
@@ -143,5 +125,5 @@
       next() { if (!teams().length || st === 'done') return false; if (st === 'read') start(); else go(st === 'talk' ? 'show' : 'done'); return true; } };
   }; }
 
-  Object.assign(L3, { timer, chips, store, pickTeams, people, heard, found, knows, known, ansOf, needs, habits, write, texts, decide, votes, DC, PART, parts, team, faces });
+  Object.assign(L3, { timer, chips, store, pickTeams, people, heard, found, knows, known, ansOf, replies, habits, decide, votes, DC, team, faces });
 })();

@@ -1,14 +1,16 @@
 /* AFAS 3420 lesson 3, Wed 27 Jan 2027: Communication (Captain Russell). Two weeks after the storm, Alpha Flight goes to 12-hour shifts for
  * 60 days, and the class is Capt Mercer, who has to tell them. It's a team lesson (his ask, 30 Dec 2026: the first two were each cadet voting alone, and
- * wargaming comes right after this one): the class is in teams of about four from the first activity on, and the three decisions about the announcement
- * belong to the teams. Every phone on a team shows something different, so they have to say it out loud. What most teams pick is what happens.
- * talk.js holds the story and works out the results; games.js holds the live activities, teams.js the team jobs, and office.js the afternoon where everyone plays one member of the squadron. No points.
+ * wargaming comes right after this one): the class is in teams of about four from the start, and the three decisions about the announcement
+ * belong to the teams. For those, every phone on a team shows something different, so they have to say it out loud. What most teams pick is what happens.
+ * talk.js holds the story and works out the results; games.js holds the teams, teams.js their jobs, and office.js the afternoon where everyone plays one member of the squadron. No points.
+ * RULE (Captain Russell, 2 Jan 2027): nobody acts out somebody in the squadron. The mood game, the listening rounds and the message a team wrote together are out, because they
+ * felt like Charades. Fix the Text is the model: a team looks at a list and works out what's wrong with the bad options.
  * The last lesson of Block 1 in the 250th's story: it closes here, and it can be picked up again.
  * The objective and samples of behavior are word for word from the AY26-27 lesson plan.
  */
 (function () {
   'use strict';
-  const { deck, room, esc, face, pic, nm, cc, head, mface, mark } = L3, T = AFASTalk, Q = SQUADRON, P = Q.people, ST = AFASStory, PATHS = AFASPaths;
+  const { deck, room, esc, face, pic, nm, cc, head, mark } = L3, T = AFASTalk, Q = SQUADRON, P = Q.people, ST = AFASStory, PATHS = AFASPaths;
   const ic = (d, px) => `<svg viewBox="0 0 24 24" width="${px || 56}" height="${px || 56}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const pim = (d) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 36 36" fill="none" stroke="#f1be48" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`);
   const I = {
@@ -48,24 +50,25 @@
   // ---- the draft text everyone marks, and the habit behind each line
   const DRAFT = [['This is going to be a miserable 60 days.', 'Negativity'], ['Nobody asked me, and now I\'m stuck with it too.', 'Complaining'], ['I would\'ve told you sooner, but I\'ve been busy.', 'Excuses'], ['Don\'t repeat this, but I heard Ford already asked to leave.', 'Gossip'], ['If you can\'t handle nights, maybe this isn\'t the job for you.', 'Judging'], ['I fought this as hard as I could.', 'Lying']];
   const RASA = [['Receive', 'Put your phone down and look at them.', I.ear], ['Appreciate', 'Nod. Say “okay” or “tell me more.”', I.nod], ['Summarize', '“So what you\'re saying is…”', I.sum], ['Ask', 'Ask about what they just told you.', I.why]];
+  const HAIL = [['Honesty', 'Be clear and straight with people.', 'It\'s going to be a hard 60 days, and half of it is nights.'], ['Authenticity', 'Be yourself.', 'I\'m not good at this part, so bear with me.'], ['Integrity', 'Do what you said you\'d do.', 'I\'ll get every one of you an answer about your schedule by the 12th.'], ['Love', 'Want good things for them.', 'If this makes things hard at home, come find me. I want to help.']];
+  const EI = [['Self-awareness', 'Know your own mood.', I.mine], ['Self-management', 'Get a hold of it before you talk.', I.trust], ['Social awareness', 'Read other people\'s moods.', I.eye], ['Relationship management', 'Do something about what you saw.', I.nod]];
   const ask1 = () => ['Everyone in Alpha Flight is in the room to hear about the 12-hour Panama Shifts. **What do you say first?**', 'The day crew is here to hear about the 12-hour Panama Shifts, and the night crew is next. **What do you say first?**', 'MSgt Banks is about to tell Alpha Flight about the 12-hour Panama Shifts. **What should he say first?**', 'You\'re texting Alpha Flight about the 12-hour Panama Shifts. **What goes first?**'][pick('how', 0)];
 
   const H = L3.habits(DRAFT), HOWP = HIC.map(pim), FIRP = FIC.map(pim);
   const how = L3.decide({ id: 'how', turn: 0, who: 'mercer', ask: () => 'You\'re Capt Mercer. Alpha Flight goes to 12-hour Panama Shifts for 60 days, starting ' + day0() + '. **How do you tell them?**', info: () => T.CC[cc()].so, opts: () => T.HOW.map((h) => h[0]), subs: T.HOW.map((h) => h[1]), pics: () => HOWP, lean: [5, 4, 1, 1] });
   const first = L3.decide({ id: 'first', turn: 1, who: 'mercer', ask: ask1, info: () => T.CC[cc()].so, opts: () => T.FIRST.map((h) => h[0]), subs: T.FIRST.map((f) => `“${f[1]}”`), pics: () => FIRP, lean: [3, 4, 4, 1] });
-  const ex = L3.decide({ id: 'ex', turn: 2, who: 'banks', n: 2, ask: () => 'The Panama Shifts are hard on some of your people, and MSgt Banks can only change the schedule for two of them. **Which two?**', info: () => covers(), vals: offer, opts: () => offer().map(nm), jobs: (i) => { const k = L3.knows(i); return offer().map((id) => (k.includes(id) ? T.by(id).need : 'Your team doesn\'t know')); }, pics: () => offer().map((id) => pic(id)), secs: 120 });
+  const ex = L3.decide({ id: 'ex', turn: 2, who: 'banks', n: 2, ask: () => 'The Panama Shifts are hard on some of your people, and MSgt Banks can only change the schedule for two of them. **Which two?**', info: () => covers(), vals: offer, opts: () => offer().map(nm), jobs: (i) => { const k = L3.knows(i); return offer().map((id) => (k.includes(id) ? T.by(id).need : 'Your team never found out')); }, pics: () => offer().map((id) => pic(id)), secs: 120 });
 
   AFAS.lesson({
     mine: (cid) => { const t = L3.teamOf(cid), D = room().done; if (!t) return []; const o = [], dc = (q, p, f) => { const x = ((D['x-dc-' + q] || {}).t || {})[t.i]; if (x) o.push({ p, a: f(x.v) + (x.why ? `\n“${x.why}”` : '') }); };
-      const bd = (id, p, rows, O) => { const b = (D['x-bd-' + id] || {})[t.i]; if (D['x-bd-' + id + '-done'] && b) o.push({ p, a: '', ok: rows.every((r) => b[r.id] === r.ans), rows: rows.map((r) => [r.b || r.t, b[r.id] == null ? 'Not sure' : O[b[r.id]], b[r.id] === r.ans ? '' : O[r.ans]]) }); };
+      const bd = (id, p, rows, O) => { const b = (D['x-bd-' + id] || {})[t.i]; if (D['x-bd-' + id + '-done'] && b) o.push({ p, a: '', ok: rows.every((r) => b[r.id] === r.ans), rows: rows.map((r) => { const L = r.o || O; return [r.o ? `${r.b}: ${r.t}` : r.t, b[r.id] == null ? 'Not sure' : L[b[r.id]], b[r.id] === r.ans ? '' : L[r.ans]]; }) }); };
       const N = `Team ${t.i + 1}: `;
-      bd('who', N + 'what\'s going on with each of them?', T.PEOPLE.map((p) => ({ id: p.id, b: nm(p.id), ans: L3.ansOf(p.id) })), L3.needs()); bd('text', N + 'the habit behind each line', H.rows(), H.O);
-      const w = (D['x-wr'] || {})[t.i]; if (w) o.push({ p: N + 'your message to Alpha Flight', a: [0, 1, 2, 3].map((i) => w[i]).filter(Boolean).join('\n') });
+      bd('who', N + 'what do you say back?', L3.replies()); bd('text', N + 'the habit behind each line', H.rows(), H.O);
       o.push(...L3.office.mine(cid)); dc('how', N + 'how do you tell them?', (v) => T.HOW[v][0]); dc('first', N + 'what do you say first?', (v) => T.FIRST[v][0]); dc('ex', N + 'who gets help?', (v) => v.map(nm).join('\n')); return o; },
     id: 'communication',
     no: 3,
     name: 'Communication',
-    explore: 3,
+    explore: 4,
     accent: '#7ee0c3',
     art: 'art/title.webp',
     photos: ['c17', 'hangar', 'f35', 'rq4', 'f22', 'kc46', 'b2'],
@@ -96,27 +99,23 @@
         { id: 'of-wrote', notes: 'A wrong number from today and the messages behind it. Ask whose job it was to make sure: the one who asked, the one who answered, or the one who approved it. The click shows one that went right the first time.', spin: 'Whose job was it to make sure?', task: 'Whose job was it?', build: L3.office.wrote },
       ] },
 
-      { name: 'Emotional Intelligence', line: 'Read a mood, and manage your own', take: 'Know your own mood and read theirs before you talk', slides: [
-        { id: 'mood', game: true, notes: 'Every team plays at the same time, so it gets loud. Each click picks a reader on every team, and their phone gives them a mood to say the line in. Their team guesses. Click for the answers, and again for the next reader. Two rounds.', build: L3.mood },
+      { name: 'Emotional Intelligence', line: 'Four parts, and the best leader you\'ve had', take: 'Know your own mood and read theirs before you talk', slides: [
         { id: 'four', notes: 'One part per click, and the picture plays it out. Mercer is in a bad mood and it spreads through the flight, then he notices, gets a hold of it, and sees that SSgt Marsh is having a harder day than he is. The four parts come from Daniel Goleman.', spin: 'Which of the four is hardest for you?', task: 'Which is hardest?', build: four },
+        S.ask('best', { hero: () => tag('<path d="M12 2.500l2.900 6 6.600.9-4.800 4.600 1.200 6.500-5.900-3.200-5.900 3.200 1.200-6.500L2.500 9.400l6.600-.9z"/>', 'The best leader you\'ve had'), type: 'vote', kicker: 'On your phones', prompt: 'Think about the best leader you\'ve ever had: a coach, a teacher, a boss, anybody. **Which of these were they best at?**', opts: EI.map((f) => f[0]), jobs: EI.map((f) => f[1]), pics: EI.map((f) => pim(f[2])), lean: [1, 2, 3, 3], secs: 45, spin: 'What did that leader do?', task: 'What did they do?', notes: 'This one\'s about real people they know, so give them a few seconds to think of somebody. Spin for two or three of them, and ask what that leader did.' }),
       ] },
 
-      { name: 'Listening', line: 'Six people have something to tell you, and no team hears it all', take: 'Receive, Appreciate, Summarize, Ask', slides: [
+      { name: 'Listening', line: 'Six people who only tell you half of it', take: 'Receive, Appreciate, Summarize, Ask', slides: [
         { id: 'twice', notes: 'The same conversation two ways. One line per click. In the first one Mercer keeps looking at his phone. In the second one he puts it down, and SrA Lind tells him what she saw.', spin: 'What did he do differently?', task: 'What changed?', build: twice },
-        S.slide('rasa', { explore: 'rasa', kicker: 'How to listen', title: 'RASA: four things a good listener does', notes: 'One per click. This comes from Julian Treasure. It stays on their phones during the listening rounds.', html: `<div class="abs ras">${RASA.map((r, i) => `<div data-c="${i + 1}"><i>${r[0][0]}</i>${ic(r[2], 100)}<b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div>` }),
-        { id: 'round1', game: true, notes: 'Half the teams get up and visit another team. Visitors are Capt Mercer and listen. The team they visit plays people in Alpha Flight, and only gives up the real answer if the listener earns it. Pick the time, then click to start. A click ends it early.', build: L3.round(1) },
-        { id: 'round2', game: true, notes: 'Now the teams that were visited go visit a different team. Same rules.', build: L3.round(2) },
-        { id: 'together', game: true, notes: 'Each team has only met four of the six people at most, so they have to send somebody to another team to find out about the rest. The whole team fills in one list, and two of the answers don\'t belong to anybody. Click to start, and again to end it.', build: L3.people },
-        { id: 'heard', notes: 'One person per click. The numbers are the teams that got it right. A green edge means at least half of them did, and that\'s what the class knows from here on. Tap a card to change it.', spin: 'What did your listener do that made you open up?', task: 'What made you open up?', build: L3.heard },
+        S.slide('rasa', { explore: 'rasa', kicker: 'How to listen', title: 'RASA: four things a good listener does', notes: 'One per click. This comes from Julian Treasure. It stays on their phones until the next activity.', html: `<div class="abs ras">${RASA.map((r, i) => `<div data-c="${i + 1}"><i>${r[0][0]}</i>${ic(r[2], 100)}<b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div>` }),
+        { id: 'together', game: true, notes: 'One list for the whole team, on every phone. Each of the six said something short, and there are three things you could say back. Only one of them gets the real answer. Push the teams to talk about why the other two don\'t work. Click to start, and again to end it.', build: L3.people },
+        { id: 'heard', notes: 'One person per click: the reply that works, what\'s wrong with the other two, and what they tell you. Ask the class what\'s wrong with the other two. If at least half the teams got somebody, the class knows that person\'s story from here on. Tap somebody on top to change it.', spin: 'What\'s wrong with the other two?', task: 'What\'s wrong with them?', build: L3.heard },
       ] },
 
       { name: 'Speaking', line: 'Capt Mercer drafts a text', take: 'Honesty, Authenticity, Integrity, Love', slides: [
         S.slide('draft', { kicker: '8 February, 1640', title: 'Capt Mercer starts a text', notes: 'He hasn\'t sent it. Give them time to read it, then go to the question.', spin: 'Read it out loud like you\'re him.', task: 'Read it out loud', html: () => `<div class="abs dft"><img class="in" src="${pic('mercer')}" alt="" style="--d:.1">${phone(DRAFT.map((d) => d[0]), 'in')}</div>` }),
         { id: 'habits', game: true, notes: 'One list for the whole team: match each line to the habit behind it. Click to start, and again to end it. Julian Treasure has seven of these habits. The seventh is dogmatism, which means treating your opinion like it\'s a fact.', build: H.play },
         { id: 'r-habits', notes: 'One line per click, with the teams that got it.', spin: 'Which one would bother you the most?', task: 'Which one bothers you most?', build: H.show },
-        S.slide('hail', { kicker: 'How to speak', title: 'HAIL', notes: 'One per click. Also from Julian Treasure. In a minute each person on a team gets one of these four and writes that line.', spin: 'Which one do you hear the least?', html: () => `<div class="abs hal"><div class="hl4">${[['Honesty', 'Be clear and straight with people.'], ['Authenticity', 'Be yourself.'], ['Integrity', 'Do what you said you\'d do.'], ['Love', 'Want good things for them.']].map(([a, b], i) => `<p data-c="${i + 1}"><i>${a[0]}</i><b>${a}</b><span>${b}</span></p>`).join('')}</div>${phone(DRAFT.map((d) => d[0]), 'in')}</div>` }),
-        { id: 'write', game: true, notes: 'Each person writes one line, and sees the rest of the team\'s lines as they\'re typed. Push them to read it out loud together before time runs out. Click to start, and again to end it.', build: L3.write },
-        { id: 'texts', notes: 'One team per click. Somebody on that team reads it out loud, all four lines.', spin: 'Which line would you want to hear?', task: 'Which line would you keep?', build: L3.texts },
+        S.slide('hail', { kicker: 'How to speak', title: 'HAIL: four things that fix it', notes: 'One per click, each with a line that could go in the text instead. Also from Julian Treasure. Ask which of the six lines each one would replace.', spin: 'Which one do you hear the least?', task: 'Which do you hear the least?', html: () => `<div class="abs hal"><div class="hl4">${HAIL.map(([a, b], i) => `<p data-c="${i + 1}"><i>${a[0]}</i><b>${a}</b><span>${b}</span></p>`).join('')}</div>${phone(HAIL.map((h) => h[2]))}</div>` }),
       ] },
 
       { name: 'Activity - The Announcement', line: 'Three team decisions on how you tell them', take: 'Everyone on your team knew something you didn\'t', slides: [
@@ -124,7 +123,7 @@
         { id: 'r-how', notes: 'Fifteen faces, reacting to what the class picked.', spin: 'What would you be thinking?', build: (el) => react(el, 'how') },
         { id: 'first', game: true, notes: 'New lead on every team. Which one works depends on what their commander already did, so point at the reminder under the question. Click for the picks, then let two teams make their case.', spin: 'Say it like you would to them.', task: 'Say it out loud', build: first },
         { id: 'r-first', notes: 'Ask why it landed the way it did.', spin: 'What would you be thinking?', build: (el) => react(el, 'first') },
-        { id: 'ex', game: true, notes: 'The last lead. A team only sees what it got right in Put It Together, so some teams know more than others. Anyone who already has an answer isn\'t on the list. The two that most teams picked get the help.', spin: 'Who did you leave out, and why?', task: 'Who got left out?', build: ex },
+        { id: 'ex', game: true, notes: 'The last lead. A team only sees what it found out in What Do You Say Back?, so some teams know more than others. Anyone who already has an answer isn\'t on the list. The two that most teams picked get the help.', spin: 'Who did you leave out, and why?', task: 'Who got left out?', build: ex },
       ] },
 
       { name: 'Wrap-up', slides: [
@@ -142,7 +141,7 @@
 
   // ====================================================================== the pictures
   function man(c) { return `<svg class="man ${c}" viewBox="0 0 24 40" width="${c ? 190 : 38}" height="${c ? 190 : 62}" fill="currentColor" aria-hidden="true">${c ? '<path d="M3 38V6h2v32zM21 38V6h2v32zM3 4h20v2H3z" opacity=".35"/><circle cx="14" cy="20" r="3.200"/><path d="M8 24l6-1 3 5-2 6 5 3H7z"/>' : '<circle cx="12" cy="6" r="5"/><path d="M4 14h16v13h-3v12H7V27H4z"/>'}</svg>`; }
-  function phone(lines, m) { return `<div class="phn"><header>Alpha Flight<small>16 people</small></header>${lines.map((l, i) => `<p ${m === 'in' ? `class="in" style="--d:${0.4 + i * 0.45}"` : `data-c="${i + 1}"`}>${l}</p>`).join('')}${m === 'in' ? '<footer>Not sent</footer>' : ''}</div>`; }
+  function phone(lines, m) { return `<div class="phn"><header>Alpha Flight<small>16 people</small></header>${lines.map((l, i) => `<p ${m === 'in' ? `class="in" style="--d:${0.4 + i * 0.45}"` : `data-c="${i + 1}"`}>${l}</p>`).join('')}<footer>Not sent</footer></div>`; }
 
   // the commander, the patch and how the storm came out, each with a way to change it if this computer doesn't know
   function recap(el) {
@@ -180,7 +179,7 @@
 
   // emotional intelligence on Mercer and his flight: the mood spreads, he notices, settles, sees somebody else's, and does something about it
   function four(el) {
-    const F = [['Self-awareness', 'Know your own mood.', I.mine], ['Self-management', 'Get a hold of it before you talk.', I.trust], ['Social awareness', 'Read other people\'s moods.', I.eye], ['Relationship management', 'Do something about what you saw.', I.nod]], who = ['quinn', 'marsh', 'webb', 'diaz', 'hunt', 'park'];
+    const F = EI, who = ['quinn', 'marsh', 'webb', 'diaz', 'hunt', 'park'];
     const M = [['upset', 'upset'], ['upset', 'upset'], ['', 'upset'], ['', 'm'], ['happy', 'happy']], CAP = ['Capt Mercer had a bad morning, and now everyone\'s having one.', '“I\'m in a bad mood, and it\'s not their fault.”', 'He takes a minute before he walks in.', 'SSgt Marsh hasn\'t said a word all day.', '“Marsh, you got a minute?”'];
     el.innerHTML = head('Emotional intelligence', 'Four parts') + `<div class="abs ei4">${F.map((f) => `<p>${ic(f[2], 60)}<b>${f[0]}</b><span>${f[1]}</span></p>`).join('')}</div><div class="abs eis"><div class="ring">${who.map((k, i) => `<img data-k="${k}" style="--a:${i * 60 - 90}deg" src="${pic(k)}" alt="">`).join('')}<img class="mid" src="${pic('mercer')}" alt=""><i></i><i></i></div><p></p></div><p class="abs src5">Daniel Goleman</p>`;
     let n = 0; const P4 = [...el.querySelectorAll('.ei4 p')], s = el.querySelector('.eis'), cap = s.querySelector('p');

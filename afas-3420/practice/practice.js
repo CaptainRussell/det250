@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const $ = (s) => document.querySelector(s), N = 24, esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const NAME = { leader: 'Class leader game', teams: 'Make the teams', office: 'One Busy Afternoon', mood: 'Read the mood', round1: 'Listening, round 1', round2: 'Listening, round 2', together: 'Put it together', habits: 'Bad habits in the text', write: 'Write it together', how: 'Team decision 1', first: 'Team decision 2', ex: 'Team decision 3' };
+  const NAME = { leader: 'Class leader game', teams: 'Make the teams', office: 'One Busy Afternoon', together: 'What do you say back?', habits: 'Bad habits in the text', how: 'Team decision 1', first: 'Team decision 2', ex: 'Team decision 3' };
   const LES = ['communication', 'leadership', 'leader-of-character'], qp = new URLSearchParams(location.search); let les = LES.includes(qp.get('lesson')) ? qp.get('lesson') : LES[0], me = null, phones = {}, code = '', seen = {}, bots = {}, drawn = '', order = [], D = null, run = '';
   const win = () => { const f = $('#deck iframe'); return f && f.contentWindow; }, live = () => { const w = win(); return w && w.L3 && w.L3.office && w.L3.office.live; };
 
