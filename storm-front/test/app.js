@@ -52,7 +52,7 @@ var ui = SFUI.make({
     if (S.watch) return headHtml(sd);
     return headHtml(sd);
   },
-  mapNotes: function () { var sd = side(); return !sd ? [] : [S.game.over && !SFFX.busy() ? "The game is over. The after action review is under the map." : "", S.watch ? "Watching only: what the " + NAME[sd] + " staff sees. Pick a seat under Playing as to give orders." : ""]; },
+  mapNotes: function () { var sd = side(); return !sd ? [] : [SFFX.ended(!!S.game.over) ? "The game is over. The after action review is under the map." : "", S.watch ? "Watching only: what the " + NAME[sd] + " staff sees. Pick a seat under Playing as to give orders." : ""]; },
   /* the plan and the Analysis Window sit under Actions available (21 Dec 2026, usability pass) */
   panelEnd: function () { return side() ? PL.card() : ""; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
@@ -63,7 +63,7 @@ var ui = SFUI.make({
     if (act && act.indexOf("p-") === 0) { PL.act(act, t); save(); return; }
     if (act === "watch") { S.view = t.dataset.val; S.seat = null; S.watch = true; ui.sel = null; ui.pick = null; save(); return render(); }
     if (act === "days") { if (E.setDays(S.game, t.value)) { save(); render(); } return; }
-    if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); if (S.turnEvents.length > 1) S.turnEvents[S.turnEvents.length - 1] = S.events; if (S.game.over) S.snaps.push(SFPlan.snap(S.game)); save(); render(); if (S.game.over) watch(true); }
+    if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); if (S.turnEvents.length > 1) S.turnEvents[S.turnEvents.length - 1] = S.events; if (S.game.over) S.snaps.push(SFPlan.snap(S.game)); save(); ui.released(); SFFX.hold(); render(); watch(!!S.game.over, r.events); }
   },
   /* the photo of an approved aim; a side with two aims has each taken when approved (23 Dec 2026) */
   satShot: function (sd, c) { E.satTake(S.game, sd, S.orders[sd], c); save(); },
@@ -145,10 +145,10 @@ function whiteSupply(g) {
 }
 function drawTop() {
   var g = S.game;
-  $("turnTxt").textContent = g.over && SFFX.busy() ? "Day " + g.turn + " results" : g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
+  $("turnTxt").textContent = g.over && !SFFX.ended(true) ? "Day " + g.turn + " results" : g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
   $("asSel").value = S.view === "white" ? "white" : S.watch ? "watch:" + S.view : S.view + ":" + (S.seat || "");
   var who = S.view === "white" ? E.SIDES : [S.view];
-  SFFX.score($("score"), g.vp, null, who); var pend = {}; who.forEach(function (s) { pend[s] = E.approvedSpend(g, s, S.orders[s]); }); var rp = {}; who.forEach(function (s) { rp[s] = {have: E.researchOf(g, s), xp: E.xpOf(g, s)}; }); var ic = {}; if (!g.over) who.forEach(function (s) { ic[s] = E.projected(g, s, S.orders[s]); }); SFFX.supply($("supply"), g.supply, who, pend, rp, g.over ? null : ic);
+  SFFX.score($("score"), g.vp, null, who); var pend = {}; who.forEach(function (s) { pend[s] = E.approvedSpend(g, s, S.orders[s]); }); var rp = {}; who.forEach(function (s) { rp[s] = {have: E.researchOf(g, s), xp: E.xpOf(g, s)}; }); var ic = {}; if (!SFFX.ended(!!g.over)) who.forEach(function (s) { ic[s] = E.projected(g, s, S.orders[s]); }); SFFX.supply($("supply"), g.supply, who, pend, rp, g.over ? null : ic);
   $("resolveBtn").disabled = g.over;
 }
 function drawLog() {
@@ -158,7 +158,7 @@ function drawLog() {
   $("log").innerHTML = SFUI.logHtml(S.events, S.showMoves, "Give orders on both sides, then Resolve day. Test mode lists every event; in a real match each seat sees only what its side saw.");
   SFUI.logUpTo();
 }
-function render() { SFUI.inGame(phase() !== "over"); SFUI.tint(side()); ui.redraw(); drawLog(); PL.drawAar(); briefCheck(); }
+function render() { SFUI.inGame(!SFFX.ended(!!S.game.over)); SFUI.tint(side()); ui.redraw(); drawLog(); PL.drawAar(); briefCheck(); }
 
 /* Playing as (Captain Russell, 13 Dec 2026: in place of the master view, so each seat's choices and impact can be seen):
    the White Cell sees everything; a side's whole staff orders every seat; one seat orders only what it orders in a real match. */
@@ -192,13 +192,14 @@ function litLog(i) {
   /* scroll only the log's own box, never the page, so the map stays in view while the turn plays */
   if (li) { li.classList.add("on"); var box = document.getElementById("log"); if (box.scrollHeight > box.clientHeight) box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2; }
 }
-function watch(fresh) {
-  var g = S.game, list = side() ? E.eventsFor(g, S.events, side()) : S.events;
+/* inj: only the events of an inject just released */
+function watch(fresh, inj) {
+  var g = S.game, list = side() ? E.eventsFor(g, inj || S.events, side()) : inj || S.events;
   $("map").scrollIntoView({behavior: SFFX.calm() ? "auto" : "smooth", block: "nearest"});
-  SFFX.play($("map"), list, {state: g, side: side(), onStep: function (e) { litLog(S.events.indexOf(e)); }, done: function () {
+  SFFX.play($("map"), list, {state: g, side: side(), card: !inj, onStep: function (e) { litLog(S.events.indexOf(e)); }, done: function () {
     litLog(-1);
     /* the match is over: the after action review comes to the top once the burst has played (Captain Russell, 21 Dec 2026) */
-    if (fresh && g.over) { SFFX.gameOver(g, g.vp); PL.aarFocus(SFFX.calm() ? 0 : 3700); } else if (fresh) SFFX.banner("Day " + g.turn + " of " + g.turns, "Give orders on both sides", "gold");
+    if (fresh && g.over) { render(); SFFX.gameOver(g, g.vp); PL.aarFocus(SFFX.calm() ? 0 : 3700); } else if (fresh) SFFX.banner("Day " + g.turn + " of " + g.turns, "Give orders on both sides", "gold");
   }});
 }
 $("replayBtn").addEventListener("click", function () { watch(false); });

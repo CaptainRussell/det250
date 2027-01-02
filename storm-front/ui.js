@@ -711,7 +711,13 @@ function make(cfg) {
     requestAnimationFrame(fit); setTimeout(fit, 300);
   })();
   /* the state's own map (random maps): switch to it before anything reads the scenario */
-  function st() { var x = cfg.state(); if (x && E.useMap) E.useMap(x.map || null, x.perks || null, x.turns); return lateState(x); }
+  function st() { var x = cfg.state(); if (x && E.useMap) E.useMap(x.map || null, x.perks || null, x.turns); return stillOn(lateState(x)); }
+  /* the last day plays back like any other: the match reads as over only once it has (SFFX.ended) */
+  function stillOn(x) {
+    if (!x || !x.over || !root.SFFX || !SFFX.ended || SFFX.ended(true)) return x;
+    if (!ui.stillOf || ui.stillOf.x !== x) ui.stillOf = {x: x, s: Object.assign({}, x, {over: false})};
+    return ui.stillOf.s;
+  }
   function view() { return isrView(fogView(lateView(cfg.view()))); }
   /* No spoilers (Captain Russell, 24 Dec 2026: the results showed before their animations). While a day plays back,
      everything on screen reads the day as far as it has played: a unit about to be shot down is still in the strip, a
@@ -726,6 +732,8 @@ function make(cfg) {
     if (ui.nowKey != null && ui.nowKey !== k) { ui.before = ui.nowRaw && ui.nowRaw.turn <= x.turn ? ui.nowRaw : null; ui.beforeIsr = ui.isrOn; ui.beforeMark = (ui.markOn || []).filter(function (q) { return q.ok && !q.old; }); ui.late = null; }
     ui.nowKey = k; ui.nowRaw = x;
   }
+  /* an inject the White Cell releases during a day plays by itself, from the day as it stands now (1 Jan 2027) */
+  function released() { ui.before = ui.nowRaw || null; ui.beforeIsr = ui.isrOn; ui.beforeMark = (ui.markOn || []).filter(function (q) { return q.ok && !q.old; }); ui.late = null; }
   /* the events of this playback that haven't played yet, null outside a playback */
   function lateEvents() {
     if (!busyFx() || !ui.before) return null;
@@ -1163,7 +1171,7 @@ function make(cfg) {
     var et = ui.pick === "site" && sd && O() ? unit(ui.sel) : null;
     if (et && mine(et)) pickable = siteSpots(et, ui.siteK);
     /* while the day plays back the storm stays where it was that day */
-    var fxWas = injectWait() || (lateEvents() || []).some(function (e) { return e.storm; }), fxDay = g.turn - (fxWas ? 1 : 0), fx = {}, effs = (fxWas && ui.before.effects || (v ? v.effects : g.effects) || []).filter(function (q) { return fxDay >= q.from && fxDay <= q.to; });
+    var fxWas = injectWait() || (lateEvents() || []).some(function (e) { return e.storm; }), fxDay = fxWas && ui.before ? ui.before.turn : g.turn, fx = {}, effs = (fxWas && ui.before.effects || (v ? v.effects : g.effects) || []).filter(function (q) { return fxDay >= q.from && fxDay <= q.to; });
     function fxAdd(x, y, c, t) { var k = x + "," + y; (fx[k] = fx[k] || {c: [], t: []}); if (fx[k].c.indexOf(c) < 0) { fx[k].c.push(c); fx[k].t.push(t); } }
     /* the injects that sit on the map (Captain Russell, 25 Dec 2026): the typhoon with its whole path, a day tag on each
        part of it, fog or fishing boats over all the water, and the spotlight's island */
@@ -2735,10 +2743,10 @@ function make(cfg) {
   function injectList() { var v = view(); return (v ? v.injects : st().injects) || []; }
   function injectKey(i) { return i.turn + ":" + i.k + ":" + i.to; }
   function injectCard(sd, part) {
-    var g = st(), now = part === "now", day = g.turn - (injectWait() ? 1 : 0);
+    var g = st(), now = part === "now", wait = injectWait(), day = wait ? ui.before.turn : g.turn;   /* a card that hasn't played yet doesn't show here either */
     /* one that lasts more than a day stays on the list until it ends; the World spotlight has its tag on the island instead */
     var running = function (i) { return i.k !== "spotlight" && (g.effects || []).some(function (q) { return q.k === i.k && q.from === i.turn && q.to >= day; }); };
-    var list = injectList().filter(function (i) { return i.turn <= day && (i.turn === day || running(i)) === now; });
+    var list = (wait ? ui.before.injects || [] : injectList()).filter(function (i) { return i.turn <= day && (i.turn === day || running(i)) === now; });
     if (!now) list = list.slice(-2).reverse();
     if (!list.length) return "";
     var btn = function (i, cls, inner) {
@@ -3867,6 +3875,7 @@ function make(cfg) {
   ui.drawMap = drawMap; ui.drawPanel = drawPanel; ui.redraw = redraw;
   /* a team order set from outside the panel  */
   ui.setTeam = function (f, v) { if (!canTeam(f)) return false; O()[f] = v; changedTeam(f); redraw(); return true; };
+  ui.released = released;
   ui.showLog = function () { if (hasLog()) { ui.ctab = "log"; drawPanel(); } };
   ui.highlight = function (at) { ui.hl = at; drawMap(); };
   ui.command = command; ui.commandAt = function (id, x, y, moveOnly) { var u = unit(id); return u ? commandAt(u, x, y, moveOnly) : null; };

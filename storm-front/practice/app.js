@@ -36,7 +36,7 @@ var ui = SFUI.make({
     return '<div class="phrow gdup"><h2 class="ph">' + SFUI.flag(S.side) + NAME[S.side] + ", " + esc(S.seat === "all" ? "whole staff" : SFUI.SEAT_NAME[S.seat] || S.seat) + "</h2>" + SFGuide.button(seats(), S.side, "Guide") + "</div>";
   },
   mapNotes: function () { var g = S.game;
-    return [g.over && SFFX.busy() ? "" : g.over ? "Practice over: " + E.resultOf(g) + ". Reset Everything starts another." : g.turn === 1 ? "The computer plays the other side" + (S.seat === "all" ? "" : " and the rest of your staff holds") + ". Press End the day when you're done." : ""];
+    return [g.over && !SFFX.ended(true) ? "" : g.over ? "Practice over: " + E.resultOf(g) + ". Reset Everything starts another." : g.turn === 1 ? "The computer plays the other side" + (S.seat === "all" ? "" : " and the rest of your staff holds") + ". Press End the day when you're done." : ""];
   },
   onPanel: function () {},
   /* the photo of an approved aim; a side with two aims has each taken when approved (23 Dec 2026) */
@@ -99,7 +99,7 @@ $("pick").addEventListener("click", function (e) {
 function drawTop() {
   if (!S) return;
   var g = S.game, v = E.view(g, S.side);
-  $("turnTxt").textContent = g.over && SFFX.busy() ? "Day " + g.turn + " results" : g.over ? "Practice over" : "Day " + g.turn + " of " + g.turns;
+  $("turnTxt").textContent = g.over && !SFFX.ended(true) ? "Day " + g.turn + " results" : g.over ? "Practice over" : "Day " + g.turn + " of " + g.turns;
   SFFX.score($("score"), g.vp, null, [S.side]); var pend = {}; pend[S.side] = E.approvedSpend(g, S.side, S.orders); var rq = {}; rq[S.side] = {have: E.researchOf(g, S.side), xp: E.xpOf(g, S.side)}; var ic = {}; if (!g.over) ic[S.side] = E.projected(g, S.side, S.orders); SFFX.supply($("supply"), g.supply, [S.side], pend, rq, ic);
   $("resolveBtn").disabled = g.over;
 }
@@ -123,7 +123,7 @@ function foeDay() {
   o.approve = o.approve || {}; E.markIds(o).forEach(function (id) { o.approve[E.spendKey("mark", id)] = true; });
   S.foe = {turn: g.turn, orders: o}; save();
 }
-function render() { foeDay(); SFUI.inGame(!!S && !S.game.over); SFUI.tint(S && S.side); drawPick(); if (S) { ui.redraw(); drawLog(); } }
+function render() { foeDay(); SFUI.inGame(!!S && !SFFX.ended(!!S.game.over)); SFUI.tint(S && S.side); drawPick(); if (S) { ui.redraw(); drawLog(); } }
 
 $("resolveBtn").addEventListener("click", function () {
   if (!S || S.game.over) return;
@@ -146,7 +146,7 @@ function watch(fresh) {
   $("map").scrollIntoView({behavior: SFFX.calm() ? "auto" : "smooth", block: "nearest"});
   SFFX.play($("map"), S.events, {state: g, side: S.side, onStep: function (e) { litLog(S.events.indexOf(e)); }, done: function () {
     litLog(-1);
-    if (fresh && g.over) SFFX.gameOver(g, g.vp); else if (fresh) SFFX.banner("Day " + g.turn + " of " + g.turns, "Your orders", S.side);
+    if (fresh && g.over) { render(); SFFX.gameOver(g, g.vp); } else if (fresh) SFFX.banner("Day " + g.turn + " of " + g.turns, "Your orders", S.side);
   }});
 }
 /* the result shows once the last day has played (Captain Russell, 24 Dec 2026: no spoilers) */

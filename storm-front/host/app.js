@@ -71,7 +71,8 @@ function stateFor(cid) {
     s.draft = H.drafts[sd];
     s.requests = H.requests[sd];
     s.events = E.eventsFor(H.game, H.events, sd);
-    s.lastTurn = H.events.length ? H.events[0].turn : null;
+    /* the last day that has played (none yet when an inject is released on day 1) */
+    s.lastTurn = !H.events.length ? null : H.phase === "over" ? H.events[0].turn : H.game.turn - 1 || null;
     s.plan = H.plans[sd];
     if (H.phase === "over") s.aar = {game: {winner: H.game.winner, wonBy: H.game.wonBy, vp: H.game.vp, islands: H.game.islands, injects: H.game.injects,
         moe: (function () { var o = {}; o[sd] = (H.game.moe || {})[sd] || []; return o; })(),
@@ -446,12 +447,13 @@ function litLog(i) {
   /* scroll only the log's own box, never the page, so the map stays in view while the turn plays */
   if (li) { li.classList.add("on"); var box = document.getElementById("log"); if (box.scrollHeight > box.clientHeight) box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2; }
 }
-function watch(list, fresh) {
+/* inj: an inject released during a day, so only its card plays, with no end-of-day card */
+function watch(list, fresh, inj) {
   var g = H.game, sd = H.view === "white" ? null : H.view;
   if (sd) list = E.eventsFor(g, list, sd);
-  SFFX.play($("map"), list, {state: g, side: sd, onStep: function (e) { litLog(H.events.indexOf(e)); }, done: function () {
+  SFFX.play($("map"), list, {state: g, side: sd, card: !inj, onStep: function (e) { litLog(H.events.indexOf(e)); }, done: function () {
     litLog(-1); setTimeout(function () { ui.redraw(); }, 0);
-    if (fresh && g.over) { SFFX.gameOver(g, g.vp); PL.aarFocus(SFFX.calm() ? 0 : 3700); }
+    if (fresh && g.over) { render(); SFFX.gameOver(g, g.vp); PL.aarFocus(SFFX.calm() ? 0 : 3700); }
   }});
 }
 $("replayBtn").addEventListener("click", function () { watch(H.events, false); });
@@ -507,7 +509,7 @@ function releaseInject() {
   E.SIDES.forEach(allyNow);
   /* an earthquake can take a Main Base, which ends the match */
   if (H.game.over) { H.snaps.push(SFPlan.snap(H.game)); H.phase = "over"; H.deadline = null; H.left = null; }
-  pushAll(); watch(r.events, !!H.game.over);
+  ui.released(); SFFX.hold(); pushAll(); watch(r.events, !!H.game.over, true);
 }
 function endMatch() {
   var r = E.endNow(H.game); H.game = r.state; H.events = r.events;
@@ -618,10 +620,13 @@ function phaseCard() {
       (busy ? '<p class="note">Skip on the caption bar ends the playback now.</p>' : nobody() ? '<p class="note">Nobody is in the room, so the next day waits for you.</p>' : "") +
       '<div class="wset">' + secsSel() + autoBox() + "</div>";
   }
+  /* the last day plays back like any other, so nothing here says the match is over before it shows (1 Jan 2027) */
+  var last = ph === "over" && !SFFX.ended(true);
+  if (last) h += '<div class="row">' + wBtn("", "", "Playing back day " + H.game.turn + "...", "go", " disabled") + '</div><p class="note">Skip on the caption bar ends the playback now.</p>';
   if (ph === "orders") h += '<div class="row">' + wBtn("resolve", "skip", "Resolve now", "go") + pauseBtn() + wBtn("more", "plus", "1 minute") + saveBtn() + "</div>";
-  if (ph === "over" && !SFFX.busy()) h += '<p class="note">' + esc(E.resultOf(H.game)) + ". " + H.game.vp.usa + " to " + H.game.vp.china + ".</p>";
+  if (SFFX.ended(ph === "over")) h += '<p class="note">' + esc(E.resultOf(H.game)) + ". " + H.game.vp.usa + " to " + H.game.vp.china + ".</p>";
   h += "</section>" + balanceCard();
-  if (ph === "orders" || ph === "replay") h += '<section class="card">' + wHead("flag", "Courses of action") + planProg() + "</section>";
+  if (ph === "orders" || ph === "replay" || last) h += '<section class="card">' + wHead("flag", "Courses of action") + planProg() + "</section>";
   return h;
 }
 /* ---------- the map (random maps, Captain Russell, 19 Dec 2026) ----------
@@ -721,7 +726,7 @@ function whiteCard(bare) {
     '<div class="row">' + wBtn("wc-copy", "copy", "Copy White Cell link") + "</div>";
   return bare ? '<div class="wsub">' + h + "</div>" : '<section class="card wroom">' + h + "</section>";
 }
-function phaseTitle() { var ph = H.phase; return ph === "over" && SFFX.busy() ? "Day " + H.game.turn + " results" : ph === "lobby" ? "Lobby" : ph === "plan" ? "Mission planning" : ph === "over" ? "Game over" : "Day " + H.game.turn + " of " + H.game.turns; }
+function phaseTitle() { var ph = H.phase; return ph === "over" && !SFFX.ended(true) ? "Day " + H.game.turn + " results" : ph === "lobby" ? "Lobby" : ph === "plan" ? "Mission planning" : ph === "over" ? "Game over" : "Day " + H.game.turn + " of " + H.game.turns; }
 /* A White Cell screen's panel: what is happening, read only (the host laptop runs the clock and the match). */
 /* The balance strip and Victory Points by day (deep dive, 21 Dec 2026: what a projector needs at a glance, like a
    caster's bar): each side's VP as a share of the total, islands held, aircraft flying and supply, then a line per side
@@ -749,7 +754,7 @@ function balanceCard() {
 }
 function watchPanel() {
   var ph = H.phase, h = balanceCard() + '<section class="card">' + wHead("clock", phaseTitle()) + '<p class="note">A White Cell screen: it watches both staffs. The host laptop runs the clock and the match.</p>' + (ph !== "lobby" ? planProg() : "") + "</section>";
-  if (!H.game.over && ph !== "lobby" && ph !== "plan") h += '<section class="card">' + wHead("bolt", "Injects", (H.game.deck || []).length + " cards left") + "</section>";
+  if (!SFFX.ended(!!H.game.over) && ph !== "lobby" && ph !== "plan") h += '<section class="card">' + wHead("bolt", "Injects", (H.game.deck || []).length + " cards left") + "</section>";
   if (ph !== "lobby" && ph !== "plan") h += '<section class="card wroom">' + wHead("people", "Seats") + seatBoard(true) + "</section>";
   return h;
 }
@@ -780,12 +785,12 @@ function botBox() { return '<div class="wbots">' + E.SIDES.map(function (sd) { r
 function seatsCard() { return '<section class="card wroom">' + wHead("people", "Seats", seatNote()) + seatBoard() + botBox() + "</section>"; }
 function endBtn() { return '<button type="button" class="lnk" data-act="end">End the match now</button>'; }
 function panelHtml() {
-  var ph = H.phase, over = H.game.over;
+  var ph = H.phase, over = SFFX.ended(!!H.game.over);
   if (ph === "lobby" || ph === "plan") return "";   /* these fill #lobby instead */
   if (WATCHING) return watchPanel();
   var h = phaseCard();
   if (!over) h += '<section class="card injc">' + wHead("bolt", "Injects", (H.game.deck || []).length + " cards left") + wBtn("inject", "play", "Release the next one now", "", SFFX.busy() ? " disabled" : "") + "</section>";
-  return h + (over ? "" : roomCard()) + seatsCard() + whiteCard() + '<section class="card wroom">' + wHead("save", "This match") + '<div class="row">' + saveBtn() + wBtn("loadgame", "load", "Load a saved game") + (over ? "" : endBtn()) + "</div></section>";
+  return h + (over ? "" : roomCard()) + seatsCard() + whiteCard() + '<section class="card wroom">' + wHead("save", "This match") + '<div class="row">' + saveBtn() + wBtn("loadgame", "load", "Load a saved game") + (H.game.over ? "" : endBtn()) + "</div></section>";
 }
 /* Before day 1 the White Cell screen is the lobby, then the planning board. */
 function lobbyBoard() { return H.phase === "plan" ? planBoard() : WATCHING ? watchLobby() : lobbyHtml(); }
@@ -886,7 +891,7 @@ function onPanel(act, t) {
 }
 function drawTop() {
   var g = H.game;
-  $("turnTxt").textContent = g.over && SFFX.busy() ? "Day " + g.turn + " results" : g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
+  $("turnTxt").textContent = g.over && !SFFX.ended(true) ? "Day " + g.turn + " results" : g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
   $("roomTxt").textContent = "Room " + H.code + (WATCHING ? " · White Cell screen" : "");
   [].forEach.call(document.querySelectorAll("#viewSeg button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === H.view)); });
   /* one row per side: Victory Points, supply and research points (Captain Russell, 23 Dec 2026) */
@@ -903,7 +908,7 @@ function drawLog() {
   SFUI.logUpTo();
 }
 function render() {
-  SFUI.inGame(H.phase !== "lobby" && H.phase !== "over");
+  SFUI.inGame(H.phase !== "lobby" && !SFFX.ended(H.phase === "over"));
   SFUI.tint(H.phase !== "lobby" && H.phase !== "plan" && hostSide());
   var prep = H.phase === "lobby" || H.phase === "plan";
   $("mapcol").hidden = prep; $("lobby").hidden = !prep; $("viewSeg").hidden = prep;
@@ -1028,13 +1033,15 @@ function wMsg(m) {
   if (m.snaps) H.snaps = m.snaps; if (m.turns) H.turns = m.turns; H.vpHist = m.vpHist || null;
   /* the same effects the host laptop plays: the day's playback once it resolves, the day banner, the end */
   var resolved = !first && prevPhase === "orders" && (H.phase === "replay" || H.phase === "over");
-  if (resolved) SFFX.hold();
+  var more = !first && !resolved && (H.phase === "orders" || H.phase === "over") && H.events.length > prevN ? H.events.slice(prevN).filter(function (e) { return e.turn === H.game.turn; }) : [];
+  if (more.length) ui.released();
+  if (resolved || more.length) SFFX.hold();
   ui.sel = null; render();
   if (first) { if (H.phase === "over") PL.aarFocus(250); return; }
   if (resolved) return watch(H.events, true);
+  if (more.length) return watch(more, H.phase === "over", true);
   if (H.phase === "over" && prevPhase !== "over") { SFFX.gameOver(H.game, H.game.vp); return PL.aarFocus(SFFX.calm() ? 0 : 3700); }
   if (H.phase === "orders" && (prevPhase !== "orders" || prevTurn !== H.game.turn)) return SFFX.banner("Day " + H.game.turn + " of " + H.game.turns, "Orders are open", "gold");
-  if (H.phase === "orders" && H.events.length > prevN) return watch(H.events.slice(prevN), false);
   if (H.phase === "plan" && prevPhase !== "plan") SFFX.banner("Mission planning", "Both staffs are planning", "gold");
 }
 /* the host opened another match: this screen follows it to the new room */
