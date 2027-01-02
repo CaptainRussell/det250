@@ -4,18 +4,22 @@ Computer staffs play each other to the end, many times over. The newest review i
 
 ## Full game review (2 Jan 2027)
 
-65,000 matches, computer against computer, on the rules as they stand. Every row is 324 matches a map (nine pairings of playing styles), so a win rate can be off by about 5 points either way from luck alone, or 4 where both maps are added together. No combat number, cost or rule changed.
+About 71,000 matches, computer against computer. Unless a line says it tried something else, they use the rules as they stand. Every row is at least 324 matches (36 for each of nine pairings of playing styles), so a win rate can be off by about 5 points either way from luck alone, or 4 with 648 matches. No combat number, cost or rule changed.
 
-**The sides are even.** With everything left to the computers, 12 days:
+**The sides are even, except in an 8 day match on the Classic map.** With everything left to the computers, USA wins / China wins (the rest are draws):
 
-| Map | USA wins | China wins | Draws | Average points | Won by destroying the Main Base |
-|---|---|---|---|---|---|
-| Classic | 51% | 48% | 1% | 42 to 43 | 12 of 324 |
-| Random | 50% | 48% | 2% | 30 to 31 | 8 of 324 |
+| Days | Classic | Random maps |
+|---|---|---|
+| 8 | **39% / 56%** (972 matches) | 47% / 49% (648) |
+| 10 | 47% / 50% (648) | 45% / 52% (648) |
+| 12 | 50% / 49% (648) | 48% / 51% (648) |
+| 15 | 52% / 47% (324) | 48% / 50% (324) |
 
-Other lengths are even too, within luck: 8 days 43/54 (Classic) and 50/46 (random), 10 days 52/47 and 46/51, 15 days 54/44 and 48/51. Who fires first in a day makes no difference either (same seeds, USA first, China first or a coin flip: 49/50, 49/50, 49/49).
+The early lean comes from the J-20's reach. It moves 5 tiles and shoots 2, so it hits things 7 tiles from where it starts; the F-22 hits at 5. Port Selang is 6 from both Main Bases, so China's fighters cover it from day 4 and the USA's don't yet. The USA loses its scout drone in the air by day 5 in 64 of 100 matches, China its own in 16. With the F-22's reach on the J-20, the same 648 matches came out 48% / 47%. The USA catches up by day 10. For a short match, pick a random map. Nothing was changed for it.
 
-**A match stays open.** The side ahead at the halfway mark wins 68% of 12 day matches on Classic and 65% on random maps. Play the same match with different dice from day 4 on and a different side wins 38% of the time (from day 8, 26%). The usual winning margin is 23 points on Classic and 15 on random maps.
+A Main Base falls in about 1 match in 30 at 12 days (on Classic 31 of 648, on random maps 16) and about 1 in 13 at 15 days. Who fires first in a day makes no difference (same seeds, USA first, China first or a coin flip: 49/50, 49/50, 49/49).
+
+**A match stays open.** The side ahead at the halfway mark goes on to win 42% of 12 day matches on Classic and 64% on random maps. Play the same match with different dice from day 4 on and a different side wins 38% of the time (from day 8, 26%). The usual winning margin is 19 points on Classic and 15 on random maps, and about a third of matches end within 10.
 
 **Where the points come from:** islands about half (claimed each day 35 to 44%, at the end 13 to 15%), units destroyed 20 to 22%, Outposts destroyed 11 to 15%, Show of force 12 to 16%, buildings almost nothing. An island is contested on the last day in about 1 match in 4, which costs its side 10 points (2 for the day and 8 for the end).
 
@@ -37,7 +41,7 @@ Who wins overall stays even with that change (Classic 50/48, random 51/49). Buil
 | USA | 51% | 50% | 40% | 63% | 55% | 51% |
 | China | 44% | 40% | 36% | 62% | 48% | 48% |
 
-Most of that is the first three days: with Afterburners on days 1 to 3, Logistics every day after wins 55% (USA) and 51% (China).
+Most of that is the first three days: with Afterburners on days 1 to 3, Logistics every day after wins 55% (USA) and 51% (China). Paying 3 supply in place of 4 brings Logistics every day down to 58% and 57% (tried, not adopted).
 
 **The five COAs.** The computers only stand in for a COA, so this partly shows how well they play each one: Island hop = nearest islands first, Sweep, then seize = airlifters wait until day 4, Strike their base = the Aggressive style, Turtle defense = the Defensive style, Feint and land = far islands first. Both maps together:
 
@@ -52,7 +56,7 @@ Strike their base does destroy a Main Base now and then: 37 of the USA's 648 mat
 
 **Three Outposts at home, each with its own Supply depot, is a losing plan** for the computers: 17 to 21% for the USA, 10 to 14% for China.
 
-**Changed in the computers:** the Aggressive style now takes the airlifter talent first like the other two (`talentOrder` in `bot.js`). Before, it picked Air Dominance or Rocket Force first and lost 97% of its Classic matches against a Balanced computer. Win rates from before this can't be compared pairing by pairing, but the totals moved by less than 5 points. The other match lengths, the margins, where the points come from and the injects were measured before that change; the first table, the talents, the main efforts and the COAs after it.
+**Changed in the computers:** the Aggressive style now takes the airlifter talent first like the other two (`talentOrder` in `bot.js`). Before, it picked Air Dominance or Rocket Force first and lost 97% of its Classic matches against a Balanced computer. Win rates from before this can't be compared pairing by pairing, but the totals moved by less than 5 points. Where the points come from, the injects and the dice checks were measured before that change; everything else after it.
 
 ## Smaller checks (28 Dec 2026 to 1 Jan 2027)
 

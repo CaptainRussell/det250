@@ -59,5 +59,5 @@ Each side's decoys imitate its own types: USA Patriot, F-22, F-35A, B-2; China H
 
 ## Balance so far (computer-run matches)
 
-- On the rules as they stand (2 Jan 2027, 324 matches a map): Classic USA 51%, China 48%; random maps USA 50%, China 48%; the rest are draws. 8, 10 and 15 day matches are even too. The full review is at the top of `BALANCE.md`.
+- On the rules as they stand (2 Jan 2027, 648 matches a map, 12 days): Classic USA 50%, China 49%; random maps USA 48%, China 51%; the rest are draws. 10 and 15 day matches are even too. An 8 day match on Classic leans to China (39 / 56), because the J-20 reaches Port Selang before the F-22 does; random maps are even at 8 days. The full review is at the top of `BALANCE.md`.
 - No numbers are changed on computer results alone: the cadet playtest decides. Results from before 27 Dec 2026 (base building) are for an older game.

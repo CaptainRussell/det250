@@ -71,7 +71,7 @@ Each code file opens with a comment that says what it does. Comments in the code
 
 **Rule:** never write the number of days as a fixed number on a game screen. Read `turns` from the state or the view.
 
-How long it takes, from eight whole matches timed at normal speed on 1 Jan 2027: 8 days about 28 minutes, 10 about 38, 12 about 48, plus planning and the debrief. The time table on the run sheet comes from those. Time it again if the clocks, the playback speed or the number of events in a day changes.
+How long it takes, from eight whole matches timed at normal speed on 1 Jan 2027: 8 days about 28 minutes, 10 about 38, 12 about 48, plus planning and the debrief. The time table on the run sheet comes from those. For an 8 day match use a random map: on Classic a short match leans to China (`BALANCE.md`). Time it again if the clocks, the playback speed or the number of events in a day changes.
 
 ## The six seats
 
