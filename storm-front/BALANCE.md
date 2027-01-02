@@ -2,6 +2,59 @@
 
 Computer staffs play each other to the end, many times over. The newest review is first. It is a yardstick: the computers follow simple rules, so cadet playtests have the last word.
 
+## Full game review (2 Jan 2027)
+
+65,000 matches, computer against computer, on the rules as they stand. Every row is 324 matches a map (nine pairings of playing styles), so a win rate can be off by about 5 points either way from luck alone, or 4 where both maps are added together. No combat number, cost or rule changed.
+
+**The sides are even.** With everything left to the computers, 12 days:
+
+| Map | USA wins | China wins | Draws | Average points | Won by destroying the Main Base |
+|---|---|---|---|---|---|
+| Classic | 51% | 48% | 1% | 42 to 43 | 12 of 324 |
+| Random | 50% | 48% | 2% | 30 to 31 | 8 of 324 |
+
+Other lengths are even too, within luck: 8 days 43/54 (Classic) and 50/46 (random), 10 days 52/47 and 46/51, 15 days 54/44 and 48/51. Who fires first in a day makes no difference either (same seeds, USA first, China first or a coin flip: 49/50, 49/50, 49/49).
+
+**A match stays open.** The side ahead at the halfway mark wins 68% of 12 day matches on Classic and 65% on random maps. Play the same match with different dice from day 4 on and a different side wins 38% of the time (from day 8, 26%). The usual winning margin is 23 points on Classic and 15 on random maps.
+
+**Where the points come from:** islands about half (claimed each day 35 to 44%, at the end 13 to 15%), units destroyed 20 to 22%, Outposts destroyed 11 to 15%, Show of force 12 to 16%, buildings almost nothing. An island is contested on the last day in about 1 match in 4, which costs its side 10 points (2 for the day and 8 for the end).
+
+**The first talent isn't much of a choice.** A side that starts with a branch other than the one that brings its first airlifter (Global Reach, Mass) loses most of its matches. What would even it out, tried but not adopted, is one airlifter for each side at the start. Win rate of the side that starts that branch, both maps together:
+
+| First talent from | Today | With an airlifter at the start |
+|---|---|---|
+| USA, Air Dominance | 31% | 51% |
+| USA, Information Advantage | 22% | 44% |
+| China, Rocket Force | 24% | 34% |
+| China, Integrated Air Defense | 18% | 32% |
+
+Who wins overall stays even with that change (Classic 50/48, random 51/49). Building the Air Mobility Hangar first doesn't make up for skipping the talent.
+
+**One main effort every day.** Logistics is the strongest, Intelligence the weakest. Win rate of the side that picks the same one all match, both maps together:
+
+| | Afterburners | Research | Intelligence | Logistics | Show of force | The computers' own mix |
+|---|---|---|---|---|---|---|
+| USA | 51% | 50% | 40% | 63% | 55% | 51% |
+| China | 44% | 40% | 36% | 62% | 48% | 48% |
+
+Most of that is the first three days: with Afterburners on days 1 to 3, Logistics every day after wins 55% (USA) and 51% (China).
+
+**The five COAs.** The computers only stand in for a COA, so this partly shows how well they play each one: Island hop = nearest islands first, Sweep, then seize = airlifters wait until day 4, Strike their base = the Aggressive style, Turtle defense = the Defensive style, Feint and land = far islands first. Both maps together:
+
+| | Island hop | Sweep, then seize | Strike their base | Turtle defense | Feint and land |
+|---|---|---|---|---|---|
+| USA | 65% | 63% | 53% | 34% | 27% |
+| China | 59% | 52% | 48% | 32% | 22% |
+
+Strike their base does destroy a Main Base now and then: 37 of the USA's 648 matches and 12 of China's.
+
+**Injects favor nobody.** Forced on day 4, every card leaves the USA at 46 to 51% and China at 48 to 53% (648 matches each; with no card 48 and 50). The Solar storm changes nothing: the match ends the same in every match on day 4 and in 91 to 99% of them on day 8, because the computers never have a Data-link before day 7 and only a third of them do by day 8. Sea fog does little early (95 to 98% the same on day 4, about half on day 8).
+
+**Three Outposts at home, each with its own Supply depot, is a losing plan** for the computers: 17 to 21% for the USA, 10 to 14% for China.
+
+**Changed in the computers:** the Aggressive style now takes the airlifter talent first like the other two (`talentOrder` in `bot.js`). Before, it picked Air Dominance or Rocket Force first and lost 97% of its Classic matches against a Balanced computer. Win rates from before this can't be compared pairing by pairing, but the totals moved by less than 5 points. The other match lengths, the margins, where the points come from and the injects were measured before that change; the first table, the talents, the main efforts and the COAs after it.
+
+## Smaller checks (28 Dec 2026 to 1 Jan 2027)
 
 1 Jan 2027, at most 3 Outposts a side at a time, on home land or islands in any mix (it was 2 at home plus one on every island): 324 computer matches a map, Classic USA 52% / China 48%, random maps USA 46% / China 52%. The computers build at most one Outpost at home and one to an island, so a team that builds more at home is for playtests to judge.
 

@@ -59,6 +59,5 @@ Each side's decoys imitate its own types: USA Patriot, F-22, F-35A, B-2; China H
 
 ## Balance so far (computer-run matches)
 
-- With base building (27 Dec 2026): 324 matches, USA 48%, China 50%, draws 1%. The table is at the top of `BALANCE.md`.
-- The rules changed a lot on 22 Dec 2026 (one starting base, Outposts, COA abilities, cheaper buildings), so older results no longer apply. The first check on the new rules (180 Classic matches, 22 Dec 2026): USA 62%, China 36%, draws 3%; 180 random maps: USA 52%, China 45%, draws 3%. Earlier reports are in `BALANCE.md`.
-- Earlier runs swung both ways (USA 51% / China 46% in Wave 6; China 84% before the J-20 and CJ-20 range tuning). No numbers are changed on bot results alone: the cadet playtest decides.
+- On the rules as they stand (2 Jan 2027, 324 matches a map): Classic USA 51%, China 48%; random maps USA 50%, China 48%; the rest are draws. 8, 10 and 15 day matches are even too. The full review is at the top of `BALANCE.md`.
+- No numbers are changed on computer results alone: the cadet playtest decides. Results from before 27 Dec 2026 (base building) are for an older game.
